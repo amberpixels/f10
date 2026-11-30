@@ -14,9 +14,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/amberpixels/f10/cli/internal/lab"
 )
 
 // The page bundle is built from ts/web/src/report by `just web::build` and
@@ -126,8 +127,8 @@ func runPayloadFor(path string) (*runPayload, string, error) {
 // readTranscript keeps every line, a bad one included, so the times stay
 // aligned. A run that errored before its first turn has none.
 func (p *runPayload) readTranscript(dir string) error {
-	body, err := os.ReadFile(filepath.Join(dir, transcriptFile))
-	if errors.Is(err, fs.ErrNotExist) || len(body) == 0 {
+	lines, err := lab.ReadTranscript(dir)
+	if errors.Is(err, fs.ErrNotExist) || (err == nil && len(lines) == 0) {
 		p.Transcript, p.Times, p.CostUSD, p.Estimated = []string{}, []int64{}, []float64{}, []bool{}
 		p.Plumbing = []string{}
 
@@ -138,29 +139,22 @@ func (p *runPayload) readTranscript(dir string) error {
 		return err
 	}
 
-	ms := strings.Fields(readOptional(filepath.Join(dir, timesFile)))
-	p.Transcript = strings.Split(strings.TrimRight(string(body), "\n"), "\n")
-
 	var (
 		prog   progress
 		events []event
 		at     []int64
 	)
 
-	for i, line := range p.Transcript {
-		var t int64
-		if i < len(ms) {
-			t, _ = strconv.ParseInt(ms[i], 10, 64)
-		}
-
+	for _, l := range lines {
 		var e event
-		if json.Unmarshal([]byte(line), &e) == nil {
+		if json.Unmarshal([]byte(l.Text), &e) == nil {
 			prog.apply(e)
-			events, at = append(events, e), append(at, t)
+			events, at = append(events, e), append(at, l.AtMS)
 		}
 
 		cost, est := prog.CostUSD()
-		p.Times = append(p.Times, t)
+		p.Transcript = append(p.Transcript, l.Text)
+		p.Times = append(p.Times, l.AtMS)
 		p.CostUSD = append(p.CostUSD, math.Round(cost*1e4)/1e4)
 		p.Estimated = append(p.Estimated, est)
 	}
@@ -329,20 +323,20 @@ func writeRunPage(path string) error {
 
 // writeSetIndex writes dir's index.html, a row per report there.
 func writeSetIndex(dir string) error {
-	names, err := filepath.Glob(filepath.Join(dir, "*.json"))
+	entries, err := lab.ReadSet(dir)
 	if err != nil {
 		return err
 	}
 
 	set := &setPayload{Name: filepath.Base(dir), Runs: []setRun{}}
 
-	for _, name := range names {
-		rep, err := readReport(name)
-		if err != nil || rep.Scenario == "" {
+	for _, e := range entries {
+		var rep Report
+		if json.Unmarshal(e.Summary, &rep) != nil || rep.Scenario == "" {
 			continue
 		}
 
-		r := setRun{File: filepath.Base(name), Report: rep}
+		r := setRun{File: e.File, Report: rep}
 		if rep.RunDir != "" {
 			if _, err := os.Stat(filepath.Join(dir, rep.RunDir, pageFile)); err == nil {
 				r.Page = rep.RunDir + "/" + pageFile
