@@ -7,11 +7,8 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strconv"
 	"strings"
 	"time"
-
-	"github.com/charmbracelet/lipgloss"
 )
 
 // ErrNoSession is the reply to a question when the viewer has no explain
@@ -60,16 +57,24 @@ func Read(
 			ok   bool
 		)
 
+		// a line already waiting was typed ahead, so its echo landed above
+		// this prompt, not under it
 		select {
-		case <-ctx.Done():
-			fmt.Fprintln(w)
-
-			return r.finish()
-		case <-interrupts:
-			fmt.Fprintln(w)
-
-			return r.finish()
 		case line, ok = <-lines:
+			v.clearPrompt(line, false)
+		default:
+			select {
+			case <-ctx.Done():
+				v.clearPrompt("", false)
+
+				return r.finish()
+			case <-interrupts:
+				v.clearPrompt("", false)
+
+				return r.finish()
+			case line, ok = <-lines:
+				v.clearPrompt(line, ok && strings.HasSuffix(line, "\n"))
+			}
 		}
 
 		if !ok {
@@ -119,7 +124,7 @@ func readLines(in io.Reader) <-chan string {
 type reader struct {
 	d          Draft
 	draft      string
-	v          view
+	v          *view
 	asker      Asker
 	interrupts <-chan os.Signal
 	shown      []Shown
@@ -135,7 +140,7 @@ func (r *reader) next() {
 
 func (r *reader) ask(ctx context.Context, question string) {
 	if r.asker == nil {
-		r.v.failed(ErrNoSession)
+		r.v.failedAsk(question, ErrNoSession)
 
 		return
 	}
@@ -148,12 +153,12 @@ func (r *reader) ask(ctx context.Context, question string) {
 		Text: question, Title: r.d.Title, Shown: r.shown, Unread: r.d.Beats[n:],
 	})
 	if err != nil {
-		r.v.failed(err)
+		r.v.failedAsk(question, err)
 
 		return
 	}
 
-	r.v.answer(reply.Answer)
+	r.v.answer(question, reply.Answer)
 
 	last := &r.shown[n-1]
 	last.QAs = append(last.QAs, QA{Question: question, Answer: reply.Answer})
@@ -217,67 +222,4 @@ func (r *reader) finish() error {
 	r.v.end(path, len(r.d.Beats)-len(r.shown))
 
 	return nil
-}
-
-// view draws the reader's screen. Its styles come from a renderer bound to
-// the writer, so a pipe or NO_COLOR gets the same text without escapes.
-type view struct {
-	w           io.Writer
-	faint, bold lipgloss.Style
-}
-
-func newView(w io.Writer) view {
-	r := lipgloss.NewRenderer(w)
-
-	return view{w: w, faint: r.NewStyle().Faint(true), bold: r.NewStyle().Bold(true)}
-}
-
-func (v view) intro(d Draft) {
-	if d.Title != "" {
-		fmt.Fprintln(v.w, v.bold.Render(d.Title))
-	}
-
-	if d.Header != "" {
-		fmt.Fprintln(v.w, d.Header)
-	}
-}
-
-func (v view) beat(n, total int, text string) {
-	fmt.Fprintln(v.w)
-	fmt.Fprintln(v.w, v.faint.Render(strconv.Itoa(n)+"/"+strconv.Itoa(total)))
-	fmt.Fprintln(v.w, text)
-}
-
-func (v view) prompt(done bool) {
-	hint := "Enter next · type a question · q close"
-	if done {
-		hint = "the end · Enter close · type a question"
-	}
-
-	fmt.Fprintln(v.w)
-	fmt.Fprint(v.w, v.faint.Render(hint)+"\n> ")
-}
-
-func (v view) waiting() { fmt.Fprintln(v.w, v.faint.Render("asking...")) }
-
-func (v view) answer(text string) {
-	fmt.Fprintln(v.w)
-	fmt.Fprintln(v.w, v.bold.Render("A: ")+text)
-}
-
-func (v view) failed(err error) { fmt.Fprintln(v.w, v.faint.Render("f10: "+err.Error())) }
-
-func (v view) end(path string, unread int) {
-	fmt.Fprintln(v.w)
-
-	if unread > 0 {
-		noun := " beats"
-		if unread == 1 {
-			noun = " beat"
-		}
-
-		fmt.Fprintln(v.w, v.faint.Render(strconv.Itoa(unread)+noun+" left unread"))
-	}
-
-	fmt.Fprintln(v.w, "record: "+path)
 }

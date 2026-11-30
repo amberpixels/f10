@@ -124,7 +124,7 @@ func TestReadQuestionRewritesUnread(t *testing.T) {
 		t.Fatalf("record %q", record)
 	}
 
-	for _, s := range []string{"1/3", "2/2", "A: Because of rate limits."} {
+	for _, s := range []string{"── 1/3 ─", "── 2/2 ─", "── Q: why? ─", "Because of rate limits."} {
 		if !strings.Contains(out.String(), s) {
 			t.Errorf("screen lacks %q:\n%s", s, out.String())
 		}
@@ -169,7 +169,7 @@ func TestReadWithoutSession(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !strings.Contains(out.String(), explain.ErrNoSession.Error()) {
+	if !strings.Contains(out.String(), explain.ErrNoSession.Error()) || !strings.Contains(out.String(), "Q: why?") {
 		t.Fatalf("screen:\n%s", out.String())
 	}
 }
@@ -302,5 +302,34 @@ func TestInterruptCancelsOnlyTheQuestion(t *testing.T) {
 	record := read(t, filepath.Join(dir, "x.md"))
 	if !strings.Contains(record, "The backoff is fixed.") || strings.Contains(record, "> Q:") {
 		t.Fatalf("record %q", record)
+	}
+}
+
+func TestReadRendersMarkdown(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	draft := filepath.Join(dir, "x.draft.md")
+	long := strings.Repeat("word ", 30)
+	write(t, draft, "# FT-1: Retry uploads\n\n```yaml\ntask: FT-1\n```\n\n## 1\n\nUse `retry` now. "+long+"\n")
+
+	var out bytes.Buffer
+	if err := explain.Read(t.Context(), strings.NewReader(""), &out, draft, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	screen := out.String()
+	if strings.Contains(screen, "```") || strings.Contains(screen, "`retry`") || !strings.Contains(screen, "retry") {
+		t.Errorf("markdown left raw:\n%s", screen)
+	}
+
+	for line := range strings.SplitSeq(screen, "\n") {
+		if strings.HasPrefix(line, "record: ") {
+			continue // a path stays whole, so Ctrl+click opens it
+		}
+
+		if w := len([]rune(line)); w > 80 {
+			t.Errorf("line of %d runes is wider than the 80-column wrap: %q", w, line)
+		}
 	}
 }
