@@ -169,7 +169,7 @@ func TestReadWithoutSession(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !strings.Contains(out.String(), explain.ErrNoSession.Error()) {
+	if !strings.Contains(out.String(), explain.ErrNoSession.Error()) || !strings.Contains(out.String(), "Q: why?") {
 		t.Fatalf("screen:\n%s", out.String())
 	}
 }

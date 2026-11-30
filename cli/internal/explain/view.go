@@ -3,6 +3,7 @@ package explain
 import (
 	"fmt"
 	"io"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -33,13 +34,20 @@ type view struct {
 }
 
 func newView(w io.Writer) *view {
-	r := lipgloss.NewRenderer(w)
-
-	v := &view{w: w, wrap: defaultWrap}
+	cols := 0
 	if ui.IsTerminal(w) {
-		v.cols = ui.Width(w)
+		cols = ui.Width(w)
 	}
 
+	return newViewCols(w, cols)
+}
+
+// newViewCols is newView at a given terminal width, 0 for none, so a test
+// reaches the erasing a real terminal gets.
+func newViewCols(w io.Writer, cols int) *view {
+	r := lipgloss.NewRenderer(w)
+
+	v := &view{w: w, cols: cols, wrap: defaultWrap}
 	if v.cols > 0 {
 		v.wrap = v.cols
 	}
@@ -83,11 +91,24 @@ func (v *view) markdown(text string) string {
 
 	lines := strings.Split(strings.Trim(out, "\n"), "\n")
 	for i, l := range lines {
-		// glamour pads each line to the wrap width, which a copy would carry
-		lines[i] = strings.TrimRight(l, " ")
+		lines[i] = trimPadding(l)
 	}
 
 	return strings.Join(lines, "\n")
+}
+
+var padding = regexp.MustCompile(`(?: |\x1b\[[0-9;]*m)+$`)
+
+// trimPadding drops the spaces glamour pads each line to the wrap width
+// with, which a copy would carry. Under color each space sits in its own
+// SGR codes, so those go too, and a reset closes what is left.
+func trimPadding(line string) string {
+	trimmed := padding.ReplaceAllString(line, "")
+	if trimmed != line && strings.Contains(trimmed, "\x1b[") {
+		trimmed += ansi.ResetStyle
+	}
+
+	return trimmed
 }
 
 // rule is `── label ───…` filled to the wrap width.
@@ -125,12 +146,11 @@ func (v *view) prompt(done bool) {
 }
 
 // clearPrompt erases the blank line, the hint and the `> ` line once a line
-// arrives, so the scrollback keeps only beats and answers. line is what was
-// read, its newline included; without one, nothing was echoed and the
-// cursor still sits on the prompt row.
-func (v *view) clearPrompt(line string) {
-	echoed := strings.HasSuffix(line, "\n")
-
+// arrives, so the scrollback keeps only beats and answers. echoed says the
+// terminal echoed line after the prompt; a line typed ahead was echoed
+// earlier, and EOF or an interrupt echoed none, so the cursor still sits on
+// the prompt row.
+func (v *view) clearPrompt(line string, echoed bool) {
 	if v.cols == 0 {
 		if !echoed {
 			fmt.Fprintln(v.w)
@@ -155,27 +175,53 @@ func promptRows(input string, cols int) int {
 	return max((n+cols-1)/cols, 1)
 }
 
+// waiting leaves the cursor on the `asking...` row, so clearWaiting erases
+// that row in place and keys typed meanwhile cannot shift what it erases.
 func (v *view) waiting() {
-	fmt.Fprintln(v.w, v.faint.Render("asking..."))
+	if v.cols == 0 {
+		fmt.Fprintln(v.w, v.faint.Render("asking..."))
+
+		return
+	}
+
+	fmt.Fprint(v.w, v.faint.Render("asking..."))
 	v.waitShown = true
 }
 
-// clearWaiting erases the `asking...` line once the question settles.
 func (v *view) clearWaiting() {
-	if v.waitShown && v.cols > 0 {
-		fmt.Fprint(v.w, "\r"+ansi.CursorUp(1)+ansi.EraseScreenBelow)
+	if v.waitShown {
+		fmt.Fprint(v.w, "\r"+ansi.EraseEntireLine)
 	}
 
 	v.waitShown = false
 }
 
-// answer carries the question in its rule, because the prompt that showed
-// the typed question is erased.
-func (v *view) answer(question, text string) {
+// question heads an answer or a failed ask with the question, because the
+// prompt that showed it is erased. One too long for the rule goes under it.
+func (v *view) question(q string) {
 	v.clearWaiting()
 	fmt.Fprintln(v.w)
-	fmt.Fprintln(v.w, v.rule(v.answerRule, "Q: "+question))
+
+	label := "Q: " + q
+	if ansi.StringWidth(label) <= v.wrap-8 {
+		fmt.Fprintln(v.w, v.rule(v.answerRule, label))
+
+		return
+	}
+
+	fmt.Fprintln(v.w, v.rule(v.answerRule, "Q"))
+	fmt.Fprintln(v.w, v.markdown(q))
+}
+
+func (v *view) answer(question, text string) {
+	v.question(question)
 	fmt.Fprintln(v.w, v.markdown(text))
+}
+
+// failedAsk reports a question that got no answer, the question included.
+func (v *view) failedAsk(question string, err error) {
+	v.question(question)
+	v.failed(err)
 }
 
 func (v *view) failed(err error) {

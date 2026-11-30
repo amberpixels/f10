@@ -57,19 +57,25 @@ func Read(
 			ok   bool
 		)
 
+		// a line already waiting was typed ahead, so its echo landed above
+		// this prompt, not under it
 		select {
-		case <-ctx.Done():
-			v.clearPrompt("")
-
-			return r.finish()
-		case <-interrupts:
-			v.clearPrompt("")
-
-			return r.finish()
 		case line, ok = <-lines:
-		}
+			v.clearPrompt(line, false)
+		default:
+			select {
+			case <-ctx.Done():
+				v.clearPrompt("", false)
 
-		v.clearPrompt(line)
+				return r.finish()
+			case <-interrupts:
+				v.clearPrompt("", false)
+
+				return r.finish()
+			case line, ok = <-lines:
+				v.clearPrompt(line, ok && strings.HasSuffix(line, "\n"))
+			}
+		}
 
 		if !ok {
 			return r.finish()
@@ -134,7 +140,7 @@ func (r *reader) next() {
 
 func (r *reader) ask(ctx context.Context, question string) {
 	if r.asker == nil {
-		r.v.failed(ErrNoSession)
+		r.v.failedAsk(question, ErrNoSession)
 
 		return
 	}
@@ -147,7 +153,7 @@ func (r *reader) ask(ctx context.Context, question string) {
 		Text: question, Title: r.d.Title, Shown: r.shown, Unread: r.d.Beats[n:],
 	})
 	if err != nil {
-		r.v.failed(err)
+		r.v.failedAsk(question, err)
 
 		return
 	}
