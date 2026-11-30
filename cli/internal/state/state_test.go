@@ -529,9 +529,9 @@ func TestStopKindRoundTripsAndRetires(t *testing.T) {
 	}
 }
 
-// f10-inject.sh tells the model to run f10-load-conventions.sh once per
-// session: the first skill is told, later prompts, --help and step-less
-// skills are not, and a compaction tells again only where the session had them.
+// The preamble loads the conventions on a session's first skill, so
+// f10-inject.sh tells the model to run f10-load-conventions.sh only after a
+// compaction, and only where the session had them.
 func TestInject(t *testing.T) {
 	t.Parallel()
 

@@ -3,13 +3,13 @@ import { useMemo, useState } from "preact/hooks";
 import { renderMarkdown } from "../markdown";
 import { Code } from "./Code";
 import { clock, duration, load, money, prompts, type Call, type Model } from "./load";
-import { edits, shellChanged, stateAt, status, type Status } from "./replay";
+import { edits, shellChanged, stateAt, status, unreplayed, type Status } from "./replay";
 import type { Check, Report, RunPayload } from "./types";
 
-type Side = "before" | "after";
+export type Side = "before" | "after";
 
 /** A selection is a file in the viewer, as a step left it when `at` names a call. */
-interface Selection {
+export interface Selection {
   path: string;
   at?: number;
 }
@@ -18,6 +18,7 @@ export function RunPage({ run }: { run: RunPayload }) {
   const model = useMemo(() => load(run), [run]);
   const changes = useMemo(() => status(run.before, run.after), [run]);
   const shell = useMemo(() => shellChanged(model, run.before, run.after), [model, run]);
+  const notebook = useMemo(() => unreplayed(model), [model]);
   const [side, setSide] = useState<Side>("after");
   const [diff, setDiff] = useState(true);
   const [sel, setSel] = useState<Selection | undefined>(() => {
@@ -40,7 +41,16 @@ export function RunPage({ run }: { run: RunPayload }) {
           selected={sel?.at === undefined ? sel?.path : undefined}
           onSelect={(path) => setSel({ path })}
         />
-        <Viewer run={run} model={model} sel={sel} side={side} diff={diff} setDiff={setDiff} shell={shell} />
+        <Viewer
+          run={run}
+          model={model}
+          sel={sel}
+          side={side}
+          diff={diff}
+          setDiff={setDiff}
+          shell={shell}
+          notebook={notebook}
+        />
       </section>
       <Reply text={model.reply} />
     </main>
@@ -348,10 +358,22 @@ interface Shown {
   notes: string[];
 }
 
-function shown(run: RunPayload, model: Model, sel: Selection, side: Side, diff: boolean, shell: Set<string>): Shown {
+/** shown is what the viewer shows for a selection. */
+export function shown(
+  run: RunPayload,
+  model: Model,
+  sel: Selection,
+  side: Side,
+  diff: boolean,
+  shell: Set<string>,
+  notebook: Set<string>,
+): Shown {
   const notes: string[] = [];
   if (shell.has(sel.path)) {
     notes.push("A shell command changed this file too. The step view replays only Write and Edit calls.");
+  }
+  if (notebook.has(sel.path)) {
+    notes.push("A NotebookEdit call changed this file. The step view does not replay notebook cells.");
   }
 
   if (sel.at !== undefined) {
@@ -366,7 +388,13 @@ function shown(run: RunPayload, model: Model, sel: Selection, side: Side, diff: 
 
   const f = (side === "after" ? run.after : run.before)[sel.path];
   const title = `${sel.path} (${side})`;
-  if (!f) return { title, notes: [...notes, side === "after" ? "The run deleted this file." : "Not in this tree."] };
+  if (!f && side === "after") {
+    // a deleted file diffs its before text against nothing
+    const gone = run.before[sel.path];
+    const original = diff && gone && !gone.skip ? (gone.text ?? "") : undefined;
+    return { title, doc: original === undefined ? undefined : "", original, notes: [...notes, "The run deleted this file."] };
+  }
+  if (!f) return { title, notes: [...notes, "Not in this tree."] };
   if (f.skip) return { title, notes: [...notes, `A ${f.skip} file of ${f.size} bytes, not shown.`] };
   const base = run.before[sel.path];
   const original = diff && side === "after" && !base?.skip ? (base?.text ?? "") : undefined;
@@ -381,6 +409,7 @@ function Viewer({
   diff,
   setDiff,
   shell,
+  notebook,
 }: {
   run: RunPayload;
   model: Model;
@@ -389,8 +418,9 @@ function Viewer({
   diff: boolean;
   setDiff: (d: boolean) => void;
   shell: Set<string>;
+  notebook: Set<string>;
 }) {
-  const view = sel && shown(run, model, sel, side, diff, shell);
+  const view = sel && shown(run, model, sel, side, diff, shell, notebook);
   return (
     <section class="pane viewer">
       <h2>{view ? view.title : "Viewer"}</h2>

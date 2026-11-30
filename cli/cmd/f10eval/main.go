@@ -318,6 +318,10 @@ func planRuns(
 			return nil, err
 		}
 
+		if err := sameReport(s, ps); err != nil {
+			return nil, err
+		}
+
 		for _, arm := range arms(s) {
 			if arm == armNative && (s.Arms == nil || s.Arms.Native == nil) {
 				continue
@@ -352,6 +356,35 @@ func planRuns(
 	}
 
 	return plan, nil
+}
+
+// sameReport refuses two agents spellings that resolve to one profile, since
+// both runs would write one report path and the second would overwrite the first.
+func sameReport(s Scenario, ps []agentctl.Profile) error {
+	seen := map[string]int{}
+
+	for i, p := range ps {
+		name := reportName(s.Name, "", p, 0)
+
+		j, dup := seen[name]
+		if !dup {
+			seen[name] = i
+
+			continue
+		}
+
+		spell := func(k int) string {
+			if k < len(s.Agents) {
+				return s.Agents[k]
+			}
+
+			return p.Short()
+		}
+
+		return fmt.Errorf("%s: agents %q and %q are one profile and would write one report", s.Name, spell(j), spell(i))
+	}
+
+	return nil
 }
 
 // execute runs a set's plan into out, with its view, run pages and index.
@@ -450,6 +483,12 @@ func (s Scenario) checkFields() error {
 	if s.Arms != nil {
 		if err := s.Arms.check(); err != nil {
 			return fmt.Errorf("arms: %w", err)
+		}
+
+		// a plain arm runs only the outcome checks, and with none it passes
+		// on nothing
+		if !slices.ContainsFunc(s.Checks, func(c string) bool { return outcomeChecks[c] }) {
+			return errors.New("arms: no outcome check, so a plain arm passes with nothing checked")
 		}
 	}
 

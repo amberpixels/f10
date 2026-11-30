@@ -29,6 +29,7 @@ argument-hint: "[<idea | task-id | PR | this branch>] [--blind]"
 1. The preamble above ran `f10-load-project.sh judge`, with the conventions and modes this session lacked.
    Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
    If the line above shows a command instead of its output, run that command as your first call.
+   If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
 2. Follow the **judge** step it prints.
    Every run writes its verdict file (point 8).
    On a PR nothing else leaves chat: pushing changes and posting a status or comment happen only in a judge entry of `/f10:ship`.

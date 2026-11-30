@@ -1045,6 +1045,19 @@ func TestFinishSelfCloseAfterMergeNeedsNoYes(t *testing.T) {
 	if !strings.Contains(out, "this workspace closes after this report") {
 		t.Errorf("the self-close note is missing:\n%s", out)
 	}
+
+	// with no workspace to close, a shell inside the worktree would lose it
+	// unasked, so the question stays even with the PR merged
+	fx = newFinishFixture(t)
+	fx.in.Cwd = filepath.Join(fx.wt, "cli")
+	fx.f.Script(testkit.WsList, fx.workspaces(false))
+	fx.f.Script(testkit.GhView, testkit.PrMerged)
+	fx.f.Script(testkit.LsRem, "")
+
+	_, err = fx.run(t)
+	if err == nil || !strings.Contains(err.Error(), "would remove the worktree and branch this shell is in") {
+		t.Fatalf("no workspace: err = %v, want the refusal", err)
+	}
 }
 
 // HERDR_WORKSPACE_ID naming the task's workspace is the self-close case

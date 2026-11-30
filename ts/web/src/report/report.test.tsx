@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 // both sides of the page read one fixture
 import golden from "../../../../cli/cmd/f10eval/testdata/runfolder/payload.json";
 import { load } from "./load";
-import { shellChanged, stateAt, status } from "./replay";
-import { RunPage } from "./RunPage";
+import { apply, shellChanged, stateAt, status, unreplayed } from "./replay";
+import { RunPage, shown } from "./RunPage";
 import { SetPage } from "./SetPage";
 import type { RunPayload } from "./types";
 
@@ -71,6 +71,57 @@ describe("replay", () => {
       "NOTES.md": "added",
       "docs/EV-1.md": "added",
     });
+  });
+});
+
+describe("edges", () => {
+  it("diffs a deleted file's before text against nothing", () => {
+    const after = { ...run.after };
+    delete after["main.go"];
+    const v = shown({ ...run, after }, model, { path: "main.go" }, "after", true, new Set(), new Set());
+    expect(v).toMatchObject({ doc: "", original: run.before["main.go"]!.text });
+    expect(v.notes).toContain("The run deleted this file.");
+    expect(shown({ ...run, after }, model, { path: "main.go" }, "after", false, new Set(), new Set()).doc).toBe(
+      undefined,
+    );
+  });
+
+  it("reads a NotebookEdit's notebook_path and leaves it to no shell command", () => {
+    const nb = {
+      ...run,
+      transcript: [
+        JSON.stringify({ type: "system", subtype: "init", cwd: "/repo" }),
+        JSON.stringify({
+          type: "assistant",
+          message: {
+            content: [{ type: "tool_use", id: "n1", name: "NotebookEdit", input: { notebook_path: "/repo/a.ipynb" } }],
+          },
+        }),
+        JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "n1" }] } }),
+      ],
+      times: [0, 1, 2],
+      cost_usd: [0, 0, 0],
+      estimated: [false, false, false],
+      before: { "a.ipynb": { size: 1, text: "{" } },
+      after: { "a.ipynb": { size: 2, text: "{}" } },
+    } as unknown as RunPayload;
+    const m = load(nb);
+    expect(m.calls[0]).toMatchObject({ subject: "a.ipynb", path: "a.ipynb" });
+    expect([...unreplayed(m)]).toEqual(["a.ipynb"]);
+    expect(shellChanged(m, nb.before, nb.after).size).toBe(0);
+  });
+
+  it("replays an Edit with an empty old_string as a create, on an absent or blank file only", () => {
+    const edit = (path: string) =>
+      ({ name: "Edit", path, done: true, error: false, input: { old_string: "", new_string: "new" } }) as never;
+    const tree = new Map([
+      ["kept.txt", "old"],
+      ["blank.txt", "\n"],
+    ]);
+    apply(tree, edit("made.txt"));
+    apply(tree, edit("kept.txt"));
+    apply(tree, edit("blank.txt"));
+    expect(Object.fromEntries(tree)).toEqual({ "made.txt": "new", "kept.txt": "old", "blank.txt": "new" });
   });
 });
 

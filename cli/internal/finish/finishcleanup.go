@@ -105,7 +105,7 @@ func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision,
 		rows = append(rows, render.Fact{Label: "path", Value: d.path})
 	}
 
-	if d.self {
+	if d.self && d.ws != nil {
 		notes = append(notes, "this workspace closes after this report")
 	}
 

@@ -32,12 +32,13 @@ type event struct {
 	Message *eventMessage `json:"message"`
 
 	// the result event's fields, the ones --output-format json printed
-	CostUSD    float64 `json:"total_cost_usd"`
-	DurationMS int64   `json:"duration_ms"`
-	IsError    bool    `json:"is_error"`
-	Result     string  `json:"result"`
-	SessionID  string  `json:"session_id"`
-	NumTurns   int     `json:"num_turns"`
+	CostUSD    float64  `json:"total_cost_usd"`
+	DurationMS int64    `json:"duration_ms"`
+	IsError    bool     `json:"is_error"`
+	Result     string   `json:"result"`
+	SessionID  string   `json:"session_id"`
+	NumTurns   int      `json:"num_turns"`
+	Errors     []string `json:"errors"` // an error result's, when it has no result text
 }
 
 type eventMessage struct {
@@ -90,7 +91,7 @@ func (e event) tools() []eventBlock {
 func (e event) turnResult() turnResult {
 	return turnResult{
 		CostUSD: e.CostUSD, DurationMS: e.DurationMS, IsError: e.IsError, Result: e.Result, SessionID: e.SessionID,
-		NumTurns: e.NumTurns,
+		NumTurns: e.NumTurns, Subtype: e.Subtype, Errors: e.Errors,
 	}
 }
 
@@ -102,6 +103,22 @@ type turnResult struct {
 	Result     string
 	SessionID  string
 	NumTurns   int
+	Subtype    string
+	Errors     []string
+}
+
+// errorText is an errored turn's error, never empty: a spent budget ends the
+// turn with a subtype and no result text, and an empty error reads as a pass.
+func (r turnResult) errorText() string {
+	if strings.TrimSpace(r.Result) != "" {
+		return lastLine(r.Result)
+	}
+
+	if msg := strings.TrimSpace(strings.Join(r.Errors, "; ")); msg != "" {
+		return msg
+	}
+
+	return cmp.Or(r.Subtype, "claude reported an error")
 }
 
 // runTurn runs one claude call, streaming its events into tr and to on as
@@ -129,7 +146,7 @@ func runTurn(ctx context.Context, dir string, env, args []string, tr *transcript
 
 	switch {
 	case got && res.IsError:
-		return res, errors.New(lastLine(res.Result))
+		return res, errors.New(res.errorText())
 	case werr != nil:
 		return res, fmt.Errorf("claude: %w: %s", werr, lastLine(stderr.String()))
 	case rerr != nil:

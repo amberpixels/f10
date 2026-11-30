@@ -165,7 +165,7 @@ f10 adds a segment to Claude Code's [status line](https://code.claude.com/docs/e
 <img src="statusline.svg" alt="e@host, an F10 keycap, an inbox icon with FT-12 +2, then main [Opus] - f10 is on, and three asks wait" width="472">
 
 A plugin cannot ship a status line, so you add one line to yours.
-[docs/statusline.md](docs/statusline.md) has the wiring, the colors and `f10 status`.
+[docs/statusline.md](docs/statusline.md) has the wiring, what the segment shows and `f10 status`.
 
 ## The binary
 

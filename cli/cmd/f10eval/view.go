@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -372,7 +373,7 @@ func (v *view) paint() {
 		width, height = v.size(v.w)
 	}
 
-	frame := v.frame(height, width)
+	frame := v.frame(height)
 
 	var b strings.Builder
 
@@ -399,16 +400,24 @@ var spinner = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "
 // later job queued.
 //
 // A block taller than the screen cannot be moved back over, so with a known
-// height the queued rows stop short of it and end with a count.
-func (v *view) frame(height, width int) []string {
+// height the block stops two lines short of it. The detail frame drops its
+// tool calls first, then its prompt. The queued rows end with a count, and
+// the running row always stays.
+func (v *view) frame(height int) []string {
 	if v.cur < 0 {
 		return nil
 	}
 
-	frame := append([]string{v.runningRow()}, v.detail(width)...)
-
 	queued := v.jobs[v.cur+1:]
 	more := 0
+
+	// the block's room, less the running row and a queued count's line
+	room := -1
+	if height > 0 {
+		room = max(height-3-min(len(queued), 1), 0)
+	}
+
+	frame := append([]string{v.runningRow()}, v.detail(room)...)
 
 	if room := height - 2 - len(frame); height > 0 && len(queued) > max(room, 0) {
 		keep := max(room-1, 0)
@@ -427,27 +436,25 @@ func (v *view) frame(height, width int) []string {
 }
 
 // detail is the running job's frame under its row: the turn and its prompt,
-// the last tool calls with when they were made, and the cost so far.
-func (v *view) detail(width int) []string {
+// the last tool calls with when they were made, and the cost so far. room
+// caps its lines, and the oldest tool call goes first. A negative room caps
+// nothing.
+func (v *view) detail(room int) []string {
 	const indent = "    "
 
-	var lines []string
+	var head []string
 
 	if v.turnN > 0 {
-		head := fmt.Sprintf("turn %d/%d", v.turnN, max(v.jobs[v.cur].turns, v.turnN))
+		turn := fmt.Sprintf("turn %d/%d", v.turnN, max(v.jobs[v.cur].turns, v.turnN))
 		if v.prog.Step != "" {
-			head += "  " + v.prog.Step
+			turn += "  " + v.prog.Step
 		}
 
 		prompt, _, _ := strings.Cut(strings.TrimSpace(v.prompt), "\n")
-		line := indent + v.st.dim.Render(head) + "  " + prompt
-
-		if width > 0 {
-			line = ansi.Truncate(line, width-1, "…")
-		}
-
-		lines = append(lines, line)
+		head = append(head, indent+v.st.dim.Render(turn)+"  "+prompt)
 	}
+
+	var calls []string
 
 	for _, c := range v.recent {
 		tool := c.line
@@ -455,10 +462,24 @@ func (v *view) detail(width int) []string {
 			tool = "sub " + tool
 		}
 
-		lines = append(lines, indent+v.st.timer.Render(fmt.Sprintf("%6s", c.at.Round(time.Second)))+"  "+tool)
+		calls = append(calls, indent+v.st.timer.Render(fmt.Sprintf("%6s", c.at.Round(time.Second)))+"  "+tool)
 	}
 
-	return append(lines, indent+v.st.dim.Render("cost")+"  "+v.st.cost.Render(v.liveCost()))
+	cost := []string{indent + v.st.dim.Render("cost") + "  " + v.st.cost.Render(v.liveCost())}
+
+	if room >= 0 {
+		calls = calls[max(len(calls)-max(room-len(head)-len(cost), 0), 0):]
+
+		if len(head)+len(calls)+len(cost) > room {
+			head = nil
+		}
+
+		if len(calls)+len(cost) > room {
+			cost = nil
+		}
+	}
+
+	return slices.Concat(head, calls, cost)
 }
 
 // liveCost is the running job's cost so far, ~ marking an estimate in it.

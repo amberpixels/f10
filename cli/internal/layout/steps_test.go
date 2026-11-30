@@ -211,7 +211,7 @@ func TestStepReferences(t *testing.T) {
 		t.Errorf("%s no longer says the catchup guard loads apart from its entry: update shipLoads with it", ship)
 	}
 
-	const describedLoads = "`f10-load-project.sh capture fetch` and `f10-load-project.sh investigate plan` for a description"
+	const describedLoads = "`f10-load-project.sh capture fetch` and `f10-load-project.sh investigate plan` print"
 	if !strings.Contains(shipText.String(), describedLoads) {
 		t.Errorf(
 			"%s no longer says a description loads `capture fetch` and `investigate plan` apart: update shipLoads with it",

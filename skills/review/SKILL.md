@@ -46,6 +46,7 @@ Running `/f10:review ci` authorizes the `f10 review ack` and `f10 review trigger
 1. The preamble above ran `f10-load-project.sh review`, with the conventions and modes this session lacked.
    Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
    If the line above shows a command instead of its output, run that command as your first call.
+   If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
 2. Follow the **review** step it prints.
 
 **Exit**

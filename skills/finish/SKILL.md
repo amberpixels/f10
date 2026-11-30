@@ -31,8 +31,13 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
 
 1. Once it exits, print the command's report block in a fenced `yaml` block (`conventions/report.md`) and any line beneath it, and stop.
    After a merge the lines end in the change's handoff, which is markdown: relay it verbatim beneath the block, outside the fence.
-2. **The own-workspace refusal is a question** (the message names the workspace; a bare call inside the task's workspace hits it too; an already merged PR never hits it, since the command then closes the workspace without asking): ask the user once with `AskUserQuestion`, close this workspace and finish, or stop.
-   On yes, rerun the same command with `--yes` appended and relay its report; the workspace then closes, ending this session.
+2. **The own-workspace refusal is a question**: ask the user once with `AskUserQuestion`, finish and close this workspace, or stop.
+   The message names the workspace, and a bare call inside the task's workspace hits it too.
+   An already merged PR hits it only when no Herdr workspace shows the worktree, because a workspace otherwise closes without asking.
+   The message then says it would remove the worktree this shell is in, and the options are finish and remove the worktree and branch, or stop.
+   On yes, rerun the same command with `--yes` appended and relay its report.
+   A workspace then closes, ending this session.
+   With no workspace, the shell is left in a removed directory.
    On no, stop.
 3. **Exit 3 is a question**: someone else opened the PR (the message names the author, `--merge` and `--local`).
    Ask once with `AskUserQuestion`: clean up locally and leave the PR open (`--local`), or merge it (`--merge`), or stop.

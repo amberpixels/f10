@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -112,13 +113,12 @@ func runPayloadFor(path string) (*runPayload, string, error) {
 		return nil, "", err
 	}
 
-	if p.Before, err = readPageTree(filepath.Join(dir, beforeDir)); err != nil {
+	trees, err := readPageTrees(filepath.Join(dir, beforeDir), filepath.Join(dir, afterDir))
+	if err != nil {
 		return nil, "", err
 	}
 
-	if p.After, err = readPageTree(filepath.Join(dir, afterDir)); err != nil {
-		return nil, "", err
-	}
+	p.Before, p.After = trees[0], trees[1]
 
 	return p, dir, nil
 }
@@ -180,61 +180,109 @@ func readOptional(path string) string {
 	return string(body)
 }
 
-// readPageTree is a tree's files by slash path. A missing tree, as after a
-// setup error, is empty. The walk stays inside root, so a link the run left
-// is listed, never followed.
-func readPageTree(root string) (map[string]pageText, error) {
-	files := map[string]pageText{}
-
-	r, err := os.OpenRoot(root)
-	if errors.Is(err, fs.ErrNotExist) {
-		return files, nil
+// readPageTrees is each tree's files by slash path. A missing tree, as after
+// a setup error, is empty. The walk stays inside each root, so a link the run
+// left is listed, never followed. The text budget is decided per path across
+// the trees, so a file shows its text in all of them or in none. Otherwise an
+// untouched file near the cap would read as modified.
+func readPageTrees(roots ...string) ([]map[string]pageText, error) {
+	type tree struct {
+		root  *os.Root
+		files map[string]pageText
+		total int64
 	}
 
-	if err != nil {
-		return nil, err
-	}
-	defer r.Close()
+	trees := make([]*tree, len(roots))
+	paths := map[string]bool{}
 
-	var total int64
+	defer func() {
+		for _, t := range trees {
+			if t != nil && t.root != nil {
+				_ = t.root.Close()
+			}
+		}
+	}()
 
-	err = fs.WalkDir(r.FS(), ".", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
+	for i, dir := range roots {
+		t := &tree{files: map[string]pageText{}}
+		trees[i] = t
+
+		r, err := os.OpenRoot(dir)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
 		}
 
-		info, err := d.Info()
 		if err != nil {
-			return err
+			return nil, err
 		}
 
-		f := pageText{Size: info.Size()}
+		t.root = r
 
-		switch {
-		case d.Type()&fs.ModeSymlink != 0:
-			f.Skip = "link"
-		case info.Size() > maxPageText || total+info.Size() > maxTreeText:
-			f.Skip = "large"
-		default:
-			body, err := r.ReadFile(path)
+		err = fs.WalkDir(r.FS(), ".", func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+
+			info, err := d.Info()
 			if err != nil {
 				return err
 			}
 
-			if !utf8.Valid(body) || slices.Contains(body, 0) {
-				f.Skip = "binary"
-			} else {
-				f.Text = string(body)
-				total += info.Size()
+			f := pageText{Size: info.Size()}
+			if d.Type()&fs.ModeSymlink != 0 {
+				f.Skip = "link"
+			}
+
+			t.files[path], paths[path] = f, true
+
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	for _, path := range slices.Sorted(maps.Keys(paths)) {
+		large := false
+
+		for _, t := range trees {
+			if f, ok := t.files[path]; ok && f.Skip == "" {
+				large = large || f.Size > maxPageText || t.total+f.Size > maxTreeText
 			}
 		}
 
-		files[path] = f
+		for _, t := range trees {
+			f, ok := t.files[path]
+			if !ok || f.Skip != "" {
+				continue
+			}
 
-		return nil
-	})
+			if large {
+				f.Skip = "large"
+			} else {
+				body, err := t.root.ReadFile(path)
+				if err != nil {
+					return nil, err
+				}
 
-	return files, err
+				if !utf8.Valid(body) || slices.Contains(body, 0) {
+					f.Skip = "binary"
+				} else {
+					f.Text = string(body)
+					t.total += f.Size
+				}
+			}
+
+			t.files[path] = f
+		}
+	}
+
+	out := make([]map[string]pageText, len(trees))
+	for i, t := range trees {
+		out[i] = t.files
+	}
+
+	return out, nil
 }
 
 // writePage writes the page into dir as one self-contained file: the
@@ -303,6 +351,18 @@ func writeSetIndex(dir string) error {
 
 		set.Runs = append(set.Runs, r)
 	}
+
+	// the glob sorts by name, which puts repeat 10 before repeat 2
+	slices.SortStableFunc(set.Runs, func(a, b setRun) int {
+		x, y := a.Report, b.Report
+
+		return cmp.Or(
+			cmp.Compare(x.Scenario, y.Scenario),
+			cmp.Compare(slices.Index(armOrder, x.Arm), slices.Index(armOrder, y.Arm)),
+			cmp.Compare(x.Agent, y.Agent),
+			cmp.Compare(x.Repeat, y.Repeat),
+		)
+	})
 
 	return writePage(dir, set.Name+" eval runs", pagePayload{Kind: "set", Set: set})
 }

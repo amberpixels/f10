@@ -56,11 +56,12 @@ Deploy has its own confirmation (the **deploy** step).
 **Run**
 1. The preamble above loaded what the input needs, with the conventions and modes this session lacked:
    - `f10-load-project.sh fetch` for a task id, with `investigate plan` added when it has no plan file
-   - `f10-load-project.sh capture fetch` and `f10-load-project.sh investigate plan` for a description
+   - for a description, one load of the text `f10-load-project.sh capture fetch` and `f10-load-project.sh investigate plan` print
    - every flow entry's step up to the first `pr`, with `catchup` and `handoff`, unless `flow_by_area` leaves the flow unknown until investigate
 
    Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
    If the line above shows a command instead of its output, run that command as your first call.
+   If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
    The flow is declared in the `project.md` it prints.
 2. Follow those steps in the order the Arguments item gives.
 3. Run each flow entry from its step's text, with its badge joined to the entry's first real command: `f10-state.sh set ship running <entry>; <command>`.

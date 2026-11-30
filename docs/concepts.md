@@ -39,7 +39,7 @@ Brainstorm, debug, judge, demo, explain, handoff, catchup and audit also run on 
 
 Brainstorm is the optional conversation before capture.
 It is about what to build, whether to build it, and in which shape.
-It writes nothing and draws no glyph in the status line.
+It writes nothing, and it leaves no run state.
 It ends in a shape you hand to `/f10:capture`, or in the decision not to build.
 
 ### Judge

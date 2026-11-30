@@ -63,13 +63,15 @@ func run(ctx context.Context, cmd *cli.Command) error {
 
 	// the hook hands the arguments over; words after the skill are for a run by hand
 	args := strings.Join(cmd.Args().Tail(), " ")
+	handedOver := true
+
 	if args == "" {
-		args, _ = state.ReadArgs(state.Dir(), sid, skill, now)
+		args, handedOver = state.ReadArgs(state.Dir(), sid, skill, now)
 	}
 
 	env := preamble.Env{
 		Root: root, Self: self, Cwd: cwd, StateDir: state.Dir(), Session: sid,
-		Skill: skill, Args: args, Now: now, Run: execRun,
+		Skill: skill, Args: args, Now: now, Run: execRun, NoHandover: !handedOver,
 	}
 
 	if t, err := target.At(ctx, cwd, false, "preamble"); err == nil {
