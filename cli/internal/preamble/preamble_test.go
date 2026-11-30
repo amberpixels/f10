@@ -120,8 +120,7 @@ func TestForwardFailureIsAFailureBlock(t *testing.T) {
 }
 
 // A failed preamble marks the running phase failed with a note, else the
-// phase the skill opens, so a driven agent that stops on it is not read as a
-// stall; a skill that opens no phase writes nothing.
+// phase the skill opens. A skill that opens no phase writes nothing.
 func TestFailureMarksTheRunningPhase(t *testing.T) {
 	f := &fake{forward: 1}
 	env := newEnv(t, f, "plan", "FT-1 --driven")

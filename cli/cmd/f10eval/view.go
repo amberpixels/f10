@@ -400,9 +400,9 @@ var spinner = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "
 // later job queued.
 //
 // A block taller than the screen cannot be moved back over, so with a known
-// height the block stops two lines short of it: the detail frame drops its
-// tool calls, then its prompt, and the queued rows end with a count. The
-// running row always stays.
+// height the block stops two lines short of it. The detail frame drops its
+// tool calls first, then its prompt. The queued rows end with a count, and
+// the running row always stays.
 func (v *view) frame(height int) []string {
 	if v.cur < 0 {
 		return nil
@@ -437,7 +437,7 @@ func (v *view) frame(height int) []string {
 
 // detail is the running job's frame under its row: the turn and its prompt,
 // the last tool calls with when they were made, and the cost so far. room
-// caps its lines, the oldest tool call going first; a negative room caps
+// caps its lines, and the oldest tool call goes first. A negative room caps
 // nothing.
 func (v *view) detail(room int) []string {
 	const indent = "    "

@@ -26,7 +26,8 @@ argument-hint: "<error | trace | logs | screenshot | description>"
 !`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" debug`
 
 **Run**
-1. The preamble above loaded the debug, capture, fetch, investigate and plan steps in one load, the text `f10-load-project.sh debug capture fetch` and `f10-load-project.sh investigate plan` print, with the conventions and modes this session lacked.
+1. The preamble above loaded the conventions and modes this session lacked, and the debug, capture, fetch, investigate and plan steps.
+   That one load prints the text of `f10-load-project.sh debug capture fetch` and `f10-load-project.sh investigate plan`.
    Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.

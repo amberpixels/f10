@@ -462,9 +462,8 @@ func split(text string, limit, lines int) []string {
 	return parts
 }
 
-// failure is the failure block, and it marks the phase this session has
-// running as failed, so a driven agent that stops on it reads as failed, not
-// as a stall.
+// failure is the failure block. It also marks the run's phase failed, so a
+// driven agent that stops on it reads as failed, not as a stall.
 func failure(ctx context.Context, env Env, b *strings.Builder, what, errMsg, stateRow, next string) string {
 	fmt.Fprintf(b, "\nf10 · %s FAILED\n\n", env.Skill)
 	fmt.Fprintf(b, "what failed     the skill's preamble: %s\n", what)

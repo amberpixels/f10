@@ -183,8 +183,8 @@ func readOptional(path string) string {
 // readPageTrees is each tree's files by slash path. A missing tree, as after
 // a setup error, is empty. The walk stays inside each root, so a link the run
 // left is listed, never followed. The text budget is decided per path across
-// the trees, so a file shows its text in all of them or in none, and an
-// untouched file never reads as modified for falling on one side of a cap.
+// the trees, so a file shows its text in all of them or in none. Otherwise an
+// untouched file near the cap would read as modified.
 func readPageTrees(roots ...string) ([]map[string]pageText, error) {
 	type tree struct {
 		root  *os.Root

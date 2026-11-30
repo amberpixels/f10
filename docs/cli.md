@@ -128,16 +128,22 @@ The verbs that steps and skills call, such as `f10 trace`, `f10 review` and `f10
 A skill's preamble prints that output beside the conventions, so the agent's context holds the CLI as it was built.
 
 `f10 preamble <skill>` is what a step-running skill's `` !`...` `` line runs, before the model sees the skill.
-It runs the forward check for plan, ship and ci, prints the conventions and `f10 help --agent` once per session (a `<session>.conventions` marker records them), `modes/driven.md` under `--driven`, the task for plan and ship, and `f10-load-project.sh` with every step the skill runs first.
-Its own state writes are few: the task and its url once read, `plan running` for plan given a task, a clear after a forward, and `failed` with a note when it fails.
-That failure marks the session's running phase, else the phase the skill opens, so a driven agent reads as failed, not stalled.
+It runs the forward check for plan, ship and ci.
+It prints the conventions and `f10 help --agent` once per session, which a `<session>.conventions` marker records.
+It also prints `modes/driven.md` under `--driven`, the task for plan and ship, and `f10-load-project.sh` with every step the skill runs first.
+The preamble writes little run state itself.
+It records the task and its url once read, and sets `plan running` for plan given a task.
+It clears the state after a forward.
+When it fails, it writes `failed` with a note.
+That `failed` marks the session's running phase, else the phase the skill opens, so a driven agent reads as failed, not stalled.
 Every other badge call is the skill's.
 Ship preloads every flow entry up to its first `pr`.
 It reads the skill's arguments from `<session>.args`, which `f10 hook` writes on the skill's start, because Claude Code pastes `$ARGUMENTS` into the line's shell command as text, where a chained `&&` would run.
 Words after `--` stand in for them when run by hand.
 When no hand-over reached it, the preamble runs as for no argument, skips the forward check and says so, telling the model to rerun it as `f10 preamble <skill> -- <args>`.
 A task given as a number or a url is recorded under the id `f10 task read` prints, so its saved plan is found.
-An `f10` binary older than the plugin has no `preamble` verb, so the line prints `f10`'s usage with "flag provided but not defined"; `f10 doctor` says how to update it.
+An `f10` binary older than the plugin has no `preamble` verb, so the line prints `f10`'s usage with "flag provided but not defined".
+`f10 doctor` then says how to update the binary.
 Text up to 29,000 characters is printed inline, because Claude Code spills longer injected output to a file with a 2KB preview.
 Longer text is written to parts under 50,000 characters each, `<session>.preamble.<n>.md` beside the run state, and the line lists them for the model to read in one message.
 A failure prints the block of `conventions/failure.md`, and the skill stops on it.

@@ -3,7 +3,7 @@
 #
 # Cats the six convention files every f10 run obeys. No arguments, git or probes, so the output is
 # identical everywhere. A skill's preamble (`f10 preamble`) prints it on a session's first f10
-# skill, and f10-inject.sh tells the model to run it again after compaction; a subagent's prompt says
+# skill. After a compaction, f10-inject.sh tells the model to run it again. A subagent's prompt says
 # to run it. f10-load-project.sh, whose output varies by worktree and step, reloads every run.
 #
 # Usage:  f10-load-conventions.sh

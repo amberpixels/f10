@@ -152,7 +152,7 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 		return d, errNotMerged
 	}
 
-	// the question guards the merge; with the PR already merged, a finish
+	// the question guards the merge. With the PR already merged, a finish
 	// typed in its own workspace has nothing left to confirm. With no
 	// workspace to close, a shell inside the worktree still loses it, so ask
 	merged := !unpushed && d.pull.Status == forge.Merged

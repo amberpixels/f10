@@ -56,7 +56,7 @@ Deploy has its own confirmation (the **deploy** step).
 **Run**
 1. The preamble above loaded what the input needs, with the conventions and modes this session lacked:
    - `f10-load-project.sh fetch` for a task id, with `investigate plan` added when it has no plan file
-   - for a description, the capture, fetch, investigate and plan steps in one load, the text `f10-load-project.sh capture fetch` and `f10-load-project.sh investigate plan` print
+   - for a description, one load of the text `f10-load-project.sh capture fetch` and `f10-load-project.sh investigate plan` print
    - every flow entry's step up to the first `pr`, with `catchup` and `handoff`, unless `flow_by_area` leaves the flow unknown until investigate
 
    Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
