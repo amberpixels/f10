@@ -37,7 +37,8 @@ A beat is never a lone sentence and never half of a list, because a fragment giv
 Print the next beat as `<n>/<total>` followed by its text, and end the turn.
 `<total>` is the draft's current beat count, so it changes when a question rewrites the draft.
 The first beat's message carries two more things.
-Above the beat goes the subject the explain step reports first: the facts block for a task id or a PR url, else its one line of prose, such as the branch and base taken.
+Above the beat goes the subject that the explain step reports first.
+That is the facts block for a task id or a PR url, else its one line of prose, such as the branch and base taken.
 Under the beat goes one line: `.` continues, a question asks, `q` stops.
 Later beats print nothing else.
 A bug noticed while reading (the explain step's one line) becomes a beat of its own in the draft, last.
