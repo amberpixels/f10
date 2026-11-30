@@ -81,6 +81,14 @@ func TestParseArgs(t *testing.T) {
 	if ids := ParseArgs("#12").TaskIDs(); !slices.Equal(ids, []string{"#12"}) {
 		t.Fatalf("a number %v", ids)
 	}
+
+	if ids := ParseArgs("x86-64 builds crash on start").TaskIDs(); ids != nil {
+		t.Fatalf("an id-shaped first word of a description read as ids %v", ids)
+	}
+
+	if a := ParseArgs("plans/FT-5.md"); !a.PlanFile() || a.TaskIDs() != nil || a.freeText() {
+		t.Fatalf("a plan file read as %+v", a)
+	}
 }
 
 func TestForwardedTaskStops(t *testing.T) {
@@ -128,13 +136,16 @@ func TestBundleIsReadWhole(t *testing.T) {
 // so a failed parts write leaves the next skill to load them.
 func TestMarkerFollowsDelivery(t *testing.T) {
 	env := newEnv(t, &fake{forward: 3, big: true}, "plan", "FT-1")
-	env.StateDir = filepath.Join(t.TempDir(), "file")
 
-	if err := os.WriteFile(env.StateDir, nil, 0o600); err != nil {
+	// a directory where the first part goes fails the parts, while the marker could be written
+	block := filepath.Join(env.StateDir, "s1.preamble.1.md")
+	if err := os.MkdirAll(filepath.Join(block, "keep"), 0o750); err != nil {
 		t.Fatal(err)
 	}
 
-	Build(context.Background(), env)
+	if out := Build(context.Background(), env); !strings.Contains(out, "could not be written") {
+		t.Fatalf("the parts were written:\n%s", out)
+	}
 
 	if _, err := os.Stat(filepath.Join(env.StateDir, "s1.conventions")); err == nil {
 		t.Fatal("marker written although the parts were not")
@@ -219,6 +230,11 @@ func TestShipPreloadsUpToFirstPR(t *testing.T) {
 	env.FlowByArea = true
 	if got := StepsFor(context.Background(), env, ParseArgs(env.Args)); len(got) != 3 {
 		t.Fatalf("flow_by_area: steps %v", got)
+	}
+
+	env.FlowByArea = false
+	if got := StepsFor(context.Background(), env, ParseArgs("plans/FT-1.md")); got[0] != "judge" {
+		t.Fatalf("plan file: steps %v, want the flow alone", got)
 	}
 }
 

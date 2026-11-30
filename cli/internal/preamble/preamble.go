@@ -123,16 +123,19 @@ func ParseArgs(raw string) Args {
 	return a
 }
 
-// TaskIDs are the subject's task ids when it names a task or a bundle, else nil.
+// TaskIDs are the subject's task ids when it names a task or a bundle, else
+// nil. A first word reads as the hook's seed reads it (taskid.IsWord), so
+// `x86-64 builds crash` stays a description.
 func (a Args) TaskIDs() []string {
-	if a.Subject == "" {
+	if a.Subject == "" || a.PlanFile() {
 		return nil
 	}
 
 	var ids []string
 
 	for part := range strings.SplitSeq(a.Subject, "+") {
-		if _, _, ok := taskid.Parse(part); !ok && !strings.HasPrefix(part, "https://") {
+		number := strings.TrimPrefix(part, "#")
+		if !taskid.IsWord(part) && !taskid.IsNumber(number) && !strings.HasPrefix(part, "https://") {
 			return nil
 		}
 
@@ -142,8 +145,11 @@ func (a Args) TaskIDs() []string {
 	return ids
 }
 
+// PlanFile is a subject that names a saved plan, which ship runs with no fetch.
+func (a Args) PlanFile() bool { return strings.HasSuffix(a.Subject, ".md") }
+
 // freeText is an argument that is a description, which capture makes a task.
-func (a Args) freeText() bool { return len(a.Words) > 0 && a.TaskIDs() == nil }
+func (a Args) freeText() bool { return len(a.Words) > 0 && !a.PlanFile() && a.TaskIDs() == nil }
 
 // Build is the injected text. It never fails: a failure is the failure
 // block of conventions/failure.md, which the skill stops on.
@@ -278,6 +284,8 @@ func shipSteps(ctx context.Context, env Env, a Args) []string {
 	var steps []string
 
 	switch {
+	case a.PlanFile():
+		steps = nil
 	case a.freeText():
 		steps = []string{"capture", "fetch", "investigate", "plan"}
 	case len(ids) > 0 && env.PlanExists != nil && env.PlanExists(ids[0]):

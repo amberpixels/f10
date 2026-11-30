@@ -246,10 +246,11 @@ func skillOf(name string) string {
 	return ""
 }
 
-// handArgs leaves an f10 skill's arguments for its preamble, which runs
-// before the model and cannot take them on its command line.
+// handArgs leaves a skill's arguments for its preamble, which runs before the
+// model and cannot take them on its command line. A bare name is written too,
+// as skillOf accepts one; only an f10 preamble of that name ever reads it.
 func handArgs(env *Env, sid, name, args string) {
-	if skill, ok := strings.CutPrefix(name, "f10:"); ok {
+	if skill := strings.TrimPrefix(name, "f10:"); skill != "" {
 		_ = state.WriteArgs(env.StateDir, sid, skill, args, env.now())
 	}
 }
