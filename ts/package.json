@@ -23,7 +23,10 @@
     "@codemirror/view": "6.44.1",
     "@connectrpc/connect": "2.3.0",
     "@connectrpc/connect-web": "2.3.0",
+    "@leeoniya/ufuzzy": "1.0.19",
     "@lezer/highlight": "1.2.5",
+    "@pierre/diffs": "1.7.2",
+    "@pierre/trees": "1.0.0",
     "@preact/signals": "2.11.4",
     "markdown-it": "15.0.3",
     "preact": "11.2.0"
@@ -34,5 +37,10 @@
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "vitest": "5.1.0"
+  },
+  "overrides": {
+    "@pierre/trees": {
+      "preact": "$preact"
+    }
   }
 }

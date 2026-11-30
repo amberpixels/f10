@@ -1,0 +1,1 @@
+function e(e){return()=>{throw Error(`${e} is not in the lab's build`)}}var t={getTheme:()=>void 0},n=e(`@pierre/highlights`),r=e(`@pierre/highlights`),i=()=>!1,a=class{constructor(){e(`@pierre/highlights`)()}},o=e(`shiki/wasm`);export{a as LiveTokenizer,n as codeToTokens,o as default,i as isSupportedLanguage,r as registerLanguages,t as themes};

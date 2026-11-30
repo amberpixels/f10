@@ -73,6 +73,17 @@ func TestHandlerJSON(t *testing.T) {
 		}},
 		{"/api/runs/feature/files", &[]File{}, func(v any) bool { return len(*v.(*[]File)) == 10 }},
 		{"/api/runs/feature/transcript", &[]Event{}, func(v any) bool { return len(*v.(*[]Event)) == 2 }},
+		// ab is in edited.txt and resized.txt; x only in the deleted gone.txt
+		{"/api/runs/feature/search?q=AB", &Matches{}, func(v any) bool {
+			m := v.(*Matches)
+
+			return len(m.Matches) == 2 && m.Matches[0].Path == "edited.txt" && m.Matches[1].Path == "resized.txt"
+		}},
+		{"/api/runs/feature/search?q=x", &Matches{}, func(v any) bool {
+			m := v.(*Matches)
+
+			return m.Matches != nil && len(m.Matches) == 0
+		}},
 	} {
 		code, ctype, body := get(t, srv, c.path)
 		if code != http.StatusOK || ctype != "application/json" {
@@ -108,6 +119,7 @@ func TestHandlerRaw(t *testing.T) {
 		{content("middle", "edited.txt"), http.StatusBadRequest, ""},
 		{"/api/runs/feature/diff", http.StatusOK, "diff --git a/x b/x\n"},
 		{"/api/runs/nope/files", http.StatusNotFound, ""},
+		{"/api/runs/feature/search?q=+", http.StatusBadRequest, ""},
 	} {
 		code, _, body := get(t, srv, c.path)
 		if code != c.code || (c.body != "" && body != c.body) {

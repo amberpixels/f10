@@ -16,5 +16,5 @@
     "verbatimModuleSyntax": false,
     "types": ["vite/client"]
   },
-  "include": ["web/src", "web/vite.config.ts", "web/report.vite.config.ts", "gen"]
+  "include": ["web/src", "web/vite.config.ts", "web/report.vite.config.ts", "web/lab.vite.config.ts", "gen"]
 }

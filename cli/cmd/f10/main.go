@@ -29,6 +29,7 @@ import (
 	historycmd "github.com/amberpixels/f10/cli/internal/command/history"
 	hookcmd "github.com/amberpixels/f10/cli/internal/command/hook"
 	inboxcmd "github.com/amberpixels/f10/cli/internal/command/inbox"
+	labcmd "github.com/amberpixels/f10/cli/internal/command/lab"
 	ledgercmd "github.com/amberpixels/f10/cli/internal/command/ledger"
 	lorecmd "github.com/amberpixels/f10/cli/internal/command/lore"
 	mcpcmd "github.com/amberpixels/f10/cli/internal/command/mcp"
@@ -112,6 +113,7 @@ func newApp() *cli.Command {
 			ledgercmd.Command(),
 			statscmd.Command(),
 			historycmd.Command(),
+			labcmd.Command(),
 			auditcmd.Command(),
 			lorecmd.Command(),
 			preamblecmd.Command(),
