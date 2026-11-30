@@ -1,13 +1,6 @@
-// Package preamble builds the text a step-running skill's `!` line injects
-// before the model's first turn: the forward check, the conventions and the
-// command reference once per session, driven mode, the task, and the project
-// load for every step the skill runs first. Each of those was a model turn.
-//
-// Measured on Claude Code 2.1.332: injected output over 30,000 characters is
-// spilled to a file with a 2KB preview, and a skill the model invokes through
-// the Skill tool has its `!` line handed to the model to run, not run. So the
-// text is printed inline under InlineLimit, else written as parts that each
-// fit one Read.
+// Package preamble builds what a skill's `!` line injects before the model's
+// first turn, each load of which used to cost a turn. Claude Code 2.1.332
+// spills injected output over 30,000 characters to a file, hence the parts.
 package preamble
 
 import (

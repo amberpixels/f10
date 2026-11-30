@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
 # f10 · inject - after a compaction, tell the model to load the conventions again.
 #
-# A hook, JSON on stdin: SessionStart with source `compact`, in a session whose `<session>.conventions`
-# marker says it held them, gets one line of context, because compaction drops the text and the summary
-# remembers only the load. A skill's preamble (`f10 preamble`) loads them the first time and writes the
-# marker; a skill run after a compaction finds the marker and loads nothing, so this line covers it.
-#
-# The session-id helper mirrors f10-state.sh's, which runs on every status-line tick and so sources nothing.
+# Compaction drops the text but keeps the `<session>.conventions` marker `f10 preamble` wrote, so the
+# next skill would load nothing: this SessionStart line covers that gap. The session-id helper mirrors
+# f10-state.sh's, which runs on every status-line tick and so sources nothing.
 #
 # Usage:  f10-inject.sh   (from hooks/hooks.json only)
 
