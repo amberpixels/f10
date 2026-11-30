@@ -44,7 +44,7 @@ const shimName = "f10"
 const originSession = "this session's PATH"
 
 // statuslineScope is what a statusline problem affects: the badge, nothing a run reads.
-var statuslineScope = []string{"status-line badge"}
+var statuslineScope = []string{"status-line segment"}
 
 // A plugin is the install the checks judge: inside a Claude Code session
 // the one its PATH reaches, which may be a directory marketplace or a

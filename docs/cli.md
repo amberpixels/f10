@@ -152,7 +152,7 @@ It changes nothing, so it is always safe to run; `-C` points it at another check
 | `version` | the plugin's `plugin.json` version against `f10 --version`; an unstamped dev build is not compared | run the plugin's `bin/f10` in place of the `f10` earlier on PATH, or `claude plugin update f10@<marketplace>` when the plugin is the one behind |
 | `scripts` | every file in the plugin's `bin/`, the `f10` shim included: executable, and inside a Claude Code session resolved from that `bin/` on PATH | `claude plugin update`, or restart the session; for a shadowed `f10`, remove the copy PATH reaches first |
 | `hooks` | the plugin enabled in `settings.json` (a plugin loaded on the session's PATH counts as enabled) and its `hooks/hooks.json`; "registered but needs a restart" when the install changed after this session started (the `<session>.started` marker the SessionStart hook writes), or, outside a session, after the last session start anywhere | `claude plugin enable`, or restart Claude Code |
-| `statusline` | `statusLine` in `settings.json` runs `~/.claude/f10/statusline`, and the link resolves; scoped to the status-line badge | add the segment from [the status line](statusline.md), or start a session to relink it |
+| `statusline` | `statusLine` in `settings.json` runs `~/.claude/f10/statusline`, and the link resolves; scoped to the status-line segment | add the segment from [the status line](statusline.md), or start a session to relink it |
 | `herdr` | `herdr` on PATH, with the `herdr --version` output (a fork build reads `-fork.<date>`) and whether the `amberpixels.f10` herdr plugin is linked, both information only; scoped to `start`, `forward` and `finish` | install Herdr |
 | `remote` | the tailnet listener's setting, this machine's Tailscale address, the address and web client URL the running daemon bound (asked of a running daemon, never starting one), whether it serves HTTPS, the MCP endpoint when `--mcp` turned it on, and the service file with the program it runs; `not needed here` while the listener is off and no service is installed; scoped to `remote` | `tailscale up`, `f10 daemon logs`, enabling HTTPS certificates in the tailnet's admin console, or `f10 remote install` again when the service's program is gone |
 | `host` | the `gh` or `glab` the remote routes to, installed and `auth status` green for the host; `not needed here` without a remote | `<cli> auth login --hostname <host>` |
@@ -171,7 +171,7 @@ A scoped problem (`herdr`, `statusline`, `remote`) is printed but affects only w
 |---|---|
 | `name` | the check, as in the table |
 | `status` | `ok`, `problem` or `not_needed` |
-| `scope` | what a problem affects, commands or the status-line badge; `[]` means every command |
+| `scope` | what a problem affects, commands or the status-line segment; `[]` means every command |
 | `detail` | the evidence, one line |
 | `remedy` | the command or file edit; empty unless `status` is `problem` |
 

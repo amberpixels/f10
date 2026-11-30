@@ -103,10 +103,62 @@ func TestForwardFailureIsAFailureBlock(t *testing.T) {
 	}
 }
 
-func TestTrackerFailureIsAFailureBlock(t *testing.T) {
-	out := Build(context.Background(), newEnv(t, &fake{forward: 3, read: 1}, "plan", "FT-1"))
-	if !strings.Contains(out, "FAILED") || !strings.Contains(out, "f10 task read FT-1") {
-		t.Fatalf("no failure block:\n%s", out)
+// A tracker the binary cannot read is the fetch adapter's to read, so the
+// loads still run and the model is told to fetch.
+func TestUnreadTaskFallsBackToTheFetchStep(t *testing.T) {
+	env := newEnv(t, &fake{forward: 3, read: 1}, "plan", "FT-1")
+
+	out := Build(context.Background(), env)
+	if strings.Contains(out, "FAILED") || !strings.Contains(out, "fetch step's point 1 yourself") ||
+		!strings.Contains(out, "steps: fetch investigate plan") {
+		t.Fatalf("no fallback:\n%s", out)
+	}
+}
+
+func TestBundleIsReadWhole(t *testing.T) {
+	f := &fake{forward: 3}
+	Build(context.Background(), newEnv(t, f, "ship", "FT-1+FT-2 --driven"))
+
+	if !slices.Contains(f.calls, "f10 task read FT-1+FT-2") {
+		t.Fatalf("calls %v, want the bundle read whole", f.calls)
+	}
+}
+
+// The marker is written only once the text carrying the conventions is out,
+// so a failed parts write leaves the next skill to load them.
+func TestMarkerFollowsDelivery(t *testing.T) {
+	env := newEnv(t, &fake{forward: 3, big: true}, "plan", "FT-1")
+	env.StateDir = filepath.Join(t.TempDir(), "file")
+
+	if err := os.WriteFile(env.StateDir, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	Build(context.Background(), env)
+
+	if _, err := os.Stat(filepath.Join(env.StateDir, "s1.conventions")); err == nil {
+		t.Fatal("marker written although the parts were not")
+	}
+}
+
+// Every skill that carries the preamble line has an entry in Loads, so its
+// first load is never empty.
+func TestEverySkillWithThePreambleLoads(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("..", "..", "..", "skills", "*", "SKILL.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		name := filepath.Base(filepath.Dir(f))
+		if strings.Contains(string(b), "preamble --root") && len(Loads[name]) == 0 {
+			t.Errorf("skills/%s/SKILL.md runs the preamble, which has no Loads entry for it", name)
+		}
 	}
 }
 

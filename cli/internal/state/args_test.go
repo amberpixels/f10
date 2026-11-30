@@ -1,6 +1,8 @@
 package state
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -22,5 +24,25 @@ func TestArgsHandOver(t *testing.T) {
 
 	if _, ok := ReadArgs(dir, "s/1", "ship", now.Add(time.Hour)); ok {
 		t.Fatal("a stale hand-over was read")
+	}
+}
+
+func TestPruneDropsOldPreambleParts(t *testing.T) {
+	dir, now := t.TempDir(), time.Now()
+	part := filepath.Join(dir, "s1.preamble.1.md")
+
+	if err := os.WriteFile(part, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	old := now.Add(-pruneAge - time.Hour)
+	if err := os.Chtimes(part, old, old); err != nil {
+		t.Fatal(err)
+	}
+
+	Prune(dir, now)
+
+	if _, err := os.Stat(part); err == nil {
+		t.Fatal("an old preamble part survived the prune")
 	}
 }

@@ -183,9 +183,12 @@ func Build(ctx context.Context, env Env) string {
 
 	var sections []string
 
-	if conv, ok := conventions(ctx, env); ok {
+	conv, ok := conventions(ctx, env)
+	loadsConventions := ok && conv != nil
+
+	if ok {
 		sections = append(sections, conv...)
-	} else if conv != nil {
+	} else {
 		return failure(&b, env.Skill, "the conventions load", strings.Join(conv, "\n"), "nothing was loaded",
 			"run `f10 doctor` and check the plugin install")
 	}
@@ -197,19 +200,22 @@ func Build(ctx context.Context, env Env) string {
 	}
 
 	if (env.Skill == "plan" || env.Skill == "ship") && len(ids) > 0 {
-		args := append([]string{"task", "read"}, ids...)
+		// a bundle is read whole: separate ids would read only the first
+		out, code, err := env.Run(ctx, env.Cwd, env.Self, "task", "read", strings.Join(ids, "+"))
 
-		out, code, err := env.Run(ctx, env.Cwd, env.Self, args...)
-		if err != nil || code != 0 {
-			return failure(&b, env.Skill, "f10 task read "+strings.Join(ids, " "), errText(out, code, err),
-				"the conventions and steps were not loaded", "check the tracker answers, then run the skill again")
+		switch {
+		case err == nil && code == 0:
+			if url := firstURL(out); url != "" {
+				_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "task", ids[0], url)
+			}
+
+			sections = append(sections, "=== f10 task (the fetch step's point 1, already run) ===\n"+out)
+		default:
+			// a tracker only the project's fetch adapter reads is not a failure
+			sections = append(sections, "=== f10 task: not read ===\n"+
+				"`f10 task read` could not read it ("+strings.TrimSpace(errText(out, code, err))+
+				"), so run the fetch step's point 1 yourself.\n")
 		}
-
-		if url := firstURL(out); url != "" {
-			_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "task", ids[0], url)
-		}
-
-		sections = append(sections, "=== f10 task (the fetch step's point 1, already run) ===\n"+out)
 	}
 
 	if steps := StepsFor(ctx, env, a); len(steps) > 0 {
@@ -226,7 +232,24 @@ func Build(ctx context.Context, env Env) string {
 		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", "plan", "running")
 	}
 
-	return deliver(&b, env, sections)
+	out, delivered := deliver(&b, env, sections)
+	if delivered && loadsConventions {
+		markConventions(env)
+	}
+
+	return out
+}
+
+// markConventions records that the session holds the conventions, once the
+// text that carries them is printed or written; a failure before that leaves
+// the next skill to load them again.
+func markConventions(env Env) {
+	if env.Session == "" || env.StateDir == "" || os.MkdirAll(env.StateDir, 0o750) != nil {
+		return
+	}
+
+	marker := filepath.Join(env.StateDir, sanitize(env.Session)+".conventions")
+	_ = os.WriteFile(marker, []byte(strconv.FormatInt(env.Now.Unix(), 10)+"\n"), 0o600)
 }
 
 // StepsFor is the steps the preamble loads for this call.
@@ -311,12 +334,10 @@ func shipSteps(ctx context.Context, env Env, a Args) []string {
 }
 
 // conventions is the conventions and the command reference when the session
-// does not hold them yet, and marks it; ok false with text is a failure.
+// does not hold them yet, nil when it does; ok false is a failure.
 func conventions(ctx context.Context, env Env) ([]string, bool) {
-	marker := ""
 	if env.Session != "" && env.StateDir != "" {
-		marker = filepath.Join(env.StateDir, sanitize(env.Session)+".conventions")
-		if _, err := os.Stat(marker); err == nil {
+		if _, err := os.Stat(filepath.Join(env.StateDir, sanitize(env.Session)+".conventions")); err == nil {
 			return nil, true
 		}
 	}
@@ -331,24 +352,19 @@ func conventions(ctx context.Context, env Env) ([]string, bool) {
 		return []string{errText(ref, code, err)}, false
 	}
 
-	if marker != "" {
-		if os.MkdirAll(env.StateDir, 0o750) == nil {
-			_ = os.WriteFile(marker, []byte(strconv.FormatInt(env.Now.Unix(), 10)+"\n"), 0o600)
-		}
-	}
-
 	return []string{conv, "=== f10 command reference (f10 help --agent) ===\n" + ref}, true
 }
 
-// deliver prints the sections inline when they fit, else writes them as parts.
-func deliver(b *strings.Builder, env Env, sections []string) string {
+// deliver prints the sections inline when they fit, else writes them as parts;
+// false when the parts could not be written.
+func deliver(b *strings.Builder, env Env, sections []string) (string, bool) {
 	body := strings.Join(sections, "\n")
 	if b.Len()+len(body) <= InlineLimit {
 		b.WriteString("preamble: everything below is loaded; do not run these loads again.\n\n")
 		b.WriteString(body)
 		b.WriteString("\n=== end f10 preamble ===\n")
 
-		return b.String()
+		return b.String(), true
 	}
 
 	parts := split(body, PartLimit, partLines)
@@ -358,7 +374,7 @@ func deliver(b *strings.Builder, env Env, sections []string) string {
 		b.WriteString("Run `f10-load-conventions.sh`, `f10 help --agent` and the skill's loads " +
 			"as its Run block names them.\n")
 
-		return b.String()
+		return b.String(), false
 	}
 
 	fmt.Fprintf(b, "preamble: the loaded text is in %d files. Read every one of them, all in one message, "+
@@ -370,7 +386,7 @@ func deliver(b *strings.Builder, env Env, sections []string) string {
 
 	b.WriteString("=== end f10 preamble ===\n")
 
-	return b.String()
+	return b.String(), true
 }
 
 func writeParts(env Env, parts []string) ([]string, error) {

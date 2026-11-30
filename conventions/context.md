@@ -110,7 +110,7 @@ Every committing step, the ship skill's catchup guard included, commits this way
 - Small, conventional commits in the repo's style, with no AI attribution lines.
 - **Trailers** and the commit go in one call: `trailers="$(f10 trace trailers --step <step>)" && git commit -m "<subject>" [-m "<body>"] -m "$trailers"`.
   The `&&` stops the commit when the trailers call fails, which fails the step.
-  The step's closing badge joins the same call (`; f10-state.sh set ...`).
+  The step's closing badge joins the same call with `&&`, so a rejected commit records no `done`.
   With `traces: off` the trailers call prints nothing.
 - `--step` is `implement` for implemented code, and otherwise the committing step, with any flags its caller names.
 

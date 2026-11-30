@@ -1,4 +1,4 @@
-// Package state is the plumbing verbs behind the status-line badge: a run's
+// Package state is the plumbing verbs behind the badge, the run state: a run's
 // phases, its task, its note and its pipeline.
 package state
 
@@ -43,7 +43,7 @@ func Command() *cli.Command {
 
 	return &cli.Command{
 		Name:   "state",
-		Usage:  "write this session's run state for the status-line badge",
+		Usage:  "write this session's run state, which the daemon, f10 stats and f10 status read",
 		Hidden: true,
 		Commands: []*cli.Command{
 			verb("set", "<capture|plan|ship> <status> [<leaf>]", "record a phase's status",
