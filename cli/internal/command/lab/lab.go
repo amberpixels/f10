@@ -1,0 +1,150 @@
+// Package lab is the f10 lab command: an eval run or set folder served on
+// localhost to the lab page, which browses its files, diffs and searches.
+package lab
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strconv"
+	"syscall"
+	"time"
+
+	"github.com/urfave/cli/v3"
+
+	"github.com/amberpixels/f10/cli/internal/lab"
+	"github.com/amberpixels/f10/cli/internal/labui"
+	"github.com/amberpixels/f10/cli/internal/render"
+	"github.com/amberpixels/f10/cli/internal/ui"
+)
+
+// Command is the lab verb.
+func Command() *cli.Command {
+	return &cli.Command{
+		Name: "lab",
+		Usage: "browse an eval run or set folder in the browser: its file tree, each file's diff, " +
+			"a fuzzy file palette and a search across the files; runs until Ctrl+C",
+		ArgsUsage: "<run or set folder>",
+		Flags: []cli.Flag{
+			&cli.IntFlag{Name: "port", Usage: "listen on this `PORT` instead of a free one"},
+			render.LinkFlag(),
+		},
+		Action: runLab,
+	}
+}
+
+func runLab(ctx context.Context, cmd *cli.Command) error {
+	if cmd.Args().Len() != 1 {
+		return ui.Exit(ui.ExitUsage, "lab: name one <run or set folder>")
+	}
+
+	dir, err := filepath.Abs(cmd.Args().First())
+	if err != nil {
+		return err
+	}
+
+	src, err := lab.OpenPath(dir)
+	if err != nil {
+		return fmt.Errorf("lab: %w", err)
+	}
+
+	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	open := func(ctx context.Context, url string) error { return ui.Open(ctx, "", url) }
+	if cmd.Bool("link") {
+		open = nil
+	}
+
+	return serve(ctx, cmd.Writer, cmd.ErrWriter, src, cmd.Int("port"), open)
+}
+
+// serve listens on localhost, prints the page's url, hands it to open when
+// there is one, and serves until ctx ends.
+func serve(ctx context.Context, out, errOut io.Writer, src lab.Source, port int,
+	open func(context.Context, string) error,
+) error {
+	var lc net.ListenConfig
+
+	ln, err := lc.Listen(ctx, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+	if err != nil {
+		return fmt.Errorf("lab: %w", err)
+	}
+
+	addr, ok := ln.Addr().(*net.TCPAddr)
+	if !ok {
+		_ = ln.Close()
+
+		return fmt.Errorf("lab: listening on %s, not TCP", ln.Addr())
+	}
+
+	port = addr.Port
+	url := fmt.Sprintf("http://127.0.0.1:%d/", port)
+
+	srv := &http.Server{Handler: Handler(src, port), ReadHeaderTimeout: 10 * time.Second}
+
+	served := make(chan error, 1)
+	go func() { served <- srv.Serve(ln) }()
+
+	if _, err := fmt.Fprintln(out, url); err != nil {
+		return err
+	}
+
+	// the url is printed, so a missing opener leaves the user a way in
+	if open != nil {
+		if err := open(ctx, url); err != nil {
+			_, _ = fmt.Fprintln(errOut, "lab:", err)
+		}
+	}
+
+	select {
+	case err := <-served:
+		return err
+	case <-ctx.Done():
+	}
+
+	shutdown, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+	defer cancel()
+
+	if err := srv.Shutdown(shutdown); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+
+	return nil
+}
+
+// Handler is the API under /api/ and the page at every other path, behind
+// the Host check.
+func Handler(src lab.Source, port int) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/api/", lab.Handler(src))
+	mux.Handle("/", labui.Handler())
+
+	return localOnly(mux, port)
+}
+
+// localOnly refuses a request named for any host but this listener. The API
+// returns file contents, and a page on another site that rebinds its name to
+// 127.0.0.1 would otherwise read them.
+func localOnly(next http.Handler, port int) http.Handler {
+	allowed := map[string]bool{
+		net.JoinHostPort("127.0.0.1", strconv.Itoa(port)): true,
+		net.JoinHostPort("localhost", strconv.Itoa(port)): true,
+	}
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !allowed[r.Host] {
+			http.Error(w, "lab answers only on 127.0.0.1 and localhost", http.StatusForbidden)
+
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}

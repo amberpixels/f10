@@ -20,6 +20,8 @@ just eval -scenario feature-small -agent opus:medium   # one profile, instead of
 just eval -scenario review-planted -repeat 5 -out evals/reports/base   # five runs, into a set of their own
 just eval compare evals/reports/base evals/reports/cut                 # two sets side by side
 just eval show evals/reports/0.71.0/feature-small.json                 # one run's timeline
+f10 lab evals/reports/0.71.0/feature-small.opus-high                   # one run's files and diffs in the browser
+f10 lab evals/reports/0.71.0                                           # a set: its runs, then each one's files
 just eval arms -scenario feature-small                                 # plain prompts beside the f10 flow (**Arms**, below)
 ```
 

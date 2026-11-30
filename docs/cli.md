@@ -90,6 +90,7 @@ f10 board [<window> | --since <window>] [--state] [--remote] [-C <checkout>]... 
 f10 atlas [-C <checkout>]... [--group <name>]... [--all] [--json] [--out <path>]   # your public projects: what ~/.f10/atlas.md declares and what their git history says
 f10 stats [--since 30d] [<id>]   # active minutes per task by step group, with size and density; a median row; an id adds its steps
 f10 history <path>... [--since 180d] [--task <id>] [--json]   # what the tasks that touched these files went through, in at most 15 lines
+f10 lab <run or set folder> [--port N] [--link]   # browse an eval run's files and diffs in the browser, on localhost until Ctrl+C
 f10 audit map <range | all> [--json]                    # churn, tasks and pain per area over a range, for /f10:audit to partition from
 f10 ledger dump [--json] [--project p] [--task id] [--session s]   # the recorded events, oldest first
 f10 ledger schema        # the JSON Schema of each event kind's payload, by version (docs/ledger.schema.json)
@@ -1891,6 +1892,24 @@ Step boundaries are the `f10-state.sh set ship running <entry>` calls; a skipped
 A value never recorded prints `-`, never `0`, and no wall duration is printed.
 Counting starts with the release that records waits: a session with no wait in the ledger, and a window a wait with no recorded end runs into, count nothing.
 `--since` takes days or weeks (`7d`, `2w`) and keeps the tasks active in that span; a task id shows that task whatever its age.
+
+## Lab
+
+`f10 lab <folder>` serves an eval run folder, or a set of them, to a page in the browser.
+The folder is one the eval runner wrote (`docs/evals.md` → Reports): a run folder holds `before/`, `after/` or a transcript, and a set folder holds the runs' `.json` reports.
+A set opens on a list of its runs, unless it holds only one, and a run opens on its files.
+
+- **Tree.** The run's files: the after tree, plus the files the run deleted, each marked added, modified or deleted. The tree's search box filters it.
+- **Viewer.** A modified file shows as a diff against before, split or unified, with unchanged regions folded. Any other file shows whole, from the side that holds it. Go, TypeScript, JavaScript, JSON, Markdown, YAML, TOML, shell, CSS, HTML, Python, SQL, make and diff files are highlighted, and the rest show as plain text. Cmd+F inside the viewer searches the file, folded regions included.
+- **Cmd+P** (Ctrl+P off macOS) jumps to any file by a fuzzy match on its path.
+- **Search** (Shift+Cmd+F) finds text across the after tree, case-insensitively and literally, and opens a hit at its line. It skips binary files and files over 1 MB, and stops at 500 matches.
+
+The address holds the run, the file, the view and the line, so a reload or a pasted link opens the same place.
+
+The server listens on `127.0.0.1`, on a free port unless `--port` names one, prints its url and opens it.
+`--link` prints the url and opens nothing.
+It answers only requests addressed to `127.0.0.1` or `localhost` on that port, because the API returns file contents and another site could otherwise reach them by pointing its own name at your machine.
+Ctrl+C stops it.
 
 ## History
 

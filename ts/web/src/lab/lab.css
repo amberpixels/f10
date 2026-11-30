@@ -1,0 +1,336 @@
+:root {
+  --bg: #f7f5f1;
+  --surface: #ffffff;
+  --text: #1d1a16;
+  --muted: #6b645b;
+  --line: #e2ddd5;
+  --accent: #b86e0d;
+  --ok: #2f7d3a;
+  --bad: #b3261e;
+  --warn: #9a6400;
+  --select: #f3e3c9;
+  --mark: #f6d58e;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light dark;
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16130f;
+    --surface: #211d18;
+    --text: #efe9e1;
+    --muted: #a49b8f;
+    --line: #3a342c;
+    --accent: #f0a23a;
+    --ok: #6cc77a;
+    --bad: #ff8a80;
+    --warn: #f0c060;
+    --select: #3d3020;
+    --mark: #6b4e14;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a {
+  color: var(--accent);
+}
+
+.note {
+  padding: 16px;
+  color: var(--muted);
+}
+
+.ok {
+  color: var(--ok);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+button,
+.toggle a {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 10px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+input {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  width: 100%;
+  outline: none;
+}
+
+input:focus {
+  border-color: var(--accent);
+}
+
+/* runs list */
+
+.runs {
+  padding: 16px 24px;
+  max-width: 1100px;
+}
+
+.runs h1 {
+  font-size: 18px;
+}
+
+.runs table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.runs th,
+.runs td {
+  text-align: left;
+  padding: 6px 12px 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.runs th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* one run */
+
+.run {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.bar h1 {
+  font-size: 14px;
+  margin: 0;
+}
+
+.bar .counts {
+  color: var(--muted);
+}
+
+.bar .grow {
+  flex: 1;
+}
+
+.toggle {
+  display: inline-flex;
+}
+
+.toggle a {
+  border-radius: 0;
+}
+
+.toggle a:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.toggle a:last-child {
+  border-radius: 0 6px 6px 0;
+  border-left: none;
+}
+
+.toggle a.on {
+  background: var(--select);
+}
+
+.panes {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.side {
+  width: 300px;
+  min-width: 200px;
+  border-right: 1px solid var(--line);
+  display: flex;
+}
+
+/* Pierre's tree reads these from its host */
+.tree {
+  flex: 1;
+  min-height: 0;
+  --trees-bg-override: var(--bg);
+  --trees-fg-override: var(--text);
+  --trees-fg-muted-override: var(--muted);
+  --trees-border-color-override: var(--line);
+  --trees-accent-override: var(--accent);
+  --trees-selected-bg-override: var(--select);
+  --trees-search-bg-override: var(--surface);
+  --trees-search-fg-override: var(--text);
+  --trees-git-added-color-override: var(--ok);
+  --trees-git-modified-color-override: var(--warn);
+  --trees-git-deleted-color-override: var(--bad);
+  --trees-font-size-override: 13px;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Pierre's code view virtualizes inside its root, so the root scrolls */
+.viewer {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  --diffs-bg-search-match-override: var(--mark);
+  --diffs-bg-selection-override: var(--select);
+}
+
+/* cross-file search */
+
+.search {
+  width: 380px;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.search header {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+}
+
+.search .results {
+  overflow: auto;
+  flex: 1;
+}
+
+.search .note {
+  padding: 4px 10px;
+}
+
+.search h3 {
+  font-size: 12px;
+  margin: 8px 10px 2px;
+  word-break: break-all;
+}
+
+.hit {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  padding: 2px 10px;
+}
+
+.hit:hover {
+  background: var(--select);
+}
+
+.hit .ln {
+  color: var(--muted);
+  min-width: 3ch;
+  text-align: right;
+  font-family: var(--mono);
+}
+
+.hit code {
+  font-family: var(--mono);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the palette */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 25%);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+}
+
+.palette {
+  width: min(640px, calc(100vw - 32px));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 25%);
+  overflow: hidden;
+}
+
+.palette input {
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 12px 14px;
+  font-size: 15px;
+}
+
+.palette ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.palette li {
+  padding: 5px 14px;
+  font-family: var(--mono);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.palette li.at {
+  background: var(--select);
+}
+
+.palette li.none {
+  color: var(--muted);
+  font-family: inherit;
+}
+
+.palette mark {
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+}

@@ -1,12 +1,17 @@
 package lab
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io/fs"
 	"net/http"
+	"strings"
 	"sync"
 )
+
+// searchLimit caps a search's matches, so a common word answers fast.
+const searchLimit = 500
 
 // Handler serves src under /api/ as JSON, for the lab UI. A file's path
 // rides in the query, so any path reaches Content as the tree spells it.
@@ -52,6 +57,18 @@ func Handler(src Source) http.Handler {
 
 		body, err := run.Content(r.Context(), side, p)
 		raw(w, "application/octet-stream", body, err)
+	}))
+
+	mux.HandleFunc("GET /api/runs/{run}/search", h.withRun(func(w http.ResponseWriter, r *http.Request, run Run) {
+		q := r.URL.Query().Get("q")
+		if strings.TrimSpace(q) == "" {
+			http.Error(w, "q is the text to find", http.StatusBadRequest)
+
+			return
+		}
+
+		found, err := Search(r.Context(), h.cached(r, run), q, searchLimit)
+		reply(w, found, err)
 	}))
 
 	mux.HandleFunc("GET /api/runs/{run}/transcript", h.withRun(func(w http.ResponseWriter, r *http.Request, run Run) {
@@ -110,6 +127,20 @@ func (h *handler) filesOf(r *http.Request, run Run) ([]File, error) {
 
 	return files, nil
 }
+
+// cached is run with its file list read through the handler's cache, so a
+// search does not compare both trees again.
+func (h *handler) cached(r *http.Request, run Run) Run {
+	return cachedRun{Run: run, files: func() ([]File, error) { return h.filesOf(r, run) }}
+}
+
+type cachedRun struct {
+	Run
+
+	files func() ([]File, error)
+}
+
+func (c cachedRun) Files(context.Context) ([]File, error) { return c.files() }
 
 func reply(w http.ResponseWriter, v any, err error) {
 	if err != nil {
