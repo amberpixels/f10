@@ -5,8 +5,12 @@
 package testenv
 
 import (
+	"context"
+	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -41,6 +45,9 @@ func Main(m *testing.M) {
 // Setup makes Root and points the user-level dirs into it, returning what
 // removes them. A TestMain that also swaps seams calls it before m.Run.
 func Setup() func() {
+	// before HOME and XDG_CONFIG_HOME change, as go reads both
+	PinGoDirs(os.Getenv("HOME"))
+
 	root, err := os.MkdirTemp("", "f10-test-")
 	if err != nil {
 		panic(err)
@@ -88,6 +95,38 @@ func Setup() func() {
 	return func() {
 		_ = os.RemoveAll(root)
 		_ = os.RemoveAll(runDir)
+	}
+}
+
+// PinGoDirs sets the Go caches and config to the values go resolves under
+// home, so every child process keeps them whatever HOME a test moves to.
+// Unlike the f10 dirs they are pinned, not cleared: left to follow a moved
+// HOME, a build starts cold and writes a read-only module cache t.TempDir
+// cannot remove. Without go it does nothing.
+func PinGoDirs(home string) {
+	cmd := exec.CommandContext(context.Background(), "go", "env", "-json", "GOPATH", "GOMODCACHE", "GOCACHE", "GOENV")
+	for _, kv := range os.Environ() {
+		if !strings.HasPrefix(kv, "HOME=") {
+			cmd.Env = append(cmd.Env, kv)
+		}
+	}
+
+	cmd.Env = append(cmd.Env, "HOME="+home)
+
+	out, err := cmd.Output()
+	if err != nil {
+		return
+	}
+
+	var dirs map[string]string
+	if json.Unmarshal(out, &dirs) != nil {
+		return
+	}
+
+	for name, value := range dirs {
+		if value != "" {
+			_ = os.Setenv(name, value)
+		}
 	}
 }
 
