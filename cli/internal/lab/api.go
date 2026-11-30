@@ -41,8 +41,8 @@ func Handler(src Source) http.Handler {
 			return
 		}
 
-		// the root under Content refuses an escape too; this names it as a
-		// bad request rather than a failure
+		// Content's root refuses an escape too. This check makes it a 400
+		// rather than a 500
 		p := r.URL.Query().Get("path")
 		if !fs.ValidPath(p) || p == "." {
 			http.Error(w, "path is a slash path inside the tree", http.StatusBadRequest)

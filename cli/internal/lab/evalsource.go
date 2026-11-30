@@ -15,7 +15,7 @@ import (
 )
 
 // OpenPath reads path as an eval run folder or an eval set folder. A run
-// folder holds before/, after/ or a transcript; a set folder holds reports.
+// folder holds before/, after/ or a transcript. A set folder holds reports.
 func OpenPath(dir string) (Source, error) {
 	info, err := os.Stat(dir)
 	if err != nil {
@@ -56,8 +56,8 @@ func OpenPath(dir string) (Source, error) {
 			continue
 		}
 
-		// run folders stay out of git, so a fresh clone holds the reports
-		// alone; listing those as runs would show each as doing nothing
+		// run folders stay out of git, so a fresh clone holds only the
+		// reports. Listed as runs, each would look like a run that did nothing
 		run := folderRun(filepath.Join(dir, e.RunDir), e.RunDir)
 		if !isRunFolder(run.dir) {
 			continue
@@ -130,8 +130,9 @@ type treeEntry struct {
 	link bool
 }
 
-// Files decides each path's status once across both trees: present on one
-// side only, or compared by size, then bytes, a link by its target.
+// Files decides each path's status once across both trees. A path on one
+// side only is added or deleted. Otherwise the sizes are compared, then the
+// bytes, and a link compares its target.
 func (r *evalRun) Files(context.Context) ([]File, error) {
 	before, err := walkTree(filepath.Join(r.dir, BeforeDir))
 	if err != nil {

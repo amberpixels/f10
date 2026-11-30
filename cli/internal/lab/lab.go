@@ -1,6 +1,6 @@
 // Package lab reads agent runs (a before tree, an after tree, a transcript
 // and the inputs the agent was given) and serves them as JSON to the lab UI.
-// An eval run folder is one source of runs; the format is in docs/evals.md.
+// An eval run folder is one source of runs, and docs/evals.md gives its format.
 package lab
 
 import (
@@ -8,8 +8,8 @@ import (
 	"encoding/json"
 )
 
-// A Source lists runs and opens them. An eval folder is one; a task or a PR
-// read from git is another, so nothing here assumes a folder.
+// A Source lists runs and opens them. An eval folder is one source. A task
+// or a PR read from git will be another, so nothing here assumes a folder.
 type Source interface {
 	Runs(ctx context.Context) ([]RunInfo, error)
 	// Open returns fs.ErrNotExist for an id Runs does not list.
