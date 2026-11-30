@@ -181,7 +181,7 @@ func TestViewFrame(t *testing.T) {
 		}})
 	}
 
-	frame := v.frame(0, 0)
+	frame := v.frame(0)
 	want := []string{
 		"turn 1/2  /f10:ship FT-1", "26s  Read  f1", "39s  Read  f2", "52s  Read  f3", "1m5s  Read  f4", "cost  ~$4.00",
 		"b ",
@@ -281,14 +281,53 @@ func TestViewFrameCapsQueued(t *testing.T) {
 
 	v := &view{st: &styles{}, jobs: jobs, cols: newColumns(jobs), cur: 0, now: time.Now}
 
-	frame := v.frame(10, 0)
+	frame := v.frame(10)
 	// the running row, its cost line, five queued and the count: 8 lines
 	if len(frame) != 8 || frame[len(frame)-1] != "+44 queued" {
 		t.Errorf("frame %d lines, last %q, want 8 ending in +44 queued", len(frame), frame[len(frame)-1])
 	}
 
-	if got := len(v.frame(0, 0)); got != 51 {
+	if got := len(v.frame(0)); got != 51 {
 		t.Errorf("an unknown height caps nothing: %d lines", got)
+	}
+}
+
+// On a short terminal the detail frame gives way, its oldest tool calls
+// first and then its prompt, so the block still fits and the running row
+// stays.
+func TestViewFrameShortTerminal(t *testing.T) {
+	t.Parallel()
+
+	jobs := make([]job, 20)
+	for i := range jobs {
+		jobs[i] = job{scenario: "s", profile: "p", turns: 1}
+	}
+
+	v := &view{st: &styles{}, jobs: jobs, cols: newColumns(jobs), cur: -1, now: time.Now}
+	v.begin(0)
+	v.turn("/f10:ship FT-1")
+
+	for i := range 4 {
+		v.event(event{Type: "assistant", Message: &eventMessage{
+			Content: []eventBlock{{Type: "tool_use", Name: "Read", Input: fmt.Appendf(nil, `{"file_path":"f%d"}`, i)}},
+		}})
+	}
+
+	for height, want := range map[int][]string{
+		9: {"running", "turn 1/1", "Read  f1", "Read  f2", "Read  f3", "cost", "+19 queued"},
+		6: {"running", "turn 1/1", "cost", "+19 queued"},
+		5: {"running", "cost", "+19 queued"},
+	} {
+		frame := v.frame(height)
+		if len(frame) != len(want) || len(frame) > height-2 {
+			t.Fatalf("height %d: frame %q, want %d lines", height, frame, len(want))
+		}
+
+		for i, w := range want {
+			if !strings.Contains(frame[i], w) {
+				t.Errorf("height %d: line %d %q, want %q", height, i, frame[i], w)
+			}
+		}
 	}
 }
 

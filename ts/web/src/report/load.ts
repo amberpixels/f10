@@ -72,7 +72,7 @@ interface Event {
 
 // the input fields that say what a call is about, the first present winning,
 // as the runner's tool line picks them
-const subjectKeys = ["file_path", "path", "pattern", "command", "skill", "url", "description", "prompt"];
+const subjectKeys = ["file_path", "notebook_path", "path", "pattern", "command", "skill", "url", "description", "prompt"];
 const fileTools = new Set(["Write", "Edit", "MultiEdit", "Read", "NotebookEdit"]);
 
 export function prompts(s: Scenario | undefined): string[] {
@@ -193,7 +193,7 @@ function subjectOf(call: Call, cwd: string): Pick<Call, "subject" | "path" | "ou
     out.subject = s;
     break;
   }
-  const file = call.input.file_path;
+  const file = call.input.file_path ?? call.input.notebook_path;
   if (fileTools.has(call.name) && typeof file === "string") {
     const rel = repoPath(file, cwd);
     if (rel === undefined) out.outside = true;

@@ -48,7 +48,13 @@ export function apply(tree: Tree, call: Call): void {
   }
 
   const text = tree.get(path);
-  if (text === undefined) return;
+  // Edit with an empty old_string creates a file the tree does not hold
+  if (text === undefined) {
+    if (call.name === "Edit" && input.old_string === "" && typeof input.new_string === "string") {
+      tree.set(path, input.new_string);
+    }
+    return;
+  }
   const pairs = call.name === "MultiEdit" ? (Array.isArray(input.edits) ? input.edits : []) : [input];
   let next: string | undefined = text;
   for (const p of pairs as EditPair[]) {
@@ -68,15 +74,26 @@ export function stateAt(model: Model, before: Files, upto: number): Tree {
   return tree;
 }
 
+/** unreplayed is the files a call the replay skips (NotebookEdit) changed. */
+export function unreplayed(model: Model): Set<string> {
+  const out = new Set<string>();
+  for (const c of model.calls) {
+    if (c.name === "NotebookEdit" && c.path !== undefined && c.done && !c.error) out.add(c.path);
+  }
+  return out;
+}
+
 /**
  * shellChanged is the files whose replayed last state differs from after/:
  * a shell command changed them, which the replay cannot see.
  */
 export function shellChanged(model: Model, before: Files, after: Files): Set<string> {
   const replayed = stateAt(model, before, model.calls.length);
+  const skipped = unreplayed(model);
   const out = new Set<string>();
   const paths = new Set([...Object.keys(before), ...Object.keys(after), ...replayed.keys()]);
   for (const p of paths) {
+    if (skipped.has(p)) continue;
     const a = after[p];
     const b = before[p];
     if (a?.skip || b?.skip) continue;

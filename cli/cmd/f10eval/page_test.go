@@ -4,11 +4,15 @@ import (
 	"bytes"
 	"encoding/json"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/amberpixels/f10/cli/internal/agentctl"
 )
 
 // The TS tests in ts/web/src/report read the same golden payload, so one
@@ -76,10 +80,12 @@ func TestPageTreeSkipsLargeFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	files, err := readPageTree(dir)
+	trees, err := readPageTrees(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	files := trees[0]
 
 	if f := files["big.txt"]; f.Skip != "large" || f.Text != "" {
 		t.Errorf("big.txt = skip %q, %d bytes of text; want large with none", f.Skip, len(f.Text))
@@ -97,16 +103,38 @@ func TestPageTreeSkipsLargeFiles(t *testing.T) {
 		}
 	}
 
-	tree, err := readPageTree(many)
+	trees, err = readPageTrees(many)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if tree["p"].Skip != "" || tree["q"].Skip != "large" {
+	if tree := trees[0]; tree["p"].Skip != "" || tree["q"].Skip != "large" {
 		t.Errorf("p skip %q, q skip %q; want p's text kept and q past the budget", tree["p"].Skip, tree["q"].Skip)
 	}
 
-	if got, err := readPageTree(filepath.Join(dir, "missing")); err != nil || len(got) != 0 {
+	// a file added early in after/ spends its budget sooner, yet an untouched
+	// file gets one verdict on both sides
+	after := t.TempDir()
+	if err := os.CopyFS(after, os.DirFS(many)); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(after, "0"), bytes.Repeat([]byte("a"), maxPageText), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	trees, err = readPageTrees(many, after)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{"o", "p", "q"} {
+		if b, a := trees[0][name], trees[1][name]; b.Skip != a.Skip || b.Text != a.Text {
+			t.Errorf("%s: before skip %q, after skip %q; want one verdict", name, b.Skip, a.Skip)
+		}
+	}
+
+	if got, err := readPageTrees(filepath.Join(dir, "missing")); err != nil || len(got[0]) != 0 {
 		t.Errorf("a missing tree = %v, %v; want empty", got, err)
 	}
 }
@@ -208,4 +236,39 @@ func readInjected(t *testing.T, path string) pagePayload {
 	}
 
 	return p
+}
+
+// The index orders runs by scenario, arm, profile and repeat number, so
+// repeat 10 follows repeat 2 rather than the file names' order.
+func TestSetIndexOrder(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+
+	for _, r := range []Report{
+		{Scenario: "s", Arm: armF10, Repeat: 1},
+		{Scenario: "s", Arm: armF10, Repeat: 10},
+		{Scenario: "s", Arm: armF10, Repeat: 2},
+		{Scenario: "s", Arm: armRaw, Repeat: 1},
+	} {
+		body, _ := json.Marshal(r)
+		name := reportName(r.Scenario, r.Arm, agentctl.Profile{}, r.Repeat)
+
+		if err := os.WriteFile(filepath.Join(dir, name), body, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := writeSetIndex(dir); err != nil {
+		t.Fatal(err)
+	}
+
+	var got []string
+	for _, r := range readInjected(t, filepath.Join(dir, pageFile)).Set.Runs {
+		got = append(got, fmt.Sprintf("%s#%d", r.Report.Arm, r.Report.Repeat))
+	}
+
+	if want := []string{"raw#1", "f10#1", "f10#2", "f10#10"}; !slices.Equal(got, want) {
+		t.Errorf("index %q, want %q", got, want)
+	}
 }
