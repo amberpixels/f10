@@ -166,7 +166,8 @@ It refuses a set that holds arms reports, because their groups are arms, which `
 ## Arms
 
 The other evals grade f10 against its own checks, so they cannot say whether f10 does better than plain Claude Code on the same task.
-`just eval arms` runs one scenario several ways on one commit and prints the results side by side: its plain arms, f10, and one arm per mutant (**Mutants**, below).
+`just eval arms` runs one scenario several ways on one commit and prints the results side by side.
+The ways are its plain arms, f10, and one arm per mutant (**Mutants**, below).
 
 ```
 just eval arms -scenario feature-small                       # raw, native and f10, three runs each
@@ -235,7 +236,8 @@ Mutants live in `evals/scenarios/<name>/mutants.json`, a mutant name to its fiel
 
 **A mutant run never touches the checkout.**
 It copies the plugin's runtime dirs into the run's temp dir, applies the edit there and passes the copy as `--plugin-dir`.
-Every run pins `bin/f10` to this checkout's build through `F10_SHIM_BIN`, because the shim keys its cached build by the plugin root's path, and a copied root would otherwise fall back to the release binary.
+Every run pins `bin/f10` to this checkout's build through `F10_SHIM_BIN`.
+The pin is needed because the shim keys its cached build by the plugin root's path, so a copied root would otherwise fall back to the release binary.
 The runner also drops an inherited `F10_PLUGIN_ROOT` and `CLAUDE_PLUGIN_ROOT`, so f10 reads the copy's steps.
 
 **A stale mutant fails loudly.**
