@@ -192,9 +192,12 @@ func TestOpenPathSet(t *testing.T) {
 	set := t.TempDir()
 	runFolder(t, filepath.Join(set, "a"))
 	writeFiles(t, set, map[string]string{
-		"a.json":   `{"run_dir":"a"}`,
-		"old.json": `{"scenario":"old"}`, // before run folders: listed by eval, not by lab
-		"up.json":  `{"run_dir":"../a"}`,
+		"a.json":    `{"run_dir":"a"}`,
+		"old.json":  `{"scenario":"old"}`, // before run folders: listed by eval, not by lab
+		"up.json":   `{"run_dir":"../a"}`,
+		"dots.json": `{"run_dir":".."}`,
+		"dot.json":  `{"run_dir":"."}`,
+		"gone.json": `{"run_dir":"gone"}`, // the folder is not on this machine
 	})
 
 	src, err := OpenPath(set)
@@ -209,6 +212,17 @@ func TestOpenPathSet(t *testing.T) {
 
 	if _, err := src.Open(context.Background(), "old"); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("open old err = %v, want fs.ErrNotExist", err)
+	}
+}
+
+func TestOpenPathSetWithoutFolders(t *testing.T) {
+	t.Parallel()
+
+	set := t.TempDir()
+	writeFiles(t, set, map[string]string{"a.json": `{"run_dir":"a"}`})
+
+	if _, err := OpenPath(set); err == nil {
+		t.Error("a set with no run folders opened")
 	}
 }
 

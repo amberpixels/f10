@@ -50,14 +50,29 @@ func OpenPath(dir string) (Source, error) {
 	src := &folderSource{runs: []*evalRun{}}
 
 	for _, e := range entries {
-		// a report from before run folders has nothing to open
-		if e.RunDir == "" || e.RunDir != filepath.Base(e.RunDir) {
+		// a report from before run folders, or one naming a folder outside
+		// the set, has nothing to open
+		if e.RunDir == "" || e.RunDir == "." || !filepath.IsLocal(e.RunDir) || e.RunDir != filepath.Base(e.RunDir) {
 			continue
 		}
 
+		// run folders stay out of git, so a fresh clone holds the reports
+		// alone; listing those as runs would show each as doing nothing
 		run := folderRun(filepath.Join(dir, e.RunDir), e.RunDir)
+		if !isRunFolder(run.dir) {
+			continue
+		}
+
 		run.info.Summary = e.Summary
 		src.runs = append(src.runs, run)
+	}
+
+	if len(src.runs) == 0 {
+		return nil, fmt.Errorf(
+			"%s holds %d reports and none of their run folders: they stay out of git, so rerun the evals here",
+			dir,
+			len(entries),
+		)
 	}
 
 	return src, nil
