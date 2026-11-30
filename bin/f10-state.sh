@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
-# f10 · state - where a run is right now, so the status line can show it.
+# f10 · state - the status-line segment, and the badge calls step prose types.
 #
-# Steps write a phase of the capture, plan, ship chain as they enter and leave it; the status line
-# reads the file back as three glyphs. Without it a run's position is invisible until the plan file
-# lands.
+# Steps write a phase of the capture, plan, ship chain as they enter and leave it; the daemon, stall
+# detection, `f10 stats`, `f10 status` and the ledger read it. The status line draws only an f10
+# marker for the session's project and the open asks.
 #
 # The binary owns the file: `f10 state` writes it and `f10 hook` handles every hook event. This
 # script keeps two jobs. It renders, because the status line runs it on every refresh and a `while
 # read` loop costs no process. And it forwards the writer verbs to the binary under the name step
 # prose types.
 #
-# **Cosmetic by construction.** Nothing in the pipeline reads this state, so a missing binary, a
-# missing or stale file exits 0 silently. Only a malformed call (an unknown phase or status) exits
-# 2: that is a typo in step prose, and staying silent would freeze the badge.
+# The renderer is cosmetic: a missing binary or a missing file exits 0 silently. Only a malformed
+# call (an unknown phase or status) exits 2: that is a typo in step prose.
 #
 # Usage:
 #   f10-state.sh set <capture|plan|ship> <upcoming|running|done|failed|partial|skipped|prior|blocked> [<leaf>]
@@ -26,7 +25,7 @@
 #   f10-state.sh pipeline <step>...     declare the ship pipeline's steps, the last one final
 #   f10-state.sh show                   the current run, human-readable (`f10 status` says more)
 #   f10-state.sh clear | prune          drop this session's state | drop long-dead sessions
-#   f10-state.sh render [<session id>]  the status-line segment with the open asks, from the status-line JSON on stdin
+#   f10-state.sh render [<session id>]  the status-line segment: the f10 marker and the open asks, from the status-line JSON on stdin
 #   f10-state.sh doctor                 is any of this actually wired up?
 #
 # A fixed path, not ${CLAUDE_PLUGIN_DATA}: the renderer runs from the user's `statusLine` command,
@@ -36,25 +35,12 @@
 # id that retires the badge. Kept outside the repo for stealth mode (conventions/context.md).
 #
 # The statusline symlink points here; `f10 hook` re-points it at every session start. The
-# `<session>.conventions` marker beside the run state belongs to f10-inject.sh; doctor reads it.
+# `<session>.conventions` marker beside the run state is written by `f10 preamble`; doctor reads it.
 
 set -uo pipefail
 
 state_dir="${F10_STATE_DIR:-$HOME/.claude/f10/state}"
 inbox_dir="${F10_INBOX_DIR:-$HOME/.claude/f10/inbox}" # one file per open ask, any project
-ttl="${F10_STATE_TTL:-86400}"                         # a badge older than this reads as stale and renders as nothing
-phases="capture plan ship"
-
-# --- the state file: `key value` lines, one per key ---------------------------------------------
-# Flat text, not JSON: the status line reads it on every message and refresh tick, and a `while
-# read` loop costs no process. Parsed, never sourced, so a half-written file cannot run as shell.
-# Only the keys the badge draws are read; the binary writes the rest.
-
-st_leaf=""
-st_updated=0
-st_capture="upcoming"
-st_plan="upcoming"
-st_ship="upcoming"
 
 sid=""
 file=""
@@ -82,66 +68,7 @@ remember_model() {
   return 0
 }
 
-load() {
-  [ -n "$file" ] && [ -f "$file" ] || return 1
-  local k v
-  while read -r k v; do
-    case "$k" in
-      leaf) st_leaf="$v" ;;
-      updated) st_updated="$v" ;;
-      capture) st_capture="$v" ;;
-      plan) st_plan="$v" ;;
-      ship) st_ship="$v" ;;
-    esac
-  done <"$file"
-  # A truncated or hand-edited file must degrade to a stale badge, not an arithmetic error on the
-  # status line, so the one numeric field is checked here.
-  case "$st_updated" in '' | *[!0-9]*) st_updated=0 ;; esac
-  return 0
-}
-
-# --- rendering --------------------------------------------------------------------------------
-# Glyph first, color second: red/green collapses in daltonized themes, so each status has its own
-# shape. NO_COLOR and F10_STATE_COLOR=0 drop the color and keep the shapes.
-
-# Chosen by what terminal fonts contain: a missing codepoint is silently drawn from another font
-# with its own baseline and width. ◐ (U+25D0) is missing from JetBrains Mono, Fira Code and Hack,
-# so the first six are circles-by-fill those fonts all carry. partial (U+F015A) and blocked
-# (U+F073A) have no portable circle, so they bet on Nerd Font Material Design icons.
-# Override with F10_STATE_GLYPHS="<upcoming> <running> <done> <skipped> <failed> <prior> <partial> <blocked>".
-read -r -a glyph_set <<<"${F10_STATE_GLYPHS:-○ ◎ ● ◌ ✗ ◉ 󰅚 󰜺}"
-
-# These two set globals instead of printing: render calls them per phase on every refresh, and
-# `$(glyph_for ...)` would fork a subshell each time.
-_glyph=""
-_color=""
-
-glyph_for() {
-  case "$1" in
-    running) _glyph="${glyph_set[1]:-◎}" ;;
-    done) _glyph="${glyph_set[2]:-●}" ;;
-    skipped) _glyph="${glyph_set[3]:-◌}" ;;
-    failed) _glyph="${glyph_set[4]:-✗}" ;;
-    prior) _glyph="${glyph_set[5]:-◉}" ;;
-    partial) _glyph="${glyph_set[6]:-󰅚}" ;;
-    blocked) _glyph="${glyph_set[7]:-󰜺}" ;;
-    *) _glyph="${glyph_set[0]:-○}" ;;
-  esac
-}
-
-color_for() {
-  case "$1" in
-    done) _color=$'\033[32m' ;;
-    running) _color=$'\033[1;36m' ;;
-    failed) _color=$'\033[1;31m' ;;
-    partial) _color=$'\033[1;33m' ;; # failed's weight in yellow: stopped, but the work survived
-    blocked) _color=$'\033[1;35m' ;; # neither red nor yellow: nothing broke, someone said no
-    prior) _color=$'\033[2;32m' ;;   # done's green, dimmed: it happened, just not in this run
-    *) _color=$'\033[2m' ;;          # upcoming and skipped are both "nothing happening here"
-  esac
-}
-
-# This project's open asks as ` f10 · 󰚇 2 asks`, or nothing. It globs and never parses, because
+# This project's open asks as ` 󰚇 FT-12 +2`, or nothing. It globs and never parses, because
 # it runs on every refresh. An ask's file name starts with its project's hash, which the
 # SessionStart hook writes to `<session>.project`. With no such file, every project's asks show.
 # Shown with or without a run. The icon is md-inbox (U+F0687, Nerd Fonts).
@@ -174,7 +101,7 @@ asks_segment() {
     [ -n "$more" ] && more=$'\033]8;;file://'"$inbox_dir/"$'\033\\'"$more"$'\033]8;;\033\\'
   fi
 
-  local text="f10 · 󰚇 $id${more:+ $more}"
+  local text="󰚇 $id${more:+ $more}"
   _asks=" $text"
   if [ -z "${NO_COLOR:-}" ] && [ "${F10_STATE_COLOR:-1}" != "0" ]; then
     _asks=" "$'\033[1;33m'"$text"$'\033[0m'
@@ -203,67 +130,23 @@ render() {
   fi
 
   # the session first: it names the project whose asks show
-  find_sid "$want" || {
-    asks_segment
-    printf '%s' "$_asks"
-    return 0
-  }
+  find_sid "$want"
   asks_segment
   remember_model "$model"
-  load || {
-    printf '%s' "$_asks"
-    return 0
-  }
 
-  local now
-  now="$(date +%s)"
-  [ "$((now - st_updated))" -le "$ttl" ] || {
-    printf '%s' "$_asks"
-    return 0
-  }
-
-  local color=1
-  { [ -n "${NO_COLOR:-}" ] || [ "${F10_STATE_COLOR:-1}" = "0" ]; } && color=0
-
-  local reset="" icons="" p status
-  [ "$color" = 1 ] && reset=$'\033[0m'
-  for p in $phases; do
-    case "$p" in
-      capture) status="$st_capture" ;;
-      plan) status="$st_plan" ;;
-      *) status="$st_ship" ;;
-    esac
-    glyph_for "$status"
-    if [ "$color" = 1 ]; then
-      color_for "$status"
-      icons="$icons$_color$_glyph$reset"
-    else
-      icons="$icons$_glyph"
+  # The F10 keycap (md-keyboard_f10, U+F12B4, Nerd Fonts) says f10 is on for the session's project,
+  # which the session start hook records, and marks the asks as f10's. Without a Nerd Font it
+  # degrades to one tofu cell.
+  local label=""
+  if [ -f "$state_dir/$sid.project" ] || [ -n "$_asks" ]; then
+    label=" 󱊴"
+    if [ -z "${NO_COLOR:-}" ] && [ "${F10_STATE_COLOR:-1}" != "0" ]; then
+      label=" "$'\033[2m'"󱊴"$'\033[0m'
     fi
-  done
-
-  # An F10 keycap (md-keyboard_f10, U+F12B4, Nerd Fonts) marks the circles as f10's. No task id
-  # or step: every column here is one the branch loses; `show` has the detail. Without a Nerd Font
-  # it degrades to one tofu cell.
-  local label="󱊴"
-  if [ "$color" = 1 ]; then
-    label=$'\033[2m'"$label$reset"
-  fi
-
-  # A stopped run shows the step it stopped on; a normal run stays three glyphs wide.
-  # `f10 status` carries the reason.
-  local word=""
-  if [ -n "$st_leaf" ]; then
-    case "$st_capture$st_plan$st_ship" in
-      *failed* | *partial* | *blocked*)
-        word=" $st_leaf"
-        [ "$color" = 1 ] && word=$'\033[2m'"$word$reset"
-        ;;
-    esac
   fi
 
   # Leading space, so a status-line script can append the result unconditionally.
-  printf ' %s %s%s%s' "$label" "$icons" "$word" "$_asks"
+  printf '%s%s' "$label" "$_asks"
 }
 
 # --- the writer verbs -------------------------------------------------------------------------
@@ -296,9 +179,8 @@ cmd_doctor() {
   else
     printf 'exists      no - no f10 run has reported a phase in this session\n'
   fi
-  printf 'ttl         %ss\n' "$ttl"
   if [ -n "$sid" ] && [ -f "$state_dir/$sid.conventions" ]; then
-    printf 'rules       told to load (f10-inject.sh)\n'
+    printf 'rules       loaded (f10 preamble)\n'
   else
     printf 'rules       not told yet in this session - the first f10 skill does it\n'
   fi
@@ -318,7 +200,7 @@ cmd_doctor() {
   if [ -n "$seg" ]; then
     printf '[%s ]\n' "$seg"
   else
-    echo "(nothing - no state for this session, or older than the ttl)"
+    echo "(nothing - no project record and no open asks for this session)"
   fi
   echo
   echo "--- status line ---"

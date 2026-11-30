@@ -14,7 +14,7 @@ argument-hint: "[<task-id | free-text description>]"
 - `--driven`: follow `${CLAUDE_PLUGIN_ROOT}/modes/driven.md`; everything below still runs.
 - `<task-id>`, such as `ABC-1234`, `#123` or a url.
   A bundle joins ids with `+` (`ABC-1+ABC-2`), and its plan goes in the lead's file.
-  Follow `${CLAUDE_PLUGIN_ROOT}/modes/forward.md` first, before loading anything, and stop if it forwards the task.
+  The preamble runs the forward check (`${CLAUDE_PLUGIN_ROOT}/modes/forward.md`): when it forwarded the task, print its report and stop.
   Otherwise run the **fetch**, **investigate** and **plan** steps.
   Under `stale_after`, investigate judges an old task first and may end the run blocked before any plan.
   `anyway` in the steering skips that judge.
@@ -32,10 +32,13 @@ argument-hint: "[<task-id | free-text description>]"
   For a bug, `no repro` skips the reproduction and `with repro` runs it in full.
   `as a feature` plans the task as a feature, with no debug pass (`steps/debug.md`).
 
+!`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" plan`
+
 **Run**
-1. Run `f10-load-project.sh fetch investigate plan` first, on every call of this skill.
-   With a free-text argument, run `f10-load-project.sh capture fetch` and `f10-load-project.sh investigate plan` instead, as two calls in the same message.
-   Together they pass the 25,000 characters a load keeps under the Bash output cap.
+1. The preamble above ran the forward check, read the task, and ran `f10-load-project.sh fetch investigate plan`, with the conventions and modes this session lacked.
+   A free-text argument loads `f10-load-project.sh capture fetch` and `f10-load-project.sh investigate plan` instead, and no task is read before capture.
+   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+   If the line above shows a command instead of its output, run that command as your first call.
 2. Follow each step they print, in the order the Arguments item gives.
 
 **Exit**

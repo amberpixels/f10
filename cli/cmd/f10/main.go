@@ -33,6 +33,7 @@ import (
 	lorecmd "github.com/amberpixels/f10/cli/internal/command/lore"
 	mcpcmd "github.com/amberpixels/f10/cli/internal/command/mcp"
 	prcmd "github.com/amberpixels/f10/cli/internal/command/pr"
+	preamblecmd "github.com/amberpixels/f10/cli/internal/command/preamble"
 	refscmd "github.com/amberpixels/f10/cli/internal/command/refs"
 	remotecmd "github.com/amberpixels/f10/cli/internal/command/remote"
 	reviewcmd "github.com/amberpixels/f10/cli/internal/command/review"
@@ -113,6 +114,7 @@ func newApp() *cli.Command {
 			historycmd.Command(),
 			auditcmd.Command(),
 			lorecmd.Command(),
+			preamblecmd.Command(),
 			helpCommand(),
 		},
 	}

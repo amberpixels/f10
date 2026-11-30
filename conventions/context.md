@@ -108,9 +108,10 @@ Unless `project.md` says `visibility: public`:
 Every committing step, the ship skill's catchup guard included, commits this way.
 
 - Small, conventional commits in the repo's style, with no AI attribution lines.
-- **Trailers**: run `trailers="$(f10 trace trailers --step <step>)"` first, on its own, because a non-zero exit fails the step.
-  Then `git commit -m "<subject>" [-m "<body>"] -m "$trailers"`.
-  With `traces: off` it prints nothing.
+- **Trailers** and the commit go in one call: `trailers="$(f10 trace trailers --step <step>)" && git commit -m "<subject>" [-m "<body>"] -m "$trailers"`.
+  The `&&` stops the commit when the trailers call fails, which fails the step.
+  The step's closing badge joins the same call (`; f10-state.sh set ...`).
+  With `traces: off` the trailers call prints nothing.
 - `--step` is `implement` for implemented code, and otherwise the committing step, with any flags its caller names.
 
 ## Task references

@@ -160,20 +160,9 @@ Each term has a section in [docs/concepts.md](docs/concepts.md).
 
 ## Status line
 
-f10 shows where a run is in Claude Code's [status line](https://code.claude.com/docs/en/statusline): three glyphs, one per phase, behind an F10 keycap.
+f10 adds a segment to Claude Code's [status line](https://code.claude.com/docs/en/statusline): an F10 keycap when f10 is on for the session's project, and the open asks driven agents are waiting on.
 
-<img src="statusline.svg" alt="e@host, an F10 keycap, three glyphs (done, done, running), then f10 main [Opus] - captured, planned, now shipping" width="472">
-
-| glyph | phase state |
-|---|---|
-| `○` | upcoming |
-| `◎` | running |
-| `●` | done |
-| `◉` | prior: done before this run |
-| `◌` | skipped: will not happen this run |
-| <img src="docs/glyphs/partial.svg" width="14" alt="partial"> | partial: stopped, but work survived |
-| `✗` | failed: stopped with nothing usable |
-| <img src="docs/glyphs/blocked.svg" width="14" alt="blocked"> | blocked: a judge verdict ended the run |
+<img src="statusline.svg" alt="e@host, an F10 keycap, an inbox icon with FT-12 +2, then main [Opus] - f10 is on, and three asks wait" width="472">
 
 A plugin cannot ship a status line, so you add one line to yours.
 [docs/statusline.md](docs/statusline.md) has the wiring, the colors and `f10 status`.
@@ -199,10 +188,10 @@ f10 finish 1042  # merge the PR, remove the worktree, pull main
 The executable surface is `bin/` plus `cli/`.
 
 - `bin/f10-load-conventions.sh` prints the six convention files, the same everywhere.
-  It runs when the hook `bin/f10-inject.sh` says the context lacks them, and subagents run it too.
+  A skill's preamble (`f10 preamble`) prints them once per session, `bin/f10-inject.sh` asks for them again after a compaction, and subagents run the script too.
 - `bin/f10-load-project.sh` loads one repo's instructions.
   Its output varies by worktree, so it runs again on every run.
-- `bin/f10-state.sh` renders the status-line badge, and forwards badge calls to the binary.
+- `bin/f10-state.sh` renders the status-line segment, and forwards badge calls to the binary.
 
 Everything in `bin/` is on the Bash tool's `PATH`, so prose names these scripts bare.
 

@@ -22,10 +22,14 @@ Running `/f10:resolve ci` authorizes the `f10 review ack` and `f10 review settle
 - No argument: the current branch.
   Say in one line which findings file you took, then start.
 
+!`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" resolve`
+
 **Run**
-1. Run `f10-load-project.sh review` and `f10-load-project.sh resolve` first, on every call of this skill, as two calls in one message, because together they pass the Bash output cap.
+1. The preamble above ran `f10-load-project.sh review` and `f10-load-project.sh resolve`, with the conventions and modes this session lacked.
    The review step holds the findings file's shape.
-   With `ci`, add `f10-load-project.sh review-ci` in the same message, because the **CI review** section runs its points.
+   With `ci` it also loads `f10-load-project.sh review-ci`, because the **CI review** section runs its points.
+   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+   If the line above shows a command instead of its output, run that command as your first call.
 2. Follow the **resolve** step.
 
 **Exit**

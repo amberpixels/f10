@@ -1,0 +1,490 @@
+// Package preamble builds the text a step-running skill's `!` line injects
+// before the model's first turn: the forward check, the conventions and the
+// command reference once per session, driven mode, the task, and the project
+// load for every step the skill runs first. Each of those was a model turn.
+//
+// Measured on Claude Code 2.1.332: injected output over 30,000 characters is
+// spilled to a file with a 2KB preview, and a skill the model invokes through
+// the Skill tool has its `!` line handed to the model to run, not run. So the
+// text is printed inline under InlineLimit, else written as parts that each
+// fit one Read.
+package preamble
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/amberpixels/f10/cli/internal/flow"
+	"github.com/amberpixels/f10/cli/internal/taskid"
+)
+
+const (
+	// InlineLimit keeps the injected text under Claude Code's 30,000-character cap.
+	InlineLimit = 29_000
+	// PartLimit keeps a part under the Read tool's default token limit.
+	PartLimit = 50_000
+	// partLines keeps a part under the Read tool's default line limit.
+	partLines = 1_800
+)
+
+// A Runner runs a command and returns its stdout and stderr together, and
+// its exit code; err is only for a command that could not start.
+type Runner func(ctx context.Context, dir, name string, args ...string) (string, int, error)
+
+// Env is what one preamble reads.
+type Env struct {
+	Root     string // the plugin root: bin/, modes/, conventions/
+	Self     string // the f10 binary, for the verbs the preamble runs
+	Cwd      string
+	StateDir string
+	Session  string
+	Skill    string // without the f10: prefix
+	Args     string
+	Now      time.Time
+	Run      Runner
+	// PlanExists reports whether a task's plan file is saved.
+	PlanExists func(lead string) bool
+	// FlowByArea reports whether project.md maps areas to flows, so ship
+	// cannot know its flow before investigate.
+	FlowByArea bool
+}
+
+// forwarding are the skills modes/forward.md applies to.
+var forwarding = []string{"plan", "ship", "ci"}
+
+// Loads mirrors each skill's Run block: the steps its first load names. A
+// layout test pins every entry to its SKILL.md, so the two cannot drift.
+var Loads = map[string][]string{
+	"audit":      {"audit", "capture"},
+	"brainstorm": {"brainstorm"},
+	"capture":    {"capture"},
+	"catchup":    {"catchup"},
+	"ci":         {"ci", "catchup"},
+	"cleanup":    {"cleanup"},
+	"debug":      {"debug", "capture", "fetch", "investigate", "plan"},
+	"demo":       {"demo"},
+	"explain":    {"explain"},
+	"handoff":    {"handoff"},
+	"judge":      {"judge"},
+	"plan":       {"fetch", "investigate", "plan"},
+	"resolve":    {"review", "resolve"},
+	"review":     {"review"},
+	"standup":    {"standup"},
+	"ship":       {"fetch"},
+}
+
+// Args is a skill's argument as the preamble reads it.
+type Args struct {
+	Raw     string
+	Driven  bool
+	Help    bool
+	DryRun  bool
+	Flow    string // a leading `name:` word
+	Pace    string
+	Subject string   // the first word left, the task id or the description's first word
+	Words   []string // what is left, the subject first
+}
+
+// ParseArgs reads the argument up to a chained `&&`; --driven counts anywhere,
+// because driven mode holds for the whole chain.
+func ParseArgs(raw string) Args {
+	a := Args{Raw: strings.TrimSpace(raw)}
+	head, _, _ := strings.Cut(a.Raw, "&&")
+	a.Driven = slices.Contains(strings.Fields(a.Raw), "--driven")
+
+	fields := strings.Fields(head)
+	for i := 0; i < len(fields); i++ {
+		switch w := fields[i]; {
+		case w == "--driven":
+		case w == "--help":
+			a.Help = true
+		case w == "--dry-run":
+			a.DryRun = true
+		case w == "--pace" && i+1 < len(fields):
+			i++
+			a.Pace = fields[i]
+		case len(a.Words) == 0 && a.Flow == "" && strings.HasSuffix(w, ":") && len(w) > 1 && !strings.Contains(w, "/"):
+			a.Flow = strings.TrimSuffix(w, ":")
+		default:
+			a.Words = append(a.Words, w)
+		}
+	}
+
+	if len(a.Words) > 0 {
+		a.Subject = a.Words[0]
+	}
+
+	return a
+}
+
+// TaskIDs are the subject's task ids when it names a task or a bundle, else nil.
+func (a Args) TaskIDs() []string {
+	if a.Subject == "" {
+		return nil
+	}
+
+	var ids []string
+
+	for part := range strings.SplitSeq(a.Subject, "+") {
+		if _, _, ok := taskid.Parse(part); !ok && !strings.HasPrefix(part, "https://") {
+			return nil
+		}
+
+		ids = append(ids, part)
+	}
+
+	return ids
+}
+
+// freeText is an argument that is a description, which capture makes a task.
+func (a Args) freeText() bool { return len(a.Words) > 0 && a.TaskIDs() == nil }
+
+// Build is the injected text. It never fails: a failure is the failure
+// block of conventions/failure.md, which the skill stops on.
+func Build(ctx context.Context, env Env) string {
+	a := ParseArgs(env.Args)
+
+	var b strings.Builder
+
+	fmt.Fprintf(&b, "=== f10 preamble: /f10:%s %s ===\n", env.Skill, a.Raw)
+
+	if a.Help || a.DryRun {
+		b.WriteString("preamble: nothing loaded, because --help and --dry-run load only what their mode file says.\n")
+
+		return b.String()
+	}
+
+	ids := a.TaskIDs()
+
+	if len(ids) > 0 && slices.Contains(forwarding, env.Skill) {
+		out, code, err := env.Run(ctx, env.Cwd, env.Self, "forward", a.Subject, "/f10:"+env.Skill+" "+a.Raw)
+
+		switch {
+		case err == nil && code == 0:
+			_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "clear")
+			b.WriteString("forward: another worktree holds the task, and the command went to its agent.\n")
+			b.WriteString("Print the output below in a fenced yaml block, then stop. Nothing else runs here.\n\n")
+			b.WriteString(out)
+
+			return b.String()
+		case err == nil && code == 3:
+			b.WriteString("forward: checked - the task is here, so the skill runs in this session.\n")
+		default:
+			return failure(&b, env.Skill, "f10 forward "+a.Subject, errText(out, code, err), "nothing was loaded",
+				"check the task's workspace with `f10 status "+a.Subject+"`, then run the skill again")
+		}
+	}
+
+	var sections []string
+
+	if conv, ok := conventions(ctx, env); ok {
+		sections = append(sections, conv...)
+	} else if conv != nil {
+		return failure(&b, env.Skill, "the conventions load", strings.Join(conv, "\n"), "nothing was loaded",
+			"run `f10 doctor` and check the plugin install")
+	}
+
+	if a.Driven {
+		if txt, err := os.ReadFile(filepath.Join(env.Root, "modes", "driven.md")); err == nil {
+			sections = append(sections, "=== f10 mode: driven ===\n"+string(txt))
+		}
+	}
+
+	if (env.Skill == "plan" || env.Skill == "ship") && len(ids) > 0 {
+		args := append([]string{"task", "read"}, ids...)
+
+		out, code, err := env.Run(ctx, env.Cwd, env.Self, args...)
+		if err != nil || code != 0 {
+			return failure(&b, env.Skill, "f10 task read "+strings.Join(ids, " "), errText(out, code, err),
+				"the conventions and steps were not loaded", "check the tracker answers, then run the skill again")
+		}
+
+		if url := firstURL(out); url != "" {
+			_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "task", ids[0], url)
+		}
+
+		sections = append(sections, "=== f10 task (the fetch step's point 1, already run) ===\n"+out)
+	}
+
+	if steps := StepsFor(ctx, env, a); len(steps) > 0 {
+		out, _, err := env.Run(ctx, env.Cwd, filepath.Join(env.Root, "bin", "f10-load-project.sh"), steps...)
+		if err != nil {
+			return failure(&b, env.Skill, "f10-load-project.sh "+strings.Join(steps, " "), err.Error(),
+				"the conventions were not loaded", "run `f10 doctor` and check the plugin install")
+		}
+
+		sections = append(sections, out)
+	}
+
+	if env.Skill == "plan" && !a.freeText() {
+		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", "plan", "running")
+	}
+
+	return deliver(&b, env, sections)
+}
+
+// StepsFor is the steps the preamble loads for this call.
+func StepsFor(ctx context.Context, env Env, a Args) []string {
+	switch env.Skill {
+	case "plan":
+		if a.freeText() {
+			return []string{"capture", "fetch", "investigate", "plan"}
+		}
+	case "resolve":
+		if slices.Contains(a.Words, "ci") {
+			return []string{"review", "resolve", "review-ci"}
+		}
+	case "ship":
+		return shipSteps(ctx, env, a)
+	}
+
+	return Loads[env.Skill]
+}
+
+// shipSteps preloads what ship runs before its first `pr`: later entries load
+// one at a time, because the whole flow would pass what three Reads take.
+func shipSteps(ctx context.Context, env Env, a Args) []string {
+	ids := a.TaskIDs()
+
+	var steps []string
+
+	switch {
+	case a.freeText():
+		steps = []string{"capture", "fetch", "investigate", "plan"}
+	case len(ids) > 0 && env.PlanExists != nil && env.PlanExists(ids[0]):
+		steps = []string{"fetch"}
+	default:
+		steps = []string{"fetch", "investigate", "plan"}
+	}
+
+	if a.Flow == "" && env.FlowByArea {
+		return steps
+	}
+
+	args := []string{"flow", cmpOr(a.Flow, "default")}
+	if a.Pace != "" {
+		args = append(args, "--pace", a.Pace)
+	}
+
+	out, code, err := env.Run(ctx, env.Cwd, env.Self, args...)
+	if err != nil || code != 0 {
+		return steps
+	}
+
+	add := func(s ...string) {
+		for _, x := range s {
+			if !slices.Contains(steps, x) {
+				steps = append(steps, x)
+			}
+		}
+	}
+
+	for i, line := range strings.Split(out, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || i == 0 && strings.HasPrefix(line, "pace") || strings.Contains(line, "skipped") {
+			continue
+		}
+
+		e := flow.Parse(strings.Fields(line)[0])
+
+		switch e.Step {
+		case "plan", "finish":
+			continue
+		case "review":
+			add("review", "resolve")
+		case "pr":
+			add("catchup", "pr", "handoff")
+
+			return steps
+		default:
+			add(e.Step)
+		}
+	}
+
+	return steps
+}
+
+// conventions is the conventions and the command reference when the session
+// does not hold them yet, and marks it; ok false with text is a failure.
+func conventions(ctx context.Context, env Env) ([]string, bool) {
+	marker := ""
+	if env.Session != "" && env.StateDir != "" {
+		marker = filepath.Join(env.StateDir, sanitize(env.Session)+".conventions")
+		if _, err := os.Stat(marker); err == nil {
+			return nil, true
+		}
+	}
+
+	conv, code, err := env.Run(ctx, env.Cwd, filepath.Join(env.Root, "bin", "f10-load-conventions.sh"))
+	if err != nil || code != 0 {
+		return []string{errText(conv, code, err)}, false
+	}
+
+	ref, code, err := env.Run(ctx, env.Cwd, env.Self, "help", "--agent")
+	if err != nil || code != 0 {
+		return []string{errText(ref, code, err)}, false
+	}
+
+	if marker != "" {
+		if os.MkdirAll(env.StateDir, 0o750) == nil {
+			_ = os.WriteFile(marker, []byte(strconv.FormatInt(env.Now.Unix(), 10)+"\n"), 0o600)
+		}
+	}
+
+	return []string{conv, "=== f10 command reference (f10 help --agent) ===\n" + ref}, true
+}
+
+// deliver prints the sections inline when they fit, else writes them as parts.
+func deliver(b *strings.Builder, env Env, sections []string) string {
+	body := strings.Join(sections, "\n")
+	if b.Len()+len(body) <= InlineLimit {
+		b.WriteString("preamble: everything below is loaded; do not run these loads again.\n\n")
+		b.WriteString(body)
+		b.WriteString("\n=== end f10 preamble ===\n")
+
+		return b.String()
+	}
+
+	parts := split(body, PartLimit, partLines)
+	paths, err := writeParts(env, parts)
+	if err != nil {
+		b.WriteString("preamble: the text is too long to inject and could not be written (" + err.Error() + ").\n")
+		b.WriteString("Run `f10-load-conventions.sh`, `f10 help --agent` and the skill's loads " +
+			"as its Run block names them.\n")
+
+		return b.String()
+	}
+
+	fmt.Fprintf(b, "preamble: the loaded text is in %d files. Read every one of them, all in one message, "+
+		"before anything else; do not run these loads again.\n", len(paths))
+
+	for _, p := range paths {
+		b.WriteString("- " + p + "\n")
+	}
+
+	b.WriteString("=== end f10 preamble ===\n")
+
+	return b.String()
+}
+
+func writeParts(env Env, parts []string) ([]string, error) {
+	dir := env.StateDir
+	if dir == "" {
+		dir = os.TempDir()
+	}
+
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return nil, err
+	}
+
+	base := sanitize(cmpOr(env.Session, "nosession")) + ".preamble."
+
+	old, _ := filepath.Glob(filepath.Join(dir, base+"*.md"))
+	for _, o := range old {
+		_ = os.Remove(o)
+	}
+
+	paths := make([]string, 0, len(parts))
+
+	for i, p := range parts {
+		path := filepath.Join(dir, base+strconv.Itoa(i+1)+".md")
+		if err := os.WriteFile(path, []byte(p), 0o600); err != nil {
+			return nil, err
+		}
+
+		paths = append(paths, path)
+	}
+
+	return paths, nil
+}
+
+// split cuts text into parts at line ends, each under both limits.
+func split(text string, limit, lines int) []string {
+	var (
+		parts []string
+		cur   strings.Builder
+		n     int
+	)
+
+	for line := range strings.SplitAfterSeq(text, "\n") {
+		if cur.Len() > 0 && (cur.Len()+len(line) > limit || n >= lines) {
+			parts = append(parts, cur.String())
+			cur.Reset()
+
+			n = 0
+		}
+
+		cur.WriteString(line)
+		n++
+	}
+
+	if cur.Len() > 0 {
+		parts = append(parts, cur.String())
+	}
+
+	return parts
+}
+
+func failure(b *strings.Builder, skill, what, errMsg, state, next string) string {
+	fmt.Fprintf(b, "\nf10 · %s FAILED\n\n", skill)
+	fmt.Fprintf(b, "what failed     the skill's preamble: %s\n", what)
+	fmt.Fprintf(b, "error           %s\n", strings.TrimSpace(errMsg))
+	b.WriteString("completed       nothing\n")
+	fmt.Fprintf(b, "state           %s\n", state)
+	fmt.Fprintf(b, "next            %s\n\n", next)
+	b.WriteString("Print this block as the report and stop, as conventions/failure.md says.\n")
+
+	return b.String()
+}
+
+func errText(out string, code int, err error) string {
+	if err != nil {
+		return err.Error()
+	}
+
+	return fmt.Sprintf("exit %d: %s", code, strings.TrimSpace(out))
+}
+
+// firstURL is the first http(s) url in the text, the task's on f10 task read's
+// header line.
+func firstURL(s string) string {
+	i := strings.Index(s, "https://")
+	if i < 0 {
+		i = strings.Index(s, "http://")
+	}
+
+	if i < 0 {
+		return ""
+	}
+
+	end := strings.IndexAny(s[i:], " \t\n)")
+	if end < 0 {
+		return s[i:]
+	}
+
+	return s[i : i+end]
+}
+
+func sanitize(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '.' || r == '_' || r == '-' {
+			return r
+		}
+
+		return '_'
+	}, s)
+}
+
+func cmpOr(a, b string) string {
+	if a != "" {
+		return a
+	}
+
+	return b
+}

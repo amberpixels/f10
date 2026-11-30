@@ -264,7 +264,7 @@ func Prune(dir string, now time.Time) {
 			!slices.ContainsFunc(
 				[]string{
 					fileExt, lockExt, ".conventions", startedExt, modelExt, waitExt, backgroundExt,
-					promptExt, launchesExt, projectExt, usageExt,
+					promptExt, launchesExt, projectExt, usageExt, argsExt,
 					legacyAsksExt, legacyInboxExt,
 				},
 				func(ext string) bool { return strings.HasSuffix(name, ext) },

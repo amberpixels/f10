@@ -1,6 +1,6 @@
 ---
 name: status
-description: "f10 status skill - where an f10 run is (this session's, a task's in its own worktree, each child's of a parent, or everything this session started), why it stopped, and the question a driven agent is waiting on, shown and answered when the user replies. Use when the user says \"/f10:status\" or \"/f10:status <task-id>\", asks where a run is, why it stopped, how a parent's subtasks are going, what the status-line badge means, or what an agent in another workspace is asking."
+description: "f10 status skill - where an f10 run is (this session's, a task's in its own worktree, each child's of a parent, or everything this session started), why it stopped, and the question a driven agent is waiting on, shown and answered when the user replies. Use when the user says \"/f10:status\" or \"/f10:status <task-id>\", asks where a run is, why it stopped, how a parent's subtasks are going, what the badge means, or what an agent in another workspace is asking."
 allowed-tools: Bash
 argument-hint: "[task-id]"
 ---
@@ -8,7 +8,6 @@ argument-hint: "[task-id]"
 # f10 · status
 
 Where a run is, in words: the task, the three phases, the step a stopped run stopped on, the reason, and what unblocks it.
-The status-line badge draws the same facts as three glyphs.
 This skill runs the command and relays its output (`${CLAUDE_PLUGIN_ROOT}/modes/binary.md`); it runs no step.
 
 **Relay the output verbatim, never redrawn.**

@@ -1,0 +1,224 @@
+package preamble
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+// fake answers the preamble's commands by their last path element and verb.
+type fake struct {
+	calls   []string
+	forward int
+	read    int
+	flow    string
+	big     bool
+}
+
+func (f *fake) run(_ context.Context, _, name string, args ...string) (string, int, error) {
+	call := filepath.Base(name) + " " + strings.Join(args, " ")
+	f.calls = append(f.calls, call)
+
+	switch {
+	case strings.HasPrefix(call, "f10 forward"):
+		return "task: FT-1\nworkspace: w\nsent: x\n", f.forward, nil
+	case strings.HasPrefix(call, "f10 task read"):
+		return "# FT-1: A task\n\nOPEN · https://example.com/issues/1\n", f.read, nil
+	case strings.HasPrefix(call, "f10 flow"):
+		return f.flow, 0, nil
+	case strings.HasPrefix(call, "f10-load-conventions.sh"):
+		if f.big {
+			return strings.Repeat("conventions line\n", 3000), 0, nil
+		}
+
+		return "=== f10 conventions (static) ===\n", 0, nil
+	case strings.HasPrefix(call, "f10 help"):
+		return "f10 commands\n", 0, nil
+	case strings.HasPrefix(call, "f10-load-project.sh"):
+		return "=== f10 project === steps: " + strings.Join(args, " ") + "\n", 0, nil
+	}
+
+	return "", 0, nil
+}
+
+func newEnv(t *testing.T, f *fake, skill, args string) Env {
+	t.Helper()
+
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "modes"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(root, "modes", "driven.md"), []byte("# Mode · driven\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	return Env{
+		Root: root, Self: "/x/f10", Cwd: t.TempDir(), StateDir: t.TempDir(), Session: "s1",
+		Skill: skill, Args: args, Now: time.Unix(1_800_000_000, 0), Run: f.run,
+	}
+}
+
+func TestParseArgs(t *testing.T) {
+	a := ParseArgs("local: FT-1+FT-2 --pace fast note && /f10:ship FT-1 --driven")
+	if a.Flow != "local" || a.Pace != "fast" || !a.Driven || a.Subject != "FT-1+FT-2" {
+		t.Fatalf("parsed %+v", a)
+	}
+
+	if got := a.TaskIDs(); !slices.Equal(got, []string{"FT-1", "FT-2"}) {
+		t.Fatalf("ids %v", got)
+	}
+
+	if ids := ParseArgs("add a --shout flag").TaskIDs(); ids != nil {
+		t.Fatalf("a description read as ids %v", ids)
+	}
+
+	if ids := ParseArgs("#12").TaskIDs(); !slices.Equal(ids, []string{"#12"}) {
+		t.Fatalf("a number %v", ids)
+	}
+}
+
+func TestForwardedTaskStops(t *testing.T) {
+	f := &fake{forward: 0}
+	out := Build(context.Background(), newEnv(t, f, "ship", "FT-1"))
+
+	if !strings.Contains(out, "then stop") || !strings.Contains(out, "sent: x") {
+		t.Fatalf("no forward report:\n%s", out)
+	}
+
+	if slices.ContainsFunc(f.calls, func(c string) bool { return strings.HasPrefix(c, "f10-load") }) {
+		t.Fatalf("loaded after a forward: %v", f.calls)
+	}
+}
+
+func TestForwardFailureIsAFailureBlock(t *testing.T) {
+	out := Build(context.Background(), newEnv(t, &fake{forward: 1}, "plan", "FT-1"))
+	if !strings.Contains(out, "f10 · plan FAILED") || !strings.Contains(out, "f10 forward FT-1") {
+		t.Fatalf("no failure block:\n%s", out)
+	}
+}
+
+func TestTrackerFailureIsAFailureBlock(t *testing.T) {
+	out := Build(context.Background(), newEnv(t, &fake{forward: 3, read: 1}, "plan", "FT-1"))
+	if !strings.Contains(out, "FAILED") || !strings.Contains(out, "f10 task read FT-1") {
+		t.Fatalf("no failure block:\n%s", out)
+	}
+}
+
+func TestPlanLoadsEverythingOnce(t *testing.T) {
+	f := &fake{forward: 3}
+	env := newEnv(t, f, "plan", "FT-1 --driven")
+	out := Build(context.Background(), env)
+
+	for _, want := range []string{
+		"f10 conventions (static)", "f10 commands", "# Mode · driven", "OPEN · https://example.com/issues/1",
+		"steps: fetch investigate plan", "end f10 preamble",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+
+	if !slices.Contains(f.calls, "f10 state task FT-1 https://example.com/issues/1") ||
+		!slices.Contains(f.calls, "f10 state set plan running") {
+		t.Errorf("badge calls %v", f.calls)
+	}
+
+	// the chained skill finds the marker and skips the conventions
+	f2 := &fake{forward: 3}
+	env.Run, env.Skill = f2.run, "ship"
+
+	if out := Build(context.Background(), env); strings.Contains(out, "conventions (static)") {
+		t.Errorf("conventions loaded twice:\n%s", out)
+	}
+}
+
+func TestHelpLoadsNothing(t *testing.T) {
+	f := &fake{}
+	if out := Build(context.Background(), newEnv(t, f, "plan", "--help")); !strings.Contains(out, "nothing loaded") {
+		t.Fatalf("help:\n%s", out)
+	}
+
+	if len(f.calls) != 0 {
+		t.Fatalf("help ran %v", f.calls)
+	}
+}
+
+func TestShipPreloadsUpToFirstPR(t *testing.T) {
+	f := &fake{flow: "pace          medium (default)\nplan\njudge\nimplement\npr\nreview:local\ncleanup\npr\nfinish\n"}
+	env := newEnv(t, f, "ship", "FT-1")
+	env.PlanExists = func(string) bool { return true }
+
+	got := StepsFor(context.Background(), env, ParseArgs(env.Args))
+	if want := []string{"fetch", "judge", "implement", "catchup", "pr", "handoff"}; !slices.Equal(got, want) {
+		t.Fatalf("steps %v, want %v", got, want)
+	}
+
+	env.PlanExists = func(string) bool { return false }
+	if got := StepsFor(context.Background(), env, ParseArgs(env.Args)); got[1] != "investigate" {
+		t.Fatalf("no plan: steps %v", got)
+	}
+
+	env.FlowByArea = true
+	if got := StepsFor(context.Background(), env, ParseArgs(env.Args)); len(got) != 3 {
+		t.Fatalf("flow_by_area: steps %v", got)
+	}
+}
+
+func TestLongTextGoesToParts(t *testing.T) {
+	env := newEnv(t, &fake{forward: 3, big: true}, "plan", "FT-1")
+	out := Build(context.Background(), env)
+
+	paths := regexp.MustCompile(`(?m)^- (/.+\.md)$`).FindAllStringSubmatch(out, -1)
+	if len(paths) < 2 {
+		t.Fatalf("no parts listed:\n%s", out)
+	}
+
+	var whole strings.Builder
+
+	for _, p := range paths {
+		b, err := os.ReadFile(p[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if len(b) > PartLimit {
+			t.Errorf("%s is %d characters", p[1], len(b))
+		}
+
+		whole.Write(b)
+	}
+
+	if !strings.Contains(whole.String(), "steps: fetch investigate plan") || len(out) > InlineLimit {
+		t.Fatalf("parts lost the load, or the header is too long")
+	}
+}
+
+// Loads must name what each skill's Run block loads, so the preamble and the
+// skill's own text cannot drift.
+func TestLoadsMatchSkills(t *testing.T) {
+	loadRe := regexp.MustCompile("f10-load-project\\.sh((?: [a-z][a-z-]*)+)`")
+
+	for skill, steps := range Loads {
+		b, err := os.ReadFile(filepath.Join("..", "..", "..", "skills", skill, "SKILL.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var named []string
+		for _, m := range loadRe.FindAllStringSubmatch(string(b), -1) {
+			named = append(named, strings.Fields(m[1])...)
+		}
+
+		for _, s := range steps {
+			if !slices.Contains(named, s) {
+				t.Errorf("%s: the preamble loads %s, which skills/%s/SKILL.md never names in a load", skill, s, skill)
+			}
+		}
+	}
+}

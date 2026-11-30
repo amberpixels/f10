@@ -23,9 +23,12 @@ argument-hint: "<error | trace | logs | screenshot | description>"
     Say in one line which one you took, then start.
   - Nothing in the conversation: ask for the report in one line and wait.
 
+!`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" debug`
+
 **Run**
-1. Run `f10-load-project.sh debug capture fetch` and `f10-load-project.sh investigate plan` first, on every call of this skill, as two calls in the same message.
-   Loaded in one call they pass the Bash output cap.
+1. The preamble above ran `f10-load-project.sh debug capture fetch` and `f10-load-project.sh investigate plan`, with the conventions and modes this session lacked.
+   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+   If the line above shows a command instead of its output, run that command as your first call.
 2. Follow the **debug** step the first load prints.
    For each bug with a confirmed cause, run the path it chose.
    The usual path runs **capture**, then **fetch**, **investigate** and **plan**.

@@ -17,8 +17,12 @@ argument-hint: "[since <ref | date> | all]"
 - No argument: the window starts where the last audit ran, else at the last tag.
   Say in one line which start you took, then begin.
 
+!`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" audit`
+
 **Run**
-1. Run `f10-load-project.sh audit capture` first, on every call of this skill.
+1. The preamble above ran `f10-load-project.sh audit capture`, with the conventions this session lacked.
+   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+   If the line above shows a command instead of its output, run that command as your first call.
 2. Follow the **audit** step it prints, and its **Capture** section after the report.
 
 **Exit**

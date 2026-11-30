@@ -15,8 +15,12 @@ argument-hint: "<PR | task-id | this branch | concept | symbol>"
 - No argument: the current branch against its base.
   Say in one line which branch and base you took, then start.
 
+!`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" explain`
+
 **Run**
-1. Run `f10-load-project.sh explain` first, on every call of this skill.
+1. The preamble above ran `f10-load-project.sh explain`, with the conventions this session lacked.
+   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+   If the line above shows a command instead of its output, run that command as your first call.
 2. Follow the **explain** step it prints.
 
 **Exit**

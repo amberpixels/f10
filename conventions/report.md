@@ -79,9 +79,9 @@ When the argument goes on with `&& /f10:<skill> ...`, the user already made that
 Invoke it with the Skill tool right after this skill's report, its arguments verbatim (`--driven` kept), without ending the turn.
 A stop the steps call for (a `blocked` ask, a failure) still stops the chain.
 
-## The status-line badge
+## The badge
 
-Three glyphs in the status line, one per phase (capture, plan, ship), track a running run:
+The badge is the run state: where a run is, per phase (capture, plan, ship), written by these calls:
 
 ```
 f10-state.sh set <capture|plan|ship> <running|done|failed|partial|prior|blocked> [<leaf>]
@@ -99,6 +99,7 @@ Inside a pipeline, `/f10:ship` declares every step with `pipeline` and passes th
 - `blocked`: a decision ended the run, not breakage: a judge verdict or a driven ask.
 
 `note` records why a run stopped and what unblocks it, for `f10 status`.
+The daemon reads how a turn ended from it, stall detection reads it, and the ledger records every call.
 
 **Never skip a badge call**, because `f10 stats` times each step from it.
 A call that fails is ignored: never retry it, mention it or let it change the run.

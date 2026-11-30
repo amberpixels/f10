@@ -4,7 +4,7 @@ Input: a task id in the project's format, or a bundle.
 Context: `project.md → Tracker` (the **fetch adapter**).
 Badge: `f10-state.sh set plan running` on entry, `f10-state.sh task <id> <url>` once read.
 
-1. **Read the task** with `f10 task read <id>`.
+1. **Read the task** with `f10 task read <id>`, unless the skill's preamble already printed it.
    When it cannot read this tracker, it says so, and the project's fetch adapter reads the task instead.
 2. **A bundle** is several tasks shipped in one PR, their ids joined by `+` (`ABC-1+ABC-2`).
    The first id is the **lead**, which names the plan, the branch and the verdicts.

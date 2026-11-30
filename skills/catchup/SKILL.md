@@ -18,8 +18,12 @@ Running this skill authorizes the merge commit or rebased commits it produces, n
   The subject is always the branch checked out here.
 - No argument: catch the branch checked out here up with its base; a merge or rebase already in progress is settled in place instead, nothing fetched, its other side the base.
 
+!`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" catchup`
+
 **Run**
-1. Run `f10-load-project.sh catchup` first, on every call of this skill.
+1. The preamble above ran `f10-load-project.sh catchup`, with the conventions and modes this session lacked.
+   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+   If the line above shows a command instead of its output, run that command as your first call.
 2. Follow the **catchup** step it prints.
 
 **Exit**
