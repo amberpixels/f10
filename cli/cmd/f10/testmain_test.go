@@ -60,6 +60,14 @@ func TestUserDirsStayInTheTestRoot(t *testing.T) {
 		}
 	}
 
+	// Setup pins these outside the root, or a go build under a moved HOME
+	// writes a read-only module cache t.TempDir cannot remove
+	for _, name := range []string{"GOMODCACHE", "GOCACHE"} {
+		if got := os.Getenv(name); got == "" || strings.HasPrefix(got, testenv.Root+string(filepath.Separator)) {
+			t.Errorf("%s = %q, want the runner's own, pinned outside the test root", name, got)
+		}
+	}
+
 	if got := os.Getenv(ledger.PathEnv); got != filepath.Join(testenv.Root, "f10.db") {
 		t.Errorf("%s = %q, want the ledger testenv set", ledger.PathEnv, got)
 	}

@@ -13,3 +13,11 @@ func TestMain(m *testing.M) {
 	testenv.PinGoDirs(os.Getenv("HOME"))
 	os.Exit(m.Run())
 }
+
+func TestGoDirsPinned(t *testing.T) {
+	for _, name := range []string{"GOMODCACHE", "GOCACHE"} {
+		if os.Getenv(name) == "" {
+			t.Errorf("%s is unset: TestMain must pin it before a case moves HOME", name)
+		}
+	}
+}

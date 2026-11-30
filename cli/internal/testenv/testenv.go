@@ -1,7 +1,8 @@
 // Package testenv makes a test binary hermetic: HOME, the ledger, the asks
 // and run dirs under one temp root, the developer's git config and shell
-// environment ignored. It imports nothing from this module, so any package's
-// tests may use it; cmd/f10's tests check its paths against the real ones.
+// environment ignored. The one exception is the Go caches, kept on the
+// developer's own (PinGoDirs). It imports nothing from this module, so any
+// package's tests may use it; cmd/f10's tests check its paths against the real ones.
 package testenv
 
 import (
@@ -15,7 +16,7 @@ import (
 )
 
 // Root holds every user-level dir for the run, so a test that sets nothing
-// still never reads or writes the developer's own HOME.
+// still never reads or writes the developer's own HOME, bar the Go caches.
 var Root string
 
 // Cleared is the environment the developer's shell may set, which would
