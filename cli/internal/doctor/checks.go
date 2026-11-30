@@ -44,7 +44,7 @@ const shimName = "f10"
 const originSession = "this session's PATH"
 
 // statuslineScope is what a statusline problem affects: the badge, nothing a run reads.
-var statuslineScope = []string{"status-line badge"}
+var statuslineScope = []string{"status-line segment"}
 
 // A plugin is the install the checks judge: inside a Claude Code session
 // the one its PATH reaches, which may be a directory marketplace or a
@@ -373,7 +373,7 @@ func checkStatusline(env *Env, set settings) Result {
 
 	r.Detail = "statusLine in " + set.From + " runs " + link
 	if !set.Refresh {
-		r.Detail += "; set statusLine.refreshInterval to 2 so a long step does not show a stale glyph"
+		r.Detail += "; set statusLine.refreshInterval to 2 so a new ask shows without waiting for a message"
 	}
 
 	return r

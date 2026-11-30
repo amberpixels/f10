@@ -119,6 +119,7 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 			}
 		}
 
+		handArgs(env, sid, p.CommandName, p.CommandArgs)
 		seed(ctx, env, sid, skillOf(p.CommandName), p.CommandArgs, p.Cwd, p.Transcript)
 		beginTurn(ctx, env, sid, p.CommandName)
 		notify(ctx, env, sid, p.Cwd, started(ctx, env, sid, p, p.CommandName, p.CommandArgs)...)
@@ -134,6 +135,7 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 		}
 
 		_ = json.Unmarshal(p.ToolInput, &in)
+		handArgs(env, sid, in.Skill, in.Args)
 		seed(ctx, env, sid, skillOf(in.Skill), in.Args, p.Cwd, p.Transcript)
 		beginTurn(ctx, env, sid, in.Skill)
 		notify(ctx, env, sid, p.Cwd, started(ctx, env, sid, p, in.Skill, in.Args)...)
@@ -242,6 +244,15 @@ func skillOf(name string) string {
 	}
 
 	return ""
+}
+
+// handArgs leaves a skill's arguments for its preamble, which runs before the
+// model and cannot take them on its command line. A bare name is written too,
+// as skillOf accepts one; only an f10 preamble of that name ever reads it.
+func handArgs(env *Env, sid, name, args string) {
+	if skill := strings.TrimPrefix(name, "f10:"); skill != "" {
+		_ = state.WriteArgs(env.StateDir, sid, skill, args, env.now())
+	}
 }
 
 // notify stamps observations and hands them to every observer, in order.

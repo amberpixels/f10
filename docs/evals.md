@@ -8,6 +8,8 @@ It covers output that is prose, such as a brainstorm reply or a plan's quality.
 
 It costs model spend and several minutes per scenario. Run it on demand and before a release, never in CI.
 
+A prose cut is judged on turns and tool calls as well as on the checks, because a turn costs about the same in every arm, so the turn count sets a run's cost and time (`compare`, below).
+
 ## Running
 
 ```

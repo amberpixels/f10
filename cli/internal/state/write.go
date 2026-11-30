@@ -251,7 +251,7 @@ func RootOf(ctx context.Context, cwd string) string {
 const pruneAge = 7 * 24 * time.Hour
 
 // Prune drops the per-session files of long-dead sessions; .conventions is
-// the marker f10-inject.sh writes.
+// the marker f10 preamble writes, and .preamble.<n>.md its parts.
 func Prune(dir string, now time.Time) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -261,10 +261,10 @@ func Prune(dir string, now time.Time) {
 	for _, e := range entries {
 		name := e.Name()
 		if e.IsDir() ||
-			!slices.ContainsFunc(
+			!strings.Contains(name, ".preamble.") && !slices.ContainsFunc(
 				[]string{
 					fileExt, lockExt, ".conventions", startedExt, modelExt, waitExt, backgroundExt,
-					promptExt, launchesExt, projectExt, usageExt,
+					promptExt, launchesExt, projectExt, usageExt, argsExt,
 					legacyAsksExt, legacyInboxExt,
 				},
 				func(ext string) bool { return strings.HasSuffix(name, ext) },
@@ -715,8 +715,7 @@ func settled(status string) bool {
 	return status == "done" || status == "prior" || status == "partial"
 }
 
-// Glyph is the status line's default shape for a status; the renderer's
-// F10_STATE_GLYPHS override applies to the status line only.
+// Glyph is the shape f10 status draws for a status.
 func Glyph(status string) string {
 	switch status {
 	case "running":

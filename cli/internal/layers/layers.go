@@ -79,6 +79,7 @@ var Table = []Rule{
 	{Prefix: "internal/statusview", Rank: 2, Peers: true},
 	// what a command printed, carried across the API, and the client every
 	// control-plane command calls it through
+	{Prefix: "internal/preamble", Rank: 2},
 	{Prefix: "internal/printed", Rank: 2, Peers: true},
 	{Prefix: "internal/apiclient", Rank: 2, Peers: true},
 	{Prefix: "internal/testkit", Rank: 2, Peers: true}, // the fakes, which swap seams in the services above
@@ -88,6 +89,7 @@ var Table = []Rule{
 	{Prefix: "internal/command/trace", Rank: 3},
 	{Prefix: "internal/command/lore", Rank: 3},
 	{Prefix: "internal/command/ledger", Rank: 3},
+	{Prefix: "internal/command/preamble", Rank: 3},
 	{Prefix: "internal/command/state", Rank: 3},
 	{Prefix: "internal/command/hook", Rank: 3},
 	{Prefix: "internal/command/inbox", Rank: 3},

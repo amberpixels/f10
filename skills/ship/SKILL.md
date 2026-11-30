@@ -31,10 +31,10 @@ Deploy has its own confirmation (the **deploy** step).
 - `--pace <name>`: run the flow at that pace for this run alone (**Paces**, below).
   Without it, the run takes the pace the branch records, else the project's or the user's `pace:`.
 - `<plan.md>`: a plan file; run the flow with it.
-- `<task-id>` (project id format / id / url), or a bundle joined by `+` (`ABC-1+ABC-2`, keyed on the lead): follow `${CLAUDE_PLUGIN_ROOT}/modes/forward.md` first, before loading anything; stop if it forwards the task.
-  Otherwise run the **fetch** step, then look for **`<storage root>/plans/<TASK-ID>.md`** (a bundle's lead) (glob the plans dir if the exact name misses).
+- `<task-id>` (project id format / id / url), or a bundle joined by `+` (`ABC-1+ABC-2`, keyed on the lead): the preamble runs the forward check (`${CLAUDE_PLUGIN_ROOT}/modes/forward.md`); when it forwarded the task, print its report and stop.
+  Otherwise run the **fetch** step, whose task read the preamble already printed, then look for **`<storage root>/plans/<TASK-ID>.md`** (a bundle's lead) (glob the plans dir if the exact name misses).
   Found: reuse it, never asking; a task with a plan file never plans again, and replanning is `/f10:plan <id>` by hand.
-  Missing: load `f10-load-project.sh investigate plan`, or `investigate` alone on a planless flow, then run the **investigate** step.
+  Missing: the preamble loaded `f10-load-project.sh investigate plan` too, so run the **investigate** step.
   Under `stale_after` it judges an old task first and may end the run blocked, which `anyway` in the steering skips.
   Then run the **plan** step when the flow leads with `plan`.
   With `flow_by_area`, `f10 start` leaves planning to ship.
@@ -51,18 +51,23 @@ Deploy has its own confirmation (the **deploy** step).
   `resume at <entry>` (sent by the daemon once a catchup settled the stop) starts the flow at that entry and counts the ones before it done; `(entry <n>)` picks the `n`th entry of the badge's pipeline where the flow names it twice.
   The badge walks to that place: after `pipeline`, one call runs `set ship running` on each entry before it, in order, then on the entry itself.
 
-**Run**
-1. Run `f10-load-project.sh` first, on every call of this skill, naming the steps the input needs:
-   - `capture fetch` and `investigate plan` for a description, as two calls in the same message, because together they pass the 25,000 characters a load keeps under the Bash output cap
-   - `fetch` for a task id, because a saved plan needs nothing more, and the Arguments item loads the rest when it is missing
-   - none for a plan file
+!`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" ship`
 
+**Run**
+1. The preamble above loaded what the input needs, with the conventions and modes this session lacked:
+   - `f10-load-project.sh fetch` for a task id, with `investigate plan` added when it has no plan file
+   - `f10-load-project.sh capture fetch` and `f10-load-project.sh investigate plan` for a description
+   - every flow entry's step up to the first `pr`, with `catchup` and `handoff`, unless `flow_by_area` leaves the flow unknown until investigate
+
+   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+   If the line above shows a command instead of its output, run that command as your first call.
    The flow is declared in the `project.md` it prints.
 2. Follow those steps in the order the Arguments item gives.
-3. Load each flow entry just before it runs, in one call with its badge: `f10-state.sh set ship running <entry>; f10-load-project.sh <step>`, and follow the step from that load.
+3. Run each flow entry from its step's text, with its badge joined to the entry's first real command: `f10-state.sh set ship running <entry>; <command>`.
+   An entry whose step the preamble did not print, or whose text a compaction dropped, loads it in the same call as the badge: `f10-state.sh set ship running <entry>; f10-load-project.sh <step>`.
    A `review` entry loads `review` and `resolve` as two calls in the same message, because together they pass the Bash output cap.
    A `pr` entry loads `pr handoff` unless its `handoff off` dial is set, because the pr step runs the handoff.
-   The catchup guard (below) loads `catchup` in a call of its own, in the same message as the load of the entry it guards, because together they pass the 25,000 characters a load keeps under the Bash output cap.
+   The catchup guard (below) loads `catchup` in a call of its own when the preamble did not print it.
 4. **Read the checks at each boundary** once the branch has an open PR (after the first `pr` entry), in the same call as the load: `f10-state.sh set ship running <entry>; f10 pr checks --brief; f10-load-project.sh <step>`.
    It costs no turn, because the line comes back with the step.
    - `checks: red`: run `f10-load-project.sh ci` and `f10-load-project.sh catchup` as two calls in the same message, then the **ci** step before the entry, under the entry's badge.

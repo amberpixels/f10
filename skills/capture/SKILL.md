@@ -19,8 +19,12 @@ Runs the **capture** step only: no plan, no code.
   - A shape this conversation settled (a brainstorm's closing statement): that is the description.
   - Nothing settled: ask for the description in one line and wait.
 
+!`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" capture`
+
 **Run**
-1. Run `f10-load-project.sh capture` first, on every call of this skill.
+1. The preamble above ran `f10-load-project.sh capture`, with the conventions this session lacked.
+   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+   If the line above shows a command instead of its output, run that command as your first call.
 2. Follow the **capture** step it prints.
 
 **Exit**

@@ -64,9 +64,9 @@ func TestConventionsFitOneOutput(t *testing.T) {
 	}
 }
 
-// f10-inject.sh must run on a session's first f10 skill, typed or
-// model-invoked, and after compaction: one synchronous entry per event, since
-// an async one would arrive a turn late.
+// f10-inject.sh reloads the conventions after a compaction: one synchronous
+// SessionStart entry, since an async one would arrive a turn late. A skill's
+// first load is its preamble's, so no skill event runs the script.
 func TestInjectHooks(t *testing.T) {
 	bin := filepath.Dir(scriptPath(t))
 
@@ -89,7 +89,7 @@ func TestInjectHooks(t *testing.T) {
 
 	const want = `"${CLAUDE_PLUGIN_ROOT}"/bin/f10-inject.sh`
 
-	for _, event := range []string{"UserPromptExpansion", "PreToolUse", "SessionStart"} {
+	for event, wantN := range map[string]int{"UserPromptExpansion": 0, "PreToolUse": 0, "SessionStart": 1} {
 		n := 0
 		for _, group := range cfg.Hooks[event] {
 			for _, h := range group.Hooks {
@@ -104,81 +104,39 @@ func TestInjectHooks(t *testing.T) {
 			}
 		}
 
-		if n != 1 {
-			t.Errorf("%s: %d f10-inject.sh entries, want 1", event, n)
+		if n != wantN {
+			t.Errorf("%s: %d f10-inject.sh entries, want %d", event, n, wantN)
 		}
 	}
 }
 
-// Every skill that runs a step reads the conventions, so it must be in both
-// f10-inject.sh's list and its UserPromptExpansion matcher. This pins the two
-// to skills/, so a skill added in one place only fails here.
-func TestInjectSkillsMatchDir(t *testing.T) {
+// Every skill that runs a step loads its context through the preamble, so a
+// skill added without the line fails here.
+func TestSkillsCarryThePreamble(t *testing.T) {
 	bin := filepath.Dir(scriptPath(t))
-
-	script, err := os.ReadFile(filepath.Join(bin, "f10-inject.sh"))
-	if err != nil {
-		t.Fatalf("f10-inject.sh: %v", err)
-	}
-
-	var listed []string
-	for line := range strings.SplitSeq(string(script), "\n") {
-		if rest, ok := strings.CutPrefix(line, `skills="`); ok {
-			listed = strings.Fields(strings.TrimSuffix(rest, `"`))
-		}
-	}
-
-	raw, err := os.ReadFile(filepath.Join(bin, "..", "hooks", "hooks.json"))
-	if err != nil {
-		t.Fatalf("hooks.json: %v", err)
-	}
-
-	var cfg struct {
-		Hooks map[string][]struct {
-			Matcher string `json:"matcher"`
-			Hooks   []struct {
-				Command string `json:"command"`
-			} `json:"hooks"`
-		} `json:"hooks"`
-	}
-	if err := json.Unmarshal(raw, &cfg); err != nil {
-		t.Fatalf("hooks.json: %v", err)
-	}
-
-	var matched []string
-	for _, group := range cfg.Hooks["UserPromptExpansion"] {
-		for _, h := range group.Hooks {
-			if strings.HasSuffix(h.Command, "/bin/f10-inject.sh") {
-				inner := strings.TrimSuffix(strings.TrimPrefix(group.Matcher, "f10:("), ")")
-				matched = strings.Split(inner, "|")
-			}
-		}
-	}
 
 	dirs, err := filepath.Glob(filepath.Join(bin, "..", "skills", "*", "SKILL.md"))
 	if err != nil {
 		t.Fatalf("glob: %v", err)
 	}
 
-	// these run the f10 binary and no step
+	// these run the f10 binary and no step; start --propose loads its own
 	binaryOnly := []string{"board", "drive", "finish", "inbox", "read", "start", "status"}
 
-	var onDisk []string
 	for _, d := range dirs {
-		if name := filepath.Base(filepath.Dir(d)); !slices.Contains(binaryOnly, name) {
-			onDisk = append(onDisk, name)
+		name := filepath.Base(filepath.Dir(d))
+		if slices.Contains(binaryOnly, name) {
+			continue
 		}
-	}
 
-	slices.Sort(listed)
-	slices.Sort(matched)
-	slices.Sort(onDisk)
+		b, err := os.ReadFile(d)
+		if err != nil {
+			t.Fatal(err)
+		}
 
-	if !slices.Equal(listed, onDisk) {
-		t.Errorf("f10-inject.sh lists %v, skills/ holds %v", listed, onDisk)
-	}
-
-	if !slices.Equal(matched, onDisk) {
-		t.Errorf("hooks.json matches %v, skills/ holds %v", matched, onDisk)
+		line := "!`\"${CLAUDE_PLUGIN_ROOT}/bin/f10\" preamble --root \"${CLAUDE_PLUGIN_ROOT}\" " + name + "`"
+		if !strings.Contains(string(b), line) {
+			t.Errorf("skills/%s/SKILL.md has no preamble line %s", name, line)
+		}
 	}
 }

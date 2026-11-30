@@ -40,8 +40,12 @@ Running `/f10:review ci` authorizes the `f10 review ack` and `f10 review trigger
 - No argument: the current branch against its base.
   Say in one line which branch and base you took, then start.
 
+!`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" review`
+
 **Run**
-1. Run `f10-load-project.sh review` first, on every call of this skill.
+1. The preamble above ran `f10-load-project.sh review`, with the conventions and modes this session lacked.
+   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+   If the line above shows a command instead of its output, run that command as your first call.
 2. Follow the **review** step it prints.
 
 **Exit**

@@ -22,16 +22,6 @@
             "timeout": 5
           }
         ]
-      },
-      {
-        "matcher": "f10:(audit|brainstorm|capture|catchup|ci|cleanup|debug|demo|explain|handoff|judge|plan|resolve|review|ship|standup)",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/f10-inject.sh",
-            "timeout": 5
-          }
-        ]
       }
     ],
     "PreToolUse": [
@@ -62,16 +52,6 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/f10 hook",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "Skill",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/f10-inject.sh",
             "timeout": 5
           }
         ]

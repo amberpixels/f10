@@ -1,7 +1,9 @@
 # The status line
 
-A run happens where you cannot see it.
-Three glyphs in Claude Code's [status line](https://code.claude.com/docs/en/statusline) say where it is: captured, planned, shipping.
+f10's segment in Claude Code's [status line](https://code.claude.com/docs/en/statusline) shows two things.
+An F10 keycap says f10 is on for the session's project.
+The inbox part says a driven agent is waiting on you.
+Where a run is lives in `f10 status`, because a run now passes through more steps than a glyph per phase can say.
 
 ## Wiring
 
@@ -15,8 +17,8 @@ f10=$(printf '%s' "$input" | "$HOME/.claude/f10/statusline" 2>/dev/null)
 printf '%s@%s%s %s' "$user" "$host" "$f10" "$dir"
 ```
 
-The segment brings its own leading space and is empty when no run is live, so it concatenates unconditionally.
-Set `"refreshInterval": 2` on `statusLine` in `~/.claude/settings.json` as well: without it the line re-renders only when an assistant message arrives, and a long implement step sits on a stale glyph for minutes.
+The segment brings its own leading space and is empty outside an f10 project with no open asks, so it concatenates unconditionally.
+Set `"refreshInterval": 2` on `statusLine` in `~/.claude/settings.json` as well: without it the line re-renders only when an assistant message arrives, and a new ask waits unseen until then.
 
 ```bash
 f10 doctor            # is the statusLine wired and the symlink in place, beside the rest of the install
@@ -25,20 +27,12 @@ f10-state.sh doctor   # where state lives, whether the symlink is in place, what
 
 ## Reading it
 
-| glyph | state |
-|---|---|
-| `○` | upcoming |
-| `◎` | running |
-| `●` | done |
-| `◉` | prior: done before this run, a saved plan reused |
-| `◌` | skipped: will not happen this run |
-| <img src="glyphs/partial.svg" width="14" alt="partial"> | partial: stopped, but work survived (committed but the push failed, a PR open with red CI) |
-| `✗` | failed: stopped with nothing usable |
-| <img src="glyphs/blocked.svg" width="14" alt="blocked"> | blocked: a judge verdict ended the run, so nothing broke and the user decided |
+The keycap is md-keyboard_f10 (U+F12B4), a Nerd Font icon that draws a whole keycap in one cell.
+It shows when the session start hook recorded the session's project, and beside any open ask.
+In a font without it, it shows as one empty box, and GitHub shows it that way too, so the README draws it in `statusline.svg`.
 
-A stopped run adds the step it stopped on, so `◉ ●` <img src="glyphs/blocked.svg" width="14" alt="blocked"> `judge` reads "blocked at judge".
 Open asks of this session's project add the first asking task's id, in file name order, and a count of the rest.
-It reads ` f10 · 󰚇 FT-12` for one ask and ` f10 · 󰚇 FT-12 +2` for three, with or without a run.
+It reads ` 󱊴 󰚇 FT-12` for one ask and ` 󱊴 󰚇 FT-12 +2` for three, with or without a run.
 The id links to its ask's file, and `+2` links to the inbox directory.
 In a terminal that supports OSC 8 links, Ctrl+click opens the question, or a picker over the open asks.
 Any other terminal shows plain text.
@@ -51,39 +45,15 @@ For a finished task, its worktree gone, it prints the same block from what `f10 
 Bare `f10 status` in a checkout whose branch names no task prints a `launched here` tree, a row per live task this session started.
 Otherwise it is `f10 status <task-id>` for the task this session's run records, else the one the branch or worktree name carries; with neither, it prints the session's run, or this repo's live runs.
 
-Each state has its own shape, and color only reinforces it, because red and green look the same in a daltonized theme.
-Done is green, and running is bright cyan.
-Partial is yellow, because the work survived.
-Blocked is magenta, because nothing broke.
-
-### Why circles, and the three Nerd Font glyphs
-
-When your font lacks a codepoint, the terminal takes the glyph from another font with its own baseline, and the badge renders off the line.
-So the other glyphs are shapes that JetBrains Mono, Fira Code and Hack all carry.
-`◐` is missing from all three, so it is not used.
-If a glyph still lands wrong, `F10_STATE_GLYPHS` replaces the set.
-
-Three glyphs are Material Design icons that only [Nerd Fonts](https://www.nerdfonts.com) carry:
-
-- The label is `md-keyboard_f10` (U+F12B4), because it draws a whole keycap in one cell.
-- Partial is `md-close-circle-outline` (U+F015A), because no crossed circle exists in all of those fonts: `⊗` is absent from Fira Code.
-- Blocked is `md-cancel` (U+F073A), because `⊘` is missing even from the Nerd Fonts.
-
-In any other font, each of the three shows as one empty box, and the circles still read.
-GitHub shows them as empty boxes too.
-So the docs draw partial and blocked as images, and the README draws the keycap in `statusline.svg`.
-To copy the real characters, take them from the `F10_STATE_GLYPHS` default below.
-
 ## Environment
 
 | variable | effect |
 |---|---|
-| `NO_COLOR` or `F10_STATE_COLOR=0` | drop the color, keep the badge |
-| `F10_STATE_GLYPHS` | replace the glyph set: all eight positions, in the order upcoming, running, done, skipped, failed, prior, partial, blocked; default `○ ◎ ● ◌ ✗ ◉ 󰅚 󰜺`, whose last two are the real U+F015A and U+F073A characters |
+| `NO_COLOR` or `F10_STATE_COLOR=0` | drop the color, keep the segment |
 | `F10_STATE_LINK` | `0` drops the hyperlinks on the asks' task id and count |
 | `F10_STATUS_GLYPHS` | replace the four icons in `f10 status` trees: open PR, merged PR, review and judge ([cli](cli.md#status)) |
 | `F10_STATE_DIR` | where state files live, default `~/.claude/f10/state` |
-| `F10_STATE_TTL` | seconds before a badge reads as stale, default one day |
+| `F10_STATE_TTL` | seconds before a run reads as stale to `f10 status` and the daemon, default one day |
 | `F10_INBOX_DIR` | where open asks are counted from, default `~/.claude/f10/inbox` |
 
 State is one small file per session, outside every repo, so stealth mode keeps nothing f10-shaped inside a project.
@@ -104,8 +74,9 @@ An agent in another worktree runs **driven** ([modes/driven.md](../modes/driven.
 Nobody watches its pane, so it writes its questions to run state as one `ask` row and stops blocked.
 `/f10:status <id>` puts those questions to you, and writes your answers through `f10 inbox answer`, which sends them to that agent.
 
-## How the badge stays current
+## How the run state stays current
 
+The segment draws none of the run state, which the daemon, stall detection, `f10 stats`, `f10 status` and the ledger read.
 Two writers keep it current.
 Steps report precisely, and hooks report reliably.
 
@@ -113,9 +84,8 @@ Steps report precisely, and hooks report reliably.
   - `UserPromptExpansion` and `PreToolUse` catch a skill starting, whether you typed it or the model invoked it.
     They read its argument to tell a description, which is routed through capture, from a task id.
   - `UserPromptExpansion` also answers `/f10:status [id]`: it writes a blocking verdict on stdout, which ends the turn.
-  - The same two events, and `SessionStart` after a compaction, inject the conventions through `f10-inject.sh`.
-    They send them in chunks under Claude Code's per-hook cap, once per session and again after a compaction dropped them.
-    A per-session marker records whether the session holds them.
+  - The same two events leave the skill's arguments in `<session>.args`, for the skill's preamble (`f10 preamble`), which loads the conventions once per session and writes a marker.
+    `SessionStart` after a compaction tells the model to load them again through `f10-inject.sh`, when the marker says the session had them.
   - `PostToolUse` turns what a run produces into typed observations: an issue or PR created, a commit, a push, a step loaded, `f10 finish`, a plan or findings file written.
     A plan file written sets "plan done" and the task id.
     A ship step loaded sets that step running.

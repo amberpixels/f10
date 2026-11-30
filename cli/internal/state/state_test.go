@@ -357,24 +357,18 @@ func TestRenderParity(t *testing.T) {
 		return string(out)
 	}
 
-	for _, tc := range []struct {
-		run  Run
-		want string
-	}{
-		{Run{Capture: "upcoming", Plan: "upcoming", Ship: "upcoming"}, " 󱊴 ○○○"},
-		{Run{Capture: "running", Plan: "upcoming", Ship: "upcoming"}, " 󱊴 ◎○○"},
-		{Run{Capture: "skipped", Plan: "done", Ship: "upcoming"}, " 󱊴 ◌●○"},
-		{Run{Capture: "prior", Plan: "prior", Ship: "running", Leaf: "implement"}, " 󱊴 ◉◉◎"},
-		{Run{Capture: "prior", Plan: "done", Ship: "failed", Leaf: "pr"}, " 󱊴 ◉●✗ pr"},
-		{Run{Capture: "prior", Plan: "done", Ship: "partial", Leaf: "pr"}, " 󱊴 ◉●󰅚 pr"},
-		{Run{Capture: "prior", Plan: "done", Ship: "blocked", Leaf: "judge", Skill: "ship", Ask: "1. go?"}, " 󱊴 ◉●󰜺 judge"},
-	} {
-		r := tc.run
-		r.Session, r.Root = "render", "/work/acme"
+	// no phase glyphs: a run draws the marker only where the session has a project record
+	r := Run{Session: "render", Root: "/work/acme", Capture: "prior", Plan: "done", Ship: "blocked", Leaf: "judge"}
+	if got := render(&r); got != "" {
+		t.Errorf("a session with no project record renders %q, want nothing", got)
+	}
 
-		if got := render(&r); got != tc.want {
-			t.Errorf("%+v renders %q, want %q", tc.run, got, tc.want)
-		}
+	if err := os.WriteFile(ProjectPath(dir, "render"), []byte("0a0a0a0a\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := render(&r); got != " 󱊴" {
+		t.Errorf("a session with a project record renders %q, want the marker alone", got)
 	}
 }
 
@@ -602,21 +596,26 @@ func TestInject(t *testing.T) {
 		return `{"session_id":"` + sid + `","hook_event_name":"SessionStart","source":"` + source + `"}`
 	}
 
-	if got := inject(typed("s1", "p1", "f10:plan", "GH-1")); !strings.Contains(got, "f10-load-conventions.sh") {
-		t.Errorf("first skill: got %q, want a line naming f10-load-conventions.sh", got)
+	// a skill's first load is its preamble's, which writes the marker; the hook injects nothing
+	if got := inject(typed("s1", "p1", "f10:plan", "GH-1")); got != "" {
+		t.Errorf("typed skill: injected %q", got)
 	}
 
-	if got := inject(typed("s1", "p2", "f10:ship", "GH-1")); got != "" {
-		t.Error("second prompt: injected again")
+	if got := inject(called("s1", "p2", "f10:ship", "GH-1 --driven")); got != "" {
+		t.Errorf("Skill tool: injected %q", got)
 	}
 
-	if got := inject(called("s1", "p3", "f10:ship", "GH-1 --driven")); got != "" {
-		t.Error("second prompt via Skill: injected again")
+	if got := inject(started("s1", "compact")); got != "" {
+		t.Error("compact in a session that never loaded the conventions: injected")
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, "s1.conventions"), []byte("1\n"), 0o600); err != nil {
+		t.Fatal(err)
 	}
 
 	// compaction dropped the text: back it comes, in this session only
-	if got := inject(started("s1", "compact")); got == "" {
-		t.Error("compact: not re-injected")
+	if got := inject(started("s1", "compact")); !strings.Contains(got, "f10-load-conventions.sh") {
+		t.Errorf("compact: got %q, want a line naming f10-load-conventions.sh", got)
 	}
 
 	if got := inject(started("s1", "startup")); got != "" {
@@ -624,41 +623,20 @@ func TestInject(t *testing.T) {
 	}
 
 	if got := inject(started("s9", "compact")); got != "" {
-		t.Error("compact in a session that never ran f10: injected")
-	}
-
-	// nothing to read the conventions: help, and the skills that only run the binary
-	for name, payload := range map[string]string{
-		"--help":         typed("s2", "p1", "f10:plan", "--help"),
-		"status":         typed("s2", "p1", "f10:status", ""),
-		"start":          called("s2", "p1", "f10:start", "GH-1"),
-		"not a skill":    called("s2", "p1", "frontend", ""),
-		"not Skill tool": `{"session_id":"s2","prompt_id":"p1","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}`,
-	} {
-		if got := inject(payload); got != "" {
-			t.Errorf("%s: injected", name)
-		}
-	}
-
-	if got := inject(called("s3", "p1", "plan", "GH-1")); got == "" {
-		t.Error("first skill via Skill: not injected")
+		t.Error("compact in another session: injected")
 	}
 
 	// a new run (seed) and a dropped badge (clear) are not a new context
-	r := Fresh("s3")
+	r := Fresh("s1")
 	r.Seed(t.Context(), "plan", "GH-2", dir)
 
 	if err := r.Save(t.Context(), dir, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 
-	Clear(dir, "s3")
+	Clear(dir, "s1")
 
-	if got := inject(typed("s3", "p2", "f10:plan", "GH-2")); got != "" {
-		t.Error("after seed and clear: injected again")
-	}
-
-	if _, err := os.Stat(filepath.Join(dir, "s3.conventions")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "s1.conventions")); err != nil {
 		t.Errorf("marker gone after seed and clear: %v", err)
 	}
 }
@@ -750,9 +728,9 @@ func TestRenderShowsAsks(t *testing.T) {
 	}
 
 	for session, want := range map[string]string{
-		"asks":   " 󱊴 ○○○ f10 · 󰚇 FT-1 +2",
-		"scoped": " 󱊴 ○○○ f10 · 󰚇 FT-1",
-		"none":   " f10 · 󰚇 FT-1 +2",
+		"asks":   " 󱊴 󰚇 FT-1 +2",
+		"scoped": " 󱊴 󰚇 FT-1",
+		"none":   " 󱊴 󰚇 FT-1 +2",
 	} {
 		cmd := exec.Command(script, "render", session)
 		cmd.Env = append(os.Environ(), dirEnv+"="+dir, "NO_COLOR=1", "F10_STATE_LINK=0", "F10_INBOX_DIR="+asks)
@@ -777,7 +755,7 @@ func TestRenderShowsAsks(t *testing.T) {
 	}
 
 	link := func(url, text string) string { return "\x1b]8;;" + url + "\x1b\\" + text + "\x1b]8;;\x1b\\" }
-	want := " f10 · 󰚇 " + link("file://"+filepath.Join(asks, "0a0a0a0a-FT-1.yaml"), "FT-1") + " " +
+	want := " 󱊴 󰚇 " + link("file://"+filepath.Join(asks, "0a0a0a0a-FT-1.yaml"), "FT-1") + " " +
 		link("file://"+asks+"/", "+2")
 
 	if string(out) != want {

@@ -20,8 +20,12 @@ argument-hint: "[--since <date> | --week] [--group <name>]"
 - `<group>`: any other bare word is a group name, read as `--group <word>`.
 - No argument: the period since the last standup you reported.
 
+!`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" standup`
+
 **Run**
-1. Run `f10-load-project.sh standup` first, on every call of this skill.
+1. The preamble above ran `f10-load-project.sh standup`, with the conventions and modes this session lacked.
+   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+   If the line above shows a command instead of its output, run that command as your first call.
 2. Follow the **standup** step it prints.
 
 **Exit**

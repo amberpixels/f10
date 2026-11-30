@@ -125,7 +125,17 @@ The matrix stays sparse where a verb has no meaning for a noun.
 The verbs that steps and skills call, such as `f10 trace`, `f10 review` and `f10 task ref`, are plumbing.
 `f10 help --all` lists them under their own headings: top-level ones under `plumbing:`, and subcommands by their full path under `PLUMBING SUBCOMMANDS:`.
 `f10 help --agent` prints one line per command, generated from the command definitions.
-`bin/f10-inject.sh` tells every f10 skill that runs a step to load that output beside the conventions, so the agent's context holds the CLI as it was built.
+A skill's preamble prints that output beside the conventions, so the agent's context holds the CLI as it was built.
+
+`f10 preamble <skill>` is what a step-running skill's `` !`...` `` line runs, before the model sees the skill.
+It runs the forward check for plan, ship and ci, prints the conventions and `f10 help --agent` once per session (a `<session>.conventions` marker records them), `modes/driven.md` under `--driven`, the task for plan and ship, and `f10-load-project.sh` with every step the skill runs first, and sets the badge.
+Ship preloads every flow entry up to its first `pr`.
+It reads the skill's arguments from `<session>.args`, which `f10 hook` writes on the skill's start, because Claude Code pastes `$ARGUMENTS` into the line's shell command as text, where a chained `&&` would run.
+Words after `--` stand in for them when run by hand.
+Text up to 29,000 characters is printed inline, because Claude Code spills longer injected output to a file with a 2KB preview.
+Longer text is written to parts under 50,000 characters each, `<session>.preamble.<n>.md` beside the run state, and the line lists them for the model to read in one message.
+A failure prints the block of `conventions/failure.md`, and the skill stops on it.
+A skill the model invokes through the Skill tool gets the line as a command to run rather than its output, so that path costs one turn.
 
 `bin/f10-load-project.sh` stays the loader that agents use.
 The binary may interpret `project.md` prose, and it shows what it cannot place as `unrecognized`.
@@ -142,7 +152,7 @@ It changes nothing, so it is always safe to run; `-C` points it at another check
 | `version` | the plugin's `plugin.json` version against `f10 --version`; an unstamped dev build is not compared | run the plugin's `bin/f10` in place of the `f10` earlier on PATH, or `claude plugin update f10@<marketplace>` when the plugin is the one behind |
 | `scripts` | every file in the plugin's `bin/`, the `f10` shim included: executable, and inside a Claude Code session resolved from that `bin/` on PATH | `claude plugin update`, or restart the session; for a shadowed `f10`, remove the copy PATH reaches first |
 | `hooks` | the plugin enabled in `settings.json` (a plugin loaded on the session's PATH counts as enabled) and its `hooks/hooks.json`; "registered but needs a restart" when the install changed after this session started (the `<session>.started` marker the SessionStart hook writes), or, outside a session, after the last session start anywhere | `claude plugin enable`, or restart Claude Code |
-| `statusline` | `statusLine` in `settings.json` runs `~/.claude/f10/statusline`, and the link resolves; scoped to the status-line badge | add the segment from [the status line](statusline.md), or start a session to relink it |
+| `statusline` | `statusLine` in `settings.json` runs `~/.claude/f10/statusline`, and the link resolves; scoped to the status-line segment | add the segment from [the status line](statusline.md), or start a session to relink it |
 | `herdr` | `herdr` on PATH, with the `herdr --version` output (a fork build reads `-fork.<date>`) and whether the `amberpixels.f10` herdr plugin is linked, both information only; scoped to `start`, `forward` and `finish` | install Herdr |
 | `remote` | the tailnet listener's setting, this machine's Tailscale address, the address and web client URL the running daemon bound (asked of a running daemon, never starting one), whether it serves HTTPS, the MCP endpoint when `--mcp` turned it on, and the service file with the program it runs; `not needed here` while the listener is off and no service is installed; scoped to `remote` | `tailscale up`, `f10 daemon logs`, enabling HTTPS certificates in the tailnet's admin console, or `f10 remote install` again when the service's program is gone |
 | `host` | the `gh` or `glab` the remote routes to, installed and `auth status` green for the host; `not needed here` without a remote | `<cli> auth login --hostname <host>` |
@@ -161,7 +171,7 @@ A scoped problem (`herdr`, `statusline`, `remote`) is printed but affects only w
 |---|---|
 | `name` | the check, as in the table |
 | `status` | `ok`, `problem` or `not_needed` |
-| `scope` | what a problem affects, commands or the status-line badge; `[]` means every command |
+| `scope` | what a problem affects, commands or the status-line segment; `[]` means every command |
 | `detail` | the evidence, one line |
 | `remedy` | the command or file edit; empty unless `status` is `problem` |
 
