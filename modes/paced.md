@@ -16,6 +16,7 @@ Only explain takes it.
 The **key** names the run's files.
 It is the task id when the subject is a task, or a change whose PR or branch names one.
 Otherwise it is a short kebab slug of the subject, such as the branch name for `this branch` or the term for a concept.
+Every `/` in the key becomes `-`, so each file sits directly under `explains/`.
 
 - The **draft** is `<storage root>/explains/<key>.draft.md`, the whole explanation, written before the first beat.
 - The **record** is `<storage root>/explains/<key>.md`, what the reader saw, written at the end.
@@ -26,6 +27,7 @@ Take the storage root verbatim from the load's `storage root:` line.
 ## The draft
 
 Write the whole explanation to the draft before printing anything, and never print the draft.
+A draft left by an abandoned run on the same key is stale, so remove it with `rm -f` before the `Write`.
 Split it into **beats**, each under a `## <n>` heading, numbered from 1.
 A beat is one claim and its evidence, at most three lines in the terminal.
 A beat is never a lone sentence and never half of a list, because a fragment gives the reader nothing to ask about.
@@ -34,8 +36,11 @@ A beat is never a lone sentence and never half of a list, because a fragment giv
 
 Print the next beat as `<n>/<total>` followed by its text, and end the turn.
 `<total>` is the draft's current beat count, so it changes when a question rewrites the draft.
-The first beat's message adds one line under the beat: `.` continues, a question asks, `q` stops.
+The first beat's message carries two more things.
+Above the beat goes the subject the explain step reports first: the facts block for a task id or a PR url, else its one line of prose, such as the branch and base taken.
+Under the beat goes one line: `.` continues, a question asks, `q` stops.
 Later beats print nothing else.
+A bug noticed while reading (the explain step's one line) becomes a beat of its own in the draft, last.
 
 A continue turn makes no tool call, because a turn with a tool call takes longer and the reader is waiting.
 The last printed `<n>` is the position in the draft, so read it back from the chat when unsure.
