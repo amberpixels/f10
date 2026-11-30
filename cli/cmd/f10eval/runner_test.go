@@ -104,15 +104,21 @@ func TestReportNameAndArgs(t *testing.T) {
 func TestRunEnv(t *testing.T) {
 	t.Parallel()
 
-	env := runEnv([]string{"HOME=/h", "CLAUDECODE=1", "ANTHROPIC_API_KEY=sk-x", "PATH=/bin"}, "/tmp/x")
+	env := runEnv([]string{
+		"HOME=/h", "CLAUDECODE=1", "ANTHROPIC_API_KEY=sk-x", "PATH=/bin",
+		"F10_PLUGIN_ROOT=/installed", "CLAUDE_PLUGIN_ROOT=/installed",
+	}, "/tmp/x", "/cache/f10-1.0.0-42")
 
-	for _, dropped := range []string{"CLAUDECODE=", "ANTHROPIC_API_KEY="} {
+	for _, dropped := range []string{"CLAUDECODE=", "ANTHROPIC_API_KEY=", "F10_PLUGIN_ROOT=", "CLAUDE_PLUGIN_ROOT="} {
 		if slices.ContainsFunc(env, func(kv string) bool { return strings.HasPrefix(kv, dropped) }) {
 			t.Errorf("%s kept: %q", dropped, env)
 		}
 	}
 
-	for _, want := range []string{"HOME=/h", "PATH=/bin", "F10_USER_DIR=/tmp/x/user", "F10_LEDGER=/tmp/x/f10.db"} {
+	for _, want := range []string{
+		"HOME=/h", "PATH=/bin", "F10_USER_DIR=/tmp/x/user", "F10_LEDGER=/tmp/x/f10.db",
+		"F10_SHIM_BIN=/cache/f10-1.0.0-42",
+	} {
 		if !slices.Contains(env, want) {
 			t.Errorf("env lacks %q: %q", want, env)
 		}

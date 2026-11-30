@@ -368,8 +368,37 @@ func TestShim(t *testing.T) {
 		f.write(f.release(), fakeBinary("cache"), 0o755)
 
 		out, code := f.run("--shim-resolve")
-		if code != 0 || out != "" {
-			t.Fatalf("got %q (exit %d)", out, code)
+		if code != 0 || out != f.release()+"\n" {
+			t.Fatalf("got %q (exit %d), want the resolved path", out, code)
+		}
+	})
+
+	t.Run("a pinned binary runs in place of the cache", func(t *testing.T) {
+		f := newShimFixture(t)
+		f.write(f.release(), fakeBinary("cache"), 0o755)
+
+		pin := filepath.Join(t.TempDir(), "pinned")
+		f.write(pin, fakeBinary("pin"), 0o755)
+		f.env = append(f.env, "F10_SHIM_BIN="+pin)
+
+		if out, code := f.run("--shim-resolve"); code != 0 || out != pin+"\n" {
+			t.Fatalf("resolve: got %q (exit %d), want the pin", out, code)
+		}
+
+		if out, code := f.run("status"); code != 0 || out != "pin status\n" {
+			t.Fatalf("run: got %q (exit %d)", out, code)
+		}
+	})
+
+	t.Run("a pin that is not executable fails, never falls back", func(t *testing.T) {
+		f := newShimFixture(t)
+		f.write(f.release(), fakeBinary("cache"), 0o755)
+		f.env = append(f.env, "F10_SHIM_BIN="+filepath.Join(t.TempDir(), "missing"))
+
+		for _, args := range [][]string{{"status"}, {"hook"}} {
+			if out, code := f.run(args...); code != 1 || !strings.Contains(out, "is not an executable file") {
+				t.Fatalf("%v: got %q (exit %d)", args, out, code)
+			}
 		}
 	})
 

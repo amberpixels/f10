@@ -50,7 +50,7 @@ Each report holds:
 - `run_dir_error`, when writing the folder failed after the checks ran. It leaves `pass` and `error` as the run decided them, because a local copy failing says nothing about the agent.
 - `plumbing: {calls, total_calls, seconds, cost_usd, run_seconds}`, the part of the run spent on f10's own machinery rather than on the task (**Plumbing**, below). A report without a transcript, or from before the field, has none.
 - `turns`, the agent turns claude counted (`num_turns`), summed over every prompt;
-- `arm`, the arm a run of `just eval arms` was: `raw`, `native` or `f10`. A plain `just eval` writes none;
+- `arm`, the arm a run of `just eval arms` was: `raw`, `native`, `f10` or `mutant:<name>` (**Mutants**, below). A plain `just eval` writes none;
 - `isolation`, the user plugins or MCP servers the run's init events show it loaded despite the isolation flags. It is absent when nothing leaked.
 
 ### Plumbing
@@ -166,19 +166,20 @@ It refuses a set that holds arms reports, because their groups are arms, which `
 ## Arms
 
 The other evals grade f10 against its own checks, so they cannot say whether f10 does better than plain Claude Code on the same task.
-`just eval arms` runs one scenario up to three ways on one commit and prints the results side by side:
+`just eval arms` runs one scenario several ways on one commit and prints the results side by side.
+The ways are its plain arms, f10, and one arm per mutant (**Mutants**, below).
 
 ```
 just eval arms -scenario feature-small                       # raw, native and f10, three runs each
 just eval arms -scenario review-planted -repeat 1 -agent opus:medium
 ```
 
-- **The arms** run in this order. `raw` is a plain prompt with no f10 plugin. `native` is a plain prompt that uses Claude Code's own commands, and runs only when the scenario defines it. `f10` is the scenario's own prompt.
+- **The arms** run in this order. `raw` is a plain prompt with no f10 plugin. `native` is a plain prompt that uses Claude Code's own commands, and runs only when the scenario defines it. `f10` is the scenario's own prompt. Each `mutant:<name>` follows, by name.
 - **Flags.** `-scenario` is required. `-repeat` defaults to 3, because one run per arm shows noise, and `-repeat 1` opts out. The arms run on one profile, `-agent` else the scenario's first, because they compare prompts, not models. `-permission-mode`, `-max-budget-usd` and `-keep` work as for a plain run.
-- **Reports** go to `evals/reports/arms/<version>/<scenario>/` unless `-out` names another dir, never beside the release reports. A report's file name carries its arm (`feature-small.raw.opus-high.2.json`). The run refuses a dir that already holds reports of the scenario, as a plain run does. A plain `just eval` and `compare` never run or read arms.
+- **Reports** go to `evals/reports/arms/<version>/<scenario>/` unless `-out` names another dir, never beside the release reports. A report's file name carries its arm (`feature-small.raw.opus-high.2.json`), with `:` turned to `-` (`capture-split.mutant-no-split.haiku.1.json`). The run refuses a dir that already holds reports of the scenario, as a plain run does. A plain `just eval` and `compare` never run or read arms.
 - **The live view** gives the arm a column of its own, and the end block names each run as `raw · feature-small #2`. The arms table prints between the end block and the footer. The set's `index.html` groups the runs under a heading per arm.
 
-A scenario opts in with an `arms` field, written by hand, because what the plain arm was told is the thing being compared.
+A scenario opts in with an `arms` field, or with a `mutants.json` alone, which runs f10 and its mutants. The `arms` field is written by hand, because what the plain arm was told is the thing being compared.
 So the prompts must be readable in `scenario.json`:
 
 ```json
@@ -193,7 +194,7 @@ So the prompts must be readable in `scenario.json`:
 
 - `raw` is required, and `native` is optional. Each holds `prompt` or `prompts`, as a scenario does.
 - `permission_modes` gives one mode per turn, from claude's list (`acceptEdits`, `auto`, `bypassPermissions`, `manual`, `dontAsk`, `plan`). An empty entry means the run's `-permission-mode`. So the native arm above plans under `plan` and implements on the resumed session under the run's mode. Under `claude -p`, plan mode has no `ExitPlanMode` to call, so the turn ends with the plan in its reply, which the next turn resumes on.
-- A scenario without the field is refused by name before any spend.
+- A scenario with neither the field nor a `mutants.json` is refused by name before any spend.
 
 **The plain arms' repo** has no f10 in it:
 
@@ -206,16 +207,55 @@ So the prompts must be readable in `scenario.json`:
 - The arms compare on the checks that judge the result: `verify`, `accept`, `commit`, `planted`, `findings` and `rubric`. The f10-only checks (`plan`, `intent`, `lore`, `history`, `verdict`, `captured`) run on the f10 arm alone and show as `f10 only` in the other columns.
 - The rows are compare's (**Comparing**, above), except for the plumbing rows.
   The three plumbing rows fold into one `plumbing share`, the f10 arm's plumbing as a share of its run, as the result line shows it.
-- `pass` counts the outcome checks alone, on every arm, because a report's own `pass` also needs the f10-only checks, which a plain arm never runs.
+- `pass` counts the outcome checks alone, on every arm, because a report's own `pass` also needs the f10-only checks, which a plain arm never runs. A table with no plain arm, f10 and its mutants alone, counts every check.
 - Each plain column is marked against the f10 column by compare's rules. So `better` in the `raw` column means the raw arm beat f10 on that row.
 - A `warning: not isolated:` line under the header names what any run's `isolation` recorded.
+
+### Mutants
+
+A scenario that passes a broken skill as readily as a working one proves nothing about the skill.
+A mutant plants one known defect in a copy of the plugin, so the arms table shows whether the scenario's checks fail on it.
+Mutants live in `evals/scenarios/<name>/mutants.json`, a mutant name to its fields:
+
+```json
+{
+  "no-split": {
+    "why": "drops the rule that pieces which each ship on their own become a parent plus subtasks",
+    "file": "steps/capture.md",
+    "find": "\n   Pieces that each ship on their own become ...",
+    "replace": "",
+    "check": "captured"
+  }
+}
+```
+
+- `file` is relative to the plugin root and must sit in a dir a run copies: `.claude-plugin`, `bin`, `hooks`, `skills`, `steps`, `conventions`, `modes` or `docs`.
+- `find` must occur exactly once in `file`, because a find/replace anchored on the rule's own text breaks only when that rule changes.
+- `check` names the scenario check that should fail on the mutant, and must be one the scenario runs.
+- The name is lower-kebab, because it lands in a file name.
+
+**A mutant run never touches the checkout.**
+It copies the plugin's runtime dirs into the run's temp dir, applies the edit there and passes the copy as `--plugin-dir`.
+Every run pins `bin/f10` to this checkout's build through `F10_SHIM_BIN`.
+The pin is needed because the shim keys its cached build by the plugin root's path, so a copied root would otherwise fall back to the release binary.
+The runner also drops an inherited `F10_PLUGIN_ROOT` and `CLAUDE_PLUGIN_ROOT`, so f10 reads the copy's steps.
+
+**A stale mutant fails loudly.**
+`just eval arms` applies every mutant to a scratch copy before the build, and refuses a stale one by name (`mutant no-split is stale: steps/capture.md no longer contains its text`).
+`TestMutantsApplyToTree` does the same under `just test`, so a change that rewrites a mutated rule fails until it updates the mutant.
+
+**In the table**, mutant columns follow `f10` and are marked against it.
+A mutant is caught when its `check` row is worse than f10's, and the line under the header names that row per mutant.
+`pass` is not the signal, because it also moves with noisy checks such as `rubric`.
+Every check row shows in a mutant column, because a mutant runs the full f10 flow.
 
 ## Scenarios
 
 `evals/scenarios/<name>/` holds:
 
 - `scenario.json`: `task`, `prompt`, the `verify` commands, the `accept` commands with the stdout each must print, the `checks` to run, and the `agents` profiles it runs on (none: one run on the kind's default). It stays outside the fixture, so the run never sees what it is checked against;
-- `repo/`: the fixture. Its `f10/` is copied to `.f10/`, because a `.f10/` inside this repo would be excluded along with f10's own. A plain arm's copy gets a `CLAUDE.md` in its place (**Arms**, above).
+- `repo/`: the fixture. Its `f10/` is copied to `.f10/`, because a `.f10/` inside this repo would be excluded along with f10's own. A plain arm's copy gets a `CLAUDE.md` in its place (**Arms**, above);
+- `mutants.json`, optional: the mutants `just eval arms` runs beside the f10 arm (**Mutants**, above).
 
 A review scenario adds three fields to `scenario.json`:
 

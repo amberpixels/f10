@@ -16,14 +16,15 @@
 #
 # Usage:
 #   f10 <args>            resolve, then exec the binary with <args>
-#   f10 --shim-resolve    resolve only; exit 1 with the one line when it cannot
+#   f10 --shim-resolve    resolve only and print the binary's path; exit 1 with the one line when it cannot
 #   f10 --shim-rebuild    build this checkout's cli/ into its cache slot (`just install`)
 #   f10 --shim-hook       the SessionStart hook, from hooks/hooks.json only
 #   f10 hook              every other hook: the cached binary only, nothing when there is none
 #   f10 inbox hook        the inbox's own hook, cached-only the same way
 #
 # F10_SHIM_CACHED_ONLY=1 fails fast instead of downloading or building, for hooks with a short
-# timeout.
+# timeout. F10_SHIM_BIN names the binary to run in place of resolving: the eval runs a copied plugin
+# root, whose key would miss this checkout's build and fall back to the release.
 #
 # Hooks call it by path. Skills type a bare `f10`, which reaches it through the PATH the
 # SessionStart hook puts first.
@@ -74,7 +75,14 @@ sha256() {
 
 # Sets bin to the cached binary, this checkout's build first.
 cached() {
-  if [ -x "$build" ]; then
+  if [ -n "${F10_SHIM_BIN:-}" ]; then
+    # an unusable pin fails, since falling back would run code the pin was set to avoid
+    if [ ! -x "$F10_SHIM_BIN" ]; then
+      printf 'f10: F10_SHIM_BIN=%s is not an executable file\n' "$F10_SHIM_BIN" >&2
+      exit 1
+    fi
+    bin="$F10_SHIM_BIN"
+  elif [ -x "$build" ]; then
     bin="$build"
   elif [ -x "$release" ]; then
     bin="$release"
@@ -222,7 +230,10 @@ hook() {
 }
 
 case "${1:-}" in
-  --shim-resolve) resolve ;;
+  --shim-resolve)
+    resolve
+    printf '%s\n' "$bin"
+    ;;
   --shim-rebuild)
     mkdir -p "$cache"
     compile || {
