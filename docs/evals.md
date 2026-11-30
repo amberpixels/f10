@@ -84,7 +84,7 @@ The run folders stay out of git (`.gitignore`), because a transcript runs to hun
 
 ### Run folder
 
-Beside each `<report>.json` the runner writes `<report>/`, named like the report without `.json`. It is the input of the report page and of any later page that shows a run, so a change to this layout is a change to them:
+Beside each `<report>.json` the runner writes `<report>/`, named like the report without `.json`. It is the input of the report page and of `cli/internal/lab`, which reads run folders and sets for the lab viewer. f10eval reads the folder through `lab` too, so a change to this layout is a change to both:
 
 - `transcript.jsonl`: claude's stream-json output, line for line as printed, every turn of the run. Each turn ends with its `result` event.
 - `transcript.times`: one integer per transcript line, the milliseconds between the run's first turn starting and that line arriving. The stream's lines carry no time of their own.

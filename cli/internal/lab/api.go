@@ -1,0 +1,152 @@
+package lab
+
+import (
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"net/http"
+	"sync"
+)
+
+// Handler serves src under /api/ as JSON, for the lab UI. A file's path
+// rides in the query, so any path reaches Content as the tree spells it.
+func Handler(src Source) http.Handler {
+	h := &handler{src: src, files: map[string][]File{}}
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /api/runs", func(w http.ResponseWriter, r *http.Request) {
+		runs, err := src.Runs(r.Context())
+		reply(w, runs, err)
+	})
+
+	mux.HandleFunc("GET /api/runs/{run}", h.withRun(func(w http.ResponseWriter, r *http.Request, run Run) {
+		inputs, err := run.Inputs(r.Context())
+		reply(w, struct {
+			RunInfo
+
+			Inputs []Input `json:"inputs"`
+		}{run.Info(), inputs}, err)
+	}))
+
+	mux.HandleFunc("GET /api/runs/{run}/files", h.withRun(func(w http.ResponseWriter, r *http.Request, run Run) {
+		files, err := h.filesOf(r, run)
+		reply(w, files, err)
+	}))
+
+	mux.HandleFunc("GET /api/runs/{run}/content", h.withRun(func(w http.ResponseWriter, r *http.Request, run Run) {
+		side := Side(r.URL.Query().Get("side"))
+		if side != Before && side != After {
+			http.Error(w, "side is before or after", http.StatusBadRequest)
+
+			return
+		}
+
+		// Content's root refuses an escape too. This check makes it a 400
+		// rather than a 500
+		p := r.URL.Query().Get("path")
+		if !fs.ValidPath(p) || p == "." {
+			http.Error(w, "path is a slash path inside the tree", http.StatusBadRequest)
+
+			return
+		}
+
+		body, err := run.Content(r.Context(), side, p)
+		raw(w, "application/octet-stream", body, err)
+	}))
+
+	mux.HandleFunc("GET /api/runs/{run}/transcript", h.withRun(func(w http.ResponseWriter, r *http.Request, run Run) {
+		events, err := run.Transcript(r.Context())
+		reply(w, events, err)
+	}))
+
+	mux.HandleFunc("GET /api/runs/{run}/diff", h.withRun(func(w http.ResponseWriter, r *http.Request, run Run) {
+		body, err := run.Diff(r.Context())
+		raw(w, "text/plain; charset=utf-8", body, err)
+	}))
+
+	return mux
+}
+
+// handler keeps each run's file list once read, because a list compares
+// every same-sized file of both trees, and the UI asks for it on each view.
+type handler struct {
+	src   Source
+	mu    sync.Mutex
+	files map[string][]File
+}
+
+func (h *handler) withRun(next func(http.ResponseWriter, *http.Request, Run)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		run, err := h.src.Open(r.Context(), r.PathValue("run"))
+		if err != nil {
+			fail(w, err)
+
+			return
+		}
+
+		next(w, r, run)
+	}
+}
+
+func (h *handler) filesOf(r *http.Request, run Run) ([]File, error) {
+	id := run.Info().ID
+
+	h.mu.Lock()
+	files, ok := h.files[id]
+	h.mu.Unlock()
+
+	if ok {
+		return files, nil
+	}
+
+	files, err := run.Files(r.Context())
+	if err != nil {
+		return nil, err
+	}
+
+	h.mu.Lock()
+	h.files[id] = files
+	h.mu.Unlock()
+
+	return files, nil
+}
+
+func reply(w http.ResponseWriter, v any, err error) {
+	if err != nil {
+		fail(w, err)
+
+		return
+	}
+
+	body, err := json.Marshal(v)
+	if err != nil {
+		fail(w, err)
+
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(body)
+}
+
+func raw(w http.ResponseWriter, contentType string, body []byte, err error) {
+	if err != nil {
+		fail(w, err)
+
+		return
+	}
+
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	_, _ = w.Write(body) //nolint:gosec // served as octet-stream or plain text with nosniff, never rendered as HTML
+}
+
+// fail is a 404 for a run or file that is not there, else a 500.
+func fail(w http.ResponseWriter, err error) {
+	code := http.StatusInternalServerError
+	if errors.Is(err, fs.ErrNotExist) {
+		code = http.StatusNotFound
+	}
+
+	http.Error(w, err.Error(), code)
+}
