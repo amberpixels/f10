@@ -24,7 +24,7 @@ const defaultWrap = 80
 // no escapes, and only a terminal gets its prompt erased.
 type view struct {
 	w io.Writer
-	// cols is the terminal's width, 0 when w is not one; wrap is the width
+	// cols is the terminal's width, 0 when w is not one. wrap is the width
 	// markdown and rules are laid out to.
 	cols, wrap int
 	md         *glamour.TermRenderer
@@ -145,11 +145,9 @@ func (v *view) prompt(done bool) {
 	fmt.Fprint(v.w, v.faint.Render(hint)+"\n> ")
 }
 
-// clearPrompt erases the blank line, the hint and the `> ` line once a line
-// arrives, so the scrollback keeps only beats and answers. echoed says the
-// terminal echoed line after the prompt; a line typed ahead was echoed
-// earlier, and EOF or an interrupt echoed none, so the cursor still sits on
-// the prompt row.
+// clearPrompt erases the blank line, the hint and the `> ` row, so the
+// scrollback keeps only beats and answers. Unless echoed, the input showed
+// elsewhere or not at all, and the cursor still sits on the prompt row.
 func (v *view) clearPrompt(line string, echoed bool) {
 	if v.cols == 0 {
 		if !echoed {
