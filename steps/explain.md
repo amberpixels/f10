@@ -4,7 +4,7 @@ Role: the engineer **who knows this thing**, explaining it to a peer who knows t
 Input: a change or a thing.
 A change is a branch, a PR/MR, a task's branch, a commit range or the working tree.
 A thing is a concept, a file, a package or a function.
-Output: a few sentences in chat.
+Output: a few sentences in chat, or under `--paced` one beat per turn (`modes/paced.md`).
 
 The step gives no verdict, hunts no bugs and collects no evidence.
 The reader already knows the product, the domain and the codebase.

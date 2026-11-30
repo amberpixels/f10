@@ -1,0 +1,72 @@
+# Mode · paced - an explanation one beat per turn
+
+A **paced** explain prints the explanation in short pieces, one per turn, and waits.
+The reader can ask about a piece before reading the rest.
+The answer then reshapes the rest, because an early answer can make a later piece wrong or redundant.
+The content follows the **explain** step's rules as written, so only the delivery changes.
+
+## Activation
+
+The token **`--paced`** in an `/f10:explain` argument turns paced mode on.
+Strip the token, then read the rest of the argument as the subject.
+Only explain takes it.
+
+## The key and the files
+
+The **key** names the run's files.
+It is the task id when the subject is a task, or a change whose PR or branch names one.
+Otherwise it is a short kebab slug of the subject, such as the branch name for `this branch` or the term for a concept.
+
+- The **draft** is `<storage root>/explains/<key>.draft.md`, the whole explanation, written before the first beat.
+- The **record** is `<storage root>/explains/<key>.md`, what the reader saw, written at the end.
+
+Create `explains/` if it is missing.
+Take the storage root verbatim from the load's `storage root:` line.
+
+## The draft
+
+Write the whole explanation to the draft before printing anything, and never print the draft.
+Split it into **beats**, each under a `## <n>` heading, numbered from 1.
+A beat is one claim and its evidence, at most three lines in the terminal.
+A beat is never a lone sentence and never half of a list, because a fragment gives the reader nothing to ask about.
+
+## A beat turn
+
+Print the next beat as `<n>/<total>` followed by its text, and end the turn.
+`<total>` is the draft's current beat count, so it changes when a question rewrites the draft.
+The first beat's message adds one line under the beat: `.` continues, a question asks, `q` stops.
+Later beats print nothing else.
+
+A continue turn makes no tool call, because a turn with a tool call takes longer and the reader is waiting.
+The last printed `<n>` is the position in the draft, so read it back from the chat when unsure.
+
+## The reader's reply
+
+- `.` or an empty prompt prints the next beat.
+- `q` or `stop` ends the run now, as **The end** says.
+- Anything else is a question.
+
+## A question turn
+
+1. Answer in two or three lines.
+2. Edit the draft's beats after the last one printed.
+   Cut what the answer made redundant, add a beat for what the question showed was missing, and rewrite what the answer changed.
+   Renumber them after the last printed beat.
+   Leave the printed beats as they are, because the reader already read them.
+3. Keep the question and the answer for the record, placed after the beat they followed.
+4. End the turn at the answer, and wait for `.` before the next beat, because the reader may ask a follow-up.
+
+## The end
+
+After the last beat, or on `q`, write the record:
+
+- a `# ` title line naming the subject
+- the printed beats in order, without their `<n>/<total>` prefix
+- each question as `> Q: <question>` with its answer under it, after the beat it followed
+
+If `explains/<key>.md` already exists, move it to `explains/archive/<key>.<N>.md` first, where `<N>` is the next integer, so a second paced run on a subject keeps the first.
+Then delete the draft.
+Report per `conventions/report.md`: the `task` and `title` rows when the key is a task id, then an `explain` row with the record's path.
+A beat left unprinted after `q` is dropped, and the report says how many.
+
+After the report, a reply is a normal follow-up again, as the skill's Exit says.

@@ -80,6 +80,7 @@ var Loads = map[string][]string{
 type Args struct {
 	Raw     string
 	Driven  bool
+	Paced   bool // explain only: one beat per turn (modes/paced.md)
 	Help    bool
 	DryRun  bool
 	Flow    string // a leading `name:` word
@@ -102,6 +103,8 @@ func ParseArgs(raw string) Args {
 	for i := 0; i < len(fields); i++ {
 		switch w := fields[i]; {
 		case w == "--driven":
+		case w == "--paced":
+			a.Paced = true
 		case w == "--help":
 			a.Help = true
 		case w == "--dry-run":
@@ -208,6 +211,12 @@ func Build(ctx context.Context, env Env) string {
 	if a.Driven {
 		if txt, err := os.ReadFile(filepath.Join(env.Root, "modes", "driven.md")); err == nil {
 			sections = append(sections, "=== f10 mode: driven ===\n"+string(txt))
+		}
+	}
+
+	if a.Paced && env.Skill == "explain" {
+		if txt, err := os.ReadFile(filepath.Join(env.Root, "modes", "paced.md")); err == nil {
+			sections = append(sections, "=== f10 mode: paced ===\n"+string(txt))
 		}
 	}
 
