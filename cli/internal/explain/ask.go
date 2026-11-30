@@ -12,8 +12,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/shell"
 )
 
-// A Question is what the reader asked, with what the answer must see: the
-// beats already read, the ones still unread, and the questions before it.
+// A Question is what the reader asked, with what the answer must see.
+// That is the beats already read, the unread ones and the earlier questions.
 type Question struct {
 	Text   string
 	Title  string
@@ -121,8 +121,8 @@ func Prompt(q Question) string {
 }
 
 // ParseResult reads `claude -p --output-format json`. The schema's reply is
-// in structured_output; an older CLI leaves it as JSON in result, and a
-// reply that is not JSON at all is kept as the answer alone.
+// in structured_output. An older CLI leaves it as JSON in result. A reply
+// that is not JSON at all is kept as the answer alone.
 func ParseResult(stdout string) (Reply, error) {
 	var out struct {
 		Result           string          `json:"result"`

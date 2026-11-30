@@ -16,8 +16,8 @@ import (
 // DraftSuffix ends every draft's name: `<key>.draft.md` beside `<key>.md`.
 const DraftSuffix = ".draft.md"
 
-// A Draft is the whole explanation: a `# ` title, the subject block under
-// it, and the beats, each under a `## <n>` heading.
+// A Draft is the whole explanation. It opens with a `# ` title and the
+// subject block, then holds the beats, each under a `## <n>` heading.
 type Draft struct {
 	Title  string
 	Header string

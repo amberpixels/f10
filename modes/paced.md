@@ -38,7 +38,9 @@ A bug noticed while reading (the explain step's one line) becomes a beat of its 
 ## The popup
 
 Once the draft is written, run `f10 explain open <draft>`, because inside Herdr a popup shows the next beat with no model turn.
-The popup runs `f10 explain read`, which shows a beat per Enter, sends a question to a fork of this session, rewrites the unread beats from the answer, and writes the record as **The end** says.
+The popup runs `f10 explain read`, which shows a beat per Enter.
+It sends a question to a fork of this session and rewrites the unread beats from the answer.
+At the end it writes the record as **The end** says.
 
 - **Exit 0**: the popup is open and owns the run.
   Print the line the command printed and end the turn.

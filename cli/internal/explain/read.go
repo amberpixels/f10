@@ -22,11 +22,11 @@ var ErrNoSession = errors.New("questions need the explain session, and this view
 // session's whole context and a stalled one would hold the reader forever.
 const AskTimeout = 5 * time.Minute
 
-// Read shows the draft one beat at a time: Enter (or `.`) shows the next
-// one with no model call, `q` ends, and any other line is a question for
-// asker, whose reply rewrites the unread beats on disk. An interrupt while
-// a question waits cancels only that question; at the prompt it ends the
-// read. Every ending, ctx's included, writes the record and deletes the draft.
+// Read shows the draft one beat at a time. Enter or `.` shows the next one
+// with no model call, and `q` ends. Any other line is a question for asker,
+// whose reply rewrites the unread beats on disk. An interrupt cancels a
+// waiting question only, and at the prompt it ends the read. Every ending
+// writes the record and deletes the draft, ctx's included.
 func Read(
 	ctx context.Context, in io.Reader, w io.Writer, draft string, asker Asker, interrupts <-chan os.Signal,
 ) error {

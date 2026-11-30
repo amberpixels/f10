@@ -127,8 +127,8 @@ func runRead(ctx context.Context, cmd *cli.Command) error {
 		asker = explain.Fork{Session: sid, Dir: dir}
 	}
 
-	// Ctrl+C cancels a waiting question, else ends the read; a closed popup
-	// ends it too, and every ending writes the record
+	// Ctrl+C cancels a waiting question, else it ends the read. A closed
+	// popup ends it too. Every ending writes the record.
 	interrupts := make(chan os.Signal, 1)
 	signal.Notify(interrupts, os.Interrupt)
 

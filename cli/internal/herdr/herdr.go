@@ -380,7 +380,7 @@ func CloseWorkspace(ctx context.Context, dir, id string) error {
 
 // OpenPluginPane opens a plugin's pane entrypoint with its working
 // directory at cwd and env set for its command. Its output is not read,
-// since the pane is the plugin's; a refusal comes back as the error.
+// because the pane is the plugin's. A refusal comes back as the error.
 func OpenPluginPane(ctx context.Context, cwd, plugin, entrypoint string, env ...string) error {
 	args := []string{"plugin", "pane", "open", "--plugin", plugin, "--entrypoint", entrypoint, "--cwd", cwd}
 	for _, kv := range env {
