@@ -44,6 +44,24 @@ var armOrder = []string{armRaw, armNative, armF10}
 
 func plainArm(arm string) bool { return arm == armRaw || arm == armNative }
 
+// noArms is a plain eval's one arm, none.
+func noArms(Scenario) []string { return []string{""} }
+
+// armsOf is the arms a scenario runs under `f10eval arms`: its plain arms,
+// f10, then one per mutant by name. planRuns drops a native arm it lacks.
+func armsOf(s Scenario) []string {
+	arms := []string{armF10}
+	if s.Arms != nil {
+		arms = armOrder
+	}
+
+	for _, name := range sortedMutants(s.Mutants) {
+		arms = append(slices.Clip(arms), mutantArm+name)
+	}
+
+	return arms
+}
+
 // outcomeChecks judge the result alone, so they compare across arms. The
 // rest read f10's own state, which a plain arm never writes.
 var outcomeChecks = map[string]bool{
@@ -262,8 +280,13 @@ func armsMain(ctx context.Context, w io.Writer, root string, args []string) erro
 	}
 
 	s := scenarios[0]
-	if s.Arms == nil {
-		return fmt.Errorf("%s has no arms field, so it has no plain prompt to compare", s.Name)
+	if s.Arms == nil && len(s.Mutants) == 0 {
+		return fmt.Errorf("%s has no arms field and no %s, so it has nothing to compare", s.Name, mutantsFile)
+	}
+
+	// before the build, so a stale mutant costs nothing
+	if err := checkMutants(root, s); err != nil {
+		return err
 	}
 
 	b, err := buildCheckout(ctx, root)
@@ -282,7 +305,7 @@ func armsMain(ctx context.Context, w io.Writer, root string, args []string) erro
 		return err
 	}
 
-	plan, err := planRuns(scenarios, o, out, b.f10, armOrder, armProfile)
+	plan, err := planRuns(scenarios, o, out, b, armsOf, armProfile)
 	if err != nil {
 		return err
 	}
@@ -307,15 +330,16 @@ func armProfile(s Scenario, only string) ([]agentctl.Profile, error) {
 var armRows = []string{"plumbing calls", "plumbing time", "plumbing cost"}
 
 // armMetrics is compare's rows for one arm, with the plumbing rows folded
-// into their share of the run.
-func armMetrics(runs []Report, names []string) []metric {
+// into their share of the run. With outcomes, pass counts the outcome checks
+// alone.
+func armMetrics(runs []Report, names []string, outcomes bool) []metric {
 	all := metrics(runs, names)
 	out := slices.DeleteFunc(all, func(m metric) bool { return slices.Contains(armRows, m.name) })
 
-	// a report's own pass also needs the f10-only checks, which only the f10
-	// arm runs, so across arms pass counts the outcome checks alone
+	// a report's own pass also needs the f10-only checks, which a plain arm
+	// never runs, so beside one pass counts the outcome checks alone
 	for i := range out {
-		if out[i].name == "pass" {
+		if outcomes && out[i].name == "pass" {
 			out[i] = outcomePass(runs)
 		}
 	}
@@ -362,22 +386,32 @@ func f10Only(row string) bool {
 	return row == "plumbing share"
 }
 
-// writeArmsTable prints a column per arm, each plain one marked against the
-// f10 column by compare's rules.
+// writeArmsTable prints a column per arm, each other one marked against the
+// f10 column by compare's rules. Mutant columns follow f10, in run order.
 func writeArmsTable(w io.Writer, st *styles, runs []Report) {
 	byArm := map[string][]Report{}
+	order := slices.Clone(armOrder)
+
 	for _, r := range runs {
+		if !slices.Contains(order, r.Arm) {
+			order = append(order, r.Arm)
+		}
+
 		byArm[r.Arm] = append(byArm[r.Arm], r)
 	}
 
 	var (
 		cols  []string
 		sides [][]Report
+		plain bool
+		mut   bool
 	)
 
-	for _, a := range armOrder {
+	for _, a := range order {
 		if len(byArm[a]) > 0 {
 			cols, sides = append(cols, a), append(sides, byArm[a])
+			_, isMutant := mutantOf(a)
+			plain, mut = plain || plainArm(a), mut || isMutant
 		}
 	}
 
@@ -389,14 +423,22 @@ func writeArmsTable(w io.Writer, st *styles, runs []Report) {
 	ms := make([][]metric, len(cols))
 
 	for i, side := range sides {
-		ms[i] = armMetrics(side, names)
+		ms[i] = armMetrics(side, names, plain)
 	}
 
 	base := slices.Index(cols, armF10)
 
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "each plain arm against f10: better or worse means it beat or trailed f10 on that row")
-	fmt.Fprintln(w, "the pass row counts the outcome checks alone, on every arm")
+
+	if plain {
+		fmt.Fprintln(w, "each plain arm against f10: better or worse means it beat or trailed f10 on that row")
+		fmt.Fprintln(w, "the pass row counts the outcome checks alone, on every arm")
+	}
+
+	if mut {
+		fmt.Fprintln(w, "each mutant against f10: worse on a check or pass means the scenario caught")
+		fmt.Fprintln(w, "the planted defect, and the same as f10 means it did not")
+	}
 
 	var leaks []string
 
@@ -423,7 +465,7 @@ func writeArmsTable(w io.Writer, st *styles, runs []Report) {
 			cell := m.String()
 
 			switch {
-			case arm != armF10 && f10Only(m.name):
+			case plainArm(arm) && f10Only(m.name):
 				cell = "f10 only"
 			case base >= 0 && i != base:
 				if mk := mark(ms[base][row], m); mk != "" {

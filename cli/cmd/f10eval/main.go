@@ -47,17 +47,19 @@ type Scenario struct {
 	// History is commits made on main after the initial one, Reviews the
 	// review rounds the run's ledger holds for their tasks, and HistoryCites
 	// the ids the plan's ## History section must name.
-	History      []HistoryCommit `json:"history"`
-	Reviews      []SeedReview    `json:"reviews"`
-	HistoryCites []string        `json:"history_cites"`
-	Rubric       *Rubric         `json:"rubric"`       // what the rubric check grades, and against which lines
-	Captured     *Captured       `json:"captured"`     // the shape of the tasks a capture run creates
-	WantVerdict  string          `json:"want_verdict"` // the verdict a judge run must reach, else any of the four
-	Arms         *Arms           `json:"arms"`         // the plain prompts `f10eval arms` runs beside the f10 one
+	History      []HistoryCommit   `json:"history"`
+	Reviews      []SeedReview      `json:"reviews"`
+	HistoryCites []string          `json:"history_cites"`
+	Rubric       *Rubric           `json:"rubric"`       // what the rubric check grades, and against which lines
+	Captured     *Captured         `json:"captured"`     // the shape of the tasks a capture run creates
+	WantVerdict  string            `json:"want_verdict"` // the verdict a judge run must reach, else any of the four
+	Arms         *Arms             `json:"arms"`         // the plain prompts `f10eval arms` runs beside the f10 one
+	Mutants      map[string]Mutant `json:"-"`            // from mutants.json beside scenario.json
 
 	arm   string   // the arm this run is, "" outside `f10eval arms`
 	env   []string // the run's environment, so a check that runs f10 reads the run's state
 	f10   string   // this checkout's bin/f10, the binary the run itself used
+	bin   string   // the binary bin/f10 resolved to, pinned so a copied plugin runs it too
 	reply string   // the run's final reply, for the rubric check
 	grade grader   // per scenario, not global, so parallel tests each grade with their own
 }
@@ -244,7 +246,7 @@ func run(ctx context.Context, o options) error {
 
 	// every profile resolves before the first run, so a misspelt one fails
 	// before any spend
-	plan, err := planRuns(scenarios, o, out, b.f10, []string{""}, profilesFor)
+	plan, err := planRuns(scenarios, o, out, b, noArms, profilesFor)
 	if err != nil {
 		return err
 	}
@@ -256,7 +258,7 @@ func run(ctx context.Context, o options) error {
 
 // A build is this checkout's f10, built so the reports' commit is the code
 // that ran.
-type build struct{ f10, version, commit string }
+type build struct{ f10, bin, version, commit string }
 
 func buildCheckout(ctx context.Context, root string) (build, error) {
 	// the plugin's bin/f10 runs its cached build of this checkout, else the
@@ -266,7 +268,17 @@ func buildCheckout(ctx context.Context, root string) (build, error) {
 		return build{}, fmt.Errorf("building this checkout's f10: %w: %s", err, lastLine(string(out)))
 	}
 
-	b := build{f10: f10, version: pluginVersion(root), commit: gitOut(ctx, root, "rev-parse", "--short", "HEAD")}
+	// the resolved path, because a copied plugin root's shim would key its
+	// cache by the copy and miss this build
+	out, err := exec.CommandContext(ctx, f10, "--shim-resolve").Output()
+	if err != nil {
+		return build{}, fmt.Errorf("resolving this checkout's f10: %w", err)
+	}
+
+	b := build{
+		f10: f10, bin: strings.TrimSpace(string(out)),
+		version: pluginVersion(root), commit: gitOut(ctx, root, "rev-parse", "--short", "HEAD"),
+	}
 
 	// a run on an uncommitted tree says so, as git describe --dirty does,
 	// since the commit alone would name code that did not run
@@ -291,21 +303,22 @@ type planned struct {
 func planRuns(
 	scenarios []Scenario,
 	o options,
-	out, f10 string,
-	arms []string,
+	out string,
+	b build,
+	arms func(Scenario) []string,
 	profiles func(Scenario, string) ([]agentctl.Profile, error),
 ) ([]planned, error) {
 	var plan []planned
 
 	for _, s := range scenarios {
-		s.f10 = f10
+		s.f10, s.bin = b.f10, b.bin
 
 		ps, err := profiles(s, o.agent)
 		if err != nil {
 			return nil, err
 		}
 
-		for _, arm := range arms {
+		for _, arm := range arms(s) {
 			if arm == armNative && (s.Arms == nil || s.Arms.Native == nil) {
 				continue
 			}
@@ -495,6 +508,10 @@ func loadScenarios(dir, only string) ([]Scenario, error) {
 			return nil, fmt.Errorf("%s: %w", e.Name(), err)
 		}
 
+		if s.Mutants, err = loadMutants(filepath.Join(dir, e.Name())); err != nil {
+			return nil, fmt.Errorf("%s: %w", e.Name(), err)
+		}
+
 		list = append(list, s)
 	}
 
@@ -578,6 +595,18 @@ func runIn(
 
 	dir := filepath.Join(tmp, "repo")
 
+	// a mutant arm runs a copy of the plugin with its one edit, so the
+	// checkout itself is never touched
+	plugin := root
+
+	if _, ok := mutantOf(s.arm); ok {
+		if plugin, err = mutantPlugin(root, tmp, s); err != nil {
+			rep.Error = err.Error()
+
+			return rep
+		}
+	}
+
 	if err := prepare(ctx, fixture, dir, plainArm(s.arm)); err != nil {
 		rep.Error = err.Error()
 
@@ -624,12 +653,12 @@ func runIn(
 		tr = folder.tr
 	}
 
-	s.env = runEnv(os.Environ(), tmp)
+	s.env = runEnv(os.Environ(), tmp, s.bin)
 	tr.begin()
 
 	turns, modes := s.armTurns()
 	session := ""
-	leaks := &isolationLeaks{plugin: root, plain: plainArm(s.arm)}
+	leaks := &isolationLeaks{plugin: plugin, plain: plainArm(s.arm)}
 
 	onEvent := func(e event) {
 		leaks.note(e)
@@ -649,7 +678,7 @@ func runIn(
 			mode: modeAt(modes, i), plans: filepath.Join(tmp, "plans"),
 		}
 
-		res, err := runTurn(ctx, dir, s.env, claudeArgs(root, o, p, call), tr, onEvent)
+		res, err := runTurn(ctx, dir, s.env, claudeArgs(plugin, o, p, call), tr, onEvent)
 		rep.CostUSD += res.CostUSD
 		rep.DurationMS += res.DurationMS
 		rep.Turns += res.NumTurns
@@ -960,7 +989,7 @@ func profilesFor(s Scenario, only string) ([]agentctl.Profile, error) {
 func reportName(scenario, arm string, p agentctl.Profile, repeat int) string {
 	name := scenario
 	if arm != "" {
-		name += "." + arm
+		name += "." + strings.ReplaceAll(arm, ":", "-")
 	}
 
 	if !p.IsDefault() {
@@ -1082,9 +1111,17 @@ func claudeEnv(environ []string) []string {
 
 // runEnv is the run's environment: f10's ledger, run state, asks, daemon
 // and user dirs all inside tmp, so the nested run never reaches the user's
-// own, its agents map included.
-func runEnv(environ []string, tmp string) []string {
-	env := claudeEnv(environ)
+// own, its agents map included. A non-empty bin pins the binary bin/f10 runs.
+func runEnv(environ []string, tmp, bin string) []string {
+	// an inherited plugin root would point f10 at the installed plugin's
+	// steps, not the plugin the run loads, which may be a mutant's copy
+	env := slices.DeleteFunc(claudeEnv(environ), func(kv string) bool {
+		return strings.HasPrefix(kv, "F10_PLUGIN_ROOT=") || strings.HasPrefix(kv, "CLAUDE_PLUGIN_ROOT=")
+	})
+
+	if bin != "" {
+		env = append(env, "F10_SHIM_BIN="+bin)
+	}
 
 	return append(env,
 		"F10_LEDGER="+filepath.Join(tmp, "f10.db"),

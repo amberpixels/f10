@@ -1,0 +1,8 @@
+{
+  "no-split": {
+    "why": "drops the rule that pieces which each ship on their own become a parent plus a subtask per piece; the captured check (a parent and four subtasks) should fail without it",
+    "file": "steps/capture.md",
+    "find": "\n   Pieces that each ship on their own become a **parent** plus one **subtask** per piece, unless the user asks for one task.",
+    "replace": ""
+  }
+}

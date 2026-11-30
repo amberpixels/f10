@@ -62,7 +62,7 @@ func TestArmsRefusesAScenarioWithoutArms(t *testing.T) {
 	}
 
 	err := armsMain(t.Context(), &bytes.Buffer{}, root, []string{"-scenario", "s"})
-	if err == nil || !strings.Contains(err.Error(), "s has no arms field") {
+	if err == nil || !strings.Contains(err.Error(), "s has no arms field and no mutants.json") {
 		t.Errorf("err = %v, want the scenario refused by name", err)
 	}
 
@@ -90,7 +90,7 @@ func TestPlanRunsOrdersArms(t *testing.T) {
 		return out
 	}
 
-	plan, err := planRuns([]Scenario{both}, options{repeat: 3}, "/out", "f10", armOrder, armProfile)
+	plan, err := planRuns([]Scenario{both}, options{repeat: 3}, "/out", build{f10: "f10"}, armsOf, armProfile)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestPlanRunsOrdersArms(t *testing.T) {
 		t.Errorf("display %q, want the arm before the scenario", plan[0].display.name())
 	}
 
-	plan, err = planRuns([]Scenario{rawOnly}, options{repeat: 1}, "/out", "f10", armOrder, armProfile)
+	plan, err = planRuns([]Scenario{rawOnly}, options{repeat: 1}, "/out", build{f10: "f10"}, armsOf, armProfile)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestPlanRunsOrdersArms(t *testing.T) {
 		t.Errorf("no native arm, -repeat 1: %q", got)
 	}
 
-	plan, err = planRuns([]Scenario{both}, options{repeat: 1}, "/out", "f10", []string{""}, profilesFor)
+	plan, err = planRuns([]Scenario{both}, options{repeat: 1}, "/out", build{f10: "f10"}, noArms, profilesFor)
 	if err != nil {
 		t.Fatal(err)
 	}
