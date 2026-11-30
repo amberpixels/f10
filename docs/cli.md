@@ -129,8 +129,9 @@ A skill's preamble prints that output beside the conventions, so the agent's con
 
 `f10 preamble <skill>` is what a step-running skill's `` !`...` `` line runs, before the model sees the skill.
 It runs the forward check for plan, ship and ci, prints the conventions and `f10 help --agent` once per session (a `<session>.conventions` marker records them), `modes/driven.md` under `--driven`, the task for plan and ship, and `f10-load-project.sh` with every step the skill runs first.
-Of the badge it sets only `plan running`, for plan given a task; every other state call is the skill's.
-When the preamble fails, it prints the failure block and marks the session's running phase `failed` with a note.
+Its own state writes are few: the task and its url once read, `plan running` for plan given a task, a clear after a forward, and `failed` with a note when it fails.
+That failure marks the session's running phase, else the phase the skill opens, so a driven agent reads as failed, not stalled.
+Every other badge call is the skill's.
 Ship preloads every flow entry up to its first `pr`.
 It reads the skill's arguments from `<session>.args`, which `f10 hook` writes on the skill's start, because Claude Code pastes `$ARGUMENTS` into the line's shell command as text, where a chained `&&` would run.
 Words after `--` stand in for them when run by hand.
@@ -482,7 +483,9 @@ There finish merges as usual, brings the default branch up to the merge, switche
    Finish takes the same lease for its own run, so two finishes of one task never run at once; a batch's own finish runs under the lease the batch already holds.
    A dirty worktree, named file by file, with no `--force`: commit or discard first.
    A cwd inside the worktree being removed, or a `HERDR_WORKSPACE_ID` naming its workspace, unless `--yes` was passed: the message says the command would close its own workspace.
-   It runs after the PR lookup and fires only when a merge would follow: with the PR already merged, typing finish is the confirmation, and the workspace closes after the report.
+   It runs after the PR lookup and fires when a merge would follow.
+   With the PR already merged and a Herdr workspace on the worktree, typing finish is the confirmation, and the workspace closes after the report.
+   With the PR merged and no workspace, the message says it would remove the worktree and branch this shell is in, because nothing visible closes to warn the user.
    With the branch checked out in main, nothing closes, so this refusal does not apply.
    Outside Herdr, as start does.
 2. **The merge.**

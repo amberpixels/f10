@@ -119,9 +119,9 @@ func TestForwardFailureIsAFailureBlock(t *testing.T) {
 	}
 }
 
-// A failed preamble marks the running phase failed with a note, so a driven
-// agent that stops on it is not read as a stall; with nothing running it
-// writes nothing.
+// A failed preamble marks the running phase failed with a note, else the
+// phase the skill opens, so a driven agent that stops on it is not read as a
+// stall; a skill that opens no phase writes nothing.
 func TestFailureMarksTheRunningPhase(t *testing.T) {
 	f := &fake{forward: 1}
 	env := newEnv(t, f, "plan", "FT-1 --driven")
@@ -144,11 +144,20 @@ func TestFailureMarksTheRunningPhase(t *testing.T) {
 		t.Fatalf("calls %v, want plan failed and a note", f.calls)
 	}
 
+	// the seed opens no phase for a ship given a task id, so the skill's
+	// own phase is marked
 	f = &fake{forward: 1}
-	Build(context.Background(), newEnv(t, f, "plan", "FT-1"))
+	Build(context.Background(), newEnv(t, f, "ship", "FT-1 --driven"))
+
+	if !slices.Contains(f.calls, "f10 state set ship failed") {
+		t.Fatalf("ship with nothing running: calls %v, want ship failed", f.calls)
+	}
+
+	f = &fake{forward: 1}
+	Build(context.Background(), newEnv(t, f, "ci", "FT-1"))
 
 	if slices.ContainsFunc(f.calls, func(c string) bool { return strings.HasPrefix(c, "f10 state") }) {
-		t.Fatalf("nothing running, yet calls %v", f.calls)
+		t.Fatalf("ci opens no phase, yet calls %v", f.calls)
 	}
 }
 

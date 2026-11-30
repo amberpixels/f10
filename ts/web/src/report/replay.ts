@@ -48,13 +48,12 @@ export function apply(tree: Tree, call: Call): void {
   }
 
   const text = tree.get(path);
-  // Edit with an empty old_string creates a file the tree does not hold
-  if (text === undefined) {
-    if (call.name === "Edit" && input.old_string === "" && typeof input.new_string === "string") {
-      tree.set(path, input.new_string);
-    }
+  // Edit with an empty old_string creates a file, or fills a blank one
+  if (call.name === "Edit" && input.old_string === "" && typeof input.new_string === "string") {
+    if (text === undefined || text.trim() === "") tree.set(path, input.new_string);
     return;
   }
+  if (text === undefined) return;
   const pairs = call.name === "MultiEdit" ? (Array.isArray(input.edits) ? input.edits : []) : [input];
   let next: string | undefined = text;
   for (const p of pairs as EditPair[]) {

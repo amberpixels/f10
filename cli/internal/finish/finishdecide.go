@@ -156,7 +156,12 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 	// typed in its own workspace has nothing left to confirm. With no
 	// workspace to close, a shell inside the worktree still loses it, so ask
 	merged := !unpushed && d.pull.Status == forge.Merged
-	if d.self && !in.Flags.Yes && (!merged || d.ws == nil) {
+	if d.self && !in.Flags.Yes && merged && d.ws == nil {
+		return d, fmt.Errorf("f10 finish %s would remove the worktree and branch this shell is in (%s): "+
+			"run it from the main checkout, or pass --yes to remove them after the report", in.Task.ID, d.path)
+	}
+
+	if d.self && !in.Flags.Yes && !merged {
 		return d, fmt.Errorf("f10 finish %s would close its own workspace (%s): "+
 			"run it from the main checkout, or pass --yes to close this workspace after the report",
 			in.Task.ID, cmp.Or(worktree.WorkspaceLabel(d.ws), name))

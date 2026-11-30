@@ -1054,7 +1054,8 @@ func TestFinishSelfCloseAfterMergeNeedsNoYes(t *testing.T) {
 	fx.f.Script(testkit.GhView, testkit.PrMerged)
 	fx.f.Script(testkit.LsRem, "")
 
-	if _, err := fx.run(t); err == nil || !strings.Contains(err.Error(), "would close its own workspace") {
+	_, err = fx.run(t)
+	if err == nil || !strings.Contains(err.Error(), "would remove the worktree and branch this shell is in") {
 		t.Fatalf("no workspace: err = %v, want the refusal", err)
 	}
 }

@@ -474,7 +474,7 @@ func failure(ctx context.Context, env Env, b *strings.Builder, what, errMsg, sta
 	fmt.Fprintf(b, "next            %s\n\n", next)
 	b.WriteString("Print this block as the report and stop, as conventions/failure.md says.\n")
 
-	if phase := runningPhase(env); phase != "" {
+	if phase := failedPhase(env); phase != "" {
 		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", phase, "failed")
 		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "note", "the skill's preamble: "+what+" failed", next)
 	}
@@ -482,22 +482,27 @@ func failure(ctx context.Context, env Env, b *strings.Builder, what, errMsg, sta
 	return b.String()
 }
 
-// runningPhase is the phase this session's run has running, else "": a
-// session with nothing running has no run to mark.
-func runningPhase(env Env) string {
+// failedPhase is the phase this session's run has running, else the phase
+// the skill opens: the hook's seed opens none for a ship given a task id.
+// A skill that opens no phase has no run to mark.
+func failedPhase(env Env) string {
 	if env.StateDir == "" || env.Session == "" {
 		return ""
 	}
 
-	r, ok := state.LoadOrFresh(env.StateDir, env.Session)
-	if !ok {
-		return ""
+	if r, ok := state.LoadOrFresh(env.StateDir, env.Session); ok {
+		for _, p := range state.Phases {
+			if r.Status(p) == "running" {
+				return p
+			}
+		}
 	}
 
-	for _, p := range state.Phases {
-		if r.Status(p) == "running" {
-			return p
-		}
+	switch {
+	case env.Skill == "debug":
+		return "capture"
+	case state.OpensPhase(env.Skill):
+		return env.Skill
 	}
 
 	return ""

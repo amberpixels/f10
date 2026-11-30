@@ -111,13 +111,17 @@ describe("edges", () => {
     expect(shellChanged(m, nb.before, nb.after).size).toBe(0);
   });
 
-  it("replays an Edit with an empty old_string as a create, on an absent file only", () => {
+  it("replays an Edit with an empty old_string as a create, on an absent or blank file only", () => {
     const edit = (path: string) =>
       ({ name: "Edit", path, done: true, error: false, input: { old_string: "", new_string: "new" } }) as never;
-    const tree = new Map([["kept.txt", "old"]]);
+    const tree = new Map([
+      ["kept.txt", "old"],
+      ["blank.txt", "\n"],
+    ]);
     apply(tree, edit("made.txt"));
     apply(tree, edit("kept.txt"));
-    expect(Object.fromEntries(tree)).toEqual({ "made.txt": "new", "kept.txt": "old" });
+    apply(tree, edit("blank.txt"));
+    expect(Object.fromEntries(tree)).toEqual({ "made.txt": "new", "kept.txt": "old", "blank.txt": "new" });
   });
 });
 
