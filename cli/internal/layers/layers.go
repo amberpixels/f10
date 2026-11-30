@@ -68,6 +68,7 @@ var Table = []Rule{
 	{Prefix: "internal/stack", Rank: 2, Peers: true},
 	{Prefix: "internal/worktree", Rank: 2, Peers: true},
 	{Prefix: "internal/archive", Rank: 2, Peers: true},
+	{Prefix: "internal/explain", Rank: 2, Peers: true}, // a paced explain's draft and record, archived as plans are
 	{Prefix: "internal/runplan", Rank: 2, Peers: true},
 	{Prefix: "internal/reviews", Rank: 2, Peers: true},
 	{Prefix: "internal/scope", Rank: 2, Peers: true},
@@ -96,6 +97,7 @@ var Table = []Rule{
 	{Prefix: "internal/command/stats", Rank: 3},
 	{Prefix: "internal/command/history", Rank: 3},
 	{Prefix: "internal/command/lab", Rank: 3},
+	{Prefix: "internal/command/explain", Rank: 3},
 	{Prefix: "internal/command/audit", Rank: 3},
 	{Prefix: "internal/command/atlas", Rank: 3},
 	{Prefix: "internal/command/remote", Rank: 3},

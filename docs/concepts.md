@@ -241,7 +241,10 @@ The next audit with no window starts from that sha.
 The explain record is `<storage root>/explains/<key>.md`, one per `/f10:explain --paced`.
 It holds the beats the reader saw, in order, and each question with its answer under the beat it followed.
 The key is the task id, else a slug of the subject.
-The draft beside it, `<key>.draft.md`, holds the beats not yet shown while the run is going, and is deleted at the end.
+The draft beside it, `<key>.draft.md`, holds the whole explanation while the run is going.
+It opens with a `# ` title and the subject, then the beats under `## <n>` headings.
+It is deleted at the end.
+Inside Herdr, the popup that `f10 explain read` runs shows the beats and writes the record, so reading the next beat costs no model turn.
 
 ### Gap
 

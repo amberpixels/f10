@@ -378,6 +378,31 @@ func CloseWorkspace(ctx context.Context, dir, id string) error {
 	return err
 }
 
+// OpenPluginPane opens a plugin's pane entrypoint with its working
+// directory at cwd and env set for its command. Its output is not read,
+// because the pane is the plugin's. A refusal comes back as the error.
+func OpenPluginPane(ctx context.Context, cwd, plugin, entrypoint string, env ...string) error {
+	args := []string{"plugin", "pane", "open", "--plugin", plugin, "--entrypoint", entrypoint, "--cwd", cwd}
+	for _, kv := range env {
+		args = append(args, "--env", kv)
+	}
+
+	res, err := shell.Capture(ctx, cwd, "herdr", args...)
+	if err != nil {
+		return fmt.Errorf("running herdr plugin pane open: %w", err)
+	}
+
+	if res.Code != 0 {
+		if he := failure("herdr plugin pane open", res.Stderr); he != nil {
+			return he
+		}
+
+		return fmt.Errorf("herdr plugin pane open: %s", cmp.Or(res.Stderr, fmt.Sprintf("exit %d", res.Code)))
+	}
+
+	return nil
+}
+
 // call runs one herdr command and returns its `result` object. A failure
 // is JSON on stderr; its code and message are what the user needs.
 func call(ctx context.Context, dir string, args ...string) (map[string]any, error) {

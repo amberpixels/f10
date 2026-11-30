@@ -28,20 +28,37 @@ Take the storage root verbatim from the load's `storage root:` line.
 
 Write the whole explanation to the draft before printing anything, and never print the draft.
 A draft left by an abandoned run on the same key is stale, so remove it with `rm -f` before the `Write`.
-Split it into **beats**, each under a `## <n>` heading, numbered from 1.
+The draft opens with a `# ` title line naming the subject, then the subject that the explain step reports first.
+That subject is the facts block for a task id or a PR url, else its one line of prose, such as the branch and base taken.
+Then come the **beats**, each under a `## <n>` heading, numbered from 1.
 A beat is one claim and its evidence, at most three lines in the terminal.
 A beat is never a lone sentence and never half of a list, because a fragment gives the reader nothing to ask about.
+A bug noticed while reading (the explain step's one line) becomes a beat of its own, last.
+
+## The popup
+
+Once the draft is written, run `f10 explain open <draft>`, because inside Herdr a popup shows the next beat with no model turn.
+The popup runs `f10 explain read`, which shows a beat per Enter.
+It sends a question to a fork of this session and rewrites the unread beats from the answer.
+At the end it writes the record as **The end** says.
+
+- **Exit 0**: the popup is open and owns the run.
+  Print the line the command printed and end the turn.
+  The run reports nothing more, because the popup writes the record and deletes the draft.
+  A later reply in chat about this explanation reads the record first, because the questions asked in the popup are only there.
+- **Exit 3**: there is no Herdr here, or it refused the popup.
+  Deliver the beats in chat, as the rest of this file says.
 
 ## A beat turn
+
+The sections from here to **The end** are the chat route, taken when `f10 explain open` exits 3.
 
 Print the next beat as `<n>/<total>` followed by its text, and end the turn.
 `<total>` is the draft's current beat count, so it changes when a question rewrites the draft.
 The first beat's message carries two more things.
-Above the beat goes the subject that the explain step reports first.
-That is the facts block for a task id or a PR url, else its one line of prose, such as the branch and base taken.
+Above the beat goes the draft's subject, the text between its title and `## 1`.
 Under the beat goes one line: `.` continues, a question asks, `q` stops.
 Later beats print nothing else.
-A bug noticed while reading (the explain step's one line) becomes a beat of its own in the draft, last.
 
 A continue turn makes no tool call, because a turn with a tool call takes longer and the reader is waiting.
 The last printed `<n>` is the position in the draft, so read it back from the chat when unsure.
@@ -70,7 +87,8 @@ After the last beat, or on `q`, write the record:
 - the printed beats in order, without their `<n>/<total>` prefix
 - each question as `> Q: <question>` with its answer under it, after the beat it followed
 
-If `explains/<key>.md` already exists, move it to `explains/archive/<key>.<N>.md` first, where `<N>` is the next integer, so a second paced run on a subject keeps the first.
+If `explains/<key>.md` already exists, move it to `explains/archive/` first, so a second paced run on a subject keeps the first.
+It takes the first free name of `<key>.md`, `<key>.1.md`, `<key>.2.md` and so on, the names `f10 explain read` uses too.
 Then delete the draft.
 Report per `conventions/report.md`: the `task` and `title` rows when the key is a task id, then an `explain` row with the record's path.
 A beat left unprinted after `q` is dropped, and the report says how many.

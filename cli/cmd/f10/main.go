@@ -25,6 +25,7 @@ import (
 	configcmd "github.com/amberpixels/f10/cli/internal/command/config"
 	daemoncmd "github.com/amberpixels/f10/cli/internal/command/daemon"
 	drivecmd "github.com/amberpixels/f10/cli/internal/command/drive"
+	explaincmd "github.com/amberpixels/f10/cli/internal/command/explain"
 	finishcmd "github.com/amberpixels/f10/cli/internal/command/finish"
 	historycmd "github.com/amberpixels/f10/cli/internal/command/history"
 	hookcmd "github.com/amberpixels/f10/cli/internal/command/hook"
@@ -114,6 +115,7 @@ func newApp() *cli.Command {
 			statscmd.Command(),
 			historycmd.Command(),
 			labcmd.Command(),
+			explaincmd.Command(),
 			auditcmd.Command(),
 			lorecmd.Command(),
 			preamblecmd.Command(),

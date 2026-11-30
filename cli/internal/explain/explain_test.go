@@ -1,0 +1,306 @@
+package explain_test
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/amberpixels/f10/cli/internal/explain"
+)
+
+const sample = "# FT-1: Retry uploads\n\ntask: FT-1\n\n## 1\n\nUploads retried never.\n\n" +
+	"## 2\n\nThree retries now:\n\n```md\n## 9\nnot a beat\n```\n\n## 3\n\nThe backoff is fixed.\n"
+
+func TestParseRender(t *testing.T) {
+	t.Parallel()
+
+	d := explain.Parse(sample)
+
+	if d.Title != "FT-1: Retry uploads" || d.Header != "task: FT-1" {
+		t.Fatalf("title %q header %q", d.Title, d.Header)
+	}
+
+	want := []string{
+		"Uploads retried never.",
+		"Three retries now:\n\n```md\n## 9\nnot a beat\n```",
+		"The backoff is fixed.",
+	}
+	if !reflect.DeepEqual(d.Beats, want) {
+		t.Fatalf("beats %q", d.Beats)
+	}
+
+	if got := explain.Parse(d.Render()); !reflect.DeepEqual(got, d) {
+		t.Fatalf("round trip %#v", got)
+	}
+
+	bare := explain.Parse("## 1\n\nonly\n")
+	if bare.Title != "" || bare.Header != "" || len(bare.Beats) != 1 {
+		t.Fatalf("bare draft %#v", bare)
+	}
+}
+
+func TestRecord(t *testing.T) {
+	t.Parallel()
+
+	got := explain.Record("T", []explain.Shown{
+		{Beat: "one", QAs: []explain.QA{{Question: "why?", Answer: "because"}}},
+		{Beat: "two"},
+	})
+
+	want := "# T\n\none\n\n> Q: why?\n\nbecause\n\ntwo\n"
+	if got != want {
+		t.Fatalf("record %q", got)
+	}
+}
+
+func TestFinishArchives(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	draft := filepath.Join(dir, "FT-1.draft.md")
+	write(t, draft, sample)
+	write(t, filepath.Join(dir, "FT-1.md"), "old")
+
+	path, err := explain.Finish(draft, "new\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if path != filepath.Join(dir, "FT-1.md") || read(t, path) != "new\n" {
+		t.Fatalf("record at %s: %q", path, read(t, path))
+	}
+
+	if read(t, filepath.Join(dir, "archive", "FT-1.md")) != "old" {
+		t.Fatal("the old record was not archived")
+	}
+
+	if _, err := os.Stat(draft); !os.IsNotExist(err) {
+		t.Fatal("the draft is still there")
+	}
+
+	if _, err := explain.KeyOf(filepath.Join(dir, "FT-1.md")); err == nil {
+		t.Fatal("a record path read as a draft")
+	}
+}
+
+type fakeAsker struct {
+	reply explain.Reply
+	err   error
+	got   []explain.Question
+}
+
+func (f *fakeAsker) Ask(_ context.Context, q explain.Question) (explain.Reply, error) {
+	f.got = append(f.got, q)
+
+	return f.reply, f.err
+}
+
+func TestReadQuestionRewritesUnread(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	draft := filepath.Join(dir, "FT-1.draft.md")
+	write(t, draft, sample)
+
+	asker := &fakeAsker{reply: explain.Reply{Answer: "Because of rate limits.", Beats: []string{"New second beat."}}}
+
+	var out bytes.Buffer
+	if err := explain.Read(t.Context(), strings.NewReader("why?\n\n\n"), &out, draft, asker, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(asker.got) != 1 || asker.got[0].Text != "why?" || len(asker.got[0].Unread) != 2 {
+		t.Fatalf("question %#v", asker.got)
+	}
+
+	record := read(t, filepath.Join(dir, "FT-1.md"))
+	want := "# FT-1: Retry uploads\n\nUploads retried never.\n\n> Q: why?\n\nBecause of rate limits.\n\nNew second beat.\n"
+	if record != want {
+		t.Fatalf("record %q", record)
+	}
+
+	for _, s := range []string{"1/3", "2/2", "A: Because of rate limits."} {
+		if !strings.Contains(out.String(), s) {
+			t.Errorf("screen lacks %q:\n%s", s, out.String())
+		}
+	}
+}
+
+func TestReadQuitEarlyAndFailedAsk(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	draft := filepath.Join(dir, "x.draft.md")
+	write(t, draft, sample)
+
+	asker := &fakeAsker{err: errors.New("claude exited 1")}
+
+	var out bytes.Buffer
+	if err := explain.Read(t.Context(), strings.NewReader("what?\nq\n"), &out, draft, asker, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := read(t, filepath.Join(dir, "x.md")); got != "# FT-1: Retry uploads\n\nUploads retried never.\n" {
+		t.Fatalf("record %q", got)
+	}
+
+	for _, s := range []string{"claude exited 1", "2 beats left unread"} {
+		if !strings.Contains(out.String(), s) {
+			t.Errorf("screen lacks %q:\n%s", s, out.String())
+		}
+	}
+}
+
+func TestReadWithoutSession(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	draft := filepath.Join(dir, "x.draft.md")
+	write(t, draft, sample)
+
+	var out bytes.Buffer
+	// EOF ends the read like q does
+	if err := explain.Read(t.Context(), strings.NewReader("why?\n"), &out, draft, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(out.String(), explain.ErrNoSession.Error()) {
+		t.Fatalf("screen:\n%s", out.String())
+	}
+}
+
+func TestParseResult(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name, stdout string
+		want         explain.Reply
+		err          bool
+	}{
+		{
+			"structured", `{"result":"","structured_output":{"answer":" a ","beats":["b"]}}`,
+			explain.Reply{Answer: "a", Beats: []string{"b"}},
+			false,
+		},
+		{
+			"nothing left", `{"structured_output":{"answer":"a","beats":[]}}`,
+			explain.Reply{Answer: "a", Beats: []string{}},
+			false,
+		},
+		{
+			"json in result", "{\"result\":\"```json\\n{\\\"answer\\\":\\\"a\\\",\\\"beats\\\":[\\\"b\\\"]}\\n```\"}",
+			explain.Reply{Answer: "a", Beats: []string{"b"}},
+			false,
+		},
+		{"prose", `{"result":"just prose"}`, explain.Reply{Answer: "just prose", Keep: true}, false},
+		{"error", `{"result":"boom","is_error":true}`, explain.Reply{}, true},
+		{"not json", `oops`, explain.Reply{}, true},
+	}
+
+	for _, c := range cases {
+		got, err := explain.ParseResult(c.stdout)
+		if (err != nil) != c.err || !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: got %#v, %v", c.name, got, err)
+		}
+	}
+}
+
+func TestPrompt(t *testing.T) {
+	t.Parallel()
+
+	p := explain.Prompt(explain.Question{
+		Text: "why?", Title: "T",
+		Shown:  []explain.Shown{{Beat: "one"}},
+		Unread: []string{"two"},
+	})
+
+	for _, s := range []string{"## 1\n\none", "## 2\n\ntwo", "The reader's question: why?", "Do not edit any file."} {
+		if !strings.Contains(p, s) {
+			t.Errorf("prompt lacks %q", s)
+		}
+	}
+}
+
+func write(t *testing.T, path, text string) {
+	t.Helper()
+
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func read(t *testing.T, path string) string {
+	t.Helper()
+
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return string(b)
+}
+
+// The fork must not get Edit, Write or Bash: --tools removes them, where
+// --allowedTools alone would only pre-approve the read-only three.
+func TestForkArgsAreReadOnly(t *testing.T) {
+	t.Parallel()
+
+	args := explain.ForkArgs("sid")
+
+	var tools string
+
+	for i, a := range args {
+		if a == "--tools" && i+1 < len(args) {
+			tools = args[i+1]
+		}
+	}
+
+	if tools != "Read,Grep,Glob" {
+		t.Fatalf("--tools %q in %q", tools, args)
+	}
+}
+
+type blockingAsker struct{ started chan struct{} }
+
+func (b blockingAsker) Ask(ctx context.Context, _ explain.Question) (explain.Reply, error) {
+	close(b.started)
+	<-ctx.Done()
+
+	return explain.Reply{}, ctx.Err()
+}
+
+// An interrupt while a question waits drops the question and keeps the beats.
+func TestInterruptCancelsOnlyTheQuestion(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	draft := filepath.Join(dir, "x.draft.md")
+	write(t, draft, sample)
+
+	asker := blockingAsker{started: make(chan struct{})}
+	interrupts := make(chan os.Signal, 1)
+
+	go func() {
+		<-asker.started
+		interrupts <- os.Interrupt
+	}()
+
+	var out bytes.Buffer
+	if err := explain.Read(t.Context(), strings.NewReader("why?\n\n\n\n"), &out, draft, asker, interrupts); err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(out.String(), "question cancelled") {
+		t.Fatalf("screen:\n%s", out.String())
+	}
+
+	record := read(t, filepath.Join(dir, "x.md"))
+	if !strings.Contains(record, "The backoff is fixed.") || strings.Contains(record, "> Q:") {
+		t.Fatalf("record %q", record)
+	}
+}
