@@ -1,8 +1,8 @@
-// Package testenv makes a test binary hermetic: HOME, the ledger, the asks
-// and run dirs under one temp root, the developer's git config and shell
-// environment ignored. The one exception is the Go caches, kept on the
-// developer's own (PinGoDirs). It imports nothing from this module, so any
-// package's tests may use it; cmd/f10's tests check its paths against the real ones.
+// Package testenv makes a test binary hermetic. HOME, the ledger, the asks
+// and run dirs go under one temp root, and the developer's git config and
+// shell environment are ignored. The Go caches are the one exception, kept on
+// the developer's own by PinGoDirs. It imports nothing from this module, so
+// any package's tests may use it. cmd/f10's tests check its paths against the real ones.
 package testenv
 
 import (

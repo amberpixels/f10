@@ -7,9 +7,9 @@ import (
 	"testing"
 )
 
-// A child go run under a moved HOME must keep the caches of the HOME the
-// dirs were pinned from, or its read-only module cache lands in a temp dir
-// that t.TempDir cleanup then cannot remove.
+// A child go run under a moved HOME must keep the caches of the HOME the dirs
+// were pinned from. Otherwise its read-only module cache lands in a temp dir,
+// which t.TempDir cleanup cannot remove.
 func TestPinGoDirs(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go is not on PATH")
