@@ -109,7 +109,8 @@ Each run folder gets an `index.html` that opens from `file://` with no server an
 It follows the system's light or dark theme.
 The page is one file, because the runner inlines its script, its stylesheet and the run's data as JSON.
 The script and stylesheet are built from `ts/web/src/report` into `cli/cmd/f10eval/page/`.
-The data is the report and the folder nearly as written, and the page derives the rest.
+The data is the report and the folder nearly as written, plus what Go computes: each transcript line's cost and the ids of the plumbing calls.
+The page derives the rest, such as the step replay and each file's status.
 That way a later page that shows a run can read the same folder.
 
 The page shows:
@@ -176,7 +177,7 @@ just eval arms -scenario review-planted -repeat 1 -agent opus:medium
 
 - **The arms** run in this order. `raw` is a plain prompt with no f10 plugin. `native` is a plain prompt that uses Claude Code's own commands, and runs only when the scenario defines it. `f10` is the scenario's own prompt. Each `mutant:<name>` follows, by name.
 - **Flags.** `-scenario` is required. `-repeat` defaults to 3, because one run per arm shows noise, and `-repeat 1` opts out. The arms run on one profile, `-agent` else the scenario's first, because they compare prompts, not models. `-permission-mode`, `-max-budget-usd` and `-keep` work as for a plain run.
-- **Reports** go to `evals/reports/arms/<version>/<scenario>/` unless `-out` names another dir, never beside the release reports. A report's file name carries its arm (`feature-small.raw.opus-high.2.json`), with `:` turned to `-` (`capture-split.mutant-no-split.haiku.1.json`). The run refuses a dir that already holds reports of the scenario, as a plain run does. A plain `just eval` and `compare` never run or read arms.
+- **Reports** go to `evals/reports/arms/<version>/<scenario>/` unless `-out` names another dir, never beside the release reports. A report's file name carries its arm (`feature-small.raw.opus-high.2.json`), with `:` turned to `-` (`capture-split.mutant-no-split.haiku.1.json`). The run refuses a dir that already holds reports of the scenario, as a plain run does. A plain `just eval` and `compare` never run or read arms. Arms sets are comparison sets, so they stay uncommitted, as `-out` sets do; `.gitignore` names `evals/reports/arms/`.
 - **The live view** gives the arm a column of its own, and the end block names each run as `raw · feature-small #2`. The arms table prints between the end block and the footer. The set's `index.html` groups the runs under a heading per arm.
 
 A scenario opts in with an `arms` field, or with a `mutants.json` alone, which runs f10 and its mutants. The `arms` field is written by hand, because what the plain arm was told is the thing being compared.

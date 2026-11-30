@@ -57,7 +57,7 @@ Otherwise it is `f10 status <task-id>` for the task this session's run records, 
 | `F10_INBOX_DIR` | where open asks are counted from, default `~/.claude/f10/inbox` |
 
 State is one small file per session, outside every repo, so stealth mode keeps nothing f10-shaped inside a project.
-`/clear` starts a new session and retires the badge.
+`/clear` starts a new session and retires the old session's run state.
 
 ## `/f10:status` and driven agents
 
@@ -88,7 +88,8 @@ Steps report precisely, and hooks report reliably.
     `SessionStart` after a compaction tells the model to load them again through `f10-inject.sh`, when the marker says the session had them.
   - `PostToolUse` turns what a run produces into typed observations: an issue or PR created, a commit, a push, a step loaded, `f10 finish`, a plan or findings file written.
     A plan file written sets "plan done" and the task id.
-    A ship step loaded sets that step running.
+    A ship step loaded by hand sets that step running.
+    The preamble preloads ship's entries up to the first `pr`, so for those the skill's own badge calls set the step.
     The issue capture creates names the task.
   - `PreToolUse` on `Bash`, `Monitor` and `Agent` runs async and records background work a turn launches.
     The turn's `Stop` keeps the record.

@@ -2,9 +2,9 @@
 # f10 · load-conventions - the static half of a run's context.
 #
 # Cats the six convention files every f10 run obeys. No arguments, git or probes, so the output is
-# identical everywhere. f10-inject.sh tells the model to run it, on a session's first f10 skill and
-# again after compaction; a subagent's prompt says to run it. f10-load-project.sh, whose output varies by
-# worktree and step, reloads every run.
+# identical everywhere. A skill's preamble (`f10 preamble`) prints it on a session's first f10
+# skill, and f10-inject.sh tells the model to run it again after compaction; a subagent's prompt says
+# to run it. f10-load-project.sh, whose output varies by worktree and step, reloads every run.
 #
 # Usage:  f10-load-conventions.sh
 #   Arguments are ignored, not rejected: a caller passing a stale step name still gets them all.

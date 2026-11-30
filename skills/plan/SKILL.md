@@ -36,9 +36,10 @@ argument-hint: "[<task-id | free-text description>]"
 
 **Run**
 1. The preamble above ran the forward check, read the task, and ran `f10-load-project.sh fetch investigate plan`, with the conventions and modes this session lacked.
-   A free-text argument loads `f10-load-project.sh capture fetch` and `f10-load-project.sh investigate plan` instead, and no task is read before capture.
+   A free-text argument loads the capture, fetch, investigate and plan steps instead, in one load, the text `f10-load-project.sh capture fetch` and `f10-load-project.sh investigate plan` print, and no task is read before capture.
    Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
    If the line above shows a command instead of its output, run that command as your first call.
+   If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
 2. Follow each step they print, in the order the Arguments item gives.
 
 **Exit**
