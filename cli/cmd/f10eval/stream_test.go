@@ -137,3 +137,36 @@ func TestStepOf(t *testing.T) {
 		}
 	}
 }
+
+// A turn that ends on a spent budget prints a subtype and no result text,
+// and its error must still say something, or the run reads as a pass.
+func TestErroredTurnHasErrorText(t *testing.T) {
+	t.Parallel()
+
+	body, err := os.ReadFile(filepath.Join("testdata", "stream", "error-budget.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	res, got, err := readStream(bytes.NewReader(body), nil, nil)
+	if err != nil || !got || !res.IsError {
+		t.Fatalf("read: got %v, err %v, result %+v", got, err, res)
+	}
+
+	if msg := res.errorText(); msg != "error_max_budget_usd" {
+		t.Errorf("error %q, want the subtype", msg)
+	}
+
+	for _, tc := range []struct {
+		res  turnResult
+		want string
+	}{
+		{turnResult{Result: "first\nAPI Error: 529"}, "API Error: 529"},
+		{turnResult{Subtype: "error_during_execution", Errors: []string{"tool failed"}}, "tool failed"},
+		{turnResult{}, "claude reported an error"},
+	} {
+		if got := tc.res.errorText(); got != tc.want {
+			t.Errorf("%+v: %q, want %q", tc.res, got, tc.want)
+		}
+	}
+}

@@ -45,7 +45,11 @@ func showMain(w io.Writer, root string, args []string) error {
 		_ = json.Unmarshal(body, &s)
 	}
 
-	writeTimeline(w, newStyles(w), rep, s.turns(), events, at)
+	// a raw or native run sent its own arm's prompts, not the f10 ones
+	s.arm = rep.Arm
+	prompts, _ := s.armTurns()
+
+	writeTimeline(w, newStyles(w), rep, prompts, events, at)
 
 	return nil
 }

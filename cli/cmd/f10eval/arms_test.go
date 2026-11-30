@@ -20,17 +20,18 @@ func TestLoadScenariosChecksArms(t *testing.T) {
 		body string
 		err  string
 	}{
-		"raw alone": {`{"prompt":"p","arms":{"raw":{"prompt":"r"}}}`, ""},
+		"raw alone": {`{"prompt":"p","checks":["verify"],"arms":{"raw":{"prompt":"r"}}}`, ""},
 		"native with modes": {
-			`{"prompt":"p","arms":{"raw":{"prompt":"r"},"native":{"prompts":["a","b"],"permission_modes":["plan",""]}}}`, "",
+			`{"prompt":"p","checks":["verify"],"arms":{"raw":{"prompt":"r"},"native":{"prompts":["a","b"],"permission_modes":["plan",""]}}}`, "",
 		},
-		"no raw":         {`{"prompt":"p","arms":{"native":{"prompt":"n"}}}`, "no raw arm"},
-		"both forms":     {`{"prompt":"p","arms":{"raw":{"prompt":"r","prompts":["a"]}}}`, "raw: both prompt and prompts"},
-		"no prompt":      {`{"prompt":"p","arms":{"raw":{}}}`, "raw: no prompt"},
-		"modes too few":  {`{"prompt":"p","arms":{"raw":{"prompts":["a","b"],"permission_modes":["plan"]}}}`, "1 permission modes for 2 turns"},
-		"no such mode":   {`{"prompt":"p","arms":{"raw":{"prompt":"r","permission_modes":["default"]}}}`, `"default" is none of`},
-		"modes on raw":   {`{"prompt":"p","arms":{"raw":{"prompt":"r","permission_modes":["acceptEdits"]}}}`, ""},
-		"native no form": {`{"prompt":"p","arms":{"raw":{"prompt":"r"},"native":{}}}`, "native: no prompt"},
+		"no raw":         {`{"prompt":"p","checks":["verify"],"arms":{"native":{"prompt":"n"}}}`, "no raw arm"},
+		"both forms":     {`{"prompt":"p","checks":["verify"],"arms":{"raw":{"prompt":"r","prompts":["a"]}}}`, "raw: both prompt and prompts"},
+		"no prompt":      {`{"prompt":"p","checks":["verify"],"arms":{"raw":{}}}`, "raw: no prompt"},
+		"modes too few":  {`{"prompt":"p","checks":["verify"],"arms":{"raw":{"prompts":["a","b"],"permission_modes":["plan"]}}}`, "1 permission modes for 2 turns"},
+		"no such mode":   {`{"prompt":"p","checks":["verify"],"arms":{"raw":{"prompt":"r","permission_modes":["default"]}}}`, `"default" is none of`},
+		"modes on raw":   {`{"prompt":"p","checks":["verify"],"arms":{"raw":{"prompt":"r","permission_modes":["acceptEdits"]}}}`, ""},
+		"no outcome":     {`{"prompt":"p","checks":["plan"],"arms":{"raw":{"prompt":"r"}}}`, "arms: no outcome check"},
+		"native no form": {`{"prompt":"p","checks":["verify"],"arms":{"raw":{"prompt":"r"},"native":{}}}`, "native: no prompt"},
 	} {
 		dir := t.TempDir()
 		if err := os.MkdirAll(filepath.Join(dir, "s"), 0o750); err != nil {
@@ -124,6 +125,19 @@ func TestPlanRunsOrdersArms(t *testing.T) {
 
 	if got := names(plan); !slices.Equal(got, []string{"s.opus-high.json=", "s.opus-medium.json="}) {
 		t.Errorf("a plain eval runs every profile with no arm: %q", got)
+	}
+}
+
+// Two agents spellings of one profile would write one report path, so the
+// plan is refused before any spend.
+func TestPlanRunsRefusesOneProfileTwice(t *testing.T) {
+	t.Parallel()
+
+	s := Scenario{Name: "s", Agents: []string{"opus:high", "claude:opus:high"}}
+
+	_, err := planRuns([]Scenario{s}, options{repeat: 1}, "/out", build{f10: "f10"}, noArms, profilesFor)
+	if err == nil || !strings.Contains(err.Error(), `"opus:high" and "claude:opus:high"`) {
+		t.Errorf("err %v, want both spellings named", err)
 	}
 }
 

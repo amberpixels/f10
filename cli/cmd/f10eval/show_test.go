@@ -15,41 +15,8 @@ import (
 func TestShow(t *testing.T) {
 	t.Parallel()
 
-	dir := t.TempDir()
-	folder := filepath.Join(dir, "feature-small")
-
-	if err := os.MkdirAll(folder, 0o750); err != nil {
-		t.Fatal(err)
-	}
-
-	body := cannedStream(t)
-	n := strings.Count(string(body), "\n")
-
-	var times strings.Builder
-	for i := range n {
-		times.WriteString(strconv.Itoa(i*1000) + "\n")
-	}
-
-	for name, content := range map[string]string{
-		transcriptFile:         string(body),
-		timesFile:              times.String(),
-		"inputs/scenario.json": `{"prompts":["/f10:plan EV-1 --driven","/f10:ship EV-1"]}`,
-	} {
-		if err := os.MkdirAll(filepath.Dir(filepath.Join(folder, name)), 0o750); err != nil {
-			t.Fatal(err)
-		}
-
-		if err := os.WriteFile(filepath.Join(folder, name), []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	rep, _ := json.Marshal(
-		Report{Scenario: "feature-small", Pass: true, CostUSD: 0.75, DurationMS: 90_000, RunDir: "feature-small"},
-	)
-	if err := os.WriteFile(filepath.Join(dir, "feature-small.json"), rep, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	dir := writeShowRun(t, `{"prompts":["/f10:plan EV-1 --driven","/f10:ship EV-1"]}`,
+		Report{Scenario: "feature-small", Pass: true, CostUSD: 0.75, DurationMS: 90_000, RunDir: "feature-small"})
 
 	var buf bytes.Buffer
 	if err := showMain(&buf, "/", []string{filepath.Join(dir, "feature-small.json")}); err != nil {
@@ -85,6 +52,63 @@ func TestShow(t *testing.T) {
 		}
 
 		at += i + len(want)
+	}
+}
+
+// writeShowRun writes the canned run's folder and its report into a temp dir.
+func writeShowRun(t *testing.T, scenario string, rep Report) string {
+	t.Helper()
+
+	dir := t.TempDir()
+	folder := filepath.Join(dir, "feature-small")
+
+	body := cannedStream(t)
+	n := strings.Count(string(body), "\n")
+
+	var times strings.Builder
+	for i := range n {
+		times.WriteString(strconv.Itoa(i*1000) + "\n")
+	}
+
+	for name, content := range map[string]string{
+		transcriptFile:         string(body),
+		timesFile:              times.String(),
+		"inputs/scenario.json": scenario,
+	} {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(folder, name)), 0o750); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(filepath.Join(folder, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	out, _ := json.Marshal(rep)
+	if err := os.WriteFile(filepath.Join(dir, "feature-small.json"), out, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	return dir
+}
+
+// A plain arm's timeline takes its turns from that arm's prompts, so each
+// turn opens on the skill the arm's prompt named, not the f10 one.
+func TestShowNativeArm(t *testing.T) {
+	t.Parallel()
+
+	dir := writeShowRun(t,
+		`{"prompts":["/f10:plan EV-1 --driven","/f10:ship EV-1"],`+
+			`"arms":{"raw":{"prompt":"Fix EV-1."},"native":{"prompts":["/planner EV-1","/builder"]}}}`,
+		Report{Scenario: "feature-small", Arm: armNative, Pass: true, RunDir: "feature-small"})
+
+	var buf bytes.Buffer
+	if err := showMain(&buf, "/", []string{filepath.Join(dir, "feature-small.json")}); err != nil {
+		t.Fatal(err)
+	}
+
+	if out := buf.String(); !strings.Contains(out, "  /planner\n") || !strings.Contains(out, "  /builder\n") {
+		t.Errorf("a native run shows no heading for its own prompts:\n%s", out)
 	}
 }
 
