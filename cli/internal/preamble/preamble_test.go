@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/state"
 )
 
 // fake answers the preamble's commands by their last path element and verb.
@@ -18,6 +20,7 @@ type fake struct {
 	read    int
 	flow    string
 	big     bool
+	header  string // the task read's first line, else FT-1's
 }
 
 func (f *fake) run(_ context.Context, _, name string, args ...string) (string, int, error) {
@@ -28,7 +31,12 @@ func (f *fake) run(_ context.Context, _, name string, args ...string) (string, i
 	case strings.HasPrefix(call, "f10 forward"):
 		return "task: FT-1\nworkspace: w\nsent: x\n", f.forward, nil
 	case strings.HasPrefix(call, "f10 task read"):
-		return "# FT-1: A task\n\nOPEN · https://example.com/issues/1\n", f.read, nil
+		header := f.header
+		if header == "" {
+			header = "# FT-1: A task"
+		}
+
+		return header + "\n\nOPEN · https://example.com/issues/1\n", f.read, nil
 	case strings.HasPrefix(call, "f10 flow"):
 		return f.flow, 0, nil
 	case strings.HasPrefix(call, "f10-load-conventions.sh"):
@@ -108,6 +116,84 @@ func TestForwardFailureIsAFailureBlock(t *testing.T) {
 	out := Build(context.Background(), newEnv(t, &fake{forward: 1}, "plan", "FT-1"))
 	if !strings.Contains(out, "f10 · plan FAILED") || !strings.Contains(out, "f10 forward FT-1") {
 		t.Fatalf("no failure block:\n%s", out)
+	}
+}
+
+// A failed preamble marks the running phase failed with a note, so a driven
+// agent that stops on it is not read as a stall; with nothing running it
+// writes nothing.
+func TestFailureMarksTheRunningPhase(t *testing.T) {
+	f := &fake{forward: 1}
+	env := newEnv(t, f, "plan", "FT-1 --driven")
+
+	r := state.Fresh(env.Session)
+	if err := r.Set("plan", "running", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := r.Save(context.Background(), env.StateDir, env.Now); err != nil {
+		t.Fatal(err)
+	}
+
+	Build(context.Background(), env)
+
+	if !slices.Contains(f.calls, "f10 state set plan failed") ||
+		!slices.ContainsFunc(f.calls, func(c string) bool {
+			return strings.HasPrefix(c, "f10 state note the skill's preamble: f10 forward FT-1 failed")
+		}) {
+		t.Fatalf("calls %v, want plan failed and a note", f.calls)
+	}
+
+	f = &fake{forward: 1}
+	Build(context.Background(), newEnv(t, f, "plan", "FT-1"))
+
+	if slices.ContainsFunc(f.calls, func(c string) bool { return strings.HasPrefix(c, "f10 state") }) {
+		t.Fatalf("nothing running, yet calls %v", f.calls)
+	}
+}
+
+// With no hand-over the preamble cannot tell a skill given no argument from
+// one whose argument was lost, so it says how to rerun it.
+func TestMissingHandoverSaysSo(t *testing.T) {
+	env := newEnv(t, &fake{}, "plan", "")
+	env.NoHandover = true
+
+	if out := Build(context.Background(), env); !strings.Contains(out, "run `f10 preamble plan -- <the arguments>`") {
+		t.Fatalf("no hand-over line:\n%s", out)
+	}
+
+	out := Build(context.Background(), newEnv(t, &fake{}, "plan", ""))
+	if strings.Contains(out, "f10 preamble plan --") {
+		t.Fatalf("a hand-over that came says it did not:\n%s", out)
+	}
+}
+
+// A url subject is recorded, and its plan looked up, by the id the read
+// prints, not by the url.
+func TestTaskIDComesFromTheRead(t *testing.T) {
+	f := &fake{forward: 3, header: "# FT-9: Nine", flow: "pace  medium\nplan\nimplement\npr\n"}
+	env := newEnv(t, f, "ship", "https://github.com/o/r/issues/9")
+
+	var asked []string
+
+	env.PlanExists = func(lead string) bool {
+		asked = append(asked, lead)
+
+		return lead == "FT-9"
+	}
+
+	Build(context.Background(), env)
+
+	if !slices.Contains(f.calls, "f10 state task FT-9 https://example.com/issues/1") {
+		t.Errorf("calls %v, want the task recorded as FT-9", f.calls)
+	}
+
+	if !slices.Equal(asked, []string{"FT-9"}) {
+		t.Errorf("plan looked up as %q, want FT-9", asked)
+	}
+
+	if slices.ContainsFunc(f.calls, func(c string) bool { return strings.Contains(c, "investigate") }) {
+		t.Errorf("a saved plan was missed: %v", f.calls)
 	}
 }
 

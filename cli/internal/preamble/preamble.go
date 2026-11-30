@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/flow"
+	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/taskid"
 )
 
@@ -46,6 +47,9 @@ type Env struct {
 	// FlowByArea reports whether project.md maps areas to flows, so ship
 	// cannot know its flow before investigate.
 	FlowByArea bool
+	// NoHandover is a call that got no arguments from the hook, which a
+	// skill given arguments cannot tell from one given none.
+	NoHandover bool
 }
 
 // forwarding are the skills modes/forward.md applies to.
@@ -82,6 +86,9 @@ type Args struct {
 	Pace    string
 	Subject string   // the first word left, the task id or the description's first word
 	Words   []string // what is left, the subject first
+	// Lead is the lead task's id as `f10 task read` printed it, so a number
+	// or a url subject still finds its saved plan
+	Lead string
 }
 
 // ParseArgs reads the argument up to a chained `&&`; --driven counts anywhere,
@@ -153,6 +160,12 @@ func Build(ctx context.Context, env Env) string {
 
 	fmt.Fprintf(&b, "=== f10 preamble: /f10:%s %s ===\n", env.Skill, a.Raw)
 
+	if env.NoHandover {
+		fmt.Fprintf(&b, "preamble: no arguments reached it, so it ran as for none and skipped the forward check. "+
+			"If the skill was given arguments, run `f10 preamble %s -- <the arguments>` as your first call "+
+			"and follow its text instead of this one.\n", env.Skill)
+	}
+
 	if a.Help || a.DryRun {
 		b.WriteString("preamble: nothing loaded, because --help and --dry-run load only what their mode file says.\n")
 
@@ -175,7 +188,7 @@ func Build(ctx context.Context, env Env) string {
 		case err == nil && code == 3:
 			b.WriteString("forward: checked - the task is here, so the skill runs in this session.\n")
 		default:
-			return failure(&b, env.Skill, "f10 forward "+a.Subject, errText(out, code, err), "nothing was loaded",
+			return failure(ctx, env, &b, "f10 forward "+a.Subject, errText(out, code, err), "nothing was loaded",
 				"check the task's workspace with `f10 status "+a.Subject+"`, then run the skill again")
 		}
 	}
@@ -188,7 +201,7 @@ func Build(ctx context.Context, env Env) string {
 	if ok {
 		sections = append(sections, conv...)
 	} else {
-		return failure(&b, env.Skill, "the conventions load", strings.Join(conv, "\n"), "nothing was loaded",
+		return failure(ctx, env, &b, "the conventions load", strings.Join(conv, "\n"), "nothing was loaded",
 			"run `f10 doctor` and check the plugin install")
 	}
 
@@ -204,8 +217,9 @@ func Build(ctx context.Context, env Env) string {
 
 		switch {
 		case err == nil && code == 0:
+			a.Lead = headerID(out)
 			if url := firstURL(out); url != "" {
-				_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "task", ids[0], url)
+				_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "task", cmpOr(a.Lead, ids[0]), url)
 			}
 
 			sections = append(sections, "=== f10 task (the fetch step's point 1, already run) ===\n"+out)
@@ -220,7 +234,7 @@ func Build(ctx context.Context, env Env) string {
 	if steps := StepsFor(ctx, env, a); len(steps) > 0 {
 		out, _, err := env.Run(ctx, env.Cwd, filepath.Join(env.Root, "bin", "f10-load-project.sh"), steps...)
 		if err != nil {
-			return failure(&b, env.Skill, "f10-load-project.sh "+strings.Join(steps, " "), err.Error(),
+			return failure(ctx, env, &b, "f10-load-project.sh "+strings.Join(steps, " "), err.Error(),
 				"the conventions were not loaded", "run `f10 doctor` and check the plugin install")
 		}
 
@@ -281,7 +295,7 @@ func shipSteps(ctx context.Context, env Env, a Args) []string {
 		steps = nil
 	case a.freeText():
 		steps = []string{"capture", "fetch", "investigate", "plan"}
-	case len(ids) > 0 && env.PlanExists != nil && env.PlanExists(ids[0]):
+	case len(ids) > 0 && env.PlanExists != nil && env.PlanExists(cmpOr(a.Lead, ids[0])):
 		steps = []string{"fetch"}
 	default:
 		steps = []string{"fetch", "investigate", "plan"}
@@ -448,16 +462,62 @@ func split(text string, limit, lines int) []string {
 	return parts
 }
 
-func failure(b *strings.Builder, skill, what, errMsg, state, next string) string {
-	fmt.Fprintf(b, "\nf10 · %s FAILED\n\n", skill)
+// failure is the failure block, and it marks the phase this session has
+// running as failed, so a driven agent that stops on it reads as failed, not
+// as a stall.
+func failure(ctx context.Context, env Env, b *strings.Builder, what, errMsg, stateRow, next string) string {
+	fmt.Fprintf(b, "\nf10 · %s FAILED\n\n", env.Skill)
 	fmt.Fprintf(b, "what failed     the skill's preamble: %s\n", what)
 	fmt.Fprintf(b, "error           %s\n", strings.TrimSpace(errMsg))
 	b.WriteString("completed       nothing\n")
-	fmt.Fprintf(b, "state           %s\n", state)
+	fmt.Fprintf(b, "state           %s\n", stateRow)
 	fmt.Fprintf(b, "next            %s\n\n", next)
 	b.WriteString("Print this block as the report and stop, as conventions/failure.md says.\n")
 
+	if phase := runningPhase(env); phase != "" {
+		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", phase, "failed")
+		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "note", "the skill's preamble: "+what+" failed", next)
+	}
+
 	return b.String()
+}
+
+// runningPhase is the phase this session's run has running, else "": a
+// session with nothing running has no run to mark.
+func runningPhase(env Env) string {
+	if env.StateDir == "" || env.Session == "" {
+		return ""
+	}
+
+	r, ok := state.LoadOrFresh(env.StateDir, env.Session)
+	if !ok {
+		return ""
+	}
+
+	for _, p := range state.Phases {
+		if r.Status(p) == "running" {
+			return p
+		}
+	}
+
+	return ""
+}
+
+// headerID is the id in the `# <ID>: <title>` line `f10 task read` opens
+// with, else "".
+func headerID(out string) string {
+	for line := range strings.SplitSeq(out, "\n") {
+		if rest, ok := strings.CutPrefix(line, "# "); ok {
+			id, _, found := strings.Cut(rest, ":")
+			if found && taskid.IsWord(id) {
+				return id
+			}
+
+			return ""
+		}
+	}
+
+	return ""
 }
 
 func errText(out string, code int, err error) string {
