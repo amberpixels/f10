@@ -27,12 +27,13 @@ const (
 	images   = "images"
 	demo     = "demo"
 	audits   = "audits"
+	explains = "explains"
 )
 
 // taskFileDirs is every dir of the root an agent writes to: the task files,
 // and the audit reports, which no task keys. Instructions and the driver stay
 // out: a worktree's agent never edits what every checkout's next run loads.
-var taskFileDirs = []string{plans, reviews, verdicts, spikes, handoffs, lore, images, demo, audits}
+var taskFileDirs = []string{plans, reviews, verdicts, spikes, handoffs, lore, images, demo, audits, explains}
 
 // ArchiveDir is the subdir of plans, findings and handoffs that a finished
 // or replaced file moves to.
@@ -109,6 +110,9 @@ func (r Root) Spikes() string { return r.join(spikes) }
 
 // Handoffs is the dir holding handoff files.
 func (r Root) Handoffs() string { return r.join(handoffs) }
+
+// Explains is the dir holding the record of each paced explain.
+func (r Root) Explains() string { return r.join(explains) }
 
 // Lore is the local lore store.
 func (r Root) Lore() string { return r.join(lore) }

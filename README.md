@@ -98,7 +98,7 @@ Around the chain:
 | `ci` | a red CI run triaged: fixed, rerun, or asked about |
 | `demo` | screenshots and a report of what the change does (`--hands-on`: a running app and a scenario) |
 | `handoff` | what the change leaves for whoever ships it |
-| `explain` | what a change was and is now, or what a thing is |
+| `explain` | what a change was and is now, or what a thing is; one beat at a time with `--paced` |
 | `catchup` | the branch on its base, conflicts settled, nothing pushed |
 | `audit` | a report on what shipped over a window, and tasks sized to it |
 | `standup` | your work since the last standup, by day and task |
@@ -145,6 +145,7 @@ Each term has a section in [docs/concepts.md](docs/concepts.md).
 - **Verdict file**: `<storage root>/verdicts/<TASK-ID or slug>/<n>.md`, one per judge run.
 - **Spike report**: `<storage root>/spikes/<TASK-ID>.md`, the answer a spike ships.
 - **Audit report**: `<storage root>/audits/<time>-<sha7>.md`, one per `/f10:audit`.
+- **Explain record**: `<storage root>/explains/<key>.md`, the beats and the questions of one `/f10:explain --paced`.
 - **Gap**: a decision only you can make, recorded in the plan with a default.
 - **Shipment**: what a ship run leaves, named by the flow's last step.
 

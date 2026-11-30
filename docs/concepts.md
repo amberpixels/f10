@@ -236,6 +236,13 @@ The audit report is `<storage root>/audits/<YYYY-MM-DD-HHMM>-<sha7>.md`, one per
 Its header records the sha the audit ran at.
 The next audit with no window starts from that sha.
 
+### Explain record
+
+The explain record is `<storage root>/explains/<key>.md`, one per `/f10:explain --paced`.
+It holds the beats the reader saw, in order, and each question with its answer under the beat it followed.
+The key is the task id, else a slug of the subject.
+The draft beside it, `<key>.draft.md`, holds the beats not yet shown while the run is going, and is deleted at the end.
+
 ### Gap
 
 A gap is a decision only you can make.
