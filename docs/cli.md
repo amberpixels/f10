@@ -130,7 +130,7 @@ A skill's preamble prints that output beside the conventions, so the agent's con
 `f10 preamble <skill>` is what a step-running skill's `` !`...` `` line runs, before the model sees the skill.
 It runs the forward check for plan, ship and ci.
 It prints the conventions and `f10 help --agent` once per session, which a `<session>.conventions` marker records.
-It also prints `modes/driven.md` under `--driven`, the task for plan and ship, and `f10-load-project.sh` with every step the skill runs first.
+It also prints `modes/driven.md` under `--driven`, `modes/paced.md` for explain under `--paced`, the task for plan and ship, and `f10-load-project.sh` with every step the skill runs first.
 The preamble writes little run state itself.
 It records the task and its url once read, and sets `plan running` for plan given a task.
 It clears the state after a forward.

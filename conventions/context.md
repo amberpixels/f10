@@ -27,7 +27,7 @@ f10 is generic, and everything project-specific lives under `.f10/instructions/`
 - **Other files** under the storage root are keyed the same way, each defined by its step:
   - findings in `reviews/<TASK-ID>/<round>.md`
   - verdicts in `verdicts/<task id or idea slug>/<n>.md`
-  - `spikes/`, `handoffs/` and `audits/`
+  - `spikes/`, `handoffs/`, `audits/` and `explains/`
 
 ## Reading the project load
 

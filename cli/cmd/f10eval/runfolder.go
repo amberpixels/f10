@@ -10,21 +10,22 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/lab"
 )
 
 // The run folder sits beside its report and keeps what the run saw, did and
-// left. docs/evals.md owns the layout, because the report page reads it.
+// left. docs/evals.md owns the layout, and lab owns reading it.
 const (
-	transcriptFile = "transcript.jsonl"
-	timesFile      = "transcript.times"
-	diffFile       = "diff.patch"
-	beforeDir      = "before"
-	afterDir       = "after"
-	inputsDir      = "inputs"
+	transcriptFile = lab.TranscriptFile
+	timesFile      = lab.TimesFile
+	diffFile       = lab.DiffFile
+	beforeDir      = lab.BeforeDir
+	afterDir       = lab.AfterDir
+	inputsDir      = lab.InputsDir
 )
 
 // A transcript is the stream as claude printed it, every turn of a run.
@@ -309,33 +310,25 @@ func copyFile(src, dst string) error {
 }
 
 // readTranscript is a run folder's events, each with its arrival in
-// milliseconds. A missing or short times file leaves the times at 0.
+// milliseconds. A line that is no event is skipped.
 func readTranscript(dir string) ([]event, []int64, error) {
-	body, err := os.ReadFile(filepath.Join(dir, transcriptFile))
+	lines, err := lab.ReadTranscript(dir)
 	if err != nil {
 		return nil, nil, err
 	}
-
-	times, _ := os.ReadFile(filepath.Join(dir, timesFile))
-	ms := strings.Fields(string(times))
 
 	var (
 		events []event
 		at     []int64
 	)
 
-	for i, line := range strings.Split(strings.TrimRight(string(body), "\n"), "\n") {
+	for _, l := range lines {
 		var e event
-		if line == "" || json.Unmarshal([]byte(line), &e) != nil {
+		if l.Text == "" || json.Unmarshal([]byte(l.Text), &e) != nil {
 			continue
 		}
 
-		var t int64
-		if i < len(ms) {
-			t, _ = strconv.ParseInt(ms[i], 10, 64)
-		}
-
-		events, at = append(events, e), append(at, t)
+		events, at = append(events, e), append(at, l.AtMS)
 	}
 
 	return events, at, nil

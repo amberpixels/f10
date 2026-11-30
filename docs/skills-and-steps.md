@@ -13,7 +13,7 @@ A skill cannot be extended.
 |---|---|
 | The argument: flags to strip, the no-argument default, which steps to run and in what order | Role, input, output, the procedure |
 | Context loading (its preamble line, `f10 preamble <skill>`, which runs `f10-load-project.sh <steps>` and the conventions) | What the step produces, and nothing else |
-| Modes: `--help`, `--dry-run`, `--driven`, forward | How the step behaves in a pipeline or a mode, where it differs |
+| Modes: `--help`, `--dry-run`, `--driven`, `--paced`, forward | How the step behaves in a pipeline or a mode, where it differs |
 | Authorization: what running this skill permits (a push, a PR, a merge commit) or must ask for | That an action is outward-facing and needs the run's authorization |
 | The session: stay in the discussion, offer the next `/f10:*` skill, never roll on into another | What counts as failure, and which ends are normal |
 | The `description` frontmatter, which routes the invocation before any step is loaded | |

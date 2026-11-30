@@ -62,8 +62,11 @@ func newEnv(t *testing.T, f *fake, skill, args string) Env {
 		t.Fatal(err)
 	}
 
-	if err := os.WriteFile(filepath.Join(root, "modes", "driven.md"), []byte("# Mode · driven\n"), 0o600); err != nil {
-		t.Fatal(err)
+	for _, mode := range []string{"driven", "paced"} {
+		body := []byte("# Mode · " + mode + "\n")
+		if err := os.WriteFile(filepath.Join(root, "modes", mode+".md"), body, 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	return Env{
@@ -292,6 +295,27 @@ func TestPlanLoadsEverythingOnce(t *testing.T) {
 
 	if out := Build(context.Background(), env); strings.Contains(out, "conventions (static)") {
 		t.Errorf("conventions loaded twice:\n%s", out)
+	}
+}
+
+// --paced loads its mode for explain alone, and never reads as the subject.
+func TestPacedLoadsItsModeForExplain(t *testing.T) {
+	if a := ParseArgs("--paced steps/explain.md"); !a.Paced || a.Subject != "steps/explain.md" {
+		t.Fatalf("parsed %+v", a)
+	}
+
+	for _, c := range []struct {
+		skill, args string
+		want        bool
+	}{
+		{"explain", "--paced grace period", true},
+		{"explain", "grace period", false},
+		{"review", "--paced", false},
+	} {
+		out := Build(context.Background(), newEnv(t, &fake{}, c.skill, c.args))
+		if got := strings.Contains(out, "# Mode · paced"); got != c.want {
+			t.Errorf("/f10:%s %s loaded the paced mode: %v, want %v\n%s", c.skill, c.args, got, c.want, out)
+		}
 	}
 }
 
