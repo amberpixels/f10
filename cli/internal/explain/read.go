@@ -9,6 +9,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/lipgloss"
 )
@@ -17,11 +18,18 @@ import (
 // session to fork, so it can show beats but answer nothing.
 var ErrNoSession = errors.New("questions need the explain session, and this viewer was opened without one")
 
+// AskTimeout bounds one question, because a fork re-reads the explain
+// session's whole context and a stalled one would hold the reader forever.
+const AskTimeout = 5 * time.Minute
+
 // Read shows the draft one beat at a time: Enter (or `.`) shows the next
 // one with no model call, `q` ends, and any other line is a question for
-// asker, whose reply rewrites the unread beats on disk. Every ending, ctx's
-// included, writes the record and deletes the draft.
-func Read(ctx context.Context, in io.Reader, w io.Writer, draft string, asker Asker) error {
+// asker, whose reply rewrites the unread beats on disk. An interrupt while
+// a question waits cancels only that question; at the prompt it ends the
+// read. Every ending, ctx's included, writes the record and deletes the draft.
+func Read(
+	ctx context.Context, in io.Reader, w io.Writer, draft string, asker Asker, interrupts <-chan os.Signal,
+) error {
 	text, err := os.ReadFile(draft)
 	if err != nil {
 		return fmt.Errorf("reading the draft: %w", err)
@@ -37,7 +45,7 @@ func Read(ctx context.Context, in io.Reader, w io.Writer, draft string, asker As
 	}
 
 	v := newView(w)
-	r := reader{d: d, draft: draft, v: v, asker: asker}
+	r := reader{d: d, draft: draft, v: v, asker: asker, interrupts: interrupts}
 
 	v.intro(d)
 	r.next()
@@ -54,6 +62,10 @@ func Read(ctx context.Context, in io.Reader, w io.Writer, draft string, asker As
 
 		select {
 		case <-ctx.Done():
+			fmt.Fprintln(w)
+
+			return r.finish()
+		case <-interrupts:
 			fmt.Fprintln(w)
 
 			return r.finish()
@@ -105,11 +117,12 @@ func readLines(in io.Reader) <-chan string {
 }
 
 type reader struct {
-	d     Draft
-	draft string
-	v     view
-	asker Asker
-	shown []Shown
+	d          Draft
+	draft      string
+	v          view
+	asker      Asker
+	interrupts <-chan os.Signal
+	shown      []Shown
 }
 
 func (r *reader) done() bool { return len(r.shown) == len(r.d.Beats) }
@@ -131,7 +144,7 @@ func (r *reader) ask(ctx context.Context, question string) {
 
 	n := len(r.shown)
 
-	reply, err := r.asker.Ask(ctx, Question{
+	reply, err := r.askOnce(ctx, Question{
 		Text: question, Title: r.d.Title, Shown: r.shown, Unread: r.d.Beats[n:],
 	})
 	if err != nil {
@@ -153,6 +166,39 @@ func (r *reader) ask(ctx context.Context, question string) {
 	// the draft on disk follows, so a viewer that dies here loses no rewrite
 	if err := os.WriteFile(r.draft, []byte(r.d.Render()), 0o600); err != nil {
 		r.v.failed(fmt.Errorf("saving the rewritten beats: %w", err))
+	}
+}
+
+// askOnce runs one question under AskTimeout, and an interrupt cancels it
+// alone, so a stalled fork costs the question, not the unread beats.
+func (r *reader) askOnce(ctx context.Context, q Question) (Reply, error) {
+	qctx, cancel := context.WithTimeout(ctx, AskTimeout)
+	defer cancel()
+
+	type result struct {
+		reply Reply
+		err   error
+	}
+
+	done := make(chan result, 1)
+
+	go func() {
+		reply, err := r.asker.Ask(qctx, q)
+		done <- result{reply, err}
+	}()
+
+	select {
+	case res := <-done:
+		if errors.Is(qctx.Err(), context.DeadlineExceeded) {
+			return Reply{}, fmt.Errorf("no answer within %s; the question was dropped", AskTimeout)
+		}
+
+		return res.reply, res.err
+	case <-r.interrupts:
+		cancel()
+		<-done
+
+		return Reply{}, errors.New("question cancelled")
 	}
 }
 

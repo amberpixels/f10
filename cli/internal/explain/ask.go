@@ -42,7 +42,8 @@ const replySchema = `{"type":"object","properties":{` +
 
 // Fork answers through a fork of the explain session, so the answer has the
 // codebase context that session gathered and the session itself is left as
-// it was. Its tools are read-only, because the viewer alone writes the draft.
+// it was. Its tools are read-only (ForkArgs), because the viewer alone
+// writes the draft.
 type Fork struct {
 	Session string
 	Dir     string
@@ -50,13 +51,7 @@ type Fork struct {
 
 // Ask runs one headless turn on the fork.
 func (f Fork) Ask(ctx context.Context, q Question) (Reply, error) {
-	// the prompt goes on stdin: as an argument, --allowedTools would take it
-	// for one more tool name
-	res, err := shell.CaptureInput(ctx, f.Dir, Prompt(q), "claude", "-p",
-		"--resume", f.Session, "--fork-session",
-		"--output-format", "json",
-		"--json-schema", replySchema,
-		"--allowedTools", "Read,Grep,Glob")
+	res, err := shell.CaptureInput(ctx, f.Dir, Prompt(q), "claude", ForkArgs(f.Session)...)
 	if err != nil {
 		return Reply{}, err
 	}
@@ -67,6 +62,20 @@ func (f Fork) Ask(ctx context.Context, q Question) (Reply, error) {
 
 	return ParseResult(res.Stdout)
 }
+
+// ForkArgs is the fork's command line. --tools removes every other tool,
+// since --allowedTools alone only pre-approves these three and a permissive
+// default mode would still let the fork edit. The prompt goes on stdin,
+// because both flags are variadic and would read it as one more tool name.
+func ForkArgs(session string) []string {
+	return []string{
+		"-p", "--resume", session, "--fork-session",
+		"--output-format", "json", "--json-schema", replySchema,
+		"--tools", readOnlyTools, "--allowedTools", readOnlyTools,
+	}
+}
+
+const readOnlyTools = "Read,Grep,Glob"
 
 // Prompt is the fork's turn: the question, the beats as the reader has them,
 // and paced mode's rule for what a question does to the unread rest.

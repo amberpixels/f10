@@ -110,7 +110,7 @@ func TestReadQuestionRewritesUnread(t *testing.T) {
 	asker := &fakeAsker{reply: explain.Reply{Answer: "Because of rate limits.", Beats: []string{"New second beat."}}}
 
 	var out bytes.Buffer
-	if err := explain.Read(t.Context(), strings.NewReader("why?\n\n\n"), &out, draft, asker); err != nil {
+	if err := explain.Read(t.Context(), strings.NewReader("why?\n\n\n"), &out, draft, asker, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -141,7 +141,7 @@ func TestReadQuitEarlyAndFailedAsk(t *testing.T) {
 	asker := &fakeAsker{err: errors.New("claude exited 1")}
 
 	var out bytes.Buffer
-	if err := explain.Read(t.Context(), strings.NewReader("what?\nq\n"), &out, draft, asker); err != nil {
+	if err := explain.Read(t.Context(), strings.NewReader("what?\nq\n"), &out, draft, asker, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -165,7 +165,7 @@ func TestReadWithoutSession(t *testing.T) {
 
 	var out bytes.Buffer
 	// EOF ends the read like q does
-	if err := explain.Read(t.Context(), strings.NewReader("why?\n"), &out, draft, nil); err != nil {
+	if err := explain.Read(t.Context(), strings.NewReader("why?\n"), &out, draft, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -243,4 +243,64 @@ func read(t *testing.T, path string) string {
 	}
 
 	return string(b)
+}
+
+// The fork must not get Edit, Write or Bash: --tools removes them, where
+// --allowedTools alone would only pre-approve the read-only three.
+func TestForkArgsAreReadOnly(t *testing.T) {
+	t.Parallel()
+
+	args := explain.ForkArgs("sid")
+
+	var tools string
+
+	for i, a := range args {
+		if a == "--tools" && i+1 < len(args) {
+			tools = args[i+1]
+		}
+	}
+
+	if tools != "Read,Grep,Glob" {
+		t.Fatalf("--tools %q in %q", tools, args)
+	}
+}
+
+type blockingAsker struct{ started chan struct{} }
+
+func (b blockingAsker) Ask(ctx context.Context, _ explain.Question) (explain.Reply, error) {
+	close(b.started)
+	<-ctx.Done()
+
+	return explain.Reply{}, ctx.Err()
+}
+
+// An interrupt while a question waits drops the question and keeps the beats.
+func TestInterruptCancelsOnlyTheQuestion(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	draft := filepath.Join(dir, "x.draft.md")
+	write(t, draft, sample)
+
+	asker := blockingAsker{started: make(chan struct{})}
+	interrupts := make(chan os.Signal, 1)
+
+	go func() {
+		<-asker.started
+		interrupts <- os.Interrupt
+	}()
+
+	var out bytes.Buffer
+	if err := explain.Read(t.Context(), strings.NewReader("why?\n\n\n\n"), &out, draft, asker, interrupts); err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(out.String(), "question cancelled") {
+		t.Fatalf("screen:\n%s", out.String())
+	}
+
+	record := read(t, filepath.Join(dir, "x.md"))
+	if !strings.Contains(record, "The backoff is fixed.") || strings.Contains(record, "> Q:") {
+		t.Fatalf("record %q", record)
+	}
 }

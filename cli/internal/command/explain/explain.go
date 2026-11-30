@@ -127,9 +127,15 @@ func runRead(ctx context.Context, cmd *cli.Command) error {
 		asker = explain.Fork{Session: sid, Dir: dir}
 	}
 
-	// Ctrl+C and a closed popup still write the record
-	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	// Ctrl+C cancels a waiting question, else ends the read; a closed popup
+	// ends it too, and every ending writes the record
+	interrupts := make(chan os.Signal, 1)
+	signal.Notify(interrupts, os.Interrupt)
+
+	defer signal.Stop(interrupts)
+
+	ctx, stop := signal.NotifyContext(ctx, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 
-	return explain.Read(ctx, os.Stdin, cmd.Writer, draft, asker)
+	return explain.Read(ctx, os.Stdin, cmd.Writer, draft, asker, interrupts)
 }
