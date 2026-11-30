@@ -49,6 +49,24 @@ describe("palette", () => {
     expect(key({ key: "p" })).toBe(false);
   });
 
+  it("moves down on Ctrl+N and back up on Ctrl+P", async () => {
+    const el = document.createElement("div");
+    render(<Palette paths={paths} onOpen={() => {}} onClose={() => {}} />, el);
+    const input = el.querySelector("input")!;
+    const tick = () => new Promise((r) => setTimeout(r, 20));
+    const press = async (key: string) => {
+      input.dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey: true }));
+      await tick();
+    };
+    const at = () => el.querySelector("li.at")?.textContent;
+    await tick();
+    await press("n");
+    await press("n");
+    expect(at()).toBe(paths[2]);
+    await press("p");
+    expect(at()).toBe(paths[1]);
+  });
+
   it("opens the best match on Enter", () => {
     const el = document.createElement("div");
     const onOpen = vi.fn();

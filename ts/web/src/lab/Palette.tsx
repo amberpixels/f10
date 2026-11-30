@@ -23,9 +23,10 @@ export function Palette({ paths, onOpen, onClose }: Props) {
   useEffect(() => input.current?.focus(), []);
   useEffect(() => setAt(0), [q]);
 
+  // with the palette open, Ctrl+N and Ctrl+P move through it, as in an editor
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "ArrowDown" || (e.key === "n" && e.ctrlKey)) setAt((i) => Math.min(i + 1, hits.length - 1));
-    else if (e.key === "ArrowUp" || (e.key === "p" && e.ctrlKey && !isPaletteKey(e))) setAt((i) => Math.max(i - 1, 0));
+    else if (e.key === "ArrowUp" || (e.key === "p" && e.ctrlKey)) setAt((i) => Math.max(i - 1, 0));
     else if (e.key === "Enter" && hits[at]) onOpen(hits[at].path);
     else if (e.key === "Escape") onClose();
     else return;
