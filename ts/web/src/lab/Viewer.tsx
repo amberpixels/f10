@@ -92,7 +92,9 @@ export function Viewer({ run, file, mode, line }: Props) {
       diffStyle: mode,
       themeType: "system",
       theme: viewerThemes,
-      expandUnchanged: false,
+      // a line the address names may sit in a folded region, which scrolling
+      // reaches only as the fold, so a view opened at a line starts unfolded
+      expandUnchanged: line !== undefined,
       overflow: "scroll",
     });
     v.setup(ref.current!);
@@ -103,7 +105,7 @@ export function Viewer({ run, file, mode, line }: Props) {
       v.cleanUp();
       view.current = undefined;
     };
-  }, [s, mode]);
+  }, [s, mode, line !== undefined]);
 
   useEffect(() => {
     const v = view.current;
