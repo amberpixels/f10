@@ -16,9 +16,10 @@ import (
 // fail on it, else they do not test the rule it breaks.
 type Mutant struct {
 	Why     string `json:"why"`
-	File    string `json:"file"` // relative to the plugin root
+	File    string `json:"file"` // relative to the plugin root, inside one of pluginDirs
 	Find    string `json:"find"`
 	Replace string `json:"replace"`
+	Check   string `json:"check"` // the scenario check that should fail on it
 }
 
 // mutantsFile sits beside scenario.json, because a mutant names plugin text,
@@ -69,10 +70,17 @@ func (m Mutant) check(name string) error {
 		return fmt.Errorf("mutant %s: no file", name)
 	case !filepath.IsLocal(m.File):
 		return fmt.Errorf("mutant %s: file %q is outside the plugin", name, m.File)
+	case !slices.Contains(pluginDirs, strings.SplitN(filepath.ToSlash(m.File), "/", 2)[0]):
+		// a run copies only pluginDirs, so any other file would go stale only
+		// after the build and the f10 arm had spent
+		return fmt.Errorf("mutant %s: file %q is in none of the plugin dirs a run copies (%s)",
+			name, m.File, strings.Join(pluginDirs, ", "))
 	case m.Find == "":
 		return fmt.Errorf("mutant %s: no find", name)
 	case m.Find == m.Replace:
 		return fmt.Errorf("mutant %s: find and replace are the same, so it changes nothing", name)
+	case m.Check == "":
+		return fmt.Errorf("mutant %s: no check, the one that should fail on it", name)
 	}
 
 	return nil

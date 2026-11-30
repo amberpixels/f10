@@ -512,6 +512,12 @@ func loadScenarios(dir, only string) ([]Scenario, error) {
 			return nil, fmt.Errorf("%s: %w", e.Name(), err)
 		}
 
+		for _, name := range sortedMutants(s.Mutants) {
+			if c := s.Mutants[name].Check; !slices.Contains(s.Checks, c) {
+				return nil, fmt.Errorf("%s: mutant %s: check %q is not one the scenario runs", e.Name(), name, c)
+			}
+		}
+
 		list = append(list, s)
 	}
 

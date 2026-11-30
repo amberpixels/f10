@@ -310,7 +310,7 @@ func armsMain(ctx context.Context, w io.Writer, root string, args []string) erro
 		return err
 	}
 
-	err = execute(ctx, root, o, out, b, plan, func(reps []Report) { writeArmsTable(w, newStyles(w), reps) })
+	err = execute(ctx, root, o, out, b, plan, func(reps []Report) { writeArmsTable(w, newStyles(w), reps, s.Mutants) })
 
 	return err
 }
@@ -387,8 +387,9 @@ func f10Only(row string) bool {
 }
 
 // writeArmsTable prints a column per arm, each other one marked against the
-// f10 column by compare's rules. Mutant columns follow f10, in run order.
-func writeArmsTable(w io.Writer, st *styles, runs []Report) {
+// f10 column by compare's rules. Mutant columns follow f10, in run order, and
+// mutants names the check each one targets.
+func writeArmsTable(w io.Writer, st *styles, runs []Report, mutants map[string]Mutant) {
 	byArm := map[string][]Report{}
 	order := slices.Clone(armOrder)
 
@@ -404,14 +405,17 @@ func writeArmsTable(w io.Writer, st *styles, runs []Report) {
 		cols  []string
 		sides [][]Report
 		plain bool
-		mut   bool
+		muts  []string
 	)
 
 	for _, a := range order {
 		if len(byArm[a]) > 0 {
 			cols, sides = append(cols, a), append(sides, byArm[a])
-			_, isMutant := mutantOf(a)
-			plain, mut = plain || plainArm(a), mut || isMutant
+			plain = plain || plainArm(a)
+
+			if name, ok := mutantOf(a); ok {
+				muts = append(muts, name)
+			}
 		}
 	}
 
@@ -435,9 +439,12 @@ func writeArmsTable(w io.Writer, st *styles, runs []Report) {
 		fmt.Fprintln(w, "the pass row counts the outcome checks alone, on every arm")
 	}
 
-	if mut {
-		fmt.Fprintln(w, "each mutant against f10: worse on a check or pass means the scenario caught")
-		fmt.Fprintln(w, "the planted defect, and the same as f10 means it did not")
+	// only the targeted check row decides a catch: pass also moves with
+	// noisy checks such as the rubric
+	for _, name := range muts {
+		if c := mutants[name].Check; c != "" {
+			fmt.Fprintf(w, "%s%s is caught when its check %s row is worse than f10\n", mutantArm, name, c)
+		}
 	}
 
 	var leaks []string

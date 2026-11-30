@@ -337,7 +337,7 @@ func TestArmsTable(t *testing.T) {
 	}
 
 	var b bytes.Buffer
-	writeArmsTable(&b, &styles{}, runs)
+	writeArmsTable(&b, &styles{}, runs, nil)
 	out := b.String()
 
 	for _, want := range []struct{ row, text string }{
@@ -380,7 +380,7 @@ func TestArmsTablePassCountsOutcomes(t *testing.T) {
 	}
 
 	var b bytes.Buffer
-	writeArmsTable(&b, &styles{}, runs)
+	writeArmsTable(&b, &styles{}, runs, nil)
 
 	if r := strings.Fields(row(b.String(), "pass")); !slices.Equal(r, []string{"pass", "3/3", "3/3"}) {
 		t.Errorf("pass row %q, want 3/3 on both arms and no mark", r)

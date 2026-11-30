@@ -1,8 +1,9 @@
 {
   "no-split": {
-    "why": "drops the rule that pieces which each ship on their own become a parent plus a subtask per piece; the captured check (a parent and four subtasks) should fail without it",
+    "why": "drops the capture step's decision rule that pieces which each ship on their own become a parent plus a subtask per piece; the split mechanics later in the step stay, so it measures whether the rule itself is load-bearing. Measured on opus:high, opus:medium and haiku (3 runs each): captured still passed 3/3, because this prompt names the four pieces as each shippable on their own",
     "file": "steps/capture.md",
     "find": "\n   Pieces that each ship on their own become a **parent** plus one **subtask** per piece, unless the user asks for one task.",
-    "replace": ""
+    "replace": "",
+    "check": "captured"
   }
 }

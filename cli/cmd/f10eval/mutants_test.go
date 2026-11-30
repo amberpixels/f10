@@ -26,7 +26,7 @@ func writeFile(t *testing.T, path, body string) {
 func TestLoadMutantsChecksFields(t *testing.T) {
 	t.Parallel()
 
-	ok := `"why":"w","file":"steps/a.md","find":"x","replace":""`
+	ok := `"why":"w","file":"steps/a.md","find":"x","replace":"","check":"captured"`
 
 	for name, c := range map[string]struct {
 		body string
@@ -34,16 +34,20 @@ func TestLoadMutantsChecksFields(t *testing.T) {
 	}{
 		"valid":         {`{"no-split":{` + ok + `}}`, ""},
 		"bad name":      {`{"No_Split":{` + ok + `}}`, "must be lower-kebab"},
-		"no why":        {`{"m":{"file":"a","find":"x"}}`, "mutant m: no why"},
+		"no why":        {`{"m":{"file":"steps/a","find":"x"}}`, "mutant m: no why"},
 		"no file":       {`{"m":{"why":"w","find":"x"}}`, "mutant m: no file"},
-		"no find":       {`{"m":{"why":"w","file":"a"}}`, "mutant m: no find"},
-		"same":          {`{"m":{"why":"w","file":"a","find":"x","replace":"x"}}`, "changes nothing"},
+		"no find":       {`{"m":{"why":"w","file":"steps/a"}}`, "mutant m: no find"},
+		"same":          {`{"m":{"why":"w","file":"steps/a","find":"x","replace":"x"}}`, "changes nothing"},
 		"outside":       {`{"m":{"why":"w","file":"../a","find":"x"}}`, "outside the plugin"},
 		"absolute":      {`{"m":{"why":"w","file":"/etc/a","find":"x"}}`, "outside the plugin"},
+		"not copied":    {`{"m":{"why":"w","file":"cli/go.mod","find":"x","check":"captured"}}`, "in none of the plugin dirs"},
+		"no check":      {`{"m":{"why":"w","file":"steps/a","find":"x"}}`, "mutant m: no check"},
+		"unknown check": {`{"m":{"why":"w","file":"steps/a","find":"x","check":"rubric"}}`, `check "rubric" is not one the scenario runs`},
 		"not an object": {`[]`, "mutants.json"},
 	} {
 		dir := t.TempDir()
-		writeFile(t, filepath.Join(dir, "s", "scenario.json"), `{"prompt":"p"}`)
+		writeFile(t, filepath.Join(dir, "s", "scenario.json"),
+			`{"prompt":"p","checks":["captured"],"captured":{"tasks":1}}`)
 		writeFile(t, filepath.Join(dir, "s", mutantsFile), c.body)
 
 		list, err := loadScenarios(dir, "")
@@ -191,9 +195,10 @@ func TestArmsWithMutantsOnly(t *testing.T) {
 
 	log := fakeClaude(t, "")
 	root := turnsRoot(t)
-	writeFile(t, filepath.Join(root, "evals", "scenarios", "s", "scenario.json"), `{"prompt":"p"}`)
+	writeFile(t, filepath.Join(root, "evals", "scenarios", "s", "scenario.json"),
+		`{"prompt":"p","checks":["rubric"],"rubric":{"lines":["a"],"reply":true}}`)
 	writeFile(t, filepath.Join(root, "evals", "scenarios", "s", mutantsFile),
-		`{"m":{"why":"w","file":"steps/capture.md","find":"gone"}}`)
+		`{"m":{"why":"w","file":"steps/capture.md","find":"gone","check":"rubric"}}`)
 	writeFile(t, filepath.Join(root, "steps", "capture.md"), "here\n")
 
 	err = armsMain(t.Context(), &bytes.Buffer{}, root, []string{"-scenario", "s"})
@@ -220,14 +225,14 @@ func TestArmsTableMutantColumn(t *testing.T) {
 	}
 
 	var b bytes.Buffer
-	writeArmsTable(&b, &styles{}, runs)
+	writeArmsTable(&b, &styles{}, runs, map[string]Mutant{"no-split": {Check: "captured"}})
 	out := b.String()
 
 	if head := strings.Fields(row(out, "f10")); len(head) < 2 || head[0] != "f10" || head[1] != "mutant:no-split" {
 		t.Errorf("header %q, want f10 before the mutant", head)
 	}
 
-	if !strings.Contains(out, "worse on a check or pass means the scenario caught") ||
+	if !strings.Contains(out, "mutant:no-split is caught when its check captured row is worse than f10") ||
 		strings.Contains(out, "each plain arm") {
 		t.Errorf("want the mutant reading and no plain-arm line:\n%s", out)
 	}
