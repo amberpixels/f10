@@ -388,6 +388,42 @@ func TestWaitReportsAReaderThatDied(t *testing.T) {
 	}
 }
 
+func TestWaitRidesOutAFailedPaneCheck(t *testing.T) {
+	t.Parallel()
+
+	draft := filepath.Join(t.TempDir(), "FT-1.draft.md")
+	write(t, draft, sample)
+
+	checks := 0
+	flaky := func(context.Context) (bool, error) {
+		checks++
+		if checks == explain.PaneMisses {
+			// one good answer between failures resets the count
+			return true, nil
+		}
+
+		if checks == 2*explain.PaneMisses-1 {
+			if err := os.Remove(draft); err != nil {
+				t.Error(err)
+			}
+		}
+
+		return false, errors.New("herdr pane get: timeout")
+	}
+
+	if _, err := explain.Wait(t.Context(), draft, flaky, time.Millisecond); err != nil {
+		t.Fatalf("a read still going ended on failed checks: %v", err)
+	}
+
+	write(t, draft, sample)
+
+	down := func(context.Context) (bool, error) { return false, errors.New("socket gone") }
+	if _, err := explain.Wait(t.Context(), draft, down, time.Millisecond); err == nil ||
+		!strings.Contains(err.Error(), "socket gone") {
+		t.Fatalf("err %v, want the pane check's error after %d misses", err, explain.PaneMisses)
+	}
+}
+
 func TestWaitStopsOnCancel(t *testing.T) {
 	t.Parallel()
 

@@ -43,15 +43,16 @@ It runs `f10 explain read`, which shows a beat per Enter.
 It sends a question to a fork of this session and rewrites the unread beats from the answer.
 At the end it writes the record as **The end** says, and the background command exits.
 
-- **The first line**: the command prints one line once the pane is open.
-  Print it and end the turn, because the pane owns the run from here.
+- **Starting it**: a background command returns at once, with none of its output yet.
+  Print one line, `reading beside the chat: Enter next, a question asks, q closes`, and end the turn, because the pane owns the run from here.
   A reply in chat while the pane is open is a normal conversation, so a `.`, `q` or question typed in chat does not go to the pane.
-- **Exit 0** prints `record: <path>` once the pane closes.
-  Read the record, then report as **The settled note** says.
-- **Exit 1** means the pane closed without writing a record, or the wait was stopped.
-  Print the error line it gave, which names the draft when one is left.
-- **Exit 3**: there is no Herdr here, or it refused the pane.
-  Deliver the beats in chat, as the rest of this file says.
+- **The command's end** wakes the session with its exit code and output.
+  - **Exit 0** prints `record: <path>` once the pane closes.
+    Read the record, then report as **The settled note** says.
+  - **Exit 1** means the pane closed without writing a record, or the wait was stopped.
+    Print the error line it gave, which names the draft when one is left.
+  - **Exit 3** comes within a second or so: there is no Herdr here, or it refused the pane, so nothing opened.
+    Say so in one line, then deliver the beats in chat from the first one, as the rest of this file says.
 
 A host with no background commands runs the command without `--wait` and ends the turn.
 The settled note then waits for the next reply, which reads the record first.

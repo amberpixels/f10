@@ -10,6 +10,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/fsx"
 )
 
+// PaneMisses is how many pane checks in a row may fail before Wait gives
+// up, because one slow Herdr answer must not end a read still going.
+const PaneMisses = 5
+
 // ErrReaderGone is a reader whose pane closed with the draft still on disk:
 // it died before Finish, so no record was written.
 var ErrReaderGone = errors.New("the reader closed without writing a record")
@@ -34,18 +38,25 @@ func Wait(
 	tick := time.NewTicker(every)
 	defer tick.Stop()
 
+	misses := 0
+
 	for {
 		if !fsx.Exists(draft) {
 			return record, nil
 		}
 
 		open, err := paneOpen(ctx)
-		if err != nil {
-			return "", fmt.Errorf("checking the reader's pane: %w", err)
-		}
 
-		if !open && fsx.Exists(draft) {
+		switch {
+		case err != nil:
+			misses++
+			if misses >= PaneMisses {
+				return "", fmt.Errorf("checking the reader's pane: %w", err)
+			}
+		case !open && fsx.Exists(draft):
 			return "", fmt.Errorf("%w; the draft is still at %s", ErrReaderGone, draft)
+		default:
+			misses = 0
 		}
 
 		select {

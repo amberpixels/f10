@@ -12,7 +12,7 @@ argument-hint: "<PR | task-id | this branch | concept | symbol> [--paced]"
 - `--dry-run`: follow `${CLAUDE_PLUGIN_ROOT}/modes/dry-run.md` instead of running anything, and stop.
   It reports which steps the rest of the argument would run.
 - `--paced`: follow `${CLAUDE_PLUGIN_ROOT}/modes/paced.md`, which shows the explanation one beat at a time.
-  It uses a Herdr popup when it can, else one beat per turn, and everything below still runs.
+  It reads in a Herdr pane beside the chat when it can, else one beat per turn, and everything below still runs.
 - `<subject>`: a change or a concept, path or symbol; the step's **Route** paragraph reads it.
 - No argument: the current branch against its base.
   Say in one line which branch and base you took, then start.

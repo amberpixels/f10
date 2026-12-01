@@ -1,4 +1,4 @@
-// Package explain is the f10 explain noun: the popup reader of a paced
+// Package explain is the f10 explain noun: the reader pane of a paced
 // explain (modes/paced.md), and the call that opens it in Herdr and waits.
 package explain
 
@@ -35,7 +35,7 @@ func Command() *cli.Command {
 		Name:     "explain",
 		Hidden:   true,
 		Category: command.Plumbing,
-		Usage:    "read a paced explain's draft in a Herdr popup, one beat per Enter",
+		Usage:    "read a paced explain's draft in a Herdr pane, one beat per Enter",
 		Commands: []*cli.Command{
 			{
 				Name:      "open",
@@ -120,7 +120,7 @@ func runOpen(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if target != "" && pane != "" {
-		resize(ctx, dir, pane)
+		resize(ctx, dir, target)
 	}
 
 	fmt.Fprintln(cmd.Writer, "reading beside the chat: Enter next, a question asks, q closes")
@@ -152,10 +152,11 @@ func runOpen(ctx context.Context, cmd *cli.Command) error {
 // F10_EXPLAIN_WIDTH overrides it.
 const DefaultWidth = 45
 
-// resize moves the split's border from Herdr's fixed half to the reader's
-// width. A failed resize leaves the half, because the reader works at any
-// width.
-func resize(ctx context.Context, dir, pane string) {
+// resize moves the border between the agent's pane and the reader from
+// Herdr's fixed half to the reader's width. It resizes the agent's pane,
+// because the reader's right edge may be an outer split when the agent's
+// pane had a neighbour there. A failed resize leaves the half.
+func resize(ctx context.Context, dir, agent string) {
 	width := DefaultWidth
 	if n, err := strconv.Atoi(os.Getenv("F10_EXPLAIN_WIDTH")); err == nil && n >= 20 && n <= 80 {
 		width = n
@@ -165,13 +166,19 @@ func resize(ctx context.Context, dir, pane string) {
 		return
 	}
 
-	// moving the reader's left border right shrinks it
-	direction, amount := "right", float64(50-width)/100
+	direction, amount := ResizeFor(width)
+	_ = agents.ResizePane(ctx, dir, agent, direction, amount)
+}
+
+// ResizeFor is the move that takes a reader on the right from half the
+// split to width percent: the border moves right to narrow it.
+func ResizeFor(width int) (string, float64) {
+	amount := float64(50-width) / 100
 	if amount < 0 {
-		direction, amount = "left", -amount
+		return "left", -amount
 	}
 
-	_ = agents.ResizePane(ctx, dir, pane, direction, amount)
+	return "right", amount
 }
 
 func runRead(ctx context.Context, cmd *cli.Command) error {
@@ -191,7 +198,7 @@ func runRead(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	// Ctrl+C cancels a waiting question, else it ends the read. A closed
-	// popup ends it too. Every ending writes the record.
+	// pane ends it too. Every ending writes the record.
 	interrupts := make(chan os.Signal, 1)
 	signal.Notify(interrupts, os.Interrupt)
 
