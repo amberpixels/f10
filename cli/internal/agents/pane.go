@@ -6,7 +6,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/herdr"
 )
 
-// PluginPane says where a plugin pane opens; see herdr.PluginPane.
+// PluginPane says where a plugin pane opens, as herdr.PluginPane does.
 type PluginPane = herdr.PluginPane
 
 // OpenPluginPane opens a Herdr plugin's pane in cwd and returns its id.

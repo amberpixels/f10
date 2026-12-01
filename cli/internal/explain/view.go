@@ -30,7 +30,7 @@ type view struct {
 	cols, wrap int
 	md         *glamour.TermRenderer
 	waitShown  bool
-	// ticker drives the waiting line's seconds; a test swaps in its own.
+	// ticker drives the waiting line's seconds, and a test swaps in its own.
 	// stopWait stops the waiting line's goroutine and returns once it has.
 	ticker   func() (<-chan time.Time, func())
 	stopWait func()

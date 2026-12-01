@@ -241,12 +241,14 @@ The next audit with no window starts from that sha.
 The explain record is `<storage root>/explains/<key>.md`, one per `/f10:explain --paced`.
 It holds the beats the reader saw, in order, and each question with its answer under the beat it followed.
 A read that stopped early ends with `_Read <n> of <total> beats._`.
-After a read with questions, the session appends a `## Settled` section: what the answers changed, the decisions made, and what is still open.
+After a read with questions, the session appends a `## Settled` section.
+It says what the answers changed, what was decided and what is still open.
 The key is the task id, else a slug of the subject.
 The draft beside it, `<key>.draft.md`, holds the whole explanation while the run is going.
 It opens with a `# ` title and the subject, then the beats under `## <n>` headings.
 It is deleted at the end.
-Inside Herdr, `f10 explain read` runs in a split beside the chat, shows the beats and writes the record, so reading the next beat costs no model turn and the chat stays usable.
+Inside Herdr, `f10 explain read` runs in a split beside the chat, shows the beats and writes the record.
+Reading the next beat then costs no model turn, and the chat stays usable.
 
 ### Gap
 

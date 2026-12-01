@@ -416,8 +416,8 @@ func OpenPluginPane(ctx context.Context, cwd string, p PluginPane) (string, erro
 	return field(res, "plugin_pane", "pane", "pane_id"), nil
 }
 
-// ResizePane moves a split's border by amount, a share of the split
-// (Herdr caps it at 0.5), toward direction: left, right, up or down.
+// ResizePane moves the border of the split nearest pane toward direction.
+// The amount is a share of the split, and Herdr caps it at 0.5.
 func ResizePane(ctx context.Context, dir, pane, direction string, amount float64) error {
 	_, err := call(ctx, dir, "pane", "resize", "--pane", pane, "--direction", direction,
 		"--amount", strconv.FormatFloat(amount, 'f', -1, 64))
