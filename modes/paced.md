@@ -35,19 +35,40 @@ A beat is one claim and its evidence, at most three lines in the terminal.
 A beat is never a lone sentence and never half of a list, because a fragment gives the reader nothing to ask about.
 A bug noticed while reading (the explain step's one line) becomes a beat of its own, last.
 
-## The popup
+## The reader pane
 
-Once the draft is written, run `f10 explain open <draft>`, because inside Herdr a popup shows the next beat with no model turn.
-The popup runs `f10 explain read`, which shows a beat per Enter.
+Once the draft is written, run `f10 explain open --wait <draft>` as a background command, because inside Herdr it opens a **reader pane** that shows the next beat with no model turn.
+The pane opens as a split beside the chat, so the chat stays usable while it is open.
+It runs `f10 explain read`, which shows a beat per Enter.
 It sends a question to a fork of this session and rewrites the unread beats from the answer.
-At the end it writes the record as **The end** says.
+At the end it writes the record as **The end** says, and the background command exits.
 
-- **Exit 0**: the popup is open and owns the run.
-  Print the line the command printed and end the turn.
-  The run reports nothing more, because the popup writes the record and deletes the draft.
-  A later reply in chat about this explanation reads the record first, because the questions asked in the popup are only there.
-- **Exit 3**: there is no Herdr here, or it refused the popup.
+- **The first line**: the command prints one line once the pane is open.
+  Print it and end the turn, because the pane owns the run from here.
+  A reply in chat while the pane is open is a normal conversation, so a `.`, `q` or question typed in chat does not go to the pane.
+- **Exit 0** prints `record: <path>` once the pane closes.
+  Read the record, then report as **The settled note** says.
+- **Exit 1** means the pane closed without writing a record, or the wait was stopped.
+  Print the error line it gave, which names the draft when one is left.
+- **Exit 3**: there is no Herdr here, or it refused the pane.
   Deliver the beats in chat, as the rest of this file says.
+
+A host with no background commands runs the command without `--wait` and ends the turn.
+The settled note then waits for the next reply, which reads the record first.
+
+## The settled note
+
+The settled note says what the read changed, so nobody has to ask in chat afterwards.
+
+- **No question**: a record with no `> Q:` line gets one line, `read to the end, no questions`.
+  A record that ends with `_Read <n> of <total> beats._` stopped early, so the line is `read <n> of <total>, no questions`.
+- **Questions**: print a **Settled** note of two to four bullets:
+  - what the answers changed in the original explanation
+  - decisions the reader made in a question or a comment
+  - points still open or unconfirmed
+
+  Each bullet is one line, written from the record's questions and answers alone.
+  Append the same bullets to the record under `## Settled`, because a later reply about this explanation reads the record first.
 
 ## A beat turn
 
@@ -92,5 +113,6 @@ It takes the first free name of `<key>.md`, `<key>.1.md`, `<key>.2.md` and so on
 Then delete the draft.
 Report per `conventions/report.md`: the `task` and `title` rows when the key is a task id, then an `explain` row with the record's path.
 A beat left unprinted after `q` is dropped, and the report says how many.
+When any question was asked, the report ends with the settled note, and the record gets its `## Settled` section, as **The settled note** says.
 
 After the report, a reply is a normal follow-up again, as the skill's Exit says.

@@ -28,6 +28,7 @@ argument-hint: "<PR | task-id | this branch | concept | symbol> [--paced]"
 
 **Exit**
 - Stay in the conversation, talking normally: a follow-up question is a question, not a request to explain again.
-  Under `--paced`, a `.`, an empty prompt, `q` or a question goes to the paced run until it reports its record.
-  A paced run in the Herdr popup hands the chat back at once, and the popup writes the record.
+  Under `--paced` in chat, a `.`, an empty prompt, `q` or a question goes to the paced run until it reports its record.
+  A paced run in the Herdr reader pane hands the chat back at once, and a reply typed in chat meanwhile is a normal follow-up.
+  When the pane closes, its background command wakes the session, which prints the settled note.
 - Next: `/f10:judge` for a doubt about the shape, `/f10:review` for a bug worth confirming, `/f10:demo` for a thing worth seeing run.

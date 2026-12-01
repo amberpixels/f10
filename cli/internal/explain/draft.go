@@ -127,8 +127,10 @@ type Shown struct {
 }
 
 // Record is the record's text: the title, the beats shown, and each
-// question with its answer after the beat it followed.
-func Record(title string, shown []Shown) string {
+// question with its answer after the beat it followed. A read that stopped
+// short of total beats ends with a line saying how far it got, because the
+// draft that held the rest is deleted.
+func Record(title string, shown []Shown, total int) string {
 	var b strings.Builder
 
 	b.WriteString("# " + title + "\n\n")
@@ -139,6 +141,10 @@ func Record(title string, shown []Shown) string {
 		for _, qa := range s.QAs {
 			b.WriteString("> Q: " + qa.Question + "\n\n" + qa.Answer + "\n\n")
 		}
+	}
+
+	if len(shown) < total {
+		b.WriteString("_Read " + strconv.Itoa(len(shown)) + " of " + strconv.Itoa(total) + " beats._\n")
 	}
 
 	return strings.TrimRight(b.String(), "\n") + "\n"
