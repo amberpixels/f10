@@ -23,6 +23,7 @@ import (
 const (
 	CodePaneBusy      = "agent_pane_busy"
 	CodeAgentNotFound = "agent_not_found"
+	CodePaneNotFound  = "pane_not_found"
 )
 
 // How long StartAgent waits for a pane whose shell is still starting, how
@@ -378,29 +379,62 @@ func CloseWorkspace(ctx context.Context, dir, id string) error {
 	return err
 }
 
-// OpenPluginPane opens a plugin's pane entrypoint with its working
-// directory at cwd and env set for its command. Its output is not read,
-// because the pane is the plugin's. A refusal comes back as the error.
-func OpenPluginPane(ctx context.Context, cwd, plugin, entrypoint string, env ...string) error {
-	args := []string{"plugin", "pane", "open", "--plugin", plugin, "--entrypoint", entrypoint, "--cwd", cwd}
-	for _, kv := range env {
+// A PluginPane says where a plugin pane opens. With Target set it opens as
+// a split beside that pane, on Direction's side ("right" or "down"),
+// otherwise in the placement the plugin's manifest gives it.
+type PluginPane struct {
+	Plugin, Entrypoint string
+	Target, Direction  string
+	Env                []string // KEY=VALUE for the pane's command
+}
+
+// OpenPluginPane opens a plugin's pane with its working directory at cwd
+// and returns the new pane's id. A refusal comes back as the error.
+func OpenPluginPane(ctx context.Context, cwd string, p PluginPane) (string, error) {
+	args := []string{"plugin", "pane", "open", "--plugin", p.Plugin, "--entrypoint", p.Entrypoint, "--cwd", cwd}
+	if p.Target != "" {
+		args = append(
+			args,
+			"--placement",
+			"split",
+			"--target-pane",
+			p.Target,
+			"--direction",
+			cmp.Or(p.Direction, "right"),
+		)
+	}
+
+	for _, kv := range p.Env {
 		args = append(args, "--env", kv)
 	}
 
-	res, err := shell.Capture(ctx, cwd, "herdr", args...)
+	res, err := call(ctx, cwd, args...)
 	if err != nil {
-		return fmt.Errorf("running herdr plugin pane open: %w", err)
+		return "", err
 	}
 
-	if res.Code != 0 {
-		if he := failure("herdr plugin pane open", res.Stderr); he != nil {
-			return he
-		}
+	return field(res, "plugin_pane", "pane", "pane_id"), nil
+}
 
-		return fmt.Errorf("herdr plugin pane open: %s", cmp.Or(res.Stderr, fmt.Sprintf("exit %d", res.Code)))
+// ResizePane moves a split's border by amount, a share of the split
+// (Herdr caps it at 0.5), toward direction: left, right, up or down.
+func ResizePane(ctx context.Context, dir, pane, direction string, amount float64) error {
+	_, err := call(ctx, dir, "pane", "resize", "--pane", pane, "--direction", direction,
+		"--amount", strconv.FormatFloat(amount, 'f', -1, 64))
+
+	return err
+}
+
+// PaneExists reports whether Herdr still has the pane. Any answer but
+// pane_not_found is an error, so a Herdr that stopped answering never
+// reads as a closed pane.
+func PaneExists(ctx context.Context, dir, pane string) (bool, error) {
+	_, err := call(ctx, dir, "pane", "get", pane)
+	if IsCode(err, CodePaneNotFound) {
+		return false, nil
 	}
 
-	return nil
+	return err == nil, err
 }
 
 // call runs one herdr command and returns its `result` object. A failure
