@@ -214,7 +214,7 @@ func (r *reader) finish() error {
 		title = "Explanation"
 	}
 
-	path, err := Finish(r.draft, Record(title, r.shown))
+	path, err := Finish(r.draft, Record(title, r.shown, len(r.d.Beats)))
 	if err != nil {
 		return err
 	}

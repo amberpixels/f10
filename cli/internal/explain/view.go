@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/glamour"
 	"github.com/charmbracelet/glamour/styles"
@@ -29,8 +30,12 @@ type view struct {
 	cols, wrap int
 	md         *glamour.TermRenderer
 	waitShown  bool
+	// ticker drives the waiting line's seconds, and a test swaps in its own.
+	// stopWait stops the waiting line's goroutine and returns once it has.
+	ticker   func() (<-chan time.Time, func())
+	stopWait func()
 
-	faint, title, beatRule, answerRule lipgloss.Style
+	faint, title, beatRule, questionRule, questionText, answerRule lipgloss.Style
 }
 
 func newView(w io.Writer) *view {
@@ -47,7 +52,7 @@ func newView(w io.Writer) *view {
 func newViewCols(w io.Writer, cols int) *view {
 	r := lipgloss.NewRenderer(w)
 
-	v := &view{w: w, cols: cols, wrap: defaultWrap}
+	v := &view{w: w, cols: cols, wrap: defaultWrap, ticker: secondTicker}
 	if v.cols > 0 {
 		v.wrap = v.cols
 	}
@@ -72,7 +77,9 @@ func newViewCols(w io.Writer, cols int) *view {
 	v.faint = r.NewStyle().Faint(true)
 	v.title = r.NewStyle().Bold(true).Foreground(accent)
 	v.beatRule = r.NewStyle().Foreground(accent)
-	v.answerRule = r.NewStyle().Foreground(answer)
+	v.questionRule = r.NewStyle().Foreground(answer)
+	v.questionText = r.NewStyle().Foreground(answer).Italic(true)
+	v.answerRule = r.NewStyle().Foreground(answer).Faint(true)
 
 	return v
 }
@@ -173,20 +180,60 @@ func promptRows(input string, cols int) int {
 	return max((n+cols-1)/cols, 1)
 }
 
-// waiting leaves the cursor on the `asking...` row, so clearWaiting erases
-// that row in place and keys typed meanwhile cannot shift what it erases.
+func secondTicker() (<-chan time.Time, func()) {
+	t := time.NewTicker(time.Second)
+
+	return t.C, t.Stop
+}
+
+// waiting leaves the cursor on the `answering...` row and rewrites it in
+// place each second, so clearWaiting erases that row alone and keys typed
+// meanwhile cannot shift what it erases.
 func (v *view) waiting() {
 	if v.cols == 0 {
-		fmt.Fprintln(v.w, v.faint.Render("asking..."))
+		fmt.Fprintln(v.w, v.faint.Render("answering..."))
 
 		return
 	}
 
-	fmt.Fprint(v.w, v.faint.Render("asking..."))
+	v.waitLine(0)
 	v.waitShown = true
+
+	ticks, stop := v.ticker()
+	quit, done := make(chan struct{}), make(chan struct{})
+
+	go func() {
+		defer close(done)
+		defer stop()
+
+		for n := 1; ; n++ {
+			select {
+			case <-quit:
+				return
+			case <-ticks:
+				v.waitLine(n)
+			}
+		}
+	}()
+
+	v.stopWait = func() {
+		close(quit)
+		<-done
+	}
 }
 
+func (v *view) waitLine(secs int) {
+	fmt.Fprint(v.w, "\r"+v.faint.Render("answering... "+strconv.Itoa(secs)+"s")+ansi.EraseLineRight)
+}
+
+// clearWaiting joins the ticking goroutine before it erases, because both
+// write to w and a tick after this would land under the answer.
 func (v *view) clearWaiting() {
+	if v.stopWait != nil {
+		v.stopWait()
+		v.stopWait = nil
+	}
+
 	if v.waitShown {
 		fmt.Fprint(v.w, "\r"+ansi.EraseEntireLine)
 	}
@@ -195,24 +242,22 @@ func (v *view) clearWaiting() {
 }
 
 // question heads an answer or a failed ask with the question, because the
-// prompt that showed it is erased. One too long for the rule goes under it.
+// prompt that showed it is erased. Its own color sets it apart from the
+// answer under it.
 func (v *view) question(q string) {
 	v.clearWaiting()
 	fmt.Fprintln(v.w)
+	fmt.Fprintln(v.w, v.rule(v.questionRule, "Q"))
 
-	label := "Q: " + q
-	if ansi.StringWidth(label) <= v.wrap-8 {
-		fmt.Fprintln(v.w, v.rule(v.answerRule, label))
-
-		return
+	for line := range strings.SplitSeq(ansi.Wordwrap(q, v.wrap, ""), "\n") {
+		fmt.Fprintln(v.w, v.questionText.Render(line))
 	}
-
-	fmt.Fprintln(v.w, v.rule(v.answerRule, "Q"))
-	fmt.Fprintln(v.w, v.markdown(q))
 }
 
 func (v *view) answer(question, text string) {
 	v.question(question)
+	fmt.Fprintln(v.w)
+	fmt.Fprintln(v.w, v.rule(v.answerRule, "A"))
 	fmt.Fprintln(v.w, v.markdown(text))
 }
 

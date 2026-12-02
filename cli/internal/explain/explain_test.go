@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/explain"
 )
@@ -50,11 +51,17 @@ func TestRecord(t *testing.T) {
 	got := explain.Record("T", []explain.Shown{
 		{Beat: "one", QAs: []explain.QA{{Question: "why?", Answer: "because"}}},
 		{Beat: "two"},
-	})
+	}, 2)
 
 	want := "# T\n\none\n\n> Q: why?\n\nbecause\n\ntwo\n"
 	if got != want {
 		t.Fatalf("record %q", got)
+	}
+
+	// the draft is gone once the record is written, so only the record says how far the read got
+	short := explain.Record("T", []explain.Shown{{Beat: "one"}}, 3)
+	if want := "# T\n\none\n\n_Read 1 of 3 beats._\n"; short != want {
+		t.Fatalf("short record %q", short)
 	}
 }
 
@@ -124,7 +131,7 @@ func TestReadQuestionRewritesUnread(t *testing.T) {
 		t.Fatalf("record %q", record)
 	}
 
-	for _, s := range []string{"── 1/3 ─", "── 2/2 ─", "── Q: why? ─", "Because of rate limits."} {
+	for _, s := range []string{"── 1/3 ─", "── 2/2 ─", "── Q ─", "why?", "── A ─", "Because of rate limits."} {
 		if !strings.Contains(out.String(), s) {
 			t.Errorf("screen lacks %q:\n%s", s, out.String())
 		}
@@ -145,7 +152,10 @@ func TestReadQuitEarlyAndFailedAsk(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got := read(t, filepath.Join(dir, "x.md")); got != "# FT-1: Retry uploads\n\nUploads retried never.\n" {
+	if got := read(
+		t,
+		filepath.Join(dir, "x.md"),
+	); got != "# FT-1: Retry uploads\n\nUploads retried never.\n\n_Read 1 of 3 beats._\n" {
 		t.Fatalf("record %q", got)
 	}
 
@@ -169,7 +179,8 @@ func TestReadWithoutSession(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !strings.Contains(out.String(), explain.ErrNoSession.Error()) || !strings.Contains(out.String(), "Q: why?") {
+	if !strings.Contains(out.String(), explain.ErrNoSession.Error()) || !strings.Contains(out.String(), "── Q ─") ||
+		!strings.Contains(out.String(), "why?") {
 		t.Fatalf("screen:\n%s", out.String())
 	}
 }
@@ -331,5 +342,103 @@ func TestReadRendersMarkdown(t *testing.T) {
 		if w := len([]rune(line)); w > 80 {
 			t.Errorf("line of %d runes is wider than the 80-column wrap: %q", w, line)
 		}
+	}
+}
+
+func TestWaitEndsWhenTheDraftGoes(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	draft := filepath.Join(dir, "FT-1.draft.md")
+	write(t, draft, sample)
+
+	checks := 0
+	paneOpen := func(context.Context) (bool, error) {
+		checks++
+		if checks == 2 {
+			// the reader finishing: Finish removes the draft
+			if err := os.Remove(draft); err != nil {
+				t.Error(err)
+			}
+		}
+
+		return true, nil
+	}
+
+	record, err := explain.Wait(t.Context(), draft, paneOpen, time.Millisecond)
+	if err != nil || record != filepath.Join(dir, "FT-1.md") {
+		t.Fatalf("record %q, err %v", record, err)
+	}
+}
+
+func TestWaitReportsAReaderThatDied(t *testing.T) {
+	t.Parallel()
+
+	draft := filepath.Join(t.TempDir(), "FT-1.draft.md")
+	write(t, draft, sample)
+
+	_, err := explain.Wait(
+		t.Context(),
+		draft,
+		func(context.Context) (bool, error) { return false, nil },
+		time.Millisecond,
+	)
+	if !errors.Is(err, explain.ErrReaderGone) || !strings.Contains(err.Error(), draft) {
+		t.Fatalf("err %v", err)
+	}
+}
+
+func TestWaitRidesOutAFailedPaneCheck(t *testing.T) {
+	t.Parallel()
+
+	draft := filepath.Join(t.TempDir(), "FT-1.draft.md")
+	write(t, draft, sample)
+
+	checks := 0
+	flaky := func(context.Context) (bool, error) {
+		checks++
+		if checks == explain.PaneMisses {
+			// one good answer between failures resets the count
+			return true, nil
+		}
+
+		if checks == 2*explain.PaneMisses-1 {
+			if err := os.Remove(draft); err != nil {
+				t.Error(err)
+			}
+		}
+
+		return false, errors.New("herdr pane get: timeout")
+	}
+
+	if _, err := explain.Wait(t.Context(), draft, flaky, time.Millisecond); err != nil {
+		t.Fatalf("a read still going ended on failed checks: %v", err)
+	}
+
+	write(t, draft, sample)
+
+	down := func(context.Context) (bool, error) { return false, errors.New("socket gone") }
+	if _, err := explain.Wait(t.Context(), draft, down, time.Millisecond); err == nil ||
+		!strings.Contains(err.Error(), "socket gone") {
+		t.Fatalf("err %v, want the pane check's error after %d misses", err, explain.PaneMisses)
+	}
+}
+
+func TestWaitStopsOnCancel(t *testing.T) {
+	t.Parallel()
+
+	draft := filepath.Join(t.TempDir(), "FT-1.draft.md")
+	write(t, draft, sample)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	_, err := explain.Wait(ctx, draft, func(context.Context) (bool, error) { return true, nil }, time.Hour)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err %v", err)
+	}
+
+	if _, err := os.Stat(draft); err != nil {
+		t.Fatal("a cancelled wait touched the draft")
 	}
 }

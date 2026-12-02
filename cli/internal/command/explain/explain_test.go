@@ -3,6 +3,7 @@ package explain_test
 import (
 	"context"
 	"errors"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -58,5 +59,24 @@ func TestOpenRefusesANonDraft(t *testing.T) {
 
 	if code := exitCode(run(t, "open", record)); code != ui.ExitUsage {
 		t.Fatalf("exit %d, want %d", code, ui.ExitUsage)
+	}
+}
+
+func TestResizeFor(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		width     int
+		direction string
+		amount    float64
+	}{
+		{45, "right", 0.05},
+		{30, "right", 0.2},
+		{60, "left", 0.1},
+	} {
+		dir, amount := explaincmd.ResizeFor(c.width)
+		if dir != c.direction || math.Abs(amount-c.amount) > 1e-9 {
+			t.Errorf("ResizeFor(%d) = %s %v, want %s %v", c.width, dir, amount, c.direction, c.amount)
+		}
 	}
 }

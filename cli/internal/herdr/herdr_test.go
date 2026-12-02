@@ -453,3 +453,79 @@ func TestReportBlockedAndRelease(t *testing.T) {
 		t.Errorf("release = %q", release)
 	}
 }
+
+func TestOpenPluginPaneAsASplit(t *testing.T) {
+	calls := fake(t, shell.Result{Stdout: `{"result":{"plugin_pane":{"pane":{"pane_id":"w1:p3"}}}}`})
+
+	pane, err := OpenPluginPane(t.Context(), "/repo", PluginPane{
+		Plugin: "p", Entrypoint: "e", Target: "w1:p1", Env: []string{"K=V"},
+	})
+	if pane != "w1:p3" || err != nil {
+		t.Fatalf("OpenPluginPane = %q, %v", pane, err)
+	}
+
+	want := "herdr plugin pane open --plugin p --entrypoint e --cwd /repo" +
+		" --placement split --target-pane w1:p1 --direction right --env K=V"
+	if (*calls)[0] != want {
+		t.Errorf("called %q, want %q", (*calls)[0], want)
+	}
+
+	// no target: the manifest's placement, so no split flags
+	calls = fake(t, shell.Result{Stdout: `{"result":{"plugin_pane":{"pane":{"pane_id":"w1:p4"}}}}`})
+	if _, err := OpenPluginPane(t.Context(), "/repo", PluginPane{Plugin: "p", Entrypoint: "e"}); err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Contains((*calls)[0], "--placement") {
+		t.Errorf("a popup open passed a placement: %q", (*calls)[0])
+	}
+
+	fake(t, shell.Result{Code: 1, Stderr: `{"error":{"code":"ui_busy","message":"a popup pane is already open"}}`})
+
+	if _, err := OpenPluginPane(
+		t.Context(),
+		"/repo",
+		PluginPane{Plugin: "p", Entrypoint: "e"},
+	); !IsCode(
+		err,
+		"ui_busy",
+	) {
+		t.Errorf("refusal = %v, want ui_busy", err)
+	}
+}
+
+func TestPaneExists(t *testing.T) {
+	calls := fake(t, shell.Result{Stdout: `{"result":{"pane":{"pane_id":"w1:p3"}}}`})
+
+	if ok, err := PaneExists(t.Context(), "/repo", "w1:p3"); !ok || err != nil {
+		t.Errorf("PaneExists = %v, %v, want true", ok, err)
+	}
+
+	if want := "herdr pane get w1:p3"; (*calls)[0] != want {
+		t.Errorf("called %q, want %q", (*calls)[0], want)
+	}
+
+	fake(t, shell.Result{Code: 1, Stderr: `{"error":{"code":"pane_not_found","message":"pane w1:p3 not found"}}`})
+
+	if ok, err := PaneExists(t.Context(), "/repo", "w1:p3"); ok || err != nil {
+		t.Errorf("PaneExists = %v, %v, want false with no error", ok, err)
+	}
+
+	fake(t, shell.Result{Code: 1, Stderr: "socket gone"})
+
+	if _, err := PaneExists(t.Context(), "/repo", "w1:p3"); err == nil {
+		t.Error("PaneExists read a failure as a closed pane")
+	}
+}
+
+func TestResizePane(t *testing.T) {
+	calls := fake(t, shell.Result{Stdout: `{"result":{"resize":{"changed":true}}}`})
+
+	if err := ResizePane(t.Context(), "/repo", "w1:p1", "right", 0.05); err != nil {
+		t.Fatal(err)
+	}
+
+	if want := "herdr pane resize --pane w1:p1 --direction right --amount 0.05"; (*calls)[0] != want {
+		t.Errorf("called %q, want %q", (*calls)[0], want)
+	}
+}
