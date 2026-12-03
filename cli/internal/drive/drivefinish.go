@@ -129,6 +129,9 @@ func DriveFinishInput(t *target.Target, main string, h hostops.Host, req DriveFi
 	// the latest answer: the PR body says which riders close, and the report
 	// names those left open
 	in.FollowBody = true
+	// an empty branch here means the agent produced nothing, so the task halts
+	// for a person rather than closing silently
+	in.RefuseEmpty = true
 
 	return in, nil
 }

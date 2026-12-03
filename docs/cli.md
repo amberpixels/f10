@@ -107,7 +107,7 @@ f10 daemon status | stop [--now] | logs [<id>] [-f]   # the per-user process bat
 f10 remote on [--port N] [--mcp] | off | token add <name> --scope <scopes> | token list | token revoke <name> | install | uninstall   # serve the daemon's API to your other devices on the tailnet
 f10 mcp [--scope <scopes> | --token <name>]   # the daemon's API as MCP tools over stdio, for Claude Desktop and other MCP clients
 f10 inbox [list [--json] [--all] | answer <task> [N=VALUE ...]] [--all]  # the questions driven agents wait on in this project; bare walks them in a terminal
-f10 finish [<id>[-suffix]] [--yes] [--ignore-checks] [--empty] [--close <ids|all|none>] [--keep]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes
+f10 finish [<id>[-suffix]] [--yes] [--ignore-checks] [--close <ids|all|none>] [--keep]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes
 f10 janitor [--dry-run]  # remove task branches whose PR merged or closed outside finish, locally and on origin; start and finish run it every 6 hours
 
 f10 lore add <kind> --change <id> [--anchor path:line[-end][@commit][#symbol]]... [--supersedes <id>] [kind flags] [-m <text> | -F <file> | stdin]   # write one lore entry, print its id
@@ -528,9 +528,12 @@ There finish merges as usual, brings the default branch up to the merge, switche
    A branch whose changes are all in the default branch is a rerun only when a commit there names the task the way a landing does.
    A landing names it in the commit's subject, its `Task:` trailer, its closing line or the merge's own subject.
    The branch's tip being in the default branch proves nothing, because a branch with no commits of its own is there too.
-   Any other branch that adds nothing is refused with nothing changed (`<branch> adds nothing to <default>`), because closing it would report the default branch's tip as the task's merge.
-   `--empty` finishes it anyway.
-   `--yes` never implies `--empty`, because automated finishes pass `--yes`.
+   Any other branch that adds nothing belongs to a task closed without code, such as one dropped after a discussion.
+   Finish merges nothing for it and names no merge sha, because the default branch's tip is not the task's merge.
+   It reports `nothing of <id> landed`, archives the plan and removes the worktree, branch and workspace.
+   It needs no `--yes` from the task's own workspace, because nothing is left to confirm.
+   The note to close the task on the tracker is dropped when the tracker states the task closed.
+   A batch's finish refuses such a branch with nothing changed (`<branch> adds nothing to <default>`), because there it means the agent produced nothing, and the task halts for a person to finish by hand.
    Nothing is pushed, pulled or deleted on origin, and no PR closes the task, so the notes say who does.
    When the commit carries the closing lines, the task closes once the default branch reaches origin.
    A rerun that finds the branch already in the default branch says the same when an unpushed commit there carries those lines.

@@ -29,10 +29,8 @@ func Command() *cli.Command {
 				Usage: "when run from inside the task's own workspace, close it after the report instead of refusing",
 			},
 			&cli.BoolFlag{Name: "merge", Usage: "merge the PR even when someone else opened it"},
-			&cli.BoolFlag{
-				Name:  "empty",
-				Usage: "finish a branch never pushed that adds nothing to the default branch, instead of refusing",
-			},
+			// kept so old scripts still parse: a branch that adds nothing now finishes unasked
+			&cli.BoolFlag{Name: "empty", Hidden: true},
 			&cli.BoolFlag{
 				Name:  "ignore-checks",
 				Usage: "merge even when the PR head's checks failed or are still running",
@@ -89,7 +87,6 @@ func runFinish(ctx context.Context, cmd *cli.Command) error {
 		IgnoreChecks: cmd.Bool("ignore-checks"),
 		Keep:         cmd.Bool("keep"),
 		Yes:          cmd.Bool("yes"),
-		Empty:        cmd.Bool("empty"),
 		Close:        cmd.String("close"),
 		Caller:       caller,
 	}))

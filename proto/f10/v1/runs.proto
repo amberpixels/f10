@@ -420,7 +420,8 @@ message FinishRequest {
   // caller runs inside the task's workspace, instead of refusing. A merged
   // PR needs no yes: nothing is left to confirm.
   bool yes = 7;
-  // empty finishes a branch never pushed that adds nothing.
+  // empty is ignored, kept for old clients: a branch never pushed that
+  // adds nothing now finishes without it.
   bool empty = 8;
   // close names the bundle riders the PR delivers: ids, all or none.
   string close = 9;

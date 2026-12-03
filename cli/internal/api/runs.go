@@ -648,7 +648,7 @@ func (s *runService) Finish(
 	ctx = inSession(ctx, s.sup, c, t)
 
 	f := finish.Flags{
-		Yes: m.GetYes(), IgnoreChecks: m.GetIgnoreChecks(), Keep: m.GetKeep(), Empty: m.GetEmpty(),
+		Yes: m.GetYes(), IgnoreChecks: m.GetIgnoreChecks(), Keep: m.GetKeep(),
 	}
 
 	// a branch never pushed merges locally whatever the mode, as f10 finish does

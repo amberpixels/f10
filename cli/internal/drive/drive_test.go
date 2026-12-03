@@ -3122,6 +3122,10 @@ func TestDriveFinishInputTakesTheSettings(t *testing.T) {
 		t.Errorf("close = %v, follow body %v; want the PR body to decide the riders", in.Close, in.FollowBody)
 	}
 
+	if !in.RefuseEmpty {
+		t.Error("the drive's finish closes a branch that adds nothing; want it refused")
+	}
+
 	w := watcherFinishInput(tg, repo, hostops.NewHost("gh", repo), bundle, "DM-1-b")
 	if w.Close != nil || !w.FollowBody || !w.Flags.MergedOnly || w.Branch != "DM-1-b" || w.Cwd != repo {
 		t.Errorf("watcher = close %v, follow body %v, merged only %v, branch %q, cwd %q; "+

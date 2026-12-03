@@ -132,6 +132,11 @@ type FinishInput struct {
 	// Outcome, for a caller in another process (the daemon), whose close
 	// would end the client before it printed the report
 	DeferSelfClose bool
+	// RefuseEmpty refuses a never-pushed branch that adds nothing. The drive
+	// sets it, because there such a branch means the agent produced nothing.
+	RefuseEmpty bool
+	// Closed reports the tracker stating the task closed. A nil func reads as open.
+	Closed func(context.Context, ref.Ref) (bool, error)
 }
 
 // Flags are the caller's choices; everything else finish derives.
@@ -145,9 +150,6 @@ type Flags struct {
 	// IgnoreChecks merges past red or pending checks; --yes never implies it,
 	// since automated finishes pass --yes
 	IgnoreChecks bool
-	// Empty closes a task whose never-pushed branch adds nothing to the
-	// default branch; --yes never implies it, since automated finishes pass --yes
-	Empty bool
 }
 
 // InputFor fills what comes from the task and the project's settings,
@@ -171,6 +173,16 @@ func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) Finis
 		Title:      worktree.TitleLookup(t, task.Number),
 		Subtasks:   stack.TrackerFor(t).AllChildren,
 		CloseTask:  closeTaskFor(t, h.In(main)),
+		Closed:     closedFor(t),
+	}
+}
+
+// closedFor reads the tracker's own state of the task. A driver states none.
+func closedFor(t *target.Target) func(context.Context, ref.Ref) (bool, error) {
+	return func(ctx context.Context, task ref.Ref) (bool, error) {
+		info, err := stack.TrackerFor(t).Info(ctx, task)
+
+		return info.Stated && info.Closed, err
 	}
 }
 
