@@ -2153,9 +2153,9 @@ func (fx *finishFixture) emptyBranch() {
 	fx.f.Defaults[landedLog] = ""
 }
 
-// A task closed with no code leaves a branch that adds nothing: a user's
-// finish lands nothing, reports no merge, and cleans up without --yes, even
-// from the task's own workspace, since nothing is left to confirm.
+// A task closed with no code leaves a branch that adds nothing. A user's
+// finish lands nothing and reports no merge. It cleans up without --yes, even
+// from the task's own workspace, because nothing is left to confirm.
 func TestFinishLandsNothingForABranchThatAddsNothing(t *testing.T) {
 	for _, own := range []bool{false, true} {
 		t.Run(fmt.Sprintf("own=%v", own), func(t *testing.T) {
@@ -2218,7 +2218,7 @@ func TestFinishDriveRefusesABranchThatAddsNothing(t *testing.T) {
 }
 
 // A branch that adds nothing merges nothing, so the lore gate has nothing to
-// guard; a tracker that states the task closed drops the note to close it.
+// guard. A tracker that states the task closed drops the note to close it.
 func TestFinishLandsNothingPastTheLoreGate(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.emptyBranch()

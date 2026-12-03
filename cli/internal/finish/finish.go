@@ -132,10 +132,10 @@ type FinishInput struct {
 	// Outcome, for a caller in another process (the daemon), whose close
 	// would end the client before it printed the report
 	DeferSelfClose bool
-	// RefuseEmpty refuses a never-pushed branch that adds nothing, for the
-	// drive, where it means the agent produced nothing; a user's finish closes it
+	// RefuseEmpty refuses a never-pushed branch that adds nothing. The drive
+	// sets it, because there such a branch means the agent produced nothing.
 	RefuseEmpty bool
-	// Closed reports the tracker stating the task closed; nil reads as open
+	// Closed reports the tracker stating the task closed. A nil func reads as open.
 	Closed func(context.Context, ref.Ref) (bool, error)
 }
 
@@ -177,7 +177,7 @@ func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) Finis
 	}
 }
 
-// closedFor reads the tracker's own state of the task; a driver states none.
+// closedFor reads the tracker's own state of the task. A driver states none.
 func closedFor(t *target.Target) func(context.Context, ref.Ref) (bool, error) {
 	return func(ctx context.Context, task ref.Ref) (bool, error) {
 		info, err := stack.TrackerFor(t).Info(ctx, task)

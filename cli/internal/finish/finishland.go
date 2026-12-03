@@ -92,7 +92,7 @@ func landSpike(ctx context.Context, w io.Writer, in FinishInput, d finishDecisio
 }
 
 // landNothing merges nothing and names no merge, so the report never takes
-// the default branch's tip for the task's; what waited on the task is released.
+// the default branch's tip for the task's. What waited on the task is released.
 func landNothing(ctx context.Context, w io.Writer, in FinishInput, d finishDecision) (landing, error) {
 	l := landing{ended: "nothing of " + in.Task.ID + " landed"}
 
