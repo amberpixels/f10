@@ -1221,7 +1221,8 @@ export type FinishRequest = Message<"f10.v1.FinishRequest"> & {
   yes: boolean;
 
   /**
-   * empty finishes a branch never pushed that adds nothing.
+   * empty is ignored, kept for old clients: a branch never pushed that
+   * adds nothing now finishes without it.
    *
    * @generated from field: bool empty = 8;
    */

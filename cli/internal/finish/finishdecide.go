@@ -152,10 +152,16 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 		return d, errNotMerged
 	}
 
-	// the question guards the merge. With the PR already merged, a finish
-	// typed in its own workspace has nothing left to confirm. With no
-	// workspace to close, a shell inside the worktree still loses it, so ask
-	merged := !unpushed && d.pull.Status == forge.Merged
+	nothing, err := landsNothing(ctx, in, d, unpushed)
+	if err != nil {
+		return d, err
+	}
+
+	// the question guards the merge. With the PR already merged, or nothing
+	// to land, a finish typed in its own workspace has nothing left to
+	// confirm. With no workspace to close, a shell inside the worktree still
+	// loses it, so ask
+	merged := (!unpushed && d.pull.Status == forge.Merged) || nothing
 	if d.self && !in.Flags.Yes && merged && d.ws == nil {
 		return d, fmt.Errorf("f10 finish %s would remove the worktree and branch this shell is in (%s): "+
 			"run it from the main checkout, or pass --yes to remove them after the report", in.Task.ID, d.path)
@@ -199,6 +205,11 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 		d.kind = landingSpike
 
 		return d, nil
+	case nothing:
+		// nothing merges, so no lore gate, rider or check applies
+		d.kind = landingNothing
+
+		return d, nil
 	case leave:
 		d.kind = landingLeftOpen
 
@@ -229,6 +240,29 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 	}
 
 	return d, err
+}
+
+// landsNothing reports a branch never pushed that adds nothing to the
+// default branch and never landed there: a task closed without code. The
+// drive refuses it (RefuseEmpty), since there it means the agent produced
+// nothing. A spike's experiment is uncommitted, so a spike is never this case.
+func landsNothing(ctx context.Context, in FinishInput, d finishDecision, unpushed bool) (bool, error) {
+	if !unpushed || d.spike != "" {
+		return false, nil
+	}
+
+	// a default branch diverged from origin's is the landing's refusal to make
+	base, err := LandingBase(ctx, in.Main, d.def)
+	if err != nil || !alreadyLanded(ctx, in.Main, base, "refs/heads/"+d.name) ||
+		landedBefore(ctx, in, base, d.name) {
+		return false, nil //nolint:nilerr // the landing reports a base it cannot read
+	}
+
+	if in.RefuseEmpty {
+		return false, fmt.Errorf("%s adds nothing to %s: nothing of %s to land", d.name, d.def, in.Task.ID)
+	}
+
+	return true, nil
 }
 
 // decideGone takes over a branch with no worktree only when its PR merged;

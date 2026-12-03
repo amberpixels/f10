@@ -124,15 +124,9 @@ func landUnpushed(ctx context.Context, in FinishInput, branch, def string) (stri
 
 	notes := []string{fmt.Sprintf("%s was never pushed: merged into %s here, nothing pushed", branch, def)}
 
+	// decideFinish took a branch that adds nothing and never landed, so this
+	// is a rerun after a landing: the unpushed commit may already close the task
 	if tree == gitx.Out(ctx, in.Main, "rev-parse", base+"^{tree}") {
-		// a branch that adds nothing never landed anything of the task's, and
-		// closing it would report the base's tip as its merge
-		if !in.Flags.Empty && !landedBefore(ctx, in, base, branch) {
-			return "", nil, fmt.Errorf("%s adds nothing to %s: nothing of %s to land; "+
-				"pass --empty to finish it anyway", branch, def, in.Task.ID)
-		}
-
-		// a rerun after a landing: the unpushed commit may already close the task
 		note := unclosedNote(in)
 		if closing := closingLines(in); closing != "" && strings.Contains(
 			gitx.Out(ctx, in.Main, "log", "--format=%B", "refs/remotes/origin/"+def+"..refs/heads/"+def), closing) {

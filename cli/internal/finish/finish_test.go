@@ -2144,40 +2144,96 @@ func TestFinishRefusesANeverPushedBranchItCannotLand(t *testing.T) {
 	}
 }
 
-// FT-533: a branch never pushed that adds nothing to main, and never landed
-// before, has nothing of the task's to land, even with its tip in main (a
-// catchup fast-forwarded it): finish refuses, naming it, rather than report
-// main's tip as the task's merge; --empty closes it.
-func TestFinishRefusesABranchThatAddsNothing(t *testing.T) {
-	empty := func(t *testing.T) *finishFixture {
-		t.Helper()
+// emptyBranch scripts a branch never pushed that adds nothing to main and
+// never landed there before, even with its tip in main (a catchup
+// fast-forwarded it).
+func (fx *finishFixture) emptyBranch() {
+	fx.noPull()
+	fx.f.Script("git rev-parse m0^{tree}", "tr33")
+	fx.f.Defaults[landedLog] = ""
+}
 
-		fx := newFinishFixture(t)
-		fx.noPull()
-		fx.f.Script("git rev-parse m0^{tree}", "tr33")
-		fx.f.Defaults[landedLog] = ""
+// A task closed with no code leaves a branch that adds nothing: a user's
+// finish lands nothing, reports no merge, and cleans up without --yes, even
+// from the task's own workspace, since nothing is left to confirm.
+func TestFinishLandsNothingForABranchThatAddsNothing(t *testing.T) {
+	for _, own := range []bool{false, true} {
+		t.Run(fmt.Sprintf("own=%v", own), func(t *testing.T) {
+			fx := newFinishFixture(t)
+			fx.emptyBranch()
+			plan := fx.plan(t, "# plan")
 
-		return fx
+			if own {
+				fx.in.Cwd = filepath.Join(fx.wt, "cli")
+				fx.f.Script("herdr workspace focus ws:1", "{}")
+			}
+
+			out, err := fx.run(t)
+			if err != nil {
+				t.Fatalf("%v\n%s", err, out)
+			}
+
+			if !strings.Contains(out, "nothing of GH-1 landed") || strings.Contains(out, "merge:") {
+				t.Errorf("the report should say nothing landed and name no merge:\n%s", out)
+			}
+
+			for _, never := range []string{"git commit-tree", "git update-ref refs/heads/main", "git merge --ff-only"} {
+				if fx.f.Called(never) {
+					t.Errorf("%q ran with nothing to land", never)
+				}
+			}
+
+			for _, want := range []string{"git worktree remove " + fx.wt, "git branch -D GH-1", "herdr workspace close ws:9"} {
+				if !fx.f.Called(want) {
+					t.Errorf("%q did not run: %v", want, fx.f.Calls)
+				}
+			}
+
+			if _, err := os.Stat(plan); err == nil {
+				t.Error("the plan was not archived")
+			}
+		})
 	}
+}
 
-	fx := empty(t)
+// The drive refuses a branch that adds nothing, since there it means the
+// agent produced nothing, and refuses before anything moves.
+func TestFinishDriveRefusesABranchThatAddsNothing(t *testing.T) {
+	fx := newFinishFixture(t)
+	fx.emptyBranch()
+	fx.in.RefuseEmpty = true
+	fx.in.Cwd = filepath.Join(fx.wt, "cli")
 
 	_, err := fx.run(t)
 	if err == nil || !strings.Contains(err.Error(), "GH-1 adds nothing to main: nothing of GH-1 to land") {
 		t.Fatalf("err = %v, want the refusal naming the empty branch", err)
 	}
 
-	for _, never := range []string{"git update-ref refs/heads/main", "git worktree remove"} {
+	for _, never := range []string{"git update-ref refs/heads/main", "git worktree remove", "herdr workspace close"} {
 		if fx.f.Called(never) {
 			t.Errorf("%q ran on a refusal", never)
 		}
 	}
+}
 
-	fx = empty(t)
-	fx.in.Flags.Empty = true
+// A branch that adds nothing merges nothing, so the lore gate has nothing to
+// guard; a tracker that states the task closed drops the note to close it.
+func TestFinishLandsNothingPastTheLoreGate(t *testing.T) {
+	fx := newFinishFixture(t)
+	fx.emptyBranch()
+	fx.in.LoreStore, fx.in.Gate = &lore.Store{Root: filepath.Join(fx.main, ".f10", "lore")}, "block"
 
-	if out, err := fx.run(t); err != nil || !strings.Contains(out, "GH-1 was already in main") {
-		t.Fatalf("--empty: %v\n%s", err, out)
+	out, err := fx.run(t)
+	if err != nil || strings.Contains(out, "lore check") || !strings.Contains(out, "no PR closes GH-1") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+
+	fx = newFinishFixture(t)
+	fx.emptyBranch()
+	fx.in.Closed = func(context.Context) (bool, error) { return true, nil }
+
+	if out, err = fx.run(t); err != nil || strings.Contains(out, "close it on the tracker") {
+		t.Fatalf("closed task: %v\n%s", err, out)
 	}
 }
 

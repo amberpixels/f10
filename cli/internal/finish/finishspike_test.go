@@ -291,3 +291,18 @@ func TestSpikePlan(t *testing.T) {
 		}
 	}
 }
+
+// A spike's experiment is uncommitted, so its branch adds nothing: it still
+// closes as a spike, never as a branch with nothing to land.
+func TestFinishClosesAnEmptySpikeAsASpike(t *testing.T) {
+	fx := newFinishFixture(t)
+	fx.emptyBranch()
+	fx.spike(t)
+	fx.f.Script("git reset --hard", "")
+	fx.f.Script("git clean -fd", "")
+
+	out, err := fx.run(t)
+	if err != nil || !strings.Contains(out, "spike:") || strings.Contains(out, "nothing of GH-1 landed") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+}

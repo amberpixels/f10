@@ -2251,7 +2251,8 @@ type FinishRequest struct {
 	// caller runs inside the task's workspace, instead of refusing. A merged
 	// PR needs no yes: nothing is left to confirm.
 	Yes bool `protobuf:"varint,7,opt,name=yes,proto3" json:"yes,omitempty"`
-	// empty finishes a branch never pushed that adds nothing.
+	// empty is ignored, kept for old clients: a branch never pushed that
+	// adds nothing now finishes without it.
 	Empty bool `protobuf:"varint,8,opt,name=empty,proto3" json:"empty,omitempty"`
 	// close names the bundle riders the PR delivers: ids, all or none.
 	Close         string `protobuf:"bytes,9,opt,name=close,proto3" json:"close,omitempty"`

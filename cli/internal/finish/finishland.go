@@ -33,6 +33,7 @@ const (
 	landingSpike                       // a spike with no PR closes without a merge
 	landingLeftOpen                    // --local: the PR stays open, only the local side is cleaned up
 	landingGone                        // the PR merged and the worktree is gone: a finish stopped halfway
+	landingNothing                     // a branch never pushed adds nothing: the task closed without code
 )
 
 // A landing is what land leaves for cleanup and the report.
@@ -49,6 +50,8 @@ func land(ctx context.Context, w io.Writer, in FinishInput, d finishDecision, er
 	switch d.kind {
 	case landingSpike:
 		return landSpike(ctx, w, in, d)
+	case landingNothing:
+		return landNothing(ctx, w, in, d)
 	case landingLeftOpen:
 		p := d.pull
 
@@ -85,6 +88,40 @@ func landSpike(ctx context.Context, w io.Writer, in FinishInput, d finishDecisio
 	l.notes = append(spikeNotes(ctx, in, d.name, d.def, l.kept, d.dirty), released...)
 
 	return l, nil
+}
+
+// landNothing merges nothing and names no merge, so the report never takes
+// the default branch's tip for the task's; what waited on the task is released.
+func landNothing(ctx context.Context, w io.Writer, in FinishInput, d finishDecision) (landing, error) {
+	l := landing{ended: "nothing of " + in.Task.ID + " landed"}
+
+	released, err := releaseDependents(ctx, in.Main, d.name, d.def, false)
+	if err != nil {
+		return l, err
+	}
+
+	l.rows = []render.Fact{render.TaskFact(ctx, w, in.Main, in.Task.Label())}
+	l.notes = []string{fmt.Sprintf("%s: %s adds nothing to %s", l.ended, d.name, d.def)}
+
+	if !in.closedOnTracker(ctx) {
+		l.notes = append(l.notes, unclosedNote(in))
+	}
+
+	l.notes = append(l.notes, released...)
+
+	return l, nil
+}
+
+// closedOnTracker: only a tracker that states the task closed drops the note
+// to close it, since a driver reports no state.
+func (in FinishInput) closedOnTracker(ctx context.Context) bool {
+	if in.Closed == nil {
+		return false
+	}
+
+	closed, err := in.Closed(ctx)
+
+	return err == nil && closed
 }
 
 // landMerge lands a PR or a branch never pushed. Main stays on the task's
