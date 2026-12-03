@@ -12,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/textx"
@@ -103,8 +104,17 @@ func landNothing(ctx context.Context, w io.Writer, in FinishInput, d finishDecis
 	l.rows = []render.Fact{render.TaskFact(ctx, w, in.Main, in.Task.Label())}
 	l.notes = []string{fmt.Sprintf("%s: %s adds nothing to %s", l.ended, d.name, d.def)}
 
-	if !in.closedOnTracker(ctx) {
-		l.notes = append(l.notes, unclosedNote(in))
+	// nothing closes any member, riders included, so each still open is named
+	var open []string
+
+	for _, m := range in.Task.MemberRefs() {
+		if !in.closedOnTracker(ctx, m) {
+			open = append(open, m.ID)
+		}
+	}
+
+	if len(open) > 0 {
+		l.notes = append(l.notes, "no PR closes "+strings.Join(open, ", ")+": close it on the tracker")
 	}
 
 	l.notes = append(l.notes, released...)
@@ -112,14 +122,14 @@ func landNothing(ctx context.Context, w io.Writer, in FinishInput, d finishDecis
 	return l, nil
 }
 
-// closedOnTracker: only a tracker that states the task closed drops the note
-// to close it, since a driver reports no state.
-func (in FinishInput) closedOnTracker(ctx context.Context) bool {
+// closedOnTracker: only a tracker that states the task closed drops it from
+// the note to close it, since a driver reports no state.
+func (in FinishInput) closedOnTracker(ctx context.Context, task ref.Ref) bool {
 	if in.Closed == nil {
 		return false
 	}
 
-	closed, err := in.Closed(ctx)
+	closed, err := in.Closed(ctx, task)
 
 	return err == nil && closed
 }

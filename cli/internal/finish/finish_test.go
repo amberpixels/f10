@@ -2205,7 +2205,8 @@ func TestFinishDriveRefusesABranchThatAddsNothing(t *testing.T) {
 	fx.in.Cwd = filepath.Join(fx.wt, "cli")
 
 	_, err := fx.run(t)
-	if err == nil || !strings.Contains(err.Error(), "GH-1 adds nothing to main: nothing of GH-1 to land") {
+	if err == nil || !strings.Contains(err.Error(), "GH-1 adds nothing to main: nothing of GH-1 to land") ||
+		!strings.Contains(err.Error(), "run f10 finish GH-1 by hand") {
 		t.Fatalf("err = %v, want the refusal naming the empty branch", err)
 	}
 
@@ -2230,10 +2231,22 @@ func TestFinishLandsNothingPastTheLoreGate(t *testing.T) {
 
 	fx = newFinishFixture(t)
 	fx.emptyBranch()
-	fx.in.Closed = func(context.Context) (bool, error) { return true, nil }
+	fx.in.Closed = func(context.Context, ref.Ref) (bool, error) { return true, nil }
 
 	if out, err = fx.run(t); err != nil || strings.Contains(out, "close it on the tracker") {
 		t.Fatalf("closed task: %v\n%s", err, out)
+	}
+
+	// a bundle's riders land nothing either, so a rider the tracker states
+	// open stays named, with no question about which riders close
+	fx = newFinishFixture(t)
+	fx.emptyBranch()
+	fx.in.Task = testkit.Bundle12
+	fx.f.Defaults[`git log -1 --format=%H -E --grep=^GH-1\+GH-2:  --grep=^Task: GH-1$ --grep=^Merge branch 'GH-1'$`] = ""
+	fx.in.Closed = func(_ context.Context, r ref.Ref) (bool, error) { return r.ID == "GH-1", nil }
+
+	if out, err = fx.run(t); err != nil || !strings.Contains(out, "no PR closes GH-2: close it on the tracker") {
+		t.Fatalf("bundle: %v\n%s", err, out)
 	}
 }
 

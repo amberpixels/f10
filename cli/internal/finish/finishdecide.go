@@ -259,7 +259,9 @@ func landsNothing(ctx context.Context, in FinishInput, d finishDecision, unpushe
 	}
 
 	if in.RefuseEmpty {
-		return false, fmt.Errorf("%s adds nothing to %s: nothing of %s to land", d.name, d.def, in.Task.ID)
+		return false, fmt.Errorf("%s adds nothing to %s: nothing of %s to land; "+
+			"if the task closed without code, run f10 finish %s by hand to close it",
+			d.name, d.def, in.Task.ID, ref.JoinSuffix(in.Task.ID, in.Suffix))
 	}
 
 	return true, nil

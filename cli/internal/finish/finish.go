@@ -136,7 +136,7 @@ type FinishInput struct {
 	// drive, where it means the agent produced nothing; a user's finish closes it
 	RefuseEmpty bool
 	// Closed reports the tracker stating the task closed; nil reads as open
-	Closed func(context.Context) (bool, error)
+	Closed func(context.Context, ref.Ref) (bool, error)
 }
 
 // Flags are the caller's choices; everything else finish derives.
@@ -173,13 +173,13 @@ func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) Finis
 		Title:      worktree.TitleLookup(t, task.Number),
 		Subtasks:   stack.TrackerFor(t).AllChildren,
 		CloseTask:  closeTaskFor(t, h.In(main)),
-		Closed:     closedFor(t, task),
+		Closed:     closedFor(t),
 	}
 }
 
 // closedFor reads the tracker's own state of the task; a driver states none.
-func closedFor(t *target.Target, task ref.Ref) func(context.Context) (bool, error) {
-	return func(ctx context.Context) (bool, error) {
+func closedFor(t *target.Target) func(context.Context, ref.Ref) (bool, error) {
+	return func(ctx context.Context, task ref.Ref) (bool, error) {
 		info, err := stack.TrackerFor(t).Info(ctx, task)
 
 		return info.Stated && info.Closed, err
