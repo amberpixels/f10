@@ -28,9 +28,11 @@ However, never agree because agreeing is cheaper.
 
    When the subject includes a plan, read its `## Consequences` as costs the plan **claims** are acceptable.
    You decide whether each one is, in point 5, because writing a cost down never clears it.
-   A cost in an area that `project.md → Guardrails` or the project's CLAUDE.md marks as high-risk caps the verdict at **rethink**, whether the plan names it or not.
+   A harm in an area that `project.md → Guardrails` or the project's CLAUDE.md marks as high-risk is a defect, whether the plan names it or not.
    Such areas are, for example, data correctness, a value other code reads, money or security, in the project's own words.
-   The cap holds because a yellow change that only rewords Consequences would ship the same harm.
+   A yellow verdict may fold in a change that removes the harm.
+   A change that only names, rewords or documents it does not count, because the same harm would ship, so with no change that removes it the verdict is at best **rethink**.
+   A cost you judge harmless, such as a slower build, is not such a harm.
    A cost the section leaves out is a defect where it changes the verdict.
    So is `## Consequences - none` on a design with an evident cost.
    A plan saved before the section existed has none, so read its costs from its stages and never count the missing section against it.

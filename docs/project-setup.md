@@ -98,7 +98,7 @@ An unknown key or a value outside its vocabulary stops every `f10` command excep
 | Verify | the exact lint and test commands, and "never run X" rules | the justfile's or Makefile's lint and test entries, else the stack's idiomatic commands; the loader prints the result as `verify:` |
 | Roles | the base role per step, replaced or added to, always or by area ([Roles](#roles)) | each step's base role |
 | Review | added review categories, each with a source-of-truth file; what never to flag; who answers an `ask` | the four core categories, reviewed locally by a blind agent; every ask goes to you |
-| Guardrails | domain rules a plan and its code must honour; the judge caps a plan that crosses one, or accepts a cost in a risk area they name, at rethink | none |
+| Guardrails | domain rules a plan and its code must honour; the judge caps a plan that crosses one, or leaves a harm in a risk area they name, at rethink | none |
 
 An adapter is a binding, not a suggestion: a fetch command that errors fails the step, and f10 never substitutes another tool.
 The model reads the universal part in `conventions/context.md`.
@@ -494,12 +494,12 @@ What reaches where is explicit, and `f10 agents` prints it per step:
 
 - the task's agent (`f10 start`) starts on `default`, its model and effort as flags on the command line; the profile is recorded on the branch, so a rerun keeps it unless a flag names another, and `f10 start`'s report, the daemon's open line and `f10 status` name it when it is not the kind's default;
 - a step that spawns a subagent passes its own key's profile to the Agent tool.
-  Those subagents are the **review** step's blind reviewer, `judge --blind`'s judge, **cleanup**'s rules check and the **audit** step's reviewers.
+  Those subagents are the **review** step's blind reviewer, `judge --blind`'s judge (which ship's plan judge always is), **cleanup**'s rules check and the **audit** step's reviewers.
   The project load (`f10-load-project.sh <step>`) prints each requested step's line, with the model family and effort word in the form the Agent tool takes;
 - every other step runs inline, on the task agent's profile.
   Its key is accepted so a map can be written once, and `f10 agents` says no lever reaches it yet.
   The inline steps are `implement`, `plan`, `commit` and `pr`.
-  A judge in a flow and the resolve of a local or a CI review also run inline.
+  The change judge in a flow and the resolve of a local or a CI review also run inline.
 
 An agent never types `/effort` or `/model`: in a session those save the choice as your own default in Claude Code's user settings.
 The eval runner takes `-agent <profile>` and a scenario lists the profiles it measures ([docs/evals.md](evals.md)).
