@@ -69,7 +69,16 @@ func Handler(src Source) http.Handler {
 			return
 		}
 
-		found, err := Search(r.Context(), h.cached(r, run), q, searchLimit)
+		var (
+			found Matches
+			err   error
+		)
+
+		if own, ok := run.(searcher); ok {
+			found, err = own.Search(r.Context(), q, searchLimit)
+		} else {
+			found, err = Search(r.Context(), h.cached(r, run), q, searchLimit)
+		}
 		reply(w, found, err)
 	}))
 
@@ -89,6 +98,19 @@ func Handler(src Source) http.Handler {
 	}))
 
 	return mux
+}
+
+// A liveRun reads a tree that may change while lab serves it, such as a
+// worktree an agent is still working in, so its file list and timeline are
+// never cached.
+type liveRun interface {
+	Live() bool
+}
+
+// A searcher is a run that searches its after tree faster than reading it
+// file by file.
+type searcher interface {
+	Search(ctx context.Context, query string, limit int) (Matches, error)
 }
 
 // handler keeps each run's file list and timeline, and each pair's
@@ -114,7 +136,8 @@ func (h *handler) compare(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// a pair is cached in id order, refusals included, because the before
-	// check reads both trees whichever run the user picked first
+	// check reads both trees whichever run the user picked first. A pair
+	// with a live run is never cached, as its file list is not
 	key, swapped := ids, ids[0] > ids[1]
 	if swapped {
 		key = [2]string{ids[1], ids[0]}
@@ -145,9 +168,11 @@ func (h *handler) compare(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		h.mu.Lock()
-		h.pairs[key] = p
-		h.mu.Unlock()
+		if !isLive(runs[0]) && !isLive(runs[1]) {
+			h.mu.Lock()
+			h.pairs[key] = p
+			h.mu.Unlock()
+		}
 	}
 
 	if swapped {
@@ -157,6 +182,17 @@ func (h *handler) compare(w http.ResponseWriter, r *http.Request) {
 	reply(w, p.c, p.err)
 }
 
+// isLive reports a run whose trees may change while lab serves it.
+func isLive(run Run) bool {
+	if c, ok := run.(cachedRun); ok {
+		run = c.Run
+	}
+
+	l, ok := run.(liveRun)
+
+	return ok && l.Live()
+}
+
 // pair is one comparison as computed, or the reason the two runs were refused.
 type pair struct {
 	c   Comparison
@@ -164,6 +200,10 @@ type pair struct {
 }
 
 func (h *handler) stepsOf(r *http.Request, run Run) (Timeline, error) {
+	if l, ok := run.(liveRun); ok && l.Live() {
+		return Steps(r.Context(), h.cached(r, run))
+	}
+
 	id := run.Info().ID
 
 	h.mu.Lock()
@@ -200,6 +240,10 @@ func (h *handler) withRun(next func(http.ResponseWriter, *http.Request, Run)) ht
 }
 
 func (h *handler) filesOf(r *http.Request, run Run) ([]File, error) {
+	if l, ok := run.(liveRun); ok && l.Live() {
+		return run.Files(r.Context())
+	}
+
 	id := run.Info().ID
 
 	h.mu.Lock()

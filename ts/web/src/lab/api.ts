@@ -7,6 +7,8 @@ export interface RunInfo {
   title: string;
   /** Whatever the source keeps about the run, such as an eval report. */
   summary?: Record<string, unknown>;
+  /** What the source could not read, such as why the run has no transcript. */
+  note?: string;
 }
 
 export interface LabFile {

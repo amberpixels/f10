@@ -1,7 +1,7 @@
 import { render } from "preact";
 import { describe, expect, it, vi } from "vitest";
 
-import { navigate, route } from "../router";
+import { href, navigate, route } from "../router";
 import { parts, rank } from "./fuzzy";
 import { isPaletteKey, Palette } from "./Palette";
 import type { ComparedFile, Status, Step } from "./api";
@@ -152,19 +152,36 @@ describe("address", () => {
 });
 
 describe("runs", () => {
-  it("lists a run whose summary misses every optional field", () => {
+  it("lists eval runs on eval's set page, each row opening the run in lab", () => {
     const el = document.createElement("div");
+    const report = (scenario: string, arm: string, pass: boolean) => ({
+      scenario,
+      arm,
+      pass,
+      agent: "opus",
+      checks: [{ name: "verify", pass }],
+      cost_usd: 1.5,
+      duration_ms: 61000,
+      version: "1",
+      commit: "c",
+      at: "",
+    });
     render(
       <Runs
         runs={[
-          { id: "bare", title: "" },
-          { id: "full", title: "full", summary: { pass: false, cost_usd: 1.5, duration_ms: 61000, agent: "opus" } },
+          { id: "f10 run", title: "f10 run", summary: report("feature", "f10", true) },
+          { id: "raw run", title: "raw run", summary: report("feature", "raw", false) },
+          { id: "task", title: "FT-1: a task" },
         ]}
       />,
       el,
     );
-    const rows = [...el.querySelectorAll("tbody tr")].map((r) => r.textContent);
-    expect(rows).toEqual(["bare", "fullopusFAIL$1.501m1s"]);
+    const arms = [...el.querySelectorAll("tr.arm th")].map((h) => h.textContent);
+    expect(arms).toEqual(["raw", "f10"]);
+    const links = [...el.querySelectorAll("tbody a")].map((a) => a.getAttribute("href"));
+    expect(links).toEqual([href("/", { run: "raw run" }), href("/", { run: "f10 run" })]);
+    expect(el.querySelector(".marks")?.textContent).toContain("verify");
+    expect(el.querySelector(".others a")?.textContent).toBe("FT-1: a task");
   });
 });
 
@@ -255,7 +272,8 @@ describe("compare", () => {
   it("offers the compare link once two comparable runs are picked", async () => {
     // a checkbox fires change only when it is in the document
     const el = document.body.appendChild(document.createElement("div"));
-    render(<Runs runs={[run("hi", { scenario: "s" }), run("mid", { scenario: "s" }), run("other", { scenario: "o" })]} />, el);
+    const rep = (scenario: string) => ({ scenario, pass: true, checks: [], cost_usd: 0.1, duration_ms: 1000 });
+    render(<Runs runs={[run("hi", rep("s")), run("mid", rep("s")), run("other", rep("o"))]} />, el);
     const boxes = [...el.querySelectorAll<HTMLInputElement>("input[type=checkbox]")];
     const click = async (i: number) => {
       boxes[i].click();
@@ -267,6 +285,7 @@ describe("compare", () => {
     await click(2);
     await click(1);
     expect(el.querySelector(".pair a")?.getAttribute("href")).toBe("/?run=hi&vs=mid");
+    expect(el.querySelector("tr.far")?.textContent).toContain("o");
     el.remove();
   });
 
