@@ -182,6 +182,7 @@ func AskFromRun(ctx context.Context, r *state.Run, cwd string) (asks.Ask, bool) 
 		Skill:    r.Leaf,
 		Text:     r.Ask,
 		Context:  r.AskContext,
+		AskedAt:  r.AskAt,
 	}, true
 }
 
@@ -190,6 +191,10 @@ func AskFromRun(ctx context.Context, r *state.Run, cwd string) (asks.Ask, bool) 
 // It starts the resume of its drive apart from this hook, which has
 // seconds to live. It returns the asks it closed.
 func PaneAnswered(ctx context.Context, cwd, prompt string) []asks.Ask {
+	if Injected(prompt) {
+		return nil
+	}
+
 	root := layout.Locate(ctx, cwd).CheckoutRoot
 	if root == "" {
 		return nil
@@ -232,4 +237,27 @@ func PaneAnswered(ctx context.Context, cwd, prompt string) []asks.Ask {
 	}
 
 	return closed
+}
+
+// Injected reports a prompt the harness put in the pane, such as a subagent's
+// hand-back. It opens with a tag frame like `<agent-message from=...>`, and
+// no typed answer does. The hook payload has no field that tells them apart.
+func Injected(prompt string) bool {
+	tag, ok := strings.CutPrefix(strings.TrimSpace(prompt), "<")
+	if !ok {
+		return false
+	}
+
+	end := strings.IndexAny(tag, "> \n")
+	if end <= 0 {
+		return false
+	}
+
+	for _, c := range tag[:end] {
+		if (c < 'a' || c > 'z') && c != '-' {
+			return false
+		}
+	}
+
+	return true
 }

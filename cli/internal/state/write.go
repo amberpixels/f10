@@ -173,6 +173,11 @@ func (r *Run) Save(ctx context.Context, dir string, now time.Time) error {
 		signal = append([][2]string{{"ask_context", r.AskContext}}, signal...)
 	}
 
+	// and an ask's time, written only beside an ask
+	if r.Ask != "" && !r.AskAt.IsZero() {
+		signal = append([][2]string{{"ask_at", unixText(r.AskAt)}}, signal...)
+	}
+
 	// and labels, which only a flow that names its entries has
 	if r.Labels != nil {
 		signal = append([][2]string{{"labels", joinLabels(r.Labels)}}, signal...)
@@ -327,7 +332,7 @@ func (r *Run) Set(phase, status, leaf string) error {
 	switch {
 	case status == "running":
 		r.Leaf, r.Note, r.Next, r.Ask, r.AskContext, r.Wait, r.Stop = leaf, "", "", "", "", "", ""
-		r.Done, r.DoneAt = "", time.Time{}
+		r.Done, r.DoneAt, r.AskAt = "", time.Time{}, time.Time{}
 	case Stopped(status):
 		if leaf != "" {
 			r.Leaf = leaf
@@ -407,14 +412,14 @@ func (r *Run) SetNote(reason, next string) error {
 	return nil
 }
 
-// SetAsk records the questionnaire a driven run stopped on, options
+// SetAsk records the questionnaire a driven run stopped on at now, options
 // included, and the background it gives apart: no one is in its pane to answer.
-func (r *Run) SetAsk(text, background string) error {
+func (r *Run) SetAsk(text, background string, now time.Time) error {
 	if text == "" {
 		return usagef("ask needs the question")
 	}
 
-	r.Ask, r.AskContext = oneLine(text), oneLine(background)
+	r.Ask, r.AskContext, r.AskAt = oneLine(text), oneLine(background), time.Unix(now.Unix(), 0)
 
 	return nil
 }
@@ -640,7 +645,7 @@ func (r *Run) Seed(ctx context.Context, skill, args, cwd string) bool {
 
 	r.Skill, r.Turn = skill, ""
 	r.Leaf, r.Final, r.Note, r.Next, r.Ask, r.AskContext, r.Wait, r.Stop = "", "", "", "", "", "", "", ""
-	r.Done, r.DoneAt = "", time.Time{}
+	r.Done, r.DoneAt, r.AskAt = "", time.Time{}, time.Time{}
 	r.Pipeline, r.Labels, r.At = nil, nil, 0
 	r.Ship = Upcoming
 

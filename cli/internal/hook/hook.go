@@ -55,9 +55,11 @@ type Env struct {
 	// project's id format; empty when it cannot tell.
 	TaskID func(ctx context.Context, cwd, url string) string
 	// PromptTyped is told of every prompt submitted, with the session's
-	// cwd: one typed in an asking agent's pane answers its ask. What it
-	// returns reaches the model as context on that prompt.
-	PromptTyped func(ctx context.Context, cwd, prompt string) string
+	// cwd: one typed in an asking agent's pane answers its ask. Its text
+	// reaches the model as context on that prompt. A non-nil release frees
+	// the pane, called once the run is off its ask, because a drive reads
+	// the run as soon as the pane frees.
+	PromptTyped func(ctx context.Context, cwd, prompt string) (text string, release func())
 	// StatusText is what `f10 status [token]` prints for a session, and
 	// whether the model must take the turn: a question to relay, or a token
 	// that names no task.
@@ -105,7 +107,13 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 		}
 
 		if env.PromptTyped != nil && p.Cwd != "" {
-			if text := env.PromptTyped(ctx, p.Cwd, p.Prompt); text != "" {
+			text, release := env.PromptTyped(ctx, p.Cwd, p.Prompt)
+			if release != nil {
+				answered(ctx, env, sid)
+				release()
+			}
+
+			if text != "" {
 				return promptContext(p.Event, text)
 			}
 		}
@@ -295,6 +303,24 @@ func stopped(r *state.Run) *observe.SessionStopped {
 	}
 
 	return &observe.SessionStopped{Task: r.Task, Phase: phase, Status: r.Status(phase), Leaf: r.Leaf}
+}
+
+// answered moves a run stopped on its ask to running at the same leaf, as the
+// agent itself would on an answer. A drive then never raises the answered ask
+// again. A catchup's turn writes no phase.
+func answered(ctx context.Context, env *Env, sid string) {
+	if sid == "" {
+		return
+	}
+
+	_ = state.Update(ctx, env.StateDir, sid, hookLockWait, env.now(), func(r *state.Run, loaded bool) (bool, error) {
+		phase, stopped := r.StoppedPhase()
+		if !loaded || !stopped || r.Ask == "" || r.Turn != "" {
+			return false, nil
+		}
+
+		return true, r.Set(phase, "running", r.Leaf)
+	})
 }
 
 // hookLockWait bounds a hook's wait on another writer of its session; the

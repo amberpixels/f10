@@ -66,6 +66,9 @@ type Run struct {
 	Next       string   `json:"next,omitempty"`        // what unblocks it
 	Ask        string   `json:"ask,omitempty"`         // the question a driven run stopped on, options included
 	AskContext string   `json:"ask_context,omitempty"` // the background the ask gave apart from its questions
+	// AskAt is when the run asked, so the inbox tells a re-raise of an
+	// ask already answered from the run asking again
+	AskAt time.Time `json:"ask_at,omitzero"`
 	// Wait is the base task a driven ship stopped for, its branch without
 	// code yet: a drive parks the task and sends ship again once it has some
 	Wait string `json:"wait,omitempty"`
@@ -274,6 +277,10 @@ func Load(path string) (*Run, error) {
 			r.Ask = value
 		case "ask_context":
 			r.AskContext = value
+		case "ask_at":
+			if n, err := strconv.ParseInt(value, 10, 64); err == nil && n > 0 {
+				r.AskAt = time.Unix(n, 0)
+			}
 		case "wait":
 			r.Wait = value
 		case "stop":

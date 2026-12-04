@@ -72,19 +72,26 @@ func runHook(ctx context.Context, cmd *cli.Command) error {
 		StorageRoot: func(ctx context.Context, cwd string) string { return layout.Locate(ctx, cwd).StorageRoot.Path() },
 		TaskID:      hookTaskID,
 		StatusText:  HookStatusText,
-		PromptTyped: func(ctx context.Context, cwd, prompt string) string {
+		PromptTyped: func(ctx context.Context, cwd, prompt string) (string, func()) {
+			closed := asknotify.PaneAnswered(ctx, cwd, prompt)
+			if len(closed) == 0 {
+				return "", nil
+			}
+
 			var told []string
 
-			for _, a := range asknotify.PaneAnswered(ctx, cwd, prompt) {
-				agents.ReleasePane(ctx, io.Discard, a)
-
+			for _, a := range closed {
 				// the reply picked options: name them, so the agent need not map them
 				if a.Answer != strings.TrimSpace(prompt) {
 					told = append(told, "f10: this reply answers your ask: "+a.Answer)
 				}
 			}
 
-			return strings.Join(told, "\n")
+			return strings.Join(told, "\n"), func() {
+				for _, a := range closed {
+					agents.ReleasePane(ctx, io.Discard, a)
+				}
+			}
 		},
 		Profile:   hookProfile,
 		Observers: []observe.Observer{recorder},
