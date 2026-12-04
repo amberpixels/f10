@@ -226,7 +226,7 @@ func (o *OpenedTask) Deliver(ctx context.Context, id, suffix, text string) (stri
 
 	args := slices.Concat(first, l.args)
 	if err := agents.Agents(o.Path).StartAgent(ctx, o.Ws, l.agent, l.profile.Kind, args, l.waiting); err != nil {
-		return "", false, err
+		return "", false, leftoverError(err, o, id, suffix)
 	}
 
 	o.launch = nil
@@ -236,6 +236,19 @@ func (o *OpenedTask) Deliver(ctx context.Context, id, suffix, text string) (stri
 	}
 
 	return l.agent, true, agents.Agents(o.Path).Prompt(ctx, l.agent, text)
+}
+
+// leftoverError names what a failed agent start left behind. Nothing is
+// removed: a rerun finds the workspace with an idle shell and starts the
+// agent there (needsAgent).
+func leftoverError(err error, o *OpenedTask, id, suffix string) error {
+	task := id
+	if suffix != "" {
+		task += "-" + suffix
+	}
+
+	return fmt.Errorf("%w\nthe worktree %s and workspace %s were left with no agent: "+
+		"rerun f10 start %s to start one there", err, o.Path, o.Ws.ID, task)
 }
 
 // A pendingLaunch is an agent OpenTask decided to start.
