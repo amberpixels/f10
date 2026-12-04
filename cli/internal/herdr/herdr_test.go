@@ -278,6 +278,48 @@ func TestStartAgentWaitsOutABusyPane(t *testing.T) {
 	}
 }
 
+// canonical is herdr's answer to a long start line while the pane's shell
+// is still in its rc files, before its line editor leaves canonical mode.
+var canonical = shell.Result{
+	Code: 1,
+	Stderr: `{"error":{"code":"agent_start_input_failed","message":"input contains a 1212-byte line ` +
+		`but the terminal is in canonical mode with a 1024-byte limit; wait for the shell prompt and retry"}}`,
+}
+
+func TestStartAgentWaitsOutACanonicalShell(t *testing.T) {
+	calls := fake(t, canonical, canonical, shell.Result{Stdout: `{"result":{}}`})
+	shortWait(t, time.Minute)
+
+	long := strings.Repeat("x", 1500)
+	if err := StartAgent(t.Context(), "/repo", "gh-1", "claude", "pane:7", []string{long}, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(*calls) != 3 || !strings.HasSuffix((*calls)[2], "-- "+long) {
+		t.Errorf("calls = %d, want three tries with the prompt still on the command line", len(*calls))
+	}
+}
+
+func TestStartAgentReturnsOtherInputFailuresAtOnce(t *testing.T) {
+	calls := fake(t, shell.Result{
+		Code:   1,
+		Stderr: `{"error":{"code":"agent_start_input_failed","message":"pty actor closed"}}`,
+	})
+	shortWait(t, time.Minute)
+
+	err := StartAgent(t.Context(), "/repo", "gh-1", "claude", "pane:7", nil, nil)
+	if !IsCode(err, CodeStartInputFailed) || len(*calls) != 1 {
+		t.Errorf("err = %v after %d calls, want the input failure after one", err, len(*calls))
+	}
+}
+
+func TestAgentNotReadyMatchesTheBackendError(t *testing.T) {
+	err := error(&Error{Op: "herdr agent prompt", Code: CodeAgentNotReady, Message: "not active"})
+	if !errors.Is(err, agentctl.ErrAgentNotReady) || errors.Is(err, agentctl.ErrAgentNotFound) {
+		t.Errorf("errors.Is mismatched %v", err)
+	}
+}
+
 func TestStartAgentGivesUpAtTheDeadline(t *testing.T) {
 	calls := fake(t, busy)
 	shortWait(t, 20*time.Millisecond)
