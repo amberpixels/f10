@@ -120,7 +120,7 @@ func TestTaskWithoutWorktree(t *testing.T) {
 }
 
 // A head ref that is gone, as a finished task's pruned branch, is read at
-// the request's head; one git lacks is refused with the fetch to run.
+// the request's head. A head git lacks is refused with the fetch to run.
 func TestHeadCommit(t *testing.T) {
 	dir := testkit.PrRepo(t)
 	sha := strings.TrimSpace(testkit.Git(t, dir, "rev-parse", "HEAD"))
@@ -137,7 +137,7 @@ func TestHeadCommit(t *testing.T) {
 }
 
 // A PR named by number is read at its own head, never at a local branch of
-// the same name; its worktree counts only when it holds that head.
+// the same name. Its worktree counts only when it holds that head.
 func TestChangeHeadOfAPR(t *testing.T) {
 	dir := testkit.PrRepo(t)
 	ctx := context.Background()

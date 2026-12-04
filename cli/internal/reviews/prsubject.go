@@ -32,8 +32,8 @@ type prSubject struct {
 	Task   *ref.Ref
 	Number int    // the request: one named, else the branch's open one; 0 for none
 	Target string // the request's own base branch, which wins over the recorded one
-	// HeadSHA is the request's head commit, for a head ref that is not here:
-	// a fork's, one never fetched, or a finished task's deleted branch
+	// HeadSHA is the request's head commit. It reads a head whose ref is not
+	// here, such as a fork's or a finished task's deleted branch.
 	HeadSHA string
 
 	// Landed reads a recorded base's merged request, as the catchup does.

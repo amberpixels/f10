@@ -22,9 +22,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/worktree"
 )
 
-// changeSource is a task's or a PR's change, resolved the way `f10 pr base`
-// resolves it: the branch's work since it left its base, read from its
-// worktree when one is checked out, so uncommitted work shows too.
+// changeSource is a task's or a PR's change, the branch's work since it left
+// the base `f10 pr base` names. It is read from the branch's worktree when
+// one is checked out, so uncommitted work shows too.
 func changeSource(ctx context.Context, t *target.Target, token, configDir string, warn io.Writer) (lab.Source, error) {
 	s, err := reviews.ResolvePRSubject(ctx, t, token)
 	if err != nil {
@@ -125,10 +125,10 @@ func changeSource(ctx context.Context, t *target.Target, token, configDir string
 	return lab.GitSource(c), nil
 }
 
-// changeHead is the commit the change ends at and the tree lab reads for
-// it. A PR named by number is read at its own head, because a local branch
-// of the same name (a fork's main, or a branch behind origin) is another
-// change; its worktree counts only when it holds that head.
+// changeHead is the commit the change ends at and the tree lab reads for it.
+// A PR named by number is read at its own head, because a local branch of the
+// same name, such as a fork's main, is another change. Its worktree counts
+// only when it holds that head.
 func changeHead(
 	ctx context.Context, dir, path, ref, requestHead string, number int, byPR bool,
 ) (string, lab.Tree, error) {
@@ -175,10 +175,9 @@ func landedForkPoint(ctx context.Context, dir, head, base string) string {
 	return head
 }
 
-// headCommit is the branch's head commit. A head ref that is not here (a
-// fork's, one never fetched, or a finished task's pruned branch) is read at
-// the request's head sha when git has it, and refused with the fetch to run
-// when it does not, because lab writes nothing.
+// headCommit is the branch's head commit. A head ref that is not here, as a
+// finished task's pruned branch, is read at the request's head sha. When git
+// lacks that commit too, the error names the fetch to run.
 func headCommit(ctx context.Context, dir, ref, requestHead string, number int) (string, error) {
 	if sha := stack.RefSHA(ctx, dir, ref); sha != "" {
 		return sha, nil

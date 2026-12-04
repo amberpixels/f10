@@ -82,16 +82,15 @@ func firstTime(path string) time.Time {
 	return time.Time{}
 }
 
-// maxSessionLine caps one log line; a line carrying a large tool result
-// can pass bufio's 64 KiB default.
+// maxSessionLine caps one log line, because a line carrying a large tool
+// result can pass bufio's 64 KiB default.
 const maxSessionLine = 64 << 20
 
-// ReadSessions is the user and assistant entries of the logs, in order,
-// each kept as Claude Code wrote it. Those carry the same type and message
-// fields as an eval transcript's stream-json events, so one timeline reads
-// both. A branch keeps only the entries made on it. AtMS counts from the
-// first kept entry; a bad line is skipped. A log is streamed, because a
-// checkout's folder can hold hundreds of MB of other work.
+// ReadSessions is the logs' user and assistant entries as Claude Code wrote
+// them, which share the type and message fields of an eval's stream-json
+// events. A branch keeps only its own entries, a bad line is skipped, and
+// AtMS counts from the first kept entry. Logs are streamed, because a
+// checkout's folder can be hundreds of MB.
 func ReadSessions(paths []string, branch string) ([]Event, error) {
 	events := []Event{}
 

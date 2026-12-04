@@ -209,8 +209,8 @@ func TestCheckOutRefusesAMixedSet(t *testing.T) {
 }
 
 // -open starts lab on a set written whole, failed runs included, and keeps
-// the set's error; an interrupted set, one that failed to write, or no
-// -open starts nothing.
+// the set's error. An interrupted set, one that failed to write, or no -open
+// starts nothing.
 func TestOpenSet(t *testing.T) {
 	t.Parallel()
 

@@ -29,8 +29,8 @@ type GitChange struct {
 	After    Tree
 	Info     RunInfo
 	Sessions []string
-	// Branch keeps only the session entries made on it; empty keeps all,
-	// as a worktree's folder holds its own branch's sessions alone
+	// Branch keeps only the session entries made on it. Empty keeps all,
+	// because a worktree's folder holds its own branch's sessions alone.
 	Branch string
 	Inputs []Input
 }
@@ -94,7 +94,7 @@ func (r *gitRun) Files(ctx context.Context) ([]File, error) {
 		}
 	} else {
 		// run in the worktree, so git compares the commit with its files on
-		// disk; untracked files git would track are added
+		// disk. Untracked files git would track are listed below as added.
 		dir = r.c.After.Dir
 	}
 
@@ -168,7 +168,7 @@ func (r *gitRun) Content(ctx context.Context, side Side, p string) ([]byte, erro
 }
 
 // readIn reads p inside dir through a root, so ../ and a link pointing out
-// fail; a link reads as its target. .git is never served.
+// fail. A link reads as its target, and .git is never served.
 func readIn(dir, p string) ([]byte, error) {
 	if p == ".git" || strings.HasPrefix(p, ".git/") {
 		return nil, fmt.Errorf("%s: %w", p, fs.ErrNotExist)
@@ -295,7 +295,7 @@ func (r *gitRun) lsTree(ctx context.Context, commit string) (map[string]bool, er
 	return tree, nil
 }
 
-// blob is a path as the commit holds it; a link's blob is its target, as
+// blob is a path as the commit holds it. A link's blob is its target, as
 // the folder source reads a link.
 func (r *gitRun) blob(ctx context.Context, commit, p string) ([]byte, error) {
 	body, err := gitRaw(ctx, r.c.Repo, "cat-file", "blob", commit+":"+p)
@@ -307,7 +307,7 @@ func (r *gitRun) blob(ctx context.Context, commit, p string) ([]byte, error) {
 }
 
 // gitRaw is git's stdout untrimmed, because a blob's last newline is part of
-// the file. Tests replace it.
+// the file.
 var gitRaw = func(ctx context.Context, dir string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, "git", args...)
 	cmd.Dir = dir

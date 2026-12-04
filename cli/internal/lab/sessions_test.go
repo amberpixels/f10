@@ -15,8 +15,8 @@ func TestSessionDir(t *testing.T) {
 	}
 }
 
-// Sessions run in start order, subagent logs and other files left out;
-// only user and assistant entries are kept, timed from the first one.
+// Sessions run in start order, with subagent logs and other files left out.
+// Only user and assistant entries are kept, timed from the first one.
 func TestReadSessions(t *testing.T) {
 	t.Parallel()
 

@@ -122,8 +122,8 @@ func TestGitRunCommits(t *testing.T) {
 	}
 }
 
-// Commit against a worktree: uncommitted, untracked and deleted work shows,
-// ignored files do not, and a path out of the tree fails.
+// Against a worktree, uncommitted, untracked and deleted work shows. Ignored
+// files do not, and a path out of the tree fails.
 func TestGitRunWorktree(t *testing.T) {
 	t.Parallel()
 

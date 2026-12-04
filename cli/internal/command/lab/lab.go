@@ -1,6 +1,6 @@
-// Package lab is the f10 lab command: an eval run or set folder, or a task's
-// or a PR's change read from git, served on localhost to the lab page, which
-// browses its files, diffs and searches.
+// Package lab is the f10 lab command. It serves a run on localhost to the lab
+// page, which browses the run's files, diffs and searches. A run is an eval
+// folder, or a task's or a PR's change read from git.
 package lab
 
 import (
