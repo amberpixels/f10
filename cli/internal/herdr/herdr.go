@@ -36,9 +36,6 @@ var (
 	StartDeadline = 5 * time.Second
 	StartPoll     = 200 * time.Millisecond
 	StartReport   = time.Second
-	// ReadyDeadline is how long Prompt waits for an agent still starting:
-	// herdr's own default start timeout
-	ReadyDeadline = 30 * time.Second
 )
 
 // An Error is herdr's own refusal: the error envelope it printed on stderr.
@@ -56,10 +53,11 @@ func (e *Error) Error() string {
 	return e.Op + ": " + e.Code + ": " + e.Message
 }
 
-// Is lets errors.Is match an agent_not_found refusal against
-// agentctl.ErrAgentNotFound, whatever the message reads.
+// Is lets errors.Is match agent_not_found and agent_not_ready refusals
+// against agentctl's errors, whatever the message reads.
 func (e *Error) Is(target error) bool {
-	return target == agentctl.ErrAgentNotFound && e.Code == CodeAgentNotFound
+	return target == agentctl.ErrAgentNotFound && e.Code == CodeAgentNotFound ||
+		target == agentctl.ErrAgentNotReady && e.Code == CodeAgentNotReady
 }
 
 // IsCode reports whether err is herdr's refusal with code.
@@ -205,28 +203,11 @@ func PaneIdleShell(ctx context.Context, dir, pane string) (bool, error) {
 }
 
 // Prompt submits text to the named agent and returns as soon as it is
-// submitted. Never --wait: the caller may itself be an agent in Herdr. An
-// agent just started refuses as not ready, writing nothing, so that refusal
-// is retried until ReadyDeadline.
+// submitted. Never --wait: the caller may itself be an agent in Herdr.
 func Prompt(ctx context.Context, dir, name, text string) error {
-	deadline := time.Now().Add(ReadyDeadline)
+	_, err := call(ctx, dir, "agent", "prompt", name, text)
 
-	for {
-		_, err := call(ctx, dir, "agent", "prompt", name, text)
-		if err == nil || !IsCode(err, CodeAgentNotReady) || !time.Now().Before(deadline) {
-			return err
-		}
-
-		timer := time.NewTimer(StartPoll)
-
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-
-			return errors.Join(err, ctx.Err())
-		case <-timer.C:
-		}
-	}
+	return err
 }
 
 // AskSource is the source f10 reports a pane's ask under, so a release

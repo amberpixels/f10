@@ -2,6 +2,7 @@ package start
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -235,20 +236,49 @@ func (o *OpenedTask) Deliver(ctx context.Context, id, suffix, text string) (stri
 		return l.agent, false, nil
 	}
 
-	return l.agent, true, agents.Agents(o.Path).Prompt(ctx, l.agent, text)
+	return l.agent, true, promptStarted(ctx, agents.Agents(o.Path), l.agent, text)
+}
+
+// How long a prompt typed into an agent just started waits for it to take
+// input, and how often it asks: herdr's own start timeout. Variables so
+// tests need not wait.
+var (
+	ReadyDeadline = 30 * time.Second
+	ReadyPoll     = 200 * time.Millisecond
+)
+
+// promptStarted types text into an agent this call just started. Its first
+// seconds answer not ready, which writes nothing, so that answer alone is
+// retried; a later prompt gets no such wait, since a not-ready agent then
+// may have exited.
+func promptStarted(ctx context.Context, b agentctl.Backend, name, text string) error {
+	deadline := time.Now().Add(ReadyDeadline)
+
+	for {
+		err := b.Prompt(ctx, name, text)
+		if err == nil || !errors.Is(err, agentctl.ErrAgentNotReady) || !time.Now().Before(deadline) {
+			return err
+		}
+
+		timer := time.NewTimer(ReadyPoll)
+
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+
+			return errors.Join(err, ctx.Err())
+		case <-timer.C:
+		}
+	}
 }
 
 // leftoverError names what a failed agent start left behind. Nothing is
 // removed: a rerun finds the workspace with an idle shell and starts the
-// agent there (needsAgent).
+// agent there (needsAgent). The rerun keeps its flags, which choose the prompt.
 func leftoverError(err error, o *OpenedTask, id, suffix string) error {
-	task := id
-	if suffix != "" {
-		task += "-" + suffix
-	}
-
 	return fmt.Errorf("%w\nthe worktree %s and workspace %s were left with no agent: "+
-		"rerun f10 start %s to start one there", err, o.Path, o.Ws.ID, task)
+		"rerun the same f10 start for %s, with its flags, to start one there",
+		err, o.Path, o.Ws.ID, ref.JoinSuffix(id, suffix))
 }
 
 // A pendingLaunch is an agent OpenTask decided to start.

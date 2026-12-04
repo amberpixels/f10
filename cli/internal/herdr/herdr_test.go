@@ -313,28 +313,10 @@ func TestStartAgentReturnsOtherInputFailuresAtOnce(t *testing.T) {
 	}
 }
 
-func TestPromptWaitsForAStartingAgent(t *testing.T) {
-	notReady := shell.Result{Code: 1, Stderr: `{"error":{"code":"agent_not_ready","message":"agent gh-1 is starting"}}`}
-	calls := fake(t, notReady, notReady, shell.Result{Stdout: `{"result":{}}`})
-	shortWait(t, time.Minute)
-	seam.Swap(t, &ReadyDeadline, time.Minute)
-
-	if err := Prompt(t.Context(), "/repo", "gh-1", "hello"); err != nil {
-		t.Fatal(err)
-	}
-
-	if len(*calls) != 3 {
-		t.Errorf("calls = %v, want three tries", *calls)
-	}
-}
-
-func TestPromptGivesUpAtTheDeadline(t *testing.T) {
-	fake(t, shell.Result{Code: 1, Stderr: `{"error":{"code":"agent_not_ready","message":"agent gh-1 is starting"}}`})
-	shortWait(t, time.Minute)
-	seam.Swap(t, &ReadyDeadline, 20*time.Millisecond)
-
-	if err := Prompt(t.Context(), "/repo", "gh-1", "hello"); !IsCode(err, CodeAgentNotReady) {
-		t.Errorf("err = %v, want herdr's not-ready error", err)
+func TestAgentNotReadyMatchesTheBackendError(t *testing.T) {
+	err := error(&Error{Op: "herdr agent prompt", Code: CodeAgentNotReady, Message: "not active"})
+	if !errors.Is(err, agentctl.ErrAgentNotReady) || errors.Is(err, agentctl.ErrAgentNotFound) {
+		t.Errorf("errors.Is mismatched %v", err)
 	}
 }
 
