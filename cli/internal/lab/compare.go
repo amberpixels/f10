@@ -198,7 +198,7 @@ func sameAfter(ctx context.Context, a, b Run, c ComparedFile) (bool, error) {
 	return sameContent(ctx, a, b, After, c.Path)
 }
 
-// sameContent compares one side of a path across the two runs; a link reads
+// sameContent compares one side of a path across the two runs. A link reads
 // as its target, so two links compare by where they point.
 func sameContent(ctx context.Context, a, b Run, side Side, p string) (bool, error) {
 	x, err := a.Content(ctx, side, p)

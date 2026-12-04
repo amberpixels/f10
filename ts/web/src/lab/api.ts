@@ -123,7 +123,7 @@ export interface Comparison {
   files: ComparedFile[];
 }
 
-/** CompareError is a failed comparison; refused is the server saying the pair cannot be compared, and the message its reason. */
+/** CompareError is a failed comparison. Refused means the server said the pair cannot be compared, and the message says why. */
 export class CompareError extends Error {
   constructor(
     message: string,
@@ -133,7 +133,7 @@ export class CompareError extends Error {
   }
 }
 
-/** compare lines up two runs of one before tree; the server refuses any other pair with its reason. */
+/** compare lines up two runs of one before tree. The server refuses any other pair with its reason. */
 export async function compare(a: string, b: string): Promise<Comparison> {
   const r = await fetch(`/api/compare?${new URLSearchParams({ a, b })}`);
   if (!r.ok) throw new CompareError((await r.text()).trim() || `${r.status}`, r.status === 409);

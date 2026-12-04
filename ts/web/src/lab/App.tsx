@@ -7,8 +7,8 @@ import { Run } from "./Run";
 import { Runs } from "./Runs";
 
 /**
- * App opens the run the address names, or the pair when it names two. With none named, a source of one run
- * opens it, and a set lists its runs. A set of one opens straight into it,
+ * App opens the run the address names, or the pair when it names two. With
+ * none named, a source of one run opens it, and a set lists its runs. A set of one opens straight into it,
  * because a list of one offers nothing to choose.
  */
 export function App() {

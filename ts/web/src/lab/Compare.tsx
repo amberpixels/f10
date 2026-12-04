@@ -72,9 +72,9 @@ function label(r: RunInfo): string {
 }
 
 /**
- * Compare is two runs of one before tree: their files merged and marked by
- * which run touched each, and for the open file either each run's diff side
- * by side, or one diff of A's result against B's.
+ * Compare is two runs of one before tree, with their files merged and marked
+ * by which run touched each. The open file shows each run's diff side by
+ * side, or one diff of A's result against B's.
  */
 export function Compare({ a, b }: { a: string; b: string }) {
   const q = route.value.q;
@@ -210,7 +210,7 @@ interface ColumnProps {
   path: string;
 }
 
-/** Column is one run's own view of a file; one the run left alone shows whole from the shared before tree. */
+/** Column is one run's own view of a file. A file the run left alone shows whole from the shared before tree. */
 function Column({ run, who, status, other, path }: ColumnProps) {
   const there = inTrees(status, other);
   return (
