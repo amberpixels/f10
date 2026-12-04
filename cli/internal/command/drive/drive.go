@@ -279,7 +279,7 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 	in.DaemonRun = daemon.EnvOf(daemon.ResumeEnv) != ""
 
 	spec, why := drive.VerifySpecOf(t.Effective)
-	in.Catchup = stack.NewCatchupEngine(stack.CatchupPolicy(t.Effective), spec, why, t.Effective.Traces, main)
+	in.Catchup = stack.NewCatchupEngine(stack.CatchupPolicyFor(t), spec, why, t.Effective.Traces, main)
 
 	if drain != nil {
 		go func() {
@@ -539,7 +539,7 @@ func runWatchPass(ctx context.Context, cmd *cli.Command, t *target.Target) error
 		Storage:  t.Layout.StorageRoot,
 		// a pass stays short, so verify is always the agent's turn
 		Engine: stack.NewCatchupEngine(
-			stack.CatchupPolicy(t.Effective),
+			stack.CatchupPolicyFor(t),
 			stack.VerifySpec{},
 			"the watcher leaves verify to the agent",
 			t.Effective.Traces,

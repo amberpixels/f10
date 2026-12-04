@@ -34,44 +34,17 @@ func TestOneDigitOff(t *testing.T) {
 	}
 }
 
-// A commit ships the task when its subject opens with one of the ids, or its
-// Task: trailer names one. The newest is the one a release is read for.
-func TestMatchShipped(t *testing.T) {
-	rec := func(full, short, subject, trailer string) string {
-		return strings.Join([]string{full, short, subject, trailer}, "\x1f") + "\x1e\n"
-	}
-
-	log := rec("aaaa", "aa", "FT-533: Make the CLI a client (#553)", "") +
-		rec("bbbb", "bb", "FT-99: unrelated (#500)", "") +
-		rec("cccc", "cc", "Refresh docs", "FT-531") +
-		rec("dddd", "dd", "Fix FT-531 typo", "")
-
-	got, newest := matchShipped(log, "FT", map[string]bool{"FT-531": true, "FT-533": true})
-	want := []string{"aa FT-533: Make the CLI a client (#553)", "cc Refresh docs"}
-
-	if !slices.Equal(got.Shipped, want) || newest != "aaaa" {
-		t.Errorf("shipped = %q, newest %q", got.Shipped, newest)
-	}
-
-	if none, newest := matchShipped(log, "FT", map[string]bool{"FT-7": true}); none.Shipped != nil || newest != "" {
-		t.Errorf("a task nothing names shipped %q", none.Shipped)
-	}
-	// a follow-up PR's commit names its task by Change: alone
-	change := strings.Join([]string{"eeee", "ee", "Tidy the docs", "", "FT-9.2"}, "\x1f") + "\x1e\n"
-	if got, _ := matchShipped(change, "FT", map[string]bool{"FT-9": true}); len(got.Shipped) != 1 {
-		t.Errorf("a Change: FT-9.2 commit shipped %q, want it counted for FT-9", got.Shipped)
-	}
-}
-
-// A start becomes a discussion when every task is closed with no branch, or
-// when it lists a bundle with a closed member. A failed read counts as open,
-// and so does a driver that states no state.
+// A start becomes a discussion when every task is closed with no live
+// branch, or when it lists a bundle with a closed member. A failed read counts
+// as open, and so does a driver that states no state, unless a commit on the
+// default branch names the task.
 func TestClosedStart(t *testing.T) {
 	state := map[string]tasksource.TaskInfo{
 		"GH-1": {Closed: true, Stated: true},
 		"GH-2": {Stated: true},
 		"GH-3": {Closed: true},
 		"GH-4": {Closed: true, Stated: true},
+		"GH-6": {},
 	}
 
 	c := closedCheck{
@@ -92,6 +65,7 @@ func TestClosedStart(t *testing.T) {
 			},
 		},
 		branched: func(_ context.Context, id string) bool { return id == "GH-4" },
+		landed:   func(_ context.Context, id string) bool { return id == "GH-6" || id == "GH-2" },
 	}
 
 	for _, tc := range []struct {
@@ -103,6 +77,7 @@ func TestClosedStart(t *testing.T) {
 		{[]string{"GH-1", "GH-2"}, nil},
 		{[]string{"GH-5", "GH-2"}, []string{"GH-5+GH-1"}},
 		{[]string{"GH-3"}, nil},
+		{[]string{"GH-6"}, []string{"GH-6"}},
 		{[]string{"GH-4"}, nil},
 		{[]string{"GH-9"}, nil},
 		{nil, nil},

@@ -41,6 +41,20 @@ func LandedFor(t *target.Target) LandedLookup {
 	return LandedVia(h.Host)
 }
 
+// head is the lookup as stack.LiveBranch reads it: the head a merged
+// request landed at; nil with no lookup.
+func (l LandedLookup) head() stack.LandedHead {
+	if l == nil {
+		return nil
+	}
+
+	return func(ctx context.Context, branch string) (string, bool, error) {
+		p, ok, err := l(ctx, branch)
+
+		return p.HeadSHA, ok && p.Status == forge.Merged, err
+	}
+}
+
 // landedMax bounds the numbered names tried, so a host answering "landed"
 // to everything ends in an error, not a loop.
 const landedMax = 20
