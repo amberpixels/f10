@@ -21,7 +21,8 @@ When the frontmatter declares `stale_after`, run the **stale** step first: `f10-
    - The **problem** it states is trusted.
      A bug's reported behavior is the exception, and the debug step below checks it.
    - Its **factual claims** about the code or the system, such as "X is slow", "a job already reconciles Y" or "nothing reads Z", are checked in the code.
-     When the problem itself is such a claim ("saving is slow"), the claim is checked like any other, and what stays trusted is the goal behind it (a faster save).
+     A problem stated as such a claim ("saving is slow") is checked like any other claim.
+     What stays trusted is the goal behind it, such as a faster save.
      Each one held, failed, or cannot be checked from the code.
      A performance or cost claim with no measurement in the task or the code is unmeasured.
    - Its **proposed solution** is one candidate design, weighed in point 4 like any other.

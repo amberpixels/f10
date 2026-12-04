@@ -29,9 +29,10 @@ However, never agree because agreeing is cheaper.
    When the subject includes a plan, read its `## Consequences` as costs the plan **claims** are acceptable.
    You decide whether each one is, in point 5, because writing a cost down never clears it.
    A harm in an area that `project.md → Guardrails` or the project's CLAUDE.md marks as high-risk is a defect, whether the plan names it or not.
-   Such areas are, for example, data correctness, a value other code reads, money or security, in the project's own words.
+   The project names such areas in its own words: data correctness, a value other code reads, money or security, for example.
    A yellow verdict may fold in a change that removes the harm.
-   A change that only names, rewords or documents it does not count, because the same harm would ship, so with no change that removes it the verdict is at best **rethink**.
+   A change that only names, rewords or documents the harm does not count, because the same harm would ship.
+   So with no change that removes it, the verdict is at best **rethink**.
    A cost you judge harmless, such as a slower build, is not such a harm.
    A cost the section leaves out is a defect where it changes the verdict.
    So is `## Consequences - none` on a design with an evident cost.
@@ -50,7 +51,8 @@ However, never agree because agreeing is cheaper.
    A bug's plan names its root cause under `## Reproduction`.
    A fix that lands away from that cause treats a symptom.
 
-   **Premise.** Check in the code each claim the subject rests on, such as "X is slow", "Y is unused" or "a job already handles Z", the way point 2 finds the problem.
+   **Premise.** Check in the code each claim the subject rests on, the way point 2 finds the problem.
+   Such claims read like "X is slow", "Y is unused" or "a job already handles Z".
    A claim the code contradicts is a defect.
    A performance or cost claim with no measurement caps the verdict at **rethink** when the plan acts on it before measuring.
    The smallest thing that changes such a verdict is the measurement.
@@ -196,7 +198,8 @@ A `judge` entry is one of two judges, depending on its position in the flow:
 
 - Before `implement`, it is the **plan judge**.
   Its subject is `plan <id>`, and it routes as **Before `pr`** says below.
-  It runs blind (**Blind**, above) at every plan size, because the session that wrote the plan holds its justifications, and a small plan can hide the same costs as a large one.
+  It runs blind (**Blind**, above) at every plan size, because the session that wrote the plan holds its justifications.
+  A small plan can hide the same costs as a large one.
   The main agent writes the verdict file with `blind: yes`, then folds or asks as the routes say.
   A yellow verdict's changes fold into the plan file in place, and no code is written.
 - After `implement`, it is the **change judge**.

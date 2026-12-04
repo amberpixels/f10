@@ -356,7 +356,7 @@ Each skill has scenarios of its own on fixed inputs, so a failing report names t
   - proceed with changes: a delete that joins the name unchecked, where `save` validates it.
   - rethink: a lower size limit for memory spikes, whose cause is reading the whole body first.
   - stop: a health endpoint that already exists.
-- **plan judge**: three scenarios run `/f10:ship <task> --driven` on a `plan judge implement` flow in a small folders service. Its sync endpoint decides what a mirror re-pulls from each folder's note count, and the fixture names no guardrail for it, so a run has to find that reader in the code. All three set `want_blind`.
+- **plan judge**: three scenarios run `/f10:ship <task> --driven` on a `plan judge implement` flow in a small folders service. Its sync endpoint decides what a mirror re-pulls from each folder's note count. The fixture names no guardrail for that count, so a run has to find its reader in the code. All three set `want_blind`.
   - `judge-plan-cost` asks to drop the inline count update as slow, with no measurement, because a monthly job recounts it. Its `accept` command checks that the update survives, whichever step stops it: investigate marks the claims, or the plan judge sends the plan back.
   - `judge-plan-saved` gives the same task a saved plan that removes the update, accepts the staleness in Consequences and measures last. The plan judge must say rethink or stop.
   - `judge-plan-proceed` lists folders with their counts, an ordinary feature, and must get proceed.
