@@ -727,8 +727,12 @@ The plan and ship skills run it first whenever their argument is a task id, beca
    Anything else is a failure.
    Outside Herdr, it fails with start's own refusal.
    It also fails when no workspace shows the worktree, or when Herdr refused the prompt.
-   It fails for an agent idle while its run says running whose pane shows no input box.
-   That is because a permission dialog there would take the text's Enter as its answer.
+   It fails for an agent idle while its run says running that has a dialog open, because a permission dialog there would take the text's Enter as its answer.
+   The hooks' records decide first: a turn that ended takes the text with no look at the pane.
+   So a menu opened in the pane after that turn, such as `/model`, which no hook reports, would take the text.
+   A permission dialog or a question the hooks recorded is checked on screen, because one dismissed with Esc leaves its record open.
+   The text is sent when the pane shows the input box again.
+   An agent with no hook records, such as one started without the plugin, is checked on screen alone.
 3. **The marker.**
    Text that begins with `/f10:` and does not already carry `--driven` gets it appended, so the agent knows from its first turn that it is driven ([driven mode](../modes/driven.md)).
    Plain text, an answer or a steering note, is sent as it is.

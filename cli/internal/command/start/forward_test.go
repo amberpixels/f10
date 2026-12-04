@@ -316,3 +316,106 @@ func TestForwardSendsToAnIdleAgentThatIsBlocked(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// wait opens the hooks' wait on the run's session, as a Stop, a question or
+// a permission dialog would.
+func (fx *forwardFixture) wait(t *testing.T, reason, tool string) {
+	t.Helper()
+
+	body := `{"reason":"` + reason + `","tool":"` + tool + `"}`
+	if err := os.WriteFile(state.WaitPath(fx.in.StateDir, "remote"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// marked leaves the UserPromptSubmit mark a submitted prompt would.
+func marked(t *testing.T) {
+	t.Helper()
+
+	dir := t.TempDir()
+	t.Setenv("F10_STATE_DIR", dir)
+
+	if err := state.MarkPrompt(dir, "remote", testkit.FwdWT, time.Now().Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A stalled agent whose hooks recorded its turn's end takes the text, and a
+// prompt the hooks saw submitted is not checked on screen: no screen is read.
+func TestForwardTrustsTheHooksOverTheScreen(t *testing.T) {
+	fx := newForwardFixture(t)
+	fx.f.Script(testkit.WsList, fx.workspaces("idle"))
+	fx.run(t, "running", "review", "")
+	fx.wait(t, "turn", "")
+	marked(t)
+	fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-1")+" "+testkit.FwdText+" --driven", "{}")
+
+	if _, err := fx.forward(t); err != nil {
+		t.Fatal(err)
+	}
+
+	if fx.f.Called("herdr agent read ") {
+		t.Error("read the screen although the hooks reported")
+	}
+}
+
+// A dialog the hooks recorded, still drawn, refuses the text and names it.
+func TestForwardRefusesADialogTheHooksRecorded(t *testing.T) {
+	for reason, want := range map[string]string{
+		"permission": "a permission dialog for Bash",
+		"question":   "a question",
+	} {
+		t.Run(reason, func(t *testing.T) {
+			fx := newForwardFixture(t)
+			fx.f.Script(testkit.WsList, fx.workspaces("idle"))
+			fx.run(t, "running", "implement", "")
+			fx.wait(t, reason, map[string]string{"permission": "Bash", "question": "AskUserQuestion"}[reason])
+			fx.f.Script("herdr agent read "+testkit.AgentOf("GH-1")+" --source visible",
+				"Bash command\n  rm -rf build\nDo you want to proceed?\n> 1. Yes\n  2. No\n")
+
+			_, err := fx.forward(t)
+			if err == nil || !strings.Contains(err.Error(), want) {
+				t.Fatalf("err = %v, want %q in it", err, want)
+			}
+
+			if fx.f.Called("herdr agent prompt") {
+				t.Error("prompted the agent over its dialog")
+			}
+		})
+	}
+}
+
+// A dialog dismissed with Esc ends the turn without a hook, so its record
+// stays open: the input box on screen shows it gone, and the text is sent.
+func TestForwardSendsPastADismissedDialog(t *testing.T) {
+	fx := newForwardFixture(t)
+	fx.f.Script(testkit.WsList, fx.workspaces("idle"))
+	fx.run(t, "running", "implement", "")
+	fx.wait(t, "permission", "Bash")
+	fx.f.Script("herdr agent read "+testkit.AgentOf("GH-1")+" --source visible", restingScreen)
+	fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-1")+" "+testkit.FwdText+" --driven", "{}")
+
+	if _, err := fx.forward(t); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A dialog record whose screen cannot be read is refused, and the refusal
+// says the dialog may be open and keeps the read's error.
+func TestForwardRefusesADialogItCannotSee(t *testing.T) {
+	fx := newForwardFixture(t)
+	fx.f.Script(testkit.WsList, fx.workspaces("idle"))
+	fx.run(t, "running", "implement", "")
+	fx.wait(t, "permission", "Bash")
+	fx.f.Fail("herdr agent read "+testkit.AgentOf("GH-1")+" --source visible", shell.Result{Code: 1, Stderr: "boom"})
+
+	_, err := fx.forward(t)
+	if err == nil || !strings.Contains(err.Error(), "may be open") ||
+		!strings.Contains(err.Error(), "could not be read") {
+		t.Fatalf("err = %v, want an unreadable screen named", err)
+	}
+
+	if fx.f.Called("herdr agent prompt") {
+		t.Error("prompted the agent over a dialog it could not see")
+	}
+}

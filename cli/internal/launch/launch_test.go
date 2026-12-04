@@ -3,8 +3,11 @@ package launch_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/seam"
+	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -93,5 +96,32 @@ func TestDiscussionPrompt(t *testing.T) {
 		"After: lines",
 	) {
 		t.Error("a lone parent's prompt compares it with no other task")
+	}
+}
+
+// A prompt the hooks saw submitted is never checked on screen, whether its
+// mark lands while the check polls or by its deadline.
+func TestPromptCheckedTrustsThePromptMark(t *testing.T) {
+	for name, retry := range map[string]time.Duration{"polled": time.Second, "at the deadline": 0} {
+		m := testkit.UseAgents(t)
+		m.Started = []string{testkit.AgentOf("GH-1")}
+		m.Screens = []string{testkit.ScreenWith("❯ " + testkit.SentText)}
+		seam.Swap(t, &launch.EnterRetry, retry)
+
+		dir := t.TempDir()
+		t.Setenv("F10_STATE_DIR", dir)
+
+		if err := state.MarkPrompt(dir, "s", testkit.FwdWT, time.Now().Add(time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+
+		note, err := launch.PromptChecked(t.Context(), testkit.FwdWT, "GH-1", "", testkit.SentText)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if m.Reads != 0 || len(m.Enters) != 0 || note != "" {
+			t.Errorf("%s: %d screen reads, %d Enters, note %q", name, m.Reads, len(m.Enters), note)
+		}
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/statusview"
 )
@@ -20,7 +21,7 @@ type StallCheck struct {
 
 // RefuseStalled stops a drive's prompt to an agent idle while its run says
 // running: it may sit on a permission dialog, and a new skill prompt typed
-// there could answer it. Forward reads the screen instead (forwardReady).
+// there could answer it. Forward checks for the dialog instead (forwardReady).
 func RefuseStalled(in StallCheck, ws *agentctl.Workspace, agent, root string) error {
 	if ws.Status != agentctl.StatusIdle {
 		return nil
@@ -74,6 +75,40 @@ func landing(in StallCheck, ws *agentctl.Workspace, root string) (string, string
 	return "", "", nil
 }
 
+// runningWait is the wait the hooks hold open for root's running runs.
+// A dialog on any of them wins over a turn, since typed text would answer it.
+// It is false when no running run's session has one, as without the plugin.
+func runningWait(in StallCheck, root string) (state.Wait, bool, error) {
+	runs, err := liveRuns(in, root)
+	if err != nil {
+		return state.Wait{}, false, err
+	}
+
+	var (
+		found state.Wait
+		ok    bool
+	)
+
+	for _, r := range runs {
+		if runningPhase(r) == "" {
+			continue
+		}
+
+		w, open := state.OpenWait(in.StateDir, r.Session)
+		if !open {
+			continue
+		}
+
+		if w.Reason != observe.WaitTurn {
+			return w, true, nil
+		}
+
+		found, ok = w, true
+	}
+
+	return found, ok, nil
+}
+
 // liveRuns are the runs in root an agent still writes: not expired, and
 // updated since in.Since.
 func liveRuns(in StallCheck, root string) ([]*state.Run, error) {
@@ -101,4 +136,17 @@ func runningPhase(r *state.Run) string {
 	}
 
 	return ""
+}
+
+// dialogName is how a refusal names the dialog an open wait records.
+func dialogName(w state.Wait) string {
+	if w.Reason == observe.WaitQuestion {
+		return "a question"
+	}
+
+	if w.Tool != "" {
+		return "a permission dialog for " + w.Tool
+	}
+
+	return "a permission dialog"
 }
