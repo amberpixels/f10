@@ -88,7 +88,7 @@ input:focus {
   border-color: var(--accent);
 }
 
-/* runs list */
+/* runs list: eval's set page, styled here as lab carries no report.css */
 
 .runs {
   padding: 16px 24px;
@@ -109,11 +109,22 @@ input:focus {
   text-align: left;
   padding: 6px 12px 6px 0;
   border-bottom: 1px solid var(--line);
+  vertical-align: top;
 }
 
 .runs th {
   color: var(--muted);
   font-weight: 500;
+}
+
+.runs tr.arm th {
+  color: var(--text);
+  padding-top: 14px;
+}
+
+.runs .marks span {
+  margin-right: 10px;
+  white-space: nowrap;
 }
 
 /* one run */

@@ -32,6 +32,9 @@ type prSubject struct {
 	Task   *ref.Ref
 	Number int    // the request: one named, else the branch's open one; 0 for none
 	Target string // the request's own base branch, which wins over the recorded one
+	// HeadSHA is the request's head commit, for a head ref that is not here:
+	// a fork's, one never fetched, or a finished task's deleted branch
+	HeadSHA string
 
 	// Landed reads a recorded base's merged request, as the catchup does.
 	// Nil, with no host CLI, reads every base as live
@@ -106,7 +109,7 @@ func ResolvePRSubject(ctx context.Context, t *target.Target, token string) (prSu
 			return s, fmt.Errorf("%s returned no head branch for #%d", h.Name, n)
 		}
 
-		s.Number, s.Target, withPull = n, p.Base, false
+		s.Number, s.Target, s.HeadSHA, withPull = n, p.Base, p.HeadSHA, false
 		s.remote = stack.RefSHA(ctx, s.Main, "refs/heads/"+s.Branch) == ""
 		s.Task = BranchTask(ctx, t, s.Main, s.Branch)
 	case token == "":
@@ -155,7 +158,7 @@ func ResolvePRSubject(ctx context.Context, t *target.Target, token string) (prSu
 				return s, fmt.Errorf("%s has no branch here or on origin and no PR: start it first", r.ID)
 			}
 
-			s.Branch, s.remote, s.Number, s.Target = want, true, p.Number, p.Base
+			s.Branch, s.remote, s.Number, s.Target, s.HeadSHA = want, true, p.Number, p.Base, p.HeadSHA
 
 			return s, nil
 		}
@@ -183,7 +186,7 @@ func ResolvePRSubject(ctx context.Context, t *target.Target, token string) (prSu
 			return s, err
 		}
 
-		s.Number, s.Target = p.Number, p.Base
+		s.Number, s.Target, s.HeadSHA = p.Number, p.Base, p.HeadSHA
 	}
 
 	return s, nil

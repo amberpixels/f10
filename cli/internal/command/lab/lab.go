@@ -1,5 +1,6 @@
-// Package lab is the f10 lab command: an eval run or set folder served on
-// localhost to the lab page, which browses its files, diffs and searches.
+// Package lab is the f10 lab command: an eval run or set folder, or a task's
+// or a PR's change read from git, served on localhost to the lab page, which
+// browses its files, diffs and searches.
 package lab
 
 import (
@@ -21,6 +22,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/lab"
 	"github.com/amberpixels/f10/cli/internal/labui"
 	"github.com/amberpixels/f10/cli/internal/render"
+	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
@@ -28,9 +30,9 @@ import (
 func Command() *cli.Command {
 	return &cli.Command{
 		Name: "lab",
-		Usage: "browse an eval run or set folder in the browser: its file tree, each file's diff, " +
-			"a fuzzy file palette and a search across the files; runs until Ctrl+C",
-		ArgsUsage: "<run or set folder>",
+		Usage: "browse an eval run or set folder, or a task's or a PR's change, in the browser: its file tree, " +
+			"each file's diff, a fuzzy file palette and a search across the files; runs until Ctrl+C",
+		ArgsUsage: "<run or set folder | task-id | PR>",
 		Flags: []cli.Flag{
 			&cli.IntFlag{Name: "port", Usage: "listen on this `PORT` instead of a free one"},
 			render.LinkFlag(),
@@ -41,15 +43,10 @@ func Command() *cli.Command {
 
 func runLab(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() != 1 {
-		return ui.Exit(ui.ExitUsage, "lab: name one <run or set folder>")
+		return ui.Exit(ui.ExitUsage, "lab: name one <run or set folder | task-id | PR>")
 	}
 
-	dir, err := filepath.Abs(cmd.Args().First())
-	if err != nil {
-		return err
-	}
-
-	src, err := lab.OpenPath(dir)
+	src, err := sourceFor(ctx, cmd, cmd.Args().First())
 	if err != nil {
 		return fmt.Errorf("lab: %w", err)
 	}
@@ -63,6 +60,37 @@ func runLab(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	return serve(ctx, cmd.Writer, cmd.ErrWriter, src, cmd.Int("port"), open)
+}
+
+// sourceFor reads arg as a folder when one is there, else as a task or a PR,
+// so a folder named like a task id still opens as the folder.
+func sourceFor(ctx context.Context, cmd *cli.Command, arg string) (lab.Source, error) {
+	if info, err := os.Stat(arg); err == nil && info.IsDir() {
+		dir, err := filepath.Abs(arg)
+		if err != nil {
+			return nil, err
+		}
+
+		return lab.OpenPath(dir)
+	}
+
+	t, err := target.For(ctx, cmd)
+	if err != nil {
+		return nil, err
+	}
+
+	return changeSource(ctx, t, arg, claudeConfigDir(), cmd.ErrWriter)
+}
+
+// claudeConfigDir is where Claude Code keeps its session logs.
+func claudeConfigDir() string {
+	if dir := os.Getenv("CLAUDE_CONFIG_DIR"); dir != "" {
+		return dir
+	}
+
+	home, _ := os.UserHomeDir()
+
+	return filepath.Join(home, ".claude")
 }
 
 // serve listens on localhost, prints the page's url, hands it to open when

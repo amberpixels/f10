@@ -4,8 +4,12 @@ import type { SetPayload, SetRun } from "./types";
 /** The order arms run and print in, as the runner's armOrder. */
 const armOrder = ["raw", "native", "f10"];
 
-/** SetPage lists a report set's runs, each linked to its page when it has one. An arms set groups them by arm. */
-export function SetPage({ set }: { set: SetPayload }) {
+/**
+ * SetPage lists a report set's runs, each linked to its page when it has one.
+ * An arms set groups them by arm. link overrides a row's address, as lab
+ * opens each run in its own view instead of the run's static page.
+ */
+export function SetPage({ set, link }: { set: SetPayload; link?: (r: SetRun) => string | undefined }) {
   const passed = set.runs.filter((r) => r.report.pass).length;
   const groups = armGroups(set.runs);
   const leaks = [...new Set(set.runs.map((r) => r.report.isolation).filter((l): l is string => !!l))];
@@ -41,7 +45,7 @@ export function SetPage({ set }: { set: SetPayload }) {
               </tr>
             )}
             {runs.map((r) => (
-              <Row key={r.file} r={r} />
+              <Row key={r.file} r={r} href={link ? link(r) : r.page} />
             ))}
           </tbody>
         ))}
@@ -63,12 +67,12 @@ function rank(arm: string): number {
   return i < 0 ? armOrder.length : i;
 }
 
-function Row({ r }: { r: SetRun }) {
+function Row({ r, href }: { r: SetRun; href?: string }) {
   const name =
     r.report.scenario + (r.report.repeat ? ` #${r.report.repeat}` : "");
   return (
     <tr>
-      <td>{r.page ? <a href={r.page}>{name}</a> : name}</td>
+      <td>{href ? <a href={href}>{name}</a> : name}</td>
       <td>{r.report.agent || "default"}</td>
       <td class={r.report.pass ? "ok" : "bad"}>
         {r.report.pass ? "pass" : "FAIL"}
