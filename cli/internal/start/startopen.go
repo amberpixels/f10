@@ -248,8 +248,8 @@ var (
 )
 
 // promptStarted types text into an agent this call just started. Its first
-// seconds answer not ready, which writes nothing, so that answer alone is
-// retried; a later prompt gets no such wait, since a not-ready agent then
+// seconds answer not ready and write nothing, so that answer alone is
+// retried. A later prompt gets no such wait, because a not-ready agent then
 // may have exited.
 func promptStarted(ctx context.Context, b agentctl.Backend, name, text string) error {
 	deadline := time.Now().Add(ReadyDeadline)

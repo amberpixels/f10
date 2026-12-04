@@ -116,10 +116,11 @@ func OpenWorktree(ctx context.Context, dir, path, label string) (Workspace, erro
 }
 
 // StartAgent launches an agent of kind in pane under name, args on its own
-// command line. A shell still in its rc files answers busy, or refuses a
-// line past the canonical limit its line editor has not lifted yet, so those
-// refusals alone are retried until StartDeadline; waiting (when not nil)
-// hears how long it has, on the first such answer then within StartReport.
+// command line. A shell still in its rc files answers busy. It also refuses
+// a line past the canonical limit, which its line editor lifts at the
+// prompt. Those two refusals alone are retried until StartDeadline. A
+// non-nil waiting hears how long it has waited, first on the first such
+// answer and then within every StartReport.
 func StartAgent(
 	ctx context.Context,
 	dir, name, kind, pane string,
