@@ -131,11 +131,9 @@ const (
 	DemoURL  = "report.url"
 )
 
-// DemoReport is what opens the task's demo report: the local page, else the
-// http(s) url report.url holds, else "". The local page wins because it opens
-// without a sign-in; a demo run removes the form it did not write, so a stale
-// page never shadows a newer url. Anything else in report.url is ignored,
-// because the result goes to the OS opener as is.
+// DemoReport is the local page, else the http(s) url in report.url, else "".
+// The page wins because it opens without a sign-in; a demo run deletes the
+// form it did not write. Only http(s) passes, since the OS opener takes it as is.
 func (r Root) DemoReport(id string) string {
 	if path := filepath.Join(r.Demo(id), DemoHTML); fsx.Exists(path) {
 		return path

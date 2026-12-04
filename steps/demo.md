@@ -2,7 +2,9 @@
 
 Input: a shipment (the task, its plan, the diff), usually an open PR or a branch.
 Output: **what the change does**, in plain words, and a **demo script** that confirms it.
-When the script is executed, the output also holds the evidence: screenshots and the report under `<storage root>/demo/<TASK-ID>/`, as a local `report.html`, the published page's url in `report.url`, or both.
+When the script is executed, the output also holds the evidence under `<storage root>/demo/<TASK-ID>/`.
+The evidence is the screenshots and the report.
+The report is a local `report.html`, the published page's url in `report.url`, or both.
 Context: the `demo` overlay (`.f10/instructions/demo.md`), which says how to launch, seed and drive the app.
 There is no inferred default executor, so point 4 asks for an overlay when there is none.
 

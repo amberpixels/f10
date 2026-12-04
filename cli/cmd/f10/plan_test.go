@@ -39,9 +39,8 @@ func TestPlanAndDemoFollowARiderToItsLead(t *testing.T) {
 	}
 }
 
-// A demo published without a local page leaves its url in report.url, and
-// demo open reads it; the local page wins when both exist, since it needs
-// no sign-in.
+// A demo published without a local page is opened by its url; the local
+// page wins when both exist.
 func TestDemoOpenFindsThePublishedURL(t *testing.T) {
 	repo := testkit.TracedRepo(t, "DM-3/thing", "")
 	t.Chdir(repo)
