@@ -329,7 +329,7 @@ func (src rowSource) Gather(ctx context.Context, k stack.ChildRow) (TaskRow, loo
 			continue
 		}
 
-		if p, err := src.host.PR(ctx, at); err == nil {
+		if p, err := src.pullAt(ctx, at, branch); err == nil {
 			f.SetPRs([]lookaround.PR{lookaround.NewPR(p)})
 		}
 	}
@@ -563,4 +563,19 @@ func drivenTasks(active []drivestore.Live) map[string]bool {
 	}
 
 	return out
+}
+
+// pullAt reads the request that decides branch the way finish does, and any
+// other selector (a url the ledger kept) as itself.
+func (src *rowSource) pullAt(ctx context.Context, at, branch string) (forge.PR, error) {
+	if at != branch {
+		return src.host.PR(ctx, at)
+	}
+
+	p, ok, err := src.host.DecidingPull(ctx, at)
+	if err == nil && !ok {
+		err = forge.ErrNotFound
+	}
+
+	return p, err
 }

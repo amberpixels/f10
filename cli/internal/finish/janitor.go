@@ -295,7 +295,7 @@ func (j *Sweeper) SweepUnpushed(ctx context.Context, b staleBranch) (time.Time, 
 	}
 
 	// an upstream git cannot read keeps the branch for this pass
-	switch why, err := pushedSign(ctx, j.In.Main, b.Name, false); {
+	switch why, err := gitx.PushedSign(ctx, j.In.Main, b.Name, false); {
 	case err != nil:
 		j.say("%s kept: reading its upstream failed: %v", b.Name, err)
 

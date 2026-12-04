@@ -167,7 +167,7 @@ func runTraceState(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	p, err := h.PR(ctx, branch)
+	p, err := h.BranchPR(ctx, branch)
 
 	switch {
 	case errors.Is(err, forge.ErrNotFound):

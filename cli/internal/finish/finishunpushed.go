@@ -23,8 +23,12 @@ func neverPushed(ctx context.Context, in FinishInput, branch string, pullErr err
 		return false, nil
 	}
 
-	if !errors.Is(pullErr, forge.ErrNotFound) || in.Flags.LeaveOpen {
+	if !errors.Is(pullErr, forge.ErrNotFound) {
 		return false, pullErr
+	}
+
+	if in.Flags.LeaveOpen {
+		return false, fmt.Errorf("--local leaves a PR open, and %s has none: finish it without --local", branch)
 	}
 
 	pushed, err := gitx.RemoteBranchExists(ctx, in.Main, branch)
@@ -32,44 +36,18 @@ func neverPushed(ctx context.Context, in FinishInput, branch string, pullErr err
 		return false, err
 	}
 
-	switch why, err := pushedSign(ctx, in.Main, branch, pushed); {
+	switch why, err := gitx.PushedSign(ctx, in.Main, branch, pushed); {
 	case err != nil:
 		return false, err
-	case why == signOrigin:
+	case why == gitx.SignOrigin:
 		return false, fmt.Errorf("%w: origin has %s with no PR: open one, or delete origin's copy to merge it here",
 			pullErr, branch)
-	case why == signUpstream:
+	case why == gitx.SignUpstream:
 		return false, fmt.Errorf("%w: %s tracks a branch origin no longer has; if its request merged on the host, "+
 			"finish it by hand", pullErr, branch)
 	}
 
 	return true, nil
-}
-
-// What says a branch with no request was pushed once.
-const (
-	signOrigin   = "origin has a copy"
-	signUpstream = "an upstream origin lacks" // a request merged there the host no longer lists (glab lists open only)
-)
-
-// pushedSign is the proof finish and the janitor share that a branch no
-// request names was never pushed: "" when origin has no copy and it tracks
-// no upstream, else the sign that it was.
-func pushedSign(ctx context.Context, main, branch string, onOrigin bool) (string, error) {
-	if onOrigin {
-		return signOrigin, nil
-	}
-
-	upstream, err := gitx.Config(ctx, main, "branch."+branch+".merge")
-
-	switch {
-	case err != nil:
-		return "", err
-	case upstream != "":
-		return signUpstream, nil
-	}
-
-	return "", nil
 }
 
 // LandingBase is the local default branch, or origin's copy when the local

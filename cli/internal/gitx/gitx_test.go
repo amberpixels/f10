@@ -651,3 +651,34 @@ func TestBranchTellsDetachedFromFailed(t *testing.T) {
 		t.Error("a directory git cannot read gave no error")
 	}
 }
+
+// An upstream proves a push only when it names the branch itself: a branch
+// made from origin/main tracks main and was never pushed.
+func TestPushedSign(t *testing.T) {
+	r := gitxtest.Init(t, t.TempDir(), "main")
+	r.Commit("2026-01-01T00:00:00Z", "a", "a", "first")
+	r.Git("branch", "GH-1")
+
+	cases := []struct {
+		name, merge string
+		onOrigin    bool
+		want        string
+	}{
+		{"none", "", false, ""},
+		{"origin's copy", "", true, SignOrigin},
+		{"its own upstream", "refs/heads/GH-1", false, SignUpstream},
+		{"the base as upstream", "refs/heads/main", false, ""},
+	}
+
+	for _, c := range cases {
+		if c.merge == "" {
+			_, _ = Exec(t.Context(), r.Dir, "config", "--unset", "branch.GH-1.merge")
+		} else {
+			r.Git("config", "branch.GH-1.merge", c.merge)
+		}
+
+		if got, err := PushedSign(t.Context(), r.Dir, "GH-1", c.onOrigin); err != nil || got != c.want {
+			t.Errorf("%s: sign = %q, %v; want %q", c.name, got, err, c.want)
+		}
+	}
+}

@@ -9,7 +9,8 @@ import (
 )
 
 const (
-	GhView  = "gh pr view GH-1 --json number,title,state,url,body,author,baseRefName,headRefName,headRefOid,isCrossRepository,mergeStateStatus,mergeCommit,mergedAt,mergedBy,closedAt"
+	// GhView is the full read of GH-1's request, by its number, once GhHead picked it
+	GhView  = "gh pr view 9 --json number,title,state,url,body,author,baseRefName,headRefName,headRefOid,isCrossRepository,mergeStateStatus,mergeCommit,mergedAt,mergedBy,closedAt"
 	GhRepo  = "gh repo view --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed"
 	GhMerge = "gh pr merge GH-1 --squash"
 	GhDel   = "gh api -X DELETE repos/{owner}/{repo}/git/refs/heads/GH-1"
@@ -24,6 +25,8 @@ const (
 	GhChecks = "gh api graphql --paginate -f query=" + forge.HeadChecksQuery + " -F owner={owner} -F name={repo} -F number="
 	NoChecks = `{"data":{"repository":{"pullRequest":{"prev":{"nodes":[]},"head":{"nodes":[]}}}}}`
 
+	// PrHead is GH-1's one request as the head listing names it
+	PrHead   = `[{"number":9,"state":"OPEN","url":"https://gh/pr/9","headRefName":"GH-1"}]`
 	PrOpen   = `{"state":"OPEN","url":"https://gh/pr/9","number":9,"baseRefName":"main","mergeCommit":null}`
 	PrMerged = `{"state":"MERGED","url":"https://gh/pr/9","number":9,"baseRefName":"main","mergeCommit":{"oid":"m3rge"}}`
 	AllowAll = `{"squashMergeAllowed":true,"mergeCommitAllowed":true,"rebaseMergeAllowed":true}`

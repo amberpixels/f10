@@ -141,7 +141,7 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 		return d, err
 	}
 
-	d.pull, err = in.Host.PR(ctx, name)
+	d.pull, err = in.Host.BranchPR(ctx, name)
 
 	unpushed, err := neverPushed(ctx, in, name, err)
 	if err != nil {
@@ -270,7 +270,7 @@ func landsNothing(ctx context.Context, in FinishInput, d finishDecision, unpushe
 // decideGone takes over a branch with no worktree only when its PR merged;
 // anything else keeps the refusal, which guards branches start never made.
 func decideGone(ctx context.Context, in FinishInput, gone goneError) (finishDecision, error) {
-	p, err := in.Host.PR(ctx, gone.branch)
+	p, err := in.Host.BranchPR(ctx, gone.branch)
 
 	switch {
 	case err != nil && !errors.Is(err, forge.ErrNotFound):

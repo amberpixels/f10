@@ -548,6 +548,22 @@ func (h Host) DecidingPull(ctx context.Context, branch string) (PR, bool, error)
 	return p, ok, nil
 }
 
+// BranchPR is the request that decides branch (DecidingPull), read in full
+// by its number; none is ErrNotFound. A lookup by branch name is not used,
+// because glab's finds only an open MR and a merged one would read as missing.
+func (h Host) BranchPR(ctx context.Context, branch string) (PR, error) {
+	p, ok, err := h.DecidingPull(ctx, branch)
+
+	switch {
+	case err != nil:
+		return PR{}, err
+	case !ok:
+		return PR{}, fmt.Errorf("%w: no request has %s as its head", ErrNotFound, branch)
+	}
+
+	return h.PR(ctx, strconv.Itoa(p.Number))
+}
+
 // DefaultBranchName is the repo's default branch as the host has it.
 func (h Host) DefaultBranchName(ctx context.Context) (string, error) {
 	var repo struct {

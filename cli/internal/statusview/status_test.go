@@ -48,7 +48,7 @@ func TestTaskRuns(t *testing.T) {
 // the durable facts instead of the capture run.
 func TestStatusFallbackReportsPlanAndPR(t *testing.T) {
 	f := testkit.NewFakes(t)
-	f.Script(testkit.GhView, testkit.PrOpen)
+	f.Script(testkit.GhHead, "["+testkit.PrOpen+"]")
 
 	root := t.TempDir()
 	plan := filepath.Join(root, ".f10", "plans", "GH-1.md")
@@ -100,7 +100,7 @@ func TestStatusPRRowCarriesTheChecks(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			f := testkit.NewFakes(t)
-			f.Script(testkit.GhView, testkit.PrOpen)
+			f.Script(testkit.GhHead, "["+testkit.PrOpen+"]")
 
 			if c.checks == "FAIL" {
 				f.Fail(testkit.GhChecks+"9", shell.Result{Code: 1, Stderr: "rate limited"})
@@ -127,7 +127,7 @@ func TestStatusPRRowCarriesTheChecks(t *testing.T) {
 // No plan file, no PR and no other run: only the task and the run rows.
 func TestStatusFallbackLeavesOutWhatDoesNotExist(t *testing.T) {
 	f := testkit.NewFakes(t)
-	f.Fail(testkit.GhView, shell.Result{Code: 1, Stderr: `no pull requests found for branch "GH-1"`})
+	f.Script(testkit.GhHead, "[]")
 
 	root := t.TempDir()
 	h := hostops.NewHost("gh", root)
@@ -385,7 +385,7 @@ func TestReadShipmentFromTheLedger(t *testing.T) {
 // PR row comes from the host by branch. With no push the host is not asked.
 func TestReadShipmentPRByBranch(t *testing.T) {
 	f := testkit.NewFakes(t)
-	f.Script(testkit.GhView, testkit.PrOpen)
+	f.Script(testkit.GhHead, "["+testkit.PrOpen+"]")
 
 	h := hostops.NewHost("gh", t.TempDir())
 	in := taskStatusInput{ID: "GH-1", Branch: "GH-1", Host: &h}
@@ -397,7 +397,7 @@ func TestReadShipmentPRByBranch(t *testing.T) {
 		t.Errorf("an unpushed task has pr %q, want none", s.PR)
 	}
 
-	if f.Called(testkit.GhView) {
+	if f.Called(testkit.GhHead) {
 		t.Error("status asked the host for a task that never pushed")
 	}
 
@@ -407,7 +407,7 @@ func TestReadShipmentPRByBranch(t *testing.T) {
 	}
 
 	// the fallback reuses that answer rather than asking the host again
-	f.Script(testkit.GhView)
+	f.Script(testkit.GhHead)
 	s.AskPR(t.Context(), in)
 
 	if fb := taskFallback(in, nil, s); fb.PR != "https://gh/pr/9" || fb.PRState != "open" {
