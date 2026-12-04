@@ -3271,7 +3271,9 @@ func TestFinishRefusesAPartialLandingByAnotherMethod(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.noPull()
 	fx.in.Method = "rebase"
-	fx.f.Defaults[ownLog] = "f0\x1fGH-5\x1e"
+	fx.f.Defaults[ownLog] = "f0\x1fGH-5\x1f100\x1e"
+	fx.f.Fail("git merge-tree --write-tree m0 f0", shell.Result{Code: 1})
+	fx.f.Script("git log -1 --format=%ct l5", "200")
 	fx.f.Defaults[landedLog] = "l5\x1fl5\x1fGH-5: sibling (#2)\x1f\x1f\x1fGH-5: sibling (#2)\x1e"
 	fx.f.Script("git merge-tree --write-tree --merge-base=f0 m0 refs/heads/GH-1", "tr33\n")
 	fx.f.Fail("git merge-base --is-ancestor f0 m0", shell.Result{Code: 1})

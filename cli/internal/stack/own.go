@@ -3,6 +3,7 @@ package stack
 import (
 	"context"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
@@ -14,9 +15,12 @@ import (
 // OwnBase is where the task's own commits on branch begin, when that is
 // not where branch leaves base: the f10-base-tip start recorded, else the
 // merge base with the f10-after-branch base, else past the leading commits
-// whose Task: trailer names another task that landed on base (a branch
-// built on a sibling's head after the sibling squash-merged). A task that
-// never landed keeps its commits in the range, so its code is never dropped.
+// whose Task: trailer names another task and that base already carries (a
+// branch built on a sibling's head after the sibling squash-merged): merging
+// the commit into base changes nothing, or a landing of its task on base is
+// newer than the commit, so the squash that landed it was cut after it. A
+// commit of a task's later, unlanded PR stays in the range, so its code is
+// never dropped.
 // "" means every commit of base..branch is the task's own. ids are
 // the task's members. A landing applies only own..branch, so a base's
 // commits, squashed into the default branch already, never land twice.
@@ -42,14 +46,19 @@ func OwnBase(ctx context.Context, dir, branch, base string, ids []string) (strin
 	}
 
 	log := gitx.Out(ctx, dir, "log", "--reverse",
-		"--format=%H%x1f%(trailers:key="+lore.TrailerTask+",valueonly,separator=%x20)%x1e", base+".."+head, "--")
+		"--format=%H%x1f%(trailers:key="+lore.TrailerTask+",valueonly,separator=%x20)%x1f%ct%x1e", base+".."+head, "--")
 
 	own := ""
-	landed := map[string]bool{}
+	baseTree := gitx.Out(ctx, dir, "rev-parse", base+"^{tree}")
 
 	for rec := range strings.SplitSeq(log, "\x1e") {
-		sha, tasks, ok := strings.Cut(strings.TrimSpace(rec), "\x1f")
-		if !ok || !foreign(strings.Fields(tasks), ids) || !allLanded(ctx, dir, base, strings.Fields(tasks), landed) {
+		f := strings.Split(strings.TrimSpace(rec), "\x1f")
+		if len(f) < 3 || !foreign(strings.Fields(f[1]), ids) {
+			break
+		}
+
+		sha, tasks := f[0], strings.Fields(f[1])
+		if !onBase(ctx, dir, base, baseTree, sha) && !landedAfter(ctx, dir, base, tasks, f[2]) {
 			break
 		}
 
@@ -59,23 +68,38 @@ func OwnBase(ctx context.Context, dir, branch, base string, ids []string) (strin
 	return own, nil
 }
 
-// allLanded says every task in tasks has a landing in base
-// (regression.TaskLandings), remembering each answer in seen.
-func allLanded(ctx context.Context, dir, base string, tasks []string, seen map[string]bool) bool {
+// landedAfter says every task in tasks has a landing on base committed
+// after when (a commit time in seconds), the squash that carried it.
+func landedAfter(ctx context.Context, dir, base string, tasks []string, when string) bool {
+	written, err := strconv.ParseInt(when, 10, 64)
+	if err != nil {
+		return false
+	}
+
 	for _, t := range tasks {
 		id := strings.ToUpper(t)
-		if _, ok := seen[id]; !ok {
-			prefix := id[:max(strings.LastIndexByte(id, '-'), 0)]
-			seen[id] = len(regression.TaskLandings(ctx, dir, base,
-				regression.LandingQuery{Prefix: prefix, IDs: map[string]bool{id: true}})) > 0
-		}
+		prefix := id[:max(strings.LastIndexByte(id, '-'), 0)]
+		q := regression.LandingQuery{Prefix: prefix, IDs: map[string]bool{id: true}}
 
-		if !seen[id] {
+		newer := slices.ContainsFunc(regression.TaskLandings(ctx, dir, base, q), func(l regression.Landing) bool {
+			at, err := strconv.ParseInt(gitx.Out(ctx, dir, "log", "-1", "--format=%ct", l.SHA), 10, 64)
+
+			return err == nil && at >= written
+		})
+		if !newer {
 			return false
 		}
 	}
 
 	return true
+}
+
+// onBase says base already holds everything up to sha: merging it into
+// base changes nothing, the proof per commit that skipping it drops no code.
+func onBase(ctx context.Context, dir, base, baseTree, sha string) bool {
+	tree, err := gitx.MergeTree(ctx, dir, base, sha)
+
+	return err == nil && baseTree != "" && tree == baseTree
 }
 
 // foreign says a commit's Task: ids name only other tasks.

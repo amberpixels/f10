@@ -43,9 +43,10 @@ func LiveBranch(ctx context.Context, dir, branch string, landed LandedHead) (boo
 		return true, nil
 	}
 
+	// a host that did not answer leaves the git-only answer: live
 	head, merged, err := landed(ctx, name)
 	if err != nil || !merged || head == "" {
-		return true, err
+		return true, nil //nolint:nilerr // a failed lookup reads as live, as the callers' git-only paths did
 	}
 
 	def, err := LocalDefault(ctx, dir)
