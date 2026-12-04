@@ -45,6 +45,8 @@ func (m *MemAgents) SendEnter(_ context.Context, name string) error {
 
 func (m *MemAgents) Name() string                        { return "memory" }
 func (m *MemAgents) Available() error                    { return nil }
+func (m *MemAgents) Here() agentctl.Place                { return agentctl.Place{Inside: true} }
+func (m *MemAgents) EnvPrefixes() []string               { return nil }
 func (m *MemAgents) Focus(context.Context, string) error { return nil }
 func (m *MemAgents) Close(context.Context, string) error { return nil }
 

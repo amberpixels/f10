@@ -1,6 +1,6 @@
 ---
 name: finish
-description: "f10 finish skill - close a task without leaving this session: merge its PR or MR (a branch never pushed merges into the local default branch), archive the plan, close the Herdr workspace, remove the worktree and its branch, pull main; a spike with no PR closes without a merge, its report archived and its experiment discarded or, with --keep, kept on a branch. Use when the user says \"/f10:finish [<task-id>] [--yes] [--merge | --local | --keep] [--ignore-checks]\" or asks to finish, close out or clean up a merged task, or to clean up after reviewing someone else's PR."
+description: "f10 finish skill - close a task without leaving this session: merge its PR or MR (a branch never pushed merges into the local default branch), archive the plan, close the task's workspace in the agent host, remove the worktree and its branch, pull main; a spike with no PR closes without a merge, its report archived and its experiment discarded or, with --keep, kept on a branch. Use when the user says \"/f10:finish [<task-id>] [--yes] [--merge | --local | --keep] [--ignore-checks]\" or asks to finish, close out or clean up a merged task, or to clean up after reviewing someone else's PR."
 allowed-tools: Bash, Monitor, AskUserQuestion
 argument-hint: "[<task-id>] [--yes] [--merge | --local | --keep | --discard] [--close <ids|all|none>] [--ignore-checks]"
 ---
@@ -40,7 +40,7 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
      The lead and the chosen riders close on merge, the rest stay open.
    - **Its own workspace**: finish and close this workspace (`--yes`), or stop.
      The message names the workspace, and a bare call inside the task's workspace asks it too.
-     An already merged PR asks it only when no Herdr workspace shows the worktree, because a workspace otherwise closes without asking.
+     An already merged PR asks it only when no workspace in the agent host shows the worktree, because a workspace otherwise closes without asking.
      The message then says it would remove the worktree this shell is in, and the options are finish and remove the worktree and branch, or stop.
    Any stop answer stops the run.
    Otherwise rerun the same command once with every answer appended (`--merge` or `--local`, `--close <the chosen ids, comma-separated>` or `--close none`, `--yes`) and relay its report.

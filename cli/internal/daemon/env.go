@@ -3,12 +3,14 @@ package daemon
 import (
 	"slices"
 	"strings"
+
+	"github.com/amberpixels/f10/cli/internal/agenthost"
 )
 
 // driveEnvPrefixes and driveEnvKeys are the environment a drive passes to
-// its commands: what git, gh, glab, Herdr, claude and f10 itself read.
+// its commands: what git, gh, glab, the agent host, claude and f10 itself read.
 var (
-	driveEnvPrefixes = []string{"LC_", "XDG_", "GH_", "GLAB_", "HERDR_", "F10_", "CLAUDE_"}
+	driveEnvPrefixes = append([]string{"LC_", "XDG_", "GH_", "GLAB_", "F10_", "CLAUDE_"}, agenthost.EnvPrefixes()...)
 	driveEnvKeys     = []string{
 		"PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "TERM", "SSH_AUTH_SOCK",
 		"GITHUB_TOKEN", "GITLAB_TOKEN",
