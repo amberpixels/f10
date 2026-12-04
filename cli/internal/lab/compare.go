@@ -123,6 +123,18 @@ func sameTask(a, b RunInfo) error {
 	return nil
 }
 
+// Swapped is the same comparison with A and B traded, so one computed pair
+// answers either order.
+func (c Comparison) Swapped() Comparison {
+	files := make([]ComparedFile, len(c.Files))
+	for i, f := range c.Files {
+		f.A, f.B = f.B, f.A
+		files[i] = f
+	}
+
+	return Comparison{A: c.B, B: c.A, Files: files}
+}
+
 // statusOr is a file's status, unchanged for a path the run does not list:
 // neither of its trees holds it, so the run did nothing there.
 func statusOr(f File) Status {

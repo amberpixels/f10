@@ -78,6 +78,12 @@ func TestCompare(t *testing.T) {
 	if len(c.Files) != 7 || c.Files[0].Path != "both.txt" || c.A.ID != "a" || c.B.ID != "b" {
 		t.Errorf("comparison = %+v", c)
 	}
+
+	s := c.Swapped()
+	if s.A.ID != "b" || s.B.ID != "a" || c.Files[4].A != Added ||
+		s.Files[4] != (ComparedFile{Path: "new.txt", A: Unchanged, B: Added}) {
+		t.Errorf("swapped = %+v, original now %+v", s.Files[4], c.Files[4])
+	}
 }
 
 func TestCompareRefusesDifferentBefore(t *testing.T) {

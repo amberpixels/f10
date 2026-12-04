@@ -164,6 +164,11 @@ func TestHandlerCompare(t *testing.T) {
 		t.Errorf("compare = %d %s: %s", code, ctype, body)
 	}
 
+	code, _, body = get(t, srv, "/api/compare?a=medium&b=high")
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &c) != nil || c.A.ID != "medium" || c.B.ID != "high" {
+		t.Errorf("swapped compare = %d: %s", code, body)
+	}
+
 	for _, want := range []struct {
 		path string
 		code int
@@ -171,6 +176,9 @@ func TestHandlerCompare(t *testing.T) {
 		{"/api/compare?a=high&b=high", http.StatusBadRequest},
 		{"/api/compare?a=high", http.StatusBadRequest},
 		{"/api/compare?a=high&b=nope", http.StatusNotFound},
+		{"/api/compare?a=high&b=other", http.StatusConflict},
+		// a refusal is cached too, and answers the reversed pair the same way
+		{"/api/compare?a=other&b=high", http.StatusConflict},
 		{"/api/compare?a=high&b=other", http.StatusConflict},
 	} {
 		if code, _, body := get(t, srv, want.path); code != want.code {

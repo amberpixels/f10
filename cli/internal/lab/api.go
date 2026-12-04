@@ -16,7 +16,7 @@ const searchLimit = 500
 // Handler serves src under /api/ as JSON, for the lab UI. A file's path
 // rides in the query, so any path reaches Content as the tree spells it.
 func Handler(src Source) http.Handler {
-	h := &handler{src: src, files: map[string][]File{}, steps: map[string]Timeline{}, pairs: map[[2]string]Comparison{}}
+	h := &handler{src: src, files: map[string][]File{}, steps: map[string]Timeline{}, pairs: map[[2]string]pair{}}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/runs", func(w http.ResponseWriter, r *http.Request) {
@@ -100,11 +100,11 @@ type handler struct {
 	mu    sync.Mutex
 	files map[string][]File
 	steps map[string]Timeline
-	pairs map[[2]string]Comparison
+	pairs map[[2]string]pair
 }
 
 // compare answers /api/compare?a=<run>&b=<run>: two runs of one before tree,
-// path by path, or a 409 when their before trees differ.
+// path by path, or a 409 saying why they cannot be compared.
 func (h *handler) compare(w http.ResponseWriter, r *http.Request) {
 	ids := [2]string{r.URL.Query().Get("a"), r.URL.Query().Get("b")}
 	if ids[0] == "" || ids[1] == "" || ids[0] == ids[1] {
@@ -113,37 +113,54 @@ func (h *handler) compare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.mu.Lock()
-	c, ok := h.pairs[ids]
-	h.mu.Unlock()
-
-	if ok {
-		reply(w, c, nil)
-
-		return
+	// a pair is cached in id order, refusals included, because the before
+	// check reads both trees whichever run the user picked first
+	key, swapped := ids, ids[0] > ids[1]
+	if swapped {
+		key = [2]string{ids[1], ids[0]}
 	}
 
-	var runs [2]Run
+	h.mu.Lock()
+	p, ok := h.pairs[key]
+	h.mu.Unlock()
 
-	for i, id := range ids {
-		run, err := h.src.Open(r.Context(), id)
-		if err != nil {
-			fail(w, err)
+	if !ok {
+		var runs [2]Run
+
+		for i, id := range key {
+			run, err := h.src.Open(r.Context(), id)
+			if err != nil {
+				fail(w, err)
+
+				return
+			}
+
+			runs[i] = h.cached(r, run)
+		}
+
+		p.c, p.err = Compare(r.Context(), runs[0], runs[1])
+		if p.err != nil && !errors.Is(p.err, ErrNotComparable) {
+			fail(w, p.err)
 
 			return
 		}
 
-		runs[i] = h.cached(r, run)
-	}
-
-	c, err := Compare(r.Context(), runs[0], runs[1])
-	if err == nil {
 		h.mu.Lock()
-		h.pairs[ids] = c
+		h.pairs[key] = p
 		h.mu.Unlock()
 	}
 
-	reply(w, c, err)
+	if swapped {
+		p.c = p.c.Swapped()
+	}
+
+	reply(w, p.c, p.err)
+}
+
+// pair is one comparison as computed, or the reason the two runs were refused.
+type pair struct {
+	c   Comparison
+	err error
 }
 
 func (h *handler) stepsOf(r *http.Request, run Run) (Timeline, error) {

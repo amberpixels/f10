@@ -6,7 +6,7 @@ import { parts, rank } from "./fuzzy";
 import { isPaletteKey, Palette } from "./Palette";
 import type { ComparedFile, Status, Step } from "./api";
 import { fileHref, stepHref } from "./Run";
-import { againstSides, compareHref, inTrees, touchMark, treeFiles } from "./Compare";
+import { againstSides, Compare, compareHref, inTrees, touchMark, treeFiles } from "./Compare";
 import { pairProblem, pick, Runs } from "./Runs";
 import { byFile } from "./Search";
 import { statusEntries } from "./Tree";
@@ -305,6 +305,23 @@ describe("compare", () => {
     expect(inTrees("unchanged", "added")).toBe(false);
     expect(inTrees("unchanged", "modified")).toBe(true);
     expect(inTrees("added", "unchanged")).toBe(true);
+  });
+
+  it("shows a refusal's reason as the server words it, and any other failure as a load failure", async () => {
+    const shown = async (status: number, text: string) => {
+      vi.stubGlobal("fetch", async () => new Response(text, { status }));
+      const el = document.createElement("div");
+      render(<Compare a="hi" b="other" />, el);
+      await new Promise((r) => setTimeout(r, 20));
+      vi.unstubAllGlobals();
+      return el.querySelector(".note.bad")?.textContent;
+    };
+    expect(await shown(409, "the two runs cannot be compared: different scenarios, s and o\n")).toBe(
+      "the two runs cannot be compared: different scenarios, s and o. back to the runs",
+    );
+    expect(await shown(404, "run \"other\": file does not exist")).toBe(
+      'could not load hi against other: run "other": file does not exist. back to the runs',
+    );
   });
 
   it("diffs A's result against B's, an after tree without the file reading as empty", () => {

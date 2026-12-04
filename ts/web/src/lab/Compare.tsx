@@ -2,7 +2,7 @@ import type { FileTreeRowDecoration } from "@pierre/trees";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
 import { href, navigate, onLink, route } from "../router";
-import { compare as loadCompare, type ComparedFile, type Comparison, type LabFile, type RunInfo, type Status } from "./api";
+import { compare as loadCompare, CompareError, type ComparedFile, type Comparison, type LabFile, type RunInfo, type Status } from "./api";
 import { isPaletteKey, Palette } from "./Palette";
 import { Tree } from "./Tree";
 import { Viewer, type Sides, type ViewMode } from "./Viewer";
@@ -89,7 +89,10 @@ export function Compare({ a, b }: { a: string; b: string }) {
   useEffect(() => {
     setC(undefined);
     setError(undefined);
-    loadCompare(a, b).then(setC, (e: Error) => setError(e.message));
+    loadCompare(a, b).then(setC, (e: Error) =>
+      // a refusal's text already says the pair cannot be compared and why
+      setError(e instanceof CompareError && e.refused ? e.message : `could not load ${a} against ${b}: ${e.message}`),
+    );
   }, [a, b]);
 
   useEffect(() => {
@@ -110,7 +113,7 @@ export function Compare({ a, b }: { a: string; b: string }) {
     return (
       <div class="run" onClick={onLink}>
         <p class="note bad">
-          {a} and {b} cannot be compared: {error}. <a href="/">back to the runs</a>
+          {error}. <a href="/">back to the runs</a>
         </p>
       </div>
     );
