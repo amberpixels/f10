@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -201,5 +202,27 @@ func TestGitRunSearch(t *testing.T) {
 	found, err = s.Search(t.Context(), "nowhere", 10)
 	if err != nil || len(found.Matches) != 0 {
 		t.Errorf("no match = %+v, %v", found, err)
+	}
+}
+
+// A worktree's file list follows the disk while lab serves it, because its
+// agent may still be adding and deleting files.
+func TestWorktreeFilesStayLive(t *testing.T) {
+	t.Parallel()
+
+	r, fork := gitChange(t)
+	srv := httptest.NewServer(Handler(GitSource(GitChange{
+		Repo: r.Dir, Before: fork, After: Tree{Dir: r.Dir}, Info: RunInfo{ID: "FT-1"},
+	})))
+	t.Cleanup(srv.Close)
+
+	if _, _, body := get(t, srv, "/api/runs/FT-1/files"); strings.Contains(body, "later.txt") {
+		t.Fatal("later.txt listed before it exists")
+	}
+
+	writeFiles(t, r.Dir, map[string]string{"later.txt": "l\n"})
+
+	if _, _, body := get(t, srv, "/api/runs/FT-1/files"); !strings.Contains(body, `"later.txt"`) {
+		t.Errorf("files after a new file = %s, want later.txt listed", body)
 	}
 }

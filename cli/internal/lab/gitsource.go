@@ -58,6 +58,9 @@ type gitRun struct{ c GitChange }
 
 func (r *gitRun) Info() RunInfo { return r.c.Info }
 
+// Live is true for a worktree, whose files change as its agent works.
+func (r *gitRun) Live() bool { return r.c.After.Dir != "" }
+
 // Files lists the before commit's paths, then lets git name what changed.
 // Renames stay off, because lab shows one path on each side and has no
 // rename status.

@@ -98,6 +98,13 @@ func Handler(src Source) http.Handler {
 	return mux
 }
 
+// A liveRun reads a tree that may change while lab serves it, such as a
+// worktree an agent is still working in, so its file list and timeline are
+// never cached.
+type liveRun interface {
+	Live() bool
+}
+
 // A searcher is a run that searches its after tree faster than reading it
 // file by file.
 type searcher interface {
@@ -115,6 +122,10 @@ type handler struct {
 }
 
 func (h *handler) stepsOf(r *http.Request, run Run) (Timeline, error) {
+	if l, ok := run.(liveRun); ok && l.Live() {
+		return Steps(r.Context(), h.cached(r, run))
+	}
+
 	id := run.Info().ID
 
 	h.mu.Lock()
@@ -151,6 +162,10 @@ func (h *handler) withRun(next func(http.ResponseWriter, *http.Request, Run)) ht
 }
 
 func (h *handler) filesOf(r *http.Request, run Run) ([]File, error) {
+	if l, ok := run.(liveRun); ok && l.Live() {
+		return run.Files(r.Context())
+	}
+
 	id := run.Info().ID
 
 	h.mu.Lock()
