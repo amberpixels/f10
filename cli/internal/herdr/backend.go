@@ -4,7 +4,9 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"os"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
@@ -236,37 +238,67 @@ func (b Backend) Workspaces(ctx context.Context) ([]agentctl.Workspace, error) {
 	return wss, nil
 }
 
-// ReleaseAgent drops the blocked state an ask reported on pane.
-func (b Backend) ReleaseAgent(ctx context.Context, pane string) error {
-	return ReleaseAgent(b.scope(ctx), b.Dir, pane)
+// Here reads HERDR_ENV, HERDR_WORKSPACE_ID and HERDR_PANE_ID from b's
+// environment, else this process's. Inside skips Available's PATH check.
+func (b Backend) Here() agentctl.Place {
+	get := os.Getenv
+	if b.Env != nil {
+		get = func(key string) string {
+			for _, kv := range b.Env {
+				if k, v, ok := strings.Cut(kv, "="); ok && k == key {
+					return v
+				}
+			}
+
+			return ""
+		}
+	}
+
+	return agentctl.Place{
+		Inside:    get("HERDR_ENV") == "1",
+		Workspace: get("HERDR_WORKSPACE_ID"),
+		Slot:      get("HERDR_PANE_ID"),
+	}
 }
 
-// scope runs the calls under the session WithSession put on ctx, else b's
-// environment, when it has one: a call made for one client runs in that
-// client's session even while another one is the daemon's newest.
+func (Backend) EnvPrefixes() []string { return []string{"HERDR_"} }
+
+var _ agentctl.StatusReporter = Backend{}
+
+func (b Backend) ReportStatus(ctx context.Context, slot string, s agentctl.SlotStatus, message string) error {
+	if s == agentctl.SlotReleased {
+		return ReleaseAgent(b.scope(ctx), b.Dir, slot)
+	}
+
+	return ReportBlocked(b.scope(ctx), b.Dir, slot, message)
+}
+
+var _ agentctl.SidePanes = Backend{}
+
+// OpenSidePane refuses outside Herdr without trying.
+func (b Backend) OpenSidePane(ctx context.Context, p agentctl.SidePane) (string, error) {
+	if err := b.Available(); err != nil {
+		return "", err
+	}
+
+	return OpenPluginPane(b.scope(ctx), b.Dir, PluginPane(p))
+}
+
+func (b Backend) ResizePane(ctx context.Context, pane, direction string, amount float64) error {
+	return ResizePane(b.scope(ctx), b.Dir, pane, direction, amount)
+}
+
+func (b Backend) PaneExists(ctx context.Context, pane string) (bool, error) {
+	return PaneExists(b.scope(ctx), b.Dir, pane)
+}
+
+// scope runs the calls under the session agentctl.WithSession put on ctx,
+// else b's environment, when it has one: a call made for one client runs
+// in that client's session even while another one is the daemon's newest.
 func (b Backend) scope(ctx context.Context) context.Context {
-	if env := sessionOf(ctx); env != nil {
+	if env := agentctl.SessionOf(ctx); env != nil {
 		return shell.WithEnv(ctx, env)
 	}
 
 	return shell.WithEnv(ctx, b.Env)
-}
-
-// sessionKey carries the Herdr session WithSession gives a context.
-type sessionKey struct{}
-
-// WithSession runs the Herdr calls made under ctx in env's session, and no
-// other command: git and the host CLIs keep the process's environment.
-func WithSession(ctx context.Context, env []string) context.Context {
-	if len(env) == 0 {
-		return ctx
-	}
-
-	return context.WithValue(ctx, sessionKey{}, env)
-}
-
-func sessionOf(ctx context.Context) []string {
-	env, _ := ctx.Value(sessionKey{}).([]string)
-
-	return env
 }

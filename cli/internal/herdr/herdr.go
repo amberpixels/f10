@@ -69,7 +69,7 @@ func IsCode(err error, code string) bool {
 
 // ErrNotInside is the one refusal: this process is not in a Herdr session,
 // or cannot run the herdr CLI. Callers word it for their own users.
-var ErrNotInside = errors.New("not inside a Herdr session")
+var ErrNotInside error = &agentctl.NotInsideError{Host: "Herdr", Install: "https://herdr.dev"}
 
 // Available reports whether this process can reach Herdr: the session
 // marks itself in the environment, and the CLI has to be on PATH.
@@ -395,14 +395,8 @@ func CloseWorkspace(ctx context.Context, dir, id string) error {
 	return err
 }
 
-// A PluginPane says where a plugin pane opens. With Target set it opens as
-// a split beside that pane, on Direction's side ("right" or "down"),
-// otherwise in the placement the plugin's manifest gives it.
-type PluginPane struct {
-	Plugin, Entrypoint string
-	Target, Direction  string
-	Env                []string // KEY=VALUE for the pane's command
-}
+// A PluginPane says where a plugin pane opens, as agentctl.SidePane does.
+type PluginPane agentctl.SidePane
 
 // OpenPluginPane opens a plugin's pane with its working directory at cwd
 // and returns the new pane's id. A refusal comes back as the error.

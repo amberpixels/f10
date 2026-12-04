@@ -397,7 +397,7 @@ func checkHerdr(ctx context.Context, env *Env) Result {
 	r.Scope = nil
 
 	r.Detail = path + herdrInfo(ctx, env, path)
-	if env.Getenv("HERDR_ENV") != "1" {
+	if env.Here == nil || !env.Here().Inside {
 		r.Detail += "; not inside a Herdr pane, where " + strings.Join(herdrScope, ", ") + " must run"
 	}
 

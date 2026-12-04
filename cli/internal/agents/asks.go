@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
-	"github.com/amberpixels/f10/cli/internal/herdr"
 	"github.com/amberpixels/f10/cli/internal/render"
 )
 
@@ -227,10 +227,18 @@ func Answer(
 	return claimed, sent, err
 }
 
-// ReportBlocked shows the asking agent's herdr pane blocked on the ask's
-// first question while it is open. Outside herdr it does nothing.
+// ReportBlocked shows the asking agent's slot blocked on the ask's first
+// question while it is open. Outside the host, or with a host that shows no
+// status, it does nothing.
 func ReportBlocked(ctx context.Context, w io.Writer, a asks.Ask) {
-	if a.Pane == "" || !a.AnsweredAt.IsZero() || herdr.Available() != nil {
+	if a.Pane == "" || !a.AnsweredAt.IsZero() {
+		return
+	}
+
+	b := Agents("")
+
+	r, ok := b.(agentctl.StatusReporter)
+	if !ok || b.Available() != nil {
 		return
 	}
 
@@ -239,27 +247,27 @@ func ReportBlocked(ctx context.Context, w io.Writer, a asks.Ask) {
 		msg = a.Questions[0].Text
 	}
 
-	if err := herdr.ReportBlocked(ctx, "", a.Pane, msg); err != nil {
+	if err := r.ReportStatus(ctx, a.Pane, agentctl.SlotBlocked, msg); err != nil {
 		fmt.Fprintf(w, "  showing %s's pane blocked: %v\n", AskName(a), err)
 	}
 }
 
-// ReleasePane hands an answered ask's pane back to herdr's own detection,
-// so it stops showing blocked. A failure is a line on w, never the answer's.
+// ReleasePane hands an answered ask's slot back to the host's own
+// detection, so it stops showing blocked. A failure is a line on w, never
+// the answer's.
 func ReleasePane(ctx context.Context, w io.Writer, a asks.Ask) {
 	if a.Pane == "" {
 		return
 	}
 
-	b, ok := Agents(a.Worktree).(interface {
-		Available() error
-		ReleaseAgent(ctx context.Context, pane string) error
-	})
+	b := Agents(a.Worktree)
+
+	r, ok := b.(agentctl.StatusReporter)
 	if !ok || b.Available() != nil {
 		return
 	}
 
-	if err := b.ReleaseAgent(ctx, a.Pane); err != nil {
+	if err := r.ReportStatus(ctx, a.Pane, agentctl.SlotReleased, ""); err != nil {
 		fmt.Fprintf(w, "  clearing %s's blocked pane: %v\n", AskName(a), err)
 	}
 }

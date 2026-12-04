@@ -1,6 +1,6 @@
 // Package agents is the generic agents core: the backend that hosts task
-// agents, and the asks they wait on. It is the only package that talks to
-// Herdr, so the rest of f10 stays separable from it.
+// agents, and the asks they wait on. It reaches the host only through
+// agentctl, built by agenthost, so the rest of f10 stays separable from it.
 package agents
 
 import (
@@ -9,85 +9,114 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
-	"github.com/amberpixels/f10/cli/internal/herdr"
+	"github.com/amberpixels/f10/cli/internal/agenthost"
 )
 
-// SessionEnv is the environment Herdr calls run under, nil for this
+// SessionEnv is the environment host calls run under, nil for this
 // process's own. The daemon sets it to the newest local session's, because
-// it outlives the client that spawned it; with none registered, Herdr is
+// it outlives the client that spawned it; with none registered, the host is
 // unreachable rather than reached through a session that may be gone.
 var SessionEnv func() []string
 
-// Agents is the backend hosting task agents, answering from dir: Herdr,
-// the only one. A variable so a test can host agents without it.
+// Agents is the backend hosting task agents, answering from dir. A
+// variable so a test can host agents in memory.
 var Agents = func(dir string) agentctl.Backend {
-	b := herdr.New(dir)
 	if SessionEnv == nil {
-		return b
+		return agenthost.New(dir, nil)
 	}
 
-	if b.Env = SessionEnv(); len(b.Env) == 0 {
-		return unreachable{b}
+	env := SessionEnv()
+	if len(env) == 0 {
+		return unreachable{agenthost.New(dir, nil)}
 	}
 
-	return b
+	return agenthost.New(dir, env)
 }
 
 // ErrNoSession is the daemon's refusal of every agent call while no local
-// client has registered the Herdr session it runs in.
-var ErrNoSession = errors.New(
-	"no Herdr session has registered with the daemon: run an f10 command inside Herdr")
+// client has registered the host session it runs in.
+var ErrNoSession = errors.New(noSessionError{agenthost.NotInside()}.Error())
 
 // unreachable is a backend with no session: every call refuses, so none
-// runs herdr with an environment that cannot reach it.
-type unreachable struct{ herdr.Backend }
+// runs the host's CLI with an environment that cannot reach it. It refuses
+// every optional interface too, so a type assertion still finds them.
+type unreachable struct{ agentctl.Backend }
 
-func (unreachable) Available() error { return noSessionError{} }
+func (u unreachable) Available() error { return u.refuse() }
 
-func (unreachable) RenameAgent(context.Context, string, string) error { return noSessionError{} }
+func (u unreachable) RenameAgent(context.Context, string, string) error { return u.refuse() }
 
-func (unreachable) RenameWorkspace(context.Context, string, string) error { return noSessionError{} }
+func (u unreachable) RenameWorkspace(context.Context, string, string) error { return u.refuse() }
 
-func (unreachable) Workspaces(context.Context) ([]agentctl.Workspace, error) {
-	return nil, noSessionError{}
+func (u unreachable) Workspaces(context.Context) ([]agentctl.Workspace, error) {
+	return nil, u.refuse()
 }
 
-func (unreachable) Open(context.Context, string, string) (agentctl.Opened, []string, error) {
-	return agentctl.Opened{}, nil, noSessionError{}
+func (u unreachable) Open(context.Context, string, string) (agentctl.Opened, []string, error) {
+	return agentctl.Opened{}, nil, u.refuse()
 }
 
-func (unreachable) Occupancy(context.Context, agentctl.Opened) (agentctl.Occupancy, error) {
-	return agentctl.Busy, noSessionError{}
+func (u unreachable) Occupancy(context.Context, agentctl.Opened) (agentctl.Occupancy, error) {
+	return agentctl.Busy, u.refuse()
 }
 
-func (unreachable) StartAgent(
+func (u unreachable) StartAgent(
 	context.Context, agentctl.Opened, string, string, []string, func(waited, limit time.Duration),
 ) error {
-	return noSessionError{}
+	return u.refuse()
 }
 
-func (unreachable) Prompt(context.Context, string, string) error { return noSessionError{} }
+func (u unreachable) Prompt(context.Context, string, string) error { return u.refuse() }
 
-func (unreachable) Screen(context.Context, string) (string, error) { return "", noSessionError{} }
+func (u unreachable) Screen(context.Context, string) (string, error) { return "", u.refuse() }
 
-func (unreachable) SendEnter(context.Context, string) error { return noSessionError{} }
+func (u unreachable) SendEnter(context.Context, string) error { return u.refuse() }
 
-func (unreachable) Focus(context.Context, string) error { return noSessionError{} }
+func (u unreachable) Focus(context.Context, string) error { return u.refuse() }
 
-func (unreachable) Close(context.Context, string) error { return noSessionError{} }
+func (u unreachable) Close(context.Context, string) error { return u.refuse() }
 
-func (unreachable) Agents(context.Context) ([]agentctl.AgentInfo, error) {
-	return nil, noSessionError{}
+func (u unreachable) Agents(context.Context) ([]agentctl.AgentInfo, error) {
+	return nil, u.refuse()
 }
 
-// noSessionError words ErrNoSession and still matches herdr's own refusal, so
-// every check for a process outside Herdr reads it.
-type noSessionError struct{}
+func (u unreachable) ReportStatus(context.Context, string, agentctl.SlotStatus, string) error {
+	return u.refuse()
+}
 
-func (noSessionError) Error() string { return ErrNoSession.Error() }
+func (u unreachable) OpenSidePane(context.Context, agentctl.SidePane) (string, error) {
+	return "", u.refuse()
+}
 
-func (noSessionError) Is(target error) bool {
-	return target == ErrNoSession || target == herdr.ErrNotInside
+func (u unreachable) ResizePane(context.Context, string, string, float64) error { return u.refuse() }
+
+func (u unreachable) PaneExists(context.Context, string) (bool, error) { return false, u.refuse() }
+
+func (u unreachable) refuse() error { return noSessionError{agenthost.NotInside()} }
+
+// noSessionError words ErrNoSession with the host's name and unwraps to the
+// host's own refusal, so every check for a process outside the host reads
+// it and the start/finish refusal still finds the install url.
+type noSessionError struct{ host error }
+
+func (e noSessionError) Error() string {
+	host := hostOf(e.host)
+
+	return "no " + host.Host + " session has registered with the daemon: run an f10 command inside " + host.Host
+}
+
+func (noSessionError) Is(target error) bool { return target == ErrNoSession }
+
+func (e noSessionError) Unwrap() error { return e.host }
+
+// hostOf is the NotInsideError in err's chain, else the host's own.
+func hostOf(err error) *agentctl.NotInsideError {
+	var host *agentctl.NotInsideError
+	if errors.As(err, &host) || errors.As(agenthost.NotInside(), &host) {
+		return host
+	}
+
+	return &agentctl.NotInsideError{}
 }
 
 // ReachableAgents is the backend answering from dir, or nil when this
@@ -102,12 +131,12 @@ func ReachableAgents(dir string) agentctl.Backend {
 }
 
 // RequireAgents is the check start, forward, drive and finish make before
-// anything else: they run inside a Herdr session and nowhere else, with no
+// anything else: they run inside the host and nowhere else, with no
 // fallback by design.
 func RequireAgents() error {
 	err := Agents("").Available()
-	if errors.Is(err, herdr.ErrNotInside) {
-		return outsideHerdrError{err}
+	if IsOutside(err) {
+		return outsideError{err}
 	}
 
 	return err
@@ -120,34 +149,36 @@ func RequireAgentsIn(env []string) error {
 		return RequireAgents()
 	}
 
-	err := herdr.Backend{Env: env}.Available()
-	if errors.Is(err, herdr.ErrNotInside) {
-		return outsideHerdrError{err}
+	err := agenthost.New("", env).Available()
+	if IsOutside(err) {
+		return outsideError{err}
 	}
 
 	return err
 }
 
-// WithSession runs the agent calls made under ctx in env's session
-// (herdr.WithSession), for a daemon calling for one client of several.
+// WithSession runs the agent calls made under ctx in env's session, for a
+// daemon calling for one client of several.
 func WithSession(ctx context.Context, env []string) context.Context {
-	return herdr.WithSession(ctx, env)
+	return agentctl.WithSession(ctx, env)
 }
 
-// ErrNotInside is the refusal of a process outside Herdr, which IsOutside
-// reports.
-var ErrNotInside = herdr.ErrNotInside
+// ErrNotInside is the refusal of a process outside the host, which
+// IsOutside reports.
+var ErrNotInside = agentctl.ErrNotInside
 
-// IsOutside reports err as the refusal of a process outside Herdr.
-func IsOutside(err error) bool { return errors.Is(err, herdr.ErrNotInside) }
+// IsOutside reports err as the refusal of a process outside the host.
+func IsOutside(err error) bool { return errors.Is(err, agentctl.ErrNotInside) }
 
-// outsideHerdrError words herdr's refusal for the commands that need it, and
-// still unwraps to herdr.ErrNotInside.
-type outsideHerdrError struct{ err error }
+// outsideError words the host's refusal for the commands that need it, and
+// still unwraps to it.
+type outsideError struct{ err error }
 
-func (outsideHerdrError) Error() string {
-	return "f10 start, resume, forward and finish run inside a Herdr session: " +
-		"open a pane there, or install it from https://herdr.dev"
+func (e outsideError) Error() string {
+	host := hostOf(e.err)
+
+	return "f10 start, resume, forward and finish run inside a " + host.Host + " session: " +
+		"open a pane there, or install it from " + host.Install
 }
 
-func (e outsideHerdrError) Unwrap() error { return e.err }
+func (e outsideError) Unwrap() error { return e.err }

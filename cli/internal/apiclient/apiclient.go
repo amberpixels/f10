@@ -23,6 +23,7 @@ import (
 	"github.com/amberpixels/f10/cli/gen/agents/v1/agentsv1connect"
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
+	"github.com/amberpixels/f10/cli/internal/agenthost"
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/agents/agentsrpc"
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
@@ -146,7 +147,7 @@ func (c *Clients) BareCaller(cmd *cli.Command) (*f10v1.CallerContext, error) {
 	out := &f10v1.CallerContext{
 		Cwd:         cwd,
 		Session:     state.Session(),
-		WorkspaceId: os.Getenv("HERDR_WORKSPACE_ID"),
+		WorkspaceId: agenthost.Here().Workspace,
 		Terminal:    render.LinkTerminal(cmd.Writer),
 	}
 
