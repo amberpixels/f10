@@ -123,6 +123,17 @@ func baseFor(ctx context.Context, in StartInput) (baseRef, *launch.Dependency, e
 			return baseRef{}, nil, err
 		}
 
+		// a branch on a squash-merged base's old head would land its commits twice
+		live, err := stack.LiveBranch(ctx, in.Main, branch, in.Landed.head())
+		if err != nil {
+			return baseRef{}, nil, err
+		}
+
+		if !live {
+			return baseRef{}, nil, fmt.Errorf("--after %s: its branch %s merged and carries nothing past it, "+
+				"so its work is on the default branch: start without --after", in.After, branch)
+		}
+
 		base := baseRef{ref: branch, flag: "--after", sha: stack.RefSHA(ctx, in.Main, branch)}
 		dep := &launch.Dependency{Task: in.After, Branch: strings.TrimPrefix(branch, "origin/")}
 

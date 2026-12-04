@@ -57,7 +57,7 @@ func ShapeChildren(
 	rows := []ChildRow{}
 
 	for _, c := range raw {
-		closed := strings.EqualFold(c.State, "closed")
+		closed := tasksource.ClosedState(c.State)
 		if closed && !keepClosed {
 			continue
 		}

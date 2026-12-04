@@ -38,8 +38,11 @@ type Tracker struct {
 	Children func(ctx context.Context, task ref.Ref) ([]ChildRow, error)
 	// AllChildren is children with the closed ones kept, for status
 	AllChildren func(ctx context.Context, task ref.Ref) ([]ChildRow, error)
-	Storage     storage.Root       // where a finished task's plan is archived
-	titles      tasktitle.Template // tracker.title, whose prefix comes off each child's title
+	Storage     storage.Root // where a finished task's plan is archived
+	// Landed reads a branch's merged request, so a merged head is no live
+	// branch. Nil, without a host CLI, reads every branch as live
+	Landed LandedHead
+	titles tasktitle.Template // tracker.title, whose prefix comes off each child's title
 }
 
 // TrackerFor binds the lookups to this target: the driver's `read` for the
@@ -57,6 +60,10 @@ func TrackerFor(t *target.Target) Tracker {
 		},
 		Storage: t.Layout.StorageRoot,
 		titles:  t.Effective.TitleTemplate,
+	}
+
+	if h, err := hostops.HostOf(t); err == nil {
+		tr.Landed = LandedHeadVia(h.Host)
 	}
 
 	children := func(keepClosed bool) func(context.Context, ref.Ref) ([]ChildRow, error) {
@@ -94,16 +101,10 @@ func FinishedTask(info tasksource.TaskInfo, root storage.Root, id string, hasBra
 	return info.Closed || root.PlanArchived(id)
 }
 
-// HasTaskBranch reports a branch of the task, linked, local or on origin.
+// HasTaskBranch reports a branch of the task, linked, local or on origin,
+// merged or not. HasLiveTaskBranch leaves a merged head out.
 func HasTaskBranch(ctx context.Context, dir, id string) (bool, error) {
-	x, err := LoadBranchIndex(ctx, dir)
-	if err != nil {
-		return false, err
-	}
-
-	branch, err := x.Any(ctx, id)
-
-	return branch != "", err
+	return HasLiveTaskBranch(ctx, dir, id, nil)
 }
 
 // BodyAfter is the base the body's After: line gives start when no flag
@@ -123,7 +124,9 @@ func BodyAfter(ctx context.Context, tr Tracker, main string, task ref.Ref, body 
 	// a base that rides in a bundle is waited for as the bundle, by its lead
 	base = base.Head()
 
-	branched, err := HasTaskBranch(ctx, main, base.ID)
+	// a base whose branch merged with nothing past it is not waited on: a
+	// new branch on its stale head would land the base's squashed commits again
+	branched, err := HasLiveTaskBranch(ctx, main, base.ID, tr.Landed)
 	if err != nil {
 		return "", "", err
 	}

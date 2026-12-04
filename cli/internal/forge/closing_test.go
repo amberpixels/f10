@@ -1,4 +1,4 @@
-package finish
+package forge
 
 import (
 	"testing"
@@ -16,12 +16,12 @@ func TestKeepOpenRoundTrip(t *testing.T) {
 			t.Errorf("keepOpen(%q) = %q, still closing", body, kept)
 		}
 
-		if again := closeAgain(kept, "12"); !ClosingRE.MatchString(again) {
-			t.Errorf("closeAgain(%q) = %q, not closing", kept, again)
+		if again := CloseAgain(kept, "12"); !ClosingRE.MatchString(again) {
+			t.Errorf("CloseAgain(%q) = %q, not closing", kept, again)
 		}
 	}
 
-	if !ClosingRE.MatchString(closingLine("7")) {
+	if !ClosingRE.MatchString(ClosingLine("7")) {
 		t.Error("closingLine is not read as closing")
 	}
 }

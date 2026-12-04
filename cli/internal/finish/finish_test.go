@@ -87,7 +87,9 @@ func newFinishFixture(t *testing.T) *finishFixture {
 	f.Script("git merge-base --is-ancestor m3rge main", "")
 
 	f.Script(testkit.LsRem, "abc\trefs/heads/GH-1")
+	f.Script(testkit.GhHead, testkit.PrHead)
 	f.Script(testkit.GhStack, "[]")
+	f.Defaults[landedLog], f.Defaults[ownLog] = "", ""
 	f.Script(testkit.GhDel, "")
 	f.Script(testkit.DropRemoteRef, "")
 	f.Script("herdr workspace close ws:9", "{}")
@@ -133,12 +135,16 @@ func (fx *finishFixture) openPR() {
 // landedBefore scripts an earlier landing of GH-1 in main: a squash commit
 // naming the task.
 func (fx *finishFixture) landedBefore() {
-	fx.f.Defaults[landedLog] = "sq1"
+	fx.f.Defaults[landedLog] = "sq1\x1fsq1\x1fGH-1: Add the thing (#3)\x1f\x1f\x1fGH-1: Add the thing (#3)\x1e"
 }
 
-// landedLog is the search for an earlier landing, each pattern a whole line
-// or a subject prefix, so GH-12's commits never match GH-1's.
-const landedLog = "git log -1 --format=%H -E --grep=^GH-1:  --grep=^Task: GH-1$ --grep=^Merge branch 'GH-1'$"
+// landedLog is the search for an earlier landing (regression.TaskLandings),
+// answered "" by the fixture: GH-1 never landed.
+const landedLog = "git log -E -i --format=%H%x1f%h%x1f%s%x1f"
+
+// ownLog walks a branch never pushed for leading commits of another task
+// (stack.OwnBase), answered "" by the fixture: every commit is GH-1's.
+const ownLog = "git log --reverse --format=%H%x1f"
 
 func (fx *finishFixture) run(t *testing.T) (string, error) {
 	t.Helper()
@@ -883,11 +889,40 @@ func TestFinishRunsOnPastAFailedClose(t *testing.T) {
 
 // On GitLab a source branch the merge left behind has its MRs retargeted
 // by iid before the API deletes it.
+// glabHead lists GH-1's MRs in every state, which glab mr view by branch does not.
+const glabHead = "glab api --paginate projects/:fullpath/merge_requests?per_page=100&source_branch=GH-1&state=all"
+
+// A merged MR is found by its head listing, so finish takes the merged path
+// on GitLab rather than reading the branch as never pushed.
+func TestFinishFindsAMergedMROnGitLab(t *testing.T) {
+	fx := newFinishFixture(t)
+	fx.in.Host = hostops.NewHost("glab", fx.main)
+	fx.f.Script(glabHead, `[{"iid":4,"state":"merged","web_url":"https://gl/mr/4","source_branch":"GH-1"}]`)
+	fx.f.Script("glab mr view 4 -F json",
+		`{"state":"merged","web_url":"https://gl/mr/4","iid":4,"target_branch":"main","squash_commit_sha":"m3rge"}`)
+	fx.f.Script("glab mr list --target-branch GH-1 --per-page 100 -F json", "[]")
+	fx.f.Script("glab api -X DELETE projects/:fullpath/repository/branches/GH-1", "")
+
+	out, err := fx.run(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if fx.f.Called("glab mr view GH-1") || fx.f.Called("glab mr merge") {
+		t.Errorf("read by branch or merged again:\n%s", strings.Join(fx.f.Calls, "\n"))
+	}
+
+	if !strings.Contains(out, "↗ https://gl/mr/4") || !strings.Contains(out, "m3rge") {
+		t.Errorf("report:\n%s", out)
+	}
+}
+
 func TestFinishRetargetsStackedMRsOnGitLab(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.in.Host = hostops.NewHost("glab", fx.main)
+	fx.f.Script(glabHead, `[{"iid":4,"state":"merged","web_url":"https://gl/mr/4","source_branch":"GH-1"}]`)
 	fx.f.Script(
-		"glab mr view GH-1 -F json",
+		"glab mr view 4 -F json",
 		`{"state":"merged","web_url":"https://gl/mr/4","iid":4,"target_branch":"main","squash_commit_sha":"m3rge"}`,
 	)
 	fx.f.Script(
@@ -1251,13 +1286,12 @@ func TestFinishRemovesThroughWorktrunk(t *testing.T) {
 func TestFinishOnGitLab(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.in.Host = hostops.NewHost("glab", fx.main)
-	fx.f.Script(
-		"glab mr view GH-1 -F json",
-		`{"state":"opened","web_url":"https://gl/mr/4","iid":4,"target_branch":"main"}`,
-		`{"state":"merged","web_url":"https://gl/mr/4","iid":4,"target_branch":"main","squash_commit_sha":"m3rge","merge_commit_sha":"other"}`,
-	)
-	// the checks read, by number: the fixture names no source branch
-	fx.f.Script("glab mr view 4 -F json", `{"iid":4,"head_pipeline":null}`)
+	fx.f.Script(glabHead, `[{"iid":4,"state":"opened","web_url":"https://gl/mr/4","source_branch":"GH-1"}]`)
+	// read by number: the pick, the checks read, then the merge read back
+	opened := `{"state":"opened","web_url":"https://gl/mr/4","iid":4,"target_branch":"main","head_pipeline":null}`
+	merged := `{"state":"merged","web_url":"https://gl/mr/4","iid":4,"target_branch":"main",` +
+		`"squash_commit_sha":"m3rge","merge_commit_sha":"other"}`
+	fx.f.Script("glab mr view 4 -F json", opened, opened, merged)
 	fx.f.Script("glab repo view -F json", `{"squash_option":"default_on"}`)
 	fx.f.Script("glab mr merge GH-1 --remove-source-branch --auto-merge=false --yes --squash", "")
 	fx.f.Script(testkit.LsRem, "")
@@ -1271,7 +1305,7 @@ func TestFinishOnGitLab(t *testing.T) {
 		t.Errorf("calls: %v", fx.f.Calls)
 	}
 
-	if fx.f.Called("glab api") {
+	if fx.f.Called("glab api -X DELETE") {
 		t.Error("the remote branch was deleted although the merge removed it")
 	}
 
@@ -1303,7 +1337,7 @@ func TestFinishRefusesWithoutBranchOrWorktree(t *testing.T) {
 func TestFinishNamesAHostFailureWithoutWorktree(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.f.Script(testkit.Worktrees, testkit.Porcelain())
-	fx.f.Fail(testkit.GhView, shell.Result{Code: 1, Stderr: "HTTP 502: Bad Gateway"})
+	fx.f.Fail(testkit.GhHead, shell.Result{Code: 1, Stderr: "HTTP 502: Bad Gateway"})
 
 	_, err := fx.run(t)
 	if err == nil || !strings.Contains(err.Error(), "reading the PR of") || !strings.Contains(err.Error(), "502") {
@@ -1634,7 +1668,7 @@ func TestFinishFindsTheIdPastAPrefix(t *testing.T) {
 			// the host and origin are asked by the branch's name
 			swap := strings.NewReplacer("GH-1 ", branch+" ", "heads/GH-1", "heads/"+branch,
 				"origin GH-1", "origin "+branch, "origin/GH-1", "origin/"+branch)
-			for _, key := range []string{testkit.GhView, testkit.GhMerge, testkit.GhStack, testkit.GhDel, testkit.LsRem, testkit.DropRemoteRef} {
+			for _, key := range []string{testkit.GhHead, testkit.GhView, testkit.GhMerge, testkit.GhStack, testkit.GhDel, testkit.LsRem, testkit.DropRemoteRef} {
 				fx.f.Answers[swap.Replace(key)] = fx.f.Answers[key]
 			}
 
@@ -1896,7 +1930,7 @@ func TestFinishClosedPRNamesLocal(t *testing.T) {
 // noPull scripts a branch never pushed: no request, no copy on origin, and
 // the merge built in memory on main's head.
 func (fx *finishFixture) noPull() {
-	fx.f.Fail(testkit.GhView, shell.Result{Code: 1, Stderr: `no pull requests found for branch "GH-1"`})
+	fx.f.Script(testkit.GhHead, "[]")
 	fx.f.Script(testkit.LsRem, "")
 	fx.f.Script("git config --get branch.GH-1.merge", "")
 	fx.f.Script("git rev-parse -q --verify refs/heads/main", "m0")
@@ -2132,15 +2166,32 @@ func TestFinishRefusesANeverPushedBranchItCannotLand(t *testing.T) {
 			t.Errorf("%q ran on a refusal", never)
 		}
 	}
+}
 
-	fx = newFinishFixture(t)
+// An empty attempt at a task that already landed merges nothing, names the
+// earlier landing rather than main's tip as its merge, and asks nothing, even
+// from the task's own workspace.
+func TestFinishNamesTheEarlierLandingOfAnEmptyAttempt(t *testing.T) {
+	fx := newFinishFixture(t)
 	fx.noPull()
 	fx.f.Script("git rev-parse m0^{tree}", "tr33")
 	fx.landedBefore()
+	fx.in.Cwd = filepath.Join(fx.wt, "cli")
+	fx.f.Script("herdr workspace focus ws:1", "{}")
 
 	out, err := fx.run(t)
-	if err != nil || !strings.Contains(out, "GH-1 was already in main") || fx.f.Called("git commit-tree") {
+	if err != nil || fx.f.Called("git commit-tree") || fx.f.Called("git update-ref refs/heads/main") {
 		t.Fatalf("rerun: %v\n%s", err, out)
+	}
+
+	for _, want := range []string{"landed:", "sq1", "adds nothing past GH-1's earlier landing"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("report lacks %q:\n%s", want, out)
+		}
+	}
+
+	if strings.Contains(out, "merge:") {
+		t.Errorf("the report names a merge:\n%s", out)
 	}
 }
 
@@ -2242,7 +2293,6 @@ func TestFinishLandsNothingPastTheLoreGate(t *testing.T) {
 	fx = newFinishFixture(t)
 	fx.emptyBranch()
 	fx.in.Task = testkit.Bundle12
-	fx.f.Defaults[`git log -1 --format=%H -E --grep=^GH-1\+GH-2:  --grep=^Task: GH-1$ --grep=^Merge branch 'GH-1'$`] = ""
 	fx.in.Closed = func(_ context.Context, r ref.Ref) (bool, error) { return r.ID == "GH-1", nil }
 
 	if out, err = fx.run(t); err != nil || !strings.Contains(out, "no PR closes GH-2: close it on the tracker") {
@@ -2253,7 +2303,7 @@ func TestFinishLandsNothingPastTheLoreGate(t *testing.T) {
 // A pushed branch with no PR stays a refusal, naming both ways out.
 func TestFinishRefusesAPushedBranchWithoutAPR(t *testing.T) {
 	fx := newFinishFixture(t)
-	fx.f.Fail(testkit.GhView, shell.Result{Code: 1, Stderr: `no pull requests found for branch "GH-1"`})
+	fx.f.Script(testkit.GhHead, "[]")
 
 	_, err := fx.run(t)
 	if err == nil || !strings.Contains(err.Error(), "origin has GH-1 with no PR: open one, or delete origin's copy") {
@@ -2304,7 +2354,7 @@ func TestFinishKeepsTheRefusalWhenNeverPushedIsNotProven(t *testing.T) {
 	fx.noPull()
 	fx.in.Flags.LeaveOpen = true
 
-	if _, err := fx.run(t); err == nil || !strings.Contains(err.Error(), "no pull requests found") {
+	if _, err := fx.run(t); err == nil || !strings.Contains(err.Error(), "GH-1 has none: finish it without --local") {
 		t.Fatalf("--local: err = %v", err)
 	}
 
@@ -3190,5 +3240,50 @@ func TestFinishMergedWithoutWorktreeSweeps(t *testing.T) {
 	removed := slices.Index(fx.f.Calls, "git branch -D GH-1")
 	if swept := slices.Index(fx.f.Calls, "sweep"); removed < 0 || swept < removed {
 		t.Errorf("branch removed at %d, swept at %d", removed, swept)
+	}
+}
+
+// A branch never pushed whose recorded base has not landed is refused before
+// anything merges, as a PR stacked on another task's branch is: merging it
+// here would land the base's commits under this task.
+func TestFinishRefusesANeverPushedBranchOnALiveBase(t *testing.T) {
+	fx := newFinishFixture(t)
+	fx.noPull()
+	fx.f.Meta.Seed("GH-1", branchmeta.AfterBranch, "GH-7/base")
+	fx.f.Script("git rev-parse -q --verify refs/remotes/origin/GH-7/base", "b7")
+	fx.f.Script("git rev-parse --verify --quiet refs/heads/GH-7/base", "")
+	fx.f.Script("git rev-parse --verify --quiet refs/remotes/origin/GH-7/base", "b7")
+	fx.f.Script(testkit.GhHeadOf("GH-7/base"), `[{"number":7,"state":"OPEN","headRefName":"GH-7/base"}]`)
+
+	_, err := fx.run(t)
+	if err == nil || !strings.Contains(err.Error(), "built on GH-7/base, which has not landed") {
+		t.Fatalf("err = %v", err)
+	}
+
+	if fx.f.Called("git merge-tree") || fx.f.Called("git commit-tree") || fx.f.Called("git worktree remove") {
+		t.Errorf("a refusal merged or removed:\n%s", strings.Join(fx.f.Calls, "\n"))
+	}
+}
+
+// A branch whose own range starts past another task's commits lands only by
+// squash: a rebase or a merge commit would carry those commits into main.
+func TestFinishRefusesAPartialLandingByAnotherMethod(t *testing.T) {
+	fx := newFinishFixture(t)
+	fx.noPull()
+	fx.in.Method = "rebase"
+	fx.f.Defaults[ownLog] = "f0\x1fGH-5\x1f100\x1e"
+	fx.f.Fail("git merge-tree --write-tree m0 f0", shell.Result{Code: 1})
+	fx.f.Script("git log -1 --format=%ct l5", "200")
+	fx.f.Defaults[landedLog] = "l5\x1fl5\x1fGH-5: sibling (#2)\x1f\x1f\x1fGH-5: sibling (#2)\x1e"
+	fx.f.Script("git merge-tree --write-tree --merge-base=f0 m0 refs/heads/GH-1", "tr33\n")
+	fx.f.Fail("git merge-base --is-ancestor f0 m0", shell.Result{Code: 1})
+
+	_, err := fx.run(t)
+	if err == nil || !strings.Contains(err.Error(), "starts on another task's commits") {
+		t.Fatalf("err = %v", err)
+	}
+
+	if fx.f.Called("git commit-tree") || fx.f.Called("git update-ref refs/heads/main") {
+		t.Errorf("a refusal landed:\n%s", strings.Join(fx.f.Calls, "\n"))
 	}
 }

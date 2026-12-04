@@ -149,6 +149,11 @@ func (h Host) MergePR(ctx context.Context, p PR, branch, head, method, body stri
 		return PR{}, err
 	}
 
+	// by number: glab finds a merged MR only that way
+	if p.Number != 0 {
+		return h.PR(ctx, strconv.Itoa(p.Number))
+	}
+
 	return h.PR(ctx, branch)
 }
 

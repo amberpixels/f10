@@ -72,7 +72,7 @@ func runCatchupBase(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	in := stack.CatchupPolicy(t.Effective)
+	in := stack.CatchupPolicyFor(t)
 	in.Dir = t.Layout.CheckoutRoot
 	in.Main = cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
 	in.Guard = guard

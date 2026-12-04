@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
@@ -29,7 +28,7 @@ func pickupTask(prefix string, hostIssues bool, p forge.PR) string {
 			repo = strings.TrimSuffix(repo[:i[0]], "/-")
 		}
 
-		for _, m := range finish.ClosingRE.FindAllStringSubmatch(p.Body, -1) {
+		for _, m := range forge.ClosingRE.FindAllStringSubmatch(p.Body, -1) {
 			issue := m[1]
 
 			if !strings.HasPrefix(issue, "#") {

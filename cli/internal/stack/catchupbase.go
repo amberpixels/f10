@@ -9,6 +9,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/target"
 )
 
 // What a base was found through, in the step's words.
@@ -101,7 +103,7 @@ func (p *CatchupPlan) findBase(ctx context.Context, in CatchupInput, def string)
 		return nil
 	}
 
-	after, sha, err := RecordedBase(ctx, in.Main, p.Branch)
+	after, sha, err := RecordedLiveBase(ctx, in.Main, p.Branch, in.Landed)
 	if err != nil {
 		return err
 	}
@@ -111,7 +113,7 @@ func (p *CatchupPlan) findBase(ctx context.Context, in CatchupInput, def string)
 		return p.afterBase(ctx, in.Main, after, def, fromOrigin)
 	case after != "":
 		p.Found = FoundGone
-		p.How = "f10-after-branch " + after + " exists nowhere: its task finished, so the default branch"
+		p.How = "f10-after-branch " + after + " merged or exists nowhere: its work is on the default branch"
 	case in.Guard == "implement":
 		p.skip("no recorded base")
 		return nil
@@ -209,6 +211,10 @@ type CatchupInput struct {
 
 	// Fetched is the tick's or the watcher pass's fetch, nil outside one
 	Fetched *FetchOnce
+
+	// Landed reads a recorded base's merged request, so a base merged with
+	// nothing past it reads as gone. Nil reads every base as live
+	Landed LandedHead
 }
 
 // rewritten is the base's old tip when its history was rewritten: onto
@@ -258,6 +264,17 @@ func CatchupPolicy(eff *facts.Effective) CatchupInput {
 		CatchupDefault: factDefault(eff, "catchup"),
 		StackedDefault: factDefault(eff, "catchup_stacked"),
 	}
+}
+
+// CatchupPolicyFor is CatchupPolicy with the host's merged requests read,
+// so a recorded base that merged is caught up from the default branch.
+func CatchupPolicyFor(t *target.Target) CatchupInput {
+	in := CatchupPolicy(t.Effective)
+	if h, err := hostops.HostOf(t); err == nil {
+		in.Landed = LandedHeadVia(h.Host)
+	}
+
+	return in
 }
 
 func factDefault(eff *facts.Effective, key string) bool {

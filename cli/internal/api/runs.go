@@ -657,6 +657,9 @@ func (s *runService) Finish(
 		f.Merge = true
 	case f10v1.MergeMode_MERGE_MODE_CLOSE:
 		f.LeaveOpen = true
+	case f10v1.MergeMode_MERGE_MODE_LOCAL: //nolint:staticcheck // refused, so old clients never fall into PR mode
+		return nil, invalid("MERGE_MODE_LOCAL is retired: a branch never pushed merges locally under MERGE_MODE_PR, " +
+			"and f10 finish --local is MERGE_MODE_CLOSE")
 	default:
 	}
 

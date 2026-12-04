@@ -13,7 +13,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/flow"
-	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -179,12 +178,12 @@ func readRemote(ctx context.Context, h hostops.Host, f facts.Review, branch stri
 	ctx, cancel := context.WithTimeout(ctx, remoteTimeout)
 	defer cancel()
 
-	p, err := h.PR(ctx, branch)
+	p, ok, err := h.DecidingPull(ctx, branch)
 
 	switch {
 	case ctx.Err() != nil:
 		return remoteState{Err: ctx.Err()}
-	case errors.Is(err, forge.ErrNotFound):
+	case err == nil && !ok:
 		return remoteState{}
 	case err != nil:
 		return remoteState{Err: err}

@@ -215,7 +215,7 @@ It holds the reviewed sha, then one block per finding.
 Each block has a title, a summary, the file and line, the category and a concrete fix.
 Resolve appends its verdicts and never edits the reviewer's text.
 A task has two rounds at most.
-The findings files stay in the checkout's `.f10/`, because `f10 finish` archives only the plan.
+The findings files stay in the checkout's `.f10/` until `f10 finish` moves them to the archive with the plan, closing the review series.
 
 ### Verdict file
 

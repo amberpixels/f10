@@ -2,6 +2,7 @@ package forge
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -270,6 +271,28 @@ func TestDeciding(t *testing.T) {
 
 // Both hosts list a branch's requests in any state, newest first, with the
 // head sha the janitor compares the branch's tip to.
+// BranchPR picks by head and reads the pick by number: glab mr view by
+// branch finds only an open MR, so a merged one would read as missing.
+func TestBranchPRReadsAMergedMRByNumber(t *testing.T) {
+	script(t, map[string]string{
+		"glab api --paginate projects/:fullpath/merge_requests?per_page=100&source_branch=GH-1&state=all": `[
+		  {"iid":7,"state":"merged","source_branch":"GH-1","sha":"def","created_at":"2026-10-05T00:00:00Z"}]`,
+		"glab mr view 7 -F json": `{"iid":7,"state":"merged","web_url":"https://gl/mr/7","squash_commit_sha":"m3rge"}`,
+		"glab api --paginate projects/:fullpath/merge_requests?per_page=100&source_branch=GH-2&state=all": `[]`,
+	})
+
+	h := Host{Name: "glab"}
+
+	p, err := h.BranchPR(t.Context(), "GH-1")
+	if err != nil || p.Status != Merged || p.Landed != "m3rge" {
+		t.Errorf("merged MR = %+v, %v", p, err)
+	}
+
+	if _, err := h.BranchPR(t.Context(), "GH-2"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("no MR: err = %v, want ErrNotFound", err)
+	}
+}
+
 func TestPullsByHead(t *testing.T) {
 	script(t, map[string]string{
 		"gh pr list --head GH-1 --state all --json " + HeadFields + " --limit 100": `[

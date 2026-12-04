@@ -107,7 +107,7 @@ f10 daemon status | stop [--now] | logs [<id>] [-f]   # the per-user process bat
 f10 remote on [--port N] [--mcp] | off | token add <name> --scope <scopes> | token list | token revoke <name> | install | uninstall   # serve the daemon's API to your other devices on the tailnet
 f10 mcp [--scope <scopes> | --token <name>]   # the daemon's API as MCP tools over stdio, for Claude Desktop and other MCP clients
 f10 inbox [list [--json] [--all] | answer <task> [N=VALUE ...]] [--all]  # the questions driven agents wait on in this project; bare walks them in a terminal
-f10 finish [<id>[-suffix]] [--yes] [--ignore-checks] [--close <ids|all|none>] [--keep]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes
+f10 finish [<id>[-suffix]] [--yes] [--merge | --local | --keep] [--ignore-checks] [--close <ids|all|none>]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes
 f10 janitor [--dry-run]  # remove task branches whose PR merged or closed outside finish, locally and on origin; start and finish run it every 6 hours
 
 f10 lore add <kind> --change <id> [--anchor path:line[-end][@commit][#symbol]]... [--supersedes <id>] [kind flags] [-m <text> | -F <file> | stdin]   # write one lore entry, print its id
@@ -265,8 +265,10 @@ What the start does, case by case:
   The prompt names the base task and the path of its plan as the contract to design against, not the checkout, with no fallback for its absence.
   The path is in the shared storage root, and a note beneath the report says when the plan is not written yet.
   A base still at the default branch's commit is noted as a task with no code yet.
-  It fails before creating anything when the task has no branch
-- with neither `--after` nor `--base`, the task body decides: a line `After: <id>` (alone on its line, the last of the body by convention) is read as `--after <id>` when that task has a branch, and noted beneath the report.
+  It fails before creating anything when the task has no branch.
+  It also fails before creating anything when that branch's request merged and the branch carries nothing past the merged head, because a branch cut from that stale head would land the base's commits again: start without `--after`
+- with neither `--after` nor `--base`, the task body decides: a line `After: <id>` (alone on its line, the last of the body by convention) is read as `--after <id>` when that task has a live branch, and noted beneath the report.
+  A branch whose request merged, with nothing past its head, is not live, even while origin keeps a copy.
   A base with no branch is finished when its issue is closed, or, for a tracker with no state, when its plan is in main's `plans/archive/`.
   A finished base puts the branch on the default branch, with a note.
   An unfinished one makes start refuse before creating anything.
@@ -444,7 +446,7 @@ Pending waits up to 20 minutes, reading the checks again every 15 seconds.
 Past that, it refuses, saying the checks were still running.
 A host that cannot answer the read refuses too.
 `--ignore-checks` merges anyway.
-`--yes` does not imply it, because automated finishes pass `--yes`.
+`--yes` does not imply it, because `--yes` answers only whether finish may close the workspace it runs in.
 A batch's finish does not wait itself.
 Instead the batch holds the task as `waiting on checks` and tries again each poll, for up to 20 minutes per head.
 On red it sends `/f10:ci` to the task's agent and shows the task as `triaging checks` (**Checks triage** below).
@@ -524,10 +526,21 @@ There finish merges as usual, brings the default branch up to the merge, switche
    On a host-issues tracker such as GitHub or GitLab, the squash or merge commit also carries a `Closes #<n>` line for the task and each rider `--close` names.
    It carries them whatever `traces` says, so the issue closes when the commit reaches origin's default branch and never before.
    The default branch then moves: `git merge --ff-only` when the main checkout is on it, else `git update-ref`.
-   A conflict, or a rebase behind the default branch, is refused with nothing changed and `/f10:catchup` named; a branch already in the default branch lands nothing.
-   A branch whose changes are all in the default branch is a rerun only when a commit there names the task the way a landing does.
-   A landing names it in the commit's subject, its `Task:` trailer, its closing line or the merge's own subject.
+   Only the task's own commits land.
+   They begin at the base tip `f10 start --after` recorded, else at the merge base with the recorded base branch.
+   Without either, they begin past the branch's leading commits whose `Task:` trailer names another task, when the default branch already carries those commits.
+   The default branch carries a commit when merging that commit changes nothing, or when a landing of the commit's task was committed after it.
+   So a branch cut from a sibling's head before the sibling squash-merged lands only its own work, and the sibling's commits never land twice.
+   Commits of the sibling's later PR, which never landed, stay in the range, so their code is never dropped.
+   Such a branch lands only by squash, because a merge commit or a fast-forward would carry the sibling's commits into the history.
+   Those methods refuse and name `/f10:catchup`.
+   A branch whose recorded base has not landed is refused, as a PR stacked on another task's branch is: finish that task first.
+   A conflict, or a rebase behind the default branch, is refused with nothing changed and `/f10:catchup` named.
+   A branch whose own commits add nothing to the default branch lands nothing, in one of two ways.
+   When a commit there names the task the way a landing does, the task landed before: finish reports `landed: <sha>`, that commit, and never the default branch's tip as a merge.
+   A landing names the task in the commit's subject, its `Task:` trailer, its closing line or the merge's own subject.
    The branch's tip being in the default branch proves nothing, because a branch with no commits of its own is there too.
+   Either way it merges nothing, asks no `--yes` from the task's own workspace, and runs no lore gate or rider question.
    Any other branch that adds nothing belongs to a task closed without code, such as one dropped after a discussion.
    Finish merges nothing for it and names no merge sha, because the default branch's tip is not the task's merge.
    It reports `nothing of <id> landed`, archives the plan and removes the worktree, branch and workspace.
@@ -536,7 +549,7 @@ There finish merges as usual, brings the default branch up to the merge, switche
    A batch's finish refuses such a branch with nothing changed (`<branch> adds nothing to <default>`), because there it means the agent produced nothing, and the task halts for a person to finish by hand.
    Nothing is pushed, pulled or deleted on origin, and no PR closes the task, so the notes say who does.
    When the commit carries the closing lines, the task closes once the default branch reaches origin.
-   A rerun that finds the branch already in the default branch says the same when an unpushed commit there carries those lines.
+   An attempt at a task that landed before says the same when an unpushed commit there carries those lines.
    Otherwise the task stays open until it is closed on the tracker.
    That covers another tracker, one a driver reads, a rebase, and a branch that landed without the lines.
    A pushed branch with no PR is a refusal: open one, or delete origin's copy to merge here.

@@ -11,7 +11,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/launch"
-	"github.com/amberpixels/f10/cli/internal/lore"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/regression"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -25,8 +24,9 @@ const (
 )
 
 // A closedCheck tells a closed task from one a start may run. A task with
-// a branch is a run being resumed, such as a drive finishing a PR whose
-// merge closed the issue, so it never counts as closed here.
+// a live branch is a run being resumed, such as a drive finishing a PR whose
+// merge closed the issue, so it never counts as closed here. A merged head
+// left on origin with nothing past it is not a live branch.
 type closedCheck struct {
 	tr       stack.Tracker
 	branched func(ctx context.Context, id string) bool
@@ -34,11 +34,12 @@ type closedCheck struct {
 
 func closedCheckFor(t *target.Target) closedCheck {
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
+	tr := stack.TrackerFor(t)
 
 	return closedCheck{
-		tr: stack.TrackerFor(t),
+		tr: tr,
 		branched: func(ctx context.Context, id string) bool {
-			has, err := stack.HasTaskBranch(ctx, main, id)
+			has, err := stack.HasLiveTaskBranch(ctx, main, id, tr.Landed)
 
 			return err != nil || has
 		},
@@ -170,7 +171,10 @@ func (c closedCheck) all(ctx context.Context, ids []string) []string {
 }
 
 // closed: a bundle counts as closed when any member is, since starting it
-// would ship that member again. A driver that states no state is open.
+// would ship that member again. Only a tracker's stated state decides: a
+// driver that states none is open, because a landing commit and an archived
+// plan are both what a multi-PR task's first finish leaves. A failed read
+// is open too, since the check only warns.
 func (c closedCheck) closed(ctx context.Context, r ref.Ref) bool {
 	if c.branched(ctx, r.ID) {
 		return false
@@ -273,7 +277,7 @@ func openTasks(ctx context.Context, t *target.Target) []hostops.Row {
 	out := rows[:0]
 
 	for _, row := range rows {
-		if !strings.EqualFold(row.Status, "closed") {
+		if !tasksource.ClosedState(row.Status) {
 			out = append(out, row)
 		}
 	}
@@ -281,64 +285,28 @@ func openTasks(ctx context.Context, t *target.Target) []hostops.Row {
 	return out
 }
 
-// shipped reads the default branch's commits that name one of ids, by a
-// Task: or Change: trailer or a subject that opens with the id.
+// shipped reads the default branch's commits that name one of ids
+// (regression.TaskLandings), newest first.
 func shipped(ctx context.Context, dir, prefix string, ids map[string]bool) launch.Closed {
-	log := gitx.Out(ctx, dir, "log", regression.DefaultRef(ctx, dir),
-		"--format=%H%x1f%h%x1f%s%x1f%(trailers:key="+lore.TrailerTask+",valueonly,separator=%x20)"+
-			"%x1f%(trailers:key="+lore.TrailerChange+",valueonly,separator=%x20)%x1e", "--")
+	landings := regression.TaskLandings(ctx, dir, regression.DefaultRef(ctx, dir),
+		regression.LandingQuery{Prefix: prefix, IDs: ids})
 
-	d, newest := matchShipped(log, prefix, ids)
-	if newest != "" {
-		tags := gitx.Out(ctx, dir, "tag", "--contains", newest, "--sort=creatordate")
-		d.Release, _, _ = strings.Cut(tags, "\n")
-	}
+	var d launch.Closed
 
-	return d
-}
-
-// matchShipped picks the log's commits that name one of ids, newest first,
-// and the full sha of the newest. log is in shipped's format.
-func matchShipped(log, prefix string, ids map[string]bool) (launch.Closed, string) {
-	var (
-		d      launch.Closed
-		newest string
-	)
-
-	for rec := range strings.SplitSeq(log, "\x1e") {
-		f := strings.Split(strings.TrimSpace(rec), "\x1f")
-		if len(f) < 4 {
-			continue
-		}
-
-		// every Task: id counts, so a bundle's rider is shipped too
-		named := ids[strings.ToUpper(regression.SubjectTask(prefix, f[2]))]
-		for id := range strings.FieldsSeq(f[3]) {
-			named = named || ids[strings.ToUpper(id)]
-		}
-
-		if len(f) > 4 {
-			for change := range strings.FieldsSeq(f[4]) {
-				named = named || ids[strings.ToUpper(regression.ChangeTask(change))]
-			}
-		}
-
-		if !named {
-			continue
-		}
-
-		if newest == "" {
-			newest = f[0]
-		}
-
-		if len(d.Shipped) < shippedShown {
-			d.Shipped = append(d.Shipped, f[1]+" "+f[2])
+	for i, l := range landings {
+		if i < shippedShown {
+			d.Shipped = append(d.Shipped, l.Short+" "+l.Subject)
 		} else {
 			d.More++
 		}
 	}
 
-	return d, newest
+	if len(landings) > 0 {
+		tags := gitx.Out(ctx, dir, "tag", "--contains", landings[0].SHA, "--sort=creatordate")
+		d.Release, _, _ = strings.Cut(tags, "\n")
+	}
+
+	return d
 }
 
 // oneDigitOff says b is a's id with exactly one digit changed: the typo

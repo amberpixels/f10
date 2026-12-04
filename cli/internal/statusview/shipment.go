@@ -97,8 +97,8 @@ func (s *Shipment) AskPR(ctx context.Context, in taskStatusInput) {
 	ctx, cancel := withinDeadline(ctx)
 	defer cancel()
 
-	p, err := in.Host.PR(ctx, in.Branch)
-	if err != nil || p.URL == "" {
+	p, ok, err := in.Host.DecidingPull(ctx, in.Branch)
+	if err != nil || !ok || p.URL == "" {
 		return
 	}
 

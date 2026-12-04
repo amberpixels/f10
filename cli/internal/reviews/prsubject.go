@@ -33,6 +33,10 @@ type prSubject struct {
 	Number int    // the request: one named, else the branch's open one; 0 for none
 	Target string // the request's own base branch, which wins over the recorded one
 
+	// Landed reads a recorded base's merged request, as the catchup does.
+	// Nil, with no host CLI, reads every base as live
+	Landed stack.LandedHead
+
 	// LookupErr is a failed host lookup for a branch checked out here, whose
 	// diff is local and goes on against the git-only base
 	LookupErr error
@@ -45,7 +49,7 @@ func (s prSubject) Base(ctx context.Context, warn io.Writer) (string, error) {
 		return s.Target, nil
 	}
 
-	return stack.PRBase(ctx, warn, s.Main, s.Branch)
+	return stack.PRBase(ctx, warn, s.Main, s.Branch, s.Landed)
 }
 
 // HeadRef is the ref git reads the subject's branch at.
@@ -79,6 +83,10 @@ func PullNumberOf(token string) int {
 // target then wins over the base git records.
 func ResolvePRSubject(ctx context.Context, t *target.Target, token string) (prSubject, error) {
 	s := prSubject{Main: cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)}
+	if h, err := hostops.HostOf(t); err == nil {
+		s.Landed = stack.LandedHeadVia(h.Host)
+	}
+
 	token = strings.TrimSpace(token)
 	withPull := true
 

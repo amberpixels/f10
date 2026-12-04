@@ -54,12 +54,10 @@ func Command() *cli.Command {
 }
 
 func runFinish(ctx context.Context, cmd *cli.Command) error {
+	// the request's one merge mode cannot carry both, so this pair is refused
+	// here. finish.Run refuses the rest
 	if cmd.Bool("merge") && cmd.Bool("local") {
 		return errors.New("--merge and --local are exclusive: one merges the PR, the other leaves it open")
-	}
-
-	if cmd.Bool("keep") && (cmd.Bool("merge") || cmd.Bool("local")) {
-		return errors.New("--keep keeps a spike's experiment, which has no PR to --merge or leave --local")
 	}
 
 	c, err := apiclient.Dial(ctx)

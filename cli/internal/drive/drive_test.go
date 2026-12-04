@@ -3103,9 +3103,10 @@ func TestDriveFinishInputTakesTheSettings(t *testing.T) {
 	bundle := ref.Ref{ID: "DM-2", Number: "2", Bundle: []string{"DM-1", "DM-2"}}
 	req := DriveFinish{Task: bundle, Suffix: "b", Branch: "DM-1-b", Pr: finishMerge}
 
-	in, err := DriveFinishInput(tg, repo, hostops.NewHost("gh", repo), req)
-	if err != nil {
-		t.Fatal(err)
+	in := DriveFinishInput(tg, repo, hostops.NewHost("gh", repo), req)
+
+	if in.Cwd != repo || in.Workspace != "" {
+		t.Errorf("place = %q in workspace %q; want main, in none, as the watcher's", in.Cwd, in.Workspace)
 	}
 
 	if !in.Traces || in.Method != "squash" || in.Gate != "block" || in.LoreStore == nil || in.Title == nil {

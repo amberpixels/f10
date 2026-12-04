@@ -31,7 +31,7 @@ It runs no step, except **propose** under `--propose`.
   A parent id expands into its unfinished subtasks (**Parents** below).
   A bundle, `ABC-1+ABC-2`, is one entry with one branch, worktree, agent and PR.
   It is keyed on the lead, and any member's id reopens it.
-  Its finish leaves every rider open, and the report names them.
+  Its finish closes the riders the PR body closes, and the report names the riders left open.
   `<id> -- <id>` is a range.
   It runs every id from the first to the last as a task of its own, each with its own branch and PR, ordered by their `After:` lines.
   A range takes no typed order and no profile on its ends.

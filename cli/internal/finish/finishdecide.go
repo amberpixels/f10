@@ -85,6 +85,12 @@ type finishDecision struct {
 	loreNote   string   // a failing lore check under lore_gate: warn
 	close      []string // the riders the merge closes, once settleClose decided
 	checked    string   // the head sha whose checks passed, which the merge is pinned to
+	// own is where the task's own commits begin on a branch never pushed
+	// (stack.OwnBase), "" for the whole branch
+	own string
+	// landedAt is the earlier landing of a branch with nothing to land, ""
+	// when the task never landed
+	landedAt string
 }
 
 // stays names what a failure before the removal keeps for the rerun.
@@ -141,7 +147,7 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 		return d, err
 	}
 
-	d.pull, err = in.Host.PR(ctx, name)
+	d.pull, err = in.Host.BranchPR(ctx, name)
 
 	unpushed, err := neverPushed(ctx, in, name, err)
 	if err != nil {
@@ -152,7 +158,13 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 		return d, errNotMerged
 	}
 
-	nothing, err := landsNothing(ctx, in, d, unpushed)
+	if unpushed && d.spike == "" {
+		if err := refuseLiveBase(ctx, in, d.name, d.def); err != nil {
+			return d, err
+		}
+	}
+
+	nothing, err := landsNothing(ctx, in, &d, unpushed)
 	if err != nil {
 		return d, err
 	}
@@ -242,20 +254,33 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 	return d, err
 }
 
-// landsNothing reports a branch never pushed that adds nothing to the
-// default branch and never landed there: a task closed without code. The
-// drive refuses it (RefuseEmpty), since there it means the agent produced
-// nothing. A spike's experiment is uncommitted, so a spike is never this case.
-func landsNothing(ctx context.Context, in FinishInput, d finishDecision, unpushed bool) (bool, error) {
+// landsNothing reports a branch never pushed whose own commits add nothing
+// to the default branch, and sets d.own and, when the task landed before,
+// d.landedAt. Either way nothing merges: a task closed without code, or an
+// empty attempt at one that already landed. The drive refuses the first
+// (RefuseEmpty), since there it means the agent produced nothing. A spike's
+// experiment is uncommitted, so a spike is never this case.
+func landsNothing(ctx context.Context, in FinishInput, d *finishDecision, unpushed bool) (bool, error) {
 	if !unpushed || d.spike != "" {
 		return false, nil
 	}
 
 	// a default branch diverged from origin's is the landing's refusal to make
 	base, err := LandingBase(ctx, in.Main, d.def)
-	if err != nil || !alreadyLanded(ctx, in.Main, base, "refs/heads/"+d.name) ||
-		landedBefore(ctx, in, base, d.name) {
+	if err != nil {
 		return false, nil //nolint:nilerr // the landing reports a base it cannot read
+	}
+
+	if d.own, err = stack.OwnBase(ctx, in.Main, d.name, base, in.Task.Members()); err != nil {
+		return false, err
+	}
+
+	if !alreadyLanded(ctx, in.Main, d.own, base, "refs/heads/"+d.name) {
+		return false, nil
+	}
+
+	if d.landedAt = landedBefore(ctx, in, base, d.name); d.landedAt != "" {
+		return true, nil
 	}
 
 	if in.RefuseEmpty {
@@ -267,10 +292,23 @@ func landsNothing(ctx context.Context, in FinishInput, d finishDecision, unpushe
 	return true, nil
 }
 
+// refuseLiveBase stops a branch never pushed whose recorded base has not
+// landed, as a stacked PR is stopped. Merging it here would land the base's
+// commits under this task.
+func refuseLiveBase(ctx context.Context, in FinishInput, name, def string) error {
+	after, sha, err := stack.RecordedLiveBase(ctx, in.Main, name, stack.LandedHeadVia(in.Host.Host))
+	if err != nil || after == "" || sha == "" || after == def {
+		return err
+	}
+
+	return fmt.Errorf("%s is built on %s, which has not landed: finish the task that branch belongs to first, "+
+		"then finish %s", name, after, ref.JoinSuffix(in.Task.ID, in.Suffix))
+}
+
 // decideGone takes over a branch with no worktree only when its PR merged;
 // anything else keeps the refusal, which guards branches start never made.
 func decideGone(ctx context.Context, in FinishInput, gone goneError) (finishDecision, error) {
-	p, err := in.Host.PR(ctx, gone.branch)
+	p, err := in.Host.BranchPR(ctx, gone.branch)
 
 	switch {
 	case err != nil && !errors.Is(err, forge.ErrNotFound):

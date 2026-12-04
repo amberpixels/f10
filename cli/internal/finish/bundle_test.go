@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/testkit"
@@ -209,7 +210,7 @@ func TestKeepOpen(t *testing.T) {
 	body := "Closes #12\nfixes: #12\nResolved https://github.com/a/b/issues/12\nCloses #123\nSee #12\nCloses #3"
 	want := "Part of #12\nPart of #12\nPart of https://github.com/a/b/issues/12\nCloses #123\nSee #12\nCloses #3"
 
-	if got := KeepOpen(body, "12"); got != want {
+	if got := forge.KeepOpen(body, "12"); got != want {
 		t.Errorf("keepOpen =\n%s\nwant\n%s", got, want)
 	}
 }
@@ -263,12 +264,12 @@ func TestFinishWithATrackerDriverClosesNothing(t *testing.T) {
 
 // A rerun after a failed merge closes a rider an earlier run kept open.
 func TestCloseAgain(t *testing.T) {
-	body := KeepOpen("Closes #1\nCloses #2", "2")
-	if got := closeAgain(body, "2"); got != "Closes #1\nCloses #2" {
+	body := forge.KeepOpen("Closes #1\nCloses #2", "2")
+	if got := forge.CloseAgain(body, "2"); got != "Closes #1\nCloses #2" {
 		t.Errorf("closeAgain = %q, want the keyword back", got)
 	}
 
-	if got := closeAgain("Part of #22", "2"); got != "Part of #22" {
+	if got := forge.CloseAgain("Part of #22", "2"); got != "Part of #22" {
 		t.Errorf("closeAgain touched another issue: %q", got)
 	}
 }

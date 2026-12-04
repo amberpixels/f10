@@ -5,12 +5,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/regression"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/textx"
 )
@@ -23,8 +24,12 @@ func neverPushed(ctx context.Context, in FinishInput, branch string, pullErr err
 		return false, nil
 	}
 
-	if !errors.Is(pullErr, forge.ErrNotFound) || in.Flags.LeaveOpen {
+	if !errors.Is(pullErr, forge.ErrNotFound) {
 		return false, pullErr
+	}
+
+	if in.Flags.LeaveOpen {
+		return false, fmt.Errorf("--local leaves a PR open, and %s has none: finish it without --local", branch)
 	}
 
 	pushed, err := gitx.RemoteBranchExists(ctx, in.Main, branch)
@@ -32,44 +37,18 @@ func neverPushed(ctx context.Context, in FinishInput, branch string, pullErr err
 		return false, err
 	}
 
-	switch why, err := pushedSign(ctx, in.Main, branch, pushed); {
+	switch why, err := gitx.PushedSign(ctx, in.Main, branch, pushed); {
 	case err != nil:
 		return false, err
-	case why == signOrigin:
+	case why == gitx.SignOrigin:
 		return false, fmt.Errorf("%w: origin has %s with no PR: open one, or delete origin's copy to merge it here",
 			pullErr, branch)
-	case why == signUpstream:
+	case why == gitx.SignUpstream:
 		return false, fmt.Errorf("%w: %s tracks a branch origin no longer has; if its request merged on the host, "+
 			"finish it by hand", pullErr, branch)
 	}
 
 	return true, nil
-}
-
-// What says a branch with no request was pushed once.
-const (
-	signOrigin   = "origin has a copy"
-	signUpstream = "an upstream origin lacks" // a request merged there the host no longer lists (glab lists open only)
-)
-
-// pushedSign is the proof finish and the janitor share that a branch no
-// request names was never pushed: "" when origin has no copy and it tracks
-// no upstream, else the sign that it was.
-func pushedSign(ctx context.Context, main, branch string, onOrigin bool) (string, error) {
-	if onOrigin {
-		return signOrigin, nil
-	}
-
-	upstream, err := gitx.Config(ctx, main, "branch."+branch+".merge")
-
-	switch {
-	case err != nil:
-		return "", err
-	case upstream != "":
-		return signUpstream, nil
-	}
-
-	return "", nil
 }
 
 // LandingBase is the local default branch, or origin's copy when the local
@@ -90,10 +69,11 @@ func LandingBase(ctx context.Context, dir, def string) (string, error) {
 }
 
 // landUnpushed builds the merge in memory on LandingBase so no checkout is
-// touched, then moves the default branch. A conflict, or a rebase that is
-// not a fast-forward, is left to a catchup; a rerun lands nothing. The last
-// note says whether the commit closes the task or the tracker must.
-func landUnpushed(ctx context.Context, in FinishInput, branch, def string) (string, []string, error) {
+// touched, then moves the default branch. Only own..branch lands (own ""
+// lands the whole branch). A conflict, or a rebase that is not a
+// fast-forward, is left to a catchup. The last note says whether the commit
+// closes the task or the tracker must.
+func landUnpushed(ctx context.Context, in FinishInput, branch, def, own string) (string, []string, error) {
 	defRef, head := "refs/heads/"+def, "refs/heads/"+branch
 	// old is the compare-and-swap value the ref moves from: an unread one
 	// would move it unchecked
@@ -116,7 +96,7 @@ func landUnpushed(ctx context.Context, in FinishInput, branch, def string) (stri
 		return "", nil, fmt.Errorf("cannot read %s here", branch)
 	}
 
-	tree, err := gitx.MergeTree(ctx, in.Main, base, head)
+	tree, err := gitx.MergeTreeFrom(ctx, in.Main, own, base, head)
 	if err != nil {
 		return "", nil, fmt.Errorf("%s conflicts with %s: run /f10:catchup in its worktree, then finish again",
 			branch, def)
@@ -124,21 +104,30 @@ func landUnpushed(ctx context.Context, in FinishInput, branch, def string) (stri
 
 	notes := []string{fmt.Sprintf("%s was never pushed: merged into %s here, nothing pushed", branch, def)}
 
-	// decideFinish took a branch that adds nothing and never landed, so this
-	// is a rerun after a landing: the unpushed commit may already close the task
+	// decideFinish takes every branch that adds nothing as nothing to land,
+	// so an empty merge here means base moved since: never report its tip as ours
 	if tree == gitx.Out(ctx, in.Main, "rev-parse", base+"^{tree}") {
-		note := unclosedNote(in)
-		if closing := closingLines(in); closing != "" && strings.Contains(
-			gitx.Out(ctx, in.Main, "log", "--format=%B", "refs/remotes/origin/"+def+"..refs/heads/"+def), closing) {
-			note = closesOnPush(in, def)
-		}
-
-		return base, append(notes, branch+" was already in "+def, note), nil
+		return "", nil, fmt.Errorf("%s adds nothing to %s now: finish %s again", branch, def,
+			ref.JoinSuffix(in.Task.ID, in.Suffix))
 	}
 
 	method, note, err := in.Host.MergeMethod(ctx, in.Method)
 	if err != nil {
 		return "", nil, err
+	}
+
+	// only a squash lands part of a branch: a fast-forward or a merge commit
+	// would carry the other task's commits before own into the history
+	if own != "" && method != "--squash" {
+		onBase, err := gitx.IsAncestor(ctx, in.Main, own, base)
+		if err != nil {
+			return "", nil, err
+		}
+
+		if !onBase {
+			return "", nil, fmt.Errorf("%s starts on another task's commits (up to %s), which a %s would land too: "+
+				"run /f10:catchup in its worktree, then finish again", branch, gitx.ShortSHA(own), strings.TrimPrefix(method, "--"))
+		}
 	}
 
 	notes = textx.AppendNote(notes, note)
@@ -161,7 +150,8 @@ func landUnpushed(ctx context.Context, in FinishInput, branch, def string) (stri
 
 		sha, closing = tip, ""
 	case "--squash":
-		sha, err = gitx.CommitTree(ctx, in.Main, tree, []string{base}, squashMessage(ctx, in, base, head)...)
+		message := squashMessage(ctx, in, cmp.Or(own, base), head)
+		sha, err = gitx.CommitTree(ctx, in.Main, tree, []string{base}, message...)
 	default: // --merge, or glab's plain merge
 		sha, err = gitx.CommitTree(ctx, in.Main, tree, []string{base, tip},
 			paragraphs("Merge branch '"+branch+"'", cmp.Or(mergeBody(in, closing, method), closing))...)
@@ -188,39 +178,36 @@ func landUnpushed(ctx context.Context, in FinishInput, branch, def string) (stri
 	return sha, append(notes, closesOnPush(in, def)), nil
 }
 
-// landedBefore reports an earlier finish of this task in base, by a commit
-// naming it the way a landing does: its subject, its Task: trailer, its
-// closing line or the merge's own subject. The branch tip being in base
-// proves nothing, since a branch with no commits of its own is there too.
-func landedBefore(ctx context.Context, in FinishInput, base, branch string) bool {
-	lines := []string{
-		"^" + regexp.QuoteMeta(in.Task.Label()+":") + " ",
-		"^Task: " + regexp.QuoteMeta(in.Task.ID) + "$",
-		"^" + regexp.QuoteMeta("Merge branch '"+branch+"'") + "$",
+// landedBefore is the newest earlier landing of this task in base
+// (regression.TaskLandings), "" for none: a commit naming it by subject,
+// Task: trailer or closing line, or the merge's own subject.
+func landedBefore(ctx context.Context, in FinishInput, base, branch string) string {
+	lines := []string{"Merge branch '" + branch + "'"}
+	if closing := closingLines(in); closing != "" {
+		lines = append(lines, strings.Split(closing, "\n")...)
 	}
 
-	for line := range strings.SplitSeq(closingLines(in), "\n") {
-		if line != "" {
-			lines = append(lines, "^"+regexp.QuoteMeta(line)+"$")
-		}
+	prefix := in.Task.ID[:max(strings.LastIndexByte(in.Task.ID, '-'), 0)]
+
+	found := regression.TaskLandings(ctx, in.Main, base, regression.LandingQuery{
+		Prefix: prefix, IDs: map[string]bool{strings.ToUpper(in.Task.ID): true}, Lines: lines,
+	})
+	if len(found) == 0 {
+		return ""
 	}
 
-	args := []string{"log", "-1", "--format=%H", "-E"}
-	for _, l := range lines {
-		args = append(args, "--grep="+l)
-	}
-
-	return gitx.Out(ctx, in.Main, append(args, base)...) != ""
+	return found[0].SHA
 }
 
 func closesOnPush(in FinishInput, def string) string {
 	return strings.Join(closedIDs(in), ", ") + " closes when " + def + " reaches origin"
 }
 
-// alreadyLanded reports every change on head already in base, the case
-// landUnpushed lands nothing for; a conflict is not landed.
-func alreadyLanded(ctx context.Context, dir, base, head string) bool {
-	tree, err := gitx.MergeTree(ctx, dir, base, head)
+// alreadyLanded reports every change of own..head already in base (own ""
+// is head's whole range): the case finish lands nothing for. A conflict is
+// not landed.
+func alreadyLanded(ctx context.Context, dir, own, base, head string) bool {
+	tree, err := gitx.MergeTreeFrom(ctx, dir, own, base, head)
 
 	return err == nil && tree == gitx.Out(ctx, dir, "rev-parse", base+"^{tree}")
 }
@@ -281,7 +268,7 @@ func closingLines(in FinishInput) string {
 
 	for _, m := range in.Task.MemberRefs() {
 		if m.ID == in.Task.ID || slices.Contains(in.Close, m.ID) {
-			lines = append(lines, closingLine(m.Number))
+			lines = append(lines, forge.ClosingLine(m.Number))
 		}
 	}
 

@@ -230,7 +230,7 @@ func runPRBase(ctx context.Context, cmd *cli.Command) error {
 
 	if s.Target == "" {
 		// the same found: value pr catchup prints, so both steps key off one word
-		after, sha, err := stack.RecordedBase(ctx, s.Main, s.Branch)
+		after, sha, err := stack.RecordedLiveBase(ctx, s.Main, s.Branch, s.Landed)
 		if err != nil {
 			return err
 		}

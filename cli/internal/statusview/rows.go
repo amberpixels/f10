@@ -310,7 +310,7 @@ func (src rowSource) Gather(ctx context.Context, k stack.ChildRow) (TaskRow, loo
 	}
 
 	f.AddLedger(lookaround.FoldLedger(src.eventsOf(ctx, k.ID, branch), k.ID, src.idOf), src.storage.PlanLive(k.ID),
-		k.Stated, strings.EqualFold(k.State, "closed"))
+		k.Stated, tasksource.ClosedState(k.State))
 
 	// another row may share the id's requests, so they are sorted as a copy;
 	// a task with a branch reads that branch's requests only, since an older
@@ -329,7 +329,7 @@ func (src rowSource) Gather(ctx context.Context, k stack.ChildRow) (TaskRow, loo
 			continue
 		}
 
-		if p, err := src.host.PR(ctx, at); err == nil {
+		if p, err := src.pullAt(ctx, at, branch); err == nil {
 			f.SetPRs([]lookaround.PR{lookaround.NewPR(p)})
 		}
 	}
@@ -563,4 +563,15 @@ func drivenTasks(active []drivestore.Live) map[string]bool {
 	}
 
 	return out
+}
+
+// pullAt reads the request that decides branch the way finish does, in
+// full since the row reads its trace block, and any other selector (a url
+// the ledger kept) as itself.
+func (src rowSource) pullAt(ctx context.Context, at, branch string) (forge.PR, error) {
+	if at != branch {
+		return src.host.PR(ctx, at)
+	}
+
+	return src.host.BranchPR(ctx, at)
 }

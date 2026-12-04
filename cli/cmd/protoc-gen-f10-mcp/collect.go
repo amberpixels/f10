@@ -29,6 +29,8 @@ func deprecated(opts any) bool {
 		return o.GetDeprecated()
 	case *descriptorpb.FieldOptions:
 		return o.GetDeprecated()
+	case *descriptorpb.EnumValueOptions:
+		return o.GetDeprecated()
 	}
 
 	return false

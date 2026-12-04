@@ -216,11 +216,17 @@ func (in *DriveInput) finishAnswer(r *DriveRun) (string, error) {
 	return "", nil
 }
 
-// agentsAnswer reports a keyed answer that belongs to the agent's question:
-// its run carries an open ask, and the answer is not to finish's own
-// question, which the drive asks itself and never writes on the run.
+// agentsAnswer reports a keyed answer that is not finish's: one keyed to
+// another step's ask, or one with no step while the run carries an open
+// ask. finish's own question is asked by the drive and never written on the run.
 func (in *DriveInput) agentsAnswer(r *DriveRun, a answer) bool {
-	if a.Skill == "finish" || r.O.Path == "" {
+	switch {
+	case a.Skill == "finish":
+		return false
+	case a.Skill != "":
+		// an answer keyed to another step's ask is never finish's
+		return true
+	case r.O.Path == "":
 		return false
 	}
 

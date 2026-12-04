@@ -1,4 +1,4 @@
-package finish
+package statusview_test
 
 import (
 	"bytes"
@@ -13,7 +13,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
-// Every verdict of the open series and every findings file gets a row; an
+// Every verdict of the open series (an earlier series closed by its PR's
+// merge, as finish closes it) and every findings file gets a row; an
 // earlier PR's verdict stays out, and a subject judged twice takes numbers.
 func TestShipFiles(t *testing.T) {
 	storage := t.TempDir()
@@ -30,7 +31,11 @@ func TestShipFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := CloseSeries(
+	if err := os.MkdirAll(filepath.Join(storage, "reviews", "FT-1"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := archive.ArchiveReviews(
 		filepath.Join(storage, "reviews", "FT-1"),
 		archive.SeriesEnd{PR: 7},
 	); err != nil {

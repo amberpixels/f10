@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/textx"
 )
@@ -28,7 +29,7 @@ type RidersError struct {
 }
 
 func (e RidersError) Error() string {
-	msg := fmt.Sprintf("%s ships with riders %s: pass --close with the riders this PR delivers "+
+	msg := fmt.Sprintf("%s ships with riders %s: pass --close with the riders this change delivers "+
 		"(ids, %s or %s); the rest stay open", e.task.ID, strings.Join(e.task.Riders(), ", "), closeAll, closeNone)
 
 	switch {
@@ -122,11 +123,11 @@ func settleRiders(
 		// a rerun after a failed merge may close a rider an earlier run kept
 		edited := body
 		for _, m := range kept {
-			edited = KeepOpen(edited, m.Number)
+			edited = forge.KeepOpen(edited, m.Number)
 		}
 
 		for _, m := range closing {
-			edited = closeAgain(edited, m.Number)
+			edited = forge.CloseAgain(edited, m.Number)
 		}
 
 		if edited != body {

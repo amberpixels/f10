@@ -160,9 +160,12 @@ const (
 	MergeMode_MERGE_MODE_PR MergeMode = 1
 	// merge the PR even when someone else opened it
 	MergeMode_MERGE_MODE_FORCE MergeMode = 2
-	// merge a branch never pushed into the local default branch
+	// refused: a branch never pushed merges locally under PR mode, as f10
+	// finish does; kept so old clients get an error, not PR mode
+	//
+	// Deprecated: Marked as deprecated in f10/v1/runs.proto.
 	MergeMode_MERGE_MODE_LOCAL MergeMode = 3
-	// close without merging
+	// f10 finish --local: clean up here and leave the PR open, merging nothing
 	MergeMode_MERGE_MODE_CLOSE MergeMode = 4
 )
 
@@ -2251,8 +2254,10 @@ type FinishRequest struct {
 	// caller runs inside the task's workspace, instead of refusing. A merged
 	// PR needs no yes: nothing is left to confirm.
 	Yes bool `protobuf:"varint,7,opt,name=yes,proto3" json:"yes,omitempty"`
-	// empty is ignored, kept for old clients: a branch never pushed that
-	// adds nothing now finishes without it.
+	// Deprecated: ignored, kept for old clients. A branch never pushed that
+	// adds nothing finishes without it.
+	//
+	// Deprecated: Marked as deprecated in f10/v1/runs.proto.
 	Empty bool `protobuf:"varint,8,opt,name=empty,proto3" json:"empty,omitempty"`
 	// close names the bundle riders the PR delivers: ids, all or none.
 	Close         string `protobuf:"bytes,9,opt,name=close,proto3" json:"close,omitempty"`
@@ -2339,6 +2344,7 @@ func (x *FinishRequest) GetYes() bool {
 	return false
 }
 
+// Deprecated: Marked as deprecated in f10/v1/runs.proto.
 func (x *FinishRequest) GetEmpty() bool {
 	if x != nil {
 		return x.Empty
@@ -3392,7 +3398,7 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x05batch\x18\x01 \x01(\x05R\x05batch\x12\x10\n" +
 	"\x03log\x18\x02 \x01(\tR\x03log\x12\x1a\n" +
 	"\battached\x18\x03 \x01(\bR\battached\x12)\n" +
-	"\aprinted\x18\x04 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"\x8c\x02\n" +
+	"\aprinted\x18\x04 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"\x90\x02\n" +
 	"\rFinishRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12'\n" +
@@ -3400,8 +3406,8 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\rignore_checks\x18\x04 \x01(\bR\fignoreChecks\x12\x12\n" +
 	"\x04keep\x18\x05 \x01(\bR\x04keep\x12-\n" +
 	"\x06caller\x18\x06 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\x12\x10\n" +
-	"\x03yes\x18\a \x01(\bR\x03yes\x12\x14\n" +
-	"\x05empty\x18\b \x01(\bR\x05empty\x12\x14\n" +
+	"\x03yes\x18\a \x01(\bR\x03yes\x12\x18\n" +
+	"\x05empty\x18\b \x01(\bB\x02\x18\x01R\x05empty\x12\x14\n" +
 	"\x05close\x18\t \x01(\tR\x05close\"\xd0\x02\n" +
 	"\x0eFinishResponse\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x0e\n" +
@@ -3475,12 +3481,12 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x16START_MODE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fSTART_MODE_SHIP\x10\x01\x12\x13\n" +
 	"\x0fSTART_MODE_PLAN\x10\x02\x12\x16\n" +
-	"\x12START_MODE_DISCUSS\x10\x03*|\n" +
+	"\x12START_MODE_DISCUSS\x10\x03*\x80\x01\n" +
 	"\tMergeMode\x12\x1a\n" +
 	"\x16MERGE_MODE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rMERGE_MODE_PR\x10\x01\x12\x14\n" +
-	"\x10MERGE_MODE_FORCE\x10\x02\x12\x14\n" +
-	"\x10MERGE_MODE_LOCAL\x10\x03\x12\x14\n" +
+	"\x10MERGE_MODE_FORCE\x10\x02\x12\x18\n" +
+	"\x10MERGE_MODE_LOCAL\x10\x03\x1a\x02\b\x01\x12\x14\n" +
 	"\x10MERGE_MODE_CLOSE\x10\x042\xdc\x05\n" +
 	"\n" +
 	"RunService\x12I\n" +

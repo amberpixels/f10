@@ -11,6 +11,9 @@ const (
 	GhLogin   = "gh api user"
 )
 
+// GhHead lists GH-1's requests by head, the pick before GhView reads one.
+var GhHead = GhHeadOf("GH-1")
+
 func GhHeadOf(branch string) string {
 	return "gh pr list --head " + branch + " --state all --json " + forge.HeadFields + " --limit 100"
 }

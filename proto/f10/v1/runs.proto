@@ -402,9 +402,10 @@ enum MergeMode {
   MERGE_MODE_PR = 1;
   // merge the PR even when someone else opened it
   MERGE_MODE_FORCE = 2;
-  // merge a branch never pushed into the local default branch
-  MERGE_MODE_LOCAL = 3;
-  // close without merging
+  // refused: a branch never pushed merges locally under PR mode, as f10
+  // finish does; kept so old clients get an error, not PR mode
+  MERGE_MODE_LOCAL = 3 [deprecated = true];
+  // f10 finish --local: clean up here and leave the PR open, merging nothing
   MERGE_MODE_CLOSE = 4;
 }
 
@@ -420,9 +421,9 @@ message FinishRequest {
   // caller runs inside the task's workspace, instead of refusing. A merged
   // PR needs no yes: nothing is left to confirm.
   bool yes = 7;
-  // empty is ignored, kept for old clients: a branch never pushed that
-  // adds nothing now finishes without it.
-  bool empty = 8;
+  // Deprecated: ignored, kept for old clients. A branch never pushed that
+  // adds nothing finishes without it.
+  bool empty = 8 [deprecated = true];
   // close names the bundle riders the PR delivers: ids, all or none.
   string close = 9;
 }
