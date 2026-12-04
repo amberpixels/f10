@@ -32,10 +32,6 @@ type Request struct {
 // and the janitor's lines to progress.
 func Run(ctx context.Context, w, progress io.Writer, t *target.Target, req Request, out *Finished) error {
 	f := req.Flags
-	if f.Merge && f.LeaveOpen {
-		return errors.New("--merge and --local are exclusive: one merges the PR, the other leaves it open")
-	}
-
 	if f.Keep && (f.Merge || f.LeaveOpen) {
 		return errors.New("--keep keeps a spike's experiment, which has no PR to --merge or leave --local")
 	}

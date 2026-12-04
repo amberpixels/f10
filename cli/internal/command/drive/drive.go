@@ -270,12 +270,7 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 		Landed:          landed,
 		Record:          drive.RecordAt,
 		Finish: func(ctx context.Context, w io.Writer, req drive.DriveFinish) error {
-			fin, err := drive.DriveFinishInput(t, main, h, req)
-			if err != nil {
-				return err
-			}
-
-			return finish.Finish(ctx, w, fin)
+			return finish.Finish(ctx, w, drive.DriveFinishInput(t, main, h, req))
 		},
 		Now:    time.Now,
 		Notify: asknotify.Notify,

@@ -57,14 +57,17 @@ func finishParent(ctx context.Context, w io.Writer, in FinishInput, gone goneErr
 		return fmt.Errorf("%s: reading its subtasks: %w", in.Task.ID, err)
 	}
 
-	var unfinished, ids []string
+	var (
+		unfinished, ids []string
+		x               *stack.BranchIndex // read once, at the first closed subtask
+	)
 
 	for _, k := range kids {
 		ids = append(ids, k.ID)
 
 		// a tracker with no state leaves drive to count an archived plan as
 		// finished, so the refusal says only the row disagrees
-		if !strings.EqualFold(k.State, "closed") {
+		if !tasksource.ClosedState(k.State) {
 			reason := k.ID + " is open"
 			if k.Finished {
 				reason += " in the tracker though its plan is archived"
@@ -77,9 +80,10 @@ func finishParent(ctx context.Context, w io.Writer, in FinishInput, gone goneErr
 
 		// a tracking ref the host deleted but this clone never pruned counts too,
 		// so the ref is named for the user to prune
-		x, err := stack.LoadBranchIndex(ctx, in.Main)
-		if err != nil {
-			return err
+		if x == nil {
+			if x, err = stack.LoadBranchIndex(ctx, in.Main); err != nil {
+				return err
+			}
 		}
 
 		branch, err := x.Any(ctx, k.ID)

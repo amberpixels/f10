@@ -273,7 +273,7 @@ func openTasks(ctx context.Context, t *target.Target) []hostops.Row {
 	out := rows[:0]
 
 	for _, row := range rows {
-		if !strings.EqualFold(row.Status, "closed") {
+		if !tasksource.ClosedState(row.Status) {
 			out = append(out, row)
 		}
 	}

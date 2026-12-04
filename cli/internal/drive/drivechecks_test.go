@@ -300,3 +300,26 @@ func TestDriveSendsTheAgentItsAnswerAtFinish(t *testing.T) {
 		t.Error("the answer is still held after it was sent")
 	}
 }
+
+// An inbox answer keyed to another step's ask is never read as finish's,
+// even with no ask open on the run: "merge" meant for ship stays held.
+func TestFinishTakesNoAnswerKeyedToAnotherStep(t *testing.T) {
+	in := &DriveInput{Answers: NewAnswerBook()}
+	r := &DriveRun{Task: DriveTask{Ref: testkit.Gh1}}
+
+	in.Answers.Give(answer{Task: "GH-1", Text: "merge", From: fromInbox, Skill: "ship"})
+
+	if choice, err := in.finishAnswer(r); err != nil || choice != "" {
+		t.Errorf("finishAnswer = %q, %v; want no choice", choice, err)
+	}
+
+	if _, held := in.Answers.Keyed("GH-1"); !held {
+		t.Error("the answer meant for ship was taken")
+	}
+
+	in.Answers.Give(answer{Task: "GH-1", Text: "merge", From: fromInbox, Skill: "finish"})
+
+	if choice, err := in.finishAnswer(r); err != nil || choice != finishMerge {
+		t.Errorf("finish's own answer = %q, %v; want %q", choice, err, finishMerge)
+	}
+}

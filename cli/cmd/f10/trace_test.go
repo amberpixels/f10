@@ -137,20 +137,32 @@ type ghFake struct {
 
 const stateView = "gh pr view %s --json number,title,state,url,body,author,baseRefName,headRefName,headRefOid,isCrossRepository,mergeStateStatus,mergeCommit,mergedAt,mergedBy,closedAt"
 
-// fakeGH scripts gh: the PR view for branch, the signed-in login, and an
-// edit that records the body it was given. A view starting ERR: is the
-// CLI failing with those words.
+// fakeGH scripts gh: the branch's request listed by head as number 1, its
+// view by that number, the signed-in login, and an edit that records the
+// body it was given. A view starting ERR: is the listing failing with those
+// words, except a not-found, which lists nothing.
 func fakeGH(t *testing.T, branch, view string) *ghFake {
 	t.Helper()
 
-	return fakeHost(t, "gh", strings.ReplaceAll(stateView, "%s", branch), "gh pr edit "+branch+" --body-file ", view)
+	return fakeHost(t, "gh", strings.ReplaceAll(stateView, "%s", "1"), "gh pr edit "+branch+" --body-file ", view)
 }
 
 // fakeGlab is fakeGH for glab, whose edit carries the body inline.
 func fakeGlab(t *testing.T, branch, view string) *ghFake {
 	t.Helper()
 
-	return fakeHost(t, "glab", "glab mr view "+branch+" -F json", "glab mr update "+branch+" --description ", view)
+	return fakeHost(t, "glab", "glab mr view 1 -F json", "glab mr update "+branch+" --description ", view)
+}
+
+// notFoundView is a scripted view failing as a missing request by branch.
+func notFoundView(view string) bool {
+	return strings.Contains(view, "no pull requests found") || strings.Contains(view, "no open merge request")
+}
+
+// headListing is either CLI's list of a branch's requests, the pick before a view.
+func headListing(key string) bool {
+	return strings.HasPrefix(key, "gh pr list --head ") ||
+		strings.HasPrefix(key, "glab api --paginate projects/:fullpath/merge_requests?")
 }
 
 func fakeHost(t *testing.T, cli, viewKey, editPrefix, view string) *ghFake {
@@ -163,6 +175,12 @@ func fakeHost(t *testing.T, cli, viewKey, editPrefix, view string) *ghFake {
 		f.calls = append(f.calls, key)
 
 		switch {
+		case headListing(key) && strings.HasPrefix(view, "ERR:") && notFoundView(view):
+			return shell.Result{Stdout: "[]"}, nil
+		case headListing(key) && strings.HasPrefix(view, "ERR:"):
+			return shell.Result{Code: 1, Stderr: strings.TrimPrefix(view, "ERR:")}, nil
+		case headListing(key):
+			return shell.Result{Stdout: `[{"number":1,"iid":1,"state":"OPEN"}]`}, nil
 		case key == viewKey && strings.HasPrefix(view, "ERR:"):
 			return shell.Result{Code: 1, Stderr: strings.TrimPrefix(view, "ERR:")}, nil
 		case key == viewKey:

@@ -7,7 +7,6 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -265,7 +264,7 @@ func TestClosingKeywordsAgree(t *testing.T) {
 		"Resolving #12", "Implements #12", "implemented #12",
 		"Closes https://github.com/o/r/issues/12", "Resolves https://gitlab.com/o/r/-/work_items/12",
 	} {
-		rewritten := finish.KeepOpen(body, "12") != body
+		rewritten := forge.KeepOpen(body, "12") != body
 
 		host := "https://github.com/o/r/pull/30"
 		if strings.Contains(body, "gitlab") {

@@ -93,7 +93,7 @@ That call takes `--pace <name>` when the argument gave one.
 An inline judge runs on the task agent's profile.
 A leading `plan` the pace skips makes the run planless, as a flow with no `plan` is.
 A trailing `finish` entry belongs to the daemon, so ship never runs it and leaves it out of the badge's `pipeline`.
-With it in the flow, the report's `Next:` names `/f10:finish <id> --merge`, unless f10 finishes the task (`modes/driven.md`).
+With it in the flow, the report's `Next:` names `/f10:finish <id>`, unless f10 finishes the task (`modes/driven.md`).
 A `finish` the pace skips adds no `Next:` line.
 With no pace, the list is the declared flow, with an optional CI review (`ci?`) already settled.
 An `f10 flow` too old to take a name fails on it: run the declared flow, and say in one line that the pace was not applied.

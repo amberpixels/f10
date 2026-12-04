@@ -114,13 +114,11 @@ type DriveFinish struct {
 	Deferred func(string)
 }
 
-func DriveFinishInput(t *target.Target, main string, h hostops.Host, req DriveFinish) (finish.FinishInput, error) {
+func DriveFinishInput(t *target.Target, main string, h hostops.Host, req DriveFinish) finish.FinishInput {
 	in := finish.InputFor(t, main, h, req.Task)
-
-	var err error
-	if in.Cwd, in.Workspace, err = finish.ProcessPlace(); err != nil {
-		return finish.FinishInput{}, err
-	}
+	// main, as the watcher does: the drive's own place may be a worktree handed
+	// over from a discussion, which would ask for --yes nobody here can give
+	in.Cwd = main
 
 	in.Suffix, in.Branch = req.Suffix, req.Branch
 	in.Flags.Merge, in.Flags.LeaveOpen = req.Pr == finishMerge, req.Pr == finishLeaveOpen
@@ -133,7 +131,7 @@ func DriveFinishInput(t *target.Target, main string, h hostops.Host, req DriveFi
 	// for a person rather than closing silently
 	in.RefuseEmpty = true
 
-	return in, nil
+	return in
 }
 
 // finishOrHold runs finish, holds the task on a head whose checks are

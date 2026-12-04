@@ -259,7 +259,7 @@ func closingLines(in FinishInput) string {
 
 	for _, m := range in.Task.MemberRefs() {
 		if m.ID == in.Task.ID || slices.Contains(in.Close, m.ID) {
-			lines = append(lines, closingLine(m.Number))
+			lines = append(lines, forge.ClosingLine(m.Number))
 		}
 	}
 

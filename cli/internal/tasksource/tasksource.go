@@ -429,7 +429,7 @@ func (s HostSource) Ref(ctx context.Context, r ref.Ref) (ledger.TaskRef, error) 
 		ID:     r.ID,
 		Title:  tasktitle.Clean(s.h.StripTitle(iss.Title, r.Number), r.ID),
 		URL:    iss.URL,
-		Closed: strings.EqualFold(iss.State, "closed"),
+		Closed: ClosedState(iss.State),
 	}, nil
 }
 
@@ -443,7 +443,7 @@ func (s HostSource) Info(ctx context.Context, r ref.Ref) (TaskInfo, error) {
 
 	return TaskInfo{
 		Body:   iss.Body,
-		Closed: strings.EqualFold(iss.State, "closed"),
+		Closed: ClosedState(iss.State),
 		Stated: true,
 		Pull:   iss.Pull,
 		Labels: iss.Labels,
@@ -663,3 +663,7 @@ var VerbNeeds = map[string]string{
 
 // UnwrittenNothing is a write's refusal when no write came before it.
 const UnwrittenNothing = "nothing was written"
+
+// ClosedState reads a tracker's state word as closed, in any case, the one
+// place the word is compared.
+func ClosedState(state string) bool { return strings.EqualFold(state, "closed") }

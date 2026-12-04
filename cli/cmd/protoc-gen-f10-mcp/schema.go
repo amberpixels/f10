@@ -172,12 +172,15 @@ func wellKnown(full string) (schema, bool) {
 // enum is the value names, and those with a comment described, so a model
 // can tell them apart.
 func enum(e *protogen.Enum) schema {
-	names := make([]string, len(e.Values))
+	var names, notes []string
 
-	var notes []string
+	// a deprecated value is left out, as a deprecated field is, so a model never picks it
+	for _, v := range e.Values {
+		if deprecated(v.Desc.Options()) {
+			continue
+		}
 
-	for i, v := range e.Values {
-		names[i] = string(v.Desc.Name())
+		names = append(names, string(v.Desc.Name()))
 		if c := commentText(v.Comments.Leading); c != "" {
 			notes = append(notes, fmt.Sprintf("%s: %s", v.Desc.Name(), c))
 		}
