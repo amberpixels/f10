@@ -3,12 +3,12 @@ package task
 import (
 	"context"
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/render"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -22,7 +22,7 @@ func DemoCommand() *cli.Command {
 		Commands: []*cli.Command{
 			{
 				Name:      "open",
-				Usage:     "open the demo report in the browser",
+				Usage:     "open the demo report in the browser: the local page, else its published url",
 				ArgsUsage: "[task-id]",
 				Flags:     []cli.Flag{render.LinkFlag()},
 				Action:    runDemoOpen,
@@ -46,8 +46,9 @@ func runDemoOpen(ctx context.Context, cmd *cli.Command) error {
 	return ui.Open(ctx, t.Dir, path)
 }
 
-// demoReport refuses a missing file rather than falling back to whatever
-// else the directory holds, which is how a reader opens another task's demo.
+// demoReport is the page or the published url to open. It refuses a missing
+// report rather than falling back to whatever else the directory holds, which
+// is how a reader opens another task's demo.
 func demoReport(ctx context.Context, cmd *cli.Command) (*target.Target, string, error) {
 	t, err := target.For(ctx, cmd)
 	if err != nil {
@@ -59,10 +60,16 @@ func demoReport(ctx context.Context, cmd *cli.Command) (*target.Target, string, 
 		return nil, "", err
 	}
 
-	path := filepath.Join(t.Layout.StorageRoot.Demo(r.Head().ID), "report.html")
-	if _, err := os.Stat(path); err != nil {
-		return nil, "", fmt.Errorf("no demo report for %s at %s", memberLabel(r), path)
+	root := t.Layout.StorageRoot
+	id := r.Head().ID
+
+	report, _ := root.DemoReport(id)
+	if report == "" {
+		dir := root.Demo(id)
+
+		return nil, "", fmt.Errorf("no demo report for %s: neither %s nor %s",
+			memberLabel(r), filepath.Join(dir, storage.DemoHTML), filepath.Join(dir, storage.DemoURL))
 	}
 
-	return t, path, nil
+	return t, report, nil
 }

@@ -123,6 +123,34 @@ func (r Root) Images(id string) string { return r.join(images, id) }
 // Demo is the task's demo dir.
 func (r Root) Demo(id string) string { return r.join(demo, id) }
 
+// The demo report's two forms: the local page, and the url of a page
+// published with no local copy kept.
+const (
+	DemoHTML = "report.html"
+	DemoURL  = "report.url"
+)
+
+// DemoReport is what opens the task's demo report, and whether it is a url:
+// the local page, else the url report.url holds, else "". The local page wins
+// because it opens without a sign-in; a demo run removes the form it did not
+// write, so a stale page never shadows a newer url.
+func (r Root) DemoReport(id string) (string, bool) {
+	if path := filepath.Join(r.Demo(id), DemoHTML); fsx.Exists(path) {
+		return path, false
+	}
+
+	raw, err := os.ReadFile(filepath.Join(r.Demo(id), DemoURL))
+	if err != nil {
+		return "", false
+	}
+
+	if url := strings.TrimSpace(string(raw)); url != "" {
+		return url, true
+	}
+
+	return "", false
+}
+
 // Instructions is the project's instructions layer at this root.
 func (r Root) Instructions() string { return r.join("instructions") }
 

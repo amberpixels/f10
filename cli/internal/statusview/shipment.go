@@ -17,6 +17,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/notation"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -59,7 +60,7 @@ func (s *Shipment) Facts(link bool) []render.Fact {
 		{Label: "commit", Value: s.Commit},
 		{Label: "plan", Value: s.Plan, Path: link},
 		{Label: "handoff", Value: s.Handoff, Path: link},
-		{Label: "demo", Value: s.Demo, Path: link},
+		{Label: "demo", Value: s.Demo, URL: notation.IsURL(s.Demo), Path: link && !notation.IsURL(s.Demo)},
 	}
 
 	// a subject judged twice takes each file's number, so every label names one file
@@ -221,13 +222,12 @@ func readShipment(ctx context.Context, in taskStatusInput, events []ledger.Event
 	return s
 }
 
-// demoReport is the task's demo report, "" before one is written.
+// demoReport is the task's demo report, its page or its published url, ""
+// before one is written.
 func demoReport(root storage.Root, id string) string {
-	if path := filepath.Join(root.Demo(id), "report.html"); fsx.Exists(path) {
-		return path
-	}
+	target, _ := root.DemoReport(id)
 
-	return ""
+	return target
 }
 
 // finishedShipment is a finished task's block, read from what f10 finish
