@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/agenthost"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
@@ -96,7 +97,7 @@ type FinishInput struct {
 	LoreStore *lore.Store
 	Gate      string
 	Cwd       string // where the command runs: inside the worktree is the self-close case
-	Workspace string // HERDR_WORKSPACE_ID: the workspace this process runs in, or ""
+	Workspace string // the host workspace this process runs in, or ""
 	Flags     Flags
 	Storage   storage.Root // the same root as root, for task files: plans, findings, handoffs
 	// Title reads the task's title for a squash merged here, nil for none
@@ -238,7 +239,7 @@ func ProcessPlace() (string, string, error) {
 		return "", "", fmt.Errorf("getwd: %w", err)
 	}
 
-	return cwd, os.Getenv("HERDR_WORKSPACE_ID"), nil
+	return cwd, agenthost.Here().Workspace, nil
 }
 
 // Finished is what a finish did: the task, the PR it merged or left, the

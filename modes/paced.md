@@ -37,7 +37,9 @@ A bug noticed while reading (the explain step's one line) becomes a beat of its 
 
 ## The reader pane
 
-Once the draft is written, run `f10 explain open --wait <draft>` as a background command, because inside Herdr it opens a **reader pane** that shows the next beat with no model turn.
+Once the draft is written, run `f10 explain open --wait <draft>` as a background command.
+Inside an agent host with side panes (only Herdr today), the command opens a **reader pane** that shows the next beat with no model turn.
+That pane is why the command runs in the background.
 The pane opens as a split beside the chat, so the chat stays usable while it is open.
 It runs `f10 explain read`, which shows a beat per Enter.
 It sends a question to a fork of this session and rewrites the unread beats from the answer.
@@ -51,7 +53,7 @@ At the end it writes the record as **The end** says, and the background command 
     Read the record, then report as **The settled note** says.
   - **Exit 1** means the pane closed without writing a record, or the wait was stopped.
     Print the error line it gave, which names the draft when one is left.
-  - **Exit 3** comes within a second or so: there is no Herdr here, or it refused the pane, so nothing opened.
+  - **Exit 3** comes within a second or so: there is no agent host here, or it has no side panes or refused the pane, so nothing opened.
     Say so in one line, then deliver the beats in chat from the first one, as the rest of this file says.
 
 A host with no background commands runs the command without `--wait` and ends the turn.

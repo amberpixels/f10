@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/agenthost"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -177,7 +178,7 @@ func AskFromRun(ctx context.Context, r *state.Run, cwd string) (asks.Ask, bool) 
 		Main:     cmp.Or(lay.MainRoot, lay.CheckoutRoot),
 		Project:  lay.Project,
 		Worktree: lay.CheckoutRoot,
-		Pane:     os.Getenv("HERDR_PANE_ID"),
+		Pane:     agenthost.Here().Slot,
 		Skill:    r.Leaf,
 		Text:     r.Ask,
 		Context:  r.AskContext,

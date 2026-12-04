@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/layout"
@@ -52,6 +53,7 @@ type Env struct {
 
 	Getenv   func(string) string
 	LookPath func(string) (string, error)
+	Here     func() agentctl.Place // where this process runs inside the agent host
 	Run      func(ctx context.Context, dir, name string, args ...string) (shell.Result, error)
 }
 
