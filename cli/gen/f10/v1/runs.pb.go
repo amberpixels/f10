@@ -2260,7 +2260,10 @@ type FinishRequest struct {
 	// Deprecated: Marked as deprecated in f10/v1/runs.proto.
 	Empty bool `protobuf:"varint,8,opt,name=empty,proto3" json:"empty,omitempty"`
 	// close names the bundle riders the PR delivers: ids, all or none.
-	Close         string `protobuf:"bytes,9,opt,name=close,proto3" json:"close,omitempty"`
+	Close string `protobuf:"bytes,9,opt,name=close,proto3" json:"close,omitempty"`
+	// discard drops the branch of a task the tracker closed while it still
+	// holds commits of its own and was never pushed; nothing lands.
+	Discard       bool `protobuf:"varint,10,opt,name=discard,proto3" json:"discard,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2357,6 +2360,13 @@ func (x *FinishRequest) GetClose() string {
 		return x.Close
 	}
 	return ""
+}
+
+func (x *FinishRequest) GetDiscard() bool {
+	if x != nil {
+		return x.Discard
+	}
+	return false
 }
 
 type FinishResponse struct {
@@ -3398,7 +3408,7 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x05batch\x18\x01 \x01(\x05R\x05batch\x12\x10\n" +
 	"\x03log\x18\x02 \x01(\tR\x03log\x12\x1a\n" +
 	"\battached\x18\x03 \x01(\bR\battached\x12)\n" +
-	"\aprinted\x18\x04 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"\x90\x02\n" +
+	"\aprinted\x18\x04 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"\xaa\x02\n" +
 	"\rFinishRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12'\n" +
@@ -3408,7 +3418,9 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x06caller\x18\x06 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\x12\x10\n" +
 	"\x03yes\x18\a \x01(\bR\x03yes\x12\x18\n" +
 	"\x05empty\x18\b \x01(\bB\x02\x18\x01R\x05empty\x12\x14\n" +
-	"\x05close\x18\t \x01(\tR\x05close\"\xd0\x02\n" +
+	"\x05close\x18\t \x01(\tR\x05close\x12\x18\n" +
+	"\adiscard\x18\n" +
+	" \x01(\bR\adiscard\"\xd0\x02\n" +
 	"\x0eFinishResponse\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x0e\n" +
 	"\x02pr\x18\x02 \x01(\tR\x02pr\x12\x16\n" +

@@ -59,7 +59,21 @@ func discussPrompt(id string, dep *Dependency, plan, note string, closed []Close
 		p += " For context: " + DependencyClause(id, dep) + "."
 	}
 
-	return p + closedClauses(closed) + noteClause(note) + " Then stop and wait."
+	return p + closedClauses(closed) + noteClause(note) + waitClause
+}
+
+const waitClause = " Then stop and wait."
+
+// WithMerged tells a discussion's agent the task's own PR already merged, so
+// what it discusses is a follow-up to shipped work, not the task as written.
+func WithMerged(prompt, url string) string {
+	clause := " Its PR " + url + " already merged: say so in the summary, and treat this as a follow-up to that work."
+
+	if rest, ok := strings.CutSuffix(prompt, waitClause); ok {
+		return rest + clause + waitClause
+	}
+
+	return prompt + clause
 }
 
 // A Discussion is what a discussion of a parent or of several tasks

@@ -125,12 +125,33 @@ func runStart(ctx context.Context, cmd *cli.Command) error {
 }
 
 // flowStart runs a as a batch, or as a discussion when every task is closed.
+// A task whose own PR merged is refused first, before it is numbered unasked.
 func flowStart(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.DriveArgs) error {
 	if req := closedDiscussion(ctx, cmd, a); req != nil {
 		return startOnce(ctx, cmd, req)
 	}
 
+	if err := mergedRefusal(ctx, cmd, a); err != nil {
+		return err
+	}
+
 	return Run(ctx, cmd, argv)
+}
+
+// mergedRefusal is start.MergedStart where the closed check runs. A target
+// it cannot read lets the start go on, as the closed check does.
+func mergedRefusal(ctx context.Context, cmd *cli.Command, a drivectl.DriveArgs) error {
+	// outside Herdr, or with no target, the batch refuses with its own error
+	if agents.RequireAgents() != nil {
+		return nil //nolint:nilerr // the batch refuses outside Herdr itself
+	}
+
+	t, err := target.For(ctx, cmd)
+	if err != nil {
+		return nil //nolint:nilerr // the batch reports a target it cannot read
+	}
+
+	return start.MergedStart(ctx, t, a)
 }
 
 // onceRequest is a discussion or a pickup as the API takes it.

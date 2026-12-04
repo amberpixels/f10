@@ -3119,19 +3119,15 @@ func TestDriveFinishInputTakesTheSettings(t *testing.T) {
 			in.Task.ID, in.Suffix, in.Branch, in.Flags.Merge, in.Flags.LeaveOpen)
 	}
 
-	if in.Close != nil || !in.FollowBody {
-		t.Errorf("close = %v, follow body %v; want the PR body to decide the riders", in.Close, in.FollowBody)
-	}
-
-	if !in.RefuseEmpty {
-		t.Error("the drive's finish closes a branch that adds nothing; want it refused")
+	if in.Close != nil || in.Caller != finish.CallerBatch {
+		t.Errorf("close = %v, caller %v; want the PR body to decide the riders, as a batch", in.Close, in.Caller)
 	}
 
 	w := watcherFinishInput(tg, repo, hostops.NewHost("gh", repo), bundle, "DM-1-b")
-	if w.Close != nil || !w.FollowBody || !w.Flags.MergedOnly || w.Branch != "DM-1-b" || w.Cwd != repo {
-		t.Errorf("watcher = close %v, follow body %v, merged only %v, branch %q, cwd %q; "+
+	if w.Close != nil || w.Caller != finish.CallerWatcher || w.Branch != "DM-1-b" || w.Cwd != repo {
+		t.Errorf("watcher = close %v, caller %v, branch %q, cwd %q; "+
 			"want the body to decide, merged requests only, on DM-1-b from main",
-			w.Close, w.FollowBody, w.Flags.MergedOnly, w.Branch, w.Cwd)
+			w.Close, w.Caller, w.Branch, w.Cwd)
 	}
 }
 

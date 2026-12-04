@@ -426,6 +426,9 @@ message FinishRequest {
   bool empty = 8 [deprecated = true];
   // close names the bundle riders the PR delivers: ids, all or none.
   string close = 9;
+  // discard drops the branch of a task the tracker closed while it still
+  // holds commits of its own and was never pushed; nothing lands.
+  bool discard = 10;
 }
 
 message FinishResponse {

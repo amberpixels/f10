@@ -41,9 +41,9 @@ func LandedFor(t *target.Target) LandedLookup {
 	return LandedVia(h.Host)
 }
 
-// head is the lookup as stack.LiveBranch reads it, the head a merged
+// Head is the lookup as stack.LiveBranch reads it, the head a merged
 // request landed at. It is nil with no lookup.
-func (l LandedLookup) head() stack.LandedHead {
+func (l LandedLookup) Head() stack.LandedHead {
 	if l == nil {
 		return nil
 	}
@@ -59,29 +59,45 @@ func (l LandedLookup) head() stack.LandedHead {
 // to everything ends in an error, not a loop.
 const landedMax = 20
 
+// avoided is what avoidLanded settled. Beside the branch and the existing
+// one it keeps, it holds a note when the name was numbered, and the url of
+// the plain name's request when that one merged.
+type avoided struct {
+	name     string
+	existing stack.FoundBranch
+	note     string
+	merged   string
+}
+
 // avoidLanded keeps a new branch off a name a landed request used as its
 // head. Finish, the watcher and the drive look requests up by head branch,
 // so each would read that request as this branch's and finish the task.
-func avoidLanded(
+func avoidLanded(ctx context.Context, in StartInput, name string, existing stack.FoundBranch) (avoided, error) {
+	n, e, note, merged, err := avoidLandedName(ctx, in, name, existing)
+
+	return avoided{name: n, existing: e, note: note, merged: merged}, err
+}
+
+func avoidLandedName(
 	ctx context.Context,
 	in StartInput,
 	name string,
 	existing stack.FoundBranch,
-) (string, stack.FoundBranch, string, error) {
+) (string, stack.FoundBranch, string, string, error) {
 	if in.Landed == nil {
-		return name, existing, "", nil
+		return name, existing, "", "", nil
 	}
 
 	if existing.Name != "" {
 		stale, p, err := staleLanded(ctx, in, existing)
 		if err != nil || !stale {
-			return name, existing, "", err
+			return name, existing, "", "", err
 		}
 
 		if !existing.Remote {
 			// finish archives the merged PR's plan too, while deleting the
 			// branch alone would leave it live for the next start to ship against
-			return "", existing, "", fmt.Errorf(
+			return "", existing, "", "", fmt.Errorf(
 				"%s is %s's branch, which merged, and carries nothing past it: "+
 					"run f10 finish %s to close that PR's work, then start again",
 				existing.Name, p.URL, ref.JoinSuffix(in.Task.ID, in.Suffix))
@@ -97,7 +113,7 @@ func avoidLanded(
 		existing = stack.FoundBranch{}
 	}
 
-	took := "" // the url of the request that landed on name itself
+	took, merged := "", "" // the url of the request that landed on name itself, and again when it merged
 
 	for i := 1; i <= landedMax; i++ {
 		try := name
@@ -112,24 +128,27 @@ func avoidLanded(
 
 		p, landed, err := in.Landed(ctx, try)
 		if err != nil {
-			return "", existing, "", fmt.Errorf("reading the requests whose head is %s: %w", try, err)
+			return "", existing, "", "", fmt.Errorf("reading the requests whose head is %s: %w", try, err)
 		}
 
 		if !landed {
 			if i == 1 {
-				return try, existing, "", nil
+				return try, existing, "", "", nil
 			}
 
 			return try, existing, fmt.Sprintf("%s was %s's branch, which landed: the next PR's branch is %s",
-				name, took, try), nil
+				name, took, try), merged, nil
 		}
 
 		if i == 1 {
 			took = p.URL
+			if p.Status == forge.Merged {
+				merged = p.URL
+			}
 		}
 	}
 
-	return "", existing, "", fmt.Errorf("%s and %s-2 to -%d are all heads of landed requests: pass a suffix",
+	return "", existing, "", "", fmt.Errorf("%s and %s-2 to -%d are all heads of landed requests: pass a suffix",
 		name, name, landedMax)
 }
 

@@ -1,7 +1,6 @@
 package finish
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -9,14 +8,12 @@ import (
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
-	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/archive"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/stack"
-	"github.com/amberpixels/f10/cli/internal/worktree"
 )
 
 // Finish runs in the order the refusals need: every refusal before anything
@@ -47,6 +44,8 @@ func Finish(ctx context.Context, w io.Writer, in FinishInput) error {
 	if err != nil {
 		return err
 	}
+
+	l.notes = append(l.notes, settleTracker(ctx, in, d)...)
 
 	err = cleanup(ctx, w, in, d, l, errs)
 
@@ -91,6 +90,7 @@ type finishDecision struct {
 	// landedAt is the earlier landing of a branch with nothing to land, ""
 	// when the task never landed
 	landedAt string
+	others   []string // the task's other local branches (planKept)
 }
 
 // stays names what a failure before the removal keeps for the rerun.
@@ -102,11 +102,11 @@ func (d finishDecision) stays() string {
 	return "the worktree and branch stay"
 }
 
-// decideFinish runs every refusal, so nothing has changed when one fires.
-// A branch with no worktree and a merged PR completes a finish that stopped
-// halfway; no branch at all returns the goneError for finishBranchless.
+// decideFinish returns every refusal before any choice, and every choice
+// before the checks, which may wait on the host. A branch with no worktree
+// goes to decideGone. No branch at all is finishBranchless's goneError.
 func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
-	name, path, onMain, err := finishTarget(ctx, in)
+	f, err := gatherFacts(ctx, in)
 	if gone := (goneError{}); errors.As(err, &gone) && gone.branch != "" {
 		return decideGone(ctx, in, gone)
 	}
@@ -115,181 +115,22 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 		return finishDecision{}, err
 	}
 
-	d := finishDecision{name: name, path: path, place: inWorktree}
-	if onMain {
-		d.place = inMainCheckout
-	}
-
-	// a spike's worktree holds its experiment uncommitted, which the close
-	// discards; main's tree may hold anything, so it stays refused
-	d.spike = TaskSpike(path, in.Storage, in.Task.ID)
-
-	switch {
-	case in.Flags.Keep && d.spike == "":
-		return d, fmt.Errorf("--keep keeps a spike's experiment, and %s has no spike report", in.Task.ID)
-	case d.spike == "" || onMain:
-		if err := refuseDirty(ctx, path); err != nil {
-			return d, err
-		}
-	}
-
-	wss, err := agents.Agents(in.Main).Workspaces(ctx)
+	d, choices, err := classify(f, in)
 	if err != nil {
 		return d, err
 	}
 
-	if !onMain {
-		d.ws, d.mainWS = worktree.WorkspaceAt(wss, path), worktree.WorkspaceAt(wss, in.Main)
-		d.self = gitx.Inside(in.Cwd, path) || (d.ws != nil && in.Workspace != "" && in.Workspace == d.ws.ID)
-	}
-
-	if d.def, err = stack.LocalDefault(ctx, in.Main); err != nil {
+	if err := choicesError(in.Task.ID, choices); err != nil {
 		return d, err
 	}
 
-	d.pull, err = in.Host.BranchPR(ctx, name)
-
-	unpushed, err := neverPushed(ctx, in, name, err)
-	if err != nil {
-		return d, err
-	}
-
-	if in.Flags.MergedOnly && (unpushed || d.pull.Status != forge.Merged) {
-		return d, errNotMerged
-	}
-
-	if unpushed && d.spike == "" {
-		if err := refuseLiveBase(ctx, in, d.name, d.def); err != nil {
-			return d, err
-		}
-	}
-
-	nothing, err := landsNothing(ctx, in, &d, unpushed)
-	if err != nil {
-		return d, err
-	}
-
-	// the question guards the merge. With the PR already merged, or nothing
-	// to land, a finish typed in its own workspace has nothing left to
-	// confirm. With no workspace to close, a shell inside the worktree still
-	// loses it, so ask
-	merged := (!unpushed && d.pull.Status == forge.Merged) || nothing
-	if d.self && !in.Flags.Yes && merged && d.ws == nil {
-		return d, fmt.Errorf("f10 finish %s would remove the worktree and branch this shell is in (%s): "+
-			"run it from the main checkout, or pass --yes to remove them after the report", in.Task.ID, d.path)
-	}
-
-	if d.self && !in.Flags.Yes && !merged {
-		return d, fmt.Errorf("f10 finish %s would close its own workspace (%s): "+
-			"run it from the main checkout, or pass --yes to close this workspace after the report",
-			in.Task.ID, cmp.Or(worktree.WorkspaceLabel(d.ws), name))
-	}
-
-	// a spike with a PR finishes the normal way, and its tree must be clean
-	closeSpike := d.spike != "" && unpushed
-
-	if d.spike != "" && !onMain {
-		if !closeSpike {
-			if err := refuseDirty(ctx, path); err != nil {
-				return d, err
-			}
-		}
-
-		if d.dirty, err = gitx.Status(ctx, path); err != nil {
-			return d, err
-		}
-	}
-
-	if in.Flags.Keep && !closeSpike {
-		return d, fmt.Errorf("--keep keeps a spike's experiment, and %s has a PR: finish it the normal way", in.Task.ID)
-	}
-
-	var leave bool
-
-	if !unpushed {
-		if leave, err = in.leaveOpen(ctx, d.pull); err != nil {
-			return d, err
-		}
-	}
-
-	switch {
-	case closeSpike:
-		d.kind = landingSpike
-
-		return d, nil
-	case nothing:
-		// nothing merges, so no lore gate, rider or check applies
-		d.kind = landingNothing
-
-		return d, nil
-	case leave:
-		d.kind = landingLeftOpen
-
-		return d, refuseUnpushed(ctx, in.Main, name)
-	case unpushed:
-		d.kind = landingUnpushed
-	default:
-		d.kind = landingPull
-
-		if err := refuseWorkPastMerge(ctx, in, d.def, name, d.pull); err != nil {
-			return d, err
-		}
-	}
-
-	// before anything leaves the machine: a block refuses with nothing changed
-	if d.loreNote, err = checkLore(in, unpushed || d.pull.Status == forge.Open); err != nil {
-		return d, err
-	}
-
-	if err := settleClose(in, &d, unpushed); err != nil {
-		return d, err
-	}
-
-	// last, since it may wait on the host: every local refusal comes back first,
-	// and the sha it pins the merge to is read as late as possible
+	// last, since it may wait on the host: the sha it pins the merge to is
+	// read as late as possible
 	if d.kind == landingPull && d.pull.Status == forge.Open {
 		d.checked, err = gateChecks(ctx, in, d.pull)
 	}
 
 	return d, err
-}
-
-// landsNothing reports a branch never pushed whose own commits add nothing
-// to the default branch, and sets d.own and, when the task landed before,
-// d.landedAt. Either way nothing merges: a task closed without code, or an
-// empty attempt at one that already landed. The drive refuses the first
-// (RefuseEmpty), since there it means the agent produced nothing. A spike's
-// experiment is uncommitted, so a spike is never this case.
-func landsNothing(ctx context.Context, in FinishInput, d *finishDecision, unpushed bool) (bool, error) {
-	if !unpushed || d.spike != "" {
-		return false, nil
-	}
-
-	// a default branch diverged from origin's is the landing's refusal to make
-	base, err := LandingBase(ctx, in.Main, d.def)
-	if err != nil {
-		return false, nil //nolint:nilerr // the landing reports a base it cannot read
-	}
-
-	if d.own, err = stack.OwnBase(ctx, in.Main, d.name, base, in.Task.Members()); err != nil {
-		return false, err
-	}
-
-	if !alreadyLanded(ctx, in.Main, d.own, base, "refs/heads/"+d.name) {
-		return false, nil
-	}
-
-	if d.landedAt = landedBefore(ctx, in, base, d.name); d.landedAt != "" {
-		return true, nil
-	}
-
-	if in.RefuseEmpty {
-		return false, fmt.Errorf("%s adds nothing to %s: nothing of %s to land; "+
-			"if the task closed without code, run f10 finish %s by hand to close it",
-			d.name, d.def, in.Task.ID, ref.JoinSuffix(in.Task.ID, in.Suffix))
-	}
-
-	return true, nil
 }
 
 // refuseLiveBase stops a branch never pushed whose recorded base has not
@@ -362,8 +203,9 @@ func refuseWorkPastMerge(ctx context.Context, in FinishInput, def, name string, 
 }
 
 // settleClose decides which riders a bundle's merge closes: --close when
-// given, else the PR body's keywords under FollowBody. Without either it
-// refuses, naming the body's choice, so a person decides before the merge.
+// given, else the PR body's keywords for a caller that follows the body.
+// Without either it asks, naming the body's choice, so a person decides
+// before the merge.
 func settleClose(in FinishInput, d *finishDecision, unpushed bool) error {
 	if len(in.Task.Riders()) == 0 || in.Close != nil {
 		return nil
@@ -378,7 +220,7 @@ func settleClose(in FinishInput, d *finishDecision, unpushed bool) error {
 		body = bodyCloses(d.pull.Body, in.Task.MemberRefs()[1:])
 	}
 
-	if in.FollowBody {
+	if in.Caller.followBody() {
 		d.close = body
 
 		return nil
@@ -481,32 +323,6 @@ func switchMain(ctx context.Context, main, def, branch, kept string) error {
 	return nil
 }
 
-// leaveOpen reports whether finish leaves the PR as it is. A merged PR always
-// takes the full path; someone else's open one, with neither flag, is a
-// refusal that changes nothing; a closed one is left only with --local.
-func (in FinishInput) leaveOpen(ctx context.Context, p forge.PR) (bool, error) {
-	switch {
-	case p.Status == forge.Merged:
-		return false, nil
-	case in.Flags.LeaveOpen:
-		return true, nil
-	case in.Flags.Merge || p.Status != forge.Open:
-		return false, nil
-	}
-
-	// only a request proven someone else's is refused
-	owner, err := in.Host.Owner(ctx, p)
-	if err != nil {
-		return false, fmt.Errorf("telling whose PR %s is: %w", p.URL, err)
-	}
-
-	if owner == forge.OwnerOther {
-		return false, ForeignPullError{URL: p.URL, Author: p.Author}
-	}
-
-	return false, nil
-}
-
 // refuseUnpushed stops a cleanup that leaves the PR open while the branch
 // has commits origin's copy lacks: deleting the branch would lose them.
 func refuseUnpushed(ctx context.Context, main, branch string) error {
@@ -549,26 +365,4 @@ func finishTarget(ctx context.Context, in FinishInput) (string, string, bool, er
 	}
 
 	return name, path, gitx.SamePath(path, in.Main), nil
-}
-
-// refuseDirty has no --force: the work is the user's to commit or drop.
-func refuseDirty(ctx context.Context, path string) error {
-	lines, err := gitx.Status(ctx, path)
-	if err != nil {
-		return err
-	}
-
-	if len(lines) == 0 {
-		return nil
-	}
-
-	var b strings.Builder
-
-	fmt.Fprintf(&b, "worktree %s has uncommitted changes, commit or discard them first:", path)
-
-	for _, l := range lines {
-		b.WriteString("\n  " + l)
-	}
-
-	return errors.New(b.String())
 }

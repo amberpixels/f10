@@ -37,7 +37,7 @@ func (in WatchInput) ciStep(ctx context.Context, task WatchedTask, store map[str
 		return nil
 	}
 
-	held := store[task.ID]
+	held := store[task.key()]
 	if prev := held.CI; prev != nil && prev.SHA == pr.HeadSHA && prev.State != forge.Pending &&
 		prev.State != forge.Red {
 		return nil
@@ -56,7 +56,7 @@ func (in WatchInput) ciStep(ctx context.Context, task WatchedTask, store map[str
 	}
 
 	held.CI = rec
-	store[task.ID] = held
+	store[task.key()] = held
 
 	if err := branchmeta.ClearOnGreen(ctx, in.Main, task.Branch, hc.State == forge.Green); err != nil {
 		in.warnf("%s: clearing the triage record: %v", task.ID, err)

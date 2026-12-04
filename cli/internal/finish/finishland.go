@@ -35,6 +35,7 @@ const (
 	landingLeftOpen                    // --local: the PR stays open, only the local side is cleaned up
 	landingGone                        // the PR merged and the worktree is gone: a finish stopped halfway
 	landingNothing                     // a branch never pushed adds nothing: the task closed without code
+	landingDiscard                     // --discard: a closed task's branch never pushed goes, landing nothing
 )
 
 // A landing is what land leaves for cleanup and the report.
@@ -53,6 +54,8 @@ func land(ctx context.Context, w io.Writer, in FinishInput, d finishDecision, er
 		return landSpike(ctx, w, in, d)
 	case landingNothing:
 		return landNothing(ctx, w, in, d)
+	case landingDiscard:
+		return landDiscard(ctx, w, in, d)
 	case landingLeftOpen:
 		p := d.pull
 
@@ -127,6 +130,24 @@ func landNothing(ctx context.Context, w io.Writer, in FinishInput, d finishDecis
 	return l, nil
 }
 
+// landDiscard drops the branch of a task the tracker closed: nothing merges,
+// and the note names how to bring the commits back.
+func landDiscard(ctx context.Context, w io.Writer, in FinishInput, d finishDecision) (landing, error) {
+	l := landing{ended: d.name + " discarded"}
+
+	released, err := releaseDependents(ctx, in.Main, d.name, d.def, false)
+	if err != nil {
+		return l, err
+	}
+
+	l.rows = []render.Fact{render.TaskFact(ctx, w, in.Main, in.Task.Label())}
+	tip := gitx.Out(ctx, in.Main, "rev-parse", "--short", "refs/heads/"+d.name)
+	l.notes = append([]string{fmt.Sprintf("%s is closed on the tracker: %s is discarded, nothing merged; "+
+		"git branch %s %s brings it back", in.Task.ID, d.name, d.name, tip)}, released...)
+
+	return l, nil
+}
+
 // landEarlier ends an empty attempt at a task that already landed: it names
 // that landing, and says whether its commit closes the task once the default
 // branch reaches origin or the tracker must.
@@ -142,15 +163,24 @@ func landEarlier(ctx context.Context, w io.Writer, in FinishInput, d finishDecis
 	l.notes = []string{fmt.Sprintf("%s adds nothing past %s's earlier landing in %s: nothing merged",
 		d.name, in.Task.ID, d.def)}
 
-	note := unclosedNote(in)
-	if closing := closingLines(in); closing != "" && strings.Contains(
-		gitx.Out(ctx, in.Main, "log", "--format=%B", "refs/remotes/origin/"+d.def+"..refs/heads/"+d.def), closing) {
-		note = closesOnPush(in, d.def)
+	// on the host the earlier landing's closing line closes it once pushed.
+	// Anything else is settleTracker's
+	if in.HostCloses && landedClosing(ctx, in, d) {
+		l.notes = append(l.notes, closesOnPush(in, d.def))
 	}
 
-	l.notes = append(append(l.notes, note), released...)
+	l.notes = append(l.notes, released...)
 
 	return l, nil
+}
+
+// landedClosing says the default branch's commits not on origin yet carry
+// the task's closing line, so the task closes when they are pushed.
+func landedClosing(ctx context.Context, in FinishInput, d finishDecision) bool {
+	closing := closingLines(in)
+
+	return closing != "" && strings.Contains(
+		gitx.Out(ctx, in.Main, "log", "--format=%B", "refs/remotes/origin/"+d.def+"..refs/heads/"+d.def), closing)
 }
 
 // closedOnTracker: only a tracker that states the task closed drops it from

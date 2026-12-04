@@ -59,7 +59,7 @@ func TestFinishWaitsForAPendingHead(t *testing.T) {
 
 	fx := newFinishFixture(t)
 	fx.openPR()
-	fx.in.ChecksWait = time.Minute
+	seam.Swap(t, &interactiveChecksWait, time.Minute)
 	fx.f.Script(checks9, headChecks(testRunning), headChecks(testGreen))
 	fx.f.Script(pinnedMerge, "")
 
@@ -85,10 +85,13 @@ func TestFinishWaitsForAPendingHead(t *testing.T) {
 func TestFinishRefusesAPendingHeadPastTheBudget(t *testing.T) {
 	seam.Swap(t, &ChecksPoll, 0)
 
-	for _, wait := range []time.Duration{0, time.Millisecond} {
+	seam.Swap(t, &interactiveChecksWait, time.Millisecond)
+
+	for _, caller := range []Caller{CallerBatch, CallerInteractive} {
+		wait := caller.checksWait()
 		fx := newFinishFixture(t)
 		fx.openPR()
-		fx.in.ChecksWait = wait
+		fx.in.Caller = caller
 		fx.f.Script(checks9, headChecks(testRunning))
 
 		_, err := fx.run(t)
@@ -134,7 +137,7 @@ func TestFinishIgnoreChecks(t *testing.T) {
 func TestFinishMergedOnlyReadsNoChecks(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.f.Script(testkit.GhView, testkit.PrMerged)
-	fx.in.Flags.MergedOnly = true
+	fx.in.Caller = CallerWatcher
 
 	if out, err := fx.run(t); err != nil {
 		t.Fatalf("%v\n%s", err, out)
@@ -151,7 +154,7 @@ func TestFinishAsksForRidersBeforeTheChecks(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.openPR()
 	fx.in.Task, fx.in.HostCloses = testkit.Bundle12, true
-	fx.in.ChecksWait = time.Hour
+	seam.Swap(t, &interactiveChecksWait, time.Hour)
 	fx.f.Script(checks9, headChecks(testRunning))
 
 	if _, err := fx.run(t); !errors.As(err, new(RidersError)) {

@@ -85,8 +85,9 @@ type WatchInput struct {
 	StateDir   string
 	TTL        time.Duration
 	Now        func() time.Time
-	// Finish finishes a merged task under its lease; nil in report mode
-	Finish func(context.Context, WatchedTask) error
+	// Finish finishes a merged task under its lease and returns the notes its
+	// report printed. It is nil in report mode
+	Finish func(context.Context, WatchedTask) ([]string, error)
 	Out    reporter
 	// Record puts a report in the ledger once it is told; nil records none
 	Record func(watchReport)
@@ -103,6 +104,9 @@ type WatchInput struct {
 	// a request's head checks, nil with no host to ask
 	CI     bool
 	Checks func(context.Context, forge.PR) (forge.HeadChecks, error)
+	// Landed reads a recorded base's merged request, so a request is never
+	// targeted at a base that landed. Nil reads every base as live
+	Landed stack.LandedHead
 }
 
 // retryPull retries a pull a finish deferred, under watch: finish alone,
@@ -181,13 +185,13 @@ func (in WatchInput) reconcile(ctx context.Context, tasks []WatchedTask, store m
 	seen := map[string]bool{}
 
 	for _, task := range tasks {
-		seen[task.ID] = true
+		seen[task.key()] = true
 
 		if in.Catchup {
-			in.tell(store, task.ID, now, in.catchupStep(ctx, task, store))
+			in.tell(store, task, now, in.catchupStep(ctx, task, store))
 		}
 
-		in.tell(store, task.ID, now, in.ciStep(ctx, task, store))
+		in.tell(store, task, now, in.ciStep(ctx, task, store))
 
 		rep, act := decideWatch(task, in.Mode, now)
 
@@ -195,7 +199,7 @@ func (in WatchInput) reconcile(ctx context.Context, tasks []WatchedTask, store m
 			rep = in.finishReport(ctx, task)
 		}
 
-		in.tell(store, task.ID, now, rep)
+		in.tell(store, task, now, rep)
 	}
 
 	for id, r := range store {
@@ -207,12 +211,13 @@ func (in WatchInput) reconcile(ctx context.Context, tasks []WatchedTask, store m
 }
 
 // tell carries the stored report's told keys and catchup record over.
-func (in WatchInput) tell(store map[string]watchReport, id string, now time.Time, rep *watchReport) {
+func (in WatchInput) tell(store map[string]watchReport, task WatchedTask, now time.Time, rep *watchReport) {
 	if rep == nil {
 		return
 	}
 
-	rep.Task, rep.At = id, now
+	id := task.key()
+	rep.Task, rep.At = task.ID, now
 
 	prev := store[id]
 	if prev.Key == rep.Key || slices.Contains(prev.Told, rep.Key) {
@@ -249,7 +254,7 @@ func (in WatchInput) readTargets(ctx context.Context, tasks []WatchedTask, store
 			continue
 		}
 
-		rec := store[t.ID].Catchup
+		rec := store[t.key()].Catchup
 		if rec == nil && (t.Pr == nil || t.Pr.Status != forge.Open) {
 			continue
 		}
@@ -282,7 +287,7 @@ func (in WatchInput) readTargets(ctx context.Context, tasks []WatchedTask, store
 			continue
 		}
 
-		t.target, t.targetErr = stack.PRTargetOf(ctx, in.Main, t.Branch)
+		t.target, t.targetErr = stack.PRTargetOf(ctx, in.Main, t.Branch, in.Landed)
 		t.busy = stack.TreeBusy(ctx, t.Path)
 	}
 }
@@ -295,7 +300,7 @@ func (in WatchInput) warnf(format string, args ...any) {
 
 // finishReport: a lease someone took meanwhile is no report, they own it now.
 func (in WatchInput) finishReport(ctx context.Context, task WatchedTask) *watchReport {
-	err := in.Finish(ctx, task)
+	notes, err := in.Finish(ctx, task)
 
 	if held := (drivestore.HeldError{}); errors.As(err, &held) {
 		return nil
@@ -311,11 +316,14 @@ func (in WatchInput) finishReport(ctx context.Context, task WatchedTask) *watchR
 		}
 	}
 
-	return &watchReport{
-		Kind: watchFinished,
-		Text: "finished by the watcher: " + url + " merged, worktree removed, plan archived",
-		Key:  watchFinished + " " + url,
+	// finish's own notes say what it left, such as a task to close on the
+	// tracker or a plan another branch still uses
+	text := "finished by the watcher: " + url + " merged, worktree removed"
+	if len(notes) > 0 {
+		text += "; " + strings.Join(notes, "; ")
 	}
+
+	return &watchReport{Kind: watchFinished, Text: text, Key: watchFinished + " " + url}
 }
 
 // handedBack counts a mark git cannot read as handed back, with a line naming
@@ -352,7 +360,7 @@ func (in WatchInput) catchupStep(ctx context.Context, task WatchedTask, store ma
 		return nil
 	}
 
-	rec := store[task.ID].Catchup
+	rec := store[task.key()].Catchup
 	if rec != nil && !rec.Failed {
 		return in.settleCatchup(ctx, task, rec, store)
 	}
@@ -372,7 +380,7 @@ func (in WatchInput) settleCatchup(
 	ctx context.Context, task WatchedTask, rec *drivestore.Catchup, store map[string]watchReport,
 ) *watchReport {
 	if task.Pr == nil || task.Pr.Status != forge.Open {
-		setCatchup(store, task.ID, nil) // its request is gone: nothing to keep current
+		setCatchup(store, task.key(), nil) // its request is gone: nothing to keep current
 
 		return nil
 	}
@@ -408,7 +416,7 @@ func (in WatchInput) settleCatchup(
 	lease, err := drivestore.AcquireAs(in.Root, task.ID, drivestore.Holder{Watch: true})
 
 	if held := (drivestore.HeldError{}); errors.As(err, &held) {
-		setCatchup(store, task.ID, nil) // whoever holds it pushes
+		setCatchup(store, task.key(), nil) // whoever holds it pushes
 
 		return nil
 	}
@@ -449,7 +457,7 @@ func (in WatchInput) settleCatchup(
 		return in.pushFailed(task, rec, err)
 	}
 
-	setCatchup(store, task.ID, nil)
+	setCatchup(store, task.key(), nil)
 
 	if how == "" {
 		return nil // nothing to push, or nowhere to push it
@@ -703,7 +711,7 @@ func (in WatchInput) integrate(
 			aim.Name, task.Branch, err))
 	}
 
-	setCatchup(store, task.ID, rec)
+	setCatchup(store, task.key(), rec)
 
 	return &watchReport{
 		Kind: watchCatchup,
@@ -751,12 +759,17 @@ type WatchedTask struct {
 	ID       string // the lead
 	Branch   string
 	Path     string
-	Owner    string     // who holds its lease; "" for nobody
-	Off      bool       // f10 watch off
-	Pr       *forge.PR  // nil with no request, or no host
-	HostErr  error      // the host did not answer for its request this pass
-	LocalSHA string     // the branch's tip
-	Run      *state.Run // the newest run reported from its worktree
+	Owner    string    // who holds its lease; "" for nobody
+	Off      bool      // f10 watch off
+	Pr       *forge.PR // nil with no request, or no host
+	HostErr  error     // the host did not answer for its request this pass
+	LocalSHA string    // the branch's tip
+	// Past is how many commits the branch holds past its merged request's
+	// head and not on the default branch (stack.WorkPast); a rebase or
+	// catchup that brought nothing new is 0. PastErr is a failed read
+	Past    int
+	PastErr error
+	Run     *state.Run // the newest run reported from its worktree
 	// Background is when run's session launched background work still
 	// pending, the zero time for none
 	Background time.Time
@@ -774,8 +787,12 @@ type WatchedTask struct {
 	busy      string         // why its worktree cannot take a catchup, or ""
 }
 
+// key files a task's reports under its branch, so two attempts at one task
+// (X and X-2) keep their own. A task read with no branch uses its id.
+func (t WatchedTask) key() string { return cmp.Or(t.Branch, t.ID) }
+
 type watchReport struct {
-	Task string `yaml:"-"`
+	Task string `yaml:"task,omitempty"` // the lead, since the store keys reports by branch
 	Kind string `yaml:"kind"`
 	Text string `yaml:"text"`
 	Next string `yaml:"next,omitempty"`
@@ -830,6 +847,8 @@ func WatchPass(ctx context.Context, in WatchInput) (bool, error) {
 		return false, err
 	}
 
+	adoptLegacy(store, tasks)
+
 	if in.Catchup {
 		in.readTargets(ctx, tasks, store)
 	}
@@ -873,7 +892,7 @@ func decideWatch(t WatchedTask, mode string, now time.Time) (*watchReport, bool)
 	if p := t.Pr; p != nil {
 		switch p.Status {
 		case forge.Merged:
-			if t.LocalSHA != "" && t.LocalSHA != p.HeadSHA {
+			if t.Past > 0 || t.PastErr != nil {
 				return &watchReport{
 					Kind: watchMerged,
 					Text: p.URL + " merged, and " + t.Branch + " has commits it lacks",
@@ -1018,6 +1037,10 @@ func collectWatched(ctx context.Context, in WatchInput) ([]WatchedTask, int, err
 			task.Pr, task.HostErr = j.Request(ctx, b)
 		}
 
+		if p := task.Pr; p != nil && p.Status == forge.Merged {
+			task.Past, task.PastErr = workPast(ctx, in.Main, def, task.LocalSHA, p.HeadSHA)
+		}
+
 		if runs := statusview.InRoot(live, path); len(runs) > 0 {
 			task.Run = runs[0]
 			task.Background = backgroundAt(in.StateDir, task.Run)
@@ -1037,7 +1060,7 @@ func collectWatched(ctx context.Context, in WatchInput) ([]WatchedTask, int, err
 // and a bundle's riders closed as the PR body says, since no one is asked.
 func watcherFinishInput(t *target.Target, main string, h hostops.Host, r ref.Ref, branch string) finish.FinishInput {
 	in := finish.InputFor(t, main, h, r)
-	in.Branch, in.Flags.MergedOnly, in.FollowBody = branch, true, true
+	in.Branch, in.Caller = branch, finish.CallerWatcher
 	// never ProcessPlace: the self-close path would end the daemon, and its
 	// directory may be a worktree since removed, where getwd fails
 	in.Cwd = main
@@ -1048,30 +1071,37 @@ func watcherFinishInput(t *target.Target, main string, h hostops.Host, r ref.Ref
 // WatcherFinish holds the lease as the watcher and refuses anything but a
 // merged request. It writes no drive finish record: the board would read
 // the watcher as a drive.
-func WatcherFinish(ctx context.Context, w io.Writer, t *target.Target, main, root string, task WatchedTask) error {
+func WatcherFinish(
+	ctx context.Context, w io.Writer, t *target.Target, main, root string, task WatchedTask,
+) ([]string, error) {
 	lease, err := drivestore.AcquireAs(root, task.ID, drivestore.Holder{Watch: true})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer lease.Release()
 
 	if err := recheckFinish(ctx, agents.ReachableAgents(main), main, task); err != nil {
-		return err
+		return nil, err
 	}
 
 	r, err := t.Reference(ctx, task.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	h, err := hostops.HostOf(t)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	var buf bytes.Buffer
+	var (
+		buf bytes.Buffer
+		out finish.Finished
+	)
 
-	err = finish.Finish(ctx, &buf, watcherFinishInput(t, main, h, r, task.Branch))
+	in := watcherFinishInput(t, main, h, r, task.Branch)
+	in.Outcome = &out
+	err = finish.Finish(ctx, &buf, in)
 
 	for line := range strings.SplitSeq(strings.TrimSpace(buf.String()), "\n") {
 		if line != "" {
@@ -1079,11 +1109,40 @@ func WatcherFinish(ctx context.Context, w io.Writer, t *target.Target, main, roo
 		}
 	}
 
-	if err == nil {
-		RecordAt(ctx, main, finish.FinishedEvent(task.ID, "watch", time.Now()))
+	if err != nil {
+		return nil, err
 	}
 
-	return err
+	RecordAt(ctx, main, finish.FinishedEvent(task.ID, "watch", time.Now()))
+
+	return out.Notes, nil
+}
+
+// workPast counts the commits tip holds past a merged request's head that
+// the default branch lacks, the rule finish refuses by. A branch only
+// rebased or caught up since the merge holds none.
+func workPast(ctx context.Context, main, def, tip, head string) (int, error) {
+	if tip == "" || head == "" {
+		return 0, nil
+	}
+
+	lost, err := stack.WorkPast(ctx, main, def, tip, head)
+
+	return len(lost), err
+}
+
+// workPastHead is workPast reading the default branch only when tip moved.
+func workPastHead(ctx context.Context, main, tip, head string) (int, error) {
+	if tip == head {
+		return 0, nil
+	}
+
+	def, err := stack.LocalDefault(ctx, main)
+	if err != nil {
+		return 0, err
+	}
+
+	return workPast(ctx, main, def, tip, head)
 }
 
 // recheckFinish reads again, under the lease, what the pass read before it:
@@ -1094,8 +1153,8 @@ func recheckFinish(ctx context.Context, b agentctl.Backend, main string, task Wa
 		return fmt.Errorf("reading %s's tip: %w", task.Branch, err)
 	}
 
-	if tip != task.Pr.HeadSHA {
-		return fmt.Errorf("%s has commits %s lacks", task.Branch, task.Pr.URL)
+	if n, err := workPastHead(ctx, main, tip, task.Pr.HeadSHA); err != nil || n > 0 {
+		return cmp.Or(err, fmt.Errorf("%s has commits %s lacks", task.Branch, task.Pr.URL))
 	}
 
 	if b == nil {
@@ -1114,6 +1173,29 @@ func recheckFinish(ctx context.Context, b agentctl.Backend, main string, task Wa
 	return nil
 }
 
+// adoptLegacy moves an entry an older store kept under the task id to the
+// task's branch. Its told keys and catchup record then survive the first
+// pass, which would drop them as unseen.
+func adoptLegacy(store map[string]watchReport, tasks []WatchedTask) {
+	for _, t := range tasks {
+		key := t.key()
+		if key == t.ID {
+			continue
+		}
+
+		old, ok := store[t.ID]
+		if !ok || old.Task != t.ID {
+			continue
+		}
+
+		if _, has := store[key]; !has {
+			store[key] = old
+		}
+
+		delete(store, t.ID)
+	}
+}
+
 func LoadWatchStore(root string) (map[string]watchReport, error) {
 	store := map[string]watchReport{}
 
@@ -1128,6 +1210,15 @@ func LoadWatchStore(root string) (map[string]watchReport, error) {
 
 	if err := yaml.Unmarshal(raw, &store); err != nil {
 		return nil, fmt.Errorf("watch: %s: %w", watchFile, err)
+	}
+
+	// a store written before reports were keyed by branch names no task, and
+	// its entries were keyed by the task id
+	for key, r := range store {
+		if r.Task == "" {
+			r.Task = key
+			store[key] = r
+		}
 	}
 
 	return store, nil

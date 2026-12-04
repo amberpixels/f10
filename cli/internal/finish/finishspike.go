@@ -94,7 +94,7 @@ func copySpike(report, target string) error {
 }
 
 func spikeNotes(ctx context.Context, in FinishInput, name, def, kept string, dirty []string) []string {
-	notes := []string{unclosedNote(in)}
+	var notes []string
 
 	if kept != "" {
 		return append(notes, fmt.Sprintf("the experiment is kept on %s, committed there, never pushed", kept))

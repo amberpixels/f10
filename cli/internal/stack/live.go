@@ -93,6 +93,17 @@ func RecordedLiveBase(ctx context.Context, main, branch string, landed LandedHea
 		return after, sha, err
 	}
 
+	sha, err = liveBaseSHA(ctx, main, after, sha, landed)
+
+	return after, sha, err
+}
+
+// liveBaseSHA is sha while the base branch after is live, else "".
+func liveBaseSHA(ctx context.Context, main, after, sha string, landed LandedHead) (string, error) {
+	if landed == nil {
+		return sha, nil
+	}
+
 	b := after
 	if RefSHA(ctx, main, "refs/heads/"+after) == "" {
 		b = "origin/" + after
@@ -100,8 +111,8 @@ func RecordedLiveBase(ctx context.Context, main, branch string, landed LandedHea
 
 	live, err := LiveBranch(ctx, main, b, landed)
 	if err != nil || live {
-		return after, sha, err
+		return sha, err
 	}
 
-	return after, "", nil
+	return "", nil
 }

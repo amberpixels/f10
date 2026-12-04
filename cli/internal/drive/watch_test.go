@@ -56,6 +56,17 @@ func TestDecideWatch(t *testing.T) {
 			act:  true,
 		},
 		{
+			// a catchup after the merge moved the tip, and brought nothing new
+			name: "merged, caught up since",
+			task: WatchedTask{Pr: mergedPR(), LocalSHA: "c4t", Agent: agentctl.StatusIdle, Listed: true},
+			mode: "finish", kind: watchMerged, act: true,
+		},
+		{
+			name: "merged, a follow-up commit past it",
+			task: WatchedTask{Pr: mergedPR(), LocalSHA: "c4t", Past: 1, Agent: agentctl.StatusIdle, Listed: true},
+			mode: "finish", kind: watchMerged,
+		},
+		{
 			name: "merged, no workspace", task: WatchedTask{Pr: mergedPR(), LocalSHA: "abc", Listed: true},
 			mode: "finish", kind: watchMerged, act: true,
 		},
@@ -181,7 +192,7 @@ func TestReconcileNeverRetellsAFact(t *testing.T) {
 	store := map[string]watchReport{}
 
 	merged := WatchedTask{ID: "FT-1", Pr: mergedPR(), LocalSHA: "abc"}
-	ahead := WatchedTask{ID: "FT-1", Pr: mergedPR(), LocalSHA: "def"}
+	ahead := WatchedTask{ID: "FT-1", Pr: mergedPR(), LocalSHA: "def", Past: 1}
 
 	for _, task := range []WatchedTask{merged, ahead, merged, ahead} {
 		in.reconcile(t.Context(), []WatchedTask{task}, store)
@@ -212,10 +223,14 @@ func TestReconcileFinishes(t *testing.T) {
 			Mode: "finish",
 			Now:  func() time.Time { return watchNow },
 			Out:  &out,
-			Finish: func(context.Context, WatchedTask) error {
+			Finish: func(context.Context, WatchedTask) ([]string, error) {
 				calls++
 
-				return c.err
+				if c.err != nil {
+					return nil, c.err
+				}
+
+				return []string{"the tracker is not closed by the merge: close FT-1 there"}, nil
 			},
 		}
 
@@ -232,6 +247,37 @@ func TestReconcileFinishes(t *testing.T) {
 
 		if kind != c.kind {
 			t.Errorf("%v: reported %q, want %q", c.err, kind, c.kind)
+		}
+
+		if c.kind == watchFinished && !strings.Contains(out[0].Text, "close FT-1 there") {
+			t.Errorf("the finished report drops finish's notes: %q", out[0].Text)
+		}
+	}
+}
+
+// A store written before reports were keyed by branch keeps a task's told
+// keys and catchup record under its branch through the first pass.
+func TestAdoptLegacy(t *testing.T) {
+	rec := &drivestore.Catchup{Target: "m2"}
+	store := map[string]watchReport{
+		"FT-1": {Task: "FT-1", Kind: watchLeft, Key: "left p1", Told: []string{"left p1"}, Catchup: rec},
+		"FT-2": {Task: "FT-2", Kind: watchLeft, Key: "old"},
+	}
+	store["FT-2/y"] = watchReport{Task: "FT-2", Kind: watchLeft, Key: "new"}
+
+	adoptLegacy(store, []WatchedTask{{ID: "FT-1", Branch: "FT-1/x"}, {ID: "FT-2", Branch: "FT-2/y"}})
+
+	if got := store["FT-1/x"]; got.Catchup != rec || len(got.Told) != 1 {
+		t.Errorf("FT-1/x = %+v, want the legacy entry", got)
+	}
+
+	if store["FT-2/y"].Key != "new" {
+		t.Errorf("FT-2/y = %+v, want the branch's own entry kept", store["FT-2/y"])
+	}
+
+	for _, k := range []string{"FT-1", "FT-2"} {
+		if _, ok := store[k]; ok {
+			t.Errorf("the legacy key %s stays", k)
 		}
 	}
 }
@@ -364,6 +410,10 @@ func TestRecheckFinish(t *testing.T) {
 			} else {
 				f.Script("git rev-parse -q --verify refs/heads/GH-1/x", c.tip)
 			}
+
+			// def holds one commit the merged head lacks and main does not
+			f.Script(testkit.HeadRef, "origin/main")
+			f.Script("git cherry -v refs/remotes/origin/main def abc", "+ def follow-up")
 
 			err := recheckFinish(t.Context(), c.backend, t.TempDir(), task)
 			if (err == nil) != c.ok {

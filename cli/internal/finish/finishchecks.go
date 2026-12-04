@@ -61,7 +61,7 @@ func (e ChecksError) Error() string {
 }
 
 // gateChecks reads the head's checks before a merge: green or none passes,
-// red refuses, pending waits up to ChecksWait. It returns the sha it read,
+// red refuses, pending waits up to the caller's checksWait. It returns the sha it read,
 // which the merge is pinned to.
 func gateChecks(ctx context.Context, in FinishInput, p forge.PR) (string, error) {
 	if in.Flags.IgnoreChecks {
@@ -83,13 +83,13 @@ func gateChecks(ctx context.Context, in FinishInput, p forge.PR) (string, error)
 		switch {
 		case hc.State != forge.Red && hc.State != forge.Pending:
 			return hc.SHA, nil
-		case hc.State == forge.Red, waited >= in.ChecksWait:
+		case hc.State == forge.Red, waited >= in.Caller.checksWait():
 			return "", ChecksError{URL: p.URL, Checks: hc, Waited: waited}
 		}
 
 		in.step("waiting on checks: " + forge.Names(hc.Running))
 
-		if err := sleep(ctx, min(ChecksPoll, in.ChecksWait-waited)); err != nil {
+		if err := sleep(ctx, min(ChecksPoll, in.Caller.checksWait()-waited)); err != nil {
 			return "", err
 		}
 	}

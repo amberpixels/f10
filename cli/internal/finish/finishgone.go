@@ -102,15 +102,24 @@ func finishParent(ctx context.Context, w io.Writer, in FinishInput, gone goneErr
 
 	note := "closed: delivered by " + strings.Join(ids, ", ")
 
-	if in.CloseTask == nil {
-		note = "every subtask is done (" + strings.Join(ids, ", ") + "), and the tracker is not the host: close " +
-			in.Task.ID + " there"
-	} else {
+	switch {
+	case in.CloseTask != nil:
 		in.step("closing " + in.Task.ID)
 
 		if err := in.CloseTask(ctx, in.Task); err != nil {
 			return fmt.Errorf("closing %s: %w", in.Task.ID, err)
 		}
+	case in.Finished != nil:
+		in.step("marking " + in.Task.ID + " finished")
+
+		if err := in.Finished(ctx, in.Task); err != nil {
+			return fmt.Errorf("marking %s finished on the tracker: %w", in.Task.ID, err)
+		}
+
+		note = "marked finished: delivered by " + strings.Join(ids, ", ")
+	default:
+		note = "every subtask is done (" + strings.Join(ids, ", ") + "), and the tracker is not the host: close " +
+			in.Task.ID + " there"
 	}
 
 	if err := render.WriteReport(

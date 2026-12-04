@@ -429,12 +429,15 @@ func runWatch(ctx context.Context, cmd *cli.Command) error {
 		return nil
 	}
 
+	keys := make([]string, 0, len(store))
 	ids := make([]string, 0, len(store))
-	for id := range store {
-		ids = append(ids, id)
+
+	for key, r := range store {
+		keys = append(keys, key)
+		ids = append(ids, r.Task)
 	}
 
-	slices.Sort(ids)
+	slices.Sort(keys)
 
 	links, project := render.LinksFor(w, false), ""
 	if links.On {
@@ -443,8 +446,10 @@ func runWatch(ctx context.Context, cmd *cli.Command) error {
 
 	links.Load(ctx, project, ids...)
 
-	for _, id := range ids {
-		r := store[id]
+	for _, key := range keys {
+		r := store[key]
+		id := cmp.Or(r.Task, key)
+
 		if r.Kind == "" {
 			continue // only a catchup record, nothing told yet
 		}
@@ -549,6 +554,7 @@ func runWatchPass(ctx context.Context, cmd *cli.Command, t *target.Target) error
 
 	if h, err := hostops.HostOf(t); err == nil {
 		in.Checks = h.HeadChecks
+		in.Landed = stack.LandedHeadVia(h.Host)
 	}
 
 	if b := agents.ReachableAgents(main); b != nil {
@@ -564,7 +570,7 @@ func runWatchPass(ctx context.Context, cmd *cli.Command, t *target.Target) error
 	}
 
 	if in.Mode == "finish" && in.Jan.Host != nil {
-		in.Finish = func(ctx context.Context, task drive.WatchedTask) error {
+		in.Finish = func(ctx context.Context, task drive.WatchedTask) ([]string, error) {
 			return drive.WatcherFinish(ctx, cmd.Writer, t, main, root, task)
 		}
 	}

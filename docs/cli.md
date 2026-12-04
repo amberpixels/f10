@@ -107,7 +107,7 @@ f10 daemon status | stop [--now] | logs [<id>] [-f]   # the per-user process bat
 f10 remote on [--port N] [--mcp] | off | token add <name> --scope <scopes> | token list | token revoke <name> | install | uninstall   # serve the daemon's API to your other devices on the tailnet
 f10 mcp [--scope <scopes> | --token <name>]   # the daemon's API as MCP tools over stdio, for Claude Desktop and other MCP clients
 f10 inbox [list [--json] [--all] | answer <task> [N=VALUE ...]] [--all]  # the questions driven agents wait on in this project; bare walks them in a terminal
-f10 finish [<id>[-suffix]] [--yes] [--merge | --local | --keep] [--ignore-checks] [--close <ids|all|none>]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes
+f10 finish [<id>[-suffix]] [--yes] [--merge | --local | --keep | --discard] [--ignore-checks] [--close <ids|all|none>]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes
 f10 janitor [--dry-run]  # remove task branches whose PR merged or closed outside finish, locally and on origin; start and finish run it every 6 hours
 
 f10 lore add <kind> --change <id> [--anchor path:line[-end][@commit][#symbol]]... [--supersedes <id>] [kind flags] [-m <text> | -F <file> | stdin]   # write one lore entry, print its id
@@ -300,6 +300,11 @@ What the start does, case by case:
 - a new branch never takes a name a merged or closed PR used as its head.
   Finish, the watcher and a running batch look PRs up by head branch, so each would read that PR as the new branch's and finish the task at once.
   The task's next PR gets `<name>-2`, `-3` and so on, and a note beneath the report says so.
+  A flow start typed with no suffix exits **3** first when the task's own PR merged and no branch of the task is live here.
+  The message names the PR and the two commands that go on from it.
+  `f10 finish <id>` closes the task, and `f10 start <id>-2` opens the follow-up PR.
+  Typing the suffix is the answer, so that start is not asked again.
+  A resume, a range and a batch's own open number the branch without asking, and a `--discuss` start tells its agent the PR merged.
   A local branch at a merged PR's head with nothing past it is refused, naming the PR and `f10 finish <id>`, which archives that PR's plan with the branch.
   A branch whose only commits past the head are main merged in, or one recreated at main's tip, has nothing past it.
   A suffixed attempt whose plain name landed resumes its newest numbered branch (`<name>-rest-2`) instead of making another.
@@ -470,11 +475,12 @@ A batch sends the step to the agent when finish meets red, and halts the task wh
 
 For a bundle, finish needs `--close`: the riders the PR delivers, comma-separated, `all` or `none`.
 Without it, finish exits **7** before changing anything, naming the riders the PR body closes as the default, and the finish skill asks.
+When another choice is open too, the riders come back with it as one question (exit **9**, step 1).
 `--close` overrides the body.
 Before an open PR merges, each rider left open has its closing keyword in the PR body turned into `Part of #n`.
 Each rider chosen to close has its `Part of #n` turned back into `Closes #n`.
 After a merge that already happened, each rider left open that the body closed is reopened instead, and each rider chosen to close that the body left open is closed.
-A tracker that is not the host closes nothing on merge, so the notes name the riders to close there.
+A tracker that is not the host closes nothing on merge, so finish settles the riders with the lead (**The tracker**, step 2).
 The notes also carry one line on the change's lore (`docs/lore.md`): its intent, decisions and lessons counted, each named when missing, so a change that reached finish without a ship run shows it left none.
 That checkout is a worktree start created, or the main checkout itself for a task shipped from main with no worktree.
 A finish that stopped halfway is finished by a rerun: a task with no branch whose plan is in the archive reports `already finished` and exits 0, and a branch whose worktree is gone but whose PR merged is cleaned up without one (dependents released, default branch pulled, plan archived, only the branch deleted, no workspace closed).
@@ -489,12 +495,22 @@ It takes each batch's own lease without waiting, so a running batch's record is 
 Only the attempt finish acted on is marked: the suffix typed, else the one its branch ends in, so finishing `<id>-b` leaves an `<id>` row as it was.
 There finish merges as usual, brings the default branch up to the merge, switches main to it, deletes the local branch, and leaves main's workspace open; the report says the checkout was main's and was switched, not removed.
 
-1. **Refusals, before anything changes.**
+1. **Refusals, then one question, before anything changes.**
+   Finish first reads everything it decides from, and changes nothing while it reads.
+   That covers the branch's request and whether the branch was pushed, its own commits and the task's earlier landing.
+   It also covers the tracker's state, lore, the PR's author and the riders its body closes.
+   It then decides once.
+   Every refusal comes back before any question, so a confirmed finish is never refused afterwards, and the checks are read last.
+   The choices left are someone else's PR, the riders and closing the workspace finish runs in.
+   They take `--merge` or `--local`, `--close`, and `--yes`.
+   One choice alone exits with its own code: **3** for someone else's PR, **7** for the riders, **9** for the workspace.
+   Several exit **9** together, numbered, and `/f10:finish` asks them in one question and reruns with every answer.
    A task a batch holds (its lease, **Batches** below): `GH-12 is owned by batch 3 (pid 4242)`, with `f10 stop GH-12` named.
    Finish takes the same lease for its own run, so two finishes of one task never run at once; a batch's own finish runs under the lease the batch already holds.
    A dirty worktree, named file by file, with no `--force`: commit or discard first.
-   A cwd inside the worktree being removed, or a `HERDR_WORKSPACE_ID` naming its workspace, unless `--yes` was passed: the message says the command would close its own workspace.
-   It runs after the PR lookup and fires when a merge would follow.
+   A cwd inside the worktree being removed, or a `HERDR_WORKSPACE_ID` naming its workspace, is a question (exit **9**) unless `--yes` was passed.
+   The message says the command would close its own workspace.
+   It is asked once every refusal has passed, and only when a merge, a spike's close or a `--local` cleanup would follow.
    With the PR already merged and a Herdr workspace on the worktree, typing finish is the confirmation, and the workspace closes after the report.
    With the PR merged and no workspace, the message says it would remove the worktree and branch this shell is in, because nothing visible closes to warn the user.
    With the branch checked out in main, nothing closes, so this refusal does not apply.
@@ -514,7 +530,9 @@ There finish merges as usual, brings the default branch up to the merge, switche
    A request already merged, `--local` and a spike's close merge nothing and are not checked; a lore root this clone lacks reads as `no entries`, which `block` refuses too.
    A PR whose base is not the default branch is a refusal too: finish the task that base belongs to first, and its finish retargets this PR.
    **Someone else's PR.**
-   An open PR whose author is not the signed-in host user (`gh api user`) is not merged unasked: with neither flag finish exits **3** having changed nothing, and `/f10:finish` asks whether to merge it or clean up locally.
+   An open PR whose author is not the signed-in host user (`gh api user`) is not merged unasked.
+   With neither flag finish exits **3** having changed nothing, or **9** beside another choice.
+   `/f10:finish` then asks whether to merge it or clean up locally.
    `--merge` merges it as above.
    `--local` cleans up here and leaves the PR open, for a review handed back: no merge, no remote branch deleted, no pull, no dependents released; the plan is archived and the worktree, local branch and workspace go as in step 8.
    It refuses first when the local branch has commits `origin/<branch>` lacks, since deleting the branch would lose them.
@@ -552,8 +570,31 @@ There finish merges as usual, brings the default branch up to the merge, switche
    An attempt at a task that landed before says the same when an unpushed commit there carries those lines.
    Otherwise the task stays open until it is closed on the tracker.
    That covers another tracker, one a driver reads, a rebase, and a branch that landed without the lines.
+   A branch built on an earlier attempt's commits, after that attempt landed squashed, lands only by squash too.
+   A merge commit or a fast-forward would land the old commits again, so either is refused.
+   The refusal names the earlier landing and the `git rebase --onto <default> <own base> <branch>` that replays only the branch's own commits.
+   A catchup would merge the old commits back in.
+   **A task closed on the tracker.**
+   The tracker may state the task closed while nothing of it landed.
+   A branch never pushed that still holds its own commits is then refused: reopen the task to land them, or pass `--discard`.
+   `--discard` removes the worktree, branch and workspace and lands nothing.
+   Its note names the `git branch` that brings the commits back, and it is refused on any other branch.
+   An open PR on a closed task is refused the same way, naming `--local`.
+   A merged PR, or a task that landed before, is finished as usual, because a merge's closing line closes the issue too.
    A pushed branch with no PR is a refusal: open one, or delete origin's copy to merge here.
    So is a branch with an upstream origin lacks (a request the host merged may no longer be listed by branch), and `--local`, which merges nothing.
+   **The tracker.**
+   After every outcome that ends the task's work, finish closes on the tracker what nothing else closed.
+   Those outcomes are a merge, a local landing, an earlier landing and a spike's close.
+   On the host's issues finish closes a spike.
+   It also closes the lead when the PR's body closes it but the PR merged into another branch, where the keyword does not fire.
+   A local landing's closing line closes the task once the default branch reaches origin.
+   A body with no closing keyword for the lead (`Part of #n`) delivers part of the task, so the issue stays open.
+   An empty attempt of a task that landed before names the issue to close rather than closing it, because that landing may have been partial.
+   On a tracker with `tracker.status.finished` declared, each member closed with the change is set to that word.
+   Such a tracker cannot say a PR delivered only part of the task, so a task shipped in several PRs gets the word at its first finish.
+   Otherwise one note names every member the tracker does not state closed.
+   A PR left open, a discarded branch and a task that never landed close nothing.
 3. **The merge method** comes from `project.md → Hosting & PR` when it carries `merge method: squash` (or `merge`, `rebase`, in any case).
    Absent, the repo's settings decide: on GitHub the one method allowed, else squash with a note beneath the report saying the default was taken and how to declare one; on GitLab the project's squash option, since GitLab fixes the strategy per project.
 4. **The remote branch is deleted** when origin still has it, through the host's API (glab's `--remove-source-branch` usually did it already).
