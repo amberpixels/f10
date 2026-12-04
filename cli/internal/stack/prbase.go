@@ -10,11 +10,12 @@ import (
 )
 
 // PRBase is the branch the subject's request targets or would target. A
-// recorded base found nowhere was finished and deleted, so its code is on
-// the default branch; that is said on warn. PRTargetOf keeps "found nowhere"
-// as its own answer, which drive and the watcher wait on.
-func PRBase(ctx context.Context, warn io.Writer, main, branch string) (string, error) {
-	after, sha, err := RecordedBase(ctx, main, branch)
+// recorded base found nowhere, or merged with nothing past it
+// (RecordedLiveBase, as the catchup reads it), has its code on the default
+// branch; that is said on warn. PRTargetOf keeps "found nowhere" as its own
+// answer, which drive and the watcher wait on.
+func PRBase(ctx context.Context, warn io.Writer, main, branch string, landed LandedHead) (string, error) {
+	after, sha, err := RecordedLiveBase(ctx, main, branch, landed)
 	if err != nil {
 		return "", err
 	}
@@ -29,7 +30,7 @@ func PRBase(ctx context.Context, warn io.Writer, main, branch string) (string, e
 	}
 
 	if after != "" {
-		ui.Warnf(warn, "the recorded base %s is gone locally and on origin, so the base is %s", after, def)
+		ui.Warnf(warn, "the recorded base %s merged or is gone locally and on origin, so the base is %s", after, def)
 	}
 
 	return def, nil

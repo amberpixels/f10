@@ -265,8 +265,9 @@ What the start does, case by case:
   The prompt names the base task and the path of its plan as the contract to design against, not the checkout, with no fallback for its absence.
   The path is in the shared storage root, and a note beneath the report says when the plan is not written yet.
   A base still at the default branch's commit is noted as a task with no code yet.
-  It fails before creating anything when the task has no branch
-- with neither `--after` nor `--base`, the task body decides: a line `After: <id>` (alone on its line, the last of the body by convention) is read as `--after <id>` when that task has a branch, and noted beneath the report.
+  It fails before creating anything when the task has no branch, or when that branch's request merged and it carries nothing past the merged head, because a branch cut from that stale head would land the base's commits again: start without `--after`
+- with neither `--after` nor `--base`, the task body decides: a line `After: <id>` (alone on its line, the last of the body by convention) is read as `--after <id>` when that task has a live branch, and noted beneath the report.
+  A branch whose request merged, with nothing past its head, is not live, even while origin keeps a copy.
   A base with no branch is finished when its issue is closed, or, for a tracker with no state, when its plan is in main's `plans/archive/`.
   A finished base puts the branch on the default branch, with a note.
   An unfinished one makes start refuse before creating anything.
@@ -524,10 +525,17 @@ There finish merges as usual, brings the default branch up to the merge, switche
    On a host-issues tracker such as GitHub or GitLab, the squash or merge commit also carries a `Closes #<n>` line for the task and each rider `--close` names.
    It carries them whatever `traces` says, so the issue closes when the commit reaches origin's default branch and never before.
    The default branch then moves: `git merge --ff-only` when the main checkout is on it, else `git update-ref`.
-   A conflict, or a rebase behind the default branch, is refused with nothing changed and `/f10:catchup` named; a branch already in the default branch lands nothing.
-   A branch whose changes are all in the default branch is a rerun only when a commit there names the task the way a landing does.
-   A landing names it in the commit's subject, its `Task:` trailer, its closing line or the merge's own subject.
+   Only the task's own commits land.
+   They begin at the base tip `f10 start --after` recorded, else at the merge base with the recorded base branch, else past the branch's leading commits whose `Task:` trailer names another task that already landed in the default branch.
+   So a branch cut from a sibling's head before the sibling squash-merged lands only its own work, and the sibling's commits never land twice.
+   Such a branch lands only by squash: a merge commit or a fast-forward would carry the sibling's commits into the history, so those methods refuse and name `/f10:catchup`.
+   A branch whose recorded base has not landed is refused, as a PR stacked on another task's branch is: finish that task first.
+   A conflict, or a rebase behind the default branch, is refused with nothing changed and `/f10:catchup` named.
+   A branch whose own commits add nothing to the default branch lands nothing, in one of two ways.
+   When a commit there names the task the way a landing does, the task landed before: finish reports `landed: <sha>`, that commit, and never the default branch's tip as a merge.
+   A landing names the task in the commit's subject, its `Task:` trailer, its closing line or the merge's own subject.
    The branch's tip being in the default branch proves nothing, because a branch with no commits of its own is there too.
+   Either way it merges nothing, asks no `--yes` from the task's own workspace, and runs no lore gate or rider question.
    Any other branch that adds nothing belongs to a task closed without code, such as one dropped after a discussion.
    Finish merges nothing for it and names no merge sha, because the default branch's tip is not the task's merge.
    It reports `nothing of <id> landed`, archives the plan and removes the worktree, branch and workspace.
@@ -536,7 +544,7 @@ There finish merges as usual, brings the default branch up to the merge, switche
    A batch's finish refuses such a branch with nothing changed (`<branch> adds nothing to <default>`), because there it means the agent produced nothing, and the task halts for a person to finish by hand.
    Nothing is pushed, pulled or deleted on origin, and no PR closes the task, so the notes say who does.
    When the commit carries the closing lines, the task closes once the default branch reaches origin.
-   A rerun that finds the branch already in the default branch says the same when an unpushed commit there carries those lines.
+   An attempt at a task that landed before says the same when an unpushed commit there carries those lines.
    Otherwise the task stays open until it is closed on the tracker.
    That covers another tracker, one a driver reads, a rebase, and a branch that landed without the lines.
    A pushed branch with no PR is a refusal: open one, or delete origin's copy to merge here.

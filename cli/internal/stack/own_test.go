@@ -49,4 +49,15 @@ func TestOwnBasePastAnotherTasksCommits(t *testing.T) {
 	if own, err := OwnBase(t.Context(), r.Dir, "GH-2-2", "main", []string{"GH-1"}); err != nil || own != sibling {
 		t.Errorf("with a tip: own base = %q, %v; want %s", own, err, sibling)
 	}
+
+	// a task that never landed keeps its commits in the range, so a squash
+	// never drops its code
+	r.Git("switch", "-q", "-c", "GH-5/spike", "main")
+	r.Commit("2026-01-05T00:00:00Z", "k", "k", "spike work\n\nTask: GH-5")
+	r.Git("switch", "-q", "-c", "GH-6")
+	r.Commit("2026-01-06T00:00:00Z", "x", "x", "GH-6 work\n\nTask: GH-6")
+
+	if own, err := OwnBase(t.Context(), r.Dir, "GH-6", "main", []string{"GH-6"}); err != nil || own != "" {
+		t.Errorf("an unlanded task's commits: own base = %q, %v; want the whole branch", own, err)
+	}
 }

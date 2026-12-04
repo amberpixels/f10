@@ -3264,3 +3264,24 @@ func TestFinishRefusesANeverPushedBranchOnALiveBase(t *testing.T) {
 		t.Errorf("a refusal merged or removed:\n%s", strings.Join(fx.f.Calls, "\n"))
 	}
 }
+
+// A branch whose own range starts past another task's commits lands only by
+// squash: a rebase or a merge commit would carry those commits into main.
+func TestFinishRefusesAPartialLandingByAnotherMethod(t *testing.T) {
+	fx := newFinishFixture(t)
+	fx.noPull()
+	fx.in.Method = "rebase"
+	fx.f.Defaults[ownLog] = "f0\x1fGH-5\x1e"
+	fx.f.Defaults[landedLog] = "l5\x1fl5\x1fGH-5: sibling (#2)\x1f\x1f\x1fGH-5: sibling (#2)\x1e"
+	fx.f.Script("git merge-tree --write-tree --merge-base=f0 m0 refs/heads/GH-1", "tr33\n")
+	fx.f.Fail("git merge-base --is-ancestor f0 m0", shell.Result{Code: 1})
+
+	_, err := fx.run(t)
+	if err == nil || !strings.Contains(err.Error(), "starts on another task's commits") {
+		t.Fatalf("err = %v", err)
+	}
+
+	if fx.f.Called("git commit-tree") || fx.f.Called("git update-ref refs/heads/main") {
+		t.Errorf("a refusal landed:\n%s", strings.Join(fx.f.Calls, "\n"))
+	}
+}

@@ -36,8 +36,7 @@ func TestOneDigitOff(t *testing.T) {
 
 // A start becomes a discussion when every task is closed with no live
 // branch, or when it lists a bundle with a closed member. A failed read counts
-// as open, and so does a driver that states no state, unless a commit on the
-// default branch names the task.
+// as open, and so does a driver that states no state.
 func TestClosedStart(t *testing.T) {
 	state := map[string]tasksource.TaskInfo{
 		"GH-1": {Closed: true, Stated: true},
@@ -65,7 +64,6 @@ func TestClosedStart(t *testing.T) {
 			},
 		},
 		branched: func(_ context.Context, id string) bool { return id == "GH-4" },
-		landed:   func(_ context.Context, id string) bool { return id == "GH-6" || id == "GH-2" },
 	}
 
 	for _, tc := range []struct {
@@ -77,7 +75,7 @@ func TestClosedStart(t *testing.T) {
 		{[]string{"GH-1", "GH-2"}, nil},
 		{[]string{"GH-5", "GH-2"}, []string{"GH-5+GH-1"}},
 		{[]string{"GH-3"}, nil},
-		{[]string{"GH-6"}, []string{"GH-6"}},
+		{[]string{"GH-6"}, nil},
 		{[]string{"GH-4"}, nil},
 		{[]string{"GH-9"}, nil},
 		{nil, nil},

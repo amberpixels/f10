@@ -565,17 +565,13 @@ func drivenTasks(active []drivestore.Live) map[string]bool {
 	return out
 }
 
-// pullAt reads the request that decides branch the way finish does, and any
-// other selector (a url the ledger kept) as itself.
+// pullAt reads the request that decides branch the way finish does, in
+// full since the row reads its trace block, and any other selector (a url
+// the ledger kept) as itself.
 func (src rowSource) pullAt(ctx context.Context, at, branch string) (forge.PR, error) {
 	if at != branch {
 		return src.host.PR(ctx, at)
 	}
 
-	p, ok, err := src.host.DecidingPull(ctx, at)
-	if err == nil && !ok {
-		err = forge.ErrNotFound
-	}
-
-	return p, err
+	return src.host.BranchPR(ctx, at)
 }

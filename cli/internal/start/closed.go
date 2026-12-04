@@ -30,9 +30,6 @@ const (
 type closedCheck struct {
 	tr       stack.Tracker
 	branched func(ctx context.Context, id string) bool
-	// landed reports a commit on the default branch naming the task, the
-	// proof for a tracker that states no state
-	landed func(ctx context.Context, id string) bool
 }
 
 func closedCheckFor(t *target.Target) closedCheck {
@@ -45,11 +42,6 @@ func closedCheckFor(t *target.Target) closedCheck {
 			has, err := stack.HasLiveTaskBranch(ctx, main, id, tr.Landed)
 
 			return err != nil || has
-		},
-		landed: func(ctx context.Context, id string) bool {
-			return len(regression.TaskLandings(ctx, main, regression.DefaultRef(ctx, main), regression.LandingQuery{
-				Prefix: t.Effective.IDPrefix, IDs: map[string]bool{strings.ToUpper(id): true},
-			})) > 0
 		},
 	}
 }
@@ -179,23 +171,17 @@ func (c closedCheck) all(ctx context.Context, ids []string) []string {
 }
 
 // closed: a bundle counts as closed when any member is, since starting it
-// would ship that member again. A tracker's stated state decides; for one
-// that states none, a commit on the default branch naming the member does,
-// never an archived plan, which a multi-PR task's first finish leaves too.
-// A failed read is open, since the check only warns.
+// would ship that member again. Only a tracker's stated state decides: a
+// driver that states none is open, because a landing commit and an archived
+// plan are both what a multi-PR task's first finish leaves. A failed read
+// is open too, since the check only warns.
 func (c closedCheck) closed(ctx context.Context, r ref.Ref) bool {
 	if c.branched(ctx, r.ID) {
 		return false
 	}
 
 	for _, m := range r.MemberRefs() {
-		info, err := c.tr.Info(ctx, m)
-		if err != nil {
-			continue
-		}
-
-		if info.Stated && info.Closed ||
-			!info.Stated && !c.tr.Storage.PlanLive(m.ID) && c.landed != nil && c.landed(ctx, m.ID) {
+		if info, err := c.tr.Info(ctx, m); err == nil && info.Stated && info.Closed {
 			return true
 		}
 	}

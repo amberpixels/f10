@@ -1,6 +1,7 @@
 package stack_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -178,6 +179,29 @@ func TestCatchupBaseRecordedBranchGone(t *testing.T) {
 
 	if p.Mark != string(branchmeta.Landed)+" main" {
 		t.Errorf("mark %q", p.Mark)
+	}
+}
+
+// A recorded base whose request merged, with nothing past its head, reads
+// as gone though origin keeps its copy: the catchup takes the default branch.
+func TestCatchupBaseRecordedBranchMerged(t *testing.T) {
+	r, tip := testkit.NewStackedRepo(t)
+	r.At(testkit.During, "push", "-q", "origin", "FT-2/b")
+
+	in := r.Input("implement")
+	in.Landed = func(_ context.Context, branch string) (string, bool, error) {
+		return tip, branch == "FT-2/b", nil
+	}
+
+	p := r.Resolve(in)
+	if p.Found != stack.FoundGone || !strings.Contains(p.Base, "main") {
+		t.Errorf("merged base: found %q, base %q; want gone, the default branch", p.Found, p.Base)
+	}
+
+	// still open, it is the base
+	in.Landed = func(context.Context, string) (string, bool, error) { return tip, false, nil }
+	if p := r.Resolve(in); p.Found != stack.FoundAfter {
+		t.Errorf("open base: found %q, want %q", p.Found, stack.FoundAfter)
 	}
 }
 

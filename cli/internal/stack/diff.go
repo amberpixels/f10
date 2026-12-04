@@ -16,7 +16,7 @@ func BranchDiff(ctx context.Context, dir, main string) (string, []string, error)
 		return "", nil, errors.New("HEAD is detached")
 	}
 
-	base, err := PRBase(ctx, io.Discard, main, branch)
+	base, err := PRBase(ctx, io.Discard, main, branch, nil)
 	if err != nil {
 		return "", nil, err
 	}
