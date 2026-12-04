@@ -20,11 +20,14 @@ type MemAgents struct {
 	Args    map[string][]string
 	Prompts map[string][]string
 	Screens []string          // what Screen answers, in turn, the last one repeated
+	Reads   int               // Screen calls
 	Enters  []string          // agents SendEnter pressed Enter in
 	Homes   map[string]string // each started agent's workspace id
 }
 
 func (m *MemAgents) Screen(context.Context, string) (string, error) {
+	m.Reads++
+
 	if len(m.Screens) == 0 {
 		return "", nil
 	}

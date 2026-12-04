@@ -133,9 +133,14 @@ func PromptChecked(ctx context.Context, path, id, suffix, text string) (string, 
 // empty input box may be one that has not drawn the text yet.
 func WatchEnter(ctx context.Context, b agentctl.Backend, root, name, text string, sent time.Time) string {
 	since := sent.Truncate(time.Second) // marks keep whole seconds
+	marked := func() bool {
+		p, ok := state.LastPrompt(promptMarks(), root)
+
+		return ok && !p.At.Before(since)
+	}
 
 	for deadline := sent.Add(EnterRetry); time.Now().Before(deadline); {
-		if p, ok := state.LastPrompt(promptMarks(), root); ok && !p.At.Before(since) {
+		if marked() {
 			return ""
 		}
 
@@ -148,6 +153,12 @@ func WatchEnter(ctx context.Context, b agentctl.Backend, root, name, text string
 			return ""
 		case <-timer.C:
 		}
+	}
+
+	// the loop ends at the deadline without a look, so a mark from the last
+	// interval would otherwise send the check to the screen
+	if marked() {
+		return ""
 	}
 
 	return RetryEnter(ctx, b, name, text)

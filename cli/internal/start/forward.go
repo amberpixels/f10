@@ -12,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -117,10 +118,26 @@ func Forward(ctx context.Context, in ForwardInput) (Forwarded, error) {
 	return Forwarded{Workspace: ws.ID, Sent: text, Note: note}, nil
 }
 
-// forwardReady refuses an agent whose screen shows no input box: a
-// permission dialog or a menu is up, and the typed text's Enter would answer it.
+// forwardReady refuses an agent with a dialog open, whose answer the typed
+// text's Enter would be. The hooks' record decides first: a turn that ended
+// takes text with no screen read. A dialog record is checked on screen,
+// because a dialog dismissed with Esc fires no hook to close it.
 func forwardReady(ctx context.Context, in ForwardInput, ws *agentctl.Workspace, agent, path, stalled string) error {
+	wait, hooked, err := runningWait(in.stall(), path)
+	if err != nil {
+		return err
+	}
+
+	if hooked && wait.Reason == observe.WaitTurn {
+		return nil
+	}
+
 	ready, err := launch.InputReady(ctx, path, in.Task.ID, in.Suffix)
+	if hooked && (err != nil || !ready) {
+		return fmt.Errorf("agent %s in workspace %s is idle while its run says %s, and its pane has %s open: "+
+			"answer it in that pane", agent, cmp.Or(ws.Label, ws.ID), stalled, dialogName(wait))
+	}
+
 	if err != nil {
 		return fmt.Errorf("agent %s in workspace %s is idle while its run says %s, and its screen could not be read "+
 			"to rule out an open dialog: %w", agent, cmp.Or(ws.Label, ws.ID), stalled, err)
