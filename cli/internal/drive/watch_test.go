@@ -223,10 +223,14 @@ func TestReconcileFinishes(t *testing.T) {
 			Mode: "finish",
 			Now:  func() time.Time { return watchNow },
 			Out:  &out,
-			Finish: func(context.Context, WatchedTask) error {
+			Finish: func(context.Context, WatchedTask) ([]string, error) {
 				calls++
 
-				return c.err
+				if c.err != nil {
+					return nil, c.err
+				}
+
+				return []string{"the tracker is not closed by the merge: close FT-1 there"}, nil
 			},
 		}
 
@@ -243,6 +247,37 @@ func TestReconcileFinishes(t *testing.T) {
 
 		if kind != c.kind {
 			t.Errorf("%v: reported %q, want %q", c.err, kind, c.kind)
+		}
+
+		if c.kind == watchFinished && !strings.Contains(out[0].Text, "close FT-1 there") {
+			t.Errorf("the finished report drops finish's notes: %q", out[0].Text)
+		}
+	}
+}
+
+// A store written before reports were keyed by branch keeps a task's told
+// keys and catchup record under its branch through the first pass.
+func TestAdoptLegacy(t *testing.T) {
+	rec := &drivestore.Catchup{Target: "m2"}
+	store := map[string]watchReport{
+		"FT-1": {Task: "FT-1", Kind: watchLeft, Key: "left p1", Told: []string{"left p1"}, Catchup: rec},
+		"FT-2": {Task: "FT-2", Kind: watchLeft, Key: "old"},
+	}
+	store["FT-2/y"] = watchReport{Task: "FT-2", Kind: watchLeft, Key: "new"}
+
+	adoptLegacy(store, []WatchedTask{{ID: "FT-1", Branch: "FT-1/x"}, {ID: "FT-2", Branch: "FT-2/y"}})
+
+	if got := store["FT-1/x"]; got.Catchup != rec || len(got.Told) != 1 {
+		t.Errorf("FT-1/x = %+v, want the legacy entry", got)
+	}
+
+	if store["FT-2/y"].Key != "new" {
+		t.Errorf("FT-2/y = %+v, want the branch's own entry kept", store["FT-2/y"])
+	}
+
+	for _, k := range []string{"FT-1", "FT-2"} {
+		if _, ok := store[k]; ok {
+			t.Errorf("the legacy key %s stays", k)
 		}
 	}
 }

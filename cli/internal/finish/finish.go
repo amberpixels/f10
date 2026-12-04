@@ -250,6 +250,9 @@ type Finished struct {
 	RemovedWorktree bool
 	RemovedBranch   bool
 	ClosedWorkspace bool
+	// Notes are the lines the report printed beneath its facts, for a caller
+	// that reports in its own words (the watcher)
+	Notes []string
 	// CloseWorkspace is the caller's own workspace a deferred self-close
 	// leaves to the caller, which focuses FocusWorkspace first; "" for none
 	CloseWorkspace, FocusWorkspace string

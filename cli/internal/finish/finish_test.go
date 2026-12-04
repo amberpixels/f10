@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -357,7 +358,8 @@ func TestFinishMergesAndCleansUp(t *testing.T) {
 		Task: "GH-1", PR: "https://gh/pr/9", Commit: "m3rge",
 		RemovedWorktree: true, RemovedBranch: true, ClosedWorkspace: true,
 	}
-	if outcome != want {
+	outcome.Notes = nil // the notes are the report's own, read elsewhere
+	if !reflect.DeepEqual(outcome, want) {
 		t.Errorf("outcome = %+v, want %+v", outcome, want)
 	}
 

@@ -34,22 +34,44 @@ func MergedStart(ctx context.Context, t *target.Target, a drivectl.DriveArgs) er
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
 	tr := stack.TrackerFor(t)
 
-	for _, token := range a.Tasks {
+	return mergedCheck{
+		resolve: tr.Resolve,
+		live: func(ctx context.Context, id string) (bool, error) {
+			return stack.HasLiveTaskBranch(ctx, main, id, tr.Landed)
+		},
+		branch: func(ctx context.Context, r ref.Ref) (string, error) {
+			name, _, err := stack.BranchName(ctx, t.Driver(), r, "", worktree.TitleLookup(t, r.Number))
+
+			return name, err
+		},
+		landed: landed,
+	}.refuse(ctx, a.Tasks)
+}
+
+// mergedCheck is what MergedStart reads, each a func so a test answers it.
+type mergedCheck struct {
+	resolve func(context.Context, string) (ref.Ref, error)
+	live    func(context.Context, string) (bool, error) // the task has a live branch here
+	branch  func(context.Context, ref.Ref) (string, error)
+	landed  LandedLookup
+}
+
+func (c mergedCheck) refuse(ctx context.Context, tokens []string) error {
+	for _, token := range tokens {
 		id, suffix := ref.SplitSuffix(strings.TrimSpace(token))
 		if suffix != "" {
 			continue
 		}
 
-		r, err := tr.Resolve(ctx, id)
+		r, err := c.resolve(ctx, id)
 		if err != nil {
 			continue
 		}
 
-		if url := ownMerged(ctx, t, main, r.Head(), landed); url != "" {
-			lead := r.Head().ID
-
+		lead := r.Head()
+		if url := c.ownMerged(ctx, lead); url != "" {
 			return ui.Exit(ui.ExitDeclined, "%s's PR %s already merged: run f10 finish %s to close the task, "+
-				"or f10 start %s-2 to open a follow-up PR on a new branch", lead, url, lead, lead)
+				"or f10 start %s-2 to open a follow-up PR on a new branch", lead.ID, url, lead.ID, lead.ID)
 		}
 	}
 
@@ -59,17 +81,17 @@ func MergedStart(ctx context.Context, t *target.Target, a drivectl.DriveArgs) er
 // ownMerged is the url of the task's own merged request, read on the branch
 // name a start would give it, "" when there is none or the task still has a
 // live branch (a run being resumed).
-func ownMerged(ctx context.Context, t *target.Target, main string, r ref.Ref, landed LandedLookup) string {
-	if has, err := stack.HasLiveTaskBranch(ctx, main, r.ID, stack.TrackerFor(t).Landed); err != nil || has {
+func (c mergedCheck) ownMerged(ctx context.Context, r ref.Ref) string {
+	if has, err := c.live(ctx, r.ID); err != nil || has {
 		return ""
 	}
 
-	name, _, err := stack.BranchName(ctx, t.Driver(), r, "", worktree.TitleLookup(t, r.Number))
+	name, err := c.branch(ctx, r)
 	if err != nil {
 		return ""
 	}
 
-	p, ok, err := landed(ctx, name)
+	p, ok, err := c.landed(ctx, name)
 	if err != nil || !ok || p.Status != forge.Merged {
 		return ""
 	}

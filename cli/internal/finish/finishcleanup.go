@@ -113,6 +113,7 @@ func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision,
 
 	if in.Outcome != nil {
 		*in.Outcome = outcomeOf(in.Task.ID, rows, errs.removed, d.place == inWorktree)
+		in.Outcome.Notes = notes
 	}
 
 	if err := render.WriteReport(w, rows, notes); err != nil {

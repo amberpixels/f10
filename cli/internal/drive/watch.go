@@ -85,8 +85,9 @@ type WatchInput struct {
 	StateDir   string
 	TTL        time.Duration
 	Now        func() time.Time
-	// Finish finishes a merged task under its lease; nil in report mode
-	Finish func(context.Context, WatchedTask) error
+	// Finish finishes a merged task under its lease and returns the notes its
+	// report printed; nil in report mode
+	Finish func(context.Context, WatchedTask) ([]string, error)
 	Out    reporter
 	// Record puts a report in the ledger once it is told; nil records none
 	Record func(watchReport)
@@ -299,7 +300,7 @@ func (in WatchInput) warnf(format string, args ...any) {
 
 // finishReport: a lease someone took meanwhile is no report, they own it now.
 func (in WatchInput) finishReport(ctx context.Context, task WatchedTask) *watchReport {
-	err := in.Finish(ctx, task)
+	notes, err := in.Finish(ctx, task)
 
 	if held := (drivestore.HeldError{}); errors.As(err, &held) {
 		return nil
@@ -315,11 +316,14 @@ func (in WatchInput) finishReport(ctx context.Context, task WatchedTask) *watchR
 		}
 	}
 
-	return &watchReport{
-		Kind: watchFinished,
-		Text: "finished by the watcher: " + url + " merged, worktree removed, plan archived",
-		Key:  watchFinished + " " + url,
+	// finish's own notes say what it left, such as a task to close on the
+	// tracker or a plan another branch still uses
+	text := "finished by the watcher: " + url + " merged, worktree removed"
+	if len(notes) > 0 {
+		text += "; " + strings.Join(notes, "; ")
 	}
+
+	return &watchReport{Kind: watchFinished, Text: text, Key: watchFinished + " " + url}
 }
 
 // handedBack counts a mark git cannot read as handed back, with a line naming
@@ -844,6 +848,8 @@ func WatchPass(ctx context.Context, in WatchInput) (bool, error) {
 		return false, err
 	}
 
+	adoptLegacy(store, tasks)
+
 	if in.Catchup {
 		in.readTargets(ctx, tasks, store)
 	}
@@ -1066,30 +1072,37 @@ func watcherFinishInput(t *target.Target, main string, h hostops.Host, r ref.Ref
 // WatcherFinish holds the lease as the watcher and refuses anything but a
 // merged request. It writes no drive finish record: the board would read
 // the watcher as a drive.
-func WatcherFinish(ctx context.Context, w io.Writer, t *target.Target, main, root string, task WatchedTask) error {
+func WatcherFinish(
+	ctx context.Context, w io.Writer, t *target.Target, main, root string, task WatchedTask,
+) ([]string, error) {
 	lease, err := drivestore.AcquireAs(root, task.ID, drivestore.Holder{Watch: true})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer lease.Release()
 
 	if err := recheckFinish(ctx, agents.ReachableAgents(main), main, task); err != nil {
-		return err
+		return nil, err
 	}
 
 	r, err := t.Reference(ctx, task.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	h, err := hostops.HostOf(t)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	var buf bytes.Buffer
+	var (
+		buf bytes.Buffer
+		out finish.Finished
+	)
 
-	err = finish.Finish(ctx, &buf, watcherFinishInput(t, main, h, r, task.Branch))
+	in := watcherFinishInput(t, main, h, r, task.Branch)
+	in.Outcome = &out
+	err = finish.Finish(ctx, &buf, in)
 
 	for line := range strings.SplitSeq(strings.TrimSpace(buf.String()), "\n") {
 		if line != "" {
@@ -1097,11 +1110,13 @@ func WatcherFinish(ctx context.Context, w io.Writer, t *target.Target, main, roo
 		}
 	}
 
-	if err == nil {
-		RecordAt(ctx, main, finish.FinishedEvent(task.ID, "watch", time.Now()))
+	if err != nil {
+		return nil, err
 	}
 
-	return err
+	RecordAt(ctx, main, finish.FinishedEvent(task.ID, "watch", time.Now()))
+
+	return out.Notes, nil
 }
 
 // workPast counts the commits tip holds past a merged request's head that
@@ -1157,6 +1172,29 @@ func recheckFinish(ctx context.Context, b agentctl.Backend, main string, task Wa
 	}
 
 	return nil
+}
+
+// adoptLegacy moves an entry a store written before reports were keyed by
+// branch filed under the task id to the branch, so its told keys and its
+// catchup record survive the first pass instead of being dropped as unseen.
+func adoptLegacy(store map[string]watchReport, tasks []WatchedTask) {
+	for _, t := range tasks {
+		key := t.key()
+		if key == t.ID {
+			continue
+		}
+
+		old, ok := store[t.ID]
+		if !ok || old.Task != t.ID {
+			continue
+		}
+
+		if _, has := store[key]; !has {
+			store[key] = old
+		}
+
+		delete(store, t.ID)
+	}
 }
 
 func LoadWatchStore(root string) (map[string]watchReport, error) {

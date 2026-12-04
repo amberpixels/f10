@@ -602,7 +602,6 @@ func laterOf(a, b time.Time) time.Time {
 	return a
 }
 
-// writtenAfter reports whether path changed after t; a zero t is no bound.
 // planKept is why a task's plan stays live when its work ends, "" to archive
 // it: another branch of the task still uses it, or it was written after the
 // work ended, so the task was planned again. finish and the janitor both
@@ -620,6 +619,7 @@ func planKept(plan string, left []string, ended time.Time) string {
 	return ""
 }
 
+// writtenAfter reports whether path changed after t; a zero t is no bound.
 func writtenAfter(path string, t time.Time) bool {
 	fi, err := os.Stat(path)
 

@@ -570,7 +570,7 @@ func runWatchPass(ctx context.Context, cmd *cli.Command, t *target.Target) error
 	}
 
 	if in.Mode == "finish" && in.Jan.Host != nil {
-		in.Finish = func(ctx context.Context, task drive.WatchedTask) error {
+		in.Finish = func(ctx context.Context, task drive.WatchedTask) ([]string, error) {
 			return drive.WatcherFinish(ctx, cmd.Writer, t, main, root, task)
 		}
 	}
