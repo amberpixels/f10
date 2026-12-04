@@ -16,7 +16,7 @@ const searchLimit = 500
 // Handler serves src under /api/ as JSON, for the lab UI. A file's path
 // rides in the query, so any path reaches Content as the tree spells it.
 func Handler(src Source) http.Handler {
-	h := &handler{src: src, files: map[string][]File{}}
+	h := &handler{src: src, files: map[string][]File{}, steps: map[string]Timeline{}}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/runs", func(w http.ResponseWriter, r *http.Request) {
@@ -76,6 +76,11 @@ func Handler(src Source) http.Handler {
 		reply(w, events, err)
 	}))
 
+	mux.HandleFunc("GET /api/runs/{run}/steps", h.withRun(func(w http.ResponseWriter, r *http.Request, run Run) {
+		t, err := h.stepsOf(r, run)
+		reply(w, t, err)
+	}))
+
 	mux.HandleFunc("GET /api/runs/{run}/diff", h.withRun(func(w http.ResponseWriter, r *http.Request, run Run) {
 		body, err := run.Diff(r.Context())
 		raw(w, "text/plain; charset=utf-8", body, err)
@@ -84,12 +89,37 @@ func Handler(src Source) http.Handler {
 	return mux
 }
 
-// handler keeps each run's file list once read, because a list compares
-// every same-sized file of both trees, and the UI asks for it on each view.
+// handler keeps each run's file list and timeline once read, because a
+// list compares every same-sized file of both trees, a timeline replays
+// every write, and the UI asks for both on each view.
 type handler struct {
 	src   Source
 	mu    sync.Mutex
 	files map[string][]File
+	steps map[string]Timeline
+}
+
+func (h *handler) stepsOf(r *http.Request, run Run) (Timeline, error) {
+	id := run.Info().ID
+
+	h.mu.Lock()
+	t, ok := h.steps[id]
+	h.mu.Unlock()
+
+	if ok {
+		return t, nil
+	}
+
+	t, err := Steps(r.Context(), h.cached(r, run))
+	if err != nil {
+		return Timeline{}, err
+	}
+
+	h.mu.Lock()
+	h.steps[id] = t
+	h.mu.Unlock()
+
+	return t, nil
 }
 
 func (h *handler) withRun(next func(http.ResponseWriter, *http.Request, Run)) http.HandlerFunc {

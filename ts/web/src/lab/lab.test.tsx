@@ -4,11 +4,14 @@ import { describe, expect, it, vi } from "vitest";
 import { navigate, route } from "../router";
 import { parts, rank } from "./fuzzy";
 import { isPaletteKey, Palette } from "./Palette";
-import { fileHref } from "./Run";
+import type { Step } from "./api";
+import { fileHref, stepHref } from "./Run";
 import { Runs } from "./Runs";
 import { byFile } from "./Search";
 import { statusEntries } from "./Tree";
-import { isBinary, lang, shown } from "./Viewer";
+import { clock, duration, markLabel, marks, parseLines } from "./steps";
+import { Timeline } from "./Timeline";
+import { isBinary, item, lang, shown } from "./Viewer";
 
 const paths = [
   "cli/internal/lab/api.go",
@@ -161,5 +164,71 @@ describe("runs", () => {
     );
     const rows = [...el.querySelectorAll("tbody tr")].map((r) => r.textContent);
     expect(rows).toEqual(["bare", "fullopusFAIL$1.501m1s"]);
+  });
+});
+
+describe("timeline", () => {
+  const steps: Step[] = [
+    { n: 0, kind: "text", at_ms: 0, text: "Writing it." },
+    { n: 1, kind: "call", at_ms: 61000, dur_ms: 340, tool: "Write", path: "a.go", subject: "a.go", lines: [{ path: "a.go", start: 3, end: 9 }] },
+    { n: 2, kind: "call", at_ms: 62000, dur_ms: 4200, tool: "Bash", subject: "go test ./..." },
+    { n: 3, kind: "call", at_ms: 63000, tool: "Write", path: "", outside: true, subject: "/elsewhere/p.md" },
+    { n: 4, kind: "turn", at_ms: 64000, dur_ms: 190000, cost_usd: 0.84 },
+    { n: 5, kind: "call", at_ms: 61500, tool: "Bash", subject: "cat > b.go <<'EOF'", lines: [{ path: "b.go", start: 1, end: 4 }] },
+    { n: 6, kind: "call", at_ms: 61600, tool: "Read", path: "c.go", subject: "c.go" },
+  ];
+
+  it("reads one line or a range, and refuses anything else", () => {
+    expect(parseLines("7")).toEqual({ start: 7, end: 7 });
+    expect(parseLines("12-18")).toEqual({ start: 12, end: 18 });
+    for (const bad of [null, "", "0", "9-3", "x", "3-"]) expect(parseLines(bad)).toBeUndefined();
+  });
+
+  it("puts a range and a step in the address", () => {
+    navigate(fileHref("r", "a.go", "split", { start: 3, end: 9 }, 1));
+    expect([route.value.q.get("line"), route.value.q.get("step")]).toEqual(["3-9", "1"]);
+  });
+
+  it("opens a write at its lines, and keeps the open file for any other step", () => {
+    const at = (s: Step) => {
+      navigate(stepHref("r", s, "split", "open.go", { start: 5, end: 5 }));
+      const q = route.value.q;
+      return [q.get("file"), q.get("line"), q.get("step")];
+    };
+    expect(at(steps[1]!)).toEqual(["a.go", "3-9", "1"]);
+    expect(at(steps[2]!)).toEqual(["open.go", "5", "2"]);
+    expect(at(steps[3]!)).toEqual(["open.go", "5", "3"]);
+    expect(at(steps[5]!)).toEqual(["b.go", "1-4", "5"]);
+    expect(at(steps[6]!)).toEqual(["c.go", null, "6"]);
+  });
+
+  it("marks each span once, on its last line, naming the last writer first", () => {
+    expect(marks([{ start: 4, end: 6, steps: [1, 7] }])).toEqual([{ lineNumber: 6, metadata: { steps: [1, 7] } }]);
+    expect(markLabel([1, 3, 7], steps)).toEqual({ last: 7, text: "#7 · also #1, #3" });
+    expect(markLabel([1], steps)).toEqual({ last: 1, text: "#1 Write" });
+  });
+
+  it("marks a diff on its additions side, and a whole file only when it was added", () => {
+    const writers = { spans: [{ start: 1, end: 1, steps: [1] }] };
+    const diff = item("a.go", { kind: "diff", before: "x", after: "y" }, "modified", writers);
+    expect(diff?.annotations).toEqual([{ lineNumber: 1, side: "additions", metadata: { steps: [1] } }]);
+    expect(item("a.go", { kind: "file", text: "y" }, "added", writers)?.annotations).toHaveLength(1);
+    expect(item("a.go", { kind: "file", text: "y" }, "unchanged", writers)?.annotations).toEqual([]);
+  });
+
+  it("formats clocks and durations", () => {
+    expect([clock(61000), duration(340), duration(4200), duration(190000)]).toEqual(["1:01", "340ms", "4.2s", "3m10s"]);
+  });
+
+  it("lists text, calls and the turn's end, and picks a call on click", () => {
+    const el = document.createElement("div");
+    const onPick = vi.fn();
+    render(<Timeline steps={steps} selected={1} onPick={onPick} />, el);
+    expect(el.querySelector(".say")?.textContent).toBe("Writing it.");
+    expect(el.querySelector("li.current .tool")?.textContent).toBe("Write");
+    expect(el.querySelector(".end")?.textContent).toBe("end of turn$0.843m10s");
+    expect(el.textContent).toContain("outside the repo");
+    (el.querySelectorAll(".row")[1] as HTMLButtonElement).click();
+    expect(onPick).toHaveBeenCalledWith(steps[2]);
   });
 });

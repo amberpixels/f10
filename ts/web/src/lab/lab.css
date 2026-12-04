@@ -334,3 +334,136 @@ input:focus {
   color: var(--accent);
   font-weight: 600;
 }
+
+/* the timeline */
+
+.timeline {
+  width: 420px;
+  min-width: 280px;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.timeline header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.timeline h2 {
+  font-size: 13px;
+  margin: 0;
+}
+
+.timeline .counts {
+  color: var(--muted);
+}
+
+.timeline ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  flex: 1;
+}
+
+.timeline li.current {
+  background: var(--select);
+}
+
+.timeline li.sub {
+  padding-left: 16px;
+}
+
+.timeline .say {
+  margin: 6px 10px;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+.timeline .end {
+  display: flex;
+  gap: 10px;
+  padding: 4px 10px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.timeline .row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+
+.timeline .row:hover {
+  background: var(--select);
+}
+
+.timeline .n,
+.timeline .at,
+.timeline .dur {
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+.timeline .dur {
+  min-width: 6ch;
+}
+
+.timeline .tool {
+  font-weight: 600;
+}
+
+.timeline .subject {
+  font-family: var(--mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timeline .hint {
+  margin: 0 10px 4px 36px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.timeline .io {
+  padding: 0 10px 8px;
+}
+
+.timeline .io h5 {
+  margin: 6px 0 2px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.timeline .io pre {
+  margin: 0;
+  padding: 6px 8px;
+  max-height: 260px;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: 12px/1.4 var(--mono);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* a mark under the lines a step wrote */
+.mark {
+  margin: 2px 0 2px 8px;
+  padding: 0 8px;
+  font: 12px/1.6 var(--mono);
+  color: var(--accent);
+  background: var(--surface);
+}
