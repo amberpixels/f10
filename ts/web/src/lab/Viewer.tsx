@@ -1,8 +1,9 @@
 import { CodeView, getFiletypeFromFileName, parseDiffFromFile, type CodeViewItem } from "@pierre/diffs";
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { content, type LabFile } from "./api";
+import { content, type FileWriters, type LabFile, type LineRange, type Step } from "./api";
 import { bundledLanguages } from "./langs";
+import { markLabel, marks, type Writers } from "./steps";
 import { viewerThemes } from "./themes";
 
 export type ViewMode = "split" | "unified";
@@ -41,16 +42,25 @@ export function lang(path: string): string {
   return Object.hasOwn(bundledLanguages, ft) ? ft : "text";
 }
 
-function item(path: string, s: Shown): CodeViewItem<undefined> | null {
+/**
+ * item is the view of a file, with a mark on each span the timeline names.
+ * Spans number the after tree, so a diff marks its additions side and a
+ * whole file only when it is the after tree's: an added file.
+ */
+export function item(path: string, s: Shown, status: LabFile["status"], writers?: FileWriters): CodeViewItem<Writers> | null {
   const file = { name: path.split("/").pop()!, lang: lang(path) };
+  const spans = writers?.spans ?? [];
   if (s.kind === "diff") {
     return {
       id: path,
       type: "diff",
       fileDiff: parseDiffFromFile({ ...file, contents: s.before }, { ...file, contents: s.after }),
+      annotations: marks(spans).map((m) => ({ ...m, side: "additions" as const })),
     };
   }
-  if (s.kind === "file") return { id: path, type: "file", file: { ...file, contents: s.text } };
+  if (s.kind === "file") {
+    return { id: path, type: "file", file: { ...file, contents: s.text }, annotations: status === "added" ? marks(spans) : [] };
+  }
   return null;
 }
 
@@ -58,8 +68,13 @@ interface Props {
   run: string;
   file: LabFile;
   mode: ViewMode;
-  /** A line of the after side to scroll to and select. */
-  line?: number;
+  /** Lines of the after side to scroll to and select. */
+  line?: LineRange;
+  /** Who wrote the file's lines, from the timeline. */
+  writers?: FileWriters;
+  steps?: Step[];
+  /** A mark was clicked: show the step that wrote its lines last. */
+  onMark?: (step: number) => void;
 }
 
 /**
@@ -67,10 +82,13 @@ interface Props {
  * highlighted in the system's light or dark theme. Cmd+F inside it is the
  * view's own search, which covers collapsed regions too.
  */
-export function Viewer({ run, file, mode, line }: Props) {
+export function Viewer({ run, file, mode, line, writers, steps, onMark }: Props) {
   const [s, setShown] = useState<Shown | { kind: "error"; message: string }>();
   const ref = useRef<HTMLDivElement>(null);
-  const view = useRef<CodeView<undefined> | undefined>(undefined);
+  const view = useRef<CodeView<Writers> | undefined>(undefined);
+  // the view is built once per file and mode, so its callbacks read these late
+  const late = useRef({ steps, onMark });
+  late.current = { steps, onMark };
 
   useEffect(() => {
     let live = true;
@@ -86,9 +104,9 @@ export function Viewer({ run, file, mode, line }: Props) {
 
   useEffect(() => {
     if (!s || s.kind === "error") return;
-    const it = item(file.path, s);
+    const it = item(file.path, s, file.status, writers);
     if (!it) return;
-    const v = new CodeView<undefined>({
+    const v = new CodeView<Writers>({
       diffStyle: mode,
       themeType: "system",
       theme: viewerThemes,
@@ -96,6 +114,7 @@ export function Viewer({ run, file, mode, line }: Props) {
       // reaches only as the fold, so a view opened at a line starts unfolded
       expandUnchanged: line !== undefined,
       overflow: "scroll",
+      renderAnnotation: (a) => mark(a.metadata.steps, late.current.steps, (n) => late.current.onMark?.(n)),
     });
     v.setup(ref.current!);
     v.setItems([it]);
@@ -105,20 +124,39 @@ export function Viewer({ run, file, mode, line }: Props) {
       v.cleanUp();
       view.current = undefined;
     };
-  }, [s, mode, line !== undefined]);
+  }, [s, mode, line !== undefined, writers]);
 
   useEffect(() => {
     const v = view.current;
     if (!v || !line || !s || s.kind === "error") return;
     // a diff numbers its after side as additions; a whole file has one side
     const side = s.kind === "diff" ? ("additions" as const) : undefined;
-    v.setSelectedLines({ id: file.path, range: { start: line, end: line, side } });
-    v.scrollTo({ type: "line", id: file.path, lineNumber: line, side, align: "center" });
-  }, [s, mode, line]);
+    v.setSelectedLines({ id: file.path, range: { start: line.start, end: line.end, side, endSide: side } });
+    v.scrollTo({ type: "line", id: file.path, lineNumber: line.start, side, align: "center" });
+  }, [s, mode, line?.start, line?.end, writers]);
 
   if (!s) return <p class="note">loading {file.path}…</p>;
   if (s.kind === "error") return <p class="note bad">{s.message}</p>;
   if (s.kind === "binary") return <p class="note">binary file, {s.size} bytes</p>;
   if (s.kind === "missing") return <p class="note">{file.path} is on neither side</p>;
-  return <div class="viewer" ref={ref} />;
+  return (
+    <>
+      {writers?.note && (
+        <p class="note">A shell command or a formatter changed this file too, so some of its changed lines name no step.</p>
+      )}
+      <div class="viewer" ref={ref} />
+    </>
+  );
+}
+
+/** mark is the link under a span: the step that wrote it last, and the rest. */
+function mark(writers: number[], steps: Step[] | undefined, onClick: (n: number) => void): HTMLElement {
+  const { last, text } = markLabel(writers, steps);
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "mark";
+  b.textContent = text;
+  b.title = "Show this step in the timeline";
+  b.addEventListener("click", () => onClick(last));
+  return b;
 }

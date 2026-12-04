@@ -50,3 +50,57 @@ export async function content(run: string, side: "before" | "after", path: strin
 export async function search(run: string, q: string, signal?: AbortSignal): Promise<Matches> {
   return (await get(`${runPath(run)}/search?${new URLSearchParams({ q })}`, signal)).json();
 }
+
+/** LineRange is lines start to end of the after tree, 1-based, inclusive. */
+export interface LineRange {
+  start: number;
+  end: number;
+}
+
+/** A FileRange is lines of one file of the after tree. */
+export interface FileRange extends LineRange {
+  path: string;
+}
+
+/** A Step is a tool call, a block of the agent's text, or a turn's end. */
+export interface Step {
+  n: number;
+  kind: "call" | "text" | "turn";
+  at_ms: number;
+  dur_ms?: number;
+  tool?: string;
+  subject?: string;
+  /** The run path a file tool names. */
+  path?: string;
+  /** The file a file tool names lies outside the run's repo. */
+  outside?: boolean;
+  /** A subagent made the call. */
+  sub?: boolean;
+  error?: boolean;
+  input?: unknown;
+  output?: string;
+  text?: string;
+  cost_usd?: number;
+  /** Where the after tree still holds what this call wrote, file by file. */
+  lines?: FileRange[];
+  /** Every line this call wrote was replaced later. */
+  overwritten?: boolean;
+}
+
+/** A Span is lines written by the same steps, in the order they wrote. */
+export interface Span extends LineRange {
+  steps: number[];
+}
+
+export interface FileWriters {
+  spans: Span[];
+  /** Set when a command the replay cannot follow changed the file too. */
+  note?: string;
+}
+
+export interface Timeline {
+  steps: Step[];
+  files: Record<string, FileWriters>;
+}
+
+export const timeline = async (run: string): Promise<Timeline> => (await get(`${runPath(run)}/steps`)).json();

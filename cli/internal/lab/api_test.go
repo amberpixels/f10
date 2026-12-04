@@ -73,6 +73,13 @@ func TestHandlerJSON(t *testing.T) {
 		}},
 		{"/api/runs/feature/files", &[]File{}, func(v any) bool { return len(*v.(*[]File)) == 10 }},
 		{"/api/runs/feature/transcript", &[]Event{}, func(v any) bool { return len(*v.(*[]Event)) == 2 }},
+		// no call wrote anything, so each changed file says a command did
+		{"/api/runs/feature/steps", &Timeline{}, func(v any) bool {
+			tl := v.(*Timeline)
+
+			return len(tl.Steps) == 1 && tl.Steps[0].Kind == kindTurn &&
+				tl.Files["edited.txt"].Note == outsideNote && tl.Files["same.txt"].Note == ""
+		}},
 		// ab is in edited.txt and resized.txt; x only in the deleted gone.txt
 		{"/api/runs/feature/search?q=AB", &Matches{}, func(v any) bool {
 			m := v.(*Matches)
