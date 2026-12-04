@@ -293,8 +293,8 @@ func (b Backend) PaneExists(ctx context.Context, pane string) (bool, error) {
 }
 
 // scope runs the calls under the session agentctl.WithSession put on ctx,
-// else b's environment, when it has one: a call made for one client runs
-// in that client's session even while another one is the daemon's newest.
+// else b's environment, when it has one. So a call made for one client runs
+// in that client's session, even while another one is the daemon's newest.
 func (b Backend) scope(ctx context.Context) context.Context {
 	if env := agentctl.SessionOf(ctx); env != nil {
 		return shell.WithEnv(ctx, env)

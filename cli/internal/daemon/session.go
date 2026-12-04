@@ -17,7 +17,7 @@ import (
 func sessionPath(dir string) string { return filepath.Join(dir, "session.json") }
 
 // remember keeps env as the session the daemon's own host calls run
-// under, when it comes from inside one; the caller holds mu. The daemon
+// under, when it comes from inside one. The caller holds mu. The daemon
 // outlives the client that spawned it, so the newest session is the one
 // most likely still alive.
 func (s *Server) remember(env []string) {

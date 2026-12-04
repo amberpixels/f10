@@ -14,7 +14,7 @@ import (
 
 // SessionEnv is the environment host calls run under, nil for this
 // process's own. The daemon sets it to the newest local session's, because
-// it outlives the client that spawned it; with none registered, the host is
+// it outlives the client that spawned it. With none registered, the host is
 // unreachable rather than reached through a session that may be gone.
 var SessionEnv func() []string
 
@@ -94,9 +94,9 @@ func (u unreachable) PaneExists(context.Context, string) (bool, error) { return 
 
 func (u unreachable) refuse() error { return noSessionError{agenthost.NotInside()} }
 
-// noSessionError words ErrNoSession with the host's name and unwraps to the
+// noSessionError words ErrNoSession with the host's name. It unwraps to the
 // host's own refusal, so every check for a process outside the host reads
-// it and the start/finish refusal still finds the install url.
+// it, and the start/finish refusal still finds the install url.
 type noSessionError struct{ host error }
 
 func (e noSessionError) Error() string {
@@ -131,7 +131,7 @@ func ReachableAgents(dir string) agentctl.Backend {
 }
 
 // RequireAgents is the check start, forward, drive and finish make before
-// anything else: they run inside the host and nowhere else, with no
+// anything else. They run inside the host and nowhere else, with no
 // fallback by design.
 func RequireAgents() error {
 	err := Agents("").Available()

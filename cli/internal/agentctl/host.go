@@ -37,7 +37,7 @@ const (
 )
 
 // A StatusReporter is a backend that can show a slot's agent blocked on an
-// ask; a host without it loses only that badge.
+// ask. A host without it loses only that badge.
 type StatusReporter interface {
 	ReportStatus(ctx context.Context, slot string, s SlotStatus, message string) error
 }

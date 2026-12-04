@@ -37,7 +37,9 @@ A bug noticed while reading (the explain step's one line) becomes a beat of its 
 
 ## The reader pane
 
-Once the draft is written, run `f10 explain open --wait <draft>` as a background command, because inside an agent host with side panes (Herdr today) it opens a **reader pane** that shows the next beat with no model turn.
+Once the draft is written, run `f10 explain open --wait <draft>` as a background command.
+Inside an agent host with side panes (only Herdr today), the command opens a **reader pane** that shows the next beat with no model turn.
+That pane is why the command runs in the background.
 The pane opens as a split beside the chat, so the chat stays usable while it is open.
 It runs `f10 explain read`, which shows a beat per Enter.
 It sends a question to a fork of this session and rewrites the unread beats from the answer.
