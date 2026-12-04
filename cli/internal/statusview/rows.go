@@ -567,7 +567,7 @@ func drivenTasks(active []drivestore.Live) map[string]bool {
 
 // pullAt reads the request that decides branch the way finish does, and any
 // other selector (a url the ledger kept) as itself.
-func (src *rowSource) pullAt(ctx context.Context, at, branch string) (forge.PR, error) {
+func (src rowSource) pullAt(ctx context.Context, at, branch string) (forge.PR, error) {
 	if at != branch {
 		return src.host.PR(ctx, at)
 	}

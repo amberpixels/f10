@@ -463,6 +463,23 @@ func MergeTree(ctx context.Context, dir, base, head string) (string, error) {
 	return tree, nil
 }
 
+// MergeTreeFrom is MergeTree with an explicit merge base, so only
+// mergeBase..head lands on base; "" is MergeTree's own merge base.
+func MergeTreeFrom(ctx context.Context, dir, mergeBase, base, head string) (string, error) {
+	if mergeBase == "" {
+		return MergeTree(ctx, dir, base, head)
+	}
+
+	out, err := Exec(ctx, dir, "merge-tree", "--write-tree", "--merge-base="+mergeBase, base, head)
+	if err != nil {
+		return "", err
+	}
+
+	tree, _, _ := strings.Cut(out, "\n")
+
+	return tree, nil
+}
+
 // CommitTree writes a commit of tree on parents with a message of one
 // paragraph per part, and returns its sha. No ref moves.
 func CommitTree(ctx context.Context, dir, tree string, parents []string, message ...string) (string, error) {

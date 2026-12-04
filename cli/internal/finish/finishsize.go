@@ -23,13 +23,15 @@ type branchSize struct {
 // measureBranch reads the size before the branch lands, since landing moves
 // the merge base to the tip and the diff reads zero; a PR the host already
 // merged with a merge commit measures from that commit's first parent.
-func measureBranch(ctx context.Context, dir, branch, def string, unpushed bool) (branchSize, bool) {
+func measureBranch(ctx context.Context, dir, branch, def, own string, unpushed bool) (branchSize, bool) {
 	bases := []string{"origin/" + def}
 	if unpushed {
 		bases = []string{def}
 	}
 
-	if after := branchmeta.Out(ctx, dir, branch, branchmeta.AfterBranch); after != "" {
+	if own != "" {
+		bases = []string{own}
+	} else if after := branchmeta.Out(ctx, dir, branch, branchmeta.AfterBranch); after != "" {
 		bases = append([]string{after}, bases...)
 	}
 
@@ -108,8 +110,8 @@ var recordSize = func(ctx context.Context, dir, branch, task string, s branchSiz
 
 // sizeRecorder measures the branch while it still differs from its base and
 // returns what records it, run only once the merge has landed.
-func sizeRecorder(ctx context.Context, in FinishInput, branch, def string, unpushed bool) func() {
-	size, sized := measureBranch(ctx, in.Main, branch, def, unpushed)
+func sizeRecorder(ctx context.Context, in FinishInput, branch, def, own string, unpushed bool) func() {
+	size, sized := measureBranch(ctx, in.Main, branch, def, own, unpushed)
 	if !sized || size.Files == 0 {
 		return func() {}
 	}

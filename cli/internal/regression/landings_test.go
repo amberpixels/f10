@@ -40,8 +40,8 @@ func TestTaskLandings(t *testing.T) {
 		t.Errorf("a task nothing names landed in %q", got)
 	}
 
-	if got := subjects(LandingQuery{Prefix: "GH", IDs: map[string]bool{"GH-2": true},
-		Lines: []string{"Closes #7"}}); len(got) != 1 {
+	byLine := LandingQuery{Prefix: "GH", IDs: map[string]bool{"GH-2": true}, Lines: []string{"Closes #7"}}
+	if got := subjects(byLine); len(got) != 1 {
 		t.Errorf("by closing line = %q, want the merge", got)
 	}
 }

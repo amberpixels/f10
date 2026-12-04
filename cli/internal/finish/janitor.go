@@ -302,7 +302,7 @@ func (j *Sweeper) SweepUnpushed(ctx context.Context, b staleBranch) (time.Time, 
 		return time.Time{}, false
 	case why != "":
 		return time.Time{}, false
-	case !alreadyLanded(ctx, j.In.Main, "refs/heads/"+j.Def, "refs/heads/"+b.Name):
+	case !alreadyLanded(ctx, j.In.Main, "", "refs/heads/"+j.Def, "refs/heads/"+b.Name):
 		return time.Time{}, false
 	}
 

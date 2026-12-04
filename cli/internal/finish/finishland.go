@@ -92,8 +92,13 @@ func landSpike(ctx context.Context, w io.Writer, in FinishInput, d finishDecisio
 }
 
 // landNothing merges nothing and names no merge, so the report never takes
-// the default branch's tip for the task's. What waited on the task is released.
+// the default branch's tip for the task's: a task that landed before names
+// that landing instead. What waited on the task is released.
 func landNothing(ctx context.Context, w io.Writer, in FinishInput, d finishDecision) (landing, error) {
+	if d.landedAt != "" {
+		return landEarlier(ctx, w, in, d)
+	}
+
 	l := landing{ended: "nothing of " + in.Task.ID + " landed"}
 
 	released, err := releaseDependents(ctx, in.Main, d.name, d.def, false)
@@ -118,6 +123,32 @@ func landNothing(ctx context.Context, w io.Writer, in FinishInput, d finishDecis
 	}
 
 	l.notes = append(l.notes, released...)
+
+	return l, nil
+}
+
+// landEarlier ends an empty attempt at a task that already landed: it names
+// that landing, and says whether its commit closes the task once the default
+// branch reaches origin or the tracker must.
+func landEarlier(ctx context.Context, w io.Writer, in FinishInput, d finishDecision) (landing, error) {
+	l := landing{ended: in.Task.ID + " landed before, at " + gitx.ShortSHA(d.landedAt)}
+
+	released, err := releaseDependents(ctx, in.Main, d.name, d.def, true)
+	if err != nil {
+		return l, err
+	}
+
+	l.rows = []render.Fact{render.TaskFact(ctx, w, in.Main, in.Task.Label()), {Label: "landed", Value: d.landedAt}}
+	l.notes = []string{fmt.Sprintf("%s adds nothing past %s's earlier landing in %s: nothing merged",
+		d.name, in.Task.ID, d.def)}
+
+	note := unclosedNote(in)
+	if closing := closingLines(in); closing != "" && strings.Contains(
+		gitx.Out(ctx, in.Main, "log", "--format=%B", "refs/remotes/origin/"+d.def+"..refs/heads/"+d.def), closing) {
+		note = closesOnPush(in, d.def)
+	}
+
+	l.notes = append(append(l.notes, note), released...)
 
 	return l, nil
 }
@@ -163,14 +194,14 @@ func landMerge(ctx context.Context, w io.Writer, in FinishInput, d finishDecisio
 		),
 	}
 
-	recordLanded := sizeRecorder(ctx, in, name, def, unpushed)
+	recordLanded := sizeRecorder(ctx, in, name, def, d.own, unpushed)
 
 	if unpushed {
 		l.ended = name + " merged into " + def
 
 		in.step("merging " + name + " into " + def)
 
-		if sha, notes, err = landUnpushed(ctx, in, name, def); err != nil {
+		if sha, notes, err = landUnpushed(ctx, in, name, def, d.own); err != nil {
 			return landing{}, err
 		}
 	} else {
