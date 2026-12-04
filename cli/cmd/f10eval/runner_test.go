@@ -1,6 +1,9 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -202,5 +205,53 @@ func TestCheckOutRefusesAMixedSet(t *testing.T) {
 
 	if err := checkOut(dir, options{repeat: 1}, s); err != nil {
 		t.Errorf("the release dir refused: %v", err)
+	}
+}
+
+// -open starts lab on a set written whole, failed runs included, and keeps
+// the set's error. An interrupted set, one that failed to write, or no -open
+// starts nothing.
+func TestOpenSet(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	calls := filepath.Join(dir, "calls")
+	f10 := filepath.Join(dir, "f10")
+
+	script := "#!/bin/sh\necho \"$@\" >> " + calls + "\n"
+	if err := os.WriteFile(f10, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	cancelled, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	failed := runsFailedError{1, 2}
+	written := errors.New("report: disk full")
+
+	for _, c := range []struct {
+		name   string
+		ctx    context.Context
+		open   bool
+		setErr error
+		opens  bool
+	}{
+		{"clean set", t.Context(), true, nil, true},
+		{"set with a failed run", t.Context(), true, failed, true},
+		{"no -open", t.Context(), false, nil, false},
+		{"interrupted", cancelled, true, nil, false},
+		{"not written", t.Context(), true, written, false},
+	} {
+		_ = os.Remove(calls)
+
+		err := openSet(c.ctx, c.open, f10, "/sets/0.1", c.setErr)
+		if !errors.Is(err, c.setErr) || (c.setErr == nil && err != nil) {
+			t.Errorf("%s: err = %v, want the set's own %v", c.name, err, c.setErr)
+		}
+
+		got, _ := os.ReadFile(calls)
+		if want := map[bool]string{true: "lab /sets/0.1\n", false: ""}[c.opens]; string(got) != want {
+			t.Errorf("%s: f10 ran %q, want %q", c.name, got, want)
+		}
 	}
 }

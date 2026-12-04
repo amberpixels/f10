@@ -312,7 +312,7 @@ func armsMain(ctx context.Context, w io.Writer, root string, args []string) erro
 
 	err = execute(ctx, root, o, out, b, plan, func(reps []Report) { writeArmsTable(w, newStyles(w), reps, s.Mutants) })
 
-	return err
+	return openSet(ctx, o.open, b.f10, out, err)
 }
 
 // armProfile is the one profile arms run on: -agent, else the scenario's

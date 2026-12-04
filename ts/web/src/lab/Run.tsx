@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 
 import { href, navigate, onLink, route } from "../router";
-import { files as loadFiles, timeline as loadTimeline, type LabFile, type LineRange, type Step, type Timeline as Steps } from "./api";
+import {
+  files as loadFiles,
+  timeline as loadTimeline,
+  type LabFile,
+  type LineRange,
+  type RunInfo,
+  type Step,
+  type Timeline as Steps,
+} from "./api";
 import { isPaletteKey, Palette } from "./Palette";
 import { Search } from "./Search";
 import { formatLines, opens, parseLines } from "./steps";
@@ -37,7 +45,7 @@ export function stepHref(run: string, s: Step, mode: ViewMode, file?: string, li
 }
 
 /** Run is one run: its tree, the open file, and the palette and search over them. */
-export function Run({ run, back }: { run: string; back: boolean }) {
+export function Run({ run, info, back }: { run: string; info?: RunInfo; back: boolean }) {
   const q = route.value.q;
   const path = q.get("file") ?? undefined;
   const mode: ViewMode = q.get("view") === "unified" ? "unified" : "split";
@@ -85,8 +93,9 @@ export function Run({ run, back }: { run: string; back: boolean }) {
     <div class="run" onClick={onLink}>
       <header class="bar">
         {back && <a href="/">runs</a>}
-        <h1>{run}</h1>
+        <h1>{info?.title || run}</h1>
         <span class="counts">{counts(files)}</span>
+        <About info={info} />
         <span class="grow" />
         <button type="button" onClick={() => setSearching((v) => !v)} title="Search the files (⇧⌘F)">
           search
@@ -155,6 +164,30 @@ export function Run({ run, back }: { run: string; back: boolean }) {
         />
       )}
     </div>
+  );
+}
+
+/** About is what the source says of the run beside its files: the change's branch, base and PR, and its note. */
+function About({ info }: { info?: RunInfo }) {
+  const s = info?.summary ?? {};
+  const text = (k: string) => (typeof s[k] === "string" ? (s[k] as string) : undefined);
+  const branch = text("branch");
+  const base = text("base");
+  const pr = text("pr");
+  return (
+    <>
+      {branch && base && (
+        <span class="counts">
+          {base} ← {branch}
+        </span>
+      )}
+      {pr && (
+        <a href={pr} target="_blank" rel="noreferrer">
+          PR
+        </a>
+      )}
+      {info?.note && <span class="note">{info.note}</span>}
+    </>
   );
 }
 
