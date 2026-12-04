@@ -27,10 +27,12 @@ func settleTracker(ctx context.Context, in FinishInput, d finishDecision) []stri
 		viaPR = true
 
 		if in.HostCloses {
-			// settleRiders already closed the chosen riders the body left open,
-			// and the lead's keyword closes it only on the default branch
+			// settleRiders already settled the riders. The lead's keyword closes
+			// it only on the default branch, so it is closed here only when the
+			// keyword is there and the PR merged elsewhere: a body with none says
+			// the PR delivers part of the task (Part of #n), which stays open
 			lead := members[:1]
-			if (d.pull.Base == "" || d.pull.Base == d.def) && len(bodyCloses(d.pull.Body, lead)) > 0 {
+			if d.pull.Base == "" || d.pull.Base == d.def || len(bodyCloses(d.pull.Body, lead)) == 0 {
 				return nil
 			}
 
@@ -44,9 +46,15 @@ func settleTracker(ctx context.Context, in FinishInput, d finishDecision) []stri
 		}
 	case landingNothing:
 		// a task that never landed is not finished work, and landNothing names
-		// what stays open; an earlier landing's closing line is landEarlier's
+		// what stays open; an earlier landing's closing line is landEarlier's.
+		// That landing may have delivered only part of the task, so on the host
+		// the issue is named to close, never closed here
 		if d.landedAt == "" || (in.HostCloses && landedClosing(ctx, in, d)) {
 			return nil
+		}
+
+		if in.HostCloses {
+			return []string{"no PR closes " + strings.Join(refIDs(members), ", ") + ": close it on the tracker"}
 		}
 	case landingSpike:
 	default:

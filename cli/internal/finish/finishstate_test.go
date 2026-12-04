@@ -271,10 +271,22 @@ func TestSettleTracker(t *testing.T) {
 			nothingTo: true,
 		},
 		{
-			name:   "the host, a body with no keyword",
+			name:      "the host, a PR delivering part of the task",
+			in:        FinishInput{Task: testkit.Gh1, HostCloses: true, CloseTask: closeTask},
+			d:         finishDecision{kind: landingPull, def: "main", pull: forge.PR{Body: "Part of #1", Base: "main"}},
+			nothingTo: true,
+		},
+		{
+			name:   "the host, a keyword merged into another branch",
 			in:     FinishInput{Task: testkit.Gh1, HostCloses: true, CloseTask: closeTask},
-			d:      finishDecision{kind: landingPull, def: "main", pull: forge.PR{Body: "", Base: "main"}},
+			d:      finishDecision{kind: landingPull, def: "main", pull: forge.PR{Body: "Closes #1", Base: "GH-0/x"}},
 			closed: []string{"GH-1"},
+		},
+		{
+			name: "the host, an empty attempt of a landed task",
+			in:   FinishInput{Task: testkit.Gh1, HostCloses: true, CloseTask: closeTask, Main: t.TempDir()},
+			d:    finishDecision{kind: landingNothing, landedAt: "sq1", def: "main"},
+			note: "no PR closes GH-1: close it on the tracker",
 		},
 		{
 			name:   "the host, a spike",

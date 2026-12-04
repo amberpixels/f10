@@ -572,8 +572,10 @@ There finish merges as usual, brings the default branch up to the merge, switche
    So is a branch with an upstream origin lacks (a request the host merged may no longer be listed by branch), and `--local`, which merges nothing.
    **The tracker.**
    After every outcome that ends the task's work (a merge, a local landing, an earlier landing, a spike's close), finish closes on the tracker what nothing else closed.
-   On the host's issues that is the lead when the PR's body carries no closing keyword for it or the PR merged into another branch, and a spike; a local landing's closing line closes it once the default branch reaches origin.
+   On the host's issues that is the lead when the PR's body closes it but the PR merged into another branch, where the keyword does not fire, and a spike; a local landing's closing line closes it once the default branch reaches origin.
+   A body with no closing keyword for the lead (`Part of #n`) delivers part of the task, so the issue stays open, and an empty attempt of a task that landed before names the issue to close rather than closing it, because that landing may have been partial.
    On a tracker with `tracker.status.finished` declared, each member closed with the change is set to that word.
+   Such a tracker cannot say a PR delivered only part of the task, so a task shipped in several PRs gets the word at its first finish.
    Otherwise one note names every member the tracker does not state closed.
    A PR left open, a discarded branch and a task that never landed close nothing.
 3. **The merge method** comes from `project.md → Hosting & PR` when it carries `merge method: squash` (or `merge`, `rebase`, in any case).
