@@ -50,12 +50,13 @@ type Scenario struct {
 	History      []HistoryCommit   `json:"history"`
 	Reviews      []SeedReview      `json:"reviews"`
 	HistoryCites []string          `json:"history_cites"`
-	Rubric       *Rubric           `json:"rubric"`       // what the rubric check grades, and against which lines
-	Captured     *Captured         `json:"captured"`     // the shape of the tasks a capture run creates
-	WantVerdict  string            `json:"want_verdict"` // the verdict a judge run must reach, else any of the four
-	WantBlind    bool              `json:"want_blind"`   // the newest verdict file must say blind: yes
-	Arms         *Arms             `json:"arms"`         // the plain prompts `f10eval arms` runs beside the f10 one
-	Mutants      map[string]Mutant `json:"-"`            // from mutants.json beside scenario.json
+	Rubric       *Rubric           `json:"rubric"`        // what the rubric check grades, and against which lines
+	Captured     *Captured         `json:"captured"`      // the shape of the tasks a capture run creates
+	WantVerdict  string            `json:"want_verdict"`  // the verdict a judge run must reach, else any of the four
+	WantVerdicts []string          `json:"want_verdicts"` // verdicts any one of which passes, where more than one is right
+	WantBlind    bool              `json:"want_blind"`    // the newest verdict file must say blind: yes
+	Arms         *Arms             `json:"arms"`          // the plain prompts `f10eval arms` runs beside the f10 one
+	Mutants      map[string]Mutant `json:"-"`             // from mutants.json beside scenario.json
 
 	arm   string   // the arm this run is, "" outside `f10eval arms`
 	env   []string // the run's environment, so a check that runs f10 reads the run's state
@@ -502,6 +503,10 @@ func (s Scenario) checkFields() error {
 		return errors.New("the captured check and the captured field come together")
 	case s.WantVerdict != "" && !slices.Contains(verdicts, s.WantVerdict):
 		return fmt.Errorf("want_verdict %q is none of the four verdicts", s.WantVerdict)
+	case s.WantVerdict != "" && len(s.WantVerdicts) > 0:
+		return errors.New("both want_verdict and want_verdicts")
+	case slices.ContainsFunc(s.WantVerdicts, func(v string) bool { return !slices.Contains(verdicts, v) }):
+		return fmt.Errorf("want_verdicts %q holds one that is none of the four verdicts", s.WantVerdicts)
 	case s.WantBlind && !slices.Contains(s.Checks, "verdict"):
 		return errors.New("want_blind without the verdict check, which reads it")
 	}

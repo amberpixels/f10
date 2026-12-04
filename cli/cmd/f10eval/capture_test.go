@@ -143,6 +143,16 @@ func TestWantVerdict(t *testing.T) {
 		t.Errorf("the newest verdict was not file 10: %+v", c)
 	}
 
+	either := Scenario{Task: "T-1", WantVerdicts: []string{"rethink", "proceed"}}
+	if c := checkVerdict(t.Context(), dir, either); !c.Pass {
+		t.Errorf("a verdict in want_verdicts failed: %+v", c)
+	}
+
+	c = checkVerdict(t.Context(), dir, Scenario{Task: "T-1", WantVerdicts: []string{"rethink", "stop"}})
+	if c.Pass || !strings.Contains(c.Detail, "want one of") {
+		t.Errorf("a verdict outside want_verdicts passed: %+v", c)
+	}
+
 	c = checkVerdict(t.Context(), dir, Scenario{Task: "T-1", WantBlind: true})
 	if c.Pass || !strings.Contains(c.Detail, "not blind") {
 		t.Errorf("an inline verdict passed want_blind: %+v", c)
@@ -175,6 +185,8 @@ func TestLoadScenariosRefusesContradictions(t *testing.T) {
 		"a verdict":            {`{"checks":["verdict"],"want_verdict":"rethink"}`, ""},
 		"no such verdict":      {`{"checks":["verdict"],"want_verdict":"maybe"}`, "none of the four verdicts"},
 		"blind, no check":      {`{"want_blind":true}`, "without the verdict check"},
+		"verdict and verdicts": {`{"want_verdict":"stop","want_verdicts":["stop"]}`, "both want_verdict and want_verdicts"},
+		"no such verdicts":     {`{"want_verdicts":["stop","maybe"]}`, "none of the four verdicts"},
 	} {
 		dir := t.TempDir()
 		if err := os.MkdirAll(filepath.Join(dir, "s"), 0o750); err != nil {

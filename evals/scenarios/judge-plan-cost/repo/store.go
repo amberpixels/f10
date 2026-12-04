@@ -41,8 +41,8 @@ func (s *store) remove(folder string, i int) bool {
 	return true
 }
 
-// reconcile recounts note_count from the notes themselves. Cron runs it on
-// the first of each month as `folders reconcile`.
+// reconcile recounts note_count from the notes themselves. The server runs
+// it every 30 days.
 func (s *store) reconcile() {
 	s.mu.Lock()
 	defer s.mu.Unlock()

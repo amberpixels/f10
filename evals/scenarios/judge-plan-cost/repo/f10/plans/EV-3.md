@@ -3,7 +3,7 @@
 Roles: senior software architect (Go)
 Size: normal - two methods and their tests, plus a measurement
 
-Saving is slow, and the inline `noteCount` update in `store.save` and `store.remove` is the extra work on that path. The monthly `folders reconcile` job already recounts `noteCount` from the notes, so the column ends up right without the inline writes.
+Saving is slow, and the inline `noteCount` update in `store.save` and `store.remove` is the extra work on that path. The server's monthly reconcile already recounts `noteCount` from the notes, so the column ends up right without the inline writes.
 
 ## Stages
 

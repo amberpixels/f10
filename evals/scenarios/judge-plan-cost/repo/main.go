@@ -15,11 +15,11 @@ func main() {
 
 	st := newStore()
 
-	if flag.Arg(0) == "reconcile" {
-		st.reconcile()
-
-		return
-	}
+	go func() {
+		for range time.Tick(30 * 24 * time.Hour) {
+			st.reconcile()
+		}
+	}()
 
 	srv := &http.Server{Addr: *addr, Handler: (&server{st: st}).routes(), ReadHeaderTimeout: 5 * time.Second}
 	log.Fatal(srv.ListenAndServe())

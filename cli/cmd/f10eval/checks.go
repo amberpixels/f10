@@ -299,6 +299,10 @@ func checkVerdict(_ context.Context, dir string, s Scenario) Check {
 		problems = append(problems, fmt.Sprintf("verdict %q, want %q", last, s.WantVerdict))
 	}
 
+	if len(s.WantVerdicts) > 0 && !slices.Contains(s.WantVerdicts, last) {
+		problems = append(problems, fmt.Sprintf("verdict %q, want one of %q", last, s.WantVerdicts))
+	}
+
 	if s.WantBlind && !lastBlind {
 		problems = append(problems, "the newest verdict is not blind: yes")
 	}
