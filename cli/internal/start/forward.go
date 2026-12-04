@@ -118,11 +118,9 @@ func Forward(ctx context.Context, in ForwardInput) (Forwarded, error) {
 	return Forwarded{Workspace: ws.ID, Sent: text, Note: note}, nil
 }
 
-// forwardReady refuses an agent with a dialog open, whose answer the typed
-// text's Enter would be. The hooks' record decides first: a turn that ended
-// takes text with no screen read, so a menu opened after it, which no hook
-// reports, is not seen. A dialog record is checked on screen, because a
-// dialog dismissed with Esc fires no hook to close it.
+// forwardReady refuses an agent with a dialog open, since the text's Enter
+// would answer it. A recorded turn end sends unseen, so a later menu is missed.
+// A dialog record is checked on screen, because Esc closes it with no hook.
 func forwardReady(ctx context.Context, in ForwardInput, ws *agentctl.Workspace, agent, path, stalled string) error {
 	wait, hooked, err := runningWait(in.stall(), path)
 	if err != nil {

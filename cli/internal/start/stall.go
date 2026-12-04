@@ -21,8 +21,7 @@ type StallCheck struct {
 
 // RefuseStalled stops a drive's prompt to an agent idle while its run says
 // running: it may sit on a permission dialog, and a new skill prompt typed
-// there could answer it. Forward reads the hook records and the screen
-// instead (forwardReady).
+// there could answer it. Forward checks for the dialog instead (forwardReady).
 func RefuseStalled(in StallCheck, ws *agentctl.Workspace, agent, root string) error {
 	if ws.Status != agentctl.StatusIdle {
 		return nil
@@ -76,9 +75,9 @@ func landing(in StallCheck, ws *agentctl.Workspace, root string) (string, string
 	return "", "", nil
 }
 
-// runningWait is the wait the hooks hold open for root's running runs: a
-// dialog on any of them before a turn, since typed text would answer it;
-// false when no running run's session has one, as without the plugin.
+// runningWait is the wait the hooks hold open for root's running runs.
+// A dialog on any of them wins over a turn, since typed text would answer it.
+// It is false when no running run's session has one, as without the plugin.
 func runningWait(in StallCheck, root string) (state.Wait, bool, error) {
 	runs, err := liveRuns(in, root)
 	if err != nil {
