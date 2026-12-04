@@ -165,8 +165,11 @@ func listArtifacts(root storage.Root, task string) []artifactFile {
 		name := filepath.ToSlash(rel)
 		title := name
 
-		if name == "report.html" {
+		switch name {
+		case storage.DemoHTML:
 			title = "Demo report"
+		case storage.DemoURL:
+			title = "Demo report (published url)"
 		}
 
 		add(f10v1.ArtifactKind_ARTIFACT_KIND_DEMO, name, title, p)

@@ -2,7 +2,9 @@
 
 Input: a shipment (the task, its plan, the diff), usually an open PR or a branch.
 Output: **what the change does**, in plain words, and a **demo script** that confirms it.
-When the script is executed, the output also holds the evidence: screenshots and a `report.html` under `<storage root>/demo/<TASK-ID>/`.
+When the script is executed, the output also holds the evidence under `<storage root>/demo/<TASK-ID>/`.
+The evidence is the screenshots and the report.
+The report is a local `report.html`, the published page's url in `report.url`, or both.
 Context: the `demo` overlay (`.f10/instructions/demo.md`), which says how to launch, seed and drive the app.
 There is no inferred default executor, so point 4 asks for an overlay when there is none.
 
@@ -89,9 +91,9 @@ A static report also carries the script and the live url.
     4. what the run created and left behind
     5. the script
 
-    When the run wrote a report file, close with `f10 demo open <TASK-ID>`.
+    When the run wrote `report.html` or `report.url`, close with `f10 demo open <TASK-ID>`.
 
-    On disk, write `report.html` in the evidence directory, in **both** modes.
+    Write the page as `report.html` in the evidence directory, in both modes, static and hands-on.
     Its header links the task and the PR, and it opens with what changed.
     Run `f10 refs link <report.html>` once the page is written, before it is published, so every task id's first mention is a link.
     A static report puts each shot under its claim, with before and after side by side.
@@ -105,6 +107,12 @@ A static report also carries the script and the live url.
     A published page carries **no f10 traces**, whatever the project's visibility (`conventions/context.md`).
     Upload the screenshots with the page, and use the urls the host returns.
     Nothing goes to the PR or the tracker.
+
+    **What stays on disk** follows the same choice.
+    A published page's url is written, on one line, to `report.url` in the evidence directory, so `f10 demo open` can find the page later.
+    A "published only" run deletes `report.html` once the page is up, because no local copy is kept.
+    A "local only" run deletes any `report.url`.
+    Each run removes the form it did not write, because `f10 demo open` opens the local page first, and a page left from an earlier run would shadow the newer one.
 
 **On failure:** if the app will not start, or the needed state cannot be reached, stop and report, and say whether setup created anything.
 A script that ran while the feature failed to appear is **not** a failure.

@@ -149,3 +149,45 @@ func TestUserDirHonoursTheOverride(t *testing.T) {
 		t.Errorf("UserFilesDir = %s, %v", got, err)
 	}
 }
+
+// The demo report is the local page, else the published url, else nothing;
+// a url file holding anything but an http(s) url counts as nothing.
+func TestDemoReport(t *testing.T) {
+	root := Root(t.TempDir())
+	dir := root.Demo("GH-1")
+
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	check := func(want string) {
+		t.Helper()
+
+		if got := root.DemoReport("GH-1"); got != want {
+			t.Errorf("DemoReport = %q, want %q", got, want)
+		}
+	}
+
+	check("")
+
+	for _, junk := range []string{" \n", "file:///etc/passwd\n", "not a url\n"} {
+		if err := os.WriteFile(filepath.Join(dir, DemoURL), []byte(junk), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		check("")
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, DemoURL), []byte("https://example.test/p\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	check("https://example.test/p")
+
+	page := filepath.Join(dir, DemoHTML)
+	if err := os.WriteFile(page, []byte("<html></html>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	check(page)
+}

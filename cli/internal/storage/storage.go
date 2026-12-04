@@ -4,6 +4,7 @@ package storage
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -122,6 +123,34 @@ func (r Root) Images(id string) string { return r.join(images, id) }
 
 // Demo is the task's demo dir.
 func (r Root) Demo(id string) string { return r.join(demo, id) }
+
+// The demo report's two forms: the local page, and the url of a page
+// published with no local copy kept.
+const (
+	DemoHTML = "report.html"
+	DemoURL  = "report.url"
+)
+
+// DemoReport is the local page, else the http(s) url in report.url, else "".
+// The page wins because it opens without a sign-in; a demo run deletes the
+// form it did not write. Only http(s) passes, since the OS opener takes it as is.
+func (r Root) DemoReport(id string) string {
+	if path := filepath.Join(r.Demo(id), DemoHTML); fsx.Exists(path) {
+		return path
+	}
+
+	raw, err := os.ReadFile(filepath.Join(r.Demo(id), DemoURL))
+	if err != nil {
+		return ""
+	}
+
+	u, err := url.Parse(strings.TrimSpace(string(raw)))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return ""
+	}
+
+	return u.String()
+}
 
 // Instructions is the project's instructions layer at this root.
 func (r Root) Instructions() string { return r.join("instructions") }
