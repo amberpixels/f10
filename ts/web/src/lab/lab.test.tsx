@@ -4,14 +4,15 @@ import { describe, expect, it, vi } from "vitest";
 import { navigate, route } from "../router";
 import { parts, rank } from "./fuzzy";
 import { isPaletteKey, Palette } from "./Palette";
-import type { Step } from "./api";
+import type { ComparedFile, Status, Step } from "./api";
 import { fileHref, stepHref } from "./Run";
-import { Runs } from "./Runs";
+import { againstSides, compareHref, inTrees, touchMark, treeFiles } from "./Compare";
+import { pairProblem, pick, Runs } from "./Runs";
 import { byFile } from "./Search";
 import { statusEntries } from "./Tree";
 import { clock, duration, markLabel, marks, parseLines } from "./steps";
 import { Timeline } from "./Timeline";
-import { isBinary, item, lang, shown } from "./Viewer";
+import { isBinary, item, lang, runSides, shown } from "./Viewer";
 
 const paths = [
   "cli/internal/lab/api.go",
@@ -230,5 +231,90 @@ describe("timeline", () => {
     expect(el.textContent).toContain("outside the repo");
     (el.querySelectorAll(".row")[1] as HTMLButtonElement).click();
     expect(onPick).toHaveBeenCalledWith(steps[2]);
+  });
+});
+
+describe("compare", () => {
+  const run = (id: string, summary?: Record<string, unknown>) => ({ id, title: id, summary });
+  const cf = (a: Status, b: Status, same = false): ComparedFile => ({ path: "p", a, b, same });
+
+  it("keeps two picks, replacing the oldest, and lets a pick go", () => {
+    expect(pick(pick(pick([], "a"), "b"), "c")).toEqual(["b", "c"]);
+    expect(pick(["a", "b"], "a")).toEqual(["b"]);
+  });
+
+  it("refuses runs of different scenarios or arms, and leaves an unnamed scenario to the server", () => {
+    expect(pairProblem(run("x", { scenario: "s" }), run("y", { scenario: "t" }))).toBe("different scenarios");
+    expect(pairProblem(run("x", { scenario: "s", arm: "raw" }), run("y", { scenario: "s", arm: "f10" }))).toBe(
+      "different arms",
+    );
+    expect(pairProblem(run("x", { scenario: "s" }), run("y"))).toBeUndefined();
+    expect(pairProblem(run("x", { scenario: "s", agent: "opus:high" }), run("y", { scenario: "s" }))).toBeUndefined();
+  });
+
+  it("offers the compare link once two comparable runs are picked", async () => {
+    // a checkbox fires change only when it is in the document
+    const el = document.body.appendChild(document.createElement("div"));
+    render(<Runs runs={[run("hi", { scenario: "s" }), run("mid", { scenario: "s" }), run("other", { scenario: "o" })]} />, el);
+    const boxes = [...el.querySelectorAll<HTMLInputElement>("input[type=checkbox]")];
+    const click = async (i: number) => {
+      boxes[i].click();
+      await new Promise((r) => setTimeout(r, 20));
+    };
+    await click(0);
+    await click(2);
+    expect(el.querySelector(".pair button")?.textContent).toBe("compare: different scenarios");
+    await click(2);
+    await click(1);
+    expect(el.querySelector(".pair a")?.getAttribute("href")).toBe("/?run=hi&vs=mid");
+    el.remove();
+  });
+
+  it("marks which run touched a file, and = when both left it the same", () => {
+    expect(touchMark(cf("unchanged", "unchanged", true))).toBeNull();
+    expect(touchMark(cf("modified", "unchanged"))?.text).toBe("A");
+    expect(touchMark(cf("unchanged", "added"))?.text).toBe("B");
+    expect(touchMark(cf("modified", "modified", true))?.text).toBe("AB=");
+    expect(touchMark(cf("modified", "deleted"))).toMatchObject({ text: "AB", title: "A modified, B deleted" });
+  });
+
+  it("gives the tree a status only where both runs agree on one", () => {
+    expect(treeFiles([{ ...cf("added", "added"), path: "x" }, { ...cf("modified", "deleted"), path: "y" }])).toEqual([
+      { path: "x", status: "added", link: undefined },
+      { path: "y", status: "unchanged", link: undefined },
+    ]);
+  });
+
+  it("puts the pair, the file and the view in the address", () => {
+    navigate(compareHref("hi", "mid", "a.go", "after", "unified"));
+    const q = route.value.q;
+    expect([q.get("run"), q.get("vs"), q.get("file"), q.get("cmp"), q.get("view")]).toEqual([
+      "hi",
+      "mid",
+      "a.go",
+      "after",
+      "unified",
+    ]);
+    expect(compareHref("hi", "mid", "a.go")).toBe("/?run=hi&vs=mid&file=a.go");
+  });
+
+  it("reads each run's own trees, and nothing for a file only the other run added", () => {
+    expect(runSides("a", "unchanged")).toEqual({ before: { run: "a", side: "before" }, after: { run: "a", side: "after" } });
+    expect(runSides("a", "added").before).toBeNull();
+    expect(runSides("a", "deleted").after).toBeNull();
+    expect(inTrees("unchanged", "added")).toBe(false);
+    expect(inTrees("unchanged", "modified")).toBe(true);
+    expect(inTrees("added", "unchanged")).toBe(true);
+  });
+
+  it("diffs A's result against B's, an after tree without the file reading as empty", () => {
+    expect(againstSides("a", "b", cf("modified", "modified"))).toEqual({
+      sides: { before: { run: "a", side: "after" }, after: { run: "b", side: "after" } },
+      status: "modified",
+    });
+    expect(againstSides("a", "b", cf("unchanged", "added"))).toMatchObject({ status: "added", sides: { before: null } });
+    expect(againstSides("a", "b", cf("deleted", "unchanged"))).toMatchObject({ status: "added", sides: { before: null } });
+    expect(againstSides("a", "b", cf("added", "unchanged"))).toMatchObject({ status: "deleted", sides: { after: null } });
+    expect(againstSides("a", "b", cf("modified", "unchanged")).status).toBe("modified");
   });
 });

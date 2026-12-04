@@ -16,13 +16,15 @@ const searchLimit = 500
 // Handler serves src under /api/ as JSON, for the lab UI. A file's path
 // rides in the query, so any path reaches Content as the tree spells it.
 func Handler(src Source) http.Handler {
-	h := &handler{src: src, files: map[string][]File{}, steps: map[string]Timeline{}}
+	h := &handler{src: src, files: map[string][]File{}, steps: map[string]Timeline{}, pairs: map[[2]string]Comparison{}}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/runs", func(w http.ResponseWriter, r *http.Request) {
 		runs, err := src.Runs(r.Context())
 		reply(w, runs, err)
 	})
+
+	mux.HandleFunc("GET /api/compare", h.compare)
 
 	mux.HandleFunc("GET /api/runs/{run}", h.withRun(func(w http.ResponseWriter, r *http.Request, run Run) {
 		inputs, err := run.Inputs(r.Context())
@@ -89,14 +91,59 @@ func Handler(src Source) http.Handler {
 	return mux
 }
 
-// handler keeps each run's file list and timeline once read, because the
-// UI asks for both on each view. A list compares every same-sized file of
-// both trees, and a timeline replays every write.
+// handler keeps each run's file list and timeline, and each pair's
+// comparison, once read, because the UI asks for them on each view. A list
+// compares every same-sized file of both trees, a timeline replays every
+// write, and a comparison reads both before trees.
 type handler struct {
 	src   Source
 	mu    sync.Mutex
 	files map[string][]File
 	steps map[string]Timeline
+	pairs map[[2]string]Comparison
+}
+
+// compare answers /api/compare?a=<run>&b=<run>: two runs of one before tree,
+// path by path, or a 409 when their before trees differ.
+func (h *handler) compare(w http.ResponseWriter, r *http.Request) {
+	ids := [2]string{r.URL.Query().Get("a"), r.URL.Query().Get("b")}
+	if ids[0] == "" || ids[1] == "" || ids[0] == ids[1] {
+		http.Error(w, "a and b are two different runs", http.StatusBadRequest)
+
+		return
+	}
+
+	h.mu.Lock()
+	c, ok := h.pairs[ids]
+	h.mu.Unlock()
+
+	if ok {
+		reply(w, c, nil)
+
+		return
+	}
+
+	var runs [2]Run
+
+	for i, id := range ids {
+		run, err := h.src.Open(r.Context(), id)
+		if err != nil {
+			fail(w, err)
+
+			return
+		}
+
+		runs[i] = h.cached(r, run)
+	}
+
+	c, err := Compare(r.Context(), runs[0], runs[1])
+	if err == nil {
+		h.mu.Lock()
+		h.pairs[ids] = c
+		h.mu.Unlock()
+	}
+
+	reply(w, c, err)
 }
 
 func (h *handler) stepsOf(r *http.Request, run Run) (Timeline, error) {
@@ -202,11 +249,16 @@ func raw(w http.ResponseWriter, contentType string, body []byte, err error) {
 	_, _ = w.Write(body) //nolint:gosec // served as octet-stream or plain text with nosniff, never rendered as HTML
 }
 
-// fail is a 404 for a run or file that is not there, else a 500.
+// fail is a 404 for a run or file that is not there, a 409 for two runs
+// that cannot be compared, else a 500.
 func fail(w http.ResponseWriter, err error) {
 	code := http.StatusInternalServerError
-	if errors.Is(err, fs.ErrNotExist) {
+
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
 		code = http.StatusNotFound
+	case errors.Is(err, ErrNotComparable):
+		code = http.StatusConflict
 	}
 
 	http.Error(w, err.Error(), code)

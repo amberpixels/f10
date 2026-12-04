@@ -104,3 +104,26 @@ export interface Timeline {
 }
 
 export const timeline = async (run: string): Promise<Timeline> => (await get(`${runPath(run)}/steps`)).json();
+
+/** A ComparedFile is one path of either compared run, with its status in each. */
+export interface ComparedFile {
+  path: string;
+  a: Status;
+  b: Status;
+  /** The two after trees hold the same thing at this path. */
+  same: boolean;
+  link?: boolean;
+}
+
+export interface Comparison {
+  a: RunInfo;
+  b: RunInfo;
+  files: ComparedFile[];
+}
+
+/** compare lines up two runs of one before tree; the server refuses any other pair with its reason. */
+export async function compare(a: string, b: string): Promise<Comparison> {
+  const r = await fetch(`/api/compare?${new URLSearchParams({ a, b })}`);
+  if (!r.ok) throw new Error((await r.text()).trim() || `${r.status}`);
+  return r.json();
+}
