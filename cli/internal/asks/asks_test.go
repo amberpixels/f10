@@ -294,11 +294,57 @@ func TestRaiseEchoOfAnsweredAsk(t *testing.T) {
 		t.Errorf("the drive cannot take the answer up: %+v", untaken)
 	}
 
-	again := sample("/r")
-	again.AskedAt = asked.Add(5 * time.Minute)
+	// once the drive acted on the answer, a run still on the same ask asks
+	// the user again, and the answer the drive took stays taken
+	if err := Update(dir, a.Key(), func(x *Ask) { x.TakenAt = asked.Add(4 * time.Minute) }); err != nil {
+		t.Fatal(err)
+	}
 
-	if _, fresh, _ := Raise(dir, again, asked.Add(5*time.Minute)); !fresh {
+	if _, fresh, _ := Raise(dir, echo, asked.Add(4*time.Minute+time.Second)); !fresh {
+		t.Error("a run still asking after the drive acted on the answer was swallowed")
+	}
+
+	if untaken, _ := Untaken(dir, "/r"); len(untaken) != 0 {
+		t.Errorf("a repeat echo un-took the answer a drive acted on: %+v", untaken)
+	}
+
+	if _, err := Claim(dir, a.Key(), ByPane, "1. no", true, asked.Add(5*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+
+	again := sample("/r")
+	again.AskedAt = asked.Add(6 * time.Minute)
+
+	if _, fresh, _ := Raise(dir, again, asked.Add(6*time.Minute)); !fresh {
 		t.Error("the run asking again after the answer was swallowed")
+	}
+}
+
+// A cancelled batch's ask never reached the agent: the next batch raising
+// the same stopped run's ask opens it again (FT-685).
+func TestRaiseAfterCancelledAsk(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	asked := time.Date(2026, 12, 4, 16, 13, 16, 0, time.UTC)
+
+	first := sample("/r")
+	first.AskedAt, first.Drive = asked, 2
+
+	a, _, _ := Raise(dir, first, asked)
+	if _, err := Claim(dir, a.Key(), ByCancelled, "", false, asked.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Update(dir, a.Key(), func(x *Ask) { x.TakenAt = asked.Add(time.Minute) }); err != nil {
+		t.Fatal(err)
+	}
+
+	next := sample("/r")
+	next.AskedAt, next.Drive = asked, 3
+
+	if _, fresh, _ := Raise(dir, next, asked.Add(2*time.Minute)); !fresh {
+		t.Error("the next batch's raise of a cancelled ask was swallowed")
 	}
 }
 

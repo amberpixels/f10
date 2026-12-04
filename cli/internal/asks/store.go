@@ -111,10 +111,12 @@ func Raise(dir string, a Ask, now time.Time) (Ask, bool, error) {
 
 	for range holdTries {
 		if prev, err := read(answeredPath(dir, key)); err == nil && prev.Text == a.Text && prev.answers(a) {
+			// a drive's echo of an answer the agent heard with no drive leaves
+			// it for that drive to resume on
+			heard := !prev.pending()
 			changed := merge(prev, a)
 
-			// a drive's echo leaves the answer for that drive to resume on
-			if !prev.pending() && a.Drive > 0 {
+			if heard && a.Drive > 0 {
 				prev.TakenAt, changed = time.Time{}, true
 			}
 
@@ -196,13 +198,15 @@ func (a *Ask) pending() bool {
 
 // answers reports a as the answer to next, a raise of its text: while it is
 // pending, or when next.AskedAt, the run's ask time in whole seconds, is not
-// after the answer. A run that asked after the answer asks anew.
+// after an answer the agent heard and no drive acted on yet. A run that asked
+// after the answer asks anew; so does one still asking once a drive acted on
+// the answer, or cancelled it, since the user must see the question again.
 func (a *Ask) answers(next Ask) bool {
-	if next.AskedAt.IsZero() {
-		return a.pending()
+	if next.AskedAt.IsZero() || a.pending() {
+		return a.pending() && !next.AskedAt.After(a.AnsweredAt.Truncate(time.Second))
 	}
 
-	return !next.AskedAt.After(a.AnsweredAt.Truncate(time.Second))
+	return a.Drive == 0 && !a.DeliveredAt.IsZero() && !next.AskedAt.After(a.AnsweredAt.Truncate(time.Second))
 }
 
 // ParseText sets a's questions from its text, and adds any background written
