@@ -478,3 +478,69 @@ input:focus {
   color: var(--accent);
   background: var(--surface);
 }
+
+/* comparing two runs */
+
+.runs .pair {
+  min-height: 28px;
+}
+
+.runs .pair .hint {
+  color: var(--muted);
+}
+
+.runs .pair .button {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.runs input[type="checkbox"] {
+  width: auto;
+}
+
+.runs tr.far {
+  opacity: 0.5;
+}
+
+.compare .bar h1 {
+  font-weight: 500;
+}
+
+.compare .who {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.compare .vs {
+  color: var(--muted);
+}
+
+.columns {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.column + .column {
+  border-left: 1px solid var(--line);
+}
+
+.column h2 {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}

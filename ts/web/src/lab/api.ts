@@ -106,3 +106,36 @@ export interface Timeline {
 }
 
 export const timeline = async (run: string): Promise<Timeline> => (await get(`${runPath(run)}/steps`)).json();
+
+/** A ComparedFile is one path of either compared run, with its status in each. */
+export interface ComparedFile {
+  path: string;
+  a: Status;
+  b: Status;
+  /** The two after trees hold the same thing at this path. */
+  same: boolean;
+  link?: boolean;
+}
+
+export interface Comparison {
+  a: RunInfo;
+  b: RunInfo;
+  files: ComparedFile[];
+}
+
+/** CompareError is a failed comparison. Refused means the server said the pair cannot be compared, and the message says why. */
+export class CompareError extends Error {
+  constructor(
+    message: string,
+    readonly refused: boolean,
+  ) {
+    super(message);
+  }
+}
+
+/** compare lines up two runs of one before tree. The server refuses any other pair with its reason. */
+export async function compare(a: string, b: string): Promise<Comparison> {
+  const r = await fetch(`/api/compare?${new URLSearchParams({ a, b })}`);
+  if (!r.ok) throw new CompareError((await r.text()).trim() || `${r.status}`, r.status === 409);
+  return r.json();
+}

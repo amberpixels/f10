@@ -134,3 +134,55 @@ func TestHandlerRaw(t *testing.T) {
 		}
 	}
 }
+
+func TestHandlerCompare(t *testing.T) {
+	t.Parallel()
+
+	set := t.TempDir()
+	pairRun(t, filepath.Join(set, "high"), shared, map[string]string{"one.txt": "1a"})
+	pairRun(t, filepath.Join(set, "medium"), shared, map[string]string{"one.txt": "1b"})
+	pairRun(t, filepath.Join(set, "other"), map[string]string{"before/x.txt": "x"}, map[string]string{"x.txt": "y"})
+	writeFiles(t, set, map[string]string{
+		"high.json":   `{"run_dir":"high","scenario":"s"}`,
+		"medium.json": `{"run_dir":"medium","scenario":"s"}`,
+		"other.json":  `{"run_dir":"other","scenario":"o"}`,
+	})
+
+	src, err := OpenPath(set)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	srv := httptest.NewServer(Handler(src))
+	t.Cleanup(srv.Close)
+
+	code, ctype, body := get(t, srv, "/api/compare?a=high&b=medium")
+
+	var c Comparison
+	if code != http.StatusOK || ctype != "application/json" || json.Unmarshal([]byte(body), &c) != nil ||
+		c.A.ID != "high" || c.B.ID != "medium" || len(c.Files) != 5 || c.Files[3].Path != "one.txt" || c.Files[3].Same {
+		t.Errorf("compare = %d %s: %s", code, ctype, body)
+	}
+
+	code, _, body = get(t, srv, "/api/compare?a=medium&b=high")
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &c) != nil || c.A.ID != "medium" || c.B.ID != "high" {
+		t.Errorf("swapped compare = %d: %s", code, body)
+	}
+
+	for _, want := range []struct {
+		path string
+		code int
+	}{
+		{"/api/compare?a=high&b=high", http.StatusBadRequest},
+		{"/api/compare?a=high", http.StatusBadRequest},
+		{"/api/compare?a=high&b=nope", http.StatusNotFound},
+		{"/api/compare?a=high&b=other", http.StatusConflict},
+		// a refusal is cached too, and answers the reversed pair the same way
+		{"/api/compare?a=other&b=high", http.StatusConflict},
+		{"/api/compare?a=high&b=other", http.StatusConflict},
+	} {
+		if code, _, body := get(t, srv, want.path); code != want.code {
+			t.Errorf("%s = %d %q, want %d", want.path, code, body, want.code)
+		}
+	}
+}

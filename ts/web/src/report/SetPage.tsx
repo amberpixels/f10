@@ -5,11 +5,21 @@ import type { SetPayload, SetRun } from "./types";
 const armOrder = ["raw", "native", "f10"];
 
 /**
+ * Pick is a checkbox column for choosing runs, as lab picks two to compare.
+ * far dims a row that would not pair with what is already picked.
+ */
+export interface Pick {
+  picked: string[];
+  onPick: (file: string) => void;
+  far: (r: SetRun) => boolean;
+}
+
+/**
  * SetPage lists a report set's runs, each linked to its page when it has one.
  * An arms set groups them by arm. link overrides a row's address, as lab
  * opens each run in its own view instead of the run's static page.
  */
-export function SetPage({ set, link }: { set: SetPayload; link?: (r: SetRun) => string | undefined }) {
+export function SetPage({ set, link, pick }: { set: SetPayload; link?: (r: SetRun) => string | undefined; pick?: Pick }) {
   const passed = set.runs.filter((r) => r.report.pass).length;
   const groups = armGroups(set.runs);
   const leaks = [...new Set(set.runs.map((r) => r.report.isolation).filter((l): l is string => !!l))];
@@ -29,6 +39,7 @@ export function SetPage({ set, link }: { set: SetPayload; link?: (r: SetRun) => 
       <table>
         <thead>
           <tr>
+            {pick && <th />}
             <th>run</th>
             <th>profile</th>
             <th>result</th>
@@ -41,11 +52,11 @@ export function SetPage({ set, link }: { set: SetPayload; link?: (r: SetRun) => 
           <tbody key={arm}>
             {arm && (
               <tr class="arm">
-                <th colSpan={6}>{arm}</th>
+                <th colSpan={pick ? 7 : 6}>{arm}</th>
               </tr>
             )}
             {runs.map((r) => (
-              <Row key={r.file} r={r} href={link ? link(r) : r.page} />
+              <Row key={r.file} r={r} href={link ? link(r) : r.page} pick={pick} />
             ))}
           </tbody>
         ))}
@@ -67,11 +78,21 @@ function rank(arm: string): number {
   return i < 0 ? armOrder.length : i;
 }
 
-function Row({ r, href }: { r: SetRun; href?: string }) {
+function Row({ r, href, pick }: { r: SetRun; href?: string; pick?: Pick }) {
   const name =
     r.report.scenario + (r.report.repeat ? ` #${r.report.repeat}` : "");
   return (
-    <tr>
+    <tr class={pick?.far(r) ? "far" : undefined}>
+      {pick && (
+        <td>
+          <input
+            type="checkbox"
+            checked={pick.picked.includes(r.file)}
+            onChange={() => pick.onPick(r.file)}
+            aria-label={`pick ${name} to compare`}
+          />
+        </td>
+      )}
       <td>{href ? <a href={href}>{name}</a> : name}</td>
       <td>{r.report.agent || "default"}</td>
       <td class={r.report.pass ? "ok" : "bad"}>

@@ -64,9 +64,31 @@ export function item(path: string, s: Shown, status: LabFile["status"], writers?
   return null;
 }
 
+/** A Ref is one tree of one run, which a view reads a side from. */
+export interface Ref {
+  run: string;
+  side: "before" | "after";
+}
+
+/** Sides is where a view reads its two texts, null for a side it has none of. */
+export interface Sides {
+  before: Ref | null;
+  after: Ref | null;
+}
+
+/** runSides is one run's own two trees, skipping the side its status says is empty. */
+export function runSides(run: string, status: LabFile["status"]): Sides {
+  return {
+    before: status === "added" ? null : { run, side: "before" },
+    after: status === "deleted" ? null : { run, side: "after" },
+  };
+}
+
 interface Props {
+  /** The run the view reads both sides of, unless sides names others. */
   run: string;
   file: LabFile;
+  sides?: Sides;
   mode: ViewMode;
   /** Lines of the after side to scroll to and select. */
   line?: LineRange;
@@ -82,7 +104,7 @@ interface Props {
  * highlighted in the system's light or dark theme. Cmd+F inside it is the
  * view's own search, which covers collapsed regions too.
  */
-export function Viewer({ run, file, mode, line, writers, steps, onMark }: Props) {
+export function Viewer({ run, file, sides, mode, line, writers, steps, onMark }: Props) {
   const [s, setShown] = useState<Shown | { kind: "error"; message: string }>();
   const ref = useRef<HTMLDivElement>(null);
   const view = useRef<CodeView<Writers> | undefined>(undefined);
@@ -90,17 +112,20 @@ export function Viewer({ run, file, mode, line, writers, steps, onMark }: Props)
   const late = useRef({ steps, onMark });
   late.current = { steps, onMark };
 
+  const { before, after } = sides ?? runSides(run, file.status);
+  const key = [before?.run, before?.side, after?.run, after?.side].join("\0");
+
   useEffect(() => {
     let live = true;
     setShown(undefined);
-    const side = (want: boolean, which: "before" | "after") => (want ? content(run, which, file.path) : null);
-    Promise.all([side(file.status !== "added", "before"), side(file.status !== "deleted", "after")])
+    const read = (r: Ref | null) => (r ? content(r.run, r.side, file.path) : null);
+    Promise.all([read(before), read(after)])
       .then(([b, a]) => live && setShown(shown(file.status, b, a)))
       .catch((e: Error) => live && setShown({ kind: "error", message: e.message }));
     return () => {
       live = false;
     };
-  }, [run, file.path, file.status]);
+  }, [key, file.path, file.status]);
 
   useEffect(() => {
     if (!s || s.kind === "error") return;
