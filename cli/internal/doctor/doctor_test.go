@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/probe"
@@ -90,6 +91,7 @@ func newFixture(t *testing.T) *fixture {
 		Facts:   &facts.Effective{},
 		Version: "0.34.0",
 		Getenv:  func(k string) string { return f.env[k] },
+		Here:    func() agentctl.Place { return agentctl.Place{Inside: f.env["HERDR_ENV"] == "1"} },
 		LookPath: func(name string) (string, error) {
 			if p, ok := f.path[name]; ok {
 				return p, nil

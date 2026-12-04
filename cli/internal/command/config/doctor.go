@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/agenthost"
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
 	"github.com/amberpixels/f10/cli/internal/doctor"
 	"github.com/amberpixels/f10/cli/internal/runplan"
@@ -52,6 +53,7 @@ func runDoctor(ctx context.Context, cmd *cli.Command) error {
 		NeedsDriver: !t.HostIssues(),
 		Remote:      remoteState(ctx, home),
 		Getenv:      os.Getenv,
+		Here:        agenthost.Here,
 		LookPath:    shell.LookPath,
 		Run:         shell.Capture,
 	})

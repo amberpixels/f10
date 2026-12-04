@@ -16,6 +16,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/explain"
@@ -109,10 +110,17 @@ func runOpen(ctx context.Context, cmd *cli.Command) error {
 		env = append(env, "F10_EXPLAIN_SESSION="+sid)
 	}
 
-	// with no pane of its own to split, the reader opens as the manifest's popup
-	target := os.Getenv("HERDR_PANE_ID")
+	host := agents.Agents(dir)
 
-	pane, err := agents.OpenPluginPane(ctx, dir, agents.PluginPane{
+	panes, ok := host.(agentctl.SidePanes)
+	if !ok {
+		return ui.Exit(ui.ExitDeclined, "explain open: %s has no side panes", host.Name())
+	}
+
+	// with no pane of its own to split, the reader opens as the manifest's popup
+	target := host.Here().Slot
+
+	pane, err := panes.OpenSidePane(ctx, agentctl.SidePane{
 		Plugin: Plugin, Entrypoint: Entrypoint, Target: target, Direction: "right", Env: env,
 	})
 	if err != nil {
@@ -120,7 +128,7 @@ func runOpen(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if target != "" && pane != "" {
-		resize(ctx, dir, target)
+		resize(ctx, panes, target)
 	}
 
 	fmt.Fprintln(cmd.Writer, "reading beside the chat: Enter next, a question asks, q closes")
@@ -133,7 +141,7 @@ func runOpen(ctx context.Context, cmd *cli.Command) error {
 	defer stop()
 
 	record, err := explain.Wait(ctx, draft, func(ctx context.Context) (bool, error) {
-		return agents.PaneExists(ctx, dir, pane)
+		return panes.PaneExists(ctx, pane)
 	}, time.Second)
 	if err != nil {
 		if ctx.Err() != nil {
@@ -156,7 +164,7 @@ const DefaultWidth = 45
 // Herdr's fixed half to the reader's width. It resizes the agent's pane,
 // because the reader's right edge may be an outer split when the agent's
 // pane had a neighbour there. A failed resize leaves the half.
-func resize(ctx context.Context, dir, agent string) {
+func resize(ctx context.Context, panes agentctl.SidePanes, agent string) {
 	width := DefaultWidth
 	if n, err := strconv.Atoi(os.Getenv("F10_EXPLAIN_WIDTH")); err == nil && n >= 20 && n <= 80 {
 		width = n
@@ -167,7 +175,7 @@ func resize(ctx context.Context, dir, agent string) {
 	}
 
 	direction, amount := ResizeFor(width)
-	_ = agents.ResizePane(ctx, dir, agent, direction, amount)
+	_ = panes.ResizePane(ctx, agent, direction, amount)
 }
 
 // ResizeFor is the move that takes a reader on the right from half the

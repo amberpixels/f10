@@ -6,11 +6,13 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/urfave/cli/v3"
 
 	explaincmd "github.com/amberpixels/f10/cli/internal/command/explain"
+	"github.com/amberpixels/f10/cli/internal/testkit"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
@@ -78,5 +80,20 @@ func TestResizeFor(t *testing.T) {
 		if dir != c.direction || math.Abs(amount-c.amount) > 1e-9 {
 			t.Errorf("ResizeFor(%d) = %s %v, want %s %v", c.width, dir, amount, c.direction, c.amount)
 		}
+	}
+}
+
+// A host without side panes says so instead of failing inside its CLI.
+func TestOpenOnAHostWithoutSidePanesDeclines(t *testing.T) {
+	testkit.UseAgents(t)
+
+	draft := filepath.Join(t.TempDir(), "FT-1.draft.md")
+	if err := os.WriteFile(draft, []byte("## 1\n\nbeat\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	err := run(t, "open", draft)
+	if code := exitCode(err); code != ui.ExitDeclined || !strings.Contains(err.Error(), "memory has no side panes") {
+		t.Fatalf("exit %d (%v), want %d naming the missing side panes", code, err, ui.ExitDeclined)
 	}
 }

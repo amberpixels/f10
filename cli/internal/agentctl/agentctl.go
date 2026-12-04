@@ -80,6 +80,11 @@ type Backend interface {
 	// Available is nil when this process can reach the backend, else the
 	// refusal to print.
 	Available() error
+	// Here is where the backend's environment runs inside the host.
+	Here() Place
+	// EnvPrefixes are the variable prefixes the host's CLI reads to find
+	// its session, which a drive passes through.
+	EnvPrefixes() []string
 	// Workspaces lists every workspace the backend shows.
 	Workspaces(ctx context.Context) ([]Workspace, error)
 	// Open opens a workspace labelled label on the checkout at path, or

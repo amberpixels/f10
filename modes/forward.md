@@ -29,5 +29,5 @@ It acts on the exit code as below, so the model only reads the outcome.
   Either its branch is this checkout's, or it has no worktree.
   The preamble goes on with its loads, and the skill runs here.
 - **Any other exit** is a failure, handled as `conventions/failure.md` says.
-  Examples are a session outside Herdr, no workspace showing the worktree, or an agent whose run stopped with a dialog open in its pane.
+  Examples are a session outside the agent host, no workspace showing the worktree, or an agent whose run stopped with a dialog open in its pane.
   The preamble prints the failure block, and the skill reports it and stops.
