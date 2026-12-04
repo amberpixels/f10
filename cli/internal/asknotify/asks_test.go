@@ -135,3 +135,38 @@ func TestPaneAnswered(t *testing.T) {
 		t.Errorf("open = %+v", open)
 	}
 }
+
+// A message the harness puts in the pane is no answer, such as a subagent's
+// hand-back. Only what the user typed answers an ask (FT-685).
+func TestPaneAnsweredSkipsInjectedPrompts(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("F10_INBOX_DIR", dir)
+
+	repo := t.TempDir()
+	testkit.Git(t, repo, "init", "-q")
+
+	root := layout.Locate(context.Background(), repo).CheckoutRoot
+	a := testkit.Raised(
+		t,
+		dir,
+		asks.Ask{Task: "FT-1", Root: "/r", Worktree: root, Text: "1. Take it? [reshape | keep]"},
+	)
+
+	for _, prompt := range []string{
+		"<agent-message from=\"aeb0dcb56f6190f90\">\n[Subagent hand-back] the report",
+		"  <task-notification>\n<task-id>x</task-id>",
+		"<system-reminder>note</system-reminder>",
+	} {
+		if closed := asknotify.PaneAnswered(context.Background(), repo, prompt); len(closed) != 0 {
+			t.Errorf("%q answered %+v", prompt, closed)
+		}
+	}
+
+	if _, isOpen, _ := asks.Get(dir, a.Key()); !isOpen {
+		t.Fatal("an injected prompt closed the ask")
+	}
+
+	if closed := asknotify.PaneAnswered(context.Background(), repo, "reshape"); len(closed) != 1 {
+		t.Errorf("a typed answer closed %+v", closed)
+	}
+}

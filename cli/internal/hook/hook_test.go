@@ -605,10 +605,10 @@ func TestPromptSubmitTellsPromptTyped(t *testing.T) {
 	cwd := t.TempDir()
 
 	var got []string
-	env.PromptTyped = func(_ context.Context, dir, prompt string) string {
+	env.PromptTyped = func(_ context.Context, dir, prompt string) (string, func()) {
 		got = append(got, dir, prompt)
 
-		return ""
+		return "", nil
 	}
 
 	raw := []byte(`{"hook_event_name":"UserPromptSubmit","session_id":"s9","cwd":"` + cwd + `","prompt":"1. yes"}`)
@@ -621,7 +621,9 @@ func TestPromptSubmitTellsPromptTyped(t *testing.T) {
 	}
 
 	// what it returns reaches the model as context on that prompt
-	env.PromptTyped = func(context.Context, string, string) string { return "f10: this reply answers your ask: 1. yes" }
+	env.PromptTyped = func(context.Context, string, string) (string, func()) {
+		return "f10: this reply answers your ask: 1. yes", nil
+	}
 
 	var out struct {
 		Specific struct {
@@ -633,6 +635,63 @@ func TestPromptSubmitTellsPromptTyped(t *testing.T) {
 	if err := json.Unmarshal(Dispatch(context.Background(), raw, env), &out); err != nil ||
 		out.Specific.Event != "UserPromptSubmit" || !strings.Contains(out.Specific.Context, "1. yes") {
 		t.Errorf("hook printed %+v, %v", out, err)
+	}
+}
+
+// A prompt that answers the run's ask moves the run off it before the pane
+// is released, because a drive wakes on the release. A prompt that answers
+// nothing leaves the run alone (FT-685).
+func TestPromptAnswerMovesTheRunOffItsAsk(t *testing.T) {
+	env := testEnv(t)
+	asking := func() {
+		r := &state.Run{Skill: "ship", Capture: "prior", Plan: "prior", Ship: "blocked", Leaf: "judge"}
+		if err := r.SetAsk("1. Take it? [reshape | keep]", "", fixedNow); err != nil {
+			t.Fatal(err)
+		}
+
+		startState(t, env, r)
+	}
+
+	raw := []byte(`{"hook_event_name":"UserPromptSubmit","session_id":"s1","cwd":"/work/acme","prompt":"reshape"}`)
+
+	asking()
+
+	env.PromptTyped = func(context.Context, string, string) (string, func()) { return "", nil }
+	Dispatch(t.Context(), raw, env)
+
+	if r := loadS1(t, env); r.Ship != "blocked" || r.Ask == "" {
+		t.Fatalf("a prompt that answered nothing moved the run: %+v", r)
+	}
+
+	var atRelease *state.Run
+
+	env.PromptTyped = func(context.Context, string, string) (string, func()) {
+		return "", func() { atRelease = loadS1(t, env) }
+	}
+	Dispatch(t.Context(), raw, env)
+
+	if atRelease == nil {
+		t.Fatal("the pane was never released")
+	}
+
+	if atRelease.Ship != "running" || atRelease.Leaf != "judge" || atRelease.Ask != "" || !atRelease.AskAt.IsZero() {
+		t.Errorf("run at the release = %+v", atRelease)
+	}
+
+	// a catchup's turn writes no phase, an answer included
+	asking()
+
+	r := loadS1(t, env)
+	r.Turn = "catchup"
+
+	if err := r.Save(t.Context(), env.StateDir, fixedNow); err != nil {
+		t.Fatal(err)
+	}
+
+	Dispatch(t.Context(), raw, env)
+
+	if r := loadS1(t, env); r.Ship != "blocked" {
+		t.Errorf("an answer in a catchup turn wrote ship: %+v", r)
 	}
 }
 

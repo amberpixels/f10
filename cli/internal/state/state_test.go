@@ -305,7 +305,7 @@ func TestBlockedRunFacts(t *testing.T) {
 		r.Set("ship", "running", "judge"),
 		r.Set("ship", "blocked", "judge"),
 		r.SetNote("stop: the change patches the symptom", "move the retry into the client"),
-		r.SetAsk("1. keep the retry? [no | yes]\n2. where? [client | server]", ""),
+		r.SetAsk("1. keep the retry? [no | yes]\n2. where? [client | server]", "", time.Now()),
 	} {
 		if err != nil {
 			t.Fatal(err)
@@ -382,7 +382,7 @@ func TestSetRejectsTypos(t *testing.T) {
 		r.Set("ship", "runing", ""),
 		r.SetTask("", ""),
 		r.SetNote("", "x"),
-		r.SetAsk("", ""),
+		r.SetAsk("", "", time.Now()),
 		r.SetFinal(""),
 		r.SetDone("", time.Unix(1_800_000_000, 0)),
 	} {
@@ -433,6 +433,41 @@ func TestSaveFlattensAndRoundTrips(t *testing.T) {
 
 	if matches, _ := filepath.Glob(filepath.Join(dir, "*.state.*")); len(matches) != 0 {
 		t.Errorf("temp files left: %v", matches)
+	}
+}
+
+// An ask's time round-trips beside the ask and goes with it when the run
+// runs again, so a run file with no ask carries no ask_at line.
+func TestAskTimeRoundTripsAndRetires(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	r := Fresh("s")
+	r.Ship, r.Leaf = "blocked", "judge"
+
+	if err := r.SetAsk("1. ok? [yes | no]", "", time.Unix(1_800_000_100, 500)); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := r.Save(t.Context(), dir, time.Unix(1_800_000_200, 0)); err != nil {
+		t.Fatal(err)
+	}
+
+	back, err := Load(Path(dir, "s"))
+	if err != nil || back.AskAt.Unix() != 1_800_000_100 {
+		t.Fatalf("ask_at read back %v, %v", back.AskAt, err)
+	}
+
+	if err := back.Set("ship", "running", "judge"); err != nil || back.Ask != "" || !back.AskAt.IsZero() {
+		t.Fatalf("running kept the ask: %q at %v, %v", back.Ask, back.AskAt, err)
+	}
+
+	if err := back.Save(t.Context(), dir, time.Unix(1_800_000_300, 0)); err != nil {
+		t.Fatal(err)
+	}
+
+	if raw, _ := os.ReadFile(Path(dir, "s")); strings.Contains(string(raw), "ask_at") {
+		t.Errorf("a run with no ask wrote ask_at:\n%s", raw)
 	}
 }
 

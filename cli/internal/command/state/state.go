@@ -58,7 +58,7 @@ func Command() *cli.Command {
 				"ask",
 				"<text> [<context>]",
 				"the question a driven run stopped on, options included, and its background",
-				func(r *state.Run, a cli.Args) error { return r.SetAsk(a.Get(0), a.Get(1)) },
+				func(r *state.Run, a cli.Args) error { return r.SetAsk(a.Get(0), a.Get(1), time.Now()) },
 			),
 			verb("wait", "<base-task>", "the base task a driven ship stopped for, its branch without code yet",
 				func(r *state.Run, a cli.Args) error { return r.SetWait(a.Get(0)) }),

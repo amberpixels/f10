@@ -2,7 +2,10 @@ package drive
 
 import (
 	"context"
+	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -210,5 +213,85 @@ func TestCloseDriveAsks(t *testing.T) {
 
 	if left, _ := asks.Untaken(dir, "/r"); len(left) != 0 {
 		t.Errorf("a cancelled ask waits to be taken: %+v", left)
+	}
+}
+
+// writeAsked records GH-1's run stopped at judge on its ask, asked at at.
+func (fx *driveFixture) writeAsked(t *testing.T, at time.Time) {
+	t.Helper()
+
+	body := fmt.Sprintf("v 1\ntask GH-1\nroot /code/repo.GH-1\ncapture prior\nplan done\nship blocked\nleaf judge\n"+
+		"ask 1. Rethink: [proceed | stop]\nask_at %d\nupdated %d\n", at.Unix(), fx.clock.Unix())
+
+	if err := os.WriteFile(filepath.Join(fx.in.StateDir, "s-GH-1.state"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The hook lost the run's lock, so a pane answer left the ask on the run.
+// The drive's raise is then an echo and opens nothing. The batch resumes on
+// the answer the agent already heard (FT-685).
+func TestDriveEchoOfAPaneAnswerResumesTheBatch(t *testing.T) {
+	fx, notified := inboxFixture(t, "GH-1", "judge")
+	fx.asking(t)
+
+	asked := fx.clock
+
+	a, _, _ := asks.Raise(fx.in.InboxDir, asks.Ask{
+		Task: "GH-1", Root: fx.in.Root, Worktree: "/code/repo.GH-1",
+		Text: "1. Rethink: [proceed | stop]", AskedAt: asked,
+	}, asked)
+	if _, err := asks.Claim(fx.in.InboxDir, a.Key(), asks.ByPane, "1. stop", true, asked.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+
+	fx.onTick[2] = func() { fx.writeAsked(t, asked) }
+
+	if err := fx.drive(t); testkit.ExitCode(err) != daemon.ExitResume {
+		t.Fatalf("err = %v, want exit %d\n%s", err, daemon.ExitResume, fx.out.String())
+	}
+
+	if open, _ := asks.Open(fx.in.InboxDir); len(open) != 0 || *notified != 0 {
+		t.Errorf("the answered ask opened again: %+v, notified %d", open, *notified)
+	}
+
+	untaken, _ := asks.Untaken(fx.in.InboxDir, fx.in.Root)
+	if len(untaken) != 1 || untaken[0].Drive != 1 || untaken[0].DeliveredAt.IsZero() || untaken[0].Answer != "1. stop" {
+		t.Errorf("untaken = %+v", untaken)
+	}
+
+	if !strings.Contains(fx.out.String(), "batch 1 resumes for it") {
+		t.Errorf("output:\n%s", fx.out.String())
+	}
+}
+
+// The prompt hook moved the run back to running on a pane answer, and the pane
+// stays idle until the agent works. The drive reads that as a turn in progress
+// and follows it to its report without raising, settling or halting it.
+func TestDriveFollowsARunTheHookMovedOffItsAsk(t *testing.T) {
+	fx, notified := inboxFixture(t, "GH-1", "judge")
+	fx.task("GH-1", tasksource.TaskInfo{Body: "x"}, "")
+	fx.f.Script(testkit.Worktrees, testkit.Porcelain(), testkit.Porcelain("GH-1", "/code/repo.GH-1"))
+	fx.opens("GH-1", "ws:GH-1", "pane:1")
+	fx.f.Script(
+		"herdr agent prompt "+testkit.AgentOf("GH-1")+" "+skillPrompt("judge", "GH-1", nil, runplan.ShipFlow{}, false),
+		"{}",
+	)
+	fx.f.Script(testkit.WsList, unopened, listing("GH-1", "working"), listing("GH-1", "idle"), listing("GH-1", "idle"),
+		listing("GH-1", "working"), listing("GH-1", "idle"))
+	fx.onTick[1] = func() { fx.writeRun(t, "running", "judge", "", "") }
+	fx.onTick[3] = func() { fx.writeRun(t, "done", "", "", "") }
+
+	if err := fx.drive(t); err != nil {
+		t.Fatalf("%v\n%s", err, fx.out.String())
+	}
+
+	out := fx.out.String()
+	if strings.Contains(out, "halted") || strings.Contains(out, "asks") || !strings.Contains(out, "done: judge") {
+		t.Errorf("output:\n%s", out)
+	}
+
+	if open, _ := asks.Open(fx.in.InboxDir); len(open) != 0 || *notified != 0 {
+		t.Errorf("open = %+v, notified %d", open, *notified)
 	}
 }

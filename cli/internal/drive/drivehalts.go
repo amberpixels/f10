@@ -57,7 +57,7 @@ func (in *DriveInput) end(ctx context.Context, r *DriveRun, res driveResult) {
 	}
 
 	if res.Code == ui.ExitAsk && res.ask != "" {
-		in.raise(ctx, r, strings.TrimPrefix(res.Row, "asked at "), res.ask)
+		in.raise(ctx, r, strings.TrimPrefix(res.Row, "asked at "), res.ask, res.askAt)
 	}
 
 	if res.Code == ui.ExitHalted && !res.fromRun && !res.Drives {

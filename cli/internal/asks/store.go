@@ -103,14 +103,24 @@ func answeredPath(dir, key string) string { return filepath.Join(dir, answeredDi
 // and answer and takes what a adds (the drive, the url), so the agent's ask
 // and its drive's report tell the user once. An answer the agent already
 // heard, with no drive to take it, is done: asking again is a new ask.
+// The exception is a raise whose AskedAt (the run's ask time) predates it.
 func Raise(dir string, a Ask, now time.Time) (Ask, bool, error) {
 	a.Text = strings.TrimSpace(a.Text)
 	a.ParseText()
 	key := a.Key()
 
 	for range holdTries {
-		if prev, err := read(answeredPath(dir, key)); err == nil && prev.Text == a.Text && prev.pending() {
-			if merge(prev, a) {
+		if prev, err := read(answeredPath(dir, key)); err == nil && prev.Text == a.Text && prev.answers(a) {
+			// a drive's echo of an answer the agent heard with no drive leaves
+			// it for that drive to resume on
+			heard := !prev.pending()
+			changed := merge(prev, a)
+
+			if heard && a.Drive > 0 {
+				prev.TakenAt, changed = time.Time{}, true
+			}
+
+			if changed {
 				if err := write(answeredPath(dir, key), prev); err != nil {
 					return Ask{}, false, err
 				}
@@ -167,7 +177,10 @@ func Raise(dir string, a Ask, now time.Time) (Ask, bool, error) {
 		return *prev, false, nil
 	}
 
-	a.AskedAt = now
+	if a.AskedAt.IsZero() {
+		a.AskedAt = now
+	}
+
 	if err := write(openPath(dir, key), &a); err != nil {
 		return Ask{}, false, err
 	}
@@ -181,6 +194,17 @@ func Raise(dir string, a Ask, now time.Time) (Ask, bool, error) {
 // and either nobody delivered it or a drive will take it.
 func (a *Ask) pending() bool {
 	return a.TakenAt.IsZero() && (a.DeliveredAt.IsZero() || a.Drive > 0)
+}
+
+// answers reports a as the answer to next, a raise of the same text. A run
+// that asked after the answer asks anew. Before it, a pending answer counts,
+// and so does one the agent heard that no drive has acted on or cancelled.
+func (a *Ask) answers(next Ask) bool {
+	if next.AskedAt.IsZero() || a.pending() {
+		return a.pending() && !next.AskedAt.After(a.AnsweredAt.Truncate(time.Second))
+	}
+
+	return a.Drive == 0 && !a.DeliveredAt.IsZero() && !next.AskedAt.After(a.AnsweredAt.Truncate(time.Second))
 }
 
 // ParseText sets a's questions from its text, and adds any background written

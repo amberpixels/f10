@@ -262,6 +262,7 @@ func (*DriveInput) verdict(task DriveTask, skill string, run *state.Run) driveRe
 			Code:  ui.ExitAsk,
 			Lines: []string{fmt.Sprintf("%s asks at %s: %s", id, skill, run.Ask)},
 			ask:   run.Ask,
+			askAt: run.AskAt,
 		}
 	}
 
