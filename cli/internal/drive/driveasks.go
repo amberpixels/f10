@@ -16,8 +16,8 @@ import (
 )
 
 // raise puts a task's ask in the inbox, naming this drive, so an answer
-// from any way in finds its way back here; askedAt, the run's ask time,
-// tells an ask the pane already answered from a new one.
+// from any way in finds its way back here. askedAt, the run's ask time, tells
+// an ask the pane already answered from a new one.
 func (in *DriveInput) raise(ctx context.Context, r *DriveRun, skill, text string, askedAt time.Time) {
 	if in.InboxDir == "" {
 		return

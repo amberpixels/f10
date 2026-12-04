@@ -136,8 +136,8 @@ func TestPaneAnswered(t *testing.T) {
 	}
 }
 
-// A message the harness puts in the pane, a subagent's hand-back or a task
-// notification, is no answer: only what the user typed is (FT-685).
+// A message the harness puts in the pane is no answer, such as a subagent's
+// hand-back. Only what the user typed answers an ask (FT-685).
 func TestPaneAnsweredSkipsInjectedPrompts(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("F10_INBOX_DIR", dir)

@@ -238,10 +238,9 @@ func PaneAnswered(ctx context.Context, cwd, prompt string) []asks.Ask {
 	return closed
 }
 
-// Injected reports a prompt the harness put in the pane, a subagent's
-// hand-back or a task notification: it opens with a tag frame such as
-// `<agent-message from=...>`, which no typed answer does. The hook payload
-// carries no field that tells the two apart.
+// Injected reports a prompt the harness put in the pane, such as a subagent's
+// hand-back. It opens with a tag frame like `<agent-message from=...>`, and
+// no typed answer does. The hook payload has no field that tells them apart.
 func Injected(prompt string) bool {
 	tag, ok := strings.CutPrefix(strings.TrimSpace(prompt), "<")
 	if !ok {

@@ -228,10 +228,9 @@ func (fx *driveFixture) writeAsked(t *testing.T, at time.Time) {
 	}
 }
 
-// The agent's own ask, answered in its pane, is still on its run when the
-// drive looks (the hook lost the run's lock): the drive's raise is an echo,
-// opens nothing, and the batch resumes on the answer the agent already heard
-// (FT-685).
+// The hook lost the run's lock, so a pane answer left the ask on the run.
+// The drive's raise is then an echo and opens nothing. The batch resumes on
+// the answer the agent already heard (FT-685).
 func TestDriveEchoOfAPaneAnswerResumesTheBatch(t *testing.T) {
 	fx, notified := inboxFixture(t, "GH-1", "judge")
 	fx.asking(t)
@@ -266,9 +265,9 @@ func TestDriveEchoOfAPaneAnswerResumesTheBatch(t *testing.T) {
 	}
 }
 
-// A run the prompt hook moved back to running on a pane answer, with the
-// pane idle until the agent works, is a turn in progress: the drive neither
-// raises, settles nor halts it inside the grace, and follows it to its report.
+// The prompt hook moved the run back to running on a pane answer, and the pane
+// stays idle until the agent works. The drive reads that as a turn in progress
+// and follows it to its report without raising, settling or halting it.
 func TestDriveFollowsARunTheHookMovedOffItsAsk(t *testing.T) {
 	fx, notified := inboxFixture(t, "GH-1", "judge")
 	fx.task("GH-1", tasksource.TaskInfo{Body: "x"}, "")

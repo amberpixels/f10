@@ -56,9 +56,9 @@ type Env struct {
 	TaskID func(ctx context.Context, cwd, url string) string
 	// PromptTyped is told of every prompt submitted, with the session's
 	// cwd: one typed in an asking agent's pane answers its ask. Its text
-	// reaches the model as context on that prompt; release, non-nil when
-	// the prompt answered an ask, frees the agent's pane once the run is
-	// off its ask, since a drive reads the run when the pane frees.
+	// reaches the model as context on that prompt. A non-nil release frees
+	// the pane, called once the run is off its ask, because a drive reads
+	// the run as soon as the pane frees.
 	PromptTyped func(ctx context.Context, cwd, prompt string) (text string, release func())
 	// StatusText is what `f10 status [token]` prints for a session, and
 	// whether the model must take the turn: a question to relay, or a token
@@ -305,9 +305,9 @@ func stopped(r *state.Run) *observe.SessionStopped {
 	return &observe.SessionStopped{Task: r.Task, Phase: phase, Status: r.Status(phase), Leaf: r.Leaf}
 }
 
-// answered moves a run stopped on its ask to running at the same leaf, the
-// agent's own first move on an answer, so a drive never reads an answered
-// ask as standing and raises it again. A catchup's turn writes no phase.
+// answered moves a run stopped on its ask to running at the same leaf, as the
+// agent itself would on an answer. A drive then never raises the answered ask
+// again. A catchup's turn writes no phase.
 func answered(ctx context.Context, env *Env, sid string) {
 	if sid == "" {
 		return

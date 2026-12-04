@@ -639,8 +639,8 @@ func TestPromptSubmitTellsPromptTyped(t *testing.T) {
 }
 
 // A prompt that answers the run's ask moves the run off it before the pane
-// is released, so a drive that wakes on the release never reads the ask
-// still standing; one that answers nothing leaves the run alone (FT-685).
+// is released, because a drive wakes on the release. A prompt that answers
+// nothing leaves the run alone (FT-685).
 func TestPromptAnswerMovesTheRunOffItsAsk(t *testing.T) {
 	env := testEnv(t)
 	asking := func() {

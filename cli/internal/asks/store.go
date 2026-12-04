@@ -102,8 +102,8 @@ func answeredPath(dir, key string) string { return filepath.Join(dir, answeredDi
 // ask, and so is an answered one no drive has taken yet: it keeps its time
 // and answer and takes what a adds (the drive, the url), so the agent's ask
 // and its drive's report tell the user once. An answer the agent already
-// heard, with no drive to take it, is done: asking again is a new ask,
-// unless a.AskedAt, the run's own ask time, shows it the ask answered.
+// heard, with no drive to take it, is done: asking again is a new ask.
+// The exception is a raise whose AskedAt (the run's ask time) predates it.
 func Raise(dir string, a Ask, now time.Time) (Ask, bool, error) {
 	a.Text = strings.TrimSpace(a.Text)
 	a.ParseText()
@@ -196,11 +196,9 @@ func (a *Ask) pending() bool {
 	return a.TakenAt.IsZero() && (a.DeliveredAt.IsZero() || a.Drive > 0)
 }
 
-// answers reports a as the answer to next, a raise of its text: while it is
-// pending, or when next.AskedAt, the run's ask time in whole seconds, is not
-// after an answer the agent heard and no drive acted on yet. A run that asked
-// after the answer asks anew; so does one still asking once a drive acted on
-// the answer, or cancelled it, since the user must see the question again.
+// answers reports a as the answer to next, a raise of the same text. A run
+// that asked after the answer asks anew. Before it, a pending answer counts,
+// and so does one the agent heard that no drive has acted on or cancelled.
 func (a *Ask) answers(next Ask) bool {
 	if next.AskedAt.IsZero() || a.pending() {
 		return a.pending() && !next.AskedAt.After(a.AnsweredAt.Truncate(time.Second))

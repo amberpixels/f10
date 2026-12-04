@@ -261,9 +261,9 @@ func TestRaiseAfterAnswer(t *testing.T) {
 	}
 }
 
-// A raise of the question the run asked before a pane answer is an echo of
-// that ask: a drive's echo takes the answer up for its resume, and only a
-// question the run asked after the answer is new (FT-685).
+// A raise of a question the run asked before a pane answer is an echo of it.
+// A drive's echo takes the answer up for its resume. Only a question the run
+// asked after the answer is new (FT-685).
 func TestRaiseEchoOfAnsweredAsk(t *testing.T) {
 	t.Parallel()
 
