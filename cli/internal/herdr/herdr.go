@@ -19,11 +19,14 @@ import (
 )
 
 // The error codes this package acts on. Herdr answers agent_pane_busy while
-// the pane runs anything but an idle shell, its rc files included.
+// the pane runs anything but an idle shell, and agent_not_ready while an
+// agent it started is still inside its start window.
 const (
-	CodePaneBusy      = "agent_pane_busy"
-	CodeAgentNotFound = "agent_not_found"
-	CodePaneNotFound  = "pane_not_found"
+	CodePaneBusy         = "agent_pane_busy"
+	CodeStartInputFailed = "agent_start_input_failed"
+	CodeAgentNotFound    = "agent_not_found"
+	CodeAgentNotReady    = "agent_not_ready"
+	CodePaneNotFound     = "pane_not_found"
 )
 
 // How long StartAgent waits for a pane whose shell is still starting, how
@@ -50,10 +53,11 @@ func (e *Error) Error() string {
 	return e.Op + ": " + e.Code + ": " + e.Message
 }
 
-// Is lets errors.Is match an agent_not_found refusal against
-// agentctl.ErrAgentNotFound, whatever the message reads.
+// Is lets errors.Is match agent_not_found and agent_not_ready refusals
+// against agentctl's errors, whatever the message reads.
 func (e *Error) Is(target error) bool {
-	return target == agentctl.ErrAgentNotFound && e.Code == CodeAgentNotFound
+	return target == agentctl.ErrAgentNotFound && e.Code == CodeAgentNotFound ||
+		target == agentctl.ErrAgentNotReady && e.Code == CodeAgentNotReady
 }
 
 // IsCode reports whether err is herdr's refusal with code.
@@ -112,9 +116,11 @@ func OpenWorktree(ctx context.Context, dir, path, label string) (Workspace, erro
 }
 
 // StartAgent launches an agent of kind in pane under name, args on its own
-// command line. A pane still running its shell's rc files answers busy, so
-// that refusal alone is retried until StartDeadline; waiting (when not nil)
-// hears how long it has, on the first busy answer then within StartReport.
+// command line. A shell still in its rc files answers busy. It also refuses
+// a line past the canonical limit, which its line editor lifts at the
+// prompt. Those two refusals alone are retried until StartDeadline. A
+// non-nil waiting hears how long it has waited, first on the first such
+// answer and then within every StartReport.
 func StartAgent(
 	ctx context.Context,
 	dir, name, kind, pane string,
@@ -133,7 +139,7 @@ func StartAgent(
 
 	for {
 		_, err := call(ctx, dir, cmd...)
-		if err == nil || !IsCode(err, CodePaneBusy) || !time.Now().Before(deadline) {
+		if err == nil || !shellStarting(err) || !time.Now().Before(deadline) {
 			return err
 		}
 
@@ -154,6 +160,16 @@ func StartAgent(
 		case <-timer.C:
 		}
 	}
+}
+
+// shellStarting reports a refusal that means the pane's shell has not
+// reached its prompt. Herdr gives the canonical-mode case no code of its
+// own, so its message tells it from other input failures.
+func shellStarting(err error) bool {
+	var he *Error
+
+	return errors.As(err, &he) && (he.Code == CodePaneBusy ||
+		he.Code == CodeStartInputFailed && strings.Contains(he.Message, "canonical mode"))
 }
 
 // AgentExists reports whether a live agent answers to target: its name, or

@@ -16,6 +16,10 @@ import (
 // agent goes by that name.
 var ErrAgentNotFound = errors.New("agent not found")
 
+// ErrAgentNotReady matches a backend's answer that the agent cannot take a
+// prompt yet: one just started, or one no longer running.
+var ErrAgentNotReady = errors.New("agent not ready")
+
 // A Status is a workspace's agent as the backend reports it; the constants
 // are the values f10 acts on, and any other word passes through for a
 // reader to show.
