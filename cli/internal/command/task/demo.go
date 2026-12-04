@@ -63,7 +63,7 @@ func demoReport(ctx context.Context, cmd *cli.Command) (*target.Target, string, 
 	root := t.Layout.StorageRoot
 	id := r.Head().ID
 
-	report, _ := root.DemoReport(id)
+	report := root.DemoReport(id)
 	if report == "" {
 		dir := root.Demo(id)
 

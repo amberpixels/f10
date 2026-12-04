@@ -4,6 +4,7 @@ package storage
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -130,25 +131,27 @@ const (
 	DemoURL  = "report.url"
 )
 
-// DemoReport is what opens the task's demo report, and whether it is a url:
-// the local page, else the url report.url holds, else "". The local page wins
-// because it opens without a sign-in; a demo run removes the form it did not
-// write, so a stale page never shadows a newer url.
-func (r Root) DemoReport(id string) (string, bool) {
+// DemoReport is what opens the task's demo report: the local page, else the
+// http(s) url report.url holds, else "". The local page wins because it opens
+// without a sign-in; a demo run removes the form it did not write, so a stale
+// page never shadows a newer url. Anything else in report.url is ignored,
+// because the result goes to the OS opener as is.
+func (r Root) DemoReport(id string) string {
 	if path := filepath.Join(r.Demo(id), DemoHTML); fsx.Exists(path) {
-		return path, false
+		return path
 	}
 
 	raw, err := os.ReadFile(filepath.Join(r.Demo(id), DemoURL))
 	if err != nil {
-		return "", false
+		return ""
 	}
 
-	if url := strings.TrimSpace(string(raw)); url != "" {
-		return url, true
+	u, err := url.Parse(strings.TrimSpace(string(raw)))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return ""
 	}
 
-	return "", false
+	return u.String()
 }
 
 // Instructions is the project's instructions layer at this root.

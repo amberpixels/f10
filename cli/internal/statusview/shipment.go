@@ -225,9 +225,7 @@ func readShipment(ctx context.Context, in taskStatusInput, events []ledger.Event
 // demoReport is the task's demo report, its page or its published url, ""
 // before one is written.
 func demoReport(root storage.Root, id string) string {
-	target, _ := root.DemoReport(id)
-
-	return target
+	return root.DemoReport(id)
 }
 
 // finishedShipment is a finished task's block, read from what f10 finish

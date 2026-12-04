@@ -151,7 +151,7 @@ func TestUserDirHonoursTheOverride(t *testing.T) {
 }
 
 // The demo report is the local page, else the published url, else nothing;
-// a blank url file counts as nothing.
+// a url file holding anything but an http(s) url counts as nothing.
 func TestDemoReport(t *testing.T) {
 	root := Root(t.TempDir())
 	dir := root.Demo("GH-1")
@@ -160,32 +160,34 @@ func TestDemoReport(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	check := func(wantTarget string, wantURL bool) {
+	check := func(want string) {
 		t.Helper()
 
-		if got, isURL := root.DemoReport("GH-1"); got != wantTarget || isURL != wantURL {
-			t.Errorf("DemoReport = %q, %v; want %q, %v", got, isURL, wantTarget, wantURL)
+		if got := root.DemoReport("GH-1"); got != want {
+			t.Errorf("DemoReport = %q, want %q", got, want)
 		}
 	}
 
-	check("", false)
+	check("")
 
-	if err := os.WriteFile(filepath.Join(dir, DemoURL), []byte(" \n"), 0o600); err != nil {
-		t.Fatal(err)
+	for _, junk := range []string{" \n", "file:///etc/passwd\n", "not a url\n"} {
+		if err := os.WriteFile(filepath.Join(dir, DemoURL), []byte(junk), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		check("")
 	}
-
-	check("", false)
 
 	if err := os.WriteFile(filepath.Join(dir, DemoURL), []byte("https://example.test/p\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
-	check("https://example.test/p", true)
+	check("https://example.test/p")
 
 	page := filepath.Join(dir, DemoHTML)
 	if err := os.WriteFile(page, []byte("<html></html>"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
-	check(page, false)
+	check(page)
 }
