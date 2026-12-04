@@ -194,8 +194,10 @@ type driveResult struct {
 	// Drives is an end this drive gave the task, owned elsewhere or
 	// cancelled, which says nothing about the task itself
 	Drives bool
-	// ask is the question a ui.ExitAsk end waits on, for the inbox
-	ask string
+	// ask is the question a ui.ExitAsk end waits on, for the inbox, and
+	// askAt when the run asked it, zero for the drive's own
+	ask   string
+	askAt time.Time
 	// Attempts are the failures a halt on the attempt rule counted
 	Attempts []attempt
 }

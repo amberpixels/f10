@@ -261,6 +261,47 @@ func TestRaiseAfterAnswer(t *testing.T) {
 	}
 }
 
+// A raise of the question the run asked before a pane answer is an echo of
+// that ask: a drive's echo takes the answer up for its resume, and only a
+// question the run asked after the answer is new (FT-685).
+func TestRaiseEchoOfAnsweredAsk(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	asked := time.Date(2026, 12, 4, 16, 13, 16, 0, time.UTC)
+
+	first := sample("/r")
+	first.AskedAt = asked
+
+	a, _, _ := Raise(dir, first, asked)
+	if _, err := Claim(dir, a.Key(), ByPane, "1. yes", true, asked.Add(3*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+
+	echo := sample("/r")
+	echo.AskedAt, echo.Drive = asked, 97
+
+	got, fresh, err := Raise(dir, echo, asked.Add(3*time.Minute+time.Second))
+	if err != nil || fresh {
+		t.Fatalf("an echo of the answered ask opened a new one: %+v, %v", got, err)
+	}
+
+	if open, _ := Open(dir); len(open) != 0 {
+		t.Errorf("open = %+v", open)
+	}
+
+	if untaken, _ := Untaken(dir, "/r"); len(untaken) != 1 || untaken[0].Drive != 97 || untaken[0].Answer != "1. yes" {
+		t.Errorf("the drive cannot take the answer up: %+v", untaken)
+	}
+
+	again := sample("/r")
+	again.AskedAt = asked.Add(5 * time.Minute)
+
+	if _, fresh, _ := Raise(dir, again, asked.Add(5*time.Minute)); !fresh {
+		t.Error("the run asking again after the answer was swallowed")
+	}
+}
+
 // A raise merging into an open ask while claims race never reopens an
 // answered one.
 func TestRaiseMergeNeverReopens(t *testing.T) {
