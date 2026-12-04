@@ -40,7 +40,7 @@ type Tracker struct {
 	AllChildren func(ctx context.Context, task ref.Ref) ([]ChildRow, error)
 	Storage     storage.Root // where a finished task's plan is archived
 	// Landed reads a branch's merged request, so a merged head is no live
-	// branch; nil, without a host CLI, reads every branch as live
+	// branch. Nil, without a host CLI, reads every branch as live
 	Landed LandedHead
 	titles tasktitle.Template // tracker.title, whose prefix comes off each child's title
 }
@@ -102,7 +102,7 @@ func FinishedTask(info tasksource.TaskInfo, root storage.Root, id string, hasBra
 }
 
 // HasTaskBranch reports a branch of the task, linked, local or on origin,
-// merged or not; HasLiveTaskBranch leaves a merged head out.
+// merged or not. HasLiveTaskBranch leaves a merged head out.
 func HasTaskBranch(ctx context.Context, dir, id string) (bool, error) {
 	return HasLiveTaskBranch(ctx, dir, id, nil)
 }

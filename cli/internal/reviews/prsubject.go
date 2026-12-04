@@ -33,8 +33,8 @@ type prSubject struct {
 	Number int    // the request: one named, else the branch's open one; 0 for none
 	Target string // the request's own base branch, which wins over the recorded one
 
-	// Landed reads a recorded base's merged request, as the catchup does;
-	// nil, with no host CLI, reads every base as live
+	// Landed reads a recorded base's merged request, as the catchup does.
+	// Nil, with no host CLI, reads every base as live
 	Landed stack.LandedHead
 
 	// LookupErr is a failed host lookup for a branch checked out here, whose

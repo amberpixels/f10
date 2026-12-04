@@ -23,11 +23,10 @@ func LandedHeadVia(h forge.Host) LandedHead {
 	}
 }
 
-// LiveBranch reports a branch still carrying work: one whose deciding
-// request merged, with nothing past that request's head (WorkPast), is not,
-// since origin's leftover copy of a merged head is no pending work. A
-// failed read counts as live, so nothing is dropped on a host that did not
-// answer. branch is local, or origin's as `origin/<name>`.
+// LiveBranch reports a branch still carrying work. A branch whose request
+// merged, with nothing past that request's head (WorkPast), is not, because
+// origin's leftover copy of a merged head is no pending work. A lookup the
+// host does not answer reads as live. branch is local or `origin/<name>`.
 func LiveBranch(ctx context.Context, dir, branch string, landed LandedHead) (bool, error) {
 	if landed == nil {
 		return true, nil
@@ -85,8 +84,8 @@ func HasLiveTaskBranch(ctx context.Context, dir, id string, landed LandedHead) (
 	return false, nil
 }
 
-// RecordedLiveBase is RecordedBase with a base LiveBranch reads as dead
-// found nowhere: its work is on the default branch, so pr and catchup
+// RecordedLiveBase is RecordedBase reading a dead base (LiveBranch) as
+// found nowhere. Its work is on the default branch, so pr and catchup
 // target that, as they do once the base task finished.
 func RecordedLiveBase(ctx context.Context, main, branch string, landed LandedHead) (string, string, error) {
 	after, sha, err := RecordedBase(ctx, main, branch)

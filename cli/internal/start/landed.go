@@ -41,8 +41,8 @@ func LandedFor(t *target.Target) LandedLookup {
 	return LandedVia(h.Host)
 }
 
-// head is the lookup as stack.LiveBranch reads it: the head a merged
-// request landed at; nil with no lookup.
+// head is the lookup as stack.LiveBranch reads it, the head a merged
+// request landed at. It is nil with no lookup.
 func (l LandedLookup) head() stack.LandedHead {
 	if l == nil {
 		return nil

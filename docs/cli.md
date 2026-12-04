@@ -265,7 +265,8 @@ What the start does, case by case:
   The prompt names the base task and the path of its plan as the contract to design against, not the checkout, with no fallback for its absence.
   The path is in the shared storage root, and a note beneath the report says when the plan is not written yet.
   A base still at the default branch's commit is noted as a task with no code yet.
-  It fails before creating anything when the task has no branch, or when that branch's request merged and it carries nothing past the merged head, because a branch cut from that stale head would land the base's commits again: start without `--after`
+  It fails before creating anything when the task has no branch.
+  It also fails before creating anything when that branch's request merged and the branch carries nothing past the merged head, because a branch cut from that stale head would land the base's commits again: start without `--after`
 - with neither `--after` nor `--base`, the task body decides: a line `After: <id>` (alone on its line, the last of the body by convention) is read as `--after <id>` when that task has a live branch, and noted beneath the report.
   A branch whose request merged, with nothing past its head, is not live, even while origin keeps a copy.
   A base with no branch is finished when its issue is closed, or, for a tracker with no state, when its plan is in main's `plans/archive/`.
@@ -526,9 +527,13 @@ There finish merges as usual, brings the default branch up to the merge, switche
    It carries them whatever `traces` says, so the issue closes when the commit reaches origin's default branch and never before.
    The default branch then moves: `git merge --ff-only` when the main checkout is on it, else `git update-ref`.
    Only the task's own commits land.
-   They begin at the base tip `f10 start --after` recorded, else at the merge base with the recorded base branch, else past the branch's leading commits whose `Task:` trailer names another task that already landed in the default branch.
+   They begin at the base tip `f10 start --after` recorded, else at the merge base with the recorded base branch.
+   Without either, they begin past the branch's leading commits whose `Task:` trailer names another task, when the default branch already carries those commits.
+   The default branch carries a commit when merging that commit changes nothing, or when a landing of the commit's task was committed after it.
    So a branch cut from a sibling's head before the sibling squash-merged lands only its own work, and the sibling's commits never land twice.
-   Such a branch lands only by squash: a merge commit or a fast-forward would carry the sibling's commits into the history, so those methods refuse and name `/f10:catchup`.
+   Commits of the sibling's later PR, which never landed, stay in the range, so their code is never dropped.
+   Such a branch lands only by squash, because a merge commit or a fast-forward would carry the sibling's commits into the history.
+   Those methods refuse and name `/f10:catchup`.
    A branch whose recorded base has not landed is refused, as a PR stacked on another task's branch is: finish that task first.
    A conflict, or a rebase behind the default branch, is refused with nothing changed and `/f10:catchup` named.
    A branch whose own commits add nothing to the default branch lands nothing, in one of two ways.

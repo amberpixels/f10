@@ -213,7 +213,7 @@ type CatchupInput struct {
 	Fetched *FetchOnce
 
 	// Landed reads a recorded base's merged request, so a base merged with
-	// nothing past it reads as gone; nil reads every base as live
+	// nothing past it reads as gone. Nil reads every base as live
 	Landed LandedHead
 }
 

@@ -12,18 +12,12 @@ import (
 	"github.com/amberpixels/f10/cli/internal/regression"
 )
 
-// OwnBase is where the task's own commits on branch begin, when that is
-// not where branch leaves base: the f10-base-tip start recorded, else the
-// merge base with the f10-after-branch base, else past the leading commits
-// whose Task: trailer names another task and that base already carries (a
-// branch built on a sibling's head after the sibling squash-merged): merging
-// the commit into base changes nothing, or a landing of its task on base is
-// newer than the commit, so the squash that landed it was cut after it. A
-// commit of a task's later, unlanded PR stays in the range, so its code is
-// never dropped.
-// "" means every commit of base..branch is the task's own. ids are
-// the task's members. A landing applies only own..branch, so a base's
-// commits, squashed into the default branch already, never land twice.
+// OwnBase is where the task's own commits begin on branch, so a landing
+// applies only own..branch and a squashed base's commits never land twice.
+// It is the f10-base-tip start recorded, else the merge base with the
+// f10-after-branch base, else past the leading commits of other tasks
+// (ids are this task's members) that base already carries. "" means the
+// whole of base..branch is the task's own.
 func OwnBase(ctx context.Context, dir, branch, base string, ids []string) (string, error) {
 	head := "refs/heads/" + branch
 
@@ -69,7 +63,8 @@ func OwnBase(ctx context.Context, dir, branch, base string, ids []string) (strin
 }
 
 // landedAfter says every task in tasks has a landing on base committed
-// after when (a commit time in seconds), the squash that carried it.
+// after when, a commit time in seconds. Only a squash cut after the commit
+// can carry it, so a task's later, unlanded PR keeps its commits.
 func landedAfter(ctx context.Context, dir, base string, tasks []string, when string) bool {
 	written, err := strconv.ParseInt(when, 10, 64)
 	if err != nil {

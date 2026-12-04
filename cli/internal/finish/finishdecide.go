@@ -293,8 +293,8 @@ func landsNothing(ctx context.Context, in FinishInput, d *finishDecision, unpush
 }
 
 // refuseLiveBase stops a branch never pushed whose recorded base has not
-// landed, as a PR stacked on another task's branch is stopped: merging it
-// here would land the base's commits under this task.
+// landed, as a stacked PR is stopped. Merging it here would land the base's
+// commits under this task.
 func refuseLiveBase(ctx context.Context, in FinishInput, name, def string) error {
 	after, sha, err := stack.RecordedLiveBase(ctx, in.Main, name, stack.LandedHeadVia(in.Host.Host))
 	if err != nil || after == "" || sha == "" || after == def {

@@ -16,21 +16,19 @@ type Landing struct {
 	SHA, Short, Subject string
 }
 
-// LandingQuery is what names the tasks: a subject that opens with one of
-// IDs (upper-cased, in Prefix's format), a Task: or Change: trailer naming
-// one, or one of Lines as a whole line of the message, such as a closing
-// line or a merge's own subject.
+// LandingQuery is what names the tasks. A commit names one by a subject
+// opening with it, by a Task: or Change: trailer, or by one of Lines as a
+// whole line, such as a closing line or a merge's own subject.
 type LandingQuery struct {
-	Prefix string
-	IDs    map[string]bool
+	Prefix string          // the id format subjects open with
+	IDs    map[string]bool // upper-cased
 	Lines  []string
 }
 
 // TaskLandings is every commit in rev that names one of the query's tasks,
-// newest first: the one proof that a task landed, which finish and start
-// share. The branch tip being in rev proves nothing, since a branch with no
-// commits of its own is there too. git's --grep only narrows the log; each
-// commit is matched here, so a body line opening with an id names nothing.
+// newest first. It is the one proof that a task landed, because a branch
+// tip in rev proves nothing: a branch with no commits of its own is there
+// too. git's --grep only narrows the log, and each commit is matched here.
 func TaskLandings(ctx context.Context, dir, rev string, q LandingQuery) []Landing {
 	args := []string{"log", "-E", "-i", "--format=%H%x1f%h%x1f%s%x1f" +
 		"%(trailers:key=" + lore.TrailerTask + ",valueonly,separator=%x20)%x1f" +

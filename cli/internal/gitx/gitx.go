@@ -464,7 +464,7 @@ func MergeTree(ctx context.Context, dir, base, head string) (string, error) {
 }
 
 // MergeTreeFrom is MergeTree with an explicit merge base, so only
-// mergeBase..head lands on base; "" is MergeTree's own merge base.
+// mergeBase..head lands on base. "" takes MergeTree's own merge base.
 func MergeTreeFrom(ctx context.Context, dir, mergeBase, base, head string) (string, error) {
 	if mergeBase == "" {
 		return MergeTree(ctx, dir, base, head)

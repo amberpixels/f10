@@ -25,8 +25,8 @@ const (
 
 // A closedCheck tells a closed task from one a start may run. A task with
 // a live branch is a run being resumed, such as a drive finishing a PR whose
-// merge closed the issue, so it never counts as closed here; a merged head
-// left on origin with nothing past it is no such branch.
+// merge closed the issue, so it never counts as closed here. A merged head
+// left on origin with nothing past it is not a live branch.
 type closedCheck struct {
 	tr       stack.Tracker
 	branched func(ctx context.Context, id string) bool
