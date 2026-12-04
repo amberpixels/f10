@@ -22,8 +22,8 @@ export function App() {
   if (!runs) return <p class="note">loading…</p>;
 
   const named = route.value.q.get("run");
-  if (named) return <Run run={named} back={runs.length > 1} />;
-  if (runs.length === 1) return <Run run={runs[0].id} back={false} />;
+  if (named) return <Run run={named} info={runs.find((r) => r.id === named)} back={runs.length > 1} />;
+  if (runs.length === 1) return <Run run={runs[0].id} info={runs[0]} back={false} />;
   if (runs.length === 0) return <p class="note">This folder holds no run to open.</p>;
   return <Runs runs={runs} />;
 }

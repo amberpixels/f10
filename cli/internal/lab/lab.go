@@ -22,6 +22,9 @@ type RunInfo struct {
 	ID      string          `json:"id"`
 	Title   string          `json:"title"`
 	Summary json.RawMessage `json:"summary,omitempty"`
+	// Note is what the source could not read, such as why a run has no
+	// transcript, for the UI to say beside the run.
+	Note string `json:"note,omitempty"`
 }
 
 // A Run is one agent run: what the agent was handed, what it left, and how

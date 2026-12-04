@@ -139,6 +139,7 @@ type options struct {
 	out        string
 	repeat     int
 	keep       bool
+	open       bool
 }
 
 // bindRunFlags registers the flags a run takes, on the plain command line
@@ -154,6 +155,7 @@ func bindRunFlags(set *flag.FlagSet, o *options, repeat int, out string) {
 	set.StringVar(&o.out, "out", "", "write reports to this `dir`, relative to -root (default "+out+")")
 	set.IntVar(&o.repeat, "repeat", repeat, "run every scenario `N` times on each of its profiles")
 	set.BoolVar(&o.keep, "keep", false, "keep each scenario's temp dir and print its path")
+	set.BoolVar(&o.open, "open", false, "start f10 lab on the set once it is written; Ctrl+C stops it")
 }
 
 func main() {
@@ -255,7 +257,7 @@ func run(ctx context.Context, o options) error {
 
 	err = execute(ctx, root, o, out, b, plan, nil)
 
-	return err
+	return openSet(ctx, o.open, b.f10, out, err)
 }
 
 // A build is this checkout's f10, built so the reports' commit is the code
@@ -450,10 +452,43 @@ func execute(
 	v.end(out, tail, reps)
 
 	if failed > 0 {
-		return fmt.Errorf("%d of %d runs failed", failed, len(plan))
+		return runsFailedError{failed, len(plan)}
 	}
 
 	return nil
+}
+
+// runsFailedError is a set written whole with some runs failing, which -open
+// still opens: a failing run is the one most worth looking at.
+type runsFailedError struct{ failed, total int }
+
+func (e runsFailedError) Error() string {
+	return fmt.Sprintf("%d of %d runs failed", e.failed, e.total)
+}
+
+// openSet starts this checkout's f10 lab on the set when asked, and returns
+// the set's own error after it, so a failed set still exits 1. An interrupted
+// set or one that failed to write does not open. Lab runs outside ctx, which
+// the first Ctrl+C already cancelled, and stops on the next through its own
+// signal handling.
+func openSet(ctx context.Context, open bool, f10, out string, setErr error) error {
+	if !open || ctx.Err() != nil || (setErr != nil && !errors.As(setErr, new(runsFailedError))) {
+		return setErr
+	}
+
+	// outside ctx, as above
+	cmd := exec.Command(f10, "lab", out) //nolint:noctx // see above
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+
+	if err := cmd.Run(); err != nil {
+		var exit *exec.ExitError
+		// Ctrl+C is how lab ends, so a signal exit is not a failure
+		if !errors.As(err, &exit) || exit.ExitCode() != -1 {
+			return errors.Join(setErr, fmt.Errorf("lab: %w", err))
+		}
+	}
+
+	return setErr
 }
 
 // checkRubricField refuses a rubric that cannot grade before any spend, and
