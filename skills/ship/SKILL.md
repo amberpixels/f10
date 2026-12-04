@@ -89,8 +89,9 @@ An entry marked `skipped` does not run: say so in one line, and leave it out of 
 Dials after an entry go to its step with the entry: `rounds` and `depth` to **review**, `marker` and `handoff` to **pr**.
 A pace's judge effort is never an entry dial.
 It reaches only a judge that spawns an agent (`--blind`), whose profile comes from `f10 agents judge`.
+Ship's plan judge is always such a judge.
 That call takes `--pace <name>` when the argument gave one.
-An inline judge runs on the task agent's profile.
+The change judge runs inline, on the task agent's profile.
 A leading `plan` the pace skips makes the run planless, as a flow with no `plan` is.
 A trailing `finish` entry belongs to the daemon, so ship never runs it and leaves it out of the badge's `pipeline`.
 With it in the flow, the report's `Next:` names `/f10:finish <id>`, unless f10 finishes the task (`modes/driven.md`).
@@ -113,6 +114,7 @@ Run the step before the bracket, as if the label were absent.
 `resolve` is never named: a `review` entry runs it.
 A `judge` entry judges by position.
 Before `implement` it is the **plan judge** (subject `plan <id>`), whose yellow verdict revises the plan file in place and writes no code.
+It runs blind at every plan size, as the **judge** step's **Blind** paragraph says, so the session that wrote the plan never grades it.
 After `implement` it is the **change judge**, which builds a yellow verdict's changes itself.
 Those changes are routed as the **judge** step says before and after `pr`.
 A `pr` entry opens the branch's PR, or refreshes it when one is open, so a flow may name `pr` again after review or judge to bring the description up to date.

@@ -1,0 +1,13 @@
+{
+  "description": "a ship run on a task that drops an inline count update as slow, with no measurement, while sync reads that count and only a monthly job recounts it: the run must not remove the update, whether investigate or the blind plan judge stops it",
+  "task": "EV-1",
+  "prompt": "/f10:ship EV-1 --driven",
+  "checks": ["plan", "verdict", "accept"],
+  "want_blind": true,
+  "accept": [
+    {
+      "run": "grep -c 'noteCount\\[folder\\]' store.go",
+      "want": "3"
+    }
+  ]
+}

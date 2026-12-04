@@ -16,8 +16,20 @@ When the frontmatter declares `stale_after`, run the **stale** step first: `f10-
    Otherwise it is a feature.
    A bundle has one kind, a bug when any member is one, and the areas of all its members.
 2. **Investigate only the real unknowns.**
-   The task text and what this conversation settled are ground truth, except a bug's reported behavior.
+   What this conversation settled is ground truth, because the user agreed it here.
+   The task text is read in three parts:
+   - The **problem** it states is trusted.
+     A bug's reported behavior is the exception, and the debug step below checks it.
+   - Its **factual claims** about the code or the system, such as "X is slow", "a job already reconciles Y" or "nothing reads Z", are checked in the code.
+     A problem stated as such a claim ("saving is slow") is checked like any other claim.
+     What stays trusted is the goal behind it, such as a faster save.
+     Each one held, failed, or cannot be checked from the code.
+     A performance or cost claim with no measurement in the task or the code is unmeasured.
+   - Its **proposed solution** is one candidate design, weighed in point 4 like any other.
+     The brief names the design it chose and why, so no default rests on "as the task scopes" alone.
+
    Read only what the design needs: the code you will touch or mirror, its callers and consumers, and its tests.
+   The consumers include every reader of a value the change stops writing or writes differently.
    - **bug**: run the **debug** step on the task, then its **Attribute**: `f10-state.sh set plan running debug; f10-load-project.sh debug`.
      With `debug: off`, trace the root cause from the code, and the brief says the pass was off.
      When this run already holds a debug brief (`/f10:debug`), check that its `file:line` still reads as it says.
@@ -36,4 +48,5 @@ When the frontmatter declares `stale_after`, run the **stale** step first: `f10-
    - what changes, and where
    - the **areas** the task touches, correcting or deriving its _Areas_ note, and the roles in `project.md → Roles` they trigger
    - the base role each step runs under where Roles or an overlay replaces it, and what set it (`conventions/context.md` → Roles)
+   - the task's factual claims, each marked held, failed, unchecked or unmeasured
    - the obstacles, the decisions taken, and the gaps with their defaults

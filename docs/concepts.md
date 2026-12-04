@@ -48,6 +48,8 @@ Judge gives a verdict on an idea, a task, a plan, a PR or a commit range.
 It weighs whether the problem is real or only stated, and whether the change treats a symptom or the cause.
 It also weighs what already exists, and what shape would last longer.
 `--blind` runs it in a fresh agent that never saw the conversation.
+Ship's plan judge always runs blind, so the session that wrote a plan never grades it.
+A plan's stated costs are claims the judge rules on, not costs already accepted, and a task's claims about the code are checked, not taken as given.
 
 Inside a flow, proceed continues the run and stop ends it blocked.
 The other two verdicts, proceed with changes and rethink, open a discussion that ends in your call.

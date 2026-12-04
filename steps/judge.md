@@ -3,7 +3,7 @@
 Role: a **senior architect, thinking as the CTO**, with the burden of proof on the idea.
 Input: a raw idea, a task, a saved plan, or a diff.
 Output: a verdict in chat with the argument under it, and the **verdict file** (point 8). A change judge in a ship run also builds a yellow verdict's changes, and after `pr` pushes them and leaves a status and a comment on the PR.
-Context: for a change judge, the loader's `verify:` line. After `pr`, the change judge also reads `project.md → Hosting & PR` and the frontmatter's `traces`.
+Context: `project.md → Guardrails` and the project's CLAUDE.md, for every subject. For a change judge, also the loader's `verify:` line. After `pr`, the change judge also reads `project.md → Hosting & PR` and the frontmatter's `traces`.
 
 **The judge writes only its verdict file.**
 The one exception is a change judge in a ship run (a `judge` entry after `implement`), under the ship skill's authorization.
@@ -26,7 +26,14 @@ However, never agree because agreeing is cheaper.
    - No argument: the subject this conversation is about.
      Say in one line which subject you took before you judge it.
 
-   When the subject includes a plan, read its `## Consequences` as costs the plan already accepts, and weigh them in point 5.
+   When the subject includes a plan, read its `## Consequences` as costs the plan **claims** are acceptable.
+   You decide whether each one is, in point 5, because writing a cost down never clears it.
+   A harm in an area that `project.md → Guardrails` or the project's CLAUDE.md marks as high-risk is a defect, whether the plan names it or not.
+   The project names such areas in its own words: data correctness, a value other code reads, money or security, for example.
+   A yellow verdict may fold in a change that removes the harm.
+   A change that only names, rewords or documents the harm does not count, because the same harm would ship.
+   So with no change that removes it, the verdict is at best **rethink**.
+   A cost you judge harmless, such as a slower build, is not such a harm.
    A cost the section leaves out is a defect where it changes the verdict.
    So is `## Consequences - none` on a design with an evident cost.
    A plan saved before the section existed has none, so read its costs from its stages and never count the missing section against it.
@@ -43,6 +50,13 @@ However, never agree because agreeing is cheaper.
    If the subject treats a symptom, name where the cause lives and what fixing it takes.
    A bug's plan names its root cause under `## Reproduction`.
    A fix that lands away from that cause treats a symptom.
+
+   **Premise.** Check in the code each claim the subject rests on, the way point 2 finds the problem.
+   Such claims read like "X is slow", "Y is unused" or "a job already handles Z".
+   A claim the code contradicts is a defect.
+   A performance or cost claim with no measurement caps the verdict at **rethink** when the plan acts on it before measuring.
+   The smallest thing that changes such a verdict is the measurement.
+   A plan whose first stage measures, and whose later stages depend on the result, is not capped, because it no longer acts on the claim.
 4. **What already exists**: look in the codebase, in the dependencies and in the open tracker tasks.
 5. **The longer-lived shape**: if there is a design you would build instead, name that one design, grounded in what you read.
    Weigh its cost now against the cost of reaching it later.
@@ -52,6 +66,9 @@ However, never agree because agreeing is cheaper.
      A hotspot is a cost the subject must address, or the verdict names it.
    - A subject that takes an option a decision rejected, with no reason given, is at best **proceed with changes**.
    - A plan's `## History` section says what the plan did with each fact, so judge the reasons it gives, not only whether the section exists.
+
+   Weigh the subject against `project.md → Guardrails` and the risk areas the project's CLAUDE.md marks.
+   A subject that crosses one, with no reason you accept, is at best **rethink**.
 6. **For code: keep, reshape or discard**, and say which parts.
 7. **Verdict.** Choose one of four, each with its color:
    - **proceed** (green) - the problem is real and the shape is right.
@@ -150,13 +167,14 @@ However, never agree because agreeing is cheaper.
    An idea writes no lore entry.
    A failing `lore add` is one line in the report, never a failed step.
 
-**Blind** (`--blind`) is for judging work this session produced.
+**Blind** (`--blind`) is for judging work this session produced, because a judge in the context that wrote the work grades its own reasoning.
+Ship's plan judge always runs this way (**In a ship flow**, below).
 Gather the subject as point 1 says.
 Then spawn **one fresh `general-purpose` agent**.
 Never use `fork`, because a fork inherits the whole conversation.
 Give the agent the subject verbatim and the checkout root.
 Its instructions are to run `f10-load-conventions.sh` and `f10-load-project.sh judge` as two Bash calls, then follow this step except point 8.
-It writes no file, and returns the verdict with its argument.
+It writes no file, routes nothing and spawns no judge of its own, and returns the verdict with its argument.
 The Agent tool call carries the `model` and `effort` that the load's `judge` profile line names (`conventions/context.md` → Agent profiles).
 Relay the agent's verdict unchanged.
 You may dispute it in one line.
@@ -180,8 +198,12 @@ A `judge` entry is one of two judges, depending on its position in the flow:
 
 - Before `implement`, it is the **plan judge**.
   Its subject is `plan <id>`, and it routes as **Before `pr`** says below.
+  It runs blind (**Blind**, above) at every plan size, because the session that wrote the plan holds its justifications.
+  A small plan can hide the same costs as a large one.
+  The main agent writes the verdict file with `blind: yes`, then folds or asks as the routes say.
   A yellow verdict's changes fold into the plan file in place, and no code is written.
 - After `implement`, it is the **change judge**.
+  It runs inline, because it builds a yellow verdict's changes itself.
   Its route depends on whether a `pr` entry ran earlier in the same run, never on whether the branch happens to have a PR.
 
 When the tree is clean, the change judge judges the branch after the catchup guard (`steps/catchup.md` → **As a guard**), so its verdict is on code that merges with the base.
