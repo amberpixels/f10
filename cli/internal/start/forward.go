@@ -120,8 +120,9 @@ func Forward(ctx context.Context, in ForwardInput) (Forwarded, error) {
 
 // forwardReady refuses an agent with a dialog open, whose answer the typed
 // text's Enter would be. The hooks' record decides first: a turn that ended
-// takes text with no screen read. A dialog record is checked on screen,
-// because a dialog dismissed with Esc fires no hook to close it.
+// takes text with no screen read, so a menu opened after it, which no hook
+// reports, is not seen. A dialog record is checked on screen, because a
+// dialog dismissed with Esc fires no hook to close it.
 func forwardReady(ctx context.Context, in ForwardInput, ws *agentctl.Workspace, agent, path, stalled string) error {
 	wait, hooked, err := runningWait(in.stall(), path)
 	if err != nil {
@@ -133,7 +134,13 @@ func forwardReady(ctx context.Context, in ForwardInput, ws *agentctl.Workspace, 
 	}
 
 	ready, err := launch.InputReady(ctx, path, in.Task.ID, in.Suffix)
-	if hooked && (err != nil || !ready) {
+
+	switch {
+	case hooked && err != nil:
+		return fmt.Errorf("agent %s in workspace %s is idle while its run says %s, %s may be open in its pane, "+
+			"and its screen could not be read to rule it out: %w",
+			agent, cmp.Or(ws.Label, ws.ID), stalled, dialogName(wait), err)
+	case hooked && !ready:
 		return fmt.Errorf("agent %s in workspace %s is idle while its run says %s, and its pane has %s open: "+
 			"answer it in that pane", agent, cmp.Or(ws.Label, ws.ID), stalled, dialogName(wait))
 	}

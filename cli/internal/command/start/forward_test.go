@@ -399,3 +399,23 @@ func TestForwardSendsPastADismissedDialog(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A dialog record whose screen cannot be read is refused, and the refusal
+// says the dialog may be open and keeps the read's error.
+func TestForwardRefusesADialogItCannotSee(t *testing.T) {
+	fx := newForwardFixture(t)
+	fx.f.Script(testkit.WsList, fx.workspaces("idle"))
+	fx.run(t, "running", "implement", "")
+	fx.wait(t, "permission", "Bash")
+	fx.f.Fail("herdr agent read "+testkit.AgentOf("GH-1")+" --source visible", shell.Result{Code: 1, Stderr: "boom"})
+
+	_, err := fx.forward(t)
+	if err == nil || !strings.Contains(err.Error(), "may be open") ||
+		!strings.Contains(err.Error(), "could not be read") {
+		t.Fatalf("err = %v, want an unreadable screen named", err)
+	}
+
+	if fx.f.Called("herdr agent prompt") {
+		t.Error("prompted the agent over a dialog it could not see")
+	}
+}
