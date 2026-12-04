@@ -138,7 +138,7 @@ func flowStart(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.
 	return Run(ctx, cmd, argv)
 }
 
-// mergedRefusal is start.MergedStart where the closed check runs; a target
+// mergedRefusal is start.MergedStart where the closed check runs. A target
 // it cannot read lets the start go on, as the closed check does.
 func mergedRefusal(ctx context.Context, cmd *cli.Command, a drivectl.DriveArgs) error {
 	// outside Herdr, or with no target, the batch refuses with its own error

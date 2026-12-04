@@ -34,8 +34,9 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
    Finish asks only after every refusal has passed, so nothing has changed yet.
    Exit 3 is someone else's PR alone, 7 the bundle's riders alone, and 9 the own-workspace question or several choices at once, each numbered in the message.
    Ask every choice the message lists in one `AskUserQuestion`, a question per choice:
-   - **Someone else's PR** (the message names the author, `--merge` and `--local`): clean up locally and leave the PR open (`--local`), merge it (`--merge`), or stop.
-   - **The riders** (the message names them, `--close`, and the riders the PR body closes): a multi-select of which riders the PR delivers, one option per rider, the ones the body closes recommended.
+   - **Someone else's PR**, whose author, `--merge` and `--local` the message names: clean up locally and leave the PR open (`--local`), merge it (`--merge`), or stop.
+   - **The riders**, which the message names with `--close` and the ones the PR body closes: a multi-select of which riders the PR delivers.
+     It has one option per rider, and the ones the body closes are recommended.
      The lead and the chosen riders close on merge, the rest stay open.
    - **Its own workspace**: finish and close this workspace (`--yes`), or stop.
      The message names the workspace, and a bare call inside the task's workspace asks it too.
@@ -46,6 +47,8 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
    With `--yes`, a workspace then closes, ending this session, and with no workspace the shell is left in a removed directory.
 3. **A task closed on the tracker** whose branch still holds its own commits is a refusal naming `--discard`.
    Pass `--discard` only when the user asks to drop that work, never to get past the refusal on their behalf.
-4. A refusal that names `git rebase --onto` (a branch built on an earlier attempt's commits after that attempt landed) is the user's to run: relay it, and never run `/f10:catchup` for it, because a catchup would merge the old commits back in.
+4. A refusal that names `git rebase --onto` is the user's to run, so relay it.
+   It comes from a branch built on an earlier attempt's commits after that attempt landed.
+   Never run `/f10:catchup` for it, because a catchup would merge the old commits back in.
 5. Every other refusal is final: print the message verbatim and stop.
    That includes red or still-running checks, whose message names the failed jobs.

@@ -124,8 +124,8 @@ func DriveFinishInput(t *target.Target, main string, h hostops.Host, req DriveFi
 	in.Flags.Merge, in.Flags.LeaveOpen = req.Pr == finishMerge, req.Pr == finishLeaveOpen
 	in.Progress, in.Handoff, in.Deferred = req.Progress, req.Handoff, req.Deferred
 	// a batch asks no second question, since a resume carries only the latest
-	// answer: the PR body says which riders close, an empty branch halts the
-	// task, and a pending head holds it here
+	// answer. So the PR body says which riders close, an empty branch halts
+	// the task, and the batch holds a pending head itself
 	in.Caller = finish.CallerBatch
 
 	return in

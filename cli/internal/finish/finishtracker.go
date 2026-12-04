@@ -12,12 +12,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 )
 
-// settleTracker closes on the tracker what the outcome finished and nothing
-// else closed, once land has run: the host's issue, a driver's finished
-// status, else one note naming every member still open. Only the outcomes
-// that end the task's work close it; a PR left open, a discarded branch and
-// a task that never landed close nothing. A failed close is a note, since
-// the work has landed by now.
+// settleTracker closes what the outcome finished and nothing else closed:
+// the host's issue, else a driver's finished word, else a note naming each
+// member still open. A failed close is a note, since the work has landed.
 func settleTracker(ctx context.Context, in FinishInput, d finishDecision) []string {
 	members := closingMembers(in)
 	viaPR := false
@@ -27,10 +24,10 @@ func settleTracker(ctx context.Context, in FinishInput, d finishDecision) []stri
 		viaPR = true
 
 		if in.HostCloses {
-			// settleRiders already settled the riders. The lead's keyword closes
-			// it only on the default branch, so it is closed here only when the
-			// keyword is there and the PR merged elsewhere: a body with none says
-			// the PR delivers part of the task (Part of #n), which stays open
+			// settleRiders already settled the riders. The lead's keyword fires
+			// only on the default branch, so the lead is closed here only when
+			// the PR merged elsewhere. A body with no keyword (Part of #n)
+			// delivers part of the task, which stays open
 			lead := members[:1]
 			if d.pull.Base == "" || d.pull.Base == d.def || len(bodyCloses(d.pull.Body, lead)) == 0 {
 				return nil
@@ -39,16 +36,15 @@ func settleTracker(ctx context.Context, in FinishInput, d finishDecision) []stri
 			members = lead
 		}
 	case landingUnpushed:
-		// the closing line closes it once the default branch reaches origin,
-		// which landUnpushed says; closing it before is out of finish's reach
+		// the closing line closes it once the default branch reaches origin, as
+		// landUnpushed says. Closing it before then is not finish's to do
 		if in.HostCloses {
 			return nil
 		}
 	case landingNothing:
 		// a task that never landed is not finished work, and landNothing names
-		// what stays open; an earlier landing's closing line is landEarlier's.
-		// That landing may have delivered only part of the task, so on the host
-		// the issue is named to close, never closed here
+		// what stays open. An earlier landing may have been partial, so on the
+		// host its issue is named to close, never closed here
 		if d.landedAt == "" || (in.HostCloses && landedClosing(ctx, in, d)) {
 			return nil
 		}

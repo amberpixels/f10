@@ -198,7 +198,7 @@ type OpenedTask struct {
 	// its path (a run state, a record) is a turn on it
 	NewBranch bool
 	// Merged is the url of the task's own PR, which merged before this
-	// start numbered a new branch; "" when none did
+	// start numbered a new branch. It is "" when none did
 	Merged string
 	Notes  []string
 	// Profile is what the agent was started on, when fresh; a report names

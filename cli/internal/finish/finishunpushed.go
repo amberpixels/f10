@@ -171,9 +171,9 @@ func landUnpushed(ctx context.Context, in FinishInput, branch, def, own string) 
 		return "", nil, fmt.Errorf("moving %s to the merge %s: %w", def, sha, err)
 	}
 
-	// with no closing line settleTracker closes it, or names it to close; a
-	// rebase on the host writes none, and closing it before the default
-	// branch reaches origin is not finish's to do
+	// with no closing line settleTracker closes it or names it to close. A
+	// rebase on the host writes none, and closing the issue before the
+	// default branch reaches origin is not finish's to do
 	if closing == "" {
 		if in.HostCloses {
 			notes = append(notes, unclosedNote(in))

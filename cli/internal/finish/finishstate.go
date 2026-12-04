@@ -18,9 +18,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/worktree"
 )
 
-// finishFacts is everything a finish reads before it decides, and nothing
-// it decides: gatherFacts changes nothing here or on the host, so every
-// refusal classify returns leaves the task as it was.
+// finishFacts is everything a finish reads before it decides. Reading them
+// changes nothing, so every refusal classify returns leaves the task as it
+// was.
 type finishFacts struct {
 	name, path string
 	onMain     bool
@@ -38,9 +38,8 @@ type finishFacts struct {
 	unpushed bool
 	pushErr  error
 
-	// a branch never pushed: its recorded base still live, the landing
-	// base it merges onto, where its own commits begin, whether they add
-	// anything, and the task's earlier landing
+	// read for a branch never pushed: what its landing meets, from its
+	// recorded base to the task's earlier landing
 	liveBase error
 	baseErr  error
 	own      string
@@ -75,9 +74,9 @@ func gatherFacts(ctx context.Context, in FinishInput) (finishFacts, error) {
 		return f, err
 	}
 
-	// a dirty tree, or --keep without a spike, refuses whatever else holds, so
-	// nothing more is read; a spike's own checkout may be dirty, and that
-	// needs its request read
+	// a dirty tree or --keep without a spike refuses whatever else holds, so
+	// nothing more is read. Only a spike's own checkout may be dirty, which
+	// takes its request to tell
 	if (len(f.dirty) > 0 && (f.spike == "" || onMain)) || (in.Flags.Keep && f.spike == "") {
 		return f, nil
 	}
@@ -200,7 +199,7 @@ func (f *finishFacts) readUnpushed(ctx context.Context, in FinishInput) error {
 
 // classify maps the facts to one landing, or to the refusal that stops it.
 // Every refusal comes before any choice, so nothing a user confirms is then
-// refused; the choices still open come back together (choicesOf).
+// refused. The choices still open come back together (choicesOf).
 func classify(f finishFacts, in FinishInput) (finishDecision, []error, error) {
 	d := finishDecision{
 		name: f.name, path: f.path, place: inWorktree, def: f.def, pull: f.pull, spike: f.spike,
@@ -265,9 +264,9 @@ func classify(f finishFacts, in FinishInput) (finishDecision, []error, error) {
 	return d, choices, nil
 }
 
-// classifyUnpushed settles a branch never pushed: its earlier landing first,
-// so an empty attempt of a landed task names that landing, then the tracker's
-// closed state, then what its local merge meets.
+// classifyUnpushed settles a branch never pushed. Its earlier landing comes
+// first, so an empty attempt of a landed task names that landing. The
+// tracker's closed state follows, then what its local merge meets.
 func classifyUnpushed(f finishFacts, in FinishInput, d *finishDecision, id string) error {
 	switch {
 	case f.liveBase != nil:
@@ -317,8 +316,8 @@ func classifyUnpushed(f finishFacts, in FinishInput, d *finishDecision, id strin
 	return nil
 }
 
-// classifyPull settles a branch with a request: merged, left open, or one to
-// merge, refusing a stacked or closed one before anything is asked.
+// classifyPull settles a branch with a request to confirm, leave open or
+// merge. A stacked or closed one is refused before anything is asked.
 func classifyPull(f finishFacts, in FinishInput, d *finishDecision, id string) error {
 	p := f.pull
 
@@ -360,8 +359,8 @@ func discardable(f finishFacts) bool {
 	return f.unpushed && f.trackerClosed && !f.empty && f.landedAt == "" && f.spike == ""
 }
 
-// choicesOf is what the user still decides, once nothing refuses: whose PR
-// to merge, which riders close, and closing the workspace this runs in.
+// choicesOf is what the user still decides once nothing refuses. That is
+// merging someone else's PR, the riders it closes, and closing this workspace.
 func choicesOf(f finishFacts, in FinishInput, d *finishDecision) []error {
 	var out []error
 
@@ -405,13 +404,13 @@ func selfClose(in FinishInput, d *finishDecision) error {
 }
 
 // A SelfCloseError asks before a finish closes the workspace or removes the
-// worktree it runs in; --yes answers it.
+// worktree it runs in. --yes answers it.
 type SelfCloseError struct{ msg string }
 
 func (e SelfCloseError) Error() string { return e.msg }
 
 // A ChoicesError is every choice a finish still needs, asked together so the
-// user answers once; nothing has changed yet. Each choice is one of
+// user answers once. Nothing has changed yet. Each choice is one of
 // ForeignPullError, RidersError and SelfCloseError.
 type ChoicesError struct {
 	Task    string
@@ -447,7 +446,7 @@ func choicesError(task string, choices []error) error {
 	return ChoicesError{Task: task, Choices: choices}
 }
 
-// dirtyError lists the uncommitted paths; refuseDirty has no --force: the
+// dirtyError lists the uncommitted paths. It has no --force, because the
 // work is the user's to commit or drop.
 func dirtyError(path string, lines []string) error {
 	var b strings.Builder

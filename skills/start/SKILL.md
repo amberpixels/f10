@@ -164,7 +164,8 @@ Rerunning the same arguments follows the batch already running; from another ses
 2. **Exit 0**: every task went through its flow.
    Print the report block (one row per task) in a fenced `yaml` block and any line beneath it, and stop.
    **Exit 3 is a question** when it names a task whose own PR already merged, before anything started.
-   Ask once with `AskUserQuestion`: close the task (`f10 finish <id>`), open a follow-up PR on a new branch (rerun with the id as `<id>-2`), or stop.
+   Ask once with `AskUserQuestion`, with three options.
+   Close the task (`f10 finish <id>`), open a follow-up PR on a new branch (rerun with the id as `<id>-2`), or stop.
    Run the chosen command and relay its report.
 3. **The command waits through asks.**
    When an agent asks and nothing else can move, the command prints the batch's report and keeps following: an answer resumes the batch, and the command follows it on.

@@ -15,12 +15,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/worktree"
 )
 
-// MergedStart refuses a flow start of a task whose own PR already merged
-// and which has no live branch here, when no suffix was typed: the drive
-// would number a new branch for it unasked, while the user may have meant
-// to finish the task. A typed suffix is the answer. Like ClosedSwitch it
-// skips a resume, a range, an answer and the daemon's own drive, and a
-// failed read lets the start go on.
+// MergedStart refuses a flow start with no suffix of a task whose own PR
+// merged and which has no live branch here. The drive would number a new
+// branch unasked, while the user may have meant to finish the task, and a
+// typed suffix is the answer. It skips what ClosedSwitch skips.
 func MergedStart(ctx context.Context, t *target.Target, a drivectl.DriveArgs) error {
 	if a.Resume > 0 || a.Span || len(a.Answers) > 0 || daemon.EnvOf(daemon.ResumeEnv) != "" {
 		return nil
@@ -79,8 +77,8 @@ func (c mergedCheck) refuse(ctx context.Context, tokens []string) error {
 }
 
 // ownMerged is the url of the task's own merged request, read on the branch
-// name a start would give it, "" when there is none or the task still has a
-// live branch (a run being resumed).
+// name a start would give it. It is "" when there is none, or when the task
+// still has a live branch, which is a run being resumed.
 func (c mergedCheck) ownMerged(ctx context.Context, r ref.Ref) string {
 	if has, err := c.live(ctx, r.ID); err != nil || has {
 		return ""

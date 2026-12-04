@@ -59,9 +59,9 @@ func (l LandedLookup) Head() stack.LandedHead {
 // to everything ends in an error, not a loop.
 const landedMax = 20
 
-// avoided is the name avoidLanded settled: the branch, the existing one it
-// keeps, a note when the name was numbered, and the url of the plain name's
-// request when that one merged.
+// avoided is what avoidLanded settled. Beside the branch and the existing
+// one it keeps, it holds a note when the name was numbered, and the url of
+// the plain name's request when that one merged.
 type avoided struct {
 	name     string
 	existing stack.FoundBranch

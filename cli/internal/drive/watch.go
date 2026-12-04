@@ -86,7 +86,7 @@ type WatchInput struct {
 	TTL        time.Duration
 	Now        func() time.Time
 	// Finish finishes a merged task under its lease and returns the notes its
-	// report printed; nil in report mode
+	// report printed. It is nil in report mode
 	Finish func(context.Context, WatchedTask) ([]string, error)
 	Out    reporter
 	// Record puts a report in the ledger once it is told; nil records none
@@ -105,7 +105,7 @@ type WatchInput struct {
 	CI     bool
 	Checks func(context.Context, forge.PR) (forge.HeadChecks, error)
 	// Landed reads a recorded base's merged request, so a request is never
-	// targeted at a base that landed; nil reads every base as live
+	// targeted at a base that landed. Nil reads every base as live
 	Landed stack.LandedHead
 }
 
@@ -787,13 +787,12 @@ type WatchedTask struct {
 	busy      string         // why its worktree cannot take a catchup, or ""
 }
 
-// key is what the store files a task's reports under: its branch, so two
-// attempts at one task (X and X-2) keep their own; the id for a task read
-// with no branch.
+// key files a task's reports under its branch, so two attempts at one task
+// (X and X-2) keep their own. A task read with no branch uses its id.
 func (t WatchedTask) key() string { return cmp.Or(t.Branch, t.ID) }
 
 type watchReport struct {
-	Task string `yaml:"task,omitempty"` // the lead; the store keys reports by branch
+	Task string `yaml:"task,omitempty"` // the lead, since the store keys reports by branch
 	Kind string `yaml:"kind"`
 	Text string `yaml:"text"`
 	Next string `yaml:"next,omitempty"`
@@ -1120,7 +1119,7 @@ func WatcherFinish(
 }
 
 // workPast counts the commits tip holds past a merged request's head that
-// the default branch lacks, the rule finish refuses by: a branch only
+// the default branch lacks, the rule finish refuses by. A branch only
 // rebased or caught up since the merge holds none.
 func workPast(ctx context.Context, main, def, tip, head string) (int, error) {
 	if tip == "" || head == "" {
@@ -1174,9 +1173,9 @@ func recheckFinish(ctx context.Context, b agentctl.Backend, main string, task Wa
 	return nil
 }
 
-// adoptLegacy moves an entry a store written before reports were keyed by
-// branch filed under the task id to the branch, so its told keys and its
-// catchup record survive the first pass instead of being dropped as unseen.
+// adoptLegacy moves an entry an older store kept under the task id to the
+// task's branch. Its told keys and catchup record then survive the first
+// pass, which would drop them as unseen.
 func adoptLegacy(store map[string]watchReport, tasks []WatchedTask) {
 	for _, t := range tasks {
 		key := t.key()

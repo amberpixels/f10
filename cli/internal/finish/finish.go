@@ -101,8 +101,8 @@ type FinishInput struct {
 	Storage   storage.Root // the same root as root, for task files: plans, findings, handoffs
 	// Title reads the task's title for a squash merged here, nil for none
 	Title func(context.Context) (string, error)
-	// Close is the riders the PR delivers, closed with the lead; nil, no
-	// --close answer yet, asks unless the caller follows the PR body
+	// Close is the riders the PR delivers, closed with the lead. Nil is no
+	// --close answer yet, which asks unless the caller follows the PR body
 	Close []string
 	// Caller is who runs the finish, which decides what it may ask
 	Caller Caller
@@ -121,12 +121,12 @@ type FinishInput struct {
 	// Subtasks is every subtask, closed ones kept, for a parent with no branch;
 	// nil, like ErrNoParentLink, is a tracker with no parent link
 	Subtasks func(context.Context, ref.Ref) ([]stack.ChildRow, error)
-	// CloseTask closes a task on the host: a parent its subtasks delivered, or
-	// a member the outcome finished and nothing else closed; nil where the
-	// tracker is not the host
+	// CloseTask closes a task on the host, such as a parent its subtasks
+	// delivered or a member nothing else closed. It is nil where the tracker
+	// is not the host
 	CloseTask func(context.Context, ref.Ref) error
-	// Finished sets a task to tracker.status's finished word on a driver;
-	// nil when none is declared
+	// Finished sets a task to tracker.status's finished word on a driver. It
+	// is nil when none is declared
 	Finished func(context.Context, ref.Ref) error
 	// Closed reports the tracker stating the task closed. A nil func reads as open.
 	Closed func(context.Context, ref.Ref) (bool, error)
@@ -144,7 +144,7 @@ const (
 )
 
 // interactiveChecksWait is how long a pending head may hold a merge a person
-// waits on; a var so a test shortens it.
+// waits on. It is a var so a test shortens it.
 var interactiveChecksWait = ChecksBudget
 
 // mergedOnly: the watcher never merges.
@@ -162,8 +162,8 @@ func (c Caller) refuseEmpty() bool { return c == CallerBatch }
 // printed the report.
 func (c Caller) deferSelfClose() bool { return c == CallerRemote }
 
-// checksWait is how long a pending head may hold the merge; a drive holds
-// the task itself, so it is refused at once.
+// checksWait is how long a pending head may hold the merge. A drive holds
+// the task itself, so for it the head is refused at once.
 func (c Caller) checksWait() time.Duration {
 	if c == CallerBatch {
 		return 0

@@ -163,8 +163,8 @@ func landEarlier(ctx context.Context, w io.Writer, in FinishInput, d finishDecis
 	l.notes = []string{fmt.Sprintf("%s adds nothing past %s's earlier landing in %s: nothing merged",
 		d.name, in.Task.ID, d.def)}
 
-	// on the host the earlier landing's closing line closes it once pushed;
-	// anything else is settleTracker's
+	// on the host the earlier landing's closing line closes it once pushed.
+	// Anything else is settleTracker's
 	if in.HostCloses && landedClosing(ctx, in, d) {
 		l.notes = append(l.notes, closesOnPush(in, d.def))
 	}

@@ -602,10 +602,10 @@ func laterOf(a, b time.Time) time.Time {
 	return a
 }
 
-// planKept is why a task's plan stays live when its work ends, "" to archive
-// it: another branch of the task still uses it, or it was written after the
-// work ended, so the task was planned again. finish and the janitor both
-// read it, so neither archives a plan the other would keep.
+// planKept is why a task's plan stays live when its work ends, or "" to
+// archive it. Another branch may still use it, or it was written after the
+// work ended. finish and the janitor share it, so neither archives a plan
+// the other would keep.
 func planKept(plan string, left []string, ended time.Time) string {
 	switch {
 	case !fsx.Exists(plan):
