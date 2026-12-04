@@ -530,15 +530,12 @@ func (j *Sweeper) archive(branches []staleBranch, removed map[string]time.Time) 
 
 	for _, id := range ids {
 		plan := j.In.Storage.Plan(id)
-		live := fsx.Exists(plan)
+		why := planKept(plan, left[id], cleared[id])
 
 		switch {
-		case len(left[id]) > 0:
-			if live {
-				j.say("kept the plan for %s: %s still uses it", id, strings.Join(left[id], ", "))
-			}
-		case live && writtenAfter(plan, cleared[id]):
-			j.say("kept the plan for %s: it was written after its branch's work ended", id)
+		case why != "":
+			j.say("kept the plan for %s: %s", id, why)
+		case len(left[id]) > 0: // a branch still holds the task, and it has no plan to keep
 		case j.In.Dry:
 			for _, p := range []string{plan, j.In.Storage.Reviews(id), archive.TaskHandoff(j.In.Storage, id)} {
 				if fsx.Exists(p) {
@@ -557,7 +554,7 @@ func (j *Sweeper) archive(branches []staleBranch, removed map[string]time.Time) 
 func (j *Sweeper) clear(id string, end archive.SeriesEnd) {
 	plan := j.In.Storage.Plan(id)
 
-	a, _ := archiveTask(j.In.Storage, id, &end, func(_ string, err error) error {
+	a, _ := archiveTask(j.In.Storage, id, &end, "", func(_ string, err error) error {
 		j.say("%v", err)
 
 		return nil
@@ -606,6 +603,23 @@ func laterOf(a, b time.Time) time.Time {
 }
 
 // writtenAfter reports whether path changed after t; a zero t is no bound.
+// planKept is why a task's plan stays live when its work ends, "" to archive
+// it: another branch of the task still uses it, or it was written after the
+// work ended, so the task was planned again. finish and the janitor both
+// read it, so neither archives a plan the other would keep.
+func planKept(plan string, left []string, ended time.Time) string {
+	switch {
+	case !fsx.Exists(plan):
+		return ""
+	case len(left) > 0:
+		return strings.Join(left, ", ") + " still uses it"
+	case writtenAfter(plan, ended):
+		return "it was written after its branch's work ended"
+	}
+
+	return ""
+}
+
 func writtenAfter(path string, t time.Time) bool {
 	fi, err := os.Stat(path)
 

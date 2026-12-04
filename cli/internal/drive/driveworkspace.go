@@ -14,7 +14,7 @@ import (
 )
 
 func (in *DriveInput) prTarget(ctx context.Context, r *DriveRun) (stack.PRTarget, error) {
-	return stack.PRTargetOf(ctx, in.Main, r.O.Branch)
+	return stack.PRTargetOf(ctx, in.Main, r.O.Branch, in.Landed.Head())
 }
 
 // look reads the workspace by the id open settled on, since a checkout can

@@ -64,7 +64,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `visibility` | `stealth` or `public` | `stealth` |
 | `storage` | `in-repo` or `out-of-tree` | `in-repo` |
 | `layering` | `extends` or `replaces`, in a linked worktree only | `extends` |
-| `tracker` | `kind` (`github`, `gitlab`, `notion`, `jira`), `id`, the task id format, an optional `priority` map from the four levels to the host labels that carry them, and an optional `status` map from `started` and `shipped` to the tracker's own words ([Reporting back](#reporting-back)) | host issues via `gh` or `glab`; ids prefixed from the project's name; no priority; no status moved |
+| `tracker` | `kind` (`github`, `gitlab`, `notion`, `jira`), `id`, the task id format, an optional `priority` map from the four levels to the host labels that carry them, and an optional `status` map from `started`, `shipped` and `finished` to the tracker's own words ([Reporting back](#reporting-back)) | host issues via `gh` or `glab`; ids prefixed from the project's name; no priority; no status moved |
 | `merge_method` | `squash`, `merge` or `rebase`, for `f10 finish` | the merge method the repo allows, else squash |
 | `catchup` | `rebase`, `merge` or `off`: how a branch is brought up to date with its base; `off` stops ship integrating before implement, `pr` and a change judge (it still asks about a base with no code), and leaves `/f10:catchup` and the daemon running | `rebase` |
 | `catchup_stacked` | `merge` or `rebase`: how a branch is brought up to date with a base that is another task's branch, the stacked PR's target. `rebase` replays that base's old commits into the branch if the base later rebases or squash-merges; `merge` never does. Once the base is rewritten, a branch holding its recorded tip catches up by `onto` instead, whichever is declared | `merge` |
@@ -559,18 +559,20 @@ A ship run with a task id ends by posting its shipment on the task as one commen
 A spike posts its answer and recommendation; the spike report's path goes in only for a `public` project, since stealth keeps `.f10/` paths off the tracker.
 Where the tracker is the host's issues and the shipment is a PR carrying the task's closing keyword, ship posts no comment and moves no status: the host links the two, and closes the issue when the PR merges.
 
-`tracker.status` names the tracker's own words for two moments, and f10 moves the task to them:
+`tracker.status` names the tracker's own words for three moments, and f10 moves the task to them:
 
 ```yaml
 tracker:
   status:
     started: In progress   # f10 start, once the worktree exists
     shipped: Done          # a ship run, after its last step
+    finished: Done         # f10 finish, once the change landed (a driver tracker)
 ```
 
 Nothing declared, f10 changes no status.
 On host issues a status is `open` or `closed`, the only two an issue has.
 `shipped: closed` there closes the issue when the run ends, before any merge, so declare it only for flows that end past the merge (a `deploy`, a `push`); a flow ending at `pr` leaves the closing to the PR's closing keyword.
+`finished` is for a tracker the host does not close: f10 finish sets it on every member the change closes, and on a parent its subtasks delivered. On host issues finish closes the issue itself where the merge did not, so the word is not read there. Without it, finish names the members to close by hand.
 `report_back: off` stops the comment and the shipped status.
 A flow ending in `implement` or `commit` reports nothing back, since nothing left the machine; a spike still posts its answer.
 A tracker whose driver declines `comment` (`docs/driver-contract.md`) gets the shipment in the final report alone.

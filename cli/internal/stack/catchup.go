@@ -188,10 +188,23 @@ type PRTarget struct {
 	Key              branchmeta.Key
 }
 
-func PRTargetOf(ctx context.Context, main, branch string) (PRTarget, error) {
+// PRTargetOf is what branch's request targets. A recorded base whose request
+// merged with nothing past it is read as landed (LiveBranch), so the request
+// targets the default branch; a nil landed reads the base as live.
+func PRTargetOf(ctx context.Context, main, branch string, landed LandedHead) (PRTarget, error) {
 	after, sha, err := RecordedBase(ctx, main, branch)
 	if err != nil {
 		return PRTarget{}, err
+	}
+
+	if after != "" && sha != "" {
+		if sha, err = liveBaseSHA(ctx, main, after, sha, landed); err != nil {
+			return PRTarget{}, err
+		}
+
+		if sha == "" {
+			after = ""
+		}
 	}
 
 	if after != "" {

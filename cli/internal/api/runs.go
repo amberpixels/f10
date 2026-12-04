@@ -124,6 +124,10 @@ func (s *runService) Start(
 		}
 
 		if sw = start.ClosedSwitch(ctx, t, a); sw == nil {
+			if err := start.MergedStart(ctx, t, a); err != nil {
+				return nil, err
+			}
+
 			return s.startDrive(t, c, argv, a)
 		}
 	}
@@ -648,7 +652,7 @@ func (s *runService) Finish(
 	ctx = inSession(ctx, s.sup, c, t)
 
 	f := finish.Flags{
-		Yes: m.GetYes(), IgnoreChecks: m.GetIgnoreChecks(), Keep: m.GetKeep(),
+		Yes: m.GetYes(), IgnoreChecks: m.GetIgnoreChecks(), Keep: m.GetKeep(), Discard: m.GetDiscard(),
 	}
 
 	// a branch never pushed merges locally whatever the mode, as f10 finish does
@@ -667,7 +671,7 @@ func (s *runService) Finish(
 	// leaves that one to the caller
 	r := finish.Request{
 		Token: m.GetTask(), Close: m.GetClose(), Flags: f,
-		Cwd: cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot), DeferSelfClose: true,
+		Cwd: cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot), Caller: finish.CallerRemote,
 	}
 	if c != nil {
 		r.Cwd, r.Workspace = c.GetCwd(), c.GetWorkspaceId()

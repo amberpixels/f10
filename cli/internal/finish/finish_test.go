@@ -1023,7 +1023,7 @@ func TestFinishDefersTheSelfCloseToTheCaller(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.in.Cwd = filepath.Join(fx.wt, "cli")
 	fx.in.Flags.Yes = true
-	fx.in.DeferSelfClose = true
+	fx.in.Caller = CallerRemote
 	fx.openPR()
 
 	var out Finished
@@ -2252,7 +2252,7 @@ func TestFinishLandsNothingForABranchThatAddsNothing(t *testing.T) {
 func TestFinishDriveRefusesABranchThatAddsNothing(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.emptyBranch()
-	fx.in.RefuseEmpty = true
+	fx.in.Caller = CallerBatch
 	fx.in.Cwd = filepath.Join(fx.wt, "cli")
 
 	_, err := fx.run(t)
@@ -2635,7 +2635,7 @@ func TestFinishReportsProgress(t *testing.T) {
 // moves, and a merged one finishes as any finish would.
 func TestFinishMergedOnly(t *testing.T) {
 	fx := newFinishFixture(t)
-	fx.in.Flags.MergedOnly = true
+	fx.in.Caller = CallerWatcher
 	fx.openPR()
 
 	if _, err := fx.run(t); !errors.Is(err, errNotMerged) {
@@ -2649,7 +2649,7 @@ func TestFinishMergedOnly(t *testing.T) {
 	}
 
 	fx = newFinishFixture(t)
-	fx.in.Flags.MergedOnly = true
+	fx.in.Caller = CallerWatcher
 	fx.f.Script(testkit.GhView, testkit.PrMerged)
 	fx.f.Script(testkit.LsRem, "")
 

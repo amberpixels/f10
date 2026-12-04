@@ -123,13 +123,10 @@ func DriveFinishInput(t *target.Target, main string, h hostops.Host, req DriveFi
 	in.Suffix, in.Branch = req.Suffix, req.Branch
 	in.Flags.Merge, in.Flags.LeaveOpen = req.Pr == finishMerge, req.Pr == finishLeaveOpen
 	in.Progress, in.Handoff, in.Deferred = req.Progress, req.Handoff, req.Deferred
-	// a driven finish asks no second question, since a resume carries only
-	// the latest answer: the PR body says which riders close, and the report
-	// names those left open
-	in.FollowBody = true
-	// an empty branch here means the agent produced nothing, so the task halts
-	// for a person rather than closing silently
-	in.RefuseEmpty = true
+	// a batch asks no second question, since a resume carries only the latest
+	// answer: the PR body says which riders close, an empty branch halts the
+	// task, and a pending head holds it here
+	in.Caller = finish.CallerBatch
 
 	return in
 }

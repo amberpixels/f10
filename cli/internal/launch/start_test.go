@@ -100,3 +100,11 @@ func TestDiscussPrompt(t *testing.T) {
 		t.Errorf("prompt(discuss) with a plan = %q, want no driven marker", got)
 	}
 }
+
+// A discussion of a task whose own PR merged is told so before it stops.
+func TestWithMerged(t *testing.T) {
+	p := launch.WithMerged(launch.Prompt(launch.ModeDiscuss, "GH-1", nil, "", nil, ""), "https://x/pull/9")
+	if !strings.Contains(p, "Its PR https://x/pull/9 already merged") || !strings.HasSuffix(p, " Then stop and wait.") {
+		t.Errorf("prompt = %q", p)
+	}
+}

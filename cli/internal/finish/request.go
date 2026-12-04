@@ -24,8 +24,8 @@ type Request struct {
 	// Cwd and Workspace are where the caller runs; a finish from inside the
 	// task's own workspace closes it last
 	Cwd, Workspace string
-	// DeferSelfClose leaves that close to the caller (FinishInput)
-	DeferSelfClose bool
+	// Caller is who asks: the command, or the API for a client
+	Caller Caller
 }
 
 // Run finishes the task req names in t's project, writing the report to w
@@ -75,10 +75,9 @@ func Run(ctx context.Context, w, progress io.Writer, t *target.Target, req Reque
 	defer lease.Release()
 
 	in := InputFor(t, cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot), h, r)
-	in.Cwd, in.Workspace, in.DeferSelfClose = req.Cwd, req.Workspace, req.DeferSelfClose
+	in.Cwd, in.Workspace, in.Caller = req.Cwd, req.Workspace, req.Caller
 	in.Suffix, in.Branch = suffix, branch
 	in.Flags = f
-	in.ChecksWait = ChecksBudget
 	in.Close = closing
 	in.Outcome = out
 	in.Sweep = func(ctx context.Context) {
@@ -93,12 +92,29 @@ func Run(ctx context.Context, w, progress io.Writer, t *target.Target, req Reque
 
 	err = Finish(ctx, w, in)
 
-	if fp := (ForeignPullError{}); errors.As(err, &fp) {
-		return ui.Exit(ui.ExitDeclined, "%v", fp)
-	}
+	return exitOf(err)
+}
 
-	if re := (RidersError{}); errors.As(err, &re) {
+// exitOf gives each choice the code its skill asks by: someone else's PR
+// alone 3, the riders alone 7, and the self-close question or several
+// choices at once 9.
+func exitOf(err error) error {
+	var (
+		ce ChoicesError
+		fp ForeignPullError
+		re RidersError
+		sc SelfCloseError
+	)
+
+	switch {
+	case errors.As(err, &ce):
+		return ui.Exit(ui.ExitChoices, "%v", ce)
+	case errors.As(err, &fp):
+		return ui.Exit(ui.ExitDeclined, "%v", fp)
+	case errors.As(err, &re):
 		return ui.Exit(ui.ExitRiders, "%v", re)
+	case errors.As(err, &sc):
+		return ui.Exit(ui.ExitChoices, "%v", sc)
 	}
 
 	return err

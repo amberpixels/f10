@@ -102,11 +102,10 @@ type FinishInput struct {
 	// Title reads the task's title for a squash merged here, nil for none
 	Title func(context.Context) (string, error)
 	// Close is the riders the PR delivers, closed with the lead; nil, no
-	// --close answer yet, refuses a bundle's merge unless FollowBody
+	// --close answer yet, asks unless the caller follows the PR body
 	Close []string
-	// FollowBody takes a nil Close from the PR body's closing keywords, for
-	// the drive and the watcher, which have no one to ask
-	FollowBody bool
+	// Caller is who runs the finish, which decides what it may ask
+	Caller Caller
 	// Sweep runs the janitor before the workspace closes, since a self-close
 	// ends the process; nil for none
 	Sweep func(context.Context)
@@ -122,21 +121,55 @@ type FinishInput struct {
 	// Subtasks is every subtask, closed ones kept, for a parent with no branch;
 	// nil, like ErrNoParentLink, is a tracker with no parent link
 	Subtasks func(context.Context, ref.Ref) ([]stack.ChildRow, error)
-	// CloseTask closes a parent its subtasks delivered; nil where the tracker is
-	// not the host, which f10 has no "done" word for
+	// CloseTask closes a task on the host: a parent its subtasks delivered, or
+	// a member the outcome finished and nothing else closed; nil where the
+	// tracker is not the host
 	CloseTask func(context.Context, ref.Ref) error
-	// ChecksWait is how long a pending head may hold the merge; zero refuses it
-	// at once, for the drive, which holds the task itself
-	ChecksWait time.Duration
-	// DeferSelfClose leaves the caller's own workspace open and names it in
-	// Outcome, for a caller in another process (the daemon), whose close
-	// would end the client before it printed the report
-	DeferSelfClose bool
-	// RefuseEmpty refuses a never-pushed branch that adds nothing. The drive
-	// sets it, because there such a branch means the agent produced nothing.
-	RefuseEmpty bool
+	// Finished sets a task to tracker.status's finished word on a driver;
+	// nil when none is declared
+	Finished func(context.Context, ref.Ref) error
 	// Closed reports the tracker stating the task closed. A nil func reads as open.
 	Closed func(context.Context, ref.Ref) (bool, error)
+}
+
+// A Caller is who runs a finish. Each kind settles what the old per-caller
+// switches did, so a finish reads the same rule wherever it runs.
+type Caller int
+
+const (
+	CallerInteractive Caller = iota // f10 finish: asks, and waits on pending checks
+	CallerRemote                    // the API: as interactive, and the client closes its own workspace
+	CallerBatch                     // a drive: asks nothing, and holds a pending head itself
+	CallerWatcher                   // the watcher: merged requests only
+)
+
+// interactiveChecksWait is how long a pending head may hold a merge a person
+// waits on; a var so a test shortens it.
+var interactiveChecksWait = ChecksBudget
+
+// mergedOnly: the watcher never merges.
+func (c Caller) mergedOnly() bool { return c == CallerWatcher }
+
+// followBody takes the riders the PR body closes, for a caller with no one to ask.
+func (c Caller) followBody() bool { return c == CallerBatch || c == CallerWatcher }
+
+// refuseEmpty: for a drive, a branch never pushed that adds nothing means the
+// agent produced nothing, so the task halts for a person.
+func (c Caller) refuseEmpty() bool { return c == CallerBatch }
+
+// deferSelfClose leaves the caller's own workspace open and names it in the
+// outcome, since closing it from the daemon would end the client before it
+// printed the report.
+func (c Caller) deferSelfClose() bool { return c == CallerRemote }
+
+// checksWait is how long a pending head may hold the merge; a drive holds
+// the task itself, so it is refused at once.
+func (c Caller) checksWait() time.Duration {
+	if c == CallerBatch {
+		return 0
+	}
+
+	return interactiveChecksWait
 }
 
 // Flags are the caller's choices; everything else finish derives.
@@ -145,8 +178,9 @@ type Flags struct {
 	Merge     bool // merge the PR even when someone else opened it
 	LeaveOpen bool // --local: leave the PR open and clean up only what is here
 	Keep      bool // a spike's experiment is committed onto a kept/ branch, not discarded
-	// MergedOnly refuses all but an already merged request: the watcher never merges
-	MergedOnly bool
+	// Discard drops a branch never pushed whose task the tracker closed,
+	// landing nothing
+	Discard bool
 	// IgnoreChecks merges past red or pending checks; --yes never implies it,
 	// since automated finishes pass --yes
 	IgnoreChecks bool
@@ -174,6 +208,7 @@ func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) Finis
 		Subtasks:   stack.TrackerFor(t).AllChildren,
 		CloseTask:  closeTaskFor(t, h.In(main)),
 		Closed:     closedFor(t),
+		Finished:   FinishedMove(t),
 	}
 }
 

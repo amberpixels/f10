@@ -22,22 +22,28 @@ type taskArchive struct {
 
 // archiveTask is the cleanup every finished task gets, from finish and from
 // the janitor. check rules on each failed step: a non-nil return stops here.
-func archiveTask(root storage.Root, id string, end *archive.SeriesEnd,
+func archiveTask(root storage.Root, id string, end *archive.SeriesEnd, kept string,
 	check func(step string, err error) error,
 ) (taskArchive, error) {
 	var a taskArchive
 
-	plan, note, err := archive.ArchivePlan(root, id)
-	if err := check("archiving the plan", err); err != nil {
-		return a, err
+	// a plan kept live (planKept) keeps the images its text links to
+	if kept != "" {
+		a.missing = "kept the plan: " + kept
+	} else {
+		plan, note, err := archive.ArchivePlan(root, id)
+		if err := check("archiving the plan", err); err != nil {
+			return a, err
+		}
+
+		a.plan, a.planFailed, a.missing = plan, err != nil, note
+
+		if !a.planFailed {
+			a.images = removeImages(root, id)
+		}
 	}
 
-	a.plan, a.planFailed, a.missing = plan, err != nil, note
-
-	// a plan still live keeps the images its text links to
-	if !a.planFailed {
-		a.images = removeImages(root, id)
-	}
+	var err error
 
 	a.handoffSrc, a.handoff = archive.HandoffTarget(root, id)
 

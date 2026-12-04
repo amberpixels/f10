@@ -124,7 +124,7 @@ func baseFor(ctx context.Context, in StartInput) (baseRef, *launch.Dependency, e
 		}
 
 		// a branch on a squash-merged base's old head would land its commits twice
-		live, err := stack.LiveBranch(ctx, in.Main, branch, in.Landed.head())
+		live, err := stack.LiveBranch(ctx, in.Main, branch, in.Landed.Head())
 		if err != nil {
 			return baseRef{}, nil, err
 		}

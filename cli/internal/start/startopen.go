@@ -125,6 +125,10 @@ func Launch(ctx context.Context, in StartInput) (Launched, error) {
 			text = launch.DiscussionPrompt(*in.Discussion, in.Note)
 		}
 
+		if o.Merged != "" && in.Pick == nil {
+			text = launch.WithMerged(text, o.Merged)
+		}
+
 		sent := time.Now()
 
 		name, typed, err := o.Deliver(ctx, in.Task.ID, in.Suffix, text)
@@ -193,7 +197,10 @@ type OpenedTask struct {
 	// NewBranch says this start created the branch, so nothing rooted at
 	// its path (a run state, a record) is a turn on it
 	NewBranch bool
-	Notes     []string
+	// Merged is the url of the task's own PR, which merged before this
+	// start numbered a new branch; "" when none did
+	Merged string
+	Notes  []string
 	// Profile is what the agent was started on, when fresh; a report names
 	// it when it is not the kind's default
 	Profile agentctl.Profile
@@ -293,7 +300,15 @@ func OpenTask(ctx context.Context, in StartInput) (OpenedTask, error) {
 
 	notes = append(notes, wsNotes...)
 
-	o := OpenedTask{Task: in.Task, Branch: name, Path: path, Ws: ws, Dep: dep, NewBranch: existing.Name == ""}
+	o := OpenedTask{
+		Task:      in.Task,
+		Branch:    name,
+		Path:      path,
+		Ws:        ws,
+		Dep:       dep,
+		NewBranch: existing.Name == "",
+		Merged:    settled.merged,
+	}
 
 	agent := agentctl.AgentName(in.Task.ID, in.Suffix, path)
 
@@ -503,6 +518,7 @@ type settledBranch struct {
 	// numberedNote says why the name is numbered: the plain one was a landed
 	// request's head
 	numberedNote string
+	merged       string // that request's url when it merged
 }
 
 // branchFor settles the branch before anything is created. An open PR's
@@ -539,13 +555,14 @@ func branchFor(ctx context.Context, in StartInput) (settledBranch, error) {
 		return settledBranch{}, err
 	}
 
-	name, existing, numberedNote, err := avoidLanded(ctx, in, name, existing)
+	av, err := avoidLanded(ctx, in, name, existing)
 	if err != nil {
 		return settledBranch{}, err
 	}
 
 	return settledBranch{
-		name: name, slugNote: slugNote, numberedNote: numberedNote, base: base, dep: dep, existing: existing,
+		name: av.name, slugNote: slugNote, numberedNote: av.note, merged: av.merged,
+		base: base, dep: dep, existing: av.existing,
 	}, nil
 }
 

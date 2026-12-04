@@ -56,3 +56,43 @@ func TestLiveBranch(t *testing.T) {
 		t.Errorf("HasLiveTaskBranch = %v, %v; want the follow-up branch", has, err)
 	}
 }
+
+// A request stacked on a base whose own request merged, with nothing past
+// it, targets the default branch; an open base keeps the stack.
+func TestPRTargetOfSkipsALandedBase(t *testing.T) {
+	r := gitxtest.Clone(t, "repo")
+	r.Commit("2026-01-01T00:00:00Z", "a", "1", "first")
+	r.Git("push", "-q", "origin", "main")
+	r.Git("remote", "set-head", "origin", "main")
+
+	r.Git("switch", "-q", "-c", "GH-1/base")
+	r.Commit("2026-01-02T00:00:00Z", "b", "1", "GH-1 work")
+	r.Git("push", "-q", "origin", "GH-1/base")
+	head := strings.TrimSpace(r.Git("rev-parse", "HEAD"))
+
+	r.Git("switch", "-q", "-c", "GH-2/next")
+	r.Commit("2026-01-03T00:00:00Z", "c", "1", "GH-2 work")
+	r.Git("config", "branch.GH-2/next.f10-after-branch", "GH-1/base")
+
+	r.Git("switch", "-q", "main")
+	r.Commit("2026-01-04T00:00:00Z", "b", "1", "GH-1: work (#9)")
+	r.Git("push", "-q", "origin", "main")
+
+	merged := LandedHead(func(context.Context, string) (string, bool, error) { return head, true, nil })
+	open := LandedHead(func(context.Context, string) (string, bool, error) { return head, false, nil })
+
+	for _, c := range []struct {
+		name   string
+		landed LandedHead
+		want   string
+	}{
+		{"merged base", merged, "main"},
+		{"open base", open, "GH-1/base"},
+		{"no lookup", nil, "GH-1/base"},
+	} {
+		got, err := PRTargetOf(t.Context(), r.Dir, "GH-2/next", c.landed)
+		if err != nil || got.Name != c.want {
+			t.Errorf("%s: target = %+v, %v; want %s", c.name, got, err, c.want)
+		}
+	}
+}

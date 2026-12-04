@@ -64,7 +64,7 @@ func TestAvoidLandedNumbersANewBranch(t *testing.T) {
 
 			in := StartInput{Main: "/code/repo", Landed: landedOn(tc.heads)}
 
-			got, existing, note, err := avoidLanded(t.Context(), in, "GH-1/slug", stack.FoundBranch{})
+			got, existing, note, err := avoidLanded4(t.Context(), in, "GH-1/slug", stack.FoundBranch{})
 			if err != nil || got != tc.want || existing.Name != "" || (note != "") != tc.note {
 				t.Errorf(
 					"avoidLanded = %q, %+v, %q, %v; want %q, a note %v",
@@ -84,7 +84,7 @@ func TestAvoidLandedNumbersANewBranch(t *testing.T) {
 	}
 
 	t.Run("no lookup", func(t *testing.T) {
-		got, _, note, err := avoidLanded(t.Context(), StartInput{}, "GH-1/slug", stack.FoundBranch{})
+		got, _, note, err := avoidLanded4(t.Context(), StartInput{}, "GH-1/slug", stack.FoundBranch{})
 		if err != nil || got != "GH-1/slug" || note != "" {
 			t.Errorf("avoidLanded = %q, %q, %v", got, note, err)
 		}
@@ -95,6 +95,28 @@ func TestAvoidLandedNumbersANewBranch(t *testing.T) {
 // refused, because reusing it finishes the task at once. Origin's copy of
 // one gives way to a new name. A branch with work past it, or whose request
 // closed without a merge, is reused.
+// The plain name's own merged request is kept for the discussion prompt; a
+// closed one, never merged, is not.
+func TestAvoidLandedNamesTheMergedPR(t *testing.T) {
+	for _, st := range []string{forge.Merged, forge.Closed} {
+		f := testkit.NewFakes(t)
+		f.Fail("git rev-parse --verify --quiet refs/heads/GH-1/slug-2", testkit.Missing)
+		f.Fail("git rev-parse --verify --quiet refs/remotes/origin/GH-1/slug-2", testkit.Missing)
+
+		p := forge.PR{URL: "https://x/pull/576", Status: st, HeadSHA: "aaa"}
+		in := StartInput{Main: "/code/repo", Landed: landedOn(map[string]forge.PR{"GH-1/slug": p})}
+
+		av, err := avoidLanded(t.Context(), in, "GH-1/slug", stack.FoundBranch{})
+		if err != nil || av.name != "GH-1/slug-2" {
+			t.Fatalf("%s: %+v, %v", st, av, err)
+		}
+
+		if want := map[string]string{forge.Merged: p.URL}[st]; av.merged != want {
+			t.Errorf("%s: merged = %q, want %q", st, av.merged, want)
+		}
+	}
+}
+
 func TestAvoidLandedFoundBranch(t *testing.T) {
 	merged := forge.PR{URL: "https://x/pull/576", Status: forge.Merged, HeadSHA: "aaa"}
 	heads := map[string]forge.PR{"GH-1/slug": merged}
@@ -105,7 +127,7 @@ func TestAvoidLandedFoundBranch(t *testing.T) {
 
 		in := StartInput{Main: "/code/repo", Task: ref.Ref{ID: "GH-1"}, Landed: landedOn(heads)}
 
-		_, _, _, err := avoidLanded(t.Context(), in, "GH-1/slug", stack.FoundBranch{Name: "GH-1/slug"})
+		_, _, _, err := avoidLanded4(t.Context(), in, "GH-1/slug", stack.FoundBranch{Name: "GH-1/slug"})
 		if err == nil || !strings.Contains(err.Error(), merged.URL) ||
 			!strings.Contains(err.Error(), "f10 finish GH-1") {
 			t.Errorf("err = %v, want the leftover refused, naming the PR and finish", err)
@@ -122,7 +144,7 @@ func TestAvoidLandedFoundBranch(t *testing.T) {
 
 		in := StartInput{Main: "/code/repo", Task: ref.Ref{ID: "GH-1"}, Landed: landedOn(heads)}
 
-		_, _, _, err := avoidLanded(t.Context(), in, "GH-1/slug", stack.FoundBranch{Name: "GH-1/slug"})
+		_, _, _, err := avoidLanded4(t.Context(), in, "GH-1/slug", stack.FoundBranch{Name: "GH-1/slug"})
 		if err == nil || !strings.Contains(err.Error(), "which merged") {
 			t.Errorf("err = %v, want the merged-main-in leftover refused", err)
 		}
@@ -138,7 +160,7 @@ func TestAvoidLandedFoundBranch(t *testing.T) {
 			Landed: landedOn(map[string]forge.PR{"GH-1/slug-rest": merged}),
 		}
 
-		_, _, _, err := avoidLanded(t.Context(), in, "GH-1/slug-rest", stack.FoundBranch{Name: "GH-1/slug-rest"})
+		_, _, _, err := avoidLanded4(t.Context(), in, "GH-1/slug-rest", stack.FoundBranch{Name: "GH-1/slug-rest"})
 		if err == nil || !strings.Contains(err.Error(), "f10 finish GH-1-rest ") {
 			t.Errorf("err = %v, want finish named with the suffix", err)
 		}
@@ -158,7 +180,7 @@ func TestAvoidLandedFoundBranch(t *testing.T) {
 			"GH-1/slug-rest": merged, "GH-1/slug-rest-2": second,
 		})}
 
-		got, existing, _, err := avoidLanded(t.Context(), in, "GH-1/slug-rest",
+		got, existing, _, err := avoidLanded4(t.Context(), in, "GH-1/slug-rest",
 			stack.FoundBranch{Name: "GH-1/slug-rest-2", Remote: true})
 		if err != nil || got != "GH-1/slug-rest-3" || existing.Name != "" {
 			t.Errorf("avoidLanded = %q, %+v, %v; want a new GH-1/slug-rest-3", got, existing, err)
@@ -173,7 +195,7 @@ func TestAvoidLandedFoundBranch(t *testing.T) {
 
 		in := StartInput{Main: "/code/repo", Landed: landedOn(map[string]forge.PR{"GH-1/slug": closed})}
 
-		got, existing, _, err := avoidLanded(t.Context(), in, "GH-1/slug", stack.FoundBranch{Name: "GH-1/slug"})
+		got, existing, _, err := avoidLanded4(t.Context(), in, "GH-1/slug", stack.FoundBranch{Name: "GH-1/slug"})
 		if err != nil || got != "GH-1/slug" || existing.Name != "GH-1/slug" {
 			t.Errorf("avoidLanded = %q, %+v, %v; want the only copy of unmerged work reused", got, existing, err)
 		}
@@ -187,7 +209,7 @@ func TestAvoidLandedFoundBranch(t *testing.T) {
 
 		in := StartInput{Main: "/code/repo", Landed: landedOn(heads)}
 
-		got, existing, note, err := avoidLanded(t.Context(), in, "GH-1/slug", stack.FoundBranch{Name: "GH-1/slug"})
+		got, existing, note, err := avoidLanded4(t.Context(), in, "GH-1/slug", stack.FoundBranch{Name: "GH-1/slug"})
 		if err != nil || got != "GH-1/slug" || existing.Name != "GH-1/slug" || note != "" {
 			t.Errorf("avoidLanded = %q, %+v, %q, %v; want the branch reused", got, existing, note, err)
 		}
@@ -201,7 +223,7 @@ func TestAvoidLandedFoundBranch(t *testing.T) {
 
 		in := StartInput{Main: "/code/repo", Task: ref.Ref{ID: "GH-1"}, Landed: landedOn(heads)}
 
-		got, existing, note, err := avoidLanded(t.Context(), in, "GH-1/slug",
+		got, existing, note, err := avoidLanded4(t.Context(), in, "GH-1/slug",
 			stack.FoundBranch{Name: "GH-1/slug", Remote: true})
 		if err != nil || got != "GH-1/slug-2" || existing.Name != "" || note == "" {
 			t.Errorf("avoidLanded = %q, %+v, %q, %v; want a new GH-1/slug-2", got, existing, note, err)
@@ -268,4 +290,13 @@ func TestBranchForGivesWayToALandedHead(t *testing.T) {
 	if err != nil || s.name != "GH-1-2" || s.existing.Name != "" || !strings.Contains(s.numberedNote, merged.URL) {
 		t.Errorf("branchFor = %+v, %v; want a new GH-1-2 with a note naming %s", s, err, merged.URL)
 	}
+}
+
+// avoidLanded4 is avoidLanded as name, existing branch and note.
+func avoidLanded4(
+	ctx context.Context, in StartInput, name string, existing stack.FoundBranch,
+) (string, stack.FoundBranch, string, error) {
+	av, err := avoidLanded(ctx, in, name, existing)
+
+	return av.name, av.existing, av.note, err
 }

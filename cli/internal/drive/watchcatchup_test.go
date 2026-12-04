@@ -237,13 +237,13 @@ func TestWatchCatchesUpAnOpenPR(t *testing.T) {
 					t.Errorf("prompt = %q", prompts[0])
 				}
 
-				rec := store["GH-1"].Catchup
+				rec := store["GH-1/x"].Catchup
 				if rec == nil || rec.Target != "m2" || rec.Head != "p1" || rec.Origin != "p1" ||
 					rec.Base != "origin/main" {
 					t.Errorf("record = %+v", rec)
 				}
-			} else if store["GH-1"].Catchup != nil {
-				t.Errorf("a record was stored: %+v", store["GH-1"].Catchup)
+			} else if store["GH-1/x"].Catchup != nil {
+				t.Errorf("a record was stored: %+v", store["GH-1/x"].Catchup)
 			}
 
 			if !tc.key ||
@@ -309,7 +309,7 @@ func TestWatchCatchesUpAStackedPR(t *testing.T) {
 			t.Errorf("on origin %v: prompted %d, marked %v, reported %+v", onOrigin, prompts, marked, out)
 		}
 
-		if rec := store["GH-1"].Catchup; onOrigin && (rec == nil || rec.Target != "b2" || rec.Base != "GH-9/y") {
+		if rec := store["GH-1/x"].Catchup; onOrigin && (rec == nil || rec.Target != "b2" || rec.Base != "GH-9/y") {
 			t.Errorf("record = %+v", rec)
 		}
 	}
@@ -332,9 +332,9 @@ func TestWatchReportsAnAgentItCannotPrompt(t *testing.T) {
 	out := catchupPass(t, in, []WatchedTask{undrivenTask()}, store)
 
 	if len(out) != 1 || out[0].Kind != watchBehind || !strings.Contains(out[0].Text, "not found") ||
-		!fx.F.Called("unset branch.GH-1/x."+string(branchmeta.Landed)) || store["GH-1"].Catchup != nil ||
+		!fx.F.Called("unset branch.GH-1/x."+string(branchmeta.Landed)) || store["GH-1/x"].Catchup != nil ||
 		!fx.F.Called("git reset --hard p1") {
-		t.Errorf("reported %+v, unset %v, record %+v", out, fx.F.Called("git config --unset"), store["GH-1"].Catchup)
+		t.Errorf("reported %+v, unset %v, record %+v", out, fx.F.Called("git config --unset"), store["GH-1/x"].Catchup)
 	}
 }
 
@@ -433,7 +433,7 @@ func TestWatchSettlesASentCatchup(t *testing.T) {
 				Prompt: func(context.Context, WatchedTask, string) error { prompts++; return nil },
 			}
 
-			store := map[string]watchReport{"GH-1": {
+			store := map[string]watchReport{"GH-1/x": {
 				Kind: watchCatchup, Key: "catchup sent m2 h1", At: watchNow,
 				Catchup: &drivestore.Catchup{Target: "m2", Head: "p1", Origin: "p1", Base: "origin/main", At: watchNow},
 			}}
@@ -455,7 +455,7 @@ func TestWatchSettlesASentCatchup(t *testing.T) {
 				}
 			}
 
-			rec := store["GH-1"].Catchup
+			rec := store["GH-1/x"].Catchup
 			if (rec != nil) != tc.kept || rec != nil && rec.Failed != tc.failed {
 				t.Errorf("record = %+v, want kept %v failed %v", rec, tc.kept, tc.failed)
 			}
@@ -508,7 +508,7 @@ func TestWatchStoreKeepsTheCatchupRecord(t *testing.T) {
 	var out collected
 
 	in := WatchInput{Mode: "report", Now: func() time.Time { return watchNow }, Out: &out}
-	in.tell(got, "FT-1", watchNow, &watchReport{Kind: watchStopped, Key: "s"})
+	in.tell(got, WatchedTask{ID: "FT-1"}, watchNow, &watchReport{Kind: watchStopped, Key: "s"})
 
 	if got["FT-1"].Catchup == nil || got["FT-1"].Kind != watchStopped {
 		t.Errorf("after a newer report: %+v", got["FT-1"])
@@ -540,8 +540,8 @@ func TestWatchHandsAConflictToTheAgent(t *testing.T) {
 	if len(prompts) != 1 || !strings.Contains(prompts[0], "the watcher rebased GH-1/x onto origin/main") ||
 		!strings.Contains(prompts[0], "git stopped on conflicts in a.go") ||
 		!strings.Contains(prompts[0], "then run verify and clear the catchup marks") ||
-		fx.F.Called("git rebase --abort") || store["GH-1"].Catchup == nil {
-		t.Errorf("prompts %q, record %+v", prompts, store["GH-1"].Catchup)
+		fx.F.Called("git rebase --abort") || store["GH-1/x"].Catchup == nil {
+		t.Errorf("prompts %q, record %+v", prompts, store["GH-1/x"].Catchup)
 	}
 }
 
@@ -607,8 +607,8 @@ func TestWatchCatchesUpALeftPROnceItConflicts(t *testing.T) {
 		catchupPass(t, in, []WatchedTask{undrivenTask()}, store)
 	}
 
-	if store["GH-1"].Kind != watchLeft || len(store["GH-1"].Told) != 1 || prompts != 0 {
-		t.Fatalf("left alone: %+v, prompted %d", store["GH-1"], prompts)
+	if store["GH-1/x"].Kind != watchLeft || len(store["GH-1/x"].Told) != 1 || prompts != 0 {
+		t.Fatalf("left alone: %+v, prompted %d", store["GH-1/x"], prompts)
 	}
 
 	conflicting(fx)

@@ -115,10 +115,10 @@ func TestFinishFollowsTheBody(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			fx := newFinishFixture(t)
-			fx.in.Task, fx.in.HostCloses, fx.in.FollowBody = testkit.Bundle12, true, true
+			fx.in.Task, fx.in.HostCloses, fx.in.Caller = testkit.Bundle12, true, CallerBatch
 
 			if tc.merged {
-				fx.in.Flags.MergedOnly = true
+				fx.in.Caller = CallerWatcher
 				fx.f.Script(testkit.GhView, mergedWithBody(tc.body))
 				fx.f.Script(testkit.LsRem, "")
 			} else {
@@ -256,7 +256,7 @@ func TestFinishWithATrackerDriverClosesNothing(t *testing.T) {
 			t.Errorf("driver %v: a non-host tracker reported or edited a close:\n%s\n%v", withDriver, out, fx.f.Calls)
 		}
 
-		if !strings.Contains(out, "close GH-2 there") {
+		if !strings.Contains(out, "close GH-1, GH-2 there") {
 			t.Errorf("driver %v: report does not name the rider to close by hand:\n%s", withDriver, out)
 		}
 	}

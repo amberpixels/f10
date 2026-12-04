@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/archive"
@@ -18,7 +19,8 @@ import (
 func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision, l landing, errs *cleanupErrs) error {
 	in.step("archiving the plan")
 
-	a, err := archiveTask(in.Storage, in.Task.ID, l.end, errs.check)
+	a, err := archiveTask(in.Storage, in.Task.ID, l.end, planKept(in.Storage.Plan(in.Task.ID), d.others, time.Time{}),
+		errs.check)
 	if err != nil {
 		return err
 	}
@@ -207,7 +209,7 @@ func removeWorktree(ctx context.Context, w io.Writer, in FinishInput, d finishDe
 	}
 
 	// the caller closes its own workspace once it printed the report
-	if d.self && in.DeferSelfClose && d.ws != nil {
+	if d.self && in.Caller.deferSelfClose() && d.ws != nil {
 		if in.Outcome != nil {
 			in.Outcome.CloseWorkspace = d.ws.ID
 			if d.mainWS != nil {

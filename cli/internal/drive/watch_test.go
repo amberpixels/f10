@@ -56,6 +56,17 @@ func TestDecideWatch(t *testing.T) {
 			act:  true,
 		},
 		{
+			// a catchup after the merge moved the tip, and brought nothing new
+			name: "merged, caught up since",
+			task: WatchedTask{Pr: mergedPR(), LocalSHA: "c4t", Agent: agentctl.StatusIdle, Listed: true},
+			mode: "finish", kind: watchMerged, act: true,
+		},
+		{
+			name: "merged, a follow-up commit past it",
+			task: WatchedTask{Pr: mergedPR(), LocalSHA: "c4t", Past: 1, Agent: agentctl.StatusIdle, Listed: true},
+			mode: "finish", kind: watchMerged,
+		},
+		{
 			name: "merged, no workspace", task: WatchedTask{Pr: mergedPR(), LocalSHA: "abc", Listed: true},
 			mode: "finish", kind: watchMerged, act: true,
 		},
@@ -181,7 +192,7 @@ func TestReconcileNeverRetellsAFact(t *testing.T) {
 	store := map[string]watchReport{}
 
 	merged := WatchedTask{ID: "FT-1", Pr: mergedPR(), LocalSHA: "abc"}
-	ahead := WatchedTask{ID: "FT-1", Pr: mergedPR(), LocalSHA: "def"}
+	ahead := WatchedTask{ID: "FT-1", Pr: mergedPR(), LocalSHA: "def", Past: 1}
 
 	for _, task := range []WatchedTask{merged, ahead, merged, ahead} {
 		in.reconcile(t.Context(), []WatchedTask{task}, store)
@@ -364,6 +375,10 @@ func TestRecheckFinish(t *testing.T) {
 			} else {
 				f.Script("git rev-parse -q --verify refs/heads/GH-1/x", c.tip)
 			}
+
+			// def holds one commit the merged head lacks and main does not
+			f.Script(testkit.HeadRef, "origin/main")
+			f.Script("git cherry -v refs/remotes/origin/main def abc", "+ def follow-up")
 
 			err := recheckFinish(t.Context(), c.backend, t.TempDir(), task)
 			if (err == nil) != c.ok {

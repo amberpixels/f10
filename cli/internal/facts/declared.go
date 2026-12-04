@@ -75,7 +75,7 @@ func (t TrackerDecl) empty() bool {
 }
 
 // StatusMoments are the moments tracker.status may name.
-var StatusMoments = []string{"started", "shipped"}
+var StatusMoments = []string{"started", "shipped", "finished"}
 
 // Labels is a list of label names, written as a YAML list or as one string.
 type Labels []string

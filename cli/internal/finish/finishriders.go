@@ -78,8 +78,8 @@ func CloseChoice(task ref.Ref, value string, resolve func(string) (ref.Ref, erro
 
 // settleRiders makes the merge close only the chosen riders: before the
 // merge by editing the body's keywords, after one by reopening or closing
-// each rider the body got the other way. A tracker that is not the host closes nothing, so the notes
-// say what to close by hand.
+// each rider the body got the other way. On a tracker that is not the host
+// the merge closes nothing, and settleTracker settles the riders.
 func settleRiders(
 	ctx context.Context,
 	in FinishInput,
@@ -99,12 +99,9 @@ func settleRiders(
 
 	var notes []string
 
+	// the tracker is not the host, so the merge closes nothing: settleTracker
+	// closes the chosen riders with the lead, or names them
 	if !in.HostCloses {
-		if len(closing) > 0 {
-			notes = append(notes, "the tracker is not the host, so the merge closes no rider: close "+
-				strings.Join(refIDs(closing), ", ")+" there")
-		}
-
 		return textx.AppendNote(notes, keptNote(kept)), nil
 	}
 

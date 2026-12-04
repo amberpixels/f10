@@ -43,6 +43,10 @@ func Command() *cli.Command {
 				Name:  "keep",
 				Usage: "for a spike, commit the experiment onto a kept/ branch instead of discarding it",
 			},
+			&cli.BoolFlag{
+				Name:  "discard",
+				Usage: "drop the branch of a task closed on the tracker that was never pushed, landing nothing",
+			},
 			&cli.StringFlag{
 				Name: "close",
 				Usage: "for a bundle, the riders the PR delivers, closed with the lead: `IDS` (comma-separated), " +
@@ -86,6 +90,7 @@ func runFinish(ctx context.Context, cmd *cli.Command) error {
 		Keep:         cmd.Bool("keep"),
 		Yes:          cmd.Bool("yes"),
 		Close:        cmd.String("close"),
+		Discard:      cmd.Bool("discard"),
 		Caller:       caller,
 	}))
 	if err != nil {

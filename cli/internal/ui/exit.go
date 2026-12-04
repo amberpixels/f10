@@ -29,6 +29,10 @@ const (
 	// ExitPending is pr checks on a head whose checks are still running, the
 	// code gh pr checks uses; red is 1.
 	ExitPending = 8
+	// ExitChoices is finish asking before it changes anything: the self-close
+	// question, or several choices at once; the finish skill asks them all
+	// in one question and reruns with every answer.
+	ExitChoices = 9
 )
 
 const prefix = "f10: "
