@@ -135,3 +135,52 @@ func TestHeadCommit(t *testing.T) {
 		t.Errorf("missing head = %v, want the fetch hint", err)
 	}
 }
+
+// A PR named by number is read at its own head, never at a local branch of
+// the same name; its worktree counts only when it holds that head.
+func TestChangeHeadOfAPR(t *testing.T) {
+	dir := testkit.PrRepo(t)
+	ctx := context.Background()
+	wt := worktree.SiblingPath(dir, "feat")
+	testkit.Git(t, dir, "worktree", "add", "-q", "-b", "feat", wt)
+	testkit.CommitFile(t, wt, "local.txt")
+	local := strings.TrimSpace(testkit.Git(t, wt, "rev-parse", "HEAD"))
+
+	// the PR's head: another commit, as a fork's branch named feat would be
+	testkit.Git(t, dir, "switch", "-q", "-c", "other")
+	testkit.CommitFile(t, dir, "pr.txt")
+	pr := strings.TrimSpace(testkit.Git(t, dir, "rev-parse", "HEAD"))
+
+	head, after, err := changeHead(ctx, dir, wt, "refs/heads/feat", pr, 7, true)
+	if err != nil || head != pr || after != (lab.Tree{Commit: pr}) {
+		t.Errorf("another head = %q %+v %v; want the PR's commit, not the worktree", head, after, err)
+	}
+
+	head, after, err = changeHead(ctx, dir, wt, "refs/heads/feat", local, 7, true)
+	if err != nil || head != local || after != (lab.Tree{Dir: wt}) {
+		t.Errorf("checked-out head = %q %+v %v; want the worktree", head, after, err)
+	}
+
+	_, _, err = changeHead(ctx, dir, wt, "refs/heads/feat", strings.Repeat("b", 40), 7, true)
+	if err == nil || !strings.Contains(err.Error(), "git fetch origin pull/7/head") {
+		t.Errorf("missing head = %v, want the fetch hint", err)
+	}
+}
+
+// A head main took in with a merge commit forks where that merge's first
+// parent left it, so its change is not empty.
+func TestLandedForkPoint(t *testing.T) {
+	dir := testkit.PrRepo(t)
+	fork := strings.TrimSpace(testkit.Git(t, dir, "rev-parse", "HEAD"))
+	testkit.Git(t, dir, "switch", "-q", "-c", "feat")
+	testkit.CommitFile(t, dir, "feat.txt")
+	head := strings.TrimSpace(testkit.Git(t, dir, "rev-parse", "HEAD"))
+	testkit.Git(t, dir, "switch", "-q", "main")
+	testkit.CommitFile(t, dir, "moved.txt")
+	testkit.Git(t, dir, "merge", "-q", "--no-ff", "--no-edit", "feat")
+	testkit.Git(t, dir, "push", "-q", "origin", "main")
+
+	if got := landedForkPoint(context.Background(), dir, head, "main"); got != fork {
+		t.Errorf("fork point = %s, want %s where feat left main", got, fork)
+	}
+}

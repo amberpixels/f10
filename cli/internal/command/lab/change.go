@@ -42,7 +42,8 @@ func changeSource(ctx context.Context, t *target.Target, token, configDir string
 
 	dir := cmp.Or(s.Path, s.Main)
 
-	head, err := headCommit(ctx, dir, s.HeadRef(), s.HeadSHA, s.Number)
+	head, after, err := changeHead(ctx, dir, s.Path, s.HeadRef(), s.HeadSHA, s.Number,
+		reviews.PullNumberOf(token) > 0)
 	if err != nil {
 		return nil, err
 	}
@@ -54,9 +55,8 @@ func changeSource(ctx context.Context, t *target.Target, token, configDir string
 		return nil, err
 	}
 
-	after := lab.Tree{Commit: head}
-	if s.Path != "" {
-		after = lab.Tree{Dir: s.Path}
+	if before == head {
+		before = landedForkPoint(ctx, dir, head, base)
 	}
 
 	c := lab.GitChange{Repo: dir, Before: before, After: after}
@@ -88,17 +88,31 @@ func changeSource(ctx context.Context, t *target.Target, token, configDir string
 
 	c.Info = lab.RunInfo{ID: id, Title: title, Summary: raw}
 
-	// a finished task's worktree is gone, and its session logs still sit
-	// under the path it had
-	cwd := cmp.Or(s.Path, worktree.SiblingPath(s.Main, s.Branch))
-	sessions := lab.SessionDir(configDir, cwd)
-
-	switch c.Sessions = lab.Sessions(sessions); {
-	case len(c.Sessions) > 0:
-	case fsx.Exists(sessions):
-		c.Info.Note = "no transcript: no session log in " + sessions
+	switch {
+	case after.Dir == "" && s.Path != "":
+		// the PR's head is not what that checkout holds, as for a fork's
+		// branch named like a local one, so its sessions are not this change's
+		c.Info.Note = "no transcript: the PR's head is not checked out on this machine"
 	default:
-		c.Info.Note = "no transcript: no Claude Code session on this machine worked in " + cwd
+		// a finished task's worktree is gone, and its session logs still sit
+		// under the path it had
+		cwd := cmp.Or(s.Path, worktree.SiblingPath(s.Main, s.Branch))
+		sessions := lab.SessionDir(configDir, cwd)
+		c.Sessions = lab.Sessions(sessions)
+
+		// the main checkout's folder holds every branch ever worked there,
+		// so only this branch's entries count
+		if gitx.SamePath(cwd, s.Main) {
+			c.Branch = s.Branch
+		}
+
+		switch {
+		case len(c.Sessions) > 0:
+		case fsx.Exists(sessions):
+			c.Info.Note = "no transcript: no session log in " + sessions
+		default:
+			c.Info.Note = "no transcript: no Claude Code session on this machine worked in " + cwd
+		}
 	}
 
 	if s.Task != nil {
@@ -109,6 +123,56 @@ func changeSource(ctx context.Context, t *target.Target, token, configDir string
 	}
 
 	return lab.GitSource(c), nil
+}
+
+// changeHead is the commit the change ends at and the tree lab reads for
+// it. A PR named by number is read at its own head, because a local branch
+// of the same name (a fork's main, or a branch behind origin) is another
+// change; its worktree counts only when it holds that head.
+func changeHead(
+	ctx context.Context, dir, path, ref, requestHead string, number int, byPR bool,
+) (string, lab.Tree, error) {
+	if byPR && requestHead != "" {
+		if _, err := gitx.Exec(ctx, dir, "cat-file", "-e", requestHead+"^{commit}"); err != nil {
+			return "", lab.Tree{}, fetchHint(number)
+		}
+
+		if path != "" && stack.RefSHA(ctx, path, "HEAD") == requestHead {
+			return requestHead, lab.Tree{Dir: path}, nil
+		}
+
+		return requestHead, lab.Tree{Commit: requestHead}, nil
+	}
+
+	head, err := headCommit(ctx, dir, ref, requestHead, number)
+	if err != nil {
+		return "", lab.Tree{}, err
+	}
+
+	if path != "" {
+		return head, lab.Tree{Dir: path}, nil
+	}
+
+	return head, lab.Tree{Commit: head}, nil
+}
+
+// landedForkPoint is where a head the base already holds left it: the merge
+// commit that brought it in names the base's side as its first parent. A
+// head that landed by fast-forward has no such commit and stays as it is.
+func landedForkPoint(ctx context.Context, dir, head, base string) string {
+	for _, r := range []string{"refs/remotes/origin/" + base, "refs/heads/" + base} {
+		merges, err := gitx.Exec(ctx, dir, "rev-list", "--ancestry-path", "--merges", "--reverse", head+".."+r)
+		if err != nil || merges == "" {
+			continue
+		}
+
+		merge, _, _ := strings.Cut(merges, "\n")
+		if mb, err := gitx.MergeBase(ctx, dir, head, merge+"^1"); err == nil && mb != "" {
+			return mb
+		}
+	}
+
+	return head
 }
 
 // headCommit is the branch's head commit. A head ref that is not here (a
@@ -130,8 +194,14 @@ func headCommit(ctx context.Context, dir, ref, requestHead string, number int) (
 		return "", fmt.Errorf("%s is not in this repository and no PR names its head", ref)
 	}
 
+	return "", fetchHint(number)
+}
+
+// fetchHint names the fetch that brings a PR's head here, because lab
+// writes nothing itself.
+func fetchHint(number int) error {
 	n := strconv.Itoa(number)
 
-	return "", errors.New("#" + n + "'s head is not in this repository: run `git fetch origin pull/" + n +
+	return errors.New("#" + n + "'s head is not in this repository: run `git fetch origin pull/" + n +
 		"/head` and open it again")
 }

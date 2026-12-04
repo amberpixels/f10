@@ -1,6 +1,7 @@
 package lab
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -168,5 +169,37 @@ func TestGitRunWorktree(t *testing.T) {
 	src := GitSource(GitChange{Info: RunInfo{ID: "FT-1"}})
 	if _, err := src.Open(t.Context(), "FT-2"); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("Open(other) = %v, want ErrNotExist", err)
+	}
+}
+
+// A commit's search is one git grep, case-insensitive and literal, with
+// links left out and the limit kept.
+func TestGitRunSearch(t *testing.T) {
+	t.Parallel()
+
+	r, fork := gitChange(t)
+	head := strings.TrimSpace(r.Git("rev-parse", "HEAD"))
+	run := openChange(t, GitChange{Repo: r.Dir, Before: fork, After: Tree{Commit: head}})
+
+	s, ok := run.(interface {
+		Search(ctx context.Context, q string, limit int) (Matches, error)
+	})
+	if !ok {
+		t.Fatal("a git run does not search on its own")
+	}
+
+	found, err := s.Search(t.Context(), "SAME", 10)
+	if err != nil || len(found.Matches) != 1 || found.Matches[0] != (Match{Path: "same.txt", Line: 1, Text: "same"}) {
+		t.Errorf("search = %+v, %v; want same.txt:1 alone, the link left out", found, err)
+	}
+
+	found, err = s.Search(t.Context(), "same", 0)
+	if err != nil || len(found.Matches) != 0 || !found.Truncated {
+		t.Errorf("limited search = %+v, %v; want none kept, truncated", found, err)
+	}
+
+	found, err = s.Search(t.Context(), "nowhere", 10)
+	if err != nil || len(found.Matches) != 0 {
+		t.Errorf("no match = %+v, %v", found, err)
 	}
 }

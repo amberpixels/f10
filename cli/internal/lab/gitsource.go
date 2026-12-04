@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -28,7 +29,10 @@ type GitChange struct {
 	After    Tree
 	Info     RunInfo
 	Sessions []string
-	Inputs   []Input
+	// Branch keeps only the session entries made on it; empty keeps all,
+	// as a worktree's folder holds its own branch's sessions alone
+	Branch string
+	Inputs []Input
 }
 
 // GitSource is a source of the one run a change is.
@@ -193,7 +197,7 @@ func readIn(dir, p string) ([]byte, error) {
 }
 
 func (r *gitRun) Transcript(context.Context) ([]Event, error) {
-	return ReadSessions(r.c.Sessions)
+	return ReadSessions(r.c.Sessions, r.c.Branch)
 }
 
 func (r *gitRun) Inputs(context.Context) ([]Input, error) {
@@ -202,6 +206,61 @@ func (r *gitRun) Inputs(context.Context) ([]Input, error) {
 	}
 
 	return r.c.Inputs, nil
+}
+
+// Search reads a commit with one git grep, because the generic search
+// would spawn a cat-file per file of the tree. A worktree reads from disk.
+func (r *gitRun) Search(ctx context.Context, query string, limit int) (Matches, error) {
+	if r.c.After.Dir != "" {
+		return Search(ctx, r, query, limit)
+	}
+
+	out := Matches{Matches: []Match{}}
+
+	links, err := r.lsTree(ctx, r.c.After.Commit)
+	if err != nil {
+		return out, err
+	}
+
+	body, err := gitRaw(ctx, r.c.Repo, "grep", "-I", "-i", "-F", "-n", "-z", "-e", query, r.c.After.Commit)
+	if err != nil {
+		// exit 1 is no match, which git reports with no stderr
+		if exit, ok := errors.AsType[*exec.ExitError](err); ok && exit.ExitCode() == 1 {
+			return out, nil
+		}
+
+		return out, err
+	}
+
+	prefix := r.c.After.Commit + ":"
+
+	for line := range strings.SplitSeq(strings.TrimSuffix(string(body), "\n"), "\n") {
+		// <commit>:<path> NUL <line> NUL <text>
+		parts := strings.SplitN(line, "\x00", 3)
+		if len(parts) != 3 {
+			continue
+		}
+
+		p := strings.TrimPrefix(parts[0], prefix)
+		if links[p] {
+			continue
+		}
+
+		n, err := strconv.Atoi(parts[1])
+		if err != nil {
+			continue
+		}
+
+		if len(out.Matches) == limit {
+			out.Truncated = true
+
+			break
+		}
+
+		out.Matches = append(out.Matches, Match{Path: p, Line: n, Text: cut(strings.TrimRight(parts[2], "\r"))})
+	}
+
+	return out, nil
 }
 
 // Diff is empty: git holds no patch of its own, and the UI diffs each file.

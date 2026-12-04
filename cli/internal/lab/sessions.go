@@ -55,6 +55,7 @@ func cmpTime(x, y time.Time, a, b string) int {
 type sessionEntry struct {
 	Type      string    `json:"type"`
 	Timestamp time.Time `json:"timestamp"`
+	GitBranch string    `json:"gitBranch"`
 }
 
 // firstTime is the first timestamp a session log holds, zero when none.
@@ -88,36 +89,56 @@ const maxSessionLine = 64 << 20
 // ReadSessions is the user and assistant entries of the logs, in order,
 // each kept as Claude Code wrote it. Those carry the same type and message
 // fields as an eval transcript's stream-json events, so one timeline reads
-// both. AtMS counts from the first kept entry; a bad line is skipped.
-func ReadSessions(paths []string) ([]Event, error) {
+// both. A branch keeps only the entries made on it. AtMS counts from the
+// first kept entry; a bad line is skipped. A log is streamed, because a
+// checkout's folder can hold hundreds of MB of other work.
+func ReadSessions(paths []string, branch string) ([]Event, error) {
 	events := []Event{}
 
 	var first time.Time
 
 	for _, p := range paths {
-		body, err := os.ReadFile(p) //nolint:gosec // a session log under the folder the caller found
-		if err != nil {
+		if err := readSession(p, branch, &first, &events); err != nil {
 			return nil, err
-		}
-
-		for line := range bytes.SplitSeq(body, []byte("\n")) {
-			var e sessionEntry
-			if json.Unmarshal(line, &e) != nil || (e.Type != "user" && e.Type != "assistant") {
-				continue
-			}
-
-			if first.IsZero() {
-				first = e.Timestamp
-			}
-
-			var at int64
-			if !e.Timestamp.IsZero() && !first.IsZero() {
-				at = max(0, e.Timestamp.Sub(first).Milliseconds())
-			}
-
-			events = append(events, Event{AtMS: at, Event: json.RawMessage(bytes.Clone(bytes.TrimSpace(line)))})
 		}
 	}
 
 	return events, nil
+}
+
+func readSession(path, branch string, first *time.Time, events *[]Event) error {
+	f, err := os.Open(path) //nolint:gosec // a log Sessions listed under the folder the caller found
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	sc := bufio.NewScanner(f)
+	sc.Buffer(nil, maxSessionLine)
+
+	for sc.Scan() {
+		line := sc.Bytes()
+
+		var e sessionEntry
+		if json.Unmarshal(line, &e) != nil || (e.Type != "user" && e.Type != "assistant") {
+			continue
+		}
+
+		if branch != "" && e.GitBranch != branch {
+			continue
+		}
+
+		if first.IsZero() {
+			*first = e.Timestamp
+		}
+
+		var at int64
+		if !e.Timestamp.IsZero() && !first.IsZero() {
+			at = max(0, e.Timestamp.Sub(*first).Milliseconds())
+		}
+
+		*events = append(*events, Event{AtMS: at, Event: json.RawMessage(bytes.Clone(bytes.TrimSpace(line)))})
+	}
+
+	return sc.Err()
 }

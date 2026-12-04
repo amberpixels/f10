@@ -36,7 +36,7 @@ func TestReadSessions(t *testing.T) {
 		t.Fatalf("Sessions = %v, want b.jsonl then a.jsonl", paths)
 	}
 
-	events, err := ReadSessions(paths)
+	events, err := ReadSessions(paths, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,5 +68,23 @@ func TestReadSessions(t *testing.T) {
 
 	if got := Sessions(filepath.Join(dir, "missing")); len(got) != 0 {
 		t.Errorf("Sessions(missing) = %v", got)
+	}
+}
+
+// A branch keeps only the entries made on it, as the main checkout's folder
+// holds every branch ever worked there.
+func TestReadSessionsOfABranch(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{
+		"s.jsonl": `{"type":"user","gitBranch":"main","timestamp":"2026-12-01T09:00:00Z"}` + "\n" +
+			`{"type":"user","gitBranch":"FT-1/x","timestamp":"2026-12-01T10:00:00Z"}` + "\n" +
+			`{"type":"assistant","gitBranch":"FT-1/x","timestamp":"2026-12-01T10:00:01Z"}` + "\n",
+	})
+
+	events, err := ReadSessions(Sessions(dir), "FT-1/x")
+	if err != nil || len(events) != 2 || events[0].AtMS != 0 || events[1].AtMS != 1000 {
+		t.Errorf("events = %v, %v; want the branch's two, timed from its first", events, err)
 	}
 }

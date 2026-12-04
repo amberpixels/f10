@@ -67,7 +67,16 @@ func Handler(src Source) http.Handler {
 			return
 		}
 
-		found, err := Search(r.Context(), h.cached(r, run), q, searchLimit)
+		var (
+			found Matches
+			err   error
+		)
+
+		if own, ok := run.(searcher); ok {
+			found, err = own.Search(r.Context(), q, searchLimit)
+		} else {
+			found, err = Search(r.Context(), h.cached(r, run), q, searchLimit)
+		}
 		reply(w, found, err)
 	}))
 
@@ -87,6 +96,12 @@ func Handler(src Source) http.Handler {
 	}))
 
 	return mux
+}
+
+// A searcher is a run that searches its after tree faster than reading it
+// file by file.
+type searcher interface {
+	Search(ctx context.Context, query string, limit int) (Matches, error)
 }
 
 // handler keeps each run's file list and timeline once read, because the
