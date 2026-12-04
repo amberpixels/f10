@@ -31,10 +31,9 @@ func matchLines(a, b []string) []int {
 	return m
 }
 
-// maxEdits caps the edit distance myers searches. Its saved frontiers
-// grow with the square of the distance, so past the cap a file is taken as
-// rewritten outright: about 8 MB at most, rather than gigabytes for a large
-// file replaced line by line.
+// maxEdits caps the edit distance myers searches, because its saved
+// frontiers grow with the square of the distance. Past the cap the changed
+// middle counts as rewritten outright.
 const maxEdits = 1000
 
 // myers is the equal pairs of a shortest edit script from a to b, or none

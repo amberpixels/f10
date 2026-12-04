@@ -89,9 +89,9 @@ func Handler(src Source) http.Handler {
 	return mux
 }
 
-// handler keeps each run's file list and timeline once read, because a
-// list compares every same-sized file of both trees, a timeline replays
-// every write, and the UI asks for both on each view.
+// handler keeps each run's file list and timeline once read, because the
+// UI asks for both on each view. A list compares every same-sized file of
+// both trees, and a timeline replays every write.
 type handler struct {
 	src   Source
 	mu    sync.Mutex

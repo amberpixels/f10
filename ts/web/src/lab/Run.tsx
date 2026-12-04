@@ -25,8 +25,8 @@ export function fileHref(run: string, file: string, mode: ViewMode, line?: numbe
 }
 
 /**
- * stepHref is where picking a step goes: a call that wrote lines still in
- * the after tree opens the first of them, one that names a file opens it,
+ * stepHref is where picking a step goes. A call that wrote lines still in
+ * the after tree opens the first of them. One that names a file opens it,
  * and any other keeps the open file.
  */
 export function stepHref(run: string, s: Step, mode: ViewMode, file?: string, line?: LineRange): string {

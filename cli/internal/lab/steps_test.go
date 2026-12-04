@@ -117,8 +117,8 @@ func stepsRun(t *testing.T) Timeline {
 	// 7: Edit with an empty old string fills a new file
 	tr.use("e3", "Edit", map[string]any{"file_path": abs("notes.md"), "old_string": "", "new_string": "# Notes\n"})
 	tr.result("e3", false, nil)
-	// 8: a heredoc write, as raw-arm eval runs write main.go; the build
-	// after it fails, which leaves the write standing
+	// 8: a heredoc write, as raw-arm eval runs write main.go. The build
+	// after it fails, which leaves the write standing.
 	tr.use(
 		"b1",
 		"Bash",
@@ -130,8 +130,8 @@ func stepsRun(t *testing.T) Timeline {
 	// 9: sed changes cfg.txt, which the replay cannot follow
 	tr.use("b2", "Bash", map[string]any{"command": "sed -i '' s/a/b/ cfg.txt"})
 	tr.result("b2", false, nil)
-	// 10: Edit on drifted.go whose old string the replay lacks; the result's
-	// originalFile resyncs it
+	// 10: Edit on drifted.go whose old string the replay lacks. The result's
+	// originalFile resyncs it.
 	tr.use("e4", "Edit", map[string]any{"file_path": abs("drifted.go"), "old_string": "y := 2", "new_string": "y := 3"})
 	tr.result("e4", false, map[string]any{"originalFile": "x := 1\ny := 2\n"})
 	// 11: a file outside the repo

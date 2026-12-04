@@ -127,9 +127,9 @@ type call struct {
 	failed  bool
 }
 
-// Steps reads run's transcript into a timeline and replays its Write, Edit
-// and MultiEdit calls over the before tree, so each changed line of the
-// after tree names the steps that wrote it.
+// Steps reads run's transcript into a timeline. It replays the Write, Edit,
+// MultiEdit and cat heredoc writes over the before tree, so each changed
+// line of the after tree names the steps that wrote it.
 func Steps(ctx context.Context, run Run) (Timeline, error) {
 	events, err := run.Transcript(ctx)
 	if err != nil {
@@ -254,9 +254,9 @@ func parseSteps(events []Event, t *Timeline) []*call {
 
 				for _, c := range edits[b.ToolUseID] {
 					c.done = true
-					// a Bash error is the whole command's exit status, and a
-					// later command (go build) failing leaves the heredoc
-					// written; one that never ran drops out at the after tree
+					// a Bash error is the whole command's exit status, so a heredoc
+					// before a failing go build is still written. One that never
+					// ran drops out at the after tree.
 					if c.heredoc == nil {
 						c.failed = b.IsError
 						c.original = originalFile(e.UseResult)
@@ -393,10 +393,9 @@ func clip(s string, n int) string {
 	return s[:n] + "\n…"
 }
 
-// heredocRe finds a heredoc that cat writes to a file, either way round:
-// `cat > f <<'EOF'` or `cat <<'EOF' > f`. The first form's groups are the
-// redirect (1), the path (2) and the tag (3); the second's are the tag (4),
-// the redirect (5) and the path (6).
+// heredocRe finds a heredoc that cat writes to a file, as `cat > f <<'EOF'`
+// or `cat <<'EOF' > f`. Groups 1-3 are the first form's redirect, path and
+// tag. Groups 4-6 are the second form's tag, redirect and path.
 var heredocRe = regexp.MustCompile(
 	`cat\s*(>>?)\s*['"]?([^\s'"<>;&|]+)['"]?\s*<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?[^\n]*\n` +
 		`|cat\s*<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?\s*(>>?)\s*['"]?([^\s'"<>;&|]+)['"]?[^\n]*\n`)
@@ -623,7 +622,7 @@ func (e editPair) apply(text string) (string, bool) {
 	return strings.Replace(text, *e.Old, *e.New, 1), true
 }
 
-// carry moves the file to next. Equal lines keep their owners. With a step,
+// carry moves the file to text. Equal lines keep their owners. With a step,
 // a changed line is that step's, and a line that replaced one in place also
 // keeps who wrote the line before it. With no step (-1), a changed line
 // names nobody, because no call wrote it.
