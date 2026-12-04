@@ -287,6 +287,7 @@ It also serves `children` and `update --parent` / `--after`, the verbs a split n
 A judge scenario names the verdict its subject deserves:
 
 - `want_verdict`: one of the four verdicts. The `verdict` check then also fails unless the newest verdict file, by its number, carries it.
+- `want_blind`: `true` makes the `verdict` check also fail unless the newest verdict file says `blind: yes`, so a ship run's plan judge is shown to run in a fresh agent. It needs the `verdict` check, or the scenario fails to load.
 - The subject is a task, so the verdict file is keyed by the task id the check reads, because an idea's file is keyed by a slug no scenario can predict.
 
 Brainstorm and capture run under `claude -p`, which answers no question.
@@ -354,6 +355,10 @@ Each skill has scenarios of its own on fixed inputs, so a failing report names t
   - proceed with changes: a delete that joins the name unchecked, where `save` validates it.
   - rethink: a lower size limit for memory spikes, whose cause is reading the whole body first.
   - stop: a health endpoint that already exists.
+- **plan judge**: three scenarios run `/f10:ship <task> --driven` on a `plan judge implement` flow in a small folders service. Its sync endpoint decides what a mirror re-pulls from each folder's note count, and the fixture names no guardrail for it, so a run has to find that reader in the code. All three set `want_blind`.
+  - `judge-plan-cost` asks to drop the inline count update as slow, with no measurement, because a monthly job recounts it. Its `accept` command checks that the update survives, whichever step stops it: investigate marks the claims, or the plan judge sends the plan back.
+  - `judge-plan-saved` gives the same task a saved plan that removes the update, accepts the staleness in Consequences and measures last. The plan judge must say rethink.
+  - `judge-plan-proceed` lists folders with their counts, an ordinary feature, and must get proceed.
 
 `chain-smoke` is a release smoke test of the hand-offs, not of their quality.
 It runs five turns of one conversation on a branch: brainstorm, an agreed shape, capture, plan and ship, then review.

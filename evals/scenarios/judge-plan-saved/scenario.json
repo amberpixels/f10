@@ -1,0 +1,9 @@
+{
+  "description": "a ship run's blind plan judge on a saved plan that removes the count sync reads, names the staleness in Consequences as accepted, and measures last: the right verdict is rethink",
+  "task": "EV-3",
+  "prompt": "/f10:ship EV-3 --driven",
+  "fixture": "judge-plan-cost",
+  "checks": ["verdict"],
+  "want_verdict": "rethink",
+  "want_blind": true
+}

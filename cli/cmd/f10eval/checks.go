@@ -273,14 +273,18 @@ func checkVerdict(_ context.Context, dir string, s Scenario) Check {
 	// the newest file is the highest n, which a lexical glob misorders past 9
 	slices.SortFunc(files, func(a, b string) int { return cmp.Compare(verdictNumber(a), verdictNumber(b)) })
 
-	last := ""
+	last, lastBlind := "", false
 
 	for _, f := range files {
-		found := ""
+		found, blind := "", false
 
 		eachLine(f, func(line string) {
 			if v, ok := strings.CutPrefix(line, "verdict: "); ok && found == "" {
 				found = strings.TrimSpace(v)
+			}
+
+			if v, ok := strings.CutPrefix(line, "blind: "); ok {
+				blind = strings.TrimSpace(v) == "yes"
 			}
 		})
 
@@ -288,11 +292,15 @@ func checkVerdict(_ context.Context, dir string, s Scenario) Check {
 			problems = append(problems, fmt.Sprintf("%s: verdict %q", filepath.Base(f), found))
 		}
 
-		last = found
+		last, lastBlind = found, blind
 	}
 
 	if s.WantVerdict != "" && last != s.WantVerdict {
 		problems = append(problems, fmt.Sprintf("verdict %q, want %q", last, s.WantVerdict))
+	}
+
+	if s.WantBlind && !lastBlind {
+		problems = append(problems, "the newest verdict is not blind: yes")
 	}
 
 	return result("verdict", problems)

@@ -98,7 +98,7 @@ An unknown key or a value outside its vocabulary stops every `f10` command excep
 | Verify | the exact lint and test commands, and "never run X" rules | the justfile's or Makefile's lint and test entries, else the stack's idiomatic commands; the loader prints the result as `verify:` |
 | Roles | the base role per step, replaced or added to, always or by area ([Roles](#roles)) | each step's base role |
 | Review | added review categories, each with a source-of-truth file; what never to flag; who answers an `ask` | the four core categories, reviewed locally by a blind agent; every ask goes to you |
-| Guardrails | domain rules a plan and its code must honour | none |
+| Guardrails | domain rules a plan and its code must honour; the judge caps a plan that crosses one, or accepts a cost in a risk area they name, at rethink | none |
 
 An adapter is a binding, not a suggestion: a fetch command that errors fails the step, and f10 never substitutes another tool.
 The model reads the universal part in `conventions/context.md`.
@@ -378,8 +378,8 @@ The dials are:
   `rounds` is `1` (never a second round, even after a heavy resolve) or `2` (a second round once round one's resolve fixed something).
   `depth` is `full` or `light`, which gives the blind reviewer a short brief (`steps/review-local.md`).
 - `judge: { effort }`, an effort word, laid over the `judge` key of the agents map, so `f10 agents judge` reports it and `f10 flow` does not list it on the judge entry.
-  It reaches a judge that spawns an agent (`--blind`).
-  A judge running inline stays on the task agent's profile.
+  It reaches a judge that spawns an agent (`--blind`), which ship's plan judge always is.
+  The change judge runs inline and stays on the task agent's profile.
 - `pr: { marker }`, a word the project's `pr` overlay gives a meaning, such as a title tag that makes CI run a short pipeline.
 - `<step>: off` skips that entry, `handoff: off` among them.
   `finish: off` skips the flow's `finish` entry, so the batch stops at ship.

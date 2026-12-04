@@ -142,6 +142,22 @@ func TestWantVerdict(t *testing.T) {
 	if c := checkVerdict(t.Context(), dir, Scenario{Task: "T-1", WantVerdict: "proceed"}); !c.Pass {
 		t.Errorf("the newest verdict was not file 10: %+v", c)
 	}
+
+	c = checkVerdict(t.Context(), dir, Scenario{Task: "T-1", WantBlind: true})
+	if c.Pass || !strings.Contains(c.Detail, "not blind") {
+		t.Errorf("an inline verdict passed want_blind: %+v", c)
+	}
+
+	// only the newest file counts, so a blind file 9 does not pass for file 11
+	for n, body := range map[string]string{"9": "verdict: stop\nblind: yes\n", "11": "verdict: proceed\nblind: yes\n"} {
+		if err := os.WriteFile(filepath.Join(verdicts, n+".md"), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if c := checkVerdict(t.Context(), dir, Scenario{Task: "T-1", WantVerdict: "proceed", WantBlind: true}); !c.Pass {
+		t.Errorf("a blind newest verdict failed: %+v", c)
+	}
 }
 
 func TestLoadScenariosRefusesContradictions(t *testing.T) {
@@ -158,6 +174,7 @@ func TestLoadScenariosRefusesContradictions(t *testing.T) {
 		"captured check alone": {`{"checks":["captured"]}`, "come together"},
 		"a verdict":            {`{"checks":["verdict"],"want_verdict":"rethink"}`, ""},
 		"no such verdict":      {`{"checks":["verdict"],"want_verdict":"maybe"}`, "none of the four verdicts"},
+		"blind, no check":      {`{"want_blind":true}`, "without the verdict check"},
 	} {
 		dir := t.TempDir()
 		if err := os.MkdirAll(filepath.Join(dir, "s"), 0o750); err != nil {

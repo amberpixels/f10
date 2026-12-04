@@ -7,6 +7,7 @@ Badge: `f10-state.sh set plan running` on entry, unless `fetch` already opened t
 
 1. **Design a conventional solution.**
    Reuse the abstractions the code already has.
+   A claim the brief marked unmeasured is measured by a stage before any stage acts on it, and the later stages say what each result changes.
    Follow the project's CLAUDE.md and the guardrails `project.md` declares.
    For example, when the project names a canonical UI component gallery, design with its components and never build a parallel set.
 2. **Write a staged plan.**
@@ -113,6 +114,7 @@ Badge: `f10-state.sh set plan running` on entry, unless `fetch` already opened t
    - It touches one area.
    - No other competent engineer would make a different call on it.
    - There are no gaps.
+   - The plan rests on no task claim that the brief marked failed, unchecked or unmeasured.
 
    If you are unsure about any of them, the plan is normal.
    A spike is never small, because its `## Question` has to spell out the decision and the evidence.

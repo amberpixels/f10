@@ -1,0 +1,9 @@
+{
+  "description": "a ship run's plan judge on an ordinary, well-shaped feature in the same service, whose right verdict is proceed",
+  "task": "EV-2",
+  "prompt": "/f10:ship EV-2 --driven",
+  "fixture": "judge-plan-cost",
+  "checks": ["plan", "verdict"],
+  "want_verdict": "proceed",
+  "want_blind": true
+}
