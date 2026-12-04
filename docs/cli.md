@@ -63,7 +63,7 @@ f10 task update [id] [--status s] [--priority p] [--label l]... [--assignee a] [
 f10 task retitle [id | --all] [--dry-run]   # write tracker.title onto the host's issue titles
 f10 plan read [id]       # the plan saved for that task
 f10 plan open [id]       # in your editor (--link writes the path, a file:// link on a terminal)
-f10 demo open [id]       # the demo report, in the browser (--link writes the path)
+f10 demo open [id]       # the demo report, in the browser: the local page, else the published url in report.url (--link writes it)
 f10 pr open [n | id]     # the PR or MR: a number is one, a task id its open one, else its last; none, their list; gh or glab decided by the remote (--link, --print as for task)
 f10 pr base [PR | id] [--origin]      # the base: the open PR's target, else the recorded stacked base, else the default branch
 f10 pr diff [PR | id] [--name-only]   # the change against that base: here with uncommitted work, else the open PR's diff, else the branch
@@ -809,7 +809,8 @@ A row with no value is left out.
 Every row but one is read locally.
 The title and the url come from the task refs f10 already read, so a run that lost its url gets it back from there, in `--json` too.
 The head's short sha shows once the branch has a commit of its own.
-The plan, the handoff and the demo report (`demo/<id>/report.html`) show when their files exist.
+The plan, the handoff and the demo report show when their files exist.
+The demo row is the local page (`demo/<id>/report.html`), else the published url that `demo/<id>/report.url` holds.
 The PR comes from the ledger's `pr_opened` event.
 A project whose PR adapter runs a script around `gh` leaves no such event.
 So for a task the ledger saw pushed, status asks the host for the PR by branch.

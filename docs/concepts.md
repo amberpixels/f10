@@ -87,7 +87,8 @@ With no `review` entry, ship stops at the PR.
 
 Demo shows *what was built*, so you know what code you did not write does before you merge it.
 It says what changed in plain words.
-Then it runs a **demo script** that takes screenshots and writes a local `report.html`.
+Then it runs a **demo script** that takes screenshots and writes a `report.html`.
+The project chooses whether that page is kept locally, published as a private page, or both.
 With `--hands-on`, it seeds the state and hands you the running app instead.
 
 The executor, which runs the app for the demo, is declared and never guessed.

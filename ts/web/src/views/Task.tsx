@@ -14,9 +14,10 @@ export function kindWord(k: ArtifactKind): string {
   return ArtifactKind[k]?.toLowerCase() ?? "file";
 }
 
-/** shown leaves out the demo's supporting files, which the report shows itself. */
+/** shown leaves out the demo's supporting files, which the report shows itself;
+ * report.url is kept, because a published-only demo has no report.html. */
 export function shown(list: Artifact[]): Artifact[] {
-  return list.filter((a) => a.kind !== ArtifactKind.DEMO || a.name === "report.html");
+  return list.filter((a) => a.kind !== ArtifactKind.DEMO || a.name === "report.html" || a.name === "report.url");
 }
 
 export function TaskView(props: { root: string; task: string }) {

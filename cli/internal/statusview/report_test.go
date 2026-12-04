@@ -101,3 +101,21 @@ func TestReportPrintsTheSameAfterAJSONTrip(t *testing.T) {
 		}
 	}
 }
+
+// A published demo's url is a url row, a local page a path row.
+func TestDemoFactMarksAPublishedURL(t *testing.T) {
+	for _, c := range []struct {
+		demo      string
+		url, path bool
+	}{
+		{"https://example.test/p", true, false},
+		{"/s/demo/GH-1/report.html", false, true},
+	} {
+		s := Shipment{Task: "GH-1", Demo: c.demo}
+		for _, f := range s.Facts(true) {
+			if f.Label == "demo" && (f.URL != c.url || f.Path != c.path) {
+				t.Errorf("demo %q: URL %v Path %v, want %v %v", c.demo, f.URL, f.Path, c.url, c.path)
+			}
+		}
+	}
+}
