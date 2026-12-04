@@ -1,6 +1,7 @@
 package lab
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -166,7 +167,9 @@ func Steps(ctx context.Context, run Run) (Timeline, error) {
 
 	for _, c := range calls {
 		s := &t.Steps[c.step]
-		if c.done && !c.failed && len(s.Lines) == 0 {
+		// a failed Bash may never have reached its heredoc, so its lines
+		// missing from the after tree says nothing about a later step
+		if c.done && !c.failed && !s.Error && len(s.Lines) == 0 {
 			s.Overwritten = true
 		}
 	}
@@ -250,8 +253,12 @@ func parseSteps(events []Event, t *Timeline) []*call {
 				s.Output = clip(resultText(b.Content), outputLimit)
 
 				for _, c := range edits[b.ToolUseID] {
-					c.done, c.failed = true, b.IsError
+					c.done = true
+					// a Bash error is the whole command's exit status, and a
+					// later command (go build) failing leaves the heredoc
+					// written; one that never ran drops out at the after tree
 					if c.heredoc == nil {
+						c.failed = b.IsError
 						c.original = originalFile(e.UseResult)
 					}
 				}
@@ -328,7 +335,7 @@ func filePath(input json.RawMessage, cwd string) (string, bool) {
 		return "", false
 	}
 
-	p := cmp(in.FilePath, in.NotebookPath)
+	p := cmp.Or(in.FilePath, in.NotebookPath)
 	if p == "" {
 		return "", false
 	}
@@ -373,14 +380,6 @@ func subject(input json.RawMessage, file, cwd string) string {
 	return ""
 }
 
-func cmp(a, b string) string {
-	if a != "" {
-		return a
-	}
-
-	return b
-}
-
 // clip shortens s to n bytes on a rune boundary.
 func clip(s string, n int) string {
 	if len(s) <= n {
@@ -395,8 +394,9 @@ func clip(s string, n int) string {
 }
 
 // heredocRe finds a heredoc that cat writes to a file, either way round:
-// `cat > f <<'EOF'` or `cat <<'EOF' > f`. Group 1 or 4 is the redirect,
-// 2 or 5 the path, 3 or 6 the tag.
+// `cat > f <<'EOF'` or `cat <<'EOF' > f`. The first form's groups are the
+// redirect (1), the path (2) and the tag (3); the second's are the tag (4),
+// the redirect (5) and the path (6).
 var heredocRe = regexp.MustCompile(
 	`cat\s*(>>?)\s*['"]?([^\s'"<>;&|]+)['"]?\s*<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?[^\n]*\n` +
 		`|cat\s*<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?\s*(>>?)\s*['"]?([^\s'"<>;&|]+)['"]?[^\n]*\n`)

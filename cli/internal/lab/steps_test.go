@@ -117,7 +117,8 @@ func stepsRun(t *testing.T) Timeline {
 	// 7: Edit with an empty old string fills a new file
 	tr.use("e3", "Edit", map[string]any{"file_path": abs("notes.md"), "old_string": "", "new_string": "# Notes\n"})
 	tr.result("e3", false, nil)
-	// 8: a heredoc write, as raw-arm eval runs write main.go
+	// 8: a heredoc write, as raw-arm eval runs write main.go; the build
+	// after it fails, which leaves the write standing
 	tr.use(
 		"b1",
 		"Bash",
@@ -125,7 +126,7 @@ func stepsRun(t *testing.T) Timeline {
 			"command": "git checkout -b x && cat > main.go <<'EOF'\npackage main\n\nfunc main() {}\nEOF\ngo build ./...",
 		},
 	)
-	tr.result("b1", false, nil)
+	tr.result("b1", true, nil)
 	// 9: sed changes cfg.txt, which the replay cannot follow
 	tr.use("b2", "Bash", map[string]any{"command": "sed -i '' s/a/b/ cfg.txt"})
 	tr.result("b2", false, nil)

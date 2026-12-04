@@ -2,6 +2,7 @@ package lab
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -75,4 +76,30 @@ func lcs(a, b []string) int {
 	}
 
 	return dp[0][0]
+}
+
+// TestMatchLinesCapsTheSearch rewrites a large file line by line: past
+// maxEdits the middle is taken as replaced, quickly and in bounded memory.
+func TestMatchLinesCapsTheSearch(t *testing.T) {
+	t.Parallel()
+
+	const n = 5000
+
+	a, b := make([]string, n), make([]string, n)
+	for i := range n {
+		a[i], b[i] = "a"+strconv.Itoa(i), "b"+strconv.Itoa(i)
+	}
+
+	a[n/2], b[n/2] = "shared", "shared"
+	a[150], b[150] = "near", "near"
+
+	m := matchLines(a, b)
+	if m[n/2] != -1 {
+		t.Errorf("matched across a rewrite past the cap: %d", m[n/2])
+	}
+
+	// within the cap the same shape still matches
+	if got := matchLines(a[:300], b[:300]); got[150] != 150 {
+		t.Errorf("small rewrite lost its shared line: %d", got[150])
+	}
 }

@@ -31,21 +31,29 @@ func matchLines(a, b []string) []int {
 	return m
 }
 
-// myers is the equal pairs of a shortest edit script from a to b.
+// maxEdits caps the edit distance myers searches. Its saved frontiers
+// grow with the square of the distance, so past the cap a file is taken as
+// rewritten outright: about 8 MB at most, rather than gigabytes for a large
+// file replaced line by line.
+const maxEdits = 1000
+
+// myers is the equal pairs of a shortest edit script from a to b, or none
+// when the script is longer than maxEdits.
 func myers(a, b []string) [][2]int {
 	n, k := len(a), len(b)
 	if n == 0 || k == 0 {
 		return nil
 	}
 
-	limit := n + k
-	off := limit
-	v := make([]int, 2*limit+2)
+	limit := min(n+k, maxEdits)
+	off := limit + 1
+	v := make([]int, 2*off+1)
 
+	// trace[d] is the frontier before round d, which reaches diagonals -d..d
 	var trace [][]int
 
 	for d := 0; d <= limit; d++ {
-		trace = append(trace, append([]int(nil), v...))
+		trace = append(trace, append([]int(nil), v[off-d:off+d+1]...))
 
 		for diag := -d; diag <= d; diag += 2 {
 			var x int
@@ -64,7 +72,7 @@ func myers(a, b []string) [][2]int {
 			v[off+diag] = x
 
 			if x >= n && y >= k {
-				return backtrack(trace, a, b, off, d)
+				return backtrack(trace, a, b, d)
 			}
 		}
 	}
@@ -74,23 +82,24 @@ func myers(a, b []string) [][2]int {
 
 // backtrack walks the saved frontiers from the end to recover the equal
 // pairs, in rising order.
-func backtrack(trace [][]int, a, b []string, off, d int) [][2]int {
+func backtrack(trace [][]int, a, b []string, d int) [][2]int {
 	x, y := len(a), len(b)
 
 	var pairs [][2]int
 
 	for ; d > 0; d-- {
-		v := trace[d]
+		t := trace[d]
+		at := func(diag int) int { return t[diag+d] }
 		diag := x - y
 
 		var prev int
-		if diag == -d || (diag != d && v[off+diag-1] < v[off+diag+1]) {
+		if diag == -d || (diag != d && at(diag-1) < at(diag+1)) {
 			prev = diag + 1
 		} else {
 			prev = diag - 1
 		}
 
-		px := v[off+prev]
+		px := at(prev)
 		py := px - prev
 
 		for x > px && y > py {
