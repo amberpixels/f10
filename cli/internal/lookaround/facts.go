@@ -68,7 +68,7 @@ type Local struct {
 	Findings  map[string]Findings  // task id to its latest round
 	Verdicts  map[string]string    // task id to its latest verdict
 	Finished  map[string]bool      // task ids the ledger holds task_finished for
-	// Delivered is the parents a finish left open once their last subtask
+	// Delivered is the parents a batch or the watcher left open once their last subtask
 	// finished (parent_delivered)
 	Delivered  map[string]bool
 	Workspaces map[string]Workspace // worktree path to the Herdr workspace on it

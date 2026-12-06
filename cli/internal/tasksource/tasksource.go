@@ -31,7 +31,7 @@ type taskSource interface {
 	List(ctx context.Context, limit int) ([]hostops.Row, error)
 	Search(ctx context.Context, query string) ([]hostops.Row, error)
 	Children(ctx context.Context, r ref.Ref) ([]RawChild, error)
-	// Parent is the id of the task r is a subtask of, "" for none;
+	// Parent is the id of the task r is a subtask of, "" for none. It is
 	// ErrNoParentLink where the tracker keeps no such link
 	Parent(ctx context.Context, r ref.Ref) (string, error)
 	// Created is zero when the tracker keeps no date f10 can read.

@@ -492,14 +492,19 @@ It names the subtasks in the report.
 On any other tracker it only checks them, and the note says to close the parent there.
 A subtask still open or still holding a branch is named in the refusal, and the parent stays open.
 A finish of the subtask that leaves its parent with nothing open offers to close the parent too, so no separate finish of the parent is needed.
-Before anything lands, finish reads the subtask's parent from the tracker: the sub-issue link on GitHub, a driver's optional `parent` verb, or, in a batch started from the parent, that parent.
+Before anything lands, finish reads the subtask's parent.
+On GitHub it reads the issue's sub-issue link, and on a driver its optional `parent` verb.
+In a batch started from the parent, it takes that parent.
 GitLab and a driver without the verb have no parent link there, so the check is skipped.
 It then checks that every other subtask is closed with no branch left, as above, and that this finish leaves the subtask closed.
 A merge whose body only says `Part of #n`, or a branch that adds nothing and never landed, leaves the subtask open, so nothing is offered.
 While the riders question is open, every rider counts as finishing, so the parent question comes in the same round.
-The question is a choice like the others (step 1): `--close-parent` closes the parent after the landing, the way `f10 finish <parent>` would, and `--keep-parent` leaves it open.
+The question is a choice like the others (step 1).
+`--close-parent` closes the parent after the landing, the way `f10 finish <parent>` would.
+`--keep-parent` leaves it open.
 A batch and the watcher never close the parent, because nobody is there to ask.
-They leave it open, their report says that every subtask is done and that `f10 finish <parent>` closes the parent, and the ledger records a `parent_delivered` row, which `f10 board --state` reads to list the parent with `f10 finish <parent>` as its next move.
+They leave it open, and their report says that every subtask is done and that `f10 finish <parent>` closes the parent.
+The ledger also records a `parent_delivered` row, so `f10 board --state` lists the parent with `f10 finish <parent>` as its next move.
 In a batch, a subtask the batch already finished counts as closed, because the host's closing keyword may not have fired yet.
 `--keep-parent` writes no `parent_delivered` row, because a person who keeps the parent open expects more subtasks.
 A parent read that fails is a note in the report, never a refusal.
@@ -2180,7 +2185,9 @@ Only a bad flag exits non-zero: attribution never stops a run.
 
 `f10 task children 71` lists a parent's open subtasks, the links capture makes: GitHub sub-issues through `gh`, GitLab work-item children through `glab api graphql`, or a driver's `children` verb.
 Closed subtasks are dropped.
-When every subtask is closed, the tree form prints a line saying that all N subtasks are closed and that `f10 finish <id>` closes the parent in place of `no children`, so the parent no longer reads as childless; `--json` still prints `[]`.
+When every subtask is closed on the tracker, the tree form does not print `no children`.
+It prints that all N subtasks are closed and that `f10 finish <id>` closes the parent, so the parent no longer reads as childless.
+`--json` still prints `[]`.
 Rows come in tree order: a subtask whose `After:` base is a sibling follows it one level deeper, and siblings at one level go by number.
 A base outside the siblings, or a cycle among them, puts the subtask at the top level.
 A subtask that is itself a parent is listed, not expanded.

@@ -97,7 +97,7 @@ func settleParent(ctx context.Context, in FinishInput, d *finishDecision) error 
 
 // finishingIDs is the members this finish closes. While the riders question
 // is still open every rider counts, so the parent question comes in the same
-// round; an answer that leaves a rider out drops it.
+// round. An answer that leaves a rider out drops it.
 func finishingIDs(in FinishInput, d finishDecision) []string {
 	out := append([]string{in.Task.ID}, in.Done...)
 
@@ -114,9 +114,9 @@ func finishingIDs(in FinishInput, d finishDecision) []string {
 }
 
 // leadCloses says whether the outcome leaves the lead closed, by this finish
-// or already. It follows settleTracker's cases: a merge whose body leaves the
-// lead open on the host (Part of #n), and an empty branch that never landed,
-// keep the task open.
+// or already. It follows settleTracker's cases, so two outcomes keep the
+// task open: a host merge whose body says only Part of #n, and an empty
+// branch that never landed.
 func leadCloses(ctx context.Context, in FinishInput, d finishDecision) bool {
 	switch d.kind {
 	case landingLeftOpen:
@@ -261,7 +261,7 @@ func ParentLeftOpen(parent string) string {
 }
 
 // recordParentDelivered puts the parent a batch or the watcher left open in
-// the ledger, for the board's next moves; a test swaps it.
+// the ledger, for the board's next moves. A test swaps it.
 var recordParentDelivered = func(ctx context.Context, in FinishInput, p *deliveredParent) {
 	by := "batch"
 	if in.Caller == CallerWatcher {

@@ -38,7 +38,7 @@ type Tracker struct {
 	Children func(ctx context.Context, task ref.Ref) ([]ChildRow, error)
 	// AllChildren is children with the closed ones kept, for status
 	AllChildren func(ctx context.Context, task ref.Ref) ([]ChildRow, error)
-	// Parent is the task's parent, the zero Ref for none; ErrNoParentLink,
+	// Parent is the task's parent, the zero Ref for none. ErrNoParentLink,
 	// like a nil func, is a tracker with no parent link
 	Parent  func(ctx context.Context, task ref.Ref) (ref.Ref, error)
 	Storage storage.Root // where a finished task's plan is archived

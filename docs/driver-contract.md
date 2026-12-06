@@ -81,7 +81,8 @@ Exit `3` declines the verb as for any other: f10 falls back to the host's issues
 `parent` is optional, and it is the reverse of `children`: the task one subtask is linked under.
 `f10 finish` reads it to learn whether the subtask it finishes is its parent's last open one, so it can offer to close the parent too.
 Print the parent's id in any form `f10 task read` accepts, or nothing when the task has no parent.
-A driver without the verb, on a tracker that is not the host's, reads as no parent link, and finish then asks nothing about a parent, except for a subtask that a batch started from its parent.
+On a tracker that is not the host's, a driver without the verb reads as no parent link.
+Finish then asks nothing about a parent, except for a subtask that a batch started from its parent.
 
 ## Creating a task
 

@@ -604,7 +604,7 @@ func (r *row) stage(withLocal bool, since time.Time) {
 	case r.tracked() && (r.Plan || r.Worktree != nil):
 		set(StagePlanned, FromLocal)
 
-	// a parent whose subtasks all finished, which a finish left open
+	// a parent whose subtasks all finished, which a batch or the watcher left open
 	case r.Task != nil && !closed(r.Task.Status) && r.Delivered && !r.Finished:
 		set(StageReady, FromLocal)
 	case r.Task != nil && !closed(r.Task.Status):

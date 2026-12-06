@@ -95,9 +95,9 @@ func Run(ctx context.Context, w, progress io.Writer, t *target.Target, req Reque
 	return exitOf(err)
 }
 
-// exitOf gives each choice the code its skill asks by: someone else's PR
-// alone 3, the riders alone 7, and the self-close or parent question or
-// several choices at once 9.
+// exitOf gives each choice the code its skill asks by. Someone else's PR
+// alone is 3 and the riders alone 7. The self-close or parent question, or
+// several choices at once, is 9.
 func exitOf(err error) error {
 	var (
 		ce ChoicesError

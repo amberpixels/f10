@@ -119,9 +119,9 @@ type FinishInput struct {
 	Handoff func([]string)
 	// Deferred takes a deferred pull's note, for drive's report; nil for none
 	Deferred func(string)
-	// Parent is the task's parent, the zero Ref for none; nil, like
-	// ErrNoParentLink, is a tracker with no parent link. A batch started from
-	// the parent binds it to that parent
+	// Parent is the task's parent, the zero Ref for none. A nil func is a
+	// tracker with no parent link, as ErrNoParentLink is. A batch started
+	// from the parent binds it to that parent
 	Parent func(context.Context, ref.Ref) (ref.Ref, error)
 	// Done is the tasks a batch already finished, which count as closed while
 	// the host's closing keyword may not have fired yet

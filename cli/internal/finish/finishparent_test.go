@@ -74,7 +74,7 @@ func TestFinishAsksToCloseTheParent(t *testing.T) {
 	}
 }
 
-// --close-parent closes the parent after the landing; --keep-parent leaves
+// --close-parent closes the parent after the landing. --keep-parent leaves
 // it open with the line that closes it, and records nothing for the board.
 func TestFinishAnswersTheParentQuestion(t *testing.T) {
 	fx := merged(newFinishFixture(t))
@@ -192,9 +192,9 @@ func TestFinishParentReadFailsIsANote(t *testing.T) {
 	}
 }
 
-// An outcome that leaves the subtask open never offers to close its parent:
-// a merged PR whose body only says Part of #1 on the host, and a branch that
-// adds nothing and never landed.
+// An outcome that leaves the subtask open never offers to close its parent.
+// Two such outcomes: a host merge whose body says only Part of #1, and a
+// branch that adds nothing and never landed.
 func TestFinishAsksNothingWhenTheSubtaskStaysOpen(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.f.Script(testkit.GhView, `{"state":"MERGED","url":"https://gh/pr/9","number":9,"baseRefName":"main",`+
@@ -229,7 +229,7 @@ func TestFinishGoneAsksAboutTheParent(t *testing.T) {
 }
 
 // A sibling rider counts as finishing while the riders question is open, so
-// both questions come in one round; a --close that leaves it out drops the
+// both questions come in one round. A --close that leaves it out drops the
 // parent question.
 func TestFinishAsksRidersAndParentTogether(t *testing.T) {
 	fx := newFinishFixture(t)

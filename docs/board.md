@@ -111,8 +111,10 @@ A request merged before the window, or closed unmerged, is no request.
 7. **Implementing**: a live run in `ship` (`local`); a draft request (`guessed`); a worktree with commits past the default branch, for a task the tracker lists as open (`local`).
 8. **Planning**: a live run in `plan`, the judge the stale step runs included (`local`).
 9. **Planned**: a plan file or a worktree with no commits past the default branch, for a task the tracker lists as open (`local`).
-10. **Delivered parent**: a task the tracker lists as open, which a finish of its last open subtask left open (the ledger's `parent_delivered`), and which no finish has finished since, is `ready` (`local`), so its next action is `f10 finish <id>`.
-   Only a parent some finish recognised shows: a tracker with no parent link outside a batch records none.
+10. **Delivered parent**: a parent the tracker lists as open is `ready` (`local`) when a batch or the watcher left it open after finishing its last open subtask.
+   The ledger's `parent_delivered` row records that, and the row stands until a finish of the parent itself.
+   Its next action is `f10 finish <id>`.
+   Only a parent some finish recognised shows, because a tracker with no parent link records none outside a batch.
 11. **Next**: a task the tracker lists as open (`tracker`).
 12. Nothing above: not a row.
 

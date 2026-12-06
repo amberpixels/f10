@@ -183,7 +183,7 @@ type DriveTask struct {
 	Join     []string
 	finished bool
 	// Parent is the parent the task was expanded from, "" for a task listed
-	// itself; its finish reads it there, with no parent lookup
+	// itself. Its finish takes the parent from here, with no lookup
 	Parent string
 }
 

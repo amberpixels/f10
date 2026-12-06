@@ -60,8 +60,8 @@ func runTaskChildren(ctx context.Context, cmd *cli.Command) error {
 	return WriteTree(cmd.Writer, rows)
 }
 
-// DeliveredLine names a parent whose subtasks are all closed, so it no
-// longer reads as childless, and the finish that closes it; "" otherwise.
+// DeliveredLine names a parent whose subtasks are all closed, and the finish
+// that closes it, so the parent no longer reads as childless. Otherwise "".
 func DeliveredLine(ctx context.Context, t *target.Target, r ref.Ref) string {
 	all, err := stack.TrackerFor(t).AllChildren(ctx, r)
 	if err != nil || len(all) == 0 {
@@ -76,11 +76,7 @@ func DeliveredLine(ctx context.Context, t *target.Target, r ref.Ref) string {
 		}
 	}
 
-	return allClosedLine(len(all), r.ID)
-}
-
-func allClosedLine(n int, parent string) string {
-	return fmt.Sprintf("all %d subtasks closed: `f10 finish %s` closes it", n, parent)
+	return fmt.Sprintf("all %d subtasks closed: `f10 finish %s` closes it", len(all), r.ID)
 }
 
 // OpenRows is rows without the finished ones, put in tree order again: a

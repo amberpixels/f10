@@ -21,7 +21,7 @@ type TaskFacts struct {
 	Halt         *Halt
 	Finished     bool
 	FinishedFrom string // FinishedByLedger or FinishedByTracker
-	// Delivered: a finish left this parent open with every subtask done
+	// Delivered: a batch or the watcher left this parent open with every subtask done
 	Delivered   bool
 	PR          *PR    // the request the stage reads: open, else the newest merged
 	PRs         []PR   // every request naming the task, open first

@@ -41,7 +41,8 @@ The two can disagree, and both stand.
 - `f10 board --state` reads `task_finished` and `parent_delivered` ([board.md](board.md)).
   `parent_delivered` is a batch's or the watcher's finish of a parent's last open subtask, which left the parent open because nobody was there to ask.
   A person who keeps the parent open with `--keep-parent` writes no row, because they expect more subtasks.
-  Its row's task is the parent, and its payload names the parent, every subtask, and who finished (`batch` or `watch`).
+  Its row's task is the parent.
+  Its payload names the parent, every subtask, and who finished, `batch` or `watch`.
 
 ## Versions
 

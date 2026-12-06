@@ -93,8 +93,8 @@ type finishDecision struct {
 	// when the task never landed
 	landedAt string
 	others   []string // the task's other local branches (planKept)
-	// parent is the parent this finish delivers, nil for none; parentNote is
-	// why that could not be told
+	// parent is the parent this finish delivers, nil for none. parentNote
+	// says why that could not be told
 	parent     *deliveredParent
 	parentNote string
 }

@@ -57,8 +57,8 @@ func TestChildrenDriverDeclines(t *testing.T) {
 	}
 }
 
-// A driver answers parent with an id, nothing for none; one that declines
-// the verb on a tracker no host reaches has no parent link.
+// A driver answers parent with an id, or nothing for none. A driver that
+// declines the verb on a tracker no host reaches has no parent link.
 func TestParentFromDriver(t *testing.T) {
 	testkit.NewFakes(t)
 
