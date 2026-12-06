@@ -1,0 +1,282 @@
+package finish
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/stack"
+	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/tasksource"
+)
+
+// deliveredParent is the parent whose last open subtask this finish ends.
+type deliveredParent struct {
+	ref      ref.Ref
+	subtasks []string // every subtask's id, this task's included
+}
+
+// A ParentError asks whether a finish of a parent's last open subtask closes
+// the parent too. --close-parent and --keep-parent answer it.
+type ParentError struct {
+	Task     string
+	Parent   string
+	Subtasks []string
+}
+
+func (e ParentError) Error() string {
+	return fmt.Sprintf("%s is the last open subtask of %s (%s): pass --close-parent to close %s too, "+
+		"or --keep-parent to leave it open", e.Task, e.Parent, strings.Join(e.Subtasks, ", "), e.Parent)
+}
+
+// settleParent finds whether this finish ends the parent's last open
+// subtask, before anything lands, so a person is asked with the other
+// choices. A read that fails is a note: the parent is a side effect, and the
+// finish stands without it.
+func settleParent(ctx context.Context, in FinishInput, d *finishDecision) error {
+	if in.Parent == nil || in.Subtasks == nil || !leadCloses(ctx, in, *d) {
+		return nil
+	}
+
+	parent, err := in.Parent(ctx, in.Task)
+	if errors.Is(err, tasksource.ErrNoParentLink) || (err == nil && parent.ID == "") {
+		return nil
+	}
+
+	unknown := func(err error) error {
+		d.parentNote = fmt.Sprintf("could not tell whether %s's parent is done: %v", in.Task.ID, err)
+
+		return nil
+	}
+
+	if err != nil {
+		return unknown(err)
+	}
+
+	if in.closedOnTracker(ctx, parent) {
+		return nil
+	}
+
+	kids, err := in.Subtasks(ctx, parent)
+	if err != nil && !errors.Is(err, tasksource.ErrNoParentLink) {
+		return unknown(err)
+	}
+
+	finishing := finishingIDs(in, *d)
+	if !slices.ContainsFunc(kids, func(k stack.ChildRow) bool { return k.ID == in.Task.ID }) {
+		return nil
+	}
+
+	left, err := unfinishedSubtasks(ctx, in, kids, finishing)
+	if err != nil {
+		return unknown(err)
+	}
+
+	if len(left) > 0 {
+		return nil
+	}
+
+	ids := make([]string, 0, len(kids))
+	for _, k := range kids {
+		ids = append(ids, k.ID)
+	}
+
+	d.parent = &deliveredParent{ref: parent, subtasks: ids}
+
+	if !in.Caller.asksParent() || in.Flags.CloseParent || in.Flags.KeepParent {
+		return nil
+	}
+
+	return ParentError{Task: in.Task.ID, Parent: parent.ID, Subtasks: ids}
+}
+
+// finishingIDs is the members this finish closes. While the riders question
+// is still open every rider counts, so the parent question comes in the same
+// round; an answer that leaves a rider out drops it.
+func finishingIDs(in FinishInput, d finishDecision) []string {
+	out := []string{in.Task.ID}
+
+	switch {
+	case in.Close != nil:
+		out = append(out, in.Close...)
+	case d.close != nil:
+		out = append(out, d.close...)
+	default:
+		out = append(out, in.Task.Riders()...)
+	}
+
+	return out
+}
+
+// leadCloses says whether the outcome leaves the lead closed, by this finish
+// or already. It follows settleTracker's cases: a merge whose body leaves the
+// lead open on the host (Part of #n), and an empty branch that never landed,
+// keep the task open.
+func leadCloses(ctx context.Context, in FinishInput, d finishDecision) bool {
+	switch d.kind {
+	case landingLeftOpen:
+		return false
+	case landingNothing:
+		switch {
+		case d.landedAt == "":
+		case in.HostCloses:
+			if landedClosing(ctx, in, d) {
+				return true
+			}
+		default:
+			return true
+		}
+	case landingPull, landingGone:
+		if !in.HostCloses || len(bodyCloses(d.pull.Body, in.Task.MemberRefs()[:1])) > 0 {
+			return true
+		}
+	default:
+		return true
+	}
+
+	return in.closedOnTracker(ctx, in.Task)
+}
+
+// unfinishedSubtasks names each subtask not done, skipping the ids in
+// finishing: open on the tracker, or closed with a branch still here.
+func unfinishedSubtasks(
+	ctx context.Context,
+	in FinishInput,
+	kids []stack.ChildRow,
+	finishing []string,
+) ([]string, error) {
+	var (
+		unfinished []string
+		x          *stack.BranchIndex // read once, at the first closed subtask
+		err        error
+	)
+
+	for _, k := range kids {
+		if slices.Contains(finishing, k.ID) {
+			continue
+		}
+
+		// a tracker with no state leaves drive to count an archived plan as
+		// finished, so the refusal says only the row disagrees
+		if !tasksource.ClosedState(k.State) {
+			reason := k.ID + " is open"
+			if k.Finished {
+				reason += " in the tracker though its plan is archived"
+			}
+
+			unfinished = append(unfinished, reason)
+
+			continue
+		}
+
+		// a tracking ref the host deleted but this clone never pruned counts too,
+		// so the ref is named for the user to prune
+		if x == nil {
+			if x, err = stack.LoadBranchIndex(ctx, in.Main); err != nil {
+				return nil, err
+			}
+		}
+
+		branch, err := x.Any(ctx, k.ID)
+		if err != nil {
+			return nil, err
+		}
+
+		if branch != "" {
+			unfinished = append(unfinished, k.ID+" still has branch "+branch)
+		}
+	}
+
+	return unfinished, nil
+}
+
+// closeDelivered closes a parent its subtasks delivered: on the host, else
+// the driver's finished word, else a note naming where to close it.
+func closeDelivered(ctx context.Context, in FinishInput, parent ref.Ref, ids []string) (string, error) {
+	switch {
+	case in.CloseTask != nil:
+		in.step("closing " + parent.ID)
+
+		if err := in.CloseTask(ctx, parent); err != nil {
+			return "", fmt.Errorf("closing %s: %w", parent.ID, err)
+		}
+
+		return "closed: delivered by " + strings.Join(ids, ", "), nil
+	case in.Finished != nil:
+		in.step("marking " + parent.ID + " finished")
+
+		if err := in.Finished(ctx, parent); err != nil {
+			return "", fmt.Errorf("marking %s finished on the tracker: %w", parent.ID, err)
+		}
+
+		return "marked finished: delivered by " + strings.Join(ids, ", "), nil
+	}
+
+	return "every subtask is done (" + strings.Join(ids, ", ") + "), and the tracker is not the host: close " +
+		parent.ID + " there", nil
+}
+
+// parentOutcome closes the delivered parent on a yes, and otherwise leaves
+// it open with a line naming the finish that closes it. The sibling read is
+// not repeated after the merge, since a closing keyword closes this task on
+// the host only some seconds later. left is the parent left open.
+func parentOutcome(ctx context.Context, in FinishInput, d finishDecision) ([]string, string) {
+	var notes []string
+	if d.parentNote != "" {
+		notes = append(notes, d.parentNote)
+	}
+
+	p := d.parent
+	if p == nil {
+		return notes, ""
+	}
+
+	if in.Caller.asksParent() && in.Flags.CloseParent {
+		note, err := closeDelivered(ctx, in, p.ref, p.subtasks)
+		if err == nil {
+			return append(notes, p.ref.ID+" "+note), ""
+		}
+
+		notes = append(notes, err.Error())
+	}
+
+	recordParentDelivered(ctx, in, p)
+
+	return append(notes, ParentLeftOpen(p.ref.ID)), p.ref.ID
+}
+
+// ParentLeftOpen is the line a finish that left a delivered parent open
+// prints, which drive repeats in its report.
+func ParentLeftOpen(parent string) string {
+	return parent + ": every subtask is done, `f10 finish " + parent + "` closes it"
+}
+
+// recordParentDelivered puts the parent left open in the ledger, for the
+// board's next moves; a test swaps it.
+var recordParentDelivered = func(ctx context.Context, in FinishInput, p *deliveredParent) {
+	by := ""
+
+	switch in.Caller {
+	case CallerBatch:
+		by = "batch"
+	case CallerWatcher:
+		by = "watch"
+	case CallerInteractive, CallerRemote:
+	}
+
+	e, err := ledger.NewEvent(ledger.ParentDelivered,
+		&ledger.ParentDeliveredPayload{Parent: p.ref.ID, Subtasks: p.subtasks, By: by})
+	if err != nil {
+		return
+	}
+
+	place := ledger.Where(ctx, in.Main)
+	e.At, e.Session, e.Task, e.Source = time.Now(), state.Session(), p.ref.ID, ledger.Observed
+	e.Project, e.ProjectLocal, e.Checkout = place.Project, place.ProjectLocal, place.Checkout
+	ledger.Record(e)
+}

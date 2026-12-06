@@ -38,6 +38,9 @@ The two can disagree, and both stand.
   `watch_reported` rows carry the project the watcher ran in.
   A `watch_reported` row about the whole project carries no task.
 - `spike_saved` is a spike report written under the storage root's `spikes/`, recorded as `plan_saved` is for a plan.
+- `f10 board --state` reads `task_finished` and `parent_delivered` ([board.md](board.md)).
+  `parent_delivered` is a finish of a parent's last open subtask that left the parent open, because a batch or the watcher finished it, or a person kept the parent open.
+  Its row's task is the parent, and its payload names the parent, every subtask, and who finished (`batch`, `watch`, or empty for a person).
 
 ## Versions
 

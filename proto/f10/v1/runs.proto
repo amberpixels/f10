@@ -409,6 +409,17 @@ enum MergeMode {
   MERGE_MODE_CLOSE = 4;
 }
 
+// ParentMode answers whether a finish also closes the parent task whose
+// last open subtask it finishes.
+enum ParentMode {
+  // ask, where the caller can be asked
+  PARENT_MODE_UNSPECIFIED = 0;
+  // f10 finish --close-parent: close the parent too
+  PARENT_MODE_CLOSE = 1;
+  // f10 finish --keep-parent: leave the parent open
+  PARENT_MODE_KEEP = 2;
+}
+
 message FinishRequest {
   string project = 1;
   string task = 2;
@@ -429,6 +440,9 @@ message FinishRequest {
   // discard drops the branch of a task the tracker closed while it still
   // holds commits of its own and was never pushed; nothing lands.
   bool discard = 10;
+  // parent answers the question a finish asks when the task is its parent's
+  // last open subtask; a finish that asks none ignores it.
+  ParentMode parent = 11;
 }
 
 message FinishResponse {

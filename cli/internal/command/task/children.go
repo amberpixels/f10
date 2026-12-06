@@ -9,6 +9,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
@@ -48,7 +49,30 @@ func runTaskChildren(ctx context.Context, cmd *cli.Command) error {
 		return ui.JSON(cmd.Writer, rows)
 	}
 
+	if len(rows) == 0 {
+		if line := DeliveredLine(ctx, t, r); line != "" {
+			_, err := fmt.Fprintln(cmd.Writer, line)
+
+			return err
+		}
+	}
+
 	return WriteTree(cmd.Writer, rows)
+}
+
+// DeliveredLine names a parent whose subtasks are all closed, so it no
+// longer reads as childless, and the finish that closes it; "" otherwise.
+func DeliveredLine(ctx context.Context, t *target.Target, r ref.Ref) string {
+	all, err := stack.TrackerFor(t).AllChildren(ctx, r)
+	if err != nil || len(all) == 0 {
+		return ""
+	}
+
+	return allClosedLine(len(all), r.ID)
+}
+
+func allClosedLine(n int, parent string) string {
+	return fmt.Sprintf("all %d subtasks closed: `f10 finish %s` closes it", n, parent)
 }
 
 // OpenRows is rows without the finished ones, put in tree order again: a

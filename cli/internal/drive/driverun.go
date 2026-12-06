@@ -182,6 +182,9 @@ type DriveTask struct {
 	// the join branches from the default branch, and Base is then empty.
 	Join     []string
 	finished bool
+	// Parent is the parent the task was expanded from, "" for a task listed
+	// itself; its finish reads it there, with no parent lookup
+	Parent string
 }
 
 // A driveResult is how one task ended: its row in the report, and when it

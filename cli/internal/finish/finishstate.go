@@ -411,7 +411,7 @@ func (e SelfCloseError) Error() string { return e.msg }
 
 // A ChoicesError is every choice a finish still needs, asked together so the
 // user answers once. Nothing has changed yet. Each choice is one of
-// ForeignPullError, RidersError and SelfCloseError.
+// ForeignPullError, RidersError, SelfCloseError and ParentError.
 type ChoicesError struct {
 	Task    string
 	Choices []error

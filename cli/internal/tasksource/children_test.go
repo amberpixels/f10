@@ -56,3 +56,42 @@ func TestChildrenDriverDeclines(t *testing.T) {
 		t.Errorf("err = %v, want errNoParentLink", err)
 	}
 }
+
+// A driver answers parent with an id, nothing for none; one that declines
+// the verb on a tracker no host reaches has no parent link.
+func TestParentFromDriver(t *testing.T) {
+	testkit.NewFakes(t)
+
+	tg := testkit.ChildTarget(t, "gh")
+	testkit.WriteDriver(t, tg.Layout.StorageRoot.Path())
+	tg.Effective = &facts.Effective{
+		IDPrefix:    "FT",
+		TrackerKind: facts.TrackerNotion,
+		Facts:       []facts.Fact{{Key: "tracker.kind", Value: "Notion", Origin: facts.DeclaredFrontmatter("main")}},
+	}
+
+	answer := shell.Result{Stdout: "FT-70\n"}
+	seam.Swap(t, &shell.Capture, func(_ context.Context, _, _ string, args ...string) (shell.Result, error) {
+		if len(args) == 0 || args[0] != "parent" {
+			return shell.Result{Code: 1, Stderr: "unexpected " + args[0]}, nil
+		}
+
+		return answer, nil
+	})
+
+	r := ref.Ref{ID: "FT-71", Number: "71"}
+
+	if id, err := tasksource.TasksFor(tg).Parent(t.Context(), r); err != nil || id != "FT-70" {
+		t.Errorf("parent = %q, %v", id, err)
+	}
+
+	answer = shell.Result{}
+	if id, err := tasksource.TasksFor(tg).Parent(t.Context(), r); err != nil || id != "" {
+		t.Errorf("no parent = %q, %v", id, err)
+	}
+
+	answer = shell.Result{Code: 3}
+	if _, err := tasksource.TasksFor(tg).Parent(t.Context(), r); !errors.Is(err, tasksource.ErrNoParentLink) {
+		t.Errorf("declined: err = %v, want ErrNoParentLink", err)
+	}
+}

@@ -338,6 +338,38 @@
       "required": [],
       "type": "object"
     },
+    "parent_delivered": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/parent_delivered.v1"
+        }
+      ]
+    },
+    "parent_delivered.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "subtasks": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "plan_saved": {
       "oneOf": [
         {

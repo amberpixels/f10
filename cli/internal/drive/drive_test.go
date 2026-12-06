@@ -1857,6 +1857,12 @@ func TestDriveExpandsAParent(t *testing.T) {
 			t.Errorf("tasks = %q, want the subtasks in order without the draft", got)
 		}
 
+		for _, task := range tasks {
+			if task.Parent != "GH-1" {
+				t.Errorf("%s: parent %q, want GH-1, so its finish needs no lookup", task.Ref.ID, task.Parent)
+			}
+		}
+
 		if !slices.ContainsFunc(notes, func(n string) bool { return strings.HasPrefix(n, "GH-4 left out: a draft") }) {
 			t.Errorf("notes = %q, want the draft named", notes)
 		}
@@ -4458,5 +4464,33 @@ func TestDrivePlanOnlyStartsADependentOnItsBasesPlan(t *testing.T) {
 	sent, done := strings.Index(out, "GH-2 plan: sent"), strings.Index(out, "GH-1 plan: done")
 	if sent < 0 || done < 0 || sent > done {
 		t.Errorf("GH-2's plan was not sent before GH-1's plan reported:\n%s", out)
+	}
+}
+
+// A batch's finish gets the parent the task was expanded from, and a parent
+// it left open is a line in the batch's report.
+func TestDriveFinishReportsAParentLeftOpen(t *testing.T) {
+	var gotParent string
+
+	in := &DriveInput{
+		Root: t.TempDir(),
+		Now:  time.Now,
+		Finish: func(_ context.Context, _ io.Writer, req DriveFinish) error {
+			gotParent = req.Parent
+			req.Outcome.Parent = req.Parent
+
+			return nil
+		},
+		Answers: NewAnswerBook(),
+	}
+	in.Out = io.Discard
+
+	res, _ := in.runFinish(t.Context(), &DriveRun{Task: DriveTask{Ref: testkit.Gh1, Parent: "GH-5"}})
+	if gotParent != "GH-5" {
+		t.Errorf("finish got parent %q, want GH-5", gotParent)
+	}
+
+	if res.Row != drivectl.RowFinished || !slices.Contains(res.Lines, finish.ParentLeftOpen("GH-5")) {
+		t.Errorf("runFinish = %+v, want the parent line", res)
 	}
 }

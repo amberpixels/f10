@@ -21,19 +21,21 @@ type TaskFacts struct {
 	Halt         *Halt
 	Finished     bool
 	FinishedFrom string // FinishedByLedger or FinishedByTracker
-	PR           *PR    // the request the stage reads: open, else the newest merged
-	PRs          []PR   // every request naming the task, open first
-	PRURL        string // a request only the ledger names
-	Branch       *Branch
-	Worktree     *Worktree
-	Plan         bool   // a live plan file
-	Lead         string // the bundle's lead, for a rider sharing its branch and run
-	Base         string // the base task's id
-	BaseFrom     string // FromLocal (the branch), FromTrace (the state block) or FromGuessed (the task body)
-	Driven       bool   // a running drive lists it
-	Queued       bool   // its drive's cap holds it back
-	DrivePhase   string // where its running drive says it stands, a drivestore.Phase name
-	DriveChecks  bool   // a waiting DrivePhase holds finish on running checks
+	// Delivered: a finish left this parent open with every subtask done
+	Delivered   bool
+	PR          *PR    // the request the stage reads: open, else the newest merged
+	PRs         []PR   // every request naming the task, open first
+	PRURL       string // a request only the ledger names
+	Branch      *Branch
+	Worktree    *Worktree
+	Plan        bool   // a live plan file
+	Lead        string // the bundle's lead, for a rider sharing its branch and run
+	Base        string // the base task's id
+	BaseFrom    string // FromLocal (the branch), FromTrace (the state block) or FromGuessed (the task body)
+	Driven      bool   // a running drive lists it
+	Queued      bool   // its drive's cap holds it back
+	DrivePhase  string // where its running drive says it stands, a drivestore.Phase name
+	DriveChecks bool   // a waiting DrivePhase holds finish on running checks
 	// JoinWaits are a join's bases its batch has yet to see merged
 	JoinWaits []string
 	JoinPlan  bool // its batch runs --plan, so the bases owe plans

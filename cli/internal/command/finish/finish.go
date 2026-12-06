@@ -47,6 +47,14 @@ func Command() *cli.Command {
 				Name:  "discard",
 				Usage: "drop the branch of a task closed on the tracker that was never pushed, landing nothing",
 			},
+			&cli.BoolFlag{
+				Name:  "close-parent",
+				Usage: "when the task is its parent's last open subtask, close the parent too",
+			},
+			&cli.BoolFlag{
+				Name:  "keep-parent",
+				Usage: "when the task is its parent's last open subtask, leave the parent open",
+			},
 			&cli.StringFlag{
 				Name: "close",
 				Usage: "for a bundle, the riders the PR delivers, closed with the lead: `IDS` (comma-separated), " +
@@ -62,6 +70,21 @@ func runFinish(ctx context.Context, cmd *cli.Command) error {
 	// here. finish.Run refuses the rest
 	if cmd.Bool("merge") && cmd.Bool("local") {
 		return errors.New("--merge and --local are exclusive: one merges the PR, the other leaves it open")
+	}
+
+	if cmd.Bool("close-parent") && cmd.Bool("keep-parent") {
+		return errors.New(
+			"--close-parent and --keep-parent are exclusive: one closes the parent, the other keeps it open",
+		)
+	}
+
+	parent := f10v1.ParentMode_PARENT_MODE_UNSPECIFIED
+
+	switch {
+	case cmd.Bool("close-parent"):
+		parent = f10v1.ParentMode_PARENT_MODE_CLOSE
+	case cmd.Bool("keep-parent"):
+		parent = f10v1.ParentMode_PARENT_MODE_KEEP
 	}
 
 	c, err := apiclient.Dial(ctx)
@@ -91,6 +114,7 @@ func runFinish(ctx context.Context, cmd *cli.Command) error {
 		Yes:          cmd.Bool("yes"),
 		Close:        cmd.String("close"),
 		Discard:      cmd.Bool("discard"),
+		Parent:       parent,
 		Caller:       caller,
 	}))
 	if err != nil {

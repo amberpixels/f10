@@ -30,6 +30,7 @@ Seven are **read verbs**:
 | `search` | a query string | a JSON array of task rows |
 | `branch` | task number | one branch name, alone on a line |
 | `children` | task number | a JSON array of the task's subtasks |
+| `parent` | task number | the id of the task's parent alone on a line, or nothing for none |
 | `index` | none | one url, the task list, alone on a line |
 | `list` | none | a JSON array of task rows, the first page of open tasks |
 
@@ -44,7 +45,7 @@ Three are **write verbs**:
 A `read` doc that shows the task's created date, in any form a reader takes in, lets `stale_after` judge an old task before it is planned; f10 parses nothing from it (the agent passes the date to `f10 task stale --created`), and a doc without one is never judged for its age.
 For the host's own issues, `f10 task read` prints the date and marks it `(stale: older than <stale_after>)` itself, and `f10 task stale` reads it from the host.
 
-The argument for `read`, `url`, `branch`, `children`, `comment` and `update` is the **number**, not the prefixed id: f10 has already parsed `ABC-1042` down to `1042`, so a driver never has to know the id format.
+The argument for `read`, `url`, `branch`, `children`, `parent`, `comment` and `update` is the **number**, not the prefixed id: f10 has already parsed `ABC-1042` down to `1042`, so a driver never has to know the id format.
 `index` and `list` take no argument: `index` is the page `f10 task open` with no id opens, `list` the rows `f10 task open --print` writes, in `search`'s row shape.
 f10 ranks them by `priority` itself, so a driver returns them in its own order.
 A driver without them gets the host's open issues.
@@ -76,6 +77,11 @@ f10 drops rows whose `state` is `closed`, resolves `id` and `after` to the proje
 `after` is optional: a row with a `body` instead has its `After:` line read from it.
 `[]` means the task has no subtasks.
 Exit `3` declines the verb as for any other: f10 falls back to the host's issues, and where the tracker is not the host's, reads it as no parent link, so `f10 start` runs the id as given.
+
+`parent` is optional, and it is the reverse of `children`: the task one subtask is linked under.
+`f10 finish` reads it to learn whether the subtask it finishes is its parent's last open one, so it can offer to close the parent too.
+Print the parent's id in any form `f10 task read` accepts, or nothing when the task has no parent.
+A driver without the verb, on a tracker that is not the host's, reads as no parent link, and finish then asks nothing about a parent, except for a subtask that a batch started from its parent.
 
 ## Creating a task
 
@@ -149,7 +155,7 @@ A priority there is the label `tracker.priority` maps the level to.
 Code `3` is a normal answer, not an error.
 A driver may implement `read` without `search`, and f10 falls back to the host's issues rather than failing; a driver without `branch` gets the default `<ID>/<slug>` branch name.
 On a tracker that is not the host's issues (Notion, Jira), a declined `read`, `url`, `index`, `list` or `search` has no fallback: f10 fails, naming your driver, the verb and the command that needs it.
-A declined `branch` there names the branch by the bare id, and a declined `children` reads as no parent link.
+A declined `branch` there names the branch by the bare id, and a declined `children` or `parent` reads as no parent link.
 A declined `create` falls back to the host's issues where the tracker is the host's; elsewhere `f10 task create` exits 3, and the capture step creates the task through the Create adapter in `project.md`, as it does for a project with no driver.
 A declined `comment` or `update` falls back to the host's issues where the tracker is the host's; elsewhere `f10 task comment` and `f10 task update` exit 3, and a ship run puts its shipment in the final report alone.
 Code `4` tells f10 that a failed `create` made no task.

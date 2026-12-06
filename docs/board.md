@@ -75,7 +75,7 @@ Rows are listed in this order:
 |---|---|
 | `asks-waiting` | a question waits on a person: a driven ask, or `asks` above zero in the state block |
 | `blocked` | a run stopped (failed or blocked), a judge said rethink or stop, or the base task is not done |
-| `ready` | an open request with nothing left: reviewed with no finding open, checks not red, mergeable |
+| `ready` | an open request with nothing left: reviewed with no finding open, checks not red, mergeable; or a parent whose subtasks all finished |
 | `in-review` | reviewed or being reviewed, something still open |
 | `pr-open` | an open request nobody has reviewed |
 | `implementing` | code being written: a live run before `pr`, or a draft request |
@@ -111,8 +111,10 @@ A request merged before the window, or closed unmerged, is no request.
 7. **Implementing**: a live run in `ship` (`local`); a draft request (`guessed`); a worktree with commits past the default branch, for a task the tracker lists as open (`local`).
 8. **Planning**: a live run in `plan`, the judge the stale step runs included (`local`).
 9. **Planned**: a plan file or a worktree with no commits past the default branch, for a task the tracker lists as open (`local`).
-10. **Next**: a task the tracker lists as open (`tracker`).
-11. Nothing above: not a row.
+10. **Delivered parent**: a task the tracker lists as open, which a finish of its last open subtask left open (the ledger's `parent_delivered`), and which no finish has finished since, is `ready` (`local`), so its next action is `f10 finish <id>`.
+   Only a parent some finish recognised shows: a tracker with no parent link outside a batch records none.
+11. **Next**: a task the tracker lists as open (`tracker`).
+12. Nothing above: not a row.
 
 **The base rule** runs after, in dependency order: a row whose base task (the `f10-after` the branch records, else the block's `after`, else the task body's `After:`) has a row neither `done` nor `merged-unfinished` is `blocked` with that base in `blocked_by`, unless a run is working on it or it is already done, merged or asking; `stage_from` is the base link's source.
 Merging releases a dependent; the base's leftover worktree or branch is its own chore.

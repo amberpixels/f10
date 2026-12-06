@@ -653,6 +653,8 @@ func (s *runService) Finish(
 
 	f := finish.Flags{
 		Yes: m.GetYes(), IgnoreChecks: m.GetIgnoreChecks(), Keep: m.GetKeep(), Discard: m.GetDiscard(),
+		CloseParent: m.GetParent() == f10v1.ParentMode_PARENT_MODE_CLOSE,
+		KeepParent:  m.GetParent() == f10v1.ParentMode_PARENT_MODE_KEEP,
 	}
 
 	// a branch never pushed merges locally whatever the mode, as f10 finish does
