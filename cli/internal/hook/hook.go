@@ -69,6 +69,11 @@ type Env struct {
 	// zero profile for a session f10 did not start.
 	Profile func(ctx context.Context, cwd string) agentctl.Profile
 
+	// Nudge tells the daemon that the run at cwd, under the storage root,
+	// moved, asking for a watch pass when pass is set. It must return
+	// quickly and never fail the hook: polling covers a lost nudge.
+	Nudge func(ctx context.Context, root, cwd, event string, pass bool)
+
 	// Observers receive every observation after the badge has applied it.
 	Observers []observe.Observer
 }
@@ -163,8 +168,10 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 		}
 
 		var (
-			stop  *observe.SessionStopped
-			usage *transcript.Usage
+			stop   *observe.SessionStopped
+			usage  *transcript.Usage
+			found  bool // the session has a run, which a nudge may concern
+			halted bool // the turn left the run stopped or done, which a watch pass reports
 		)
 
 		_ = state.Update(
@@ -178,6 +185,8 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 					return false, nil
 				}
 
+				found = true
+
 				// read before the backstop: the ledger keeps where the run stopped,
 				// never the done the backstop infers
 				stop = stopped(r)
@@ -186,6 +195,8 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 				// so a running ship there is that ship's pause, not its end
 				backstop := r.Turn == "" && r.Backstop()
 				ended := r.EndTurn()
+
+				halted = backstop || stop != nil && (stop.Status == "done" || state.Stopped(stop.Status))
 
 				if stop != nil {
 					stop.Backstop = backstop
@@ -207,6 +218,11 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 
 			stop.RunContext = runContext(ctx, env, sid, p.Cwd, p.Transcript, model)
 			notify(ctx, env, sid, p.Cwd, stop)
+		}
+
+		// after the save, so a woken drive reads this turn's state
+		if found {
+			nudge(ctx, env, p.Cwd, "stop", halted)
 		}
 	case "SessionStart":
 		linkStatusline(env)
@@ -235,6 +251,17 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 	}
 
 	return nil
+}
+
+// nudge hands a run's move to Env.Nudge, with the cwd's storage root.
+func nudge(ctx context.Context, env *Env, cwd, event string, pass bool) {
+	if env.Nudge == nil || env.StorageRoot == nil || cwd == "" {
+		return
+	}
+
+	if root := env.StorageRoot(ctx, cwd); root != "" {
+		env.Nudge(ctx, root, cwd, event, pass)
+	}
 }
 
 // skillOf is the phase skill a command or Skill-tool name refers to, "" for

@@ -48,6 +48,7 @@ type Server struct {
 	// checkout: by default the daemon's own binary, `watch --pass`.
 	Pass       func(dir string) (string, []string)
 	WatchEvery time.Duration // how often each watched project gets a pass
+	NudgeEvery time.Duration // the least time between two passes a nudge starts
 	Idle       time.Duration // no drive, no watched project and no call this long: exit
 	DrainWait  time.Duration // how long a drain waits for drives before SIGTERM
 	Tick       time.Duration // how often idleness is checked
@@ -96,6 +97,9 @@ type child struct {
 	cmd     *exec.Cmd
 	done    chan struct{}
 	indexed bool // its log is in the logs index, guarded by mu
+	// numbered is the drive having written its number file, which it does
+	// only after it registered for a nudge's SIGUSR2. Guarded by mu.
+	numbered bool
 }
 
 // drained is a drive a drain stopped, for the next daemon to resume.
@@ -121,6 +125,7 @@ func (s *Server) Serve(ctx context.Context) error {
 	s.DrainWait = cmp.Or(s.DrainWait, 10*time.Minute)
 	s.Tick = cmp.Or(s.Tick, time.Minute)
 	s.WatchEvery = cmp.Or(s.WatchEvery, 3*time.Minute)
+	s.NudgeEvery = cmp.Or(s.NudgeEvery, 30*time.Second)
 
 	if s.Log == nil {
 		s.Log = log.New(io.Discard, "", 0)
@@ -498,7 +503,7 @@ func (s *Server) numbered(c *child, n int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	c.Drive = n
+	c.Drive, c.numbered = n, true
 	if key != "" {
 		c.key = key
 	}

@@ -16,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
+	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hook"
 	"github.com/amberpixels/f10/cli/internal/layout"
@@ -93,7 +94,10 @@ func runHook(ctx context.Context, cmd *cli.Command) error {
 				}
 			}
 		},
-		Profile:   hookProfile,
+		Profile: hookProfile,
+		Nudge: func(ctx context.Context, root, cwd, event string, pass bool) {
+			_ = daemon.Nudge(ctx, daemon.RunDir(), root, cwd, event, pass)
+		},
 		Observers: []observe.Observer{recorder},
 	}
 

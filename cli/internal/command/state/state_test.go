@@ -166,3 +166,29 @@ func TestAskWarnsOnChoicesInProse(t *testing.T) {
 		t.Errorf("stdout = %q, want the banner", out.String())
 	}
 }
+
+// The writes a drive or a pass acts on before the turn ends nudge the
+// daemon. The bookkeeping writes, and a phase still running, do not.
+func TestWhichWritesNudge(t *testing.T) {
+	for _, tc := range []struct {
+		kind string
+		args []string
+		want bool
+	}{
+		{"state_ask", []string{"1. Go? [yes | no]"}, true},
+		{"state_wait", []string{"FT-1"}, true},
+		{"state_stop", []string{"guard"}, true},
+		{"state_done", []string{"catchup"}, true},
+		{"state_set", []string{"ship", "blocked", "judge"}, true},
+		{"state_set", []string{"plan", "done"}, true},
+		{"state_set", []string{"ship", "running", "implement"}, false},
+		{"state_set", []string{"ship"}, false},
+		{"state_task", []string{"FT-1"}, false},
+		{"state_note", []string{"why"}, false},
+		{"state_pipeline", []string{"implement", "pr"}, false},
+	} {
+		if got := nudges(tc.kind, tc.args); got != tc.want {
+			t.Errorf("nudges(%s %v) = %t, want %t", tc.kind, tc.args, got, tc.want)
+		}
+	}
+}

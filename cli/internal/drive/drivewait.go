@@ -16,9 +16,11 @@ import (
 // a prompt mark or a cancel is seen within it.
 const wakeStep = time.Second
 
-// Wake returns before d once the drive's record or a per-session file about
-// one of its worktrees is written. A stat a second of a few dozen small
-// files costs nothing, and sees in-place writes a directory watch misses.
+// Wake returns before d once the drive's record, or a per-session file about
+// one of its worktrees, is written. It looks at once on the daemon's nudge,
+// and otherwise every second. A stat of a few dozen small files costs
+// nothing, sees in-place writes a directory watch misses, and covers a
+// nudge that never comes.
 func (in *DriveInput) Wake(ctx context.Context, d time.Duration) error {
 	started := time.Now()
 	deadline := started.Add(d)
@@ -42,7 +44,9 @@ func (in *DriveInput) Wake(ctx context.Context, d time.Duration) error {
 			return nil
 		}
 
-		if err := sleepCtx(ctx, step); err != nil {
+		// a nudge names the project, not the session: another agent's turn
+		// end looks at once and keeps waiting, as its write would
+		if err := sleepNudged(ctx, step, in.Nudged); err != nil {
 			return err
 		}
 
@@ -50,6 +54,22 @@ func (in *DriveInput) Wake(ctx context.Context, d time.Duration) error {
 			return nil
 		}
 	}
+}
+
+// sleepNudged sleeps d, or less when nudged. A nudge sent while the drive
+// ticked waits in the channel, so it is never lost.
+func sleepNudged(ctx context.Context, d time.Duration, nudge <-chan os.Signal) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+	case <-nudge:
+	}
+
+	return nil
 }
 
 func written(dir, record string, roots []string, since time.Time) bool {

@@ -109,6 +109,16 @@ func (d *daemonService) WatchProject(
 	return connect.NewResponse(&f10v1.WatchProjectResponse{Log: log}), nil
 }
 
+func (d *daemonService) Nudge(
+	_ context.Context,
+	req *connect.Request[f10v1.NudgeRequest],
+) (*connect.Response[f10v1.NudgeResponse], error) {
+	m := req.Msg
+	d.sup.Nudge(m.GetRoot(), m.GetWorktree(), m.GetEvent(), m.GetPass())
+
+	return connect.NewResponse(&f10v1.NudgeResponse{}), nil
+}
+
 func callerOf(ctx context.Context) *f10v1.Caller {
 	c, ok := CallerOf(ctx)
 	if !ok {

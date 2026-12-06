@@ -60,11 +60,13 @@ var procedures = map[string]Scope{
 	agentsv1connect.AgentServiceCloseWorkspaceProcedure: ScopeFinish,
 }
 
-// socketOnly are the procedures no token reaches: stopping the daemon ends
-// every drive on the machine, and a watch registers local paths.
+// socketOnly are the procedures no token reaches. Stopping the daemon ends
+// every drive on the machine, a watch registers local paths, and a nudge
+// comes only from an agent's own hooks.
 var socketOnly = map[string]bool{
 	f10v1connect.DaemonServiceStopDaemonProcedure:   true,
 	f10v1connect.DaemonServiceWatchProjectProcedure: true,
+	f10v1connect.DaemonServiceNudgeProcedure:        true,
 }
 
 // Procedures is every procedure tok may call on the tailnet, sorted, so a

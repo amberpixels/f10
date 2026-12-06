@@ -273,6 +273,21 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "nudge",
+		Procedure:   "/f10.v1.DaemonService/Nudge",
+		Description: "Nudge tells the daemon an agent's run moved: it wakes the project's batches at once, and starts a watch pass when asked. A hook calling it never waits on the pass, which runs in its own process.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"event\":{\"description\":\"event names what moved, such as stop or ask, for the daemon's log.\",\"type\":\"string\"},\"pass\":{\"description\":\"pass asks for a watch pass as well, because the run stopped: a turn that only ended changes nothing a pass reports.\",\"type\":\"boolean\"},\"root\":{\"description\":\"root is the project's storage root; worktree the agent's checkout.\",\"type\":\"string\"},\"worktree\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.NudgeRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDaemonServiceClient(hc, baseURL, opts...).Nudge(ctx, connect.NewRequest(req.(*v11.NudgeRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "list_projects",
 		Procedure:   "/f10.v1.ProjectService/ListProjects",
 		Description: "ListProjects lists the projects the daemon watches or runs a batch in, with the id every other request's project field takes.",

@@ -171,6 +171,11 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 	drain, unwatch := drive.WatchDrain(a.Fore)
 	defer unwatch()
 
+	// registered before the drive writes its number, the daemon's cue that
+	// it may nudge it
+	nudged, unwatchNudge := drive.WatchNudge(a.Fore)
+	defer unwatchNudge()
+
 	if err := agents.RequireAgents(); err != nil {
 		return err
 	}
@@ -276,6 +281,7 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 		Notify: asknotify.Notify,
 	}
 	in.Sleep = in.Wake
+	in.Nudged = nudged
 	in.DaemonRun = daemon.EnvOf(daemon.ResumeEnv) != ""
 
 	spec, why := drive.VerifySpecOf(t.Effective)
