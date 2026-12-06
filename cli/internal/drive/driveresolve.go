@@ -165,6 +165,8 @@ func (in *DriveInput) resolveTasks(ctx context.Context) ([]DriveTask, []string, 
 			if err := add(sub, "", i); err != nil {
 				return nil, nil, err
 			}
+
+			tasks[len(tasks)-1].Parent = r.ID
 		}
 
 		if subs != nil {

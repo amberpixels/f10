@@ -46,6 +46,8 @@ type landing struct {
 	end   *archive.SeriesEnd // what closes the review series; nil moves the rounds unclosed
 	hand  []string           // the handoff printed under the report, set only on a merge
 	kept  string             // the kept/ branch a spike's experiment goes to, "" to discard it
+	// parentLeft is a delivered parent this finish left open, "" for none
+	parentLeft string
 }
 
 func land(ctx context.Context, w io.Writer, in FinishInput, d finishDecision, errs *cleanupErrs) (landing, error) {

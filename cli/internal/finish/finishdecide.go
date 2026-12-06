@@ -46,6 +46,8 @@ func Finish(ctx context.Context, w io.Writer, in FinishInput) error {
 	}
 
 	l.notes = append(l.notes, settleTracker(ctx, in, d)...)
+	parent, left := parentOutcome(ctx, in, d)
+	l.notes, l.parentLeft = append(l.notes, parent...), left
 
 	err = cleanup(ctx, w, in, d, l, errs)
 
@@ -91,6 +93,10 @@ type finishDecision struct {
 	// when the task never landed
 	landedAt string
 	others   []string // the task's other local branches (planKept)
+	// parent is the parent this finish delivers, nil for none. parentNote
+	// says why that could not be told
+	parent     *deliveredParent
+	parentNote string
 }
 
 // stays names what a failure before the removal keeps for the rerun.
@@ -118,6 +124,10 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 	d, choices, err := classify(f, in)
 	if err != nil {
 		return d, err
+	}
+
+	if c := settleParent(ctx, in, &d); c != nil {
+		choices = append(choices, c)
 	}
 
 	if err := choicesError(in.Task.ID, choices); err != nil {
@@ -170,9 +180,16 @@ func decideGone(ctx context.Context, in FinishInput, gone goneError) (finishDeci
 
 	d := finishDecision{kind: landingGone, place: noWorktree, name: gone.branch, def: def, pull: p}
 
-	err = settleClose(in, &d, false)
+	var choices []error
+	if err := settleClose(in, &d, false); err != nil {
+		choices = append(choices, err)
+	}
 
-	return d, err
+	if c := settleParent(ctx, in, &d); c != nil {
+		choices = append(choices, c)
+	}
+
+	return d, choicesError(in.Task.ID, choices)
 }
 
 // refuseWorkPastMerge keeps a branch whose PR already merged from being

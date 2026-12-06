@@ -1857,6 +1857,12 @@ func TestDriveExpandsAParent(t *testing.T) {
 			t.Errorf("tasks = %q, want the subtasks in order without the draft", got)
 		}
 
+		for _, task := range tasks {
+			if task.Parent != "GH-1" {
+				t.Errorf("%s: parent %q, want GH-1, so its finish needs no lookup", task.Ref.ID, task.Parent)
+			}
+		}
+
 		if !slices.ContainsFunc(notes, func(n string) bool { return strings.HasPrefix(n, "GH-4 left out: a draft") }) {
 			t.Errorf("notes = %q, want the draft named", notes)
 		}
@@ -4458,5 +4464,41 @@ func TestDrivePlanOnlyStartsADependentOnItsBasesPlan(t *testing.T) {
 	sent, done := strings.Index(out, "GH-2 plan: sent"), strings.Index(out, "GH-1 plan: done")
 	if sent < 0 || done < 0 || sent > done {
 		t.Errorf("GH-2's plan was not sent before GH-1's plan reported:\n%s", out)
+	}
+}
+
+// A batch's finish gets the parent the task was expanded from and the
+// batch's finished tasks, and a parent it left open is a line in its report.
+func TestDriveFinishReportsAParentLeftOpen(t *testing.T) {
+	var (
+		gotParent string
+		gotDone   []string
+	)
+
+	in := &DriveInput{
+		Root: t.TempDir(),
+		Now:  time.Now,
+		Finish: func(_ context.Context, _ io.Writer, req DriveFinish) error {
+			gotParent, gotDone = req.Parent, req.Done
+			req.Outcome.Parent = req.Parent
+
+			return nil
+		},
+		Answers: NewAnswerBook(),
+	}
+	in.Out = io.Discard
+	in.Runs = []*DriveRun{
+		{Task: DriveTask{Ref: ref.Ref{ID: "GH-2"}}, End: &driveResult{Row: drivectl.RowFinished}},
+		{Task: DriveTask{Ref: ref.Ref{ID: "GH-3"}, finished: true}},
+		{Task: DriveTask{Ref: ref.Ref{ID: "GH-4"}}},
+	}
+
+	res, _ := in.runFinish(t.Context(), &DriveRun{Task: DriveTask{Ref: testkit.Gh1, Parent: "GH-5"}})
+	if gotParent != "GH-5" || strings.Join(gotDone, ",") != "GH-2,GH-3" {
+		t.Errorf("finish got parent %q and done %v, want GH-5 and GH-2,GH-3", gotParent, gotDone)
+	}
+
+	if res.Row != drivectl.RowFinished || !slices.Contains(res.Lines, finish.ParentLeftOpen("GH-5")) {
+		t.Errorf("runFinish = %+v, want the parent line", res)
 	}
 }

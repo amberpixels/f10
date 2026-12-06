@@ -38,7 +38,10 @@ type Tracker struct {
 	Children func(ctx context.Context, task ref.Ref) ([]ChildRow, error)
 	// AllChildren is children with the closed ones kept, for status
 	AllChildren func(ctx context.Context, task ref.Ref) ([]ChildRow, error)
-	Storage     storage.Root // where a finished task's plan is archived
+	// Parent is the task's parent, the zero Ref for none. ErrNoParentLink,
+	// like a nil func, is a tracker with no parent link
+	Parent  func(ctx context.Context, task ref.Ref) (ref.Ref, error)
+	Storage storage.Root // where a finished task's plan is archived
 	// Landed reads a branch's merged request, so a merged head is no live
 	// branch. Nil, without a host CLI, reads every branch as live
 	Landed LandedHead
@@ -81,6 +84,14 @@ func TrackerFor(t *target.Target) Tracker {
 	}
 
 	tr.Children, tr.AllChildren = children(false), children(true)
+	tr.Parent = func(ctx context.Context, task ref.Ref) (ref.Ref, error) {
+		id, err := tasksource.TasksFor(t).Parent(ctx, task)
+		if err != nil || id == "" {
+			return ref.Ref{}, err
+		}
+
+		return t.Reference(ctx, id)
+	}
 
 	return tr
 }

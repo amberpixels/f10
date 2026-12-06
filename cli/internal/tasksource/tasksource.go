@@ -31,6 +31,9 @@ type taskSource interface {
 	List(ctx context.Context, limit int) ([]hostops.Row, error)
 	Search(ctx context.Context, query string) ([]hostops.Row, error)
 	Children(ctx context.Context, r ref.Ref) ([]RawChild, error)
+	// Parent is the id of the task r is a subtask of, "" for none. It is
+	// ErrNoParentLink where the tracker keeps no such link
+	Parent(ctx context.Context, r ref.Ref) (string, error)
 	// Created is zero when the tracker keeps no date f10 can read.
 	Created(ctx context.Context, r ref.Ref) (time.Time, error)
 	// Title is the title alone, for a branch slug and a finished child's row.
@@ -154,6 +157,15 @@ func (s FallbackSource) Children(ctx context.Context, r ref.Ref) ([]RawChild, er
 	}
 
 	return raw, err
+}
+
+func (s FallbackSource) Parent(ctx context.Context, r ref.Ref) (string, error) {
+	id, err := s.first.Parent(ctx, r)
+	if declined(err) {
+		return s.Rest.Parent(ctx, r)
+	}
+
+	return id, err
 }
 
 func (s FallbackSource) Created(ctx context.Context, r ref.Ref) (time.Time, error) {
@@ -298,6 +310,12 @@ func (s driverSource) Children(ctx context.Context, r ref.Ref) ([]RawChild, erro
 	}
 
 	return raw, nil
+}
+
+func (s driverSource) Parent(ctx context.Context, r ref.Ref) (string, error) {
+	out, err := s.d.Run(ctx, trackerdriver.VerbParent, r.Number)
+
+	return strings.TrimSpace(out), err
 }
 
 // Created has no driver verb; the contract's read carries no date f10 parses.
@@ -490,6 +508,15 @@ func (s HostSource) Children(ctx context.Context, r ref.Ref) ([]RawChild, error)
 	return raw, nil
 }
 
+func (s HostSource) Parent(ctx context.Context, r ref.Ref) (string, error) {
+	n, err := s.h.Parent(ctx, r.Number)
+	if errors.Is(err, forge.ErrNoIssueParent) {
+		return "", ErrNoParentLink
+	}
+
+	return n, err
+}
+
 func (s HostSource) Created(ctx context.Context, r ref.Ref) (time.Time, error) {
 	return s.h.IssueCreated(ctx, r.Number)
 }
@@ -574,6 +601,15 @@ func (s RefusedSource) Children(context.Context, ref.Ref) ([]RawChild, error) {
 	}
 
 	return nil, s.Refuse(trackerdriver.VerbChildren)
+}
+
+// Parent mirrors Children: a driver that declined it leaves no parent link.
+func (s RefusedSource) Parent(context.Context, ref.Ref) (string, error) {
+	if s.Driver != nil && s.noCLI == nil {
+		return "", ErrNoParentLink
+	}
+
+	return "", s.Refuse(trackerdriver.VerbParent)
 }
 
 // Created is undated for a tracker that is not the host's issues; the

@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/render"
-	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 )
 
@@ -57,69 +56,23 @@ func finishParent(ctx context.Context, w io.Writer, in FinishInput, gone goneErr
 		return fmt.Errorf("%s: reading its subtasks: %w", in.Task.ID, err)
 	}
 
-	var (
-		unfinished, ids []string
-		x               *stack.BranchIndex // read once, at the first closed subtask
-	)
-
+	ids := make([]string, 0, len(kids))
 	for _, k := range kids {
 		ids = append(ids, k.ID)
+	}
 
-		// a tracker with no state leaves drive to count an archived plan as
-		// finished, so the refusal says only the row disagrees
-		if !tasksource.ClosedState(k.State) {
-			reason := k.ID + " is open"
-			if k.Finished {
-				reason += " in the tracker though its plan is archived"
-			}
-
-			unfinished = append(unfinished, reason)
-
-			continue
-		}
-
-		// a tracking ref the host deleted but this clone never pruned counts too,
-		// so the ref is named for the user to prune
-		if x == nil {
-			if x, err = stack.LoadBranchIndex(ctx, in.Main); err != nil {
-				return err
-			}
-		}
-
-		branch, err := x.Any(ctx, k.ID)
-		if err != nil {
-			return err
-		}
-
-		if branch != "" {
-			unfinished = append(unfinished, k.ID+" still has branch "+branch)
-		}
+	unfinished, err := unfinishedSubtasks(ctx, in, kids, nil)
+	if err != nil {
+		return err
 	}
 
 	if len(unfinished) > 0 {
 		return fmt.Errorf("%s has subtasks not finished: %s; it stays open", in.Task.ID, strings.Join(unfinished, ", "))
 	}
 
-	note := "closed: delivered by " + strings.Join(ids, ", ")
-
-	switch {
-	case in.CloseTask != nil:
-		in.step("closing " + in.Task.ID)
-
-		if err := in.CloseTask(ctx, in.Task); err != nil {
-			return fmt.Errorf("closing %s: %w", in.Task.ID, err)
-		}
-	case in.Finished != nil:
-		in.step("marking " + in.Task.ID + " finished")
-
-		if err := in.Finished(ctx, in.Task); err != nil {
-			return fmt.Errorf("marking %s finished on the tracker: %w", in.Task.ID, err)
-		}
-
-		note = "marked finished: delivered by " + strings.Join(ids, ", ")
-	default:
-		note = "every subtask is done (" + strings.Join(ids, ", ") + "), and the tracker is not the host: close " +
-			in.Task.ID + " there"
+	note, err := closeDelivered(ctx, in, in.Task, ids)
+	if err != nil {
+		return err
 	}
 
 	if err := render.WriteReport(

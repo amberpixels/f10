@@ -148,3 +148,28 @@ func TestHostSetAfter(t *testing.T) {
 		t.Errorf("glab SetAfter rewrote a body that already says so: %v", err)
 	}
 }
+
+// Parent reads the sub-issue link off the issue: one in this repository is
+// its number, none or one in another repository is "", and GitLab refuses.
+func TestHostParent(t *testing.T) {
+	f := testkit.NewFakes(t)
+
+	repo := `"repository_url":"https://api.github.com/repos/o/r"`
+	f.Script("gh api repos/{owner}/{repo}/issues/7",
+		`{"id":70,`+repo+`,"parent_issue_url":"https://api.github.com/repos/o/r/issues/3"}`)
+	f.Script("gh api repos/{owner}/{repo}/issues/8", `{"id":80,`+repo+`,"parent_issue_url":null}`)
+	f.Script("gh api repos/{owner}/{repo}/issues/9",
+		`{"id":90,`+repo+`,"parent_issue_url":"https://api.github.com/repos/o/other/issues/3"}`)
+
+	h := hostops.NewHost("gh", "")
+	for child, want := range map[string]string{"7": "3", "8": "", "9": ""} {
+		got, err := h.Parent(t.Context(), child)
+		if err != nil || got != want {
+			t.Errorf("Parent(%s) = %q, %v; want %q", child, got, err, want)
+		}
+	}
+
+	if _, err := hostops.NewHost("glab", "").Parent(t.Context(), "7"); !errors.Is(err, forge.ErrNoIssueParent) {
+		t.Errorf("GitLab: err = %v", err)
+	}
+}

@@ -112,6 +112,12 @@ type DriveFinish struct {
 	Progress func(string)
 	Handoff  func([]string)
 	Deferred func(string)
+	// Parent is the parent the batch was started from, "" to look it up
+	Parent string
+	// Done is the batch's tasks already finished
+	Done []string
+	// Outcome takes what the finish did, nil for none
+	Outcome *finish.Finished
 }
 
 func DriveFinishInput(t *target.Target, main string, h hostops.Host, req DriveFinish) finish.FinishInput {
@@ -123,6 +129,13 @@ func DriveFinishInput(t *target.Target, main string, h hostops.Host, req DriveFi
 	in.Suffix, in.Branch = req.Suffix, req.Branch
 	in.Flags.Merge, in.Flags.LeaveOpen = req.Pr == finishMerge, req.Pr == finishLeaveOpen
 	in.Progress, in.Handoff, in.Deferred = req.Progress, req.Handoff, req.Deferred
+	in.Outcome, in.Done = req.Outcome, req.Done
+
+	// a batch started from the parent knows it, which covers a driver
+	// without the parent verb
+	if req.Parent != "" {
+		in.Parent = func(ctx context.Context, _ ref.Ref) (ref.Ref, error) { return t.Reference(ctx, req.Parent) }
+	}
 	// a batch asks no second question, since a resume carries only the latest
 	// answer. So the PR body says which riders close, an empty branch halts
 	// the task, and the batch holds a pending head itself
@@ -202,6 +215,7 @@ func (in *DriveInput) runFinish(ctx context.Context, r *DriveRun) (driveResult, 
 	var (
 		hand   []string
 		pulled string
+		out    finish.Finished
 	)
 
 	buf := &render.LinkBuffer{Links: render.LinkTerminal(in.Out)}
@@ -218,6 +232,9 @@ func (in *DriveInput) runFinish(ctx context.Context, r *DriveRun) (driveResult, 
 		},
 		Handoff:  func(lines []string) { hand = lines },
 		Deferred: func(note string) { pulled, in.PullLine = note, note },
+		Parent:   task.Parent,
+		Done:     in.finishedIDs(),
+		Outcome:  &out,
 	})
 
 	sc := bufio.NewScanner(buf)
@@ -258,7 +275,25 @@ func (in *DriveInput) runFinish(ctx context.Context, r *DriveRun) (driveResult, 
 		lines = append(lines, id+" finished; "+pulled)
 	}
 
+	// the batch never closes a parent: nobody is there to ask
+	if out.Parent != "" {
+		lines = append(lines, finish.ParentLeftOpen(out.Parent))
+	}
+
 	return driveResult{Row: drivectl.RowFinished, Lines: append(lines, handoffBlock(id, hand)...)}, nil
+}
+
+// finishedIDs is the batch's tasks finished so far, before this drive or by it.
+func (in *DriveInput) finishedIDs() []string {
+	var out []string
+
+	for _, r := range in.Runs {
+		if r.Task.finished || (r.End != nil && r.End.Row == drivectl.RowFinished) {
+			out = append(out, r.Task.Ref.Members()...)
+		}
+	}
+
+	return out
 }
 
 // retryPull retries a pull a finish deferred, once a tick, in a drive that

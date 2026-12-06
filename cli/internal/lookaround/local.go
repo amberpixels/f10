@@ -45,6 +45,7 @@ func collectLocal(ctx context.Context, in LocalInputs, prefix string, now time.T
 		Findings:   map[string]Findings{},
 		Verdicts:   map[string]string{},
 		Finished:   map[string]bool{},
+		Delivered:  map[string]bool{},
 		Workspaces: map[string]Workspace{},
 	}
 
@@ -254,14 +255,30 @@ func readRoot(root storage.Root, l *Local) []string {
 }
 
 func readLedger(ctx context.Context, path, project string, resolve func(string) string, l *Local) []string {
-	events, err := ledger.ReadEvents(ctx, path, ledger.Filter{Project: project, Kind: ledger.TaskFinished})
+	events, err := ledger.ReadEvents(ctx, path, ledger.Filter{
+		Project: project, Kinds: []string{ledger.TaskFinished, ledger.ParentDelivered},
+	})
 	if err != nil {
 		return []string{"ledger not read: " + err.Error()}
 	}
 
 	finishedFrom(events, resolve, l)
+	deliveredFrom(events, l)
 
 	return nil
+}
+
+// deliveredFrom marks each parent a finish left open with every subtask done.
+func deliveredFrom(events []ledger.Event, l *Local) {
+	for _, e := range events {
+		if e.Kind != ledger.ParentDelivered {
+			continue
+		}
+
+		if p, err := ledger.Decode[*ledger.ParentDeliveredPayload](e); err == nil && p.GetParent() != "" {
+			l.Delivered[p.GetParent()] = true
+		}
+	}
 }
 
 // finishedNow is a ledger finish still standing.
@@ -275,6 +292,10 @@ func finishedNow(l *Local, id string) bool {
 // argument as typed into an id, nil keeping it as typed.
 func finishedFrom(events []ledger.Event, resolve func(string) string, l *Local) {
 	for _, e := range events {
+		if e.Kind != ledger.TaskFinished {
+			continue
+		}
+
 		id := e.FinishedTask()
 		if id != "" && resolve != nil {
 			id = resolve(id)

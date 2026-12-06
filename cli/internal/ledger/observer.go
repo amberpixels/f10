@@ -37,6 +37,9 @@ const (
 	AskAnswered = "ask_answered" // the first answer closed it
 
 	WatchReported = "watch_reported" // a fact the watcher told, once
+	// ParentDelivered is a batch's or the watcher's finish of a parent's last
+	// open subtask, which left the parent open
+	ParentDelivered = "parent_delivered"
 
 	PlanSaved         = "plan_saved"
 	PlanSuperseded    = "plan_superseded"

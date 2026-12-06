@@ -60,14 +60,17 @@ func NewPR(p forge.PR) PR {
 // Local is what this machine knows: live runs, worktrees, branches,
 // plans, findings, verdicts, what the ledger closed, and Herdr's view.
 type Local struct {
-	Runs       []state.Run
-	Worktrees  []Worktree
-	Branches   map[string]Branch    // by branch name
-	Plans      map[string]time.Time // task id to the plan file's mtime
-	Archived   map[string]bool      // task ids whose plan is archived
-	Findings   map[string]Findings  // task id to its latest round
-	Verdicts   map[string]string    // task id to its latest verdict
-	Finished   map[string]bool      // task ids the ledger holds task_finished for
+	Runs      []state.Run
+	Worktrees []Worktree
+	Branches  map[string]Branch    // by branch name
+	Plans     map[string]time.Time // task id to the plan file's mtime
+	Archived  map[string]bool      // task ids whose plan is archived
+	Findings  map[string]Findings  // task id to its latest round
+	Verdicts  map[string]string    // task id to its latest verdict
+	Finished  map[string]bool      // task ids the ledger holds task_finished for
+	// Delivered is the parents a batch or the watcher left open once their last subtask
+	// finished (parent_delivered)
+	Delivered  map[string]bool
 	Workspaces map[string]Workspace // worktree path to the Herdr workspace on it
 }
 

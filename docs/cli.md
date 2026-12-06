@@ -108,7 +108,7 @@ f10 daemon status | stop [--now] | logs [<id>] [-f]   # the per-user process bat
 f10 remote on [--port N] [--mcp] | off | token add <name> --scope <scopes> | token list | token revoke <name> | install | uninstall   # serve the daemon's API to your other devices on the tailnet
 f10 mcp [--scope <scopes> | --token <name>]   # the daemon's API as MCP tools over stdio, for Claude Desktop and other MCP clients
 f10 inbox [list [--json] [--all] | answer <task> [N=VALUE ...]] [--all]  # the questions driven agents wait on in this project; bare walks them in a terminal
-f10 finish [<id>[-suffix]] [--yes] [--merge | --local | --keep | --discard] [--ignore-checks] [--close <ids|all|none>]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes
+f10 finish [<id>[-suffix]] [--yes] [--merge | --local | --keep | --discard] [--ignore-checks] [--close <ids|all|none>] [--close-parent | --keep-parent]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes; the last open subtask offers to close its parent
 f10 janitor [--dry-run]  # remove task branches whose PR merged or closed outside finish, locally and on origin; start and finish run it every 6 hours
 
 f10 lore add <kind> --change <id> [--anchor path:line[-end][@commit][#symbol]]... [--supersedes <id>] [kind flags] [-m <text> | -F <file> | stdin]   # write one lore entry, print its id
@@ -491,6 +491,23 @@ Once every one is closed with no branch left, here or on origin, it closes the p
 It names the subtasks in the report.
 On any other tracker it only checks them, and the note says to close the parent there.
 A subtask still open or still holding a branch is named in the refusal, and the parent stays open.
+A finish of the subtask that leaves its parent with nothing open offers to close the parent too, so no separate finish of the parent is needed.
+Before anything lands, finish reads the subtask's parent.
+On GitHub it reads the issue's sub-issue link, and on a driver its optional `parent` verb.
+In a batch started from the parent, it takes that parent.
+GitLab and a driver without the verb have no parent link there, so the check is skipped.
+It then checks that every other subtask is closed with no branch left, as above, and that this finish leaves the subtask closed.
+A merge whose body only says `Part of #n`, or a branch that adds nothing and never landed, leaves the subtask open, so nothing is offered.
+While the riders question is open, every rider counts as finishing, so the parent question comes in the same round.
+The question is a choice like the others (step 1).
+`--close-parent` closes the parent after the landing, the way `f10 finish <parent>` would.
+`--keep-parent` leaves it open.
+A batch and the watcher never close the parent, because nobody is there to ask.
+They leave it open, and their report says that every subtask is done and that `f10 finish <parent>` closes the parent.
+The ledger also records a `parent_delivered` row, so `f10 board --state` lists the parent with `f10 finish <parent>` as its next move.
+In a batch, a subtask the batch already finished counts as closed, because the host's closing keyword may not have fired yet.
+`--keep-parent` writes no `parent_delivered` row, because a person who keeps the parent open expects more subtasks.
+A parent read that fails is a note in the report, never a refusal.
 Once a finish succeeds, it marks the task finished in the record of every stopped batch that lists it, so `f10 status --batches` is right without resuming the batch.
 It takes each batch's own lease without waiting, so a running batch's record is left to that batch.
 Only the attempt finish acted on is marked: the suffix typed, else the one its branch ends in, so finishing `<id>-b` leaves an `<id>` row as it was.
@@ -502,9 +519,9 @@ There finish merges as usual, brings the default branch up to the merge, switche
    It also covers the tracker's state, lore, the PR's author and the riders its body closes.
    It then decides once.
    Every refusal comes back before any question, so a confirmed finish is never refused afterwards, and the checks are read last.
-   The choices left are someone else's PR, the riders and closing the workspace finish runs in.
-   They take `--merge` or `--local`, `--close`, and `--yes`.
-   One choice alone exits with its own code: **3** for someone else's PR, **7** for the riders, **9** for the workspace.
+   The choices left are someone else's PR, the riders, closing the workspace finish runs in, and closing a parent whose last open subtask this is.
+   They take `--merge` or `--local`, `--close`, `--yes`, and `--close-parent` or `--keep-parent`.
+   One choice alone exits with its own code: **3** for someone else's PR, **7** for the riders, **9** for the workspace or the parent.
    Several exit **9** together, numbered, and `/f10:finish` asks them in one question and reruns with every answer.
    A task a batch holds (its lease, **Batches** below): `GH-12 is owned by batch 3 (pid 4242)`, with `f10 stop GH-12` named.
    Finish takes the same lease for its own run, so two finishes of one task never run at once; a batch's own finish runs under the lease the batch already holds.
@@ -2168,6 +2185,9 @@ Only a bad flag exits non-zero: attribution never stops a run.
 
 `f10 task children 71` lists a parent's open subtasks, the links capture makes: GitHub sub-issues through `gh`, GitLab work-item children through `glab api graphql`, or a driver's `children` verb.
 Closed subtasks are dropped.
+When every subtask is closed on the tracker, the tree form does not print `no children`.
+It prints that all N subtasks are closed and that `f10 finish <id>` closes the parent, so the parent no longer reads as childless.
+`--json` still prints `[]`.
 Rows come in tree order: a subtask whose `After:` base is a sibling follows it one level deeper, and siblings at one level go by number.
 A base outside the siblings, or a cycle among them, puts the subtask at the top level.
 A subtask that is itself a parent is listed, not expanded.

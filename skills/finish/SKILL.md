@@ -32,7 +32,8 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
    After a merge the lines end in the change's handoff, which is markdown: relay it verbatim beneath the block, outside the fence.
 2. **Exit 3, 7 or 9 is a question**, asked once.
    Finish asks only after every refusal has passed, so nothing has changed yet.
-   Exit 3 is someone else's PR alone, 7 the bundle's riders alone, and 9 the own-workspace question or several choices at once, each numbered in the message.
+   Exit 3 is someone else's PR alone, and 7 the bundle's riders alone.
+   Exit 9 is the own-workspace question, the parent question, or several choices at once, each numbered in the message.
    Ask every choice the message lists in one `AskUserQuestion`, a question per choice:
    - **Someone else's PR**, whose author, `--merge` and `--local` the message names: clean up locally and leave the PR open (`--local`), merge it (`--merge`), or stop.
    - **The riders**, which the message names with `--close` and the ones the PR body closes: a multi-select of which riders the PR delivers.
@@ -42,8 +43,10 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
      The message names the workspace, and a bare call inside the task's workspace asks it too.
      An already merged PR asks it only when no workspace in the agent host shows the worktree, because a workspace otherwise closes without asking.
      The message then says it would remove the worktree this shell is in, and the options are finish and remove the worktree and branch, or stop.
+   - **The parent**, when the task is its parent's last open subtask, which the message names with `--close-parent`: close the parent too (`--close-parent`, recommended), or leave it open (`--keep-parent`).
+     Neither answer stops the run, because the parent is closed or left open after the task itself finishes.
    Any stop answer stops the run.
-   Otherwise rerun the same command once with every answer appended (`--merge` or `--local`, `--close <the chosen ids, comma-separated>` or `--close none`, `--yes`) and relay its report.
+   Otherwise rerun the same command once with every answer appended (`--merge` or `--local`, `--close <the chosen ids, comma-separated>` or `--close none`, `--yes`, `--close-parent` or `--keep-parent`) and relay its report.
    With `--yes`, a workspace then closes, ending this session, and with no workspace the shell is left in a removed directory.
 3. **A task closed on the tracker** whose branch still holds its own commits is a refusal naming `--discard`.
    Pass `--discard` only when the user asks to drop that work, never to get past the refusal on their behalf.

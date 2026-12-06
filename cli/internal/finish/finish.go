@@ -119,6 +119,13 @@ type FinishInput struct {
 	Handoff func([]string)
 	// Deferred takes a deferred pull's note, for drive's report; nil for none
 	Deferred func(string)
+	// Parent is the task's parent, the zero Ref for none. A nil func is a
+	// tracker with no parent link, as ErrNoParentLink is. A batch started
+	// from the parent binds it to that parent
+	Parent func(context.Context, ref.Ref) (ref.Ref, error)
+	// Done is the tasks a batch already finished, which count as closed while
+	// the host's closing keyword may not have fired yet
+	Done []string
 	// Subtasks is every subtask, closed ones kept, for a parent with no branch;
 	// nil, like ErrNoParentLink, is a tracker with no parent link
 	Subtasks func(context.Context, ref.Ref) ([]stack.ChildRow, error)
@@ -154,6 +161,10 @@ func (c Caller) mergedOnly() bool { return c == CallerWatcher }
 // followBody takes the riders the PR body closes, for a caller with no one to ask.
 func (c Caller) followBody() bool { return c == CallerBatch || c == CallerWatcher }
 
+// asksParent: only a person is asked to close a delivered parent, so a
+// batch or the watcher leaves it open and reports it.
+func (c Caller) asksParent() bool { return c == CallerInteractive || c == CallerRemote }
+
 // refuseEmpty: for a drive, a branch never pushed that adds nothing means the
 // agent produced nothing, so the task halts for a person.
 func (c Caller) refuseEmpty() bool { return c == CallerBatch }
@@ -185,6 +196,9 @@ type Flags struct {
 	// IgnoreChecks merges past red or pending checks; --yes never implies it,
 	// since automated finishes pass --yes
 	IgnoreChecks bool
+	// CloseParent and KeepParent answer whether finishing a parent's last open
+	// subtask closes the parent too
+	CloseParent, KeepParent bool
 }
 
 // InputFor fills what comes from the task and the project's settings,
@@ -192,6 +206,7 @@ type Flags struct {
 // caller then sets only its own fields.
 func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) FinishInput {
 	task = task.Head()
+	tr := stack.TrackerFor(t)
 
 	return FinishInput{
 		Main:       main,
@@ -206,7 +221,8 @@ func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) Finis
 		Gate:       t.Effective.LoreGate,
 		Storage:    t.Layout.StorageRoot,
 		Title:      worktree.TitleLookup(t, task.Number),
-		Subtasks:   stack.TrackerFor(t).AllChildren,
+		Parent:     tr.Parent,
+		Subtasks:   tr.AllChildren,
 		CloseTask:  closeTaskFor(t, h.In(main)),
 		Closed:     closedFor(t),
 		Finished:   FinishedMove(t),
@@ -257,6 +273,8 @@ type Finished struct {
 	// CloseWorkspace is the caller's own workspace a deferred self-close
 	// leaves to the caller, which focuses FocusWorkspace first; "" for none
 	CloseWorkspace, FocusWorkspace string
+	// Parent is a parent whose subtasks are all done, left open, "" for none
+	Parent string
 }
 
 // FinishedEvent records a finish that ran in this process, where no hook

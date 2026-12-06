@@ -259,6 +259,16 @@ func local(f Facts, find func(string) *row, all func() []*row) {
 		}
 	}
 
+	// only a parent the tracker still lists open gets a row: one closed since
+	// drops off with no tracker read
+	for _, r := range all() {
+		for id := range l.Delivered {
+			if strings.EqualFold(r.Key, id) {
+				r.Delivered = true
+			}
+		}
+	}
+
 	for _, r := range all() {
 		if r.Worktree != nil {
 			r.Where.Worktree = r.Worktree.Path
@@ -594,6 +604,9 @@ func (r *row) stage(withLocal bool, since time.Time) {
 	case r.tracked() && (r.Plan || r.Worktree != nil):
 		set(StagePlanned, FromLocal)
 
+	// a parent whose subtasks all finished, which a batch or the watcher left open
+	case r.Task != nil && !closed(r.Task.Status) && r.Delivered && !r.Finished:
+		set(StageReady, FromLocal)
 	case r.Task != nil && !closed(r.Task.Status):
 		set(StageNext, FromTracker)
 

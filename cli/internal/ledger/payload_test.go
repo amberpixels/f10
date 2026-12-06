@@ -284,7 +284,7 @@ var bornTyped = map[string]bool{
 
 // bornProto is the kinds added after proto payloads, which no earlier
 // release wrote.
-var bornProto = map[string]bool{WatchReported: true}
+var bornProto = map[string]bool{WatchReported: true, ParentDelivered: true}
 
 // A kind bumped to a new message reads its v1 rows through the upcaster; a
 // v3 row from a newer f10 decodes as far as it can, flagged. Two unrelated

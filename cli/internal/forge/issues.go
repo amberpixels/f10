@@ -657,6 +657,28 @@ func (h Host) Unlink(ctx context.Context, child string) error {
 type issueLink struct {
 	ID        int64  `json:"id"`
 	ParentURL string `json:"parent_issue_url"`
+	RepoURL   string `json:"repository_url"`
+}
+
+// Parent is the number of the issue child is a sub-issue of, "" for none.
+// A parent in another repository counts as none, since this checkout's host
+// can neither close it nor list its siblings. GitLab has no issue parent.
+func (h Host) Parent(ctx context.Context, child string) (string, error) {
+	if h.glab() {
+		return "", ErrNoIssueParent
+	}
+
+	link, err := h.issueLink(ctx, child)
+	if err != nil || link.ParentURL == "" || link.RepoURL == "" {
+		return "", err
+	}
+
+	number, ok := strings.CutPrefix(link.ParentURL, link.RepoURL+"/issues/")
+	if !ok || number == "" || strings.Contains(number, "/") {
+		return "", nil
+	}
+
+	return number, nil
 }
 
 func (h Host) issueLink(ctx context.Context, number string) (issueLink, error) {
