@@ -892,6 +892,114 @@ func (x *WatchProjectResponse) GetLog() string {
 	return ""
 }
 
+type NudgeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// root is the project's storage root; worktree the agent's checkout.
+	Root     string `protobuf:"bytes,1,opt,name=root,proto3" json:"root,omitempty"`
+	Worktree string `protobuf:"bytes,2,opt,name=worktree,proto3" json:"worktree,omitempty"`
+	// event names what moved, such as stop or ask, for the daemon's log.
+	Event string `protobuf:"bytes,3,opt,name=event,proto3" json:"event,omitempty"`
+	// pass asks for a watch pass as well, because the run stopped: a turn
+	// that only ended changes nothing a pass reports.
+	Pass          bool `protobuf:"varint,4,opt,name=pass,proto3" json:"pass,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NudgeRequest) Reset() {
+	*x = NudgeRequest{}
+	mi := &file_f10_v1_daemon_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NudgeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NudgeRequest) ProtoMessage() {}
+
+func (x *NudgeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_daemon_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NudgeRequest.ProtoReflect.Descriptor instead.
+func (*NudgeRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *NudgeRequest) GetRoot() string {
+	if x != nil {
+		return x.Root
+	}
+	return ""
+}
+
+func (x *NudgeRequest) GetWorktree() string {
+	if x != nil {
+		return x.Worktree
+	}
+	return ""
+}
+
+func (x *NudgeRequest) GetEvent() string {
+	if x != nil {
+		return x.Event
+	}
+	return ""
+}
+
+func (x *NudgeRequest) GetPass() bool {
+	if x != nil {
+		return x.Pass
+	}
+	return false
+}
+
+type NudgeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NudgeResponse) Reset() {
+	*x = NudgeResponse{}
+	mi := &file_f10_v1_daemon_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NudgeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NudgeResponse) ProtoMessage() {}
+
+func (x *NudgeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_daemon_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NudgeResponse.ProtoReflect.Descriptor instead.
+func (*NudgeResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{14}
+}
+
 var File_f10_v1_daemon_proto protoreflect.FileDescriptor
 
 const file_f10_v1_daemon_proto_rawDesc = "" +
@@ -960,13 +1068,20 @@ const file_f10_v1_daemon_proto_rawDesc = "" +
 	"\x03dir\x18\x02 \x01(\tR\x03dir\x12\x10\n" +
 	"\x03env\x18\x03 \x03(\tR\x03env\"(\n" +
 	"\x14WatchProjectResponse\x12\x10\n" +
-	"\x03log\x18\x01 \x01(\tR\x03log2\xa9\x02\n" +
+	"\x03log\x18\x01 \x01(\tR\x03log\"h\n" +
+	"\fNudgeRequest\x12\x12\n" +
+	"\x04root\x18\x01 \x01(\tR\x04root\x12\x1a\n" +
+	"\bworktree\x18\x02 \x01(\tR\bworktree\x12\x14\n" +
+	"\x05event\x18\x03 \x01(\tR\x05event\x12\x12\n" +
+	"\x04pass\x18\x04 \x01(\bR\x04pass\"\x0f\n" +
+	"\rNudgeResponse2\xdf\x02\n" +
 	"\rDaemonService\x124\n" +
 	"\x05Hello\x12\x14.f10.v1.HelloRequest\x1a\x15.f10.v1.HelloResponse\x12R\n" +
 	"\x0fGetDaemonStatus\x12\x1e.f10.v1.GetDaemonStatusRequest\x1a\x1f.f10.v1.GetDaemonStatusResponse\x12C\n" +
 	"\n" +
 	"StopDaemon\x12\x19.f10.v1.StopDaemonRequest\x1a\x1a.f10.v1.StopDaemonResponse\x12I\n" +
-	"\fWatchProject\x12\x1b.f10.v1.WatchProjectRequest\x1a\x1c.f10.v1.WatchProjectResponseB\x83\x01\n" +
+	"\fWatchProject\x12\x1b.f10.v1.WatchProjectRequest\x1a\x1c.f10.v1.WatchProjectResponse\x124\n" +
+	"\x05Nudge\x12\x14.f10.v1.NudgeRequest\x1a\x15.f10.v1.NudgeResponseB\x83\x01\n" +
 	"\n" +
 	"com.f10.v1B\vDaemonProtoP\x01Z/github.com/amberpixels/f10/cli/gen/f10/v1;f10v1\xa2\x02\x03FXX\xaa\x02\x06F10.V1\xca\x02\x06F10\\V1\xe2\x02\x12F10\\V1\\GPBMetadata\xea\x02\aF10::V1b\x06proto3"
 
@@ -982,7 +1097,7 @@ func file_f10_v1_daemon_proto_rawDescGZIP() []byte {
 	return file_f10_v1_daemon_proto_rawDescData
 }
 
-var file_f10_v1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_f10_v1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_f10_v1_daemon_proto_goTypes = []any{
 	(*HelloRequest)(nil),            // 0: f10.v1.HelloRequest
 	(*HelloResponse)(nil),           // 1: f10.v1.HelloResponse
@@ -997,14 +1112,16 @@ var file_f10_v1_daemon_proto_goTypes = []any{
 	(*StopDaemonResponse)(nil),      // 10: f10.v1.StopDaemonResponse
 	(*WatchProjectRequest)(nil),     // 11: f10.v1.WatchProjectRequest
 	(*WatchProjectResponse)(nil),    // 12: f10.v1.WatchProjectResponse
-	(*timestamppb.Timestamp)(nil),   // 13: google.protobuf.Timestamp
+	(*NudgeRequest)(nil),            // 13: f10.v1.NudgeRequest
+	(*NudgeResponse)(nil),           // 14: f10.v1.NudgeResponse
+	(*timestamppb.Timestamp)(nil),   // 15: google.protobuf.Timestamp
 }
 var file_f10_v1_daemon_proto_depIdxs = []int32{
-	13, // 0: f10.v1.HelloResponse.started_at:type_name -> google.protobuf.Timestamp
+	15, // 0: f10.v1.HelloResponse.started_at:type_name -> google.protobuf.Timestamp
 	2,  // 1: f10.v1.HelloResponse.caller:type_name -> f10.v1.Caller
-	13, // 2: f10.v1.SupervisedDrive.since:type_name -> google.protobuf.Timestamp
-	13, // 3: f10.v1.SupervisedBatch.since:type_name -> google.protobuf.Timestamp
-	13, // 4: f10.v1.WatchedProject.last_pass_at:type_name -> google.protobuf.Timestamp
+	15, // 2: f10.v1.SupervisedDrive.since:type_name -> google.protobuf.Timestamp
+	15, // 3: f10.v1.SupervisedBatch.since:type_name -> google.protobuf.Timestamp
+	15, // 4: f10.v1.WatchedProject.last_pass_at:type_name -> google.protobuf.Timestamp
 	3,  // 5: f10.v1.GetDaemonStatusResponse.drives:type_name -> f10.v1.SupervisedDrive
 	5,  // 6: f10.v1.GetDaemonStatusResponse.watches:type_name -> f10.v1.WatchedProject
 	7,  // 7: f10.v1.GetDaemonStatusResponse.remote:type_name -> f10.v1.RemoteListener
@@ -1013,12 +1130,14 @@ var file_f10_v1_daemon_proto_depIdxs = []int32{
 	6,  // 10: f10.v1.DaemonService.GetDaemonStatus:input_type -> f10.v1.GetDaemonStatusRequest
 	9,  // 11: f10.v1.DaemonService.StopDaemon:input_type -> f10.v1.StopDaemonRequest
 	11, // 12: f10.v1.DaemonService.WatchProject:input_type -> f10.v1.WatchProjectRequest
-	1,  // 13: f10.v1.DaemonService.Hello:output_type -> f10.v1.HelloResponse
-	8,  // 14: f10.v1.DaemonService.GetDaemonStatus:output_type -> f10.v1.GetDaemonStatusResponse
-	10, // 15: f10.v1.DaemonService.StopDaemon:output_type -> f10.v1.StopDaemonResponse
-	12, // 16: f10.v1.DaemonService.WatchProject:output_type -> f10.v1.WatchProjectResponse
-	13, // [13:17] is the sub-list for method output_type
-	9,  // [9:13] is the sub-list for method input_type
+	13, // 13: f10.v1.DaemonService.Nudge:input_type -> f10.v1.NudgeRequest
+	1,  // 14: f10.v1.DaemonService.Hello:output_type -> f10.v1.HelloResponse
+	8,  // 15: f10.v1.DaemonService.GetDaemonStatus:output_type -> f10.v1.GetDaemonStatusResponse
+	10, // 16: f10.v1.DaemonService.StopDaemon:output_type -> f10.v1.StopDaemonResponse
+	12, // 17: f10.v1.DaemonService.WatchProject:output_type -> f10.v1.WatchProjectResponse
+	14, // 18: f10.v1.DaemonService.Nudge:output_type -> f10.v1.NudgeResponse
+	14, // [14:19] is the sub-list for method output_type
+	9,  // [9:14] is the sub-list for method input_type
 	9,  // [9:9] is the sub-list for extension type_name
 	9,  // [9:9] is the sub-list for extension extendee
 	0,  // [0:9] is the sub-list for field type_name
@@ -1035,7 +1154,7 @@ func file_f10_v1_daemon_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_daemon_proto_rawDesc), len(file_f10_v1_daemon_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

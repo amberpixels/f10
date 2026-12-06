@@ -21,11 +21,12 @@ import (
 type watcher struct {
 	Watch
 
-	env   []string
-	cmd   *exec.Cmd // nil between passes
-	done  chan struct{}
-	rerun bool // registered again while a pass ran, which may predate the new task
-	fails int  // passes in a row that failed
+	env    []string
+	cmd    *exec.Cmd // nil between passes
+	done   chan struct{}
+	rerun  bool      // registered again while a pass ran, which may predate the new task
+	fails  int       // passes in a row that failed
+	nudged time.Time // the last pass a nudge asked for
 }
 
 // watchedProject is a watcher as watch.json keeps it, env included, so a
@@ -86,6 +87,54 @@ func (s *Server) WatchProject(root, dir string, env []string) (string, error) {
 	}
 
 	return w.Log, nil
+}
+
+// Nudge wakes the drives of the project at root, and with pass runs its
+// watch pass now, at most once per NudgeEvery: a run there just moved. A
+// drive still starting is never signalled, because Go ends a process on a
+// SIGUSR2 it has not caught yet.
+func (s *Server) Nudge(root, worktree, event string, pass bool) {
+	if root == "" {
+		return
+	}
+
+	s.mu.Lock()
+
+	if s.draining {
+		s.mu.Unlock()
+
+		return
+	}
+
+	var drives []*os.Process
+
+	for _, c := range s.runs {
+		if c.Root == root && c.numbered {
+			drives = append(drives, c.cmd.Process)
+		}
+	}
+
+	passed := false
+
+	if i := slices.IndexFunc(s.watches, func(w *watcher) bool { return w.Root == root }); pass && i >= 0 {
+		w := s.watches[i]
+		if now := time.Now(); now.Sub(w.nudged) >= s.NudgeEvery {
+			// a pass already running may have read the project before this
+			// run moved: one more reads it
+			w.nudged, w.rerun, passed = now, w.rerun || w.cmd != nil, true
+			s.startPass(w)
+		}
+	}
+
+	s.mu.Unlock()
+
+	for _, p := range drives {
+		_ = p.Signal(syscall.SIGUSR2)
+	}
+
+	if len(drives) > 0 || passed {
+		s.Log.Printf("nudged by %s in %s: %d batches woken, pass %t", event, worktree, len(drives), passed)
+	}
 }
 
 func (s *Server) passDue(now time.Time) {

@@ -44,6 +44,8 @@ const (
 	// DaemonServiceWatchProjectProcedure is the fully-qualified name of the DaemonService's
 	// WatchProject RPC.
 	DaemonServiceWatchProjectProcedure = "/f10.v1.DaemonService/WatchProject"
+	// DaemonServiceNudgeProcedure is the fully-qualified name of the DaemonService's Nudge RPC.
+	DaemonServiceNudgeProcedure = "/f10.v1.DaemonService/Nudge"
 )
 
 // DaemonServiceClient is a client for the f10.v1.DaemonService service.
@@ -60,6 +62,10 @@ type DaemonServiceClient interface {
 	// WatchProject adds or refreshes a project the daemon runs watch passes
 	// for, and starts a pass now.
 	WatchProject(context.Context, *connect.Request[v1.WatchProjectRequest]) (*connect.Response[v1.WatchProjectResponse], error)
+	// Nudge tells the daemon an agent's run moved: it wakes the project's
+	// batches at once, and starts a watch pass when asked. A hook calling it
+	// never waits on the pass, which runs in its own process.
+	Nudge(context.Context, *connect.Request[v1.NudgeRequest]) (*connect.Response[v1.NudgeResponse], error)
 }
 
 // NewDaemonServiceClient constructs a client for the f10.v1.DaemonService service. By default, it
@@ -97,6 +103,12 @@ func NewDaemonServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(daemonServiceMethods.ByName("WatchProject")),
 			connect.WithClientOptions(opts...),
 		),
+		nudge: connect.NewClient[v1.NudgeRequest, v1.NudgeResponse](
+			httpClient,
+			baseURL+DaemonServiceNudgeProcedure,
+			connect.WithSchema(daemonServiceMethods.ByName("Nudge")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -106,6 +118,7 @@ type daemonServiceClient struct {
 	getDaemonStatus *connect.Client[v1.GetDaemonStatusRequest, v1.GetDaemonStatusResponse]
 	stopDaemon      *connect.Client[v1.StopDaemonRequest, v1.StopDaemonResponse]
 	watchProject    *connect.Client[v1.WatchProjectRequest, v1.WatchProjectResponse]
+	nudge           *connect.Client[v1.NudgeRequest, v1.NudgeResponse]
 }
 
 // Hello calls f10.v1.DaemonService.Hello.
@@ -128,6 +141,11 @@ func (c *daemonServiceClient) WatchProject(ctx context.Context, req *connect.Req
 	return c.watchProject.CallUnary(ctx, req)
 }
 
+// Nudge calls f10.v1.DaemonService.Nudge.
+func (c *daemonServiceClient) Nudge(ctx context.Context, req *connect.Request[v1.NudgeRequest]) (*connect.Response[v1.NudgeResponse], error) {
+	return c.nudge.CallUnary(ctx, req)
+}
+
 // DaemonServiceHandler is an implementation of the f10.v1.DaemonService service.
 type DaemonServiceHandler interface {
 	// Hello is the first call a client makes, to learn which daemon answers
@@ -142,6 +160,10 @@ type DaemonServiceHandler interface {
 	// WatchProject adds or refreshes a project the daemon runs watch passes
 	// for, and starts a pass now.
 	WatchProject(context.Context, *connect.Request[v1.WatchProjectRequest]) (*connect.Response[v1.WatchProjectResponse], error)
+	// Nudge tells the daemon an agent's run moved: it wakes the project's
+	// batches at once, and starts a watch pass when asked. A hook calling it
+	// never waits on the pass, which runs in its own process.
+	Nudge(context.Context, *connect.Request[v1.NudgeRequest]) (*connect.Response[v1.NudgeResponse], error)
 }
 
 // NewDaemonServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -175,6 +197,12 @@ func NewDaemonServiceHandler(svc DaemonServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(daemonServiceMethods.ByName("WatchProject")),
 		connect.WithHandlerOptions(opts...),
 	)
+	daemonServiceNudgeHandler := connect.NewUnaryHandler(
+		DaemonServiceNudgeProcedure,
+		svc.Nudge,
+		connect.WithSchema(daemonServiceMethods.ByName("Nudge")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.DaemonService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case DaemonServiceHelloProcedure:
@@ -185,6 +213,8 @@ func NewDaemonServiceHandler(svc DaemonServiceHandler, opts ...connect.HandlerOp
 			daemonServiceStopDaemonHandler.ServeHTTP(w, r)
 		case DaemonServiceWatchProjectProcedure:
 			daemonServiceWatchProjectHandler.ServeHTTP(w, r)
+		case DaemonServiceNudgeProcedure:
+			daemonServiceNudgeHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -208,4 +238,8 @@ func (UnimplementedDaemonServiceHandler) StopDaemon(context.Context, *connect.Re
 
 func (UnimplementedDaemonServiceHandler) WatchProject(context.Context, *connect.Request[v1.WatchProjectRequest]) (*connect.Response[v1.WatchProjectResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DaemonService.WatchProject is not implemented"))
+}
+
+func (UnimplementedDaemonServiceHandler) Nudge(context.Context, *connect.Request[v1.NudgeRequest]) (*connect.Response[v1.NudgeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DaemonService.Nudge is not implemented"))
 }

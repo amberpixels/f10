@@ -1,0 +1,155 @@
+//go:build unix
+
+package daemon
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+// A nudge asking for a pass runs the project's pass now, at most once per
+// NudgeEvery; one that only wakes drives runs none.
+func TestNudgeRunsAPassWhenAsked(t *testing.T) {
+	t.Parallel()
+
+	project := t.TempDir()
+	s := &Server{
+		Dir: runDir(t), Version: "v1", Child: shell, Pass: passScript,
+		WatchEvery: time.Hour, NudgeEvery: time.Hour, Tick: 10 * time.Millisecond,
+	}
+	serve(t, s)
+
+	env := []string{"PATH=" + os.Getenv("PATH"), "MARK=a"}
+	if _, err := WatchProject(t.Context(), s.Dir, "/r", project, env); err != nil {
+		t.Fatal(err)
+	}
+
+	waitFor(t, "the registration's pass", func() bool { return len(passes(t, project)) == 1 && s.passIdle("/r") })
+
+	if err := Nudge(t.Context(), s.Dir, "/r", project, "stop", false); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Nudge(t.Context(), s.Dir, "/elsewhere", project, "stop", true); err != nil {
+		t.Fatal(err)
+	}
+
+	time.Sleep(100 * time.Millisecond)
+
+	if n := len(passes(t, project)); n != 1 {
+		t.Fatalf("%d passes after a wake-only nudge and another project's, want 1", n)
+	}
+
+	if err := Nudge(t.Context(), s.Dir, "/r", project, "state_ask", true); err != nil {
+		t.Fatal(err)
+	}
+
+	waitFor(t, "the nudged pass", func() bool { return len(passes(t, project)) == 2 && s.passIdle("/r") })
+
+	if err := Nudge(t.Context(), s.Dir, "/r", project, "state_ask", true); err != nil {
+		t.Fatal(err)
+	}
+
+	time.Sleep(100 * time.Millisecond)
+
+	if n := len(passes(t, project)); n != 2 {
+		t.Errorf("%d passes after a second nudge inside NudgeEvery, want 2", n)
+	}
+}
+
+// A drive gets SIGUSR2 only once it wrote its number, because before that
+// it may not catch the signal yet, and an uncaught SIGUSR2 ends it.
+func TestNudgeSignalsOnlyNumberedDrives(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	s := &Server{Dir: runDir(t), Version: "v1", Child: shell, NudgeEvery: time.Hour, Tick: time.Hour}
+	serve(t, s)
+
+	env := []string{"PATH=" + os.Getenv("PATH")}
+
+	// no number yet: the default action of SIGUSR2 would end this one
+	early, err := s.RunDrive(DriveSpec{Argv: []string{"sleep 30"}, Dir: dir, Root: "/r", Env: env})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	nudged := filepath.Join(dir, "nudged")
+	script := `trap 'echo n >> ` + nudged + `' USR2; echo 4 > "$F10_BATCH_FILE"; while :; do sleep 0.02; done`
+
+	if _, err := s.RunDrive(DriveSpec{Argv: []string{script}, Dir: dir, Root: "/r", Env: env}); err != nil {
+		t.Fatal(err)
+	}
+
+	waitFor(t, "the drive's number", func() bool { return s.driveNumbered("/r", 4) })
+
+	if err := Nudge(t.Context(), s.Dir, "/r", dir, "stop", false); err != nil {
+		t.Fatal(err)
+	}
+
+	waitFor(t, "the numbered drive's trap", func() bool {
+		_, err := os.Stat(nudged)
+
+		return err == nil
+	})
+
+	// a killed drive leaves the list once reaped
+	time.Sleep(200 * time.Millisecond)
+
+	for _, r := range s.list() {
+		if r.Log == early.Log {
+			return
+		}
+	}
+
+	t.Error("the drive with no number yet died to the nudge")
+}
+
+func (s *Server) passIdle(root string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for _, w := range s.watches {
+		if w.Root == root {
+			return w.cmd == nil
+		}
+	}
+
+	return false
+}
+
+func (s *Server) driveNumbered(root string, n int) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for _, c := range s.runs {
+		if c.Root == root && c.Drive == n && c.numbered {
+			return true
+		}
+	}
+
+	return false
+}
+
+// With no daemon listening a nudge fails at once, well inside a hook's
+// timeout, and starts no daemon.
+func TestNudgeWithoutADaemonReturnsAtOnce(t *testing.T) {
+	t.Parallel()
+
+	dir := runDir(t)
+
+	started := time.Now()
+	if err := Nudge(t.Context(), dir, "/r", "/w", "stop", true); err == nil {
+		t.Fatal("a nudge with no daemon succeeded")
+	}
+
+	if took := time.Since(started); took > nudgeTimeout+100*time.Millisecond {
+		t.Errorf("the nudge took %s", took)
+	}
+
+	if _, err := os.Stat(SocketPath(dir)); err == nil {
+		t.Error("the nudge started a daemon")
+	}
+}

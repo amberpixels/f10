@@ -19,6 +19,10 @@ service DaemonService {
   // WatchProject adds or refreshes a project the daemon runs watch passes
   // for, and starts a pass now.
   rpc WatchProject(WatchProjectRequest) returns (WatchProjectResponse);
+  // Nudge tells the daemon an agent's run moved: it wakes the project's
+  // batches at once, and starts a watch pass when asked. A hook calling it
+  // never waits on the pass, which runs in its own process.
+  rpc Nudge(NudgeRequest) returns (NudgeResponse);
 }
 
 message HelloRequest {
@@ -141,3 +145,16 @@ message WatchProjectResponse {
   // log is the project's pass log.
   string log = 1;
 }
+
+message NudgeRequest {
+  // root is the project's storage root; worktree the agent's checkout.
+  string root = 1;
+  string worktree = 2;
+  // event names what moved, such as stop or ask, for the daemon's log.
+  string event = 3;
+  // pass asks for a watch pass as well, because the run stopped: a turn
+  // that only ended changes nothing a pass reports.
+  bool pass = 4;
+}
+
+message NudgeResponse {}

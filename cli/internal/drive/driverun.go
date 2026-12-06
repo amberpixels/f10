@@ -3,6 +3,7 @@ package drive
 import (
 	"context"
 	"io"
+	"os"
 	"slices"
 	"sync/atomic"
 	"time"
@@ -153,7 +154,10 @@ type driveState struct {
 	Tick     *tickView            // this tick's look; before the first, one with no workspaces
 
 	Draining atomic.Bool // set by SIGUSR1: stop at the next tick, ending no task
-	launched bool        // a session typed this drive: not a --resume, not an --answer relay
+	// Nudged receives the daemon's SIGUSR2, sent when one of this drive's
+	// agents moved; nil leaves waking to polling alone
+	Nudged   <-chan os.Signal
+	launched bool // a session typed this drive: not a --resume, not an --answer relay
 	Runs     []*DriveRun
 }
 

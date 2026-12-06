@@ -24,3 +24,20 @@ func WatchDrain(fore bool) (<-chan os.Signal, func()) {
 		close(ch)
 	}
 }
+
+// WatchNudge catches SIGUSR2, the daemon telling a foreground drive that one
+// of its agents moved; nil outside the foreground. Once unwatched SIGUSR2 is
+// ignored, not restored to its default, which would end the exiting drive.
+func WatchNudge(fore bool) (<-chan os.Signal, func()) {
+	if !fore {
+		return nil, func() {}
+	}
+
+	ch := make(chan os.Signal, 1)
+	signal.Notify(ch, syscall.SIGUSR2)
+
+	return ch, func() {
+		signal.Ignore(syscall.SIGUSR2)
+		signal.Stop(ch)
+	}
+}

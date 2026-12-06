@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/daemon.proto.
  */
 export const file_f10_v1_daemon: GenFile = /*@__PURE__*/
-  fileDesc("ChNmMTAvdjEvZGFlbW9uLnByb3RvEgZmMTAudjEiNAoMSGVsbG9SZXF1ZXN0Eg8KB3ZlcnNpb24YASABKAkSEwoLYXBpX3ZlcnNpb24YAiABKAUipAEKDUhlbGxvUmVzcG9uc2USDwoHdmVyc2lvbhgBIAEoCRITCgthcGlfdmVyc2lvbhgCIAEoBRILCgNwaWQYAyABKAUSLgoKc3RhcnRlZF9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEAoIc3RvcHBpbmcYBSABKAgSHgoGY2FsbGVyGAYgASgLMg4uZjEwLnYxLkNhbGxlciJKCgZDYWxsZXISDQoFbG9jYWwYASABKAgSDQoFdG9rZW4YAiABKAkSDgoGc2NvcGVzGAMgAygJEhIKCnByb2NlZHVyZXMYBCADKAkigAEKD1N1cGVydmlzZWREcml2ZRIMCgRyb290GAEgASgJEgsKA2RpchgCIAEoCRINCgVkcml2ZRgDIAEoBRILCgNwaWQYBCABKAUSKQoFc2luY2UYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEgsKA2xvZxgGIAEoCSKAAQoPU3VwZXJ2aXNlZEJhdGNoEgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEg0KBWJhdGNoGAMgASgFEgsKA3BpZBgEIAEoBRIpCgVzaW5jZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASCwoDbG9nGAYgASgJIngKDldhdGNoZWRQcm9qZWN0EgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEjAKDGxhc3RfcGFzc19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEZXhpdBgEIAEoBRILCgNsb2cYBSABKAkiGAoWR2V0RGFlbW9uU3RhdHVzUmVxdWVzdCJxCg5SZW1vdGVMaXN0ZW5lchIPCgdlbmFibGVkGAEgASgIEgwKBGFkZHIYAiABKAkSDgoGcmVhc29uGAMgASgJEgsKA3VybBgEIAEoCRINCgVodHRwcxgFIAEoCBIUCgxodHRwc19yZWFzb24YBiABKAkiwQEKF0dldERhZW1vblN0YXR1c1Jlc3BvbnNlEisKBmRyaXZlcxgBIAMoCzIXLmYxMC52MS5TdXBlcnZpc2VkRHJpdmVCAhgBEicKB3dhdGNoZXMYAiADKAsyFi5mMTAudjEuV2F0Y2hlZFByb2plY3QSJgoGcmVtb3RlGAMgASgLMhYuZjEwLnYxLlJlbW90ZUxpc3RlbmVyEigKB2JhdGNoZXMYBCADKAsyFy5mMTAudjEuU3VwZXJ2aXNlZEJhdGNoIjMKEVN0b3BEYWVtb25SZXF1ZXN0Eg0KBWRyYWluGAEgASgIEg8KB3VwZ3JhZGUYAiABKAgiFAoSU3RvcERhZW1vblJlc3BvbnNlIj0KE1dhdGNoUHJvamVjdFJlcXVlc3QSDAoEcm9vdBgBIAEoCRILCgNkaXIYAiABKAkSCwoDZW52GAMgAygJIiMKFFdhdGNoUHJvamVjdFJlc3BvbnNlEgsKA2xvZxgBIAEoCTKpAgoNRGFlbW9uU2VydmljZRI0CgVIZWxsbxIULmYxMC52MS5IZWxsb1JlcXVlc3QaFS5mMTAudjEuSGVsbG9SZXNwb25zZRJSCg9HZXREYWVtb25TdGF0dXMSHi5mMTAudjEuR2V0RGFlbW9uU3RhdHVzUmVxdWVzdBofLmYxMC52MS5HZXREYWVtb25TdGF0dXNSZXNwb25zZRJDCgpTdG9wRGFlbW9uEhkuZjEwLnYxLlN0b3BEYWVtb25SZXF1ZXN0GhouZjEwLnYxLlN0b3BEYWVtb25SZXNwb25zZRJJCgxXYXRjaFByb2plY3QSGy5mMTAudjEuV2F0Y2hQcm9qZWN0UmVxdWVzdBocLmYxMC52MS5XYXRjaFByb2plY3RSZXNwb25zZUKDAQoKY29tLmYxMC52MUILRGFlbW9uUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChNmMTAvdjEvZGFlbW9uLnByb3RvEgZmMTAudjEiNAoMSGVsbG9SZXF1ZXN0Eg8KB3ZlcnNpb24YASABKAkSEwoLYXBpX3ZlcnNpb24YAiABKAUipAEKDUhlbGxvUmVzcG9uc2USDwoHdmVyc2lvbhgBIAEoCRITCgthcGlfdmVyc2lvbhgCIAEoBRILCgNwaWQYAyABKAUSLgoKc3RhcnRlZF9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEAoIc3RvcHBpbmcYBSABKAgSHgoGY2FsbGVyGAYgASgLMg4uZjEwLnYxLkNhbGxlciJKCgZDYWxsZXISDQoFbG9jYWwYASABKAgSDQoFdG9rZW4YAiABKAkSDgoGc2NvcGVzGAMgAygJEhIKCnByb2NlZHVyZXMYBCADKAkigAEKD1N1cGVydmlzZWREcml2ZRIMCgRyb290GAEgASgJEgsKA2RpchgCIAEoCRINCgVkcml2ZRgDIAEoBRILCgNwaWQYBCABKAUSKQoFc2luY2UYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEgsKA2xvZxgGIAEoCSKAAQoPU3VwZXJ2aXNlZEJhdGNoEgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEg0KBWJhdGNoGAMgASgFEgsKA3BpZBgEIAEoBRIpCgVzaW5jZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASCwoDbG9nGAYgASgJIngKDldhdGNoZWRQcm9qZWN0EgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEjAKDGxhc3RfcGFzc19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEZXhpdBgEIAEoBRILCgNsb2cYBSABKAkiGAoWR2V0RGFlbW9uU3RhdHVzUmVxdWVzdCJxCg5SZW1vdGVMaXN0ZW5lchIPCgdlbmFibGVkGAEgASgIEgwKBGFkZHIYAiABKAkSDgoGcmVhc29uGAMgASgJEgsKA3VybBgEIAEoCRINCgVodHRwcxgFIAEoCBIUCgxodHRwc19yZWFzb24YBiABKAkiwQEKF0dldERhZW1vblN0YXR1c1Jlc3BvbnNlEisKBmRyaXZlcxgBIAMoCzIXLmYxMC52MS5TdXBlcnZpc2VkRHJpdmVCAhgBEicKB3dhdGNoZXMYAiADKAsyFi5mMTAudjEuV2F0Y2hlZFByb2plY3QSJgoGcmVtb3RlGAMgASgLMhYuZjEwLnYxLlJlbW90ZUxpc3RlbmVyEigKB2JhdGNoZXMYBCADKAsyFy5mMTAudjEuU3VwZXJ2aXNlZEJhdGNoIjMKEVN0b3BEYWVtb25SZXF1ZXN0Eg0KBWRyYWluGAEgASgIEg8KB3VwZ3JhZGUYAiABKAgiFAoSU3RvcERhZW1vblJlc3BvbnNlIj0KE1dhdGNoUHJvamVjdFJlcXVlc3QSDAoEcm9vdBgBIAEoCRILCgNkaXIYAiABKAkSCwoDZW52GAMgAygJIiMKFFdhdGNoUHJvamVjdFJlc3BvbnNlEgsKA2xvZxgBIAEoCSJLCgxOdWRnZVJlcXVlc3QSDAoEcm9vdBgBIAEoCRIQCgh3b3JrdHJlZRgCIAEoCRINCgVldmVudBgDIAEoCRIMCgRwYXNzGAQgASgIIg8KDU51ZGdlUmVzcG9uc2Uy3wIKDURhZW1vblNlcnZpY2USNAoFSGVsbG8SFC5mMTAudjEuSGVsbG9SZXF1ZXN0GhUuZjEwLnYxLkhlbGxvUmVzcG9uc2USUgoPR2V0RGFlbW9uU3RhdHVzEh4uZjEwLnYxLkdldERhZW1vblN0YXR1c1JlcXVlc3QaHy5mMTAudjEuR2V0RGFlbW9uU3RhdHVzUmVzcG9uc2USQwoKU3RvcERhZW1vbhIZLmYxMC52MS5TdG9wRGFlbW9uUmVxdWVzdBoaLmYxMC52MS5TdG9wRGFlbW9uUmVzcG9uc2USSQoMV2F0Y2hQcm9qZWN0EhsuZjEwLnYxLldhdGNoUHJvamVjdFJlcXVlc3QaHC5mMTAudjEuV2F0Y2hQcm9qZWN0UmVzcG9uc2USNAoFTnVkZ2USFC5mMTAudjEuTnVkZ2VSZXF1ZXN0GhUuZjEwLnYxLk51ZGdlUmVzcG9uc2VCgwEKCmNvbS5mMTAudjFCC0RhZW1vblByb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message f10.v1.HelloRequest
@@ -472,6 +472,58 @@ export const WatchProjectResponseSchema: GenMessage<WatchProjectResponse> = /*@_
   messageDesc(file_f10_v1_daemon, 12);
 
 /**
+ * @generated from message f10.v1.NudgeRequest
+ */
+export type NudgeRequest = Message<"f10.v1.NudgeRequest"> & {
+  /**
+   * root is the project's storage root; worktree the agent's checkout.
+   *
+   * @generated from field: string root = 1;
+   */
+  root: string;
+
+  /**
+   * @generated from field: string worktree = 2;
+   */
+  worktree: string;
+
+  /**
+   * event names what moved, such as stop or ask, for the daemon's log.
+   *
+   * @generated from field: string event = 3;
+   */
+  event: string;
+
+  /**
+   * pass asks for a watch pass as well, because the run stopped: a turn
+   * that only ended changes nothing a pass reports.
+   *
+   * @generated from field: bool pass = 4;
+   */
+  pass: boolean;
+};
+
+/**
+ * Describes the message f10.v1.NudgeRequest.
+ * Use `create(NudgeRequestSchema)` to create a new message.
+ */
+export const NudgeRequestSchema: GenMessage<NudgeRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_daemon, 13);
+
+/**
+ * @generated from message f10.v1.NudgeResponse
+ */
+export type NudgeResponse = Message<"f10.v1.NudgeResponse"> & {
+};
+
+/**
+ * Describes the message f10.v1.NudgeResponse.
+ * Use `create(NudgeResponseSchema)` to create a new message.
+ */
+export const NudgeResponseSchema: GenMessage<NudgeResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_daemon, 14);
+
+/**
  * DaemonService is the per-user daemon's own lifecycle: the version
  * handshake, what it supervises, stopping it, and the projects it watches.
  *
@@ -521,6 +573,18 @@ export const DaemonService: GenService<{
     methodKind: "unary";
     input: typeof WatchProjectRequestSchema;
     output: typeof WatchProjectResponseSchema;
+  },
+  /**
+   * Nudge tells the daemon an agent's run moved: it wakes the project's
+   * batches at once, and starts a watch pass when asked. A hook calling it
+   * never waits on the pass, which runs in its own process.
+   *
+   * @generated from rpc f10.v1.DaemonService.Nudge
+   */
+  nudge: {
+    methodKind: "unary";
+    input: typeof NudgeRequestSchema;
+    output: typeof NudgeResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_f10_v1_daemon, 0);

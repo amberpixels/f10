@@ -216,6 +216,34 @@ func WatchProject(ctx context.Context, runDir, root, dir string, env []string) (
 	return res.Msg.GetLog(), nil
 }
 
+// nudgeTimeout bounds a nudge, dial and call together: a hook or an f10
+// state call waits on it, and polling covers a nudge that never lands.
+const nudgeTimeout = 300 * time.Millisecond
+
+// Nudge tells the daemon in runDir that the agent at worktree moved, asking
+// for a watch pass when pass is set. It never starts a daemon: with none
+// listening the dial is refused at once.
+func Nudge(ctx context.Context, runDir, root, worktree, event string, pass bool) error {
+	if root == "" {
+		return errors.New("a nudge needs the storage root")
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, nudgeTimeout)
+	defer cancel()
+
+	_, err := Dial(runDir).Daemon.Nudge(ctx, connect.NewRequest(&f10v1.NudgeRequest{
+		Root:     root,
+		Worktree: worktree,
+		Event:    event,
+		Pass:     pass,
+	}))
+	if err != nil {
+		return fmt.Errorf("f10 daemon nudge: %w", err)
+	}
+
+	return nil
+}
+
 // A DriveCall is one drive for the daemon to run, or to attach to.
 type DriveCall struct {
 	Args   []string // the drive's arguments, as f10 start takes them
