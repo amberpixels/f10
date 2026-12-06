@@ -114,6 +114,8 @@ type DriveFinish struct {
 	Deferred func(string)
 	// Parent is the parent the batch was started from, "" to look it up
 	Parent string
+	// Done is the batch's tasks already finished
+	Done []string
 	// Outcome takes what the finish did, nil for none
 	Outcome *finish.Finished
 }
@@ -127,7 +129,7 @@ func DriveFinishInput(t *target.Target, main string, h hostops.Host, req DriveFi
 	in.Suffix, in.Branch = req.Suffix, req.Branch
 	in.Flags.Merge, in.Flags.LeaveOpen = req.Pr == finishMerge, req.Pr == finishLeaveOpen
 	in.Progress, in.Handoff, in.Deferred = req.Progress, req.Handoff, req.Deferred
-	in.Outcome = req.Outcome
+	in.Outcome, in.Done = req.Outcome, req.Done
 
 	// a batch started from the parent knows it, which covers a driver
 	// without the parent verb
@@ -231,6 +233,7 @@ func (in *DriveInput) runFinish(ctx context.Context, r *DriveRun) (driveResult, 
 		Handoff:  func(lines []string) { hand = lines },
 		Deferred: func(note string) { pulled, in.PullLine = note, note },
 		Parent:   task.Parent,
+		Done:     in.finishedIDs(),
 		Outcome:  &out,
 	})
 
@@ -278,6 +281,19 @@ func (in *DriveInput) runFinish(ctx context.Context, r *DriveRun) (driveResult, 
 	}
 
 	return driveResult{Row: drivectl.RowFinished, Lines: append(lines, handoffBlock(id, hand)...)}, nil
+}
+
+// finishedIDs is the batch's tasks finished so far, before this drive or by it.
+func (in *DriveInput) finishedIDs() []string {
+	var out []string
+
+	for _, r := range in.Runs {
+		if r.Task.finished || (r.End != nil && r.End.Row == drivectl.RowFinished) {
+			out = append(out, r.Task.Ref.Members()...)
+		}
+	}
+
+	return out
 }
 
 // retryPull retries a pull a finish deferred, once a tick, in a drive that

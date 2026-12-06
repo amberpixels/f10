@@ -56,7 +56,10 @@ func TestChildrenAllClosedLine(t *testing.T) {
 	f.Script("gh api --paginate repos/{owner}/{repo}/issues/71/sub_issues", `[
 		{"number":72,"title":"one","state":"closed","html_url":"https://x/72","body":"","labels":[]},
 		{"number":73,"title":"two","state":"closed","html_url":"https://x/73","body":"","labels":[]}
-	]`, `[]`)
+	]`, `[]`, `[
+		{"number":72,"title":"one","state":"closed","html_url":"https://x/72","body":"","labels":[]},
+		{"number":73,"title":"two","state":"open","html_url":"https://x/73","body":"","labels":[]}
+	]`)
 	testkit.ScriptNoBranch(f, "FT-72", "FT-73")
 
 	if got := taskcmd.DeliveredLine(t.Context(), tg, r); got != "all 2 subtasks closed: `f10 finish FT-71` closes it" {
@@ -65,5 +68,10 @@ func TestChildrenAllClosedLine(t *testing.T) {
 
 	if got := taskcmd.DeliveredLine(t.Context(), tg, r); got != "" {
 		t.Errorf("no subtasks: line = %q", got)
+	}
+
+	// one open on the tracker, as --open leaves out a subtask whose plan is archived
+	if got := taskcmd.DeliveredLine(t.Context(), tg, r); got != "" {
+		t.Errorf("an open subtask: line = %q", got)
 	}
 }

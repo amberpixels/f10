@@ -99,7 +99,7 @@ func settleParent(ctx context.Context, in FinishInput, d *finishDecision) error 
 // is still open every rider counts, so the parent question comes in the same
 // round; an answer that leaves a rider out drops it.
 func finishingIDs(in FinishInput, d finishDecision) []string {
-	out := []string{in.Task.ID}
+	out := append([]string{in.Task.ID}, in.Done...)
 
 	switch {
 	case in.Close != nil:
@@ -245,7 +245,11 @@ func parentOutcome(ctx context.Context, in FinishInput, d finishDecision) ([]str
 		notes = append(notes, err.Error())
 	}
 
-	recordParentDelivered(ctx, in, p)
+	// a person who kept the parent open expects more subtasks, so only an
+	// unattended finish leaves the board a row that says it is ready
+	if !in.Caller.asksParent() {
+		recordParentDelivered(ctx, in, p)
+	}
 
 	return append(notes, ParentLeftOpen(p.ref.ID)), p.ref.ID
 }
@@ -256,17 +260,12 @@ func ParentLeftOpen(parent string) string {
 	return parent + ": every subtask is done, `f10 finish " + parent + "` closes it"
 }
 
-// recordParentDelivered puts the parent left open in the ledger, for the
-// board's next moves; a test swaps it.
+// recordParentDelivered puts the parent a batch or the watcher left open in
+// the ledger, for the board's next moves; a test swaps it.
 var recordParentDelivered = func(ctx context.Context, in FinishInput, p *deliveredParent) {
-	by := ""
-
-	switch in.Caller {
-	case CallerBatch:
-		by = "batch"
-	case CallerWatcher:
+	by := "batch"
+	if in.Caller == CallerWatcher {
 		by = "watch"
-	case CallerInteractive, CallerRemote:
 	}
 
 	e, err := ledger.NewEvent(ledger.ParentDelivered,

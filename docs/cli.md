@@ -500,6 +500,8 @@ While the riders question is open, every rider counts as finishing, so the paren
 The question is a choice like the others (step 1): `--close-parent` closes the parent after the landing, the way `f10 finish <parent>` would, and `--keep-parent` leaves it open.
 A batch and the watcher never close the parent, because nobody is there to ask.
 They leave it open, their report says that every subtask is done and that `f10 finish <parent>` closes the parent, and the ledger records a `parent_delivered` row, which `f10 board --state` reads to list the parent with `f10 finish <parent>` as its next move.
+In a batch, a subtask the batch already finished counts as closed, because the host's closing keyword may not have fired yet.
+`--keep-parent` writes no `parent_delivered` row, because a person who keeps the parent open expects more subtasks.
 A parent read that fails is a note in the report, never a refusal.
 Once a finish succeeds, it marks the task finished in the record of every stopped batch that lists it, so `f10 status --batches` is right without resuming the batch.
 It takes each batch's own lease without waiting, so a running batch's record is left to that batch.

@@ -1171,9 +1171,9 @@ export const RegressionClaimedSchema: GenMessage<RegressionClaimed> = /*@__PURE_
   messageDesc(file_f10_v1_events, 26);
 
 /**
- * ParentDelivered is ledger kind parent_delivered: a finish of a parent's
- * last open subtask that left the parent open, for the board to list it as
- * ready to finish.
+ * ParentDelivered is ledger kind parent_delivered: a batch's or the
+ * watcher's finish of a parent's last open subtask, which left the parent
+ * open, for the board to list it as ready to finish.
  *
  * @generated from message f10.v1.ParentDelivered
  */
@@ -1191,8 +1191,7 @@ export type ParentDelivered = Message<"f10.v1.ParentDelivered"> & {
   subtasks: string[];
 
   /**
-   * by is who ran the finish: `batch`, `watch`, or empty for a
-   * person who kept the parent open.
+   * by is who ran the finish: `batch` or `watch`.
    *
    * @generated from field: string by = 3;
    */

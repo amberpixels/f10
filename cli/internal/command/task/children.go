@@ -68,6 +68,14 @@ func DeliveredLine(ctx context.Context, t *target.Target, r ref.Ref) string {
 		return ""
 	}
 
+	// --open drops a subtask open on the tracker whose plan is archived too,
+	// which f10 finish <parent> refuses, so only the tracker's state counts
+	for _, k := range all {
+		if !tasksource.ClosedState(k.State) {
+			return ""
+		}
+	}
+
 	return allClosedLine(len(all), r.ID)
 }
 

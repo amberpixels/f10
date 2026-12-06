@@ -2404,16 +2404,15 @@ func (x *RegressionClaimed) GetText() string {
 	return ""
 }
 
-// ParentDelivered is ledger kind parent_delivered: a finish of a parent's
-// last open subtask that left the parent open, for the board to list it as
-// ready to finish.
+// ParentDelivered is ledger kind parent_delivered: a batch's or the
+// watcher's finish of a parent's last open subtask, which left the parent
+// open, for the board to list it as ready to finish.
 type ParentDelivered struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Parent string                 `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// subtasks are every subtask of the parent, the finished one included.
 	Subtasks []string `protobuf:"bytes,2,rep,name=subtasks,proto3" json:"subtasks,omitempty"`
-	// by is who ran the finish: `batch`, `watch`, or empty for a
-	// person who kept the parent open.
+	// by is who ran the finish: `batch` or `watch`.
 	By            string `protobuf:"bytes,3,opt,name=by,proto3" json:"by,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

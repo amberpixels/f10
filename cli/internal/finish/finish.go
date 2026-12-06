@@ -123,6 +123,9 @@ type FinishInput struct {
 	// ErrNoParentLink, is a tracker with no parent link. A batch started from
 	// the parent binds it to that parent
 	Parent func(context.Context, ref.Ref) (ref.Ref, error)
+	// Done is the tasks a batch already finished, which count as closed while
+	// the host's closing keyword may not have fired yet
+	Done []string
 	// Subtasks is every subtask, closed ones kept, for a parent with no branch;
 	// nil, like ErrNoParentLink, is a tracker with no parent link
 	Subtasks func(context.Context, ref.Ref) ([]stack.ChildRow, error)

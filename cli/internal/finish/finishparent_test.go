@@ -75,7 +75,7 @@ func TestFinishAsksToCloseTheParent(t *testing.T) {
 }
 
 // --close-parent closes the parent after the landing; --keep-parent leaves
-// it open with the line that closes it, and records it for the board.
+// it open with the line that closes it, and records nothing for the board.
 func TestFinishAnswersTheParentQuestion(t *testing.T) {
 	fx := merged(newFinishFixture(t))
 	recorded := parentOf(t, fx, stack.ChildRow{ID: "GH-2", State: "closed"})
@@ -104,7 +104,8 @@ func TestFinishAnswersTheParentQuestion(t *testing.T) {
 		t.Errorf("keep: err = %v, out:\n%s", err, out)
 	}
 
-	if len(*recorded) != 1 || outcome.Parent != "GH-5" {
+	// a person who kept it open expects more subtasks: the board is not told
+	if len(*recorded) != 0 || outcome.Parent != "GH-5" {
 		t.Errorf("keep: recorded %v, outcome parent %q", *recorded, outcome.Parent)
 	}
 }
@@ -285,5 +286,18 @@ func TestLeadClosesCases(t *testing.T) {
 		if got := leadCloses(t.Context(), c.in, c.d); got != c.want {
 			t.Errorf("%s: leadCloses = %v, want %v", name, got, c.want)
 		}
+	}
+}
+
+// A sibling the batch finished seconds ago may still read open on the host,
+// whose closing keyword fires later, so the batch's own finishes count.
+func TestFinishCountsTheBatchsFinishedSiblings(t *testing.T) {
+	fx := merged(newFinishFixture(t))
+	recorded := parentOf(t, fx, stack.ChildRow{ID: "GH-2", State: "open"})
+	fx.in.Caller, fx.in.Done = CallerBatch, []string{"GH-2"}
+
+	out, err := fx.run(t)
+	if err != nil || !strings.Contains(out, ParentLeftOpen("GH-5")) || len(*recorded) != 1 {
+		t.Errorf("err = %v, recorded %v, out:\n%s", err, *recorded, out)
 	}
 }
