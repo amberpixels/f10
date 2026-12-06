@@ -27,6 +27,9 @@ type watcher struct {
 	rerun  bool      // registered again while a pass ran, which may predate the new task
 	fails  int       // passes in a row that failed
 	nudged time.Time // the last pass a nudge asked for
+	// pending is a nudge NudgeEvery held back: the first tick past it runs
+	// the pass, so another task's stop is late by a minute at most, not lost
+	pending bool
 }
 
 // watchedProject is a watcher as watch.json keeps it, env included, so a
@@ -121,8 +124,10 @@ func (s *Server) Nudge(root, worktree, event string, pass bool) {
 		if now := time.Now(); now.Sub(w.nudged) >= s.NudgeEvery {
 			// a pass already running may have read the project before this
 			// run moved: one more reads it
-			w.nudged, w.rerun, passed = now, w.rerun || w.cmd != nil, true
+			w.nudged, w.rerun, w.pending, passed = now, w.rerun || w.cmd != nil, false, true
 			s.startPass(w)
+		} else {
+			w.pending = true
 		}
 	}
 
@@ -146,9 +151,17 @@ func (s *Server) passDue(now time.Time) {
 	}
 
 	for _, w := range s.watches {
-		if w.cmd == nil && now.Sub(w.Last) >= s.WatchEvery {
-			s.startPass(w)
+		held := w.pending && now.Sub(w.nudged) >= s.NudgeEvery
+		if w.cmd != nil || (!held && now.Sub(w.Last) < s.WatchEvery) {
+			continue
 		}
+
+		if held {
+			w.nudged = now
+		}
+
+		w.pending = false
+		s.startPass(w)
 	}
 }
 

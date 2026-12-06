@@ -17,9 +17,10 @@ import (
 const wakeStep = time.Second
 
 // Wake returns before d once the drive's record or a per-session file about
-// one of its worktrees is written, or the daemon nudges the drive. A stat a
-// second of a few dozen small files costs nothing, sees in-place writes a
-// directory watch misses, and covers a nudge that never comes.
+// one of its worktrees is written, seen at once on the daemon's nudge and
+// otherwise within a second. A stat of a few dozen small files costs
+// nothing, sees in-place writes a directory watch misses, and covers a
+// nudge that never comes.
 func (in *DriveInput) Wake(ctx context.Context, d time.Duration) error {
 	started := time.Now()
 	deadline := started.Add(d)
@@ -43,13 +44,10 @@ func (in *DriveInput) Wake(ctx context.Context, d time.Duration) error {
 			return nil
 		}
 
-		nudged, err := sleepNudged(ctx, step, in.Nudged)
-		if err != nil {
+		// a nudge names the project, not the session: another agent's turn
+		// end looks at once and keeps waiting, as its write would
+		if err := sleepNudged(ctx, step, in.Nudged); err != nil {
 			return err
-		}
-
-		if nudged {
-			return nil
 		}
 
 		if in.Draining.Load() || written(in.StateDir, record, roots, started) {
@@ -58,20 +56,20 @@ func (in *DriveInput) Wake(ctx context.Context, d time.Duration) error {
 	}
 }
 
-// sleepNudged sleeps d, and reports a nudge that ends it early. A nudge
-// sent while the drive ticked waits in the channel, so it is never lost.
-func sleepNudged(ctx context.Context, d time.Duration, nudge <-chan os.Signal) (bool, error) {
+// sleepNudged sleeps d, or less when nudged. A nudge sent while the drive
+// ticked waits in the channel, so it is never lost.
+func sleepNudged(ctx context.Context, d time.Duration, nudge <-chan os.Signal) error {
 	t := time.NewTimer(d)
 	defer t.Stop()
 
 	select {
 	case <-ctx.Done():
-		return false, ctx.Err()
+		return ctx.Err()
 	case <-t.C:
-		return false, nil
 	case <-nudge:
-		return true, nil
 	}
+
+	return nil
 }
 
 func written(dir, record string, roots []string, since time.Time) bool {

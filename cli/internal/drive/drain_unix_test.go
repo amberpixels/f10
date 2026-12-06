@@ -4,9 +4,12 @@ package drive
 
 import (
 	"os"
+	"path/filepath"
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/start"
 )
 
 // Unwatching ends the goroutine that ranges over the drain channel, so a
@@ -57,11 +60,13 @@ func TestNudgeAfterUnwatchIsIgnored(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 }
 
-// A nudge ends a wait long before its deadline, with no file written.
-func TestWakeReturnsOnANudge(t *testing.T) {
+// A nudge looks at once: the drive's own write ends the wait then, and
+// another session's turn end leaves it waiting.
+func TestWakeLooksOnANudge(t *testing.T) {
 	nudge := make(chan os.Signal, 1)
 	in := &DriveInput{}
 	in.StateDir, in.WakeStep, in.Nudged = t.TempDir(), time.Hour, nudge
+	in.Runs = []*DriveRun{{Phase: atRunning, O: start.OpenedTask{Path: "/code/repo.GH-1"}}}
 
 	go func() {
 		time.Sleep(20 * time.Millisecond)
@@ -69,11 +74,27 @@ func TestWakeReturnsOnANudge(t *testing.T) {
 	}()
 
 	started := time.Now()
+	if err := in.Wake(t.Context(), 300*time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+
+	if took := time.Since(started); took < 250*time.Millisecond {
+		t.Errorf("wake returned after %s on a nudge with no write of its own", took)
+	}
+
+	go func() {
+		time.Sleep(20 * time.Millisecond)
+
+		_ = os.WriteFile(filepath.Join(in.StateDir, "s1.state"), []byte("v 1\nroot /code/repo.GH-1\n"), 0o600)
+		nudge <- syscall.SIGUSR2
+	}()
+
+	started = time.Now()
 	if err := in.Wake(t.Context(), 5*time.Second); err != nil {
 		t.Fatal(err)
 	}
 
 	if took := time.Since(started); took > time.Second {
-		t.Errorf("wake took %s with a nudge after 20ms", took)
+		t.Errorf("wake took %s with a write and a nudge after 20ms", took)
 	}
 }

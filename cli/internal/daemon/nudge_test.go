@@ -153,3 +153,43 @@ func TestNudgeWithoutADaemonReturnsAtOnce(t *testing.T) {
 		t.Error("the nudge started a daemon")
 	}
 }
+
+// A nudge NudgeEvery holds back is deferred, not dropped: another task's
+// stop inside the window gets its pass on the first tick past it.
+func TestNudgeInsideTheWindowRunsOnTheNextTick(t *testing.T) {
+	t.Parallel()
+
+	project := t.TempDir()
+	s := &Server{
+		Dir: runDir(t), Version: "v1", Child: shell, Pass: passScript,
+		WatchEvery: time.Hour, NudgeEvery: 300 * time.Millisecond, Tick: 10 * time.Millisecond,
+	}
+	serve(t, s)
+
+	env := []string{"PATH=" + os.Getenv("PATH"), "MARK=a"}
+	if _, err := WatchProject(t.Context(), s.Dir, "/r", project, env); err != nil {
+		t.Fatal(err)
+	}
+
+	waitFor(t, "the registration's pass", func() bool { return len(passes(t, project)) == 1 && s.passIdle("/r") })
+
+	for range 2 {
+		if err := Nudge(t.Context(), s.Dir, "/r", project, "stop", true); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	waitFor(t, "the first nudge's pass", func() bool { return len(passes(t, project)) == 2 })
+
+	if n := len(passes(t, project)); n != 2 {
+		t.Fatalf("%d passes right after two nudges, want 2", n)
+	}
+
+	waitFor(t, "the held nudge's pass", func() bool { return len(passes(t, project)) == 3 })
+
+	time.Sleep(500 * time.Millisecond)
+
+	if n := len(passes(t, project)); n != 3 {
+		t.Errorf("%d passes, want the held nudge to run once", n)
+	}
+}
