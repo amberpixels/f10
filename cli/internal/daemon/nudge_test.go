@@ -10,7 +10,7 @@ import (
 )
 
 // A nudge asking for a pass runs the project's pass now, at most once per
-// NudgeEvery; one that only wakes drives runs none.
+// NudgeEvery. A nudge that only wakes drives runs none.
 func TestNudgeRunsAPassWhenAsked(t *testing.T) {
 	t.Parallel()
 

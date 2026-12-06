@@ -16,9 +16,9 @@ import (
 // a prompt mark or a cancel is seen within it.
 const wakeStep = time.Second
 
-// Wake returns before d once the drive's record or a per-session file about
-// one of its worktrees is written, seen at once on the daemon's nudge and
-// otherwise within a second. A stat of a few dozen small files costs
+// Wake returns before d once the drive's record, or a per-session file about
+// one of its worktrees, is written. It looks at once on the daemon's nudge,
+// and otherwise every second. A stat of a few dozen small files costs
 // nothing, sees in-place writes a directory watch misses, and covers a
 // nudge that never comes.
 func (in *DriveInput) Wake(ctx context.Context, d time.Duration) error {

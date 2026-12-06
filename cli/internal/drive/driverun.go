@@ -155,7 +155,7 @@ type driveState struct {
 
 	Draining atomic.Bool // set by SIGUSR1: stop at the next tick, ending no task
 	// Nudged receives the daemon's SIGUSR2, sent when one of this drive's
-	// agents moved; nil leaves waking to polling alone
+	// agents moved. A nil channel leaves waking to polling alone.
 	Nudged   <-chan os.Signal
 	launched bool // a session typed this drive: not a --resume, not an --answer relay
 	Runs     []*DriveRun

@@ -98,7 +98,7 @@ type child struct {
 	done    chan struct{}
 	indexed bool // its log is in the logs index, guarded by mu
 	// numbered is the drive having written its number file, which it does
-	// after it registered for a nudge's SIGUSR2; guarded by mu
+	// only after it registered for a nudge's SIGUSR2. Guarded by mu.
 	numbered bool
 }
 

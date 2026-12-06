@@ -168,7 +168,7 @@ func TestAskWarnsOnChoicesInProse(t *testing.T) {
 }
 
 // The writes a drive or a pass acts on before the turn ends nudge the
-// daemon; the bookkeeping ones and a phase still running do not.
+// daemon. The bookkeeping writes, and a phase still running, do not.
 func TestWhichWritesNudge(t *testing.T) {
 	for _, tc := range []struct {
 		kind string
