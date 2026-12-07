@@ -20,7 +20,6 @@ It keeps the brief below, with three cuts:
 - Only findings with `confidence: confirmed` are written.
 - At most two findings per category.
 
-The header adds `depth: light`, so a reader of the file knows what was not looked at.
 A `full` review is the brief as written.
 
 ## The brief
@@ -53,7 +52,7 @@ A `full` review is the brief as written.
    The exception is evidence in the diff or the code that the earlier reason no longer holds.
    Then raise it like any finding, within its category's three, with a body that opens with the settled finding's id and reason and then says what changed.
 3. **The four core categories**, over the whole diff, with at most **three findings per category**, worst first.
-   Drop the rest, and skip style unless it affects correctness.
+   Skip style unless it affects correctness.
    **architecture and guidelines** includes the project's CLAUDE.md and `project.md → Guardrails`.
    **security and performance** is one category, and you walk this list over every hunk:
    - security: injection (SQL, shell, template), path traversal, SSRF, missing authorization, secrets in code or logs, insecure deserialization
@@ -69,7 +68,6 @@ A `full` review is the brief as written.
    Judge the two `explanation` statuses on the skip's `reason:`, and say what the explanation misses.
    Restate a disputed explanation in one line.
 6. **Verify before writing.**
-   Re-read each candidate's code at its `where:`, and the callers its failure runs through.
    Drop a candidate when no concrete `failure:` line can be written for it, or when code elsewhere already handles the case.
    Mark the rest `confirmed` or `plausible`.
    A dropped candidate frees its slot in the category's three.
