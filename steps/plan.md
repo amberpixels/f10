@@ -34,7 +34,8 @@ Badge: `f10-state.sh set plan running` on entry, unless `fetch` already opened t
      A bundled plan also has a `## Riders` section, which lists each rider's acceptance criteria under the rider's id.
      The stages cover every task in the bundle.
      Members planned one by one instead keep a plan file each, with no `Bundle:` line, and `/f10:ship` then builds them all, lead first.
-     When some members of a bundle already have plans of their own, the preamble prints an `f10 plans (bundle)` section, and the plan step follows it whether ship or the plan skill runs it:
+     When some members of a bundle already have plans of their own, the preamble prints an `f10 plans (bundle)` section.
+     The plan step follows it, whether ship or the plan skill runs it:
      - It plans only the members that section names as unplanned, each into its own file `<storage root>/plans/<ID>.md`, with no `Bundle:` line.
      - It leaves every saved plan as it is, because those plans were reviewed one by one.
      - Each member's lore intent goes to `--change <that member's id>`, because the lead's intent belongs to the lead's work and is neither replaced nor superseded.

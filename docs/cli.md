@@ -395,7 +395,9 @@ A parent cannot be ordered or named as a base, because its subtasks keep their o
 The first id is the **lead** and keeps everything keyed on a task (plan file, findings, verdicts, agent name, run state, ledger); the others are **riders**.
 The branch is `ABC-1+ABC-2/<slug>`, the slug from the lead's title, and start records `branch.<name>.f10-task` (the lead) and `branch.<name>.f10-tasks` (the riders, space-separated) once it exists.
 Every other command takes any member's id and acts on the bundle: `f10 finish ABC-2` finds the ABC-1 branch.
-A bundle's plan is the lead's file when its header carries a `Bundle:` line; members planned one by one instead keep a plan file each, which ship builds in member order and finish archives for each rider it closes.
+A bundle's plan is the lead's file when its header carries a `Bundle:` line.
+Members planned one by one instead keep a plan file each.
+Ship builds those plans in member order, and finish archives the plan of each rider it closes.
 A bundle branch fetched from origin has no local record; start reads its riders from the branch name and records them.
 Before anything is created, start refuses a parent among the members, a rider already on another branch (naming it), a branch that exists with other riders (riders are fixed at start) and a suffix.
 The bundle's base is the one `After:` its members name outside it; a line naming another member is dropped, and two different bases are refused.

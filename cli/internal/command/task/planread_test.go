@@ -10,7 +10,7 @@ import (
 )
 
 // A bundle whose members were planned one by one reads as every plan, lead
-// first; a lead plan that covers the riders reads as itself alone.
+// first. A lead plan that covers the riders reads as itself alone.
 func TestBundlePlanDoc(t *testing.T) {
 	root := storage.Root(t.TempDir())
 	testkit.WriteFile(t, root.Plan("GH-1"), "# one\n")

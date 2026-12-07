@@ -275,7 +275,7 @@ func TestCloseAgain(t *testing.T) {
 }
 
 // A rider planned on its own has its plan archived with the lead's when the
-// merge closes it; a rider left open keeps its plan, since its work did not land.
+// merge closes it. A rider left open keeps its plan, since its work did not land.
 func TestFinishArchivesAClosedRidersPlan(t *testing.T) {
 	for name, tc := range map[string]struct {
 		close []string

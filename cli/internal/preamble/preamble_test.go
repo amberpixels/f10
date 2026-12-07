@@ -414,8 +414,8 @@ func writePlan(t *testing.T, root storage.Root, id, body string) {
 	}
 }
 
-// Members planned one by one ship every plan, lead first; a rider with no
-// plan beside the lead's own is planned before the flow, and only that rider.
+// Members planned one by one ship every plan, lead first. A member with no
+// plan beside another's is planned before the flow, and only that member.
 func TestBundlePlannedMemberByMember(t *testing.T) {
 	flow := "pace  medium\nplan\njudge\nimplement\npr\n"
 

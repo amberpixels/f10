@@ -245,9 +245,9 @@ func (in *DriveInput) keepPace(
 	return kept, fmt.Sprintf("kept the %s pace its branch records over %s", recorded, cmp.Or(fl.Pace, "no pace")), nil
 }
 
-// position: a skill drive recorded on the branch wins; else a plan the
-// task has counts as plan done, so driven ship takes it rather than planning
-// again.
+// position: a skill drive recorded on the branch wins. Otherwise a task that
+// is planned counts as plan done, so driven ship takes the plan rather than
+// planning again.
 func (in *DriveInput) position(ctx context.Context, o start.OpenedTask, skills []string, planned bool) (int, error) {
 	pos := 0
 

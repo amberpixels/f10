@@ -190,8 +190,8 @@ func (in *DriveInput) readState(ctx context.Context, r *DriveRun, run *state.Run
 }
 
 // planned reports the plan skill's work done. A task alone counts the plan
-// its worktree reads; a bundle needs every member's work in some plan, since
-// members planned one by one keep a file each.
+// its worktree reads. A bundle needs every member's work in some plan,
+// because members planned one by one keep a file each.
 func (in *DriveInput) planned(r ref.Ref, worktreePlan string) bool {
 	if len(r.Riders()) == 0 {
 		return worktreePlan != "" || fsx.Exists(in.Storage.Plan(r.Head().ID))

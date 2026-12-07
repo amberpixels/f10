@@ -43,8 +43,8 @@ type Env struct {
 	Args     string
 	Now      time.Time
 	Run      Runner
-	// Storage is the project's storage root, where saved plans are read;
-	// empty when no project was found, which reads as no plan.
+	// Storage is the project's storage root, where saved plans are read. It
+	// is empty when no project was found, which reads as no plan.
 	Storage storage.Root
 	// FlowByArea reports whether project.md maps areas to flows, so ship
 	// cannot know its flow before investigate.
@@ -92,8 +92,8 @@ type Args struct {
 	// Lead is the lead task's id as `f10 task read` printed it, so a number
 	// or a url subject still finds its saved plan
 	Lead string
-	// Read is every member's id as the task read printed it, lead first;
-	// nil when the read did not name each member once
+	// Read is every member's id as the task read printed it, lead first. It
+	// is nil when the read did not name each member once
 	Read []string
 }
 

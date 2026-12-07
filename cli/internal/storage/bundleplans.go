@@ -23,8 +23,8 @@ func (b BundlePlans) Several() bool {
 }
 
 // BundlePlans reads the members' live plans. A lead plan with Bundle: is the
-// bundle's one plan; otherwise each member's own plan counts, the riders'
-// too when the lead has none, so no member's planning is dropped.
+// bundle's one plan. Otherwise each member's own plan counts, a rider's too
+// when the lead has none, so no member's planning is dropped.
 func (r Root) BundlePlans(members []string) BundlePlans {
 	if len(members) == 0 {
 		return BundlePlans{}

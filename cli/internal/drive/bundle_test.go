@@ -57,9 +57,9 @@ func TestSkillPromptForABundle(t *testing.T) {
 	}
 }
 
-// A bundle whose members were planned one by one is planned only once every
-// rider has a plan of its own, unless the lead's plan covers the riders; a
-// --plan dependent waits on the same rule.
+// A bundle planned member by member counts as planned once every member has
+// a plan, unless the lead's plan covers the riders. A --plan dependent waits
+// on the same rule.
 func TestBundlePlannedMemberByMember(t *testing.T) {
 	for _, tc := range []struct {
 		name  string

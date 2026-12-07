@@ -41,8 +41,8 @@ func PlanCommand() *cli.Command {
 }
 
 // runPlanRead writes the plan. Members of a bundle planned one by one keep a
-// plan each, so every one of them is written, lead first, since a judge or
-// implement reading the lead's alone would drop a rider's work.
+// plan each, so all of them are written, lead first. A judge or implement
+// reading the lead's plan alone would drop a rider's work.
 func runPlanRead(ctx context.Context, cmd *cli.Command) error {
 	t, r, path, err := planFile(ctx, cmd)
 	if err != nil {
