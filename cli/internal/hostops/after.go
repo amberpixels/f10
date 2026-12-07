@@ -10,8 +10,8 @@ import (
 // to the task, with emphasis or code marks around either part ignored.
 func AfterIn(body string) string { return KeyIn(body, "after") }
 
-// KeyIn is the id the body's first `<key>: <id>` line names, read as
-// AfterIn reads After:, so a files tracker's Parent: line parses the same.
+// KeyIn is the id the body's first `<key>: <id>` line names. It reads the
+// line as AfterIn reads After:, so a files tracker's Parent: parses alike.
 func KeyIn(body, key string) string {
 	for line := range strings.SplitSeq(body, "\n") {
 		if id := KeyID(line, key); id != "" {

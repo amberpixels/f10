@@ -70,7 +70,7 @@ func TestTaskVerbsOnALocalOnlyCheckout(t *testing.T) {
 		t.Errorf("search = %q", hits)
 	}
 
-	// retitle writes host titles; a files tracker with none declared has nothing to write
+	// retitle writes host titles. A files tracker with none declared has nothing to write.
 	if _, warn, err := runApp(
 		t,
 		"-C",

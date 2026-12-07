@@ -30,9 +30,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 )
 
-// FilesSource keeps each task as `<number>-<slug>.md` in one directory: an
-// optional YAML frontmatter of properties, `# <title>`, the body, its
-// Parent: and After: lines, and comments under `## Comments`.
+// FilesSource keeps each task as `<number>-<slug>.md` in one directory. A
+// file holds optional YAML frontmatter for its properties, then `# <title>`
+// and the body with its Parent: and After: lines, then `## Comments`.
 type FilesSource struct {
 	t   *target.Target
 	dir string
@@ -58,7 +58,7 @@ var taskFileRE = regexp.MustCompile(`^(\d+)(?:-[^/]*)?\.md$`)
 type taskFile struct {
 	path   string
 	number string     // the file name's leading digits, as written
-	err    error      // why the file did not parse; listings skip it
+	err    error      // why the file did not parse, so listings skip it
 	meta   *yaml.Node // the frontmatter's mapping; nil when the file has none
 	body   string     // everything below the frontmatter, `# <title>` first
 }
@@ -76,7 +76,7 @@ func splitLabels(s string) []string {
 }
 
 // numberValue compares numbers by value, so `3`, `003` and `ABC-3` name one
-// file; ok is false for a token with no digits.
+// file. Its ok is false for a token with no digits.
 func numberValue(number string) (int, bool) {
 	number = strings.TrimPrefix(number[strings.LastIndexByte(number, '-')+1:], "#")
 
@@ -293,7 +293,7 @@ func (s FilesSource) Update(_ context.Context, _ io.Writer, r ref.Ref, p hostops
 	return err
 }
 
-// Relink names parent, a number, on the Parent: line; "" drops the line.
+// Relink names the parent number on the Parent: line. An empty one drops it.
 func (s FilesSource) Relink(_ context.Context, _ io.Writer, r ref.Ref, parent, _ string) error {
 	id := ""
 	if parent != "" {
@@ -320,7 +320,7 @@ func (s FilesSource) SetAfter(_ context.Context, _ io.Writer, r, base ref.Ref) e
 }
 
 // Create takes the next number under the lock. The file name pads it to the
-// widest existing file's, at least three digits; the id does not.
+// widest existing name, at least three digits. The id is never padded.
 func (s FilesSource) Create(ctx context.Context, _ io.Writer, nt NewTask) (ref.Ref, string, error) {
 	title := hostops.TaskTitle(nt.Doc)
 	if title == "" {
@@ -426,7 +426,7 @@ func (s FilesSource) idOf(number string) string {
 	return number
 }
 
-// all is every task file in number order; a missing directory has none.
+// all is every task file in number order. A missing directory has none.
 func (s FilesSource) all() ([]taskFile, error) {
 	if s.dir == "" {
 		return nil, errors.New("the files tracker has no task directory")
@@ -573,13 +573,13 @@ func (s FilesSource) exclude(ctx context.Context) {
 
 func (f *taskFile) title() string { return hostops.TaskTitle(f.body) }
 
-// url is the file's own link, given only by the url verb and the local
-// read: a task ref, a row or a new task carries none, because text that
-// leaves the machine links ids from those, and a path would leak .f10/.
+// url is the file's own link. Only the url verb and the local read give it.
+// A task ref, a row or a new task carries none, because text that leaves
+// the machine links ids from those, and a path would leak .f10/.
 func (f *taskFile) url() string { return "file://" + f.path }
 
-// fields is the text above `## Comments`, the only part a Parent: or After:
-// line is read from, so a comment quoting one never relinks the task.
+// fields is the text above `## Comments`. Parent: and After: are read only
+// there, so a comment quoting one never relinks the task.
 func (f *taskFile) fields() string {
 	head, _ := f.split()
 
@@ -597,7 +597,8 @@ func (f *taskFile) split() (string, string) {
 	return f.body, ""
 }
 
-// setLine writes the `<key>: <id>` line above the comments; "" drops it.
+// setLine writes the `<key>: <id>` line above the comments. An empty id
+// drops it.
 func (f *taskFile) setLine(key, id string) {
 	head, tail := f.split()
 
@@ -647,7 +648,7 @@ func (f *taskFile) labels() []string {
 
 func (f *taskFile) status() string { return cmp.Or(f.get("status"), filesOpen) }
 
-// created reads a date or a full time; a file written by hand has none.
+// created reads a date or a full time. A file written by hand has none.
 func (f *taskFile) created() time.Time {
 	raw := f.get("created")
 	for _, layout := range []string{time.RFC3339, time.DateOnly} {

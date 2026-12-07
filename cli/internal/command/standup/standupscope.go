@@ -19,9 +19,9 @@ import (
 )
 
 // standupTracker keys where the target's task ids live. A host's issues and
-// a files tracker belong to the repository (GH-12 in two repositories is two
-// issues), so each is its own project; any other tracker is shared by kind
-// and prefix.
+// a files tracker belong to the repository, so each is its own project:
+// GH-12 in two repositories is two issues. Any other tracker is shared by
+// kind and prefix.
 func standupTrackerFor(t *target.Target) (standup.Tracker, string) {
 	tr := standup.Tracker{Kind: t.Effective.TrackerKind.String(), Prefix: t.Effective.IDPrefix}
 

@@ -665,13 +665,18 @@ A checkout no host CLI reaches (no origin remote, or one on a local path) uses i
   An absolute `dir` is taken as written.
   `dir` needs an explicit `kind: files`.
 - **The file.** One task per file, named `<number>-<slug>.md` from its title, as in `003-first-cut.md`.
-  An optional YAML frontmatter holds `status`, `priority`, `assignee`, `labels`, `created` and any `--set` key.
-  Then come `# <title>`, the body, a `Parent: <id>` line for a subtask, an `After: <id>` line for its base, and comments under `## Comments`.
+  An optional YAML frontmatter holds the properties: `status`, `priority`, `assignee`, `labels`, `created` and any `--set` key.
+  Then come `# <title>` and the body.
+  A subtask's body carries a `Parent: <id>` line, and a stacked task's an `After: <id>` line.
+  Comments go last, under `## Comments`.
   `Parent:` and `After:` are read only above `## Comments`, so a comment quoting one changes nothing.
   A file written by hand needs only the `# <title>` line, and reads as open and undated.
-  A file whose frontmatter does not parse fails only the commands that name its task; lists and searches skip it.
-- **Ids.** The file's number with the project's prefix, without padding: `003-first-cut.md` is `WIN-3`, and `3`, `003` and `WIN-003` all find it.
-  `f10 task create` takes the next number after the highest one, and pads the file name to three digits, or to the widest existing name.
+  A file whose frontmatter does not parse fails only the commands that name its task.
+  Lists and searches skip it.
+- **Ids.** A task's id is the file's number with the project's prefix, never padded, so `003-first-cut.md` is `WIN-3`.
+  `3`, `003` and `WIN-003` all find that file.
+  `f10 task create` takes the number after the highest one.
+  It pads the file name to the widest existing name, at least three digits.
 - **Status.** `f10 task update --status` writes any word, as `tracker.status` names them.
   A task is closed when its status is `closed` or the `finished` word.
   With no `finished` word declared, `f10 finish` sets `closed`, so a finished task leaves `f10 task open --print` and the board's next rows.

@@ -56,8 +56,8 @@ type Effective struct {
 	// tracker's own word; nil when none is declared, and f10 moves no status.
 	TrackerStatus map[string]string `json:"trackerStatus,omitempty"`
 
-	// TasksDir is a files tracker's task directory, absolute; "" for any
-	// other tracker.
+	// TasksDir is a files tracker's task directory, absolute. It is "" for
+	// any other tracker.
 	TasksDir string `json:"tasksDir,omitempty"`
 
 	// The remote review's four facts (review.go); zero when Review declares
