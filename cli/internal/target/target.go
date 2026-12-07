@@ -121,9 +121,20 @@ func (t *Target) Driver() *trackerdriver.Driver {
 }
 
 func (t *Target) HostIssues() bool {
+	if t.Files() {
+		return false
+	}
+
 	kind := t.Effective.TrackerKind
 
 	return kind == "" || kind.HostIssues() || !t.TrackerDeclared()
+}
+
+// Files says the tasks are markdown files f10 keeps itself. A derived files
+// kind gives way to a driver, which a project may keep without declaring a
+// kind.
+func (t *Target) Files() bool {
+	return t.Effective.TrackerKind == facts.TrackerFiles && (t.TrackerDeclared() || t.Driver() == nil)
 }
 
 // HostCloses reports that the host's issues are the tracker, so a merge's

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -68,10 +69,11 @@ type TrackerDecl struct {
 	Priority map[string]Labels `yaml:"priority,omitempty"`
 	Status   map[string]string `yaml:"status,omitempty"`
 	Title    string            `yaml:"title,omitempty"`
+	Dir      string            `yaml:"dir,omitempty"` // a files tracker's task directory, relative to the main checkout
 }
 
 func (t TrackerDecl) empty() bool {
-	return t.Kind == "" && t.ID == "" && t.Priority == nil && t.Status == nil && t.Title == ""
+	return t.Kind == "" && t.ID == "" && t.Priority == nil && t.Status == nil && t.Title == "" && t.Dir == ""
 }
 
 // StatusMoments are the moments tracker.status may name.
@@ -406,6 +408,8 @@ func (d Declared) check() []string {
 		bad = append(bad, fmt.Sprintf("tracker.kind: %q is not one of %s", kind, strings.Join(words, ", ")))
 	}
 
+	bad = append(bad, d.Tracker.checkDir()...)
+
 	if d.BatchEnv != nil && d.OldBatchEnv != nil {
 		bad = append(bad, "drive_env is the old key of batch_env: keep batch_env and drop drive_env")
 	}
@@ -493,6 +497,23 @@ func (d Declared) check() []string {
 // checkPriority reports a level outside the contract's vocabulary and a
 // label listed under two levels, which would make the index ambiguous. A
 // level with no labels maps nothing and is not an error.
+// checkDir allows tracker.dir only beside an explicit files kind, since a
+// derived one may flip to a host tracker once the checkout gains a remote.
+func (t TrackerDecl) checkDir() []string {
+	switch dir := strings.TrimSpace(t.Dir); {
+	case t.Dir == "":
+		return nil
+	case TrackerKind(t.Kind) != TrackerFiles:
+		return []string{fmt.Sprintf("tracker.dir: only a files tracker keeps a task directory (kind is %q)", t.Kind)}
+	case dir == "":
+		return []string{"tracker.dir: is blank"}
+	case !filepath.IsAbs(dir) && !filepath.IsLocal(dir):
+		return []string{fmt.Sprintf("tracker.dir: %q leaves the checkout", t.Dir)}
+	}
+
+	return nil
+}
+
 func (t TrackerDecl) checkPriority() []string {
 	var bad []string
 

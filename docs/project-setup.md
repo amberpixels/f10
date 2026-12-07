@@ -64,7 +64,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `visibility` | `stealth` or `public` | `stealth` |
 | `storage` | `in-repo` or `out-of-tree` | `in-repo` |
 | `layering` | `extends` or `replaces`, in a linked worktree only | `extends` |
-| `tracker` | `kind` (`github`, `gitlab`, `notion`, `jira`), `id`, the task id format, an optional `priority` map from the four levels to the host labels that carry them, and an optional `status` map from `started`, `shipped` and `finished` to the tracker's own words ([Reporting back](#reporting-back)) | host issues via `gh` or `glab`; ids prefixed from the project's name; no priority; no status moved |
+| `tracker` | `kind` (`github`, `gitlab`, `notion`, `jira`, `files`), `id`, the task id format, an optional `priority` map from the four levels to the host labels that carry them, an optional `status` map from `started`, `shipped` and `finished` to the tracker's own words ([Reporting back](#reporting-back)), and for `files` an optional `dir` ([Local file tracker](#local-file-tracker)) | host issues via `gh` or `glab`, else `files` when no host CLI reaches the checkout; ids prefixed from the project's name; no priority; no status moved, except a files task's `finished` move to `closed` |
 | `merge_method` | `squash`, `merge` or `rebase`, for `f10 finish` | the merge method the repo allows, else squash |
 | `catchup` | `rebase`, `merge` or `off`: how a branch is brought up to date with its base; `off` stops ship integrating before implement, `pr` and a change judge (it still asks about a base with no code), and leaves `/f10:catchup` and the daemon running | `rebase` |
 | `catchup_stacked` | `merge` or `rebase`: how a branch is brought up to date with a base that is another task's branch, the stacked PR's target. `rebase` replays that base's old commits into the branch if the base later rebases or squash-merges; `merge` never does. Once the base is rewritten, a branch holding its recorded tip catches up by `onto` instead, whichever is declared | `merge` |
@@ -652,6 +652,25 @@ A linked worktree reads main's instructions first and its own on top.
 A worktree with none gets main's alone.
 `layering: replaces` in the worktree's own frontmatter shuts main's out, for a branch on a different stack.
 Plans always land in the worktree that ran.
+
+## Local file tracker
+
+`tracker: {kind: files}` keeps each task as a markdown file f10 reads and writes itself, with no driver and no host CLI.
+A checkout no host CLI reaches (no origin remote, or one on a local path) uses it when nothing declares a kind and no `.f10/driver` exists.
+
+- **Where.** Tasks live in `tasks/` under the storage root by default, so stealth keeps them out of git with the rest of `.f10/`.
+  `dir: tasks`, or any path inside the checkout, puts them in a directory you commit instead.
+  A relative `dir` is resolved against the main checkout, so every worktree reads and writes the same files.
+- **The file.** One task per file, named `<number>-<slug>.md` from its title, as in `003-first-cut.md`.
+  An optional YAML frontmatter holds `status`, `priority`, `assignee`, `labels`, `created` and any `--set` key.
+  Then come `# <title>`, the body, a `Parent: <id>` line for a subtask, an `After: <id>` line for its base, and comments under `## Comments`.
+  A file written by hand needs only the `# <title>` line, and reads as open and undated.
+- **Ids.** The file's number with the project's prefix, without padding: `003-first-cut.md` is `WIN-3`, and `3`, `003` and `WIN-003` all find it.
+  `f10 task create` takes the next number after the highest one, and pads the file name to three digits, or to the widest existing name.
+- **Status.** `f10 task update --status` writes any word, as `tracker.status` names them.
+  A task is closed when its status is `closed` or the `finished` word.
+  With no `finished` word declared, `f10 finish` sets `closed`, so a finished task leaves `f10 task open --print` and the board's next rows.
+- **Urls.** A task's url is `file://` and its path, so `f10 task open` and a terminal's link open the file.
 
 ## Trackers without a CLI
 

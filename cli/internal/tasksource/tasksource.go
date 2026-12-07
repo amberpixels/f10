@@ -62,6 +62,10 @@ type NewTask struct {
 // a refusal; only a driver's exit 3 reaches the second. Built per call, so
 // a target whose facts change never answers from a stale choice.
 func TasksFor(t *target.Target) taskSource {
+	if t.Files() {
+		return NewFilesSource(t)
+	}
+
 	d := t.Driver()
 
 	var rest taskSource = RefusedSource{Target: t, Driver: d}

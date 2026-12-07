@@ -110,16 +110,22 @@ func TestScaffoldSections(t *testing.T) {
 			},
 		},
 		{
-			name:        "no remote, no markers: only what has a defined default",
+			name:        "no remote, no markers: a files tracker and what has a defined default",
 			lay:         &layout.Layout{Project: "bare", StorageRoot: "/repo/.f10"},
 			pb:          &probe.Probes{CLI: probe.Signal{Value: "none", Evidence: "no origin remote"}},
-			wantSection: []string{},
-			wantIn:      []string{"visibility: stealth", "storage: in-repo"},
+			wantSection: []string{"Tracker"},
+			wantIn: []string{
+				"visibility: stealth",
+				"storage: in-repo",
+				"kind: files",
+				"id: BAR-###",
+				"Markdown files under .f10/tasks",
+			},
 			wantOmitted: []string{
-				"Project", "Roles", "Tracker", "Hosting & PR",
+				"Project", "Roles", "Hosting & PR",
 				"Verify", "Review", "Guardrails",
 			},
-			wantNotIn: []string{"## Project", "## Tracker", "## Hosting & PR", "## Verify"},
+			wantNotIn: []string{"## Project", "## Hosting & PR", "## Verify"},
 		},
 		{
 			name: "unknown routing leaves the tracker to a human",

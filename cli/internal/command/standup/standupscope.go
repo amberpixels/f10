@@ -18,13 +18,14 @@ import (
 	"github.com/amberpixels/f10/cli/internal/worktree"
 )
 
-// standupTracker keys where the target's task ids live. A host's issues
-// belong to the repository (GH-12 in two repositories is two issues), so
-// each is its own project; any other tracker is shared by kind and prefix.
+// standupTracker keys where the target's task ids live. A host's issues and
+// a files tracker belong to the repository (GH-12 in two repositories is two
+// issues), so each is its own project; any other tracker is shared by kind
+// and prefix.
 func standupTrackerFor(t *target.Target) (standup.Tracker, string) {
 	tr := standup.Tracker{Kind: t.Effective.TrackerKind.String(), Prefix: t.Effective.IDPrefix}
 
-	if tr.Prefix != "" && !t.HostCloses() {
+	if tr.Prefix != "" && !t.HostCloses() && !t.Files() {
 		tr.Key = "tracker\x00" + tr.Kind + "\x00" + tr.Prefix
 
 		return tr, tr.Prefix

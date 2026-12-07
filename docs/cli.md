@@ -55,6 +55,7 @@ f10 task stale [id] [--created YYYY-MM-DD]   # the stale step's check: fresh, ju
 f10 task regression [id] --repro R --confidence C [--commit SHA --lines PATH:A-B ...]   # record a bug task's origin task and how review let it through
 f10 task regression [id] --claimed ORIGIN [--text PHRASE]   # record the origin a task's own text names
 f10 task open [id]       # in the browser, no id the task list (--link writes the url, --print the item or the list's first page, ranked by priority)
+                         # on a files tracker every task verb answers from the markdown files, and open opens the file (project-setup.md, Local file tracker)
 f10 task search <query>  # rows, not a picker
 f10 task children [id] [--json | --plain] [--open]   # the task's open subtasks, in After: order
 f10 task create [--status s] [--priority p] [--label l]... [--parent id] [--set k=v]... < task.md   # through the driver, else as a host issue; prints the new id; the body's first bare mention of each task id is linked

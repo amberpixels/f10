@@ -12,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 )
 
@@ -78,45 +79,8 @@ func slugBranch(ctx context.Context, task ref.Ref, title func(context.Context) (
 // short enough for a tab label and a worktree path.
 const SlugMax = 40
 
-// Slugify cuts at the last hyphen at or before SlugMax so no word is split,
-// hard at SlugMax when there is none.
-func Slugify(title string) string {
-	var (
-		b   strings.Builder
-		gap bool
-	)
-
-	for _, r := range strings.ToLower(title) {
-		if (r < 'a' || r > 'z') && (r < '0' || r > '9') {
-			gap = true
-
-			continue
-		}
-
-		if gap && b.Len() > 0 {
-			b.WriteByte('-')
-		}
-
-		gap = false
-
-		b.WriteRune(r)
-	}
-
-	slug := b.String()
-	if len(slug) <= SlugMax {
-		return slug
-	}
-
-	if slug[SlugMax] == '-' {
-		return slug[:SlugMax]
-	}
-
-	if i := strings.LastIndexByte(slug[:SlugMax], '-'); i > 0 {
-		return slug[:i]
-	}
-
-	return slug[:SlugMax]
-}
+// Slugify is textx.Slug cut at SlugMax.
+func Slugify(title string) string { return textx.Slug(title, SlugMax) }
 
 // TaskRefs are the patterns a task's branch can sit under a root. for-each-ref
 // extends a bare id to everything below it at a slash, but a `*` stops at a

@@ -118,6 +118,10 @@ func trackerBody(eff *Effective, pb *probe.Probes) string {
 		return ""
 	}
 
+	if eff.TrackerKind == TrackerFiles {
+		return "Markdown files under .f10/tasks, read and written by `f10 task`; no adapter needed."
+	}
+
 	return "Issues on " + pb.Host + ", read and created by `f10 task read` and `f10 task create`; no adapter needed."
 }
 
