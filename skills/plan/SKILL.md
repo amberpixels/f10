@@ -14,6 +14,7 @@ argument-hint: "[<task-id | free-text description>]"
 - `--driven`: follow `${CLAUDE_PLUGIN_ROOT}/modes/driven.md`; everything below still runs.
 - `<task-id>`, such as `ABC-1234`, `#123` or a url.
   A bundle joins ids with `+` (`ABC-1+ABC-2`), and its plan goes in the lead's file.
+  When some members already have plans of their own, the preamble prints an `f10 plans (bundle)` section, and the plan step's **Bundle** rule says how to plan the members it names.
   The preamble runs the forward check (`${CLAUDE_PLUGIN_ROOT}/modes/forward.md`): when it forwarded the task, print its report and stop.
   Otherwise run the **fetch**, **investigate** and **plan** steps.
   Under `stale_after`, investigate judges an old task first and may end the run blocked before any plan.

@@ -189,12 +189,14 @@ func (in *DriveInput) open(ctx context.Context, r *DriveRun) error {
 		fmt.Fprintf(in.Out, "  %s\n", n)
 	}
 
-	pos, err := in.position(ctx, o, skills)
+	planned := in.planned(task.Ref, o.Plan)
+
+	pos, err := in.position(ctx, o, skills, planned)
 	if err != nil {
 		return err
 	}
 
-	if in.Args.PlanOnly && o.Plan != "" {
+	if in.Args.PlanOnly && planned {
 		fmt.Fprintf(in.Out, "  planned already: /f10:plan %s in its pane plans it again\n", task.Ref.Head().ID)
 	}
 
@@ -243,13 +245,13 @@ func (in *DriveInput) keepPace(
 	return kept, fmt.Sprintf("kept the %s pace its branch records over %s", recorded, cmp.Or(fl.Pace, "no pace")), nil
 }
 
-// position: a skill drive recorded on the branch wins; else a plan the
-// worktree reads counts as plan done, so driven ship takes it rather than
+// position: a skill drive recorded on the branch wins. Otherwise a task that
+// is planned counts as plan done, so driven ship takes the plan rather than
 // planning again.
-func (in *DriveInput) position(ctx context.Context, o start.OpenedTask, skills []string) (int, error) {
+func (in *DriveInput) position(ctx context.Context, o start.OpenedTask, skills []string, planned bool) (int, error) {
 	pos := 0
 
-	if i := slices.Index(skills, "plan"); i >= 0 && o.Plan != "" {
+	if i := slices.Index(skills, "plan"); i >= 0 && planned {
 		pos = i + 1
 	}
 

@@ -15,6 +15,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/taskid"
 )
 
@@ -42,8 +43,9 @@ type Env struct {
 	Args     string
 	Now      time.Time
 	Run      Runner
-	// PlanExists reports whether a task's plan file is saved.
-	PlanExists func(lead string) bool
+	// Storage is the project's storage root, where saved plans are read. It
+	// is empty when no project was found, which reads as no plan.
+	Storage storage.Root
 	// FlowByArea reports whether project.md maps areas to flows, so ship
 	// cannot know its flow before investigate.
 	FlowByArea bool
@@ -90,6 +92,9 @@ type Args struct {
 	// Lead is the lead task's id as `f10 task read` printed it, so a number
 	// or a url subject still finds its saved plan
 	Lead string
+	// Read is every member's id as the task read printed it, lead first. It
+	// is nil when the read did not name each member once
+	Read []string
 }
 
 // ParseArgs reads the argument up to a chained `&&`; --driven counts anywhere,
@@ -227,11 +232,18 @@ func Build(ctx context.Context, env Env) string {
 		switch {
 		case err == nil && code == 0:
 			a.Lead = headerID(out)
+			if read := headerIDs(out); len(read) == len(ids) {
+				a.Read = read
+			}
 			if url := firstURL(out); url != "" {
 				_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "task", cmpOr(a.Lead, ids[0]), url)
 			}
 
 			sections = append(sections, "=== f10 task (the fetch step's point 1, already run) ===\n"+out)
+
+			if plans := bundlePlans(env, a, ids); plans != "" {
+				sections = append(sections, plans)
+			}
 		default:
 			// a tracker only the project's fetch adapter reads is not a failure
 			sections = append(sections, "=== f10 task: not read ===\n"+
@@ -274,6 +286,56 @@ func markConventions(env Env) {
 	_ = os.WriteFile(marker, []byte(strconv.FormatInt(env.Now.Unix(), 10)+"\n"), 0o600)
 }
 
+// members is the bundle's ids as plans are named, the lead as the task read
+// printed it, so a number or a url subject still finds its saved plan.
+func members(a Args, ids []string) []string {
+	if len(a.Read) == len(ids) {
+		return a.Read
+	}
+
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = strings.ToUpper(id)
+	}
+
+	out[0] = strings.ToUpper(cmpOr(a.Lead, ids[0]))
+
+	return out
+}
+
+// bundlePlans tells ship and plan which plans a bundle holds when its members
+// were planned one by one, since the lead's plan then covers only the lead.
+// A bundle planned whole, or not at all, gets nothing.
+func bundlePlans(env Env, a Args, ids []string) string {
+	b := env.Storage.BundlePlans(members(a, ids))
+	if !b.Several() || env.Skill == "plan" && len(b.Unplanned) == 0 {
+		return ""
+	}
+
+	var w strings.Builder
+
+	w.WriteString("=== f10 plans (bundle) ===\n" +
+		"The members were planned one by one, so no plan covers the whole bundle. ")
+
+	if env.Skill == "plan" {
+		w.WriteString("These plans are saved; leave each as it is:\n")
+	} else {
+		w.WriteString("Build every member's plan in member order, lead first, in this worktree, " +
+			"and leave each file as written. These plans are saved:\n")
+	}
+
+	for _, id := range b.Plans {
+		fmt.Fprintf(&w, "- %s: %s\n", id, env.Storage.Plan(id))
+	}
+
+	if len(b.Unplanned) > 0 {
+		fmt.Fprintf(&w, "Members with no plan of their own, to plan first, each in its own file %s: %s.\n",
+			env.Storage.Plan("<ID>"), strings.Join(b.Unplanned, ", "))
+	}
+
+	return w.String()
+}
+
 // StepsFor is the steps the preamble loads for this call.
 func StepsFor(ctx context.Context, env Env, a Args) []string {
 	switch env.Skill {
@@ -304,7 +366,7 @@ func shipSteps(ctx context.Context, env Env, a Args) []string {
 		steps = nil
 	case a.freeText():
 		steps = []string{"capture", "fetch", "investigate", "plan"}
-	case len(ids) > 0 && env.PlanExists != nil && env.PlanExists(cmpOr(a.Lead, ids[0])):
+	case len(ids) > 0 && env.Storage.BundlePlans(members(a, ids)).Planned():
 		steps = []string{"fetch"}
 	default:
 		steps = []string{"fetch", "investigate", "plan"}
@@ -518,6 +580,22 @@ func failedPhase(env Env) string {
 
 // headerID is the id in the `# <ID>: <title>` line `f10 task read` opens
 // with, else "".
+// headerIDs is every `# <ID>: <title>` line's id, in order: a bundle's read
+// prints one per member, so a rider typed as a number or a url finds its plan.
+func headerIDs(out string) []string {
+	var ids []string
+
+	for line := range strings.SplitSeq(out, "\n") {
+		if rest, ok := strings.CutPrefix(line, "# "); ok {
+			if id, _, found := strings.Cut(rest, ":"); found && taskid.IsWord(id) {
+				ids = append(ids, id)
+			}
+		}
+	}
+
+	return ids
+}
+
 func headerID(out string) string {
 	for line := range strings.SplitSeq(out, "\n") {
 		if rest, ok := strings.CutPrefix(line, "# "); ok {

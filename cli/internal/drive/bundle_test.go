@@ -7,6 +7,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/runplan"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -53,5 +54,37 @@ func TestSkillPromptForABundle(t *testing.T) {
 		if got := skillPrompt(skill, "GH-1+GH-2", nil, runplan.ShipFlow{}, false); got != want {
 			t.Errorf("skillPrompt(%s) = %q, want %q", skill, got, want)
 		}
+	}
+}
+
+// A bundle planned member by member counts as planned once every member has
+// a plan, unless the lead's plan covers the riders. A --plan dependent waits
+// on the same rule.
+func TestBundlePlannedMemberByMember(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		plans map[string]string
+		want  bool
+	}{
+		{name: "lead alone, no Bundle: line", plans: map[string]string{"GH-1": "# one\n"}, want: false},
+		{name: "every member planned", plans: map[string]string{"GH-1": "# one\n", "GH-2": "# two\n"}, want: true},
+		{name: "lead plan covers the riders", plans: map[string]string{"GH-1": "# one\n\nBundle: GH-1+GH-2\n"}, want: true},
+		{name: "no plan", want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in := &DriveInput{Storage: storage.Root(t.TempDir())}
+			for id, body := range tc.plans {
+				testkit.WriteFile(t, in.Storage.Plan(id), body)
+			}
+
+			if got := in.planned(testkit.Bundle12, in.Storage.Plan("GH-1")); got != tc.want {
+				t.Errorf("planned = %v, want %v", got, tc.want)
+			}
+
+			b := &DriveRun{Task: DriveTask{Ref: testkit.Bundle12}}
+			if got := in.standing(b).Planned; got != tc.want {
+				t.Errorf("standing planned = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

@@ -1563,7 +1563,7 @@ func TestDrivePositionCountsTheWorktreesPlan(t *testing.T) {
 			pos, err := fx.in.position(
 				t.Context(),
 				start.OpenedTask{Branch: "GH-1", Path: "/code/repo.GH-1", Plan: tc.plan},
-				tc.chain,
+				tc.chain, tc.plan != "",
 			)
 			if err != nil || pos != tc.want {
 				t.Errorf("position = %d, %v; want %d", pos, err, tc.want)
@@ -1596,7 +1596,7 @@ func TestDrivePositionIgnoresARunAtANewBranch(t *testing.T) {
 			o := start.OpenedTask{Branch: "GH-1", Path: "/code/repo.GH-1", Plan: tc.plan, NewBranch: tc.newBranch}
 			o.Fresh = tc.plan != ""
 
-			pos, err := fx.in.position(t.Context(), o, chain)
+			pos, err := fx.in.position(t.Context(), o, chain, tc.plan != "")
 			if err != nil || pos != tc.want {
 				t.Errorf("position = %d, %v; want %d", pos, err, tc.want)
 			}

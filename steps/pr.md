@@ -56,7 +56,7 @@ Any commit this step makes follows `conventions/context.md` → Commits, with `-
      A skill adapter opens and refreshes the PR itself, so its draft carries them in that shape.
    - On a host that closes issues on merge, the body carries one line per member, each on a line of its own.
      The lead and each rider the PR delivers get `Closes #12`.
-     A rider the PR delivers only in part gets `Part of #12`, judged against that rider's criteria in the plan's `## Riders` section.
+     A rider the PR delivers only in part gets `Part of #12`, judged against that rider's criteria in the plan's `## Riders` section, or in the rider's own plan when it has one.
      A batch's or the watcher's finish follows these lines unasked: a rider under `Closes` closes on merge, and one under `Part of` stays open.
      An interactive `f10 finish` offers the same choice as its default and asks for it with `--close` (exit 7 without it).
    - **A regression.** When the plan has a `Regression of:` line, the body carries one line saying the same for a reader.

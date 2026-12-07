@@ -273,3 +273,38 @@ func TestCloseAgain(t *testing.T) {
 		t.Errorf("closeAgain touched another issue: %q", got)
 	}
 }
+
+// A rider planned on its own has its plan archived with the lead's when the
+// merge closes it. A rider left open keeps its plan, since its work did not land.
+func TestFinishArchivesAClosedRidersPlan(t *testing.T) {
+	for name, tc := range map[string]struct {
+		close []string
+		live  bool
+	}{
+		"closed":    {close: []string{"GH-2"}},
+		"left open": {close: []string{}, live: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fx := newFinishFixture(t)
+			fx.openPR()
+			fx.in.Task, fx.in.Close, fx.in.HostCloses = testkit.Bundle12, tc.close, true
+			fx.f.Script("gh pr view GH-1 --json body", `{"body":"Closes #1\nCloses #2"}`)
+			fx.f.Absent = append(fx.f.Absent, "gh pr edit GH-1 --body-file ")
+			testkit.WritePlan(t, fx.in.Storage.Plan("GH-1"))
+			testkit.WritePlan(t, fx.in.Storage.Plan("GH-2"))
+
+			out, err := fx.run(t)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got := fx.in.Storage.PlanLive("GH-2"); got != tc.live {
+				t.Errorf("rider plan live = %v, want %v:\n%s", got, tc.live, out)
+			}
+
+			if !tc.live && !strings.Contains(out, "plan GH-2") {
+				t.Errorf("report lacks the rider's archived plan:\n%s", out)
+			}
+		})
+	}
+}

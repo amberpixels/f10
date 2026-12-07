@@ -33,6 +33,8 @@ var machineRead = map[string]string{
 	"internal/command/task/taskreport.go":    `"%s: %v: no subtasks to list"`, // a warning on stderr
 	"internal/launch/closed.go":              `" %s is closed."`,              // a discussion prompt, read by the agent
 	"internal/command/refs/refs.go":          `"%s:%d: %s is not linked\n"`,   // refs check, a linter's line
+	"internal/command/task/plan.go":          `"=== plan %s: %s ===`,          // a bundle's plans, read by the judge and implement
+	"internal/preamble/preamble.go":          `"- %s: %s\n"`,                  // a bundle's plans, read by ship
 }
 
 // commandSources are the non-test files of the command tree: cmd/f10 and

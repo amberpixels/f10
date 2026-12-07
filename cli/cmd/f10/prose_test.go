@@ -29,6 +29,9 @@ var (
 // name no command.
 var allowNotCommand = map[string]string{
 	"steps/review-ci.md: f10 never performs it": "prose: what a manual pick name means",
+	"skills/plan/SKILL.md: f10 plans":           "the preamble's section heading for a bundle's plans",
+	"skills/ship/SKILL.md: f10 plans":           "the preamble's section heading for a bundle's plans",
+	"steps/plan.md: f10 plans":                  "the preamble's section heading for a bundle's plans",
 }
 
 // hostCLIAllowlist is every raw gh or glab call the prose may make, keyed
