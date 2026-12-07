@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -1045,6 +1044,6 @@ func (s *runService) afterStart(
 		}
 	}
 
-	finish.SweepIfDue(ctx, warn, filepath.Join(t.Layout.StorageRoot.Path(), finish.JanitorStamp), time.Now(),
+	finish.SweepIfDue(ctx, warn, t.Layout.StorageRoot.JanitorStamp(), time.Now(),
 		func(ctx context.Context) ([]string, error) { return finish.Janitor(ctx, finish.JanitorFor(t)) })
 }

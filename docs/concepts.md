@@ -231,6 +231,7 @@ An idea with no task files its verdicts under a slug of the idea.
 ### Spike report
 
 The spike report is `<storage root>/spikes/<TASK-ID>.md`, what a spike's run ships.
+`f10 spike save` writes it and creates `spikes/` on first use, so a project that never runs a spike has no such dir.
 It holds the question, the answer, its evidence, the recommendation and the follow-up tasks.
 
 ### Audit report
@@ -339,3 +340,8 @@ Storage is where the plans, findings and other files live.
 `out-of-tree` is `~/.f10/<project>/`, which holds the instructions *and* the plans for every worktree.
 It puts nothing inside the project directory.
 f10 uses it when the repo has no `.f10/instructions/`.
+
+The root's `state/` holds f10's own bookkeeping: the batch records and task leases, the janitor's stamp, a deferred pull, the watcher's last reports and the files tracker's lock.
+f10 writes and rebuilds these files, and the user never edits them.
+A root from an older release has them at its top level, and the first f10 command that reads the root moves them into `state/`.
+An entry an older binary still holds a lock on stays where it is until that lock is released, so both binaries keep locking the same file.

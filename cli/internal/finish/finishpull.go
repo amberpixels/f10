@@ -11,6 +11,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
 // mainPullKey is the lease every finish pulling the main checkout takes, so
@@ -39,7 +40,7 @@ func pullMain(ctx context.Context, root, main, def, sha string) (string, bool) {
 		return note + "; nothing records the retry here, so pull it by hand", true
 	}
 
-	if err := os.WriteFile(filepath.Join(root, PendingPullFile), []byte(def+" "+sha+"\n"), 0o600); err != nil {
+	if err := writePendingPull(storage.Root(root).PendingPull(), def, sha); err != nil {
 		note += fmt.Sprintf("; recording the retry failed (%v), so pull it by hand", err)
 	}
 
@@ -106,17 +107,16 @@ func deferredPullNote(err error, main, def string) string {
 	}
 }
 
-// PendingPullFile, in the storage root every checkout shares, records a
-// deferred pull as "<default branch> <merge sha>". Only the newest sha
-// matters, since origin's branch holds every earlier merge too.
-const PendingPullFile = "pending-pull"
-
+// ReadPendingPull reads the pending pull, which records a deferred pull as
+// "<default branch> <merge sha>" in the storage root every checkout shares.
+// Only the newest sha matters, since origin's branch holds every earlier
+// merge too.
 func ReadPendingPull(root string) (string, string) {
 	if root == "" {
 		return "", ""
 	}
 
-	b, err := os.ReadFile(filepath.Join(root, PendingPullFile))
+	b, err := os.ReadFile(storage.Root(root).PendingPull())
 	if err != nil {
 		return "", ""
 	}
@@ -134,7 +134,7 @@ func clearPendingPull(ctx context.Context, root, main, def string) {
 	}
 
 	if in, err := gitx.IsAncestor(ctx, main, sha, def); err == nil && in {
-		_ = os.Remove(filepath.Join(root, PendingPullFile)) // a retry that finds it gone has nothing to do
+		_ = os.Remove(storage.Root(root).PendingPull()) // a retry that finds it gone has nothing to do
 	}
 }
 
@@ -152,4 +152,12 @@ func RetryPendingPull(ctx context.Context, root, main string) (string, bool) {
 	}
 
 	return "pulled " + def + " up to " + gitx.ShortSHA(sha) + ", which a finish had deferred", false
+}
+
+func writePendingPull(path, def, sha string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		return err
+	}
+
+	return os.WriteFile(path, []byte(def+" "+sha+"\n"), 0o600)
 }

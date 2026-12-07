@@ -9,10 +9,12 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
 func TestJanitorDue(t *testing.T) {
-	stamp := filepath.Join(t.TempDir(), JanitorStamp)
+	stamp := filepath.Join(t.TempDir(), "janitor.stamp")
 	now := time.Now()
 
 	if !janitorDue(stamp, now) {
@@ -35,7 +37,7 @@ func TestJanitorDue(t *testing.T) {
 // After start or finish, a fresh stamp skips the janitor; a due one runs it, and its
 // failure is a warning with the stamp moved, never an error.
 func TestSweepIfDue(t *testing.T) {
-	stamp := filepath.Join(t.TempDir(), "f10", JanitorStamp)
+	stamp := storage.Root(filepath.Join(t.TempDir(), "f10")).JanitorStamp()
 	now := time.Now()
 
 	var runs int

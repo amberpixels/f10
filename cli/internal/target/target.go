@@ -155,6 +155,8 @@ func For(ctx context.Context, cmd *cli.Command) (*Target, error) {
 
 func At(ctx context.Context, dir string, scoped bool, cmdName string) (*Target, error) {
 	lay := layout.Locate(ctx, dir)
+	migrateState(lay.StorageRoot)
+
 	pb := probe.Run(ctx, lay)
 	// no home to read is no user layer, not a failed command
 	userDir, _ := storage.UserFilesDir()
@@ -267,4 +269,23 @@ func (t *Target) LoreRoot() string {
 	}
 
 	return t.Layout.StorageRoot.Lore()
+}
+
+// migrateOnce keeps a process that resolves several targets to one pass.
+var migrateOnce sync.Map
+
+// migrateState moves a root's legacy state files into state/ the first time
+// this process resolves it; a root whose files stay behind only warns.
+func migrateState(root storage.Root) {
+	if root == "" {
+		return
+	}
+
+	if _, done := migrateOnce.LoadOrStore(root, true); done {
+		return
+	}
+
+	for _, w := range root.MigrateState() {
+		fmt.Fprintln(os.Stderr, "f10: warning:", w)
+	}
 }

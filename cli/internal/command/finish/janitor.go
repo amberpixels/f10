@@ -3,7 +3,6 @@ package finish
 import (
 	"context"
 	"fmt"
-	"path/filepath"
 	"time"
 
 	"github.com/urfave/cli/v3"
@@ -35,7 +34,7 @@ func runJanitor(ctx context.Context, cmd *cli.Command) error {
 
 	if !in.Dry {
 		if err := finish.TouchStamp(
-			filepath.Join(t.Layout.StorageRoot.Path(), finish.JanitorStamp),
+			t.Layout.StorageRoot.JanitorStamp(),
 			time.Now(),
 		); err != nil {
 			return err

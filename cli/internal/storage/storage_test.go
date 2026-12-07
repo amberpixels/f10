@@ -58,8 +58,8 @@ func TestUserDirEnvMovesTheRoot(t *testing.T) {
 	}
 }
 
-// Every dir a method names for a task file is granted to the agent, so a
-// new one cannot land in one place and not the other.
+// Every dir a method names for a task file the agent writes is granted to
+// it, so a new one cannot land in one place and not the other.
 func TestTaskFileDirsCoverMethods(t *testing.T) {
 	t.Parallel()
 
@@ -67,21 +67,22 @@ func TestTaskFileDirsCoverMethods(t *testing.T) {
 	granted := root.TaskFileDirs()
 
 	for _, dir := range []string{
-		root.Plans(), filepath.Dir(root.Reviews("x")), filepath.Dir(root.Verdicts("x")), root.Spikes(),
+		root.Plans(), filepath.Dir(root.Reviews("x")), filepath.Dir(root.Verdicts("x")),
 		root.Handoffs(), root.Lore(), filepath.Dir(root.Images("x")), filepath.Dir(root.Demo("x")), root.join("audits"),
-		root.Explains(), root.Tasks(),
+		root.Explains(),
 	} {
 		if !slices.Contains(granted, dir) {
 			t.Errorf("%s is not granted to the agent", dir)
 		}
 	}
 
-	if len(granted) != 11 {
-		t.Errorf("TaskFileDirs = %v, want the eleven task-file dirs", granted)
+	if len(granted) != 9 {
+		t.Errorf("TaskFileDirs = %v, want the nine task-file dirs", granted)
 	}
 
+	// only f10 writes these, creating each on first use
 	for _, d := range granted {
-		if d == root.Instructions() || d == root.Driver() {
+		if slices.Contains([]string{root.Instructions(), root.Driver(), root.Spikes(), root.Tasks(), root.State()}, d) {
 			t.Errorf("%s is granted to the agent", d)
 		}
 	}

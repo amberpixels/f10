@@ -18,7 +18,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/fsx"
 )
 
-// A Record is one drive, kept at <storage root>/drives/<n>.yaml: what it
+// A Record is one drive, kept at <storage root>/state/batches/<n>.yaml: what it
 // was started with, the answers given, and how each task ended.
 type Record struct {
 	Number    int        `yaml:"number"`
@@ -130,13 +130,13 @@ func (r *Record) Key() string { return Key(r.Args) }
 func Path(root string, n int) string { return recordPath(root, n) }
 
 func recordPath(root string, n int) string {
-	return filepath.Join(root, Dir, strconv.Itoa(n)+".yaml")
+	return filepath.Join(batchesDir(root), strconv.Itoa(n)+".yaml")
 }
 
 // Create writes rec as the next numbered record, setting its number. The
 // file is created exclusively, so two drives started at once get two.
 func Create(root string, rec *Record) error {
-	dir := filepath.Join(root, Dir)
+	dir := batchesDir(root)
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return fmt.Errorf("batch record: %w", err)
 	}
@@ -287,7 +287,7 @@ func List(root string) ([]*Record, error) {
 
 // numbers are the records' numbers, ascending.
 func numbers(root string) ([]int, error) {
-	entries, err := os.ReadDir(filepath.Join(root, Dir))
+	entries, err := os.ReadDir(batchesDir(root))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}

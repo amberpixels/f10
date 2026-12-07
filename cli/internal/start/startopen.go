@@ -41,6 +41,7 @@ type StartInput struct {
 	After    string                                // task id whose branch is the base and whose plan is the contract, or ""
 	Base     string                                // branch whose ref is the base, or ""
 	Storage  storage.Root                          // the storage root every checkout shares
+	TasksDir string                                // the files tracker's task dir, granted beside the task files; "" for none
 	Title    func(context.Context) (string, error) // the task's title, for the default branch's slug; nil when nothing answers
 	Notes    []string                              // notes settled before the flow, printed beneath the report
 	// Profile is what the agent starts on, resolved; profileFlagged says a
@@ -500,7 +501,7 @@ func prepareLaunch(
 	// the agent reads the plan in place: only a prompted agent is told of it
 	o.Plan = planIf(in.Storage.Plan(in.Task.ID))
 
-	if err := makeStorageDirs(in.Storage); err != nil {
+	if err := makeStorageDirs(in.Storage, in.TasksDir); err != nil {
 		return profile, nil, err
 	}
 
@@ -519,7 +520,7 @@ func prepareLaunch(
 	o.launch = &pendingLaunch{
 		agent:   agent,
 		profile: profile,
-		args:    LaunchArgs(profile, in.Storage, path, in.Driven),
+		args:    LaunchArgs(profile, in.Storage, path, in.Driven, in.TasksDir),
 		waiting: shellWait(in.Progress, ws.Slot),
 	}
 	o.Fresh = true

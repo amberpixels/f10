@@ -89,6 +89,7 @@ type driveConfig struct {
 	// keeps the run's
 	Paced    func(fl runplan.ShipFlow, pace string) (runplan.ShipFlow, error)
 	Storage  storage.Root     // the same root, for task files: plans, findings, verdicts
+	TasksDir string           // the files tracker's task dir an agent is granted; "" for none
 	Settings string           // claude's settings file, which names the model a bad --model falls back to
 	Layers   runplan.AgentMap // the user's and the project's agents map; nil for none
 	StateDir string

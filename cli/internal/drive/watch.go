@@ -44,9 +44,6 @@ import (
 // keep the task moving.
 const watchStallGrace = 10 * time.Minute
 
-// watchFile records what each pass last reported, so a fact is told once.
-const watchFile = "watch.yaml"
-
 // What a pass reports about a task.
 const (
 	watchMerged   = "merged"   // its request merged on the host
@@ -1199,7 +1196,7 @@ func adoptLegacy(store map[string]watchReport, tasks []WatchedTask) {
 func LoadWatchStore(root string) (map[string]watchReport, error) {
 	store := map[string]watchReport{}
 
-	raw, err := os.ReadFile(filepath.Join(root, watchFile))
+	raw, err := os.ReadFile(storage.Root(root).WatchFile())
 	if errors.Is(err, os.ErrNotExist) {
 		return store, nil
 	}
@@ -1209,7 +1206,7 @@ func LoadWatchStore(root string) (map[string]watchReport, error) {
 	}
 
 	if err := yaml.Unmarshal(raw, &store); err != nil {
-		return nil, fmt.Errorf("watch: %s: %w", watchFile, err)
+		return nil, fmt.Errorf("watch: %s: %w", storage.Root(root).WatchFile(), err)
 	}
 
 	// a store written before reports were keyed by branch names no task, and
@@ -1230,11 +1227,12 @@ func saveWatchStore(root string, store map[string]watchReport) error {
 		return fmt.Errorf("watch: %w", err)
 	}
 
-	if err := os.MkdirAll(root, 0o750); err != nil {
+	path := storage.Root(root).WatchFile()
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return fmt.Errorf("watch: %w", err)
 	}
 
-	if err := os.WriteFile(filepath.Join(root, watchFile), raw, 0o600); err != nil {
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
 		return fmt.Errorf("watch: %w", err)
 	}
 

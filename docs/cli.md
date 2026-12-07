@@ -64,6 +64,7 @@ f10 task update [id] [--status s] [--priority p] [--label l]... [--assignee a] [
 f10 task retitle [id | --all] [--dry-run]   # write tracker.title onto the host's issue titles
 f10 plan read [id]       # the plan saved for that task
 f10 plan open [id]       # in your editor (--link writes the path, a file:// link on a terminal)
+f10 spike save [id] < report.md   # write the spike report to <storage root>/spikes/<ID>.md (a bundle's lead), creating spikes/ on first use; prints the path
 f10 demo open [id]       # the demo report, in the browser: the local page, else the published url in report.url (--link writes it)
 f10 pr open [n | id]     # the PR or MR: a number is one, a task id its open one, else its last; none, their list; gh or glab decided by the remote (--link, --print as for task)
 f10 pr base [PR | id] [--origin]      # the base: the open PR's target, else the recorded stacked base, else the default branch
@@ -267,6 +268,8 @@ What the start does, case by case:
   `--plan` ends at once, saying the plan exists and that `/f10:plan <id>` in the task's pane plans it again.
   `--discuss` names the plan's path.
 - the agent is started with an `--add-dir` for each dir of the storage root an agent writes to: the task-file dirs and `audits`, created if missing.
+  `tasks/` is added only for a files tracker whose dir is the storage root's `tasks/`, so no other project gets that dir.
+  `spikes/` is never added, because `f10 spike save` writes the spike report and creates the dir on first use.
   This happens whenever that root lies outside the worktree, so its writes there ask no permission.
   `instructions/` and `driver/` are left out, so a worktree's agent cannot change what every checkout loads.
 - `--after <id>` bases the branch on that task's existing branch, local or on origin, and records the dependency on the new branch in local git config (`branch.<name>.f10-after`, the task; `branch.<name>.f10-after-branch`, its branch), so it never leaves the machine.
@@ -642,7 +645,7 @@ There finish merges as usual, brings the default branch up to the merge, switche
    A stale origin ref in the way is settled by `git -C <main> remote prune origin`.
    The other causes it names are a ref lock, a busy pull, or git's own error.
    Finish never rebases or resets the default branch.
-   The deferred pull is recorded in `<storage root>/pending-pull`.
+   The deferred pull is recorded in `<storage root>/state/pending-pull`.
    A later finish retries it until the merge commit is in the default branch.
    So does each tick of a batch that ran a finish, and each pass of the watcher under `watch: finish`.
    A pending pull keeps the project watched until it lands.
@@ -731,7 +734,7 @@ A step failing keeps that branch, with a line, and the run goes on to the next.
 
 The output is one line per removal and per branch kept for a reason worth knowing; a branch whose request is still open is kept without one.
 `nothing to clear` when nothing was.
-The last run is the mtime of `janitor.stamp` in the shared storage root (main's `.f10/`, or the out-of-tree root).
+The last run is the mtime of `state/janitor.stamp` in the shared storage root (main's `.f10/`, or the out-of-tree root).
 The stamp moves before the run, so starts in quick succession run it once; `--dry-run` leaves it alone.
 Finish runs it before any workspace closes, since closing its own workspace ends the process; its lines go to stderr, as start's do.
 A batch opens and finishes its tasks without the start and finish commands, so it never runs the janitor.
@@ -992,7 +995,7 @@ The words around a batch (entry, bundle, base, stack, chain, level, proposal) ar
 
 **The record.**
 Every batch writes its record under the storage root and prints `batch <n>` first.
-The record's path is `<storage root>/drives/<n>.yaml`: the directory keeps the name it had before a batch was called one.
+The record's path is `<storage root>/state/batches/<n>.yaml`.
 The record holds the command line without `--answer`, `--every`, `--parallel`, `--resume` and `--foreground`.
 It holds the tasks with their `:profile`, the flow, the run-wide profile and the cap (`parallel`).
 It holds the answers given and not yet taken, and each answer taken with its task, skill, text and time.
@@ -1006,7 +1009,7 @@ The branch's `f10-drive` and `f10-flow` keys stay what position and flow are rea
 The record keeps what a branch cannot.
 
 **The lease.**
-Before anything opens, the batch takes an exclusive, non-blocking `flock` on `<storage root>/drives/locks/<id>.lock` for every task not already finished, its pid and batch number written into it, and one for itself (`drive-<n>.lock`, another stored name).
+Before anything opens, the batch takes an exclusive, non-blocking `flock` on `<storage root>/state/batches/locks/<id>.lock` for every task not already finished, its pid and batch number written into it, and one for itself (`drive-<n>.lock`, another stored name).
 The key is the task's lead id, so two attempts at one task share it.
 A task whose lease another process holds ends at once with the row `owned by batch 3 (pid 4242)` (or `owned by f10 finish (pid …)`, `owned by the f10 watcher (pid …)`), and its dependents halt with it.
 A task's lease is released when the task ends, so a halted task can be finished by hand while the batch runs on; the kernel releases every lease when the batch's process ends, however it ends.
@@ -1519,7 +1522,7 @@ Owning is the task's lease (**Batches**): a task a batch or a finish holds is ne
   - **catchup**, **left** and **behind**, under `watch_catchup: on` only. When any undriven task has an open PR and an idle agent, or a catchup in flight, the pass fetches origin once. It reads what each such branch targets as the catchup step does: the branch it was started after, else the default branch. It cross-checks that against the PR's base. A target that moved past a branch whose tip is origin's is caught up only when the move matters to the branch, because a catchup's push restarts the PR's CI. It matters in three cases. The branch conflicts with the target, checked by an in-memory `git merge-tree`, which touches neither the worktree nor the index. A catchup is already owed: an `f10-landed` or `f10-base-moved` mark is on the branch, or a failed catchup is on record. The host will not merge the PR while it is behind: GitHub's `mergeStateStatus: BEHIND` under a require-up-to-date branch protection, or GitLab's `need_rebase` under a fast-forward merge method. **left** is any other behind PR. It merges into its target clean, so it is left alone and told once per pushed head. Another clean move of the target is silent, and a leave after a catchup is told again. A branch that needs a catchup, with an idle agent and a clean tree, is marked with the batch's marks, `f10-landed` or `f10-base-moved`. A mark already there, left by a finish, a ship guard or a failed catchup, is set again. The branch is then integrated by the same engine the batch uses, under the task's lease. The agent is then prompted with a driven catchup for what is left: the conflicts git stopped on, then verify. The watcher always leaves verify to the agent, so a pass stays short. A prompt that cannot go out puts the branch back where it was. A later pass reads the end from git. The end is clean when the mark is gone, no merge or rebase is open and the target is held. There must also be no conflict marker and a clean tree. The pass then pushes the branch under the lease, plain after a merge and `--force-with-lease` after a rebase. The push is against the origin tip the catchup started from. So a commit pushed to the PR meanwhile is never overwritten, and such a catchup is told once as not pushed. One that did not end clean is told with `/f10:catchup` to run in the worktree, and the branch is left as it is. It is sent again only once its fingerprint moves: the target, or what the branch conflicts on. **behind** is a PR the watcher will not catch up. It has no agent in its workspace, was retargeted to a branch the task was not started on, or has a tip that is not origin's. A working agent or a dirty tree waits for a later pass. So does an idle agent whose last turn launched background work, for up to 30 minutes from the launch. No catchup is sent to it then. During that wait, a catchup in flight that did not end clean is not failed, while one git shows clean is still pushed. A task a batch holds, or one handed back, is never touched.
 
   A pass lists only this checkout's branches, so it asks the network nothing before the host, except the one fetch `watch_catchup: on` needs. An agent whose status cannot be read (no listing from Herdr) is never finished. A host that does not answer for a task's PR leaves the task out of the pass, and the pass says so in one line naming the error and the tasks left out, every pass until the host answers; `f10 watch` shows it under `host`.
-  Each fact is told once: `watch.yaml` in the storage root keeps the last report per task and every fact told for it (the PR's state, the run's update time), so a fact is never repeated, even after another, and a newer one is told. Under `watch: finish` the janitor then runs if it is due; under `report` it never runs from a pass, since it deletes branches.
+  Each fact is told once: `state/watch.yaml` in the storage root keeps the last report per task and every fact told for it (the PR's state, the run's update time), so a fact is never repeated, even after another, and a newer one is told. Under `watch: finish` the janitor then runs if it is due; under `report` it never runs from a pass, since it deletes branches.
   A pass exits 7 when nothing is left to watch, which drops the project from the daemon's list.
 - **Telling.** A pass reports through its own output, one line per report, into the project's watch log. `f10 watch` prints the last report per task. Each report is also recorded once, when first told, as a `watch_reported` ledger row, which `WatchEvents` streams. The host trouble a pass repeats every pass is recorded only when it starts.
 - **Handing a task back.** `f10 watch off <id>` sets `branch.<branch>.f10-watch` to `false`: no pass reports on the task, finishes it or catches it up. A mark git cannot read (a lock, a broken config) counts as handed back for that pass, with a line naming the branch and the error. `f10 watch on <id>` removes it. `f10 start` on a merged or closed PR sets the same mark on the branch it creates, since the PR landed before the branch existed. Typing in the task's own pane needs nothing: a working agent is never stalled.

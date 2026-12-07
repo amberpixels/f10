@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
@@ -94,5 +95,60 @@ func TestLaunchArgsMarksADrive(t *testing.T) {
 	plain := LaunchArgs(agentctl.Profile{}, root, "/code/repo.GH-1", false)
 	if strings.Contains(strings.Join(plain, " "), "--settings") {
 		t.Errorf("undriven = %q, want no mark", plain)
+	}
+}
+
+// Only a files tracker at the storage root's tasks/ gets that dir granted
+// and created; spikes/ is never granted, because f10 spike save writes it.
+func TestFilesTasksDirGatesTheGrant(t *testing.T) {
+	root := storage.Root(filepath.Join(t.TempDir(), ".f10"))
+
+	cases := []struct {
+		name string
+		eff  *facts.Effective
+		want string
+	}{
+		{"files at the root", &facts.Effective{TrackerKind: facts.TrackerFiles, TasksDir: root.Tasks()}, root.Tasks()},
+		{"files elsewhere", &facts.Effective{TrackerKind: facts.TrackerFiles, TasksDir: "/code/repo/tasks"}, ""},
+		{"github", &facts.Effective{TrackerKind: "github", TasksDir: root.Tasks()}, ""},
+		{"none", nil, ""},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := FilesTasksDir(c.eff, root); got != c.want {
+				t.Fatalf("FilesTasksDir = %q, want %q", got, c.want)
+			}
+		})
+	}
+
+	worktree := filepath.Join(t.TempDir(), "repo.GH-1")
+
+	files := strings.Join(LaunchArgs(agentctl.Profile{}, root, worktree, true, root.Tasks()), " ")
+	if !strings.Contains(files, "--add-dir "+root.Tasks()) {
+		t.Errorf("files tracker args = %q, want tasks/ granted", files)
+	}
+
+	other := strings.Join(LaunchArgs(agentctl.Profile{}, root, worktree, true, ""), " ")
+	if strings.Contains(other, root.Tasks()) || strings.Contains(other, root.Spikes()) {
+		t.Errorf("github tracker args = %q, want neither tasks/ nor spikes/", other)
+	}
+
+	if err := makeStorageDirs(root, ""); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, d := range []string{root.Tasks(), root.Spikes()} {
+		if _, err := os.Stat(d); err == nil {
+			t.Errorf("%s was created for a project that does not use it", d)
+		}
+	}
+
+	if err := makeStorageDirs(root, root.Tasks()); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := os.Stat(root.Tasks()); err != nil {
+		t.Errorf("tasks/ was not created for a files tracker: %v", err)
 	}
 }
