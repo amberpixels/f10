@@ -174,8 +174,8 @@ A step's prose is cut sentence by sentence, and a cut is kept only when the eval
 
 **Label each paragraph** before cutting, because the label decides what may go:
 
-- **Contract** is what the binary, a later step or another file parses: a header field, a file path, a summary shape. It stays word for word, because nothing can infer f10's contract.
-- **Criteria** is what counts as a result: the categories, a cap, a threshold, a definition. It stays, because the model follows criteria literally.
+- **Contract** is what the binary, a later step or another file parses, such as a header field or a file path. It stays word for word, because nothing can infer f10's contract.
+- **Criteria** is what counts as a result, such as the categories, a cap or a threshold. It stays, because the model follows criteria literally.
 - **Procedure** is how-to the model already does unprompted, such as "read the code again". It may go.
 
 Each paragraph is also **measured** or **unmeasured**.
@@ -183,7 +183,8 @@ It is measured when a scenario's checks exercise it, which the fixture decides: 
 An unmeasured paragraph loses only repetition, because no run could show what the loss of a rule costs.
 
 **Repetition** goes only when the surviving copy loads in the same call.
-Print the step's load (`f10-load-project.sh <step> ...`) and grep it for the rule before the cut, because a copy in `docs/` or in a step loaded elsewhere is not one the model reads.
+Before the cut, print the step's load (`f10-load-project.sh <step> ...`) and grep it for the rule.
+A copy in `docs/` or in a step loaded elsewhere does not count, because the model never reads it.
 This rule applies to every label, so a contract or criteria sentence may go when its copy loads in the same call, and the copy that stays keeps its words.
 
 **A sentence a bug fix added** stays unless the rule is now enforced elsewhere.
@@ -193,18 +194,23 @@ A rule worth moving into the binary as a check is listed for its own task, not m
 **Measure** with the steps in **Comparing**, on each model the step runs on, five runs per side.
 The cut holds when compare marks neither `planted found` nor `planted outside` (or the scenario's equivalent rows) `worse`, and the check rows lose no more than compare's threshold.
 The cut also fails when a mean moves the wrong way by 0.4 or more, two runs' worth across five, even with no row marked.
-The overlap rule alone has little power on counts from 0 to 4: a baseline of 4.0 [4-4] against 3.4 [3-4] overlaps and is not marked, yet it is lost recall.
+The overlap rule alone has little power on counts from 0 to 4.
+A baseline of 4.0 [4-4] against 3.4 [3-4] overlaps and is not marked, yet it is lost recall.
 The mean check misfires on a model whose runs spread wide, because noise alone moves a five-run mean by 0.4 often.
-So on a model whose baseline range spans three values or more, such as Sonnet's 1 to 3, a mean-check fail runs a second variant set, and the cut fails only when that set misses too.
+So a mean-check fail on such a model runs a second variant set, and the cut fails only when that set misses too.
+A model spreads wide here when its baseline range spans three values or more, as Sonnet's 1 to 3 did.
 Turns, tool calls and cost are reported, never gating.
 
-**A cut that fails** is split by label (procedure deletions, repetition deletions, reason trims), and each part runs again on the model that failed.
+**A cut that fails** is split by label into procedure deletions, repetition deletions and reason trims.
+Each part runs again on the model that failed.
 Keep the parts that hold, and stop after one split round, because each round costs ten runs.
 
 What the pilot on `steps/review-local.md` showed:
 
-- **Most of a reviewer brief is contract and criteria.** One sentence was procedure and two were repetition, so the cut was 35 of 932 words, 19 of them in measured paragraphs.
-- **Coverage limits the cut more than the labels do.** About half of the brief (depth, the CI review join, lore, project categories, round two) is unmeasured by `review-planted`, so it keeps its words until a scenario exercises it.
+- **Most of a reviewer brief is contract and criteria.** One sentence was procedure and two were repetition.
+  So the cut was 35 of 932 words, and 19 of them were in measured paragraphs.
+- **Coverage limits the cut more than the labels do.** `review-planted` leaves about half of the brief unmeasured: depth, the CI review join, lore, project categories and round two.
+  That half keeps its words until a scenario exercises it.
   A step with no scenario is left alone.
 - **Every sentence checked came from a feature or a rewrite, not a bug fix**, but finding that took the old path, because the split commit hid every origin.
 - **Sonnet's spread is wider than a small cut's effect.** Across ten Sonnet runs `planted found` ranged from 1 to 4, while Opus sat at 3 or 4.
