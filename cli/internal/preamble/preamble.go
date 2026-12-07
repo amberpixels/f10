@@ -92,6 +92,9 @@ type Args struct {
 	// Lead is the lead task's id as `f10 task read` printed it, so a number
 	// or a url subject still finds its saved plan
 	Lead string
+	// Read is every member's id as the task read printed it, lead first;
+	// nil when the read did not name each member once
+	Read []string
 }
 
 // ParseArgs reads the argument up to a chained `&&`; --driven counts anywhere,
@@ -229,6 +232,9 @@ func Build(ctx context.Context, env Env) string {
 		switch {
 		case err == nil && code == 0:
 			a.Lead = headerID(out)
+			if read := headerIDs(out); len(read) == len(ids) {
+				a.Read = read
+			}
 			if url := firstURL(out); url != "" {
 				_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "task", cmpOr(a.Lead, ids[0]), url)
 			}
@@ -283,6 +289,10 @@ func markConventions(env Env) {
 // members is the bundle's ids as plans are named, the lead as the task read
 // printed it, so a number or a url subject still finds its saved plan.
 func members(a Args, ids []string) []string {
+	if len(a.Read) == len(ids) {
+		return a.Read
+	}
+
 	out := make([]string, len(ids))
 	for i, id := range ids {
 		out[i] = strings.ToUpper(id)
@@ -304,28 +314,23 @@ func bundlePlans(env Env, a Args, ids []string) string {
 
 	var w strings.Builder
 
-	w.WriteString("=== f10 plans (bundle) ===\n")
-
-	lead := b.Plans[0]
+	w.WriteString("=== f10 plans (bundle) ===\n" +
+		"The members were planned one by one, so no plan covers the whole bundle. ")
 
 	if env.Skill == "plan" {
-		fmt.Fprintf(&w, "%s has a plan of its own, which covers only %s: leave it as it is.\n", lead, lead)
-		fmt.Fprintf(&w, "Plan only these riders, each in its own file %s: %s.\n",
-			env.Storage.Plan("<RIDER>"), strings.Join(b.Unplanned, ", "))
-
-		return w.String()
+		w.WriteString("These plans are saved; leave each as it is:\n")
+	} else {
+		w.WriteString("Build every member's plan in member order, lead first, in this worktree, " +
+			"and leave each file as written. These plans are saved:\n")
 	}
-
-	w.WriteString("The members were planned one by one, so the lead's plan covers only the lead. " +
-		"Build every plan below, in this order, in this worktree, and leave each file as written:\n")
 
 	for _, id := range b.Plans {
 		fmt.Fprintf(&w, "- %s: %s\n", id, env.Storage.Plan(id))
 	}
 
 	if len(b.Unplanned) > 0 {
-		fmt.Fprintf(&w, "Riders with no plan of their own, to plan first, each in its own file: %s.\n",
-			strings.Join(b.Unplanned, ", "))
+		fmt.Fprintf(&w, "Members with no plan of their own, to plan first, each in its own file %s: %s.\n",
+			env.Storage.Plan("<ID>"), strings.Join(b.Unplanned, ", "))
 	}
 
 	return w.String()
@@ -575,6 +580,22 @@ func failedPhase(env Env) string {
 
 // headerID is the id in the `# <ID>: <title>` line `f10 task read` opens
 // with, else "".
+// headerIDs is every `# <ID>: <title>` line's id, in order: a bundle's read
+// prints one per member, so a rider typed as a number or a url finds its plan.
+func headerIDs(out string) []string {
+	var ids []string
+
+	for line := range strings.SplitSeq(out, "\n") {
+		if rest, ok := strings.CutPrefix(line, "# "); ok {
+			if id, _, found := strings.Cut(rest, ":"); found && taskid.IsWord(id) {
+				ids = append(ids, id)
+			}
+		}
+	}
+
+	return ids
+}
+
 func headerID(out string) string {
 	for line := range strings.SplitSeq(out, "\n") {
 		if rest, ok := strings.CutPrefix(line, "# "); ok {

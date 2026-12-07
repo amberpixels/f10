@@ -22,8 +22,12 @@ func TestBundlePlans(t *testing.T) {
 		several   bool
 	}{
 		{
-			name: "no lead plan", plans: map[string]string{"B": own}, members: []string{"A", "B"},
+			name: "no plan at all", members: []string{"A", "B"},
 			unplanned: []string{"A", "B"},
+		},
+		{
+			name: "only the rider planned", plans: map[string]string{"B": own}, members: []string{"A", "B"},
+			want: []string{"B"}, unplanned: []string{"A"}, several: true,
 		},
 		{
 			name: "lead plan covers the bundle", plans: map[string]string{"A": bundled, "B": own}, members: []string{"A", "B"},

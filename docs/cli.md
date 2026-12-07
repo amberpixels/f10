@@ -62,7 +62,7 @@ f10 task create [--status s] [--priority p] [--label l]... [--parent id] [--set 
 f10 task comment [id] [--closed] < comment.md   # a comment on the task; prints its url when the tracker gives one; a closed task needs --closed; the first bare mention of each task id is linked
 f10 task update [id] [--status s] [--priority p] [--label l]... [--assignee a] [--parent id] [--after id | none] [--set k=v]...   # absolute values
 f10 task retitle [id | --all] [--dry-run]   # write tracker.title onto the host's issue titles
-f10 plan read [id]       # the plan saved for that task
+f10 plan read [id]       # the plan saved for that task; a bundle planned member by member prints each member's plan in order, under a `=== plan <id>: <path> ===` line
 f10 plan open [id]       # in your editor (--link writes the path, a file:// link on a terminal)
 f10 spike save [id] < report.md   # write the spike report to <storage root>/spikes/<ID>.md (a bundle's lead), creating spikes/ on first use; prints the path
 f10 demo open [id]       # the demo report, in the browser: the local page, else the published url in report.url (--link writes it)
@@ -395,6 +395,7 @@ A parent cannot be ordered or named as a base, because its subtasks keep their o
 The first id is the **lead** and keeps everything keyed on a task (plan file, findings, verdicts, agent name, run state, ledger); the others are **riders**.
 The branch is `ABC-1+ABC-2/<slug>`, the slug from the lead's title, and start records `branch.<name>.f10-task` (the lead) and `branch.<name>.f10-tasks` (the riders, space-separated) once it exists.
 Every other command takes any member's id and acts on the bundle: `f10 finish ABC-2` finds the ABC-1 branch.
+A bundle's plan is the lead's file when its header carries a `Bundle:` line; members planned one by one instead keep a plan file each, which ship builds in member order and finish archives for each rider it closes.
 A bundle branch fetched from origin has no local record; start reads its riders from the branch name and records them.
 Before anything is created, start refuses a parent among the members, a rider already on another branch (naming it), a branch that exists with other riders (riders are fixed at start) and a suffix.
 The bundle's base is the one `After:` its members name outside it; a line naming another member is dropped, and two different bases are refused.

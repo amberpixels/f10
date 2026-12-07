@@ -446,7 +446,7 @@ func TestBundlePlannedMemberByMember(t *testing.T) {
 
 		out := Build(context.Background(), env)
 		if !strings.Contains(out, "steps: fetch investigate plan") ||
-			!strings.Contains(out, "to plan first, each in its own file: FT-2.") {
+			!strings.Contains(out, ": FT-2.") || !strings.Contains(out, "to plan first") {
 			t.Fatalf("the unplanned rider is not planned:\n%s", out)
 		}
 	})
@@ -457,9 +457,32 @@ func TestBundlePlannedMemberByMember(t *testing.T) {
 		writePlan(t, env.Storage, "FT-1", "# one\n")
 
 		out := Build(context.Background(), env)
-		if !strings.Contains(out, "FT-1 has a plan of its own") || !strings.Contains(out, "Plan only these riders") ||
-			!strings.Contains(out, ": FT-2.") {
+		if !strings.Contains(out, "leave each as it is:\n- FT-1: ") || !strings.Contains(out, ": FT-2.") {
 			t.Fatalf("plan not narrowed:\n%s", out)
+		}
+	})
+
+	t.Run("a rider typed as a number finds its plan", func(t *testing.T) {
+		f := &fake{forward: 3, flow: flow, header: "# FT-1: One\n\n# FT-2: Two"}
+		env := newEnv(t, f, "ship", "FT-1+2 --driven")
+		env.Storage = storage.Root(t.TempDir())
+		writePlan(t, env.Storage, "FT-1", "# one\n")
+		writePlan(t, env.Storage, "FT-2", "# two\n")
+
+		out := Build(context.Background(), env)
+		if !strings.Contains(out, "- FT-2: ") || strings.Contains(out, "investigate") {
+			t.Fatalf("the rider's plan was missed:\n%s", out)
+		}
+	})
+
+	t.Run("a rider's plan counts when the lead has none", func(t *testing.T) {
+		env := newEnv(t, &fake{forward: 3}, "plan", "FT-1+FT-2 --driven")
+		env.Storage = storage.Root(t.TempDir())
+		writePlan(t, env.Storage, "FT-2", "# two\n")
+
+		out := Build(context.Background(), env)
+		if !strings.Contains(out, "- FT-2: ") || !strings.Contains(out, ": FT-1.") {
+			t.Fatalf("the rider's plan was dropped:\n%s", out)
 		}
 	})
 
