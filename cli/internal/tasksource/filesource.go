@@ -168,7 +168,7 @@ func (s FilesSource) Read(_ context.Context, r ref.Ref) (string, ledger.TaskRef,
 
 	doc := fmt.Sprintf("# %s: %s\n\n%s\n\n%s\n", id, f.title(), strings.Join(meta, " · "), f.text())
 
-	return doc, ledger.TaskRef{ID: id, Title: f.title(), URL: f.url()}, nil
+	return doc, ledger.TaskRef{ID: id, Title: f.title()}, nil
 }
 
 //nolint:lostfield // a lookup by id, not a conversion
@@ -182,7 +182,7 @@ func (s FilesSource) Ref(_ context.Context, r ref.Ref) (ledger.TaskRef, error) {
 		return ledger.TaskRef{}, fmt.Errorf("%s has no `# <title>` line", f.path)
 	}
 
-	return ledger.TaskRef{ID: s.idOf(f.number), Title: f.title(), URL: f.url(), Closed: s.closed(f)}, nil
+	return ledger.TaskRef{ID: s.idOf(f.number), Title: f.title(), Closed: s.closed(f)}, nil
 }
 
 func (s FilesSource) Info(_ context.Context, r ref.Ref) (TaskInfo, error) {
@@ -238,7 +238,6 @@ func (s FilesSource) Children(_ context.Context, r ref.Ref) ([]RawChild, error) 
 		raw = append(raw, RawChild{
 			ID:     s.idOf(f.number),
 			Title:  f.title(),
-			URL:    f.url(),
 			State:  s.state(f),
 			Labels: f.labels(),
 			After:  hostops.AfterIn(f.fields()),
@@ -394,7 +393,7 @@ func (s FilesSource) Create(ctx context.Context, _ io.Writer, nt NewTask) (ref.R
 
 	id := s.idOf(f.number)
 
-	return ref.Ref{ID: id, Number: f.number, Origin: ref.OriginExplicit}, f.url(), nil
+	return ref.Ref{ID: id, Number: f.number, Origin: ref.OriginExplicit}, "", nil
 }
 
 func (s FilesSource) closed(f taskFile) bool {
@@ -530,7 +529,6 @@ func (s FilesSource) row(f taskFile) hostops.Row {
 		ID:       s.idOf(f.number),
 		Title:    f.title(),
 		Status:   f.status(),
-		URL:      f.url(),
 		Priority: f.get("priority"),
 		After:    hostops.AfterIn(f.fields()),
 		Body:     f.text(),
@@ -575,9 +573,11 @@ func (s FilesSource) exclude(ctx context.Context) {
 
 func (f *taskFile) title() string { return hostops.TaskTitle(f.body) }
 
+// url is the file's own link, given only by the url verb and the local
+// read: a task ref, a row or a new task carries none, because text that
+// leaves the machine links ids from those, and a path would leak .f10/.
 func (f *taskFile) url() string { return "file://" + f.path }
 
-// text is the body below the title line.
 // fields is the text above `## Comments`, the only part a Parent: or After:
 // line is read from, so a comment quoting one never relinks the task.
 func (f *taskFile) fields() string {
@@ -609,6 +609,7 @@ func (f *taskFile) setLine(key, id string) {
 	f.body = head + tail
 }
 
+// text is the body below the title line.
 func (f *taskFile) text() string {
 	_, rest, _ := strings.Cut(f.body, "\n")
 

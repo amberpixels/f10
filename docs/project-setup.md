@@ -675,7 +675,8 @@ A checkout no host CLI reaches (no origin remote, or one on a local path) uses i
 - **Status.** `f10 task update --status` writes any word, as `tracker.status` names them.
   A task is closed when its status is `closed` or the `finished` word.
   With no `finished` word declared, `f10 finish` sets `closed`, so a finished task leaves `f10 task open --print` and the board's next rows.
-- **Urls.** A task's url is `file://` and its path, so `f10 task open` and a terminal's link open the file.
+- **Urls.** `f10 task open` and `f10 task read` give the file as a `file://` url, so a terminal's link opens it.
+  A task's link nowhere else carries it, so a PR or a comment names the task by its id and title, with no local path.
 
 ## Trackers without a CLI
 

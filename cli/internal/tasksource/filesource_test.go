@@ -168,8 +168,17 @@ func TestFilesCreateUpdateCommentAndClose(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if r.ID != "WIN-8" || !strings.HasSuffix(url, "/008-add-a-cache.md") {
-		t.Fatalf("created %+v at %s", r, url)
+	// no file:// url reaches a ref, a row or a create, so linked text never carries a path
+	if r.ID != "WIN-8" || url != "" {
+		t.Fatalf("created %+v with url %q", r, url)
+	}
+
+	if k, _ := src.Ref(ctx, r); k.URL != "" {
+		t.Errorf("ref url = %q, want none", k.URL)
+	}
+
+	if u, _ := src.URL(ctx, r); !strings.HasSuffix(u, "/008-add-a-cache.md") {
+		t.Errorf("url verb = %q, want the file", u)
 	}
 
 	text := readTask(t, tg, "008-add-a-cache.md")
