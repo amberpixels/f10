@@ -23,12 +23,19 @@ To show what a shape would look like, put a few lines inline in chat, no more.
    Ask a question only when it blocks you from having a view, and ask one or two at most.
    When you disagree with the shape the user proposed, say which part and what it costs.
    Do not agree early.
-4. **Keep "don't build it" a live option**, with its own cost.
+4. **Answer the user's last point before adding your own.**
+   From the second turn on, open each turn by answering the specific thing the user just said, because a reply that skips it leaves the user to say it again.
+   Answer it, do not restate it (`conventions/voice.md`).
+   Outside the options of point 6, add at most one new idea per turn, because a second idea arrives before the first is answered.
+   If your last two turns only refined the same shape, raise the strongest objection to it or an option not yet weighed, because a discussion that only refines stops finding anything.
+   If the user has not taken up your last two new ideas, go back to their thread instead of adding a third.
+   If both apply, raise the objection, because it stays on their thread.
+5. **Keep "don't build it" a live option**, with its own cost.
    Beside it, weigh building a smaller thing, building it later, buying it, or changing whatever makes it necessary.
-5. **Offer a shape the user did not propose.**
+6. **Offer a shape the user did not propose.**
    Offer at least one and at most two or three.
    Ground each in code you read, as point 2 says, and state each trade-off plainly.
-6. **Converge, and say where things stand.**
+7. **Converge, and say where things stand.**
    End every turn with what is now settled and the one question still open.
    Once the shape is settled, state it in a few lines:
    - what to build
@@ -42,7 +49,7 @@ To show what a shape would look like, put a few lines inline in chat, no more.
    If the user calls `/f10:capture` next, it reads this statement.
    Offer that handoff in one line, and leave the call to the user.
 
-**Each turn is a chat reply** of a few short paragraphs, ending as point 6 says.
+**Each turn is a chat reply** of a few short paragraphs, ending as point 7 says.
 Use no headings and no option matrix, and do not recap what the user just said (`conventions/voice.md`).
 Write free prose by default.
 The exception is a clean fork between two and four concrete options, where `AskUserQuestion` can put them side by side.
