@@ -8,7 +8,7 @@ It covers output that is prose, such as a brainstorm reply or a plan's quality.
 
 It costs model spend and several minutes per scenario. Run it on demand and before a release, never in CI.
 
-A prose cut is judged on turns and tool calls as well as on the checks, because a turn costs about the same in every arm, so the turn count sets a run's cost and time (`compare`, below).
+A prose cut is judged on turns and tool calls as well as on the checks, because a turn costs about the same in every arm, so the turn count sets a run's cost and time (`compare`, below). **Cutting a step's prose**, below, gives the method a cut follows.
 
 ## Running
 
@@ -167,6 +167,47 @@ The header warns when a group has one run, and when a set holds reports from mor
 On a terminal `better` prints green and `worse` red.
 The command exits 0 whatever it finds, because the comparison informs a decision and gates nothing.
 It refuses a set that holds arms reports, because their groups are arms, which `just eval arms` prints side by side.
+
+## Cutting a step's prose
+
+A step's prose is cut sentence by sentence, and a cut is kept only when the evals that exercise the step hold.
+
+**Label each paragraph** before cutting, because the label decides what may go:
+
+- **Contract** is what the binary, a later step or another file parses: a header field, a file path, a summary shape. It stays word for word, because nothing can infer f10's contract.
+- **Criteria** is what counts as a result: the categories, a cap, a threshold, a definition. It stays, because the model follows criteria literally.
+- **Procedure** is how-to the model already does unprompted, such as "read the code again". It may go.
+
+Each paragraph is also **measured** or **unmeasured**.
+It is measured when a scenario's checks exercise it, which the fixture decides: a fixture with no lore never exercises the lore rules.
+An unmeasured paragraph loses only repetition, because no run could show what the loss of a rule costs.
+
+**Repetition** goes only when the surviving copy loads in the same call.
+Print the step's load (`f10-load-project.sh <step> ...`) and grep it for the rule before the cut, because a copy in `docs/` or in a step loaded elsewhere is not one the model reads.
+
+**A sentence a bug fix added** stays unless the rule is now enforced elsewhere.
+Find its origin with `git log -S '<phrase>' -- <path> <old path>`, because a file split out of another one shows only the split commit on its own path.
+A rule worth moving into the binary as a check is listed for its own task, not moved by the cut.
+
+**Measure** with the steps in **Comparing**, on each model the step runs on, five runs per side.
+The cut holds when compare marks neither `planted found` nor `planted outside` (or the scenario's equivalent rows) `worse`, and the check rows lose no more than compare's threshold.
+The cut also fails when a mean moves the wrong way by 0.4 or more, two runs' worth across five, even with no row marked.
+The overlap rule alone has little power on counts from 0 to 4: a baseline of 4.0 [4-4] against 3.4 [3-4] overlaps and is not marked, yet it is lost recall.
+Turns, tool calls and cost are reported, never gating.
+
+**A cut that fails** is split by label (procedure deletions, repetition deletions, reason trims), and each part runs again on the model that failed.
+Keep the parts that hold, and stop after one split round, because each round costs ten runs.
+
+What the pilot on `steps/review-local.md` showed:
+
+- **Most of a reviewer brief is contract and criteria.** One sentence was procedure and two were repetition, so the measured cut was 35 of 932 words.
+- **Coverage limits the cut more than the labels do.** About half of the brief (depth, the CI review join, lore, project categories, round two) is unmeasured by `review-planted`, so it keeps its words until a scenario exercises it.
+  A step with no scenario is left alone.
+- **Every sentence checked came from a feature or a rewrite, not a bug fix**, but finding that took the old path, because the split commit hid every origin.
+- **Sonnet's spread is wider than a small cut's effect.** Across ten Sonnet runs `planted found` ranged from 1 to 4, while Opus sat at 3 or 4.
+  So a `better` mark on a small cut is noise until a rerun repeats it, and is never credited to the cut.
+- **A Sonnet run's `duration` can read a few seconds.** Sonnet sometimes ends its first turn while the reviewer agent still runs in the background, and the time the reviewer spends after that is missing from `duration`.
+  So `duration` compares only within a model.
 
 ## Arms
 
