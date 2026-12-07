@@ -58,6 +58,7 @@ var taskFileRE = regexp.MustCompile(`^(\d+)(?:-[^/]*)?\.md$`)
 type taskFile struct {
 	path   string
 	number string     // the file name's leading digits, as written
+	err    error      // why the file did not parse; listings skip it
 	meta   *yaml.Node // the frontmatter's mapping; nil when the file has none
 	body   string     // everything below the frontmatter, `# <title>` first
 }
@@ -229,8 +230,8 @@ func (s FilesSource) Children(_ context.Context, r ref.Ref) ([]RawChild, error) 
 	raw := []RawChild{}
 
 	for _, f := range files {
-		parent := hostops.KeyIn(f.text(), parentKey)
-		if n, ok := numberValue(parent); !ok || parent == "" || n != want {
+		parent := hostops.KeyIn(f.fields(), parentKey)
+		if n, ok := numberValue(parent); f.err != nil || !ok || parent == "" || n != want {
 			continue
 		}
 
@@ -240,7 +241,7 @@ func (s FilesSource) Children(_ context.Context, r ref.Ref) ([]RawChild, error) 
 			URL:    f.url(),
 			State:  s.state(f),
 			Labels: f.labels(),
-			After:  hostops.AfterIn(f.text()),
+			After:  hostops.AfterIn(f.fields()),
 			Body:   f.text(),
 			Stated: true,
 		})
@@ -255,7 +256,7 @@ func (s FilesSource) Parent(_ context.Context, r ref.Ref) (string, error) {
 		return "", err
 	}
 
-	return hostops.KeyIn(f.text(), parentKey), nil
+	return hostops.KeyIn(f.fields(), parentKey), nil
 }
 
 func (s FilesSource) Created(_ context.Context, r ref.Ref) (time.Time, error) {
@@ -301,7 +302,7 @@ func (s FilesSource) Relink(_ context.Context, _ io.Writer, r ref.Ref, parent, _
 	}
 
 	_, err := s.edit(r, func(f *taskFile) error {
-		f.body = hostops.WithKey(f.body, parentKey, id)
+		f.setLine(parentKey, id)
 
 		return nil
 	})
@@ -311,7 +312,7 @@ func (s FilesSource) Relink(_ context.Context, _ io.Writer, r ref.Ref, parent, _
 
 func (s FilesSource) SetAfter(_ context.Context, _ io.Writer, r, base ref.Ref) error {
 	_, err := s.edit(r, func(f *taskFile) error {
-		f.body = hostops.WithAfter(f.body, base.ID)
+		f.setLine("After", base.ID)
 
 		return nil
 	})
@@ -449,9 +450,10 @@ func (s FilesSource) all() ([]taskFile, error) {
 			continue
 		}
 
+		// a file that does not parse fails only a verb that names it
 		f, err := readTaskFile(filepath.Join(s.dir, e.Name()), m[1])
 		if err != nil {
-			return nil, err
+			f = taskFile{path: filepath.Join(s.dir, e.Name()), number: m[1], err: err}
 		}
 
 		out = append(out, f)
@@ -491,7 +493,7 @@ func (s FilesSource) find(r ref.Ref) (taskFile, error) {
 	case 0:
 		return taskFile{}, fmt.Errorf("no task %s in %s", r.ID, s.dir)
 	case 1:
-		return hits[0], nil
+		return hits[0], hits[0].err
 	default:
 		return taskFile{}, fmt.Errorf("task %s is two files, %s and %s: renumber one",
 			r.ID, filepath.Base(hits[0].path), filepath.Base(hits[1].path))
@@ -530,7 +532,7 @@ func (s FilesSource) row(f taskFile) hostops.Row {
 		Status:   f.status(),
 		URL:      f.url(),
 		Priority: f.get("priority"),
-		After:    hostops.AfterIn(f.text()),
+		After:    hostops.AfterIn(f.fields()),
 		Body:     f.text(),
 		Assignee: f.get("assignee"),
 		Created:  f.created(),
@@ -546,7 +548,7 @@ func (s FilesSource) rows(limit int, keep func(taskFile) bool) ([]hostops.Row, e
 	rows := []hostops.Row{}
 
 	for _, f := range files {
-		if s.closed(f) || !keep(f) {
+		if f.err != nil || s.closed(f) || !keep(f) {
 			continue
 		}
 
@@ -576,6 +578,37 @@ func (f *taskFile) title() string { return hostops.TaskTitle(f.body) }
 func (f *taskFile) url() string { return "file://" + f.path }
 
 // text is the body below the title line.
+// fields is the text above `## Comments`, the only part a Parent: or After:
+// line is read from, so a comment quoting one never relinks the task.
+func (f *taskFile) fields() string {
+	head, _ := f.split()
+
+	return head
+}
+
+func (f *taskFile) split() (string, string) {
+	lines := strings.SplitAfter(f.body, "\n")
+	for i, line := range lines {
+		if strings.TrimRight(line, "\r\n") == commentsHead {
+			return strings.Join(lines[:i], ""), strings.Join(lines[i:], "")
+		}
+	}
+
+	return f.body, ""
+}
+
+// setLine writes the `<key>: <id>` line above the comments; "" drops it.
+func (f *taskFile) setLine(key, id string) {
+	head, tail := f.split()
+
+	head = hostops.WithKey(head, key, id)
+	if tail != "" {
+		head = strings.TrimRight(head, "\n") + "\n\n"
+	}
+
+	f.body = head + tail
+}
+
 func (f *taskFile) text() string {
 	_, rest, _ := strings.Cut(f.body, "\n")
 

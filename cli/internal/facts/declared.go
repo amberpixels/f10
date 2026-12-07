@@ -494,9 +494,6 @@ func (d Declared) check() []string {
 	return bad
 }
 
-// checkPriority reports a level outside the contract's vocabulary and a
-// label listed under two levels, which would make the index ambiguous. A
-// level with no labels maps nothing and is not an error.
 // checkDir allows tracker.dir only beside an explicit files kind, since a
 // derived one may flip to a host tracker once the checkout gains a remote.
 func (t TrackerDecl) checkDir() []string {
@@ -514,6 +511,9 @@ func (t TrackerDecl) checkDir() []string {
 	return nil
 }
 
+// checkPriority reports a level outside the contract's vocabulary and a
+// label listed under two levels, which would make the index ambiguous. A
+// level with no labels maps nothing and is not an error.
 func (t TrackerDecl) checkPriority() []string {
 	var bad []string
 

@@ -1,6 +1,7 @@
 package facts
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -43,6 +44,7 @@ func TestBuildFilesTracker(t *testing.T) {
 		{"a declared kind wins over the default", "tracker: {kind: jira, id: WIN-###}", noCLI, TrackerJira, "", ""},
 		{"a declared dir is relative to the main checkout", "tracker: {kind: files, dir: tasks}", noCLI, TrackerFiles, "/code/winkle/tasks", FilesClosed},
 		{"a declared finished word wins", "tracker: {kind: files, status: {finished: done}}", noCLI, TrackerFiles, "/code/winkle/.f10/tasks", "done"},
+		{"an absolute dir is taken as written", "tracker: {kind: files, dir: /srv/tasks}", noCLI, TrackerFiles, "/srv/tasks", FilesClosed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -82,5 +84,27 @@ func TestCheckTrackerDir(t *testing.T) {
 		if (want == "") != (got == "") || !strings.Contains(got, want) {
 			t.Errorf("%s: problems %q, want %q", frontmatter, got, want)
 		}
+	}
+}
+
+// A driver kept without a declared kind still answers: the files default,
+// and its closed finished word, stay off.
+func TestBuildDriverKeepsTheDerivedKindOff(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	lay := &layout.Layout{Project: "winkle", CheckoutRoot: root, StorageRoot: storage.InRepo(root)}
+
+	if err := os.MkdirAll(lay.StorageRoot.Path(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(lay.StorageRoot.Driver(), []byte("#!/bin/sh\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	eff := Build(lay, &probe.Probes{CLI: probe.Signal{Value: "none"}}, "")
+	if eff.TrackerKind != "" || eff.TrackerStatus["finished"] != "" {
+		t.Errorf("kind %q, finished %q; want neither", eff.TrackerKind, eff.TrackerStatus["finished"])
 	}
 }

@@ -53,20 +53,63 @@ func readTask(t *testing.T, tg *target.Target, name string) string {
 
 func wref(n string) ref.Ref { return ref.Ref{ID: "WIN-" + n, Number: n} }
 
-func TestFilesTrackerIsPickedAndGivesWayToADriver(t *testing.T) {
+func TestFilesTrackerIsPicked(t *testing.T) {
 	tg := filesTarget(t)
 	if _, ok := tasksource.TasksFor(tg).(tasksource.FilesSource); !ok {
-		t.Fatalf("declared files: TasksFor = %T, want FilesSource", tasksource.TasksFor(tg))
+		t.Fatalf("TasksFor = %T, want FilesSource", tasksource.TasksFor(tg))
+	}
+}
+
+// One file that does not parse fails only the verbs that name its task.
+func TestFilesMalformedFileStaysLocal(t *testing.T) {
+	tg := filesTarget(t)
+	writeTask(t, tg, "001-good.md", "# Good\n")
+	writeTask(t, tg, "002-bad.md", "---\nstatus: [open\n---\n# Bad\n")
+
+	src := tasksource.NewFilesSource(tg)
+	ctx := context.Background()
+
+	if rows, err := src.List(ctx, 0); err != nil || len(rows) != 1 || rows[0].ID != "WIN-1" {
+		t.Errorf("list = %+v, %v; want WIN-1 alone", rows, err)
 	}
 
-	// a derived files kind keeps a driver the project kept without declaring a kind
-	tg.Effective.Facts = []facts.Fact{
-		{Key: "tracker.kind", Value: "local files", Origin: facts.OriginOf(facts.OriginDetected)},
+	if _, _, err := src.Read(ctx, wref("1")); err != nil {
+		t.Errorf("read of the good task: %v", err)
 	}
-	testkit.WriteDriver(t, tg.Layout.StorageRoot.Path())
 
-	if _, ok := tasksource.TasksFor(tg).(tasksource.FallbackSource); !ok {
-		t.Errorf("derived files with a driver: TasksFor = %T, want the driver", tasksource.TasksFor(tg))
+	if _, _, err := src.Read(ctx, wref("2")); err == nil || !strings.Contains(err.Error(), "frontmatter") {
+		t.Errorf("read of the bad task err = %v", err)
+	}
+
+	if r, _, err := src.Create(ctx, io.Discard, tasksource.NewTask{Doc: "# Next\n"}); err != nil || r.ID != "WIN-3" {
+		t.Errorf("create = %+v, %v; want WIN-3", r, err)
+	}
+}
+
+// A comment quoting an After: line neither stacks the task nor takes the
+// line a later SetAfter writes.
+func TestFilesLinksStayAboveComments(t *testing.T) {
+	tg := filesTarget(t)
+	writeTask(t, tg, "005-a.md", "# A\n\nBody.\n\n## Comments\n\n### then\n\nAfter: WIN-1\n")
+
+	src := tasksource.NewFilesSource(tg)
+	ctx := context.Background()
+
+	if rows, _ := src.List(ctx, 0); len(rows) != 1 || rows[0].After != "" {
+		t.Errorf("rows = %+v, want no After from a comment", rows)
+	}
+
+	if err := src.SetAfter(ctx, io.Discard, wref("5"), wref("2")); err != nil {
+		t.Fatal(err)
+	}
+
+	text := readTask(t, tg, "005-a.md")
+	if !strings.Contains(text, "Body.\n\nAfter: WIN-2\n\n## Comments") || !strings.Contains(text, "After: WIN-1") {
+		t.Errorf("after SetAfter:\n%s", text)
+	}
+
+	if rows, _ := src.List(ctx, 0); rows[0].After != "WIN-2" {
+		t.Errorf("After = %q, want WIN-2", rows[0].After)
 	}
 }
 

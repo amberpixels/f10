@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/probe"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/tasktitle"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 )
@@ -181,9 +182,10 @@ func (e *Effective) resolveTracker(
 	}
 
 	// a checkout with no host CLI to reach issues keeps its tasks as files:
-	// no remote, or one on a local path
+	// no remote, or one on a local path. A driver kept without a declared
+	// kind still answers, as it did before files existed.
 	var localDefault Fact
-	if pb != nil && pb.CLI.Value == "none" {
+	if pb != nil && pb.CLI.Value == "none" && !driverKept(lay) {
 		localDefault = Fact{Key: "tracker.kind", Value: TrackerFiles.String(), Origin: OriginOf(OriginDetected)}
 	}
 
@@ -398,6 +400,36 @@ func (e *Effective) resolveReview(
 			)
 		}
 	}
+}
+
+// DriverPaths, in lookup order: this checkout's own, then beside each
+// instruction layer, last first, so a worktree finds main's driver where it
+// finds main's instructions and one replacing them keeps main's driver out.
+func DriverPaths(lay *layout.Layout) []string {
+	own := storage.InRepo(lay.CheckoutRoot)
+	if len(lay.Layers) == 1 && lay.Layers[0].Label == "out-of-tree" {
+		own = lay.StorageRoot
+	}
+
+	paths := []string{own.Driver()}
+
+	for _, layer := range slices.Backward(lay.Layers) {
+		if p := filepath.Join(filepath.Dir(layer.Dir), "driver"); !slices.Contains(paths, p) {
+			paths = append(paths, p)
+		}
+	}
+
+	return paths
+}
+
+func driverKept(lay *layout.Layout) bool {
+	for _, p := range DriverPaths(lay) {
+		if trackerdriver.Find(filepath.Dir(p), "") != nil {
+			return true
+		}
+	}
+
+	return false
 }
 
 func outOfTree(lay *layout.Layout) bool {

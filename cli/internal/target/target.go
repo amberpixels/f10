@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 
@@ -89,22 +88,7 @@ func (t *Target) IDOf(ctx context.Context) func(string) string {
 // DriverPaths, in lookup order: this checkout's own, then beside each
 // instruction layer, last first, so a worktree finds main's driver where it
 // finds main's instructions and one replacing them keeps main's driver out.
-func (t *Target) DriverPaths() []string {
-	own := storage.InRepo(t.Layout.CheckoutRoot)
-	if t.OutOfTree() {
-		own = t.Layout.StorageRoot
-	}
-
-	paths := []string{own.Driver()}
-
-	for _, layer := range slices.Backward(t.Layout.Layers) {
-		if p := filepath.Join(filepath.Dir(layer.Dir), "driver"); !slices.Contains(paths, p) {
-			paths = append(paths, p)
-		}
-	}
-
-	return paths
-}
+func (t *Target) DriverPaths() []string { return facts.DriverPaths(t.Layout) }
 
 func (t *Target) Driver() *trackerdriver.Driver {
 	for _, p := range t.DriverPaths() {
@@ -130,12 +114,8 @@ func (t *Target) HostIssues() bool {
 	return kind == "" || kind.HostIssues() || !t.TrackerDeclared()
 }
 
-// Files says the tasks are markdown files f10 keeps itself. A derived files
-// kind gives way to a driver, which a project may keep without declaring a
-// kind.
-func (t *Target) Files() bool {
-	return t.Effective.TrackerKind == facts.TrackerFiles && (t.TrackerDeclared() || t.Driver() == nil)
-}
+// Files says the tasks are markdown files f10 keeps itself.
+func (t *Target) Files() bool { return t.Effective.TrackerKind == facts.TrackerFiles }
 
 // HostCloses reports that the host's issues are the tracker, so a merge's
 // closing keyword closes the task; a driver's tracker is never closed that way.

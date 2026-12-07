@@ -33,8 +33,10 @@ func Scaffold(lay *layout.Layout, pb *probe.Probes, eff *Effective) (*Draft, err
 	decl := Declared{Visibility: eff.Visibility, Storage: eff.Storage}
 	d.Keys = append(d.Keys, "visibility", "storage")
 
-	// no CLI settled: which tracker this repo uses is a human's answer
-	if eff.TrackerKind != "" && eff.IDPrefix != "" {
+	// no CLI settled: which tracker this repo uses is a human's answer. A
+	// files kind stays derived, so the checkout moves to the host's issues
+	// once it gains a remote.
+	if eff.TrackerKind != "" && eff.TrackerKind != TrackerFiles && eff.IDPrefix != "" {
 		decl.Tracker = TrackerDecl{Kind: string(eff.TrackerKind), ID: eff.IDPrefix + "-###"}
 
 		// written out so the default is visible and edited in place
@@ -114,12 +116,8 @@ func stackBody(pb *probe.Probes) string {
 // are frontmatter; the host's issues need no adapter, since f10 reads and
 // creates them, and a declared CLI command would steer agents past it.
 func trackerBody(eff *Effective, pb *probe.Probes) string {
-	if eff.TrackerKind == "" || eff.IDPrefix == "" {
+	if eff.TrackerKind == "" || eff.TrackerKind == TrackerFiles || eff.IDPrefix == "" {
 		return ""
-	}
-
-	if eff.TrackerKind == TrackerFiles {
-		return "Markdown files under .f10/tasks, read and written by `f10 task`; no adapter needed."
 	}
 
 	return "Issues on " + pb.Host + ", read and created by `f10 task read` and `f10 task create`; no adapter needed."

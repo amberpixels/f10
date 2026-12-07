@@ -657,14 +657,19 @@ Plans always land in the worktree that ran.
 
 `tracker: {kind: files}` keeps each task as a markdown file f10 reads and writes itself, with no driver and no host CLI.
 A checkout no host CLI reaches (no origin remote, or one on a local path) uses it when nothing declares a kind and no `.f10/driver` exists.
+`f10 init` leaves that default undeclared, so the checkout moves to the host's issues once it gains a remote.
 
 - **Where.** Tasks live in `tasks/` under the storage root by default, so stealth keeps them out of git with the rest of `.f10/`.
-  `dir: tasks`, or any path inside the checkout, puts them in a directory you commit instead.
-  A relative `dir` is resolved against the main checkout, so every worktree reads and writes the same files.
+  `dir: tasks` puts them in a directory you commit instead.
+  A relative `dir` is resolved against the main checkout, so every worktree reads and writes the same files, and may not climb out of it with `..`.
+  An absolute `dir` is taken as written.
+  `dir` needs an explicit `kind: files`.
 - **The file.** One task per file, named `<number>-<slug>.md` from its title, as in `003-first-cut.md`.
   An optional YAML frontmatter holds `status`, `priority`, `assignee`, `labels`, `created` and any `--set` key.
   Then come `# <title>`, the body, a `Parent: <id>` line for a subtask, an `After: <id>` line for its base, and comments under `## Comments`.
+  `Parent:` and `After:` are read only above `## Comments`, so a comment quoting one changes nothing.
   A file written by hand needs only the `# <title>` line, and reads as open and undated.
+  A file whose frontmatter does not parse fails only the commands that name its task; lists and searches skip it.
 - **Ids.** The file's number with the project's prefix, without padding: `003-first-cut.md` is `WIN-3`, and `3`, `003` and `WIN-003` all find it.
   `f10 task create` takes the next number after the highest one, and pads the file name to three digits, or to the widest existing name.
 - **Status.** `f10 task update --status` writes any word, as `tracker.status` names them.
