@@ -2524,6 +2524,8 @@ func TestDriveCatchesUpAPushedBranchWhenItsTargetMoves(t *testing.T) {
 			fx.expects("GH-1", "ship")
 			fx.f.Script("git rev-parse -q --verify refs/remotes/origin/GH-1", tc.pushed)
 			fx.f.Answers["git fetch origin"] = []shell.Result{tc.fetch, {}}
+			// a failed fetch asks whether origin exists: here it does
+			fx.f.Script("git config --get remote.origin.url", "git@github.com:o/r.git")
 
 			originMain := "m2"
 			if tc.pushed == "" {
@@ -4500,5 +4502,38 @@ func TestDriveFinishReportsAParentLeftOpen(t *testing.T) {
 
 	if res.Row != drivectl.RowFinished || !slices.Contains(res.Lines, finish.ParentLeftOpen("GH-5")) {
 		t.Errorf("runFinish = %+v, want the parent line", res)
+	}
+}
+
+// A checkout with no origin remote reaches finish: the fetch has nothing to
+// fetch, the default branch is the local trunk, and the branch is tried
+// against it before finish merges it here.
+func TestDriveFinishesWithNoOrigin(t *testing.T) {
+	fx := newDriveFixture(t, "GH-1", "finish")
+
+	fx.task("GH-1", tasksource.TaskInfo{Body: "x"}, testkit.Heads("GH-1"))
+	fx.f.Script(testkit.Worktrees, testkit.Porcelain("GH-1", "/code/repo.GH-1"))
+	fx.opens("GH-1", "ws:GH-1", "pane:1")
+	fx.f.Script(testkit.HeadRef, "")
+	fx.f.Script("git config --get remote.origin.url", "")
+	fx.f.Script("git config --get init.defaultBranch", "")
+	fx.f.Fail(
+		"git fetch origin",
+		shell.Result{Code: 128, Stderr: "fatal: 'origin' does not appear to be a git repository"},
+	)
+	fx.f.Script("git rev-parse -q --verify origin/GH-1", "")
+	fx.f.Script("git rev-parse -q --verify refs/heads/main", "m0")
+	fx.f.Script("git rev-parse -q --verify refs/remotes/origin/main", "")
+	fx.f.Script("git merge-tree --write-tree m0 refs/heads/GH-1", "tree")
+	fx.f.Script(testkit.WsList, unopened, listing("GH-1", "idle"))
+
+	fx.in.Finish = func(_ context.Context, _ io.Writer, req DriveFinish) error {
+		fx.f.Calls = append(fx.f.Calls, "finish "+req.Task.ID)
+
+		return nil
+	}
+
+	if err := fx.drive(t); err != nil || !fx.f.Called("finish GH-1") {
+		t.Fatalf("err = %v, calls %q\n%s", err, fx.f.Calls, fx.out.String())
 	}
 }

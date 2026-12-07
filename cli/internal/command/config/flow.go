@@ -121,6 +121,8 @@ func writeFlowEntries(w io.Writer, v runplan.FlowView) error {
 		switch {
 		case e.Skipped != "":
 			fmt.Fprintf(&b, "%-*s  skipped: %s\n", width, entry, e.Skipped)
+		case e.Replaces != "":
+			fmt.Fprintf(&b, "%-*s  in place of %s\n", width, entry, e.Replaces)
 		case len(e.Dials) > 0:
 			fmt.Fprintf(&b, "%-*s  %s\n", width, entry, dialsShown(e.Dials))
 		default:

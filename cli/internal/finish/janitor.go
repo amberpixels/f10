@@ -3,7 +3,6 @@ package finish
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -144,25 +143,10 @@ func Janitor(ctx context.Context, in JanitorInput) ([]string, error) {
 	return j.Lines, nil
 }
 
-// JanitorDefault falls back to the main checkout's branch only with no origin.
+// JanitorDefault is the default branch the janitor and the watcher compare
+// against, by the same rule as finish (stack.LocalDefault).
 func JanitorDefault(ctx context.Context, main string) (string, error) {
-	if def, err := stack.LocalDefault(ctx, main); err == nil {
-		return def, nil
-	}
-
-	// a git failure is not "no origin": the current branch would pass for the default
-	origin, err := gitx.Config(ctx, main, "remote.origin.url")
-	if err != nil {
-		return "", fmt.Errorf("reading origin: %w", err)
-	}
-
-	if origin == "" {
-		if cur, err := gitx.Branch(ctx, main); err != nil || cur != "" {
-			return cur, err
-		}
-	}
-
-	return "", errors.New("cannot tell the default branch: origin has no HEAD here (git remote set-head origin -a)")
+	return stack.LocalDefault(ctx, main)
 }
 
 // TaskBranches reads a branch as finish does: its link or recorded bundle,

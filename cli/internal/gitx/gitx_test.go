@@ -682,3 +682,14 @@ func TestPushedSign(t *testing.T) {
 		}
 	}
 }
+
+// A checkout with no origin has no branch on origin, which is an answer,
+// not a failure.
+func TestRemoteBranchExistsWithNoOrigin(t *testing.T) {
+	r := gitxtest.Init(t, filepath.Join(t.TempDir(), "repo"), "main")
+	r.Commit("2026-01-01T00:00:00Z", "a", "1", "first")
+
+	if ok, err := RemoteBranchExists(t.Context(), r.Dir, "main"); ok || err != nil {
+		t.Errorf("RemoteBranchExists = %v, %v, want false, nil", ok, err)
+	}
+}

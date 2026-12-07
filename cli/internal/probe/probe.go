@@ -41,6 +41,13 @@ type Probes struct {
 	PlansDir  string   `json:"plansDir"`
 }
 
+// LocalOnly is a checkout with no origin remote: nothing to push to or
+// read requests from, so work lands on the local default branch. A zero
+// Probes, as tests build, is not local only.
+func (p *Probes) LocalOnly() bool {
+	return p != nil && p.RemoteURL == "" && p.CLI.Value == "none"
+}
+
 // Run probes the located checkout. Read-only, like everything here.
 func Run(ctx context.Context, lay *layout.Layout) *Probes {
 	p := &Probes{PlansDir: lay.StorageRoot.Plans()}

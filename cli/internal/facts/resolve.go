@@ -164,7 +164,7 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 	// declared
 	e.resolveFlows(fm)
 	e.resolveAgents(fm)
-	e.resolvePaces(fm)
+	e.resolvePaces(fm, pb.LocalOnly())
 }
 
 func (e *Effective) resolveTracker(

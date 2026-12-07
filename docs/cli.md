@@ -226,6 +226,10 @@ What the start does, case by case:
   A later start of the same tasks without `--plan` ships the saved plans.
   `--flow <name>` ships through that declared flow, as `/f10:ship <name>: <id>`.
   `--local` is `--flow local`, so nothing is pushed.
+  A checkout with no origin remote needs no `--local`: it runs the project's own flow, which `f10 flow` prints rewritten for it.
+  Each `pr` entry commits instead of opening a PR, because the branch itself is what finish lands.
+  `push`, `deploy`, `ci` and a CI review are skipped, and a host review becomes the local review, each with the reason `no origin remote`.
+  The flow's `finish` still runs, and merges the branch into the local default branch.
   A flow with no leading `plan` sends ship alone, and so does a pace that skips `plan`.
   `--pace <name>` is recorded on the branch, where ship's `f10 flow` reads it, so the prompt does not carry it.
   `--plan` with `--flow` or `--local` is refused, since `--plan` stops before ship, which runs the flow
@@ -562,6 +566,9 @@ There finish merges as usual, brings the default branch up to the merge, switche
    On a host-issues tracker such as GitHub or GitLab, the squash or merge commit also carries a `Closes #<n>` line for the task and each rider `--close` names.
    It carries them whatever `traces` says, so the issue closes when the commit reaches origin's default branch and never before.
    The default branch then moves: `git merge --ff-only` when the main checkout is on it, else `git update-ref`.
+   A checkout with no origin remote takes this path for every branch, since it has no host to read requests from and nothing to fetch.
+   Its default branch is the first local one of `init.defaultBranch`, `main` and `master`, else the branch the main checkout has out.
+   An undeclared merge method is squash, and no `Closes` line is written, since no host's issues are the tracker.
    Only the task's own commits land.
    They begin at the base tip `f10 start --after` recorded, else at the merge base with the recorded base branch.
    Without either, they begin past the branch's leading commits whose `Task:` trailer names another task, when the default branch already carries those commits.
@@ -691,7 +698,7 @@ Nothing closes the task on the tracker: the notes say so.
 
 Run twice, finish changes nothing it already did: the PR reads as merged, the plan is already archived, there is no workspace to close, and only what is left is removed.
 
-Out of scope: closing the tracker issue (the PR body does that with "Closes #n"), a pushed branch whose PR was never opened, a checkout with no origin, and worktrees f10 did not start.
+Out of scope: closing the tracker issue (the PR body does that with "Closes #n"), a pushed branch whose PR was never opened, and worktrees f10 did not start.
 
 ## Janitor
 

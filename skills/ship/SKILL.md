@@ -86,6 +86,7 @@ Pass `--pace` only when the argument gave one.
 Run the entries it prints in its order, never the frontmatter's list.
 It prints one entry per line.
 An entry marked `skipped` does not run: say so in one line, and leave it out of the badge's `pipeline`.
+An entry marked `in place of` runs as printed, such as `commit` in place of `pr` in a checkout with no origin remote, where finish lands the branch locally: say so in one line, and never advise `--local` for it.
 Dials after an entry go to its step with the entry: `rounds` and `depth` to **review**, `marker` and `handoff` to **pr**.
 A pace's judge effort is never an entry dial.
 It reaches only a judge that spawns an agent (`--blind`), whose profile comes from `f10 agents judge`.

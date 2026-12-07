@@ -22,7 +22,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/lore"
+	"github.com/amberpixels/f10/cli/internal/probe"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/shell"
@@ -3287,5 +3289,72 @@ func TestFinishRefusesAPartialLandingByAnotherMethod(t *testing.T) {
 
 	if fx.f.Called("git commit-tree") || fx.f.Called("git update-ref refs/heads/main") {
 		t.Errorf("a refusal landed:\n%s", strings.Join(fx.f.Calls, "\n"))
+	}
+}
+
+// A checkout with no origin remote finishes through a local host: no CLI
+// runs, the branch reads as never pushed and lands on the local trunk, and
+// nothing is fetched, pushed or pulled.
+func TestFinishLandsHereWithNoOrigin(t *testing.T) {
+	fx := newFinishFixture(t)
+	fx.noPull()
+
+	local := hostops.NewHost("", fx.main)
+	local.Local = true
+	fx.in.Host = local
+	fx.in.Title = func(context.Context) (string, error) { return "Add the thing", nil }
+
+	fx.f.Script(testkit.HeadRef, "")
+	fx.f.Script("git config --get remote.origin.url", "")
+	fx.f.Script("git config --get init.defaultBranch", "")
+	fx.f.Fail(testkit.LsRem, shell.Result{Code: 128, Stderr: "fatal: 'origin' does not appear to be a git repository"})
+	fx.f.Script("git rev-parse -q --verify refs/remotes/origin/main", "")
+	fx.f.Script("git commit-tree tr33 -p m0 -m GH-1: Add the thing -m - first\n- second", "s9")
+	fx.f.Script("git merge --ff-only s9", "")
+
+	out, err := fx.run(t)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+
+	for _, want := range []string{"s9", "merged into main here, nothing pushed", "merged with --squash"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("report lacks %q:\n%s", want, out)
+		}
+	}
+
+	for _, never := range []string{"gh ", "glab ", "git push", "git pull", "git fetch"} {
+		if fx.f.Called(never) {
+			t.Errorf("%q ran with no origin: %q", never, fx.f.Calls)
+		}
+	}
+
+	if !fx.f.Called("git worktree remove " + fx.wt) {
+		t.Error("the worktree stayed")
+	}
+}
+
+// A commit landed with no origin remote never reaches a host, so finish
+// writes no closing line and closes nothing there, even where the host's
+// issues would be the tracker.
+func TestHostClosesNotWithNoOrigin(t *testing.T) {
+	dir := t.TempDir()
+	at := func(pb *probe.Probes) *target.Target {
+		return &target.Target{
+			Dir:       dir,
+			Layout:    layout.Locate(t.Context(), dir),
+			Effective: &facts.Effective{},
+			Probes:    pb,
+		}
+	}
+
+	withOrigin := at(&probe.Probes{RemoteURL: "git@github.com:o/r.git", CLI: probe.Signal{Value: "gh"}})
+	if !hostCloses(withOrigin) {
+		t.Fatal("the host's issues with an origin do not close by commit")
+	}
+
+	noOrigin := at(&probe.Probes{CLI: probe.Signal{Value: "none", Evidence: "no origin remote"}})
+	if hostCloses(noOrigin) || closeTaskFor(noOrigin, hostops.NewHost("", dir)) != nil {
+		t.Error("a checkout with no origin closes the task through a host")
 	}
 }

@@ -14,18 +14,30 @@ type FetchOnce struct{ Done bool }
 
 func (f *FetchOnce) Fetch(ctx context.Context, dir string) error {
 	if f == nil {
-		return gitx.Fetch(ctx, dir)
+		return fetchOrigin(ctx, dir)
 	}
 
 	if f.Done {
 		return nil
 	}
 
-	if err := gitx.Fetch(ctx, dir); err != nil {
+	if err := fetchOrigin(ctx, dir); err != nil {
 		return err
 	}
 
 	f.Done = true
 
 	return nil
+}
+
+// fetchOrigin fetches origin; a checkout with no origin has nothing to fetch.
+func fetchOrigin(ctx context.Context, dir string) error {
+	err := gitx.Fetch(ctx, dir)
+	if err != nil {
+		if has, herr := gitx.HasOrigin(ctx, dir); herr == nil && !has {
+			return nil
+		}
+	}
+
+	return err
 }

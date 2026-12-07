@@ -187,6 +187,12 @@ func (h Host) MergeMethod(ctx context.Context, declared string) (string, string,
 		return h.MethodFor(declared), "", nil
 	}
 
+	// no repo to ask: squash, the method a branch landed here takes by default
+	if h.Local {
+		return "--squash", "merged with --squash: project.md declares no merge method; " +
+			"declare `merge method: squash` (or merge, rebase) under Hosting & PR to settle it", nil
+	}
+
 	allowed, err := h.MergeMethods(ctx)
 	if err != nil {
 		return "", "", err
@@ -432,4 +438,24 @@ func HostOf(t *target.Target) (Host, error) {
 	default:
 		return Host{}, errors.New("no host CLI for this checkout: " + t.Probes.CLI.Evidence)
 	}
+}
+
+// LandingHostOf is HostOf, or for a checkout with no origin remote a local
+// host whose reads all answer not found, so finish lands every branch here.
+// Only start and finish take it: the commands that act on the host's
+// requests and issues keep HostOf's refusal.
+func LandingHostOf(t *target.Target) (Host, error) {
+	h, err := HostOf(t)
+	if err == nil || !t.Probes.LocalOnly() {
+		return h, err
+	}
+
+	h = NewHost("", t.Dir)
+	h.Local = true
+
+	if t.Effective != nil {
+		h.Titles, h.Prefix = t.Effective.TitleTemplate, t.Effective.IDPrefix
+	}
+
+	return h, nil
 }

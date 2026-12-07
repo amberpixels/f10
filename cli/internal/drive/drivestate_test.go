@@ -260,6 +260,21 @@ func TestTaskStateShipped(t *testing.T) {
 			},
 			want: true,
 		},
+		// a checkout with no origin: pr commits, no push and no PR
+		"no origin, every gate in": {
+			s: taskState{
+				Head: "c", Code: true, Reviews: 1, ChangeJudged: true,
+				Run: &state.Run{Ship: "running", Pipeline: strings.Fields(
+					"judge implement commit review:local judge cleanup commit")},
+			},
+			want: true,
+		},
+		"no origin, unreviewed": {
+			s: taskState{
+				Head: "c", Code: true,
+				Run: &state.Run{Ship: "running", Pipeline: strings.Fields("implement commit review:local commit")},
+			},
+		},
 	}
 
 	for name, tc := range cases {
