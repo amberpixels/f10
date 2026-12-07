@@ -106,7 +106,11 @@ func (r Root) MigrateState() []string {
 }
 
 // mergeDir moves old into dst whole when dst is missing, else entry by
-// entry, leaving a name dst already has where it is.
+// entry, so old always ends empty and removed: a legacy dir left behind
+// would keep statePath resolving to it, hiding everything under state/.
+// MigrateState calls it only once no lock under old is held, so a clashing
+// lock file is dropped, and a clashing record is kept beside dst's under a
+// name no reader parses, with a warning.
 func mergeDir(old, dst string) []string {
 	if err := os.Rename(old, dst); err == nil || errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -125,8 +129,15 @@ func mergeDir(old, dst string) []string {
 		switch {
 		case ent.IsDir() && exists(to):
 			warns = append(warns, mergeDir(from, to)...)
+		case exists(to) && filepath.Ext(ent.Name()) == ".lock":
+			_ = os.Remove(from)
 		case exists(to):
-			warns = append(warns, fmt.Sprintf("%s was left in place: %s already exists", from, to))
+			aside := to + ".legacy"
+			if err := os.Rename(from, aside); err != nil {
+				warns = append(warns, fmt.Sprintf("moving %s: %v", from, err))
+			} else {
+				warns = append(warns, fmt.Sprintf("%s clashed with %s and was kept as %s", from, to, aside))
+			}
 		default:
 			if err := os.Rename(from, to); err != nil && !errors.Is(err, fs.ErrNotExist) {
 				warns = append(warns, fmt.Sprintf("moving %s: %v", from, err))
@@ -134,7 +145,7 @@ func mergeDir(old, dst string) []string {
 		}
 	}
 
-	_ = os.Remove(old) // only when emptied; a clash keeps it
+	_ = os.Remove(old) // fails only when a move above failed, which warned
 
 	return warns
 }

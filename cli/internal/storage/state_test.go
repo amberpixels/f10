@@ -128,16 +128,31 @@ func TestMigrateStateKeepsAHeldLease(t *testing.T) {
 }
 
 // An older binary recreated drives/ after a move: its entries join the new
-// dir, and a record number both hold stays behind with a warning.
+// dir, a lock file both hold is dropped, a record number both hold is kept
+// aside with a warning, and drives/ is gone, so state/ is read again.
 func TestMigrateStateMergesARecreatedDir(t *testing.T) {
 	root := storage.Root(t.TempDir())
 	write(t, filepath.Join(root.State(), "batches", "1.yaml"), "new")
+	write(t, filepath.Join(root.State(), "batches", "locks", "GH-1.lock"), "pid=2")
 	write(t, filepath.Join(root.Path(), "drives", "1.yaml"), "old")
 	write(t, filepath.Join(root.Path(), "drives", "2.yaml"), "two")
+	write(t, filepath.Join(root.Path(), "drives", "locks", "GH-1.lock"), "pid=1")
 
 	warns := root.MigrateState()
 	if len(warns) != 1 || !strings.Contains(warns[0], "1.yaml") {
 		t.Fatalf("warnings = %v, want one naming 1.yaml", warns)
+	}
+
+	if _, err := os.Lstat(filepath.Join(root.Path(), "drives")); err == nil {
+		t.Fatal("drives/ is still at the root")
+	}
+
+	if want := filepath.Join(root.State(), "batches"); root.Batches() != want {
+		t.Errorf("Batches = %s, want %s", root.Batches(), want)
+	}
+
+	if got := read(t, filepath.Join(root.State(), "batches", "1.yaml.legacy")); got != "old" {
+		t.Errorf("1.yaml.legacy = %q, want the legacy record kept aside", got)
 	}
 
 	if got := read(t, filepath.Join(root.State(), "batches", "2.yaml")); got != "two" {
