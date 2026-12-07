@@ -44,7 +44,7 @@ A run on a profile other than the kind's default writes `<scenario>.<profile>.js
 Each report holds:
 
 - pass/fail for each check;
-- `cost_usd` and `duration_ms`, from the `result` event of each turn of claude's stream;
+- `cost_usd` and `duration_ms`, from the `result` event of each turn of claude's stream. A turn that ends while a background agent runs is resumed once the agent finishes, so its claude call prints two results. Its cost is then the last result's, because each result carries the call's total. Its duration is the time from the stream's first line to its last result, because each result's own `duration_ms` leaves out the wait;
 - `grader_cost_usd`, the rubric check's spend, kept apart from `cost_usd` so the run's cost compares across releases with and without a rubric;
 - for a `rubric` check, the grader's model and a pass or fail with a one-line reason for each rubric line;
 - the profile the run started on, as `agent`;
@@ -52,7 +52,7 @@ Each report holds:
 - `run_dir`, the run's folder, relative to the report's directory, so a committed report carries no local path;
 - `run_dir_error`, when writing the folder failed after the checks ran. It leaves `pass` and `error` as the run decided them, because a local copy failing says nothing about the agent.
 - `plumbing: {calls, total_calls, seconds, cost_usd, run_seconds}`, the part of the run spent on f10's own machinery rather than on the task (**Plumbing**, below). A report without a transcript, or from before the field, has none.
-- `turns`, the agent turns claude counted (`num_turns`), summed over every prompt;
+- `turns`, the agent turns claude counted (`num_turns`), summed over every result of every prompt;
 - `arm`, the arm a run of `just eval arms` was: `raw`, `native`, `f10` or `mutant:<name>` (**Mutants**, below). A plain `just eval` writes none;
 - `isolation`, the user plugins or MCP servers the run's init events show it loaded despite the isolation flags. It is absent when nothing leaked.
 

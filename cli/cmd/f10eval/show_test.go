@@ -125,3 +125,44 @@ func TestShowWithoutRunDir(t *testing.T) {
 		t.Errorf("err %v", err)
 	}
 }
+
+// A turn resumed after a background agent belongs to the same prompt. Its end
+// line sits under that prompt's turn with the cost it added. No second turn
+// opens on a prompt that never ran.
+func TestShowBackgroundAgentTurn(t *testing.T) {
+	t.Parallel()
+
+	body, err := os.ReadFile(filepath.Join("testdata", "stream", "background-agent.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var (
+		events []event
+		at     []int64
+	)
+
+	for i, l := range strings.Split(strings.TrimSpace(string(body)), "\n") {
+		var e event
+		if err := json.Unmarshal([]byte(l), &e); err != nil {
+			t.Fatal(err)
+		}
+
+		events, at = append(events, e), append(at, int64(i)*1000)
+	}
+
+	var buf bytes.Buffer
+	writeTimeline(&buf, &styles{}, Report{Scenario: "bg", CostUSD: 0.4, DurationMS: 25_000},
+		[]string{"/f10:review EV-1", "/f10:resolve EV-1"}, events, at)
+
+	out := buf.String()
+	if strings.Contains(out, "turn 2") || strings.Contains(out, "/f10:resolve") {
+		t.Errorf("the resumed turn opened a turn of its own:\n%s", out)
+	}
+
+	for _, want := range []string{"  end  $0.40  2s  STARTED", "  end  $0.00  1s  The background agent finished."} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output misses %q:\n%s", want, out)
+		}
+	}
+}

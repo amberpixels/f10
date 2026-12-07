@@ -123,7 +123,22 @@ func writeTimeline(w io.Writer, st *styles, rep Report, prompts []string, events
 
 	startTurn()
 
+	// a result right after a result is the same claude call's resumed turn
+	// (readStream), so the next turn starts at the first event past them
+	var (
+		pending    bool
+		prevResult *event
+	)
+
 	for i, e := range events {
+		if pending && e.Type != "result" {
+			pending, prevResult = false, nil
+			turn++
+			skill, prog.Skill = "", ""
+
+			startTurn()
+		}
+
 		prog.apply(e)
 		cost, est := prog.CostUSD()
 
@@ -150,17 +165,18 @@ func writeTimeline(w io.Writer, st *styles, rep Report, prompts []string, events
 		if e.Type == "result" {
 			flush()
 
+			// a resumed turn's cost is its call's total again: show what it added
+			spent := e.CostUSD
+			if prevResult != nil {
+				spent -= prevResult.CostUSD
+			}
+
 			first, _, _ := strings.Cut(strings.TrimSpace(e.Result), "\n")
 			lines = append(lines, fmt.Sprintf("  %s  %s  %s  %s", st.dim.Render("end"),
-				st.cost.Render(fmt.Sprintf("$%.2f", e.CostUSD)),
+				st.cost.Render(fmt.Sprintf("$%.2f", spent)),
 				(time.Duration(e.DurationMS)*time.Millisecond).Round(time.Second), first))
 
-			if i < len(events)-1 {
-				turn++
-				skill, prog.Skill = "", ""
-
-				startTurn()
-			}
+			pending, prevResult = true, &events[i]
 		}
 	}
 

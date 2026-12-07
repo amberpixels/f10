@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func cannedStream(t *testing.T) []byte {
@@ -43,7 +44,7 @@ func TestReadStream(t *testing.T) {
 	res, got, err := readStream(strings.NewReader(string(body)), tr, func(e event) {
 		prog.apply(e)
 		skill, steps, tools = append(skill, prog.Skill), append(steps, prog.Step), append(tools, prog.Tool)
-	})
+	}, time.Now)
 	if err != nil || !got {
 		t.Fatalf("read: got %v, err %v", got, err)
 	}
@@ -52,7 +53,8 @@ func TestReadStream(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// two turns in one stream: the last result is the one returned
+	// two prompts in one file, their results apart: the last result is the
+	// one returned, and the live cost adds the two prompts
 	if res.SessionID != "s1" || res.CostUSD != 0.25 || res.Result != "Shipped." {
 		t.Errorf("result %+v", res)
 	}
@@ -91,7 +93,7 @@ func TestReadStream(t *testing.T) {
 func TestReadStreamWithoutResult(t *testing.T) {
 	t.Parallel()
 
-	_, got, err := readStream(strings.NewReader(`{"type":"system"}`+"\n"), nil, nil)
+	_, got, err := readStream(strings.NewReader(`{"type":"system"}`+"\n"), nil, nil, time.Now)
 	if got || err != nil {
 		t.Errorf("got %v err %v, want no result and no read error", got, err)
 	}
@@ -148,7 +150,7 @@ func TestErroredTurnHasErrorText(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	res, got, err := readStream(bytes.NewReader(body), nil, nil)
+	res, got, err := readStream(bytes.NewReader(body), nil, nil, time.Now)
 	if err != nil || !got || !res.IsError {
 		t.Fatalf("read: got %v, err %v, result %+v", got, err, res)
 	}
@@ -168,5 +170,49 @@ func TestErroredTurnHasErrorText(t *testing.T) {
 		if got := tc.res.errorText(); got != tc.want {
 			t.Errorf("%+v: %q, want %q", tc.res, got, tc.want)
 		}
+	}
+}
+
+// A turn that ends while a background agent runs gets a second result in the
+// same process once the agent finishes. claude prints both together at the
+// end. Each has its own turn's duration and the process's total cost.
+func TestReadStreamBackgroundAgent(t *testing.T) {
+	t.Parallel()
+
+	body, err := os.ReadFile(filepath.Join("testdata", "stream", "background-agent.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// a clock that moves 10s a reading: the first line at 0, the results at 10s and 20s
+	var ticks int64
+
+	clock := func() time.Time {
+		ticks++
+
+		return time.Unix(ticks*10, 0)
+	}
+
+	var prog progress
+
+	res, got, err := readStream(bytes.NewReader(body), nil, prog.apply, clock)
+	if err != nil || !got {
+		t.Fatalf("read: got %v, err %v", got, err)
+	}
+
+	if res.Result != "The background agent finished." || res.SessionID != "s3" {
+		t.Errorf("result %+v, want the last turn's reply", res)
+	}
+
+	if res.CostUSD != 0.4 || res.NumTurns != 3 {
+		t.Errorf("cost %v turns %d, want the process's 0.4 once and 3 turns", res.CostUSD, res.NumTurns)
+	}
+
+	if res.DurationMS != 20000 {
+		t.Errorf("duration %dms, want the clock's 20s from the first line to the last result", res.DurationMS)
+	}
+
+	if cost, est := prog.CostUSD(); cost != 0.4 || est {
+		t.Errorf("live cost %v estimated %v, want the process's total once", cost, est)
 	}
 }
