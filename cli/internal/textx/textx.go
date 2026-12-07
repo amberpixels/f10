@@ -88,3 +88,44 @@ func joinLast(items []string, last string) string {
 
 	return strings.Join(items[:len(items)-1], ", ") + last + items[len(items)-1]
 }
+
+// Slug is title lower-cased, with every run of other characters one hyphen.
+// It is cut at the last hyphen at or before maxLen, so no word is split. With
+// no such hyphen it is cut hard at maxLen.
+func Slug(title string, maxLen int) string {
+	var (
+		b   strings.Builder
+		gap bool
+	)
+
+	for _, r := range strings.ToLower(title) {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') {
+			gap = true
+
+			continue
+		}
+
+		if gap && b.Len() > 0 {
+			b.WriteByte('-')
+		}
+
+		gap = false
+
+		b.WriteRune(r)
+	}
+
+	slug := b.String()
+	if len(slug) <= maxLen {
+		return slug
+	}
+
+	if slug[maxLen] == '-' {
+		return slug[:maxLen]
+	}
+
+	if i := strings.LastIndexByte(slug[:maxLen], '-'); i > 0 {
+		return slug[:i]
+	}
+
+	return slug[:maxLen]
+}

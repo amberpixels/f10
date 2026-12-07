@@ -8,9 +8,13 @@ import (
 
 // AfterIn is the id the body's After: line names, or "": bare or as a link
 // to the task, with emphasis or code marks around either part ignored.
-func AfterIn(body string) string {
+func AfterIn(body string) string { return KeyIn(body, "after") }
+
+// KeyIn is the id the body's first `<key>: <id>` line names. It reads the
+// line as AfterIn reads After:, so a files tracker's Parent: parses alike.
+func KeyIn(body, key string) string {
 	for line := range strings.SplitSeq(body, "\n") {
-		if id := AfterID(line); id != "" {
+		if id := KeyID(line, key); id != "" {
 			return id
 		}
 	}
@@ -19,14 +23,17 @@ func AfterIn(body string) string {
 }
 
 // AfterID is the id one line names as an After: line, or "".
-func AfterID(line string) string {
+func AfterID(line string) string { return KeyID(line, "after") }
+
+// KeyID is the id one line names as a `<key>:` line, or "".
+func KeyID(line, want string) string {
 	line = strings.TrimRight(line, "\r")
 	if line == "" || line[0] == ' ' || line[0] == '\t' {
 		return ""
 	}
 
 	key, value, ok := mdline.Cut(line, ":")
-	if !ok || !strings.EqualFold(key, "after") {
+	if !ok || !strings.EqualFold(key, want) {
 		return ""
 	}
 
@@ -53,11 +60,14 @@ func AfterID(line string) string {
 
 // WithAfter is body with its first After: line naming id, appended as a
 // line of its own when the body has none; an id of "" drops the line.
-func WithAfter(body, id string) string {
+func WithAfter(body, id string) string { return WithKey(body, "After", id) }
+
+// WithKey is WithAfter for any `<key>:` line.
+func WithKey(body, key, id string) string {
 	lines := strings.Split(body, "\n")
 
 	for i, line := range lines {
-		if AfterID(line) == "" {
+		if KeyID(line, key) == "" {
 			continue
 		}
 
@@ -65,7 +75,7 @@ func WithAfter(body, id string) string {
 			return strings.Join(append(lines[:i], lines[i+1:]...), "\n")
 		}
 
-		lines[i] = "After: " + id
+		lines[i] = key + ": " + id
 
 		return strings.Join(lines, "\n")
 	}
@@ -74,5 +84,5 @@ func WithAfter(body, id string) string {
 		return body
 	}
 
-	return strings.TrimRight(body, "\n") + "\n\nAfter: " + id + "\n"
+	return strings.TrimRight(body, "\n") + "\n\n" + key + ": " + id + "\n"
 }

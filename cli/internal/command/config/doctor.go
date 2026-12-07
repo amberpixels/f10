@@ -50,7 +50,7 @@ func runDoctor(ctx context.Context, cmd *cli.Command) error {
 		Facts:       t.Effective,
 		Version:     buildinfo.Version(),
 		Driver:      t.Driver(),
-		NeedsDriver: !t.HostIssues(),
+		NeedsDriver: !t.HostIssues() && !t.Files(),
 		Remote:      remoteState(ctx, home),
 		Getenv:      os.Getenv,
 		Here:        agenthost.Here,

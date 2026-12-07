@@ -1,13 +1,16 @@
 package facts
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
+	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/probe"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/tasktitle"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 )
@@ -178,9 +181,20 @@ func (e *Effective) resolveTracker(
 		fmKind = "" // check() reports it
 	}
 
-	if e.settle("tracker.kind", fmSource("tracker", fmKind.String()), Fact{}) {
+	// a checkout with no host CLI to reach issues keeps its tasks as files:
+	// no remote, or one on a local path. A driver kept without a declared
+	// kind still answers, as it did before files existed.
+	var localDefault Fact
+	if pb != nil && pb.CLI.Value == "none" && !driverKept(lay) {
+		localDefault = Fact{Key: "tracker.kind", Value: TrackerFiles.String(), Origin: OriginOf(OriginDetected)}
+	}
+
+	switch {
+	case e.settle("tracker.kind", fmSource("tracker", fmKind.String()), localDefault):
 		e.TrackerKind = fmKind
-	} else {
+	case localDefault.Value != "":
+		e.TrackerKind = TrackerFiles
+	default:
 		e.TrackerKind = cliTrackerKind(pb)
 	}
 
@@ -234,6 +248,48 @@ func (e *Effective) resolveTracker(
 			Value:  mapShown(fm.Tracker.Status),
 			Origin: DeclaredFrontmatter(fm.origin["tracker"]),
 		})
+	}
+
+	if e.TrackerKind == TrackerFiles {
+		e.resolveFiles(fm, lay)
+	}
+}
+
+// FilesClosed is a files tracker's finished word when tracker.status names
+// none, so a finished task leaves the open list without an edit by hand.
+const FilesClosed = "closed"
+
+// resolveFiles settles a files tracker's directory and finished word. A
+// declared dir is relative to the main checkout, so every worktree shares
+// one set of tasks, as it shares the storage root.
+func (e *Effective) resolveFiles(fm *layered, lay *layout.Layout) {
+	if dir := strings.TrimSpace(fm.Tracker.Dir); dir != "" {
+		root := cmp.Or(lay.MainRoot, lay.CheckoutRoot)
+		if !filepath.IsAbs(dir) {
+			dir = filepath.Join(root, dir)
+		}
+
+		e.TasksDir = dir
+		e.Facts = append(
+			e.Facts,
+			Fact{Key: "tracker.dir", Value: fm.Tracker.Dir, Origin: DeclaredFrontmatter(fm.origin["tracker"])},
+		)
+	} else {
+		e.TasksDir = lay.StorageRoot.Tasks()
+		e.Facts = append(e.Facts, Fact{Key: "tracker.dir", Value: e.TasksDir, Origin: OriginOf(OriginDefault)})
+	}
+
+	if e.TrackerStatus["finished"] == "" {
+		e.TrackerStatus = maps.Clone(e.TrackerStatus)
+		if e.TrackerStatus == nil {
+			e.TrackerStatus = map[string]string{}
+		}
+
+		e.TrackerStatus["finished"] = FilesClosed
+		e.Facts = append(
+			e.Facts,
+			Fact{Key: "tracker.status.finished", Value: FilesClosed, Origin: OriginOf(OriginDefault)},
+		)
 	}
 }
 
@@ -344,6 +400,36 @@ func (e *Effective) resolveReview(
 			)
 		}
 	}
+}
+
+// DriverPaths, in lookup order: this checkout's own, then beside each
+// instruction layer, last first, so a worktree finds main's driver where it
+// finds main's instructions and one replacing them keeps main's driver out.
+func DriverPaths(lay *layout.Layout) []string {
+	own := storage.InRepo(lay.CheckoutRoot)
+	if len(lay.Layers) == 1 && lay.Layers[0].Label == "out-of-tree" {
+		own = lay.StorageRoot
+	}
+
+	paths := []string{own.Driver()}
+
+	for _, layer := range slices.Backward(lay.Layers) {
+		if p := filepath.Join(filepath.Dir(layer.Dir), "driver"); !slices.Contains(paths, p) {
+			paths = append(paths, p)
+		}
+	}
+
+	return paths
+}
+
+func driverKept(lay *layout.Layout) bool {
+	for _, p := range DriverPaths(lay) {
+		if trackerdriver.Find(filepath.Dir(p), "") != nil {
+			return true
+		}
+	}
+
+	return false
 }
 
 func outOfTree(lay *layout.Layout) bool {

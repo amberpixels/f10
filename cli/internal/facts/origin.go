@@ -113,16 +113,18 @@ const (
 	TrackerGitLab TrackerKind = "gitlab"
 	TrackerNotion TrackerKind = "notion"
 	TrackerJira   TrackerKind = "jira"
+	TrackerFiles  TrackerKind = "files"
 )
 
 // TrackerKinds lists the kinds in the order the vocabulary shows them.
-var TrackerKinds = []TrackerKind{TrackerGitHub, TrackerGitLab, TrackerNotion, TrackerJira}
+var TrackerKinds = []TrackerKind{TrackerGitHub, TrackerGitLab, TrackerNotion, TrackerJira, TrackerFiles}
 
 var trackerNames = map[TrackerKind]string{
 	TrackerGitHub: "GitHub Issues",
 	TrackerGitLab: "GitLab work items",
 	TrackerNotion: "Notion",
 	TrackerJira:   "Jira",
+	TrackerFiles:  "local files",
 }
 
 func (k TrackerKind) String() string { return trackerNames[k] }
