@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // An event is the part of one stream-json line the runner reads. Claude adds
@@ -141,7 +142,7 @@ func runTurn(ctx context.Context, dir string, env, args []string, tr *transcript
 		return turnResult{}, fmt.Errorf("claude: %w", err)
 	}
 
-	res, got, rerr := readStream(stdout, tr, on)
+	res, got, rerr := readStream(stdout, tr, on, time.Now)
 	werr := cmd.Wait()
 
 	switch {
@@ -158,19 +159,41 @@ func runTurn(ctx context.Context, dir string, env, args []string, tr *transcript
 	return res, nil
 }
 
-// readStream reads one turn's stream line by line. A bufio.Reader rather than
-// a Scanner, because a tool result can pass the Scanner's 64KB token.
-func readStream(r io.Reader, tr *transcript, on func(event)) (turnResult, bool, error) {
+// readStream reads one claude call's stream line by line. A bufio.Reader
+// rather than a Scanner, because a tool result can pass the Scanner's 64KB
+// token.
+//
+// A turn that ends while a background agent runs gets a second result once
+// the agent finishes. claude 2.1.339 prints both at the end, each with its
+// own turn's duration_ms and num_turns and the process's total cost, so
+// turns add up, the cost is the last one's, and the duration is the clock's
+// span, because the turns' own durations leave out the wait.
+func readStream(r io.Reader, tr *transcript, on func(event), now func() time.Time) (turnResult, bool, error) {
 	br := bufio.NewReader(r)
 
 	var (
-		res turnResult
-		got bool
+		res        turnResult
+		got        bool
+		results    int
+		turns      int
+		start, end time.Time
 	)
+
+	finish := func() turnResult {
+		if results > 1 {
+			res.NumTurns, res.DurationMS = turns, end.Sub(start).Milliseconds()
+		}
+
+		return res
+	}
 
 	for {
 		line, err := br.ReadBytes('\n')
 		if line = bytes.TrimRight(line, "\r\n"); len(line) > 0 {
+			if start.IsZero() {
+				start = now()
+			}
+
 			tr.write(line)
 
 			var e event
@@ -180,17 +203,19 @@ func readStream(r io.Reader, tr *transcript, on func(event)) (turnResult, bool, 
 				}
 
 				if e.Type == "result" {
-					res, got = e.turnResult(), true
+					res, got, end = e.turnResult(), true, now()
+					results++
+					turns += e.NumTurns
 				}
 			}
 		}
 
 		if errors.Is(err, io.EOF) {
-			return res, got, nil
+			return finish(), got, nil
 		}
 
 		if err != nil {
-			return res, got, err
+			return finish(), got, err
 		}
 	}
 }
@@ -205,14 +230,19 @@ type progress struct {
 	Tools int
 
 	cwd     string  // the run's repo, cut from the paths a tool line shows
-	doneUSD float64 // the exact cost of the turns that ended
+	doneUSD float64 // the exact cost of the claude calls before the last result's
+	lastUSD float64 // the last result's cost, its whole call's total
 	estUSD  float64 // the running turn's estimate, from its token usage
 	seen    map[string]bool
+
+	afterResult bool // the last event was a result
 }
 
 // CostUSD is the exact cost of the ended turns plus the running turn's
 // estimate. The bool says whether an estimate is in it.
-func (p *progress) CostUSD() (float64, bool) { return p.doneUSD + p.estUSD, p.estUSD > 0 }
+func (p *progress) CostUSD() (float64, bool) {
+	return p.doneUSD + p.lastUSD + p.estUSD, p.estUSD > 0
+}
 
 // beginTurn takes the skill from the turn's prompt, because a slash command
 // the prompt starts with reaches the stream as no Skill call.
@@ -223,13 +253,22 @@ func (p *progress) beginTurn(prompt string) {
 }
 
 func (p *progress) apply(e event) {
+	// a result right after a result is the same claude call's, and its cost
+	// is that call's total again, not more on top (readStream)
+	after := p.afterResult
+	p.afterResult = e.Type == "result"
+
 	switch e.Type {
 	case "system":
 		if e.Subtype == "init" && e.Cwd != "" {
 			p.cwd = e.Cwd
 		}
 	case "result":
-		p.doneUSD += e.CostUSD
+		if !after {
+			p.doneUSD += p.lastUSD
+		}
+
+		p.lastUSD = e.CostUSD
 		p.estUSD = 0
 		clear(p.seen)
 	case "assistant":
