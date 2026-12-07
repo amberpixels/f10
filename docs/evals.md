@@ -184,6 +184,7 @@ An unmeasured paragraph loses only repetition, because no run could show what th
 
 **Repetition** goes only when the surviving copy loads in the same call.
 Print the step's load (`f10-load-project.sh <step> ...`) and grep it for the rule before the cut, because a copy in `docs/` or in a step loaded elsewhere is not one the model reads.
+This rule applies to every label, so a contract or criteria sentence may go when its copy loads in the same call, and the copy that stays keeps its words.
 
 **A sentence a bug fix added** stays unless the rule is now enforced elsewhere.
 Find its origin with `git log -S '<phrase>' -- <path> <old path>`, because a file split out of another one shows only the split commit on its own path.
@@ -193,6 +194,8 @@ A rule worth moving into the binary as a check is listed for its own task, not m
 The cut holds when compare marks neither `planted found` nor `planted outside` (or the scenario's equivalent rows) `worse`, and the check rows lose no more than compare's threshold.
 The cut also fails when a mean moves the wrong way by 0.4 or more, two runs' worth across five, even with no row marked.
 The overlap rule alone has little power on counts from 0 to 4: a baseline of 4.0 [4-4] against 3.4 [3-4] overlaps and is not marked, yet it is lost recall.
+The mean check misfires on a model whose runs spread wide, because noise alone moves a five-run mean by 0.4 often.
+So on a model whose baseline range spans three values or more, such as Sonnet's 1 to 3, a mean-check fail runs a second variant set, and the cut fails only when that set misses too.
 Turns, tool calls and cost are reported, never gating.
 
 **A cut that fails** is split by label (procedure deletions, repetition deletions, reason trims), and each part runs again on the model that failed.
@@ -200,7 +203,7 @@ Keep the parts that hold, and stop after one split round, because each round cos
 
 What the pilot on `steps/review-local.md` showed:
 
-- **Most of a reviewer brief is contract and criteria.** One sentence was procedure and two were repetition, so the measured cut was 35 of 932 words.
+- **Most of a reviewer brief is contract and criteria.** One sentence was procedure and two were repetition, so the cut was 35 of 932 words, 19 of them in measured paragraphs.
 - **Coverage limits the cut more than the labels do.** About half of the brief (depth, the CI review join, lore, project categories, round two) is unmeasured by `review-planted`, so it keeps its words until a scenario exercises it.
   A step with no scenario is left alone.
 - **Every sentence checked came from a feature or a rewrite, not a bug fix**, but finding that took the old path, because the split commit hid every origin.
