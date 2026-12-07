@@ -481,8 +481,8 @@ func LocalDefault(ctx context.Context, dir string) (string, error) {
 }
 
 // localTrunk is the first local branch of init.defaultBranch, main and
-// master, else the branch dir has checked out: the main checkout's, when the
-// janitor or finish asks.
+// master. With none, it is the branch dir has checked out, which is the main
+// checkout's when the janitor or finish asks.
 func localTrunk(ctx context.Context, dir string) (string, error) {
 	configured, err := gitx.Config(ctx, dir, "init.defaultBranch")
 	if err != nil {

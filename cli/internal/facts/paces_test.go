@@ -570,9 +570,9 @@ func TestOptionalCIInFlowStyle(t *testing.T) {
 
 func flowOf(written []string) flow.Flow { return flow.Of(written) }
 
-// In a checkout with no origin the project's flow still runs: pr commits,
-// since finish lands the branch here, and every entry that needs origin is
-// skipped or falls back to the local review, each saying why.
+// In a checkout with no origin the project's flow still runs. A pr entry
+// commits, because finish lands the branch here. Every entry that needs
+// origin is skipped or falls back to the local review, and says why.
 func TestResolveFlowLocalOnly(t *testing.T) {
 	t.Parallel()
 

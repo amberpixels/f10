@@ -835,9 +835,9 @@ func (s *PaceSet) settleCI(e *ResolvedEntry, published bool) {
 // noOrigin is why an entry changes in a checkout with no origin remote.
 const noOrigin = "no origin remote"
 
-// localOnlyFlow rewrites the entries for a checkout with no origin: pr
-// commits, since the branch itself is what finish lands here; push, deploy,
-// ci and a CI review are skipped; a host review becomes the local one.
+// localOnlyFlow rewrites the entries for a checkout with no origin. A pr
+// entry commits, because finish lands the branch itself here. Push, deploy,
+// ci and a CI review are skipped. A host review becomes the local one.
 func localOnlyFlow(entries []ResolvedEntry) {
 	for i := range entries {
 		e := &entries[i]

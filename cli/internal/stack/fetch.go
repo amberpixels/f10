@@ -30,7 +30,7 @@ func (f *FetchOnce) Fetch(ctx context.Context, dir string) error {
 	return nil
 }
 
-// fetchOrigin fetches origin; a checkout with no origin has nothing to fetch.
+// fetchOrigin fetches origin. A checkout with no origin has nothing to fetch.
 func fetchOrigin(ctx context.Context, dir string) error {
 	err := gitx.Fetch(ctx, dir)
 	if err != nil {

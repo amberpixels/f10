@@ -3292,9 +3292,9 @@ func TestFinishRefusesAPartialLandingByAnotherMethod(t *testing.T) {
 	}
 }
 
-// A checkout with no origin remote finishes through a local host: no CLI
-// runs, the branch reads as never pushed and lands on the local trunk, and
-// nothing is fetched, pushed or pulled.
+// A checkout with no origin remote finishes through a local host, so no CLI
+// runs. The branch reads as never pushed and lands on the local trunk.
+// Nothing is fetched, pushed or pulled.
 func TestFinishLandsHereWithNoOrigin(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.noPull()

@@ -13,8 +13,8 @@ import (
 )
 
 // Start and finish take a local host where there is no origin, so a branch
-// lands here; a remote whose CLI is unknown still refuses, and so does every
-// other command, which keeps HostOf.
+// lands here. A remote whose CLI is unknown still refuses. So does every
+// other command, because it keeps HostOf.
 func TestLandingHostOf(t *testing.T) {
 	at := func(remote, cli, evidence string) *target.Target {
 		return &target.Target{

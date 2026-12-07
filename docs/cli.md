@@ -228,7 +228,9 @@ What the start does, case by case:
   `--local` is `--flow local`, so nothing is pushed.
   A checkout with no origin remote needs no `--local`: it runs the project's own flow, which `f10 flow` prints rewritten for it.
   Each `pr` entry commits instead of opening a PR, because the branch itself is what finish lands.
-  `push`, `deploy`, `ci` and a CI review are skipped, and a host review becomes the local review, each with the reason `no origin remote`.
+  `push`, `deploy`, `ci` and a CI review are skipped.
+  A host review becomes the local review.
+  Each change carries the reason `no origin remote`.
   The flow's `finish` still runs, and merges the branch into the local default branch.
   A flow with no leading `plan` sends ship alone, and so does a pace that skips `plan`.
   `--pace <name>` is recorded on the branch, where ship's `f10 flow` reads it, so the prompt does not carry it.

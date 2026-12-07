@@ -4505,8 +4505,8 @@ func TestDriveFinishReportsAParentLeftOpen(t *testing.T) {
 	}
 }
 
-// A checkout with no origin remote reaches finish: the fetch has nothing to
-// fetch, the default branch is the local trunk, and the branch is tried
+// A checkout with no origin remote reaches finish. The fetch has nothing to
+// fetch, and the default branch is the local trunk. The branch is tried
 // against it before finish merges it here.
 func TestDriveFinishesWithNoOrigin(t *testing.T) {
 	fx := newDriveFixture(t, "GH-1", "finish")
