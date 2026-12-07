@@ -32,12 +32,9 @@ const (
 	tasks    = "tasks"
 )
 
-// taskFileDirs is every dir of the root an agent writes to with its file
-// tools: the task files, and the audit reports, which no task keys.
-// Instructions and the driver stay out: a worktree's agent never edits what
-// every checkout's next run loads. tasks and spikes stay out too, because only
-// f10 writes them, creating each on first use, so a project that never uses
-// one never gets it.
+// taskFileDirs is every dir an agent writes to with its file tools. The
+// instructions and driver stay out, since every checkout loads them; tasks
+// and spikes too, since only f10 writes them, creating each on first use.
 var taskFileDirs = []string{plans, reviews, verdicts, handoffs, lore, images, demo, audits, explains}
 
 // ArchiveDir is the subdir of plans, findings and handoffs that a finished

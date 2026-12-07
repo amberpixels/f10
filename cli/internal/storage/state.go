@@ -60,11 +60,9 @@ func (r Root) statePath(name string) string {
 	return r.join(stateDir, name)
 }
 
-// MigrateState moves each legacy state entry from the root into state/,
-// and returns a warning per entry it had to leave behind. An entry under a
-// held lock stays, because an older binary holding it would recreate the
-// old path on its next lock and the two would no longer exclude each other.
-// Remove it once every root has been touched by a release that has it.
+// MigrateState moves the legacy state entries into state/, warning on each
+// it leaves. An entry under a held lock stays, or its older holder would
+// recreate the old path and the two binaries would stop excluding each other.
 func (r Root) MigrateState() []string {
 	if r == "" {
 		return nil
@@ -105,12 +103,9 @@ func (r Root) MigrateState() []string {
 	return warns
 }
 
-// mergeDir moves old into dst whole when dst is missing, else entry by
-// entry, so old always ends empty and removed: a legacy dir left behind
-// would keep statePath resolving to it, hiding everything under state/.
-// MigrateState calls it only once no lock under old is held, so a clashing
-// lock file is dropped, and a clashing record is kept beside dst's under a
-// name no reader parses, with a warning.
+// mergeDir always ends with old removed, or statePath would keep resolving
+// to it and hide state/. No lock under old is held here, so a clashing lock
+// is dropped; a clashing record is kept as <name>.legacy, which no reader parses.
 func mergeDir(old, dst string) []string {
 	if err := os.Rename(old, dst); err == nil || errors.Is(err, fs.ErrNotExist) {
 		return nil
