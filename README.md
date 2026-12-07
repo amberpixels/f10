@@ -123,12 +123,13 @@ Each term has a section in [docs/concepts.md](docs/concepts.md).
 **Pipeline**
 
 - **Step**: the unit of work, one file in `steps/*.md`.
-  Skills are thin routers over steps.
+  A skill handles its arguments and modes, and the steps it runs do the work.
 - **Flow**: the steps a task runs through, declared under `flows:` in `project.md`.
   With none declared, it is `plan implement pr finish`.
 - **Brainstorm**: the conversation before capture, which writes nothing.
 - **Judge**: a verdict on an idea, a task, a plan or a change, weighing cause against symptom.
-- **Review**: the bug hunt, a blind reviewer's findings and resolve's verdict on each.
+- **Review**: the bug hunt.
+  A reviewer that never saw your session writes findings, and resolve gives each one a verdict.
 - **Demo**: what the change does, shown with screenshots before you merge it.
 - **Explain**: what a change or a thing is, in a few sentences from the code.
 - **Catchup**: the branch brought up to date with its base, both sides' intent kept.
@@ -156,12 +157,14 @@ Each term has a section in [docs/concepts.md](docs/concepts.md).
 - **Role**: the role a step runs under, which a project can replace or add to.
 - **Adapter**: the skill or CLI command a project binds a capability to, such as "fetch a task".
 - **Remote review**: a review that CI or a human posts on the PR.
-- **Visibility**: `stealth` (the default) keeps every trace of f10 out of commits, PRs and tickets, or `public`.
+- **Visibility**: `stealth`, the default, keeps every trace of f10 out of commits, PRs and tickets.
+  `public` lets f10 show in them.
 - **Storage**: where the plans and findings live, the main checkout's `.f10/` by default.
 
 ## Status line
 
-f10 adds a segment to Claude Code's [status line](https://code.claude.com/docs/en/statusline): an F10 keycap when f10 is on for the session's project, and the open asks driven agents are waiting on.
+f10 adds a segment to Claude Code's [status line](https://code.claude.com/docs/en/statusline).
+It shows an F10 keycap when f10 is on for the session's project, and the open asks that driven agents are waiting on.
 
 <img src="statusline.svg" alt="e@host, an F10 keycap, an inbox icon with FT-12 +2, then main [Opus] - f10 is on, and three asks wait" width="472">
 
@@ -188,8 +191,11 @@ f10 finish 1042  # merge the PR, remove the worktree, pull main
 
 The executable surface is `bin/` plus `cli/`.
 
-- `bin/f10-load-conventions.sh` prints the six convention files, the same everywhere.
-  A skill's preamble (`f10 preamble`) prints them once per session, `bin/f10-inject.sh` asks for them again after a compaction, and subagents run the script too.
+- `bin/f10-load-conventions.sh` prints the six convention files.
+  Its output is the same in every repo and worktree.
+  A skill's preamble (`f10 preamble`) prints them once per session.
+  After a compaction, `bin/f10-inject.sh` asks for them again.
+  Subagents run `f10-load-conventions.sh` too.
 - `bin/f10-load-project.sh` loads one repo's instructions.
   Its output varies by worktree, so it runs again on every run.
 - `bin/f10-state.sh` renders the status-line segment, and forwards badge calls to the binary.
@@ -216,7 +222,8 @@ Each root recipe covers the shell scripts in place, and Go through the `cli` mod
 Shell is checked with [shellcheck](https://www.shellcheck.net) and [shfmt](https://github.com/mvdan/sh).
 `shfmt -f` finds the scripts by extension *and* shebang, so a new `bin/whatever` is covered at once.
 `.shellcheckrc` lists the optional shellcheck checks that are turned on.
-Go is checked with [standardgo](https://github.com/amberpixels/standardgo), pinned in `cli/justfile`, and the repo has no lint config file.
+Go is checked with [standardgo](https://github.com/amberpixels/standardgo), pinned in `cli/justfile`.
+The repo has no lint config file, because standardgo carries its own rules.
 
 `proto/` holds the control-plane API, loaded as the `proto` module ([proto/README.md](proto/README.md)).
 `just gen` regenerates its checked-in Go and TypeScript code, and `just lint` fails when that code is stale.

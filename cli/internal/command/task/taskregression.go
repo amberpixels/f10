@@ -147,9 +147,14 @@ func regressionInput(cmd *cli.Command) (regression.Input, error) {
 
 // record puts e on the ledger as the agent's claim about task.
 func record(ctx context.Context, t *target.Target, task string, e ledger.Event) {
+	recordAs(ctx, t, task, ledger.Claimed, e)
+}
+
+// recordAs puts e on the ledger about task, from source.
+func recordAs(ctx context.Context, t *target.Target, task, source string, e ledger.Event) {
 	place := ledger.Where(ctx, t.Dir)
 
-	e.At, e.Session, e.Task, e.Source = time.Now(), state.Session(), task, ledger.Claimed
+	e.At, e.Session, e.Task, e.Source = time.Now(), state.Session(), task, source
 	e.Project, e.ProjectLocal, e.Checkout = place.Project, place.ProjectLocal, place.Checkout
 	e.Branch = gitx.CurrentBranch(ctx, t.Dir)
 	ledger.Record(e)

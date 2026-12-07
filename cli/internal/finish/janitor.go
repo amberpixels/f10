@@ -30,9 +30,6 @@ import (
 // janitorEvery is how long start and finish wait between two janitor runs.
 const janitorEvery = 6 * time.Hour
 
-// JanitorStamp's mtime is the last run.
-const JanitorStamp = "janitor.stamp"
-
 // SweepIfDue never fails the command that ran it: an error is one warning.
 // The stamp moves first, so commands in quick succession run it once.
 func SweepIfDue(ctx context.Context, w io.Writer, stamp string, now time.Time,

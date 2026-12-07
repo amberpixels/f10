@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -85,7 +84,7 @@ func Run(ctx context.Context, w, progress io.Writer, t *target.Target, req Reque
 		SweepIfDue(
 			ctx,
 			progress,
-			filepath.Join(t.Layout.StorageRoot.Path(), JanitorStamp),
+			t.Layout.StorageRoot.JanitorStamp(),
 			time.Now(),
 			func(ctx context.Context) ([]string, error) { return Janitor(ctx, JanitorFor(t)) },
 		)

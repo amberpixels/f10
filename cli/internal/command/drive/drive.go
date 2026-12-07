@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -36,6 +35,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/start"
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/worktree"
 )
@@ -261,6 +261,7 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 			return run.FlowAt(p, fl.Recorded())
 		},
 		Storage:         t.Layout.StorageRoot,
+		TasksDir:        start.FilesTasksDir(t.Effective, t.Layout.StorageRoot),
 		Settings:        runplan.ClaudeSettingsPath(),
 		Layers:          layers,
 		StateDir:        state.Dir(),
@@ -590,7 +591,7 @@ func runWatchPass(ctx context.Context, cmd *cli.Command, t *target.Target) error
 
 	// the janitor deletes branches: an act, which only watch: finish allows
 	if in.Mode == "finish" {
-		finish.SweepIfDue(ctx, cmd.Writer, filepath.Join(root, finish.JanitorStamp), time.Now(),
+		finish.SweepIfDue(ctx, cmd.Writer, storage.Root(root).JanitorStamp(), time.Now(),
 			func(ctx context.Context) ([]string, error) { return finish.Janitor(ctx, finish.JanitorFor(t)) })
 	}
 

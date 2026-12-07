@@ -3,7 +3,6 @@ package drive
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
 // undrivenTask is an undriven task with an open PR on main, its agent idle.
@@ -553,7 +553,11 @@ func TestWatchStoreReadsAnOlderCatchupRecord(t *testing.T) {
 		"  catchup:\n    target: m2\n    head: h1\n    origin: p1\n    base: origin/main\n" +
 		"    at: 2026-10-28T12:00:00Z\n"
 
-	if err := os.WriteFile(filepath.Join(root, watchFile), []byte(old), 0o600); err != nil {
+	if err := os.MkdirAll(storage.Root(root).State(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(storage.Root(root).WatchFile(), []byte(old), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

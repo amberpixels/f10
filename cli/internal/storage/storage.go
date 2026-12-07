@@ -32,10 +32,10 @@ const (
 	tasks    = "tasks"
 )
 
-// taskFileDirs is every dir of the root an agent writes to: the task files,
-// and the audit reports, which no task keys. Instructions and the driver stay
-// out: a worktree's agent never edits what every checkout's next run loads.
-var taskFileDirs = []string{plans, reviews, verdicts, spikes, handoffs, lore, images, demo, audits, explains, tasks}
+// taskFileDirs is every dir an agent writes to with its file tools. The
+// instructions and driver stay out, since every checkout loads them; tasks
+// and spikes too, since only f10 writes them, creating each on first use.
+var taskFileDirs = []string{plans, reviews, verdicts, handoffs, lore, images, demo, audits, explains}
 
 // ArchiveDir is the subdir of plans, findings and handoffs that a finished
 // or replaced file moves to.
@@ -110,19 +110,18 @@ func (r Root) Verdicts(key string) string { return r.join(verdicts, key) }
 // Spikes is the dir holding spike reports.
 func (r Root) Spikes() string { return r.join(spikes) }
 
+// Spike is the task's spike report.
+func (r Root) Spike(id string) string { return r.join(spikes, id+".md") }
+
 // Handoffs is the dir holding handoff files.
 func (r Root) Handoffs() string { return r.join(handoffs) }
 
 // Explains is the dir holding the record of each paced explain.
 func (r Root) Explains() string { return r.join(explains) }
 
-// Tasks is a files tracker's default task directory, a task-file dir
-// because a worktree's agent writes to it through f10 task.
+// Tasks is a files tracker's default task directory. start grants it only
+// to a files-tracked project, since f10 task is its only writer.
 func (r Root) Tasks() string { return r.join(tasks) }
-
-// TasksLock serialises a files tracker's writes. It sits at the root, so a
-// committed task directory never collects it.
-func (r Root) TasksLock() string { return r.join("tasks.lock") }
 
 // Lore is the local lore store.
 func (r Root) Lore() string { return r.join(lore) }
@@ -167,7 +166,7 @@ func (r Root) Instructions() string { return r.join("instructions") }
 // Driver is the tracker driver kept at this root.
 func (r Root) Driver() string { return r.join("driver") }
 
-// TaskFileDirs are the dirs an agent writes task files to.
+// TaskFileDirs are the dirs every agent is granted for its task files.
 func (r Root) TaskFileDirs() []string {
 	out := make([]string, len(taskFileDirs))
 	for i, d := range taskFileDirs {

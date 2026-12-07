@@ -87,6 +87,7 @@ func newApp() *cli.Command {
 			configcmd.DoctorCommand(),
 			taskcmd.Command(),
 			taskcmd.PlanCommand(),
+			taskcmd.SpikeCommand(),
 			taskcmd.DemoCommand(),
 			prcmd.Command(),
 			refscmd.Command(),

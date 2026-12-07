@@ -47,7 +47,8 @@ Point 4 lists what it holds, and points 1 and 3 add lines to it.
      Leave every existing assertion the plan did not name as it is.
    - **spike** - Run the experiments with the least code that produces their evidence.
      Do not polish that code, and write tests only where an experiment needs one.
-     Write the **spike report** to `<storage root>/spikes/<TASK-ID>.md`.
+     Save the **spike report** with `f10 spike save <TASK-ID>`, the report on stdin, which writes `<storage root>/spikes/<TASK-ID>.md` and prints that path.
+     Use the command rather than a file write, because a started agent is not granted `spikes/`.
      It holds the question, the answer, the evidence (the commands run, the numbers, the files by path), the recommendation, and the follow-up tasks worth capturing, with a title for each.
      Write the answer and the recommendation so they read on their own, because the ship skill posts them on the task as a comment.
      Leave the experiment code uncommitted in the worktree, and name it by path in the report.

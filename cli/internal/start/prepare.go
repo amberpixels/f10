@@ -82,19 +82,20 @@ func Prepare(ctx context.Context, t *target.Target, req Request) (StartInput, er
 	}
 
 	in := StartInput{
-		Main:    cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot),
-		Driver:  t.Driver(),
-		Task:    r,
-		Suffix:  suffix,
-		Mode:    req.Mode,
-		Flow:    fl,
-		Pace:    strings.ToLower(strings.TrimSpace(req.Pace)),
-		Base:    req.Base,
-		Storage: t.Layout.StorageRoot,
-		Title:   worktree.TitleLookup(t, r.Number),
-		Pick:    pick,
-		Note:    note,
-		Landed:  LandedFor(t),
+		Main:     cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot),
+		Driver:   t.Driver(),
+		Task:     r,
+		Suffix:   suffix,
+		Mode:     req.Mode,
+		Flow:     fl,
+		Pace:     strings.ToLower(strings.TrimSpace(req.Pace)),
+		Base:     req.Base,
+		Storage:  t.Layout.StorageRoot,
+		TasksDir: FilesTasksDir(t.Effective, t.Layout.StorageRoot),
+		Title:    worktree.TitleLookup(t, r.Number),
+		Pick:     pick,
+		Note:     note,
+		Landed:   LandedFor(t),
 
 		Discussion: discussion,
 	}

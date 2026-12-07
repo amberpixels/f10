@@ -96,6 +96,7 @@ func (in *DriveInput) open(ctx context.Context, r *DriveRun) error {
 		After:          after,
 		Base:           in.Args.Base,
 		Storage:        in.Storage,
+		TasksDir:       in.TasksDir,
 		Title:          title,
 		Profile:        task.profile,
 		ProfileFlagged: task.flagged,

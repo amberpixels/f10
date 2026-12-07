@@ -11,10 +11,8 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/flock"
+	"github.com/amberpixels/f10/cli/internal/storage"
 )
-
-// Dir is the drives directory under a storage root.
-const Dir = "drives"
 
 // A Holder is who holds a lease, as its lock file names it.
 type Holder struct {
@@ -91,7 +89,7 @@ type Lease = flock.Lease
 
 // lockPath is key's lock file under a storage root.
 func lockPath(root, key string) string {
-	return filepath.Join(root, Dir, "locks", strings.ReplaceAll(key, "/", "_")+".lock")
+	return filepath.Join(batchesDir(root), "locks", strings.ReplaceAll(key, "/", "_")+".lock")
 }
 
 // Acquire takes key's lease for drive (0 for finish) under the storage
@@ -151,3 +149,13 @@ func named(key string, err error) error {
 
 // DriveKey is a drive's own lease, held for the life of its process.
 func DriveKey(n int) string { return "drive-" + strconv.Itoa(n) }
+
+// batchesDir is the batch records' dir under root; an empty root, which
+// keeps no state, resolves against the cwd as it always did.
+func batchesDir(root string) string {
+	if root == "" {
+		return ""
+	}
+
+	return storage.Root(root).Batches()
+}

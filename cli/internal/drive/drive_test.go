@@ -4242,7 +4242,11 @@ func TestDriveRetriesADeferredPull(t *testing.T) {
 	f := testkit.NewFakes(t)
 	main, root := t.TempDir(), t.TempDir()
 
-	if err := os.WriteFile(filepath.Join(root, finish.PendingPullFile), []byte("main m3rge\n"), 0o600); err != nil {
+	if err := os.MkdirAll(storage.Root(root).State(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(storage.Root(root).PendingPull(), []byte("main m3rge\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
