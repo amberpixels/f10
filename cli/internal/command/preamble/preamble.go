@@ -76,7 +76,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 
 	if t, err := target.At(ctx, cwd, false, "preamble"); err == nil {
 		env.FlowByArea = len(t.Effective.FlowByArea) > 0
-		env.PlanExists = func(lead string) bool { return t.Layout.StorageRoot.PlanLive(strings.ToUpper(lead)) }
+		env.Storage = t.Layout.StorageRoot
 	}
 
 	_, err = fmt.Fprint(cmd.Writer, preamble.Build(ctx, env))

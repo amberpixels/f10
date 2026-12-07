@@ -428,7 +428,7 @@ func joinHalted(r, b *DriveRun, planOnly bool) *driveResult {
 func (in *DriveInput) standing(b *DriveRun) drivectl.BaseStanding {
 	return drivectl.BaseStanding{
 		Finished: merged(b), Listed: true, Opened: b.opened(),
-		Planned: in.Storage.PlanLive(b.Task.Ref.Head().ID),
+		Planned: in.Storage.BundlePlans(b.Task.Ref.Members()).Planned(),
 	}
 }
 

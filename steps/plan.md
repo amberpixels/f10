@@ -33,6 +33,7 @@ Badge: `f10-state.sh set plan running` on entry, unless `fetch` already opened t
      The first task is the lead, and the others are its riders.
      A bundled plan also has a `## Riders` section, which lists each rider's acceptance criteria under the rider's id.
      The stages cover every task in the bundle.
+     Members planned one by one instead keep a plan file each, with no `Bundle:` line, and `/f10:ship` then builds them all, lead first.
    - **Size** comes last.
      It holds the plan's size and the reason in a clause, such as `Size: small - one cause at <file:line>, one area`.
      How to choose the size comes after the full plan shape, below.

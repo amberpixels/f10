@@ -311,7 +311,7 @@ func (in *DriveInput) joinOutside(ctx context.Context, id string) (bool, error) 
 		return false, err
 	}
 
-	b := drivectl.BaseStanding{Planned: in.Storage.PlanLive(base.ID)}
+	b := drivectl.BaseStanding{Planned: in.Storage.BundlePlans(base.Members()).Planned()}
 	if b.Through(in.Args.PlanOnly) {
 		return true, nil
 	}

@@ -15,6 +15,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/taskid"
 )
 
@@ -42,8 +43,9 @@ type Env struct {
 	Args     string
 	Now      time.Time
 	Run      Runner
-	// PlanExists reports whether a task's plan file is saved.
-	PlanExists func(lead string) bool
+	// Storage is the project's storage root, where saved plans are read;
+	// empty when no project was found, which reads as no plan.
+	Storage storage.Root
 	// FlowByArea reports whether project.md maps areas to flows, so ship
 	// cannot know its flow before investigate.
 	FlowByArea bool
@@ -232,6 +234,10 @@ func Build(ctx context.Context, env Env) string {
 			}
 
 			sections = append(sections, "=== f10 task (the fetch step's point 1, already run) ===\n"+out)
+
+			if plans := bundlePlans(env, a, ids); plans != "" {
+				sections = append(sections, plans)
+			}
 		default:
 			// a tracker only the project's fetch adapter reads is not a failure
 			sections = append(sections, "=== f10 task: not read ===\n"+
@@ -274,6 +280,57 @@ func markConventions(env Env) {
 	_ = os.WriteFile(marker, []byte(strconv.FormatInt(env.Now.Unix(), 10)+"\n"), 0o600)
 }
 
+// members is the bundle's ids as plans are named, the lead as the task read
+// printed it, so a number or a url subject still finds its saved plan.
+func members(a Args, ids []string) []string {
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = strings.ToUpper(id)
+	}
+
+	out[0] = strings.ToUpper(cmpOr(a.Lead, ids[0]))
+
+	return out
+}
+
+// bundlePlans tells ship and plan which plans a bundle holds when its members
+// were planned one by one, since the lead's plan then covers only the lead.
+// A bundle planned whole, or not at all, gets nothing.
+func bundlePlans(env Env, a Args, ids []string) string {
+	b := env.Storage.BundlePlans(members(a, ids))
+	if !b.Several() || env.Skill == "plan" && len(b.Unplanned) == 0 {
+		return ""
+	}
+
+	var w strings.Builder
+
+	w.WriteString("=== f10 plans (bundle) ===\n")
+
+	lead := b.Plans[0]
+
+	if env.Skill == "plan" {
+		fmt.Fprintf(&w, "%s has a plan of its own, which covers only %s: leave it as it is.\n", lead, lead)
+		fmt.Fprintf(&w, "Plan only these riders, each in its own file %s: %s.\n",
+			env.Storage.Plan("<RIDER>"), strings.Join(b.Unplanned, ", "))
+
+		return w.String()
+	}
+
+	w.WriteString("The members were planned one by one, so the lead's plan covers only the lead. " +
+		"Build every plan below, in this order, in this worktree, and leave each file as written:\n")
+
+	for _, id := range b.Plans {
+		fmt.Fprintf(&w, "- %s: %s\n", id, env.Storage.Plan(id))
+	}
+
+	if len(b.Unplanned) > 0 {
+		fmt.Fprintf(&w, "Riders with no plan of their own, to plan first, each in its own file: %s.\n",
+			strings.Join(b.Unplanned, ", "))
+	}
+
+	return w.String()
+}
+
 // StepsFor is the steps the preamble loads for this call.
 func StepsFor(ctx context.Context, env Env, a Args) []string {
 	switch env.Skill {
@@ -304,7 +361,7 @@ func shipSteps(ctx context.Context, env Env, a Args) []string {
 		steps = nil
 	case a.freeText():
 		steps = []string{"capture", "fetch", "investigate", "plan"}
-	case len(ids) > 0 && env.PlanExists != nil && env.PlanExists(cmpOr(a.Lead, ids[0])):
+	case len(ids) > 0 && env.Storage.BundlePlans(members(a, ids)).Planned():
 		steps = []string{"fetch"}
 	default:
 		steps = []string{"fetch", "investigate", "plan"}

@@ -34,6 +34,11 @@ Deploy has its own confirmation (the **deploy** step).
 - `<task-id>` (project id format / id / url), or a bundle joined by `+` (`ABC-1+ABC-2`, keyed on the lead): the preamble runs the forward check (`${CLAUDE_PLUGIN_ROOT}/modes/forward.md`); when it forwarded the task, print its report and stop.
   Otherwise run the **fetch** step, whose task read the preamble already printed, then look for **`<storage root>/plans/<TASK-ID>.md`** (a bundle's lead) (glob the plans dir if the exact name misses).
   Found: reuse it, never asking; a task with a plan file never plans again, and replanning is `/f10:plan <id>` by hand.
+  A bundle whose members were planned one by one gets an `f10 plans (bundle)` section in the preamble, because the lead's plan then covers only the lead.
+  Ship builds every plan that section lists, lead first, in this worktree, and leaves each file as written.
+  A rider it lists with no plan of its own is planned first, in its own file, as the Missing line below says.
+  The plan judge reads every plan as one subject, `plan <lead>`, through `f10 plan read <lead>`, which prints them all, and a yellow verdict folds each change into the plan file it concerns.
+  Implement builds the plans in order with one hand-off, and review, `pr` and finish treat the bundle as one change.
   Missing: the preamble loaded `f10-load-project.sh investigate plan` too, so run the **investigate** step.
   Under `stale_after` it judges an old task first and may end the run blocked, which `anyway` in the steering skips.
   Then run the **plan** step when the flow leads with `plan`.

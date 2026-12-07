@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
 // fake answers the preamble's commands by their last path element and verb.
@@ -185,22 +186,13 @@ func TestTaskIDComesFromTheRead(t *testing.T) {
 	f := &fake{forward: 3, header: "# FT-9: Nine", flow: "pace  medium\nplan\nimplement\npr\n"}
 	env := newEnv(t, f, "ship", "https://github.com/o/r/issues/9")
 
-	var asked []string
-
-	env.PlanExists = func(lead string) bool {
-		asked = append(asked, lead)
-
-		return lead == "FT-9"
-	}
+	env.Storage = storage.Root(t.TempDir())
+	writePlan(t, env.Storage, "FT-9", "# nine\n")
 
 	Build(context.Background(), env)
 
 	if !slices.Contains(f.calls, "f10 state task FT-9 https://example.com/issues/1") {
 		t.Errorf("calls %v, want the task recorded as FT-9", f.calls)
-	}
-
-	if !slices.Equal(asked, []string{"FT-9"}) {
-		t.Errorf("plan looked up as %q, want FT-9", asked)
 	}
 
 	if slices.ContainsFunc(f.calls, func(c string) bool { return strings.Contains(c, "investigate") }) {
@@ -333,14 +325,15 @@ func TestHelpLoadsNothing(t *testing.T) {
 func TestShipPreloadsUpToFirstPR(t *testing.T) {
 	f := &fake{flow: "pace          medium (default)\nplan\njudge\nimplement\npr\nreview:local\ncleanup\npr\nfinish\n"}
 	env := newEnv(t, f, "ship", "FT-1")
-	env.PlanExists = func(string) bool { return true }
+	env.Storage = storage.Root(t.TempDir())
+	writePlan(t, env.Storage, "FT-1", "# one\n")
 
 	got := StepsFor(context.Background(), env, ParseArgs(env.Args))
 	if want := []string{"fetch", "judge", "implement", "catchup", "pr", "handoff"}; !slices.Equal(got, want) {
 		t.Fatalf("steps %v, want %v", got, want)
 	}
 
-	env.PlanExists = func(string) bool { return false }
+	env.Storage = storage.Root(t.TempDir())
 	if got := StepsFor(context.Background(), env, ParseArgs(env.Args)); got[1] != "investigate" {
 		t.Fatalf("no plan: steps %v", got)
 	}
@@ -407,4 +400,78 @@ func TestLoadsMatchSkills(t *testing.T) {
 			}
 		}
 	}
+}
+
+func writePlan(t *testing.T, root storage.Root, id, body string) {
+	t.Helper()
+
+	if err := os.MkdirAll(root.Plans(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(root.Plan(id), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Members planned one by one ship every plan, lead first; a rider with no
+// plan beside the lead's own is planned before the flow, and only that rider.
+func TestBundlePlannedMemberByMember(t *testing.T) {
+	flow := "pace  medium\nplan\njudge\nimplement\npr\n"
+
+	t.Run("ship builds every plan", func(t *testing.T) {
+		f := &fake{forward: 3, flow: flow}
+		env := newEnv(t, f, "ship", "FT-1+FT-2 --driven")
+		env.Storage = storage.Root(t.TempDir())
+		writePlan(t, env.Storage, "FT-1", "# one\n")
+		writePlan(t, env.Storage, "FT-2", "# two\n")
+
+		out := Build(context.Background(), env)
+		if !strings.Contains(out, "=== f10 plans (bundle) ===") ||
+			!strings.Contains(out, "- FT-1: "+env.Storage.Plan("FT-1")) ||
+			!strings.Contains(out, "- FT-2: "+env.Storage.Plan("FT-2")) {
+			t.Fatalf("plans not listed:\n%s", out)
+		}
+
+		if strings.Contains(out, "investigate") {
+			t.Errorf("a planned bundle loads investigate:\n%s", out)
+		}
+	})
+
+	t.Run("ship plans a rider with none first", func(t *testing.T) {
+		f := &fake{forward: 3, flow: flow}
+		env := newEnv(t, f, "ship", "FT-1+FT-2 --driven")
+		env.Storage = storage.Root(t.TempDir())
+		writePlan(t, env.Storage, "FT-1", "# one\n")
+
+		out := Build(context.Background(), env)
+		if !strings.Contains(out, "steps: fetch investigate plan") ||
+			!strings.Contains(out, "to plan first, each in its own file: FT-2.") {
+			t.Fatalf("the unplanned rider is not planned:\n%s", out)
+		}
+	})
+
+	t.Run("plan narrows to the unplanned rider", func(t *testing.T) {
+		env := newEnv(t, &fake{forward: 3}, "plan", "FT-1+FT-2 --driven")
+		env.Storage = storage.Root(t.TempDir())
+		writePlan(t, env.Storage, "FT-1", "# one\n")
+
+		out := Build(context.Background(), env)
+		if !strings.Contains(out, "FT-1 has a plan of its own") || !strings.Contains(out, "Plan only these riders") ||
+			!strings.Contains(out, ": FT-2.") {
+			t.Fatalf("plan not narrowed:\n%s", out)
+		}
+	})
+
+	t.Run("a plan carrying Bundle: covers the riders", func(t *testing.T) {
+		f := &fake{forward: 3, flow: flow}
+		env := newEnv(t, f, "ship", "FT-1+FT-2 --driven")
+		env.Storage = storage.Root(t.TempDir())
+		writePlan(t, env.Storage, "FT-1", "# one\n\nBundle: FT-1+FT-2\n")
+
+		out := Build(context.Background(), env)
+		if strings.Contains(out, "f10 plans (bundle)") || strings.Contains(out, "investigate") {
+			t.Fatalf("a bundled plan changed the load:\n%s", out)
+		}
+	})
 }

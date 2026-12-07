@@ -14,6 +14,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/statusview"
@@ -174,7 +175,7 @@ func (in *DriveInput) readState(ctx context.Context, r *DriveRun, run *state.Run
 		s.spike = finish.TaskSpike(r.O.Path, in.Storage, lead) != ""
 		s.shipCode = defErr == nil && stack.ShipCode(ctx, in.Main, branch, def)
 	}
-	s.plan = r.O.Plan != "" || fsx.Exists(in.Storage.Plan(lead))
+	s.plan = in.planned(r.Task.Ref, r.O.Plan)
 
 	o := statusview.ReadOutcomes(nil, in.Storage.Path(), lead)
 	s.Reviews, s.ChangeJudged = len(o.Local)+len(o.Remote), o.ChangeJudge != nil
@@ -186,6 +187,17 @@ func (in *DriveInput) readState(ctx context.Context, r *DriveRun, run *state.Run
 	}
 
 	return s
+}
+
+// planned reports the plan skill's work done. A task alone counts the plan
+// its worktree reads; a bundle needs every member's work in some plan, since
+// members planned one by one keep a file each.
+func (in *DriveInput) planned(r ref.Ref, worktreePlan string) bool {
+	if len(r.Riders()) == 0 {
+		return worktreePlan != "" || fsx.Exists(in.Storage.Plan(r.Head().ID))
+	}
+
+	return in.Storage.BundlePlans(r.Members()).Planned()
 }
 
 // reconcile moves the task past every skill whose evidence is in,

@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agents"
@@ -12,6 +14,33 @@ import (
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/textx"
 )
+
+// archiveRiderPlans archives the plan of each rider this finish closes that
+// was planned on its own: left live, it would read as a task still planned.
+// A rider kept open keeps its plan, since its work did not land. A failure is
+// a note, as the lead's images are.
+func archiveRiderPlans(in FinishInput, d finishDecision) ([]render.Fact, string) {
+	var (
+		rows  []render.Fact
+		notes []string
+	)
+
+	for _, id := range finishingIDs(in, d) {
+		if !slices.Contains(in.Task.Riders(), id) || planKept(in.Storage.Plan(id), d.others, time.Time{}) != "" {
+			continue
+		}
+
+		plan, _, err := archive.ArchivePlan(in.Storage, id)
+		switch {
+		case err != nil:
+			notes = append(notes, err.Error())
+		case plan != "":
+			rows = append(rows, render.Fact{Label: "plan " + id, Value: plan, Path: true})
+		}
+	}
+
+	return rows, strings.Join(notes, "; ")
+}
 
 // cleanup archives the task's files, prints the report, then removes what
 // the task's checkout place holds. The report goes out before anything
@@ -39,6 +68,9 @@ func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision,
 	if a.plan != "" {
 		rows = append(rows, render.Fact{Label: "plan", Value: a.plan, Path: true})
 	}
+
+	riders, note := archiveRiderPlans(in, d)
+	rows, notes = append(rows, riders...), textx.AppendNote(notes, note)
 
 	if a.handoff != "" && l.hand != nil {
 		rows = append(rows, render.Fact{Label: "handoff", Value: a.handoff, Path: true})

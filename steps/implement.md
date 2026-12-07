@@ -1,6 +1,7 @@
 # Step · implement - from a plan to working, verified code
 
 Input: a plan, from the plan step just run, a saved `<storage root>/plans/<task>.md`, or a file the user passed.
+A bundle whose members were planned one by one has several plans, which `f10 plan read <lead>` prints in order: build each in that order, and write one hand-off for them all.
 Output: verified code in the working tree, and the later pipeline steps (`pr`, `push`, `review`, `deploy`) decide where it goes.
 A spike is the exception: its output is its spike report, its code stays uncommitted, and no later step runs.
 Context: `project.md` guardrails and the loader's `verify:` line.
