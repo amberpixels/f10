@@ -36,7 +36,8 @@ func Run(ctx context.Context, w, progress io.Writer, t *target.Target, req Reque
 		return errors.New("--keep keeps a spike's experiment, which has no PR to --merge or leave --local")
 	}
 
-	h, err := hostops.HostOf(t)
+	// a checkout with no origin lands here, through a host with no requests
+	h, err := hostops.LandingHostOf(t)
 	if err != nil {
 		return err
 	}

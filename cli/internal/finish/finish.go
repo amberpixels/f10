@@ -216,7 +216,7 @@ func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) Finis
 		Host:       h.In(main),
 		Method:     t.Effective.MergeMethod,
 		Traces:     t.Effective.Traces,
-		HostCloses: t.HostCloses(),
+		HostCloses: hostCloses(t),
 		LoreStore:  &lore.Store{Root: t.LoreRoot()},
 		Gate:       t.Effective.LoreGate,
 		Storage:    t.Layout.StorageRoot,
@@ -229,6 +229,10 @@ func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) Finis
 	}
 }
 
+// hostCloses is target.HostCloses, false with no origin remote: a commit
+// landed here never reaches a host, so it closes nothing.
+func hostCloses(t *target.Target) bool { return t.HostCloses() && !t.Probes.LocalOnly() }
+
 // closedFor reads the tracker's own state of the task. A driver states none.
 func closedFor(t *target.Target) func(context.Context, ref.Ref) (bool, error) {
 	return func(ctx context.Context, task ref.Ref) (bool, error) {
@@ -240,7 +244,7 @@ func closedFor(t *target.Target) func(context.Context, ref.Ref) (bool, error) {
 
 // closeTaskFor closes the task on the host only where the host is the tracker.
 func closeTaskFor(t *target.Target, h hostops.Host) func(context.Context, ref.Ref) error {
-	if !t.HostCloses() {
+	if !hostCloses(t) {
 		return nil
 	}
 

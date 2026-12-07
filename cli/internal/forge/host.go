@@ -26,6 +26,9 @@ type Host struct {
 	// RetryTransient retries a command once after a 5xx. Only read-only
 	// callers set it, because a retried write may already have landed.
 	RetryTransient bool
+	// Local is a checkout with no origin remote: no CLI runs, and every
+	// read answers not found, so every branch reads as never pushed.
+	Local bool
 }
 
 // At is the same host answering from another checkout of the repo.
@@ -145,6 +148,10 @@ func (h Host) run(ctx context.Context, args ...string) (string, error) {
 var RetryPause = 2 * time.Second
 
 func (h Host) runOnce(ctx context.Context, args ...string) (string, error) {
+	if h.Local {
+		return "", &Error{Host: "local", Code: 1, Stderr: "no origin remote", kind: ErrNotFound}
+	}
+
 	res, err := shell.Capture(ctx, h.Dir, h.Name, h.named(args)...)
 	if err != nil {
 		return "", fmt.Errorf("running %s: %w", h.Name, err)

@@ -89,7 +89,7 @@ func TestPacesMergeKeyByKey(t *testing.T) {
 	fm.merge(decodePaces(t, "paces:\n  fast: { review: { rounds: 1, depth: light } }\n"), "worktree")
 
 	e := &Effective{Flows: map[string]flow.Flow{"default": flowOf(strings.Fields(DefaultFlow))}}
-	e.resolvePaces(&fm)
+	e.resolvePaces(&fm, false)
 
 	if got := e.Paces["fast"]; got.Steps["review"].Depth != "light" || !got.Steps["judge"].Off {
 		t.Errorf("fast = %+v", got)
@@ -378,7 +378,7 @@ func TestCeilingMergeKeyByKey(t *testing.T) {
 	fm.merge(decodePaces(t, "ceiling: { judge: { effort: high }, except: [fast] }\n"), "worktree")
 
 	e := &Effective{Flows: map[string]flow.Flow{"default": flowOf(strings.Fields(DefaultFlow))}}
-	e.resolvePaces(&fm)
+	e.resolvePaces(&fm, false)
 
 	if !e.Ceiling.Steps["finish"].Off || e.Ceiling.Steps["judge"].Effort != "high" ||
 		strings.Join(e.CeilingExcept, ",") != "fast" {
@@ -569,3 +569,64 @@ func TestOptionalCIInFlowStyle(t *testing.T) {
 }
 
 func flowOf(written []string) flow.Flow { return flow.Of(written) }
+
+// In a checkout with no origin the project's flow still runs. A pr entry
+// commits, because finish lands the branch here. Every entry that needs
+// origin is skipped or falls back to the local review, and says why.
+func TestResolveFlowLocalOnly(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name, written, run string
+		remote             bool
+	}{
+		{
+			"the project's flow", "plan judge implement pr review:local judge cleanup pr finish",
+			"plan judge implement commit review:local judge cleanup commit finish", false,
+		},
+		{
+			"an optional CI review a remote reviewer settles", "implement pr review:local+ci? pr finish",
+			"implement commit review:local commit finish", true,
+		},
+		{
+			"host-bound entries", "implement pr review:ci review:host ci push deploy:staging finish",
+			"implement commit review:local finish", false,
+		},
+	} {
+		s := NewPaceSet()
+		s.LocalOnly, s.Remote = true, tc.remote
+
+		r, err := s.ResolveFlow("default", flowOf(strings.Fields(tc.written)), "")
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+
+		if got := strings.Join(r.Run(), " "); got != tc.run {
+			t.Errorf("%s: run %q, want %q", tc.name, got, tc.run)
+		}
+
+		for _, e := range r.Entries {
+			changed := e.Entry != e.Declared || e.Skipped != ""
+			if changed && !strings.Contains(e.Skipped+e.Replaces, "no origin remote") && e.Step != "review" {
+				t.Errorf("%s: %s gives no reason: %+v", tc.name, e.Declared, e)
+			}
+		}
+	}
+
+	// a pace that skips pr still skips finish, as with an origin
+	s := NewPaceSet()
+	s.LocalOnly = true
+	s.Over(
+		map[string]Pace{"nopr": {Steps: map[string]Dials{"pr": {Off: true}}}},
+		func(string, string) Origin { return DeclaredIn("test") },
+	)
+
+	r, err := s.ResolveFlow("default", flowOf(strings.Fields("implement pr finish")), "nopr")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := strings.Join(r.Run(), " "); got != "implement" {
+		t.Errorf("pace skipping pr: run %q, want implement", got)
+	}
+}

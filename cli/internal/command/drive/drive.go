@@ -227,7 +227,8 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
 	drv := t.Driver()
-	h, hostErr := hostops.HostOf(t)
+	// a checkout with no origin gets a local host: finish lands its branches here
+	h, hostErr := hostops.LandingHostOf(t)
 
 	// --plan stops at plan, so a finish in the flow never runs and needs no host
 	if fl.Finishes && !a.PlanOnly && hostErr != nil {
@@ -240,7 +241,8 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 		landed   start.LandedLookup
 	)
 
-	if hostErr == nil {
+	// a local host has no requests or checks to read
+	if hostErr == nil && !h.Local {
 		pullOf, checksOf, landed = h.PR, h.OpenChecks, start.LandedVia(h.Host)
 	}
 

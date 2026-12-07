@@ -640,14 +640,30 @@ func DeleteRemoteRef(ctx context.Context, dir, branch string) error {
 }
 
 // RemoteBranchExists asks origin whether it still has branch, which is the
-// one git read here that reaches the network.
+// one git read here that reaches the network. A checkout with no origin has
+// no branch there.
 func RemoteBranchExists(ctx context.Context, dir, branch string) (bool, error) {
 	out, err := Exec(ctx, dir, "ls-remote", "--heads", "origin", branch)
 	if err != nil {
+		if has, herr := HasOrigin(ctx, dir); herr == nil && !has {
+			return false, nil
+		}
+
 		return false, err
 	}
 
 	return out != "", nil
+}
+
+// HasOrigin reports whether the checkout has an origin remote. A config git
+// cannot read is an error, never "no origin".
+func HasOrigin(ctx context.Context, dir string) (bool, error) {
+	url, err := Config(ctx, dir, "remote.origin.url")
+	if err != nil {
+		return false, fmt.Errorf("reading origin: %w", err)
+	}
+
+	return url != "", nil
 }
 
 // RemoteBranches is every branch origin has, name to tip sha, in one

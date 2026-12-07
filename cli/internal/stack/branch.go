@@ -458,14 +458,53 @@ func DefaultBranch(ctx context.Context, dir string) string {
 }
 
 // LocalDefault is the default branch as a local name. Without it finish
-// cannot tell a stacked PR from one against main, nor what to pull.
+// cannot tell a stacked PR from one against main, nor what to pull. With no
+// origin it is the local trunk (localTrunk).
 func LocalDefault(ctx context.Context, dir string) (string, error) {
-	def := DefaultBranch(ctx, dir)
-	if def == "" {
-		return "", errors.New("cannot tell the default branch: origin has no HEAD here (git remote set-head origin -a)")
+	if def := DefaultBranch(ctx, dir); def != "" {
+		return strings.TrimPrefix(def, "origin/"), nil
 	}
 
-	return strings.TrimPrefix(def, "origin/"), nil
+	// a git failure is not "no origin": a local guess would pass for the default
+	has, err := gitx.HasOrigin(ctx, dir)
+	if err != nil {
+		return "", err
+	}
+
+	if !has {
+		if def, err := localTrunk(ctx, dir); err != nil || def != "" {
+			return def, err
+		}
+	}
+
+	return "", errors.New("cannot tell the default branch: origin has no HEAD here (git remote set-head origin -a)")
+}
+
+// localTrunk is the first local branch of init.defaultBranch, main and
+// master. With none, it is the branch dir has checked out, which is the main
+// checkout's when the janitor or finish asks.
+func localTrunk(ctx context.Context, dir string) (string, error) {
+	configured, err := gitx.Config(ctx, dir, "init.defaultBranch")
+	if err != nil {
+		return "", err
+	}
+
+	for _, name := range []string{configured, "main", "master"} {
+		if name == "" {
+			continue
+		}
+
+		sha, err := gitx.Ref(ctx, dir, "refs/heads/"+name)
+		if err != nil {
+			return "", err
+		}
+
+		if sha != "" {
+			return name, nil
+		}
+	}
+
+	return gitx.Branch(ctx, dir)
 }
 
 // WorkPast is what tip holds past a request's head that origin's default

@@ -140,8 +140,9 @@ var (
 
 // checkFlow reports what is wrong with one flow. Step names are not checked
 // against a vocabulary: a project-defined step is any overlay's name. others
-// is every step the declared flows name, which no label may take.
-func checkFlow(name string, written []string, others ...string) []string {
+// is every step the declared flows name, which no label may take. A
+// localOnly flow's finish may follow a commit, since it lands the branch here.
+func checkFlow(name string, written []string, localOnly bool, others ...string) []string {
 	var bad []string
 
 	if !flowNameRE.MatchString(name) {
@@ -182,7 +183,9 @@ func checkFlow(name string, written []string, others ...string) []string {
 				bad,
 				fmt.Sprintf("flows.%s: finish comes last, since the daemon runs it once ship is done", name),
 			)
-		case step == "finish" && !slices.ContainsFunc(parsed[:i], func(e flow.Entry) bool { return e.Step == "pr" }):
+		case step == "finish" && !slices.ContainsFunc(parsed[:i], func(e flow.Entry) bool {
+			return e.Step == "pr" || localOnly && e.Step == "commit"
+		}):
 			bad = append(bad, fmt.Sprintf("flows.%s: finish merges an open PR, so a pr entry comes before it", name))
 		case step == "judge" && !parsed.Plans() && parsed.JudgeKind(i) == "plan":
 			bad = append(bad, fmt.Sprintf("flows.%s: a judge before implement judges the plan, "+

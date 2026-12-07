@@ -474,6 +474,7 @@ func BuiltinPaces() map[string]Pace {
 // the user's ~/.f10/paces.md, then the project's paces.
 type PaceSet struct {
 	Remote        bool // Review declares a remote reviewer, which an optional CI review needs
+	LocalOnly     bool // the checkout has no origin remote (localOnlyFlow)
 	Paces         map[string]Pace
 	Origins       map[string]Origin // <pace> and <pace>.<key> to the layer that set it
 	Default       string            // pace: the pace a run takes when it names none; "" for none
@@ -615,8 +616,9 @@ type ResolvedEntry struct {
 	Entry    string `json:"entry"` // as it runs: review:local when the pace named who reviews
 	Declared string `json:"declared"`
 	Step     string `json:"step"`
-	Label    string `json:"label,omitempty"`   // the entry's display name, from its [label]
-	Skipped  string `json:"skipped,omitempty"` // why it does not run: the pace's off, or an optional CI review dropped; "" when it runs
+	Label    string `json:"label,omitempty"`    // the entry's display name, from its [label]
+	Skipped  string `json:"skipped,omitempty"`  // why it does not run: the pace's off, or an optional CI review dropped; "" when it runs
+	Replaces string `json:"replaces,omitempty"` // the declared entry this one stands in for, and why: pr in a checkout with no origin
 	Dials    []Dial `json:"dials,omitempty"`
 }
 
@@ -758,12 +760,17 @@ func (s *PaceSet) ResolveFlow(flowName string, declared flow.Flow, pace string) 
 		r.Entries[last].Skipped = "no pr runs at pace " + pace
 	}
 
+	// after the finish rule above, which would read pr's rewrite as no pr
+	if s.LocalOnly {
+		localOnlyFlow(r.Entries)
+	}
+
 	run := r.Run()
 	if len(run) == 0 {
 		return r, fmt.Errorf("pace %s skips every entry of the %s flow", pace, flowName)
 	}
 
-	if bad := checkFlow(flowName, run); len(bad) > 0 {
+	if bad := checkFlow(flowName, run, s.LocalOnly); len(bad) > 0 {
 		return r, fmt.Errorf("pace %s on the %s flow: %s", pace, flowName, strings.Join(bad, "; "))
 	}
 
@@ -825,6 +832,44 @@ func (s *PaceSet) settleCI(e *ResolvedEntry, published bool) {
 	}
 }
 
+// noOrigin is why an entry changes in a checkout with no origin remote.
+const noOrigin = "no origin remote"
+
+// localOnlyFlow rewrites the entries for a checkout with no origin. A pr
+// entry commits, because finish lands the branch itself here. Push, deploy,
+// ci and a CI review are skipped. A host review becomes the local one.
+func localOnlyFlow(entries []ResolvedEntry) {
+	for i := range entries {
+		e := &entries[i]
+		if e.Skipped != "" {
+			continue
+		}
+
+		switch e.Step {
+		case "pr":
+			e.Replaces = e.Entry + " (" + noOrigin + ": the branch is the delivery)"
+			e.Entry, e.Step, e.Dials = "commit", "commit", nil
+		case "push", "deploy", "ci":
+			e.Skipped = noOrigin
+		case "review":
+			by, ok := ReviewBy(flow.Parse(e.Entry).Arg)
+			if !ok || !by.CI && !strings.EqualFold(flow.Parse(e.Entry).Arg, "host") {
+				continue
+			}
+
+			if !by.Local {
+				e.Skipped = noOrigin
+
+				continue
+			}
+
+			e.Replaces = e.Entry + " (" + noOrigin + ")"
+			e.Entry = "review:local"
+			e.Dials = slices.DeleteFunc(e.Dials, func(d Dial) bool { return d.Name == "by" })
+		}
+	}
+}
+
 // published reports a pr or push among the entries that run.
 func published(entries []ResolvedEntry) bool {
 	return slices.ContainsFunc(entries, func(e ResolvedEntry) bool {
@@ -838,7 +883,7 @@ const DefaultPaceName = "medium"
 // resolvePaces records the merged paces, default pace and ceiling, the
 // user's file under the project's layers, and builds the one pace set every
 // run resolves against.
-func (e *Effective) resolvePaces(fm *layered) {
+func (e *Effective) resolvePaces(fm *layered, localOnly bool) {
 	if fm.Paces != nil {
 		e.Paces = map[string]Pace{}
 		e.PacesOrigin = map[string]Origin{}
@@ -862,6 +907,7 @@ func (e *Effective) resolvePaces(fm *layered) {
 
 	s := NewPaceSet()
 	s.Remote = e.Review.Remote()
+	s.LocalOnly = localOnly
 	s.Over(e.Paces, func(name, key string) Origin {
 		if key == "" {
 			return e.PacesOrigin[name]
