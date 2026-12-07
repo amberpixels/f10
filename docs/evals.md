@@ -44,7 +44,7 @@ A run on a profile other than the kind's default writes `<scenario>.<profile>.js
 Each report holds:
 
 - pass/fail for each check;
-- `cost_usd` and `duration_ms`, from the `result` event of each turn of claude's stream. A turn that ends while a background agent runs is resumed once the agent finishes, so its claude call prints two results. Its cost is then the last result's, because each carries the call's total, and its duration is the time from the stream's first line to its last result, because each result's own `duration_ms` leaves out the wait;
+- `cost_usd` and `duration_ms`, from the `result` event of each turn of claude's stream. A turn that ends while a background agent runs is resumed once the agent finishes, so its claude call prints two results. Its cost is then the last result's, because each result carries the call's total. Its duration is the time from the stream's first line to its last result, because each result's own `duration_ms` leaves out the wait;
 - `grader_cost_usd`, the rubric check's spend, kept apart from `cost_usd` so the run's cost compares across releases with and without a rubric;
 - for a `rubric` check, the grader's model and a pass or fail with a one-line reason for each rubric line;
 - the profile the run started on, as `agent`;

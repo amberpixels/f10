@@ -174,8 +174,8 @@ func TestErroredTurnHasErrorText(t *testing.T) {
 }
 
 // A turn that ends while a background agent runs gets a second result in the
-// same process once the agent finishes: claude prints both together at the
-// end, each with its own turn's duration and the process's total cost.
+// same process once the agent finishes. claude prints both together at the
+// end. Each has its own turn's duration and the process's total cost.
 func TestReadStreamBackgroundAgent(t *testing.T) {
 	t.Parallel()
 

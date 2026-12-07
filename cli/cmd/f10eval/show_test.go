@@ -126,8 +126,8 @@ func TestShowWithoutRunDir(t *testing.T) {
 	}
 }
 
-// A turn resumed after a background agent is the same prompt's: its end line
-// sits under that prompt's turn with the cost it added, and no second turn
+// A turn resumed after a background agent belongs to the same prompt. Its end
+// line sits under that prompt's turn with the cost it added. No second turn
 // opens on a prompt that never ran.
 func TestShowBackgroundAgentTurn(t *testing.T) {
 	t.Parallel()

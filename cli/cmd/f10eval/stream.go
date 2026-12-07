@@ -164,10 +164,10 @@ func runTurn(ctx context.Context, dir string, env, args []string, tr *transcript
 // token.
 //
 // A turn that ends while a background agent runs gets a second result once
-// the agent finishes. claude 2.1.339 prints both at the end, each with its
-// own turn's duration_ms and num_turns and the process's total cost, so
-// turns add up, the cost is the last one's, and the duration is the clock's
-// span, because the turns' own durations leave out the wait.
+// the agent finishes. claude 2.1.339 prints both at the end. Each carries its
+// own turn's duration_ms and num_turns, but the whole call's cost. So turns
+// add up and the cost is the last one's. The duration is the clock's span,
+// because the turns' own durations leave out the wait.
 func readStream(r io.Reader, tr *transcript, on func(event), now func() time.Time) (turnResult, bool, error) {
 	br := bufio.NewReader(r)
 
