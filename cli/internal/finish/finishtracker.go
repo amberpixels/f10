@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/taskstatus"
 )
@@ -145,7 +146,7 @@ func (in FinishInput) moved(ids string) string {
 // ones left open: no word for dropped, or a failed write, which is a note.
 func dropOnTracker(ctx context.Context, in FinishInput, open []ref.Ref) ([]ref.Ref, []string) {
 	if in.Move == nil {
-		return open, []string{"--drop: the tracker takes no status from f10 here"}
+		return open, []string{"--drop: the tracker takes no status from " + edition.From(ctx).CLI() + " here"}
 	}
 
 	var (

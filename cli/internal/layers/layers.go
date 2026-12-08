@@ -49,7 +49,7 @@ var Table = []Rule{
 	{Prefix: "internal/agentctl", Rank: -2},
 	{Prefix: "internal/images", Rank: -2},
 	{Prefix: "internal/projects", Rank: -2},
-	{Prefix: "internal/edition", Rank: -2},   // renders the plugin source, and the name this process runs under; reads no project state
+	{Prefix: "internal/edition", Rank: -2},   // the build and the name a process runs under, no project state
 	{Prefix: "internal/driveplan", Rank: -1}, // the drive proposal's rules, no I/O, spelt through notation
 	{Prefix: "internal/ui", Rank: -1},
 	{Prefix: "internal/tasktree", Rank: -1},
