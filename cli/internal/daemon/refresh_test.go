@@ -5,6 +5,8 @@ package daemon
 import (
 	"context"
 	"errors"
+	"io"
+	stdlog "log"
 	"os"
 	"path/filepath"
 	"slices"
@@ -193,6 +195,37 @@ func TestRefreshWaitsForTheBatches(t *testing.T) {
 	}
 }
 
+// A daemon older than the release a start was queued for leaves the
+// queued starts for that release.
+func TestAnOlderDaemonLeavesTheQueuedStarts(t *testing.T) {
+	t.Parallel()
+
+	dir := runDir(t)
+	raw := `{"version":"0.2.0","drives":[{"root":"/r","dir":"/","argv":["later"]}]}`
+
+	if err := os.WriteFile(queuedPath(dir), []byte(raw), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	started := false
+	child := func([]string) (string, []string) {
+		started = true
+
+		return "/bin/sh", []string{"-c", "exit 0"}
+	}
+
+	s := &Server{Dir: dir, Version: "0.1.0", Log: stdlog.New(io.Discard, "", 0), Child: child}
+	s.startQueued()
+
+	if started {
+		t.Error("an older daemon started a start queued for a newer release")
+	}
+
+	if _, err := os.Stat(queuedPath(dir)); err != nil {
+		t.Errorf("the queued starts were dropped: %v", err)
+	}
+}
+
 // The refresh exit waits a quiet period after the last call, because a
 // client the daemon kept a moment ago may still be calling.
 func TestRefreshWaitsForAQuietSocket(t *testing.T) {
@@ -241,5 +274,19 @@ func TestHelloIgnoresARemoteExecutable(t *testing.T) {
 
 	if s.refresh == nil || s.refresh.Version != "0.2.0" || s.refresh.Exe != "" {
 		t.Errorf("refresh = %+v, want 0.2.0 with no binary", s.refresh)
+	}
+}
+
+// A refusal the daemon gave an exit code keeps it on the client.
+func TestPlainErrorKeepsTheExitCode(t *testing.T) {
+	t.Parallel()
+
+	ce := connect.NewError(connect.CodeUnknown, errors.New("rerun with --after-refresh"))
+	ce.Meta().Set(exitHeader, "9")
+
+	var coder interface{ ExitCode() int }
+	if err := plainError(ce); !errors.As(err, &coder) || coder.ExitCode() != ExitRefreshPending ||
+		err.Error() != "rerun with --after-refresh" {
+		t.Errorf("plainError = %v", err)
 	}
 }

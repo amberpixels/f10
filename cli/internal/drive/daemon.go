@@ -30,7 +30,7 @@ func WriteDaemonStatus(ctx context.Context, w io.Writer, links *render.TaskLinks
 		rep.Started.Format(time.DateTime), len(rep.Runs), len(rep.Watches))
 
 	if r := rep.Refresh; r != nil {
-		fmt.Fprintf(w, "refresh  %s, after %d running\n", r.Version, r.Batches)
+		fmt.Fprintf(w, "%s\n", r)
 	}
 
 	switch r := rep.Remote; {

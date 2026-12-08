@@ -113,11 +113,18 @@ func (s *Server) handOver(ctx context.Context, own *flock.Lease) {
 	}
 }
 
+// queuedFile is queued.json: the drives, and the release they wait for, so
+// only a daemon of that release or newer starts them.
+type queuedFile struct {
+	Version string        `json:"version"`
+	Drives  []queuedDrive `json:"drives"`
+}
+
 // queue keeps a new drive for the next daemon; the caller holds mu.
 func (s *Server) queue(req DriveSpec, key string) error {
 	s.queued = append(s.queued, queuedDrive{Root: req.Root, Dir: req.Dir, Argv: req.Argv, Env: req.Env, Key: key})
 
-	raw, err := json.Marshal(s.queued)
+	raw, err := json.Marshal(queuedFile{Version: s.refresh.Version, Drives: s.queued})
 	if err == nil {
 		err = os.WriteFile(queuedPath(s.Dir), raw, 0o600)
 	}
@@ -132,7 +139,8 @@ func (s *Server) queue(req DriveSpec, key string) error {
 }
 
 // startQueued starts every drive queued for this daemon by the one it
-// refreshed.
+// refreshed. An older daemon, started by an older client first, leaves them
+// for the release they wait for.
 func (s *Server) startQueued() {
 	path := queuedPath(s.Dir)
 
@@ -141,19 +149,26 @@ func (s *Server) startQueued() {
 		return
 	}
 
-	_ = os.Remove(path)
-
-	var list []queuedDrive
-	if err := json.Unmarshal(raw, &list); err != nil {
+	var q queuedFile
+	if err := json.Unmarshal(raw, &q); err != nil {
+		_ = os.Remove(path)
 		s.Log.Printf("queued batches unreadable: %v", err)
 
 		return
 	}
 
+	if Newer(q.Version, s.Version) {
+		s.Log.Printf("%d queued batches wait for f10 %s", len(q.Drives), q.Version)
+
+		return
+	}
+
+	_ = os.Remove(path)
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	for _, q := range list {
+	for _, q := range q.Drives {
 		c, err := s.start(q.Root, q.Dir, q.Argv, q.Env)
 		if err != nil {
 			s.Log.Printf("starting a queued batch in %s: %v", q.Dir, err)

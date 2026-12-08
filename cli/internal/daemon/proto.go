@@ -140,7 +140,8 @@ func plural(n int, one, many string) string {
 }
 
 // ExitRefreshPending is f10 start's exit when the daemon waits to refresh
-// and the start was not queued after it.
+// and the start was not queued after it. ui's exit table lists it beside
+// finish's ExitChoices, the other command's 9.
 const ExitRefreshPending = 9
 
 // A RefreshPendingError is a new batch refused while the daemon waits to

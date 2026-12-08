@@ -484,6 +484,8 @@ func (s *Server) run(req DriveSpec, key string) (Started, error) {
 	}
 
 	c.key = key
+	s.writeRefresh()
+
 	// a resume's number is known now: indexed at once, a run that ends
 	// before it prints its number is still found by FindLog
 	if req.Resume > 0 {
@@ -611,7 +613,6 @@ func (s *Server) reap(c *child, f *os.File) {
 	s.mu.Lock()
 	s.runs = slices.DeleteFunc(s.runs, func(o *child) bool { return o == c })
 	s.last = time.Now()
-	s.writeRefresh()
 
 	exit := Exit{Code: code, Drive: c.Drive}
 	if code == ExitDrained || (code == ExitResume && c.Drive > 0) {
@@ -630,6 +631,9 @@ func (s *Server) reap(c *child, f *os.File) {
 			}
 		}
 	}
+
+	// after a resume above, which runs again in this daemon
+	s.writeRefresh()
 
 	n := c.Drive
 	s.mu.Unlock()
