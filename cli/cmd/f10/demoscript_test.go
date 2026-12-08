@@ -46,7 +46,7 @@ func TestDemoScriptNamesAMissingScript(t *testing.T) {
 }
 
 // Outside an agent pane there is nothing to open beside, so the step keeps
-// the script in chat; no popup opens over it.
+// the script in chat. No popup opens over it.
 func TestDemoScriptOutsideAnAgentPaneDeclines(t *testing.T) {
 	t.Setenv("HERDR_ENV", "")
 	t.Setenv("HERDR_PANE_ID", "")

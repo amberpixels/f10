@@ -75,7 +75,8 @@ A static report also carries the script and the live url.
    Run `f10 demo script <TASK-ID>`, which opens the file in a pane beside yours.
    On exit 0, print the file's path and its number of steps in chat, not the script itself.
    On exit 3 (no pane here), print the script in chat.
-   When the script changes during the demo, such as re-seeded data or a step that was wrong, edit `script.md` first, then rewrite the hands-on `report.html` checklist from it (point 10).
+   If the script changes during the demo, because data was re-seeded or a step was wrong, edit `script.md` first.
+   Then rewrite the hands-on `report.html` checklist from it (point 10).
    With the pane open, do not reprint the script in chat, because the pane redraws from the file.
    Without the pane, print the changed steps in chat, because the chat copy is the only one the user sees.
 7. **Show before and after** only when the change modifies something visible that **already existed**.

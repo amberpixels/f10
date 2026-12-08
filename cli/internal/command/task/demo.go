@@ -98,8 +98,7 @@ func demoReport(ctx context.Context, cmd *cli.Command) (*target.Target, string, 
 }
 
 // runDemoScript opens the script pane beside the agent. Every way it cannot
-// (no side panes, no agent pane to split, Herdr or the plugin refusing) is
-// exit 3, so the demo step keeps the script in chat. A popup is never the
+// is exit 3, so the demo step keeps the script in chat. A popup is never the
 // fallback, because it would cover the chat the script sits beside.
 func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 	t, err := target.For(ctx, cmd)
@@ -176,7 +175,7 @@ func runDemoShow(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	// closing the pane hangs the process up; Ctrl+C ends it too
+	// closing the pane hangs the process up, and Ctrl+C ends it too
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 

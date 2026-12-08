@@ -22,7 +22,7 @@ type Kept struct {
 	Workspace, Slot, Pane string
 }
 
-// ParseKept reads what Kept.String wrote; anything else is no pane.
+// ParseKept reads what Kept.String wrote. Anything else is no pane.
 func ParseKept(raw string) Kept {
 	f := strings.Split(strings.TrimSpace(raw), "\t")
 	if len(f) != 3 || f[2] == "" {

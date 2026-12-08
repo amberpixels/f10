@@ -23,13 +23,12 @@ func (f *frames) Write(p []byte) (int, error) {
 }
 
 type harness struct {
-	t      *testing.T
-	path   string
-	out    *frames
-	ticks  chan time.Time
-	width  int
-	cancel context.CancelFunc
-	done   chan error
+	t     *testing.T
+	path  string
+	out   *frames
+	ticks chan time.Time
+	width int
+	done  chan error
 }
 
 func start(t *testing.T, body string, width int) *harness {
@@ -49,7 +48,6 @@ func start(t *testing.T, body string, width int) *harness {
 	}
 
 	ctx, cancel := context.WithCancel(t.Context())
-	h.cancel = cancel
 
 	screen := demo.Screen{
 		W:     h.out,
@@ -75,8 +73,8 @@ func (h *harness) write(body string) {
 	if err := os.WriteFile(h.path, []byte(body), 0o600); err != nil {
 		h.t.Fatal(err)
 	}
-	// a write inside the same mtime tick must still count, so the size or
-	// the time has to move; bump the time explicitly
+	// a write inside the same mtime tick must still count, so the time is
+	// moved by hand
 	future := time.Now().Add(time.Duration(len(body)) * time.Second)
 	if err := os.Chtimes(h.path, future, future); err != nil {
 		h.t.Fatal(err)
