@@ -57,6 +57,13 @@ func TestInputDraft(t *testing.T) {
 		"the cursor on a suggestion": {
 			spliced(t, "suggestion", "\x1b[2mTry", "\x1b[2m\x1b[7mT\x1b[27mry"), "", true,
 		},
+		"the cursor, plain, on a suggestion's first letter": {
+			spliced(t, "suggestion", "\x1b[0m\x1b[2mTry", "\x1b[0m\x1b[7mT\x1b[0m\x1b[2mry"), "", true,
+		},
+		"the cursor inside a draft": {
+			spliced(t, "draft", "fix the flaky tests", "fix the \x1b[7mf\x1b[0mlaky tests"),
+			"fix the flaky tests", true,
+		},
 		"the cursor after a draft": {
 			spliced(t, "draft", "fix the flaky tests", "fix the flaky tests\x1b[7m \x1b[0m"),
 			"fix the flaky tests", true,

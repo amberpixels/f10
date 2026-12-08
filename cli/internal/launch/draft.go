@@ -128,10 +128,13 @@ func (s *sgr) apply(params string) {
 }
 
 // typedText is a line with its escapes, dimmed runs and cursor cells dropped.
+// The cursor is an inverse cell: on a blank, on dimmed text, or plain just
+// before a dimmed run, where it sits on a suggestion's first letter.
 func typedText(line string) string {
 	var (
-		out   strings.Builder
-		style sgr
+		out    strings.Builder
+		cursor []rune
+		style  sgr
 	)
 
 	walkANSI(line, func(params string, final byte) {
@@ -139,14 +142,22 @@ func typedText(line string) string {
 			style.apply(params)
 		}
 	}, func(r rune) {
-		if style.dim || style.inverse && unicode.IsSpace(r) {
-			return
-		}
+		switch {
+		case style.dim:
+			cursor = nil
+		case style.inverse:
+			if !unicode.IsSpace(r) {
+				cursor = append(cursor, r)
+			}
+		default:
+			out.WriteString(string(cursor))
+			out.WriteRune(r)
 
-		out.WriteRune(r)
+			cursor = nil
+		}
 	})
 
-	return out.String()
+	return out.String() + string(cursor)
 }
 
 func stripANSI(line string) string {
