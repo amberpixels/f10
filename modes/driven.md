@@ -50,8 +50,10 @@ Examples are a judge's rethink, a resolve `ask` and a deploy confirmation.
    Never add a command meant for another session, such as `f10 forward`, `f10 status` or `f10 start --answer`.
    The session that started the task reads the ask through `f10 status <task-id>` and already knows its own way back.
 
-`f10-state.sh ask` also puts the ask in the user's inbox (`f10 inbox`), and inside the agent host it shows this pane as blocked until the ask is answered.
-The status line of this project's sessions shows the asking task's id, and the inbox notifies the user.
+When the turn ends, the `Stop` hook puts the ask in the user's inbox (`f10 inbox`).
+Inside the agent host, it also shows this pane as blocked until the ask is answered.
+The status line of this project's sessions then shows the asking task's id, and the inbox notifies the user.
+They wait for the turn's end so that the banner is on screen before the user is told.
 No other session is told the ask in its conversation, because the user answers it in this pane, or asks for it with `/f10:inbox`.
 A batch's agents are never told another agent's ask, because they could only print it into their pane.
 

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/state"
@@ -68,9 +69,10 @@ func TestACatchupTurnWritesNoPhase(t *testing.T) {
 	}
 }
 
-// An ask prints as the banner the model shows verbatim, and the inbox
-// records the pane that asked.
-func TestAskPrintsTheBannerAndKeepsThePane(t *testing.T) {
+// An ask prints as the banner the model shows verbatim and raises nothing:
+// the inbox, the notification and the blocked pane wait for the turn's Stop,
+// so they never show before the banner does.
+func TestAskPrintsTheBannerAndRaisesNothing(t *testing.T) {
 	home, inbox := t.TempDir(), t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("F10_STATE_DIR", t.TempDir())
@@ -104,18 +106,31 @@ func TestAskPrintsTheBannerAndKeepsThePane(t *testing.T) {
 		}
 	}
 
-	open, err := asks.Open(inbox)
-	if err != nil || len(open) != 1 || open[0].Pane != "w1:p2" {
-		t.Fatalf("inbox = %+v, %v; want one ask from pane w1:p2", open, err)
+	if open, err := asks.Open(inbox); err != nil || len(open) != 0 {
+		t.Fatalf("inbox = %+v, %v; want nothing raised before the turn ends", open, err)
 	}
 
-	if want := asks.Banner(open[0], ""); out.String() != want {
+	r, err := state.Load(state.Path(os.Getenv("F10_STATE_DIR"), "s1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cwd, _ := os.Getwd()
+
+	a, ok := asknotify.AskFromRun(t.Context(), r, cwd)
+	if !ok {
+		t.Fatal("the run holds no ask")
+	}
+
+	a.ParseText()
+
+	if want := asks.Banner(a, ""); out.String() != want {
 		t.Errorf("printed:\n%s\nwant the banner:\n%s", out.String(), want)
 	}
 }
 
-// An ask that lists its choices in prose still raises, exits 0 and prints
-// its banner, and warns on stderr; its context reaches the inbox.
+// An ask that lists its choices in prose still exits 0 and prints its
+// banner, context included, and warns on stderr.
 func TestAskWarnsOnChoicesInProse(t *testing.T) {
 	home, inbox := t.TempDir(), t.TempDir()
 	t.Setenv("HOME", home)
@@ -157,13 +172,10 @@ func TestAskWarnsOnChoicesInProse(t *testing.T) {
 		t.Errorf("stderr = %q, want the choices warning", errOut.String())
 	}
 
-	open, err := asks.Open(inbox)
-	if err != nil || len(open) != 1 || open[0].Context != "Lint failed on run 42." {
-		t.Fatalf("inbox = %+v, %v; want one ask with its context", open, err)
-	}
-
-	if !bytes.Contains(out.Bytes(), []byte(asks.AskIcon+" FT-12")) {
-		t.Errorf("stdout = %q, want the banner", out.String())
+	banner := out.Bytes()
+	if !bytes.Contains(banner, []byte(asks.AskIcon+" FT-12")) ||
+		!bytes.Contains(banner, []byte("Lint failed on run 42.")) {
+		t.Errorf("stdout = %q, want the banner with its context", out.String())
 	}
 }
 
@@ -175,7 +187,7 @@ func TestWhichWritesNudge(t *testing.T) {
 		args []string
 		want bool
 	}{
-		{"state_ask", []string{"1. Go? [yes | no]"}, true},
+		{"state_ask", []string{"1. Go? [yes | no]"}, false},
 		{"state_wait", []string{"FT-1"}, true},
 		{"state_stop", []string{"guard"}, true},
 		{"state_done", []string{"catchup"}, true},
