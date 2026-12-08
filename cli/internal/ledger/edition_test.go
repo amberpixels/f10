@@ -38,8 +38,13 @@ func TestSpoolIsNamedForItsDatabase(t *testing.T) {
 		t.Errorf("f10.db spools to %s", got)
 	}
 
-	if got := spoolPath("/u/.f10/acme.db"); got != "/u/.f10/acme.spool" {
+	if got := spoolPath("/u/.f10/acme.db"); got != "/u/.f10/acme.db.spool" {
 		t.Errorf("acme.db spools to %s", got)
+	}
+
+	// an edition named ledger never takes f10's spool
+	if got := spoolPath("/u/.f10/ledger.db"); got == spoolPath("/u/.f10/f10.db") {
+		t.Errorf("ledger.db spools to f10's %s", got)
 	}
 }
 

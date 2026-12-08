@@ -18,7 +18,7 @@ const spoolName = "ledger.spool"
 
 // defaultDB is the default edition's database name, whose spool keeps the
 // name it had before editions, so a spool pending at upgrade still replays.
-const defaultDB = "f10"
+const defaultDB = "f10.db"
 
 // gatedWait is how long a gated row with no run start in the database is
 // kept for a later replay before it counts as outside any run.
@@ -29,15 +29,15 @@ const gatedWait = 10 * time.Minute
 const staleClaim = time.Minute
 
 // spoolPath is the spool beside dbPath, named for it: f10.db keeps
-// ledger.spool, and another database spools to <name>.spool, so two
+// ledger.spool, and another database spools to <file>.spool, as in
+// acme.db.spool, which no edition's name can turn into ledger.spool, so two
 // editions' ledgers in one dir never replay each other's rows.
 func spoolPath(dbPath string) string {
-	name := strings.TrimSuffix(filepath.Base(dbPath), filepath.Ext(dbPath))
-	if name == defaultDB {
+	if filepath.Base(dbPath) == defaultDB {
 		return filepath.Join(filepath.Dir(dbPath), spoolName)
 	}
 
-	return filepath.Join(filepath.Dir(dbPath), name+".spool")
+	return dbPath + ".spool"
 }
 
 // pending reports a spool or a claim beside the database: anything a

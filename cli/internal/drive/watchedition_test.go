@@ -11,7 +11,8 @@ import (
 )
 
 // A pass watches every edition's sessions: a run in acme's dir that names no
-// edition is acme's, and its background marks are read from that dir.
+// edition is acme's, and its background marks are read from the dir it was
+// read from, whatever edition its file names.
 func TestWatchReadsEveryEditionsRuns(t *testing.T) {
 	f10Dir, acmeDir := t.TempDir(), t.TempDir()
 	acme := edition.Of("acme")
@@ -31,14 +32,14 @@ func TestWatchReadsEveryEditionsRuns(t *testing.T) {
 		TTL:       time.Hour, Now: func() time.Time { return now },
 	}
 
-	runs, err := in.liveRuns()
+	runs, dirs, err := in.liveRuns()
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	got := map[string]string{}
 	for _, r := range runs {
-		got[r.Session] = WatchedTask{Run: r}.edition().Name()
+		got[r.Session] = WatchedTask{Run: r}.Edition().Name()
 	}
 
 	if len(got) != 2 || got["f"] != "f10" || got["a"] != "acme" {
@@ -46,8 +47,8 @@ func TestWatchReadsEveryEditionsRuns(t *testing.T) {
 	}
 
 	for _, r := range runs {
-		if want := map[string]string{"f": f10Dir, "a": acmeDir}[r.Session]; in.dirOf(r) != want {
-			t.Errorf("%s's dir = %s, want %s", r.Session, in.dirOf(r), want)
+		if want := map[string]string{"f": f10Dir, "a": acmeDir}[r.Session]; dirs[r] != want {
+			t.Errorf("%s's dir = %s, want %s", r.Session, dirs[r], want)
 		}
 	}
 }

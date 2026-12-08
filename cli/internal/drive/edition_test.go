@@ -43,11 +43,11 @@ func TestBatchPromptsUseTheRecordedEdition(t *testing.T) {
 func TestWatchedTaskEdition(t *testing.T) {
 	t.Parallel()
 
-	if got := (WatchedTask{Run: &state.Run{Edition: "acme"}}).edition().Skill("ci"); got != "/acme:ci" {
+	if got := (WatchedTask{Run: &state.Run{Edition: "acme"}}).Edition().Skill("ci"); got != "/acme:ci" {
 		t.Errorf("an acme session's watcher prompt = %q", got)
 	}
 
-	if got := (WatchedTask{Run: &state.Run{}}).edition(); got != edition.Default {
+	if got := (WatchedTask{Run: &state.Run{}}).Edition(); got != edition.Default {
 		t.Errorf("a run with no edition reads as %q, want f10", got.Name())
 	}
 }

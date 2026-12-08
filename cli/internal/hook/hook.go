@@ -50,7 +50,7 @@ type Env struct {
 	StateDir   string
 	Home       string
 	PluginRoot string // where bin/f10-state.sh, the status-line renderer, lives
-	// KeepStatusline leaves ~/.claude/f10/statusline alone in a sandboxed
+	// KeepStatusline leaves ~/.claude/<edition>/statusline alone in a sandboxed
 	// session, because an eval agent's plugin root may be a temp copy
 	KeepStatusline bool
 	Debug          bool // F10_STATE_DEBUG: append every payload to hooks.log

@@ -574,6 +574,8 @@ func runWatchPass(ctx context.Context, cmd *cli.Command, t *target.Target) error
 	if b := agents.ReachableAgents(main); b != nil {
 		in.Agents = b
 		in.Prompt = func(ctx context.Context, task drive.WatchedTask, text string) error {
+			// the agent's hook marks its prompt in its own edition's state dir
+			ctx = edition.With(ctx, task.Edition())
 			note, err := launch.PromptChecked(ctx, task.Path, task.ID, "", text)
 			if note != "" {
 				in.Warn(task.ID + ": " + note)
