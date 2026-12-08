@@ -87,6 +87,7 @@ var preambleBlock = regexp.MustCompile(`(?s)=== f10 preamble:.*?=== end f10 prea
 // transcriptLoad is the prose a run loaded through its tools: the results of
 // its plumbing calls (ids) and the body of each skill launched mid-run, less
 // any preamble block in it, which the state dir's log already counted.
+// Subagents are left out: their loads fill a context of their own.
 func transcriptLoad(events []event, ids map[string]bool) Load {
 	var (
 		l      Load
