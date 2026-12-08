@@ -1235,9 +1235,9 @@ func runEnv(environ []string, tmp, bin string) []string {
 	)
 }
 
-// sandbox writes the run's user settings and returns its environment, one
-// call so no run gets the env without them: an empty notify setting means the
-// desktop notification, which would show a scenario's ask to the user.
+// sandbox writes the run's user settings and returns its environment.
+// One call does both, so no run gets the env without the settings.
+// The settings turn notify off, because an empty value means a desktop notification.
 func sandbox(environ []string, tmp, bin string) ([]string, error) {
 	dir := filepath.Join(tmp, "user")
 	if err := os.MkdirAll(dir, 0o750); err != nil {

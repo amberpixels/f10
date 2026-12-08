@@ -39,8 +39,8 @@ type Payload struct {
 	Transcript   string          `json:"transcript_path"`
 }
 
-// StatuslineLinkEnv set to "off" sets Env.KeepStatusline; the eval runner
-// sets it for every agent it starts.
+// StatuslineLinkEnv set to "off" sets Env.KeepStatusline.
+// The eval runner sets it for every agent it starts.
 const StatuslineLinkEnv = "F10_STATUSLINE_LINK"
 
 // Env is everything a hook reaches outside its payload, so a test can point
@@ -49,8 +49,8 @@ type Env struct {
 	StateDir   string
 	Home       string
 	PluginRoot string // where bin/f10-state.sh, the status-line renderer, lives
-	// KeepStatusline leaves ~/.claude/f10/statusline alone, for a sandboxed
-	// session such as an eval's agent, whose plugin root may be a temp copy
+	// KeepStatusline leaves ~/.claude/f10/statusline alone in a sandboxed
+	// session, because an eval agent's plugin root may be a temp copy
 	KeepStatusline bool
 	Debug          bool // F10_STATE_DEBUG: append every payload to hooks.log
 	Now            func() time.Time
