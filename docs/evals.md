@@ -89,6 +89,11 @@ It sums three sources, because most of the prose never shows up as a tool result
 
 `loaded` lists the plugin files from the same three sources, relative to the plugin root: the conventions a load's `carries:` line names, each step a load names, each mode and step file read, and each skill.
 It tells which scenarios load a given file, so a cut knows which scenarios can see it.
+The count is wider than the plugin's own files.
+The preamble's words include the task text, a saved plan and the project's instructions it prints.
+The plumbing results include what `f10 lore`, `f10 trace`, `f10 help` and `f10-state.sh` print.
+Those parts do not change when a step's prose is cut, so a cut still reads as the difference between two sets on the same scenario.
+The line numbers the Read tool puts before each line are left out, so a file counts the same words however it was loaded.
 Both count the main session only. A subagent, such as the blind reviewer or the blind judge, starts its own context and loads its own prose there, so a cut to a file only a subagent loads, such as `steps/review-local.md`, does not move `words_loaded`.
 
 Two profiles of one scenario sit side by side under one version, so a cheaper profile is justified by diffing its report against the dearer one on the same checks.

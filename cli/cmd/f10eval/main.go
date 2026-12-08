@@ -779,10 +779,14 @@ func runIn(
 		}
 	}
 
+	var sent []string // the prompts claude was given, which a failed turn cuts short
+
 	for i, prompt := range turns {
 		if out.onTurn != nil {
 			out.onTurn(prompt)
 		}
+
+		sent = append(sent, prompt)
 
 		call := turnCall{
 			prompt: prompt, session: session, plain: plainArm(s.arm),
@@ -816,7 +820,7 @@ func runIn(
 		}
 	}
 
-	rep.start = startLoad(plugin, filepath.Join(tmp, "state"), turns)
+	rep.start = startLoad(plugin, filepath.Join(tmp, "state"), sent)
 	s.grade = gradeWithClaude
 
 	rep.Checks, rep.Pass = runChecks(ctx, dir, s)

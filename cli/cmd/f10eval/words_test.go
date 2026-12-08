@@ -65,7 +65,7 @@ func TestWordsLoaded(t *testing.T) {
 		use("b", "Bash", map[string]string{"command": "go test ./..."}),
 		result("b", "work output is never counted"),
 		use("c", "Read", map[string]string{"file_path": plugin + "/modes/driven.md"}),
-		result("c", "mode text"),
+		result("c", "     1\tmode\n     2\ttext"),
 		use("d", "Skill", map[string]string{"skill": "f10:ship"}),
 		result("d", "Launching skill: f10:ship"),
 		text("ship body\n=== f10 preamble: /f10:ship EV-1 ===\nnot counted twice\n=== end f10 preamble ===\nmore"),

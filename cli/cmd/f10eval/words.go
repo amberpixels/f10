@@ -82,6 +82,10 @@ func startLoad(plugin, stateDir string, prompts []string) Load {
 // stepName is a load's step argument, not a redirect or a flag after it
 var stepName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
+// readLineNumbers is the number the Read tool puts before each line, which
+// would count as a word of the file
+var readLineNumbers = regexp.MustCompile(`(?m)^\s*\d+\t`)
+
 var preambleBlock = regexp.MustCompile(`(?s)=== f10 preamble:.*?=== end f10 preamble ===`)
 
 // transcriptLoad is the prose a run loaded through its tools: the results of
@@ -119,6 +123,10 @@ func transcriptLoad(events []event, ids map[string]bool) Load {
 				}
 
 				text := b.resultText()
+				if call.Name == "Read" {
+					text = readLineNumbers.ReplaceAllString(text, "")
+				}
+
 				l.add(len(strings.Fields(text)), proseFiles(call, text)...)
 			case b.Type == "text" && len(skills) > 0:
 				body := preambleBlock.ReplaceAllString(b.Text, "")
