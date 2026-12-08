@@ -66,6 +66,7 @@ f10 plan read [id]       # the plan saved for that task; a bundle planned member
 f10 plan open [id]       # in your editor (--link writes the path, a file:// link on a terminal)
 f10 spike save [id] < report.md   # write the spike report to <storage root>/spikes/<ID>.md (a bundle's lead), creating spikes/ on first use; prints the path
 f10 demo open [id]       # the demo report, in the browser: the local page, else the published url in report.url (--link writes it)
+f10 demo script [id]     # a hands-on demo's script.md in a Herdr split beside the agent's pane (40% wide), redrawn within a second of each edit; a second call beside the same agent reuses the open pane; exit 3 outside Herdr, with no agent pane to split, or when Herdr or the herdr-f10 plugin refuses, so the step keeps the script in chat
 f10 pr open [n | id]     # the PR or MR: a number is one, a task id its open one, else its last; none, their list; gh or glab decided by the remote (--link, --print as for task)
 f10 pr base [PR | id] [--origin]      # the base: the open PR's target, else the recorded stacked base, else the default branch
 f10 pr diff [PR | id] [--name-only]   # the change against that base: here with uncommitted work, else the open PR's diff, else the branch
@@ -96,6 +97,7 @@ f10 lab <run or set folder> [--port N] [--link]   # browse an eval run's files a
 f10 lab <task-id | PR> [--port N] [--link]   # browse a task's or a PR's change the same way: the branch's work since its fork point from the base `pr base` names, read from the task's worktree when one is checked out (uncommitted work included), else at the branch's head, else at the PR's head; the transcript comes from the Claude Code session logs of that worktree, and a run with none says why; reads git and the logs, writes nothing; an existing folder of that name still opens as a folder
 f10 explain open <draft> [--wait]   # open a paced explain's draft in a Herdr split beside the agent's pane (45% wide, F10_EXPLAIN_WIDTH sets 20-80), running explain read; --wait blocks until the reader exits and prints `record: <path>` (exit 1: it closed without a record); exit 3 outside Herdr or when Herdr refuses, so the skill reads in chat
 f10 explain read <draft> [--session ID]   # show the draft a beat per Enter; a line typed asks a fork of the session, whose answer rewrites the unread beats; q, the end or Ctrl+C writes the record
+f10 demo show <script.md>   # what the script pane runs: draw the script, then redraw it when the file or the pane's width changes, until Ctrl+C or the pane closes; a missing file shows a waiting line
 f10 audit map <range | all> [--json]                    # churn, tasks and pain per area over a range, for /f10:audit to partition from
 f10 ledger dump [--json] [--project p] [--task id] [--session s]   # the recorded events, oldest first
 f10 ledger schema        # the JSON Schema of each event kind's payload, by version (docs/ledger.schema.json)
