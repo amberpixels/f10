@@ -37,8 +37,8 @@ type Ensurer struct {
 }
 
 // Ensure returns a daemon listening, starting one when none does. A newer
-// client replaces an idle daemon at once, and otherwise lets it finish its
-// batches and refresh after; an older client outside a batch is refused.
+// client replaces an idle daemon at once. A busy one finishes its batches
+// and refreshes after. An older client outside a batch is refused.
 // The start lease keeps two clients at once to one daemon. A daemon kept
 // whose API this client does not speak is an error naming both.
 func (e *Ensurer) Ensure(ctx context.Context) (Info, error) {
@@ -231,17 +231,17 @@ func (e *Ensurer) awaitAny(ctx context.Context) (Info, bool) {
 	return Info{}, false
 }
 
-// keeps is a daemon this client uses as it is: its own release, one it
-// follows a batch into, one it cannot order against (a development build),
-// an older one that refreshes once its batches end, or a newer one this
-// client is not locked out of.
+// keeps is a daemon this client uses as it is. That is its own release, or
+// one it follows a batch into, or a development build it cannot order. It is
+// also an older one that refreshes once its batches end, and a newer one
+// that locked lets through.
 func (e *Ensurer) keeps(rep Info) bool {
 	return e.Follow || rep.Version == e.Version || !Newer(e.Version, rep.Version) || rep.Refreshes
 }
 
-// locked is a daemon of a newer release than this client, which only a
-// client inside a batch may use: the rest would run work on a release they
-// were not built for.
+// locked is a daemon of a newer release than this client. Only a client
+// inside a batch may use it, because any other would run work on a release
+// it was not built for.
 func (e *Ensurer) locked(rep Info) bool {
 	return !e.Follow && !e.driven() && Newer(rep.Version, e.Version)
 }

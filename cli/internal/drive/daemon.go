@@ -122,7 +122,7 @@ func ThroughDaemon(
 ) error {
 	dir, ver := daemon.RunDir(), buildinfo.Version()
 
-	// --after-refresh is this client's; the batch's record never holds it
+	// --after-refresh is this client's alone, so the batch's record never holds it
 	argv = slices.DeleteFunc(slices.Clone(argv), func(s string) bool { return s == "--after-refresh" })
 
 	cwd, err := os.Getwd()

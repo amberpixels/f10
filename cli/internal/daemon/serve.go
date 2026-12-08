@@ -57,7 +57,7 @@ type Server struct {
 	// moment ago may still be making its calls.
 	RefreshQuiet time.Duration
 	// HandOver starts the newer release's daemon from its binary when a
-	// refresh has work to hand over; by default spawnDaemon.
+	// refresh has work to hand over. By default it is spawnDaemon.
 	HandOver func(ctx context.Context, exe, dir string) error
 	Log      *log.Logger
 	// Handler is the API the socket serves, built over this server; the
@@ -466,8 +466,8 @@ func (s *Server) run(req DriveSpec, key string) (Started, error) {
 		}
 	}
 
-	// a refresh waits only for the batches this daemon already owns, which
-	// a resume continues; a new one runs on the newer release
+	// A refresh waits only for the batches this daemon already owns, and a
+	// resume continues one of them. A new batch runs on the newer release.
 	if r := s.pending(); r != nil && req.Resume == 0 {
 		if !req.AfterRefresh {
 			return Started{}, &RefreshPendingError{Refresh: *r}

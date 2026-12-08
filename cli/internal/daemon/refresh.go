@@ -13,7 +13,7 @@ import (
 )
 
 // markRefresh records a newer release a client runs. With no batch and no
-// call in flight the daemon exits for it at once; otherwise it finishes its
+// call in flight, the daemon exits for it at once. Otherwise it finishes its
 // batches first. exe is the client's binary, "" from a tailnet caller.
 func (s *Server) markRefresh(version, exe string) {
 	s.mu.Lock()
@@ -56,7 +56,7 @@ func (s *Server) refreshDue() bool {
 	return true
 }
 
-// pending is the refresh waiting, nil for none; the caller holds mu.
+// pending is the refresh waiting, nil for none. The caller holds mu.
 func (s *Server) pending() *Refresh {
 	if s.refresh == nil {
 		return nil
@@ -65,7 +65,7 @@ func (s *Server) pending() *Refresh {
 	return &Refresh{Version: s.refresh.Version, Batches: len(s.runs)}
 }
 
-// writeRefresh keeps the refresh file in step; the caller holds mu.
+// writeRefresh keeps the refresh file in step. The caller holds mu.
 func (s *Server) writeRefresh() {
 	r := s.pending()
 	if r == nil {
@@ -80,7 +80,7 @@ func (s *Server) writeRefresh() {
 
 // handOver ends a refresh. With projects watched, drives queued or the
 // tailnet listener on, it starts the newer release's daemon, because no
-// client may come to start it; otherwise the next client does.
+// client may come to start it. Otherwise the next client does.
 func (s *Server) handOver(ctx context.Context, own *flock.Lease) {
 	s.mu.Lock()
 	r := *s.refresh
@@ -120,7 +120,7 @@ type queuedFile struct {
 	Drives  []queuedDrive `json:"drives"`
 }
 
-// queue keeps a new drive for the next daemon; the caller holds mu.
+// queue keeps a new drive for the next daemon. The caller holds mu.
 func (s *Server) queue(req DriveSpec, key string) error {
 	s.queued = append(s.queued, queuedDrive{Root: req.Root, Dir: req.Dir, Argv: req.Argv, Env: req.Env, Key: key})
 

@@ -100,8 +100,8 @@ func runStatus(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	// the daemon finishes its batches on its own release first; --json keeps
-	// stdout to the report
+	// The daemon finishes its batches on its own release first. Under --json
+	// the line goes to stderr, so stdout stays the report.
 	if r := apiclient.Daemon().Refresh; r != nil {
 		w := cmd.Writer
 		if cmd.Bool("json") {
