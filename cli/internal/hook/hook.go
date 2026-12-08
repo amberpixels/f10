@@ -77,6 +77,12 @@ type Env struct {
 	// zero profile for a session f10 did not start.
 	Profile func(ctx context.Context, cwd string) agentctl.Profile
 
+	// RaiseAsk puts the ask the run at cwd holds in the inbox and, with tell,
+	// notifies the user and shows the pane blocked. The Stop hook tells, so
+	// nothing shows before the turn has printed the ask's banner. A prompt
+	// raises quietly, so a reply typed before that Stop still finds its ask.
+	RaiseAsk func(ctx context.Context, cwd string, r state.Run, tell bool)
+
 	// Nudge tells the daemon that the run at cwd, under the storage root,
 	// moved, asking for a watch pass when pass is set. It must return
 	// quickly and never fail the hook: polling covers a lost nudge.
@@ -120,6 +126,8 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 		}
 
 		if env.PromptTyped != nil && p.Cwd != "" {
+			raiseQuietly(ctx, env, sid, p.Cwd)
+
 			text, release := env.PromptTyped(ctx, p.Cwd, p.Prompt)
 			if release != nil {
 				answered(ctx, env, sid)
@@ -178,8 +186,9 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 		var (
 			stop   *observe.SessionStopped
 			usage  *transcript.Usage
-			found  bool // the session has a run, which a nudge may concern
-			halted bool // the turn left the run stopped or done, which a watch pass reports
+			found  bool       // the session has a run, which a nudge may concern
+			halted bool       // the turn left the run stopped or done, which a watch pass reports
+			asking *state.Run // the run as saved, when the turn ended on an ask
 		)
 
 		_ = state.Update(
@@ -213,6 +222,11 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 					usage = turnUsage(env.StateDir, sid, p.Transcript, stop.Status == "done" || backstop)
 				}
 
+				if r.Ask != "" {
+					saved := *r
+					asking = &saved
+				}
+
 				return backstop || ended, nil
 			},
 		)
@@ -226,6 +240,11 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 
 			stop.RunContext = runContext(ctx, env, sid, p.Cwd, p.Transcript, model)
 			notify(ctx, env, sid, p.Cwd, stop)
+		}
+
+		// before the nudge, so a woken drive finds the ask in the inbox
+		if asking != nil && env.RaiseAsk != nil && p.Cwd != "" {
+			env.RaiseAsk(ctx, p.Cwd, *asking, true)
 		}
 
 		// after the save, so a woken drive reads this turn's state
@@ -264,6 +283,19 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 }
 
 // nudge hands a run's move to Env.Nudge, with the cwd's storage root.
+// raiseQuietly puts the session run's ask in the inbox before a prompt is
+// read as its answer: both hooks are async, so the prompt may arrive before
+// the Stop hook's raise. Raising the same ask again later tells no one.
+func raiseQuietly(ctx context.Context, env *Env, sid, cwd string) {
+	if env.RaiseAsk == nil || sid == "" {
+		return
+	}
+
+	if r, err := state.Load(state.Path(env.StateDir, sid)); err == nil && r.Ask != "" {
+		env.RaiseAsk(ctx, cwd, *r, false)
+	}
+}
+
 func nudge(ctx context.Context, env *Env, cwd, event string, pass bool) {
 	if env.Nudge == nil || env.StorageRoot == nil || cwd == "" {
 		return

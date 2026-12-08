@@ -100,7 +100,7 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/f10 hook",
-            "timeout": 5,
+            "timeout": 15,
             "async": true
           }
         ]

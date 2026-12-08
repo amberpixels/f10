@@ -61,9 +61,9 @@ func TestStateCallsAreRecordedAsClaimed(t *testing.T) {
 		t.Errorf("kinds %q, want %q", got, want)
 	}
 
-	// the eight claims, and the ask_raised row the ask claim put in the inbox
-	if out := runApp(t, "ledger", "dump", "--task", "GH-7").must(t); strings.Count(out, "\n") != 9 ||
-		!strings.Contains(out, "claimed") || !strings.Contains(out, ledger.AskRaised) {
+	// the eight claims alone: the turn's Stop raises the ask, not its claim
+	if out := runApp(t, "ledger", "dump", "--task", "GH-7").must(t); strings.Count(out, "\n") != 8 ||
+		!strings.Contains(out, "claimed") || strings.Contains(out, ledger.AskRaised) {
 		t.Errorf("dump by task:\n%s", out)
 	}
 }

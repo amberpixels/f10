@@ -10,12 +10,14 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
+	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hook"
@@ -96,7 +98,8 @@ func runHook(ctx context.Context, cmd *cli.Command) error {
 				}
 			}
 		},
-		Profile: hookProfile,
+		Profile:  hookProfile,
+		RaiseAsk: raiseRunAsk,
 		Nudge: func(ctx context.Context, root, cwd, event string, pass bool) {
 			_ = daemon.Nudge(ctx, daemon.RunDir(), root, cwd, event, pass)
 		},
@@ -111,6 +114,26 @@ func runHook(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	return err
+}
+
+// raiseRunAsk puts the run's ask in the inbox and, with tell, notifies the
+// user of a new one and shows its pane blocked. Their messages are dropped,
+// because a hook's stdout reaches Claude Code.
+func raiseRunAsk(ctx context.Context, cwd string, r state.Run, tell bool) {
+	a, ok := asknotify.AskFromRun(ctx, &r, cwd)
+	if !ok {
+		return
+	}
+
+	var notify func(context.Context, asks.Ask) error
+	if tell {
+		notify = asknotify.Notify
+	}
+
+	raised := asknotify.RaiseAsk(ctx, io.Discard, asks.Dir(), a, time.Now(), notify)
+	if tell {
+		agents.ReportBlocked(ctx, io.Discard, raised)
+	}
 }
 
 // hookProfile is the profile the cwd's branch records, zero when it
