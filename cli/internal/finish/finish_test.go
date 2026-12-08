@@ -33,6 +33,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
+	"github.com/amberpixels/f10/cli/internal/taskstatus"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -2310,6 +2311,59 @@ func TestFinishLandsNothingPastTheLoreGate(t *testing.T) {
 	}
 }
 
+// --drop moves each open member of an empty, never-landed branch to dropped;
+// without it only the note names them, and a tracker with no dropped word
+// keeps the note.
+func TestFinishDropsAnEmptyBranchsTask(t *testing.T) {
+	var dropped []string
+
+	drop := func(_ context.Context, r ref.Ref, m taskstatus.Moment) (bool, error) {
+		if m != taskstatus.Dropped {
+			t.Errorf("moved %s to %s", r.ID, m)
+		}
+
+		dropped = append(dropped, r.ID)
+
+		return r.ID != "GH-2", nil // GH-2's tracker has no dropped word
+	}
+
+	fx := newFinishFixture(t)
+	fx.emptyBranch()
+	fx.in.Task, fx.in.Move = testkit.Bundle12, drop
+	fx.in.Flags.Drop = true
+
+	out, err := fx.run(t)
+	if err != nil || strings.Join(dropped, ",") != "GH-1,GH-2" ||
+		!strings.Contains(out, "dropped GH-1 on the tracker") ||
+		!strings.Contains(out, "no PR closes GH-2: close it on the tracker") {
+		t.Fatalf("--drop: %v, dropped %v\n%s", err, dropped, out)
+	}
+
+	dropped = nil
+	fx = newFinishFixture(t)
+	fx.emptyBranch()
+	fx.in.Move = drop
+
+	if out, err = fx.run(t); err != nil || dropped != nil || !strings.Contains(out, "no PR closes GH-1") {
+		t.Fatalf("without --drop: %v, dropped %v\n%s", err, dropped, out)
+	}
+}
+
+// --drop refuses any landing but an empty branch that never landed.
+func TestFinishDropRefusesALanding(t *testing.T) {
+	fx := merged(newFinishFixture(t))
+	fx.in.Flags.Drop = true
+
+	_, err := fx.run(t)
+	if err == nil || !strings.Contains(err.Error(), "--drop closes a task whose branch adds nothing") {
+		t.Fatalf("err = %v", err)
+	}
+
+	if fx.f.Called("git worktree remove") {
+		t.Error("cleanup ran on a refusal")
+	}
+}
+
 // A pushed branch with no PR stays a refusal, naming both ways out.
 func TestFinishRefusesAPushedBranchWithoutAPR(t *testing.T) {
 	fx := newFinishFixture(t)
@@ -2889,7 +2943,7 @@ func TestFinishNoBranchNoSubtasksRefuses(t *testing.T) {
 // A tracker that is not the host closes nothing: the note says where to.
 func TestFinishParentOnAnotherTracker(t *testing.T) {
 	fx := newParentFixture(t, stack.ChildRow{ID: "GH-2", State: "closed"})
-	fx.in.CloseTask = nil
+	fx.in.Move = nil
 
 	out, err := fx.run(t)
 	if err != nil || !strings.Contains(out, "close GH-1 there") {
@@ -2918,18 +2972,25 @@ func TestFinishParentArchivedButOpenAndFailedClose(t *testing.T) {
 	}
 }
 
-// Only the host's issues get a close; a declared tracker of another kind gets nil.
-func TestCloseTaskFor(t *testing.T) {
+// The host's issues get a mover; a declared tracker of another kind with no
+// driver, and tracker.status: off, get nil.
+func TestMoveFor(t *testing.T) {
 	tg := testkit.ChildTarget(t, "gh")
-	if closeTaskFor(tg, hostops.NewHost("gh", tg.Dir)) == nil {
-		t.Error("host issues: no close")
+	if moveFor(tg) == nil {
+		t.Error("host issues: no mover")
 	}
 
+	tg.Effective.TrackerStatusOff = true
+	if moveFor(tg) != nil {
+		t.Error("tracker.status: off: a mover was bound")
+	}
+
+	tg.Effective.TrackerStatusOff = false
 	tg.Effective.TrackerKind = facts.TrackerJira
 	tg.Effective.Facts = append(tg.Effective.Facts, facts.Fact{Key: "tracker.kind", Origin: facts.DeclaredIn("main")})
 
-	if closeTaskFor(tg, hostops.NewHost("gh", tg.Dir)) != nil {
-		t.Error("a Jira tracker: a close was bound")
+	if moveFor(tg) != nil {
+		t.Error("a Jira tracker: a mover was bound")
 	}
 }
 
@@ -2940,7 +3001,7 @@ func newParentFixture(t *testing.T, kids ...stack.ChildRow) *finishFixture {
 	fx.f.Script(testkit.RefsLocal, "")
 	fx.in.Storage = storage.Root(t.TempDir())
 	fx.in.Subtasks = func(context.Context, ref.Ref) ([]stack.ChildRow, error) { return kids, nil }
-	fx.in.CloseTask = func(ctx context.Context, r ref.Ref) error { return fx.in.Host.SetIssueOpen(ctx, r.Number, false) }
+	fx.in.Move, fx.in.HostCloses = hostClose(fx.in.Host), true
 
 	for _, k := range kids {
 		fx.f.Script(strings.ReplaceAll(testkit.RefsLocal, "GH-1", k.ID), "")
@@ -3360,7 +3421,7 @@ func TestHostClosesNotWithNoOrigin(t *testing.T) {
 	}
 
 	noOrigin := at(&probe.Probes{CLI: probe.Signal{Value: "none", Evidence: "no origin remote"}})
-	if hostCloses(noOrigin) || closeTaskFor(noOrigin, hostops.NewHost("", dir)) != nil {
+	if hostCloses(noOrigin) || moveFor(noOrigin) != nil {
 		t.Error("a checkout with no origin closes the task through a host")
 	}
 }

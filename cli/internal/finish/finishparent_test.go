@@ -7,9 +7,11 @@ import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/stack"
+	"github.com/amberpixels/f10/cli/internal/taskstatus"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -29,8 +31,9 @@ func parentOf(t *testing.T, fx *finishFixture, siblings ...stack.ChildRow) *[]st
 
 		return kids, nil
 	}
-	fx.in.CloseTask = func(ctx context.Context, r ref.Ref) error { return fx.in.Host.SetIssueOpen(ctx, r.Number, false) }
+	fx.in.Move = hostClose(fx.in.Host)
 	fx.f.Script("gh issue close 5", "")
+	fx.f.Script("gh issue close 1", "") // the lead's finished move on this tracker
 
 	for _, k := range siblings {
 		fx.f.Script(strings.ReplaceAll(testkit.RefsLocal, "GH-1", k.ID), "")
@@ -84,7 +87,7 @@ func TestFinishAnswersTheParentQuestion(t *testing.T) {
 
 	out, err := fx.run(t)
 	if err != nil || !fx.f.Called("gh issue close 5") ||
-		!strings.Contains(out, "GH-5 closed: delivered by GH-1, GH-2") {
+		!strings.Contains(out, "GH-5 marked finished: delivered by GH-1, GH-2") {
 		t.Errorf("close: err = %v, out:\n%s", err, out)
 	}
 
@@ -116,15 +119,15 @@ func TestFinishAnswersTheParentQuestion(t *testing.T) {
 func TestFinishClosesTheParentOnADriver(t *testing.T) {
 	fx := merged(newFinishFixture(t))
 	parentOf(t, fx)
-	fx.in.CloseTask = nil
+	fx.in.HostCloses = false
 	fx.in.Flags.CloseParent = true
 
 	var moved []string
 
-	fx.in.Finished = func(_ context.Context, r ref.Ref) error {
+	fx.in.Move = func(_ context.Context, r ref.Ref, _ taskstatus.Moment) (bool, error) {
 		moved = append(moved, r.ID)
 
-		return nil
+		return true, nil
 	}
 
 	out, err := fx.run(t)
@@ -302,5 +305,37 @@ func TestFinishCountsTheBatchsFinishedSiblings(t *testing.T) {
 	out, err := fx.run(t)
 	if err != nil || !strings.Contains(out, ParentLeftOpen(edition.Default, "GH-5")) || len(*recorded) != 1 {
 		t.Errorf("err = %v, recorded %v, out:\n%s", err, *recorded, out)
+	}
+}
+
+// hostClose moves a task by closing its issue, as the host's tracker does
+// without issue statuses.
+func hostClose(h hostops.Host) func(context.Context, ref.Ref, taskstatus.Moment) (bool, error) {
+	return func(ctx context.Context, r ref.Ref, _ taskstatus.Moment) (bool, error) {
+		return true, h.SetIssueOpen(ctx, r.Number, false)
+	}
+}
+
+// A delivered parent is closed in the host's words where the host is the
+// tracker, and marked finished on a driver; no word leaves the note.
+func TestCloseDeliveredWording(t *testing.T) {
+	moved := func(applied bool) func(context.Context, ref.Ref, taskstatus.Moment) (bool, error) {
+		return func(context.Context, ref.Ref, taskstatus.Moment) (bool, error) { return applied, nil }
+	}
+
+	for _, c := range []struct {
+		name string
+		in   FinishInput
+		want string
+	}{
+		{"the host", FinishInput{HostCloses: true, Move: moved(true)}, "closed: delivered by GH-1"},
+		{"a driver", FinishInput{Move: moved(true)}, "marked finished: delivered by GH-1"},
+		{"no word", FinishInput{Move: moved(false)}, "close GH-5 there"},
+		{"off", FinishInput{HostCloses: true}, "close GH-5 there"},
+	} {
+		got, err := closeDelivered(t.Context(), c.in, ref.Ref{ID: "GH-5", Number: "5"}, []string{"GH-1"})
+		if err != nil || !strings.Contains(got, c.want) {
+			t.Errorf("%s: %q, %v; want %q", c.name, got, err, c.want)
+		}
 	}
 }

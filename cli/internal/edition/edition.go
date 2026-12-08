@@ -1,5 +1,10 @@
-// Package edition is the name one f10 binary runs under: the plugin's name,
-// which Claude Code makes the skill prefix, and the CLI's name. The repo's
+// Package edition is f10 under an edition's name, at build time and at run
+// time. The build (Spec, Build) renders f10's plugin source into a plugin
+// directory under an edition's name and skill set; the source is itself the
+// default edition, so names carry no markers and the build rewrites them by
+// context, with only skill conditionals written as fences (docs/editions.md).
+// At run time (Edition) one binary learns the plugin's name, which Claude Code
+// makes the skill prefix, and takes every visible name from it. The repo's
 // .f10/, the protocol formats and the F10_* variables never change with it.
 package edition
 

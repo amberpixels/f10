@@ -39,11 +39,12 @@ type View struct {
 	IDPrefix        string               `json:"idPrefix,omitempty"`
 	IDPrefixOrigin  facts.Origin         `json:"idPrefixOrigin,omitzero"`
 	IDPrefixDerived bool                 `json:"idPrefixDerived,omitempty"`
-	PriorityLabels  map[string]string    `json:"priorityLabels,omitempty"` // host label to priority level, from tracker.priority
-	TrackerStatus   map[string]string    `json:"trackerStatus,omitempty"`  // started and shipped to the tracker's words, from tracker.status
-	TitleTemplate   string               `json:"titleTemplate,omitempty"`  // tracker.title, the template task titles are written through
-	TasksDir        string               `json:"tasksDir,omitempty"`       // a files tracker's task directory
-	Review          facts.Review         `json:"review,omitzero"`          // the remote review's four facts, zero when none is declared
+	PriorityLabels  map[string]string    `json:"priorityLabels,omitempty"`   // host label to priority level, from tracker.priority
+	TrackerStatus   map[string]string    `json:"trackerStatus,omitempty"`    // each status moment to the tracker's word, from tracker.status
+	StatusOff       bool                 `json:"trackerStatusOff,omitempty"` // tracker.status: off, so f10 writes no status
+	TitleTemplate   string               `json:"titleTemplate,omitempty"`    // tracker.title, the template task titles are written through
+	TasksDir        string               `json:"tasksDir,omitempty"`         // a files tracker's task directory
+	Review          facts.Review         `json:"review,omitzero"`            // the remote review's four facts, zero when none is declared
 	MergeMethod     string               `json:"mergeMethod,omitempty"`
 	Catchup         string               `json:"catchup"`
 	CatchupStacked  string               `json:"catchupStacked"`
@@ -192,6 +193,7 @@ func runConfig(ctx context.Context, cmd *cli.Command) error {
 		IDPrefixDerived: eff.IDPrefixDerived,
 		PriorityLabels:  eff.PriorityLabels,
 		TrackerStatus:   eff.TrackerStatus,
+		StatusOff:       eff.TrackerStatusOff,
 		TasksDir:        eff.TasksDir,
 		TitleTemplate:   string(eff.TitleTemplate),
 		Review:          eff.Review,

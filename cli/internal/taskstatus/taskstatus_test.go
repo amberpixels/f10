@@ -1,0 +1,175 @@
+package taskstatus
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"testing"
+
+	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/testkit"
+)
+
+// recorder is a Mover whose writes are collected as "<id> <word>".
+func recorder(t *testing.T, host bool, words map[string]string, fail string) (Mover, *[]string) {
+	t.Helper()
+
+	tg := testkit.DeclaredTracker(t, facts.TrackerGitHub)
+	tg.Effective.TrackerStatus = words
+	tg.Effective.ReportBack = true
+
+	var got []string
+
+	m := Mover{t: tg, write: func(_ context.Context, r ref.Ref, word string) error {
+		if r.ID == fail {
+			return errors.New("tracker down")
+		}
+
+		got = append(got, r.ID+" "+word)
+
+		return nil
+	}}
+
+	if host {
+		h := hostops.NewHost("gh", tg.Dir)
+		m.host = &h
+	}
+
+	return m, &got
+}
+
+func TestWord(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		host     bool
+		statuses bool
+		words    map[string]string
+		want     map[Moment]string
+	}{
+		{
+			name: "github statuses, nothing declared", host: true, statuses: true,
+			want: map[Moment]string{
+				Started: "In progress", Shipped: "In review", Finished: "Done",
+				Dropped: "Not planned", Reopened: "In progress",
+			},
+		},
+		{
+			name: "github statuses, a declared override", host: true, statuses: true,
+			words: map[string]string{"shipped": "Todo"},
+			want:  map[Moment]string{Started: "In progress", Shipped: "Todo"},
+		},
+		{
+			name: "host without statuses keeps closed for finished", host: true,
+			want: map[Moment]string{Started: "", Shipped: "", Finished: "closed", Dropped: "", Reopened: ""},
+		},
+		{
+			name:  "driver words, reopened falls back to started",
+			words: map[string]string{"started": "Doing", "finished": "Done"},
+			want:  map[Moment]string{Started: "Doing", Reopened: "Doing", Finished: "Done", Shipped: "", Dropped: ""},
+		},
+		{
+			name:  "a declared reopened wins over started",
+			words: map[string]string{"started": "Doing", "reopened": "Rework"},
+			want:  map[Moment]string{Reopened: "Rework"},
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := testkit.NewFakes(t)
+			if c.statuses {
+				f.Script(testkit.GhStatuses, testkit.IssueStatuses)
+			}
+
+			m, _ := recorder(t, c.host, c.words, "")
+
+			for moment, want := range c.want {
+				if got := m.Word(t.Context(), moment); got != want {
+					t.Errorf("%s = %q, want %q", moment, got, want)
+				}
+			}
+		})
+	}
+}
+
+// off, and a tracker nothing writes to, move nothing.
+func TestForMovesNothing(t *testing.T) {
+	testkit.NewFakes(t)
+
+	off := testkit.DeclaredTracker(t, facts.TrackerGitHub)
+	off.Effective.TrackerStatusOff = true
+	off.Effective.TrackerStatus = map[string]string{"started": "Doing"}
+
+	notion := testkit.DeclaredTracker(t, facts.TrackerNotion) // no driver installed
+
+	for name, m := range map[string]Mover{"off": For(off), "no driver": For(notion)} {
+		if m.Enabled() || m.Word(t.Context(), Started) != "" ||
+			m.MoveShipped(t.Context(), ref.Ref{ID: "FT-1"}) != nil {
+			t.Errorf("%s: a mover that writes", name)
+		}
+	}
+
+	if !For(testkit.DeclaredTracker(t, facts.TrackerGitHub)).Enabled() {
+		t.Error("github issues: no mover")
+	}
+}
+
+// MoveShipped writes each member and turns a failure into a note.
+func TestMoveShippedNotes(t *testing.T) {
+	testkit.NewFakes(t)
+
+	m, got := recorder(t, false, map[string]string{"shipped": "Doing"}, "FT-2")
+	task := ref.Ref{ID: "FT-1", Number: "1", Bundle: []string{"FT-1", "FT-2", "FT-3"}}
+
+	notes := m.MoveShipped(t.Context(), task)
+	if !slices.Equal(*got, []string{"FT-1 Doing", "FT-3 Doing"}) || len(notes) != 1 {
+		t.Errorf("writes %v, notes %v", *got, notes)
+	}
+}
+
+// shipped waits on report_back, and on the host never closes the issue at
+// PR open.
+func TestShippedWord(t *testing.T) {
+	f := testkit.NewFakes(t)
+	f.Script(testkit.GhStatuses, testkit.IssueStatuses)
+
+	m, _ := recorder(t, true, nil, "")
+	if got := m.ShippedWord(t.Context()); got != "In review" {
+		t.Errorf("default = %q", got)
+	}
+
+	m.t.Effective.ReportBack = false
+	if got := m.ShippedWord(t.Context()); got != "" {
+		t.Errorf("report_back off = %q", got)
+	}
+
+	for _, word := range []string{"closed", "Done", "not planned"} {
+		m, _ := recorder(t, true, map[string]string{"shipped": word}, "")
+		if got := m.ShippedWord(t.Context()); got != "" {
+			t.Errorf("host shipped %q = %q, want skipped", word, got)
+		}
+	}
+
+	driver, _ := recorder(t, false, map[string]string{"shipped": "Done"}, "")
+	if got := driver.ShippedWord(t.Context()); got != "Done" {
+		t.Errorf("driver shipped Done = %q, want kept", got)
+	}
+}
+
+// On GitHub issues with statuses, shipped reaches the issue through the
+// host's Update: the issue is read for its title, then moved to In review.
+func TestMoveShippedOnGitHub(t *testing.T) {
+	f := testkit.NewFakes(t)
+	f.Script(testkit.GhStatuses, testkit.IssueStatuses)
+	f.Script("gh issue view 7 --json number,title,state,labels,createdAt,url,body,assignees",
+		`{"title":"FT-7: Ship it","url":"https://github.com/o/r/issues/7"}`)
+	f.ScriptIssueStatus("7", "IS_review", "OPEN")
+
+	tg := testkit.DeclaredTracker(t, facts.TrackerGitHub)
+	tg.Effective.ReportBack = true
+
+	notes := For(tg).MoveShipped(t.Context(), ref.Ref{ID: "FT-7", Number: "7"})
+	if len(notes) != 0 || !f.Called(testkit.SetIssueStatusCall("7")) {
+		t.Errorf("notes %v; status mutation called: %v", notes, f.Called(testkit.SetIssueStatusCall("7")))
+	}
+}

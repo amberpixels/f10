@@ -443,6 +443,9 @@ message FinishRequest {
   // parent answers the question a finish asks when the task is its parent's
   // last open subtask; a finish that asks none ignores it.
   ParentMode parent = 11;
+  // drop closes the task as dropped (Not planned on GitHub) when its branch
+  // never pushed adds nothing and nothing of it ever landed.
+  bool drop = 12;
 }
 
 message FinishResponse {

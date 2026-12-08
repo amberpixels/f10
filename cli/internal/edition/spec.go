@@ -1,0 +1,271 @@
+package edition
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// DefaultName is the name the source is written in.
+const DefaultName = "f10"
+
+// A Spec is what a build renders: an edition's name and the skills it keeps.
+type Spec struct {
+	Name   string
+	Skills []string // kept, sorted
+
+	known []string // every skill the source has, for checking fence conditions
+}
+
+var nameRe = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+
+// New checks name and skills against the source's skills. Nil skills keeps
+// every one.
+func New(src, name string, skills []string) (Spec, error) {
+	if !nameRe.MatchString(name) {
+		return Spec{}, fmt.Errorf(
+			"edition name %q: use lowercase letters, digits and hyphens, starting with a letter, "+
+				"because it becomes the plugin name and the skill prefix",
+			name,
+		)
+	}
+
+	known, err := SourceSkills(src)
+	if err != nil {
+		return Spec{}, err
+	}
+
+	if skills == nil {
+		skills = known
+	}
+
+	kept := slices.Clone(skills)
+	slices.Sort(kept)
+	kept = slices.Compact(kept)
+
+	for _, s := range kept {
+		if !slices.Contains(known, s) {
+			return Spec{}, fmt.Errorf("unknown skill %q; the source has: %s", s, strings.Join(known, ", "))
+		}
+	}
+
+	return Spec{Name: name, Skills: kept, known: known}, nil
+}
+
+// DefaultSpec is the f10 edition with every skill.
+func DefaultSpec(src string) (Spec, error) { return New(src, DefaultName, nil) }
+
+// SourceSkills lists the skill directories under src/skills, sorted.
+func SourceSkills(src string) ([]string, error) {
+	entries, err := os.ReadDir(filepath.Join(src, "skills"))
+	if err != nil {
+		return nil, fmt.Errorf("read the source's skills: %w", err)
+	}
+
+	var out []string
+
+	for _, e := range entries {
+		if e.IsDir() {
+			out = append(out, e.Name())
+		}
+	}
+
+	return out, nil
+}
+
+// Keeps reports whether the edition keeps skill.
+func (e Spec) Keeps(skill string) bool {
+	_, ok := slices.BinarySearch(e.Skills, skill)
+	return ok
+}
+
+// Render applies the fences, then the name rule. path appears only in errors.
+func Render(path string, text []byte, e Spec) ([]byte, error) {
+	kept, err := applyFences(path, text, e)
+	if err != nil {
+		return nil, err
+	}
+
+	return RenameWord(kept, e.Name), nil
+}
+
+// RenameWord rewrites the reserved word to name where it names the edition.
+// Inside an identifier such as `.f10/`, `bin/f10` or `f10-state.sh` it stays.
+// `/f10:` is the skill prefix, so it is rewritten despite its slash.
+func RenameWord(text []byte, name string) []byte {
+	if name == DefaultName {
+		return text
+	}
+
+	word := []byte(DefaultName)
+
+	var b bytes.Buffer
+
+	b.Grow(len(text))
+
+	for rest, at := text, 0; ; {
+		i := bytes.Index(rest, word)
+		if i < 0 {
+			b.Write(rest)
+			return b.Bytes()
+		}
+
+		start, end := at+i, at+i+len(word)
+
+		b.Write(rest[:i])
+
+		if isName(text, start, end) {
+			b.WriteString(name)
+		} else {
+			b.Write(word)
+		}
+
+		rest, at = text[end:], end
+	}
+}
+
+// isName reports whether text[start:end] names the edition, judged by the
+// bytes on either side.
+func isName(text []byte, start, end int) bool {
+	var prev, next, after byte
+	if start > 0 {
+		prev = text[start-1]
+	}
+
+	if end < len(text) {
+		next = text[end]
+	}
+
+	if end+1 < len(text) {
+		after = text[end+1]
+	}
+
+	if prev == '/' && next == ':' {
+		return true
+	}
+
+	if isWordByte(prev) || strings.IndexByte("./-_", prev) >= 0 {
+		return false
+	}
+
+	if isWordByte(next) || strings.IndexByte("-_/@", next) >= 0 {
+		return false
+	}
+
+	// `f10.FT-1` or `f10.md` is an identifier, but a sentence's full stop is not
+	return next != '.' || !isWordByte(after)
+}
+
+func isWordByte(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
+}
+
+var (
+	fenceStart = []byte("<!-- edition:")
+	fenceRe    = regexp.MustCompile(`^\s*<!-- edition:\s*(.*?)\s*-->\s*$`)
+)
+
+type frame struct {
+	line    int
+	keep    bool // this branch's body is kept
+	parent  bool // the enclosing frames all keep
+	hasElse bool
+}
+
+// applyFences keeps or drops the lines between edition fences and drops the
+// fence lines themselves.
+func applyFences(path string, text []byte, e Spec) ([]byte, error) {
+	if !bytes.Contains(text, fenceStart) {
+		return text, nil
+	}
+
+	var (
+		b     bytes.Buffer
+		stack []frame
+	)
+
+	keeping := func() bool { return len(stack) == 0 || stack[len(stack)-1].keep && stack[len(stack)-1].parent }
+
+	lines := bytes.SplitAfter(text, []byte("\n"))
+
+	for i, line := range lines {
+		n := i + 1
+
+		if !bytes.HasPrefix(bytes.TrimLeft(line, " \t"), fenceStart) {
+			if bytes.Contains(line, fenceStart) {
+				return nil, fmt.Errorf("%s:%d: an edition fence must be alone on its line", path, n)
+			}
+
+			if keeping() {
+				b.Write(line)
+			}
+
+			continue
+		}
+
+		m := fenceRe.FindSubmatch(bytes.TrimRight(line, "\r\n"))
+		if m == nil {
+			return nil, fmt.Errorf(
+				"%s:%d: malformed edition fence: want <!-- edition: if|if not|else|end ... -->",
+				path,
+				n,
+			)
+		}
+
+		words := strings.Fields(string(m[1]))
+
+		switch {
+		case len(words) == 1 && words[0] == "end":
+			if len(stack) == 0 {
+				return nil, fmt.Errorf("%s:%d: edition end with no open if", path, n)
+			}
+
+			stack = stack[:len(stack)-1]
+		case len(words) == 1 && words[0] == "else":
+			if len(stack) == 0 {
+				return nil, fmt.Errorf("%s:%d: edition else with no open if", path, n)
+			}
+
+			top := &stack[len(stack)-1]
+			if top.hasElse {
+				return nil, fmt.Errorf("%s:%d: a second edition else for the if at line %d", path, n, top.line)
+			}
+
+			top.keep, top.hasElse = !top.keep, true
+		case len(words) >= 2 && words[0] == "if":
+			skills, negate := words[1:], false
+			if skills[0] == "not" {
+				skills, negate = skills[1:], true
+			}
+
+			if len(skills) == 0 || negate && len(skills) != 1 {
+				return nil, fmt.Errorf("%s:%d: edition if names one or more skills, if not names exactly one", path, n)
+			}
+
+			keep := true
+
+			for _, s := range skills {
+				if !slices.Contains(e.known, s) {
+					return nil, fmt.Errorf("%s:%d: edition fence names unknown skill %q", path, n, s)
+				}
+
+				keep = keep && e.Keeps(s)
+			}
+
+			stack = append(stack, frame{line: n, keep: keep != negate, parent: keeping()})
+		default:
+			return nil, fmt.Errorf("%s:%d: malformed edition fence %q: want if <skill>..., if not <skill>, else or end",
+				path, n, string(m[1]))
+		}
+	}
+
+	if len(stack) > 0 {
+		return nil, fmt.Errorf("%s:%d: edition if never ended", path, stack[len(stack)-1].line)
+	}
+
+	return b.Bytes(), nil
+}

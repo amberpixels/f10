@@ -40,7 +40,6 @@ var Table = []Rule{
 	{Prefix: "internal/gitx/gitxtest", Rank: -3}, // test repos, gitx's own tests included
 	{Prefix: "internal/testenv", Rank: -3},       // the hermetic test environment, for every package's tests
 	{Prefix: "internal/buildinfo", Rank: -2},
-	{Prefix: "internal/edition", Rank: -2}, // the name this process runs under, no I/O
 	{Prefix: "internal/calendar", Rank: -2},
 	{Prefix: "internal/mdline", Rank: -2},
 	{Prefix: "internal/reflink", Rank: -2}, // first-mention task links, no I/O
@@ -50,6 +49,7 @@ var Table = []Rule{
 	{Prefix: "internal/agentctl", Rank: -2},
 	{Prefix: "internal/images", Rank: -2},
 	{Prefix: "internal/projects", Rank: -2},
+	{Prefix: "internal/edition", Rank: -2},   // renders the plugin source, and the name this process runs under; reads no project state
 	{Prefix: "internal/driveplan", Rank: -1}, // the drive proposal's rules, no I/O, spelt through notation
 	{Prefix: "internal/ui", Rank: -1},
 	{Prefix: "internal/tasktree", Rank: -1},
@@ -90,6 +90,7 @@ var Table = []Rule{
 	// leaf commands: nothing but services below them
 	{Prefix: "internal/command/trace", Rank: 3},
 	{Prefix: "internal/command/lore", Rank: 3},
+	{Prefix: "internal/command/edition", Rank: 3},
 	{Prefix: "internal/command/ledger", Rank: 3},
 	{Prefix: "internal/command/preamble", Rank: 3},
 	{Prefix: "internal/command/state", Rank: 3},
@@ -118,6 +119,8 @@ var Table = []Rule{
 	// commands and the API share
 	{Prefix: "internal/board", Rank: 3},
 	{Prefix: "internal/taskwrite", Rank: 3},
+	// the status moments f10 writes onto a tracker, through tasksource
+	{Prefix: "internal/taskstatus", Rank: 3},
 
 	// finish, start (which sweeps finished tasks), then the drive over both;
 	// each command sits just above the core it parses flags for

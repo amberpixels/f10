@@ -399,7 +399,7 @@ func TestBuildReportBackFacts(t *testing.T) {
 
 	bad := Declared{
 		ReportBack: "yes",
-		Tracker:    TrackerDecl{Status: map[string]string{"done": "Done", "shipped": " "}},
+		Tracker:    TrackerDecl{Status: StatusDecl{Words: map[string]string{"done": "Done", "shipped": " "}}},
 	}.check()
 	for _, want := range []string{"report_back", `tracker.status: "done"`, "tracker.status: shipped"} {
 		if !slices.ContainsFunc(bad, func(b string) bool { return strings.HasPrefix(b, want) }) {
@@ -787,5 +787,29 @@ func TestBundleMaxLines(t *testing.T) {
 		) {
 			t.Errorf("%s: want a bundle_max_lines error, got %q", v, eff.Errors())
 		}
+	}
+}
+
+func TestTrackerStatusOff(t *testing.T) {
+	off := buildWith(t, "---\ntracker:\n  kind: files\n  status: off\n---\n", "")
+	if !off.TrackerStatusOff || off.TrackerStatus["finished"] != "" || off.Errors() != "" {
+		t.Errorf("off: %v %v %q", off.TrackerStatusOff, off.TrackerStatus, off.Errors())
+	}
+
+	words := buildWith(t, "---\ntracker:\n  status: {dropped: Won't do, reopened: Doing}\n---\n", "")
+	if words.TrackerStatusOff || words.TrackerStatus["dropped"] != "Won't do" ||
+		words.TrackerStatus["reopened"] != "Doing" || words.Errors() != "" {
+		t.Errorf("words: %v %v %q", words.TrackerStatusOff, words.TrackerStatus, words.Errors())
+	}
+
+	// a worktree's tracker replaces main's whole, so off over words is off
+	layered := buildWith(t, "---\ntracker:\n  status: {started: Doing}\n---\n", "---\ntracker:\n  status: off\n---\n")
+	if !layered.TrackerStatusOff || layered.TrackerStatus != nil {
+		t.Errorf("layered: %v %v", layered.TrackerStatusOff, layered.TrackerStatus)
+	}
+
+	bad := buildWith(t, "---\ntracker:\n  status: on\n---\n", "")
+	if !strings.Contains(bad.Errors(), "`off` or a mapping") {
+		t.Errorf("a bad scalar passed: %q", bad.Errors())
 	}
 }
