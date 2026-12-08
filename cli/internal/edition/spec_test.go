@@ -165,10 +165,19 @@ func TestFenceErrors(t *testing.T) {
 func TestNew(t *testing.T) {
 	src := fixture(t, "plan", "review")
 
-	for _, name := range []string{"Acme", "1acme", "ac_me", ""} {
+	// the runtime's rule: a name the build takes, the binary must take too
+	for _, name := range []string{"Acme", "1acme", "ac_me", "", strings.Repeat("a", 33)} {
 		if _, err := New(src, name, nil); err == nil {
 			t.Errorf("New(%q) took a bad name", name)
 		}
+
+		if _, err := Parse(name); err == nil && name != "" {
+			t.Errorf("Parse(%q) takes a name New refuses", name)
+		}
+	}
+
+	if _, err := New(src, strings.Repeat("a", 32), nil); err != nil {
+		t.Errorf("New refuses a 32-letter name the runtime takes: %v", err)
 	}
 
 	if _, err := New(

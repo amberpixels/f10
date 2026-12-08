@@ -21,14 +21,13 @@ type Spec struct {
 	known []string // every skill the source has, for checking fence conditions
 }
 
-var nameRe = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
-
 // New checks name and skills against the source's skills. Nil skills keeps
 // every one.
 func New(src, name string, skills []string) (Spec, error) {
-	if !nameRe.MatchString(name) {
+	// the runtime's rule, so no build makes a name the binary then refuses
+	if !shape.MatchString(name) {
 		return Spec{}, fmt.Errorf(
-			"edition name %q: use lowercase letters, digits and hyphens, starting with a letter, "+
+			"edition name %q: use up to 32 lowercase letters, digits and hyphens, starting with a letter, "+
 				"because it becomes the plugin name and the skill prefix",
 			name,
 		)
