@@ -202,6 +202,10 @@ func applyFences(path string, text []byte, e Edition) ([]byte, error) {
 		n := i + 1
 
 		if !bytes.HasPrefix(bytes.TrimLeft(line, " \t"), fenceStart) {
+			if bytes.Contains(line, fenceStart) {
+				return nil, fmt.Errorf("%s:%d: an edition fence must be alone on its line", path, n)
+			}
+
 			if keeping() {
 				b.Write(line)
 			}

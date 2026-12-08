@@ -8,7 +8,7 @@ The default edition is `f10` with every skill.
 
 The source is the plugin's own tree: `skills/`, `steps/`, `conventions/`, `modes/`, `hooks/hooks.json`, `.claude-plugin/plugin.json` and `bin/`.
 It is written as the default edition, so it is plain markdown that the repo root serves as the live plugin today.
-A build of the default edition matches the source byte for byte, apart from the fence lines below.
+A build of the default edition matches the source byte for byte, apart from the fence lines below and the `.edition` file that marks a build.
 
 ### The name
 
@@ -44,6 +44,7 @@ The change opens as a PR with no review.
 - `else` flips the branch once, and `end` closes it.
 - Fences nest.
 - The fence lines never reach the output, the default edition's included.
+- A fence is alone on its line, so `<!-- edition:` after other text on a line fails the build.
 - Markdown shows an HTML comment as nothing, so the source still reads as plain prose.
 - Only a comment that opens with `<!-- edition:` is a fence, and every other comment passes through.
 
@@ -65,13 +66,16 @@ The build fails, naming the file and the line, on an unknown skill, an `if` that
 
 The out directory is replaced whole.
 The build writes into a temporary directory beside it and swaps it in, so a failed build leaves the previous one as it was.
-It refuses an out that holds the source, one inside a directory the build reads, and a non-empty one that holds no `.claude-plugin/plugin.json`, because that is not a previous build.
+Every build writes an `.edition` file holding the edition's name, which marks the directory as a build.
+The build refuses an out that holds the source or sits inside a directory the build reads, comparing directories by identity, so a symlink or a case-insensitive filesystem cannot hide the source.
+It also refuses a non-empty out with no `.edition` file, because that is not a previous build, even when it holds a `plugin.json` of its own.
 The default out is `<source>/dist/<name>`, which `.gitignore` keeps out of git.
 
 ## What a build is today
 
 The repo root is still the installed plugin (`marketplace.json`'s `"source": "."`).
-A built default edition is a copy of it.
+A built default edition holds the plugin's own parts as the root serves them, and nothing else of the repo.
+The `docs/` files the prose links to are left out, and so is `cli/`, so its `bin/f10` shim can download a release binary but cannot build one from source.
 
 A build under another name is a preview of the rendered prose and cannot be installed yet.
 Its prose calls `acme task read`, but `bin/` holds only `bin/f10`, and its hooks still run `bin/f10 hook`.

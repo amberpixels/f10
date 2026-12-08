@@ -149,6 +149,7 @@ func TestFenceErrors(t *testing.T) {
 		{"<!-- edition: if -->\n", "x.md:1: malformed edition fence"},
 		{"<!-- edition: if not plan ship -->\n", "x.md:1: edition if names one or more skills"},
 		{"<!-- edition: if review --> trailing\n", "x.md:1: malformed edition fence"},
+		{"text <!-- edition: if review -->\n", "x.md:1: an edition fence must be alone on its line"},
 	}
 
 	e := edition(t, DefaultName)

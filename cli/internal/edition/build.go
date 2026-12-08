@@ -13,10 +13,13 @@ import (
 // The plugin's parts under the source root. Skills are listed apart, because
 // only the kept ones are written.
 var (
-	proseDirs   = []string{"steps", "conventions", "modes"}
-	copiedDirs  = []string{"bin"}
-	hooksFile   = filepath.Join("hooks", "hooks.json")
-	pluginFile  = filepath.Join(".claude-plugin", "plugin.json")
+	proseDirs  = []string{"steps", "conventions", "modes"}
+	copiedDirs = []string{"bin"}
+	hooksFile  = filepath.Join("hooks", "hooks.json")
+	pluginFile = filepath.Join(".claude-plugin", "plugin.json")
+	// markerFile marks a directory as a build, so a rebuild may replace it
+	// whole; any other non-empty directory is refused
+	markerFile  = ".edition"
 	readTopDirs = []string{"skills", "steps", "conventions", "modes", "bin", "hooks", ".claude-plugin"}
 )
 
@@ -88,6 +91,10 @@ func Build(src, out string, e Edition) (Summary, error) {
 		return Summary{}, err
 	}
 
+	if err := os.WriteFile(filepath.Join(tmp, markerFile), []byte(e.Name+"\n"), 0o600); err != nil {
+		return Summary{}, err
+	}
+
 	if err := swap(tmp, out); err != nil {
 		return Summary{}, err
 	}
@@ -96,7 +103,9 @@ func Build(src, out string, e Edition) (Summary, error) {
 }
 
 // checkOut refuses an out that would hold the source, sit inside a part the
-// build reads, or replace a directory that is not a previous build.
+// build reads, or replace a directory that is not a previous build. Paths are
+// compared by file identity too, so a symlink or a case-insensitive
+// filesystem cannot slip the source past the string checks.
 func checkOut(src, out string) (string, string, error) {
 	src, err := filepath.Abs(src)
 	if err != nil {
@@ -108,12 +117,12 @@ func checkOut(src, out string) (string, string, error) {
 		return "", "", err
 	}
 
-	if within(src, out) {
+	if within(src, out) || sameAsAncestor(out, src) {
 		return "", "", fmt.Errorf("out %s holds the source %s; pick a directory outside it or under it", out, src)
 	}
 
 	for _, d := range readTopDirs {
-		if within(out, filepath.Join(src, d)) {
+		if dir := filepath.Join(src, d); within(out, dir) || sameAsAncestor(dir, out) {
 			return "", "", fmt.Errorf("out %s is inside the source's %s/, which the build reads", out, d)
 		}
 	}
@@ -124,11 +133,11 @@ func checkOut(src, out string) (string, string, error) {
 	}
 
 	if len(entries) > 0 {
-		if _, err := os.Stat(filepath.Join(out, pluginFile)); err != nil {
+		if _, err := os.Stat(filepath.Join(out, markerFile)); err != nil {
 			return "", "", fmt.Errorf(
 				"out %s is not empty and holds no %s, so it is not a previous build; not replacing it",
 				out,
-				pluginFile,
+				markerFile,
 			)
 		}
 	}
@@ -141,6 +150,25 @@ func within(path, dir string) bool {
 	rel, err := filepath.Rel(dir, path)
 
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+// sameAsAncestor reports whether target is the same directory as path or one
+// of the existing directories above it.
+func sameAsAncestor(target, path string) bool {
+	t, err := os.Stat(target)
+	if err != nil {
+		return false
+	}
+
+	for p := path; ; p = filepath.Dir(p) {
+		if info, err := os.Stat(p); err == nil && os.SameFile(t, info) {
+			return true
+		}
+
+		if filepath.Dir(p) == p {
+			return false
+		}
+	}
 }
 
 // writeTree writes src/dir into dst/dir, rendering markdown when render is set

@@ -67,6 +67,10 @@ func TestDefaultEditionIsTheSource(t *testing.T) {
 	}
 
 	for _, rel := range got {
+		if rel == markerFile {
+			continue
+		}
+
 		want, err := os.ReadFile(filepath.Join(repoRoot, rel))
 		if err != nil {
 			t.Fatalf("%s has no source: %v", rel, err)
@@ -243,11 +247,39 @@ func TestBuildRefusesOut(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// another plugin checkout holds a plugin.json but no build marker
+	plugin := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(plugin, ".claude-plugin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(plugin, pluginFile), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	abs, err := filepath.Abs(repoRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	link := filepath.Join(t.TempDir(), "src")
+	if err := os.Symlink(abs, link); err != nil {
+		t.Fatal(err)
+	}
+
+	skillsLink := filepath.Join(t.TempDir(), "skills")
+	if err := os.Symlink(filepath.Join(abs, "skills"), skillsLink); err != nil {
+		t.Fatal(err)
+	}
+
 	cases := []struct{ out, want string }{
 		{repoRoot, "holds the source"},
 		{filepath.Join(repoRoot, ".."), "holds the source"},
 		{filepath.Join(repoRoot, "skills", "x"), "inside the source's skills/"},
 		{notBuild, "not a previous build"},
+		{plugin, "not a previous build"},
+		{link, "holds the source"},
+		{skillsLink, "inside the source's skills/"},
 	}
 
 	for _, c := range cases {
@@ -258,5 +290,9 @@ func TestBuildRefusesOut(t *testing.T) {
 
 	if data, err := os.ReadFile(filepath.Join(notBuild, "notes.txt")); err != nil || string(data) != "mine" {
 		t.Error("a refused build touched the out directory")
+	}
+
+	if _, err := os.Stat(filepath.Join(plugin, pluginFile)); err != nil {
+		t.Error("a refused build touched the other plugin checkout")
 	}
 }
