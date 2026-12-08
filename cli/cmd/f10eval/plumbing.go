@@ -249,7 +249,8 @@ func plumbingEvent(e event, ids, msgOK map[string]bool) bool {
 }
 
 // folderPlumbing measures a run folder's transcript: its plumbing and the
-// prose it loaded through tools; nil and an empty Load when it has none.
+// prose it loaded through tools. A folder with no transcript gives nil and
+// an empty Load.
 func folderPlumbing(dir string) (*Plumbing, Load) {
 	events, at, err := readTranscript(dir)
 	if err != nil || len(events) == 0 {

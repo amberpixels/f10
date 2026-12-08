@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -31,21 +32,16 @@ func (l *Load) add(words int, files ...string) {
 }
 
 func (l *Load) fileList() []string {
-	return slices.Sorted(func(yield func(string) bool) {
-		for f := range l.Files {
-			if !yield(f) {
-				return
-			}
-		}
-	})
+	return slices.Sorted(maps.Keys(l.Files))
 }
 
 // promptSkill is the f10 skill a typed prompt opens with, "" for none.
 var promptSkill = regexp.MustCompile(`^\s*/f10:([a-z-]+)`)
 
-// startLoad is what a run loads outside its transcript: each prompt's own
-// SKILL.md, whose expansion claude -p never prints, and every preamble the
-// state dir's logs recorded, since a typed skill's ! line runs before the model.
+// startLoad is what a run loads outside its transcript. claude -p never
+// prints a prompt's skill expansion, so each prompt's SKILL.md counts from
+// the plugin. A typed skill's ! line runs before the model, so every preamble
+// counts from the state dir's logs.
 func startLoad(plugin, stateDir string, prompts []string) Load {
 	var l Load
 
@@ -89,8 +85,8 @@ var readLineNumbers = regexp.MustCompile(`(?m)^\s*\d+\t`)
 var preambleBlock = regexp.MustCompile(`(?s)=== f10 preamble:.*?=== end f10 preamble ===`)
 
 // transcriptLoad is the prose a run loaded through its tools: the results of
-// its plumbing calls (ids) and the body of each skill launched mid-run, less
-// any preamble block in it, which the state dir's log already counted.
+// its plumbing calls (ids) and the body of each skill launched mid-run. A
+// body's preamble block is left out, because the state dir's log counted it.
 // Subagents are left out: their loads fill a context of their own.
 func transcriptLoad(events []event, ids map[string]bool) Load {
 	var (

@@ -12,8 +12,8 @@ import (
 )
 
 // A run's loaded words are its prompt skill's SKILL.md, every preamble the
-// state log recorded, the plumbing results, and a mid-run skill's body less
-// its preamble block, which the log already counted.
+// state log recorded, the plumbing results and each mid-run skill's body.
+// A body's preamble block is left out, because the log counted it.
 func TestWordsLoaded(t *testing.T) {
 	t.Parallel()
 

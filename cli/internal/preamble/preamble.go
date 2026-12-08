@@ -331,8 +331,9 @@ func record(env Env, sections, files []string) {
 	_, _ = f.Write(append(line, '\n'))
 }
 
-// loadedFiles names the plugin files a preamble carried, relative to the root:
-// the conventions its load's carries line lists, the driven mode, the steps.
+// loadedFiles names the plugin files a preamble carried, relative to the
+// root. They are the conventions its load's carries line lists, a mode file
+// and the steps.
 func loadedFiles(env Env, conv []string, a Args, steps []string) []string {
 	var files []string
 

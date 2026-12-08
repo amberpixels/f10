@@ -63,7 +63,7 @@ A tool call is plumbing when it is one of these:
 
 - a Bash command whose every chained command is `f10-load-*.sh`, `f10-state.sh`, `f10 help`, `f10 forward`, `f10 lore` or `f10 trace`. Commands are split at `;`, `&&`, `||` and newlines outside quotes. A capture such as `trailers="$(f10 trace trailers ...)"` counts as the command inside it.
 - a `Read` of a file under a `modes/`, `steps/` or `conventions/` directory outside the run's repo, which is the plugin's prose.
-- a Bash `cat` whose every argument is a file under a `modes/`, `steps/` or `conventions/` directory outside the run's repo, the way a run reads a mode file it was pointed at.
+- a Bash `cat` whose every argument is a file under a `modes/`, `steps/` or `conventions/` directory outside the run's repo. A run reads a mode file it was pointed at this way.
 - a `Skill` call that loads an f10 skill.
 
 Every other call is work.
@@ -83,18 +83,21 @@ The rules live in `cli/cmd/f10eval/plumbing.go`, and a change to them changes ev
 `words_loaded` is the words of plugin prose the run handed the model, so a prose cut's effect on a run is measured rather than estimated.
 It sums three sources, because most of the prose never shows up as a tool result:
 
-- **The preamble.** A skill's `!` line runs `f10 preamble`, whose text reaches the model inside the skill's expansion. On a typed slash prompt that expansion never appears in claude's stream, so `f10 preamble` appends a line to `<session>.preamble.jsonl` in the state dir each time it delivers: the skill, the words it handed over (inline or in parts) and the plugin files they came from. The runner reads those lines from the run's own state dir.
+- **The preamble.** A skill's `!` line runs `f10 preamble`, whose text reaches the model inside the skill's expansion. On a typed slash prompt that expansion never appears in claude's stream. So each time `f10 preamble` delivers, it appends a line to `<session>.preamble.jsonl` in the state dir. The line holds the skill, the words it handed over (inline or in parts) and the plugin files they came from. The runner reads those lines from the run's own state dir.
 - **The skill bodies.** A prompt's own skill counts as the words of its `skills/<name>/SKILL.md`. A skill launched mid-run counts as the user message after `Launching skill`, less any preamble block in it, because the state dir's log already counted that block.
 - **The plumbing results**: the words each plumbing call's result printed, such as a load's output or a step file's `Read`. A spill file of the preamble is not plumbing, so it is never counted twice.
 
-`loaded` lists the plugin files from the same three sources, relative to the plugin root: the conventions a load's `carries:` line names, each step a load names, each mode and step file read, and each skill.
+`loaded` lists the plugin files from the same three sources, relative to the plugin root.
+They are the conventions a load's `carries:` line names, each step a load names, each mode and step file read, and each skill.
 It tells which scenarios load a given file, so a cut knows which scenarios can see it.
 The count is wider than the plugin's own files.
 The preamble's words include the task text, a saved plan and the project's instructions it prints.
 The plumbing results include what `f10 lore`, `f10 trace`, `f10 help` and `f10-state.sh` print.
 Those parts do not change when a step's prose is cut, so a cut still reads as the difference between two sets on the same scenario.
 The line numbers the Read tool puts before each line are left out, so a file counts the same words however it was loaded.
-Both count the main session only. A subagent, such as the blind reviewer or the blind judge, starts its own context and loads its own prose there, so a cut to a file only a subagent loads, such as `steps/review-local.md`, does not move `words_loaded`.
+Both count the main session only.
+A subagent, such as the blind reviewer or the blind judge, starts its own context and loads its own prose there.
+So a cut to a file only a subagent loads, such as `steps/review-local.md`, does not move `words_loaded`.
 
 Two profiles of one scenario sit side by side under one version, so a cheaper profile is justified by diffing its report against the dearer one on the same checks.
 
