@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"os"
 	"strconv"
 	"time"
 
@@ -74,9 +75,12 @@ func Hello(ctx context.Context, dir, version string) (Info, error) {
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
 
+	exe, _ := os.Executable()
+
 	res, err := Dial(dir).Daemon.Hello(ctx, connect.NewRequest(&f10v1.HelloRequest{
 		Version:    version,
 		ApiVersion: APIVersion,
+		Executable: exe,
 	}))
 	if err != nil {
 		if info, lerr := legacyHello(ctx, dir); lerr == nil {
@@ -89,12 +93,22 @@ func Hello(ctx context.Context, dir, version string) (Info, error) {
 	m := res.Msg
 
 	return Info{
-		Version:  m.GetVersion(),
-		API:      int(m.GetApiVersion()),
-		PID:      int(m.GetPid()),
-		Started:  m.GetStartedAt().AsTime(),
-		Stopping: m.GetStopping(),
+		Version:   m.GetVersion(),
+		API:       int(m.GetApiVersion()),
+		PID:       int(m.GetPid()),
+		Started:   m.GetStartedAt().AsTime(),
+		Stopping:  m.GetStopping(),
+		Refreshes: m.GetRefreshes(),
+		Refresh:   refreshOf(m.GetRefresh()),
 	}, nil
+}
+
+func refreshOf(r *f10v1.Refresh) *Refresh {
+	if r == nil || r.GetVersion() == "" {
+		return nil
+	}
+
+	return &Refresh{Version: r.GetVersion(), Batches: int(r.GetBatches())}
 }
 
 // APIError is a daemon kept by the release rule whose API this client does
@@ -139,6 +153,7 @@ func GetStatus(ctx context.Context, dir, version string) (Status, error) {
 	}
 
 	st := Status{Info: info}
+	st.Refresh = refreshOf(res.Msg.GetRefresh())
 
 	for _, d := range res.Msg.GetBatches() {
 		st.Runs = append(st.Runs, Run{
@@ -255,6 +270,8 @@ type DriveCall struct {
 	Dir    string   // where the drive was typed
 	Env    []string // the allowlisted environment
 	Resume int      // the record --resume names
+	// AfterRefresh queues a new drive while the daemon waits to refresh
+	AfterRefresh bool
 }
 
 // Started is a drive the daemon runs: its log, and whether the call joined
@@ -263,6 +280,7 @@ type Started struct {
 	Log    string
 	Attach bool
 	Drive  int
+	Queued bool // waits for the daemon's refresh: no log or number yet
 }
 
 // RunDrive asks the daemon in dir to run the drive, or to attach to it.
@@ -271,10 +289,11 @@ func RunDrive(ctx context.Context, dir string, c DriveCall) (Started, error) {
 	defer cancel()
 
 	req := &f10v1.StartBatchRequest{
-		Args:   c.Args,
-		Dir:    c.Dir,
-		Env:    c.Env,
-		Resume: int32(c.Resume), //nolint:gosec // a batch number
+		Args:         c.Args,
+		Dir:          c.Dir,
+		Env:          c.Env,
+		Resume:       int32(c.Resume), //nolint:gosec // a batch number
+		AfterRefresh: c.AfterRefresh,
 	}
 
 	res, err := Dial(dir).Runs.StartBatch(ctx, connect.NewRequest(req))
@@ -282,7 +301,9 @@ func RunDrive(ctx context.Context, dir string, c DriveCall) (Started, error) {
 		return Started{}, plainError(err)
 	}
 
-	return Started{Log: res.Msg.GetLog(), Attach: res.Msg.GetAttached(), Drive: int(res.Msg.GetBatch())}, nil
+	m := res.Msg
+
+	return Started{Log: m.GetLog(), Attach: m.GetAttached(), Drive: int(m.GetBatch()), Queued: m.GetQueued()}, nil
 }
 
 // ResumeCall is the call that picks drive n up again.
@@ -295,11 +316,28 @@ func ResumeCall(dir string, env []string, n int) DriveCall {
 func plainError(err error) error {
 	var ce *connect.Error
 	if errors.As(err, &ce) && ce.Message() != "" && connect.CodeOf(err) != connect.CodeUnavailable {
+		if code, cerr := strconv.Atoi(ce.Meta().Get(exitHeader)); cerr == nil && code != 0 {
+			return &exitError{msg: ce.Message(), code: code}
+		}
+
 		return errors.New(ce.Message())
 	}
 
 	return err
 }
+
+// exitHeader is printed.ExitHeader, which this package sits below.
+const exitHeader = "F10-Exit"
+
+// exitError is a refusal the daemon gave an exit code, such as a start
+// refused while a refresh is pending.
+type exitError struct {
+	msg  string
+	code int
+}
+
+func (e *exitError) Error() string { return e.msg }
+func (e *exitError) ExitCode() int { return e.code }
 
 // LocalEnv is the environment a request passes, honored only from the unix
 // socket; a request from any other listener runs under the daemon's session.

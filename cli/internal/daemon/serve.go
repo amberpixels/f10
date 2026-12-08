@@ -53,7 +53,14 @@ type Server struct {
 	Idle       time.Duration // no drive, no watched project and no call this long: exit
 	DrainWait  time.Duration // how long a drain waits for drives before SIGTERM
 	Tick       time.Duration // how often idleness is checked
-	Log        *log.Logger
+	// RefreshQuiet is how long a daemon waiting to refresh, with no batch
+	// left, waits after the last call before it exits: a client it kept a
+	// moment ago may still be making its calls.
+	RefreshQuiet time.Duration
+	// HandOver starts the newer release's daemon from its binary when a
+	// refresh has work to hand over. By default it is spawnDaemon.
+	HandOver func(ctx context.Context, exe, dir string) error
+	Log      *log.Logger
 	// Handler is the API the socket serves, built over this server; the
 	// daemon command passes the Connect handlers, a test its own.
 	Handler func(s *Server) http.Handler
@@ -87,7 +94,28 @@ type Server struct {
 	stop     chan stopMode
 	escalate chan struct{} // closed by a stop --now during a drain
 	upgrade  bool          // the drain is for a newer daemon, which resumes its drives
+	refresh  *pendingRefresh
+	queued   []queuedDrive // new drives started after the refresh
 	seq      int
+	// queuedFor is the release queued drives left by a predecessor wait for
+	queuedFor string
+}
+
+// pendingRefresh is the newer release a client asked for, and the binary
+// a local client of it runs, which the daemon starts when it hands over.
+type pendingRefresh struct {
+	Version string
+	Exe     string
+}
+
+// queuedDrive is a new drive a start queued while a refresh was pending,
+// for the next daemon to start.
+type queuedDrive struct {
+	Root string   `json:"root"`
+	Dir  string   `json:"dir"`
+	Argv []string `json:"argv"`
+	Env  []string `json:"env"`
+	Key  string   `json:"key"`
 }
 
 type child struct {
@@ -112,12 +140,19 @@ type drained struct {
 }
 
 // stopMode is how a stop ends the drives: a drain lets each reach its next
-// tick, and an upgrade's drain hands them to the next daemon.
-type stopMode struct{ drain, upgrade bool }
+// tick, and an upgrade's drain hands them to the next daemon. A refresh has
+// no drive left to stop, and hands the rest over to the newer release.
+type stopMode struct{ drain, upgrade, refresh bool }
 
 func logsDir(dir string) string { return filepath.Join(dir, "logs") }
 
 func drainedPath(dir string) string { return filepath.Join(dir, "drained.json") }
+
+func queuedPath(dir string) string { return filepath.Join(dir, "queued.json") }
+
+// RefreshPath holds a pending refresh as `<version> <batches>`, for the
+// status line, which reads files and never calls the daemon.
+func RefreshPath(dir string) string { return filepath.Join(dir, "refresh") }
 
 // Serve holds the daemon's lease, listens, and supervises until it is idle,
 // stopped, or ctx ends (a drain).
@@ -127,6 +162,7 @@ func (s *Server) Serve(ctx context.Context) error {
 	s.Tick = cmp.Or(s.Tick, time.Minute)
 	s.WatchEvery = cmp.Or(s.WatchEvery, 3*time.Minute)
 	s.NudgeEvery = cmp.Or(s.NudgeEvery, 30*time.Second)
+	s.RefreshQuiet = cmp.Or(s.RefreshQuiet, 5*time.Second)
 
 	if s.Log == nil {
 		s.Log = log.New(io.Discard, "", 0)
@@ -178,8 +214,10 @@ func (s *Server) Serve(ctx context.Context) error {
 	s.Log.Printf("daemon %s started, pid %d", s.Version, os.Getpid())
 
 	pruneLogs(s.Dir, time.Now())
+	_ = os.Remove(RefreshPath(s.Dir)) // a dead predecessor's
 	s.loadSession()
 	s.resumeDrained()
+	s.startQueued()
 	s.loadWatches()
 
 	s.api = s.stamp(s.handler())
@@ -194,6 +232,9 @@ func (s *Server) Serve(ctx context.Context) error {
 	tick := time.NewTicker(s.Tick)
 	defer tick.Stop()
 
+	quiet := time.NewTicker(s.RefreshQuiet)
+	defer quiet.Stop()
+
 	mode := stopMode{drain: true}
 
 loop:
@@ -203,6 +244,12 @@ loop:
 			break loop
 		case mode = <-s.stop:
 			break loop
+		case <-quiet.C:
+			if s.refreshDue() {
+				mode = stopMode{drain: true, refresh: true}
+
+				break loop
+			}
 		case now := <-tick.C:
 			s.passDue(now)
 			s.reconcileRemote()
@@ -226,7 +273,12 @@ loop:
 	s.closeHTTP()
 	_ = ln.Close()
 	_ = os.Remove(sock)
+	_ = os.Remove(RefreshPath(s.Dir))
 	s.Log.Printf("daemon %s stopped", s.Version)
+
+	if mode.refresh {
+		s.handOver(ctx, own)
+	}
 
 	return nil
 }
@@ -236,7 +288,10 @@ func (s *Server) Info() Info {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return Info{Version: s.Version, API: APIVersion, PID: os.Getpid(), Started: s.started, Stopping: s.draining}
+	return Info{
+		Version: s.Version, API: APIVersion, PID: os.Getpid(), Started: s.started, Stopping: s.draining,
+		Refreshes: true, Refresh: s.pending(),
+	}
 }
 
 // Status is what this daemon runs and watches.
@@ -364,8 +419,11 @@ func (s *Server) handler() http.Handler {
 // daemon serving a long call, such as an event stream, never idles out.
 func (s *Server) stamp(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// a hello is not work in flight: a newer client's hello asks whether
+		// the daemon is idle enough to refresh at once
 		unary := 0
-		if r.URL.Path != f10v1connect.EventServiceWatchEventsProcedure {
+		if r.URL.Path != f10v1connect.EventServiceWatchEventsProcedure &&
+			r.URL.Path != f10v1connect.DaemonServiceHelloProcedure {
 			unary = 1
 		}
 
@@ -409,17 +467,33 @@ func (s *Server) run(req DriveSpec, key string) (Started, error) {
 		}
 	}
 
-	env := req.Env
+	// the batch runs as its caller's edition, queued or started now
 	if req.Edition != "" {
-		env = append(slices.Clone(env), edition.Env+"="+req.Edition)
+		req.Env = append(slices.Clone(req.Env), edition.Env+"="+req.Edition)
 	}
 
-	c, err := s.start(req.Root, req.Dir, req.Argv, env)
+	// A refresh waits only for the batches this daemon already owns, and a
+	// resume continues one of them. A new batch runs on the newer release.
+	if r := s.pending(); r != nil && req.Resume == 0 {
+		if !req.AfterRefresh {
+			return Started{}, &RefreshPendingError{Refresh: *r}
+		}
+
+		if err := s.queue(req, key); err != nil {
+			return Started{}, err
+		}
+
+		return Started{Queued: true}, nil
+	}
+
+	c, err := s.start(req.Root, req.Dir, req.Argv, req.Env)
 	if err != nil {
 		return Started{}, err
 	}
 
 	c.key = key
+	s.writeRefresh()
+
 	// a resume's number is known now: indexed at once, a run that ends
 	// before it prints its number is still found by FindLog
 	if req.Resume > 0 {
@@ -565,6 +639,9 @@ func (s *Server) reap(c *child, f *os.File) {
 			}
 		}
 	}
+
+	// after a resume above, which runs again in this daemon
+	s.writeRefresh()
 
 	n := c.Drive
 	s.mu.Unlock()

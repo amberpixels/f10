@@ -17,8 +17,16 @@ type daemonService struct{ sup *Server }
 
 func (d *daemonService) Hello(
 	ctx context.Context,
-	_ *connect.Request[f10v1.HelloRequest],
+	req *connect.Request[f10v1.HelloRequest],
 ) (*connect.Response[f10v1.HelloResponse], error) {
+	// a tailnet caller must never name the binary this daemon starts
+	exe := ""
+	if _, remote := CallerOf(ctx); !remote && IsLocal(req) {
+		exe = req.Msg.GetExecutable()
+	}
+
+	d.sup.markRefresh(req.Msg.GetVersion(), exe)
+
 	info := d.sup.Info()
 
 	return connect.NewResponse(&f10v1.HelloResponse{
@@ -28,7 +36,17 @@ func (d *daemonService) Hello(
 		StartedAt:  timestamppb.New(info.Started),
 		Stopping:   info.Stopping,
 		Caller:     callerOf(ctx),
+		Refreshes:  info.Refreshes,
+		Refresh:    refreshMsg(info.Refresh),
 	}), nil
+}
+
+func refreshMsg(r *Refresh) *f10v1.Refresh {
+	if r == nil {
+		return nil
+	}
+
+	return &f10v1.Refresh{Version: r.Version, Batches: int32(r.Batches)} //nolint:gosec // a batch count
 }
 
 func (d *daemonService) GetDaemonStatus(
@@ -40,7 +58,7 @@ func (d *daemonService) GetDaemonStatus(
 	d.sup.reconcileRemote()
 
 	st := d.sup.Status()
-	out := &f10v1.GetDaemonStatusResponse{}
+	out := &f10v1.GetDaemonStatusResponse{Refresh: refreshMsg(st.Refresh)}
 
 	for _, r := range st.Runs {
 		out.Batches = append(out.Batches, &f10v1.SupervisedBatch{

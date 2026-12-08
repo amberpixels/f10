@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/urfave/cli/v3"
@@ -28,6 +29,10 @@ import (
 func WriteDaemonStatus(ctx context.Context, w io.Writer, links *render.TaskLinks, rep daemon.Status) {
 	fmt.Fprintf(w, "pid      %d\nversion  %s\nsince    %s\nbatches  %d\nwatching %d\n", rep.PID, rep.Version,
 		rep.Started.Format(time.DateTime), len(rep.Runs), len(rep.Watches))
+
+	if r := rep.Refresh; r != nil {
+		fmt.Fprintf(w, "%s\n", r)
+	}
 
 	switch r := rep.Remote; {
 	case r.Addr != "":
@@ -118,6 +123,9 @@ func ThroughDaemon(
 ) error {
 	dir, ver := daemon.RunDir(), buildinfo.Version()
 
+	// --after-refresh is this client's alone, so the batch's record never holds it
+	argv = slices.DeleteFunc(slices.Clone(argv), func(s string) bool { return s == "--after-refresh" })
+
 	cwd, err := os.Getwd()
 	if err != nil {
 		return fmt.Errorf("getwd: %w", err)
@@ -127,11 +135,14 @@ func ThroughDaemon(
 		Args: argv,
 		Dir:  cwd,
 		Env:  daemon.DriveEnv(os.Environ(), t.Effective.BatchEnv),
+
+		AfterRefresh: a.AfterRefresh,
 	}
 
 	if !follow {
 		e := &daemon.Ensurer{Dir: dir, Version: ver}
-		if _, err := e.Ensure(ctx); err != nil {
+		info, err := e.Ensure(ctx)
+		if err != nil {
 			return err
 		}
 
@@ -140,6 +151,12 @@ func ThroughDaemon(
 		rep, err := daemon.RunDrive(ctx, dir, req)
 		if err != nil {
 			return err
+		}
+
+		if rep.Queued {
+			queuedLine(w, info)
+
+			return nil
 		}
 
 		n := rep.Drive
@@ -248,13 +265,20 @@ func followDrive(
 			},
 		}
 
-		if _, err := e.Ensure(ctx); err != nil {
+		info, err := e.Ensure(ctx)
+		if err != nil {
 			return err
 		}
 
 		rep, err := daemon.RunDrive(ctx, dir, req)
 		if err != nil {
 			return err
+		}
+
+		if rep.Queued {
+			queuedLine(w, info)
+
+			return nil
 		}
 
 		if rep.Attach {
@@ -289,6 +313,18 @@ func followDrive(
 		follow = true
 		req = daemon.ResumeCall(req.Dir, req.Env, exit.Drive)
 	}
+}
+
+// queuedLine says a start waits for the daemon's refresh.
+func queuedLine(w io.Writer, info daemon.Info) {
+	if r := info.Refresh; r != nil {
+		fmt.Fprintf(w, "queued: the batch starts in f10 %s once the f10 daemon runs no batch (%d now)\n",
+			r.Version, r.Batches)
+
+		return
+	}
+
+	fmt.Fprintln(w, "queued: the batch starts once the f10 daemon refreshes to this release")
 }
 
 // askPoll is how often a drive stopped on its asks is checked for the run

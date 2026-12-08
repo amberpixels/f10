@@ -3,6 +3,7 @@ package daemon
 import (
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -104,14 +105,69 @@ const APIVersion = 1
 
 // Info is what Hello answers: which daemon runs, and whether it is stopping.
 // Legacy is a daemon of a release before the Connect API, reached through
-// its JSON protocol only to replace it.
+// its JSON protocol only to replace it. Refreshes is a daemon that waits for
+// its batches before a newer release replaces it, and Refresh that release
+// while it waits.
 type Info struct {
-	Version  string
-	API      int
-	PID      int
-	Started  time.Time
-	Stopping bool
-	Legacy   bool
+	Version   string
+	API       int
+	PID       int
+	Started   time.Time
+	Stopping  bool
+	Legacy    bool
+	Refreshes bool
+	Refresh   *Refresh
+}
+
+// A Refresh is a newer release a daemon waits to hand over to, and the
+// batches it waits for.
+type Refresh struct {
+	Version string
+	Batches int
+}
+
+// String is how every surface shows a pending refresh.
+func (r Refresh) String() string {
+	return fmt.Sprintf("refresh pending: %s, after %d %s", r.Version, r.Batches, plural(r.Batches, "batch", "batches"))
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+
+	return many
+}
+
+// ExitRefreshPending is f10 start's exit when the daemon waits to refresh
+// and the start was not queued after it. ui's exit table lists it beside
+// finish's ExitChoices, the other command's 9.
+const ExitRefreshPending = 9
+
+// A RefreshPendingError is a new batch refused while the daemon waits to
+// refresh: it runs only the batches it started.
+type RefreshPendingError struct{ Refresh }
+
+// ExitCode makes f10 start exit ExitRefreshPending, through the API's exit
+// header too.
+func (e *RefreshPendingError) ExitCode() int { return ExitRefreshPending }
+
+func (e *RefreshPendingError) Error() string {
+	return fmt.Sprintf("f10 %s is installed and the f10 daemon finishes %d %s first: "+
+		"rerun with --after-refresh to start this in %s once they end",
+		e.Version, e.Batches, plural(e.Batches, "batch", "batches"), e.Version)
+}
+
+// A VersionLockedError is a client older than the daemon, outside any batch:
+// it would run the work on a release it was not built for.
+type VersionLockedError struct{ Client, Daemon string }
+
+func (e *VersionLockedError) Error() string { return lockMessage(e.Client, e.Daemon) }
+
+// lockMessage names what to move when a client is older than its daemon.
+func lockMessage(client, daemon string) string {
+	return fmt.Sprintf("this f10 is %s and the f10 daemon runs %s: "+
+		"restart this Claude Code session to load %s (/exit, then claude --continue)", client, daemon, daemon)
 }
 
 // Status is what the daemon runs and watches, with who it is.
@@ -224,6 +280,9 @@ type DriveSpec struct {
 	// Edition is the caller's, which a new batch records. A resumed batch
 	// keeps the one its record holds
 	Edition string
+	// AfterRefresh queues a new drive while a refresh is pending, for the
+	// next daemon to start, instead of refusing it.
+	AfterRefresh bool
 }
 
 // ErrStopping is a drive refused because a stop drains the daemon.

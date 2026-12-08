@@ -366,6 +366,7 @@ func (s *runService) StartBatch(
 
 	started, err := runBatch(ctx, s.sup, req, batchCall{
 		Project: m.GetProject(), Dir: m.GetDir(), Argv: m.GetArgs(), Env: m.GetEnv(), Resume: int(m.GetResume()),
+		AfterRefresh: m.GetAfterRefresh(),
 	})
 	if err != nil {
 		return nil, err
@@ -375,6 +376,7 @@ func (s *runService) StartBatch(
 		Batch:    int32(started.Drive), //nolint:gosec // a batch number
 		Log:      started.Log,
 		Attached: started.Attach,
+		Queued:   started.Queued,
 	}), nil
 }
 
@@ -385,6 +387,8 @@ type batchCall struct {
 	Resume       int
 	// Fields is set when the command line was built from the old field form
 	Fields bool
+	// AfterRefresh queues a new batch while the daemon waits to refresh
+	AfterRefresh bool
 }
 
 // runBatch hands a command line to the supervisor, which runs it as a
@@ -434,12 +438,13 @@ func runBatch(
 	}
 
 	return sup.RunDrive(daemon.DriveSpec{
-		Argv:    c.Argv,
-		Dir:     dir,
-		Root:    t.Layout.StorageRoot.Path(),
-		Env:     env,
-		Resume:  resume,
-		Edition: edition.From(ctx).Name(),
+		Argv:         c.Argv,
+		Dir:          dir,
+		Root:         t.Layout.StorageRoot.Path(),
+		Env:          env,
+		Resume:       resume,
+		AfterRefresh: c.AfterRefresh,
+		Edition:      edition.From(ctx).Name(),
 	})
 }
 

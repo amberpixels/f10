@@ -97,10 +97,25 @@ func runStatus(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	return statusview.Render(
+	if err := statusview.Render(
 		statusview.StatusView{Out: cmd.Writer, Warn: cmd.ErrWriter, JSON: cmd.Bool("json"), Plain: cmd.Bool("plain")},
 		rep,
-	)
+	); err != nil {
+		return err
+	}
+
+	// The daemon finishes its batches on its own release first. Under --json
+	// the line goes to stderr, so stdout stays the report.
+	if r := apiclient.Daemon().Refresh; r != nil {
+		w := cmd.Writer
+		if cmd.Bool("json") {
+			w = cmd.ErrWriter
+		}
+
+		fmt.Fprintf(w, "f10 daemon %s: %s\n", apiclient.Daemon().Version, r)
+	}
+
+	return nil
 }
 
 // listBatches is status --batches: the project's batches, as the daemon

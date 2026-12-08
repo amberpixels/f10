@@ -68,9 +68,12 @@ func StartCommand() *cli.Command {
 			"Words after the ids are a note for that agent.\n" +
 			"A start whose every task is closed, none with a branch, opens a discussion instead: " +
 			"its report names what shipped each task and any open task one digit off.\n" +
+			"While the daemon runs batches on an older f10, a newer f10 waits for them to end before the daemon " +
+			"refreshes: a new start is refused, and --after-refresh queues it for the newer daemon to start.\n" +
 			"Exit 0: every task went through its flow. 3: a picked-up PR names no task; rerun with --task. " +
 			"4: an agent asks; rerun with --answer. " +
-			"5: a task halted (a judge stop, a failure, an agent that stopped without reporting, its base halted).",
+			"5: a task halted (a judge stop, a failure, an agent that stopped without reporting, its base halted). " +
+			"9: the daemon waits to refresh to a newer f10; rerun with --after-refresh.",
 		SkipFlagParsing: true,
 		Action:          runStart,
 		ShellComplete:   configcmd.CompleteFlow,

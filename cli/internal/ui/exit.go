@@ -31,7 +31,9 @@ const (
 	ExitPending = 8
 	// ExitChoices is finish asking before it changes anything, for the
 	// self-close question or several choices at once. The finish skill asks
-	// them all in one question and reruns with every answer.
+	// them all in one question and reruns with every answer. For start, 9 is
+	// the daemon waiting to refresh to a newer f10 (daemon.ExitRefreshPending):
+	// the start skill offers to rerun with --after-refresh.
 	ExitChoices = 9
 )
 
