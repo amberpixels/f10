@@ -1,8 +1,7 @@
 // Package edition renders f10's plugin source into a plugin directory under an
 // edition's name and skill set. The source is itself the default edition, so
-// the format has no name markers: the build rewrites the reserved name by
-// context, and only skill conditionals are written as fences
-// (docs/editions.md).
+// names carry no markers and the build rewrites them by context. Only skill
+// conditionals are written as fences (docs/editions.md).
 package edition
 
 import (
@@ -28,7 +27,7 @@ type Edition struct {
 
 var nameRe = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
-// New checks name and skills against the source's skills; nil skills keeps
+// New checks name and skills against the source's skills. Nil skills keeps
 // every one.
 func New(src, name string, skills []string) (Edition, error) {
 	if !nameRe.MatchString(name) {
@@ -98,10 +97,9 @@ func Render(path string, text []byte, e Edition) ([]byte, error) {
 	return RenameWord(kept, e.Name), nil
 }
 
-// RenameWord rewrites the reserved word to name wherever it is the edition's
-// name, and leaves it inside identifiers such as `.f10/`, `bin/f10`,
-// `f10-state.sh` or `amberpixels/f10`; `/f10:` is the skill prefix, so it
-// is rewritten despite its slash.
+// RenameWord rewrites the reserved word to name where it names the edition.
+// Inside an identifier such as `.f10/`, `bin/f10` or `f10-state.sh` it stays.
+// `/f10:` is the skill prefix, so it is rewritten despite its slash.
 func RenameWord(text []byte, name string) []byte {
 	if name == DefaultName {
 		return text
@@ -162,7 +160,7 @@ func isName(text []byte, start, end int) bool {
 		return false
 	}
 
-	// `f10.FT-1` or `f10.md` is an identifier; a sentence's full stop is not
+	// `f10.FT-1` or `f10.md` is an identifier, but a sentence's full stop is not
 	return next != '.' || !isWordByte(after)
 }
 

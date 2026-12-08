@@ -18,7 +18,7 @@ var (
 	hooksFile  = filepath.Join("hooks", "hooks.json")
 	pluginFile = filepath.Join(".claude-plugin", "plugin.json")
 	// markerFile marks a directory as a build, so a rebuild may replace it
-	// whole; any other non-empty directory is refused
+	// whole. Any other non-empty directory is refused.
 	markerFile  = ".edition"
 	readTopDirs = []string{"skills", "steps", "conventions", "modes", "bin", "hooks", ".claude-plugin"}
 )
@@ -33,7 +33,7 @@ type Summary struct {
 }
 
 // Build writes the edition's plugin into out, replacing a previous build
-// there whole; a failed build leaves the previous one as it was.
+// there whole. A failed build leaves the previous one as it was.
 func Build(src, out string, e Edition) (Summary, error) {
 	src, out, err := checkOut(src, out)
 	if err != nil {
@@ -209,7 +209,7 @@ func writeTree(src, dst, dir string, e Edition, render bool, sum *Summary) error
 }
 
 // writeJSON renders a JSON file as text, then parses it, so a render that
-// breaks it fails the build; check sees the parsed object.
+// breaks it fails the build. check sees the parsed object.
 func writeJSON(src, dst, rel string, e Edition, sum *Summary, check func(map[string]any) error) error {
 	data, err := os.ReadFile(filepath.Join(src, rel))
 	if err != nil {

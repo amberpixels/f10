@@ -17,7 +17,8 @@ The build rewrites it by context:
 
 - `/f10:` is the skill prefix, so it becomes `/<name>:` everywhere.
 - The standalone word `f10` becomes `<name>`.
-  That covers the CLI in code (`f10 task read`), the hooks matcher (`"f10:.*"`), `plugin.json`'s `name` and the product name in prose (`# f10 · plan`).
+  That covers the CLI in code (`f10 task read`) and the hooks matcher (`"f10:.*"`).
+  It also covers `plugin.json`'s `name` and the product name in prose (`# f10 · plan`).
 - The word stays `f10` inside an identifier, because the repo format and the runtime files are shared by every edition:
   - after a letter, a digit, `.`, `/`, `-` or `_`: `.f10/`, `bin/f10`, `~/.claude/f10`, `amberpixels/f10`
   - before a letter, a digit, `-`, `_`, `/` or `@`: `f10-state.sh`, `f10@amberpixels`
@@ -49,7 +50,14 @@ The change opens as a PR with no review.
 - Only a comment that opens with `<!-- edition:` is a fence, and every other comment passes through.
 
 A fence works on whole lines, because the prose writes one sentence per line, so a conditional clause gets a line of its own.
-The build fails, naming the file and the line, on an unknown skill, an `if` that never ends, an `else` or `end` with no `if`, a second `else`, or any other `<!-- edition:` comment.
+The build fails on a fence it cannot read, and names the file and the line.
+A fence cannot be read when it has:
+
+- an unknown skill
+- an `if` that never ends
+- an `else` or `end` with no `if`
+- a second `else`
+- any other `<!-- edition:` comment
 
 ## The build
 
@@ -67,7 +75,8 @@ The build fails, naming the file and the line, on an unknown skill, an `if` that
 The out directory is replaced whole.
 The build writes into a temporary directory beside it and swaps it in, so a failed build leaves the previous one as it was.
 Every build writes an `.edition` file holding the edition's name, which marks the directory as a build.
-The build refuses an out that holds the source or sits inside a directory the build reads, comparing directories by identity, so a symlink or a case-insensitive filesystem cannot hide the source.
+The build refuses an out that holds the source or sits inside a directory the build reads.
+It compares directories by identity, so a symlink or a case-insensitive filesystem cannot hide the source.
 It also refuses a non-empty out with no `.edition` file, because that is not a previous build, even when it holds a `plugin.json` of its own.
 The default out is `<source>/dist/<name>`, which `.gitignore` keeps out of git.
 
