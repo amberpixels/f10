@@ -475,6 +475,38 @@ func TestBareStatusWithAnAskTakesAModelTurn(t *testing.T) {
 	}
 }
 
+// A sandboxed session, such as an eval's agent, leaves the user's status
+// line on the renderer it already runs.
+func TestSandboxedSessionStartKeepsTheStatusline(t *testing.T) {
+	env := testEnv(t)
+	env.PluginRoot = t.TempDir()
+	env.KeepStatusline = true
+
+	renderer := filepath.Join(env.PluginRoot, "bin", "f10-state.sh")
+	if err := os.MkdirAll(filepath.Dir(renderer), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(renderer, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	link := filepath.Join(env.Home, ".claude", "f10", "statusline")
+	if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Symlink("/installed/bin/f10-state.sh", link); err != nil {
+		t.Fatal(err)
+	}
+
+	Dispatch(context.Background(), payload(t, "ss-startup"), env)
+
+	if dest, err := os.Readlink(link); err != nil || dest != "/installed/bin/f10-state.sh" {
+		t.Errorf("statusline -> %q (%v), want the user's own", dest, err)
+	}
+}
+
 func TestSessionStart(t *testing.T) {
 	env := testEnv(t)
 	env.PluginRoot = t.TempDir()
