@@ -135,14 +135,21 @@ func TestRunEnv(t *testing.T) {
 }
 
 // A scenario's ask stays in its own inbox: read the way the notifier reads
-// it, the run's user dir turns the desktop notification off.
-func TestSandboxUserSilencesTheNotifier(t *testing.T) {
+// it, under the user dir the run's env names, the desktop notification is off.
+func TestSandboxSilencesTheNotifier(t *testing.T) {
 	tmp := t.TempDir()
-	if err := sandboxUser(tmp); err != nil {
+
+	env, err := sandbox([]string{"HOME=/h"}, tmp, "")
+	if err != nil {
 		t.Fatal(err)
 	}
 
-	t.Setenv(storage.UserDirEnv, filepath.Join(tmp, "user"))
+	i := slices.IndexFunc(env, func(kv string) bool { return strings.HasPrefix(kv, storage.UserDirEnv+"=") })
+	if i < 0 {
+		t.Fatalf("env names no user dir: %q", env)
+	}
+
+	t.Setenv(storage.UserDirEnv, strings.TrimPrefix(env[i], storage.UserDirEnv+"="))
 
 	setting, err := asknotify.NotifySetting()
 	if err != nil {

@@ -743,13 +743,14 @@ func runIn(
 		tr = folder.tr
 	}
 
-	if err := sandboxUser(tmp); err != nil {
+	env, err := sandbox(os.Environ(), tmp, s.bin)
+	if err != nil {
 		rep.Error = "user dir: " + err.Error()
 
 		return rep
 	}
 
-	s.env = runEnv(os.Environ(), tmp, s.bin)
+	s.env = env
 	tr.begin()
 
 	turns, modes := s.armTurns()
@@ -1234,13 +1235,18 @@ func runEnv(environ []string, tmp, bin string) []string {
 	)
 }
 
-// sandboxUser writes the run's user settings: an empty notify setting means
-// the desktop notification, which would show a scenario's ask to the user.
-func sandboxUser(tmp string) error {
+// sandbox writes the run's user settings and returns its environment, one
+// call so no run gets the env without them: an empty notify setting means the
+// desktop notification, which would show a scenario's ask to the user.
+func sandbox(environ []string, tmp, bin string) ([]string, error) {
 	dir := filepath.Join(tmp, "user")
 	if err := os.MkdirAll(dir, 0o750); err != nil {
-		return err
+		return nil, err
 	}
 
-	return os.WriteFile(filepath.Join(dir, "inbox.md"), []byte("---\nnotify: off\n---\n"), 0o600)
+	if err := os.WriteFile(filepath.Join(dir, "inbox.md"), []byte("---\nnotify: off\n---\n"), 0o600); err != nil {
+		return nil, err
+	}
+
+	return runEnv(environ, tmp, bin), nil
 }
