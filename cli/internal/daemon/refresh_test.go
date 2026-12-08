@@ -4,6 +4,7 @@ package daemon
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	stdlog "log"
@@ -223,6 +224,19 @@ func TestAnOlderDaemonLeavesTheQueuedStarts(t *testing.T) {
 
 	if _, err := os.Stat(queuedPath(dir)); err != nil {
 		t.Errorf("the queued starts were dropped: %v", err)
+	}
+
+	// a start this daemon queues joins them, and the file keeps their release
+	s.refresh = &pendingRefresh{Version: "0.1.5"}
+	if err := s.queue(DriveSpec{Argv: []string{"more"}, Root: "/r", Dir: "/"}, ""); err != nil {
+		t.Fatal(err)
+	}
+
+	got, _ := os.ReadFile(queuedPath(dir))
+
+	var q queuedFile
+	if err := json.Unmarshal(got, &q); err != nil || q.Version != "0.2.0" || len(q.Drives) != 2 {
+		t.Errorf("queued.json = %s, %v; want both starts for 0.2.0", got, err)
 	}
 }
 

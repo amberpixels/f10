@@ -124,7 +124,13 @@ type queuedFile struct {
 func (s *Server) queue(req DriveSpec, key string) error {
 	s.queued = append(s.queued, queuedDrive{Root: req.Root, Dir: req.Dir, Argv: req.Argv, Env: req.Env, Key: key})
 
-	raw, err := json.Marshal(queuedFile{Version: s.refresh.Version, Drives: s.queued})
+	// drives a predecessor queued for a newer release still wait for it
+	version := s.refresh.Version
+	if Newer(s.queuedFor, version) {
+		version = s.queuedFor
+	}
+
+	raw, err := json.Marshal(queuedFile{Version: version, Drives: s.queued})
 	if err == nil {
 		err = os.WriteFile(queuedPath(s.Dir), raw, 0o600)
 	}
@@ -159,6 +165,12 @@ func (s *Server) startQueued() {
 
 	if Newer(q.Version, s.Version) {
 		s.Log.Printf("%d queued batches wait for f10 %s", len(q.Drives), q.Version)
+
+		// kept in memory too, so a start queued here adds to them and a
+		// refresh hands them over
+		s.mu.Lock()
+		s.queued, s.queuedFor = q.Drives, q.Version
+		s.mu.Unlock()
 
 		return
 	}

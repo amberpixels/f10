@@ -96,6 +96,8 @@ type Server struct {
 	refresh  *pendingRefresh
 	queued   []queuedDrive // new drives started after the refresh
 	seq      int
+	// queuedFor is the release queued drives left by a predecessor wait for
+	queuedFor string
 }
 
 // pendingRefresh is the newer release a client asked for, and the binary
