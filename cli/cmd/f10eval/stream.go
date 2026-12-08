@@ -49,8 +49,8 @@ type eventMessage struct {
 	Usage   *eventUsage  `json:"usage"`
 }
 
-// An eventBlock is a tool_use in an assistant message or a tool_result in a
-// user one. Other blocks are read and ignored.
+// An eventBlock is a tool_use in an assistant message, or a tool_result or a
+// text block in a user one. Other blocks are read and ignored.
 type eventBlock struct {
 	Type      string          `json:"type"`
 	ID        string          `json:"id"`
@@ -58,6 +58,29 @@ type eventBlock struct {
 	Input     json.RawMessage `json:"input"`
 	ToolUseID string          `json:"tool_use_id"`
 	IsError   bool            `json:"is_error"`
+	Text      string          `json:"text"`    // a text block's
+	Content   json.RawMessage `json:"content"` // a tool_result's: a string or text blocks
+}
+
+// resultText is a tool_result's text, whichever shape its content took.
+func (b eventBlock) resultText() string {
+	var s string
+	if json.Unmarshal(b.Content, &s) == nil {
+		return s
+	}
+
+	var blocks []struct {
+		Text string `json:"text"`
+	}
+
+	_ = json.Unmarshal(b.Content, &blocks)
+
+	parts := make([]string, 0, len(blocks))
+	for _, x := range blocks {
+		parts = append(parts, x.Text)
+	}
+
+	return strings.Join(parts, "\n")
 }
 
 type eventUsage struct {

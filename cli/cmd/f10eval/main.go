@@ -130,6 +130,15 @@ type Report struct {
 	// Isolation names the user settings the run loaded despite the isolation
 	// flags, as its init events show them. It is empty when none leaked.
 	Isolation string `json:"isolation,omitempty"`
+	// WordsLoaded is the plugin prose the run handed the model, and Loaded
+	// the plugin files it came from. Both are unset for a run with no
+	// transcript and for a report from before the fields.
+	WordsLoaded int      `json:"words_loaded,omitempty"`
+	Loaded      []string `json:"loaded,omitempty"`
+
+	// start is what the run loaded outside its transcript, which runIn reads
+	// before its temp dir goes and runScenario adds to the transcript's
+	start Load
 }
 
 type options struct {
@@ -647,7 +656,12 @@ func runScenario(ctx context.Context, root string, s Scenario, o options, p agen
 		rep.RunDirError = err.Error()
 	} else if err == nil {
 		// after the close, because only it flushes the transcript
-		rep.Plumbing = folderPlumbing(out.folder)
+		var load Load
+
+		if rep.Plumbing, load = folderPlumbing(out.folder); rep.Plumbing != nil {
+			load.add(rep.start.Words, rep.start.fileList()...)
+			rep.WordsLoaded, rep.Loaded = load.Words, load.fileList()
+		}
 	}
 
 	return rep
@@ -802,6 +816,7 @@ func runIn(
 		}
 	}
 
+	rep.start = startLoad(plugin, filepath.Join(tmp, "state"), turns)
 	s.grade = gradeWithClaude
 
 	rep.Checks, rep.Pass = runChecks(ctx, dir, s)

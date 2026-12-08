@@ -117,6 +117,7 @@ func metrics(runs []Report, checkNames []string) []metric {
 	dur := metric{name: "duration", unit: "s"}
 	turns := metric{name: "turns"}
 	calls := metric{name: "tool calls"}
+	words := metric{name: "words loaded"}
 	plumbCalls := metric{name: "plumbing calls"}
 	plumbTime := metric{name: "plumbing time", unit: "s"}
 	plumbCost := metric{name: "plumbing cost", unit: "$"}
@@ -139,6 +140,10 @@ func metrics(runs []Report, checkNames []string) []metric {
 		// a report from before a field adds no sample, so it prints "-"
 		if r.Turns > 0 {
 			turns.values = append(turns.values, float64(r.Turns))
+		}
+
+		if r.WordsLoaded > 0 {
+			words.values = append(words.values, float64(r.WordsLoaded))
 		}
 
 		if p := r.Plumbing; p != nil {
@@ -176,7 +181,7 @@ func metrics(runs []Report, checkNames []string) []metric {
 		out = append(out, *byCheck[n])
 	}
 
-	return append(out, found, outside, rubric, cost, dur, turns, calls, plumbCalls, plumbTime, plumbCost)
+	return append(out, found, outside, rubric, cost, dur, turns, calls, words, plumbCalls, plumbTime, plumbCost)
 }
 
 func b2f(b bool) float64 {

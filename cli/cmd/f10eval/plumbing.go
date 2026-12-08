@@ -63,10 +63,33 @@ func isPlumbing(b eventBlock, cwd string) bool {
 
 		return false
 	case "Bash":
-		return plumbingCommand(in["command"])
+		return plumbingCommand(in["command"]) || proseCat(in["command"], cwd)
 	}
 
 	return false
+}
+
+// proseCat is one `cat` of plugin prose files only, the way a run reads a mode
+// file it was pointed at.
+func proseCat(cmd, cwd string) bool {
+	segs := splitChain(cmd)
+	if len(segs) != 1 {
+		return false
+	}
+
+	words := strings.Fields(segs[0])
+	if len(words) < 2 || words[0] != "cat" {
+		return false
+	}
+
+	for _, w := range words[1:] {
+		file := strings.Trim(w, `'"`)
+		if cwd != "" && strings.HasPrefix(file, cwd+"/") || len(pluginRel(file)) == 0 {
+			return false
+		}
+	}
+
+	return true
 }
 
 func plumbingCommand(cmd string) bool {
@@ -225,14 +248,15 @@ func plumbingEvent(e event, ids, msgOK map[string]bool) bool {
 	return false
 }
 
-// folderPlumbing measures a run folder's transcript, nil when it has none.
-func folderPlumbing(dir string) *Plumbing {
+// folderPlumbing measures a run folder's transcript: its plumbing and the
+// prose it loaded through tools; nil and an empty Load when it has none.
+func folderPlumbing(dir string) (*Plumbing, Load) {
 	events, at, err := readTranscript(dir)
 	if err != nil || len(events) == 0 {
-		return nil
+		return nil, Load{}
 	}
 
-	p, _ := plumbingOf(events, at)
+	p, ids := plumbingOf(events, at)
 
-	return &p
+	return &p, transcriptLoad(events, ids)
 }

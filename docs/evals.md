@@ -53,6 +53,7 @@ Each report holds:
 - `run_dir_error`, when writing the folder failed after the checks ran. It leaves `pass` and `error` as the run decided them, because a local copy failing says nothing about the agent.
 - `plumbing: {calls, total_calls, seconds, cost_usd, run_seconds}`, the part of the run spent on f10's own machinery rather than on the task (**Plumbing**, below). A report without a transcript, or from before the field, has none.
 - `turns`, the agent turns claude counted (`num_turns`), summed over every result of every prompt;
+- `words_loaded` and `loaded`, the words of plugin prose the run handed the model and the plugin files they came from (**Words loaded**, below). A report without a transcript, or from before the fields, has neither.
 - `arm`, the arm a run of `just eval arms` was: `raw`, `native`, `f10` or `mutant:<name>` (**Mutants**, below). A plain `just eval` writes none;
 - `isolation`, the user plugins or MCP servers the run's init events show it loaded despite the isolation flags. It is absent when nothing leaked.
 
@@ -62,6 +63,7 @@ A tool call is plumbing when it is one of these:
 
 - a Bash command whose every chained command is `f10-load-*.sh`, `f10-state.sh`, `f10 help`, `f10 forward`, `f10 lore` or `f10 trace`. Commands are split at `;`, `&&`, `||` and newlines outside quotes. A capture such as `trailers="$(f10 trace trailers ...)"` counts as the command inside it.
 - a `Read` of a file under a `modes/`, `steps/` or `conventions/` directory outside the run's repo, which is the plugin's prose.
+- a Bash `cat` whose every argument is a file under a `modes/`, `steps/` or `conventions/` directory outside the run's repo, the way a run reads a mode file it was pointed at.
 - a `Skill` call that loads an f10 skill.
 
 Every other call is work.
@@ -75,6 +77,18 @@ This way parallel calls are never counted twice.
 The share is `seconds` over `run_seconds`, the transcript's span on the same clock, so a turn killed before its result still counts in both.
 `cost_usd` is the estimate's share, so it leaves out each turn's correction to claude's exact cost.
 The rules live in `cli/cmd/f10eval/plumbing.go`, and a change to them changes every later number, so compare across such a change only against a fresh baseline.
+
+### Words loaded
+
+`words_loaded` is the words of plugin prose the run handed the model, so a prose cut's effect on a run is measured rather than estimated.
+It sums three sources, because most of the prose never shows up as a tool result:
+
+- **The preamble.** A skill's `!` line runs `f10 preamble`, whose text reaches the model inside the skill's expansion. On a typed slash prompt that expansion never appears in claude's stream, so `f10 preamble` appends a line to `<session>.preamble.jsonl` in the state dir each time it delivers: the skill, the words it handed over (inline or in parts) and the plugin files they came from. The runner reads those lines from the run's own state dir.
+- **The skill bodies.** A prompt's own skill counts as the words of its `skills/<name>/SKILL.md`. A skill launched mid-run counts as the user message after `Launching skill`, less any preamble block in it, because the state dir's log already counted that block.
+- **The plumbing results**: the words each plumbing call's result printed, such as a load's output or a step file's `Read`. A spill file of the preamble is not plumbing, so it is never counted twice.
+
+`loaded` lists the plugin files from the same three sources, relative to the plugin root: the conventions a load's `carries:` line names, each step a load names, each mode and step file read, and each skill.
+It tells which scenarios load a given file, so a cut knows which scenarios can see it.
 
 Two profiles of one scenario sit side by side under one version, so a cheaper profile is justified by diffing its report against the dearer one on the same checks.
 
@@ -152,15 +166,15 @@ For each group it prints a row per metric, with the baseline and the variant sid
 
 - `errors`: the runs that stopped with an error, as `k/N`. A run that errored in setup returned before its checks ran, so it counts in this row and in no other. A turn error, such as a spent budget, still ran the checks and spent money, so that run counts in every row.
 - `pass` and each `check <name>`: passes as `k/N`.
-- `planted found`, `planted outside`, `rubric lines passed`, `cost`, `duration`, `turns`, `tool calls`, `plumbing calls`, `plumbing time` and `plumbing cost`: the mean, then the min-max range and the sample count (`3.4 [3-4] n=5`).
+- `planted found`, `planted outside`, `rubric lines passed`, `cost`, `duration`, `turns`, `tool calls`, `words loaded`, `plumbing calls`, `plumbing time` and `plumbing cost`: the mean, then the min-max range and the sample count (`3.4 [3-4] n=5`).
 
 A row is marked `better` or `worse` only when the difference exceeds the spread across runs:
 
 - A numeric row is marked when the two ranges do not overlap, and each side has at least 2 samples. With 3 to 5 runs, ranges that do not overlap are a claim a reader can check by eye.
 - A `k/N` row is marked when the rates differ by at least two runs of the smaller side, and each side has at least 3 samples. A range cannot mark it, because one pass and one fail already span the whole range. So 5/5 against 2/5 is marked, and 5/5 against 4/5 is not.
 
-Higher is better for passes, planted found and rubric lines. Lower is better for errors, planted outside, cost, duration, turns, tool calls and the plumbing rows.
-A report from before the `plumbing` or `turns` field adds no sample, so an old baseline prints `-` in those rows and they are not marked.
+Higher is better for passes, planted found and rubric lines. Lower is better for errors, planted outside, cost, duration, turns, tool calls, words loaded and the plumbing rows.
+A report from before the `plumbing`, `turns` or `words_loaded` field adds no sample, so an old baseline prints `-` in those rows and they are not marked.
 `cost` is the run's own spend, without the grader's.
 A group in only one set is listed as not compared.
 The header warns when a group has one run, and when a set holds reports from more than one commit, which usually means two sets were mixed in one directory.
@@ -199,7 +213,7 @@ A baseline of 4.0 [4-4] against 3.4 [3-4] overlaps and is not marked, yet it is 
 The mean check misfires on a model whose runs spread wide, because noise alone moves a five-run mean by 0.4 often.
 So a mean-check fail on such a model runs a second variant set, and the cut fails only when that set misses too.
 A model spreads wide here when its baseline range spans three values or more, as Sonnet's 1 to 3 did.
-Turns, tool calls and cost are reported, never gating.
+Turns, tool calls, words loaded and cost are reported, never gating.
 
 **A cut that fails** is split by label into procedure deletions, repetition deletions and reason trims.
 Each part runs again on the model that failed.

@@ -55,6 +55,10 @@ func TestIsPlumbing(t *testing.T) {
 		{"f10 skill with slash", skill("/f10:ship"), true},
 		{"other skill", skill("simplify"), false},
 		{"edit", toolCall("Edit", map[string]string{"file_path": plugin + "/steps/plan.md"}), false},
+		{"cat of plugin prose", bash("cat " + plugin + "/modes/forward.md " + plugin + "/modes/driven.md"), true},
+		{"cat of the repo's own steps", bash("cat /repo/steps/plan.md"), false},
+		{"cat of prose and a repo file", bash("cat " + plugin + "/modes/driven.md /repo/main.go"), false},
+		{"cat chained with work", bash("cat " + plugin + "/modes/driven.md; ls"), false},
 	} {
 		if got := isPlumbing(tc.call, "/repo"); got != tc.want {
 			t.Errorf("%s: isPlumbing = %v, want %v", tc.name, got, tc.want)
