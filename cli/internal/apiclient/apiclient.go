@@ -51,8 +51,13 @@ type Clients struct {
 // dials for.
 var ensured struct {
 	once sync.Once
+	info daemon.Info
 	err  error
 }
+
+// Daemon is the daemon the process's Dial found: its version and any
+// refresh it waits to make. Zero before a Dial, and in process.
+func Daemon() daemon.Info { return ensured.info }
 
 // Local serves the API in this process, over InProcess: the binary sets it,
 // since the handlers sit above every command that calls them.
@@ -72,7 +77,7 @@ func Dial(ctx context.Context) (*Clients, error) {
 	dir := daemon.RunDir()
 
 	ensured.once.Do(func() {
-		_, ensured.err = (&daemon.Ensurer{Dir: dir, Version: buildinfo.Version()}).Ensure(ctx)
+		ensured.info, ensured.err = (&daemon.Ensurer{Dir: dir, Version: buildinfo.Version()}).Ensure(ctx)
 	})
 
 	if ensured.err != nil {

@@ -1,8 +1,9 @@
 # The status line
 
-f10's segment in Claude Code's [status line](https://code.claude.com/docs/en/statusline) shows two things.
+f10's segment in Claude Code's [status line](https://code.claude.com/docs/en/statusline) shows three things.
 An F10 keycap says f10 is on for the session's project.
 The inbox part says a driven agent is waiting on you.
+The refresh part says a newer f10 waits for the daemon's batches to end.
 Where a run is lives in `f10 status`, because a run now passes through more steps than a glyph per phase can say.
 
 ## Wiring
@@ -17,7 +18,7 @@ f10=$(printf '%s' "$input" | "$HOME/.claude/f10/statusline" 2>/dev/null)
 printf '%s@%s%s %s' "$user" "$host" "$f10" "$dir"
 ```
 
-The segment brings its own leading space and is empty outside an f10 project with no open asks, so it concatenates unconditionally.
+The segment brings its own leading space and is empty outside an f10 project with no open asks and no pending refresh, so it concatenates unconditionally.
 Set `"refreshInterval": 2` on `statusLine` in `~/.claude/settings.json` as well: without it the line re-renders only when an assistant message arrives, and a new ask waits unseen until then.
 
 ```bash
@@ -45,6 +46,11 @@ For a finished task, its worktree gone, it prints the same block from what `f10 
 Bare `f10 status` in a checkout whose branch names no task prints a `launched here` tree, a row per live task this session started.
 Otherwise it is `f10 status <task-id>` for the task this session's run records, else the one the branch or worktree name carries; with neither, it prints the session's run, or this repo's live runs.
 
+A pending daemon refresh adds ` 󰚰 0.82.0 after 2`: f10 0.82.0 is installed, and the daemon finishes its 2 batches on its own release before it hands over ([cli](cli.md#daemon)).
+It shows in every session, with or without a project, until the daemon exits.
+It reads the run dir's `refresh` file, which the daemon writes, so the renderer never calls the daemon.
+Its icon is md-update (U+F06B0).
+
 ## Environment
 
 | variable | effect |
@@ -55,6 +61,7 @@ Otherwise it is `f10 status <task-id>` for the task this session's run records, 
 | `F10_STATE_DIR` | where state files live, default `~/.claude/f10/state` |
 | `F10_STATE_TTL` | seconds before a run reads as stale to `f10 status` and the daemon, default one day |
 | `F10_INBOX_DIR` | where open asks are counted from, default `~/.claude/f10/inbox` |
+| `F10_RUN_DIR` | the daemon's run dir, where a pending refresh is read from; default `$XDG_RUNTIME_DIR/f10`, else `run` in `F10_USER_DIR` or `~/.f10` |
 
 State is one small file per session, outside every repo, so stealth mode keeps nothing f10-shaped inside a project.
 `/clear` starts a new session and retires the old session's run state.

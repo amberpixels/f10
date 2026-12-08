@@ -27,15 +27,20 @@ type Ensurer struct {
 	// Draining is told when an older daemon is being replaced, Kept when a
 	// daemon this client does not replace runs another version.
 	Draining, Kept func(running string)
+	// Driven is a client inside a batch's agent (F10_DRIVEN): an older
+	// one keeps the daemon, because its batch may have resumed there after a
+	// refresh and must still finish. Unset, Ensure reads the environment.
+	Driven *bool
 	// StartWait bounds how long a new daemon has to listen; DrainWait how
 	// long an old one has to drain.
 	StartWait, DrainWait time.Duration
 }
 
-// Ensure returns a daemon listening, starting one when none does. Only a
-// strictly newer client replaces a running one, so two versions never take
-// turns; the start lease keeps two clients at once to one daemon. A daemon
-// kept whose API this client does not speak is an error naming both.
+// Ensure returns a daemon listening, starting one when none does. A newer
+// client replaces an idle daemon at once, and otherwise lets it finish its
+// batches and refresh after; an older client outside a batch is refused.
+// The start lease keeps two clients at once to one daemon. A daemon kept
+// whose API this client does not speak is an error naming both.
 func (e *Ensurer) Ensure(ctx context.Context) (Info, error) {
 	info, err := e.ensure(ctx)
 	if err != nil {
@@ -91,8 +96,10 @@ func (e *Ensurer) settle(ctx context.Context) (Info, bool, error) {
 	switch {
 	case (err == nil && rep.Stopping) || (err != nil && held):
 		return Info{}, false, e.gone(ctx)
+	case err == nil && e.locked(rep):
+		return Info{}, false, &VersionLockedError{Client: e.Version, Daemon: rep.Version}
 	case err == nil && e.keeps(rep):
-		if rep.Version != e.Version && !e.Follow && e.Kept != nil {
+		if rep.Version != e.Version && rep.Refresh == nil && !e.Follow && e.Kept != nil {
 			e.Kept(rep.Version)
 		}
 
@@ -143,6 +150,10 @@ func (e *Ensurer) start(ctx context.Context) (Info, bool, error) {
 	defer lease.Release()
 
 	if rep, err := e.hello(ctx); err == nil {
+		if !rep.Stopping && e.locked(rep) {
+			return Info{}, false, &VersionLockedError{Client: e.Version, Daemon: rep.Version}
+		}
+
 		return rep, !rep.Stopping && e.keeps(rep), nil
 	}
 
@@ -152,7 +163,14 @@ func (e *Ensurer) start(ctx context.Context) (Info, bool, error) {
 
 	spawn := e.Spawn
 	if spawn == nil {
-		spawn = e.spawn
+		spawn = func(ctx context.Context) error {
+			exe, err := os.Executable()
+			if err != nil {
+				return err
+			}
+
+			return spawnDaemon(ctx, exe, e.Dir)
+		}
 	}
 
 	if err := spawn(ctx); err != nil {
@@ -213,8 +231,30 @@ func (e *Ensurer) awaitAny(ctx context.Context) (Info, bool) {
 	return Info{}, false
 }
 
+// keeps is a daemon this client uses as it is: its own release, one it
+// follows a batch into, one it cannot order against (a development build),
+// an older one that refreshes once its batches end, or a newer one this
+// client is not locked out of.
 func (e *Ensurer) keeps(rep Info) bool {
-	return e.Follow || rep.Version == e.Version || !Newer(e.Version, rep.Version)
+	return e.Follow || rep.Version == e.Version || !Newer(e.Version, rep.Version) || rep.Refreshes
+}
+
+// locked is a daemon of a newer release than this client, which only a
+// client inside a batch may use: the rest would run work on a release they
+// were not built for.
+func (e *Ensurer) locked(rep Info) bool {
+	return !e.Follow && !e.driven() && Newer(rep.Version, e.Version)
+}
+
+// drivenEnv is launch.DrivenEnv, which this package sits below.
+const drivenEnv = "F10_DRIVEN"
+
+func (e *Ensurer) driven() bool {
+	if e.Driven != nil {
+		return *e.Driven
+	}
+
+	return os.Getenv(drivenEnv) != ""
 }
 
 func (e *Ensurer) hello(ctx context.Context) (Info, error) {
@@ -268,13 +308,10 @@ func (e *Ensurer) startLease(ctx context.Context) (*flock.Lease, error) {
 	}
 }
 
-func (e *Ensurer) spawn(ctx context.Context) error {
-	exe, err := os.Executable()
-	if err != nil {
-		return err
-	}
-
-	out, err := os.OpenFile(LogPath(e.Dir), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+// spawnDaemon starts exe's daemon detached, in its own session, its output
+// to the daemon log in dir.
+func spawnDaemon(ctx context.Context, exe, dir string) error {
+	out, err := os.OpenFile(LogPath(dir), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		return err
 	}

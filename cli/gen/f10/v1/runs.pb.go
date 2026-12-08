@@ -1997,7 +1997,10 @@ type StartBatchRequest struct {
 	Env []string `protobuf:"bytes,4,rep,name=env,proto3" json:"env,omitempty"`
 	// resume picks up the batch record with this number, for a client that
 	// already resolved it; Resume takes a task id instead.
-	Resume        int32 `protobuf:"varint,5,opt,name=resume,proto3" json:"resume,omitempty"`
+	Resume int32 `protobuf:"varint,5,opt,name=resume,proto3" json:"resume,omitempty"`
+	// after_refresh queues a new batch while the daemon waits to refresh, for
+	// the next release's daemon to start, instead of refusing it.
+	AfterRefresh  bool `protobuf:"varint,6,opt,name=after_refresh,json=afterRefresh,proto3" json:"after_refresh,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2067,6 +2070,13 @@ func (x *StartBatchRequest) GetResume() int32 {
 	return 0
 }
 
+func (x *StartBatchRequest) GetAfterRefresh() bool {
+	if x != nil {
+		return x.AfterRefresh
+	}
+	return false
+}
+
 type StartBatchResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// batch is the batch's number in the project, 0 until its record opened.
@@ -2075,7 +2085,10 @@ type StartBatchResponse struct {
 	Log string `protobuf:"bytes,2,opt,name=log,proto3" json:"log,omitempty"`
 	// attached is true when the daemon already ran this batch and the call
 	// joined it instead of starting another.
-	Attached      bool `protobuf:"varint,3,opt,name=attached,proto3" json:"attached,omitempty"`
+	Attached bool `protobuf:"varint,3,opt,name=attached,proto3" json:"attached,omitempty"`
+	// queued is true when the batch waits for the daemon's refresh, with no
+	// log or number yet.
+	Queued        bool `protobuf:"varint,4,opt,name=queued,proto3" json:"queued,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2127,6 +2140,13 @@ func (x *StartBatchResponse) GetLog() string {
 func (x *StartBatchResponse) GetAttached() bool {
 	if x != nil {
 		return x.Attached
+	}
+	return false
+}
+
+func (x *StartBatchResponse) GetQueued() bool {
+	if x != nil {
+		return x.Queued
 	}
 	return false
 }
@@ -3450,17 +3470,19 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\rDriveResponse\x12\x14\n" +
 	"\x05drive\x18\x01 \x01(\x05R\x05drive\x12\x10\n" +
 	"\x03log\x18\x02 \x01(\tR\x03log\x12\x1a\n" +
-	"\battached\x18\x03 \x01(\bR\battached\"}\n" +
+	"\battached\x18\x03 \x01(\bR\battached\"\xa2\x01\n" +
 	"\x11StartBatchRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04args\x18\x02 \x03(\tR\x04args\x12\x10\n" +
 	"\x03dir\x18\x03 \x01(\tR\x03dir\x12\x10\n" +
 	"\x03env\x18\x04 \x03(\tR\x03env\x12\x16\n" +
-	"\x06resume\x18\x05 \x01(\x05R\x06resume\"X\n" +
+	"\x06resume\x18\x05 \x01(\x05R\x06resume\x12#\n" +
+	"\rafter_refresh\x18\x06 \x01(\bR\fafterRefresh\"p\n" +
 	"\x12StartBatchResponse\x12\x14\n" +
 	"\x05batch\x18\x01 \x01(\x05R\x05batch\x12\x10\n" +
 	"\x03log\x18\x02 \x01(\tR\x03log\x12\x1a\n" +
-	"\battached\x18\x03 \x01(\bR\battached\"\xd3\x01\n" +
+	"\battached\x18\x03 \x01(\bR\battached\x12\x16\n" +
+	"\x06queued\x18\x04 \x01(\bR\x06queued\"\xd3\x01\n" +
 	"\rResumeRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12\x18\n" +

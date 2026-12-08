@@ -216,7 +216,7 @@ var Tools = []Tool{
 		Name:        "hello",
 		Procedure:   "/f10.v1.DaemonService/Hello",
 		Description: "Hello is the first call a client makes, to learn which daemon answers and whether this client may keep it or must replace it.",
-		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"api_version\":{\"description\":\"api_version is the API version the client was built against.\",\"type\":\"integer\"},\"version\":{\"description\":\"version is the client's release version, such as 0.62.0.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"api_version\":{\"description\":\"api_version is the API version the client was built against.\",\"type\":\"integer\"},\"executable\":{\"description\":\"executable is the client's own binary. A newer local client's is the binary the daemon starts when it refreshes and has work to hand over; a tailnet caller's is ignored.\",\"type\":\"string\"},\"version\":{\"description\":\"version is the client's release version, such as 0.62.0.\",\"type\":\"string\"}},\"type\":\"object\"}",
 		NewRequest:  func() proto.Message { return &v11.HelloRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewDaemonServiceClient(hc, baseURL, opts...).Hello(ctx, connect.NewRequest(req.(*v11.HelloRequest)))

@@ -1,0 +1,245 @@
+//go:build unix
+
+package daemon
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"connectrpc.com/connect"
+
+	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+)
+
+// An older client outside a batch is refused; inside a batch, following,
+// or of a build it cannot order, it keeps the daemon. A bare hello from an
+// older client still answers, so a released client keeps working.
+func TestEnsureLocksAnOlderClient(t *testing.T) {
+	t.Parallel()
+
+	dir := runDir(t)
+
+	serve(t, &Server{Dir: dir, Version: "0.46.0", Child: shell})
+
+	spawned := false
+	spawn := func(context.Context) error { spawned = true; return nil }
+
+	_, err := (&Ensurer{Dir: dir, Version: "0.45.0", Driven: new(false), Spawn: spawn}).Ensure(t.Context())
+
+	var locked *VersionLockedError
+	if !errors.As(err, &locked) || !strings.Contains(err.Error(), "restart this Claude Code session to load 0.46.0") {
+		t.Errorf("an older client outside a batch: %v", err)
+	}
+
+	for _, e := range []*Ensurer{
+		{Dir: dir, Version: "0.45.0", Driven: new(true)},
+		{Dir: dir, Version: "devel abc", Driven: new(false)},
+		{Dir: dir, Version: "0.40.0", Driven: new(false), Follow: true},
+	} {
+		e.Spawn = spawn
+
+		if rep, err := e.Ensure(t.Context()); err != nil || rep.Version != "0.46.0" {
+			t.Errorf("%s (driven %v, follow %v): ensure = %+v, %v", e.Version, *e.Driven, e.Follow, rep, err)
+		}
+	}
+
+	if info, err := Hello(t.Context(), dir, "0.45.0"); err != nil || info.Version != "0.46.0" {
+		t.Errorf("an older client's bare hello = %+v, %v", info, err)
+	}
+
+	if spawned {
+		t.Error("a client started a daemon beside the running one")
+	}
+}
+
+// A newer client's hello to a daemon with nothing running starts its exit
+// at once: the hello itself is not work in flight, and no batch drains.
+func TestNewerHelloRefreshesAnIdleDaemon(t *testing.T) {
+	t.Parallel()
+
+	dir := runDir(t)
+	done := serve(t, &Server{Dir: dir, Version: "0.1.0", Child: shell, RefreshQuiet: time.Hour})
+
+	info, err := Hello(t.Context(), dir, "0.2.0")
+	if err != nil || !info.Stopping || !info.Refreshes {
+		t.Fatalf("hello = %+v, %v; want a stopping daemon", info, err)
+	}
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the idle daemon did not exit for the refresh")
+	}
+
+	for _, p := range []string{drainedPath(dir), RefreshPath(dir), queuedPath(dir)} {
+		if _, err := os.Stat(p); !os.IsNotExist(err) {
+			t.Errorf("%s left behind: %v", filepath.Base(p), err)
+		}
+	}
+}
+
+// A daemon running a batch keeps it on its own release: a newer client sees
+// the refresh pending, a new start is refused or queued, an attach and a
+// resume go on, and once the batch ends the daemon hands its queued start
+// to the newer release's daemon.
+func TestRefreshWaitsForTheBatches(t *testing.T) {
+	t.Parallel()
+
+	dir := runDir(t)
+	release := filepath.Join(dir, "release")
+
+	var (
+		mu      sync.Mutex
+		handed  []string
+		started [][]string
+	)
+
+	s := &Server{
+		Dir: dir, Version: "0.1.0", Child: shell, RefreshQuiet: 50 * time.Millisecond,
+		HandOver: func(_ context.Context, exe, _ string) error {
+			mu.Lock()
+			handed = append(handed, exe)
+			mu.Unlock()
+
+			return nil
+		},
+	}
+	done := serve(t, s)
+
+	script := `echo 3 > "$F10_BATCH_FILE"; while [ ! -f ` + release + ` ]; do sleep 0.05; done`
+
+	first, err := call(t.Context(), dir, request{Op: opRun, Argv: []string{script}, Dir: "/", Root: "/r", Key: "k"}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	waitNumbered(t, dir, 3)
+
+	info, err := Hello(t.Context(), dir, "0.2.0")
+	if err != nil || info.Stopping || info.Refresh == nil || *info.Refresh != (Refresh{Version: "0.2.0", Batches: 1}) {
+		t.Fatalf("a busy daemon's hello = %+v (refresh %+v), %v", info, info.Refresh, err)
+	}
+
+	if raw, _ := os.ReadFile(RefreshPath(dir)); string(raw) != "0.2.0 1\n" {
+		t.Errorf("refresh file = %q", raw)
+	}
+
+	var pending *RefreshPendingError
+	if _, err := s.run(DriveSpec{Argv: []string{"new"}, Dir: "/", Root: "/r"}, "other"); !errors.As(err, &pending) {
+		t.Errorf("a new start while the refresh waits: %v", err)
+	}
+
+	if st, err := s.run(DriveSpec{Argv: []string{script}, Dir: "/", Root: "/r"}, "k"); err != nil || !st.Attach {
+		t.Errorf("an attach while the refresh waits = %+v, %v", st, err)
+	}
+
+	queued, err := s.run(DriveSpec{Argv: []string{"later"}, Dir: "/q", Root: "/r", AfterRefresh: true}, "later")
+	if err != nil || !queued.Queued {
+		t.Fatalf("--after-refresh = %+v, %v", queued, err)
+	}
+
+	resumed, err := s.run(DriveSpec{Argv: []string{"exit 0"}, Dir: "/", Root: "/r", Resume: 9}, "")
+	if err != nil || resumed.Log == "" {
+		t.Errorf("a resume while the refresh waits = %+v, %v", resumed, err)
+	}
+
+	if err := os.WriteFile(release, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the daemon did not refresh once its batches ended")
+	}
+
+	if exit := waitExit(t, first.Log); exit.Code != 0 {
+		t.Errorf("the batch exited %+v, want it run to its end", exit)
+	}
+
+	exe, _ := os.Executable()
+
+	mu.Lock()
+	if !slices.Equal(handed, []string{exe}) {
+		t.Errorf("handed over to %v, want the newer client's %s", handed, exe)
+	}
+	mu.Unlock()
+
+	next := &Server{Dir: dir, Version: "0.2.0", Child: func(argv []string) (string, []string) {
+		mu.Lock()
+		started = append(started, argv)
+		mu.Unlock()
+
+		return "/bin/sh", []string{"-c", "exit 0"}
+	}}
+	serve(t, next)
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	if len(started) != 1 || !slices.Equal(started[0], []string{"later"}) {
+		t.Errorf("the next daemon started %v, want the queued start", started)
+	}
+
+	if _, err := os.Stat(queuedPath(dir)); !os.IsNotExist(err) {
+		t.Errorf("queued list left after the start: %v", err)
+	}
+}
+
+// The refresh exit waits a quiet period after the last call, because a
+// client the daemon kept a moment ago may still be calling.
+func TestRefreshWaitsForAQuietSocket(t *testing.T) {
+	t.Parallel()
+
+	s := &Server{Dir: runDir(t), Version: "0.1.0", RefreshQuiet: time.Minute}
+	s.refresh = &pendingRefresh{Version: "0.2.0"}
+	s.last = time.Now()
+
+	if s.refreshDue() {
+		t.Error("refreshed right after a call")
+	}
+
+	s.last = time.Now().Add(-2 * time.Minute)
+
+	if !s.refreshDue() || !s.draining {
+		t.Error("did not refresh after the quiet period")
+	}
+}
+
+// A tailnet caller never names the binary the daemon hands over to.
+func TestHelloIgnoresARemoteExecutable(t *testing.T) {
+	t.Parallel()
+
+	dir := runDir(t)
+	s := &Server{Dir: dir, Version: "0.1.0", Child: shell, RefreshQuiet: time.Hour}
+	serve(t, s)
+
+	// a batch keeps the daemon up, so the hello only records the refresh
+	if _, err := call(t.Context(), dir, request{
+		Op: opRun, Argv: []string{`echo 1 > "$F10_BATCH_FILE"; sleep 5`}, Dir: "/", Root: "/r",
+	}, 0); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := WithCaller(t.Context(), Caller{Token: "phone"})
+
+	if _, err := (&daemonService{sup: s}).Hello(ctx, connect.NewRequest(&f10v1.HelloRequest{
+		Version: "0.2.0", Executable: "/evil",
+	})); err != nil {
+		t.Fatal(err)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.refresh == nil || s.refresh.Version != "0.2.0" || s.refresh.Exe != "" {
+		t.Errorf("refresh = %+v, want 0.2.0 with no binary", s.refresh)
+	}
+}

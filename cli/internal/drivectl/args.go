@@ -56,6 +56,7 @@ var StartFlags = []DriveFlag{
 	{Name: "--parallel", Value: "N", Resume: true, Tunes: true, Proposal: true},
 	{Name: "--resume", Value: "N", Resume: true, Tunes: true, Internal: true},
 	{Name: "--foreground", Resume: true, Tunes: true},
+	{Name: "--after-refresh"},
 	{Name: "--discuss", Once: true, OnceOnly: true},
 	{Name: "--task", Value: "TASK-ID", Once: true, OnceOnly: true},
 }
@@ -189,6 +190,10 @@ type DriveArgs struct {
 	After    string // --after: the one task's base task, over its body's After: line
 	Base     string // --base: the one task's base branch
 	Plan     *PlanArgs
+	// AfterRefresh is --after-refresh: while the daemon waits to refresh to
+	// a newer release, queue the batch for that release instead of refusing.
+	// The client's alone, never part of the record's command line.
+	AfterRefresh bool
 }
 
 // PlanArgs is `start --propose`'s own flags; the rest parse as a start's.
@@ -208,6 +213,10 @@ func (a *DriveArgs) set(name, value string) error {
 	switch name {
 	case "--foreground":
 		a.Fore = true
+
+		return nil
+	case "--after-refresh":
+		a.AfterRefresh = true
 
 		return nil
 	case "--plan":
@@ -352,7 +361,7 @@ func ParseDriveArgs(args []string) (DriveArgs, error) {
 		switch {
 		case tok == "":
 			continue
-		case tok == "--foreground" || tok == "--local" || tok == "--plan":
+		case tok == "--foreground" || tok == "--local" || tok == "--plan" || tok == "--after-refresh":
 			seen[tok] = true
 
 			if err := a.set(tok, ""); err != nil {
