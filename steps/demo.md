@@ -69,7 +69,13 @@ A static report also carries the script and the live url.
    The report names each one with its id, and removing them is the user's call.
 6. **Execute, or hand over.**
    Static: run the script, capture evidence as you go, and note anything that behaved unlike the script.
-   Hands-on: seed the state, leave the app running, and print the script with its urls filled in.
+   Hands-on: seed the state and leave the app running.
+   Then write the script, with its urls filled in, to `<storage root>/demo/<TASK-ID>/script.md`, the one copy the user and you both read.
+   Keep each step to a line or two, with its url on a line of its own, because the pane that shows it is narrow.
+   Run `f10 demo script <TASK-ID>`, which opens the file in a pane beside yours.
+   On exit 0, print the file's path and its number of steps in chat, not the script itself.
+   On exit 3 (no pane here), print the script in chat.
+   When the script changes during the demo, such as re-seeded data or a step that was wrong, edit `script.md` and never reprint the script in chat, because the pane redraws from the file.
 7. **Show before and after** only when the change modifies something visible that **already existed**.
    Run the same script on the same seeded state on both sides, and name each side's commit.
    Otherwise skip it and say why in one line.
@@ -89,7 +95,7 @@ A static report also carries the script and the live url.
     2. what was demonstrated
     3. what was not demonstrated, and why
     4. what the run created and left behind
-    5. the script
+    5. the script, or the path of `script.md` when the pane showed it
 
     When the run wrote `report.html` or `report.url`, close with `f10 demo open <TASK-ID>`.
 
@@ -97,7 +103,7 @@ A static report also carries the script and the live url.
     Its header links the task and the PR, and it opens with what changed.
     Run `f10 refs link <report.html>` once the page is written, before it is published, so every task id's first mention is a link.
     A static report puts each shot under its claim, with before and after side by side.
-    A hands-on report holds the script as a checklist.
+    A hands-on report holds the script as a checklist, built from `script.md` as it stands at the end of the run.
     The page is self-contained: inline styles, images by relative path, legible in light and dark, with no build step and no server.
 
     **Where the page goes is the project's choice**, made in point 4 and recorded in the overlay: a local file only, a local file that is also published, or published only.

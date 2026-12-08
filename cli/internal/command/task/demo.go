@@ -3,10 +3,19 @@ package task
 import (
 	"context"
 	"fmt"
+	"os"
+	"os/signal"
 	"path/filepath"
+	"syscall"
+	"time"
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/agents"
+	"github.com/amberpixels/f10/cli/internal/command"
+	"github.com/amberpixels/f10/cli/internal/demo"
+	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -26,6 +35,20 @@ func DemoCommand() *cli.Command {
 				ArgsUsage: "[task-id]",
 				Flags:     []cli.Flag{render.LinkFlag()},
 				Action:    runDemoOpen,
+			},
+			{
+				Name:      "script",
+				Usage:     "show a hands-on demo's script in a split beside the agent, redrawn as it changes (exit 3: no side pane here)",
+				ArgsUsage: "[task-id]",
+				Action:    runDemoScript,
+			},
+			{
+				Name:      "show",
+				Hidden:    true,
+				Category:  command.Plumbing,
+				Usage:     "draw a demo script and redraw it whenever the file changes, until Ctrl+C",
+				ArgsUsage: "<script.md>",
+				Action:    runDemoShow,
 			},
 		},
 	}
@@ -72,4 +95,106 @@ func demoReport(ctx context.Context, cmd *cli.Command) (*target.Target, string, 
 	}
 
 	return t, report, nil
+}
+
+// runDemoScript opens the script pane beside the agent. Every way it cannot
+// (no side panes, no agent pane to split, Herdr or the plugin refusing) is
+// exit 3, so the demo step keeps the script in chat. A popup is never the
+// fallback, because it would cover the chat the script sits beside.
+func runDemoScript(ctx context.Context, cmd *cli.Command) error {
+	t, err := target.For(ctx, cmd)
+	if err != nil {
+		return err
+	}
+
+	r, err := t.Reference(ctx, cmd.Args().First())
+	if err != nil {
+		return err
+	}
+
+	dir := t.Layout.StorageRoot.Demo(r.Head().ID)
+
+	script := filepath.Join(dir, storage.DemoScript)
+	if !fsx.Exists(script) {
+		return ui.Exit(ui.ExitUsage, "demo script: no script for %s: %s", memberLabel(r), script)
+	}
+
+	host := agents.Agents(t.Dir)
+
+	panes, ok := host.(agentctl.SidePanes)
+	if !ok {
+		return ui.Exit(ui.ExitDeclined, "demo script: %s has no side panes", host.Name())
+	}
+
+	here := host.Here()
+	if here.Slot == "" {
+		return ui.Exit(ui.ExitDeclined, "demo script: no agent pane here to open beside")
+	}
+
+	kept := filepath.Join(dir, storage.DemoPane)
+	if raw, err := os.ReadFile(kept); err == nil {
+		if k := demo.ParseKept(string(raw)); k.Beside(here) {
+			if open, err := panes.PaneExists(ctx, k.Pane); err == nil && open {
+				_, err := fmt.Fprintln(cmd.Writer, "already beside the chat: "+script)
+
+				return err
+			}
+		}
+	}
+
+	pane, err := agentctl.OpenBeside(ctx, panes, agentctl.SidePane{
+		Plugin: demo.Plugin, Entrypoint: demo.Entrypoint, Target: here.Slot,
+		Env: []string{"F10_DEMO_SCRIPT=" + script},
+	}, demo.Width)
+	if err != nil {
+		return ui.Exit(ui.ExitDeclined, "demo script: %v (needs the %s plugin's %q pane)",
+			err, demo.Plugin, demo.Entrypoint)
+	}
+
+	if pane != "" {
+		k := demo.Kept{Workspace: here.Workspace, Slot: here.Slot, Pane: pane}
+		if err := os.WriteFile(kept, []byte(k.String()), 0o600); err != nil {
+			return err
+		}
+	}
+
+	_, err = fmt.Fprintln(cmd.Writer, "beside the chat: "+script)
+
+	return err
+}
+
+// pollEvery is how often the pane checks the script for an edit.
+const pollEvery = 500 * time.Millisecond
+
+func runDemoShow(ctx context.Context, cmd *cli.Command) error {
+	if cmd.Args().Len() != 1 {
+		return ui.Exit(ui.ExitUsage, "demo show: name one <script.md>")
+	}
+
+	path, err := filepath.Abs(cmd.Args().First())
+	if err != nil {
+		return err
+	}
+
+	// closing the pane hangs the process up; Ctrl+C ends it too
+	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	defer stop()
+
+	ticker := time.NewTicker(pollEvery)
+	defer ticker.Stop()
+
+	w := cmd.Writer
+	screen := demo.Screen{
+		W: w,
+		Width: func() int {
+			if ui.IsTerminal(w) {
+				return ui.Width(w)
+			}
+
+			return 0
+		},
+		Now: time.Now,
+	}
+
+	return demo.Watch(ctx, path, screen, ticker.C)
 }

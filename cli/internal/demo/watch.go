@@ -1,0 +1,145 @@
+package demo
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/charmbracelet/glamour"
+	"github.com/charmbracelet/glamour/styles"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
+)
+
+// clearScreen homes the cursor and erases the visible screen only. Erasing the
+// scrollback too (ESC [3J) would lose the top of a script taller than the pane.
+const clearScreen = "\x1b[H\x1b[2J"
+
+// defaultWrap is the wrap width when the writer is not a terminal.
+const defaultWrap = 80
+
+// A Screen is where the script is drawn. Width is the terminal's width, 0
+// when w is not one, read on every tick so a resized pane rewraps.
+type Screen struct {
+	W     io.Writer
+	Width func() int
+	Now   func() time.Time
+}
+
+// stamp is what decides a redraw: the file as last seen, and the width.
+type stamp struct {
+	exists bool
+	mod    time.Time
+	size   int64
+	width  int
+}
+
+func stampOf(path string, width int) stamp {
+	fi, err := os.Stat(path)
+	if err != nil {
+		return stamp{width: width}
+	}
+
+	return stamp{exists: true, mod: fi.ModTime(), size: fi.Size(), width: width}
+}
+
+// Watch draws path, then draws it again on each tick where the file or the
+// pane's width changed, until ctx ends. Polling, unlike a watch on the path,
+// survives an editor that replaces the file. A missing or empty file shows
+// a waiting line, because the agent may rewrite it by delete-then-create.
+func Watch(ctx context.Context, path string, s Screen, ticks <-chan time.Time) error {
+	last := stampOf(path, s.Width())
+	if err := s.draw(path, last); err != nil {
+		return err
+	}
+
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticks:
+			now := stampOf(path, s.Width())
+			if now == last {
+				continue
+			}
+
+			last = now
+			if err := s.draw(path, now); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+func (s Screen) draw(path string, st stamp) error {
+	body := ""
+	if st.exists {
+		raw, err := os.ReadFile(path)
+		if err == nil {
+			body = string(raw)
+		}
+	}
+
+	r := lipgloss.NewRenderer(s.W)
+	faint := r.NewStyle().Faint(true)
+
+	var out strings.Builder
+	if st.width > 0 {
+		out.WriteString(clearScreen)
+	} else {
+		out.WriteString("\n")
+	}
+
+	if strings.TrimSpace(body) == "" {
+		out.WriteString(faint.Render("waiting for " + path))
+		out.WriteString("\n")
+	} else {
+		out.WriteString(render(r, body, st.width))
+		out.WriteString("\n\n")
+		out.WriteString(faint.Render("updated " + s.Now().Format("15:04:05") + " · Ctrl+C closes"))
+		out.WriteString("\n")
+	}
+
+	_, err := io.WriteString(s.W, out.String())
+	if err != nil {
+		return fmt.Errorf("demo show: %w", err)
+	}
+
+	return nil
+}
+
+// render lays the markdown out for the pane, or returns it as is when
+// glamour cannot, so a step is never lost to a styling failure.
+func render(r *lipgloss.Renderer, text string, width int) string {
+	wrap := defaultWrap
+	if width > 0 {
+		wrap = width
+	}
+
+	style := styles.NoTTYStyle
+	if r.ColorProfile() != termenv.Ascii {
+		style = styles.LightStyle
+		if r.HasDarkBackground() {
+			style = styles.DarkStyle
+		}
+	}
+
+	md, err := glamour.NewTermRenderer(
+		glamour.WithStandardStyle(style),
+		glamour.WithColorProfile(r.ColorProfile()),
+		glamour.WithWordWrap(wrap),
+	)
+	if err != nil {
+		return text
+	}
+
+	out, err := md.Render(text)
+	if err != nil {
+		return text
+	}
+
+	return strings.Trim(out, "\n")
+}

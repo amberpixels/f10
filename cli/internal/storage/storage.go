@@ -139,6 +139,13 @@ const (
 	DemoURL  = "report.url"
 )
 
+// DemoScript is a hands-on demo's click-through script, which the user and
+// the agent both read. DemoPane keeps the pane that shows it beside the agent.
+const (
+	DemoScript = "script.md"
+	DemoPane   = "script.pane"
+)
+
 // DemoReport is the local page, else the http(s) url in report.url, else "".
 // The page wins because it opens without a sign-in; a demo run deletes the
 // form it did not write. Only http(s) passes, since the OS opener takes it as is.

@@ -120,15 +120,11 @@ func runOpen(ctx context.Context, cmd *cli.Command) error {
 	// with no pane of its own to split, the reader opens as the manifest's popup
 	target := host.Here().Slot
 
-	pane, err := panes.OpenSidePane(ctx, agentctl.SidePane{
-		Plugin: Plugin, Entrypoint: Entrypoint, Target: target, Direction: "right", Env: env,
-	})
+	pane, err := agentctl.OpenBeside(ctx, panes, agentctl.SidePane{
+		Plugin: Plugin, Entrypoint: Entrypoint, Target: target, Env: env,
+	}, width())
 	if err != nil {
 		return ui.Exit(ui.ExitDeclined, "explain open: %v", err)
-	}
-
-	if target != "" && pane != "" {
-		resize(ctx, panes, target)
 	}
 
 	fmt.Fprintln(cmd.Writer, "reading beside the chat: Enter next, a question asks, q closes")
@@ -160,33 +156,12 @@ func runOpen(ctx context.Context, cmd *cli.Command) error {
 // F10_EXPLAIN_WIDTH overrides it.
 const DefaultWidth = 45
 
-// resize moves the border between the agent's pane and the reader from
-// Herdr's fixed half to the reader's width. It resizes the agent's pane,
-// because the reader's right edge may be an outer split when the agent's
-// pane had a neighbour there. A failed resize leaves the half.
-func resize(ctx context.Context, panes agentctl.SidePanes, agent string) {
-	width := DefaultWidth
+func width() int {
 	if n, err := strconv.Atoi(os.Getenv("F10_EXPLAIN_WIDTH")); err == nil && n >= 20 && n <= 80 {
-		width = n
+		return n
 	}
 
-	if width == 50 {
-		return
-	}
-
-	direction, amount := ResizeFor(width)
-	_ = panes.ResizePane(ctx, agent, direction, amount)
-}
-
-// ResizeFor is the move that takes a reader on the right from half the
-// split to width percent: the border moves right to narrow it.
-func ResizeFor(width int) (string, float64) {
-	amount := float64(50-width) / 100
-	if amount < 0 {
-		return "left", -amount
-	}
-
-	return "right", amount
+	return DefaultWidth
 }
 
 func runRead(ctx context.Context, cmd *cli.Command) error {
