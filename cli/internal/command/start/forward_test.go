@@ -343,8 +343,8 @@ func marked(t *testing.T) {
 }
 
 // A stalled agent whose hooks recorded its turn's end takes the text, and a
-// prompt the hooks saw submitted is not checked on screen: the only screen
-// read is the draft check's, styled, before the text goes out.
+// prompt the hooks saw submitted is not checked on screen. The only screen
+// read is the draft check's styled one, before the text goes out.
 func TestForwardTrustsTheHooksOverTheScreen(t *testing.T) {
 	fx := newForwardFixture(t)
 	fx.f.Script(testkit.WsList, fx.workspaces("idle"))
@@ -426,7 +426,7 @@ func TestForwardRefusesADialogItCannotSee(t *testing.T) {
 }
 
 // A draft the user typed in the agent's input box holds the text back, so
-// Enter never submits the two together; the refusal names the workspace.
+// Enter never submits the two together. The refusal names the workspace.
 func TestForwardHoldsBackForADraft(t *testing.T) {
 	fx := newForwardFixture(t)
 	fx.f.Script(testkit.WsList, fx.workspaces("idle"))

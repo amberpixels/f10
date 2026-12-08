@@ -4543,8 +4543,8 @@ func TestDriveFinishesWithNoOrigin(t *testing.T) {
 }
 
 // A draft in the agent's input box holds the answer back, never counted as a
-// failed attempt; the answer stays with the drive and goes out once the box
-// is clear, whether the draft was there at the check or typed just after it.
+// failed attempt. The answer stays with the drive until the box is clear,
+// whether the draft was there at the check or typed just after it.
 func TestDriveHoldsAnAnswerForADraft(t *testing.T) {
 	draft, empty := testkit.ScreenWith("❯ what about the tests"), testkit.ScreenWith("❯ ")
 

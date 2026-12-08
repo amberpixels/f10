@@ -66,7 +66,7 @@ type Task struct {
 	// a catchup's turn that rewrites the run still resumes ship there
 	Guard *Guard `yaml:"guard,omitempty"`
 	// Held is why the skill in flight is not sent yet, such as a draft in
-	// the agent's input box; "" once it goes out
+	// the agent's input box. It is "" once the prompt goes out
 	Held string `yaml:"held,omitempty"`
 }
 

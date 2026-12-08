@@ -70,8 +70,8 @@ func checkDraft(ctx context.Context, b agentctl.Backend, name string) error {
 
 // InputDraft is the text a person typed into Claude's input box on an ANSI
 // screen, "" for an empty box. Dimmed text is a suggestion or a placeholder,
-// and an inverse cell on blank or dimmed text is the cursor, so neither
-// counts. A screen with no box reads false.
+// and the cursor is no text either, so neither counts. A screen with no box
+// reads false.
 func InputDraft(screen string) (string, bool) {
 	lines := strings.Split(strings.ReplaceAll(screen, "\r", ""), "\n")
 
@@ -117,7 +117,7 @@ func (s *sgr) apply(params string) {
 		case "27":
 			s.inverse = false
 		case "38", "48", "58":
-			// a colour's own arguments are not styles
+			// a color's own arguments are not styles
 			if i+1 < len(ps) && ps[i+1] == "5" {
 				i += 2
 			} else if i+1 < len(ps) && ps[i+1] == "2" {
@@ -127,9 +127,9 @@ func (s *sgr) apply(params string) {
 	}
 }
 
-// typedText is a line with its escapes, dimmed runs and cursor cells dropped.
-// The cursor is an inverse cell: on a blank, on dimmed text, or plain just
-// before a dimmed run, where it sits on a suggestion's first letter.
+// typedText is a line without its escapes, dimmed runs and cursor cells.
+// The cursor is an inverse cell. It may sit on a blank, on dimmed text, or
+// just before a dimmed run, which is a suggestion's first letter.
 func typedText(line string) string {
 	var (
 		out    strings.Builder
@@ -168,8 +168,8 @@ func stripANSI(line string) string {
 	return out.String()
 }
 
-// walkANSI calls csi for each CSI sequence (its parameters and final byte)
-// and text for each printed rune; other escapes (OSC, two-byte) are skipped.
+// walkANSI calls csi with each CSI sequence's parameters and final byte, and
+// text with each printed rune. Other escapes, OSC and two-byte, are skipped.
 func walkANSI(s string, csi func(params string, final byte), text func(rune)) {
 	for i := 0; i < len(s); {
 		if s[i] != 0x1b {

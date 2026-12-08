@@ -24,8 +24,8 @@ func screen(t *testing.T, name string) string {
 	return string(b)
 }
 
-// spliced edits a real capture, once, for a box the scratch session could
-// not draw: no prompt suggestion appeared, and an unfocused pane draws no cursor.
+// spliced edits a real capture once, for a box the scratch session could not
+// draw. No prompt suggestion appeared, and an unfocused pane draws no cursor.
 func spliced(t *testing.T, name, old, repl string) string {
 	t.Helper()
 

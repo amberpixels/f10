@@ -94,7 +94,7 @@ type WatchInput struct {
 	Catchup bool
 	Prompt  func(ctx context.Context, task WatchedTask, text string) error
 	// DraftCheck refuses with launch.ErrDraftPending while the task's agent
-	// holds a draft in its input box; nil checks nothing
+	// holds a draft in its input box. Nil checks nothing
 	DraftCheck func(ctx context.Context, task WatchedTask) error
 	// Engine integrates a catchup; storage names the task's review series
 	// for a catchup merge's trailers
@@ -732,7 +732,7 @@ func (in WatchInput) integrate(
 }
 
 // draftHeld is a catchup a draft in the agent's input box holds back, told
-// once per base move; the next pass tries again.
+// once per base move. The next pass tries again.
 func draftHeld(task WatchedTask, aim string, err error) *watchReport {
 	return &watchReport{
 		Kind: watchCatchup,

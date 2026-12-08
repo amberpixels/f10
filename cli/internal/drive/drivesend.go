@@ -182,7 +182,7 @@ func (in *DriveInput) prompt(
 }
 
 // hold keeps a prompt the agent's input box held back for the next poll,
-// telling it once per reason; a hold is never a failed attempt.
+// telling it once per reason. A hold is never a failed attempt.
 func (in *DriveInput) hold(r *DriveRun, skill string, err error) {
 	note := launch.DraftNote(err)
 	if note != r.held {

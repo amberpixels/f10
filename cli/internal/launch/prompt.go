@@ -15,8 +15,8 @@ import (
 
 // PromptAgentAs prompts the task's agent in the worktree at path, falling
 // back to the bare name an agent started before the path hash still answers
-// to, and names the agent that took the text. A draft in the agent's input
-// box holds the prompt back with a DraftError, since Enter would submit both.
+// to, and names the agent that took the text. A draft in the input box holds
+// the prompt back with a DraftError, since Enter would submit both.
 func PromptAgentAs(ctx context.Context, path, id, suffix, text string) (string, error) {
 	agent := agents.Agents(path)
 	name := agentctl.AgentName(id, suffix, path)

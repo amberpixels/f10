@@ -659,8 +659,8 @@ func TestWatchTellsALeftPROncePerHead(t *testing.T) {
 	}
 }
 
-// A draft in the agent's input box holds a catchup back before git moves:
-// no mark, no integration, no prompt, and the wait told once.
+// A draft in the agent's input box holds a catchup back before git moves.
+// Nothing is marked, integrated or prompted, and the wait is told once.
 func TestWatchHoldsACatchupForADraft(t *testing.T) {
 	fx := finishtest.NewJanitorFixture(t)
 	scriptTarget(fx)

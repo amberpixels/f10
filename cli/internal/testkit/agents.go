@@ -23,8 +23,8 @@ type MemAgents struct {
 	Reads   int               // Screen calls
 	Enters  []string          // agents SendEnter pressed Enter in
 	Homes   map[string]string // each started agent's workspace id
-	// ANSI is what ScreenANSI answers under UseDraftAgents, like Screens,
-	// and ANSIErr its failure
+	// ANSI is what ScreenANSI answers under UseDraftAgents, in turn like
+	// Screens. ANSIErr is its failure
 	ANSI    []string
 	ANSIErr error
 }
