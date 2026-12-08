@@ -11,7 +11,7 @@ To show what a shape would look like, put a few lines inline in chat, no more.
    Settle that problem first, before any solution.
    If you agree on the problem and end on a different solution to it, the brainstorm succeeded.
 2. **Look before theorising.**
-   Make a few targeted `Read` and `Grep` calls, all in one message, and check:
+   Make a few targeted `Read` and `Grep` calls and check:
    - whether the codebase already does this
    - whether a dependency already does it
    - whether it takes only a handful of lines with what is already imported
@@ -25,7 +25,6 @@ To show what a shape would look like, put a few lines inline in chat, no more.
    Do not agree early.
 4. **Answer the user's last point before adding your own.**
    From the second turn on, open each turn by answering the specific thing the user just said, because a reply that skips it leaves the user to say it again.
-   Answer it, do not restate it (`conventions/voice.md`).
    Outside the options of point 6, add at most one new idea per turn, because a second idea arrives before the first is answered.
    If your last two turns only refined the same shape, raise the strongest objection to it or an option not yet weighed, because a discussion that only refines stops finding anything.
    If the user has not taken up your last two new ideas, go back to their thread instead of adding a third.
