@@ -12,8 +12,11 @@
 
 set -uo pipefail
 
-state_dir="${F10_STATE_DIR:-$HOME/.claude/f10/state}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# the edition, the plugin manifest's name, names the state dir
+ed="$(sed -n 's/^[^"]*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+  "$root/.claude-plugin/plugin.json" 2>/dev/null | head -n 1)"
+state_dir="${F10_STATE_DIR:-$HOME/.claude/${ed:-f10}/state}"
 
 json=""
 json_get() { # json_get <key>, jq where it exists, sed otherwise

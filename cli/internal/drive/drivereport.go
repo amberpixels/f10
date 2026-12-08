@@ -136,7 +136,7 @@ func (in *DriveInput) reproLines(ctx context.Context, runs []*DriveRun) []string
 
 		id := r.Task.Ref.ID
 
-		events, err := ledger.ReadEvents(ctx, ledger.Path(), ledger.Filter{
+		events, err := ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{
 			Task: id, Kind: ledger.RegressionFound, Checkout: checkout,
 		})
 		if err != nil || len(events) == 0 {

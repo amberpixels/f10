@@ -51,7 +51,7 @@ func ReadBare(ctx context.Context, warn io.Writer, dir string, scoped bool, sid 
 	// launches come first, as the session run's task would hide them
 	if !all && !scoped {
 		if t, err := target.At(ctx, dir, false, "status"); err == nil {
-			if rd, err = NewStatusReader(t, now); err != nil {
+			if rd, err = NewStatusReader(ctx, t, now); err != nil {
 				return Report{}, err
 			}
 
@@ -62,7 +62,7 @@ func ReadBare(ctx context.Context, warn io.Writer, dir string, scoped bool, sid 
 				}
 			}
 
-			if id := cmp.Or(sessionTaskID(sid), here); id != "" {
+			if id := cmp.Or(sessionTaskID(ctx, sid), here); id != "" {
 				if rep, err := rd.ReadTask(ctx, warn, id, true); rep.Kind != "" {
 					return rep, err
 				}
@@ -77,7 +77,7 @@ func ReadBare(ctx context.Context, warn io.Writer, dir string, scoped bool, sid 
 
 	switch {
 	case sid != "" && !all:
-		r, err := state.Load(state.Path(state.Dir(), sid))
+		r, err := state.Load(state.Path(state.Dir(ctx), sid))
 		if errors.Is(err, os.ErrNotExist) {
 			return lineReport("no %s run in this session", edition.From(ctx).CLI()), nil
 		}
@@ -88,7 +88,7 @@ func ReadBare(ctx context.Context, warn io.Writer, dir string, scoped bool, sid 
 
 		runs = []*state.Run{r}
 	default:
-		live, err := liveRuns(rd, now)
+		live, err := liveRuns(ctx, rd, now)
 		if err != nil {
 			return Report{}, err
 		}
@@ -117,21 +117,21 @@ func ReadBare(ctx context.Context, warn io.Writer, dir string, scoped bool, sid 
 }
 
 // liveRuns is the reader's runs, else a fresh read of the state dir.
-func liveRuns(rd *statusReader, now time.Time) ([]*state.Run, error) {
+func liveRuns(ctx context.Context, rd *statusReader, now time.Time) ([]*state.Run, error) {
 	if rd != nil {
 		return rd.live, nil
 	}
 
-	return state.List(state.Dir(), now, state.TTL())
+	return state.List(state.Dir(ctx), now, state.TTL())
 }
 
 // sessionTaskID is the task the session's run names, "" for none.
-func sessionTaskID(sid string) string {
+func sessionTaskID(ctx context.Context, sid string) string {
 	if sid == "" {
 		return ""
 	}
 
-	if r, err := state.Load(state.Path(state.Dir(), sid)); err == nil {
+	if r, err := state.Load(state.Path(state.Dir(ctx), sid)); err == nil {
 		return r.Task
 	}
 

@@ -12,7 +12,7 @@ Seven verbs act.
 
 The plugin requires the binary and ships it as `bin/f10`, a shim that runs the build matching `plugin.json`'s version.
 The skills and the binary are one contract: the skill text describes the flags the binary takes.
-The shim resolves the binary in this order, caching under `~/.claude/f10/bin/`:
+The shim resolves the binary in this order, caching under `~/.claude/f10/bin/` (`~/.claude/<edition>/bin/` for another edition):
 
 1. **Cache:** this checkout's own build (`f10-<version>-<checkout key>`), else the release binary (`f10-<version>`).
 2. **Download:** the `cli/v<version>` release asset for this OS and CPU (darwin or linux, amd64 or arm64), fetched with `curl` from this repo's public release with no auth, checked against the release's `checksums.txt`. A checksum mismatch fails; it never falls through to a build.
@@ -57,6 +57,25 @@ The daemon is one per machine and serves every edition, so it never takes its fi
 - A batch records the edition it started under in its record (`edition:`), and a resumed batch keeps it, whichever client resumes it.
 - The watcher reads a task's edition from the run state its session wrote.
 - A call with no header, such as a remote device's, takes the edition the service was installed with (`f10 remote install` passes `--edition`).
+
+Per-user state is named for the edition, so two editions on one machine never read each other's sessions, asks or history:
+
+| what | `f10` | edition `acme` |
+|---|---|---|
+| run state | `~/.claude/f10/state` | `~/.claude/acme/state` |
+| inbox | `~/.claude/f10/inbox` | `~/.claude/acme/inbox` |
+| binary cache | `~/.claude/f10/bin` | `~/.claude/acme/bin` |
+| status-line link | `~/.claude/f10/statusline` | `~/.claude/acme/statusline` |
+| ledger | `~/.f10/f10.db` | `~/.f10/acme.db` |
+
+These stay shared by every edition:
+
+- the repo's `.f10/` and every out-of-tree storage root under `~/.f10/<project>/`, because they are the project's files
+- the daemon's run dir, with its socket, pid file, locks and logs, because there is one daemon per machine
+- your own files in `~/.f10`, such as `inbox.md` and `atlas.md`
+
+`F10_STATE_DIR`, `F10_INBOX_DIR`, `F10_LEDGER` and `F10_BIN_DIR` still override these paths, for every edition at once.
+The daemon serves every edition, so its watcher reads the state dir of each edition it finds under `~/.claude/`.
 
 ## Commands
 
@@ -200,7 +219,7 @@ It changes nothing, so it is always safe to run; `-C` points it at another check
 | `version` | the plugin's `plugin.json` version against `f10 --version`; an unstamped dev build is not compared | run the plugin's `bin/f10` in place of the `f10` earlier on PATH, or `claude plugin update f10@<marketplace>` when the plugin is the one behind |
 | `scripts` | every file in the plugin's `bin/`, the `f10` shim included: executable, and inside a Claude Code session resolved from that `bin/` on PATH | `claude plugin update`, or restart the session; for a shadowed `f10`, remove the copy PATH reaches first |
 | `hooks` | the plugin enabled in `settings.json` (a plugin loaded on the session's PATH counts as enabled) and its `hooks/hooks.json`; "registered but needs a restart" when the install changed after this session started (the `<session>.started` marker the SessionStart hook writes), or, outside a session, after the last session start anywhere | `claude plugin enable`, or restart Claude Code |
-| `statusline` | `statusLine` in `settings.json` runs `~/.claude/f10/statusline`, and the link resolves; scoped to the status-line segment | add the segment from [the status line](statusline.md), or start a session to relink it |
+| `statusline` | `statusLine` in `settings.json` runs `~/.claude/f10/statusline` (the edition's own link for another edition), and the link resolves; scoped to the status-line segment | add the segment from [the status line](statusline.md), or start a session to relink it |
 | `herdr` | `herdr` on PATH, with the `herdr --version` output (a fork build reads `-fork.<date>`) and whether the `amberpixels.f10` herdr plugin is linked, both information only; scoped to `start`, `forward` and `finish` | install Herdr |
 | `remote` | the tailnet listener's setting, this machine's Tailscale address, the address and web client URL the running daemon bound (asked of a running daemon, never starting one), whether it serves HTTPS, the MCP endpoint when `--mcp` turned it on, and the service file with the program it runs; `not needed here` while the listener is off and no service is installed; scoped to `remote` | `tailscale up`, `f10 daemon logs`, enabling HTTPS certificates in the tailnet's admin console, or `f10 remote install` again when the service's program is gone |
 | `host` | the `gh` or `glab` the remote routes to, installed and `auth status` green for the host; `not needed here` without a remote | `<cli> auth login --hostname <host>` |
@@ -1534,7 +1553,7 @@ So a batch's tools are `start`, `resume`, `list_batches` and `stop_batch`.
 A driven agent's ask (`f10-state.sh ask`, `modes/driven.md`), and a batch's own finish question, wait in one per-user inbox until the first answer from any way in.
 `f10 asks` and `/f10:asks` were its names until v0.67; `f10 asks` still runs, hidden, for one release.
 
-- **Where.** `~/.claude/f10/inbox/` (`F10_INBOX_DIR` overrides), beside the run state and outside every project: one YAML file per open ask, `<root hash>-<TASK>.yaml`, naming its task, url, storage root, main checkout, worktree, herdr pane, batch number (none for an agent no batch holds), skill, the ask's text, its context and its parsed questions. The context is the background given as `f10-state.sh ask`'s second argument, plus any prose before question 1. A project is its storage root, shared by every worktree of a repo, and the root hash at the front of the file name names it. The first answer moves it to `answered/` with the answer, the way in (`pane`, `asks`, `skill`, `drive` for `--answer` on a start or a resume, `cancelled`) and the time, through a rename only one caller wins; a later one is told who answered and when. At each session start, answered asks older than a week are pruned, and so is an open ask whose worktree is gone.
+- **Where.** `~/.claude/f10/inbox/`, or `~/.claude/<edition>/inbox/` for another edition (`F10_INBOX_DIR` overrides), beside the run state and outside every project: one YAML file per open ask, `<root hash>-<TASK>.yaml`, naming its task, url, storage root, main checkout, worktree, herdr pane, batch number (none for an agent no batch holds), skill, the ask's text, its context and its parsed questions. The context is the background given as `f10-state.sh ask`'s second argument, plus any prose before question 1. A project is its storage root, shared by every worktree of a repo, and the root hash at the front of the file name names it. The first answer moves it to `answered/` with the answer, the way in (`pane`, `asks`, `skill`, `drive` for `--answer` on a start or a resume, `cancelled`) and the time, through a rename only one caller wins; a later one is told who answered and when. At each session start, answered asks older than a week are pruned, and so is an open ask whose worktree is gone.
 - **Raised.** `f10-state.sh ask` records the ask in the run state. The `Stop` hook raises it when the agent's turn ends. The raise writes the inbox entry and sends the notification. Inside Herdr, it also shows the pane blocked. The raise waits for the turn's end because the agent prints the banner as its last message, so the user is never told before the question is on screen. A reply typed in the pane before that raise still answers the ask, because the prompt hook puts the ask in the inbox first, without notifying. The batch that sees the ask adds its number. The same text is one ask, so the user is told once.
 - **Shown.** `f10-state.sh ask` prints the ask as a banner, and the asking agent prints it verbatim as its last message (`modes/driven.md`). It warns on stderr when a question lists its choices in its text, as "Options: 1) ... 2) ...", instead of in brackets. It still records the ask. `f10 inbox list` draws the same banner. The banner is plain text wrapped at 76 columns, so a code fence shows it as drawn. It draws an ask the way the inbox walk does. A header names the task, the step and the time asked. The context follows, one sentence per line. Each question comes next, with its options lettered and the default marked. A footer says what to type in the asking agent's pane. A reply typed there that picks options is stored as the options it names. The agent is then told those options as context on that prompt. A lone question takes a letter, a number or an option's text (`b`, `2`, `merge now`). Several questions take a numbered reply (`1. a 2. b`). In it, a free-text question takes its words, and a question with options that the reply leaves out takes its default. One letter per question (`b a`) works too, but only when every question has options. Any other reply is stored as typed. Inside Herdr, the `Stop` hook's raise reports the agent's pane blocked (`herdr pane report-agent --source f10:inbox`). The first answer from any way in releases the pane (`herdr pane release-agent`), which hands it back to Herdr's own detection.
 - **Told.** The status line shows the task id of the session project's first open ask and a count of the rest, after the F10 keycap: ` 󱊴 󰚇 FT-12 +2` (`docs/statusline.md`). The first ask is in file name order, and the segment shows with or without a run. The id links to its ask's file, and `+N` links to the inbox directory. So Ctrl+click opens the question without entering any conversation. Outside git it shows every project's. No session is told an ask in its conversation. The `SessionStart` hook (`f10 inbox hook`) only prunes the inbox and records the session's project for the status line. The desktop notification stays global, because it never enters an agent's context. And `notify` runs per new ask: `~/.f10/inbox.md` frontmatter, `notify: ntfy publish f10 "{task} asks: {question}" {url}`, run through `sh -c` for up to 10s, with `{task}`, `{question}` (the first question) and `{url}` standing for the shell variables `${F10_ASK_TASK}`, `${F10_ASK_QUESTION}` and `${F10_ASK_URL}`, so an agent's text is never run as shell; quote them as any variable; `notify: off` runs nothing, and absent it is a desktop notification (`osascript` on macOS, `notify-send` on Linux when installed).

@@ -46,7 +46,7 @@ func TestHistoryNamesARecurringFinding(t *testing.T) {
 		events = append(events, e)
 	}
 
-	l, err := ledger.Open(ctx, ledger.Path(), time.Second, false)
+	l, err := ledger.Open(ctx, ledger.Path(ctx), time.Second, false)
 	if err != nil {
 		t.Fatal(err)
 	}

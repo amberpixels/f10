@@ -7,6 +7,7 @@ package state
 import (
 	"bufio"
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/transcript"
 )
@@ -89,8 +91,12 @@ type Run struct {
 	Updated time.Time `json:"updated"`
 }
 
-// Dir is where state files live: F10_STATE_DIR, else the default.
-func Dir() string {
+// Dir is where the state files of ctx's edition live.
+func Dir(ctx context.Context) string { return DirOf(edition.From(ctx)) }
+
+// DirOf is where e's state files live: F10_STATE_DIR for every edition, else
+// ~/.claude/<edition>/state.
+func DirOf(e edition.Edition) string {
 	if d := os.Getenv(dirEnv); d != "" {
 		return d
 	}
@@ -100,7 +106,43 @@ func Dir() string {
 		return ""
 	}
 
-	return filepath.Join(home, ".claude", "f10", "state")
+	return filepath.Join(e.StateHome(home), "state")
+}
+
+// An EditionDir is one edition's state dir.
+type EditionDir struct {
+	Dir     string
+	Edition edition.Edition
+}
+
+// Dirs is the state dir of every edition on the machine, for the daemon,
+// which watches sessions of each: every ~/.claude/<name>/state whose name is
+// an edition's, the default's always. F10_STATE_DIR is the one dir of all.
+func Dirs() []EditionDir {
+	if d := os.Getenv(dirEnv); d != "" {
+		return []EditionDir{{Dir: d, Edition: edition.Default}}
+	}
+
+	out := []EditionDir{{Dir: DirOf(edition.Default), Edition: edition.Default}}
+
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return out
+	}
+
+	entries, _ := os.ReadDir(filepath.Join(home, ".claude"))
+	for _, en := range entries {
+		e, err := edition.Parse(en.Name())
+		if err != nil || e.IsDefault() || !en.IsDir() {
+			continue
+		}
+
+		if fi, err := os.Stat(DirOf(e)); err == nil && fi.IsDir() {
+			out = append(out, EditionDir{Dir: DirOf(e), Edition: e})
+		}
+	}
+
+	return out
 }
 
 // TTL is how long a run counts as live, from F10_STATE_TTL.

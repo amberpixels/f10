@@ -41,7 +41,7 @@ func (eventService) WatchEvents(
 		}
 	}
 
-	tail := ledger.OpenTail(ledger.Path())
+	tail := ledger.OpenTail(ledger.Path(ctx))
 	defer tail.Close()
 
 	after := m.GetAfter()

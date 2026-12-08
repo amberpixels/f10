@@ -176,9 +176,9 @@ func inputs(
 	if !remote {
 		in.Local = &lookaround.LocalInputs{
 			Main:       main,
-			StateDir:   state.Dir(),
+			StateDir:   state.Dir(ctx),
 			TTL:        state.TTL(),
-			LedgerPath: ledger.Path(),
+			LedgerPath: ledger.Path(ctx),
 			ProjectID:  place.Project,
 			Agents:     agents.ReachableAgents(main),
 			SharedRoot: t.Layout.StorageRoot,

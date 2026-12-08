@@ -71,7 +71,7 @@ func TestAuditMapListsTheCostlyArea(t *testing.T) {
 		add(task, ledger.ReviewRoundOpened, &ledger.ReviewRoundOpenedPayload{Round: "1"})
 	}
 
-	l, err := ledger.Open(ctx, ledger.Path(), time.Second, false)
+	l, err := ledger.Open(ctx, ledger.Path(ctx), time.Second, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +127,7 @@ func TestAuditMapWithNoLedger(t *testing.T) {
 		&ledger.RegressionFoundPayload{OriginTask: "XX-0", Repro: "full"})
 	e.ID, e.Project = "e1", ledger.Where(ctx, repo).Project
 
-	l, err := ledger.Open(ctx, ledger.Path(), time.Second, false)
+	l, err := ledger.Open(ctx, ledger.Path(ctx), time.Second, false)
 	if err != nil {
 		t.Fatal(err)
 	}

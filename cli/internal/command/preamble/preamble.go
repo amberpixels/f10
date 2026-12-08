@@ -66,11 +66,11 @@ func run(ctx context.Context, cmd *cli.Command) error {
 	handedOver := true
 
 	if args == "" {
-		args, handedOver = state.ReadArgs(state.Dir(), sid, skill, now)
+		args, handedOver = state.ReadArgs(state.Dir(ctx), sid, skill, now)
 	}
 
 	env := preamble.Env{
-		Root: root, Self: self, Cwd: cwd, StateDir: state.Dir(), Session: sid,
+		Root: root, Self: self, Cwd: cwd, StateDir: state.Dir(ctx), Session: sid,
 		Skill: skill, Args: args, Now: now, Run: execRun, NoHandover: !handedOver,
 	}
 

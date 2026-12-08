@@ -76,7 +76,7 @@ func runCatchupBase(ctx context.Context, cmd *cli.Command) error {
 	in.Dir = t.Layout.CheckoutRoot
 	in.Main = cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
 	in.Guard = guard
-	in.ShipStopped = ShipStopped()
+	in.ShipStopped = ShipStopped(ctx)
 
 	if !cmd.Bool("no-fetch") {
 		if err := gitx.Fetch(ctx, in.Main); err != nil {
@@ -94,13 +94,13 @@ func runCatchupBase(ctx context.Context, cmd *cli.Command) error {
 
 // ShipStopped reads this session's ship status; no session or no run file
 // is a ship that never stopped.
-func ShipStopped() bool {
+func ShipStopped(ctx context.Context) bool {
 	session := state.Session()
 	if session == "" {
 		return false
 	}
 
-	r, err := state.Load(state.Path(state.Dir(), session))
+	r, err := state.Load(state.Path(state.Dir(ctx), session))
 	if err != nil || r == nil {
 		return false
 	}

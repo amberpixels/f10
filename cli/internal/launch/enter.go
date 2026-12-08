@@ -134,7 +134,7 @@ func PromptChecked(ctx context.Context, path, id, suffix, text string) (string, 
 func WatchEnter(ctx context.Context, b agentctl.Backend, root, name, text string, sent time.Time) string {
 	since := sent.Truncate(time.Second) // marks keep whole seconds
 	marked := func() bool {
-		p, ok := state.LastPrompt(promptMarks(), root)
+		p, ok := state.LastPrompt(promptMarks(ctx), root)
 
 		return ok && !p.At.Before(since)
 	}

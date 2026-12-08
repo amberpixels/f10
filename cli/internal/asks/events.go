@@ -7,17 +7,18 @@ import (
 
 	agentsv1 "github.com/amberpixels/f10/cli/gen/agents/v1"
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 )
 
 // recordRaised and recordAnswered put the inbox's changes in the ledger,
 // which the API streams as events. A failed record never fails the ask.
-func recordRaised(a Ask) {
-	record(a, ledger.AskRaised, &ledger.AskRaisedPayload{Ask: Message(a)})
+func recordRaised(ed edition.Edition, a Ask) {
+	record(ed, a, ledger.AskRaised, &ledger.AskRaisedPayload{Ask: Message(a)})
 }
 
-func recordAnswered(a Ask) {
-	record(a, ledger.AskAnswered, &ledger.AskAnsweredPayload{
+func recordAnswered(ed edition.Edition, a Ask) {
+	record(ed, a, ledger.AskAnswered, &ledger.AskAnsweredPayload{
 		Id:         a.Key(),
 		Answer:     a.Answer,
 		AnsweredBy: Source(a.By),
@@ -61,7 +62,7 @@ func Message(a Ask) *agentsv1.Ask {
 	return out
 }
 
-func record(a Ask, kind string, payload any) {
+func record(ed edition.Edition, a Ask, kind string, payload any) {
 	e, err := ledger.NewEvent(kind, payload)
 	if err != nil {
 		return
@@ -71,7 +72,7 @@ func record(a Ask, kind string, payload any) {
 	// hooks that must stay fast; the labels carry the project's name
 	e.Task, e.Source = a.Task, ledger.Observed
 
-	ledger.Record(e)
+	ledger.RecordAs(ed, e)
 }
 
 // Source is the way in an answer came by, as agents.v1 names it.

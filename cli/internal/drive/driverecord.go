@@ -158,6 +158,11 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 	// edition, whichever client resumed it
 	edition.SetProcess(in.edition())
 
+	// and reads and writes that edition's sessions and asks
+	if in.Dirs != nil {
+		in.StateDir, in.InboxDir = in.Dirs(in.edition())
+	}
+
 	// the drive keeps the cap it started with, unless this run passes one
 	in.Parallel = cmp.Or(in.Args.Parallel, in.Rec.Parallel, in.DefaultParallel)
 	if in.Rec.Parallel != in.Parallel {

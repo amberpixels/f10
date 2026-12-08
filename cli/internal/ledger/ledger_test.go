@@ -123,7 +123,7 @@ func TestParallelWritersLoseNothing(t *testing.T) {
 	for w := range writers {
 		wg.Go(func() {
 			for i := range each {
-				Record(Event{
+				Record(t.Context(), Event{
 					Session: fmt.Sprintf("w%d", w), Kind: Committed, Source: Observed,
 					Payload: rawPayload(t, fmt.Sprintf(`{"i":%d}`, i)),
 				})
@@ -154,7 +154,7 @@ func TestUnwritableDatabaseSpoolsAndTheNextOpenReplays(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	Record(Event{Session: "s1", Kind: RunStarted, Source: Observed},
+	Record(t.Context(), Event{Session: "s1", Kind: RunStarted, Source: Observed},
 		Event{Session: "s1", Kind: StateSet, Source: Claimed})
 
 	raw, err := os.ReadFile(spoolPath(path))
@@ -528,7 +528,7 @@ func TestGatedRowWaitsForItsRunStart(t *testing.T) {
 		t.Fatalf("a commit landed before its run start: %+v", got)
 	}
 
-	Record(Event{Kind: RunStarted, Session: "s1", Source: Observed})
+	Record(t.Context(), Event{Kind: RunStarted, Session: "s1", Source: Observed})
 
 	if err := Sync(context.Background()); err != nil {
 		t.Fatal(err)

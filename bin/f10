@@ -4,7 +4,7 @@
 # The skills describe the binary's flags, so the plugin and the binary must be one release. This
 # shim reads the version from plugin.json and resolves, in order:
 #   1. the cache: this checkout's own build, f10-<version>-<root key>, else the release binary,
-#      f10-<version>, both under ~/.claude/f10/bin
+#      f10-<version>, both under ~/.claude/<edition>/bin
 #   2. the cli/v<version> release asset for this OS and CPU, fetched with curl from the public
 #      release (no auth), checked against the release's checksums.txt
 #   3. `go build` of this plugin's cli/ with the version stamped in, also the dev path
@@ -35,7 +35,6 @@
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cache="${F10_BIN_DIR:-$HOME/.claude/f10/bin}"
 repo="${F10_RELEASE_REPO:-amberpixels/f10}"
 
 version="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
@@ -54,6 +53,9 @@ if [ -z "$edition" ]; then
   exit 1
 fi
 export F10_EDITION="$edition"
+
+# each edition caches its own binaries, beside its own run state
+cache="${F10_BIN_DIR:-$HOME/.claude/$edition/bin}"
 
 release="$cache/f10-$version"
 build="$cache/f10-$version-$(printf '%s' "$root" | cksum | awk '{ print $1 }')"

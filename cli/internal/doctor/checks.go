@@ -342,18 +342,19 @@ func stateDir(env *Env) string {
 		return d
 	}
 
-	return filepath.Join(env.Home, ".claude", "f10", "state")
+	return filepath.Join(edition.Process().StateHome(env.Home), "state")
 }
 
 func statuslineLink(env *Env) string {
-	return filepath.Join(env.Home, ".claude", "f10", "statusline")
+	return filepath.Join(edition.Process().StateHome(env.Home), "statusline")
 }
 
 func checkStatusline(env *Env, set settings) Result {
 	r := Result{Name: CheckStatusline, Scope: statuslineScope}
 	link := statuslineLink(env)
 
-	if !strings.Contains(set.StatusLine, "f10/statusline") && !strings.Contains(set.StatusLine, stateScript) {
+	own := edition.Process().Name() + "/statusline"
+	if !strings.Contains(set.StatusLine, own) && !strings.Contains(set.StatusLine, stateScript) {
 		r.Status = StatusProblem
 		r.Detail = "statusLine does not run " + link
 		r.Remedy = "add the " + edition.CLI() + " segment from docs/statusline.md to statusLine in " + set.User

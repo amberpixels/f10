@@ -35,9 +35,9 @@ func TestUserDirsStayInTheTestRoot(t *testing.T) {
 
 	for name, path := range map[string]string{
 		"home":            home,
-		"state dir":       state.Dir(),
-		"asks dir":        asks.Dir(),
-		"ledger":          ledger.Path(),
+		"state dir":       state.Dir(t.Context()),
+		"asks dir":        asks.Dir(t.Context()),
+		"ledger":          ledger.Path(t.Context()),
 		"user f10 dir":    userDir,
 		"claude settings": runplan.ClaudeSettingsPath(),
 	} {

@@ -28,7 +28,7 @@ func TestStandupReadsTheLedger(t *testing.T) {
 	)
 	e.ID, e.Project, e.Checkout, e.Branch = "e1", place.Project, place.Checkout, "XY-5/plan"
 
-	l, err := ledger.Open(ctx, ledger.Path(), time.Second, false)
+	l, err := ledger.Open(ctx, ledger.Path(ctx), time.Second, false)
 	if err != nil {
 		t.Fatal(err)
 	}

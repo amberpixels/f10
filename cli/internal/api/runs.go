@@ -752,7 +752,7 @@ func (s *runService) Forward(
 		Task:     r.Head(),
 		Suffix:   suffix,
 		Text:     text,
-		StateDir: state.Dir(),
+		StateDir: state.Dir(ctx),
 		Ttl:      state.TTL(),
 		Now:      time.Now(),
 	}
@@ -947,7 +947,13 @@ func stopBatch(
 		return nil, o.Wrap(err)
 	}
 
-	drive.CloseDriveAsks(ctx, &o.Stdout, asks.Dir(), root, n, now)
+	// the batch's asks are in its own edition's inbox, whoever stops it
+	inbox := asks.Dir(ctx)
+	if rec, err := drivestore.Read(root, n); err == nil {
+		inbox = asks.DirOf(edition.Of(rec.Edition))
+	}
+
+	drive.CloseDriveAsks(ctx, &o.Stdout, inbox, root, n, now)
 
 	return printedOf(o), nil
 }
@@ -1022,7 +1028,7 @@ func (s *runService) statusReport(
 		return statusview.ReadBare(ctx, warn, t.Dir, true, "", false)
 	}
 
-	rd, err := statusview.NewStatusReader(t, time.Now())
+	rd, err := statusview.NewStatusReader(ctx, t, time.Now())
 	if err != nil {
 		return statusview.Report{}, err
 	}
@@ -1041,7 +1047,8 @@ func (s *runService) afterStart(
 	task string,
 ) {
 	if sid := c.GetSession(); sid != "" {
-		if err := state.AppendLaunch(state.Dir(), sid, state.Launch{Kind: state.LaunchStart, Value: task}); err != nil {
+		started := state.Launch{Kind: state.LaunchStart, Value: task}
+		if err := state.AppendLaunch(state.Dir(ctx), sid, started); err != nil {
 			ui.Warnf(warn, "recording the launch: %v", err)
 		}
 	}

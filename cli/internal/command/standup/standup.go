@@ -129,7 +129,7 @@ func runStandup(ctx context.Context, cmd *cli.Command) error {
 	rep := standup.Merge(start, period, reports)
 	standup.SetDays(&rep, time.Local)
 
-	if fsx.Exists(ledger.Path()) {
+	if fsx.Exists(ledger.Path(ctx)) {
 		rep.Ledger = &standup.LedgerNote{Scope: standup.LedgerScope, Contributed: standup.Contributed(rep)}
 	}
 

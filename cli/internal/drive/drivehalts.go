@@ -114,7 +114,7 @@ func RecordAt(ctx context.Context, dir string, e ledger.Event) {
 	place := ledger.Where(ctx, dir)
 	e.Project, e.ProjectLocal, e.Checkout, e.Branch = place.Project, place.ProjectLocal, place.Checkout, place.Branch
 
-	ledger.Record(e)
+	ledger.Record(ctx, e)
 }
 
 // baseHead is the base branch's head, "none" for no branch, or why git

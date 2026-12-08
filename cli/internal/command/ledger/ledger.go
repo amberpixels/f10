@@ -70,7 +70,7 @@ func runLedgerDump(ctx context.Context, cmd *cli.Command) error {
 		f.Project = ledger.Where(ctx, cwd).Project
 	}
 
-	events, err := ledger.ReadEvents(ctx, ledger.Path(), f)
+	events, err := ledger.ReadEvents(ctx, ledger.Path(ctx), f)
 	if err != nil {
 		return err
 	}

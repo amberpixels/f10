@@ -23,7 +23,7 @@ func TestTailEndKindsAndOrphans(t *testing.T) {
 		// Record fills ids on its own copy, so the test names them
 		e := MustEvent(kind, payload)
 		e.ID, e.Project = ulid.Make().String(), project
-		Record(e)
+		Record(t.Context(), e)
 
 		return e
 	}

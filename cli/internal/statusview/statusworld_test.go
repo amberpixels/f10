@@ -73,7 +73,7 @@ func TestStatusParentWorld(t *testing.T) {
 		return events
 	}
 
-	ledger.Record(in(
+	ledger.Record(t.Context(), in(
 		event(
 			at(1),
 			"FT-4",
@@ -129,7 +129,7 @@ func TestStatusParentWorld(t *testing.T) {
 		"git merge-base ",
 	)
 
-	rd, err := NewStatusReader(tg, now)
+	rd, err := NewStatusReader(t.Context(), tg, now)
 	if err != nil {
 		t.Fatal(err)
 	}

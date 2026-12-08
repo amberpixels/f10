@@ -110,7 +110,7 @@ func gather(
 		in.Kinds[tc.Task] = history.PlanKind(t.Layout.StorageRoot.Plans(), tc.Task)
 	}
 
-	if in.Events, err = history.ReadLedger(ctx, ledger.Path(), project, tasks); err != nil {
+	if in.Events, err = history.ReadLedger(ctx, ledger.Path(ctx), project, tasks); err != nil {
 		return in, err
 	}
 

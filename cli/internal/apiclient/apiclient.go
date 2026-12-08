@@ -107,7 +107,7 @@ func over(c *http.Client, base string, local bool) *Clients {
 // daemon's inbox.
 func InboxIn(dir string, d agents.Deliverer) agentsv1connect.InboxServiceClient {
 	mux := http.NewServeMux()
-	agentsrpc.Mount(mux, agentsrpc.Options{Deliverer: d, InboxDir: func() string { return dir }})
+	agentsrpc.Mount(mux, agentsrpc.Options{Deliverer: d, InboxDir: func(context.Context) string { return dir }})
 
 	return agentsv1connect.NewInboxServiceClient(&http.Client{Transport: handlerTransport{mux}}, daemon.SocketURL)
 }

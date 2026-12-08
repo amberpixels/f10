@@ -358,13 +358,13 @@ func TestReportNamesASkippedReproduction(t *testing.T) {
 		}
 
 		e.Task, e.At, e.Checkout = r.Task.Ref.ID, time.Now(), resolved
-		ledger.Record(e)
+		ledger.Record(t.Context(), e)
 	}
 
 	// the same task id from another checkout is another project's
 	other := ledger.MustEvent(ledger.RegressionFound, &ledger.RegressionFoundPayload{Repro: "skipped"})
 	other.Task, other.At, other.Checkout = "GH-2", time.Now(), t.TempDir()
-	ledger.Record(other)
+	ledger.Record(t.Context(), other)
 
 	got := strings.Join(in.reproLines(t.Context(), in.Runs), "\n")
 	want := "GH-1: reproduction skipped (costly), planned from a code reading\n" +

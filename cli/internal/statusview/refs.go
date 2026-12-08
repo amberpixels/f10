@@ -91,7 +91,7 @@ func FinishedIn(ctx context.Context, t *target.Target, refs []ref.Ref) map[strin
 		return nil
 	}
 
-	events, err := ledger.ReadEvents(ctx, ledger.Path(), ledger.Filter{Project: project, Kind: ledger.TaskFinished})
+	events, err := ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{Project: project, Kind: ledger.TaskFinished})
 	if err != nil || len(events) == 0 {
 		return nil
 	}

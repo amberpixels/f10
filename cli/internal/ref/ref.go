@@ -144,7 +144,7 @@ func (r Lookup) Find(ctx context.Context, explicit string) (Ref, error) {
 		return r.bundled(ctx, id, OriginBranch, members)
 	}
 
-	if id := sessionTask(); id != "" && !r.NoSession {
+	if id := sessionTask(ctx); id != "" && !r.NoSession {
 		return r.bundled(ctx, id, OriginSession, nil)
 	}
 
@@ -394,13 +394,13 @@ func Matcher(prefix string) func(text string) string {
 	}
 }
 
-func sessionTask() string {
+func sessionTask(ctx context.Context) string {
 	sid := state.Session()
 	if sid == "" {
 		return ""
 	}
 
-	r, err := state.Load(state.Path(state.Dir(), sid))
+	r, err := state.Load(state.Path(state.Dir(ctx), sid))
 	if err != nil {
 		return ""
 	}

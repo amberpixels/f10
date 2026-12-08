@@ -105,7 +105,7 @@ var recordSize = func(ctx context.Context, dir, branch, task string, s branchSiz
 
 	e.At, e.Session, e.Task, e.Source = time.Now(), state.Session(), task, ledger.Observed
 	e.Project, e.ProjectLocal, e.Checkout, e.Branch = place.Project, place.ProjectLocal, place.Checkout, branch
-	ledger.Record(e)
+	ledger.Record(ctx, e)
 }
 
 // sizeRecorder measures the branch while it still differs from its base and

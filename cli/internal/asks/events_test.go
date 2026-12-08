@@ -23,7 +23,7 @@ func TestAnsweredRowCarriesTheLabels(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	tail := ledger.OpenTail(ledger.Path())
+	tail := ledger.OpenTail(ledger.Path(t.Context()))
 	t.Cleanup(func() { _ = tail.Close() })
 
 	page, err := tail.After(t.Context(), "", ledger.Narrow{Task: "FT-7", Kinds: []string{ledger.AskAnswered}})

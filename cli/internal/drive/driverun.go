@@ -12,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -97,6 +98,9 @@ type driveConfig struct {
 	TTL      time.Duration
 	// InboxDir is the inbox an ask goes to and answers come from; "" keeps none
 	InboxDir string
+	// Dirs names an edition's state dir and inbox. Once the record is read,
+	// they replace StateDir and InboxDir with the batch's; nil keeps both
+	Dirs func(e edition.Edition) (stateDir, inboxDir string)
 	// DaemonRun is a drive a daemon runs that restarts it: an answer that
 	// came after it stopped looking ends it ExitResume for that restart
 	DaemonRun bool

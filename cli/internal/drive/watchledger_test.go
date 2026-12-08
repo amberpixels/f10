@@ -15,7 +15,7 @@ func TestLedgerReportsRecordsTheReport(t *testing.T) {
 	record(watchReport{Task: "FT-1", Kind: watchStopped, Text: "ship done", Next: "f10 finish FT-1", At: watchNow})
 	record(watchReport{Task: watchHostKey, Kind: watchUnanswered, Text: "gh: HTTP 401", At: watchNow})
 
-	tail := ledger.OpenTail(ledger.Path())
+	tail := ledger.OpenTail(ledger.Path(t.Context()))
 	t.Cleanup(func() { _ = tail.Close() })
 
 	page, err := tail.After(t.Context(), "", ledger.Narrow{Kinds: []string{ledger.WatchReported}})

@@ -80,9 +80,12 @@ type WatchInput struct {
 	Mode       string // watch: report or finish
 	Jan        finish.JanitorInput
 	Agents     agentctl.Backend // nil when this process cannot reach one
-	StateDir   string
-	TTL        time.Duration
-	Now        func() time.Time
+	StateDir   string           // the one state dir StateDirs leaves empty, the default edition's
+	// StateDirs is every edition's state dir, since the tasks a pass watches
+	// may be any edition's sessions
+	StateDirs []state.EditionDir
+	TTL       time.Duration
+	Now       func() time.Time
 	// Finish finishes a merged task under its lease and returns the notes its
 	// report printed. It is nil in report mode
 	Finish func(context.Context, WatchedTask) ([]string, error)
@@ -218,7 +221,7 @@ func (in WatchInput) tell(store map[string]watchReport, task WatchedTask, now ti
 	}
 
 	id := task.key()
-	rep.Task, rep.At = task.ID, now
+	rep.Task, rep.At, rep.Edition = task.ID, now, task.edition()
 
 	prev := store[id]
 	if prev.Key == rep.Key || slices.Contains(prev.Told, rep.Key) {
@@ -834,10 +837,12 @@ func (t WatchedTask) edition() edition.Edition {
 
 type watchReport struct {
 	Task string `yaml:"task,omitempty"` // the lead, since the store keys reports by branch
-	Kind string `yaml:"kind"`
-	Text string `yaml:"text"`
-	Next string `yaml:"next,omitempty"`
-	Ask  string `yaml:"ask,omitempty"` // a stopped run's question, options included
+	// Edition is the task's, whose ledger records the report; never stored
+	Edition edition.Edition `yaml:"-"`
+	Kind    string          `yaml:"kind"`
+	Text    string          `yaml:"text"`
+	Next    string          `yaml:"next,omitempty"`
+	Ask     string          `yaml:"ask,omitempty"` // a stopped run's question, options included
 	// Key is the fact the report was made on; Told, kept on the stored
 	// report, every key told for the task, so an old fact coming back after
 	// another (a host that did not answer for a pass) is not told again
@@ -1032,7 +1037,7 @@ func collectWatched(ctx context.Context, in WatchInput) ([]WatchedTask, int, err
 		return nil, 0, err
 	}
 
-	live, err := state.List(in.StateDir, in.Now(), in.TTL)
+	live, err := in.liveRuns()
 	if err != nil {
 		return nil, 0, err
 	}
@@ -1084,7 +1089,7 @@ func collectWatched(ctx context.Context, in WatchInput) ([]WatchedTask, int, err
 
 		if runs := statusview.InRoot(live, path); len(runs) > 0 {
 			task.Run = runs[0]
-			task.Background = backgroundAt(in.StateDir, task.Run)
+			task.Background = backgroundAt(in.dirOf(task.Run), task.Run)
 		}
 
 		if ws := worktree.WorkspaceAt(wss, path); ws != nil {
@@ -1115,6 +1120,9 @@ func watcherFinishInput(t *target.Target, main string, h hostops.Host, r ref.Ref
 func WatcherFinish(
 	ctx context.Context, w io.Writer, t *target.Target, main, root string, task WatchedTask,
 ) ([]string, error) {
+	// the finish advises, and records, in the task's edition, not the pass's
+	ctx = edition.With(ctx, task.edition())
+
 	lease, err := drivestore.AcquireAs(root, task.ID, drivestore.Holder{Watch: true})
 	if err != nil {
 		return nil, err
@@ -1294,3 +1302,48 @@ func OnOff(on bool) string {
 // waitingOnAsk: the next prompt such an idle agent gets should be the
 // answer, not a catchup.
 func waitingOnAsk(run *state.Run) bool { return run != nil && run.Ask != "" }
+
+// liveRuns is every edition's live runs. A run whose file names no edition
+// takes its dir's, so the pass types that edition's skills into its agent.
+func (in WatchInput) liveRuns() ([]*state.Run, error) {
+	var out []*state.Run
+
+	for _, d := range in.stateDirs() {
+		runs, err := state.List(d.Dir, in.Now(), in.TTL)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, r := range runs {
+			if r.Edition == "" && !d.Edition.IsDefault() {
+				r.Edition = d.Edition.Name()
+			}
+		}
+
+		out = append(out, runs...)
+	}
+
+	return out, nil
+}
+
+func (in WatchInput) stateDirs() []state.EditionDir {
+	if len(in.StateDirs) > 0 {
+		return in.StateDirs
+	}
+
+	return []state.EditionDir{{Dir: in.StateDir, Edition: edition.Default}}
+}
+
+// dirOf is the state dir run was read from: its edition's.
+func (in WatchInput) dirOf(run *state.Run) string {
+	dirs := in.stateDirs()
+	if run != nil {
+		for _, d := range dirs {
+			if d.Edition == edition.Of(run.Edition) {
+				return d.Dir
+			}
+		}
+	}
+
+	return dirs[0].Dir
+}

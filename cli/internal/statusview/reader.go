@@ -56,8 +56,8 @@ type statusReader struct {
 	active     []drivestore.Live // the drive records, read once for both the rows and the gates
 }
 
-func NewStatusReader(t *target.Target, now time.Time) (*statusReader, error) {
-	live, err := state.List(state.Dir(), now, state.TTL())
+func NewStatusReader(ctx context.Context, t *target.Target, now time.Time) (*statusReader, error) {
+	live, err := state.List(state.Dir(ctx), now, state.TTL())
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +142,7 @@ func (rd *statusReader) ledger(ctx context.Context, ids ...string) []ledger.Even
 	defer rd.ledgerMu.Unlock()
 
 	if rd.scoped == nil {
-		rd.scoped = newScopedLedger(ledger.Path(), ledger.Where(ctx, rd.main).Project)
+		rd.scoped = newScopedLedger(ledger.Path(ctx), ledger.Where(ctx, rd.main).Project)
 	}
 
 	return rd.scoped.For(ctx, ids...)
@@ -373,7 +373,7 @@ func taskReader(ctx context.Context, dir, token string) (*statusReader, bool) {
 		return nil, false
 	}
 
-	rd, err := NewStatusReader(t, time.Now())
+	rd, err := NewStatusReader(ctx, t, time.Now())
 
 	return rd, err == nil
 }

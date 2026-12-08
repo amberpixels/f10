@@ -585,7 +585,7 @@ func TestStatusTaskWithNoRun(t *testing.T) {
 				f.Script(subIssues, tc.kids)
 			}
 
-			rd, err := NewStatusReader(tg, time.Now())
+			rd, err := NewStatusReader(t.Context(), tg, time.Now())
 			if err != nil {
 				t.Fatal(err)
 			}

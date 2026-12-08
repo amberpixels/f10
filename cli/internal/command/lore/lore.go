@@ -234,7 +234,7 @@ func runLoreAdd(ctx context.Context, cmd *cli.Command) error {
 		Commit:     cmd.String("commit"),
 		Judged:     cmd.String("judged"),
 		Retired:    cmd.Bool("retired"),
-		Agent:      loreAgent(cmd),
+		Agent:      loreAgent(ctx, cmd),
 		Body:       body,
 	}
 
@@ -311,7 +311,7 @@ func loreBody(cmd *cli.Command) (string, error) {
 
 // loreAgent is nil when neither flags, environment nor the session name a
 // model or a session, so a human in a plain terminal writes no agent.
-func loreAgent(cmd *cli.Command) *lore.Agent {
+func loreAgent(ctx context.Context, cmd *cli.Command) *lore.Agent {
 	pick := func(flag, env string) string {
 		if v := cmd.String(flag); v != "" {
 			return v
@@ -327,7 +327,7 @@ func loreAgent(cmd *cli.Command) *lore.Agent {
 	}
 
 	if a.Model == "" {
-		a.Model = state.SessionModel(state.Dir(), a.Session)
+		a.Model = state.SessionModel(state.Dir(ctx), a.Session)
 	}
 
 	if a.Model == "" && a.Session == "" {
