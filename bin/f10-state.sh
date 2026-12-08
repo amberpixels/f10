@@ -25,7 +25,7 @@
 #   f10-state.sh pipeline <step>...     declare the ship pipeline's steps, the last one final
 #   f10-state.sh show                   the current run, human-readable (`f10 status` says more)
 #   f10-state.sh clear | prune          drop this session's state | drop long-dead sessions
-#   f10-state.sh render [<session id>]  the status-line segment: the f10 marker and the open asks, from the status-line JSON on stdin
+#   f10-state.sh render [<session id>]  the status-line segment: the f10 marker, the open asks and a pending daemon refresh, from the status-line JSON on stdin
 #   f10-state.sh doctor                 is any of this actually wired up?
 #
 # A fixed path, not ${CLAUDE_PLUGIN_DATA}: the renderer runs from the user's `statusLine` command,
@@ -108,6 +108,31 @@ asks_segment() {
   fi
 }
 
+# A pending daemon refresh as ` 󰚰 0.82.0 after 2`, or nothing: the daemon writes
+# `<version> <batches>` to the run dir's `refresh` while a newer f10 waits for its batches to
+# end. The run dir resolves as `daemon.RunDir` does. The icon is md-update (U+F06B0, Nerd Fonts).
+refresh_segment() {
+  _refresh=""
+  local run="${F10_RUN_DIR:-}" ver="" n=""
+  if [ -z "$run" ]; then
+    if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+      run="$XDG_RUNTIME_DIR/f10"
+    else
+      run="${F10_USER_DIR:-$HOME/.f10}/run"
+    fi
+  fi
+  [ -f "$run/refresh" ] || return 0
+  read -r ver n <"$run/refresh" 2>/dev/null || [ -n "$ver" ] || return 0
+  case "$ver" in '' | *[!0-9a-z.+-]*) return 0 ;; esac # a hand-edited file prints nothing odd
+  case "$n" in '' | *[!0-9]*) n=0 ;; esac
+
+  local text="󰚰 $ver after $n"
+  _refresh=" $text"
+  if [ -z "${NO_COLOR:-}" ] && [ "${F10_STATE_COLOR:-1}" != "0" ]; then
+    _refresh=" "$'\033[2m'"$text"$'\033[0m'
+  fi
+}
+
 render() {
   local want="${1:-}"
   # The piped status-line JSON carries the authoritative session id; the environment is the
@@ -132,6 +157,7 @@ render() {
   # the session first: it names the project whose asks show
   find_sid "$want"
   asks_segment
+  refresh_segment
   remember_model "$model"
 
   # The F10 keycap (md-keyboard_f10, U+F12B4, Nerd Fonts) says f10 is on for the session's project,
@@ -146,7 +172,7 @@ render() {
   fi
 
   # Leading space, so a status-line script can append the result unconditionally.
-  printf '%s%s' "$label" "$_asks"
+  printf '%s%s%s' "$label" "$_asks" "$_refresh"
 }
 
 # --- the writer verbs -------------------------------------------------------------------------

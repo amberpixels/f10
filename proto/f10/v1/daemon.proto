@@ -30,6 +30,10 @@ message HelloRequest {
   string version = 1;
   // api_version is the API version the client was built against.
   int32 api_version = 2;
+  // executable is the client's own binary. A newer local client's is the
+  // binary the daemon starts when it refreshes and has work to hand over;
+  // a tailnet caller's is ignored.
+  string executable = 3;
 }
 
 message HelloResponse {
@@ -41,6 +45,19 @@ message HelloResponse {
   bool stopping = 5;
   // caller is who made this call and what it may call.
   Caller caller = 6;
+  // refreshes is true on a daemon that waits for its batches to end before a
+  // newer release replaces it; an older daemon is drained instead.
+  bool refreshes = 7;
+  // refresh is the newer release the daemon refreshes to once its batches
+  // end, unset when none is pending.
+  Refresh refresh = 8;
+}
+
+// A Refresh is a newer release waiting for the daemon's batches to end.
+message Refresh {
+  string version = 1;
+  // batches is how many batches the daemon still runs.
+  int32 batches = 2;
 }
 
 // A Caller is who makes a call: the local user on the unix socket, or a
@@ -121,6 +138,8 @@ message GetDaemonStatusResponse {
   repeated WatchedProject watches = 2;
   RemoteListener remote = 3;
   repeated SupervisedBatch batches = 4;
+  // refresh is the newer release waiting for the batches to end.
+  Refresh refresh = 5;
 }
 
 message StopDaemonRequest {

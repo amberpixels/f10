@@ -400,7 +400,7 @@ func TestEnsureStartsOneDaemon(t *testing.T) {
 		t.Errorf("two clients started %d daemons", n)
 	}
 
-	// a newer client drains the old daemon and starts its own
+	// a newer client replaces the idle daemon at once, with no drain
 	var drained string
 
 	e := ensurer("0.2.0")
@@ -411,7 +411,7 @@ func TestEnsureStartsOneDaemon(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if rep.Version != "0.2.0" || drained != "0.1.0" || spawns.Load() != 2 {
+	if rep.Version != "0.2.0" || drained != "" || spawns.Load() != 2 {
 		t.Errorf("replaced to %+v, drained %q, spawns %d", rep, drained, spawns.Load())
 	}
 }
@@ -493,42 +493,6 @@ func TestStopNowCutsADrainShort(t *testing.T) {
 	case <-done:
 	case <-time.After(5 * time.Second):
 		t.Fatal("stop --now did not end the drain")
-	}
-}
-
-// An older client, or one of another development build, uses the daemon
-// running rather than replacing it; following, any version is used.
-func TestEnsureReplacesOnlyForANewerRelease(t *testing.T) {
-	t.Parallel()
-
-	dir := runDir(t)
-
-	serve(t, &Server{Dir: dir, Version: "0.46.0", Child: shell})
-
-	spawned := false
-
-	for _, e := range []*Ensurer{
-		{Dir: dir, Version: "0.45.0"},
-		{Dir: dir, Version: "devel abc"},
-		{Dir: dir, Version: "0.40.0", Follow: true},
-	} {
-		var kept string
-
-		e.Kept = func(running string) { kept = running }
-		e.Spawn = func(context.Context) error { spawned = true; return nil }
-
-		rep, err := e.Ensure(t.Context())
-		if err != nil || rep.Version != "0.46.0" {
-			t.Errorf("%s: ensure = %+v, %v", e.Version, rep, err)
-		}
-
-		if want := map[bool]string{true: "", false: "0.46.0"}[e.Follow]; kept != want {
-			t.Errorf("%s: kept = %q, want %q", e.Version, kept, want)
-		}
-	}
-
-	if spawned {
-		t.Error("an older or unordered client started a daemon")
 	}
 }
 

@@ -347,7 +347,8 @@ func TestRenderParity(t *testing.T) {
 
 		// an empty inbox: the user's open asks would add a count
 		cmd := exec.Command(script, "render", r.Session)
-		cmd.Env = append(os.Environ(), dirEnv+"="+dir, "NO_COLOR=1", "F10_INBOX_DIR="+t.TempDir())
+		cmd.Env = append(os.Environ(), dirEnv+"="+dir, "F10_RUN_DIR="+t.TempDir(), "NO_COLOR=1",
+			"F10_INBOX_DIR="+t.TempDir())
 
 		out, err := cmd.Output()
 		if err != nil {
@@ -768,7 +769,8 @@ func TestRenderShowsAsks(t *testing.T) {
 		"none":   " 󱊴 󰚇 FT-1 +2",
 	} {
 		cmd := exec.Command(script, "render", session)
-		cmd.Env = append(os.Environ(), dirEnv+"="+dir, "NO_COLOR=1", "F10_STATE_LINK=0", "F10_INBOX_DIR="+asks)
+		cmd.Env = append(os.Environ(), dirEnv+"="+dir, "F10_RUN_DIR="+t.TempDir(), "NO_COLOR=1", "F10_STATE_LINK=0",
+			"F10_INBOX_DIR="+asks)
 
 		out, err := cmd.Output()
 		if err != nil {
@@ -782,7 +784,7 @@ func TestRenderShowsAsks(t *testing.T) {
 
 	// the id links to its ask's file, and +N to the inbox directory
 	cmd := exec.Command(script, "render", "none")
-	cmd.Env = append(os.Environ(), dirEnv+"="+dir, "NO_COLOR=1", "F10_INBOX_DIR="+asks)
+	cmd.Env = append(os.Environ(), dirEnv+"="+dir, "F10_RUN_DIR="+t.TempDir(), "NO_COLOR=1", "F10_INBOX_DIR="+asks)
 
 	out, err := cmd.Output()
 	if err != nil {
@@ -800,6 +802,50 @@ func TestRenderShowsAsks(t *testing.T) {
 
 // The status line sees a /model switch that no hook payload carries, so the
 // renderer keeps <session>.model current for lore.
+// A pending daemon refresh shows from the run dir's refresh file, with or
+// without a project, and a hand-edited file shows nothing odd.
+func TestRenderShowsAPendingRefresh(t *testing.T) {
+	t.Parallel()
+
+	if runtime.GOOS == "windows" {
+		t.Skip("bash script")
+	}
+
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("cannot locate this source file")
+	}
+
+	script := filepath.Join(filepath.Dir(file), "..", "..", "..", "bin", "f10-state.sh")
+
+	for body, want := range map[string]string{
+		"0.82.0 2\n":  " 󰚰 0.82.0 after 2",
+		"0.82.0 1":    " 󰚰 0.82.0 after 1",
+		"0.8$(x) 1\n": "",
+		"":            "",
+	} {
+		run := t.TempDir()
+		if body != "" {
+			if err := os.WriteFile(filepath.Join(run, "refresh"), []byte(body), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		cmd := exec.Command(script, "render", "none")
+		cmd.Env = append(os.Environ(), dirEnv+"="+t.TempDir(), "F10_RUN_DIR="+run, "NO_COLOR=1",
+			"F10_INBOX_DIR="+t.TempDir())
+
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("render: %v", err)
+		}
+
+		if string(out) != want {
+			t.Errorf("refresh file %q renders %q, want %q", body, out, want)
+		}
+	}
+}
+
 func TestRenderRecordsModel(t *testing.T) {
 	t.Parallel()
 
@@ -818,7 +864,8 @@ func TestRenderRecordsModel(t *testing.T) {
 
 	for _, model := range []string{"claude-opus-5-5", "claude-sonnet-5-5"} {
 		cmd := exec.Command(script, "render")
-		cmd.Env = append(os.Environ(), dirEnv+"="+dir, "NO_COLOR=1", "F10_INBOX_DIR="+t.TempDir())
+		cmd.Env = append(os.Environ(), dirEnv+"="+dir, "F10_RUN_DIR="+t.TempDir(), "NO_COLOR=1",
+			"F10_INBOX_DIR="+t.TempDir())
 		cmd.Stdin = strings.NewReader(`{"session_id":"s1","model":{"id":"` + model + `","display_name":"x"}}`)
 
 		if out, err := cmd.CombinedOutput(); err != nil {

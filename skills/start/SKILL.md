@@ -193,6 +193,11 @@ Rerunning the same arguments follows the batch already running; from another ses
    It prompts the agent only for a conflict or a red verify, or for verify itself when the project's Verify heading is prose.
    A catchup that git does not show settled after that turn is a failed attempt under the same rule.
    A task whose branch is on origin is caught up whenever its PR's target moves, at its next skill boundary, and the daemon pushes the caught-up branch.
-5. **Any other exit**: the command refused; its message names the cause.
+5. **Exit 9**: the daemon runs batches on an older f10, and a newer one is installed, so it starts nothing new until they end.
+   The message names the newer version and how many batches it waits for.
+   Ask once with `AskUserQuestion`, with two options: start after the refresh (recommended), or cancel.
+   Start after the refresh reruns the same command with `--after-refresh`, which queues the batch and returns at once with a `queued:` line.
+   Relay that line and stop, because the newer daemon starts the batch once the older one has none left.
+6. **Any other exit**: the command refused; its message names the cause.
    `batch <n> is running` means another session runs the same tasks: point at `f10 status --batches`, and at `f10 stop <id>` if the user wants to take it over.
    Print it verbatim and stop.

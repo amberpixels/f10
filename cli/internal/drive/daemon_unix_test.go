@@ -93,11 +93,11 @@ func (r testRuns) StartBatch(
 	return connect.NewResponse(&f10v1.StartBatchResponse{Log: st.Log, Attached: st.Attach}), nil
 }
 
-func serving(ctx context.Context, dir, version string) func(context.Context) error {
+func serving(ctx context.Context, dir string) func(context.Context) error {
 	return func(context.Context) error {
 		s := &daemon.Server{
 			Dir:     dir,
-			Version: version,
+			Version: "0.1.0",
 			Child:   scriptChild,
 			Key:     func(argv []string) string { return argv[0] },
 			Handler: func(s *daemon.Server) http.Handler {
@@ -145,7 +145,7 @@ func TestFollowDriveEndsWithItsCode(t *testing.T) {
 		"0.1.0",
 		"/r",
 		runReq("echo batch 3; echo asks; exit 4"),
-		serving(t.Context(), dir, "0.1.0"),
+		serving(t.Context(), dir),
 	)
 	if testkit.ExitCode(err) != ui.ExitAsk {
 		t.Fatalf("err = %v, want exit %d", err, ui.ExitAsk)
@@ -163,7 +163,7 @@ func TestFollowDriveStopsWithAStop(t *testing.T) {
 
 	var spawns atomic.Int32
 
-	spawn := serving(t.Context(), dir, "0.1.0")
+	spawn := serving(t.Context(), dir)
 	counted := func(ctx context.Context) error { spawns.Add(1); return spawn(ctx) }
 
 	var out syncBuffer
@@ -196,51 +196,51 @@ func TestFollowDriveStopsWithAStop(t *testing.T) {
 	}
 }
 
-// An upgrade by a newer client: the older follower never starts a daemon
-// of its own, and follows its drive into the newer daemon's resume.
-func TestFollowDriveFollowsAnUpgrade(t *testing.T) {
+// A newer client never stops a running batch: it keeps the older daemon,
+// which reports the refresh pending, and the follower keeps following.
+func TestFollowDriveKeepsItsDaemonThroughANewerClient(t *testing.T) {
 	dir := shortRunDir(t)
 
-	var oldSpawns atomic.Int32
+	var spawns atomic.Int32
 
-	first := serving(t.Context(), dir, "0.1.0")
-	old := func(ctx context.Context) error { oldSpawns.Add(1); return first(ctx) }
+	first := serving(t.Context(), dir)
+	counted := func(ctx context.Context) error { spawns.Add(1); return first(ctx) }
 
 	var out syncBuffer
 
 	done := make(chan error, 1)
 
-	go func() { done <- followDrive(t.Context(), &out, dir, "0.1.0", "/r", runReq(waitsForDrain), old) }()
+	go func() { done <- followDrive(t.Context(), &out, dir, "0.1.0", "/r", runReq(waitsForDrain), counted) }()
 
 	awaitDrive(t, dir, 5)
 
-	newer := &daemon.Ensurer{Dir: dir, Version: "0.2.0", Spawn: serving(t.Context(), dir, "0.2.0")}
+	newer := &daemon.Ensurer{
+		Dir: dir, Version: "0.2.0", Spawn: func(context.Context) error { spawns.Add(1); return nil },
+	}
 
 	rep, err := newer.Ensure(t.Context())
-	if err != nil || rep.Version != "0.2.0" {
-		t.Fatalf("upgrade = %+v, %v", rep, err)
+	if err != nil || rep.Version != "0.1.0" || rep.Refresh == nil || rep.Refresh.Version != "0.2.0" {
+		t.Fatalf("newer client = %+v, %v; want the older daemon kept, a refresh pending", rep, err)
 	}
 
 	select {
 	case err := <-done:
-		if err != nil {
-			t.Fatalf("follower err = %v\n%s", err, out.String())
-		}
+		t.Fatalf("the follower ended on a newer client: %v\n%s", err, out.String())
+	case <-time.After(300 * time.Millisecond):
+	}
+
+	if n := spawns.Load(); n != 1 {
+		t.Errorf("%d daemons started, want only the first", n)
+	}
+
+	if err := daemon.Stop(t.Context(), dir, true, false); err != nil {
+		t.Fatal(err)
+	}
+
+	select {
+	case <-done:
 	case <-time.After(10 * time.Second):
-		t.Fatal("the follower did not follow the drive into the new daemon")
-	}
-
-	if !strings.Contains(out.String(), "resumed") {
-		t.Errorf("output = %q", out.String())
-	}
-
-	if n := oldSpawns.Load(); n != 1 {
-		t.Errorf("the older follower started %d daemons, want only the first", n)
-	}
-
-	st, err := daemon.Hello(t.Context(), dir, "test")
-	if err != nil || st.Version != "0.2.0" {
-		t.Errorf("daemon left running = %+v, %v", st, err)
+		t.Fatal("the follower did not end on a stop")
 	}
 }
 
@@ -258,7 +258,7 @@ func TestFollowDriveFollowsAResume(t *testing.T) {
 		"0.1.0",
 		"/r",
 		runReq(`echo 5 > "$F10_BATCH_FILE"; echo batch 5; sleep 0.3; exit 8`),
-		serving(t.Context(), dir, "0.1.0"),
+		serving(t.Context(), dir),
 	)
 	if err != nil {
 		t.Fatalf("err = %v\n%s", err, out.String())
@@ -294,7 +294,7 @@ func TestFollowDriveWaitsThroughAnAsk(t *testing.T) {
 
 	done := make(chan error, 1)
 	go func() {
-		done <- followDrive(t.Context(), &out, dir, "0.1.0", "/r", runReq(asking), serving(t.Context(), dir, "0.1.0"))
+		done <- followDrive(t.Context(), &out, dir, "0.1.0", "/r", runReq(asking), serving(t.Context(), dir))
 	}()
 
 	for deadline := time.Now().Add(5 * time.Second); !strings.Contains(out.String(), "waits on its asks"); {
@@ -333,7 +333,7 @@ func TestFollowDriveEndsWhenAnAskingDriveStops(t *testing.T) {
 
 	var out syncBuffer
 
-	err := followDrive(t.Context(), &out, dir, "0.1.0", "/r", runReq(asking), serving(t.Context(), dir, "0.1.0"))
+	err := followDrive(t.Context(), &out, dir, "0.1.0", "/r", runReq(asking), serving(t.Context(), dir))
 	if testkit.ExitCode(err) != ui.ExitAsk {
 		t.Fatalf("err = %v, want exit %d\n%s", err, ui.ExitAsk, out.String())
 	}

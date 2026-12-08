@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http/httptest"
 	"path/filepath"
 	"slices"
@@ -22,6 +23,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/printed"
 	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
@@ -498,5 +500,49 @@ func TestFlowStartRangeAndParallel(t *testing.T) {
 		if _, flow, err := flowStart(t.Context(), nil, m, "GH-1", "", launch.ModeDiscuss); flow || err == nil {
 			t.Errorf("discussion %v: flow = %v, err = %v; want refused", m, flow, err)
 		}
+	}
+}
+
+// refreshSup is a daemon waiting to refresh: it queues a start that asks to
+// wait, and refuses any other.
+type refreshSup struct{ fakeSup }
+
+func (f *refreshSup) RunDrive(spec daemon.DriveSpec) (daemon.Started, error) {
+	f.drives = append(f.drives, spec)
+
+	if !spec.AfterRefresh {
+		return daemon.Started{}, &daemon.RefreshPendingError{Version: "0.2.0", Batches: 1}
+	}
+
+	return daemon.Started{Queued: true}, nil
+}
+
+// StartBatch carries after_refresh to the supervisor and queued back, and a
+// refused start reaches the client with start's exit code.
+func TestStartBatchQueuesAfterTheRefresh(t *testing.T) {
+	t.Parallel()
+
+	sup := &refreshSup{}
+	srv := httptest.NewServer(Handler(sup))
+	t.Cleanup(srv.Close)
+
+	c := f10v1connect.NewRunServiceClient(srv.Client(), srv.URL)
+
+	res, err := c.StartBatch(t.Context(), connect.NewRequest(&f10v1.StartBatchRequest{
+		Args: []string{"FT-1"}, Dir: t.TempDir(), AfterRefresh: true,
+	}))
+	if err != nil || !res.Msg.GetQueued() || len(sup.drives) != 1 || !sup.drives[0].AfterRefresh {
+		t.Fatalf("--after-refresh = %v, %v; ran %+v", res, err, sup.drives)
+	}
+
+	_, err = c.StartBatch(t.Context(), connect.NewRequest(&f10v1.StartBatchRequest{
+		Args: []string{"FT-1"}, Dir: t.TempDir(),
+	}))
+
+	ce, ok := errors.AsType[*connect.Error](err)
+	if !ok || ce.Meta().Get(printed.ExitHeader) != strconv.Itoa(daemon.ExitRefreshPending) ||
+		!strings.Contains(ce.Message(), "--after-refresh") {
+		t.Errorf("a start while the refresh waits = %v, want exit %d naming --after-refresh",
+			err, daemon.ExitRefreshPending)
 	}
 }
