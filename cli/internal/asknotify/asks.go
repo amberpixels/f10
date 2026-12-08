@@ -79,15 +79,25 @@ type inboxConfig struct {
 	Notify string `yaml:"notify"`
 }
 
+// NotifySetting is the notify value ~/.f10/inbox.md holds, "" when unset.
+func NotifySetting() (string, error) {
+	var cfg inboxConfig
+	if _, err := scope.ReadUserConfig(inboxConfigFile, &cfg); err != nil {
+		return "", err
+	}
+
+	return cfg.Notify, nil
+}
+
 // Notify tells the user of a new ask by the command ~/.f10/inbox.md names, else
 // the desktop's own notification.
 func Notify(ctx context.Context, a asks.Ask) error {
-	var cfg inboxConfig
-	if _, err := scope.ReadUserConfig(inboxConfigFile, &cfg); err != nil {
+	setting, err := NotifySetting()
+	if err != nil {
 		return err
 	}
 
-	argv, env := NotifyArgv(cfg.Notify, a, runtime.GOOS, shell.LookPath)
+	argv, env := NotifyArgv(setting, a, runtime.GOOS, shell.LookPath)
 	if len(argv) == 0 {
 		return nil
 	}

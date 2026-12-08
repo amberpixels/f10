@@ -24,6 +24,8 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/agenthost"
+	"github.com/amberpixels/f10/cli/internal/hook"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
@@ -741,6 +743,12 @@ func runIn(
 		tr = folder.tr
 	}
 
+	if err := sandboxUser(tmp); err != nil {
+		rep.Error = "user dir: " + err.Error()
+
+		return rep
+	}
+
 	s.env = runEnv(os.Environ(), tmp, s.bin)
 	tr.begin()
 
@@ -1199,12 +1207,17 @@ func claudeEnv(environ []string) []string {
 
 // runEnv is the run's environment: f10's ledger, run state, asks, daemon
 // and user dirs all inside tmp, so the nested run never reaches the user's
-// own, its agents map included. A non-empty bin pins the binary bin/f10 runs.
+// own, its agents map included. The agent host's session is dropped, so an
+// ask never marks the user's own pane blocked, and the user's status line
+// link is left alone. A non-empty bin pins the binary bin/f10 runs.
 func runEnv(environ []string, tmp, bin string) []string {
+	host := agenthost.EnvPrefixes()
+
 	// an inherited plugin root would point f10 at the installed plugin's
 	// steps, not the plugin the run loads, which may be a mutant's copy
 	env := slices.DeleteFunc(claudeEnv(environ), func(kv string) bool {
-		return strings.HasPrefix(kv, "F10_PLUGIN_ROOT=") || strings.HasPrefix(kv, "CLAUDE_PLUGIN_ROOT=")
+		return strings.HasPrefix(kv, "F10_PLUGIN_ROOT=") || strings.HasPrefix(kv, "CLAUDE_PLUGIN_ROOT=") ||
+			slices.ContainsFunc(host, func(p string) bool { return strings.HasPrefix(kv, p) })
 	})
 
 	if bin != "" {
@@ -1217,5 +1230,17 @@ func runEnv(environ []string, tmp, bin string) []string {
 		"F10_INBOX_DIR="+filepath.Join(tmp, "inbox"),
 		"F10_RUN_DIR="+filepath.Join(tmp, "run"),
 		"F10_USER_DIR="+filepath.Join(tmp, "user"),
+		hook.StatuslineLinkEnv+"=off",
 	)
+}
+
+// sandboxUser writes the run's user settings: an empty notify setting means
+// the desktop notification, which would show a scenario's ask to the user.
+func sandboxUser(tmp string) error {
+	dir := filepath.Join(tmp, "user")
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return err
+	}
+
+	return os.WriteFile(filepath.Join(dir, "inbox.md"), []byte("---\nnotify: off\n---\n"), 0o600)
 }

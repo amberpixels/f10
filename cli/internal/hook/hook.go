@@ -39,14 +39,21 @@ type Payload struct {
 	Transcript   string          `json:"transcript_path"`
 }
 
+// StatuslineLinkEnv set to "off" sets Env.KeepStatusline; the eval runner
+// sets it for every agent it starts.
+const StatuslineLinkEnv = "F10_STATUSLINE_LINK"
+
 // Env is everything a hook reaches outside its payload, so a test can point
 // it at a temp directory and stub what needs a real project.
 type Env struct {
 	StateDir   string
 	Home       string
 	PluginRoot string // where bin/f10-state.sh, the status-line renderer, lives
-	Debug      bool   // F10_STATE_DEBUG: append every payload to hooks.log
-	Now        func() time.Time
+	// KeepStatusline leaves ~/.claude/f10/statusline alone, for a sandboxed
+	// session such as an eval's agent, whose plugin root may be a temp copy
+	KeepStatusline bool
+	Debug          bool // F10_STATE_DEBUG: append every payload to hooks.log
+	Now            func() time.Time
 
 	// StorageRoot is the checkout's storage root for a cwd, in-repo or
 	// out-of-tree; empty when it cannot tell.
@@ -225,7 +232,9 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 			nudge(ctx, env, p.Cwd, "stop", halted)
 		}
 	case "SessionStart":
-		linkStatusline(env)
+		if !env.KeepStatusline {
+			linkStatusline(env)
+		}
 
 		// `<session>.started` is when this session loaded the plugin; doctor
 		// compares it with the install's update time. Compact and clear keep

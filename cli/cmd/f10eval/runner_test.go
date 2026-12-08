@@ -10,7 +10,10 @@ import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/asknotify"
+	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
 func TestProfilesFor(t *testing.T) {
@@ -110,9 +113,12 @@ func TestRunEnv(t *testing.T) {
 	env := runEnv([]string{
 		"HOME=/h", "CLAUDECODE=1", "ANTHROPIC_API_KEY=sk-x", "PATH=/bin",
 		"F10_PLUGIN_ROOT=/installed", "CLAUDE_PLUGIN_ROOT=/installed",
+		"HERDR_ENV=1", "HERDR_WORKSPACE_ID=w1", "HERDR_PANE_ID=p1",
 	}, "/tmp/x", "/cache/f10-1.0.0-42")
 
-	for _, dropped := range []string{"CLAUDECODE=", "ANTHROPIC_API_KEY=", "F10_PLUGIN_ROOT=", "CLAUDE_PLUGIN_ROOT="} {
+	for _, dropped := range []string{
+		"CLAUDECODE=", "ANTHROPIC_API_KEY=", "F10_PLUGIN_ROOT=", "CLAUDE_PLUGIN_ROOT=", "HERDR_",
+	} {
 		if slices.ContainsFunc(env, func(kv string) bool { return strings.HasPrefix(kv, dropped) }) {
 			t.Errorf("%s kept: %q", dropped, env)
 		}
@@ -120,11 +126,31 @@ func TestRunEnv(t *testing.T) {
 
 	for _, want := range []string{
 		"HOME=/h", "PATH=/bin", "F10_USER_DIR=/tmp/x/user", "F10_LEDGER=/tmp/x/f10.db",
-		"F10_SHIM_BIN=/cache/f10-1.0.0-42",
+		"F10_SHIM_BIN=/cache/f10-1.0.0-42", "F10_STATUSLINE_LINK=off",
 	} {
 		if !slices.Contains(env, want) {
 			t.Errorf("env lacks %q: %q", want, env)
 		}
+	}
+}
+
+// A scenario's ask stays in its own inbox: read the way the notifier reads
+// it, the run's user dir turns the desktop notification off.
+func TestSandboxUserSilencesTheNotifier(t *testing.T) {
+	tmp := t.TempDir()
+	if err := sandboxUser(tmp); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv(storage.UserDirEnv, filepath.Join(tmp, "user"))
+
+	setting, err := asknotify.NotifySetting()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if argv, _ := asknotify.NotifyArgv(setting, asks.Ask{Task: "EV-3", Text: "q"}, "darwin", nil); argv != nil {
+		t.Errorf("notify %q runs %q", setting, argv)
 	}
 }
 

@@ -68,11 +68,13 @@ func runHook(ctx context.Context, cmd *cli.Command) error {
 		StateDir: state.Dir(),
 		Home:     home,
 		// the shim exports its own root; Claude Code sets the other for hooks
-		PluginRoot:  cmp.Or(os.Getenv("F10_PLUGIN_ROOT"), os.Getenv("CLAUDE_PLUGIN_ROOT")),
-		Debug:       os.Getenv("F10_STATE_DEBUG") != "",
-		StorageRoot: func(ctx context.Context, cwd string) string { return layout.Locate(ctx, cwd).StorageRoot.Path() },
-		TaskID:      hookTaskID,
-		StatusText:  HookStatusText,
+		PluginRoot: cmp.Or(os.Getenv("F10_PLUGIN_ROOT"), os.Getenv("CLAUDE_PLUGIN_ROOT")),
+		// the eval runner's sandbox: its plugin root is not the user's install
+		KeepStatusline: os.Getenv(hook.StatuslineLinkEnv) == "off",
+		Debug:          os.Getenv("F10_STATE_DEBUG") != "",
+		StorageRoot:    func(ctx context.Context, cwd string) string { return layout.Locate(ctx, cwd).StorageRoot.Path() },
+		TaskID:         hookTaskID,
+		StatusText:     HookStatusText,
 		PromptTyped: func(ctx context.Context, cwd, prompt string) (string, func()) {
 			closed := asknotify.PaneAnswered(ctx, cwd, prompt)
 			if len(closed) == 0 {
