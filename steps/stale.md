@@ -6,7 +6,7 @@ The investigate step runs this when the frontmatter declares `stale_after` (`10d
    - `fresh`: go on.
    - `undated`, or a non-zero exit: say so in the brief and go on, without asking the tracker again for a date.
    - `judged <path>`: a verdict covers the task, so name its file in the brief and go on.
-   - `needs judge`: run `f10-state.sh set plan running judge; f10-load-project.sh judge`, then the **judge** step on `task <id>` (its **Before planning**).
+   - `needs judge`: run the **judge** step, its badge `f10-state.sh set plan running judge` joined to its first command, on `task <id>` (its **Before planning**).
 2. **Proceed** runs `f10-state.sh set plan running`, and the brief and the final report carry the verdict in one line.
 3. **Any other verdict**, yellow included, stops the run blocked.
    A driven run stops the same way, without an ask.

@@ -24,7 +24,7 @@ Three kinds of call travel alone:
 
 - A command whose output decides what comes next.
 - Anything outward-facing (`pr`, `push`, `deploy`), which never shares a call with something that could have vetoed it.
-- Each `f10-load-*.sh` call, because two loads together pass the Bash output cap and come back as a file to read.
+- Each `f10-load-project.sh` call, because two loads together can pass the Bash output cap and come back as a file to read.
   Send them as separate calls in one message.
 
 Correctness beats latency.

@@ -31,12 +31,14 @@ f10 is generic, and everything project-specific lives under `.f10/instructions/`
 
 ## Reading the project load
 
-`f10-load-project.sh` prints the layered instructions, the resolved verify, the inferred signals, the steps the skill named and their overlays.
-Steps come only from it, never from `steps/` read by hand.
+A skill carries its own steps, each under a `=== steps/<name>.md ===` line, and never reads `steps/` by hand.
+The **project load** is what `f10-load-project.sh` prints, and a skill's facts line prints it before the model's first turn.
+It holds the layered instructions, the resolved verify, the inferred signals and the overlays of the steps the skill carries.
+Each carried step ends with a line naming its overlay's section in the project load.
 
 1. **`storage root:`** is absolute: use it verbatim, never re-derived from the cwd.
 2. **Layers.**
-   The main checkout's instructions print first and a worktree's on top, and the last statement stands: the generic step, then each layer's `project.md` and `<step>.md`.
+   The main checkout's instructions print first and a worktree's on top, and the last statement stands: the step the skill carries, then each layer's `project.md` and `<step>.md`.
    A field the worktree does not mention keeps main's value.
    A contradiction you cannot resolve is said, not picked.
 3. **Inferred defaults** fill what `project.md` leaves out:

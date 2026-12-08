@@ -1,0 +1,176 @@
+package edition
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// A skill reads only its own built text, so every step it follows must be
+// included in it, and every plugin path it names must be in the build. Check
+// holds a build to both, in place of the load tables a run used to read.
+
+var (
+	stepRefRe  = regexp.MustCompile("`steps/([a-z][a-z-]*)\\.md`")
+	boldRe     = regexp.MustCompile(`\*\*([a-z][a-z-]*)\*\*`)
+	theStepRe  = regexp.MustCompile(`the \*\*([a-z][a-z-]*)\*\* step`)
+	pointRe    = regexp.MustCompile(`^\s*points?\b`)
+	rootPathRe = regexp.MustCompile(`\$\{CLAUDE_PLUGIN_ROOT\}/([A-Za-z0-9_./-]+)`)
+	sectionRe  = regexp.MustCompile(`^=== (\S+) ===$`)
+)
+
+// Delegations returns the steps a line defers to: a `steps/X.md` mention
+// followed by "point" or "points", or preceded by "as ". A plain mention
+// ("the local alternative to steps/pr.md") is not one.
+func Delegations(line string) []string {
+	var refs []string
+
+	for _, m := range stepRefRe.FindAllStringSubmatchIndex(line, -1) {
+		before, after := line[:m[0]], line[m[1]:]
+		if pointRe.MatchString(after) || strings.HasSuffix(before, "as ") {
+			refs = append(refs, line[m[2]:m[3]])
+		}
+	}
+
+	return refs
+}
+
+// BoldSteps returns the step names a line sets in bold, the form a skill
+// names a step to follow in ("Follow the **review** step").
+func BoldSteps(line string, steps []string) []string {
+	var names []string
+
+	for _, m := range boldRe.FindAllStringSubmatch(line, -1) {
+		if slices.Contains(steps, m[1]) {
+			names = append(names, m[1])
+		}
+	}
+
+	return names
+}
+
+// Check reads a finished build in out against its source's steps.
+func Check(src, out string) error {
+	steps, err := names(filepath.Join(src, "steps"))
+	if err != nil {
+		return err
+	}
+
+	briefs, err := names(filepath.Join(out, briefsDir))
+	if err != nil {
+		return err
+	}
+
+	var errs []string
+
+	for _, pattern := range []string{filepath.Join("skills", "*", "SKILL.md"), filepath.Join(briefsDir, "*.md")} {
+		found, err := filepath.Glob(filepath.Join(out, pattern))
+		if err != nil {
+			return err
+		}
+
+		for _, f := range found {
+			rel, err := filepath.Rel(out, f)
+			if err != nil {
+				return err
+			}
+
+			data, err := os.ReadFile(f)
+			if err != nil {
+				return err
+			}
+
+			errs = append(errs, checkFile(filepath.ToSlash(rel), string(data), out, steps, briefs)...)
+		}
+	}
+
+	if len(errs) > 0 {
+		return errors.New("the build does not hold together:\n" + strings.Join(errs, "\n"))
+	}
+
+	return nil
+}
+
+// checkFile holds one built file to its includes. A brief runs only the
+// points its spawner names, so the steps its included steps follow elsewhere
+// are not owed; what it defers to is.
+func checkFile(rel, text, out string, steps, briefs []string) []string {
+	brief := strings.HasPrefix(rel, briefsDir+"/")
+	carried := CarriedSteps([]byte(text))
+	has := func(step string) bool { return slices.Contains(carried, step) || slices.Contains(briefs, step) }
+
+	var (
+		errs    []string
+		section = "" // "" is the file's own text, else the included file's name
+	)
+
+	for i, line := range strings.Split(text, "\n") {
+		where := fmt.Sprintf("%s:%d", rel, i+1)
+
+		if m := sectionRe.FindStringSubmatch(line); m != nil {
+			section = m[1]
+
+			continue
+		}
+
+		// conventions and modes name steps as pointers, never as steps to run
+		inProse := section == "" || strings.HasPrefix(section, "steps/")
+
+		for _, s := range Delegations(line) {
+			if inProse && !has(s) {
+				errs = append(errs,
+					fmt.Sprintf("%s: defers to steps/%s.md, which this file does not include", where, s))
+			}
+		}
+
+		var followed []string
+
+		switch {
+		case section == "":
+			followed = BoldSteps(line, steps)
+		case strings.HasPrefix(section, "steps/") && !brief:
+			for _, m := range theStepRe.FindAllStringSubmatch(line, -1) {
+				if slices.Contains(steps, m[1]) {
+					followed = append(followed, m[1])
+				}
+			}
+		}
+
+		for _, s := range followed {
+			if !has(s) {
+				errs = append(errs, fmt.Sprintf("%s: follows the %s step, which this file does not include", where, s))
+			}
+		}
+
+		for _, m := range rootPathRe.FindAllStringSubmatch(line, -1) {
+			p := strings.TrimRight(m[1], ".")
+			// a path the build checks for, never reads
+			if _, err := os.Stat(filepath.Join(out, filepath.FromSlash(p))); err != nil { //nolint:gosec // see above
+				errs = append(errs,
+					fmt.Sprintf("%s: names ${CLAUDE_PLUGIN_ROOT}/%s, which the build does not write", where, p))
+			}
+		}
+	}
+
+	return errs
+}
+
+// names lists the .md files in dir without their extension; a missing dir
+// has none.
+func names(dir string) ([]string, error) {
+	found, err := filepath.Glob(filepath.Join(dir, "*.md"))
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]string, 0, len(found))
+	for _, f := range found {
+		out = append(out, strings.TrimSuffix(filepath.Base(f), ".md"))
+	}
+
+	return out, nil
+}

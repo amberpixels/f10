@@ -264,8 +264,9 @@ func RootOf(ctx context.Context, cwd string) string {
 // render nothing. Sessions end without notice, so every file outlives its run.
 const pruneAge = 7 * 24 * time.Hour
 
-// Prune drops the per-session files of long-dead sessions; .conventions is
-// the marker f10 preamble writes, and .preamble.<n>.md its parts.
+// Prune drops the per-session files of long-dead sessions. .conventions and
+// .preamble.<n>.md are what f10 preamble wrote before skills carried their
+// own prose; nothing writes them now, and old ones still go.
 func Prune(dir string, now time.Time) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {

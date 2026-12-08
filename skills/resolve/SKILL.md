@@ -13,10 +13,10 @@ With `traces: on`, the step's point 10 status and comment need no confirmation o
 Running `/f10:resolve ci` authorizes the `f10 review ack` and `f10 review settle` its **CI review** section makes.
 
 **Arguments**
-- `--help`: follow `${CLAUDE_PLUGIN_ROOT}/modes/help.md` and stop; nothing below applies.
-- `--dry-run`: follow `${CLAUDE_PLUGIN_ROOT}/modes/dry-run.md` instead of running anything, and stop.
+- `--help`: follow `modes/help.md` and stop; nothing below applies.
+- `--dry-run`: follow `modes/dry-run.md` instead of running anything, and stop.
   It reports which steps the rest of the argument would run.
-- `--driven`: follow `${CLAUDE_PLUGIN_ROOT}/modes/driven.md`; everything below still runs.
+- `--driven`: follow `modes/driven.md`; everything below still runs.
 - `ci`: strip it and run the step's **CI review** section around the rest.
 - `<subject>`: a task id, PR or branch; the step's point 1 reads it.
 - No argument: the current branch.
@@ -25,10 +25,8 @@ Running `/f10:resolve ci` authorizes the `f10 review ack` and `f10 review settle
 !`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" resolve`
 
 **Run**
-1. The preamble above ran `f10-load-project.sh review` and `f10-load-project.sh resolve`, with the conventions and modes this session lacked.
-   The review step holds the findings file's shape.
-   With `ci` it also loads `f10-load-project.sh review-ci`, because the **CI review** section runs its points.
-   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+1. The block above is the repo's facts and its overlays, and a failure block there ends the run.
+   This skill's own text ends at **Exit**; below it come the conventions, the command reference, its modes and the review, review-host, review-ci and resolve steps; the review step holds the findings file's shape, each under a `=== <path> ===` line.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
 2. Follow the **resolve** step.
@@ -36,3 +34,7 @@ Running `/f10:resolve ci` authorizes the `f10 review ack` and `f10 review settle
 **Exit**
 - Stop once the verdicts are written, verify is green, and the fixes are landed or left as point 9 says.
 - Next: `/f10:finish <id>` when nothing is left to settle and a PR is open; `/f10:review` only when the review step's **Rounds** calls for round two.
+
+<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
+<!-- edition: include modes/help.md modes/dry-run.md modes/driven.md -->
+<!-- edition: include steps/review.md steps/review-host.md steps/review-ci.md steps/resolve.md -->

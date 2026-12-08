@@ -11,8 +11,8 @@ import (
 )
 
 // The catchup step is read as conflict resolution when a merge or rebase is
-// already in progress, so the loader states that above the step, before any
-// rule; a tree at rest, and every other step, print nothing.
+// already in progress, so the loader states it among the facts, which come
+// before every step a skill carries; a tree at rest prints nothing.
 func TestCatchupInProgressLine(t *testing.T) {
 	script := scriptPath(t)
 	repo := mkRepo(t)
@@ -51,19 +51,16 @@ func TestCatchupInProgressLine(t *testing.T) {
 		mustFail(t, repo, "merge", "other")
 		defer gitc("merge", "--abort")
 
-		out := loadOut(t, script, repo, home, "catchup")
-		assertLineUnderStep(t, out, want("merge with"))
-
-		if other := loadOut(t, script, repo, home, "plan"); hasLine(other, "in progress: ") {
-			t.Fatalf("a step other than catchup printed the line:\n%s", other)
-		}
+		assertFactLine(t, loadOut(t, script, repo, home, "catchup"), want("merge with"))
+		// a fact, so a load naming no step prints it too
+		assertFactLine(t, loadOut(t, script, repo, home), want("merge with"))
 	})
 
 	t.Run("rebase", func(t *testing.T) {
 		mustFail(t, repo, "rebase", "other")
 		defer gitc("rebase", "--abort")
 
-		assertLineUnderStep(t, loadOut(t, script, repo, home, "catchup"), want("rebase onto"))
+		assertFactLine(t, loadOut(t, script, repo, home, "catchup"), want("rebase onto"))
 	})
 
 	// A pull into conflicts merges a remote-tracking branch; origin/HEAD points
@@ -87,7 +84,7 @@ func TestCatchupInProgressLine(t *testing.T) {
 		mustFail(t, clone, "merge", "origin/"+branch)
 
 		upstream := gitOut(t, repo, "rev-parse", "--short", branch)
-		assertLineUnderStep(t, loadOut(t, script, clone, home, "catchup"),
+		assertFactLine(t, loadOut(t, script, clone, home, "catchup"),
 			"in progress: merge with origin/"+branch+" ("+upstream+"), 1 unmerged file")
 	})
 }
@@ -104,14 +101,14 @@ func hasLine(out, prefix string) bool {
 	return false
 }
 
-// assertLineUnderStep wants the line right under the catchup step header,
-// where it is the first thing a reader of the step sees.
-func assertLineUnderStep(t *testing.T, out, want string) {
+// assertFactLine wants the line among the facts, right under the storage
+// root line, so the catchup step finds it before any of its rules.
+func assertFactLine(t *testing.T, out, want string) {
 	t.Helper()
 
 	lines := strings.Split(out, "\n")
 	for i, l := range lines {
-		if l != "--- step: catchup (generic) ---" {
+		if !strings.HasPrefix(l, "storage root: ") {
 			continue
 		}
 
@@ -119,10 +116,10 @@ func assertLineUnderStep(t *testing.T, out, want string) {
 			return
 		}
 
-		t.Fatalf("under the catchup header: got %q, want %q", lines[i+1], want)
+		t.Fatalf("under the storage root line: got %q, want %q", lines[i+1], want)
 	}
 
-	t.Fatalf("no catchup step header in:\n%s", out)
+	t.Fatalf("no storage root line in:\n%s", out)
 }
 
 // loadOut runs the loader for steps in dir with HOME pointed away from the

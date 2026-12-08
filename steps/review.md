@@ -19,9 +19,9 @@ The flow entry or the standalone argument names who reviews:
   A fresh agent reads the diff, as **The blind reviewer** below says.
 - **The host engine**: `review:host` or `/f10:review host`, which runs the host's own code review.
   It does not combine with `ci`.
-  Load `f10-load-project.sh review-host` and follow it.
+  Follow the **review-host** step.
 - **The CI review**: `review:ci` or `/f10:review ci`, which reads the remote review that arrived on the PR or MR.
-  Load `f10-load-project.sh review-ci` and follow it.
+  Follow the **review-ci** step.
 - **Both**: `review:local+ci` writes the blind reviewer and the CI review into one round, as the review-ci step's **Local and CI** says.
 
 A `?` after `ci` makes the CI review optional.
@@ -171,7 +171,7 @@ The main agent first gathers these facts:
 
 It then spawns **one fresh `general-purpose` agent** and hands it those facts.
 Never use `fork`, because a fork inherits the whole conversation.
-The agent's instruction is to run `f10-load-conventions.sh` and `f10-load-project.sh review review-local` as two Bash calls, then follow the **review-local** step.
+Its instruction is to Read the brief `${CLAUDE_PLUGIN_ROOT}/subagents/review-local.md` whole and follow it; the brief carries the conventions and the **review-local** step, and starts with the call that prints the repo's facts.
 The Agent tool call carries the `model` and `effort` that the load's `review` profile line names (`conventions/context.md` → Agent profiles).
 
 When the agent returns, the main agent checks the file's header, and in round two it checks that every prior id has a status.

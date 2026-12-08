@@ -9,7 +9,7 @@ So `/f10:plan`, `/f10:ship` and `/f10:ci` hand the command over to that task's a
 Forward mode applies when the argument is a task id, or a bundle of task ids joined by `+`.
 `f10 forward` takes a bundle whole and finds the checkout of its lead task.
 
-The skill's preamble (`f10 preamble`) makes the check before it loads anything, as this call:
+The skill's facts line (`f10 preamble`) makes the check before it prints anything else, as this call:
 
 ```
 f10 forward <task-id> "/f10:<skill> <the argument verbatim>"
@@ -27,7 +27,7 @@ It acts on the exit code as below, so the model only reads the outcome.
   The note says where the text landed: the open ask it answers, or the stopped run it resumes.
 - **exit 3** - the task is here, as stderr says.
   Either its branch is this checkout's, or it has no worktree.
-  The preamble goes on with its loads, and the skill runs here.
+  The preamble goes on with the project load, and the skill runs here.
 - **Any other exit** is a failure, handled as `conventions/failure.md` says.
   Examples are a session outside the agent host, no workspace showing the worktree, or an agent whose run stopped with a dialog open in its pane.
   The preamble prints the failure block, and the skill reports it and stops.

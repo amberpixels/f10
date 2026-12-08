@@ -137,7 +137,7 @@ A convention is a rule every step obeys, kept in `conventions/`:
 - `report.md`: what a successful step prints
 - `voice.md`: how a run talks and how f10 writes
 
-A hook tells the model to load the conventions when a skill starts, and again after compaction.
+Every built skill carries the conventions, and a hook names the running skill's file to read again after a compaction.
 The project's instructions load again on every run.
 
 ### Mode

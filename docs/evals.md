@@ -183,7 +183,7 @@ It is measured when a scenario's checks exercise it, which the fixture decides: 
 An unmeasured paragraph loses only repetition, because no run could show what the loss of a rule costs.
 
 **Repetition** goes only when the surviving copy loads in the same call.
-Before the cut, print the step's load (`f10-load-project.sh <step> ...`) and grep it for the rule.
+Before the cut, build the edition (`f10 edition build`) and grep the built skill that carries the step for the rule.
 A copy in `docs/` or in a step loaded elsewhere does not count, because the model never reads it.
 This rule applies to every label, so a contract or criteria sentence may go when its copy loads in the same call, and the copy that stays keeps its words.
 

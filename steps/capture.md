@@ -32,7 +32,7 @@ Context: `project.md → Tracker`, for the id format and the **Properties** a ne
    - `--parent <id>` for a subtask
 
    It prints the new id, and `f10 task open <id> --link` prints the url.
-   - **Exit 3** means nothing here creates tasks: load `f10-load-project.sh capture-adapter` and create through the project's create adapter.
+   - **Exit 3** means nothing here creates tasks: follow the **capture-adapter** step and create through the project's create adapter.
    - **A failure that says the task may exist** is never re-run, and the user checks the tracker.
      Any other failure wrote nothing, so fix the input and run it again.
    - **Labels**: a bug or a refactor gets its kind label, always for a debug brief.

@@ -1,0 +1,122 @@
+package edition
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// CommandsInclude names the command reference in an include fence. It is
+// the text `f10 help --agent` prints, which Edition.Commands carries.
+const CommandsInclude = "commands"
+
+// includeDirs are the source directories an include fence may name a file in.
+var includeDirs = []string{"conventions", "modes", "steps"}
+
+// includer expands the include fences of one output file: a skill or a brief.
+type includer struct {
+	src  string
+	e    Spec
+	seen []string // the names this output already carries
+}
+
+// include returns what one name of an include fence puts in place of the
+// fence: a label line naming the source, the file's text, and for a step a
+// pointer to its overlay in the facts block.
+func (in *includer) include(at, name string) ([]byte, error) {
+	if slices.Contains(in.seen, name) {
+		return nil, fmt.Errorf("%s: %s is included twice", at, name)
+	}
+
+	in.seen = append(in.seen, name)
+
+	var b bytes.Buffer
+
+	if name == CommandsInclude {
+		if len(in.e.Commands) == 0 {
+			return nil, fmt.Errorf("%s: includes %s, but the build was given no command reference", at, name)
+		}
+
+		b.WriteString(LabelLine(CommandsInclude))
+		b.Write(in.e.Commands)
+		ensureNewline(&b)
+
+		return b.Bytes(), nil
+	}
+
+	dir, _, ok := strings.Cut(name, "/")
+	if !ok || !slices.Contains(includeDirs, dir) || filepath.Ext(name) != ".md" || strings.Contains(name, "..") {
+		return nil, fmt.Errorf("%s: cannot include %q: name a .md file under %s, or %s",
+			at, name, strings.Join(includeDirs, "/, ")+"/", CommandsInclude)
+	}
+
+	// name is checked above to sit under one of includeDirs, with no ".."
+	raw, err := os.ReadFile(filepath.Join(in.src, filepath.FromSlash(name))) //nolint:gosec // see above
+	if err != nil {
+		return nil, fmt.Errorf("%s: include %s: %w", at, name, err)
+	}
+
+	text, err := applyFences(name, raw, in.e, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	b.WriteString(LabelLine(name))
+	b.Write(text)
+	ensureNewline(&b)
+
+	if step, ok := strings.CutPrefix(name, "steps/"); ok {
+		b.WriteString(OverlayPointer(strings.TrimSuffix(step, ".md")))
+	}
+
+	return b.Bytes(), nil
+}
+
+// LabelLine opens an included file, so a mention such as `steps/debug.md`
+// still points at a section the reader can find, and the facts preamble
+// reads the steps a skill carries from these lines.
+func LabelLine(name string) string { return "\n=== " + name + " ===\n\n" }
+
+// OverlayPointer closes an included step. The overlays print once, in the
+// facts block, so each step names the section that extends it.
+func OverlayPointer(step string) string {
+	return "\nOverlay: a `--- overlay: " + step + ".md ---` section in the project block above extends this step, " +
+		"and wins where the two differ.\n"
+}
+
+var labelRe = regexp.MustCompile(`(?m)^=== steps/([a-z][a-z-]*)\.md ===$`)
+
+// CarriedSteps lists the steps a built skill or brief carries, in order.
+func CarriedSteps(text []byte) []string {
+	var out []string
+	for _, m := range labelRe.FindAllSubmatch(text, -1) {
+		out = append(out, string(m[1]))
+	}
+
+	return out
+}
+
+func ensureNewline(b *bytes.Buffer) {
+	if b.Len() > 0 && b.Bytes()[b.Len()-1] != '\n' {
+		b.WriteByte('\n')
+	}
+}
+
+// renderExpanded renders a skill or a brief: fences, includes, then the name.
+func renderExpanded(src, rel string, text []byte, e Spec) ([]byte, error) {
+	in := &includer{src: src, e: e}
+
+	out, err := applyFences(rel, text, e, in)
+	if err != nil {
+		return nil, err
+	}
+
+	return RenameWord(out, e.Name), nil
+}
+
+var errNoInclude = errors.New("an include fence works only in a skill or a subagent brief")

@@ -93,12 +93,12 @@ Steps report precisely, and hooks report reliably.
   - `UserPromptExpansion` and `PreToolUse` catch a skill starting, whether you typed it or the model invoked it.
     They read its argument to tell a description, which is routed through capture, from a task id.
   - `UserPromptExpansion` also answers `/f10:status [id]`: it writes a blocking verdict on stdout, which ends the turn.
-  - The same two events leave the skill's arguments in `<session>.args`, for the skill's preamble (`f10 preamble`), which loads the conventions once per session and writes a marker.
-    `SessionStart` after a compaction tells the model to load them again through `f10-inject.sh`, when the marker says the session had them.
+  - The same two events leave the skill's arguments in `<session>.args`, for the skill's facts line (`f10 preamble`).
+    `SessionStart` after a compaction runs `f10-inject.sh`, which names the running skill's built file for the model to read again, because Claude Code keeps at most the start of an invoked skill through a compaction.
   - `PostToolUse` turns what a run produces into typed observations: an issue or PR created, a commit, a push, a step loaded, `f10 finish`, a plan or findings file written.
     A plan file written sets "plan done" and the task id.
     A ship step loaded by hand sets that step running.
-    The preamble preloads ship's entries up to the first `pr`, so for those the skill's own badge calls set the step.
+    Ship carries every step it can run, so its own badge calls set each entry.
     The issue capture creates names the task.
   - `PreToolUse` on `Bash`, `Monitor` and `Agent` runs async and records background work a turn launches.
     The turn's `Stop` keeps the record.

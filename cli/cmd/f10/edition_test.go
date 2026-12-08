@@ -189,6 +189,28 @@ func TestEditionBuild(t *testing.T) {
 	}
 }
 
+// The command reference a skill carries is the one `f10 help --agent` prints.
+func TestEditionBuildCarriesTheCommandReference(t *testing.T) {
+	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out := filepath.Join(t.TempDir(), "f10")
+	runApp(t, "edition", "build", "--source", root, "--out", out).must(t)
+
+	ref := runApp(t, "help", "--agent").must(t)
+
+	skill, err := os.ReadFile(filepath.Join(out, "skills", "ship", "SKILL.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(ref) < 1000 || !strings.Contains(string(skill), ref) {
+		t.Errorf("skills/ship does not carry `f10 help --agent` (%d bytes)", len(ref))
+	}
+}
+
 func TestEditionBuildRefuses(t *testing.T) {
 	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
 	if err != nil {

@@ -43,7 +43,7 @@ It takes the blind reviewer's place in rounds, resolve, lore and the state block
    A run that reports no findings is recorded as a `clean` round.
    The header says `reviewer: local`, because the findings parser reads any other name as a remote reviewer, and adds `engine: host <level>`.
 3. **Round two** writes `## Prior round` before the skill runs, so the agent that made the fixes does not judge them.
-   One fresh `general-purpose` agent writes it: it runs `f10-load-conventions.sh` and `f10-load-project.sh review review-local` as two Bash calls, and follows point 5 of that brief.
+   One fresh `general-purpose` agent writes it: it Reads the brief `${CLAUDE_PLUGIN_ROOT}/subagents/review-local.md` whole, runs its first call, and follows point 5 of the **review-local** step it carries.
 4. **Lore** is written as the review step's **Lore and the state block** says, with `--source local`.
 
 **On failure:** no `code-review` skill in the session, or a run that ends without `ReportFindings`, fails the entry (`conventions/failure.md`).

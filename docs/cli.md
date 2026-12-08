@@ -157,19 +157,19 @@ The matrix stays sparse where a verb has no meaning for a noun.
 The verbs that steps and skills call, such as `f10 trace`, `f10 review` and `f10 task ref`, are plumbing.
 `f10 help --all` lists them under their own headings: top-level ones under `plumbing:`, and subcommands by their full path under `PLUMBING SUBCOMMANDS:`.
 `f10 help --agent` prints one line per command, generated from the command definitions.
-A skill's preamble prints that output beside the conventions, so the agent's context holds the CLI as it was built.
+`f10 edition build` includes that output in every step-running skill, next to the conventions, so the agent's context holds the CLI as it was built.
 
-`f10 preamble <skill>` is what a step-running skill's `` !`...` `` line runs, before the model sees the skill.
+`f10 preamble <skill>` is what a step-running skill's `` !`...` `` facts line runs, before the model sees the skill.
 It runs the forward check for plan, ship and ci.
-It prints the conventions and `f10 help --agent` once per session, which a `<session>.conventions` marker records.
-It also prints `modes/driven.md` under `--driven`, `modes/paced.md` for explain under `--paced`, the task for plan and ship, and `f10-load-project.sh` with every step the skill runs first.
+It prints the task for plan and ship, and the project load: `f10-load-project.sh` with the steps the built skill carries, read from its `=== steps/<name>.md ===` lines, so the load prints their overlays.
+For ship, the load also names each flow entry with no step of its own, whose overlay is the whole step.
+The conventions, the command reference, the modes and the steps are in the built skill itself (docs/editions.md), so the preamble prints none of them.
 The preamble writes little run state itself.
 It records the task and its url once read, and sets `plan running` for plan given a task.
 It clears the state after a forward.
 When it fails, it writes `failed` with a note.
 That `failed` marks the session's running phase, else the phase the skill opens, so a driven agent reads as failed, not stalled.
 Every other badge call is the skill's.
-Ship preloads every flow entry up to its first `pr`.
 It reads the skill's arguments from `<session>.args`, which `f10 hook` writes on the skill's start, because Claude Code pastes `$ARGUMENTS` into the line's shell command as text, where a chained `&&` would run.
 Words after `--` stand in for them when run by hand.
 When no hand-over reached it, the preamble runs as for no argument, skips the forward check and says so, telling the model to rerun it as `f10 preamble <skill> -- <args>`.
@@ -177,11 +177,11 @@ A task given as a number or a url is recorded under the id `f10 task read` print
 An `f10` binary older than the plugin has no `preamble` verb, so the line prints `f10`'s usage with "flag provided but not defined".
 `f10 doctor` then says how to update the binary.
 Text up to 29,000 characters is printed inline, because Claude Code spills longer injected output to a file with a 2KB preview.
-Longer text is written to parts under 50,000 characters each, `<session>.preamble.<n>.md` beside the run state, and the line lists them for the model to read in one message.
+Only overlays can make it longer, so past that limit the preamble prints the facts alone and names the steps whose overlays the model reads where they are.
 A failure prints the block of `conventions/failure.md`, and the skill stops on it.
-A skill the model invokes through the Skill tool gets the line as a command to run rather than its output, so that path costs one turn.
+Claude Code 2.1.340 runs the line for a skill the model invokes through the Skill tool too; on a host that shows the command instead of its output, the skill's Run block tells the model to run it.
 
-`bin/f10-load-project.sh` stays the loader that agents use.
+`bin/f10-load-project.sh` prints the project load: the repo's facts and the overlays of the steps it is given, never the steps' own text.
 The binary may interpret `project.md` prose, and it shows what it cannot place as `unrecognized`.
 The parity suite in `cli/internal/layout` runs every fixture through both the script and the binary.
 

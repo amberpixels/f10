@@ -6,9 +6,9 @@ The default edition is `f10` with every skill.
 
 ## The source
 
-The source is the plugin's own tree: `skills/`, `steps/`, `conventions/`, `modes/`, `hooks/hooks.json`, `.claude-plugin/plugin.json` and `bin/`.
-It is written as the default edition, so it is plain markdown that the repo root serves as the live plugin today.
-A build of the default edition matches the source byte for byte, apart from the fence lines below and the `.edition` file that marks a build.
+The source is the plugin's own tree: `skills/`, `subagents/`, `steps/`, `conventions/`, `modes/`, `hooks/hooks.json`, `.claude-plugin/plugin.json` and `bin/`.
+It is written as the default edition, so names carry no markers.
+A skill's source names the files it carries with include fences, so the source skills are not a working plugin on their own; only a build is.
 
 ### The name
 
@@ -59,18 +59,44 @@ A fence cannot be read when it has:
 - a second `else`
 - any other `<!-- edition:` comment
 
+### Includes
+
+A skill or a subagent brief names the files it carries with an include fence, alone on its line:
+
+```markdown
+<!-- edition: include conventions/context.md conventions/voice.md commands -->
+<!-- edition: include modes/help.md modes/driven.md -->
+<!-- edition: include steps/fetch.md steps/plan.md -->
+```
+
+- Each name is a `.md` file under `conventions/`, `modes/` or `steps/`, or `commands`, the text `f10 help --agent` prints.
+- The build puts each file there, rendered for the edition, under a label line such as `=== steps/fetch.md ===`.
+  The label keeps a mention such as `steps/debug.md` → The outcome pointing at a section the reader can find, and the facts line reads the steps a skill carries from these labels.
+- Each included step ends with a line naming its overlay's section in the project load, so an overlay is read as extending that step.
+- An include fence inside an `if` fence follows it, so an edition that cuts a skill can drop the steps only that skill needs.
+- The build fails, naming the file and the line, on a name it cannot include, a file included twice into one output, and an include fence in a file that is itself included or that is neither a skill nor a brief.
+
 ## The build
 
 `f10 edition build [--name NAME] [--skills LIST] [--source DIR] [--out DIR]` writes:
 
-- `skills/<skill>/` for each kept skill, rendered.
+- `skills/<skill>/` for each kept skill, rendered with its includes expanded.
   A cut skill's directory is left out.
-- `steps/`, `conventions/` and `modes/`, every file, rendered.
+- `subagents/`, each brief rendered with its includes expanded.
+  A step a subagent runs is carried here, and the spawning step names the brief by `${CLAUDE_PLUGIN_ROOT}/subagents/<name>.md`.
 - `hooks/hooks.json` and `.claude-plugin/plugin.json`, rendered as text and then parsed, so a render that breaks either fails the build.
   They are never re-encoded, so their key order and indentation stay as written.
 - `bin/`, copied byte for byte with its mode bits.
 
+`steps/`, `conventions/` and `modes/` are not written, because the skills and briefs carry their text.
 `marketplace.json` is not written.
+
+Before it swaps the build in, the build checks it (`edition.Check`):
+
+- a step a built file follows (a bold step name in a skill's own text, `the **X** step` in a step a skill carries, or `steps/X.md` followed by `point` or after `as `) must be carried by that file or be a brief;
+- every `${CLAUDE_PLUGIN_ROOT}/<path>` a built file names must be in the build.
+
+A failure lists every file and line that does not hold, and leaves the previous build in place.
 
 The out directory is replaced whole.
 The build writes into a temporary directory beside it and swaps it in, so a failed build leaves the previous one as it was.
@@ -80,10 +106,15 @@ It compares directories by identity, so a symlink or a case-insensitive filesyst
 It also refuses a non-empty out with no `.edition` file, because that is not a previous build, even when it holds a `plugin.json` of its own.
 The default out is `<source>/dist/<name>`, which `.gitignore` keeps out of git.
 
+**Size.** Claude Code 2.1.340 loads a 254 KB skill whole, and ship, which carries every step a flow can reach, is about that size.
+A test fails a skill past 260 KB, and plan and ship together past 400 KB, because a driven batch runs both in one session.
+After a compaction Claude Code keeps at most the start of an invoked skill, so `bin/f10-inject.sh` names the running skill's built file for the model to read again.
+
 ## What a build is today
 
-The repo root is still the installed plugin (`marketplace.json`'s `"source": "."`).
-A built default edition holds the plugin's own parts as the root serves them, and nothing else of the repo.
+`marketplace.json` still points at the repo root (`"source": "."`), but the root's skills no longer carry their steps, so only a build runs as the plugin.
+Until [FT-718: Ship the built default edition from dist/f10](https://github.com/amberpixels/f10/issues/718) points the install at `dist/f10`, cut no release and run no `claude plugin update` from the root.
+A built default edition holds the plugin's own parts, and nothing else of the repo.
 The `docs/` files the prose links to are left out, and so is `cli/`, so its `bin/f10` shim can download a release binary but cannot build one from source.
 
 A build under another name is a preview of the rendered prose and cannot be installed yet.

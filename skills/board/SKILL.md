@@ -8,10 +8,10 @@ argument-hint: "[today | yesterday | <date>] [--state]"
 # f10 · board
 
 The board, in a session: `f10 board` reads the host, the tracker and this machine, and draws what changed in a window (the feed), or with `--state` one line per task with its stage and next action.
-This skill only runs the command and relays its output (`${CLAUDE_PLUGIN_ROOT}/modes/binary.md`); it runs no step.
+This skill only runs the command and relays its output (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: follow `${CLAUDE_PLUGIN_ROOT}/modes/help.md` and stop; nothing below applies.
+- `--help`: follow `modes/help.md` and stop; nothing below applies.
 - `--json`: print the Board JSON the command emits verbatim in a fenced block, offer nothing, and stop.
 - A window, as the argument or `--since <window>`: `today`, `yesterday`, `last-workday`, `this-week`, `last-week`, a `YYYY-MM-DD` date, or an RFC 3339 time.
   The user's words map onto these ("what happened yesterday" is `yesterday`, "this week" is `this-week`).
@@ -42,3 +42,5 @@ f10 board <arguments>
    The `next` group is folded: one line, the command of its first row that has one, with `and <N> more` when it has more rows, since the board ranks them by priority; a group whose rows all wait on a base offers nothing.
    Run none of them; the call is the user's.
 4. Nothing else: no group, stage or reason the board did not print, no summary of the block.
+
+<!-- edition: include modes/help.md modes/binary.md -->

@@ -191,13 +191,10 @@ f10 finish 1042  # merge the PR, remove the worktree, pull main
 
 The executable surface is `bin/` plus `cli/`.
 
-- `bin/f10-load-conventions.sh` prints the six convention files.
-  Its output is the same in every repo and worktree.
-  A skill's preamble (`f10 preamble`) prints them once per session.
-  After a compaction, `bin/f10-inject.sh` asks for them again.
-  Subagents run `f10-load-conventions.sh` too.
-- `bin/f10-load-project.sh` loads one repo's instructions.
-  Its output varies by worktree, so it runs again on every run.
+- `f10 edition build` writes each skill with the conventions, the command reference, its modes and its steps inlined, and the subagent briefs under `subagents/` (docs/editions.md).
+  After a compaction, `bin/f10-inject.sh` names the running skill's file to read again.
+- `bin/f10-load-project.sh` prints one repo's facts and the overlays of the steps it is given.
+  Its output varies by worktree, so a skill's facts line runs it again on every run.
 - `bin/f10-state.sh` renders the status-line segment, and forwards badge calls to the binary.
 
 Everything in `bin/` is on the Bash tool's `PATH`, so prose names these scripts bare.
