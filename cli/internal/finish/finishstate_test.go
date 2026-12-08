@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/taskstatus"
@@ -233,7 +234,7 @@ func TestChoicesExit(t *testing.T) {
 		{[]error{sc}, ui.ExitChoices},
 		{[]error{fp, re, sc}, ui.ExitChoices},
 	} {
-		err := exitOf(choicesError("GH-1", c.choices))
+		err := exitOf(choicesError(edition.Default, "GH-1", c.choices))
 		if testkit.ExitCode(err) != c.code {
 			t.Errorf("%v: exit %d, want %d", c.choices, testkit.ExitCode(err), c.code)
 		}

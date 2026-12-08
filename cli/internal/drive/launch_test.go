@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/seam"
@@ -27,7 +28,7 @@ func TestDriveLaunchesWithTheFirstSkill(t *testing.T) {
 	}
 
 	want := "herdr agent start " + testkit.AgentOf("GH-1") + " --kind claude --pane pane:1 -- " +
-		skillPrompt("judge", "GH-1", nil, runplan.ShipFlow{}, false)
+		skillPrompt(edition.Default, "judge", "GH-1", nil, runplan.ShipFlow{}, false)
 	if len(fx.f.Launches) != 1 || fx.f.Launches[0] != want {
 		t.Errorf("launches = %q, want %q", fx.f.Launches, want)
 	}

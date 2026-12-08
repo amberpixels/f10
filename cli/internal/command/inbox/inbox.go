@@ -25,6 +25,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/apiclient"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
@@ -54,8 +55,8 @@ func noun(name string) *cli.Command {
 		Name:  name,
 		Usage: "the questions driven agents wait on in this project: list, answer, or walk them in a terminal",
 		Description: "A driven agent's ask, or a batch's finish question, waits here until the first answer from " +
-			"any way in: its own pane, f10 inbox, /f10:inbox or f10 resume --answer. An answer to a batch's task " +
-			"resumes the batch; one to an agent no batch holds is sent to it. Bare f10 inbox walks the open asks " +
+			"any way in: its own pane, " + edition.CLI() + " inbox, " + edition.SkillPrefix() + "inbox or " + edition.CLI() + " resume --answer. An answer to a batch's task " +
+			"resumes the batch; one to an agent no batch holds is sent to it. Bare " + edition.CLI() + " inbox walks the open asks " +
 			"in a terminal and lists them otherwise. Both show this project's asks, and --all every project's. " +
 			"~/.f10/inbox.md sets notify, the command run for each new ask.",
 		Flags:  []cli.Flag{allFlag()},
@@ -64,7 +65,7 @@ func noun(name string) *cli.Command {
 			{
 				Name:   "list",
 				Usage:  "the open asks, then those answered in the last day",
-				Flags:  []cli.Flag{ui.JSONFlag("print JSON, for /f10:inbox"), allFlag()},
+				Flags:  []cli.Flag{ui.JSONFlag("print JSON, for " + edition.SkillPrefix() + "inbox"), allFlag()},
 				Action: runInboxList,
 			},
 			{
@@ -309,7 +310,7 @@ type Deliverer = agents.Deliverer
 func runInboxAnswer(ctx context.Context, cmd *cli.Command) error {
 	args := cmd.Args().Slice()
 	if len(args) == 0 {
-		return errors.New("answer needs a task: f10 inbox answer <task> [N=VALUE ...]")
+		return errors.New("answer needs a task: " + edition.CLI() + " inbox answer <task> [N=VALUE ...]")
 	}
 
 	by := cmd.String("by")

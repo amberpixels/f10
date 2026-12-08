@@ -1,275 +1,165 @@
-// Package edition renders f10's plugin source into a plugin directory under an
-// edition's name and skill set. The source is itself the default edition, so
-// names carry no markers and the build rewrites them by context. Only skill
-// conditionals are written as fences (docs/editions.md).
+// Package edition is f10 under an edition's name, at build time and at run
+// time. The build (Spec, Build) renders f10's plugin source into a plugin
+// directory under an edition's name and skill set. The source is itself the
+// default edition, so names carry no markers and the build rewrites them by
+// context. Only skill conditionals are written as fences (docs/editions.md).
+// At run time (Edition) one binary learns the plugin's name, which Claude Code
+// makes the skill prefix, and takes every visible name from it. The repo's
+// .f10/, the protocol formats and the F10_* variables never change with it.
 package edition
 
 import (
-	"bytes"
+	"context"
 	"fmt"
-	"os"
-	"path/filepath"
+	"net/http"
 	"regexp"
-	"slices"
 	"strings"
+	"sync"
 )
 
-// DefaultName is the name the source is written in.
-const DefaultName = "f10"
+// Env is the variable the plugin's shim sets from the manifest's name.
+const Env = "F10_EDITION"
 
-// Edition is a name and the skills it keeps.
-type Edition struct {
-	Name   string
-	Skills []string // kept, sorted
+// Header carries a caller's edition into the daemon, which serves every
+// edition on the machine and so has none of its own for a call.
+const Header = "F10-Edition"
 
-	known []string // every skill the source has, for checking fence conditions
-}
+// An Edition is a plugin's name. The zero value is the default edition.
+type Edition struct{ name string }
 
-var nameRe = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+// Default is the edition f10 ships as.
+var Default = Edition{name: "f10"}
 
-// New checks name and skills against the source's skills. Nil skills keeps
-// every one.
-func New(src, name string, skills []string) (Edition, error) {
-	if !nameRe.MatchString(name) {
+// a plugin name Claude Code accepts, bounded, since it is typed into agents
+var shape = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
+
+// Parse is the edition s names. An empty s is the default.
+func Parse(s string) (Edition, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return Default, nil
+	}
+
+	if !shape.MatchString(s) {
 		return Edition{}, fmt.Errorf(
-			"edition name %q: use lowercase letters, digits and hyphens, starting with a letter, "+
-				"because it becomes the plugin name and the skill prefix",
-			name,
+			"edition %q is not a plugin name: lowercase letters, digits and -, a letter first",
+			s,
 		)
 	}
 
-	known, err := SourceSkills(src)
+	return Edition{name: s}, nil
+}
+
+// Name is the plugin's name.
+func (e Edition) Name() string {
+	if e.name == "" {
+		return Default.name
+	}
+
+	return e.name
+}
+
+// CLI is the command name, the plugin's name, since the build names its shim after it.
+func (e Edition) CLI() string { return e.Name() }
+
+// Prefix is the skill-name prefix Claude Code reports: `f10:`.
+func (e Edition) Prefix() string { return e.Name() + ":" }
+
+// Skill is the typed command for a skill: `/f10:ship`.
+func (e Edition) Skill(skill string) string { return e.SkillPrefix() + skill }
+
+// SkillPrefix is what a typed skill starts with: `/f10:`.
+func (e Edition) SkillPrefix() string { return "/" + e.Prefix() }
+
+// IsDefault is true for the f10 edition.
+func (e Edition) IsDefault() bool { return e.Name() == Default.name }
+
+var process = struct {
+	sync.RWMutex
+
+	e Edition
+}{e: Default}
+
+// SetProcess records the edition this process runs as, once at startup.
+func SetProcess(e Edition) {
+	process.Lock()
+	defer process.Unlock()
+
+	process.e = e
+}
+
+// Process is the edition this process runs as.
+func Process() Edition {
+	process.RLock()
+	defer process.RUnlock()
+
+	return process.e
+}
+
+type key struct{}
+
+// With carries e for the calls ctx reaches.
+func With(ctx context.Context, e Edition) context.Context { return context.WithValue(ctx, key{}, e) }
+
+// From is the edition ctx carries, else the process's.
+func From(ctx context.Context) Edition {
+	if e, ok := ctx.Value(key{}).(Edition); ok {
+		return e
+	}
+
+	return Process()
+}
+
+// Of reads a recorded name, an empty or invalid one as the default, since
+// a record written before editions existed is f10's.
+func Of(name string) Edition {
+	e, err := Parse(name)
 	if err != nil {
-		return Edition{}, err
+		return Default
 	}
 
-	if skills == nil {
-		skills = known
-	}
-
-	kept := slices.Clone(skills)
-	slices.Sort(kept)
-	kept = slices.Compact(kept)
-
-	for _, s := range kept {
-		if !slices.Contains(known, s) {
-			return Edition{}, fmt.Errorf("unknown skill %q; the source has: %s", s, strings.Join(known, ", "))
-		}
-	}
-
-	return Edition{Name: name, Skills: kept, known: known}, nil
+	return e
 }
 
-// Default is the f10 edition with every skill.
-func Default(src string) (Edition, error) { return New(src, DefaultName, nil) }
-
-// SourceSkills lists the skill directories under src/skills, sorted.
-func SourceSkills(src string) ([]string, error) {
-	entries, err := os.ReadDir(filepath.Join(src, "skills"))
-	if err != nil {
-		return nil, fmt.Errorf("read the source's skills: %w", err)
-	}
-
-	var out []string
-
-	for _, e := range entries {
-		if e.IsDir() {
-			out = append(out, e.Name())
-		}
-	}
-
-	return out, nil
+// A Doer sends a request: an *http.Client, or a Connect client's transport.
+type Doer interface {
+	Do(req *http.Request) (*http.Response, error)
 }
 
-// Keeps reports whether the edition keeps skill.
-func (e Edition) Keeps(skill string) bool {
-	_, ok := slices.BinarySearch(e.Skills, skill)
-	return ok
+// Client is c sending e in the Header on every request, so the daemon
+// answers in the caller's edition, not its own.
+func Client(c Doer, e Edition) Doer { return carrier{next: c, e: e} }
+
+type carrier struct {
+	next Doer
+	e    Edition
 }
 
-// Render applies the fences, then the name rule. path appears only in errors.
-func Render(path string, text []byte, e Edition) ([]byte, error) {
-	kept, err := applyFences(path, text, e)
-	if err != nil {
-		return nil, err
+func (c carrier) Do(req *http.Request) (*http.Response, error) {
+	if req.Header.Get(Header) == "" {
+		req = req.Clone(req.Context())
+		req.Header.Set(Header, c.e.Name())
 	}
 
-	return RenameWord(kept, e.Name), nil
+	return c.next.Do(req)
 }
 
-// RenameWord rewrites the reserved word to name where it names the edition.
-// Inside an identifier such as `.f10/`, `bin/f10` or `f10-state.sh` it stays.
-// `/f10:` is the skill prefix, so it is rewritten despite its slash.
-func RenameWord(text []byte, name string) []byte {
-	if name == DefaultName {
-		return text
-	}
-
-	word := []byte(DefaultName)
-
-	var b bytes.Buffer
-
-	b.Grow(len(text))
-
-	for rest, at := text, 0; ; {
-		i := bytes.Index(rest, word)
-		if i < 0 {
-			b.Write(rest)
-			return b.Bytes()
+// Middleware carries a request's Header into its context. A request with
+// none, or an invalid one, keeps the process's edition.
+func Middleware(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if v := r.Header.Get(Header); v != "" {
+			if e, err := Parse(v); err == nil {
+				r = r.WithContext(With(r.Context(), e))
+			}
 		}
 
-		start, end := at+i, at+i+len(word)
-
-		b.Write(rest[:i])
-
-		if isName(text, start, end) {
-			b.WriteString(name)
-		} else {
-			b.Write(word)
-		}
-
-		rest, at = text[end:], end
-	}
+		h.ServeHTTP(w, r)
+	})
 }
 
-// isName reports whether text[start:end] names the edition, judged by the
-// bytes on either side.
-func isName(text []byte, start, end int) bool {
-	var prev, next, after byte
-	if start > 0 {
-		prev = text[start-1]
-	}
+// CLI is the process edition's command name, for user-facing text.
+func CLI() string { return Process().CLI() }
 
-	if end < len(text) {
-		next = text[end]
-	}
-
-	if end+1 < len(text) {
-		after = text[end+1]
-	}
-
-	if prev == '/' && next == ':' {
-		return true
-	}
-
-	if isWordByte(prev) || strings.IndexByte("./-_", prev) >= 0 {
-		return false
-	}
-
-	if isWordByte(next) || strings.IndexByte("-_/@", next) >= 0 {
-		return false
-	}
-
-	// `f10.FT-1` or `f10.md` is an identifier, but a sentence's full stop is not
-	return next != '.' || !isWordByte(after)
-}
-
-func isWordByte(c byte) bool {
-	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
-}
-
-var (
-	fenceStart = []byte("<!-- edition:")
-	fenceRe    = regexp.MustCompile(`^\s*<!-- edition:\s*(.*?)\s*-->\s*$`)
-)
-
-type frame struct {
-	line    int
-	keep    bool // this branch's body is kept
-	parent  bool // the enclosing frames all keep
-	hasElse bool
-}
-
-// applyFences keeps or drops the lines between edition fences and drops the
-// fence lines themselves.
-func applyFences(path string, text []byte, e Edition) ([]byte, error) {
-	if !bytes.Contains(text, fenceStart) {
-		return text, nil
-	}
-
-	var (
-		b     bytes.Buffer
-		stack []frame
-	)
-
-	keeping := func() bool { return len(stack) == 0 || stack[len(stack)-1].keep && stack[len(stack)-1].parent }
-
-	lines := bytes.SplitAfter(text, []byte("\n"))
-
-	for i, line := range lines {
-		n := i + 1
-
-		if !bytes.HasPrefix(bytes.TrimLeft(line, " \t"), fenceStart) {
-			if bytes.Contains(line, fenceStart) {
-				return nil, fmt.Errorf("%s:%d: an edition fence must be alone on its line", path, n)
-			}
-
-			if keeping() {
-				b.Write(line)
-			}
-
-			continue
-		}
-
-		m := fenceRe.FindSubmatch(bytes.TrimRight(line, "\r\n"))
-		if m == nil {
-			return nil, fmt.Errorf(
-				"%s:%d: malformed edition fence: want <!-- edition: if|if not|else|end ... -->",
-				path,
-				n,
-			)
-		}
-
-		words := strings.Fields(string(m[1]))
-
-		switch {
-		case len(words) == 1 && words[0] == "end":
-			if len(stack) == 0 {
-				return nil, fmt.Errorf("%s:%d: edition end with no open if", path, n)
-			}
-
-			stack = stack[:len(stack)-1]
-		case len(words) == 1 && words[0] == "else":
-			if len(stack) == 0 {
-				return nil, fmt.Errorf("%s:%d: edition else with no open if", path, n)
-			}
-
-			top := &stack[len(stack)-1]
-			if top.hasElse {
-				return nil, fmt.Errorf("%s:%d: a second edition else for the if at line %d", path, n, top.line)
-			}
-
-			top.keep, top.hasElse = !top.keep, true
-		case len(words) >= 2 && words[0] == "if":
-			skills, negate := words[1:], false
-			if skills[0] == "not" {
-				skills, negate = skills[1:], true
-			}
-
-			if len(skills) == 0 || negate && len(skills) != 1 {
-				return nil, fmt.Errorf("%s:%d: edition if names one or more skills, if not names exactly one", path, n)
-			}
-
-			keep := true
-
-			for _, s := range skills {
-				if !slices.Contains(e.known, s) {
-					return nil, fmt.Errorf("%s:%d: edition fence names unknown skill %q", path, n, s)
-				}
-
-				keep = keep && e.Keeps(s)
-			}
-
-			stack = append(stack, frame{line: n, keep: keep != negate, parent: keeping()})
-		default:
-			return nil, fmt.Errorf("%s:%d: malformed edition fence %q: want if <skill>..., if not <skill>, else or end",
-				path, n, string(m[1]))
-		}
-	}
-
-	if len(stack) > 0 {
-		return nil, fmt.Errorf("%s:%d: edition if never ended", path, stack[len(stack)-1].line)
-	}
-
-	return b.Bytes(), nil
-}
+// SkillPrefix is the process edition's typed skill prefix: `/f10:`.
+func SkillPrefix() string { return Process().SkillPrefix() }

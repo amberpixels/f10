@@ -5,6 +5,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // TaskKinds are the kinds a step key may be scoped by: `plan.bug` sets the
@@ -43,7 +45,7 @@ func CheckAgentKey(key string, steps []string) error {
 	case scoped && !slices.Contains(TaskKinds, kind):
 		return fmt.Errorf("agents.%s: %s is not a task kind (%s)", key, kind, strings.Join(TaskKinds, ", "))
 	case steps != nil && !slices.Contains(steps, step) && !slices.Contains(SpawningSteps, step):
-		return fmt.Errorf("agents.%s: no flow has a %s entry (f10 flow lists them)", key, step)
+		return fmt.Errorf("agents.%s: no flow has a %s entry ("+edition.CLI()+" flow lists them)", key, step)
 	}
 
 	return nil

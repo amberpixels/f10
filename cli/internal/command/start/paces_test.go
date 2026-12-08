@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/launch"
@@ -39,7 +40,7 @@ func TestStartRecordsThePace(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			dep,

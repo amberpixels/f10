@@ -26,7 +26,7 @@ var (
 // Summary is what one build wrote.
 type Summary struct {
 	Out      string
-	Edition  Edition
+	Edition  Spec
 	Rendered int
 	Copied   int
 	Cut      []string // skills the source has and the edition left out
@@ -34,7 +34,7 @@ type Summary struct {
 
 // Build writes the edition's plugin into out, replacing a previous build
 // there whole. A failed build leaves the previous one as it was.
-func Build(src, out string, e Edition) (Summary, error) {
+func Build(src, out string, e Spec) (Summary, error) {
 	src, out, err := checkOut(src, out)
 	if err != nil {
 		return Summary{}, err
@@ -173,7 +173,7 @@ func sameAsAncestor(target, path string) bool {
 
 // writeTree writes src/dir into dst/dir, rendering markdown when render is set
 // and copying every other file as it is, mode bits kept.
-func writeTree(src, dst, dir string, e Edition, render bool, sum *Summary) error {
+func writeTree(src, dst, dir string, e Spec, render bool, sum *Summary) error {
 	return filepath.WalkDir(filepath.Join(src, dir), func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
@@ -210,7 +210,7 @@ func writeTree(src, dst, dir string, e Edition, render bool, sum *Summary) error
 
 // writeJSON renders a JSON file as text, then parses it, so a render that
 // breaks it fails the build. check sees the parsed object.
-func writeJSON(src, dst, rel string, e Edition, sum *Summary, check func(map[string]any) error) error {
+func writeJSON(src, dst, rel string, e Spec, sum *Summary, check func(map[string]any) error) error {
 	data, err := os.ReadFile(filepath.Join(src, rel))
 	if err != nil {
 		return err

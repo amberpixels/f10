@@ -14,6 +14,7 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // SocketURL is the base every call on the socket goes to; the host is a
@@ -86,7 +87,7 @@ func Hello(ctx context.Context, dir, version string) (Info, error) {
 			return info, nil
 		}
 
-		return Info{}, fmt.Errorf("f10 daemon hello: %w", err)
+		return Info{}, fmt.Errorf(edition.CLI()+" daemon hello: %w", err)
 	}
 
 	m := res.Msg
@@ -119,13 +120,17 @@ func APIError(info Info, version string) error {
 
 	if info.API > APIVersion {
 		return fmt.Errorf(
-			"the f10 daemon (%s) serves API v%d and this f10 (%s) speaks v%d: update f10",
+			"the "+edition.CLI()+" daemon (%s) serves API v%d and this f10 (%s) speaks v%d: update f10",
 			info.Version, info.API, version, APIVersion)
 	}
 
 	return fmt.Errorf(
-		"the f10 daemon (%s) serves API v%d and this f10 (%s) speaks v%d: f10 daemon stop replaces it",
-		info.Version, info.API, version, APIVersion)
+		"the "+edition.CLI()+" daemon (%s) serves API v%d and this f10 (%s) speaks v%d: "+edition.CLI()+" daemon stop replaces it",
+		info.Version,
+		info.API,
+		version,
+		APIVersion,
+	)
 }
 
 // GetStatus is who the daemon in dir is, and what it runs and watches.
@@ -144,7 +149,7 @@ func GetStatus(ctx context.Context, dir, version string) (Status, error) {
 
 	res, err := Dial(dir).Daemon.GetDaemonStatus(ctx, connect.NewRequest(&f10v1.GetDaemonStatusRequest{}))
 	if err != nil {
-		return Status{}, fmt.Errorf("f10 daemon status: %w", err)
+		return Status{}, fmt.Errorf(edition.CLI()+" daemon status: %w", err)
 	}
 
 	st := Status{Info: info}
@@ -207,7 +212,7 @@ func Stop(ctx context.Context, dir string, drain, upgrade bool) error {
 			return nil
 		}
 
-		return fmt.Errorf("f10 daemon stop: %w", err)
+		return fmt.Errorf(edition.CLI()+" daemon stop: %w", err)
 	}
 
 	return nil
@@ -225,7 +230,7 @@ func WatchProject(ctx context.Context, runDir, root, dir string, env []string) (
 		Env:  env,
 	}))
 	if err != nil {
-		return "", fmt.Errorf("f10 daemon watch: %w", err)
+		return "", fmt.Errorf(edition.CLI()+" daemon watch: %w", err)
 	}
 
 	return res.Msg.GetLog(), nil
@@ -253,7 +258,7 @@ func Nudge(ctx context.Context, runDir, root, worktree, event string, pass bool)
 		Pass:     pass,
 	}))
 	if err != nil {
-		return fmt.Errorf("f10 daemon nudge: %w", err)
+		return fmt.Errorf(edition.CLI()+" daemon nudge: %w", err)
 	}
 
 	return nil

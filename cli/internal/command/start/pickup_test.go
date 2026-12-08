@@ -7,6 +7,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/start"
@@ -17,7 +18,7 @@ import (
 // planned from its diff with --plan; never shipped.
 func TestPromptForAPickup(t *testing.T) {
 	for _, mode := range []string{"", launch.ModeDiscuss} {
-		got := launch.Prompt(mode, "GH-1", nil, "", testkit.PickGH, "")
+		got := launch.Prompt(edition.Default, mode, "GH-1", nil, "", testkit.PickGH, "")
 		for _, want := range []string{"f10 task read GH-1", "f10 pr view --comments 30", "f10 pr diff 30", "stop and wait"} {
 			if !strings.Contains(got, want) {
 				t.Errorf("prompt(%q) for a PR = %q, missing %q", mode, got, want)
@@ -30,11 +31,11 @@ func TestPromptForAPickup(t *testing.T) {
 	}
 
 	want := "/f10:plan GH-1 continue PR " + testkit.PickGH.URL + ": its diff is the starting point " + launch.DrivenMarker
-	if got := launch.Prompt(launch.ModePlan, "GH-1", nil, "", testkit.PickGH, ""); got != want {
+	if got := launch.Prompt(edition.Default, launch.ModePlan, "GH-1", nil, "", testkit.PickGH, ""); got != want {
 		t.Errorf("prompt(plan) for a PR = %q, want %q", got, want)
 	}
 
-	if got := launch.Prompt(
+	if got := launch.Prompt(edition.Default,
 		launch.ModeDiscuss,
 		"GH-1",
 		nil,
@@ -48,7 +49,7 @@ func TestPromptForAPickup(t *testing.T) {
 		t.Errorf("prompt for a PR with a plan = %q, want the plan named", got)
 	}
 
-	got := launch.Prompt(launch.ModeDiscuss, "GH-1", nil, "", testkit.PickMerged, "")
+	got := launch.Prompt(edition.Default, launch.ModeDiscuss, "GH-1", nil, "", testkit.PickMerged, "")
 	if !strings.Contains(got, "that the PR is merged by alice on 2026-10-12 and what its diff does") ||
 		strings.Contains(got, "open threads") {
 		t.Errorf("prompt for a merged PR = %q, want its state named before the diff", got)
@@ -102,7 +103,7 @@ func TestStartPicksUpAPR(t *testing.T) {
 			"GH-1",
 			"",
 			wt,
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			nil,
@@ -158,7 +159,7 @@ func TestStartPicksUpAMergedPR(t *testing.T) {
 	f.Script("herdr agent start "+agentctl.AgentName("GH-1", "", wt)+" --kind claude --pane pane:7", "{}")
 	f.Script(
 		"herdr agent prompt "+agentctl.AgentName("GH-1", "", wt)+" "+
-			launch.Prompt(launch.ModeDiscuss, "GH-1", nil, "", testkit.PickMerged, ""),
+			launch.Prompt(edition.Default, launch.ModeDiscuss, "GH-1", nil, "", testkit.PickMerged, ""),
 		"{}",
 	)
 
@@ -208,7 +209,7 @@ func TestStartPicksUpAMergedPROnItsOwnBranch(t *testing.T) {
 	f.Script("herdr agent start "+agentctl.AgentName("GH-1", "", wt)+" --kind claude --pane pane:7", "{}")
 	f.Script(
 		"herdr agent prompt "+agentctl.AgentName("GH-1", "", wt)+" "+
-			launch.Prompt(launch.ModeDiscuss, "GH-1", nil, "", testkit.PickMerged, ""),
+			launch.Prompt(edition.Default, launch.ModeDiscuss, "GH-1", nil, "", testkit.PickMerged, ""),
 		"{}",
 	)
 
@@ -254,7 +255,7 @@ func TestStartTracksAnOriginOnlyBranch(t *testing.T) {
 			"GH-1",
 			"",
 			wt,
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			nil,

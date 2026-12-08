@@ -8,8 +8,8 @@ var PickGH = &hostops.Pickup{
 	Number: "30",
 	URL:    "https://github.com/o/r/pull/30",
 	Branch: "alice/fix-login",
-	View:   "f10 pr view --comments 30",
-	Diff:   "f10 pr diff 30",
+	View:   "pr view --comments 30",
+	Diff:   "pr diff 30",
 }
 
 var PickMerged = &hostops.Pickup{

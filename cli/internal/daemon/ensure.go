@@ -8,9 +8,12 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
+	"strings"
 	"syscall"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flock"
 )
 
@@ -83,7 +86,9 @@ func (e *Ensurer) ensure(ctx context.Context) (Info, error) {
 		}
 	}
 
-	return Info{}, errors.New("the f10 daemon kept changing while this client started: run the command again")
+	return Info{}, errors.New(
+		"the " + edition.CLI() + " daemon kept changing while this client started: run the command again",
+	)
 }
 
 // settle keeps, waits out or drains the daemon running; done is false when
@@ -174,7 +179,7 @@ func (e *Ensurer) start(ctx context.Context) (Info, bool, error) {
 	}
 
 	if err := spawn(ctx); err != nil {
-		return Info{}, false, fmt.Errorf("starting the f10 daemon: %w", err)
+		return Info{}, false, fmt.Errorf("starting the "+edition.CLI()+" daemon: %w", err)
 	}
 
 	deadline := time.Now().Add(e.StartWait)
@@ -186,7 +191,7 @@ func (e *Ensurer) start(ctx context.Context) (Info, bool, error) {
 
 		if time.Now().After(deadline) {
 			return Info{}, false, fmt.Errorf(
-				"the f10 daemon did not start within %s: see %s",
+				"the "+edition.CLI()+" daemon did not start within %s: see %s",
 				e.StartWait,
 				LogPath(e.Dir),
 			)
@@ -277,7 +282,10 @@ func (e *Ensurer) gone(ctx context.Context) error {
 		}
 
 		if time.Now().After(deadline) {
-			return fmt.Errorf("the old f10 daemon did not stop within %s: f10 daemon stop --now", e.DrainWait)
+			return fmt.Errorf(
+				"the old "+edition.CLI()+" daemon did not stop within %s: "+edition.CLI()+" daemon stop --now",
+				e.DrainWait,
+			)
 		}
 
 		if err := sleep(ctx, 100*time.Millisecond); err != nil {
@@ -299,7 +307,7 @@ func (e *Ensurer) startLease(ctx context.Context) (*flock.Lease, error) {
 		}
 
 		if time.Now().After(deadline) {
-			return nil, fmt.Errorf("another client is starting the f10 daemon (pid %d)", holderPID(held))
+			return nil, fmt.Errorf("another client is starting the "+edition.CLI()+" daemon (pid %d)", holderPID(held))
 		}
 
 		if err := sleep(ctx, 50*time.Millisecond); err != nil {
@@ -319,6 +327,7 @@ func spawnDaemon(ctx context.Context, exe, dir string) error {
 
 	// the daemon outlives this client: its context never cancels it
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), exe, "daemon")
+	cmd.Env = daemonEnv(os.Environ())
 	cmd.Stdout, cmd.Stderr = out, out
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 
@@ -327,6 +336,15 @@ func spawnDaemon(ctx context.Context, exe, dir string) error {
 	}
 
 	return cmd.Process.Release()
+}
+
+// daemonEnv is the spawning client's environment without its edition. The
+// daemon serves every edition on the machine, and each call names its own.
+// Inheriting the first client's would put its prefix into another's batch.
+func daemonEnv(environ []string) []string {
+	return slices.DeleteFunc(slices.Clone(environ), func(kv string) bool {
+		return strings.HasPrefix(kv, edition.Env+"=")
+	})
 }
 
 func sleep(ctx context.Context, d time.Duration) error {

@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/notation"
 )
 
@@ -785,8 +786,8 @@ func unordered(tasks []Task, levels []Level, byID map[string]int) []string {
 			for _, id := range e.IDs {
 				t := tasks[byID[strings.ToUpper(id)]]
 				if dropsOrder(t) && t.Base != "" {
-					out = append(out, fmt.Sprintf("%s: f10 start still reads its After: %s line; "+
-						"`f10 task update %s --after none` drops it", t.ID, t.Base, t.ID))
+					out = append(out, fmt.Sprintf("%s: "+edition.CLI()+" start still reads its After: %s line; "+
+						"`"+edition.CLI()+" task update %s --after none` drops it", t.ID, t.Base, t.ID))
 				}
 			}
 		}

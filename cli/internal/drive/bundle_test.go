@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/drivectl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -51,8 +52,8 @@ func TestSkillPromptForABundle(t *testing.T) {
 		"review": "/f10:review GH-1 --driven",
 		"finish": "/f10:finish GH-1 --driven",
 	} {
-		if got := skillPrompt(skill, "GH-1+GH-2", nil, runplan.ShipFlow{}, false); got != want {
-			t.Errorf("skillPrompt(%s) = %q, want %q", skill, got, want)
+		if got := skillPrompt(edition.Default, skill, "GH-1+GH-2", nil, runplan.ShipFlow{}, false); got != want {
+			t.Errorf("skillPrompt(edition.Default, %s) = %q, want %q", skill, got, want)
 		}
 	}
 }

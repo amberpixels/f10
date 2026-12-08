@@ -35,6 +35,29 @@ An unstamped build prints the module version for `go install ...@vX.Y.Z`, or the
 Pushing a `cli/vX.Y.Z` tag runs `.github/workflows/release.yml`, which attaches the four binaries and `checksums.txt` to a GitHub Release; the release convention pushes that tag beside `f10--vX.Y.Z`.
 A `flag provided but not defined` from `f10` means some other `f10` ran in place of the shim: `f10 doctor` names it.
 
+### Edition
+
+One binary serves every edition of the plugin, and it learns at startup which edition it runs as.
+The edition is the plugin manifest's `name`, which Claude Code also makes the skill prefix.
+The shim reads it from `plugin.json` beside the version and exports it as `F10_EDITION` to every binary it runs.
+Every visible name comes from it:
+
+- the skill prefix that the daemon types into agents and that next-step hints print (`/f10:ship`, `/acme:ship`)
+- the CLI name in help and errors
+- the status-line badge
+
+These stay the same for every edition: the repo's `.f10/`, the protocol formats and the other `F10_*` variables.
+The protocol formats are the trailers, the PR state block, commit statuses, the ledger and lore.
+
+A process no shim starts takes the edition from the global `--edition NAME` flag, given before the command, as in `f10 --edition acme mcp`.
+Without the flag it reads `F10_EDITION`, and without that it runs as `f10`.
+The daemon is one per machine and serves every edition, so it never takes its first client's edition:
+
+- Every API call carries its caller's edition in the `F10-Edition` header, from the local CLI and from `f10 mcp` alike.
+- A batch records the edition it started under in its record (`edition:`), and a resumed batch keeps it, whichever client resumes it.
+- The watcher reads a task's edition from the run state its session wrote.
+- A call with no header, such as a remote device's, takes the edition the service was installed with (`f10 remote install` passes `--edition`).
+
 ## Commands
 
 ```bash
@@ -1493,6 +1516,8 @@ Then it prints each watched project: its last pass, that pass's exit, and its lo
 ```json
 { "mcpServers": { "f10": { "command": "/Users/you/.local/bin/f10", "args": ["mcp", "--scope", "read,answer"] } } }
 ```
+
+Another edition passes its name first in `args`, as in `["--edition", "acme", "mcp", "--scope", "read,answer"]`, because Desktop starts the binary without the plugin's shim.
 
 - **One tool per method.** Every unary method of `f10.v1` and `agents.v1` is a tool named after the method in snake case (`list_asks`, `answer_ask`, `get_run_status`). Its description is the rpc's comment and its input schema the request message, in proto field names. Both are generated from the proto schema by `protoc-gen-f10-mcp` into `cli/gen/mcptools`. So `just proto::gen` after a new method is all it takes to add its tool. The plugin refuses an rpc with no comment. A deprecated method is no tool and a deprecated field is no argument, and a tool's result leaves the deprecated fields out as well.
 An rpc whose comment holds a sentence opening `Not a tool:` stays an API method and is no tool, which keeps `StartBatch` for a local client.

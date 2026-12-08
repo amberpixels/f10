@@ -9,6 +9,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -121,7 +122,7 @@ func (in *DriveInput) poll(
 		// Herdr shows no agent yet: the start window bounds this wait too
 		if !r.begun && now.Sub(r.SentAt) > startWindow {
 			return halt(id, skill, fmt.Sprintf("workspace %s shows no agent %s after the prompt: "+
-				"check its pane, then run f10 resume %s", workspaceName(ws), startWindow, id))
+				"check its pane, then run "+edition.CLI()+" resume %s", workspaceName(ws), startWindow, id))
 		}
 
 		return nil

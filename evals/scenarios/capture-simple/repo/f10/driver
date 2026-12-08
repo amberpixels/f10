@@ -2,6 +2,8 @@
 # Eval fixture driver: a tracker kept in tasks/EV-<n>.md, offline. It creates
 # tasks and links subtasks, so a capture run leaves files a check can read.
 # Verbs the run does not need exit 3, the contract's "not implemented".
+# file and json only echo, so set -e lost inside $(...) costs nothing.
+# shellcheck disable=SC2311
 set -euo pipefail
 
 verb="${1:-}"

@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/transcript"
@@ -39,14 +40,21 @@ type Payload struct {
 	Transcript   string          `json:"transcript_path"`
 }
 
+// StatuslineLinkEnv set to "off" sets Env.KeepStatusline.
+// The eval runner sets it for every agent it starts.
+const StatuslineLinkEnv = "F10_STATUSLINE_LINK"
+
 // Env is everything a hook reaches outside its payload, so a test can point
 // it at a temp directory and stub what needs a real project.
 type Env struct {
 	StateDir   string
 	Home       string
 	PluginRoot string // where bin/f10-state.sh, the status-line renderer, lives
-	Debug      bool   // F10_STATE_DEBUG: append every payload to hooks.log
-	Now        func() time.Time
+	// KeepStatusline leaves ~/.claude/f10/statusline alone in a sandboxed
+	// session, because an eval agent's plugin root may be a temp copy
+	KeepStatusline bool
+	Debug          bool // F10_STATE_DEBUG: append every payload to hooks.log
+	Now            func() time.Time
 
 	// StorageRoot is the checkout's storage root for a cwd, in-repo or
 	// out-of-tree; empty when it cannot tell.
@@ -244,7 +252,9 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 			nudge(ctx, env, p.Cwd, "stop", halted)
 		}
 	case "SessionStart":
-		linkStatusline(env)
+		if !env.KeepStatusline {
+			linkStatusline(env)
+		}
 
 		// `<session>.started` is when this session loaded the plugin; doctor
 		// compares it with the install's update time. Compact and clear keep
@@ -301,11 +311,12 @@ func nudge(ctx context.Context, env *Env, cwd, event string, pass bool) {
 // turn, except debug: a bare one is as likely another plugin's, and seeding
 // clears the run.
 func skillOf(name string) string {
-	if name == "f10:debug" {
+	prefix := edition.Process().Prefix()
+	if name == prefix+"debug" {
 		return "debug"
 	}
 
-	name = strings.TrimPrefix(name, "f10:")
+	name = strings.TrimPrefix(name, prefix)
 	if slices.Contains(state.Phases, name) {
 		return name
 	}
@@ -317,7 +328,7 @@ func skillOf(name string) string {
 // model and cannot take them on its command line. A bare name is written too,
 // as skillOf accepts one; only an f10 preamble of that name ever reads it.
 func handArgs(env *Env, sid, name, args string) {
-	if skill := strings.TrimPrefix(name, "f10:"); skill != "" {
+	if skill := strings.TrimPrefix(name, edition.Process().Prefix()); skill != "" {
 		_ = state.WriteArgs(env.StateDir, sid, skill, args, env.now())
 	}
 }
@@ -338,7 +349,7 @@ func notify(ctx context.Context, env *Env, sid, cwd string, obs ...observe.Obser
 // skillStarted is an f10 skill starting, any of them, not only the badge's
 // phases. A bare `/f10:status` is answered without a run and is none.
 func skillStarted(name, args string) []observe.Observation {
-	skill, ok := strings.CutPrefix(name, "f10:")
+	skill, ok := strings.CutPrefix(name, edition.Process().Prefix())
 	if !ok && skillOf(name) == "" || skill == "" || skill == "status" && args == "" {
 		return nil
 	}
@@ -402,7 +413,7 @@ func seed(ctx context.Context, env *Env, sid, skill, args, cwd, transcriptPath s
 // beginTurn records a phaseless skill's turn on the session's run, so f10
 // state refuses its phase writes until the turn's Stop.
 func beginTurn(ctx context.Context, env *Env, sid, name string) {
-	skill, ok := strings.CutPrefix(name, "f10:")
+	skill, ok := strings.CutPrefix(name, edition.Process().Prefix())
 	if !ok || sid == "" {
 		return
 	}
@@ -530,7 +541,7 @@ func debugLog(dir string, raw []byte) {
 // ok is false for any other command, or arguments that are not one task id
 // (a flag, free words), which the skill reads.
 func statusToken(name, args string) (string, bool) {
-	if name != "f10:status" && name != "status" {
+	if name != edition.Process().Prefix()+"status" && name != "status" {
 		return "", false
 	}
 
@@ -560,7 +571,7 @@ func answerStatus(ctx context.Context, env *Env, sid, token string) []byte {
 	}
 
 	if text == "" {
-		text = "no f10 run in this session"
+		text = "no " + edition.CLI() + " run in this session"
 	}
 
 	out, err := json.Marshal(map[string]any{
@@ -588,9 +599,10 @@ func titled(text string) string {
 	}
 
 	w = min(max(w, 44), 72)
-	pad := max(w-25, 2) // 12 columns of title, 13 of tag
+	title := edition.CLI() + " · status"
+	pad := max(w-utf8.RuneCountInString(title)-13, 2) // 13 columns of tag
 
-	return "f10 · status" + strings.Repeat(" ", pad) + "no model turn\n" + strings.Repeat("─", w) + "\n" + text
+	return title + strings.Repeat(" ", pad) + "no model turn\n" + strings.Repeat("─", w) + "\n" + text
 }
 
 // promptContext is the hook output that adds text to the model's context.

@@ -9,6 +9,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -32,7 +33,16 @@ func TestDriveCatchesUpAShipTypedByHand(t *testing.T) {
 	resume := "herdr agent prompt " + testkit.AgentOf("GH-1") + " /f10:ship GH-1 resume at pr (entry 4) --driven"
 
 	fx.f.Script(
-		"herdr agent prompt "+testkit.AgentOf("GH-1")+" "+skillPrompt("plan", "GH-1", nil, runplan.ShipFlow{}, false),
+		"herdr agent prompt "+testkit.AgentOf(
+			"GH-1",
+		)+" "+skillPrompt(
+			edition.Default,
+			"plan",
+			"GH-1",
+			nil,
+			runplan.ShipFlow{},
+			false,
+		),
 		"{}",
 	)
 

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/shell"
@@ -23,7 +24,7 @@ func TestStartTypesAPromptWithANewline(t *testing.T) {
 	f.Script("herdr worktree open --cwd /code/repo --path /code/repo.GH-1 --label GH-1", testkit.Opened)
 	f.Script("herdr agent start "+testkit.AgentOf("GH-1")+" --kind claude --pane pane:7", "{}")
 
-	text := launch.Prompt(launch.ModeDiscuss, "GH-1", nil, "", nil, "first\nsecond")
+	text := launch.Prompt(edition.Default, launch.ModeDiscuss, "GH-1", nil, "", nil, "first\nsecond")
 	f.Script("herdr agent prompt "+testkit.AgentOf("GH-1")+" "+text, "{}")
 
 	in := StartInput{
@@ -82,7 +83,7 @@ func TestStartWaitsForANewAgentBeforeTyping(t *testing.T) {
 	f.Script("herdr agent start "+testkit.AgentOf("GH-1")+" --kind claude --pane pane:7", "{}")
 	seam.Swap(t, &ReadyPoll, time.Millisecond)
 
-	text := launch.Prompt(launch.ModeDiscuss, "GH-1", nil, "", nil, "first\nsecond")
+	text := launch.Prompt(edition.Default, launch.ModeDiscuss, "GH-1", nil, "", nil, "first\nsecond")
 	key := "herdr agent prompt " + testkit.AgentOf("GH-1") + " " + text
 	notReady := shell.Result{Code: 1, Stderr: `{"error":{"code":"agent_not_ready","message":"not active"}}`}
 	f.Answers[key] = []shell.Result{notReady, notReady, {Stdout: "{}"}}

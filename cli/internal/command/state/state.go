@@ -16,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/state"
@@ -44,7 +45,7 @@ func Command() *cli.Command {
 
 	return &cli.Command{
 		Name:   "state",
-		Usage:  "write this session's run state, which the daemon, f10 stats and f10 status read",
+		Usage:  "write this session's run state, which the daemon, " + edition.CLI() + " stats and " + edition.CLI() + " status read",
 		Hidden: true,
 		Commands: []*cli.Command{
 			verb("set", "<capture|plan|ship> <status> [<leaf>]", "record a phase's status",

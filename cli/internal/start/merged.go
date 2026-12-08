@@ -7,6 +7,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -68,8 +69,15 @@ func (c mergedCheck) refuse(ctx context.Context, tokens []string) error {
 
 		lead := r.Head()
 		if url := c.ownMerged(ctx, lead); url != "" {
-			return ui.Exit(ui.ExitDeclined, "%s's PR %s already merged: run f10 finish %s to close the task, "+
-				"or f10 start %s-2 to open a follow-up PR on a new branch", lead.ID, url, lead.ID, lead.ID)
+			return ui.Exit(
+				ui.ExitDeclined,
+				"%s's PR %s already merged: run "+edition.From(ctx).CLI()+" finish %s to close the task, "+
+					"or "+edition.From(ctx).CLI()+" start %s-2 to open a follow-up PR on a new branch",
+				lead.ID,
+				url,
+				lead.ID,
+				lead.ID,
+			)
 		}
 	}
 

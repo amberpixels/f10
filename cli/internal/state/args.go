@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // argsExt holds the arguments a skill was invoked with, written by the hook
@@ -46,7 +48,8 @@ func WriteArgs(dir, session, skill, args string, now time.Time) error {
 }
 
 // ReadArgs is the arguments recorded for skill, when the latest hand-over
-// names it and is fresh. `f10:plan` and `plan` name the same skill.
+// names it and is fresh. `f10:plan` and `plan` name the same skill, under
+// the edition's prefix.
 func ReadArgs(dir, session, skill string, now time.Time) (string, bool) {
 	if dir == "" || session == "" {
 		return "", false
@@ -62,7 +65,8 @@ func ReadArgs(dir, session, skill string, now time.Time) (string, bool) {
 		return "", false
 	}
 
-	if strings.TrimPrefix(a.Skill, "f10:") != strings.TrimPrefix(skill, "f10:") || now.Sub(a.At) > argsFresh {
+	prefix := edition.Process().Prefix()
+	if strings.TrimPrefix(a.Skill, prefix) != strings.TrimPrefix(skill, prefix) || now.Sub(a.At) > argsFresh {
 		return "", false
 	}
 

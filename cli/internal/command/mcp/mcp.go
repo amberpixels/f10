@@ -12,6 +12,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
 	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/mcp"
 	"github.com/amberpixels/f10/cli/internal/remote"
 )
@@ -37,7 +38,7 @@ func Command() *cli.Command {
 			},
 			&cli.StringFlag{
 				Name:  "token",
-				Usage: "offer the tools a device token's scopes allow, by the token's name (f10 remote token list)",
+				Usage: "offer the tools a device token's scopes allow, by the token's name (" + edition.CLI() + " remote token list)",
 			},
 		},
 		Action: run,
@@ -62,7 +63,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 
 	server := mcp.New(mcp.Options{
 		Allow:   remote.Allows(scopes),
-		HTTP:    daemon.SocketHTTP(dir),
+		HTTP:    edition.Client(daemon.SocketHTTP(dir), edition.Process()),
 		BaseURL: socketURL,
 		Before: func(ctx context.Context) error {
 			if err := check(); err != nil {
@@ -133,5 +134,5 @@ func named(store *remote.Store, name string) (remote.Token, error) {
 		}
 	}
 
-	return remote.Token{}, fmt.Errorf("no device token is named %q: f10 remote token list", name)
+	return remote.Token{}, fmt.Errorf("no device token is named %q: "+edition.CLI()+" remote token list", name)
 }

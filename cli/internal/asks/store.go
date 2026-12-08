@@ -16,6 +16,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 )
 
@@ -48,11 +49,11 @@ func Way(by string) string {
 	case ByPane:
 		return "in its pane"
 	case ByAsks:
-		return "with f10 inbox"
+		return "with " + edition.CLI() + " inbox"
 	case BySkill:
-		return "with /f10:inbox"
+		return "with " + edition.SkillPrefix() + "inbox"
 	case ByDrive:
-		return "with f10 start --answer"
+		return "with " + edition.CLI() + " start --answer"
 	case ByCancelled:
 		return "by stopping its batch"
 	case ByAPI:

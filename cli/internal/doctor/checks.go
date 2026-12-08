@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/layout"
@@ -64,7 +65,7 @@ func resolvePlugin(env *Env, in *install) plugin {
 	if inSession(env) {
 		if path, err := env.LookPath(stateScript); err == nil {
 			root := filepath.Dir(gitx.Resolved(filepath.Dir(path)))
-			if name, version := readManifest(root); name == pluginName {
+			if name, version := readManifest(root); name == pluginName() {
 				p.Root, p.Version, p.Origin = root, version, originSession
 
 				return p
@@ -121,7 +122,7 @@ func checkVersion(env *Env, p plugin, reason string) Result {
 	// the shim fetches or builds the binary for the plugin's version; a
 	// mismatch means some other f10 ran this
 	install := "run " + filepath.Join(p.Root, "bin", shimName) + ", which fetches or builds " + p.Version +
-		", in place of the f10 earlier on PATH"
+		", in place of the " + edition.CLI() + " earlier on PATH"
 	r := Result{Name: CheckVersion}
 
 	switch {
@@ -355,7 +356,7 @@ func checkStatusline(env *Env, set settings) Result {
 	if !strings.Contains(set.StatusLine, "f10/statusline") && !strings.Contains(set.StatusLine, stateScript) {
 		r.Status = StatusProblem
 		r.Detail = "statusLine does not run " + link
-		r.Remedy = "add the f10 segment from docs/statusline.md to statusLine in " + set.User
+		r.Remedy = "add the " + edition.CLI() + " segment from docs/statusline.md to statusLine in " + set.User
 
 		return r
 	}
@@ -562,7 +563,7 @@ func checkProject(env *Env) Result {
 			file = projectFile(env.Layout)
 		}
 
-		r.Remedy = "f10 config shows every fact and its origin"
+		r.Remedy = edition.CLI() + " config shows every fact and its origin"
 		if file != "" {
 			r.Remedy = "edit " + file + "; " + r.Remedy
 		}
@@ -576,7 +577,7 @@ func checkProject(env *Env) Result {
 
 	r.Detail = file + " parses"
 	if len(warnings) > 0 {
-		r.Detail += ", " + strconv.Itoa(len(warnings)) + " warning(s) in f10 config"
+		r.Detail += ", " + strconv.Itoa(len(warnings)) + " warning(s) in " + edition.CLI() + " config"
 	}
 
 	r.Detail += titleDefaulted(env.Facts)
@@ -594,8 +595,8 @@ func titleDefaulted(eff *facts.Effective) string {
 
 	for _, f := range eff.Facts {
 		if f.Key == "tracker.title" && f.Origin.Kind == facts.OriginDefault {
-			return "; tracker.title defaults to \"" + f.Value + "\": older issues stay bare until f10 updates " +
-				"them or f10 task retitle --all backfills them (--dry-run lists them); declare it, or none, to settle"
+			return "; tracker.title defaults to \"" + f.Value + "\": older issues stay bare until " + edition.CLI() + " updates " +
+				"them or " + edition.CLI() + " task retitle --all backfills them (--dry-run lists them); declare it, or none, to settle"
 		}
 	}
 

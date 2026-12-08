@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agenthost"
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // SessionEnv is the environment host calls run under, nil for this
@@ -104,7 +105,7 @@ type noSessionError struct{ host error }
 func (e noSessionError) Error() string {
 	host := hostOf(e.host)
 
-	return "no " + host.Host + " session has registered with the daemon: run an f10 command inside " + host.Host
+	return "no " + host.Host + " session has registered with the daemon: run an " + edition.CLI() + " command inside " + host.Host
 }
 
 func (noSessionError) Is(target error) bool { return target == ErrNoSession }
@@ -179,7 +180,7 @@ type outsideError struct{ err error }
 func (e outsideError) Error() string {
 	host := hostOf(e.err)
 
-	return "f10 start, resume, forward and finish run inside a " + host.Host + " session: " +
+	return edition.CLI() + " start, resume, forward and finish run inside a " + host.Host + " session: " +
 		"open a pane there, or install it from " + host.Install
 }
 

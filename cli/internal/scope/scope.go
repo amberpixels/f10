@@ -13,6 +13,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -285,8 +286,10 @@ func StandupTargets(ctx context.Context, cmd *cli.Command) ([]*target.Target, er
 	for _, e := range BindScope(ctx, items, cmd.Name) {
 		switch {
 		case e.Repo != nil:
-			return nil, fmt.Errorf("%s: a repository with no checkout has no git history to read; f10 board reads it",
-				e.Repo.ID())
+			return nil, fmt.Errorf(
+				"%s: a repository with no checkout has no git history to read; "+edition.CLI()+" board reads it",
+				e.Repo.ID(),
+			)
 		case e.Err != nil:
 			return nil, e.Err
 		}

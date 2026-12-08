@@ -11,6 +11,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/observe"
@@ -88,8 +89,13 @@ func Forward(ctx context.Context, in ForwardInput) (Forwarded, error) {
 
 	ws := worktree.WorkspaceAt(wss, path)
 	if ws == nil {
-		return Forwarded{}, fmt.Errorf("no %s workspace shows %s (branch %s): open it with f10 start %s",
-			agents.Agents(in.Main).Name(), path, name, in.Task.ID)
+		return Forwarded{}, fmt.Errorf(
+			"no %s workspace shows %s (branch %s): open it with "+edition.From(ctx).CLI()+" start %s",
+			agents.Agents(in.Main).Name(),
+			path,
+			name,
+			in.Task.ID,
+		)
 	}
 
 	agent := agentctl.AgentName(in.Task.ID, in.Suffix, path)

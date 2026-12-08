@@ -11,6 +11,7 @@ import (
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
 	"github.com/amberpixels/f10/cli/internal/agents/agentsrpc"
 	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/shell"
 )
 
@@ -46,5 +47,5 @@ func Handler(sup Supervisor) http.Handler {
 		Links: askLinks,
 	}, opts...)
 
-	return mux
+	return edition.Middleware(mux)
 }

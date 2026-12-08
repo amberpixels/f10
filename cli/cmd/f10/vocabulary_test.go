@@ -45,10 +45,10 @@ var storedOldWords = map[string]string{
 // oldSpellings are the literals that name an old spelling on purpose: the
 // aliases kept for one release.
 var oldSpellings = map[string]string{
-	"internal/command/drive/drive.go: drive":                 "the hidden command f10 drive plan runs under",
-	"internal/command/drive/drive.go: f10 drive plan":        "its notice",
-	"internal/command/status/status.go: drives":              "the hidden --drives flag",
-	"internal/command/status/status.go: f10 status --drives": "its notice",
+	"internal/command/drive/drive.go: drive":              "the hidden command f10 drive plan runs under",
+	"internal/command/drive/drive.go:  drive plan":        "its notice",
+	"internal/command/status/status.go: drives":           "the hidden --drives flag",
+	"internal/command/status/status.go:  status --drives": "its notice",
 }
 
 func goLiterals(t *testing.T, dirs ...string) []codeText {

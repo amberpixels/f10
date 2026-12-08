@@ -17,6 +17,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/fsx"
@@ -822,8 +823,8 @@ func TestDeferredPullNote(t *testing.T) {
 			"a stale origin ref is in the way; settle it with git -C /m remote prune origin",
 		},
 	} {
-		if got := deferredPullNote(c.err, "/m", "main"); !strings.Contains(got, c.want) {
-			t.Errorf("deferredPullNote(%v) = %q, want %q in it", c.err, got, c.want)
+		if got := deferredPullNote(edition.Default, c.err, "/m", "main"); !strings.Contains(got, c.want) {
+			t.Errorf("deferredPullNote(edition.Default, %v) = %q, want %q in it", c.err, got, c.want)
 		}
 	}
 }
@@ -1552,14 +1553,19 @@ func TestFinishLeaseRefusesADrivenTask(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := Lease(root, "GH-1"); err == nil || !strings.Contains(err.Error(), "owned by batch 3") ||
+	if _, err := Lease(
+		edition.Default,
+		root,
+		"GH-1",
+	); err == nil ||
+		!strings.Contains(err.Error(), "owned by batch 3") ||
 		!strings.Contains(err.Error(), "f10 stop GH-1") {
 		t.Errorf("err = %v", err)
 	}
 
 	held.Release()
 
-	l, err := Lease(root, "GH-1")
+	l, err := Lease(edition.Default, root, "GH-1")
 	if err != nil {
 		t.Fatal(err)
 	}

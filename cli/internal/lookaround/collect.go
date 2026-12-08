@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 )
 
@@ -54,7 +55,10 @@ func Collect(ctx context.Context, in Inputs) Facts {
 		now = in.Now
 	}
 
-	f := Facts{Project: in.Project, Prefix: in.Prefix, Tasks: []Task{}, PRs: []PR{}, People: in.People}
+	f := Facts{
+		Project: in.Project, Prefix: in.Prefix, Tasks: []Task{}, PRs: []PR{}, People: in.People,
+		Edition: edition.From(ctx),
+	}
 
 	timed := func(name string, run func() ([]string, error)) {
 		start := now()

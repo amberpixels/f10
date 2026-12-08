@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -197,7 +198,12 @@ func (in *DriveInput) open(ctx context.Context, r *DriveRun) error {
 	}
 
 	if in.Args.PlanOnly && planned {
-		fmt.Fprintf(in.Out, "  planned already: /f10:plan %s in its pane plans it again\n", task.Ref.Head().ID)
+		fmt.Fprintf(
+			in.Out,
+			"  planned already: %s %s in its pane plans it again\n",
+			in.edition().Skill("plan"),
+			task.Ref.Head().ID,
+		)
 	}
 
 	r.O, r.Pos, r.Flow, r.Finishes = o, pos, fl, finishes
@@ -608,7 +614,9 @@ func baseHalted(r *DriveRun, skill string) driveResult {
 // skillPrompt: plan is bare and ship names only a non-default flow, since
 // driven mode takes every gap on its default and reuses a saved plan; every
 // skill but plan and ship takes a bundle's lead, which finds the branch.
-func skillPrompt(skill, id string, dep *launch.Dependency, fl runplan.ShipFlow, finishing bool) string {
+func skillPrompt(
+	ed edition.Edition, skill, id string, dep *launch.Dependency, fl runplan.ShipFlow, finishing bool,
+) string {
 	var p string
 
 	if skill != "plan" && skill != "ship" {
@@ -617,11 +625,11 @@ func skillPrompt(skill, id string, dep *launch.Dependency, fl runplan.ShipFlow, 
 
 	switch skill {
 	case "ship":
-		p = "/f10:ship " + fl.Word() + id
+		p = ed.Skill("ship") + " " + fl.Word() + id
 	case "catchup":
-		p = "/f10:catchup" // it catches up the branch its session stands on, and takes no id
+		p = ed.Skill("catchup") // it catches up the branch its session stands on, and takes no id
 	default:
-		p = "/f10:" + skill + " " + id
+		p = ed.Skill(skill) + " " + id
 	}
 
 	if dep != nil && (skill == "plan" || skill == "ship") {
@@ -680,7 +688,7 @@ func outsideStack(r *DriveRun, o start.OpenedTask, fl runplan.ShipFlow, planOnly
 	fl.Finishes = false
 
 	return fl, fmt.Sprintf(
-		"no finish: stacked on %s, which this batch does not hold; finish %s first, then f10 finish %s",
+		"no finish: stacked on %s, which this batch does not hold; finish %s first, then "+edition.CLI()+" finish %s",
 		o.Dep.Task, o.Dep.Task, r.Task.Ref.ID,
 	)
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -29,7 +30,7 @@ func FlowCommand() *cli.Command {
 		Usage:     "list the flows project.md declares and what selects each, with their entries under the run's pace",
 		ArgsUsage: "[<name>]",
 		Description: "With a name, that flow alone, one entry per line: the entries the pace skips marked, and each " +
-			"dial with its origin; this is the list /f10:ship runs. The pace is --pace, else the branch's record, " +
+			"dial with its origin; this is the list " + edition.SkillPrefix() + "ship runs. The pace is --pace, else the branch's record, " +
 			"else the project's pace:, else the user's; with none, every flow runs as declared, " +
 			"an optional CI review (ci?) settled.",
 		Flags: []cli.Flag{
@@ -181,7 +182,7 @@ func FlowFlags(cmd *cli.Command) (string, error) {
 func FlowFlag() cli.Flag {
 	return &cli.StringFlag{
 		Name:  "flow",
-		Usage: "run the declared flow `NAME` instead of default; f10 flow lists them",
+		Usage: "run the declared flow `NAME` instead of default; " + edition.CLI() + " flow lists them",
 	}
 }
 

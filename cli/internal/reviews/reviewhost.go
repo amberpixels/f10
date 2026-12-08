@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
@@ -249,9 +250,9 @@ func (rv *Reviewer) ManualHint() string {
 		how = "see project.md"
 	}
 
-	who := "f10 never performs it"
+	who := edition.CLI() + " never performs it"
 	if _, _, ok := rv.Facts.ManualAction(); ok {
-		who = "`f10 review trigger` performs it"
+		who = "`" + edition.CLI() + " review trigger` performs it"
 	}
 
 	if strings.Contains(rv.Facts.Trigger, facts.TriggerAutomatic) {

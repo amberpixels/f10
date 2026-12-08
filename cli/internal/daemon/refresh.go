@@ -9,6 +9,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flock"
 )
 
@@ -96,9 +97,12 @@ func (s *Server) handOver(ctx context.Context, own *flock.Lease) {
 
 	switch {
 	case !work:
-		s.Log.Printf("refreshing to %s: the next f10 command starts it", r.Version)
+		s.Log.Printf("refreshing to %s: the next "+edition.CLI()+" command starts it", r.Version)
 	case r.Exe == "":
-		s.Log.Printf("refreshing to %s: no local client named its binary, so the next f10 command starts it", r.Version)
+		s.Log.Printf(
+			"refreshing to %s: no local client named its binary, so the next "+edition.CLI()+" command starts it",
+			r.Version,
+		)
 	default:
 		spawn := s.HandOver
 		if spawn == nil {

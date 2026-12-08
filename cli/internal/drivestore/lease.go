@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flock"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
@@ -23,13 +24,13 @@ type Holder struct {
 
 // String names the holder for a refusal: `drive 3 (pid 4242)`.
 func (h Holder) String() string {
-	who := "f10 finish"
+	who := edition.CLI() + " finish"
 
 	switch {
 	case h.Drive > 0:
 		who = "batch " + strconv.Itoa(h.Drive)
 	case h.Watch:
-		who = "the f10 watcher"
+		who = "the " + edition.CLI() + " watcher"
 	}
 
 	if h.PID > 0 {

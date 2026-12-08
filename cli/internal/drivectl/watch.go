@@ -11,6 +11,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
 	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
@@ -32,7 +33,10 @@ var WatchProject = func(ctx context.Context, w io.Writer, t *target.Target) {
 
 	switch {
 	case err == nil && info.Stopping:
-		fmt.Fprintln(w, "watch: the f10 daemon is stopping: the next f10 start hands this project over")
+		fmt.Fprintln(
+			w,
+			"watch: the "+edition.CLI()+" daemon is stopping: the next "+edition.CLI()+" start hands this project over",
+		)
 
 		return
 	case errors.Is(err, daemon.ErrNotRunning):
@@ -47,8 +51,11 @@ var WatchProject = func(ctx context.Context, w io.Writer, t *target.Target) {
 		return
 	case info.Legacy || daemon.APIError(info, buildinfo.Version()) != nil:
 		// an older daemon is replaced by the next f10 start, which can say so
-		fmt.Fprintf(w, "watch: the f10 daemon runs %s: the next f10 start replaces it and hands this project over\n",
-			info.Version)
+		fmt.Fprintf(
+			w,
+			"watch: the "+edition.CLI()+" daemon runs %s: the next "+edition.CLI()+" start replaces it and hands this project over\n",
+			info.Version,
+		)
 
 		return
 	}

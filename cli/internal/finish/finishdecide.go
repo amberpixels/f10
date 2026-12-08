@@ -9,6 +9,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/archive"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -38,7 +39,7 @@ func Finish(ctx context.Context, w io.Writer, in FinishInput) error {
 		in.Close = d.close
 	}
 
-	errs := &cleanupErrs{landed: d.kind.landed()}
+	errs := &cleanupErrs{ed: edition.From(ctx), landed: d.kind.landed()}
 
 	l, err := land(ctx, w, in, d, errs)
 	if err != nil {
@@ -130,7 +131,7 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 		choices = append(choices, c)
 	}
 
-	if err := choicesError(in.Task.ID, choices); err != nil {
+	if err := choicesError(edition.From(ctx), in.Task.ID, choices); err != nil {
 		return d, err
 	}
 
@@ -189,7 +190,7 @@ func decideGone(ctx context.Context, in FinishInput, gone goneError) (finishDeci
 		choices = append(choices, c)
 	}
 
-	return d, choicesError(in.Task.ID, choices)
+	return d, choicesError(edition.From(ctx), in.Task.ID, choices)
 }
 
 // refuseWorkPastMerge keeps a branch whose PR already merged from being
@@ -215,7 +216,7 @@ func refuseWorkPastMerge(ctx context.Context, in FinishInput, def, name string, 
 	}
 
 	return fmt.Errorf("%s holds %d commit(s) past %s, which merged (first: %s %s), and finish would delete them: "+
-		"ship them in a new PR (f10 start %s), or delete the branch yourself if they are not wanted",
+		"ship them in a new PR ("+edition.From(ctx).CLI()+" start %s), or delete the branch yourself if they are not wanted",
 		name, len(lost), p.URL, gitx.ShortSHA(lost[0].SHA), lost[0].Subject, ref.JoinSuffix(in.Task.ID, in.Suffix))
 }
 
@@ -251,6 +252,7 @@ func settleClose(in FinishInput, d *finishDecision, unpushed bool) error {
 // exists, so a failure before its removal keeps it. Before a landing (a
 // spike's close, a PR left open) check returns the error and the run stops.
 type cleanupErrs struct {
+	ed     edition.Edition // the caller's, which names the rerun
 	landed bool
 	failed []string // "<step>: <error>"
 	// keep, when set, says what stays and why
@@ -292,7 +294,7 @@ func (a *cleanupErrs) done(id, ended string) error {
 		return fmt.Errorf("%s: the task is finished, so settle what failed by hand", msg)
 	}
 
-	return fmt.Errorf("%s: rerun f10 finish %s to complete", msg, id)
+	return fmt.Errorf("%s: rerun "+a.ed.CLI()+" finish %s to complete", msg, id)
 }
 
 // appendClosed adds the riders the merge closed; a tracker that is not the

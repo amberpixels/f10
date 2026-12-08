@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -80,7 +81,7 @@ func HandoffLines(path, id string, tip func() string) []string {
 		return []string{err.Error() + ": check the diff for data, config or consumer changes before deploying"}
 	case !ok:
 		return []string{"no handoff for " + id + ": check the diff for data, config or consumer changes " +
-			"before deploying; /f10:handoff writes one before a finish"}
+			"before deploying; " + edition.SkillPrefix() + "handoff writes one before a finish"}
 	}
 
 	lines := strings.Split(h.body, "\n")

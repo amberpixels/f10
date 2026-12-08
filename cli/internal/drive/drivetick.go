@@ -16,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -580,7 +581,7 @@ func (in *DriveInput) markBehind(ctx context.Context, r *DriveRun) error {
 
 			if st.Retargeted {
 				return fmt.Errorf("%s targets %s, not %s, which %s was started on: retarget it back, "+
-					"or catch it up by hand with /f10:catchup in %s", pr.URL, pr.Base,
+					"or catch it up by hand with "+edition.SkillPrefix()+"catchup in %s", pr.URL, pr.Base,
 					strings.TrimPrefix(aim.Name, "origin/"), branch, r.O.Path)
 			}
 		}

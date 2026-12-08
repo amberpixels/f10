@@ -13,6 +13,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/herdr"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/launch"
@@ -26,7 +27,7 @@ import (
 )
 
 func TestPromptNote(t *testing.T) {
-	got := launch.Prompt(launch.ModeDiscuss, "GH-1", nil, "", nil, "/f10:judge it first.")
+	got := launch.Prompt(edition.Default, launch.ModeDiscuss, "GH-1", nil, "", nil, "/f10:judge it first.")
 	want := "Run `f10 task read GH-1` and summarise what it asks in a few lines. " +
 		"Then, as the user asks: /f10:judge it first. Then stop and wait."
 
@@ -39,7 +40,7 @@ func TestPromptNote(t *testing.T) {
 		View: "f10 pr view --comments 9",
 		Diff: "f10 pr diff 9",
 	}
-	if got := launch.Prompt(
+	if got := launch.Prompt(edition.Default,
 		launch.ModeDiscuss,
 		"GH-1",
 		nil,
@@ -100,7 +101,7 @@ func TestStartWithWorktrunk(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			nil,
@@ -155,7 +156,7 @@ func TestStartMarksStarted(t *testing.T) {
 		f.Script(
 			"herdr agent prompt "+testkit.AgentOf(
 				"GH-1",
-			)+" "+launch.Prompt(
+			)+" "+launch.Prompt(edition.Default,
 				launch.ModeDiscuss,
 				"GH-1",
 				nil,
@@ -219,7 +220,7 @@ func TestStartWithGitAlone(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			dep,
@@ -316,7 +317,7 @@ func TestStartAfterCitesThePlan(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			dep,
@@ -368,7 +369,7 @@ func TestStartAfterWithoutAPlanYet(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			dep,
@@ -415,7 +416,7 @@ func TestStartAfterOutOfTreePlan(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			dep,
@@ -445,7 +446,7 @@ func TestStartAfterEqualsDefault(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			dep,
@@ -488,7 +489,7 @@ func TestStartWithBase(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			nil,
@@ -535,7 +536,7 @@ func TestStartBaseEqualsDefault(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			nil,
@@ -581,7 +582,7 @@ func TestStartBaseIgnoredOnExistingBranch(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			nil,
@@ -630,7 +631,7 @@ func TestStartRecoversAWorkspaceWithNoAgent(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			nil,
@@ -681,7 +682,7 @@ func TestStartWaitsForTheShell(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			nil,
@@ -741,7 +742,7 @@ func TestStartSlugsTheBranch(t *testing.T) {
 			"GH-1",
 			"",
 			"/code/repo.GH-1-add-dark-mode",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			nil,
@@ -792,7 +793,7 @@ func TestStartWithoutATitle(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			nil,
@@ -831,7 +832,7 @@ func TestStartOpensAClosedWorktree(t *testing.T) {
 	f.Script(
 		"herdr agent prompt "+testkit.AgentOf(
 			"GH-1",
-		)+" "+launch.Prompt(
+		)+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			nil,
@@ -874,7 +875,7 @@ func TestStartReadsMainsPlanInPlace(t *testing.T) {
 	f.Script("herdr agent start "+agent+" --kind claude --pane pane:7 -- "+
 		strings.Join(start.AgentArgs(agentctl.Profile{}, root, wt), " "), "{}")
 	f.Script(
-		"herdr agent prompt "+agent+" "+launch.Prompt(
+		"herdr agent prompt "+agent+" "+launch.Prompt(edition.Default,
 			launch.ModeDiscuss,
 			"GH-1",
 			nil,
@@ -926,7 +927,7 @@ func TestStartChecksOutAnExistingBranch(t *testing.T) {
 	)
 	f.Script(
 		"herdr agent prompt "+agentctl.AgentName("GH-1", "", "/code/repo.GH-1-slug")+" "+
-			launch.Prompt(launch.ModeDiscuss, "GH-1", nil, "", nil, ""),
+			launch.Prompt(edition.Default, launch.ModeDiscuss, "GH-1", nil, "", nil, ""),
 		"{}",
 	)
 

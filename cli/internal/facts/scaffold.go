@@ -8,6 +8,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/probe"
 )
@@ -73,7 +74,7 @@ func Scaffold(lay *layout.Layout, pb *probe.Probes, eff *Effective) (*Draft, err
 	// the contract does not know, kept as unrecognized
 	b := &strings.Builder{}
 	b.WriteString(block)
-	b.WriteString("# " + lay.Project + " · f10 project instructions\n")
+	b.WriteString("# " + lay.Project + " · " + edition.CLI() + " project instructions\n")
 
 	for _, name := range contractFields() {
 		body, ok := bodies[name]
@@ -120,15 +121,15 @@ func trackerBody(eff *Effective, pb *probe.Probes) string {
 		return ""
 	}
 
-	return "Issues on " + pb.Host + ", read and created by `f10 task read` and `f10 task create`; no adapter needed."
+	return "Issues on " + pb.Host + ", read and created by `" + edition.CLI() + " task read` and `" + edition.CLI() + " task create`; no adapter needed."
 }
 
 func hostingBody(pb *probe.Probes) string {
 	switch pb.CLI.Value {
 	case "gh":
-		return pb.Host + ". Open PRs with `f10 pr create`."
+		return pb.Host + ". Open PRs with `" + edition.CLI() + " pr create`."
 	case "glab":
-		return pb.Host + ". Open MRs with `f10 pr create`."
+		return pb.Host + ". Open MRs with `" + edition.CLI() + " pr create`."
 	default:
 		return ""
 	}
