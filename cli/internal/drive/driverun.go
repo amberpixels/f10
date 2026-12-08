@@ -255,6 +255,9 @@ type DriveRun struct {
 	// triaged is the red head and triage record a ci turn was last sent
 	// for, so a triage that leaves both as they were halts
 	triaged string
+	// held is why the skill's prompt was held back (a draft in the agent's
+	// input box), "" once it goes out: the next poll sends it again
+	held string
 }
 
 // checksHold is a head whose checks were still running, and when the drive

@@ -92,6 +92,13 @@ func (b *answerBook) Take(task string) string {
 	return a
 }
 
+// Holds reports an answer Take would give task.
+func (b *answerBook) Holds(task string) bool {
+	_, ok := b.Keyed(task)
+
+	return ok || b.Bare != ""
+}
+
 // Pending is what a record keeps for a resume: by task id, "" for the bare
 // one; a heard answer has been delivered already.
 func (b *answerBook) Pending() map[string]string {

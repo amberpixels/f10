@@ -65,6 +65,9 @@ type Task struct {
 	// Guard is the stop ship's catchup guard left, as the drive read it, so
 	// a catchup's turn that rewrites the run still resumes ship there
 	Guard *Guard `yaml:"guard,omitempty"`
+	// Held is why the skill in flight is not sent yet, such as a draft in
+	// the agent's input box; "" once it goes out
+	Held string `yaml:"held,omitempty"`
 }
 
 // A Guard is where ship's catchup guard stopped: the pipeline entry and its

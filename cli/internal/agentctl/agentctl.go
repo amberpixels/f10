@@ -114,6 +114,12 @@ type Backend interface {
 	Close(ctx context.Context, id string) error
 }
 
+// A DraftReader reads the named agent's screen with its styling, which is
+// what tells a user's draft from a dimmed suggestion in the input box.
+type DraftReader interface {
+	ScreenANSI(ctx context.Context, name string) (string, error)
+}
+
 // A Renamer renames a live agent and a workspace's label, so a discussion's
 // agent can take the name of the task it hands over to.
 type Renamer interface {

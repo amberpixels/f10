@@ -576,6 +576,9 @@ func runWatchPass(ctx context.Context, cmd *cli.Command, t *target.Target) error
 
 			return err
 		}
+		in.DraftCheck = func(ctx context.Context, task drive.WatchedTask) error {
+			return launch.CheckDraft(ctx, task.Path, task.ID, "")
+		}
 	}
 
 	if in.Mode == "finish" && in.Jan.Host != nil {

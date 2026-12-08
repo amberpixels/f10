@@ -2,6 +2,7 @@ package drive
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -33,7 +34,8 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 		c.Spent = true
 	}
 
-	in.saveTask(r, func(t *drivestore.Task) { t.Skill, t.Outcome = skill, nil })
+	// a hold from an earlier drive is stale: this send holds again if it must
+	in.saveTask(r, func(t *drivestore.Task) { t.Skill, t.Outcome, t.Held = skill, nil, "" })
 	in.keepCatchup(r)
 
 	answeredAt, answered := in.Answers.Heard(id)
@@ -68,8 +70,17 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 		// an attempt failed: the action goes again, whatever the run says
 		return in.prompt(ctx, r, ws, skill, "")
 	case run != nil && drivectl.StoppedRun(run):
-		answer := in.takeAnswer(id)
-		if answer == "" {
+		// checked before the answer leaves the book, so a held one stays there
+		if in.Answers.Holds(id) {
+			if err := launch.CheckDraft(ctx, r.O.Path, id, r.Task.Suffix); errors.Is(err, launch.ErrDraftPending) {
+				in.hold(r, skill, err)
+
+				return nil
+			}
+		}
+
+		reply := in.takeAnswer(id)
+		if reply == "" {
 			// a catchup clears a mark and writes no phase, so git, not the
 			// run, says whether the stop still holds
 			if at := resumeAt(skill, run, r.Guarded); at != "" &&
@@ -92,13 +103,20 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 
 		// closed before the prompt, so the pane hook does not read the
 		// drive's own answer as one typed there
-		in.claimSent(ctx, r, answer)
+		in.claimSent(ctx, r, reply)
 
-		if err := in.deliver(ctx, r, answer); err != nil {
+		if err := in.deliver(ctx, r, reply); errors.Is(err, launch.ErrDraftPending) {
+			// a draft typed since the check: the answer goes back for the next poll
+			in.Answers.Give(answer{Task: id, Text: reply, From: fromFlag})
+			in.hold(r, skill, err)
+
+			return nil
+		} else if err != nil {
 			return err
 		}
 
-		in.took(id, skill, answer)
+		in.unhold(r)
+		in.took(id, skill, reply)
 		fmt.Fprintf(in.Out, "%s %s: answer sent\n", in.id(id), skill)
 	case run != nil && phaseDone(run, skill) && (skill != "ship" || in.readState(ctx, r, run).Has(skill)):
 		// the agent got there before a drive that stopped could see it; a
@@ -127,6 +145,7 @@ func (in *DriveInput) prompt(
 ) error {
 	id := r.Task.Ref.ID
 
+	retry := r.retry
 	r.retry = false
 
 	// an idle agent on a run still running waits on something in its pane,
@@ -141,9 +160,16 @@ func (in *DriveInput) prompt(
 	}
 
 	p := steered(in.withJoin(r, skill, skillPrompt(skill, r.Task.Ref.Label(), r.O.Dep, r.Flow, r.Finishes)), steering)
-	if err := in.deliver(ctx, r, p); err != nil {
+	if err := in.deliver(ctx, r, p); errors.Is(err, launch.ErrDraftPending) {
+		r.retry = retry
+		in.hold(r, skill, err)
+
+		return nil
+	} else if err != nil {
 		return err
 	}
+
+	in.unhold(r)
 
 	// the prompt resumes ship past the guard's stop, so the record is spent
 	if skill == "ship" && r.Guarded != nil {
@@ -153,6 +179,28 @@ func (in *DriveInput) prompt(
 	fmt.Fprintf(in.Out, "%s %s: sent\n", in.id(id), skill)
 
 	return nil
+}
+
+// hold keeps a prompt the agent's input box held back for the next poll,
+// telling it once per reason; a hold is never a failed attempt.
+func (in *DriveInput) hold(r *DriveRun, skill string, err error) {
+	note := launch.DraftNote(err)
+	if note != r.held {
+		fmt.Fprintf(in.Out, "%s %s: %s\n", in.id(r.Task.Ref.ID), skill, note)
+	}
+
+	r.held = note
+	in.saveTask(r, func(t *drivestore.Task) { t.Held = note })
+}
+
+// unhold records a held prompt gone out.
+func (in *DriveInput) unhold(r *DriveRun) {
+	if r.held == "" {
+		return
+	}
+
+	r.held = ""
+	in.saveTask(r, func(t *drivestore.Task) { t.Held = "" })
 }
 
 // deliver sends text to the task's agent, the first text starting it, and

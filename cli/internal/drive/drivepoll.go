@@ -89,6 +89,11 @@ func (in *DriveInput) poll(
 	case atPending, AtHeld, atRunning:
 	}
 
+	// a prompt the agent's input box held back goes again, its turn not begun
+	if r.held != "" && r.Phase == atRunning {
+		return in.send(ctx, r, r.Skill)
+	}
+
 	ws := worktree.WorkspaceByID(in.view().Wss, r.O.Ws.ID)
 	if ws == nil {
 		return in.workspaceGone(r)

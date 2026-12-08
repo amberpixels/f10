@@ -70,6 +70,8 @@ func (u unreachable) Prompt(context.Context, string, string) error { return u.re
 
 func (u unreachable) Screen(context.Context, string) (string, error) { return "", u.refuse() }
 
+func (u unreachable) ScreenANSI(context.Context, string) (string, error) { return "", u.refuse() }
+
 func (u unreachable) SendEnter(context.Context, string) error { return u.refuse() }
 
 func (u unreachable) Focus(context.Context, string) error { return u.refuse() }

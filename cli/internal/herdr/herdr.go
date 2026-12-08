@@ -253,7 +253,16 @@ func RenameWorkspace(ctx context.Context, dir, id, label string) error {
 // Screen is the named agent's visible screen, as text: `agent read`
 // prints the terminal itself, not a JSON envelope.
 func Screen(ctx context.Context, dir, name string) (string, error) {
-	args := []string{"agent", "read", name, "--source", "visible"}
+	return read(ctx, dir, name)
+}
+
+// ScreenANSI is Screen with the terminal's styling kept as escapes.
+func ScreenANSI(ctx context.Context, dir, name string) (string, error) {
+	return read(ctx, dir, name, "--format", "ansi")
+}
+
+func read(ctx context.Context, dir, name string, extra ...string) (string, error) {
+	args := append([]string{"agent", "read", name, "--source", "visible"}, extra...)
 
 	res, err := shell.Capture(ctx, dir, "herdr", args...)
 	if err != nil {

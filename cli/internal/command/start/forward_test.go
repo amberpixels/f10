@@ -2,6 +2,7 @@ package start_test
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/start"
 	"github.com/amberpixels/f10/cli/internal/state"
@@ -341,7 +343,8 @@ func marked(t *testing.T) {
 }
 
 // A stalled agent whose hooks recorded its turn's end takes the text, and a
-// prompt the hooks saw submitted is not checked on screen: no screen is read.
+// prompt the hooks saw submitted is not checked on screen: the only screen
+// read is the draft check's, styled, before the text goes out.
 func TestForwardTrustsTheHooksOverTheScreen(t *testing.T) {
 	fx := newForwardFixture(t)
 	fx.f.Script(testkit.WsList, fx.workspaces("idle"))
@@ -354,8 +357,10 @@ func TestForwardTrustsTheHooksOverTheScreen(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if fx.f.Called("herdr agent read ") {
-		t.Error("read the screen although the hooks reported")
+	for _, c := range fx.f.Calls {
+		if strings.HasPrefix(c, "herdr agent read ") && !strings.Contains(c, "--format ansi") {
+			t.Errorf("read the screen although the hooks reported: %s", c)
+		}
 	}
 }
 
@@ -417,5 +422,24 @@ func TestForwardRefusesADialogItCannotSee(t *testing.T) {
 
 	if fx.f.Called("herdr agent prompt") {
 		t.Error("prompted the agent over a dialog it could not see")
+	}
+}
+
+// A draft the user typed in the agent's input box holds the text back, so
+// Enter never submits the two together; the refusal names the workspace.
+func TestForwardHoldsBackForADraft(t *testing.T) {
+	fx := newForwardFixture(t)
+	fx.f.Script(testkit.WsList, fx.workspaces("idle"))
+	fx.f.Script("herdr agent read "+testkit.AgentOf("GH-1")+" --source visible --format ansi",
+		testkit.ScreenWith("❯ what about the tests"))
+
+	_, err := fx.forward(t)
+	if !errors.Is(err, launch.ErrDraftPending) ||
+		!strings.Contains(err.Error(), "send again once it is sent or cleared") {
+		t.Fatalf("err = %v", err)
+	}
+
+	if fx.f.Called("herdr agent prompt ") {
+		t.Error("the text was typed after the draft")
 	}
 }

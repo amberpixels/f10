@@ -323,3 +323,11 @@ func TestFinishTakesNoAnswerKeyedToAnotherStep(t *testing.T) {
 		t.Errorf("finish's own answer = %q, %v; want %q", choice, err, finishMerge)
 	}
 }
+
+// A prompt a draft holds back shows why on the task's row while it waits.
+func TestTaskStandingShowsAHeldPrompt(t *testing.T) {
+	held := drivestore.Task{Skill: "ship", Phase: drivestore.PhaseRunning, Held: "waiting: a draft is in the input box"}
+	if got := taskStanding(held, true, nil, nil); got != "ship waiting: a draft is in the input box" {
+		t.Errorf("standing = %q", got)
+	}
+}

@@ -4541,3 +4541,48 @@ func TestDriveFinishesWithNoOrigin(t *testing.T) {
 		t.Fatalf("err = %v, calls %q\n%s", err, fx.f.Calls, fx.out.String())
 	}
 }
+
+// A draft in the agent's input box holds the answer back, never counted as a
+// failed attempt; the answer stays with the drive and goes out once the box
+// is clear, whether the draft was there at the check or typed just after it.
+func TestDriveHoldsAnAnswerForADraft(t *testing.T) {
+	draft, empty := testkit.ScreenWith("❯ what about the tests"), testkit.ScreenWith("❯ ")
+
+	for name, reads := range map[string][]string{
+		"at the check":    {draft, empty},
+		"after the check": {empty, draft, empty},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fx := newDriveFixture(t, "GH-1", "judge", "--answer", "1. proceed")
+			fx.adoptsGH1()
+			fx.writeRun(t, "blocked", "judge", "", "1. Rethink: [proceed | stop]")
+			fx.f.Script("herdr agent read "+testkit.AgentOf("GH-1")+" --source visible --format ansi", reads...)
+			fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-1")+" 1. proceed", "{}")
+
+			fx.f.Script(testkit.WsList, unopened, listing("GH-1", "idle"), listing("GH-1", "idle"),
+				listing("GH-1", "working"), listing("GH-1", "idle"))
+			fx.onTick[3] = func() { fx.writeRun(t, "done", "", "", "") }
+
+			if err := fx.drive(t); err != nil {
+				t.Fatalf("%v\n%s", err, fx.out.String())
+			}
+
+			out := fx.out.String()
+			if !strings.Contains(out, "GH-1 judge: waiting: a draft is in the input box") ||
+				!strings.Contains(out, "GH-1 judge: answer sent") || !strings.Contains(out, "GH-1:    done: judge") {
+				t.Errorf("output:\n%s", out)
+			}
+
+			prompts := 0
+			for _, c := range fx.f.Calls {
+				if strings.HasPrefix(c, "herdr agent prompt ") {
+					prompts++
+				}
+			}
+
+			if prompts != 1 {
+				t.Errorf("prompted %d times, want once", prompts)
+			}
+		})
+	}
+}
