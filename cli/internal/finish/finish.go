@@ -21,6 +21,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/taskstatus"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 	"github.com/amberpixels/f10/cli/internal/worktree"
 )
@@ -129,13 +130,10 @@ type FinishInput struct {
 	// Subtasks is every subtask, closed ones kept, for a parent with no branch;
 	// nil, like ErrNoParentLink, is a tracker with no parent link
 	Subtasks func(context.Context, ref.Ref) ([]stack.ChildRow, error)
-	// CloseTask closes a task on the host, such as a parent its subtasks
-	// delivered or a member nothing else closed. It is nil where the tracker
-	// is not the host
-	CloseTask func(context.Context, ref.Ref) error
-	// Finished sets a task to tracker.status's finished word on a driver. It
-	// is nil when none is declared
-	Finished func(context.Context, ref.Ref) error
+	// Move writes a status moment on a task, such as finished on a parent
+	// its subtasks delivered or a member nothing else closed; false is a
+	// tracker with no word for it. Nil where the tracker takes no status
+	Move func(context.Context, ref.Ref, taskstatus.Moment) (bool, error)
 	// Closed reports the tracker stating the task closed. A nil func reads as open.
 	Closed func(context.Context, ref.Ref) (bool, error)
 }
@@ -193,6 +191,10 @@ type Flags struct {
 	// Discard drops a branch never pushed whose task the tracker closed,
 	// landing nothing
 	Discard bool
+	// Drop closes a task whose branch never pushed adds nothing, and never
+	// landed, as dropped: a person's call, since an empty branch may also be
+	// work redone elsewhere
+	Drop bool
 	// IgnoreChecks merges past red or pending checks; --yes never implies it,
 	// since automated finishes pass --yes
 	IgnoreChecks bool
@@ -223,9 +225,8 @@ func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) Finis
 		Title:      worktree.TitleLookup(t, task.Number),
 		Parent:     tr.Parent,
 		Subtasks:   tr.AllChildren,
-		CloseTask:  closeTaskFor(t, h.In(main)),
 		Closed:     closedFor(t),
-		Finished:   FinishedMove(t),
+		Move:       moveFor(t),
 	}
 }
 
@@ -242,13 +243,14 @@ func closedFor(t *target.Target) func(context.Context, ref.Ref) (bool, error) {
 	}
 }
 
-// closeTaskFor closes the task on the host only where the host is the tracker.
-func closeTaskFor(t *target.Target, h hostops.Host) func(context.Context, ref.Ref) error {
-	if !hostCloses(t) {
-		return nil
+// moveFor writes moments through the tracker's status adapter, nil where
+// the tracker takes none.
+func moveFor(t *target.Target) func(context.Context, ref.Ref, taskstatus.Moment) (bool, error) {
+	if m := taskstatus.For(t); m.Enabled() {
+		return m.Move
 	}
 
-	return func(ctx context.Context, task ref.Ref) error { return h.SetIssueOpen(ctx, task.Number, false) }
+	return nil
 }
 
 // ProcessPlace is this process's directory and workspace, for finish's

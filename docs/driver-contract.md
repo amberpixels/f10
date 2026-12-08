@@ -125,7 +125,7 @@ Print the comment's url if the tracker gives one; f10 prints it back.
 <driver> update <n> --after <m>
 ```
 
-- `--status` is the tracker's own word, as for `create`: `project.md` maps the moments f10 reports (`started`, `shipped`) to those words in `tracker.status`.
+- `--status` is the tracker's own word, as for `create`: `project.md` maps the moments f10 reports (`started`, `shipped`, `finished`, `dropped`, `reopened`) to those words in `tracker.status`.
 - `--priority` is one of the contract's four levels; `--label` repeats and adds a label.
 - `--assignee` is the tracker's own name for who holds the task.
 - `--set` names a property the project's driver config knows (a Notion property, a Jira field) and the value to give it.

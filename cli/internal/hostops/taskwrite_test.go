@@ -2,6 +2,7 @@ package hostops_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/forge"
@@ -171,5 +172,32 @@ func TestHostParent(t *testing.T) {
 
 	if _, err := hostops.NewHost("glab", "").Parent(t.Context(), "7"); !errors.Is(err, forge.ErrNoIssueParent) {
 		t.Errorf("GitLab: err = %v", err)
+	}
+}
+
+// On a GitHub with issue statuses, a status that is not open or closed is
+// looked up by name and written with the status mutation; an unknown name
+// lists the repository's statuses before anything is written.
+func TestHostUpdateNativeStatus(t *testing.T) {
+	f := testkit.NewFakes(t)
+
+	f.Script(testkit.GhStatuses, testkit.IssueStatuses)
+	f.Script("gh issue view 7 --json number,title,state,labels,createdAt,url,body,assignees",
+		`{"url":"https://github.com/o/r/issues/7"}`)
+	f.ScriptIssueStatus("7", "IS_review", "OPEN")
+
+	h := hostops.NewHost("gh", t.TempDir())
+	if err := h.Update(t.Context(), "7", hostops.Props{Status: "in review"}, nil); err != nil ||
+		!f.Called(testkit.SetIssueStatusCall("7")) {
+		t.Errorf("in review: %v", err)
+	}
+
+	err := h.Update(t.Context(), "8", hostops.Props{Status: "Shipping"}, nil)
+	if err == nil || !strings.Contains(err.Error(), "In review, Done, Not planned") || f.Called("gh issue view 8") {
+		t.Errorf("unknown name: %v", err)
+	}
+
+	if !h.HasStatuses(t.Context()) || hostops.NewHost("glab", t.TempDir()).HasStatuses(t.Context()) {
+		t.Error("HasStatuses: want gh yes, glab no")
 	}
 }

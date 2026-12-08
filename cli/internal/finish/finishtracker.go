@@ -2,14 +2,11 @@ package finish
 
 import (
 	"context"
-	"io"
 	"slices"
 	"strings"
 
-	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
-	"github.com/amberpixels/f10/cli/internal/target"
-	"github.com/amberpixels/f10/cli/internal/tasksource"
+	"github.com/amberpixels/f10/cli/internal/taskstatus"
 )
 
 // settleTracker closes what the outcome finished and nothing else closed:
@@ -72,32 +69,22 @@ func closeOnTracker(ctx context.Context, in FinishInput, members []ref.Ref, viaP
 		left  []ref.Ref
 	)
 
-	switch {
-	case in.HostCloses && in.CloseTask != nil:
-		var closed []string
-
-		for _, m := range open {
-			in.step("closing " + m.ID)
-
-			if err := in.CloseTask(ctx, m); err != nil {
-				notes = append(notes, "closing "+m.ID+" failed: "+err.Error())
-				left = append(left, m)
-
-				continue
-			}
-
-			closed = append(closed, m.ID)
-		}
-
-		if len(closed) > 0 {
-			notes = append(notes, "closed "+strings.Join(closed, ", ")+" on the tracker")
-		}
-	case in.Finished != nil:
+	if in.Move == nil {
+		left = open
+	} else {
 		var moved []string
 
 		for _, m := range open {
-			if err := in.Finished(ctx, m); err != nil {
-				notes = append(notes, "marking "+m.ID+" finished on the tracker failed: "+err.Error())
+			if in.HostCloses {
+				in.step("closing " + m.ID)
+			}
+
+			applied, err := in.Move(ctx, m, taskstatus.Finished)
+			if err != nil {
+				notes = append(notes, in.moving(m.ID)+" failed: "+err.Error())
+			}
+
+			if err != nil || !applied {
 				left = append(left, m)
 
 				continue
@@ -107,10 +94,8 @@ func closeOnTracker(ctx context.Context, in FinishInput, members []ref.Ref, viaP
 		}
 
 		if len(moved) > 0 {
-			notes = append(notes, "marked "+strings.Join(moved, ", ")+" finished on the tracker")
+			notes = append(notes, in.moved(strings.Join(moved, ", "))+" on the tracker")
 		}
-	default:
-		left = open
 	}
 
 	if len(left) == 0 {
@@ -138,15 +123,54 @@ func closingMembers(in FinishInput) []ref.Ref {
 	return out
 }
 
-// FinishedMove sets a task to tracker.status's finished word, or is nil when
-// none is declared, as start.StartedMove does for started.
-func FinishedMove(t *target.Target) func(context.Context, ref.Ref) error {
-	word := t.Effective.TrackerStatus["finished"]
-	if word == "" {
-		return nil
+// moving and moved name finished in the tracker's terms: the host's issue
+// closes, a driver's task takes its finished word.
+func (in FinishInput) moving(id string) string {
+	if in.HostCloses {
+		return "closing " + id
 	}
 
-	return func(ctx context.Context, task ref.Ref) error {
-		return tasksource.TasksFor(t).Update(ctx, io.Discard, task, hostops.Props{Status: word})
+	return "marking " + id + " finished on the tracker"
+}
+
+func (in FinishInput) moved(ids string) string {
+	if in.HostCloses {
+		return "closed " + ids
 	}
+
+	return "marked " + ids + " finished"
+}
+
+// dropOnTracker moves each member to its dropped status and returns the
+// ones left open: no word for dropped, or a failed write, which is a note.
+func dropOnTracker(ctx context.Context, in FinishInput, open []ref.Ref) ([]ref.Ref, []string) {
+	if in.Move == nil {
+		return open, []string{"--drop: the tracker takes no status from f10 here"}
+	}
+
+	var (
+		left, dropped []ref.Ref
+		notes         []string
+	)
+
+	for _, m := range open {
+		applied, err := in.Move(ctx, m, taskstatus.Dropped)
+		if err != nil {
+			notes = append(notes, "dropping "+m.ID+" failed: "+err.Error())
+		}
+
+		if err != nil || !applied {
+			left = append(left, m)
+
+			continue
+		}
+
+		dropped = append(dropped, m)
+	}
+
+	if len(dropped) > 0 {
+		notes = append(notes, "dropped "+strings.Join(refIDs(dropped), ", ")+" on the tracker")
+	}
+
+	return left, notes
 }

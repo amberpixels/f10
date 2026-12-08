@@ -74,7 +74,7 @@ f10 pr checks [PR | id] [--json]      # the open PR's head checks: green, red, p
 f10 pr checks [--brief | --triage | --log]   # one line; or with what a triage decides by: the first real failure, that job on the default branch, what was tried; or that failure's log
 f10 pr checks --rerun | --record fix|left  # rerun a red head's failed jobs, record a fix round, or record a head left red; each refused once spent (see Checks triage)
 f10 pr view [PR | id] [--comments]    # branch, base, task and open PR (head sha, target, mine) with its description; says so when there is no PR
-f10 pr create --title T --body-file F [--label L]... [--assignee A]... [--draft]   # open a PR for the branch here against pr base; prints its url, or an open one's; the title carries the task id in the tracker.title form (else `<id>: `) unless it already does, and a bundle's names its riders after the lead id; the body's first bare mention of each task id is linked
+f10 pr create --title T --body-file F [--label L]... [--assignee A]... [--draft]   # open a PR for the branch here against pr base; prints its url, or an open one's; the title carries the task id in the tracker.title form (else `<id>: `) unless it already does, and a bundle's names its riders after the lead id; the body's first bare mention of each task id is linked; a new PR moves every member to its shipped status (In review on GitHub)
 f10 pr edit [PR | id] [--title T] [--body-file F]   # rewrite the open PR's title or body; base, labels and assignees stay; the title gets the task id and a bundle's riders as pr create's does, and the body is linked as pr create's is
 f10 pr comment [PR | id] [--reply-to URL [--quote T]] < text    # comment, or reply in a review's thread; prints the url, never posts the same text twice; the first bare mention of each task id is linked
 f10 pr status [PR | id] --name N --state S -m TEXT [--sha SHA]   # a commit status on the open PR's head; one set the same way is left alone
@@ -112,7 +112,7 @@ f10 daemon status | stop [--now] | logs [<id>] [-f]   # the per-user process bat
 f10 remote on [--port N] [--mcp] | off | token add <name> --scope <scopes> | token list | token revoke <name> | install | uninstall   # serve the daemon's API to your other devices on the tailnet
 f10 mcp [--scope <scopes> | --token <name>]   # the daemon's API as MCP tools over stdio, for Claude Desktop and other MCP clients
 f10 inbox [list [--json] [--all] | answer <task> [N=VALUE ...]] [--all]  # the questions driven agents wait on in this project; bare walks them in a terminal
-f10 finish [<id>[-suffix]] [--yes] [--merge | --local | --keep | --discard] [--ignore-checks] [--close <ids|all|none>] [--close-parent | --keep-parent]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes; the last open subtask offers to close its parent
+f10 finish [<id>[-suffix]] [--yes] [--merge | --local | --keep | --discard | --drop] [--ignore-checks] [--close <ids|all|none>] [--close-parent | --keep-parent]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes; the last open subtask offers to close its parent
 f10 janitor [--dry-run]  # remove task branches whose PR merged or closed outside finish, locally and on origin; start and finish run it every 6 hours
 
 f10 lore add <kind> --change <id> [--anchor path:line[-end][@commit][#symbol]]... [--supersedes <id>] [kind flags] [-m <text> | -F <file> | stdin]   # write one lore entry, print its id
@@ -627,10 +627,11 @@ There finish merges as usual, brings the default branch up to the merge, switche
    A local landing's closing line closes the task once the default branch reaches origin.
    A body with no closing keyword for the lead (`Part of #n`) delivers part of the task, so the issue stays open.
    An empty attempt of a task that landed before names the issue to close rather than closing it, because that landing may have been partial.
-   On a tracker with `tracker.status.finished` declared, each member closed with the change is set to that word.
-   Such a tracker cannot say a PR delivered only part of the task, so a task shipped in several PRs gets the word at its first finish.
-   Otherwise one note names every member the tracker does not state closed.
+   Each close goes through the tracker's finished status (`docs/project-setup.md` → Task statuses): Done on GitHub issues with statuses, a close without them, and `tracker.status.finished`'s word on a driver.
+   A driver tracker cannot say a PR delivered only part of the task, so a task shipped in several PRs gets the word at its first finish.
+   Otherwise, and under `tracker.status: off`, one note names every member the tracker does not state closed.
    A PR left open, a discarded branch and a task that never landed close nothing.
+   `--drop` closes a task whose branch never pushed adds nothing and never landed, through its dropped status (Not planned on GitHub); without it such a task is only named, because an empty branch may be work redone elsewhere. It is refused on any other branch.
 3. **The merge method** comes from `project.md → Hosting & PR` when it carries `merge method: squash` (or `merge`, `rebase`, in any case).
    Absent, the repo's settings decide: on GitHub the one method allowed, else squash with a note beneath the report saying the default was taken and how to declare one; on GitLab the project's squash option, since GitLab fixes the strategy per project.
 4. **The remote branch is deleted** when origin still has it, through the host's API (glab's `--remove-source-branch` usually did it already).

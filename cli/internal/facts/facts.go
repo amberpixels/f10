@@ -52,9 +52,11 @@ type Effective struct {
 	// tasktitle.Default. It is "" for bare titles: declared none, or a driver.
 	TitleTemplate tasktitle.Template `json:"titleTemplate,omitempty"`
 
-	// TrackerStatus is tracker.status: `started` and `shipped` to the
-	// tracker's own word; nil when none is declared, and f10 moves no status.
+	// TrackerStatus is tracker.status: a moment (StatusMoments) to the
+	// tracker's own word; nil when none is declared.
 	TrackerStatus map[string]string `json:"trackerStatus,omitempty"`
+	// TrackerStatusOff is `tracker.status: off`: f10 writes no status at all.
+	TrackerStatusOff bool `json:"trackerStatusOff,omitempty"`
 
 	// TasksDir is a files tracker's task directory, absolute. It is "" for
 	// any other tracker.

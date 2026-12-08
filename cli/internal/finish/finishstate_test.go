@@ -9,6 +9,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/taskstatus"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -252,8 +253,16 @@ func TestChoicesExit(t *testing.T) {
 func TestSettleTracker(t *testing.T) {
 	var closedIDs, moved []string
 
-	closeTask := func(_ context.Context, r ref.Ref) error { closedIDs = append(closedIDs, r.ID); return nil }
-	finished := func(_ context.Context, r ref.Ref) error { moved = append(moved, r.ID); return nil }
+	closeTask := func(_ context.Context, r ref.Ref, _ taskstatus.Moment) (bool, error) {
+		closedIDs = append(closedIDs, r.ID)
+
+		return true, nil
+	}
+	finished := func(_ context.Context, r ref.Ref, _ taskstatus.Moment) (bool, error) {
+		moved = append(moved, r.ID)
+
+		return true, nil
+	}
 
 	cases := []struct {
 		name      string
@@ -266,37 +275,37 @@ func TestSettleTracker(t *testing.T) {
 	}{
 		{
 			name:      "the host, the keyword closes it",
-			in:        FinishInput{Task: testkit.Gh1, HostCloses: true, CloseTask: closeTask},
+			in:        FinishInput{Task: testkit.Gh1, HostCloses: true, Move: closeTask},
 			d:         finishDecision{kind: landingPull, def: "main", pull: forge.PR{Body: "Closes #1", Base: "main"}},
 			nothingTo: true,
 		},
 		{
 			name:      "the host, a PR delivering part of the task",
-			in:        FinishInput{Task: testkit.Gh1, HostCloses: true, CloseTask: closeTask},
+			in:        FinishInput{Task: testkit.Gh1, HostCloses: true, Move: closeTask},
 			d:         finishDecision{kind: landingPull, def: "main", pull: forge.PR{Body: "Part of #1", Base: "main"}},
 			nothingTo: true,
 		},
 		{
 			name:   "the host, a keyword merged into another branch",
-			in:     FinishInput{Task: testkit.Gh1, HostCloses: true, CloseTask: closeTask},
+			in:     FinishInput{Task: testkit.Gh1, HostCloses: true, Move: closeTask},
 			d:      finishDecision{kind: landingPull, def: "main", pull: forge.PR{Body: "Closes #1", Base: "GH-0/x"}},
 			closed: []string{"GH-1"},
 		},
 		{
 			name: "the host, an empty attempt of a landed task",
-			in:   FinishInput{Task: testkit.Gh1, HostCloses: true, CloseTask: closeTask, Main: t.TempDir()},
+			in:   FinishInput{Task: testkit.Gh1, HostCloses: true, Move: closeTask, Main: t.TempDir()},
 			d:    finishDecision{kind: landingNothing, landedAt: "sq1", def: "main"},
 			note: "no PR closes GH-1: close it on the tracker",
 		},
 		{
 			name:   "the host, a spike",
-			in:     FinishInput{Task: testkit.Gh1, HostCloses: true, CloseTask: closeTask},
+			in:     FinishInput{Task: testkit.Gh1, HostCloses: true, Move: closeTask},
 			d:      finishDecision{kind: landingSpike},
 			closed: []string{"GH-1"},
 		},
 		{
 			name:  "a driver's finished word, with a chosen rider",
-			in:    FinishInput{Task: testkit.Bundle12, Close: []string{"GH-2"}, Finished: finished},
+			in:    FinishInput{Task: testkit.Bundle12, Close: []string{"GH-2"}, Move: finished},
 			d:     finishDecision{kind: landingPull, pull: forge.PR{Body: "Closes #1"}},
 			moved: []string{"GH-1", "GH-2"},
 		},
@@ -309,18 +318,18 @@ func TestSettleTracker(t *testing.T) {
 		{
 			name: "a member the tracker states closed is left out",
 			in: FinishInput{
-				Task: testkit.Gh1, Finished: finished,
+				Task: testkit.Gh1, Move: finished,
 				Closed: func(context.Context, ref.Ref) (bool, error) { return true, nil },
 			},
 			d:         finishDecision{kind: landingUnpushed},
 			nothingTo: true,
 		},
 		{
-			name: "a PR left open closes nothing", in: FinishInput{Task: testkit.Gh1, Finished: finished},
+			name: "a PR left open closes nothing", in: FinishInput{Task: testkit.Gh1, Move: finished},
 			d: finishDecision{kind: landingLeftOpen}, nothingTo: true,
 		},
 		{
-			name: "a discarded branch closes nothing", in: FinishInput{Task: testkit.Gh1, Finished: finished},
+			name: "a discarded branch closes nothing", in: FinishInput{Task: testkit.Gh1, Move: finished},
 			d: finishDecision{kind: landingDiscard}, nothingTo: true,
 		},
 	}
