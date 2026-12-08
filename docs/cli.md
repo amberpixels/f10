@@ -627,11 +627,14 @@ There finish merges as usual, brings the default branch up to the merge, switche
    A local landing's closing line closes the task once the default branch reaches origin.
    A body with no closing keyword for the lead (`Part of #n`) delivers part of the task, so the issue stays open.
    An empty attempt of a task that landed before names the issue to close rather than closing it, because that landing may have been partial.
-   Each close goes through the tracker's finished status (`docs/project-setup.md` → Task statuses): Done on GitHub issues with statuses, a close without them, and `tracker.status.finished`'s word on a driver.
+   Each close goes through the tracker's finished status (`docs/project-setup.md` → Task statuses).
+   That is Done on GitHub issues with statuses, a plain close without them, and `tracker.status.finished`'s word on a driver.
    A driver tracker cannot say a PR delivered only part of the task, so a task shipped in several PRs gets the word at its first finish.
    Otherwise, and under `tracker.status: off`, one note names every member the tracker does not state closed.
    A PR left open, a discarded branch and a task that never landed close nothing.
-   `--drop` closes a task whose branch never pushed adds nothing and never landed, through its dropped status (Not planned on GitHub); without it such a task is only named, because an empty branch may be work redone elsewhere. It is refused on any other branch.
+   `--drop` closes a task as dropped (Not planned on GitHub) when its branch was never pushed, adds nothing and never landed.
+   Without it, such a task is only named, because an empty branch may be work redone elsewhere.
+   `--drop` is refused on any other branch.
 3. **The merge method** comes from `project.md → Hosting & PR` when it carries `merge method: squash` (or `merge`, `rebase`, in any case).
    Absent, the repo's settings decide: on GitHub the one method allowed, else squash with a note beneath the report saying the default was taken and how to declare one; on GitLab the project's squash option, since GitLab fixes the strategy per project.
 4. **The remote branch is deleted** when origin still has it, through the host's API (glab's `--remove-source-branch` usually did it already).

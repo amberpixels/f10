@@ -22,8 +22,8 @@ const PlanningStatusesQuery = `query($owner: String!, $name: String!) {
   }
 }`
 
-// PlanningStatuses reads the repository's issue statuses. GitLab, and a
-// GitHub without them (an unknown field, or none listed), answer ErrUnsupported.
+// PlanningStatuses reads the repository's issue statuses. GitLab answers
+// ErrUnsupported, and so does a GitHub that lacks the field or lists none.
 func (h Host) PlanningStatuses(ctx context.Context) ([]PlanningStatus, error) {
 	if h.glab() {
 		return nil, ErrUnsupported

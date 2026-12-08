@@ -53,7 +53,7 @@ type Effective struct {
 	TitleTemplate tasktitle.Template `json:"titleTemplate,omitempty"`
 
 	// TrackerStatus is tracker.status: a moment (StatusMoments) to the
-	// tracker's own word; nil when none is declared.
+	// tracker's own word. It is nil when none is declared.
 	TrackerStatus map[string]string `json:"trackerStatus,omitempty"`
 	// TrackerStatusOff is `tracker.status: off`: f10 writes no status at all.
 	TrackerStatusOff bool `json:"trackerStatusOff,omitempty"`

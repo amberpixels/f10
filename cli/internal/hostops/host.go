@@ -272,11 +272,11 @@ func (h Host) OpenPull(ctx context.Context, n forge.NewPull) (string, error) {
 	return p.URL, nil
 }
 
-// Update: an issue has no custom properties, so `--set` is refused; `--status`
-// takes one of a GitHub repository's issue status names, looked up before
-// anything is written, else open or closed; the labels of every other
-// priority level come off, so the issue carries one; an assignee replaces
-// the issue's, as glab's flag does; a title renamed by hand gets its prefix
+// Update: an issue has no custom properties, so `--set` is refused.
+// `--status` takes a GitHub repository's issue status name, looked up before
+// anything is written, else open or closed. The labels of every other
+// priority level come off, so the issue carries one. An assignee replaces
+// the issue's, as glab's flag does. A title renamed by hand gets its prefix
 // back.
 func (h Host) Update(ctx context.Context, number string, p Props, priorities map[string]string) error {
 	if len(p.Set) > 0 {
@@ -364,7 +364,7 @@ type statusList struct {
 	at   time.Time
 }
 
-// Statuses is the repository's issue statuses, reused for statusTTL;
+// Statuses is the repository's issue statuses, reused for statusTTL. It is
 // ErrUnsupported where the host has none.
 func (h Host) Statuses(ctx context.Context) ([]forge.PlanningStatus, error) {
 	key := h.Name + " " + h.Dir + " " + h.Repo
@@ -384,7 +384,7 @@ func (h Host) Statuses(ctx context.Context) ([]forge.PlanningStatus, error) {
 	return list, err
 }
 
-// HasStatuses reports issue statuses on this host; a failed read counts as
+// HasStatuses reports issue statuses on this host. A failed read counts as
 // none, so callers fall back to open and closed.
 func (h Host) HasStatuses(ctx context.Context) bool {
 	_, err := h.Statuses(ctx)

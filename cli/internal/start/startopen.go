@@ -57,8 +57,8 @@ type StartInput struct {
 	// Closed is the discussed tasks the tracker already closed, each with
 	// what shipped it
 	Closed []launch.Closed
-	// Started moves a task to its started status; nil when its tracker takes none
-	// is declared, or for a PR picked up, whose task someone else started
+	// Started moves a task to its started status. It is nil when the tracker
+	// takes no status, or for a PR picked up, whose task someone else started
 	Started func(ctx context.Context, task ref.Ref) error
 	// Landed reads the landed request a branch name was the head of. Nil
 	// skips the check.

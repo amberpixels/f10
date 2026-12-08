@@ -1,6 +1,6 @@
 // Package taskstatus writes the status moments f10 causes onto a project's
-// tracker: GitHub's issue statuses, open and closed where a host has none,
-// or the words tracker.status declares for a driver.
+// tracker. GitHub takes its issue statuses, and a host without them takes
+// open or closed. A driver takes the words tracker.status declares.
 package taskstatus
 
 import (
@@ -15,8 +15,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 )
 
-// A Moment is a point in a task's life that f10 causes; facts.StatusMoments
-// lists the words tracker.status may map.
+// A Moment is a point in a task's life that f10 causes. facts.StatusMoments
+// lists the moments tracker.status may map.
 type Moment string
 
 const (
@@ -24,7 +24,7 @@ const (
 	Shipped  Moment = "shipped"  // f10 pr create opened its PR
 	Finished Moment = "finished" // f10 finish landed it
 	Dropped  Moment = "dropped"  // f10 finish --drop closed it with nothing landed
-	Reopened Moment = "reopened" // its PR closed unmerged; declarable, applied by no command yet
+	Reopened Moment = "reopened" // its PR closed unmerged, which no command applies yet
 )
 
 // nativeDefaults are the GitHub statuses a moment takes when tracker.status
@@ -42,7 +42,7 @@ var nativeDefaults = map[Moment]string{
 type Mover struct {
 	t    *target.Target
 	host *hostops.Host // set when the host's issues are the tracker
-	// write is the tracker's Update with a status; a test swaps it
+	// write is the tracker's Update with a status, which a test swaps
 	write func(context.Context, ref.Ref, string) error
 }
 
@@ -76,9 +76,10 @@ func For(t *target.Target) Mover {
 // Enabled reports a tracker f10 writes statuses on.
 func (m Mover) Enabled() bool { return m.write != nil }
 
-// Word is the status the moment writes, "" for none: the declared word,
-// reopened falling back to started's, then on the host GitHub's own
-// statuses, else `closed` for finished, which is all an issue had before.
+// Word is the status the moment writes, "" for none. The declared word
+// comes first, and reopened falls back to started's. On the host, GitHub's
+// own statuses follow. Without them finished is `closed`, since such an
+// issue is only open or closed.
 func (m Mover) Word(ctx context.Context, moment Moment) string {
 	if !m.Enabled() {
 		return ""
@@ -108,7 +109,7 @@ func (m Mover) Word(ctx context.Context, moment Moment) string {
 	return ""
 }
 
-// Move writes the moment's word on task; false when there is none.
+// Move writes the moment's word on task. It reports false when there is none.
 func (m Mover) Move(ctx context.Context, task ref.Ref, moment Moment) (bool, error) {
 	word := m.Word(ctx, moment)
 	if word == "" {
@@ -118,9 +119,9 @@ func (m Mover) Move(ctx context.Context, task ref.Ref, moment Moment) (bool, err
 	return true, m.write(ctx, task, word)
 }
 
-// ShippedWord is shipped's word as pr create writes it, "" to skip it:
-// report_back: off keeps it off, and on the host's issues a word that would
-// close the issue waits for the merge's closing keyword instead.
+// ShippedWord is shipped's word as pr create writes it, "" to skip it.
+// report_back: off skips it. On the host's issues, a word that would close
+// the issue is skipped too, because the merge's closing keyword closes it.
 func (m Mover) ShippedWord(ctx context.Context) string {
 	if !m.Enabled() || !m.t.Effective.ReportBack {
 		return ""
@@ -134,7 +135,8 @@ func (m Mover) ShippedWord(ctx context.Context) string {
 	return word
 }
 
-// MoveShipped moves every member to its shipped status, as MoveAll does.
+// MoveShipped moves every member of task to its shipped status, and turns
+// each failure into a note.
 func (m Mover) MoveShipped(ctx context.Context, task ref.Ref) []string {
 	return m.writeAll(ctx, task, Shipped, m.ShippedWord(ctx))
 }

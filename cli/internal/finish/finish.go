@@ -131,8 +131,8 @@ type FinishInput struct {
 	// nil, like ErrNoParentLink, is a tracker with no parent link
 	Subtasks func(context.Context, ref.Ref) ([]stack.ChildRow, error)
 	// Move writes a status moment on a task, such as finished on a parent
-	// its subtasks delivered or a member nothing else closed; false is a
-	// tracker with no word for it. Nil where the tracker takes no status
+	// its subtasks delivered. False means the tracker has no word for the
+	// moment. It is nil where the tracker takes no status
 	Move func(context.Context, ref.Ref, taskstatus.Moment) (bool, error)
 	// Closed reports the tracker stating the task closed. A nil func reads as open.
 	Closed func(context.Context, ref.Ref) (bool, error)
@@ -191,8 +191,8 @@ type Flags struct {
 	// Discard drops a branch never pushed whose task the tracker closed,
 	// landing nothing
 	Discard bool
-	// Drop closes a task whose branch never pushed adds nothing, and never
-	// landed, as dropped: a person's call, since an empty branch may also be
+	// Drop closes a task as dropped when its branch adds nothing and never
+	// landed. Only a person asks for it, since an empty branch may also be
 	// work redone elsewhere
 	Drop bool
 	// IgnoreChecks merges past red or pending checks; --yes never implies it,

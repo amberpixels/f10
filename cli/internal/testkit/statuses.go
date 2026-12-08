@@ -9,7 +9,7 @@ const GhStatuses = "gh api graphql -f query=" + forge.PlanningStatusesQuery + " 
 // host issues stay open or closed until a test scripts IssueStatuses.
 const NoStatuses = `{"data":{"repository":{"planningStatuses":{"nodes":[]}}}}`
 
-// IssueStatuses answers GhStatuses with GitHub's default set; each id is
+// IssueStatuses answers GhStatuses with GitHub's default set. Each id is
 // IS_ and the name's first word, lower-cased.
 const IssueStatuses = `{"data":{"repository":{"planningStatuses":{"nodes":[
 {"id":"IS_backlog","name":"Backlog","category":{"key":"backlog","state":"OPEN","stateReason":null}},

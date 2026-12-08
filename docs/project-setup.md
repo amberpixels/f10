@@ -557,7 +557,8 @@ A title that already carries the id is left alone, and a bundle's riders follow 
 
 A ship run with a task id ends by posting its shipment on the task as one comment: the report link, the deploy url, the PR or MR, the commits.
 A spike posts its answer and recommendation; the spike report's path goes in only for a `public` project, since stealth keeps `.f10/` paths off the tracker.
-Where the tracker is the host's issues and the shipment is a PR carrying the task's closing keyword, ship posts no comment: the host links the two, and closes the issue when the PR merges.
+Ship posts no comment when the tracker is the host's issues and the shipment is a PR carrying the task's closing keyword.
+The host links the two, and closes the issue when the PR merges.
 
 ### Task statuses
 
@@ -571,9 +572,11 @@ f10 moves a task's status at the moments it causes:
 
 Each tracker maps the moments its own way:
 
-- **GitHub issues with issue statuses** take them with nothing declared: started and reopened are In progress, shipped is In review, finished is Done, and dropped is Not planned.
+- **GitHub issues with issue statuses** take them with nothing declared.
+  Started and reopened are In progress, shipped is In review, finished is Done, and dropped is Not planned.
   GitHub's own moves on linked PRs are left alone.
-- **Host issues without statuses** (GitLab, or a GitHub repository without them) are open or closed: finished closes the issue where nothing else closed it, and the other moments change nothing.
+- **Host issues without statuses** (GitLab, or a GitHub repository without them) are only open or closed.
+  Finished closes the issue where nothing else closed it, and the other moments change nothing.
 - **A driver tracker** (Notion, Jira) takes the words `tracker.status` declares, through the driver's `update --status`. A moment with no word is skipped, and reopened falls back to started's word.
 
 `tracker.status` declares a word per moment, and on GitHub it overrides the default with another status name, or `open` / `closed`:
@@ -587,10 +590,12 @@ tracker:
     dropped: Won't do      # f10 finish --drop
 ```
 
-`tracker.status: off` turns every status write off, the close f10 finish would make included; finish then names the members to close by hand.
+`tracker.status: off` turns every status write off, including the close f10 finish would make.
+Finish then names the members to close by hand.
 Declare it when the project's own process owns status, such as a CI job that moves tasks on PR events, so the two never disagree.
 
-shipped never closes the issue on the host's issues, because the PR's closing keyword closes it at the merge: a `closed`, `done` or closing status word for shipped is skipped there.
+On the host's issues, shipped never closes the issue, because the PR's closing keyword closes it at the merge.
+So a `closed`, `done` or closing status word for shipped is skipped there.
 On a driver, shipped fires when the PR opens, so a `shipped: Done` word lands at PR open, before any deploy.
 `report_back: off` stops the comment and the shipped status.
 A flow ending in `implement` or `commit` reports nothing back, since nothing left the machine; a spike still posts its answer.
