@@ -49,6 +49,7 @@ var Table = []Rule{
 	{Prefix: "internal/agentctl", Rank: -2},
 	{Prefix: "internal/images", Rank: -2},
 	{Prefix: "internal/projects", Rank: -2},
+	{Prefix: "internal/edition", Rank: -2},   // renders the plugin source, reads no project state
 	{Prefix: "internal/driveplan", Rank: -1}, // the drive proposal's rules, no I/O, spelt through notation
 	{Prefix: "internal/ui", Rank: -1},
 	{Prefix: "internal/tasktree", Rank: -1},
@@ -89,6 +90,7 @@ var Table = []Rule{
 	// leaf commands: nothing but services below them
 	{Prefix: "internal/command/trace", Rank: 3},
 	{Prefix: "internal/command/lore", Rank: 3},
+	{Prefix: "internal/command/edition", Rank: 3},
 	{Prefix: "internal/command/ledger", Rank: 3},
 	{Prefix: "internal/command/preamble", Rank: 3},
 	{Prefix: "internal/command/state", Rank: 3},
