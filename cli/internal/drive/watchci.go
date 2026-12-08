@@ -156,7 +156,10 @@ func (in WatchInput) sendTriage(ctx context.Context, task WatchedTask, sha strin
 
 	text := launch.Driven("/f10:ci "+task.ID) + " && sent by the watcher at " + gitx.ShortSHA(sha) +
 		": nobody follows up in this pane, so a question goes through f10 inbox"
-	if err := in.Prompt(ctx, task, text); err != nil {
+	if err := in.Prompt(ctx, task, text); errors.Is(err, launch.ErrDraftPending) {
+		// held by a draft in the agent's input box: the next pass sends it
+		return false, nil
+	} else if err != nil {
 		return false, err
 	}
 

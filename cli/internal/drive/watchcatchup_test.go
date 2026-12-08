@@ -13,6 +13,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/finish/finishtest"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
@@ -655,5 +656,79 @@ func TestWatchTellsALeftPROncePerHead(t *testing.T) {
 
 	if out := catchupPass(t, in, []WatchedTask{task}, store); len(out) != 1 || out[0].Kind != watchLeft {
 		t.Errorf("a new head was not told: %+v", out)
+	}
+}
+
+// A draft in the agent's input box holds a catchup back before git moves.
+// Nothing is marked, integrated or prompted, and the wait is told once.
+func TestWatchHoldsACatchupForADraft(t *testing.T) {
+	fx := finishtest.NewJanitorFixture(t)
+	scriptTarget(fx)
+	conflicting(fx)
+
+	integrated := 0
+	engine := watchEngine(false)
+	inner := engine.Integrate
+	engine.Integrate = func(
+		ctx context.Context, in stack.CatchupInput, msg func(stack.CatchupPlan) []string,
+	) (stack.CatchupPlan, bool, error) {
+		integrated++
+
+		return inner(ctx, in, msg)
+	}
+
+	var prompts []string
+
+	in := WatchInput{
+		Main: fx.In.Main, Root: t.TempDir(), Mode: "report", Catchup: true, Engine: engine,
+		Prompt: func(_ context.Context, _ WatchedTask, text string) error {
+			prompts = append(prompts, text)
+
+			return nil
+		},
+		DraftCheck: func(context.Context, WatchedTask) error {
+			return &launch.DraftError{Reason: launch.ErrDraftPending.Error()}
+		},
+	}
+
+	store := map[string]watchReport{}
+	out := catchupPass(t, in, []WatchedTask{undrivenTask()}, store)
+
+	if len(out) != 1 || out[0].Kind != watchCatchup || !strings.Contains(out[0].Text, "a draft is in the input box") {
+		t.Errorf("reported %+v", out)
+	}
+
+	if integrated != 0 || len(prompts) != 0 || store["GH-1/x"].Catchup != nil ||
+		fx.F.Called("set branch.GH-1/x."+string(branchmeta.Landed)) {
+		t.Errorf("integrated %d, prompted %v, record %+v", integrated, prompts, store["GH-1/x"].Catchup)
+	}
+
+	if out = catchupPass(t, in, []WatchedTask{undrivenTask()}, store); len(out) != 0 {
+		t.Errorf("a second pass reported %+v", out)
+	}
+}
+
+// A draft typed while the watcher integrated holds the prompt back, and
+// the branch goes back where it stood.
+func TestWatchPutsTheBranchBackForADraft(t *testing.T) {
+	fx := finishtest.NewJanitorFixture(t)
+	scriptTarget(fx)
+	conflicting(fx)
+	fx.F.Script("git reset --hard p1", "")
+
+	in := WatchInput{
+		Main: fx.In.Main, Root: t.TempDir(), Mode: "report", Catchup: true,
+		Prompt: func(context.Context, WatchedTask, string) error {
+			return &launch.DraftError{Reason: launch.ErrDraftPending.Error()}
+		},
+	}
+
+	store := map[string]watchReport{}
+	out := catchupPass(t, in, []WatchedTask{undrivenTask()}, store)
+
+	if len(out) != 1 || !strings.Contains(out[0].Text, "a draft is in the input box") ||
+		!fx.F.Called("git reset --hard p1") || !fx.F.Called("unset branch.GH-1/x."+string(branchmeta.Landed)) ||
+		store["GH-1/x"].Catchup != nil {
+		t.Errorf("reported %+v, record %+v", out, store["GH-1/x"].Catchup)
 	}
 }

@@ -98,6 +98,8 @@ Otherwise the task halts, because an idle agent on a running run may be waiting 
 
 The daemon reads how far a turn got from the branch, the PR and the task's files, whoever prompted the turn.
 A turn that stopped `failed` or `partial` is a failed attempt, and the daemon sends the step again.
+A prompt held back by a draft in the agent's input box is not a failed attempt.
+The daemon sends it again on a later poll once the box is empty, and `f10 status` shows the wait.
 The task halts only in these cases:
 
 - **An ask.** The task waits for the answer (**The answer**, below).

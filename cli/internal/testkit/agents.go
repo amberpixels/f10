@@ -23,6 +23,10 @@ type MemAgents struct {
 	Reads   int               // Screen calls
 	Enters  []string          // agents SendEnter pressed Enter in
 	Homes   map[string]string // each started agent's workspace id
+	// ANSI is what ScreenANSI answers under UseDraftAgents, in turn like
+	// Screens. ANSIErr is its failure
+	ANSI    []string
+	ANSIErr error
 }
 
 func (m *MemAgents) Screen(context.Context, string) (string, error) {
@@ -166,6 +170,39 @@ func UseAgents(t *testing.T) *MemAgents {
 
 	m := &MemAgents{Prompts: map[string][]string{}}
 	seam.Swap(t, &agents.Agents, func(string) agentctl.Backend { return m })
+
+	return m
+}
+
+// MemDraftAgents is MemAgents that also reads its screen with styling,
+// from ANSI in turn, the last one repeated: what the draft check reads.
+type MemDraftAgents struct{ *MemAgents }
+
+var _ agentctl.DraftReader = MemDraftAgents{}
+
+func (m MemDraftAgents) ScreenANSI(context.Context, string) (string, error) {
+	if m.ANSIErr != nil {
+		return "", m.ANSIErr
+	}
+
+	if len(m.ANSI) == 0 {
+		return "", nil
+	}
+
+	s := m.ANSI[0]
+	if len(m.ANSI) > 1 {
+		m.ANSI = m.ANSI[1:]
+	}
+
+	return s, nil
+}
+
+// UseDraftAgents is UseAgents with a backend the draft check can read.
+func UseDraftAgents(t *testing.T) *MemAgents {
+	t.Helper()
+
+	m := &MemAgents{Prompts: map[string][]string{}}
+	seam.Swap(t, &agents.Agents, func(string) agentctl.Backend { return MemDraftAgents{m} })
 
 	return m
 }

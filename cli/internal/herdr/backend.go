@@ -183,6 +183,14 @@ func (b Backend) Screen(ctx context.Context, name string) (string, error) {
 	return Screen(ctx, b.Dir, name)
 }
 
+var _ agentctl.DraftReader = Backend{}
+
+func (b Backend) ScreenANSI(ctx context.Context, name string) (string, error) {
+	ctx = b.scope(ctx)
+
+	return ScreenANSI(ctx, b.Dir, name)
+}
+
 func (b Backend) SendEnter(ctx context.Context, name string) error {
 	ctx = b.scope(ctx)
 

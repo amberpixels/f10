@@ -13,6 +13,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/start"
@@ -34,6 +35,13 @@ func (in *DriveInput) catchupHere(
 	// git is about to rewrite, so it halts here as a prompt would
 	if err := start.RefuseStalled(in.stallCheck(r), ws, agentctl.AgentName(id, r.Task.Suffix, dir), dir); err != nil {
 		return halt(id, "catchup", err.Error())
+	}
+
+	// checked before git moves anything, so a held catchup leaves the tree as it was
+	if err := launch.CheckDraft(ctx, dir, id, r.Task.Suffix); errors.Is(err, launch.ErrDraftPending) {
+		in.hold(r, "catchup", err)
+
+		return nil
 	}
 
 	tree, err := stack.ReadTree(ctx, dir)

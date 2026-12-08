@@ -94,6 +94,16 @@ func (in *DriveInput) poll(
 		return in.workspaceGone(r)
 	}
 
+	// a prompt the input box held back goes again once the agent rests: a
+	// turn now is the user's own message, not the skill
+	if r.held != "" && r.Phase == atRunning {
+		if ws.Status == agentctl.StatusWorking {
+			return nil
+		}
+
+		return in.send(ctx, r, r.Skill)
+	}
+
 	run, _ := in.run(r.O.Path)
 	run = r.current(run)
 

@@ -93,6 +93,9 @@ type WatchInput struct {
 	// an agent
 	Catchup bool
 	Prompt  func(ctx context.Context, task WatchedTask, text string) error
+	// DraftCheck refuses with launch.ErrDraftPending while the task's agent
+	// holds a draft in its input box. Nil checks nothing
+	DraftCheck func(ctx context.Context, task WatchedTask) error
 	// Engine integrates a catchup; storage names the task's review series
 	// for a catchup merge's trailers
 	Engine  *stack.CatchupEngine
@@ -617,6 +620,13 @@ func (in WatchInput) sendCatchup(
 		return nil
 	}
 
+	// checked before integrating, so a held catchup leaves the branch untouched
+	if in.DraftCheck != nil {
+		if err := in.DraftCheck(ctx, task); errors.Is(err, launch.ErrDraftPending) {
+			return draftHeld(task, aim.SHA, err)
+		}
+	}
+
 	return in.integrate(ctx, task, store, behind)
 }
 
@@ -699,6 +709,10 @@ func (in WatchInput) integrate(
 		in.undo(ctx, task, rec.Head, stopped, p.Method)
 		unmark()
 
+		if errors.Is(err, launch.ErrDraftPending) {
+			return draftHeld(task, aim.SHA, err)
+		}
+
 		if errors.Is(err, agentctl.ErrAgentNotFound) {
 			return behind("no agent", fmt.Sprintf("%s moved past %s, and its agent was not found to catch it up",
 				aim.Name, task.Branch))
@@ -714,6 +728,16 @@ func (in WatchInput) integrate(
 		Kind: watchCatchup,
 		Text: fmt.Sprintf("catching %s up with %s, which moved past it", task.Branch, aim.Name),
 		Key:  watchCatchup + " sent " + aim.SHA + " " + rec.Head,
+	}
+}
+
+// draftHeld is a catchup a draft in the agent's input box holds back, told
+// once per base move. The next pass tries again.
+func draftHeld(task WatchedTask, aim string, err error) *watchReport {
+	return &watchReport{
+		Kind: watchCatchup,
+		Text: fmt.Sprintf("catching %s up: %s", task.Branch, launch.DraftNote(err)),
+		Key:  watchCatchup + " held " + aim,
 	}
 }
 

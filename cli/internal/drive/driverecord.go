@@ -487,6 +487,8 @@ func taskStanding(t drivestore.Task, running bool, tasks []drivestore.Task, plan
 		return "waiting on checks"
 	case running && t.Phase == drivestore.PhaseWaiting:
 		return "waiting to finish after its base"
+	case running && t.Held != "" && t.Skill != "":
+		return t.Skill + " " + t.Held
 	case running && t.Skill == "ci":
 		return "triaging checks"
 	case running && t.Skill != "":

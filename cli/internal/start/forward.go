@@ -3,6 +3,7 @@ package start
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -109,7 +110,10 @@ func Forward(ctx context.Context, in ForwardInput) (Forwarded, error) {
 	text := launch.Driven(in.Text)
 
 	enter, err := launch.PromptChecked(ctx, path, in.Task.ID, in.Suffix, text)
-	if err != nil {
+	if errors.Is(err, launch.ErrDraftPending) {
+		return Forwarded{}, fmt.Errorf("not sent to workspace %s: %w; send again once it is sent or cleared",
+			cmp.Or(ws.Label, ws.ID), err)
+	} else if err != nil {
 		return Forwarded{}, err
 	}
 
