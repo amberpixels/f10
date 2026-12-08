@@ -13,7 +13,6 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/daemon"
@@ -181,20 +180,19 @@ func writeState(ctx context.Context, cmd *cli.Command, kind string, apply func(r
 
 	recordClaim(ctx, r, kind, cmd.Args().Slice(), now)
 
-	// every driven ask goes to the inbox, a drive's or not
+	// the Stop hook raises the ask once the turn ends, so the notification
+	// never shows before this banner is on screen
 	if kind == "state_ask" {
 		if cwd, err := os.Getwd(); err == nil {
 			if a, ok := asknotify.AskFromRun(ctx, r, cwd); ok {
-				raised := asknotify.RaiseAsk(ctx, cmd.ErrWriter, asks.Dir(), a, now, asknotify.Notify)
-				agents.ReportBlocked(ctx, cmd.ErrWriter, raised)
+				a.ParseText()
 
 				// the model prints this verbatim, so it never types the ask by hand
-				_, _ = io.WriteString(cmd.Writer, asks.Banner(raised, ""))
+				_, _ = io.WriteString(cmd.Writer, asks.Banner(a, ""))
 			}
 		}
 	}
 
-	// last, so a woken drive finds the ask already in the inbox
 	if nudges(kind, cmd.Args().Slice()) {
 		if cwd, err := os.Getwd(); err == nil {
 			if root := layout.Locate(ctx, cwd).StorageRoot.Path(); root != "" {
@@ -207,10 +205,11 @@ func writeState(ctx context.Context, cmd *cli.Command, kind string, apply func(r
 }
 
 // nudges reports a write the daemon acts on before the turn ends: a run
-// stopping, done or asking. Polling still covers it when the daemon is away.
+// stopping or done. An ask waits for the Stop hook's nudge, which follows its
+// raise. Polling still covers it when the daemon is away.
 func nudges(kind string, args []string) bool {
 	switch kind {
-	case "state_ask", "state_wait", "state_stop", "state_done":
+	case "state_wait", "state_stop", "state_done":
 		return true
 	case "state_set":
 		return len(args) > 1 && (args[1] == "done" || state.Stopped(args[1]))

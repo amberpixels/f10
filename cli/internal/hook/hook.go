@@ -69,6 +69,11 @@ type Env struct {
 	// zero profile for a session f10 did not start.
 	Profile func(ctx context.Context, cwd string) agentctl.Profile
 
+	// RaiseAsk shows the user the ask the run at cwd holds: the inbox entry,
+	// the notification and the blocked pane. The Stop hook calls it, so none of
+	// them shows before the turn has printed the ask's banner.
+	RaiseAsk func(ctx context.Context, cwd string, r state.Run)
+
 	// Nudge tells the daemon that the run at cwd, under the storage root,
 	// moved, asking for a watch pass when pass is set. It must return
 	// quickly and never fail the hook: polling covers a lost nudge.
@@ -170,8 +175,9 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 		var (
 			stop   *observe.SessionStopped
 			usage  *transcript.Usage
-			found  bool // the session has a run, which a nudge may concern
-			halted bool // the turn left the run stopped or done, which a watch pass reports
+			found  bool       // the session has a run, which a nudge may concern
+			halted bool       // the turn left the run stopped or done, which a watch pass reports
+			asking *state.Run // the run as saved, when the turn ended on an ask
 		)
 
 		_ = state.Update(
@@ -205,6 +211,11 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 					usage = turnUsage(env.StateDir, sid, p.Transcript, stop.Status == "done" || backstop)
 				}
 
+				if r.Ask != "" {
+					saved := *r
+					asking = &saved
+				}
+
 				return backstop || ended, nil
 			},
 		)
@@ -218,6 +229,11 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 
 			stop.RunContext = runContext(ctx, env, sid, p.Cwd, p.Transcript, model)
 			notify(ctx, env, sid, p.Cwd, stop)
+		}
+
+		// before the nudge, so a woken drive finds the ask in the inbox
+		if asking != nil && env.RaiseAsk != nil && p.Cwd != "" {
+			env.RaiseAsk(ctx, p.Cwd, *asking)
 		}
 
 		// after the save, so a woken drive reads this turn's state

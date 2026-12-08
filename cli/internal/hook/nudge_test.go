@@ -2,6 +2,7 @@ package hook
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/state"
@@ -62,4 +63,48 @@ func TestStopWithoutARunNudgesNothing(t *testing.T) {
 	if len(*calls) != 0 {
 		t.Errorf("nudges = %+v, want none", *calls)
 	}
+}
+
+// A turn that ends on an ask raises it, and only then wakes the daemon, so a
+// woken drive finds the ask in the inbox. A run with no ask raises nothing.
+func TestStopRaisesTheAskBeforeTheNudge(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		ask  string
+		want []string
+	}{
+		{"asking", "1. Deploy? [yes | no]", []string{"raise 1. Deploy? [yes | no]", "nudge"}},
+		{"no ask", "", []string{"nudge"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env, _ := nudgeEnv(t)
+
+			var order []string
+
+			env.Nudge = func(context.Context, string, string, string, bool) { order = append(order, "nudge") }
+			env.RaiseAsk = func(_ context.Context, cwd string, r state.Run) {
+				if cwd != "/work/acme" {
+					t.Errorf("raised from %q", cwd)
+				}
+
+				order = append(order, "raise "+r.Ask)
+			}
+
+			startState(t, env, &state.Run{Skill: "ship", Plan: "prior", Ship: "blocked", Leaf: "judge", Ask: tc.ask})
+
+			Dispatch(t.Context(), event(t, "s1", "Stop", ""), env)
+
+			if !slices.Equal(order, tc.want) {
+				t.Errorf("calls = %q, want %q", order, tc.want)
+			}
+		})
+	}
+}
+
+// A session with no run has no ask to raise.
+func TestStopWithoutARunRaisesNothing(t *testing.T) {
+	env, _ := nudgeEnv(t)
+	env.RaiseAsk = func(context.Context, string, state.Run) { t.Error("raised an ask with no run") }
+
+	Dispatch(t.Context(), event(t, "s1", "Stop", ""), env)
 }
