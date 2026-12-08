@@ -40,10 +40,17 @@ A `flag provided but not defined` from `f10` means some other `f10` ran in place
 One binary serves every edition of the plugin, and it learns at startup which edition it runs as.
 The edition is the plugin manifest's `name`, which Claude Code also makes the skill prefix.
 The shim reads it from `plugin.json` beside the version and exports it as `F10_EDITION` to every binary it runs.
-Every visible name comes from it: the skill prefix the daemon types into agents and that next-step hints print (`/f10:ship`, `/acme:ship`), the CLI name in help and errors, and the status-line badge.
-The repo's `.f10/`, the protocol formats (trailers, the PR state block, commit statuses, the ledger, lore) and the other `F10_*` variables stay the same for every edition.
+Every visible name comes from it:
 
-A process no shim starts takes the edition from the global `--edition NAME` flag, given before the command (`f10 --edition acme mcp`), else from `F10_EDITION`, else it runs as `f10`.
+- the skill prefix that the daemon types into agents and that next-step hints print (`/f10:ship`, `/acme:ship`)
+- the CLI name in help and errors
+- the status-line badge
+
+These stay the same for every edition: the repo's `.f10/`, the protocol formats and the other `F10_*` variables.
+The protocol formats are the trailers, the PR state block, commit statuses, the ledger and lore.
+
+A process no shim starts takes the edition from the global `--edition NAME` flag, given before the command, as in `f10 --edition acme mcp`.
+Without the flag it reads `F10_EDITION`, and without that it runs as `f10`.
 The daemon is one per machine and serves every edition, so it never takes its first client's edition:
 
 - Every API call carries its caller's edition in the `F10-Edition` header, from the local CLI and from `f10 mcp` alike.

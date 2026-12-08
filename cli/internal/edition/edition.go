@@ -1,8 +1,8 @@
 // Package edition is f10 under an edition's name, at build time and at run
 // time. The build (Spec, Build) renders f10's plugin source into a plugin
-// directory under an edition's name and skill set; the source is itself the
+// directory under an edition's name and skill set. The source is itself the
 // default edition, so names carry no markers and the build rewrites them by
-// context, with only skill conditionals written as fences (docs/editions.md).
+// context. Only skill conditionals are written as fences (docs/editions.md).
 // At run time (Edition) one binary learns the plugin's name, which Claude Code
 // makes the skill prefix, and takes every visible name from it. The repo's
 // .f10/, the protocol formats and the F10_* variables never change with it.
@@ -24,7 +24,7 @@ const Env = "F10_EDITION"
 // edition on the machine and so has none of its own for a call.
 const Header = "F10-Edition"
 
-// An Edition is a plugin's name; the zero value is the default edition.
+// An Edition is a plugin's name. The zero value is the default edition.
 type Edition struct{ name string }
 
 // Default is the edition f10 ships as.
@@ -33,7 +33,7 @@ var Default = Edition{name: "f10"}
 // a plugin name Claude Code accepts, bounded, since it is typed into agents
 var shape = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 
-// Parse is the edition s names; "" is the default.
+// Parse is the edition s names. An empty s is the default.
 func Parse(s string) (Edition, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -73,9 +73,6 @@ func (e Edition) SkillPrefix() string { return "/" + e.Prefix() }
 
 // IsDefault is true for the f10 edition.
 func (e Edition) IsDefault() bool { return e.Name() == Default.name }
-
-// Command is a CLI command line in the edition's name: `f10 resume GH-1`.
-func (e Edition) Command(args string) string { return e.CLI() + " " + args }
 
 var process = struct {
 	sync.RWMutex
@@ -147,7 +144,7 @@ func (c carrier) Do(req *http.Request) (*http.Response, error) {
 	return c.next.Do(req)
 }
 
-// Middleware carries a request's Header into its context; a request with
+// Middleware carries a request's Header into its context. A request with
 // none, or an invalid one, keeps the process's edition.
 func Middleware(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -221,7 +221,7 @@ type DriveSpec struct {
 	Root   string
 	Env    []string
 	Resume int
-	// Edition is the caller's, which a new batch records; a resumed batch
+	// Edition is the caller's, which a new batch records. A resumed batch
 	// keeps the one its record holds
 	Edition string
 }

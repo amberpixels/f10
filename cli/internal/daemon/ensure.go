@@ -301,9 +301,9 @@ func (e *Ensurer) spawn(ctx context.Context) error {
 	return cmd.Process.Release()
 }
 
-// daemonEnv is the spawning client's environment without its edition: the
-// daemon serves every edition on the machine, each call naming its own, so
-// inheriting the first client's would put its prefix into another's batch.
+// daemonEnv is the spawning client's environment without its edition. The
+// daemon serves every edition on the machine, and each call names its own.
+// Inheriting the first client's would put its prefix into another's batch.
 func daemonEnv(environ []string) []string {
 	return slices.DeleteFunc(slices.Clone(environ), func(kv string) bool {
 		return strings.HasPrefix(kv, edition.Env+"=")

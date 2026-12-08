@@ -74,8 +74,8 @@ func main() {
 	}
 }
 
-// editionArg is the global --edition's value when it leads the command line,
-// where a process no shim starts (the daemon, MCP, the remote service) passes it.
+// editionArg is the global --edition's value when it leads the command line.
+// A process no shim starts passes it there: the daemon, MCP, the remote service.
 func editionArg(args []string) string {
 	for i, a := range args {
 		if v, ok := strings.CutPrefix(a, "--edition="); ok {
@@ -114,7 +114,7 @@ func newApp() *cli.Command {
 			&cli.StringFlag{
 				Name:  "edition",
 				Usage: "the `NAME` of the edition to run as, for a process no shim starts; else " + edition.Env + ", else f10",
-				// main reads it before the tree is built; declared so it parses
+				// main reads it before the tree is built. It is declared so it parses
 				Sources: cli.EnvVars(edition.Env),
 			},
 		},

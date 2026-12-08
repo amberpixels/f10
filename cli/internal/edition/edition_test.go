@@ -49,8 +49,8 @@ func TestNames(t *testing.T) {
 		t.Errorf("Prefix = %q", got)
 	}
 
-	if got := acme.Command("resume GH-1"); got != "acme resume GH-1" {
-		t.Errorf("Command = %q", got)
+	if got := acme.CLI(); got != "acme" {
+		t.Errorf("CLI = %q", got)
 	}
 
 	if (Edition{}).Skill("plan") != "/f10:plan" || !(Edition{}).IsDefault() {
@@ -75,7 +75,7 @@ func TestFrom(t *testing.T) {
 	}
 }
 
-// The client's edition reaches the handler through the header; a request
+// The client's edition reaches the handler through the header. A request
 // with none, or a bad one, keeps the server's.
 func TestHeaderRoundTrip(t *testing.T) {
 	t.Parallel()

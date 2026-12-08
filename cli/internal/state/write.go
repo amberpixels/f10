@@ -48,9 +48,9 @@ func usagef(format string, args ...any) error {
 }
 
 // Fresh is the run a session has before anything reported: every phase
-// upcoming.
-// A fresh run takes the edition of the session that starts it; a loaded one
-// keeps its own, since another edition's hook may write the same session.
+// upcoming, under the edition of the session that starts it. A loaded run
+// keeps its own edition, because another edition's hook may write the same
+// session.
 func Fresh(session string) *Run {
 	return &Run{Session: session, Capture: Upcoming, Plan: Upcoming, Ship: Upcoming, Edition: edition.Process().Name()}
 }

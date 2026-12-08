@@ -108,8 +108,8 @@ asks_segment() {
   fi
 }
 
-# The edition is the plugin manifest's name, read through the statusline symlink to the plugin
-# this script belongs to; f10 when no manifest answers.
+# The edition is the plugin manifest's name. It is read through the statusline symlink, from the
+# plugin this script belongs to. With no manifest, the edition is f10.
 edition() {
   local src="${BASH_SOURCE[0]}" name=""
   [ -L "$src" ] && src="$(readlink "$src")"

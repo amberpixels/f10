@@ -29,7 +29,7 @@ type Record struct {
 	Flow    string    `yaml:"flow,omitempty"`
 	Agent   string    `yaml:"agent,omitempty"` // the run-wide --agent (or --model) as typed
 	// Edition is the edition whose skill prefix the batch types into its
-	// agents; "" in a record written before editions, which is f10's
+	// agents. A record written before editions has "", which is f10's
 	Edition   string     `yaml:"edition,omitempty"`
 	Cancelled *time.Time `yaml:"cancelled,omitempty"`
 	Session   string     `yaml:"session,omitempty"` // the session that created it, "" from a plain terminal
