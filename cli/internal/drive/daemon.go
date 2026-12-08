@@ -318,13 +318,13 @@ func followDrive(
 // queuedLine says a start waits for the daemon's refresh.
 func queuedLine(w io.Writer, info daemon.Info) {
 	if r := info.Refresh; r != nil {
-		fmt.Fprintf(w, "queued: the batch starts in f10 %s once the f10 daemon runs no batch (%d now)\n",
+		fmt.Fprintf(w, "queued: the batch starts in f10 %s once the "+edition.CLI()+" daemon runs no batch (%d now)\n",
 			r.Version, r.Batches)
 
 		return
 	}
 
-	fmt.Fprintln(w, "queued: the batch starts once the f10 daemon refreshes to this release")
+	fmt.Fprintln(w, "queued: the batch starts once the "+edition.CLI()+" daemon refreshes to this release")
 }
 
 // askPoll is how often a drive stopped on its asks is checked for the run

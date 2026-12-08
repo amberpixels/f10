@@ -112,7 +112,7 @@ func runStatus(ctx context.Context, cmd *cli.Command) error {
 			w = cmd.ErrWriter
 		}
 
-		fmt.Fprintf(w, "f10 daemon %s: %s\n", apiclient.Daemon().Version, r)
+		fmt.Fprintf(w, edition.CLI()+" daemon %s: %s\n", apiclient.Daemon().Version, r)
 	}
 
 	return nil

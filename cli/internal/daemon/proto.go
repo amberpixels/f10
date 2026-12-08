@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
@@ -153,7 +154,7 @@ type RefreshPendingError struct{ Refresh }
 func (e *RefreshPendingError) ExitCode() int { return ExitRefreshPending }
 
 func (e *RefreshPendingError) Error() string {
-	return fmt.Sprintf("f10 %s is installed and the f10 daemon finishes %d %s first: "+
+	return fmt.Sprintf("f10 %s is installed and the "+edition.CLI()+" daemon finishes %d %s first: "+
 		"rerun with --after-refresh to start this in %s once they end",
 		e.Version, e.Batches, plural(e.Batches, "batch", "batches"), e.Version)
 }
@@ -166,7 +167,7 @@ func (e *VersionLockedError) Error() string { return lockMessage(e.Client, e.Dae
 
 // lockMessage names what to move when a client is older than its daemon.
 func lockMessage(client, daemon string) string {
-	return fmt.Sprintf("this f10 is %s and the f10 daemon runs %s: "+
+	return fmt.Sprintf("this "+edition.CLI()+" is %s and the "+edition.CLI()+" daemon runs %s: "+
 		"restart this Claude Code session to load %s (/exit, then claude --continue)", client, daemon, daemon)
 }
 
