@@ -9,6 +9,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -277,7 +278,7 @@ func (in *DriveInput) runFinish(ctx context.Context, r *DriveRun) (driveResult, 
 
 	// the batch never closes a parent: nobody is there to ask
 	if out.Parent != "" {
-		lines = append(lines, finish.ParentLeftOpen(out.Parent))
+		lines = append(lines, finish.ParentLeftOpen(edition.Process(), out.Parent))
 	}
 
 	return driveResult{Row: drivectl.RowFinished, Lines: append(lines, handoffBlock(id, hand)...)}, nil

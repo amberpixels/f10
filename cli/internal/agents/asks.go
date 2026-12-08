@@ -148,7 +148,7 @@ func BatchResume(
 ) func(context.Context, io.Writer, asks.Ask) error {
 	return func(ctx context.Context, w io.Writer, a asks.Ask) error {
 		if !supported {
-			cli := edition.CLI()
+			cli := edition.From(ctx).CLI()
 			fmt.Fprintf(w, "batch %d is stopped: %s resume %s in %s takes the answer\n", a.Drive, cli, a.Task, a.Main)
 
 			return nil
@@ -158,7 +158,7 @@ func BatchResume(
 			return fmt.Errorf("resuming batch %d: %w", a.Drive, err)
 		}
 
-		cli := edition.CLI()
+		cli := edition.From(ctx).CLI()
 		fmt.Fprintf(w, "batch %d resumed: %s daemon logs %s -f follows it\n", a.Drive, cli, a.Task)
 
 		return nil

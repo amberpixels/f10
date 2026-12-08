@@ -252,13 +252,13 @@ func parentOutcome(ctx context.Context, in FinishInput, d finishDecision) ([]str
 		recordParentDelivered(ctx, in, p)
 	}
 
-	return append(notes, ParentLeftOpen(p.ref.ID)), p.ref.ID
+	return append(notes, ParentLeftOpen(edition.From(ctx), p.ref.ID)), p.ref.ID
 }
 
 // ParentLeftOpen is the line a finish that left a delivered parent open
 // prints, which drive repeats in its report.
-func ParentLeftOpen(parent string) string {
-	return parent + ": every subtask is done, `" + edition.CLI() + " finish " + parent + "` closes it"
+func ParentLeftOpen(ed edition.Edition, parent string) string {
+	return parent + ": every subtask is done, `" + ed.CLI() + " finish " + parent + "` closes it"
 }
 
 // recordParentDelivered puts the parent a batch or the watcher left open in

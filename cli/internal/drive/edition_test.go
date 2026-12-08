@@ -46,7 +46,7 @@ func TestWatchedTaskEdition(t *testing.T) {
 		t.Errorf("an acme session's watcher prompt = %q", got)
 	}
 
-	if got := (WatchedTask{Run: &state.Run{}}).edition(); got != edition.Process() {
-		t.Errorf("a run with no edition reads as %q, want the process's", got.Name())
+	if got := (WatchedTask{Run: &state.Run{}}).edition(); got != edition.Default {
+		t.Errorf("a run with no edition reads as %q, want f10", got.Name())
 	}
 }

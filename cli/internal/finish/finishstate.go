@@ -380,7 +380,7 @@ func choicesOf(f finishFacts, in FinishInput, d *finishDecision) []error {
 		}
 	}
 
-	if c := selfClose(in, d); c != nil {
+	if c := selfClose(f.ed, in, d); c != nil {
 		out = append(out, c)
 	}
 
@@ -390,7 +390,7 @@ func choicesOf(f finishFacts, in FinishInput, d *finishDecision) []error {
 // selfClose asks before a finish removes the checkout this process runs in.
 // With nothing left to land a finish typed in its own workspace has nothing
 // to confirm, but a shell inside a worktree no workspace shows still loses it.
-func selfClose(in FinishInput, d *finishDecision) error {
+func selfClose(ed edition.Edition, in FinishInput, d *finishDecision) error {
 	if !d.self || in.Flags.Yes {
 		return nil
 	}
@@ -399,11 +399,11 @@ func selfClose(in FinishInput, d *finishDecision) error {
 	switch {
 	case settled && d.ws == nil:
 		return SelfCloseError{
-			fmt.Sprintf(edition.CLI()+" finish %s would remove the worktree and branch this shell is in (%s): "+
+			fmt.Sprintf(ed.CLI()+" finish %s would remove the worktree and branch this shell is in (%s): "+
 				"run it from the main checkout, or pass --yes to remove them after the report", in.Task.ID, d.path),
 		}
 	case !settled:
-		return SelfCloseError{fmt.Sprintf(edition.CLI()+" finish %s would close its own workspace (%s): "+
+		return SelfCloseError{fmt.Sprintf(ed.CLI()+" finish %s would close its own workspace (%s): "+
 			"run it from the main checkout, or pass --yes to close this workspace after the report",
 			in.Task.ID, cmp.Or(worktree.WorkspaceLabel(d.ws), d.name))}
 	}
@@ -423,14 +423,17 @@ func (e SelfCloseError) Error() string { return e.msg }
 type ChoicesError struct {
 	Task    string
 	Choices []error
+	CLI     string // the caller's command name, "" for f10's
 }
 
 func (e ChoicesError) Error() string {
 	var b strings.Builder
 
 	// an error, not a report line: the skill reads it, so the id stays plain
-	b.WriteString(edition.CLI() + " finish " + e.Task + " needs " + strconv.Itoa(len(e.Choices)) +
-		" answers before it changes anything:")
+	b.WriteString(
+		cmp.Or(e.CLI, edition.Default.CLI()) + " finish " + e.Task + " needs " + strconv.Itoa(len(e.Choices)) +
+			" answers before it changes anything:",
+	)
 
 	for i, c := range e.Choices {
 		fmt.Fprintf(&b, "\n  %d. %s", i+1, c.Error())
@@ -443,7 +446,7 @@ func (e ChoicesError) Unwrap() []error { return e.Choices }
 
 // choicesError is one choice as itself, so its exit code and message stay
 // what a caller of that one question reads, and several as a ChoicesError.
-func choicesError(task string, choices []error) error {
+func choicesError(ed edition.Edition, task string, choices []error) error {
 	switch len(choices) {
 	case 0:
 		return nil
@@ -451,7 +454,7 @@ func choicesError(task string, choices []error) error {
 		return choices[0]
 	}
 
-	return ChoicesError{Task: task, Choices: choices}
+	return ChoicesError{Task: task, Choices: choices, CLI: ed.CLI()}
 }
 
 // dirtyError lists the uncommitted paths. It has no --force, because the

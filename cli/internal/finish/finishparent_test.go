@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -100,7 +101,8 @@ func TestFinishAnswersTheParentQuestion(t *testing.T) {
 	fx.in.Outcome = &outcome
 
 	out, err = fx.run(t)
-	if err != nil || fx.f.Called("gh issue close 5") || !strings.Contains(out, ParentLeftOpen("GH-5")) {
+	if err != nil || fx.f.Called("gh issue close 5") ||
+		!strings.Contains(out, ParentLeftOpen(edition.Default, "GH-5")) {
 		t.Errorf("keep: err = %v, out:\n%s", err, out)
 	}
 
@@ -142,7 +144,8 @@ func TestFinishUnattendedLeavesTheParentOpen(t *testing.T) {
 		fx.in.Flags.CloseParent = true // never set by these callers, and ignored if it were
 
 		out, err := fx.run(t)
-		if err != nil || fx.f.Called("gh issue close 5") || !strings.Contains(out, ParentLeftOpen("GH-5")) {
+		if err != nil || fx.f.Called("gh issue close 5") ||
+			!strings.Contains(out, ParentLeftOpen(edition.Default, "GH-5")) {
 			t.Errorf("caller %d: err = %v, out:\n%s", c, err, out)
 		}
 
@@ -297,7 +300,7 @@ func TestFinishCountsTheBatchsFinishedSiblings(t *testing.T) {
 	fx.in.Caller, fx.in.Done = CallerBatch, []string{"GH-2"}
 
 	out, err := fx.run(t)
-	if err != nil || !strings.Contains(out, ParentLeftOpen("GH-5")) || len(*recorded) != 1 {
+	if err != nil || !strings.Contains(out, ParentLeftOpen(edition.Default, "GH-5")) || len(*recorded) != 1 {
 		t.Errorf("err = %v, recorded %v, out:\n%s", err, *recorded, out)
 	}
 }

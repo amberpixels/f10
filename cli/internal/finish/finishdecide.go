@@ -39,7 +39,7 @@ func Finish(ctx context.Context, w io.Writer, in FinishInput) error {
 		in.Close = d.close
 	}
 
-	errs := &cleanupErrs{landed: d.kind.landed()}
+	errs := &cleanupErrs{ed: edition.From(ctx), landed: d.kind.landed()}
 
 	l, err := land(ctx, w, in, d, errs)
 	if err != nil {
@@ -131,7 +131,7 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 		choices = append(choices, c)
 	}
 
-	if err := choicesError(in.Task.ID, choices); err != nil {
+	if err := choicesError(edition.From(ctx), in.Task.ID, choices); err != nil {
 		return d, err
 	}
 
@@ -190,7 +190,7 @@ func decideGone(ctx context.Context, in FinishInput, gone goneError) (finishDeci
 		choices = append(choices, c)
 	}
 
-	return d, choicesError(in.Task.ID, choices)
+	return d, choicesError(edition.From(ctx), in.Task.ID, choices)
 }
 
 // refuseWorkPastMerge keeps a branch whose PR already merged from being
@@ -252,6 +252,7 @@ func settleClose(in FinishInput, d *finishDecision, unpushed bool) error {
 // exists, so a failure before its removal keeps it. Before a landing (a
 // spike's close, a PR left open) check returns the error and the run stops.
 type cleanupErrs struct {
+	ed     edition.Edition // the caller's, which names the rerun
 	landed bool
 	failed []string // "<step>: <error>"
 	// keep, when set, says what stays and why
@@ -293,7 +294,7 @@ func (a *cleanupErrs) done(id, ended string) error {
 		return fmt.Errorf("%s: the task is finished, so settle what failed by hand", msg)
 	}
 
-	return fmt.Errorf("%s: rerun "+edition.CLI()+" finish %s to complete", msg, id)
+	return fmt.Errorf("%s: rerun "+a.ed.CLI()+" finish %s to complete", msg, id)
 }
 
 // appendClosed adds the riders the merge closed; a tracker that is not the

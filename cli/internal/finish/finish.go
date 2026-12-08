@@ -57,11 +57,11 @@ func Ref(ctx context.Context, t *target.Target, token string) (ref.Ref, string, 
 
 var errNotMerged = errors.New("its request has not merged on the host, and only merged work is finished here")
 
-func Lease(root, id string) (*drivestore.Lease, error) {
+func Lease(ed edition.Edition, root, id string) (*drivestore.Lease, error) {
 	lease, err := drivestore.Acquire(root, id, 0)
 	if held := (drivestore.HeldError{}); errors.As(err, &held) {
 		if held.Holder.Drive > 0 {
-			return nil, fmt.Errorf("%w: "+edition.CLI()+" stop %s stops it, or let it finish", held, id)
+			return nil, fmt.Errorf("%w: "+ed.CLI()+" stop %s stops it, or let it finish", held, id)
 		}
 
 		return nil, fmt.Errorf("%w: wait for it to end", held)

@@ -83,8 +83,8 @@ type Run struct {
 	// may write no phase: the ship it runs between is not its own
 	Turn string `json:"turn,omitempty"`
 	// Edition is the edition the session runs under, so the watcher types
-	// that edition's skills into its agent; "" in a run written before
-	// editions, which is f10's
+	// that edition's skills into its agent; "" reads as f10, which the file
+	// leaves unwritten
 	Edition string    `json:"edition,omitempty"`
 	Updated time.Time `json:"updated"`
 }

@@ -79,7 +79,7 @@ func ReadBare(ctx context.Context, warn io.Writer, dir string, scoped bool, sid 
 	case sid != "" && !all:
 		r, err := state.Load(state.Path(state.Dir(), sid))
 		if errors.Is(err, os.ErrNotExist) {
-			return lineReport("no %s run in this session", edition.CLI()), nil
+			return lineReport("no %s run in this session", edition.From(ctx).CLI()), nil
 		}
 
 		if err != nil {
@@ -101,12 +101,15 @@ func ReadBare(ctx context.Context, warn io.Writer, dir string, scoped bool, sid 
 			runs = InRoot(live, root)
 
 			if len(runs) == 0 {
-				return lineReport("no live "+edition.CLI()+" run in %s (--all lists every session)", root), nil
+				return lineReport(
+					"no live "+edition.From(ctx).CLI()+" run in %s (--all lists every session)",
+					root,
+				), nil
 			}
 		}
 
 		if len(runs) == 0 {
-			return lineReport("no live %s run on this machine", edition.CLI()), nil
+			return lineReport("no live %s run on this machine", edition.From(ctx).CLI()), nil
 		}
 	}
 

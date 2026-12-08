@@ -49,8 +49,10 @@ func usagef(format string, args ...any) error {
 
 // Fresh is the run a session has before anything reported: every phase
 // upcoming.
+// A fresh run takes the edition of the session that starts it; a loaded one
+// keeps its own, since another edition's hook may write the same session.
 func Fresh(session string) *Run {
-	return &Run{Session: session, Capture: Upcoming, Plan: Upcoming, Ship: Upcoming}
+	return &Run{Session: session, Capture: Upcoming, Plan: Upcoming, Ship: Upcoming, Edition: edition.Process().Name()}
 }
 
 // LoadOrFresh reads the session's file, or starts a fresh run when there is
@@ -136,12 +138,6 @@ func (r *Run) Save(ctx context.Context, dir string, now time.Time) error {
 
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return fmt.Errorf("state: %w", err)
-	}
-
-	// the session's first writer runs under its edition; a later writer
-	// (the daemon among them) keeps it
-	if r.Edition == "" {
-		r.Edition = edition.Process().Name()
 	}
 
 	if r.Root == "" {

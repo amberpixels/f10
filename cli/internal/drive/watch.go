@@ -822,11 +822,11 @@ type WatchedTask struct {
 func (t WatchedTask) key() string { return cmp.Or(t.Branch, t.ID) }
 
 // edition is the edition the task's session runs under, as its run state
-// records it, so the watcher types that edition's skills into its agent;
-// the pass's own with no run read.
+// records it, so the watcher types that edition's skills into its agent; a
+// run with none, or none read, is f10's, never the pass's own.
 func (t WatchedTask) edition() edition.Edition {
-	if t.Run == nil || t.Run.Edition == "" {
-		return edition.Process()
+	if t.Run == nil {
+		return edition.Default
 	}
 
 	return edition.Of(t.Run.Edition)

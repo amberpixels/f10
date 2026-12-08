@@ -4556,7 +4556,7 @@ func TestDriveFinishReportsAParentLeftOpen(t *testing.T) {
 		t.Errorf("finish got parent %q and done %v, want GH-5 and GH-2,GH-3", gotParent, gotDone)
 	}
 
-	if res.Row != drivectl.RowFinished || !slices.Contains(res.Lines, finish.ParentLeftOpen("GH-5")) {
+	if res.Row != drivectl.RowFinished || !slices.Contains(res.Lines, finish.ParentLeftOpen(edition.Default, "GH-5")) {
 		t.Errorf("runFinish = %+v, want the parent line", res)
 	}
 }
