@@ -159,7 +159,10 @@ func (in *DriveInput) prompt(
 		return halt(id, skill, err.Error())
 	}
 
-	p := steered(in.withJoin(r, skill, skillPrompt(skill, r.Task.Ref.Label(), r.O.Dep, r.Flow, r.Finishes)), steering)
+	p := steered(
+		in.withJoin(r, skill, skillPrompt(in.edition(), skill, r.Task.Ref.Label(), r.O.Dep, r.Flow, r.Finishes)),
+		steering,
+	)
 	if err := in.deliver(ctx, r, p); errors.Is(err, launch.ErrDraftPending) {
 		r.retry = retry
 		in.hold(r, skill, err)

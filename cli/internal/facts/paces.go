@@ -11,6 +11,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flow"
 )
 
@@ -599,7 +600,7 @@ func (s *PaceSet) Lookup(name string) (Pace, error) {
 		return p, nil
 	}
 
-	return Pace{}, fmt.Errorf("no pace %q; the paces are %s (f10 config lists their dials)",
+	return Pace{}, fmt.Errorf("no pace %q; the paces are %s ("+edition.CLI()+" config lists their dials)",
 		name, strings.Join(s.Names(), ", "))
 }
 

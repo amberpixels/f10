@@ -7,6 +7,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
@@ -15,7 +16,7 @@ func JanitorCommand() *cli.Command {
 	return &cli.Command{
 		Name: "janitor",
 		Usage: "remove task branches whose PR merged or closed, locally and on origin, and archive their plans; " +
-			"f10 start and f10 finish run it every few hours",
+			edition.CLI() + " start and " + edition.CLI() + " finish run it every few hours",
 		Flags: []cli.Flag{
 			&cli.BoolFlag{Name: "dry-run", Usage: "list what would be removed and change nothing"},
 		},

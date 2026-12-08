@@ -46,7 +46,7 @@ func Derive(f Facts, now, since time.Time) Board {
 			continue
 		}
 
-		r.next()
+		r.next(f.Edition)
 		b.Rows = append(b.Rows, r.Row)
 	}
 

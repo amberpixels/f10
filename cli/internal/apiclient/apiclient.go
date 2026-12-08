@@ -28,6 +28,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agents/agentsrpc"
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
 	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/printed"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/state"
@@ -83,7 +84,9 @@ func Dial(ctx context.Context) (*Clients, error) {
 }
 
 //nolint:lostfield // a client per service over hc, not a conversion of it
-func over(hc *http.Client, base string, local bool) *Clients {
+func over(c *http.Client, base string, local bool) *Clients {
+	hc := edition.Client(c, edition.Process())
+
 	return &Clients{
 		Runs:      f10v1connect.NewRunServiceClient(hc, base),
 		Tasks:     f10v1connect.NewTaskServiceClient(hc, base),

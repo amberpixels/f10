@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/tasktitle"
@@ -69,7 +70,7 @@ func RetitleAfter(ctx context.Context, warnTo io.Writer, t *target.Target, r ref
 
 	if err := retitleOne(ctx, t, r.Number); err != nil {
 		ui.Warnf(warnTo, "%s was %s, but its title was not written through tracker.title: %v; "+
-			"run `f10 task retitle %s`", r.ID, verb, err, r.ID)
+			"run `"+edition.CLI()+" task retitle %s`", r.ID, verb, err, r.ID)
 	}
 }
 

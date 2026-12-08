@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agenthost"
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 func sessionPath(dir string) string { return filepath.Join(dir, "session.json") }
@@ -91,7 +92,7 @@ func (s *Server) legacy(conn net.Conn, br *bufio.Reader) {
 	case legacyStopOp:
 		s.Stop(req.Drain, req.Upgrade)
 	default:
-		rep.Error = "this f10 is older than the running daemon (" + info.Version +
+		rep.Error = "this " + edition.CLI() + " is older than the running daemon (" + info.Version +
 			"), which serves the Connect API: update f10"
 	}
 

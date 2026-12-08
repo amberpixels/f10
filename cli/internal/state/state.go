@@ -81,7 +81,11 @@ type Run struct {
 	DoneAt time.Time `json:"done_at,omitzero"`
 	// Turn is a phaseless skill whose turn is in progress (catchup), which
 	// may write no phase: the ship it runs between is not its own
-	Turn    string    `json:"turn,omitempty"`
+	Turn string `json:"turn,omitempty"`
+	// Edition is the edition the session runs under, so the watcher types
+	// that edition's skills into its agent; "" in a run written before
+	// editions, which is f10's
+	Edition string    `json:"edition,omitempty"`
 	Updated time.Time `json:"updated"`
 }
 
@@ -289,6 +293,8 @@ func Load(path string) (*Run, error) {
 			r.Done = value
 		case "turn":
 			r.Turn = value
+		case "edition":
+			r.Edition = value
 		case "done_at":
 			if n, err := strconv.ParseInt(value, 10, 64); err == nil && n > 0 {
 				r.DoneAt = time.Unix(n, 0)

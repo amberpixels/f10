@@ -25,6 +25,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/driveplan"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
@@ -46,7 +47,7 @@ func Command() *cli.Command {
 	return &cli.Command{
 		Name:            "drive",
 		Hidden:          true,
-		Usage:           "plumbing: the old spelling of f10 start <ids> --propose",
+		Usage:           "plumbing: the old spelling of " + edition.CLI() + " start <ids> --propose",
 		SkipFlagParsing: true,
 		Action: func(ctx context.Context, cmd *cli.Command) error {
 			argv := cmd.Args().Slice()
@@ -55,12 +56,15 @@ func Command() *cli.Command {
 			case len(argv) == 0 || slices.Contains(argv, "--help") || slices.Contains(argv, "-h"):
 				return cli.ShowSubcommandHelp(cmd)
 			case argv[0] != "plan":
-				return errors.New("this command is gone: f10 start runs tasks, " +
-					"f10 status --batches lists batches, f10 stop stops one, f10 resume goes on with one")
+				return errors.New("this command is gone: " + edition.CLI() + " start runs tasks, " +
+					edition.CLI() + " status --batches lists batches, " + edition.CLI() + " stop stops one, " + edition.CLI() + " resume goes on with one")
 			}
 
 			// one-release alias: f10 drive plan
-			fmt.Fprintln(cmd.ErrWriter, drivectl.Renamed("f10 drive plan", "f10 start <ids> --propose"))
+			fmt.Fprintln(
+				cmd.ErrWriter,
+				drivectl.Renamed(edition.CLI()+" drive plan", edition.CLI()+" start <ids> --propose"),
+			)
 
 			a, err := drivectl.ParsePropose(argv[1:])
 			if err != nil {
@@ -81,7 +85,7 @@ func ResumeCommand() *cli.Command {
 		Usage: "go on with a stopped batch, wherever each task stopped, the finish included: " +
 			"named by any of its tasks, or the one stopped batch in this project",
 		ArgsUsage: "[<task-id>] " + drive.ResumeUsage() + " [--foreground]",
-		Description: "A batch is the tasks one f10 start started, kept as a record. " +
+		Description: "A batch is the tasks one " + edition.CLI() + " start started, kept as a record. " +
 			"Any task id of the batch names it, a bundle's rider included. " +
 			"With no task id, the one stopped batch in the project resumes, and several are listed. " +
 			"--answer answers the batch's open asks, --every and --parallel change how it runs, " +
@@ -126,7 +130,7 @@ func resumeNumber(ctx context.Context, cmd *cli.Command, t *target.Target, token
 			lead = drive.CommandID(root, rec)
 		}
 
-		fmt.Fprintln(cmd.ErrWriter, drivectl.Renamed("a batch number", "f10 resume "+lead))
+		fmt.Fprintln(cmd.ErrWriter, drivectl.Renamed("a batch number", edition.CLI()+" resume "+lead))
 
 		return n, nil
 	}
@@ -140,7 +144,7 @@ func resumeNumber(ctx context.Context, cmd *cli.Command, t *target.Target, token
 				ids = append(ids, task.ID)
 			}
 
-			fmt.Fprintf(cmd.Writer, "f10 resume %s   batch %d: %s\n",
+			fmt.Fprintf(cmd.Writer, edition.CLI()+" resume %s   batch %d: %s\n",
 				l.Name(t.Layout.StorageRoot.Path()), l.Number, strings.Join(ids, " "))
 		}
 
@@ -383,10 +387,10 @@ func writePlanJSON(w io.Writer, res drive.PlanResult) error {
 func WatchCommand() *cli.Command {
 	return &cli.Command{
 		Name: "watch",
-		Usage: "what the f10 daemon watches in this project: tasks no batch owns, " +
+		Usage: "what the " + edition.CLI() + " daemon watches in this project: tasks no batch owns, " +
 			"their merged PRs, stalled agents and stopped runs",
 		Description: "Bare, it lists each task the last pass saw and what it reported. " +
-			"f10 start hands the project to the daemon, which runs a pass every few minutes; " +
+			edition.CLI() + " start hands the project to the daemon, which runs a pass every few minutes; " +
 			"watch: finish (the default), report or off in project.md says what a pass may do, " +
 			"and watch_catchup: on lets it catch an open PR up with its target, " +
 			"leaving conflicts and verify to the task's agent. A red PR is reported once per head, " +
@@ -404,7 +408,7 @@ func WatchCommand() *cli.Command {
 			},
 			{
 				Name:      "on",
-				Usage:     "watch a task again after f10 watch off",
+				Usage:     "watch a task again after " + edition.CLI() + " watch off",
 				ArgsUsage: "<task-id>",
 				Action:    func(ctx context.Context, cmd *cli.Command) error { return runWatchToggle(ctx, cmd, true) },
 			},
@@ -521,7 +525,7 @@ func runWatchToggle(ctx context.Context, cmd *cli.Command, on bool) error {
 
 	fmt.Fprintf(
 		cmd.Writer,
-		"%s is yours: no pass reports on it or finishes it (f10 watch on %s undoes it)\n",
+		"%s is yours: no pass reports on it or finishes it ("+edition.CLI()+" watch on %s undoes it)\n",
 		r.ID,
 		r.ID,
 	)
@@ -621,7 +625,7 @@ func handOver(ctx context.Context, w io.Writer, t *target.Target, argv []string,
 
 	if a.Fore || !daemon.Supported {
 		return true, errors.New("this worktree holds a discussion, and the daemon prompts its agent once this turn " +
-			"ends: run f10 start through the daemon, without --foreground")
+			"ends: run " + edition.CLI() + " start through the daemon, without --foreground")
 	}
 
 	// every id resolves before anything is renamed

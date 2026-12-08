@@ -11,6 +11,8 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // Payload is a row's kind-specific detail as stored: the protojson object of
@@ -217,7 +219,7 @@ func (r registry) decode(e Event, want protoreflect.MessageType) (proto.Message,
 		m, err := unmarshal(raw, cur)
 
 		return m, errors.Join(
-			fmt.Errorf("%w: %s v%d, this f10 reads up to v%d", ErrNewerVersion, e.Kind, n, len(vs)), err)
+			fmt.Errorf("%w: %s v%d, this "+edition.CLI()+" reads up to v%d", ErrNewerVersion, e.Kind, n, len(vs)), err)
 	}
 
 	m, err := unmarshal(raw, vs[n-1].typ)

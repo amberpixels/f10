@@ -11,6 +11,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/launch"
@@ -122,9 +123,11 @@ func Launch(ctx context.Context, in StartInput) (Launched, error) {
 	l := Launched{OpenedTask: o, Agent: agentctl.AgentName(in.Task.ID, in.Suffix, o.Path)}
 
 	if o.Fresh {
-		text := launch.Prompt(in.Mode, o.Task.Label(), o.Dep, o.Plan, in.Pick, in.Note, in.Closed...)
+		ed := edition.From(ctx)
+
+		text := launch.Prompt(ed, in.Mode, o.Task.Label(), o.Dep, o.Plan, in.Pick, in.Note, in.Closed...)
 		if in.Discussion != nil {
-			text = launch.DiscussionPrompt(*in.Discussion, in.Note)
+			text = launch.DiscussionPrompt(ed, *in.Discussion, in.Note)
 		}
 
 		if o.Merged != "" && in.Pick == nil {
@@ -278,7 +281,7 @@ func promptStarted(ctx context.Context, b agentctl.Backend, name, text string) e
 // agent there (needsAgent). The rerun keeps its flags, which choose the prompt.
 func leftoverError(err error, o *OpenedTask, id, suffix string) error {
 	return fmt.Errorf("%w\nthe worktree %s and workspace %s were left with no agent: "+
-		"rerun the same f10 start for %s, with its flags, to start one there",
+		"rerun the same "+edition.CLI()+" start for %s, with its flags, to start one there",
 		err, o.Path, o.Ws.ID, ref.JoinSuffix(id, suffix))
 }
 
@@ -658,7 +661,7 @@ func landedNotes(ctx context.Context, in StartInput, name string, created bool) 
 	}
 
 	return append(notes, fmt.Sprintf("%s is %s: %s is local only at %s, and the watcher leaves it alone "+
-		"(f10 watch on %s undoes that)", in.Pick.URL, in.Pick.State, name, gitx.ShortSHA(in.Pick.SHA), in.Task.ID))
+		"("+edition.From(ctx).CLI()+" watch on %s undoes that)", in.Pick.URL, in.Pick.State, name, gitx.ShortSHA(in.Pick.SHA), in.Task.ID))
 }
 
 // shellWait reports a wait for the pane's shell to finish starting, so a

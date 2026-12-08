@@ -8,6 +8,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 )
 
@@ -113,8 +114,13 @@ type OriginMovedError struct {
 
 func (e OriginMovedError) Error() string {
 	if e.Unseen {
-		return fmt.Sprintf("%s caught up with %s, not pushed: f10 did not read origin/%s when the catchup "+
-			"went out, so a force-push could drop commits pushed since", e.Branch, e.base, e.Branch)
+		return fmt.Sprintf(
+			"%s caught up with %s, not pushed: "+edition.CLI()+" did not read origin/%s when the catchup "+
+				"went out, so a force-push could drop commits pushed since",
+			e.Branch,
+			e.base,
+			e.Branch,
+		)
 	}
 
 	return fmt.Sprintf("%s caught up with %s, and origin/%s moved meanwhile: not pushed", e.Branch, e.base, e.Branch)

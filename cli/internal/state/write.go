@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flock"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/fsx"
@@ -137,6 +138,12 @@ func (r *Run) Save(ctx context.Context, dir string, now time.Time) error {
 		return fmt.Errorf("state: %w", err)
 	}
 
+	// the session's first writer runs under its edition; a later writer
+	// (the daemon among them) keeps it
+	if r.Edition == "" {
+		r.Edition = edition.Process().Name()
+	}
+
 	if r.Root == "" {
 		r.Root = fallbackRoot(ctx)
 	}
@@ -151,6 +158,12 @@ func (r *Run) Save(ctx context.Context, dir string, now time.Time) error {
 	var signal [][2]string
 	if r.Done != "" {
 		signal = [][2]string{{"done", r.Done}, {"done_at", unixText(r.DoneAt)}}
+	}
+
+	// and the edition, written only when it is not f10, the reading of a
+	// run with none
+	if r.Edition != "" && !edition.Of(r.Edition).IsDefault() {
+		signal = append(signal, [2]string{"edition", r.Edition})
 	}
 
 	// so is a phaseless turn, written only while one is in progress

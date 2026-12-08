@@ -108,6 +108,16 @@ asks_segment() {
   fi
 }
 
+# The edition is the plugin manifest's name, read through the statusline symlink to the plugin
+# this script belongs to; f10 when no manifest answers.
+edition() {
+  local src="${BASH_SOURCE[0]}" name=""
+  [ -L "$src" ] && src="$(readlink "$src")"
+  name="$(sed -n 's/^[^"]*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+    "$(dirname "$src")/../.claude-plugin/plugin.json" 2>/dev/null | head -n 1)"
+  printf '%s' "${name:-f10}"
+}
+
 render() {
   local want="${1:-}"
   # The piped status-line JSON carries the authoritative session id; the environment is the
@@ -137,11 +147,14 @@ render() {
   # The F10 keycap (md-keyboard_f10, U+F12B4, Nerd Fonts) says f10 is on for the session's project,
   # which the session start hook records, and marks the asks as f10's. Without a Nerd Font it
   # degrades to one tofu cell.
-  local label=""
+  # Another edition has no keycap of its own, so it shows its name.
+  local label="" mark="󱊴" name
+  name="$(edition)"
+  [ "$name" = f10 ] || mark="$name"
   if [ -f "$state_dir/$sid.project" ] || [ -n "$_asks" ]; then
-    label=" 󱊴"
+    label=" $mark"
     if [ -z "${NO_COLOR:-}" ] && [ "${F10_STATE_COLOR:-1}" != "0" ]; then
-      label=" "$'\033[2m'"󱊴"$'\033[0m'
+      label=" "$'\033[2m'"$mark"$'\033[0m'
     fi
   fi
 

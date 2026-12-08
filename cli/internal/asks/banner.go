@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // Nerd Font Material Design icons, the only range Claude Code keeps:
@@ -19,7 +21,7 @@ const (
 const BannerWidth = 76
 
 // BannerInbox closes the footer: the other way to answer.
-const BannerInbox = "/f10:inbox from the main session"
+func BannerInbox() string { return edition.SkillPrefix() + "inbox from the main session" }
 
 const (
 	optionIndent = "  "
@@ -108,7 +110,7 @@ func bannerFooter(qs []Shown) string {
 		reply += " " + choices(len(qs[0].Options))
 	}
 
-	return reply + " in the asking pane · " + BannerInbox
+	return reply + " in the asking pane · " + BannerInbox()
 }
 
 func allOptions(qs []Shown) bool {

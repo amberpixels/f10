@@ -16,7 +16,7 @@ func TestPickupOf(t *testing.T) {
 	}
 
 	gl := hostops.NewHost("glab", "").PickupOf("7", forge.PR{URL: "https://gl/mr/7", Head: "b"})
-	if gl.View != "f10 pr view --comments 7" || gl.Diff != "f10 pr diff 7" || gl.Branch != "b" {
+	if gl.View != "pr view --comments 7" || gl.Diff != "pr diff 7" || gl.Branch != "b" {
 		t.Errorf("pickupOf on glab = %+v", gl)
 	}
 

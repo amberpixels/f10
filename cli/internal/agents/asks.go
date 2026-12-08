@@ -12,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/render"
 )
 
@@ -56,7 +57,7 @@ func FindOpen(dir, token string) (asks.Ask, error) {
 			}
 		}
 
-		return asks.Ask{}, fmt.Errorf("%s has no open ask: f10 inbox list shows them", token)
+		return asks.Ask{}, fmt.Errorf("%s has no open ask: "+edition.CLI()+" inbox list shows them", token)
 	}
 
 	names := make([]string, len(hits))
@@ -147,7 +148,8 @@ func BatchResume(
 ) func(context.Context, io.Writer, asks.Ask) error {
 	return func(ctx context.Context, w io.Writer, a asks.Ask) error {
 		if !supported {
-			fmt.Fprintf(w, "batch %d is stopped: f10 resume %s in %s takes the answer\n", a.Drive, a.Task, a.Main)
+			cli := edition.CLI()
+			fmt.Fprintf(w, "batch %d is stopped: %s resume %s in %s takes the answer\n", a.Drive, cli, a.Task, a.Main)
 
 			return nil
 		}
@@ -156,7 +158,8 @@ func BatchResume(
 			return fmt.Errorf("resuming batch %d: %w", a.Drive, err)
 		}
 
-		fmt.Fprintf(w, "batch %d resumed: f10 daemon logs %s -f follows it\n", a.Drive, a.Task)
+		cli := edition.CLI()
+		fmt.Fprintf(w, "batch %d resumed: %s daemon logs %s -f follows it\n", a.Drive, cli, a.Task)
 
 		return nil
 	}

@@ -58,7 +58,7 @@ func TestClientFilesHoldNoControlPlane(t *testing.T) {
 // choice made on purpose, not drift.
 var startAllowed = []string{
 	"gen/f10/v1", "internal/agents", "internal/apiclient", "internal/command/config", "internal/drive",
-	"internal/drivectl", "internal/launch", "internal/start", "internal/target",
+	"internal/drivectl", "internal/edition", "internal/launch", "internal/start", "internal/target",
 }
 
 func TestStartFileImportsOnlyItsAllowlist(t *testing.T) {

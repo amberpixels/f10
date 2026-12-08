@@ -12,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/testkit"
@@ -316,7 +317,7 @@ func TestJoinPlanPrompt(t *testing.T) {
 	j.Task.Ref.ID = "GH-3"
 	writePlan(t, fx, "GH-1")
 
-	p := fx.in.withJoin(j, "plan", skillPrompt("plan", "GH-3", nil, j.Flow, false))
+	p := fx.in.withJoin(j, "plan", skillPrompt(edition.Default, "plan", "GH-3", nil, j.Flow, false))
 	want := fmt.Sprintf("/f10:plan GH-3 && GH-3 depends on GH-1, whose plan is at %s, and on GH-2, "+
 		"whose plan is not written yet (expected at %s) %s",
 		fx.in.Storage.Plan("GH-1"), fx.in.Storage.Plan("GH-2"), launch.DrivenMarker)

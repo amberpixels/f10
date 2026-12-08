@@ -22,6 +22,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/drive"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/remote"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -31,10 +32,10 @@ import (
 func Command() *cli.Command {
 	return &cli.Command{
 		Name:  "daemon",
-		Usage: "the per-user process that runs batches and watches started tasks; f10 start starts it when needed",
-		Description: "Bare, it serves in the foreground: what f10 start starts, detached. " +
-			"It exits after ten minutes with no batch, no watched project and no call, unless f10 remote on " +
-			"turned the tailnet listener on or it runs as the service f10 remote install set up. A client of a " +
+		Usage: "the per-user process that runs batches and watches started tasks; " + edition.CLI() + " start starts it when needed",
+		Description: "Bare, it serves in the foreground: what " + edition.CLI() + " start starts, detached. " +
+			"It exits after ten minutes with no batch, no watched project and no call, unless " + edition.CLI() + " remote on " +
+			"turned the tailnet listener on or it runs as the service " + edition.CLI() + " remote install set up. A client of a " +
 			"newer release replaces it: each batch stops at its next tick and the new daemon resumes it.",
 		Flags: []cli.Flag{
 			&cli.BoolFlag{
@@ -51,7 +52,7 @@ func Command() *cli.Command {
 			},
 			{
 				Name:   "stop",
-				Usage:  "stop the daemon; each batch stops at its next tick, and f10 resume goes on",
+				Usage:  "stop the daemon; each batch stops at its next tick, and " + edition.CLI() + " resume goes on",
 				Flags:  []cli.Flag{&cli.BoolFlag{Name: "now", Usage: "stop each batch at once, not at its next tick"}},
 				Action: runDaemonStop,
 			},
@@ -113,7 +114,7 @@ func runDaemonStatus(ctx context.Context, cmd *cli.Command) error {
 
 	rep, err := daemon.GetStatus(ctx, daemon.RunDir(), buildinfo.Version())
 	if errors.Is(err, daemon.ErrNotRunning) {
-		fmt.Fprintln(w, "no f10 daemon is running")
+		fmt.Fprintln(w, "no "+edition.CLI()+" daemon is running")
 
 		return nil
 	}
@@ -130,7 +131,7 @@ func runDaemonStatus(ctx context.Context, cmd *cli.Command) error {
 func runDaemonStop(ctx context.Context, cmd *cli.Command) error {
 	err := daemon.Stop(ctx, daemon.RunDir(), !cmd.Bool("now"), false)
 	if errors.Is(err, daemon.ErrNotRunning) {
-		fmt.Fprintln(cmd.Writer, "no f10 daemon is running")
+		fmt.Fprintln(cmd.Writer, "no "+edition.CLI()+" daemon is running")
 
 		return nil
 	}
@@ -140,10 +141,15 @@ func runDaemonStop(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if cmd.Bool("now") {
-		fmt.Fprintln(cmd.Writer, "f10 daemon stopping: each batch stops now; f10 resume <task-id> goes on with one")
+		fmt.Fprintln(
+			cmd.Writer,
+			edition.CLI()+" daemon stopping: each batch stops now; "+edition.CLI()+" resume <task-id> goes on with one",
+		)
 	} else {
-		fmt.Fprintln(cmd.Writer,
-			"f10 daemon stopping: each batch stops at its next tick; f10 resume <task-id> goes on with one")
+		fmt.Fprintln(
+			cmd.Writer,
+			edition.CLI()+" daemon stopping: each batch stops at its next tick; "+edition.CLI()+" resume <task-id> goes on with one",
+		)
 	}
 
 	return nil
@@ -162,7 +168,7 @@ func runDaemonLogs(ctx context.Context, cmd *cli.Command) error {
 		// one-release alias: f10 daemon logs <n>, a batch by its number
 		n, old := drivectl.OldNumber(arg)
 		if old {
-			fmt.Fprintln(cmd.ErrWriter, drivectl.Renamed("a batch number", "f10 daemon logs <task-id>"))
+			fmt.Fprintln(cmd.ErrWriter, drivectl.Renamed("a batch number", edition.CLI()+" daemon logs <task-id>"))
 		} else if n, err = drive.LogBatch(ctx, t, arg); err != nil {
 			return err
 		}

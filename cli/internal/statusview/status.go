@@ -14,6 +14,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/amberpixels/f10/cli/internal/archive"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/layout"
@@ -78,7 +79,7 @@ func ReadBare(ctx context.Context, warn io.Writer, dir string, scoped bool, sid 
 	case sid != "" && !all:
 		r, err := state.Load(state.Path(state.Dir(), sid))
 		if errors.Is(err, os.ErrNotExist) {
-			return lineReport("no f10 run in this session"), nil
+			return lineReport("no %s run in this session", edition.CLI()), nil
 		}
 
 		if err != nil {
@@ -100,12 +101,12 @@ func ReadBare(ctx context.Context, warn io.Writer, dir string, scoped bool, sid 
 			runs = InRoot(live, root)
 
 			if len(runs) == 0 {
-				return lineReport("no live f10 run in %s (--all lists every session)", root), nil
+				return lineReport("no live "+edition.CLI()+" run in %s (--all lists every session)", root), nil
 			}
 		}
 
 		if len(runs) == 0 {
-			return lineReport("no live f10 run on this machine"), nil
+			return lineReport("no live %s run on this machine", edition.CLI()), nil
 		}
 	}
 

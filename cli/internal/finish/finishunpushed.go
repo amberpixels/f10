@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -98,8 +99,11 @@ func landUnpushed(ctx context.Context, in FinishInput, branch, def, own string) 
 
 	tree, err := gitx.MergeTreeFrom(ctx, in.Main, own, base, head)
 	if err != nil {
-		return "", nil, fmt.Errorf("%s conflicts with %s: run /f10:catchup in its worktree, then finish again",
-			branch, def)
+		return "", nil, fmt.Errorf(
+			"%s conflicts with %s: run "+edition.From(ctx).SkillPrefix()+"catchup in its worktree, then finish again",
+			branch,
+			def,
+		)
 	}
 
 	notes := []string{fmt.Sprintf("%s was never pushed: merged into %s here, nothing pushed", branch, def)}
@@ -126,7 +130,7 @@ func landUnpushed(ctx context.Context, in FinishInput, branch, def, own string) 
 
 		if !onBase {
 			return "", nil, fmt.Errorf("%s starts on another task's commits (up to %s), which a %s would land too: "+
-				"run /f10:catchup in its worktree, then finish again", branch, gitx.ShortSHA(own), strings.TrimPrefix(method, "--"))
+				"run "+edition.From(ctx).SkillPrefix()+"catchup in its worktree, then finish again", branch, gitx.ShortSHA(own), strings.TrimPrefix(method, "--"))
 		}
 	}
 
@@ -145,7 +149,7 @@ func landUnpushed(ctx context.Context, in FinishInput, branch, def, own string) 
 
 		if !ff {
 			return "", nil, fmt.Errorf("%s is behind %s, and a rebase lands only a fast-forward here: "+
-				"run /f10:catchup in its worktree, then finish again", branch, def)
+				"run "+edition.From(ctx).SkillPrefix()+"catchup in its worktree, then finish again", branch, def)
 		}
 
 		sha, closing = tip, ""

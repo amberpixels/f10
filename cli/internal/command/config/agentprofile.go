@@ -13,6 +13,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/runplan"
@@ -47,7 +48,10 @@ func AgentsCommand() *cli.Command {
 				Name:  "kind",
 				Usage: "the task `KIND` (feature, bug, refactor, spike) a scoped key applies to",
 			},
-			&cli.StringFlag{Name: "agent", Usage: "a run's `PROFILE`, laid over default as f10 start --agent does"},
+			&cli.StringFlag{
+				Name:  "agent",
+				Usage: "a run's `PROFILE`, laid over default as " + edition.CLI() + " start --agent does",
+			},
 			runplan.PaceFlag(),
 			ui.JSONFlag("emit the same lines as JSON"),
 		},

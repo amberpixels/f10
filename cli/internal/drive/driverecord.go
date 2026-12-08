@@ -14,6 +14,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -77,6 +78,15 @@ func recordArgs(argv []string) []string {
 	return out
 }
 
+// edition is the batch's: its record's, else this process's with no record.
+func (in *DriveInput) edition() edition.Edition {
+	if in.Rec == nil {
+		return edition.Process()
+	}
+
+	return edition.Of(in.Rec.Edition)
+}
+
 // openRecord folds the record's kept answers under the ones given now; a
 // root of "" keeps no record.
 func (in *DriveInput) openRecord(tasks []DriveTask) error {
@@ -95,8 +105,10 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 	case in.Args.Resume > 0:
 		in.Rec, err = drivestore.Read(in.Root, in.Args.Resume)
 		if err == nil && in.Rec.Cancelled != nil {
-			err = fmt.Errorf("batch %d was stopped for good: run its f10 start line again to start a new one",
-				in.Rec.Number)
+			err = fmt.Errorf(
+				"batch %d was stopped for good: run its "+edition.CLI()+" start line again to start a new one",
+				in.Rec.Number,
+			)
 		}
 	default:
 		in.Rec, err = drivestore.Find(in.Root, recordArgs(in.Argv))
@@ -112,6 +124,7 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 			Args:     recordArgs(in.Argv),
 			Flow:     in.Args.Flow,
 			Agent:    in.Args.Agent,
+			Edition:  edition.Process().Name(),
 			Session:  in.Session,
 			Parallel: in.Parallel,
 			PlanOnly: in.Args.PlanOnly,
@@ -131,7 +144,7 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 
 	own, err := drivestore.Acquire(in.Root, drivestore.DriveKey(in.Rec.Number), in.Rec.Number)
 	if held := (drivestore.HeldError{}); errors.As(err, &held) {
-		return fmt.Errorf("batch %d is running (pid %d): f10 stop %s stops it", in.Rec.Number,
+		return fmt.Errorf("batch %d is running (pid %d): "+edition.CLI()+" stop %s stops it", in.Rec.Number,
 			held.Holder.PID, CommandID(in.Root, in.Rec))
 	}
 
@@ -140,6 +153,10 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 	}
 
 	in.own = own
+
+	// a drive process serves this one batch, so it runs as the batch's
+	// edition, whichever client resumed it
+	edition.SetProcess(in.edition())
 
 	// the drive keeps the cap it started with, unless this run passes one
 	in.Parallel = cmp.Or(in.Args.Parallel, in.Rec.Parallel, in.DefaultParallel)
@@ -330,7 +347,7 @@ func (in *DriveInput) number() int {
 
 func (in *DriveInput) resumeLine() string {
 	if in.Rec != nil {
-		return "f10 resume " + CommandID(in.Root, in.Rec)
+		return edition.CLI() + " resume " + CommandID(in.Root, in.Rec)
 	}
 
 	return resumeCommand(in.Argv)
@@ -399,7 +416,7 @@ func DriveList(
 		}
 
 		fmt.Fprintf(w, "batch %d  %s  %s\n", rec.Number, rec.Created.Local().Format(time.DateTime), status)
-		fmt.Fprintf(w, "  f10 start %s\n", strings.Join(rec.Args, " "))
+		fmt.Fprintf(w, "  "+edition.CLI()+" start %s\n", strings.Join(rec.Args, " "))
 
 		nodes := make([]tasktree.Node, len(rec.Tasks))
 		for j, t := range rec.Tasks {

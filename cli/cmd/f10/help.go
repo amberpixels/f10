@@ -113,7 +113,7 @@ func showPlumbing(c *cli.Command) {
 // writeAgentReference prints one line per runnable command, internal ones
 // left out, generated from the definitions so it never names a missing verb.
 func writeAgentReference(w io.Writer, root *cli.Command) {
-	fmt.Fprintf(w, "f10 %s commands, one per line: <command> <args> [flags] - what it does\n", root.Version)
+	fmt.Fprintf(w, "%s %s commands, one per line: <command> <args> [flags] - what it does\n", root.Name, root.Version)
 
 	var walk func(path string, c *cli.Command)
 	walk = func(path string, c *cli.Command) {
@@ -132,7 +132,7 @@ func writeAgentReference(w io.Writer, root *cli.Command) {
 		}
 	}
 
-	walk("f10", root)
+	walk(root.Name, root)
 }
 
 func referenceLine(path string, c *cli.Command) string {

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/notation"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/textx"
@@ -576,7 +577,7 @@ func ParseResume(args []string) (ResumeArgs, error) {
 func DriveNumber(s string) (int, error) {
 	n, err := strconv.Atoi(strings.TrimSpace(s))
 	if err != nil || n <= 0 {
-		return 0, fmt.Errorf("%q is not a batch number: f10 status --batches shows them", s)
+		return 0, fmt.Errorf("%q is not a batch number: "+edition.CLI()+" status --batches shows them", s)
 	}
 
 	return n, nil

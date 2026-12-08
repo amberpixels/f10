@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 )
 
@@ -229,7 +230,7 @@ func modelWarning(typed, settings string) string {
 		fallback = d + " (your claude default)"
 	}
 
-	warning := "!!! --model " + typed + " is not a model name f10 recognizes: the agent starts on " + fallback + " instead"
+	warning := "!!! --model " + typed + " is not a model name " + edition.CLI() + " recognizes: the agent starts on " + fallback + " instead"
 
 	return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("3")).Render(warning)
 }

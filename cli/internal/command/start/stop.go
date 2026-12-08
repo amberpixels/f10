@@ -12,6 +12,7 @@ import (
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/apiclient"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // StopCommand is the stop verb: it stops a batch from prompting further and
@@ -20,7 +21,7 @@ import (
 func StopCommand() *cli.Command {
 	return &cli.Command{
 		Name:      "stop",
-		Usage:     "stop the batch a task belongs to, for good: no agent is prompted further, and its f10 start line starts a new one",
+		Usage:     "stop the batch a task belongs to, for good: no agent is prompted further, and its " + edition.CLI() + " start line starts a new one",
 		ArgsUsage: "<task-id>",
 		Action:    runStop,
 	}
@@ -28,7 +29,7 @@ func StopCommand() *cli.Command {
 
 func runStop(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() != 1 {
-		return errors.New("stop takes one task id, any task of the batch: f10 stop GH-12")
+		return errors.New("stop takes one task id, any task of the batch: " + edition.CLI() + " stop GH-12")
 	}
 
 	c, err := apiclient.Dial(ctx)
@@ -47,7 +48,7 @@ func runStop(ctx context.Context, cmd *cli.Command) error {
 
 	// one-release alias: f10 stop <n>, a batch by its number
 	if n, ok := drivectl.OldNumber(token); ok {
-		fmt.Fprintln(cmd.ErrWriter, drivectl.Renamed("a batch number", "f10 stop <task-id>"))
+		fmt.Fprintln(cmd.ErrWriter, drivectl.Renamed("a batch number", edition.CLI()+" stop <task-id>"))
 
 		//nolint:staticcheck // the old spelling, by number, for one release
 		res, err := c.Runs.CancelDrive(ctx, connect.NewRequest(&f10v1.CancelDriveRequest{

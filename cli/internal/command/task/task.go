@@ -14,6 +14,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/command"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/images"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -61,7 +62,10 @@ func Command() *cli.Command {
 				ArgsUsage: "<task-id>...",
 				Flags: []cli.Flag{
 					&cli.BoolFlag{Name: "md", Usage: "print `[<id>: <title>](<url>)`"},
-					&cli.BoolFlag{Name: "fresh", Usage: "ask the tracker even for a task f10 already read"},
+					&cli.BoolFlag{
+						Name:  "fresh",
+						Usage: "ask the tracker even for a task " + edition.CLI() + " already read",
+					},
 				},
 				Action: runTaskRef,
 			},
@@ -70,7 +74,7 @@ func Command() *cli.Command {
 				Hidden:   true,
 				Category: command.Plumbing,
 				Usage: "print a report's facts block for the tasks: one task's task, title and url rows, else a row " +
-					"per task; from the titles f10 already read",
+					"per task; from the titles " + edition.CLI() + " already read",
 				ArgsUsage: "<task-id>... | --children <parent-id>",
 				Flags: []cli.Flag{&cli.BoolFlag{
 					Name:  "children",

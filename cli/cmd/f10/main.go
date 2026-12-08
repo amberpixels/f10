@@ -9,10 +9,12 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/urfave/cli/v3"
 
@@ -46,6 +48,7 @@ import (
 	statuscmd "github.com/amberpixels/f10/cli/internal/command/status"
 	taskcmd "github.com/amberpixels/f10/cli/internal/command/task"
 	tracecmd "github.com/amberpixels/f10/cli/internal/command/trace"
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // the control-plane commands serve the API in process where no daemon runs,
@@ -55,17 +58,46 @@ func init() {
 }
 
 func main() {
-	if err := newApp().Run(context.Background(), os.Args); err != nil {
+	// before the tree is built, since its help and usage text name the CLI
+	e, err := edition.Parse(cmp.Or(editionArg(os.Args[1:]), os.Getenv(edition.Env)))
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "f10:", err)
+		os.Exit(2)
+	}
+
+	edition.SetProcess(e)
+
+	if err := newApp().Run(context.Background(), os.Args); err != nil {
+		fmt.Fprintln(os.Stderr, e.CLI()+":", err)
 		os.Exit(1)
 	}
+}
+
+// editionArg is the global --edition's value when it leads the command line,
+// where a process no shim starts (the daemon, MCP, the remote service) passes it.
+func editionArg(args []string) string {
+	for i, a := range args {
+		if v, ok := strings.CutPrefix(a, "--edition="); ok {
+			return v
+		}
+
+		if a == "--edition" && i+1 < len(args) {
+			return args[i+1]
+		}
+
+		if !strings.HasPrefix(a, "-") {
+			return "" // a command: global flags come before it
+		}
+	}
+
+	return ""
 }
 
 // newApp is a function so a test runs the real tree, not a copy of its wiring.
 func newApp() *cli.Command {
 	return &cli.Command{
-		Name:    "f10",
-		Usage:   "look around a project's f10 configuration, tasks, plans and your activity, start tasks, reach their agents and finish them",
+		Name:    edition.Process().CLI(),
+		Usage:   "look around a project's " + edition.CLI() + " configuration, tasks, plans and your activity, start tasks, reach their agents and finish them",
 		Version: buildinfo.Version(),
 		// -C takes a path whole, commas included
 		DisableSliceFlagSeparator: true,
@@ -77,6 +109,12 @@ func newApp() *cli.Command {
 				Aliases: []string{"project"},
 				Usage: "answer for another checkout: a `PATH` always, or a project name once F10_ROOTS is set; " +
 					"standup and board take it more than once",
+			},
+			&cli.StringFlag{
+				Name:  "edition",
+				Usage: "the `NAME` of the edition to run as, for a process no shim starts; else " + edition.Env + ", else f10",
+				// main reads it before the tree is built; declared so it parses
+				Sources: cli.EnvVars(edition.Env),
 			},
 		},
 		Commands: []*cli.Command{

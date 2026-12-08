@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -257,7 +258,7 @@ func parentOutcome(ctx context.Context, in FinishInput, d finishDecision) ([]str
 // ParentLeftOpen is the line a finish that left a delivered parent open
 // prints, which drive repeats in its report.
 func ParentLeftOpen(parent string) string {
-	return parent + ": every subtask is done, `f10 finish " + parent + "` closes it"
+	return parent + ": every subtask is done, `" + edition.CLI() + " finish " + parent + "` closes it"
 }
 
 // recordParentDelivered puts the parent a batch or the watcher left open in

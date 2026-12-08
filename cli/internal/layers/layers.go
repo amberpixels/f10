@@ -40,6 +40,7 @@ var Table = []Rule{
 	{Prefix: "internal/gitx/gitxtest", Rank: -3}, // test repos, gitx's own tests included
 	{Prefix: "internal/testenv", Rank: -3},       // the hermetic test environment, for every package's tests
 	{Prefix: "internal/buildinfo", Rank: -2},
+	{Prefix: "internal/edition", Rank: -2}, // the name this process runs under, no I/O
 	{Prefix: "internal/calendar", Rank: -2},
 	{Prefix: "internal/mdline", Rank: -2},
 	{Prefix: "internal/reflink", Rank: -2}, // first-mention task links, no I/O

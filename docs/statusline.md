@@ -30,6 +30,8 @@ f10-state.sh doctor   # where state lives, whether the symlink is in place, what
 The keycap is md-keyboard_f10 (U+F12B4), a Nerd Font icon that draws a whole keycap in one cell.
 It shows when the session start hook recorded the session's project, and beside any open ask.
 In a font without it, it shows as one empty box, and GitHub shows it that way too, so the README draws it in `statusline.svg`.
+Another edition has no keycap of its own, so its badge is its name, dimmed the same way: ` acme 󰚇 FT-12`.
+The renderer reads the name from the plugin manifest beside it, through the statusline symlink.
 
 Open asks of this session's project add the first asking task's id, in file name order, and a count of the rest.
 It reads ` 󱊴 󰚇 FT-12` for one ask and ` 󱊴 󰚇 FT-12 +2` for three, with or without a run.

@@ -14,6 +14,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flock"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 )
@@ -21,12 +22,15 @@ import (
 // A Record is one drive, kept at <storage root>/state/batches/<n>.yaml: what it
 // was started with, the answers given, and how each task ended.
 type Record struct {
-	Number    int        `yaml:"number"`
-	Created   time.Time  `yaml:"created"`
-	Args      []string   `yaml:"args"` // the command line, --answer, --every, --parallel and --foreground dropped
-	Tasks     []Task     `yaml:"tasks"`
-	Flow      string     `yaml:"flow,omitempty"`
-	Agent     string     `yaml:"agent,omitempty"` // the run-wide --agent (or --model) as typed
+	Number  int       `yaml:"number"`
+	Created time.Time `yaml:"created"`
+	Args    []string  `yaml:"args"` // the command line, --answer, --every, --parallel and --foreground dropped
+	Tasks   []Task    `yaml:"tasks"`
+	Flow    string    `yaml:"flow,omitempty"`
+	Agent   string    `yaml:"agent,omitempty"` // the run-wide --agent (or --model) as typed
+	// Edition is the edition whose skill prefix the batch types into its
+	// agents; "" in a record written before editions, which is f10's
+	Edition   string     `yaml:"edition,omitempty"`
 	Cancelled *time.Time `yaml:"cancelled,omitempty"`
 	Session   string     `yaml:"session,omitempty"` // the session that created it, "" from a plain terminal
 	// Parallel is the cap on tasks running a skill at once, as the drive
@@ -188,7 +192,7 @@ func Create(root string, rec *Record) error {
 func Read(root string, n int) (*Record, error) {
 	b, err := os.ReadFile(recordPath(root, n))
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("no batch %d: f10 status --batches shows them", n)
+		return nil, fmt.Errorf("no batch %d: "+edition.CLI()+" status --batches shows them", n)
 	}
 
 	if err != nil {

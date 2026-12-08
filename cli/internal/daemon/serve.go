@@ -24,6 +24,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // Supported reports whether this platform runs a daemon; elsewhere drive
@@ -408,7 +409,12 @@ func (s *Server) run(req DriveSpec, key string) (Started, error) {
 		}
 	}
 
-	c, err := s.start(req.Root, req.Dir, req.Argv, req.Env)
+	env := req.Env
+	if req.Edition != "" {
+		env = append(slices.Clone(env), edition.Env+"="+req.Edition)
+	}
+
+	c, err := s.start(req.Root, req.Dir, req.Argv, env)
 	if err != nil {
 		return Started{}, err
 	}

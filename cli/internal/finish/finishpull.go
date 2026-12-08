@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
@@ -88,7 +89,7 @@ func pullDefault(ctx context.Context, root, main, def, sha string) (string, erro
 
 // deferredPullNote names why the pull failed and what settles it.
 func deferredPullNote(err error, main, def string) string {
-	const retry = "; f10 retries the pull"
+	retry := "; " + edition.CLI() + " retries the pull"
 
 	switch {
 	case gitx.Diverged(err):

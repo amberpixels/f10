@@ -14,6 +14,7 @@ import (
 	configcmd "github.com/amberpixels/f10/cli/internal/command/config"
 	"github.com/amberpixels/f10/cli/internal/drive"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/start"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -30,13 +31,13 @@ func StartCommand() *cli.Command {
 		ArgsUsage: "<id>[-suffix][@<base>...][:profile]... | <id>+<id>... | <id>,<id>... | <id> -- <id> | " +
 			"<PR url | #n> [note...]  " +
 			drive.DriveUsage() + " [--discuss] [--task TASK-ID]\n" +
-			"   f10 start <id>... | <parent> --propose [--facts FILE] [--json] [--hint]",
-		Description: "Each task runs the default flow, or the one --flow or --local names (f10 flow lists them): " +
+			"   " + edition.CLI() + " start <id>... | <parent> --propose [--facts FILE] [--json] [--hint]",
+		Description: "Each task runs the default flow, or the one --flow or --local names (" + edition.CLI() + " flow lists them): " +
 			"plan when the flow has a plan entry and the task no plan file, then ship, " +
 			"then finish when the flow ends in it and the pace does not turn it off. A rerun keeps the flow a task's branch records.\n" +
 			"--plan plans every task and implements none.\n" +
 			"A parent runs its subtasks in After: order, its open drafts left out.\n" +
-			"--pace NAME runs every task at that pace (f10 config lists them), recorded on each branch so a rerun keeps it; " +
+			"--pace NAME runs every task at that pace (" + edition.CLI() + " config lists them), recorded on each branch so a rerun keeps it; " +
 			"a pace skips or tunes the flow's entries and never adds one.\n" +
 			"A task's base is --after or --base, for one task, else its branch's recorded base, else the order typed, " +
 			"else its body's After: line; every task whose base branch has a commit runs, its finish waits for the base's, " +
@@ -46,14 +47,14 @@ func StartCommand() *cli.Command {
 			"and a flow without finish refuses it. A profile comes last (C@A:opus). Nothing is written to the tracker.\n" +
 			"--parallel N caps the tasks running a skill at once (default: half the CPU cores, 2 to 8), " +
 			"and the agents open to twice N; the rest queue in the start's order. A task on an ask, its base or " +
-			"its finish frees its slot. A rerun or f10 resume keeps the cap unless it passes a new one.\n" +
+			"its finish frees its slot. A rerun or " + edition.CLI() + " resume keeps the cap unless it passes a new one.\n" +
 			"--agent starts every agent on PROFILE (kind:model:effort, or a part), laid over the agents map's default; " +
 			"--model is the model-only form; <id>:<profile> starts one task's agent on its own, which wins.\n" +
 			"The tasks one start runs are a batch, kept as a record under the storage root. The same command picks it up, " +
-			"and so does f10 resume <any of its tasks>. The batch holds a lease on each task: a task another batch " +
-			"holds is skipped, and f10 finish refuses it. " +
-			"f10 status --batches lists the batches; f10 stop <task> stops one.\n" +
-			"The batch runs in the per-user f10 daemon, started when none runs: this command prints its progress, " +
+			"and so does " + edition.CLI() + " resume <any of its tasks>. The batch holds a lease on each task: a task another batch " +
+			"holds is skipped, and " + edition.CLI() + " finish refuses it. " +
+			edition.CLI() + " status --batches lists the batches; " + edition.CLI() + " stop <task> stops one.\n" +
+			"The batch runs in the per-user " + edition.CLI() + " daemon, started when none runs: this command prints its progress, " +
 			"Ctrl+C stops only that, and rerunning it follows the batch again. --foreground runs it in this process.\n" +
 			"--propose starts nothing: it prints a proposal for the tasks, which is the bundles, the order, " +
 			"and the one command to run, the order spelled in it with , and @; it takes no typed order. Small tasks of one kind sharing files or an area " +
@@ -94,7 +95,10 @@ func runStart(ctx context.Context, cmd *cli.Command) error {
 		// the daemon's own child passes --resume with --foreground
 		if sa.Drive.Resume > 0 && !sa.Drive.Fore {
 			// one-release alias: f10 start --resume <n>, typed by a person
-			fmt.Fprintln(cmd.ErrWriter, drivectl.Renamed("f10 start --resume", "f10 resume <task-id>"))
+			fmt.Fprintln(
+				cmd.ErrWriter,
+				drivectl.Renamed(edition.CLI()+" start --resume", edition.CLI()+" resume <task-id>"),
+			)
 		}
 
 		return flowStart(ctx, cmd, argv, sa.Drive)

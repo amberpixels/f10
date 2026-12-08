@@ -13,6 +13,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -165,7 +166,9 @@ func At(ctx context.Context, dir string, scoped bool, cmdName string) (*Target, 
 	// a fact declared wrong stops every command that acts on facts; config,
 	// init and doctor are how it is seen and fixed, so they run anyway
 	if errs := eff.ErrorProblems(); len(errs) > 0 && cmdName != "config" && cmdName != "init" && cmdName != "doctor" {
-		return nil, errors.New(LabeledErrors(errs) + "\n(f10 config shows every fact and where it came from)")
+		return nil, errors.New(
+			LabeledErrors(errs) + "\n(" + edition.CLI() + " config shows every fact and where it came from)",
+		)
 	}
 
 	return &Target{Dir: dir, Layout: lay, Probes: pb, Effective: eff, scoped: scoped}, nil

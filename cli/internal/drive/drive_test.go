@@ -19,6 +19,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/flow"
@@ -234,7 +235,7 @@ func (fx *driveFixture) opensOn(id, ws, pane, profile string) {
 // expects scripts the prompt for one skill and the record of it done.
 func (fx *driveFixture) expects(id, skill string) {
 	prompt := skillPrompt(
-		skill,
+		edition.Default, skill,
 		id,
 		nil,
 		runplan.ShipFlow{},
@@ -539,7 +540,16 @@ func TestDriveExitsOnAnAsk(t *testing.T) {
 	fx.f.Script(testkit.Worktrees, testkit.Porcelain(), testkit.Porcelain("GH-1", "/code/repo.GH-1"))
 	fx.opens("GH-1", "ws:GH-1", "pane:1")
 	fx.f.Script(
-		"herdr agent prompt "+testkit.AgentOf("GH-1")+" "+skillPrompt("judge", "GH-1", nil, runplan.ShipFlow{}, false),
+		"herdr agent prompt "+testkit.AgentOf(
+			"GH-1",
+		)+" "+skillPrompt(
+			edition.Default,
+			"judge",
+			"GH-1",
+			nil,
+			runplan.ShipFlow{},
+			false,
+		),
 		"{}",
 	)
 	fx.f.Script(testkit.WsList, unopened, listing("GH-1", "idle"), listing("GH-1", "working"), listing("GH-1", "idle"))
@@ -934,7 +944,7 @@ func TestDriveSettlesAShipGuardConflict(t *testing.T) {
 				fx.f.Script(testkit.WsList, unopened, idle, working, idle, working, idle)
 				tick = 0
 			} else {
-				ship := skillPrompt("ship", "GH-1", nil, runplan.ShipFlow{}, false)
+				ship := skillPrompt(edition.Default, "ship", "GH-1", nil, runplan.ShipFlow{}, false)
 				fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-1")+" "+ship, "{}")
 				fx.onTick[2] = func() {
 					fx.writeShipStop(t, "partial", "pr", 4, catchupNext)
@@ -1369,7 +1379,16 @@ func TestDriveHaltsOnAJudgeStop(t *testing.T) {
 	fx.f.Script(testkit.Worktrees, testkit.Porcelain(), testkit.Porcelain("GH-1", "/code/repo.GH-1"))
 	fx.opens("GH-1", "ws:GH-1", "pane:1")
 	fx.f.Script(
-		"herdr agent prompt "+testkit.AgentOf("GH-1")+" "+skillPrompt("judge", "GH-1", nil, runplan.ShipFlow{}, false),
+		"herdr agent prompt "+testkit.AgentOf(
+			"GH-1",
+		)+" "+skillPrompt(
+			edition.Default,
+			"judge",
+			"GH-1",
+			nil,
+			runplan.ShipFlow{},
+			false,
+		),
 		"{}",
 	)
 	fx.f.Script(testkit.WsList, unopened, listing("GH-1", "idle"), listing("GH-1", "working"), listing("GH-1", "idle"))
@@ -1412,7 +1431,16 @@ func TestDriveHaltsOnAnAgentThatStoppedWithoutReporting(t *testing.T) {
 	fx.f.Script(testkit.Worktrees, testkit.Porcelain(), testkit.Porcelain("GH-1", "/code/repo.GH-1"))
 	fx.opens("GH-1", "ws:GH-1", "pane:1")
 	fx.f.Script(
-		"herdr agent prompt "+testkit.AgentOf("GH-1")+" "+skillPrompt("ship", "GH-1", nil, runplan.ShipFlow{}, false),
+		"herdr agent prompt "+testkit.AgentOf(
+			"GH-1",
+		)+" "+skillPrompt(
+			edition.Default,
+			"ship",
+			"GH-1",
+			nil,
+			runplan.ShipFlow{},
+			false,
+		),
 		"{}",
 	)
 	fx.f.Script(testkit.WsList, unopened, listing("GH-1", "idle"), listing("GH-1", "working"), listing("GH-1", "idle"))
@@ -2009,11 +2037,11 @@ func TestSkillPrompt(t *testing.T) {
 	dep := &launch.Dependency{Task: "GH-7", Branch: "GH-7/base"}
 
 	cases := map[string]string{
-		skillPrompt("plan", "GH-1", nil, runplan.ShipFlow{}, false):              "/f10:plan GH-1 --driven",
-		skillPrompt("ship", "GH-1", nil, runplan.ShipFlow{}, false):              "/f10:ship GH-1 --driven",
-		skillPrompt("ship", "GH-1", nil, runplan.ShipFlow{Name: "local"}, false): "/f10:ship local: GH-1 --driven",
-		skillPrompt("plan", "GH-1", nil, runplan.ShipFlow{Name: "local"}, false): "/f10:plan GH-1 --driven",
-		skillPrompt("judge", "GH-1", dep, runplan.ShipFlow{}, false):             "/f10:judge GH-1 --driven",
+		skillPrompt(edition.Default, "plan", "GH-1", nil, runplan.ShipFlow{}, false):              "/f10:plan GH-1 --driven",
+		skillPrompt(edition.Default, "ship", "GH-1", nil, runplan.ShipFlow{}, false):              "/f10:ship GH-1 --driven",
+		skillPrompt(edition.Default, "ship", "GH-1", nil, runplan.ShipFlow{Name: "local"}, false): "/f10:ship local: GH-1 --driven",
+		skillPrompt(edition.Default, "plan", "GH-1", nil, runplan.ShipFlow{Name: "local"}, false): "/f10:plan GH-1 --driven",
+		skillPrompt(edition.Default, "judge", "GH-1", dep, runplan.ShipFlow{}, false):             "/f10:judge GH-1 --driven",
 	}
 
 	for got, want := range cases {
@@ -2023,7 +2051,7 @@ func TestSkillPrompt(t *testing.T) {
 	}
 
 	if p := skillPrompt(
-		"ship",
+		edition.Default, "ship",
 		"GH-1",
 		dep,
 		runplan.ShipFlow{},
@@ -2469,7 +2497,7 @@ func TestDriveCatchesUpAPushedBranchWhenItsTargetMoves(t *testing.T) {
 	ship := "herdr agent prompt " + testkit.AgentOf(
 		"GH-1",
 	) + " " + skillPrompt(
-		"ship",
+		edition.Default, "ship",
 		"GH-1",
 		nil,
 		runplan.ShipFlow{},
@@ -2723,7 +2751,7 @@ func TestDriveHaltsAShipThatFailedUnderAWatcherMark(t *testing.T) {
 	fx.oneAttempt(t)
 	fx.adoptsGH1()
 
-	ship := skillPrompt("ship", "GH-1", nil, runplan.ShipFlow{}, false)
+	ship := skillPrompt(edition.Default, "ship", "GH-1", nil, runplan.ShipFlow{}, false)
 	fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-1")+" "+ship, "{}")
 	fx.onTick[2] = func() {
 		fx.writeShipStop(t, "failed", "implement", 2, "fix the two red tests, then rerun")
@@ -2996,7 +3024,16 @@ func TestDriveBoundsTheWaitForAnAgent(t *testing.T) {
 	fx.f.Script(testkit.Worktrees, testkit.Porcelain(), testkit.Porcelain("GH-1", "/code/repo.GH-1"))
 	fx.opens("GH-1", "ws:GH-1", "pane:1")
 	fx.f.Script(
-		"herdr agent prompt "+testkit.AgentOf("GH-1")+" "+skillPrompt("judge", "GH-1", nil, runplan.ShipFlow{}, false),
+		"herdr agent prompt "+testkit.AgentOf(
+			"GH-1",
+		)+" "+skillPrompt(
+			edition.Default,
+			"judge",
+			"GH-1",
+			nil,
+			runplan.ShipFlow{},
+			false,
+		),
 		"{}",
 	)
 	fx.f.Script(testkit.WsList, unopened, listing("GH-1", "unknown"))
@@ -3677,7 +3714,7 @@ func TestResumeAtSteering(t *testing.T) {
 		t.Errorf("a plan resumes at %q", got)
 	}
 
-	p := steered(skillPrompt("ship", "GH-1", nil, runplan.ShipFlow{}, true), "resume at pr")
+	p := steered(skillPrompt(edition.Default, "ship", "GH-1", nil, runplan.ShipFlow{}, true), "resume at pr")
 	if want := "/f10:ship GH-1 resume at pr && " + finishClause + " --driven"; p != want {
 		t.Errorf("steered = %q, want %q", p, want)
 	}
@@ -3687,7 +3724,7 @@ func TestResumeAtSteering(t *testing.T) {
 // owed in that pane; no other prompt carries it.
 func TestSkillPromptNamesDriveFinish(t *testing.T) {
 	if p := skillPrompt(
-		"ship",
+		edition.Default, "ship",
 		"GH-1",
 		nil,
 		runplan.ShipFlow{},
@@ -3698,7 +3735,7 @@ func TestSkillPromptNamesDriveFinish(t *testing.T) {
 
 	for _, skill := range []string{"plan", "judge", "catchup"} {
 		if p := skillPrompt(
-			skill,
+			edition.Default, skill,
 			"GH-1",
 			nil,
 			runplan.ShipFlow{},
@@ -3777,7 +3814,10 @@ func TestDriveParksAShipOnItsBasesCode(t *testing.T) {
 	fx.expects("GH-1", "ship")
 	fx.expects("GH-2", "ship")
 	fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-2")+" "+
-		steered(skillPrompt("ship", "GH-2", nil, runplan.ShipFlow{}, false), "resume at implement"), "{}")
+		steered(
+			skillPrompt(edition.Default, "ship", "GH-2", nil, runplan.ShipFlow{}, false),
+			"resume at implement",
+		), "{}")
 	// the head the park read, then the commit that releases it
 	fx.f.Script("git rev-parse -q --verify refs/heads/GH-1", "a1", "a2")
 	fx.f.Script("git rev-parse -q --verify MERGE_HEAD", "")
@@ -3834,7 +3874,7 @@ func TestDriveParksAShipOnItsBaseUntilOriginHasIt(t *testing.T) {
 	fx.expects("GH-1", "ship")
 	fx.expects("GH-2", "ship")
 	fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-2")+" "+
-		steered(skillPrompt("ship", "GH-2", nil, runplan.ShipFlow{}, false), "resume at pr"), "{}")
+		steered(skillPrompt(edition.Default, "ship", "GH-2", nil, runplan.ShipFlow{}, false), "resume at pr"), "{}")
 	fx.f.Script("git rev-parse -q --verify refs/remotes/origin/GH-1", "")
 	fx.f.Script("git rev-parse -q --verify MERGE_HEAD", "")
 	fx.f.Script("git status --porcelain", "")
@@ -3926,7 +3966,7 @@ func TestDriveResendsAnOriginWaitTheBasePushedFirst(t *testing.T) {
 	fx.expects("GH-1", "ship")
 	fx.expects("GH-2", "ship")
 	fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-2")+" "+
-		steered(skillPrompt("ship", "GH-2", nil, runplan.ShipFlow{}, false), "resume at pr"), "{}")
+		steered(skillPrompt(edition.Default, "ship", "GH-2", nil, runplan.ShipFlow{}, false), "resume at pr"), "{}")
 	fx.f.Script("git rev-parse -q --verify MERGE_HEAD", "")
 	fx.f.Script("git status --porcelain", "")
 
@@ -4041,7 +4081,10 @@ func TestDriveResendsAShipWhoseBaseCommittedFirst(t *testing.T) {
 	fx.expects("GH-1", "ship")
 	fx.expects("GH-2", "ship")
 	fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-2")+" "+
-		steered(skillPrompt("ship", "GH-2", nil, runplan.ShipFlow{}, false), "resume at implement"), "{}")
+		steered(
+			skillPrompt(edition.Default, "ship", "GH-2", nil, runplan.ShipFlow{}, false),
+			"resume at implement",
+		), "{}")
 	fx.f.Script("git rev-parse -q --verify refs/heads/GH-1", "a1")
 	fx.f.Script("git rev-parse -q --verify MERGE_HEAD", "")
 	fx.f.Script("git status --porcelain", "")
@@ -4101,7 +4144,16 @@ func TestDriveHaltsAShipWaitingOnABaseOutsideIt(t *testing.T) {
 	fx.f.Script(testkit.Worktrees, testkit.Porcelain(), testkit.Porcelain("GH-2", "/code/repo.GH-2"))
 	fx.opens("GH-2", "ws:GH-2", "pane:1")
 	fx.f.Script(
-		"herdr agent prompt "+testkit.AgentOf("GH-2")+" "+skillPrompt("ship", "GH-2", nil, runplan.ShipFlow{}, false),
+		"herdr agent prompt "+testkit.AgentOf(
+			"GH-2",
+		)+" "+skillPrompt(
+			edition.Default,
+			"ship",
+			"GH-2",
+			nil,
+			runplan.ShipFlow{},
+			false,
+		),
 		"{}",
 	)
 	fx.f.Script(testkit.WsList, unopened, listing("GH-2", "idle"), listing("GH-2", "working"), listing("GH-2", "idle"))

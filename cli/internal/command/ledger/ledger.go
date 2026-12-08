@@ -11,6 +11,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/textx"
@@ -23,7 +24,7 @@ import (
 func Command() *cli.Command {
 	return &cli.Command{
 		Name:  "ledger",
-		Usage: "read the local record of what f10 runs did",
+		Usage: "read the local record of what " + edition.CLI() + " runs did",
 		Commands: []*cli.Command{
 			{
 				Name:  "dump",

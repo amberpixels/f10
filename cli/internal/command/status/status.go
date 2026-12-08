@@ -15,6 +15,7 @@ import (
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/apiclient"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/statusview"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -25,7 +26,7 @@ import (
 func Command() *cli.Command {
 	return &cli.Command{
 		Name:      "status",
-		Usage:     "where this session's f10 run is, what it started, a task's run in its own worktree, or every live run in this repo",
+		Usage:     "where this session's " + edition.CLI() + " run is, what it started, a task's run in its own worktree, or every live run in this repo",
 		ArgsUsage: "[task-id]",
 		Flags: []cli.Flag{
 			&cli.BoolFlag{
@@ -54,7 +55,10 @@ func runStatus(ctx context.Context, cmd *cli.Command) error {
 
 	// one-release alias: f10 status --drives
 	if cmd.Bool("drives") {
-		fmt.Fprintln(cmd.ErrWriter, drivectl.Renamed("f10 status --drives", "f10 status --batches"))
+		fmt.Fprintln(
+			cmd.ErrWriter,
+			drivectl.Renamed(edition.CLI()+" status --drives", edition.CLI()+" status --batches"),
+		)
 	}
 
 	if cmd.Bool("batches") || cmd.Bool("drives") {

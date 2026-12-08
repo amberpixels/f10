@@ -221,6 +221,9 @@ type DriveSpec struct {
 	Root   string
 	Env    []string
 	Resume int
+	// Edition is the caller's, which a new batch records; a resumed batch
+	// keeps the one its record holds
+	Edition string
 }
 
 // ErrStopping is a drive refused because a stop drains the daemon.

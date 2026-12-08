@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
@@ -42,7 +43,7 @@ func (c Closed) Note() string {
 
 // clause tells the agent the task is closed, what shipped it, and the
 // likely reasons it was started anyway, for the user to pick from.
-func (c Closed) clause() string {
+func (c Closed) clause(ed edition.Edition) string {
 	var p strings.Builder
 
 	fmt.Fprintf(&p, " %s is closed.", c.ID)
@@ -67,20 +68,20 @@ func (c Closed) clause() string {
 	p.WriteString(" Say so, and ask which the user meant:")
 
 	if len(c.Typos) > 0 {
-		fmt.Fprintf(&p, " a typo for %s, which `f10 start <id>` runs instead;", textx.JoinOr(c.Typos))
+		fmt.Fprintf(&p, " a typo for %s, which `"+ed.CLI()+" start <id>` runs instead;", textx.JoinOr(c.Typos))
 	}
 
 	p.WriteString(" a small fix on top of the shipped work, as a follow-up PR from this branch;" +
-		" or a follow-up task to capture with `/f10:capture`, because a closed task is never reopened.")
+		" or a follow-up task to capture with `" + ed.Skill("capture") + "`, because a closed task is never reopened.")
 
 	return p.String()
 }
 
 // closedClauses is every closed task's clause, in order.
-func closedClauses(closed []Closed) string {
+func closedClauses(ed edition.Edition, closed []Closed) string {
 	var p strings.Builder
 	for _, c := range closed {
-		p.WriteString(c.clause())
+		p.WriteString(c.clause(ed))
 	}
 
 	return p.String()

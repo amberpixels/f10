@@ -9,6 +9,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/flow"
 )
@@ -156,6 +157,6 @@ func RecordedPace(ctx context.Context, main, branch string) (string, error) {
 func PaceFlag() cli.Flag {
 	return &cli.StringFlag{
 		Name:  "pace",
-		Usage: "run at the pace `NAME` (slow, medium, fast, ultra or one the paces declare); f10 config lists them",
+		Usage: "run at the pace `NAME` (slow, medium, fast, ultra or one the paces declare); " + edition.CLI() + " config lists them",
 	}
 }

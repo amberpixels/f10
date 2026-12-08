@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/trace"
@@ -24,6 +25,10 @@ type Facts struct {
 	Activity *forge.Activity
 	Earlier  map[string][]forge.PR
 	Tips     []Tip
+
+	// Edition names the skills and the CLI in each row's next command: the
+	// caller's, which a board built in the daemon cannot take from its own
+	Edition edition.Edition `json:"-"`
 }
 
 // A Person joins the identities one person has across the sources: the

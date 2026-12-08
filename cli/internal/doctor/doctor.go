@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/layout"
@@ -101,8 +102,9 @@ func Failed(results []Result) bool {
 	return false
 }
 
-// pluginName is the plugin's name in every `<name>@<marketplace>` key.
-const pluginName = "f10"
+// pluginName is the plugin's name in every `<name>@<marketplace>` key: the
+// edition's, since an edition's install has no plugin named f10.
+func pluginName() string { return edition.Process().Name() }
 
 // An install is the plugin's entry in installed_plugins.json.
 type install struct {
@@ -118,7 +120,7 @@ type install struct {
 // install it names the marketplace f10 publishes from.
 func (in *install) id() string {
 	if in == nil || in.Key == "" {
-		return pluginName + "@amberpixels"
+		return pluginName() + "@amberpixels"
 	}
 
 	return in.Key
@@ -148,7 +150,7 @@ func readInstall(env *Env) (*install, string) {
 	// sorted, so two marketplaces carrying f10 always resolve the same way
 	for _, key := range slices.Sorted(maps.Keys(file.Plugins)) {
 		entries := file.Plugins[key]
-		if name, _, _ := strings.Cut(key, "@"); name != pluginName {
+		if name, _, _ := strings.Cut(key, "@"); name != pluginName() {
 			continue
 		}
 
@@ -166,7 +168,7 @@ func readInstall(env *Env) (*install, string) {
 	}
 
 	if found == nil {
-		return nil, "f10 is not in " + path
+		return nil, edition.CLI() + " is not in " + path
 	}
 
 	return found, ""

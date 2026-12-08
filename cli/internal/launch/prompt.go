@@ -9,6 +9,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/textx"
 )
@@ -42,23 +43,29 @@ func promptClear(ctx context.Context, agent agentctl.Backend, name, text string)
 // or a picked-up PR, which is never shipped unread. A task run through its
 // flow is prompted by its drive, one skill at a time.
 func Prompt(
-	mode, id string, dep *Dependency, plan string, pick *hostops.Pickup, note string, closed ...Closed,
+	ed edition.Edition,
+	mode, id string,
+	dep *Dependency,
+	plan string,
+	pick *hostops.Pickup,
+	note string,
+	closed ...Closed,
 ) string {
 	switch {
 	case pick != nil && mode == ModePlan:
-		return Driven(fmt.Sprintf("/f10:plan %s continue PR %s: its diff is the starting point", id, pick.URL))
+		return Driven(fmt.Sprintf(ed.Skill("plan")+" %s continue PR %s: its diff is the starting point", id, pick.URL))
 	case pick != nil:
-		return pickupPrompt(id, plan, pick, note)
+		return pickupPrompt(ed, id, plan, pick, note)
 	}
 
-	return discussPrompt(id, dep, plan, note, closed)
+	return discussPrompt(ed, id, dep, plan, note, closed)
 }
 
 // discussPrompt fetches the task and stops. It carries no driven marker:
 // the user talks to this agent in its pane, and its questions belong there.
 // `f10 task read` brings comments and images, so the prompt names neither.
-func discussPrompt(id string, dep *Dependency, plan, note string, closed []Closed) string {
-	p := fmt.Sprintf("Run `f10 task read %s` and summarise what it asks in a few lines.", id)
+func discussPrompt(ed edition.Edition, id string, dep *Dependency, plan, note string, closed []Closed) string {
+	p := fmt.Sprintf("Run `"+ed.CLI()+" task read %s` and summarise what it asks in a few lines.", id)
 
 	if plan != "" {
 		p += " A plan for it is saved at " + plan + "; read it too."
@@ -68,7 +75,7 @@ func discussPrompt(id string, dep *Dependency, plan, note string, closed []Close
 		p += " For context: " + DependencyClause(id, dep) + "."
 	}
 
-	return p + closedClauses(closed) + noteClause(note) + waitClause
+	return p + closedClauses(ed, closed) + noteClause(note) + waitClause
 }
 
 const waitClause = " Then stop and wait."
@@ -96,10 +103,10 @@ type Discussion struct {
 // DiscussionPrompt reads every task, shows how they relate and what the
 // drive would propose, then waits. Its outcome is a start command, whose
 // first group continues in this worktree.
-func DiscussionPrompt(d Discussion, note string) string {
+func DiscussionPrompt(ed edition.Edition, d Discussion, note string) string {
 	reads := make([]string, len(d.Tasks))
 	for i, id := range d.Tasks {
-		reads[i] = "`f10 task read " + id + "`"
+		reads[i] = "`" + ed.CLI() + " task read " + id + "`"
 	}
 
 	var p strings.Builder
@@ -107,7 +114,7 @@ func DiscussionPrompt(d Discussion, note string) string {
 	p.WriteString("Run " + textx.JoinAnd(reads) + " and summarise what each asks in a few lines.")
 
 	for _, id := range d.Parents {
-		fmt.Fprintf(&p, " Run `f10 task children %s --plain` and show its subtask tree as printed: "+
+		fmt.Fprintf(&p, " Run `"+ed.CLI()+" task children %s --plain` and show its subtask tree as printed: "+
 			"each row marks what it waits on, a draft and a finished subtask.", id)
 	}
 
@@ -115,16 +122,18 @@ func DiscussionPrompt(d Discussion, note string) string {
 		p.WriteString(" Show how the tasks depend on each other, from their After: lines.")
 	}
 
-	p.WriteString(closedClauses(d.Closed))
+	p.WriteString(closedClauses(ed, d.Closed))
 
 	// a start leaves a closed task out, so its proposal covers the open ones
 	if open := d.open(); len(open) > 0 {
-		fmt.Fprintf(&p, " Then run `/f10:start %s --propose`, which reads the tasks against the code, "+
+		fmt.Fprintf(&p, " Then run `"+ed.Skill("start")+" %s --propose`, which reads the tasks against the code, "+
 			"and show its proposal as a starting point for how they ship: one PR, bundles, or some alone.",
 			strings.Join(open, " "))
 
-		p.WriteString(" The discussion ends in a start command, such as `/f10:start A+B C`: run it in this pane " +
-			"only when the user says so, and its first group continues in this worktree.")
+		p.WriteString(
+			" The discussion ends in a start command, such as `" + ed.Skill("start") + " A+B C`: run it in this pane " +
+				"only when the user says so, and its first group continues in this worktree.",
+		)
 	}
 
 	return p.String() + noteClause(note) + " Then stop and wait."
@@ -145,15 +154,20 @@ func (d Discussion) open() []string {
 
 // pickupPrompt is discussPrompt for a picked-up PR: the task, the PR's
 // state and its diff summarised, then the agent waits in its own pane.
-func pickupPrompt(id, plan string, pick *hostops.Pickup, note string) string {
+func pickupPrompt(ed edition.Edition, id, plan string, pick *hostops.Pickup, note string) string {
 	standing := "the PR's state (reviews, checks, open threads)"
 	if pick.Landed() {
 		standing = "that the PR is " + pick.State
 	}
 
-	p := fmt.Sprintf("Run `f10 task read %s`, `%s` and `%s`, and summarise in a few lines what the task asks, "+
-		"%s and what its diff does, opening any image the PR links.",
-		id, pick.View, pick.Diff, standing)
+	p := fmt.Sprintf(
+		"Run `"+ed.CLI()+" task read %s`, `"+ed.CLI()+" %s` and `"+ed.CLI()+" %s`, and summarise in a few lines what the task asks, "+
+			"%s and what its diff does, opening any image the PR links.",
+		id,
+		pick.View,
+		pick.Diff,
+		standing,
+	)
 
 	if plan != "" {
 		p += " A plan for it is saved at " + plan + "; read it too."

@@ -7,6 +7,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/mdline"
 	"github.com/amberpixels/f10/cli/internal/projects"
@@ -52,7 +53,10 @@ func RenderHuman(w io.Writer, v *View, limit int) {
 		// a derived prefix holds only until something declares one, and the
 		// plan files it has already named will not follow a change
 		if v.IDPrefixDerived {
-			header = append(header, headerLine{"", v.IDPrefixOrigin.String() + " - `f10 init` declares it", faint})
+			header = append(
+				header,
+				headerLine{"", v.IDPrefixOrigin.String() + " - `" + edition.CLI() + " init` declares it", faint},
+			)
 		}
 	}
 

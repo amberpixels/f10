@@ -370,6 +370,39 @@ func TestRenderParity(t *testing.T) {
 	if got := render(&r); got != " 󱊴" {
 		t.Errorf("a session with a project record renders %q, want the marker alone", got)
 	}
+
+	// another edition's plugin shows its name in place of the keycap
+	plugin := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(plugin, "bin"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.MkdirAll(filepath.Join(plugin, ".claude-plugin"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	manifest := `{"name": "acme", "author": {"name": "Someone"}}`
+	if err := os.WriteFile(
+		filepath.Join(plugin, ".claude-plugin", "plugin.json"),
+		[]byte(manifest),
+		0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	src, err := os.ReadFile(script)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	script = filepath.Join(plugin, "bin", "f10-state.sh")
+	if err := os.WriteFile(script, src, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := render(&r); got != " acme" {
+		t.Errorf("an acme plugin renders %q, want its name", got)
+	}
 }
 
 func TestSetRejectsTypos(t *testing.T) {

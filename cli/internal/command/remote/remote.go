@@ -20,6 +20,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
 	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/remote"
 )
 
@@ -110,8 +111,10 @@ func runOn(ctx context.Context, cmd *cli.Command) error {
 
 	if s := service(); s.Supported() {
 		if _, installed := s.InstalledProgram(); !installed {
-			fmt.Fprintln(cmd.Writer,
-				"the daemon stops at logout and does not start after a reboot: f10 remote install keeps it up")
+			fmt.Fprintln(
+				cmd.Writer,
+				"the daemon stops at logout and does not start after a reboot: "+edition.CLI()+" remote install keeps it up",
+			)
 		}
 	}
 
@@ -144,7 +147,10 @@ func runOff(ctx context.Context, cmd *cli.Command) error {
 		fmt.Fprintf(cmd.Writer,
 			"tailnet listener off; the daemon did not answer, and closes it within a minute: %v\n", err)
 	case st.Remote.Addr != "":
-		return fmt.Errorf("the setting is off, but the daemon still listens on %s: f10 daemon logs", st.Remote.Addr)
+		return fmt.Errorf(
+			"the setting is off, but the daemon still listens on %s: "+edition.CLI()+" daemon logs",
+			st.Remote.Addr,
+		)
 	default:
 		fmt.Fprintln(cmd.Writer, "tailnet listener off")
 	}
@@ -180,7 +186,7 @@ func writeListener(ctx context.Context, w io.Writer, run string, c remote.Config
 func runTokenAdd(_ context.Context, cmd *cli.Command) error {
 	name := cmd.Args().First()
 	if name == "" {
-		return errors.New("usage: f10 remote token add <name> --scope <scopes>")
+		return errors.New("usage: " + edition.CLI() + " remote token add <name> --scope <scopes>")
 	}
 
 	scopes, err := remote.ParseScopes(cmd.StringSlice("scope"))
@@ -199,7 +205,7 @@ func runTokenAdd(_ context.Context, cmd *cli.Command) error {
 	}
 
 	fmt.Fprintln(cmd.Writer, secret)
-	fmt.Fprintf(cmd.ErrWriter, "token %s (%s): shown only this once; f10 keeps only its hash\n",
+	fmt.Fprintf(cmd.ErrWriter, "token %s (%s): shown only this once; "+edition.CLI()+" keeps only its hash\n",
 		name, joinScopes(scopes))
 
 	return nil
@@ -217,7 +223,7 @@ func runTokenList(_ context.Context, cmd *cli.Command) error {
 	}
 
 	if len(list) == 0 {
-		fmt.Fprintln(cmd.Writer, "no device tokens: f10 remote token add <name> --scope ...")
+		fmt.Fprintln(cmd.Writer, "no device tokens: "+edition.CLI()+" remote token add <name> --scope ...")
 
 		return nil
 	}
@@ -238,7 +244,7 @@ func runTokenList(_ context.Context, cmd *cli.Command) error {
 func runTokenRevoke(_ context.Context, cmd *cli.Command) error {
 	name := cmd.Args().First()
 	if name == "" {
-		return errors.New("usage: f10 remote token revoke <name>")
+		return errors.New("usage: " + edition.CLI() + " remote token revoke <name>")
 	}
 
 	store, err := tokens()
@@ -274,7 +280,7 @@ func runInstall(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if c, err := remote.ReadConfig(dir); err == nil && !c.Enabled {
-		fmt.Fprintln(cmd.Writer, "the tailnet listener is off: f10 remote on")
+		fmt.Fprintln(cmd.Writer, "the tailnet listener is off: "+edition.CLI()+" remote on")
 	}
 
 	return nil
@@ -294,8 +300,10 @@ func runUninstall(ctx context.Context, cmd *cli.Command) error {
 		return nil
 	}
 
-	fmt.Fprintln(cmd.Writer,
-		"service removed: the daemon stopped each batch at its next tick; f10 resume <task-id> goes on with one")
+	fmt.Fprintln(
+		cmd.Writer,
+		"service removed: the daemon stopped each batch at its next tick; "+edition.CLI()+" resume <task-id> goes on with one",
+	)
 
 	return nil
 }
@@ -327,6 +335,7 @@ func service() *remote.Service {
 		Home:    home,
 		UID:     os.Getuid(),
 		Program: program(),
+		Edition: edition.Process().Name(),
 		Env:     env,
 		Log:     daemon.LogPath(daemon.RunDir()),
 		Run:     runQuiet,
@@ -338,7 +347,7 @@ func service() *remote.Service {
 // binary. A shim under a versioned plugin directory stays on that release
 // after an upgrade, which doctor flags.
 func program() string {
-	if p, err := exec.LookPath("f10"); err == nil {
+	if p, err := exec.LookPath(edition.Process().CLI()); err == nil {
 		if abs, err := filepath.Abs(p); err == nil {
 			return abs
 		}

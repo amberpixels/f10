@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/agenthost"
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // driveEnvPrefixes and driveEnvKeys are the environment a drive passes to
@@ -23,6 +24,11 @@ func DriveEnv(environ, extra []string) []string {
 	for _, kv := range environ {
 		key, _, ok := strings.Cut(kv, "=")
 		if !ok {
+			continue
+		}
+
+		// each batch types its own edition's prefix, never the daemon's
+		if key == edition.Env {
 			continue
 		}
 

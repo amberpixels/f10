@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"text/template"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // ServiceLabel names the launchd agent; ServiceUnit the systemd user unit.
@@ -33,7 +35,10 @@ type Service struct {
 	GOOS    string
 	Home    string
 	UID     int
-	Program string   // the f10 the service runs
+	Program string // the f10 the service runs
+	// Edition is passed as --edition: the fallback for a remote or MCP call
+	// that names none in its header, since no shim starts the service
+	Edition string
 	Env     []string // KEY=VALUE pairs it carries
 	Log     string   // where its output goes
 	// Run runs launchctl or systemctl.
@@ -79,7 +84,7 @@ func (s *Service) Render() (string, error) {
 	var b strings.Builder
 
 	err := tmpl.Execute(&b, map[string]any{
-		"Label": ServiceLabel, "Program": s.Program, "Env": env, "Log": s.Log,
+		"Label": ServiceLabel, "Program": s.Program, "Edition": edition.Of(s.Edition).Name(), "Env": env, "Log": s.Log,
 	})
 
 	return b.String(), err
@@ -233,6 +238,8 @@ var plistTmpl = template.Must(template.New("plist").Funcs(template.FuncMap{"x": 
 	<key>ProgramArguments</key>
 	<array>
 		<string>{{x .Program}}</string>
+		<string>--edition</string>
+		<string>{{x .Edition}}</string>
 		<string>daemon</string>
 		<string>--service</string>
 	</array>
@@ -262,7 +269,7 @@ var unitTmpl = template.Must(template.New("unit").Funcs(template.FuncMap{"q": sy
 Description=f10 daemon: batches, watches and the control-plane API
 
 [Service]
-ExecStart="{{q .Program}}" daemon --service
+ExecStart="{{q .Program}}" --edition "{{q .Edition}}" daemon --service
 {{- range .Env}}
 Environment="{{q .Key}}={{q .Value}}"
 {{- end}}

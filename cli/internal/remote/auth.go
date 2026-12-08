@@ -9,6 +9,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // Auth refuses every remote call that does not carry a valid token with the
@@ -42,8 +43,12 @@ func Auth(store *Store, next http.Handler) http.Handler {
 func authenticate(store *Store, r *http.Request) (Token, error) {
 	secret, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !ok || strings.TrimSpace(secret) == "" {
-		return Token{}, connect.NewError(connect.CodeUnauthenticated,
-			errors.New("a remote call needs a device token: f10 remote token add <name> --scope <scopes>"))
+		return Token{}, connect.NewError(
+			connect.CodeUnauthenticated,
+			errors.New(
+				"a remote call needs a device token: "+edition.CLI()+" remote token add <name> --scope <scopes>",
+			),
+		)
 	}
 
 	tok, ok := store.Verify(strings.TrimSpace(secret))
