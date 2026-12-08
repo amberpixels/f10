@@ -1,0 +1,173 @@
+// Package taskstatus writes the status moments f10 causes onto a project's
+// tracker. GitHub takes its issue statuses, and a host without them takes
+// open or closed. A driver takes the words tracker.status declares.
+package taskstatus
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/tasksource"
+)
+
+// A Moment is a point in a task's life that f10 causes. facts.StatusMoments
+// lists the moments tracker.status may map.
+type Moment string
+
+const (
+	Started  Moment = "started"  // f10 start opened its worktree
+	Shipped  Moment = "shipped"  // f10 pr create opened its PR
+	Finished Moment = "finished" // f10 finish landed it
+	Dropped  Moment = "dropped"  // f10 finish --drop closed it with nothing landed
+	Reopened Moment = "reopened" // its PR closed unmerged, which no command applies yet
+)
+
+// nativeDefaults are the GitHub statuses a moment takes when tracker.status
+// names no word for it.
+var nativeDefaults = map[Moment]string{
+	Started:  "In progress",
+	Shipped:  "In review",
+	Finished: "Done",
+	Dropped:  "Not planned",
+	Reopened: "In progress",
+}
+
+// A Mover resolves moments to words and writes them through the tracker's
+// Update, so a driver, a files tracker and the host take one path.
+type Mover struct {
+	t    *target.Target
+	host *hostops.Host // set when the host's issues are the tracker
+	// write is the tracker's Update with a status, which a test swaps
+	write func(context.Context, ref.Ref, string) error
+}
+
+// For is the mover of t's tracker. One where nothing takes a write (off, no
+// driver and not the host's issues, a checkout with no origin) moves nothing.
+func For(t *target.Target) Mover {
+	m := Mover{t: t}
+
+	switch {
+	case t.Effective == nil || t.Effective.TrackerStatusOff:
+		return m
+	case t.Driver() != nil || t.Files():
+	case t.HostCloses() && !t.Probes.LocalOnly():
+		h, err := hostops.HostOf(t)
+		if err != nil {
+			return m
+		}
+
+		m.host = &h
+	default:
+		return m
+	}
+
+	m.write = func(ctx context.Context, task ref.Ref, word string) error {
+		return tasksource.TasksFor(t).Update(ctx, io.Discard, task, hostops.Props{Status: word})
+	}
+
+	return m
+}
+
+// Enabled reports a tracker f10 writes statuses on.
+func (m Mover) Enabled() bool { return m.write != nil }
+
+// Word is the status the moment writes, "" for none. The declared word
+// comes first, and reopened falls back to started's. On the host, GitHub's
+// own statuses follow. Without them finished is `closed`, since such an
+// issue is only open or closed.
+func (m Mover) Word(ctx context.Context, moment Moment) string {
+	if !m.Enabled() {
+		return ""
+	}
+
+	declared := m.t.Effective.TrackerStatus
+	if w := declared[string(moment)]; w != "" {
+		return w
+	}
+
+	if moment == Reopened && declared[string(Started)] != "" {
+		return declared[string(Started)]
+	}
+
+	if m.host == nil {
+		return ""
+	}
+
+	if m.host.HasStatuses(ctx) {
+		return nativeDefaults[moment]
+	}
+
+	if moment == Finished {
+		return "closed"
+	}
+
+	return ""
+}
+
+// Move writes the moment's word on task. It reports false when there is none.
+func (m Mover) Move(ctx context.Context, task ref.Ref, moment Moment) (bool, error) {
+	word := m.Word(ctx, moment)
+	if word == "" {
+		return false, nil
+	}
+
+	return true, m.write(ctx, task, word)
+}
+
+// ShippedWord is shipped's word as pr create writes it, "" to skip it.
+// report_back: off skips it. On the host's issues, a word that would close
+// the issue is skipped too, because the merge's closing keyword closes it.
+func (m Mover) ShippedWord(ctx context.Context) string {
+	if !m.Enabled() || !m.t.Effective.ReportBack {
+		return ""
+	}
+
+	word := m.Word(ctx, Shipped)
+	if word != "" && m.host != nil && m.closes(ctx, word) {
+		return ""
+	}
+
+	return word
+}
+
+// MoveShipped moves every member of task to its shipped status, and turns
+// each failure into a note.
+func (m Mover) MoveShipped(ctx context.Context, task ref.Ref) []string {
+	return m.writeAll(ctx, task, Shipped, m.ShippedWord(ctx))
+}
+
+// writeAll writes word on every member of task. The status trails work that
+// already happened, so a failure is a note, never an error.
+func (m Mover) writeAll(ctx context.Context, task ref.Ref, moment Moment, word string) []string {
+	if word == "" {
+		return nil
+	}
+
+	var notes []string
+
+	for _, member := range task.MemberRefs() {
+		if err := m.write(ctx, member, word); err != nil {
+			notes = append(notes, fmt.Sprintf("%s was not moved to its %s status: %v", member.ID, moment, err))
+		}
+	}
+
+	return notes
+}
+
+// closes reports a host word that closes the issue: closed or done, as
+// Update reads them, or an issue status whose category is closed.
+func (m Mover) closes(ctx context.Context, word string) bool {
+	switch strings.ToLower(strings.TrimSpace(word)) {
+	case "closed", "close", "done":
+		return true
+	}
+
+	s, err := m.host.Status(ctx, word)
+
+	return err == nil && s.Closed
+}

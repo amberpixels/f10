@@ -20,7 +20,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
-	"github.com/amberpixels/f10/cli/internal/tasksource"
+	"github.com/amberpixels/f10/cli/internal/taskstatus"
 	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 	"github.com/amberpixels/f10/cli/internal/worktree"
@@ -57,8 +57,8 @@ type StartInput struct {
 	// Closed is the discussed tasks the tracker already closed, each with
 	// what shipped it
 	Closed []launch.Closed
-	// Started moves a task to tracker.status's started word; nil when none
-	// is declared, or for a PR picked up, whose task someone else started
+	// Started moves a task to its started status. It is nil when the tracker
+	// takes no status, or for a PR picked up, whose task someone else started
 	Started func(ctx context.Context, task ref.Ref) error
 	// Landed reads the landed request a branch name was the head of. Nil
 	// skips the check.
@@ -155,16 +155,18 @@ func Launch(ctx context.Context, in StartInput) (Launched, error) {
 	return l, nil
 }
 
-// StartedMove moves a task to tracker.status's started word, or is nil when
-// none is declared.
+// StartedMove moves a task to its started status, or is nil when its
+// tracker takes no status write.
 func StartedMove(t *target.Target) func(context.Context, ref.Ref) error {
-	word := t.Effective.TrackerStatus["started"]
-	if word == "" {
+	m := taskstatus.For(t)
+	if !m.Enabled() {
 		return nil
 	}
 
 	return func(ctx context.Context, task ref.Ref) error {
-		return tasksource.TasksFor(t).Update(ctx, io.Discard, task, hostops.Props{Status: word})
+		_, err := m.Move(ctx, task, taskstatus.Started)
+
+		return err
 	}
 }
 

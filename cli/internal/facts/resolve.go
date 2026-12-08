@@ -241,11 +241,19 @@ func (e *Effective) resolveTracker(
 		})
 	}
 
-	if fm.Tracker.Status != nil {
-		e.TrackerStatus = fm.Tracker.Status
+	switch {
+	case fm.Tracker.Status.Off:
+		e.TrackerStatusOff = true
 		e.Facts = append(e.Facts, Fact{
 			Key:    "tracker.status",
-			Value:  mapShown(fm.Tracker.Status),
+			Value:  "off",
+			Origin: DeclaredFrontmatter(fm.origin["tracker"]),
+		})
+	case fm.Tracker.Status.Words != nil:
+		e.TrackerStatus = fm.Tracker.Status.Words
+		e.Facts = append(e.Facts, Fact{
+			Key:    "tracker.status",
+			Value:  mapShown(fm.Tracker.Status.Words),
 			Origin: DeclaredFrontmatter(fm.origin["tracker"]),
 		})
 	}
@@ -279,7 +287,8 @@ func (e *Effective) resolveFiles(fm *layered, lay *layout.Layout) {
 		e.Facts = append(e.Facts, Fact{Key: "tracker.dir", Value: e.TasksDir, Origin: OriginOf(OriginDefault)})
 	}
 
-	if e.TrackerStatus["finished"] == "" {
+	// off leaves every status to the project's own process, closing included
+	if e.TrackerStatus["finished"] == "" && !e.TrackerStatusOff {
 		e.TrackerStatus = maps.Clone(e.TrackerStatus)
 		if e.TrackerStatus == nil {
 			e.TrackerStatus = map[string]string{}

@@ -48,6 +48,10 @@ func Command() *cli.Command {
 				Usage: "drop the branch of a task closed on the tracker that was never pushed, landing nothing",
 			},
 			&cli.BoolFlag{
+				Name:  "drop",
+				Usage: "close a task whose branch adds nothing and never landed as dropped (Not planned on GitHub)",
+			},
+			&cli.BoolFlag{
 				Name:  "close-parent",
 				Usage: "when the task is its parent's last open subtask, close the parent too",
 			},
@@ -114,6 +118,7 @@ func runFinish(ctx context.Context, cmd *cli.Command) error {
 		Yes:          cmd.Bool("yes"),
 		Close:        cmd.String("close"),
 		Discard:      cmd.Bool("discard"),
+		Drop:         cmd.Bool("drop"),
 		Parent:       parent,
 		Caller:       caller,
 	}))

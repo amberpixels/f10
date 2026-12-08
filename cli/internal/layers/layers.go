@@ -119,6 +119,8 @@ var Table = []Rule{
 	// commands and the API share
 	{Prefix: "internal/board", Rank: 3},
 	{Prefix: "internal/taskwrite", Rank: 3},
+	// the status moments f10 writes onto a tracker, through tasksource
+	{Prefix: "internal/taskstatus", Rank: 3},
 
 	// finish, start (which sweeps finished tasks), then the drive over both;
 	// each command sits just above the core it parses flags for

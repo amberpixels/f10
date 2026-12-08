@@ -12,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/branchmeta/branchmetatest"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/seam"
@@ -63,7 +64,10 @@ func NewFakes(t *testing.T) *Fakes {
 	// no branch is linked to a task, origin has no task branch, and finish
 	// measures an empty branch (so records no size), until a test says so
 	// a PR's head has no checks until a test says so
-	f.Defaults = map[string]string{GhChecks: NoChecks}
+	f.Defaults = map[string]string{GhChecks: NoChecks, GhStatuses: NoStatuses}
+	// statuses read by an earlier test stay out of this one
+	hostops.ForgetStatuses()
+	t.Cleanup(hostops.ForgetStatuses)
 	f.Absent = []string{
 		"git for-each-ref --format=%(refname) refs/remotes/origin/", "git diff --numstat ",
 		"git rev-list --ancestry-path --merges",

@@ -67,17 +67,42 @@ type TrackerDecl struct {
 	Kind     string            `yaml:"kind,omitempty"`
 	ID       string            `yaml:"id,omitempty"`
 	Priority map[string]Labels `yaml:"priority,omitempty"`
-	Status   map[string]string `yaml:"status,omitempty"`
+	Status   StatusDecl        `yaml:"status,omitempty"`
 	Title    string            `yaml:"title,omitempty"`
 	Dir      string            `yaml:"dir,omitempty"` // a files tracker's task directory, relative to the main checkout
 }
 
 func (t TrackerDecl) empty() bool {
-	return t.Kind == "" && t.ID == "" && t.Priority == nil && t.Status == nil && t.Title == "" && t.Dir == ""
+	return t.Kind == "" && t.ID == "" && t.Priority == nil && t.Status.IsZero() && t.Title == "" && t.Dir == ""
 }
 
 // StatusMoments are the moments tracker.status may name.
-var StatusMoments = []string{"started", "shipped", "finished"}
+var StatusMoments = []string{"started", "shipped", "finished", "dropped", "reopened"}
+
+// StatusDecl is tracker.status: each moment's word on the tracker, or the
+// scalar `off`, which hands every status write to the project's own process.
+type StatusDecl struct {
+	Off   bool
+	Words map[string]string
+}
+
+// IsZero reports nothing declared, for omitempty and the layer merge.
+func (s StatusDecl) IsZero() bool { return !s.Off && s.Words == nil }
+
+// UnmarshalYAML accepts `off` or a mapping of moments to words.
+func (s *StatusDecl) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind == yaml.MappingNode {
+		return node.Decode(&s.Words)
+	}
+
+	if node.Kind == yaml.ScalarNode && strings.TrimSpace(node.Value) == "off" {
+		s.Off = true
+
+		return nil
+	}
+
+	return fmt.Errorf("line %d: tracker.status is `off` or a mapping of moments to words", node.Line)
+}
 
 // Labels is a list of label names, written as a YAML list or as one string.
 type Labels []string
@@ -469,14 +494,14 @@ func (d Declared) check() []string {
 		bad = append(bad, checkFlow(name, d.Flows[name], false, steps...)...)
 	}
 
-	for _, moment := range slices.Sorted(maps.Keys(d.Tracker.Status)) {
+	for _, moment := range slices.Sorted(maps.Keys(d.Tracker.Status.Words)) {
 		switch {
 		case !slices.Contains(StatusMoments, moment):
 			bad = append(
 				bad,
 				fmt.Sprintf("tracker.status: %q is not one of %s", moment, strings.Join(StatusMoments, ", ")),
 			)
-		case strings.TrimSpace(d.Tracker.Status[moment]) == "":
+		case strings.TrimSpace(d.Tracker.Status.Words[moment]) == "":
 			bad = append(bad, fmt.Sprintf("tracker.status: %s has no status word", moment))
 		}
 	}

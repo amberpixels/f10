@@ -19,6 +19,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/reviews"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/taskstatus"
 	"github.com/amberpixels/f10/cli/internal/tasktitle"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 	"github.com/amberpixels/f10/cli/internal/textx"
@@ -241,6 +242,14 @@ func runPRCreate(ctx context.Context, cmd *cli.Command) error {
 	})
 	if err != nil {
 		return err
+	}
+
+	// the PR exists by now, so a status that failed to move is a warning. A
+	// draft is not up for review, so shipped waits for a PR that is
+	if s.Task != nil && !cmd.Bool("draft") {
+		for _, note := range taskstatus.For(t).MoveShipped(ctx, *s.Task) {
+			ui.Warnf(cmd.ErrWriter, "%s", note)
+		}
 	}
 
 	_, err = fmt.Fprintln(cmd.Writer, url)

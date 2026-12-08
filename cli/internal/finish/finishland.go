@@ -114,17 +114,25 @@ func landNothing(ctx context.Context, w io.Writer, in FinishInput, d finishDecis
 	l.rows = []render.Fact{render.TaskFact(ctx, w, in.Main, in.Task.Label())}
 	l.notes = []string{fmt.Sprintf("%s: %s adds nothing to %s", l.ended, d.name, d.def)}
 
-	// nothing closes any member, riders included, so each still open is named
-	var open []string
+	// nothing closes any member, riders included, so each still open is
+	// dropped on request, else named
+	var open []ref.Ref
 
 	for _, m := range in.Task.MemberRefs() {
 		if !in.closedOnTracker(ctx, m) {
-			open = append(open, m.ID)
+			open = append(open, m)
 		}
 	}
 
+	if in.Flags.Drop {
+		var notes []string
+
+		open, notes = dropOnTracker(ctx, in, open)
+		l.notes = append(l.notes, notes...)
+	}
+
 	if len(open) > 0 {
-		l.notes = append(l.notes, "no PR closes "+strings.Join(open, ", ")+": close it on the tracker")
+		l.notes = append(l.notes, "no PR closes "+strings.Join(refIDs(open), ", ")+": close it on the tracker")
 	}
 
 	l.notes = append(l.notes, released...)

@@ -223,8 +223,10 @@ A spike's answer is the exception: it carries no code, so it is posted.
 2. `f10 task comment <id> --closed` with it on stdin, in a call of its own.
    `--closed` lets the comment through when the task already closed, because a report on the task this run shipped is always intended.
 3. With `tracker.status.shipped` declared, `f10 task update <id> --status <that word>`, for every bundle member.
+   This point runs only for a flow with no `pr` entry, because `f10 pr create` moves shipped itself.
 
-When the tracker is the host's issues and the shipment is a PR/MR carrying the task's closing keyword, skip points 2 and 3: the host links the two, and closes the issue on merge, not when the PR opens.
+Skip point 2 when the tracker is the host's issues and the shipment is a PR/MR carrying the task's closing keyword.
+The host links the two, and closes the issue on merge, not when the PR opens.
 
 Exit 3 from either is a normal end: the tracker takes no such write, and the final report alone carries the shipment.
 Any other failure leaves the shipment standing: `f10-state.sh set ship partial <last step>` with a `note`, and the comment is never retried, since it may have posted.
