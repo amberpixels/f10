@@ -45,6 +45,7 @@ f10 flow [<name>] [--pace NAME] [--json]   # the declared flows under the run's 
 f10 completion <shell>   # the completion script for bash, zsh, fish or pwsh; --flow completes the declared flows
 f10 help [--all | --agent]   # the human commands; --all adds the plumbing the steps call; --agent prints one line per command for an agent's context
 f10 doctor [--json]      # check the plugin, the binary and the environment; changes nothing
+f10 edition build [--name NAME] [--skills LIST] [--source DIR] [--out DIR]   # render the plugin source into a plugin directory for an edition (editions.md)
 
 f10 task read [id]       # the task as markdown; a bundle (id+id) reads every member
 f10 task current         # the id a bare skill call stands for: the branch's task, else this session's (exit 1: none)
@@ -2105,6 +2106,13 @@ With rows and no area over the project, it is `No area over the project median.`
 | `pain.areas` | per listed area: `dir`, `tasks`, and the signals over the project: `median_rounds` with `max_rounds`, `halts` (`task`, `reason`), `superseded` (a task per plan), `recurring` (`category`, `tasks`), `regressions` (`bug`, `origin`, `class`), `implement_minutes_per_100_lines`; then its text `line` |
 | `pain.lineages` | per task of the range with bugs traced to it: `origin`, `bugs`, `classes` |
 | `ledger` | whether the ledger held rows for the range's tasks |
+
+## Edition
+
+`f10 edition build` renders the plugin source (the nearest directory up from here holding `.claude-plugin/plugin.json` and `skills/`, or `--source`) into `--out`, by default `<source>/dist/<name>`.
+`--name` sets the edition's name (`f10` when absent) and `--skills` the skills it keeps, a comma list (every skill when absent).
+The report gives the edition, the out directory, the files rendered and copied, and the skills cut.
+[docs/editions.md](editions.md) is the spec: the name rule, the conditional fences and what the build writes.
 
 ## Ledger
 

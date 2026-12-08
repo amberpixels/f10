@@ -4,6 +4,7 @@ A **skill** (`skills/<name>/SKILL.md`) is what Claude Code registers and the use
 A **step** (`steps/<name>.md`) is a unit of work, reached only through `bin/f10-load-project.sh`.
 A skill runs zero or more steps; a step can be run by several skills and by the ship pipeline, and a project can extend it with an overlay (`.f10/instructions/<step>.md`).
 A skill cannot be extended.
+The prose is the source of every edition, so write it by [docs/editions.md](editions.md): a bare `f10` is the edition's name, and a line that needs a skill goes between `<!-- edition: -->` fences.
 
 ## The rule
 
