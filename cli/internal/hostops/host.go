@@ -273,8 +273,8 @@ func (h Host) OpenPull(ctx context.Context, n forge.NewPull) (string, error) {
 }
 
 // Update: an issue has no custom properties, so `--set` is refused; `--status`
-// takes open or closed, or on a GitHub with issue statuses one of their
-// names, which is looked up before anything is written; the labels of every other
+// takes one of a GitHub repository's issue status names, looked up before
+// anything is written, else open or closed; the labels of every other
 // priority level come off, so the issue carries one; an assignee replaces
 // the issue's, as glab's flag does; a title renamed by hand gets its prefix
 // back.
@@ -287,19 +287,21 @@ func (h Host) Update(ctx context.Context, number string, p Props, priorities map
 
 	var native *forge.PlanningStatus
 
-	switch strings.ToLower(p.Status) {
-	case "":
-	case "open", "opened", "reopen", "reopened":
-		state = "reopen"
-	case "closed", "close", "done":
-		state = "close"
-	default:
+	// a status the repository names wins over the open and closed aliases,
+	// so Done moves the issue to Done rather than only closing it
+	if p.Status != "" {
 		s, err := h.Status(ctx, p.Status)
-		if err != nil {
+
+		switch {
+		case err == nil:
+			native = &s
+		case slices.Contains([]string{"open", "opened", "reopen", "reopened"}, strings.ToLower(p.Status)):
+			state = "reopen"
+		case slices.Contains([]string{"closed", "close", "done"}, strings.ToLower(p.Status)):
+			state = "close"
+		default:
 			return err
 		}
-
-		native = &s
 	}
 
 	iss, err := h.Issue(ctx, number)
@@ -346,9 +348,12 @@ func (h Host) Update(ctx context.Context, number string, p Props, priorities map
 	return nil
 }
 
-// statusCache holds each repository's issue statuses for the process, since
-// one finish moves several members and the list does not change under it.
+// statusCache holds each repository's issue statuses for statusTTL, since
+// one finish moves several members, while the daemon outlives any one list.
 var statusCache sync.Map // "name dir repo" -> statusList
+
+// statusTTL is how long a read list, or a host without statuses, is reused.
+var statusTTL = 10 * time.Minute
 
 // ForgetStatuses empties the status cache, so each test reads its own.
 func ForgetStatuses() { statusCache.Clear() }
@@ -356,14 +361,15 @@ func ForgetStatuses() { statusCache.Clear() }
 type statusList struct {
 	list []forge.PlanningStatus
 	err  error
+	at   time.Time
 }
 
-// Statuses is the repository's issue statuses, read once per process;
+// Statuses is the repository's issue statuses, reused for statusTTL;
 // ErrUnsupported where the host has none.
 func (h Host) Statuses(ctx context.Context) ([]forge.PlanningStatus, error) {
 	key := h.Name + " " + h.Dir + " " + h.Repo
 	if got, ok := statusCache.Load(key); ok {
-		if cached, ok := got.(statusList); ok {
+		if cached, ok := got.(statusList); ok && time.Since(cached.at) < statusTTL {
 			return cached.list, cached.err
 		}
 	}
@@ -373,7 +379,7 @@ func (h Host) Statuses(ctx context.Context) ([]forge.PlanningStatus, error) {
 		return nil, err // a failed read is not cached: the next call may get through
 	}
 
-	statusCache.Store(key, statusList{list, err})
+	statusCache.Store(key, statusList{list, err, time.Now()})
 
 	return list, err
 }

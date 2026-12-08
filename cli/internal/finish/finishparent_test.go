@@ -312,3 +312,27 @@ func hostClose(h hostops.Host) func(context.Context, ref.Ref, taskstatus.Moment)
 		return true, h.SetIssueOpen(ctx, r.Number, false)
 	}
 }
+
+// A delivered parent is closed in the host's words where the host is the
+// tracker, and marked finished on a driver; no word leaves the note.
+func TestCloseDeliveredWording(t *testing.T) {
+	moved := func(applied bool) func(context.Context, ref.Ref, taskstatus.Moment) (bool, error) {
+		return func(context.Context, ref.Ref, taskstatus.Moment) (bool, error) { return applied, nil }
+	}
+
+	for _, c := range []struct {
+		name string
+		in   FinishInput
+		want string
+	}{
+		{"the host", FinishInput{HostCloses: true, Move: moved(true)}, "closed: delivered by GH-1"},
+		{"a driver", FinishInput{Move: moved(true)}, "marked finished: delivered by GH-1"},
+		{"no word", FinishInput{Move: moved(false)}, "close GH-5 there"},
+		{"off", FinishInput{HostCloses: true}, "close GH-5 there"},
+	} {
+		got, err := closeDelivered(t.Context(), c.in, ref.Ref{ID: "GH-5", Number: "5"}, []string{"GH-1"})
+		if err != nil || !strings.Contains(got, c.want) {
+			t.Errorf("%s: %q, %v; want %q", c.name, got, err, c.want)
+		}
+	}
+}

@@ -244,8 +244,9 @@ func runPRCreate(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	// the PR exists by now, so a status that failed to move is a warning
-	if s.Task != nil {
+	// the PR exists by now, so a status that failed to move is a warning. A
+	// draft is not up for review, so shipped waits for a PR that is
+	if s.Task != nil && !cmd.Bool("draft") {
 		for _, note := range taskstatus.For(t).MoveShipped(ctx, *s.Task) {
 			ui.Warnf(cmd.ErrWriter, "%s", note)
 		}

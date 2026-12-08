@@ -201,3 +201,19 @@ func TestHostUpdateNativeStatus(t *testing.T) {
 		t.Error("HasStatuses: want gh yes, glab no")
 	}
 }
+
+// A word that is both an alias and a status name, such as Done, takes the
+// status, so the issue shows Done and not only closed.
+func TestHostUpdateDonePrefersTheStatus(t *testing.T) {
+	f := testkit.NewFakes(t)
+
+	f.Script(testkit.GhStatuses, testkit.IssueStatuses)
+	f.Script("gh issue view 7 --json number,title,state,labels,createdAt,url,body,assignees",
+		`{"url":"https://github.com/o/r/issues/7"}`)
+	f.ScriptIssueStatus("7", "IS_done", "CLOSED")
+
+	err := hostops.NewHost("gh", t.TempDir()).Update(t.Context(), "7", hostops.Props{Status: "Done"}, nil)
+	if err != nil || !f.Called(testkit.SetIssueStatusCall("7")) || f.Called("gh issue close 7") {
+		t.Errorf("Done: %v", err)
+	}
+}
