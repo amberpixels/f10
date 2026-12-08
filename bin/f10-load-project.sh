@@ -127,7 +127,7 @@ project_prefix() {
     project_prefix "$(spell_digits "$1")"
     return
   fi
-  printf '%s' "$out" | grep -qE '^[A-Z][A-Z0-9]{1,9}$' && printf '%s\n' "$out"
+  grep -qE '^[A-Z][A-Z0-9]{1,9}$' <<<"$out" && printf '%s\n' "$out"
 }
 
 # operation_line - one line above the catchup step when a merge or rebase is in progress, so the
