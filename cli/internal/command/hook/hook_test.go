@@ -44,8 +44,8 @@ func TestHookProfileReadsTheBranchRecord(t *testing.T) {
 	}
 }
 
-// The turn's Stop puts the run's ask in the inbox with the pane that asked,
-// and a second Stop on the same ask keeps the one entry.
+// A raise puts the run's ask in the inbox with the pane that asked, and a
+// second raise of the same ask, quiet or told, keeps the one entry.
 func TestRaiseRunAskKeepsThePane(t *testing.T) {
 	home, inbox := t.TempDir(), t.TempDir()
 	t.Setenv("HOME", home)
@@ -74,8 +74,8 @@ func TestRaiseRunAskKeepsThePane(t *testing.T) {
 		AskAt:   time.Unix(1_765_000_000, 0),
 	}
 
-	raiseRunAsk(t.Context(), cwd, r)
-	raiseRunAsk(t.Context(), cwd, r)
+	raiseRunAsk(t.Context(), cwd, r, false)
+	raiseRunAsk(t.Context(), cwd, r, true)
 
 	open, err := asks.Open(inbox)
 	if err != nil || len(open) != 1 || open[0].Pane != "w1:p2" || open[0].Task != "FT-12" {

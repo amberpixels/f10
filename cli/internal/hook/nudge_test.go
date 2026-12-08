@@ -2,6 +2,7 @@ package hook
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -82,9 +83,9 @@ func TestStopRaisesTheAskBeforeTheNudge(t *testing.T) {
 			var order []string
 
 			env.Nudge = func(context.Context, string, string, string, bool) { order = append(order, "nudge") }
-			env.RaiseAsk = func(_ context.Context, cwd string, r state.Run) {
-				if cwd != "/work/acme" {
-					t.Errorf("raised from %q", cwd)
+			env.RaiseAsk = func(_ context.Context, cwd string, r state.Run, tell bool) {
+				if cwd != "/work/acme" || !tell {
+					t.Errorf("raised from %q, tell %v", cwd, tell)
 				}
 
 				order = append(order, "raise "+r.Ask)
@@ -104,7 +105,34 @@ func TestStopRaisesTheAskBeforeTheNudge(t *testing.T) {
 // A session with no run has no ask to raise.
 func TestStopWithoutARunRaisesNothing(t *testing.T) {
 	env, _ := nudgeEnv(t)
-	env.RaiseAsk = func(context.Context, string, state.Run) { t.Error("raised an ask with no run") }
+	env.RaiseAsk = func(context.Context, string, state.Run, bool) { t.Error("raised an ask with no run") }
 
 	Dispatch(t.Context(), event(t, "s1", "Stop", ""), env)
+}
+
+// A reply typed before the Stop hook raised the ask still finds it: the
+// prompt raises the run's ask quietly before it is read as an answer.
+func TestPromptRaisesTheAskQuietlyBeforeItAnswers(t *testing.T) {
+	env, _ := nudgeEnv(t)
+
+	var order []string
+
+	env.RaiseAsk = func(_ context.Context, _ string, r state.Run, tell bool) {
+		order = append(order, fmt.Sprintf("raise %s tell=%v", r.Ask, tell))
+	}
+	env.PromptTyped = func(context.Context, string, string) (string, func()) {
+		order = append(order, "answer")
+
+		return "", nil
+	}
+
+	asking := &state.Run{Skill: "ship", Plan: "prior", Ship: "blocked", Leaf: "judge", Ask: "1. Go? [yes | no]"}
+	startState(t, env, asking)
+
+	raw := []byte(`{"hook_event_name":"UserPromptSubmit","session_id":"s1","cwd":"/work/acme","prompt":"b"}`)
+	Dispatch(t.Context(), raw, env)
+
+	if want := []string{"raise 1. Go? [yes | no] tell=false", "answer"}; !slices.Equal(order, want) {
+		t.Errorf("calls = %q, want %q", order, want)
+	}
 }
