@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/facts"
@@ -271,10 +272,11 @@ func (h Host) OpenPull(ctx context.Context, n forge.NewPull) (string, error) {
 	return p.URL, nil
 }
 
-// Update: an issue has two states and no custom properties, so `--status`
-// takes open or closed and `--set` is refused; the labels of every other
-// priority level come off, so the issue carries one; an assignee replaces
-// the issue's, as glab's flag does; a title renamed by hand gets its prefix
+// Update: an issue has no custom properties, so `--set` is refused.
+// `--status` takes a GitHub repository's issue status name, looked up before
+// anything is written, else open or closed. The labels of every other
+// priority level come off, so the issue carries one. An assignee replaces
+// the issue's, as glab's flag does. A title renamed by hand gets its prefix
 // back.
 func (h Host) Update(ctx context.Context, number string, p Props, priorities map[string]string) error {
 	if len(p.Set) > 0 {
@@ -283,14 +285,23 @@ func (h Host) Update(ctx context.Context, number string, p Props, priorities map
 
 	state := ""
 
-	switch strings.ToLower(p.Status) {
-	case "":
-	case "open", "opened", "reopen", "reopened":
-		state = "reopen"
-	case "closed", "close", "done":
-		state = "close"
-	default:
-		return fmt.Errorf("status %q: %s issues are open or closed", p.Status, h.Name)
+	var native *forge.PlanningStatus
+
+	// a status the repository names wins over the open and closed aliases,
+	// so Done moves the issue to Done rather than only closing it
+	if p.Status != "" {
+		s, err := h.Status(ctx, p.Status)
+
+		switch {
+		case err == nil:
+			native = &s
+		case slices.Contains([]string{"open", "opened", "reopen", "reopened"}, strings.ToLower(p.Status)):
+			state = "reopen"
+		case slices.Contains([]string{"closed", "close", "done"}, strings.ToLower(p.Status)):
+			state = "close"
+		default:
+			return err
+		}
 	}
 
 	iss, err := h.Issue(ctx, number)
@@ -324,6 +335,10 @@ func (h Host) Update(ctx context.Context, number string, p Props, priorities map
 		return err
 	}
 
+	if native != nil {
+		return h.SetIssueStatus(ctx, number, *native)
+	}
+
 	if state != "" {
 		if err := h.SetIssueOpen(ctx, number, state == "reopen"); err != nil {
 			return err
@@ -331,6 +346,75 @@ func (h Host) Update(ctx context.Context, number string, p Props, priorities map
 	}
 
 	return nil
+}
+
+// statusCache holds each repository's issue statuses for statusTTL, since
+// one finish moves several members, while the daemon outlives any one list.
+var statusCache sync.Map // "name dir repo" -> statusList
+
+// statusTTL is how long a read list, or a host without statuses, is reused.
+var statusTTL = 10 * time.Minute
+
+// ForgetStatuses empties the status cache, so each test reads its own.
+func ForgetStatuses() { statusCache.Clear() }
+
+type statusList struct {
+	list []forge.PlanningStatus
+	err  error
+	at   time.Time
+}
+
+// Statuses is the repository's issue statuses, reused for statusTTL. It is
+// ErrUnsupported where the host has none.
+func (h Host) Statuses(ctx context.Context) ([]forge.PlanningStatus, error) {
+	key := h.Name + " " + h.Dir + " " + h.Repo
+	if got, ok := statusCache.Load(key); ok {
+		if cached, ok := got.(statusList); ok && time.Since(cached.at) < statusTTL {
+			return cached.list, cached.err
+		}
+	}
+
+	list, err := h.PlanningStatuses(ctx)
+	if err != nil && !errors.Is(err, forge.ErrUnsupported) {
+		return nil, err // a failed read is not cached: the next call may get through
+	}
+
+	statusCache.Store(key, statusList{list, err, time.Now()})
+
+	return list, err
+}
+
+// HasStatuses reports issue statuses on this host. A failed read counts as
+// none, so callers fall back to open and closed.
+func (h Host) HasStatuses(ctx context.Context) bool {
+	_, err := h.Statuses(ctx)
+
+	return err == nil
+}
+
+// Status finds the issue status named name, ignoring case.
+func (h Host) Status(ctx context.Context, name string) (forge.PlanningStatus, error) {
+	list, err := h.Statuses(ctx)
+	if errors.Is(err, forge.ErrUnsupported) {
+		return forge.PlanningStatus{}, fmt.Errorf("status %q: %s issues are open or closed", name, h.Name)
+	}
+
+	if err != nil {
+		return forge.PlanningStatus{}, fmt.Errorf("reading the issue statuses: %w", err)
+	}
+
+	names := make([]string, 0, len(list))
+
+	for _, s := range list {
+		if strings.EqualFold(s.Name, strings.TrimSpace(name)) {
+			return s, nil
+		}
+
+		names = append(names, s.Name)
+	}
+
+	return forge.PlanningStatus{}, fmt.Errorf("status %q: this repository's issue statuses are %s",
+		name, strings.Join(names, ", "))
 }
 
 func (h Host) TitleChanges(ctx context.Context, number string) ([]titleChange, error) {

@@ -7,3 +7,5 @@ justfile.local
 # arms sets compare prompts on one commit and are never committed
 /evals/reports/arms/
 /evals/reports/*/index.html
+# edition builds (f10 edition build); docs/editions.md
+/dist/

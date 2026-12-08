@@ -13,6 +13,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
+	"github.com/amberpixels/f10/cli/internal/taskstatus"
 )
 
 // deliveredParent is the parent whose last open subtask this finish ends.
@@ -198,23 +199,22 @@ func unfinishedSubtasks(
 // closeDelivered closes a parent its subtasks delivered: on the host, else
 // the driver's finished word, else a note naming where to close it.
 func closeDelivered(ctx context.Context, in FinishInput, parent ref.Ref, ids []string) (string, error) {
-	switch {
-	case in.CloseTask != nil:
-		in.step("closing " + parent.ID)
-
-		if err := in.CloseTask(ctx, parent); err != nil {
-			return "", fmt.Errorf("closing %s: %w", parent.ID, err)
+	if in.Move != nil {
+		step, done := "marking "+parent.ID+" finished", "marked finished"
+		if in.HostCloses {
+			step, done = "closing "+parent.ID, "closed"
 		}
 
-		return "closed: delivered by " + strings.Join(ids, ", "), nil
-	case in.Finished != nil:
-		in.step("marking " + parent.ID + " finished")
+		in.step(step)
 
-		if err := in.Finished(ctx, parent); err != nil {
-			return "", fmt.Errorf("marking %s finished on the tracker: %w", parent.ID, err)
+		applied, err := in.Move(ctx, parent, taskstatus.Finished)
+		if err != nil {
+			return "", fmt.Errorf("%s: %w", in.moving(parent.ID), err)
 		}
 
-		return "marked finished: delivered by " + strings.Join(ids, ", "), nil
+		if applied {
+			return done + ": delivered by " + strings.Join(ids, ", "), nil
+		}
 	}
 
 	return "every subtask is done (" + strings.Join(ids, ", ") + "), and the tracker is not the host: close " +

@@ -252,6 +252,12 @@ func classify(f finishFacts, in FinishInput) (finishDecision, []error, error) {
 		return d, nil, err
 	}
 
+	if in.Flags.Drop && (d.kind != landingNothing || d.landedAt != "") {
+		return d, nil, fmt.Errorf(
+			"--drop closes a task whose branch adds nothing and never landed, and %s is not one: "+
+				"finish %s without --drop", f.name, id)
+	}
+
 	// before anything leaves the machine: a block refuses with nothing changed
 	if d.kind.landed() {
 		if d.loreNote, err = checkLore(in, f.unpushed || f.pull.Status == forge.Open); err != nil {

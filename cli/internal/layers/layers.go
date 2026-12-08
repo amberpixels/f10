@@ -49,6 +49,7 @@ var Table = []Rule{
 	{Prefix: "internal/agentctl", Rank: -2},
 	{Prefix: "internal/images", Rank: -2},
 	{Prefix: "internal/projects", Rank: -2},
+	{Prefix: "internal/edition", Rank: -2},   // renders the plugin source, reads no project state
 	{Prefix: "internal/driveplan", Rank: -1}, // the drive proposal's rules, no I/O, spelt through notation
 	{Prefix: "internal/ui", Rank: -1},
 	{Prefix: "internal/tasktree", Rank: -1},
@@ -89,6 +90,7 @@ var Table = []Rule{
 	// leaf commands: nothing but services below them
 	{Prefix: "internal/command/trace", Rank: 3},
 	{Prefix: "internal/command/lore", Rank: 3},
+	{Prefix: "internal/command/edition", Rank: 3},
 	{Prefix: "internal/command/ledger", Rank: 3},
 	{Prefix: "internal/command/preamble", Rank: 3},
 	{Prefix: "internal/command/state", Rank: 3},
@@ -117,6 +119,8 @@ var Table = []Rule{
 	// commands and the API share
 	{Prefix: "internal/board", Rank: 3},
 	{Prefix: "internal/taskwrite", Rank: 3},
+	// the status moments f10 writes onto a tracker, through tasksource
+	{Prefix: "internal/taskstatus", Rank: 3},
 
 	// finish, start (which sweeps finished tasks), then the drive over both;
 	// each command sits just above the core it parses flags for

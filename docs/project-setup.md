@@ -557,22 +557,46 @@ A title that already carries the id is left alone, and a bundle's riders follow 
 
 A ship run with a task id ends by posting its shipment on the task as one comment: the report link, the deploy url, the PR or MR, the commits.
 A spike posts its answer and recommendation; the spike report's path goes in only for a `public` project, since stealth keeps `.f10/` paths off the tracker.
-Where the tracker is the host's issues and the shipment is a PR carrying the task's closing keyword, ship posts no comment and moves no status: the host links the two, and closes the issue when the PR merges.
+Ship posts no comment when the tracker is the host's issues and the shipment is a PR carrying the task's closing keyword.
+The host links the two, and closes the issue when the PR merges.
 
-`tracker.status` names the tracker's own words for three moments, and f10 moves the task to them:
+### Task statuses
+
+f10 moves a task's status at the moments it causes:
+
+- `started`: `f10 start`, once the worktree exists.
+- `shipped`: `f10 pr create`, once the PR is open, for every bundle member. A flow with no `pr` entry (a `push` or `deploy` only) sets it at the end of its ship run instead.
+- `finished`: `f10 finish`, once the change landed, on every member it closes and on a parent its subtasks delivered.
+- `dropped`: `f10 finish --drop`, on a task whose branch never pushed adds nothing and never landed.
+- `reopened`: a PR closed without a merge. It can be declared, but no command sets it yet.
+
+Each tracker maps the moments its own way:
+
+- **GitHub issues with issue statuses** take them with nothing declared.
+  Started and reopened are In progress, shipped is In review, finished is Done, and dropped is Not planned.
+  GitHub's own moves on linked PRs are left alone.
+- **Host issues without statuses** (GitLab, or a GitHub repository without them) are only open or closed.
+  Finished closes the issue where nothing else closed it, and the other moments change nothing.
+- **A driver tracker** (Notion, Jira) takes the words `tracker.status` declares, through the driver's `update --status`. A moment with no word is skipped, and reopened falls back to started's word.
+
+`tracker.status` declares a word per moment, and on GitHub it overrides the default with another status name, or `open` / `closed`:
 
 ```yaml
 tracker:
   status:
-    started: In progress   # f10 start, once the worktree exists
-    shipped: Done          # a ship run, after its last step
-    finished: Done         # f10 finish, once the change landed (a driver tracker)
+    started: In progress   # f10 start
+    shipped: In review     # f10 pr create
+    finished: Done         # f10 finish
+    dropped: Won't do      # f10 finish --drop
 ```
 
-Nothing declared, f10 changes no status.
-On host issues a status is `open` or `closed`, the only two an issue has.
-`shipped: closed` there closes the issue when the run ends, before any merge, so declare it only for flows that end past the merge (a `deploy`, a `push`); a flow ending at `pr` leaves the closing to the PR's closing keyword.
-`finished` is for a tracker the host does not close: f10 finish sets it on every member the change closes, and on a parent its subtasks delivered. On host issues finish closes the issue itself where the merge did not, so the word is not read there. Without it, finish names the members to close by hand.
+`tracker.status: off` turns every status write off, including the close f10 finish would make.
+Finish then names the members to close by hand.
+Declare it when the project's own process owns status, such as a CI job that moves tasks on PR events, so the two never disagree.
+
+On the host's issues, shipped never closes the issue, because the PR's closing keyword closes it at the merge.
+So a `closed`, `done` or closing status word for shipped is skipped there.
+On a driver, shipped fires when the PR opens, so a `shipped: Done` word lands at PR open, before any deploy.
 `report_back: off` stops the comment and the shipped status.
 A flow ending in `implement` or `commit` reports nothing back, since nothing left the machine; a spike still posts its answer.
 A tracker whose driver declines `comment` (`docs/driver-contract.md`) gets the shipment in the final report alone.
@@ -677,7 +701,7 @@ A checkout no host CLI reaches (no origin remote, or one on a local path) uses i
   `3`, `003` and `WIN-003` all find that file.
   `f10 task create` takes the number after the highest one.
   It pads the file name to the widest existing name, at least three digits.
-- **Status.** `f10 task update --status` writes any word, as `tracker.status` names them.
+- **Status.** `f10 task update --status` writes any word, as `tracker.status` names them. On GitHub issues with issue statuses it also takes a status name, such as `In review`.
   A task is closed when its status is `closed` or the `finished` word.
   With no `finished` word declared, `f10 finish` sets `closed`, so a finished task leaves `f10 task open --print` and the board's next rows.
 - **Urls.** `f10 task open` and `f10 task read` give the file as a `file://` url, so a terminal's link opens it.
