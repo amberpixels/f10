@@ -79,7 +79,7 @@ type Env struct {
 
 	// RaiseAsk puts the ask the run at cwd holds in the inbox and, with tell,
 	// notifies the user and shows the pane blocked. The Stop hook tells, so
-	// nothing shows before the turn has printed the ask's banner; a prompt
+	// nothing shows before the turn has printed the ask's banner. A prompt
 	// raises quietly, so a reply typed before that Stop still finds its ask.
 	RaiseAsk func(ctx context.Context, cwd string, r state.Run, tell bool)
 
