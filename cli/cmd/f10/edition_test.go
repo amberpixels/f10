@@ -1,11 +1,163 @@
 package main
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
+	"runtime"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
+
+// nameLiteral is a skill or a CLI command written with f10's own name, which
+// an edition renames: it comes from internal/edition instead.
+var nameLiteral = regexp.MustCompile(`/f10:|\bf10 [a-z]`)
+
+// keptLiterals are the literals that stay f10's under every edition, by file
+// and text: protocol the steps' prose matches, and package-level values
+// built before main reads the edition.
+var keptLiterals = map[string][]string{
+	// read by the driven mode's prose as the signal that the daemon finishes
+	"internal/drive/driveopen.go": {"f10 finishes it after ship and removes this worktree"},
+	// the marker f10-load-project.sh prints, which the hook matches
+	"internal/observe/bash.go": {"=== f10 project @"},
+	// sentinel errors, compared with errors.Is
+	"internal/drive/batch.go":    {"no stopped batch in this project: f10 status --batches lists every batch"},
+	"internal/daemon/proto.go":   {"no f10 daemon is running"},
+	"internal/daemon/serve.go":   {"an f10 daemon is already running"},
+	"internal/daemon/other.go":   {"the f10 daemon needs a unix system", "an f10 daemon is already running"},
+	"internal/remote/service.go": {"f10 remote install supports macOS (launchd) and Linux (systemd)", "[Unit]"},
+	"internal/apiclient/apiclient.go": {
+		"the running f10 daemon predates this f10's calls: f10 daemon stop replaces it",
+		"no f10 daemon runs batches in this process: f10 start runs them",
+	},
+	// package-level tables of what a tracker capability serves
+	"internal/command/config/agentprofile.go": {"the task's agent (f10 start)"},
+	"internal/command/config/configverify.go": {
+		"; run `f10 config verify` again right before verify runs, since the diff grows",
+	},
+	"internal/facts/declared.go": {
+		"declare `ceiling: { finish: off }` to keep f10 start from merging, or `paces.<name>.finish` for one pace",
+		"fold its steps into `flows.default`, ending in `finish` if f10 start should merge",
+	},
+	"internal/tasksource/tasksource.go": {
+		"`f10 task read`, `f10 start` needs",
+		"`f10 start` needs for a branch name past the bare id",
+		"`f10 task open <id>` needs",
+		"`f10 task open` with no id needs",
+		"`f10 task open --print` and the board's next rows need",
+		"`f10 task search` needs",
+	},
+}
+
+// No new code writes f10's name into a skill or command: every one comes
+// from the edition, so an edition's agents and users never see f10's.
+func TestNoEditionNameLiterals(t *testing.T) {
+	t.Parallel()
+
+	_, file, _, _ := runtime.Caller(0)
+	cli := filepath.Join(filepath.Dir(file), "..", "..")
+
+	var found []string
+
+	for _, dir := range []string{"internal", filepath.Join("cmd", "f10")} {
+		err := filepath.WalkDir(filepath.Join(cli, dir), func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+
+			rel, _ := filepath.Rel(cli, path)
+			rel = filepath.ToSlash(rel)
+
+			if d.IsDir() {
+				if rel == "internal/edition" || rel == "internal/testkit" || d.Name() == "testdata" {
+					return filepath.SkipDir
+				}
+
+				return nil
+			}
+
+			if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+
+			fset := token.NewFileSet()
+
+			f, err := parser.ParseFile(fset, path, nil, 0)
+			if err != nil {
+				return err
+			}
+
+			ast.Inspect(f, func(n ast.Node) bool {
+				bl, ok := n.(*ast.BasicLit)
+				if !ok || bl.Kind != token.STRING {
+					return true
+				}
+
+				v, err := strconv.Unquote(bl.Value)
+				if err != nil || !nameLiteral.MatchString(v) ||
+					slices.Contains(keptLiterals[rel], strings.SplitN(v, "\n", 2)[0]) {
+					return true
+				}
+
+				found = append(found, fset.Position(bl.Pos()).String()+": "+bl.Value)
+
+				return true
+			})
+
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, f := range found {
+		t.Errorf("f10's name written into a skill or command, not taken from internal/edition: %s", f)
+	}
+}
+
+// Under another edition the tree names its CLI in help: the root and the
+// agent reference both say acme. Not parallel: it sets the process edition.
+func TestAppTakesTheEditionsName(t *testing.T) {
+	was := edition.Process()
+	t.Cleanup(func() { edition.SetProcess(was) })
+	edition.SetProcess(edition.Of("acme"))
+
+	if app := newApp(); app.Name != "acme" {
+		t.Errorf("root name = %q, want acme", app.Name)
+	}
+
+	out := runApp(t, "help", "--agent").must(t)
+	if !strings.HasPrefix(out, "acme ") || !strings.Contains(out, "\nacme task read") {
+		t.Errorf("the agent reference does not name acme:\n%.300s", out)
+	}
+}
+
+// --edition is read before the tree is built, and only as a global flag.
+func TestEditionArg(t *testing.T) {
+	t.Parallel()
+
+	for args, want := range map[string]string{
+		"--edition acme daemon --service": "acme",
+		"--edition=acme mcp":              "acme",
+		"-C /x --edition acme board":      "",
+		"daemon --edition acme":           "",
+		"":                                "",
+	} {
+		if got := editionArg(strings.Fields(args)); got != want {
+			t.Errorf("editionArg(%q) = %q, want %q", args, got, want)
+		}
+	}
+}
 
 func TestEditionBuild(t *testing.T) {
 	root, err := filepath.Abs(filepath.Join("..", "..", ".."))

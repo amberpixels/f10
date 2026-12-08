@@ -12,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/archive"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/observe"
@@ -183,7 +184,7 @@ func catchupHalt(r *DriveRun, reason string) driveResult {
 	halt := halted(r.Task.Ref.ID, "catchup", reason)
 	halt.Lines = append(
 		halt.Lines,
-		"next: settle it with /f10:catchup in "+r.O.Path+", then run f10 resume "+r.Task.Ref.ID,
+		"next: settle it with "+edition.SkillPrefix()+"catchup in "+r.O.Path+", then run "+edition.CLI()+" resume "+r.Task.Ref.ID,
 	)
 
 	return halt
@@ -376,14 +377,14 @@ func (in *DriveInput) recordCatchup(ctx context.Context, r *DriveRun, key branch
 		// a cherry-pick alone never puts origin's tip in the branch, so the push is the user's
 		if !held && prior != nil && !prior.Spent && prior.Integrated && prior.Origin != "" {
 			return fmt.Errorf("origin/%s moved since the catchup read it at %s: cherry-pick %s..%s into %s, "+
-				"push it with --force-with-lease=refs/heads/%s:%s yourself, then run f10 resume %s",
+				"push it with --force-with-lease=refs/heads/%s:%s yourself, then run "+edition.CLI()+" resume %s",
 				r.O.Branch, gitx.ShortSHA(prior.Origin), prior.Origin, rec.Origin, r.O.Path, r.O.Branch, rec.Origin,
 				r.Task.Ref.ID)
 		}
 
 		if !held {
 			return fmt.Errorf("origin/%s has commits %s lacks, so a catchup would push over them: "+
-				"bring origin/%s into %s, then run f10 resume %s",
+				"bring origin/%s into %s, then run "+edition.CLI()+" resume %s",
 				r.O.Branch, r.O.Branch, r.O.Branch, r.O.Path, r.Task.Ref.ID)
 		}
 	}
@@ -434,7 +435,7 @@ func (in *DriveInput) conflictAttempt(
 	if res, ok := endOf(err); ok {
 		res.Lines = append(
 			res.Lines,
-			"next: settle it with /f10:catchup in "+r.O.Path+", then run f10 resume "+r.Task.Ref.ID,
+			"next: settle it with "+edition.SkillPrefix()+"catchup in "+r.O.Path+", then run "+edition.CLI()+" resume "+r.Task.Ref.ID,
 		)
 
 		return endWith(res)
@@ -485,13 +486,13 @@ func pushHalted(id, skill string, err error) driveResult {
 
 	switch {
 	case !errors.As(err, &moved):
-		res.Lines = append(res.Lines, "next: run f10 resume "+id)
+		res.Lines = append(res.Lines, "next: run "+edition.CLI()+" resume "+id)
 	case moved.Unseen:
 		res.Lines = append(res.Lines, "next: check origin/"+moved.Branch+" holds nothing "+moved.Path+
-			" lacks, push it with --force-with-lease yourself, then run f10 resume "+id)
+			" lacks, push it with --force-with-lease yourself, then run "+edition.CLI()+" resume "+id)
 	default:
 		res.Lines = append(res.Lines, "next: bring origin/"+moved.Branch+" into "+moved.Path+
-			", then /f10:catchup there, then run f10 resume "+id)
+			", then "+edition.SkillPrefix()+"catchup there, then run "+edition.CLI()+" resume "+id)
 	}
 
 	return res

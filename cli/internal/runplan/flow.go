@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/flow"
 )
@@ -91,7 +92,7 @@ const LocalFlow = "local"
 func selectors(name string) []string {
 	switch name {
 	case "default":
-		return []string{"f10 start"}
+		return []string{edition.CLI() + " start"}
 	case LocalFlow:
 		return []string{"--local", "--flow " + LocalFlow}
 	default:

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flock"
 )
 
@@ -139,7 +140,7 @@ func (s *Server) lease(ctx context.Context) (*flock.Lease, error) {
 			return nil, err
 		}
 
-		why := "another f10 daemon holds the lease"
+		why := "another " + edition.CLI() + " daemon holds the lease"
 
 		if err == nil {
 			if why = s.yields(); why == "" {

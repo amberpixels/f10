@@ -11,6 +11,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/command"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/regression"
@@ -125,7 +126,7 @@ func regressionInput(cmd *cli.Command) (regression.Input, error) {
 		"--class":      in.Class == "" || in.Class == regression.OutOfReach,
 	} {
 		if !ok {
-			return in, fmt.Errorf("%s: unknown value; see f10 task regression --help", flag)
+			return in, fmt.Errorf("%s: unknown value; see "+edition.CLI()+" task regression --help", flag)
 		}
 	}
 

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/launch"
 )
 
@@ -18,7 +19,7 @@ var closedGH1 = launch.Closed{
 // A closed task's discussion says what shipped it and offers the typo, a
 // follow-up PR and a follow-up task, before it waits.
 func TestClosedPrompt(t *testing.T) {
-	got := launch.Prompt(launch.ModeDiscuss, "GH-1", nil, "", nil, "", closedGH1)
+	got := launch.Prompt(edition.Default, launch.ModeDiscuss, "GH-1", nil, "", nil, "", closedGH1)
 
 	for _, want := range []string{
 		"GH-1 is closed.",
@@ -37,7 +38,7 @@ func TestClosedPrompt(t *testing.T) {
 		t.Errorf("prompt does not end waiting:\n%s", got)
 	}
 
-	bare := launch.Prompt(launch.ModeDiscuss, "GH-1", nil, "", nil, "", launch.Closed{ID: "GH-1"})
+	bare := launch.Prompt(edition.Default, launch.ModeDiscuss, "GH-1", nil, "", nil, "", launch.Closed{ID: "GH-1"})
 	if !strings.Contains(bare, "look in its comments") || strings.Contains(bare, "a typo for") {
 		t.Errorf("a closed task with no record:\n%s", bare)
 	}
@@ -46,14 +47,14 @@ func TestClosedPrompt(t *testing.T) {
 // The drive leaves a closed task out, so a discussion proposes a drive over
 // the open ones only, and none when every task is closed.
 func TestClosedDiscussionPrompt(t *testing.T) {
-	got := launch.DiscussionPrompt(launch.Discussion{
+	got := launch.DiscussionPrompt(edition.Default, launch.Discussion{
 		Tasks: []string{"GH-1", "GH-3"}, Closed: []launch.Closed{closedGH1},
 	}, "")
 	if !strings.Contains(got, "`/f10:start GH-3 --propose`") || !strings.Contains(got, "GH-1 is closed.") {
 		t.Errorf("mixed discussion:\n%s", got)
 	}
 
-	all := launch.DiscussionPrompt(launch.Discussion{
+	all := launch.DiscussionPrompt(edition.Default, launch.Discussion{
 		Tasks: []string{"GH-1"}, Parents: []string{"GH-1"}, Closed: []launch.Closed{closedGH1},
 	}, "")
 	if strings.Contains(all, "--propose") {

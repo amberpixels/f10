@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -99,7 +100,7 @@ func avoidLandedName(
 			// branch alone would leave it live for the next start to ship against
 			return "", existing, "", "", fmt.Errorf(
 				"%s is %s's branch, which merged, and carries nothing past it: "+
-					"run f10 finish %s to close that PR's work, then start again",
+					"run "+edition.From(ctx).CLI()+" finish %s to close that PR's work, then start again",
 				existing.Name, p.URL, ref.JoinSuffix(in.Task.ID, in.Suffix))
 		}
 

@@ -12,6 +12,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/archive"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/render"
@@ -73,7 +74,7 @@ func runInit(ctx context.Context, cmd *cli.Command) error {
 // only for a checkout that is a project of its own.
 func destination(lay *layout.Layout) (string, error) {
 	if lay.MainRoot == "" {
-		return "", fmt.Errorf("%s is not a git checkout - f10 init registers one", lay.CheckoutRoot)
+		return "", fmt.Errorf("%s is not a git checkout - "+edition.CLI()+" init registers one", lay.CheckoutRoot)
 	}
 
 	if lay.CheckoutRoot != lay.MainRoot {
@@ -83,7 +84,7 @@ func destination(lay *layout.Layout) (string, error) {
 
 	path := filepath.Join(lay.StorageRoot.Instructions(), "project.md")
 	if _, err := os.Stat(path); err == nil {
-		return "", fmt.Errorf("%s already exists - f10 init creates, never overwrites", path)
+		return "", fmt.Errorf("%s already exists - "+edition.CLI()+" init creates, never overwrites", path)
 	}
 
 	return path, nil

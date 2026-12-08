@@ -13,6 +13,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/command"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/reflink"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
@@ -30,7 +31,7 @@ func Command() *cli.Command {
 		Commands: []*cli.Command{
 			{
 				Name:      "check",
-				Usage:     "name each first mention left bare that f10 can title (exit 1: any)",
+				Usage:     "name each first mention left bare that " + edition.CLI() + " can title (exit 1: any)",
 				ArgsUsage: "<file>",
 				Action:    runCheck,
 			},
@@ -73,11 +74,22 @@ func runCheck(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if len(unknown) > 0 {
-		ui.Warnf(cmd.ErrWriter, "%s: no title or url f10 can read, left bare: %s", path, strings.Join(unknown, ", "))
+		ui.Warnf(
+			cmd.ErrWriter,
+			"%s: no title or url "+edition.CLI()+" can read, left bare: %s",
+			path,
+			strings.Join(unknown, ", "),
+		)
 	}
 
 	if bare > 0 {
-		return ui.Exit(1, "%d %s left bare: run f10 refs link %s", bare, textx.Plural(bare, "id", "ids"), path)
+		return ui.Exit(
+			1,
+			"%d %s left bare: run "+edition.CLI()+" refs link %s",
+			bare,
+			textx.Plural(bare, "id", "ids"),
+			path,
+		)
 	}
 
 	return nil

@@ -18,6 +18,7 @@ func testService(t *testing.T, goos string) (*Service, *[]string) {
 		Home:    t.TempDir(),
 		UID:     501,
 		Program: "/Users/me/Plugins & Co/bin/f10",
+		Edition: "acme",
 		Env:     []string{"PATH=/opt/homebrew/bin:/usr/bin", "F10_RUN_DIR=/tmp/run 100%"},
 		Log:     "/tmp/run/daemon.log",
 		Run: func(_ context.Context, name string, args ...string) error {
@@ -36,14 +37,14 @@ func TestServiceFiles(t *testing.T) {
 	for goos, want := range map[string][]string{
 		"darwin": {
 			"<string>io.github.amberpixels.f10.daemon</string>",
-			"<string>/Users/me/Plugins &amp; Co/bin/f10</string>",
+			"<string>/Users/me/Plugins &amp; Co/bin/f10</string>\n\t\t<string>--edition</string>\n\t\t<string>acme</string>",
 			"<string>--service</string>",
 			"<key>KeepAlive</key>\n\t<true/>",
 			"<key>ExitTimeOut</key>\n\t<integer>660</integer>",
 			"<key>F10_RUN_DIR</key>\n\t\t<string>/tmp/run 100%</string>",
 		},
 		"linux": {
-			`ExecStart="/Users/me/Plugins & Co/bin/f10" daemon --service`,
+			`ExecStart="/Users/me/Plugins & Co/bin/f10" --edition "acme" daemon --service`,
 			`Environment="F10_RUN_DIR=/tmp/run 100%%"`,
 			"Restart=always",
 			"KillMode=mixed",

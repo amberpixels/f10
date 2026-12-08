@@ -12,6 +12,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agenthost"
 	"github.com/amberpixels/f10/cli/internal/asks"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
@@ -136,7 +137,7 @@ func NotifyArgv(notify string, a asks.Ask, goos string, look func(string) (strin
 			[]string{"F10_ASK_TASK=" + a.Task, "F10_ASK_QUESTION=" + question, "F10_ASK_URL=" + a.URL}
 	}
 
-	title := "f10 · " + a.Task + " asks"
+	title := edition.CLI() + " · " + a.Task + " asks"
 
 	switch goos {
 	case "darwin":

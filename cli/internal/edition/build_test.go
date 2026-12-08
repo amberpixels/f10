@@ -198,7 +198,7 @@ func readJSON(t *testing.T, path string, v any) {
 }
 
 func TestBuildReplacesAPreviousBuild(t *testing.T) {
-	e, err := Default(repoRoot)
+	e, err := DefaultSpec(repoRoot)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +237,7 @@ func TestBuildReplacesAPreviousBuild(t *testing.T) {
 }
 
 func TestBuildRefusesOut(t *testing.T) {
-	e, err := Default(repoRoot)
+	e, err := DefaultSpec(repoRoot)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -68,7 +69,7 @@ func Run(ctx context.Context, w, progress io.Writer, t *target.Target, req Reque
 
 	// drive's own finish runs under the lease drive holds, so only a caller
 	// from outside takes it
-	lease, err := Lease(t.Layout.StorageRoot.Path(), r.ID)
+	lease, err := Lease(edition.From(ctx), t.Layout.StorageRoot.Path(), r.ID)
 	if err != nil {
 		return err
 	}

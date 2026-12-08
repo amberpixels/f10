@@ -22,6 +22,9 @@
 #   f10 hook              every other hook: the cached binary only, nothing when there is none
 #   f10 inbox hook        the inbox's own hook, cached-only the same way
 #
+# Every binary it execs gets F10_EDITION, the manifest's name: the edition whose skill prefix and
+# CLI name the binary prints.
+#
 # F10_SHIM_CACHED_ONLY=1 fails fast instead of downloading or building, for hooks with a short
 # timeout. F10_SHIM_BIN names the binary to run in place of resolving: the eval runs a copied plugin
 # root, whose key would miss this checkout's build and fall back to the release.
@@ -41,6 +44,16 @@ if [ -z "$version" ]; then
   printf 'f10: no version in %s; reinstall the plugin\n' "$root/.claude-plugin/plugin.json" >&2
   exit 1
 fi
+
+# The plugin's name is the edition the binary runs as: the first "name" on its line, which is
+# the top-level one, before the author's.
+edition="$(sed -n 's/^[^"]*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+  "$root/.claude-plugin/plugin.json" 2>/dev/null | head -n 1)"
+if [ -z "$edition" ]; then
+  printf 'f10: no name in %s; reinstall the plugin\n' "$root/.claude-plugin/plugin.json" >&2
+  exit 1
+fi
+export F10_EDITION="$edition"
 
 release="$cache/f10-$version"
 build="$cache/f10-$version-$(printf '%s' "$root" | cksum | awk '{ print $1 }')"

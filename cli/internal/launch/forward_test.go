@@ -14,6 +14,8 @@ func TestDriven(t *testing.T) {
 		{"/f10:ship GH-1 --driven && go", "/f10:ship GH-1 --driven && go"},
 		{"1. no 2. client", "1. no 2. client"},
 		{"rebase first, then /f10:ship GH-1", "rebase first, then /f10:ship GH-1"},
+		{"/acme:ship GH-1", "/acme:ship GH-1 --driven"},
+		{"/tmp/x: a path", "/tmp/x: a path"},
 	}
 
 	for _, c := range cases {

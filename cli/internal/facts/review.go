@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/mdline"
 	"github.com/amberpixels/f10/cli/internal/probe"
 )
@@ -53,7 +54,7 @@ func (r Review) SettledMark() Mark { return Mark{r.Settled, r.SettledText} }
 func (r Review) Validate() error {
 	if !r.Remote() {
 		return errors.New("project.md declares no remote review: declare Review's four facts " +
-			"(Reviewer, Arrives as, Trigger, Done, handled) and optionally Settled, or run `f10 init` on a checkout with a Claude Code review workflow")
+			"(Reviewer, Arrives as, Trigger, Done, handled) and optionally Settled, or run `" + edition.CLI() + " init` on a checkout with a Claude Code review workflow")
 	}
 
 	if missing := r.Missing(); len(missing) > 0 {

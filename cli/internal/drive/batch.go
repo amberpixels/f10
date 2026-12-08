@@ -11,6 +11,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
@@ -69,7 +70,7 @@ func recordHolding(root string, names []string) (*drivestore.Record, bool) {
 type NoBatchError struct{ Token string }
 
 func (e NoBatchError) Error() string {
-	return fmt.Sprintf("no batch holds %s: f10 status --batches lists every batch", e.Token)
+	return fmt.Sprintf("no batch holds %s: "+edition.CLI()+" status --batches lists every batch", e.Token)
 }
 
 // LogBatch is the number of the newest batch whose record holds the task,
@@ -128,11 +129,13 @@ type NotResumableError struct {
 
 func (e NotResumableError) Error() string {
 	if e.Ended != nil {
-		return fmt.Sprintf("batch %d was stopped for good: run its f10 start line again to start a new one",
-			e.Ended.Number)
+		return fmt.Sprintf(
+			"batch %d was stopped for good: run its "+edition.CLI()+" start line again to start a new one",
+			e.Ended.Number,
+		)
 	}
 
-	return fmt.Sprintf("no batch to resume holds %s: f10 status --batches lists every batch", e.Token)
+	return fmt.Sprintf("no batch to resume holds %s: "+edition.CLI()+" status --batches lists every batch", e.Token)
 }
 
 // Resumable is the batch a resume names: the live one holding the task, or
@@ -184,27 +187,27 @@ func leadOf(root string, n int) string {
 // resumeHint is the command that goes on with batch n.
 func resumeHint(root string, n int) string {
 	if lead := leadOf(root, n); lead != "" {
-		return "f10 resume " + lead
+		return edition.CLI() + " resume " + lead
 	}
 
-	return "f10 resume"
+	return edition.CLI() + " resume"
 }
 
 // logsHint is the command that follows batch n's log. Before the record is
 // readable it names the number, which the command still takes.
 func logsHint(root string, n int) string {
 	if lead := leadOf(root, n); lead != "" {
-		return "f10 daemon logs " + lead + " -f"
+		return edition.CLI() + " daemon logs " + lead + " -f"
 	}
 
-	return "f10 daemon logs " + strconv.Itoa(n) + " -f"
+	return edition.CLI() + " daemon logs " + strconv.Itoa(n) + " -f"
 }
 
 // startedLogsHint is logsHint for a batch the daemon has just taken, whose
 // record may not be open yet: it then names the first task as typed.
 func startedLogsHint(root string, n int, a drivectl.DriveArgs) string {
 	if leadOf(root, n) == "" && len(a.Tasks) > 0 {
-		return "f10 daemon logs " + ref.TypedLead(a.Tasks[0]) + " -f"
+		return edition.CLI() + " daemon logs " + ref.TypedLead(a.Tasks[0]) + " -f"
 	}
 
 	return logsHint(root, n)

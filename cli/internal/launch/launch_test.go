@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/state"
@@ -69,7 +70,7 @@ func TestPromptCheckedResendsEnterOnce(t *testing.T) {
 // tree, how the tasks depend on each other and the drive's proposal, then
 // waits; it names the start that ends it and where its first group runs.
 func TestDiscussionPrompt(t *testing.T) {
-	got := launch.DiscussionPrompt(
+	got := launch.DiscussionPrompt(edition.Default,
 		launch.Discussion{Tasks: []string{"GH-1", "GH-2+GH-3"}, Parents: []string{"GH-1"}},
 		"judge it",
 	)
@@ -92,7 +93,11 @@ func TestDiscussionPrompt(t *testing.T) {
 	}
 
 	if strings.Contains(
-		launch.DiscussionPrompt(launch.Discussion{Tasks: []string{"GH-1"}, Parents: []string{"GH-1"}}, ""),
+		launch.DiscussionPrompt(
+			edition.Default,
+			launch.Discussion{Tasks: []string{"GH-1"}, Parents: []string{"GH-1"}},
+			"",
+		),
 		"After: lines",
 	) {
 		t.Error("a lone parent's prompt compares it with no other task")

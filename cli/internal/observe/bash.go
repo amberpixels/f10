@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 )
 
@@ -55,7 +56,7 @@ func FromBash(command, stdout, stderr string) []Observation {
 			if strings.Contains(stdout, projectLoaded) {
 				obs = append(obs, &StepStarted{Steps: positional(words[1:])})
 			}
-		case "f10":
+		case edition.CLI():
 			obs = append(obs, f10Action(skipFlags(words[1:], "-C", "--project"), stdout, &prs)...)
 		}
 	}

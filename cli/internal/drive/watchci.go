@@ -86,7 +86,7 @@ func (in WatchInput) redReport(ctx context.Context, task WatchedTask, hc forge.H
 	rep := &watchReport{
 		Kind: watchRed,
 		Text: fmt.Sprintf("%s checks red at %s%s", task.Pr.URL, at, jobs),
-		Next: "/f10:ci in " + task.Path,
+		Next: task.edition().Skill("ci") + " in " + task.Path,
 		Key:  watchRed + " " + hc.SHA,
 	}
 
@@ -100,8 +100,13 @@ func (in WatchInput) redReport(ctx context.Context, task WatchedTask, hc forge.H
 	key := hc.SHA + " " + tr.Format()
 	sentRep := &watchReport{
 		Kind: watchRed,
-		Text: fmt.Sprintf("%s checks red at %s%s: sent /f10:ci to its agent", task.Pr.URL, at, jobs),
-		Key:  watchRed + " sent " + key,
+		Text: fmt.Sprintf(
+			"%s checks red at %s%s: sent "+task.edition().Skill("ci")+" to its agent",
+			task.Pr.URL,
+			at,
+			jobs,
+		),
+		Key: watchRed + " sent " + key,
 	}
 
 	// a head and record already sent keep their report, so neither is told
@@ -116,7 +121,7 @@ func (in WatchInput) redReport(ctx context.Context, task WatchedTask, hc forge.H
 
 	sent, err := in.sendTriage(ctx, task, hc.SHA)
 	if err != nil {
-		in.warnf("%s: sending /f10:ci: %v", task.ID, err)
+		in.warnf("%s: sending "+task.edition().Skill("ci")+": %v", task.ID, err)
 
 		return rep
 	}
@@ -154,8 +159,8 @@ func (in WatchInput) sendTriage(ctx context.Context, task WatchedTask, sha strin
 
 	defer lease.Release()
 
-	text := launch.Driven("/f10:ci "+task.ID) + " && sent by the watcher at " + gitx.ShortSHA(sha) +
-		": nobody follows up in this pane, so a question goes through f10 inbox"
+	text := launch.Driven(task.edition().Skill("ci")+" "+task.ID) + " && sent by the watcher at " + gitx.ShortSHA(sha) +
+		": nobody follows up in this pane, so a question goes through " + task.edition().CLI() + " inbox"
 	if err := in.Prompt(ctx, task, text); errors.Is(err, launch.ErrDraftPending) {
 		// held by a draft in the agent's input box: the next pass sends it
 		return false, nil

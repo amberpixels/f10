@@ -18,6 +18,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -163,8 +164,13 @@ func ThroughDaemon(
 			n = runningDrive(dir, rep.Log)
 		}
 
-		fmt.Fprintf(w, "batch %d runs in the f10 daemon; this agent gets its first prompt once this turn ends: "+
-			"%s follows it\n", n, startedLogsHint(t.Layout.StorageRoot.Path(), n, a))
+		fmt.Fprintf(
+			w,
+			"batch %d runs in the "+edition.CLI()+" daemon; this agent gets its first prompt once this turn ends: "+
+				"%s follows it\n",
+			n,
+			startedLogsHint(t.Layout.StorageRoot.Path(), n, a),
+		)
 
 		return nil
 	}
@@ -242,10 +248,20 @@ func followDrive(
 			Follow:  follow,
 			Spawn:   spawn,
 			Draining: func(old string) {
-				fmt.Fprintf(w, "replacing f10 daemon %s with %s: its batches stop at their next tick\n", old, ver)
+				fmt.Fprintf(
+					w,
+					"replacing "+edition.CLI()+" daemon %s with %s: its batches stop at their next tick\n",
+					old,
+					ver,
+				)
 			},
 			Kept: func(running string) {
-				fmt.Fprintf(w, "the f10 daemon runs %s, not this %s: f10 daemon stop replaces it\n", running, ver)
+				fmt.Fprintf(
+					w,
+					"the "+edition.CLI()+" daemon runs %s, not this %s: "+edition.CLI()+" daemon stop replaces it\n",
+					running,
+					ver,
+				)
 			},
 		}
 
@@ -286,7 +302,7 @@ func followDrive(
 		case exit.Code != daemon.ExitDrained && exit.Code != daemon.ExitResume:
 			return cli.Exit("", exit.Code)
 		case !resumed || exit.Drive == 0:
-			fmt.Fprintf(w, "batch %d stopped with the f10 daemon: %s goes on\n",
+			fmt.Fprintf(w, "batch %d stopped with the "+edition.CLI()+" daemon: %s goes on\n",
 				exit.Drive, resumeHint(root, exit.Drive))
 
 			return cli.Exit("", exit.Code)
@@ -302,13 +318,13 @@ func followDrive(
 // queuedLine says a start waits for the daemon's refresh.
 func queuedLine(w io.Writer, info daemon.Info) {
 	if r := info.Refresh; r != nil {
-		fmt.Fprintf(w, "queued: the batch starts in f10 %s once the f10 daemon runs no batch (%d now)\n",
+		fmt.Fprintf(w, "queued: the batch starts in f10 %s once the "+edition.CLI()+" daemon runs no batch (%d now)\n",
 			r.Version, r.Batches)
 
 		return
 	}
 
-	fmt.Fprintln(w, "queued: the batch starts once the f10 daemon refreshes to this release")
+	fmt.Fprintln(w, "queued: the batch starts once the "+edition.CLI()+" daemon refreshes to this release")
 }
 
 // askPoll is how often a drive stopped on its asks is checked for the run
@@ -338,11 +354,15 @@ func followAsks(ctx context.Context, w io.Writer, dir, root, log string) (daemon
 		}
 
 		fmt.Fprintf(w, "\nbatch %d waits on its asks: answer them in the asking agent's pane, "+
-			"with f10 inbox or /f10:inbox; this follows the batch once it resumes\n", exit.Drive)
+			"with "+edition.CLI()+" inbox or "+edition.SkillPrefix()+"inbox; this follows the batch once it resumes\n", exit.Drive)
 
 		next, err := awaitResume(ctx, dir, root, exit.Drive, log)
 		if errors.Is(err, context.Canceled) {
-			fmt.Fprintf(w, "\nbatch %d still waits on its asks: f10 status --batches shows it\n", exit.Drive)
+			fmt.Fprintf(
+				w,
+				"\nbatch %d still waits on its asks: "+edition.CLI()+" status --batches shows it\n",
+				exit.Drive,
+			)
 		}
 
 		if err != nil {
@@ -381,9 +401,9 @@ func awaitResume(ctx context.Context, dir, root string, n int, last string) (str
 
 func keepsRunning(w io.Writer, dir, root, log string) {
 	if n := runningDrive(dir, log); n > 0 {
-		fmt.Fprintf(w, "\nbatch %d keeps running in the f10 daemon: %s\n", n, logsHint(root, n))
+		fmt.Fprintf(w, "\nbatch %d keeps running in the "+edition.CLI()+" daemon: %s\n", n, logsHint(root, n))
 	} else {
-		fmt.Fprintln(w, "\nthe batch keeps running in the f10 daemon: f10 daemon status")
+		fmt.Fprintln(w, "\nthe batch keeps running in the "+edition.CLI()+" daemon: "+edition.CLI()+" daemon status")
 	}
 }
 

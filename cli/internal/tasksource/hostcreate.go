@@ -6,6 +6,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -69,7 +70,7 @@ func hostCreate(
 	if parent := nt.Parent; parent.Number != "" {
 		if err := h.LinkParent(ctx, parent.Number, number); err != nil {
 			ui.Warnf(warnTo, "%s was created, but not linked under %s: %v; "+
-				"link it by hand, and `f10 task children %s` confirms it", r.ID, parent.ID, err, parent.ID)
+				"link it by hand, and `"+edition.CLI()+" task children %s` confirms it", r.ID, parent.ID, err, parent.ID)
 		}
 	}
 

@@ -12,6 +12,7 @@ import (
 	"connectrpc.com/connect"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/mcp"
 )
 
@@ -45,7 +46,7 @@ func (l *Listener) Addr() (string, bool, string) {
 	}
 
 	if !c.Enabled {
-		return "", false, "off: f10 remote on"
+		return "", false, "off: " + edition.CLI() + " remote on"
 	}
 
 	ifaces := l.Ifaces

@@ -8,6 +8,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/findings"
 	"github.com/amberpixels/f10/cli/internal/reviews"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -70,11 +71,11 @@ func roundsDoc(st findings.Status) string {
 	case findings.Merged:
 		row("decline", "already merged, nothing to review")
 	case findings.Unsettled:
-		row("decline", "round 1 has findings without a verdict: run /f10:resolve")
+		row("decline", "round 1 has findings without a verdict: run "+edition.SkillPrefix()+"resolve")
 	case findings.Exhausted:
 		why := "every finding is settled"
 		if len(st.Open) > 0 {
-			why = "these wait: run /f10:resolve"
+			why = "these wait: run " + edition.SkillPrefix() + "resolve"
 		}
 
 		row("decline", "round "+strconv.Itoa(findings.LastRound)+" is the last; "+why)

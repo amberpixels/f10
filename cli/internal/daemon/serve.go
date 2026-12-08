@@ -24,6 +24,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // Supported reports whether this platform runs a daemon; elsewhere drive
@@ -464,6 +465,11 @@ func (s *Server) run(req DriveSpec, key string) (Started, error) {
 		if c.is(req.Root, key, req.Resume) {
 			return Started{Log: c.Log, Attach: true, Drive: c.Drive}, nil
 		}
+	}
+
+	// the batch runs as its caller's edition, queued or started now
+	if req.Edition != "" {
+		req.Env = append(slices.Clone(req.Env), edition.Env+"="+req.Edition)
 	}
 
 	// A refresh waits only for the batches this daemon already owns, and a

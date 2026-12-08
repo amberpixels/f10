@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/runplan"
@@ -288,7 +289,16 @@ func TestDriveAskFreesTheSlot(t *testing.T) {
 	}
 
 	fx.f.Script(
-		"herdr agent prompt "+testkit.AgentOf("GH-1")+" "+skillPrompt("judge", "GH-1", nil, runplan.ShipFlow{}, false),
+		"herdr agent prompt "+testkit.AgentOf(
+			"GH-1",
+		)+" "+skillPrompt(
+			edition.Default,
+			"judge",
+			"GH-1",
+			nil,
+			runplan.ShipFlow{},
+			false,
+		),
 		"{}",
 	)
 	fx.expects("GH-2", "judge")

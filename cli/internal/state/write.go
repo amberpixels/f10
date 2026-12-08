@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flock"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/fsx"
@@ -47,9 +48,11 @@ func usagef(format string, args ...any) error {
 }
 
 // Fresh is the run a session has before anything reported: every phase
-// upcoming.
+// upcoming, under the edition of the session that starts it. A loaded run
+// keeps its own edition, because another edition's hook may write the same
+// session.
 func Fresh(session string) *Run {
-	return &Run{Session: session, Capture: Upcoming, Plan: Upcoming, Ship: Upcoming}
+	return &Run{Session: session, Capture: Upcoming, Plan: Upcoming, Ship: Upcoming, Edition: edition.Process().Name()}
 }
 
 // LoadOrFresh reads the session's file, or starts a fresh run when there is
@@ -151,6 +154,12 @@ func (r *Run) Save(ctx context.Context, dir string, now time.Time) error {
 	var signal [][2]string
 	if r.Done != "" {
 		signal = [][2]string{{"done", r.Done}, {"done_at", unixText(r.DoneAt)}}
+	}
+
+	// and the edition, written only when it is not f10, the reading of a
+	// run with none
+	if r.Edition != "" && !edition.Of(r.Edition).IsDefault() {
+		signal = append(signal, [2]string{"edition", r.Edition})
 	}
 
 	// so is a phaseless turn, written only while one is in progress

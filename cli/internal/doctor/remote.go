@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // RemoteState is what the remote check reads: the listener's setting, the
@@ -52,7 +54,7 @@ func checkRemote(env *Env) Result {
 	st := env.Remote
 	if st == nil || (!st.Enabled && !st.ServiceInstalled && st.ConfigErr == "") {
 		r.Status = StatusNotNeeded
-		r.Detail = "the tailnet listener is off and no service is installed (f10 remote on)"
+		r.Detail = "the tailnet listener is off and no service is installed (" + edition.CLI() + " remote on)"
 
 		return r
 	}
@@ -65,16 +67,16 @@ func checkRemote(env *Env) Result {
 
 	switch {
 	case st.ConfigErr != "":
-		return problem(st.ConfigErr, "fix the file, or delete it and run f10 remote on")
+		return problem(st.ConfigErr, "fix the file, or delete it and run "+edition.CLI()+" remote on")
 	case st.ServiceInstalled && st.ProgramMissing:
-		return problem("the service runs "+st.ServiceProgram+", which is gone", "f10 remote install")
+		return problem("the service runs "+st.ServiceProgram+", which is gone", edition.CLI()+" remote install")
 	case st.ServiceInstalled && older(pinnedRelease(st.ServiceProgram), env.Version):
-		return problem(fmt.Sprintf("the service runs %s, the %s release, and this f10 is %s",
-			st.ServiceProgram, pinnedRelease(st.ServiceProgram), env.Version), "f10 remote install")
+		return problem(fmt.Sprintf("the service runs %s, the %s release, and this "+edition.CLI()+" is %s",
+			st.ServiceProgram, pinnedRelease(st.ServiceProgram), env.Version), edition.CLI()+" remote install")
 	case st.Enabled && st.Tailnet == "":
 		return problem("the listener is on, but this machine has no Tailscale address", "start Tailscale: tailscale up")
 	case st.Enabled && st.DaemonRunning && st.Bound == "":
-		return problem("the daemon is not listening on the tailnet: "+st.Reason, "f10 daemon logs")
+		return problem("the daemon is not listening on the tailnet: "+st.Reason, edition.CLI()+" daemon logs")
 	case st.Bound != "" && st.HTTPSReason != "":
 		return problem("the web client serves plain HTTP, so it does not install or notify: "+st.HTTPSReason,
 			"enable HTTPS certificates on the DNS page of the tailnet's admin console")
@@ -119,7 +121,7 @@ func checkRemote(env *Env) Result {
 	case st.ServiceInstalled:
 		parts = append(parts, "service "+st.ServiceFile)
 	case st.ServiceFile != "":
-		parts = append(parts, "no service: f10 remote install starts the daemon after a reboot")
+		parts = append(parts, "no service: "+edition.CLI()+" remote install starts the daemon after a reboot")
 	}
 
 	r.Status, r.Detail = StatusOK, strings.Join(parts, "; ")

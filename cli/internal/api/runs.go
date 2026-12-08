@@ -24,6 +24,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drive"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -127,7 +128,7 @@ func (s *runService) Start(
 				return nil, err
 			}
 
-			return s.startDrive(t, c, argv, a)
+			return s.startDrive(ctx, t, c, argv, a)
 		}
 	}
 
@@ -358,7 +359,9 @@ func (s *runService) StartBatch(
 	m := req.Msg
 
 	if len(m.GetArgs()) == 0 {
-		return nil, invalid("a batch needs its command line: the tasks, as f10 start takes them")
+		return nil, invalid(
+			"a batch needs its command line: the tasks, as " + edition.From(ctx).CLI() + " start takes them",
+		)
 	}
 
 	started, err := runBatch(ctx, s.sup, req, batchCall{
@@ -441,6 +444,7 @@ func runBatch(
 		Env:          env,
 		Resume:       resume,
 		AfterRefresh: c.AfterRefresh,
+		Edition:      edition.From(ctx).Name(),
 	})
 }
 
@@ -488,11 +492,12 @@ func (s *runService) Resume(
 	root := t.Layout.StorageRoot.Path()
 
 	started, err := s.sup.RunDrive(daemon.DriveSpec{
-		Argv:   argv,
-		Dir:    cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot),
-		Root:   root,
-		Env:    driveCallerEnv(s.sup, c, t),
-		Resume: drive.TuneAttach(&o.Stderr, root, argv, a),
+		Argv:    argv,
+		Dir:     cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot),
+		Root:    root,
+		Env:     driveCallerEnv(s.sup, c, t),
+		Resume:  drive.TuneAttach(&o.Stderr, root, argv, a),
+		Edition: edition.From(ctx).Name(),
 	})
 	if err != nil {
 		return nil, err
@@ -503,7 +508,7 @@ func (s *runService) Resume(
 		how = "is still running, followed"
 	}
 
-	fmt.Fprintf(&o.Stdout, "batch %d %s: f10 daemon logs %s -f follows it\n",
+	fmt.Fprintf(&o.Stdout, "batch %d %s: "+edition.From(ctx).CLI()+" daemon logs %s -f follows it\n",
 		rec.Number, how, drive.CommandID(root, rec))
 
 	return connect.NewResponse(&f10v1.ResumeResponse{
@@ -670,7 +675,7 @@ func (s *runService) Finish(
 		f.LeaveOpen = true
 	case f10v1.MergeMode_MERGE_MODE_LOCAL: //nolint:staticcheck // refused, so old clients never fall into PR mode
 		return nil, invalid("MERGE_MODE_LOCAL is retired: a branch never pushed merges locally under MERGE_MODE_PR, " +
-			"and f10 finish --local is MERGE_MODE_CLOSE")
+			"and " + edition.From(ctx).CLI() + " finish --local is MERGE_MODE_CLOSE")
 	default:
 	}
 
@@ -949,17 +954,18 @@ func stopBatch(
 
 // startDrive runs a flow start as the batch it is, as StartBatch does.
 func (s *runService) startDrive(
-	t *target.Target, c *f10v1.CallerContext, argv []string, a drivectl.DriveArgs,
+	ctx context.Context, t *target.Target, c *f10v1.CallerContext, argv []string, a drivectl.DriveArgs,
 ) (*connect.Response[f10v1.StartResponse], error) {
 	o := output(c)
 	root := t.Layout.StorageRoot.Path()
 
 	started, err := s.sup.RunDrive(daemon.DriveSpec{
-		Argv:   argv,
-		Dir:    cmp.Or(c.GetCheckout(), c.GetCwd(), t.Dir),
-		Root:   root,
-		Env:    driveCallerEnv(s.sup, c, t),
-		Resume: drive.TuneAttach(&o.Stderr, root, argv, a),
+		Argv:    argv,
+		Dir:     cmp.Or(c.GetCheckout(), c.GetCwd(), t.Dir),
+		Root:    root,
+		Env:     driveCallerEnv(s.sup, c, t),
+		Resume:  drive.TuneAttach(&o.Stderr, root, argv, a),
+		Edition: edition.From(ctx).Name(),
 	})
 	if err != nil {
 		return nil, err
@@ -970,7 +976,7 @@ func (s *runService) startDrive(
 		how = "already running, followed"
 	}
 
-	fmt.Fprintf(&o.Stdout, "batch %d %s: f10 start %s\nlog: %s\n",
+	fmt.Fprintf(&o.Stdout, "batch %d %s: "+edition.From(ctx).CLI()+" start %s\nlog: %s\n",
 		started.Drive, how, strings.Join(argv, " "), started.Log)
 
 	return connect.NewResponse(&f10v1.StartResponse{

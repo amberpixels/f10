@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -166,11 +167,11 @@ func Build(ctx context.Context, env Env) string {
 
 	var b strings.Builder
 
-	fmt.Fprintf(&b, "=== f10 preamble: /f10:%s %s ===\n", env.Skill, a.Raw)
+	fmt.Fprintf(&b, "=== "+edition.CLI()+" preamble: "+edition.SkillPrefix()+"%s %s ===\n", env.Skill, a.Raw)
 
 	if env.NoHandover {
 		fmt.Fprintf(&b, "preamble: no arguments reached it, so it ran as for none and skipped the forward check. "+
-			"If the skill was given arguments, run `f10 preamble %s -- <the arguments>` as your first call "+
+			"If the skill was given arguments, run `"+edition.CLI()+" preamble %s -- <the arguments>` as your first call "+
 			"and follow its text instead of this one.\n", env.Skill)
 	}
 
@@ -183,7 +184,14 @@ func Build(ctx context.Context, env Env) string {
 	ids := a.TaskIDs()
 
 	if len(ids) > 0 && slices.Contains(forwarding, env.Skill) {
-		out, code, err := env.Run(ctx, env.Cwd, env.Self, "forward", a.Subject, "/f10:"+env.Skill+" "+a.Raw)
+		out, code, err := env.Run(
+			ctx,
+			env.Cwd,
+			env.Self,
+			"forward",
+			a.Subject,
+			edition.SkillPrefix()+env.Skill+" "+a.Raw,
+		)
 
 		switch {
 		case err == nil && code == 0:
@@ -196,8 +204,15 @@ func Build(ctx context.Context, env Env) string {
 		case err == nil && code == 3:
 			b.WriteString("forward: checked - the task is here, so the skill runs in this session.\n")
 		default:
-			return failure(ctx, env, &b, "f10 forward "+a.Subject, errText(out, code, err), "nothing was loaded",
-				"check the task's workspace with `f10 status "+a.Subject+"`, then run the skill again")
+			return failure(
+				ctx,
+				env,
+				&b,
+				edition.CLI()+" forward "+a.Subject,
+				errText(out, code, err),
+				"nothing was loaded",
+				"check the task's workspace with `"+edition.CLI()+" status "+a.Subject+"`, then run the skill again",
+			)
 		}
 	}
 
@@ -210,18 +225,18 @@ func Build(ctx context.Context, env Env) string {
 		sections = append(sections, conv...)
 	} else {
 		return failure(ctx, env, &b, "the conventions load", strings.Join(conv, "\n"), "nothing was loaded",
-			"run `f10 doctor` and check the plugin install")
+			"run `"+edition.CLI()+" doctor` and check the plugin install")
 	}
 
 	if a.Driven {
 		if txt, err := os.ReadFile(filepath.Join(env.Root, "modes", "driven.md")); err == nil {
-			sections = append(sections, "=== f10 mode: driven ===\n"+string(txt))
+			sections = append(sections, "=== "+edition.CLI()+" mode: driven ===\n"+string(txt))
 		}
 	}
 
 	if a.Paced && env.Skill == "explain" {
 		if txt, err := os.ReadFile(filepath.Join(env.Root, "modes", "paced.md")); err == nil {
-			sections = append(sections, "=== f10 mode: paced ===\n"+string(txt))
+			sections = append(sections, "=== "+edition.CLI()+" mode: paced ===\n"+string(txt))
 		}
 	}
 
@@ -239,15 +254,15 @@ func Build(ctx context.Context, env Env) string {
 				_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "task", cmpOr(a.Lead, ids[0]), url)
 			}
 
-			sections = append(sections, "=== f10 task (the fetch step's point 1, already run) ===\n"+out)
+			sections = append(sections, "=== "+edition.CLI()+" task (the fetch step's point 1, already run) ===\n"+out)
 
 			if plans := bundlePlans(env, a, ids); plans != "" {
 				sections = append(sections, plans)
 			}
 		default:
 			// a tracker only the project's fetch adapter reads is not a failure
-			sections = append(sections, "=== f10 task: not read ===\n"+
-				"`f10 task read` could not read it ("+strings.TrimSpace(errText(out, code, err))+
+			sections = append(sections, "=== "+edition.CLI()+" task: not read ===\n"+
+				"`"+edition.CLI()+" task read` could not read it ("+strings.TrimSpace(errText(out, code, err))+
 				"), so run the fetch step's point 1 yourself.\n")
 		}
 	}
@@ -256,7 +271,7 @@ func Build(ctx context.Context, env Env) string {
 		out, _, err := env.Run(ctx, env.Cwd, filepath.Join(env.Root, "bin", "f10-load-project.sh"), steps...)
 		if err != nil {
 			return failure(ctx, env, &b, "f10-load-project.sh "+strings.Join(steps, " "), err.Error(),
-				"the conventions were not loaded", "run `f10 doctor` and check the plugin install")
+				"the conventions were not loaded", "run `"+edition.CLI()+" doctor` and check the plugin install")
 		}
 
 		sections = append(sections, out)
@@ -314,7 +329,7 @@ func bundlePlans(env Env, a Args, ids []string) string {
 
 	var w strings.Builder
 
-	w.WriteString("=== f10 plans (bundle) ===\n" +
+	w.WriteString("=== " + edition.CLI() + " plans (bundle) ===\n" +
 		"The members were planned one by one, so no plan covers the whole bundle. ")
 
 	if env.Skill == "plan" {
@@ -438,7 +453,10 @@ func conventions(ctx context.Context, env Env) ([]string, bool) {
 		return []string{errText(ref, code, err)}, false
 	}
 
-	return []string{conv, "=== f10 command reference (f10 help --agent) ===\n" + ref}, true
+	return []string{
+		conv,
+		"=== " + edition.CLI() + " command reference (" + edition.CLI() + " help --agent) ===\n" + ref,
+	}, true
 }
 
 // deliver prints the sections inline when they fit, else writes them as parts;
@@ -448,7 +466,7 @@ func deliver(b *strings.Builder, env Env, sections []string) (string, bool) {
 	if b.Len()+len(body) <= InlineLimit {
 		b.WriteString("preamble: everything below is loaded; do not run these loads again.\n\n")
 		b.WriteString(body)
-		b.WriteString("\n=== end f10 preamble ===\n")
+		b.WriteString("\n=== end " + edition.CLI() + " preamble ===\n")
 
 		return b.String(), true
 	}
@@ -457,7 +475,7 @@ func deliver(b *strings.Builder, env Env, sections []string) (string, bool) {
 	paths, err := writeParts(env, parts)
 	if err != nil {
 		b.WriteString("preamble: the text is too long to inject and could not be written (" + err.Error() + ").\n")
-		b.WriteString("Run `f10-load-conventions.sh`, `f10 help --agent` and the skill's loads " +
+		b.WriteString("Run `f10-load-conventions.sh`, `" + edition.CLI() + " help --agent` and the skill's loads " +
 			"as its Run block names them.\n")
 
 		return b.String(), false
@@ -470,7 +488,7 @@ func deliver(b *strings.Builder, env Env, sections []string) (string, bool) {
 		b.WriteString("- " + p + "\n")
 	}
 
-	b.WriteString("=== end f10 preamble ===\n")
+	b.WriteString("=== end " + edition.CLI() + " preamble ===\n")
 
 	return b.String(), true
 }

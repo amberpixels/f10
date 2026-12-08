@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"net"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // The JSON protocol daemons spoke before the Connect API: one request, one
@@ -79,8 +81,10 @@ func legacyStop(ctx context.Context, dir string, drain, upgrade bool) error {
 }
 
 func legacyStatusError(version string) string {
-	return fmt.Sprintf("the f10 daemon (%s) predates the Connect API: f10 daemon stop, then run the command again",
-		version)
+	return fmt.Sprintf(
+		"the "+edition.CLI()+" daemon (%s) predates the Connect API: "+edition.CLI()+" daemon stop, then run the command again",
+		version,
+	)
 }
 
 // A sniffListener hands the HTTP server every connection but the old

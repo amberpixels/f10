@@ -214,8 +214,8 @@ func (h Host) PickupOf(number string, p forge.PR) *Pickup {
 		Number: number,
 		URL:    p.URL,
 		Branch: p.Head,
-		View:   "f10 pr view --comments " + number,
-		Diff:   "f10 pr diff " + number,
+		View:   "pr view --comments " + number,
+		Diff:   "pr diff " + number,
 	}
 
 	switch p.Status {

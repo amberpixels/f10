@@ -5,6 +5,8 @@ import (
 	"io"
 	"slices"
 	"strings"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // Tradeoff is said once under a proposal holding a bundle.
@@ -14,7 +16,7 @@ const Tradeoff = "a bundle is one PR: one revert, one review over a mixed diff, 
 // Command is the start command line the proposal runs: its arguments, then
 // the start flags the user typed.
 func (p Plan) Command() string {
-	return "f10 start " + strings.Join(append(slices.Clone(p.Args), p.Carry...), " ")
+	return edition.CLI() + " start " + strings.Join(append(slices.Clone(p.Args), p.Carry...), " ")
 }
 
 // Saving is the line naming what bundling saves, "" when it saves nothing.

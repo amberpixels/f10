@@ -21,6 +21,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -163,7 +164,7 @@ func (in WatchInput) hostTrouble(tasks []WatchedTask, store map[string]watchRepo
 		Task: watchHostKey,
 		Kind: watchUnanswered,
 		Text: fmt.Sprintf("%v; %s left out of this pass", cause, strings.Join(ids, ", ")),
-		Next: "check the host CLI's login in the shell that registered the project, then run f10 start there",
+		Next: "check the host CLI's login in the shell that registered the project, then run " + edition.CLI() + " start there",
 		Key:  watchUnanswered,
 		At:   in.Now(),
 	}
@@ -311,7 +312,7 @@ func (in WatchInput) finishReport(ctx context.Context, task WatchedTask) *watchR
 		return &watchReport{
 			Kind: watchRefused,
 			Text: url + " merged, and finishing it was refused: " + err.Error(),
-			Next: "f10 finish " + task.ID,
+			Next: task.edition().CLI() + " finish " + task.ID,
 			Key:  watchRefused + " " + url, // a refusal's text may vary between passes
 		}
 	}
@@ -332,7 +333,13 @@ func (in WatchInput) handedBack(ctx context.Context, branch string) bool {
 	v, err := branchmeta.Get(ctx, in.Main, branch, branchmeta.Watch)
 	if err != nil {
 		if in.Warn != nil {
-			in.Warn(fmt.Sprintf("%s skipped this pass: its f10 watch off mark could not be read: %v", branch, err))
+			in.Warn(
+				fmt.Sprintf(
+					"%s skipped this pass: its "+edition.CLI()+" watch off mark could not be read: %v",
+					branch,
+					err,
+				),
+			)
 		}
 
 		return true
@@ -408,7 +415,7 @@ func (in WatchInput) settleCatchup(
 		return &watchReport{
 			Kind: watchCatchup,
 			Text: fmt.Sprintf("catching %s up with %s did not end clean: %s", task.Branch, rec.Base, reason),
-			Next: "/f10:catchup in " + task.Path,
+			Next: task.edition().Skill("catchup") + " in " + task.Path,
 			Key:  watchCatchup + " failed " + rec.Target + " " + rec.Head,
 		}
 	}
@@ -448,8 +455,10 @@ func (in WatchInput) settleCatchup(
 		return &watchReport{
 			Kind: watchCatchup,
 			Text: err.Error(),
-			Next: "bring origin/" + task.Branch + " into " + task.Path + ", then /f10:catchup there",
-			Key:  watchCatchup + " origin moved " + task.originSHA,
+			Next: "bring origin/" + task.Branch + " into " + task.Path + ", then " + task.edition().
+				Skill("catchup") +
+				" there",
+			Key: watchCatchup + " origin moved " + task.originSHA,
 		}
 	case errors.Is(err, stack.ErrBaseNotPushed):
 		return nil // a later pass, once the base is on origin
@@ -510,7 +519,7 @@ func (in WatchInput) sendCatchup(
 		return &watchReport{
 			Kind: watchBehind,
 			Text: text,
-			Next: "/f10:catchup in " + task.Path,
+			Next: task.edition().Skill("catchup") + " in " + task.Path,
 			Key:  watchBehind + " " + aim.SHA + " " + reason,
 		}
 	}
@@ -704,7 +713,7 @@ func (in WatchInput) integrate(
 	if err := in.Prompt(
 		ctx,
 		task,
-		steered(launch.Driven("/f10:catchup")+" && "+watchClause(rec.Head), steering),
+		steered(launch.Driven(task.edition().Skill("catchup"))+" && "+watchClause(rec.Head), steering),
 	); err != nil {
 		in.undo(ctx, task, rec.Head, stopped, p.Method)
 		unmark()
@@ -812,6 +821,17 @@ type WatchedTask struct {
 // (X and X-2) keep their own. A task read with no branch uses its id.
 func (t WatchedTask) key() string { return cmp.Or(t.Branch, t.ID) }
 
+// edition is the edition the task's session runs under, as its run state
+// records it, so the watcher types that edition's skills into its agent.
+// With no edition recorded, or no run read, it is f10's, never the pass's.
+func (t WatchedTask) edition() edition.Edition {
+	if t.Run == nil {
+		return edition.Default
+	}
+
+	return edition.Of(t.Run.Edition)
+}
+
 type watchReport struct {
 	Task string `yaml:"task,omitempty"` // the lead, since the store keys reports by branch
 	Kind string `yaml:"kind"`
@@ -917,7 +937,7 @@ func decideWatch(t WatchedTask, mode string, now time.Time) (*watchReport, bool)
 				return &watchReport{
 					Kind: watchMerged,
 					Text: p.URL + " merged, and " + t.Branch + " has commits it lacks",
-					Next: "look at " + t.Path + " before f10 finish " + t.ID,
+					Next: "look at " + t.Path + " before " + t.edition().CLI() + " finish " + t.ID,
 					Key:  watchMerged + " " + p.URL + " " + t.LocalSHA,
 				}, false
 			}
@@ -929,14 +949,14 @@ func decideWatch(t WatchedTask, mode string, now time.Time) (*watchReport, bool)
 			return &watchReport{
 				Kind: watchMerged,
 				Text: p.URL + " merged",
-				Next: "f10 finish " + t.ID,
+				Next: t.edition().CLI() + " finish " + t.ID,
 				Key:  watchMerged + " " + p.URL,
 			}, act
 		case forge.Closed:
 			return &watchReport{
 				Kind: watchClosed,
 				Text: p.URL + " closed without a merge",
-				Next: "f10 finish " + t.ID + " --local, or reopen it",
+				Next: t.edition().CLI() + " finish " + t.ID + " --local, or reopen it",
 				Key:  watchClosed + " " + p.URL,
 			}, false
 		}
