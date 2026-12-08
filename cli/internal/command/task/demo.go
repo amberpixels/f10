@@ -193,7 +193,6 @@ func runDemoShow(ctx context.Context, cmd *cli.Command) error {
 
 			return 0
 		},
-		Now: time.Now,
 	}
 
 	return demo.Watch(ctx, path, screen, ticker.C)

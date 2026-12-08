@@ -54,7 +54,6 @@ func start(t *testing.T, body string, width int) *harness {
 	screen := demo.Screen{
 		W:     h.out,
 		Width: func() int { return h.width },
-		Now:   func() time.Time { return time.Date(2026, 12, 8, 17, 30, 0, 0, time.UTC) },
 	}
 
 	go func() { h.done <- demo.Watch(ctx, h.path, screen, h.ticks) }()
@@ -82,6 +81,18 @@ func (h *harness) write(body string) {
 	if err := os.Chtimes(h.path, future, future); err != nil {
 		h.t.Fatal(err)
 	}
+}
+
+// updated is the footer the file's current mtime gives.
+func (h *harness) updated() string {
+	h.t.Helper()
+
+	fi, err := os.Stat(h.path)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+
+	return "updated " + fi.ModTime().Local().Format("15:04:05")
 }
 
 func (h *harness) frame() string {
@@ -119,8 +130,8 @@ func TestWatchDrawsOnStartAndRedrawsAfterAWrite(t *testing.T) {
 	h := start(t, "# Demo\n\n1. Open the page\n", 0)
 
 	first := h.frame()
-	if !strings.Contains(first, "Open the page") || !strings.Contains(first, "updated 17:30:00") {
-		t.Fatalf("first frame = %q; want the script and its time", first)
+	if !strings.Contains(first, "Open the page") || !strings.Contains(first, h.updated()) {
+		t.Fatalf("first frame = %q; want the script and the file's time", first)
 	}
 
 	if strings.Contains(first, "\x1b") {
@@ -153,6 +164,8 @@ func TestWatchNeverErasesTheScrollback(t *testing.T) {
 	h.width = 40
 	if f := h.tick(); f == "" || strings.Contains(f, "\x1b[3J") {
 		t.Errorf("resize frame = %q; want a redraw with no scrollback erase", f)
+	} else if !strings.Contains(f, h.updated()) {
+		t.Errorf("resize frame = %q; want the file's time kept, since nothing was edited", f)
 	}
 }
 

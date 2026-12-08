@@ -26,7 +26,6 @@ const defaultWrap = 80
 type Screen struct {
 	W     io.Writer
 	Width func() int
-	Now   func() time.Time
 }
 
 // stamp is what decides a redraw: the file as last seen, and the width.
@@ -51,8 +50,10 @@ func stampOf(path string, width int) stamp {
 // survives an editor that replaces the file. A missing or empty file shows
 // a waiting line, because the agent may rewrite it by delete-then-create.
 func Watch(ctx context.Context, path string, s Screen, ticks <-chan time.Time) error {
+	p := newPainter(s.W)
+
 	last := stampOf(path, s.Width())
-	if err := s.draw(path, last); err != nil {
+	if err := p.draw(path, last); err != nil {
 		return err
 	}
 
@@ -67,57 +68,26 @@ func Watch(ctx context.Context, path string, s Screen, ticks <-chan time.Time) e
 			}
 
 			last = now
-			if err := s.draw(path, now); err != nil {
+			if err := p.draw(path, now); err != nil {
 				return err
 			}
 		}
 	}
 }
 
-func (s Screen) draw(path string, st stamp) error {
-	body := ""
-	if st.exists {
-		raw, err := os.ReadFile(path)
-		if err == nil {
-			body = string(raw)
-		}
-	}
-
-	r := lipgloss.NewRenderer(s.W)
-	faint := r.NewStyle().Faint(true)
-
-	var out strings.Builder
-	if st.width > 0 {
-		out.WriteString(clearScreen)
-	} else {
-		out.WriteString("\n")
-	}
-
-	if strings.TrimSpace(body) == "" {
-		out.WriteString(faint.Render("waiting for " + path))
-		out.WriteString("\n")
-	} else {
-		out.WriteString(render(r, body, st.width))
-		out.WriteString("\n\n")
-		out.WriteString(faint.Render("updated " + s.Now().Format("15:04:05") + " · Ctrl+C closes"))
-		out.WriteString("\n")
-	}
-
-	_, err := io.WriteString(s.W, out.String())
-	if err != nil {
-		return fmt.Errorf("demo show: %w", err)
-	}
-
-	return nil
+// A painter asks the terminal for its colours once, since each query can
+// wait seconds for an answer, and rebuilds glamour only when the width moves.
+type painter struct {
+	w     io.Writer
+	r     *lipgloss.Renderer
+	style string
+	faint lipgloss.Style
+	md    *glamour.TermRenderer
+	wrap  int
 }
 
-// render lays the markdown out for the pane, or returns it as is when
-// glamour cannot, so a step is never lost to a styling failure.
-func render(r *lipgloss.Renderer, text string, width int) string {
-	wrap := defaultWrap
-	if width > 0 {
-		wrap = width
-	}
+func newPainter(w io.Writer) *painter {
+	r := lipgloss.NewRenderer(w)
 
 	style := styles.NoTTYStyle
 	if r.ColorProfile() != termenv.Ascii {
@@ -127,16 +97,65 @@ func render(r *lipgloss.Renderer, text string, width int) string {
 		}
 	}
 
-	md, err := glamour.NewTermRenderer(
-		glamour.WithStandardStyle(style),
-		glamour.WithColorProfile(r.ColorProfile()),
-		glamour.WithWordWrap(wrap),
-	)
-	if err != nil {
-		return text
+	return &painter{w: w, r: r, style: style, faint: r.NewStyle().Faint(true)}
+}
+
+func (p *painter) draw(path string, st stamp) error {
+	body := ""
+	if st.exists {
+		raw, err := os.ReadFile(path)
+		if err == nil {
+			body = string(raw)
+		}
 	}
 
-	out, err := md.Render(text)
+	var out strings.Builder
+	if st.width > 0 {
+		out.WriteString(clearScreen)
+	} else {
+		out.WriteString("\n")
+	}
+
+	if strings.TrimSpace(body) == "" {
+		out.WriteString(p.faint.Render("waiting for " + path))
+		out.WriteString("\n")
+	} else {
+		out.WriteString(p.render(body, st.width))
+		out.WriteString("\n\n")
+		// the file's time, so a resize redraw does not read as an edit
+		out.WriteString(p.faint.Render("updated " + st.mod.Local().Format("15:04:05") + " · Ctrl+C closes"))
+		out.WriteString("\n")
+	}
+
+	if _, err := io.WriteString(p.w, out.String()); err != nil {
+		return fmt.Errorf("demo show: %w", err)
+	}
+
+	return nil
+}
+
+// render lays the markdown out for the pane, or returns it as is when
+// glamour cannot, so a step is never lost to a styling failure.
+func (p *painter) render(text string, width int) string {
+	wrap := defaultWrap
+	if width > 0 {
+		wrap = width
+	}
+
+	if p.md == nil || p.wrap != wrap {
+		md, err := glamour.NewTermRenderer(
+			glamour.WithStandardStyle(p.style),
+			glamour.WithColorProfile(p.r.ColorProfile()),
+			glamour.WithWordWrap(wrap),
+		)
+		if err != nil {
+			return text
+		}
+
+		p.md, p.wrap = md, wrap
+	}
+
+	out, err := p.md.Render(text)
 	if err != nil {
 		return text
 	}
