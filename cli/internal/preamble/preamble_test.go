@@ -229,8 +229,8 @@ func TestBundleIsReadWhole(t *testing.T) {
 	}
 }
 
-// The marker is written only once the text carrying the conventions is out,
-// so a failed parts write leaves the next skill to load them.
+// The preamble prints the task and the project load, and neither the
+// conventions nor the modes, which the built skill carries.
 func TestPlanPrintsTheTaskAndTheProjectLoad(t *testing.T) {
 	f := &fake{forward: 3}
 	env := newEnv(t, f, "plan", "FT-1 --driven")

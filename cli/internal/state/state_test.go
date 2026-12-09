@@ -678,16 +678,31 @@ func TestInject(t *testing.T) {
 	}
 
 	r := Fresh("s1")
-	r.Seed(t.Context(), "plan", "GH-2", dir)
+	r.Seed(t.Context(), "ship", "GH-2", dir)
 
 	if err := r.Save(t.Context(), dir, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 
-	// compaction dropped the skill's text: the line names its file to read again
-	want := filepath.Join("skills", "plan", "SKILL.md")
-	if got := inject(started("s1", "compact")); !strings.Contains(got, want) {
-		t.Errorf("compact: got %q, want a line naming %s", got, want)
+	// the latest skill counts, not the run's: resolve after ship, which seeds no phase
+	for _, skill := range []string{"ship", "resolve"} {
+		if err := WriteArgs(dir, "s1", skill, "GH-2", time.Now()); err != nil {
+			t.Fatal(err)
+		}
+
+		want := filepath.Join("skills", skill, "SKILL.md")
+		if got := inject(started("s1", "compact")); !strings.Contains(got, want) {
+			t.Errorf("compact after %s: got %q, want a line naming %s", skill, got, want)
+		}
+	}
+
+	// a skill this plugin does not hold gets no line
+	if err := WriteArgs(dir, "s1", "other-plugin:thing", "", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := inject(started("s1", "compact")); got != "" {
+		t.Errorf("compact after another plugin's skill: injected %q", got)
 	}
 
 	if got := inject(started("s1", "startup")); got != "" {

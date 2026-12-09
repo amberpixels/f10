@@ -3,9 +3,10 @@
 #
 # A built skill carries its steps, conventions and modes, and Claude Code keeps at most the start of
 # an invoked skill through a compaction, so a run that compacts mid-skill loses the steps it still has
-# to follow. This SessionStart line names the skill's built file to read again. The skill comes from
-# the session's run file, which the hook handler writes. The session-id helper mirrors f10-state.sh's,
-# which runs on every status-line tick and so sources nothing.
+# to follow. This SessionStart line names the skill's built file to read again. The skill is the
+# session's latest skill start, which the hook handler records in <session>.args for every skill, not
+# only the run's phases. The session-id helper mirrors f10-state.sh's, which runs on every status-line
+# tick and so sources nothing.
 #
 # Usage:  f10-inject.sh   (from hooks/hooks.json only)
 
@@ -36,10 +37,10 @@ sid="${sid//[^A-Za-z0-9._-]/_}"
 [ "$(json_get hook_event_name)" = "SessionStart" ] || exit 0
 [ "$(json_get source)" = "compact" ] || exit 0
 
-# the run file holds one `key value` line per field; `skill` is the skill that began the run
-skill="$(sed -n 's/^skill \([a-z][a-z-]*\)$/\1/p' "$state_dir/$sid.state" 2>/dev/null | head -n 1)"
-skill="${skill#f10:}"
-[ -n "$skill" ] || exit 0
+json="$(cat "$state_dir/$sid.args" 2>/dev/null)"
+skill="$(json_get skill)"
+# a skill this plugin does not hold has no file to name
+case "$skill" in "" | *[!a-z-]*) exit 0 ;; esac
 file="$root/skills/$skill/SKILL.md"
 [ -f "$file" ] || exit 0
 
