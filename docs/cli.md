@@ -151,7 +151,7 @@ f10 ledger schema        # the JSON Schema of each event kind's payload, by vers
 f10 start <id | id+id>[-suffix][@<base>...][:profile]... | <id>,<id>... | <id> -- <id> [--plan] [--flow <name> | --local] [--pace <name>] [--after <id> | --base <branch>] [--agent <profile> | --model <model>] [--parallel <n>] [--answer [<id>=]<text>] [--every 30s] [--foreground] [--after-refresh]   # each task in a worktree, a Herdr workspace and an agent, run through the flow as one batch, which the daemon prompts
 f10 start <id | parent> [<id>...] --discuss [note...] | <PR url | #n> [--plan] [--task <id>] [note...]   # one agent in one worktree, prompted once, that reads the tasks and waits
 f10 start <parent | id | id+id>[:profile]... --propose [--flow | --local | --pace | --agent | --parallel] [--facts F] [--json | --hint]   # print a proposal of what to bundle, run in parallel and order; starts nothing
-f10 resume [<id>] [--answer [<id>=]<text>] [--every 30s] [--parallel <n>] [--foreground]   # go on with the stopped batch holding the task, or the one stopped batch in the project
+f10 resume [<id>] [--answer [<id>=]<text>] [--every 30s] [--parallel <n>] [--flow <name>] [--foreground]   # go on with the stopped batch holding the task, or the one stopped batch in the project; bare in a task's own worktree, hand that task back to the daemon
 f10 stop <id>   # stop the batch holding the task, running or stopped; nothing more is prompted
 f10 forward <id>[-suffix] <text...>   # hand a command or a steering note to the agent working on the task
 f10 daemon status | stop [--now] | logs [<id>] [-f]   # the per-user process batches run in; logs <id>: the log of the batch holding the task
@@ -480,7 +480,8 @@ After its report, start runs the [janitor](#janitor) when its last run is 6 hour
 
 ## Resume
 
-`f10 resume [<task-id>] [--answer [<id>=]<text>]... [--every 30s] [--parallel <n>] [--foreground]` goes on with a stopped [batch](#batches).
+`f10 resume [<task-id>] [--answer [<id>=]<text>]... [--every 30s] [--parallel <n>] [--flow <name>] [--foreground]` goes on with a stopped [batch](#batches).
+Bare in a task's own worktree, it hands that task back instead ([below](#handing-a-task-back-from-its-own-worktree)).
 A batch is the tasks one `f10 start` started, kept as a record.
 
 - **Any task id of the batch names it**, a bundle's rider included, and a task typed with a suffix by its plain id too.
@@ -502,6 +503,42 @@ A batch is the tasks one `f10 start` started, kept as a record.
 
 The exit codes are a start's (**Batches**, point 7).
 The daemon's API has the same call as `Resume`, and MCP as `resume`, so a client resumes by task id too.
+
+### Handing a task back from its own worktree
+
+A task can end up outside the daemon's hands: it was started with `--discuss` or `--local`, its batch halted or stopped, or its skills were run by hand.
+`f10 resume` with no task id inside that task's linked worktree hands it back to the daemon.
+A typed task id, the task's own included, resumes its batch as above, on that batch's flow.
+`/f10:resume [<flow>]` runs it from the task's pane.
+
+- **The task** is the branch's, or a discussion's one task.
+- **The flow** is the project's default, or the one `--flow <name>` names.
+  The branch's recorded flow (`branch.<name>.f10-flow`) is rewritten to match, so `f10 status` and later runs agree.
+  The last skill an earlier batch saw done (`f10-drive`) is dropped, because it counted on that batch's flow.
+- **The place** is read from the branch when ship is sent.
+  The plan file counts as plan done.
+  Ship resumes at the entry after the last one the branch proves.
+  The evidence is a plan judge's or change judge's verdict, the task's own commits with a clean tree, an open PR with origin at the local head, or a review round.
+  An entry with no evidence of its own, such as `cleanup`, counts as done once a later one is proven.
+  A second `pr` proves nothing.
+  So a saved plan with commits and no PR continues at `pr`, and a branch that proves every ship entry goes on to finish.
+  The exception is a project that picks the flow by area with no `--flow` typed.
+  There ship picks the flow itself, so the daemon has no entries to place it on, and ship starts from the top.
+  A stopped or interrupted run left in the pane neither halts the task nor holds it as stalled, because handing the task back is the answer a halt would wait for.
+- **The agent and the worktree** stay the same.
+  The command marks the branch (`f10-handing`) and gives the batch to the daemon without following it.
+  The daemon's first prompt waits for the turn that ran the command to end.
+  A batch that leaves the task before that turn ends clears the mark.
+  A discussion's worktree is handed over as a start typed there would be.
+- **It decides from the batch records**, read in this process:
+  - A running batch holds the task with its row open: one line says so, and nothing changes.
+  - The task's row waits on an ask: one line says to answer it in the pane or with `/f10:inbox`, and nothing changes.
+  - A stopped batch holds the task, no `--flow` was typed, and that batch runs the default flow: that batch resumes.
+  - Anything else, a halted row in a running batch included, starts a batch of its own for the task.
+- `--foreground` is refused, because the daemon must prompt the agent after this turn.
+  `--flow` outside a task's own worktree is refused, because a stopped batch resumes on its own flow.
+
+In the main checkout, a bare `f10 resume` still goes on with the project's one stopped batch.
 
 ## Finish
 
@@ -1327,7 +1364,8 @@ The other is a driven catchup left `failed`.
 The branch counts as settled by the same checks as point 5: no mark, no merge or rebase in progress, and a clean tree.
 The prompt carries `resume at <entry>`, so ship starts where it stopped.
 A branch still marked gets the catchup first.
-A task halted for another reason stays halted until its run changes: settle it in that workspace, or send steering through `--answer`.
+A task halted for another reason stays halted until its run changes.
+Settle it in that workspace, send steering through `--answer`, or hand it back with `/f10:resume` in its pane ([Resume](#resume)).
 
 `/f10:start` runs the command in the background and prints the final report. It never relays an ask: the question waits in the asking agent's pane, on the status line and in the inbox, and `/f10:inbox` answers it on request.
 

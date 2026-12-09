@@ -164,7 +164,13 @@ type ShipFlow struct {
 	Finishes bool   // drive ends the task with finish: the flow ends in it and the pace runs it
 	Mixed    bool   // ByArea only: some flows the map can pick finish and some do not
 	NoFinish bool   // the declared flow ends at a PR with no finish entry, so drive stops at ship
+	// Runs is the flow's entries under the pace, space-joined so a ShipFlow
+	// stays comparable. It is "" when an area picks the flow.
+	Runs string
 }
+
+// Entries is Runs parsed, nil when an area picks the flow.
+func (f ShipFlow) Entries() flow.Flow { return flow.Of(strings.Fields(f.Runs)) }
 
 func (f ShipFlow) Word() string {
 	if f.Name == "" {
@@ -228,7 +234,7 @@ func PacedFlow(eff *facts.Effective, pace, name string) (ShipFlow, error) {
 	}
 
 	run := flow.Of(r.Run())
-	fl := ShipFlow{Planless: !run.Plans(), Pace: pace, Finishes: run.Finishes()}
+	fl := ShipFlow{Planless: !run.Plans(), Pace: pace, Finishes: run.Finishes(), Runs: strings.Join(run.Written(), " ")}
 	fl.NoFinish = !declared.Finishes() && declared.Delivered() == "pr"
 
 	if lookup != "default" {

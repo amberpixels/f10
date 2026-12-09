@@ -194,8 +194,9 @@ func TestResumeNamesItsBatch(t *testing.T) {
 		t.Errorf("resume GH-9 = %v, want no batch named", err)
 	}
 
+	// --flow hands a task back from its own worktree only, never a batch
 	if _, _, err := runApp(t, "-C", dir, "resume", "GH-1", "--flow", "fast").streams(); err == nil ||
-		!strings.Contains(err.Error(), "it takes only") {
+		!strings.Contains(err.Error(), "--flow hands a task back from its own worktree") {
 		t.Errorf("resume --flow = %v, want the flag refused", err)
 	}
 

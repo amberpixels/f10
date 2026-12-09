@@ -69,6 +69,10 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 	case r.retry:
 		// an attempt failed: the action goes again, whatever the run says
 		return in.prompt(ctx, r, ws, skill, "")
+	case r.handedBack:
+		// the user handed the task back to go on: a stop its pane left is
+		// what a halt would wait for, so the skill goes out where it stands
+		return in.handBack(ctx, r, ws, run, skill)
 	case run != nil && drivectl.StoppedRun(run):
 		// checked before the answer leaves the book, so a held one stays there
 		if in.Answers.Holds(id) {
@@ -135,6 +139,52 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 	return nil
 }
 
+// handBack sends a handed-back task its first skill. Ship resumes where its
+// branch stands on the flow it now runs, or moves on when already shipped.
+// The pane's own turn just ended, so a run it left reading running is no
+// dialog, and the stall refusal is skipped.
+func (in *DriveInput) handBack(
+	ctx context.Context, r *DriveRun, ws *agentctl.Workspace, run *state.Run, skill string,
+) error {
+	r.handedBack, r.noStall = false, true
+
+	// a prompt the input box held goes out again next poll, still handed back
+	defer func() { r.handedBack = r.held != "" }()
+
+	if skill != "ship" {
+		return in.prompt(ctx, r, ws, skill, "")
+	}
+
+	s := in.readState(ctx, r, run)
+	if def, err := stack.LocalDefault(ctx, in.Main); err == nil {
+		s.shipCode = stack.ShipCode(ctx, in.Main, r.O.Branch, def)
+	}
+
+	// ship picks an area's flow itself, so the drive has no entries to place it on
+	if r.Flow.ByArea {
+		fmt.Fprintf(in.Out, "%s %s: handed back: the area picks the flow, so ship starts from the top\n",
+			in.id(r.Task.Ref.ID), skill)
+	}
+
+	at, shipped := standingEntry(s, r.Flow.Entries().Ship())
+	if shipped {
+		r.noStall = false
+		fmt.Fprintf(in.Out, "%s %s: already done\n", in.id(r.Task.Ref.ID), skill)
+
+		if err := in.advance(ctx, r, skill); err != nil {
+			return err
+		}
+
+		return in.next(ctx, r)
+	}
+
+	if at != "" {
+		fmt.Fprintf(in.Out, "%s %s: handed back: %s\n", in.id(r.Task.Ref.ID), skill, at)
+	}
+
+	return in.prompt(ctx, r, ws, skill, at)
+}
+
 // prompt sends the skill to an agent at rest, steering beside the task,
 // unless the agent idles on a run still running.
 func (in *DriveInput) prompt(
@@ -145,8 +195,8 @@ func (in *DriveInput) prompt(
 ) error {
 	id := r.Task.Ref.ID
 
-	retry := r.retry
-	r.retry = false
+	retry, noStall := r.retry, r.noStall
+	r.retry, r.noStall = false, false
 
 	// an idle agent on a run still running waits on something in its pane,
 	// a permission dialog among others: text typed there could answer it
@@ -155,7 +205,7 @@ func (in *DriveInput) prompt(
 		ws,
 		agentctl.AgentName(id, r.Task.Suffix, r.O.Path),
 		r.O.Path,
-	); err != nil {
+	); err != nil && !noStall {
 		return halt(id, skill, err.Error())
 	}
 

@@ -543,12 +543,20 @@ type ResumeArgs struct {
 	Token string   // "" for the one stopped batch
 	Flags []string // as typed, to put after --resume N
 	Fore  bool
+	Flow  string // --flow: the flow a task's own worktree hands it back on
 }
 
 // ParseResume reads `f10 resume`'s arguments. It takes the flags --resume
 // took, so the two never drift.
 func ParseResume(args []string) (ResumeArgs, error) {
 	var r ResumeArgs
+
+	args, flow, err := cutFlow(args)
+	if err != nil {
+		return ResumeArgs{}, err
+	}
+
+	r.Flow = flow
 
 	for i := 0; i < len(args); i++ {
 		tok := strings.TrimSpace(args[i])
@@ -572,7 +580,7 @@ func ParseResume(args []string) (ResumeArgs, error) {
 			}
 		case strings.HasPrefix(tok, "-"):
 			return ResumeArgs{}, fmt.Errorf("resume runs the batch's own tasks, flow and agent profiles: "+
-				"it takes only %s and --foreground", flagList(ResumeTunes()))
+				"it takes only %s and --foreground, and --flow in a task's own worktree", flagList(ResumeTunes()))
 		case r.Token != "":
 			return ResumeArgs{}, errors.New("resume takes one task id: any task of the batch names it")
 		default:
@@ -581,6 +589,36 @@ func ParseResume(args []string) (ResumeArgs, error) {
 	}
 
 	return r, nil
+}
+
+// cutFlow takes --flow out of a resume's arguments: the flow a task's own
+// worktree hands it back on, lowercased, "" for none.
+func cutFlow(args []string) ([]string, string, error) {
+	var rest []string
+
+	flow := ""
+
+	for i := 0; i < len(args); i++ {
+		name, value, inline := strings.Cut(strings.TrimSpace(args[i]), "=")
+		if name != "--flow" {
+			rest = append(rest, args[i])
+
+			continue
+		}
+
+		if !inline {
+			if i+1 >= len(args) {
+				return nil, "", errors.New("--flow needs a value")
+			}
+
+			i++
+			value = args[i]
+		}
+
+		flow = strings.ToLower(strings.TrimSpace(value))
+	}
+
+	return rest, flow, nil
 }
 
 func DriveNumber(s string) (int, error) {

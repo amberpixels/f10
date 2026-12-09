@@ -253,7 +253,7 @@ func (in *DriveInput) keepPace(
 
 // position: a skill drive recorded on the branch wins. Otherwise a task that
 // is planned counts as plan done, so driven ship takes the plan rather than
-// planning again.
+// planning again. A hand-back counts the plan alone.
 func (in *DriveInput) position(ctx context.Context, o start.OpenedTask, skills []string, planned bool) (int, error) {
 	pos := 0
 
@@ -265,6 +265,13 @@ func (in *DriveInput) position(ctx context.Context, o start.OpenedTask, skills [
 	// same name left behind
 	if o.NewBranch {
 		return pos, nil
+	}
+
+	// a task handed back runs another flow than the one its record and run
+	// state saw done, so ship's place is read from the branch when it is sent
+	handing, err := branchmeta.Get(ctx, in.Main, o.Branch, branchmeta.Handing)
+	if err != nil || handing != "" {
+		return pos, err
 	}
 
 	last, err := branchmeta.Get(ctx, in.Main, o.Branch, branchmeta.Drive)
@@ -386,7 +393,8 @@ func (in *DriveInput) next(ctx context.Context, r *DriveRun) error {
 		}
 
 		if !r.handing {
-			fmt.Fprintf(in.Out, "%s %s: waiting for the discussion's turn to end\n", in.id(r.Task.Ref.ID), skill)
+			r.handingWho = in.handingWho(ctx, r)
+			fmt.Fprintf(in.Out, "%s %s: waiting for the %s turn to end\n", in.id(r.Task.Ref.ID), skill, r.handingWho)
 		}
 
 		r.handing = true
@@ -656,13 +664,26 @@ func onProfile(o start.OpenedTask) string {
 	return " on " + o.Profile.Short()
 }
 
-// discussionTurn holds a handed-over task's first skill while the
-// discussion's agent works: that turn ran f10 start, and a skill attached
-// to it would read as a stop with no report. At rest, the mark goes.
+// discussionTurn holds a handed-over task's first skill while the agent of
+// the turn that handed it over works: a discussion's, or the task's own pane
+// that ran f10 resume. A skill attached to that turn would read as a stop
+// with no report. At rest, the mark goes, and a hand-back is noted.
 func (in *DriveInput) discussionTurn(ctx context.Context, r *DriveRun) (bool, error) {
-	marked, err := branchmeta.Get(ctx, in.Main, r.O.Branch, branchmeta.Discuss)
-	if err != nil || marked == "" {
-		return false, err
+	var marked []branchmeta.Key
+
+	for _, k := range []branchmeta.Key{branchmeta.Discuss, branchmeta.Handing} {
+		v, err := branchmeta.Get(ctx, in.Main, r.O.Branch, k)
+		if err != nil {
+			return false, err
+		}
+
+		if v != "" {
+			marked = append(marked, k)
+		}
+	}
+
+	if len(marked) == 0 {
+		return false, nil
 	}
 
 	ws, _, err := in.look(ctx, r)
@@ -674,7 +695,33 @@ func (in *DriveInput) discussionTurn(ctx context.Context, r *DriveRun) (bool, er
 		return true, nil
 	}
 
-	return false, branchmeta.UnsetIfSet(ctx, in.Main, r.O.Branch, branchmeta.Discuss)
+	for _, k := range marked {
+		if err := branchmeta.UnsetIfSet(ctx, in.Main, r.O.Branch, k); err != nil {
+			return false, err
+		}
+
+		r.handedBack = r.handedBack || k == branchmeta.Handing
+	}
+
+	return false, nil
+}
+
+// dropHanding clears a hand-back mark the drive leaves before the pane
+// rested. A later start would read the mark as its own hand-back, so it
+// would skip the stall refusal and forget where the last batch left off.
+func (in *DriveInput) dropHanding(ctx context.Context, r *DriveRun) {
+	if r.O.Branch != "" {
+		_ = branchmeta.UnsetIfSet(ctx, in.Main, r.O.Branch, branchmeta.Handing) // best effort on the way out
+	}
+}
+
+// handingWho names whose turn a handed-over task waits on, for its line.
+func (in *DriveInput) handingWho(ctx context.Context, r *DriveRun) string {
+	if branchmeta.Out(ctx, in.Main, r.O.Branch, branchmeta.Handing) != "" {
+		return "pane's own"
+	}
+
+	return "discussion's"
 }
 
 // outsideStack takes finish off a task stacked on a base the drive does not

@@ -49,7 +49,7 @@ func TestSkillsIncludeEveryConvention(t *testing.T) {
 
 // binaryOnly skills run the f10 binary and no step. start's propose path is
 // the exception, so start includes the conventions but has no facts line.
-var binaryOnly = []string{"board", "finish", "inbox", "read", "start", "status"}
+var binaryOnly = []string{"board", "finish", "inbox", "read", "resume", "start", "status"}
 
 // includes reports whether an include fence of text names name.
 func includes(text, name string) bool {

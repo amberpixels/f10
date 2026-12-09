@@ -18,9 +18,9 @@ func TestResolveShipFlow(t *testing.T) {
 	}}
 
 	for name, want := range map[string]runplan.ShipFlow{
-		"":       {NoFinish: true},
-		"Local":  {Name: "local"},
-		"direct": {Name: "direct", Planless: true},
+		"":       {NoFinish: true, Runs: "plan implement review:local pr"},
+		"Local":  {Name: "local", Runs: "plan implement commit"},
+		"direct": {Name: "direct", Planless: true, Runs: "implement push"},
 	} {
 		if got, err := testkit.PacedFlowIn(eff, nil, "", name); err != nil || got != want {
 			t.Errorf("pacedFlow(%q) = %+v, %v; want %+v", name, got, err, want)
