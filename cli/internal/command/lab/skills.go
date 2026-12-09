@@ -166,6 +166,11 @@ func releaseTree(ctx context.Context, lay *layout.Layout, tag, tmp string) (stri
 		return "", "", fmt.Errorf("unpacking %s: %s", tag, bytes.TrimSpace(out))
 	}
 
+	// a release that ships its built edition installs from dist/f10
+	if built := filepath.Join(tree, "dist", "f10"); isDir(filepath.Join(built, "skills")) {
+		return built, tag, nil
+	}
+
 	return tree, tag, nil
 }
 
@@ -287,7 +292,9 @@ func (c collector) oldSkill(
 		return skilldiff.Sections{}, nil, nil
 	}
 
-	secs := skilldiff.Sections{"SKILL.md": strings.Trim(md, "\n")}
+	// a release from before built skills has no labels and splits to its
+	// SKILL.md alone; a built one splits as the build does
+	secs := skilldiff.SplitBuilt("SKILL.md", md)
 	errs := c.preamble(ctx, "old", s.oldRoot, s.oldBin, skill, md, secs)
 
 	var onDemand []string
@@ -349,9 +356,9 @@ func (c collector) preamble(ctx context.Context, side, root, bin, skill, md stri
 	return nil
 }
 
-// briefs compares each built subagent brief with the files a release's
-// subagent read for itself: each file the brief carries, as the release's
-// tree holds it, and the release's command reference.
+// briefs compares each built subagent brief with what a release's subagent
+// read: the release's own built brief, else each file the new brief carries
+// as the release's tree holds it, and the release's command reference.
 func (c collector) briefs(ctx context.Context, s sides) ([]skilldiff.Row, error) {
 	var (
 		rows     []skilldiff.Row
@@ -366,10 +373,22 @@ func (c collector) briefs(ctx context.Context, s sides) ([]skilldiff.Row, error)
 			built = skilldiff.SplitBuilt("brief.md", md)
 		}
 
-		old := skilldiff.Sections{}
+		// a built release's brief is what its subagent read; before built
+		// briefs, the subagent read each file itself, so the release side is
+		// those files as the release holds them, and a dropped one cannot show
 		if md, ok := readFile(filepath.Join(s.oldRoot, "subagents", name)); ok {
-			old["brief.md"] = strings.Trim(md, "\n")
+			old := skilldiff.SplitBuilt("brief.md", md)
+			key := "subagents/" + brief
+			rows = append(rows, skilldiff.Compare(key, old, built, nil))
+
+			if err := c.write(key, old, built); err != nil {
+				return nil, err
+			}
+
+			continue
 		}
+
+		old := skilldiff.Sections{}
 
 		var errs []string
 
@@ -470,6 +489,12 @@ func (c collector) report(rows []skilldiff.Row) error {
 	}
 
 	return os.WriteFile(filepath.Join(inputs, "summary.md"), []byte("```\n"+skilldiff.Render(rows)+"```\n"), 0o600)
+}
+
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+
+	return err == nil && info.IsDir()
 }
 
 func readFile(path string) (string, bool) {

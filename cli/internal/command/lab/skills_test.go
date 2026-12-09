@@ -201,3 +201,62 @@ func TestReleaseTag(t *testing.T) {
 		}
 	}
 }
+
+// A release that ships its built edition is split at its labels too, so a
+// step dropped from a skill or a file dropped from a brief fails its row.
+func TestCollectBuiltRelease(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	oldRoot, newRoot := filepath.Join(dir, "old"), filepath.Join(dir, "new")
+	plan := func(steps ...string) string {
+		var b strings.Builder
+
+		b.WriteString("# plan\n")
+
+		for _, s := range steps {
+			b.WriteString(edition.LabelLine("steps/"+s+".md") + "# " + s + "\n" + edition.OverlayPointer(s))
+		}
+
+		return b.String()
+	}
+	brief := func(files ...string) string {
+		var b strings.Builder
+
+		b.WriteString("# brief\n")
+
+		for _, f := range files {
+			b.WriteString(edition.LabelLine(f) + "# " + f + "\n")
+		}
+
+		return b.String()
+	}
+
+	writeTree(t, oldRoot, map[string]string{
+		"skills/plan/SKILL.md": plan("fetch", "plan"),
+		"subagents/judge.md":   brief("conventions/voice.md", "steps/judge.md"),
+	})
+	writeTree(t, newRoot, map[string]string{
+		"skills/plan/SKILL.md": plan("plan"),
+		"subagents/judge.md":   brief("steps/judge.md"),
+	})
+
+	f := &fakeRun{envs: map[string][]string{}}
+	c := collector{run: f.run, cwd: dir, tmp: t.TempDir()}
+
+	rows, err := c.collect(t.Context(), sides{
+		oldRoot: oldRoot, oldBin: filepath.Join(oldRoot, "bin", "f10"),
+		newRoot: newRoot, newBin: filepath.Join(newRoot, "bin", "f10"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string][]string{"plan": {"steps/fetch.md"}, "subagents/judge": {"conventions/voice.md"}}
+
+	for _, r := range rows {
+		if !slices.Equal(r.OnlyOld, want[r.Skill]) || len(r.Changed) != 0 || len(r.OnlyNew) != 0 {
+			t.Errorf("%s = %+v, want only old %v", r.Skill, r, want[r.Skill])
+		}
+	}
+}

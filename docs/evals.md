@@ -202,6 +202,7 @@ A built skill (`dist/f10`) carries its steps, conventions and modes inline, whil
 A file missing from an include list changes what an agent reads, and no eval fails on it, so `f10 lab skills` compares the two texts before a release:
 
 ```
+just skills-check                           # the same as --print, with this checkout's binary
 f10 lab skills                              # the installed release against this checkout's dist/f10, in lab
 f10 lab skills --print                      # a row per skill in the terminal; exit 1 when the build dropped a file
 f10 lab skills f10--v0.76.0 /tmp/dist-f10   # another release, another built tree
@@ -213,7 +214,11 @@ f10 lab skills f10--v0.76.0 /tmp/dist-f10   # another release, another built tre
   The run gets a temporary state dir and session, so the user's run state is never read or written.
   The step and mode files the release's `SKILL.md` names for loading as it goes are added from the release's tree, along with ship's flow entries past its first `pr`, because an old ship loaded those one at a time.
 - **The build side** is the built `SKILL.md`, split at its `=== <path> ===` lines, and what the build's own preamble still prints.
-- **Subagent briefs** compare with the files they carry, as the release's tree holds them, because a release's subagent read those files itself.
+- **A built release** (one that ships `dist/f10`, installed or exported) splits its `SKILL.md` and briefs at their labels too, so a file the new build dropped shows as deleted.
+  An exported tag that holds `dist/f10` is read from there, because that is what it installs.
+- **Subagent briefs** compare with the release's own built brief.
+  A release from before built briefs had none, because its subagent read each file itself, so the release side holds the files the new brief carries, as the release's tree holds them.
+  Such a row shows changed text, but it cannot show a file the build dropped.
 
 Both sides are split by the source file each section came from, so lab's tree reads `<skill>/<source file>`.
 A section the release alone loaded shows as deleted, one only the build carries as added, and a changed text as modified.
