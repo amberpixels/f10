@@ -5,6 +5,7 @@ package preamble
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -267,7 +268,8 @@ func Build(ctx context.Context, env Env) string {
 		}
 	}
 
-	if steps := StepsFor(ctx, env, a); len(steps) > 0 {
+	steps := StepsFor(ctx, env, a)
+	if len(steps) > 0 {
 		out, _, err := env.Run(ctx, env.Cwd, filepath.Join(env.Root, "bin", "f10-load-project.sh"), steps...)
 		if err != nil {
 			return failure(ctx, env, &b, "f10-load-project.sh "+strings.Join(steps, " "), err.Error(),
@@ -286,7 +288,82 @@ func Build(ctx context.Context, env Env) string {
 		markConventions(env)
 	}
 
+	if delivered {
+		record(env, sections, loadedFiles(env, conv, a, steps))
+	}
+
 	return out
+}
+
+// A Record is one delivered preamble: the words it handed the model, inline
+// or in parts, and the plugin files those words came from.
+type Record struct {
+	Skill string   `json:"skill"`
+	Words int      `json:"words"`
+	Files []string `json:"files"`
+}
+
+// RecordExt names the per-session log of delivered preambles. The text never
+// reaches a transcript (a typed skill's ! line runs before the model), so the
+// eval runner counts a run's loaded words from this log.
+const RecordExt = ".preamble.jsonl"
+
+func record(env Env, sections, files []string) {
+	if env.StateDir == "" {
+		return
+	}
+
+	words := len(strings.Fields(strings.Join(sections, "\n")))
+
+	line, err := json.Marshal(Record{Skill: env.Skill, Words: words, Files: files})
+	if err != nil {
+		return
+	}
+
+	path := filepath.Join(env.StateDir, sanitize(cmpOr(env.Session, "nosession"))+RecordExt)
+
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+
+	_, _ = f.Write(append(line, '\n'))
+}
+
+// loadedFiles names the plugin files a preamble carried, relative to the
+// root. They are the conventions its load's carries line lists, a mode file
+// and the steps.
+func loadedFiles(env Env, conv []string, a Args, steps []string) []string {
+	var files []string
+
+	if len(conv) > 0 {
+		for line := range strings.Lines(conv[0]) {
+			if rest, ok := strings.CutPrefix(line, "carries:"); ok {
+				for name := range strings.FieldsSeq(rest) {
+					files = append(files, "conventions/"+name+".md")
+				}
+
+				break
+			}
+		}
+	}
+
+	if a.Driven {
+		files = append(files, "modes/driven.md")
+	}
+
+	if a.Paced && env.Skill == "explain" {
+		files = append(files, "modes/paced.md")
+	}
+
+	for _, s := range steps {
+		if _, err := os.Stat(filepath.Join(env.Root, "steps", s+".md")); err == nil {
+			files = append(files, "steps/"+s+".md")
+		}
+	}
+
+	return files
 }
 
 // markConventions records that the session holds the conventions, once the

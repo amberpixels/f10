@@ -2,6 +2,7 @@ package preamble
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -45,7 +46,7 @@ func (f *fake) run(_ context.Context, _, name string, args ...string) (string, i
 			return strings.Repeat("conventions line\n", 3000), 0, nil
 		}
 
-		return "=== f10 conventions (static) ===\n", 0, nil
+		return "=== f10 conventions (static) ===\ncarries: context voice\n", 0, nil
 	case strings.HasPrefix(call, "f10 help"):
 		return "f10 commands\n", 0, nil
 	case strings.HasPrefix(call, "f10-load-project.sh"):
@@ -497,4 +498,80 @@ func TestBundlePlannedMemberByMember(t *testing.T) {
 			t.Fatalf("a bundled plan changed the load:\n%s", out)
 		}
 	})
+}
+
+// The record counts the words the model is handed, inline or in parts, and
+// names the plugin files they came from, so the eval runner can sum a run.
+func TestRecordCountsTheDeliveredWords(t *testing.T) {
+	readRecords := func(env Env) []Record {
+		t.Helper()
+
+		b, err := os.ReadFile(filepath.Join(env.StateDir, "s1"+RecordExt))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var out []Record
+
+		for line := range strings.Lines(string(b)) {
+			var r Record
+			if err := json.Unmarshal([]byte(line), &r); err != nil {
+				t.Fatal(err)
+			}
+
+			out = append(out, r)
+		}
+
+		return out
+	}
+
+	env := newEnv(t, &fake{forward: 3}, "plan", "FT-1 --driven")
+	if err := os.MkdirAll(filepath.Join(env.Root, "steps"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, s := range []string{"fetch", "plan"} {
+		if err := os.WriteFile(filepath.Join(env.Root, "steps", s+".md"), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	out := Build(context.Background(), env)
+	body := out[strings.Index(out, "do not run these loads again.")+len("do not run these loads again."):]
+	body = strings.TrimSuffix(strings.TrimSpace(body), "=== end f10 preamble ===")
+
+	recs := readRecords(env)
+	if len(recs) != 1 || recs[0].Skill != "plan" || recs[0].Words != len(strings.Fields(body)) {
+		t.Fatalf("records %+v, want one for plan of %d words", recs, len(strings.Fields(body)))
+	}
+
+	// investigate has no steps/ file here, so it names none
+	want := []string{
+		"conventions/context.md",
+		"conventions/voice.md",
+		"modes/driven.md",
+		"steps/fetch.md",
+		"steps/plan.md",
+	}
+	if !slices.Equal(recs[0].Files, want) {
+		t.Errorf("files %v, want %v", recs[0].Files, want)
+	}
+
+	big := newEnv(t, &fake{forward: 3, big: true}, "plan", "FT-1")
+	out = Build(context.Background(), big)
+
+	var parts int
+
+	for _, p := range regexp.MustCompile(`(?m)^- (/.+\.md)$`).FindAllStringSubmatch(out, -1) {
+		b, err := os.ReadFile(p[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		parts += len(strings.Fields(string(b)))
+	}
+
+	if recs := readRecords(big); len(recs) != 1 || recs[0].Words != parts {
+		t.Errorf("records %+v, want the parts' %d words", recs, parts)
+	}
 }
