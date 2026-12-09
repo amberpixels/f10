@@ -14,22 +14,32 @@ mod web 'ts/justfile'
 # machine-local recipes, untracked; absent is fine
 import? 'justfile.local'
 
+# the shell scripts to check, by extension and shebang; dist/ holds copies checked through their source
+shell_files := "shfmt -f . | grep -v '^dist/'"
+
+# the plugin's version, which the binary stamps into the `help --agent` text the skills include
+plugin_version := `sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .claude-plugin/plugin.json | head -n 1`
+
+# render the plugin source with this checkout's binary, stamped as a release is, since an unstamped
+# one prints `devel`; go -C runs it in cli/, so every path it takes is absolute
+edition_build := "go -C cli run -ldflags '-X main.stampedVersion=" + plugin_version + "' ./cmd/f10 edition build --source \"$PWD\""
+
 # Default recipe: format (rewrites, decides nothing; `just fix` is the mutable one)
 default: fmt
 
 # format shell + Go - rewrites to canonical form
 fmt: cli::fmt
-    shfmt -w -i 2 -ci .
+    {{shell_files}} | xargs -r shfmt -w -i 2 -ci
 
 # lint shell + Go + proto + the web client - reports findings, changes nothing
-lint: cli::lint proto::lint web::lint
-    shfmt -f . | xargs -r shellcheck
-    shfmt -d -i 2 -ci .
+lint: cli::lint proto::lint web::lint edition-check
+    {{shell_files}} | xargs -r shellcheck
+    {{shell_files}} | xargs -r shfmt -d -i 2 -ci
 
 # auto-fix what can be fixed - run on a clean tree and read the diff
 fix: cli::fix
-    shfmt -f . | xargs -r shellcheck -f diff | git apply --allow-empty
-    shfmt -w -s -i 2 -ci .
+    {{shell_files}} | xargs -r shellcheck -f diff | git apply --allow-empty
+    {{shell_files}} | xargs -r shfmt -w -s -i 2 -ci
 
 # run tests - the f10-load-project.sh parity suite and the web client's included
 test: cli::test web::test
@@ -43,8 +53,34 @@ test-race: cli::test-race
 # regenerate the API's Go and TypeScript code from proto/
 gen: proto::gen
 
-# build the f10 binary
+# build the f10 binary, then render the default edition into dist/f10, the plugin the marketplace installs
 build: cli::build
+    {{edition_build}} --out "$PWD/dist/f10" >/dev/null
+
+# fail when the committed dist/f10 differs from a fresh build of the source
+edition-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    {{edition_build}} --out "$tmp/f10" >/dev/null
+    if ! diff -r dist/f10 "$tmp/f10" >/dev/null; then
+      echo 'edition: dist/f10 is stale; run `just build` and commit the result' >&2
+      exit 1
+    fi
+
+# bump the plugin's version and rebuild dist/f10 for a release; commit, tags and push stay by hand
+release version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! [[ "{{version}}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+      echo "release: {{version}} is not X.Y.Z" >&2
+      exit 1
+    fi
+    sed -i.bak -E 's/("version"[[:space:]]*:[[:space:]]*")[^"]*"/\1{{version}}"/' .claude-plugin/plugin.json
+    rm -f .claude-plugin/plugin.json.bak
+    just build
+    just lint
 
 # build the web client into the Go tree, which embeds it
 build-web: web::build

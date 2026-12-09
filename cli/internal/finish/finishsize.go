@@ -13,8 +13,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/state"
 )
 
-// branchSize is what a task changed, lockfiles, generated code and
-// snapshots left out.
+// branchSize is what a task changed, lockfiles, generated code (by name or
+// linguist-generated at the branch head) and snapshots left out.
 type branchSize struct {
 	Lines, Md, Files int
 	Base             string
@@ -43,7 +43,7 @@ func measureBranch(ctx context.Context, dir, branch, def, own string, unpushed b
 			continue
 		}
 
-		s := numstatSize(out, base)
+		s := numstatSize(out, base, generatedAt(ctx, dir, head, out))
 		if s.Files == 0 && !unpushed {
 			if merge, _, _ := strings.Cut(gitx.Out(ctx, dir, "rev-list", "--ancestry-path", "--merges",
 				"--reverse", head+".."+base), "\n"); merge != "" {
@@ -55,7 +55,7 @@ func measureBranch(ctx context.Context, dir, branch, def, own string, unpushed b
 					"--no-renames",
 					merge+"^1..."+head,
 				); err == nil {
-					s = numstatSize(out, merge+"^1")
+					s = numstatSize(out, merge+"^1", generatedAt(ctx, dir, head, out))
 				}
 			}
 		}
@@ -66,13 +66,41 @@ func measureBranch(ctx context.Context, dir, branch, def, own string, unpushed b
 	return branchSize{}, false
 }
 
+// generatedAt is the paths of a numstat that head's attributes mark
+// linguist-generated, read at head because the checkout finishing the branch
+// may not hold the branch's .gitattributes yet.
+func generatedAt(ctx context.Context, dir, head, numstat string) map[string]bool {
+	args := []string{"check-attr", "--source=" + head, "linguist-generated", "--"}
+	n := len(args)
+
+	for line := range strings.SplitSeq(numstat, "\n") {
+		if fields := strings.SplitN(line, "\t", 3); len(fields) == 3 {
+			args = append(args, fields[2])
+		}
+	}
+
+	gen := map[string]bool{}
+	if len(args) == n {
+		return gen
+	}
+
+	for line := range strings.SplitSeq(gitx.Out(ctx, dir, args...), "\n") {
+		p, value, ok := strings.Cut(line, ": linguist-generated: ")
+		if ok && (value == "set" || value == "true") {
+			gen[p] = true
+		}
+	}
+
+	return gen
+}
+
 // numstatSize sums `git diff --numstat`; a binary file's `-` counts zero.
-func numstatSize(out, base string) branchSize {
+func numstatSize(out, base string, generated map[string]bool) branchSize {
 	s := branchSize{Base: base}
 
 	for line := range strings.SplitSeq(out, "\n") {
 		fields := strings.SplitN(line, "\t", 3)
-		if len(fields) < 3 || standup.UpkeepPath(fields[2]) {
+		if len(fields) < 3 || standup.UpkeepPath(fields[2]) || generated[fields[2]] {
 			continue
 		}
 

@@ -317,6 +317,18 @@ func TestShim(t *testing.T) {
 		}
 	})
 
+	t.Run("a built plugin, with no cli/, names only the download", func(t *testing.T) {
+		f := newShimFixture(t)
+		must(t, os.RemoveAll(filepath.Join(f.root, "cli")))
+		f.stubGo()
+
+		out, code := f.run("status")
+		if code != 1 || strings.Count(out, "\n") != 1 ||
+			!strings.Contains(out, "curl is not installed") || strings.Contains(out, "Go") {
+			t.Fatalf("got %q (exit %d)", out, code)
+		}
+	})
+
 	t.Run("a missing release is named by its asset", func(t *testing.T) {
 		f := newShimFixture(t)
 		f.stubCurlNotFound()

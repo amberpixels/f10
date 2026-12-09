@@ -7,7 +7,8 @@
 #      f10-<version>, both under ~/.claude/<edition>/bin
 #   2. the cli/v<version> release asset for this OS and CPU, fetched with curl from the public
 #      release (no auth), checked against the release's checksums.txt
-#   3. `go build` of this plugin's cli/ with the version stamped in, also the dev path
+#   3. `go build` of this plugin's cli/ with the version stamped in, also the dev path; only a
+#      source checkout has cli/, so an installed plugin, a build of dist/f10, has the download alone
 # and execs it. Neither download nor build works: one line on stderr naming what is missing and the
 # fix, exit 1. A checksum mismatch fails outright, never falling through to a build.
 #
@@ -72,13 +73,21 @@ esac
 why_dl=""
 why_go=""
 
-# The one line every entry point prints when no binary can be had.
+# The one line every entry point prints when no binary can be had. A built plugin has no cli/,
+# so Go cannot help it and the fix names the download alone.
 cannot() {
-  printf 'f10: no binary for %s: %s, and %s; fix: install curl or check the network (release download), or install Go (build from source)' \
-    "$version" "$why_dl" "$why_go"
+  if [ -f "$root/cli/go.mod" ]; then
+    printf 'f10: no binary for %s: %s, and %s; fix: install curl or check the network (release download), or install Go (build from source)' \
+      "$version" "$why_dl" "$why_go"
+  else
+    printf 'f10: no binary for %s: %s; fix: install curl or check the network (release download)' "$version" "$why_dl"
+  fi
 }
 
 have() { command -v "$1" >/dev/null 2>&1; }
+
+# Only a source checkout carries cli/, so only it can build its binary.
+buildable() { have go && [ -f "$root/cli/go.mod" ]; }
 
 sha256() {
   if have sha256sum; then
@@ -182,7 +191,7 @@ compile() {
 resolve() {
   cached && return 0
   if [ "${F10_SHIM_CACHED_ONLY:-}" = 1 ]; then
-    if have curl || have go; then
+    if have curl || buildable; then
       printf 'f10: no binary for %s yet; the session start is fetching it, try again in a moment\n' "$version" >&2
     else
       why_dl="curl is not installed"
@@ -231,7 +240,7 @@ hook() {
     if stale_build; then
       nohup "$root/bin/f10" --shim-rebuild </dev/null >"$cache/resolve.log" 2>&1 &
     fi
-  elif ! have go && ! have curl; then
+  elif ! buildable && ! have curl; then
     why_go="go is not installed"
     why_dl="curl is not installed"
     said="${said:+$said. }$(cannot)"

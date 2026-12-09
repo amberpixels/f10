@@ -15,32 +15,44 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The marketplace installs dist/f10, so a tag on a commit whose build
+      # carries another version would ship skills and a binary that disagree.
+      - name: Check the committed build's version
+        run: |
+          version="${GITHUB_REF_NAME#cli/v}"
+          built="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' dist/f10/.claude-plugin/plugin.json | head -n 1)"
+          if [ "$built" != "$version" ]; then
+            echo "dist/f10 is version '$built', the tag is $version; run \`just release $version\` and tag that commit" >&2
+            exit 1
+          fi
+
       - uses: actions/setup-go@v7
         with:
           go-version-file: cli/go.mod
           cache-dependency-path: cli/go.sum
 
       # Four static binaries cross-compile on one runner; asset names are the
-      # ones the shim asks for: f10_<version>_<os>_<arch>.
+      # ones the shim asks for: f10_<version>_<os>_<arch>. They go to release/,
+      # because dist/ holds the committed plugin build.
       - name: Build
         working-directory: cli
         env:
           CGO_ENABLED: '0'
         run: |
           version="${GITHUB_REF_NAME#cli/v}"
-          mkdir -p ../dist
+          mkdir -p ../release
           for os in darwin linux; do
             for arch in amd64 arm64; do
               GOOS="$os" GOARCH="$arch" go build -trimpath \
                 -ldflags "-s -w -X main.stampedVersion=$version" \
-                -o "../dist/f10_${version}_${os}_${arch}" ./cmd/f10
+                -o "../release/f10_${version}_${os}_${arch}" ./cmd/f10
             done
           done
-          cd ../dist && sha256sum f10_* > checksums.txt
+          cd ../release && sha256sum f10_* > checksums.txt
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
+          gh release create "$GITHUB_REF_NAME" release/* \
             --verify-tag --title "f10 ${GITHUB_REF_NAME#cli/v}" --notes "f10 binaries for plugin ${GITHUB_REF_NAME#cli/v}"
