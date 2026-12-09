@@ -2,6 +2,7 @@ package preamble
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -308,7 +309,7 @@ func TestLongOverlaysAreNamed(t *testing.T) {
 		t.Fatalf("got %d characters:\n%.600s", len(out), out)
 	}
 
-	if parts, _ := filepath.Glob(filepath.Join(env.StateDir, "*.preamble.*")); len(parts) > 0 {
+	if parts, _ := filepath.Glob(filepath.Join(env.StateDir, "*.preamble.*.md")); len(parts) > 0 {
 		t.Fatalf("wrote parts %v", parts)
 	}
 }
@@ -404,4 +405,50 @@ func TestBundlePlannedMemberByMember(t *testing.T) {
 			t.Fatalf("a bundled plan changed the load:\n%s", out)
 		}
 	})
+}
+
+// The record counts the words the preamble hands the model, so the eval
+// runner can sum a run. The plugin's prose is in the built skill, which the
+// runner counts from the skill file, so the record names no plugin file.
+func TestRecordCountsTheDeliveredWords(t *testing.T) {
+	readRecords := func(env Env) []Record {
+		t.Helper()
+
+		b, err := os.ReadFile(filepath.Join(env.StateDir, "s1"+RecordExt))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var out []Record
+
+		for line := range strings.Lines(string(b)) {
+			var r Record
+			if err := json.Unmarshal([]byte(line), &r); err != nil {
+				t.Fatal(err)
+			}
+
+			out = append(out, r)
+		}
+
+		return out
+	}
+
+	for _, big := range []bool{false, true} {
+		env := newEnv(t, &fake{forward: 3, big: big}, "plan", "FT-1 --driven")
+		out := Build(context.Background(), env)
+
+		const lead = "do not run it again."
+
+		body := out[strings.Index(out, lead)+len(lead):]
+		body = strings.TrimSuffix(strings.TrimSpace(body), "=== end f10 preamble ===")
+
+		recs := readRecords(env)
+		if len(recs) != 1 || recs[0].Skill != "plan" || recs[0].Words != len(strings.Fields(body)) {
+			t.Fatalf("big %v: records %+v, want one for plan of %d words", big, recs, len(strings.Fields(body)))
+		}
+
+		if len(recs[0].Files) != 0 {
+			t.Errorf("big %v: files %v, want none", big, recs[0].Files)
+		}
+	}
 }

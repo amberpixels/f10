@@ -243,3 +243,34 @@ func TestComparePlumbingRows(t *testing.T) {
 		t.Errorf("an old baseline's plumbing row %q, want - and no mark", r)
 	}
 }
+
+// Fewer words loaded is better, and a baseline from before the field prints
+// "-" with no mark.
+func TestCompareWordsLoadedRow(t *testing.T) {
+	t.Parallel()
+
+	words := func(n int) Report {
+		r := planted(4, 0, 1)
+		r.WordsLoaded = n
+
+		return r
+	}
+
+	out := compareOut(t, writeSet(t, words(30_000), words(31_000)), writeSet(t, words(20_000), words(21_000)))
+	if r := row(out, "words loaded"); !strings.Contains(r, "30500 [30000-31000] n=2") ||
+		!strings.HasSuffix(strings.TrimSpace(r), "better") {
+		t.Errorf("words loaded row %q, want 30500 [30000-31000] n=2 marked better", r)
+	}
+
+	p := planted(4, 0, 1)
+	if r := row(
+		compareOut(t, writeSet(t, p, p), writeSet(t, words(1), words(2))),
+		"words loaded",
+	); !strings.Contains(
+		r,
+		" - ",
+	) ||
+		strings.Contains(r, "better") {
+		t.Errorf("an old baseline's words row %q, want - and no mark", r)
+	}
+}

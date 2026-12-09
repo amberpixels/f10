@@ -6,6 +6,7 @@ package preamble
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -245,7 +246,46 @@ func Build(ctx context.Context, env Env) string {
 	b.WriteString(strings.Join(sections, "\n"))
 	b.WriteString("\n=== end " + edition.CLI() + " preamble ===\n")
 
+	record(env, sections, nil)
+
 	return b.String()
+}
+
+// A Record is one delivered preamble: the words it handed the model, and the
+// plugin files those words came from, none now that the built skill carries
+// the plugin's prose.
+type Record struct {
+	Skill string   `json:"skill"`
+	Words int      `json:"words"`
+	Files []string `json:"files"`
+}
+
+// RecordExt names the per-session log of delivered preambles. The text never
+// reaches a transcript (a typed skill's ! line runs before the model), so the
+// eval runner counts a run's loaded words from this log.
+const RecordExt = ".preamble.jsonl"
+
+func record(env Env, sections, files []string) {
+	if env.StateDir == "" {
+		return
+	}
+
+	words := len(strings.Fields(strings.Join(sections, "\n")))
+
+	line, err := json.Marshal(Record{Skill: env.Skill, Words: words, Files: files})
+	if err != nil {
+		return
+	}
+
+	path := filepath.Join(env.StateDir, sanitize(cmpOr(env.Session, "nosession"))+RecordExt)
+
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+
+	_, _ = f.Write(append(line, '\n'))
 }
 
 // overlaysNote stands in for overlays too long to print inline. They are the
@@ -464,4 +504,13 @@ func cmpOr(a, b string) string {
 	}
 
 	return b
+}
+func sanitize(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '.' || r == '_' || r == '-' {
+			return r
+		}
+
+		return '_'
+	}, s)
 }
