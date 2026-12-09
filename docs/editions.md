@@ -112,7 +112,8 @@ Every build writes an `.edition` file holding the edition's name, which marks th
 The build refuses an out that holds the source or sits inside a directory the build reads.
 It compares directories by identity, so a symlink or a case-insensitive filesystem cannot hide the source.
 It also refuses a non-empty out with no `.edition` file, because that is not a previous build, even when it holds a `plugin.json` of its own.
-The default out is `<source>/dist/<name>`, which `.gitignore` keeps out of git.
+The default out is `<source>/dist/<name>`.
+The default edition's build, `dist/f10`, is committed, because the marketplace installs it, and `.gitignore` keeps every other edition's out of git.
 
 **Size.** Claude Code 2.1.340 loads a 254 KB skill whole, and ship, which carries every step a flow can reach, is about that size.
 A test fails a skill past 260 KB, and plan and ship together past 400 KB, because a driven batch runs both in one session.
@@ -120,8 +121,13 @@ After a compaction Claude Code keeps at most the start of an invoked skill, so `
 
 ## What a build is today
 
-`marketplace.json` still points at the repo root (`"source": "."`), but the root's skills no longer carry their steps, so only a build runs as the plugin.
-Until [FT-718: Ship the built default edition from dist/f10](https://github.com/amberpixels/f10/issues/718) points the install at `dist/f10`, cut no release and run no `claude plugin update` from the root.
+`marketplace.json` points the plugin at `./dist/f10`, the default edition's build, which is committed.
+The root's skills carry include fences instead of their steps, so only a build runs as the plugin.
+`just build` renders it, stamped with `.claude-plugin/plugin.json`'s version, because the command reference it includes names that version.
+`just lint` builds into a temporary directory and fails when `dist/f10` differs, so a change to the source, to `bin/`, to the version or to the CLI's `help --agent` text ships only with its rebuilt `dist/f10`.
+`.gitattributes` marks `dist/f10` as generated, so a conflict there is settled by running `just build`, never by hand.
+A release runs `just release X.Y.Z` before its commit and tags, and the release workflow refuses a tag whose `dist/f10` carries another version.
+
 A built default edition holds the plugin's own parts, and nothing else of the repo.
 The `docs/` files the prose links to are left out, and so is `cli/`, so its `bin/f10` shim can download a release binary but cannot build one from source.
 

@@ -1,0 +1,3 @@
+# dist/f10 is the plugin build `just build` renders from the source. Never hand-merge a
+# conflict there: take either side, run `just build`, and commit the result.
+dist/f10/** linguist-generated=true

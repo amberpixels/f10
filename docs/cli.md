@@ -17,7 +17,8 @@ The shim resolves the binary in this order, caching under `~/.claude/f10/bin/` (
 1. **Cache:** this checkout's own build (`f10-<version>-<checkout key>`), else the release binary (`f10-<version>`).
 2. **Download:** the `cli/v<version>` release asset for this OS and CPU (darwin or linux, amd64 or arm64), fetched with `curl` from this repo's public release with no auth, checked against the release's `checksums.txt`. A checksum mismatch fails; it never falls through to a build.
 3. **Build:** the download failed and Go is installed, so `go build` of the plugin's `cli/` with the version stamped in.
-4. **Neither:** one line on stderr saying what is missing and how to fix it (install `curl` or check the network, or install Go), exit 1.
+   Only a source checkout run as the plugin has `cli/`. The installed plugin is the `dist/f10` build, which has none, so it has the download alone.
+4. **Neither:** one line on stderr saying what is missing and how to fix it (install `curl` or check the network, or install Go where there is a `cli/`), exit 1.
 
 A SessionStart hook runs the resolution in the background, so the first real call rarely waits, and shows the same line when neither `curl` nor Go is there.
 It also puts the plugin's `bin/` first on the session's PATH (through `CLAUDE_ENV_FILE`), so an older `f10` in `~/go/bin` cannot shadow the shim.

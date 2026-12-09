@@ -174,7 +174,7 @@ A plugin cannot ship a status line, so you add one line to yours.
 ## The binary
 
 The plugin needs the `f10` binary, and its `bin/f10` shim fetches the build that matches the plugin's version.
-It downloads the build from this repo's release, or builds it from `cli/` when Go is installed.
+It downloads the build from this repo's release, and only a source checkout of the repo can build it from `cli/` instead.
 
 ```sh
 f10 doctor       # are the plugin, the binary and the environment wired up?
@@ -190,6 +190,8 @@ f10 finish 1042  # merge the PR, remove the worktree, pull main
 ## Development
 
 The executable surface is `bin/` plus `cli/`.
+The plugin the marketplace installs is `dist/f10/`, the default edition built from this source and committed.
+So the dev loop is: edit the source, `just build`, then `claude plugin marketplace update amberpixels`, `claude plugin update f10@amberpixels` and restart Claude Code, because the install is a copy.
 
 - `f10 edition build` writes each skill with its prose inlined: the conventions, the command reference, its modes and its steps (docs/editions.md).
   It also writes the subagent briefs under `subagents/`.
@@ -212,7 +214,8 @@ just lint   # shell + Go findings, change nothing (with `just test`, what CI run
 just fmt    # rewrite shell + Go to canonical form
 just fix    # apply everything auto-fixable; run on a clean tree, read the diff
 just test   # go test ./..., the f10-load-project.sh parity suite included
-just build  # go build ./...
+just build  # go build ./..., then render the default edition into dist/f10
+just release X.Y.Z  # bump the plugin's version, rebuild dist/f10, lint; commit and tag by hand
 ```
 
 Each root recipe covers the shell scripts in place, and Go through the `cli` module.
@@ -225,6 +228,8 @@ The repo has no lint config file, because standardgo carries its own rules.
 
 `proto/` holds the control-plane API, loaded as the `proto` module ([proto/README.md](proto/README.md)).
 `just gen` regenerates its checked-in Go and TypeScript code, and `just lint` fails when that code is stale.
+`just lint` fails the same way when `dist/f10/` is stale.
+A conflict under `dist/f10/` is never merged by hand: take either side, run `just build`, and commit the result.
 
 ## Docs
 
