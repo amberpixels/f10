@@ -193,3 +193,27 @@ func TestCompare(t *testing.T) {
 		t.Errorf("Render = %q", out)
 	}
 }
+
+// A skill over its cap fails and says why. A brief has no cap, so it prints none.
+func TestRenderCap(t *testing.T) {
+	t.Parallel()
+
+	rows := []Row{
+		{Skill: "ship", Built: 120, Cap: 100},
+		{Skill: "plan", Built: 80, Cap: 100},
+		{Skill: "subagents/judge"},
+	}
+
+	out := Render(rows)
+
+	for _, want := range []string{
+		"FAIL  ship          words 0 -> 0 (+0)  built 120/100\n      over cap: 120/100 words\n",
+		"ok    plan          words 0 -> 0 (+0)  built 80/100\n",
+		"ok    subagents/judge  words 0 -> 0 (+0)\n",
+		"3 skills, 1 with",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("Render misses %q:\n%s", want, out)
+		}
+	}
+}

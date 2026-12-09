@@ -255,6 +255,10 @@ func (c collector) collect(ctx context.Context, s sides) ([]skilldiff.Row, error
 			rows[i] = skilldiff.Compare(skill, old, built, onDemand)
 			rows[i].Errors = slices.Concat(oldErrs, newErrs)
 
+			if md, ok := readFile(filepath.Join(s.newRoot, "skills", skill, "SKILL.md")); ok {
+				rows[i].Built, rows[i].Cap = edition.SkillSize([]byte(md)).Words, edition.SkillCap(skill)
+			}
+
 			if skill == "ship" && flowErr != "" {
 				rows[i].Errors = append(rows[i].Errors, flowErr)
 			}

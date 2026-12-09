@@ -205,7 +205,7 @@ A file missing from an include list changes what an agent reads, and no eval fai
 ```
 just skills-check                           # the same as --print, with this checkout's binary
 f10 lab skills                              # the installed release against this checkout's dist/f10, in lab
-f10 lab skills --print                      # a row per skill in the terminal; exit 1 when the build dropped a file
+f10 lab skills --print                      # a row per skill in the terminal; exit 1 when the build dropped a file or a skill is over its cap
 f10 lab skills f10--v0.76.0 /tmp/dist-f10   # another release, another built tree
 ```
 
@@ -228,7 +228,9 @@ Both sides are split by the source file each section came from, so lab's tree re
 A section the release alone loaded shows as deleted, one only the build carries as added, and a changed text as modified.
 The preamble's own lines (`preamble-wrapper.txt`) and the project load (`project-load.txt`) differ by design and are left out of the counts.
 The summary row per skill gives the words loaded on each side and the files one side lacks.
-`--print` exits 1 only on a file the build dropped or a side that failed to load.
+A skill's row also gives `built N/cap`: its built `SKILL.md`'s words against the cap `f10 edition build` holds it to ([editions](editions.md#the-size-cap)).
+That count leaves out what the preamble prints at run time, so it is the build's own.
+`--print` exits 1 only on a file the build dropped, a side that failed to load, or a skill over its cap, which gets an `over cap:` line.
 A file only the build carries does not fail it, because a built skill carries every step any flow may run.
 
 ## Cutting a step's prose

@@ -351,12 +351,19 @@ type Row struct {
 	Changed  []string `json:"changed,omitempty"`
 	OnDemand []string `json:"on_demand,omitempty"`
 	Errors   []string `json:"errors,omitempty"`
+	// Built and Cap are the build's own count of a skill's SKILL.md and its
+	// cap, from edition.SkillSize and edition.SkillCap. A brief has neither.
+	Built int `json:"built_words,omitempty"`
+	Cap   int `json:"cap,omitempty"`
 }
 
 // Failing reports a row a release check stops on: a source file the build
 // dropped, or a side that could not be read. A file only the build has is
 // expected, because a built skill carries every step it may run.
-func (r Row) Failing() bool { return len(r.OnlyOld) > 0 || len(r.Errors) > 0 }
+func (r Row) Failing() bool { return len(r.OnlyOld) > 0 || len(r.Errors) > 0 || r.OverCap() }
+
+// OverCap reports a skill the build would refuse for its size.
+func (r Row) OverCap() bool { return r.Cap > 0 && r.Built > r.Cap }
 
 // Compare builds a skill's row from its two sides.
 func Compare(skill string, old, built Sections, onDemand []string) Row {
@@ -395,13 +402,23 @@ func Render(rows []Row) string {
 
 		fmt.Fprintf(
 			&b,
-			"%-4s  %-12s  words %d -> %d (%+d)\n",
+			"%-4s  %-12s  words %d -> %d (%+d)",
 			mark,
 			r.Skill,
 			r.OldWords,
 			r.NewWords,
 			r.NewWords-r.OldWords,
 		)
+
+		if r.Cap > 0 {
+			fmt.Fprintf(&b, "  built %d/%d", r.Built, r.Cap)
+		}
+
+		b.WriteByte('\n')
+
+		if r.OverCap() {
+			fmt.Fprintf(&b, "      %-9s %d/%d words\n", "over cap:", r.Built, r.Cap)
+		}
 
 		for _, l := range []struct {
 			label string
@@ -434,5 +451,6 @@ func Note(rows []Row) string {
 		}
 	}
 
-	return fmt.Sprintf("%d skills, %d with a file the build dropped or a side that failed to load", len(rows), failing)
+	return fmt.Sprintf("%d skills, %d with a file the build dropped, a side that failed to load or a size over its cap",
+		len(rows), failing)
 }
