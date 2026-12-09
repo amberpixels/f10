@@ -247,7 +247,7 @@ A driven run reports back too; nothing is asked.
   After the facts block comes review status ("stopped at PR" is a normal end), then deploy status.
   Then comes a bug's or refactor's proof, or a spike's answer (implement's line) and its close.
   Then come what changed, the decisions and lessons lines, and a one-line reminder of gaps left on their defaults.
-  A driven ship that f10 finishes ends with the `Next:` line `modes/driven.md` gives.
+  A driven ship that f10 finishes ends with the `Next:` line `f10 status --next` prints (`modes/driven.md`).
 
 <!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
 <!-- edition: include modes/help.md modes/dry-run.md modes/driven.md modes/forward.md -->

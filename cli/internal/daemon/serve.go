@@ -73,6 +73,9 @@ type Server struct {
 	// Service is a daemon launchd or systemd keeps: it never idles out, and
 	// while another daemon holds the lease it waits to take over.
 	Service bool
+	// Binary is the daemon's own executable, watched for a rebuild in place;
+	// "" watches nothing. By default it is os.Executable.
+	Binary string
 
 	mu       sync.Mutex
 	runs     []*child
@@ -95,6 +98,7 @@ type Server struct {
 	escalate chan struct{} // closed by a stop --now during a drain
 	upgrade  bool          // the drain is for a newer daemon, which resumes its drives
 	refresh  *pendingRefresh
+	built    os.FileInfo   // Binary as the daemon started, nil when unread
 	queued   []queuedDrive // new drives started after the refresh
 	seq      int
 	// queuedFor is the release queued drives left by a predecessor wait for
@@ -106,6 +110,7 @@ type Server struct {
 type pendingRefresh struct {
 	Version string
 	Exe     string
+	Rebuilt bool // the daemon's own binary was rebuilt at the same release
 }
 
 // queuedDrive is a new drive a start queued while a refresh was pending,
@@ -181,6 +186,8 @@ func (s *Server) Serve(ctx context.Context) error {
 		if s.Pass == nil {
 			s.Pass = func(string) (string, []string) { return exe, []string{"watch", "--pass"} }
 		}
+
+		s.Binary = cmp.Or(s.Binary, exe)
 	}
 
 	if err := os.MkdirAll(logsDir(s.Dir), 0o700); err != nil {
@@ -211,6 +218,7 @@ func (s *Server) Serve(ctx context.Context) error {
 
 	s.ln, s.stop, s.escalate, s.ctx = ln, make(chan stopMode, 1), make(chan struct{}), ctx
 	s.started, s.last = time.Now(), time.Now()
+	s.watchBinary()
 	s.Log.Printf("daemon %s started, pid %d", s.Version, os.Getpid())
 
 	pruneLogs(s.Dir, time.Now())
@@ -245,6 +253,8 @@ loop:
 		case mode = <-s.stop:
 			break loop
 		case <-quiet.C:
+			s.checkRebuilt()
+
 			if s.refreshDue() {
 				mode = stopMode{drain: true, refresh: true}
 

@@ -26,6 +26,7 @@ func (d *daemonService) Hello(
 	}
 
 	d.sup.markRefresh(req.Msg.GetVersion(), exe)
+	d.sup.checkRebuilt()
 
 	info := d.sup.Info()
 
@@ -46,7 +47,8 @@ func refreshMsg(r *Refresh) *f10v1.Refresh {
 		return nil
 	}
 
-	return &f10v1.Refresh{Version: r.Version, Batches: int32(r.Batches)} //nolint:gosec // a batch count
+	//nolint:gosec // a batch count
+	return &f10v1.Refresh{Version: r.Version, Batches: int32(r.Batches), Rebuilt: r.Rebuilt}
 }
 
 func (d *daemonService) GetDaemonStatus(

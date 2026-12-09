@@ -120,16 +120,22 @@ type Info struct {
 	Refresh   *Refresh
 }
 
-// A Refresh is a newer release a daemon waits to hand over to, and the
-// batches it waits for.
+// A Refresh is a newer release a daemon waits to hand over to, or its own
+// binary rebuilt in place, and the batches it waits for.
 type Refresh struct {
 	Version string
 	Batches int
+	Rebuilt bool // the daemon's own binary was rebuilt at the same version
 }
 
 // String is how every surface shows a pending refresh.
 func (r Refresh) String() string {
-	return fmt.Sprintf("refresh pending: %s, after %d %s", r.Version, r.Batches, plural(r.Batches, "batch", "batches"))
+	version := r.Version
+	if r.Rebuilt {
+		version += " (rebuilt)"
+	}
+
+	return fmt.Sprintf("refresh pending: %s, after %d %s", version, r.Batches, plural(r.Batches, "batch", "batches"))
 }
 
 func plural(n int, one, many string) string {

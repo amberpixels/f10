@@ -147,9 +147,11 @@ A dialog you cannot avoid is answered in this pane.
 
 Sometimes the ship prompt says that f10 finishes the task after ship.
 The daemon does that when the run's flow ends in a `finish` entry that the pace does not turn off, read under the project's ceiling.
-In that case, end the report with one line that says so.
-Name the PR by number where there is one, and say that nothing is owed in this pane: `Next: the daemon merges #204 and removes this worktree; nothing to do here.`
-For a spike the line is `Next: the daemon closes the spike and removes this worktree; nothing to do here.`
+In that case, end the report with the line `f10 status --next <id> --pr <number>` prints, verbatim, and leave out `--pr` when there is no PR.
+Never write that line yourself, because the batch may have halted or stopped since the prompt was sent.
+The binary reads the batch records when the report is written.
+While a running batch holds the task, it prints the promise: `Next: the daemon merges #204 and removes this worktree; nothing to do here.`
+Otherwise it prints the command that lands the task, such as `f10 resume <id>` or `/f10:finish <id>`.
 
 A driven run whose prompt does not say this adds no such line.
 

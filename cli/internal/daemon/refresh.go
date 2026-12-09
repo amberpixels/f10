@@ -34,7 +34,12 @@ func (s *Server) markRefresh(version, exe string) {
 	}
 
 	s.writeRefresh()
+	s.refreshIfIdle()
+}
 
+// refreshIfIdle exits for the pending refresh at once when no batch and no
+// call is in flight. The caller holds mu.
+func (s *Server) refreshIfIdle() {
 	if len(s.runs) == 0 && s.unary == 0 {
 		s.draining = true
 		s.stop <- stopMode{drain: true, refresh: true}
@@ -63,7 +68,7 @@ func (s *Server) pending() *Refresh {
 		return nil
 	}
 
-	return &Refresh{Version: s.refresh.Version, Batches: len(s.runs)}
+	return &Refresh{Version: s.refresh.Version, Batches: len(s.runs), Rebuilt: s.refresh.Rebuilt}
 }
 
 // writeRefresh keeps the refresh file in step. The caller holds mu.
@@ -194,4 +199,50 @@ func (s *Server) startQueued() {
 
 		c.key = q.Key
 	}
+}
+
+// watchBinary records the daemon's own binary as it started, so a rebuild
+// in place at the same release is seen. An unreadable one is not watched.
+func (s *Server) watchBinary() {
+	if s.Binary == "" {
+		return
+	}
+
+	if fi, err := os.Stat(s.Binary); err == nil {
+		s.built = fi
+	} else {
+		s.Log.Printf("not watching %s for a rebuild: %v", s.Binary, err)
+	}
+}
+
+// checkRebuilt starts a refresh to the daemon's own binary once that file
+// was replaced. A rebuild keeps the release, so no client's version tells
+// the daemon its code is stale: an old one went on reading a storage layout
+// the new code had moved.
+func (s *Server) checkRebuilt() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.built == nil || s.draining || (s.refresh != nil && s.refresh.Rebuilt) {
+		return
+	}
+
+	fi, err := os.Stat(s.Binary)
+	if err != nil || sameBuild(s.built, fi) {
+		return
+	}
+
+	if s.refresh == nil {
+		s.refresh = &pendingRefresh{Version: s.Version, Exe: s.Binary, Rebuilt: true}
+		s.Log.Printf("the "+edition.CLI()+" binary at %s was rebuilt: refreshing once no batch runs", s.Binary)
+		s.writeRefresh()
+	}
+
+	s.refreshIfIdle()
+}
+
+// sameBuild is the file unchanged: the shim's build renames a new file over
+// the path, and an in-place write moves the mtime or the size.
+func sameBuild(a, b os.FileInfo) bool {
+	return os.SameFile(a, b) && a.ModTime().Equal(b.ModTime()) && a.Size() == b.Size()
 }

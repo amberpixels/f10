@@ -108,7 +108,7 @@ func refreshOf(r *f10v1.Refresh) *Refresh {
 		return nil
 	}
 
-	return &Refresh{Version: r.GetVersion(), Batches: int(r.GetBatches())}
+	return &Refresh{Version: r.GetVersion(), Batches: int(r.GetBatches()), Rebuilt: r.GetRebuilt()}
 }
 
 // APIError is a daemon kept by the release rule whose API this client does
