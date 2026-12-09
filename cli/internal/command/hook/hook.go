@@ -130,7 +130,7 @@ func raiseRunAsk(ctx context.Context, cwd string, r state.Run, tell bool) {
 		notify = asknotify.Notify
 	}
 
-	raised := asknotify.RaiseAsk(ctx, io.Discard, asks.Dir(), a, time.Now(), notify)
+	raised := asknotify.RaiseAsk(ctx, io.Discard, asks.Dir(ctx), a, time.Now(), notify)
 	if tell {
 		agents.ReportBlocked(ctx, io.Discard, raised)
 	}
