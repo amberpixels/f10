@@ -181,8 +181,8 @@ func releaseTag(version string) string {
 	return edition.Process().Name() + "--v" + strings.TrimPrefix(version, "v")
 }
 
-// A runner runs name in dir with env, and returns its stdout and stderr
-// together and its exit code; err is only for a command that could not start.
+// A runner runs name in dir with env, and returns its output and exit code.
+// err is only for a command that could not start.
 type runner func(ctx context.Context, dir string, env []string, name string, args ...string) (string, int, error)
 
 func runIn(ctx context.Context, dir string, env []string, name string, args ...string) (string, int, error) {
@@ -218,7 +218,8 @@ type collector struct {
 	tmp string
 }
 
-// parallel bounds the preambles in flight; each runs the project loader.
+// parallel bounds the preambles in flight, because each runs the project
+// loader.
 const parallel = 8
 
 func (c collector) collect(ctx context.Context, s sides) ([]skilldiff.Row, error) {
@@ -278,9 +279,9 @@ func (c collector) collect(ctx context.Context, s sides) ([]skilldiff.Row, error
 	return all, c.report(all)
 }
 
-// oldSkill is what a release loaded: its SKILL.md, its preamble's output,
-// and the step and mode files the SKILL.md (and extra) named for loading
-// as the run went, read from the release's tree.
+// oldSkill is what a release loaded: its SKILL.md and its preamble's output.
+// It adds the step and mode files that the SKILL.md or extra named for
+// loading as the run went, read from the release's tree.
 func (c collector) oldSkill(
 	ctx context.Context,
 	s sides,
@@ -292,8 +293,8 @@ func (c collector) oldSkill(
 		return skilldiff.Sections{}, nil, nil
 	}
 
-	// a release from before built skills has no labels and splits to its
-	// SKILL.md alone; a built one splits as the build does
+	// a release from before built skills has no labels, so it splits to its
+	// SKILL.md alone, and a built one splits as the build does
 	secs := skilldiff.SplitBuilt("SKILL.md", md)
 	errs := c.preamble(ctx, "old", s.oldRoot, s.oldBin, skill, md, secs)
 
@@ -334,8 +335,8 @@ func (c collector) preamble(ctx context.Context, side, root, bin, skill, md stri
 		return nil
 	}
 
-	// --driven loads the driven mode a release printed at run time, which a
-	// built skill carries inline; a skill that never takes it gets none
+	// --driven loads the driven mode a release printed at run time, because a
+	// built skill carries it inline. A skill that never takes it gets none.
 	args := []string{"preamble", "--root", root, skill}
 	if strings.Contains(md, "--driven") {
 		args = append(args, "--", "--driven")
@@ -357,8 +358,8 @@ func (c collector) preamble(ctx context.Context, side, root, bin, skill, md stri
 }
 
 // briefs compares each built subagent brief with what a release's subagent
-// read: the release's own built brief, else each file the new brief carries
-// as the release's tree holds it, and the release's command reference.
+// read. That is the release's own built brief, else each file the new brief
+// carries as the release holds it.
 func (c collector) briefs(ctx context.Context, s sides) ([]skilldiff.Row, error) {
 	var (
 		rows     []skilldiff.Row
@@ -373,9 +374,8 @@ func (c collector) briefs(ctx context.Context, s sides) ([]skilldiff.Row, error)
 			built = skilldiff.SplitBuilt("brief.md", md)
 		}
 
-		// a built release's brief is what its subagent read; before built
-		// briefs, the subagent read each file itself, so the release side is
-		// those files as the release holds them, and a dropped one cannot show
+		// a built release's brief is what its subagent read. Before built briefs
+		// the subagent read each file itself, so a dropped file cannot show.
 		if md, ok := readFile(filepath.Join(s.oldRoot, "subagents", name)); ok {
 			old := skilldiff.SplitBuilt("brief.md", md)
 			key := "subagents/" + brief

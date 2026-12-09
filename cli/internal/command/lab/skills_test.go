@@ -77,9 +77,9 @@ func (f *fakeRun) run(_ context.Context, _ string, env []string, name string, ar
 	}
 }
 
-// The build dropped steps/fetch.md from plan's include list: plan's row
-// fails on it, the run folder holds it on the release's side only, and a
-// skill that runs no preamble, or a step loaded on demand, lines up.
+// The build dropped steps/fetch.md from plan's include list, so plan's row
+// fails on it and the run folder holds it on the release's side only.
+// A skill that runs no preamble and a step loaded on demand line up.
 func TestCollectDroppedInclude(t *testing.T) {
 	t.Parallel()
 

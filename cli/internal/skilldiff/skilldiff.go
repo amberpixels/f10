@@ -1,6 +1,6 @@
 // Package skilldiff splits what a skill loads into sections keyed by the
-// source file each came from, so a built skill and the text a release
-// assembled at run time can be compared file by file. It does no I/O.
+// source file each came from. A built skill and a release's run-time text
+// then compare file by file. It does no I/O.
 package skilldiff
 
 import (
@@ -339,8 +339,8 @@ func FlowSteps(listing string) []string {
 	return steps
 }
 
-// A Row is one skill's comparison: words loaded on each side, the sections
-// one side lacks, the ones both hold with different text, and the ones the
+// A Row is one skill's comparison. It holds the words loaded on each side,
+// the sections one side lacks, the ones whose text differs, and the ones the
 // release loaded on demand.
 type Row struct {
 	Skill    string   `json:"skill"`

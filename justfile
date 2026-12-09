@@ -69,7 +69,7 @@ edition-check:
       exit 1
     fi
 
-# compare dist/f10 with what the installed release loads, file by file; exits 1 when the build dropped a file
+# compare dist/f10 with what the installed release loads, file by file, and exit 1 when the build dropped a file
 skills-check:
     go -C cli run ./cmd/f10 lab skills --print
 

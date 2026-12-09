@@ -198,7 +198,8 @@ It refuses a set that holds arms reports, because their groups are arms, which `
 
 ## Built skills against a release
 
-A built skill (`dist/f10`) carries its steps, conventions and modes inline, while a release up to 0.77.0 assembled the same text at run time, from `SKILL.md` and `f10 preamble`.
+A built skill (`dist/f10`) carries its steps, conventions and modes inline.
+A release up to 0.77.0 assembled the same text at run time, from `SKILL.md` and `f10 preamble`.
 A file missing from an include list changes what an agent reads, and no eval fails on it, so `f10 lab skills` compares the two texts before a release:
 
 ```
@@ -210,14 +211,17 @@ f10 lab skills f10--v0.76.0 /tmp/dist-f10   # another release, another built tre
 
 - **The release side** is the tag the install runs, by default, read from its recorded version.
   The install's own tree serves that tag, and any other tag is exported from this repo with `git archive`.
-  Each skill holds its `SKILL.md` and, when the `SKILL.md` runs `f10 preamble` from its `!` line, that release's own preamble run in this checkout.
+  Each skill holds its `SKILL.md`.
+  When that `SKILL.md` runs `f10 preamble` from its `!` line, the skill also holds that release's own preamble, run in this checkout.
   The run gets a temporary state dir and session, so the user's run state is never read or written.
-  The step and mode files the release's `SKILL.md` names for loading as it goes are added from the release's tree, along with ship's flow entries past its first `pr`, because an old ship loaded those one at a time.
+  The step and mode files that the release's `SKILL.md` names for loading as it goes are added from the release's tree.
+  So are ship's flow entries past its first `pr`, because an old ship loaded those one at a time.
 - **The build side** is the built `SKILL.md`, split at its `=== <path> ===` lines, and what the build's own preamble still prints.
 - **A built release** (one that ships `dist/f10`, installed or exported) splits its `SKILL.md` and briefs at their labels too, so a file the new build dropped shows as deleted.
   An exported tag that holds `dist/f10` is read from there, because that is what it installs.
 - **Subagent briefs** compare with the release's own built brief.
-  A release from before built briefs had none, because its subagent read each file itself, so the release side holds the files the new brief carries, as the release's tree holds them.
+  A release from before built briefs had none, because its subagent read each file itself.
+  For such a release, the release side holds the files the new brief carries, as the release's tree holds them.
   Such a row shows changed text, but it cannot show a file the build dropped.
 
 Both sides are split by the source file each section came from, so lab's tree reads `<skill>/<source file>`.
