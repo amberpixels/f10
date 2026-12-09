@@ -24,10 +24,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
-// Command is the edition noun. The command tree, which cannot be imported
-// here, passes what the build needs from it: reference writes the
-// `f10 help --agent` text with some commands cut, and sets splits the
-// top-level commands into the ones an edition may cut and the core it keeps.
+// Command is the edition noun. The command tree cannot be imported here, so
+// it passes what the build needs from it. reference writes the
+// `f10 help --agent` text with some commands cut. sets splits the top-level
+// commands into the ones an edition may cut and the core it keeps.
 func Command(reference func(w io.Writer, cut []string), sets func() ([]string, []string)) *cli.Command {
 	return &cli.Command{
 		Name:  "edition",

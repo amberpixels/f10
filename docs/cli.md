@@ -2218,7 +2218,9 @@ With rows and no area over the project, it is `No area over the project median.`
 ## Edition
 
 `f10 edition build` renders the plugin source (the nearest directory up from here holding `.claude-plugin/plugin.json` and `skills/`, or `--source`) into `--out`, by default `<source>/dist/<name>`.
-`--name` sets the edition's name (`f10` when absent), `--skills` the skills it keeps and `--commands` the top-level commands it keeps, each a comma list (everything when absent).
+`--name` sets the edition's name, `f10` when absent.
+`--skills` lists the skills it keeps, and `--commands` the top-level commands it keeps.
+Each is a comma list that keeps everything when absent.
 The commands the plugin's own scripts and hooks run are always kept.
 The build refuses to cut `ship`, `ci`, `catchup` or a skill the built-in flow names, and refuses a kept skill that runs a cut command.
 The report gives the edition, the out directory, the files rendered and copied, the skills cut and the commands cut.

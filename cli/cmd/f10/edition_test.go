@@ -143,8 +143,8 @@ func TestAppTakesTheEditionsName(t *testing.T) {
 	}
 }
 
-// A cut command is gone from every help an agent or a person reads, and
-// refuses to run; a core command still runs. Not parallel: it sets the
+// A cut command is gone from every help an agent or a person reads, and it
+// refuses to run. A core command still runs. Not parallel: it sets the
 // process edition.
 func TestCutCommandsAreHiddenAndRefused(t *testing.T) {
 	was := edition.Process()

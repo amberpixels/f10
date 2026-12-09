@@ -13,7 +13,7 @@ import (
 )
 
 // coreCommands run under every edition, because the plugin's own scripts and
-// hooks call them (`config verify`, `agents`, `inbox hook`) and start spawns
+// hooks call them: `config verify`, `agents` and `inbox hook`. Start spawns
 // the daemon. Every hidden command is core too.
 var coreCommands = []string{"agents", "config", "daemon", "help", "inbox"}
 

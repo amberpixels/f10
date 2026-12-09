@@ -235,7 +235,7 @@ func TestFlowNames(t *testing.T) {
 	}
 }
 
-// A flow that runs a skill the edition cut is an error; an entry naming no
+// A flow that runs a skill the edition cut is an error. An entry naming no
 // skill, such as implement or a project's own e2e, never is.
 func TestCheckEdition(t *testing.T) {
 	t.Parallel()

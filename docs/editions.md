@@ -122,7 +122,8 @@ Some skills can never be cut, because the runtime prompts them whatever a projec
 - every skill the built-in flow (`plan implement pr finish`) names, because a project that declares no flow runs it
 
 Some commands can never be cut either, so a `--commands` list need not name them.
-These are the **core**: every hidden plumbing command, and the commands the plugin's own scripts and hooks run (`agents`, `config`, `daemon`, `help` and `inbox`).
+These are the **core**, which holds every hidden plumbing command.
+It also holds the commands the plugin's own scripts and hooks run: `agents`, `config`, `daemon`, `help` and `inbox`.
 A test reads `bin/` and `hooks/hooks.json` for the commands they run and fails on one outside the core.
 The build checks every other dependency itself: a kept skill that runs a cut command fails the build, as above.
 The command reference the skills include is written for the edition being built, so it lists no cut command.
@@ -152,7 +153,9 @@ A root whose marker names another edition is ignored, so a root inherited from a
   Before the daemon sends any skill, it checks that skill against the batch's cuts, and halts the task instead of prompting a skill the plugin lacks.
   The daemon itself runs with no edition's root or cuts, because it serves every edition.
   A command the daemon serves checks the flows against the caller's edition, the one its call carries.
-- **A prompt** never names a skill the edition cut: a discussion leaves out the `start --propose` proposal when `start` is cut, and a closed task suggests a follow-up task in the tracker when `capture` is cut.
+- **A prompt** never names a skill the edition cut.
+  A discussion leaves out the `start --propose` proposal when `start` is cut.
+  A closed task suggests a follow-up task in the tracker when `capture` is cut.
 
 A process no shim starts, such as `f10 --edition acme mcp`, has no plugin root, so it knows the name and no cuts.
 

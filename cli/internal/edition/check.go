@@ -176,9 +176,9 @@ func names(dir string) ([]string, error) {
 }
 
 // CheckCommands fails a build whose skills or briefs run a command the
-// edition cuts. Only an invocation counts: a code span or a line of a fenced
-// or indented block, because prose such as a skill's description
-// ("acme board skill") names the product, not the command.
+// edition cuts. Only an invocation counts: a code span, or a line of a fenced
+// or indented block. A skill's description ("acme board skill") is prose that
+// names the product, not the command.
 func CheckCommands(out string, e Spec) error {
 	if len(e.CutCommands) == 0 {
 		return nil
