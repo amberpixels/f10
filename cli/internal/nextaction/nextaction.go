@@ -1,6 +1,6 @@
-// Package nextaction is the one table of next commands: what the board, a
-// driven report, a drive line or a command's own output names as the thing
-// to run next, written under the edition.
+// Package nextaction is the one table of next commands. The board, a driven
+// report, a drive line and a command's own output all name what to run next
+// from it, under the edition.
 package nextaction
 
 import (
@@ -27,8 +27,8 @@ func Skill(format string) Command {
 	return func(e edition.Edition) string { return e.SkillPrefix() + format }
 }
 
-// For is the command for a task under the edition; a command that takes no
-// id (Catchup) ignores it.
+// For is the command for a task under the edition. A command that takes no
+// id, such as Catchup, ignores it.
 func (c Command) For(e edition.Edition, id string) string {
 	f := c(e)
 	if !strings.Contains(f, "%s") {

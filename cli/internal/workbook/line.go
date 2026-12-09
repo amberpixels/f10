@@ -7,7 +7,7 @@ import (
 )
 
 // The tools a command line part runs. Only the binary's commands and the
-// plugin's scripts are checked against what exists; git and the host's CLI
+// plugin's scripts are checked against what exists. Git and the host's CLI
 // are the user's.
 const (
 	ToolCLI    = "cli"    // the f10 binary, under the edition's name
@@ -35,7 +35,7 @@ type Flag struct {
 // A Line is one Bash call: parts joined by their separators.
 type Line struct {
 	Parts []Part   `json:"parts"`
-	Seps  []string `json:"seps,omitempty"` // between parts: "; " or " && "
+	Seps  []string `json:"seps,omitempty"` // between parts, a semicolon or a double ampersand
 }
 
 // cli is a binary command: cli("task", "create").
@@ -49,7 +49,7 @@ func script(name string, args ...string) Part {
 // shell is a command the binary does not own, such as git.
 func shell(text string) Part { return Part{Tool: ToolShell, Path: []string{text}} }
 
-// F adds a flag with a value; a bool flag passes "".
+// F adds a flag with a value. A bool flag passes "".
 func (p Part) F(name, value string) Part {
 	p.Flags = append(p.Flags, Flag{Name: name, Value: value})
 	return p
@@ -64,7 +64,7 @@ func (p Part) A(args ...string) Part {
 // line is one part alone.
 func line(p Part) Line { return Line{Parts: []Part{p}} }
 
-// then joins parts with "; ", so each runs whatever the last returned.
+// then joins parts with a semicolon, so each runs whatever the last returned.
 func then(parts ...Part) Line { return joined("; ", parts) }
 
 // and joins parts with " && ", so a failure stops the rest.
@@ -135,7 +135,7 @@ func dashes(name string) string {
 }
 
 // quoted wraps a value holding a space in double quotes, so the line runs as
-// written; a placeholder (<...>) or a value already quoted stays as is.
+// written. A placeholder (<...>) or a value already quoted stays as is.
 func quoted(v string) string {
 	if !strings.Contains(v, " ") || strings.ContainsAny(v[:1], "<'\"") {
 		return v

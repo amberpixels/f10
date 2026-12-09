@@ -7,9 +7,9 @@ import (
 	"strings"
 )
 
-// CoveredFile is the file a built skill's side gets beside its sections:
-// the passages the workbook's procedures produce, so a reader sees which
-// prose a skill can drop for a pointer to the workbook.
+// CoveredFile lists the passages the workbook's procedures produce, beside a
+// built skill's sections. A reader sees which prose the skill can drop for a
+// pointer to the workbook.
 const CoveredFile = "workbook.md"
 
 // An Anchor is a phrase of a source file a workbook procedure stands in

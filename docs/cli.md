@@ -170,7 +170,8 @@ f10 lore validate [<change>]        # lint entries against the schema
 
 ### Workbook
 
-The procedure a run follows: the commands each skill and step runs, which steps a flow runs, the profile each step runs on, and what a skill loads before its first turn ([skills and steps](skills-and-steps.md)).
+The procedure a run follows: the commands each skill and step runs, and which steps a flow runs.
+It also covers the profile each step runs on, and what a skill loads before its first turn ([skills and steps](skills-and-steps.md)).
 
 ```bash
 f10 agents [<step>...] [--kind KIND] [--agent PROFILE] [--pace NAME] [--json]   # the merged agents map with each value's origin, or each step's resolved agent profile and what runs on it; the run's pace lays its effort dials on top
@@ -2152,27 +2153,36 @@ Ctrl+C stops it.
 
 ## Workbook
 
-`f10 workbook <name>` prints the mechanical procedure for a skill or a step: which commands to run, with which flags and in which order, filled in from this repo's facts.
+`f10 workbook <name>` prints the mechanical procedure for a skill or a step.
+It says which commands to run, with which flags and in which order, filled in from this repo's facts.
 The facts are the ones `f10 config` reads: the tracker and its adapters, visibility, the storage root, verify, traces and the flows.
-A condition the facts settle is resolved before printing, so a GitHub tracker's capture has no exit-3 path and a public project's PR step names no stealth rule.
+A condition the facts settle is resolved before printing.
+So a GitHub tracker's capture has no exit-3 path, and a public project's PR step names no stealth rule.
 A condition only the run can settle stays on the action as a `when:` line.
 Judgment, such as what makes a good title, plan or finding, stays in the skills.
 
-- A bare name that is both a skill and a step (plan, capture, review, judge) is the skill, and `step:<name>` is the step. With no name, the command lists every name the edition keeps.
-- `--task` fills the task id in, `--kind` picks a kind's branch (a spike saves its report), `--driven` turns each question into a driven ask, and `--flow` and `--pace` pick ship's flow.
-- `--json` prints the procedure as data: each action's text, its `when`, its command lines split into parts, and the source sentences it stands in for.
+- A bare name that is both a skill and a step (plan, capture, review, judge) is the skill, and `step:<name>` is the step.
+  With no name, the command lists every name the edition keeps.
+- `--task` fills the task id in, and `--kind` picks a kind's branch: a spike's saves its report.
+  `--driven` turns each question into a driven ask, and `--flow` and `--pace` pick ship's flow.
+- `--json` prints the procedure as data.
+  Each action carries its text, its `when`, its command lines split into parts, and the source sentences it stands in for.
 - A step is part of an edition while any skill the edition keeps includes it.
 
 The procedures are data in `cli/internal/workbook`, never templated prose.
-A test checks every command and flag they name against the command tree, and every script against `bin/`, so a renamed command fails the build instead of leaving a stale procedure.
+A test checks every command and flag they name against the command tree, and every script against `bin/`.
+So a renamed command fails the build instead of leaving a stale procedure.
 Each action marks the sentences of `steps/`, `conventions/`, `modes/` or a skill that it replaces, by a quote that occurs once in its file.
-A test resolves every quote, so editing the prose under one fails too, and `f10 lab skills` shows the marked passages per skill.
+A test resolves every quote, so editing the prose under one fails too.
+`f10 lab skills` shows the marked passages per skill.
 
 ### Next lines and refusals
 
-A command whose success has a natural next action ends with a `next:` line on stderr, never on stdout and never under `--json`, because stdout carries the value a caller reads.
+A command whose success has a natural next action ends with a `next:` line on stderr.
+It is never on stdout and never under `--json`, because stdout carries the value a caller reads.
 `task create` names `/f10:plan <id>` and `pr create` names `/f10:review <id>`.
-Inside a run the flow decides what comes next, so the line is left out while this session's plan or ship phase is running or blocked, or a batch holds the task.
+Inside a run the flow decides what comes next.
+So the line is left out while this session's plan or ship phase is running or blocked, or while a batch holds the task.
 The board, the driven report's closing line and the daemon's halt lines take their commands from the same table (`cli/internal/nextaction`).
 
 A refusal is an exit 2 (the arguments) or 3 (not here), and it ends with a `fix:` line naming what to run or pass instead.

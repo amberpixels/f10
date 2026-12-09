@@ -68,8 +68,10 @@ A step never names the skill that runs it, except where its behavior differs by 
 
 ## Mechanics live in the workbook
 
-A step's mechanics, the commands with their flags and their order, are also a procedure in `cli/internal/workbook`, which `f10 workbook <step>` prints filled in for the repo (`docs/cli.md` → Workbook).
-Each procedure action marks the step sentence it produces by a quote, and a test fails when that sentence changes, so a step edit that touches a command updates its procedure in the same change.
+A step's mechanics are also a procedure in `cli/internal/workbook`: the commands, with their flags and their order.
+`f10 workbook <step>` prints it, filled in for the repo (`docs/cli.md` → Workbook).
+Each procedure action marks the step sentence it produces by a quote, and a test fails when that sentence changes.
+So a step edit that touches a command updates its procedure in the same change.
 A new step a skill includes needs a procedure, or the workbook's coverage test fails.
 
 ## Where a line belongs

@@ -81,7 +81,7 @@ func commitLine(stepFlag string, extra ...Flag) Line {
 	return line(c.F("m", `"<subject>"`).F("m", `"[<body>]"`))
 }
 
-// commitAction is conventions/context.md → Commits.
+// commitAction is the Commits rule of conventions/context.md.
 func commitAction(stepFlag, when string, extra ...Flag) Action {
 	return Action{
 		Text: "Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.",

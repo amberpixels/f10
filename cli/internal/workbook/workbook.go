@@ -1,8 +1,8 @@
-// Package workbook holds the mechanical procedure for each skill and step:
-// which command to run, with which flags, in which order, filled in from the
-// repo's facts. Procedures are data, so a test checks every command they
-// name against the command tree and they cannot drift from the binary.
-// Judgment (what makes a good task, plan or finding) stays in the skills.
+// Package workbook holds the mechanical procedure for each skill and step.
+// A procedure says which command to run, with which flags and in which
+// order, filled in from the repo's facts. Procedures are data, so a test
+// checks every command they name against the command tree. Judgment, such
+// as what makes a good task, plan or finding, stays in the skills.
 package workbook
 
 import (
@@ -33,9 +33,9 @@ type Procedure struct {
 }
 
 // An Action is one thing to do. Run holds its command lines, in order. When
-// is a condition only the run can settle; a condition the facts settle was
-// resolved when the procedure was built. Replaces are the sentences of the
-// prose this action stands in for.
+// is a condition only the run can settle, because the facts settled theirs
+// when the procedure was built. Replaces are the sentences of the prose this
+// action stands in for.
 type Action struct {
 	Text     string   `json:"text"`
 	When     string   `json:"when,omitempty"`
@@ -102,12 +102,6 @@ func Names(e edition.Edition) []string {
 	return out
 }
 
-// Steps are every registered step's name.
-func Steps() []string { return slices.Sorted(maps.Keys(registry[KindStep])) }
-
-// Skills are every registered skill's name.
-func Skills() []string { return slices.Sorted(maps.Keys(registry[KindSkill])) }
-
 // StepCut reports a step no skill the edition keeps carries. The edition
 // cuts skills only, so a step is cut when every skill that includes it is.
 func StepCut(e edition.Edition, name string) bool {
@@ -141,8 +135,8 @@ func (e UnknownError) Error() string {
 	return "no skill or step named " + e.Name
 }
 
-// Lookup builds the procedure a name gives: a bare name is the skill, else
-// the step; StepPrefix forces the step.
+// Lookup builds the procedure a name gives. A bare name is the skill, else
+// the step, and StepPrefix forces the step.
 func Lookup(name string, f Facts, a Args) (Procedure, error) {
 	e := f.Edition
 	unknown := UnknownError{Name: name, Edition: e.Name(), Names: Names(e)}
@@ -197,10 +191,6 @@ func Render(p Procedure, f Facts) string {
 
 	return b.String()
 }
-
-// Words counts the words a procedure's rendered text holds, the size an
-// agent reads in place of the prose its anchors mark.
-func Words(p Procedure, f Facts) int { return len(strings.Fields(Render(p, f))) }
 
 // id is the task id, or its placeholder.
 func id(a Args) string { return cmp.Or(a.Task, "<id>") }

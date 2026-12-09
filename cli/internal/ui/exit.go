@@ -44,9 +44,9 @@ func Exit(code int, format string, args ...any) cli.ExitCoder {
 	return cli.Exit(prefix+fmt.Sprintf(format, args...), code)
 }
 
-// Refuse turns the arguments or the request down: an ExitUsage or
-// ExitDeclined exit whose message says what is wrong, then a `fix:` line
-// naming what to run or pass instead, so the caller never has to guess.
+// Refuse turns the arguments or the request down with an ExitUsage or
+// ExitDeclined exit. The message says what is wrong, and a `fix:` line names
+// what to run or pass instead, so the caller never has to guess.
 func Refuse(code int, fix, format string, args ...any) cli.ExitCoder {
 	return cli.Exit(prefix+fmt.Sprintf(format, args...)+"\nfix: "+fix, code)
 }

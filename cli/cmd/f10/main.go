@@ -112,8 +112,8 @@ func newApp() *cli.Command {
 	return root
 }
 
-// refuseUsage makes a flag or argument urfave cannot parse a refusal that
-// names its fix, on every command that has no handler of its own: urfave
+// refuseUsage turns a flag or argument urfave cannot parse into a refusal
+// that names its fix. It sets the handler on every command, because urfave
 // runs only the failing command's handler, never its parent's.
 func refuseUsage(c *cli.Command) {
 	if c.OnUsageError == nil {

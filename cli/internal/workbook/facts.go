@@ -13,14 +13,13 @@ import (
 type Facts struct {
 	Edition     edition.Edition `json:"-"`
 	StorageRoot string          `json:"storageRoot"`
-	Public      bool            `json:"public"` // visibility: public; else stealth keeps .f10/ off everything that leaves
+	Public      bool            `json:"public"` // visibility: public, else stealth keeps .f10/ off what leaves
 	TrackerKind string          `json:"trackerKind,omitempty"`
 	// HostIssues is a tracker f10 creates and edits tasks on itself, through
-	// the host's issues; else task create may exit 3 for the create adapter.
+	// the host's issues. Any other tracker's task create may exit 3.
 	HostIssues bool   `json:"hostIssues"`
-	FetchCmd   string `json:"fetchAdapter,omitempty"`  // project.md → Tracker's Fetch, as declared
-	CreateCmd  string `json:"createAdapter,omitempty"` // project.md → Tracker's Create, as declared
-	PRAdapter  string `json:"prAdapter,omitempty"`     // project.md → Hosting & PR, as declared
+	FetchCmd   string `json:"fetchAdapter,omitempty"`  // the Tracker section's Fetch, as declared
+	CreateCmd  string `json:"createAdapter,omitempty"` // the Tracker section's Create, as declared
 	Verify     string `json:"verify,omitempty"`        // the declared one-line verify, "" when it needs settling
 	Traces     bool   `json:"traces"`
 	ReportBack bool   `json:"reportBack"`
@@ -54,11 +53,8 @@ func FromEffective(e edition.Edition, eff *facts.Effective, storageRoot string) 
 	}
 
 	for _, fd := range eff.Fields {
-		switch fd.Name {
-		case "Tracker":
+		if fd.Name == "Tracker" {
 			f.FetchCmd, f.CreateCmd = adapter(fd.Value, "Fetch"), adapter(fd.Value, "Create")
-		case "Hosting & PR":
-			f.PRAdapter = strings.TrimSpace(fd.Value)
 		}
 	}
 
