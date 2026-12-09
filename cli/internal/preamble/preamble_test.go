@@ -250,6 +250,28 @@ func TestShipOpensThePlan(t *testing.T) {
 	}
 }
 
+// A ship chained after a plan in the same session keeps the plan's done.
+func TestShipKeepsAPlanDoneThisSession(t *testing.T) {
+	f := &fake{forward: 3}
+	env := newEnv(t, f, "ship", "FT-1 --driven")
+	env.Storage = storage.Root(t.TempDir())
+
+	r := state.Fresh("s1")
+	r.Skill, r.Task, r.Plan = "ship", "FT-1", "done"
+
+	if err := r.Save(context.Background(), env.StateDir, env.Now); err != nil {
+		t.Fatal(err)
+	}
+
+	Build(context.Background(), env)
+
+	for _, c := range f.calls {
+		if strings.HasPrefix(c, "f10 state set plan") {
+			t.Errorf("rewrote a done plan: %s", c)
+		}
+	}
+}
+
 func TestBundleIsReadWhole(t *testing.T) {
 	f := &fake{forward: 3}
 	Build(context.Background(), newEnv(t, f, "ship", "FT-1+FT-2 --driven"))

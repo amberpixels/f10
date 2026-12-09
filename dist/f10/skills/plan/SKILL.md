@@ -907,6 +907,7 @@ Context: `project.md → Tracker`, for the id format and the **Properties** a ne
    - `--parent <id>` for a subtask
 
    The command adds the project's default status and labels (`tracker.create`) itself.
+   A default status or label that `project.md` states only in prose is still passed with `--status` or `--label`, because the command reads only the frontmatter.
 
    It prints the new id, and `f10 task open <id> --link` prints the url.
    - **Exit 3** means nothing here creates tasks: follow the **capture-adapter** step and create through the project's create adapter.
@@ -949,6 +950,8 @@ The task goes through the create adapter `project.md → Tracker` declares: a sk
   The host's issues take `{id}: {title}` by default, so the key need not be declared.
   A failed retitle is reported, and the task is never created again.
 - **Properties** are set by the adapter's own means.
+- **Labels and status** are the adapter's to set too, because `f10 task create` never ran: the kind's labels (`tracker.kinds` in `f10 config`, else `bug`, `refactor` or `spike`), and `tracker.create`'s status and labels.
+- **The badge**: f10 sees no task the adapter created, so record it with `f10-state.sh task <id> <url>`, the parent's for a split, then `f10-state.sh set capture done`.
 - **A split** links each subtask through the tracker's native parent link, or the **parent** adapter the project declares.
   A tracker with no parent link gets a checklist in the parent's body, one item per subtask title, edited in once the subtasks exist.
 

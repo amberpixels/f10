@@ -134,7 +134,7 @@ Free-text input also skips capture, fetch and investigate, so the run has no tas
 A task id runs fetch and investigate, and ties the run to the id.
 The id names its badge, report, branch and review directory.
 Once fetched, it marks `f10-state.sh set plan skipped`.
-A reused saved plan marks `prior` instead (below).
+A reused saved plan is marked `prior` by f10 itself.
 Its inline plan states the kind and its one line: a bug's reproduction and root cause, a refactor's invariant or a spike's question.
 It lists any gaps on their defaults.
 With a task id, the inline plan also writes the change's intent as the plan step does (`f10 lore add intent --change <change> -m <what and why>`, `docs/lore.md`).

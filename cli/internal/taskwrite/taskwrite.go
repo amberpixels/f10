@@ -54,7 +54,8 @@ func ApplyKind(e *facts.Effective, p *hostops.Props, kind string, created bool) 
 	if created {
 		add = append(add, e.CreateLabels...)
 
-		if p.Status == "" {
+		// tracker.status: off hands every status write to the project
+		if p.Status == "" && !e.TrackerStatusOff {
 			p.Status = e.CreateStatus
 		}
 	}

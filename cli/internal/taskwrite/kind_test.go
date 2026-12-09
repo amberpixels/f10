@@ -39,6 +39,11 @@ func TestApplyKind(t *testing.T) {
 		}
 	}
 
+	off := &facts.Effective{CreateStatus: "Todo", TrackerStatusOff: true}
+	if p := (hostops.Props{}); ApplyKind(off, &p, "", true) != nil || p.Status != "" {
+		t.Errorf("status off: got %q, want no status", p.Status)
+	}
+
 	if err := ApplyKind(nil, &hostops.Props{}, "chore", true); err == nil {
 		t.Error("an unknown kind was taken")
 	}
