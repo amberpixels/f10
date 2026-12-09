@@ -9,6 +9,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/command"
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 func isPlumbing(c *cli.Command) bool { return c.Hidden && c.Category == command.Plumbing }
@@ -45,6 +46,10 @@ func runHelp(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if name := cmd.Args().First(); name != "" {
+		if e := edition.Process(); e.CutsCommand(name) {
+			return notInEdition(root.Name+" "+name, e)
+		}
+
 		return cli.ShowCommandHelp(ctx, root, name)
 	}
 

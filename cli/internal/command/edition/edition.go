@@ -9,21 +9,26 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
-// Command is the edition noun. reference writes the `f10 help --agent` text
-// the skills include. It comes from the caller, because the command tree
-// that prints it cannot be imported here.
-func Command(reference func(io.Writer)) *cli.Command {
+// Command is the edition noun. The command tree cannot be imported here, so
+// it passes what the build needs from it. reference writes the
+// `f10 help --agent` text with some commands cut. sets splits the top-level
+// commands into the ones an edition may cut and the core it keeps.
+func Command(reference func(w io.Writer, cut []string), sets func() ([]string, []string)) *cli.Command {
 	return &cli.Command{
 		Name:  "edition",
 		Usage: "build f10's plugin under another name or skill set",
@@ -42,6 +47,11 @@ func Command(reference func(io.Writer)) *cli.Command {
 						Usage: "the skills to keep, a comma `LIST`; every skill when absent",
 					},
 					&cli.StringFlag{
+						Name: "commands",
+						Usage: "the top-level commands to keep, a comma `LIST`; every command when absent. " +
+							"The commands the plugin's own scripts run are always kept",
+					},
+					&cli.StringFlag{
 						Name:  "source",
 						Usage: "the plugin source `DIR`; the nearest directory up from here holding .claude-plugin/plugin.json and skills/ when absent",
 					},
@@ -51,18 +61,19 @@ func Command(reference func(io.Writer)) *cli.Command {
 					},
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
-					var ref bytes.Buffer
-
-					reference(&ref)
-
-					return runBuild(ctx, cmd, ref.Bytes())
+					return runBuild(ctx, cmd, reference, sets)
 				},
 			},
 		},
 	}
 }
 
-func runBuild(_ context.Context, cmd *cli.Command, reference []byte) error {
+func runBuild(
+	_ context.Context,
+	cmd *cli.Command,
+	reference func(io.Writer, []string),
+	sets func() ([]string, []string),
+) error {
 	src := cmd.String("source")
 	if src == "" {
 		found, err := findSource()
@@ -73,22 +84,24 @@ func runBuild(_ context.Context, cmd *cli.Command, reference []byte) error {
 		src = found
 	}
 
-	var skills []string
-
-	if list := cmd.String("skills"); list != "" {
-		for s := range strings.SplitSeq(list, ",") {
-			if s = strings.TrimSpace(s); s != "" {
-				skills = append(skills, s)
-			}
-		}
-	}
-
-	e, err := edition.New(src, cmd.String("name"), skills)
+	e, err := edition.New(src, cmd.String("name"), listFlag(cmd, "skills"))
 	if err != nil {
 		return err
 	}
 
-	e.Commands = reference
+	if err := checkRequired(e); err != nil {
+		return err
+	}
+
+	cuttable, core := sets()
+	if e.CutCommands, err = edition.CutCommands(listFlag(cmd, "commands"), cuttable, core); err != nil {
+		return err
+	}
+
+	var ref bytes.Buffer
+
+	reference(&ref, e.CutCommands)
+	e.Commands = ref.Bytes()
 
 	out := cmd.String("out")
 	if out == "" {
@@ -109,7 +122,48 @@ func runBuild(_ context.Context, cmd *cli.Command, reference []byte) error {
 		notes = append(notes, "Cut: "+strings.Join(sum.Cut, ", ")+".")
 	}
 
+	if len(e.CutCommands) > 0 {
+		notes = append(notes, "Cut commands: "+strings.Join(e.CutCommands, ", ")+".")
+	}
+
 	return render.WriteReport(cmd.Root().Writer, rows, notes)
+}
+
+// listFlag is a comma-list flag's items, nil (keep everything) when the
+// flag is absent or empty.
+func listFlag(cmd *cli.Command, name string) []string { return edition.SplitList(cmd.String(name)) }
+
+// requiredSkills are the skills the runtime prompts whatever a project's
+// flows say, so no edition may cut them.
+var requiredSkills = map[string]string{
+	"ship":    "every flow runs through it",
+	"ci":      "the daemon and the watcher send a red PR to it",
+	"catchup": "the daemon and the watcher send a branch behind its base to it",
+}
+
+// checkRequired refuses an edition that cuts a skill the runtime prompts on
+// its own, or one the built-in flow names, since a project that declares no
+// flow runs that one.
+func checkRequired(e edition.Spec) error {
+	var bad []string
+
+	for _, s := range slices.Sorted(maps.Keys(requiredSkills)) {
+		if !e.Keeps(s) {
+			bad = append(bad, s+": "+requiredSkills[s])
+		}
+	}
+
+	for _, entry := range flow.Of(strings.Fields(facts.DefaultFlow)) {
+		if slices.Contains(e.Cut(), entry.Step) {
+			bad = append(bad, entry.Step+": the built-in flow ("+facts.DefaultFlow+") names it")
+		}
+	}
+
+	if len(bad) > 0 {
+		return errors.New("the edition cuts skills the runtime needs:\n" + strings.Join(bad, "\n"))
+	}
+
+	return nil
 }
 
 // findSource walks up from the working directory to the plugin source.

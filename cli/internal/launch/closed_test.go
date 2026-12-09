@@ -71,3 +71,16 @@ func TestClosedNote(t *testing.T) {
 		t.Errorf("bare note = %q", got)
 	}
 }
+
+// A prompt never names a skill the edition cut: the agent could not run it.
+func TestPromptsSkipCutSkills(t *testing.T) {
+	acme := edition.Of("acme").WithCuts([]string{"capture", "start"}, nil)
+
+	got := launch.DiscussionPrompt(acme, launch.Discussion{
+		Tasks: []string{"GH-1", "GH-3"}, Closed: []launch.Closed{closedGH1},
+	}, "")
+	if strings.Contains(got, "/acme:start") || strings.Contains(got, "/acme:capture") ||
+		!strings.Contains(got, "a follow-up task in the tracker") {
+		t.Errorf("the prompt names a cut skill:\n%s", got)
+	}
+}

@@ -20,7 +20,8 @@ var (
 	hooksFile  = filepath.Join("hooks", "hooks.json")
 	pluginFile = filepath.Join(".claude-plugin", "plugin.json")
 	// markerFile marks a directory as a build, so a rebuild may replace it
-	// whole. Any other non-empty directory is refused.
+	// whole. Any other non-empty directory is refused. It records the
+	// edition's cuts, which the runtime reads (Load).
 	markerFile  = ".edition"
 	readTopDirs = []string{"skills", "subagents", "steps", "conventions", "modes", "bin", "hooks", ".claude-plugin"}
 )
@@ -99,7 +100,16 @@ func Build(src, out string, e Spec) (Summary, error) {
 		return Summary{}, err
 	}
 
-	if err := os.WriteFile(filepath.Join(tmp, markerFile), []byte(e.Name+"\n"), 0o600); err != nil {
+	if err := CheckCommands(tmp, e); err != nil {
+		return Summary{}, err
+	}
+
+	marker, err := Marker{Name: e.Name, Skills: e.Skills, CutSkills: sum.Cut, CutCommands: e.CutCommands}.encode()
+	if err != nil {
+		return Summary{}, err
+	}
+
+	if err := os.WriteFile(filepath.Join(tmp, markerFile), marker, 0o600); err != nil {
 		return Summary{}, err
 	}
 

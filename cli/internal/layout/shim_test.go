@@ -219,6 +219,18 @@ func eventually(t *testing.T, what string, cond func() bool) {
 }
 
 func TestShim(t *testing.T) {
+	// the binary reads the edition's cuts from the root's marker, for every
+	// command, not only for hooks
+	t.Run("every command gets the plugin root", func(t *testing.T) {
+		f := newShimFixture(t)
+		f.write(f.release(), "#!/bin/sh\necho \"$F10_EDITION $F10_PLUGIN_ROOT\"\n", 0o755)
+
+		out, code := f.run("status")
+		if want := "f10 " + f.root + "\n"; code != 0 || out != want {
+			t.Fatalf("got %q (exit %d), want %q", out, code, want)
+		}
+	})
+
 	t.Run("cache hit runs the cached binary", func(t *testing.T) {
 		f := newShimFixture(t)
 		f.write(f.release(), fakeBinary("cache"), 0o755)

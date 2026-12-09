@@ -4638,3 +4638,35 @@ func TestDriveHoldsAnAnswerForADraft(t *testing.T) {
 		})
 	}
 }
+
+// A batch whose edition cut a skill halts before it would prompt it, since
+// the plugin has no such skill and sending again cannot add one. Not
+// parallel: the drive sets the process edition from its record.
+func TestDriveHaltsBeforePromptingACutSkill(t *testing.T) {
+	was := edition.Process()
+	t.Cleanup(func() { edition.SetProcess(was) })
+
+	fx := newDriveFixture(t, "GH-1", "judge")
+	fx.in.Root = t.TempDir()
+
+	rec := &drivestore.Record{Args: recordArgs(fx.in.Argv), Edition: "acme", CutSkills: []string{"judge"}}
+	if err := drivestore.Create(fx.in.Root, rec); err != nil {
+		t.Fatal(err)
+	}
+
+	fx.task("GH-1", tasksource.TaskInfo{Body: "x"}, "")
+	fx.f.Script(testkit.Worktrees, testkit.Porcelain(), testkit.Porcelain("GH-1", "/code/repo.GH-1"))
+	fx.opens("GH-1", "ws:GH-1", "pane:1")
+	fx.f.Script(testkit.WsList, unopened, listing("GH-1", "idle"))
+	fx.in.Record = func(context.Context, string, ledger.Event) {}
+
+	err := fx.drive(t)
+	if testkit.ExitCode(err) != ui.ExitHalted {
+		t.Fatalf("err = %v, want exit %d\n%s", err, ui.ExitHalted, fx.out.String())
+	}
+
+	if out := fx.out.String(); !strings.Contains(out, "GH-1 halted at judge: the acme edition cuts the judge skill") ||
+		strings.Contains(out, "judge: sent") {
+		t.Errorf("the drive did not halt before the prompt:\n%s", out)
+	}
+}

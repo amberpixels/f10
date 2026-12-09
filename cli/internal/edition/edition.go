@@ -25,8 +25,13 @@ const Env = "F10_EDITION"
 // edition on the machine and so has none of its own for a call.
 const Header = "F10-Edition"
 
-// An Edition is a plugin's name. The zero value is the default edition.
-type Edition struct{ name string }
+// An Edition is a plugin's name and what its build cut. The zero value is
+// the default edition with nothing cut.
+type Edition struct {
+	name string
+	// sorted comma lists, so an Edition compares with ==
+	cutSkills, cutCommands string
+}
 
 // Default is the edition f10 ships as.
 var Default = Edition{name: "f10"}
@@ -145,17 +150,23 @@ func (c carrier) Do(req *http.Request) (*http.Response, error) {
 	if req.Header.Get(Header) == "" {
 		req = req.Clone(req.Context())
 		req.Header.Set(Header, c.e.Name())
+
+		if c.e.cutSkills != "" {
+			req.Header.Set(CutSkillsHeader, c.e.cutSkills)
+		}
 	}
 
 	return c.next.Do(req)
 }
 
-// Middleware carries a request's Header into its context. A request with
-// none, or an invalid one, keeps the process's edition.
+// Middleware carries a request's Header, with its cut skills, into its
+// context. A request with none, or an invalid one, keeps the process's
+// edition.
 func Middleware(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if v := r.Header.Get(Header); v != "" {
 			if e, err := Parse(v); err == nil {
+				e = e.WithCuts(SplitList(r.Header.Get(CutSkillsHeader)), nil)
 				r = r.WithContext(With(r.Context(), e))
 			}
 		}

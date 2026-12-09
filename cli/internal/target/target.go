@@ -162,6 +162,8 @@ func At(ctx context.Context, dir string, scoped bool, cmdName string) (*Target, 
 	// no home to read is no user layer, not a failed command
 	userDir, _ := storage.UserFilesDir()
 	eff := facts.Build(lay, pb, userDir)
+	// the caller's edition: in the daemon, the one the call carries
+	eff.CheckEdition(edition.From(ctx))
 
 	// a fact declared wrong stops every command that acts on facts; config,
 	// init and doctor are how it is seen and fixed, so they run anyway

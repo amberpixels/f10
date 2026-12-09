@@ -24,7 +24,8 @@
 #   f10 inbox hook        the inbox's own hook, cached-only the same way
 #
 # Every binary it execs gets F10_EDITION, the manifest's name: the edition whose skill prefix and
-# CLI name the binary prints.
+# CLI name the binary prints. It also gets F10_PLUGIN_ROOT, whose .edition marker names what the
+# edition cut.
 #
 # F10_SHIM_CACHED_ONLY=1 fails fast instead of downloading or building, for hooks with a short
 # timeout. F10_SHIM_BIN names the binary to run in place of resolving: the eval runs a copied plugin
@@ -54,6 +55,8 @@ if [ -z "$edition" ]; then
   exit 1
 fi
 export F10_EDITION="$edition"
+# the root's .edition marker records what the edition cut, which the binary reads at startup
+export F10_PLUGIN_ROOT="$root"
 
 # each edition caches its own binaries, beside its own run state
 cache="${F10_BIN_DIR:-$HOME/.claude/$edition/bin}"
@@ -270,12 +273,12 @@ case "${1:-}" in
     # Hooks have a short timeout and never fail a run: no download or build here. Until the
     # session start's background resolve lands a binary, a hook is a silent no-op.
     cached || exit 0
-    F10_PLUGIN_ROOT="$root" exec "$bin" "$@"
+    exec "$bin" "$@"
     ;;
   inbox)
     if [ "${2:-}" = hook ]; then
       cached || exit 0
-      F10_PLUGIN_ROOT="$root" exec "$bin" "$@"
+      exec "$bin" "$@"
     fi
     resolve
     exec "$bin" "$@"

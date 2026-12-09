@@ -27,8 +27,9 @@ func DriveEnv(environ, extra []string) []string {
 			continue
 		}
 
-		// each batch types its own edition's prefix, never the daemon's
-		if key == edition.Env {
+		// each batch types its own edition's prefix and keeps its own cuts,
+		// never the daemon's or the caller's process's
+		if editionVar(kv) {
 			continue
 		}
 
@@ -39,4 +40,11 @@ func DriveEnv(environ, extra []string) []string {
 	}
 
 	return out
+}
+
+// editionVar reports whether kv says which edition a process runs as.
+func editionVar(kv string) bool {
+	key, _, _ := strings.Cut(kv, "=")
+
+	return key == edition.Env || key == edition.RootEnv || key == edition.CutSkillsEnv
 }

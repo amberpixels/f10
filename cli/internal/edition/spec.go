@@ -21,6 +21,9 @@ type Spec struct {
 	// skill: what `f10 help --agent` prints. The build fails on such an
 	// include when it is empty.
 	Commands []byte
+	// CutCommands are the top-level CLI commands the edition's runtime
+	// refuses, sorted (see the function CutCommands)
+	CutCommands []string
 
 	known []string // every skill the source has, for checking fence conditions
 }
@@ -57,6 +60,47 @@ func New(src, name string, skills []string) (Spec, error) {
 	}
 
 	return Spec{Name: name, Skills: kept, known: known}, nil
+}
+
+// CutCommands is every command in cuttable that keep leaves out, sorted.
+// Nil keep keeps them all. core is kept whatever keep says, because the
+// plugin's own scripts and the other commands run it, so keep need not name
+// it.
+func CutCommands(keep, cuttable, core []string) ([]string, error) {
+	if keep == nil {
+		return nil, nil
+	}
+
+	for _, c := range keep {
+		if !slices.Contains(cuttable, c) && !slices.Contains(core, c) {
+			return nil, fmt.Errorf("unknown command %q; an edition may cut: %s", c, strings.Join(cuttable, ", "))
+		}
+	}
+
+	var cut []string
+
+	for _, c := range cuttable {
+		if !slices.Contains(keep, c) && !slices.Contains(core, c) {
+			cut = append(cut, c)
+		}
+	}
+
+	slices.Sort(cut)
+
+	return cut, nil
+}
+
+// Cut is the skills the source has and the edition leaves out, sorted.
+func (e Spec) Cut() []string {
+	var out []string
+
+	for _, s := range e.known {
+		if !e.Keeps(s) {
+			out = append(out, s)
+		}
+	}
+
+	return out
 }
 
 // DefaultSpec is the f10 edition with every skill.

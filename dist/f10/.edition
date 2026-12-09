@@ -1,1 +1,25 @@
-f10
+name: f10
+skills:
+    - audit
+    - board
+    - brainstorm
+    - capture
+    - catchup
+    - ci
+    - cleanup
+    - debug
+    - demo
+    - explain
+    - finish
+    - handoff
+    - inbox
+    - judge
+    - plan
+    - read
+    - resolve
+    - resume
+    - review
+    - ship
+    - standup
+    - start
+    - status

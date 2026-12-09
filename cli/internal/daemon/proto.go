@@ -292,6 +292,9 @@ type DriveSpec struct {
 	// Edition is the caller's, which a new batch records. A resumed batch
 	// keeps the one its record holds
 	Edition string
+	// CutSkills are the skills the caller's edition cut, which a new batch
+	// records beside Edition
+	CutSkills []string
 	// AfterRefresh queues a new drive while a refresh is pending, for the
 	// next daemon to start, instead of refusing it.
 	AfterRefresh bool

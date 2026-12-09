@@ -78,13 +78,14 @@ func recordArgs(argv []string) []string {
 	return out
 }
 
-// edition is the batch's: its record's, else this process's with no record.
+// edition is the batch's, cuts included: its record's, else this process's
+// with no record.
 func (in *DriveInput) edition() edition.Edition {
 	if in.Rec == nil {
 		return edition.Process()
 	}
 
-	return edition.Of(in.Rec.Edition)
+	return edition.Of(in.Rec.Edition).WithCuts(in.Rec.CutSkills, nil)
 }
 
 // openRecord folds the record's kept answers under the ones given now; a
@@ -120,14 +121,15 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 
 	if in.Rec == nil {
 		in.Rec = &drivestore.Record{
-			Created:  in.Now(),
-			Args:     recordArgs(in.Argv),
-			Flow:     in.Args.Flow,
-			Agent:    in.Args.Agent,
-			Edition:  edition.Process().Name(),
-			Session:  in.Session,
-			Parallel: in.Parallel,
-			PlanOnly: in.Args.PlanOnly,
+			Created:   in.Now(),
+			Args:      recordArgs(in.Argv),
+			Flow:      in.Args.Flow,
+			Agent:     in.Args.Agent,
+			Edition:   edition.Process().Name(),
+			CutSkills: edition.Process().CutSkills(),
+			Session:   in.Session,
+			Parallel:  in.Parallel,
+			PlanOnly:  in.Args.PlanOnly,
 		}
 
 		// the profile is the task's own as typed, and the bases are the settled ones

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -142,6 +143,81 @@ func TestAppTakesTheEditionsName(t *testing.T) {
 	}
 }
 
+// A cut command is gone from every help an agent or a person reads, and it
+// refuses to run. A core command still runs. Not parallel: it sets the
+// process edition.
+func TestCutCommandsAreHiddenAndRefused(t *testing.T) {
+	was := edition.Process()
+	t.Cleanup(func() { edition.SetProcess(was) })
+	edition.SetProcess(edition.Of("acme").WithCuts(nil, []string{"edition", "lab"}))
+
+	for _, args := range [][]string{{"help", "--agent"}, {"help", "--all"}, {"--help"}} {
+		out := runApp(t, args...).must(t)
+		for _, gone := range []string{"acme edition", "acme lab", "   edition ", "   lab "} {
+			if strings.Contains(out, gone) {
+				t.Errorf("%v lists %q:\n%.400s", args, gone, out)
+			}
+		}
+	}
+
+	for _, args := range [][]string{{"edition", "build"}, {"lab"}, {"lab", "--help"}, {"help", "lab"}, {"edition", "-h"}} {
+		_, err := runApp(t, args...).outErr()
+		if err == nil || !strings.Contains(err.Error(), "is not part of the acme edition") {
+			t.Errorf("%v ran under an edition that cuts it: %v", args, err)
+		}
+	}
+
+	if out := runApp(t, "help", "--agent").must(t); !strings.Contains(out, "\nacme config ") {
+		t.Errorf("a core command left the reference:\n%.300s", out)
+	}
+}
+
+// The core is every command the plugin's scripts and hooks run, so a test
+// reads what they call rather than trusting the list.
+func TestCoreCoversWhatThePluginRuns(t *testing.T) {
+	t.Parallel()
+
+	_, core := commandSets(buildApp())
+
+	root := filepath.Join("..", "..", "..")
+	run := regexp.MustCompile(`(?:bin/f10|"\$\(dirname[^)]*\)/f10"|\bf10) ([a-z]+)\b`)
+
+	var texts []string
+
+	scripts, err := filepath.Glob(filepath.Join(root, "bin", "*"))
+	if err != nil || len(scripts) < 2 {
+		t.Fatalf("bin/ lists %v, %v", scripts, err)
+	}
+
+	for _, f := range append(scripts, filepath.Join(root, "hooks", "hooks.json")) {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for line := range strings.SplitSeq(string(data), "\n") {
+			// what a script runs, never what it prints or comments
+			if l := strings.TrimSpace(line); strings.HasPrefix(l, "#") || strings.HasPrefix(l, "echo") ||
+				strings.HasPrefix(l, "printf") {
+				continue
+			}
+
+			texts = append(texts, line)
+		}
+	}
+
+	names := []string{}
+	for _, c := range buildApp().Commands {
+		names = append(names, c.Name)
+	}
+
+	for _, m := range run.FindAllStringSubmatch(strings.Join(texts, "\n"), -1) {
+		if slices.Contains(names, m[1]) && !slices.Contains(core, m[1]) {
+			t.Errorf("the plugin runs %q, which an edition may cut; add it to coreCommands", m[1])
+		}
+	}
+}
+
 // --edition is read before the tree is built, and only as a global flag.
 func TestEditionArg(t *testing.T) {
 	t.Parallel()
@@ -170,11 +246,15 @@ func TestEditionBuild(t *testing.T) {
 
 	out := filepath.Join(t.TempDir(), "acme")
 
-	got := runApp(t, "edition", "build", "--name", "acme", "--skills", "plan, ship", "--out", out).must(t)
+	cuttable, _ := commandSets(buildApp())
+	keep := slices.DeleteFunc(cuttable, func(c string) bool { return c == "atlas" || c == "lab" || c == "edition" })
+
+	got := runApp(t, "edition", "build", "--name", "acme", "--skills", "plan, ship, ci, catchup, finish",
+		"--commands", strings.Join(keep, ","), "--out", out).must(t)
 
 	fields := strings.Join(strings.Fields(got), " ")
 
-	for _, want := range []string{"edition: acme", "out: " + out, "Cut: audit"} {
+	for _, want := range []string{"edition: acme", "out: " + out, "Cut: audit", "Cut commands: atlas, edition, lab"} {
 		if !strings.Contains(fields, want) {
 			t.Errorf("the report has no %q:\n%s", want, got)
 		}
@@ -182,6 +262,11 @@ func TestEditionBuild(t *testing.T) {
 
 	if _, err := os.Stat(filepath.Join(out, "skills", "ship", "SKILL.md")); err != nil {
 		t.Errorf("no kept skill in the build: %v", err)
+	}
+
+	if ship, err := os.ReadFile(filepath.Join(out, "skills", "ship", "SKILL.md")); err != nil ||
+		bytes.Contains(ship, []byte("\nacme lab ")) || !bytes.Contains(ship, []byte("\nacme task read")) {
+		t.Errorf("the reference in the build does not follow the cut (%v)", err)
 	}
 
 	if _, err := os.Stat(filepath.Join(out, "skills", "review")); err == nil {
@@ -225,6 +310,9 @@ func TestEditionBuildRefuses(t *testing.T) {
 	}{
 		{[]string{"--source", root, "--name", "Acme"}, `edition name "Acme"`},
 		{[]string{"--source", root, "--skills", "plan,deploy"}, `unknown skill "deploy"`},
+		{[]string{"--source", root, "--skills", "plan,ship,finish,catchup"}, "ci: the daemon and the watcher"},
+		{[]string{"--source", root, "--skills", "ship,ci,catchup,finish"}, "plan: the built-in flow"},
+		{[]string{"--source", root, "--commands", "nope"}, `unknown command "nope"`},
 		{[]string{"--source", t.TempDir()}, "read the source's skills"},
 	}
 

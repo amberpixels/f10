@@ -85,7 +85,7 @@ A skill or a subagent brief names the files it carries with an include fence, al
 
 ## The build
 
-`f10 edition build [--name NAME] [--skills LIST] [--source DIR] [--out DIR]` writes:
+`f10 edition build [--name NAME] [--skills LIST] [--commands LIST] [--source DIR] [--out DIR]` writes:
 
 - `skills/<skill>/` for each kept skill, rendered with its includes expanded.
   A cut skill's directory is left out.
@@ -103,12 +103,65 @@ Before it swaps the build in, the build checks it (`edition.Check`):
 - A step a built file follows must be carried by that file, or be a brief.
   A file follows a step by a bold step name in a skill's own text, by `the **X** step` in a step a skill carries, or by `steps/X.md` followed by `point` or after `as `.
 - Every `${CLAUDE_PLUGIN_ROOT}/<path>` a built file names must be in the build.
+- No built skill or brief may run a command the edition cuts (`edition.CheckCommands`).
+  Only an invocation counts: `<name> <command>` in a code span, or on a line of a fenced or indented block.
+  Prose that names the product, such as a skill's description ("acme board skill"), never counts.
 
 A failure lists every file and line that does not hold, and leaves the previous build in place.
 
+### What an edition keeps
+
+`--skills` lists the skills the edition keeps, and `--commands` lists the top-level CLI commands it keeps.
+Either one absent or empty keeps everything.
+
+Some skills can never be cut, because the runtime prompts them whatever a project's flows say:
+
+- `ship`, because every flow runs through it
+- `ci`, because the daemon and the watcher send a red PR to it
+- `catchup`, because the daemon and the watcher send a branch behind its base to it
+- every skill the built-in flow (`plan implement pr finish`) names, because a project that declares no flow runs it
+
+Some commands can never be cut either, so a `--commands` list need not name them.
+These are the **core**, which holds every hidden plumbing command.
+It also holds the commands the plugin's own scripts and hooks run: `agents`, `config`, `daemon`, `help` and `inbox`.
+A test reads `bin/` and `hooks/hooks.json` for the commands they run and fails on one outside the core.
+The build checks every other dependency itself: a kept skill that runs a cut command fails the build, as above.
+The command reference the skills include is written for the edition being built, so it lists no cut command.
+
+The build records the result in its `.edition` marker, a small YAML file:
+
+```yaml
+name: acme
+skills: [plan, ship, ...]
+cut_skills: [review]
+cut_commands: [edition, lab]
+```
+
+A marker that holds only a name, as every build before cuts wrote, reads as nothing cut.
+
+### What the runtime does with the cuts
+
+The shim exports `F10_PLUGIN_ROOT` to every binary it runs, and the binary reads the root's `.edition` at startup.
+A root whose marker names another edition is ignored, so a root inherited from another edition's process never lends it its cuts.
+
+- **A cut command** is hidden from `--help`, `help --all`, `help --agent` and shell completion.
+  Running it, any command under it, `help <cmd>` or `<cmd> --help` fails with `<cmd> is not part of the acme edition`.
+- **A flow that runs a cut skill** is an error when `project.md` loads: an entry naming the skill, or `ship`, which every flow runs through.
+  Every command but `config`, `init` and `doctor` stops on it, so `f10 start` refuses the task before any agent opens.
+  An entry naming no skill, such as `implement`, `pr` or a project-defined `e2e`, is never affected.
+- **The daemon** learns a caller's cut skills from the `F10-Edition-Cut-Skills` header, beside `F10-Edition`, and a batch records them in its record (`cut_skills:`).
+  Before the daemon sends any skill, it checks that skill against the batch's cuts, and halts the task instead of prompting a skill the plugin lacks.
+  The daemon itself runs with no edition's root or cuts, because it serves every edition.
+  A command the daemon serves checks the flows against the caller's edition, the one its call carries.
+- **A prompt** never names a skill the edition cut.
+  A discussion leaves out the `start --propose` proposal when `start` is cut.
+  A closed task suggests a follow-up task in the tracker when `capture` is cut.
+
+A process no shim starts, such as `f10 --edition acme mcp`, has no plugin root, so it knows the name and no cuts.
+
 The out directory is replaced whole.
 The build writes into a temporary directory beside it and swaps it in, so a failed build leaves the previous one as it was.
-Every build writes an `.edition` file holding the edition's name, which marks the directory as a build.
+Every build writes an `.edition` file, holding the edition's name and its cuts, which marks the directory as a build.
 The build refuses an out that holds the source or sits inside a directory the build reads.
 It compares directories by identity, so a symlink or a case-insensitive filesystem cannot hide the source.
 It also refuses a non-empty out with no `.edition` file, because that is not a previous build, even when it holds a `plugin.json` of its own.

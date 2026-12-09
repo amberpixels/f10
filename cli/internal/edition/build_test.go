@@ -234,6 +234,12 @@ func TestProbeEdition(t *testing.T) {
 		t.Error("the cut review skill was written")
 	}
 
+	// the runtime reads the cuts back from the marker
+	if m, err := ReadMarker(out); err != nil || m.Name != "acme" || !slices.Equal(m.CutSkills, []string{"review"}) ||
+		slices.Contains(m.Skills, "review") {
+		t.Errorf("the marker reads %+v, %v; want acme cutting review", m, err)
+	}
+
 	var plugin struct {
 		Name    string `json:"name"`
 		Version string `json:"version"`
@@ -396,5 +402,27 @@ func TestBuildRefusesOut(t *testing.T) {
 
 	if _, err := os.Stat(filepath.Join(plugin, pluginFile)); err != nil {
 		t.Error("a refused build touched the other plugin checkout")
+	}
+}
+
+// A build that cuts a command its kept skills run fails, naming the line.
+func TestBuildRefusesACutCommandASkillRuns(t *testing.T) {
+	t.Parallel()
+
+	e, err := New(repoRoot, "acme", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	e.Commands = []byte(testCommands)
+	e.CutCommands = []string{"lab", "task"}
+
+	_, err = Build(repoRoot, filepath.Join(t.TempDir(), "acme"), e)
+	if err == nil || !strings.Contains(err.Error(), "runs acme task, which the edition cuts") {
+		t.Fatalf("Build = %v, want a refusal naming acme task", err)
+	}
+
+	if strings.Contains(err.Error(), "runs acme lab") {
+		t.Errorf("no skill runs acme lab, yet the build names it:\n%v", err)
 	}
 }

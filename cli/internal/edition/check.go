@@ -174,3 +174,92 @@ func names(dir string) ([]string, error) {
 
 	return out, nil
 }
+
+// CheckCommands fails a build whose skills or briefs run a command the
+// edition cuts. Only an invocation counts: a code span, or a line of a fenced
+// or indented block. A skill's description ("acme board skill") is prose that
+// names the product, not the command.
+func CheckCommands(out string, e Spec) error {
+	if len(e.CutCommands) == 0 {
+		return nil
+	}
+
+	var errs []string
+
+	for _, pattern := range []string{filepath.Join("skills", "*", "SKILL.md"), filepath.Join(briefsDir, "*.md")} {
+		found, err := filepath.Glob(filepath.Join(out, pattern))
+		if err != nil {
+			return err
+		}
+
+		for _, f := range found {
+			rel, err := filepath.Rel(out, f)
+			if err != nil {
+				return err
+			}
+
+			data, err := os.ReadFile(f)
+			if err != nil {
+				return err
+			}
+
+			errs = append(errs, cutCommandRuns(filepath.ToSlash(rel), string(data), e.Name, e.CutCommands)...)
+		}
+	}
+
+	if len(errs) > 0 {
+		return errors.New("the build runs commands the edition cuts:\n" + strings.Join(errs, "\n"))
+	}
+
+	return nil
+}
+
+var codeSpanRe = regexp.MustCompile("`[^`]+`")
+
+// cutCommandRuns lists each line of text that runs name's cut commands.
+func cutCommandRuns(rel, text, name string, cut []string) []string {
+	run := regexp.MustCompile(`(?:^|[\s;&|(])` + regexp.QuoteMeta(name) + ` (` +
+		strings.Join(quoteAll(cut), "|") + `)(?:\s|$|[;&|)])`)
+
+	var (
+		errs  []string
+		fence bool
+	)
+
+	for i, line := range strings.Split(text, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "```") {
+			fence = !fence
+
+			continue
+		}
+
+		code := []string{}
+		if fence || strings.HasPrefix(line, "    ") || strings.HasPrefix(line, "\t") {
+			code = append(code, line)
+		} else {
+			for _, span := range codeSpanRe.FindAllString(line, -1) {
+				code = append(code, strings.Trim(span, "`"))
+			}
+		}
+
+		for _, c := range code {
+			if m := run.FindStringSubmatch(c); m != nil {
+				errs = append(errs, fmt.Sprintf("%s:%d: runs %s %s, which the edition cuts", rel, i+1, name, m[1]))
+
+				break
+			}
+		}
+	}
+
+	return errs
+}
+
+func quoteAll(list []string) []string {
+	out := make([]string, len(list))
+	for i, s := range list {
+		out[i] = regexp.QuoteMeta(s)
+	}
+
+	return out
+}

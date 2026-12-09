@@ -61,6 +61,14 @@ The daemon is one per machine and serves every edition, so it never takes its fi
 - The watcher reads a task's edition from the run state its session wrote.
 - A call with no header, such as a remote device's, takes the edition the service was installed with (`f10 remote install` passes `--edition`).
 
+An edition may cut skills and commands ([editions.md](editions.md#what-an-edition-keeps)).
+The shim also exports `F10_PLUGIN_ROOT`, and the binary reads the cuts from the root's `.edition` marker:
+
+- A cut command is hidden from every help and fails with `<cmd> is not part of the <edition> edition`.
+- A flow that runs a cut skill is an error when `project.md` loads.
+- A batch records its cut skills (`cut_skills:`), from the `F10-Edition-Cut-Skills` header, and halts a task rather than prompt a cut skill.
+- The daemon and the processes it starts never inherit a client's `F10_PLUGIN_ROOT`, and the daemon passes a batch's cut skills to the process running it in `F10_EDITION_CUT_SKILLS`.
+
 Per-user state is named for the edition, so two editions on one machine never read each other's sessions, asks or history:
 
 | what | `f10` | edition `acme` |
@@ -90,7 +98,7 @@ f10 flow [<name>] [--pace NAME] [--json]   # the declared flows under the run's 
 f10 completion <shell>   # the completion script for bash, zsh, fish or pwsh; --flow completes the declared flows
 f10 help [--all | --agent]   # the human commands; --all adds the plumbing the steps call; --agent prints one line per command for an agent's context
 f10 doctor [--json]      # check the plugin, the binary and the environment; changes nothing
-f10 edition build [--name NAME] [--skills LIST] [--source DIR] [--out DIR]   # render the plugin source into a plugin directory for an edition (editions.md)
+f10 edition build [--name NAME] [--skills LIST] [--commands LIST] [--source DIR] [--out DIR]   # render the plugin source into a plugin directory for an edition (editions.md)
 
 f10 task read [id]       # the task as markdown; a bundle (id+id) reads every member
 f10 task current         # the id a bare skill call stands for: the branch's task, else this session's (exit 1: none)
@@ -2210,8 +2218,12 @@ With rows and no area over the project, it is `No area over the project median.`
 ## Edition
 
 `f10 edition build` renders the plugin source (the nearest directory up from here holding `.claude-plugin/plugin.json` and `skills/`, or `--source`) into `--out`, by default `<source>/dist/<name>`.
-`--name` sets the edition's name (`f10` when absent) and `--skills` the skills it keeps, a comma list (every skill when absent).
-The report gives the edition, the out directory, the files rendered and copied, and the skills cut.
+`--name` sets the edition's name, `f10` when absent.
+`--skills` lists the skills it keeps, and `--commands` the top-level commands it keeps.
+Each is a comma list that keeps everything when absent.
+The commands the plugin's own scripts and hooks run are always kept.
+The build refuses to cut `ship`, `ci`, `catchup` or a skill the built-in flow names, and refuses a kept skill that runs a cut command.
+The report gives the edition, the out directory, the files rendered and copied, the skills cut and the commands cut.
 [docs/editions.md](editions.md) is the spec: the name rule, the conditional fences and what the build writes.
 
 ## Ledger

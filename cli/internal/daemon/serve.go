@@ -482,6 +482,10 @@ func (s *Server) run(req DriveSpec, key string) (Started, error) {
 		req.Env = append(slices.Clone(req.Env), edition.Env+"="+req.Edition)
 	}
 
+	if len(req.CutSkills) > 0 {
+		req.Env = append(slices.Clone(req.Env), edition.CutSkillsEnv+"="+strings.Join(req.CutSkills, ","))
+	}
+
 	// A refresh waits only for the batches this daemon already owns, and a
 	// resume continues one of them. A new batch runs on the newer release.
 	if r := s.pending(); r != nil && req.Resume == 0 {
