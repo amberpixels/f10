@@ -177,7 +177,7 @@ Rerunning the same arguments follows the batch already running; from another ses
    A halt wins over an ask, so another task's question may still wait in its pane.
    Print the report block and those lines verbatim, and stop.
    A row `owned by batch <n> (pid …)` is a task another batch holds: name that batch; `f10 status --batches` shows it and `f10 stop <id>` stops it.
-   The user settles a halt in that workspace, then runs `f10 resume <id>` or reruns the same command, and either one resumes where each task stands.
+   The user settles a halt in that workspace, then runs `/f10:resume` in its pane, `f10 resume <id>`, or the same command again, and each one resumes where the task stands.
    The daemon reads each task's state from git, its PR and its files.
    So a turn typed by hand, a turn shorter than a poll, or an agent that never reported does not halt it.
    A failed or partial turn is sent again.

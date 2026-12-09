@@ -174,6 +174,7 @@ Each word has one meaning in start's commands, its messages and its docs.
   It is not a stage, which is a unit of a task's plan.
 - **batch**: the tasks one `f10 start` started, kept as a record so that it can be stopped and resumed.
   Any task id of a batch names it to `f10 stop`, `f10 resume` and `f10 daemon logs`.
+  A task outside the daemon's hands (a discussion, a `--local` run, a halt, skills run by hand) goes back to the daemon with `/f10:resume` in its own pane.
 - **driven**: the mode of an agent working through its flow without the user, prompted by the daemon skill by skill (`modes/driven.md`).
 
 The daemon is the per-user process that prompts a batch's agents.

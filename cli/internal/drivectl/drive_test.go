@@ -182,7 +182,7 @@ func TestParseResume(t *testing.T) {
 
 	for line, want := range map[string]string{
 		"FT-1 FT-2":         "one task id",
-		"FT-1 --flow fast":  "it takes only",
+		"FT-1 --local":      "it takes only",
 		"FT-1 --resume 3":   "it takes only",
 		"FT-1 --answer":     "needs a value",
 		"FT-1 --propose":    "it takes only",

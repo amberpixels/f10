@@ -112,6 +112,7 @@ Session tools, which run the binary:
 | `read` | a task and its images loaded into the session |
 | `board` | what changed today (`--state`: where every task stands) |
 | `start` | each task in its own worktree and agent, run through the flow, bases first |
+| `resume` | the task in this pane handed back to the daemon, from where it stands |
 | `finish` | the PR merged, and the worktree, branch and workspace gone |
 
 Each runs as `/f10:<skill>`, and `--help` on any skill lists its arguments.

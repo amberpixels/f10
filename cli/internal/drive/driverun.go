@@ -255,6 +255,13 @@ type DriveRun struct {
 	// handing is set while the first skill waits for a discussion's turn to
 	// end in the worktree handed to this task
 	handing bool
+	// handingWho is whose turn it waits on, as its line names it
+	handingWho string
+	// handedBack is set once the pane that handed the task back rests, and
+	// cleared by the first send, which resumes where the branch stands
+	handedBack bool
+	// noStall lets the hand-back's first prompt past the stall refusal
+	noStall bool
 	checks  *checksHold
 	// triaged is the red head and triage record a ci turn was last sent
 	// for, so a triage that leaves both as they were halts
