@@ -145,6 +145,13 @@ func (in *DriveInput) prompt(
 ) error {
 	id := r.Task.Ref.ID
 
+	// the batch's plugin has no such skill, and sending again cannot add it
+	if ed := in.edition(); ed.CutsSkill(skill) {
+		return halt(id, skill, fmt.Sprintf(
+			"the %s edition cuts the %s skill; give the project a flow that does not need it, "+
+				"or start the task from an edition that keeps it", ed.Name(), skill))
+	}
+
 	retry := r.retry
 	r.retry = false
 

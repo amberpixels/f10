@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/probe"
@@ -263,6 +264,7 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 	}
 
 	eff.resolve(&fm, declared, lay, pb)
+	eff.CheckEdition(edition.Process())
 
 	return eff
 }

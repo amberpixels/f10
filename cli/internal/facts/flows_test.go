@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flow"
 )
 
@@ -231,5 +232,39 @@ func TestFlowNames(t *testing.T) {
 
 	if _, ok := e.Flow("LOCAL"); !ok {
 		t.Error("a flow is found in any case")
+	}
+}
+
+// A flow that runs a skill the edition cut is an error; an entry naming no
+// skill, such as implement or a project's own e2e, never is.
+func TestCheckEdition(t *testing.T) {
+	t.Parallel()
+
+	e := &Effective{Flows: map[string]flow.Flow{
+		"default": flow.Of(strings.Fields("plan implement pr review:local judge pr finish")),
+		"direct":  flow.Of(strings.Fields("implement e2e pr")),
+	}}
+
+	e.CheckEdition(edition.Of("acme").WithCuts([]string{"review", "judge", "audit"}, nil))
+
+	var got []string
+	for _, p := range e.ErrorProblems() {
+		got = append(got, p.Message)
+	}
+
+	want := []string{
+		"flows.default: review is a skill the acme edition cuts; remove it from the flow, or install an edition that keeps it",
+		"flows.default: judge is a skill the acme edition cuts; remove it from the flow, or install an edition that keeps it",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("problems =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+
+	clean := &Effective{Flows: e.Flows}
+
+	clean.CheckEdition(edition.Default)
+
+	if len(clean.Problems) != 0 {
+		t.Errorf("the default edition cuts nothing, yet: %v", clean.Problems)
 	}
 }

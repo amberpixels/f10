@@ -12,7 +12,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -28,7 +27,6 @@ import (
 	configcmd "github.com/amberpixels/f10/cli/internal/command/config"
 	daemoncmd "github.com/amberpixels/f10/cli/internal/command/daemon"
 	drivecmd "github.com/amberpixels/f10/cli/internal/command/drive"
-	editioncmd "github.com/amberpixels/f10/cli/internal/command/edition"
 	explaincmd "github.com/amberpixels/f10/cli/internal/command/explain"
 	finishcmd "github.com/amberpixels/f10/cli/internal/command/finish"
 	historycmd "github.com/amberpixels/f10/cli/internal/command/history"
@@ -61,7 +59,11 @@ func init() {
 
 func main() {
 	// before the tree is built, since its help and usage text name the CLI
-	e, err := edition.Parse(cmp.Or(editionArg(os.Args[1:]), os.Getenv(edition.Env)))
+	e, err := edition.Load(
+		cmp.Or(editionArg(os.Args[1:]), os.Getenv(edition.Env)),
+		os.Getenv(edition.RootEnv),
+		os.Getenv(edition.CutSkillsEnv),
+	)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "f10:", err)
 		os.Exit(2)
@@ -95,8 +97,18 @@ func editionArg(args []string) string {
 	return ""
 }
 
-// newApp is a function so a test runs the real tree, not a copy of its wiring.
+// newApp is the tree as the process edition runs it, its cut commands
+// refused. It is a function so a test runs the real tree, not a copy of its
+// wiring.
 func newApp() *cli.Command {
+	root := buildApp()
+	cutCommands(root, edition.Process(), edition.Process().CutCommands())
+
+	return root
+}
+
+// buildApp is the whole tree, nothing cut.
+func buildApp() *cli.Command {
 	return &cli.Command{
 		Name:    edition.Process().CLI(),
 		Usage:   "look around a project's " + edition.CLI() + " configuration, tasks, plans and your activity, start tasks, reach their agents and finish them",
@@ -159,7 +171,7 @@ func newApp() *cli.Command {
 			explaincmd.Command(),
 			auditcmd.Command(),
 			lorecmd.Command(),
-			editioncmd.Command(func(w io.Writer) { writeAgentReference(w, newApp()) }),
+			editionCommand(),
 			preamblecmd.Command(),
 			helpCommand(),
 		},

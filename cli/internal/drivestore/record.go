@@ -30,7 +30,10 @@ type Record struct {
 	Agent   string    `yaml:"agent,omitempty"` // the run-wide --agent (or --model) as typed
 	// Edition is the edition whose skill prefix the batch types into its
 	// agents. A record written before editions has "", which is f10's
-	Edition   string     `yaml:"edition,omitempty"`
+	Edition string `yaml:"edition,omitempty"`
+	// CutSkills are the skills that edition's build left out, which the
+	// batch never prompts
+	CutSkills []string   `yaml:"cut_skills,omitempty"`
 	Cancelled *time.Time `yaml:"cancelled,omitempty"`
 	Session   string     `yaml:"session,omitempty"` // the session that created it, "" from a plain terminal
 	// Parallel is the cap on tasks running a skill at once, as the drive

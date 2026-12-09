@@ -445,6 +445,7 @@ func runBatch(
 		Resume:       resume,
 		AfterRefresh: c.AfterRefresh,
 		Edition:      edition.From(ctx).Name(),
+		CutSkills:    edition.From(ctx).CutSkills(),
 	})
 }
 
@@ -492,12 +493,13 @@ func (s *runService) Resume(
 	root := t.Layout.StorageRoot.Path()
 
 	started, err := s.sup.RunDrive(daemon.DriveSpec{
-		Argv:    argv,
-		Dir:     cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot),
-		Root:    root,
-		Env:     driveCallerEnv(s.sup, c, t),
-		Resume:  drive.TuneAttach(&o.Stderr, root, argv, a),
-		Edition: edition.From(ctx).Name(),
+		Argv:      argv,
+		Dir:       cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot),
+		Root:      root,
+		Env:       driveCallerEnv(s.sup, c, t),
+		Resume:    drive.TuneAttach(&o.Stderr, root, argv, a),
+		Edition:   edition.From(ctx).Name(),
+		CutSkills: edition.From(ctx).CutSkills(),
 	})
 	if err != nil {
 		return nil, err
@@ -966,12 +968,13 @@ func (s *runService) startDrive(
 	root := t.Layout.StorageRoot.Path()
 
 	started, err := s.sup.RunDrive(daemon.DriveSpec{
-		Argv:    argv,
-		Dir:     cmp.Or(c.GetCheckout(), c.GetCwd(), t.Dir),
-		Root:    root,
-		Env:     driveCallerEnv(s.sup, c, t),
-		Resume:  drive.TuneAttach(&o.Stderr, root, argv, a),
-		Edition: edition.From(ctx).Name(),
+		Argv:      argv,
+		Dir:       cmp.Or(c.GetCheckout(), c.GetCwd(), t.Dir),
+		Root:      root,
+		Env:       driveCallerEnv(s.sup, c, t),
+		Resume:    drive.TuneAttach(&o.Stderr, root, argv, a),
+		Edition:   edition.From(ctx).Name(),
+		CutSkills: edition.From(ctx).CutSkills(),
 	})
 	if err != nil {
 		return nil, err

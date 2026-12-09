@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"slices"
-	"strings"
 	"syscall"
 	"time"
 
@@ -340,11 +339,10 @@ func spawnDaemon(ctx context.Context, exe, dir string) error {
 
 // daemonEnv is the spawning client's environment without its edition. The
 // daemon serves every edition on the machine, and each call names its own.
-// Inheriting the first client's would put its prefix into another's batch.
+// Inheriting the first client's would put its prefix, its plugin root and its
+// cuts into another's batch.
 func daemonEnv(environ []string) []string {
-	return slices.DeleteFunc(slices.Clone(environ), func(kv string) bool {
-		return strings.HasPrefix(kv, edition.Env+"=")
-	})
+	return slices.DeleteFunc(slices.Clone(environ), editionVar)
 }
 
 func sleep(ctx context.Context, d time.Duration) error {

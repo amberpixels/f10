@@ -9,6 +9,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flow"
 )
 
@@ -345,6 +346,34 @@ func (e *Effective) resolveFlows(fm *layered) {
 				e.problem(true, "project.md frontmatter: flow_by_area: %q maps to %q, which names no flow",
 					area, e.FlowByArea[area])
 			}
+		}
+	}
+}
+
+// CheckEdition adds an error for each skill ed cut that a flow needs: an
+// entry naming it, or ship, which every flow runs through. The daemon never
+// prompts a skill the edition's plugin lacks, so such a flow cannot run.
+func (e *Effective) CheckEdition(ed edition.Edition) {
+	if len(ed.CutSkills()) == 0 {
+		return
+	}
+
+	for _, name := range e.FlowNames() {
+		steps := []string{"ship"}
+		for _, entry := range e.Flows[name] {
+			steps = append(steps, entry.Step)
+		}
+
+		var seen []string
+
+		for _, step := range steps {
+			if !ed.CutsSkill(step) || slices.Contains(seen, step) {
+				continue
+			}
+
+			seen = append(seen, step)
+			e.problem(true, "flows.%s: %s is a skill the %s edition cuts; remove it from the flow, "+
+				"or install an edition that keeps it", name, step, ed.Name())
 		}
 	}
 }
