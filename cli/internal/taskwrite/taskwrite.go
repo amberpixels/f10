@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -27,6 +29,43 @@ type New struct {
 	Doc    string
 	Props  hostops.Props
 	Parent string
+}
+
+// ApplyKind adds the labels a task of kind gets, and with created the
+// project's tracker.create status and labels, so no caller repeats the
+// project's labelling rules. An explicit status wins; a label is never
+// doubled. An empty kind adds no kind labels.
+func ApplyKind(e *facts.Effective, p *hostops.Props, kind string, created bool) error {
+	if e == nil {
+		e = &facts.Effective{}
+	}
+
+	var add []string
+
+	if strings.TrimSpace(kind) != "" {
+		labels, err := e.KindLabels(kind)
+		if err != nil {
+			return err
+		}
+
+		add = append(add, labels...)
+	}
+
+	if created {
+		add = append(add, e.CreateLabels...)
+
+		if p.Status == "" {
+			p.Status = e.CreateStatus
+		}
+	}
+
+	for _, l := range add {
+		if !slices.ContainsFunc(p.Labels, func(x string) bool { return strings.EqualFold(x, l) }) {
+			p.Labels = append(p.Labels, l)
+		}
+	}
+
+	return nil
 }
 
 // RefusedUpFront is the source that creates nothing in t's project, which

@@ -258,6 +258,28 @@ func (e *Effective) resolveTracker(
 		})
 	}
 
+	if fm.Tracker.Kinds != nil {
+		e.TrackerKinds = map[string][]string{}
+		for kind, labels := range fm.Tracker.Kinds {
+			e.TrackerKinds[kind] = labels
+		}
+
+		e.Facts = append(e.Facts, Fact{
+			Key:    "tracker.kinds",
+			Value:  kindsShown(fm.Tracker.Kinds),
+			Origin: DeclaredFrontmatter(fm.origin["tracker"]),
+		})
+	}
+
+	if !fm.Tracker.Create.IsZero() {
+		e.CreateStatus, e.CreateLabels = fm.Tracker.Create.Status, fm.Tracker.Create.Labels
+		e.Facts = append(e.Facts, Fact{
+			Key:    "tracker.create",
+			Value:  createShown(fm.Tracker.Create),
+			Origin: DeclaredFrontmatter(fm.origin["tracker"]),
+		})
+	}
+
 	if e.TrackerKind == TrackerFiles {
 		e.resolveFiles(fm, lay)
 	}
@@ -300,6 +322,28 @@ func (e *Effective) resolveFiles(fm *layered, lay *layout.Layout) {
 			Fact{Key: "tracker.status.finished", Value: FilesClosed, Origin: OriginOf(OriginDefault)},
 		)
 	}
+}
+
+func kindsShown(m map[string]Labels) string {
+	pairs := make([]string, 0, len(m))
+	for _, k := range slices.Sorted(maps.Keys(m)) {
+		pairs = append(pairs, k+": "+cmp.Or(strings.Join(m[k], ", "), "none"))
+	}
+
+	return strings.Join(pairs, "; ")
+}
+
+func createShown(c CreateDecl) string {
+	var shown []string
+	if c.Status != "" {
+		shown = append(shown, "status: "+c.Status)
+	}
+
+	if len(c.Labels) > 0 {
+		shown = append(shown, "labels: "+strings.Join(c.Labels, ", "))
+	}
+
+	return strings.Join(shown, "; ")
 }
 
 func mapShown(m map[string]string) string {

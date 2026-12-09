@@ -1,12 +1,14 @@
 package main
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
 // Create links the body's After: line to the base task before the driver
@@ -107,6 +109,43 @@ esac
 
 	if want := "FT-109:  ↗ https://tracker.example/109\nFT-110:  ↗ https://tracker.example/110\nFT-7\n"; out != want {
 		t.Errorf("several tasks = %q, want %q", out, want)
+	}
+}
+
+// Artifact flags add their rows in the report's order, under the task's, the
+// labels aligned to the widest, paths made absolute and empty flags dropped.
+func TestTaskReportArtifacts(t *testing.T) {
+	t.Setenv(ledger.PathEnv, filepath.Join(t.TempDir(), "f10.db"))
+
+	repo := createRepo(t, `case "$1 $2" in
+"read 109") echo "# FT-109: Base" ;;
+"url 109") echo https://tracker.example/109 ;;
+*) echo "no task $2" >&2; exit 1 ;;
+esac
+`)
+	branch := strings.TrimSpace(testkit.Git(t, repo, "branch", "--show-current"))
+
+	out, _, err := runAppStdin(t, strings.NewReader(""), "-C", repo, "task", "report", "FT-109",
+		"--pr", "https://github.com/acme/app/pull/4", "--commit", "abc1234", "--commit", "def5678",
+		"--branch", "--plan", "plans/FT-109.md", "--handoff", "", "--checks", "green").streams()
+	if err != nil {
+		t.Fatalf("report: %v", err)
+	}
+
+	row := func(label, marker, value string) string { return fmt.Sprintf("%-7s %s %s\n", label, marker, value) }
+	want := row("task:", " ", "FT-109") + row("title:", " ", "Base") + row("url:", "↗", "https://tracker.example/109") +
+		row("plan:", " ", filepath.Join(repo, "plans", "FT-109.md")) + row("branch:", " ", branch) +
+		row("commit:", " ", "abc1234") + row("commit:", " ", "def5678") +
+		row("pr:", "↗", "https://github.com/acme/app/pull/4") + row("checks:", " ", "green")
+	if out != want {
+		t.Errorf("report =\n%s\nwant\n%s", out, want)
+	}
+
+	// several tasks keep their tree, and the artifacts follow as a block of their own
+	out, _, err = runAppStdin(t, strings.NewReader(""), "-C", repo, "task", "report", "FT-109", "FT-7",
+		"--commit", "abc1234").streams()
+	if err != nil || out != "FT-109:  ↗ https://tracker.example/109\nFT-7\ncommit:   abc1234\n" {
+		t.Errorf("several tasks = %q, %v", out, err)
 	}
 }
 

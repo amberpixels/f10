@@ -61,10 +61,26 @@ func (h Host) In(dir string) Host {
 	return h
 }
 
+// KindShown is the header item naming the kind a task's labels give, so
+// fetch reads the kind from the task, never from a list of its own; "" when
+// they name none or kindOf is nil.
+func KindShown(kindOf func(labels []string) string, labels []string) string {
+	if kindOf == nil {
+		return ""
+	}
+
+	if kind := kindOf(labels); kind != "" {
+		return "kind: " + kind
+	}
+
+	return ""
+}
+
 func (h Host) IssueDoc(
 	ctx context.Context,
 	id, number string,
 	staleAfter facts.StaleAfter,
+	kindOf func(labels []string) string,
 ) (string, forge.Issue, error) {
 	iss, err := h.IssueWithComments(ctx, number)
 	if err != nil {
@@ -88,7 +104,7 @@ func (h Host) IssueDoc(
 	}
 
 	meta := slices.DeleteFunc(
-		[]string{iss.State, strings.Join(iss.Labels, ", "), created, iss.URL},
+		[]string{iss.State, strings.Join(iss.Labels, ", "), KindShown(kindOf, iss.Labels), created, iss.URL},
 		func(s string) bool { return s == "" },
 	)
 	if len(meta) > 0 {

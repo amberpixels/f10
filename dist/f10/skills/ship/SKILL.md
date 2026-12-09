@@ -197,7 +197,6 @@ They are built by the judge step's own route (**Building the changes**), never b
 **Badge** (`conventions/report.md`): `f10-state.sh pipeline <entry>...` once the flow is selected, every entry after `plan` as the flow names it, one argument each (`pipeline judge implement cleanup pr review:local judge pr`), which also declares the last as final; `f10-state.sh set ship running <entry>` before each entry, named as the flow names it, joined to the entry's first real command; `f10-state.sh set ship done` after the last.
 Pass each entry as `f10 flow` prints it, a label included.
 Single-quote a labelled one (`'pr[pr-polish]'`), because zsh reads an unquoted bracket as a glob and fails with `no matches found` before the command runs.
-A plan from an earlier run (plan file, or reuse) adds `f10-state.sh set plan prior`.
 Stopping mid-way with durable artifacts is `set ship partial <step>` with a `note` (`conventions/failure.md` rule 7).
 
 **Lore** (`docs/lore.md`), after the flow's last entry and before the report back, when the run has a task id and is not a spike (a spike's knowledge is its report): the change's decisions and lessons, written now because every anchor names HEAD, the pushed commit after the last `pr` or the committed one after `commit`, so cleanup and the commit no longer move its lines.
@@ -364,10 +363,8 @@ Unless `project.md` says `visibility: public`:
 Every committing step, the ship skill's catchup guard included, commits this way.
 
 - Small, conventional commits in the repo's style, with no AI attribution lines.
-- **Trailers** and the commit go in one call: `trailers="$(f10 trace trailers --step <step>)" && git commit -m "<subject>" [-m "<body>"] -m "$trailers"`.
-  The `&&` stops the commit when the trailers call fails, which fails the step.
-  The step's closing badge joins the same call with `&&`, so a rejected commit records no `done`.
-  With `traces: off` the trailers call prints nothing.
+- **Commit with `f10 commit --step <step> -m "<subject>" [-m "<body>"]`**, which adds the trailers itself and commits nothing when it cannot.
+  `--merge <base>` merges a base the same way.
 - `--step` is `implement` for implemented code, and otherwise the committing step, with any flags its caller names.
 
 ## Task references
@@ -535,9 +532,9 @@ url:   ↗ https://github.com/amberpixels/f10/issues/2
 plan:    /work/app/.f10/plans/GH-2.md
 ```
 
-- The **label**, left-aligned and padded to the widest label in *this* block, **colon included**.
-- **Two spaces**, then one **marker cell**: `↗` for a url, blank otherwise.
-- **One space**, then the **value**.
+Print it with `f10 task report <id>`, verbatim, adding a flag for each artifact the step produced, such as `--plan <path>`, `--branch`, `--commit <sha>` or `--pr <url>` (`f10 task report --help` lists them).
+The command aligns the labels, orders the rows, makes paths absolute, marks urls and drops an empty flag.
+A row no flag covers goes after the block's rows in the same shape: the label with its colon, padded to the block's widest label, then a marker cell (`↗` for a url, blank otherwise), then the value.
 
 Nothing parses the block.
 If a value would break the highlighting, print it untagged.
@@ -601,17 +598,20 @@ A stop the steps call for (a `blocked` ask, a failure) still stops the chain.
 
 ## The badge
 
-The badge is the run state: where a run is, per phase (capture, plan, ship), written by these calls:
+The badge is the run state: where a run is, per phase (capture, plan, ship).
+f10 writes most of it itself, because a hook sees each skill start and end, each task created or read, and each plan file written.
+That covers opening a phase, closing capture and plan, and recording the task and its url.
+A step calls the badge only for what f10 cannot see, such as a stop, a leaf or a task a project adapter read:
 
 ```
-f10-state.sh set <capture|plan|ship> <running|done|failed|partial|prior|blocked> [<leaf>]
+f10-state.sh set <capture|plan|ship> <running|done|failed|partial|prior|skipped|blocked> [<leaf>]
 f10-state.sh task <id> [<url>]
 f10-state.sh note <reason> [<next>]
 f10-state.sh pipeline <step>...
 ```
 
 `bin/` is on the Bash tool's `PATH`, so the bare name is the command.
-Each step's `Badge:` line says what it reports, and a step without one opens no phase.
+Each step's `Badge:` line says what it reports, and a step without one reports nothing.
 Inside a pipeline, `/f10:ship` declares every step with `pipeline` and passes the current one as `<leaf>`.
 
 - `prior`: the work exists from an earlier run, such as a reused plan.
@@ -688,16 +688,16 @@ f10 doctor [--json] - check the plugin, the binary and the environment they run 
 f10 task read [task-id] [--no-images] - write the task to stdout as markdown
 f10 task current - print the task the branch names, else the one this session's run records (exit 1: none)
 f10 task ref <task-id>... [--md --fresh] - print each task as `<id> (<title>)`, or a markdown link with --md, from the titles f10 already read; an unknown id prints bare
-f10 task report <task-id>... | --children <parent-id> - print a report's facts block for the tasks: one task's task, title and url rows, else a row per task; from the titles f10 already read
+f10 task report <task-id>... | --children <parent-id> - print a report's facts block for the tasks: one task's task, title and url rows, else a row per task, from the titles f10 already read; then a row per artifact flag, in the report's order, paths made absolute
 f10 task stale [task-id] [--created] - print the stale step's check against stale_after: fresh, judged <verdict file>, needs judge, or undated
 f10 task regression <task-id> [--commit --lines --base --found-by --confidence --repro --class --claimed --text] - record a bug task's origin: the task whose commit introduced it and how its review let it through, printed as `<origin> (<class>, <confidence>)`; or, with --claimed, the origin its text names
 f10 task open [task-id] [--link --print] - open the task in the browser; with no task id, the task list
 f10 task search <query> - find tasks by description
 f10 task children [task-id] [--json --open --plain] - list the task's open subtasks in After: order (exit 3: the tracker has no parent link)
-f10 task create [--status --priority --label --parent --set] - create a task through the driver, else as an issue on the host, from markdown on stdin, `# <title>` first, and print its id (exit 3: neither creates tasks here)
+f10 task create [--status --priority --label --kind --parent --set] - create a task through the driver, else as an issue on the host, from markdown on stdin, `# <title>` first, with --kind's labels and tracker.create's status and labels, and print its id (exit 3: neither creates tasks here)
 f10 task comment [task-id] [--closed] - add markdown on stdin to the task as a comment, and print its url when the tracker gives one (exit 3: this tracker takes no comments here); a closed task is refused without --closed
 f10 task retitle [task-id] [--all --dry-run] - write tracker.title onto the task's title on the host's issues, or onto every issue's with --all (exit 3: the tracker is not the host's)
-f10 task update [task-id] [--status --priority --label --assignee --parent --set --after] - set the task's status, priority, labels, assignee, parent, After: line or a named property (exit 3: this tracker takes no updates here)
+f10 task update [task-id] [--status --priority --label --kind --assignee --parent --set --after] - set the task's status, priority, labels, assignee, parent, After: line or a named property (exit 3: this tracker takes no updates here)
 f10 plan read [task-id] - write the plan to stdout
 f10 plan open [task-id] [--link] - open the plan in your editor
 f10 spike save [task-id] - write the spike report on stdin for the task, and print its path
@@ -724,6 +724,7 @@ f10 review settle [number] --id --revision - mark a review settled, the way Revi
 f10 review round [task-id] [--json] - print the task's findings directory, its latest round and the next one, or why none is allowed (exit 3)
 f10 trace trailers --step [--task --round --fixed --skipped] - print the Task:, Step: and Review: trailer lines for a commit; nothing with traces off
 f10 trace state --step [--task --round --open --asks --body-file] - rewrite the hidden state block in the branch's open PR body; nothing with traces off
+f10 commit --message|-m --step [--task --round --fixed --skipped --merge --all|-a] - commit what is staged, or with --merge merge a base, with the step's Task:, Step: and Review: trailers appended; git's output and exit code pass through
 f10 status [task-id] [--all --batches --next --pr --json --plain] - where this session's f10 run is, what it started, a task's run in its own worktree, or every live run in this repo
 f10 standup [--since --week --group --all --json] - what you did since your last standup: commits and PRs, grouped by project and task (this checkout, or several with -C, --group, --all)
 f10 standup mark --since [--at] - record a standup as reported: the next period starts when this one ended
@@ -1098,17 +1099,19 @@ Context: `project.md → Tracker`, for the id format and the **Properties** a ne
      Tasks meant to run in sequence are created in that order.
    - On GitHub and GitLab, each paragraph is one line, because a single newline renders as `<br>`.
 3. **Create it** with `f10 task create`, the draft on stdin with `# <title>` first, and these flags:
-   - `--status` and `--priority`
+   - `--kind <bug|refactor|spike>` for a task that has a kind, which adds the kind's labels
+   - `--priority`, and `--status` only to override the project's default
    - `--label` and `--set <key>=<value>`, once each
    - `--parent <id>` for a subtask
+
+   The command adds the project's default status and labels (`tracker.create`) itself.
 
    It prints the new id, and `f10 task open <id> --link` prints the url.
    - **Exit 3** means nothing here creates tasks: follow the **capture-adapter** step and create through the project's create adapter.
    - **A failure that says the task may exist** is never re-run, and the user checks the tracker.
      Any other failure wrote nothing, so fix the input and run it again.
-   - **Labels**: a bug or a refactor gets its kind label, always for a debug brief.
-     A spike gets its label only when the user calls it one, because that label alone makes ship skip the PR.
-     Add the project's default status and labels.
+   - **Kind**: a bug or a refactor gets `--kind`, and a debug brief always gets `--kind bug`.
+     A spike gets `--kind spike` only when the user calls it one, because that label alone makes ship skip the PR.
    - **Properties** declared under `project.md → Tracker` (a capture overlay may add some) are chosen from the draft by each entry's rule.
      A property the draft does not settle stays unset, because a wrong value misfiles the task.
      A warning that a `--set` was dropped is retried with `f10 task update <id> --set <key>=<value>`.
@@ -1119,8 +1122,7 @@ Context: `project.md → Tracker`, for the id format and the **Properties** a ne
      Any other subtask missing from the rows is named in the report, for the user to link.
    - **A claimed regression** ("regression of FT-414") is recorded once the task exists: `f10 task regression <new-id> --claimed <id> --text "<the phrase>"`.
      It is the user's word, kept apart from what debug later finds, and a failure is one line in the report.
-4. **Report** per `conventions/report.md`, with `task`, `title` and `url` rows, or `f10 task report --children <parent>` for a split.
-   In the same call, run `f10-state.sh set capture done` and `f10-state.sh task <id> <url>`, the parent's for a split.
+4. **Report** per `conventions/report.md` with `f10 task report <id>`, or `f10 task report --children <parent>` for a split.
 
 Keep PII out of anything logged: ids, not names or emails.
 
@@ -1156,21 +1158,19 @@ Overlay: a `--- overlay: capture-adapter.md ---` section in the project block ab
 
 Input: a task id in the project's format, or a bundle.
 Context: `project.md → Tracker` (the **fetch adapter**).
-Badge: `f10-state.sh set plan running` on entry, `f10-state.sh task <id> <url>` once read.
 
 1. **Read the task** with `f10 task read <id>`, unless the skill's preamble already printed it.
    When it cannot read this tracker, it says so, and the project's fetch adapter reads the task instead.
+   f10 records a task it read itself on the run, so only an adapter's read is recorded by hand: `f10-state.sh task <id> <url>`.
 2. **A bundle** is several tasks shipped in one PR, their ids joined by `+` (`ABC-1+ABC-2`).
    The first id is the **lead**, which names the plan, the branch and the verdicts.
    The others are its **riders**.
    The bundle is the argument, else what `f10 task current` prints, and `f10 task read` reads every member.
 3. **Pass on what the task states**:
    - the **base task**, which the steering names (`f10 start --after`) or the body's last line `After: <id>` gives
-   - the **kind**: the steering's word (`as a bug`) wins over a label, which maps as follows
-     - `bug`, `defect` or `regression` is a bug
-     - `refactor` or `tech-debt` is a refactor
-     - `spike`, `research` or `investigation` is a spike
-     - any other label, `question` included, names no kind
+   - the **kind**: the steering's word (`as a bug`) wins over the `kind:` item on the header line `f10 task read` prints, which f10 reads from the labels and the project's `tracker.kinds`
+     - no `kind:` item names no kind
+     - a task the fetch adapter read maps its labels by hand: `bug`, `defect` or `regression` is a bug, `refactor` or `tech-debt` a refactor, and `spike`, `research` or `investigation` a spike
 
 **On failure:** the tracker does not know the id, or does not answer (`conventions/failure.md`).
 
@@ -1687,7 +1687,6 @@ Overlay: a `--- overlay: debug.md ---` section in the project block above extend
 Role: a **senior software architect** in the project's stack, unless the investigation brief settled another base role, plus the conditional roles its areas trigger.
 Input: the investigate step's brief.
 Context: `project.md` guardrails and house style.
-Badge: `f10-state.sh set plan running` on entry, unless `fetch` already opened the phase. `f10-state.sh set plan done` once the plan file is on disk.
 
 1. **Design a conventional solution.**
    Reuse the abstractions the code already has.
@@ -1868,7 +1867,7 @@ Badge: `f10-state.sh set plan running` on entry, unless `fetch` already opened t
      A failing `lore add` is one line in the hand-off, never a failed step.
 4. **Hand off.**
    Confirm the file exists and present the plan.
-   Report per `conventions/report.md`, with the rows `task`, `title`, `url` when the tracker gave one, and `plan`.
+   Report per `conventions/report.md` with `f10 task report <id> --plan <path>`.
    Under the facts block, name the size and its reason in one line.
    Then offer to fill the open gaps (`conventions/gaps.md`).
 
@@ -2050,7 +2049,7 @@ Otherwise unset `.f10-base-tip`, because the base is now the default branch.
    A run asked for by name, or sent by the daemon, still integrates.
    - `none`: the base is already in the branch, so there is nothing to bring in.
      Clear the marks and write the `done catchup` signal as point 5 does, then report and stop.
-   - `merge`: in one call, `trailers="$(f10 trace trailers --step catchup)" && git merge --no-edit <base> -m "<subject>" -m "$trailers"` (`conventions/context.md` → Commits), so the merge commit carries the trailers.
+   - `merge`: `f10 commit --step catchup --merge <base> -m "<subject>"` (`conventions/context.md` → Commits), so the merge commit carries the trailers.
    - `rebase`: `git rebase <base>`.
    - `onto`: `git rebase --onto <base> <upstream>`, which replays only the branch's own commits and never the base's old ones.
 
@@ -2079,8 +2078,8 @@ Otherwise unset `.f10-base-tip`, because the base is now the default branch.
      For each file, say what ours and theirs wanted, and offer keep ours, keep theirs, or a named reconciliation.
    - `git add` each settled file, then confirm with `git grep` over the staged files that no conflict or marker remains.
    - Then conclude the operation.
-     Under a merge, commit with `trailers="$(f10 trace trailers --step catchup)" && git commit -m "<subject>" -m "$trailers"`, in one call as point 3 does.
-     Never use `git merge --continue`, because the commit must carry the trailers.
+     Under a merge, commit with `f10 commit --step catchup -m "<subject>"`.
+     Never use `git merge --continue`, because only `f10 commit` adds the trailers.
      Under a rebase, run `git rebase --continue` once for every conflicting commit; replayed commits keep their own messages.
    - Once the operation is concluded, each hunk settled by taking one side, or by a named reconciliation, is a **decision** on the branch's task (`docs/lore.md`).
      Anchor it at the commit that now holds it: `f10 lore add decision --change <the id f10 lore change prints> --anchor <path:line[-end]> --chosen <the side or the reconciliation> --rejected '<the other side>: <why it gave way>' -m "catchup: <path> - <the intent both sides had>"`.
@@ -2620,7 +2619,7 @@ It is the local alternative to `steps/push.md` and `steps/pr.md`, so a push or a
 2. **Commit** as `conventions/context.md` → Commits says, with `--step implement`.
    A task named in a commit message carries its title, as `conventions/context.md` → Task references says.
 3. **Report** as `conventions/report.md` says.
-   The facts block holds a `branch` row and a `commit` row with the sha of each commit.
+   The facts block is `f10 task report <id> --branch --commit <sha>`, with one `--commit` per commit.
    One line under it says what changed.
 
 **On failure:** a commit hook rejects the change, or the tree will not commit.
@@ -2649,7 +2648,7 @@ It is the direct-flow alternative to `steps/pr.md`, meant for tiny, low-risk cha
 4. **Push** to the branch the user intended.
    That is the default branch, unless the user named another.
 5. **Report** as `conventions/report.md` says.
-   The facts block holds a `branch` row and a `commit` row with the sha of each commit.
+   The facts block is `f10 task report <id> --branch --commit <sha>`, with one `--commit` per commit.
    One line under it says what changed.
 
 **On failure:** the push is rejected, for example by a protected branch or a stale ref.
@@ -2789,7 +2788,7 @@ Any commit this step makes follows `conventions/context.md` → Commits, with `-
    On a refresh, a block the old body already holds comes over as it is.
    A non-zero exit from `f10 trace state` marks the run `partial` (`conventions/failure.md` rule 7), and is never a failed step.
 9. **Never merge** unless project.md explicitly says otherwise.
-10. **Report** per `conventions/report.md`: a `branch` row and a `pr` row (`mr` on GitLab) carrying the url, and a `handoff` row with the handoff file's path when the handoff ran.
+10. **Report** per `conventions/report.md` with `f10 task report <id> --branch --pr <url>` (`--mr` on GitLab), adding `--handoff <path>` when the handoff ran.
     Then one line says whether the PR was opened, refreshed, or only pushed to.
 
 **On failure:** the PR adapter errors, or the handoff fails.
@@ -3407,7 +3406,7 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
    When a `fix` changed code and the branch has an open PR or MR (`f10 pr view`), commit the fixes per `conventions/context.md` → Commits.
    Then push them to that branch, never forcing.
    Pushing is outward-facing, and the run's authorization covers it.
-   The trailers come from `f10 trace trailers --step resolve --round <n> --fixed <n> --skipped <n>`, joined to the commit with `&&` in one call.
+   Commit with `f10 commit --step resolve --round <n> --fixed <n> --skipped <n> -m "<subject>"`, which adds the trailers.
    `--round` is this file's round.
    `--fixed` and `--skipped` count the verdicts in the file at the time of the commit, and an open `ask` counts in neither.
    In round two the counts cover both files, as point 10's comment does.

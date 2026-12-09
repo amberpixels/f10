@@ -221,6 +221,35 @@ func TestUnreadTaskFallsBackToTheFetchStep(t *testing.T) {
 	}
 }
 
+// Ship opens plan itself: running with no plan file, prior with one, so no
+// step types either.
+func TestShipOpensThePlan(t *testing.T) {
+	f := &fake{forward: 3}
+	env := newEnv(t, f, "ship", "FT-1 --driven")
+	env.Storage = storage.Root(t.TempDir())
+	Build(context.Background(), env)
+
+	if !slices.Contains(f.calls, "f10 state set plan running") {
+		t.Errorf("no plan file: calls %v, want plan running", f.calls)
+	}
+
+	if err := os.MkdirAll(env.Storage.Plans(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(env.Storage.Plan("FT-1"), []byte("plan\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	f = &fake{forward: 3}
+	env.Run = f.run
+	Build(context.Background(), env)
+
+	if !slices.Contains(f.calls, "f10 state set plan prior") {
+		t.Errorf("a saved plan: calls %v, want plan prior", f.calls)
+	}
+}
+
 func TestBundleIsReadWhole(t *testing.T) {
 	f := &fake{forward: 3}
 	Build(context.Background(), newEnv(t, f, "ship", "FT-1+FT-2 --driven"))

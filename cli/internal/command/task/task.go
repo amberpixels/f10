@@ -74,13 +74,13 @@ func Command() *cli.Command {
 				Hidden:   true,
 				Category: command.Plumbing,
 				Usage: "print a report's facts block for the tasks: one task's task, title and url rows, else a row " +
-					"per task; from the titles " + edition.CLI() + " already read",
+					"per task, from the titles " + edition.CLI() + " already read; then a row per artifact flag, " +
+					"in the report's order, paths made absolute",
 				ArgsUsage: "<task-id>... | --children <parent-id>",
-				Flags: []cli.Flag{&cli.BoolFlag{
-					Name:  "children",
-					Usage: "draw the parent with its open subtasks under it, in After: order, each with its title and url",
-				}},
-				Action: runTaskReport,
+				// a value is a path, a url or a sha, so a comma never splits it
+				DisableSliceFlagSeparator: true,
+				Flags:                     ReportFlags(),
+				Action:                    runTaskReport,
 			},
 			{
 				Name:     "stale",
@@ -128,11 +128,16 @@ func Command() *cli.Command {
 			{
 				Name: "create",
 				Usage: "create a task through the driver, else as an issue on the host, from markdown on stdin, " +
-					"`# <title>` first, and print its id (exit 3: neither creates tasks here)",
+					"`# <title>` first, with --kind's labels and tracker.create's status and labels, and print its id " +
+					"(exit 3: neither creates tasks here)",
 				Flags: []cli.Flag{
 					&cli.StringFlag{Name: "status", Usage: "the status, in the tracker's own word"},
 					&cli.StringFlag{Name: "priority", Usage: "one of " + strings.Join(trackerdriver.Priorities, ", ")},
 					&cli.StringSliceFlag{Name: "label", Usage: "a label; repeat for several"},
+					&cli.StringFlag{
+						Name:  "kind",
+						Usage: "feature, bug, refactor or spike: adds the kind's labels (tracker.kinds, else bug, refactor, spike)",
+					},
 					&cli.StringFlag{Name: "parent", Usage: "the task id to link it under as a subtask"},
 					&cli.StringSliceFlag{
 						Name:  "set",
@@ -174,6 +179,10 @@ func Command() *cli.Command {
 					},
 					&cli.StringFlag{Name: "priority", Usage: "one of " + strings.Join(trackerdriver.Priorities, ", ")},
 					&cli.StringSliceFlag{Name: "label", Usage: "a label to add; repeat for several"},
+					&cli.StringFlag{
+						Name:  "kind",
+						Usage: "feature, bug, refactor or spike: adds the kind's labels (tracker.kinds, else bug, refactor, spike)",
+					},
 					&cli.StringFlag{Name: "assignee", Usage: "who holds the task, in the tracker's own name for them"},
 					&cli.StringFlag{
 						Name:  "parent",

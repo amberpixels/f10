@@ -140,7 +140,7 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
    When a `fix` changed code and the branch has an open PR or MR (`f10 pr view`), commit the fixes per `conventions/context.md` → Commits.
    Then push them to that branch, never forcing.
    Pushing is outward-facing, and the run's authorization covers it.
-   The trailers come from `f10 trace trailers --step resolve --round <n> --fixed <n> --skipped <n>`, joined to the commit with `&&` in one call.
+   Commit with `f10 commit --step resolve --round <n> --fixed <n> --skipped <n> -m "<subject>"`, which adds the trailers.
    `--round` is this file's round.
    `--fixed` and `--skipped` count the verdicts in the file at the time of the commit, and an open `ask` counts in neither.
    In round two the counts cover both files, as point 10's comment does.

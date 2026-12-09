@@ -238,8 +238,8 @@ func Build(ctx context.Context, env Env) string {
 
 	sections = append(sections, project)
 
-	if env.Skill == "plan" && !a.freeText() {
-		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", "plan", "running")
+	if status := planOpens(env, a, ids); status != "" {
+		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", "plan", status)
 	}
 
 	b.WriteString("preamble: the project load follows; do not run it again.\n\n")
@@ -390,6 +390,25 @@ func CarriedSteps(root, skill string) []string {
 	}
 
 	return edition.CarriedSteps(text)
+}
+
+// planOpens is the status the plan phase opens with, so no step types it:
+// running for a plan given a task, and for a ship whose task has no plan
+// file; prior for a ship that reuses one. A description captures first,
+// and the hook opens plan once the task exists.
+func planOpens(env Env, a Args, ids []string) string {
+	switch {
+	case env.Skill == "plan" && !a.freeText():
+		return "running"
+	case env.Skill != "ship" || len(ids) == 0:
+		return ""
+	}
+
+	if env.Storage.PlanLive(members(a, ids)[0]) {
+		return "prior"
+	}
+
+	return "running"
 }
 
 // failure is the failure block. It also marks the run's phase failed, so a

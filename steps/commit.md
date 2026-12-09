@@ -12,7 +12,7 @@ It is the local alternative to `steps/push.md` and `steps/pr.md`, so a push or a
 2. **Commit** as `conventions/context.md` → Commits says, with `--step implement`.
    A task named in a commit message carries its title, as `conventions/context.md` → Task references says.
 3. **Report** as `conventions/report.md` says.
-   The facts block holds a `branch` row and a `commit` row with the sha of each commit.
+   The facts block is `f10 task report <id> --branch --commit <sha>`, with one `--commit` per commit.
    One line under it says what changed.
 
 **On failure:** a commit hook rejects the change, or the tree will not commit.

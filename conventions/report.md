@@ -15,9 +15,9 @@ url:   ↗ https://github.com/amberpixels/f10/issues/2
 plan:    /work/app/.f10/plans/GH-2.md
 ```
 
-- The **label**, left-aligned and padded to the widest label in *this* block, **colon included**.
-- **Two spaces**, then one **marker cell**: `↗` for a url, blank otherwise.
-- **One space**, then the **value**.
+Print it with `f10 task report <id>`, verbatim, adding a flag for each artifact the step produced, such as `--plan <path>`, `--branch`, `--commit <sha>` or `--pr <url>` (`f10 task report --help` lists them).
+The command aligns the labels, orders the rows, makes paths absolute, marks urls and drops an empty flag.
+A row no flag covers goes after the block's rows in the same shape: the label with its colon, padded to the block's widest label, then a marker cell (`↗` for a url, blank otherwise), then the value.
 
 Nothing parses the block.
 If a value would break the highlighting, print it untagged.
@@ -81,17 +81,20 @@ A stop the steps call for (a `blocked` ask, a failure) still stops the chain.
 
 ## The badge
 
-The badge is the run state: where a run is, per phase (capture, plan, ship), written by these calls:
+The badge is the run state: where a run is, per phase (capture, plan, ship).
+f10 writes most of it itself, because a hook sees each skill start and end, each task created or read, and each plan file written.
+That covers opening a phase, closing capture and plan, and recording the task and its url.
+A step calls the badge only for what f10 cannot see, such as a stop, a leaf or a task a project adapter read:
 
 ```
-f10-state.sh set <capture|plan|ship> <running|done|failed|partial|prior|blocked> [<leaf>]
+f10-state.sh set <capture|plan|ship> <running|done|failed|partial|prior|skipped|blocked> [<leaf>]
 f10-state.sh task <id> [<url>]
 f10-state.sh note <reason> [<next>]
 f10-state.sh pipeline <step>...
 ```
 
 `bin/` is on the Bash tool's `PATH`, so the bare name is the command.
-Each step's `Badge:` line says what it reports, and a step without one opens no phase.
+Each step's `Badge:` line says what it reports, and a step without one reports nothing.
 Inside a pipeline, `/f10:ship` declares every step with `pipeline` and passes the current one as `<leaf>`.
 
 - `prior`: the work exists from an earlier run, such as a reused plan.

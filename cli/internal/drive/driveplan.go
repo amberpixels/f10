@@ -13,6 +13,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/driveplan"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -30,6 +31,9 @@ type PlanInput struct {
 	DefaultParallel int
 	Joins           bool   // the run's flow finishes, so an entry may wait on several bases
 	Main            string // the main checkout, where a task's branch is looked up
+	// KindOf reads a task's kind from its labels, the project's tracker.kinds
+	// included; nil reads the built-in labels only
+	KindOf func(labels []string) string
 }
 
 // PlanResult is a proposal.
@@ -77,13 +81,6 @@ func (l *IDList) UnmarshalJSON(data []byte) error {
 	*l = many
 
 	return nil
-}
-
-// Labels that name a kind, as fetch reads them.
-var kindLabels = map[string]string{
-	"bug": driveplan.KindBug, "defect": driveplan.KindBug, "regression": driveplan.KindBug,
-	"refactor": driveplan.KindRefactor, "tech-debt": driveplan.KindRefactor,
-	"spike": driveplan.KindSpike, "research": driveplan.KindSpike, "investigation": driveplan.KindSpike,
 }
 
 // riskyLabels mark a task that never bundles.
@@ -300,7 +297,7 @@ func (in PlanInput) candidates(ctx context.Context, a drivectl.DriveArgs) ([]dri
 
 			out = append(out, driveplan.Task{
 				ID: row.ID, Title: row.Title, Base: row.After, Profile: profile,
-				Kind: labelKind(row.Labels), Risky: labelRisky(row.Labels),
+				Kind: in.labelKind(row.Labels), Risky: labelRisky(row.Labels),
 			})
 		}
 
@@ -339,7 +336,7 @@ func (in PlanInput) single(ctx context.Context, r ref.Ref, profile string) (driv
 
 	return driveplan.Task{
 		ID: r.ID, Base: hostops.AfterIn(info.Body), Profile: profile,
-		Kind: labelKind(info.Labels), Risky: labelRisky(info.Labels),
+		Kind: in.labelKind(info.Labels), Risky: labelRisky(info.Labels),
 	}, info.Closed, nil
 }
 
@@ -469,11 +466,16 @@ func planHeader(root storage.Root, id string) (string, []string, bool) {
 	return kind, areas, small
 }
 
-func labelKind(labels []string) string {
-	for _, l := range labels {
-		if kind, ok := kindLabels[strings.ToLower(l)]; ok {
-			return kind
-		}
+// labelKind is the kind a task's labels name; a feature label names none,
+// since a task with no kind already plans as a feature.
+func (in PlanInput) labelKind(labels []string) string {
+	kindOf := in.KindOf
+	if kindOf == nil {
+		kindOf = facts.BuiltinKindOf
+	}
+
+	if kind := kindOf(labels); kind != "feature" {
+		return kind
 	}
 
 	return ""

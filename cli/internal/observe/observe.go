@@ -53,6 +53,13 @@ type IssueCreated struct {
 	ID   string `json:"id,omitempty"`
 }
 
+// TaskRead is `f10 task read` printing a task, seen by its `# <id>:` line.
+type TaskRead struct {
+	Meta
+
+	ID string `json:"id"`
+}
+
 // PRCreated is a PR or MR opened with `gh pr create` or `glab mr create`.
 type PRCreated struct {
 	Meta
@@ -133,6 +140,7 @@ type VerdictWritten struct {
 
 func (*IssueCreated) Kind() string    { return "issue_created" }
 func (*PRCreated) Kind() string       { return "pr_created" }
+func (*TaskRead) Kind() string        { return "task_read" }
 func (*Committed) Kind() string       { return "committed" }
 func (*Pushed) Kind() string          { return "pushed" }
 func (*StepStarted) Kind() string     { return "step_started" }
