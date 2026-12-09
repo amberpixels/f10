@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"connectrpc.com/connect"
@@ -11,6 +12,9 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/apiclient"
+	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/layout"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/render"
 )
 
@@ -91,6 +95,13 @@ func runTaskCreate(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	apiclient.Print(cmd.Writer, cmd.ErrWriter, res.Msg.GetPrinted())
+
+	root := ""
+	if cwd, err := os.Getwd(); err == nil {
+		root = layout.Locate(ctx, cwd).StorageRoot.Path()
+	}
+
+	nextaction.Print(cmd.ErrWriter, edition.Process(), "task create", res.Msg.GetTask().GetId(), root)
 
 	return nil
 }

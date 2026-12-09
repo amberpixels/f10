@@ -66,6 +66,12 @@ A step never names the skill that runs it, except where its behavior differs by 
   It defers to one by a `steps/X.md` mention followed by `point` or `points`, or after `as `.
   Other forms, such as `steps/X.md` → Section, go unchecked, and so do mentions inside the conventions and modes.
 
+## Mechanics live in the workbook
+
+A step's mechanics, the commands with their flags and their order, are also a procedure in `cli/internal/workbook`, which `f10 workbook <step>` prints filled in for the repo (`docs/cli.md` → Workbook).
+Each procedure action marks the step sentence it produces by a quote, and a test fails when that sentence changes, so a step edit that touches a command updates its procedure in the same change.
+A new step a skill includes needs a procedure, or the workbook's coverage test fails.
+
 ## Where a line belongs
 
 Ask: if a second skill ran this step, would the line still hold?

@@ -24,7 +24,7 @@ var groupOf = map[string]string{
 	"stats": command.Workflow, "atlas": command.Workflow, "audit": command.Workflow,
 
 	// each prints part of the procedure a run follows
-	"flow": command.Workbook, "agents": command.Workbook, "preamble": command.Workbook,
+	"workbook": command.Workbook, "flow": command.Workbook, "agents": command.Workbook, "preamble": command.Workbook,
 
 	"edition": command.Workshop, "lab": command.Workshop,
 

@@ -545,7 +545,9 @@ func (s HostSource) Update(ctx context.Context, _ io.Writer, r ref.Ref, p hostop
 func (s HostSource) Relink(ctx context.Context, _ io.Writer, r ref.Ref, parent, unwritten string) error {
 	err := s.h.Relink(ctx, parent, r.Number)
 	if errors.Is(err, forge.ErrNoIssueParent) {
-		return ui.Exit(ui.ExitDeclined, "%v; %s", err, unwritten)
+		return ui.Refuse(ui.ExitDeclined,
+			"link the subtask through the tracker's own parent adapter, or list it in the parent's body",
+			"%v; %s", err, unwritten)
 	}
 
 	return err
@@ -661,14 +663,20 @@ func (s RefusedSource) RefuseWrite(verb, unwritten string) error {
 		return fmt.Errorf("%w; %s", s.noCLI, unwritten)
 	}
 
-	return ui.Exit(ui.ExitDeclined, "%s; %s", s.why(verb), unwritten)
+	return ui.Refuse(
+		ui.ExitDeclined,
+		"write it through the tracker's own adapter (project.md, Tracker)",
+		"%s; %s",
+		s.why(verb),
+		unwritten,
+	)
 }
 
 // RefuseCreate is exit 3 in every case, so capture creates the task through
 // its own adapter.
 func (s RefusedSource) RefuseCreate() error {
-	return ui.Exit(ui.ExitDeclined, "%s; create it through the project's Create adapter (project.md, Tracker)",
-		s.why(trackerdriver.VerbCreate))
+	return ui.Refuse(ui.ExitDeclined, "create it through the project's Create adapter (project.md, Tracker)",
+		"%s", s.why(trackerdriver.VerbCreate))
 }
 
 // why is the refusal's one sentence for verb.

@@ -4,7 +4,6 @@ package review
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -162,7 +161,11 @@ func AwaitReview(
 	budget, every time.Duration,
 ) (reviews.RemoteReview, error) {
 	if every <= 0 {
-		return reviews.RemoteReview{}, errors.New("--every must be positive")
+		return reviews.RemoteReview{}, ui.Refuse(
+			ui.ExitUsage,
+			"pass --every as a positive duration, such as 30s",
+			"--every must be positive",
+		)
 	}
 
 	deadline := time.Now().Add(budget)

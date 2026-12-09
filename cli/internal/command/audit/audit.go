@@ -77,7 +77,8 @@ type Task struct {
 
 func runMap(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() != 1 {
-		return ui.Exit(ui.ExitUsage, "audit map: name one <range>, or all")
+		return ui.Refuse(ui.ExitUsage, "pass a range such as <tag>..HEAD, or all",
+			"audit map: name one <range>, or all")
 	}
 
 	t, err := target.For(ctx, cmd)

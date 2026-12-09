@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"slices"
 
@@ -11,6 +10,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/command"
 	editioncmd "github.com/amberpixels/f10/cli/internal/command/edition"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // coreCommands run under every edition, because the plugin's own scripts and
@@ -60,7 +60,8 @@ func refuse(c *cli.Command, path string, e edition.Edition) {
 }
 
 func notInEdition(path string, e edition.Edition) error {
-	return fmt.Errorf("%s is not part of the %s edition", path, e.Name())
+	return ui.Refuse(ui.ExitUsage, "run `"+e.CLI()+" help` for the commands this edition keeps",
+		"%s is not part of the %s edition", path, e.Name())
 }
 
 // editionCommand is the edition noun, given what the build needs from the

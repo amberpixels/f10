@@ -9,6 +9,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
@@ -36,7 +37,8 @@ func NextLine(ctx context.Context, t *target.Target, token string, pr int) strin
 // daemon that cannot see the records would let the line promise a finish
 // nobody runs. The promise needs a running batch with the task's row open.
 func nextLine(root, token string, names []string, pr int) string {
-	finish := edition.Process().Skill("finish") + " " + token
+	e := edition.Process()
+	finish := nextaction.Land.For(e, token)
 
 	l, ok := drivestore.Live{}, false
 	for _, id := range names {
@@ -52,10 +54,9 @@ func nextLine(root, token string, names []string, pr int) string {
 
 	if !l.Running {
 		return fmt.Sprintf(
-			"Next: batch %d is stopped, so nothing finishes this task until it runs again: run %s resume %s, or %s to land it now.",
+			"Next: batch %d is stopped, so nothing finishes this task until it runs again: run %s, or %s to land it now.",
 			l.Number,
-			edition.CLI(),
-			cmp.Or(l.Name(root), l.Lead()),
+			nextaction.Resume.For(e, cmp.Or(l.Name(root), l.Lead())),
 			finish,
 		)
 	}

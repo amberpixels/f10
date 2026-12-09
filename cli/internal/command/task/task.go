@@ -4,7 +4,6 @@ package task
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -281,7 +280,7 @@ func WriteTaskList(ctx context.Context, t *target.Target, w, warn io.Writer) err
 func runTaskSearch(ctx context.Context, cmd *cli.Command) error {
 	query := strings.TrimSpace(strings.Join(cmd.Args().Slice(), " "))
 	if query == "" {
-		return errors.New("search needs a query")
+		return ui.Refuse(ui.ExitUsage, "pass the words to search for", "search needs a query")
 	}
 
 	t, err := target.For(ctx, cmd)

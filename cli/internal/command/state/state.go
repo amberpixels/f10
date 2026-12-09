@@ -161,7 +161,12 @@ func writeState(ctx context.Context, cmd *cli.Command, kind string, apply func(r
 	}
 
 	if ue, ok := errors.AsType[*state.UsageError](applyErr); ok {
-		return cli.Exit("f10-state: "+ue.Error(), ui.ExitUsage)
+		return ui.Refuse(
+			ui.ExitUsage,
+			"the usage is in the header of the plugin's bin/f10-state.sh",
+			"state: %s",
+			ue.Error(),
+		)
 	}
 
 	if err := cmp.Or(applyErr, err); err != nil {

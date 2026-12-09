@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/start"
@@ -184,7 +185,12 @@ func catchupHalt(r *DriveRun, reason string) driveResult {
 	halt := halted(r.Task.Ref.ID, "catchup", reason)
 	halt.Lines = append(
 		halt.Lines,
-		"next: settle it with "+edition.SkillPrefix()+"catchup in "+r.O.Path+", then run "+edition.CLI()+" resume "+r.Task.Ref.ID,
+		"next: settle it with "+nextaction.Catchup(
+			edition.Process(),
+		)+" in "+r.O.Path+", then run "+nextaction.Resume.For(
+			edition.Process(),
+			r.Task.Ref.ID,
+		),
 	)
 
 	return halt
@@ -435,7 +441,12 @@ func (in *DriveInput) conflictAttempt(
 	if res, ok := endOf(err); ok {
 		res.Lines = append(
 			res.Lines,
-			"next: settle it with "+edition.SkillPrefix()+"catchup in "+r.O.Path+", then run "+edition.CLI()+" resume "+r.Task.Ref.ID,
+			"next: settle it with "+nextaction.Catchup(
+				edition.Process(),
+			)+" in "+r.O.Path+", then run "+nextaction.Resume.For(
+				edition.Process(),
+				r.Task.Ref.ID,
+			),
 		)
 
 		return endWith(res)
@@ -486,13 +497,13 @@ func pushHalted(id, skill string, err error) driveResult {
 
 	switch {
 	case !errors.As(err, &moved):
-		res.Lines = append(res.Lines, "next: run "+edition.CLI()+" resume "+id)
+		res.Lines = append(res.Lines, "next: run "+nextaction.Resume.For(edition.Process(), id))
 	case moved.Unseen:
 		res.Lines = append(res.Lines, "next: check origin/"+moved.Branch+" holds nothing "+moved.Path+
-			" lacks, push it with --force-with-lease yourself, then run "+edition.CLI()+" resume "+id)
+			" lacks, push it with --force-with-lease yourself, then run "+nextaction.Resume.For(edition.Process(), id))
 	default:
 		res.Lines = append(res.Lines, "next: bring origin/"+moved.Branch+" into "+moved.Path+
-			", then "+edition.SkillPrefix()+"catchup there, then run "+edition.CLI()+" resume "+id)
+			", then "+nextaction.Catchup(edition.Process())+" there, then run "+nextaction.Resume.For(edition.Process(), id))
 	}
 
 	return res

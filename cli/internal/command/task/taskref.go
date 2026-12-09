@@ -2,7 +2,6 @@ package task
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -13,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/statusview"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // Text that leaves the machine names another task by its title and url.
@@ -25,7 +25,7 @@ func MdLink(id, title, url string) string { return taskwrite.MdLink(id, title, u
 func runTaskRef(ctx context.Context, cmd *cli.Command) error {
 	tokens := cmd.Args().Slice()
 	if len(tokens) == 0 {
-		return errors.New("ref needs a task id")
+		return ui.Refuse(ui.ExitUsage, "pass one or more task ids", "ref needs a task id")
 	}
 
 	t, err := target.For(ctx, cmd)

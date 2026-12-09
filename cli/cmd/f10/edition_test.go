@@ -98,6 +98,12 @@ func TestNoEditionNameLiterals(t *testing.T) {
 			}
 
 			ast.Inspect(f, func(n ast.Node) bool {
+				// a workbook anchor quotes the source prose verbatim, so it
+				// matches the text it marks, never what an agent reads
+				if anchorCall(rel, n) {
+					return false
+				}
+
 				bl, ok := n.(*ast.BasicLit)
 				if !ok || bl.Kind != token.STRING {
 					return true
@@ -124,6 +130,18 @@ func TestNoEditionNameLiterals(t *testing.T) {
 	for _, f := range found {
 		t.Errorf("f10's name written into a skill or command, not taken from internal/edition: %s", f)
 	}
+}
+
+// anchorCall is a workbook at(file, quotes...) call.
+func anchorCall(rel string, n ast.Node) bool {
+	call, ok := n.(*ast.CallExpr)
+	if !ok || !strings.HasPrefix(rel, "internal/workbook/") {
+		return false
+	}
+
+	id, ok := call.Fun.(*ast.Ident)
+
+	return ok && id.Name == "at"
 }
 
 // Under another edition the tree names its CLI in help: the root and the

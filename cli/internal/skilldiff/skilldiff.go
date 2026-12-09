@@ -355,6 +355,9 @@ type Row struct {
 	// cap, from edition.SkillSize and edition.SkillCap. A brief has neither.
 	Built int `json:"built_words,omitempty"`
 	Cap   int `json:"cap,omitempty"`
+	// Workbook is the built side's words a workbook procedure produces,
+	// which a skill can drop for a pointer to the workbook.
+	Workbook int `json:"workbook_words,omitempty"`
 }
 
 // Failing reports a row a release check stops on: a source file the build
@@ -432,6 +435,10 @@ func Render(rows []Row) string {
 			if len(l.names) > 0 {
 				fmt.Fprintf(&b, "      %-9s %s\n", l.label+":", strings.Join(l.names, ", "))
 			}
+		}
+
+		if r.Workbook > 0 {
+			fmt.Fprintf(&b, "      %-9s %d of %d words\n", "workbook:", r.Workbook, r.NewWords)
 		}
 	}
 

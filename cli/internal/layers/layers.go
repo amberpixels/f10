@@ -99,6 +99,7 @@ var Table = []Rule{
 	{Prefix: "internal/command/stats", Rank: 3},
 	{Prefix: "internal/command/history", Rank: 3},
 	{Prefix: "internal/command/lab", Rank: 3},
+	{Prefix: "internal/command/workbook", Rank: 3},
 	{Prefix: "internal/command/explain", Rank: 3},
 	{Prefix: "internal/command/audit", Rank: 3},
 	{Prefix: "internal/command/atlas", Rank: 3},

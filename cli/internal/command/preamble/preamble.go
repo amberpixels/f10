@@ -20,6 +20,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/preamble"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // Command is the preamble verb.
@@ -40,7 +41,7 @@ func Command() *cli.Command {
 func run(ctx context.Context, cmd *cli.Command) error {
 	skill := strings.TrimPrefix(cmd.Args().First(), "f10:")
 	if skill == "" {
-		return errors.New("preamble needs the skill's name")
+		return ui.Refuse(ui.ExitUsage, "pass the skill's name, such as plan", "preamble needs the skill's name")
 	}
 
 	self, err := os.Executable()
@@ -55,7 +56,11 @@ func run(ctx context.Context, cmd *cli.Command) error {
 
 	root := cmp.Or(cmd.String("root"), os.Getenv("F10_PLUGIN_ROOT"), os.Getenv("CLAUDE_PLUGIN_ROOT"))
 	if root == "" {
-		return errors.New("preamble needs the plugin root: --root, F10_PLUGIN_ROOT or CLAUDE_PLUGIN_ROOT")
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass --root, or set F10_PLUGIN_ROOT or CLAUDE_PLUGIN_ROOT",
+			"preamble needs the plugin root",
+		)
 	}
 
 	now := time.Now()

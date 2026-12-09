@@ -45,7 +45,11 @@ func Command() *cli.Command {
 
 func runLab(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() != 1 {
-		return ui.Exit(ui.ExitUsage, "lab: name one <run or set folder | task-id | PR>")
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass one run or set folder, a task id or a PR",
+			"lab: name one <run or set folder | task-id | PR>",
+		)
 	}
 
 	src, err := sourceFor(ctx, cmd, cmd.Args().First())

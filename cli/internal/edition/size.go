@@ -21,8 +21,10 @@ const MaxSkillWords = 20000
 // FT-756 (Run ship one flow entry at a time) removes them. The allowance sits
 // just above ship's size on purpose, so ship cannot grow. Text added to
 // anything it inlines is paid for by a cut, or by raising this in review.
+// It was raised once, for the `f10 workbook` line in the command reference,
+// the command FT-755 and FT-756 move the skills onto.
 var skillAllowance = map[string]int{
-	"ship": 43500,
+	"ship": 43525,
 }
 
 // SkillCap is the most words a skill's built SKILL.md may hold.

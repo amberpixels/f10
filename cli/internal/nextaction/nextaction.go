@@ -1,0 +1,113 @@
+// Package nextaction is the one table of next commands: what the board, a
+// driven report, a drive line or a command's own output names as the thing
+// to run next, written under the edition.
+package nextaction
+
+import (
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/state"
+)
+
+// A Command is a format with one %s for the task id, as a CLI or a skill
+// command under the edition.
+type Command func(edition.Edition) string
+
+// CLI is a binary command: "finish %s" becomes `f10 finish <id>`.
+func CLI(format string) Command {
+	return func(e edition.Edition) string { return e.CLI() + " " + format }
+}
+
+// Skill is a skill command: "plan %s" becomes `/f10:plan <id>`.
+func Skill(format string) Command {
+	return func(e edition.Edition) string { return e.SkillPrefix() + format }
+}
+
+// For is the command for a task under the edition; a command that takes no
+// id (Catchup) ignores it.
+func (c Command) For(e edition.Edition, id string) string {
+	f := c(e)
+	if !strings.Contains(f, "%s") {
+		return f
+	}
+
+	return fmt.Sprintf(f, id)
+}
+
+// The commands the table names.
+var (
+	Finish  = CLI("finish %s")
+	Land    = Skill("finish %s") // the finish skill, which asks before it merges
+	Start   = CLI("start %s")
+	Resume  = CLI("resume %s")
+	Status  = Skill("status %s")
+	Ship    = Skill("ship %s")
+	Plan    = Skill("plan %s")
+	Review  = Skill("review %s")
+	Resolve = Skill("resolve %s")
+	CI      = Skill("resolve %s ci")
+	Catchup = Skill("catchup") // run in the task's worktree, so it takes no id
+)
+
+// after is what a command's success leads to outside a run: the command
+// path to the next command for the task it acted on.
+var after = map[string]Command{
+	"task create": Plan,
+	"pr create":   Review,
+}
+
+// Paths are the command paths the table holds, for the test that keeps
+// each in the command tree.
+func Paths() []string {
+	out := make([]string, 0, len(after))
+	for p := range after {
+		out = append(out, p)
+	}
+
+	return out
+}
+
+// After is the next line for a command's success on a task, and false when
+// there is none or a run decides what comes next (Held).
+func After(e edition.Edition, path, id string, held bool) (string, bool) {
+	c, ok := after[path]
+	if !ok || strings.TrimSpace(id) == "" || held {
+		return "", false
+	}
+
+	return "next: " + c.For(e, id), true
+}
+
+// Held reports a task whose next action a run owns: this session's run has
+// a plan or ship phase under way, or a batch holds the task. A static line
+// there would name a skill the flow may not run next.
+func Held(dir, session, storageRoot, id string) bool {
+	if session != "" {
+		if r, ok := state.LoadOrFresh(dir, session); ok && (underWay(r.Plan) || underWay(r.Ship)) {
+			return true
+		}
+	}
+
+	if storageRoot == "" {
+		return false
+	}
+
+	_, ok := drivestore.Holding(storageRoot, id)
+
+	return ok
+}
+
+func underWay(status string) bool { return status == "running" || status == "blocked" }
+
+// Print writes the command's next line to w, the command's stderr, so the
+// value on stdout stays the only thing a caller parses.
+func Print(w io.Writer, e edition.Edition, path, id, storageRoot string) {
+	held := Held(state.DirOf(e), state.Session(), storageRoot, id)
+	if line, ok := After(e, path, id, held); ok {
+		fmt.Fprintln(w, line)
+	}
+}

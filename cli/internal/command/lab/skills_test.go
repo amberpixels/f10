@@ -11,6 +11,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/lab"
+	"github.com/amberpixels/f10/cli/internal/skilldiff"
 )
 
 const preambleBang = "!`\"${CLAUDE_PLUGIN_ROOT}/bin/f10\" preamble --root \"${CLAUDE_PLUGIN_ROOT}\" plan`\n"
@@ -268,5 +269,46 @@ func TestCollectBuiltRelease(t *testing.T) {
 		if !slices.Equal(r.OnlyOld, want[r.Skill]) || len(r.Changed) != 0 || len(r.OnlyNew) != 0 {
 			t.Errorf("%s = %+v, want only old %v", r.Skill, r, want[r.Skill])
 		}
+	}
+}
+
+// The built side carries the passages the workbook produces, and the row
+// counts their words.
+func TestCollectMarksWorkbookProse(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	oldRoot, newRoot := filepath.Join(dir, "old"), filepath.Join(dir, "new")
+
+	writeTree(t, oldRoot, map[string]string{"skills/judge/SKILL.md": "# judge\n"})
+	writeTree(t, newRoot, map[string]string{
+		"skills/judge/SKILL.md": "# judge\n" + edition.LabelLine("steps/judge.md") +
+			"1. **Gather.**\n   Run the history call.\n   It names files.\n2. **Think.**\n",
+	})
+
+	tmp := t.TempDir()
+	c := collector{run: (&fakeRun{envs: map[string][]string{}}).run, cwd: dir, tmp: tmp, anchors: []skilldiff.Anchor{
+		{File: "steps/judge.md", Quote: "Run the history call.", By: []string{"step judge"}},
+	}}
+
+	rows, err := c.collect(t.Context(), sides{
+		oldRoot: oldRoot, oldBin: filepath.Join(oldRoot, "bin", "f10"),
+		newRoot: newRoot, newBin: filepath.Join(newRoot, "bin", "f10"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if rows[0].Workbook != 4 {
+		t.Errorf("workbook words = %d, want the 4 of the quoted line", rows[0].Workbook)
+	}
+
+	if !strings.Contains(skilldiff.Render(rows), "workbook: 4 of") {
+		t.Errorf("print lacks the workbook column:\n%s", skilldiff.Render(rows))
+	}
+
+	body, err := os.ReadFile(filepath.Join(tmp, skillsRun, lab.AfterDir, "judge", skilldiff.CoveredFile))
+	if err != nil || !strings.Contains(string(body), "steps/judge.md:2-2 - step judge") {
+		t.Errorf("workbook.md = %q, %v", body, err)
 	}
 }

@@ -66,7 +66,7 @@ func Command() *cli.Command {
 
 func draftArg(cmd *cli.Command) (string, error) {
 	if cmd.Args().Len() != 1 {
-		return "", ui.Exit(ui.ExitUsage, "explain %s: name one <draft>", cmd.Name)
+		return "", ui.Refuse(ui.ExitUsage, "pass one draft path", "explain %s: name one <draft>", cmd.Name)
 	}
 
 	draft, err := filepath.Abs(cmd.Args().First())
@@ -75,11 +75,23 @@ func draftArg(cmd *cli.Command) (string, error) {
 	}
 
 	if _, err := explain.KeyOf(draft); err != nil {
-		return "", ui.Exit(ui.ExitUsage, "explain %s: %v", cmd.Name, err)
+		return "", ui.Refuse(
+			ui.ExitUsage,
+			"pass the path of a draft under the storage root's explains/",
+			"explain %s: %v",
+			cmd.Name,
+			err,
+		)
 	}
 
 	if _, err := os.Stat(draft); err != nil {
-		return "", ui.Exit(ui.ExitUsage, "explain %s: %v", cmd.Name, err)
+		return "", ui.Refuse(
+			ui.ExitUsage,
+			"pass the path of a draft under the storage root's explains/",
+			"explain %s: %v",
+			cmd.Name,
+			err,
+		)
 	}
 
 	return draft, nil
@@ -114,7 +126,12 @@ func runOpen(ctx context.Context, cmd *cli.Command) error {
 
 	panes, ok := host.(agentctl.SidePanes)
 	if !ok {
-		return ui.Exit(ui.ExitDeclined, "explain open: %s has no side panes", host.Name())
+		return ui.Refuse(
+			ui.ExitDeclined,
+			"read the draft in chat instead",
+			"explain open: %s has no side panes",
+			host.Name(),
+		)
 	}
 
 	// with no pane of its own to split, the reader opens as the manifest's popup
@@ -124,7 +141,7 @@ func runOpen(ctx context.Context, cmd *cli.Command) error {
 		Plugin: Plugin, Entrypoint: Entrypoint, Target: target, Env: env,
 	}, width())
 	if err != nil {
-		return ui.Exit(ui.ExitDeclined, "explain open: %v", err)
+		return ui.Refuse(ui.ExitDeclined, "read the draft in chat instead", "explain open: %v", err)
 	}
 
 	fmt.Fprintln(cmd.Writer, "reading beside the chat: Enter next, a question asks, q closes")

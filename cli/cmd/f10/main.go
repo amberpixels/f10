@@ -49,7 +49,9 @@ import (
 	statuscmd "github.com/amberpixels/f10/cli/internal/command/status"
 	taskcmd "github.com/amberpixels/f10/cli/internal/command/task"
 	tracecmd "github.com/amberpixels/f10/cli/internal/command/trace"
+	workbookcmd "github.com/amberpixels/f10/cli/internal/command/workbook"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // the control-plane commands serve the API in process where no daemon runs,
@@ -105,8 +107,24 @@ func newApp() *cli.Command {
 	root := buildApp()
 	cutCommands(root, edition.Process(), edition.Process().CutCommands())
 	setRootTemplate(root)
+	refuseUsage(root)
 
 	return root
+}
+
+// refuseUsage makes a flag or argument urfave cannot parse a refusal that
+// names its fix, on every command that has no handler of its own: urfave
+// runs only the failing command's handler, never its parent's.
+func refuseUsage(c *cli.Command) {
+	if c.OnUsageError == nil {
+		c.OnUsageError = func(_ context.Context, cmd *cli.Command, err error, _ bool) error {
+			return ui.Refuse(ui.ExitUsage, "run `"+cmd.FullName()+" --help` for its flags and arguments", "%v", err)
+		}
+	}
+
+	for _, sub := range c.Commands {
+		refuseUsage(sub)
+	}
 }
 
 // buildApp is the whole tree, nothing cut, each top-level command in its group.
@@ -173,6 +191,7 @@ func buildApp() *cli.Command {
 			explaincmd.Command(),
 			auditcmd.Command(),
 			lorecmd.Command(),
+			workbookcmd.Command(),
 			editionCommand(),
 			preamblecmd.Command(),
 			helpCommand(),

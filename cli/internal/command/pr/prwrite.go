@@ -12,9 +12,11 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/reviews"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -119,7 +121,7 @@ func RequireOpen(p forge.PR) error {
 func runPREdit(ctx context.Context, cmd *cli.Command) error {
 	title, file := cmd.String("title"), cmd.String("body-file")
 	if title == "" && file == "" {
-		return errors.New("pr edit needs --title, --body-file, or both")
+		return ui.Refuse(ui.ExitUsage, "pass --title, --body-file, or both", "pr edit needs something to change")
 	}
 
 	var body string
@@ -252,9 +254,15 @@ func runPRCreate(ctx context.Context, cmd *cli.Command) error {
 		}
 	}
 
-	_, err = fmt.Fprintln(cmd.Writer, url)
+	if _, err := fmt.Fprintln(cmd.Writer, url); err != nil {
+		return err
+	}
 
-	return err
+	if s.Task != nil {
+		nextaction.Print(cmd.ErrWriter, edition.Process(), "pr create", s.Task.ID, t.Layout.StorageRoot.Path())
+	}
+
+	return nil
 }
 
 func runPRComment(ctx context.Context, cmd *cli.Command) error {
