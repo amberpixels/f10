@@ -247,7 +247,11 @@ The rules check reads the rendered output instead, because that is what the mode
 A rule can survive in the source and still drop out of a rendered file.
 After the rewrite, run the build again.
 Then list every rendered file in `build-before` that carried a changed source file.
-Hand the rules subagent each one's diff against the new build, in place of the source pairs.
+Diff each one against the new build.
+A shared file, such as a convention, repeats the same hunk in every rendered file that includes it.
+So hand the rules subagent each distinct hunk once, in place of the source pairs.
+Each hunk names the source file it came from and every rendered file it appears in.
+All the rendered files a source file reaches go to the same subagent, and the word count that splits the subagents counts the hunks, not the source.
 A rule is `kept` only if it still appears in every rendered file that carried it before.
 So a rule moved into a file that some rendered file does not include is `lost` for that rendered file.
 
