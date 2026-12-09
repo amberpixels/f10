@@ -251,7 +251,8 @@ Diff each one against the new build.
 A shared file, such as a convention, repeats the same hunk in every rendered file that includes it.
 So hand the rules subagent each distinct hunk once, in place of the source pairs.
 Each hunk names the source file it came from and every rendered file it appears in.
-All the rendered files a source file reaches go to the same subagent, and the word count that splits the subagents counts the hunks, not the source.
+All the rendered files a source file reaches go to the same subagent.
+The word count that splits the work between subagents counts the hunks, not the source.
 A rule is `kept` only if it still appears in every rendered file that carried it before.
 So a rule moved into a file that some rendered file does not include is `lost` for that rendered file.
 
