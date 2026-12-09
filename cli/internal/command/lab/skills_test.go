@@ -1,0 +1,203 @@
+package lab
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/lab"
+)
+
+const preambleBang = "!`\"${CLAUDE_PLUGIN_ROOT}/bin/f10\" preamble --root \"${CLAUDE_PLUGIN_ROOT}\" plan`\n"
+
+func writeTree(t *testing.T, root string, files map[string]string) {
+	t.Helper()
+
+	for name, body := range files {
+		p := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// fakeRun answers the release's preamble with a long load spilled to a part
+// file, the build's with its facts alone, and records each call's env.
+type fakeRun struct {
+	mu   sync.Mutex
+	envs map[string][]string
+}
+
+func (f *fakeRun) run(_ context.Context, _ string, env []string, name string, args ...string) (string, int, error) {
+	f.mu.Lock()
+	f.envs[strings.Join(append([]string{filepath.Base(filepath.Dir(filepath.Dir(name)))}, args...), " ")] = env
+	f.mu.Unlock()
+
+	stateDir := ""
+
+	for _, kv := range env {
+		if v, ok := strings.CutPrefix(kv, "F10_STATE_DIR="); ok {
+			stateDir = v
+		}
+	}
+
+	switch {
+	case args[0] == "flow":
+		return "pace: medium\nplan\nimplement\npr\nreview:local\nfinish\n", 0, nil
+	case args[0] == "help":
+		return "f10 init - register\n", 0, nil
+	case strings.Contains(name, "/old/"):
+		part := filepath.Join(stateDir, "lab-skills.preamble.1.md")
+		if err := os.MkdirAll(stateDir, 0o750); err != nil {
+			return "", -1, err
+		}
+
+		load := "=== f10 conventions (static) ===\n--- voice ---\n# Voice\n=== end f10 conventions ===\n" +
+			"=== f10 command reference (f10 help --agent) ===\nf10 init - register\n" +
+			"=== f10 project @ /w ===\n--- step: fetch (generic) ---\n# Fetch\n--- step: plan (generic) ---\n# Plan\n" +
+			"layering: single\n=== end f10 project ===\n"
+		if err := os.WriteFile(part, []byte(load), 0o600); err != nil {
+			return "", -1, err
+		}
+
+		return "=== f10 preamble: /f10:plan ===\npreamble: the loaded text is in 1 files.\n- " + part +
+			"\n=== end f10 preamble ===\n", 0, nil
+	default:
+		return "=== f10 preamble: /f10:plan ===\n=== f10 project @ /w ===\nfacts\n=== end f10 project ===\n" +
+			"=== end f10 preamble ===\n", 0, nil
+	}
+}
+
+// The build dropped steps/fetch.md from plan's include list: plan's row
+// fails on it, the run folder holds it on the release's side only, and a
+// skill that runs no preamble, or a step loaded on demand, lines up.
+func TestCollectDroppedInclude(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	oldRoot, newRoot := filepath.Join(dir, "old"), filepath.Join(dir, "new")
+
+	writeTree(t, oldRoot, map[string]string{
+		"skills/plan/SKILL.md":   "# plan\n" + preambleBang + "Run `f10-load-project.sh debug` on a bug.\n",
+		"skills/status/SKILL.md": "# status\n!`f10 status --plain`\n",
+		"steps/debug.md":         "# Debug\n",
+		"steps/review.md":        "# Review\n",
+		"steps/resolve.md":       "# Resolve\n",
+		"steps/judge.md":         "# Judge\n",
+		"conventions/voice.md":   "# Voice\n",
+	})
+	writeTree(t, newRoot, map[string]string{
+		"skills/plan/SKILL.md": "# plan\n" + preambleBang + "Run `f10-load-project.sh debug` on a bug.\n" +
+			edition.LabelLine(
+				"conventions/voice.md",
+			) + "# Voice\n" + edition.LabelLine("commands") + "f10 init - register\n" +
+			edition.LabelLine("steps/plan.md") + "# Plan\n" + edition.OverlayPointer("plan") +
+			edition.LabelLine("steps/debug.md") + "# Debug\n" + edition.OverlayPointer("debug"),
+		"skills/status/SKILL.md": "# status\n!`f10 status --plain`\n",
+		"subagents/judge.md": "# brief\n" + edition.LabelLine(
+			"steps/judge.md",
+		) + "# Judge\n" + edition.LabelLine(
+			"commands",
+		) + "f10 init - register\n",
+	})
+
+	f := &fakeRun{envs: map[string][]string{}}
+	tmp := t.TempDir()
+	c := collector{run: f.run, cwd: dir, tmp: tmp}
+
+	rows, err := c.collect(t.Context(), sides{
+		oldRoot: oldRoot, oldBin: filepath.Join(oldRoot, "bin", "f10"),
+		newRoot: newRoot, newBin: filepath.Join(newRoot, "bin", "f10"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	byName := map[string]int{}
+	for i, r := range rows {
+		byName[r.Skill] = i
+	}
+
+	plan, status, brief := rows[byName["plan"]], rows[byName["status"]], rows[byName["subagents/judge"]]
+
+	switch {
+	case !slices.Equal(plan.OnlyOld, []string{"steps/fetch.md"}):
+		t.Errorf("plan only old = %v, want steps/fetch.md", plan.OnlyOld)
+	case len(plan.Changed) != 0 || len(plan.OnlyNew) != 0 || len(plan.Errors) != 0:
+		t.Errorf("plan = %+v, want only the dropped step", plan)
+	case !slices.Equal(plan.OnDemand, []string{"steps/debug.md"}):
+		t.Errorf("plan on demand = %v", plan.OnDemand)
+	case status.Failing() || len(status.Changed)+len(status.OnlyNew) != 0:
+		t.Errorf("status = %+v, want it to line up", status)
+	case brief.Failing() || !slices.Equal(brief.OnlyNew, []string{"brief.md"}):
+		t.Errorf("brief = %+v", brief)
+	}
+
+	if _, ok := f.envs["new preamble --root "+newRoot+" status"]; ok {
+		t.Error("a preamble ran for a skill that runs none")
+	}
+
+	// each preamble gets a state dir of its own, never the user's session
+	seen := map[string]bool{}
+
+	for call, env := range f.envs {
+		if !strings.Contains(call, "preamble") {
+			continue
+		}
+
+		for _, kv := range env {
+			if v, ok := strings.CutPrefix(kv, "F10_STATE_DIR="); ok {
+				if seen[v] || !strings.HasPrefix(v, tmp) {
+					t.Errorf("%s: state dir %s shared or outside the run", call, v)
+				}
+
+				seen[v] = true
+			}
+
+			if strings.HasPrefix(kv, "CLAUDE_CODE_SESSION_ID=") {
+				t.Errorf("%s: carried the user's session", call)
+			}
+		}
+	}
+
+	src, err := lab.OpenPath(filepath.Join(tmp, skillsRun))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	runs, _ := src.Runs(t.Context())
+	if len(runs) != 1 || !strings.Contains(runs[0].Note, "3 skills, 1 with") {
+		t.Fatalf("runs = %+v", runs)
+	}
+
+	run, _ := src.Open(t.Context(), runs[0].ID)
+	files, _ := run.Files(t.Context())
+
+	statuses := map[string]lab.Status{}
+	for _, f := range files {
+		statuses[f.Path] = f.Status
+	}
+
+	if statuses["plan/steps/fetch.md"] != lab.Deleted || statuses["plan/steps/plan.md"] != lab.Unchanged {
+		t.Errorf("statuses = %v", statuses)
+	}
+}
+
+func TestReleaseTag(t *testing.T) {
+	t.Parallel()
+
+	for v, want := range map[string]string{"0.77.0": "f10--v0.77.0", "v0.78.1": "f10--v0.78.1"} {
+		if got := releaseTag(v); got != want {
+			t.Errorf("releaseTag(%q) = %q, want %q", v, got, want)
+		}
+	}
+}

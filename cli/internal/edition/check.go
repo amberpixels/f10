@@ -23,6 +23,17 @@ var (
 	sectionRe  = regexp.MustCompile(`^=== (\S+) ===$`)
 )
 
+// SectionLabel is the included file a LabelLine names, false for any other
+// line. Readers of built text parse labels here, so the shape has one owner.
+func SectionLabel(line string) (string, bool) {
+	m := sectionRe.FindStringSubmatch(line)
+	if m == nil {
+		return "", false
+	}
+
+	return m[1], true
+}
+
 // Delegations returns the steps a line defers to: a `steps/X.md` mention
 // followed by "point" or "points", or preceded by "as ". A plain mention
 // ("the local alternative to steps/pr.md") is not one.
@@ -111,8 +122,8 @@ func checkFile(rel, text, out string, steps, briefs []string) []string {
 	for i, line := range strings.Split(text, "\n") {
 		where := fmt.Sprintf("%s:%d", rel, i+1)
 
-		if m := sectionRe.FindStringSubmatch(line); m != nil {
-			section = m[1]
+		if name, ok := SectionLabel(line); ok {
+			section = name
 
 			continue
 		}

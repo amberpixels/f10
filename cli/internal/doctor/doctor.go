@@ -126,6 +126,18 @@ func (in *install) id() string {
 	return in.Key
 }
 
+// InstallPath is the plugin's install directory and version, as readInstall
+// finds them for a checkout whose main root is mainRoot, or the reason
+// there is none.
+func InstallPath(claudeDir, mainRoot string) (string, string, string) {
+	in, why := readInstall(&Env{ClaudeDir: claudeDir, Layout: &layout.Layout{MainRoot: mainRoot}})
+	if in == nil {
+		return "", "", why
+	}
+
+	return in.InstallPath, in.Version, ""
+}
+
 // readInstall finds the plugin in installed_plugins.json, this checkout's
 // project-scope entry before the user-scope one; a nil install carries the
 // reason.

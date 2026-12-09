@@ -1,0 +1,51 @@
+=== f10 preamble: /f10:judge --driven ===
+preamble: everything below is loaded; do not run these loads again.
+=== f10 conventions (static) ===
+carries: context latency failure gaps report voice
+--- context ---
+# Convention · context - per-project instructions
+f10 is generic, and everything project-specific lives under `.f10/instructions/`, which every run loads first.
+--- latency ---
+# Convention · latency - what a run costs
+**A run's cost is its turns, not its commands.**
+--- failure ---
+# Convention · failure - a step cannot complete
+A verify command stays red, an adapter errors, a tracker does not answer.
+--- gaps ---
+# Convention · gaps - open decisions that need the user
+A **gap** is a fork the user decides, because it changes scope or is hard to reverse.
+--- report ---
+# Convention · report - a step succeeded
+What a step or skill prints when it **works**.
+--- voice ---
+# Convention · voice - how a run talks and how f10 writes
+The user watched the run, so what a run prints adds only what the screen did not show.
+=== end f10 conventions ===
+=== f10 command reference (f10 help --agent) ===
+f10 0.77.0 commands, one per line: <command> <args> [flags] - what it does
+f10 init - register this checkout: write .f10/instructions/project.md from what detection found
+=== f10 mode: driven ===
+# Mode · driven - a run prompted from another session
+A **driven** run is one that another session prompted, through `f10 start` or `f10 forward`.
+=== f10 project @ /work/app ===
+checkout root: /work/app
+steps requested: judge
+--- generic steps (plugin prose; the instructions below extend them, later wins) ---
+--- step: judge (generic) ---
+# Step · judge - a verdict on an idea, task, plan or PR
+Role: a **senior architect, thinking as the CTO**, with the burden of proof on the idea.
+layering: single layer - main/project.md -> main/<step>.md, later wins
+--- layer: main (/work/app-main/.f10/instructions) ---
+--- project.md ---
+---
+visibility: stealth
+absent: overlay: judge.md
+--- agent profiles (f10 agents; a step with a kind-scoped key prints a line per kind) ---
+judge: claude::  (the kind's default: no flag passed)  - the blind judge (judge --blind), a subagent
+--- verify (run these, keeping project.md's "never run X" rules; a judgment or absent line is yours to settle) ---
+verify: declared (main)  `just lint` / `just test`
+--- inferred signals (deterministic; use only where project.md is silent) ---
+remote: git@github.com:amberpixels/f10.git
+host: github.com
+=== end f10 project (nothing was fetched, written, or created) ===
+=== end f10 preamble ===

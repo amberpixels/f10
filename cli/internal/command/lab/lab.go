@@ -37,7 +37,9 @@ func Command() *cli.Command {
 			&cli.IntFlag{Name: "port", Usage: "listen on this `PORT` instead of a free one"},
 			render.LinkFlag(),
 		},
-		Action: runLab,
+		// a folder named skills opens as ./skills
+		Commands: []*cli.Command{skillsCommand()},
+		Action:   runLab,
 	}
 }
 
