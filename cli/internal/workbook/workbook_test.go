@@ -156,3 +156,12 @@ func TestShipReportsBack(t *testing.T) {
 		}
 	}
 }
+
+// A commit line passes the subject's -m before the body's, since git takes
+// the first paragraph as the subject.
+func TestCommitLineSubjectFirst(t *testing.T) {
+	got := commitLine("implement").Render(Fixtures()["github-stealth"].Edition)
+	if want := `f10 commit --step implement -m "<subject>" -m "[<body>]"`; got != want {
+		t.Errorf("commit line = %s, want %s", got, want)
+	}
+}

@@ -77,7 +77,8 @@ func commitLine(stepFlag string, extra ...Flag) Line {
 	c := cli("commit").F("step", stepFlag)
 	c.Flags = append(c.Flags, extra...)
 
-	return line(c.F("m", `"<subject>"`).A(`[-m "<body>"]`))
+	// the subject's -m comes first: git takes the first paragraph as the subject
+	return line(c.F("m", `"<subject>"`).F("m", `"[<body>]"`))
 }
 
 // commitAction is conventions/context.md → Commits.

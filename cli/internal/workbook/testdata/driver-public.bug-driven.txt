@@ -270,7 +270,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ git rebase --onto <base> <upstream>
 4. A settled merge conflict commits through the binary, never merge --continue; a rebase continues once per conflicting commit.
    when: the integration conflicted and every file is settled
-   $ f10 commit [-m "<body>"] --step catchup -m "<subject>"
+   $ f10 commit --step catchup -m "<subject>" -m "[<body>]"
    $ git rebase --continue
 5. A hunk settled by taking one side is a decision on the task.
    when: a conflict was settled by one side or a named reconciliation
@@ -300,7 +300,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 pr checks --log
 4. A fix records itself first, then commits with the ci step's trailers; a flake reruns once.
    $ f10 pr checks --record fix
-   $ f10 commit [-m "<body>"] --step ci -m "<subject>"
+   $ f10 commit --step ci -m "<subject>" -m "[<body>]"
    $ f10 pr checks --rerun
 5. Leaving it red is recorded, so no later read of this head asks again.
    $ f10 pr checks --record left
@@ -330,7 +330,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 
 1. Run verify: `make test`. Fix whatever you broke.
 2. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.
-   $ f10 commit [-m "<body>"] --step implement -m "<subject>"
+   $ f10 commit --step implement -m "<subject>" -m "[<body>]"
 3. Report the branch and each commit's sha; nothing is pushed.
    $ f10 task report ABC-1 --branch --commit <sha>
 
@@ -471,7 +471,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 lore show ABC-1 --json
 6. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.
    when: the tree holds uncommitted work
-   $ f10 commit [-m "<body>"] --step implement -m "<subject>"
+   $ f10 commit --step implement -m "<subject>" -m "[<body>]"
 7. Run the handoff procedure after the commit and before the push, and put its body under ## Handoff.
    $ f10 workbook handoff
 8. Open: push, then create; it prints the url, or an open PR's url instead of a second one.
@@ -507,7 +507,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 1. Run only in a flow the user selected by name; a push reaches a shared branch with nobody reviewing it.
 2. Run verify: `make test`. Fix whatever you broke.
 3. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.
-   $ f10 commit [-m "<body>"] --step implement -m "<subject>"
+   $ f10 commit --step implement -m "<subject>" -m "[<body>]"
 4. Push to the branch the user intended, never forcing; a rejection leaves the commits local.
    $ git push origin <branch>
 
@@ -528,7 +528,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 5. Run verify: `make test`. Fix whatever you broke.
 6. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.
    when: a fix changed code and the branch has an open PR
-   $ f10 commit [-m "<body>"] --step resolve --round <n> --fixed <n> --skipped <n> -m "<subject>"
+   $ f10 commit --step resolve --round <n> --fixed <n> --skipped <n> -m "<subject>" -m "[<body>]"
 7. Leave the trace: the local review status on the pushed sha, a comment when the entry found anything and no ask waits, then the state block.
    when: the branch has an open PR
    $ f10 pr status --name 'review (local)' --state <success|failure> --sha <sha> -m '<counts>'
