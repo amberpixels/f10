@@ -278,5 +278,5 @@ var recordParentDelivered = func(ctx context.Context, in FinishInput, p *deliver
 	place := ledger.Where(ctx, in.Main)
 	e.At, e.Session, e.Task, e.Source = time.Now(), state.Session(), p.ref.ID, ledger.Observed
 	e.Project, e.ProjectLocal, e.Checkout = place.Project, place.ProjectLocal, place.Checkout
-	ledger.Record(e)
+	ledger.Record(ctx, e)
 }

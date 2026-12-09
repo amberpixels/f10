@@ -211,7 +211,7 @@ func PaneAnswered(ctx context.Context, cwd, prompt string) []asks.Ask {
 		return nil
 	}
 
-	dir := asks.Dir()
+	dir := asks.Dir(ctx)
 
 	open, err := asks.Open(dir)
 	if err != nil {

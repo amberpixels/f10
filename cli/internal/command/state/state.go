@@ -75,7 +75,7 @@ func Command() *cli.Command {
 			{
 				Name:  "show",
 				Usage: "the current run, one line per fact",
-				Action: func(_ context.Context, cmd *cli.Command) error {
+				Action: func(ctx context.Context, cmd *cli.Command) error {
 					sid := state.Session()
 					if sid == "" {
 						_, err := fmt.Fprintln(cmd.Writer, "no session id - nothing to show")
@@ -83,7 +83,7 @@ func Command() *cli.Command {
 						return err
 					}
 
-					r, err := state.Load(state.Path(state.Dir(), sid))
+					r, err := state.Load(state.Path(state.Dir(ctx), sid))
 					if err != nil {
 						_, err = fmt.Fprintln(cmd.Writer, "no state for session", sid)
 
@@ -102,9 +102,9 @@ func Command() *cli.Command {
 			{
 				Name:  "clear",
 				Usage: "drop this session's state",
-				Action: func(context.Context, *cli.Command) error {
+				Action: func(ctx context.Context, _ *cli.Command) error {
 					if sid := state.Session(); sid != "" {
-						state.Clear(state.Dir(), sid)
+						state.Clear(state.Dir(ctx), sid)
 					}
 
 					return nil
@@ -113,8 +113,8 @@ func Command() *cli.Command {
 			{
 				Name:  "prune",
 				Usage: "drop long-dead sessions' files",
-				Action: func(context.Context, *cli.Command) error {
-					state.Prune(state.Dir(), time.Now())
+				Action: func(ctx context.Context, _ *cli.Command) error {
+					state.Prune(state.Dir(ctx), time.Now())
 
 					return nil
 				},
@@ -157,7 +157,7 @@ func writeState(ctx context.Context, cmd *cli.Command, kind string, apply func(r
 	if session := state.Session(); session == "" {
 		_, err = change(state.Fresh(""), false)
 	} else {
-		err = state.Update(ctx, state.Dir(), session, stateLockWait, now, change)
+		err = state.Update(ctx, state.Dir(ctx), session, stateLockWait, now, change)
 	}
 
 	if ue, ok := errors.AsType[*state.UsageError](applyErr); ok {
@@ -232,5 +232,5 @@ func recordClaim(ctx context.Context, r *state.Run, kind string, args []string, 
 
 	e.At, e.Session, e.Task, e.Source = now, r.Session, r.Task, ledger.Claimed
 	e.Project, e.ProjectLocal, e.Checkout, e.Branch = place.Project, place.ProjectLocal, place.Checkout, place.Branch
-	ledger.Record(e)
+	ledger.Record(ctx, e)
 }

@@ -1,6 +1,7 @@
 package asks
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -21,6 +22,7 @@ import (
 )
 
 const (
+	dirEnv      = "F10_INBOX_DIR"
 	ext         = ".yaml"
 	answeredDir = "answered"
 	claimDir    = "claims"
@@ -63,10 +65,13 @@ func Way(by string) string {
 	return "by " + by
 }
 
-// Dir is the inbox: F10_INBOX_DIR, else ~/.claude/f10/inbox, beside the run
-// state and outside every project.
-func Dir() string {
-	if d := os.Getenv("F10_INBOX_DIR"); d != "" {
+// Dir is the inbox of ctx's edition.
+func Dir(ctx context.Context) string { return DirOf(edition.From(ctx)) }
+
+// DirOf is e's inbox: F10_INBOX_DIR for every edition, else
+// ~/.claude/<edition>/inbox, beside the run state and outside every project.
+func DirOf(e edition.Edition) string {
+	if d := os.Getenv(dirEnv); d != "" {
 		return d
 	}
 
@@ -75,7 +80,17 @@ func Dir() string {
 		return ""
 	}
 
-	return filepath.Join(home, ".claude", "f10", "inbox")
+	return filepath.Join(e.StateHome(home), "inbox")
+}
+
+// editionOf is the edition whose inbox dir is, so its events go to that
+// edition's ledger. An overridden or unknown dir is the process's.
+func editionOf(dir string) edition.Edition {
+	if e, err := edition.Parse(filepath.Base(filepath.Dir(dir))); err == nil && DirOf(e) == dir {
+		return e
+	}
+
+	return edition.Process()
 }
 
 // ProjectHash names a project by its storage root: the prefix of every ask
@@ -186,7 +201,7 @@ func Raise(dir string, a Ask, now time.Time) (Ask, bool, error) {
 		return Ask{}, false, err
 	}
 
-	recordRaised(a)
+	recordRaised(editionOf(dir), a)
 
 	return a, true, nil
 }
@@ -341,7 +356,7 @@ func Claim(dir, key, by, answer string, delivered bool, now time.Time) (Ask, err
 
 	_ = os.Remove(held)
 
-	recordAnswered(*a)
+	recordAnswered(editionOf(dir), *a)
 
 	return *a, nil
 }

@@ -46,7 +46,7 @@ func liveDeliver() Deliverer {
 
 // runInboxResume resumes the drive an answered ask names.
 func runInboxResume(ctx context.Context, cmd *cli.Command) error {
-	dir := asks.Dir()
+	dir := asks.Dir(ctx)
 
 	a, isOpen, err := asks.Get(dir, cmd.Args().First())
 	if err != nil {
@@ -109,14 +109,14 @@ func runInboxHook(ctx context.Context, cmd *cli.Command) error {
 		return nil
 	}
 
-	asks.Prune(asks.Dir(), time.Now())
+	asks.Prune(asks.Dir(ctx), time.Now())
 
 	root := ""
 	if p.Cwd != "" {
 		root = ProjectOf(layout.Locate(ctx, p.Cwd))
 	}
 
-	WriteProject(state.Dir(), p.Session, root)
+	WriteProject(state.Dir(ctx), p.Session, root)
 
 	return nil
 }

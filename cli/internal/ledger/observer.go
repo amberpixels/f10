@@ -85,7 +85,7 @@ func (ob *Observer) Close() {
 
 func (ob *Observer) Observe(ctx context.Context, o observe.Observation) error {
 	if ob.path == "" {
-		ob.path = Path()
+		ob.path = Path(ctx)
 	}
 
 	if ob.path == "" {

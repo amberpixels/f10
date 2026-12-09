@@ -22,6 +22,8 @@ The build rewrites it by context:
   It also covers `plugin.json`'s `name` and the product name in prose (`# f10 · plan`).
 - The word stays `f10` inside an identifier, because the repo format and the runtime files are shared by every edition:
   - after a letter, a digit, `.`, `/`, `-` or `_`: `.f10/`, `bin/f10`, `~/.claude/f10`, `amberpixels/f10`
+    A per-user path such as `~/.claude/f10` is the default edition's path.
+    At run time each edition uses its own name there ([the CLI reference](cli.md#edition)).
   - before a letter, a digit, `-`, `_`, `/` or `@`: `f10-state.sh`, `f10@amberpixels`
   - before a `.` that is followed by a letter or a digit: `f10.FT-716`, whereas a sentence's full stop (`run f10.`) does not count
   - in uppercase: `F10_ROOTS`

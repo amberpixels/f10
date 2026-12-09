@@ -426,7 +426,7 @@ func TestReadEventsOfNoDatabaseIsEmpty(t *testing.T) {
 func TestReadEventsSyncsTheSpoolAndFilters(t *testing.T) {
 	path := tempPath(t)
 	openT(t, path).Append(context.Background(), Event{Session: "s1", Kind: RunStarted, Source: Observed})
-	Record(Event{Session: "s2", Kind: RunStarted, Source: Observed})
+	Record(t.Context(), Event{Session: "s2", Kind: RunStarted, Source: Observed})
 
 	all, err := ReadEvents(context.Background(), path, Filter{})
 	if err != nil || len(all) != 2 {

@@ -70,7 +70,7 @@ func collectTarget(ctx context.Context, t *target.Target, since time.Time) (stan
 // readLedger is the project's sessions active since, the person's
 // checkouts to keep them by, and the drive records; nil with no ledger.
 func readLedger(ctx context.Context, t *target.Target, main string, since time.Time) (*standup.Ledger, error) {
-	path := ledger.Path()
+	path := ledger.Path(ctx)
 	if !fsx.Exists(path) {
 		return nil, nil //nolint:nilnil // no ledger is not an error
 	}

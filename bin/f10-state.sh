@@ -39,8 +39,24 @@
 
 set -uo pipefail
 
-state_dir="${F10_STATE_DIR:-$HOME/.claude/f10/state}"
-inbox_dir="${F10_INBOX_DIR:-$HOME/.claude/f10/inbox}" # one file per open ask, any project
+# The edition is the plugin manifest's name, and it names the per-user dirs. Run through the
+# statusline link, ~/.claude/<edition>/statusline, the link's dir names it with no process spawned,
+# since this runs on every status-line tick. Otherwise it is read from the manifest of the plugin
+# this script belongs to. With neither, the edition is f10.
+ed=""
+src="${BASH_SOURCE[0]}"
+if [ -L "$src" ] && [ "${src##*/}" = statusline ] &&
+  [ "${src%/*/statusline}" = "${src%/.claude/*/statusline}/.claude" ]; then
+  ed="${src%/statusline}"
+  ed="${ed##*/}"
+else
+  [ -L "$src" ] && src="$(readlink "$src")"
+  ed="$(sed -n 's/^[^"]*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+    "$(dirname "$src")/../.claude-plugin/plugin.json" 2>/dev/null | head -n 1)"
+fi
+ed="${ed:-f10}"
+state_dir="${F10_STATE_DIR:-$HOME/.claude/$ed/state}"
+inbox_dir="${F10_INBOX_DIR:-$HOME/.claude/$ed/inbox}" # one file per open ask, any project
 
 sid=""
 file=""
@@ -108,16 +124,6 @@ asks_segment() {
   fi
 }
 
-# The edition is the plugin manifest's name. It is read through the statusline symlink, from the
-# plugin this script belongs to. With no manifest, the edition is f10.
-edition() {
-  local src="${BASH_SOURCE[0]}" name=""
-  [ -L "$src" ] && src="$(readlink "$src")"
-  name="$(sed -n 's/^[^"]*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
-    "$(dirname "$src")/../.claude-plugin/plugin.json" 2>/dev/null | head -n 1)"
-  printf '%s' "${name:-f10}"
-}
-
 # A pending daemon refresh as ` 󰚰 0.82.0 after 2`, or nothing: the daemon writes
 # `<version> <batches>` to the run dir's `refresh` while a newer f10 waits for its batches to
 # end. The run dir resolves as `daemon.RunDir` does. The icon is md-update (U+F06B0, Nerd Fonts).
@@ -174,9 +180,8 @@ render() {
   # which the session start hook records, and marks the asks as f10's. Without a Nerd Font it
   # degrades to one tofu cell.
   # Another edition has no keycap of its own, so it shows its name.
-  local label="" mark="󱊴" name
-  name="$(edition)"
-  [ "$name" = f10 ] || mark="$name"
+  local label="" mark="󱊴"
+  [ "$ed" = f10 ] || mark="$ed"
   if [ -f "$state_dir/$sid.project" ] || [ -n "$_asks" ]; then
     label=" $mark"
     if [ -z "${NO_COLOR:-}" ] && [ "${F10_STATE_COLOR:-1}" != "0" ]; then
@@ -226,7 +231,7 @@ cmd_doctor() {
   if [ -d "$state_dir" ]; then
     printf 'files       %s\n' "$(find "$state_dir" -type f -name '*.state' 2>/dev/null | wc -l | tr -d ' ')"
   fi
-  local link="$HOME/.claude/f10/statusline"
+  local link="$HOME/.claude/$ed/statusline"
   if [ -L "$link" ]; then
     printf 'statusline  %s -> %s\n' "$link" "$(readlink "$link")"
   else
@@ -244,7 +249,7 @@ cmd_doctor() {
   echo
   echo "--- status line ---"
   echo "In your settings.json statusLine command, after stdin is read into \$input:"
-  echo "  f10=\$(printf '%s' \"\$input\" | \"\$HOME/.claude/f10/statusline\" 2>/dev/null)"
+  echo "  f10=\$(printf '%s' \"\$input\" | \"\$HOME/.claude/$ed/statusline\" 2>/dev/null)"
   echo "then append \"\$f10\" to what it prints. See docs/statusline.md in the plugin."
   exit 0
 }

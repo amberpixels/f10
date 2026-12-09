@@ -151,7 +151,7 @@ func finishedRefTarget(t *testing.T) (*testkit.Fakes, *target.Target) {
 
 	e := ledger.MustEvent(ledger.TaskFinished, &ledger.TaskFinishedPayload{Args: []string{"109"}})
 	e.Project = "github.com/o/r"
-	ledger.Record(e)
+	ledger.Record(t.Context(), e)
 
 	return f, tg
 }
@@ -270,7 +270,7 @@ func TestTaskRefsSkipEmptyFinish(t *testing.T) {
 
 	e := ledger.MustEvent(ledger.TaskFinished, &ledger.TaskFinishedPayload{})
 	e.Project = "github.com/o/r"
-	ledger.Record(e)
+	ledger.Record(t.Context(), e)
 
 	got := statusview.TaskRefsFor(tg, t.Context(), []ref.Ref{{ID: "FT-5", Number: "5"}}, true, false, nil)
 	if got["FT-5"].Closed || len(f.Calls) != 0 {

@@ -321,7 +321,7 @@ func TestBareTaskID(t *testing.T) {
 			}
 
 			if got := cmp.Or(
-				sessionTaskID("sess-1"),
+				sessionTaskID(t.Context(), "sess-1"),
 				checkoutTaskID(t.Context(), tg),
 			); got != tc.want {
 				t.Errorf("bare task = %q, want %q", got, tc.want)

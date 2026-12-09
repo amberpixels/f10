@@ -31,6 +31,6 @@ func LedgerReports(ctx context.Context, main string) func(watchReport) {
 			e.Task = r.Task
 		}
 
-		ledger.Record(e)
+		ledger.RecordAs(r.Edition, e)
 	}
 }

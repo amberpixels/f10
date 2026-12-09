@@ -158,5 +158,5 @@ func recordAs(ctx context.Context, t *target.Target, task, source string, e ledg
 	e.At, e.Session, e.Task, e.Source = time.Now(), state.Session(), task, source
 	e.Project, e.ProjectLocal, e.Checkout = place.Project, place.ProjectLocal, place.Checkout
 	e.Branch = gitx.CurrentBranch(ctx, t.Dir)
-	ledger.Record(e)
+	ledger.Record(ctx, e)
 }

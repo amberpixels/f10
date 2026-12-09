@@ -104,7 +104,7 @@ func runMap(ctx context.Context, cmd *cli.Command) error {
 			ids[i] = task.ID
 		}
 
-		if events, err = history.ReadLedger(ctx, ledger.Path(), ledger.Where(ctx, t.Dir).Project, ids); err != nil {
+		if events, err = history.ReadLedger(ctx, ledger.Path(ctx), ledger.Where(ctx, t.Dir).Project, ids); err != nil {
 			return err
 		}
 	}

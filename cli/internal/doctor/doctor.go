@@ -42,7 +42,7 @@ type Result struct {
 // a temp directory and fakes instead of the real home and PATH.
 type Env struct {
 	ClaudeDir   string // CLAUDE_CONFIG_DIR or ~/.claude
-	Home        string // the statusline symlink lives under ~/.claude/f10 whatever ClaudeDir is
+	Home        string // the statusline symlink lives under ~/.claude/<edition> whatever ClaudeDir is
 	Layout      *layout.Layout
 	Probes      *probe.Probes
 	Facts       *facts.Effective

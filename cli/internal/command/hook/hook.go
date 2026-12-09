@@ -60,14 +60,14 @@ func runHook(ctx context.Context, cmd *cli.Command) error {
 
 	_ = json.Unmarshal(raw, &event)
 
-	recorder := &ledger.Observer{StateDir: state.Dir(), Busy: ledger.BusyAsync, TaskID: hookTaskID}
+	recorder := &ledger.Observer{StateDir: state.Dir(ctx), Busy: ledger.BusyAsync, TaskID: hookTaskID}
 	if event.Name == "UserPromptExpansion" || event.Name == "PreToolUse" || event.Name == "PermissionRequest" {
 		recorder.Busy, recorder.NoReplay = ledger.BusySync, true
 	}
 	defer recorder.Close()
 
 	env := &hook.Env{
-		StateDir: state.Dir(),
+		StateDir: state.Dir(ctx),
 		Home:     home,
 		// the shim exports its own root; Claude Code sets the other for hooks
 		PluginRoot: cmp.Or(os.Getenv("F10_PLUGIN_ROOT"), os.Getenv("CLAUDE_PLUGIN_ROOT")),
@@ -130,7 +130,7 @@ func raiseRunAsk(ctx context.Context, cwd string, r state.Run, tell bool) {
 		notify = asknotify.Notify
 	}
 
-	raised := asknotify.RaiseAsk(ctx, io.Discard, asks.Dir(), a, time.Now(), notify)
+	raised := asknotify.RaiseAsk(ctx, io.Discard, asks.Dir(ctx), a, time.Now(), notify)
 	if tell {
 		agents.ReportBlocked(ctx, io.Discard, raised)
 	}

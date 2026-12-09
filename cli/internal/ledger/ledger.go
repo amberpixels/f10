@@ -21,6 +21,7 @@ import (
 	"github.com/pressly/goose/v3"
 	_ "modernc.org/sqlite" // the cgo-free database/sql driver, registered as "sqlite"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
@@ -95,9 +96,13 @@ func (e Event) FinishedTask() string {
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-// Path is the database file: F10_LEDGER, else f10.db in the user's f10 dir
-// (~/.f10, or F10_USER_DIR).
-func Path() string {
+// Path is the database file of ctx's edition.
+func Path(ctx context.Context) string { return PathOf(edition.From(ctx)) }
+
+// PathOf is e's database file, <edition>.db in the user's f10 dir, so f10's
+// stays f10.db. The dir is ~/.f10, or F10_USER_DIR. F10_LEDGER overrides
+// the file for every edition.
+func PathOf(e edition.Edition) string {
 	if p := os.Getenv(PathEnv); p != "" {
 		return p
 	}
@@ -107,7 +112,7 @@ func Path() string {
 		return ""
 	}
 
-	return filepath.Join(storage.UserDir(home), "f10.db")
+	return filepath.Join(storage.UserDir(home), e.Name()+".db")
 }
 
 // A Ledger is an open database.
@@ -314,14 +319,19 @@ func (l *Ledger) Count(ctx context.Context, f Filter) (int64, error) {
 	return n, nil
 }
 
-// Record spools events for the next replay point: a write never opens the
-// database, so no caller waits on a migration or a busy lock.
-func Record(events ...Event) {
+// Record spools events for the next replay point in ctx's edition's
+// ledger: a write never opens the database, so no caller waits on a
+// migration or a busy lock.
+func Record(ctx context.Context, events ...Event) { RecordAs(edition.From(ctx), events...) }
+
+// RecordAs is Record into e's ledger, for the daemon acting for a batch or a
+// session of an edition its context does not carry.
+func RecordAs(e edition.Edition, events ...Event) {
 	if len(events) == 0 {
 		return
 	}
 
-	path := Path()
+	path := PathOf(e)
 	if path == "" {
 		return
 	}
@@ -330,10 +340,10 @@ func Record(events ...Event) {
 	spool(path, events)
 }
 
-// Sync replays the spool at Path into the database. A reader calls it
-// first, so what writers spooled is read back; with nothing spooled it
-// costs a stat.
-func Sync(ctx context.Context) error { return SyncAt(ctx, Path()) }
+// Sync replays the spool of ctx's edition's database into it. A reader
+// calls it first, so what writers spooled is read back. With nothing
+// spooled it costs a stat.
+func Sync(ctx context.Context) error { return SyncAt(ctx, Path(ctx)) }
 
 // SyncAt is Sync for the database at path.
 func SyncAt(ctx context.Context, path string) error {

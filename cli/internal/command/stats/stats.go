@@ -69,7 +69,7 @@ func runStats(ctx context.Context, cmd *cli.Command) error {
 		scope = ledger.TaskScope(project, task)
 	}
 
-	events, err := ledger.ReadScope(ctx, ledger.Path(), scope)
+	events, err := ledger.ReadScope(ctx, ledger.Path(ctx), scope)
 	if err != nil {
 		return err
 	}

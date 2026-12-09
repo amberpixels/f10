@@ -11,6 +11,7 @@ Where a run is lives in `f10 status`, because a run now passes through more step
 Claude Code applies only `agent` and `subagentStatusLine` from a plugin's settings, so a plugin cannot ship a `statusLine`.
 The edit below to your own status-line script is yours to make.
 f10 re-points `~/.claude/f10/statusline` at its current install on every session start, so the path survives plugin updates.
+Another edition keeps its own link, `~/.claude/<edition>/statusline`, so the snippet below names that path instead, and the segment reads that edition's state.
 
 ```sh
 input=$(cat)
@@ -60,9 +61,9 @@ Its icon is md-update (U+F06B0).
 | `NO_COLOR` or `F10_STATE_COLOR=0` | drop the color, keep the segment |
 | `F10_STATE_LINK` | `0` drops the hyperlinks on the asks' task id and count |
 | `F10_STATUS_GLYPHS` | replace the four icons in `f10 status` trees: open PR, merged PR, review and judge ([cli](cli.md#status)) |
-| `F10_STATE_DIR` | where state files live, default `~/.claude/f10/state` |
+| `F10_STATE_DIR` | where state files live, default `~/.claude/f10/state`, or `~/.claude/<edition>/state` |
 | `F10_STATE_TTL` | seconds before a run reads as stale to `f10 status` and the daemon, default one day |
-| `F10_INBOX_DIR` | where open asks are counted from, default `~/.claude/f10/inbox` |
+| `F10_INBOX_DIR` | where open asks are counted from, default `~/.claude/f10/inbox`, or `~/.claude/<edition>/inbox` |
 | `F10_RUN_DIR` | the daemon's run dir, where a pending refresh is read from; default `$XDG_RUNTIME_DIR/f10`, else `run` in `F10_USER_DIR` or `~/.f10` |
 
 State is one small file per session, outside every repo, so stealth mode keeps nothing f10-shaped inside a project.

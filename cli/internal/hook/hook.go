@@ -50,7 +50,7 @@ type Env struct {
 	StateDir   string
 	Home       string
 	PluginRoot string // where bin/f10-state.sh, the status-line renderer, lives
-	// KeepStatusline leaves ~/.claude/f10/statusline alone in a sandboxed
+	// KeepStatusline leaves ~/.claude/<edition>/statusline alone in a sandboxed
 	// session, because an eval agent's plugin root may be a temp copy
 	KeepStatusline bool
 	Debug          bool // F10_STATE_DEBUG: append every payload to hooks.log
@@ -487,7 +487,7 @@ func observed(ctx context.Context, env *Env, p Payload) []observe.Observation {
 	return nil
 }
 
-// linkStatusline re-points ~/.claude/f10/statusline at this install's
+// linkStatusline re-points ~/.claude/<edition>/statusline at this install's
 // renderer, since the plugin root moves with every update and the user's
 // statusLine command names the link. Swapped in by rename, so a refresh never
 // finds it missing.
@@ -501,7 +501,7 @@ func linkStatusline(env *Env) {
 		return
 	}
 
-	link := filepath.Join(env.Home, ".claude", "f10", "statusline")
+	link := filepath.Join(edition.Process().StateHome(env.Home), "statusline")
 	if dest, err := os.Readlink(link); err == nil && dest == target {
 		return
 	}

@@ -53,7 +53,7 @@ func dropRows(rows []TaskRow, drop func(TaskRow) bool) []TaskRow {
 // as a parent's children are. A finished task is left out, and so is the
 // session run's own task, which may be the parent the launches split.
 func launchKids(ctx context.Context, warn io.Writer, t *target.Target, sid string) []stack.ChildRow {
-	launches, err := state.Launches(state.Dir(), sid)
+	launches, err := state.Launches(state.Dir(ctx), sid)
 	if err != nil {
 		ui.Warnf(warn, "reading this session's launches: %v", err)
 	}

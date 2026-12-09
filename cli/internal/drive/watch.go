@@ -80,9 +80,12 @@ type WatchInput struct {
 	Mode       string // watch: report or finish
 	Jan        finish.JanitorInput
 	Agents     agentctl.Backend // nil when this process cannot reach one
-	StateDir   string
-	TTL        time.Duration
-	Now        func() time.Time
+	StateDir   string           // the default edition's dir, read when StateDirs is empty
+	// StateDirs is every edition's state dir, since the tasks a pass watches
+	// may be any edition's sessions
+	StateDirs []state.EditionDir
+	TTL       time.Duration
+	Now       func() time.Time
 	// Finish finishes a merged task under its lease and returns the notes its
 	// report printed. It is nil in report mode
 	Finish func(context.Context, WatchedTask) ([]string, error)
@@ -218,7 +221,7 @@ func (in WatchInput) tell(store map[string]watchReport, task WatchedTask, now ti
 	}
 
 	id := task.key()
-	rep.Task, rep.At = task.ID, now
+	rep.Task, rep.At, rep.Edition = task.ID, now, task.Edition()
 
 	prev := store[id]
 	if prev.Key == rep.Key || slices.Contains(prev.Told, rep.Key) {
@@ -312,7 +315,7 @@ func (in WatchInput) finishReport(ctx context.Context, task WatchedTask) *watchR
 		return &watchReport{
 			Kind: watchRefused,
 			Text: url + " merged, and finishing it was refused: " + err.Error(),
-			Next: task.edition().CLI() + " finish " + task.ID,
+			Next: task.Edition().CLI() + " finish " + task.ID,
 			Key:  watchRefused + " " + url, // a refusal's text may vary between passes
 		}
 	}
@@ -415,7 +418,7 @@ func (in WatchInput) settleCatchup(
 		return &watchReport{
 			Kind: watchCatchup,
 			Text: fmt.Sprintf("catching %s up with %s did not end clean: %s", task.Branch, rec.Base, reason),
-			Next: task.edition().Skill("catchup") + " in " + task.Path,
+			Next: task.Edition().Skill("catchup") + " in " + task.Path,
 			Key:  watchCatchup + " failed " + rec.Target + " " + rec.Head,
 		}
 	}
@@ -455,7 +458,7 @@ func (in WatchInput) settleCatchup(
 		return &watchReport{
 			Kind: watchCatchup,
 			Text: err.Error(),
-			Next: "bring origin/" + task.Branch + " into " + task.Path + ", then " + task.edition().
+			Next: "bring origin/" + task.Branch + " into " + task.Path + ", then " + task.Edition().
 				Skill("catchup") +
 				" there",
 			Key: watchCatchup + " origin moved " + task.originSHA,
@@ -519,7 +522,7 @@ func (in WatchInput) sendCatchup(
 		return &watchReport{
 			Kind: watchBehind,
 			Text: text,
-			Next: task.edition().Skill("catchup") + " in " + task.Path,
+			Next: task.Edition().Skill("catchup") + " in " + task.Path,
 			Key:  watchBehind + " " + aim.SHA + " " + reason,
 		}
 	}
@@ -713,7 +716,7 @@ func (in WatchInput) integrate(
 	if err := in.Prompt(
 		ctx,
 		task,
-		steered(launch.Driven(task.edition().Skill("catchup"))+" && "+watchClause(rec.Head), steering),
+		steered(launch.Driven(task.Edition().Skill("catchup"))+" && "+watchClause(rec.Head), steering),
 	); err != nil {
 		in.undo(ctx, task, rec.Head, stopped, p.Method)
 		unmark()
@@ -817,14 +820,10 @@ type WatchedTask struct {
 	busy      string         // why its worktree cannot take a catchup, or ""
 }
 
-// key files a task's reports under its branch, so two attempts at one task
-// (X and X-2) keep their own. A task read with no branch uses its id.
-func (t WatchedTask) key() string { return cmp.Or(t.Branch, t.ID) }
-
-// edition is the edition the task's session runs under, as its run state
+// Edition is the edition the task's session runs under, as its run state
 // records it, so the watcher types that edition's skills into its agent.
 // With no edition recorded, or no run read, it is f10's, never the pass's.
-func (t WatchedTask) edition() edition.Edition {
+func (t WatchedTask) Edition() edition.Edition {
 	if t.Run == nil {
 		return edition.Default
 	}
@@ -832,12 +831,18 @@ func (t WatchedTask) edition() edition.Edition {
 	return edition.Of(t.Run.Edition)
 }
 
+// key files a task's reports under its branch, so two attempts at one task
+// (X and X-2) keep their own. A task read with no branch uses its id.
+func (t WatchedTask) key() string { return cmp.Or(t.Branch, t.ID) }
+
 type watchReport struct {
 	Task string `yaml:"task,omitempty"` // the lead, since the store keys reports by branch
-	Kind string `yaml:"kind"`
-	Text string `yaml:"text"`
-	Next string `yaml:"next,omitempty"`
-	Ask  string `yaml:"ask,omitempty"` // a stopped run's question, options included
+	// Edition is the task's, whose ledger records the report; never stored
+	Edition edition.Edition `yaml:"-"`
+	Kind    string          `yaml:"kind"`
+	Text    string          `yaml:"text"`
+	Next    string          `yaml:"next,omitempty"`
+	Ask     string          `yaml:"ask,omitempty"` // a stopped run's question, options included
 	// Key is the fact the report was made on; Told, kept on the stored
 	// report, every key told for the task, so an old fact coming back after
 	// another (a host that did not answer for a pass) is not told again
@@ -937,7 +942,7 @@ func decideWatch(t WatchedTask, mode string, now time.Time) (*watchReport, bool)
 				return &watchReport{
 					Kind: watchMerged,
 					Text: p.URL + " merged, and " + t.Branch + " has commits it lacks",
-					Next: "look at " + t.Path + " before " + t.edition().CLI() + " finish " + t.ID,
+					Next: "look at " + t.Path + " before " + t.Edition().CLI() + " finish " + t.ID,
 					Key:  watchMerged + " " + p.URL + " " + t.LocalSHA,
 				}, false
 			}
@@ -949,14 +954,14 @@ func decideWatch(t WatchedTask, mode string, now time.Time) (*watchReport, bool)
 			return &watchReport{
 				Kind: watchMerged,
 				Text: p.URL + " merged",
-				Next: t.edition().CLI() + " finish " + t.ID,
+				Next: t.Edition().CLI() + " finish " + t.ID,
 				Key:  watchMerged + " " + p.URL,
 			}, act
 		case forge.Closed:
 			return &watchReport{
 				Kind: watchClosed,
 				Text: p.URL + " closed without a merge",
-				Next: t.edition().CLI() + " finish " + t.ID + " --local, or reopen it",
+				Next: t.Edition().CLI() + " finish " + t.ID + " --local, or reopen it",
 				Key:  watchClosed + " " + p.URL,
 			}, false
 		}
@@ -1032,7 +1037,7 @@ func collectWatched(ctx context.Context, in WatchInput) ([]WatchedTask, int, err
 		return nil, 0, err
 	}
 
-	live, err := state.List(in.StateDir, in.Now(), in.TTL)
+	live, liveDirs, err := in.liveRuns()
 	if err != nil {
 		return nil, 0, err
 	}
@@ -1084,7 +1089,7 @@ func collectWatched(ctx context.Context, in WatchInput) ([]WatchedTask, int, err
 
 		if runs := statusview.InRoot(live, path); len(runs) > 0 {
 			task.Run = runs[0]
-			task.Background = backgroundAt(in.StateDir, task.Run)
+			task.Background = backgroundAt(liveDirs[task.Run], task.Run)
 		}
 
 		if ws := worktree.WorkspaceAt(wss, path); ws != nil {
@@ -1115,6 +1120,9 @@ func watcherFinishInput(t *target.Target, main string, h hostops.Host, r ref.Ref
 func WatcherFinish(
 	ctx context.Context, w io.Writer, t *target.Target, main, root string, task WatchedTask,
 ) ([]string, error) {
+	// the finish advises, and records, in the task's edition, not the pass's
+	ctx = edition.With(ctx, task.Edition())
+
 	lease, err := drivestore.AcquireAs(root, task.ID, drivestore.Holder{Watch: true})
 	if err != nil {
 		return nil, err
@@ -1294,3 +1302,39 @@ func OnOff(on bool) string {
 // waitingOnAsk: the next prompt such an idle agent gets should be the
 // answer, not a catchup.
 func waitingOnAsk(run *state.Run) bool { return run != nil && run.Ask != "" }
+
+// liveRuns is every edition's live runs, with the dir each was read from.
+// A run whose file names no edition takes its dir's, so the pass types that
+// edition's skills into its agent.
+func (in WatchInput) liveRuns() ([]*state.Run, map[*state.Run]string, error) {
+	var out []*state.Run
+
+	dirs := map[*state.Run]string{}
+
+	for _, d := range in.stateDirs() {
+		runs, err := state.List(d.Dir, in.Now(), in.TTL)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		for _, r := range runs {
+			if r.Edition == "" && !d.Edition.IsDefault() {
+				r.Edition = d.Edition.Name()
+			}
+
+			dirs[r] = d.Dir
+		}
+
+		out = append(out, runs...)
+	}
+
+	return out, dirs, nil
+}
+
+func (in WatchInput) stateDirs() []state.EditionDir {
+	if len(in.StateDirs) > 0 {
+		return in.StateDirs
+	}
+
+	return []state.EditionDir{{Dir: in.StateDir, Edition: edition.Default}}
+}

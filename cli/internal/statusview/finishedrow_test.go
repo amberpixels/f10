@@ -30,7 +30,7 @@ func TestFinishedRowLetsAnOpenIssueOutrankTheLedger(t *testing.T) {
 			f.Absent = append(f.Absent, "gh api graphql ")
 			f.Script(item, `{"number":1,"title":"one","state":"`+tc.state+`","url":"https://x/1","body":""}`)
 
-			rd, err := NewStatusReader(testkit.ChildTarget(t, "gh"), time.Now())
+			rd, err := NewStatusReader(t.Context(), testkit.ChildTarget(t, "gh"), time.Now())
 			if err != nil {
 				t.Fatal(err)
 			}

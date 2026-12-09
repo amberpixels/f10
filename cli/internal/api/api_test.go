@@ -214,7 +214,7 @@ func TestWatchEventsResumesAfterTheCursor(t *testing.T) {
 		Id: "k", Answer: "yes", AnsweredBy: agentsv1.AnswerSource_ANSWER_SOURCE_PANE,
 	})
 	second.ID, second.Task = ulid.Make().String(), "FT-1"
-	ledger.Record(first, second)
+	ledger.Record(t.Context(), first, second)
 
 	srv := httptest.NewServer(Handler(&fakeSup{}))
 	t.Cleanup(srv.Close)
@@ -252,7 +252,7 @@ func TestWatchEventsResumesAfterTheCursor(t *testing.T) {
 
 	third := ledger.MustEvent(ledger.WaitEnded, &ledger.WaitEndedPayload{})
 	third.ID, third.Task = late, "FT-1"
-	ledger.Record(third)
+	ledger.Record(t.Context(), third)
 
 	if !stream.Receive() || stream.Msg().GetEvent().GetId() != late {
 		t.Fatalf("a row with an older id, inserted during the stream, did not arrive: %v", stream.Err())
@@ -348,7 +348,7 @@ func TestWatchEventsFromTheTail(t *testing.T) {
 
 	old := ledger.MustEvent(ledger.WaitStarted, &ledger.WaitStartedPayload{})
 	old.ID, old.Task = ulid.Make().String(), "FT-2"
-	ledger.Record(old)
+	ledger.Record(t.Context(), old)
 
 	srv := httptest.NewServer(Handler(&fakeSup{}))
 	t.Cleanup(srv.Close)
@@ -368,7 +368,7 @@ func TestWatchEventsFromTheTail(t *testing.T) {
 	// recorded once the marker placed the tail, so it always lands after it
 	next := ledger.MustEvent(ledger.WaitEnded, &ledger.WaitEndedPayload{})
 	next.ID, next.Task = ulid.Make().String(), "FT-2"
-	ledger.Record(next)
+	ledger.Record(t.Context(), next)
 
 	if !stream.Receive() || stream.Msg().GetEvent().GetId() != next.ID {
 		t.Fatalf("first event from the tail = %v, %v; want only the new row", stream.Msg(), stream.Err())

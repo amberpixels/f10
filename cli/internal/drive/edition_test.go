@@ -2,6 +2,7 @@ package drive
 
 import (
 	"testing"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
@@ -42,11 +43,45 @@ func TestBatchPromptsUseTheRecordedEdition(t *testing.T) {
 func TestWatchedTaskEdition(t *testing.T) {
 	t.Parallel()
 
-	if got := (WatchedTask{Run: &state.Run{Edition: "acme"}}).edition().Skill("ci"); got != "/acme:ci" {
+	if got := (WatchedTask{Run: &state.Run{Edition: "acme"}}).Edition().Skill("ci"); got != "/acme:ci" {
 		t.Errorf("an acme session's watcher prompt = %q", got)
 	}
 
-	if got := (WatchedTask{Run: &state.Run{}}).edition(); got != edition.Default {
+	if got := (WatchedTask{Run: &state.Run{}}).Edition(); got != edition.Default {
 		t.Errorf("a run with no edition reads as %q, want f10", got.Name())
+	}
+}
+
+// A drive resumed from another edition's client reads and writes its batch's
+// sessions and asks. Not parallel: openRecord sets the process edition.
+func TestResumedDriveUsesItsBatchsDirs(t *testing.T) {
+	was := edition.Process()
+	t.Cleanup(func() { edition.SetProcess(was) })
+
+	root := t.TempDir()
+
+	rec := &drivestore.Record{Args: []string{"GH-1"}, Edition: "acme"}
+	if err := drivestore.Create(root, rec); err != nil {
+		t.Fatal(err)
+	}
+
+	in := &DriveInput{
+		Root: root, Now: time.Now, StateDir: "f10-state", InboxDir: "f10-inbox",
+		Dirs: func(e edition.Edition) (string, string) { return e.Name() + "-state", e.Name() + "-inbox" },
+	}
+	in.Args.Resume = rec.Number
+
+	if err := in.openRecord(nil); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(in.releaseAll)
+
+	if in.StateDir != "acme-state" || in.InboxDir != "acme-inbox" {
+		t.Errorf("dirs = %s, %s, want acme's", in.StateDir, in.InboxDir)
+	}
+
+	if edition.Process().Name() != "acme" {
+		t.Errorf("the drive runs as %s, want its batch's acme", edition.Process().Name())
 	}
 }

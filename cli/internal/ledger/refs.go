@@ -109,7 +109,7 @@ func RememberRefs(ctx context.Context, project string, refs ...TaskRef) {
 		return
 	}
 
-	path := Path()
+	path := Path(ctx)
 	if path == "" {
 		return
 	}
@@ -128,7 +128,7 @@ func RememberRefs(ctx context.Context, project string, refs ...TaskRef) {
 // are written directly, never spooled, so no replay is needed. A missing
 // database, or one no run has migrated to hold refs yet, knows none.
 func LookupRefs(ctx context.Context, project string, ids []string) map[string]TaskRef {
-	l, err := OpenRead(ctx, Path())
+	l, err := OpenRead(ctx, Path(ctx))
 	if err != nil {
 		return nil
 	}

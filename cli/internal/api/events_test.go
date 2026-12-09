@@ -50,7 +50,7 @@ func watcher(t *testing.T) func(*f10v1.WatchEventsRequest) eventStream {
 func row(task, kind string, payload any) ledger.Event {
 	e := ledger.MustEvent(kind, payload)
 	e.ID, e.Task = ulid.Make().String(), task
-	ledger.Record(e)
+	ledger.Record(context.Background(), e)
 
 	return e
 }
@@ -108,7 +108,7 @@ func TestWatchEventsStartsAtTheTailAndResumes(t *testing.T) {
 
 	e := ledger.MustEvent(ledger.WaitStarted, &ledger.WaitStartedPayload{})
 	e.ID, e.Task = late, "FT-11"
-	ledger.Record(e)
+	ledger.Record(t.Context(), e)
 
 	missed = append(missed, late)
 
