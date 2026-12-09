@@ -104,6 +104,10 @@ func Build(src, out string, e Spec) (Summary, error) {
 		return Summary{}, err
 	}
 
+	if err := CheckSizes(tmp, e); err != nil {
+		return Summary{}, err
+	}
+
 	marker, err := Marker{Name: e.Name, Skills: e.Skills, CutSkills: sum.Cut, CutCommands: e.CutCommands}.encode()
 	if err != nil {
 		return Summary{}, err

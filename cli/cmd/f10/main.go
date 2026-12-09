@@ -21,6 +21,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/api"
 	"github.com/amberpixels/f10/cli/internal/apiclient"
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
+	"github.com/amberpixels/f10/cli/internal/command"
 	atlascmd "github.com/amberpixels/f10/cli/internal/command/atlas"
 	auditcmd "github.com/amberpixels/f10/cli/internal/command/audit"
 	boardcmd "github.com/amberpixels/f10/cli/internal/command/board"
@@ -103,13 +104,14 @@ func editionArg(args []string) string {
 func newApp() *cli.Command {
 	root := buildApp()
 	cutCommands(root, edition.Process(), edition.Process().CutCommands())
+	setRootTemplate(root)
 
 	return root
 }
 
-// buildApp is the whole tree, nothing cut.
+// buildApp is the whole tree, nothing cut, each top-level command in its group.
 func buildApp() *cli.Command {
-	return &cli.Command{
+	root := &cli.Command{
 		Name:    edition.Process().CLI(),
 		Usage:   "look around a project's " + edition.CLI() + " configuration, tasks, plans and your activity, start tasks, reach their agents and finish them",
 		Version: buildinfo.Version(),
@@ -176,6 +178,11 @@ func buildApp() *cli.Command {
 			helpCommand(),
 		},
 	}
+
+	command.Mark(root)
+	applyGroups(root)
+
+	return root
 }
 
 // stampedVersion is set with `-ldflags "-X main.stampedVersion=X.Y.Z"` by the

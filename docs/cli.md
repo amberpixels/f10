@@ -90,16 +90,14 @@ The daemon serves every edition, so its watcher reads the state dir of each edit
 
 ## Commands
 
-```bash
-f10 init                 # register this checkout: write project.md from detection
-f10 config [verify] [--json]   # the effective configuration, with the origin of every value; verify: the one verify line the loader prints
-f10 agents [<step>...] [--kind KIND] [--agent PROFILE] [--pace NAME] [--json]   # the merged agents map with each value's origin, or each step's resolved agent profile and what runs on it; the run's pace lays its effort dials on top
-f10 flow [<name>] [--pace NAME] [--json]   # the declared flows under the run's pace and the project's ceiling, each with what selects it; with a name, that flow an entry per line with its dials and a labelled entry as written (`pr[pr-polish]`), an optional CI review (`ci?`) settled with the reason, the list /f10:ship runs; a dial the ceiling capped names the ceiling and what the pace had
-f10 completion <shell>   # the completion script for bash, zsh, fish or pwsh; --flow completes the declared flows
-f10 help [--all | --agent]   # the human commands; --all adds the plumbing the steps call; --agent prints one line per command for an agent's context
-f10 doctor [--json]      # check the plugin, the binary and the environment; changes nothing
-f10 edition build [--name NAME] [--skills LIST] [--commands LIST] [--source DIR] [--out DIR]   # render the plugin source into a plugin directory for an edition (editions.md)
+`f10 help` lists the commands in four groups, and this section follows the same order.
+The groups are headings only, so a command's name never carries its group.
 
+### Workflow
+
+The commands a task's life runs through: tasks, plans, PRs, reviews, lore, starting and finishing tasks, and the views of what happened.
+
+```bash
 f10 task read [id]       # the task as markdown; a bundle (id+id) reads every member
 f10 task current         # the id a bare skill call stands for: the branch's task, else this session's (exit 1: none)
 f10 task ref <id>... [--md] [--fresh]   # `<id> (<title>)` per task, a markdown link with --md, `[closed]` after a closed one; from what f10 already read
@@ -147,29 +145,18 @@ f10 board [<window> | --since <window>] [--state] [--remote] [-C <checkout>]... 
 f10 atlas [-C <checkout>]... [--group <name>]... [--all] [--json] [--out <path>]   # your public projects: what ~/.f10/atlas.md declares and what their git history says
 f10 stats [--since 30d] [<id>]   # active minutes per task by step group, with size and density; a median row; an id adds its steps
 f10 history <path>... [--since 180d] [--task <id>] [--json]   # what the tasks that touched these files went through, in at most 15 lines
-f10 lab <run or set folder> [--port N] [--link]   # browse an eval run's files and diffs in the browser, on localhost until Ctrl+C
-f10 lab <task-id | PR> [--port N] [--link]   # browse a task's or a PR's change the same way: the branch's work since its fork point from the base `pr base` names, read from the task's worktree when one is checked out (uncommitted work included), else at the branch's head, else at the PR's head; the transcript comes from the Claude Code session logs of that worktree, and a run with none says why; reads git and the logs, writes nothing; an existing folder of that name still opens as a folder
-f10 lab skills [<release tag>] [<plugin dir>] [--print] [--port N] [--link]   # each built skill against what a release loaded at run time, split by source file: the release defaults to the installed one, the plugin dir to dist/f10; --print prints a row per skill and exits 1 when the build dropped a file the release loaded (docs/evals.md)
 f10 explain open <draft> [--wait]   # open a paced explain's draft in a Herdr split beside the agent's pane (45% wide, F10_EXPLAIN_WIDTH sets 20-80), running explain read; --wait blocks until the reader exits and prints `record: <path>` (exit 1: it closed without a record); exit 3 outside Herdr or when Herdr refuses, so the skill reads in chat
 f10 explain read <draft> [--session ID]   # show the draft a beat per Enter; a line typed asks a fork of the session, whose answer rewrites the unread beats; q, the end or Ctrl+C writes the record
 f10 demo show <script.md>   # what the script pane runs: draw the script, then redraw it when the file or the pane's width changes, until Ctrl+C or the pane closes; a missing file shows a waiting line
 f10 audit map <range | all> [--json]                    # churn, tasks and pain per area over a range, for /f10:audit to partition from
-f10 ledger dump [--json] [--project p] [--task id] [--session s]   # the recorded events, oldest first
-f10 ledger schema        # the JSON Schema of each event kind's payload, by version (docs/ledger.schema.json)
-
 f10 start <id | id+id>[-suffix][@<base>...][:profile]... | <id>,<id>... | <id> -- <id> [--plan] [--flow <name> | --local] [--pace <name>] [--after <id> | --base <branch>] [--agent <profile> | --model <model>] [--parallel <n>] [--answer [<id>=]<text>] [--every 30s] [--foreground] [--after-refresh]   # each task in a worktree, a Herdr workspace and an agent, run through the flow as one batch, which the daemon prompts
 f10 start <id | parent> [<id>...] --discuss [note...] | <PR url | #n> [--plan] [--task <id>] [note...]   # one agent in one worktree, prompted once, that reads the tasks and waits
 f10 start <parent | id | id+id>[:profile]... --propose [--flow | --local | --pace | --agent | --parallel] [--facts F] [--json | --hint]   # print a proposal of what to bundle, run in parallel and order; starts nothing
 f10 resume [<id>] [--answer [<id>=]<text>] [--every 30s] [--parallel <n>] [--flow <name>] [--foreground]   # go on with the stopped batch holding the task, or the one stopped batch in the project; bare in a task's own worktree, hand that task back to the daemon
 f10 stop <id>   # stop the batch holding the task, running or stopped; nothing more is prompted
 f10 forward <id>[-suffix] <text...>   # hand a command or a steering note to the agent working on the task
-f10 daemon status | stop [--now] | logs [<id>] [-f]   # the per-user process batches run in; logs <id>: the log of the batch holding the task
-f10 remote on [--port N] [--mcp] | off | token add <name> --scope <scopes> | token list | token revoke <name> | install | uninstall   # serve the daemon's API to your other devices on the tailnet
-f10 mcp [--scope <scopes> | --token <name>]   # the daemon's API as MCP tools over stdio, for Claude Desktop and other MCP clients
 f10 inbox [list [--json] [--all] | answer <task> [N=VALUE ...]] [--all]  # the questions driven agents wait on in this project; bare walks them in a terminal
 f10 finish [<id>[-suffix]] [--yes] [--merge | --local | --keep | --discard | --drop] [--ignore-checks] [--close <ids|all|none>] [--close-parent | --keep-parent]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes; the last open subtask offers to close its parent
-f10 janitor [--dry-run]  # remove task branches whose PR merged or closed outside finish, locally and on origin; start and finish run it every 6 hours
-
 f10 lore add <kind> --change <id> [--anchor path:line[-end][@commit][#symbol]]... [--supersedes <id>] [kind flags] [-m <text> | -F <file> | stdin]   # write one lore entry, print its id
 f10 lore change [<task-id>]         # the change the task's current PR writes to: <id>, or <id>.<n> for its n-th PR
 f10 lore show <change> [--json]     # the change's effective entries, the intent first; a task id lists each PR's change
@@ -180,14 +167,52 @@ f10 lore check <change>             # exit 1 naming why the change does not pass
 f10 lore validate [<change>]        # lint entries against the schema
 ```
 
+### Workbook
+
+The procedure a run follows: which steps a flow runs, the profile each step runs on, and what a skill loads before its first turn ([skills and steps](skills-and-steps.md)).
+
+```bash
+f10 agents [<step>...] [--kind KIND] [--agent PROFILE] [--pace NAME] [--json]   # the merged agents map with each value's origin, or each step's resolved agent profile and what runs on it; the run's pace lays its effort dials on top
+f10 flow [<name>] [--pace NAME] [--json]   # the declared flows under the run's pace and the project's ceiling, each with what selects it; with a name, that flow an entry per line with its dials and a labelled entry as written (`pr[pr-polish]`), an optional CI review (`ci?`) settled with the reason, the list /f10:ship runs; a dial the ceiling capped names the ceiling and what the pace had
+```
+
+### Workshop
+
+Building and checking f10 itself: editions, the lab, and the evals, which run from their own `f10eval` binary ([evals](evals.md)).
+
+```bash
+f10 edition build [--name NAME] [--skills LIST] [--commands LIST] [--source DIR] [--out DIR]   # render the plugin source into a plugin directory for an edition; fails on a skill over its size cap (editions.md)
+f10 lab <run or set folder> [--port N] [--link]   # browse an eval run's files and diffs in the browser, on localhost until Ctrl+C
+f10 lab <task-id | PR> [--port N] [--link]   # browse a task's or a PR's change the same way: the branch's work since its fork point from the base `pr base` names, read from the task's worktree when one is checked out (uncommitted work included), else at the branch's head, else at the PR's head; the transcript comes from the Claude Code session logs of that worktree, and a run with none says why; reads git and the logs, writes nothing; an existing folder of that name still opens as a folder
+f10 lab skills [<release tag>] [<plugin dir>] [--print] [--port N] [--link]   # each built skill against what a release loaded at run time, split by source file: the release defaults to the installed one, the plugin dir to dist/f10; --print prints a row per skill with its built word count against the size cap, and exits 1 when the build dropped a file the release loaded or a skill is over its cap (docs/evals.md)
+```
+
+### System
+
+The machine f10 runs on: registration, configuration, the daemon and its remote access, and upkeep.
+
+```bash
+f10 init                 # register this checkout: write project.md from detection
+f10 config [verify] [--json]   # the effective configuration, with the origin of every value; verify: the one verify line the loader prints
+f10 completion <shell>   # the completion script for bash, zsh, fish or pwsh; --flow completes the declared flows
+f10 help [--all | --agent]   # the human commands; --all adds the plumbing the steps call; --agent prints one line per command for an agent's context
+f10 doctor [--json]      # check the plugin, the binary and the environment; changes nothing
+f10 ledger dump [--json] [--project p] [--task id] [--session s]   # the recorded events, oldest first
+f10 ledger schema        # the JSON Schema of each event kind's payload, by version (docs/ledger.schema.json)
+f10 daemon status | stop [--now] | logs [<id>] [-f]   # the per-user process batches run in; logs <id>: the log of the batch holding the task
+f10 remote on [--port N] [--mcp] | off | token add <name> --scope <scopes> | token list | token revoke <name> | install | uninstall   # serve the daemon's API to your other devices on the tailnet
+f10 mcp [--scope <scopes> | --token <name>]   # the daemon's API as MCP tools over stdio, for Claude Desktop and other MCP clients
+f10 janitor [--dry-run]  # remove task branches whose PR merged or closed outside finish, locally and on origin; start and finish run it every 6 hours
+```
+
 A verb means one thing under every noun.
 `read` writes content, `open` follows an address, `search` finds by description.
 The matrix stays sparse where a verb has no meaning for a noun.
 
-`f10 --help` lists the commands a person types.
+`f10 --help` lists the commands a person types, under the four groups: workflow, workbook, workshop and system.
 The verbs that steps and skills call, such as `f10 trace`, `f10 review` and `f10 task ref`, are plumbing.
-`f10 help --all` lists them under their own headings: top-level ones under `plumbing:`, and subcommands by their full path under `PLUMBING SUBCOMMANDS:`.
-`f10 help --agent` prints one line per command, generated from the command definitions.
+`f10 help --all` adds them: top-level ones in their group, and subcommands by their full path under `PLUMBING SUBCOMMANDS:`, grouped the same way.
+`f10 help --agent` prints one line per command, generated from the command definitions, under a `<group>:` line per group.
 `f10 edition build` includes that output in every step-running skill, next to the conventions, so the agent's context holds the CLI as it was built.
 
 `f10 preamble <skill>` is what a step-running skill's `` !`...` `` facts line runs, before the model sees the skill.

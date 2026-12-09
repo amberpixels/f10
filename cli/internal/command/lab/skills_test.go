@@ -142,6 +142,16 @@ func TestCollectDroppedInclude(t *testing.T) {
 		t.Errorf("brief = %+v", brief)
 	}
 
+	// the row carries the build's own count, the one edition build caps
+	planMD, _ := readFile(filepath.Join(newRoot, "skills", "plan", "SKILL.md"))
+	if want := edition.SkillSize([]byte(planMD)).Words; plan.Built != want || plan.Cap != edition.MaxSkillWords {
+		t.Errorf("plan built %d/%d, want %d/%d", plan.Built, plan.Cap, want, edition.MaxSkillWords)
+	}
+
+	if brief.Built != 0 || brief.Cap != 0 {
+		t.Errorf("brief built %d/%d, want no count", brief.Built, brief.Cap)
+	}
+
 	if _, ok := f.envs["new preamble --root "+newRoot+" status"]; ok {
 		t.Error("a preamble ran for a skill that runs none")
 	}
