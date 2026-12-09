@@ -382,6 +382,7 @@ func TestTaskReadOpensThePlan(t *testing.T) {
 		{"another task's read changes nothing", state.Run{Skill: "ship", Task: "FT-9", Capture: "prior", Plan: "done", Ship: "running"}, "FT-9", "", "done"},
 		{"never over a known url", state.Run{Skill: "plan", Task: "FT-12", URL: "https://x/12", Capture: "prior", Plan: "running", Ship: "upcoming"}, "FT-12", "https://x/12", "running"},
 		{"not a planning skill", state.Run{Skill: "judge", Capture: "upcoming", Plan: "upcoming", Ship: "upcoming"}, "", "", "upcoming"},
+		{"a read while capture runs names nothing", state.Run{Skill: "debug", Capture: "running", Plan: "upcoming", Ship: "upcoming"}, "", "", "upcoming"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			env := testEnv(t)

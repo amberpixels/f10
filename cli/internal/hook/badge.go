@@ -108,9 +108,11 @@ func (b badge) apply(o observe.Observation, issueID, url string, r *state.Run, l
 func plans(skill string) bool { return skill == "plan" || skill == "ship" || skill == "debug" }
 
 // readTask is a fetch reading the run's task: it opens a plan still to come
-// and fills the url, never overriding a task or url the run has.
+// and fills the url, never overriding a task or url the run has. While
+// capture runs the run's task is the one it creates, so a read then (debug
+// reading a related task) names nothing.
 func readTask(r *state.Run, loaded bool, id, url string) (bool, error) {
-	if !loaded || !plans(r.Skill) {
+	if !loaded || !plans(r.Skill) || r.Capture == "running" {
 		return false, nil
 	}
 
