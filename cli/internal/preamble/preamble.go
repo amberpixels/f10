@@ -392,9 +392,9 @@ func CarriedSteps(root, skill string) []string {
 	return edition.CarriedSteps(text)
 }
 
-// planOpens is the status the plan phase opens with, so no step types it:
-// running for a plan given a task, and for a ship whose task has no plan
-// file; prior for a ship that reuses one. A ship chained after a plan in
+// planOpens is the status the plan phase opens with, so no step types it.
+// A plan given a task opens running, and so does a ship with no plan file.
+// A ship that reuses a plan file opens prior. A ship chained after a plan in
 // this session keeps the done the hook carried over. A description captures
 // first, and the hook opens plan once the task exists.
 func planOpens(env Env, a Args, ids []string) string {

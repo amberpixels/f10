@@ -61,9 +61,9 @@ func (h Host) In(dir string) Host {
 	return h
 }
 
-// KindShown is the header item naming the kind a task's labels give, so
-// fetch reads the kind from the task, never from a list of its own; "" when
-// they name none or kindOf is nil.
+// KindShown is the header item naming the kind a task's labels give. Fetch
+// reads the kind from it, so no step keeps a list of its own.
+// It is "" when the labels name none or kindOf is nil.
 func KindShown(kindOf func(labels []string) string, labels []string) string {
 	if kindOf == nil {
 		return ""

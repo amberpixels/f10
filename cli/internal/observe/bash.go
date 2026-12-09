@@ -23,7 +23,7 @@ var (
 	)
 	pushRemote = regexp.MustCompile(`(?m)^To (\S+)`)
 	envAssign  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
-	// the first line `f10 task read` prints; a bundle's lead comes first
+	// the first line `f10 task read` prints, a bundle's lead first
 	readTitle = regexp.MustCompile(`^# ([A-Za-z][A-Za-z0-9_]*-\d+|#\d+):`)
 )
 
@@ -66,10 +66,10 @@ func FromBash(command, stdout, stderr string) []Observation {
 	return obs
 }
 
-// f10Action reads the f10 commands that create, read, commit or finish:
-// `pr create` prints the url, `task create` the new id alone on its line,
-// `task read` the task under a `# <id>: <title>` line, and `commit` git's
-// own commit line.
+// f10Action reads the f10 commands that create, read, commit or finish, each
+// by what it prints. `pr create` prints the url, and `task create` the new id
+// alone on its line. `task read` prints a `# <id>: <title>` line, and
+// `commit` passes git's commit line through.
 func f10Action(args []string, stdout string, prs *[]string, commits *[][]string) []Observation {
 	switch {
 	case len(args) > 0 && args[0] == "finish":

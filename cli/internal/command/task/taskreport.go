@@ -119,7 +119,7 @@ func ReportFlags() []cli.Flag {
 	return flags
 }
 
-// artifactRows are the rows the flags give, the branch after the files; an
+// artifactRows are the rows the flags give, the branch after the files. An
 // empty flag adds none, so a report never prints a placeholder.
 func artifactRows(ctx context.Context, cmd *cli.Command, dir string) ([][3]string, error) {
 	var rows [][3]string

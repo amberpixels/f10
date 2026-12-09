@@ -548,7 +548,8 @@ tracker:
 A kind left out keeps its default, and `spike: []` gives spikes no label.
 An explicit `--status` wins over `create.status`, and a label already passed is not added twice.
 Reading works the same way in reverse.
-`f10 task read` prints a `kind:` item on the task's header line when a label names one, from `tracker.kinds` first and then the built-in words (`bug`, `defect`, `regression`, `refactor`, `tech-debt`, `spike`, `research`, `investigation`).
+`f10 task read` prints a `kind:` item on the task's header line when a label names a kind.
+It checks `tracker.kinds` first, then the built-in words: `bug`, `defect`, `regression`, `refactor`, `tech-debt`, `spike`, `research` and `investigation`.
 `f10 start --propose` reads kinds the same way.
 A kind outside the four, or a label listed under two kinds, is an error.
 `f10 config` shows both keys with their origin.

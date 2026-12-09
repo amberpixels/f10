@@ -98,7 +98,7 @@ func runTraceTrailers(ctx context.Context, cmd *cli.Command) error {
 }
 
 // renderTrailers is the trailer block for the command's --step, --task and
-// review counts; "" with traces off.
+// review counts. It is "" with traces off.
 func renderTrailers(ctx context.Context, cmd *cli.Command) (string, error) {
 	counts, hasReview, err := reviewCounts(cmd)
 	if err != nil {

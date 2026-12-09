@@ -31,8 +31,8 @@ type PlanInput struct {
 	DefaultParallel int
 	Joins           bool   // the run's flow finishes, so an entry may wait on several bases
 	Main            string // the main checkout, where a task's branch is looked up
-	// KindOf reads a task's kind from its labels, the project's tracker.kinds
-	// included; nil reads the built-in labels only
+	// KindOf reads a task's kind from its labels, with tracker.kinds.
+	// Nil reads the built-in labels only.
 	KindOf func(labels []string) string
 }
 
@@ -466,7 +466,7 @@ func planHeader(root storage.Root, id string) (string, []string, bool) {
 	return kind, areas, small
 }
 
-// labelKind is the kind a task's labels name; a feature label names none,
+// labelKind is the kind a task's labels name. A feature label names none,
 // since a task with no kind already plans as a feature.
 func (in PlanInput) labelKind(labels []string) string {
 	kindOf := in.KindOf

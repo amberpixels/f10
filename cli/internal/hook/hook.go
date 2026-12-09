@@ -63,7 +63,7 @@ type Env struct {
 	// project's id format; empty when it cannot tell.
 	TaskID func(ctx context.Context, cwd, url string) string
 	// TaskURL is the url f10 recorded for a task id when it created or read
-	// the task; empty when it has none.
+	// the task. It is empty when f10 has none.
 	TaskURL func(ctx context.Context, cwd, id string) string
 	// PromptTyped is told of every prompt submitted, with the session's
 	// cwd: one typed in an asking agent's pane answers its ask. Its text

@@ -31,10 +31,10 @@ type New struct {
 	Parent string
 }
 
-// ApplyKind adds the labels a task of kind gets, and with created the
-// project's tracker.create status and labels, so no caller repeats the
-// project's labelling rules. An explicit status wins; a label is never
-// doubled. An empty kind adds no kind labels.
+// ApplyKind adds the labels a task of kind gets, so no caller repeats the
+// project's labelling rules. With created it adds tracker.create's status
+// and labels too. An explicit status wins, and no label is doubled.
+// An empty kind adds no kind labels.
 func ApplyKind(e *facts.Effective, p *hostops.Props, kind string, created bool) error {
 	if e == nil {
 		e = &facts.Effective{}

@@ -486,7 +486,8 @@ url:   ↗ https://github.com/amberpixels/f10/issues/2
 plan:    /work/app/.f10/plans/GH-2.md
 ```
 
-Print it with `f10 task report <id>` and a flag per artifact (`--plan`, `--branch`, `--commit`, `--pr`; `--help` lists them), which aligns and orders the rows.
+Print it with `f10 task report <id>` and a flag per artifact, such as `--plan`, `--branch`, `--commit` or `--pr`.
+It aligns and orders the rows, and `--help` lists every flag.
 A row no flag covers follows in the same shape: the padded label, a `↗` cell for a url, the value.
 
 Nothing parses the block.
@@ -552,7 +553,8 @@ A stop the steps call for (a `blocked` ask, a failure) still stops the chain.
 ## The badge
 
 The badge is the run state, per phase (capture, plan, ship).
-Hooks open and close phases and record the task, so a step calls it only for what f10 cannot see, such as a stop, a leaf or a task an adapter read:
+Hooks open and close phases and record the task.
+A step calls it only for what f10 cannot see, such as a stop, a leaf or a task an adapter read:
 
 ```
 f10-state.sh set <capture|plan|ship> <running|done|failed|partial|prior|skipped|blocked> [<leaf>]

@@ -12,8 +12,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
-// CommitCommand is `f10 commit`: git commit, or git merge with --merge, with
-// the step's trailers appended by the command, so no step builds the call.
+// CommitCommand is `f10 commit`, which appends the step's trailers to a git
+// commit or, with --merge, a git merge. So no step builds that call by hand.
 // A failed trailers lookup commits nothing.
 func CommitCommand() *cli.Command {
 	return &cli.Command{
@@ -86,7 +86,7 @@ func runCommit(ctx context.Context, cmd *cli.Command) error {
 	return runGit(ctx, cmd, t.Dir, gitArgs(cmd.String("merge"), cmd.Bool("all"), paragraphs))
 }
 
-// gitArgs is the git call: a merge when base is set, else a commit; each
+// gitArgs is the git call: a merge when base is set, else a commit. Each
 // paragraph is one -m, which git joins with a blank line.
 func gitArgs(base string, all bool, paragraphs []string) []string {
 	args := []string{"commit"}

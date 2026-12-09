@@ -77,8 +77,8 @@ func (b badge) apply(o observe.Observation, issueID, url string, r *state.Run, l
 			return false, err
 		}
 	case *observe.IssueCreated:
-		// capture creating the task closes capture; the first issue (a
-		// parent) wins over the subtasks created after it
+		// capture creating the task closes capture. The first issue (a
+		// parent) wins over the subtasks created after it.
 		if !loaded || r.Capture != "running" || r.Task != "" || issueID == "" {
 			return false, nil
 		}
