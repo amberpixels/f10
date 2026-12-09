@@ -31,8 +31,7 @@ Context: `project.md → Tracker`, for the id format and the **Properties** a ne
    - `--label` and `--set <key>=<value>`, once each
    - `--parent <id>` for a subtask
 
-   The command adds the project's default status and labels (`tracker.create`) itself.
-   A default status or label that `project.md` states only in prose is still passed with `--status` or `--label`, because the command reads only the frontmatter.
+   The command adds `tracker.create`'s status and labels, so pass only defaults `project.md` states in prose.
 
    It prints the new id, and `f10 task open <id> --link` prints the url.
    - **Exit 3** means nothing here creates tasks: follow the **capture-adapter** step and create through the project's create adapter.

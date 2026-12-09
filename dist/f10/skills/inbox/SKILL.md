@@ -56,9 +56,8 @@ url:   ↗ https://github.com/amberpixels/f10/issues/2
 plan:    /work/app/.f10/plans/GH-2.md
 ```
 
-Print it with `f10 task report <id>`, verbatim, adding a flag for each artifact the step produced, such as `--plan <path>`, `--branch`, `--commit <sha>` or `--pr <url>` (`f10 task report --help` lists them).
-The command aligns the labels, orders the rows, makes paths absolute, marks urls and drops an empty flag.
-A row no flag covers goes after the block's rows in the same shape: the label with its colon, padded to the block's widest label, then a marker cell (`↗` for a url, blank otherwise), then the value.
+Print it with `f10 task report <id>` and a flag per artifact (`--plan`, `--branch`, `--commit`, `--pr`; `--help` lists them), which aligns and orders the rows.
+A row no flag covers follows in the same shape: the padded label, a `↗` cell for a url, the value.
 
 Nothing parses the block.
 If a value would break the highlighting, print it untagged.
@@ -122,10 +121,8 @@ A stop the steps call for (a `blocked` ask, a failure) still stops the chain.
 
 ## The badge
 
-The badge is the run state: where a run is, per phase (capture, plan, ship).
-f10 writes most of it itself, because a hook sees each skill start and end, each task created or read, and each plan file written.
-That covers opening a phase, closing capture and plan, and recording the task and its url.
-A step calls the badge only for what f10 cannot see, such as a stop, a leaf or a task a project adapter read:
+The badge is the run state, per phase (capture, plan, ship).
+Hooks open and close phases and record the task, so a step calls it only for what f10 cannot see, such as a stop, a leaf or a task an adapter read:
 
 ```
 f10-state.sh set <capture|plan|ship> <running|done|failed|partial|prior|skipped|blocked> [<leaf>]

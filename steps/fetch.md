@@ -12,8 +12,7 @@ Context: `project.md → Tracker` (the **fetch adapter**).
    The bundle is the argument, else what `f10 task current` prints, and `f10 task read` reads every member.
 3. **Pass on what the task states**:
    - the **base task**, which the steering names (`f10 start --after`) or the body's last line `After: <id>` gives
-   - the **kind**: the steering's word (`as a bug`) wins over the `kind:` item on the header line `f10 task read` prints, which f10 reads from the labels and the project's `tracker.kinds`
-     - no `kind:` item names no kind
-     - a task the fetch adapter read maps its labels by hand: `bug`, `defect` or `regression` is a bug, `refactor` or `tech-debt` a refactor, and `spike`, `research` or `investigation` a spike
+   - the **kind**: the steering's word (`as a bug`) wins over the `kind:` item `f10 task read` prints, and no item means no kind
+     - an adapter's read maps labels by hand: `bug`, `defect` or `regression` is a bug, `refactor` or `tech-debt` a refactor, `spike`, `research` or `investigation` a spike
 
 **On failure:** the tracker does not know the id, or does not answer (`conventions/failure.md`).

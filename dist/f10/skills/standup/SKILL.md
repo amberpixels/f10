@@ -319,9 +319,8 @@ url:   ↗ https://github.com/amberpixels/f10/issues/2
 plan:    /work/app/.f10/plans/GH-2.md
 ```
 
-Print it with `f10 task report <id>`, verbatim, adding a flag for each artifact the step produced, such as `--plan <path>`, `--branch`, `--commit <sha>` or `--pr <url>` (`f10 task report --help` lists them).
-The command aligns the labels, orders the rows, makes paths absolute, marks urls and drops an empty flag.
-A row no flag covers goes after the block's rows in the same shape: the label with its colon, padded to the block's widest label, then a marker cell (`↗` for a url, blank otherwise), then the value.
+Print it with `f10 task report <id>` and a flag per artifact (`--plan`, `--branch`, `--commit`, `--pr`; `--help` lists them), which aligns and orders the rows.
+A row no flag covers follows in the same shape: the padded label, a `↗` cell for a url, the value.
 
 Nothing parses the block.
 If a value would break the highlighting, print it untagged.
@@ -385,10 +384,8 @@ A stop the steps call for (a `blocked` ask, a failure) still stops the chain.
 
 ## The badge
 
-The badge is the run state: where a run is, per phase (capture, plan, ship).
-f10 writes most of it itself, because a hook sees each skill start and end, each task created or read, and each plan file written.
-That covers opening a phase, closing capture and plan, and recording the task and its url.
-A step calls the badge only for what f10 cannot see, such as a stop, a leaf or a task a project adapter read:
+The badge is the run state, per phase (capture, plan, ship).
+Hooks open and close phases and record the task, so a step calls it only for what f10 cannot see, such as a stop, a leaf or a task an adapter read:
 
 ```
 f10-state.sh set <capture|plan|ship> <running|done|failed|partial|prior|skipped|blocked> [<leaf>]
@@ -471,13 +468,13 @@ workflow:
 f10 task read [task-id] [--no-images] - write the task to stdout as markdown
 f10 task current - print the task the branch names, else the one this session's run records (exit 1: none)
 f10 task ref <task-id>... [--md --fresh] - print each task as `<id> (<title>)`, or a markdown link with --md, from the titles f10 already read; an unknown id prints bare
-f10 task report <task-id>... | --children <parent-id> - print a report's facts block for the tasks: one task's task, title and url rows, else a row per task, from the titles f10 already read; then a row per artifact flag, in the report's order, paths made absolute
+f10 task report <task-id>... | --children <parent-id> - print a report's facts block for the tasks: one task's task, title and url rows, else a row per task; then a row per artifact flag
 f10 task stale [task-id] [--created] - print the stale step's check against stale_after: fresh, judged <verdict file>, needs judge, or undated
 f10 task regression <task-id> [--commit --lines --base --found-by --confidence --repro --class --claimed --text] - record a bug task's origin: the task whose commit introduced it and how its review let it through, printed as `<origin> (<class>, <confidence>)`; or, with --claimed, the origin its text names
 f10 task open [task-id] [--link --print] - open the task in the browser; with no task id, the task list
 f10 task search <query> - find tasks by description
 f10 task children [task-id] [--json --open --plain] - list the task's open subtasks in After: order (exit 3: the tracker has no parent link)
-f10 task create [--status --priority --label --kind --parent --set] - create a task through the driver, else as an issue on the host, from markdown on stdin, `# <title>` first, with --kind's labels and tracker.create's status and labels, and print its id (exit 3: neither creates tasks here)
+f10 task create [--status --priority --label --kind --parent --set] - create a task through the driver, else as an issue on the host, from markdown on stdin, `# <title>` first, and print its id (exit 3: neither creates tasks here)
 f10 task comment [task-id] [--closed] - add markdown on stdin to the task as a comment, and print its url when the tracker gives one (exit 3: this tracker takes no comments here); a closed task is refused without --closed
 f10 task retitle [task-id] [--all --dry-run] - write tracker.title onto the task's title on the host's issues, or onto every issue's with --all (exit 3: the tracker is not the host's)
 f10 task update [task-id] [--status --priority --label --kind --assignee --parent --set --after] - set the task's status, priority, labels, assignee, parent, After: line or a named property (exit 3: this tracker takes no updates here)
@@ -507,7 +504,7 @@ f10 review settle [number] --id --revision - mark a review settled, the way Revi
 f10 review round [task-id] [--json] - print the task's findings directory, its latest round and the next one, or why none is allowed (exit 3)
 f10 trace trailers --step [--task --round --fixed --skipped] - print the Task:, Step: and Review: trailer lines for a commit; nothing with traces off
 f10 trace state --step [--task --round --open --asks --body-file] - rewrite the hidden state block in the branch's open PR body; nothing with traces off
-f10 commit --message|-m --step [--task --round --fixed --skipped --merge --all|-a] - commit what is staged, or with --merge merge a base, with the step's Task:, Step: and Review: trailers appended; git's output and exit code pass through
+f10 commit --message|-m --step [--task --round --fixed --skipped --merge --all|-a] - git commit, or git merge with --merge, with the step's trailers appended
 f10 status [task-id] [--all --batches --next --pr --json --plain] - where this session's f10 run is, what it started, a task's run in its own worktree, or every live run in this repo
 f10 standup [--since --week --group --all --json] - what you did since your last standup: commits and PRs, grouped by project and task (this checkout, or several with -C, --group, --all)
 f10 standup mark --since [--at] - record a standup as reported: the next period starts when this one ended

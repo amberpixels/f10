@@ -74,8 +74,7 @@ func Command() *cli.Command {
 				Hidden:   true,
 				Category: command.Plumbing,
 				Usage: "print a report's facts block for the tasks: one task's task, title and url rows, else a row " +
-					"per task, from the titles " + edition.CLI() + " already read; then a row per artifact flag, " +
-					"in the report's order, paths made absolute",
+					"per task; then a row per artifact flag",
 				ArgsUsage: "<task-id>... | --children <parent-id>",
 				// a value is a path, a url or a sha, so a comma never splits it
 				DisableSliceFlagSeparator: true,
@@ -128,8 +127,7 @@ func Command() *cli.Command {
 			{
 				Name: "create",
 				Usage: "create a task through the driver, else as an issue on the host, from markdown on stdin, " +
-					"`# <title>` first, with --kind's labels and tracker.create's status and labels, and print its id " +
-					"(exit 3: neither creates tasks here)",
+					"`# <title>` first, and print its id (exit 3: neither creates tasks here)",
 				Flags: []cli.Flag{
 					&cli.StringFlag{Name: "status", Usage: "the status, in the tracker's own word"},
 					&cli.StringFlag{Name: "priority", Usage: "one of " + strings.Join(trackerdriver.Priorities, ", ")},

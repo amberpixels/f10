@@ -22,8 +22,7 @@ func CommitCommand() *cli.Command {
 		// a message is prose, so a comma in it never splits the flag
 		DisableSliceFlagSeparator: true,
 		Category:                  command.Plumbing,
-		Usage: "commit what is staged, or with --merge merge a base, with the step's Task:, Step: and Review: " +
-			"trailers appended; git's output and exit code pass through",
+		Usage:                     "git commit, or git merge with --merge, with the step's trailers appended",
 		Flags: []cli.Flag{
 			&cli.StringSliceFlag{
 				Name:     "message",
