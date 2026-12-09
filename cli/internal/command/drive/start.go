@@ -73,7 +73,7 @@ func StartCommand() *cli.Command {
 			"Exit 0: every task went through its flow. 3: a picked-up PR names no task; rerun with --task. " +
 			"4: an agent asks; rerun with --answer. " +
 			"5: a task halted (a judge stop, a failure, an agent that stopped without reporting, its base halted). " +
-			"9: the daemon waits to refresh to a newer f10; rerun with --after-refresh.",
+			"9: the daemon waits to refresh to a newer or rebuilt f10; rerun with --after-refresh.",
 		SkipFlagParsing: true,
 		Action:          runStart,
 		ShellComplete:   configcmd.CompleteFlow,

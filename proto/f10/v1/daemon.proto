@@ -58,6 +58,9 @@ message Refresh {
   string version = 1;
   // batches is how many batches the daemon still runs.
   int32 batches = 2;
+  // rebuilt is a refresh to the daemon's own binary, rebuilt in place at the
+  // same version, rather than to a newer release.
+  bool rebuilt = 3;
 }
 
 // A Caller is who makes a call: the local user on the unix socket, or a

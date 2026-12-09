@@ -120,16 +120,22 @@ type Info struct {
 	Refresh   *Refresh
 }
 
-// A Refresh is a newer release a daemon waits to hand over to, and the
-// batches it waits for.
+// A Refresh is a newer release a daemon waits to hand over to, or its own
+// binary rebuilt in place, and the batches it waits for.
 type Refresh struct {
 	Version string
 	Batches int
+	Rebuilt bool // the daemon's own binary was rebuilt at the same version
 }
 
 // String is how every surface shows a pending refresh.
 func (r Refresh) String() string {
-	return fmt.Sprintf("refresh pending: %s, after %d %s", r.Version, r.Batches, plural(r.Batches, "batch", "batches"))
+	version := r.Version
+	if r.Rebuilt {
+		version += " (rebuilt)"
+	}
+
+	return fmt.Sprintf("refresh pending: %s, after %d %s", version, r.Batches, plural(r.Batches, "batch", "batches"))
 }
 
 func plural(n int, one, many string) string {
@@ -154,9 +160,14 @@ type RefreshPendingError struct{ Refresh }
 func (e *RefreshPendingError) ExitCode() int { return ExitRefreshPending }
 
 func (e *RefreshPendingError) Error() string {
-	return fmt.Sprintf("f10 %s is installed and the "+edition.CLI()+" daemon finishes %d %s first: "+
-		"rerun with --after-refresh to start this in %s once they end",
-		e.Version, e.Batches, plural(e.Batches, "batch", "batches"), e.Version)
+	installed := "f10 " + e.Version + " is installed"
+	if e.Rebuilt {
+		installed = "the " + edition.CLI() + " binary was rebuilt"
+	}
+
+	return fmt.Sprintf("%s and the "+edition.CLI()+" daemon finishes %d %s first: "+
+		"rerun with --after-refresh to start this on the new daemon once they end",
+		installed, e.Batches, plural(e.Batches, "batch", "batches"))
 }
 
 // A VersionLockedError is a client older than the daemon, outside any batch:

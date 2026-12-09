@@ -198,7 +198,10 @@ type Refresh struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Version string                 `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
 	// batches is how many batches the daemon still runs.
-	Batches       int32 `protobuf:"varint,2,opt,name=batches,proto3" json:"batches,omitempty"`
+	Batches int32 `protobuf:"varint,2,opt,name=batches,proto3" json:"batches,omitempty"`
+	// rebuilt is a refresh to the daemon's own binary, rebuilt in place at the
+	// same version, rather than to a newer release.
+	Rebuilt       bool `protobuf:"varint,3,opt,name=rebuilt,proto3" json:"rebuilt,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -245,6 +248,13 @@ func (x *Refresh) GetBatches() int32 {
 		return x.Batches
 	}
 	return 0
+}
+
+func (x *Refresh) GetRebuilt() bool {
+	if x != nil {
+		return x.Rebuilt
+	}
+	return false
 }
 
 // A Caller is who makes a call: the local user on the unix socket, or a
@@ -1116,10 +1126,11 @@ const file_f10_v1_daemon_proto_rawDesc = "" +
 	"\bstopping\x18\x05 \x01(\bR\bstopping\x12&\n" +
 	"\x06caller\x18\x06 \x01(\v2\x0e.f10.v1.CallerR\x06caller\x12\x1c\n" +
 	"\trefreshes\x18\a \x01(\bR\trefreshes\x12)\n" +
-	"\arefresh\x18\b \x01(\v2\x0f.f10.v1.RefreshR\arefresh\"=\n" +
+	"\arefresh\x18\b \x01(\v2\x0f.f10.v1.RefreshR\arefresh\"W\n" +
 	"\aRefresh\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x18\n" +
-	"\abatches\x18\x02 \x01(\x05R\abatches\"l\n" +
+	"\abatches\x18\x02 \x01(\x05R\abatches\x12\x18\n" +
+	"\arebuilt\x18\x03 \x01(\bR\arebuilt\"l\n" +
 	"\x06Caller\x12\x14\n" +
 	"\x05local\x18\x01 \x01(\bR\x05local\x12\x14\n" +
 	"\x05token\x18\x02 \x01(\tR\x05token\x12\x16\n" +

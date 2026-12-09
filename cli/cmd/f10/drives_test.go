@@ -244,3 +244,19 @@ func TestDaemonLogsNamesItsBatchByATask(t *testing.T) {
 		t.Errorf("logs 1 = %v, stderr %q; want batch 1 read and the notice", err, errOut)
 	}
 }
+
+// status --next reads the records itself: a stopped batch names its resume,
+// and a task no batch holds names finish, never the daemon's promise.
+func TestStatusNext(t *testing.T) {
+	dir, _ := recordedDrives(t)
+
+	for id, want := range map[string]string{
+		"GH-1": "run f10 resume GH-1, or /f10:finish GH-1 to land it now.",
+		"GH-7": "no running batch holds this task, so nothing finishes it by itself: run /f10:finish GH-7",
+	} {
+		out, _, err := runApp(t, "-C", dir, "status", "--next", id, "--pr", "3").streams()
+		if err != nil || !strings.Contains(out, want) || strings.Contains(out, "nothing to do here") {
+			t.Errorf("%s: %q, %v; want %q", id, out, err, want)
+		}
+	}
+}

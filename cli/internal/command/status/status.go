@@ -17,6 +17,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/statusview"
+	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
@@ -38,6 +39,12 @@ func Command() *cli.Command {
 				Usage: "this project's batches, the newest 20, each running, stopped, done or cancelled",
 			},
 			&cli.BoolFlag{Name: "drives", Hidden: true, Usage: "the old spelling of --batches"},
+			&cli.BoolFlag{
+				Name: "next",
+				Usage: "print the line a driven ship that " + edition.CLI() + " finishes ends with: the daemon's finish " +
+					"while a running batch holds the task, else the command that lands it",
+			},
+			&cli.IntFlag{Name: "pr", Usage: "with --next, the task's PR number"},
 			ui.JSONFlag("emit the same runs as JSON"),
 			&cli.BoolFlag{
 				Name: "plain",
@@ -59,6 +66,10 @@ func runStatus(ctx context.Context, cmd *cli.Command) error {
 			cmd.ErrWriter,
 			drivectl.Renamed(edition.CLI()+" status --drives", edition.CLI()+" status --batches"),
 		)
+	}
+
+	if cmd.Bool("next") {
+		return printNext(ctx, cmd, token)
 	}
 
 	if cmd.Bool("batches") || cmd.Bool("drives") {
@@ -116,6 +127,28 @@ func runStatus(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	return nil
+}
+
+// printNext is status --next. It reads the batch records in this process,
+// because a daemon that cannot see them would let the line promise a finish.
+func printNext(ctx context.Context, cmd *cli.Command, token string) error {
+	t, err := target.For(ctx, cmd)
+	if err != nil {
+		return err
+	}
+
+	if token == "" {
+		r, err := t.Reference(ctx, "")
+		if err != nil {
+			return fmt.Errorf("no current task: %w", err)
+		}
+
+		token = r.Label()
+	}
+
+	_, err = fmt.Fprintln(cmd.Writer, drivectl.NextLine(ctx, t, token, cmd.Int("pr")))
+
+	return err
 }
 
 // listBatches is status --batches: the project's batches, as the daemon

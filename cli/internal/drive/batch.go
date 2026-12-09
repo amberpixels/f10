@@ -19,24 +19,11 @@ import (
 // Every command that names a batch by a task resolves it in this file, so
 // stop, resume and daemon logs agree on which batch a task id means.
 
-// namesOf are the ids a token may be held under: as typed, then the id it
-// resolves to and its bundle's members.
-func namesOf(ctx context.Context, t *target.Target, token string) []string {
-	names := []string{token}
-
-	if r, err := t.Reference(ctx, token); err == nil {
-		names = append(names, r.ID, r.Head().ID)
-		names = append(names, r.Members()...)
-	}
-
-	return slices.Compact(names)
-}
-
 // BatchOf is the newest live batch holding the task a token names.
 func BatchOf(ctx context.Context, t *target.Target, token string) (drivestore.Live, bool) {
 	root := t.Layout.StorageRoot.Path()
 
-	for _, id := range namesOf(ctx, t, token) {
+	for _, id := range drivectl.NamesOf(ctx, t, token) {
 		if l, ok := drivestore.Holding(root, id); ok {
 			return l, true
 		}
@@ -48,7 +35,7 @@ func BatchOf(ctx context.Context, t *target.Target, token string) (drivestore.Li
 // RecordOf is the newest record holding the task a token names, whatever
 // its standing: a finished batch still has a log, and a stopped one a reason.
 func RecordOf(ctx context.Context, t *target.Target, token string) (*drivestore.Record, bool) {
-	return recordHolding(t.Layout.StorageRoot.Path(), namesOf(ctx, t, token))
+	return recordHolding(t.Layout.StorageRoot.Path(), drivectl.NamesOf(ctx, t, token))
 }
 
 func recordHolding(root string, names []string) (*drivestore.Record, bool) {
@@ -77,7 +64,7 @@ func (e NoBatchError) Error() string {
 // live or not. A finished batch still has a log, and an older live batch is
 // not the one the task last ran in.
 func LogBatch(ctx context.Context, t *target.Target, token string) (int, error) {
-	return logBatch(t.Layout.StorageRoot.Path(), token, namesOf(ctx, t, token))
+	return logBatch(t.Layout.StorageRoot.Path(), token, drivectl.NamesOf(ctx, t, token))
 }
 
 func logBatch(root, token string, names []string) (int, error) {
