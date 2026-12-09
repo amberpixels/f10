@@ -103,3 +103,16 @@ func TestWordsLoaded(t *testing.T) {
 		t.Error("a redirect read as a step")
 	}
 }
+
+// The project load prints overlays and facts, never a step, because the
+// built skill carries its steps, so a load names no plugin file.
+func TestProjectLoadNamesNoStep(t *testing.T) {
+	t.Parallel()
+
+	for _, cmd := range []string{"f10-load-project.sh implement", "f10-load-project.sh --overlays plan judge"} {
+		call := eventBlock{Name: "Bash", Input: json.RawMessage(`{"command":"` + cmd + `"}`)}
+		if files := proseFiles(call, "=== f10 project ==="); len(files) != 0 {
+			t.Errorf("%s named %q, want no file", cmd, files)
+		}
+	}
+}

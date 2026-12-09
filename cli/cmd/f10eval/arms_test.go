@@ -198,7 +198,7 @@ func TestNativeArmTurns(t *testing.T) {
 	runScenario(t.Context(), root, s, options{permission: "acceptEdits", budget: "1"}, def, runOut{})
 
 	body, _ = os.ReadFile(log)
-	if !strings.Contains(string(body), "--plugin-dir "+root) ||
+	if !strings.Contains(string(body), "--plugin-dir "+filepath.Join(root, "dist", "f10")+" ") ||
 		!strings.HasSuffix(strings.TrimSpace(string(body)), "/f10:ship EV-1") {
 		t.Errorf("the f10 arm runs the scenario's prompt with the plugin: %q", body)
 	}
