@@ -22,10 +22,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
-// handBackTask is the task a bare resume in its own worktree hands back:
-// the branch's, or a discussion's one task. "" outside a linked worktree,
-// or for any typed task id, its own included, which resumes its batch on
-// that batch's flow as before: a driven catchup's next line types one.
+// handBackTask is the task a bare resume in its own worktree hands back,
+// the branch's or a discussion's one task. It is "" outside a linked
+// worktree. A typed id, its own included, resumes its batch on that batch's
+// flow as before, because a driven catchup's next line types one.
 func handBackTask(ctx context.Context, t *target.Target, token string) (string, string, error) {
 	l := t.Layout
 	if token != "" || l.MainRoot == "" || l.MainRoot == l.CheckoutRoot {
@@ -42,10 +42,6 @@ func handBackTask(ctx context.Context, t *target.Target, token string) (string, 
 		id = r.ID
 	} else if ids := strings.Fields(branchmeta.Out(ctx, l.CheckoutRoot, branch, branchmeta.Discuss)); len(ids) == 1 {
 		id = ids[0]
-	}
-
-	if id == "" {
-		return "", "", nil
 	}
 
 	return id, branch, nil
@@ -121,9 +117,9 @@ func handBack(ctx context.Context, w io.Writer, t *target.Target, id, branch str
 }
 
 // handBackBatch marks the branch as handed back and gives the batch to the
-// daemon without following it: following would keep this turn running,
-// and the drive would take it for the skill's own. A discussion's worktree
-// is handed over as a start there would be.
+// daemon without following it. Following would keep this turn running, so
+// the drive would take the turn for the skill's own. A discussion's
+// worktree is handed over as a start there would be.
 func handBackBatch(ctx context.Context, w io.Writer, t *target.Target, branch, id string, argv []string) error {
 	a, err := drivectl.ParseDriveArgs(argv)
 	if err != nil {
@@ -155,9 +151,9 @@ func handBackBatch(ctx context.Context, w io.Writer, t *target.Target, branch, i
 	return nil
 }
 
-// reflow records fl as the branch's flow, so the drive keeps it, status
-// shows it and a rerun agrees, and drops the last skill an earlier batch saw
-// done, which counted on that batch's flow. It returns what puts both back.
+// reflow records fl as the branch's flow, which the drive keeps and status
+// shows. It drops the last skill an earlier batch saw done, because that
+// counted on the earlier flow. It returns what puts both back.
 func reflow(ctx context.Context, main, branch string, fl runplan.ShipFlow) (func(context.Context) error, error) {
 	keys := []branchmeta.Key{branchmeta.Flow, branchmeta.Drive}
 	kept := map[branchmeta.Key]string{}

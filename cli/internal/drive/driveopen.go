@@ -706,12 +706,12 @@ func (in *DriveInput) discussionTurn(ctx context.Context, r *DriveRun) (bool, er
 	return false, nil
 }
 
-// dropHanding clears a hand-back mark a drive leaves the task with before
-// the pane rested: a later start would read it as its own hand-back, skip
-// the stall refusal and forget where the branch's batch left the task.
+// dropHanding clears a hand-back mark the drive leaves before the pane
+// rested. A later start would read the mark as its own hand-back, so it
+// would skip the stall refusal and forget where the last batch left off.
 func (in *DriveInput) dropHanding(ctx context.Context, r *DriveRun) {
 	if r.O.Branch != "" {
-		_ = branchmeta.UnsetIfSet(ctx, in.Main, r.O.Branch, branchmeta.Handing) // the next start reads it again
+		_ = branchmeta.UnsetIfSet(ctx, in.Main, r.O.Branch, branchmeta.Handing) // best effort on the way out
 	}
 }
 

@@ -122,12 +122,10 @@ func resumeShown(run *state.Run, at string) string {
 	return at
 }
 
-// standingEntry is the steering that resumes a handed-back ship where its
-// branch stands, "" to run ship from the top: the entry after the last one
-// the branch proves, so an entry with no evidence of its own (cleanup, a
-// project step) counts as done once a later one is proven, and proven work
-// never runs again. shipped is every entry proven, read on this flow and
-// never on the pipeline an earlier run recorded.
+// standingEntry is the steering that resumes a handed-back ship at the
+// entry after the last one its branch proves, "" for the top. So an entry
+// with no evidence of its own counts as done once a later one is proven.
+// The bool is every entry proven, on this flow, not an earlier run's.
 func standingEntry(s taskState, ship flow.Flow) (string, bool) {
 	resume, pr := 0, false
 
@@ -148,7 +146,7 @@ func standingEntry(s taskState, ship flow.Flow) (string, bool) {
 
 // proves reports the branch's evidence that one entry ran. A second pr
 // proves nothing, because the first one's evidence cannot tell the two
-// apart; a judge reads the verdict of the kind its position makes it.
+// apart. A judge reads the verdict of the kind its position makes it.
 func (s taskState) proves(step, judges string, prAgain bool) bool {
 	switch step {
 	case "plan":

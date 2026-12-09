@@ -139,10 +139,10 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 	return nil
 }
 
-// handBack sends a handed-back task its first skill: ship resumes at the
-// entry its branch stands at on the flow it now runs, and one the branch
-// shows shipped on that flow moves on. The pane's own turn just ended, so
-// a run it left reading running is no dialog: the stall refusal is skipped.
+// handBack sends a handed-back task its first skill. Ship resumes where its
+// branch stands on the flow it now runs, or moves on when already shipped.
+// The pane's own turn just ended, so a run it left reading running is no
+// dialog, and the stall refusal is skipped.
 func (in *DriveInput) handBack(
 	ctx context.Context, r *DriveRun, ws *agentctl.Workspace, run *state.Run, skill string,
 ) error {

@@ -7,7 +7,8 @@ argument-hint: "[<flow>]"
 
 # f10 · resume
 
-Hand this worktree's task back to the daemon: `f10 resume`, bare in a task's own worktree, gives the task to the daemon, which prompts this agent once this turn ends.
+`f10 resume`, run bare in a task's own worktree, gives the task back to the daemon.
+The daemon then prompts this agent once this turn ends.
 This skill runs the command and relays its output (`modes/binary.md`); it runs no step.
 
 **Arguments**
@@ -23,7 +24,8 @@ The task is the branch's, never typed, and the daemon reads where the branch sta
    A line that says a batch runs the task already, or waits on its ask, is a normal end: nothing changed.
 3. A refusal is final (`modes/binary.md`): print the message verbatim and stop.
    That includes an undeclared flow, whose message lists the declared ones.
-4. Outside a task's own worktree, such as the main checkout, there is no task to hand back, so the bare command goes on with the project's one stopped batch instead, and `--flow` is refused.
+4. Outside a task's own worktree, such as the main checkout, there is no task to hand back.
+   There the bare command goes on with the project's one stopped batch instead, and `--flow` is refused.
 
 
 === modes/help.md ===

@@ -164,8 +164,8 @@ type ShipFlow struct {
 	Finishes bool   // drive ends the task with finish: the flow ends in it and the pace runs it
 	Mixed    bool   // ByArea only: some flows the map can pick finish and some do not
 	NoFinish bool   // the declared flow ends at a PR with no finish entry, so drive stops at ship
-	// Runs is the entries the flow runs under the pace as written, space
-	// joined so a ShipFlow stays comparable; "" when an area picks the flow
+	// Runs is the flow's entries under the pace, space-joined so a ShipFlow
+	// stays comparable. It is "" when an area picks the flow.
 	Runs string
 }
 
