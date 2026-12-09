@@ -35,9 +35,9 @@ func commandSets(root *cli.Command) ([]string, []string) {
 }
 
 // cutCommands hides each cut top-level command and makes it, and every
-// command under it, refuse to run. Hidden outside the plumbing category is
-// what help, help --agent and completion already skip, so the help an
-// agent reads and the commands that run cannot disagree.
+// command under it, refuse to run. Hidden without the plumbing mark is what
+// help, help --agent and completion already skip, so the help an agent
+// reads and the commands that run cannot disagree.
 func cutCommands(root *cli.Command, e edition.Edition, cut []string) {
 	for _, c := range root.Commands {
 		if slices.Contains(cut, c.Name) {

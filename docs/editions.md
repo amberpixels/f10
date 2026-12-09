@@ -119,6 +119,7 @@ It is meant to come down towards about 5,000 tokens as the skills thin out, so l
 A skill over its cap fails the build, which names the skill, its count and its five largest sections.
 A skill already past the cap may carry an allowance (`skillAllowance` in `cli/internal/edition/size.go`), which names the task that thins it.
 ship has one today, because it carries every step its flows may run.
+Its allowance sits just above its size, so ship cannot grow: a change that adds text to anything ship inlines (a convention, a step its flows run, a command's usage) either cuts as much elsewhere or raises the allowance in the same diff.
 An allowance the skill no longer needs fails the build too, so it is removed once the skill fits under the cap.
 `f10 lab skills --print` prints the same count against the same cap on each skill's row ([evals](evals.md#built-skills-against-a-release)).
 

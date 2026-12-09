@@ -18,7 +18,9 @@ const MaxSkillWords = 20000
 
 // skillAllowance lets a skill already past MaxSkillWords build until the task
 // that thins it lands. ship carries every step its flows may run, and
-// FT-756 (Run ship one flow entry at a time) removes them.
+// FT-756 (Run ship one flow entry at a time) removes them. The allowance sits
+// just above ship's size on purpose, so ship cannot grow: text added to
+// anything it inlines is paid for by a cut, or by raising this in review.
 var skillAllowance = map[string]int{
 	"ship": 43500,
 }
