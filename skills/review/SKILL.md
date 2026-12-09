@@ -11,10 +11,10 @@ argument-hint: "<task-id | PR | this branch> [host | ci] | since [<ref>]"
 Running `/f10:review ci` authorizes the `f10 review ack` and `f10 review trigger` the remote review makes.
 
 **Arguments**
-- `--help`: follow `${CLAUDE_PLUGIN_ROOT}/modes/help.md` and stop; nothing below applies.
-- `--dry-run`: follow `${CLAUDE_PLUGIN_ROOT}/modes/dry-run.md` instead of running anything, and stop.
+- `--help`: follow `modes/help.md` and stop; nothing below applies.
+- `--dry-run`: follow `modes/dry-run.md` instead of running anything, and stop.
   It reports which steps the rest of the argument would run.
-- `--driven`: follow `${CLAUDE_PLUGIN_ROOT}/modes/driven.md`; everything below still runs.
+- `--driven`: follow `modes/driven.md`; everything below still runs.
 - `ci`: strip it and run the step's **CI review**, with its **Pick** replaced by a choice from `f10 review pick --latest --json`:
   - **No review by the reviewer**: do what **Pick** does when no review is done.
   - **The latest review is still running**: wait, with no question.
@@ -43,12 +43,19 @@ Running `/f10:review ci` authorizes the `f10 review ack` and `f10 review trigger
 !`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" review`
 
 **Run**
-1. The preamble above ran `f10-load-project.sh review`, with the conventions and modes this session lacked.
-   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+1. The block above is the repo's facts and its overlays, and a failure block there ends the run.
+   This skill's own text ends at **Exit**.
+   Below it come the conventions, the command reference and its modes.
+   Then come the review, review-host and review-ci steps.
+   Each included file opens with a `=== <path> ===` line.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
-2. Follow the **review** step it prints.
+2. Follow the **review** step.
 
 **Exit**
 - Stop once the findings file is written, or once the `/f10:resolve` it handed off to ends.
 - Next: `/f10:resolve`.
+
+<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
+<!-- edition: include modes/help.md modes/dry-run.md modes/driven.md -->
+<!-- edition: include steps/review.md steps/review-host.md steps/review-ci.md -->

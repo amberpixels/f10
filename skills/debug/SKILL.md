@@ -8,10 +8,10 @@ argument-hint: "<error | trace | logs | screenshot | description>"
 # f10 · debug
 
 **Arguments**
-- `--help`: follow `${CLAUDE_PLUGIN_ROOT}/modes/help.md` and stop; nothing below applies.
-- `--dry-run`: follow `${CLAUDE_PLUGIN_ROOT}/modes/dry-run.md` instead of running anything, and stop.
+- `--help`: follow `modes/help.md` and stop; nothing below applies.
+- `--dry-run`: follow `modes/dry-run.md` instead of running anything, and stop.
   It reports which steps the rest of the argument would run.
-- `--driven`: follow `${CLAUDE_PLUGIN_ROOT}/modes/driven.md`; everything below still runs.
+- `--driven`: follow `modes/driven.md`; everything below still runs.
 - `<report>`: an error, a stack trace, log lines, a screenshot or a complaint in plain words, run through the **debug** step.
   Each bug with a confirmed cause takes the path the debug step chooses (its point 6).
   The usual path runs **capture** with its debug brief, then **fetch**, **investigate** and **plan** on the new task id, one bug after another.
@@ -26,12 +26,14 @@ argument-hint: "<error | trace | logs | screenshot | description>"
 !`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" debug`
 
 **Run**
-1. The preamble above loaded the conventions and modes this session lacked, and the debug, capture, fetch, investigate and plan steps.
-   That one load prints the text of `f10-load-project.sh debug capture fetch` and `f10-load-project.sh investigate plan`.
-   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+1. The block above is the repo's facts and its overlays, and a failure block there ends the run.
+   This skill's own text ends at **Exit**.
+   Below it come the conventions, the command reference and its modes.
+   Then comes the debug step, then every step its paths run.
+   Each included file opens with a `=== <path> ===` line.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
-2. Follow the **debug** step the first load prints.
+2. Follow the **debug** step.
    For each bug with a confirmed cause, run the path it chose.
    The usual path runs **capture**, then **fetch**, **investigate** and **plan**.
    The other is the quicker flow the user picked.
@@ -41,3 +43,7 @@ argument-hint: "<error | trace | logs | screenshot | description>"
   A quicker flow the user picked ends where `/f10:ship` ends.
   Stop at debug's report when the report holds no bug, or when its cause stays unsettled.
 - Next: `/f10:ship <id>`, once a plan is saved.
+
+<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
+<!-- edition: include modes/help.md modes/dry-run.md modes/driven.md -->
+<!-- edition: include steps/debug.md steps/capture.md steps/capture-adapter.md steps/fetch.md steps/investigate.md steps/stale.md steps/judge.md steps/plan.md -->

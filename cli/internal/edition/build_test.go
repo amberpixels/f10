@@ -7,12 +7,17 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
 
 // repoRoot is the plugin source: this checkout's root.
 var repoRoot = filepath.Join("..", "..", "..")
+
+// testCommands stands in for `f10 help --agent`, which only the command tree
+// can print. cmd/f10's edition test checks the real one reaches the skills.
+const testCommands = "f10 0.0.0 commands, one per line\nf10 task read [task-id] - write the task to stdout\n"
 
 func build(t *testing.T, name string, skills []string) string {
 	t.Helper()
@@ -21,6 +26,8 @@ func build(t *testing.T, name string, skills []string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	e.Commands = []byte(testCommands)
 
 	out := filepath.Join(t.TempDir(), name)
 	if _, err := Build(repoRoot, out, e); err != nil {
@@ -53,27 +60,16 @@ func files(t *testing.T, root string) []string {
 	return out
 }
 
-var fenceLine = regexp.MustCompile(`(?m)^\s*<!-- edition:.*-->\s*\n`)
-
-// The default edition is the source: every file it writes, plugin.json and
-// hooks.json included, matches its source byte for byte bar the fence lines.
-// It also runs the fence parser over every real prose file.
-func TestDefaultEditionIsTheSource(t *testing.T) {
+// The default edition writes skills with their prose inlined, the subagent
+// briefs and bin/. hooks.json and plugin.json match the source byte for byte.
+// It writes no steps/, conventions/ or modes/ of its own.
+func TestDefaultEdition(t *testing.T) {
 	out := build(t, DefaultName, nil)
 
-	got := files(t, out)
-	if len(got) < 50 {
-		t.Fatalf("the default build wrote only %d files", len(got))
-	}
-
-	for _, rel := range got {
-		if rel == markerFile {
-			continue
-		}
-
+	for _, rel := range []string{pluginFile, hooksFile} {
 		want, err := os.ReadFile(filepath.Join(repoRoot, rel))
 		if err != nil {
-			t.Fatalf("%s has no source: %v", rel, err)
+			t.Fatal(err)
 		}
 
 		have, err := os.ReadFile(filepath.Join(out, rel))
@@ -81,14 +77,40 @@ func TestDefaultEditionIsTheSource(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if !bytes.Equal(have, fenceLine.ReplaceAll(want, nil)) {
+		if !bytes.Equal(have, want) {
 			t.Errorf("%s differs from its source", rel)
 		}
 	}
 
-	for _, rel := range []string{pluginFile, hooksFile, filepath.Join("skills", "plan", "SKILL.md"), filepath.Join("bin", "f10")} {
+	for _, dir := range []string{"steps", "conventions", "modes"} {
+		if _, err := os.Stat(filepath.Join(out, dir)); err == nil {
+			t.Errorf("the build wrote %s/, whose text the skills carry", dir)
+		}
+	}
+
+	want := []string{
+		filepath.Join("skills", "plan", "SKILL.md"), filepath.Join("bin", "f10"),
+		filepath.Join(briefsDir, "review-local.md"), filepath.Join(briefsDir, "judge.md"),
+	}
+
+	for _, rel := range want {
 		if _, err := os.Stat(filepath.Join(out, rel)); err != nil {
 			t.Errorf("the default build has no %s", rel)
+		}
+	}
+
+	for _, rel := range files(t, out) {
+		if filepath.Ext(rel) != ".md" {
+			continue
+		}
+
+		data, err := os.ReadFile(filepath.Join(out, rel))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if bytes.Contains(data, fenceStart) {
+			t.Errorf("%s keeps an edition fence", rel)
 		}
 	}
 
@@ -104,6 +126,84 @@ func TestDefaultEditionIsTheSource(t *testing.T) {
 
 	if built.Mode().Perm() != src.Mode().Perm() {
 		t.Errorf("bin/f10 mode %v, want %v", built.Mode().Perm(), src.Mode().Perm())
+	}
+}
+
+// Every step a run used to load is in the built skill. The lists are frozen
+// from the old preamble table: plan's preloads on a task id, and ship's on the
+// default flow up to its review.
+func TestSameProseReachesTheModel(t *testing.T) {
+	out := build(t, DefaultName, nil)
+
+	conventions := []string{"context", "latency", "failure", "gaps", "report", "voice"}
+
+	for skill, steps := range map[string][]string{
+		"plan": {"fetch", "investigate", "plan", "stale", "debug", "judge"},
+		"ship": {
+			"fetch", "investigate", "plan", "judge", "implement", "catchup", "pr", "handoff", "review", "resolve",
+			"cleanup", "ci",
+		},
+		"resolve": {"review", "resolve", "review-ci"},
+		"ci":      {"ci", "catchup"},
+	} {
+		data, err := os.ReadFile(filepath.Join(out, "skills", skill, "SKILL.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		carried := CarriedSteps(data)
+		for _, s := range steps {
+			if !slices.Contains(carried, s) {
+				t.Errorf("skills/%s carries %v, without %s", skill, carried, s)
+			}
+		}
+
+		for _, c := range conventions {
+			if !bytes.Contains(data, []byte(LabelLine("conventions/"+c+".md"))) {
+				t.Errorf("skills/%s does not carry conventions/%s.md", skill, c)
+			}
+		}
+
+		if !bytes.Contains(data, []byte(testCommands)) {
+			t.Errorf("skills/%s does not carry the command reference", skill)
+		}
+	}
+}
+
+// Claude Code 2.1.340 loaded a 254 KB skill whole, so a skill past
+// shipCeiling must be measured again before it ships. A driven batch runs plan,
+// then ship, in one session, each with its own copy of the conventions.
+// pairCeiling keeps the two near half of a 200k-token context.
+const (
+	shipCeiling = 260_000
+	pairCeiling = 400_000
+)
+
+func TestBuiltSkillSizes(t *testing.T) {
+	out := build(t, DefaultName, nil)
+
+	size := func(skill string) int {
+		info, err := os.Stat(filepath.Join(out, "skills", skill, "SKILL.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return int(info.Size())
+	}
+
+	skills, err := SourceSkills(repoRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, s := range skills {
+		if n := size(s); n > shipCeiling {
+			t.Errorf("skills/%s is %d bytes, past the %d measured to load whole", s, n, shipCeiling)
+		}
+	}
+
+	if n := size("plan") + size("ship"); n > pairCeiling {
+		t.Errorf("plan and ship together are %d bytes, past %d", n, pairCeiling)
 	}
 }
 
@@ -202,6 +302,8 @@ func TestBuildReplacesAPreviousBuild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	e.Commands = []byte(testCommands)
 
 	out := filepath.Join(t.TempDir(), "dist", "f10")
 

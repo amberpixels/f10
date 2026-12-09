@@ -37,7 +37,7 @@ Otherwise unset `.f10-base-tip`, because the base is now the default branch.
 1. **Check the preconditions.**
    An **operation already in progress** is a merge or a rebase the user started by hand, or one the daemon started and stopped on a conflict.
    This step settles it in place.
-   The loader prints an `in progress:` line above this step when there is one.
+   The project load prints an `in progress:` line among its facts when there is one.
    Without that line, look under `git rev-parse --git-dir`: a `MERGE_HEAD` there is a merge, and a `rebase-merge/` directory or a `rebase-apply/rebasing` file is a rebase.
    The operation's other side is the base, and ours and theirs follow point 4's rule for that operation.
    For an operation in progress, skip the fetch, the base lookup (point 2), the integration (point 3) and the dirty-tree stop below.

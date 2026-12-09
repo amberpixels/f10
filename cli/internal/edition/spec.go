@@ -17,6 +17,10 @@ const DefaultName = "f10"
 type Spec struct {
 	Name   string
 	Skills []string // kept, sorted
+	// Commands is the command reference an include of `commands` puts in a
+	// skill: what `f10 help --agent` prints. The build fails on such an
+	// include when it is empty.
+	Commands []byte
 
 	known []string // every skill the source has, for checking fence conditions
 }
@@ -83,8 +87,9 @@ func (e Spec) Keeps(skill string) bool {
 }
 
 // Render applies the fences, then the name rule. path appears only in errors.
+// An include fence fails here: only a skill or a brief expands one.
 func Render(path string, text []byte, e Spec) ([]byte, error) {
-	kept, err := applyFences(path, text, e)
+	kept, err := applyFences(path, text, e, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -176,8 +181,9 @@ type frame struct {
 }
 
 // applyFences keeps or drops the lines between edition fences and drops the
-// fence lines themselves.
-func applyFences(path string, text []byte, e Spec) ([]byte, error) {
+// fence lines themselves. A kept include fence becomes what in returns, and
+// fails with a nil in.
+func applyFences(path string, text []byte, e Spec, in *includer) ([]byte, error) {
 	if !bytes.Contains(text, fenceStart) {
 		return text, nil
 	}
@@ -209,7 +215,7 @@ func applyFences(path string, text []byte, e Spec) ([]byte, error) {
 		m := fenceRe.FindSubmatch(bytes.TrimRight(line, "\r\n"))
 		if m == nil {
 			return nil, fmt.Errorf(
-				"%s:%d: malformed edition fence: want <!-- edition: if|if not|else|end ... -->",
+				"%s:%d: malformed edition fence: want <!-- edition: if|if not|else|end|include ... -->",
 				path,
 				n,
 			)
@@ -235,6 +241,23 @@ func applyFences(path string, text []byte, e Spec) ([]byte, error) {
 			}
 
 			top.keep, top.hasElse = !top.keep, true
+		case len(words) >= 2 && words[0] == "include":
+			if in == nil {
+				return nil, fmt.Errorf("%s:%d: %w", path, n, errNoInclude)
+			}
+
+			if !keeping() {
+				continue
+			}
+
+			for _, name := range words[1:] {
+				text, err := in.include(fmt.Sprintf("%s:%d", path, n), name)
+				if err != nil {
+					return nil, err
+				}
+
+				b.Write(text)
+			}
 		case len(words) >= 2 && words[0] == "if":
 			skills, negate := words[1:], false
 			if skills[0] == "not" {
@@ -257,7 +280,8 @@ func applyFences(path string, text []byte, e Spec) ([]byte, error) {
 
 			stack = append(stack, frame{line: n, keep: keep != negate, parent: keeping()})
 		default:
-			return nil, fmt.Errorf("%s:%d: malformed edition fence %q: want if <skill>..., if not <skill>, else or end",
+			return nil, fmt.Errorf(
+				"%s:%d: malformed edition fence %q: want if <skill>, if not <skill>, else, end or include <file>",
 				path, n, string(m[1]))
 		}
 	}

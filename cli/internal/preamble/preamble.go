@@ -1,6 +1,7 @@
-// Package preamble builds what a skill's `!` line injects before the model's
-// first turn, each load of which used to cost a turn. Claude Code 2.1.332
-// spills injected output over 30,000 characters to a file, hence the parts.
+// Package preamble builds what a skill's `!` facts line injects before the
+// model's first turn: the forward check, the task, and the project load. The
+// project load is the repo's facts and the overlays of the carried steps.
+// The steps, conventions and modes are in the built skill itself.
 package preamble
 
 import (
@@ -10,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -21,14 +21,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/taskid"
 )
 
-const (
-	// InlineLimit keeps the injected text under Claude Code's 30,000-character cap.
-	InlineLimit = 29_000
-	// PartLimit keeps a part under the Read tool's default token limit.
-	PartLimit = 50_000
-	// partLines keeps a part under the Read tool's default line limit.
-	partLines = 1_800
-)
+// InlineLimit keeps the injected text under Claude Code's 30,000-character
+// cap, past which it spills to a file the model must read.
+const InlineLimit = 29_000
 
 // A Runner runs a command and returns its stdout and stderr together, and
 // its exit code; err is only for a command that could not start.
@@ -36,7 +31,7 @@ type Runner func(ctx context.Context, dir, name string, args ...string) (string,
 
 // Env is what one preamble reads.
 type Env struct {
-	Root     string // the plugin root: bin/, modes/, conventions/
+	Root     string // the plugin root: bin/ and the built skills
 	Self     string // the f10 binary, for the verbs the preamble runs
 	Cwd      string
 	StateDir string
@@ -58,27 +53,6 @@ type Env struct {
 
 // forwarding are the skills modes/forward.md applies to.
 var forwarding = []string{"plan", "ship", "ci"}
-
-// Loads mirrors each skill's Run block: the steps its first load names. A
-// layout test pins every entry to its SKILL.md, so the two cannot drift.
-var Loads = map[string][]string{
-	"audit":      {"audit", "capture"},
-	"brainstorm": {"brainstorm"},
-	"capture":    {"capture"},
-	"catchup":    {"catchup"},
-	"ci":         {"ci", "catchup"},
-	"cleanup":    {"cleanup"},
-	"debug":      {"debug", "capture", "fetch", "investigate", "plan"},
-	"demo":       {"demo"},
-	"explain":    {"explain"},
-	"handoff":    {"handoff"},
-	"judge":      {"judge"},
-	"plan":       {"fetch", "investigate", "plan"},
-	"resolve":    {"review", "resolve"},
-	"review":     {"review"},
-	"standup":    {"standup"},
-	"ship":       {"fetch"},
-}
 
 // Args is a skill's argument as the preamble reads it.
 type Args struct {
@@ -219,28 +193,6 @@ func Build(ctx context.Context, env Env) string {
 
 	var sections []string
 
-	conv, ok := conventions(ctx, env)
-	loadsConventions := ok && conv != nil
-
-	if ok {
-		sections = append(sections, conv...)
-	} else {
-		return failure(ctx, env, &b, "the conventions load", strings.Join(conv, "\n"), "nothing was loaded",
-			"run `"+edition.CLI()+" doctor` and check the plugin install")
-	}
-
-	if a.Driven {
-		if txt, err := os.ReadFile(filepath.Join(env.Root, "modes", "driven.md")); err == nil {
-			sections = append(sections, "=== "+edition.CLI()+" mode: driven ===\n"+string(txt))
-		}
-	}
-
-	if a.Paced && env.Skill == "explain" {
-		if txt, err := os.ReadFile(filepath.Join(env.Root, "modes", "paced.md")); err == nil {
-			sections = append(sections, "=== "+edition.CLI()+" mode: paced ===\n"+string(txt))
-		}
-	}
-
 	if (env.Skill == "plan" || env.Skill == "ship") && len(ids) > 0 {
 		// a bundle is read whole: separate ids would read only the first
 		out, code, err := env.Run(ctx, env.Cwd, env.Self, "task", "read", strings.Join(ids, "+"))
@@ -269,34 +221,39 @@ func Build(ctx context.Context, env Env) string {
 	}
 
 	steps := StepsFor(ctx, env, a)
-	if len(steps) > 0 {
-		out, _, err := env.Run(ctx, env.Cwd, filepath.Join(env.Root, "bin", "f10-load-project.sh"), steps...)
-		if err != nil {
-			return failure(ctx, env, &b, "f10-load-project.sh "+strings.Join(steps, " "), err.Error(),
-				"the conventions were not loaded", "run `"+edition.CLI()+" doctor` and check the plugin install")
-		}
+	loader := filepath.Join(env.Root, "bin", "f10-load-project.sh")
 
-		sections = append(sections, out)
+	project, _, err := env.Run(ctx, env.Cwd, loader, steps...)
+	if err != nil {
+		return failure(ctx, env, &b, "f10-load-project.sh "+strings.Join(steps, " "), err.Error(),
+			"the project load was not printed", "run `"+edition.CLI()+" doctor` and check the plugin install")
 	}
+
+	if b.Len()+len(strings.Join(append(sections, project), "\n")) > InlineLimit && len(steps) > 0 {
+		// only overlays make it this long: print the facts, and name the files
+		if facts, _, err := env.Run(ctx, env.Cwd, loader); err == nil {
+			project = facts + overlaysNote(steps)
+		}
+	}
+
+	sections = append(sections, project)
 
 	if env.Skill == "plan" && !a.freeText() {
 		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", "plan", "running")
 	}
 
-	out, delivered := deliver(&b, env, sections)
-	if delivered && loadsConventions {
-		markConventions(env)
-	}
+	b.WriteString("preamble: the project load follows; do not run it again.\n\n")
+	b.WriteString(strings.Join(sections, "\n"))
+	b.WriteString("\n=== end " + edition.CLI() + " preamble ===\n")
 
-	if delivered {
-		record(env, sections, loadedFiles(env, conv, a, steps))
-	}
+	record(env, sections, nil)
 
-	return out
+	return b.String()
 }
 
-// A Record is one delivered preamble: the words it handed the model, inline
-// or in parts, and the plugin files those words came from.
+// A Record is one delivered preamble: the words it handed the model, and the
+// plugin files those words came from, none now that the built skill carries
+// the plugin's prose.
 type Record struct {
 	Skill string   `json:"skill"`
 	Words int      `json:"words"`
@@ -331,51 +288,13 @@ func record(env Env, sections, files []string) {
 	_, _ = f.Write(append(line, '\n'))
 }
 
-// loadedFiles names the plugin files a preamble carried, relative to the
-// root. They are the conventions its load's carries line lists, a mode file
-// and the steps.
-func loadedFiles(env Env, conv []string, a Args, steps []string) []string {
-	var files []string
-
-	if len(conv) > 0 {
-		for line := range strings.Lines(conv[0]) {
-			if rest, ok := strings.CutPrefix(line, "carries:"); ok {
-				for name := range strings.FieldsSeq(rest) {
-					files = append(files, "conventions/"+name+".md")
-				}
-
-				break
-			}
-		}
-	}
-
-	if a.Driven {
-		files = append(files, "modes/driven.md")
-	}
-
-	if a.Paced && env.Skill == "explain" {
-		files = append(files, "modes/paced.md")
-	}
-
-	for _, s := range steps {
-		if _, err := os.Stat(filepath.Join(env.Root, "steps", s+".md")); err == nil {
-			files = append(files, "steps/"+s+".md")
-		}
-	}
-
-	return files
-}
-
-// markConventions records that the session holds the conventions, once the
-// text that carries them is printed or written; a failure before that leaves
-// the next skill to load them again.
-func markConventions(env Env) {
-	if env.Session == "" || env.StateDir == "" || os.MkdirAll(env.StateDir, 0o750) != nil {
-		return
-	}
-
-	marker := filepath.Join(env.StateDir, sanitize(env.Session)+".conventions")
-	_ = os.WriteFile(marker, []byte(strconv.FormatInt(env.Now.Unix(), 10)+"\n"), 0o600)
+// overlaysNote stands in for overlays too long to print inline. They are the
+// project's own files, so the model reads them where they are.
+func overlaysNote(steps []string) string {
+	return "\n--- overlays not printed ---\n" +
+		"The overlays are too long to print here. For each of these steps, Read `<step>.md` in every layer " +
+		"the `instructions files:` line names, main's first, and apply it after the step it extends: " +
+		strings.Join(steps, ", ") + ".\n"
 }
 
 // members is the bundle's ids as plans are named, the lead as the task read
@@ -428,43 +347,12 @@ func bundlePlans(env Env, a Args, ids []string) string {
 	return w.String()
 }
 
-// StepsFor is the steps the preamble loads for this call.
+// StepsFor is the steps whose overlays the project load prints. They are the
+// steps the built skill carries. Ship adds each flow entry with no step of its
+// own, whose overlay is the whole step.
 func StepsFor(ctx context.Context, env Env, a Args) []string {
-	switch env.Skill {
-	case "plan":
-		if a.freeText() {
-			return []string{"capture", "fetch", "investigate", "plan"}
-		}
-	case "resolve":
-		if slices.Contains(a.Words, "ci") {
-			return []string{"review", "resolve", "review-ci"}
-		}
-	case "ship":
-		return shipSteps(ctx, env, a)
-	}
-
-	return Loads[env.Skill]
-}
-
-// shipSteps preloads what ship runs before its first `pr`: later entries load
-// one at a time, because the whole flow would pass what three Reads take.
-func shipSteps(ctx context.Context, env Env, a Args) []string {
-	ids := a.TaskIDs()
-
-	var steps []string
-
-	switch {
-	case a.PlanFile():
-		steps = nil
-	case a.freeText():
-		steps = []string{"capture", "fetch", "investigate", "plan"}
-	case len(ids) > 0 && env.Storage.BundlePlans(members(a, ids)).Planned():
-		steps = []string{"fetch"}
-	default:
-		steps = []string{"fetch", "investigate", "plan"}
-	}
-
-	if a.Flow == "" && env.FlowByArea {
+	steps := CarriedSteps(env.Root, env.Skill)
+	if env.Skill != "ship" {
 		return steps
 	}
 
@@ -478,14 +366,6 @@ func shipSteps(ctx context.Context, env Env, a Args) []string {
 		return steps
 	}
 
-	add := func(s ...string) {
-		for _, x := range s {
-			if !slices.Contains(steps, x) {
-				steps = append(steps, x)
-			}
-		}
-	}
-
 	for i, line := range strings.Split(out, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || i == 0 && strings.HasPrefix(line, "pace") || strings.Contains(line, "skipped") {
@@ -493,139 +373,23 @@ func shipSteps(ctx context.Context, env Env, a Args) []string {
 		}
 
 		e := flow.Parse(strings.Fields(line)[0])
-
-		switch e.Step {
-		case "plan", "finish":
-			continue
-		case "review":
-			add("review", "resolve")
-		case "pr":
-			add("catchup", "pr", "handoff")
-
-			return steps
-		default:
-			add(e.Step)
+		if e.Step != "finish" && !slices.Contains(steps, e.Step) {
+			steps = append(steps, e.Step)
 		}
 	}
 
 	return steps
 }
 
-// conventions is the conventions and the command reference when the session
-// does not hold them yet, nil when it does; ok false is a failure.
-func conventions(ctx context.Context, env Env) ([]string, bool) {
-	if env.Session != "" && env.StateDir != "" {
-		if _, err := os.Stat(filepath.Join(env.StateDir, sanitize(env.Session)+".conventions")); err == nil {
-			return nil, true
-		}
-	}
-
-	conv, code, err := env.Run(ctx, env.Cwd, filepath.Join(env.Root, "bin", "f10-load-conventions.sh"))
-	if err != nil || code != 0 {
-		return []string{errText(conv, code, err)}, false
-	}
-
-	ref, code, err := env.Run(ctx, env.Cwd, env.Self, "help", "--agent")
-	if err != nil || code != 0 {
-		return []string{errText(ref, code, err)}, false
-	}
-
-	return []string{
-		conv,
-		"=== " + edition.CLI() + " command reference (" + edition.CLI() + " help --agent) ===\n" + ref,
-	}, true
-}
-
-// deliver prints the sections inline when they fit, else writes them as parts;
-// false when the parts could not be written.
-func deliver(b *strings.Builder, env Env, sections []string) (string, bool) {
-	body := strings.Join(sections, "\n")
-	if b.Len()+len(body) <= InlineLimit {
-		b.WriteString("preamble: everything below is loaded; do not run these loads again.\n\n")
-		b.WriteString(body)
-		b.WriteString("\n=== end " + edition.CLI() + " preamble ===\n")
-
-		return b.String(), true
-	}
-
-	parts := split(body, PartLimit, partLines)
-	paths, err := writeParts(env, parts)
+// CarriedSteps reads the steps a built skill carries from its label lines.
+// A skill read from the source, not a build, carries none.
+func CarriedSteps(root, skill string) []string {
+	text, err := os.ReadFile(filepath.Join(root, "skills", skill, "SKILL.md"))
 	if err != nil {
-		b.WriteString("preamble: the text is too long to inject and could not be written (" + err.Error() + ").\n")
-		b.WriteString("Run `f10-load-conventions.sh`, `" + edition.CLI() + " help --agent` and the skill's loads " +
-			"as its Run block names them.\n")
-
-		return b.String(), false
+		return nil
 	}
 
-	fmt.Fprintf(b, "preamble: the loaded text is in %d files. Read every one of them, all in one message, "+
-		"before anything else; do not run these loads again.\n", len(paths))
-
-	for _, p := range paths {
-		b.WriteString("- " + p + "\n")
-	}
-
-	b.WriteString("=== end " + edition.CLI() + " preamble ===\n")
-
-	return b.String(), true
-}
-
-func writeParts(env Env, parts []string) ([]string, error) {
-	dir := env.StateDir
-	if dir == "" {
-		dir = os.TempDir()
-	}
-
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		return nil, err
-	}
-
-	base := sanitize(cmpOr(env.Session, "nosession")) + ".preamble."
-
-	old, _ := filepath.Glob(filepath.Join(dir, base+"*.md"))
-	for _, o := range old {
-		_ = os.Remove(o)
-	}
-
-	paths := make([]string, 0, len(parts))
-
-	for i, p := range parts {
-		path := filepath.Join(dir, base+strconv.Itoa(i+1)+".md")
-		if err := os.WriteFile(path, []byte(p), 0o600); err != nil {
-			return nil, err
-		}
-
-		paths = append(paths, path)
-	}
-
-	return paths, nil
-}
-
-// split cuts text into parts at line ends, each under both limits.
-func split(text string, limit, lines int) []string {
-	var (
-		parts []string
-		cur   strings.Builder
-		n     int
-	)
-
-	for line := range strings.SplitAfterSeq(text, "\n") {
-		if cur.Len() > 0 && (cur.Len()+len(line) > limit || n >= lines) {
-			parts = append(parts, cur.String())
-			cur.Reset()
-
-			n = 0
-		}
-
-		cur.WriteString(line)
-		n++
-	}
-
-	if cur.Len() > 0 {
-		parts = append(parts, cur.String())
-	}
-
-	return parts
+	return edition.CarriedSteps(text)
 }
 
 // failure is the failure block. It also marks the run's phase failed, so a
@@ -734,6 +498,14 @@ func firstURL(s string) string {
 	return s[i : i+end]
 }
 
+func cmpOr(a, b string) string {
+	if a != "" {
+		return a
+	}
+
+	return b
+}
+
 func sanitize(s string) string {
 	return strings.Map(func(r rune) rune {
 		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '.' || r == '_' || r == '-' {
@@ -742,12 +514,4 @@ func sanitize(s string) string {
 
 		return '_'
 	}, s)
-}
-
-func cmpOr(a, b string) string {
-	if a != "" {
-		return a
-	}
-
-	return b
 }

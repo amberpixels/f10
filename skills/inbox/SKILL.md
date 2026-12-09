@@ -8,10 +8,10 @@ argument-hint: "[task-id] [--all]"
 # f10 · inbox
 
 Driven agents' questions wait in one per-user inbox until the first answer from any way in (`docs/cli.md` → Inbox).
-This skill reads the inbox, asks the user, and writes the answers (`${CLAUDE_PLUGIN_ROOT}/modes/binary.md`); it runs no step.
+This skill reads the inbox, asks the user, and writes the answers (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: follow `${CLAUDE_PLUGIN_ROOT}/modes/help.md` and stop; nothing below applies.
+- `--help`: follow `modes/help.md` and stop; nothing below applies.
 - A task id (or `<project>:<task>`): only that task's ask.
 - `--all`: every project's open asks.
   Without it, the list holds this project's asks, or every project's outside a git checkout.
@@ -33,5 +33,8 @@ This skill reads the inbox, asks the user, and writes the answers (`${CLAUDE_PLU
 
    Pass each answer as the option's text, quoted; free text the user typed goes in as typed.
    An answer refused because another way in answered first (`already answered ...`) is a normal end for that ask: name who answered.
-4. **Report** per `${CLAUDE_PLUGIN_ROOT}/conventions/report.md`: one row per task answered, the id as the label and what was sent as the value, plain-fenced if a value would break the highlighting.
+4. **Report** per `conventions/report.md`: one row per task answered, the id as the label and what was sent as the value, plain-fenced if a value would break the highlighting.
    Under it, one line per task saying where the answer went, as the command printed it (sent to the agent, batch `<n>` resumed, or left to a batch still running).
+
+<!-- edition: include conventions/report.md -->
+<!-- edition: include modes/help.md modes/binary.md -->

@@ -598,9 +598,8 @@ func TestStopKindRoundTripsAndRetires(t *testing.T) {
 	}
 }
 
-// The preamble loads the conventions on a session's first skill, so
-// f10-inject.sh tells the model to run f10-load-conventions.sh only after a
-// compaction, and only where the session had them.
+// A skill carries its own text, so f10-inject.sh speaks only after a
+// compaction, and only in a session whose run names the skill to read again.
 func TestInject(t *testing.T) {
 	t.Parallel()
 
@@ -665,7 +664,7 @@ func TestInject(t *testing.T) {
 		return `{"session_id":"` + sid + `","hook_event_name":"SessionStart","source":"` + source + `"}`
 	}
 
-	// a skill's first load is its preamble's, which writes the marker; the hook injects nothing
+	// a skill carries its own text, so starting one injects nothing
 	if got := inject(typed("s1", "p1", "f10:plan", "GH-1")); got != "" {
 		t.Errorf("typed skill: injected %q", got)
 	}
@@ -675,16 +674,35 @@ func TestInject(t *testing.T) {
 	}
 
 	if got := inject(started("s1", "compact")); got != "" {
-		t.Error("compact in a session that never loaded the conventions: injected")
+		t.Error("compact in a session with no run: injected")
 	}
 
-	if err := os.WriteFile(filepath.Join(dir, "s1.conventions"), []byte("1\n"), 0o600); err != nil {
+	r := Fresh("s1")
+	r.Seed(t.Context(), "ship", "GH-2", dir)
+
+	if err := r.Save(t.Context(), dir, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 
-	// compaction dropped the text: back it comes, in this session only
-	if got := inject(started("s1", "compact")); !strings.Contains(got, "f10-load-conventions.sh") {
-		t.Errorf("compact: got %q, want a line naming f10-load-conventions.sh", got)
+	// the latest skill counts, not the run's: resolve after ship, which seeds no phase
+	for _, skill := range []string{"ship", "resolve"} {
+		if err := WriteArgs(dir, "s1", skill, "GH-2", time.Now()); err != nil {
+			t.Fatal(err)
+		}
+
+		want := filepath.Join("skills", skill, "SKILL.md")
+		if got := inject(started("s1", "compact")); !strings.Contains(got, want) {
+			t.Errorf("compact after %s: got %q, want a line naming %s", skill, got, want)
+		}
+	}
+
+	// a skill this plugin does not hold gets no line
+	if err := WriteArgs(dir, "s1", "other-plugin:thing", "", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := inject(started("s1", "compact")); got != "" {
+		t.Errorf("compact after another plugin's skill: injected %q", got)
 	}
 
 	if got := inject(started("s1", "startup")); got != "" {
@@ -693,20 +711,6 @@ func TestInject(t *testing.T) {
 
 	if got := inject(started("s9", "compact")); got != "" {
 		t.Error("compact in another session: injected")
-	}
-
-	// a new run (seed) and a dropped badge (clear) are not a new context
-	r := Fresh("s1")
-	r.Seed(t.Context(), "plan", "GH-2", dir)
-
-	if err := r.Save(t.Context(), dir, time.Now()); err != nil {
-		t.Fatal(err)
-	}
-
-	Clear(dir, "s1")
-
-	if _, err := os.Stat(filepath.Join(dir, "s1.conventions")); err != nil {
-		t.Errorf("marker gone after seed and clear: %v", err)
 	}
 }
 

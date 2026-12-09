@@ -8,10 +8,10 @@ argument-hint: "[<task-id>] [--yes] [--merge | --local | --keep | --discard] [--
 # f10 · finish
 
 Finish a task: `f10 finish` merges its PR or MR, or a branch never pushed into the local default branch, archives its plan, closes its workspace and removes its worktree and branch; a spike with no PR is closed without a merge, its report archived beside the plan.
-This skill only runs the command and relays its output (`${CLAUDE_PLUGIN_ROOT}/modes/binary.md`); it runs no step.
+This skill only runs the command and relays its output (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: follow `${CLAUDE_PLUGIN_ROOT}/modes/help.md` and stop; nothing below applies.
+- `--help`: follow `modes/help.md` and stop; nothing below applies.
 - `<task-id>`: the task to finish.
   Without it, the command finishes the branch's task and its report names it; off a task branch it refuses.
 - `--merge` / `--local`: for someone else's PR, merge it, or clean up locally and leave it open (point 3 asks when neither is given).
@@ -55,3 +55,6 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
    Never run `/f10:catchup` for it, because a catchup would merge the old commits back in.
 5. Every other refusal is final: print the message verbatim and stop.
    That includes red or still-running checks, whose message names the failed jobs.
+
+<!-- edition: include conventions/report.md -->
+<!-- edition: include modes/help.md modes/binary.md -->

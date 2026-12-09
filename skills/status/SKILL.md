@@ -8,13 +8,13 @@ argument-hint: "[task-id]"
 # f10 · status
 
 Where a run is, in words: the task, the three phases, the step a stopped run stopped on, the reason, and what unblocks it.
-This skill runs the command and relays its output (`${CLAUDE_PLUGIN_ROOT}/modes/binary.md`); it runs no step.
+This skill runs the command and relays its output (`modes/binary.md`); it runs no step.
 
 **Relay the output verbatim, never redrawn.**
 Never reorder it, summarise it, or turn it into a table, because the binary already aligned it and a redraw drops rows and colors.
 
 **Arguments**
-- `--help`: follow `${CLAUDE_PLUGIN_ROOT}/modes/help.md` and stop; nothing below applies.
+- `--help`: follow `modes/help.md` and stop; nothing below applies.
 - No argument: the answer is below, already run: the current task's (the session's, else the branch's), as `f10 status <task-id>` prints it, or the session's run when no task is named.
   In a checkout whose branch names no task, the main one, a session that started tasks gets a `launched here` tree instead: a row per task still live, each start's and each running batch's, nested by `After:` as a parent's tree is.
   Print it as point 1 does, then follow points 2-4 with the task the output names; a `launched here` tree is followed as point 3 follows a parent's.
@@ -36,7 +36,7 @@ Never reorder it, summarise it, or turn it into a table, because the binary alre
    Several tasks (a parent's children, `launched here`) always print a tree.
    A tree goes in a plain fence, because its titles break the highlighting.
    A failure is printed as is and ends the turn.
-2. **When the output carries an `ask` row**, the agent is driven (`${CLAUDE_PLUGIN_ROOT}/modes/driven.md`) and stopped on that question.
+2. **When the output carries an `ask` row**, the agent is driven (`modes/driven.md`) and stopped on that question.
    The block already shows the question.
    Add one line under it saying the user can answer by replying here, or in the agent's own pane.
    Never open an `AskUserQuestion` for it, because the user asked where the run is rather than to answer it now.
@@ -71,3 +71,5 @@ Never reorder it, summarise it, or turn it into a table, because the binary alre
    A finished task whose branch is gone prints the same block from what `f10 finish` archived.
    The plan, each findings round and verdict file, the handoff and the demo report get a row each.
    Then come `pr state` and its gates as step rows.
+
+<!-- edition: include modes/help.md modes/driven.md modes/binary.md -->

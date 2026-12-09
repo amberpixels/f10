@@ -19,10 +19,10 @@ It satisfies the global "never push / open a PR unless asked" rule for this task
 Deploy has its own confirmation (the **deploy** step).
 
 **Arguments**
-- `--help`: follow `${CLAUDE_PLUGIN_ROOT}/modes/help.md` and stop; nothing below applies.
-- `--dry-run`: follow `${CLAUDE_PLUGIN_ROOT}/modes/dry-run.md` instead of running anything, and stop.
+- `--help`: follow `modes/help.md` and stop; nothing below applies.
+- `--dry-run`: follow `modes/dry-run.md` instead of running anything, and stop.
   It reports which steps the rest of the argument would run.
-- `--driven`: follow `${CLAUDE_PLUGIN_ROOT}/modes/driven.md`; everything below still runs.
+- `--driven`: follow `modes/driven.md`; everything below still runs.
 - A flow name as a word (`/f10:ship direct: fix typo …`; `f10 start --local` sends `/f10:ship local: <id>`, `--flow <name>` sends `<name>:`), or named in the user's own words: run that flow.
   Otherwise the flow the frontmatter's `flow_by_area` maps the task's area to (the investigation brief's areas, else the plan's `Areas` line), else `default`.
   Two areas mapping to different flows: the deliverable's area wins, as for Roles, and the brief names the other.
@@ -31,7 +31,7 @@ Deploy has its own confirmation (the **deploy** step).
 - `--pace <name>`: run the flow at that pace for this run alone (**Paces**, below).
   Without it, the run takes the pace the branch records, else the project's or the user's `pace:`.
 - `<plan.md>`: a plan file; run the flow with it.
-- `<task-id>` (project id format / id / url), or a bundle joined by `+` (`ABC-1+ABC-2`, keyed on the lead): the preamble runs the forward check (`${CLAUDE_PLUGIN_ROOT}/modes/forward.md`); when it forwarded the task, print its report and stop.
+- `<task-id>` (project id format / id / url), or a bundle joined by `+` (`ABC-1+ABC-2`, keyed on the lead): the preamble runs the forward check (`modes/forward.md`); when it forwarded the task, print its report and stop.
   Otherwise run the **fetch** step, whose task read the preamble already printed, then look for **`<storage root>/plans/<TASK-ID>.md`** (a bundle's lead) (glob the plans dir if the exact name misses).
   Found: reuse it, never asking; a task with a plan file never plans again, and replanning is `/f10:plan <id>` by hand.
   A bundle whose members were planned one by one gets an `f10 plans (bundle)` section in the preamble, because no plan then covers the whole bundle.
@@ -41,7 +41,7 @@ Deploy has its own confirmation (the **deploy** step).
   The plan judge reads every plan as one subject, `plan <lead>`, through `f10 plan read <lead>`, which prints them all.
   A yellow verdict folds each change into the plan file it concerns.
   Implement builds the plans in order with one hand-off, and review, `pr` and finish treat the bundle as one change.
-  Missing: the preamble loaded `f10-load-project.sh investigate plan` too, so run the **investigate** step.
+  Missing: run the **investigate** step.
   Under `stale_after` it judges an old task first and may end the run blocked, which `anyway` in the steering skips.
   Then run the **plan** step when the flow leads with `plan`.
   With `flow_by_area`, `f10 start` leaves planning to ship.
@@ -61,24 +61,25 @@ Deploy has its own confirmation (the **deploy** step).
 !`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" ship`
 
 **Run**
-1. The preamble above loaded what the input needs, with the conventions and modes this session lacked:
-   - `f10-load-project.sh fetch` for a task id, with `investigate plan` added when it has no plan file
-   - for a description, one load of the text `f10-load-project.sh capture fetch` and `f10-load-project.sh investigate plan` print
-   - every flow entry's step up to the first `pr`, with `catchup` and `handoff`, unless `flow_by_area` leaves the flow unknown until investigate
-
-   Follow what it printed: a failure block ends the run, and a list of files is read first, all in one message.
+1. The block above is the repo's facts and its overlays, and a failure block there ends the run.
+   It also holds the forward check and the task read.
+   The flow is declared in the `project.md` it prints.
+   This skill's own text ends at **Exit**.
+   Below it come the conventions, the command reference and its modes.
+   Then comes every step a flow can reach.
+   Each included file opens with a `=== <path> ===` line.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
-   The flow is declared in the `project.md` it prints.
 2. Follow those steps in the order the Arguments item gives.
 3. Run each flow entry from its step's text, with its badge joined to the entry's first real command: `f10-state.sh set ship running <entry>; <command>`.
-   An entry whose step the preamble did not print, or whose text a compaction dropped, loads it in the same call as the badge: `f10-state.sh set ship running <entry>; f10-load-project.sh <step>`.
-   A `review` entry loads `review` and `resolve` as two calls in the same message, because together they pass the Bash output cap.
-   A `pr` entry loads `pr handoff` unless its `handoff off` dial is set, because the pr step runs the handoff.
-   The catchup guard (below) loads `catchup` in a call of its own when the preamble did not print it.
-4. **Read the checks at each boundary** once the branch has an open PR (after the first `pr` entry), in the same call as the load: `f10-state.sh set ship running <entry>; f10 pr checks --brief; f10-load-project.sh <step>`.
-   It costs no turn, because the line comes back with the step.
-   - `checks: red`: run `f10-load-project.sh ci` and `f10-load-project.sh catchup` as two calls in the same message, then the **ci** step before the entry, under the entry's badge.
+   A `review` entry runs the **review** step and then the **resolve** step.
+   A `pr` entry runs the **handoff** step too, unless its `handoff off` dial is set.
+   A project-defined entry has no step in this skill, because its overlay is the whole step.
+   When the block above holds no overlay for such an entry, Read `<entry>.md` in every layer that the `instructions files:` line names, main's first.
+   A compaction drops this skill's text: when a step's text is no longer in context, Read this skill's file again, as the line the compaction leaves says.
+4. **Read the checks at each boundary** once the branch has an open PR (after the first `pr` entry), in the same call as the entry's badge: `f10-state.sh set ship running <entry>; f10 pr checks --brief`.
+   It costs no turn, because the line comes back with the badge.
+   - `checks: red`: run the **ci** step before the entry, under the entry's badge.
      Before a `pr` or `push` entry the step leaves its fix for that push, and before any other entry it pushes the fix itself.
    - `checks: pending`, `green` or `none`: go on, because only finish waits on checks.
    - A default branch that is red too does not stop the run: the step notes it, and the run asks once at its end, interactive or driven.
@@ -159,7 +160,7 @@ In the main checkout, discard the experiment code by the paths the report names 
 Its report back (below) carries the question, the answer and the recommendation; it names the spike report's path only under `visibility: public`, since stealth keeps `.f10/` paths off the tracker.
 The kind is known from the plan, or a planless run's inline plan, before the flow starts, so the badge declares `f10-state.sh pipeline implement`, and a dry run prints the path cut at implement.
 
-**The catchup guard** brings the base in before three kinds of entry, as the **catchup** step's **As a guard** says; under `catchup: off` it never integrates and `catchup` is not loaded, but the question below for a base with no code still runs.
+**The catchup guard** brings the base in before three kinds of entry, as the **catchup** step's **As a guard** says; under `catchup: off` it never integrates, but the question below for a base with no code still runs.
 Catchup is never a flow entry.
 
 - **Before implement**, only where `f10 start --after` or `f10 finish` recorded a base on the branch (`f10-after-branch` or `f10-landed`); `f10 pr catchup --guard implement` prints `method: skip` otherwise.
@@ -176,7 +177,7 @@ Catchup is never a flow entry.
 - **Before a change judge** (a `judge` after `implement`; the plan judge has no code): with uncommitted work in the tree (implement leaves its work uncommitted, so `implement judge pr` always has some), skip it in one line: that judge sees the branch on its old base, and a later `pr` entry's guard, when the flow has one, brings the base in before the code leaves.
   After a `pr` entry, push the integration, never forcing, so the PR head is the code judged and the judge's status lands on it.
 
-The guard runs under the badge of the entry it guards, from its own `catchup` load.
+The guard runs under the badge of the entry it guards, from the **catchup** step's text.
 A failure is `set ship failed <entry>`, or `partial` once the run left something durable, the guard's own commit or an open PR (`conventions/failure.md` rule 7), its `state` row naming that commit and its `note` naming catchup and `/f10:catchup`.
 In the same call, after that `set`, run `f10-state.sh stop guard`, because the daemon tells the guard's stop from any other failure by that kind alone.
 The guard marks the branch before failing (the **catchup** step).
@@ -185,7 +186,7 @@ It halts, naming the files, when three catchups in a row meet the same conflict 
 A driven run's `next` is `run /f10:catchup --driven in the worktree, then run f10 resume <id>`: the resume prompts ship again at this entry.
 The `next` is for a person, and the daemon never reads it.
 
-Run the flow's entries **in the declared order**, each from its own load.
+Run the flow's entries **in the declared order**, each from its own step's text.
 A plan written this run needs no re-confirming.
 A `judge` entry routes the run by its verdict.
 The plan judge routes it as the judge step's before-`pr` route says, and its changes are folded into the plan file for `implement` to build.
@@ -193,7 +194,7 @@ The change judge routes it differently before and after a `pr` entry (the **judg
 A change judge's changes are folded into the plan, before or after `pr`.
 They are built by the judge step's own route (**Building the changes**), never by a rerun of `implement`.
 
-**Badge** (`conventions/report.md`): `f10-state.sh pipeline <entry>...` once the flow is selected, every entry after `plan` as the flow names it, one argument each (`pipeline judge implement cleanup pr review:local judge pr`), which also declares the last as final; `f10-state.sh set ship running <entry>` before each entry, named as the flow names it, in the call that loads it; `f10-state.sh set ship done` after the last.
+**Badge** (`conventions/report.md`): `f10-state.sh pipeline <entry>...` once the flow is selected, every entry after `plan` as the flow names it, one argument each (`pipeline judge implement cleanup pr review:local judge pr`), which also declares the last as final; `f10-state.sh set ship running <entry>` before each entry, named as the flow names it, joined to the entry's first real command; `f10-state.sh set ship done` after the last.
 Pass each entry as `f10 flow` prints it, a label included.
 Single-quote a labelled one (`'pr[pr-polish]'`), because zsh reads an unquoted bracket as a glob and fails with `no matches found` before the command runs.
 A plan from an earlier run (plan file, or reuse) adds `f10-state.sh set plan prior`.
@@ -247,3 +248,7 @@ A driven run reports back too; nothing is asked.
   Then comes a bug's or refactor's proof, or a spike's answer (implement's line) and its close.
   Then come what changed, the decisions and lessons lines, and a one-line reminder of gaps left on their defaults.
   A driven ship that f10 finishes ends with the `Next:` line `modes/driven.md` gives.
+
+<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
+<!-- edition: include modes/help.md modes/dry-run.md modes/driven.md modes/forward.md -->
+<!-- edition: include steps/capture.md steps/capture-adapter.md steps/fetch.md steps/investigate.md steps/stale.md steps/judge.md steps/debug.md steps/plan.md steps/implement.md steps/catchup.md steps/ci.md steps/cleanup.md steps/commit.md steps/push.md steps/pr.md steps/handoff.md steps/review.md steps/review-host.md steps/review-ci.md steps/resolve.md steps/demo.md steps/deploy.md -->

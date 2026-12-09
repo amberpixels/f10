@@ -11,16 +11,17 @@ import (
 )
 
 // The plugin's parts under the source root. Skills are listed apart, because
-// only the kept ones are written.
+// only the kept ones are written. Steps, conventions and modes are not
+// written at all: the skills and briefs that include them carry their text.
 var (
-	proseDirs  = []string{"steps", "conventions", "modes"}
+	briefsDir  = "subagents"
 	copiedDirs = []string{"bin"}
 	hooksFile  = filepath.Join("hooks", "hooks.json")
 	pluginFile = filepath.Join(".claude-plugin", "plugin.json")
 	// markerFile marks a directory as a build, so a rebuild may replace it
 	// whole. Any other non-empty directory is refused.
 	markerFile  = ".edition"
-	readTopDirs = []string{"skills", "steps", "conventions", "modes", "bin", "hooks", ".claude-plugin"}
+	readTopDirs = []string{"skills", "subagents", "steps", "conventions", "modes", "bin", "hooks", ".claude-plugin"}
 )
 
 // Summary is what one build wrote.
@@ -60,19 +61,17 @@ func Build(src, out string, e Spec) (Summary, error) {
 			continue
 		}
 
-		if err := writeTree(src, tmp, filepath.Join("skills", s), e, true, &sum); err != nil {
+		if err := writeTree(src, tmp, filepath.Join("skills", s), e, modeExpand, &sum); err != nil {
 			return Summary{}, err
 		}
 	}
 
-	for _, d := range proseDirs {
-		if err := writeTree(src, tmp, d, e, true, &sum); err != nil {
-			return Summary{}, err
-		}
+	if err := writeTree(src, tmp, briefsDir, e, modeExpand, &sum); err != nil {
+		return Summary{}, err
 	}
 
 	for _, d := range copiedDirs {
-		if err := writeTree(src, tmp, d, e, false, &sum); err != nil {
+		if err := writeTree(src, tmp, d, e, modeCopy, &sum); err != nil {
 			return Summary{}, err
 		}
 	}
@@ -88,6 +87,10 @@ func Build(src, out string, e Spec) (Summary, error) {
 
 		return nil
 	}); err != nil {
+		return Summary{}, err
+	}
+
+	if err := Check(src, tmp); err != nil {
 		return Summary{}, err
 	}
 
@@ -171,9 +174,21 @@ func sameAsAncestor(target, path string) bool {
 	}
 }
 
-// writeTree writes src/dir into dst/dir, rendering markdown when render is set
-// and copying every other file as it is, mode bits kept.
-func writeTree(src, dst, dir string, e Spec, render bool, sum *Summary) error {
+type treeMode int
+
+const (
+	modeCopy   treeMode = iota // every file as it is
+	modeExpand                 // markdown rendered, its include fences expanded
+)
+
+// writeTree writes src/dir into dst/dir, rendering markdown under modeExpand
+// and copying every other file as it is, mode bits kept. A missing dir
+// writes nothing.
+func writeTree(src, dst, dir string, e Spec, mode treeMode, sum *Summary) error {
+	if _, err := os.Stat(filepath.Join(src, dir)); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+
 	return filepath.WalkDir(filepath.Join(src, dir), func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
@@ -194,8 +209,8 @@ func writeTree(src, dst, dir string, e Spec, render bool, sum *Summary) error {
 			return err
 		}
 
-		if render && filepath.Ext(path) == ".md" {
-			if data, err = Render(rel, data, e); err != nil {
+		if mode == modeExpand && filepath.Ext(path) == ".md" {
+			if data, err = renderExpanded(src, filepath.ToSlash(rel), data, e); err != nil {
 				return err
 			}
 

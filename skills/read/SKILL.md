@@ -8,10 +8,10 @@ argument-hint: "[<task-id> | <id>+<id>]"
 # f10 · read
 
 Read a task into the conversation: `f10 task read` writes it as markdown, downloads the images it links and names their local paths at the end.
-This skill runs the command, opens every image, and stops (`${CLAUDE_PLUGIN_ROOT}/modes/binary.md`); it runs no step.
+This skill runs the command, opens every image, and stops (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: follow `${CLAUDE_PLUGIN_ROOT}/modes/help.md` and stop; nothing below applies.
+- `--help`: follow `modes/help.md` and stop; nothing below applies.
 - `<task-id>`, or a bundle `ABC-1+ABC-2`: goes to `f10 task read` verbatim.
 - A `&& /f10:<skill> ...` tail is a chain: cut it from the command, and invoke that skill with the Skill tool after the report, its arguments verbatim (`--driven` kept).
 - No argument: `f10 task read` reads the task out of the current branch.
@@ -26,3 +26,5 @@ This skill runs the command, opens every image, and stops (`${CLAUDE_PLUGIN_ROOT
    Then what the task asks in two to four lines, folding in what the images show.
 4. **Stop and wait**, unless a chain follows.
    Do not plan, judge, implement or offer a next skill: the user reads the task to talk about it, and says what comes next.
+
+<!-- edition: include modes/help.md modes/binary.md -->

@@ -4,9 +4,11 @@
 package edition
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,15 +20,17 @@ import (
 	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
-// Command is the edition noun.
-func Command() *cli.Command {
+// Command is the edition noun. reference writes the `f10 help --agent` text
+// the skills include. It comes from the caller, because the command tree
+// that prints it cannot be imported here.
+func Command(reference func(io.Writer)) *cli.Command {
 	return &cli.Command{
 		Name:  "edition",
 		Usage: "build f10's plugin under another name or skill set",
 		Commands: []*cli.Command{
 			{
 				Name:  "build",
-				Usage: "render the plugin source into a plugin directory: skills, steps, conventions, modes, hooks, plugin.json and bin",
+				Usage: "render the plugin source into a plugin directory: skills with their steps, conventions and modes inlined, subagent briefs, hooks, plugin.json and bin",
 				Flags: []cli.Flag{
 					&cli.StringFlag{
 						Name:  "name",
@@ -46,13 +50,19 @@ func Command() *cli.Command {
 						Usage: "the `DIR` to write, replaced whole; <source>/dist/<name> when absent",
 					},
 				},
-				Action: runBuild,
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					var ref bytes.Buffer
+
+					reference(&ref)
+
+					return runBuild(ctx, cmd, ref.Bytes())
+				},
 			},
 		},
 	}
 }
 
-func runBuild(_ context.Context, cmd *cli.Command) error {
+func runBuild(_ context.Context, cmd *cli.Command, reference []byte) error {
 	src := cmd.String("source")
 	if src == "" {
 		found, err := findSource()
@@ -77,6 +87,8 @@ func runBuild(_ context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return err
 	}
+
+	e.Commands = reference
 
 	out := cmd.String("out")
 	if out == "" {

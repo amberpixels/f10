@@ -28,7 +28,7 @@ func Command() *cli.Command {
 		Name:      "preamble",
 		Hidden:    true,
 		Category:  command.Plumbing,
-		Usage:     "print what a skill loads before its first turn: forward check, conventions, modes, task and steps",
+		Usage:     "print what a skill's facts line injects before its first turn: forward check, task and project load",
 		ArgsUsage: "<skill> [-- <args>...]",
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "root", Usage: "the plugin root, else F10_PLUGIN_ROOT or CLAUDE_PLUGIN_ROOT"},
@@ -92,7 +92,7 @@ func execRun(ctx context.Context, dir, name string, args ...string) (string, int
 	var out bytes.Buffer
 
 	c.Stdout, c.Stderr = &out, &out
-	if filepath.Base(name) == "f10-load-project.sh" || filepath.Base(name) == "f10-load-conventions.sh" {
+	if filepath.Base(name) == "f10-load-project.sh" {
 		c.Env = append(os.Environ(), "PATH="+filepath.Dir(name)+string(os.PathListSeparator)+os.Getenv("PATH"))
 	}
 

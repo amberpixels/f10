@@ -12,6 +12,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -158,7 +159,7 @@ func newApp() *cli.Command {
 			explaincmd.Command(),
 			auditcmd.Command(),
 			lorecmd.Command(),
-			editioncmd.Command(),
+			editioncmd.Command(func(w io.Writer) { writeAgentReference(w, newApp()) }),
 			preamblecmd.Command(),
 			helpCommand(),
 		},

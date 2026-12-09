@@ -14,7 +14,13 @@ What it cannot read is the code, so this step reads each task against the code a
 2. **Read the code each task names**, with a few targeted `Grep` and `Read` calls, sent together.
    Read only what fills the sheet below, because the proposal needs an estimate, not a design.
 3. **Write the sheet**: a JSON object keyed by task id, one row per task.
-   - `kind`: `feature`, `bug`, `refactor` or `spike`, settled as the **investigate** step settles it.
+   - `kind`: `feature`, `bug`, `refactor` or `spike`.
+     A label decides first.
+     A `bug`, `defect` or `regression` label makes a bug.
+     A `refactor` or `tech-debt` label makes a refactor.
+     A `spike`, `research` or `investigation` label makes a spike.
+     Otherwise the description decides: an error, a trace or "used to work" is a bug, and "no behavior change" is a refactor.
+     Anything else is a feature, and the description never makes a spike.
    - `areas`: the areas the task touches, in the words `flow_by_area` uses when the project declares it.
    - `files`: the files the change will most likely edit.
      The proposal bundles tasks that share a file, and orders two that share one but cannot bundle, so list only files the change edits, never files it only reads.

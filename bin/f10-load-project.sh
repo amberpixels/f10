@@ -1,31 +1,25 @@
 #!/usr/bin/env bash
-# f10 · load-project - one-shot deterministic context loading.
+# f10 · load-project - the repo's facts and overlays, in one deterministic call.
 #
-# The project-specific half of a run's context, in one call (read per conventions/context.md): locate
-# .f10/instructions/ (a linked worktree's layered on main's), list each layer, cat the generic
-# steps this run executes plus each layer's project.md and overlays in precedence order, and run
-# the inference probes (remote host, stack), and the verify commands the binary resolved. It never
-# fails; absence is a result.
+# The project load (conventions/context.md). It finds .f10/instructions/, a linked worktree's layered
+# on main's, and lists each layer's files. It prints each layer's project.md and the named steps'
+# overlays in precedence order, then the inference probes (remote host, stack) and the verify
+# commands the binary resolved. It never fails, because absence is a result.
 #
-# It concatenates and probes, never interprets, except for the worktree layer's `Layering`
-# declaration, which decides what gets concatenated.
+# It concatenates and probes, never interprets. The one exception is the worktree layer's `Layering`
+# declaration, which decides what gets concatenated. The steps' own text is not printed, because the
+# edition build inlines it in each skill and subagent brief.
 #
-# Conventions live in f10-load-conventions.sh because they are universal and load once per
-# context. Steps are static prose too but selected per run, so they print here rather than cost a
-# third call.
-#
-# Usage:  f10-load-project.sh <step> [<step> ...]   the named generic steps + project.md + overlays
-#         f10-load-project.sh                       facts, layering, listing and probes, no steps
+# Usage:  f10-load-project.sh <step> [<step> ...]   project.md, the named steps' overlays, the facts
+#         f10-load-project.sh                       facts, layering, listing and probes, no overlays
 #         f10-load-project.sh --overlays <step>...  only each layer's overlays for the steps, for a
 #                                                   step reading another checkout's (standup, per project)
-#   e.g.  f10-load-project.sh capture  |  f10-load-project.sh fetch plan
+#   e.g.  f10-load-project.sh review review-local
 #
-# /f10:ship loads each pipeline step just before it runs, so a long run that compacts still has
-# the full text. A flag is never a step name: one from a stale caller is noted and dropped.
+# A flag is never a step name: one from a stale caller is noted and dropped.
 
 set -uo pipefail
 cwd="$(pwd)"
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # A string, not an array: bash 3.2 trips over "${empty[*]}" under `set -u`.
 steps=""
@@ -130,8 +124,8 @@ project_prefix() {
   grep -qE '^[A-Z][A-Z0-9]{1,9}$' <<<"$out" && printf '%s\n' "$out"
 }
 
-# operation_line - one line above the catchup step when a merge or rebase is in progress, so the
-# step reads the tree's state before any of its rules. The other side is named only by a ref
+# operation_line - one fact line when a merge or rebase is in progress, so the catchup step reads
+# the tree's state before any of its rules. The other side is named only by a ref
 # pointing exactly at it (name-rev's `main~3` would misname the base). `git am` shares
 # rebase-apply/ but leaves no `rebasing` mark, so it is not a rebase.
 operation_line() {
@@ -303,34 +297,12 @@ if [ -n "$l1_dir" ]; then
   echo "instructions files: $files"
 fi
 echo "storage root: $storage  (plans -> $storage/plans/)"
+operation_line
 # a config below the root is not a per-directory config - say so rather than pass it over silently
 if [ "$(canon "$cwd")" != "$here" ] && [ -d "$cwd/.f10/instructions" ]; then
   echo "note: ignoring nested $cwd/.f10/instructions - loading is anchored to the checkout root"
 fi
 echo
-
-# --- the generic steps this run executes: the base every overlay extends ---
-# Ahead of the instructions, matching precedence. Printed here so no skill spends a round trip
-# on `cat steps/<name>.md` before it starts (conventions/latency.md).
-print_step() {
-  if [ -f "$root/steps/$1.md" ]; then
-    echo "--- step: $1 (generic) ---"
-    [ "$1" = catchup ] && operation_line
-    cat "$root/steps/$1.md"
-    echo
-  else
-    echo "--- step: $1 - no generic step: project-defined, so its instructions file IS the step ---"
-    echo
-  fi
-}
-
-if [ -n "$steps" ]; then
-  echo "--- generic steps (plugin prose; the instructions below extend them, later wins) ---"
-  echo
-  for s in $steps; do
-    print_step "$s"
-  done
-fi
 
 # --- the instructions, in precedence order: later in this output wins ---
 if [ -z "$l1_dir" ]; then

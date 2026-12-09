@@ -4,78 +4,59 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
 
-// Loads over the budget whose fix is still in flight. The test fails once one
-// fits, so an entry never outlives its fix.
-var overBudgetLoads = map[string]bool{}
+// includeStepRe finds the steps a skill's include fences name.
+var includeStepRe = regexp.MustCompile(`steps/([a-z][a-z-]*)\.md`)
 
-// Claude Code cuts a Bash output past 30,000 characters, so every load a skill
-// or ship makes stays under 25,000, leaving room for a project's own
-// project.md and overlays, which this temp repo has none of.
+// Claude Code spills a `!` line's output past 30,000 characters to a file.
+// So the project load a skill's facts line prints, its carried steps' overlays
+// included, stays under 25,000 here.
+// That leaves room for a real project's project.md and overlays.
 func TestLoadsFitOneOutput(t *testing.T) {
 	const budget = 25000
 
 	script := scriptPath(t)
 	root := filepath.Join(filepath.Dir(script), "..")
 
-	var mds []string
-	for _, pattern := range []string{"steps/*.md", "skills/*/SKILL.md"} {
-		found, err := filepath.Glob(filepath.Join(root, pattern))
-		if err != nil {
-			t.Fatalf("glob: %v", err)
-		}
-
-		mds = append(mds, found...)
-	}
-
-	files := map[string][]mdLine{}
-	for _, f := range mds {
-		rel, _ := filepath.Rel(root, f)
-		files[rel] = readLines(t, root, rel)
+	skills, err := filepath.Glob(filepath.Join(root, "skills", "*", "SKILL.md"))
+	if err != nil {
+		t.Fatalf("glob: %v", err)
 	}
 
 	repo := mkRepo(t)
-	seen := map[string]bool{}
 
-	for _, site := range loadSites(files) {
-		key := strings.Join(site.steps, " ")
-		if seen[key] {
-			continue
+	for _, f := range skills {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
 		}
 
-		seen[key] = true
+		var steps []string
 
-		cmd := exec.Command("bash", append([]string{script}, site.steps...)...)
+		for line := range strings.SplitSeq(string(data), "\n") {
+			if strings.HasPrefix(line, "<!-- edition: include ") {
+				for _, m := range includeStepRe.FindAllStringSubmatch(line, -1) {
+					steps = append(steps, m[1])
+				}
+			}
+		}
+
+		cmd := exec.Command("bash", append([]string{script}, steps...)...)
 		cmd.Dir = repo
 		cmd.Env = append(withoutPathAndHome(os.Environ()), "HOME="+t.TempDir(), "PATH="+pathWithoutF10())
 
 		out, err := cmd.Output()
 		if err != nil {
-			t.Fatalf("f10-load-project.sh %s: %v", key, err)
+			t.Fatalf("f10-load-project.sh %s: %v", strings.Join(steps, " "), err)
 		}
 
-		n := len([]rune(string(out)))
-
-		switch {
-		case n > budget && !overBudgetLoads[key]:
-			t.Errorf(
-				"%s: `f10-load-project.sh %s` prints %d characters, over the %d budget",
-				site.where, key, n, budget,
-			)
-		case n <= budget && overBudgetLoads[key]:
-			t.Errorf(
-				"`f10-load-project.sh %s` prints %d characters, under the budget now: drop it from overBudgetLoads",
-				key, n,
-			)
-		}
-	}
-
-	for key := range overBudgetLoads {
-		if !seen[key] {
-			t.Errorf("overBudgetLoads names %q, which no skill or ship loads: drop it", key)
+		if n := len([]rune(string(out))); n > budget {
+			rel, _ := filepath.Rel(root, f)
+			t.Errorf("%s: its project load prints %d characters, over the %d budget", rel, n, budget)
 		}
 	}
 }

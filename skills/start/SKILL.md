@@ -9,7 +9,7 @@ argument-hint: "<id>[@<base>...][:profile]... | <id>,<id>... | <id> -- <id> | <P
 
 Start tasks beside this one.
 `f10 start` gives each task a branch, a worktree, a workspace in the agent host (Herdr today) and a claude agent.
-The per-user f10 daemon then prompts each agent one skill at a time, marked `--driven` (`${CLAUDE_PLUGIN_ROOT}/modes/driven.md`).
+The per-user f10 daemon then prompts each agent one skill at a time, marked `--driven` (`modes/driven.md`).
 The tasks one `f10 start` started are a **batch**, and any of its task ids names it to `f10 stop`, `f10 resume` and `f10 daemon logs`.
 An **entry** is a task or a bundle, which is one branch, one agent and one PR.
 `docs/concepts.md` → Start vocabulary defines the other words: base, stack, chain and proposal.
@@ -22,11 +22,11 @@ A plan the main checkout saved for a task stays where it is, in the storage root
 A dependent opens once its base branch has a commit, and its finish waits for the base's.
 Under `--plan` a dependent opens once its base's plan is saved, because it designs against that plan.
 Two starts open one agent, prompt it once and leave it to you: `--discuss` and a PR pickup, because their agent waits for a person.
-This skill expands parents, runs the command (`${CLAUDE_PLUGIN_ROOT}/modes/binary.md`), relays its questions and prints its report.
+This skill expands parents, runs the command (`modes/binary.md`), relays its questions and prints its report.
 It runs no step, except **propose** under `--propose`.
 
 **Arguments**
-- `--help`: follow `${CLAUDE_PLUGIN_ROOT}/modes/help.md` and stop; nothing below applies.
+- `--help`: follow `modes/help.md` and stop; nothing below applies.
 - `<id>`: a task to start.
   A parent id expands into its unfinished subtasks (**Parents** below).
   A bundle, `ABC-1+ABC-2`, is one entry with one branch, worktree, agent and PR.
@@ -79,10 +79,10 @@ It runs no step, except **propose** under `--propose`.
    Its options are the open hits as `<id> <title>`, cut to fit, four at most per question.
    No open hit for a thing is one line saying so, and the rest go on.
 2. **Run the propose step.**
-   It is the one step this skill runs, so it first needs what every step reads.
-   When this context does not hold it yet, run `f10-load-conventions.sh`, then `f10 help --agent` in a call of its own.
-   A plain start never loads them, because it runs no step.
-   Then run `f10-load-project.sh propose`, and follow it with the tasks and the start flags given.
+   It is the one step this skill runs, and its text is below **Exit**, after the conventions and the command reference it reads.
+   A plain start never reads them, because it runs no step.
+   First run `f10-load-project.sh propose` for the repo's facts and the step's overlay.
+   Then follow the **propose** step with the tasks and the start flags given.
 3. **Stop** at the proposal, with one line offering to run its command.
 
 **Parents**: a task id whose task has subtasks is never started itself.
@@ -201,3 +201,7 @@ Rerunning the same arguments follows the batch already running; from another ses
 6. **Any other exit**: the command refused; its message names the cause.
    `batch <n> is running` means another session runs the same tasks: point at `f10 status --batches`, and at `f10 stop <id>` if the user wants to take it over.
    Print it verbatim and stop.
+
+<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
+<!-- edition: include modes/help.md modes/driven.md modes/binary.md -->
+<!-- edition: include steps/propose.md -->

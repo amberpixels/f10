@@ -25,7 +25,7 @@ It shows where each fact came from, `declared` or `default`.
 **The path** follows the format below.
 It says how the argument was read and lists the steps in order.
 For each step it gives the adapter, the overlay if there is one, and the step's exact output, such as the plan path, an archive move or the findings round.
-The load's `instructions files:` line names the overlays before any step loads.
+The load's `instructions files:` line names the overlays before any step runs.
 
 The path holds only facts that a step on it consumes.
 Never invent content for it, such as a task body or plan prose.

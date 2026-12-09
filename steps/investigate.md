@@ -5,7 +5,7 @@ Output: the **investigation brief** the plan step designs from.
 On a planless flow, it is the inline plan `/f10:ship` prints.
 
 It runs only when a plan will be written, so a run that reuses a saved plan skips it.
-When the frontmatter declares `stale_after`, run the **stale** step first: `f10-load-project.sh stale`.
+When the frontmatter declares `stale_after`, run the **stale** step first.
 
 1. **Settle the kind**: `feature`, `bug`, `refactor` or `spike`.
    A kind the fetch step passed on wins.
@@ -30,7 +30,7 @@ When the frontmatter declares `stale_after`, run the **stale** step first: `f10-
 
    Read only what the design needs: the code you will touch or mirror, its callers and consumers, and its tests.
    The consumers include every reader of a value the change stops writing or writes differently.
-   - **bug**: run the **debug** step on the task, then its **Attribute**: `f10-state.sh set plan running debug; f10-load-project.sh debug`.
+   - **bug**: run the **debug** step on the task, then its **Attribute**, with the badge `f10-state.sh set plan running debug` joined to its first command.
      With `debug: off`, trace the root cause from the code, and the brief says the pass was off.
      When this run already holds a debug brief (`/f10:debug`), check that its `file:line` still reads as it says.
      Then carry it over and run only **Attribute**.

@@ -495,7 +495,7 @@ What reaches where is explicit, and `f10 agents` prints it per step:
 - the task's agent (`f10 start`) starts on `default`, its model and effort as flags on the command line; the profile is recorded on the branch, so a rerun keeps it unless a flag names another, and `f10 start`'s report, the daemon's open line and `f10 status` name it when it is not the kind's default;
 - a step that spawns a subagent passes its own key's profile to the Agent tool.
   Those subagents are the **review** step's blind reviewer, `judge --blind`'s judge (which ship's plan judge always is), **cleanup**'s rules check and the **audit** step's reviewers.
-  The project load (`f10-load-project.sh <step>`) prints each requested step's line, with the model family and effort word in the form the Agent tool takes;
+  The project load (`f10-load-project.sh <step>`) prints the line of each step it is given, with the model family and effort word in the form the Agent tool takes;
 - every other step runs inline, on the task agent's profile.
   Its key is accepted so a map can be written once, and `f10 agents` says no lever reaches it yet.
   The inline steps are `implement`, `plan`, `commit` and `pr`.
