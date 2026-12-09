@@ -526,6 +526,34 @@ A level outside the four, or a label listed under two levels, is an error like a
 `f10 config` shows the map as `tracker.priority` with its origin; `f10 init` never writes one, since no probe can tell which labels a project uses.
 With nothing declared, host issues have no priority and the list is in the host's order.
 
+## Kinds and new tasks
+
+A task's kind (`feature`, `bug`, `refactor` or `spike`) is carried as a label.
+`f10 task create --kind <kind>` and `f10 task update --kind <kind>` add the kind's labels, so capture never spells them out.
+By default a bug gets `bug`, a refactor `refactor`, a spike `spike`, and a feature no label.
+`tracker.kinds` replaces a kind's labels, and `tracker.create` gives every task f10 creates a status and labels:
+
+```yaml
+tracker:
+  kind: github
+  id: FT-###
+  kinds:
+    bug: "type:bug"
+    refactor: [type:refactor, tech-debt]
+  create:
+    status: Todo
+    labels: triage
+```
+
+A kind left out keeps its default, and `spike: []` gives spikes no label.
+An explicit `--status` wins over `create.status`, and a label already passed is not added twice.
+Reading works the same way in reverse.
+`f10 task read` prints a `kind:` item on the task's header line when a label names a kind.
+It checks `tracker.kinds` first, then the built-in words: `bug`, `defect`, `regression`, `refactor`, `tech-debt`, `spike`, `research` and `investigation`.
+`f10 start --propose` reads kinds the same way.
+A kind outside the four, or a label listed under two kinds, is an error.
+`f10 config` shows both keys with their origin.
+
 ## Title template
 
 On GitHub and GitLab the task id is small grey text under a bare title.

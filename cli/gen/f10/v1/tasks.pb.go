@@ -194,7 +194,10 @@ type CreateTaskRequest struct {
 	// check refuses as a create would before it reads the task, where
 	// nothing here creates tasks, and creates nothing, so f10 task create
 	// leaves stdin unread for the caller to fall back on.
-	Check         bool `protobuf:"varint,11,opt,name=check,proto3" json:"check,omitempty"`
+	Check bool `protobuf:"varint,11,opt,name=check,proto3" json:"check,omitempty"`
+	// kind is feature, bug, refactor or spike: the task gets the kind's labels
+	// from tracker.kinds, else the built-in ones.
+	Kind          string `protobuf:"bytes,12,opt,name=kind,proto3" json:"kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -304,6 +307,13 @@ func (x *CreateTaskRequest) GetCheck() bool {
 		return x.Check
 	}
 	return false
+}
+
+func (x *CreateTaskRequest) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
 }
 
 type CreateTaskResponse struct {
@@ -500,7 +510,7 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\acreated\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\acreated\x12\x1a\n" +
 	"\bmarkdown\x18\x04 \x01(\tR\bmarkdown\x12\x14\n" +
 	"\x05after\x18\x05 \x01(\tR\x05after\x12\x16\n" +
-	"\x06labels\x18\x06 \x03(\tR\x06labels\"\xa6\x03\n" +
+	"\x06labels\x18\x06 \x03(\tR\x06labels\"\xba\x03\n" +
 	"\x11CreateTaskRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
@@ -515,7 +525,8 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\bmarkdown\x18\t \x01(\tR\bmarkdown\x12-\n" +
 	"\x06caller\x18\n" +
 	" \x01(\v2\x15.f10.v1.CallerContextR\x06caller\x12\x14\n" +
-	"\x05check\x18\v \x01(\bR\x05check\x1a=\n" +
+	"\x05check\x18\v \x01(\bR\x05check\x12\x12\n" +
+	"\x04kind\x18\f \x01(\tR\x04kind\x1a=\n" +
 	"\x0fPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"d\n" +

@@ -42,6 +42,9 @@ type View struct {
 	PriorityLabels  map[string]string    `json:"priorityLabels,omitempty"`   // host label to priority level, from tracker.priority
 	TrackerStatus   map[string]string    `json:"trackerStatus,omitempty"`    // each status moment to the tracker's word, from tracker.status
 	StatusOff       bool                 `json:"trackerStatusOff,omitempty"` // tracker.status: off, so f10 writes no status
+	TrackerKinds    map[string][]string  `json:"trackerKinds,omitempty"`     // each kind to the labels its new tasks get, from tracker.kinds
+	CreateStatus    string               `json:"createStatus,omitempty"`     // tracker.create's status for every new task
+	CreateLabels    []string             `json:"createLabels,omitempty"`     // tracker.create's labels for every new task
 	TitleTemplate   string               `json:"titleTemplate,omitempty"`    // tracker.title, the template task titles are written through
 	TasksDir        string               `json:"tasksDir,omitempty"`         // a files tracker's task directory
 	Review          facts.Review         `json:"review,omitzero"`            // the remote review's four facts, zero when none is declared
@@ -194,6 +197,9 @@ func runConfig(ctx context.Context, cmd *cli.Command) error {
 		PriorityLabels:  eff.PriorityLabels,
 		TrackerStatus:   eff.TrackerStatus,
 		StatusOff:       eff.TrackerStatusOff,
+		TrackerKinds:    eff.TrackerKinds,
+		CreateStatus:    eff.CreateStatus,
+		CreateLabels:    eff.CreateLabels,
 		TasksDir:        eff.TasksDir,
 		TitleTemplate:   string(eff.TitleTemplate),
 		Review:          eff.Review,

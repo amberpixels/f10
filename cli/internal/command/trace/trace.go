@@ -87,9 +87,22 @@ func Command() *cli.Command {
 }
 
 func runTraceTrailers(ctx context.Context, cmd *cli.Command) error {
-	counts, hasReview, err := reviewCounts(cmd)
+	out, err := renderTrailers(ctx, cmd)
 	if err != nil {
 		return err
+	}
+
+	fmt.Fprint(cmd.Writer, out)
+
+	return nil
+}
+
+// renderTrailers is the trailer block for the command's --step, --task and
+// review counts. It is "" with traces off.
+func renderTrailers(ctx context.Context, cmd *cli.Command) (string, error) {
+	counts, hasReview, err := reviewCounts(cmd)
+	if err != nil {
+		return "", err
 	}
 
 	var review *trace.Review
@@ -99,30 +112,28 @@ func runTraceTrailers(ctx context.Context, cmd *cli.Command) error {
 
 	t, err := target.For(ctx, cmd)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	if !t.Effective.Traces {
-		return nil
+		return "", nil
 	}
 
 	tasks, err := traceTasks(ctx, cmd, t, "Step: written alone")
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	out, err := trace.Render(trace.Trailers{Tasks: tasks, Step: cmd.String("step"), Review: review})
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	if len(tasks) > 0 {
 		out += stack.ChangeTrailer(tasks[0], archive.ChangeOf(t.Layout.StorageRoot.Reviews(tasks[0])))
 	}
 
-	fmt.Fprint(cmd.Writer, out)
-
-	return nil
+	return out, nil
 }
 
 // traceTasks never reads the session's task, since a branch naming no task

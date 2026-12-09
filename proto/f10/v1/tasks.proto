@@ -56,6 +56,9 @@ message CreateTaskRequest {
   // nothing here creates tasks, and creates nothing, so f10 task create
   // leaves stdin unread for the caller to fall back on.
   bool check = 11;
+  // kind is feature, bug, refactor or spike: the task gets the kind's labels
+  // from tracker.kinds, else the built-in ones.
+  string kind = 12;
 }
 
 message CreateTaskResponse {

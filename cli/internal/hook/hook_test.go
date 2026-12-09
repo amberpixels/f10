@@ -327,32 +327,73 @@ func TestIssueCreatedNamesTheCapturedTask(t *testing.T) {
 	idOf := func(_ context.Context, _, url string) string {
 		return "FT-" + url[strings.LastIndex(url, "/")+1:]
 	}
+	urlOf := func(_ context.Context, _, id string) string {
+		return "https://github.com/acme/app/issues/" + strings.TrimPrefix(id, "FT-")
+	}
 
 	for _, tc := range []struct {
-		name    string
-		start   state.Run
-		payload string
-		task    string
+		name          string
+		start         state.Run
+		payload       string
+		task, url     string
+		capture, plan string
 	}{
-		{"capture running", state.Run{Skill: "capture", Capture: "running", Plan: "upcoming", Ship: "upcoming"}, "bash-gh-issue", "FT-12"},
-		{"parent wins over subtask", state.Run{Skill: "capture", Capture: "running", Plan: "upcoming", Ship: "upcoming"}, "bash-gh-issue-two", "FT-12"},
-		{"task already named", state.Run{Skill: "capture", Task: "FT-9", Capture: "running", Plan: "upcoming", Ship: "upcoming"}, "bash-gh-issue", "FT-9"},
-		{"capture over", state.Run{Skill: "ship", Capture: "done", Plan: "done", Ship: "running"}, "bash-gh-issue", ""},
+		{"capture running", state.Run{Skill: "capture", Capture: "running", Plan: "upcoming", Ship: "upcoming"}, "bash-gh-issue", "FT-12", "https://github.com/acme/app/issues/12", "done", "upcoming"},
+		{"parent wins over subtask", state.Run{Skill: "capture", Capture: "running", Plan: "upcoming", Ship: "upcoming"}, "bash-gh-issue-two", "FT-12", "https://github.com/acme/app/issues/12", "done", "upcoming"},
+		{"f10 task create names its url", state.Run{Skill: "capture", Capture: "running", Plan: "upcoming", Ship: "upcoming"}, "bash-f10-task-create", "FT-12", "https://github.com/acme/app/issues/12", "done", "upcoming"},
+		{"plan from a description goes on to plan", state.Run{Skill: "plan", Capture: "running", Plan: "upcoming", Ship: "upcoming"}, "bash-f10-task-create", "FT-12", "https://github.com/acme/app/issues/12", "done", "running"},
+		{"ship from a description goes on to plan", state.Run{Skill: "ship", Capture: "running", Plan: "upcoming", Ship: "upcoming"}, "bash-gh-issue", "FT-12", "https://github.com/acme/app/issues/12", "done", "running"},
+		{"task already named", state.Run{Skill: "capture", Task: "FT-9", Capture: "running", Plan: "upcoming", Ship: "upcoming"}, "bash-gh-issue", "FT-9", "", "running", "upcoming"},
+		{"capture over", state.Run{Skill: "ship", Capture: "done", Plan: "done", Ship: "running"}, "bash-gh-issue", "", "", "done", "done"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			env := testEnv(t)
-			env.TaskID = idOf
+			env.TaskID, env.TaskURL = idOf, urlOf
 			startState(t, env, &tc.start)
 
 			Dispatch(context.Background(), payload(t, tc.payload), env)
 
 			r := loadS1(t, env)
-			if r.Task != tc.task {
-				t.Errorf("task %q, want %q", r.Task, tc.task)
+			if r.Task != tc.task || r.URL != tc.url {
+				t.Errorf("task %q %q, want %q %q", r.Task, r.URL, tc.task, tc.url)
 			}
 
-			if r.Capture != tc.start.Capture {
-				t.Errorf("capture %s, want it left at %s for capture to report", r.Capture, tc.start.Capture)
+			if r.Capture != tc.capture || r.Plan != tc.plan {
+				t.Errorf("capture %s plan %s, want %s %s", r.Capture, r.Plan, tc.capture, tc.plan)
+			}
+		})
+	}
+}
+
+func TestTaskReadOpensThePlan(t *testing.T) {
+	urlOf := func(_ context.Context, _, id string) string {
+		return "https://github.com/acme/app/issues/" + strings.TrimPrefix(id, "FT-")
+	}
+
+	for _, tc := range []struct {
+		name      string
+		start     state.Run
+		task, url string
+		plan      string
+	}{
+		{"ship fetching its task", state.Run{Skill: "ship", Task: "FT-12", Capture: "prior", Plan: "upcoming", Ship: "upcoming"}, "FT-12", "https://github.com/acme/app/issues/12", "running"},
+		{"a bare plan names the task", state.Run{Skill: "plan", Capture: "done", Plan: "upcoming", Ship: "upcoming"}, "FT-12", "https://github.com/acme/app/issues/12", "running"},
+		{"a reused plan stays prior", state.Run{Skill: "ship", Task: "FT-12", Capture: "prior", Plan: "prior", Ship: "running"}, "FT-12", "https://github.com/acme/app/issues/12", "prior"},
+		{"another task's read changes nothing", state.Run{Skill: "ship", Task: "FT-9", Capture: "prior", Plan: "done", Ship: "running"}, "FT-9", "", "done"},
+		{"never over a known url", state.Run{Skill: "plan", Task: "FT-12", URL: "https://x/12", Capture: "prior", Plan: "running", Ship: "upcoming"}, "FT-12", "https://x/12", "running"},
+		{"not a planning skill", state.Run{Skill: "judge", Capture: "upcoming", Plan: "upcoming", Ship: "upcoming"}, "", "", "upcoming"},
+		{"a read while capture runs names nothing", state.Run{Skill: "debug", Capture: "running", Plan: "upcoming", Ship: "upcoming"}, "", "", "upcoming"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env := testEnv(t)
+			env.TaskURL = urlOf
+			startState(t, env, &tc.start)
+
+			Dispatch(context.Background(), payload(t, "bash-f10-task-read"), env)
+
+			r := loadS1(t, env)
+			if r.Task != tc.task || r.URL != tc.url || r.Plan != tc.plan {
+				t.Errorf("task %q %q plan %s, want %q %q %s", r.Task, r.URL, r.Plan, tc.task, tc.url, tc.plan)
 			}
 		})
 	}

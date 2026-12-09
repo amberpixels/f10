@@ -134,7 +134,7 @@ Free-text input also skips capture, fetch and investigate, so the run has no tas
 A task id runs fetch and investigate, and ties the run to the id.
 The id names its badge, report, branch and review directory.
 Once fetched, it marks `f10-state.sh set plan skipped`.
-A reused saved plan marks `prior` instead (below).
+A reused saved plan is marked `prior` by f10 itself.
 Its inline plan states the kind and its one line: a bug's reproduction and root cause, a refactor's invariant or a spike's question.
 It lists any gaps on their defaults.
 With a task id, the inline plan also writes the change's intent as the plan step does (`f10 lore add intent --change <change> -m <what and why>`, `docs/lore.md`).
@@ -197,7 +197,6 @@ They are built by the judge step's own route (**Building the changes**), never b
 **Badge** (`conventions/report.md`): `f10-state.sh pipeline <entry>...` once the flow is selected, every entry after `plan` as the flow names it, one argument each (`pipeline judge implement cleanup pr review:local judge pr`), which also declares the last as final; `f10-state.sh set ship running <entry>` before each entry, named as the flow names it, joined to the entry's first real command; `f10-state.sh set ship done` after the last.
 Pass each entry as `f10 flow` prints it, a label included.
 Single-quote a labelled one (`'pr[pr-polish]'`), because zsh reads an unquoted bracket as a glob and fails with `no matches found` before the command runs.
-A plan from an earlier run (plan file, or reuse) adds `f10-state.sh set plan prior`.
 Stopping mid-way with durable artifacts is `set ship partial <step>` with a `note` (`conventions/failure.md` rule 7).
 
 **Lore** (`docs/lore.md`), after the flow's last entry and before the report back, when the run has a task id and is not a spike (a spike's knowledge is its report): the change's decisions and lessons, written now because every anchor names HEAD, the pushed commit after the last `pr` or the committed one after `commit`, so cleanup and the commit no longer move its lines.

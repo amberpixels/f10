@@ -26,17 +26,19 @@ Context: `project.md → Tracker`, for the id format and the **Properties** a ne
      Tasks meant to run in sequence are created in that order.
    - On GitHub and GitLab, each paragraph is one line, because a single newline renders as `<br>`.
 3. **Create it** with `f10 task create`, the draft on stdin with `# <title>` first, and these flags:
-   - `--status` and `--priority`
+   - `--kind <bug|refactor|spike>` for a task that has a kind, which adds the kind's labels
+   - `--priority`, and `--status` only to override the project's default
    - `--label` and `--set <key>=<value>`, once each
    - `--parent <id>` for a subtask
+
+   The command adds `tracker.create`'s status and labels, so pass only defaults `project.md` states in prose.
 
    It prints the new id, and `f10 task open <id> --link` prints the url.
    - **Exit 3** means nothing here creates tasks: follow the **capture-adapter** step and create through the project's create adapter.
    - **A failure that says the task may exist** is never re-run, and the user checks the tracker.
      Any other failure wrote nothing, so fix the input and run it again.
-   - **Labels**: a bug or a refactor gets its kind label, always for a debug brief.
-     A spike gets its label only when the user calls it one, because that label alone makes ship skip the PR.
-     Add the project's default status and labels.
+   - **Kind**: a bug or a refactor gets `--kind`, and a debug brief always gets `--kind bug`.
+     A spike gets `--kind spike` only when the user calls it one, because that label alone makes ship skip the PR.
    - **Properties** declared under `project.md → Tracker` (a capture overlay may add some) are chosen from the draft by each entry's rule.
      A property the draft does not settle stays unset, because a wrong value misfiles the task.
      A warning that a `--set` was dropped is retried with `f10 task update <id> --set <key>=<value>`.
@@ -47,8 +49,7 @@ Context: `project.md → Tracker`, for the id format and the **Properties** a ne
      Any other subtask missing from the rows is named in the report, for the user to link.
    - **A claimed regression** ("regression of FT-414") is recorded once the task exists: `f10 task regression <new-id> --claimed <id> --text "<the phrase>"`.
      It is the user's word, kept apart from what debug later finds, and a failure is one line in the report.
-4. **Report** per `conventions/report.md`, with `task`, `title` and `url` rows, or `f10 task report --children <parent>` for a split.
-   In the same call, run `f10-state.sh set capture done` and `f10-state.sh task <id> <url>`, the parent's for a split.
+4. **Report** per `conventions/report.md` with `f10 task report <id>`, or `f10 task report --children <parent>` for a split.
 
 Keep PII out of anything logged: ids, not names or emails.
 

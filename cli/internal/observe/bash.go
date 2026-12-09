@@ -23,6 +23,8 @@ var (
 	)
 	pushRemote = regexp.MustCompile(`(?m)^To (\S+)`)
 	envAssign  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
+	// the first line `f10 task read` prints, a bundle's lead first
+	readTitle = regexp.MustCompile(`^# ([A-Za-z][A-Za-z0-9_]*-\d+|#\d+):`)
 )
 
 // projectLoaded is the first line f10-load-project.sh prints, so a load that
@@ -57,19 +59,29 @@ func FromBash(command, stdout, stderr string) []Observation {
 				obs = append(obs, &StepStarted{Steps: positional(words[1:])})
 			}
 		case edition.CLI():
-			obs = append(obs, f10Action(skipFlags(words[1:], "-C", "--project"), stdout, &prs)...)
+			obs = append(obs, f10Action(skipFlags(words[1:], "-C", "--project"), stdout, &prs, &commits)...)
 		}
 	}
 
 	return obs
 }
 
-// f10Action reads the f10 commands that create or finish: `pr create` prints
-// the url, `task create` the new id alone on its line.
-func f10Action(args []string, stdout string, prs *[]string) []Observation {
+// f10Action reads the f10 commands that create, read, commit or finish, each
+// by what it prints. `pr create` prints the url, and `task create` the new id
+// alone on its line. `task read` prints a `# <id>: <title>` line, and
+// `commit` passes git's commit line through.
+func f10Action(args []string, stdout string, prs *[]string, commits *[][]string) []Observation {
 	switch {
 	case len(args) > 0 && args[0] == "finish":
 		return []Observation{&Finished{Args: args[1:]}}
+	case len(args) > 0 && args[0] == "commit":
+		return committed(commits)
+	case len(args) > 1 && args[0] == "task" && args[1] == "read":
+		if m := readTitle.FindStringSubmatch(stdout); m != nil {
+			return []Observation{&TaskRead{ID: m[1]}}
+		}
+
+		return nil
 	case len(args) < 2 || args[1] != "create":
 		return nil
 	case args[0] == "pr" && len(*prs) > 0:
@@ -84,6 +96,22 @@ func f10Action(args []string, stdout string, prs *[]string) []Observation {
 	}
 
 	return nil
+}
+
+// committed takes the next commit line git printed, if any.
+func committed(commits *[][]string) []Observation {
+	if len(*commits) == 0 {
+		return nil
+	}
+
+	m := (*commits)[0]
+	*commits = (*commits)[1:]
+
+	return []Observation{&Committed{
+		Branch:  strings.TrimSuffix(m[1], " (root-commit)"),
+		SHA:     m[2],
+		Subject: m[3],
+	}}
 }
 
 // hostCreate pairs `gh issue create` and the like with the urls printed, in
@@ -117,18 +145,7 @@ func gitAction(args []string, commits *[][]string, out string) []Observation {
 
 	switch args[0] {
 	case "commit":
-		if len(*commits) == 0 {
-			return nil
-		}
-
-		m := (*commits)[0]
-		*commits = (*commits)[1:]
-
-		return []Observation{&Committed{
-			Branch:  strings.TrimSuffix(m[1], " (root-commit)"),
-			SHA:     m[2],
-			Subject: m[3],
-		}}
+		return committed(commits)
 	case "push":
 		var refs []string
 		for _, m := range pushedRef.FindAllStringSubmatch(out, -1) {

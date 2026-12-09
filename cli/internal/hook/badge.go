@@ -3,6 +3,7 @@ package hook
 import (
 	"context"
 	"slices"
+	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/observe"
@@ -31,23 +32,33 @@ func (b badge) Observe(ctx context.Context, o observe.Observation) error {
 		return nil
 	}
 
-	// the id lookup runs git and reads the project, so it happens before the
-	// session's lock is taken, never while holding it
-	issueID := ""
-	if o, ok := o.(*observe.IssueCreated); ok {
-		issueID = o.ID
+	// the id and url lookups run git and read the project, so they happen
+	// before the session's lock is taken, never while holding it
+	issueID, url := "", ""
+
+	switch o := o.(type) {
+	case *observe.IssueCreated:
+		issueID, url = o.ID, o.URL
 		if issueID == "" && b.env.TaskID != nil {
 			issueID = b.env.TaskID(ctx, b.cwd, o.URL)
 		}
+
+		if url == "" && issueID != "" && b.env.TaskURL != nil {
+			url = b.env.TaskURL(ctx, b.cwd, issueID)
+		}
+	case *observe.TaskRead:
+		if b.env.TaskURL != nil {
+			url = b.env.TaskURL(ctx, b.cwd, o.ID)
+		}
 	}
 
-	apply := func(r *state.Run, loaded bool) (bool, error) { return b.apply(o, issueID, r, loaded) }
+	apply := func(r *state.Run, loaded bool) (bool, error) { return b.apply(o, issueID, url, r, loaded) }
 
 	return state.Update(ctx, b.env.StateDir, b.session, hookLockWait, b.env.now(), apply)
 }
 
 // apply is one observation's change to the run, under the session's lock.
-func (b badge) apply(o observe.Observation, issueID string, r *state.Run, loaded bool) (bool, error) {
+func (b badge) apply(o observe.Observation, issueID, url string, r *state.Run, loaded bool) (bool, error) {
 	switch o := o.(type) {
 	case *observe.PlanWritten:
 		// the plan file is the plan step's output, so writing one marks plan
@@ -66,18 +77,64 @@ func (b badge) apply(o observe.Observation, issueID string, r *state.Run, loaded
 			return false, err
 		}
 	case *observe.IssueCreated:
-		// capture creating the task; the first issue (a parent) wins over the
-		// subtasks created after it
+		// capture creating the task closes capture. The first issue (a
+		// parent) wins over the subtasks created after it.
 		if !loaded || r.Capture != "running" || r.Task != "" || issueID == "" {
 			return false, nil
 		}
 
-		if err := r.SetTask(issueID, o.URL); err != nil {
+		if err := r.SetTask(issueID, url); err != nil {
 			return false, err
 		}
+
+		if err := r.Set("capture", "done", ""); err != nil {
+			return false, err
+		}
+
+		// a plan or ship run goes on to plan the task it just captured
+		if plans(r.Skill) && r.Plan == state.Upcoming {
+			return true, r.Set("plan", "running", "")
+		}
+	case *observe.TaskRead:
+		return readTask(r, loaded, o.ID, url)
 	default:
 		return false, nil
 	}
 
 	return true, nil
+}
+
+// plans reports whether a skill's run goes on to write a plan.
+func plans(skill string) bool { return skill == "plan" || skill == "ship" || skill == "debug" }
+
+// readTask is a fetch reading the run's task: it opens a plan still to come
+// and fills the url, never overriding a task or url the run has. While
+// capture runs the run's task is the one it creates, so a read then (debug
+// reading a related task) names nothing.
+func readTask(r *state.Run, loaded bool, id, url string) (bool, error) {
+	if !loaded || !plans(r.Skill) || r.Capture == "running" {
+		return false, nil
+	}
+
+	changed := false
+
+	if r.Task == "" || strings.EqualFold(r.Task, id) {
+		if r.Task == "" {
+			r.Task, changed = strings.ToUpper(id), true
+		}
+
+		if r.URL == "" && url != "" {
+			r.URL, changed = url, true
+		}
+	}
+
+	if r.Plan == state.Upcoming {
+		if err := r.Set("plan", "running", ""); err != nil {
+			return false, err
+		}
+
+		changed = true
+	}
+
+	return changed, nil
 }

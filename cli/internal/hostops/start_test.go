@@ -68,6 +68,7 @@ func TestHostRefusesPullRequests(t *testing.T) {
 		"FT-35",
 		"35",
 		facts.StaleAfter{},
+		nil,
 	); err == nil ||
 		!strings.Contains(err.Error(), "#35 is a pull request") {
 		t.Errorf("issueDoc = %v", err)
@@ -122,7 +123,7 @@ func TestHostIssueDocLabels(t *testing.T) {
 		doc, _, err := hostops.NewHost(
 			tt.host,
 			"/code/repo",
-		).IssueDoc(t.Context(), "FT-"+tt.number, tt.number, testkit.StaleOf(tt.stale))
+		).IssueDoc(t.Context(), "FT-"+tt.number, tt.number, testkit.StaleOf(tt.stale), nil)
 		if err != nil || !strings.Contains(doc, tt.want) {
 			t.Errorf("%s issueDoc(%s) = %q, %v; want a line %q", tt.host, tt.number, doc, err, tt.want)
 		}
@@ -139,7 +140,7 @@ func TestHostIssueDocGitLabNotes(t *testing.T) {
 		`[{"id":1,"body":"squash the schema","author":{"username":"ann"}},`+
 			`{"id":2,"body":"customer is X","internal":true,"author":{"username":"bo"}}]`)
 
-	doc, _, err := hostops.NewHost("glab", "/code/repo").IssueDoc(t.Context(), "FT-7", "7", testkit.StaleOf(""))
+	doc, _, err := hostops.NewHost("glab", "/code/repo").IssueDoc(t.Context(), "FT-7", "7", testkit.StaleOf(""), nil)
 	if err != nil || !strings.Contains(doc, "**ann**\n\nsquash the schema") ||
 		!strings.Contains(doc, "**bo (internal)**\n\ncustomer is X") {
 		t.Errorf("IssueDoc = %q, %v", doc, err)

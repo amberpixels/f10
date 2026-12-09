@@ -88,6 +88,7 @@ func runTaskCreate(ctx context.Context, cmd *cli.Command) error {
 		Labels:     p.Labels,
 		Parent:     cmd.String("parent"),
 		Properties: props,
+		Kind:       strings.TrimSpace(cmd.String("kind")),
 		Caller:     caller,
 	}))
 	if err != nil {

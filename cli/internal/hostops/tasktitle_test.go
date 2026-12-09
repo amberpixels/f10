@@ -29,7 +29,7 @@ func TestHostReadsStripTheTitle(t *testing.T) {
 
 	h := testkit.TitledHost()
 
-	doc, _, err := h.IssueDoc(t.Context(), "FT-12", "12", facts.StaleAfter{})
+	doc, _, err := h.IssueDoc(t.Context(), "FT-12", "12", facts.StaleAfter{}, nil)
 	if err != nil || !strings.HasPrefix(doc, "# FT-12: Drive halts\n") {
 		t.Errorf("issueDoc = %q, %v", doc, err)
 	}

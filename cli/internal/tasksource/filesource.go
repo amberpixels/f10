@@ -162,7 +162,13 @@ func (s FilesSource) Read(_ context.Context, r ref.Ref) (string, ledger.TaskRef,
 	}
 
 	meta := slices.DeleteFunc(
-		[]string{strings.ToUpper(f.status()), strings.Join(f.labels(), ", "), created, f.url()},
+		[]string{
+			strings.ToUpper(f.status()),
+			strings.Join(f.labels(), ", "),
+			hostops.KindShown(s.t.Effective.KindOf, f.labels()),
+			created,
+			f.url(),
+		},
 		func(v string) bool { return v == "" },
 	)
 
