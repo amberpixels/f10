@@ -160,6 +160,12 @@ func (in *DriveInput) handBack(
 		s.shipCode = stack.ShipCode(ctx, in.Main, r.O.Branch, def)
 	}
 
+	// ship picks an area's flow itself, so the drive has no entries to place it on
+	if r.Flow.ByArea {
+		fmt.Fprintf(in.Out, "%s %s: handed back: the area picks the flow, so ship starts from the top\n",
+			in.id(r.Task.Ref.ID), skill)
+	}
+
 	at, shipped := standingEntry(s, r.Flow.Entries().Ship())
 	if shipped {
 		r.noStall = false

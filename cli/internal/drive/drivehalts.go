@@ -23,6 +23,8 @@ func (in *DriveInput) leaveRuns(ctx context.Context, runs []*DriveRun) {
 			in.parkFinish(ctx, r)
 		}
 
+		in.dropHanding(ctx, r)
+
 		if r.Job != nil {
 			r.Job.halt()
 		}
@@ -42,6 +44,7 @@ func (in *DriveInput) end(ctx context.Context, r *DriveRun, res driveResult) {
 	// a finished task's branch took the record with it
 	if res.Row != drivectl.RowFinished {
 		in.parkFinish(ctx, r)
+		in.dropHanding(ctx, r)
 	}
 
 	in.saveTask(r, func(t *drivestore.Task) {

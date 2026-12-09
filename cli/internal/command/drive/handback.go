@@ -22,12 +22,13 @@ import (
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
-// handBackTask is the task a resume in its own worktree hands back: the
-// branch's, or a discussion's one task. "" outside a linked worktree, or
-// for a token naming another task, which resumes a batch as before.
+// handBackTask is the task a bare resume in its own worktree hands back:
+// the branch's, or a discussion's one task. "" outside a linked worktree,
+// or for any typed task id, its own included, which resumes its batch on
+// that batch's flow as before: a driven catchup's next line types one.
 func handBackTask(ctx context.Context, t *target.Target, token string) (string, string, error) {
 	l := t.Layout
-	if l.MainRoot == "" || l.MainRoot == l.CheckoutRoot {
+	if token != "" || l.MainRoot == "" || l.MainRoot == l.CheckoutRoot {
 		return "", "", nil
 	}
 
@@ -47,16 +48,7 @@ func handBackTask(ctx context.Context, t *target.Target, token string) (string, 
 		return "", "", nil
 	}
 
-	if token == "" {
-		return id, branch, nil
-	}
-
-	// a token naming another task, or none, resumes a batch as before
-	if r, err := t.Reference(ctx, token); err == nil && r.ID == id {
-		return id, branch, nil
-	}
-
-	return "", "", nil
+	return id, branch, nil
 }
 
 // handBack gives the task in this worktree back to the daemon, which

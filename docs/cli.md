@@ -480,7 +480,7 @@ After its report, start runs the [janitor](#janitor) when its last run is 6 hour
 
 ## Resume
 
-`f10 resume [<task-id>] [--answer [<id>=]<text>]... [--every 30s] [--parallel <n>] [--foreground]` goes on with a stopped [batch](#batches).
+`f10 resume [<task-id>] [--answer [<id>=]<text>]... [--every 30s] [--parallel <n>] [--flow <name>] [--foreground]` goes on with a stopped [batch](#batches), or, bare in a task's own worktree, hands that task back ([below](#handing-a-task-back-from-its-own-worktree)).
 A batch is the tasks one `f10 start` started, kept as a record.
 
 - **Any task id of the batch names it**, a bundle's rider included, and a task typed with a suffix by its plain id too.
@@ -498,11 +498,16 @@ A batch is the tasks one `f10 start` started, kept as a record.
   `--answer` answers the batch's open asks, `--every` sets how often the tasks are polled, `--parallel` rewrites the cap, and `--foreground` runs the batch in this process.
   Any other flag is refused, because a resume runs the batch's own tasks, flow and agent profiles.
   So is a second task id.
+- **A batch stopped for good** with `f10 stop` is never resumed: its `f10 start` line starts a new one.
+
+The exit codes are a start's (**Batches**, point 7).
+The daemon's API has the same call as `Resume`, and MCP as `resume`, so a client resumes by task id too.
 
 ### Handing a task back from its own worktree
 
 A task can end up outside the daemon's hands: it was started with `--discuss` or `--local`, its batch halted or stopped, or its skills were run by hand.
-`f10 resume` with no task id, or with the task's own id, inside that task's linked worktree hands it back to the daemon.
+`f10 resume` with no task id inside that task's linked worktree hands it back to the daemon.
+A typed task id, the task's own included, resumes its batch as above, on that batch's flow.
 `/f10:resume [<flow>]` runs it from the task's pane.
 
 - **The task** is the branch's, or a discussion's one task.
@@ -513,6 +518,7 @@ A task can end up outside the daemon's hands: it was started with `--discuss` or
   Ship resumes at the entry after the last one the branch proves: a plan judge's or change judge's verdict, the task's own commits with a clean tree, an open PR with origin at the local head, or a review round.
   An entry with no evidence of its own, such as `cleanup`, counts as done once a later one is proven, and a second `pr` proves nothing.
   So a saved plan with commits and no PR continues at `pr`, and a branch that proves every ship entry goes on to finish.
+  The exception is a project that picks the flow by area with no `--flow` typed: ship picks the flow itself, so the daemon has no entries to place it on, and ship starts from the top.
   A stopped or interrupted run left in the pane neither halts the task nor holds it as stalled, because handing the task back is the answer a halt would wait for.
 - **The agent and the worktree** stay the same.
   The command marks the branch (`f10-handing`) and gives the batch to the daemon without following it, and the daemon's first prompt waits for the turn that ran the command to end.
@@ -526,10 +532,6 @@ A task can end up outside the daemon's hands: it was started with `--discuss` or
   `--flow` outside a task's own worktree is refused, because a stopped batch resumes on its own flow.
 
 In the main checkout, a bare `f10 resume` still goes on with the project's one stopped batch.
-- **A batch stopped for good** with `f10 stop` is never resumed: its `f10 start` line starts a new one.
-
-The exit codes are a start's (**Batches**, point 7).
-The daemon's API has the same call as `Resume`, and MCP as `resume`, so a client resumes by task id too.
 
 ## Finish
 

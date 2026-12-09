@@ -12,8 +12,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
-// Only a task's own linked worktree hands its task back, named bare or by
-// its own id; the main checkout, or another task's id, resumes a batch.
+// Only a bare resume in a task's own linked worktree hands its task back;
+// the main checkout, or any typed id, its own included, resumes a batch.
 func TestHandBackTask(t *testing.T) {
 	main := filepath.Join(t.TempDir(), "repo")
 	testkit.InitRepo(t, main, "main")
@@ -34,7 +34,7 @@ func TestHandBackTask(t *testing.T) {
 		dir, token, want string
 	}{
 		{wt, "", "FT-5"},
-		{wt, "FT-5", "FT-5"},
+		{wt, "FT-5", ""},
 		{wt, "FT-6", ""},
 		{main, "", ""},
 	}
