@@ -220,10 +220,10 @@ f10 lab skills f10--v0.76.0 /tmp/dist-f10   # another release, another built tre
 - **A built release** (one that ships `dist/f10`, installed or exported) splits its `SKILL.md` and briefs at their labels too, so a file the new build dropped shows as deleted.
   An exported tag that holds `dist/f10` is read from there, because that is what it installs.
 - **Subagent briefs** compare with the release's own built brief.
-- **The workbook column.** Each built skill's row counts the words of the passages a workbook procedure produces (`docs/cli.md` → Workbook), and the build side holds a `workbook.md` listing those passages by file and line, with the procedures that produce them. Those are the passages a skill can drop for a pointer to `f10 workbook`.
   A release from before built briefs had none, because its subagent read each file itself.
   For such a release, the release side holds the files the new brief carries, as the release's tree holds them.
   Such a row shows changed text, but it cannot show a file the build dropped.
+- **The workbook column.** Each built skill's row counts the words of the passages a workbook procedure produces (`docs/cli.md` → Workbook), and the build side holds a `workbook.md` listing those passages by file and line, with the procedures that produce them. Those are the passages a skill can drop for a pointer to `f10 workbook`.
 
 Both sides are split by the source file each section came from, so lab's tree reads `<skill>/<source file>`.
 A section the release alone loaded shows as deleted, one only the build carries as added, and a changed text as modified.

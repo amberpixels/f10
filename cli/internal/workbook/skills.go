@@ -195,13 +195,16 @@ func shipSkill(f Facts, a Args) []Action {
 			),
 		},
 		{
-			Text: "Before each entry: its badge, the PR's checks once a pr entry ran (red runs the ci procedure first), and its procedure.",
+			Text: "Before each entry: its badge, the PR's checks once a pr entry ran (red runs the ci procedure first), " +
+				"and the procedure of the entry's step, the entry cut at its `:` and `[` (review:local runs step:review). " +
+				"A review entry then runs step:resolve.",
 			Run: []Line{
 				then(
 					badge("ship", "running", "<entry>"),
 					cli("pr", "checks").F("brief", ""),
-					cli("workbook").A("<step>"),
+					cli("workbook").A(StepPrefix+"<step>"),
 				),
+				line(cli("workbook").A(StepPrefix + "resolve")),
 			},
 			Replaces: at(sShip, "4. **Read the checks at each boundary** once the branch has an open PR"),
 		},
@@ -232,12 +235,23 @@ func shipSkill(f Facts, a Args) []Action {
 		},
 	}
 
-	if f.ReportBack && !f.HostIssues {
-		out = append(out, Action{
-			Text:     "Report back on the task once the shipment left the machine; exit 3 is a normal end.",
+	if f.ReportBack {
+		back := Action{
+			Text: "Report back once the shipment left the machine (not after a flow ending at implement or commit): " +
+				"one comment with the shipment rows and what changed, in a call of its own. Exit 3 is a normal end.",
 			Run:      []Line{line(cli("task", "comment").A(id(a)).F("closed", ""))},
 			Replaces: at(sShip, "2. `f10 task comment <id> --closed` with it on stdin, in a call of its own."),
-		})
+		}
+
+		if f.Shipped != "" {
+			back.Run = append(back.Run, line(cli("task", "update").A(id(a)).F("status", f.Shipped)))
+		}
+
+		if closesOnMerge(f) {
+			back.When = "the shipment is not a PR carrying the closing keyword, which links the issue by itself"
+		}
+
+		out = append(out, back)
 	}
 
 	out = append(out, Action{
@@ -245,12 +259,12 @@ func shipSkill(f Facts, a Args) []Action {
 		Run:  []Line{then(badge("ship", "done"), cli("pr", "checks").F("brief", ""))},
 	})
 
-	if f.HostIssues {
-		out[len(out)-1].Text += " A PR carrying the closing keyword links the issue, so nothing is posted on the task."
-	}
-
 	return out
 }
+
+// closesOnMerge is a tracker on the host's issues, whose PR's closing keyword
+// links the task and closes it on merge.
+func closesOnMerge(f Facts) bool { return f.TrackerKind == "github" || f.TrackerKind == "gitlab" }
 
 func standupSkill(f Facts, a Args) []Action {
 	return []Action{

@@ -106,15 +106,31 @@ func catchupStep(f Facts, a Args) []Action {
 		},
 		verifyAction(f),
 		{
-			Text: "Once verify is green, clear the marks (set base-tip to the sha row when found is f10-after-branch, else unset it), then write the end signal, all before the report.",
-			Run: []Line{then(
-				shell("git config --unset branch.<branch>.f10-landed"),
-				shell("git config --unset branch.<branch>.f10-base-moved"),
-				state("done", "catchup"),
-			)},
+			Text: "Once verify is green, clear the marks: unset each of f10-landed and f10-base-moved that is set, " +
+				"then set f10-base-tip to the sha row when found is f10-after-branch, else unset it. " +
+				"Then write the end signal, all before the report.",
+			Run: []Line{
+				then(
+					shell("git config --unset branch.<branch>.f10-landed"),
+					shell("git config --unset branch.<branch>.f10-base-moved"),
+				),
+				line(shell("git config branch.<branch>.f10-base-tip <sha>")),
+				line(shell("git config --unset branch.<branch>.f10-base-tip")),
+				line(state("done", "catchup")),
+			},
 			Replaces: at(sCatchup,
 				"To **clear the marks**, `git config --unset` each of",
 				"Once verify is green, clear the marks, then run `f10-state.sh done catchup`, all before the report."),
+		},
+		{
+			Text: "With a merge or rebase already in progress on entry, unset a mark only when the operation's other side " +
+				"is the base it names (f10-landed: the default branch's tip; f10-base-moved: its sha or a commit holding it). " +
+				"Any other mark stays set, because the daemon reads a cleared mark as that base brought in.",
+			When: "a merge or rebase was already in progress on entry",
+			Replaces: at(
+				sCatchup,
+				"An operation already in progress on entry is the exception: unset a mark only when",
+			),
 		},
 		{
 			Text: "As ship's guard: read the base with --guard; a conflict marks the branch through the command, aborts, then fails with the guard's stop.",

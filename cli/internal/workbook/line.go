@@ -113,7 +113,7 @@ func (p Part) Render(e edition.Edition) string {
 	for _, f := range p.Flags {
 		words = append(words, dashes(f.Name)+f.Name)
 		if f.Value != "" {
-			words = append(words, f.Value)
+			words = append(words, quoted(f.Value))
 		}
 	}
 
@@ -132,4 +132,14 @@ func dashes(name string) string {
 	}
 
 	return "--"
+}
+
+// quoted wraps a value holding a space in double quotes, so the line runs as
+// written; a placeholder (<...>) or a value already quoted stays as is.
+func quoted(v string) string {
+	if !strings.Contains(v, " ") || strings.ContainsAny(v[:1], "<'\"") {
+		return v
+	}
+
+	return `"` + v + `"`
 }

@@ -17,13 +17,16 @@ type Facts struct {
 	TrackerKind string          `json:"trackerKind,omitempty"`
 	// HostIssues is a tracker f10 creates and edits tasks on itself, through
 	// the host's issues; else task create may exit 3 for the create adapter.
-	HostIssues  bool   `json:"hostIssues"`
-	FetchCmd    string `json:"fetchAdapter,omitempty"`  // project.md → Tracker's Fetch, as declared
-	CreateCmd   string `json:"createAdapter,omitempty"` // project.md → Tracker's Create, as declared
-	PRAdapter   string `json:"prAdapter,omitempty"`     // project.md → Hosting & PR, as declared
-	Verify      string `json:"verify,omitempty"`        // the declared one-line verify, "" when it needs settling
-	Traces      bool   `json:"traces"`
-	ReportBack  bool   `json:"reportBack"`
+	HostIssues bool   `json:"hostIssues"`
+	FetchCmd   string `json:"fetchAdapter,omitempty"`  // project.md → Tracker's Fetch, as declared
+	CreateCmd  string `json:"createAdapter,omitempty"` // project.md → Tracker's Create, as declared
+	PRAdapter  string `json:"prAdapter,omitempty"`     // project.md → Hosting & PR, as declared
+	Verify     string `json:"verify,omitempty"`        // the declared one-line verify, "" when it needs settling
+	Traces     bool   `json:"traces"`
+	ReportBack bool   `json:"reportBack"`
+	// Shipped is the tracker's word for a shipped task (tracker.status.shipped),
+	// "" when none is declared.
+	Shipped     string `json:"shipped,omitempty"`
 	StaleAfter  bool   `json:"staleAfter"`
 	Debug       bool   `json:"debug"`
 	DebugCostly string `json:"debugCostly"`
@@ -42,6 +45,7 @@ func FromEffective(e edition.Edition, eff *facts.Effective, storageRoot string) 
 		HostIssues:  eff.TrackerKind.HostIssues() || eff.TrackerKind == facts.TrackerFiles,
 		Traces:      eff.Traces,
 		ReportBack:  eff.ReportBack,
+		Shipped:     eff.TrackerStatus["shipped"],
 		StaleAfter:  eff.StaleAfter.Duration > 0,
 		Debug:       eff.Debug,
 		DebugCostly: eff.DebugCostly,

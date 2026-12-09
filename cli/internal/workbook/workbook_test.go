@@ -107,3 +107,52 @@ func TestLookup(t *testing.T) {
 		t.Error("an unknown name built a procedure")
 	}
 }
+
+// Ship runs each entry's step procedure: every step a flow entry names has
+// one under step:, and the dispatch line names it that way.
+func TestShipEntriesHaveStepProcedures(t *testing.T) {
+	f := Fixtures()["github-stealth"]
+
+	for _, e := range f.Flows["default"] {
+		if e.Step == "finish" {
+			continue // the daemon's
+		}
+
+		if _, err := Lookup(StepPrefix+e.Step, f, Args{}); err != nil {
+			t.Errorf("entry %s: %v", e.String(), err)
+		}
+	}
+
+	p, err := Lookup("ship", f, Args{Task: "ABC-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out := Render(p, f)
+	if !strings.Contains(out, "workbook step:<step>") || !strings.Contains(out, "workbook step:resolve") {
+		t.Errorf("ship does not dispatch to step procedures:\n%s", out)
+	}
+}
+
+// Report back runs on every tracker; on the host's issues only a PR with
+// the closing keyword skips it, and a declared shipped status is set.
+func TestShipReportsBack(t *testing.T) {
+	for name, f := range map[string]Facts{"github": Fixtures()["github-stealth"], "notion": Fixtures()["driver-public"]} {
+		f.Shipped = "In review"
+
+		p, err := Lookup("ship", f, Args{Task: "ABC-1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		out := Render(p, f)
+		if !strings.Contains(out, "task comment ABC-1 --closed") ||
+			!strings.Contains(out, `task update ABC-1 --status "In review"`) {
+			t.Errorf("%s: no report back:\n%s", name, out)
+		}
+
+		if got := strings.Contains(out, "closing keyword"); got != (name == "github") {
+			t.Errorf("%s: closing-keyword skip = %v", name, got)
+		}
+	}
+}
