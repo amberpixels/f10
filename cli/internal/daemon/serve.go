@@ -73,8 +73,8 @@ type Server struct {
 	// Service is a daemon launchd or systemd keeps: it never idles out, and
 	// while another daemon holds the lease it waits to take over.
 	Service bool
-	// Binary is the daemon's own executable, watched for a rebuild in place;
-	// "" watches nothing. By default it is os.Executable.
+	// Binary is the daemon's own executable, watched for a rebuild in place.
+	// "" watches nothing, and by default it is os.Executable.
 	Binary string
 
 	mu       sync.Mutex

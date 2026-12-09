@@ -217,8 +217,7 @@ func (s *Server) watchBinary() {
 
 // checkRebuilt starts a refresh to the daemon's own binary once that file
 // was replaced. A rebuild keeps the release, so no client's version tells
-// the daemon its code is stale: an old one went on reading a storage layout
-// the new code had moved.
+// the daemon that its code is stale.
 func (s *Server) checkRebuilt() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
