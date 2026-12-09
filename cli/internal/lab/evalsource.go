@@ -32,6 +32,15 @@ func OpenPath(dir string) (Source, error) {
 		// a run opened alone takes its summary from the report beside it
 		if body, err := os.ReadFile(dir + ".json"); err == nil && json.Valid(body) {
 			run.info.Summary = bytes.TrimSpace(body)
+
+			// a report may carry the line the page shows beside the run
+			var report struct {
+				Note string `json:"note"`
+			}
+
+			if json.Unmarshal(body, &report) == nil {
+				run.info.Note = report.Note
+			}
 		}
 
 		return &folderSource{runs: []*evalRun{run}}, nil

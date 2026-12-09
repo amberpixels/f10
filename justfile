@@ -69,6 +69,10 @@ edition-check:
       exit 1
     fi
 
+# compare dist/f10 with what the installed release loads, file by file, and exit 1 when the build dropped a file
+skills-check:
+    go -C cli run ./cmd/f10 lab skills --print
+
 # bump the plugin's version and rebuild dist/f10 for a release; commit, tags and push stay by hand
 release version:
     #!/usr/bin/env bash

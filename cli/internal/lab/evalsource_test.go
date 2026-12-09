@@ -171,10 +171,11 @@ func TestOpenPathRunSummary(t *testing.T) {
 	set := t.TempDir()
 	dir := filepath.Join(set, "feature")
 	runFolder(t, dir)
-	writeFiles(t, set, map[string]string{"feature.json": `{"run_dir":"feature","pass":true}`})
+	writeFiles(t, set, map[string]string{"feature.json": `{"run_dir":"feature","pass":true,"note":"2 skills"}`})
 
 	info := openRun(t, dir).Info()
-	if info.ID != "feature" || string(info.Summary) != `{"run_dir":"feature","pass":true}` {
+	if info.ID != "feature" || string(info.Summary) != `{"run_dir":"feature","pass":true,"note":"2 skills"}` ||
+		info.Note != "2 skills" {
 		t.Errorf("info = %+v", info)
 	}
 
