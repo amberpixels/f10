@@ -8,6 +8,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/command"
 	editioncmd "github.com/amberpixels/f10/cli/internal/command/edition"
 	"github.com/amberpixels/f10/cli/internal/edition"
 )
@@ -47,6 +48,7 @@ func cutCommands(root *cli.Command, e edition.Edition, cut []string) {
 
 func refuse(c *cli.Command, path string, e edition.Edition) {
 	c.Hidden, c.Category = true, ""
+	command.Unmark(c)
 	// no help of its own, and --help reaches the refusal like any argument
 	c.HideHelp, c.SkipFlagParsing = true, true
 	c.Usage, c.UsageText, c.Description, c.ArgsUsage = "", "", "", ""

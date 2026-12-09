@@ -12,9 +12,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
-func isPlumbing(c *cli.Command) bool { return c.Hidden && c.Category == command.Plumbing }
+func isPlumbing(c *cli.Command) bool { return command.IsPlumbing(c) }
 
-func isInternal(c *cli.Command) bool { return c.Hidden && c.Category != command.Plumbing }
+func isInternal(c *cli.Command) bool { return c.Hidden && !command.IsPlumbing(c) }
 
 // helpCommand replaces urfave's own, which it adds only when the root has no
 // `help`; -h and --help still go through urfave's flag.
@@ -43,6 +43,7 @@ func runHelp(ctx context.Context, cmd *cli.Command) error {
 
 	if cmd.Bool("all") {
 		showPlumbing(root)
+		setRootTemplate(root)
 	}
 
 	if name := cmd.Args().First(); name != "" {
@@ -64,42 +65,54 @@ func runHelp(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
-// writeNestedPlumbing lists the plumbing below the top level by full path:
-// the root listing shows one level, and urfave groups a subcommand's rows by
-// category only once that command runs.
+// writeNestedPlumbing lists the plumbing below the top level by full path,
+// under its top-level command's group: the root listing shows one level, and
+// urfave groups a subcommand's rows by category only once that command runs.
 func writeNestedPlumbing(w io.Writer, root *cli.Command) {
-	var rows [][2]string
+	type row struct{ path, usage string }
 
-	for _, top := range root.Commands {
-		var walk func(path string, c *cli.Command)
-		walk = func(path string, c *cli.Command) {
-			for _, sub := range c.Commands {
-				p := path + " " + sub.Name
-				// showPlumbing already cleared Hidden, so the category alone marks it
-				if sub.Category == command.Plumbing {
-					rows = append(rows, [2]string{p, sub.Usage})
+	var (
+		groups [][]row
+		width  int
+	)
+
+	for _, tops := range grouped(root, func(*cli.Command) bool { return true }) {
+		var rows []row
+
+		for _, top := range tops {
+			var walk func(path string, c *cli.Command)
+			walk = func(path string, c *cli.Command) {
+				for _, sub := range c.Commands {
+					p := path + " " + sub.Name
+					if isPlumbing(sub) {
+						rows = append(rows, row{p, sub.Usage})
+						width = max(width, len(p))
+					}
+
+					walk(p, sub)
 				}
-
-				walk(p, sub)
 			}
+
+			walk(top.Name, top)
 		}
 
-		walk(top.Name, top)
+		if len(rows) > 0 {
+			groups = append(groups, rows)
+		}
 	}
 
-	if len(rows) == 0 {
+	if len(groups) == 0 {
 		return
 	}
 
-	width := 0
-	for _, r := range rows {
-		width = max(width, len(r[0]))
-	}
+	fmt.Fprint(w, "\nPLUMBING SUBCOMMANDS:")
 
-	fmt.Fprintln(w, "\nPLUMBING SUBCOMMANDS:")
+	for _, rows := range groups {
+		fmt.Fprintf(w, "\n   %s:\n", groupOfPath(root, "f10 "+rows[0].path))
 
-	for _, r := range rows {
-		fmt.Fprintf(w, "   %-*s  %s\n", width, r[0], strings.Join(strings.Fields(r[1]), " "))
+		for _, r := range rows {
+			fmt.Fprintf(w, "     %-*s  %s\n", width, r.path, strings.Join(strings.Fields(r.usage), " "))
+		}
 	}
 }
 
@@ -116,28 +129,34 @@ func showPlumbing(c *cli.Command) {
 }
 
 // writeAgentReference prints one line per runnable command, internal ones
-// left out, generated from the definitions so it never names a missing verb.
+// left out, under a line per group, generated from the definitions so it
+// never names a missing verb.
 func writeAgentReference(w io.Writer, root *cli.Command) {
 	fmt.Fprintf(w, "%s %s commands, one per line: <command> <args> [flags] - what it does\n", root.Name, root.Version)
 
 	var walk func(path string, c *cli.Command)
 	walk = func(path string, c *cli.Command) {
+		// a noun that only groups its subcommands runs nothing itself
+		if c.Action != nil {
+			fmt.Fprintln(w, referenceLine(path, c))
+		}
+
 		for _, sub := range c.Commands {
-			if isInternal(sub) || sub.Name == "help" {
-				continue
+			if !isInternal(sub) {
+				walk(path+" "+sub.Name, sub)
 			}
-
-			p := path + " " + sub.Name
-			// a noun that only groups its subcommands runs nothing itself
-			if sub.Action != nil {
-				fmt.Fprintln(w, referenceLine(p, sub))
-			}
-
-			walk(p, sub)
 		}
 	}
 
-	walk(root.Name, root)
+	listed := func(c *cli.Command) bool { return !isInternal(c) && c.Name != "help" }
+
+	for _, cmds := range grouped(root, listed) {
+		fmt.Fprintln(w, cmds[0].Category+":")
+
+		for _, c := range cmds {
+			walk(root.Name+" "+c.Name, c)
+		}
+	}
 }
 
 func referenceLine(path string, c *cli.Command) string {

@@ -109,6 +109,19 @@ Before it swaps the build in, the build checks it (`edition.Check`):
 
 A failure lists every file and line that does not hold, and leaves the previous build in place.
 
+### The size cap
+
+A built skill's `SKILL.md` loads whole into the context on every run, so the build caps its size (`edition.CheckSizes`).
+The count is the file's whitespace-separated words, with everything inlined: the skill's own text, its steps, conventions, modes and the command reference.
+The cap starts at 20,000 words (`edition.MaxSkillWords`).
+It is meant to come down towards about 5,000 tokens as the skills thin out, so lower it to just above the largest skill each time one shrinks.
+
+A skill over its cap fails the build, which names the skill, its count and its five largest sections.
+A skill already past the cap may carry an allowance (`skillAllowance` in `cli/internal/edition/size.go`), which names the task that thins it.
+ship has one today, because it carries every step its flows may run.
+An allowance the skill no longer needs fails the build too, so it is removed once the skill fits under the cap.
+`f10 lab skills --print` prints the same count against the same cap on each skill's row ([evals](evals.md#built-skills-against-a-release)).
+
 ### What an edition keeps
 
 `--skills` lists the skills the edition keeps, and `--commands` lists the top-level CLI commands it keeps.

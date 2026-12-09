@@ -487,11 +487,7 @@ Where voice meets a correctness rule (a fact the user needs, a confirmation owed
 === commands ===
 
 f10 0.77.0 commands, one per line: <command> <args> [flags] - what it does
-f10 init - register this checkout: write .f10/instructions/project.md from what detection found
-f10 config [verify] [--json] - print the effective configuration, with the origin of every value
-f10 agents [<step>...] [--kind --agent --pace --json] - print the agent profile each step runs on, and where each segment came from
-f10 flow [<name>] [--pace --json] - list the flows project.md declares and what selects each, with their entries under the run's pace
-f10 doctor [--json] - check the plugin, the binary and the environment they run in; changes nothing
+workflow:
 f10 task read [task-id] [--no-images] - write the task to stdout as markdown
 f10 task current - print the task the branch names, else the one this session's run records (exit 1: none)
 f10 task ref <task-id>... [--md --fresh] - print each task as `<id> (<title>)`, or a markdown link with --md, from the titles f10 already read; an unknown id prints bare
@@ -540,6 +536,38 @@ f10 start <id>[-suffix][@<base>...][:profile]... | <id>+<id>... | <id>,<id>... |
 f10 resume [<task-id>] [--answer [ID=]TEXT ...] [--every DURATION] [--parallel N] [--flow NAME] [--foreground] - go on with a stopped batch, wherever each task stopped, the finish included: named by any of its tasks, or the one stopped batch in this project; bare in a task's own worktree, hand that task back to the daemon
 f10 stop <task-id> - stop the batch a task belongs to, for good: no agent is prompted further, and its f10 start line starts a new one
 f10 forward <task-id>[-suffix] <text...> - hand a command to the agent working on a task in another worktree
+f10 inbox [--all] - the questions driven agents wait on in this project: list, answer, or walk them in a terminal
+f10 inbox list [--json --all] - the open asks, then those answered in the last day
+f10 inbox answer <task | project:task> [N=VALUE ...] [--by] - answer a task's open ask; questions not named take their default
+f10 watch - what the f10 daemon watches in this project: tasks no batch owns, their merged PRs, stalled agents and stopped runs
+f10 watch off <task-id> - hand a task back to manual control: no pass reports on it or finishes it
+f10 watch on <task-id> - watch a task again after f10 watch off
+f10 finish [<task-id>[-suffix] | <any id of a bundle>] [--yes --merge --ignore-checks --local --keep --discard --drop --close-parent --keep-parent --close] - finish a task: merge its PR (or a branch never pushed, here), archive the plan, remove the worktree, close the workspace, pull main; a spike with no PR closes without a merge
+f10 stats [<task-id>] [--since] - active minutes per task by step group, with size and density; a task id adds its steps
+f10 history <path>... [--since --task --json] - what the tasks that touched these files went through: review rounds, recurring findings, regressions, and the lessons and decisions anchored there, in at most 15 lines
+f10 explain open <draft> [--wait] - open the draft in a Herdr split that runs explain read; --wait blocks until the read ends and prints the record (exit 3: not here)
+f10 explain read <draft> [--session] - show the draft one beat per Enter; a question forks the explain session; writes the record
+f10 audit map <range | all> [--json] - churn, tasks and pain per area over a range: review rounds, halts, replans, recurring fixed findings, regressions and implement time against the project
+f10 lore add <intent|decision|finding|verdict|lesson> --change [--anchor --supersedes --chosen --rejected --severity --status --resolution --source --outcome --gate --commit --judged --retired --message|-m --file|-F --agent-model --agent-via --agent-session] - write one entry and print its id
+f10 lore change [<task-id>] - print the lore change the task's current PR writes to: the task id, or <id>.<n> for its n-th PR
+f10 lore show <change> [--json] - the change's effective entries, the intent first, then by time; a task id lists each of its PRs' changes, newest first
+f10 lore why <path:line[@rev]> [--json] - why a line is the way it is: its change's intent, latest verdict, and the entries on the line
+f10 lore lessons <path> [--json] - the lessons to read before editing a file
+f10 lore findings <path>... [--json] - the findings settled without a fix on these files, wontfix and duplicate, with their reasons
+f10 lore check <change> - exit 1 naming each reason when the change has no intent, no passing verdict, or an open blocker or major finding
+f10 lore validate [<change>] - lint every entry of the change, or of every change, against the schema
+workbook:
+f10 agents [<step>...] [--kind --agent --pace --json] - print the agent profile each step runs on, and where each segment came from
+f10 flow [<name>] [--pace --json] - list the flows project.md declares and what selects each, with their entries under the run's pace
+f10 preamble <skill> [-- <args>...] - print what a skill's facts line injects before its first turn: forward check, task and project load
+workshop:
+f10 lab <run or set folder | task-id | PR> [--port --link] - browse an eval run or set folder, or a task's or a PR's change, in the browser: its file tree, each file's diff, a fuzzy file palette and a search across the files; runs until Ctrl+C
+f10 lab skills [<release tag>] [<plugin dir>] [--print --port --link] - compare each built skill with what a release loaded at run time, source file by source file, in the lab; --print prints a row per skill and exits 1 when the build dropped a file the release loaded
+f10 edition build [--name --skills --commands --source --out] - render the plugin source into a plugin directory: skills with their steps, conventions and modes inlined, subagent briefs, hooks, plugin.json and bin
+system:
+f10 init - register this checkout: write .f10/instructions/project.md from what detection found
+f10 config [verify] [--json] - print the effective configuration, with the origin of every value
+f10 doctor [--json] - check the plugin, the binary and the environment they run in; changes nothing
 f10 daemon [--service] - the per-user process that runs batches and watches started tasks; f10 start starts it when needed
 f10 daemon status - pid, version, the batches it runs and the projects it watches
 f10 daemon stop [--now] - stop the daemon; each batch stops at its next tick, and f10 resume goes on
@@ -552,33 +580,9 @@ f10 remote token revoke <name> - delete a token
 f10 remote install - install and load the service that starts the daemon at login and restarts it (launchd, systemd)
 f10 remote uninstall - unload and remove the service
 f10 mcp [--scope --token] - serve the daemon's API as MCP tools over stdio, for Claude Desktop and other MCP clients
-f10 inbox [--all] - the questions driven agents wait on in this project: list, answer, or walk them in a terminal
-f10 inbox list [--json --all] - the open asks, then those answered in the last day
-f10 inbox answer <task | project:task> [N=VALUE ...] [--by] - answer a task's open ask; questions not named take their default
-f10 watch - what the f10 daemon watches in this project: tasks no batch owns, their merged PRs, stalled agents and stopped runs
-f10 watch off <task-id> - hand a task back to manual control: no pass reports on it or finishes it
-f10 watch on <task-id> - watch a task again after f10 watch off
-f10 finish [<task-id>[-suffix] | <any id of a bundle>] [--yes --merge --ignore-checks --local --keep --discard --drop --close-parent --keep-parent --close] - finish a task: merge its PR (or a branch never pushed, here), archive the plan, remove the worktree, close the workspace, pull main; a spike with no PR closes without a merge
 f10 janitor [--dry-run] - remove task branches whose PR merged or closed, locally and on origin, and archive their plans; f10 start and f10 finish run it every few hours
 f10 ledger dump [--json --project --task --session] - print the recorded events, oldest first
 f10 ledger schema - print the JSON Schema of every event kind's payload, by version
-f10 stats [<task-id>] [--since] - active minutes per task by step group, with size and density; a task id adds its steps
-f10 history <path>... [--since --task --json] - what the tasks that touched these files went through: review rounds, recurring findings, regressions, and the lessons and decisions anchored there, in at most 15 lines
-f10 lab <run or set folder | task-id | PR> [--port --link] - browse an eval run or set folder, or a task's or a PR's change, in the browser: its file tree, each file's diff, a fuzzy file palette and a search across the files; runs until Ctrl+C
-f10 lab skills [<release tag>] [<plugin dir>] [--print --port --link] - compare each built skill with what a release loaded at run time, source file by source file, in the lab; --print prints a row per skill and exits 1 when the build dropped a file the release loaded
-f10 explain open <draft> [--wait] - open the draft in a Herdr split that runs explain read; --wait blocks until the read ends and prints the record (exit 3: not here)
-f10 explain read <draft> [--session] - show the draft one beat per Enter; a question forks the explain session; writes the record
-f10 audit map <range | all> [--json] - churn, tasks and pain per area over a range: review rounds, halts, replans, recurring fixed findings, regressions and implement time against the project
-f10 lore add <intent|decision|finding|verdict|lesson> --change [--anchor --supersedes --chosen --rejected --severity --status --resolution --source --outcome --gate --commit --judged --retired --message|-m --file|-F --agent-model --agent-via --agent-session] - write one entry and print its id
-f10 lore change [<task-id>] - print the lore change the task's current PR writes to: the task id, or <id>.<n> for its n-th PR
-f10 lore show <change> [--json] - the change's effective entries, the intent first, then by time; a task id lists each of its PRs' changes, newest first
-f10 lore why <path:line[@rev]> [--json] - why a line is the way it is: its change's intent, latest verdict, and the entries on the line
-f10 lore lessons <path> [--json] - the lessons to read before editing a file
-f10 lore findings <path>... [--json] - the findings settled without a fix on these files, wontfix and duplicate, with their reasons
-f10 lore check <change> - exit 1 naming each reason when the change has no intent, no passing verdict, or an open blocker or major finding
-f10 lore validate [<change>] - lint every entry of the change, or of every change, against the schema
-f10 edition build [--name --skills --commands --source --out] - render the plugin source into a plugin directory: skills with their steps, conventions and modes inlined, subagent briefs, hooks, plugin.json and bin
-f10 preamble <skill> [-- <args>...] - print what a skill's facts line injects before its first turn: forward check, task and project load
 
 === modes/help.md ===
 
