@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -32,6 +33,10 @@ type Summary struct {
 	Copied   int
 	Cut      []string // skills the source has and the edition left out
 }
+
+// SourceDirs are the top-level dirs of the plugin source a build reads, so a
+// copy that holds these alone builds the same plugin.
+func SourceDirs() []string { return slices.Clone(readTopDirs) }
 
 // Build writes the edition's plugin into out, replacing a previous build
 // there whole. A failed build leaves the previous one as it was.

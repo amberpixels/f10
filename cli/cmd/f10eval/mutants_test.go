@@ -132,6 +132,26 @@ func TestCopyPluginKeepsTheRuntimeDirs(t *testing.T) {
 	}
 }
 
+// fakeEditionBuild is an f10 whose `edition build` copies the source to the
+// out dir unrendered, and also into the returned dir, which outlives the
+// run's temp dir, so the test sees what the build was handed.
+func fakeEditionBuild(t *testing.T) (string, string) {
+	t.Helper()
+
+	dir := t.TempDir()
+	bin, seen := filepath.Join(dir, "f10"), filepath.Join(dir, "seen")
+	script := `#!/bin/sh
+[ "$1 $2 $3 $5" = "edition build --source --out" ] || exit 2
+mkdir -p "$6" "` + seen + `" && cp -R "$4/." "$6" && cp -R "$4/." "` + seen + `"
+`
+
+	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	return bin, seen
+}
+
 // A mutant arm runs claude on a copy of the plugin, never the checkout, and
 // the checkout's file stays as it was.
 //
@@ -141,8 +161,9 @@ func TestMutantArmRunsACopy(t *testing.T) {
 	root := turnsRoot(t)
 	writeFile(t, filepath.Join(root, "steps", "capture.md"), "keep\ndrop me\n")
 
+	bin, seen := fakeEditionBuild(t)
 	s := Scenario{
-		Name: "s", Task: "EV-1", Prompt: "p", arm: "mutant:m",
+		Name: "s", Task: "EV-1", Prompt: "p", arm: "mutant:m", bin: bin,
 		Mutants: map[string]Mutant{"m": {Why: "w", File: "steps/capture.md", Find: "drop me\n"}},
 	}
 
@@ -150,13 +171,17 @@ func TestMutantArmRunsACopy(t *testing.T) {
 	o := options{permission: "acceptEdits", budget: "1"}
 
 	rep := runIn(t.Context(), root, s, o, def, runOut{}, nil)
-	if rep.Error != "" || rep.Arm != "mutant:m" {
+	if rep.Error != "" || rep.Arm != "mutant:m" || rep.Plugin != mutantBuild {
 		t.Fatalf("report %+v", rep)
 	}
 
 	body, _ := os.ReadFile(log)
-	if !strings.Contains(string(body), "--plugin-dir ") || strings.Contains(string(body), "--plugin-dir "+root+" ") {
-		t.Errorf("call %q, want a plugin copy, not the checkout", body)
+	if !strings.Contains(string(body), "--plugin-dir ") || strings.Contains(string(body), "--plugin-dir "+root) {
+		t.Errorf("call %q, want the mutant's own build, not the checkout", body)
+	}
+
+	if got, _ := os.ReadFile(filepath.Join(seen, "steps", "capture.md")); string(got) != "keep\n" {
+		t.Errorf("the mutant's build holds %q, want the mutated source", got)
 	}
 
 	if got, _ := os.ReadFile(filepath.Join(root, "steps", "capture.md")); string(got) != "keep\ndrop me\n" {

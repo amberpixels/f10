@@ -82,6 +82,8 @@ The full pass runs whenever the light pass does not.
 
    Every proof below compares against this snapshot, never against HEAD, because in a pipeline the tree already holds implement's uncommitted work.
    Take the baseline the target names, if it names one.
+   When the overlay names a build that renders the prose in scope, also run that build now.
+   Write it to `<scratchpad>/cleanup/build-before`, because the rules check compares against it (**A project that builds its prose**, below).
    Then grep for em and en dashes, prose arrows and any other character the house style forbids.
 2. **Read every file in full before the first edit.**
    A comment that looks redundant can be the only record of a trap, and a rule that looks repeated can carry an exception.
@@ -101,6 +103,7 @@ The full pass runs whenever the light pass does not.
    - Every exception the check allowed, and why.
    - Each problem noticed and left alone, with its `file:line`, because each one is a candidate task.
    - The output of the checks.
+   - What each check read: `source`, or `rendered` with the build's path.
 
 ## Density
 
@@ -233,6 +236,20 @@ After each file, append its rules to `<scratchpad>/cleanup/inventory.md` under t
   It also has the agent mark `harder` each changed sentence that reads harder than its snapshot, quoting both.
   The agent returns only the lines not marked `kept`.
   Restore every `lost` line, fix or justify every `changed` one, and rewrite or revert every `harder` one.
+
+**A project that builds its prose.**
+Some projects render their prose into the files the model reads, for example by inlining steps into skills.
+The overlay names that build, and where it writes.
+By default there is no build, and every check reads the source.
+With a build, the edits and the inventory still work on the source, and so do the density and literals checks.
+The source is where a rule is written, and its markers say when the rule holds.
+The rules check reads the rendered output instead, because that is what the model reads.
+A rule can survive in the source and still drop out of a rendered file.
+After the rewrite, run the build again.
+Then list every rendered file in `build-before` that carried a changed source file.
+Hand the rules subagent each one's diff against the new build, in place of the source pairs.
+A rule is `kept` only if it still appears in every rendered file that carried it before.
+So a rule moved into a file that some rendered file does not include is `lost` for that rendered file.
 
 ## code
 

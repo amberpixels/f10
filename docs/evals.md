@@ -26,9 +26,10 @@ just eval -scenario feature-small -open                                # start l
 just eval arms -scenario feature-small                                 # plain prompts beside the f10 flow (**Arms**, below)
 ```
 
-Each scenario runs `claude -p --plugin-dir <this checkout>` in a temporary copy of its fixture:
+Each scenario runs `claude -p --plugin-dir <this checkout>/dist/f10` in a temporary copy of its fixture:
 
 - **This checkout's plugin and binary run.** The runner first builds this checkout into the cache slot `bin/f10` uses (`bin/f10 --shim-rebuild`, as `just install` does), so the hooks, the skills and the lore check run the code the report's commit names, not the release.
+- **The built plugin runs, never the source.** The source's skills carry include fences instead of their steps, so only a build works as a plugin ([editions](editions.md)). The run loads `dist/f10`, the build the marketplace installs. Before any spend, the runner builds the source again with the binary it just built and compares the result with `dist/f10`. A stale or missing `dist/f10` refuses the set, naming the first file that differs, and `just build` fixes it. So an edit to a step is measured only once it is built.
 - **Your own Claude Code settings stay out.** Every `claude` call the run makes passes `--setting-sources project,local --strict-mcp-config`. The first drops the user settings, which hold your `~/.claude/CLAUDE.md`, your installed plugins (an installed f10 among them) and your hooks. The second drops every MCP server, your claude.ai connectors included. Project settings stay, so a fixture's own `CLAUDE.md` loads. `--bare` would drop more, but it signs in only with an API key. Claude Code's built-in plugins still load, and so does the account context the subscription adds, such as your email. Plan mode writes its plan file into the temp dir (`--settings '{"plansDirectory": ...}'`), never into `~/.claude/plans`. Each run reads its init events and records anything that still leaked as the report's `isolation`. No event shows which `CLAUDE.md` files or hooks loaded, so `isolation` covers plugins and MCP servers only. A one-off probe confirmed that the flags keep `~/.claude/CLAUDE.md` out and a fixture's `CLAUDE.md` in. Repeat it after a Claude Code upgrade that changes `--setting-sources`.
 - **The run cannot reach your own state.** `F10_LEDGER`, `F10_STATE_DIR`, `F10_INBOX_DIR`, `F10_RUN_DIR` and `F10_USER_DIR` point inside the temp dir, so its hooks, badges and asks never reach your ledger, status line or inbox, and its subagents resolve their profiles against the fixture's `agents:` map alone, never your `~/.f10/agents.md`. The run's user dir holds an `inbox.md` with `notify: off`, so a scenario's ask never becomes a desktop notification. The agent host's `HERDR_*` variables are dropped, so an ask never marks your own pane blocked and no command reaches your workspace. `F10_STATUSLINE_LINK=off` keeps each agent's session start from re-pointing `~/.claude/f10/statusline` at the run's plugin copy. Two more variables are dropped from the environment of every `claude` call the runner makes, the grader's included. `CLAUDECODE` is dropped so a run started from inside a session is not refused as nested. `ANTHROPIC_API_KEY` is dropped so every run uses the logged-in subscription and never bills the API, which means evals need a logged-in `claude`.
 - **Nothing is pushed.** The fixture repo has no `origin`, and its tracker is a local driver that reads `tasks/`.
@@ -49,6 +50,7 @@ Each report holds:
 - for a `rubric` check, the grader's model and a pass or fail with a one-line reason for each rubric line;
 - the profile the run started on, as `agent`;
 - the plugin version and the commit, `-dirty` appended when the tree had uncommitted changes, so the commit never names code that did not run;
+- `plugin`, the plugin the run loaded. It is `dist/f10`, or `mutant build` for a mutant arm (**Mutants**, below). A plain arm loads none and writes none.
 - `run_dir`, the run's folder, relative to the report's directory, so a committed report carries no local path;
 - `run_dir_error`, when writing the folder failed after the checks ran. It leaves `pass` and `error` as the run decided them, because a local copy failing says nothing about the agent.
 - `plumbing: {calls, total_calls, seconds, cost_usd, run_seconds}`, the part of the run spent on f10's own machinery rather than on the task (**Plumbing**, below). A report without a transcript, or from before the field, has none.
@@ -88,7 +90,10 @@ It sums three sources, because most of the prose never shows up as a tool result
 - **The plumbing results**: the words each plumbing call's result printed, such as a load's output or a step file's `Read`. A spill file of the preamble is not plumbing, so it is never counted twice.
 
 `loaded` lists the plugin files from the same three sources, relative to the plugin root.
-They are the conventions a load's `carries:` line names, each step a load names, each mode and step file read, and each skill.
+They are the conventions a load's `carries:` line names, each mode and step file read, and each skill.
+The project load names no file, because it prints only the project's facts and overlays.
+A built skill carries its steps, so its words count under `skills/<name>/SKILL.md`.
+A set from before the build cannot be compared with a later one on `words_loaded` or `loaded`, only on turns, checks and cost.
 It tells which scenarios load a given file, so a cut knows which scenarios can see it.
 The count is wider than the plugin's own files.
 The preamble's words include the task text, a saved plan and the project's instructions it prints.
@@ -307,16 +312,17 @@ Mutants live in `evals/scenarios/<name>/mutants.json`, a mutant name to its fiel
 }
 ```
 
-- `file` is relative to the plugin root and must sit in a dir a run copies: `.claude-plugin`, `bin`, `hooks`, `skills`, `steps`, `conventions`, `modes` or `docs`.
+- `file` is a source file, relative to the checkout, and must sit in a dir the build reads: `skills`, `subagents`, `steps`, `conventions`, `modes`, `bin`, `hooks` or `.claude-plugin`.
 - `find` must occur exactly once in `file`, because a find/replace anchored on the rule's own text breaks only when that rule changes.
 - `check` names the scenario check that should fail on the mutant, and must be one the scenario runs.
 - The name is lower-kebab, because it lands in a file name.
 
 **A mutant run never touches the checkout.**
-It copies the plugin's runtime dirs into the run's temp dir, applies the edit there and passes the copy as `--plugin-dir`.
+It copies the plugin source into the run's temp dir and applies the edit there.
+Then it builds that copy as `dist/f10` is built, and passes the build as `--plugin-dir`.
 Every run pins `bin/f10` to this checkout's build through `F10_SHIM_BIN`.
 The pin is needed because the shim keys its cached build by the plugin root's path, so a copied root would otherwise fall back to the release binary.
-The runner also drops an inherited `F10_PLUGIN_ROOT` and `CLAUDE_PLUGIN_ROOT`, so f10 reads the copy's steps.
+The runner also drops an inherited `F10_PLUGIN_ROOT` and `CLAUDE_PLUGIN_ROOT`, so f10 reads the plugin the run loads.
 
 **A stale mutant fails loudly.**
 `just eval arms` applies every mutant to a scratch copy before the build, and refuses a stale one by name (`mutant no-split is stale: steps/capture.md no longer contains its text`).

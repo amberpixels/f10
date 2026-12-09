@@ -135,6 +135,9 @@ type Report struct {
 	// transcript and for a report from before the fields.
 	WordsLoaded int      `json:"words_loaded,omitempty"`
 	Loaded      []string `json:"loaded,omitempty"`
+	// Plugin is the plugin the run loaded: dist/f10, a mutant's own build,
+	// or none for a plain arm.
+	Plugin string `json:"plugin,omitempty"`
 
 	// start is what the run loaded outside its transcript, which runIn reads
 	// before its temp dir goes and runScenario adds to the transcript's
@@ -172,7 +175,7 @@ func bindRunFlags(set *flag.FlagSet, o *options, repeat int, out string) {
 func main() {
 	var o options
 
-	flag.StringVar(&o.root, "root", ".", "the f10 checkout: its plugin is loaded and its evals/ run")
+	flag.StringVar(&o.root, "root", ".", "the f10 checkout: its dist/f10 build is loaded and its evals/ run")
 	bindRunFlags(flag.CommandLine, &o, 1, "evals/reports/<version>")
 	flag.Parse()
 
@@ -293,6 +296,11 @@ func buildCheckout(ctx context.Context, root string) (build, error) {
 	b := build{
 		f10: f10, bin: strings.TrimSpace(string(out)),
 		version: pluginVersion(root), commit: gitOut(ctx, root, "rev-parse", "--short", "HEAD"),
+	}
+
+	// a run loads dist/f10, so it must be what the source builds to now
+	if err := checkDist(ctx, root, b.bin); err != nil {
+		return build{}, err
 	}
 
 	// a run on an uncommitted tree says so, as git describe --dirty does,
@@ -699,16 +707,21 @@ func runIn(
 
 	dir := filepath.Join(tmp, "repo")
 
-	// a mutant arm runs a copy of the plugin with its one edit, so the
-	// checkout itself is never touched
-	plugin := root
+	// an f10 run loads the built plugin; a mutant arm builds its own from a
+	// mutated copy of the source, so the checkout itself is never touched
+	plugin := filepath.Join(root, filepath.FromSlash(distDir))
 
-	if _, ok := mutantOf(s.arm); ok {
-		if plugin, err = mutantPlugin(root, tmp, s); err != nil {
+	switch _, mutant := mutantOf(s.arm); {
+	case mutant:
+		if plugin, err = mutantPlugin(ctx, root, tmp, s); err != nil {
 			rep.Error = err.Error()
 
 			return rep
 		}
+
+		rep.Plugin = mutantBuild
+	case !plainArm(s.arm):
+		rep.Plugin = distDir
 	}
 
 	if err := prepare(ctx, fixture, dir, plainArm(s.arm)); err != nil {
