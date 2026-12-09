@@ -121,3 +121,66 @@ func resumeShown(run *state.Run, at string) string {
 
 	return at
 }
+
+// standingEntry is the steering that resumes a handed-back ship at the
+// entry after the last one its branch proves, "" for the top. So an entry
+// with no evidence of its own counts as done once a later one is proven.
+// The bool is every entry proven, on this flow, not an earlier run's.
+func standingEntry(s taskState, ship flow.Flow) (string, bool) {
+	resume, pr := 0, false
+
+	for i, e := range ship {
+		if s.proves(e.Step, ship.JudgeKind(i), pr) {
+			resume = i + 1
+		}
+
+		pr = pr || e.Step == "pr"
+	}
+
+	if len(ship) == 0 || resume == len(ship) {
+		return "", len(ship) > 0
+	}
+
+	return steerAt(ship, resume), false
+}
+
+// proves reports the branch's evidence that one entry ran. A second pr
+// proves nothing, because the first one's evidence cannot tell the two
+// apart. A judge reads the verdict of the kind its position makes it.
+func (s taskState) proves(step, judges string, prAgain bool) bool {
+	switch step {
+	case "plan":
+		return s.plan
+	case "implement":
+		return s.shipCode && s.busy == ""
+	case "pr":
+		return !prAgain && s.Pr != "" && s.Origin != "" && s.Origin == s.Head
+	case "review":
+		return s.Reviews > 0
+	case "judge":
+		if judges == "plan" {
+			return s.PlanJudged
+		}
+
+		return s.ChangeJudged
+	}
+
+	return false
+}
+
+// steerAt is ship's `resume at` steering for entry i, naming its place
+// when the flow names the entry twice.
+func steerAt(ship flow.Flow, i int) string {
+	if i <= 0 {
+		return ""
+	}
+
+	entries := ship.Strings()
+	s := "resume at " + entries[i]
+
+	if slices.Index(entries, entries[i]) != i || slices.Contains(entries[i+1:], entries[i]) {
+		s += fmt.Sprintf(" (entry %d)", i+1)
+	}
+
+	return s
+}

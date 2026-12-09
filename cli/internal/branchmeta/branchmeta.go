@@ -65,6 +65,10 @@ const (
 	// start run there hands it on, and the drive's first prompt waits for
 	// the discussion's turn to end, then clears it.
 	Discuss Key = "f10-discuss"
+	// Handing marks a task its own pane handed back with f10 resume, by its
+	// id. The drive's first prompt waits for that turn to end, as for a
+	// discussion, then clears it and resumes ship where the branch stands.
+	Handing Key = "f10-handing"
 )
 
 // keys is every Key, for splitting a listed entry's name.
@@ -85,6 +89,7 @@ var keys = []Key{
 	Watch,
 	CI,
 	Discuss,
+	Handing,
 	Join,
 }
 
@@ -205,6 +210,7 @@ type Record struct {
 	Watch       string
 	CI          Triage
 	Discuss     []string
+	Handing     string
 	Join        []string
 }
 
@@ -242,6 +248,8 @@ func (r *Record) set(key Key, value string) {
 		r.Watch = value
 	case CI:
 		r.CI = ParseTriage(value)
+	case Handing:
+		r.Handing = value
 	case Discuss:
 		r.Discuss = strings.Fields(value)
 	case Join:

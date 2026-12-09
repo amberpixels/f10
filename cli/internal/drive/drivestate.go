@@ -36,6 +36,7 @@ type taskState struct {
 	plan         bool
 	Pr           string // the open PR's number, "" for none or no host to ask
 	Reviews      int    // review rounds written for the change
+	PlanJudged   bool
 	ChangeJudged bool
 	Run          *state.Run
 	// shipCode is the branch's own code past its base, catchup commits left
@@ -179,6 +180,7 @@ func (in *DriveInput) readState(ctx context.Context, r *DriveRun, run *state.Run
 
 	o := statusview.ReadOutcomes(nil, in.Storage.Path(), lead)
 	s.Reviews, s.ChangeJudged = len(o.Local)+len(o.Remote), o.ChangeJudge != nil
+	s.PlanJudged = o.PlanJudge != nil
 
 	if in.Pull != nil && s.Origin != "" {
 		if p, err := in.Pull(ctx, branch); err == nil && p.Status == "open" {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +10,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // A Mutant plants one known defect in a copy of the plugin: Find, which must
@@ -16,7 +19,7 @@ import (
 // fail on it, else they do not test the rule it breaks.
 type Mutant struct {
 	Why     string `json:"why"`
-	File    string `json:"file"` // relative to the plugin root, inside one of pluginDirs
+	File    string `json:"file"` // relative to the checkout, inside one of pluginDirs
 	Find    string `json:"find"`
 	Replace string `json:"replace"`
 	Check   string `json:"check"` // the scenario check that should fail on it
@@ -29,9 +32,12 @@ const mutantsFile = "mutants.json"
 // mutantArm is the arm prefix a mutant runs under: mutant:<name>.
 const mutantArm = "mutant:"
 
-// pluginDirs are what a run of the plugin reads. A copy holds these alone, so
+// pluginDirs are the plugin source a build reads. A copy holds these alone, so
 // it never carries .git or ts/node_modules.
-var pluginDirs = []string{".claude-plugin", "bin", "hooks", "skills", "steps", "conventions", "modes", "docs"}
+var pluginDirs = edition.SourceDirs()
+
+// mutantBuild is the report's plugin for a mutant arm.
+const mutantBuild = "mutant build"
 
 var mutantName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
@@ -122,7 +128,7 @@ func applyMutant(pluginDir, name string, m Mutant) error {
 	return os.WriteFile(path, []byte(strings.Replace(string(body), m.Find, m.Replace, 1)), 0o644)
 }
 
-// copyPlugin copies the plugin's runtime dirs from root into dst.
+// copyPlugin copies the plugin source from root into dst.
 func copyPlugin(root, dst string) error {
 	for _, d := range pluginDirs {
 		src := filepath.Join(root, d)
@@ -138,9 +144,9 @@ func copyPlugin(root, dst string) error {
 	return nil
 }
 
-// mutantPlugin builds the plugin a mutant arm runs: a copy of root under tmp
-// with the mutant applied.
-func mutantPlugin(root, tmp string, s Scenario) (string, error) {
+// mutantPlugin builds the plugin a mutant arm runs: a copy of root's source
+// under tmp with the mutant applied, built as dist/f10 is.
+func mutantPlugin(ctx context.Context, root, tmp string, s Scenario) (string, error) {
 	name, _ := mutantOf(s.arm)
 
 	m, ok := s.Mutants[name]
@@ -148,12 +154,18 @@ func mutantPlugin(root, tmp string, s Scenario) (string, error) {
 		return "", fmt.Errorf("%s has no mutant %s", s.Name, name)
 	}
 
-	dir := filepath.Join(tmp, "plugin")
-	if err := copyPlugin(root, dir); err != nil {
+	src := filepath.Join(tmp, "src")
+	if err := copyPlugin(root, src); err != nil {
 		return "", err
 	}
 
-	return dir, applyMutant(dir, name, m)
+	if err := applyMutant(src, name, m); err != nil {
+		return "", err
+	}
+
+	dir := filepath.Join(tmp, "plugin")
+
+	return dir, buildEdition(ctx, s.bin, src, dir)
 }
 
 // checkMutants applies every mutant of s to a scratch copy of its file, so a

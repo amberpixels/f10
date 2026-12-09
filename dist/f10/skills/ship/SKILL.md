@@ -259,7 +259,7 @@ f10 is generic, and everything project-specific lives under `.f10/instructions/`
 ## Vocabulary
 
 - **skill** - an entry point the user invokes (`/f10:*`), which runs one or more steps.
-  `/f10:start` (bar `--propose`), `/f10:finish`, `/f10:status`, `/f10:board`, `/f10:read` and `/f10:inbox` run the binary and no step.
+  `/f10:start` (bar `--propose`), `/f10:finish`, `/f10:status`, `/f10:board`, `/f10:read`, `/f10:inbox` and `/f10:resume` run the binary and no step.
 - **step** - a unit of work in `steps/*.md`, named by its file.
   The skill owns the invocation: the argument, the modes, the authorization and where the session stops.
   The step owns the work, and each wins on its own side when they disagree.
@@ -730,7 +730,7 @@ f10 standup mark --since [--at] - record a standup as reported: the next period 
 f10 board [today | yesterday | last-workday | this-week | last-week | DATE] [--since --state --remote --group --all --detail --by --json --html --out] - what changed today (else the last working day): started, updated, reviewed, finished, new tasks; --state for where every task stands (this project, or several with -C, --group, --all)
 f10 atlas [--group --all --json --out] - your public projects, the private ones you aliased, and the edges between them, from ~/.f10/atlas.md, their git history and their manifests (this project, or several with -C, --group, --all)
 f10 start <id>[-suffix][@<base>...][:profile]... | <id>+<id>... | <id>,<id>... | <id> -- <id> | <PR url | #n> [note...] [--flow NAME | --local] [--pace NAME] [--agent PROFILE | --model MODEL] [--plan] [--after TASK-ID | --base BRANCH] [--answer [ID=]TEXT ...] [--every DURATION] [--parallel N] [--foreground] [--after-refresh] [--discuss] [--task TASK-ID] f10 start <id>... | <parent> --propose [--facts FILE] [--json] [--hint] - start tasks: each in a worktree, a Herdr workspace and an agent, run through the flow
-f10 resume [<task-id>] [--answer [ID=]TEXT ...] [--every DURATION] [--parallel N] [--foreground] - go on with a stopped batch, wherever each task stopped, the finish included: named by any of its tasks, or the one stopped batch in this project
+f10 resume [<task-id>] [--answer [ID=]TEXT ...] [--every DURATION] [--parallel N] [--flow NAME] [--foreground] - go on with a stopped batch, wherever each task stopped, the finish included: named by any of its tasks, or the one stopped batch in this project; bare in a task's own worktree, hand that task back to the daemon
 f10 stop <task-id> - stop the batch a task belongs to, for good: no agent is prompted further, and its f10 start line starts a new one
 f10 forward <task-id>[-suffix] <text...> - hand a command to the agent working on a task in another worktree
 f10 daemon [--service] - the per-user process that runs batches and watches started tasks; f10 start starts it when needed
@@ -2396,6 +2396,8 @@ The full pass runs whenever the light pass does not.
 
    Every proof below compares against this snapshot, never against HEAD, because in a pipeline the tree already holds implement's uncommitted work.
    Take the baseline the target names, if it names one.
+   When the overlay names a build that renders the prose in scope, also run that build now.
+   Write it to `<scratchpad>/cleanup/build-before`, because the rules check compares against it (**A project that builds its prose**, below).
    Then grep for em and en dashes, prose arrows and any other character the house style forbids.
 2. **Read every file in full before the first edit.**
    A comment that looks redundant can be the only record of a trap, and a rule that looks repeated can carry an exception.
@@ -2415,6 +2417,7 @@ The full pass runs whenever the light pass does not.
    - Every exception the check allowed, and why.
    - Each problem noticed and left alone, with its `file:line`, because each one is a candidate task.
    - The output of the checks.
+   - What each check read: `source`, or `rendered` with the build's path.
 
 ## Density
 
@@ -2547,6 +2550,25 @@ After each file, append its rules to `<scratchpad>/cleanup/inventory.md` under t
   It also has the agent mark `harder` each changed sentence that reads harder than its snapshot, quoting both.
   The agent returns only the lines not marked `kept`.
   Restore every `lost` line, fix or justify every `changed` one, and rewrite or revert every `harder` one.
+
+**A project that builds its prose.**
+Some projects render their prose into the files the model reads, for example by inlining steps into skills.
+The overlay names that build, and where it writes.
+By default there is no build, and every check reads the source.
+With a build, the edits and the inventory still work on the source, and so do the density and literals checks.
+The source is where a rule is written, and its markers say when the rule holds.
+The rules check reads the rendered output instead, because that is what the model reads.
+A rule can survive in the source and still drop out of a rendered file.
+After the rewrite, run the build again.
+Then list every rendered file in `build-before` that carried a changed source file.
+Diff each one against the new build.
+A shared file, such as a convention, repeats the same hunk in every rendered file that includes it.
+So hand the rules subagent each distinct hunk once, in place of the source pairs.
+Each hunk names the source file it came from and every rendered file it appears in.
+All the rendered files a source file reaches go to the same subagent.
+The word count that splits the work between subagents counts the hunks, not the source.
+A rule is `kept` only if it still appears in every rendered file that carried it before.
+So a rule moved into a file that some rendered file does not include is `lost` for that rendered file.
 
 ## code
 

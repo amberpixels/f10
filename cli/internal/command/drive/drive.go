@@ -83,13 +83,17 @@ func ResumeCommand() *cli.Command {
 	return &cli.Command{
 		Name: "resume",
 		Usage: "go on with a stopped batch, wherever each task stopped, the finish included: " +
-			"named by any of its tasks, or the one stopped batch in this project",
-		ArgsUsage: "[<task-id>] " + drive.ResumeUsage() + " [--foreground]",
+			"named by any of its tasks, or the one stopped batch in this project; " +
+			"bare in a task's own worktree, hand that task back to the daemon",
+		ArgsUsage: "[<task-id>] " + drive.ResumeUsage() + " [--flow NAME] [--foreground]",
 		Description: "A batch is the tasks one " + edition.CLI() + " start started, kept as a record. " +
 			"Any task id of the batch names it, a bundle's rider included. " +
 			"With no task id, the one stopped batch in the project resumes, and several are listed. " +
 			"--answer answers the batch's open asks, --every and --parallel change how it runs, " +
-			"and --foreground runs it in this process. A batch still running is followed.",
+			"and --foreground runs it in this process. A batch still running is followed. " +
+			"Bare inside a task's own worktree, the task goes back to the daemon on the project's default flow, " +
+			"or the one --flow names, from where its branch stands: the daemon prompts this worktree's agent " +
+			"once the current turn ends. A task a running batch holds, or whose ask waits, is left as it is.",
 		SkipFlagParsing: true,
 		Action:          runResume,
 	}
@@ -109,6 +113,19 @@ func runResume(ctx context.Context, cmd *cli.Command) error {
 	t, err := target.For(ctx, cmd)
 	if err != nil {
 		return err
+	}
+
+	id, branch, err := handBackTask(ctx, t, ra.Token)
+	if err != nil {
+		return err
+	}
+
+	if id != "" {
+		return handBack(ctx, cmd.Writer, t, id, branch, ra)
+	}
+
+	if ra.Flow != "" {
+		return errors.New("--flow hands a task back from its own worktree: a stopped batch resumes on its own flow")
 	}
 
 	n, err := resumeNumber(ctx, cmd, t, ra.Token)

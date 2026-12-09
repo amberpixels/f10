@@ -169,6 +169,22 @@ The default edition's build, `dist/f10`, is committed, because the marketplace i
 A test fails a skill past 260 KB, and plan and ship together past 400 KB, because a driven batch runs both in one session.
 After a compaction Claude Code keeps at most the start of an invoked skill, so `bin/f10-inject.sh` names the running skill's built file for the model to read again.
 
+## Where prose is reviewed
+
+A rule is written and edited in the source, with its markers, because a marker is part of the rule.
+A sentence inside `<!-- edition: if review -->` holds only for an edition that keeps review, and a review of the rule must see that.
+Whether the rule still reaches the model is checked in the build, because the model reads only the build.
+A rule can pass every source check and still be lost to a skill.
+That happens when it moves into a file the skill does not include, under a fence that drops it, or out of a step the skill stops carrying.
+
+So the checks split by what they compare:
+
+- **The source** is what cleanup's density and literals checks read, and where its inventory of rules is quoted from.
+- **The build** is what every check that compares behavior reads.
+  The evals load `dist/f10` ([evals](evals.md)), and cleanup's rules check reads the diff of each built file that carried a changed source file.
+  A rule kept in one skill but lost from another is lost.
+- **Each report names what it read**: an eval report's `plugin` field, and a line per check in cleanup's report.
+
 ## What a build is today
 
 `marketplace.json` points the plugin at `./dist/f10`, the default edition's build, which is committed.

@@ -75,9 +75,6 @@ func startLoad(plugin, stateDir string, prompts []string) Load {
 	return l
 }
 
-// stepName is a load's step argument, not a redirect or a flag after it
-var stepName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
-
 // readLineNumbers is the number the Read tool puts before each line, which
 // would count as a word of the file
 var readLineNumbers = regexp.MustCompile(`(?m)^\s*\d+\t`)
@@ -157,12 +154,6 @@ func proseFiles(call eventBlock, result string) []string {
 			case "cat":
 				for _, w := range words[1:] {
 					files = append(files, pluginRel(strings.Trim(w, `'"`))...)
-				}
-			case "f10-load-project.sh":
-				for _, s := range words[1:] {
-					if stepName.MatchString(s) {
-						files = append(files, "steps/"+s+".md")
-					}
 				}
 			case "f10-load-conventions.sh":
 				for line := range strings.Lines(result) {
