@@ -43,8 +43,7 @@ func measureBranch(ctx context.Context, dir, branch, def, own string, unpushed b
 			continue
 		}
 
-		gen := generatedAt(ctx, dir, head, out)
-		s := numstatSize(out, base, gen)
+		s := numstatSize(out, base, generatedAt(ctx, dir, head, out))
 		if s.Files == 0 && !unpushed {
 			if merge, _, _ := strings.Cut(gitx.Out(ctx, dir, "rev-list", "--ancestry-path", "--merges",
 				"--reverse", head+".."+base), "\n"); merge != "" {
