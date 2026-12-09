@@ -127,7 +127,7 @@ Any commit this step makes follows `conventions/context.md` → Commits, with `-
    On a refresh, a block the old body already holds comes over as it is.
    A non-zero exit from `f10 trace state` marks the run `partial` (`conventions/failure.md` rule 7), and is never a failed step.
 9. **Never merge** unless project.md explicitly says otherwise.
-10. **Report** per `conventions/report.md`: a `branch` row and a `pr` row (`mr` on GitLab) carrying the url, and a `handoff` row with the handoff file's path when the handoff ran.
+10. **Report** per `conventions/report.md` with `f10 task report <id> --branch --pr <url>` (`--mr` on GitLab), adding `--handoff <path>` when the handoff ran.
     Then one line says whether the PR was opened, refreshed, or only pushed to.
 
 **On failure:** the PR adapter errors, or the handoff fails.

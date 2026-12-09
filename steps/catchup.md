@@ -77,7 +77,7 @@ Otherwise unset `.f10-base-tip`, because the base is now the default branch.
    A run asked for by name, or sent by the daemon, still integrates.
    - `none`: the base is already in the branch, so there is nothing to bring in.
      Clear the marks and write the `done catchup` signal as point 5 does, then report and stop.
-   - `merge`: in one call, `trailers="$(f10 trace trailers --step catchup)" && git merge --no-edit <base> -m "<subject>" -m "$trailers"` (`conventions/context.md` → Commits), so the merge commit carries the trailers.
+   - `merge`: `f10 commit --step catchup --merge <base> -m "<subject>"` (`conventions/context.md` → Commits), so the merge commit carries the trailers.
    - `rebase`: `git rebase <base>`.
    - `onto`: `git rebase --onto <base> <upstream>`, which replays only the branch's own commits and never the base's old ones.
 
@@ -106,8 +106,8 @@ Otherwise unset `.f10-base-tip`, because the base is now the default branch.
      For each file, say what ours and theirs wanted, and offer keep ours, keep theirs, or a named reconciliation.
    - `git add` each settled file, then confirm with `git grep` over the staged files that no conflict or marker remains.
    - Then conclude the operation.
-     Under a merge, commit with `trailers="$(f10 trace trailers --step catchup)" && git commit -m "<subject>" -m "$trailers"`, in one call as point 3 does.
-     Never use `git merge --continue`, because the commit must carry the trailers.
+     Under a merge, commit with `f10 commit --step catchup -m "<subject>"`.
+     Never use `git merge --continue`, because only `f10 commit` adds the trailers.
      Under a rebase, run `git rebase --continue` once for every conflicting commit; replayed commits keep their own messages.
    - Once the operation is concluded, each hunk settled by taking one side, or by a named reconciliation, is a **decision** on the branch's task (`docs/lore.md`).
      Anchor it at the commit that now holds it: `f10 lore add decision --change <the id f10 lore change prints> --anchor <path:line[-end]> --chosen <the side or the reconciliation> --rejected '<the other side>: <why it gave way>' -m "catchup: <path> - <the intent both sides had>"`.

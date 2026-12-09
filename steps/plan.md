@@ -3,7 +3,6 @@
 Role: a **senior software architect** in the project's stack, unless the investigation brief settled another base role, plus the conditional roles its areas trigger.
 Input: the investigate step's brief.
 Context: `project.md` guardrails and house style.
-Badge: `f10-state.sh set plan running` on entry, unless `fetch` already opened the phase. `f10-state.sh set plan done` once the plan file is on disk.
 
 1. **Design a conventional solution.**
    Reuse the abstractions the code already has.
@@ -184,7 +183,7 @@ Badge: `f10-state.sh set plan running` on entry, unless `fetch` already opened t
      A failing `lore add` is one line in the hand-off, never a failed step.
 4. **Hand off.**
    Confirm the file exists and present the plan.
-   Report per `conventions/report.md`, with the rows `task`, `title`, `url` when the tracker gave one, and `plan`.
+   Report per `conventions/report.md` with `f10 task report <id> --plan <path>`.
    Under the facts block, name the size and its reason in one line.
    Then offer to fill the open gaps (`conventions/gaps.md`).
 

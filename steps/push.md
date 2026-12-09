@@ -16,7 +16,7 @@ It is the direct-flow alternative to `steps/pr.md`, meant for tiny, low-risk cha
 4. **Push** to the branch the user intended.
    That is the default branch, unless the user named another.
 5. **Report** as `conventions/report.md` says.
-   The facts block holds a `branch` row and a `commit` row with the sha of each commit.
+   The facts block is `f10 task report <id> --branch --commit <sha>`, with one `--commit` per commit.
    One line under it says what changed.
 
 **On failure:** the push is rejected, for example by a protected branch or a stale ref.

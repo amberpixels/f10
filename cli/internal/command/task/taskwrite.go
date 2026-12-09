@@ -110,15 +110,20 @@ func runTaskUpdate(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	relink, reorder := cmd.IsSet("parent"), cmd.IsSet("after")
-	if p.Empty() && !relink && !reorder {
+	relink, reorder, kind := cmd.IsSet("parent"), cmd.IsSet("after"), strings.TrimSpace(cmd.String("kind"))
+	if p.Empty() && !relink && !reorder && kind == "" {
 		return errors.New(
-			"task update needs a property to set: --status, --priority, --label, --assignee, --parent, --after or --set",
+			"task update needs a property to set: --status, --priority, --label, --kind, --assignee, --parent, " +
+				"--after or --set",
 		)
 	}
 
 	t, r, err := writeTarget(ctx, cmd, trackerdriver.VerbUpdate)
 	if err != nil {
+		return err
+	}
+
+	if err := taskwrite.ApplyKind(t.Effective, &p, kind, false); err != nil {
 		return err
 	}
 

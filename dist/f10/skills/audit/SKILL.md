@@ -148,10 +148,8 @@ Unless `project.md` says `visibility: public`:
 Every committing step, the ship skill's catchup guard included, commits this way.
 
 - Small, conventional commits in the repo's style, with no AI attribution lines.
-- **Trailers** and the commit go in one call: `trailers="$(f10 trace trailers --step <step>)" && git commit -m "<subject>" [-m "<body>"] -m "$trailers"`.
-  The `&&` stops the commit when the trailers call fails, which fails the step.
-  The step's closing badge joins the same call with `&&`, so a rejected commit records no `done`.
-  With `traces: off` the trailers call prints nothing.
+- **Commit with `f10 commit --step <step> -m "<subject>" [-m "<body>"]`**, which adds the trailers itself and commits nothing when it cannot.
+  `--merge <base>` merges a base the same way.
 - `--step` is `implement` for implemented code, and otherwise the committing step, with any flags its caller names.
 
 ## Task references
@@ -319,9 +317,9 @@ url:   ↗ https://github.com/amberpixels/f10/issues/2
 plan:    /work/app/.f10/plans/GH-2.md
 ```
 
-- The **label**, left-aligned and padded to the widest label in *this* block, **colon included**.
-- **Two spaces**, then one **marker cell**: `↗` for a url, blank otherwise.
-- **One space**, then the **value**.
+Print it with `f10 task report <id>` and a flag per artifact, such as `--plan`, `--branch`, `--commit` or `--pr`.
+It aligns and orders the rows, and `--help` lists every flag.
+A row no flag covers follows in the same shape: the padded label, a `↗` cell for a url, the value.
 
 Nothing parses the block.
 If a value would break the highlighting, print it untagged.
@@ -385,17 +383,19 @@ A stop the steps call for (a `blocked` ask, a failure) still stops the chain.
 
 ## The badge
 
-The badge is the run state: where a run is, per phase (capture, plan, ship), written by these calls:
+The badge is the run state, per phase (capture, plan, ship).
+Hooks open and close phases and record the task.
+A step calls it only for what f10 cannot see, such as a stop, a leaf or a task an adapter read:
 
 ```
-f10-state.sh set <capture|plan|ship> <running|done|failed|partial|prior|blocked> [<leaf>]
+f10-state.sh set <capture|plan|ship> <running|done|failed|partial|prior|skipped|blocked> [<leaf>]
 f10-state.sh task <id> [<url>]
 f10-state.sh note <reason> [<next>]
 f10-state.sh pipeline <step>...
 ```
 
 `bin/` is on the Bash tool's `PATH`, so the bare name is the command.
-Each step's `Badge:` line says what it reports, and a step without one opens no phase.
+Each step's `Badge:` line says what it reports, and a step without one reports nothing.
 Inside a pipeline, `/f10:ship` declares every step with `pipeline` and passes the current one as `<leaf>`.
 
 - `prior`: the work exists from an earlier run, such as a reused plan.
@@ -468,16 +468,16 @@ workflow:
 f10 task read [task-id] [--no-images] - write the task to stdout as markdown
 f10 task current - print the task the branch names, else the one this session's run records (exit 1: none)
 f10 task ref <task-id>... [--md --fresh] - print each task as `<id> (<title>)`, or a markdown link with --md, from the titles f10 already read; an unknown id prints bare
-f10 task report <task-id>... | --children <parent-id> - print a report's facts block for the tasks: one task's task, title and url rows, else a row per task; from the titles f10 already read
+f10 task report <task-id>... | --children <parent-id> - print a report's facts block for the tasks: one task's task, title and url rows, else a row per task; then a row per artifact flag
 f10 task stale [task-id] [--created] - print the stale step's check against stale_after: fresh, judged <verdict file>, needs judge, or undated
 f10 task regression <task-id> [--commit --lines --base --found-by --confidence --repro --class --claimed --text] - record a bug task's origin: the task whose commit introduced it and how its review let it through, printed as `<origin> (<class>, <confidence>)`; or, with --claimed, the origin its text names
 f10 task open [task-id] [--link --print] - open the task in the browser; with no task id, the task list
 f10 task search <query> - find tasks by description
 f10 task children [task-id] [--json --open --plain] - list the task's open subtasks in After: order (exit 3: the tracker has no parent link)
-f10 task create [--status --priority --label --parent --set] - create a task through the driver, else as an issue on the host, from markdown on stdin, `# <title>` first, and print its id (exit 3: neither creates tasks here)
+f10 task create [--status --priority --label --kind --parent --set] - create a task through the driver, else as an issue on the host, from markdown on stdin, `# <title>` first, and print its id (exit 3: neither creates tasks here)
 f10 task comment [task-id] [--closed] - add markdown on stdin to the task as a comment, and print its url when the tracker gives one (exit 3: this tracker takes no comments here); a closed task is refused without --closed
 f10 task retitle [task-id] [--all --dry-run] - write tracker.title onto the task's title on the host's issues, or onto every issue's with --all (exit 3: the tracker is not the host's)
-f10 task update [task-id] [--status --priority --label --assignee --parent --set --after] - set the task's status, priority, labels, assignee, parent, After: line or a named property (exit 3: this tracker takes no updates here)
+f10 task update [task-id] [--status --priority --label --kind --assignee --parent --set --after] - set the task's status, priority, labels, assignee, parent, After: line or a named property (exit 3: this tracker takes no updates here)
 f10 plan read [task-id] - write the plan to stdout
 f10 plan open [task-id] [--link] - open the plan in your editor
 f10 spike save [task-id] - write the spike report on stdin for the task, and print its path
@@ -504,6 +504,7 @@ f10 review settle [number] --id --revision - mark a review settled, the way Revi
 f10 review round [task-id] [--json] - print the task's findings directory, its latest round and the next one, or why none is allowed (exit 3)
 f10 trace trailers --step [--task --round --fixed --skipped] - print the Task:, Step: and Review: trailer lines for a commit; nothing with traces off
 f10 trace state --step [--task --round --open --asks --body-file] - rewrite the hidden state block in the branch's open PR body; nothing with traces off
+f10 commit --message|-m --step [--task --round --fixed --skipped --merge --all|-a] - git commit, or git merge with --merge, with the step's trailers appended
 f10 status [task-id] [--all --batches --next --pr --json --plain] - where this session's f10 run is, what it started, a task's run in its own worktree, or every live run in this repo
 f10 standup [--since --week --group --all --json] - what you did since your last standup: commits and PRs, grouped by project and task (this checkout, or several with -C, --group, --all)
 f10 standup mark --since [--at] - record a standup as reported: the next period starts when this one ended
@@ -867,17 +868,19 @@ Context: `project.md → Tracker`, for the id format and the **Properties** a ne
      Tasks meant to run in sequence are created in that order.
    - On GitHub and GitLab, each paragraph is one line, because a single newline renders as `<br>`.
 3. **Create it** with `f10 task create`, the draft on stdin with `# <title>` first, and these flags:
-   - `--status` and `--priority`
+   - `--kind <bug|refactor|spike>` for a task that has a kind, which adds the kind's labels
+   - `--priority`, and `--status` only to override the project's default
    - `--label` and `--set <key>=<value>`, once each
    - `--parent <id>` for a subtask
+
+   The command adds `tracker.create`'s status and labels, so pass only defaults `project.md` states in prose.
 
    It prints the new id, and `f10 task open <id> --link` prints the url.
    - **Exit 3** means nothing here creates tasks: follow the **capture-adapter** step and create through the project's create adapter.
    - **A failure that says the task may exist** is never re-run, and the user checks the tracker.
      Any other failure wrote nothing, so fix the input and run it again.
-   - **Labels**: a bug or a refactor gets its kind label, always for a debug brief.
-     A spike gets its label only when the user calls it one, because that label alone makes ship skip the PR.
-     Add the project's default status and labels.
+   - **Kind**: a bug or a refactor gets `--kind`, and a debug brief always gets `--kind bug`.
+     A spike gets `--kind spike` only when the user calls it one, because that label alone makes ship skip the PR.
    - **Properties** declared under `project.md → Tracker` (a capture overlay may add some) are chosen from the draft by each entry's rule.
      A property the draft does not settle stays unset, because a wrong value misfiles the task.
      A warning that a `--set` was dropped is retried with `f10 task update <id> --set <key>=<value>`.
@@ -888,8 +891,7 @@ Context: `project.md → Tracker`, for the id format and the **Properties** a ne
      Any other subtask missing from the rows is named in the report, for the user to link.
    - **A claimed regression** ("regression of FT-414") is recorded once the task exists: `f10 task regression <new-id> --claimed <id> --text "<the phrase>"`.
      It is the user's word, kept apart from what debug later finds, and a failure is one line in the report.
-4. **Report** per `conventions/report.md`, with `task`, `title` and `url` rows, or `f10 task report --children <parent>` for a split.
-   In the same call, run `f10-state.sh set capture done` and `f10-state.sh task <id> <url>`, the parent's for a split.
+4. **Report** per `conventions/report.md` with `f10 task report <id>`, or `f10 task report --children <parent>` for a split.
 
 Keep PII out of anything logged: ids, not names or emails.
 
@@ -914,6 +916,8 @@ The task goes through the create adapter `project.md → Tracker` declares: a sk
   The host's issues take `{id}: {title}` by default, so the key need not be declared.
   A failed retitle is reported, and the task is never created again.
 - **Properties** are set by the adapter's own means.
+- **Labels and status** the adapter sets too: the kind's labels and `tracker.create`'s, as `f10 config` shows them.
+- **Record the task**, which f10 cannot see: `f10-state.sh task <id> <url>` (the parent's for a split), then `f10-state.sh set capture done`.
 - **A split** links each subtask through the tracker's native parent link, or the **parent** adapter the project declares.
   A tracker with no parent link gets a checklist in the parent's body, one item per subtask title, edited in once the subtasks exist.
 

@@ -58,6 +58,10 @@ func (s *taskService) CreateTask(
 	}
 
 	p := hostops.Props{Status: m.GetStatus(), Priority: m.GetPriority(), Labels: m.GetLabels()}
+	if err := taskwrite.ApplyKind(t.Effective, &p, m.GetKind(), true); err != nil {
+		return nil, invalid(err.Error())
+	}
+
 	for _, k := range slices.Sorted(maps.Keys(m.GetProperties())) {
 		p.Set = append(p.Set, k+"="+m.GetProperties()[k])
 	}

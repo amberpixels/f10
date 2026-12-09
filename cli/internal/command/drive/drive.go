@@ -350,6 +350,7 @@ func runPropose(ctx context.Context, cmd *cli.Command, a drivectl.DriveArgs) err
 		DefaultParallel: drive.DefaultParallel(),
 		Joins:           fl.Finishes && !fl.Mixed,
 		Main:            cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot),
+		KindOf:          t.Effective.KindOf,
 	}, a)
 	if err != nil {
 		return err

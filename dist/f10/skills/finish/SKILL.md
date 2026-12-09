@@ -76,9 +76,9 @@ url:   ↗ https://github.com/amberpixels/f10/issues/2
 plan:    /work/app/.f10/plans/GH-2.md
 ```
 
-- The **label**, left-aligned and padded to the widest label in *this* block, **colon included**.
-- **Two spaces**, then one **marker cell**: `↗` for a url, blank otherwise.
-- **One space**, then the **value**.
+Print it with `f10 task report <id>` and a flag per artifact, such as `--plan`, `--branch`, `--commit` or `--pr`.
+It aligns and orders the rows, and `--help` lists every flag.
+A row no flag covers follows in the same shape: the padded label, a `↗` cell for a url, the value.
 
 Nothing parses the block.
 If a value would break the highlighting, print it untagged.
@@ -142,17 +142,19 @@ A stop the steps call for (a `blocked` ask, a failure) still stops the chain.
 
 ## The badge
 
-The badge is the run state: where a run is, per phase (capture, plan, ship), written by these calls:
+The badge is the run state, per phase (capture, plan, ship).
+Hooks open and close phases and record the task.
+A step calls it only for what f10 cannot see, such as a stop, a leaf or a task an adapter read:
 
 ```
-f10-state.sh set <capture|plan|ship> <running|done|failed|partial|prior|blocked> [<leaf>]
+f10-state.sh set <capture|plan|ship> <running|done|failed|partial|prior|skipped|blocked> [<leaf>]
 f10-state.sh task <id> [<url>]
 f10-state.sh note <reason> [<next>]
 f10-state.sh pipeline <step>...
 ```
 
 `bin/` is on the Bash tool's `PATH`, so the bare name is the command.
-Each step's `Badge:` line says what it reports, and a step without one opens no phase.
+Each step's `Badge:` line says what it reports, and a step without one reports nothing.
 Inside a pipeline, `/f10:ship` declares every step with `pipeline` and passes the current one as `<leaf>`.
 
 - `prior`: the work exists from an earlier run, such as a reused plan.

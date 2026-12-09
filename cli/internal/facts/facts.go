@@ -58,6 +58,14 @@ type Effective struct {
 	// TrackerStatusOff is `tracker.status: off`: f10 writes no status at all.
 	TrackerStatusOff bool `json:"trackerStatusOff,omitempty"`
 
+	// TrackerKinds is tracker.kinds: a kind to the labels its new tasks get,
+	// which also read back as that kind. Nil when none is declared.
+	TrackerKinds map[string][]string `json:"trackerKinds,omitempty"`
+	// CreateStatus and CreateLabels are tracker.create: what every task f10
+	// creates carries unless the call names its own status.
+	CreateStatus string   `json:"createStatus,omitempty"`
+	CreateLabels []string `json:"createLabels,omitempty"`
+
 	// TasksDir is a files tracker's task directory, absolute. It is "" for
 	// any other tracker.
 	TasksDir string `json:"tasksDir,omitempty"`

@@ -76,6 +76,7 @@ func runHook(ctx context.Context, cmd *cli.Command) error {
 		Debug:          os.Getenv("F10_STATE_DEBUG") != "",
 		StorageRoot:    func(ctx context.Context, cwd string) string { return layout.Locate(ctx, cwd).StorageRoot.Path() },
 		TaskID:         hookTaskID,
+		TaskURL:        hookTaskURL,
 		StatusText:     HookStatusText,
 		PromptTyped: func(ctx context.Context, cwd, prompt string) (string, func()) {
 			closed := asknotify.PaneAnswered(ctx, cwd, prompt)
@@ -161,6 +162,22 @@ func hookTaskID(ctx context.Context, cwd, url string) string {
 	}
 
 	return r.ID
+}
+
+// hookTaskURL is the url f10 remembered for id when it created or read the
+// task, so the badge names it without a tracker call.
+func hookTaskURL(ctx context.Context, cwd, id string) string {
+	t, err := target.At(ctx, cwd, true, "hook")
+	if err != nil {
+		return ""
+	}
+
+	r, err := t.Reference(ctx, id)
+	if err != nil {
+		return ""
+	}
+
+	return ledger.LookupRefs(ctx, t.RefProject(ctx), []string{r.ID})[r.ID].URL
 }
 
 // HookStatusText is what `f10 status [token]` prints for the session in the

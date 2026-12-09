@@ -62,6 +62,9 @@ type Env struct {
 	// TaskID is the tracker task id a created issue's url names, in the
 	// project's id format; empty when it cannot tell.
 	TaskID func(ctx context.Context, cwd, url string) string
+	// TaskURL is the url f10 recorded for a task id when it created or read
+	// the task. It is empty when f10 has none.
+	TaskURL func(ctx context.Context, cwd, id string) string
 	// PromptTyped is told of every prompt submitted, with the session's
 	// cwd: one typed in an asking agent's pane answers its ask. Its text
 	// reaches the model as context on that prompt. A non-nil release frees

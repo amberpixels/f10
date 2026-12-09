@@ -13,5 +13,7 @@ The task goes through the create adapter `project.md → Tracker` declares: a sk
   The host's issues take `{id}: {title}` by default, so the key need not be declared.
   A failed retitle is reported, and the task is never created again.
 - **Properties** are set by the adapter's own means.
+- **Labels and status** the adapter sets too: the kind's labels and `tracker.create`'s, as `f10 config` shows them.
+- **Record the task**, which f10 cannot see: `f10-state.sh task <id> <url>` (the parent's for a split), then `f10-state.sh set capture done`.
 - **A split** links each subtask through the tracker's native parent link, or the **parent** adapter the project declares.
   A tracker with no parent link gets a checklist in the parent's body, one item per subtask title, edited in once the subtasks exist.

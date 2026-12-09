@@ -7,7 +7,7 @@ Everything here exists only with `traces: on` in `project.md`'s frontmatter (`do
 ## Trailers on a commit
 
 Every commit a step makes ends in git trailers, one `Key: value` per line, as the message's last paragraph.
-`f10 trace trailers` prints them; a step appends its output as the last `-m` of its `git commit` and never writes the lines by hand.
+`f10 commit` appends them as the message's last paragraph, so a step never writes the lines by hand. `f10 trace trailers` prints the same lines for a commit made another way.
 
 | trailer | value | on |
 |---|---|---|

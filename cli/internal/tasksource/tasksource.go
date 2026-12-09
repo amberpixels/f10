@@ -424,7 +424,7 @@ type HostSource struct {
 
 //nolint:lostfield // a lookup by id, not a conversion
 func (s HostSource) Read(ctx context.Context, r ref.Ref) (string, ledger.TaskRef, error) {
-	doc, iss, err := s.h.IssueDoc(ctx, r.ID, r.Number, s.t.Effective.StaleAfter)
+	doc, iss, err := s.h.IssueDoc(ctx, r.ID, r.Number, s.t.Effective.StaleAfter, s.t.Effective.KindOf)
 	if err != nil {
 		return "", ledger.TaskRef{}, err
 	}

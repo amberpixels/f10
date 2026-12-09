@@ -102,7 +102,7 @@ f10 task read [id]       # the task as markdown; a bundle (id+id) reads every me
 f10 task current         # the id a bare skill call stands for: the branch's task, else this session's (exit 1: none)
 f10 task ref <id>... [--md] [--fresh]   # `<id> (<title>)` per task, a markdown link with --md, `[closed]` after a closed one; from what f10 already read
 f10 refs check|link <file>   # name, or link in place, the first mention of each task id left bare in a markdown or HTML file
-f10 task report <id>... [--children]  # a report's facts block: one task's rows, else a row per task, a parent's subtasks under it
+f10 task report <id>... [--children] [--plan p] [--branch] [--commit sha]... [--pr url] [--handoff p] [--checks s] ...   # a report's facts block: one task's rows, else a row per task, a parent's subtasks under it; then a row per artifact flag, in the report's order, paths made absolute, empty flags dropped
 f10 task stale [id] [--created YYYY-MM-DD]   # the stale step's check: fresh, judged <verdict file>, needs judge or undated
 f10 task regression [id] --repro R --confidence C [--commit SHA --lines PATH:A-B ...]   # record a bug task's origin task and how review let it through
 f10 task regression [id] --claimed ORIGIN [--text PHRASE]   # record the origin a task's own text names
@@ -110,9 +110,9 @@ f10 task open [id]       # in the browser, no id the task list (--link writes th
                          # on a files tracker every task verb answers from the markdown files, and open opens the file (project-setup.md, Local file tracker)
 f10 task search <query>  # rows, not a picker
 f10 task children [id] [--json | --plain] [--open]   # the task's open subtasks, in After: order
-f10 task create [--status s] [--priority p] [--label l]... [--parent id] [--set k=v]... < task.md   # through the driver, else as a host issue; prints the new id; the body's first bare mention of each task id is linked
+f10 task create [--kind k] [--status s] [--priority p] [--label l]... [--parent id] [--set k=v]... < task.md   # through the driver, else as a host issue, with the kind's labels and tracker.create's status and labels; prints the new id; the body's first bare mention of each task id is linked
 f10 task comment [id] [--closed] < comment.md   # a comment on the task; prints its url when the tracker gives one; a closed task needs --closed; the first bare mention of each task id is linked
-f10 task update [id] [--status s] [--priority p] [--label l]... [--assignee a] [--parent id] [--after id | none] [--set k=v]...   # absolute values
+f10 task update [id] [--status s] [--priority p] [--label l]... [--kind k] [--assignee a] [--parent id] [--after id | none] [--set k=v]...   # absolute values
 f10 task retitle [id | --all] [--dry-run]   # write tracker.title onto the host's issue titles
 f10 plan read [id]       # the plan saved for that task; a bundle planned member by member prints each member's plan in order, under a `=== plan <id>: <path> ===` line
 f10 plan open [id]       # in your editor (--link writes the path, a file:// link on a terminal)
@@ -136,6 +136,7 @@ f10 review wait [n] [--budget 10m] [--every 20s]      # poll it to done within a
 f10 review ack [n] [--id <id>]                        # leave the declared handled marker on it, or on the review --id names
 f10 review settle [n] --id <id> --revision <rev>      # leave the declared settled marker, unless it was rewritten
 f10 review round [task-id] [--json]                   # the findings directory, its latest round and the next, or the decline (exit 3)
+f10 commit --step <step> -m <subject> [-m <body>]... [--merge <base>] [--task <id>] [--round n --fixed n --skipped n]   # git commit, or git merge with --merge, ending in the step's trailers; git's output and exit code pass through; nothing commits when the trailers cannot be read
 f10 trace trailers --step <step> [--task <id>] [--round n --fixed n --skipped n]   # the Task:, Step: and Review: lines a step's commit ends in; nothing with traces off
 f10 trace state --step <step> [--round n] [--open n] [--asks n] [--task <id>] [--body-file <file>]   # rewrite the hidden state block in the branch's open PR body, or put it into a drafted body; nothing with traces off
 f10 status [id] [--all] [--json | --plain] | --batches [--all] [--json] | --next [id] [--pr N]   # --next: the closing line of a driven ship f10 finishes, read from the batch records here: the daemon's finish while a running batch holds the task with its row open, else `f10 resume <id>` or `/f10:finish <id>`; --batches: the newest 20 batches, each running, stopped, done or cancelled (--all: every one); else where the run is: a task's in its worktree (bare: the session's task, else the branch's, with that output's --json shape; in the main checkout, a `launched here` tree of what the session started that is still live, nested by `After:` as a parent's children are, task rows under --json), else this session's, every live one, or a row per child of a parent
@@ -2374,6 +2375,7 @@ Exit 3 means the tracker has no parent link: a driver that declines the verb on 
 It reads the task as markdown on stdin, `# <title>` on the first line, and prints the new id in the project's id format.
 The body's `After: <id>` line reaches the driver as a link to the base task, `After: [<id>: <title>](<url>)`, titled as `f10 task ref` would; a base it cannot title stays bare.
 The flags `--status`, `--priority`, `--label`, `--parent` and `--set key=value` go to the driver.
+`--kind` adds the kind's labels, and the project's `tracker.create` adds its status and labels ([Kinds and new tasks](project-setup.md#kinds-and-new-tasks)).
 The body's `After:` line goes as `--after`.
 `--priority` is one of `urgent`, `high`, `medium` or `low`.
 `--label` is repeatable, and so is `--set`, which sets a property the driver knows.

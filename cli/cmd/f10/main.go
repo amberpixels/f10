@@ -147,6 +147,7 @@ func buildApp() *cli.Command {
 			refscmd.Command(),
 			reviewcmd.Command(),
 			tracecmd.Command(),
+			tracecmd.CommitCommand(),
 			statuscmd.Command(),
 			standupcmd.Command(),
 			boardcmd.Command(),
