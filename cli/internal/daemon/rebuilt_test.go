@@ -7,6 +7,7 @@ import (
 	stdlog "log"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -113,5 +114,16 @@ func TestARebuildReadsAsOne(t *testing.T) {
 	r := Refresh{Version: "0.1.0", Batches: 2, Rebuilt: true}
 	if got, want := r.String(), "refresh pending: 0.1.0 (rebuilt), after 2 batches"; got != want {
 		t.Errorf("String = %q, want %q", got, want)
+	}
+}
+
+// A start refused while a rebuild waits names the rebuild, not a release the
+// user already runs.
+func TestARefusedStartNamesTheRebuild(t *testing.T) {
+	t.Parallel()
+
+	err := &RefreshPendingError{Refresh{Version: "0.1.0", Batches: 1, Rebuilt: true}}
+	if got := err.Error(); !strings.Contains(got, "binary was rebuilt") || strings.Contains(got, "0.1.0 is installed") {
+		t.Errorf("refusal = %q", got)
 	}
 }

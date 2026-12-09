@@ -160,9 +160,14 @@ type RefreshPendingError struct{ Refresh }
 func (e *RefreshPendingError) ExitCode() int { return ExitRefreshPending }
 
 func (e *RefreshPendingError) Error() string {
-	return fmt.Sprintf("f10 %s is installed and the "+edition.CLI()+" daemon finishes %d %s first: "+
-		"rerun with --after-refresh to start this in %s once they end",
-		e.Version, e.Batches, plural(e.Batches, "batch", "batches"), e.Version)
+	installed := "f10 " + e.Version + " is installed"
+	if e.Rebuilt {
+		installed = "the " + edition.CLI() + " binary was rebuilt"
+	}
+
+	return fmt.Sprintf("%s and the "+edition.CLI()+" daemon finishes %d %s first: "+
+		"rerun with --after-refresh to start this on the new daemon once they end",
+		installed, e.Batches, plural(e.Batches, "batch", "batches"))
 }
 
 // A VersionLockedError is a client older than the daemon, outside any batch:
