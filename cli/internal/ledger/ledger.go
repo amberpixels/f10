@@ -99,9 +99,9 @@ var migrations embed.FS
 // Path is the database file of ctx's edition.
 func Path(ctx context.Context) string { return PathOf(edition.From(ctx)) }
 
-// PathOf is e's database file: F10_LEDGER for every edition, else
-// <edition>.db in the user's f10 dir (~/.f10, or F10_USER_DIR), so f10's
-// stays f10.db.
+// PathOf is e's database file, <edition>.db in the user's f10 dir, so f10's
+// stays f10.db. The dir is ~/.f10, or F10_USER_DIR. F10_LEDGER overrides
+// the file for every edition.
 func PathOf(e edition.Edition) string {
 	if p := os.Getenv(PathEnv); p != "" {
 		return p
@@ -341,8 +341,8 @@ func RecordAs(e edition.Edition, events ...Event) {
 }
 
 // Sync replays the spool of ctx's edition's database into it. A reader
-// calls it first, so what writers spooled is read back; with nothing spooled
-// it costs a stat.
+// calls it first, so what writers spooled is read back. With nothing
+// spooled it costs a stat.
 func Sync(ctx context.Context) error { return SyncAt(ctx, Path(ctx)) }
 
 // SyncAt is Sync for the database at path.

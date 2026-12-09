@@ -10,9 +10,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
-// A pass watches every edition's sessions: a run in acme's dir that names no
-// edition is acme's, and its background marks are read from the dir it was
-// read from, whatever edition its file names.
+// A pass watches every edition's sessions. A run in acme's dir that names no
+// edition is acme's. Its background marks are read from the dir it came
+// from, whatever edition its file names.
 func TestWatchReadsEveryEditionsRuns(t *testing.T) {
 	f10Dir, acmeDir := t.TempDir(), t.TempDir()
 	acme := edition.Of("acme")

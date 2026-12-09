@@ -99,7 +99,7 @@ type driveConfig struct {
 	// InboxDir is the inbox an ask goes to and answers come from; "" keeps none
 	InboxDir string
 	// Dirs names an edition's state dir and inbox. Once the record is read,
-	// they replace StateDir and InboxDir with the batch's; nil keeps both
+	// the batch's replace StateDir and InboxDir. Nil keeps both
 	Dirs func(e edition.Edition) (stateDir, inboxDir string)
 	// DaemonRun is a drive a daemon runs that restarts it: an answer that
 	// came after it stopped looking ends it ExitResume for that restart

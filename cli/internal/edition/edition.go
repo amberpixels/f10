@@ -72,9 +72,9 @@ func (e Edition) Skill(skill string) string { return e.SkillPrefix() + skill }
 // SkillPrefix is what a typed skill starts with: `/f10:`.
 func (e Edition) SkillPrefix() string { return "/" + e.Prefix() }
 
-// StateHome is the edition's per-user dir under Claude Code's, home/.claude/<name>:
-// its run state, inbox, binary cache and status-line link, which two editions
-// on one machine never share.
+// StateHome is the edition's per-user dir, home/.claude/<name>. It holds the
+// run state, the inbox, the binary cache and the status-line link, which two
+// editions on one machine never share.
 func (e Edition) StateHome(home string) string { return filepath.Join(home, ".claude", e.Name()) }
 
 // IsDefault is true for the f10 edition.

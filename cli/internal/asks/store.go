@@ -84,7 +84,7 @@ func DirOf(e edition.Edition) string {
 }
 
 // editionOf is the edition whose inbox dir is, so its events go to that
-// edition's ledger; an overridden or unknown dir is the process's.
+// edition's ledger. An overridden or unknown dir is the process's.
 func editionOf(dir string) edition.Edition {
 	if e, err := edition.Parse(filepath.Base(filepath.Dir(dir))); err == nil && DirOf(e) == dir {
 		return e

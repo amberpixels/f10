@@ -28,9 +28,9 @@ const gatedWait = 10 * time.Minute
 // it over: its replayer died mid-way.
 const staleClaim = time.Minute
 
-// spoolPath is the spool beside dbPath, named for it: f10.db keeps
-// ledger.spool, and another database spools to <file>.spool, as in
-// acme.db.spool, which no edition's name can turn into ledger.spool, so two
+// spoolPath is the spool beside dbPath, named for it. f10.db keeps
+// ledger.spool. Another database spools to <file>.spool, as acme.db spools
+// to acme.db.spool. No edition's name can make that ledger.spool, so two
 // editions' ledgers in one dir never replay each other's rows.
 func spoolPath(dbPath string) string {
 	if filepath.Base(dbPath) == defaultDB {

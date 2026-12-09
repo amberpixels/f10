@@ -71,7 +71,7 @@ Per-user state is named for the edition, so two editions on one machine never re
 These stay shared by every edition:
 
 - the repo's `.f10/` and every out-of-tree storage root under `~/.f10/<project>/`, because they are the project's files
-- the daemon's run dir, with its socket, pid file, locks and logs, because there is one daemon per machine
+- the daemon's run dir with its socket, pid file, locks and logs, because there is one daemon per machine
 - your own files in `~/.f10`, such as `inbox.md` and `atlas.md`
 
 `F10_STATE_DIR`, `F10_INBOX_DIR`, `F10_LEDGER` and `F10_BIN_DIR` still override these paths, for every edition at once.

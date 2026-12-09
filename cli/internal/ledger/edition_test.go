@@ -30,7 +30,7 @@ func TestPathOfNamesTheEdition(t *testing.T) {
 }
 
 // f10.db keeps the spool it had before editions, so a pending one still
-// replays; another database spools beside it under its own name.
+// replays. Another database spools beside it under its own name.
 func TestSpoolIsNamedForItsDatabase(t *testing.T) {
 	t.Parallel()
 

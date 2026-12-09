@@ -80,7 +80,7 @@ type WatchInput struct {
 	Mode       string // watch: report or finish
 	Jan        finish.JanitorInput
 	Agents     agentctl.Backend // nil when this process cannot reach one
-	StateDir   string           // the one state dir StateDirs leaves empty, the default edition's
+	StateDir   string           // the default edition's dir, read when StateDirs is empty
 	// StateDirs is every edition's state dir, since the tasks a pass watches
 	// may be any edition's sessions
 	StateDirs []state.EditionDir

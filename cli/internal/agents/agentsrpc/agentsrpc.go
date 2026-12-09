@@ -27,7 +27,7 @@ import (
 // to a drive, which the agents core knows nothing about, and the inbox.
 type Options struct {
 	Deliverer agents.Deliverer
-	InboxDir  func(ctx context.Context) string // the inbox of the call's edition; asks.Dir when nil
+	InboxDir  func(ctx context.Context) string // the inbox of the call's edition, asks.Dir when nil
 	Now       func() time.Time
 	// Session runs ctx's commands in a local caller's env, its agent calls in
 	// the session that env names; nil leaves ctx as it is

@@ -116,8 +116,9 @@ type EditionDir struct {
 }
 
 // Dirs is the state dir of every edition on the machine, for the daemon,
-// which watches sessions of each: every ~/.claude/<name>/state whose name is
-// an edition's, the default's always. F10_STATE_DIR is the one dir of all.
+// which watches the sessions of each. It lists the default's always, and
+// every ~/.claude/<name>/state whose name is an edition's. F10_STATE_DIR is
+// the one dir of all.
 func Dirs() []EditionDir {
 	if d := os.Getenv(dirEnv); d != "" {
 		return []EditionDir{{Dir: d, Edition: edition.Default}}
