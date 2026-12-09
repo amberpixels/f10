@@ -27,6 +27,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/skilldiff"
 	"github.com/amberpixels/f10/cli/internal/ui"
+	"github.com/amberpixels/f10/cli/internal/workbook"
 )
 
 // skillsRun is the run folder's name: before/ holds the release's side,
@@ -50,7 +51,11 @@ func skillsCommand() *cli.Command {
 
 func runSkills(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() > 2 {
-		return ui.Exit(ui.ExitUsage, "lab skills: takes at most a release tag and a plugin dir")
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass a release tag, then optionally a plugin dir",
+			"lab skills: takes at most a release tag and a plugin dir",
+		)
 	}
 
 	cwd, err := os.Getwd()
@@ -81,7 +86,7 @@ func runSkills(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	c := collector{run: runIn, cwd: lay.CheckoutRoot, tmp: tmp}
+	c := collector{run: runIn, cwd: lay.CheckoutRoot, tmp: tmp, anchors: workbookAnchors()}
 
 	rows, err := c.collect(
 		ctx,
@@ -131,8 +136,12 @@ func releaseTree(ctx context.Context, lay *layout.Layout, tag, tmp string) (stri
 
 	if tag == "" {
 		if installTag == "" {
-			return "", "", fmt.Errorf("name a release tag: the installed version is unknown (%s)",
-				cmp.Or(why, install+" records no version"))
+			return "", "", ui.Refuse(
+				ui.ExitUsage,
+				"pass a release tag, such as f10--v0.77.0",
+				"the installed version is unknown (%s)",
+				cmp.Or(why, install+" records no version"),
+			)
 		}
 
 		tag = installTag
@@ -216,6 +225,9 @@ type collector struct {
 	run runner
 	cwd string
 	tmp string
+	// anchors are the prose the workbook's procedures produce, marked on
+	// the built side
+	anchors []skilldiff.Anchor
 }
 
 // parallel bounds the preambles in flight, because each runs the project
@@ -263,7 +275,7 @@ func (c collector) collect(ctx context.Context, s sides) ([]skilldiff.Row, error
 				rows[i].Errors = append(rows[i].Errors, flowErr)
 			}
 
-			errs[i] = c.write(skill, old, built)
+			errs[i] = errors.Join(c.write(skill, old, built), c.writeCovered(skill, built, &rows[i]))
 		})
 	}
 
@@ -469,6 +481,36 @@ func (c collector) write(key string, old, built skilldiff.Sections) error {
 	}
 
 	return nil
+}
+
+// writeCovered puts the passages the workbook produces beside the built
+// side's sections, and counts their words on the row.
+func (c collector) writeCovered(skill string, built skilldiff.Sections, row *skilldiff.Row) error {
+	ps := skilldiff.Covered(skill, built, c.anchors)
+	if len(ps) == 0 {
+		return nil
+	}
+
+	row.Workbook = skilldiff.CoveredWords(ps)
+	p := filepath.Join(c.tmp, skillsRun, lab.AfterDir, filepath.FromSlash(skill), skilldiff.CoveredFile)
+
+	if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+		return err
+	}
+
+	return os.WriteFile(p, []byte(skilldiff.RenderCovered(skill, ps, row.Workbook, row.NewWords)), 0o600)
+}
+
+// workbookAnchors is every anchor of every procedure, each with the
+// procedures that produce it.
+func workbookAnchors() []skilldiff.Anchor {
+	var out []skilldiff.Anchor
+
+	for a, by := range workbook.AllAnchors() {
+		out = append(out, skilldiff.Anchor{File: a.File, Quote: a.Quote, By: by})
+	}
+
+	return out
 }
 
 // report writes the rows as the run's summary and its input, so the page

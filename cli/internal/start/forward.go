@@ -75,7 +75,7 @@ func Forward(ctx context.Context, in ForwardInput) (Forwarded, error) {
 	}
 
 	if reason := hereReason(in, name, path); reason != "" {
-		return Forwarded{}, ui.Exit(ui.ExitDeclined, "%s", reason)
+		return Forwarded{}, ui.Refuse(ui.ExitDeclined, "run the command in this session instead", "%s", reason)
 	}
 
 	if err := agents.RequireAgents(); err != nil {

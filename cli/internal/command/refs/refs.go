@@ -128,7 +128,7 @@ func runLink(ctx context.Context, cmd *cli.Command) error {
 
 func open(ctx context.Context, cmd *cli.Command) (string, string, reflink.Scan, *target.Target, error) {
 	if cmd.Args().Len() != 1 {
-		return "", "", nil, nil, ui.Exit(ui.ExitUsage, "refs %s takes one <file>", cmd.Name)
+		return "", "", nil, nil, ui.Refuse(ui.ExitUsage, "pass one file", "refs %s takes one <file>", cmd.Name)
 	}
 
 	path := filepath.Clean(cmd.Args().First())

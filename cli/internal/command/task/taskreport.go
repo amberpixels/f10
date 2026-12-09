@@ -28,7 +28,7 @@ import (
 func runTaskReport(ctx context.Context, cmd *cli.Command) error {
 	tokens := cmd.Args().Slice()
 	if len(tokens) == 0 {
-		return errors.New("report needs a task id")
+		return ui.Refuse(ui.ExitUsage, "pass one or more task ids, or --children <parent>", "report needs a task id")
 	}
 
 	t, err := target.For(ctx, cmd)

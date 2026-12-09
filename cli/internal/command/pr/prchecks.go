@@ -47,8 +47,13 @@ func runPRChecks(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if record != "" && record != branchmeta.TriedFix && record != branchmeta.TriedLeft {
-		return fmt.Errorf("--record takes %s or %s; a rerun records itself through --rerun",
-			branchmeta.TriedFix, branchmeta.TriedLeft)
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass --record fix or --record left; a rerun is --rerun",
+			"--record takes %s or %s",
+			branchmeta.TriedFix,
+			branchmeta.TriedLeft,
+		)
 	}
 
 	t, err := target.For(ctx, cmd)

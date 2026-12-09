@@ -245,13 +245,14 @@ func runTaskRetitle(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if !t.HostIssues() {
-		return ui.Exit(ui.ExitDeclined, "retitle writes the host's issue titles, and a %s tracker is not the host's; "+
-			"nothing was written", t.Effective.TrackerKind)
+		return ui.Refuse(ui.ExitDeclined, "set the title through the tracker's own adapter",
+			"retitle writes the host's issue titles, and a %s tracker is not the host's; nothing was written",
+			t.Effective.TrackerKind)
 	}
 
 	all := cmd.Bool("all")
 	if all && cmd.Args().Present() {
-		return errors.New("retitle takes a task id or --all, not both")
+		return ui.Refuse(ui.ExitUsage, "pass a task id, or --all alone", "retitle takes a task id or --all, not both")
 	}
 
 	h, err := hostops.HostOf(t)

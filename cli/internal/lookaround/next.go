@@ -2,38 +2,26 @@ package lookaround
 
 import (
 	"cmp"
-	"fmt"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 )
 
-// The commands a row's next action names, each a CLI or a skill command
-// under the edition. One table, so every renderer and the board skill print
-// the same words.
+// The commands a row's next action names come from the one table every
+// renderer, the board skill and a command's own next line share.
 var (
-	cmdFinish  = cliCommand("finish %s")
-	cmdStart   = cliCommand("start %s")
-	cmdStatus  = skillCommand("status %s")
-	cmdShip    = skillCommand("ship %s")
-	cmdReview  = skillCommand("review %s")
-	cmdResolve = skillCommand("resolve %s")
-	cmdPlan    = skillCommand("plan %s")
-	cmdCI      = skillCommand("resolve %s ci")
+	cmdFinish  = nextaction.Finish
+	cmdStart   = nextaction.Start
+	cmdStatus  = nextaction.Status
+	cmdShip    = nextaction.Ship
+	cmdReview  = nextaction.Review
+	cmdResolve = nextaction.Resolve
+	cmdPlan    = nextaction.Plan
+	cmdCI      = nextaction.CI
 )
-
-// A nextCommand is a format with one %s for the task id, under an edition.
-type nextCommand func(edition.Edition) string
-
-func cliCommand(format string) nextCommand {
-	return func(e edition.Edition) string { return e.CLI() + " " + format }
-}
-
-func skillCommand(format string) nextCommand {
-	return func(e edition.Edition) string { return "/" + e.Prefix() + format }
-}
 
 func (r *row) next(ed edition.Edition) {
 	id := ""
@@ -41,12 +29,12 @@ func (r *row) next(ed edition.Edition) {
 		id = r.Key
 	}
 
-	command := func(c nextCommand) Next {
+	command := func(c nextaction.Command) Next {
 		if id == "" {
 			return Next{}
 		}
 
-		return Next{Command: fmt.Sprintf(c(ed), id)}
+		return Next{Command: c.For(ed, id)}
 	}
 
 	text := func(s string) Next { return Next{Text: s} }

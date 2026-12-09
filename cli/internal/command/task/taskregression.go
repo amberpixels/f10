@@ -2,7 +2,6 @@ package task
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -17,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/regression"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 func regressionCommand() *cli.Command {
@@ -140,7 +140,11 @@ func regressionInput(cmd *cli.Command) (regression.Input, error) {
 	}
 
 	if in.Commit != "" && len(in.Lines) == 0 {
-		return in, errors.New("--commit needs --lines: the faulty lines it introduced")
+		return in, ui.Refuse(
+			ui.ExitUsage,
+			"pass --lines path:start-end with --commit",
+			"--commit needs --lines: the faulty lines it introduced",
+		)
 	}
 
 	return in, nil

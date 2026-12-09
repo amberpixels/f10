@@ -170,11 +170,13 @@ f10 lore validate [<change>]        # lint entries against the schema
 
 ### Workbook
 
-The procedure a run follows: which steps a flow runs, the profile each step runs on, and what a skill loads before its first turn ([skills and steps](skills-and-steps.md)).
+The procedure a run follows: the commands each skill and step runs, and which steps a flow runs.
+It also covers the profile each step runs on, and what a skill loads before its first turn ([skills and steps](skills-and-steps.md)).
 
 ```bash
 f10 agents [<step>...] [--kind KIND] [--agent PROFILE] [--pace NAME] [--json]   # the merged agents map with each value's origin, or each step's resolved agent profile and what runs on it; the run's pace lays its effort dials on top
 f10 flow [<name>] [--pace NAME] [--json]   # the declared flows under the run's pace and the project's ceiling, each with what selects it; with a name, that flow an entry per line with its dials and a labelled entry as written (`pr[pr-polish]`), an optional CI review (`ci?`) settled with the reason, the list /f10:ship runs; a dial the ceiling capped names the ceiling and what the pace had
+f10 workbook [<skill> | <step> | step:<name>] [--task <id>] [--kind <kind>] [--driven] [--flow <name>] [--pace <name>] [--json]   # the procedure for a skill or a step: the commands to run, with their flags, in order, filled in from this repo's facts; no name lists the names (## Workbook)
 ```
 
 ### Workshop
@@ -185,7 +187,7 @@ Building and checking f10 itself: editions, the lab, and the evals, which run fr
 f10 edition build [--name NAME] [--skills LIST] [--commands LIST] [--source DIR] [--out DIR]   # render the plugin source into a plugin directory for an edition; fails on a skill over its size cap (editions.md)
 f10 lab <run or set folder> [--port N] [--link]   # browse an eval run's files and diffs in the browser, on localhost until Ctrl+C
 f10 lab <task-id | PR> [--port N] [--link]   # browse a task's or a PR's change the same way: the branch's work since its fork point from the base `pr base` names, read from the task's worktree when one is checked out (uncommitted work included), else at the branch's head, else at the PR's head; the transcript comes from the Claude Code session logs of that worktree, and a run with none says why; reads git and the logs, writes nothing; an existing folder of that name still opens as a folder
-f10 lab skills [<release tag>] [<plugin dir>] [--print] [--port N] [--link]   # each built skill against what a release loaded at run time, split by source file: the release defaults to the installed one, the plugin dir to dist/f10; --print prints a row per skill with its built word count against the size cap, and exits 1 when the build dropped a file the release loaded or a skill is over its cap (docs/evals.md)
+f10 lab skills [<release tag>] [<plugin dir>] [--print] [--port N] [--link]   # each built skill against what a release loaded at run time, split by source file: the release defaults to the installed one, the plugin dir to dist/f10; --print prints a row per skill with its built word count against the size cap and the words a workbook procedure produces, and exits 1 when the build dropped a file the release loaded or a skill is over its cap; the built side carries a workbook.md of the passages the workbook produces (docs/evals.md)
 ```
 
 ### System
@@ -2148,6 +2150,43 @@ The server listens on `127.0.0.1`, on a free port unless `--port` names one, pri
 `--link` prints the url and opens nothing.
 It answers only requests addressed to `127.0.0.1` or `localhost` on that port, because the API returns file contents and another site could otherwise reach them by pointing its own name at your machine.
 Ctrl+C stops it.
+
+## Workbook
+
+`f10 workbook <name>` prints the mechanical procedure for a skill or a step.
+It says which commands to run, with which flags and in which order, filled in from this repo's facts.
+The facts are the ones `f10 config` reads: the tracker and its adapters, visibility, the storage root, verify, traces and the flows.
+A condition the facts settle is resolved before printing.
+So a GitHub tracker's capture has no exit-3 path, and a public project's PR step names no stealth rule.
+A condition only the run can settle stays on the action as a `when:` line.
+Judgment, such as what makes a good title, plan or finding, stays in the skills.
+
+- A bare name that is both a skill and a step (plan, capture, review, judge) is the skill, and `step:<name>` is the step.
+  With no name, the command lists every name the edition keeps.
+- `--task` fills the task id in, and `--kind` picks a kind's branch: a spike's saves its report.
+  `--driven` turns each question into a driven ask, and `--flow` and `--pace` pick ship's flow.
+- `--json` prints the procedure as data.
+  Each action carries its text, its `when`, its command lines split into parts, and the source sentences it stands in for.
+- A step is part of an edition while any skill the edition keeps includes it.
+
+The procedures are data in `cli/internal/workbook`, never templated prose.
+A test checks every command and flag they name against the command tree, and every script against `bin/`.
+So a renamed command fails the build instead of leaving a stale procedure.
+Each action marks the sentences of `steps/`, `conventions/`, `modes/` or a skill that it replaces, by a quote that occurs once in its file.
+A test resolves every quote, so editing the prose under one fails too.
+`f10 lab skills` shows the marked passages per skill.
+
+### Next lines and refusals
+
+A command whose success has a natural next action ends with a `next:` line on stderr.
+It is never on stdout and never under `--json`, because stdout carries the value a caller reads.
+`task create` names `/f10:plan <id>` and `pr create` names `/f10:review <id>`.
+Inside a run the flow decides what comes next.
+So the line is left out while this session's plan or ship phase is running or blocked, or while a batch holds the task.
+The board, the driven report's closing line and the daemon's halt lines take their commands from the same table (`cli/internal/nextaction`).
+
+A refusal is an exit 2 (the arguments) or 3 (not here), and it ends with a `fix:` line naming what to run or pass instead.
+A flag or argument the parser rejects is refused the same way, its fix the command's `--help`.
 
 ## History
 

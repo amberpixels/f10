@@ -3,6 +3,7 @@ package start
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/daemon"
@@ -69,14 +70,18 @@ func (c mergedCheck) refuse(ctx context.Context, tokens []string) error {
 
 		lead := r.Head()
 		if url := c.ownMerged(ctx, lead); url != "" {
-			return ui.Exit(
+			return ui.Refuse(
 				ui.ExitDeclined,
-				"%s's PR %s already merged: run "+edition.From(ctx).CLI()+" finish %s to close the task, "+
-					"or "+edition.From(ctx).CLI()+" start %s-2 to open a follow-up PR on a new branch",
+				fmt.Sprintf(
+					"run %s finish %s to close the task, or %s start %s-2 to open a follow-up PR on a new branch",
+					edition.From(ctx).CLI(),
+					lead.ID,
+					edition.From(ctx).CLI(),
+					lead.ID,
+				),
+				"%s's PR %s already merged",
 				lead.ID,
 				url,
-				lead.ID,
-				lead.ID,
 			)
 		}
 	}

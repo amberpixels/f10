@@ -42,6 +42,7 @@ var groupOf = map[string]string{
 	"audit":   command.Workflow,
 
 	// each prints part of the procedure a run follows
+	"workbook": command.Workbook,
 	"flow":     command.Workbook,
 	"agents":   command.Workbook,
 	"preamble": command.Workbook,

@@ -206,8 +206,12 @@ func loreFor(ctx context.Context, cmd *cli.Command) (*loreEnv, error) {
 func runLoreAdd(ctx context.Context, cmd *cli.Command) error {
 	kind := lore.Kind(cmd.Args().First())
 	if !slices.Contains(lore.Kinds, kind) || cmd.Args().Len() != 1 {
-		return fmt.Errorf("lore add takes one kind: intent, decision, finding, verdict or lesson (got %q)",
-			strings.Join(cmd.Args().Slice(), " "))
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass one of intent, decision, finding, verdict or lesson",
+			"lore add takes one kind (got %q)",
+			strings.Join(cmd.Args().Slice(), " "),
+		)
 	}
 
 	l, err := loreFor(ctx, cmd)
@@ -298,7 +302,7 @@ func loreBody(cmd *cli.Command) (string, error) {
 	}
 
 	if ui.StdinTerminal() {
-		return "", errors.New("an entry needs a body: -m TEXT, -F FILE, or stdin")
+		return "", ui.Refuse(ui.ExitUsage, "pass -m TEXT, -F FILE, or the body on stdin", "an entry needs a body")
 	}
 
 	data, err := io.ReadAll(os.Stdin)
@@ -396,7 +400,11 @@ func runLoreShow(ctx context.Context, cmd *cli.Command) error {
 // review round does, so the follow-up's first entry lands in its own change.
 func runLoreChange(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() > 1 {
-		return errors.New("lore change takes at most one task id")
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass one task id, or none for the branch's",
+			"lore change takes at most one task id",
+		)
 	}
 
 	t, err := target.For(ctx, cmd)
@@ -429,7 +437,12 @@ func runLoreWhy(ctx context.Context, cmd *cli.Command) error {
 
 	// a revision starting with a dash would reach git blame as an option
 	if !ok || convErr != nil || line < 1 || (hasRev && (rev == "" || strings.HasPrefix(rev, "-"))) {
-		return fmt.Errorf("lore why takes path:line[@rev] (got %q)", arg)
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass path:line, such as cli/main.go:42",
+			"lore why takes path:line[@rev] (got %q)",
+			arg,
+		)
 	}
 
 	l, err := loreFor(ctx, cmd)
@@ -498,7 +511,7 @@ func runLoreLessons(ctx context.Context, cmd *cli.Command) error {
 
 func runLoreFindings(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() == 0 {
-		return errors.New("lore findings takes one or more paths")
+		return ui.Refuse(ui.ExitUsage, "pass the files to look up", "lore findings takes one or more paths")
 	}
 
 	l, err := loreFor(ctx, cmd)
@@ -560,7 +573,11 @@ func runLoreCheck(ctx context.Context, cmd *cli.Command) error {
 
 func runLoreValidate(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() > 1 {
-		return errors.New("lore validate takes at most one change")
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass one change, or none for every change",
+			"lore validate takes at most one change",
+		)
 	}
 
 	l, err := loreFor(ctx, cmd)

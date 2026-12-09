@@ -2,7 +2,6 @@ package start
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -13,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/apiclient"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // StopCommand is the stop verb: it stops a batch from prompting further and
@@ -29,7 +29,11 @@ func StopCommand() *cli.Command {
 
 func runStop(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() != 1 {
-		return errors.New("stop takes one task id, any task of the batch: " + edition.CLI() + " stop GH-12")
+		return ui.Refuse(
+			ui.ExitUsage,
+			edition.CLI()+" stop <task-id>, with any task of the batch",
+			"stop takes one task id",
+		)
 	}
 
 	c, err := apiclient.Dial(ctx)

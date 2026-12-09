@@ -81,7 +81,11 @@ func runStatus(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if token != "" && all {
-		return errors.New("status takes a task id or --all, not both: the id already picks a checkout")
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass a task id, or --all alone",
+			"status takes a task id or --all, not both: the id already picks a checkout",
+		)
 	}
 
 	c, err := apiclient.Dial(ctx)

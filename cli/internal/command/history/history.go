@@ -43,12 +43,12 @@ func Command() *cli.Command {
 
 func runHistory(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() == 0 {
-		return ui.Exit(ui.ExitUsage, "history: name at least one <path>")
+		return ui.Refuse(ui.ExitUsage, "pass the files to look up", "history: name at least one <path>")
 	}
 
 	window, err := calendar.Parse(cmd.String("since"), time.Now(), calendar.Offsets, nil)
 	if err != nil {
-		return ui.Exit(ui.ExitUsage, "history: --since: %v", err)
+		return ui.Refuse(ui.ExitUsage, "pass --since as a date or a window such as 30d", "history: --since: %v", err)
 	}
 
 	t, err := target.For(ctx, cmd)
@@ -63,7 +63,7 @@ func runHistory(ctx context.Context, cmd *cli.Command) error {
 
 	paths, err := repoPaths(top, cmd.Args().Slice())
 	if err != nil {
-		return ui.Exit(ui.ExitUsage, "history: %v", err)
+		return ui.Refuse(ui.ExitUsage, "pass paths inside this repository", "history: %v", err)
 	}
 
 	paths = tracked(ctx, top, paths)

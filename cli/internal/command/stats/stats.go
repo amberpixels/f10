@@ -43,7 +43,7 @@ func runStats(ctx context.Context, cmd *cli.Command) error {
 
 	cutoff, err := StatsCutoff(cmd.String("since"), now)
 	if err != nil {
-		return ui.Exit(ui.ExitUsage, "stats: --since: %v", err)
+		return ui.Refuse(ui.ExitUsage, "pass --since as a date or a window such as 30d", "stats: --since: %v", err)
 	}
 
 	t, err := target.For(ctx, cmd)

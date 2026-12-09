@@ -115,19 +115,25 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 
 	script := filepath.Join(dir, storage.DemoScript)
 	if !fsx.Exists(script) {
-		return ui.Exit(ui.ExitUsage, "demo script: no script for %s: %s", memberLabel(r), script)
+		return ui.Refuse(
+			ui.ExitUsage,
+			"write the script to "+script+" first",
+			"demo script: no script for %s: %s",
+			memberLabel(r),
+			script,
+		)
 	}
 
 	host := agents.Agents(t.Dir)
 
 	panes, ok := host.(agentctl.SidePanes)
 	if !ok {
-		return ui.Exit(ui.ExitDeclined, "demo script: %s has no side panes", host.Name())
+		return ui.Refuse(ui.ExitDeclined, "open "+script+" yourself", "demo script: %s has no side panes", host.Name())
 	}
 
 	here := host.Here()
 	if here.Slot == "" {
-		return ui.Exit(ui.ExitDeclined, "demo script: no agent pane here to open beside")
+		return ui.Refuse(ui.ExitDeclined, "open "+script+" yourself", "demo script: no agent pane here to open beside")
 	}
 
 	kept := filepath.Join(dir, storage.DemoPane)
@@ -146,8 +152,14 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 		Env: []string{"F10_DEMO_SCRIPT=" + script},
 	}, demo.Width)
 	if err != nil {
-		return ui.Exit(ui.ExitDeclined, "demo script: %v (needs the %s plugin's %q pane)",
-			err, demo.Plugin, demo.Entrypoint)
+		return ui.Refuse(
+			ui.ExitDeclined,
+			"install that plugin, or open "+script+" yourself",
+			"demo script: %v (needs the %s plugin's %q pane)",
+			err,
+			demo.Plugin,
+			demo.Entrypoint,
+		)
 	}
 
 	if pane != "" {
@@ -167,7 +179,7 @@ const pollEvery = 500 * time.Millisecond
 
 func runDemoShow(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() != 1 {
-		return ui.Exit(ui.ExitUsage, "demo show: name one <script.md>")
+		return ui.Refuse(ui.ExitUsage, "pass one script path", "demo show: name one <script.md>")
 	}
 
 	path, err := filepath.Abs(cmd.Args().First())

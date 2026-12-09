@@ -44,6 +44,13 @@ func Exit(code int, format string, args ...any) cli.ExitCoder {
 	return cli.Exit(prefix+fmt.Sprintf(format, args...), code)
 }
 
+// Refuse turns the arguments or the request down with an ExitUsage or
+// ExitDeclined exit. The message says what is wrong, and a `fix:` line names
+// what to run or pass instead, so the caller never has to guess.
+func Refuse(code int, fix, format string, args ...any) cli.ExitCoder {
+	return cli.Exit(prefix+fmt.Sprintf(format, args...)+"\nfix: "+fix, code)
+}
+
 // Prefixed is msg as every f10 message opens: "f10: <msg>".
 func Prefixed(msg string) string { return prefix + msg }
 

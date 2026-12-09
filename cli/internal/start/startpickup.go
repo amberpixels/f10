@@ -59,8 +59,8 @@ func PickedTask(prefix string, hostIssues bool, pick *hostops.Pickup, pr forge.P
 	}
 
 	if task = pickupTask(prefix, hostIssues, pr); task == "" {
-		return "", ui.Exit(ui.ExitDeclined, "%s names no task in its body, title or branch %s: "+
-			"rerun with --task <ID>", pick.URL, pick.Branch)
+		return "", ui.Refuse(ui.ExitDeclined, "rerun with --task <ID>",
+			"%s names no task in its body, title or branch %s", pick.URL, pick.Branch)
 	}
 
 	return task, nil

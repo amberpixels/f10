@@ -1,0 +1,595 @@
+f10 workbook · skill audit - review what shipped over a window
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the audit procedure.
+   $ f10 workbook step:audit
+2. Stop at the report.
+
+f10 workbook · skill board - what changed today, or where every task stands
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run it in one Bash call, the arguments as given, and print its output.
+   $ f10 board
+2. `flag provided but not defined` or an unknown command means an older binary shadows the plugin's: quote the version, point at doctor.
+   $ f10 doctor
+
+f10 workbook · skill brainstorm - think an idea through before it becomes a task
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the brainstorm procedure.
+   $ f10 workbook step:brainstorm
+2. Stop at the report, and offer the next skill in one line: /f10:capture ABC-1. A chained `&& /f10:...` runs instead of being offered.
+
+f10 workbook · skill capture - turn a description into a tracker task
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the capture procedure.
+   $ f10-state.sh set capture running; f10 workbook step:capture
+2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1. A chained `&& /f10:...` runs instead of being offered.
+
+f10 workbook · skill catchup - bring the branch up to date with its base
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the catchup procedure.
+   $ f10 workbook step:catchup
+2. Stop at the report.
+
+f10 workbook · skill ci - triage a red CI run on the task's PR
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the ci procedure.
+   $ f10 workbook step:ci
+2. Stop at the report.
+
+f10 workbook · skill cleanup - tighten a change before review
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the cleanup procedure.
+   $ f10 workbook step:cleanup
+2. Stop at the report.
+
+f10 workbook · skill debug - a report traced to its cause, then a task and a plan
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the debug procedure.
+   $ f10-state.sh set capture running; f10 workbook step:debug
+2. Run the capture procedure.
+   $ f10 workbook step:capture
+3. Run the fetch procedure.
+   $ f10 workbook fetch
+4. Run the investigate procedure.
+   $ f10 workbook investigate
+5. Run the plan procedure.
+   $ f10 workbook step:plan
+6. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1. A chained `&& /f10:...` runs instead of being offered.
+
+f10 workbook · skill demo - see what a change does before merging it
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the demo procedure.
+   $ f10 workbook step:demo
+2. Stop at the report.
+
+f10 workbook · skill explain - explain a change or a concept to a peer
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the explain procedure.
+   $ f10 workbook step:explain
+2. Stop at the report.
+
+f10 workbook · skill finish - close a task: merge, archive, clean up
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run it in one Bash call, the arguments as given, and print its output.
+   $ f10 finish [<task-id>]
+2. `flag provided but not defined` or an unknown command means an older binary shadows the plugin's: quote the version, point at doctor.
+   $ f10 doctor
+
+f10 workbook · skill handoff - what a change leaves for whoever ships it
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the handoff procedure.
+   $ f10 workbook step:handoff
+2. Stop at the report.
+
+f10 workbook · skill inbox - the questions driven agents wait on, answered
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run it in one Bash call, the arguments as given, and print its output.
+   $ f10 inbox list --json
+2. `flag provided but not defined` or an unknown command means an older binary shadows the plugin's: quote the version, point at doctor.
+   $ f10 doctor
+
+f10 workbook · skill judge - a verdict on an idea, task, plan or PR
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the judge procedure.
+   $ f10 workbook step:judge
+2. Stop at the report.
+
+f10 workbook · skill plan - fetch, investigate and plan a task, then stop
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. With no id given, take the branch's task, and say in one line which task and where from.
+   when: no task id was given
+   $ f10 task current
+2. Read the task.
+   $ f10 workbook fetch
+3. Investigate it (stale first under stale_after, debug for a bug).
+   $ f10 workbook investigate
+4. Write the plan.
+   $ f10 workbook step:plan
+5. Driven: every gap stays on its default and the report lists it.
+6. Stop at the report, and offer the next skill in one line: /f10:ship ABC-1. A chained `&& /f10:...` runs instead of being offered.
+
+f10 workbook · skill read - load a task into the session and stop
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run it in one Bash call, the arguments as given, and print its output.
+   $ f10 task read <arguments>
+2. `flag provided but not defined` or an unknown command means an older binary shadows the plugin's: quote the version, point at doctor.
+   $ f10 doctor
+
+f10 workbook · skill resolve - settle a review's findings
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the resolve procedure.
+   $ f10 workbook step:resolve
+2. Stop at the report.
+
+f10 workbook · skill resume - hand the task in this pane back to the daemon
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run it in one Bash call, the arguments as given, and print its output.
+   $ f10 resume
+2. `flag provided but not defined` or an unknown command means an older binary shadows the plugin's: quote the version, point at doctor.
+   $ f10 doctor
+
+f10 workbook · skill review - a blind local review into a findings file
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the review procedure.
+   $ f10 workbook step:review
+2. Stop at the report, and offer the next skill in one line: /f10:resolve ABC-1. A chained `&& /f10:...` runs instead of being offered.
+
+f10 workbook · skill ship - take a task through the project's flow
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Reuse a saved plan, never asking: /work/app/.f10/plans/ABC-1.md. Missing: run the plan skill's steps first.
+   $ f10 plan read ABC-1
+2. Resolve the flow under the run's pace and run its entries in its order (declared: plan judge implement pr review:local cleanup pr finish). A skipped entry does not run; a trailing finish is the daemon's.
+   $ f10 flow default
+3. Declare the pipeline once, every entry after plan, finish left out; quote an entry with a [label].
+   $ f10-state.sh pipeline <entry>...
+4. Before each entry: its badge, the PR's checks once a pr entry ran (red runs the ci procedure first), and the procedure of the entry's step, the entry cut at its `:` and `[` (review:local runs step:review). A review entry then runs step:resolve.
+   $ f10-state.sh set ship running <entry>; f10 pr checks --brief; f10 workbook step:<step>
+   $ f10 workbook step:resolve
+5. The catchup guard before implement, each pr and a change judge on a clean tree: integrate only for merge, rebase or onto.
+   $ f10 pr catchup --guard <implement|pr|judge>
+6. Lore after the last entry: each decision the hand-off noted, then lessons (read the standing ones first). A failure is one line in the report.
+   $ f10 lore change ABC-1
+   $ f10 lore add decision --change <change> --anchor <path:line[-end][#symbol]> --chosen <option> --rejected 'option: reason' -m <why>
+   $ f10 lore lessons <path>
+   $ f10 lore add lesson --change <change> --anchor <path:line[-end][#symbol]> -m <text>
+7. Report back once the shipment left the machine (not after a flow ending at implement or commit): one comment with the shipment rows and what changed, in a call of its own. Exit 3 is a normal end.
+   $ f10 task comment ABC-1 --closed
+8. Close the phase, then the final report: the shipment rows, a checks row read once, review status, decisions and lessons lines.
+   $ f10-state.sh set ship done; f10 pr checks --brief
+
+f10 workbook · skill standup - a status report since the last standup
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the standup procedure.
+   $ f10 workbook step:standup
+2. Once delivered, mark the period reported.
+   $ f10 standup mark --since <since>
+3. Stop at the report.
+
+f10 workbook · skill start - start tasks, each in its own worktree and agent
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. A description finds its tasks first.
+   when: the argument is a description, not ids
+   $ f10 task search <query>
+2. --propose runs the propose procedure in this session and starts nothing.
+   when: the argument has --propose
+   $ f10 workbook propose
+3. Everything else goes to start verbatim; resuming a stopped batch is resume with any task of it.
+   $ f10 start <the arguments as typed>
+   $ f10 resume <task-id>
+4. Stop at the report.
+
+f10 workbook · skill status - where a run is and what it waits on
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run it in one Bash call, the arguments as given, and print its output.
+   $ f10 status <task-id> --plain
+2. `flag provided but not defined` or an unknown command means an older binary shadows the plugin's: quote the version, point at doctor.
+   $ f10 doctor
+
+f10 workbook · step audit - a big-picture review of what shipped over a window
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Find the window: the newest report's head under /work/app/.f10/audits/, else the last tag; check it is an ancestor.
+   $ git describe --tags --abbrev=0
+   $ git merge-base --is-ancestor <head> HEAD
+2. Map churn, tasks and pain over the range in one call; per task, its files, plan and lore.
+   $ f10 audit map <range | all> --json
+   $ f10 lore show <id>
+3. Write the report to /work/app/.f10/audits/<YYYY-MM-DD-HHMM>-<sha7>.md, and nothing else.
+
+f10 workbook · step brainstorm - an idea thought through before it becomes a task
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Before stating the settled shape, refresh every task it builds on or changes, since one may have finished.
+   $ f10 task ref <id>...
+
+f10 workbook · step capture - from a description to a task on the tracker
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Name other tasks by title: one call gives every title and url; a closed one prints [closed], which stays out of the text.
+   $ f10 task ref <id>... --md
+2. Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. It prints the new id.
+   $ f10 task create --kind <bug|refactor|spike> --priority <priority> --label <label> --set <key>=<value>
+   $ f10 task open <id> --link
+3. A dropped --set is retried on the created task, never by creating again.
+   when: task create warned that a --set was dropped
+   $ f10 task update <id> --set <key>=<value>
+4. A split: create the parent first, then each subtask with --parent, then check the links; exit 3 from children means the parent gets a checklist of its subtasks.
+   when: the description splits into pieces that ship on their own
+   $ f10 task create --parent <parent>
+   $ f10 task update <id> --parent <parent>
+   $ f10 task children <parent>
+5. Record a regression the user claimed, once the task exists; a failure is one line in the report.
+   when: the description says it is a regression of another task
+   $ f10 task regression <new-id> --claimed <id> --text "<the phrase>"
+6. Exit 3 from task create means nothing here creates tasks: follow the capture-adapter procedure.
+   when: task create exits 3
+7. Report the task's facts block (a split: the parent with its children). The hook records the task on the run.
+   $ f10 task report ABC-1
+   $ f10 task report <parent> --children
+
+f10 workbook · step capture-adapter - create a task when task create cannot
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Create the task through the notion skill, the draft rendered for the tracker; an After: line is what task ref --md prints on a GFM tracker, else the bare id.
+   $ f10 task ref <id> --md
+2. Retitle the new task when config shows a tracker.title other than none; a failed retitle is reported, and the task is never created again.
+   $ f10 task retitle <id>
+
+f10 workbook · step catchup - the branch brought up to date with its base
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. With no merge or rebase in progress, a dirty tree stops the run: name the dirty files and touch nothing. Never stash.
+   $ git status --porcelain
+2. Find the base and the method; it fetches origin and prints branch, base, sha, found, how, method, why, mark and code.
+   $ f10 pr catchup
+3. Integrate by the method line: merge goes through the binary, which adds the trailers; rebase and onto rewrite the branch.
+   $ f10 commit --step catchup --merge <base> -m "<subject>"
+   $ git rebase <base>
+   $ git rebase --onto <base> <upstream>
+4. A settled merge conflict commits through the binary, never merge --continue; a rebase continues once per conflicting commit.
+   when: the integration conflicted and every file is settled
+   $ f10 commit --step catchup -m "<subject>" -m "[<body>]"
+   $ git rebase --continue
+5. A hunk settled by taking one side is a decision on the task.
+   when: a conflict was settled by one side or a named reconciliation
+   $ f10 lore add decision --change <change> --anchor <path:line[-end]> --chosen <the side> --rejected '<the other side>: <why>' -m "catchup: <path> - <the intent both sides had>"
+6. Run verify: `make test`. Fix whatever you broke.
+7. Once verify is green, clear the marks: unset each of f10-landed and f10-base-moved that is set, then set f10-base-tip to the sha row when found is f10-after-branch, else unset it. Then write the end signal, all before the report.
+   $ git config --unset branch.<branch>.f10-landed; git config --unset branch.<branch>.f10-base-moved
+   $ git config branch.<branch>.f10-base-tip <sha>
+   $ git config --unset branch.<branch>.f10-base-tip
+   $ f10-state.sh done catchup
+8. With a merge or rebase already in progress on entry, unset a mark only when the operation's other side is the base it names (f10-landed: the default branch's tip; f10-base-moved: its sha or a commit holding it). Any other mark stays set, because the daemon reads a cleared mark as that base brought in.
+   when: a merge or rebase was already in progress on entry
+9. As ship's guard: read the base with --guard; a conflict marks the branch through the command, aborts, then fails with the guard's stop.
+   when: ship runs catchup as its guard before implement, pr or a change judge
+   $ f10 pr catchup --guard <implement|pr|judge>
+   $ f10 pr catchup --mark '<the mark row's value>'
+   $ f10-state.sh set ship failed <entry>; f10-state.sh stop guard
+
+f10 workbook · step ci - a red CI run triaged: one fix, one rerun, or an ask
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Read what the decision needs in one call.
+   $ f10 pr checks --triage
+2. Bring the base in first when the branch is behind or conflicts, as the catchup guard before pr.
+   $ f10 pr catchup --guard pr
+3. Read the first failed job's log, never a cancelled job's.
+   $ f10 pr checks --log
+4. A fix records itself first, then commits with the ci step's trailers; a flake reruns once.
+   $ f10 pr checks --record fix
+   $ f10 commit --step ci -m "<subject>" -m "[<body>]"
+   $ f10 pr checks --rerun
+5. Leaving it red is recorded, so no later read of this head asks again.
+   $ f10 pr checks --record left
+6. Ask when the triage table says to as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn.
+   $ f10-state.sh ask "1. <question> [<default> | <other>]" "<context>"; f10-state.sh set ship blocked ci
+7. Sent on its own, end with the signal.
+   when: ci runs outside a ship run
+   $ f10-state.sh done ci
+
+f10 workbook · step cleanup - comments, prose and leftovers tightened, scope proved
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. The scope with none given is the branch's change against its base, working tree and untracked files included.
+   $ f10 pr diff --name-only
+   $ git ls-files --others --exclude-standard
+2. Full pass: snapshot every file in scope before the first edit; every proof compares against it.
+   $ SNAP=<scratchpad>/cleanup/snapshot; mkdir -p "$SNAP" && for f in <files>; do mkdir -p "$SNAP/$(dirname "$f")" && cp "$f" "$SNAP/$f"; done
+3. Prove each target's scope with its check, and report its output.
+   $ f10-cleanup-check.sh comments "$SNAP" <changed files>
+   $ f10-cleanup-check.sh literals "$SNAP" <every changed file>
+   $ f10-cleanup-check.sh prose <ref | --all> <files>
+   $ f10 pr base --fork-point
+4. Run verify: `make test`. Fix whatever you broke.
+
+f10 workbook · step commit - verified code committed locally, nothing pushed
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run verify: `make test`. Fix whatever you broke.
+2. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.
+   $ f10 commit --step implement -m "<subject>" -m "[<body>]"
+3. Report the branch and each commit's sha; nothing is pushed.
+   $ f10 task report ABC-1 --branch --commit <sha>
+
+f10 workbook · step debug - a report traced to its cause, then attributed
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Open the debug leaf in the capture phase when debug runs on its own.
+   $ f10-state.sh set capture running debug
+2. Driven: a costly reproduction follows debug_costly=ask; a report with more than three problems, or a cause not confirmed, is one ask each.
+3. Attribute: once a task id exists, record the commit that introduced the bug, for every outcome.
+   $ f10 task regression ABC-1 --commit <sha> --lines <path:start-end> --found-by <bisect|blame> --confidence <confirmed|likely|unclear> --repro <outcome's first word>
+
+f10 workbook · step demo - what a change does, shown or handed over
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Gather the change.
+   $ f10 pr diff [<subject>]
+   $ f10 pr view [<subject>]
+2. Write the script to /work/app/.f10/demo/ABC-1/script.md, then open it beside this pane.
+   $ f10 demo script ABC-1
+3. A written report links every task id before it is published, and closes by opening it.
+   $ f10 refs link /work/app/.f10/demo/ABC-1/report.html
+   $ f10 demo open ABC-1
+
+f10 workbook · step deploy - shipped code to a running environment
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Ask for the go-ahead right before deploying, unless project.md explicitly grants this target auto-deploy as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn.
+   $ f10-state.sh ask "1. <question> [<default> | <other>]" "<context>"; f10-state.sh set ship blocked deploy
+2. Run the deploy overlay's commands, then verify the deploy as the project prescribes. There is no default deploy.
+
+f10 workbook · step explain - a change or a concept explained to a peer
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Gather the subject: the branch, a PR, or a task with its plan, through the diff and the comments.
+   $ f10 pr base
+   $ f10 pr diff [<PR | id>]
+   $ f10 pr view [<PR | id>] --comments
+   $ f10 task read ABC-1
+
+f10 workbook · step fetch - read a task
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Read the task, unless the skill's preamble already printed it; a bundle reads every member.
+   $ f10 task read ABC-1
+2. With no id given, take the branch's task.
+   when: no task id was given
+   $ f10 task current
+
+f10 workbook · step handoff - what the change leaves for whoever ships it
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Gather the subject: branch, base and task; the key is the task id, else the branch with / as -.
+   $ f10 pr view [<subject>]
+   $ git rev-parse HEAD
+2. Reuse /work/app/.f10/handoffs/ABC-1.md when its head is this head, the tree is clean, and no findings or verdict changed since it was written.
+3. Read the full diff, the findings under /work/app/.f10/reviews/ABC-1/, and the verdicts newer than the merge base.
+   $ f10 pr diff [<subject>]
+   $ git merge-base <head> <base>
+4. Write /work/app/.f10/handoffs/ABC-1.md: frontmatter task, head and written as plain key: value lines, then a ## heading per group with items.
+
+f10 workbook · step implement - from a plan to verified code
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Read the plan; a bundle planned member by member prints every plan in order, built in that order with one hand-off.
+   $ f10 plan read ABC-1
+2. Read the lessons for every file the plan names, all in one call, before the first edit.
+   $ f10 lore lessons <path>
+3. Run verify: `make test`. Fix whatever you broke.
+4. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
+   $ f10-state.sh set ship failed|partial <leaf>; f10-state.sh note "<what failed>" "<next>"
+
+f10 workbook · step investigate - what a fetched task needs, before it is planned
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. stale_after is set: run the stale procedure first.
+   $ f10 workbook step:stale
+2. A bug runs the debug procedure, then its attribution, under the plan badge's debug leaf.
+   when: the kind is bug
+   $ f10-state.sh set plan running debug; f10 workbook step:debug
+
+f10 workbook · step judge - a verdict on an idea, task, plan or change
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Gather the subject: a task and its plan, or a PR's diff and comments; on a plan or a change, the history of its files in the same message.
+   $ f10 task read ABC-1
+   $ f10 plan read ABC-1
+   $ f10 pr diff [<PR>]
+   $ f10 pr view [<PR>] --comments
+   $ f10 history <path>... --task ABC-1
+2. Write the verdict file at /work/app/.f10/verdicts/ABC-1/<n>.md (the next n), its header lines in order: task, subject, verdict, reason, run, blind, decision. It stays under the storage root.
+3. With a task id, add the verdict to lore beside the file; a failure is one line in the report.
+   $ f10 lore change ABC-1 && f10 lore add verdict --change <change> --outcome <verdict> --gate judge --commit <HEAD's sha> --judged <task|plan|change> -m <reason>
+4. Ship, before pr: stop ends blocked with a note; a driven rethink is one ask.
+   when: a judge entry in a ship run before pr, verdict stop
+   $ f10-state.sh set ship blocked judge; f10-state.sh note "stop: <the reason, one line>" "<the smallest thing that would change the verdict>"
+5. Ship, after pr: read the PR, then leave the trace on its head: the judge status, a comment, then the state block.
+   when: a judge entry in a ship run after pr
+   $ f10 pr view
+   $ f10 pr status --name judge --state <success|failure> --sha <pushed sha> -m '<text>'
+   $ f10 pr comment
+   $ f10 trace state --step judge
+
+f10 workbook · step plan - the plan file, its history and its intent
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Once the stages are drafted, read the history of every file they name in one call, and revise the draft against it; a replan runs it again.
+   $ f10 history <path>... --task ABC-1
+2. An existing plan is archived, never edited: move it to the next archive number, then write the new one with no read first.
+   when: a plan file already exists
+   $ mkdir -p /work/app/.f10/plans/archive/ && mv /work/app/.f10/plans/ABC-1.md /work/app/.f10/plans/archive/ABC-1.<N>.md
+3. Write the plan to /work/app/.f10/plans/ABC-1.md, the main agent and never a subagent. visibility is public: plans and .f10/ paths may be named.
+4. Record the intent once the file is on disk; a replan passes --supersedes with the standing intent's id. A failure is one line in the hand-off.
+   $ f10 lore change ABC-1
+   $ f10 lore add intent --change <change> -m "<what and why>"
+   $ f10 lore show <change> --json
+5. A plan that departs from a lesson or decision records its own decision once the file is on disk.
+   when: the history names a lesson or decision the plan overrides
+   $ f10 lore add decision --change <change> --anchor <the entry's anchor> --chosen <the plan's approach> --rejected '<what the entry holds>: <why it no longer holds>' -m "<why>"
+6. Report the task with its plan row; the hook closes the plan phase once the file is on disk.
+   $ f10 task report ABC-1 --plan /work/app/.f10/plans/ABC-1.md
+
+f10 workbook · step pr - verified code to an open PR, opened or refreshed
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. A branch this step creates for a task links back to it.
+   when: this step creates the branch
+   $ git config branch.<name>.f10-task ABC-1
+2. Open or refresh: `no open PR` opens one, an open PR is refreshed, `no PR read` fails the step.
+   $ f10 pr view
+3. Read the base the PR targets; a non-zero exit means the base is not on origin yet.
+   $ f10 pr base --origin
+4. Driven, a base not on origin is a wait, not a failure.
+   when: pr base --origin exits non-zero
+   $ f10-state.sh set ship blocked pr; f10-state.sh wait <base-id>; f10-state.sh note "waiting on <base-id>: its branch is not on origin yet" "rerun ship once <base-id> is pushed or finished; the daemon does it by itself"
+5. Draft the title (the task's title alone: the command adds the id and riders) and the body in a temp file outside the repo; visibility is public: plans and .f10/ paths may be named. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.
+   $ f10 task ref <id>... --md
+   $ f10 lore show ABC-1 --json
+6. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.
+   when: the tree holds uncommitted work
+   $ f10 commit --step implement -m "<subject>" -m "[<body>]"
+7. Run the handoff procedure after the commit and before the push, and put its body under ## Handoff.
+   $ f10 workbook handoff
+8. Open: push, then create; it prints the url, or an open PR's url instead of a second one.
+   when: no open PR
+   $ git push -u origin <branch>
+   $ f10 pr create --title "<title>" --body-file <file>
+9. Refresh: push first, never forcing; rewrite the body from scratch from the task, the plan and the diff, links fresh. Someone else's PR stops after the push.
+   when: a PR is open
+   $ git push
+   $ f10 pr diff
+   $ f10 task ref <id>... --fresh --md
+   $ f10 pr edit --title "<title>" --body-file <file>
+10. Write the hidden state block: after opening, on the open PR; on a refresh, on the draft before the edit. A non-zero exit marks the run partial.
+   $ f10 trace state --step pr
+   $ f10 trace state --step pr --body-file <file>
+11. Never merge. Report the branch, pr and handoff rows, and whether the PR was opened, refreshed or only pushed to.
+12. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
+   $ f10-state.sh set ship failed|partial <leaf>; f10-state.sh note "<what failed>" "<next>"
+
+f10 workbook · step propose - the bundles and order for a set of tasks
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Read the tasks: a parent's open children, each task, and the plan of each that has one.
+   $ f10 task children <id> --json
+   $ f10 task read <id>
+   $ f10 plan read <id>
+2. Write the facts file, then run the proposal with the ids as given; it prints the bundles, the order and the one command to run.
+   $ f10 start <ids> --propose --facts <file>
+
+f10 workbook · step push - verified code committed and pushed with no PR
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run only in a flow the user selected by name; a push reaches a shared branch with nobody reviewing it.
+2. Run verify: `make test`. Fix whatever you broke.
+3. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.
+   $ f10 commit --step implement -m "<subject>" -m "[<body>]"
+4. Push to the branch the user intended, never forcing; a rejection leaves the commits local.
+   $ git push origin <branch>
+
+f10 workbook · step resolve - a verdict per finding, fixes made and verified
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Find the findings: the latest file, then the findings already settled without a fix on the files it names.
+   $ f10 review round ABC-1
+   $ f10 lore findings <path>...
+2. With ci: read the latest CI review in first.
+   when: the argument says ci
+   $ f10 review pick --latest --json
+3. Reply to a remote block on the PR, the reply on stdin.
+   when: a finding came from the remote review
+   $ f10 pr comment --reply-to <the block's review: url> --quote <the finding's title>
+4. Settle each block's lore entry.
+   $ f10 lore add finding --change <change> --supersedes <id> --status <fixed|wontfix|duplicate> --resolution <sha, or "working tree"> -m <what the fix changed>
+5. Run verify: `make test`. Fix whatever you broke.
+6. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.
+   when: a fix changed code and the branch has an open PR
+   $ f10 commit --step resolve --round <n> --fixed <n> --skipped <n> -m "<subject>" -m "[<body>]"
+7. Leave the trace: the local review status on the pushed sha, a comment when the entry found anything and no ask waits, then the state block.
+   when: the branch has an open PR
+   $ f10 pr status --name 'review (local)' --state <success|failure> --sha <sha> -m '<counts>'
+   $ f10 pr comment
+   $ f10 trace state --step resolve --round <n> --open <n> --asks <n>
+8. With ci: mark the CI review settled with pick's id and revision.
+   when: the argument says ci
+   $ f10 review settle --id <id> --revision <revision>
+9. Ask every ask verdict together as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn.
+   $ f10-state.sh ask "1. <question> [<default> | <other>]" "<context>"; f10-state.sh set ship blocked resolve
+
+f10 workbook · step review - a blind local review of a change into a findings file
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Find this round's file: round, path, latest, dir, archive and pr. Exit 3 is a decline: nothing to review, round one still open, or round two exists.
+   $ f10 review round ABC-1
+2. Gather the blind reviewer's facts: the task, the base, the diff with untracked files.
+   $ f10 task read ABC-1
+   $ f10 pr base
+   $ f10 pr diff
+   $ git ls-files --others --exclude-standard
+3. Write each finding to lore once, after the round; each id printed becomes the block's lore: line. A failure is one line in the report.
+   $ f10 lore change ABC-1
+   $ f10 lore add finding --change <change> --source <local|remote> --severity <blocker|major|minor|nit> --status open --anchor <where> -m <summary>
+4. Write the state block when a PR is open; a non-zero exit marks the run partial.
+   when: a PR or MR is open
+   $ f10 trace state --step review --round <n> --open <count>
+
+f10 workbook · step review-ci - the remote review on the PR read into a findings file
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Pick the latest unhandled review by the declared reviewer; when it says to trigger, trigger now and keep the time.
+   $ f10 review pick --json
+   $ f10 review trigger
+2. Wait within a budget, once more if it expires, then fail.
+   $ f10 review wait --budget 8m
+3. Write the findings and their lore with --source remote, then mark the review handled.
+   $ f10 review ack --id <id>
+
+f10 workbook · step review-host - the local review on the host's own code review
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Invoke the host's code-review skill from the main agent: level high unless Review names a Host level, --max-findings all, the target the pr: line names, else the branch. Never --fix, --comment or ultra.
+   $ f10 review round ABC-1
+
+f10 workbook · step stale - judge an old task before it is planned
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Check the task's age: fresh, undated or judged go on; needs judge runs the judge procedure on `task <id>` under the plan badge.
+   $ f10 task stale ABC-1 --created <date>
+   $ f10-state.sh set plan running judge; f10 task read ABC-1
+2. Any verdict but proceed stops the run blocked, driven or not, with no ask.
+   when: the judge did not say proceed
+   $ f10-state.sh set plan blocked judge; f10-state.sh note "stale task: <verdict> - <reason>" "<verdict file>; <the anyway command> to go on, or close the task"
+
+f10 workbook · step standup - the status report since the last standup
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Build the report with the binary and only render it; its grouping, states and days come from the JSON.
+   $ f10 standup --json
+2. Each task's url, and the title of a task the report left empty, from that project's checkout.
+   $ f10 task open <id> --link
+   $ f10 task read <id> --no-images
+

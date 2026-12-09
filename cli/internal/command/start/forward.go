@@ -2,7 +2,6 @@ package start
 
 import (
 	"context"
-	"errors"
 	"strings"
 
 	"connectrpc.com/connect"
@@ -11,6 +10,8 @@ import (
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/apiclient"
 	"github.com/amberpixels/f10/cli/internal/command"
+	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // ForwardCommand is the forward verb, which hands a command to the agent already working on a task:
@@ -36,12 +37,20 @@ func runForward(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if token == "" {
-		return errors.New("forward needs a task id and the text to send")
+		return ui.Refuse(
+			ui.ExitUsage,
+			edition.CLI()+" forward <task-id> <text...>",
+			"forward needs a task id and the text to send",
+		)
 	}
 
 	text := strings.TrimSpace(strings.Join(args[1:], " "))
 	if text == "" {
-		return errors.New("forward needs the text to send after the task id")
+		return ui.Refuse(
+			ui.ExitUsage,
+			edition.CLI()+" forward <task-id> <text...>",
+			"forward needs the text to send after the task id",
+		)
 	}
 
 	c, err := apiclient.Dial(ctx)

@@ -6,7 +6,6 @@ import (
 	"bufio"
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -310,12 +309,18 @@ type Deliverer = agents.Deliverer
 func runInboxAnswer(ctx context.Context, cmd *cli.Command) error {
 	args := cmd.Args().Slice()
 	if len(args) == 0 {
-		return errors.New("answer needs a task: " + edition.CLI() + " inbox answer <task> [N=VALUE ...]")
+		return ui.Refuse(ui.ExitUsage, edition.CLI()+" inbox answer <task> [N=VALUE ...]", "answer needs a task")
 	}
 
 	by := cmd.String("by")
 	if by != asks.ByAsks && by != asks.BySkill {
-		return fmt.Errorf("--by takes %s or %s", asks.ByAsks, asks.BySkill)
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass --by "+asks.ByAsks+" or --by "+asks.BySkill,
+			"--by takes %s or %s",
+			asks.ByAsks,
+			asks.BySkill,
+		)
 	}
 
 	c, err := apiclient.Dial(ctx)

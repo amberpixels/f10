@@ -112,7 +112,7 @@ func exitOf(err error) error {
 	case errors.As(err, &ce):
 		return ui.Exit(ui.ExitChoices, "%v", ce)
 	case errors.As(err, &fp):
-		return ui.Exit(ui.ExitDeclined, "%v", fp)
+		return ui.Refuse(ui.ExitDeclined, "finish it from its own checkout, or let its author finish it", "%v", fp)
 	case errors.As(err, &re):
 		return ui.Exit(ui.ExitRiders, "%v", re)
 	case errors.As(err, &sc):

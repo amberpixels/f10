@@ -1,0 +1,167 @@
+package workbook
+
+import (
+	"flag"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+var updateGolden = flag.Bool("update", false, "rewrite the golden files")
+
+// TestGolden renders every procedure under two fixtures, so a reviewer sees
+// each change to what an agent reads. Rewrite with -update.
+func TestGolden(t *testing.T) {
+	for _, fixture := range []string{"github-stealth", "driver-public"} {
+		f := Fixtures()[fixture]
+
+		for _, args := range []struct {
+			name string
+			a    Args
+		}{
+			{"feature", Args{Task: "ABC-1"}},
+			{"bug-driven", Args{Task: "ABC-1", Kind: KindBug, Driven: true}},
+		} {
+			var b strings.Builder
+
+			for _, name := range Names(f.Edition) {
+				p, err := Lookup(name, f, args.a)
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				b.WriteString(Render(p, f) + "\n")
+			}
+
+			path := filepath.Join("testdata", fixture+"."+args.name+".txt")
+
+			if *updateGolden {
+				if err := os.WriteFile(path, []byte(b.String()), 0o600); err != nil {
+					t.Fatal(err)
+				}
+
+				continue
+			}
+
+			want, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("%v: run go test -update", err)
+			}
+
+			if b.String() != string(want) {
+				t.Errorf("%s differs from what the procedures render; review the change and run go test -update", path)
+			}
+		}
+	}
+}
+
+// Facts settle a branch at build time: a host tracker has no exit-3 path,
+// and a public project names no stealth rule.
+func TestFactsSettleBranches(t *testing.T) {
+	gh, notion := Fixtures()["github-stealth"], Fixtures()["driver-public"]
+
+	render := func(name string, f Facts) string {
+		p, err := Lookup(name, f, Args{Task: "ABC-1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return Render(p, f)
+	}
+
+	if strings.Contains(render("step:capture", gh), "Exit 3") {
+		t.Error("a host tracker's capture still offers the adapter path")
+	}
+
+	if !strings.Contains(render("step:capture", notion), "Exit 3") {
+		t.Error("a driver tracker's capture lost the adapter path")
+	}
+
+	if strings.Contains(render("pr", notion), "stealth:") {
+		t.Error("a public project's pr names the stealth rule")
+	}
+
+	if !strings.Contains(render("step:stale", notion), "task stale ABC-1") ||
+		!strings.Contains(render("step:stale", gh), "stale_after is off") {
+		t.Error("stale does not follow stale_after")
+	}
+}
+
+func TestLookup(t *testing.T) {
+	f := Fixtures()["github-stealth"]
+
+	if p, err := Lookup("plan", f, Args{}); err != nil || p.Kind != KindSkill {
+		t.Errorf("bare plan = %+v, %v; want the skill", p.Kind, err)
+	}
+
+	if p, err := Lookup("step:plan", f, Args{}); err != nil || p.Kind != KindStep {
+		t.Errorf("step:plan = %+v, %v; want the step", p.Kind, err)
+	}
+
+	if p, err := Lookup("implement", f, Args{}); err != nil || p.Kind != KindStep {
+		t.Errorf("implement = %+v, %v; want the step a bare name falls back to", p.Kind, err)
+	}
+
+	if _, err := Lookup("nope", f, Args{}); err == nil {
+		t.Error("an unknown name built a procedure")
+	}
+}
+
+// Ship runs each entry's step procedure: every step a flow entry names has
+// one under step:, and the dispatch line names it that way.
+func TestShipEntriesHaveStepProcedures(t *testing.T) {
+	f := Fixtures()["github-stealth"]
+
+	for _, e := range f.Flows["default"] {
+		if e.Step == "finish" {
+			continue // the daemon's
+		}
+
+		if _, err := Lookup(StepPrefix+e.Step, f, Args{}); err != nil {
+			t.Errorf("entry %s: %v", e.String(), err)
+		}
+	}
+
+	p, err := Lookup("ship", f, Args{Task: "ABC-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out := Render(p, f)
+	if !strings.Contains(out, "workbook step:<step>") || !strings.Contains(out, "workbook step:resolve") {
+		t.Errorf("ship does not dispatch to step procedures:\n%s", out)
+	}
+}
+
+// Report back runs on every tracker; on the host's issues only a PR with
+// the closing keyword skips it, and a declared shipped status is set.
+func TestShipReportsBack(t *testing.T) {
+	for name, f := range map[string]Facts{"github": Fixtures()["github-stealth"], "notion": Fixtures()["driver-public"]} {
+		f.Shipped = "In review"
+
+		p, err := Lookup("ship", f, Args{Task: "ABC-1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		out := Render(p, f)
+		if !strings.Contains(out, "task comment ABC-1 --closed") ||
+			!strings.Contains(out, `task update ABC-1 --status "In review"`) {
+			t.Errorf("%s: no report back:\n%s", name, out)
+		}
+
+		if got := strings.Contains(out, "closing keyword"); got != (name == "github") {
+			t.Errorf("%s: closing-keyword skip = %v", name, got)
+		}
+	}
+}
+
+// A commit line passes the subject's -m before the body's, since git takes
+// the first paragraph as the subject.
+func TestCommitLineSubjectFirst(t *testing.T) {
+	got := commitLine("implement").Render(Fixtures()["github-stealth"].Edition)
+	if want := `f10 commit --step implement -m "<subject>" -m "[<body>]"`; got != want {
+		t.Errorf("commit line = %s, want %s", got, want)
+	}
+}

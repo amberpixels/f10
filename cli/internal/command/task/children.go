@@ -34,7 +34,7 @@ func runTaskChildren(ctx context.Context, cmd *cli.Command) error {
 
 	rows, err := stack.TrackerFor(t).Children(ctx, r)
 	if errors.Is(err, tasksource.ErrNoParentLink) {
-		return ui.Exit(ui.ExitDeclined, "%s: %v", r.ID, err)
+		return ui.Refuse(ui.ExitDeclined, "list the subtasks as a checklist in the parent's body", "%s: %v", r.ID, err)
 	}
 
 	if err != nil {

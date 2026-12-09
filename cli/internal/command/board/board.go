@@ -109,7 +109,8 @@ func runBoard(ctx context.Context, cmd *cli.Command) error {
 
 	switch {
 	case cmd.Args().Len() > 1:
-		return fmt.Errorf("board takes one window, got %q", strings.Join(cmd.Args().Slice(), " "))
+		return ui.Refuse(ui.ExitUsage, "pass one window, such as today, this-week or a date",
+			"board takes one window, got %q", strings.Join(cmd.Args().Slice(), " "))
 	case cmd.IsSet("since") && arg != "":
 		return errors.New("name the window once: as the argument or with --since")
 	case cmd.IsSet("since"):
