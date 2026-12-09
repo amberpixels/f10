@@ -215,7 +215,7 @@ just fmt    # rewrite shell + Go to canonical form
 just fix    # apply everything auto-fixable; run on a clean tree, read the diff
 just test   # go test ./..., the f10-load-project.sh parity suite included
 just build  # go build ./..., then render the default edition into dist/f10
-just release X.Y.Z  # bump the plugin's version, rebuild dist/f10, lint; commit and tag by hand
+just release X.Y.Z  # bump the plugin's version and rebuild dist/f10 (docs/editions.md)
 ```
 
 Each root recipe covers the shell scripts in place, and Go through the `cli` module.
@@ -228,8 +228,7 @@ The repo has no lint config file, because standardgo carries its own rules.
 
 `proto/` holds the control-plane API, loaded as the `proto` module ([proto/README.md](proto/README.md)).
 `just gen` regenerates its checked-in Go and TypeScript code, and `just lint` fails when that code is stale.
-`just lint` fails the same way when `dist/f10/` is stale.
-A conflict under `dist/f10/` is never merged by hand: take either side, run `just build`, and commit the result.
+`dist/f10/` is generated the same way, by `just build` ([editions](docs/editions.md#what-a-build-is-today)).
 
 ## Docs
 

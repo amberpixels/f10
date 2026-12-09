@@ -25,6 +25,8 @@ It also puts the plugin's `bin/` first on the session's PATH (through `CLAUDE_EN
 Builds are keyed by the checkout they came from, so a worktree's build never replaces the one another checkout of the same version runs.
 The hook rebuilds a checkout's build once its `cli/` holds newer sources.
 A checkout running the release binary has no build of its own: after editing `cli/` there, run `just install` once, and the hook keeps that build current from then on.
+That holds for a source checkout run as the plugin (`claude --plugin-dir <checkout>`).
+The installed plugin is a copy of `dist/f10`, which no checkout key matches, so it always runs the release binary for its version: a version installed before its `cli/v` release exists has no binary at all.
 
 ```bash
 f10 --version   # always the plugin's version through the shim

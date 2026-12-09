@@ -127,6 +127,7 @@ The root's skills carry include fences instead of their steps, so only a build r
 `just lint` builds into a temporary directory and fails when `dist/f10` differs, so a change to the source, to `bin/`, to the version or to the CLI's `help --agent` text ships only with its rebuilt `dist/f10`.
 `.gitattributes` marks `dist/f10` as generated, so a conflict there is settled by running `just build`, never by hand.
 A release runs `just release X.Y.Z` before its commit and tags, and the release workflow refuses a tag whose `dist/f10` carries another version.
+An installed plugin can only download its binary, so push the tags first, wait for the release workflow to attach the binaries, and only then push main, which is what a marketplace update installs.
 
 A built default edition holds the plugin's own parts, and nothing else of the repo.
 The `docs/` files the prose links to are left out, and so is `cli/`, so its `bin/f10` shim can download a release binary but cannot build one from source.

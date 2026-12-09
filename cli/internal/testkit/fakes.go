@@ -71,6 +71,8 @@ func NewFakes(t *testing.T) *Fakes {
 	f.Absent = []string{
 		"git for-each-ref --format=%(refname) refs/remotes/origin/", "git diff --numstat ",
 		"git rev-list --ancestry-path --merges",
+		// no path is marked linguist-generated until a test says so
+		"git check-attr ",
 		// no base tip is recorded until a test says so
 		"git merge-base refs/heads/",
 		// an agent's screen shows no input box until a test says so, so no
