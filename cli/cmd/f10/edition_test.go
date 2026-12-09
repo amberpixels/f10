@@ -160,7 +160,7 @@ func TestCutCommandsAreHiddenAndRefused(t *testing.T) {
 		}
 	}
 
-	for _, args := range [][]string{{"edition", "build"}, {"lab"}} {
+	for _, args := range [][]string{{"edition", "build"}, {"lab"}, {"lab", "--help"}, {"help", "lab"}, {"edition", "-h"}} {
 		_, err := runApp(t, args...).outErr()
 		if err == nil || !strings.Contains(err.Error(), "is not part of the acme edition") {
 			t.Errorf("%v ran under an edition that cuts it: %v", args, err)
@@ -184,13 +184,13 @@ func TestCoreCoversWhatThePluginRuns(t *testing.T) {
 
 	var texts []string
 
-	scripts := []string{
-		"hooks/hooks.json", "bin/f10-state.sh", "bin/f10-load-project.sh",
-		"bin/f10-inject.sh", "bin/f10-cleanup-check.sh",
+	scripts, err := filepath.Glob(filepath.Join(root, "bin", "*"))
+	if err != nil || len(scripts) < 2 {
+		t.Fatalf("bin/ lists %v, %v", scripts, err)
 	}
 
-	for _, f := range scripts {
-		data, err := os.ReadFile(filepath.Join(root, f))
+	for _, f := range append(scripts, filepath.Join(root, "hooks", "hooks.json")) {
+		data, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
 		}

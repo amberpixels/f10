@@ -71,8 +71,15 @@ func (c Closed) clause(ed edition.Edition) string {
 		fmt.Fprintf(&p, " a typo for %s, which `"+ed.CLI()+" start <id>` runs instead;", textx.JoinOr(c.Typos))
 	}
 
-	p.WriteString(" a small fix on top of the shipped work, as a follow-up PR from this branch;" +
-		" or a follow-up task to capture with `" + ed.Skill("capture") + "`, because a closed task is never reopened.")
+	p.WriteString(" a small fix on top of the shipped work, as a follow-up PR from this branch")
+
+	// a closed task is never reopened, so a follow-up is a new task
+	if ed.CutsSkill("capture") {
+		p.WriteString("; or a follow-up task in the tracker, because a closed task is never reopened.")
+	} else {
+		p.WriteString("; or a follow-up task to capture with `" + ed.Skill("capture") +
+			"`, because a closed task is never reopened.")
+	}
 
 	return p.String()
 }

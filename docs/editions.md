@@ -143,13 +143,16 @@ A marker that holds only a name, as every build before cuts wrote, reads as noth
 The shim exports `F10_PLUGIN_ROOT` to every binary it runs, and the binary reads the root's `.edition` at startup.
 A root whose marker names another edition is ignored, so a root inherited from another edition's process never lends it its cuts.
 
-- **A cut command** is hidden from `--help`, `help --all`, `help --agent` and shell completion, and running it, or any command under it, fails with `<cmd> is not part of the acme edition`.
+- **A cut command** is hidden from `--help`, `help --all`, `help --agent` and shell completion.
+  Running it, any command under it, `help <cmd>` or `<cmd> --help` fails with `<cmd> is not part of the acme edition`.
 - **A flow that runs a cut skill** is an error when `project.md` loads: an entry naming the skill, or `ship`, which every flow runs through.
   Every command but `config`, `init` and `doctor` stops on it, so `f10 start` refuses the task before any agent opens.
   An entry naming no skill, such as `implement`, `pr` or a project-defined `e2e`, is never affected.
 - **The daemon** learns a caller's cut skills from the `F10-Edition-Cut-Skills` header, beside `F10-Edition`, and a batch records them in its record (`cut_skills:`).
   Before the daemon sends any skill, it checks that skill against the batch's cuts, and halts the task instead of prompting a skill the plugin lacks.
   The daemon itself runs with no edition's root or cuts, because it serves every edition.
+  A command the daemon serves checks the flows against the caller's edition, the one its call carries.
+- **A prompt** never names a skill the edition cut: a discussion leaves out the `start --propose` proposal when `start` is cut, and a closed task suggests a follow-up task in the tracker when `capture` is cut.
 
 A process no shim starts, such as `f10 --edition acme mcp`, has no plugin root, so it knows the name and no cuts.
 

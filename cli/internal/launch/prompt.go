@@ -124,8 +124,9 @@ func DiscussionPrompt(ed edition.Edition, d Discussion, note string) string {
 
 	p.WriteString(closedClauses(ed, d.Closed))
 
-	// a start leaves a closed task out, so its proposal covers the open ones
-	if open := d.open(); len(open) > 0 {
+	// a start leaves a closed task out, so its proposal covers the open ones;
+	// an edition that cut start has no proposal to show
+	if open := d.open(); len(open) > 0 && !ed.CutsSkill("start") {
 		fmt.Fprintf(&p, " Then run `"+ed.Skill("start")+" %s --propose`, which reads the tasks against the code, "+
 			"and show its proposal as a starting point for how they ship: one PR, bundles, or some alone.",
 			strings.Join(open, " "))

@@ -47,13 +47,18 @@ func cutCommands(root *cli.Command, e edition.Edition, cut []string) {
 
 func refuse(c *cli.Command, path string, e edition.Edition) {
 	c.Hidden, c.Category = true, ""
-	c.Action = func(context.Context, *cli.Command) error {
-		return fmt.Errorf("%s is not part of the %s edition", path, e.Name())
-	}
+	// no help of its own, and --help reaches the refusal like any argument
+	c.HideHelp, c.SkipFlagParsing = true, true
+	c.Usage, c.UsageText, c.Description, c.ArgsUsage = "", "", "", ""
+	c.Action = func(context.Context, *cli.Command) error { return notInEdition(path, e) }
 
 	for _, sub := range c.Commands {
 		refuse(sub, path+" "+sub.Name, e)
 	}
+}
+
+func notInEdition(path string, e edition.Edition) error {
+	return fmt.Errorf("%s is not part of the %s edition", path, e.Name())
 }
 
 // editionCommand is the edition noun, given what the build needs from the
