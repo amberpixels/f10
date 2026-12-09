@@ -194,7 +194,7 @@ func TestCompare(t *testing.T) {
 	}
 }
 
-// A skill over its cap fails and says why; a brief, with no cap, prints none.
+// A skill over its cap fails and says why. A brief has no cap, so it prints none.
 func TestRenderCap(t *testing.T) {
 	t.Parallel()
 

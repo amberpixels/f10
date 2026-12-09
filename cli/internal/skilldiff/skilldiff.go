@@ -352,7 +352,7 @@ type Row struct {
 	OnDemand []string `json:"on_demand,omitempty"`
 	Errors   []string `json:"errors,omitempty"`
 	// Built and Cap are the build's own count of a skill's SKILL.md and its
-	// cap (edition.SkillSize, edition.SkillCap); a brief has neither.
+	// cap, from edition.SkillSize and edition.SkillCap. A brief has neither.
 	Built int `json:"built_words,omitempty"`
 	Cap   int `json:"cap,omitempty"`
 }

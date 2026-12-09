@@ -11,9 +11,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/command"
 )
 
-// groupOf places each top-level command a listing shows in one group, in one
-// list, so the full set and its order are readable in one place. Internal
-// commands (hook, state, drive, asks) are listed nowhere, so they have none.
+// groupOf puts each listed top-level command in its group. One list keeps the
+// full set readable in one place. Internal commands such as hook and state
+// are listed nowhere, so they have no group.
 var groupOf = map[string]string{
 	"task": command.Workflow, "plan": command.Workflow, "spike": command.Workflow, "demo": command.Workflow,
 	"pr": command.Workflow, "refs": command.Workflow, "review": command.Workflow, "trace": command.Workflow,
@@ -33,8 +33,8 @@ var groupOf = map[string]string{
 	"help": command.System,
 }
 
-// applyGroups moves each top-level command's category to its group; Mark has
-// already kept the plumbing ones apart.
+// applyGroups sets each top-level command's category to its group. It runs
+// after Mark, so the plumbing ones keep their mark.
 func applyGroups(root *cli.Command) {
 	for _, c := range root.Commands {
 		if g, ok := groupOf[c.Name]; ok {
@@ -43,8 +43,8 @@ func applyGroups(root *cli.Command) {
 	}
 }
 
-// grouped is root's top-level commands that keep is true for, by group in
-// help's order; a group with none is left out.
+// grouped is root's top-level commands that keep accepts, by group in help's
+// order. A group with none is left out.
 func grouped(root *cli.Command, keep func(*cli.Command) bool) [][]*cli.Command {
 	var out [][]*cli.Command
 

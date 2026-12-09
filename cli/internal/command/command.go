@@ -6,9 +6,9 @@ import "github.com/urfave/cli/v3"
 
 // Plumbing marks a verb the steps and skills call: Hidden from
 // `f10 --help`, listed by `f10 help --all`. A command package declares it as
-// the category; the root then moves it into Metadata (Mark), because a
-// top-level command's category holds its group. A Hidden command with no
-// mark is internal (hooks, the daemon) and never listed.
+// the category, and Mark moves it into Metadata, because a top-level
+// command's category holds its group. A Hidden command with no mark is
+// internal (hooks, the daemon) and never listed.
 const Plumbing = "plumbing"
 
 // The groups `f10 help`, the command reference and the docs list the

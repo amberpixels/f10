@@ -66,7 +66,7 @@ func runHelp(ctx context.Context, cmd *cli.Command) error {
 }
 
 // writeNestedPlumbing lists the plumbing below the top level by full path,
-// under its top-level command's group: the root listing shows one level, and
+// under its top-level command's group. The root listing shows one level, and
 // urfave groups a subcommand's rows by category only once that command runs.
 func writeNestedPlumbing(w io.Writer, root *cli.Command) {
 	type row struct{ path, usage string }

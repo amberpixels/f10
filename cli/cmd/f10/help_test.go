@@ -69,8 +69,8 @@ func TestHelpTiers(t *testing.T) {
 }
 
 // A plumbing verb is Hidden and marked together: Hidden alone makes it
-// internal, a mark alone would list it beside the human commands. Below the
-// top level the category is plumbing or none; at the top it is the group.
+// internal, and a mark alone would list it beside the human commands. Below
+// the top level the category is plumbing or none. At the top it is the group.
 func TestPlumbingMarkedWhole(t *testing.T) {
 	root := newApp()
 

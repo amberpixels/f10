@@ -11,15 +11,15 @@ import (
 )
 
 // MaxSkillWords caps a built skill's SKILL.md, everything inlined, because
-// the whole file loads into the context on every run. It starts at 20,000
-// words and is meant to come down towards about 5,000 tokens as the skills
-// thin out: lower it to just above the largest skill each time one shrinks.
+// the whole file loads into the context on every run. It is meant to come
+// down towards about 5,000 tokens as the skills thin out. Lower it to just
+// above the largest skill each time one shrinks.
 const MaxSkillWords = 20000
 
 // skillAllowance lets a skill already past MaxSkillWords build until the task
 // that thins it lands. ship carries every step its flows may run, and
 // FT-756 (Run ship one flow entry at a time) removes them. The allowance sits
-// just above ship's size on purpose, so ship cannot grow: text added to
+// just above ship's size on purpose, so ship cannot grow. Text added to
 // anything it inlines is paid for by a cut, or by raising this in review.
 var skillAllowance = map[string]int{
 	"ship": 43500,
@@ -78,9 +78,9 @@ func SkillSize(text []byte) Size {
 // largestShown is how many sections an over-cap error names.
 const largestShown = 5
 
-// CheckSizes fails naming every kept skill whose built SKILL.md is over its
-// cap, with its largest sections, and every allowance the skill no longer
-// needs, so an allowance cannot outlive its reason.
+// CheckSizes fails on every kept skill whose built SKILL.md is over its cap,
+// naming its largest sections. It also fails on an allowance the skill no
+// longer needs, so an allowance cannot outlive its reason.
 func CheckSizes(out string, e Spec) error {
 	var errs []string
 
