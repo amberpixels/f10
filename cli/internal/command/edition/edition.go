@@ -20,9 +20,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
-// Command is the edition noun. reference writes the command reference the
-// skills include, the text `f10 help --agent` prints; it lives with the
-// command tree, which this package cannot import.
+// Command is the edition noun. reference writes the `f10 help --agent` text
+// the skills include. It comes from the caller, because the command tree
+// that prints it cannot be imported here.
 func Command(reference func(io.Writer)) *cli.Command {
 	return &cli.Command{
 		Name:  "edition",

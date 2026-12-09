@@ -174,7 +174,9 @@ Then spawn **one fresh `general-purpose` agent**.
 Never use `fork`, because a fork inherits the whole conversation.
 Give the agent the subject verbatim and the checkout root.
 Its instruction is to Read the brief `${CLAUDE_PLUGIN_ROOT}/subagents/judge.md` whole and follow it.
-The brief carries the conventions and this step, and has the agent follow this step except point 8: it writes no file, routes nothing and spawns no judge of its own, and returns the verdict with its argument.
+The brief carries the conventions and this step, and has the agent follow this step except point 8.
+The agent writes no file, routes nothing and spawns no judge of its own.
+It returns the verdict with its argument.
 The Agent tool call carries the `model` and `effort` that the load's `judge` profile line names (`conventions/context.md` → Agent profiles).
 Relay the agent's verdict unchanged.
 You may dispute it in one line.

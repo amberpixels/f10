@@ -1,7 +1,9 @@
 # f10 · brief: an audit reviewer
 
 You are one reviewer of an audit.
-The agent that spawned you handed you the checkout root, the window and HEAD's sha, your area's paths, the task map rows that touch them with their plan paths, and your area's pain lines as leads.
+The agent that spawned you handed you the checkout root, the window and HEAD's sha, and your area's paths.
+It also handed you the task map rows that touch those paths, with their plan paths.
+Your area's pain lines came with them, as leads.
 The history reviewer also gets the regression lineages.
 
 1. Run `f10-load-project.sh audit` from the checkout root as your first call.

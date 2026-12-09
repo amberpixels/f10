@@ -171,7 +171,9 @@ The main agent first gathers these facts:
 
 It then spawns **one fresh `general-purpose` agent** and hands it those facts.
 Never use `fork`, because a fork inherits the whole conversation.
-Its instruction is to Read the brief `${CLAUDE_PLUGIN_ROOT}/subagents/review-local.md` whole and follow it; the brief carries the conventions and the **review-local** step, and starts with the call that prints the repo's facts.
+Its instruction is to Read the brief `${CLAUDE_PLUGIN_ROOT}/subagents/review-local.md` whole and follow it.
+The brief carries the conventions and the **review-local** step.
+It starts with the call that prints the repo's facts.
 The Agent tool call carries the `model` and `effort` that the load's `review` profile line names (`conventions/context.md` → Agent profiles).
 
 When the agent returns, the main agent checks the file's header, and in round two it checks that every prior id has a status.

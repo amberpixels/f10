@@ -12,10 +12,10 @@ import (
 // includeStepRe finds the steps a skill's include fences name.
 var includeStepRe = regexp.MustCompile(`steps/([a-z][a-z-]*)\.md`)
 
-// Claude Code spills a `!` line's output past 30,000 characters to a file, so
-// the project load a skill's facts line prints, its carried steps' overlays
-// included, stays under 25,000, leaving room for a project's own project.md
-// and overlays, which this temp repo has none of.
+// Claude Code spills a `!` line's output past 30,000 characters to a file.
+// So the project load a skill's facts line prints, its carried steps' overlays
+// included, stays under 25,000 here.
+// That leaves room for a real project's project.md and overlays.
 func TestLoadsFitOneOutput(t *testing.T) {
 	const budget = 25000
 

@@ -245,7 +245,7 @@ func TestPlanPrintsTheTaskAndTheProjectLoad(t *testing.T) {
 		}
 	}
 
-	// the skill carries its conventions and modes; the preamble prints neither
+	// the skill carries its conventions and modes, so the preamble prints neither
 	for _, never := range []string{"conventions", "# Mode"} {
 		if strings.Contains(out, never) {
 			t.Errorf("printed %q:\n%s", never, out)

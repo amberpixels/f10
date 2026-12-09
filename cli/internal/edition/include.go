@@ -25,9 +25,9 @@ type includer struct {
 	seen []string // the names this output already carries
 }
 
-// include returns what one name of an include fence puts in place of the
-// fence: a label line naming the source, the file's text, and for a step a
-// pointer to its overlay in the facts block.
+// include returns what one name of an include fence puts in its place. That
+// is a label line naming the source, then the file's text. A step also ends
+// with a pointer to its overlay in the facts block.
 func (in *includer) include(at, name string) ([]byte, error) {
 	if slices.Contains(in.seen, name) {
 		return nil, fmt.Errorf("%s: %s is included twice", at, name)
@@ -77,9 +77,9 @@ func (in *includer) include(at, name string) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-// LabelLine opens an included file, so a mention such as `steps/debug.md`
-// still points at a section the reader can find, and the facts preamble
-// reads the steps a skill carries from these lines.
+// LabelLine opens an included file. It keeps a mention such as
+// `steps/debug.md` pointing at a section the reader can find. The facts
+// preamble reads the steps a skill carries from these lines.
 func LabelLine(name string) string { return "\n=== " + name + " ===\n\n" }
 
 // OverlayPointer closes an included step. The overlays print once, in the

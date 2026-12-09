@@ -37,13 +37,15 @@ A step never names the skill that runs it, except where its behavior differs by 
    Read the argument by what it says, not by whether there is one: "let's judge something" names no subject and counts as none.
    A mode item says where the run ends, read top to bottom like early returns: `... and stop` (`--help`, `--dry-run`, forward when it forwards), or `everything below still runs` (`--driven`).
    Every token in `argument-hint` has an item here; `--help` prints this list.
-5. **The facts line**, `` !`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" <skill>` ``, then **`**Run**`**, a list: what the facts line printed and what the skill carries below **Exit**, then which step to follow.
+5. **The facts line**, `` !`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" <skill>` ``.
+   Then **`**Run**`**, a list: what the facts line printed and what the skill carries below **Exit**, then which step to follow.
    Run point 1 keeps the sentence telling the model to run the line when the host shows it unrun, and a layout test pins it.
 6. **The skill's own content.**
 7. **`**Exit**`**, a list: where the run ends (stop at an artifact, or stay in the conversation) and, where one follows, a `Next:` skill with its condition.
    `conventions/report.md` says how it is offered.
    Skills that only run the binary (`modes/binary.md`) have no Run or Exit: the command block, then a numbered procedure whose items name the exit codes they handle, each ending where the command's output does.
-8. **The include fences**, last: `<!-- edition: include ... -->` lines naming the conventions and `commands`, the modes the Arguments name, and the steps in the order the skill runs them.
+8. **The include fences**, last: `<!-- edition: include ... -->` lines.
+   They name the conventions and `commands`, then the modes the Arguments name, then the steps in the order the skill runs them.
    The build puts each file's text there under a `=== <path> ===` line, and ends each step with a line naming its overlay's section in the project load.
    A binary-only skill includes only the modes, and the conventions it names.
    A step a subagent runs goes in a brief under `subagents/`, which includes its own conventions and steps, and the spawning step names the brief by `${CLAUDE_PLUGIN_ROOT}/subagents/<name>.md`.
@@ -57,8 +59,12 @@ A step never names the skill that runs it, except where its behavior differs by 
   The step says the action is outward-facing; `ship/SKILL.md` grants the push and the PR, `resolve/SKILL.md` asks before a `+reply`, and before landing fixes on an open PR unless driven.
 - **Logic two skills share goes in a mode** (`modes/forward.md`, `modes/binary.md`), not copied into both.
 - **A skill that needs part of another step's work** runs those points of that step and names where it differs (ship runs `steps/catchup.md` as a guard before implement, `pr` and a change judge, failing on a conflict).
-- **A skill or step that defers to another step** ("as `steps/X.md` point 2 says") is included with that step in every skill that carries it, or inlines the few lines it needs; a rule several steps share goes in a convention (`conventions/context.md` → Commits).
-  The build (`edition.Check`) fails on a followed step (a bold step name in a skill's own text, or `the **X** step` in a step it carries) or a deferred-to one (a `steps/X.md` mention followed by `point` or `points`, or after `as `) that the built file does not carry; other forms, such as `steps/X.md` → Section, and mentions inside the conventions and modes, go unchecked.
+- **A skill or step that defers to another step** ("as `steps/X.md` point 2 says") is included with that step in every skill that carries it, or inlines the few lines it needs.
+  A rule several steps share goes in a convention (`conventions/context.md` → Commits).
+  The build (`edition.Check`) fails on a step the built file follows or defers to but does not carry.
+  A skill follows a step by a bold step name in its own text, or by `the **X** step` in a step it carries.
+  It defers to one by a `steps/X.md` mention followed by `point` or `points`, or after `as `.
+  Other forms, such as `steps/X.md` → Section, go unchecked, and so do mentions inside the conventions and modes.
 
 ## Where a line belongs
 

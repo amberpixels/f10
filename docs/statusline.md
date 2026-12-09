@@ -94,7 +94,8 @@ Steps report precisely, and hooks report reliably.
     They read its argument to tell a description, which is routed through capture, from a task id.
   - `UserPromptExpansion` also answers `/f10:status [id]`: it writes a blocking verdict on stdout, which ends the turn.
   - The same two events leave the skill's arguments in `<session>.args`, for the skill's facts line (`f10 preamble`).
-    `SessionStart` after a compaction runs `f10-inject.sh`, which names the running skill's built file for the model to read again, because Claude Code keeps at most the start of an invoked skill through a compaction.
+    `SessionStart` after a compaction runs `f10-inject.sh`, which names the running skill's built file for the model to read again.
+    It does so because Claude Code keeps at most the start of an invoked skill through a compaction.
   - `PostToolUse` turns what a run produces into typed observations: an issue or PR created, a commit, a push, a step loaded, `f10 finish`, a plan or findings file written.
     A plan file written sets "plan done" and the task id.
     A ship step loaded by hand sets that step running.

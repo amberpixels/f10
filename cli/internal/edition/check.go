@@ -96,8 +96,8 @@ func Check(src, out string) error {
 }
 
 // checkFile holds one built file to its includes. A brief runs only the
-// points its spawner names, so the steps its included steps follow elsewhere
-// are not owed; what it defers to is.
+// points its spawner names, so it does not owe the steps its included steps
+// follow. It still owes what its own text follows and what any part defers to.
 func checkFile(rel, text, out string, steps, briefs []string) []string {
 	brief := strings.HasPrefix(rel, briefsDir+"/")
 	carried := CarriedSteps([]byte(text))
@@ -159,7 +159,7 @@ func checkFile(rel, text, out string, steps, briefs []string) []string {
 	return errs
 }
 
-// names lists the .md files in dir without their extension; a missing dir
+// names lists the .md files in dir without their extension. A missing dir
 // has none.
 func names(dir string) ([]string, error) {
 	found, err := filepath.Glob(filepath.Join(dir, "*.md"))

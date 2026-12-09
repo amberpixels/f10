@@ -16,7 +16,7 @@ import (
 var repoRoot = filepath.Join("..", "..", "..")
 
 // testCommands stands in for `f10 help --agent`, which only the command tree
-// can print; cmd/f10's edition test checks the real one reaches the skills.
+// can print. cmd/f10's edition test checks the real one reaches the skills.
 const testCommands = "f10 0.0.0 commands, one per line\nf10 task read [task-id] - write the task to stdout\n"
 
 func build(t *testing.T, name string, skills []string) string {
@@ -60,9 +60,9 @@ func files(t *testing.T, root string) []string {
 	return out
 }
 
-// The default edition writes skills with their prose inlined, subagent
-// briefs, bin/, and hooks.json and plugin.json byte for byte, and no steps/,
-// conventions/ or modes/ of its own.
+// The default edition writes skills with their prose inlined, the subagent
+// briefs and bin/. hooks.json and plugin.json match the source byte for byte.
+// It writes no steps/, conventions/ or modes/ of its own.
 func TestDefaultEdition(t *testing.T) {
 	out := build(t, DefaultName, nil)
 
@@ -129,9 +129,9 @@ func TestDefaultEdition(t *testing.T) {
 	}
 }
 
-// The steps a run used to load reach the model in the built skill: plan's
-// preloads on a task id, and ship's on the default flow up to its review,
-// frozen from the old preamble table so the move loses none.
+// Every step a run used to load is in the built skill. The lists are frozen
+// from the old preamble table: plan's preloads on a task id, and ship's on the
+// default flow up to its review.
 func TestSameProseReachesTheModel(t *testing.T) {
 	out := build(t, DefaultName, nil)
 
@@ -170,10 +170,10 @@ func TestSameProseReachesTheModel(t *testing.T) {
 	}
 }
 
-// Ceilings measured on Claude Code 2.1.340: a 254 KB skill loaded whole, so a
-// skill past shipCeiling must be measured again before it ships. A driven
-// batch runs plan, then ship, in one session, each with its own copy of the
-// conventions; pairCeiling keeps the two near half of a 200k-token context.
+// Claude Code 2.1.340 loaded a 254 KB skill whole, so a skill past
+// shipCeiling must be measured again before it ships. A driven batch runs plan,
+// then ship, in one session, each with its own copy of the conventions.
+// pairCeiling keeps the two near half of a 200k-token context.
 const (
 	shipCeiling = 260_000
 	pairCeiling = 400_000

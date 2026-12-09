@@ -1,7 +1,7 @@
 // Package preamble builds what a skill's `!` facts line injects before the
-// model's first turn: the forward check, the task, and the project load (the
-// repo's facts and the overlays of the steps the skill carries). The steps,
-// conventions and modes are in the built skill itself.
+// model's first turn: the forward check, the task, and the project load. The
+// project load is the repo's facts and the overlays of the carried steps.
+// The steps, conventions and modes are in the built skill itself.
 package preamble
 
 import (
@@ -347,9 +347,9 @@ func bundlePlans(env Env, a Args, ids []string) string {
 	return w.String()
 }
 
-// StepsFor is the steps whose overlays the project load prints: the steps
-// the built skill carries, and for ship each flow entry that has no step of
-// its own, whose overlay is the whole step.
+// StepsFor is the steps whose overlays the project load prints. They are the
+// steps the built skill carries. Ship adds each flow entry with no step of its
+// own, whose overlay is the whole step.
 func StepsFor(ctx context.Context, env Env, a Args) []string {
 	steps := CarriedSteps(env.Root, env.Skill)
 	if env.Skill != "ship" {

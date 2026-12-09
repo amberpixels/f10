@@ -18,7 +18,8 @@ import (
 
 var (
 	stepRefRe = regexp.MustCompile("`steps/([a-z][a-z-]*)\\.md`")
-	// a load call naming steps; --overlays reads another checkout's overlays only
+	// a load call naming steps. --overlays never matches, because it reads only
+	// another checkout's overlays (standup, per project).
 	loadCallRe = regexp.MustCompile("f10-load-project\\.sh((?: [a-z][a-z-]*)+)[`;)]")
 )
 
@@ -88,9 +89,9 @@ func TestStepReferences(t *testing.T) {
 	}
 }
 
-// A step's text is in the built skill, so prose loads a step's overlays only
-// where no skill carried the facts: a subagent brief's first call, start's
-// propose path, and standup reading another checkout's overlays.
+// A step's text is in the built skill, so prose loads overlays only where no
+// facts line ran: a subagent brief's first call and start's propose path.
+// Standup's --overlays call reads another checkout, and loadCallRe skips it.
 func TestNoRunTimeStepLoads(t *testing.T) {
 	root := filepath.Join(filepath.Dir(scriptPath(t)), "..")
 

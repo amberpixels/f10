@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # f10 · load-project - the repo's facts and overlays, in one deterministic call.
 #
-# The project load (conventions/context.md): locate .f10/instructions/ (a linked worktree's layered
-# on main's), list each layer, cat each layer's project.md and the overlays of the steps named, in
-# precedence order, and run the inference probes (remote host, stack) and the verify commands the
-# binary resolved. It never fails; absence is a result.
+# The project load (conventions/context.md). It finds .f10/instructions/, a linked worktree's layered
+# on main's, and lists each layer's files. It prints each layer's project.md and the named steps'
+# overlays in precedence order, then the inference probes (remote host, stack) and the verify
+# commands the binary resolved. It never fails, because absence is a result.
 #
-# It concatenates and probes, never interprets, except for the worktree layer's `Layering`
-# declaration, which decides what gets concatenated. The steps' own text is not printed: the edition
-# build inlines it in each skill and subagent brief.
+# It concatenates and probes, never interprets. The one exception is the worktree layer's `Layering`
+# declaration, which decides what gets concatenated. The steps' own text is not printed, because the
+# edition build inlines it in each skill and subagent brief.
 #
-# Usage:  f10-load-project.sh <step> [<step> ...]   project.md + the named steps' overlays + facts
+# Usage:  f10-load-project.sh <step> [<step> ...]   project.md, the named steps' overlays, the facts
 #         f10-load-project.sh                       facts, layering, listing and probes, no overlays
 #         f10-load-project.sh --overlays <step>...  only each layer's overlays for the steps, for a
 #                                                   step reading another checkout's (standup, per project)

@@ -64,14 +64,18 @@ Deploy has its own confirmation (the **deploy** step).
 1. The block above is the repo's facts and its overlays, and a failure block there ends the run.
    It also holds the forward check and the task read.
    The flow is declared in the `project.md` it prints.
-   This skill's own text ends at **Exit**; below it come the conventions, the command reference, its modes and every step a flow can reach, each under a `=== <path> ===` line.
+   This skill's own text ends at **Exit**.
+   Below it come the conventions, the command reference and its modes.
+   Then comes every step a flow can reach.
+   Each included file opens with a `=== <path> ===` line.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
 2. Follow those steps in the order the Arguments item gives.
 3. Run each flow entry from its step's text, with its badge joined to the entry's first real command: `f10-state.sh set ship running <entry>; <command>`.
    A `review` entry runs the **review** step and then the **resolve** step.
    A `pr` entry runs the **handoff** step too, unless its `handoff off` dial is set.
-   A project-defined entry has no step in this skill, because its overlay is the whole step: when the block above holds no overlay for it, Read `<entry>.md` in every layer its `instructions files:` line names, main's first.
+   A project-defined entry has no step in this skill, because its overlay is the whole step.
+   When the block above holds no overlay for such an entry, Read `<entry>.md` in every layer that the `instructions files:` line names, main's first.
    A compaction drops this skill's text: when a step's text is no longer in context, Read this skill's file again, as the line the compaction leaves says.
 4. **Read the checks at each boundary** once the branch has an open PR (after the first `pr` entry), in the same call as the entry's badge: `f10-state.sh set ship running <entry>; f10 pr checks --brief`.
    It costs no turn, because the line comes back with the badge.

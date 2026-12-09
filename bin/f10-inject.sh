@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # f10 · inject - after a compaction, tell the model to read the running skill again.
 #
-# A built skill carries its steps, conventions and modes, and Claude Code keeps at most the start of
-# an invoked skill through a compaction, so a run that compacts mid-skill loses the steps it still has
-# to follow. This SessionStart line names the skill's built file to read again. The skill is the
-# session's latest skill start, which the hook handler records in <session>.args for every skill, not
-# only the run's phases. The session-id helper mirrors f10-state.sh's, which runs on every status-line
-# tick and so sources nothing.
+# A built skill carries its steps, conventions and modes. Claude Code keeps at most the start of an
+# invoked skill through a compaction, so a run that compacts mid-skill loses the steps it still has to
+# follow. This SessionStart line names the skill's built file to read again. The skill is the
+# session's latest skill start, which the hook handler records in <session>.args for every skill.
+# The session-id helper mirrors f10-state.sh's, which runs on every status-line tick and so sources
+# nothing.
 #
 # Usage:  f10-inject.sh   (from hooks/hooks.json only)
 

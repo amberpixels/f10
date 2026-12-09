@@ -10,9 +10,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/gitx"
 )
 
-// The catchup step is read as conflict resolution when a merge or rebase is
-// already in progress, so the loader states it among the facts, which come
-// before every step a skill carries; a tree at rest prints nothing.
+// The catchup step settles conflicts in place when a merge or rebase is
+// already in progress. The loader states that among the facts, which come
+// before every step a skill carries. A tree at rest prints nothing.
 func TestCatchupInProgressLine(t *testing.T) {
 	script := scriptPath(t)
 	repo := mkRepo(t)

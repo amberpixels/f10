@@ -228,7 +228,10 @@ After each file, append its rules to `<scratchpad>/cleanup/inventory.md` under t
 - **Rules:** one fresh `general-purpose` subagent per run, or per about 15k words rewritten; never one per file, never a fork, so it judges blind.
   The Agent tool call carries the `model` and `effort` the load's `cleanup` profile line names (`conventions/context.md` → Agent profiles).
   Give it the inventory, the changed files and their snapshots, and the instruction to Read the brief `${CLAUDE_PLUGIN_ROOT}/subagents/cleanup-rules.md` whole and follow it.
-  The brief carries `conventions/voice.md`, and has the agent mark each inventory line `kept`, `changed` (quoting both) or `lost`, and each changed sentence that reads harder than its snapshot `harder` (quoting both), and return only the lines not marked `kept`.
+  The brief carries `conventions/voice.md`.
+  It has the agent mark each inventory line `kept`, `changed` (quoting both) or `lost`.
+  It also has the agent mark `harder` each changed sentence that reads harder than its snapshot, quoting both.
+  The agent returns only the lines not marked `kept`.
   Restore every `lost` line, fix or justify every `changed` one, and rewrite or revert every `harder` one.
 
 ## code

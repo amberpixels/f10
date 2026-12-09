@@ -8,7 +8,8 @@ The default edition is `f10` with every skill.
 
 The source is the plugin's own tree: `skills/`, `subagents/`, `steps/`, `conventions/`, `modes/`, `hooks/hooks.json`, `.claude-plugin/plugin.json` and `bin/`.
 It is written as the default edition, so names carry no markers.
-A skill's source names the files it carries with include fences, so the source skills are not a working plugin on their own; only a build is.
+A skill's source names the files it carries with include fences.
+So the source skills are not a working plugin on their own, and only a build is.
 
 ### The name
 
@@ -71,10 +72,14 @@ A skill or a subagent brief names the files it carries with an include fence, al
 
 - Each name is a `.md` file under `conventions/`, `modes/` or `steps/`, or `commands`, the text `f10 help --agent` prints.
 - The build puts each file there, rendered for the edition, under a label line such as `=== steps/fetch.md ===`.
-  The label keeps a mention such as `steps/debug.md` → The outcome pointing at a section the reader can find, and the facts line reads the steps a skill carries from these labels.
+  The label keeps a mention such as `steps/debug.md` → The outcome pointing at a section the reader can find.
+  The facts line reads the steps a skill carries from these labels.
 - Each included step ends with a line naming its overlay's section in the project load, so an overlay is read as extending that step.
 - An include fence inside an `if` fence follows it, so an edition that cuts a skill can drop the steps only that skill needs.
-- The build fails, naming the file and the line, on a name it cannot include, a file included twice into one output, and an include fence in a file that is itself included or that is neither a skill nor a brief.
+- The build fails on each of these, naming the file and the line:
+  - a name it cannot include
+  - a file included twice into one output
+  - an include fence in a file that is itself included, or that is neither a skill nor a brief
 
 ## The build
 
@@ -93,8 +98,9 @@ A skill or a subagent brief names the files it carries with an include fence, al
 
 Before it swaps the build in, the build checks it (`edition.Check`):
 
-- a step a built file follows (a bold step name in a skill's own text, `the **X** step` in a step a skill carries, or `steps/X.md` followed by `point` or after `as `) must be carried by that file or be a brief;
-- every `${CLAUDE_PLUGIN_ROOT}/<path>` a built file names must be in the build.
+- A step a built file follows must be carried by that file, or be a brief.
+  A file follows a step by a bold step name in a skill's own text, by `the **X** step` in a step a skill carries, or by `steps/X.md` followed by `point` or after `as `.
+- Every `${CLAUDE_PLUGIN_ROOT}/<path>` a built file names must be in the build.
 
 A failure lists every file and line that does not hold, and leaves the previous build in place.
 

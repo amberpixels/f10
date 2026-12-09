@@ -37,7 +37,10 @@ argument-hint: "[<task-id | free-text description>]"
 
 **Run**
 1. The block above is the repo's facts and its overlays, and a failure block there ends the run.
-   This skill's own text ends at **Exit**; below it come the conventions, the command reference, its modes and every step a plan run can reach, each under a `=== <path> ===` line.
+   This skill's own text ends at **Exit**.
+   Below it come the conventions, the command reference and its modes.
+   Then comes every step a plan run can reach.
+   Each included file opens with a `=== <path> ===` line.
    The block above also holds the forward check and the task.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.

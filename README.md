@@ -191,7 +191,8 @@ f10 finish 1042  # merge the PR, remove the worktree, pull main
 
 The executable surface is `bin/` plus `cli/`.
 
-- `f10 edition build` writes each skill with the conventions, the command reference, its modes and its steps inlined, and the subagent briefs under `subagents/` (docs/editions.md).
+- `f10 edition build` writes each skill with its prose inlined: the conventions, the command reference, its modes and its steps (docs/editions.md).
+  It also writes the subagent briefs under `subagents/`.
   After a compaction, `bin/f10-inject.sh` names the running skill's file to read again.
 - `bin/f10-load-project.sh` prints one repo's facts and the overlays of the steps it is given.
   Its output varies by worktree, so a skill's facts line runs it again on every run.

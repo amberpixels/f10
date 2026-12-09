@@ -161,9 +161,12 @@ The verbs that steps and skills call, such as `f10 trace`, `f10 review` and `f10
 
 `f10 preamble <skill>` is what a step-running skill's `` !`...` `` facts line runs, before the model sees the skill.
 It runs the forward check for plan, ship and ci.
-It prints the task for plan and ship, and the project load: `f10-load-project.sh` with the steps the built skill carries, read from its `=== steps/<name>.md ===` lines, so the load prints their overlays.
+It prints the task for plan and ship, and the project load.
+The project load is `f10-load-project.sh` run with the steps the built skill carries, so it prints their overlays.
+The preamble reads those steps from the skill's `=== steps/<name>.md ===` lines.
 For ship, the load also names each flow entry with no step of its own, whose overlay is the whole step.
-The conventions, the command reference, the modes and the steps are in the built skill itself (docs/editions.md), so the preamble prints none of them.
+The built skill itself carries the conventions, the command reference, the modes and the steps (docs/editions.md).
+So the preamble prints none of them.
 The preamble writes little run state itself.
 It records the task and its url once read, and sets `plan running` for plan given a task.
 It clears the state after a forward.
@@ -179,7 +182,8 @@ An `f10` binary older than the plugin has no `preamble` verb, so the line prints
 Text up to 29,000 characters is printed inline, because Claude Code spills longer injected output to a file with a 2KB preview.
 Only overlays can make it longer, so past that limit the preamble prints the facts alone and names the steps whose overlays the model reads where they are.
 A failure prints the block of `conventions/failure.md`, and the skill stops on it.
-Claude Code 2.1.340 runs the line for a skill the model invokes through the Skill tool too; on a host that shows the command instead of its output, the skill's Run block tells the model to run it.
+Claude Code 2.1.340 also runs the line for a skill the model invokes through the Skill tool.
+A host might show the command instead of its output, so the skill's Run block tells the model to run it then.
 
 `bin/f10-load-project.sh` prints the project load: the repo's facts and the overlays of the steps it is given, never the steps' own text.
 The binary may interpret `project.md` prose, and it shows what it cannot place as `unrecognized`.
