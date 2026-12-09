@@ -24,7 +24,7 @@ const MaxSkillWords = 20000
 // It was raised once, for the `f10 workbook` line in the command reference,
 // the command FT-755 and FT-756 move the skills onto.
 var skillAllowance = map[string]int{
-	"ship": 43525,
+	"ship": 43535,
 }
 
 // SkillCap is the most words a skill's built SKILL.md may hold.

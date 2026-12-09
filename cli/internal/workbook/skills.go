@@ -178,8 +178,7 @@ func shipSkill(f Facts, a Args) []Action {
 			Text: "Reuse a saved plan, never asking: " + f.root(
 				"plans/"+id(a)+".md",
 			) + ". Missing: run the plan skill's steps first.",
-			Run:      []Line{then(badge("plan", "prior"), cli("plan", "read").A(id(a)))},
-			Replaces: at(sShip, "A plan from an earlier run (plan file, or reuse) adds `f10-state.sh set plan prior`."),
+			Run: []Line{line(cli("plan", "read").A(id(a)))},
 		},
 		{
 			Text:     "Resolve the flow under the run's pace and run its entries in its order (declared: " + entries + "). A skipped entry does not run; a trailing finish is the daemon's.",

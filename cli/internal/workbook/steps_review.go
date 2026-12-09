@@ -160,7 +160,7 @@ func resolveStep(f Facts, a Args) []Action {
 			),
 		},
 		verifyAction(f),
-		commitAction(f.Traces, "resolve", "a fix changed code and the branch has an open PR",
+		commitAction("resolve", "a fix changed code and the branch has an open PR",
 			Flag{Name: "round", Value: "<n>"}, Flag{Name: "fixed", Value: "<n>"}, Flag{Name: "skipped", Value: "<n>"}),
 	}
 

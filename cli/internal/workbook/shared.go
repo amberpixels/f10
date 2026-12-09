@@ -71,30 +71,24 @@ func badge(phase, status string, leaf ...string) Part {
 	return state(append([]string{"set", phase, status}, leaf...)...)
 }
 
-// commitLine is the commit with its trailers in one call: a failed trailers
-// call stops the commit.
-func commitLine(traces bool, stepFlag string, extra ...Flag) Line {
-	tr := cli("trace", "trailers").F("step", stepFlag)
-	tr.Flags = append(tr.Flags, extra...)
+// commitLine is the commit through the binary, which adds the trailers
+// itself and commits nothing when it cannot read them.
+func commitLine(stepFlag string, extra ...Flag) Line {
+	c := cli("commit").F("step", stepFlag)
+	c.Flags = append(c.Flags, extra...)
 
-	if !traces {
-		return line(shell(`git commit -m "<subject>" [-m "<body>"]`))
-	}
-
-	tr.Capture = "trailers"
-
-	return and(tr, shell(`git commit -m "<subject>" [-m "<body>"] -m "$trailers"`))
+	return line(c.F("m", `"<subject>"`).A(`[-m "<body>"]`))
 }
 
 // commitAction is conventions/context.md → Commits.
-func commitAction(traces bool, stepFlag, when string, extra ...Flag) Action {
+func commitAction(stepFlag, when string, extra ...Flag) Action {
 	return Action{
-		Text: "Commit in the repo's style, small and conventional, with no AI attribution lines; the trailers and the commit go in one call.",
+		Text: "Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.",
 		When: when,
-		Run:  []Line{commitLine(traces, stepFlag, extra...)},
+		Run:  []Line{commitLine(stepFlag, extra...)},
 		Replaces: at(cContext,
 			"Small, conventional commits in the repo's style, with no AI attribution lines.",
-			"**Trailers** and the commit go in one call:",
+			"**Commit with `f10 commit --step <step> -m \"<subject>\" [-m \"<body>\"]`**",
 			"`--step` is `implement` for implemented code"),
 	}
 }

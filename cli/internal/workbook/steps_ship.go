@@ -50,19 +50,6 @@ func implementStep(f Facts, a Args) []Action {
 }
 
 func catchupStep(f Facts, a Args) []Action {
-	merge := shell(`git merge --no-edit <base> -m "<subject>" -m "$trailers"`)
-	if !f.Traces {
-		merge = shell(`git merge --no-edit <base> -m "<subject>"`)
-	}
-
-	trailers := cli("trace", "trailers").F("step", "catchup")
-	trailers.Capture = "trailers"
-
-	mergeLine := line(merge)
-	if f.Traces {
-		mergeLine = and(trailers, merge)
-	}
-
 	return []Action{
 		{
 			Text: "With no merge or rebase in progress, a dirty tree stops the run: name the dirty files and touch nothing. Never stash.",
@@ -74,27 +61,27 @@ func catchupStep(f Facts, a Args) []Action {
 			Replaces: at(sCatchup, "2. **Find the base and the method** with `f10 pr catchup`."),
 		},
 		{
-			Text: "Integrate by the method line: merge carries the trailers in one call; rebase and onto rewrite the branch.",
+			Text: "Integrate by the method line: merge goes through the binary, which adds the trailers; rebase and onto rewrite the branch.",
 			Run: []Line{
-				mergeLine,
+				line(cli("commit").F("step", "catchup").F("merge", "<base>").F("m", `"<subject>"`)),
 				line(shell("git rebase <base>")),
 				line(shell("git rebase --onto <base> <upstream>")),
 			},
 			Replaces: at(
 				sCatchup,
-				"- `merge`: in one call, `trailers=\"$(f10 trace trailers --step catchup)\" && git merge --no-edit <base>",
+				"- `merge`: `f10 commit --step catchup --merge <base> -m \"<subject>\"`",
 				"- `rebase`: `git rebase <base>`.",
 				"- `onto`: `git rebase --onto <base> <upstream>`",
 			),
 		},
 		{
-			Text: "A settled merge conflict commits with the trailers, never merge --continue; a rebase continues once per conflicting commit.",
+			Text: "A settled merge conflict commits through the binary, never merge --continue; a rebase continues once per conflicting commit.",
 			When: "the integration conflicted and every file is settled",
 			Run: []Line{
-				commitLine(f.Traces, "catchup"),
+				commitLine("catchup"),
 				line(shell("git rebase --continue")),
 			},
-			Replaces: at(sCatchup, "Never use `git merge --continue`, because the commit must carry the trailers."),
+			Replaces: at(sCatchup, "Never use `git merge --continue`, because only `f10 commit` adds the trailers."),
 		},
 		{
 			Text: "A hunk settled by taking one side is a decision on the task.",
@@ -169,7 +156,7 @@ func ciStep(f Facts, a Args) []Action {
 			Text: "A fix records itself first, then commits with the ci step's trailers; a flake reruns once.",
 			Run: []Line{
 				line(cli("pr", "checks").F("record", "fix")),
-				commitLine(f.Traces, "ci"),
+				commitLine("ci"),
 				line(cli("pr", "checks").F("rerun", "")),
 			},
 			Replaces: at(
@@ -233,16 +220,16 @@ func cleanupStep(f Facts, a Args) []Action {
 	}
 }
 
-func commitStep(f Facts, _ Args) []Action {
+func commitStep(f Facts, a Args) []Action {
 	return []Action{
 		verifyAction(f),
-		commitAction(f.Traces, "implement", ""),
+		commitAction("implement", ""),
 		{
 			Text: "Report the branch and each commit's sha; nothing is pushed.",
-			Run:  []Line{line(shell("git rev-parse --abbrev-ref HEAD && git log --format=%h <base>..HEAD"))},
+			Run:  []Line{line(cli("task", "report").A(id(a)).F("branch", "").F("commit", "<sha>"))},
 			Replaces: at(
 				sCommit,
-				"The facts block holds a `branch` row and a `commit` row with the sha of each commit.",
+				"The facts block is `f10 task report <id> --branch --commit <sha>`, with one `--commit` per commit.",
 			),
 		},
 	}
@@ -255,7 +242,7 @@ func pushStep(f Facts, _ Args) []Action {
 			Replaces: at(sPush, "Run this step only in a flow the **user explicitly selected**"),
 		},
 		verifyAction(f),
-		commitAction(f.Traces, "implement", ""),
+		commitAction("implement", ""),
 		{
 			Text:     "Push to the branch the user intended, never forcing; a rejection leaves the commits local.",
 			Run:      []Line{line(shell("git push origin <branch>"))},
@@ -315,7 +302,7 @@ func prStep(f Facts, a Args) []Action {
 			},
 			Replaces: at(sPR, "`f10 task ref <id>... --md` gives a link to write into a sentence"),
 		},
-		commitAction(f.Traces, "implement", "the tree holds uncommitted work"),
+		commitAction("implement", "the tree holds uncommitted work"),
 		Action{
 			Text:     "Run the handoff procedure after the commit and before the push, and put its body under ## Handoff.",
 			Run:      []Line{line(cli("workbook").A("handoff"))},

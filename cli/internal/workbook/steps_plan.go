@@ -29,17 +29,18 @@ func init() {
 }
 
 func captureStep(f Facts, a Args) []Action {
-	create := cli("task", "create").F("status", "<status>").F("priority", "<priority>").
+	create := cli("task", "create").F("kind", "<bug|refactor|spike>").F("priority", "<priority>").
 		F("label", "<label>").F("set", "<key>=<value>")
 
 	out := []Action{
 		refsAction(),
 		{
-			Text: "Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets its kind label; a spike only when the user calls it one. It prints the new id.",
+			Text: "Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. It prints the new id.",
 			Run:  []Line{line(create), line(cli("task", "open").A("<id>").F("link", ""))},
 			Replaces: anchors(at(sCapture,
 				"**Create it** with `f10 task create`",
 				"`--label` and `--set <key>=<value>`, once each",
+				"`--kind <bug|refactor|spike>` for a task that has a kind, which adds the kind's labels",
 				"It prints the new id, and `f10 task open <id> --link` prints the url.",
 			)),
 		},
@@ -82,14 +83,14 @@ func captureStep(f Facts, a Args) []Action {
 	}
 
 	return append(out, Action{
-		Text: "Report the task, title and url rows (a split: the children report), with the badge in the same call.",
+		Text: "Report the task's facts block (a split: the parent with its children). The hook records the task on the run.",
 		Run: []Line{
-			then(badge("capture", "done"), state("task", id(a), "<url>"), cli("task", "report").A(id(a))),
-			line(cli("task", "report").F("children", "<parent>")),
+			line(cli("task", "report").A(id(a))),
+			line(cli("task", "report").F("children", "").A("<parent>")),
 		},
 		Replaces: at(
 			sCapture,
-			"In the same call, run `f10-state.sh set capture done` and `f10-state.sh task <id> <url>`, the parent's for a split.",
+			"4. **Report** per `conventions/report.md` with `f10 task report <id>`, or `f10 task report --children <parent>` for a split.",
 		),
 	})
 }
@@ -118,7 +119,7 @@ func captureAdapterStep(f Facts, _ Args) []Action {
 func fetchStep(f Facts, a Args) []Action {
 	read := Action{
 		Text:     "Read the task, unless the skill's preamble already printed it; a bundle reads every member.",
-		Run:      []Line{then(badge("plan", "running"), cli("task", "read").A(id(a)))},
+		Run:      []Line{line(cli("task", "read").A(id(a)))},
 		Replaces: at(sFetch, "**Read the task** with `f10 task read <id>`"),
 	}
 
@@ -133,11 +134,6 @@ func fetchStep(f Facts, a Args) []Action {
 			When:     "no task id was given",
 			Run:      []Line{line(cli("task", "current"))},
 			Replaces: at(sFetch, "The bundle is the argument, else what `f10 task current` prints"),
-		},
-		{
-			Text:     "Record the task on the badge once read.",
-			Run:      []Line{line(state("task", id(a), "<url>"))},
-			Replaces: at(sFetch, "`f10-state.sh task <id> <url>` once read."),
 		},
 	}
 }
@@ -309,11 +305,6 @@ func planStep(f Facts, a Args) []Action {
 
 	return []Action{
 		{
-			Text:     "Open the plan phase unless fetch already did.",
-			Run:      []Line{line(badge("plan", "running"))},
-			Replaces: at(sPlan, "Badge: `f10-state.sh set plan running` on entry"),
-		},
-		{
 			Text: "Once the stages are drafted, read the history of every file they name in one call, and revise the draft against it; a replan runs it again.",
 			Run:  []Line{line(cli("history").F("task", id(a)).A("<path>..."))},
 			Replaces: at(
@@ -367,9 +358,9 @@ func planStep(f Facts, a Args) []Action {
 			),
 		},
 		{
-			Text:     "Close the phase, then report the task, title, url and plan rows.",
-			Run:      []Line{then(badge("plan", "done"), cli("task", "report").A(id(a)))},
-			Replaces: at(sPlan, "`f10-state.sh set plan done` once the plan file is on disk."),
+			Text:     "Report the task with its plan row; the hook closes the plan phase once the file is on disk.",
+			Run:      []Line{line(cli("task", "report").A(id(a)).F("plan", plan))},
+			Replaces: at(sPlan, "Report per `conventions/report.md` with `f10 task report <id> --plan <path>`."),
 		},
 	}
 }
