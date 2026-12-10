@@ -140,11 +140,17 @@ func resolveStep(f Facts, a Args) []Action {
 			),
 		},
 		verifyAction(f),
-		commitAction(stealthNote(f), "resolve", "a fix changed code and the branch has an open PR",
+		// the questionnaire comes before landing, because an interactive run
+		// asks there whether to commit and push, commit only, or leave the fixes
+		withWhen(askAction(a, "ship", "resolve", "every ask verdict together, and, outside a driven or ship run "+
+			"with fixes for an open PR, commit and push, commit only, or leave uncommitted"),
+			"an ask verdict waits, or fixes for an open PR outside a driven or ship run"),
+		commitAction(stealthNote(f), "resolve", "a fix changed code, the branch has an open PR, "+
+			"and the run is driven or a ship run, or the user chose to commit",
 			Flag{Name: "round", Value: "<n>"}, Flag{Name: "fixed", Value: "<n>"}, Flag{Name: "skipped", Value: "<n>"}),
 		{
 			Text: "Push the fix commit to the PR's branch, never forcing, so the PR carries the fixes.",
-			When: "a fix commit was made and the branch has an open PR",
+			When: "a fix commit was made for an open PR, and the run is driven or a ship run, or the user chose commit and push",
 			Run:  []Line{line(shell("git push origin <branch>"))},
 		},
 	}
@@ -180,7 +186,7 @@ func resolveStep(f Facts, a Args) []Action {
 		Run:  []Line{line(cli("review", "settle").F("id", "<id>").F("revision", "<revision>"))},
 	})
 
-	return append(out, askAction(a, "ship", "resolve", "every ask verdict together"))
+	return out
 }
 
 func standupStep(_ Facts, _ Args) []Action {

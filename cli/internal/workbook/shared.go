@@ -64,7 +64,7 @@ func commitLine(stepFlag string, extra ...Flag) Line {
 	return line(c.F("m", `"<subject>"`).F("m", `"[<body>]"`))
 }
 
-// commitAction is the Commits rule of conventions/context.md.
+// commitAction commits through the binary, which adds the trailers (docs/concepts.md → Commits).
 // note is the stealth rule, stealthNote's text, because a commit leaves the
 // machine.
 func commitAction(note, stepFlag, when string, extra ...Flag) Action {
@@ -112,7 +112,7 @@ func withWhen(act Action, when string) Action {
 	return act
 }
 
-// failAction is conventions/failure.md's badge before the report.
+// failAction is the failed or partial badge before the report (conventions/core.md).
 func failAction(phase string) Action {
 	return Action{
 		Text: "On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.",

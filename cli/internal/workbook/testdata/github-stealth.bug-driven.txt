@@ -521,22 +521,23 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 4. Settle each block's lore entry.
    $ f10 lore add finding --change <change> --supersedes <id> --status <fixed|wontfix|duplicate> --resolution <sha, or "working tree"> -m <what the fix changed>
 5. Run verify: `just lint` / `just test`. Fix whatever you broke.
-6. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. stealth: never name f10, plans or .f10/ in anything that leaves the machine.
-   when: a fix changed code and the branch has an open PR
+6. Ask every ask verdict together, and, outside a driven or ship run with fixes for an open PR, commit and push, commit only, or leave uncommitted as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn.
+   when: an ask verdict waits, or fixes for an open PR outside a driven or ship run
+   $ f10-state.sh ask "1. <question> [<default> | <other>]" "<context>"; f10-state.sh set ship blocked resolve
+7. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. stealth: never name f10, plans or .f10/ in anything that leaves the machine.
+   when: a fix changed code, the branch has an open PR, and the run is driven or a ship run, or the user chose to commit
    $ f10 commit --step resolve --round <n> --fixed <n> --skipped <n> -m "<subject>" -m "[<body>]"
-7. Push the fix commit to the PR's branch, never forcing, so the PR carries the fixes.
-   when: a fix commit was made and the branch has an open PR
+8. Push the fix commit to the PR's branch, never forcing, so the PR carries the fixes.
+   when: a fix commit was made for an open PR, and the run is driven or a ship run, or the user chose commit and push
    $ git push origin <branch>
-8. Leave the trace: the local review status on the pushed sha, a comment when the entry found anything and no ask waits, then the state block; stealth: never name f10, plans or .f10/ in anything that leaves the machine.
+9. Leave the trace: the local review status on the pushed sha, a comment when the entry found anything and no ask waits, then the state block; stealth: never name f10, plans or .f10/ in anything that leaves the machine.
    when: the branch has an open PR
    $ f10 pr status --name 'review (local)' --state <success|failure> --sha <sha> -m '<counts>'
    $ f10 pr comment
    $ f10 trace state --step resolve --round <n> --open <n> --asks <n>
-9. With ci: mark the CI review settled with pick's id and revision.
+10. With ci: mark the CI review settled with pick's id and revision.
    when: the argument says ci
    $ f10 review settle --id <id> --revision <revision>
-10. Ask every ask verdict together as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn.
-   $ f10-state.sh ask "1. <question> [<default> | <other>]" "<context>"; f10-state.sh set ship blocked resolve
 
 f10 workbook · step review - a blind local review of a change into a findings file
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
