@@ -31,3 +31,27 @@ func TestStatuslineCheckUsesTheEditionsLink(t *testing.T) {
 		t.Errorf("acme's own link: status %q (%s), want ok", r.Status, r.Detail)
 	}
 }
+
+// An edition versions its plugin apart from the f10 it runs on, so the
+// version check reads the build marker's runtime, as the shim does.
+func TestVersionCheckReadsTheMarkersRuntime(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	f.write(filepath.Join(f.root, ".claude-plugin", "plugin.json"), `{"name":"f10","version":"1.2.0"}`)
+	f.write(filepath.Join(f.root, ".edition"), "name: f10\nruntime: 0.34.0\n")
+
+	if r := f.run(CheckVersion); r.Status != StatusOK {
+		t.Errorf("status %q (%s), want ok: the binary is the marker's runtime", r.Status, r.Detail)
+	}
+
+	f.write(filepath.Join(f.root, ".edition"), "name: f10\n")
+
+	if r := f.run(CheckVersion); r.Status != StatusProblem {
+		t.Errorf(
+			"with no runtime in the marker, status %q (%s), want plugin.json's 1.2.0 against 0.34.0",
+			r.Status,
+			r.Detail,
+		)
+	}
+}

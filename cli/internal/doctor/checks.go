@@ -83,8 +83,19 @@ func resolvePlugin(env *Env, in *install) plugin {
 	return p
 }
 
-// readManifest is the name and version in a plugin root's plugin.json.
+// readManifest is a plugin root's name and the release it runs on: the
+// build marker's runtime, as the shim reads it, else plugin.json's version.
 func readManifest(root string) (string, string) {
+	name, version := readPluginJSON(root)
+	if m, err := edition.ReadMarker(root); err == nil && m.Runtime != "" {
+		version = m.Runtime
+	}
+
+	return name, version
+}
+
+// readPluginJSON is the name and version in a plugin root's plugin.json.
+func readPluginJSON(root string) (string, string) {
 	data, err := os.ReadFile(filepath.Join(root, ".claude-plugin", "plugin.json"))
 	if err != nil {
 		return "", ""

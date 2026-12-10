@@ -176,8 +176,16 @@ type VersionLockedError struct{ Client, Daemon string }
 
 func (e *VersionLockedError) Error() string { return lockMessage(e.Client, e.Daemon) }
 
-// lockMessage names what to move when a client is older than its daemon.
+// lockMessage names what to move when a client is older than its daemon. A
+// custom edition runs the release its manifest pins, so a session restart
+// would load the same one: the pin has to move.
 func lockMessage(client, daemon string) string {
+	if e := edition.Process(); !e.IsDefault() {
+		return fmt.Sprintf("the %s edition runs f10 %s and the daemon runs %s: update the %s edition; "+
+			"its maintainer moves the manifest's `f10:` pin to %s and rebuilds it with `%s edition build --manifest`",
+			e.Name(), client, daemon, e.Name(), daemon, edition.DefaultName)
+	}
+
 	return fmt.Sprintf("this "+edition.CLI()+" is %s and the "+edition.CLI()+" daemon runs %s: "+
 		"restart this Claude Code session to load %s (/exit, then claude --continue)", client, daemon, daemon)
 }
