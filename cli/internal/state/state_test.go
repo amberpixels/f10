@@ -300,7 +300,7 @@ func TestBlockedRunFacts(t *testing.T) {
 	r := Fresh("blocked")
 
 	for _, err := range []error{
-		r.SetTask("GH-26", "https://github.com/amberpixels/f10/issues/26"),
+		r.SetTask("GH-26", "https://github.com/amberpixels/f10/issues/26", ""),
 		r.SetFinal("pr"),
 		r.Set("ship", "running", "judge"),
 		r.Set("ship", "blocked", "judge"),
@@ -414,7 +414,7 @@ func TestSetRejectsTypos(t *testing.T) {
 	for _, err := range []error{
 		r.Set("shp", "running", ""),
 		r.Set("ship", "runing", ""),
-		r.SetTask("", ""),
+		r.SetTask("", "", ""),
 		r.SetNote("", "x"),
 		r.SetAsk("", "", time.Now()),
 		r.SetFinal(""),
@@ -1066,5 +1066,47 @@ func TestFlowKeysWrittenOnlyWhenSet(t *testing.T) {
 		if strings.Contains(string(data), key) {
 			t.Errorf("a plain run wrote %q:\n%s", strings.TrimSpace(key), data)
 		}
+	}
+}
+
+// A claim's url is checked against the one recorded for the id: the recorded
+// one wins, a claim with no url keeps a url only for the same task, and ids
+// compare case-insensitively.
+func TestSetTaskTakesTheKnownURL(t *testing.T) {
+	t.Parallel()
+
+	const own, other = "https://tracker.example.com/ws-4728", "https://tracker.example.com/ws-4669"
+
+	r := Fresh("s")
+	if err := r.SetTask("WS-4728", other, own); err != nil {
+		t.Fatal(err)
+	}
+
+	if r.URL != own {
+		t.Errorf("url = %q, want the known %q over the claimed one", r.URL, own)
+	}
+
+	if err := r.SetTask("ws-4728", "", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	if r.Task != "WS-4728" || r.URL != own {
+		t.Errorf("task, url = %q, %q; want the same task's url kept", r.Task, r.URL)
+	}
+
+	if err := r.SetTask("WS-1", "", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	if r.Task != "WS-1" || r.URL != "" {
+		t.Errorf("task, url = %q, %q; want another task's url dropped", r.Task, r.URL)
+	}
+
+	if err := r.SetTask("WS-1", other, ""); err != nil {
+		t.Fatal(err)
+	}
+
+	if r.URL != other {
+		t.Errorf("url = %q, want an unchecked claim stored when nothing is known", r.URL)
 	}
 }

@@ -3,8 +3,10 @@ package state
 import (
 	"bytes"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +14,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/statusview"
+	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -202,5 +206,74 @@ func TestWhichWritesNudge(t *testing.T) {
 		if got := nudges(tc.kind, tc.args); got != tc.want {
 			t.Errorf("nudges(%s %v) = %t, want %t", tc.kind, tc.args, got, tc.want)
 		}
+	}
+}
+
+// The reproduction end to end: a claim carrying another task's url, then one
+// with none, leave the run on the url f10 recorded for the id, and status
+// prints that url.
+func TestTaskClaimKeepsTheRecordedURL(t *testing.T) {
+	t.Setenv("F10_STATE_DIR", t.TempDir())
+	t.Setenv("F10_SESSION_ID", "s1")
+	testkit.WithLinks(t, false)
+
+	repo := testkit.InitRepo(t, filepath.Join(t.TempDir(), "app"), "main")
+	repo.Git("commit", "-q", "--allow-empty", "-m", "init")
+	repo.Git("checkout", "-q", "-b", "FT-2/rate-limits")
+	t.Chdir(repo.Dir)
+
+	own, other := testkit.IssueURL("FT-2"), testkit.IssueURL("FT-1")
+
+	var errOut bytes.Buffer
+
+	for _, args := range [][]string{{"task", "FT-2", other}, {"task", "FT-2"}} {
+		cmd := Command()
+		cmd.Writer, cmd.ErrWriter = io.Discard, &errOut
+
+		if err := cmd.Run(t.Context(), append([]string{"state"}, args...)); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+
+	if want := "f10-state: " + other + " is not FT-2's url; kept " + own; !strings.Contains(errOut.String(), want) {
+		t.Errorf("stderr = %q, want %q", errOut.String(), want)
+	}
+
+	r, err := state.Load(state.Path(state.Dir(t.Context()), "s1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if r.URL != own {
+		t.Errorf("run url = %q, want %q", r.URL, own)
+	}
+
+	// a run an older binary wrote with the wrong url still shows the task's own
+	r.URL = other
+	if err := r.Save(t.Context(), state.Dir(t.Context()), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	cwd, _ := os.Getwd()
+
+	tg, err := target.At(t.Context(), cwd, true, "status")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rd, err := statusview.NewStatusReader(t.Context(), tg, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+
+	v := statusview.StatusView{Out: &out, Warn: io.Discard, Plain: true}
+	if _, err := rd.Task(t.Context(), v, "FT-2", false); err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(out.String(), own) || strings.Contains(out.String(), other) {
+		t.Errorf("status:\n%s\nwant %s, never %s", out.String(), own, other)
 	}
 }

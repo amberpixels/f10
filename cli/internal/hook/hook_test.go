@@ -380,7 +380,7 @@ func TestTaskReadOpensThePlan(t *testing.T) {
 		{"a bare plan names the task", state.Run{Skill: "plan", Capture: "done", Plan: "upcoming", Ship: "upcoming"}, "FT-12", "https://github.com/acme/app/issues/12", "running"},
 		{"a reused plan stays prior", state.Run{Skill: "ship", Task: "FT-12", Capture: "prior", Plan: "prior", Ship: "running"}, "FT-12", "https://github.com/acme/app/issues/12", "prior"},
 		{"another task's read changes nothing", state.Run{Skill: "ship", Task: "FT-9", Capture: "prior", Plan: "done", Ship: "running"}, "FT-9", "", "done"},
-		{"never over a known url", state.Run{Skill: "plan", Task: "FT-12", URL: "https://x/12", Capture: "prior", Plan: "running", Ship: "upcoming"}, "FT-12", "https://x/12", "running"},
+		{"the recorded url corrects a claimed one", state.Run{Skill: "plan", Task: "FT-12", URL: "https://github.com/acme/app/issues/9", Capture: "prior", Plan: "running", Ship: "upcoming"}, "FT-12", "https://github.com/acme/app/issues/12", "running"},
 		{"not a planning skill", state.Run{Skill: "judge", Capture: "upcoming", Plan: "upcoming", Ship: "upcoming"}, "", "", "upcoming"},
 		{"a read while capture runs names nothing", state.Run{Skill: "debug", Capture: "running", Plan: "upcoming", Ship: "upcoming"}, "", "", "upcoming"},
 	} {

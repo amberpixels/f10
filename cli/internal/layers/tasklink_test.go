@@ -22,19 +22,20 @@ var plainIDPrint = regexp.MustCompile(
 // (relative to the module root) and a piece of the line, so they stay plain
 // on purpose.
 var machineRead = map[string]string{
-	"internal/hostops/host.go":               `"# %s: %s\n\n"`,                // the task as markdown, for an agent
-	"internal/command/task/taskwrite.go":     `"%s  %s  ->  %s\n"`,            // retitle's change list, plain since it was written
-	"internal/command/review/reviewround.go": `"  %s %s - %s\n"`,              // a declined round, read by the review step
-	"internal/command/review/review.go":      `"%s  %s  %s\n"`,                // review pick, parsed
-	"internal/command/pr/pr.go":              `"task: %s\n"`,                  // pr view, parsed
-	"internal/command/audit/audit.go":        `"  %s  %s  %s\n"`,              // audit map's task rows, read by the audit step
-	"internal/statusview/refs.go":            `"%s: %v"`,                      // a warning on stderr
-	"internal/agents/asks.go":                `"batch %d `,                    // the id is part of a command to paste
-	"internal/command/task/taskreport.go":    `"%s: %v: no subtasks to list"`, // a warning on stderr
-	"internal/launch/closed.go":              `" %s is closed."`,              // a discussion prompt, read by the agent
-	"internal/command/refs/refs.go":          `"%s:%d: %s is not linked\n"`,   // refs check, a linter's line
-	"internal/command/task/plan.go":          `"=== plan %s: %s ===`,          // a bundle's plans, read by the judge and implement
-	"internal/preamble/preamble.go":          `"- %s: %s\n"`,                  // a bundle's plans, read by ship
+	"internal/hostops/host.go":               `"# %s: %s\n\n"`,                 // the task as markdown, for an agent
+	"internal/command/task/taskwrite.go":     `"%s  %s  ->  %s\n"`,             // retitle's change list, plain since it was written
+	"internal/command/review/reviewround.go": `"  %s %s - %s\n"`,               // a declined round, read by the review step
+	"internal/command/review/review.go":      `"%s  %s  %s\n"`,                 // review pick, parsed
+	"internal/command/pr/pr.go":              `"task: %s\n"`,                   // pr view, parsed
+	"internal/command/audit/audit.go":        `"  %s  %s  %s\n"`,               // audit map's task rows, read by the audit step
+	"internal/statusview/refs.go":            `"%s: %v"`,                       // a warning on stderr
+	"internal/agents/asks.go":                `"batch %d `,                     // the id is part of a command to paste
+	"internal/command/task/taskreport.go":    `"%s: %v: no subtasks to list"`,  // a warning on stderr
+	"internal/launch/closed.go":              `" %s is closed."`,               // a discussion prompt, read by the agent
+	"internal/command/refs/refs.go":          `"%s:%d: %s is not linked\n"`,    // refs check, a linter's line
+	"internal/command/task/plan.go":          `"=== plan %s: %s ===`,           // a bundle's plans, read by the judge and implement
+	"internal/preamble/preamble.go":          `"- %s: %s\n"`,                   // a bundle's plans, read by ship
+	"internal/command/state/state.go":        `"f10-state: %s is not %s's url`, // a warning on stderr, read by the agent
 }
 
 // commandSources are the non-test files of the command tree: cmd/f10 and

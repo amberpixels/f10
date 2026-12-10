@@ -1,6 +1,7 @@
 package state
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -409,13 +410,20 @@ func (r *Run) place(leaf, label string) int {
 // SetTask records the task the run is about. A tracker task id means the
 // task predates this run, so an unreported capture becomes `prior`; `done`
 // and `running` stay, since capture reports those itself.
-func (r *Run) SetTask(id, url string) error {
+//
+// known is the url f10 recorded for the id and wins over the claimed one,
+// which a model may have picked from a link to another task in the body.
+func (r *Run) SetTask(id, claimed, known string) error {
 	if id == "" {
 		return usagef("task needs an id")
 	}
 
-	r.Task = id
-	if url != "" {
+	if !strings.EqualFold(r.Task, id) {
+		r.URL = ""
+	}
+
+	r.Task = strings.ToUpper(id)
+	if url := cmp.Or(known, claimed); url != "" {
 		r.URL = url
 	}
 

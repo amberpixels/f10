@@ -25,3 +25,19 @@ func ChildRefs(rows []ChildRow) []ledger.TaskRef {
 
 	return refs
 }
+
+// KnownURL is the url f10 recorded for id in the project at dir when it
+// created or read the task, with no tracker call; empty when none is known.
+func KnownURL(ctx context.Context, dir, id, cmdName string) string {
+	t, err := target.At(ctx, dir, true, cmdName)
+	if err != nil {
+		return ""
+	}
+
+	r, err := t.Reference(ctx, id)
+	if err != nil {
+		return ""
+	}
+
+	return ledger.LookupRefs(ctx, t.RefProject(ctx), []string{r.ID})[r.ID].URL
+}
