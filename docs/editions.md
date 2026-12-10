@@ -120,10 +120,13 @@ It is meant to come down towards about 5,000 tokens as the skills thin out, so l
 A skill over its cap fails the build, which names the skill, its count and its five largest sections.
 No skill has an allowance past the cap: ship fits because its flow steps live in entry files (below), not in its `SKILL.md`.
 
-A skill's **entry files**, `skills/<skill>/entries/*.md`, are built like its `SKILL.md`, include fences and all, but never load with it.
+A skill's **entry files** are `skills/<skill>/entries/*.md`.
+They are built like its `SKILL.md`, include fences and all, but never load with it.
 Only ship has them: one per unit of its flow, which `f10 flow next` prints one at a time ([skills and steps](skills-and-steps.md#ship-runs-one-unit-at-a-time)).
 The build checks them as it checks `SKILL.md` (closure, cut commands), and counts a step an entry file carries as carried by the skill.
-Each entry file is capped at 26,000 characters (`edition.MaxEntryChars`), so a unit with its overlay and procedure stays under the host's 30,000-character inline output; a step that grows past it is split into two units.
+Each entry file is capped at 26,000 characters (`edition.MaxEntryChars`).
+That keeps a unit with its overlay and procedure under the host's 30,000-character inline output.
+A step that grows past the cap is split into two units.
 `f10 lab skills --print` prints the same count against the same cap on each skill's row ([evals](evals.md#built-skills-against-a-release)).
 
 ### What an edition keeps

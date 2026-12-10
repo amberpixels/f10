@@ -165,7 +165,7 @@ func (f *nextFixture) titles(start ...string) []string {
 	return nil
 }
 
-// A default flow walks unit by unit: the saved plan skips the leading plan,
+// A default flow walks unit by unit. The saved plan skips the leading plan,
 // review takes resolve after it, a trailing finish never runs, and the
 // badge follows each entry.
 func TestFlowNextWalksTheFlow(t *testing.T) {
@@ -219,8 +219,8 @@ func TestFlowNextEndsASpikeAfterImplement(t *testing.T) {
 	}
 }
 
-// A guard with something to bring in loads catchup before the entry; one
-// with nothing loads none. Red checks after a pr insert the ci unit.
+// A guard with something to bring in loads catchup before the entry, and
+// one with nothing loads none. Red checks after a pr insert the ci unit.
 func TestFlowNextRunsTheGuardAndChecks(t *testing.T) {
 	f := newNextFixture(t, "  default: implement pr cleanup\n")
 
@@ -278,7 +278,7 @@ func TestFlowNextGuardsEveryChangeJudge(t *testing.T) {
 	}
 }
 
-// A stopped ship is never moved on; --again reprints without moving, and a
+// A stopped ship is never moved on. --again reprints without moving, and a
 // driven answer's same-entry set running resumes after the unit it asked in.
 func TestFlowNextRespectsAStop(t *testing.T) {
 	f := newNextFixture(t, "  default: implement review:local pr\n")
@@ -328,7 +328,7 @@ func setShip(t *testing.T, f *nextFixture, status, leaf string) {
 }
 
 // The daemon's resume steering starts at the named place, the badge walked
-// there; a project-defined entry prints its overlay as the whole step.
+// there. A project-defined entry prints its overlay as the whole step.
 func TestFlowNextResumesAndRunsProjectEntries(t *testing.T) {
 	f := newNextFixture(t, "  default: implement pr e2e pr\n")
 
@@ -351,7 +351,7 @@ func TestFlowNextResumesAndRunsProjectEntries(t *testing.T) {
 }
 
 // With no flow started, and outside a session, flow next refuses and names
-// the fix; --show prints a unit with neither.
+// the fix. --show prints a unit with neither.
 func TestFlowNextRefusals(t *testing.T) {
 	f := newNextFixture(t, "  default: implement pr\n")
 

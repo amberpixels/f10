@@ -994,7 +994,7 @@ func TestPipelineLabels(t *testing.T) {
 }
 
 // flow next's place inside an entry survives a same-entry set running, which a
-// driven answer makes, and starts over on another entry; the keys round-trip
+// driven answer makes, and starts over on another entry. The keys round-trip
 // and a new ship run drops them.
 func TestUnitKeepsItsPlaceWithinAnEntry(t *testing.T) {
 	t.Parallel()

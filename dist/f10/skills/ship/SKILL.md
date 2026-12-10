@@ -54,7 +54,9 @@ Deploy has its own confirmation (the **deploy** step).
 - Extra text beside the subject is steering.
   For a bug, `no repro` skips the reproduction, and `with repro` runs it in full.
   `as a feature` plans the task as a feature, with no debug pass (`steps/debug.md`).
-  `resume at <entry>` (sent by the daemon once a catchup settled the stop) starts the flow at that entry and counts the ones before it done; `(entry <n>)` picks the `n`th entry where the flow names it twice.
+  `resume at <entry>` starts the flow at that entry and counts the ones before it done.
+  The daemon sends it once a catchup settled the stop.
+  `(entry <n>)` picks the `n`th entry where the flow names it twice.
   Both go to the first `f10 flow next` call as `--resume-at <entry> [--entry <n>]`, which walks the badge there.
 
 !`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" ship`
@@ -64,26 +66,37 @@ Deploy has its own confirmation (the **deploy** step).
    It also holds the forward check and the task read.
    The flow is declared in the `project.md` it prints.
    This skill's own text ends at **Exit**.
-   Below it come the conventions, the command reference, the modes and the steps that run before the flow (capture, fetch, investigate, stale, debug).
+   Below it come the conventions, the command reference and the modes.
+   Then come the steps that run before the flow: capture, fetch, investigate, stale and debug.
    Each included file opens with a `=== <path> ===` line.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
 2. Follow those steps in the order the Arguments item gives.
 3. **Run the flow one unit at a time.**
-   `f10 flow next` prints one unit: the step to run now, its overlay, its procedure, and a header that says which entry it belongs to and why it runs.
-   A unit is one step, so an entry may take several: the catchup guard, then `pr` (with its handoff); `review`, then `resolve`; the **ci** step first when the PR's checks read red.
+   `f10 flow next` prints one unit: the step to run now with its overlay and its procedure.
+   A header above it says which entry the unit belongs to and why it runs.
+   A unit is one step, so an entry may take several.
+   A `pr` entry takes the catchup guard, then `pr` with its handoff.
+   A `review` entry takes `review`, then `resolve`.
+   Any entry takes the **ci** step first when the PR's checks read red.
    The binary moves the badge, reads the checks and runs the catchup guard's check itself, and the header carries what they printed.
-   - Start once the flow is chosen: `f10 flow next --start <flow> --task <id>`, adding `--pace <name>` when the argument gave one, `--resume-at <entry> [--entry <n>]` for the daemon's steering, `--kind spike` when a planless run's inline plan is a spike, and `--driven` in a driven run.
+   - Start once the flow is chosen: `f10 flow next --start <flow> --task <id>`.
+     Add `--pace <name>` when the argument gave one, and `--resume-at <entry> [--entry <n>]` for the daemon's steering.
+     Add `--kind spike` when a planless run's inline plan is a spike, and `--driven` in a driven run.
    - Do the unit's work as its text says, then run `f10 flow next` (with `--driven` in a driven run) for the next one, until it prints `flow: done`.
      It refuses to move on from a ship that stopped `failed`, `partial` or `blocked`, because that stop is what the daemon and `f10 status` read.
    - `f10 flow next --again` prints the current unit again without moving, for a compaction that dropped its text.
      `f10 flow next --show <unit>` prints any of ship's units (`catchup` for the **ci** step's point 2, for example) without moving.
    - A unit fails as its step says (`conventions/failure.md`): `f10-state.sh set ship failed|partial <entry>` with a `note`, then the report.
-   - A driven ask stops as `modes/driven.md` says; its answer runs `f10-state.sh set ship running <entry>`, which keeps the place inside the entry, and the run goes on with `f10 flow next`.
+   - A driven ask stops as `modes/driven.md` says.
+     Its answer runs `f10-state.sh set ship running <entry>`, which keeps the place inside the entry.
+     Then the run goes on with `f10 flow next`.
 
 **Flows** are the frontmatter's `flows:`, a name to its ordered entries.
 `f10 flow` lists them and what selects each, and `f10 flow <name> [--pace <name>]` prints the entries a pace leaves, which `flow next` follows.
-Name, in one line, each entry the pace skips and each entry that runs in place of another (`commit` in place of `pr` in a checkout with no origin, because finish lands the branch locally; never advise `--local` there).
+Name in one line each entry the pace skips, and in one line each entry that runs in place of another.
+In a checkout with no origin, for example, `commit` runs in place of `pr`, because finish lands the branch locally.
+Never advise `--local` there.
 A trailing `finish` belongs to the daemon, so ship never runs it.
 With it in the flow, the report's `Next:` names `/f10:finish <id>`, unless f10 finishes the task (`modes/driven.md`).
 
@@ -94,14 +107,16 @@ Bare `cleanup` runs a light pass on a diff under 200 added lines, and `cleanup:<
 A dial the header prints goes to the unit's step: `rounds` and `depth` to **review**, `marker` and `handoff` to **pr**.
 A `judge` entry judges by position, which the header names.
 Before `implement` it is the **plan judge** (subject `plan <id>`), always blind: its yellow verdict revises the plan file in place and writes no code.
-After `implement` it is the **change judge**, inline, which builds a yellow verdict's changes itself, by the judge step's **Building the changes**, never by a rerun of `implement`.
+After `implement` it is the **change judge**, which runs inline and builds a yellow verdict's changes itself.
+It builds them by the judge step's **Building the changes**, never by a rerun of `implement`.
 A pace's judge effort reaches only the blind judge, whose profile comes from `f10 agents judge` (with `--pace` when the argument gave one).
 A `pr` entry opens the branch's PR, or refreshes it when one is open.
 A project-defined entry's unit is its overlay, which is the whole step.
 
 A flow with no leading `plan` is **planless**: it writes no plan file, and a brief inline plan in chat stands in for it unless a saved one exists.
 Free-text input also skips capture, fetch and investigate, so the run has no task id.
-A task id runs fetch and investigate, and ties the run to the id, which names its badge, report, branch and review directory.
+A task id runs fetch and investigate, and ties the run to the id.
+The id names the run's badge, report, branch and review directory.
 Once fetched, it marks `f10-state.sh set plan skipped`.
 Its inline plan states the kind and its one line: a bug's reproduction and root cause, a refactor's invariant or a spike's question.
 It lists any gaps on their defaults.
@@ -120,20 +135,29 @@ A project-defined step declares its rows on its overlay's `Shipment:` line.
 A `judge`, `demo` or `handoff` after it adds rows, never replaces them.
 A `demo` entry with nothing to show skips in one line (the **demo** step), a normal end that adds no rows.
 
-**A spike ends after implement**: `flow next` reads the plan's `Kind: spike` (or `--kind spike`) and prints `flow: done` after implement, so no cleanup, commit, push, pr, review, judge or deploy runs, and its code never leaves the machine.
+**A spike ends after implement**, so its code never leaves the machine.
+`flow next` reads the plan's `Kind: spike`, or `--kind spike`, and prints `flow: done` after implement.
+So no cleanup, commit, push, pr, review, judge or deploy runs.
 The final report ends with its close: `f10 finish <id>`, which archives the plan and the report, discards the experiment code and removes the worktree, branch and workspace; `--keep` keeps the experiment, committed on a `kept/` branch.
 A driven spike needs no close in the report: the daemon closes it after ship.
 In the main checkout, discard the experiment code by the paths the report names before `f10 finish`, which refuses a dirty main checkout.
 Its report back (below) carries the question, the answer and the recommendation; it names the spike report's path only under `visibility: public`, since stealth keeps `.f10/` paths off the tracker.
 
-**The catchup guard** brings the base in before `implement` (only with a base recorded on the branch), before every `pr` entry and before every change judge, as the **catchup** step's **As a guard** says.
-`flow next` runs `f10 pr catchup --guard <entry>` and prints a `catchup` unit only when its `method` is `merge`, `rebase` or `onto`, or when a base before implement has no code yet; a change judge on a dirty tree skips it in one line.
-- Before a `pr` entry, commit what the tree holds as the pr step would (`conventions/context.md` → Commits, `--step implement`) and integrate, so the push carries it.
+**The catchup guard** brings the base in before every `pr` entry and every change judge, as the **catchup** step's **As a guard** says.
+It also runs before `implement` when the branch records a base.
+`flow next` runs `f10 pr catchup --guard <entry>` and prints a `catchup` unit only when there is work for it.
+That is a `method` of `merge`, `rebase` or `onto`, or a base before implement that has no code yet.
+A change judge on a dirty tree skips the guard in one line.
+- Before a `pr` entry, commit what the tree holds as the pr step would, then integrate, so the push carries it.
+  The commit follows `conventions/context.md` → Commits, with `--step implement`.
   After a `pr` entry, push the integration, never forcing.
 - A base with no code yet (`code: none`) before implement asks once (AskUserQuestion) **wait**, or **proceed on the plan's assumption**.
-  Wait ends the run blocked (`f10-state.sh set ship blocked implement`, a `note` naming the base task); proceed builds against the base task's plan as the plan file records it.
+  Wait ends the run blocked: `f10-state.sh set ship blocked implement`, with a `note` naming the base task.
+  Proceed builds against the base task's plan as the plan file records it.
   **Driven**, nothing is asked: `f10-state.sh set ship blocked implement; f10-state.sh wait <base-id>; f10-state.sh note "waiting on <base-id>: its branch has no code yet" "rerun ship once <base-id> commits; the daemon does it by itself"`, then the report.
-- A guard failure is `set ship failed <entry>`, or `partial` once the run left something durable, followed in the same call by `f10-state.sh stop guard`, because the daemon tells the guard's stop from any other by that kind alone.
+- A guard failure is `set ship failed <entry>`, or `partial` once the run left something durable, such as the guard's own commit or an open PR (`conventions/failure.md` rule 7).
+  Its `state` row names that commit.
+  The same call then runs `f10-state.sh stop guard`, because the daemon tells the guard's stop from any other by that kind alone.
   Its `note` names catchup, and a driven run's `next` is `run /f10:catchup --driven in the worktree, then run f10 resume <id>`.
 
 A `judge` entry routes the run by its verdict as the **judge** step says, its changes folded into the plan.

@@ -26,7 +26,7 @@ func SkillCap(string) int { return skillWordsCap }
 
 // MaxEntryChars caps a skill's built entry file. `flow next` prints one per
 // unit in a single Bash call, so the file, its overlay and its procedure must
-// stay under the host's 30,000-character inline output; the rest is margin.
+// stay under the host's 30,000-character inline output, with margin.
 const MaxEntryChars = 26000
 
 // SectionWords is one part of a built SKILL.md: the skill's own text, named

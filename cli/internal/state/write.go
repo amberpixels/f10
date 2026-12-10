@@ -369,7 +369,7 @@ func (r *Run) Set(phase, status, leaf string) error {
 	r.At = at
 
 	// a place inside an entry survives a same-entry set running, which a
-	// driven answer makes; moving to another entry starts it over
+	// driven answer makes. Moving to another entry starts it over
 	if phase == "ship" && (r.Leaf != prevLeaf || r.At != prevAt) {
 		r.Unit = ""
 	}

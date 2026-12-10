@@ -32,7 +32,7 @@ import (
 // step's text, so each fits a single Bash call: an entry whose steps
 // together would pass the inline cap is split across units.
 const (
-	unitPlan    = "plan"    // the plan step, before the first entry, when no plan is saved
+	unitPlan    = "plan"    // the plan step before the first entry, when no plan is saved
 	unitCI      = "ci"      // red checks on the open PR, read before an entry after the first pr
 	unitCatchup = "catchup" // the catchup guard, when it has something to bring in
 	unitStep    = "step"    // the entry's own step
@@ -124,12 +124,11 @@ type nextEnv struct {
 // A shown unit is one unit as printed.
 type shownUnit struct {
 	Entry  flow.Entry
-	Index  int // the entry's place in the pipeline, from 1; 0 for the plan unit
+	Index  int // the entry's place in the pipeline from 1, or 0 for the plan unit
 	Of     int
 	Unit   string
 	Notes  []string // what the reads printed, and why the unit runs
-	Dials  string
-	Judge  string // "plan judge" or "change judge" for a judge entry
+	Judge  string   // "plan judge" or "change judge" for a judge entry
 	Reread bool
 }
 
@@ -370,8 +369,8 @@ func (env nextEnv) advance(ctx context.Context, cmd *cli.Command, run *state.Run
 	return env.enter(ctx, cmd, run, i+1, nil)
 }
 
-// enter starts entry i: its badge, then its first unit that applies; past
-// the last entry, the flow is done.
+// enter starts entry i: its badge, then the first unit that applies.
+// Past the last entry, the flow is done.
 func (env nextEnv) enter(ctx context.Context, cmd *cli.Command, run *state.Run, i int, notes []string) error {
 	entries := run.Entries()
 	if i >= len(entries) {
@@ -536,8 +535,8 @@ func (env nextEnv) done(cmd *cli.Command, run *state.Run) error {
 	return err
 }
 
-// print writes one unit: its header, the overlays of the steps its entry
-// file carries, the file's text, and the workbook procedure of each step.
+// print writes one unit: its header, then the overlays of the steps its
+// entry file carries. The file's text and each step's procedure follow.
 func (env nextEnv) print(cmd *cli.Command, run *state.Run, u string, s shownUnit) error {
 	// a unit names its entry file, and the step unit the entry's own step
 	file := u
@@ -704,7 +703,7 @@ func layerDirs(t *target.Target) []string {
 }
 
 // procedures are the workbook's procedure for each step, filled in for this
-// run; a project-defined step has none.
+// run. A project-defined step has none.
 func (env nextEnv) procedures(run *state.Run, steps []string) string {
 	f := workbook.FromEffective(edition.Process(), env.t.Effective, env.t.Layout.StorageRoot.Path())
 

@@ -177,9 +177,9 @@ func checkFile(rel, text, out string, steps, briefs, carried []string) []string 
 	return errs
 }
 
-// EntriesDir is the folder of a skill's entry files: steps a skill loads one
-// at a time at run time (ship's flow entries, through `flow next`), built as
-// SKILL.md is but never loaded with it.
+// EntriesDir is the folder of a skill's entry files. They hold the steps a
+// skill loads one at a time at run time, as ship's flow entries through
+// `flow next`. They are built as SKILL.md is, but never load with it.
 const EntriesDir = "entries"
 
 // builtPatterns are the built files the checks read: each skill's SKILL.md
@@ -190,8 +190,8 @@ var builtPatterns = []string{
 	filepath.Join(briefsDir, "*.md"),
 }
 
-// skillCarried is every step the skill a built file belongs to carries;
-// none for a brief.
+// skillCarried is every step the skill a built file belongs to carries.
+// A brief belongs to no skill, so it gets none.
 func skillCarried(out, rel string) ([]string, error) {
 	parts := strings.Split(filepath.ToSlash(rel), "/")
 	if len(parts) < 3 || parts[0] != "skills" {

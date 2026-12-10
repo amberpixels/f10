@@ -88,8 +88,8 @@ type Run struct {
 	// --start` resolved them, so later calls need neither named again
 	Flow string `json:"flow,omitempty"`
 	Pace string `json:"pace,omitempty"`
-	// Unit is the part of the current entry `flow next` printed last (the
-	// guard, ci, the step, handoff, resolve); "" is the entry's first
+	// Unit is the part of the current entry `flow next` printed last: ci,
+	// catchup, step or resolve. An empty one is the entry's first
 	Unit string `json:"unit,omitempty"`
 	// Edition is the edition the session runs under, so the watcher types
 	// that edition's skills into its agent. An empty one reads as f10,
