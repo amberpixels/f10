@@ -200,7 +200,8 @@ A repo with no `edition:` key is claimed by no edition, so it runs as before.
 
 When a different edition runs in a claimed repo, raw f10 included, it stops before it acts and asks first:
 
-- **A skill's preamble** prints that the repo uses the acme edition, names the skill to use instead (`/acme:plan FT-1`), and runs nothing: no forward, no task read and no project load.
+- **A skill's preamble** prints that the repo uses the acme edition and names the skill to use instead, such as `/acme:plan FT-1`.
+  It runs nothing else, so there is no forward, no task read and no project load.
   The prompt hook has already marked the skill as started on the status line, as it does for every skill, because the hook does not read the project.
   The model asks the user once.
   On the go-ahead it runs the preamble again with `--any-edition`, which loads as usual.

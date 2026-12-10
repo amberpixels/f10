@@ -1126,7 +1126,8 @@ Rerunning the same command follows the batch already running instead of starting
 `--after-refresh` queues the batch while the daemon waits to refresh to a newer f10, and that release's daemon starts it ([daemon](#daemon), **A newer client**).
 Without the flag, such a start exits 9.
 The record never holds it.
-In a repo whose project.md names another edition (`edition: acme`), a start exits **3** before anything opens, naming that edition's `/acme:start` ([editions](editions.md#a-repos-edition)).
+f10 refuses a start in a repo whose project.md names another edition (`edition: acme`), before anything opens ([editions](editions.md#a-repos-edition)).
+The start exits **3** and names that edition's `/acme:start`.
 `--any-edition` goes on anyway, because every edition shares the repo's `.f10/` files.
 The record never holds it either, and `--propose` and the daemon's own `--foreground` child are never refused.
 

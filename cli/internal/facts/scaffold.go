@@ -47,7 +47,7 @@ func Scaffold(lay *layout.Layout, pb *probe.Probes, eff *Effective) (*Draft, err
 		d.Keys = append(d.Keys, "tracker")
 	}
 
-	// init under a team's edition claims the repo for it; raw f10's never does
+	// init under a team's edition claims the repo for it. Raw f10's init never does.
 	if ed := edition.Process(); !ed.IsDefault() {
 		decl.Edition = ed.Name()
 		d.Keys = append(d.Keys, "edition")

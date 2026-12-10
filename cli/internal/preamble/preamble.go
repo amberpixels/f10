@@ -76,7 +76,7 @@ type Args struct {
 	// is nil when the read did not name each member once
 	Read []string
 	// AnyEdition is the user's go-ahead to run in a repo another edition
-	// claims; like --driven it holds for the whole chain
+	// claims. Like --driven, it holds for the whole chain.
 	AnyEdition bool
 }
 

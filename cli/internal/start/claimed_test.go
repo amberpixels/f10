@@ -13,7 +13,7 @@ import (
 )
 
 // A typed start in a repo another edition claims is refused with exit 3,
-// naming that edition's start; the daemon's own child never is.
+// naming that edition's start. The daemon's own child never is.
 func TestClaimedStart(t *testing.T) {
 	tg := testkit.ChildTarget(t, "gh")
 	tg.Effective.Edition = "acme"
