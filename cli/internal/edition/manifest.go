@@ -15,10 +15,9 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// A Manifest is a custom edition as its team keeps it, in a repo of its own:
-// the name, the f10 release it builds against, what it keeps and the prose
-// it adds. Paths in it are relative to the manifest's directory, and
-// ReadManifest makes them absolute.
+// A Manifest is a custom edition as its team keeps it, in a repo of its own.
+// It holds the name, the f10 release it builds against, what it keeps and the
+// prose it adds. ReadManifest resolves its paths against its own directory.
 type Manifest struct {
 	Path string `yaml:"-"` // the manifest file, absolute
 
@@ -26,7 +25,7 @@ type Manifest struct {
 	// F10 pins the release the edition builds against and runs on. Moving it
 	// is the deliberate act that moves the edition to a newer f10.
 	F10 string `yaml:"f10"`
-	// Version is the built plugin.json's version; the pin when empty
+	// Version is the built plugin.json's version, or the pin when empty
 	Version  string   `yaml:"version"`
 	Skills   []string `yaml:"skills"`
 	Commands []string `yaml:"commands"`

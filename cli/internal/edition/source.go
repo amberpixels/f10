@@ -98,9 +98,9 @@ func SourceVersion(src string) (string, error) {
 	return string(data[m[3]:m[4]]), nil
 }
 
-// AddTeamStep puts a team's own step into the source tree at src, as
-// steps/<name>.md, with a ship entry that includes it, so the build carries
-// it like any step a flow can name. A name the source already uses fails.
+// AddTeamStep writes a team's own step into the source tree at src as
+// steps/<name>.md, with a ship entry that includes it. The build then carries
+// it like any step a flow names. A name the source already uses fails.
 func AddTeamStep(src, file string) (string, error) {
 	name := StepName(file)
 	step := filepath.Join(src, "steps", name+".md")

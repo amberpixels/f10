@@ -24,8 +24,8 @@ type Spec struct {
 	// CutCommands are the top-level CLI commands the edition's runtime
 	// refuses, sorted (see the function CutCommands)
 	CutCommands []string
-	// Runtime is the f10 release the built plugin runs on, recorded in the
-	// marker for the shim; empty records none
+	// Runtime is the f10 release the built plugin runs on, which the marker
+	// records for the shim. Empty records none.
 	Runtime string
 	// PluginVersion replaces plugin.json's version when set, so an edition
 	// can version its prose apart from the runtime

@@ -11,7 +11,8 @@ Seven verbs act.
 `finish` merges the task's PR (or a branch never pushed, locally) and removes what start created.
 
 The plugin requires the binary and ships it as `bin/f10`, a shim that runs the build matching the plugin's runtime version.
-That version is the `runtime:` line of a build's `.edition` marker, else `plugin.json`'s version, because an edition built from a manifest versions its plugin apart from the f10 release it runs on ([editions](editions.md#building-from-a-manifest)).
+That version is the `runtime:` line of a build's `.edition` marker, else `plugin.json`'s version.
+The marker comes first because an edition built from a manifest versions its plugin apart from the f10 release it runs on ([editions](editions.md#building-from-a-manifest)).
 The skills and the binary are one contract: the skill text describes the flags the binary takes.
 The shim resolves the binary in this order, caching under `~/.claude/f10/bin/` (`~/.claude/<edition>/bin/` for another edition):
 

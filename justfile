@@ -69,8 +69,8 @@ edition-check:
       exit 1
     fi
 
-# compile the binary a release builds, which embeds the plugin source behind the editionsource tag; the copy
-# mirrors .github/workflows/release.yml and is removed after
+# compile the binary a release builds, which embeds the plugin source behind the editionsource tag.
+# The copy mirrors .github/workflows/release.yml and is removed after.
 embed-check:
     #!/usr/bin/env bash
     set -euo pipefail

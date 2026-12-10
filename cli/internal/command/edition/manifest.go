@@ -20,9 +20,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
-// runManifest builds the edition a manifest describes, on the release the
-// manifest pins: another release's binary hands the build to the pinned one,
-// because the command reference and the command checks are the binary's own.
+// runManifest builds the edition a manifest describes, on the release it pins.
+// Another release's binary hands the build to the pinned one, because the
+// command reference and the command checks come from the binary itself.
 func runManifest(
 	ctx context.Context,
 	cmd *cli.Command,

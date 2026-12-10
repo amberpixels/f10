@@ -215,19 +215,27 @@ out: dist/acme          # <manifest dir>/dist/<name> when absent
 - An unknown key fails, as one in `project.md` does, so a typo never builds an edition that silently lacks what it names.
 - Paths are relative to the manifest's directory, wherever the build runs.
 - `--name`, `--skills` and `--commands` are refused beside `--manifest`, because the manifest declares the edition whole.
-- `facts:` (`project.md` frontmatter the edition's repos share) and `overlays:` (a step's overlay, by step name) are read and checked, and the build then refuses them, because baking them into an edition is not built yet.
+- `facts:` holds `project.md` frontmatter that the edition's repos share, and `overlays:` maps a step name to its overlay file.
+  Both are read and checked, and the build then refuses them, because baking them into an edition is not built yet.
 
 **The pin.**
-The build runs on the binary of the pinned release, because the command reference the skills carry and the check that no skill runs a cut command both come from the binary.
-A binary of another release downloads the pinned one from its `cli/v<pin>` release, checks it against `checksums.txt` as the shim does, caches it in the shim's slot (`~/.claude/f10/bin/f10-<pin>`) and hands it the same command.
-A release binary hands the build over even with `--source`, because its own command reference would not match the pin, and a development build cannot be ordered, so it builds from `--source` as it is.
+The build runs on the binary of the pinned release.
+That is because the binary supplies both the command reference the skills carry and the check that no skill runs a cut command.
+A binary of another release downloads the pinned one from its `cli/v<pin>` release and checks it against `checksums.txt`, as the shim does.
+The running binary caches the pinned one in the shim's slot (`~/.claude/f10/bin/f10-<pin>`), then hands it the same command.
+A release binary hands the build over even with `--source`, because its own command reference would not match the pin.
+A development build cannot be ordered against a release, so it builds from `--source` as it is.
 A pin below 0.100.0, the first release that builds from a manifest, is refused.
 Moving the edition to a newer f10 is an edit of `f10:`, and the next build follows it.
-The built marker records the pin as `runtime:`, so the shim downloads that release whatever the edition's own `version` says, and the version lock compares the daemon with it.
+Because the built marker records the pin as `runtime:`, the shim downloads that release whatever the edition's own `version` says.
+The version lock compares the daemon with the same release.
 
 **The source.**
-A release binary carries its own plugin source: the release workflow copies the directories `f10 edition source-dirs` prints into `cli/internal/edition/source/` and builds with the `editionsource` tag.
-A binary built without the tag, from a checkout or by the shim, carries none, so it needs `--source DIR`, a checkout whose `plugin.json` is at the pinned version.
+A release binary carries its own plugin source.
+The release workflow copies the directories `f10 edition source-dirs` prints into `cli/internal/edition/source/`, then builds with the `editionsource` tag.
+`just lint` builds the same way, so a break shows before a release.
+A binary built without the tag carries no source, whether it comes from a checkout or the shim.
+Such a binary needs `--source DIR`, a checkout whose `plugin.json` is at the pinned version.
 
 **Team steps.**
 Each file under `steps:` is a step named for its file, `e2e` for `e2e.md`.
