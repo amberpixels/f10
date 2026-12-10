@@ -518,12 +518,24 @@ func TestEditionClaimStops(t *testing.T) {
 
 	for _, want := range []string{
 		"this repo uses the acme edition",
-		"use /acme:plan FT-1 && /f10:ship FT-1 - stop here",
+		"use /acme:plan FT-1 && /acme:ship FT-1 - stop here",
 		"preamble plan -- 'FT-1 && /f10:ship FT-1 --any-edition'",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("no %q in:\n%s", want, out)
 		}
+	}
+}
+
+// With no hand-over, the rerun keeps a place for the arguments instead of
+// dropping them.
+func TestEditionClaimNoHandover(t *testing.T) {
+	env := newEnv(t, &fake{forward: 3}, "plan", "")
+	env.Claimed, env.NoHandover = "acme", true
+
+	out := Build(context.Background(), env)
+	if !strings.Contains(out, "preamble plan -- '<the arguments> --any-edition'") {
+		t.Fatalf("the rerun dropped the arguments:\n%s", out)
 	}
 }
 

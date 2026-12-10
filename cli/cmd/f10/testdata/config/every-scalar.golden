@@ -86,6 +86,7 @@
   "reportBack": false,
   "debug": false,
   "debugCostly": "ask",
+  "edition": "acme",
   "upkeepPaths": [
     "docs/**"
   ],
@@ -224,6 +225,11 @@
     {
       "key": "batch_env",
       "value": "FOO_TOKEN",
+      "origin": "declared (main, frontmatter)"
+    },
+    {
+      "key": "edition",
+      "value": "acme",
       "origin": "declared (main, frontmatter)"
     },
     {

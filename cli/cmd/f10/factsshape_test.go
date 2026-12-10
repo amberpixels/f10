@@ -38,6 +38,7 @@ verify:
   - run: go test ./...
     paths: ["**/*.go"]
 pace: medium
+edition: acme
 ---
 # demo
 

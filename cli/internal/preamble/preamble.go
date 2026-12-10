@@ -287,14 +287,23 @@ func editionGate(env Env, a Args, b *strings.Builder) (string, bool) {
 		return "", false
 	}
 
+	// a chain's later skills move to the claim's prefix too, else they hit the gate again
+	suggested := strings.ReplaceAll(a.Raw, running.SkillPrefix(), claim.SkillPrefix())
+
+	// with no hand-over the arguments are unknown here, so the rerun names their place
+	given := a.Raw
+	if env.NoHandover && given == "" {
+		given = "<the arguments>"
+	}
+
 	fmt.Fprintf(b, "edition: this repo uses the %s edition, and this is %s. Nothing was loaded and nothing ran.\n",
 		claim.Name(), running.Name())
 	fmt.Fprintf(b, "Ask the user once, with AskUserQuestion where this skill allows it, "+
 		"else as one question in chat that ends the turn: "+
 		"[use %s - stop here | go on with %s - the shared .f10/ format lets it continue the task].\n",
-		strings.TrimSpace(claim.Skill(env.Skill)+" "+a.Raw), running.Name())
+		strings.TrimSpace(claim.Skill(env.Skill)+" "+suggested), running.Name())
 	// one quoted word, because the shell would run a chain's && itself
-	args := "'" + strings.ReplaceAll(strings.TrimSpace(a.Raw+" "+anyEdition), "'", `'\''`) + "'"
+	args := "'" + strings.ReplaceAll(strings.TrimSpace(given+" "+anyEdition), "'", `'\''`) + "'"
 	fmt.Fprintf(b, "On go on, run `%s preamble %s -- %s` as your next call "+
 		"and follow its text instead of this one. Otherwise stop.\n",
 		running.CLI(), env.Skill, args)
