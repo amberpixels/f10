@@ -18,13 +18,15 @@ The core convention and the audit step follow, each under a `=== <path> ===` lin
 
 # Convention · core - what every run keeps
 
-A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run: the commands to run, in order, filled in for this repo.
+A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run.
+The procedure is the commands to run in order, filled in for this repo.
 Follow the procedure for the mechanics, and the skill's and steps' text for the judgment.
 `f10 workbook step:<name>` prints a step's procedure the block did not print, and `f10 <command> --help` gives a command's flags.
 A command's `next:` line names the next move, and a refusal's `fix:` line names its fix.
 
 - `--help`: print the skill's Arguments list in a plain fenced block, one row per item saying what it does for the user, and stop without loading or running anything.
-- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, with `--task <id>` for a task id and `--driven` when given (ship adds `--flow <name>` and `--pace <name>`), run none of it, and stop.
+- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, then stop without running any of it.
+  The workbook call takes `--task <id>` for a task id and `--driven` when given, and ship adds `--flow <name>` and `--pace <name>`.
 
 ## How a run talks
 
@@ -114,7 +116,8 @@ Judging the process itself is not the audit's job.
 
    Keep the total at about eight, because more reviewers repeat each other and cost more than they find.
    Print the partition: one line per reviewer with its area and the paths it holds, naming the pain line that set an area apart.
-   Then confirm the scale once with `AskUserQuestion`: go, go with fewer reviewers (naming the smaller partition), or stop.
+   Then confirm the scale once with `AskUserQuestion`.
+   The options are go, go with fewer reviewers (naming the smaller partition), or stop.
    The reason is cost: each reviewer is a full agent run, which no other f10 step spends at this scale.
    A stop ends normally.
 4. **The reviewers.**
@@ -222,7 +225,7 @@ The parent's body says so, under the phase list.
 
 The report's path stays off the tracker under stealth, so the task or the parent describes the audit without naming it.
 
-**On failure** (`conventions/core.md`): a window that names no commit, a reviewer whose run ends with no report at all, or a report that cannot be written.
+**On failure:** a window that names no commit, a reviewer whose run ends with no report at all, or a report that cannot be written (`conventions/core.md`).
 A failed write puts the full report in the message, with the path it was meant for.
 
 Overlay: a `--- overlay: audit.md ---` section, printed apart from this text, extends this step and wins where the two differ.

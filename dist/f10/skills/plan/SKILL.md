@@ -8,7 +8,7 @@ argument-hint: "[<task-id | free-text description>]"
 # f10 · plan
 
 **Arguments**
-- `--help`: print the Arguments list and stop (`conventions/core.md`); nothing below applies.
+- `--help`: print the Arguments list and stop (`conventions/core.md`), and nothing below applies.
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `--driven`: follow `modes/driven.md`; everything below still runs.
@@ -53,13 +53,15 @@ argument-hint: "[<task-id | free-text description>]"
 
 # Convention · core - what every run keeps
 
-A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run: the commands to run, in order, filled in for this repo.
+A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run.
+The procedure is the commands to run in order, filled in for this repo.
 Follow the procedure for the mechanics, and the skill's and steps' text for the judgment.
 `f10 workbook step:<name>` prints a step's procedure the block did not print, and `f10 <command> --help` gives a command's flags.
 A command's `next:` line names the next move, and a refusal's `fix:` line names its fix.
 
 - `--help`: print the skill's Arguments list in a plain fenced block, one row per item saying what it does for the user, and stop without loading or running anything.
-- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, with `--task <id>` for a task id and `--driven` when given (ship adds `--flow <name>` and `--pace <name>`), run none of it, and stop.
+- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, then stop without running any of it.
+  The workbook call takes `--task <id>` for a task id and `--driven` when given, and ship adds `--flow <name>` and `--pace <name>`.
 
 ## How a run talks
 
@@ -121,7 +123,8 @@ These open questions never become an ask:
 
 - **A gap** stays on its default, and the report lists it (`steps/plan.md` → Gaps).
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
-- **A base with no code, or not on origin before `pr`**, is a wait: the procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
+- **A base with no code, or not on origin before `pr`**, is a wait.
+  The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
 - **A stale task's verdict** ends the run blocked and names the verdict file (`steps/stale.md`).
 - **A bug task that carries its own investigation** is trusted when the cited code still reads as the task says, and verified otherwise.
 - **A costly bug under `debug_costly: skip` or `reproduce`** follows the frontmatter's value.
@@ -144,7 +147,9 @@ An answer arrives as your next prompt, numbered the way the ask was.
 A context line such as `f10: this reply answers your ask: 1. merge now` names the options chosen, and that line is the answer.
 A prompt that arrives while no ask is recorded is steering, not an answer.
 
-When the answer arrives, run `f10-state.sh set <phase> running [<leaf>]`, which clears the ask, mark each answered gap **Resolved** in the plan file and fold it into the stages, then resume from the step that stopped.
+When the answer arrives, run `f10-state.sh set <phase> running [<leaf>]`, which clears the ask.
+Then mark each answered gap **Resolved** in the plan file and fold it into the stages.
+Then resume from the step that stopped.
 
 ## When f10 finishes the task
 
@@ -175,7 +180,8 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
 1. **Scope it yourself**, and ask only when the description is too thin to scope.
    Pieces that each ship on their own become a **parent** plus one **subtask** per piece, unless the user asks for one task.
 2. **Draft each task** for the engineer who picks it up.
-   - **Title:** short and imperative; from a debug brief, it names the defect, not the fix.
+   - **Title:** short and imperative.
+     From a debug brief, it names the defect, not the fix.
    - **Body**, sized by what the reader needs to act:
      - **small** - one place, nothing to decide: a couple of paragraphs, no headings
      - **normal** - several places or one decision: the problem, the scope and an _Areas_ note
@@ -188,7 +194,8 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
    - **`After: <id>`** is the body's last line, only when the order is known and that task is open.
    - On GitHub and GitLab, each paragraph is one line, because a newline renders as `<br>`.
 3. **Properties** under `project.md → Tracker` are set from the draft by each entry's rule, and one the draft does not settle stays unset, because a wrong value misfiles the task.
-4. A create failure that says the task may exist is never re-run; the user checks the tracker.
+4. A create failure that says the task may exist is never re-run.
+   The user checks the tracker.
    A subtask the host refused to link (GitLab) goes on the parent's checklist, and any other unlinked one is named in the report.
 
 Keep PII out of anything logged: ids, not names or emails.
@@ -280,8 +287,10 @@ It runs only when a plan will be written, so a run that reuses a saved plan skip
    - the task's factual claims, each marked held, failed, unchecked or unmeasured
    - the obstacles, the decisions taken, and the gaps with their defaults
 
-**The base role** is the first that applies: a Conditional `=` role, the overlay's `Role:` line, an Always `=` role, then the step's own.
-At the same rank, a step-scoped `=` beats an unscoped one, and the worktree's beats main's; a tie left is said, not picked.
+**The base role** is the first of these that applies.
+They rank a Conditional `=` role first, then the overlay's `Role:` line, then an Always `=` role, then the step's own.
+At the same rank, a step-scoped `=` beats an unscoped one, and the worktree's beats main's.
+A tie left is said, not picked.
 A role named in prose adds, because only `=` replaces.
 
 Overlay: a `--- overlay: investigate.md ---` section, printed apart from this text, extends this step and wins where the two differ.
@@ -299,7 +308,8 @@ Its commands are in the procedure (`f10 workbook step:stale`), which the skill p
    - `judged <path>`: a verdict covers the task, so name its file in the brief and go on.
    - `needs judge`: run the **judge** step on `task <id>` (its **Before planning**).
 2. **Proceed** runs `f10-state.sh set plan running`, and the brief and the final report carry the verdict in one line.
-3. **Any other verdict**, yellow included, stops the run blocked, a driven run too, with no ask.
+3. **Any other verdict**, yellow included, stops the run blocked with no ask.
+   That holds for a driven run too.
    The anyway command in its note is `/f10:ship <id> anyway` on a planless flow, because a plan file would take the task off it, and `/f10:plan <id> anyway` otherwise.
    Report the task's facts block with a `verdict` row, and stop: no plan, and no chained skill.
 
@@ -874,7 +884,8 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
    - **In plan mode or read-only mode, never stop silently.**
      Call `ExitPlanMode` to present the plan and get the go-ahead, or ask the user to leave plan mode with shift+tab.
      Then write the file.
-   - **The intent** a plan with a task id records in lore is two to four sentences on what the change does and why, for someone reading it beside the code later.
+   - **The intent** a plan with a task id records in lore is two to four sentences on what the change does and why.
+     It is written for someone reading it beside the code later.
      It gives the domain reason, with no plan, stage or f10 vocabulary.
      A spike's intent states the question and what its answer decides.
      A plan with no task id writes no intent.

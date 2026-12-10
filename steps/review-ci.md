@@ -32,7 +32,8 @@ Print the refusal in one line, name the declared words when there are any, and s
 
 ## The remote review
 
-1. **Pick** the latest unhandled review by the declared reviewer; a settled one is never picked.
+1. **Pick** the latest unhandled review by the declared reviewer.
+   A settled one is never picked.
    A done review is the review, even when `stale: true`.
    Print one line naming its sha and the commits since (`git rev-list --count <sha>..HEAD`), and go on, because a CI that reviews only on open never reviews a later push.
    When no review is done, the trigger decides:

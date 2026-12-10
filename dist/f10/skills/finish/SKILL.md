@@ -11,7 +11,7 @@ Finish a task: `f10 finish` merges its PR or MR, or a branch never pushed into t
 This skill only runs the command and relays its output (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop, and nothing below applies.
 - `<task-id>`: the task to finish.
   Without it, the command finishes the branch's task and its report names it; off a task branch it refuses.
 - `--merge` / `--local`: for someone else's PR, merge it, or clean up locally and leave it open (point 3 asks when neither is given).
@@ -65,7 +65,8 @@ Some skills do all their work through one `f10` command: board, finish, inbox, r
 The procedure of each is to run that command and relay its output.
 Such a skill runs no step and loads no conventions.
 The one exception is `/f10:start --propose`, which runs the **propose** step, so the start skill carries `conventions/core.md` for that path alone.
-Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim; for read the command is `f10 task read --help`.
+Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim.
+For read the command is `f10 task read --help`.
 
 ## Relaying the output
 

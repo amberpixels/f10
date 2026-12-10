@@ -3,7 +3,8 @@
 Input: a plan, from the plan step just run, a saved `<storage root>/plans/<task>.md`, or a file the user passed.
 Output: verified code in the working tree, and the later pipeline steps (`pr`, `push`, `review`, `deploy`) decide where it goes.
 A spike is the exception: its output is its spike report, its code stays uncommitted, and no later step runs.
-Its commands are in the procedure (`f10 workbook step:implement`, with `--kind` for a bug, refactor or spike), which the skill prints or names.
+Its commands are in the procedure (`f10 workbook step:implement`), which the skill prints or names.
+The procedure takes `--kind` for a bug, refactor or spike.
 
 The step ends with a **hand-off**, a few lines in chat for the steps after it: what changed, what proves it, and the decisions and lessons the ship skill records.
 Point 4 lists what it holds, and points 1 and 3 add lines to it.

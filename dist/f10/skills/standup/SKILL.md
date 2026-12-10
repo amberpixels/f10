@@ -8,7 +8,7 @@ argument-hint: "[--since <date> | --week] [--group <name>]"
 # f10 · standup
 
 **Arguments**
-- `--help`: print the Arguments list and stop (`conventions/core.md`); nothing below applies.
+- `--help`: print the Arguments list and stop (`conventions/core.md`), and nothing below applies.
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `--driven`: follow `modes/driven.md`; everything below still runs.
@@ -38,13 +38,15 @@ argument-hint: "[--since <date> | --week] [--group <name>]"
 
 # Convention · core - what every run keeps
 
-A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run: the commands to run, in order, filled in for this repo.
+A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run.
+The procedure is the commands to run in order, filled in for this repo.
 Follow the procedure for the mechanics, and the skill's and steps' text for the judgment.
 `f10 workbook step:<name>` prints a step's procedure the block did not print, and `f10 <command> --help` gives a command's flags.
 A command's `next:` line names the next move, and a refusal's `fix:` line names its fix.
 
 - `--help`: print the skill's Arguments list in a plain fenced block, one row per item saying what it does for the user, and stop without loading or running anything.
-- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, with `--task <id>` for a task id and `--driven` when given (ship adds `--flow <name>` and `--pace <name>`), run none of it, and stop.
+- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, then stop without running any of it.
+  The workbook call takes `--task <id>` for a task id and `--driven` when given, and ship adds `--flow <name>` and `--pace <name>`.
 
 ## How a run talks
 
@@ -106,7 +108,8 @@ These open questions never become an ask:
 
 - **A gap** stays on its default, and the report lists it (`steps/plan.md` → Gaps).
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
-- **A base with no code, or not on origin before `pr`**, is a wait: the procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
+- **A base with no code, or not on origin before `pr`**, is a wait.
+  The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
 - **A stale task's verdict** ends the run blocked and names the verdict file (`steps/stale.md`).
 - **A bug task that carries its own investigation** is trusted when the cited code still reads as the task says, and verified otherwise.
 - **A costly bug under `debug_costly: skip` or `reproduce`** follows the frontmatter's value.
@@ -129,7 +132,9 @@ An answer arrives as your next prompt, numbered the way the ask was.
 A context line such as `f10: this reply answers your ask: 1. merge now` names the options chosen, and that line is the answer.
 A prompt that arrives while no ask is recorded is steering, not an answer.
 
-When the answer arrives, run `f10-state.sh set <phase> running [<leaf>]`, which clears the ask, mark each answered gap **Resolved** in the plan file and fold it into the stages, then resume from the step that stopped.
+When the answer arrives, run `f10-state.sh set <phase> running [<leaf>]`, which clears the ask.
+Then mark each answered gap **Resolved** in the plan file and fold it into the stages.
+Then resume from the step that stopped.
 
 ## When f10 finishes the task
 
@@ -177,7 +182,8 @@ A project's overlay is loaded only for a project in the report, and only from th
 
 **`f10 standup --json` holds the report, and this step only renders it.**
 The grouping, the states, the split between work and upkeep, and the days all come from it.
-So do the ledger's additions: what a task is blocked on, the steps that left no commit, its precise stage, its batch and its active minutes.
+So do the ledger's additions.
+They are what a task is blocked on, the steps that left no commit, its precise stage, its batch and its active minutes.
 Never re-read git, the host or the ledger to second-guess them.
 Never re-read them as a fallback when the command fails either.
 The command already retries a host 5xx once per call, so a 5xx it still reports is not rerun, because a rerun repeats every call it made.
@@ -202,7 +208,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    A project with no overlay is normal.
    Use each overlay as **Which instructions apply** says.
 
-3. **Resolve the tracker**, in one call: every task's url, and the tracker title of a task whose `title` is empty (the first line of `task read`).
+3. **Resolve the tracker** in one call: every task's url, and the tracker title of a task whose `title` is empty (the first line of `task read`).
    Each runs with `f10 -C <its project's first repos[].checkout>`, because the task lives in that project's tracker.
    A task whose url does not resolve is rendered unlinked and named once under the report.
    It does not fail the run.

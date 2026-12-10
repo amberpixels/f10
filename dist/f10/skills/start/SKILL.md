@@ -26,7 +26,7 @@ This skill expands parents, runs the command (`modes/binary.md`), relays its que
 It runs no step, except **propose** under `--propose`.
 
 **Arguments**
-- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop, and nothing below applies.
 - `<id>`: a task to start.
   A parent id expands into its unfinished subtasks (**Parents** below).
   A bundle, `ABC-1+ABC-2`, is one entry with one branch, worktree, agent and PR.
@@ -211,13 +211,15 @@ Rerunning the same arguments follows the batch already running; from another ses
 
 # Convention · core - what every run keeps
 
-A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run: the commands to run, in order, filled in for this repo.
+A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run.
+The procedure is the commands to run in order, filled in for this repo.
 Follow the procedure for the mechanics, and the skill's and steps' text for the judgment.
 `f10 workbook step:<name>` prints a step's procedure the block did not print, and `f10 <command> --help` gives a command's flags.
 A command's `next:` line names the next move, and a refusal's `fix:` line names its fix.
 
 - `--help`: print the skill's Arguments list in a plain fenced block, one row per item saying what it does for the user, and stop without loading or running anything.
-- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, with `--task <id>` for a task id and `--driven` when given (ship adds `--flow <name>` and `--pace <name>`), run none of it, and stop.
+- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, then stop without running any of it.
+  The workbook call takes `--task <id>` for a task id and `--driven` when given, and ship adds `--flow <name>` and `--pace <name>`.
 
 ## How a run talks
 
@@ -279,7 +281,8 @@ These open questions never become an ask:
 
 - **A gap** stays on its default, and the report lists it (`steps/plan.md` → Gaps).
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
-- **A base with no code, or not on origin before `pr`**, is a wait: the procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
+- **A base with no code, or not on origin before `pr`**, is a wait.
+  The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
 - **A stale task's verdict** ends the run blocked and names the verdict file (`steps/stale.md`).
 - **A bug task that carries its own investigation** is trusted when the cited code still reads as the task says, and verified otherwise.
 - **A costly bug under `debug_costly: skip` or `reproduce`** follows the frontmatter's value.
@@ -302,7 +305,9 @@ An answer arrives as your next prompt, numbered the way the ask was.
 A context line such as `f10: this reply answers your ask: 1. merge now` names the options chosen, and that line is the answer.
 A prompt that arrives while no ask is recorded is steering, not an answer.
 
-When the answer arrives, run `f10-state.sh set <phase> running [<leaf>]`, which clears the ask, mark each answered gap **Resolved** in the plan file and fold it into the stages, then resume from the step that stopped.
+When the answer arrives, run `f10-state.sh set <phase> running [<leaf>]`, which clears the ask.
+Then mark each answered gap **Resolved** in the plan file and fold it into the stages.
+Then resume from the step that stopped.
 
 ## When f10 finishes the task
 
@@ -318,7 +323,8 @@ Some skills do all their work through one `f10` command: board, finish, inbox, r
 The procedure of each is to run that command and relay its output.
 Such a skill runs no step and loads no conventions.
 The one exception is `/f10:start --propose`, which runs the **propose** step, so the start skill carries `conventions/core.md` for that path alone.
-Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim; for read the command is `f10 task read --help`.
+Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim.
+For read the command is `f10 task read --help`.
 
 ## Relaying the output
 

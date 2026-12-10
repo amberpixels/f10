@@ -64,7 +64,7 @@ func commitLine(stepFlag string, extra ...Flag) Line {
 	return line(c.F("m", `"<subject>"`).F("m", `"[<body>]"`))
 }
 
-// commitAction commits through the binary, which adds the trailers (docs/concepts.md → Commits).
+// commitAction commits through the binary, which adds the trailers (docs/concepts.md, Commits).
 // note is the stealth rule, stealthNote's text, because a commit leaves the
 // machine.
 func commitAction(note, stepFlag, when string, extra ...Flag) Action {

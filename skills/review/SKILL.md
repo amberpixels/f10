@@ -11,7 +11,7 @@ argument-hint: "<task-id | PR | this branch> [host | ci] | since [<ref>]"
 Running `/f10:review ci` authorizes the `f10 review ack` and `f10 review trigger` the remote review makes.
 
 **Arguments**
-- `--help`: print the Arguments list and stop (`conventions/core.md`); nothing below applies.
+- `--help`: print the Arguments list and stop (`conventions/core.md`), and nothing below applies.
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `--driven`: follow `modes/driven.md`; everything below still runs.

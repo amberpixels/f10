@@ -225,7 +225,8 @@ It prints the task for plan and ship, and the project load.
 The project load is `f10-load-project.sh` run with the steps the built skill carries, so it prints their overlays.
 The preamble reads those steps from the skill's `=== steps/<name>.md ===` lines.
 For ship, the load also names each flow entry with no step of its own, whose overlay is the whole step.
-After the project load it prints the skill's procedure, `f10 workbook <skill>` with the task, `--driven`, and ship's flow and pace, so the mechanics load with the skill and cost no turn.
+After the project load it prints the skill's procedure, so the mechanics load with the skill and cost no turn.
+The procedure is `f10 workbook <skill>` with the task, `--driven`, and ship's flow and pace.
 The built skill itself carries `conventions/core.md`, its modes and its steps (docs/editions.md), so the preamble prints none of them.
 The preamble writes little run state itself.
 It records the task and its url once read, and sets `plan running` for plan given a task.

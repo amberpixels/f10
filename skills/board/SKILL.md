@@ -11,7 +11,7 @@ The board, in a session: `f10 board` reads the host, the tracker and this machin
 This skill only runs the command and relays its output (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop, and nothing below applies.
 - `--json`: print the Board JSON the command emits verbatim in a fenced block, offer nothing, and stop.
 - A window, as the argument or `--since <window>`: `today`, `yesterday`, `last-workday`, `this-week`, `last-week`, a `YYYY-MM-DD` date, or an RFC 3339 time.
   The user's words map onto these ("what happened yesterday" is `yesterday`, "this week" is `this-week`).

@@ -36,13 +36,15 @@ argument-hint: "[since <ref | date> | all]"
 
 # Convention · core - what every run keeps
 
-A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run: the commands to run, in order, filled in for this repo.
+A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run.
+The procedure is the commands to run in order, filled in for this repo.
 Follow the procedure for the mechanics, and the skill's and steps' text for the judgment.
 `f10 workbook step:<name>` prints a step's procedure the block did not print, and `f10 <command> --help` gives a command's flags.
 A command's `next:` line names the next move, and a refusal's `fix:` line names its fix.
 
 - `--help`: print the skill's Arguments list in a plain fenced block, one row per item saying what it does for the user, and stop without loading or running anything.
-- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, with `--task <id>` for a task id and `--driven` when given (ship adds `--flow <name>` and `--pace <name>`), run none of it, and stop.
+- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, then stop without running any of it.
+  The workbook call takes `--task <id>` for a task id and `--driven` when given, and ship adds `--flow <name>` and `--pace <name>`.
 
 ## How a run talks
 
@@ -133,7 +135,8 @@ Judging the process itself is not the audit's job.
 
    Keep the total at about eight, because more reviewers repeat each other and cost more than they find.
    Print the partition: one line per reviewer with its area and the paths it holds, naming the pain line that set an area apart.
-   Then confirm the scale once with `AskUserQuestion`: go, go with fewer reviewers (naming the smaller partition), or stop.
+   Then confirm the scale once with `AskUserQuestion`.
+   The options are go, go with fewer reviewers (naming the smaller partition), or stop.
    The reason is cost: each reviewer is a full agent run, which no other f10 step spends at this scale.
    A stop ends normally.
 4. **The reviewers.**
@@ -241,7 +244,7 @@ The parent's body says so, under the phase list.
 
 The report's path stays off the tracker under stealth, so the task or the parent describes the audit without naming it.
 
-**On failure** (`conventions/core.md`): a window that names no commit, a reviewer whose run ends with no report at all, or a report that cannot be written.
+**On failure:** a window that names no commit, a reviewer whose run ends with no report at all, or a report that cannot be written (`conventions/core.md`).
 A failed write puts the full report in the message, with the path it was meant for.
 
 Overlay: a `--- overlay: audit.md ---` section, printed apart from this text, extends this step and wins where the two differ.
@@ -256,7 +259,8 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
 1. **Scope it yourself**, and ask only when the description is too thin to scope.
    Pieces that each ship on their own become a **parent** plus one **subtask** per piece, unless the user asks for one task.
 2. **Draft each task** for the engineer who picks it up.
-   - **Title:** short and imperative; from a debug brief, it names the defect, not the fix.
+   - **Title:** short and imperative.
+     From a debug brief, it names the defect, not the fix.
    - **Body**, sized by what the reader needs to act:
      - **small** - one place, nothing to decide: a couple of paragraphs, no headings
      - **normal** - several places or one decision: the problem, the scope and an _Areas_ note
@@ -269,7 +273,8 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
    - **`After: <id>`** is the body's last line, only when the order is known and that task is open.
    - On GitHub and GitLab, each paragraph is one line, because a newline renders as `<br>`.
 3. **Properties** under `project.md → Tracker` are set from the draft by each entry's rule, and one the draft does not settle stays unset, because a wrong value misfiles the task.
-4. A create failure that says the task may exist is never re-run; the user checks the tracker.
+4. A create failure that says the task may exist is never re-run.
+   The user checks the tracker.
    A subtask the host refused to link (GitLab) goes on the parent's checklist, and any other unlinked one is named in the report.
 
 Keep PII out of anything logged: ids, not names or emails.

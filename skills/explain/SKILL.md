@@ -8,7 +8,7 @@ argument-hint: "<PR | task-id | this branch | concept | symbol> [--paced]"
 # f10 · explain
 
 **Arguments**
-- `--help`: print the Arguments list and stop (`conventions/core.md`); nothing below applies.
+- `--help`: print the Arguments list and stop (`conventions/core.md`), and nothing below applies.
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `--paced`: follow `modes/paced.md`, which shows the explanation one beat at a time.

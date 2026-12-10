@@ -11,7 +11,7 @@ Driven agents' questions wait in one per-user inbox until the first answer from 
 This skill reads the inbox, asks the user, and writes the answers (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop, and nothing below applies.
 - A task id (or `<project>:<task>`): only that task's ask.
 - `--all`: every project's open asks.
   Without it, the list holds this project's asks, or every project's outside a git checkout.

@@ -54,7 +54,8 @@ Judging the process itself is not the audit's job.
 
    Keep the total at about eight, because more reviewers repeat each other and cost more than they find.
    Print the partition: one line per reviewer with its area and the paths it holds, naming the pain line that set an area apart.
-   Then confirm the scale once with `AskUserQuestion`: go, go with fewer reviewers (naming the smaller partition), or stop.
+   Then confirm the scale once with `AskUserQuestion`.
+   The options are go, go with fewer reviewers (naming the smaller partition), or stop.
    The reason is cost: each reviewer is a full agent run, which no other f10 step spends at this scale.
    A stop ends normally.
 4. **The reviewers.**
@@ -162,5 +163,5 @@ The parent's body says so, under the phase list.
 
 The report's path stays off the tracker under stealth, so the task or the parent describes the audit without naming it.
 
-**On failure** (`conventions/core.md`): a window that names no commit, a reviewer whose run ends with no report at all, or a report that cannot be written.
+**On failure:** a window that names no commit, a reviewer whose run ends with no report at all, or a report that cannot be written (`conventions/core.md`).
 A failed write puts the full report in the message, with the path it was meant for.

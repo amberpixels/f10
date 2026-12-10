@@ -11,7 +11,7 @@ Driven agents' questions wait in one per-user inbox until the first answer from 
 This skill reads the inbox, asks the user, and writes the answers (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop, and nothing below applies.
 - A task id (or `<project>:<task>`): only that task's ask.
 - `--all`: every project's open asks.
   Without it, the list holds this project's asks, or every project's outside a git checkout.
@@ -45,7 +45,8 @@ Some skills do all their work through one `f10` command: board, finish, inbox, r
 The procedure of each is to run that command and relay its output.
 Such a skill runs no step and loads no conventions.
 The one exception is `/f10:start --propose`, which runs the **propose** step, so the start skill carries `conventions/core.md` for that path alone.
-Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim; for read the command is `f10 task read --help`.
+Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim.
+For read the command is `f10 task read --help`.
 
 ## Relaying the output
 

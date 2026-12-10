@@ -11,7 +11,7 @@ Read a task into the conversation: `f10 task read` writes it as markdown, downlo
 This skill runs the command, opens every image, and stops (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop, and nothing below applies.
 - `<task-id>`, or a bundle `ABC-1+ABC-2`: goes to `f10 task read` verbatim.
 - A `&& /f10:<skill> ...` tail is a chain: cut it from the command, and invoke that skill with the Skill tool after the report, its arguments verbatim (`--driven` kept).
 - No argument: `f10 task read` reads the task out of the current branch.
@@ -36,7 +36,8 @@ Some skills do all their work through one `f10` command: board, finish, inbox, r
 The procedure of each is to run that command and relay its output.
 Such a skill runs no step and loads no conventions.
 The one exception is `/f10:start --propose`, which runs the **propose** step, so the start skill carries `conventions/core.md` for that path alone.
-Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim; for read the command is `f10 task read --help`.
+Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim.
+For read the command is `f10 task read --help`.
 
 ## Relaying the output
 

@@ -1,6 +1,7 @@
 # Step · handoff - what a change leaves for whoever ships it
 
-Input: a change (a PR number or url, a task id, or nothing for the current branch), with its saved findings and verdicts.
+Input: a change, with its saved findings and verdicts.
+The change is a PR number or url, a task id, or nothing for the current branch.
 Output: the **handoff file**, `<storage root>/handoffs/<key>.md`: what the code cannot do for itself once merged.
 Context: the `handoff` overlay (`.f10/instructions/handoff.md`). It says where the project keeps its data changes, jobs and settings.
 Its commands are in the procedure (`f10 workbook step:handoff`), which the skill prints or names.
@@ -58,7 +59,8 @@ It lists the work around the merge, so the person shipping it knows what to run,
    A backfill or a job gets 2-3 lines: what it does, to which records, and when to run it.
    The body runs 2-3 lines for a typical change and 5-10 for a big one, always under a screen.
    With nothing to report, the body is the single line `Nothing to do after merge: no data, config or consumer changes.`
-   The body is written for text that leaves the machine, so it follows stealth (`conventions/core.md`) and names each task by its title.
+   The body is text that leaves the machine.
+   So it follows stealth (`conventions/core.md`) and names each task by its title.
    `f10 finish` reads the file before it merges, prints the body under its report and archives it, so keep the frontmatter in this shape.
 6. **Report** with the rows `task`, `title`, `url` and `handoff`, which holds the file's path.
    Print the body beneath the block.

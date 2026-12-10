@@ -43,5 +43,5 @@ It takes the blind reviewer's place in rounds, resolve, lore and the state block
    One fresh `general-purpose` agent writes it: it Reads the brief `${CLAUDE_PLUGIN_ROOT}/subagents/review-local.md` whole, runs its first call, and follows point 5 of the **review-local** step it carries.
 4. **Lore** is written as the review step's **Lore and the state block** says, with `--source local`.
 
-**On failure** (`conventions/core.md`): no `code-review` skill in the session, or a run that ends without `ReportFindings`, fails the entry.
+**On failure:** no `code-review` skill in the session, or a run that ends without `ReportFindings`, fails the entry (`conventions/core.md`).
 It never falls back to the blind reviewer, because the flow declared the host.

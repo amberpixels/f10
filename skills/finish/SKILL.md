@@ -11,7 +11,7 @@ Finish a task: `f10 finish` merges its PR or MR, or a branch never pushed into t
 This skill only runs the command and relays its output (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop, and nothing below applies.
 - `<task-id>`: the task to finish.
   Without it, the command finishes the branch's task and its report names it; off a task branch it refuses.
 - `--merge` / `--local`: for someone else's PR, merge it, or clean up locally and leave it open (point 3 asks when neither is given).

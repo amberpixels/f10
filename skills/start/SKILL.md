@@ -26,7 +26,7 @@ This skill expands parents, runs the command (`modes/binary.md`), relays its que
 It runs no step, except **propose** under `--propose`.
 
 **Arguments**
-- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop, and nothing below applies.
 - `<id>`: a task to start.
   A parent id expands into its unfinished subtasks (**Parents** below).
   A bundle, `ABC-1+ABC-2`, is one entry with one branch, worktree, agent and PR.

@@ -12,7 +12,7 @@ The daemon then prompts this agent once this turn ends.
 This skill runs the command and relays its output (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop, and nothing below applies.
 - `<flow>`, a word naming a flow `project.md` declares, such as `prose`: run that flow instead of the default.
 - No argument: the project's default flow.
 

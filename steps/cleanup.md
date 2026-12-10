@@ -4,7 +4,8 @@ Input: targets and a scope (below).
 Output: the cleaned files in the working tree, verify green and nothing committed. The pipeline's next step, or the user, decides where they go.
 Its commands are in the procedure (`f10 workbook step:cleanup`), which the skill prints or names.
 `project.md → Guardrails` and the `cleanup.md` overlay add the project's own rules.
-The overlay may set its comment conventions, what never to remove, more artifact patterns, typography, or keeping long dashes.
+The overlay may set its comment conventions, what never to remove and more artifact patterns.
+It may also set typography, or choose to keep long dashes.
 
 **Targets.**
 Cleanup has three targets:

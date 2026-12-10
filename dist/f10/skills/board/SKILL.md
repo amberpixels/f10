@@ -11,7 +11,7 @@ The board, in a session: `f10 board` reads the host, the tracker and this machin
 This skill only runs the command and relays its output (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop, and nothing below applies.
 - `--json`: print the Board JSON the command emits verbatim in a fenced block, offer nothing, and stop.
 - A window, as the argument or `--since <window>`: `today`, `yesterday`, `last-workday`, `this-week`, `last-week`, a `YYYY-MM-DD` date, or an RFC 3339 time.
   The user's words map onto these ("what happened yesterday" is `yesterday`, "this week" is `this-week`).
@@ -52,7 +52,8 @@ Some skills do all their work through one `f10` command: board, finish, inbox, r
 The procedure of each is to run that command and relay its output.
 Such a skill runs no step and loads no conventions.
 The one exception is `/f10:start --propose`, which runs the **propose** step, so the start skill carries `conventions/core.md` for that path alone.
-Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim; for read the command is `f10 task read --help`.
+Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim.
+For read the command is `f10 task read --help`.
 
 ## Relaying the output
 

@@ -6,7 +6,8 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
 1. **Scope it yourself**, and ask only when the description is too thin to scope.
    Pieces that each ship on their own become a **parent** plus one **subtask** per piece, unless the user asks for one task.
 2. **Draft each task** for the engineer who picks it up.
-   - **Title:** short and imperative; from a debug brief, it names the defect, not the fix.
+   - **Title:** short and imperative.
+     From a debug brief, it names the defect, not the fix.
    - **Body**, sized by what the reader needs to act:
      - **small** - one place, nothing to decide: a couple of paragraphs, no headings
      - **normal** - several places or one decision: the problem, the scope and an _Areas_ note
@@ -19,7 +20,8 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
    - **`After: <id>`** is the body's last line, only when the order is known and that task is open.
    - On GitHub and GitLab, each paragraph is one line, because a newline renders as `<br>`.
 3. **Properties** under `project.md → Tracker` are set from the draft by each entry's rule, and one the draft does not settle stays unset, because a wrong value misfiles the task.
-4. A create failure that says the task may exist is never re-run; the user checks the tracker.
+4. A create failure that says the task may exist is never re-run.
+   The user checks the tracker.
    A subtask the host refused to link (GitLab) goes on the parent's checklist, and any other unlinked one is named in the report.
 
 Keep PII out of anything logged: ids, not names or emails.

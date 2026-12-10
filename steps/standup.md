@@ -36,7 +36,8 @@ A project's overlay is loaded only for a project in the report, and only from th
 
 **`f10 standup --json` holds the report, and this step only renders it.**
 The grouping, the states, the split between work and upkeep, and the days all come from it.
-So do the ledger's additions: what a task is blocked on, the steps that left no commit, its precise stage, its batch and its active minutes.
+So do the ledger's additions.
+They are what a task is blocked on, the steps that left no commit, its precise stage, its batch and its active minutes.
 Never re-read git, the host or the ledger to second-guess them.
 Never re-read them as a fallback when the command fails either.
 The command already retries a host 5xx once per call, so a 5xx it still reports is not rerun, because a rerun repeats every call it made.
@@ -61,7 +62,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    A project with no overlay is normal.
    Use each overlay as **Which instructions apply** says.
 
-3. **Resolve the tracker**, in one call: every task's url, and the tracker title of a task whose `title` is empty (the first line of `task read`).
+3. **Resolve the tracker** in one call: every task's url, and the tracker title of a task whose `title` is empty (the first line of `task read`).
    Each runs with `f10 -C <its project's first repos[].checkout>`, because the task lives in that project's tracker.
    A task whose url does not resolve is rendered unlinked and named once under the report.
    It does not fail the run.

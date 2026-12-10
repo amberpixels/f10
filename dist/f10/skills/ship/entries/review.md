@@ -4,8 +4,10 @@
 # Step · review - the diff to a findings file
 
 Input: the diff against its base, the task text when a task id is known, and the prior round's findings file when one exists.
-Output: the **findings file**, and nothing else; `steps/resolve.md` settles it.
-Context: `project.md → Review`, which adds categories, lists what never to flag, and names who answers an `ask`.
+Output: the **findings file**, and nothing else.
+`steps/resolve.md` settles it.
+Context: `project.md → Review`.
+It adds categories, lists what never to flag, and names who answers an `ask`.
 Its commands are in the procedure (`f10 workbook step:review`), which the skill prints or names.
 
 This step picks the reviewers and owns what they share: the findings file, the diff, lore and rounds.
@@ -25,7 +27,8 @@ The flow entry or the standalone argument names who reviews:
 
 A `?` after `ci` makes the CI review optional.
 It is kept only when Review declares a remote reviewer and a `pr` or `push` comes before the entry.
-`f10 flow <name>` settles that before the entry runs; a `?` that still reaches this step is settled here by the same rule, and the report says so in one line.
+`f10 flow <name>` settles that before the entry runs.
+A `?` that still reaches this step is settled here by the same rule, and the report says so in one line.
 
 **Only the change checked out here.**
 Whatever the argument names, the change reviewed is always the current branch against its base.
@@ -43,7 +46,8 @@ That decline is a normal end.
 
 **Path.**
 The file is `<storage root>/reviews/<TASK-ID>/<round>.md`: `1.md` or `2.md`, because there is no third round.
-The directory is named by the task id, else by the branch name; create it when it is missing.
+The directory is named by the task id, else by the branch name.
+Create it when it is missing.
 A directory holds one series of rounds, and a series belongs to one PR, so a follow-up PR on the same task starts again at round 1.
 Earlier series sit under `reviews/archive/<TASK-ID>.<N>/`.
 
@@ -149,7 +153,8 @@ The main agent first gathers these facts:
 - the `pr:` value for the header
 - each lesson that implement's hand-off in this run said it overrode, with the lesson id, its path and the reason.
   There are none when the hand-off noted none, or when the review runs standalone.
-- the review roles: the base role where `project.md → Roles` replaces it, and the added roles, taken from the plan's `Roles` line first, else the investigation brief, else the task's _Areas_ note
+- the review roles: the base role where `project.md → Roles` replaces it, and the added roles.
+  The added roles come from the plan's `Roles` line first, else the investigation brief, else the task's _Areas_ note
 - the depth: `full`, or `light` when the flow entry carries a `depth light` dial from the run's pace
 - whether the CI review joins this round (`local+ci`)
 
@@ -174,7 +179,8 @@ Lore (`docs/lore.md`) needs a task id, so a round keyed by a branch name writes 
 Each entry's printed id becomes the block's `lore:` line, so resolve can supersede that entry later.
 A failing `lore add` is one line in the report and never a failed step, because the findings file stays the record that `f10 status` falls back to.
 
-The main agent writes **one state block per round** (`f10 trace state --step review --round <n> --open <count>`, `docs/traces.md`), once the file is final: after the blind reviewer's file passes its checks, after the host engine's lore entries, or after the CI review's ack or the stop that ends it.
+The main agent writes **one state block per round** (`f10 trace state --step review --round <n> --open <count>`, `docs/traces.md`) once the file is final.
+The file is final after the blind reviewer's file passes its checks, after the host engine's lore entries, or after the CI review's ack or the stop that ends it.
 No block is written with `traces: off`, or when no PR or MR is open.
 In a `local+ci` round that last one is the round's only state block.
 Its open count is this round's findings plus the reopened prior blocks, so a clean round passes `--open 0`.
@@ -205,7 +211,7 @@ With `traces: on`, the entry's trace on the PR is made the same way, by the entr
 
 **Report**: the verdict and the count per category, in the reviewer's words.
 
-**On failure** (`conventions/core.md`): the reviewer never returns, writes no file, or writes a malformed one.
+**On failure:** the reviewer never returns, writes no file, or writes a malformed one (`conventions/core.md`).
 
 Overlay: a `--- overlay: review.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
@@ -256,7 +262,7 @@ It takes the blind reviewer's place in rounds, resolve, lore and the state block
    One fresh `general-purpose` agent writes it: it Reads the brief `${CLAUDE_PLUGIN_ROOT}/subagents/review-local.md` whole, runs its first call, and follows point 5 of the **review-local** step it carries.
 4. **Lore** is written as the review step's **Lore and the state block** says, with `--source local`.
 
-**On failure** (`conventions/core.md`): no `code-review` skill in the session, or a run that ends without `ReportFindings`, fails the entry.
+**On failure:** no `code-review` skill in the session, or a run that ends without `ReportFindings`, fails the entry (`conventions/core.md`).
 It never falls back to the blind reviewer, because the flow declared the host.
 
 Overlay: a `--- overlay: review-host.md ---` section, printed apart from this text, extends this step and wins where the two differ.
@@ -297,7 +303,8 @@ Print the refusal in one line, name the declared words when there are any, and s
 
 ## The remote review
 
-1. **Pick** the latest unhandled review by the declared reviewer; a settled one is never picked.
+1. **Pick** the latest unhandled review by the declared reviewer.
+   A settled one is never picked.
    A done review is the review, even when `stale: true`.
    Print one line naming its sha and the commits since (`git rev-list --count <sha>..HEAD`), and go on, because a CI that reviews only on open never reviews a later push.
    When no review is done, the trigger decides:

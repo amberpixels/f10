@@ -350,8 +350,8 @@ type Row struct {
 	OnlyNew  []string `json:"only_new,omitempty"`
 	Changed  []string `json:"changed,omitempty"`
 	OnDemand []string `json:"on_demand,omitempty"`
-	// Retired are sections the release loaded that no built skill or brief
-	// carries any more: removed on purpose, so they do not fail the row.
+	// Retired are sections the release loaded that the build removed on
+	// purpose (Retire), so they do not fail the row.
 	Retired []string `json:"retired,omitempty"`
 	Errors  []string `json:"errors,omitempty"`
 	// Built and Cap are the build's own count of a skill's SKILL.md and its

@@ -50,6 +50,8 @@ It runs only when a plan will be written, so a run that reuses a saved plan skip
    - the task's factual claims, each marked held, failed, unchecked or unmeasured
    - the obstacles, the decisions taken, and the gaps with their defaults
 
-**The base role** is the first that applies: a Conditional `=` role, the overlay's `Role:` line, an Always `=` role, then the step's own.
-At the same rank, a step-scoped `=` beats an unscoped one, and the worktree's beats main's; a tie left is said, not picked.
+**The base role** is the first of these that applies.
+They rank a Conditional `=` role first, then the overlay's `Role:` line, then an Always `=` role, then the step's own.
+At the same rank, a step-scoped `=` beats an unscoped one, and the worktree's beats main's.
+A tie left is said, not picked.
 A role named in prose adds, because only `=` replaces.

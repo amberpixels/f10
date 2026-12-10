@@ -287,9 +287,13 @@ What the pilot on `steps/review-local.md` showed:
   So `duration` compares only within a model.
 
 **An include-level cut** removes whole files from what a skill carries, not sentences, so the method above does not fit it.
-FT-755 (Rewrite every skill as judgment plus a pointer to the workbook) made one: the conventions, the command reference and the help and dry-run modes left the skills, and every step was cut to its contract and criteria.
-It was gated on one baseline set and one cut set over every scenario, five runs per side only where a scenario got worse, because each sentence-level round costs ten runs per scenario.
-Steps no scenario exercises were covered by a paragraph ledger in the PR instead: each removed paragraph with its label, where its rule went, and its origin when a bug fix had added it.
+FT-755 (Rewrite every skill as judgment plus a pointer to the workbook) made one.
+In it, the conventions, the command reference and the help and dry-run modes left the skills.
+Every step was cut to its contract and criteria.
+It was gated on one baseline set and one cut set over every scenario.
+Five runs per side were added only where a scenario got worse, because each sentence-level round costs ten runs per scenario.
+Steps no scenario exercises were covered by a paragraph ledger in the PR instead.
+The ledger lists each removed paragraph with its label, where its rule went, and its origin when a bug fix had added it.
 
 ## Arms
 

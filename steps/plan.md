@@ -150,7 +150,8 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
    - **In plan mode or read-only mode, never stop silently.**
      Call `ExitPlanMode` to present the plan and get the go-ahead, or ask the user to leave plan mode with shift+tab.
      Then write the file.
-   - **The intent** a plan with a task id records in lore is two to four sentences on what the change does and why, for someone reading it beside the code later.
+   - **The intent** a plan with a task id records in lore is two to four sentences on what the change does and why.
+     It is written for someone reading it beside the code later.
      It gives the domain reason, with no plan, stage or f10 vocabulary.
      A spike's intent states the question and what its answer decides.
      A plan with no task id writes no intent.

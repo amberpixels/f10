@@ -36,13 +36,15 @@ argument-hint: "[<task-id | PR | this branch>]"
 
 # Convention · core - what every run keeps
 
-A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run: the commands to run, in order, filled in for this repo.
+A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run.
+The procedure is the commands to run in order, filled in for this repo.
 Follow the procedure for the mechanics, and the skill's and steps' text for the judgment.
 `f10 workbook step:<name>` prints a step's procedure the block did not print, and `f10 <command> --help` gives a command's flags.
 A command's `next:` line names the next move, and a refusal's `fix:` line names its fix.
 
 - `--help`: print the skill's Arguments list in a plain fenced block, one row per item saying what it does for the user, and stop without loading or running anything.
-- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, with `--task <id>` for a task id and `--driven` when given (ship adds `--flow <name>` and `--pace <name>`), run none of it, and stop.
+- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, then stop without running any of it.
+  The workbook call takes `--task <id>` for a task id and `--driven` when given, and ship adds `--flow <name>` and `--pace <name>`.
 
 ## How a run talks
 
@@ -79,7 +81,8 @@ A step that declines correctly, such as a judge's stop or a gap left on its defa
 
 # Step · handoff - what a change leaves for whoever ships it
 
-Input: a change (a PR number or url, a task id, or nothing for the current branch), with its saved findings and verdicts.
+Input: a change, with its saved findings and verdicts.
+The change is a PR number or url, a task id, or nothing for the current branch.
 Output: the **handoff file**, `<storage root>/handoffs/<key>.md`: what the code cannot do for itself once merged.
 Context: the `handoff` overlay (`.f10/instructions/handoff.md`). It says where the project keeps its data changes, jobs and settings.
 Its commands are in the procedure (`f10 workbook step:handoff`), which the skill prints or names.
@@ -137,7 +140,8 @@ It lists the work around the merge, so the person shipping it knows what to run,
    A backfill or a job gets 2-3 lines: what it does, to which records, and when to run it.
    The body runs 2-3 lines for a typical change and 5-10 for a big one, always under a screen.
    With nothing to report, the body is the single line `Nothing to do after merge: no data, config or consumer changes.`
-   The body is written for text that leaves the machine, so it follows stealth (`conventions/core.md`) and names each task by its title.
+   The body is text that leaves the machine.
+   So it follows stealth (`conventions/core.md`) and names each task by its title.
    `f10 finish` reads the file before it merges, prints the body under its report and archives it, so keep the frontmatter in this shape.
 6. **Report** with the rows `task`, `title`, `url` and `handoff`, which holds the file's path.
    Print the body beneath the block.

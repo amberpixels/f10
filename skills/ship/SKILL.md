@@ -19,7 +19,7 @@ It satisfies the global "never push / open a PR unless asked" rule for this task
 Deploy has its own confirmation (the **deploy** step).
 
 **Arguments**
-- `--help`: print the Arguments list and stop (`conventions/core.md`); nothing below applies.
+- `--help`: print the Arguments list and stop (`conventions/core.md`), and nothing below applies.
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `--driven`: follow `modes/driven.md`; everything below still runs.
@@ -181,7 +181,8 @@ Nothing is asked, driven or not; a failing `lore add` is one line in the report,
 A spike's answer is the exception: it carries no code, so it is posted.
 
 1. Compose one comment from the shipment rows (each url, the PR/MR, commits by sha) and two or three lines on what changed.
-   It leaves the machine: no f10, plan or findings mention under stealth (`conventions/core.md`), and other tasks named by title.
+   It leaves the machine, so under stealth (`conventions/core.md`) it does not mention f10, plans or findings.
+   It names other tasks by title.
    A bundle comments on the lead and names the riders.
 2. `f10 task comment <id> --closed` with it on stdin, in a call of its own.
    `--closed` lets the comment through when the task already closed, because a report on the task this run shipped is always intended.

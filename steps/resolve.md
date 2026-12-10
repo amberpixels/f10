@@ -1,7 +1,9 @@
 # Step · resolve - a verdict for each finding, fixes verified
 
 Input: the latest findings file under `<storage root>/reviews/<TASK-ID>/` that still has unsettled findings (its shape is in `steps/review.md`), plus the task text and the plan.
-Output: a verdict under every finding, with verify green; the fixes are committed and pushed when the branch has an open PR or MR, and left in the working tree otherwise.
+Output: a verdict under every finding, with verify green.
+When the branch has an open PR or MR, the fixes are committed and pushed.
+Otherwise they are left in the working tree.
 Resolve never edits the plan, and writes no new file except the findings file the **CI review** section reads in.
 Context: `project.md → Review` names who answers an `ask`.
 Its commands are in the procedure (`f10 workbook step:resolve`), which the skill prints or names.
@@ -85,7 +87,8 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
      The comment gives the domain reason, and never says that a reviewer asked, because stealth keeps the review out of the code.
    - **`+reply`** sends the `reason:` to the reviewer.
      For a local block, the reply stays in the findings file.
-     For a remote block, it is posted on the PR or MR, in that review's thread when the review has one, and otherwise as a top-level comment headed by the quoted title.
+     For a remote block, it is posted on the PR or MR, in that review's thread when the review has one.
+     Without a thread, it is posted as a top-level comment headed by the quoted title.
      The reply reads as the user's own words, so it names no round and no findings file.
      A skip on a remote bot's block gets `+reply` by default, because a CI re-review sees only the thread.
      This applies to the bot's blocks only, and not when the user said `skip` alone.
@@ -128,7 +131,8 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
    A failing `lore add` is one line in the report, never a failed step.
    Apart from the `lore:` line, never edit the reviewer's text.
 9. **Land the fixes on an open PR or MR.**
-   When a `fix` changed code and the branch has an open PR or MR (`f10 pr view`), commit the fixes, then push them to that branch (`git push origin <branch>`), never forcing.
+   When a `fix` changed code and the branch has an open PR or MR (`f10 pr view`), commit the fixes.
+   Then push them to that branch (`git push origin <branch>`), never forcing.
    Pushing is outward-facing, and the run's authorization covers it.
    The commit's `--round` is this file's round.
    `--fixed` and `--skipped` count the verdicts in the file at the time of the commit, and an open `ask` counts in neither.
@@ -169,9 +173,10 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
     An ask held for round two counts as open, but not yet as asked.
     The resolve that resumes on the answer passes both counts back down.
     A non-zero exit makes the step `partial`, never failed.
-12. **Report** the verdict counts, what the fixes changed, and which asks were answered, plus the commit, the status and its state, the comment's url and the settled mark when this run made them.
+12. **Report** the verdict counts, what the fixes changed, and which asks were answered.
+    When this run made them, also report the commit, the status and its state, the comment's url and the settled mark.
 
-**On failure** (`conventions/core.md`): red verify after a fix, a findings file that names a task this checkout lacks, or a malformed file.
+**On failure:** red verify after a fix, a findings file that names a task this checkout lacks, or a malformed file (`conventions/core.md`).
 Report and stop, keeping the verdicts written so far.
 A rejected push stops with the commits local.
 Never force-push to clear it.

@@ -1,7 +1,8 @@
 # Step · review-local - the blind reviewer's brief
 
 Input: the facts the review step's main agent handed over.
-Output: the findings file at the output path, and its lore entries; you return a one-paragraph summary with the verdict and the count per category.
+Output: the findings file at the output path, and its lore entries.
+You return a one-paragraph summary with the verdict and the count per category.
 This step has no procedure of its own, so its commands are written below.
 
 You are the blind reviewer: a fresh agent that never saw the session, so the plan and the reasoning behind the change cannot steer what you find.

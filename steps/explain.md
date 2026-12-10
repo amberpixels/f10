@@ -92,6 +92,7 @@ The user may ask you to post the explanation on the PR or the tracker.
 Posting is outward-facing, so confirm the target first.
 The posted text follows the stealth rule in `conventions/core.md`.
 
-**On failure** (`conventions/core.md`), such as an unknown task id, an unreadable PR, or a word that matches nothing in the code, say what you searched.
+**On failure:** say what you searched (`conventions/core.md`).
+Failures include an unknown task id, an unreadable PR, or a word that matches nothing in the code.
 Never explain something you could not find.
 **An empty diff is not a failure**: say that the diff is empty and name the base.

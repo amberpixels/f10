@@ -8,7 +8,7 @@ argument-hint: "<PR | task-id | this branch | concept | symbol> [--paced]"
 # f10 · explain
 
 **Arguments**
-- `--help`: print the Arguments list and stop (`conventions/core.md`); nothing below applies.
+- `--help`: print the Arguments list and stop (`conventions/core.md`), and nothing below applies.
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `--paced`: follow `modes/paced.md`, which shows the explanation one beat at a time.
@@ -39,13 +39,15 @@ argument-hint: "<PR | task-id | this branch | concept | symbol> [--paced]"
 
 # Convention · core - what every run keeps
 
-A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run: the commands to run, in order, filled in for this repo.
+A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run.
+The procedure is the commands to run in order, filled in for this repo.
 Follow the procedure for the mechanics, and the skill's and steps' text for the judgment.
 `f10 workbook step:<name>` prints a step's procedure the block did not print, and `f10 <command> --help` gives a command's flags.
 A command's `next:` line names the next move, and a refusal's `fix:` line names its fix.
 
 - `--help`: print the skill's Arguments list in a plain fenced block, one row per item saying what it does for the user, and stop without loading or running anything.
-- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, with `--task <id>` for a task id and `--driven` when given (ship adds `--flow <name>` and `--pace <name>`), run none of it, and stop.
+- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, then stop without running any of it.
+  The workbook call takes `--task <id>` for a task id and `--driven` when given, and ship adds `--flow <name>` and `--pace <name>`.
 
 ## How a run talks
 
@@ -297,7 +299,8 @@ The user may ask you to post the explanation on the PR or the tracker.
 Posting is outward-facing, so confirm the target first.
 The posted text follows the stealth rule in `conventions/core.md`.
 
-**On failure** (`conventions/core.md`), such as an unknown task id, an unreadable PR, or a word that matches nothing in the code, say what you searched.
+**On failure:** say what you searched (`conventions/core.md`).
+Failures include an unknown task id, an unreadable PR, or a word that matches nothing in the code.
 Never explain something you could not find.
 **An empty diff is not a failure**: say that the diff is empty and name the base.
 

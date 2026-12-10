@@ -321,8 +321,8 @@ func editionGate(env Env, a Args, b *strings.Builder) (string, bool) {
 
 // procedure is the skill's workbook procedure for this run, printed beside
 // the facts so the mechanics load with the skill and cost no turn of their
-// own. A workbook that cannot answer leaves it out, and the skill's
-// text names the command to run instead.
+// own. A workbook that cannot answer leaves it out, and conventions/core.md
+// names the command to run instead.
 func procedure(ctx context.Context, env Env, a Args, ids []string) string {
 	args := []string{"workbook", env.Skill}
 	if len(ids) > 0 {
