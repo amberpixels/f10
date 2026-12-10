@@ -27,7 +27,8 @@ func ChildRefs(rows []ChildRow) []ledger.TaskRef {
 }
 
 // KnownURL is the url f10 recorded for id in the project at dir when it
-// created or read the task, with no tracker call; empty when none is known.
+// created or read the task. It makes no tracker call, so it is empty when
+// none is recorded.
 func KnownURL(ctx context.Context, dir, id, cmdName string) string {
 	t, err := target.At(ctx, dir, true, cmdName)
 	if err != nil {

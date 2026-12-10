@@ -219,9 +219,9 @@ func (rd *statusReader) rows(ctx context.Context) rowSource {
 
 // shipment is the task's facts block, finished before anything prints. A
 // run's url is the task refs' when they hold one, because a run may hold a
-// claimed link to another task or none after a reseed; the block takes the
-// run's. With no run, the host is asked for the PR's state the no-run block
-// shows.
+// url claimed from a link to another task, or none after a reseed. The block
+// takes the run's url. With no run, the host is asked for the PR's state the
+// no-run block shows.
 //
 //nolint:lostfield // a read: readShipment fills the fields
 func (rd *statusReader) shipment(ctx context.Context, in taskStatusInput, runs []*state.Run) Shipment {
