@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/agenthost"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -158,6 +159,28 @@ func TestSandboxSilencesTheNotifier(t *testing.T) {
 
 	if argv, _ := asknotify.NotifyArgv(setting, asks.Ask{Task: "EV-3", Text: "q"}, "darwin", nil); argv != nil {
 		t.Errorf("notify %q runs %q", setting, argv)
+	}
+}
+
+// A scenario's ask records the pane the host reads from the env, and that
+// pane is the one marked blocked. Read through the host's own reader, so a
+// backend reading a variable outside its prefixes still fails here.
+func TestSandboxedAskReportsNoPane(t *testing.T) {
+	t.Parallel()
+
+	inside := []string{"HOME=/h", "HERDR_ENV=1", "HERDR_WORKSPACE_ID=w1", "HERDR_PANE_ID=p1"}
+
+	if p := agenthost.HereIn(inside); !p.Inside || p.Slot != "p1" {
+		t.Fatalf("the unsandboxed env names no pane: %+v", p)
+	}
+
+	env, err := sandbox(inside, t.TempDir(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if p := agenthost.HereIn(env); p.Inside || p.Slot != "" {
+		t.Errorf("a sandboxed ask would mark pane %q blocked: %+v", p.Slot, p)
 	}
 }
 
