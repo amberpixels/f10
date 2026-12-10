@@ -19,8 +19,8 @@ It satisfies the global "never push / open a PR unless asked" rule for this task
 Deploy has its own confirmation (the **deploy** step).
 
 **Arguments**
-- `--help`: follow `modes/help.md` and stop; nothing below applies.
-- `--dry-run`: follow `modes/dry-run.md` instead of running anything, and stop.
+- `--help`: print the Arguments list and stop (`conventions/core.md`); nothing below applies.
+- `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `--driven`: follow `modes/driven.md`; everything below still runs.
 - A flow name as a word (`/f10:ship direct: fix typo …`; `f10 start --local` sends `/f10:ship local: <id>`, `--flow <name>` sends `<name>:`), or named in the user's own words: run that flow.
@@ -65,10 +65,8 @@ Deploy has its own confirmation (the **deploy** step).
 1. The block above is the repo's facts and the overlays of the steps this skill carries, and a failure block there ends the run.
    It also holds the forward check and the task read.
    The flow is declared in the `project.md` it prints.
-   This skill's own text ends at **Exit**.
-   Below it come the conventions, the command reference and the modes.
+   It also prints this run's procedure: follow it for the commands, and the text below for the judgment.
    Then come the steps that run before the flow: capture, fetch, investigate, stale and debug.
-   Each included file opens with a `=== <path> ===` line.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
 2. Follow those steps in the order the Arguments item gives.
@@ -87,7 +85,7 @@ Deploy has its own confirmation (the **deploy** step).
      It refuses to move on from a ship that stopped `failed`, `partial` or `blocked`, because that stop is what the daemon and `f10 status` read.
    - `f10 flow next --again` prints the current unit again without moving, for a compaction that dropped its text.
      `f10 flow next --show <unit>` prints any of ship's units (`catchup` for the **ci** step's point 2, for example) without moving.
-   - A unit fails as its step says (`conventions/failure.md`): `f10-state.sh set ship failed|partial <entry>` with a `note`, then the report.
+   - A unit fails as its step says (`conventions/core.md`): `f10-state.sh set ship failed|partial <entry>` with a `note`, then the report.
    - A driven ask stops as `modes/driven.md` says.
      Its answer runs `f10-state.sh set ship running <entry>`, which keeps the place inside the entry.
      Then the run goes on with `f10 flow next`.
@@ -149,13 +147,13 @@ It also runs before `implement` when the branch records a base.
 That is a `method` of `merge`, `rebase` or `onto`, or a base before implement that has no code yet.
 A change judge on a dirty tree skips the guard in one line.
 - Before a `pr` entry, commit what the tree holds as the pr step would, then integrate, so the push carries it.
-  The commit follows `conventions/context.md` → Commits, with `--step implement`.
+  The commit is `f10 commit --step implement`.
   After a `pr` entry, push the integration, never forcing.
 - A base with no code yet (`code: none`) before implement asks once (AskUserQuestion) **wait**, or **proceed on the plan's assumption**.
   Wait ends the run blocked: `f10-state.sh set ship blocked implement`, with a `note` naming the base task.
   Proceed builds against the base task's plan as the plan file records it.
   **Driven**, nothing is asked: `f10-state.sh set ship blocked implement; f10-state.sh wait <base-id>; f10-state.sh note "waiting on <base-id>: its branch has no code yet" "rerun ship once <base-id> commits; the daemon does it by itself"`, then the report.
-- A guard failure is `set ship failed <entry>`, or `partial` once the run left something durable, such as the guard's own commit or an open PR (`conventions/failure.md` rule 7).
+- A guard failure is `set ship failed <entry>`, or `partial` once the run left something durable, such as the guard's own commit or an open PR (`conventions/core.md`).
   Its `state` row names that commit.
   The same call then runs `f10-state.sh stop guard`, because the daemon tells the guard's stop from any other by that kind alone.
   Its `note` names catchup, and a driven run's `next` is `run /f10:catchup --driven in the worktree, then run f10 resume <id>`.
@@ -183,7 +181,7 @@ Nothing is asked, driven or not; a failing `lore add` is one line in the report,
 A spike's answer is the exception: it carries no code, so it is posted.
 
 1. Compose one comment from the shipment rows (each url, the PR/MR, commits by sha) and two or three lines on what changed.
-   It leaves the machine: no f10, plan or findings mention under stealth (`conventions/context.md`), and other tasks named by title.
+   It leaves the machine: no f10, plan or findings mention under stealth (`conventions/core.md`), and other tasks named by title.
    A bundle comments on the lead and names the riders.
 2. `f10 task comment <id> --closed` with it on stdin, in a call of its own.
    `--closed` lets the comment through when the task already closed, because a report on the task this run shipped is always intended.
@@ -213,6 +211,6 @@ A driven run reports back too; nothing is asked.
   Then come what changed, the decisions and lessons lines, and a one-line reminder of gaps left on their defaults.
   A driven ship that f10 finishes ends with the `Next:` line `f10 status --next` prints (`modes/driven.md`).
 
-<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
-<!-- edition: include modes/help.md modes/dry-run.md modes/driven.md modes/forward.md -->
+<!-- edition: include conventions/core.md -->
+<!-- edition: include modes/driven.md modes/forward.md -->
 <!-- edition: include steps/capture.md steps/capture-adapter.md steps/fetch.md steps/investigate.md steps/stale.md steps/debug.md -->

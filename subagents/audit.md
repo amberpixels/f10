@@ -13,5 +13,5 @@ The history reviewer also gets the regression lineages.
 
 The conventions, the command reference and the audit step follow, each under a `=== <path> ===` line.
 
-<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
+<!-- edition: include conventions/core.md -->
 <!-- edition: include steps/audit.md -->

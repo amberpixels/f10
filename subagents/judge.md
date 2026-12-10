@@ -10,5 +10,5 @@ The agent that spawned you handed you the subject verbatim and the checkout root
 
 The conventions, the command reference and the judge step follow, each under a `=== <path> ===` line.
 
-<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
+<!-- edition: include conventions/core.md -->
 <!-- edition: include steps/judge.md -->

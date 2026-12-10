@@ -292,7 +292,35 @@ func (c collector) collect(ctx context.Context, s sides) ([]skilldiff.Row, error
 
 	all := slices.Concat(rows, briefRows)
 
+	carried := builtSections(s.newRoot)
+	for i := range all {
+		all[i] = all[i].Retire(carried)
+	}
+
 	return all, c.report(all)
+}
+
+// builtSections names every section some built skill or brief carries.
+func builtSections(root string) map[string]bool {
+	out := map[string]bool{}
+
+	add := func(preface, path string) {
+		if md, ok := readFile(path); ok {
+			for name := range skilldiff.SplitBuilt(preface, md) {
+				out[name] = true
+			}
+		}
+	}
+
+	for _, skill := range dirNames(filepath.Join(root, "skills")) {
+		add("SKILL.md", filepath.Join(root, "skills", skill, "SKILL.md"))
+	}
+
+	for _, name := range fileNames(filepath.Join(root, "subagents")) {
+		add("brief.md", filepath.Join(root, "subagents", name))
+	}
+
+	return out
 }
 
 // oldSkill is what a release loaded: its SKILL.md and its preamble's output.

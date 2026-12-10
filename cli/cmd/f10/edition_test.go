@@ -283,8 +283,8 @@ func TestEditionBuild(t *testing.T) {
 	}
 
 	if ship, err := os.ReadFile(filepath.Join(out, "skills", "ship", "SKILL.md")); err != nil ||
-		bytes.Contains(ship, []byte("\nacme lab ")) || !bytes.Contains(ship, []byte("\nacme task read")) {
-		t.Errorf("the reference in the build does not follow the cut (%v)", err)
+		bytes.Contains(ship, []byte("acme lab ")) || !bytes.Contains(ship, []byte("acme task read")) {
+		t.Errorf("the build does not render under its name, or names a cut command (%v)", err)
 	}
 
 	if _, err := os.Stat(filepath.Join(out, "skills", "review")); err == nil {
@@ -292,8 +292,9 @@ func TestEditionBuild(t *testing.T) {
 	}
 }
 
-// The command reference a skill carries is the one `f10 help --agent` prints.
-func TestEditionBuildCarriesTheCommandReference(t *testing.T) {
+// No built skill carries the command reference: a run reads a command's
+// --help when it needs a flag.
+func TestEditionBuildCarriesNoCommandReference(t *testing.T) {
 	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
 	if err != nil {
 		t.Fatal(err)
@@ -302,15 +303,20 @@ func TestEditionBuildCarriesTheCommandReference(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "f10")
 	runApp(t, "edition", "build", "--source", root, "--out", out).must(t)
 
-	ref := runApp(t, "help", "--agent").must(t)
-
-	skill, err := os.ReadFile(filepath.Join(out, "skills", "ship", "SKILL.md"))
-	if err != nil {
-		t.Fatal(err)
+	skills, err := filepath.Glob(filepath.Join(out, "skills", "*", "SKILL.md"))
+	if err != nil || len(skills) == 0 {
+		t.Fatalf("no built skills (%v)", err)
 	}
 
-	if len(ref) < 1000 || !strings.Contains(string(skill), ref) {
-		t.Errorf("skills/ship does not carry `f10 help --agent` (%d bytes)", len(ref))
+	for _, path := range skills {
+		text, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if strings.Contains(string(text), edition.LabelLine(edition.CommandsInclude)) {
+			t.Errorf("%s carries the command reference", path)
+		}
 	}
 }
 

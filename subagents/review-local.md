@@ -14,5 +14,5 @@ The agent that spawned you handed you the facts of the round:
 
 The conventions, the command reference and both steps follow, each under a `=== <path> ===` line.
 
-<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
+<!-- edition: include conventions/core.md -->
 <!-- edition: include steps/review.md steps/review-local.md -->

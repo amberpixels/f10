@@ -32,7 +32,7 @@
 # which never sees that variable, so writers and reader would disagree on the file.
 #
 # Keyed by session, not repo: two sessions over one checkout are two runs, and `/clear` mints a new
-# id that retires the badge. Kept outside the repo for stealth mode (conventions/context.md).
+# id that retires the badge. Kept outside the repo for stealth mode (docs/concepts.md).
 #
 # The statusline symlink points here; `f10 hook` re-points it at every session start. The
 # `<session>.conventions` marker beside the run state is written by `f10 preamble`; doctor reads it.

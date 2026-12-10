@@ -143,15 +143,9 @@ func planSkill(f Facts, a Args) []Action {
 	}
 
 	if !a.Driven {
-		out = append(out, Action{
-			Text:     "Offer to fill the plan's open gaps in one AskUserQuestion, a question per gap.",
-			Replaces: at(cGaps, "**Filling** is one `AskUserQuestion`, a question per open gap"),
-		})
+		out = append(out, askAction(a, "plan", "", "whether to fill the plan's open gaps, a question per gap"))
 	} else {
-		out = append(out, Action{
-			Text:     "Driven: every gap stays on its default and the report lists it.",
-			Replaces: at(cGaps, "A driven run never offers it: each gap stays on its default"),
-		})
+		out = append(out, Action{Text: "Driven: every gap stays on its default and the report lists it."})
 	}
 
 	return append(out, exitAction(f, a, "ship"))

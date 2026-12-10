@@ -12,7 +12,7 @@ The daemon then prompts this agent once this turn ends.
 This skill runs the command and relays its output (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: follow `modes/help.md` and stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
 - `<flow>`, a word naming a flow `project.md` declares, such as `prose`: run that flow instead of the default.
 - No argument: the project's default flow.
 
@@ -27,4 +27,4 @@ The task is the branch's, never typed, and the daemon reads where the branch sta
 4. Outside a task's own worktree, such as the main checkout, there is no task to hand back.
    There the bare command goes on with the project's one stopped batch instead, and `--flow` is refused.
 
-<!-- edition: include modes/help.md modes/binary.md -->
+<!-- edition: include modes/binary.md -->

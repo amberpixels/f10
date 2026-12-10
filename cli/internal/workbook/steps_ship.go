@@ -31,18 +31,16 @@ func init() {
 func implementStep(f Facts, a Args) []Action {
 	out := []Action{
 		{
-			Text:     "Read the plan; a bundle planned member by member prints every plan in order, built in that order with one hand-off.",
-			Run:      []Line{line(cli("plan", "read").A(id(a)))},
-			Replaces: at(sImplement, "which `f10 plan read <lead>` prints in order"),
+			Text: "Read the plan; a bundle planned member by member prints every plan in order, built in that order with one hand-off.",
+			Run:  []Line{line(cli("plan", "read").A(id(a)))},
 		},
 		lessonsAction(),
 	}
 
 	if a.Kind == KindSpike {
 		out = append(out, Action{
-			Text:     "Save the spike report, the report on stdin; it prints the path. The experiment code stays uncommitted.",
-			Run:      []Line{line(cli("spike", "save").A(id(a)))},
-			Replaces: at(sImplement, "Save the **spike report** with `f10 spike save <TASK-ID>`"),
+			Text: "Save the spike report, the report on stdin; it prints the path. The experiment code stays uncommitted.",
+			Run:  []Line{line(cli("spike", "save").A(id(a)))},
 		})
 	}
 
@@ -50,15 +48,14 @@ func implementStep(f Facts, a Args) []Action {
 }
 
 func catchupStep(f Facts, a Args) []Action {
-	return []Action{
+	out := []Action{
 		{
 			Text: "With no merge or rebase in progress, a dirty tree stops the run: name the dirty files and touch nothing. Never stash.",
 			Run:  []Line{line(shell("git status --porcelain"))},
 		},
 		{
-			Text:     "Find the base and the method; it fetches origin and prints branch, base, sha, found, how, method, why, mark and code.",
-			Run:      []Line{line(cli("pr", "catchup"))},
-			Replaces: at(sCatchup, "2. **Find the base and the method** with `f10 pr catchup`."),
+			Text: "Find the base and the method; it fetches origin and prints branch, base, sha, found, how, method, why, mark and code.",
+			Run:  []Line{line(cli("pr", "catchup"))},
 		},
 		{
 			Text: "Integrate by the method line: merge goes through the binary, which adds the trailers; rebase and onto rewrite the branch.",
@@ -69,9 +66,6 @@ func catchupStep(f Facts, a Args) []Action {
 			},
 			Replaces: at(
 				sCatchup,
-				"- `merge`: `f10 commit --step catchup --merge <base> -m \"<subject>\"`",
-				"- `rebase`: `git rebase <base>`.",
-				"- `onto`: `git rebase --onto <base> <upstream>`",
 			),
 		},
 		{
@@ -81,7 +75,6 @@ func catchupStep(f Facts, a Args) []Action {
 				commitLine("catchup"),
 				line(shell("git rebase --continue")),
 			},
-			Replaces: at(sCatchup, "Never use `git merge --continue`, because only `f10 commit` adds the trailers."),
 		},
 		{
 			Text: "A hunk settled by taking one side is a decision on the task.",
@@ -89,7 +82,6 @@ func catchupStep(f Facts, a Args) []Action {
 			Run: []Line{line(cli("lore", "add").A("decision").F("change", "<change>").F("anchor", "<path:line[-end]>").
 				F("chosen", "<the side>").
 				F("rejected", "'<the other side>: <why>'").F("m", `"catchup: <path> - <the intent both sides had>"`))},
-			Replaces: at(sCatchup, "Anchor it at the commit that now holds it: `f10 lore add decision"),
 		},
 		verifyAction(f),
 		{
@@ -105,9 +97,6 @@ func catchupStep(f Facts, a Args) []Action {
 				line(shell("git config --unset branch.<branch>.f10-base-tip")),
 				line(state("done", "catchup")),
 			},
-			Replaces: at(sCatchup,
-				"To **clear the marks**, `git config --unset` each of",
-				"Once verify is green, clear the marks, then run `f10-state.sh done catchup`, all before the report."),
 		},
 		{
 			Text: "With a merge or rebase already in progress on entry, unset a mark only when the operation's other side " +
@@ -116,7 +105,6 @@ func catchupStep(f Facts, a Args) []Action {
 			When: "a merge or rebase was already in progress on entry",
 			Replaces: at(
 				sCatchup,
-				"An operation already in progress on entry is the exception: unset a mark only when",
 			),
 		},
 		{
@@ -128,29 +116,37 @@ func catchupStep(f Facts, a Args) []Action {
 				then(badge("ship", "failed", "<entry>"), state("stop", "guard")),
 			},
 			Replaces: at(sCatchup,
-				"**Base and method** come from `f10 pr catchup --guard <entry>`",
-				"Before failing, mark the branch with `f10 pr catchup --mark '<the mark row's value>'`",
-				"Run `f10-state.sh stop guard` after the failing `set`"),
+				"**Base and method** come from `f10 pr catchup --guard <entry>`"),
 		},
 	}
+
+	// a driven catchup settles every conflict by the task's intent and never asks
+	if !a.Driven {
+		out = append(out, withWhen(askAction(
+			a,
+			"",
+			"",
+			"every genuinely ambiguous file together: what ours and theirs wanted, keep ours, keep theirs or a named reconciliation",
+		),
+			"both sides changed the same logic in incompatible ways"))
+	}
+
+	return out
 }
 
 func ciStep(f Facts, a Args) []Action {
 	return []Action{
 		{
-			Text:     "Read what the decision needs in one call.",
-			Run:      []Line{line(cli("pr", "checks").F("triage", ""))},
-			Replaces: at(sCI, "1. **Read what the decision needs**, in one call: `f10 pr checks --triage`."),
+			Text: "Read what the decision needs in one call.",
+			Run:  []Line{line(cli("pr", "checks").F("triage", ""))},
 		},
 		{
-			Text:     "Bring the base in first when the branch is behind or conflicts, as the catchup guard before pr.",
-			Run:      []Line{line(cli("pr", "catchup").F("guard", "pr"))},
-			Replaces: at(sCI, "Run the **catchup** step's **As a guard** with `f10 pr catchup --guard pr`"),
+			Text: "Bring the base in first when the branch is behind or conflicts, as the catchup guard before pr.",
+			Run:  []Line{line(cli("pr", "catchup").F("guard", "pr"))},
 		},
 		{
-			Text:     "Read the first failed job's log, never a cancelled job's.",
-			Run:      []Line{line(cli("pr", "checks").F("log", ""))},
-			Replaces: at(sCI, "Read the `first` job's log with `f10 pr checks --log`"),
+			Text: "Read the first failed job's log, never a cancelled job's.",
+			Run:  []Line{line(cli("pr", "checks").F("log", ""))},
 		},
 		{
 			Text: "A fix records itself first, then commits with the ci step's trailers; a flake reruns once.",
@@ -161,21 +157,18 @@ func ciStep(f Facts, a Args) []Action {
 			},
 			Replaces: at(
 				sCI,
-				"Run `f10 pr checks --record fix`, then commit as `conventions/context.md` → Commits says, with `--step ci`.",
 				"a flake or the host's trouble: `f10 pr checks --rerun`, once",
 			),
 		},
 		{
-			Text:     "Leaving it red is recorded, so no later read of this head asks again.",
-			Run:      []Line{line(cli("pr", "checks").F("record", "left"))},
-			Replaces: at(sCI, "**Leave it red** is recorded the same way, `f10 pr checks --record left`"),
+			Text: "Leaving it red is recorded, so no later read of this head asks again.",
+			Run:  []Line{line(cli("pr", "checks").F("record", "left"))},
 		},
 		askAction(a, "ship", "ci", "when the triage table says to"),
 		{
-			Text:     "Sent on its own, end with the signal.",
-			When:     "ci runs outside a ship run",
-			Run:      []Line{line(state("done", "ci"))},
-			Replaces: at(sCI, "Sent on its own by `/f10:ci`, the step ends with `f10-state.sh done ci`."),
+			Text: "Sent on its own, end with the signal.",
+			When: "ci runs outside a ship run",
+			Run:  []Line{line(state("done", "ci"))},
 		},
 	}
 }
@@ -188,7 +181,6 @@ func cleanupStep(f Facts, a Args) []Action {
 				line(cli("pr", "diff").F("name-only", "")),
 				line(shell("git ls-files --others --exclude-standard")),
 			},
-			Replaces: at(sCleanup, "`f10 pr diff`, or `f10 pr diff --name-only` for the file list."),
 		},
 		{
 			Text: "Full pass: snapshot every file in scope before the first edit; every proof compares against it.",
@@ -212,9 +204,6 @@ func cleanupStep(f Facts, a Args) []Action {
 				line(script("f10-cleanup-check.sh", "prose", "<ref | --all>", "<files>")),
 				line(cli("pr", "base").F("fork-point", "")),
 			},
-			Replaces: at(sCleanup,
-				"**Check:** `f10-cleanup-check.sh comments \"$SNAP\" <changed files>`.",
-				"The check is `f10-cleanup-check.sh prose <ref | --all> <files>`."),
 		},
 		verifyAction(f),
 	}
@@ -223,13 +212,12 @@ func cleanupStep(f Facts, a Args) []Action {
 func commitStep(f Facts, a Args) []Action {
 	return []Action{
 		verifyAction(f),
-		commitAction("implement", ""),
+		commitAction(stealthNote(f), "implement", ""),
 		{
 			Text: "Report the branch and each commit's sha; nothing is pushed.",
 			Run:  []Line{line(cli("task", "report").A(id(a)).F("branch", "").F("commit", "<sha>"))},
 			Replaces: at(
 				sCommit,
-				"The facts block is `f10 task report <id> --branch --commit <sha>`, with one `--commit` per commit.",
 			),
 		},
 	}
@@ -242,11 +230,10 @@ func pushStep(f Facts, _ Args) []Action {
 			Replaces: at(sPush, "Run this step only in a flow the **user explicitly selected**"),
 		},
 		verifyAction(f),
-		commitAction("implement", ""),
+		commitAction(stealthNote(f), "implement", ""),
 		{
-			Text:     "Push to the branch the user intended, never forcing; a rejection leaves the commits local.",
-			Run:      []Line{line(shell("git push origin <branch>"))},
-			Replaces: at(sPush, "4. **Push** to the branch the user intended."),
+			Text: "Push to the branch the user intended, never forcing; a rejection leaves the commits local.",
+			Run:  []Line{line(shell("git push origin <branch>"))},
 		},
 	}
 }
@@ -257,18 +244,14 @@ func prStep(f Facts, a Args) []Action {
 			Text: "A branch this step creates for a task links back to it.",
 			When: "this step creates the branch",
 			Run:  []Line{line(shell("git config branch.<name>.f10-task " + id(a)))},
-			Replaces: at(sPR,
-				"it links the branch to the task with `git config branch.<name>.f10-task <id>`."),
 		},
 		{
-			Text:     "Open or refresh: `no open PR` opens one, an open PR is refreshed, `no PR read` fails the step.",
-			Run:      []Line{line(cli("pr", "view"))},
-			Replaces: at(sPR, "Run `f10 pr view` on the current branch."),
+			Text: "Open or refresh: `no open PR` opens one, an open PR is refreshed, `no PR read` fails the step.",
+			Run:  []Line{line(cli("pr", "view"))},
 		},
 		{
-			Text:     "Read the base the PR targets; a non-zero exit means the base is not on origin yet.",
-			Run:      []Line{line(cli("pr", "base").F("origin", ""))},
-			Replaces: at(sPR, "`f10 pr base --origin` prints it"),
+			Text: "Read the base the PR targets; a non-zero exit means the base is not on origin yet.",
+			Run:  []Line{line(cli("pr", "base").F("origin", ""))},
 		},
 	}
 
@@ -287,7 +270,6 @@ func prStep(f Facts, a Args) []Action {
 					),
 				),
 			},
-			Replaces: at(sPR, "Run `f10-state.sh set ship blocked pr; f10-state.sh wait <base-id>;"),
 		})
 	}
 
@@ -300,13 +282,11 @@ func prStep(f Facts, a Args) []Action {
 				line(cli("task", "ref").A("<id>...").F("md", "")),
 				line(cli("lore", "show").A(id(a)).F("json", "")),
 			},
-			Replaces: at(sPR, "`f10 task ref <id>... --md` gives a link to write into a sentence"),
 		},
-		commitAction("implement", "the tree holds uncommitted work"),
+		commitAction(stealthNote(f), "implement", "the tree holds uncommitted work"),
 		Action{
-			Text:     "Run the handoff procedure after the commit and before the push, and put its body under ## Handoff.",
-			Run:      []Line{line(cli("workbook").A("handoff"))},
-			Replaces: at(sPR, "Then run the **handoff** step and put its body into the draft."),
+			Text: "Run the handoff procedure after the commit and before the push, and put its body under ## Handoff.",
+			Run:  []Line{line(cli("workbook").A("handoff"))},
 		},
 		Action{
 			Text: "Open: push, then create; it prints the url, or an open PR's url instead of a second one.",
@@ -317,7 +297,6 @@ func prStep(f Facts, a Args) []Action {
 			},
 			Replaces: at(
 				sPR,
-				"Then run `git push -u origin <branch>`, and last run `f10 pr create --title … --body-file <file>`.",
 			),
 		},
 		Action{
@@ -329,9 +308,6 @@ func prStep(f Facts, a Args) []Action {
 				line(cli("task", "ref").A("<id>...").F("fresh", "").F("md", "")),
 				line(cli("pr", "edit").F("title", `"<title>"`).F("body-file", "<file>")),
 			},
-			Replaces: at(sPR,
-				"Links to other tasks come from `f10 task ref <id>... --fresh --md`",
-				"With the plain commands, run `f10 pr edit --title … --body-file <file>`"),
 		},
 	)
 
@@ -344,8 +320,6 @@ func prStep(f Facts, a Args) []Action {
 			},
 			Replaces: at(
 				sPR,
-				"After opening a PR, run `f10 trace state --step pr` once the PR is open.",
-				"On a refresh with the plain commands, run `f10 trace state --step pr --body-file <file>` on the draft",
 			),
 		})
 	}
@@ -369,7 +343,6 @@ func handoffStep(f Facts, a Args) []Action {
 				line(cli("pr", "view").A("[<subject>]")),
 				line(shell("git rev-parse HEAD")),
 			},
-			Replaces: at(sHandoff, "Run `f10 pr view [<subject>]`, which gives the branch, the base and the task."),
 		},
 		{
 			Text:     "Reuse " + file + " when its head is this head, the tree is clean, and no findings or verdict changed since it was written.",
@@ -383,11 +356,9 @@ func handoffStep(f Facts, a Args) []Action {
 				line(cli("pr", "diff").A("[<subject>]")),
 				line(shell("git merge-base <head> <base>")),
 			},
-			Replaces: at(sHandoff, "Read the full diff from `f10 pr diff [<subject>]`, never a summary of it."),
 		},
 		{
-			Text:     "Write " + file + ": frontmatter task, head and written as plain key: value lines, then a ## heading per group with items.",
-			Replaces: at(sHandoff, "5. **Write the file** to `<storage root>/handoffs/<key>.md`"),
+			Text: "Write " + file + ": frontmatter task, head and written as plain key: value lines, then a ## heading per group with items.",
 		},
 	}
 }
@@ -402,12 +373,10 @@ func demoStep(f Facts, a Args) []Action {
 				line(cli("pr", "diff").A("[<subject>]")),
 				line(cli("pr", "view").A("[<subject>]")),
 			},
-			Replaces: at(sDemo, "Run `f10 pr diff [<subject>]` and `f10 pr view [<subject>]`."),
 		},
 		{
-			Text:     "Write the script to " + dir + "script.md, then open it beside this pane.",
-			Run:      []Line{line(cli("demo", "script").A(id(a)))},
-			Replaces: at(sDemo, "Run `f10 demo script <TASK-ID>`, which opens the file in a pane beside yours."),
+			Text: "Write the script to " + dir + "script.md, then open it beside this pane.",
+			Run:  []Line{line(cli("demo", "script").A(id(a)))},
 		},
 		{
 			Text: "A written report links every task id before it is published, and closes by opening it.",
@@ -415,9 +384,6 @@ func demoStep(f Facts, a Args) []Action {
 				line(cli("refs", "link").A(dir + "report.html")),
 				line(cli("demo", "open").A(id(a))),
 			},
-			Replaces: at(sDemo,
-				"Run `f10 refs link <report.html>` once the page is written",
-				"When the run wrote `report.html` or `report.url`, close with `f10 demo open <TASK-ID>`."),
 		},
 	}
 }

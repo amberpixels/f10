@@ -11,7 +11,7 @@ Finish a task: `f10 finish` merges its PR or MR, or a branch never pushed into t
 This skill only runs the command and relays its output (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: follow `modes/help.md` and stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
 - `<task-id>`: the task to finish.
   Without it, the command finishes the branch's task and its report names it; off a task branch it refuses.
 - `--merge` / `--local`: for someone else's PR, merge it, or clean up locally and leave it open (point 3 asks when neither is given).
@@ -28,7 +28,7 @@ f10 finish <arguments>
 Run it in the background and wait on its exit with a Monitor until-loop, then read its output.
 A finish on a PR whose checks are still running waits up to 20 minutes, which is longer than the Bash tool's 10-minute limit.
 
-1. Once it exits, print the command's report block in a fenced `yaml` block (`conventions/report.md`) and any line beneath it, and stop.
+1. Once it exits, print the command's report block in a fenced `yaml` block (the facts block) and any line beneath it, and stop.
    After a merge the lines end in the change's handoff, which is markdown: relay it verbatim beneath the block, outside the fence.
 2. **Exit 3, 7 or 9 is a question**, asked once.
    Finish asks only after every refusal has passed, so nothing has changed yet.
@@ -56,5 +56,4 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
 5. Every other refusal is final: print the message verbatim and stop.
    That includes red or still-running checks, whose message names the failed jobs.
 
-<!-- edition: include conventions/report.md -->
-<!-- edition: include modes/help.md modes/binary.md -->
+<!-- edition: include modes/binary.md -->

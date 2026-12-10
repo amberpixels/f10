@@ -102,7 +102,7 @@ An unknown key or a value outside its vocabulary stops every `f10` command excep
 | Guardrails | domain rules a plan and its code must honour; the judge caps a plan that crosses one, or leaves a harm in a risk area they name, at rethink | none |
 
 An adapter is a binding, not a suggestion: a fetch command that errors fails the step, and f10 never substitutes another tool.
-The model reads the universal part in `conventions/context.md`.
+The universal part is described in docs/concepts.md → Reading the project load.
 Every other fact is described where it is acted on:
 
 - flows, the area map and reporting back: `/f10:ship`

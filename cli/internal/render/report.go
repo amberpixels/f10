@@ -26,7 +26,7 @@ type Fact struct {
 	Style lipgloss.Style
 }
 
-// WriteReport prints the facts block as conventions/report.md fixes it; notes
+// WriteReport prints the facts block as docs/concepts.md fixes it; notes
 // follow as prose beneath.
 func WriteReport(w io.Writer, rows []Fact, notes []string) error {
 	if err := WriteFacts(w, rows, LabelWidth(rows), 0); err != nil {

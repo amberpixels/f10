@@ -5,6 +5,7 @@ Input: a change or a thing.
 A change is a branch, a PR/MR, a task's branch, a commit range or the working tree.
 A thing is a concept, a file, a package or a function.
 Output: a few sentences in chat, or under `--paced` one beat per turn (`modes/paced.md`).
+Its commands are in the procedure (`f10 workbook step:explain`), which the skill prints or names.
 
 The step gives no verdict, hunts no bugs and collects no evidence.
 The reader already knows the product, the domain and the codebase.
@@ -34,14 +35,11 @@ For example, "The service caches responses in Redis" goes if Redis was already t
 Keep a fact only if the reader would get the change wrong without it.
 Name identifiers, such as a column, a method, a flag or a package, and leave out what they are *for*.
 
-1. **Gather the diff.**
-   What to read depends on the subject:
-   - **No argument**: the current branch against its base, which `f10 pr base` prints, through `f10 pr diff` and `f10 pr view --comments`.
-   - **A PR/MR**: `f10 pr diff` and `f10 pr view --comments` with its number or url.
-     Also read the task that the view's `task:` line names, and that task's plan.
-   - **A task id**: `f10 task read <id>`, its plan at `<storage root>/plans/<TASK-ID>.md` if one exists, then `f10 pr diff <id>` and `f10 pr view --comments <id>`.
-   - **A sha or a range**: `git show` or `git diff`.
-   - **`local`, `staged` or `uncommitted`**: `git diff` and `git diff --staged`.
+1. **Gather the diff** and its comments, as the procedure prints them for the subject.
+   - **A PR/MR** also brings the task that the view's `task:` line names, and that task's plan.
+   - **A task id** also brings its plan at `<storage root>/plans/<TASK-ID>.md`, if one exists.
+   - **A sha or a range** reads through `git show` or `git diff`.
+   - **`local`, `staged` or `uncommitted`** reads through `git diff` and `git diff --staged`.
 
    On the branch checked out here, `f10 pr diff` includes the working tree, so a branch with no commits yet still shows its uncommitted work.
 2. **Read the old behaviour from the `-` lines**, such as a removed validation, a deleted method or a dropped default.
@@ -63,7 +61,7 @@ Name identifiers, such as a column, a method, a flag or a package, and leave out
    If the change is drop-in, write one line saying so, or nothing.
 7. **Mention review only if one ran**: one line per finding that changed the code, worst first.
 8. **Report the subject first, then the items.**
-   For a task id or a PR url, the subject is a facts block (`conventions/report.md`).
+   For a task id or a PR url, the subject is the facts block that `f10 task report <id>` prints for its task.
    For any other subject, it is the first line of prose.
 
 ## A thing: what it is
@@ -92,8 +90,8 @@ Never hold back the explanation because of the bug.
 
 The user may ask you to post the explanation on the PR or the tracker.
 Posting is outward-facing, so confirm the target first.
-The posted text carries no f10 traces (`conventions/context.md`).
+The posted text follows the stealth rule in `conventions/core.md`.
 
-**On failure**, such as an unknown task id, an unreadable PR, or a word that matches nothing in the code, say what you searched.
+**On failure** (`conventions/core.md`), such as an unknown task id, an unreadable PR, or a word that matches nothing in the code, say what you searched.
 Never explain something you could not find.
 **An empty diff is not a failure**: say that the diff is empty and name the base.

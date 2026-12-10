@@ -135,7 +135,9 @@ func TestDefaultEdition(t *testing.T) {
 func TestSameProseReachesTheModel(t *testing.T) {
 	out := build(t, DefaultName, nil)
 
-	conventions := []string{"context", "latency", "failure", "gaps", "report", "voice"}
+	// the core is all a skill carries of the conventions, and no command
+	// reference: a run reads a command's --help when it needs a flag
+	conventions := []string{"core"}
 
 	for skill, steps := range map[string][]string{
 		"plan": {"fetch", "investigate", "plan", "stale", "debug", "judge"},
@@ -168,8 +170,8 @@ func TestSameProseReachesTheModel(t *testing.T) {
 			}
 		}
 
-		if !bytes.Contains(data, []byte(testCommands)) {
-			t.Errorf("skills/%s does not carry the command reference", skill)
+		if bytes.Contains(data, []byte(testCommands)) {
+			t.Errorf("skills/%s carries the command reference", skill)
 		}
 	}
 }
@@ -442,7 +444,7 @@ func TestBuildRefusesACutCommandAnEntryRuns(t *testing.T) {
 	}
 
 	e.Commands = []byte(testCommands)
-	e.CutCommands = []string{"history"}
+	e.CutCommands = []string{"demo"}
 
 	_, err = Build(repoRoot, filepath.Join(t.TempDir(), "acme"), e)
 	if err == nil || !strings.Contains(err.Error(), "skills/ship/"+EntriesDir+"/") {

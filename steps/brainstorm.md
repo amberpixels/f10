@@ -2,6 +2,7 @@
 
 Input: an idea, a problem, a proposed solution, or the question of whether to build anything at all.
 Output: a conclusion you and the user reach together, in chat.
+Its commands are in the procedure (`f10 workbook step:brainstorm`), which the skill prints or names.
 
 Brainstorm writes nothing.
 To show what a shape would look like, put a few lines inline in chat, no more.
@@ -42,16 +43,16 @@ To show what a shape would look like, put a few lines inline in chat, no more.
    - the shape you agreed on
    - whether it is one task or several
 
-   Before stating it, run `f10 task ref` on every task the shape builds on or asks to change, because a task read early in the conversation may have finished since.
-   Name a task it marks `[closed]` as shipped work, and say so in the statement.
+   Before stating it, refresh every task the shape builds on or asks to change, because one read early in the conversation may have finished since.
+   Name a task marked `[closed]` as shipped work, and say so in the statement.
 
    If the user calls `/f10:capture` next, it reads this statement.
    Offer that handoff in one line, and leave the call to the user.
 
 **Each turn is a chat reply** of a few short paragraphs, ending as point 7 says.
-Use no headings and no option matrix, and do not recap what the user just said (`conventions/voice.md`).
+Use no headings and no option matrix, and do not recap what the user just said.
 Write free prose by default.
 The exception is a clean fork between two and four concrete options, where `AskUserQuestion` can put them side by side.
 
-**On failure:** brainstorm has no failure of its own, because it binds no adapter and produces nothing addressable.
+Brainstorm has no failure of its own, because it binds no adapter and produces nothing addressable.
 Concluding "we are not building this" or "this already exists" is the step succeeding, so report it plainly and stop.

@@ -8,9 +8,9 @@ argument-hint: "[since <ref | date> | all]"
 # f10 · audit
 
 **Arguments**
-- `--help`: follow `modes/help.md` and stop.
+- `--help`: print the Arguments list and stop (`conventions/core.md`).
   Nothing below applies.
-- `--dry-run`: follow `modes/dry-run.md` instead of running anything, and stop.
+- `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `since <ref | date>`: the window starts at that ref, or at the last commit before that date.
 - `all`: the whole codebase at HEAD.
@@ -21,10 +21,8 @@ argument-hint: "[since <ref | date> | all]"
 
 **Run**
 1. The block above is the repo's facts and its overlays, and a failure block there ends the run.
-   This skill's own text ends at **Exit**.
-   Below it come the conventions, the command reference and its modes.
+   It also prints this run's procedure: follow it for the commands, and the text below for the judgment.
    Then come the audit, capture and capture-adapter steps.
-   Each included file opens with a `=== <path> ===` line.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
 2. Follow the **audit** step, and its **Capture** section after the report.
@@ -33,6 +31,6 @@ argument-hint: "[since <ref | date> | all]"
 - Stop at the report, or once the capture it offered has created the tasks.
 - Next: `/f10:start <task>` for one task, or `/f10:start <parent>` once a parent and its subtasks exist.
 
-<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
-<!-- edition: include modes/help.md modes/dry-run.md -->
+<!-- edition: include conventions/core.md -->
+
 <!-- edition: include steps/audit.md steps/capture.md steps/capture-adapter.md -->

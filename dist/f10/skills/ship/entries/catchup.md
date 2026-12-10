@@ -5,14 +5,13 @@
 
 Role: a **senior engineer and git expert** integrating someone else's changes into your branch, keeping both sides' intent.
 Input: the current branch, in this checkout.
-Output: the branch rebased onto its base or merged with it, every conflict settled, and verify green.
-This step pushes nothing, and it writes no task, no plan and no tracker comment.
-Context: the `catchup` and `catchup_stacked` frontmatter keys, which set the strategy, and the loader's `verify:` line.
-Badge: none.
-This step never writes a phase, because the ship run it may run between owns that state, and the daemon reads it to decide what to send next.
-`f10 state` refuses `set` and `stop` during a catchup's turn.
-Its `f10-state.sh done catchup` call (point 5) is not a badge: it is the end signal that the daemon reads.
+Output: the branch rebased onto its base or merged with it, every conflict settled and verify green.
+It pushes nothing.
+Its commands are in the procedure (`f10 workbook step:catchup`), which the skill prints or names.
 
+This step writes no task, no plan and no tracker comment.
+It never writes a phase, because the ship run it may run between owns that state.
+Its `f10-state.sh done catchup` call is not a badge: it is the end signal that the daemon reads.
 A run that meets no conflict, or finds nothing to bring in, is a **correct run**.
 
 **The branch marks.**
@@ -30,12 +29,9 @@ f10 records what a catchup needs as git config keys on the branch, `branch.<bran
   `f10 start --after` and `f10 finish` set it, and clearing the marks refreshes it.
 
 `f10-landed` and `f10-base-moved` stay set until a catchup clears the marks.
-
-To **clear the marks**, `git config --unset` each of `branch.<branch>.f10-landed` and `.f10-base-moved` that is set, where `<branch>` is the `branch` row `f10 pr catchup` printed.
+Clearing them uses the `branch` row `f10 pr catchup` printed.
 A run that skipped point 2 has no such row, so it reads the branch with `git branch --show-current`.
 It reads it only once the merge or rebase has concluded, because HEAD is back on the branch then.
-Then set `.f10-base-tip` to the `sha` row when `found` is `f10-after-branch`.
-Otherwise unset `.f10-base-tip`, because the base is now the default branch.
 
 1. **Check the preconditions.**
    An **operation already in progress** is a merge or a rebase the user started by hand, or one the daemon started and stopped on a conflict.
@@ -43,16 +39,13 @@ Otherwise unset `.f10-base-tip`, because the base is now the default branch.
    The project load prints an `in progress:` line among its facts when there is one.
    Without that line, look under `git rev-parse --git-dir`: a `MERGE_HEAD` there is a merge, and a `rebase-merge/` directory or a `rebase-apply/rebasing` file is a rebase.
    The operation's other side is the base, and ours and theirs follow point 4's rule for that operation.
-   For an operation in progress, skip the fetch, the base lookup (point 2), the integration (point 3) and the dirty-tree stop below.
-   Name the operation and its other side in one line, then go to point 4 and point 5.
-   Point 5 reads that other side to decide which marks it may clear.
-   Under a rebase, `git rebase --continue` carries on through the remaining commits, as point 4 says.
+   For an operation in progress, skip the fetch, points 2 and 3 and the dirty-tree stop.
+   Name the operation and its other side in one line, then go to points 4 and 5.
 
-   With no operation in progress, a dirty tree stops the run: name the dirty files one per line and touch nothing.
+   With no operation in progress, a dirty tree stops the run.
    **Never stash**, and never pass `--autostash`, because the stash is shared across worktrees.
 
-2. **Find the base and the method** with `f10 pr catchup`.
-   It fetches origin and prints these `key: value` lines:
+2. **Find the base and the method** from `f10 pr catchup`, which prints these `key: value` lines:
    - `branch`, the branch being caught up.
    - `base`, the ref to integrate, and `sha`, its commit.
    - `upstream`, the base's old tip, printed only with `method: onto`.
@@ -67,23 +60,16 @@ Otherwise unset `.f10-base-tip`, because the base is now the default branch.
    - the `f10-after-branch` branch, at the commit `f10-base-moved` names when that mark is set, and otherwise with its local branch read first;
    - the default branch.
 
-   When `f10-base-moved` is set, `base` and `sha` are the commit it names, so no base commit past it rides in.
-   When the branch holds `f10-base-tip` and the base no longer does, because the base was squash-merged or rebased, the method is `onto`.
+   When the branch holds `f10-base-tip` and the base no longer does, because the base was squash-merged or rebased, the method is `onto`, which replays only the branch's own commits.
    `found: f10-after-branch gone` means the base task was finished.
-   In that case `git config --unset` both `f10-after` and `f10-after-branch`; the base printed is already the default branch.
+   In that case `git config --unset` both `f10-after` and `f10-after-branch`, because the base printed is already the default branch.
 
    Print the `how` line before anything moves.
 
 3. **Integrate** by the `method` line.
-   The `why` line names the frontmatter key that set the method, `catchup:` or, for an `f10-after-branch` base, `catchup_stacked:`, or it says the method is the default.
    `catchup: off` turns off only ship's guard (**As a guard**, below).
    A run asked for by name, or sent by the daemon, still integrates.
-   - `none`: the base is already in the branch, so there is nothing to bring in.
-     Clear the marks and write the `done catchup` signal as point 5 does, then report and stop.
-   - `merge`: `f10 commit --step catchup --merge <base> -m "<subject>"` (`conventions/context.md` → Commits), so the merge commit carries the trailers.
-   - `rebase`: `git rebase <base>`.
-   - `onto`: `git rebase --onto <base> <upstream>`, which replays only the branch's own commits and never the base's old ones.
-
+   `none` means the base is already in the branch: clear the marks and write the `done catchup` signal as point 5 does, then report and stop.
    A clean integration goes on to point 5, and a conflict goes to point 4.
    Never pass `-X ours`, `-X theirs` or `--skip`.
 
@@ -108,35 +94,29 @@ Otherwise unset `.f10-base-tip`, because the base is now the default branch.
      Collect every such file into **one** `AskUserQuestion`.
      For each file, say what ours and theirs wanted, and offer keep ours, keep theirs, or a named reconciliation.
    - `git add` each settled file, then confirm with `git grep` over the staged files that no conflict or marker remains.
-   - Then conclude the operation.
-     Under a merge, commit with `f10 commit --step catchup -m "<subject>"`.
-     Never use `git merge --continue`, because only `f10 commit` adds the trailers.
-     Under a rebase, run `git rebase --continue` once for every conflicting commit; replayed commits keep their own messages.
-   - Once the operation is concluded, each hunk settled by taking one side, or by a named reconciliation, is a **decision** on the branch's task (`docs/lore.md`).
-     Anchor it at the commit that now holds it: `f10 lore add decision --change <the id f10 lore change prints> --anchor <path:line[-end]> --chosen <the side or the reconciliation> --rejected '<the other side>: <why it gave way>' -m "catchup: <path> - <the intent both sides had>"`.
-     The body opens with `catchup: <path>` because the pr step renders the change's catchup decisions from it, under the PR's `## Catchup` heading.
+     Then conclude the operation.
+     Replayed rebase commits keep their own messages.
+   - Once the operation is concluded, each hunk settled by taking one side or by a named reconciliation is a lore **decision** on the branch's task.
+     It is anchored at the commit that now holds it.
+     Its body opens with `catchup: <path>`, because the pr step renders the change's catchup decisions from it under the PR's `## Catchup` heading.
      No decision is written for both sides kept mechanically, for a branch with no task, or for a clean integration.
      A failing `lore add` is one line in the report, never a failed step.
 
-5. **Verify** with the load's `verify:` line (`conventions/context.md` → Verify).
+5. **Verify** with the load's `verify:` line.
    Red verify with no textual conflict is a **semantic conflict**, such as a renamed function or a dropped column.
    Fix it by the branch's intent, then verify again.
-   Under a merge, the fix goes in a fix-up commit (`conventions/context.md` → Commits, `--step catchup`).
+   Under a merge, the fix goes in a fix-up commit with `--step catchup`.
    Under a rebase, fold it into the commit it fixes.
 
-   Once verify is green, clear the marks, then run `f10-state.sh done catchup`, all before the report.
-   An operation already in progress on entry is the exception: unset a mark only when the operation's other side is the base that mark names.
-   For `f10-landed`, that base is the default branch's tip, local or `origin/`.
-   For `f10-base-moved`, it is the sha the mark holds, or a commit containing it.
-   Any other mark stays set, because the daemon reads a cleared mark as that base brought in, and the report names it.
-
+   Once verify is green, clear the marks and write the `done catchup` signal, all before the report.
+   With an operation already in progress on entry, the report names each mark left set.
    The `done catchup` signal is how the daemon knows the turn ended.
    Git then tells the daemon whether the turn settled (see **Sent by the daemon or the watcher**).
    A settled turn has nothing in progress, no conflict marker, the base in the branch and verify green.
    Verify is green when the daemon's own run of it passes, or, where the turn ran verify itself, when the marks are cleared.
    Every run writes the signal, a run by hand included.
 
-6. **Report** per `conventions/report.md`, with `branch`, `base` and `commit` (the new HEAD) rows.
+6. **Report** with `branch`, `base` and `commit` (the new HEAD) rows.
    For an operation that was already in progress, `base` is the other side the loader named.
    Under the block, list:
    - the commits brought in, which for an operation already in progress are the ones the user's merge or rebase brings;
@@ -165,19 +145,17 @@ The guard differs from the run above in these ways:
   Put the operation and its other side in the `state` row, and `/f10:catchup` in `next`.
 - **A conflict fails the run.**
   The guard settles no conflict and asks nothing.
-  Before failing, mark the branch with `f10 pr catchup --mark '<the mark row's value>'`, so point 2 finds the same base later.
+  Before failing, it marks the branch through `f10 pr catchup --mark`, so point 2 finds the same base later.
   Never write the mark with `git config` by hand, because a stopped rebase detaches HEAD and the branch name then reads as empty.
   Then run `git merge --abort` or `git rebase --abort`, so the branch is as it was, with any mark kept.
   Put `/f10:catchup` in the `next` row.
-  Run `f10-state.sh stop guard` after the failing `set`, so the daemon reads the stop as the guard's.
-  The daemon reads the mark and that kind, never the note or the `next` row, to decide to send a catchup.
+  The daemon reads the mark and the `stop guard` kind, never the note or the `next` row, to decide to send a catchup.
 - **Verify** runs when commits came in, except before implement, because implement runs its own verify next.
   Red verify is a semantic conflict that the guard leaves to `/f10:catchup`.
   Run `git reset --hard` to the sha read before integrating, which is safe because the tree was clean, then mark and fail as for a conflict, the `stop guard` call included.
 - **Marks** are cleared once the integration is clean and verify, where it ran, is green.
   The guard writes no `done catchup` signal, because ship's phase reports for it.
 - **The report** is one line in the ship run, naming the base, the commits brought in and the method.
-  A merge commit carries the `--step catchup` trailers, as point 3 says.
 
 **Driven** (`modes/driven.md`): a driven run is one sent by the daemon, or by the watcher under `watch_catchup: on`.
 The method is point 3's.

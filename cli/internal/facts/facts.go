@@ -195,7 +195,7 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 	problems = append(problems, fm.mergeUser(userDir)...)
 
 	// a field a later layer mentions wins outright, silence keeps the earlier
-	// layer's (conventions/context.md); the frontmatter follows the same rule
+	// layer's (docs/concepts.md); the frontmatter follows the same rule
 	for _, layer := range lay.Layers {
 		file := filepath.Join(layer.Dir, "project.md")
 

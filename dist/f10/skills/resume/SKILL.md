@@ -12,7 +12,7 @@ The daemon then prompts this agent once this turn ends.
 This skill runs the command and relays its output (`modes/binary.md`); it runs no step.
 
 **Arguments**
-- `--help`: follow `modes/help.md` and stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
 - `<flow>`, a word naming a flow `project.md` declares, such as `prose`: run that flow instead of the default.
 - No argument: the project's default flow.
 
@@ -28,43 +28,6 @@ The task is the branch's, never typed, and the daemon reads where the branch sta
    There the bare command goes on with the project's one stopped batch instead, and `--flow` is refused.
 
 
-=== modes/help.md ===
-
-# Mode · help - the skill's full argument list
-
-A skill's `argument-hint` shows only the common call.
-The `--help` token shows every argument the skill takes.
-
-## Activation
-
-The token **`--help`** anywhere in the argument turns help mode on.
-In help mode, load nothing, run no step and write nothing.
-Do not call `f10-state.sh` either.
-
-## What to print
-
-Print the list in a plain fenced block:
-
-```
-/f10:<skill> <the argument-hint>
-
-<token or case>   <what it does, in the reader's terms>
-...
-```
-
-Give one row to each item of the skill's **Arguments** list, in the list's order.
-Each row says what the item does for the user, not how the skill does it.
-For example, write "report what would run, change nothing", never "follow `modes/dry-run.md`".
-Some flags are only ever sent by another session, such as `--driven`.
-Mark each of them `(sent by f10 start)`.
-Then stop.
-
-## Skills that only run the binary
-
-A skill that only runs the `f10` binary (start, finish and board, as `modes/binary.md` describes) prints no list.
-It runs `f10 <command> --help` in the foreground instead, and prints the output verbatim.
-For the read skill, the command is `f10 task read --help`.
-
 === modes/binary.md ===
 
 # Mode · binary - a skill that only runs the f10 binary
@@ -72,8 +35,8 @@ For the read skill, the command is `f10 task read --help`.
 Some skills do all their work through one `f10` command: board, finish, inbox, read, resume, start and status.
 The procedure of each is to run that command and relay its output.
 Such a skill runs no step and loads no conventions.
-The one exception is `/f10:start --propose`, which runs the **propose** step, so the start skill loads the conventions for that path alone.
-Its `--help` runs the command's own help (`modes/help.md`).
+The one exception is `/f10:start --propose`, which runs the **propose** step, so the start skill carries `conventions/core.md` for that path alone.
+Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim; for read the command is `f10 task read --help`.
 
 ## Relaying the output
 

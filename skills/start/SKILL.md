@@ -26,7 +26,7 @@ This skill expands parents, runs the command (`modes/binary.md`), relays its que
 It runs no step, except **propose** under `--propose`.
 
 **Arguments**
-- `--help`: follow `modes/help.md` and stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
 - `<id>`: a task to start.
   A parent id expands into its unfinished subtasks (**Parents** below).
   A bundle, `ABC-1+ABC-2`, is one entry with one branch, worktree, agent and PR.
@@ -137,7 +137,7 @@ The per-user f10 daemon then watches the task.
 A merged PR, a stalled agent and a stopped run land in its watch log, which `f10 watch` reads.
 Under `watch_catchup: on`, the daemon catches the task's open PR up with its target when the PR conflicts with it or must be caught up (`docs/cli.md` → Watch).
 
-1. Print the command's report block in a fenced `yaml` block (`conventions/report.md`) and any line beneath it, and stop.
+1. Print the command's report block in a fenced `yaml` block (the facts block) and any line beneath it, and stop.
 2. **Exit 3 is a question**: a PR whose body, title and branch name no task.
    Ask the user for the task id once with `AskUserQuestion` (the PR's url in the question; the id comes through Other), rerun the same command with `--task <id>` appended, and relay its report.
 3. Every other failure is final: print the message verbatim and stop.
@@ -206,6 +206,6 @@ Rerunning the same arguments follows the batch already running; from another ses
    `batch <n> is running` means another session runs the same tasks: point at `f10 status --batches`, and at `f10 stop <id>` if the user wants to take it over.
    Print it verbatim and stop.
 
-<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
-<!-- edition: include modes/help.md modes/driven.md modes/binary.md -->
+<!-- edition: include conventions/core.md -->
+<!-- edition: include modes/driven.md modes/binary.md -->
 <!-- edition: include steps/propose.md -->

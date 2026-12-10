@@ -4,15 +4,11 @@
 # Step · review - the diff to a findings file
 
 Input: the diff against its base, the task text when a task id is known, and the prior round's findings file when one exists.
-Output: the **findings file**, and nothing else.
-`steps/resolve.md` settles it.
-Context: `project.md → Review`.
-It adds categories and lists what never to flag, and it names who answers an `ask`.
-Badge: none.
-Inside a ship pipeline, the leaf is `review` for every reviewer.
+Output: the **findings file**, and nothing else; `steps/resolve.md` settles it.
+Context: `project.md → Review`, which adds categories, lists what never to flag, and names who answers an `ask`.
+Its commands are in the procedure (`f10 workbook step:review`), which the skill prints or names.
 
-This step picks the reviewers and owns what they share.
-Each reviewer's procedure is a step of its own, loaded only when that reviewer runs, because the whole review does not fit one load.
+This step picks the reviewers and owns what they share: the findings file, the diff, lore and rounds.
 
 ## The reviewers
 
@@ -28,15 +24,14 @@ The flow entry or the standalone argument names who reviews:
 - **Both**: `review:local+ci` writes the blind reviewer and the CI review into one round, as the review-ci step's **Local and CI** says.
 
 A `?` after `ci` makes the CI review optional.
-`f10 flow <name>` settles it before the entry reaches this step, keeping the CI review only when Review declares a remote reviewer and a `pr` or `push` comes before the entry.
-A `?` that still reaches this step, from a binary too old to settle it, is settled here by the same rule, and the report says so in one line.
+It is kept only when Review declares a remote reviewer and a `pr` or `push` comes before the entry.
+`f10 flow <name>` settles that before the entry runs; a `?` that still reaches this step is settled here by the same rule, and the report says so in one line.
 
 **Only the change checked out here.**
 Whatever the argument names, the change reviewed is always the current branch against its base.
 The argument only says which task the change belongs to:
 
-- A task id names the task, which `f10 task read <id>` reads.
-  It comes in the project's id format, as an id or as a tracker url.
+- A task id names the task, as an id or a tracker url.
 - A PR or MR names its head branch and its task, which `f10 pr view <PR>` prints on its `branch:` and `task:` lines.
   It comes as a number, a url or "this branch".
 
@@ -47,18 +42,10 @@ That decline is a normal end.
 ## The findings file
 
 **Path.**
-The file is `<storage root>/reviews/<TASK-ID>/<round>.md`, and `f10 review round` prints its parts:
-
-- `round:` and `path:` - this round's number and file, `1.md` or `2.md`, because there is no third round
-- `latest:` - the latest round's file
-- `dir:` - the directory, named by the task id, else by the branch name.
-  Create it when it is missing.
-- `archive:` - where the directory's earlier rounds moved, because the PR they reviewed merged or closed
-- `pr:` - the value for the header's `pr:` line
-
-A directory holds one series of rounds, and a series belongs to one PR.
-So a follow-up PR on the same task starts again at round 1.
-`f10 finish` and the janitor archive the directory too, to `reviews/archive/<TASK-ID>.<N>/`.
+The file is `<storage root>/reviews/<TASK-ID>/<round>.md`: `1.md` or `2.md`, because there is no third round.
+The directory is named by the task id, else by the branch name; create it when it is missing.
+A directory holds one series of rounds, and a series belongs to one PR, so a follow-up PR on the same task starts again at round 1.
+Earlier series sit under `reviews/archive/<TASK-ID>.<N>/`.
 
 **Shape.**
 Every findings file has the same shape, whoever reviewed it:
@@ -144,13 +131,9 @@ A malformed file fails the step.
 A file is malformed when it has no header, when a finding lacks its id, `where:` or `category:`, or when a round-two file is missing a round-one id.
 A block without `failure:` or `confidence:` is not malformed, because older files and remote reviews may give neither.
 
-## The base and the diff
+## The diff
 
-The base is what `f10 pr base` prints: the open PR's target, else the branch `f10 start --after` recorded for a stacked task, else the default branch.
-The diff is `f10 pr diff`, plus every file `git ls-files --others --exclude-standard` lists.
-`f10 pr diff` compares the base with the base after the working tree's work is merged into it.
-So a change main already holds drops out, even after a squash merge, and a follow-up PR on a reused branch shows only its new commits.
-A branch that conflicts with its base is diffed from the point where it left the base instead.
+The diff is the base against the base with the branch's work merged in, so a change the base already holds drops out, plus every untracked file.
 Read an untracked text file whole when it is under a few hundred KB.
 Leave a larger file, or a binary one (a `Binary files differ` line), unread.
 List it as one tests-and-docs finding: "not reviewed: `<path>`, `<size>`, untracked".
@@ -161,23 +144,19 @@ Read the full diff every round.
 The main agent first gathers these facts:
 
 - the checkout root, the base ref and its sha, and the diff command
-- the task id and its text (`f10 task read <id>`)
-- the round number, the prior round's path and the output path.
-  `f10 review round` prints them as `round:`, `latest:` and `path:`.
+- the task id and its text
+- the round number, the prior round's path and the output path
 - the `pr:` value for the header
 - each lesson that implement's hand-off in this run said it overrode, with the lesson id, its path and the reason.
   There are none when the hand-off noted none, or when the review runs standalone.
-- the review roles: the base role where Roles replaces it, and the added roles.
-  They come from the sources that `conventions/context.md` → Roles ranks, the plan's `Roles` line first.
+- the review roles: the base role where `project.md → Roles` replaces it, and the added roles, taken from the plan's `Roles` line first, else the investigation brief, else the task's _Areas_ note
 - the depth: `full`, or `light` when the flow entry carries a `depth light` dial from the run's pace
 - whether the CI review joins this round (`local+ci`)
 
 It then spawns **one fresh `general-purpose` agent** and hands it those facts.
 Never use `fork`, because a fork inherits the whole conversation.
 Its instruction is to Read the brief `${CLAUDE_PLUGIN_ROOT}/subagents/review-local.md` whole and follow it.
-The brief carries the conventions and the **review-local** step.
-It starts with the call that prints the repo's facts.
-The Agent tool call carries the `model` and `effort` that the load's `review` profile line names (`conventions/context.md` → Agent profiles).
+The Agent tool call carries the `model` and `effort` that the load's `review` profile line names in its `Agent tool:` part.
 
 When the agent returns, the main agent checks the file's header, and in round two it checks that every prior id has a status.
 It then relays the agent's summary unchanged.
@@ -185,29 +164,21 @@ It then relays the agent's summary unchanged.
 ## Lore and the state block
 
 Every reviewer writes the lore entries for the blocks it wrote, once its findings file is on disk.
-The main agent then writes one state block per round, once the file is final:
+Lore (`docs/lore.md`) needs a task id, so a round keyed by a branch name writes none.
 
-- after the blind reviewer returns and its file passes the main agent's checks
-- after the host engine's lore entries
-- after the CI review's ack, or after a stop that ends the CI review, which in a `local+ci` round is the round's only state block
-
-**Lore** (`docs/lore.md`) needs a task id, so a round keyed by a branch name writes none.
-Run `f10 lore change` once after `f10 review round`.
-It prints the `<change>`: the task id for the task's first PR, and `<id>.<n>` for a later one.
-
-- Each finding this round adds gets `f10 lore add finding --change <change> --source <local|remote> --severity <s> --status open --anchor <where> -m <summary>`.
-  `--source` is the block's source, as **Two more kinds of line** says.
+- Each finding this round adds gets one `open` entry, with `--source` the block's source.
   Whoever wrote the block picks the severity: `blocker`, `major`, `minor` or `nit`, and `minor` when it cannot tell.
 - Each reopened prior block gets `f10 lore add finding --change <change> --supersedes <its round-one block's lore id> --status open -m <the evidence line>`.
   A round-one block with no `lore:` line writes nothing.
 
-Each call prints the new entry's id, which becomes the block's `lore:` line, so resolve can supersede that entry later.
+Each entry's printed id becomes the block's `lore:` line, so resolve can supersede that entry later.
 A failing `lore add` is one line in the report and never a failed step, because the findings file stays the record that `f10 status` falls back to.
 
-**The state block** (`docs/traces.md`) is `f10 trace state --step review --round <n> --open <count>`.
-The count is this round's findings plus the reopened prior blocks, so a clean round passes `--open 0`.
+The main agent writes **one state block per round** (`f10 trace state --step review --round <n> --open <count>`, `docs/traces.md`), once the file is final: after the blind reviewer's file passes its checks, after the host engine's lore entries, or after the CI review's ack or the stop that ends it.
 No block is written with `traces: off`, or when no PR or MR is open.
-A non-zero exit marks the run `partial` (`conventions/failure.md` rule 7), and is never a failed step.
+In a `local+ci` round that last one is the round's only state block.
+Its open count is this round's findings plus the reopened prior blocks, so a clean round passes `--open 0`.
+A non-zero exit marks the run `partial`, and is never a failed step.
 
 ## Rounds
 
@@ -221,13 +192,8 @@ Otherwise, never run, suggest or offer a second round.
 A resolve that settles every finding, with verify green, ends the review.
 A user who asks for round two by name gets it.
 
-When `f10 review round` exits 3, that is a **decline**, for one of three reasons:
-
-- The branch adds nothing to its base ("already merged, nothing to review"), as after its PR was squash-merged.
-- Round one still holds findings without a verdict, so a round two could only say `still open`.
-- Round two already exists.
-Print its `decline:` line and the findings it names.
-This is a normal end.
+A **decline** from `f10 review round` is a normal end: print its `decline:` line and the findings it names.
+It declines when the branch adds nothing to its base, when round one still holds findings without a verdict, or when round two already exists.
 Never delete or rewrite a round.
 
 **Inside a ship pipeline**, a `review` entry runs this step and then `steps/resolve.md`.
@@ -237,9 +203,9 @@ Otherwise the first round ends the entry, and a fix chosen in the final question
 The `ask` verdicts of both rounds go to the user in resolve's one questionnaire, before the next pipeline step.
 With `traces: on`, the entry's trace on the PR is made the same way, by the entry's last resolve, a clean entry's included.
 
-**Report** per `conventions/report.md`: a `findings` row, then the verdict and the count per category, in the reviewer's words.
+**Report**: the verdict and the count per category, in the reviewer's words.
 
-**On failure:** the reviewer never returns, writes no file, or writes a malformed one (`conventions/failure.md`).
+**On failure** (`conventions/core.md`): the reviewer never returns, writes no file, or writes a malformed one.
 
 Overlay: a `--- overlay: review.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
@@ -249,7 +215,7 @@ Overlay: a `--- overlay: review.md ---` section, printed apart from this text, e
 
 Input: the facts the review step's **The blind reviewer** lists, which the main agent gathers first.
 Output: the findings file and its lore entries.
-Badge: none.
+Its commands are in the procedure (`f10 workbook step:review-host`), which the skill prints or names.
 
 The host is the agent running the session: in Claude Code, its built-in `code-review` skill, which verifies each finding before it reports it.
 It takes the blind reviewer's place in rounds, resolve, lore and the state block.
@@ -258,17 +224,14 @@ It takes the blind reviewer's place in rounds, resolve, lore and the state block
    Hand it nothing beyond its arguments, no plan and no facts, so it reviews the diff exactly as it would when the user runs it.
    Whatever part of the review the skill runs inline still shares the main agent's context, which in a ship flow holds the plan and the implementation.
    So a project that wants a reviewer that never saw the session keeps `review:local`.
-   Its arguments are a level, a findings bound and a target:
-   - **Level**: `high` by default.
-     A `Host level:` line in `project.md → Review` overrides it.
-     Its value is one of `low`, `medium`, `high`, `xhigh` or `max`.
-     Always pass it, because with none the skill reuses the level the user typed last.
+   Its arguments, as the procedure names them:
+   - **Level**: always pass one, because with none the skill reuses the level the user typed last.
+     A `Host level:` line in `project.md → Review` overrides the default `high`.
      Never pass `ultra`, because that is a billed cloud review only the user launches.
    - **Findings bound**: always `--max-findings all`, because the skill otherwise keeps the cap the user chose last, and point 2 applies its own cap.
      The skill keeps the level and the bound for the user's next `/code-review`, and the report says so in one line.
-   - **Target**: the PR number when `f10 review round` prints one on `pr:`, because the PR's target branch is the base.
-     With no open PR it is the current branch.
-     The skill then diffs against the default branch, so when `f10 pr base` names another branch, the report says so in one line.
+   - **Target**: with no open PR it is the current branch, which the skill diffs against the default branch.
+     So when `f10 pr base` names another branch, the report says so in one line.
 
    Never pass `--fix` or `--comment`: resolve makes the fixes, and a comment would leave the machine before resolve read it.
 2. **Shape** each finding the skill reports through `ReportFindings` into one block:
@@ -293,7 +256,7 @@ It takes the blind reviewer's place in rounds, resolve, lore and the state block
    One fresh `general-purpose` agent writes it: it Reads the brief `${CLAUDE_PLUGIN_ROOT}/subagents/review-local.md` whole, runs its first call, and follows point 5 of the **review-local** step it carries.
 4. **Lore** is written as the review step's **Lore and the state block** says, with `--source local`.
 
-**On failure:** no `code-review` skill in the session, or a run that ends without `ReportFindings`, fails the entry (`conventions/failure.md`).
+**On failure** (`conventions/core.md`): no `code-review` skill in the session, or a run that ends without `ReportFindings`, fails the entry.
 It never falls back to the blind reviewer, because the flow declared the host.
 
 Overlay: a `--- overlay: review-host.md ---` section, printed apart from this text, extends this step and wins where the two differ.
@@ -304,7 +267,7 @@ Overlay: a `--- overlay: review-host.md ---` section, printed apart from this te
 
 Input: the review that arrived on the PR or MR, so the CI review runs after `pr`.
 Output: the findings file and its lore entries, with the review marked handled.
-Badge: none.
+Its commands are in the procedure (`f10 workbook step:review-ci`), which the skill prints or names.
 
 It runs as `review:ci` in a flow, as the CI part of `review:local+ci`, and standalone as `/f10:review ci`, whose skill replaces **Pick** with a question.
 `/f10:resolve ci` runs its points 3 and 4.
@@ -312,31 +275,29 @@ It runs as `review:ci` in a flow, as the CI part of `review:local+ci`, and stand
 ## The protocol
 
 The frontmatter's `review:` facts say who posts the review, where it arrives, what triggers it, and what marks it done, handled and settled.
-`f10 review pick|wait|ack|settle|trigger` applies them over `gh` or `glab`, and refuses a value outside their vocabulary (`docs/project-setup.md` → Review).
 When the facts are missing or the host refuses them, the entry fails before any reviewer is spawned, because there is nothing to wait for.
 Three of them change what this step does:
 
 - **trigger** is `automatic`, `manual` followed by how, or both.
   An automatic trigger fires on open or on push, and a manual one reads like `manual, comment \`@claude\` on the PR`.
-  `f10 review trigger` performs a manual how written as a comment or a review request, and pick's JSON then shows `triggerable: true`.
+  `f10 review trigger` performs a manual how written as a comment or a review request, and pick then shows `triggerable: true`.
   Any other how is a step a human takes, told to the user in the declared words.
-- **handled** means a findings file read the review in, which `f10 review ack` marks.
+- **handled** means a findings file read the review in.
   A check run has no remote handled mark, and a new push starts a new check run.
 - **settled** is optional: the mark resolve leaves once every finding has a verdict.
   A settled review counts as handled.
 
-**Wait** is `f10 review wait --budget 8m`, run once more if it expires, and then a failure.
+**Wait** runs once more if its budget expires, and then fails.
 Keep the Bash timeout above the budget.
 
-**Trigger and wait** runs `f10 review trigger`, which prints a time, what it did, and the url.
-Then wait with `--since <that time>`, and skip point 2, because a review that postdates the trigger is proven new.
+**Trigger and wait** triggers, keeps the time the trigger prints, and waits with `--since <that time>`.
+It skips point 2, because a review that postdates the trigger is proven new.
 A trigger can be refused, when the trigger is automatic only or its how is one `f10 review trigger` cannot read.
 Print the refusal in one line, name the declared words when there are any, and stop, a normal end.
 
 ## The remote review
 
-1. **Pick.**
-   `f10 review pick --json` prints the latest unhandled review by the declared reviewer, and never a settled one.
+1. **Pick** the latest unhandled review by the declared reviewer; a settled one is never picked.
    A done review is the review, even when `stale: true`.
    Print one line naming its sha and the commits since (`git rev-list --count <sha>..HEAD`), and go on, because a CI that reviews only on open never reviews a later push.
    When no review is done, the trigger decides:
@@ -359,18 +320,17 @@ Print the refusal in one line, name the declared words when there are any, and s
    In round two, a prior finding the remote no longer raises is `fixed` if the code shows it fixed, else `still open`.
    If the review's body is not in the findings shape, say once that the review-local step's brief can be pasted into the workflow, and do not print the brief.
 4. **Ack.**
-   Write the lore entries with `--source remote`, then run `f10 review ack --id <id>` with pick's id.
+   Write the lore entries with `--source remote` first, then ack with pick's id.
    The ack marks the review handled, so a run that dies in resolve never picks it again.
    Handled means consumed, not settled: resolve's **CI review** point 5 leaves the settled mark.
    Ack and trigger are outward-facing, and run under the run's authorization.
-   In stealth mode they read as the user's own.
 
 ## Local and CI
 
 **`review:local+ci`** writes the local and the CI review into one round file, which one resolve settles, with one commit and one report.
 The CI review is triggered or awaited first, so it runs while the local reviewer reads.
 
-1. **Pick** with `f10 review pick --json`, and when it says to trigger, trigger now and keep the time it prints.
+1. **Pick**, and when it says to trigger, trigger now and keep the time it prints.
 2. **The blind reviewer** writes the round file, told that the CI review joins the round.
 3. **The CI review** then runs points 1 to 3 into the same file.
    It never triggers twice, and a review triggered in point 1 is awaited with `--since` the kept time.

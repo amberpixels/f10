@@ -14,7 +14,7 @@ This skill runs the command and relays its output (`modes/binary.md`); it runs n
 Never reorder it, summarise it, or turn it into a table, because the binary already aligned it and a redraw drops rows and colors.
 
 **Arguments**
-- `--help`: follow `modes/help.md` and stop; nothing below applies.
+- `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop; nothing below applies.
 - No argument: the answer is below, already run: the current task's (the session's, else the branch's), as `f10 status <task-id>` prints it, or the session's run when no task is named.
   In a checkout whose branch names no task, the main one, a session that started tasks gets a `launched here` tree instead: a row per task still live, each start's and each running batch's, nested by `After:` as a parent's tree is.
   Print it as point 1 does, then follow points 2-4 with the task the output names; a `launched here` tree is followed as point 3 follows a parent's.
@@ -72,4 +72,4 @@ Never reorder it, summarise it, or turn it into a table, because the binary alre
    The plan, each findings round and verdict file, the handoff and the demo report get a row each.
    Then come `pr state` and its gates as step rows.
 
-<!-- edition: include modes/help.md modes/driven.md modes/binary.md -->
+<!-- edition: include modes/driven.md modes/binary.md -->

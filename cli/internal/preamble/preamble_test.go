@@ -41,6 +41,8 @@ func (f *fake) run(_ context.Context, _, name string, args ...string) (string, i
 		return header + "\n\nOPEN · https://example.com/issues/1\n", f.read, nil
 	case strings.HasPrefix(call, "f10 flow"):
 		return f.flow, 0, nil
+	case strings.HasPrefix(call, "f10 workbook"):
+		return "f10 workbook · skill " + args[1] + "\n1. Run the procedure.\n", 0, nil
 	case strings.HasPrefix(call, "f10-load-project.sh"):
 		if f.big && len(args) > 0 {
 			return strings.Repeat("overlay line\n", 3000), 0, nil
@@ -578,5 +580,26 @@ func TestEditionClaimPasses(t *testing.T) {
 
 	if a := ParseArgs("FT-1 --any-edition"); !a.AnyEdition || a.Subject != "FT-1" || len(a.Words) != 1 {
 		t.Fatalf("parsed %+v", a)
+	}
+}
+
+// The skill's procedure prints after the project load, for the task and the
+// run's mode, so its mechanics cost no turn of their own.
+func TestProcedurePrintsUnderTheFacts(t *testing.T) {
+	f := &fake{forward: 3}
+	out := Build(context.Background(), newEnv(t, f, "ship", "FT-1 --driven"))
+
+	load, proc := strings.Index(out, "=== f10 project"), strings.Index(out, "=== f10 procedure")
+	if load < 0 || proc < load {
+		t.Fatalf("want the procedure after the project load:\n%s", out)
+	}
+
+	if !slices.Contains(f.calls, "f10 workbook ship --task FT-1 --driven") {
+		t.Errorf("workbook call: %v", f.calls)
+	}
+
+	help := &fake{}
+	if out := Build(context.Background(), newEnv(t, help, "plan", "--help")); strings.Contains(out, "procedure") {
+		t.Errorf("--help prints a procedure:\n%s", out)
 	}
 }

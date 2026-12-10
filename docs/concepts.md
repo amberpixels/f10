@@ -130,26 +130,87 @@ Catchup pushes nothing.
 
 A convention is a rule every step obeys, kept in `conventions/`:
 
-- `context.md`: loading the config, the core of `project.md`, stealth, and task references
-- `latency.md`: a run's cost is its turns, not its commands
-- `gaps.md`: open decisions
-- `failure.md`: a step that cannot complete
-- `report.md`: what a successful step prints
-- `voice.md`: how a run talks and how f10 writes
+- `core.md`: the procedure the preamble prints, the `--help` and `--dry-run` arguments, how a run talks, stealth, and the failure block.
+  Every skill that runs a step carries it.
+- `voice.md`: how a run talks and how f10 writes, in full.
+  Cleanup and its rules check carry it, because they judge prose against it.
 
-Every built skill carries the conventions, and a hook names the running skill's file to read again after a compaction.
-The project's instructions load again on every run.
+Everything else a run used to read as a convention is now either a command's behavior or the procedure `f10 workbook` prints, so the skills no longer carry it.
+The rest of this section is the reference for maintainers, and no run loads it.
+
+#### The procedure
+
+`f10 workbook <skill | step:<name>>` prints a skill's or a step's commands in order, filled in from the repo's facts.
+A skill's preamble prints the skill's procedure under the facts block, so a run reads it without a turn of its own.
+A step file holds only what the model judges: what makes a good title, plan, finding, verdict or report.
+The command reference (`f10 help --agent`) is no longer inlined; a run reads `f10 <command> --help` when it needs a flag.
+
+#### Reading the project load
+
+- `storage root:` is absolute, and a run uses it verbatim.
+- The main checkout's instructions print first and a worktree's on top, and the last statement stands.
+  A field the worktree does not mention keeps main's value.
+- Inferred defaults fill what `project.md` leaves out: the host from the remote, the task id prefix from the project name, the stack from its build file, and verify.
+  `f10 init` writes them down.
+- A step that spawns a subagent passes the Agent tool the `model` and `effort` its profile line names (`f10 agents`).
+- The `verify:` line reads `declared (<layer>)`, `detected`, `judgment` or `absent`.
+  A `judgment` or `absent` line is the run's to settle, and its report names the commands it chose.
+
+#### Commits and task references
+
+- Every committing step commits through `f10 commit --step <step>`, which adds the `Task:`, `Step:` and `Review:` trailers ([traces](traces.md)) and commits nothing when it cannot.
+- Text that leaves the machine names a task by its title: a first mention in a PR or task body links it as `<ID>: <title>`.
+  `f10 pr create`, `pr edit`, `pr comment`, `task create` and `task comment` link a first mention left bare, and `f10 refs link <file>` does it for text f10 does not send.
+- A title or a commit message names another task as `<ID> (<title>)`.
+- An `After:` line holds one id, because the binary parses it.
+
+#### Reports and badges
+
+- A success report opens with a facts block that `f10 task report` prints: aligned labels, a `↗` cell for a url, bare urls and absolute paths, only the rows the run produced.
+- A failure prints the block `conventions/core.md` gives, plain-fenced and colonless.
+- The badge is the run state per phase (capture, plan, ship): `running`, `done`, `failed`, `partial`, `prior`, `skipped` or `blocked`.
+  Hooks open and close phases; the procedure names the calls a step still makes, such as a stop, a leaf or a note.
+  `f10 stats` times each step from these calls.
+
+#### Latency
+
+A run's cost is its turns, not its commands, so independent calls go in one message and a mechanical sequence is one call.
+An outward-facing call (a push, a PR, a deploy) travels alone, after anything that could veto it.
+
+#### When a driven task halts
+
+The daemon reads how far a turn got from the branch, the PR and the task's files, whoever prompted the turn.
+A turn that stopped `failed` or `partial` is a failed attempt, and the daemon sends the step again.
+A prompt held back by a draft in the agent's input box is not a failed attempt.
+The daemon sends it again on a later poll once the box is empty, and `f10 status` shows the wait.
+The task halts only in these cases:
+
+- **An ask.** The task waits for the answer (**The answer**, below).
+- **No progress.** The same action failed three times in a row, and git, the PR and the task's files did not change between the failures.
+  The halt names the action and lists every attempt with its reason.
+  A failure after which the state moved starts the count over.
+- **A decision.** A run stopped `blocked` without an ask, such as a judge's stop or a stale task's verdict, halts at once, because sending the step again would roll the decision again.
+- **A stall the branch does not explain** (**A turn ends at its report**, above), or a prompt the agent never took.
+  The task halts, because typing into a pane that may hold a dialog could answer it.
+- **Checks at finish.** A head whose checks failed is sent to the task's agent as `/f10:ci`, shown as `triaging checks`, and finish reads the checks again once the triage reports.
+  It halts when the step asks, or when a triage leaves the same red head with no new fix or rerun recorded, naming the failed jobs.
+  A head whose checks are still running holds the task as `waiting on checks`, and finish runs again each poll.
+  It halts once the same head has been pending for 20 minutes.
+  A push starts the wait over, because the new head has checks of its own.
+- **The daemon's own environment fails**, because sending the step again cannot fix it.
+  It covers a git read that fails, a workspace that is gone, a base task that halted, or a task another batch holds.
 
 ### Mode
 
 A mode is a way of running a skill that changes how it executes, kept in `modes/`:
 
-- `help.md`: `--help`
-- `dry-run.md`: `--dry-run`
 - `driven.md`: `--driven`, a run prompted from another session
 - `forward.md`: a task id that another worktree holds
-- `binary.md`: a skill that only runs the f10 binary and relays its output (board, finish, inbox, read, start and status).
-  `/f10:start --propose` is the exception, because it runs the propose step and so loads the conventions.
+- `binary.md`: a skill that only runs the f10 binary and relays its output (board, finish, inbox, read, resume, start and status).
+  `/f10:start --propose` is the exception, because it runs the propose step and so carries `conventions/core.md`.
+- `paced.md`: `/f10:explain --paced`, an explanation one beat per turn
+
+`--help` and `--dry-run` are two lines of `conventions/core.md`, because a dry run is the procedure printed and not run.
 
 ## Start vocabulary
 
@@ -260,6 +321,7 @@ Reading the next beat then costs no model turn, and the chat stays usable.
 A gap is a decision only you can make.
 The plan records each gap with a default, so the plan can always ship.
 Filling the gaps is one optional questionnaire.
+The plan step (`steps/plan.md` → Gaps) gives the section's shape.
 
 ### Shipment
 

@@ -90,7 +90,7 @@ It sums three sources, because most of the prose never shows up as a tool result
 - **The plumbing results**: the words each plumbing call's result printed, such as a load's output or a step file's `Read`. A spill file of the preamble is not plumbing, so it is never counted twice.
 
 `loaded` lists the plugin files from the same three sources, relative to the plugin root.
-They are the conventions a load's `carries:` line names, each mode and step file read, and each skill.
+They are the conventions a load's `carries:` line names (a release before the core convention), each mode and step file read, and each skill.
 The project load names no file, because it prints only the project's facts and overlays.
 A built skill carries its steps, so its words count under `skills/<name>/SKILL.md`.
 A set from before the build cannot be compared with a later one on `words_loaded` or `loaded`, only on turns, checks and cost.
@@ -285,6 +285,11 @@ What the pilot on `steps/review-local.md` showed:
   So a `better` mark on a small cut is noise until a rerun repeats it, and is never credited to the cut.
 - **A Sonnet run's `duration` can read a few seconds.** Sonnet sometimes ends its first turn while the reviewer agent still runs in the background, and the time the reviewer spends after that is missing from `duration`.
   So `duration` compares only within a model.
+
+**An include-level cut** removes whole files from what a skill carries, not sentences, so the method above does not fit it.
+FT-755 (Rewrite every skill as judgment plus a pointer to the workbook) made one: the conventions, the command reference and the help and dry-run modes left the skills, and every step was cut to its contract and criteria.
+It was gated on one baseline set and one cut set over every scenario, five runs per side only where a scenario got worse, because each sentence-level round costs ten runs per scenario.
+Steps no scenario exercises were covered by a paragraph ledger in the PR instead: each removed paragraph with its label, where its rule went, and its origin when a bug fix had added it.
 
 ## Arms
 

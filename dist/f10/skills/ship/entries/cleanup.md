@@ -1,12 +1,65 @@
 
+=== conventions/voice.md ===
+
+# Convention · voice - how a run talks and how f10 writes
+
+The user watched the run, so what a run prints adds only what the screen did not show.
+A later reader of a task body, a plan or a plugin file was not there, so what f10 writes explains itself.
+This convention owns every sentence f10 prints or writes.
+The report conventions own the blocks.
+
+## What a run prints
+
+Print what is true now and what the user does next.
+Cut a clause that would still be true if the topic changed.
+Cut a sentence the reader could not rebuild the behavior from.
+These nine forms are cut by name:
+
+1. **Frame marker** - "Here is what I recommend and why", "Let me explain", "Two things to note".
+2. **Engagement marker** - "Fair point", "Great question", "You're right".
+3. **Vacuous consequent** - "no guidance exists, so the gap is real".
+4. **Coda** - a closing summary; "I've successfully implemented..." repeats the facts block.
+5. **Endophoric marker** - "which is which", "as follows", "the below".
+   Name the thing.
+6. **Self-mention** - "Here's the definition I'm using".
+   Give the definition.
+7. **Nominalization** - "made changes to" is "changed", "perform a check" is "check".
+8. **Pleonasm and inflation** - "deterministically guaranteed", "comprehensive", "robust", "seamless", "leverage", "delve".
+   An adjective that survives deletion is deleted.
+9. **Figure of speech** - any word not literally true of the code.
+   Write the fact it stands for: a command, a value, a changed behavior.
+
+Never narrate the visible: do not announce a step, recap a diff, or list the files you edited.
+A clean step with nothing addressable says nothing.
+State uncertainty once.
+
+## What f10 writes
+
+Task bodies, plans, reports and the plugin's own files follow these rules, and so does a chat reply longer than a few lines.
+Forms 5-9 bind them too, but forms 1-4 do not, because those are habits of chat.
+
+- **One rule per sentence**, because a second rule behind a semicolon gets skimmed past.
+- **A "because" where a reason exists**, because a reader who knows why can apply the rule to a case it does not name.
+- **The default before the exception**, because an exception means nothing until the default is known.
+- **A term defined before it is used**, because otherwise the reader has to guess.
+- **No coined nouns**, because a name only this file uses must be learned before the rule can be read.
+  Write the phrase out.
+- **Plain connectors** such as "so", "however" and "if", because they say how two facts relate, and stacked colons and semicolons leave the reader to work it out.
+
+Clarity comes before length, so a rewrite may come out longer.
+Never shorten prose by packing more into each sentence or by dropping a reason.
+
+Where voice meets a correctness rule (a fact the user needs, a confirmation owed in `steps/pr.md` or `steps/deploy.md`, a failure named in full per `failure.md`), correctness wins.
+
 === steps/cleanup.md ===
 
 # Step · cleanup - comments cut to the why, prose rewritten for clarity, code leftovers removed, scope proven on a full pass
 
 Input: targets and a scope (below).
 Output: the cleaned files in the working tree, verify green and nothing committed. The pipeline's next step, or the user, decides where they go.
-Context: the loader's `verify:` line and `project.md → Guardrails`. The `cleanup.md` overlay adds the project's own rules, such as its comment conventions, what never to remove, more artifact patterns, typography, or keeping long dashes.
-Badge: none. Inside a ship pipeline the leaf is `cleanup`.
+Its commands are in the procedure (`f10 workbook step:cleanup`), which the skill prints or names.
+`project.md → Guardrails` and the `cleanup.md` overlay add the project's own rules.
+The overlay may set its comment conventions, what never to remove, more artifact patterns, typography, or keeping long dashes.
 
 **Targets.**
 Cleanup has three targets:
@@ -22,8 +75,7 @@ Bug hunting is not a target, because it belongs to review.
 
 **Scope.**
 The scope is the set of files cleanup may change.
-- With no scope given, it is the current branch's change against its base, working tree included: `f10 pr diff`, or `f10 pr diff --name-only` for the file list.
-  The untracked files that `git ls-files --others --exclude-standard` lists are in scope too.
+- With no scope given, it is the current branch's change against its base, working tree and untracked files included.
   Only the lines the branch added or changed are rewritten, and older content in the same files stays as it was.
 - A path, glob or file list puts those files in scope in full.
   A directory means every file under it, recursively.
@@ -49,7 +101,7 @@ Fenced code blocks and verbatim quotes keep their dashes.
 
 ## Light pass
 
-1. **Read the diff** from `f10 pr diff` and the untracked files.
+1. **Read the diff** and the untracked files.
    Open the lines around a hunk only when the hunk needs context.
 2. **Rewrite with the Edit tool** whatever the applicable targets' rules flag on the added or changed lines.
    The light pass never moves a rule between files.
@@ -76,13 +128,7 @@ The full pass runs whenever the light pass does not.
 
 1. **Snapshot first.**
    Before the first edit, copy every file in scope into the scratchpad, keeping its relative path.
-   Run the rest of the pass from the checkout root, and spell the paths the same way:
-
-   ```bash
-   SNAP=<scratchpad>/cleanup/snapshot
-   mkdir -p "$SNAP" && for f in <files>; do mkdir -p "$SNAP/$(dirname "$f")" && cp "$f" "$SNAP/$f"; done
-   ```
-
+   Run the rest of the pass from the checkout root, and spell the paths the same way.
    Every proof below compares against this snapshot, never against HEAD, because in a pipeline the tree already holds implement's uncommitted work.
    Take the baseline the target names, if it names one.
    When the overlay names a build that renders the prose in scope, also run that build now.
@@ -95,11 +141,11 @@ The full pass runs whenever the light pass does not.
    The dash rule and any house-style typography rule apply to every changed line.
 4. **Prove the scope** with the target's check below, and report its output.
    Revert every change the check flags, unless the target names it as an allowed exception.
-5. **Verify** with the commands the load's `verify:` line names.
+5. **Verify.**
    Implement's skip applies here too: if this session already ran those commands green and nothing has touched the tree since, say so and move on.
    If verify is red, revert the hunk that broke it when you can identify it, and verify again.
    If it is still red, the step fails.
-6. **Report** per `conventions/report.md`, with a prose section per target.
+6. **Report** with a prose section per target.
    Each section gives:
    - The baseline and final numbers, where the target has a baseline.
    - Each kind of change, with one before and after example.
@@ -111,8 +157,8 @@ The full pass runs whenever the light pass does not.
 ## Density
 
 A dense sentence is hard to read, so the `prose` and `comments` targets measure density as well as judging it by `conventions/voice.md`.
-The check is `f10-cleanup-check.sh prose <ref | --all> <files>`.
-With the default scope, the ref is the fork point `f10 pr base --fork-point` prints, the same one `f10 pr diff` uses, so only the lines the branch changed count.
+The check is `f10-cleanup-check.sh prose`.
+With the default scope, its ref is the fork point, the same one `f10 pr diff` uses, so only the lines the branch changed count.
 With a scope given by path, `--all` checks every line.
 
 It flags a sentence that has a semicolon, more than 3 joints or more than 30 words.
@@ -166,7 +212,7 @@ If the repo has an earlier comment cleanup (`git log -i --grep=comment`), read o
 - Keep the file's existing comment width, and do not reflow comments you are not otherwise changing.
 - A trailing comment may be reworded, but the code before it stays byte-identical.
 
-**Check:** `f10-cleanup-check.sh comments "$SNAP" <changed files>`.
+**Check:** `f10-cleanup-check.sh comments` against the snapshot.
 It lexes strings and block comments, so a comment marker inside a string still counts as code.
 It prints three kinds of line:
 - `CODE CHANGED: <file>` where the code differs.
@@ -228,11 +274,11 @@ After each file, append its rules to `<scratchpad>/cleanup/inventory.md` under t
 
 **Check**, all three every time:
 - **Density:** the check under **Density**, above.
-- **Literals:** `f10-cleanup-check.sh literals "$SNAP" <every changed file>`.
+- **Literals:** `f10-cleanup-check.sh literals` against the snapshot, over every changed file.
   Every backtick span, fenced code line, path, `--flag` and multi-digit number in the snapshot must appear somewhere in the changed files (searched as a union, so a rule moved to its canonical home passes).
   Tokens dropped on purpose (a stale example, a duplicate) go in `$SNAP/.dropped`, one per line, and in the report; restore anything else.
 - **Rules:** one fresh `general-purpose` subagent per run, or per about 15k words rewritten; never one per file, never a fork, so it judges blind.
-  The Agent tool call carries the `model` and `effort` the load's `cleanup` profile line names (`conventions/context.md` → Agent profiles).
+  The Agent tool call carries the `model` and `effort` the load's `cleanup` profile line names.
   Give it the inventory, the changed files and their snapshots, and the instruction to Read the brief `${CLAUDE_PLUGIN_ROOT}/subagents/cleanup-rules.md` whole and follow it.
   The brief carries `conventions/voice.md`.
   It has the agent mark each inventory line `kept`, `changed` (quoting both) or `lost`.
@@ -285,9 +331,9 @@ Report other quality problems, such as a swallowed error or a hardcoded value, a
 **Check:** every changed hunk lies in a file in scope, and the report names each hunk with its category.
 Green verify is the proof that behavior did not change.
 
-**Driven** (`modes/driven.md`): the uncertain items become one `f10-state.sh ask` in place of the `AskUserQuestion`, and the certain fixes stay applied and verified.
+**Driven** (`modes/driven.md`): the uncertain items become one ask in place of the `AskUserQuestion`, and the certain fixes stay applied and verified.
 
-**On failure:** the step fails when a flagged change cannot be reverted cleanly, when verify stays red, or when a `lost` rule cannot be restored (`conventions/failure.md`).
+**On failure:** the step fails when a flagged change cannot be reverted cleanly, when verify stays red, or when a `lost` rule cannot be restored (`conventions/core.md`).
 The report names the target and the file, and the other targets' finished work is kept.
 
 Overlay: a `--- overlay: cleanup.md ---` section, printed apart from this text, extends this step and wins where the two differ.

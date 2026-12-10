@@ -217,3 +217,27 @@ func TestRenderCap(t *testing.T) {
 		}
 	}
 }
+
+// A file no built skill carries was retired on purpose and passes; one that
+// another skill still carries is an include list that forgot it, and fails.
+func TestRetireOnlyWhatNoSkillCarries(t *testing.T) {
+	r := Row{OnlyOld: []string{"conventions/report.md", "steps/plan.md"}}.Retire(map[string]bool{"steps/plan.md": true})
+
+	if !slices.Equal(r.Retired, []string{"conventions/report.md"}) ||
+		!slices.Equal(r.OnlyOld, []string{"steps/plan.md"}) {
+		t.Fatalf("retired %v, only old %v", r.Retired, r.OnlyOld)
+	}
+
+	if !r.Failing() {
+		t.Error("a drop another skill still carries must fail")
+	}
+
+	if r.Retire(map[string]bool{}).Failing() {
+		t.Error("a retired file must not fail")
+	}
+
+	v := Row{OnlyOld: []string{"conventions/voice.md"}}
+	if v.Retire(map[string]bool{"conventions/voice.md": true}).Failing() {
+		t.Error("a narrowed file must not fail")
+	}
+}

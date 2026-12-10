@@ -1,13 +1,12 @@
 # Step · pr - verified code to an open PR/MR, opened or refreshed
 
 Input: verified changes (`implement` and any earlier review steps done), and the branch's PR if one is open.
-Context: `project.md → Hosting & PR` for the PR adapter, and the `handoff` overlay.
-This step reads the `handoff` overlay because it runs the **handoff** step.
+Context: `project.md → Hosting & PR` for the PR adapter, and the `handoff` overlay, because this step runs the **handoff** step.
+Its commands are in the procedure (`f10 workbook step:pr`), which the skill prints or names.
 
 The **PR adapter** is how the project opens and edits PRs.
 It is a skill when `project.md → Hosting & PR` names one.
-Otherwise it is the **plain commands** this step names: `git`, `f10 pr create` and `f10 pr edit`.
-Any commit this step makes follows `conventions/context.md` → Commits, with `--step implement`, because it carries implemented code.
+Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr create` and `f10 pr edit`.
 
 1. **Authorization.**
    Pushing and opening or refreshing the PR are outward-facing actions.
@@ -17,34 +16,22 @@ Any commit this step makes follows `conventions/context.md` → Commits, with `-
    The project chooses the shape.
    The id must still be in it, because `f10 task read` with no argument reads the id back out of the branch name.
    A run with no task id (free-text planless work) names its branch the way the project does.
-   When this step creates a branch for a task id, it links the branch to the task with `git config branch.<name>.f10-task <id>`.
-   That link lets `f10 start`, `f10 finish` and `--after` find the branch whatever its shape.
 3. **Open or refresh.**
-   Run `f10 pr view` on the current branch.
-   Only an open PR counts.
-   `no open PR` means there is none, or the last one was merged or closed, so open a new one (point 6).
-   An open PR means refresh it (point 7).
-   `no PR read` means the host did not answer, so the step fails (`conventions/failure.md`) and never opens a second PR.
+   Only an open PR counts, so a merged or closed one means opening a new one (point 6).
+   When the host does not answer, the step fails rather than risk opening a second PR.
    This step never integrates the base branch.
    In a ship flow, the catchup guard (`steps/catchup.md` → **As a guard**) has already integrated it before this step, unless the project sets `catchup: off`.
-4. **The base the PR targets.**
-   `f10 pr base --origin` prints it: the branch `f10 start --after` recorded, else the default branch.
-   `f10 pr create` opens the PR against that same base.
-   So a recorded base stacks the PR on the base task's branch, and the base task's `f10 finish` later retargets the PR to the default branch.
-   A non-zero exit means the base is not on origin yet.
-   Stop and report it (`conventions/failure.md`), naming the branch, with `next: push the base task's branch`.
+4. **The base the PR targets** is the branch `f10 start --after` recorded, else the default branch.
+   A recorded base stacks the PR on the base task's branch, and the base task's `f10 finish` later retargets the PR to the default branch.
+   A base not on origin yet stops the step, naming the branch, with `next: push the base task's branch`.
    There is one exception.
    A `found: f10-after-branch gone` line under the branch means the base task finished and its branch was deleted, so its code is already in the default branch.
    In that case, run `git config --unset` on both `f10-after` and `f10-after-branch`, and open against the default branch the command printed.
-   **Driven**, a base not on origin is a wait, not a failure, because the base's own flow pushes it or its finish retargets this PR.
-   Run `f10-state.sh set ship blocked pr; f10-state.sh wait <base-id>; f10-state.sh note "waiting on <base-id>: its branch is not on origin yet" "rerun ship once <base-id> is pushed or finished; the daemon does it by itself"`, then report.
+   **Driven**, the base's own flow pushes it or its finish retargets this PR, so the step waits instead of failing.
    `<base-id>` is the branch's `f10-after` config, the base task's id.
 5. **Draft the title and body.**
    Opening and refreshing draft them the same way.
-   - Write the draft to a temp file outside the repo.
-   - In stealth mode, the branch name, the commits and the PR text carry no f10 traces.
-   - The first mention of every task id in the PR text is a link carrying its title, the PR's own task included (`conventions/context.md` → Task references).
-     `f10 task ref <id>... --md` gives a link to write into a sentence, and `f10 pr create` and `f10 pr edit` link any first mention still bare.
+   - The first mention of every task id in the PR text is a link carrying its title, the PR's own task included.
      A skill adapter sends the body itself, so run `f10 refs link <file>` on the draft before passing it to the skill.
    - **The title carries the task id**, in the `tracker.title` form, else as `<id>: <title>`.
      With the plain commands, draft the task's title alone, because `f10 pr create` and `f10 pr edit` write the id onto any title that does not carry it.
@@ -53,7 +40,7 @@ Any commit this step makes follows `conventions/context.md` → Commits, with `-
      Draft a bundle's title from the lead's, and its body links every member with its title.
      The riders go after the lead id, up to two and then a count (`ABC-1 (+ABC-2, ABC-3, 2 more): <lead title>`).
      With the plain commands, leave them out of the draft, because `f10 pr create` and `f10 pr edit` add them.
-     A skill adapter opens and refreshes the PR itself, so its draft carries them in that shape.
+     A skill adapter's draft carries them in that shape.
    - On a host that closes issues on merge, the body carries one line per member, each on a line of its own.
      The lead and each rider the PR delivers get `Closes #12`.
      A rider the PR delivers only in part gets `Part of #12`, judged against that rider's criteria in the plan's `## Riders` section, or in the rider's own plan when it has one.
@@ -73,38 +60,29 @@ Any commit this step makes follows `conventions/context.md` → Commits, with `-
      It sits after the description of the change and before `## Catchup` and the closing keyword lines.
      With a `handoff off` dial on this entry, the handoff does not run and the section is left out.
    - The `## Catchup` section lists the choices a catchup made on this branch, one line per file: `<path>: kept <side>, <why>`.
-     Render it from the change's lore decision entries whose body opens with `catchup:` (`f10 lore show <id> --json`, `docs/lore.md`).
+     Render it from the change's lore decision entries whose body opens with `catchup:` (`docs/lore.md`).
      With no such entry, leave the section out.
      On a refresh, the old body's section is copied instead (point 7).
 6. **Open it** through the PR adapter.
-   A skill adapter opens the PR itself.
-   With the plain commands, commit first.
-   Then run the **handoff** step and put its body into the draft.
-   Then run `git push -u origin <branch>`, and last run `f10 pr create --title … --body-file <file>`.
    The handoff runs after the commit, so its file records the commit that ships.
    It runs before the push, so a failed handoff leaves nothing on origin.
-   With a skill adapter, run the handoff before calling the skill, and pass the section with the draft.
+   A skill adapter opens the PR itself, so run the handoff before calling the skill, and pass the section with the draft.
    The skill commits after that, so the file records the commit before it and is written again on every later `pr` entry.
    The body is still correct, because the handoff reads the uncommitted work too.
    A skill that takes no body text leaves the section out, and the report says so in one line.
    `--label` and `--assignee` follow `project.md`.
-   `f10 pr create` prints the new PR's url.
-   It refuses to open a PR when origin does not hold the branch at `HEAD`.
-   If a PR is already open, it prints that PR's url instead of opening a second one.
 7. **Refresh it.**
    A later `pr` entry in the flow refreshes the PR, so its description covers what review, resolve or judge changed since it opened.
-   - **Push first.**
-     Commit what the tree holds through the adapter, run the **handoff** step as point 6 does, then push, never forcing.
-     Someone else's PR (below) skips the handoff, because its body stays as it is.
-     The push comes first so the description never covers code the PR lacks.
+   - **Push first**, so the description never covers code the PR lacks.
+     Commit what the tree holds through the adapter and run the **handoff** step, as point 6 does.
    - **Someone else's PR** is one whose `mine:` line in `f10 pr view` says anything but `yes`, `unknown` included.
-     Stop after the push, and leave its title and body as they are.
+     It skips the handoff, stops after the push, and keeps its title and body as they are.
    - **Rewrite from scratch.**
      Draft the title and body as point 5 says, and never patch the old body ("also adds…").
-     Draft from the task, the plan and `f10 pr diff`, which shows the change against the PR's own base as just pushed.
+     `f10 pr diff` shows the change against the PR's own base as just pushed.
      `## Handoff` comes from the handoff just run, never from the old body.
      The title carries its task id, as point 5 says.
-     Links to other tasks come from `f10 task ref <id>... --fresh --md`, so the PR merges with their current titles and urls.
+     Fresh links let the PR merge with the other tasks' current titles and urls.
    - **Owned sections** are sections the overlay names as maintained elsewhere, such as a screenshots section a script regenerates.
      Copy each one verbatim from the old body into its place in the new one.
      An owned section the old body lacks stays out.
@@ -112,25 +90,19 @@ Any commit this step makes follows `conventions/context.md` → Commits, with `-
      Read the old body for owned sections only.
    - **Write it** through the PR adapter.
      A skill adapter refreshes the PR through that skill, and gets the new `## Handoff` section the way point 6 passes it.
-     A skill with no way to refresh fails the step (`conventions/failure.md` rule 4).
-     With the plain commands, run `f10 pr edit --title … --body-file <file>`, with the draft in a temp file outside the repo.
+     A skill with no way to refresh fails the step, rather than another tool standing in for it (`conventions/core.md`).
      The base, labels and assignee stay as they are.
 8. **The hidden state block** is a block in the PR body that `f10 trace state --step pr` writes (`docs/traces.md`).
-   When it runs depends on how the body was written:
-   - After opening a PR, run `f10 trace state --step pr` once the PR is open.
-   - On a refresh with the plain commands, run `f10 trace state --step pr --body-file <file>` on the draft, before point 7 writes it.
-     The block and its counts come over from the old body.
-   - On a refresh with a skill adapter, there is no draft to run it on.
-     The block is then an owned section, copied verbatim, and `f10 trace state --step pr` runs after the skill writes the body.
-
-   With `traces: off`, no block is written.
-   On a refresh, a block the old body already holds comes over as it is.
-   A non-zero exit from `f10 trace state` marks the run `partial` (`conventions/failure.md` rule 7), and is never a failed step.
+   The procedure says when it runs after opening and on a refresh with the plain commands, where the block and its counts come over from the old body.
+   On a refresh with a skill adapter, there is no draft to run it on.
+   The block is then an owned section, copied verbatim, and `f10 trace state --step pr` runs after the skill writes the body.
+   With `traces: off`, no block is written, and on a refresh a block the old body already holds comes over as it is.
+   A non-zero exit from `f10 trace state` marks the run `partial`, and is never a failed step.
 9. **Never merge** unless project.md explicitly says otherwise.
-10. **Report** per `conventions/report.md` with `f10 task report <id> --branch --pr <url>` (`--mr` on GitLab), adding `--handoff <path>` when the handoff ran.
+10. **Report** with `f10 task report <id> --branch --pr <url>` (`--mr` on GitLab), adding `--handoff <path>` when the handoff ran.
     Then one line says whether the PR was opened, refreshed, or only pushed to.
 
 **On failure:** the PR adapter errors, or the handoff fails.
 A failed handoff fails the step before the push, so no PR opens or refreshes without its section, and the commit the step made stays local (`partial`).
-Report whether the branch was pushed (`conventions/failure.md`).
+Report whether the branch was pushed.
 A refresh that fails after its push leaves the new commits on the PR under a stale description, and the report says so.

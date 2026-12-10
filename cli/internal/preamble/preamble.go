@@ -159,7 +159,8 @@ func Build(ctx context.Context, env Env) string {
 	}
 
 	if a.Help || a.DryRun {
-		b.WriteString("preamble: nothing loaded, because --help and --dry-run load only what their mode file says.\n")
+		b.WriteString("preamble: nothing loaded, because --help and --dry-run load only what " +
+			"conventions/core.md says.\n")
 
 		return b.String()
 	}
@@ -252,6 +253,10 @@ func Build(ctx context.Context, env Env) string {
 
 	sections = append(sections, project)
 
+	if proc := procedure(ctx, env, a, ids); proc != "" {
+		sections = append(sections, proc)
+	}
+
 	if status := planOpens(env, a, ids); status != "" {
 		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", "plan", status)
 	}
@@ -309,6 +314,38 @@ func editionGate(env Env, a Args, b *strings.Builder) (string, bool) {
 		running.CLI(), env.Skill, args)
 
 	return b.String(), true
+}
+
+// procedure is the skill's workbook procedure for this run, printed beside
+// the facts so the mechanics load with the skill and cost no turn of their
+// own. A workbook that cannot answer leaves it out, and the skill's
+// text names the command to run instead.
+func procedure(ctx context.Context, env Env, a Args, ids []string) string {
+	args := []string{"workbook", env.Skill}
+	if len(ids) > 0 {
+		args = append(args, "--task", cmpOr(a.Lead, ids[0]))
+	}
+
+	if a.Driven {
+		args = append(args, "--driven")
+	}
+
+	if env.Skill == "ship" {
+		if a.Flow != "" {
+			args = append(args, "--flow", a.Flow)
+		}
+
+		if a.Pace != "" {
+			args = append(args, "--pace", a.Pace)
+		}
+	}
+
+	out, code, err := env.Run(ctx, env.Cwd, env.Self, args...)
+	if err != nil || code != 0 {
+		return ""
+	}
+
+	return "=== " + edition.CLI() + " procedure (" + edition.CLI() + " " + strings.Join(args, " ") + ") ===\n" + out
 }
 
 // A Record is one delivered preamble: the words it handed the model, and the
