@@ -252,8 +252,33 @@ func (s driverSource) Read(ctx context.Context, r ref.Ref) (string, ledger.TaskR
 	}
 
 	doc = hostops.OneIDHeading(doc, r, s.t.Effective.TitleTemplate)
+	k := ledger.TaskRef{ID: r.ID, Title: driverTitleFor(s.t, r, doc)}
 
-	return doc, ledger.TaskRef{ID: r.ID, Title: driverTitleFor(s.t, r, doc)}, nil
+	// the task's own url goes under its heading, as a host read gives it, so
+	// a link to another task is never the only url a reader sees. A recorded
+	// url spares the driver a second call.
+	url := ledger.LookupRefs(ctx, s.t.RefProject(ctx), []string{r.ID})[r.ID].URL
+	if url == "" {
+		url, _ = s.URL(ctx, r)
+	}
+
+	if url != "" {
+		k.URL = url
+		doc = withURLLine(doc, url)
+	}
+
+	return doc, k, nil
+}
+
+// withURLLine puts url on its own line after the doc's `# ` heading. A doc
+// with no heading is left as it is.
+func withURLLine(doc, url string) string {
+	first, rest, _ := strings.Cut(doc, "\n")
+	if !strings.HasPrefix(first, "# ") {
+		return doc
+	}
+
+	return first + "\n\n" + url + "\n\n" + strings.TrimLeft(rest, "\n")
 }
 
 //nolint:lostfield // a lookup by id, not a conversion

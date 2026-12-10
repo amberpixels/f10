@@ -413,7 +413,7 @@ func TestFlowNextStartTakesTheRunsTask(t *testing.T) {
 		time.Second,
 		time.Now(),
 		func(r *state.Run, _ bool) (bool, error) {
-			return true, r.SetTask("FT-11", "")
+			return true, r.SetTask("FT-11", "", "")
 		},
 	)
 	if err != nil {

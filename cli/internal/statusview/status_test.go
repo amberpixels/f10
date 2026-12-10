@@ -203,7 +203,7 @@ func TestTaskRunsFromTheWriter(t *testing.T) {
 		{"ship local", []func(*state.Run){seed("ship", "local: GH-1")}, true},
 		{"plan then ship local", []func(*state.Run){
 			seed("plan", "GH-1"),
-			func(r *state.Run) { _ = r.SetTask("GH-1", "") },
+			func(r *state.Run) { _ = r.SetTask("GH-1", "", "") },
 			set("plan", "done"),
 			seed("ship", "local: GH-1"),
 		}, true},

@@ -19,6 +19,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/statusview"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -52,8 +53,7 @@ func Command() *cli.Command {
 				func(r *state.Run, a cli.Args) error {
 					return phased(r, func() error { return r.Set(a.Get(0), a.Get(1), a.Get(2)) })
 				}),
-			verb("task", "<id> [<url>]", "record the task this run is about",
-				func(r *state.Run, a cli.Args) error { return r.SetTask(a.Get(0), a.Get(1)) }),
+			taskVerb(verb("task", "<id> [<url>]", "record the task this run is about", nil)),
 			verb("note", "<reason> [<next>]", "why a run stopped, and what unblocks it",
 				func(r *state.Run, a cli.Args) error { return r.SetNote(a.Get(0), a.Get(1)) }),
 			verb(
@@ -168,6 +168,31 @@ func writeState(ctx context.Context, cmd *cli.Command, kind string, apply func(r
 	}
 
 	return nil
+}
+
+// taskVerb records the task with the url f10 recorded for its id, looked up
+// before the session's lock is taken. A claimed url that differs is dropped
+// and named, since a model may have picked it from a link to another task.
+func taskVerb(c *cli.Command) *cli.Command {
+	c.Action = func(ctx context.Context, cmd *cli.Command) error {
+		id, claimed := cmd.Args().Get(0), cmd.Args().Get(1)
+
+		known := ""
+		if cwd, err := os.Getwd(); err == nil && id != "" {
+			known = stack.KnownURL(ctx, cwd, id, "state")
+		}
+
+		err := writeState(ctx, cmd, "state_task", func(r *state.Run, _ cli.Args) error {
+			return r.SetTask(id, claimed, known)
+		})
+		if err == nil && known != "" && claimed != "" && claimed != known {
+			fmt.Fprintf(cmd.ErrWriter, "f10-state: %s is not %s's url; kept %s\n", claimed, id, known)
+		}
+
+		return err
+	}
+
+	return c
 }
 
 // Write applies one badge write as `f10 state <verb> <args>` would, recorded

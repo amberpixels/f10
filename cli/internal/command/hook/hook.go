@@ -25,6 +25,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/runplan"
+	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/statusview"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -167,17 +168,7 @@ func hookTaskID(ctx context.Context, cwd, url string) string {
 // hookTaskURL is the url f10 remembered for id when it created or read the
 // task, so the badge names it without a tracker call.
 func hookTaskURL(ctx context.Context, cwd, id string) string {
-	t, err := target.At(ctx, cwd, true, "hook")
-	if err != nil {
-		return ""
-	}
-
-	r, err := t.Reference(ctx, id)
-	if err != nil {
-		return ""
-	}
-
-	return ledger.LookupRefs(ctx, t.RefProject(ctx), []string{r.ID})[r.ID].URL
+	return stack.KnownURL(ctx, cwd, id, "hook")
 }
 
 // HookStatusText is what `f10 status [token]` prints for the session in the
