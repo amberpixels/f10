@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -19,6 +20,51 @@ import (
 // ReleaseRepoEnv names the repo whose releases the shim and PinnedBinary
 // download from, as the shim reads it.
 const ReleaseRepoEnv = "F10_RELEASE_REPO"
+
+// FirstManifestRelease is the first release that builds an edition from a
+// manifest and carries its own plugin source, so no pin may go below it.
+const FirstManifestRelease = "0.100.0"
+
+// IsRelease reports whether v is a release version, X.Y.Z.
+func IsRelease(v string) bool { return releaseRe.MatchString(v) }
+
+// OlderRelease reports whether release a comes before release b. A version
+// that is not a release orders as neither.
+func OlderRelease(a, b string) bool {
+	x, okA := releaseParts(a)
+	y, okB := releaseParts(b)
+
+	if !okA || !okB {
+		return false
+	}
+
+	for i := range x {
+		if x[i] != y[i] {
+			return x[i] < y[i]
+		}
+	}
+
+	return false
+}
+
+func releaseParts(v string) ([3]int, bool) {
+	var out [3]int
+
+	if !IsRelease(v) {
+		return out, false
+	}
+
+	for i, p := range strings.Split(v, ".") {
+		n, err := strconv.Atoi(p)
+		if err != nil {
+			return out, false
+		}
+
+		out[i] = n
+	}
+
+	return out, true
+}
 
 // ReleaseBase is the url a release's assets live under, as the shim builds it.
 func ReleaseBase(repo, version string) string {

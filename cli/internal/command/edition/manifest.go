@@ -45,8 +45,18 @@ func runManifest(
 		return err
 	}
 
-	src := cmd.String("source")
-	if src == "" && buildinfo.Version() != m.F10 {
+	// A release binary of another version hands the build over even with
+	// --source, since its own command reference would not match the pin. A
+	// development build cannot be ordered, so --source is its way to build.
+	src, own := cmd.String("source"), buildinfo.Version()
+	if own != m.F10 && (src == "" || edition.IsRelease(own)) {
+		if edition.OlderRelease(m.F10, edition.FirstManifestRelease) {
+			return ui.Refuse(ui.ExitUsage,
+				"move the manifest's `f10:` pin to "+edition.FirstManifestRelease+" or later",
+				"the manifest pins %s, and releases before %s cannot build from a manifest",
+				m.F10, edition.FirstManifestRelease)
+		}
+
 		return runPinned(ctx, m.F10)
 	}
 

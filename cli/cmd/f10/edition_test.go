@@ -436,6 +436,16 @@ func TestEditionBuildFromAManifestRefuses(t *testing.T) {
 			},
 		},
 		{
+			// the test binary is a development build, so it would hand the build to the pinned release
+			"a pin before manifest builds", "", "cannot build from a manifest",
+			func(_, m string) []string {
+				body, _ := os.ReadFile(m)
+				_ = os.WriteFile(m, regexp.MustCompile(`f10: \S+`).ReplaceAll(body, []byte("f10: 0.77.0")), 0o644)
+
+				return []string{"--manifest", m}
+			},
+		},
+		{
 			"a source at another release", "", "the manifest pins 0.0.1",
 			func(root, m string) []string {
 				body, _ := os.ReadFile(m)

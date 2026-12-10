@@ -111,3 +111,23 @@ func TestPinnedBinary(t *testing.T) {
 		}
 	})
 }
+
+func TestOlderRelease(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		a, b string
+		want bool
+	}{
+		{"0.77.0", "0.100.0", true},
+		{"0.100.0", "0.100.0", false},
+		{"1.0.0", "0.100.0", false},
+		{"devel abc", "0.100.0", false},
+	}
+
+	for _, c := range cases {
+		if got := OlderRelease(c.a, c.b); got != c.want {
+			t.Errorf("OlderRelease(%q, %q) = %v, want %v", c.a, c.b, got, c.want)
+		}
+	}
+}

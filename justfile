@@ -32,7 +32,7 @@ fmt: cli::fmt
     {{shell_files}} | xargs -r shfmt -w -i 2 -ci
 
 # lint shell + Go + proto + the web client - reports findings, changes nothing
-lint: cli::lint proto::lint web::lint edition-check
+lint: cli::lint proto::lint web::lint edition-check embed-check
     {{shell_files}} | xargs -r shellcheck
     {{shell_files}} | xargs -r shfmt -d -i 2 -ci
 
@@ -68,6 +68,24 @@ edition-check:
       echo 'edition: dist/f10 is stale; run `just build` and commit the result' >&2
       exit 1
     fi
+
+# compile the binary a release builds, which embeds the plugin source behind the editionsource tag; the copy
+# mirrors .github/workflows/release.yml and is removed after
+embed-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dest=cli/internal/edition/source
+    if [ -e "$dest" ]; then
+      echo "embed-check: $dest exists; remove it first" >&2
+      exit 1
+    fi
+    trap 'rm -rf "$dest"' EXIT
+    mkdir -p "$dest"
+    for dir in $(go -C cli run ./cmd/f10 edition source-dirs); do
+      cp -R "$dir" "$dest/"
+    done
+    go -C cli build -tags editionsource -o /dev/null ./cmd/f10
+    go -C cli vet -tags editionsource ./internal/edition/
 
 # compare dist/f10 with what the installed release loads, file by file, and exit 1 when the build dropped a file or a skill is over its size cap
 skills-check:
