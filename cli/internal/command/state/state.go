@@ -138,38 +138,8 @@ func phased(r *state.Run, apply func() error) error {
 const stateLockWait = 5 * time.Second
 
 func writeState(ctx context.Context, cmd *cli.Command, kind string, apply func(r *state.Run, a cli.Args) error) error {
-	// a typo fails even without a session, or step prose would hide it
-	// until the first real run
-	var (
-		r        *state.Run
-		applyErr error
-		now      = time.Now()
-	)
-
-	change := func(got *state.Run, _ bool) (bool, error) {
-		r, applyErr = got, apply(got, cmd.Args())
-
-		return applyErr == nil && got.Session != "", nil
-	}
-
-	// a hook writing the same session holds the lock for an instant
-	var err error
-	if session := state.Session(); session == "" {
-		_, err = change(state.Fresh(""), false)
-	} else {
-		err = state.Update(ctx, state.Dir(ctx), session, stateLockWait, now, change)
-	}
-
-	if ue, ok := errors.AsType[*state.UsageError](applyErr); ok {
-		return ui.Refuse(
-			ui.ExitUsage,
-			"the usage is in the header of the plugin's bin/f10-state.sh",
-			"state: %s",
-			ue.Error(),
-		)
-	}
-
-	if err := cmp.Or(applyErr, err); err != nil {
+	r, err := write(ctx, kind, cmd.Args().Slice(), func(got *state.Run) error { return apply(got, cmd.Args()) })
+	if err != nil {
 		return err
 	}
 
@@ -184,8 +154,6 @@ func writeState(ctx context.Context, cmd *cli.Command, kind string, apply func(r
 		return nil
 	}
 
-	recordClaim(ctx, r, kind, cmd.Args().Slice(), now)
-
 	// the Stop hook raises the ask once the turn ends, so the notification
 	// never shows before this banner is on screen
 	if kind == "state_ask" {
@@ -199,7 +167,59 @@ func writeState(ctx context.Context, cmd *cli.Command, kind string, apply func(r
 		}
 	}
 
-	if nudges(kind, cmd.Args().Slice()) {
+	return nil
+}
+
+// Write applies one badge write as `f10 state <verb> <args>` would, recorded
+// in the ledger under state_<verb>, for a command that moves the badge itself
+// (flow next). With no session it checks the call and writes nothing.
+func Write(ctx context.Context, verb string, args []string, apply func(r *state.Run) error) (*state.Run, error) {
+	return write(ctx, "state_"+verb, args, apply)
+}
+
+func write(ctx context.Context, kind string, args []string, apply func(r *state.Run) error) (*state.Run, error) {
+	// a typo fails even without a session, or step prose would hide it
+	// until the first real run
+	var (
+		r        *state.Run
+		applyErr error
+		now      = time.Now()
+	)
+
+	change := func(got *state.Run, _ bool) (bool, error) {
+		r, applyErr = got, apply(got)
+
+		return applyErr == nil && got.Session != "", nil
+	}
+
+	// a hook writing the same session holds the lock for an instant
+	var err error
+	if session := state.Session(); session == "" {
+		_, err = change(state.Fresh(""), false)
+	} else {
+		err = state.Update(ctx, state.Dir(ctx), session, stateLockWait, now, change)
+	}
+
+	if ue, ok := errors.AsType[*state.UsageError](applyErr); ok {
+		return nil, ui.Refuse(
+			ui.ExitUsage,
+			"the usage is in the header of the plugin's bin/f10-state.sh",
+			"state: %s",
+			ue.Error(),
+		)
+	}
+
+	if err := cmp.Or(applyErr, err); err != nil {
+		return nil, err
+	}
+
+	if r.Session == "" {
+		return r, nil
+	}
+
+	recordClaim(ctx, r, kind, args, now)
+
+	if nudges(kind, args) {
 		if cwd, err := os.Getwd(); err == nil {
 			if root := layout.Locate(ctx, cwd).StorageRoot.Path(); root != "" {
 				_ = daemon.Nudge(ctx, daemon.RunDir(), root, cwd, kind, true)
@@ -207,7 +227,7 @@ func writeState(ctx context.Context, cmd *cli.Command, kind string, apply func(r
 		}
 	}
 
-	return nil
+	return r, nil
 }
 
 // nudges reports a write the daemon acts on before the turn ends: a run

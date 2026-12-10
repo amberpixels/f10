@@ -1,0 +1,335 @@
+
+=== steps/judge.md ===
+
+# Step · judge - a verdict on an idea, task, plan or PR
+
+Role: a **senior architect, thinking as the CTO**, with the burden of proof on the idea.
+Input: a raw idea, a task, a saved plan, or a diff.
+Output: a verdict in chat with the argument under it, and the **verdict file** (point 8). A change judge in a ship run also builds a yellow verdict's changes, and after `pr` pushes them and leaves a status and a comment on the PR.
+Context: `project.md → Guardrails` and the project's CLAUDE.md, for every subject. For a change judge, also the loader's `verify:` line. After `pr`, the change judge also reads `project.md → Hosting & PR` and the frontmatter's `traces`.
+
+**The judge writes only its verdict file.**
+The one exception is a change judge in a ship run (a `judge` entry after `implement`), under the ship skill's authorization.
+Its route writes code and commits, and after `pr` it also pushes and leaves traces on the PR.
+A standalone `/f10:judge` never writes any of those, even when its subject is a PR.
+
+Name a bug only where it changes the verdict.
+**Proceed** is a full outcome.
+However, never agree because agreeing is cheaper.
+
+1. **Gather the subject.**
+   How you read it depends on what you were given:
+   - Free text: take it as written.
+   - A task id: `f10 task read <id>`, plus `f10 plan read <id>` if the task has a plan.
+   - A PR number, a PR url or the current branch: `f10 pr diff [<PR>]` and `f10 pr view --comments [<PR>]`.
+     A branch with no PR is read against its base.
+     Also read the task that the view's `task:` line names, and its plan.
+   - A sha, a range or "the last N commits": `git show <sha>` or `git diff <range>`, plus the task and plan that the commit messages or the branch point to.
+     Count the commits with `git log --oneline`, because `HEAD~N` skips the commits that came in through merged branches.
+   - No argument: the subject this conversation is about.
+     Say in one line which subject you took before you judge it.
+
+   When the subject includes a plan, read its `## Consequences` as costs the plan **claims** are acceptable.
+   You decide whether each one is, in point 5, because writing a cost down never clears it.
+   A harm in an area that `project.md → Guardrails` or the project's CLAUDE.md marks as high-risk is a defect, whether the plan names it or not.
+   The project names such areas in its own words: data correctness, a value other code reads, money or security, for example.
+   A yellow verdict may fold in a change that removes the harm.
+   A change that only names, rewords or documents the harm does not count, because the same harm would ship.
+   So with no change that removes it, the verdict is at best **rethink**.
+   A cost you judge harmless, such as a slower build, is not such a harm.
+   A cost the section leaves out is a defect where it changes the verdict.
+   So is `## Consequences - none` on a design with an evident cost.
+   A plan saved before the section existed has none, so read its costs from its stages and never count the missing section against it.
+   A `Size: small` plan has one stage and `- none` sections by design, so those are its shape, not omissions.
+   If a small plan hides a real decision, it is sized wrong.
+   Resizing it to normal is then a change the verdict names, whatever its color.
+2. **Restate the problem, then find it in the code**, with a few targeted `Read` and `Grep` calls sent in one message.
+   If the stated problem and the real one differ, build the judgment on the real one.
+   On a plan or a change, send `f10 history --task <id> <path>...` in the same message, over the files the plan's stages name or the ones `f10 pr diff --name-only` lists.
+   It prints what the tasks that touched those files went through.
+   That covers review rounds, recurring findings and regressions, plus the lessons and decisions anchored there.
+   An idea or a bare task names no files yet, so it runs none.
+3. **Symptom or cause.**
+   If the subject treats a symptom, name where the cause lives and what fixing it takes.
+   A bug's plan names its root cause under `## Reproduction`.
+   A fix that lands away from that cause treats a symptom.
+
+   **Premise.** Check in the code each claim the subject rests on, the way point 2 finds the problem.
+   Such claims read like "X is slow", "Y is unused" or "a job already handles Z".
+   A claim the code contradicts is a defect.
+   A performance or cost claim with no measurement caps the verdict at **rethink** when the plan acts on it before measuring.
+   The smallest thing that changes such a verdict is the measurement.
+   A plan whose first stage measures, and whose later stages depend on the result, is not capped, because it no longer acts on the claim.
+4. **What already exists**: look in the codebase, in the dependencies and in the open tracker tasks.
+5. **The longer-lived shape**: if there is a design you would build instead, name that one design, grounded in what you read.
+   Weigh its cost now against the cost of reaching it later.
+   A quick hack counts as a hack only if a better shape is reachable now.
+   Weigh the history from point 2 under the same rules, as evidence about these files rather than a rule of its own:
+   - Two or more regressions in the window, on these files or shipped by the tasks that touched them, make a regression hotspot.
+     A hotspot is a cost the subject must address, or the verdict names it.
+   - A subject that takes an option a decision rejected, with no reason given, is at best **proceed with changes**.
+   - A plan's `## History` section says what the plan did with each fact, so judge the reasons it gives, not only whether the section exists.
+
+   Weigh the subject against `project.md → Guardrails` and the risk areas the project's CLAUDE.md marks.
+   A subject that crosses one, with no reason you accept, is at best **rethink**.
+6. **For code: keep, reshape or discard**, and say which parts.
+7. **Verdict.** Choose one of four, each with its color:
+   - **proceed** (green) - the problem is real and the shape is right.
+     Build it as it stands.
+   - **proceed with changes** (yellow) - the shape is right, and the named changes fold in.
+   - **rethink** (orange) - the problem is real, but this shape is wrong.
+     For existing code, this is the refactor verdict.
+   - **stop** (red) - do not build it, because it is not real, it is already solved, or it is not worth the cost.
+
+   Open the reply with the verdict's **banner**, a block tagged `diff`.
+   Line two of the banner is the reason, under 80 characters.
+   Use no emoji.
+   `(!)` marks yellow and `(?)` marks orange:
+
+   ```diff
+   + ▌ PROCEED
+   + ▌ <the reason, one line>
+   ```
+   ```diff
+   + ▌ PROCEED WITH CHANGES (!)
+   + ▌ <the reason, one line - what folds in>
+   ```
+   ```diff
+   - ▌ RETHINK (?)
+   - ▌ <the reason, one line - where the real problem lives>
+   ```
+   ```diff
+   - ▌ STOP
+   - ▌ <the reason, one line - what already solves it, or what it costs>
+   ```
+
+   Under the banner, write only what is wrong.
+   Points 2 to 6 are the investigation, not the reply.
+   What holds gets one sentence at most.
+   Never recap the problem, list what to keep, or show the evidence that it checks out.
+   - **Green**: one or two sentences on why it holds.
+   - **Yellow**: one sentence on what holds, then a numbered list with one item per change.
+     Each item gives the defect in bold (what is wrong and where, with `file:line` when there is one), then the fix in one or two lines.
+   - **Orange** and **red**: a short paragraph or two on what is wrong with the shape, or why not to build it, and where the real problem lives.
+
+   Close with the smallest thing that would change the verdict, in one line.
+   In later replies, show the banner again only when the verdict changes.
+8. **Write the verdict file** on every run, whatever the verdict.
+   Its path is `<storage root>/verdicts/<key>/<n>.md`, with the root copied verbatim from the load's `storage root:` line.
+   `<key>` is the task id when the subject resolves to one (point 1), else a short kebab slug of the subject.
+   `<n>` is the next integer in that directory.
+   The main agent writes the file, on a `--blind` run too.
+   A spawned blind judge skips this point.
+
+   The file opens with a header of `key: value` lines, one per line and in this order, because a hook parses it:
+
+   ```
+   task: FT-76
+   subject: plan FT-76
+   verdict: proceed with changes
+   reason: <the banner's line two, verbatim>
+   run: ship before pr
+   blind: yes
+   decision: folded
+   ```
+
+   - `task:` the task id, empty for an idea.
+   - `subject:` the kind of subject and its reference: `idea <one line>`, `task <id>`, `plan <id>`, `pr <number or url>`, `branch <name>`, `range <a>..<b>` or `commit <sha>`.
+   - `verdict:` exactly one of `proceed`, `proceed with changes`, `rethink` or `stop`, in lowercase.
+     Anything else is recorded as a parse error.
+   - `run:` `standalone`, `before plan`, `ship before pr` or `ship after pr`.
+   - `blind:` `yes` on a `--blind` run, omitted otherwise.
+   - `decision:` what a ship run did with the verdict, in the words the routes below give, because `f10 status` shows it beside the verdict.
+     A standalone run omits it.
+     The words are:
+     - `continue`
+     - `folded`, which means folded into the plan for `implement` to build
+     - `built`, which means a change judge built the changes
+     - `refactor as agreed`
+     - `asked`
+     - `block`
+     - `stop`
+     - `overridden`, which the stale step writes
+
+   Two sections follow the header.
+   `## Changes`, on a yellow verdict, has one line per change, numbered as in the reply.
+   Each line opens with `<n>. ` at its start, because `f10 status` counts those lines as the changes a `built` decision built.
+   In a ship run it lists only the changes the run takes, so a change the user declined at the gaps question is left out.
+   `## Argument` holds the reply under the banner, and nothing parses it.
+   It cites the history from point 2, by the ids its lines printed, only when the history changed the verdict.
+
+   Write the file once the verdict is final for this run.
+   A standalone run writes it after the reply, and a ship run writes it once the route is chosen.
+   If the verdict changes later in the same discussion, rewrite the same file.
+   The file stays under the storage root.
+   Never name it or its path in a commit, a PR comment, a status or tracker text.
+
+   With a task id, add a lore entry beside the file: `f10 lore add verdict --change <change> --outcome <verdict> --gate judge --commit <HEAD's sha> --judged <task|plan|change> -m <reason>`.
+   `<change>` is what `f10 lore change <task>` prints, so a verdict on a follow-up PR never grades the first one.
+   `--judged` is `task` when the subject is `task <id>`, `plan` when it is `plan <id>`, and `change` otherwise.
+   An idea writes no lore entry.
+   A failing `lore add` is one line in the report, never a failed step.
+
+**Blind** (`--blind`) is for judging work this session produced, because a judge in the context that wrote the work grades its own reasoning.
+Ship's plan judge always runs this way (**In a ship flow**, below).
+Gather the subject as point 1 says.
+Then spawn **one fresh `general-purpose` agent**.
+Never use `fork`, because a fork inherits the whole conversation.
+Give the agent the subject verbatim and the checkout root.
+Its instruction is to Read the brief `${CLAUDE_PLUGIN_ROOT}/subagents/judge.md` whole and follow it.
+The brief carries the conventions and this step, and has the agent follow this step except point 8.
+The agent writes no file, routes nothing and spawns no judge of its own.
+It returns the verdict with its argument.
+The Agent tool call carries the `model` and `effort` that the load's `judge` profile line names (`conventions/context.md` → Agent profiles).
+Relay the agent's verdict unchanged.
+You may dispute it in one line.
+The agent writes nothing, so you write the verdict file, with `blind: yes` and your dispute, if any, under `## Argument`.
+
+**Discussion** follows a yellow or orange verdict.
+Open with the shape you would build and the objection you expect to it.
+Keep "don't change it" a live option, with its own cost.
+Offer at least one shape the author did not.
+Close each turn with what is now settled and the one question still open.
+
+**Before planning**: the stale step runs this step on a task older than the frontmatter's `stale_after`, with the subject `task <id>`.
+The question is whether the task, as written, is still worth doing against today's code.
+It may be already solved or overtaken by another task, or its premise may be gone.
+Only **proceed** lets the run go on.
+Every other verdict stops the run blocked, and the stale step routes it, because there is no plan yet to fold changes into.
+The verdict file says `run: before plan`, and `decision: continue` or `decision: block`.
+
+**In a ship flow**, the verdict routes the run, and no verdict is a failure.
+A `judge` entry is one of two judges, depending on its position in the flow:
+
+- Before `implement`, it is the **plan judge**.
+  Its subject is `plan <id>`, and it routes as **Before `pr`** says below.
+  It runs blind (**Blind**, above) at every plan size, because the session that wrote the plan holds its justifications.
+  A small plan can hide the same costs as a large one.
+  The main agent writes the verdict file with `blind: yes`, then folds or asks as the routes say.
+  A yellow verdict's changes fold into the plan file in place, and no code is written.
+- After `implement`, it is the **change judge**.
+  It runs inline, because it builds a yellow verdict's changes itself.
+  Its route depends on whether a `pr` entry ran earlier in the same run, never on whether the branch happens to have a PR.
+
+When the tree is clean, the change judge judges the branch after the catchup guard (`steps/catchup.md` → **As a guard**), so its verdict is on code that merges with the base.
+The tree is always clean right after a `pr` entry.
+With uncommitted work in the tree, the guard is skipped, and the verdict is on the old base.
+
+**Before `pr`** (`plan → judge → implement`, `implement → judge → pr`):
+
+- **proceed** - continue (`decision: continue`).
+  The verdict is one line in the report.
+- **stop** - end **blocked** (`decision: block`).
+  Run `f10-state.sh set ship blocked judge` and, in the same call, `f10-state.sh note "stop: <the reason, one line>" "<the smallest thing that would change the verdict>"`.
+  Then print the verdict as the report, naming any durable work, such as commits or an open PR.
+- **rethink** or **proceed with changes** - discuss it (**Discussion**, above).
+  Then turn each change or objection into a gap, all in one `AskUserQuestion` (`conventions/gaps.md`), with the judge's answer first and **block the run** as a real option.
+  On **continue**, the ship skill folds the answers into the plan file (stages, Consequences and Gaps).
+  Then the two judges differ:
+  - The plan judge runs the next step, and `implement` builds the revised plan (`decision: folded`).
+  - The change judge builds the changes first, through **Building the changes** below, and then runs the next step (`decision: built`).
+    An agreed rethink's refactor is built the same way (`decision: refactor as agreed`).
+  On **block**, end as **stop** does, with this verdict in the note (`decision: block`).
+
+**Driven** before `pr` (`modes/driven.md`):
+
+- **proceed** continues.
+- **proceed with changes** continues without asking.
+  The ship skill folds the changes in, the change judge builds them (**Building the changes**), and the report gives the verdict and the changes one line each.
+  `decision:` is `folded` for the plan judge and `built` for the change judge.
+- **rethink** becomes one ask: the objections numbered, the judge's answer first, and **block the run** among the options.
+  The file says `decision: asked`, and then `f10-state.sh set ship blocked judge` ends the run.
+  The answer rewrites the `decision:` line, and a change judge told to go on builds the agreed refactor before the next step.
+- **stop** ends blocked.
+
+**Building the changes** is how a change judge turns a yellow verdict, or an agreed rethink's refactor, into code.
+It works the same before or after `pr`:
+
+1. The ship skill folds the changes into the plan file, as for the plan judge.
+   A planless flow has no plan file, so the changes fold into its inline plan, and no plan file is created for them.
+2. Make the changes in the project's house style, following its CLAUDE.md rules and the `project.md` guardrails.
+3. Run the load's `verify:` line (`conventions/context.md` → Verify).
+   Red verify fails the step (`conventions/failure.md`).
+   The badge is `partial` on `judge` when the run left anything durable, else `failed`.
+   The changes stay uncommitted, and nothing is posted.
+4. Commit only when the tree was clean before point 2.
+   The tree is clean then because an earlier entry (`commit`, `push`, `pr`) already committed implement's work.
+   Commit as `conventions/context.md` → Commits says, with `--step judge`.
+   With `traces: on`, the commit body names each change in plain words for a reader of the PR.
+   When the tree held implement's uncommitted work, leave the changes in the tree, because a commit would sweep that work into a judge commit.
+   The next committing entry then carries both, and a flow with none leaves them uncommitted, as implement would.
+
+Before `pr` the route ends there: it pushes nothing, sets no status and posts no comment.
+
+**After `pr`** (`implement → pr → review:local → judge → pr`): the code is on an open PR, so every verdict ends on the PR.
+Each route leaves a **trace** there, which **The trace** below describes: a status, a comment and the state block.
+First read the PR with `f10 pr view`.
+The step fails (`conventions/failure.md`, badge `partial` on `judge`) if it prints `no open PR`, because the PR was closed or merged since `pr` ran, or `no PR read`.
+
+- **Green, proceed** - leave the trace and continue (`decision: continue`).
+  The verdict is one line in the report.
+- **Yellow, proceed with changes** - the named changes are the work:
+  1. Build them (**Building the changes**, above).
+     The tree is always clean after `pr`, so the changes are committed.
+  2. Push to the PR's branch, never forcing.
+  3. Leave the trace on the pushed commit and continue (`decision: built`).
+
+  There is no second review round.
+- **Orange, rethink** - discuss it (**Discussion**, above).
+  Once the shape is settled, ask one `AskUserQuestion` with two options, **refactor as agreed** and **stop**.
+  List **refactor as agreed** first when the judge believes the agreed refactor is reachable.
+  **Refactor as agreed** runs the yellow route with the agreed refactor as its changes, and its comment names the reconsidered design (`decision: refactor as agreed`).
+  **Stop** runs the red route.
+  If the discussion clears the design, the judge changes its verdict to green and shows a new banner.
+- **Red, stop** - leave the "do not merge" trace, then end as **stop** does before `pr` (`decision: stop`).
+  The PR stays open.
+  Never close it, convert it to a draft or label it.
+  The report names the PR as durable work.
+
+**Driven** after `pr`:
+
+- **Green** and **yellow** continue without asking.
+- **Orange** becomes one ask: the objections numbered, **refactor as agreed** first, and **stop** among the options.
+  The file says `decision: asked`, and then `f10-state.sh set ship blocked judge` ends the run.
+  The answer resumes the run at `judge`.
+  **Refactor as agreed** runs the yellow route, and **stop** runs the red route.
+
+**The trace** is what the judge leaves on the PR after `pr`.
+It is left when the frontmatter says `traces: on` and the branch has an open PR or MR.
+With `traces: off`, every route still runs, but the judge sets no status, posts no comment and writes no state block.
+
+- **Status**: a commit status named `judge` on the PR's head, set after this step's push: `f10 pr status --name judge --state <success|failure> -m '<text>'`.
+  After a yellow push, add `--sha <the pushed commit>`.
+  The command cuts the text to 140 characters.
+  The state and the text depend on the verdict:
+  - green: `success`, with the reason.
+  - yellow: `success`, with `proceed with changes: <n> changes`.
+  - red: `failure`, with `do not merge: <the reason>`, cut to fit.
+
+  A driven orange ask sets `failure` with `rethink: waiting on a decision` before the run ends blocked.
+  The status for the color the verdict settles on replaces it.
+- **Comment**: post it with `f10 pr comment`, the text on stdin.
+  Never post one while an orange ask waits.
+  - green: one line, the verdict and its reason.
+  - yellow: the verdict and its reason, a line per change, and the commit's short sha.
+  - red: "Do not merge", the reason, and the smallest thing that would change the verdict.
+- **State block** (`docs/traces.md`): run `f10 trace state --step judge` after the status.
+  A driven orange ask passes `--asks 1` along with its `failure` status.
+  When the judge resumes on the answer, it passes `--asks 0` before it sets the settled color's status.
+  A non-zero exit makes the step `partial`, never a failed step.
+
+The status and the comment both read as the user's own (`conventions/context.md`).
+A failed post makes the step `partial` (`conventions/failure.md` rule 7).
+A retry is safe, because `f10 pr comment` and `f10 pr status` never post the same thing twice.
+The report adds a `commit` row when a yellow verdict pushed.
+It adds a `status` row (the sha and its state) and a `comment` row (its url) when they were posted.
+
+**On failure:** the step fails on an unknown task id or a PR it cannot read (`conventions/failure.md`).
+A verdict file that cannot be written is a failure too.
+The verdict stays in chat, and the report carries the file's content and its path.
+After `pr`, the step also fails when the PR was closed or merged since `pr` ran, on red verify, on a failed post (above), and on a rejected push.
+A rejected push stops the step with the commit left local, badge `partial` on `judge`, and nothing posted.
+Never force-push to clear it.
+A **stop** verdict is a success, not a failure.
+
+Overlay: a `--- overlay: judge.md ---` section, printed apart from this text, extends this step and wins where the two differ.

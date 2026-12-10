@@ -77,6 +77,7 @@ func init() {
 		StateDone,
 		StateFinal,
 		StatePipeline,
+		StateUnit,
 	)
 	register[*TurnUsedPayload](kinds, TurnUsed)
 	register[*AskRaisedPayload](kinds, AskRaised)

@@ -554,6 +554,7 @@ f10 lore validate [<change>] - lint every entry of the change, or of every chang
 workbook:
 f10 agents [<step>...] [--kind --agent --pace --json] - print the agent profile each step runs on, and where each segment came from
 f10 flow [<name>] [--pace --json] - list the flows project.md declares and what selects each, with their entries under the run's pace
+f10 flow next [--start --pace --task --kind --resume-at --entry --driven --again --show --root] - print the next unit of ship's flow: its step, overlay and procedure; move the badge to it
 f10 workbook [<skill> | <step> | step:<name>] [--task --kind --driven --flow --pace --json] - the commands a skill or step runs, in order, filled in for this repo; no name lists the names
 f10 preamble <skill> [-- <args>...] - print what a skill's facts line injects before its first turn: forward check, task and project load
 workshop:
@@ -934,7 +935,7 @@ Keep PII out of anything logged: ids, not names or emails.
 
 **On failure:** `f10 task create` fails with anything but exit 3, or the create adapter errors or is missing (`conventions/failure.md`).
 
-Overlay: a `--- overlay: capture.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: capture.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/capture-adapter.md ===
 
@@ -958,7 +959,7 @@ The task goes through the create adapter `project.md → Tracker` declares: a sk
 - **A split** links each subtask through the tracker's native parent link, or the **parent** adapter the project declares.
   A tracker with no parent link gets a checklist in the parent's body, one item per subtask title, edited in once the subtasks exist.
 
-Overlay: a `--- overlay: capture-adapter.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: capture-adapter.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/fetch.md ===
 
@@ -981,7 +982,7 @@ Context: `project.md → Tracker` (the **fetch adapter**).
 
 **On failure:** the tracker does not know the id, or does not answer (`conventions/failure.md`).
 
-Overlay: a `--- overlay: fetch.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: fetch.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/investigate.md ===
 
@@ -1038,7 +1039,7 @@ When the frontmatter declares `stale_after`, run the **stale** step first.
    - the task's factual claims, each marked held, failed, unchecked or unmeasured
    - the obstacles, the decisions taken, and the gaps with their defaults
 
-Overlay: a `--- overlay: investigate.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: investigate.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/stale.md ===
 
@@ -1071,7 +1072,7 @@ Its fields let later runs find it as `judged`:
 
 The brief says the user overrode the check.
 
-Overlay: a `--- overlay: stale.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: stale.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/judge.md ===
 
@@ -1406,7 +1407,7 @@ A rejected push stops the step with the commit left local, badge `partial` on `j
 Never force-push to clear it.
 A **stop** verdict is a success, not a failure.
 
-Overlay: a `--- overlay: judge.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: judge.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/debug.md ===
 
@@ -1485,7 +1486,7 @@ With no cause or no commit, drop `--commit` and `--lines`.
 A failure here is one line in the brief, never a stop.
 A printed task becomes the plan header's `Regression of: <the line>`.
 
-Overlay: a `--- overlay: debug.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: debug.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/plan.md ===
 
@@ -1680,4 +1681,4 @@ Context: `project.md` guardrails and house style.
 
 **On failure:** when the file cannot be written for any reason other than read-only mode, put the full plan in the message, with the path it was meant for.
 
-Overlay: a `--- overlay: plan.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: plan.md ---` section, printed apart from this text, extends this step and wins where the two differ.

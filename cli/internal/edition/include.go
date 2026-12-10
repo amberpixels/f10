@@ -82,10 +82,11 @@ func (in *includer) include(at, name string) ([]byte, error) {
 // preamble reads the steps a skill carries from these lines.
 func LabelLine(name string) string { return "\n=== " + name + " ===\n\n" }
 
-// OverlayPointer closes an included step. The overlays print once, in the
-// facts block, so each step names the section that extends it.
+// OverlayPointer closes an included step. The overlays print apart from it,
+// in the facts block or beside a unit `flow next` prints, so each step names
+// the section that extends it.
 func OverlayPointer(step string) string {
-	return "\nOverlay: a `--- overlay: " + step + ".md ---` section in the project block above extends this step, " +
+	return "\nOverlay: a `--- overlay: " + step + ".md ---` section, printed apart from this text, extends this step " +
 		"and wins where the two differ.\n"
 }
 

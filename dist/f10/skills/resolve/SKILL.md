@@ -543,6 +543,7 @@ f10 lore validate [<change>] - lint every entry of the change, or of every chang
 workbook:
 f10 agents [<step>...] [--kind --agent --pace --json] - print the agent profile each step runs on, and where each segment came from
 f10 flow [<name>] [--pace --json] - list the flows project.md declares and what selects each, with their entries under the run's pace
+f10 flow next [--start --pace --task --kind --resume-at --entry --driven --again --show --root] - print the next unit of ship's flow: its step, overlay and procedure; move the badge to it
 f10 workbook [<skill> | <step> | step:<name>] [--task --kind --driven --flow --pace --json] - the commands a skill or step runs, in order, filled in for this repo; no name lists the names
 f10 preamble <skill> [-- <args>...] - print what a skill's facts line injects before its first turn: forward check, task and project load
 workshop:
@@ -1070,7 +1071,7 @@ With `traces: on`, the entry's trace on the PR is made the same way, by the entr
 
 **On failure:** the reviewer never returns, writes no file, or writes a malformed one (`conventions/failure.md`).
 
-Overlay: a `--- overlay: review.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: review.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/review-host.md ===
 
@@ -1125,7 +1126,7 @@ It takes the blind reviewer's place in rounds, resolve, lore and the state block
 **On failure:** no `code-review` skill in the session, or a run that ends without `ReportFindings`, fails the entry (`conventions/failure.md`).
 It never falls back to the blind reviewer, because the flow declared the host.
 
-Overlay: a `--- overlay: review-host.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: review-host.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/review-ci.md ===
 
@@ -1212,7 +1213,7 @@ The CI review is triggered or awaited first, so it runs while the local reviewer
 A stop in **Pick** or **Already written?** ends the CI review only: a manual trigger nobody can fire, a refused trigger, or a review already written.
 The header then keeps `reviewer: local`, the resolve covers the local blocks, and the report says the CI review was skipped and why.
 
-Overlay: a `--- overlay: review-ci.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: review-ci.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/resolve.md ===
 
@@ -1414,4 +1415,4 @@ Report and stop, keeping the verdicts written so far.
 A rejected push stops with the commits local.
 Never force-push to clear it (`conventions/failure.md`).
 
-Overlay: a `--- overlay: resolve.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: resolve.md ---` section, printed apart from this text, extends this step and wins where the two differ.

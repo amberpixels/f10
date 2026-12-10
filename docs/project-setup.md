@@ -293,6 +293,7 @@ flows:
 ```
 
 `f10 flow` lists them with what selects each.
+A flow name is lowercase, and `next` is reserved, because `f10 flow next` is the command `/f10:ship` runs the flow through.
 `f10 start` runs `default`; `--local` runs `local`, the run ending in commits with nothing leaving the machine; `--flow <name>` runs any other, and an unknown name fails with the list; `f10 start --plan` plans every task and implements none.
 `plan` leads a flow or is absent: it runs only for a task with no plan file, so a planned task never plans again, and `/f10:ship` runs the entries after it.
 A flow with no `plan` writes no plan file: free-text input also skips capture, fetch and investigate, and a task id is fetched and investigated but not planned.

@@ -518,6 +518,7 @@ f10 lore validate [<change>] - lint every entry of the change, or of every chang
 workbook:
 f10 agents [<step>...] [--kind --agent --pace --json] - print the agent profile each step runs on, and where each segment came from
 f10 flow [<name>] [--pace --json] - list the flows project.md declares and what selects each, with their entries under the run's pace
+f10 flow next [--start --pace --task --kind --resume-at --entry --driven --again --show --root] - print the next unit of ship's flow: its step, overlay and procedure; move the badge to it
 f10 workbook [<skill> | <step> | step:<name>] [--task --kind --driven --flow --pace --json] - the commands a skill or step runs, in order, filled in for this repo; no name lists the names
 f10 preamble <skill> [-- <args>...] - print what a skill's facts line injects before its first turn: forward check, task and project load
 workshop:
@@ -786,7 +787,7 @@ With `traces: on`, the entry's trace on the PR is made the same way, by the entr
 
 **On failure:** the reviewer never returns, writes no file, or writes a malformed one (`conventions/failure.md`).
 
-Overlay: a `--- overlay: review.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: review.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/review-local.md ===
 
@@ -866,4 +867,4 @@ A `full` review is the brief as written.
 7. **Write the file**, then its lore entries, as the review step's **Lore and the state block** says.
    Then return the summary.
 
-Overlay: a `--- overlay: review-local.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: review-local.md ---` section, printed apart from this text, extends this step and wins where the two differ.

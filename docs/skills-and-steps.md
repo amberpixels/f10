@@ -66,6 +66,22 @@ A step never names the skill that runs it, except where its behavior differs by 
   It defers to one by a `steps/X.md` mention followed by `point` or `points`, or after `as `.
   Other forms, such as `steps/X.md` → Section, go unchecked, and so do mentions inside the conventions and modes.
 
+## Ship runs one unit at a time
+
+Ship's `SKILL.md` carries the loop, the conventions and the modes.
+It also carries the steps that run before any flow entry: capture, fetch, investigate, stale and debug.
+Every step a flow entry runs is an entry file under `skills/ship/entries/`.
+`f10 flow next` prints one **unit** at a time: a header, the step's overlays, the entry file's text and the step's workbook procedure.
+A unit is one step, not one entry, because one entry's steps together can pass the host's inline output cap.
+`review:local` takes two units: review, then resolve.
+`pr` takes the catchup guard when it has something to bring in, then pr with its handoff.
+A red check on the open PR puts the ci step before the entry.
+
+The binary keeps the place in the run state, as `flow`, `pace` and `unit` keys beside the badge's pipeline and leaf.
+It moves the badge itself, and it reads the checks and runs `f10 pr catchup --guard` where an entry needs them.
+It never moves on from a ship stopped `failed`, `partial` or `blocked`, and a same-entry `set ship running` (a driven answer) keeps the place inside the entry.
+The text is still rendered at build time, from the same release as the skill, so a run never reads a stale or out-of-order copy.
+
 ## Mechanics live in the workbook
 
 A step's mechanics are also a procedure in `cli/internal/workbook`: the commands, with their flags and their order.

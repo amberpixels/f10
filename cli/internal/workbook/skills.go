@@ -163,9 +163,15 @@ func shipSkill(f Facts, a Args) []Action {
 		name = "default"
 	}
 
-	flowCmd := cli("flow").A(name)
+	start := cli("flow", "next").F("start", name).F("task", id(a))
 	if a.Pace != "" {
-		flowCmd = flowCmd.F("pace", a.Pace)
+		start = start.F("pace", a.Pace)
+	}
+
+	next := cli("flow", "next")
+
+	if a.Driven {
+		start, next = start.F("driven", ""), next.F("driven", "")
 	}
 
 	entries := "the entries it prints"
@@ -177,42 +183,20 @@ func shipSkill(f Facts, a Args) []Action {
 		{
 			Text: "Reuse a saved plan, never asking: " + f.root(
 				"plans/"+id(a)+".md",
-			) + ". Missing: run the plan skill's steps first.",
+			) + ". Missing: run the plan skill's steps up to investigate; the flow's first unit is the plan step.",
 			Run: []Line{line(cli("plan", "read").A(id(a)))},
 		},
 		{
-			Text:     "Resolve the flow under the run's pace and run its entries in its order (declared: " + entries + "). A skipped entry does not run; a trailing finish is the daemon's.",
-			Run:      []Line{line(flowCmd)},
-			Replaces: at(sShip, "Once the flow is chosen, run `f10 flow <name> [--pace <name>]`."),
+			Text: "Start the flow (declared: " + entries + "): it declares the badge's pipeline and prints the first unit, " +
+				"its step, overlay and procedure. A daemon's resume steering adds --resume-at <entry> [--entry <n>].",
+			Run:      []Line{line(start)},
+			Replaces: at(sShip, "- Start once the flow is chosen: `f10 flow next --start <flow> --task <id>`"),
 		},
 		{
-			Text: "Declare the pipeline once, every entry after plan, finish left out; quote an entry with a [label].",
-			Run:  []Line{line(state("pipeline", "<entry>..."))},
-			Replaces: at(
-				sShip,
-				"**Badge** (`conventions/report.md`): `f10-state.sh pipeline <entry>...` once the flow is selected",
-			),
-		},
-		{
-			Text: "Before each entry: its badge, the PR's checks once a pr entry ran (red runs the ci procedure first), " +
-				"and the procedure of the entry's step, the entry cut at its `:` and `[` (review:local runs step:review). " +
-				"A review entry then runs step:resolve.",
-			Run: []Line{
-				then(
-					badge("ship", "running", "<entry>"),
-					cli("pr", "checks").F("brief", ""),
-					cli("workbook").A(StepPrefix+"<step>"),
-				),
-				line(cli("workbook").A(StepPrefix + "resolve")),
-			},
-			Replaces: at(sShip, "4. **Read the checks at each boundary** once the branch has an open PR"),
-		},
-		{
-			Text: "The catchup guard before implement, each pr and a change judge on a clean tree: integrate only for merge, rebase or onto.",
-			Run:  []Line{line(cli("pr", "catchup").F("guard", "<implement|pr|judge>"))},
-			Replaces: at(sShip,
-				"`f10 pr catchup --guard implement` prints `method: skip`",
-				"the first and each refresh: `f10 pr catchup --guard pr` first"),
+			Text: "After each unit's work, ask for the next one until it prints `flow: done`. It moves the badge, reads the " +
+				"checks once a pr entry ran and runs the catchup guard's check, and refuses to move on from a stopped ship.",
+			Run:      []Line{line(next)},
+			Replaces: at(sShip, "Do the unit's work as its text says, then run `f10 flow next`"),
 		},
 		{
 			Text: "Lore after the last entry: each decision the hand-off noted, then lessons (read the standing ones first). A failure is one line in the report.",

@@ -84,6 +84,13 @@ type Run struct {
 	// Turn is a phaseless skill whose turn is in progress (catchup), which
 	// may write no phase: the ship it runs between is not its own
 	Turn string `json:"turn,omitempty"`
+	// Flow and Pace are the flow ship runs and its pace, as `flow next
+	// --start` resolved them, so later calls need neither named again
+	Flow string `json:"flow,omitempty"`
+	Pace string `json:"pace,omitempty"`
+	// Unit is the part of the current entry `flow next` printed last: ci,
+	// catchup, step or resolve. An empty one is the entry's first
+	Unit string `json:"unit,omitempty"`
 	// Edition is the edition the session runs under, so the watcher types
 	// that edition's skills into its agent. An empty one reads as f10,
 	// which the file leaves unwritten
@@ -338,6 +345,12 @@ func Load(path string) (*Run, error) {
 			r.Turn = value
 		case "edition":
 			r.Edition = value
+		case "flow":
+			r.Flow = value
+		case "pace":
+			r.Pace = value
+		case "unit":
+			r.Unit = value
 		case "done_at":
 			if n, err := strconv.ParseInt(value, 10, 64); err == nil && n > 0 {
 				r.DoneAt = time.Unix(n, 0)

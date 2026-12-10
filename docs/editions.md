@@ -118,11 +118,15 @@ The cap starts at 20,000 words (`edition.MaxSkillWords`).
 It is meant to come down towards about 5,000 tokens as the skills thin out, so lower it to just above the largest skill each time one shrinks.
 
 A skill over its cap fails the build, which names the skill, its count and its five largest sections.
-A skill already past the cap may carry an allowance (`skillAllowance` in `cli/internal/edition/size.go`), which names the task that thins it.
-ship has one today, because it carries every step its flows may run.
-Its allowance sits just above its size, so ship cannot grow.
-A change that adds text to anything ship inlines (a convention, a step its flows run, a command's usage) cuts as much elsewhere, or raises the allowance in the same diff.
-An allowance the skill no longer needs fails the build too, so it is removed once the skill fits under the cap.
+No skill has an allowance past the cap: ship fits because its flow steps live in entry files (below), not in its `SKILL.md`.
+
+A skill's **entry files** are `skills/<skill>/entries/*.md`.
+They are built like its `SKILL.md`, include fences and all, but never load with it.
+Only ship has them: one per unit of its flow, which `f10 flow next` prints one at a time ([skills and steps](skills-and-steps.md#ship-runs-one-unit-at-a-time)).
+The build checks them as it checks `SKILL.md` (closure, cut commands), and counts a step an entry file carries as carried by the skill.
+Each entry file is capped at 26,000 characters (`edition.MaxEntryChars`).
+That keeps a unit with its overlay and procedure under the host's 30,000-character inline output.
+A step that grows past the cap is split into two units.
 `f10 lab skills --print` prints the same count against the same cap on each skill's row ([evals](evals.md#built-skills-against-a-release)).
 
 ### What an edition keeps

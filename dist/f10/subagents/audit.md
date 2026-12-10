@@ -517,6 +517,7 @@ f10 lore validate [<change>] - lint every entry of the change, or of every chang
 workbook:
 f10 agents [<step>...] [--kind --agent --pace --json] - print the agent profile each step runs on, and where each segment came from
 f10 flow [<name>] [--pace --json] - list the flows project.md declares and what selects each, with their entries under the run's pace
+f10 flow next [--start --pace --task --kind --resume-at --entry --driven --again --show --root] - print the next unit of ship's flow: its step, overlay and procedure; move the badge to it
 f10 workbook [<skill> | <step> | step:<name>] [--task --kind --driven --flow --pace --json] - the commands a skill or step runs, in order, filled in for this repo; no name lists the names
 f10 preamble <skill> [-- <args>...] - print what a skill's facts line injects before its first turn: forward check, task and project load
 workshop:
@@ -721,4 +722,4 @@ The report's path stays off the tracker under stealth, so the task or the parent
 **On failure:** a window that names no commit, a reviewer whose run ends with no report at all, or a report that cannot be written (`conventions/failure.md`).
 A failed write puts the full report in the message, with the path it was meant for.
 
-Overlay: a `--- overlay: audit.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: audit.md ---` section, printed apart from this text, extends this step and wins where the two differ.
