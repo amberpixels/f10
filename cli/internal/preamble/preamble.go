@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
-	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/taskid"
@@ -347,38 +346,11 @@ func bundlePlans(env Env, a Args, ids []string) string {
 	return w.String()
 }
 
-// StepsFor is the steps whose overlays the project load prints. They are the
-// steps the built skill carries. Ship adds each flow entry with no step of its
-// own, whose overlay is the whole step.
-func StepsFor(ctx context.Context, env Env, a Args) []string {
-	steps := CarriedSteps(env.Root, env.Skill)
-	if env.Skill != "ship" {
-		return steps
-	}
-
-	args := []string{"flow", cmpOr(a.Flow, "default")}
-	if a.Pace != "" {
-		args = append(args, "--pace", a.Pace)
-	}
-
-	out, code, err := env.Run(ctx, env.Cwd, env.Self, args...)
-	if err != nil || code != 0 {
-		return steps
-	}
-
-	for i, line := range strings.Split(out, "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || i == 0 && strings.HasPrefix(line, "pace") || strings.Contains(line, "skipped") {
-			continue
-		}
-
-		e := flow.Parse(strings.Fields(line)[0])
-		if e.Step != "finish" && !slices.Contains(steps, e.Step) {
-			steps = append(steps, e.Step)
-		}
-	}
-
-	return steps
+// StepsFor is the steps whose overlays the project load prints: the steps
+// the built skill's SKILL.md carries. Ship's flow entries load their own
+// overlays one unit at a time, through `flow next`.
+func StepsFor(_ context.Context, env Env, _ Args) []string {
+	return CarriedSteps(env.Root, env.Skill)
 }
 
 // CarriedSteps reads the steps a built skill carries from its label lines.

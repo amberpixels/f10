@@ -78,6 +78,11 @@ func TestCheckFlow(t *testing.T) {
 	if bad := (Declared{Flows: map[string]Flow{"Fast": {"implement"}}}).check(); len(bad) != 1 {
 		t.Errorf("an uppercase flow name passed: %v", bad)
 	}
+
+	if bad := (Declared{Flows: map[string]Flow{ReservedFlowName: {"implement"}}}).check(); len(bad) != 1 ||
+		!strings.Contains(bad[0], "reserved for the `flow next` command") {
+		t.Errorf("a flow named next passed: %v", bad)
+	}
 }
 
 func TestFlowLabels(t *testing.T) {

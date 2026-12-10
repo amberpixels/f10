@@ -162,6 +162,13 @@ func (r *Run) Save(ctx context.Context, dir string, now time.Time) error {
 		signal = append(signal, [2]string{"edition", r.Edition})
 	}
 
+	// and ship's flow, pace and unit, which only `flow next` writes
+	for _, kv := range [][2]string{{"flow", r.Flow}, {"pace", r.Pace}, {"unit", r.Unit}} {
+		if kv[1] != "" {
+			signal = append(signal, kv)
+		}
+	}
+
 	// so is a phaseless turn, written only while one is in progress
 	if r.Turn != "" {
 		signal = append(signal, [2]string{"turn", r.Turn})
@@ -339,6 +346,8 @@ func (r *Run) Set(phase, status, leaf string) error {
 	r.backfill(phase)
 	r.setStatus(phase, status)
 
+	prevLeaf, prevAt := r.Leaf, r.At
+
 	switch {
 	case status == "running":
 		r.Leaf, r.Note, r.Next, r.Ask, r.AskContext, r.Wait, r.Stop = leaf, "", "", "", "", "", ""
@@ -358,6 +367,12 @@ func (r *Run) Set(phase, status, leaf string) error {
 	}
 
 	r.At = at
+
+	// a place inside an entry survives a same-entry set running, which a
+	// driven answer makes; moving to another entry starts it over
+	if phase == "ship" && (r.Leaf != prevLeaf || r.At != prevAt) {
+		r.Unit = ""
+	}
 
 	return nil
 }
@@ -541,7 +556,7 @@ func (r *Run) SetPipeline(steps []string) error {
 
 	r.Pipeline, r.Labels = kept, labels
 	r.Final = kept[len(kept)-1]
-	r.At = 0
+	r.At, r.Unit = 0, ""
 
 	return nil
 }
@@ -657,6 +672,7 @@ func (r *Run) Seed(ctx context.Context, skill, args, cwd string) bool {
 	r.Leaf, r.Final, r.Note, r.Next, r.Ask, r.AskContext, r.Wait, r.Stop = "", "", "", "", "", "", "", ""
 	r.Done, r.DoneAt, r.AskAt = "", time.Time{}, time.Time{}
 	r.Pipeline, r.Labels, r.At = nil, nil, 0
+	r.Flow, r.Pace, r.Unit = "", "", ""
 	r.Ship = Upcoming
 
 	// so a terminal with no session id can still find its runs

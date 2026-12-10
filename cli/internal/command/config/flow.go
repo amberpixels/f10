@@ -37,7 +37,8 @@ func FlowCommand() *cli.Command {
 			runplan.PaceFlag(),
 			ui.JSONFlag("emit the same list as JSON"),
 		},
-		Action: runFlow,
+		Commands: []*cli.Command{flowNextCommand()},
+		Action:   runFlow,
 	}
 }
 

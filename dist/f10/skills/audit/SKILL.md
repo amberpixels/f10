@@ -537,6 +537,7 @@ f10 lore validate [<change>] - lint every entry of the change, or of every chang
 workbook:
 f10 agents [<step>...] [--kind --agent --pace --json] - print the agent profile each step runs on, and where each segment came from
 f10 flow [<name>] [--pace --json] - list the flows project.md declares and what selects each, with their entries under the run's pace
+f10 flow next [--start --pace --task --resume-at --entry --driven --again --show --root] - print the next unit of ship's flow: its step, overlay and procedure; move the badge to it
 f10 workbook [<skill> | <step> | step:<name>] [--task --kind --driven --flow --pace --json] - the commands a skill or step runs, in order, filled in for this repo; no name lists the names
 f10 preamble <skill> [-- <args>...] - print what a skill's facts line injects before its first turn: forward check, task and project load
 workshop:
@@ -837,7 +838,7 @@ The report's path stays off the tracker under stealth, so the task or the parent
 **On failure:** a window that names no commit, a reviewer whose run ends with no report at all, or a report that cannot be written (`conventions/failure.md`).
 A failed write puts the full report in the message, with the path it was meant for.
 
-Overlay: a `--- overlay: audit.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: audit.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/capture.md ===
 
@@ -898,7 +899,7 @@ Keep PII out of anything logged: ids, not names or emails.
 
 **On failure:** `f10 task create` fails with anything but exit 3, or the create adapter errors or is missing (`conventions/failure.md`).
 
-Overlay: a `--- overlay: capture.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: capture.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/capture-adapter.md ===
 
@@ -922,4 +923,4 @@ The task goes through the create adapter `project.md → Tracker` declares: a sk
 - **A split** links each subtask through the tracker's native parent link, or the **parent** adapter the project declares.
   A tracker with no parent link gets a checklist in the parent's body, one item per subtask title, edited in once the subtasks exist.
 
-Overlay: a `--- overlay: capture-adapter.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: capture-adapter.md ---` section, printed apart from this text, extends this step and wins where the two differ.

@@ -1387,6 +1387,83 @@
       "required": [],
       "type": "object"
     },
+    "state_unit": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/state_unit.v1"
+        }
+      ]
+    },
+    "state_unit.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "ask": {
+          "type": "string"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "capture": {
+          "type": "string"
+        },
+        "done": {
+          "type": "string"
+        },
+        "final": {
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "leaf": {
+          "type": "string"
+        },
+        "next": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "pipeline": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "plan": {
+          "type": "string"
+        },
+        "ship": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        },
+        "wait": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "state_wait": {
       "oneOf": [
         {

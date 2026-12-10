@@ -992,3 +992,79 @@ func TestPipelineLabels(t *testing.T) {
 		t.Errorf("an unlabelled run writes a labels line:\n%s", b)
 	}
 }
+
+// flow next's place inside an entry survives a same-entry set running, which a
+// driven answer makes, and starts over on another entry; the keys round-trip
+// and a new ship run drops them.
+func TestUnitKeepsItsPlaceWithinAnEntry(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	r := Fresh("unit")
+
+	if err := r.SetPipeline([]string{"implement", "review:local", "pr"}); err != nil {
+		t.Fatal(err)
+	}
+
+	r.Flow, r.Pace = "default", "medium"
+
+	if err := r.Set("ship", "running", "review:local"); err != nil {
+		t.Fatal(err)
+	}
+
+	r.Unit = "resolve"
+
+	if err := r.Set("ship", "blocked", "review:local"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := r.Set("ship", "running", "review:local"); err != nil || r.Unit != "resolve" {
+		t.Fatalf("a same-entry set running left unit %q (%v), want resolve", r.Unit, err)
+	}
+
+	if err := r.Save(t.Context(), dir, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := Load(Path(dir, "unit"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got.Flow != "default" || got.Pace != "medium" || got.Unit != "resolve" {
+		t.Errorf("loaded flow %q pace %q unit %q", got.Flow, got.Pace, got.Unit)
+	}
+
+	if err := got.Set("ship", "running", "pr"); err != nil || got.Unit != "" {
+		t.Errorf("moving to pr kept unit %q (%v)", got.Unit, err)
+	}
+
+	got.Unit = "step"
+	got.Seed(t.Context(), "ship", "GH-9", "")
+
+	if got.Flow != "" || got.Pace != "" || got.Unit != "" {
+		t.Errorf("Seed kept flow %q pace %q unit %q", got.Flow, got.Pace, got.Unit)
+	}
+}
+
+// A run that never ran flow next writes none of its keys, so recorded run
+// files stay line for line the same.
+func TestFlowKeysWrittenOnlyWhenSet(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	if err := Fresh("plain").Save(t.Context(), dir, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	data, err := os.ReadFile(Path(dir, "plain"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, key := range []string{"\nflow ", "\npace ", "\nunit "} {
+		if strings.Contains(string(data), key) {
+			t.Errorf("a plain run wrote %q:\n%s", strings.TrimSpace(key), data)
+		}
+	}
+}

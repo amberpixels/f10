@@ -108,8 +108,8 @@ func TestLookup(t *testing.T) {
 	}
 }
 
-// Ship runs each entry's step procedure: every step a flow entry names has
-// one under step:, and the dispatch line names it that way.
+// Ship runs each entry through flow next, which prints its step procedure:
+// every step a flow entry names has one under step:.
 func TestShipEntriesHaveStepProcedures(t *testing.T) {
 	f := Fixtures()["github-stealth"]
 
@@ -128,9 +128,10 @@ func TestShipEntriesHaveStepProcedures(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// flow next prints each unit's step procedure, so ship runs the loop
 	out := Render(p, f)
-	if !strings.Contains(out, "workbook step:<step>") || !strings.Contains(out, "workbook step:resolve") {
-		t.Errorf("ship does not dispatch to step procedures:\n%s", out)
+	if !strings.Contains(out, "flow next --start default --task ABC-1") || !strings.Contains(out, "$ f10 flow next\n") {
+		t.Errorf("ship does not run the flow through flow next:\n%s", out)
 	}
 }
 

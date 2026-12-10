@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // repoRoot holds steps/, conventions/, modes/ and skills/.
@@ -81,17 +83,29 @@ func fences(t *testing.T) map[string][]string {
 	out := map[string][]string{}
 
 	for _, d := range dirs {
-		body, err := os.ReadFile(filepath.Join(repoRoot, "skills", d.Name(), "SKILL.md"))
+		// a skill's entry files (ship's flow units) are its text too
+		files, err := filepath.Glob(filepath.Join(repoRoot, "skills", d.Name(), edition.EntriesDir, "*.md"))
 		if err != nil {
 			t.Fatal(err)
 		}
 
 		out[d.Name()] = nil
 
-		for _, m := range includeFence.FindAllStringSubmatch(string(body), -1) {
-			for name := range strings.FieldsSeq(m[1]) {
-				if s, ok := strings.CutPrefix(name, "steps/"); ok {
-					out[d.Name()] = append(out[d.Name()], strings.TrimSuffix(s, ".md"))
+		for _, f := range append([]string{filepath.Join(repoRoot, "skills", d.Name(), "SKILL.md")}, files...) {
+			body, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			for _, m := range includeFence.FindAllStringSubmatch(string(body), -1) {
+				for name := range strings.FieldsSeq(m[1]) {
+					if s, ok := strings.CutPrefix(
+						name,
+						"steps/",
+					); ok &&
+						!slices.Contains(out[d.Name()], strings.TrimSuffix(s, ".md")) {
+						out[d.Name()] = append(out[d.Name()], strings.TrimSuffix(s, ".md"))
+					}
 				}
 			}
 		}

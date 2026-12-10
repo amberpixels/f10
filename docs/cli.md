@@ -176,6 +176,7 @@ It also covers the profile each step runs on, and what a skill loads before its 
 ```bash
 f10 agents [<step>...] [--kind KIND] [--agent PROFILE] [--pace NAME] [--json]   # the merged agents map with each value's origin, or each step's resolved agent profile and what runs on it; the run's pace lays its effort dials on top
 f10 flow [<name>] [--pace NAME] [--json]   # the declared flows under the run's pace and the project's ceiling, each with what selects it; with a name, that flow an entry per line with its dials and a labelled entry as written (`pr[pr-polish]`), an optional CI review (`ci?`) settled with the reason, the list /f10:ship runs; a dial the ceiling capped names the ceiling and what the pace had
+f10 flow next [--start <flow> [--pace NAME] [--task <id>] [--resume-at <entry> [--entry <n>]]] [--driven] [--again | --show <unit>]   # ship's loop: the next unit of the flow (its step, overlays and procedure), the badge moved to it, the checks and the catchup guard read where the entry needs them; `flow: done` after the last; refuses to move on from a stopped ship; --again and --show move nothing
 f10 workbook [<skill> | <step> | step:<name>] [--task <id>] [--kind <kind>] [--driven] [--flow <name>] [--pace <name>] [--json]   # the procedure for a skill or a step: the commands to run, with their flags, in order, filled in from this repo's facts; no name lists the names (## Workbook)
 ```
 

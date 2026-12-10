@@ -30,30 +30,22 @@ func TestSkillSize(t *testing.T) {
 func TestSkillCap(t *testing.T) {
 	t.Parallel()
 
-	if got := SkillCap("status"); got != MaxSkillWords {
-		t.Errorf("SkillCap(status) = %d, want %d", got, MaxSkillWords)
-	}
-
-	if got := SkillCap("ship"); got <= MaxSkillWords {
-		t.Errorf("SkillCap(ship) = %d, want its allowance above %d", got, MaxSkillWords)
+	for _, skill := range []string{"status", "ship"} {
+		if got := SkillCap(skill); got != MaxSkillWords {
+			t.Errorf("SkillCap(%s) = %d, want %d with no allowance", skill, got, MaxSkillWords)
+		}
 	}
 }
 
-// withAllowance sets one allowance for the test. Not parallel with others
-// that build, since the map is shared.
-func withAllowance(t *testing.T, skill string, words int) {
+// withCaps lowers the caps for one test. Not parallel with others that
+// build, since the caps are shared.
+func withCaps(t *testing.T, words, chars int) {
 	t.Helper()
 
-	was, had := skillAllowance[skill]
-	skillAllowance[skill] = words
+	wasWords, wasChars := skillWordsCap, entryCharsCap
+	skillWordsCap, entryCharsCap = words, chars
 
-	t.Cleanup(func() {
-		if had {
-			skillAllowance[skill] = was
-		} else {
-			delete(skillAllowance, skill)
-		}
-	})
+	t.Cleanup(func() { skillWordsCap, entryCharsCap = wasWords, wasChars })
 }
 
 func buildErr(t *testing.T, out string) error {
@@ -80,7 +72,7 @@ func TestBuildRefusesASkillOverItsCap(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	withAllowance(t, "plan", 100)
+	withCaps(t, 100, MaxEntryChars)
 
 	err = buildErr(t, out)
 	if err == nil || !strings.Contains(err.Error(), "skills/plan/SKILL.md is ") ||
@@ -94,14 +86,21 @@ func TestBuildRefusesASkillOverItsCap(t *testing.T) {
 	}
 }
 
-// An allowance on a skill that fits under MaxSkillWords fails the build, so
-// it is dropped once the skill thins out.
-func TestBuildRefusesAnAllowanceNoLongerNeeded(t *testing.T) {
-	withAllowance(t, "status", MaxSkillWords+1000)
+// An entry file past the entry cap fails the build, naming the file, so a
+// unit flow next prints never spills.
+func TestBuildRefusesAnEntryOverItsCap(t *testing.T) {
+	withCaps(t, MaxSkillWords, 100)
 
 	err := buildErr(t, filepath.Join(t.TempDir(), "f10"))
-	if err == nil || !strings.Contains(err.Error(), "skills/status/SKILL.md is ") ||
-		!strings.Contains(err.Error(), "drop its allowance") {
-		t.Fatalf("Build = %v, want a refusal naming status's allowance", err)
+	if err == nil || !strings.Contains(err.Error(), "skills/ship/entries/judge.md is ") ||
+		!strings.Contains(err.Error(), "over the entry cap of 100") {
+		t.Fatalf("Build = %v, want a refusal naming ship's judge entry", err)
+	}
+}
+
+// The source's own build passes the caps with no allowance: ship included.
+func TestSourceSkillsFitTheCaps(t *testing.T) {
+	if err := buildErr(t, filepath.Join(t.TempDir(), "f10")); err != nil {
+		t.Fatalf("Build = %v, want every skill and entry under its cap", err)
 	}
 }

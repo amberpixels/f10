@@ -155,25 +155,20 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 f10 workbook · skill ship - take a task through the project's flow
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
-1. Reuse a saved plan, never asking: /work/app/.f10/plans/ABC-1.md. Missing: run the plan skill's steps first.
+1. Reuse a saved plan, never asking: /work/app/.f10/plans/ABC-1.md. Missing: run the plan skill's steps up to investigate; the flow's first unit is the plan step.
    $ f10 plan read ABC-1
-2. Resolve the flow under the run's pace and run its entries in its order (declared: plan judge implement pr review:local cleanup pr finish). A skipped entry does not run; a trailing finish is the daemon's.
-   $ f10 flow default
-3. Declare the pipeline once, every entry after plan, finish left out; quote an entry with a [label].
-   $ f10-state.sh pipeline <entry>...
-4. Before each entry: its badge, the PR's checks once a pr entry ran (red runs the ci procedure first), and the procedure of the entry's step, the entry cut at its `:` and `[` (review:local runs step:review). A review entry then runs step:resolve.
-   $ f10-state.sh set ship running <entry>; f10 pr checks --brief; f10 workbook step:<step>
-   $ f10 workbook step:resolve
-5. The catchup guard before implement, each pr and a change judge on a clean tree: integrate only for merge, rebase or onto.
-   $ f10 pr catchup --guard <implement|pr|judge>
-6. Lore after the last entry: each decision the hand-off noted, then lessons (read the standing ones first). A failure is one line in the report.
+2. Start the flow (declared: plan judge implement pr review:local cleanup pr finish): it declares the badge's pipeline and prints the first unit, its step, overlay and procedure. A daemon's resume steering adds --resume-at <entry> [--entry <n>].
+   $ f10 flow next --start default --task ABC-1
+3. After each unit's work, ask for the next one until it prints `flow: done`. It moves the badge, reads the checks once a pr entry ran and runs the catchup guard's check, and refuses to move on from a stopped ship.
+   $ f10 flow next
+4. Lore after the last entry: each decision the hand-off noted, then lessons (read the standing ones first). A failure is one line in the report.
    $ f10 lore change ABC-1
    $ f10 lore add decision --change <change> --anchor <path:line[-end][#symbol]> --chosen <option> --rejected 'option: reason' -m <why>
    $ f10 lore lessons <path>
    $ f10 lore add lesson --change <change> --anchor <path:line[-end][#symbol]> -m <text>
-7. Report back once the shipment left the machine (not after a flow ending at implement or commit): one comment with the shipment rows and what changed, in a call of its own. Exit 3 is a normal end.
+5. Report back once the shipment left the machine (not after a flow ending at implement or commit): one comment with the shipment rows and what changed, in a call of its own. Exit 3 is a normal end.
    $ f10 task comment ABC-1 --closed
-8. Close the phase, then the final report: the shipment rows, a checks row read once, review status, decisions and lessons lines.
+6. Close the phase, then the final report: the shipment rows, a checks row read once, review status, decisions and lessons lines.
    $ f10-state.sh set ship done; f10 pr checks --brief
 
 f10 workbook · skill standup - a status report since the last standup

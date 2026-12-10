@@ -340,6 +340,19 @@ func (c collector) newSkill(ctx context.Context, s sides, skill string) (skilldi
 
 	secs := skilldiff.SplitBuilt("SKILL.md", md)
 
+	// entry files load one unit at a time through flow next, as a release's
+	// later flow steps loaded one entry at a time
+	entries, _ := filepath.Glob(filepath.Join(s.newRoot, "skills", skill, edition.EntriesDir, "*.md"))
+	for _, f := range entries {
+		if text, ok := readFile(f); ok {
+			for name, sec := range skilldiff.SplitBuilt(edition.EntriesDir+"/"+filepath.Base(f), text) {
+				if _, seen := secs[name]; !seen && strings.TrimSpace(sec) != "" {
+					secs[name] = sec
+				}
+			}
+		}
+	}
+
 	return secs, c.preamble(ctx, "new", s.newRoot, s.newBin, skill, md, secs)
 }
 

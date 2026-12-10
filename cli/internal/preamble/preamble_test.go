@@ -331,17 +331,17 @@ func TestHelpLoadsNothing(t *testing.T) {
 	}
 }
 
-// Ship's load names the steps it carries, and every flow entry with no step
-// of its own, whose overlay is the whole step.
-func TestShipLoadsCarriedStepsAndProjectEntries(t *testing.T) {
+// Ship's load names only the steps its SKILL.md carries: a flow entry's
+// overlay, a project-defined one's included, comes with its unit from flow next.
+func TestShipLoadsOnlyCarriedSteps(t *testing.T) {
 	f := &fake{flow: "pace          medium (default)\nplan\njudge\nimplement\ne2e\npr\nreview:local\nfinish\n"}
 	env := newEnv(t, f, "ship", "FT-1")
 
 	got := StepsFor(context.Background(), env, ParseArgs(env.Args))
-	want := []string{"fetch", "investigate", "plan", "judge", "implement", "pr", "e2e", "review"}
+	want := CarriedSteps(env.Root, "ship")
 
-	if !slices.Equal(got, want) {
-		t.Fatalf("steps %v, want %v", got, want)
+	if !slices.Equal(got, want) || slices.Contains(got, "e2e") {
+		t.Fatalf("steps %v, want the carried %v and no flow entry", got, want)
 	}
 
 	review := newEnv(t, f, "review", "")

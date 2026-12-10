@@ -57,6 +57,7 @@ const (
 	StatePipeline = "state_pipeline"
 	StateDone     = "state_done" // a phaseless step's report is out: the drive's end signal
 	StateFinal    = "state_final"
+	StateUnit     = "state_unit" // flow next moved to another unit inside the same entry
 )
 
 // Observer records a hook's observations to the spool; only one that compares

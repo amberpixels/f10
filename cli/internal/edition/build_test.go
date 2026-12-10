@@ -129,9 +129,9 @@ func TestDefaultEdition(t *testing.T) {
 	}
 }
 
-// Every step a run used to load is in the built skill. The lists are frozen
-// from the old preamble table: plan's preloads on a task id, and ship's on the
-// default flow up to its review.
+// Every step a run used to load is in the built skill, ship's flow steps in
+// its entry files. The lists are frozen from the old preamble table: plan's
+// preloads on a task id, and ship's on the default flow up to its review.
 func TestSameProseReachesTheModel(t *testing.T) {
 	out := build(t, DefaultName, nil)
 
@@ -151,7 +151,11 @@ func TestSameProseReachesTheModel(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		carried := CarriedSteps(data)
+		carried, err := SkillSteps(filepath.Join(out, "skills", skill))
+		if err != nil {
+			t.Fatal(err)
+		}
+
 		for _, s := range steps {
 			if !slices.Contains(carried, s) {
 				t.Errorf("skills/%s carries %v, without %s", skill, carried, s)
@@ -424,5 +428,24 @@ func TestBuildRefusesACutCommandASkillRuns(t *testing.T) {
 
 	if strings.Contains(err.Error(), "runs acme lab") {
 		t.Errorf("no skill runs acme lab, yet the build names it:\n%v", err)
+	}
+}
+
+// A cut command named only in a ship entry file still fails the build, because
+// flow next prints that file to the model.
+func TestBuildRefusesACutCommandAnEntryRuns(t *testing.T) {
+	t.Parallel()
+
+	e, err := New(repoRoot, "acme", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	e.Commands = []byte(testCommands)
+	e.CutCommands = []string{"history"}
+
+	_, err = Build(repoRoot, filepath.Join(t.TempDir(), "acme"), e)
+	if err == nil || !strings.Contains(err.Error(), "skills/ship/"+EntriesDir+"/") {
+		t.Fatalf("Build = %v, want a refusal naming a ship entry file", err)
 	}
 }

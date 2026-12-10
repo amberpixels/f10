@@ -133,6 +133,9 @@ func (b By) Arg() string {
 	return ""
 }
 
+// ReservedFlowName is the one name no flow may take: `flow next` is a command.
+const ReservedFlowName = "next"
+
 var (
 	flowNameRE  = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 	stepNameRE  = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
@@ -148,6 +151,14 @@ func checkFlow(name string, written []string, localOnly bool, others ...string) 
 
 	if !flowNameRE.MatchString(name) {
 		bad = append(bad, fmt.Sprintf("flows: %q is not a lowercase name", name))
+	}
+
+	// `flow next` is a command, so `flow next` could never list this flow
+	if name == ReservedFlowName {
+		bad = append(
+			bad,
+			fmt.Sprintf("flows: %q is reserved for the `flow next` command; name the flow otherwise", name),
+		)
 	}
 
 	if len(written) == 0 {

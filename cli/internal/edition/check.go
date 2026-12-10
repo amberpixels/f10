@@ -78,7 +78,7 @@ func Check(src, out string) error {
 
 	var errs []string
 
-	for _, pattern := range []string{filepath.Join("skills", "*", "SKILL.md"), filepath.Join(briefsDir, "*.md")} {
+	for _, pattern := range builtPatterns {
 		found, err := filepath.Glob(filepath.Join(out, pattern))
 		if err != nil {
 			return err
@@ -95,7 +95,14 @@ func Check(src, out string) error {
 				return err
 			}
 
-			errs = append(errs, checkFile(filepath.ToSlash(rel), string(data), out, steps, briefs)...)
+			// a skill's entry files load on demand, so the skill carries
+			// the steps of its SKILL.md and of every entry file together
+			carried, err := skillCarried(out, rel)
+			if err != nil {
+				return err
+			}
+
+			errs = append(errs, checkFile(filepath.ToSlash(rel), string(data), out, steps, briefs, carried)...)
 		}
 	}
 
@@ -109,9 +116,9 @@ func Check(src, out string) error {
 // checkFile holds one built file to its includes. A brief runs only the
 // points its spawner names, so it does not owe the steps its included steps
 // follow. It still owes what its own text follows and what any part defers to.
-func checkFile(rel, text, out string, steps, briefs []string) []string {
+func checkFile(rel, text, out string, steps, briefs, carried []string) []string {
 	brief := strings.HasPrefix(rel, briefsDir+"/")
-	carried := CarriedSteps([]byte(text))
+	carried = append(carried, CarriedSteps([]byte(text))...)
 	has := func(step string) bool { return slices.Contains(carried, step) || slices.Contains(briefs, step) }
 
 	var (
@@ -170,6 +177,56 @@ func checkFile(rel, text, out string, steps, briefs []string) []string {
 	return errs
 }
 
+// EntriesDir is the folder of a skill's entry files: steps a skill loads one
+// at a time at run time (ship's flow entries, through `flow next`), built as
+// SKILL.md is but never loaded with it.
+const EntriesDir = "entries"
+
+// builtPatterns are the built files the checks read: each skill's SKILL.md
+// and entry files, and the briefs.
+var builtPatterns = []string{
+	filepath.Join("skills", "*", "SKILL.md"),
+	filepath.Join("skills", "*", EntriesDir, "*.md"),
+	filepath.Join(briefsDir, "*.md"),
+}
+
+// skillCarried is every step the skill a built file belongs to carries;
+// none for a brief.
+func skillCarried(out, rel string) ([]string, error) {
+	parts := strings.Split(filepath.ToSlash(rel), "/")
+	if len(parts) < 3 || parts[0] != "skills" {
+		return nil, nil
+	}
+
+	return SkillSteps(filepath.Join(out, "skills", parts[1]))
+}
+
+// SkillSteps is every step a built skill carries: its SKILL.md's, then its
+// entry files', which load on demand but belong to the same skill.
+func SkillSteps(dir string) ([]string, error) {
+	files, err := filepath.Glob(filepath.Join(dir, EntriesDir, "*.md"))
+	if err != nil {
+		return nil, err
+	}
+
+	var carried []string
+
+	for _, f := range append([]string{filepath.Join(dir, "SKILL.md")}, files...) {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, s := range CarriedSteps(data) {
+			if !slices.Contains(carried, s) {
+				carried = append(carried, s)
+			}
+		}
+	}
+
+	return carried, nil
+}
+
 // names lists the .md files in dir without their extension. A missing dir
 // has none.
 func names(dir string) ([]string, error) {
@@ -197,7 +254,7 @@ func CheckCommands(out string, e Spec) error {
 
 	var errs []string
 
-	for _, pattern := range []string{filepath.Join("skills", "*", "SKILL.md"), filepath.Join(briefsDir, "*.md")} {
+	for _, pattern := range builtPatterns {
 		found, err := filepath.Glob(filepath.Join(out, pattern))
 		if err != nil {
 			return err

@@ -1,7 +1,6 @@
 package edition
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"os"
@@ -16,19 +15,19 @@ import (
 // above the largest skill each time one shrinks.
 const MaxSkillWords = 20000
 
-// skillAllowance lets a skill already past MaxSkillWords build until the task
-// that thins it lands. ship carries every step its flows may run, and
-// FT-756 (Run ship one flow entry at a time) removes them. The allowance sits
-// just above ship's size on purpose, so ship cannot grow. Text added to
-// anything it inlines is paid for by a cut, or by raising this in review.
-// It was raised once, for the `f10 workbook` line in the command reference,
-// the command FT-755 and FT-756 move the skills onto.
-var skillAllowance = map[string]int{
-	"ship": 43535,
-}
+// The caps CheckSizes applies, apart from the constants so a test can lower them.
+var (
+	skillWordsCap = MaxSkillWords
+	entryCharsCap = MaxEntryChars
+)
 
 // SkillCap is the most words a skill's built SKILL.md may hold.
-func SkillCap(skill string) int { return cmp.Or(skillAllowance[skill], MaxSkillWords) }
+func SkillCap(string) int { return skillWordsCap }
+
+// MaxEntryChars caps a skill's built entry file. `flow next` prints one per
+// unit in a single Bash call, so the file, its overlay and its procedure must
+// stay under the host's 30,000-character inline output; the rest is margin.
+const MaxEntryChars = 26000
 
 // SectionWords is one part of a built SKILL.md: the skill's own text, named
 // SKILL.md, or a file a label line opens.
@@ -81,8 +80,7 @@ func SkillSize(text []byte) Size {
 const largestShown = 5
 
 // CheckSizes fails on every kept skill whose built SKILL.md is over its cap,
-// naming its largest sections. It also fails on an allowance the skill no
-// longer needs, so an allowance cannot outlive its reason.
+// naming its largest sections, and on every entry file over MaxEntryChars.
 func CheckSizes(out string, e Spec) error {
 	var errs []string
 
@@ -94,8 +92,7 @@ func CheckSizes(out string, e Spec) error {
 
 		size, limit := SkillSize(text), SkillCap(skill)
 
-		switch {
-		case size.Words > limit:
+		if size.Words > limit {
 			var parts []string
 			for _, s := range size.Sections[:min(largestShown, len(size.Sections))] {
 				parts = append(parts, fmt.Sprintf("%s %d", s.Name, s.Words))
@@ -103,11 +100,23 @@ func CheckSizes(out string, e Spec) error {
 
 			errs = append(errs, fmt.Sprintf("skills/%s/SKILL.md is %d words, over its cap of %d; largest sections: %s",
 				skill, size.Words, limit, strings.Join(parts, ", ")))
-		case limit > MaxSkillWords && size.Words <= MaxSkillWords:
-			errs = append(errs, fmt.Sprintf(
-				"skills/%s/SKILL.md is %d words, within the %d cap: drop its allowance of %d",
-				skill, size.Words, MaxSkillWords, limit,
-			))
+		}
+
+		entries, err := filepath.Glob(filepath.Join(out, "skills", skill, EntriesDir, "*.md"))
+		if err != nil {
+			return err
+		}
+
+		for _, f := range entries {
+			data, err := os.ReadFile(f)
+			if err != nil {
+				return err
+			}
+
+			if n := len(data); n > entryCharsCap {
+				errs = append(errs, fmt.Sprintf("skills/%s/%s/%s is %d characters, over the entry cap of %d: split it",
+					skill, EntriesDir, filepath.Base(f), n, entryCharsCap))
+			}
 		}
 	}
 

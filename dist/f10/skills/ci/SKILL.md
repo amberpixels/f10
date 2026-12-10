@@ -546,6 +546,7 @@ f10 lore validate [<change>] - lint every entry of the change, or of every chang
 workbook:
 f10 agents [<step>...] [--kind --agent --pace --json] - print the agent profile each step runs on, and where each segment came from
 f10 flow [<name>] [--pace --json] - list the flows project.md declares and what selects each, with their entries under the run's pace
+f10 flow next [--start --pace --task --resume-at --entry --driven --again --show --root] - print the next unit of ship's flow: its step, overlay and procedure; move the badge to it
 f10 workbook [<skill> | <step> | step:<name>] [--task --kind --driven --flow --pace --json] - the commands a skill or step runs, in order, filled in for this repo; no name lists the names
 f10 preamble <skill> [-- <args>...] - print what a skill's facts line injects before its first turn: forward check, task and project load
 workshop:
@@ -959,7 +960,7 @@ A facts block carries a `commit` row when the step committed.
 A rejected push leaves the commit local, badge `partial` on `ci`.
 Never force-push to clear it.
 
-Overlay: a `--- overlay: ci.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: ci.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/catchup.md ===
 
@@ -1207,4 +1208,4 @@ Otherwise keep the resolutions, and report which operation is in progress and wh
 An operation already in progress on entry is the user's, so never abort it.
 It stays in progress, what was settled stays staged, and the report names it.
 
-Overlay: a `--- overlay: catchup.md ---` section in the project block above extends this step, and wins where the two differ.
+Overlay: a `--- overlay: catchup.md ---` section, printed apart from this text, extends this step and wins where the two differ.
