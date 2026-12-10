@@ -1,6 +1,7 @@
 package tasksource_test
 
 import (
+	"context"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -8,8 +9,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/layout"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/probe"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -160,6 +163,7 @@ func TestDriverReadCarriesTheTaskURL(t *testing.T) {
 	f := testkit.NewFakes(t)
 	tg := testkit.DeclaredTracker(t, facts.TrackerNotion)
 	testkit.WriteDriver(t, tg.Layout.StorageRoot.Path())
+	t.Setenv(ledger.PathEnv, filepath.Join(t.TempDir(), "f10.db"))
 
 	f.Script("driver read 7", "# Rate limits\n\nStatus: Todo\n\nAfter [FT-6](https://tracker.example.com/ft-6).\n")
 	f.Script("driver url 7", "https://tracker.example.com/ft-7\n")
@@ -183,6 +187,7 @@ func TestDriverReadWithoutAURL(t *testing.T) {
 	f := testkit.NewFakes(t)
 	tg := testkit.DeclaredTracker(t, facts.TrackerNotion)
 	testkit.WriteDriver(t, tg.Layout.StorageRoot.Path())
+	t.Setenv(ledger.PathEnv, filepath.Join(t.TempDir(), "f10.db"))
 
 	f.Script("driver read 7", "# Rate limits\n\nStatus: Todo\n")
 	f.Fail("driver url 7", shell.Result{Code: trackerdriver.ExitUnsupported})
@@ -190,5 +195,23 @@ func TestDriverReadWithoutAURL(t *testing.T) {
 	doc, k, err := tasksource.TasksFor(tg).Read(t.Context(), ref.Ref{ID: "FT-7", Number: "7"})
 	if err != nil || k.URL != "" || doc != "# Rate limits\n\nStatus: Todo\n" {
 		t.Errorf("read = %q, %+v, %v; want the doc as the driver gave it", doc, k, err)
+	}
+}
+
+// A url the ledger recorded for the task is used without asking the driver.
+func TestDriverReadUsesTheRecordedURL(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.DeclaredTracker(t, facts.TrackerNotion)
+	testkit.WriteDriver(t, tg.Layout.StorageRoot.Path())
+	t.Setenv(ledger.PathEnv, filepath.Join(t.TempDir(), "f10.db"))
+	seam.Swap(t, &target.ProjectOf, func(context.Context, string) string { return "tracker" })
+	ledger.RememberRefs(t.Context(), "tracker",
+		ledger.TaskRef{ID: "FT-7", Title: "Rate limits", URL: "https://tracker.example.com/ft-7"})
+
+	f.Script("driver read 7", "# Rate limits\n\nStatus: Todo\n")
+
+	_, k, err := tasksource.TasksFor(tg).Read(t.Context(), ref.Ref{ID: "FT-7", Number: "7"})
+	if called := f.Called("driver url"); err != nil || k.URL != "https://tracker.example.com/ft-7" || called {
+		t.Errorf("ref = %+v, %v, url verb called %v; want the recorded url and no driver call", k, err, called)
 	}
 }

@@ -255,8 +255,14 @@ func (s driverSource) Read(ctx context.Context, r ref.Ref) (string, ledger.TaskR
 	k := ledger.TaskRef{ID: r.ID, Title: driverTitleFor(s.t, r, doc)}
 
 	// the task's own url under its heading, as a host read gives it, so a
-	// body linking another task is never the only url a reader sees
-	if url, err := s.URL(ctx, r); err == nil && url != "" {
+	// body linking another task is never the only url a reader sees; the
+	// recorded url spares the driver a second call
+	url := ledger.LookupRefs(ctx, s.t.RefProject(ctx), []string{r.ID})[r.ID].URL
+	if url == "" {
+		url, _ = s.URL(ctx, r)
+	}
+
+	if url != "" {
 		k.URL = url
 		doc = withURLLine(doc, url)
 	}
