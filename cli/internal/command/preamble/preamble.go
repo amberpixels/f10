@@ -82,6 +82,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 	if t, err := target.At(ctx, cwd, false, "preamble"); err == nil {
 		env.FlowByArea = len(t.Effective.FlowByArea) > 0
 		env.Storage = t.Layout.StorageRoot
+		env.Claimed = t.Effective.Edition
 	}
 
 	_, err = fmt.Fprint(cmd.Writer, preamble.Build(ctx, env))

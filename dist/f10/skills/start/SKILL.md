@@ -167,6 +167,8 @@ Rerunning the same arguments follows the batch already running; from another ses
    Ask once with `AskUserQuestion`, with three options.
    Close the task (`f10 finish <id>`), open a follow-up PR on a new branch (rerun with the id as `<id>-2`), or stop.
    Run the chosen command and relay its report.
+   **Exit 3 is also a question** when its message says `this repo uses the <name> edition`, before anything started.
+   Ask once with `AskUserQuestion`, with two options: use `/<name>:start` (recommended, stop here), or go on with this edition, which reruns the same command with `--any-edition`.
 3. **The command waits through asks.**
    When an agent asks and nothing else can move, the command prints the batch's report and keeps following: an answer resumes the batch, and the command follows it on.
    The question waits in the asking agent's pane, on the status line and in the inbox, so print nothing about it and open no questionnaire.
@@ -679,7 +681,7 @@ f10 standup [--since --week --group --all --json] - what you did since your last
 f10 standup mark --since [--at] - record a standup as reported: the next period starts when this one ended
 f10 board [today | yesterday | last-workday | this-week | last-week | DATE] [--since --state --remote --group --all --detail --by --json --html --out] - what changed today (else the last working day): started, updated, reviewed, finished, new tasks; --state for where every task stands (this project, or several with -C, --group, --all)
 f10 atlas [--group --all --json --out] - your public projects, the private ones you aliased, and the edges between them, from ~/.f10/atlas.md, their git history and their manifests (this project, or several with -C, --group, --all)
-f10 start <id>[-suffix][@<base>...][:profile]... | <id>+<id>... | <id>,<id>... | <id> -- <id> | <PR url | #n> [note...] [--flow NAME | --local] [--pace NAME] [--agent PROFILE | --model MODEL] [--plan] [--after TASK-ID | --base BRANCH] [--answer [ID=]TEXT ...] [--every DURATION] [--parallel N] [--foreground] [--after-refresh] [--discuss] [--task TASK-ID] f10 start <id>... | <parent> --propose [--facts FILE] [--json] [--hint] - start tasks: each in a worktree, a Herdr workspace and an agent, run through the flow
+f10 start <id>[-suffix][@<base>...][:profile]... | <id>+<id>... | <id>,<id>... | <id> -- <id> | <PR url | #n> [note...] [--flow NAME | --local] [--pace NAME] [--agent PROFILE | --model MODEL] [--plan] [--after TASK-ID | --base BRANCH] [--answer [ID=]TEXT ...] [--every DURATION] [--parallel N] [--foreground] [--after-refresh] [--discuss] [--task TASK-ID] [--any-edition] f10 start <id>... | <parent> --propose [--facts FILE] [--json] [--hint] - start tasks: each in a worktree, a Herdr workspace and an agent, run through the flow
 f10 resume [<task-id>] [--answer [ID=]TEXT ...] [--every DURATION] [--parallel N] [--flow NAME] [--foreground] - go on with a stopped batch, wherever each task stopped, the finish included: named by any of its tasks, or the one stopped batch in this project; bare in a task's own worktree, hand that task back to the daemon
 f10 stop <task-id> - stop the batch a task belongs to, for good: no agent is prompted further, and its f10 start line starts a new one
 f10 forward <task-id>[-suffix] <text...> - hand a command to the agent working on a task in another worktree

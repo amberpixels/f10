@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/probe"
 )
@@ -245,5 +246,37 @@ func TestScaffoldRoundTrip(t *testing.T) {
 	// contract does not know
 	if len(after.Unrecognized) > 0 {
 		t.Errorf("init wrote unrecognized sections: %+v", after.Unrecognized)
+	}
+}
+
+// init under a team's edition claims the repo for it, and raw f10's init
+// claims nothing.
+func TestScaffoldEdition(t *testing.T) { //nolint:paralleltest // sets the process edition
+	lay := &layout.Layout{Project: "demo", StorageRoot: "/repo/.f10"}
+	pb := &probe.Probes{CLI: probe.Signal{Value: "gh"}}
+
+	d, err := Scaffold(lay, pb, Build(lay, pb, ""))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Contains(d.Markdown, "edition:") {
+		t.Errorf("the default edition claimed the repo:\n%s", d.Markdown)
+	}
+
+	acme, err := edition.Parse("acme")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	edition.SetProcess(acme)
+	t.Cleanup(func() { edition.SetProcess(edition.Default) })
+
+	if d, err = Scaffold(lay, pb, Build(lay, pb, "")); err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(d.Markdown, "edition: acme\n") || !slices.Contains(d.Keys, "edition") {
+		t.Errorf("init under acme wrote keys %v:\n%s", d.Keys, d.Markdown)
 	}
 }

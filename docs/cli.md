@@ -150,7 +150,7 @@ f10 explain open <draft> [--wait]   # open a paced explain's draft in a Herdr sp
 f10 explain read <draft> [--session ID]   # show the draft a beat per Enter; a line typed asks a fork of the session, whose answer rewrites the unread beats; q, the end or Ctrl+C writes the record
 f10 demo show <script.md>   # what the script pane runs: draw the script, then redraw it when the file or the pane's width changes, until Ctrl+C or the pane closes; a missing file shows a waiting line
 f10 audit map <range | all> [--json]                    # churn, tasks and pain per area over a range, for /f10:audit to partition from
-f10 start <id | id+id>[-suffix][@<base>...][:profile]... | <id>,<id>... | <id> -- <id> [--plan] [--flow <name> | --local] [--pace <name>] [--after <id> | --base <branch>] [--agent <profile> | --model <model>] [--parallel <n>] [--answer [<id>=]<text>] [--every 30s] [--foreground] [--after-refresh]   # each task in a worktree, a Herdr workspace and an agent, run through the flow as one batch, which the daemon prompts
+f10 start <id | id+id>[-suffix][@<base>...][:profile]... | <id>,<id>... | <id> -- <id> [--plan] [--flow <name> | --local] [--pace <name>] [--after <id> | --base <branch>] [--agent <profile> | --model <model>] [--parallel <n>] [--answer [<id>=]<text>] [--every 30s] [--foreground] [--after-refresh] [--any-edition]   # each task in a worktree, a Herdr workspace and an agent, run through the flow as one batch, which the daemon prompts
 f10 start <id | parent> [<id>...] --discuss [note...] | <PR url | #n> [--plan] [--task <id>] [note...]   # one agent in one worktree, prompted once, that reads the tasks and waits
 f10 start <parent | id | id+id>[:profile]... --propose [--flow | --local | --pace | --agent | --parallel] [--facts F] [--json | --hint]   # print a proposal of what to bundle, run in parallel and order; starts nothing
 f10 resume [<id>] [--answer [<id>=]<text>] [--every 30s] [--parallel <n>] [--flow <name>] [--foreground]   # go on with the stopped batch holding the task, or the one stopped batch in the project; bare in a task's own worktree, hand that task back to the daemon
@@ -1126,6 +1126,9 @@ Rerunning the same command follows the batch already running instead of starting
 `--after-refresh` queues the batch while the daemon waits to refresh to a newer f10, and that release's daemon starts it ([daemon](#daemon), **A newer client**).
 Without the flag, such a start exits 9.
 The record never holds it.
+In a repo whose project.md names another edition (`edition: acme`), a start exits **3** before anything opens, naming that edition's `/acme:start` ([editions](editions.md#a-repos-edition)).
+`--any-edition` goes on anyway, because every edition shares the repo's `.f10/` files.
+The record never holds it either, and `--propose` and the daemon's own `--foreground` child are never refused.
 
 A user never needs a batch's number, because any of its task ids names it, a bundle's rider included: `f10 stop <task-id>`, `f10 resume <task-id>` and `f10 daemon logs <task-id>`.
 The words around a batch (entry, bundle, base, stack, chain, level, proposal) are defined in [concepts](concepts.md#start-vocabulary).

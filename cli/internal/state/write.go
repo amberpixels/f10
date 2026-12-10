@@ -286,7 +286,7 @@ func Prune(dir string, now time.Time) {
 			!strings.Contains(name, ".preamble.") && !slices.ContainsFunc(
 				[]string{
 					fileExt, lockExt, ".conventions", startedExt, modelExt, waitExt, backgroundExt,
-					promptExt, launchesExt, projectExt, usageExt, argsExt,
+					promptExt, launchesExt, projectExt, usageExt, argsExt, editionOKExt,
 					legacyAsksExt, legacyInboxExt,
 				},
 				func(ext string) bool { return strings.HasSuffix(name, ext) },

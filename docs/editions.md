@@ -192,6 +192,34 @@ The default edition's build, `dist/f10`, is committed, because the marketplace i
 A test fails a skill past 260 KB, and plan and ship together past 400 KB, because a driven batch runs both in one session.
 After a compaction Claude Code keeps at most the start of an invoked skill, so `bin/f10-inject.sh` names the running skill's built file for the model to read again.
 
+## A repo's edition
+
+A repo worked with a custom edition names it in project.md's frontmatter, as `edition: acme`, and nothing more.
+`f10 init` under a custom edition writes the key, and raw f10's `init` never does.
+A repo with no `edition:` key is claimed by no edition, so it runs as before.
+
+When a different edition runs in a claimed repo, raw f10 included, it stops before it acts and asks first:
+
+- **A skill's preamble** prints that the repo uses the acme edition, names the skill to use instead (`/acme:plan FT-1`), and runs nothing: no forward, no task read, no project load and no badge.
+  The model asks the user once.
+  On the go-ahead it runs the preamble again with `--any-edition`, which loads as usual.
+  The go-ahead lasts for the Claude Code session, so a plan and a ship after it ask once.
+  A `--driven` run never asks, because the `f10 start` that launched it was the gate.
+- **`f10 start`** exits 3 with `this repo uses the acme edition` and names `/acme:start`.
+  The start skill asks once, and reruns with `--any-edition` on the go-ahead.
+  `--propose` starts nothing, so it is never refused.
+  The daemon's own `--foreground` child is never refused either, because nobody could answer it.
+
+Going on is safe, because every edition shares the repo's `.f10/` format and the runtime, so raw f10 can continue a task an edition started.
+Two limits apply:
+
+- A binary older than the release that added the key refuses `edition:` as an unknown key, and stops in a claimed repo instead of warning.
+  The fallback needs a release that knows the key.
+- Under `visibility: stealth` the `.f10/` directory stays out of git, so the marker stays on one machine.
+  A team repo that shares the marker runs `visibility: public`.
+
+Starts that reach the daemon through `f10 mcp` or the tailnet API do not pass through `f10 start`, so they are not checked.
+
 ## Where prose is reviewed
 
 A rule is written and edited in the source, with its markers, because a marker is part of the rule.

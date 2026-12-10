@@ -48,7 +48,12 @@ type Env struct {
 	// NoHandover is a call that got no arguments from the hook, which a
 	// skill given arguments cannot tell from one given none.
 	NoHandover bool
+	// Claimed is the edition project.md's `edition:` names, "" for none.
+	Claimed string
 }
+
+// anyEdition is the argument that runs a skill past another edition's claim.
+const anyEdition = "--any-edition"
 
 // forwarding are the skills modes/forward.md applies to.
 var forwarding = []string{"plan", "ship", "ci"}
@@ -70,6 +75,9 @@ type Args struct {
 	// Read is every member's id as the task read printed it, lead first. It
 	// is nil when the read did not name each member once
 	Read []string
+	// AnyEdition is the user's go-ahead to run in a repo another edition
+	// claims; like --driven it holds for the whole chain
+	AnyEdition bool
 }
 
 // ParseArgs reads the argument up to a chained `&&`; --driven counts anywhere,
@@ -78,11 +86,12 @@ func ParseArgs(raw string) Args {
 	a := Args{Raw: strings.TrimSpace(raw)}
 	head, _, _ := strings.Cut(a.Raw, "&&")
 	a.Driven = slices.Contains(strings.Fields(a.Raw), "--driven")
+	a.AnyEdition = slices.Contains(strings.Fields(a.Raw), anyEdition)
 
 	fields := strings.Fields(head)
 	for i := 0; i < len(fields); i++ {
 		switch w := fields[i]; {
-		case w == "--driven":
+		case w == "--driven", w == anyEdition:
 		case w == "--paced":
 			a.Paced = true
 		case w == "--help":
@@ -153,6 +162,12 @@ func Build(ctx context.Context, env Env) string {
 		b.WriteString("preamble: nothing loaded, because --help and --dry-run load only what their mode file says.\n")
 
 		return b.String()
+	}
+
+	// before anything runs: a forward, a task read or a badge would act in a
+	// repo the user may mean to work with its own edition
+	if claimed, stop := editionGate(env, a, &b); stop {
+		return claimed
 	}
 
 	ids := a.TaskIDs()
@@ -248,6 +263,43 @@ func Build(ctx context.Context, env Env) string {
 	record(env, sections, nil)
 
 	return b.String()
+}
+
+// editionGate stops a skill in a repo whose project.md names another
+// edition, until the user confirms. A driven run never stops, because the
+// start that launched it was the gate. A confirmation lasts the session.
+func editionGate(env Env, a Args, b *strings.Builder) (string, bool) {
+	running := edition.Process()
+
+	claim, differs := edition.Claim(env.Claimed, running)
+	if !differs || a.Driven {
+		return "", false
+	}
+
+	if a.AnyEdition {
+		_ = state.ConfirmEdition(env.StateDir, env.Session, claim.Name())
+	}
+
+	if a.AnyEdition || state.EditionConfirmed(env.StateDir, env.Session, claim.Name()) {
+		fmt.Fprintf(b, "edition: this repo uses the %s edition; running as %s, as the user confirmed.\n",
+			claim.Name(), running.Name())
+
+		return "", false
+	}
+
+	fmt.Fprintf(b, "edition: this repo uses the %s edition, and this is %s. Nothing was loaded and nothing ran.\n",
+		claim.Name(), running.Name())
+	fmt.Fprintf(b, "Ask the user once, with AskUserQuestion where this skill allows it, "+
+		"else as one question in chat that ends the turn: "+
+		"[use %s - stop here | go on with %s - the shared .f10/ format lets it continue the task].\n",
+		strings.TrimSpace(claim.Skill(env.Skill)+" "+a.Raw), running.Name())
+	// one quoted word, because the shell would run a chain's && itself
+	args := "'" + strings.ReplaceAll(strings.TrimSpace(a.Raw+" "+anyEdition), "'", `'\''`) + "'"
+	fmt.Fprintf(b, "On go on, run `%s preamble %s -- %s` as your next call "+
+		"and follow its text instead of this one. Otherwise stop.\n",
+		running.CLI(), env.Skill, args)
+
+	return b.String(), true
 }
 
 // A Record is one delivered preamble: the words it handed the model, and the
