@@ -1,0 +1,219 @@
+package edition
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/urfave/cli/v3"
+
+	"github.com/amberpixels/f10/cli/internal/buildinfo"
+	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/ui"
+)
+
+// runManifest builds the edition a manifest describes, on the release the
+// manifest pins: another release's binary hands the build to the pinned one,
+// because the command reference and the command checks are the binary's own.
+func runManifest(
+	ctx context.Context,
+	cmd *cli.Command,
+	reference func(io.Writer, []string),
+	sets func() ([]string, []string),
+) error {
+	for _, f := range []string{"name", "skills", "commands"} {
+		if cmd.IsSet(f) {
+			return ui.Refuse(ui.ExitUsage, "drop --"+f+" and set it in the manifest",
+				"--%s with --manifest: the manifest declares the edition whole", f)
+		}
+	}
+
+	m, err := edition.ReadManifest(cmd.String("manifest"))
+	if err != nil {
+		return err
+	}
+
+	if err := checkBaked(m); err != nil {
+		return err
+	}
+
+	src := cmd.String("source")
+	if src == "" && buildinfo.Version() != m.F10 {
+		return runPinned(ctx, m.F10)
+	}
+
+	scratch, err := os.MkdirTemp("", "edition-source-")
+	if err != nil {
+		return err
+	}
+
+	defer os.RemoveAll(scratch)
+
+	if err := fillSource(src, scratch, m.F10); err != nil {
+		return err
+	}
+
+	var added []string
+
+	for _, step := range m.Steps {
+		name, err := edition.AddTeamStep(scratch, step)
+		if err != nil {
+			return err
+		}
+
+		added = append(added, name)
+	}
+
+	out := cmp.Or(cmd.String("out"), m.Out, filepath.Join(filepath.Dir(m.Path), "dist", m.Name))
+	if out, err = filepath.Abs(out); err != nil {
+		return err
+	}
+
+	for _, f := range m.Files() {
+		if inside(f, out) {
+			return ui.Refuse(ui.ExitUsage, "pick an out that holds none of the manifest's files",
+				"out %s holds %s, which the build would replace", out, f)
+		}
+	}
+
+	e, err := edition.New(scratch, m.Name, orNil(m.Skills))
+	if err != nil {
+		return err
+	}
+
+	e.Runtime, e.PluginVersion = m.F10, m.Version
+
+	var notes []string
+	if len(added) > 0 {
+		notes = append(notes, "Team steps: "+strings.Join(added, ", ")+", each a ship flow entry.")
+	}
+
+	return build(cmd, scratch, out, e, orNil(m.Commands), reference, sets, notes)
+}
+
+// checkBaked checks the facts a manifest declares as project.md would, then
+// refuses facts and overlays, which no build bakes in yet.
+func checkBaked(m edition.Manifest) error {
+	if m.HasFacts() {
+		block, err := m.FactsYAML()
+		if err != nil {
+			return err
+		}
+
+		if err := facts.CheckDeclared(block); err != nil {
+			return fmt.Errorf("%s: facts: %w", m.Path, err)
+		}
+	}
+
+	if m.HasFacts() || len(m.Overlays) > 0 {
+		return ui.Refuse(
+			ui.ExitUsage,
+			"leave facts and overlays out of the manifest; each repo declares them in its .f10/instructions/",
+			"%s: baking facts and overlays into an edition is not built yet",
+			m.Path,
+		)
+	}
+
+	return nil
+}
+
+// fillSource puts the plugin source of release pin into dir: from src, a
+// checkout at that release, else from the source this binary carries.
+func fillSource(src, dir, pin string) error {
+	if src != "" {
+		v, err := edition.SourceVersion(src)
+		if err != nil {
+			return err
+		}
+
+		if v != pin {
+			return ui.Refuse(
+				ui.ExitUsage,
+				"check out the cli/v"+pin+" tag in "+src+", or move the manifest's `f10:` pin to "+v,
+				"--source %s is f10 %s and the manifest pins %s",
+				src,
+				v,
+				pin,
+			)
+		}
+
+		return edition.CopySource(src, dir)
+	}
+
+	fsys, ok := edition.EmbeddedSource()
+	if !ok {
+		return ui.Refuse(ui.ExitUsage, "pass --source with a source checkout at the cli/v"+pin+" tag",
+			"this %s binary carries no plugin source: it is a development build, or a release before manifest builds",
+			edition.CLI())
+	}
+
+	return edition.MaterializeSource(fsys, dir)
+}
+
+// runPinned runs this same command on release pin's binary, downloading it
+// into the shim's cache first.
+func runPinned(ctx context.Context, pin string) error {
+	cache := os.Getenv("F10_BIN_DIR")
+	if cache == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return err
+		}
+
+		cache = filepath.Join(edition.Process().StateHome(home), "bin")
+	}
+
+	base := edition.ReleaseBase(os.Getenv(edition.ReleaseRepoEnv), pin)
+
+	bin, err := edition.PinnedBinary(ctx, http.DefaultClient, base, pin, cache)
+	if err != nil {
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass --source with a source checkout at the cli/v"+pin+" tag, built with that release",
+			"the manifest pins f10 %s, this binary is %s, and the %s binary is not available: %v",
+			pin,
+			buildinfo.Version(),
+			pin,
+			err,
+		)
+	}
+
+	fmt.Fprintf(os.Stderr, "%s: the manifest pins %s; building with %s\n", edition.CLI(), pin, bin)
+
+	c := exec.CommandContext(ctx, bin, os.Args[1:]...) //nolint:gosec // the checked release binary
+	c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
+
+	if err := c.Run(); err != nil {
+		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
+			return cli.Exit("", exitErr.ExitCode())
+		}
+
+		return err
+	}
+
+	return nil
+}
+
+// inside reports whether path is dir or lies under it.
+func inside(path, dir string) bool {
+	rel, err := filepath.Rel(dir, path)
+
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+// orNil reads an empty list as absent, which keeps everything, as the flags do.
+func orNil(list []string) []string {
+	if len(list) == 0 {
+		return nil
+	}
+
+	return list
+}

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -25,6 +26,10 @@ var (
 	markerFile  = ".edition"
 	readTopDirs = []string{"skills", "subagents", "steps", "conventions", "modes", "bin", "hooks", ".claude-plugin"}
 )
+
+// versionRe is a "version" string in plugin.json. The first one is the
+// top-level one, as the shim reads it, since the author object has none.
+var versionRe = regexp.MustCompile(`("version"\s*:\s*")[^"]*(")`)
 
 // Summary is what one build wrote.
 type Summary struct {
@@ -91,6 +96,10 @@ func Build(src, out string, e Spec) (Summary, error) {
 			return fmt.Errorf("%s: name renders as %v, want %q", pluginFile, v["name"], e.Name)
 		}
 
+		if e.PluginVersion != "" && v["version"] != e.PluginVersion {
+			return fmt.Errorf("%s: version renders as %v, want %q", pluginFile, v["version"], e.PluginVersion)
+		}
+
 		return nil
 	}); err != nil {
 		return Summary{}, err
@@ -108,7 +117,13 @@ func Build(src, out string, e Spec) (Summary, error) {
 		return Summary{}, err
 	}
 
-	marker, err := Marker{Name: e.Name, Skills: e.Skills, CutSkills: sum.Cut, CutCommands: e.CutCommands}.encode()
+	marker, err := Marker{
+		Name:        e.Name,
+		Runtime:     e.Runtime,
+		Skills:      e.Skills,
+		CutSkills:   sum.Cut,
+		CutCommands: e.CutCommands,
+	}.encode()
 	if err != nil {
 		return Summary{}, err
 	}
@@ -254,6 +269,10 @@ func writeJSON(src, dst, rel string, e Spec, sum *Summary, check func(map[string
 		return err
 	}
 
+	if rel == pluginFile && e.PluginVersion != "" {
+		data = setVersion(data, e.PluginVersion)
+	}
+
 	var v map[string]any
 	if err := json.Unmarshal(data, &v); err != nil {
 		return fmt.Errorf("%s does not parse once rendered: %w", rel, err)
@@ -268,6 +287,17 @@ func writeJSON(src, dst, rel string, e Spec, sum *Summary, check func(map[string
 	sum.Rendered++
 
 	return writeFile(filepath.Join(dst, rel), data, 0o644)
+}
+
+// setVersion rewrites the first version string as text, so the file keeps
+// its key order and indentation (see writeJSON).
+func setVersion(data []byte, version string) []byte {
+	m := versionRe.FindSubmatchIndex(data)
+	if m == nil {
+		return data
+	}
+
+	return slices.Concat(data[:m[3]], []byte(version), data[m[4]:])
 }
 
 func writeFile(path string, data []byte, perm fs.FileMode) error {

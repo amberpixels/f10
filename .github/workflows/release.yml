@@ -31,6 +31,18 @@ jobs:
           go-version-file: cli/go.mod
           cache-dependency-path: cli/go.sum
 
+      # A release binary carries its plugin source, so `f10 edition build
+      # --manifest` can build an edition pinned to this release anywhere. The
+      # binary itself names the directories it reads.
+      - name: Embed the plugin source
+        working-directory: cli
+        run: |
+          dest=internal/edition/source
+          mkdir -p "$dest"
+          for dir in $(go run ./cmd/f10 edition source-dirs); do
+            cp -R "../$dir" "$dest/"
+          done
+
       # Four static binaries cross-compile on one runner; asset names are the
       # ones the shim asks for: f10_<version>_<os>_<arch>. They go to release/,
       # because dist/ holds the committed plugin build.
@@ -43,7 +55,7 @@ jobs:
           mkdir -p ../release
           for os in darwin linux; do
             for arch in amd64 arm64; do
-              GOOS="$os" GOARCH="$arch" go build -trimpath \
+              GOOS="$os" GOARCH="$arch" go build -trimpath -tags editionsource \
                 -ldflags "-s -w -X main.stampedVersion=$version" \
                 -o "../release/f10_${version}_${os}_${arch}" ./cmd/f10
             done

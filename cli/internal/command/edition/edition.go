@@ -38,6 +38,11 @@ func Command(reference func(w io.Writer, cut []string), sets func() ([]string, [
 				Usage: "render the plugin source into a plugin directory: skills with their steps, conventions and modes inlined, subagent briefs, hooks, plugin.json and bin",
 				Flags: []cli.Flag{
 					&cli.StringFlag{
+						Name: "manifest",
+						Usage: "build the edition a manifest `FILE` describes: its name, the release it pins, " +
+							"what it keeps and its own steps; not with --name, --skills or --commands",
+					},
+					&cli.StringFlag{
 						Name:  "name",
 						Value: edition.DefaultName,
 						Usage: "the edition's `NAME`: plugin name, skill prefix and CLI name in the prose",
@@ -61,7 +66,22 @@ func Command(reference func(w io.Writer, cut []string), sets func() ([]string, [
 					},
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
+					if cmd.String("manifest") != "" {
+						return runManifest(ctx, cmd, reference, sets)
+					}
+
 					return runBuild(ctx, cmd, reference, sets)
+				},
+			},
+			{
+				// the release workflow copies these into the binary it builds
+				Name:   "source-dirs",
+				Usage:  "print the top-level directories of the plugin source a build reads, one per line",
+				Hidden: true,
+				Action: func(_ context.Context, cmd *cli.Command) error {
+					_, err := fmt.Fprintln(cmd.Root().Writer, strings.Join(edition.SourceDirs(), "\n"))
+
+					return err
 				},
 			},
 		},
@@ -89,12 +109,37 @@ func runBuild(
 		return err
 	}
 
+	if e.Runtime, err = edition.SourceVersion(src); err != nil {
+		return err
+	}
+
+	out := cmd.String("out")
+	if out == "" {
+		out = filepath.Join(src, "dist", e.Name)
+	}
+
+	return build(cmd, src, out, e, listFlag(cmd, "commands"), reference, sets, nil)
+}
+
+// build checks e, cuts its commands, renders the command reference and
+// writes the edition, then reports it with the rows given.
+func build(
+	cmd *cli.Command,
+	src, out string,
+	e edition.Spec,
+	keepCommands []string,
+	reference func(io.Writer, []string),
+	sets func() ([]string, []string),
+	notes []string,
+) error {
 	if err := checkRequired(e); err != nil {
 		return err
 	}
 
+	var err error
+
 	cuttable, core := sets()
-	if e.CutCommands, err = edition.CutCommands(listFlag(cmd, "commands"), cuttable, core); err != nil {
+	if e.CutCommands, err = edition.CutCommands(keepCommands, cuttable, core); err != nil {
 		return err
 	}
 
@@ -103,20 +148,23 @@ func runBuild(
 	reference(&ref, e.CutCommands)
 	e.Commands = ref.Bytes()
 
-	out := cmd.String("out")
-	if out == "" {
-		out = filepath.Join(src, "dist", e.Name)
-	}
-
 	sum, err := edition.Build(src, out, e)
 	if err != nil {
 		return err
 	}
 
 	rows := []render.Fact{{Label: "edition", Value: e.Name}, {Label: "out", Value: sum.Out}}
-	notes := []string{fmt.Sprintf("Rendered %d %s and copied %d, keeping %d %s.",
+	if e.PluginVersion != "" && e.PluginVersion != e.Runtime {
+		rows = append(rows, render.Fact{Label: "version", Value: e.PluginVersion})
+	}
+
+	if e.Runtime != "" {
+		rows = append(rows, render.Fact{Label: "runtime", Value: e.Runtime})
+	}
+
+	notes = append([]string{fmt.Sprintf("Rendered %d %s and copied %d, keeping %d %s.",
 		sum.Rendered, textx.Plural(sum.Rendered, "file", "files"), sum.Copied,
-		len(e.Skills), textx.Plural(len(e.Skills), "skill", "skills"))}
+		len(e.Skills), textx.Plural(len(e.Skills), "skill", "skills"))}, notes...)
 
 	if len(sum.Cut) > 0 {
 		notes = append(notes, "Cut: "+strings.Join(sum.Cut, ", ")+".")

@@ -90,7 +90,7 @@ func OverlayPointer(step string) string {
 		"and wins where the two differ.\n"
 }
 
-var labelRe = regexp.MustCompile(`(?m)^=== steps/([a-z][a-z-]*)\.md ===$`)
+var labelRe = regexp.MustCompile(`(?m)^=== steps/([a-z][a-z0-9_-]*)\.md ===$`)
 
 // CarriedSteps lists the steps a built skill or brief carries, in order.
 func CarriedSteps(text []byte) []string {

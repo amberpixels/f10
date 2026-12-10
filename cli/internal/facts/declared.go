@@ -186,6 +186,14 @@ var retiredKeys = map[string]string{
 	"drive_chain":      "fold its steps into `flows.default`, ending in `finish` if f10 start should merge",
 }
 
+// CheckDeclared refuses a block project.md's frontmatter would refuse, for
+// facts declared outside a repo, such as an edition manifest's.
+func CheckDeclared(block []byte) error {
+	_, err := decodeDeclared(block)
+
+	return err
+}
+
 // decodeDeclared reads one frontmatter block with unknown keys refused, and
 // a retired key refused with what replaced it.
 func decodeDeclared(block []byte) (Declared, error) {
