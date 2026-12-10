@@ -66,6 +66,7 @@ type View struct {
 	ReportBack      bool                 `json:"reportBack"`
 	Debug           bool                 `json:"debug"`
 	DebugCostly     string               `json:"debugCostly"`
+	Edition         string               `json:"edition,omitempty"`
 	UpkeepPaths     []string             `json:"upkeepPaths,omitempty"`
 	Verify          []facts.VerifyDecl   `json:"verify,omitempty"`
 	VerifyOrigin    facts.Origin         `json:"verifyOrigin,omitzero"`
@@ -221,6 +222,7 @@ func runConfig(ctx context.Context, cmd *cli.Command) error {
 		ReportBack:      eff.ReportBack,
 		Debug:           eff.Debug,
 		DebugCostly:     eff.DebugCostly,
+		Edition:         eff.Edition,
 		UpkeepPaths:     eff.UpkeepPaths,
 		Verify:          eff.Verify,
 		VerifyOrigin:    eff.VerifyOrigin,

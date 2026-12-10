@@ -813,3 +813,27 @@ func TestTrackerStatusOff(t *testing.T) {
 		t.Errorf("a bad scalar passed: %q", bad.Errors())
 	}
 }
+
+// edition names a plugin, claims nothing unless declared, and a worktree's
+// value wins over main's.
+func TestEditionKey(t *testing.T) {
+	t.Parallel()
+
+	if none := buildWith(t, "", ""); none.Edition != "" || none.Errors() != "" {
+		t.Errorf("undeclared = %q, errors %q", none.Edition, none.Errors())
+	}
+
+	acme := buildWith(t, "---\nedition: acme\n---\n", "")
+	if f := factFor(t, acme, "edition"); acme.Edition != "acme" || acme.Errors() != "" ||
+		f.Origin.String() != "declared (main, frontmatter)" {
+		t.Errorf("declared = %q, errors %q, %+v", acme.Edition, acme.Errors(), f)
+	}
+
+	if over := buildWith(t, "---\nedition: acme\n---\n", "---\nedition: beta\n---\n"); over.Edition != "beta" {
+		t.Errorf("the worktree's edition = %q", over.Edition)
+	}
+
+	if bad := buildWith(t, "---\nedition: Acme Edition\n---\n", ""); !strings.Contains(bad.Errors(), "edition") {
+		t.Errorf("errors = %q", bad.Errors())
+	}
+}

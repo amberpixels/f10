@@ -180,3 +180,18 @@ func CLI() string { return Process().CLI() }
 
 // SkillPrefix is the process edition's typed skill prefix: `/f10:`.
 func SkillPrefix() string { return Process().SkillPrefix() }
+
+// Claim is the edition a repo's project.md names (its `edition:` key) and
+// whether it differs from running. An empty or invalid name claims nothing.
+func Claim(claimed string, running Edition) (Edition, bool) {
+	if strings.TrimSpace(claimed) == "" {
+		return Edition{}, false
+	}
+
+	c, err := Parse(claimed)
+	if err != nil {
+		return Edition{}, false
+	}
+
+	return c, c.Name() != running.Name()
+}

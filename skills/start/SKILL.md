@@ -167,6 +167,10 @@ Rerunning the same arguments follows the batch already running; from another ses
    Ask once with `AskUserQuestion`, with three options.
    Close the task (`f10 finish <id>`), open a follow-up PR on a new branch (rerun with the id as `<id>-2`), or stop.
    Run the chosen command and relay its report.
+   **Exit 3 is also a question** when its message says `this repo uses the <name> edition`, before anything started.
+   Ask once with `AskUserQuestion`, with two options.
+   The first option, use `/<name>:start`, is recommended and stops here.
+   The second, go on with this edition, reruns the same command with `--any-edition`.
 3. **The command waits through asks.**
    When an agent asks and nothing else can move, the command prints the batch's report and keeps following: an answer resumes the batch, and the command follows it on.
    The question waits in the asking agent's pane, on the status line and in the inbox, so print nothing about it and open no questionnaire.

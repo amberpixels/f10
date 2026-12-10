@@ -94,6 +94,7 @@ type Effective struct {
 	ReportBack     bool                 `json:"reportBack"`            // report_back: a ship run posts its shipment on the task; on unless declared off
 	Debug          bool                 `json:"debug"`                 // debug: off skips investigate's debug pass on a bug task; on unless declared
 	DebugCostly    string               `json:"debugCostly"`           // debug_costly: ask, skip or reproduce, a driven run's call on a costly reproduction; skip unless declared
+	Edition        string               `json:"edition,omitempty"`     // edition: the edition this repo is worked with, "" for none
 	UpkeepPaths    []string             `json:"upkeepPaths,omitempty"` // standup.upkeep: globs on top of the defaults
 	// Verify is the frontmatter's verify list, which f10 config verify
 	// scopes to the diff; VerifyOrigin names its layer. Nil when undeclared,

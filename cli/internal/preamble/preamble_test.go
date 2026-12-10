@@ -503,3 +503,80 @@ func TestRecordCountsTheDeliveredWords(t *testing.T) {
 		}
 	}
 }
+
+// A repo another edition claims stops the skill before any call, so no
+// forward, task read, load or badge acts before the user confirms.
+func TestEditionClaimStops(t *testing.T) {
+	f := &fake{forward: 3}
+	env := newEnv(t, f, "plan", "FT-1 && /f10:ship FT-1")
+	env.Claimed = "acme"
+
+	out := Build(context.Background(), env)
+	if len(f.calls) != 0 {
+		t.Fatalf("ran %v before the user confirmed", f.calls)
+	}
+
+	for _, want := range []string{
+		"this repo uses the acme edition",
+		"use /acme:plan FT-1 && /acme:ship FT-1 - stop here",
+		"preamble plan -- 'FT-1 && /f10:ship FT-1 --any-edition'",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("no %q in:\n%s", want, out)
+		}
+	}
+}
+
+// With no hand-over, the rerun keeps a place for the arguments instead of
+// dropping them.
+func TestEditionClaimNoHandover(t *testing.T) {
+	env := newEnv(t, &fake{forward: 3}, "plan", "")
+	env.Claimed, env.NoHandover = "acme", true
+
+	out := Build(context.Background(), env)
+	if !strings.Contains(out, "preamble plan -- '<the arguments> --any-edition'") {
+		t.Fatalf("the rerun dropped the arguments:\n%s", out)
+	}
+}
+
+// No claim, the running edition's own claim, a driven run, the go-ahead and
+// an earlier go-ahead in the session each load as usual.
+func TestEditionClaimPasses(t *testing.T) {
+	for _, c := range []struct {
+		name, claimed, args string
+		confirmed           bool
+	}{
+		{name: "no claim", args: "FT-1"},
+		{name: "its own edition", claimed: "f10", args: "FT-1"},
+		{name: "an invalid name", claimed: "Not A Name", args: "FT-1"},
+		{name: "driven", claimed: "acme", args: "FT-1 --driven"},
+		{name: "the go-ahead", claimed: "acme", args: "FT-1 --any-edition"},
+		{name: "confirmed earlier", claimed: "acme", args: "FT-1", confirmed: true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := &fake{forward: 3}
+			env := newEnv(t, f, "plan", c.args)
+			env.Claimed = c.claimed
+
+			if c.confirmed {
+				if err := state.ConfirmEdition(env.StateDir, env.Session, "acme"); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			out := Build(context.Background(), env)
+			if !strings.Contains(out, "steps: fetch investigate plan") {
+				t.Fatalf("not loaded:\n%s", out)
+			}
+
+			if c.claimed == "acme" && !c.confirmed && !strings.Contains(c.args, "--driven") &&
+				!state.EditionConfirmed(env.StateDir, env.Session, "acme") {
+				t.Fatal("the go-ahead was not recorded for the session")
+			}
+		})
+	}
+
+	if a := ParseArgs("FT-1 --any-edition"); !a.AnyEdition || a.Subject != "FT-1" || len(a.Words) != 1 {
+		t.Fatalf("parsed %+v", a)
+	}
+}

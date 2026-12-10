@@ -133,6 +133,7 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 
 	e.resolveTracker(fm, fmSource, lay, pb)
 	e.resolveHosting(fm)
+	e.Edition = e.scalar(fm, "edition")
 
 	e.ReportBack = e.scalar(fm, "report_back") != "off"
 	e.Watch = e.scalar(fm, "watch")

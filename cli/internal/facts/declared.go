@@ -17,6 +17,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/calendar"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/standup"
 	"github.com/amberpixels/f10/cli/internal/tasktitle"
@@ -59,6 +60,7 @@ type Declared struct {
 	Paces          map[string]Pace   `yaml:"paces,omitempty"`   // a pace's name to its dials, laid over the built-ins key by key
 	Pace           string            `yaml:"pace,omitempty"`    // the pace a run takes when it names none
 	Ceiling        *Ceiling          `yaml:"ceiling,omitempty"` // the cap on every pace but the ones it excepts
+	Edition        string            `yaml:"edition,omitempty"` // the edition this repo is worked with, which another edition warns about
 }
 
 // TrackerDecl is the frontmatter's tracker key. Priority maps a contract
@@ -340,6 +342,7 @@ var scalarKeys = []scalarKey{
 		def:   "skip",
 	},
 	{key: "pace", field: func(d *Declared) *string { return &d.Pace }, parse: checkPaceName},
+	{key: "edition", field: func(d *Declared) *string { return &d.Edition }, parse: discard(edition.Parse)},
 }
 
 // scalarNamed is the registry's entry for key; a key the table lacks is a
