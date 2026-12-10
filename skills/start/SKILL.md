@@ -79,7 +79,7 @@ It runs no step, except **propose** under `--propose`.
    Its options are the open hits as `<id> <title>`, cut to fit, four at most per question.
    No open hit for a thing is one line saying so, and the rest go on.
 2. **Run the propose step.**
-   It is the one step this skill runs, and its text is below **Exit**, after the conventions and the command reference it reads.
+   It is the one step this skill runs, and its text is below **Exit**, after the core convention it reads.
    A plain start never reads them, because it runs no step.
    First run `f10-load-project.sh propose` for the repo's facts and the step's overlay.
    Then follow the **propose** step with the tasks and the start flags given.

@@ -114,7 +114,7 @@ After the last beat, or on `q`, write the record:
 If `explains/<key>.md` already exists, move it to `explains/archive/` first, so a second paced run on a subject keeps the first.
 It takes the first free name of `<key>.md`, `<key>.1.md`, `<key>.2.md` and so on, the names `f10 explain read` uses too.
 Then delete the draft.
-Report with the facts block the procedure prints: the `task` and `title` rows when the key is a task id, then an `explain` row with the record's path.
+Report with a facts block (`conventions/core.md`): the `task` and `title` rows when the key is a task id, then an `explain` row with the record's path.
 A beat left unprinted after `q` is dropped, and the report says how many.
 When any question was asked, the report ends with the settled note, and the record gets its `## Settled` section, as **The settled note** says.
 

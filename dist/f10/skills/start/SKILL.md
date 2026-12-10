@@ -79,7 +79,7 @@ It runs no step, except **propose** under `--propose`.
    Its options are the open hits as `<id> <title>`, cut to fit, four at most per question.
    No open hit for a thing is one line saying so, and the rest go on.
 2. **Run the propose step.**
-   It is the one step this skill runs, and its text is below **Exit**, after the conventions and the command reference it reads.
+   It is the one step this skill runs, and its text is below **Exit**, after the core convention it reads.
    A plain start never reads them, because it runs no step.
    First run `f10-load-project.sh propose` for the repo's facts and the step's overlay.
    Then follow the **propose** step with the tasks and the start flags given.
@@ -217,7 +217,7 @@ Follow the procedure for the mechanics, and the skill's and steps' text for the 
 A command's `next:` line names the next move, and a refusal's `fix:` line names its fix.
 
 - `--help`: print the skill's Arguments list in a plain fenced block, one row per item saying what it does for the user, and stop without loading or running anything.
-- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill> <the rest of the argument>` prints, run none of it, and stop.
+- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, with `--task <id>` for a task id and `--driven` when given (ship adds `--flow <name>` and `--pace <name>`), run none of it, and stop.
 
 ## How a run talks
 
@@ -225,6 +225,8 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
 - Text f10 writes, such as a task, a plan or a PR, puts one rule in a sentence and gives the reason where one exists.
 - Unless `project.md` says `visibility: public`, nothing that leaves the machine names f10, plans or `.f10/`.
 - Independent calls go in one message, because a run's cost is its turns.
+- A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
+  A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
 
 ## When a step fails
 
@@ -300,7 +302,7 @@ An answer arrives as your next prompt, numbered the way the ask was.
 A context line such as `f10: this reply answers your ask: 1. merge now` names the options chosen, and that line is the answer.
 A prompt that arrives while no ask is recorded is steering, not an answer.
 
-When the answer arrives, set the phase `running` again (the procedure names the call), mark each answered gap **Resolved** in the plan file and fold it into the stages, then resume from the step that stopped.
+When the answer arrives, run `f10-state.sh set <phase> running [<leaf>]`, which clears the ask, mark each answered gap **Resolved** in the plan file and fold it into the stages, then resume from the step that stopped.
 
 ## When f10 finishes the task
 

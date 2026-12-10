@@ -49,7 +49,7 @@ An answer arrives as your next prompt, numbered the way the ask was.
 A context line such as `f10: this reply answers your ask: 1. merge now` names the options chosen, and that line is the answer.
 A prompt that arrives while no ask is recorded is steering, not an answer.
 
-When the answer arrives, set the phase `running` again (the procedure names the call), mark each answered gap **Resolved** in the plan file and fold it into the stages, then resume from the step that stopped.
+When the answer arrives, run `f10-state.sh set <phase> running [<leaf>]`, which clears the ask, mark each answered gap **Resolved** in the plan file and fold it into the stages, then resume from the step that stopped.
 
 ## When f10 finishes the task
 

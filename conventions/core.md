@@ -6,7 +6,7 @@ Follow the procedure for the mechanics, and the skill's and steps' text for the 
 A command's `next:` line names the next move, and a refusal's `fix:` line names its fix.
 
 - `--help`: print the skill's Arguments list in a plain fenced block, one row per item saying what it does for the user, and stop without loading or running anything.
-- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill> <the rest of the argument>` prints, run none of it, and stop.
+- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, with `--task <id>` for a task id and `--driven` when given (ship adds `--flow <name>` and `--pace <name>`), run none of it, and stop.
 
 ## How a run talks
 
@@ -14,6 +14,8 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
 - Text f10 writes, such as a task, a plan or a PR, puts one rule in a sentence and gives the reason where one exists.
 - Unless `project.md` says `visibility: public`, nothing that leaves the machine names f10, plans or `.f10/`.
 - Independent calls go in one message, because a run's cost is its turns.
+- A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
+  A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
 
 ## When a step fails
 

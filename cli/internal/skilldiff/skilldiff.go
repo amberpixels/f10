@@ -374,18 +374,20 @@ var Narrowed = map[string]string{
 	"conventions/voice.md": "only cleanup judges prose against it in full; conventions/core.md carries its run-time rules",
 }
 
-// Retire moves each section the build dropped into Retired when no built
-// skill or brief carries it, or when Narrowed names it. A section another
-// skill still carries stays a drop, because that is an include list that
-// forgot it.
-func (r Row) Retire(carried map[string]bool) Row {
+// Retire moves a section the build dropped into Retired when it was removed
+// on purpose: Narrowed names it, or no built skill or brief carries it and
+// its source file is gone (inSource reports one the checkout still holds).
+// Any other drop stays, because that is an include list that forgot it.
+func (r Row) Retire(carried map[string]bool, inSource func(name string) bool) Row {
 	var kept []string
 
 	for _, name := range r.OnlyOld {
-		if _, narrowed := Narrowed[name]; carried[name] && !narrowed {
-			kept = append(kept, name)
-		} else {
+		_, narrowed := Narrowed[name]
+
+		if narrowed || (!carried[name] && !inSource(name)) {
 			r.Retired = append(r.Retired, name)
+		} else {
+			kept = append(kept, name)
 		}
 	}
 

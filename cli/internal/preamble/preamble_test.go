@@ -22,6 +22,7 @@ type fake struct {
 	read    int
 	flow    string
 	big     bool
+	near    bool   // a load just under the limit, which the procedure pushes over
 	header  string // the task read's first line, else FT-1's
 }
 
@@ -42,10 +43,18 @@ func (f *fake) run(_ context.Context, _, name string, args ...string) (string, i
 	case strings.HasPrefix(call, "f10 flow"):
 		return f.flow, 0, nil
 	case strings.HasPrefix(call, "f10 workbook"):
+		if f.near {
+			return strings.Repeat("procedure line\n", 200), 0, nil
+		}
+
 		return "f10 workbook · skill " + args[1] + "\n1. Run the procedure.\n", 0, nil
 	case strings.HasPrefix(call, "f10-load-project.sh"):
 		if f.big && len(args) > 0 {
 			return strings.Repeat("overlay line\n", 3000), 0, nil
+		}
+
+		if f.near && len(args) > 0 {
+			return strings.Repeat("overlay line\n", 2150), 0, nil
 		}
 
 		return "=== f10 project === steps: " + strings.Join(args, " ") + "\n", 0, nil
@@ -601,5 +610,16 @@ func TestProcedurePrintsUnderTheFacts(t *testing.T) {
 	help := &fake{}
 	if out := Build(context.Background(), newEnv(t, help, "plan", "--help")); strings.Contains(out, "procedure") {
 		t.Errorf("--help prints a procedure:\n%s", out)
+	}
+}
+
+// A load that fits alone but not with the procedure beside it names its
+// overlays, because the two print in one output.
+func TestProcedureCountsTowardTheLimit(t *testing.T) {
+	out := Build(context.Background(), newEnv(t, &fake{forward: 3, near: true}, "plan", "FT-1"))
+
+	if len(out) > InlineLimit || !strings.Contains(out, "overlays not printed") ||
+		!strings.Contains(out, "procedure line") {
+		t.Fatalf("got %d characters:\n%.400s", len(out), out)
 	}
 }

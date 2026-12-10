@@ -293,8 +293,13 @@ func (c collector) collect(ctx context.Context, s sides) ([]skilldiff.Row, error
 	all := slices.Concat(rows, briefRows)
 
 	carried := builtSections(s.newRoot)
+	inSource := func(name string) bool {
+		_, err := os.Stat(filepath.Join(c.cwd, filepath.FromSlash(name)))
+		return err == nil
+	}
+
 	for i := range all {
-		all[i] = all[i].Retire(carried)
+		all[i] = all[i].Retire(carried, inSource)
 	}
 
 	return all, c.report(all)

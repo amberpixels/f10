@@ -78,15 +78,18 @@ func (f *fakeRun) run(_ context.Context, _ string, env []string, name string, ar
 	}
 }
 
-// The build dropped steps/fetch.md from plan's include list and no built
-// skill carries it, so plan's row lists it as retired and the run folder
-// holds it on the release's side only.
+// The build dropped steps/fetch.md from plan's include list while the source
+// still holds it, so plan's row fails on it and the run folder holds it on
+// the release's side only.
 // A skill that runs no preamble and a step loaded on demand line up.
 func TestCollectDroppedInclude(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
 	oldRoot, newRoot := filepath.Join(dir, "old"), filepath.Join(dir, "new")
+
+	// the checkout still holds the step, so dropping it is no retirement
+	writeTree(t, dir, map[string]string{"steps/fetch.md": "# Fetch\n"})
 
 	writeTree(t, oldRoot, map[string]string{
 		"skills/plan/SKILL.md":   "# plan\n" + preambleBang + "Run `f10-load-project.sh debug` on a bug.\n",
@@ -132,11 +135,10 @@ func TestCollectDroppedInclude(t *testing.T) {
 	plan, status, brief := rows[byName["plan"]], rows[byName["status"]], rows[byName["subagents/judge"]]
 
 	switch {
-	// no built skill carries fetch any more, so it was retired, not forgotten
-	case len(plan.OnlyOld) != 0 || !slices.Equal(plan.Retired, []string{"steps/fetch.md"}):
-		t.Errorf("plan only old = %v, retired %v, want steps/fetch.md retired", plan.OnlyOld, plan.Retired)
+	case !slices.Equal(plan.OnlyOld, []string{"steps/fetch.md"}):
+		t.Errorf("plan only old = %v, want steps/fetch.md", plan.OnlyOld)
 	case len(plan.Changed) != 0 || len(plan.OnlyNew) != 0 || len(plan.Errors) != 0:
-		t.Errorf("plan = %+v, want only the retired step", plan)
+		t.Errorf("plan = %+v, want only the dropped step", plan)
 	case !slices.Equal(plan.OnDemand, []string{"steps/debug.md"}):
 		t.Errorf("plan on demand = %v", plan.OnDemand)
 	case status.Failing() || len(status.Changed)+len(status.OnlyNew) != 0:
@@ -188,7 +190,7 @@ func TestCollectDroppedInclude(t *testing.T) {
 	}
 
 	runs, _ := src.Runs(t.Context())
-	if len(runs) != 1 || !strings.Contains(runs[0].Note, "3 skills, 0 with") {
+	if len(runs) != 1 || !strings.Contains(runs[0].Note, "3 skills, 1 with") {
 		t.Fatalf("runs = %+v", runs)
 	}
 

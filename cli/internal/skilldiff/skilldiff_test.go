@@ -218,26 +218,30 @@ func TestRenderCap(t *testing.T) {
 	}
 }
 
-// A file no built skill carries was retired on purpose and passes; one that
-// another skill still carries is an include list that forgot it, and fails.
-func TestRetireOnlyWhatNoSkillCarries(t *testing.T) {
-	r := Row{OnlyOld: []string{"conventions/report.md", "steps/plan.md"}}.Retire(map[string]bool{"steps/plan.md": true})
+// A file no built skill carries and the source no longer holds was retired
+// on purpose and passes. One the source still holds, or one another skill
+// still carries, is an include list that forgot it, and fails.
+func TestRetireOnlyWhatTheSourceDropped(t *testing.T) {
+	gone := func(string) bool { return false }
+	kept := func(string) bool { return true }
 
+	r := Row{
+		OnlyOld: []string{"conventions/report.md", "steps/plan.md"},
+	}.Retire(
+		map[string]bool{"steps/plan.md": true},
+		gone,
+	)
 	if !slices.Equal(r.Retired, []string{"conventions/report.md"}) ||
-		!slices.Equal(r.OnlyOld, []string{"steps/plan.md"}) {
+		!slices.Equal(r.OnlyOld, []string{"steps/plan.md"}) || !r.Failing() {
 		t.Fatalf("retired %v, only old %v", r.Retired, r.OnlyOld)
 	}
 
-	if !r.Failing() {
-		t.Error("a drop another skill still carries must fail")
-	}
-
-	if r.Retire(map[string]bool{}).Failing() {
-		t.Error("a retired file must not fail")
+	if r := (Row{OnlyOld: []string{"steps/fetch.md"}}).Retire(map[string]bool{}, kept); !r.Failing() {
+		t.Error("a step the source still holds, dropped from its only include list, must fail")
 	}
 
 	v := Row{OnlyOld: []string{"conventions/voice.md"}}
-	if v.Retire(map[string]bool{"conventions/voice.md": true}).Failing() {
+	if v.Retire(map[string]bool{"conventions/voice.md": true}, kept).Failing() {
 		t.Error("a narrowed file must not fail")
 	}
 }

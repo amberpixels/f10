@@ -185,12 +185,12 @@ A prompt held back by a draft in the agent's input box is not a failed attempt.
 The daemon sends it again on a later poll once the box is empty, and `f10 status` shows the wait.
 The task halts only in these cases:
 
-- **An ask.** The task waits for the answer (**The answer**, below).
+- **An ask.** The task waits for the answer (`modes/driven.md` → The answer).
 - **No progress.** The same action failed three times in a row, and git, the PR and the task's files did not change between the failures.
   The halt names the action and lists every attempt with its reason.
   A failure after which the state moved starts the count over.
 - **A decision.** A run stopped `blocked` without an ask, such as a judge's stop or a stale task's verdict, halts at once, because sending the step again would roll the decision again.
-- **A stall the branch does not explain** (**A turn ends at its report**, above), or a prompt the agent never took.
+- **A stall the branch does not explain** (`modes/driven.md` → A turn ends at its report), or a prompt the agent never took.
   The task halts, because typing into a pane that may hold a dialog could answer it.
 - **Checks at finish.** A head whose checks failed is sent to the task's agent as `/f10:ci`, shown as `triaging checks`, and finish reads the checks again once the triage reports.
   It halts when the step asks, or when a triage leaves the same red head with no new fix or rerun recorded, naming the failed jobs.
@@ -356,7 +356,7 @@ The layers come in this order:
 5. `worktree/<step>.md`
 
 Inferred defaults fill in only what no layer declares.
-`conventions/context.md` holds the full contract.
+[Reading the project load](#reading-the-project-load) above holds the full contract.
 The loader prints all of it in one bundle, the generic step files included, so a run never reads `steps/` by hand.
 
 A worktree with no instructions of its own takes main's whole.

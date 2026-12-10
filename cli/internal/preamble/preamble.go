@@ -144,7 +144,7 @@ func (a Args) PlanFile() bool { return strings.HasSuffix(a.Subject, ".md") }
 func (a Args) freeText() bool { return len(a.Words) > 0 && !a.PlanFile() && a.TaskIDs() == nil }
 
 // Build is the injected text. It never fails: a failure is the failure
-// block of conventions/failure.md, which the skill stops on.
+// block of conventions/core.md, which the skill stops on.
 func Build(ctx context.Context, env Env) string {
 	a := ParseArgs(env.Args)
 
@@ -244,7 +244,10 @@ func Build(ctx context.Context, env Env) string {
 			"the project load was not printed", "run `"+edition.CLI()+" doctor` and check the plugin install")
 	}
 
-	if b.Len()+len(strings.Join(append(sections, project), "\n")) > InlineLimit && len(steps) > 0 {
+	// the procedure counts toward the limit, because it prints in the same output
+	proc := procedure(ctx, env, a, ids)
+
+	if b.Len()+len(strings.Join(append(sections, project, proc), "\n")) > InlineLimit && len(steps) > 0 {
 		// only overlays make it this long: print the facts, and name the files
 		if facts, _, err := env.Run(ctx, env.Cwd, loader); err == nil {
 			project = facts + overlaysNote(steps)
@@ -253,7 +256,7 @@ func Build(ctx context.Context, env Env) string {
 
 	sections = append(sections, project)
 
-	if proc := procedure(ctx, env, a, ids); proc != "" {
+	if proc != "" {
 		sections = append(sections, proc)
 	}
 
@@ -495,7 +498,7 @@ func failure(ctx context.Context, env Env, b *strings.Builder, what, errMsg, sta
 	b.WriteString("completed       nothing\n")
 	fmt.Fprintf(b, "state           %s\n", stateRow)
 	fmt.Fprintf(b, "next            %s\n\n", next)
-	b.WriteString("Print this block as the report and stop, as conventions/failure.md says.\n")
+	b.WriteString("Print this block as the report and stop, as conventions/core.md says.\n")
 
 	if phase := failedPhase(env); phase != "" {
 		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", phase, "failed")

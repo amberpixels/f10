@@ -8,7 +8,7 @@ The agent that spawned you handed you the subject verbatim and the checkout root
 2. Follow the **judge** step, except point 8: write no file and no lore entry, route nothing and spawn no judge of your own.
 3. Return the verdict, its banner first, with the argument under it.
 
-The conventions, the command reference and the judge step follow, each under a `=== <path> ===` line.
+The core convention and the judge step follow, each under a `=== <path> ===` line.
 
 <!-- edition: include conventions/core.md -->
 <!-- edition: include steps/judge.md -->
