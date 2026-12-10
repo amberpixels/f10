@@ -1,19 +1,17 @@
 # Step · handoff - what a change leaves for whoever ships it
 
-Input: a change, usually the current branch or an open PR, with its saved findings and verdicts.
+Input: a change, with its saved findings and verdicts.
+The change is a PR number or url, a task id, or nothing for the current branch.
 Output: the **handoff file**, `<storage root>/handoffs/<key>.md`: what the code cannot do for itself once merged.
 Context: the `handoff` overlay (`.f10/instructions/handoff.md`). It says where the project keeps its data changes, jobs and settings.
+Its commands are in the procedure (`f10 workbook step:handoff`), which the skill prints or names.
 
 The handoff gives no verdict and holds no merge, because review and CI decide whether a change is safe.
 It lists the work around the merge, so the person shipping it knows what to run, set or warn about.
 
 1. **Gather the subject.**
-   Run `f10 pr view [<subject>]`, which gives the branch, the base and the task.
-   The subject is a PR number or url, a task id, or nothing for the current branch.
-   - `<key>` is the task id.
-     For a branch with no task id, it is the branch name with each `/` as `-`.
-     That is the name `f10 review round` gives its findings directory.
-   - `head` is `git rev-parse HEAD` for the branch checked out here, else the open PR's head sha.
+   `<key>` is the name `f10 review round` gives the findings directory.
+   `head` is `git rev-parse HEAD` for the branch checked out here, else the open PR's head sha.
 2. **Reuse a current file.**
    Reuse `<storage root>/handoffs/<key>.md` when all of these hold, then print it as point 6 says and end the step:
    - Its `head` equals this head.
@@ -22,11 +20,9 @@ It lists the work around the merge, so the person shipping it knows what to run,
      A resolve that only skips, or a judge run, changes Debt in prod without a commit, so the head alone does not show it.
 
    Otherwise write the file again.
-   A dry run's `would produce` row says `write or reuse <path>`.
 3. **Read the change.**
-   Read the full diff from `f10 pr diff [<subject>]`, never a summary of it.
-   Read the findings under `<storage root>/reviews/<key>/`, when they exist.
-   Read the verdict files under `<storage root>/verdicts/<key>/` that changed after the committer date of `git merge-base <head> <base>`, with `head` from point 1.
+   Read the full diff, never a summary of it.
+   Read only the verdict files that changed after the committer date of the merge base.
    An older verdict judged an earlier PR on the same task, because the judge never archives its files per PR.
 4. **Classify.**
    An item is anything that touches prod state or a consumer, even when it runs by itself, such as a migration.
@@ -47,7 +43,7 @@ It lists the work around the merge, so the person shipping it knows what to run,
    That means migration directories, env and config files, deploy manifests and the public surface the diff removes or renames.
    The overlay's locations come first, and a category it adds goes where it says, else after the built-in groups.
    Leave out a group with no item.
-5. **Write the file** to `<storage root>/handoffs/<key>.md`, creating `handoffs/` if it is missing.
+5. **Write the file**, creating `handoffs/` if it is missing.
    The file opens with frontmatter of plain `key: value` lines, so a tool can read them without a YAML parser:
 
    ```
@@ -63,11 +59,12 @@ It lists the work around the merge, so the person shipping it knows what to run,
    A backfill or a job gets 2-3 lines: what it does, to which records, and when to run it.
    The body runs 2-3 lines for a typical change and 5-10 for a big one, always under a screen.
    With nothing to report, the body is the single line `Nothing to do after merge: no data, config or consumer changes.`
-   The body is written for text that leaves the machine, so it follows Stealth mode and Task references (`conventions/context.md`).
+   The body is text that leaves the machine.
+   So it follows stealth (`conventions/core.md`) and names each task by its title.
    `f10 finish` reads the file before it merges, prints the body under its report and archives it, so keep the frontmatter in this shape.
 6. **Report** with the rows `task`, `title`, `url` and `handoff`, which holds the file's path.
    Print the body beneath the block.
    In a ship flow the entry adds its `handoff` row to the final report and never replaces the shipment's rows.
 
-**On failure:** no base can be found, `f10 pr diff` or `f10 pr view` errors, or the file cannot be written (`conventions/failure.md`).
+**On failure:** no base can be found, `f10 pr diff` or `f10 pr view` errors, or the file cannot be written (`conventions/core.md`).
 A failed write puts the drafted body in the report, with the path it was meant for.

@@ -67,12 +67,13 @@ A fence cannot be read when it has:
 A skill or a subagent brief names the files it carries with an include fence, alone on its line:
 
 ```markdown
-<!-- edition: include conventions/context.md conventions/voice.md commands -->
-<!-- edition: include modes/help.md modes/driven.md -->
+<!-- edition: include conventions/core.md -->
+<!-- edition: include modes/driven.md -->
 <!-- edition: include steps/fetch.md steps/plan.md -->
 ```
 
 - Each name is a `.md` file under `conventions/`, `modes/` or `steps/`, or `commands`, the text `f10 help --agent` prints.
+  No skill names `commands` today: a run reads `f10 <command> --help` instead, and a layout test keeps it out.
 - The build puts each file there, rendered for the edition, under a label line such as `=== steps/fetch.md ===`.
   The label keeps a mention such as `steps/debug.md` → The outcome pointing at a section the reader can find.
   The facts line reads the steps a skill carries from these labels.
@@ -113,7 +114,7 @@ A failure lists every file and line that does not hold, and leaves the previous 
 
 A built skill's `SKILL.md` loads whole into the context on every run, so the build caps its size (`edition.CheckSizes`).
 The count is the file's whitespace-separated words, with everything inlined.
-That covers the skill's own text, its steps, conventions and modes, and the command reference.
+That covers the skill's own text, its steps, the core convention and its modes.
 The cap starts at 20,000 words (`edition.MaxSkillWords`).
 It is meant to come down towards about 5,000 tokens as the skills thin out, so lower it to just above the largest skill each time one shrinks.
 
@@ -146,7 +147,7 @@ These are the **core**, which holds every hidden plumbing command.
 It also holds the commands the plugin's own scripts and hooks run: `agents`, `config`, `daemon`, `help` and `inbox`.
 A test reads `bin/` and `hooks/hooks.json` for the commands they run and fails on one outside the core.
 The build checks every other dependency itself: a kept skill that runs a cut command fails the build, as above.
-The command reference the skills include is written for the edition being built, so it lists no cut command.
+The command reference, where a fence includes it, is written for the edition being built, so it lists no cut command.
 
 The build records the result in its `.edition` marker, a small YAML file:
 

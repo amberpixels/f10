@@ -8,8 +8,8 @@ argument-hint: "<PR | task-id | this branch | concept | symbol> [--paced]"
 # f10 · explain
 
 **Arguments**
-- `--help`: follow `modes/help.md` and stop; nothing below applies.
-- `--dry-run`: follow `modes/dry-run.md` instead of running anything, and stop.
+- `--help`: print the Arguments list and stop (`conventions/core.md`), and nothing below applies.
+- `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `--paced`: follow `modes/paced.md`, which shows the explanation one beat at a time.
   It reads in a side pane beside the chat when the agent host (Herdr today) can open one, else one beat per turn, and everything below still runs.
@@ -21,10 +21,8 @@ argument-hint: "<PR | task-id | this branch | concept | symbol> [--paced]"
 
 **Run**
 1. The block above is the repo's facts and its overlays, and a failure block there ends the run.
-   This skill's own text ends at **Exit**.
-   Below it come the conventions, the command reference and its modes.
+   It also prints this run's procedure: follow it for the commands, and the text below for the judgment.
    Then comes the explain step.
-   Each included file opens with a `=== <path> ===` line.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
 2. Follow the **explain** step.
@@ -36,6 +34,6 @@ argument-hint: "<PR | task-id | this branch | concept | symbol> [--paced]"
   When the pane closes, its background command wakes the session, which prints the settled note.
 - Next: `/f10:judge` for a doubt about the shape, `/f10:review` for a bug worth confirming, `/f10:demo` for a thing worth seeing run.
 
-<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
-<!-- edition: include modes/help.md modes/dry-run.md modes/paced.md -->
+<!-- edition: include conventions/core.md -->
+<!-- edition: include modes/paced.md -->
 <!-- edition: include steps/explain.md -->

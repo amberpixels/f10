@@ -22,6 +22,7 @@ type fake struct {
 	read    int
 	flow    string
 	big     bool
+	near    bool   // a load just under the limit, which the procedure pushes over
 	header  string // the task read's first line, else FT-1's
 }
 
@@ -41,9 +42,19 @@ func (f *fake) run(_ context.Context, _, name string, args ...string) (string, i
 		return header + "\n\nOPEN · https://example.com/issues/1\n", f.read, nil
 	case strings.HasPrefix(call, "f10 flow"):
 		return f.flow, 0, nil
+	case strings.HasPrefix(call, "f10 workbook"):
+		if f.near {
+			return strings.Repeat("procedure line\n", 200), 0, nil
+		}
+
+		return "f10 workbook · skill " + args[1] + "\n1. Run the procedure.\n", 0, nil
 	case strings.HasPrefix(call, "f10-load-project.sh"):
 		if f.big && len(args) > 0 {
 			return strings.Repeat("overlay line\n", 3000), 0, nil
+		}
+
+		if f.near && len(args) > 0 {
+			return strings.Repeat("overlay line\n", 2150), 0, nil
 		}
 
 		return "=== f10 project === steps: " + strings.Join(args, " ") + "\n", 0, nil
@@ -578,5 +589,37 @@ func TestEditionClaimPasses(t *testing.T) {
 
 	if a := ParseArgs("FT-1 --any-edition"); !a.AnyEdition || a.Subject != "FT-1" || len(a.Words) != 1 {
 		t.Fatalf("parsed %+v", a)
+	}
+}
+
+// The skill's procedure prints after the project load, for the task and the
+// run's mode, so its mechanics cost no turn of their own.
+func TestProcedurePrintsUnderTheFacts(t *testing.T) {
+	f := &fake{forward: 3}
+	out := Build(context.Background(), newEnv(t, f, "ship", "FT-1 --driven"))
+
+	load, proc := strings.Index(out, "=== f10 project"), strings.Index(out, "=== f10 procedure")
+	if load < 0 || proc < load {
+		t.Fatalf("want the procedure after the project load:\n%s", out)
+	}
+
+	if !slices.Contains(f.calls, "f10 workbook ship --task FT-1 --driven") {
+		t.Errorf("workbook call: %v", f.calls)
+	}
+
+	help := &fake{}
+	if out := Build(context.Background(), newEnv(t, help, "plan", "--help")); strings.Contains(out, "procedure") {
+		t.Errorf("--help prints a procedure:\n%s", out)
+	}
+}
+
+// A load that fits alone but not with the procedure beside it names its
+// overlays, because the two print in one output.
+func TestProcedureCountsTowardTheLimit(t *testing.T) {
+	out := Build(context.Background(), newEnv(t, &fake{forward: 3, near: true}, "plan", "FT-1"))
+
+	if len(out) > InlineLimit || !strings.Contains(out, "overlays not printed") ||
+		!strings.Contains(out, "procedure line") {
+		t.Fatalf("got %d characters:\n%.400s", len(out), out)
 	}
 }

@@ -14,7 +14,7 @@ There, a bare `f10` is the edition's name, and a line that needs a skill goes be
 | Skill | Step |
 |---|---|
 | The argument: flags to strip, the no-argument default, which steps to run and in what order | Role, input, output, the procedure |
-| Context: its include fences (the conventions, `commands`, its modes and its steps) and its facts line, `f10 preamble <skill>` | What the step produces, and nothing else |
+| Context: its include fences (`conventions/core.md`, its modes and its steps) and its facts line, `f10 preamble <skill>`, which also prints the skill's procedure | What the step produces, and nothing else |
 | Modes: `--help`, `--dry-run`, `--driven`, `--paced`, forward | How the step behaves in a pipeline or a mode, where it differs |
 | Authorization: what running this skill permits (a push, a PR, a merge commit) or must ask for | That an action is outward-facing and needs the run's authorization |
 | The session: stay in the discussion, offer the next `/f10:*` skill, never roll on into another | What counts as failure, and which ends are normal |
@@ -42,12 +42,13 @@ A step never names the skill that runs it, except where its behavior differs by 
    Run point 1 keeps the sentence telling the model to run the line when the host shows it unrun, and a layout test pins it.
 6. **The skill's own content.**
 7. **`**Exit**`**, a list: where the run ends (stop at an artifact, or stay in the conversation) and, where one follows, a `Next:` skill with its condition.
-   `conventions/report.md` says how it is offered.
+   It is offered in one line under the report, and a chained `&& /f10:<skill>` runs instead.
    Skills that only run the binary (`modes/binary.md`) have no Run or Exit: the command block, then a numbered procedure whose items name the exit codes they handle, each ending where the command's output does.
 8. **The include fences**, last: `<!-- edition: include ... -->` lines.
-   They name the conventions and `commands`, then the modes the Arguments name, then the steps in the order the skill runs them.
+   They name `conventions/core.md` (and `conventions/voice.md` where cleanup runs), then the modes the Arguments name, then the steps in the order the skill runs them.
+   No skill includes `commands`, the command reference: a run reads `f10 <command> --help` when it needs a flag.
    The build puts each file's text there under a `=== <path> ===` line, and ends each step with a line naming its overlay's section in the project load.
-   A binary-only skill includes only the modes, and the conventions it names.
+   A binary-only skill includes only its modes.
    A step a subagent runs goes in a brief under `subagents/`, which includes its own conventions and steps, and the spawning step names the brief by `${CLAUDE_PLUGIN_ROOT}/subagents/<name>.md`.
 
 ## Edge cases
@@ -60,7 +61,7 @@ A step never names the skill that runs it, except where its behavior differs by 
 - **Logic two skills share goes in a mode** (`modes/forward.md`, `modes/binary.md`), not copied into both.
 - **A skill that needs part of another step's work** runs those points of that step and names where it differs (ship runs `steps/catchup.md` as a guard before implement, `pr` and a change judge, failing on a conflict).
 - **A skill or step that defers to another step** ("as `steps/X.md` point 2 says") is included with that step in every skill that carries it, or inlines the few lines it needs.
-  A rule several steps share goes in a convention (`conventions/context.md` → Commits).
+  A rule several steps share goes in `conventions/core.md` when the model judges it, or in a command or the workbook when a program can do it.
   The build (`edition.Check`) fails on a step the built file follows or defers to but does not carry.
   A skill follows a step by a bold step name in its own text, or by `the **X** step` in a step it carries.
   It defers to one by a `steps/X.md` mention followed by `point` or `points`, or after `as `.

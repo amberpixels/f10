@@ -5,7 +5,7 @@
 
 Role: a **senior software architect** in the project's stack, unless the investigation brief settled another base role, plus the conditional roles its areas trigger.
 Input: the investigate step's brief.
-Context: `project.md` guardrails and house style.
+Its commands are in the procedure (`f10 workbook step:plan`), which the skill prints or names.
 
 1. **Design a conventional solution.**
    Reuse the abstractions the code already has.
@@ -68,14 +68,7 @@ Context: `project.md` guardrails and house style.
    The stages also weigh the main tradeoffs and the alternatives.
 
    Then comes **`## History`**, because the files a plan touches often have a record that should change the approach.
-   Write the plan in two passes.
-   First draft the stages, which names the files.
-   Then run one `f10 history --task <id> <path>...` call over every file the stages name, and revise the draft against what it prints.
-   `--task` leaves this task's own commits out, which the branch alone would not do when the plan runs from another checkout.
-   The command lists the tasks whose commits touched those files lately, their review rounds and recurring findings, the regressions they shipped, and the lessons and decisions anchored there.
-   It drops a task whose lines were mostly rewritten since, so the record it prints still applies to the code.
-   It prints a median or a rate only over three reviewed tasks or more, because two tasks are an anecdote.
-   Only reviewed tasks count, because work from before the ledger has no review to count.
+   Write the plan in two passes: draft the stages, which names the files, then revise the draft against their history.
    - **Each bullet says what the plan did with one fact**, `kept as is, because ...` included, and cites the ids the line printed.
      A plan that ignores a recurring finding, or contradicts a decision, says why in that bullet.
    - **The history is evidence for the design, not a rule over it.**
@@ -84,11 +77,9 @@ Context: `project.md` guardrails and house style.
      If it stays `small`, its bullet says why this one differs.
    - **A plan that departs from a lesson or a decision records it as a decision of its own.**
      This lets whoever reads the file's lore later see the override and its reason.
-     The entry's anchor is one of the `anchors` that `f10 history --json` lists for it.
-     Once the file is on disk, write `f10 lore add decision --change <change> --anchor <the entry's anchor> --chosen <the plan's approach> --rejected '<what the entry holds>: <why it no longer holds>' -m "<why, naming the entry's id>"`.
+     Its anchor is one of the `anchors` that `f10 history --json` lists for the entry, and its message names the entry's id.
    - **With nothing found**, the section is the one line `No history for these files.`, which the command prints.
      The section is never left out, so a reader can tell "checked, nothing" from "not checked".
-   - **A replan runs `f10 history` again**, because its stages may name other files.
 
    ```
    ## History
@@ -102,7 +93,7 @@ Context: `project.md` guardrails and house style.
    For a bug, it also names the related failures this fix leaves uncovered, if there are any.
    When no trade-off is worth naming, write `## Consequences - none`.
 
-   The last section is **`## Gaps`**, in the shape `conventions/gaps.md` gives, or `## Gaps - none`.
+   The last section is **`## Gaps`**, in the shape **Gaps** below gives, or `## Gaps - none`.
    The hand-off (point 4) offers to fill the open gaps.
 
    Each of these sections holds something different.
@@ -153,43 +144,68 @@ Context: `project.md` guardrails and house style.
      When a plan reaches eight, collapse them.
      The tradeoffs are real ones, not filler risk tables.
 3. **Save the plan.**
-   The plan file is this step's deliverable.
-   `Write` it to **`<storage root>/plans/<TASK-ID>.md`**, because `/f10:ship` reads this exact path.
-   Take the root verbatim from the load's `storage root:` line.
-   `<TASK-ID>` is the exact tracker id, uppercased, as in `<storage root>/plans/ABC-2049.md`.
-   A bundle uses its lead's id.
-   A plan with no task id uses a short kebab slug instead.
-   Create `plans/` if it is missing.
+   The plan file is this step's deliverable, at the path the procedure prints, because `/f10:ship` reads that exact path.
+   Its name is the exact tracker id, uppercased, as in `ABC-2049.md`.
+   A bundle uses its lead's id, and a plan with no task id uses a short kebab slug.
    With in-repo storage under stealth, keep `.f10/` listed in the exclude file that `git rev-parse --git-path info/exclude` names.
    With **out-of-tree storage** (`~/.f10/<project>/`), write **nothing** inside the project directory.
-   - **The main agent writes the file**, not a subagent.
-   - **An existing plan is archived, never edited.**
-     Run `mkdir -p <storage root>/plans/archive/` and move the old plan to `archive/<TASK-ID>.<N>.md`, where `<N>` is the next integer.
-     Then `Write` the new plan, with no `Read` first.
-     A `Write` error is a real failure, never a sign that the file is "already written".
+   - **A `Write` error is a real failure**, never a sign that the file is "already written".
    - **In plan mode or read-only mode, never stop silently.**
      Call `ExitPlanMode` to present the plan and get the go-ahead, or ask the user to leave plan mode with shift+tab.
      Then write the file.
-   - **Lore** (`docs/lore.md`): once the file is on disk, a plan with a task id records its intent with `f10 lore add intent --change <change> -m "<text>"`.
-     `<change>` is what `f10 lore change` prints.
-     That is the task id (a bundle's lead) for the task's first PR, and `<id>.<n>` for its `n`-th.
-     So a follow-up PR's intent never replaces the first PR's.
-     A plan with no task id writes no intent.
-     The body is two to four sentences on what the change does and why, for someone reading it beside the code later.
+   - **The intent** a plan with a task id records in lore is two to four sentences on what the change does and why.
+     It is written for someone reading it beside the code later.
      It gives the domain reason, with no plan, stage or f10 vocabulary.
      A spike's intent states the question and what its answer decides.
-     A replan is a run that archived a plan above.
-     A replan supersedes the standing intent with `--supersedes <id>`, where `<id>` is the id that `f10 lore show <change> --json` lists for the `intent` entry.
+     A plan with no task id writes no intent.
+     A replan is a run that archived a plan, and it supersedes the standing intent.
      A follow-up PR's plan is not a replan, because `f10 finish` archived the first PR's plan, so it writes a fresh intent into its own change.
      A judge revising the plan file in place is not a replan.
-     A second intent without `--supersedes` is refused, and the refusal names the standing one.
-     A failing `lore add` is one line in the hand-off, never a failed step.
 4. **Hand off.**
    Confirm the file exists and present the plan.
-   Report per `conventions/report.md` with `f10 task report <id> --plan <path>`.
-   Under the facts block, name the size and its reason in one line.
-   Then offer to fill the open gaps (`conventions/gaps.md`).
+   In the report, name the size and its reason in one line.
+   Then offer to fill the open gaps (**Gaps**, below).
 
 **On failure:** when the file cannot be written for any reason other than read-only mode, put the full plan in the message, with the path it was meant for.
+
+## Gaps
+
+A **gap** is a fork the user decides, because it changes scope or is hard to reverse.
+Settle everything else yourself, which is about 90% of the questions.
+A gap never blocks the work, because the plan ships on its defaults.
+Filling gaps is optional at any stage.
+
+The Gaps section is the plan file's last section, in prose with no code:
+
+```
+## Gaps - need your call
+_The plan proceeds on the **default** for each open gap unless you answer otherwise._
+
+1. **<short title>** - <the question, one line>.
+   Why it matters: <one line>.
+   Default: <what the plan does if you don't answer>. - **Open**
+```
+
+With no real forks, the section is `## Gaps - none`.
+
+**Filling** is one `AskUserQuestion`, with a question per open gap, each with the default first and recommended.
+Never ask one gap at a time across turns.
+Offer it, and let the user decline, at these points:
+
+- After `/f10:plan` saves the file, listing the open gaps by title.
+- Before `/f10:ship` implements: fill now, or proceed on the defaults, which you name.
+- Whenever the user asks.
+
+A driven run never fills it: each gap stays on its default, and the report lists it.
+
+**On answers**, mark each gap resolved in place and keep it in the file:
+
+```
+1. **<short title>** - ... Default: <...>. - **Resolved: <the answer>**
+```
+
+Fold each decision into the stages, and into Consequences where it changes a cost.
+Then re-save the plan file.
+If an answer changes a default the code already built on, say so, because that is a redesign pass, not a silent edit.
 
 Overlay: a `--- overlay: plan.md ---` section, printed apart from this text, extends this step and wins where the two differ.

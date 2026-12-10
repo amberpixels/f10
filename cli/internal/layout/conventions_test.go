@@ -9,15 +9,11 @@ import (
 	"testing"
 )
 
-// A skill that runs a step reads the conventions from its own include
-// fences, so a file added to conventions/ must join every such fence.
-func TestSkillsIncludeEveryConvention(t *testing.T) {
+// A skill that runs a step reads the core convention from its own include
+// fence. The command reference stays out of every skill, because a command's
+// --help gives its flags when a run needs them.
+func TestSkillsIncludeTheCoreConvention(t *testing.T) {
 	bin := filepath.Dir(scriptPath(t))
-
-	files, err := filepath.Glob(filepath.Join(bin, "..", "conventions", "*.md"))
-	if err != nil {
-		t.Fatalf("glob: %v", err)
-	}
 
 	skills, err := filepath.Glob(filepath.Join(bin, "..", "skills", "*", "SKILL.md"))
 	if err != nil {
@@ -26,23 +22,22 @@ func TestSkillsIncludeEveryConvention(t *testing.T) {
 
 	for _, sk := range skills {
 		name := filepath.Base(filepath.Dir(sk))
-		if slices.Contains(binaryOnly, name) && name != "start" {
-			continue
-		}
 
 		b, err := os.ReadFile(sk)
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		for _, f := range files {
-			if inc := "conventions/" + filepath.Base(f); !includes(string(b), inc) {
-				t.Errorf("skills/%s/SKILL.md includes no %s", name, inc)
-			}
+		if includes(string(b), "commands") {
+			t.Errorf("skills/%s/SKILL.md includes the command reference", name)
 		}
 
-		if !includes(string(b), "commands") {
-			t.Errorf("skills/%s/SKILL.md includes no command reference", name)
+		if slices.Contains(binaryOnly, name) && name != "start" {
+			continue
+		}
+
+		if !includes(string(b), "conventions/core.md") {
+			t.Errorf("skills/%s/SKILL.md includes no conventions/core.md", name)
 		}
 	}
 }

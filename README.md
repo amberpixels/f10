@@ -194,7 +194,7 @@ The executable surface is `bin/` plus `cli/`.
 The plugin the marketplace installs is `dist/f10/`, the default edition built from this source and committed.
 So the dev loop is: edit the source, `just build`, then `claude plugin marketplace update amberpixels`, `claude plugin update f10@amberpixels` and restart Claude Code, because the install is a copy.
 
-- `f10 edition build` writes each skill with its prose inlined: the conventions, the command reference, its modes and its steps (docs/editions.md).
+- `f10 edition build` writes each skill with its prose inlined: the core convention, its modes and its steps (docs/editions.md).
   It also writes the subagent briefs under `subagents/`.
   After a compaction, `bin/f10-inject.sh` names the running skill's file to read again.
 - `bin/f10-load-project.sh` prints one repo's facts and the overlays of the steps it is given.

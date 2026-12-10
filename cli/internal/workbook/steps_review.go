@@ -28,9 +28,6 @@ func reviewStep(f Facts, a Args) []Action {
 		{
 			Text: "Find this round's file: round, path, latest, dir, archive and pr. Exit 3 is a decline: nothing to review, round one still open, or round two exists.",
 			Run:  []Line{line(cli("review", "round").A(id(a)))},
-			Replaces: at(sReview,
-				"The file is `<storage root>/reviews/<TASK-ID>/<round>.md`, and `f10 review round` prints its parts:",
-				"When `f10 review round` exits 3, that is a **decline**"),
 		},
 		{
 			Text: "Gather the blind reviewer's facts: the task, the base, the diff with untracked files.",
@@ -40,9 +37,6 @@ func reviewStep(f Facts, a Args) []Action {
 				line(cli("pr", "diff")),
 				line(shell("git ls-files --others --exclude-standard")),
 			},
-			Replaces: at(sReview,
-				"The base is what `f10 pr base` prints:",
-				"The diff is `f10 pr diff`, plus every file `git ls-files --others --exclude-standard` lists."),
 		},
 		{
 			Text: "Write each finding to lore once, after the round; each id printed becomes the block's lore: line. A failure is one line in the report.",
@@ -61,9 +55,6 @@ func reviewStep(f Facts, a Args) []Action {
 						F("m", "<summary>"),
 				),
 			},
-			Replaces: at(sReview,
-				"Run `f10 lore change` once after `f10 review round`.",
-				"Each finding this round adds gets `f10 lore add finding --change <change>"),
 		},
 	}
 
@@ -74,7 +65,6 @@ func reviewStep(f Facts, a Args) []Action {
 			Run:  []Line{line(cli("trace", "state").F("step", "review").F("round", "<n>").F("open", "<count>"))},
 			Replaces: at(
 				sReview,
-				"**The state block** (`docs/traces.md`) is `f10 trace state --step review --round <n> --open <count>`.",
 			),
 		})
 	}
@@ -87,8 +77,6 @@ func reviewHostStep(_ Facts, a Args) []Action {
 		{
 			Text: "Invoke the host's code-review skill from the main agent: level high unless Review names a Host level, --max-findings all, the target the pr: line names, else the branch. Never --fix, --comment or ultra.",
 			Run:  []Line{line(cli("review", "round").A(id(a)))},
-			Replaces: at(sReviewHost,
-				"**Target**: the PR number when `f10 review round` prints one on `pr:`"),
 		},
 	}
 }
@@ -101,17 +89,14 @@ func reviewCIStep(_ Facts, _ Args) []Action {
 				line(cli("review", "pick").F("json", "")),
 				line(cli("review", "trigger")),
 			},
-			Replaces: at(sReviewCI, "1. **Pick** with `f10 review pick --json`"),
 		},
 		{
-			Text:     "Wait within a budget, once more if it expires, then fail.",
-			Run:      []Line{line(cli("review", "wait").F("budget", "8m"))},
-			Replaces: at(sReviewCI, "**Wait** is `f10 review wait --budget 8m`"),
+			Text: "Wait within a budget, once more if it expires, then fail.",
+			Run:  []Line{line(cli("review", "wait").F("budget", "8m"))},
 		},
 		{
-			Text:     "Write the findings and their lore with --source remote, then mark the review handled.",
-			Run:      []Line{line(cli("review", "ack").F("id", "<id>"))},
-			Replaces: at(sReviewCI, "then run `f10 review ack --id <id>` with pick's id."),
+			Text: "Write the findings and their lore with --source remote, then mark the review handled.",
+			Run:  []Line{line(cli("review", "ack").F("id", "<id>"))},
 		},
 	}
 }
@@ -126,18 +111,15 @@ func resolveStep(f Facts, a Args) []Action {
 			},
 			Replaces: at(
 				sResolve,
-				"Otherwise run `f10 review round [<task-id>]`, which prints the latest findings file on its `latest:` line.",
-				"Then run `f10 lore findings` once, over every file the unsettled findings name.",
 			),
 		},
 		{
-			Text:     "With ci: read the latest CI review in first.",
-			When:     "the argument says ci",
-			Run:      []Line{line(cli("review", "pick").F("latest", "").F("json", ""))},
-			Replaces: at(sResolve, "Run `f10 review pick --latest --json`."),
+			Text: "With ci: read the latest CI review in first.",
+			When: "the argument says ci",
+			Run:  []Line{line(cli("review", "pick").F("latest", "").F("json", ""))},
 		},
 		{
-			Text: "Reply to a remote block on the PR, the reply on stdin.",
+			Text: "Reply to a remote block on the PR, the reply on stdin; " + stealthNote(f) + ".",
 			When: "a finding came from the remote review",
 			Run: []Line{
 				line(
@@ -146,7 +128,6 @@ func resolveStep(f Facts, a Args) []Action {
 			},
 			Replaces: at(
 				sResolve,
-				"post it on the PR or MR with `f10 pr comment --reply-to <the block's review: url> --quote <the finding's title>`",
 			),
 		},
 		{
@@ -156,17 +137,29 @@ func resolveStep(f Facts, a Args) []Action {
 				F("resolution", "<sha, or \"working tree\">").F("m", "<what the fix changed>"))},
 			Replaces: at(
 				sResolve,
-				"For a `fix`: `f10 lore add finding --change <change> --supersedes <id> --status fixed",
 			),
 		},
 		verifyAction(f),
-		commitAction("resolve", "a fix changed code and the branch has an open PR",
+		// the questionnaire comes before landing, because an interactive run
+		// asks there whether to commit and push, commit only, or leave the fixes
+		withWhen(askAction(a, "ship", "resolve", "every ask verdict together, and, outside a driven or ship run "+
+			"with fixes for an open PR, commit and push, commit only, or leave uncommitted"),
+			"an ask verdict waits, or fixes for an open PR outside a driven or ship run"),
+		commitAction(stealthNote(f), "resolve", "a fix changed code, the branch has an open PR, "+
+			"and the run is driven or a ship run, or the user chose to commit",
 			Flag{Name: "round", Value: "<n>"}, Flag{Name: "fixed", Value: "<n>"}, Flag{Name: "skipped", Value: "<n>"}),
+		{
+			Text: "Push the fix commit to the PR's branch, never forcing, so the PR carries the fixes.",
+			When: "a fix commit was made for an open PR, and the run is driven or a ship run, or the user chose commit and push",
+			Run:  []Line{line(shell("git push origin <branch>"))},
+		},
 	}
 
 	if f.Traces {
 		out = append(out, Action{
-			Text: "Leave the trace: the local review status on the pushed sha, a comment when the entry found anything and no ask waits, then the state block.",
+			Text: "Leave the trace: the local review status on the pushed sha, a comment when the entry found anything and no ask waits, then the state block; " + stealthNote(
+				f,
+			) + ".",
 			When: "the branch has an open PR",
 			Run: []Line{
 				line(
@@ -183,28 +176,24 @@ func resolveStep(f Facts, a Args) []Action {
 			},
 			Replaces: at(
 				sResolve,
-				"Set it with `f10 pr status --name 'review (local)' --state <success|failure> --sha <sha> -m '<counts>'`.",
-				"Run `f10 trace state --step resolve --round <n> --open <n> --asks <n>`.",
 			),
 		})
 	}
 
 	out = append(out, Action{
-		Text:     "With ci: mark the CI review settled with pick's id and revision.",
-		When:     "the argument says ci",
-		Run:      []Line{line(cli("review", "settle").F("id", "<id>").F("revision", "<revision>"))},
-		Replaces: at(sResolve, "Run `f10 review settle --id <id> --revision <revision>`"),
+		Text: "With ci: mark the CI review settled with pick's id and revision.",
+		When: "the argument says ci",
+		Run:  []Line{line(cli("review", "settle").F("id", "<id>").F("revision", "<revision>"))},
 	})
 
-	return append(out, askAction(a, "ship", "resolve", "every ask verdict together"))
+	return out
 }
 
 func standupStep(_ Facts, _ Args) []Action {
 	return []Action{
 		{
-			Text:     "Build the report with the binary and only render it; its grouping, states and days come from the JSON.",
-			Run:      []Line{line(cli("standup").F("json", ""))},
-			Replaces: at(sStandup, "**`f10 standup` builds the report, and this step only renders it.**"),
+			Text: "Build the report with the binary and only render it; its grouping, states and days come from the JSON.",
+			Run:  []Line{line(cli("standup").F("json", ""))},
 		},
 		{
 			Text: "Each task's url, and the title of a task the report left empty, from that project's checkout.",
@@ -214,7 +203,6 @@ func standupStep(_ Facts, _ Args) []Action {
 			},
 			Replaces: at(
 				sStandup,
-				"every task's url, with `f10 -C <its project's first repos[].checkout> task open --link <id>`",
 			),
 		},
 	}
@@ -230,8 +218,6 @@ func explainStep(_ Facts, a Args) []Action {
 				line(cli("pr", "view").F("comments", "").A("[<PR | id>]")),
 				line(cli("task", "read").A(id(a))),
 			},
-			Replaces: at(sExplain,
-				"- **A PR/MR**: `f10 pr diff` and `f10 pr view --comments` with its number or url."),
 		},
 	}
 }
@@ -246,7 +232,6 @@ func auditStep(f Facts, _ Args) []Action {
 				line(shell("git describe --tags --abbrev=0")),
 				line(shell("git merge-base --is-ancestor <head> HEAD")),
 			},
-			Replaces: at(sAudit, "With no report there, it starts at the last tag reachable from HEAD"),
 		},
 		{
 			Text: "Map churn, tasks and pain over the range in one call; per task, its files, plan and lore.",
@@ -254,7 +239,6 @@ func auditStep(f Facts, _ Args) []Action {
 				line(cli("audit", "map").A("<range | all>").F("json", "")),
 				line(cli("lore", "show").A("<id>")),
 			},
-			Replaces: at(sAudit, "`f10 audit map <range>` (`all` under `all`) prints three parts in one call"),
 		},
 		{
 			Text:     "Write the report to " + f.root("audits/<YYYY-MM-DD-HHMM>-<sha7>.md") + ", and nothing else.",

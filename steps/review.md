@@ -4,12 +4,10 @@ Input: the diff against its base, the task text when a task id is known, and the
 Output: the **findings file**, and nothing else.
 `steps/resolve.md` settles it.
 Context: `project.md → Review`.
-It adds categories and lists what never to flag, and it names who answers an `ask`.
-Badge: none.
-Inside a ship pipeline, the leaf is `review` for every reviewer.
+It adds categories, lists what never to flag, and names who answers an `ask`.
+Its commands are in the procedure (`f10 workbook step:review`), which the skill prints or names.
 
-This step picks the reviewers and owns what they share.
-Each reviewer's procedure is a step of its own, loaded only when that reviewer runs, because the whole review does not fit one load.
+This step picks the reviewers and owns what they share: the findings file, the diff, lore and rounds.
 
 ## The reviewers
 
@@ -25,15 +23,15 @@ The flow entry or the standalone argument names who reviews:
 - **Both**: `review:local+ci` writes the blind reviewer and the CI review into one round, as the review-ci step's **Local and CI** says.
 
 A `?` after `ci` makes the CI review optional.
-`f10 flow <name>` settles it before the entry reaches this step, keeping the CI review only when Review declares a remote reviewer and a `pr` or `push` comes before the entry.
-A `?` that still reaches this step, from a binary too old to settle it, is settled here by the same rule, and the report says so in one line.
+It is kept only when Review declares a remote reviewer and a `pr` or `push` comes before the entry.
+`f10 flow <name>` settles that before the entry runs.
+A `?` that still reaches this step is settled here by the same rule, and the report says so in one line.
 
 **Only the change checked out here.**
 Whatever the argument names, the change reviewed is always the current branch against its base.
 The argument only says which task the change belongs to:
 
-- A task id names the task, which `f10 task read <id>` reads.
-  It comes in the project's id format, as an id or as a tracker url.
+- A task id names the task, as an id or a tracker url.
 - A PR or MR names its head branch and its task, which `f10 pr view <PR>` prints on its `branch:` and `task:` lines.
   It comes as a number, a url or "this branch".
 
@@ -44,18 +42,11 @@ That decline is a normal end.
 ## The findings file
 
 **Path.**
-The file is `<storage root>/reviews/<TASK-ID>/<round>.md`, and `f10 review round` prints its parts:
-
-- `round:` and `path:` - this round's number and file, `1.md` or `2.md`, because there is no third round
-- `latest:` - the latest round's file
-- `dir:` - the directory, named by the task id, else by the branch name.
-  Create it when it is missing.
-- `archive:` - where the directory's earlier rounds moved, because the PR they reviewed merged or closed
-- `pr:` - the value for the header's `pr:` line
-
-A directory holds one series of rounds, and a series belongs to one PR.
-So a follow-up PR on the same task starts again at round 1.
-`f10 finish` and the janitor archive the directory too, to `reviews/archive/<TASK-ID>.<N>/`.
+The file is `<storage root>/reviews/<TASK-ID>/<round>.md`: `1.md` or `2.md`, because there is no third round.
+The directory is named by the task id, else by the branch name.
+Create it when it is missing.
+A directory holds one series of rounds, and a series belongs to one PR, so a follow-up PR on the same task starts again at round 1.
+Earlier series sit under `reviews/archive/<TASK-ID>.<N>/`.
 
 **Shape.**
 Every findings file has the same shape, whoever reviewed it:
@@ -141,13 +132,9 @@ A malformed file fails the step.
 A file is malformed when it has no header, when a finding lacks its id, `where:` or `category:`, or when a round-two file is missing a round-one id.
 A block without `failure:` or `confidence:` is not malformed, because older files and remote reviews may give neither.
 
-## The base and the diff
+## The diff
 
-The base is what `f10 pr base` prints: the open PR's target, else the branch `f10 start --after` recorded for a stacked task, else the default branch.
-The diff is `f10 pr diff`, plus every file `git ls-files --others --exclude-standard` lists.
-`f10 pr diff` compares the base with the base after the working tree's work is merged into it.
-So a change main already holds drops out, even after a squash merge, and a follow-up PR on a reused branch shows only its new commits.
-A branch that conflicts with its base is diffed from the point where it left the base instead.
+The diff is the base against the base with the branch's work merged in, so a change the base already holds drops out, plus every untracked file.
 Read an untracked text file whole when it is under a few hundred KB.
 Leave a larger file, or a binary one (a `Binary files differ` line), unread.
 List it as one tests-and-docs finding: "not reviewed: `<path>`, `<size>`, untracked".
@@ -158,23 +145,20 @@ Read the full diff every round.
 The main agent first gathers these facts:
 
 - the checkout root, the base ref and its sha, and the diff command
-- the task id and its text (`f10 task read <id>`)
-- the round number, the prior round's path and the output path.
-  `f10 review round` prints them as `round:`, `latest:` and `path:`.
+- the task id and its text
+- the round number, the prior round's path and the output path
 - the `pr:` value for the header
 - each lesson that implement's hand-off in this run said it overrode, with the lesson id, its path and the reason.
   There are none when the hand-off noted none, or when the review runs standalone.
-- the review roles: the base role where Roles replaces it, and the added roles.
-  They come from the sources that `conventions/context.md` → Roles ranks, the plan's `Roles` line first.
+- the review roles: the base role where `project.md → Roles` replaces it, and the added roles.
+  The added roles come from the plan's `Roles` line first, else the investigation brief, else the task's _Areas_ note
 - the depth: `full`, or `light` when the flow entry carries a `depth light` dial from the run's pace
 - whether the CI review joins this round (`local+ci`)
 
 It then spawns **one fresh `general-purpose` agent** and hands it those facts.
 Never use `fork`, because a fork inherits the whole conversation.
 Its instruction is to Read the brief `${CLAUDE_PLUGIN_ROOT}/subagents/review-local.md` whole and follow it.
-The brief carries the conventions and the **review-local** step.
-It starts with the call that prints the repo's facts.
-The Agent tool call carries the `model` and `effort` that the load's `review` profile line names (`conventions/context.md` → Agent profiles).
+The Agent tool call carries the `model` and `effort` that the load's `review` profile line names in its `Agent tool:` part.
 
 When the agent returns, the main agent checks the file's header, and in round two it checks that every prior id has a status.
 It then relays the agent's summary unchanged.
@@ -182,29 +166,22 @@ It then relays the agent's summary unchanged.
 ## Lore and the state block
 
 Every reviewer writes the lore entries for the blocks it wrote, once its findings file is on disk.
-The main agent then writes one state block per round, once the file is final:
+Lore (`docs/lore.md`) needs a task id, so a round keyed by a branch name writes none.
 
-- after the blind reviewer returns and its file passes the main agent's checks
-- after the host engine's lore entries
-- after the CI review's ack, or after a stop that ends the CI review, which in a `local+ci` round is the round's only state block
-
-**Lore** (`docs/lore.md`) needs a task id, so a round keyed by a branch name writes none.
-Run `f10 lore change` once after `f10 review round`.
-It prints the `<change>`: the task id for the task's first PR, and `<id>.<n>` for a later one.
-
-- Each finding this round adds gets `f10 lore add finding --change <change> --source <local|remote> --severity <s> --status open --anchor <where> -m <summary>`.
-  `--source` is the block's source, as **Two more kinds of line** says.
+- Each finding this round adds gets one `open` entry, with `--source` the block's source.
   Whoever wrote the block picks the severity: `blocker`, `major`, `minor` or `nit`, and `minor` when it cannot tell.
 - Each reopened prior block gets `f10 lore add finding --change <change> --supersedes <its round-one block's lore id> --status open -m <the evidence line>`.
   A round-one block with no `lore:` line writes nothing.
 
-Each call prints the new entry's id, which becomes the block's `lore:` line, so resolve can supersede that entry later.
+Each entry's printed id becomes the block's `lore:` line, so resolve can supersede that entry later.
 A failing `lore add` is one line in the report and never a failed step, because the findings file stays the record that `f10 status` falls back to.
 
-**The state block** (`docs/traces.md`) is `f10 trace state --step review --round <n> --open <count>`.
-The count is this round's findings plus the reopened prior blocks, so a clean round passes `--open 0`.
+The main agent writes **one state block per round** (`f10 trace state --step review --round <n> --open <count>`, `docs/traces.md`) once the file is final.
+The file is final after the blind reviewer's file passes its checks, after the host engine's lore entries, or after the CI review's ack or the stop that ends it.
 No block is written with `traces: off`, or when no PR or MR is open.
-A non-zero exit marks the run `partial` (`conventions/failure.md` rule 7), and is never a failed step.
+In a `local+ci` round that last one is the round's only state block.
+Its open count is this round's findings plus the reopened prior blocks, so a clean round passes `--open 0`.
+A non-zero exit marks the run `partial`, and is never a failed step.
 
 ## Rounds
 
@@ -218,13 +195,8 @@ Otherwise, never run, suggest or offer a second round.
 A resolve that settles every finding, with verify green, ends the review.
 A user who asks for round two by name gets it.
 
-When `f10 review round` exits 3, that is a **decline**, for one of three reasons:
-
-- The branch adds nothing to its base ("already merged, nothing to review"), as after its PR was squash-merged.
-- Round one still holds findings without a verdict, so a round two could only say `still open`.
-- Round two already exists.
-Print its `decline:` line and the findings it names.
-This is a normal end.
+A **decline** from `f10 review round` is a normal end: print its `decline:` line and the findings it names.
+It declines when the branch adds nothing to its base, when round one still holds findings without a verdict, or when round two already exists.
 Never delete or rewrite a round.
 
 **Inside a ship pipeline**, a `review` entry runs this step and then `steps/resolve.md`.
@@ -234,6 +206,6 @@ Otherwise the first round ends the entry, and a fix chosen in the final question
 The `ask` verdicts of both rounds go to the user in resolve's one questionnaire, before the next pipeline step.
 With `traces: on`, the entry's trace on the PR is made the same way, by the entry's last resolve, a clean entry's included.
 
-**Report** per `conventions/report.md`: a `findings` row, then the verdict and the count per category, in the reviewer's words.
+**Report**: the verdict and the count per category, in the reviewer's words.
 
-**On failure:** the reviewer never returns, writes no file, or writes a malformed one (`conventions/failure.md`).
+**On failure:** the reviewer never returns, writes no file, or writes a malformed one (`conventions/core.md`).

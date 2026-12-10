@@ -10,6 +10,7 @@ The evidence is the screenshots and the report.
 The report is a local `report.html`, the published page's url in `report.url`, or both.
 Context: the `demo` overlay (`.f10/instructions/demo.md`), which says how to launch, seed and drive the app.
 There is no inferred default executor, so point 4 asks for an overlay when there is none.
+Its commands are in the procedure (`f10 workbook step:demo`), which the skill prints or names.
 
 Demo hunts no bugs and gives no verdict, because the merge is the user's call.
 It runs in one of two modes:
@@ -20,11 +21,8 @@ It runs in one of two modes:
 Both modes do the same work up to execution.
 A static report also carries the script and the live url.
 
-1. **Gather the change.**
-   Run `f10 pr diff [<subject>]` and `f10 pr view [<subject>]`.
-   The subject is a PR number or url, a task id, or nothing for the current branch.
-   These commands find the branch, its open PR and its base.
-   Then read the task and the plan the branch points to.
+1. **Gather the change**: the subject is a PR number or url, a task id, or nothing for the current branch.
+   Beside the diff, read the task and the plan the branch points to.
 2. **Say what changed, in the user's words.**
    This becomes the report's headline.
    Say what the app did before, what it does now, and what a user will notice, in two or three sentences.
@@ -51,7 +49,7 @@ A static report also carries the script and the live url.
    The overlay says how to launch the app, how to seed baseline state, the base url and the test credentials.
    If the overlay declares a project skill that launches and drives the app, that skill *is* the executor.
 
-   **No overlay is a gap to fill** (`conventions/gaps.md`).
+   **No overlay is a gap to fill.**
    Look first, in a few targeted `Read` and `Grep` calls sent in one message, for these facts:
 
    - **What drives the app**: a Playwright, Cypress, Selenium or Capybara config, an e2e suite and its command, a browser MCP server this session has, or a project skill that drives the app.
@@ -73,10 +71,9 @@ A static report also carries the script and the live url.
 6. **Execute, or hand over.**
    Static: run the script, capture evidence as you go, and note anything that behaved unlike the script.
    Hands-on: seed the state and leave the app running.
-   Then write the script, with its urls filled in, to `<storage root>/demo/<TASK-ID>/script.md`, the one copy the user and you both read.
+   Then write the script, with its urls filled in, to `script.md`, the one copy the user and you both read.
    Keep each step to a line or two, with its url on a line of its own, because the pane that shows it is narrow.
-   Run `f10 demo script <TASK-ID>`, which opens the file in a pane beside yours.
-   On exit 0, print the file's path and its number of steps in chat, not the script itself.
+   When `f10 demo script` opens the pane (exit 0), print the file's path and its number of steps in chat, not the script itself.
    On exit 3 (no pane here), print the script in chat.
    If the script changes during the demo, because data was re-seeded or a step was wrong, edit `script.md` first.
    Then rewrite the hands-on `report.html` checklist from it (point 10).
@@ -95,7 +92,7 @@ A static report also carries the script and the live url.
    List what could not be demonstrated, and why.
    The only statement derived from the diff alone is point 2's, and it is phrased as what the change *does*.
 10. **Report, in two places.**
-    In chat, report per `conventions/report.md`: the task, the PR url, and **only the artifacts this run wrote**.
+    In chat, report the task, the PR url, and **only the artifacts this run wrote**.
     Then write prose in this order:
     1. what changed
     2. what was demonstrated
@@ -103,11 +100,9 @@ A static report also carries the script and the live url.
     4. what the run created and left behind
     5. the script, or the path of `script.md` when the pane showed it
 
-    When the run wrote `report.html` or `report.url`, close with `f10 demo open <TASK-ID>`.
-
     Write the page as `report.html` in the evidence directory, in both modes, static and hands-on.
     Its header links the task and the PR, and it opens with what changed.
-    Run `f10 refs link <report.html>` once the page is written, before it is published, so every task id's first mention is a link.
+    Every task id's first mention is a link, written before the page is published.
     A static report puts each shot under its claim, with before and after side by side.
     A hands-on report holds the script as a checklist, built from `script.md` and rewritten whenever `script.md` changes during the demo (point 6).
     The page is self-contained: inline styles, images by relative path, legible in light and dark, with no build step and no server.
@@ -116,7 +111,7 @@ A static report also carries the script and the live url.
     `--publish` and `--local` override that choice for one run.
     Publishing makes a **private page on the user's own account**, but the page still leaves the machine.
     So publish only what the overlay declares, or what the user asked for in as many words.
-    A published page carries **no f10 traces**, whatever the project's visibility (`conventions/context.md`).
+    A published page carries **no f10 traces**, whatever the project's visibility.
     Upload the screenshots with the page, and use the urls the host returns.
     Nothing goes to the PR or the tracker.
 

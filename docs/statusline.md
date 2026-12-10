@@ -108,7 +108,7 @@ Steps report precisely, and hooks report reliably.
   - `Stop` closes out whatever is still running, such as a run whose last badge call the agent dropped.
   - `SessionStart` prunes dead state and refreshes the symlink.
 - **Steps**: each step makes one `f10-state.sh set` call as each phase opens and closes.
-  The calls are best-effort, as `conventions/report.md` says.
+  The calls are best-effort, as docs/concepts.md → Reports and badges says.
   The script forwards each call to `f10 state`, and with no binary installed yet, the call does nothing.
 
 A phase left `upcoming` means that nobody reported on it.

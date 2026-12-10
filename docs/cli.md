@@ -217,7 +217,7 @@ The matrix stays sparse where a verb has no meaning for a noun.
 The verbs that steps and skills call, such as `f10 trace`, `f10 review` and `f10 task ref`, are plumbing.
 `f10 help --all` adds them: top-level ones in their group, and subcommands by their full path under `PLUMBING SUBCOMMANDS:`, grouped the same way.
 `f10 help --agent` prints one line per command, generated from the command definitions, under a `<group>:` line per group.
-`f10 edition build` includes that output in every step-running skill, next to the conventions, so the agent's context holds the CLI as it was built.
+No skill includes that output any more: a run reads `f10 <command> --help` when it needs a flag, so the CLI's text costs nothing until it is used.
 
 `f10 preamble <skill>` is what a step-running skill's `` !`...` `` facts line runs, before the model sees the skill.
 It runs the forward check for plan, ship and ci.
@@ -225,8 +225,9 @@ It prints the task for plan and ship, and the project load.
 The project load is `f10-load-project.sh` run with the steps the built skill carries, so it prints their overlays.
 The preamble reads those steps from the skill's `=== steps/<name>.md ===` lines.
 For ship, the load also names each flow entry with no step of its own, whose overlay is the whole step.
-The built skill itself carries the conventions, the command reference, the modes and the steps (docs/editions.md).
-So the preamble prints none of them.
+After the project load it prints the skill's procedure, so the mechanics load with the skill and cost no turn.
+The procedure is `f10 workbook <skill>` with the task, `--driven`, and ship's flow and pace.
+The built skill itself carries `conventions/core.md`, its modes and its steps (docs/editions.md), so the preamble prints none of them.
 The preamble writes little run state itself.
 It records the task and its url once read, and sets `plan running` for plan given a task.
 It clears the state after a forward.
@@ -241,7 +242,7 @@ An `f10` binary older than the plugin has no `preamble` verb, so the line prints
 `f10 doctor` then says how to update the binary.
 Text up to 29,000 characters is printed inline, because Claude Code spills longer injected output to a file with a 2KB preview.
 Only overlays can make it longer, so past that limit the preamble prints the facts alone and names the steps whose overlays the model reads where they are.
-A failure prints the block of `conventions/failure.md`, and the skill stops on it.
+A failure prints the failure block `conventions/core.md` gives, and the skill stops on it.
 Claude Code 2.1.340 also runs the line for a skill the model invokes through the Skill tool.
 A host might show the command instead of its output, so the skill's Run block tells the model to run it then.
 
@@ -2479,7 +2480,7 @@ Any other file is read as markdown.
 
 ## Report
 
-`f10 task report` prints the facts block a skill's report opens with (`conventions/report.md`), from the same titles and urls as `task ref`.
+`f10 task report` prints the facts block a skill's report opens with (docs/concepts.md → Reports and badges), from the same titles and urls as `task ref`.
 One id prints its `task`, `title` and `url` rows.
 Several ids print a row each, in the order given: the id as the label, `↗ <url>` as the value.
 A task with no url known prints bare, and the exit is 0.

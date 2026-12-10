@@ -8,6 +8,7 @@ Output: the report printed raw, a draft of it where a **Deliver** adapter applie
 Context: the `standup.md` overlay of each project in the report, and the person's own prose, which is everything in `~/.f10/standup.md` below its frontmatter.
 Both are read as instructions.
 There is no template.
+Its commands are in the procedure (`f10 workbook step:standup`), which the skill prints or names.
 
 **Which instructions apply** never depends on the directory the session runs in.
 A project's overlay is loaded only for a project in the report, and only from that project's checkout.
@@ -33,14 +34,14 @@ A project's overlay is loaded only for a project in the report, and only from th
 - So with one project in the report, its overlay feeds wording and Deliver as well as Assigned.
   With several, each project's overlay feeds Assigned only.
 
-**`f10 standup` builds the report, and this step only renders it.**
-The grouping, the states, the split between work and upkeep, and the days all come from `f10 standup --json`, whose schema is in `docs/cli.md` § Standup.
+**`f10 standup --json` holds the report, and this step only renders it.**
+The grouping, the states, the split between work and upkeep, and the days all come from it.
 So do the ledger's additions.
 They are what a task is blocked on, the steps that left no commit, its precise stage, its batch and its active minutes.
 Never re-read git, the host or the ledger to second-guess them.
 Never re-read them as a fallback when the command fails either.
 The command already retries a host 5xx once per call, so a 5xx it still reports is not rerun, because a rerun repeats every call it made.
-Any other failure follows `conventions/failure.md`, whose one retry still applies to a transient error the command does not retry, such as a dropped connection.
+Any other failure follows `conventions/core.md`, whose one retry still applies to a transient error the command does not retry, such as a dropped connection.
 
 1. **Collect** the read time, the person's settings and the report, in one call:
 
@@ -61,10 +62,8 @@ Any other failure follows `conventions/failure.md`, whose one retry still applie
    A project with no overlay is normal.
    Use each overlay as **Which instructions apply** says.
 
-3. **Resolve the tracker**, in one call:
-   - every task's url, with `f10 -C <its project's first repos[].checkout> task open --link <id>`
-   - for a task whose `title` is empty, its tracker title, which is the first line of `f10 -C <that checkout> task read --no-images <id>`
-
+3. **Resolve the tracker** in one call: every task's url, and the tracker title of a task whose `title` is empty (the first line of `task read`).
+   Each runs with `f10 -C <its project's first repos[].checkout>`, because the task lives in that project's tracker.
    A task whose url does not resolve is rendered unlinked and named once under the report.
    It does not fail the run.
    PR urls are the JSON's `url`, and are never rebuilt.
@@ -122,13 +121,13 @@ Any other failure follows `conventions/failure.md`, whose one retry still applie
    - **A skill or MCP adapter only delivers.**
      Its input is the rendered report and the destination.
      A skill that collects its own activity, such as one reading git for a daily status, is not a Deliver adapter, because it would draft a different report from the one printed.
-   - **On success**, print a facts block per `conventions/report.md` with a `draft` row: the draft's url when the adapter returns one, else its id.
+   - **On success**, print a `draft` row: the draft's url when the adapter returns one, else its id.
      Name the destination in prose beneath it.
    - **A failure falls back instead of failing the run.**
      A missing tool or skill, missing auth and an erroring command all fall back.
-     Report the fallback in `conventions/failure.md`'s columns under the header `f10 · standup delivery fell back`, with the error verbatim and `next` naming the fix, such as authenticating the MCP server.
+     Report the fallback in the failure block's labels (`conventions/core.md`) under the header `f10 · standup delivery fell back`, with the error verbatim and `next` naming the fix, such as authenticating the MCP server.
      Point at the printed report as the text to send.
-     Retry and substitution follow `failure.md` rules 3 and 4, so a failed Gmail adapter is never retried through another mail tool.
+     Retry and substitution follow the core's failure points 2 and 3, so a failed Gmail adapter is never retried through another mail tool.
      The badge stays as it was, and the period is still marked, because the report was printed and read.
 8. **Mark** the period as reported, only for the default period, where `period` is `last_standup` or `last_working_day`:
 
@@ -145,7 +144,7 @@ A driven run never marks, because nobody read the report.
 It never delivers either, because the adapter's permission dialog would stall a pane nobody watches.
 One line under the report names the adapter that was not called.
 
-**On failure:** when `f10 standup` fails, report its stderr verbatim per `conventions/failure.md`, and do not mark.
+**On failure:** when `f10 standup` fails, report its stderr verbatim in the core's failure block, and do not mark.
 It fails, for example, when the plugin's `f10` has no binary (it says so in one line), when git has no `user.email`, when a host CLI is not logged in, or when `~/.f10/standup.json` is unreadable.
 A Deliver adapter that fails is point 7's fallback, not a run failure.
 A `mark` that fails after the report printed leaves the report valid.

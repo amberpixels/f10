@@ -3,9 +3,9 @@
 Input: the task the fetch step read, with its base task and its stated kind.
 Output: the **investigation brief** the plan step designs from.
 On a planless flow, it is the inline plan `/f10:ship` prints.
+Its commands are in the procedure (`f10 workbook step:investigate`), which the skill prints or names.
 
 It runs only when a plan will be written, so a run that reuses a saved plan skips it.
-When the frontmatter declares `stale_after`, run the **stale** step first.
 
 1. **Settle the kind**: `feature`, `bug`, `refactor` or `spike`.
    A kind the fetch step passed on wins.
@@ -30,8 +30,7 @@ When the frontmatter declares `stale_after`, run the **stale** step first.
 
    Read only what the design needs: the code you will touch or mirror, its callers and consumers, and its tests.
    The consumers include every reader of a value the change stops writing or writes differently.
-   - **bug**: run the **debug** step on the task, then its **Attribute**, with the badge `f10-state.sh set plan running debug` joined to its first command.
-     With `debug: off`, trace the root cause from the code, and the brief says the pass was off.
+   - **bug**: the debug step and its **Attribute**, as the procedure says.
      When this run already holds a debug brief (`/f10:debug`), check that its `file:line` still reads as it says.
      Then carry it over and run only **Attribute**.
      The steering `as a feature` makes it a feature with no pass, the opt-out for a "bug" label on a missing feature.
@@ -41,12 +40,18 @@ When the frontmatter declares `stale_after`, run the **stale** step first.
 3. **Surface obstacles**: a task out of date against the code, conflicting or missing requirements, hidden coupling, data or migrations.
 4. **Decide like a senior engineer.**
    Settle about 90% of the open questions from the code and its house style.
-   A fork that changes scope or is hard to reverse becomes a **gap**, with the default you would proceed on (`conventions/gaps.md`).
+   A fork that changes scope or is hard to reverse becomes a **gap**, with the default you would proceed on (`steps/plan.md` → Gaps).
 5. **Write the brief**, short:
    - the kind, with a bug's reproduction and root cause, a refactor's invariant, or a spike's question
    - the base task, when there is one
    - what changes, and where
    - the **areas** the task touches, correcting or deriving its _Areas_ note, and the roles in `project.md → Roles` they trigger
-   - the base role each step runs under where Roles or an overlay replaces it, and what set it (`conventions/context.md` → Roles)
+   - the base role each step runs under where Roles or an overlay replaces it, and what set it
    - the task's factual claims, each marked held, failed, unchecked or unmeasured
    - the obstacles, the decisions taken, and the gaps with their defaults
+
+**The base role** is the first of these that applies.
+They rank a Conditional `=` role first, then the overlay's `Role:` line, then an Always `=` role, then the step's own.
+At the same rank, a step-scoped `=` beats an unscoped one, and the worktree's beats main's.
+A tie left is said, not picked.
+A role named in prose adds, because only `=` replaces.

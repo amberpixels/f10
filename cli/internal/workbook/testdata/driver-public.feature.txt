@@ -119,7 +119,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 workbook investigate
 4. Write the plan.
    $ f10 workbook step:plan
-5. Offer to fill the plan's open gaps in one AskUserQuestion, a question per gap.
+5. Ask whether to fill the plan's open gaps, a question per gap in one AskUserQuestion, the default first and recommended.
 6. Stop at the report, and offer the next skill in one line: /f10:ship ABC-1. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill read - load a task into the session and stop
@@ -224,7 +224,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 
 1. Name other tasks by title: one call gives every title and url; a closed one prints [closed], which stays out of the text.
    $ f10 task ref <id>... --md
-2. Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. It prints the new id.
+2. Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. The command adds tracker.create's status and labels, so pass only defaults project.md states in prose. It prints the new id.
    $ f10 task create --kind <bug|refactor|spike> --priority <priority> --label <label> --set <key>=<value>
    $ f10 task open <id> --link
 3. A dropped --set is retried on the created task, never by creating again.
@@ -283,6 +283,8 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 pr catchup --guard <implement|pr|judge>
    $ f10 pr catchup --mark '<the mark row's value>'
    $ f10-state.sh set ship failed <entry>; f10-state.sh stop guard
+10. Ask every genuinely ambiguous file together: what ours and theirs wanted, keep ours, keep theirs or a named reconciliation in one AskUserQuestion, the default first and recommended.
+   when: both sides changed the same logic in incompatible ways
 
 f10 workbook · step ci - a red CI run triaged: one fix, one rerun, or an ask
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
@@ -323,7 +325,7 @@ f10 workbook · step commit - verified code committed locally, nothing pushed
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run verify: `make test`. Fix whatever you broke.
-2. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.
+2. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. visibility is public: plans and .f10/ paths may be named.
    $ f10 commit --step implement -m "<subject>" -m "[<body>]"
 3. Report the branch and each commit's sha; nothing is pushed.
    $ f10 task report ABC-1 --branch --commit <sha>
@@ -419,7 +421,9 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 4. Ship, before pr: stop ends blocked with a note; a driven rethink is one ask.
    when: a judge entry in a ship run before pr, verdict stop
    $ f10-state.sh set ship blocked judge; f10-state.sh note "stop: <the reason, one line>" "<the smallest thing that would change the verdict>"
-5. Ship, after pr: read the PR, then leave the trace on its head: the judge status, a comment, then the state block.
+5. Ask the verdict's changes or objections, the judge's answer first and block the run among the options in one AskUserQuestion, the default first and recommended.
+   when: a judge entry in a ship run whose verdict the judge step's route says to ask about
+6. Ship, after pr: read the PR, then leave the trace on its head: the judge status, a comment, then the state block; visibility is public: plans and .f10/ paths may be named.
    when: a judge entry in a ship run after pr
    $ f10 pr view
    $ f10 pr status --name judge --state <success|failure> --sha <pushed sha> -m '<text>'
@@ -458,7 +462,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 4. Draft the title (the task's title alone: the command adds the id and riders) and the body in a temp file outside the repo; visibility is public: plans and .f10/ paths may be named. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.
    $ f10 task ref <id>... --md
    $ f10 lore show ABC-1 --json
-5. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.
+5. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. visibility is public: plans and .f10/ paths may be named.
    when: the tree holds uncommitted work
    $ f10 commit --step implement -m "<subject>" -m "[<body>]"
 6. Run the handoff procedure after the commit and before the push, and put its body under ## Handoff.
@@ -495,7 +499,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 
 1. Run only in a flow the user selected by name; a push reaches a shared branch with nobody reviewing it.
 2. Run verify: `make test`. Fix whatever you broke.
-3. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.
+3. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. visibility is public: plans and .f10/ paths may be named.
    $ f10 commit --step implement -m "<subject>" -m "[<body>]"
 4. Push to the branch the user intended, never forcing; a rejection leaves the commits local.
    $ git push origin <branch>
@@ -509,24 +513,28 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 2. With ci: read the latest CI review in first.
    when: the argument says ci
    $ f10 review pick --latest --json
-3. Reply to a remote block on the PR, the reply on stdin.
+3. Reply to a remote block on the PR, the reply on stdin; visibility is public: plans and .f10/ paths may be named.
    when: a finding came from the remote review
    $ f10 pr comment --reply-to <the block's review: url> --quote <the finding's title>
 4. Settle each block's lore entry.
    $ f10 lore add finding --change <change> --supersedes <id> --status <fixed|wontfix|duplicate> --resolution <sha, or "working tree"> -m <what the fix changed>
 5. Run verify: `make test`. Fix whatever you broke.
-6. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.
-   when: a fix changed code and the branch has an open PR
+6. Ask every ask verdict together, and, outside a driven or ship run with fixes for an open PR, commit and push, commit only, or leave uncommitted in one AskUserQuestion, the default first and recommended.
+   when: an ask verdict waits, or fixes for an open PR outside a driven or ship run
+7. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. visibility is public: plans and .f10/ paths may be named.
+   when: a fix changed code, the branch has an open PR, and the run is driven or a ship run, or the user chose to commit
    $ f10 commit --step resolve --round <n> --fixed <n> --skipped <n> -m "<subject>" -m "[<body>]"
-7. Leave the trace: the local review status on the pushed sha, a comment when the entry found anything and no ask waits, then the state block.
+8. Push the fix commit to the PR's branch, never forcing, so the PR carries the fixes.
+   when: a fix commit was made for an open PR, and the run is driven or a ship run, or the user chose commit and push
+   $ git push origin <branch>
+9. Leave the trace: the local review status on the pushed sha, a comment when the entry found anything and no ask waits, then the state block; visibility is public: plans and .f10/ paths may be named.
    when: the branch has an open PR
    $ f10 pr status --name 'review (local)' --state <success|failure> --sha <sha> -m '<counts>'
    $ f10 pr comment
    $ f10 trace state --step resolve --round <n> --open <n> --asks <n>
-8. With ci: mark the CI review settled with pick's id and revision.
+10. With ci: mark the CI review settled with pick's id and revision.
    when: the argument says ci
    $ f10 review settle --id <id> --revision <revision>
-9. Ask every ask verdict together in one AskUserQuestion, the default first and recommended.
 
 f10 workbook · step review - a blind local review of a change into a findings file
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10

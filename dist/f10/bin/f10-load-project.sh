@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # f10 · load-project - the repo's facts and overlays, in one deterministic call.
 #
-# The project load (conventions/context.md). It finds .f10/instructions/, a linked worktree's layered
+# The project load (docs/concepts.md). It finds .f10/instructions/, a linked worktree's layered
 # on main's, and lists each layer's files. It prints each layer's project.md and the named steps'
 # overlays in precedence order, then the inference probes (remote host, stack) and the verify
 # commands the binary resolved. It never fails, because absence is a result.

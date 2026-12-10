@@ -13,8 +13,8 @@ With `traces: on`, the step's point 10 status and comment need no confirmation o
 Running `/f10:resolve ci` authorizes the `f10 review ack` and `f10 review settle` its **CI review** section makes.
 
 **Arguments**
-- `--help`: follow `modes/help.md` and stop; nothing below applies.
-- `--dry-run`: follow `modes/dry-run.md` instead of running anything, and stop.
+- `--help`: print the Arguments list and stop (`conventions/core.md`), and nothing below applies.
+- `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `--driven`: follow `modes/driven.md`; everything below still runs.
 - `ci`: strip it and run the step's **CI review** section around the rest.
@@ -26,10 +26,8 @@ Running `/f10:resolve ci` authorizes the `f10 review ack` and `f10 review settle
 
 **Run**
 1. The block above is the repo's facts and its overlays, and a failure block there ends the run.
-   This skill's own text ends at **Exit**.
-   Below it come the conventions, the command reference and its modes.
+   It also prints this run's procedure: follow it for the commands, and the text below for the judgment.
    Then come the review, review-host, review-ci and resolve steps.
-   Each included file opens with a `=== <path> ===` line.
    The review step holds the findings file's shape.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
@@ -39,6 +37,6 @@ Running `/f10:resolve ci` authorizes the `f10 review ack` and `f10 review settle
 - Stop once the verdicts are written, verify is green, and the fixes are landed or left as point 9 says.
 - Next: `/f10:finish <id>` when nothing is left to settle and a PR is open; `/f10:review` only when the review step's **Rounds** calls for round two.
 
-<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
-<!-- edition: include modes/help.md modes/dry-run.md modes/driven.md -->
+<!-- edition: include conventions/core.md -->
+<!-- edition: include modes/driven.md -->
 <!-- edition: include steps/review.md steps/review-host.md steps/review-ci.md steps/resolve.md -->

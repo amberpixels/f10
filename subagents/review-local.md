@@ -12,7 +12,7 @@ The agent that spawned you handed you the facts of the round:
 2. Follow the **review-local** step, with the **review** step as the findings file's shape and categories.
 3. Return the summary the review-local step ends with.
 
-The conventions, the command reference and both steps follow, each under a `=== <path> ===` line.
+The core convention and both steps follow, each under a `=== <path> ===` line.
 
-<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
+<!-- edition: include conventions/core.md -->
 <!-- edition: include steps/review.md steps/review-local.md -->

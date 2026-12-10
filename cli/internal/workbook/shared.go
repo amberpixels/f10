@@ -34,30 +34,13 @@ var StepCarriers = map[string][]string{
 
 // The source files anchors point into, named once.
 const (
-	cContext = "conventions/context.md"
-	cLatency = "conventions/latency.md"
-	cFailure = "conventions/failure.md"
-	cGaps    = "conventions/gaps.md"
-	cReport  = "conventions/report.md"
-	mDriven  = "modes/driven.md"
-	mBinary  = "modes/binary.md"
-	mHelp    = "modes/help.md"
-	mDryRun  = "modes/dry-run.md"
+	mBinary = "modes/binary.md"
 )
 
 func at(file string, quotes ...string) []Anchor {
 	out := make([]Anchor, 0, len(quotes))
 	for _, q := range quotes {
 		out = append(out, Anchor{File: file, Quote: q})
-	}
-
-	return out
-}
-
-func anchors(groups ...[]Anchor) []Anchor {
-	var out []Anchor
-	for _, g := range groups {
-		out = append(out, g...)
 	}
 
 	return out
@@ -81,16 +64,15 @@ func commitLine(stepFlag string, extra ...Flag) Line {
 	return line(c.F("m", `"<subject>"`).F("m", `"[<body>]"`))
 }
 
-// commitAction is the Commits rule of conventions/context.md.
-func commitAction(stepFlag, when string, extra ...Flag) Action {
+// commitAction commits through the binary, which adds the trailers (docs/concepts.md, Commits).
+// note is the stealth rule, stealthNote's text, because a commit leaves the
+// machine.
+func commitAction(note, stepFlag, when string, extra ...Flag) Action {
 	return Action{
-		Text: "Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers.",
+		Text: "Commit in the repo's style, small and conventional, with no AI attribution lines; " +
+			"the command adds the trailers. " + note + ".",
 		When: when,
 		Run:  []Line{commitLine(stepFlag, extra...)},
-		Replaces: at(cContext,
-			"Small, conventional commits in the repo's style, with no AI attribution lines.",
-			"**Commit with `f10 commit --step <step> -m \"<subject>\" [-m \"<body>\"]`**",
-			"`--step` is `implement` for implemented code"),
 	}
 }
 
@@ -98,18 +80,13 @@ func commitAction(stepFlag, when string, extra ...Flag) Action {
 func verifyAction(f Facts) Action {
 	if f.Verify != "" {
 		return Action{
-			Text:     "Run verify: " + f.Verify + ". Fix whatever you broke.",
-			Replaces: at(cContext, "Run what it names, keeping the \"never run X\" rules."),
+			Text: "Run verify: " + f.Verify + ". Fix whatever you broke.",
 		}
 	}
 
 	return Action{
 		Text: "Settle verify: the project declares no one-line verify. Run this and use the commands it names, or the repo's own; the report names the commands you chose.",
 		Run:  []Line{line(cli("config").A("verify"))},
-		Replaces: at(
-			cContext,
-			"A `judgment` or `absent` line is yours to settle, and the report names the commands you chose.",
-		),
 	}
 }
 
@@ -125,14 +102,17 @@ func askAction(a Args, phase, leaf, what string) Action {
 			state("ask", `"1. <question> [<default> | <other>]"`, `"<context>"`),
 			badge(phase, "blocked", leaf),
 		)},
-		Replaces: at(mDriven,
-			"Run `f10-state.sh ask \"<questions>\" [\"<context>\"]`, each argument on one line.",
-			"Append `; f10-state.sh set <phase> blocked [<leaf>]`.",
-			"Print that banner verbatim as the final message"),
 	}
 }
 
-// failAction is conventions/failure.md's badge before the report.
+// withWhen sets the condition only the run can settle on an action.
+func withWhen(act Action, when string) Action {
+	act.When = when
+
+	return act
+}
+
+// failAction is the failed or partial badge before the report (conventions/core.md).
 func failAction(phase string) Action {
 	return Action{
 		Text: "On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.",
@@ -140,9 +120,6 @@ func failAction(phase string) Action {
 			badge(phase, "failed|partial", "<leaf>"),
 			state("note", `"<what failed>"`, `"<next>"`),
 		)},
-		Replaces: at(cFailure,
-			"**Mark the badge before the report**: `f10-state.sh set <phase> failed`.",
-			"In the same call, `f10-state.sh note \"<what failed>\" \"<next>\"`."),
 	}
 }
 
@@ -151,8 +128,6 @@ func refsAction() Action {
 	return Action{
 		Text: "Name other tasks by title: one call gives every title and url; a closed one prints [closed], which stays out of the text.",
 		Run:  []Line{line(cli("task", "ref").A("<id>...").F("md", ""))},
-		Replaces: at(cContext,
-			"**One `f10 task ref <id>... --md`** gives every title and url"),
 	}
 }
 
@@ -170,7 +145,5 @@ func lessonsAction() Action {
 	return Action{
 		Text: "Read the lessons for every file the plan names, all in one call, before the first edit.",
 		Run:  []Line{line(cli("lore", "lessons").A("<path>"))},
-		Replaces: at("steps/implement.md",
-			"Run `f10 lore lessons <path>` once for each file the plan's stages name"),
 	}
 }

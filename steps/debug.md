@@ -4,8 +4,7 @@ Input: a raw report from `/f10:debug`, or a bug task from the investigate step.
 A raw report is an error, logs, a screenshot or a complaint.
 A task is the same report in a tracker, and runs the same investigation.
 Output: a debug brief per bug, or an investigation report.
-Badge: leaf `debug`, in the capture phase (`f10-state.sh set capture running debug`).
-When investigate runs it, the leaf is in the plan phase.
+Its commands are in the procedure (`f10 workbook step:debug`), which the skill prints or names.
 
 **This step investigates and never fixes.**
 It finds the real cause and proves it exists, and the fix goes through plan and ship.
@@ -42,7 +41,7 @@ A driven run trusts it when the cited code still reads as the task says, and ver
      From a task, it is planned anyway as `unconfirmed`, because the reviewer and the judge see the gap in the plan.
 
    One problem's outcome never holds back the others.
-   From `/f10:debug`, with no brief and no answer, the badge goes `blocked` with a `note` on what to collect, and with answers only, `skipped`.
+   From `/f10:debug`, a run with no brief and no answer ends `blocked`, with a note on what to collect, and a run with answers only ends `skipped`.
 5. **The brief**, which becomes a task by capture, or a task's plan `## Reproduction`:
    - the report, in one line
    - `Reproduction: <outcome>`, and the evidence
@@ -66,7 +65,7 @@ A driven run trusts it when the cited code still reads as the task says, and ver
 
 ## Attribute
 
-Once a task id exists, for every outcome: `f10 task regression <task-id> --commit <sha> --lines <path:start-end> --found-by <bisect|blame> --confidence <confirmed|likely|unclear> --repro <outcome's first word>`.
+Once a task id exists, every outcome records the commit that introduced the bug, as the procedure says.
 The commit is the `git bisect` result when one ran, else `git blame` on the root-cause lines at the base, which is only a lead until its diff is read.
 A fault no diff review could see adds `--class out-of-reach`.
 With no cause or no commit, drop `--commit` and `--lines`.

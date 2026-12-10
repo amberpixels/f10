@@ -350,7 +350,10 @@ type Row struct {
 	OnlyNew  []string `json:"only_new,omitempty"`
 	Changed  []string `json:"changed,omitempty"`
 	OnDemand []string `json:"on_demand,omitempty"`
-	Errors   []string `json:"errors,omitempty"`
+	// Retired are sections the release loaded that the build removed on
+	// purpose (Retire), so they do not fail the row.
+	Retired []string `json:"retired,omitempty"`
+	Errors  []string `json:"errors,omitempty"`
 	// Built and Cap are the build's own count of a skill's SKILL.md and its
 	// cap, from edition.SkillSize and edition.SkillCap. A brief has neither.
 	Built int `json:"built_words,omitempty"`
@@ -364,6 +367,34 @@ type Row struct {
 // dropped, or a side that could not be read. A file only the build has is
 // expected, because a built skill carries every step it may run.
 func (r Row) Failing() bool { return len(r.OnlyOld) > 0 || len(r.Errors) > 0 || r.OverCap() }
+
+// Narrowed are sections a release carried in every skill that now load only
+// where a step judges against them, each with the reason.
+var Narrowed = map[string]string{
+	"conventions/voice.md": "only cleanup judges prose against it in full; conventions/core.md carries its run-time rules",
+}
+
+// Retire moves a section the build dropped into Retired when it was removed
+// on purpose: Narrowed names it, or no built skill or brief carries it and
+// its source file is gone (inSource reports one the checkout still holds).
+// Any other drop stays, because that is an include list that forgot it.
+func (r Row) Retire(carried map[string]bool, inSource func(name string) bool) Row {
+	var kept []string
+
+	for _, name := range r.OnlyOld {
+		_, narrowed := Narrowed[name]
+
+		if narrowed || (!carried[name] && !inSource(name)) {
+			r.Retired = append(r.Retired, name)
+		} else {
+			kept = append(kept, name)
+		}
+	}
+
+	r.OnlyOld = kept
+
+	return r
+}
 
 // OverCap reports a skill the build would refuse for its size.
 func (r Row) OverCap() bool { return r.Cap > 0 && r.Built > r.Cap }
@@ -430,6 +461,7 @@ func Render(rows []Row) string {
 			{"only old", r.OnlyOld},
 			{"changed", r.Changed},
 			{"only new", r.OnlyNew},
+			{"retired", r.Retired},
 			{"error", r.Errors},
 		} {
 			if len(l.names) > 0 {

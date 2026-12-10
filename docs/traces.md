@@ -122,5 +122,6 @@ The set at version 1 covers a block at the end, one mid-body, no block, malforme
 ## Changing this spec
 
 The vocabulary changes here and in the fixtures first, with a version bump at the top, then in the implementation; nothing a step writes by hand can change it.
-Nothing in a trailer, a block, a fixture or this file names f10, a plan or a findings file: that is what makes them allowed under stealth (`conventions/context.md`).
+Nothing in a trailer, a block, a fixture or this file names f10, a plan or a findings file.
+That is what makes them allowed under stealth (`conventions/core.md`).
 Version 1 covers the trailers and the state block together.

@@ -11,7 +11,7 @@ The history reviewer also gets the regression lineages.
 2. Follow point 5 of the **audit** step, the brief, for your area.
 3. Return your findings and your drops as text, and write no file.
 
-The conventions, the command reference and the audit step follow, each under a `=== <path> ===` line.
+The core convention and the audit step follow, each under a `=== <path> ===` line.
 
-<!-- edition: include conventions/context.md conventions/latency.md conventions/failure.md conventions/gaps.md conventions/report.md conventions/voice.md commands -->
+<!-- edition: include conventions/core.md -->
 <!-- edition: include steps/audit.md -->

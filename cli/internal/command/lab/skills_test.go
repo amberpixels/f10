@@ -78,14 +78,18 @@ func (f *fakeRun) run(_ context.Context, _ string, env []string, name string, ar
 	}
 }
 
-// The build dropped steps/fetch.md from plan's include list, so plan's row
-// fails on it and the run folder holds it on the release's side only.
+// The build dropped steps/fetch.md from plan's include list while the source
+// still holds it, so plan's row fails on it and the run folder holds it on
+// the release's side only.
 // A skill that runs no preamble and a step loaded on demand line up.
 func TestCollectDroppedInclude(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
 	oldRoot, newRoot := filepath.Join(dir, "old"), filepath.Join(dir, "new")
+
+	// the checkout still holds the step, so dropping it is no retirement
+	writeTree(t, dir, map[string]string{"steps/fetch.md": "# Fetch\n"})
 
 	writeTree(t, oldRoot, map[string]string{
 		"skills/plan/SKILL.md":   "# plan\n" + preambleBang + "Run `f10-load-project.sh debug` on a bug.\n",
@@ -243,13 +247,17 @@ func TestCollectBuiltRelease(t *testing.T) {
 		return b.String()
 	}
 
+	// each dropped file is still carried elsewhere in the build, so each is a
+	// list that forgot it: fetch by the brief, forward by plan
+	forward := edition.LabelLine("modes/forward.md") + "# modes/forward.md\n"
+
 	writeTree(t, oldRoot, map[string]string{
-		"skills/plan/SKILL.md": plan("fetch", "plan"),
-		"subagents/judge.md":   brief("conventions/voice.md", "steps/judge.md"),
+		"skills/plan/SKILL.md": plan("fetch", "plan") + forward,
+		"subagents/judge.md":   brief("modes/forward.md", "steps/judge.md", "steps/fetch.md"),
 	})
 	writeTree(t, newRoot, map[string]string{
-		"skills/plan/SKILL.md": plan("plan"),
-		"subagents/judge.md":   brief("steps/judge.md"),
+		"skills/plan/SKILL.md": plan("plan") + forward,
+		"subagents/judge.md":   brief("steps/judge.md", "steps/fetch.md"),
 	})
 
 	f := &fakeRun{envs: map[string][]string{}}
@@ -263,7 +271,7 @@ func TestCollectBuiltRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := map[string][]string{"plan": {"steps/fetch.md"}, "subagents/judge": {"conventions/voice.md"}}
+	want := map[string][]string{"plan": {"steps/fetch.md"}, "subagents/judge": {"modes/forward.md"}}
 
 	for _, r := range rows {
 		if !slices.Equal(r.OnlyOld, want[r.Skill]) || len(r.Changed) != 0 || len(r.OnlyNew) != 0 {

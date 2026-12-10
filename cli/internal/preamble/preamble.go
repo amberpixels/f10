@@ -144,7 +144,7 @@ func (a Args) PlanFile() bool { return strings.HasSuffix(a.Subject, ".md") }
 func (a Args) freeText() bool { return len(a.Words) > 0 && !a.PlanFile() && a.TaskIDs() == nil }
 
 // Build is the injected text. It never fails: a failure is the failure
-// block of conventions/failure.md, which the skill stops on.
+// block of conventions/core.md, which the skill stops on.
 func Build(ctx context.Context, env Env) string {
 	a := ParseArgs(env.Args)
 
@@ -159,7 +159,8 @@ func Build(ctx context.Context, env Env) string {
 	}
 
 	if a.Help || a.DryRun {
-		b.WriteString("preamble: nothing loaded, because --help and --dry-run load only what their mode file says.\n")
+		b.WriteString("preamble: nothing loaded, because --help and --dry-run load only what " +
+			"conventions/core.md says.\n")
 
 		return b.String()
 	}
@@ -243,7 +244,10 @@ func Build(ctx context.Context, env Env) string {
 			"the project load was not printed", "run `"+edition.CLI()+" doctor` and check the plugin install")
 	}
 
-	if b.Len()+len(strings.Join(append(sections, project), "\n")) > InlineLimit && len(steps) > 0 {
+	// the procedure counts toward the limit, because it prints in the same output
+	proc := procedure(ctx, env, a, ids)
+
+	if b.Len()+len(strings.Join(append(sections, project, proc), "\n")) > InlineLimit && len(steps) > 0 {
 		// only overlays make it this long: print the facts, and name the files
 		if facts, _, err := env.Run(ctx, env.Cwd, loader); err == nil {
 			project = facts + overlaysNote(steps)
@@ -251,6 +255,10 @@ func Build(ctx context.Context, env Env) string {
 	}
 
 	sections = append(sections, project)
+
+	if proc != "" {
+		sections = append(sections, proc)
+	}
 
 	if status := planOpens(env, a, ids); status != "" {
 		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", "plan", status)
@@ -309,6 +317,38 @@ func editionGate(env Env, a Args, b *strings.Builder) (string, bool) {
 		running.CLI(), env.Skill, args)
 
 	return b.String(), true
+}
+
+// procedure is the skill's workbook procedure for this run, printed beside
+// the facts so the mechanics load with the skill and cost no turn of their
+// own. A workbook that cannot answer leaves it out, and conventions/core.md
+// names the command to run instead.
+func procedure(ctx context.Context, env Env, a Args, ids []string) string {
+	args := []string{"workbook", env.Skill}
+	if len(ids) > 0 {
+		args = append(args, "--task", cmpOr(a.Lead, ids[0]))
+	}
+
+	if a.Driven {
+		args = append(args, "--driven")
+	}
+
+	if env.Skill == "ship" {
+		if a.Flow != "" {
+			args = append(args, "--flow", a.Flow)
+		}
+
+		if a.Pace != "" {
+			args = append(args, "--pace", a.Pace)
+		}
+	}
+
+	out, code, err := env.Run(ctx, env.Cwd, env.Self, args...)
+	if err != nil || code != 0 {
+		return ""
+	}
+
+	return "=== " + edition.CLI() + " procedure (" + edition.CLI() + " " + strings.Join(args, " ") + ") ===\n" + out
 }
 
 // A Record is one delivered preamble: the words it handed the model, and the
@@ -458,7 +498,7 @@ func failure(ctx context.Context, env Env, b *strings.Builder, what, errMsg, sta
 	b.WriteString("completed       nothing\n")
 	fmt.Fprintf(b, "state           %s\n", stateRow)
 	fmt.Fprintf(b, "next            %s\n\n", next)
-	b.WriteString("Print this block as the report and stop, as conventions/failure.md says.\n")
+	b.WriteString("Print this block as the report and stop, as conventions/core.md says.\n")
 
 	if phase := failedPhase(env); phase != "" {
 		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", phase, "failed")

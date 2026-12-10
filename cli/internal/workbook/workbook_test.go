@@ -166,3 +166,19 @@ func TestCommitLineSubjectFirst(t *testing.T) {
 		t.Errorf("commit line = %s, want %s", got, want)
 	}
 }
+
+// A driven run never opens an interactive question, so no procedure built
+// for one may name AskUserQuestion: every question goes out as an ask.
+func TestDrivenProceduresNeverAskInteractively(t *testing.T) {
+	each(t, func(label string, f Facts, p Procedure) {
+		if !strings.Contains(label, "driven") {
+			return
+		}
+
+		for _, act := range p.Actions {
+			if strings.Contains(Render(Procedure{Actions: []Action{act}}, f), "AskUserQuestion") {
+				t.Errorf("%s: %q names AskUserQuestion", label, act.Text)
+			}
+		}
+	})
+}

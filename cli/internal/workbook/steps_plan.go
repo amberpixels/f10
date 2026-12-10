@@ -35,21 +35,13 @@ func captureStep(f Facts, a Args) []Action {
 	out := []Action{
 		refsAction(),
 		{
-			Text: "Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. It prints the new id.",
+			Text: "Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. The command adds tracker.create's status and labels, so pass only defaults project.md states in prose. It prints the new id.",
 			Run:  []Line{line(create), line(cli("task", "open").A("<id>").F("link", ""))},
-			Replaces: anchors(at(sCapture,
-				"**Create it** with `f10 task create`",
-				"`--label` and `--set <key>=<value>`, once each",
-				"`--kind <bug|refactor|spike>` for a task that has a kind, which adds the kind's labels",
-				"It prints the new id, and `f10 task open <id> --link` prints the url.",
-			)),
 		},
 		{
 			Text: "A dropped --set is retried on the created task, never by creating again.",
 			When: "task create warned that a --set was dropped",
 			Run:  []Line{line(cli("task", "update").A("<id>").F("set", "<key>=<value>"))},
-			Replaces: at(sCapture,
-				"A warning that a `--set` was dropped is retried with `f10 task update <id> --set <key>=<value>`."),
 		},
 		{
 			Text: "A split: create the parent first, then each subtask with --parent, then check the links; exit 3 from children means the parent gets a checklist of its subtasks.",
@@ -59,9 +51,6 @@ func captureStep(f Facts, a Args) []Action {
 				line(cli("task", "update").A("<id>").F("parent", "<parent>")),
 				line(cli("task", "children").A("<parent>")),
 			},
-			Replaces: at(sCapture,
-				"**A split** creates the parent first, and each subtask with `--parent`.",
-				"Then check `f10 task children <parent>`, and on exit 3 give the parent a checklist of its subtasks."),
 		},
 		{
 			Text: "Record a regression the user claimed, once the task exists; a failure is one line in the report.",
@@ -69,16 +58,13 @@ func captureStep(f Facts, a Args) []Action {
 			Run: []Line{
 				line(cli("task", "regression").A("<new-id>").F("claimed", "<id>").F("text", `"<the phrase>"`)),
 			},
-			Replaces: at(sCapture,
-				"`f10 task regression <new-id> --claimed <id> --text \"<the phrase>\"`"),
 		},
 	}
 
 	if !f.HostIssues {
 		out = append(out, Action{
-			Text:     "Exit 3 from task create means nothing here creates tasks: follow the capture-adapter procedure.",
-			When:     "task create exits 3",
-			Replaces: at(sCapture, "**Exit 3** means nothing here creates tasks"),
+			Text: "Exit 3 from task create means nothing here creates tasks: follow the capture-adapter procedure.",
+			When: "task create exits 3",
 		})
 	}
 
@@ -90,7 +76,6 @@ func captureStep(f Facts, a Args) []Action {
 		},
 		Replaces: at(
 			sCapture,
-			"4. **Report** per `conventions/report.md` with `f10 task report <id>`, or `f10 task report --children <parent>` for a split.",
 		),
 	})
 }
@@ -105,22 +90,18 @@ func captureAdapterStep(f Facts, _ Args) []Action {
 		{
 			Text: "Create the task through " + create + ", the draft rendered for the tracker; an After: line is what task ref --md prints on a GFM tracker, else the bare id.",
 			Run:  []Line{line(cli("task", "ref").A("<id>").F("md", ""))},
-			Replaces: at(sAdapter,
-				"The task goes through the create adapter `project.md → Tracker` declares"),
 		},
 		{
-			Text:     "Retitle the new task when config shows a tracker.title other than none; a failed retitle is reported, and the task is never created again.",
-			Run:      []Line{line(cli("task", "retitle").A("<id>"))},
-			Replaces: at(sAdapter, "run `f10 task retitle <id>` right after the adapter creates the task"),
+			Text: "Retitle the new task when config shows a tracker.title other than none; a failed retitle is reported, and the task is never created again.",
+			Run:  []Line{line(cli("task", "retitle").A("<id>"))},
 		},
 	}
 }
 
 func fetchStep(f Facts, a Args) []Action {
 	read := Action{
-		Text:     "Read the task, unless the skill's preamble already printed it; a bundle reads every member.",
-		Run:      []Line{line(cli("task", "read").A(id(a)))},
-		Replaces: at(sFetch, "**Read the task** with `f10 task read <id>`"),
+		Text: "Read the task, unless the skill's preamble already printed it; a bundle reads every member.",
+		Run:  []Line{line(cli("task", "read").A(id(a)))},
 	}
 
 	if f.FetchCmd != "" {
@@ -130,10 +111,9 @@ func fetchStep(f Facts, a Args) []Action {
 	return []Action{
 		read,
 		{
-			Text:     "With no id given, take the branch's task.",
-			When:     "no task id was given",
-			Run:      []Line{line(cli("task", "current"))},
-			Replaces: at(sFetch, "The bundle is the argument, else what `f10 task current` prints"),
+			Text: "With no id given, take the branch's task.",
+			When: "no task id was given",
+			Run:  []Line{line(cli("task", "current"))},
 		},
 	}
 }
@@ -150,7 +130,6 @@ func staleStep(f Facts, a Args) []Action {
 				line(cli("task", "stale").A(id(a)).F("created", "<date>")),
 				then(badge("plan", "running", "judge"), cli("task", "read").A(id(a))),
 			},
-			Replaces: at(sStale, "**Check** with `f10 task stale <lead id> --created <date>`"),
 		},
 		{
 			Text: "Any verdict but proceed stops the run blocked, driven or not, with no ask.",
@@ -165,7 +144,6 @@ func staleStep(f Facts, a Args) []Action {
 					),
 				),
 			},
-			Replaces: at(sStale, "Run `f10-state.sh set plan blocked judge; f10-state.sh note"),
 		},
 	}
 }
@@ -188,8 +166,6 @@ func investigateStep(f Facts, a Args) []Action {
 			Text: "A bug runs the debug procedure, then its attribution, under the plan badge's debug leaf.",
 			When: "the kind is bug",
 			Run:  []Line{then(badge("plan", "running", "debug"), cli("workbook").A("step:debug"))},
-			Replaces: at(sInvest,
-				"run the **debug** step on the task, then its **Attribute**"),
 		}
 
 		if !f.Debug {
@@ -206,9 +182,8 @@ func investigateStep(f Facts, a Args) []Action {
 func debugStep(f Facts, a Args) []Action {
 	out := []Action{
 		{
-			Text:     "Open the debug leaf in the capture phase when debug runs on its own.",
-			Run:      []Line{line(badge("capture", "running", "debug"))},
-			Replaces: at(sDebug, "Badge: leaf `debug`, in the capture phase"),
+			Text: "Open the debug leaf in the capture phase when debug runs on its own.",
+			Run:  []Line{line(badge("capture", "running", "debug"))},
 		},
 	}
 
@@ -223,7 +198,6 @@ func debugStep(f Facts, a Args) []Action {
 		Run: []Line{line(cli("task", "regression").A(id(a)).F("commit", "<sha>").F("lines", "<path:start-end>").
 			F("found-by", "<bisect|blame>").
 			F("confidence", "<confirmed|likely|unclear>").F("repro", "<outcome's first word>"))},
-		Replaces: at(sDebug, "Once a task id exists, for every outcome: `f10 task regression <task-id>"),
 	})
 }
 
@@ -238,18 +212,11 @@ func judgeStep(f Facts, a Args) []Action {
 				line(cli("pr", "view").F("comments", "").A("[<PR>]")),
 				line(cli("history").F("task", id(a)).A("<path>...")),
 			},
-			Replaces: anchors(
-				at(sJudge,
-					"A task id: `f10 task read <id>`, plus `f10 plan read <id>` if the task has a plan.",
-					"send `f10 history --task <id> <path>...` in the same message"),
-			),
 		},
 		{
 			Text: "Write the verdict file at " + f.root(
 				"verdicts/"+id(a)+"/<n>.md",
 			) + " (the next n), its header lines in order: task, subject, verdict, reason, run, blind, decision. It stays under the storage root.",
-			Replaces: at(sJudge,
-				"Its path is `<storage root>/verdicts/<key>/<n>.md`"),
 		},
 		{
 			Text: "With a task id, add the verdict to lore beside the file; a failure is one line in the report.",
@@ -258,7 +225,6 @@ func judgeStep(f Facts, a Args) []Action {
 				cli("lore", "add").A("verdict").F("change", "<change>").F("outcome", "<verdict>").F("gate", "judge").
 					F("commit", "<HEAD's sha>").F("judged", "<task|plan|change>").F("m", "<reason>"),
 			)},
-			Replaces: at(sJudge, "With a task id, add a lore entry beside the file:"),
 		},
 		{
 			Text: "Ship, before pr: stop ends blocked with a note; a driven rethink is one ask.",
@@ -267,13 +233,17 @@ func judgeStep(f Facts, a Args) []Action {
 				badge("ship", "blocked", "judge"),
 				state("note", `"stop: <the reason, one line>"`, `"<the smallest thing that would change the verdict>"`),
 			)},
-			Replaces: at(sJudge, "Run `f10-state.sh set ship blocked judge` and, in the same call,"),
 		},
+		withWhen(askAction(a, "ship", "judge",
+			"the verdict's changes or objections, the judge's answer first and block the run among the options"),
+			"a judge entry in a ship run whose verdict the judge step's route says to ask about"),
 	}
 
 	if f.Traces {
 		out = append(out, Action{
-			Text: "Ship, after pr: read the PR, then leave the trace on its head: the judge status, a comment, then the state block.",
+			Text: "Ship, after pr: read the PR, then leave the trace on its head: the judge status, a comment, then the state block; " + stealthNote(
+				f,
+			) + ".",
 			When: "a judge entry in a ship run after pr",
 			Run: []Line{
 				line(cli("pr", "view")),
@@ -289,11 +259,6 @@ func judgeStep(f Facts, a Args) []Action {
 				line(cli("pr", "comment")),
 				line(cli("trace", "state").F("step", "judge")),
 			},
-			Replaces: at(sJudge,
-				"First read the PR with `f10 pr view`.",
-				"set after this step's push: `f10 pr status --name judge --state <success|failure> -m '<text>'`.",
-				"- **Comment**: post it with `f10 pr comment`, the text on stdin.",
-				"run `f10 trace state --step judge` after the status."),
 		})
 	}
 
@@ -309,7 +274,6 @@ func planStep(f Facts, a Args) []Action {
 			Run:  []Line{line(cli("history").F("task", id(a)).A("<path>..."))},
 			Replaces: at(
 				sPlan,
-				"Then run one `f10 history --task <id> <path>...` call over every file the stages name",
 			),
 		},
 		{
@@ -326,12 +290,9 @@ func planStep(f Facts, a Args) []Action {
 					),
 				),
 			},
-			Replaces: at(sPlan,
-				"Run `mkdir -p <storage root>/plans/archive/` and move the old plan to `archive/<TASK-ID>.<N>.md`"),
 		},
 		{
-			Text:     "Write the plan to " + plan + ", the main agent and never a subagent. " + stealthNote(f) + ".",
-			Replaces: at(sPlan, "`Write` it to **`<storage root>/plans/<TASK-ID>.md`**"),
+			Text: "Write the plan to " + plan + ", the main agent and never a subagent. " + stealthNote(f) + ".",
 		},
 		{
 			Text: "Record the intent once the file is on disk; a replan passes --supersedes with the standing intent's id. A failure is one line in the hand-off.",
@@ -340,9 +301,6 @@ func planStep(f Facts, a Args) []Action {
 				line(cli("lore", "add").A("intent").F("change", "<change>").F("m", `"<what and why>"`)),
 				line(cli("lore", "show").A("<change>").F("json", "")),
 			},
-			Replaces: at(sPlan,
-				"a plan with a task id records its intent with `f10 lore add intent --change <change> -m \"<text>\"`.",
-				"A replan supersedes the standing intent with `--supersedes <id>`"),
 		},
 		{
 			Text: "A plan that departs from a lesson or decision records its own decision once the file is on disk.",
@@ -354,13 +312,11 @@ func planStep(f Facts, a Args) []Action {
 			},
 			Replaces: at(
 				sPlan,
-				"Once the file is on disk, write `f10 lore add decision --change <change> --anchor <the entry's anchor>",
 			),
 		},
 		{
-			Text:     "Report the task with its plan row; the hook closes the plan phase once the file is on disk.",
-			Run:      []Line{line(cli("task", "report").A(id(a)).F("plan", plan))},
-			Replaces: at(sPlan, "Report per `conventions/report.md` with `f10 task report <id> --plan <path>`."),
+			Text: "Report the task with its plan row; the hook closes the plan phase once the file is on disk.",
+			Run:  []Line{line(cli("task", "report").A(id(a)).F("plan", plan))},
 		},
 	}
 }
@@ -372,7 +328,6 @@ func brainstormStep(_ Facts, _ Args) []Action {
 			Run:  []Line{line(cli("task", "ref").A("<id>..."))},
 			Replaces: at(
 				sBrain,
-				"Before stating it, run `f10 task ref` on every task the shape builds on or asks to change",
 			),
 		},
 	}
@@ -387,14 +342,10 @@ func proposeStep(_ Facts, _ Args) []Action {
 				line(cli("task", "read").A("<id>")),
 				line(cli("plan", "read").A("<id>")),
 			},
-			Replaces: at(sPropose,
-				"A parent: `f10 task children <id> --json`, and its open rows are the tasks.",
-				"Each task: `f10 task read <id>`, and `f10 plan read <id>` when the task has a saved plan."),
 		},
 		{
-			Text:     "Write the facts file, then run the proposal with the ids as given; it prints the bundles, the order and the one command to run.",
-			Run:      []Line{line(cli("start").A("<ids>").F("propose", "").F("facts", "<file>"))},
-			Replaces: at(sPropose, "**Run** `f10 start <ids> [the start flags] --propose --facts <file>`"),
+			Text: "Write the facts file, then run the proposal with the ids as given; it prints the bundles, the order and the one command to run.",
+			Run:  []Line{line(cli("start").A("<ids>").F("propose", "").F("facts", "<file>"))},
 		},
 	}
 }
