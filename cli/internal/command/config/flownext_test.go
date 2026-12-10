@@ -378,3 +378,49 @@ func TestFlowNextRefusals(t *testing.T) {
 		t.Errorf("refusals ran reads: %v", f.reads)
 	}
 }
+
+// A plan the flow's own plan unit writes as a spike cuts the flow after
+// implement, and so does --kind spike for a planless run's inline plan.
+func TestFlowNextCutsASpikePlannedThisRun(t *testing.T) {
+	f := newNextFixture(t, "  default: plan implement pr review:local finish\n")
+
+	f.must("--start", "default", "--task", "FT-10")
+	f.plan("FT-10", "Kind: spike\nSize: normal\n")
+
+	if out := f.must(); !strings.Contains(out, "entry: implement (1 of 1)") {
+		t.Fatalf("the spike planned this run kept its later entries:\n%s", out)
+	}
+
+	if out := f.must(); !strings.Contains(out, "flow: done") {
+		t.Fatalf("the spike ran past implement:\n%s", out)
+	}
+
+	g := newNextFixture(t, "  direct: implement pr\n")
+	if got := g.titles("--start", "direct", "--kind", "spike"); !slices.Equal(got, []string{"implement", "done"}) {
+		t.Fatalf("a planless spike ran %v", got)
+	}
+}
+
+// A start with no --task takes the task the run records, so a missing plan
+// still leads with the plan unit.
+func TestFlowNextStartTakesTheRunsTask(t *testing.T) {
+	f := newNextFixture(t, "  default: plan implement pr finish\n")
+
+	err := state.Update(
+		t.Context(),
+		f.stateDir,
+		"next",
+		time.Second,
+		time.Now(),
+		func(r *state.Run, _ bool) (bool, error) {
+			return true, r.SetTask("FT-11", "")
+		},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if out := f.must("--start", "default"); !strings.Contains(out, "no plan is saved for FT-11") {
+		t.Fatalf("a start with no --task skipped the plan unit:\n%s", out)
+	}
+}

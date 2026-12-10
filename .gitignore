@@ -11,3 +11,6 @@ justfile.local
 # marketplace installs it (docs/editions.md)
 /dist/*
 !/dist/f10/
+# a global PLAN.md ignore would hide ship's plan entry file
+!/skills/*/entries/*.md
+!/dist/f10/skills/*/entries/*.md

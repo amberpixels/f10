@@ -73,7 +73,7 @@ Deploy has its own confirmation (the **deploy** step).
    `f10 flow next` prints one unit: the step to run now, its overlay, its procedure, and a header that says which entry it belongs to and why it runs.
    A unit is one step, so an entry may take several: the catchup guard, then `pr` (with its handoff); `review`, then `resolve`; the **ci** step first when the PR's checks read red.
    The binary moves the badge, reads the checks and runs the catchup guard's check itself, and the header carries what they printed.
-   - Start once the flow is chosen: `f10 flow next --start <flow> --task <id>`, adding `--pace <name>` when the argument gave one, `--resume-at <entry> [--entry <n>]` for the daemon's steering, and `--driven` in a driven run.
+   - Start once the flow is chosen: `f10 flow next --start <flow> --task <id>`, adding `--pace <name>` when the argument gave one, `--resume-at <entry> [--entry <n>]` for the daemon's steering, `--kind spike` when a planless run's inline plan is a spike, and `--driven` in a driven run.
    - Do the unit's work as its text says, then run `f10 flow next` (with `--driven` in a driven run) for the next one, until it prints `flow: done`.
      It refuses to move on from a ship that stopped `failed`, `partial` or `blocked`, because that stop is what the daemon and `f10 status` read.
    - `f10 flow next --again` prints the current unit again without moving, for a compaction that dropped its text.
@@ -120,7 +120,7 @@ A project-defined step declares its rows on its overlay's `Shipment:` line.
 A `judge`, `demo` or `handoff` after it adds rows, never replaces them.
 A `demo` entry with nothing to show skips in one line (the **demo** step), a normal end that adds no rows.
 
-**A spike ends after implement**: `flow next` reads the plan's `Kind: spike` and prints `flow: done` after implement, so no cleanup, commit, push, pr, review, judge or deploy runs, and its code never leaves the machine.
+**A spike ends after implement**: `flow next` reads the plan's `Kind: spike` (or `--kind spike`) and prints `flow: done` after implement, so no cleanup, commit, push, pr, review, judge or deploy runs, and its code never leaves the machine.
 The final report ends with its close: `f10 finish <id>`, which archives the plan and the report, discards the experiment code and removes the worktree, branch and workspace; `--keep` keeps the experiment, committed on a `kept/` branch.
 A driven spike needs no close in the report: the daemon closes it after ship.
 In the main checkout, discard the experiment code by the paths the report names before `f10 finish`, which refuses a dirty main checkout.

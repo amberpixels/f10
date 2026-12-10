@@ -59,6 +59,10 @@ func flowNextCommand() *cli.Command {
 			},
 			runplan.PaceFlag(),
 			&cli.StringFlag{Name: "task", Usage: "the task `ID` the run ships, else the one the run records"},
+			&cli.StringFlag{
+				Name:  "kind",
+				Usage: "the task's `KIND` when no saved plan records it, such as spike for a planless run's inline plan",
+			},
 			&cli.StringFlag{Name: "resume-at", Usage: "with --start, begin at `ENTRY`, the daemon's resume steering"},
 			&cli.IntFlag{Name: "entry", Usage: "with --resume-at, the `N`th entry, where the flow names it twice"},
 			&cli.BoolFlag{Name: "driven", Usage: "the procedures for a driven run: questions become asks"},
@@ -184,6 +188,12 @@ func (env nextEnv) start(ctx context.Context, cmd *cli.Command, name string) err
 	}
 
 	task := strings.ToUpper(cmd.String("task"))
+	if task == "" {
+		if r, err := state.Load(state.Path(state.Dir(ctx), state.Session())); err == nil {
+			task = r.Task
+		}
+	}
+
 	plans, entries := false, []facts.ResolvedEntry{}
 
 	for i, e := range resolved {
@@ -198,7 +208,7 @@ func (env nextEnv) start(ctx context.Context, cmd *cli.Command, name string) err
 		}
 	}
 
-	if task != "" && planKind(env.t, task) == "spike" {
+	if cmd.String("kind") == "spike" || task != "" && planKind(env.t, task) == "spike" {
 		if k := slices.IndexFunc(
 			entries,
 			func(e facts.ResolvedEntry) bool { return e.Parsed().Step == "implement" },
@@ -266,6 +276,16 @@ func (env nextEnv) start(ctx context.Context, cmd *cli.Command, name string) err
 	return env.enter(ctx, cmd, run, at, nil)
 }
 
+// spikeCut is a pipeline cut after its implement entry, because a spike's
+// code never leaves the machine.
+func spikeCut(written []string) []string {
+	if k := slices.IndexFunc(written, func(e string) bool { return flow.Parse(e).Step == "implement" }); k >= 0 {
+		return written[:k+1]
+	}
+
+	return written
+}
+
 // resumeIndex is the place of the daemon's `resume at <entry> (entry n)`.
 func resumeIndex(written []string, want string, n int) (int, error) {
 	match := func(i int) bool {
@@ -295,6 +315,26 @@ func (env nextEnv) advance(ctx context.Context, cmd *cli.Command, run *state.Run
 		if run.Task != "" && !env.t.Layout.StorageRoot.PlanLive(run.Task) {
 			return ui.Refuse(ui.ExitUsage, "save the plan as the plan step says, then run flow next again",
 				"flow next: no plan is saved for %s yet", run.Task)
+		}
+
+		// the plan this run just wrote may make the task a spike, which
+		// ends after implement
+		if run.Task != "" && planKind(env.t, run.Task) == "spike" {
+			if cut := spikeCut(run.Entries().Written()); len(cut) < len(run.Pipeline) {
+				var err error
+				if run, err = statecmd.Write(ctx, "pipeline", cut, func(r *state.Run) error {
+					unit := r.Unit
+					if err := r.SetPipeline(cut); err != nil {
+						return err
+					}
+
+					r.Unit = unit
+
+					return nil
+				}); err != nil {
+					return err
+				}
+			}
 		}
 
 		return env.enter(ctx, cmd, run, 0, nil)
