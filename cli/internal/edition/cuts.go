@@ -25,9 +25,12 @@ const CutSkillsEnv = "F10_EDITION_CUT_SKILLS"
 const CutSkillsHeader = "F10-Edition-Cut-Skills"
 
 // A Marker is what a build records in its marker file: the edition's name,
-// the skills it keeps and what it cut.
+// the f10 release it runs on, the skills it keeps and what it cut.
 type Marker struct {
-	Name        string   `yaml:"name"`
+	Name string `yaml:"name"`
+	// Runtime is the f10 release the shim downloads, which may differ from
+	// plugin.json's version once an edition versions itself
+	Runtime     string   `yaml:"runtime,omitempty"`
 	Skills      []string `yaml:"skills,omitempty"`
 	CutSkills   []string `yaml:"cut_skills,omitempty"`
 	CutCommands []string `yaml:"cut_commands,omitempty"`

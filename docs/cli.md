@@ -10,7 +10,9 @@ Seven verbs act.
 `stop` stops a batch.
 `finish` merges the task's PR (or a branch never pushed, locally) and removes what start created.
 
-The plugin requires the binary and ships it as `bin/f10`, a shim that runs the build matching `plugin.json`'s version.
+The plugin requires the binary and ships it as `bin/f10`, a shim that runs the build matching the plugin's runtime version.
+That version is the `runtime:` line of a build's `.edition` marker, else `plugin.json`'s version.
+The marker comes first because an edition built from a manifest versions its plugin apart from the f10 release it runs on ([editions](editions.md#building-from-a-manifest)).
 The skills and the binary are one contract: the skill text describes the flags the binary takes.
 The shim resolves the binary in this order, caching under `~/.claude/f10/bin/` (`~/.claude/<edition>/bin/` for another edition):
 
@@ -186,6 +188,7 @@ Building and checking f10 itself: editions, the lab, and the evals, which run fr
 
 ```bash
 f10 edition build [--name NAME] [--skills LIST] [--commands LIST] [--source DIR] [--out DIR]   # render the plugin source into a plugin directory for an edition; fails on a skill over its size cap (editions.md)
+f10 edition build --manifest FILE [--source DIR] [--out DIR]   # build the edition a team's manifest describes, on the f10 release it pins: another release's binary fetches the pinned one and hands it the build (editions.md#building-from-a-manifest)
 f10 lab <run or set folder> [--port N] [--link]   # browse an eval run's files and diffs in the browser, on localhost until Ctrl+C
 f10 lab <task-id | PR> [--port N] [--link]   # browse a task's or a PR's change the same way: the branch's work since its fork point from the base `pr base` names, read from the task's worktree when one is checked out (uncommitted work included), else at the branch's head, else at the PR's head; the transcript comes from the Claude Code session logs of that worktree, and a run with none says why; reads git and the logs, writes nothing; an existing folder of that name still opens as a folder
 f10 lab skills [<release tag>] [<plugin dir>] [--print] [--port N] [--link]   # each built skill against what a release loaded at run time, split by source file: the release defaults to the installed one, the plugin dir to dist/f10; --print prints a row per skill with its built word count against the size cap and the words a workbook procedure produces, and exits 1 when the build dropped a file the release loaded or a skill is over its cap; the built side carries a workbook.md of the passages the workbook produces (docs/evals.md)

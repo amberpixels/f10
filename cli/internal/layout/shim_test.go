@@ -231,6 +231,23 @@ func TestShim(t *testing.T) {
 		}
 	})
 
+	// an edition versions its plugin apart from the release it runs on
+	t.Run("a build's marker names the release to run", func(t *testing.T) {
+		f := newShimFixture(t)
+		f.write(
+			filepath.Join(f.root, ".claude-plugin", "plugin.json"),
+			`{"name": "f10", "version": "1.2.0"}`,
+			0o644,
+		)
+		f.write(filepath.Join(f.root, ".edition"), "name: f10\nruntime: "+shimVersion+"\nskills: [plan]\n", 0o644)
+		f.write(f.release(), fakeBinary("cache"), 0o755)
+
+		out, code := f.run("status")
+		if code != 0 || out != "cache status\n" {
+			t.Fatalf("got %q (exit %d), want the marker's release run from the cache", out, code)
+		}
+	})
+
 	t.Run("cache hit runs the cached binary", func(t *testing.T) {
 		f := newShimFixture(t)
 		f.write(f.release(), fakeBinary("cache"), 0o755)

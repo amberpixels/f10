@@ -86,7 +86,8 @@ A skill or a subagent brief names the files it carries with an include fence, al
 
 ## The build
 
-`f10 edition build [--name NAME] [--skills LIST] [--commands LIST] [--source DIR] [--out DIR]` writes:
+`f10 edition build [--name NAME] [--skills LIST] [--commands LIST] [--source DIR] [--out DIR]` writes the following.
+A team's own edition is built from a manifest instead ([Building from a manifest](#building-from-a-manifest)).
 
 - `skills/<skill>/` for each kept skill, rendered with its includes expanded.
   A cut skill's directory is left out.
@@ -153,12 +154,15 @@ The build records the result in its `.edition` marker, a small YAML file:
 
 ```yaml
 name: acme
+runtime: 0.100.0
 skills: [plan, ship, ...]
 cut_skills: [review]
 cut_commands: [edition, lab]
 ```
 
 A marker that holds only a name, as every build before cuts wrote, reads as nothing cut.
+`runtime:` is the f10 release the built plugin runs on: the shim downloads it and `doctor` compares the binary with it, in place of `plugin.json`'s version.
+A marker without it falls back to `plugin.json`'s version, which is the release for every build of f10's own source.
 
 ### What the runtime does with the cuts
 
@@ -192,6 +196,52 @@ The default edition's build, `dist/f10`, is committed, because the marketplace i
 **Size.** Claude Code 2.1.340 loads a 254 KB skill whole, and ship, which carries every step a flow can reach, is about that size.
 A test fails a skill past 260 KB, and plan and ship together past 400 KB, because a driven batch runs both in one session.
 After a compaction Claude Code keeps at most the start of an invoked skill, so `bin/f10-inject.sh` names the running skill's built file for the model to read again.
+
+## Building from a manifest
+
+A team keeps its edition in a repo of its own, which holds no f10 source.
+The repo holds a manifest, and `f10 edition build --manifest edition.yaml` builds the edition it describes:
+
+```yaml
+name: acme              # the plugin name and the skill prefix
+f10: 0.100.0            # the f10 release the edition builds against and runs on
+version: 1.2.0          # the built plugin.json's version; the pin when absent
+skills: [plan, ship, ci, catchup, finish]   # every skill when absent
+commands: [task, pr, start, finish]         # every command when absent; the core is always kept
+steps: [prose/e2e.md]   # the team's own steps
+out: dist/acme          # <manifest dir>/dist/<name> when absent
+```
+
+- An unknown key fails, as one in `project.md` does, so a typo never builds an edition that silently lacks what it names.
+- Paths are relative to the manifest's directory, wherever the build runs.
+- `--name`, `--skills` and `--commands` are refused beside `--manifest`, because the manifest declares the edition whole.
+- `facts:` holds `project.md` frontmatter that the edition's repos share, and `overlays:` maps a step name to its overlay file.
+  Both are read and checked, and the build then refuses them, because baking them into an edition is not built yet.
+
+**The pin.**
+The build runs on the binary of the pinned release.
+That is because the binary supplies both the command reference the skills carry and the check that no skill runs a cut command.
+A binary of another release downloads the pinned one from its `cli/v<pin>` release and checks it against `checksums.txt`, as the shim does.
+The running binary caches the pinned one in the shim's slot (`~/.claude/f10/bin/f10-<pin>`), then hands it the same command.
+A release binary hands the build over even with `--source`, because its own command reference would not match the pin.
+A development build cannot be ordered against a release, so it builds from `--source` as it is.
+A pin below 0.100.0, the first release that builds from a manifest, is refused.
+Moving the edition to a newer f10 is an edit of `f10:`, and the next build follows it.
+Because the built marker records the pin as `runtime:`, the shim downloads that release whatever the edition's own `version` says.
+The version lock compares the daemon with the same release.
+
+**The source.**
+A release binary carries its own plugin source.
+The release workflow copies the directories `f10 edition source-dirs` prints into `cli/internal/edition/source/`, then builds with the `editionsource` tag.
+`just lint` builds the same way, so a break shows before a release.
+A binary built without the tag carries no source, whether it comes from a checkout or the shim.
+Such a binary needs `--source DIR`, a checkout whose `plugin.json` is at the pinned version.
+
+**Team steps.**
+Each file under `steps:` is a step named for its file, `e2e` for `e2e.md`.
+The build adds it to the source as `steps/e2e.md`, with a ship entry file `skills/ship/entries/e2e.md` that includes it, so a flow names it like any step (`flows: default: plan implement e2e pr finish`).
+`flow next` prints the entry with the repo's `.f10/instructions/e2e.md` overlay, as for f10's own steps.
+A name f10 already uses for a step or a ship entry fails the build.
 
 ## A repo's edition
 
@@ -252,7 +302,6 @@ An installed plugin can only download its binary, so push the tags first, wait f
 A built default edition holds the plugin's own parts, and nothing else of the repo.
 The `docs/` files the prose links to are left out, and so is `cli/`, so its `bin/f10` shim can download a release binary but cannot build one from source.
 
-A build under another name is a preview of the rendered prose and cannot be installed yet.
+A build under another name cannot be installed yet.
 Its prose calls `acme task read`, but `bin/` holds only `bin/f10`, and its hooks still run `bin/f10 hook`.
-The binary also still names itself `f10` in its help, its errors and the skill prefix it types into agents.
-The executable's name and the runtime's identity per edition belong to [FT-721: Read the edition at startup and derive every visible name from it](https://github.com/amberpixels/f10/issues/721).
+The binary itself already takes every visible name from the edition it runs as ([the CLI reference](cli.md#edition)).

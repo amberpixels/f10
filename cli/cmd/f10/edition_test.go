@@ -353,3 +353,120 @@ func TestEditionBuildRefuses(t *testing.T) {
 		t.Errorf("no source above the working directory: %v", err)
 	}
 }
+
+// manifestRepo is a team's edition repo: a manifest pinning the checkout's
+// own release, and a step of its own.
+func manifestRepo(t *testing.T, extra string) (string, string) {
+	t.Helper()
+
+	root := filepath.Join("..", "..", "..")
+
+	pin, err := edition.SourceVersion(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	repo := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(repo, "prose"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(repo, "prose", "e2e.md"),
+		[]byte("# Step · e2e - run the browser suite\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	body := "name: acme\nf10: " + pin + "\nversion: 9.0.0\nsteps: [prose/e2e.md]\n" + extra
+	if err := os.WriteFile(filepath.Join(repo, "edition.yaml"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	return root, filepath.Join(repo, "edition.yaml")
+}
+
+func TestEditionBuildFromAManifest(t *testing.T) {
+	t.Parallel()
+
+	root, manifest := manifestRepo(t, "")
+
+	got := runApp(t, "edition", "build", "--manifest", manifest, "--source", root).must(t)
+
+	out := filepath.Join(filepath.Dir(manifest), "dist", "acme")
+	fields := strings.Join(strings.Fields(got), " ")
+
+	for _, want := range []string{"edition: acme", "out: " + out, "version: 9.0.0", "Team steps: e2e"} {
+		if !strings.Contains(fields, want) {
+			t.Errorf("the report has no %q:\n%s", want, got)
+		}
+	}
+
+	if _, err := os.Stat(filepath.Join(out, "skills", "ship", edition.EntriesDir, "e2e.md")); err != nil {
+		t.Errorf("the team step is no ship entry: %v", err)
+	}
+
+	m, err := edition.ReadMarker(out)
+	if pin, _ := edition.SourceVersion(root); err != nil || m.Runtime != pin {
+		t.Errorf("marker = %+v, %v; want runtime %s", m, err, pin)
+	}
+}
+
+func TestEditionBuildFromAManifestRefuses(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name, extra, want string
+		args              func(root, manifest string) []string
+	}{
+		{
+			"a cut flag beside it", "", "--name with --manifest",
+			func(root, m string) []string { return []string{"--manifest", m, "--source", root, "--name", "x"} },
+		},
+		{
+			"facts", "facts: {visibility: public}\n", "not built yet",
+			func(root, m string) []string { return []string{"--manifest", m, "--source", root} },
+		},
+		{
+			"an unknown fact", "facts: {visibilty: public}\n", "visibilty",
+			func(root, m string) []string { return []string{"--manifest", m, "--source", root} },
+		},
+		{
+			"an out over the manifest", "", "which the build would replace",
+			func(root, m string) []string {
+				return []string{"--manifest", m, "--source", root, "--out", filepath.Dir(m)}
+			},
+		},
+		{
+			// the test binary is a development build, so it would hand the build to the pinned release
+			"a pin before manifest builds", "", "cannot build from a manifest",
+			func(_, m string) []string {
+				body, _ := os.ReadFile(m)
+				_ = os.WriteFile(m, regexp.MustCompile(`f10: \S+`).ReplaceAll(body, []byte("f10: 0.77.0")), 0o644)
+
+				return []string{"--manifest", m}
+			},
+		},
+		{
+			"a source at another release", "", "the manifest pins 0.0.1",
+			func(root, m string) []string {
+				body, _ := os.ReadFile(m)
+				pin, _ := edition.SourceVersion(root)
+				_ = os.WriteFile(m, bytes.Replace(body, []byte("f10: "+pin), []byte("f10: 0.0.1"), 1), 0o644)
+
+				return []string{"--manifest", m, "--source", root}
+			},
+		},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
+			root, manifest := manifestRepo(t, c.extra)
+
+			_, err := runApp(t, append([]string{"edition", "build"}, c.args(root, manifest)...)...).outErr()
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("err = %v, want %q", err, c.want)
+			}
+		})
+	}
+}
