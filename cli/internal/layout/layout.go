@@ -59,8 +59,8 @@ func (l *Layout) ProjectLayers() []Layer {
 	return l.Layers
 }
 
-// Locate finds the configuration layout for cwd. It never fails -
-// absence is a valid result, same charter as the script.
+// Locate finds the configuration layout for cwd. It never fails, because
+// absence is a valid result.
 func Locate(ctx context.Context, cwd string) *Layout {
 	lay := &Layout{Cwd: cwd, Layering: LayeringExtends}
 

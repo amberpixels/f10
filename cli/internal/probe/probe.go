@@ -90,8 +90,8 @@ func Stack(root string) []Signal {
 	return out
 }
 
-// hostOf is a git remote url's hostname, read as the script's host_of reads
-// it; a local path remote yields "".
+// hostOf is a git remote url's hostname (scp-like, ssh://, https://, with
+// userinfo or a port); a local path remote yields "".
 func hostOf(url string) string {
 	h := url
 	if i := strings.Index(h, "://"); i >= 0 {

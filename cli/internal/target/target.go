@@ -167,13 +167,22 @@ func At(ctx context.Context, dir string, scoped bool, cmdName string) (*Target, 
 
 	// a fact declared wrong stops every command that acts on facts; config,
 	// init and doctor are how it is seen and fixed, so they run anyway
-	if errs := eff.ErrorProblems(); len(errs) > 0 && cmdName != "config" && cmdName != "init" && cmdName != "doctor" {
-		return nil, errors.New(
-			LabeledErrors(errs) + "\n(" + edition.CLI() + " config shows every fact and where it came from)",
-		)
+	if err := Refusal(eff); err != nil && cmdName != "config" && cmdName != "init" && cmdName != "doctor" {
+		return nil, err
 	}
 
 	return &Target{Dir: dir, Layout: lay, Probes: pb, Effective: eff, scoped: scoped}, nil
+}
+
+// Refusal is the error a command that acts on facts stops with when one is
+// declared wrong, nil when none is.
+func Refusal(eff *facts.Effective) error {
+	errs := eff.ErrorProblems()
+	if len(errs) == 0 {
+		return nil
+	}
+
+	return errors.New(LabeledErrors(errs) + "\n(" + edition.CLI() + " config shows every fact and where it came from)")
 }
 
 func CheckoutFlags(cmd *cli.Command) []string {

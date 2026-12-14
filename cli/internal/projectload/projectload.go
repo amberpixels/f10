@@ -13,7 +13,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/layout"
-	"github.com/amberpixels/f10/cli/internal/probe"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
@@ -53,16 +52,25 @@ func ParseArgs(args []string) Args {
 	return a
 }
 
-// Render is the load for the checkout cwd is in. Loading is anchored
-// to the checkout root, so a run from a subdirectory prints what one from
-// the top does.
+// Render is the load for the checkout cwd is in. Loading is anchored to the
+// checkout root, so a run from a subdirectory prints what one from the top
+// does.
 func Render(ctx context.Context, cwd string, a Args) string {
-	lay := layout.Locate(ctx, cwd)
-	l := load{ctx: ctx, cwd: cwd, lay: lay, steps: a.Steps, layers: lay.ProjectLayers()}
-
 	if a.Overlays {
+		lay := layout.Locate(ctx, cwd)
+		l := load{ctx: ctx, cwd: cwd, lay: lay, steps: a.Steps, layers: lay.ProjectLayers()}
+
 		return l.overlaysOnly()
 	}
+
+	// resolved once, as `config` resolves it: facts declared wrong are shown, never refused
+	t, err := target.At(ctx, cwd, false, "config")
+	if err != nil {
+		return "note: the project load could not be resolved: " + err.Error() + "\n"
+	}
+
+	lay := t.Layout
+	l := load{ctx: ctx, cwd: cwd, lay: lay, t: t, steps: a.Steps, layers: lay.ProjectLayers()}
 
 	// only a layer with a project.md to print: an edition that bakes no file prints nothing
 	if len(lay.Layers) > len(l.layers) && isFile(filepath.Join(lay.Layers[0].Dir, "project.md")) {
@@ -82,6 +90,7 @@ type load struct {
 	ctx     context.Context //nolint:containedctx // one render, never stored past it
 	cwd     string
 	lay     *layout.Layout
+	t       *target.Target // nil for the overlays alone, which read no facts
 	steps   []string
 	layers  []layout.Layer // the project's own, main's before the worktree's
 	edition string         // the edition's baked instructions dir, "" for none
@@ -293,34 +302,25 @@ func (l *load) supplied(name string) bool {
 }
 
 // resolved prints what the facts decide: the agent profile each requested
-// step runs on, and verify. Facts that do not parse stop the profiles, as
-// they stop `agents`, and verify is still read from them, as `config` reads it.
+// step runs on, and verify. Facts declared wrong stop the profiles, as they
+// stop `agents`, and verify is still read from them, as `config` reads it.
 func (l *load) resolved() {
-	t, agentsErr := target.At(l.ctx, l.cwd, false, "agents")
-	if agentsErr != nil {
-		t, _ = target.At(l.ctx, l.cwd, false, "config")
-	}
-
 	if len(l.steps) > 0 {
 		l.line("--- agent profiles (f10 agents; a step with a kind-scoped key prints a line per kind) ---")
-
-		l.agents(t, agentsErr)
+		l.agents()
 		l.line("")
 	}
 
 	l.line("--- verify (run these, keeping project.md's \"never run X\" rules; " +
 		"a judgment or absent line is yours to settle) ---")
-
-	if t != nil {
-		l.b.WriteString(ResolvedVerifyLine(l.ctx, t.Layout, t.Effective))
-	}
-
+	l.b.WriteString(ResolvedVerifyLine(l.ctx, l.lay, l.t.Effective))
 	l.line("")
 }
 
-func (l *load) agents(t *target.Target, err error) {
+func (l *load) agents() {
+	err := target.Refusal(l.t.Effective)
 	if err == nil {
-		m, mapErr := AgentMap(l.ctx, t, "", "")
+		m, mapErr := AgentMap(l.ctx, l.t, "", "")
 		if err = mapErr; err == nil {
 			for _, line := range StepAgentLines(m, l.steps, "") {
 				l.line("%s", line.String())
@@ -337,7 +337,7 @@ func (l *load) agents(t *target.Target, err error) {
 
 // signals are the inference probes, for use only where project.md is silent.
 func (l *load) signals() {
-	pb := probe.Run(l.ctx, l.lay)
+	pb := l.t.Probes
 	storage := l.lay.StorageRoot.Path()
 
 	l.line("--- inferred signals (deterministic; use only where project.md is silent) ---")
@@ -387,14 +387,16 @@ func (l *load) signals() {
 func mdFiles(dir string) []string { return mdGlob(dir, "*.md") }
 
 // mdGlob is the names in dir matching pattern, sorted, dotfiles left out as
-// a shell glob leaves them.
+// a shell glob leaves them. Only the name is matched, so a glob character in
+// the path is part of the path.
 func mdGlob(dir, pattern string) []string {
-	matches, _ := filepath.Glob(filepath.Join(dir, pattern))
+	entries, _ := os.ReadDir(dir)
 
 	var names []string
 
-	for _, m := range matches {
-		if name := filepath.Base(m); !strings.HasPrefix(name, ".") {
+	for _, e := range entries {
+		name := e.Name()
+		if ok, _ := filepath.Match(pattern, name); ok && !strings.HasPrefix(name, ".") {
 			names = append(names, name)
 		}
 	}

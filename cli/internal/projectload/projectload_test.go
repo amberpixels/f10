@@ -532,3 +532,26 @@ func TestProjectLoadsFitOneOutput(t *testing.T) {
 		}
 	}
 }
+
+// A glob character in the checkout's path is part of the path, so the
+// listings still find their files.
+func TestProjectLoadInAPathWithGlobCharacters(t *testing.T) {
+	fx := newLoadFixture(t)
+
+	repo := testkit.InitRepo(t, filepath.Join(fx.base, "w[ork]", "acme"), "main").Dir
+	fx.instr(repo, map[string]string{"project.md": plainProject, "plan.md": "Plan.\n"})
+	fx.write(filepath.Join(repo, ".f10", "plans", "AC-1.md"), "# plan\n")
+	fx.write(filepath.Join(repo, "acme.gemspec"), "")
+
+	out := fx.load(repo)
+
+	for _, want := range []string{
+		"instructions files: main: plan.md, project.md",
+		"stack signal: *.gemspec present",
+		"existing plans: 1 file(s) in ",
+	} {
+		if !hasLine(out, want) {
+			t.Errorf("want the line %q in:\n%s", want, out)
+		}
+	}
+}
