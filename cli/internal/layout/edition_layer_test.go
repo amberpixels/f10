@@ -212,6 +212,17 @@ func TestLoaderFollowsTheReposClaim(t *testing.T) {
 		}
 	}
 
+	// a key that is no edition name never becomes a path
+	must(t, os.MkdirAll(filepath.Join(home, "elsewhere"), 0o755))
+	must(t, os.WriteFile(filepath.Join(home, "elsewhere", "plugin-root"), []byte(plugin+"\n"), 0o600))
+
+	escaping := mkRepo(t)
+	writeInstr(t, escaping, map[string]string{"project.md": "---\nedition: ../elsewhere\n---\n"})
+
+	if out := loadOut(t, scriptPath(t), escaping, home, "plan"); strings.Contains(out, "layer: edition") {
+		t.Errorf("a key that is no edition name found a plugin:\n%s", out)
+	}
+
 	other := mkRepo(t)
 	writeInstr(t, other, map[string]string{"project.md": "---\nedition: other\n---\n"})
 

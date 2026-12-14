@@ -239,7 +239,13 @@ for d in "$l2_dir" "$l1_dir"; do
   [ -n "$d" ] && [ -z "$claimed" ] && claimed="$(frontmatter_key "$d/project.md" edition | sed -e 's/[[:space:]]#.*$//' | tr -d "\"'[:space:]")"
 done
 if [ -n "$claimed" ] && [ "$claimed" != "$own_edition" ]; then
-  plugin_root="$(head -n1 "$HOME/.claude/$claimed/plugin-root" 2>/dev/null)"
+  # only a name the binary takes as an edition (edition.Parse): the key is a repo's text, and it
+  # becomes part of a path here
+  if [[ "$claimed" =~ ^[a-z][a-z0-9-]{0,31}$ ]]; then
+    plugin_root="$(head -n1 "$HOME/.claude/$claimed/plugin-root" 2>/dev/null)"
+  else
+    plugin_root=""
+  fi
 fi
 if [ -n "$plugin_root" ] && [ -f "$plugin_root/instructions/project.md" ] &&
   grep -qE '^baked:[[:space:]]*true' "$plugin_root/.edition" 2>/dev/null; then
