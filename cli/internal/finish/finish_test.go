@@ -46,6 +46,14 @@ type finishFixture struct {
 	main string
 	wt   string
 	in   FinishInput
+	// watching lists the task's workspace as the one in focus, not main's
+	watching bool
+}
+
+// watchTask puts the user on the task's workspace when the listing is read.
+func (fx *finishFixture) watchTask() {
+	fx.watching = true
+	fx.f.Script(testkit.WsList, fx.workspaces(true))
 }
 
 // dependent records GH-2 as started --after GH-1, and reports whether
@@ -105,12 +113,18 @@ func newFinishFixture(t *testing.T) *finishFixture {
 }
 
 func (fx *finishFixture) workspaces(open bool) string {
-	main := `{"workspace_id":"ws:1","label":"repo","focused":true,"worktree":{"checkout_path":"` + fx.main + `"}}`
+	main := fmt.Sprintf(
+		`{"workspace_id":"ws:1","label":"repo","focused":%t,"worktree":{"checkout_path":%q}}`,
+		!fx.watching, fx.main,
+	)
 	if !open {
 		return `{"result":{"workspaces":[` + main + `]}}`
 	}
 
-	task := `{"workspace_id":"ws:9","label":"GH-1","agent_status":"idle","worktree":{"checkout_path":"` + fx.wt + `"}}`
+	task := fmt.Sprintf(
+		`{"workspace_id":"ws:9","label":"GH-1","focused":%t,"agent_status":"idle","worktree":{"checkout_path":%q}}`,
+		fx.watching, fx.wt,
+	)
 
 	return `{"result":{"workspaces":[` + main + `,` + task + `]}}`
 }
@@ -971,8 +985,9 @@ func TestFinishRefusesDirtyWorktree(t *testing.T) {
 	}
 }
 
-// From inside the worktree an open PR refuses without --yes; with it, the
-// report precedes the focus on main's workspace and the close.
+// From inside the worktree an open PR refuses without --yes. With it, and
+// the user watching the task's workspace, the report precedes the focus on
+// main's workspace and the close.
 func TestFinishSelfClose(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.in.Cwd = filepath.Join(fx.wt, "cli")
@@ -991,6 +1006,7 @@ func TestFinishSelfClose(t *testing.T) {
 	fx.in.Cwd = filepath.Join(fx.wt, "cli")
 	fx.in.Flags.Yes = true
 	fx.openPR()
+	fx.watchTask()
 	fx.f.Script("herdr workspace focus ws:1", "{}")
 
 	// a writer that records which herdr calls had run when the report landed
@@ -1049,6 +1065,76 @@ func TestFinishDefersTheSelfCloseToTheCaller(t *testing.T) {
 	}
 }
 
+// A user who moved to another workspace keeps their focus: the task's
+// workspace closes and nothing is focused.
+func TestFinishSelfCloseLeavesFocusWhenTheUserIsElsewhere(t *testing.T) {
+	fx := newFinishFixture(t)
+	fx.in.Cwd = filepath.Join(fx.wt, "cli")
+	fx.in.Flags.Yes = true
+	fx.openPR()
+	fx.f.Script("herdr workspace focus ws:1", "{}")
+
+	if _, err := fx.run(t); err != nil {
+		t.Fatal(err)
+	}
+
+	if fx.f.Called("herdr workspace focus") {
+		t.Errorf("focus moved although the closing workspace was not in focus: %v", fx.f.Calls)
+	}
+
+	if !fx.f.Called("herdr workspace close ws:9") {
+		t.Error("the task's workspace was not closed")
+	}
+}
+
+// The focus is read when the workspace closes, not when the finish started:
+// a finish can wait minutes on checks, and the user moves meanwhile.
+func TestFinishReadsTheFocusAtTheClose(t *testing.T) {
+	for name, left := range map[string]bool{
+		"the user left during the finish":    true,
+		"the user arrived during the finish": false,
+	} {
+		t.Run(name, func(t *testing.T) {
+			fx := newFinishFixture(t)
+			fx.in.Cwd = filepath.Join(fx.wt, "cli")
+			fx.in.Flags.Yes = true
+			fx.openPR()
+			fx.f.Script("herdr workspace focus ws:1", "{}")
+
+			fx.watching = left
+			atStart := fx.workspaces(true)
+			fx.watching = !left
+			fx.f.Script(testkit.WsList, atStart, fx.workspaces(true))
+
+			if _, err := fx.run(t); err != nil {
+				t.Fatal(err)
+			}
+
+			if focused := fx.f.Called("herdr workspace focus"); focused == left {
+				t.Errorf("focused = %v with the user gone = %v, calls: %v", focused, left, fx.f.Calls)
+			}
+		})
+	}
+}
+
+// A finish run from main's checkout still lands a user who is watching the
+// task's workspace on main's, not on whichever neighbor the host picks.
+func TestFinishFromMainLandsAWatchingUserOnMain(t *testing.T) {
+	fx := newFinishFixture(t)
+	fx.openPR()
+	fx.watchTask()
+	fx.f.Script("herdr workspace focus ws:1", "{}")
+
+	if _, err := fx.run(t); err != nil {
+		t.Fatal(err)
+	}
+
+	focus := testkit.IndexAfter(fx.f.Calls, "herdr workspace focus ws:1", -1)
+	if focus < 0 || testkit.IndexAfter(fx.f.Calls, "herdr workspace close ws:9", focus) < 0 {
+		t.Errorf("focus then close expected, calls: %v", fx.f.Calls)
+	}
+}
+
 // recorder notes, at the moment the report is written, whether the
 // workspace calls had already run.
 type recorder struct {
@@ -1072,6 +1158,7 @@ func TestFinishSelfCloseAfterMergeNeedsNoYes(t *testing.T) {
 	fx.in.Cwd = filepath.Join(fx.wt, "cli")
 	fx.f.Script(testkit.GhView, testkit.PrMerged)
 	fx.f.Script(testkit.LsRem, "")
+	fx.watchTask()
 	fx.f.Script("herdr workspace focus ws:1", "{}")
 
 	out, err := fx.run(t)
@@ -2188,6 +2275,7 @@ func TestFinishNamesTheEarlierLandingOfAnEmptyAttempt(t *testing.T) {
 	fx.f.Script("git rev-parse m0^{tree}", "tr33")
 	fx.landedBefore()
 	fx.in.Cwd = filepath.Join(fx.wt, "cli")
+	fx.watchTask()
 	fx.f.Script("herdr workspace focus ws:1", "{}")
 
 	out, err := fx.run(t)
@@ -2227,6 +2315,7 @@ func TestFinishLandsNothingForABranchThatAddsNothing(t *testing.T) {
 
 			if own {
 				fx.in.Cwd = filepath.Join(fx.wt, "cli")
+				fx.watchTask()
 				fx.f.Script("herdr workspace focus ws:1", "{}")
 			}
 

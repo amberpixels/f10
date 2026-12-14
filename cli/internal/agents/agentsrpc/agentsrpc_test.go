@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -77,6 +78,37 @@ func TestAgentServiceReadsAndPromptsTheBackend(t *testing.T) {
 	_, err = c.agents.ListAgents(t.Context(), connect.NewRequest(&agentsv1.ListAgentsRequest{}))
 	if connect.CodeOf(err) != connect.CodeUnimplemented {
 		t.Errorf("ListAgents on a backend with no listing = %v, want Unimplemented", err)
+	}
+}
+
+// The daemon closes a caller's workspace for it, and moves the focus to
+// focus_id only when the closed workspace is the one the user looks at.
+func TestCloseWorkspaceFocusesOnlyFromTheFocusedWorkspace(t *testing.T) {
+	for name, tc := range map[string]struct {
+		focused string
+		want    []string
+	}{
+		"the user is elsewhere":        {focused: "w4", want: []string{"close w9"}},
+		"the user watches the closing": {focused: "w9", want: []string{"focus w1", "close w9"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := testkit.UseAgents(t)
+			for _, id := range []string{"w1", "w4", "w9"} {
+				m.Spaces = append(m.Spaces, agentctl.Workspace{ID: id, Focused: id == tc.focused})
+			}
+
+			c := serveAgents(t, agentsrpc.Options{})
+
+			if _, err := c.agents.CloseWorkspace(t.Context(), connect.NewRequest(&agentsv1.CloseWorkspaceRequest{
+				Id: "w9", FocusId: "w1",
+			})); err != nil {
+				t.Fatal(err)
+			}
+
+			if !slices.Equal(m.Moves, tc.want) {
+				t.Errorf("moves = %v, want %v", m.Moves, tc.want)
+			}
+		})
 	}
 }
 

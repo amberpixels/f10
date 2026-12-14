@@ -23,6 +23,10 @@ type MemAgents struct {
 	Reads   int               // Screen calls
 	Enters  []string          // agents SendEnter pressed Enter in
 	Homes   map[string]string // each started agent's workspace id
+	// Moves are the Focus and Close calls in order, as "focus <id>" and
+	// "close <id>". SpacesErr fails Workspaces
+	Moves     []string
+	SpacesErr error
 	// ANSI is what ScreenANSI answers under UseDraftAgents, in turn like
 	// Screens. ANSIErr is its failure
 	ANSI    []string
@@ -50,14 +54,28 @@ func (m *MemAgents) SendEnter(_ context.Context, name string) error {
 	return nil
 }
 
-func (m *MemAgents) Name() string                        { return "memory" }
-func (m *MemAgents) Available() error                    { return nil }
-func (m *MemAgents) Here() agentctl.Place                { return agentctl.Place{Inside: true} }
-func (m *MemAgents) EnvPrefixes() []string               { return nil }
-func (m *MemAgents) Focus(context.Context, string) error { return nil }
-func (m *MemAgents) Close(context.Context, string) error { return nil }
+func (m *MemAgents) Name() string          { return "memory" }
+func (m *MemAgents) Available() error      { return nil }
+func (m *MemAgents) Here() agentctl.Place  { return agentctl.Place{Inside: true} }
+func (m *MemAgents) EnvPrefixes() []string { return nil }
+
+func (m *MemAgents) Focus(_ context.Context, id string) error {
+	m.Moves = append(m.Moves, "focus "+id)
+
+	return nil
+}
+
+func (m *MemAgents) Close(_ context.Context, id string) error {
+	m.Moves = append(m.Moves, "close "+id)
+
+	return nil
+}
 
 func (m *MemAgents) Workspaces(context.Context) ([]agentctl.Workspace, error) {
+	if m.SpacesErr != nil {
+		return nil, m.SpacesErr
+	}
+
 	return slices.Clone(m.Spaces), nil
 }
 
