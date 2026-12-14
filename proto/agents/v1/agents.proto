@@ -18,8 +18,8 @@ service AgentService {
   rpc GetAgentStatus(GetAgentStatusRequest) returns (GetAgentStatusResponse);
   // SendText types text into an agent's pane, as a prompt when submit is set.
   rpc SendText(SendTextRequest) returns (SendTextResponse);
-  // CloseWorkspace closes a workspace, focusing another one first when
-  // focus_id is set.
+  // CloseWorkspace closes a workspace. When focus_id is set and the closed
+  // workspace is the one in focus, it focuses focus_id first.
   rpc CloseWorkspace(CloseWorkspaceRequest) returns (CloseWorkspaceResponse);
 }
 
@@ -86,8 +86,12 @@ message SendTextRequest {
 message SendTextResponse {}
 
 message CloseWorkspaceRequest {
+  // id is the workspace's id as ListWorkspaces gives it. The focus move
+  // matches on it, so a host's shorthand for the same workspace closes it
+  // without that move.
   string id = 1;
-  // focus_id is the workspace to focus before the close, empty for none.
+  // focus_id is the workspace to focus before the close when the closed one
+  // is in focus, empty for none.
   string focus_id = 2;
   CallerContext caller = 3;
 }

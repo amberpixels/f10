@@ -281,7 +281,8 @@ type Finished struct {
 	// that reports in its own words (the watcher)
 	Notes []string
 	// CloseWorkspace is the caller's own workspace a deferred self-close
-	// leaves to the caller, which focuses FocusWorkspace first; "" for none
+	// leaves to the caller, "" for none. FocusWorkspace is where a user
+	// watching it lands
 	CloseWorkspace, FocusWorkspace string
 	// Parent is a parent whose subtasks are all done, left open, "" for none
 	Parent string

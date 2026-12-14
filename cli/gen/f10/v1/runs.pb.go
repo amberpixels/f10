@@ -2475,8 +2475,8 @@ type FinishResponse struct {
 	// printed is the report and handoff f10 finish prints.
 	Printed *Printed `protobuf:"bytes,7,opt,name=printed,proto3" json:"printed,omitempty"`
 	// close_workspace_id is the caller's own workspace, which the caller
-	// closes once it printed the report, after focusing focus_workspace_id.
-	// The daemon leaves both, because closing the caller's pane mid-call
+	// closes once it printed the report. focus_workspace_id is focused first
+	// when the closing workspace is the one in focus. The daemon leaves both, because closing the caller's pane mid-call
 	// would end the caller before it printed anything.
 	CloseWorkspaceId string `protobuf:"bytes,8,opt,name=close_workspace_id,json=closeWorkspaceId,proto3" json:"close_workspace_id,omitempty"`
 	FocusWorkspaceId string `protobuf:"bytes,9,opt,name=focus_workspace_id,json=focusWorkspaceId,proto3" json:"focus_workspace_id,omitempty"`

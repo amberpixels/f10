@@ -1329,8 +1329,8 @@ export type FinishResponse = Message<"f10.v1.FinishResponse"> & {
 
   /**
    * close_workspace_id is the caller's own workspace, which the caller
-   * closes once it printed the report, after focusing focus_workspace_id.
-   * The daemon leaves both, because closing the caller's pane mid-call
+   * closes once it printed the report. focus_workspace_id is focused first
+   * when the closing workspace is the one in focus. The daemon leaves both, because closing the caller's pane mid-call
    * would end the caller before it printed anything.
    *
    * @generated from field: string close_workspace_id = 8;

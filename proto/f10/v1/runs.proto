@@ -465,8 +465,8 @@ message FinishResponse {
   // printed is the report and handoff f10 finish prints.
   Printed printed = 7;
   // close_workspace_id is the caller's own workspace, which the caller
-  // closes once it printed the report, after focusing focus_workspace_id.
-  // The daemon leaves both, because closing the caller's pane mid-call
+  // closes once it printed the report. focus_workspace_id is focused first
+  // when the closing workspace is the one in focus. The daemon leaves both, because closing the caller's pane mid-call
   // would end the caller before it printed anything.
   string close_workspace_id = 8;
   string focus_workspace_id = 9;
