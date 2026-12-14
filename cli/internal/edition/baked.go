@@ -35,7 +35,16 @@ func RecordRoot(home string, e Edition, root string) {
 		return
 	}
 
-	_ = os.WriteFile(path, []byte(root+"\n"), 0o600)
+	// by rename, so a reader never meets a half-written record
+	tmp, err := os.CreateTemp(filepath.Dir(path), rootFile+".")
+	if err != nil {
+		return
+	}
+
+	_, werr := tmp.WriteString(root + "\n")
+	if cerr := tmp.Close(); werr != nil || cerr != nil || os.Rename(tmp.Name(), path) != nil {
+		_ = os.Remove(tmp.Name())
+	}
 }
 
 // BakedDir is the instructions layer e's plugin carries, "" when it bakes
@@ -57,13 +66,23 @@ func BakedDir(e Edition, processRoot, home string) (string, string) {
 			return "", ""
 		}
 
-		data, err := os.ReadFile(filepath.Join(e.StateHome(home), rootFile))
-		if err != nil {
-			return "", ""
+		record := filepath.Join(e.StateHome(home), rootFile)
+
+		data, err := os.ReadFile(record)
+
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			return "", "" // the edition never ran on this machine
+		case err != nil:
+			return "", fmt.Sprintf("the %s edition's plugin root record: %v", e.Name(), err)
 		}
 
 		if root = strings.TrimSpace(string(data)); root == "" {
-			return "", ""
+			return "", fmt.Sprintf(
+				"the %s edition's plugin root record %s is empty, so what it bakes in cannot be read; "+
+					"run any %s command from a session of the installed plugin, which writes it again",
+				e.Name(), record, e.CLI(),
+			)
 		}
 	}
 

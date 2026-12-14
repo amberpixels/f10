@@ -202,7 +202,7 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 	)
 
 	if lay.EditionProblem != "" {
-		problems = append(problems, Problem{Error: true, Message: lay.EditionProblem})
+		problems = append(problems, Problem{Error: true, Edition: true, Message: lay.EditionProblem})
 	}
 
 	problems = append(problems, fm.mergeUser(userDir)...)

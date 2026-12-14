@@ -363,6 +363,9 @@ The layers come in this order:
 4. `worktree/project.md`
 5. `worktree/<step>.md`
 
+Under a team's edition that bakes facts in, the edition's own `project.md` is read before `main/project.md`.
+A later layer may restate what it holds and may not change it: a different value is an error, never an override ([editions](editions.md#what-an-edition-bakes-in)).
+
 Inferred defaults fill in only what no layer declares.
 [Reading the project load](#reading-the-project-load) above holds the full contract.
 The loader prints all of it in one bundle, the generic step files included, so a run never reads `steps/` by hand.

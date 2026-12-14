@@ -31,6 +31,8 @@ type Problem struct {
 	Message string `json:"message"`
 	// File is the user's file the problem is in, "" for the project's facts
 	File string `json:"-"`
+	// Edition says the edition's plugin is at fault, not any project.md
+	Edition bool `json:"-"`
 }
 
 // A source is a fact as the frontmatter declares it.

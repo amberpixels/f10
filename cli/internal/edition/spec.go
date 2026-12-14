@@ -36,6 +36,9 @@ type Spec struct {
 	// Project is the project.md the built plugin carries as its own layer,
 	// under every repo's. Nil carries none.
 	Project []byte
+	// BakesDefaultFlow says the baked facts declare flows.default, so no
+	// repo of the edition falls back to the built-in flow
+	BakesDefaultFlow bool
 
 	known []string // every skill the source has, for checking fence conditions
 }

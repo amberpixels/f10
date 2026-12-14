@@ -467,6 +467,11 @@ func TestEditionBuildBakes(t *testing.T) {
 		overlay := bytes.Index(text, []byte("=== overlay: steps/"+step+".md (acme edition) ==="))
 		pointer := bytes.Index(text, []byte("Overlay: a `--- overlay: "+step+".md ---`"))
 
+		// the edition's overlay is not a repo's to override
+		if !bytes.Contains(text[max(pointer, 0):], []byte("the edition's stands")) {
+			t.Errorf("%s: the pointer after a baked overlay lets the repo's win", file)
+		}
+
 		if label < 0 || overlay < label || pointer < overlay {
 			t.Errorf("%s: step at %d, baked overlay at %d, pointer at %d", file, label, overlay, pointer)
 		}
@@ -475,6 +480,23 @@ func TestEditionBuildBakes(t *testing.T) {
 			t.Errorf("%s carries %v", file, got)
 		}
 	}
+}
+
+// A baked default flow takes the built-in one's place, so the edition may cut
+// a skill only the built-in flow names.
+func TestEditionBuildCutsPlanUnderABakedDefaultFlow(t *testing.T) {
+	t.Parallel()
+
+	const skills = "skills: [ship, ci, catchup, finish, start, status]\n"
+
+	root, manifest := manifestRepo(t, skills)
+	if _, err := runApp(t, "edition", "build", "--manifest", manifest, "--source", root).outErr(); err == nil ||
+		!strings.Contains(err.Error(), "the built-in flow") {
+		t.Fatalf("with no baked flow: err = %v", err)
+	}
+
+	root, manifest = manifestRepo(t, skills+"facts: {flows: {default: implement pr finish}}\n")
+	runApp(t, "edition", "build", "--manifest", manifest, "--source", root).must(t)
 }
 
 func TestEditionBuildFromAManifestRefuses(t *testing.T) {

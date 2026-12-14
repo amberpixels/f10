@@ -158,3 +158,54 @@ func TestLoaderPrintsTheEditionLayer(t *testing.T) {
 		t.Errorf("no edition layer in a repo with no instructions:\n%s", out)
 	}
 }
+
+// The repo's own `edition:` key picks the layer, whoever reads the repo: the
+// watcher pass and raw f10 run as the default edition.
+func TestEditionLayerFollowsTheReposClaim(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+
+	plugin := bakedPlugin(t)
+	edition.RecordRoot(home, edition.Of("acme"), plugin)
+
+	claimed := mkRepo(t)
+	writeInstr(t, claimed, map[string]string{"project.md": "---\nedition: acme\n---\n"})
+
+	if got := labels(Locate(context.Background(), claimed)); got != "edition main" {
+		t.Errorf("the default edition in acme's repo reads %q", got)
+	}
+
+	// and acme lays nothing over a repo another edition claims
+	other := mkRepo(t)
+	writeInstr(t, other, map[string]string{"project.md": "---\nedition: other\n---\n"})
+	t.Setenv(edition.RootEnv, plugin)
+
+	lay := Locate(edition.With(context.Background(), edition.Of("acme")), other)
+	if got := labels(lay); got != "main" || lay.EditionProblem != "" {
+		t.Errorf("acme in another edition's repo reads %q, problem %q", got, lay.EditionProblem)
+	}
+}
+
+// The script follows the repo's claim too: raw f10's own copy prints the
+// layer of the edition the repo names, found through that edition's record.
+func TestLoaderFollowsTheReposClaim(t *testing.T) {
+	t.Parallel()
+
+	home, plugin := t.TempDir(), bakedPlugin(t)
+	edition.RecordRoot(home, edition.Of("acme"), plugin)
+
+	repo := mkRepo(t)
+	writeInstr(t, repo, map[string]string{"project.md": "---\nedition: acme\n---\n"})
+
+	if out := loadOut(t, scriptPath(t), repo, home, "plan"); !strings.Contains(out, "--- layer: edition ("+plugin) {
+		t.Errorf("raw f10's loader prints no edition layer in acme's repo:\n%s", out)
+	}
+
+	other := mkRepo(t)
+	writeInstr(t, other, map[string]string{"project.md": "---\nedition: other\n---\n"})
+
+	out := loadOut(t, filepath.Join(plugin, "bin", "f10-load-project.sh"), other, home, "plan")
+	if strings.Contains(out, "layer: edition") {
+		t.Errorf("acme's loader lays its facts over another edition's repo:\n%s", out)
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -141,10 +142,17 @@ func Locate(ctx context.Context, cwd string) *Layout {
 		lay.Source = "none"
 	}
 
-	// what the caller's edition bakes in sits under every project layer, a
-	// worktree that replaces main's included
+	// What an edition bakes in sits under every project layer, a worktree
+	// that replaces main's included. The edition is the one the repo names,
+	// so a watcher pass, raw f10 and another edition all read the repo as its
+	// own edition does. A repo that names none takes the caller's.
+	baker := edition.From(ctx)
+	if claimed, ok := edition.Claim(claimedEdition(lay.Layers), baker); ok {
+		baker = claimed
+	}
+
 	home, _ := os.UserHomeDir()
-	if dir, problem := edition.BakedDir(edition.From(ctx), os.Getenv(edition.RootEnv), home); problem != "" {
+	if dir, problem := edition.BakedDir(baker, os.Getenv(edition.RootEnv), home); problem != "" {
 		lay.EditionProblem = problem
 	} else if dir != "" {
 		if existingDir(dir) == "" {
@@ -161,6 +169,31 @@ func Locate(ctx context.Context, cwd string) *Layout {
 	}
 
 	return lay
+}
+
+// claimedEdition is the `edition:` key of the last layer that declares one.
+func claimedEdition(layers []Layer) string {
+	for _, layer := range slices.Backward(layers) {
+		data, err := os.ReadFile(filepath.Join(layer.Dir, "project.md"))
+		if err != nil {
+			continue
+		}
+
+		block, _, ok := SplitFrontmatter(data)
+		if !ok {
+			continue
+		}
+
+		var fm struct {
+			Edition string `yaml:"edition"`
+		}
+
+		if yaml.Unmarshal(block, &fm) == nil && strings.TrimSpace(fm.Edition) != "" {
+			return fm.Edition
+		}
+	}
+
+	return ""
 }
 
 // mainWorktree returns the main checkout's root: the first worktree git

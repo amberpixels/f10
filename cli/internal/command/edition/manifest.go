@@ -132,9 +132,12 @@ func bake(m edition.Manifest, e *edition.Spec) error {
 			return err
 		}
 
-		if err := facts.CheckBaked(block, e.Cut()); err != nil {
+		bakesDefault, err := facts.CheckBaked(block, e.Cut())
+		if err != nil {
 			return fmt.Errorf("%s: facts: %w", m.Path, err)
 		}
+
+		e.BakesDefaultFlow = bakesDefault
 
 		project.WriteString("---\n")
 		project.Write(block)

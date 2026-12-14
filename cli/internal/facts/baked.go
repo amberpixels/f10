@@ -24,11 +24,12 @@ var bakedRefused = map[string]string{
 // CheckBaked refuses the facts an edition manifest declares when project.md's
 // frontmatter would refuse them, when they hold a key no edition can bake, or
 // when a flow runs a skill the edition cuts, since every repo of the edition
-// would fail on that flow later.
-func CheckBaked(block []byte, cutSkills []string) error {
+// would fail on that flow later. It reports whether the facts declare
+// flows.default, which takes the built-in flow's place in every repo.
+func CheckBaked(block []byte, cutSkills []string) (bool, error) {
 	d, err := decodeDeclared(block)
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	bad := d.check()
@@ -53,10 +54,12 @@ func CheckBaked(block []byte, cutSkills []string) error {
 	}
 
 	if len(bad) > 0 {
-		return errors.New(strings.Join(bad, "\n"))
+		return false, errors.New(strings.Join(bad, "\n"))
 	}
 
-	return nil
+	_, bakesDefault := d.Flows["default"]
+
+	return bakesDefault, nil
 }
 
 // CheckBakedProject refuses a baked project.md body holding a heading the

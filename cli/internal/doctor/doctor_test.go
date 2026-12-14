@@ -314,6 +314,10 @@ func TestChecks(t *testing.T) {
 		{CheckProject, "only what the edition bakes in", func(f *fixture) {
 			f.e.Layout.Layers = []layout.Layer{{Label: edition.BakedLayer, Dir: f.root}}
 		}, StatusNotNeeded, ""},
+		{CheckProject, "the edition's plugin is gone", func(f *fixture) {
+			f.e.Layout.EditionProblem = "the acme edition's plugin at /gone is gone"
+			f.e.Facts.Problems = []facts.Problem{{Error: true, Edition: true, Message: f.e.Layout.EditionProblem}}
+		}, StatusProblem, "session of the installed plugin"},
 	}
 
 	for _, c := range cases {

@@ -228,8 +228,19 @@ fi
 # What a team's edition bakes in: a project.md inside the plugin this script ships in, read under
 # every project layer. Its overlays are not here, because the build wrote them into the steps.
 # The marker says whether the build baked one, as layout.Locate reads it.
+# The edition is the one the repo names in its `edition:` key, the worktree's layer before main's.
+# A repo that names none, or names this plugin's, takes this plugin's. Another edition's plugin is
+# found through the root that edition recorded, as the binary finds it.
 ed_dir=""
 plugin_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd -P)"
+own_edition="$(awk '/^name:/ { print $2; exit }' "$plugin_root/.edition" 2>/dev/null)"
+claimed=""
+for d in "$l2_dir" "$l1_dir"; do
+  [ -n "$d" ] && [ -z "$claimed" ] && claimed="$(frontmatter_key "$d/project.md" edition | tr -d '[:space:]')"
+done
+if [ -n "$claimed" ] && [ "$claimed" != "$own_edition" ]; then
+  plugin_root="$(head -n1 "$HOME/.claude/$claimed/plugin-root" 2>/dev/null)"
+fi
 if [ -n "$plugin_root" ] && [ -f "$plugin_root/instructions/project.md" ] &&
   grep -qE '^baked:[[:space:]]*true' "$plugin_root/.edition" 2>/dev/null; then
   ed_dir="$plugin_root/instructions"

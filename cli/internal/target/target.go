@@ -252,7 +252,7 @@ func LabeledErrors(problems []facts.Problem) string {
 	msgs := make([]string, 0, len(problems))
 
 	for _, p := range problems {
-		if p.File == "" {
+		if p.File == "" && !p.Edition {
 			msgs = append(msgs, "project.md: "+p.Message)
 		} else {
 			msgs = append(msgs, p.Message)

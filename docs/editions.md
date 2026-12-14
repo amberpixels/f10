@@ -256,6 +256,7 @@ A repo then declares only what is its own, such as its verify commands or a role
   The build checks it as it checks a repo's frontmatter, so an unknown key or a value outside its vocabulary fails.
   Two keys cannot be baked: `edition`, because it is each repo's own mark, and `layering`, because only a worktree's `project.md` declares it.
   A baked flow that runs a skill the edition cuts fails the build, because every repo of the edition would fail on that flow later.
+  A baked `flows.default` takes the built-in flow's place in every repo, so the edition may then cut a skill only the built-in flow names, such as `plan`.
 - **`project:`** names a markdown file that holds the `project.md` headings the repos share, such as `Hosting & PR`, `Review` and `Guardrails`.
   It has no frontmatter, because `facts:` holds that half.
   A heading `project.md` does not know fails the build, so a typo never bakes a section nothing reads.
@@ -273,7 +274,9 @@ A worktree whose `layering:` is `replaces` drops main's layer and keeps the edit
 **The overlays are text.**
 The build writes each overlay after the step it extends, in every skill, brief and ship entry that carries the step, under a label such as `=== overlay: steps/plan.md (acme edition) ===`.
 Nothing reads them at run time.
-A repo's own overlay for the same step still prints apart and extends the step after the baked one.
+A repo's own overlay for the same step still prints apart and adds to both.
+Where it differs from the step it wins, as any overlay does.
+Where it differs from the edition's overlay, the edition's stands, and the built text tells the model to say so in its report, because the binary cannot compare two pieces of prose.
 The size caps count a baked overlay as part of the file it lands in.
 
 **A contradiction is an error.**
@@ -286,13 +289,19 @@ Keys merge at the grain layers merge at: a scalar key, the whole `tracker`, `flo
 A heading is compared whole, so a repo cannot add to a baked `Guardrails`: a team bakes only the headings that never vary between its repos.
 The user's own files (`~/.f10/agents.md`, `~/.f10/paces.md`) are not a repo, so a baked key wins over them in silence, as a project's key does.
 
+**Which edition's layer.**
+The layer read in a repo is the one of the edition the repo names in its `edition:` key.
+So the daemon's watcher, raw f10 and another edition all read a claimed repo's facts as its own edition does, and no edition lays its baked facts over a repo another edition claims.
+A repo that names no edition takes the layer of the edition running in it, which is how a fresh repo reads before `init` writes the key.
+
 **Finding the plugin.**
-A process the shim starts reads the layer from its own plugin root.
-The daemon, the batch it starts, `f10 mcp` and the remote service have no root.
-So each run the shim starts records its root in `~/.claude/<edition>/plugin-root`, and a process with no root reads that file for the edition it serves.
-It checks that the root's marker names the edition before it trusts the path.
+A process the shim starts reads the layer from its own plugin root, when that root's marker names the edition wanted.
+Every other case has no such root: the daemon, its watcher pass, the batch it starts, `f10 mcp`, the remote service, and any edition reading a repo that another one claims.
+So each run the shim starts records its root in `~/.claude/<edition>/plugin-root`, and those cases read that file for the edition wanted.
+The reader checks that the root's marker names the edition before it trusts the path.
 A plugin update moves the plugin's directory, and the record follows on the next command any session runs.
-Until then, a recorded root that is gone is an error that names the path, because reading a repo without its baked tracker and flows would run the wrong flow in silence.
+Until then, a recorded root that is gone, or a record that is empty, is an error that names the path, because reading a repo without its baked tracker and flows would run the wrong flow in silence.
+With two builds of one edition on a machine, such as an installed one and one under test, the record names whichever ran a command last.
 
 ## A repo's edition
 
@@ -317,9 +326,9 @@ When a different edition runs in a claimed repo, raw f10 included, it stops befo
 Every edition shares the repo's `.f10/` format and the runtime, so raw f10 can continue a task an edition started.
 Three limits apply:
 
-- Another edition reads none of what the claimed edition bakes in.
-  Under raw f10 the repo has only what its own `project.md` declares, so a baked tracker or flow is missing, and the built-in flow runs in place of the edition's.
-  Go on with raw f10 only in a repo whose edition bakes nothing the task needs.
+- Another edition reads the claimed edition's baked facts only when that edition has run on this machine, because its plugin is found through the root it recorded.
+  It never reads the claimed edition's baked overlays, which live in that edition's own skill text.
+  So go on with raw f10 only where the edition is installed and bakes no overlay the task needs.
 - A binary older than the release that added the key refuses `edition:` as an unknown key, and stops in a claimed repo instead of warning.
   The fallback needs a release that knows the key.
 - Under `visibility: stealth` the `.f10/` directory stays out of git, so the marker stays on one machine.

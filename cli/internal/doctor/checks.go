@@ -558,6 +558,12 @@ func checkProject(env *Env) Result {
 	noProject := env.Layout == nil || len(env.Layout.ProjectLayers()) == 0
 	if noProject && len(errs) == 0 {
 		r.Status, r.Detail = StatusNotNeeded, "no project.md here; inferred defaults apply"
+		if dir := bakedDir(env.Layout); dir != "" {
+			r.Detail = "no project.md here; what the edition bakes in applies (" + filepath.Join(
+				dir,
+				"project.md",
+			) + ")"
+		}
 
 		return r
 	}
@@ -576,7 +582,10 @@ func checkProject(env *Env) Result {
 		}
 
 		r.Remedy = edition.CLI() + " config shows every fact and its origin"
-		if file != "" {
+		if env.Layout != nil && env.Layout.EditionProblem != "" && errs[0] == env.Layout.EditionProblem {
+			// no edit of project.md brings a plugin directory back
+			r.Remedy = "run any " + edition.CLI() + " command from a session of the installed plugin, or reinstall it"
+		} else if file != "" {
 			r.Remedy = "edit " + file + "; " + r.Remedy
 		}
 
@@ -588,8 +597,8 @@ func checkProject(env *Env) Result {
 	r.Status = StatusOK
 
 	r.Detail = file + " parses"
-	if all := env.Layout.Layers; len(all) > 0 && all[0].Label == edition.BakedLayer {
-		r.Detail += ", over what the edition bakes in (" + filepath.Join(all[0].Dir, "project.md") + ")"
+	if dir := bakedDir(env.Layout); dir != "" {
+		r.Detail += ", over what the edition bakes in (" + filepath.Join(dir, "project.md") + ")"
 	}
 	if len(warnings) > 0 {
 		r.Detail += ", " + strconv.Itoa(len(warnings)) + " warning(s) in " + edition.CLI() + " config"
@@ -613,6 +622,15 @@ func titleDefaulted(eff *facts.Effective) string {
 			return "; tracker.title defaults to \"" + f.Value + "\": older issues stay bare until " + edition.CLI() + " updates " +
 				"them or " + edition.CLI() + " task retitle --all backfills them (--dry-run lists them); declare it, or none, to settle"
 		}
+	}
+
+	return ""
+}
+
+// bakedDir is the layer the edition bakes in, "" with none.
+func bakedDir(lay *layout.Layout) string {
+	if lay != nil && len(lay.Layers) > 0 && lay.Layers[0].Label == edition.BakedLayer {
+		return lay.Layers[0].Dir
 	}
 
 	return ""

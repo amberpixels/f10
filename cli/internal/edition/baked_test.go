@@ -98,6 +98,20 @@ func TestBakedDir(t *testing.T) {
 		}
 	})
 
+	// a failed write must not read as an edition that bakes nothing
+	t.Run("an empty record", func(t *testing.T) {
+		t.Parallel()
+
+		home := t.TempDir()
+		if err := writeFile(filepath.Join(acme.StateHome(home), rootFile), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		if dir, problem := BakedDir(acme, "", home); dir != "" || !strings.Contains(problem, "is empty") {
+			t.Errorf("dir = %q, problem = %q", dir, problem)
+		}
+	})
+
 	// a plugin update moves the plugin's directory
 	t.Run("a recorded root that is gone, then recorded again", func(t *testing.T) {
 		t.Parallel()

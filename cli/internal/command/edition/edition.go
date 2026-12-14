@@ -202,7 +202,9 @@ func checkRequired(e edition.Spec) error {
 	}
 
 	for _, entry := range flow.Of(strings.Fields(facts.DefaultFlow)) {
-		if slices.Contains(e.Cut(), entry.Step) {
+		// a baked default flow replaces the built-in one in every repo, and
+		// CheckBaked already held it to the cuts
+		if !e.BakesDefaultFlow && slices.Contains(e.Cut(), entry.Step) {
 			bad = append(bad, entry.Step+": the built-in flow ("+facts.DefaultFlow+") names it")
 		}
 	}

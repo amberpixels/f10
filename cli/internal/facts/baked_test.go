@@ -197,7 +197,10 @@ func TestCheckBaked(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 
-			err := CheckBaked([]byte(c.block), []string{"review"})
+			bakesDefault, err := CheckBaked([]byte(c.block), []string{"review"})
+			if c.name == "good" && !bakesDefault {
+				t.Error("a baked flows.default is not reported")
+			}
 
 			switch {
 			case c.want == "" && err != nil:

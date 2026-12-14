@@ -73,18 +73,22 @@ func (in *includer) include(at, name string) ([]byte, error) {
 	if step, ok := strings.CutPrefix(name, "steps/"); ok {
 		step = strings.TrimSuffix(step, ".md")
 
-		if raw, ok := in.e.Overlays[step]; ok {
-			overlay, err := applyFences("overlays."+step, raw, in.e, nil)
-			if err != nil {
-				return nil, err
-			}
+		raw, baked := in.e.Overlays[step]
+		if !baked {
+			b.WriteString(OverlayPointer(step))
 
-			b.WriteString(BakedOverlayLabel(step, in.e.Name))
-			b.Write(overlay)
-			ensureNewline(&b)
+			return b.Bytes(), nil
 		}
 
-		b.WriteString(OverlayPointer(step))
+		overlay, err := applyFences("overlays."+step, raw, in.e, nil)
+		if err != nil {
+			return nil, err
+		}
+
+		b.WriteString(BakedOverlayLabel(step, in.e.Name))
+		b.Write(overlay)
+		ensureNewline(&b)
+		b.WriteString(BakedOverlayPointer(step, in.e.Name))
 	}
 
 	return b.Bytes(), nil
@@ -100,6 +104,15 @@ func LabelLine(name string) string { return "\n=== " + name + " ===\n\n" }
 // so the overlay stays part of the step's section.
 func BakedOverlayLabel(step, name string) string {
 	return "\n=== overlay: steps/" + step + ".md (" + name + " edition) ===\n\n"
+}
+
+// BakedOverlayPointer closes a step that carries a baked overlay. A repo's
+// own overlay may add to both, and the edition's stands where they differ,
+// because what an edition shares is not a repo's to override.
+func BakedOverlayPointer(step, name string) string {
+	return "\nOverlay: a `--- overlay: " + step + ".md ---` section, printed apart from this text, adds to this step " +
+		"and to the " + name + " edition's overlay above. Where it differs from the step, it wins. " +
+		"Where it differs from the edition's overlay, the edition's stands: say so in the report, and never pick the repo's.\n"
 }
 
 // OverlayPointer closes an included step. The overlays print apart from it,
