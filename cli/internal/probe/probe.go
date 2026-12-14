@@ -1,5 +1,6 @@
 // Package probe runs the deterministic detection probes: host and CLI
-// routing, stack and verify markers, existing plans. Each answer carries the evidence that produced it.
+// routing, stack and verify markers, existing plans. Each answer carries the
+// evidence that produced it.
 package probe
 
 import (
@@ -90,8 +91,8 @@ func Stack(root string) []Signal {
 	return out
 }
 
-// hostOf is a git remote url's hostname (scp-like, ssh://, https://, with
-// userinfo or a port); a local path remote yields "".
+// hostOf is a git remote url's hostname, whether the url is scp-like or has
+// a scheme, userinfo or a port. A local path remote yields "".
 func hostOf(url string) string {
 	h := url
 	if i := strings.Index(h, "://"); i >= 0 {

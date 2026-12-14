@@ -417,7 +417,7 @@ func TestProjectLoadInProgressLine(t *testing.T) {
 		}
 	})
 
-	// A pull into conflicts merges a remote-tracking branch; origin/HEAD points
+	// A pull into conflicts merges a remote-tracking branch. origin/HEAD points
 	// at the same commit and must not be the name printed.
 	t.Run("merge with a remote-tracking branch", func(t *testing.T) {
 		fx := newLoadFixture(t)

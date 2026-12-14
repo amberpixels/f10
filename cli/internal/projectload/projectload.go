@@ -16,10 +16,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
-// The project load is what a run reads about a repo before any step: the
-// instruction layers in precedence order, the named steps' overlays, the
-// agent profiles, the verify line and the inferred signals. It concatenates
-// and probes, and absence is a result, so it never fails.
+// The load only concatenates and probes. Absence is a result, so it never
+// fails.
 
 // OverlaysFlag prints the steps' overlays alone.
 const OverlaysFlag = "--overlays"
@@ -371,7 +369,7 @@ func (l *load) signals() {
 		}
 	}
 
-	if len(mdGlob(l.cwd, "*.gemspec")) > 0 {
+	if len(namesMatching(l.cwd, "*.gemspec")) > 0 {
 		l.line("stack signal: *.gemspec present")
 	}
 
@@ -382,14 +380,14 @@ func (l *load) signals() {
 	l.line("")
 }
 
-// mdFiles is the .md basenames a dir holds, requested or not: without them
-// an unrequested overlay, or a project-defined step, is invisible.
-func mdFiles(dir string) []string { return mdGlob(dir, "*.md") }
+// mdFiles is every .md basename a dir holds. Listing them all shows an
+// overlay nobody requested and a project-defined step.
+func mdFiles(dir string) []string { return namesMatching(dir, "*.md") }
 
-// mdGlob is the names in dir matching pattern, sorted, dotfiles left out as
-// a shell glob leaves them. Only the name is matched, so a glob character in
-// the path is part of the path.
-func mdGlob(dir, pattern string) []string {
+// namesMatching is the names in dir that match pattern, sorted. Dotfiles
+// are left out, as a shell glob leaves them. Only the name is matched, so a
+// glob character in the path is part of the path.
+func namesMatching(dir, pattern string) []string {
 	entries, _ := os.ReadDir(dir)
 
 	var names []string
