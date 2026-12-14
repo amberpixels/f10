@@ -106,9 +106,8 @@ type marketplaceEntry struct {
 }
 
 // WriteMarketplace makes root a marketplace that installs the edition built
-// at out. It creates the marketplace file, and leaves an existing one as it
-// is once that file lists the edition at out: a team may list other plugins
-// there by hand, and a rewrite would reorder them.
+// at out. An existing marketplace file is checked and never rewritten,
+// because a team may list other plugins there by hand.
 func WriteMarketplace(root string, m Manifest, out string) (Published, error) {
 	rel, err := filepath.Rel(realPath(root), realPath(out))
 	if err != nil || rel == "." || !filepath.IsLocal(rel) {

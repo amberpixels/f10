@@ -317,9 +317,9 @@ The second names the plugin and the marketplace, as `<edition>@<marketplace name
 
 An update takes two steps as well.
 `/plugin marketplace update acme` fetches the catalog.
-`claude plugin update acme@acme`, typed in a shell, replaces the installed copy, as does "Update now" on the plugin under `/plugin` → Installed.
+`claude plugin update acme@acme`, typed in a shell, replaces the installed copy, as does "Update now" on the plugin in the Installed tab of `/plugin`.
 The new copy loads after `/reload-plugins` or in the next session.
-Auto-update, turned on for the marketplace under `/plugin` → Marketplaces, does both.
+Auto-update, turned on for the marketplace in the Marketplaces tab of `/plugin`, does both.
 
 A private repo needs git access that works without a prompt, because Claude Code runs git with prompts turned off and has no token of its own:
 

@@ -382,9 +382,8 @@ var (
 	userinfoRe = regexp.MustCompile(`^([a-z][a-z0-9+.-]*://)[^@/]+@`)
 )
 
-// addTarget is what a teammate passes to /plugin marketplace add for remote:
-// owner/repo on GitHub, else the url with any credential cut, because the
-// line is written to be pasted to the team.
+// addTarget is what a teammate passes to /plugin marketplace add for remote.
+// A url loses any credential, because the line is pasted to the team.
 func addTarget(remote string) string {
 	if m := githubRemoteRe.FindStringSubmatch(remote); m != nil {
 		return m[1]
