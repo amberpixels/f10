@@ -156,9 +156,9 @@ func (b manifestBuild) run(
 	return m, out, build(b.report, scratch, out, e, orNil(m.Commands), reference, sets, notes)
 }
 
-// bake reads what the manifest bakes into e: the facts and shared headings
-// as the plugin's own project.md, checked as a repo's would be, and the
-// overlays the build writes after their steps.
+// bake reads what the manifest bakes into e. The facts and shared headings
+// become the plugin's own project.md, checked as a repo's would be. The
+// overlays are the ones the build writes after their steps.
 func bake(m edition.Manifest, e *edition.Spec) error {
 	var project bytes.Buffer
 

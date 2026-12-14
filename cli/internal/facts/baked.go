@@ -21,11 +21,10 @@ var bakedRefused = map[string]string{
 	"layering": "only a worktree's project.md declares it",
 }
 
-// CheckBaked refuses the facts an edition manifest declares when project.md's
-// frontmatter would refuse them, when they hold a key no edition can bake, or
-// when a flow runs a skill the edition cuts, since every repo of the edition
-// would fail on that flow later. It reports whether the facts declare
-// flows.default, which takes the built-in flow's place in every repo.
+// CheckBaked refuses facts no edition may bake: what project.md's frontmatter
+// would refuse, a repo's own key, and a flow over a skill the edition cuts,
+// which every repo of the edition would fail on. It reports whether they
+// declare flows.default, which takes the built-in flow's place in every repo.
 func CheckBaked(block []byte, cutSkills []string) (bool, error) {
 	d, err := decodeDeclared(block)
 	if err != nil {

@@ -260,7 +260,9 @@ A repo then declares only what is its own, such as its verify commands or a role
 
 - **`facts:`** is `project.md` frontmatter: the tracker and its id format, visibility, the flows and any other key.
   The build checks it as it checks a repo's frontmatter, so an unknown key or a value outside its vocabulary fails.
-  Two keys cannot be baked: `edition`, because it is each repo's own mark, and `layering`, because only a worktree's `project.md` declares it.
+  Two keys cannot be baked.
+  `edition` cannot, because it is each repo's own mark.
+  `layering` cannot, because only a worktree's `project.md` declares it.
   A baked flow that runs a skill the edition cuts fails the build, because every repo of the edition would fail on that flow later.
   A baked `flows.default` takes the built-in flow's place in every repo, so the edition may then cut a skill only the built-in flow names, such as `plan`.
 - **`project:`** names a markdown file that holds the `project.md` headings the repos share, such as `Hosting & PR`, `Review` and `Guardrails`.
@@ -282,24 +284,30 @@ The build writes each overlay after the step it extends, in every skill, brief a
 Nothing reads them at run time.
 A repo's own overlay for the same step still prints apart and adds to both.
 Where it differs from the step it wins, as any overlay does.
-Where it differs from the edition's overlay, the edition's stands, and the built text tells the model to say so in its report, because the binary cannot compare two pieces of prose.
+Where it differs from the edition's overlay, the edition's stands.
+The built text tells the model to say so in its report, because the binary cannot compare two pieces of prose.
 The size caps count a baked overlay as part of the file it lands in.
 
 **A contradiction is an error.**
 Layers normally let the later one win.
-What an edition bakes in is different: a repo layer that sets a baked key, or declares a baked heading, with another value is reported, and never merged.
+What an edition bakes in is different.
+A repo layer that gives a baked key or a baked heading another value is reported, and never merged.
 The message names the key, both values and the repo's file, and every command but `config`, `init` and `doctor` stops until it is settled.
 To settle it, drop the key from the repo, or stop baking it in the manifest.
 The same value restated is not a contradiction.
 Keys merge at the grain layers merge at: a scalar key, the whole `tracker`, `flows`, `review`, `standup` or `verify` value, and one key of `agents`, `paces` and `ceiling`.
 A heading is compared whole, so a repo cannot add to a baked `Guardrails`: a team bakes only the headings that never vary between its repos.
-The user's own files (`~/.f10/agents.md`, `~/.f10/paces.md`) are not a repo, so a baked key wins over them in silence, as a project's key does.
+The user's own files (`~/.f10/agents.md`, `~/.f10/paces.md`) are not a repo.
+So a baked key wins over them in silence, as a project's key does.
 
 **Which edition's layer.**
 The layer read in a repo is the one of the edition the repo names in its `edition:` key.
-So the daemon's watcher, raw f10 and another edition all read a claimed repo's facts as its own edition does, and no edition lays its baked facts over a repo another edition claims.
+So the daemon's watcher, raw f10 and another edition all read a claimed repo's facts as its own edition does.
+So no edition lays its baked facts over a repo another edition claims, either.
 A repo that names no edition takes the layer of the edition running in it, which is how a fresh repo reads when `init` runs.
-That state cannot last: under an edition that bakes facts in, a repo without the key is an error that names `init` and the key to add, because the watcher runs as no edition and would read the repo without the baked layer.
+That state cannot last.
+Under an edition that bakes facts in, a repo without the key is an error that names `init` and the key to add.
+It is an error because the watcher runs as no edition, so it would read the repo without the baked layer.
 
 **Finding the plugin.**
 A process the shim starts reads the layer from its own plugin root, when that root's marker names the edition wanted.
@@ -307,7 +315,9 @@ Every other case has no such root: the daemon, its watcher pass, the batch it st
 So each run the shim starts records its root in `~/.claude/<edition>/plugin-root`, and those cases read that file for the edition wanted.
 The reader checks that the root's marker names the edition before it trusts the path.
 A plugin update moves the plugin's directory, and the record follows on the next command any session runs.
-Until then, a recorded root that is gone, or a record that is empty, is an error that names the path, because reading a repo without its baked tracker and flows would run the wrong flow in silence.
+Until then, a recorded root that is gone is an error that names the path.
+An empty record is the same error.
+Both are errors because reading a repo without its baked tracker and flows would run the wrong flow in silence.
 With two builds of one edition on a machine, such as an installed one and one under test, the record names whichever ran a command last.
 
 ## Publishing

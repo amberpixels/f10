@@ -76,7 +76,7 @@ func TestBakedContradictions(t *testing.T) {
 
 	cases := []struct {
 		name, main, worktree string
-		want                 []string // a part of each problem, in order; none when empty
+		want                 []string // a part of each problem, in order, or none
 	}{
 		{name: "nothing restated", main: fm("traces: on\n")},
 		{name: "a scalar restated equal", main: fm("merge_method: squash\n")},
