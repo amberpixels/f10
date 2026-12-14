@@ -36,7 +36,7 @@ func cleanupCheck(t *testing.T, mode, name, before, after string, extra map[stri
 		}
 	}
 
-	script := filepath.Join(filepath.Dir(scriptPath(t)), "f10-cleanup-check.sh")
+	script := filepath.Join(binDir(t), "f10-cleanup-check.sh")
 	cmd := exec.Command(script, append([]string{mode, "snap"}, files...)...)
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
@@ -208,7 +208,7 @@ func proseCheck(t *testing.T, ref, name, before, after string, untracked map[str
 		ref = "--all"
 	}
 
-	script := filepath.Join(filepath.Dir(scriptPath(t)), "f10-cleanup-check.sh")
+	script := filepath.Join(binDir(t), "f10-cleanup-check.sh")
 	cmd := exec.Command(script, append([]string{"prose", ref}, files...)...)
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()

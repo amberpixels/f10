@@ -1,0 +1,51 @@
+=== f10 project @ <TMP>/acme-wt ===
+checkout root: <TMP>/acme-wt
+steps requested: plan review
+instructions source: layered - main (<TMP>/acme) + worktree (<TMP>/acme-wt)
+instructions files: main: plan.md, project.md | worktree: plan.md, project.md, review.md
+storage root: <TMP>/acme/.f10  (plans -> <TMP>/acme/.f10/plans/)
+
+layering: main -> worktree, later wins (main/project.md ->
+  main/<step>.md -> worktree/project.md -> worktree/<step>.md)
+
+--- layer: main (<TMP>/acme/.f10/instructions) ---
+--- project.md ---
+---
+visibility: stealth
+---
+# acme
+
+## Verify
+
+`make lint`
+
+--- overlay: plan.md ---
+Main's plan overlay.
+
+--- layer: worktree (<TMP>/acme-wt/.f10/instructions) ---
+--- project.md ---
+## Verify
+
+`go test ./...`
+
+note: this project.md has no frontmatter, so the binary reads none of its facts and takes every default
+--- overlay: plan.md ---
+The worktree's plan overlay.
+
+--- overlay: review.md ---
+The worktree's review overlay.
+
+absent: none
+
+--- agent profiles (f10 agents; a step with a kind-scoped key prints a line per kind) ---
+plan: claude::  (the kind's default: no flag passed)  - no lever yet: runs inline on the task agent's profile
+review: claude::  (the kind's default: no flag passed)  - the blind reviewer, a subagent
+
+--- verify (run these, keeping project.md's "never run X" rules; a judgment or absent line is yours to settle) ---
+verify: declared (worktree)  `go test ./...`
+
+--- inferred signals (deterministic; use only where project.md is silent) ---
+remote: none (no origin)
+task id prefix: ACM  (derived from the project name "acme"; applies where project.md declares no id format; `f10 init` freezes it)
+
+=== end f10 project (nothing was fetched, written, or created) ===

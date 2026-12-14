@@ -48,7 +48,7 @@ file="$root/skills/$skill/SKILL.md"
 [ -f "$file" ] || exit 0
 
 # the line holds no character JSON would need escaped: skill names and plugin paths are plain
-line="A compaction dropped the f10 $skill skill's text, the steps this run follows included. Read $file again, in parts with offset and limit, before anything else; then run f10-load-project.sh with the steps its === steps/<name>.md === lines name, for the repo's facts and overlays."
+line="A compaction dropped the f10 $skill skill's text, the steps this run follows included. Read $file again, in parts with offset and limit, before anything else; then run f10 project load with the steps its === steps/<name>.md === lines name, for the repo's facts and overlays."
 
 printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$line"
 exit 0

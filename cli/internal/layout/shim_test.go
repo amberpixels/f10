@@ -44,7 +44,7 @@ func newShimFixture(t *testing.T) *shimFixture {
 		stubs: filepath.Join(dir, "stubs"),
 	}
 
-	shim, err := os.ReadFile(filepath.Join(filepath.Dir(scriptPath(t)), "f10"))
+	shim, err := os.ReadFile(filepath.Join(binDir(t), "f10"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -534,7 +534,7 @@ func TestShimBuildsTheRealBinary(t *testing.T) {
 		t.Skip("builds the f10 binary")
 	}
 
-	shim := filepath.Join(filepath.Dir(scriptPath(t)), "f10")
+	shim := filepath.Join(binDir(t), "f10")
 	manifest, err := os.ReadFile(filepath.Join(filepath.Dir(shim), "..", ".claude-plugin", "plugin.json"))
 	must(t, err)
 

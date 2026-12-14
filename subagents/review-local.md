@@ -7,7 +7,7 @@ The agent that spawned you handed you the facts of the round:
 - any lessons implement overrode
 - the review roles, the depth, and whether the CI review joins
 
-1. Run `f10-load-project.sh review review-local` from the checkout root as your first call.
+1. Run `f10 project load review review-local` from the checkout root as your first call.
    It prints the repo's facts and the overlays for the two steps below, and each overlay wins where it differs from its step.
 2. Follow the **review-local** step, with the **review** step as the findings file's shape and categories.
 3. Return the summary the review-local step ends with.

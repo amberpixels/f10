@@ -18,7 +18,7 @@ func TestSegments(t *testing.T) {
 		{"and-chain", "git add -A && git commit -m wip", [][]string{{"git", "add", "-A"}, {"git", "commit", "-m", "wip"}}},
 		{"quoted operators stay in the word", `git commit -m "a && b; c | d"`, [][]string{{"git", "commit", "-m", "a && b; c | d"}}},
 		{"single quotes", `echo 'it''s' "x\"y"`, [][]string{{"echo", "its", `x"y`}}},
-		{"redirections dropped", "f10-load-project.sh fetch plan 2>&1 >/tmp/out < in", [][]string{{"f10-load-project.sh", "fetch", "plan"}}},
+		{"redirections dropped", "f10 project load fetch plan 2>&1 >/tmp/out < in", [][]string{{"f10", "project", "load", "fetch", "plan"}}},
 		{"pipe and or", "a | b || c; d & e", [][]string{{"a"}, {"b"}, {"c"}, {"d"}, {"e"}}},
 		{"cd prefix", "cd /work/acme && git push", [][]string{{"cd", "/work/acme"}, {"git", "push"}}},
 		{
@@ -59,7 +59,7 @@ func TestFromBashCommandShapes(t *testing.T) {
 		{"env prefix", "GIT_AUTHOR_NAME=x git commit -m subject", commit, []string{"committed"}},
 		{"git -C", "git -C /work/acme commit -m subject", commit, []string{"committed"}},
 		{"git -c option", "git -c core.hooksPath=/dev/null commit -m subject", commit, []string{"committed"}},
-		{"path to the script", "/plugins/f10/bin/f10-load-project.sh implement", "=== f10 project @ /x ===\n", []string{"step_started"}},
+		{"path to the binary", "/plugins/f10/bin/f10 project load implement", "=== f10 project @ /x ===\n", []string{"step_started"}},
 		{"commit text in an echo is not a commit", "echo git commit", commit, nil},
 		{"gh issue view is not a create", "gh issue view 12", "https://github.com/acme/app/issues/12\n", nil},
 		{"glab issue create", "glab issue create -t T", "https://gitlab.com/acme/app/-/issues/3\n", []string{"issue_created"}},

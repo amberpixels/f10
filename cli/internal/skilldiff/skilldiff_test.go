@@ -134,7 +134,7 @@ func TestOnDemand(t *testing.T) {
 
 	text := "follow `${CLAUDE_PLUGIN_ROOT}/modes/help.md` and stop.\n" +
 		"run `f10-load-project.sh debug` then `f10-load-project.sh <step>`.\n" +
-		"the loads `f10-load-project.sh fetch investigate plan`, and steps/debug.md again.\n"
+		"the loads `f10 project load fetch investigate plan`, and steps/debug.md again.\n"
 
 	want := []string{"modes/help.md", "steps/debug.md", "steps/fetch.md", "steps/investigate.md", "steps/plan.md"}
 	if got := OnDemand(text); !slices.Equal(got, want) {

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	configcmd "github.com/amberpixels/f10/cli/internal/command/config"
+	"github.com/amberpixels/f10/cli/internal/projectload"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 )
 
@@ -33,13 +34,13 @@ func TestAgentLines(t *testing.T) {
 		},
 		{
 			step: "plan", kind: "bug",
-			want: []string{"plan.bug: claude:opus:medium", configcmd.AgentReachNone}, notWant: "Agent tool",
+			want: []string{"plan.bug: claude:opus:medium", projectload.AgentReachNone}, notWant: "Agent tool",
 		},
 		{step: "default", want: []string{"default: claude:opus:high", "the task's agent"}},
 	}
 
 	for _, c := range cases {
-		line := configcmd.AgentLineFor(m, c.step, c.kind, "").String()
+		line := projectload.AgentLineFor(m, c.step, c.kind, "").String()
 		for _, w := range c.want {
 			if !strings.Contains(line, w) {
 				t.Errorf("%s.%s line %q lacks %q", c.step, c.kind, line, w)
@@ -51,7 +52,7 @@ func TestAgentLines(t *testing.T) {
 		}
 	}
 
-	line := configcmd.AgentLineFor(runplan.AgentMap{}, "implement", "", "").String()
+	line := projectload.AgentLineFor(runplan.AgentMap{}, "implement", "", "").String()
 	if !strings.Contains(line, "the kind's default: no flag passed") {
 		t.Errorf("no map: %q", line)
 	}

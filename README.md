@@ -197,7 +197,7 @@ So the dev loop is: edit the source, `just build`, then `claude plugin marketpla
 - `f10 edition build` writes each skill with its prose inlined: the core convention, its modes and its steps (docs/editions.md).
   It also writes the subagent briefs under `subagents/`.
   After a compaction, `bin/f10-inject.sh` names the running skill's file to read again.
-- `bin/f10-load-project.sh` prints one repo's facts and the overlays of the steps it is given.
+- `f10 project load` prints one repo's facts and the overlays of the steps it is given.
   Its output varies by worktree, so a skill's facts line runs it again on every run.
 - `bin/f10-state.sh` renders the status-line segment, and forwards badge calls to the binary.
 
@@ -214,7 +214,7 @@ Its test fails on an import from a lower rank to a higher one, or between two co
 just lint   # shell + Go findings, change nothing (with `just test`, what CI runs)
 just fmt    # rewrite shell + Go to canonical form
 just fix    # apply everything auto-fixable; run on a clean tree, read the diff
-just test   # go test ./..., the f10-load-project.sh parity suite included
+just test   # go test ./...
 just build  # go build ./..., then render the default edition into dist/f10
 just release X.Y.Z  # bump the plugin's version and rebuild dist/f10 (docs/editions.md)
 ```

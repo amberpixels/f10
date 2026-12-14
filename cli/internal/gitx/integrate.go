@@ -127,6 +127,22 @@ func readTrim(p string) string {
 	return strings.TrimSpace(string(b))
 }
 
+// PointsAt is the branch or remote-tracking branch whose tip is exactly sha,
+// "" when none is. A symref such as origin/HEAD is skipped, because it
+// shortens to the bare remote and names no branch.
+func PointsAt(ctx context.Context, dir, sha string) string {
+	out := Out(ctx, dir, "for-each-ref", "--points-at", sha,
+		"--format=%(if)%(symref)%(then)%(else)%(refname:short)%(end)", "refs/heads", "refs/remotes")
+
+	for line := range strings.SplitSeq(out, "\n") {
+		if line != "" {
+			return line
+		}
+	}
+
+	return ""
+}
+
 // Unmerged lists the paths a stopped merge or rebase left conflicted.
 func Unmerged(ctx context.Context, dir string) ([]string, error) {
 	out, err := Exec(ctx, dir, "diff", "--name-only", "--diff-filter=U", "-z")

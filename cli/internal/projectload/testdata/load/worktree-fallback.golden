@@ -1,0 +1,36 @@
+=== f10 project @ <TMP>/acme-wt ===
+checkout root: <TMP>/acme-wt
+steps requested: plan
+instructions source: main (<TMP>/acme) via worktree fallback
+instructions files: main: plan.md, project.md
+storage root: <TMP>/acme/.f10  (plans -> <TMP>/acme/.f10/plans/)
+
+layering: single layer - main/project.md -> main/<step>.md, later wins
+
+--- layer: main (<TMP>/acme/.f10/instructions) ---
+--- project.md ---
+---
+visibility: stealth
+---
+# acme
+
+## Verify
+
+`make lint`
+
+--- overlay: plan.md ---
+Main's plan overlay.
+
+absent: none
+
+--- agent profiles (f10 agents; a step with a kind-scoped key prints a line per kind) ---
+plan: claude::  (the kind's default: no flag passed)  - no lever yet: runs inline on the task agent's profile
+
+--- verify (run these, keeping project.md's "never run X" rules; a judgment or absent line is yours to settle) ---
+verify: declared (main)  `make lint`
+
+--- inferred signals (deterministic; use only where project.md is silent) ---
+remote: none (no origin)
+task id prefix: ACM  (derived from the project name "acme"; applies where project.md declares no id format; `f10 init` freezes it)
+
+=== end f10 project (nothing was fetched, written, or created) ===

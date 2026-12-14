@@ -82,6 +82,8 @@ var Table = []Rule{
 	// what a command printed, carried across the API, and the client every
 	// control-plane command calls it through
 	{Prefix: "internal/preamble", Rank: 2},
+	// the project load, which the preamble verb, `agents` and `config verify` share
+	{Prefix: "internal/projectload", Rank: 2, Peers: true},
 	{Prefix: "internal/printed", Rank: 2, Peers: true},
 	{Prefix: "internal/apiclient", Rank: 2, Peers: true},
 	{Prefix: "internal/testkit", Rank: 2, Peers: true}, // the fakes, which swap seams in the services above

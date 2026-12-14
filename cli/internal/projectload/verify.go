@@ -1,4 +1,4 @@
-package config
+package projectload
 
 import (
 	"cmp"
@@ -33,6 +33,19 @@ func VerifyLine(f facts.Field) string {
 	default:
 		return "verify: absent  nothing declared or detected: find the commands the repo uses, and suggest declaring them under Verify in project.md\n"
 	}
+}
+
+// ResolvedVerifyLine is the line `config verify` and the project load print:
+// the declared list cut to the branch's diff, else the one verify field.
+func ResolvedVerifyLine(ctx context.Context, lay *layout.Layout, eff *facts.Effective) string {
+	field := facts.VerifyFieldIn(eff.Fields)
+	if eff.Verify == nil {
+		return VerifyLine(field)
+	}
+
+	base, changed, err := VerifyDiff(ctx, lay)
+
+	return ScopedVerifyLine(eff, field, base, changed, err)
 }
 
 // verifyRerun ends every scoped head line: the load runs before implement

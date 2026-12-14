@@ -1,0 +1,42 @@
+=== f10 project @ <TMP>/acme ===
+checkout root: <TMP>/acme
+steps requested: plan review
+instructions source: main (<TMP>/acme)
+instructions files: main: deploy.md, plan.md, project.md
+storage root: <TMP>/acme/.f10  (plans -> <TMP>/acme/.f10/plans/)
+
+layering: single layer - main/project.md -> main/<step>.md, later wins
+
+--- layer: main (<TMP>/acme/.f10/instructions) ---
+--- project.md ---
+---
+visibility: stealth
+---
+# acme
+
+## Verify
+
+`make lint`
+
+--- overlay: plan.md ---
+Plan in two stages.
+
+absent: overlay: review.md
+
+--- agent profiles (f10 agents; a step with a kind-scoped key prints a line per kind) ---
+plan: claude::  (the kind's default: no flag passed)  - no lever yet: runs inline on the task agent's profile
+review: claude::  (the kind's default: no flag passed)  - the blind reviewer, a subagent
+
+--- verify (run these, keeping project.md's "never run X" rules; a judgment or absent line is yours to settle) ---
+verify: declared (main)  `make lint`
+
+--- inferred signals (deterministic; use only where project.md is silent) ---
+remote: git@github.com:acme/acme.git
+host: github.com
+task id prefix: ACM  (derived from the project name "acme"; applies where project.md declares no id format; `f10 init` freezes it)
+stack signal: go.mod present
+stack signal: package.json present
+stack signal: *.gemspec present
+existing plans: 2 file(s) in <TMP>/acme/.f10/plans/
+
+=== end f10 project (nothing was fetched, written, or created) ===

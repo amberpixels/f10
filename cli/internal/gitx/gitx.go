@@ -1,7 +1,5 @@
-// Package gitx is the binary's one door to git: reads mirror the shell-outs
-// bin/f10-load-project.sh makes, the semantics oracle, so the two stay
-// comparable. Everything goes through Exec, a variable so a test can answer
-// git without a checkout. No go-git.
+// Package gitx is the binary's one door to git. Everything goes through
+// Exec, a variable so a test can answer git without a checkout. No go-git.
 package gitx
 
 import (

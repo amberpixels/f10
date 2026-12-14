@@ -81,7 +81,7 @@ It runs no step, except **propose** under `--propose`.
 2. **Run the propose step.**
    It is the one step this skill runs, and its text is below **Exit**, after the core convention it reads.
    A plain start never reads them, because it runs no step.
-   First run `f10-load-project.sh propose` for the repo's facts and the step's overlay.
+   First run `f10 project load propose` for the repo's facts and the step's overlay.
    Then follow the **propose** step with the tasks and the start flags given.
 3. **Stop** at the proposal, with one line offering to run its command.
 

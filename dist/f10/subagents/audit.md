@@ -6,7 +6,7 @@ It also handed you the task map rows that touch those paths, with their plan pat
 Your area's pain lines came with them, as leads.
 The history reviewer also gets the regression lineages.
 
-1. Run `f10-load-project.sh audit` from the checkout root as your first call.
+1. Run `f10 project load audit` from the checkout root as your first call.
    It prints the repo's facts and the audit overlay, which wins where it differs from the step.
 2. Follow point 5 of the **audit** step, the brief, for your area.
 3. Return your findings and your drops as text, and write no file.

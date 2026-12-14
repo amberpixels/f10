@@ -13,7 +13,7 @@ import (
 // fence. The command reference stays out of every skill, because a command's
 // --help gives its flags when a run needs them.
 func TestSkillsIncludeTheCoreConvention(t *testing.T) {
-	bin := filepath.Dir(scriptPath(t))
+	bin := binDir(t)
 
 	skills, err := filepath.Glob(filepath.Join(bin, "..", "skills", "*", "SKILL.md"))
 	if err != nil {
@@ -62,7 +62,7 @@ func includes(text, name string) bool {
 // synchronous SessionStart entry, since an async one would arrive a turn late.
 // A skill carries its own text, so no skill event runs the script.
 func TestInjectHooks(t *testing.T) {
-	bin := filepath.Dir(scriptPath(t))
+	bin := binDir(t)
 
 	raw, err := os.ReadFile(filepath.Join(bin, "..", "hooks", "hooks.json"))
 	if err != nil {
@@ -107,7 +107,7 @@ func TestInjectHooks(t *testing.T) {
 // Every skill that runs a step prints its project load through the facts
 // line, and says what to do when the host shows the line unrun.
 func TestSkillsCarryTheFactsLine(t *testing.T) {
-	bin := filepath.Dir(scriptPath(t))
+	bin := binDir(t)
 
 	dirs, err := filepath.Glob(filepath.Join(bin, "..", "skills", "*", "SKILL.md"))
 	if err != nil {

@@ -1,7 +1,5 @@
 // Package layout locates the f10 configuration layers for a working
-// directory. bin/f10-load-project.sh is the semantics oracle: the parity test
-// runs both against the same fixtures, so a change to either side fails
-// until both move.
+// directory.
 package layout
 
 import (
@@ -33,7 +31,7 @@ type Layer struct {
 }
 
 // A Layout names where configuration lives for one working directory.
-// Path fields are physical (symlinks resolved), matching f10-load-project.sh.
+// Path fields are physical (symlinks resolved).
 type Layout struct {
 	Cwd              string       // where the run started
 	CheckoutRoot     string       // root of the checkout the run started in
@@ -43,7 +41,7 @@ type Layout struct {
 	Layering         string       // LayeringExtends or LayeringReplaces
 	LayeringDeclared bool         // a worktree project.md declares Layering
 	Layers           []Layer      // precedence order: later wins
-	Source           string       // human description; wording matches f10-load-project.sh
+	Source           string       // human description, printed by the project load
 	NestedIgnored    string       // a .f10/instructions below the root, noted and ignored
 	// EditionProblem says the edition's baked layer could not be read
 	EditionProblem string
@@ -61,8 +59,8 @@ func (l *Layout) ProjectLayers() []Layer {
 	return l.Layers
 }
 
-// Locate finds the configuration layout for cwd. It never fails -
-// absence is a valid result, same charter as the script.
+// Locate finds the configuration layout for cwd. It never fails, because
+// absence is a valid result.
 func Locate(ctx context.Context, cwd string) *Layout {
 	lay := &Layout{Cwd: cwd, Layering: LayeringExtends}
 
@@ -245,7 +243,7 @@ func layeringDecl(projectMD string) string {
 	return fm.Layering
 }
 
-// homeShown is path with home written ~, as the load script shows it.
+// homeShown is path with home written ~, as the project load shows it.
 func homeShown(home, path string) string {
 	if rel, err := filepath.Rel(home, path); err == nil && rel != ".." && !strings.HasPrefix(rel, "../") {
 		return "~/" + rel

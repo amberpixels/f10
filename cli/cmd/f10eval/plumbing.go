@@ -33,8 +33,8 @@ func (p Plumbing) Share() float64 {
 // its first word matches plumbingScripts, or is f10 with a plumbingSubcommands
 // word after it. A Bash call is plumbing only when every command it chains is.
 var (
-	plumbingScripts     = []string{"f10-load-*.sh", "f10-state.sh"}
-	plumbingSubcommands = []string{"help", "forward", "lore", "trace"}
+	plumbingScripts     = []string{"f10-load-conventions.sh", "f10-state.sh"}
+	plumbingSubcommands = []string{"help", "forward", "lore", "trace", "project"}
 	plumbingDirs        = []string{"/modes/", "/steps/", "/conventions/"}
 )
 

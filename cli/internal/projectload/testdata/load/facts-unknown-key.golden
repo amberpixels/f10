@@ -1,0 +1,32 @@
+=== f10 project @ <TMP>/acme ===
+checkout root: <TMP>/acme
+steps requested: plan review
+instructions source: main (<TMP>/acme)
+instructions files: main: project.md
+storage root: <TMP>/acme/.f10  (plans -> <TMP>/acme/.f10/plans/)
+
+layering: single layer - main/project.md -> main/<step>.md, later wins
+
+--- layer: main (<TMP>/acme/.f10/instructions) ---
+--- project.md ---
+---
+bogus: 1
+---
+# acme
+
+absent: overlay: plan.md, overlay: review.md
+
+--- agent profiles (f10 agents; a step with a kind-scoped key prints a line per kind) ---
+f10: project.md: <TMP>/acme/.f10/instructions/project.md frontmatter: yaml: unmarshal errors:
+  line 1: field bogus not found in type facts.Declared
+(f10 config shows every fact and where it came from)
+note: f10 agents failed (above); every step runs on the kind's default
+
+--- verify (run these, keeping project.md's "never run X" rules; a judgment or absent line is yours to settle) ---
+verify: detected (justfile)  just lint
+
+--- inferred signals (deterministic; use only where project.md is silent) ---
+remote: none (no origin)
+task id prefix: ACM  (derived from the project name "acme"; applies where project.md declares no id format; `f10 init` freezes it)
+
+=== end f10 project (nothing was fetched, written, or created) ===
