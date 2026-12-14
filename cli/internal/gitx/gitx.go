@@ -771,12 +771,19 @@ func StatusPaths(ctx context.Context, dir string, paths ...string) ([]string, er
 	return strings.Split(out, "\n"), nil
 }
 
-// Ignored reports whether git ignores path, which a commit of it would
-// then silently leave out.
-func Ignored(ctx context.Context, dir, path string) (bool, error) {
-	_, found, err := Read(ctx, dir, "check-ignore", "-q", "--", path)
+// IgnoredUnder lists the files at or under path that git ignores, which a
+// commit of path would then leave out with no error.
+func IgnoredUnder(ctx context.Context, dir, path string) ([]string, error) {
+	out, err := Exec(ctx, dir, "ls-files", "--others", "--ignored", "--exclude-standard", "--", path)
+	if err != nil {
+		return nil, err
+	}
 
-	return found, err
+	if out == "" {
+		return nil, nil
+	}
+
+	return strings.Split(out, "\n"), nil
 }
 
 // CommitPaths commits what changed under paths and nothing else, whatever

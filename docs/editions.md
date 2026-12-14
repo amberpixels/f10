@@ -288,7 +288,9 @@ Claude Code loads a plugin from a local marketplace in place, at every session s
   Otherwise the patch is raised, or the part `--bump minor|major` names, or the version is set to `--version X.Y.Z`.
 - The new version is written to the manifest's `version:` line as text, so its comments and key order stay, and the build runs again to carry it.
 - When the edition's files are as committed, no commit is made, and the branch is still pushed.
-- A build that git ignores, a detached HEAD and a directory in no repo are refused, each with its fix.
+- A build with any file that git ignores is refused, because a rule such as `bin/` would leave the shim out of the commit with no error.
+  A detached HEAD and a directory in no repo are refused too, each with its fix.
+- `--bump` and `--version` are refused when no version can be made from them: on an edition that is as committed, and `--bump` on a first publish.
 
 **`--stable`**, with `--push`, moves origin's `stable` branch to the published commit, by a fast-forward push.
 Teammates who add `acme/acme-edition#stable` get that branch, so a publish without `--stable` never reaches them.
@@ -312,7 +314,10 @@ A teammate types two commands, once:
 The first takes `owner/repo` for GitHub, or a git url for another host, and `#stable` pins the branch.
 The second names the plugin and the marketplace, as `<edition>@<marketplace name>`.
 
-An update takes two commands as well: `/plugin marketplace update acme` fetches the catalog, and `/plugin update acme@acme` replaces the installed copy, which loads after `/reload-plugins` or in the next session.
+An update takes two steps as well.
+`/plugin marketplace update acme` fetches the catalog.
+`claude plugin update acme@acme`, typed in a shell, replaces the installed copy, as does "Update now" on the plugin under `/plugin` → Installed.
+The new copy loads after `/reload-plugins` or in the next session.
 Auto-update, turned on for the marketplace under `/plugin` → Marketplaces, does both.
 
 A private repo needs git access that works without a prompt, because Claude Code runs git with prompts turned off and has no token of its own:

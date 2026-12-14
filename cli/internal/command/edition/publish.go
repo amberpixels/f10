@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/urfave/cli/v3"
@@ -84,6 +85,15 @@ func runPublish(
 
 	if cmd.IsSet("bump") && cmd.IsSet("version") {
 		return ui.Refuse(ui.ExitUsage, "pass one of them", "--bump with --version: each names the next version")
+	}
+
+	// checked before anything is built, so a bad flag never leaves a build behind
+	if v := cmd.String("version"); cmd.IsSet("version") && !edition.IsRelease(v) {
+		return ui.Refuse(ui.ExitUsage, "write it as X.Y.Z", "--version %q is not a version", v)
+	}
+
+	if b := cmd.String("bump"); cmd.IsSet("bump") && !slices.Contains([]string{"patch", "minor", "major"}, b) {
+		return ui.Refuse(ui.ExitUsage, "pass patch, minor or major", "--bump %q is no part of a version", b)
 	}
 
 	// git names the repo by its real path, so the manifest is read by its
@@ -187,11 +197,15 @@ func (p *publish) push(ctx context.Context, w io.Writer, stable bool, bump, vers
 			"--push: %s is on no branch, so there is none to push", p.root)
 	}
 
-	if ignored, err := gitx.Ignored(ctx, p.root, p.out); err != nil {
+	// A rule that matches one file of the build, such as `bin/`, would leave
+	// it out of the commit with no error, and the plugin would install broken.
+	if ignored, err := gitx.IgnoredUnder(ctx, p.root, p.out); err != nil {
 		return err
-	} else if ignored {
-		return ui.Refuse(ui.ExitUsage, "take it out of .gitignore: the marketplace installs the committed build",
-			"--push: git ignores the build at %s", p.out)
+	} else if len(ignored) > 0 {
+		return ui.Refuse(ui.ExitUsage,
+			"take the rule out of .gitignore, or your global ignore file: the marketplace installs the committed build",
+			"--push: git ignores %s of the build at %s: %s",
+			textx.Plural(len(ignored), "a file", "files"), p.out, strings.Join(few(ignored), ", "))
 	}
 
 	committed := p.committedVersion(ctx)
@@ -225,6 +239,16 @@ func (p *publish) push(ctx context.Context, w io.Writer, stable bool, bump, vers
 			return fmt.Errorf("committing the edition: %w", err)
 		}
 	} else {
+		// a version the run could not make is refused, never dropped
+		if bump != "" || version != "" {
+			return ui.Refuse(
+				ui.ExitUsage,
+				"drop the flag, or change the edition first",
+				"--push: the edition is as committed at %s, so there is nothing to version",
+				cmp.Or(committed, p.version()),
+			)
+		}
+
 		notes = append(notes, "The edition is as committed, so no new version was made.")
 	}
 
@@ -281,16 +305,15 @@ func (p *publish) nextVersion(committed, bump, version string) (string, error) {
 
 	switch {
 	case version != "":
-		if !edition.IsRelease(version) {
-			return "", ui.Refuse(ui.ExitUsage, "write it as X.Y.Z", "--version %q is not a version", version)
-		}
-
 		if committed != "" && !edition.OlderRelease(committed, version) {
 			return "", ui.Refuse(ui.ExitUsage, "pass a version above "+committed,
 				"--version %s is not above the published %s, so no user would get the update", version, committed)
 		}
 
 		return version, nil
+	case committed == "" && bump != "":
+		return "", ui.Refuse(ui.ExitUsage, "drop --bump, or name the first version with --version or `version:`",
+			"--bump %s: nothing is published yet, so there is no version to raise", bump)
 	case committed == "":
 		return current, nil
 	case bump != "":
@@ -317,41 +340,64 @@ func (p *publish) leftDirty(ctx context.Context) []string {
 	var names []string
 
 	for _, l := range lines {
-		if len(l) > 3 {
-			names = append(names, l[3:])
+		// gitx trims its output, so the first line may have lost the leading
+		// space of its status column: cut at the status word, not at a column
+		if _, name, ok := strings.Cut(strings.TrimSpace(l), " "); ok {
+			names = append(names, strings.TrimSpace(name))
 		}
 	}
 
-	const shown = 5
-	if len(names) > shown {
-		rest := len(names) - shown
-		names = append(names[:shown:shown], fmt.Sprintf("and %d more %s", rest, textx.Plural(rest, "path", "paths")))
-	}
-
-	return names
+	return few(names)
 }
 
-var githubRemoteRe = regexp.MustCompile(
-	`^(?:git@github\.com:|https://github\.com/|ssh://git@github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$`,
+// few is the first names of a list, with a count of the rest.
+func few(names []string) []string {
+	const shown = 5
+	if len(names) <= shown {
+		return names
+	}
+
+	rest := len(names) - shown
+
+	return append(names[:shown:shown], fmt.Sprintf("and %d more %s", rest, textx.Plural(rest, "path", "paths")))
+}
+
+var (
+	githubRemoteRe = regexp.MustCompile(
+		`^(?:git@github\.com:|https://(?:[^@/]+@)?github\.com/|ssh://git@github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$`,
+	)
+	// userinfoRe is a url's user or user:token part, which CI remotes carry
+	userinfoRe = regexp.MustCompile(`^([a-z][a-z0-9+.-]*://)[^@/]+@`)
 )
 
+// addTarget is what a teammate passes to /plugin marketplace add for remote:
+// owner/repo on GitHub, else the url with any credential cut, because the
+// line is written to be pasted to the team.
+func addTarget(remote string) string {
+	if m := githubRemoteRe.FindStringSubmatch(remote); m != nil {
+		return m[1]
+	}
+
+	if strings.HasPrefix(remote, "ssh://") {
+		return remote
+	}
+
+	return userinfoRe.ReplaceAllString(remote, "$1")
+}
+
 // teammateLines are what a teammate types: the two install commands after a
-// first publish, the two update commands after a later one.
+// first publish, the update steps after a later one.
 func (p *publish) teammateLines(ctx context.Context, first, stable bool) []string {
 	plugin := p.m.Name + "@" + p.mkt.Name
 
 	if !first {
 		return []string{
-			"Teammates update: `/plugin marketplace update " + p.mkt.Name + "`, then `/plugin update " + plugin +
-				"` and `/reload-plugins`.",
+			"Teammates update: `/plugin marketplace update " + p.mkt.Name + "` in a session, then `claude plugin update " +
+				plugin + "` in a shell, then `/reload-plugins`.",
 		}
 	}
 
-	target := gitx.Out(ctx, p.root, "remote", "get-url", "origin")
-	if m := githubRemoteRe.FindStringSubmatch(target); m != nil {
-		target = m[1]
-	}
-
+	target := addTarget(gitx.Out(ctx, p.root, "remote", "get-url", "origin"))
 	if stable {
 		target += "#" + stableBranch
 	}

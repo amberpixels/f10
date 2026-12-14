@@ -553,6 +553,8 @@ func TestEditionPublishPushes(t *testing.T) {
 		return v
 	}
 
+	r.Commit("2026-11-01T08:00:00Z", "AUTHORS", "us\n", "authors")
+
 	// a first publish keeps the manifest's version and names the install
 	got := publish(t, root, manifest, "--push").must(t)
 	if version() != "9.0.0" || head("origin/main") != head("HEAD") {
@@ -576,6 +578,11 @@ func TestEditionPublishPushes(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// an unstaged edit opens git's status line with a space, and sorts first
+	if err := os.WriteFile(filepath.Join(r.Dir, "AUTHORS"), []byte("us all\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
 	got = publish(t, root, manifest, "--push").must(t)
 	if version() != "9.0.1" {
 		t.Errorf("second publish: version %s, want 9.0.1", version())
@@ -590,7 +597,7 @@ func TestEditionPublishPushes(t *testing.T) {
 		t.Errorf("the commit holds:\n%s", files)
 	}
 
-	for _, want := range []string{"notes.txt", "/plugin update acme@acme", "/plugin marketplace update acme"} {
+	for _, want := range []string{" AUTHORS,", "notes.txt", "claude plugin update acme@acme", "/plugin marketplace update acme"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the second report has no %q:\n%s", want, got)
 		}
@@ -635,6 +642,22 @@ func TestEditionPublishRefuses(t *testing.T) {
 		prepare    func(t *testing.T, r gitxtest.Repo, manifest string)
 		args       []string
 	}{
+		{name: "--version that is no version", want: "is not a version", args: []string{"--push", "--version", "next"}},
+		{
+			name: "--bump on a first publish",
+			want: "nothing is published yet",
+			args: []string{"--push", "--bump", "minor"},
+		},
+		{
+			name: "--bump with nothing changed",
+			want: "there is nothing to version",
+			args: []string{"--push", "--bump", "minor"},
+			prepare: func(t *testing.T, _ gitxtest.Repo, manifest string) {
+				t.Helper()
+
+				publish(t, filepath.Join("..", "..", ".."), manifest, "--push").must(t)
+			},
+		},
 		{name: "--stable alone", want: "--stable without --push", args: []string{"--stable"}},
 		{
 			name: "--bump with --version",
@@ -642,11 +665,11 @@ func TestEditionPublishRefuses(t *testing.T) {
 			args: []string{"--push", "--bump", "minor", "--version", "9.9.9"},
 		},
 		{
-			name: "an ignored build", want: "git ignores the build", args: []string{"--push"},
+			name: "a rule that ignores one directory of the build", want: "dist/acme/bin/f10", args: []string{"--push"},
 			prepare: func(t *testing.T, r gitxtest.Repo, _ string) {
 				t.Helper()
 
-				if err := os.WriteFile(filepath.Join(r.Dir, ".gitignore"), []byte("/dist/\n"), 0o644); err != nil {
+				if err := os.WriteFile(filepath.Join(r.Dir, ".gitignore"), []byte("bin/\n"), 0o644); err != nil {
 					t.Fatal(err)
 				}
 			},
@@ -706,5 +729,56 @@ func TestEditionPublishRefuses(t *testing.T) {
 				t.Fatalf("err = %v, want %q", err, c.want)
 			}
 		})
+	}
+}
+
+// Another release's binary hands a manifest build to the pinned one, as an
+// explicit build line that keeps the out and the source it was given.
+func TestEditionBuildHandsOverToThePinnedRelease(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stub is a shell script")
+	}
+
+	_, manifest := manifestRepo(t, "")
+
+	body, err := os.ReadFile(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pin := edition.FirstManifestRelease
+	if err := os.WriteFile(
+		manifest,
+		regexp.MustCompile(`f10: \S+`).ReplaceAll(body, []byte("f10: "+pin)),
+		0o644,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	cache, seen := t.TempDir(), filepath.Join(t.TempDir(), "args")
+	stub := "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + seen + "\n"
+
+	if err := os.WriteFile(filepath.Join(cache, "f10-"+pin), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("F10_BIN_DIR", cache)
+
+	out := filepath.Join(t.TempDir(), "built")
+	runApp(t, "edition", "build", "--manifest", manifest, "--out", out).must(t)
+
+	got, err := os.ReadFile(seen)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	abs, err := filepath.Abs(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := strings.Join([]string{"edition", "build", "--manifest", abs, "--out", out}, "\n") + "\n"
+	if string(got) != want {
+		t.Errorf("the pinned binary ran with:\n%s\nwant:\n%s", got, want)
 	}
 }
