@@ -2,12 +2,14 @@ package agents_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agenthost"
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/seam"
+	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
 // In the daemon, no registered session means Herdr is unreachable, never
@@ -60,5 +62,37 @@ func TestUnreachableRefusesEveryOptionalInterface(t *testing.T) {
 		if has(host) && !has(refusing) {
 			t.Errorf("the host's backend is a %s and the no-session one is not", name)
 		}
+	}
+}
+
+// Leaving a workspace moves the user only when they are looking at it. A
+// listing that fails moves nobody, because a wrong jump is worse than none.
+func TestLeaveWorkspaceFocusesOnlyFromTheFocusedWorkspace(t *testing.T) {
+	for name, tc := range map[string]struct {
+		focused   string
+		land      string
+		spacesErr error
+		want      []string
+	}{
+		"watching the closing workspace": {focused: "ws:9", land: "ws:1", want: []string{"focus ws:1"}},
+		"looking elsewhere":              {focused: "ws:4", land: "ws:1"},
+		"already on the landing one":     {focused: "ws:1", land: "ws:1"},
+		"nowhere to land":                {focused: "ws:9"},
+		"the listing fails":              {focused: "ws:9", land: "ws:1", spacesErr: errors.New("no host")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := &testkit.MemAgents{SpacesErr: tc.spacesErr}
+			for _, id := range []string{"ws:1", "ws:4", "ws:9"} {
+				m.Spaces = append(m.Spaces, agentctl.Workspace{ID: id, Focused: id == tc.focused})
+			}
+
+			if err := agents.LeaveWorkspace(t.Context(), m, "ws:9", tc.land); err != nil {
+				t.Fatal(err)
+			}
+
+			if !slices.Equal(m.Moves, tc.want) {
+				t.Errorf("moves = %v, want %v", m.Moves, tc.want)
+			}
+		})
 	}
 }

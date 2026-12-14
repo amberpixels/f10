@@ -253,15 +253,17 @@ func removeWorktree(ctx context.Context, w io.Writer, in FinishInput, d finishDe
 		return errs.done(in.Task.ID, l.ended)
 	}
 
-	if d.self && d.mainWS != nil {
-		err := agents.Agents(in.Main).Focus(ctx, d.mainWS.ID)
-		if err := errs.check("focusing the main workspace", err); err != nil {
-			return err
-		}
-	}
-
 	if d.ws != nil {
-		err := agents.Agents(in.Main).Close(ctx, d.ws.ID)
+		b := agents.Agents(in.Main)
+
+		if d.mainWS != nil {
+			err := agents.LeaveWorkspace(ctx, b, d.ws.ID, d.mainWS.ID)
+			if err := errs.check("focusing the main workspace", err); err != nil {
+				return err
+			}
+		}
+
+		err := b.Close(ctx, d.ws.ID)
 		if err := errs.check("closing workspace "+d.ws.ID, err); err != nil {
 			return err
 		}

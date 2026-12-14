@@ -190,6 +190,7 @@ Building and checking f10 itself: editions, the lab, and the evals, which run fr
 ```bash
 f10 edition build [--name NAME] [--skills LIST] [--commands LIST] [--source DIR] [--out DIR]   # render the plugin source into a plugin directory for an edition; fails on a skill over its size cap (editions.md)
 f10 edition build --manifest FILE [--source DIR] [--out DIR]   # build the edition a team's manifest describes, on the f10 release it pins: another release's binary fetches the pinned one and hands it the build (editions.md#building-from-a-manifest)
+f10 edition publish --manifest FILE [--push [--stable]] [--bump patch|minor|major | --version X.Y.Z] [--source DIR]   # build the edition and make its repo a marketplace; --push versions, commits and pushes it, --stable moves the stable branch (editions.md)
 f10 lab <run or set folder> [--port N] [--link]   # browse an eval run's files and diffs in the browser, on localhost until Ctrl+C
 f10 lab <task-id | PR> [--port N] [--link]   # browse a task's or a PR's change the same way: the branch's work since its fork point from the base `pr base` names, read from the task's worktree when one is checked out (uncommitted work included), else at the branch's head, else at the PR's head; the transcript comes from the Claude Code session logs of that worktree, and a run with none says why; reads git and the logs, writes nothing; an existing folder of that name still opens as a folder
 f10 lab skills [<release tag>] [<plugin dir>] [--print] [--port N] [--link]   # each built skill against what a release loaded at run time, split by source file: the release defaults to the installed one, the plugin dir to dist/f10; --print prints a row per skill with its built word count against the size cap and the words a workbook procedure produces, and exits 1 when the build dropped a file the release loaded or a skill is over its cap; the built side carries a workbook.md of the passages the workbook produces (docs/evals.md)
@@ -804,7 +805,10 @@ There finish merges as usual, brings the default branch up to the merge, switche
    So do the `plan`, `handoff`, `judge` and `review` rows of `f10 status <id>`.
    A batch's copy of the report links when the batch writes to a terminal.
 8. **The report**, then the worktree and its local branch are removed - through `wt remove` when worktrunk is on `PATH`, else `git worktree remove` and `git branch -D` - then the Herdr workspace closes (the agent goes with it).
-   From inside the worktree (with `--yes`, or with the PR already merged), main's workspace is focused before the close so the user lands at home; the close ends the process, which is why it comes last.
+   When the closing workspace is the one in focus, main's workspace is focused before the close so the user lands at home.
+   A user looking at another workspace keeps their focus, because Herdr leaves it alone on a close.
+   A finish from inside the worktree runs only with `--yes`, or with the PR already merged.
+   There the close ends the process, which is why it comes last.
    With the branch checked out in main, main is switched to the default branch (`git switch`) and only the local branch is deleted (`git branch -D`, worktrunk or not), and no workspace closes.
    A merge prints the handoff's body under the report.
    Finish reads the file before the merge, while the branch's tip still exists to compare its `head` with.

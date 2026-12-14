@@ -125,8 +125,8 @@ var Tools = []Tool{
 	{
 		Name:        "close_workspace",
 		Procedure:   "/agents.v1.AgentService/CloseWorkspace",
-		Description: "CloseWorkspace closes a workspace, focusing another one first when focus_id is set.",
-		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"focus_id\":{\"description\":\"focus_id is the workspace to focus before the close, empty for none.\",\"type\":\"string\"},\"id\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		Description: "CloseWorkspace closes a workspace. When focus_id is set and the closed workspace is the one in focus, it focuses focus_id first.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"focus_id\":{\"description\":\"focus_id is the workspace to focus before the close when the closed one is in focus, empty for none.\",\"type\":\"string\"},\"id\":{\"description\":\"id is the workspace's id as ListWorkspaces gives it. The focus move matches on it, so a host's shorthand for the same workspace closes it without that move.\",\"type\":\"string\"}},\"type\":\"object\"}",
 		NewRequest:  func() proto.Message { return &v1.CloseWorkspaceRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := agentsv1connect.NewAgentServiceClient(hc, baseURL, opts...).CloseWorkspace(ctx, connect.NewRequest(req.(*v1.CloseWorkspaceRequest)))

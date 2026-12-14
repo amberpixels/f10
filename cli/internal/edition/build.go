@@ -91,6 +91,10 @@ func Build(src, out string, e Spec) (Summary, error) {
 		}
 	}
 
+	if err := writeLauncher(tmp, e); err != nil {
+		return Summary{}, err
+	}
+
 	if err := writeJSON(src, tmp, hooksFile, e, &sum, nil); err != nil {
 		return Summary{}, err
 	}
@@ -204,6 +208,34 @@ func checkOverlays(src, built string, e Spec) error {
 	}
 
 	return nil
+}
+
+// launcher is bin/<name> of a custom edition: its skills type the edition's
+// own name, and the shim beside it is what resolves the binary. A script and
+// not a symlink, which a plugin copy or a Windows checkout may drop.
+const launcher = "#!/usr/bin/env bash\nexec \"$(dirname \"${BASH_SOURCE[0]}\")/f10\" \"$@\"\n"
+
+// LauncherPath is the launcher in a build of edition name, "" for the
+// default edition, whose name is the shim's own.
+func LauncherPath(root, name string) string {
+	if name == DefaultName {
+		return ""
+	}
+
+	return filepath.Join(root, "bin", name)
+}
+
+func writeLauncher(tmp string, e Spec) error {
+	path := LauncherPath(tmp, e.Name)
+	if path == "" {
+		return nil
+	}
+
+	if _, err := os.Lstat(path); err == nil {
+		return fmt.Errorf("edition name %q: the plugin's bin/ already holds a file of that name", e.Name)
+	}
+
+	return writeFile(path, []byte(launcher), 0o755)
 }
 
 // checkOut refuses an out that would hold the source, sit inside a part the

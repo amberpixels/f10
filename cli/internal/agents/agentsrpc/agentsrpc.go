@@ -181,7 +181,8 @@ func (agentService) SendText(
 }
 
 // CloseWorkspace closes the workspace a caller ran in, which f10 finish
-// leaves to the caller so the close does not end it mid-call.
+// leaves to the caller so the close does not end it mid-call. The focus
+// moves to focus_id only when the closed workspace is the one in focus.
 func (s agentService) CloseWorkspace(
 	ctx context.Context,
 	req *connect.Request[agentsv1.CloseWorkspaceRequest],
@@ -195,10 +196,8 @@ func (s agentService) CloseWorkspace(
 
 	b := agents.Agents("")
 
-	if f := m.GetFocusId(); f != "" {
-		if err := b.Focus(ctx, f); err != nil {
-			return nil, fmt.Errorf("focusing the main workspace failed: %w", err)
-		}
+	if err := agents.LeaveWorkspace(ctx, b, m.GetId(), m.GetFocusId()); err != nil {
+		return nil, fmt.Errorf("focusing the main workspace failed: %w", err)
 	}
 
 	if err := b.Close(ctx, m.GetId()); err != nil {

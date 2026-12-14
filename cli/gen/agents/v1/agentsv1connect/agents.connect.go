@@ -61,8 +61,8 @@ type AgentServiceClient interface {
 	GetAgentStatus(context.Context, *connect.Request[v1.GetAgentStatusRequest]) (*connect.Response[v1.GetAgentStatusResponse], error)
 	// SendText types text into an agent's pane, as a prompt when submit is set.
 	SendText(context.Context, *connect.Request[v1.SendTextRequest]) (*connect.Response[v1.SendTextResponse], error)
-	// CloseWorkspace closes a workspace, focusing another one first when
-	// focus_id is set.
+	// CloseWorkspace closes a workspace. When focus_id is set and the closed
+	// workspace is the one in focus, it focuses focus_id first.
 	CloseWorkspace(context.Context, *connect.Request[v1.CloseWorkspaceRequest]) (*connect.Response[v1.CloseWorkspaceResponse], error)
 }
 
@@ -154,8 +154,8 @@ type AgentServiceHandler interface {
 	GetAgentStatus(context.Context, *connect.Request[v1.GetAgentStatusRequest]) (*connect.Response[v1.GetAgentStatusResponse], error)
 	// SendText types text into an agent's pane, as a prompt when submit is set.
 	SendText(context.Context, *connect.Request[v1.SendTextRequest]) (*connect.Response[v1.SendTextResponse], error)
-	// CloseWorkspace closes a workspace, focusing another one first when
-	// focus_id is set.
+	// CloseWorkspace closes a workspace. When focus_id is set and the closed
+	// workspace is the one in focus, it focuses focus_id first.
 	CloseWorkspace(context.Context, *connect.Request[v1.CloseWorkspaceRequest]) (*connect.Response[v1.CloseWorkspaceResponse], error)
 }
 
