@@ -555,9 +555,15 @@ func checkProject(env *Env) Result {
 
 	// the user's own files are facts too, so a broken one shows even where
 	// no project.md is
-	noProject := env.Layout == nil || len(env.Layout.Layers) == 0
+	noProject := env.Layout == nil || len(env.Layout.ProjectLayers()) == 0
 	if noProject && len(errs) == 0 {
 		r.Status, r.Detail = StatusNotNeeded, "no project.md here; inferred defaults apply"
+		if dir := bakedDir(env.Layout); dir != "" {
+			r.Detail = "no project.md here; what the edition bakes in applies (" + filepath.Join(
+				dir,
+				"project.md",
+			) + ")"
+		}
 
 		return r
 	}
@@ -576,7 +582,10 @@ func checkProject(env *Env) Result {
 		}
 
 		r.Remedy = edition.CLI() + " config shows every fact and its origin"
-		if file != "" {
+		if env.Layout != nil && env.Layout.EditionProblem != "" && errs[0] == env.Layout.EditionProblem {
+			// no edit of project.md brings a plugin directory back
+			r.Remedy = "run any " + edition.CLI() + " command from a session of the installed plugin, or reinstall it"
+		} else if file != "" {
 			r.Remedy = "edit " + file + "; " + r.Remedy
 		}
 
@@ -588,6 +597,9 @@ func checkProject(env *Env) Result {
 	r.Status = StatusOK
 
 	r.Detail = file + " parses"
+	if dir := bakedDir(env.Layout); dir != "" {
+		r.Detail += ", over what the edition bakes in (" + filepath.Join(dir, "project.md") + ")"
+	}
 	if len(warnings) > 0 {
 		r.Detail += ", " + strconv.Itoa(len(warnings)) + " warning(s) in " + edition.CLI() + " config"
 	}
@@ -615,9 +627,21 @@ func titleDefaulted(eff *facts.Effective) string {
 	return ""
 }
 
-// projectFile is the project.md of the layer that wins.
+// bakedDir is the layer the edition bakes in, "" with none.
+func bakedDir(lay *layout.Layout) string {
+	if lay != nil && len(lay.Layers) > 0 && lay.Layers[0].Label == edition.BakedLayer {
+		return lay.Layers[0].Dir
+	}
+
+	return ""
+}
+
+// projectFile is the project.md of the project layer that wins, never the
+// one an edition bakes in, which nobody edits in place.
 func projectFile(lay *layout.Layout) string {
-	return filepath.Join(lay.Layers[len(lay.Layers)-1].Dir, "project.md")
+	layers := lay.ProjectLayers()
+
+	return filepath.Join(layers[len(layers)-1].Dir, "project.md")
 }
 
 // driversName is the executable a project's .f10/driver shim runs.

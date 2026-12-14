@@ -31,13 +31,24 @@ type Draft struct {
 func Scaffold(lay *layout.Layout, pb *probe.Probes, eff *Effective) (*Draft, error) {
 	d := &Draft{}
 
-	decl := Declared{Visibility: eff.Visibility, Storage: eff.Storage}
-	d.Keys = append(d.Keys, "visibility", "storage")
+	// a key or a heading the edition bakes in is left out: restated here, it
+	// would turn into a contradiction the day the edition changes it
+	decl := Declared{}
+
+	if !eff.Baked["visibility"] {
+		decl.Visibility = eff.Visibility
+		d.Keys = append(d.Keys, "visibility")
+	}
+
+	if !eff.Baked["storage"] {
+		decl.Storage = eff.Storage
+		d.Keys = append(d.Keys, "storage")
+	}
 
 	// no CLI settled: which tracker this repo uses is a human's answer. A
 	// files kind stays derived, so the checkout moves to the host's issues
 	// once it gains a remote.
-	if eff.TrackerKind != "" && eff.TrackerKind != TrackerFiles && eff.IDPrefix != "" {
+	if !eff.Baked["tracker"] && eff.TrackerKind != "" && eff.TrackerKind != TrackerFiles && eff.IDPrefix != "" {
 		decl.Tracker = TrackerDecl{Kind: string(eff.TrackerKind), ID: eff.IDPrefix + "-###"}
 
 		// written out so the default is visible and edited in place
@@ -53,7 +64,7 @@ func Scaffold(lay *layout.Layout, pb *probe.Probes, eff *Effective) (*Draft, err
 		d.Keys = append(d.Keys, "edition")
 	}
 
-	if review := detectedReview(pb); review != (ReviewDecl{}) {
+	if review := detectedReview(pb); review != (ReviewDecl{}) && !eff.Baked["review"] {
 		decl.Review = review
 		d.Keys = append(d.Keys, "review")
 	}
@@ -71,7 +82,7 @@ func Scaffold(lay *layout.Layout, pb *probe.Probes, eff *Effective) (*Draft, err
 		"Hosting & PR": hostingBody(pb),
 		"Verify":       verifyBody(pb),
 	} {
-		if body != "" {
+		if body != "" && !eff.Baked[name] {
 			bodies[name] = body
 		}
 	}
@@ -88,7 +99,7 @@ func Scaffold(lay *layout.Layout, pb *probe.Probes, eff *Effective) (*Draft, err
 			// Layering is a linked worktree's line, and init refuses to be
 			// one; Visibility, Storage and Review went into the frontmatter
 			if !slices.Contains([]string{"Layering", "Visibility", "Storage"}, name) &&
-				(name != "Review" || decl.Review == (ReviewDecl{})) {
+				(name != "Review" || decl.Review == (ReviewDecl{})) && !eff.Baked[name] {
 				d.Omitted = append(d.Omitted, name)
 			}
 

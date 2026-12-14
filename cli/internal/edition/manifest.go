@@ -30,8 +30,13 @@ type Manifest struct {
 	Skills   []string `yaml:"skills"`
 	Commands []string `yaml:"commands"`
 	// Steps are the team's own steps, each a markdown file named for its step
-	Steps    []string          `yaml:"steps"`
+	Steps []string `yaml:"steps"`
+	// Overlays maps a step to the overlay every repo of the edition shares,
+	// which the build writes into the skills after that step
 	Overlays map[string]string `yaml:"overlays"`
+	// Project is a markdown file of the project.md headings the repos share,
+	// with no frontmatter: Facts holds that half
+	Project string `yaml:"project"`
 	// Facts is project.md frontmatter every repo of the edition shares, kept
 	// as YAML so its checker (in facts, which imports this package) reads it
 	Facts yaml.Node `yaml:"facts"`
@@ -127,8 +132,31 @@ func checkManifest(m *Manifest) error {
 
 	for _, step := range slices.Sorted(maps.Keys(m.Overlays)) {
 		m.Overlays[step] = resolve(dir, m.Overlays[step])
-		if !isFile(m.Overlays[step]) {
+
+		switch {
+		case !teamStepRe.MatchString(step):
+			bad = append(bad, fmt.Sprintf("overlays.%s: not a step name; lowercase letters, digits, - and _", step))
+		case !isFile(m.Overlays[step]):
 			bad = append(bad, fmt.Sprintf("overlays.%s: %s: no such file", step, m.Overlays[step]))
+		}
+	}
+
+	if m.Project != "" {
+		m.Project = resolve(dir, m.Project)
+
+		data, err := os.ReadFile(m.Project)
+
+		switch {
+		case err != nil:
+			bad = append(bad, fmt.Sprintf("project: %s: no such file", m.Project))
+		case bytes.HasPrefix(data, []byte("---")):
+			bad = append(
+				bad,
+				fmt.Sprintf(
+					"project: %s opens with frontmatter; declare those keys under `facts:` in the manifest",
+					m.Project,
+				),
+			)
 		}
 	}
 
@@ -158,7 +186,25 @@ func (m Manifest) FactsYAML() ([]byte, error) {
 		return nil, nil
 	}
 
-	return yaml.Marshal(&m.Facts)
+	// in block style, however the manifest wrote it, since it becomes the
+	// frontmatter of the project.md the plugin carries
+	block := m.Facts
+	blockStyle(&block)
+
+	return yaml.Marshal(&block)
+}
+
+// blockStyle is n with every mapping and sequence in block style. It copies
+// the nodes it changes, so the manifest's own stay as they were read.
+func blockStyle(n *yaml.Node) {
+	n.Style &^= yaml.FlowStyle
+	n.Content = slices.Clone(n.Content)
+
+	for i, c := range n.Content {
+		child := *c
+		blockStyle(&child)
+		n.Content[i] = &child
+	}
 }
 
 // Files are the manifest and every file it names, absolute.
@@ -166,6 +212,10 @@ func (m Manifest) Files() []string {
 	files := append([]string{m.Path}, m.Steps...)
 	for _, step := range slices.Sorted(maps.Keys(m.Overlays)) {
 		files = append(files, m.Overlays[step])
+	}
+
+	if m.Project != "" {
+		files = append(files, m.Project)
 	}
 
 	return files

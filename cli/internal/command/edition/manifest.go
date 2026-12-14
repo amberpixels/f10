@@ -1,15 +1,18 @@
 package edition
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/urfave/cli/v3"
@@ -77,10 +80,6 @@ func (b manifestBuild) run(
 		return m, "", err
 	}
 
-	if err := checkBaked(m); err != nil {
-		return m, "", err
-	}
-
 	out := cmp.Or(b.out, m.Out, filepath.Join(filepath.Dir(m.Path), "dist", m.Name))
 	if out, err = filepath.Abs(out); err != nil {
 		return m, "", err
@@ -137,35 +136,78 @@ func (b manifestBuild) run(
 
 	e.Runtime, e.PluginVersion = m.F10, m.Version
 
+	if err := bake(m, &e); err != nil {
+		return m, "", err
+	}
+
 	var notes []string
 	if len(added) > 0 {
 		notes = append(notes, "Team steps: "+strings.Join(added, ", ")+", each a ship flow entry.")
 	}
 
+	if e.Project != nil {
+		notes = append(notes, "Baked facts: instructions/project.md, the layer under every repo's own.")
+	}
+
+	if len(e.Overlays) > 0 {
+		notes = append(notes, "Baked overlays: "+strings.Join(slices.Sorted(maps.Keys(e.Overlays)), ", ")+".")
+	}
+
 	return m, out, build(b.report, scratch, out, e, orNil(m.Commands), reference, sets, notes)
 }
 
-// checkBaked checks the facts a manifest declares as project.md would, then
-// refuses facts and overlays, which no build bakes in yet.
-func checkBaked(m edition.Manifest) error {
+// bake reads what the manifest bakes into e. The facts and shared headings
+// become the plugin's own project.md, checked as a repo's would be. The
+// overlays are the ones the build writes after their steps.
+func bake(m edition.Manifest, e *edition.Spec) error {
+	var project bytes.Buffer
+
 	if m.HasFacts() {
 		block, err := m.FactsYAML()
 		if err != nil {
 			return err
 		}
 
-		if err := facts.CheckDeclared(block); err != nil {
+		bakesDefault, err := facts.CheckBaked(block, e.Cut())
+		if err != nil {
 			return fmt.Errorf("%s: facts: %w", m.Path, err)
 		}
+
+		e.BakesDefaultFlow = bakesDefault
+
+		project.WriteString("---\n")
+		project.Write(block)
+		project.WriteString("---\n")
 	}
 
-	if m.HasFacts() || len(m.Overlays) > 0 {
-		return ui.Refuse(
-			ui.ExitUsage,
-			"leave facts and overlays out of the manifest; each repo declares them in its .f10/instructions/",
-			"%s: baking facts and overlays into an edition is not built yet",
-			m.Path,
-		)
+	if m.Project != "" {
+		body, err := os.ReadFile(m.Project)
+		if err != nil {
+			return err
+		}
+
+		if err := facts.CheckBakedProject(body); err != nil {
+			return fmt.Errorf("%s: %w", m.Project, err)
+		}
+
+		project.Write(body)
+	}
+
+	if project.Len() > 0 {
+		e.Project = project.Bytes()
+	}
+
+	for step, file := range m.Overlays {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			return err
+		}
+
+		if e.Overlays == nil {
+			e.Overlays = map[string][]byte{}
+		}
+
+		e.Overlays[step] = data
 	}
 
 	return nil

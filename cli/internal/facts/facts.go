@@ -5,6 +5,7 @@
 package facts
 
 import (
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/probe"
@@ -31,8 +33,11 @@ type Field struct {
 
 // Effective is the merged, attributed view of a project's configuration.
 type Effective struct {
-	Fields       []Field `json:"fields"`
-	Unrecognized []Field `json:"unrecognized,omitempty"`
+	// Baked names the frontmatter keys and the headings the edition bakes
+	// in, which init leaves out of the project.md it writes
+	Baked        map[string]bool `json:"-"`
+	Fields       []Field         `json:"fields"`
+	Unrecognized []Field         `json:"unrecognized,omitempty"`
 
 	// The fixed-vocabulary sub-facts.
 	Layering        string      `json:"layering"`
@@ -190,7 +195,15 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 		unknown  []section
 		fm       layered
 		problems []Problem
+		// what the edition bakes in, kept apart from the merge: a key's
+		// origin moves to every layer that restates it
+		baked         *Declared
+		bakedSections map[string]section
 	)
+
+	if lay.EditionProblem != "" {
+		problems = append(problems, Problem{Error: true, Edition: true, Message: lay.EditionProblem})
+	}
 
 	problems = append(problems, fm.mergeUser(userDir)...)
 
@@ -215,13 +228,48 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 				problems = append(problems, Problem{Error: true, Message: file + " frontmatter: " + bad})
 			}
 
+			switch {
+			case layer.Label == edition.BakedLayer:
+				baked = &d
+			case baked != nil:
+				for _, bad := range contradictions(*baked, d) {
+					problems = append(problems, Problem{
+						Error: true, Message: file + " frontmatter: " + bad + contradictionRemedy,
+					})
+				}
+			}
+
 			fm.merge(d, layer.Label)
 		}
 
 		fields, unrec := parseFile(body, file, layer.Label)
+
+		if layer.Label == edition.BakedLayer {
+			bakedSections = fields
+		} else {
+			for _, name := range slices.Sorted(maps.Keys(fields)) {
+				if b, ok := bakedSections[name]; ok && b.body != fields[name].body {
+					problems = append(problems, Problem{Error: true, Message: fmt.Sprintf(
+						"%s: the %s heading differs from the one the edition bakes (%s)%s",
+						file, name, b.file, contradictionRemedy)})
+				}
+			}
+		}
+
 		maps.Copy(declared, fields)
 
 		unknown = append(unknown, unrec...)
+	}
+
+	// The watcher runs as no edition, so it finds the baked layer only through
+	// the repo's own mark. A repo without it would be read one way by its
+	// sessions and another by the watcher.
+	if lay.Edition != "" && fm.Edition == "" {
+		problems = append(problems, Problem{Error: true, Edition: true, Message: fmt.Sprintf(
+			"this repo does not name its edition, so the daemon's watcher would read it without what the %[1]s edition "+
+				"bakes in; run `%[1]s init`, or add `edition: %[1]s` to project.md's frontmatter",
+			lay.Edition,
+		)})
 	}
 
 	eff := &Effective{
@@ -229,6 +277,7 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 		Visibility: scalarNamed("visibility").def,
 		Storage:    scalarNamed("storage").def,
 		Problems:   problems,
+		Baked:      bakedNames(baked, bakedSections),
 	}
 
 	for _, sec := range unknown {

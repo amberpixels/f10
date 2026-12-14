@@ -74,6 +74,11 @@ func main() {
 
 	edition.SetProcess(e)
 
+	// for the processes no shim starts, which read the baked layer through it
+	if home, err := os.UserHomeDir(); err == nil {
+		edition.RecordRoot(home, e, os.Getenv(edition.RootEnv))
+	}
+
 	if err := newApp().Run(context.Background(), os.Args); err != nil {
 		fmt.Fprintln(os.Stderr, e.CLI()+":", err)
 		os.Exit(1)

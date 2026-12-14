@@ -31,6 +31,8 @@ type Problem struct {
 	Message string `json:"message"`
 	// File is the user's file the problem is in, "" for the project's facts
 	File string `json:"-"`
+	// Edition says the edition's plugin is at fault, not any project.md
+	Edition bool `json:"-"`
 }
 
 // A source is a fact as the frontmatter declares it.
@@ -461,13 +463,14 @@ func (e *Effective) resolveReview(
 // finds main's instructions and one replacing them keeps main's driver out.
 func DriverPaths(lay *layout.Layout) []string {
 	own := storage.InRepo(lay.CheckoutRoot)
-	if len(lay.Layers) == 1 && lay.Layers[0].Label == "out-of-tree" {
+	if outOfTree(lay) {
 		own = lay.StorageRoot
 	}
 
 	paths := []string{own.Driver()}
 
-	for _, layer := range slices.Backward(lay.Layers) {
+	// the edition's layer keeps no driver
+	for _, layer := range slices.Backward(lay.ProjectLayers()) {
 		if p := filepath.Join(filepath.Dir(layer.Dir), "driver"); !slices.Contains(paths, p) {
 			paths = append(paths, p)
 		}
@@ -485,6 +488,9 @@ func driverKept(lay *layout.Layout) bool {
 
 	return false
 }
+
+// OutOfTree says the storage root is ~/.f10/<project>, outside every checkout.
+func OutOfTree(lay *layout.Layout) bool { return outOfTree(lay) }
 
 func outOfTree(lay *layout.Layout) bool {
 	for _, l := range lay.Layers {

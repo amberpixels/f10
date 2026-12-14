@@ -225,6 +225,43 @@ elif [ -d "$user_dir/$proj/instructions" ]; then
   storage="$user_dir/$proj"
 fi
 
+# What a team's edition bakes in: a project.md inside the plugin this script ships in, read under
+# every project layer. Its overlays are not here, because the build wrote them into the steps.
+# The marker says whether the build baked one, as layout.Locate reads it.
+# The edition is the one the repo names in its `edition:` key, the worktree's layer before main's.
+# A repo that names none, or names this plugin's, takes this plugin's. Another edition's plugin is
+# found through the root that edition recorded, as the binary finds it.
+ed_dir=""
+plugin_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd -P)"
+own_edition="$(awk '/^name:/ { print $2; exit }' "$plugin_root/.edition" 2>/dev/null)"
+claimed=""
+for d in "$l2_dir" "$l1_dir"; do
+  [ -n "$d" ] && [ -z "$claimed" ] && claimed="$(frontmatter_key "$d/project.md" edition | sed -e 's/[[:space:]]#.*$//' | tr -d "\"'[:space:]")"
+done
+if [ -n "$claimed" ] && [ "$claimed" != "$own_edition" ]; then
+  # only a name the binary takes as an edition (edition.Parse): the key is a repo's text, and it
+  # becomes part of a path here
+  if [[ "$claimed" =~ ^[a-z][a-z0-9-]{0,31}$ ]]; then
+    plugin_root="$(head -n1 "$HOME/.claude/$claimed/plugin-root" 2>/dev/null)"
+  else
+    plugin_root=""
+  fi
+fi
+if [ -n "$plugin_root" ] && [ -f "$plugin_root/instructions/project.md" ] &&
+  grep -qE '^baked:[[:space:]]*true' "$plugin_root/.edition" 2>/dev/null; then
+  ed_dir="$plugin_root/instructions"
+fi
+
+print_edition_layer() {
+  [ -n "$ed_dir" ] || return 0
+  echo "--- layer: edition ($ed_dir) ---"
+  echo "--- project.md ---"
+  cat "$ed_dir/project.md"
+  echo
+  echo "note: the edition bakes these facts in for every repo; a layer below that sets one of them to another value is an error, not an override"
+  echo
+}
+
 # the .md basenames a layer holds, requested or not. Without it an unrequested overlay is
 # invisible (layer blocks and `absent:` cover only requested names), and so is any
 # project-defined step.
@@ -306,6 +343,7 @@ echo
 
 # --- the instructions, in precedence order: later in this output wins ---
 if [ -z "$l1_dir" ]; then
+  print_edition_layer
   echo "--- instructions ---"
   echo "ABSENT - no .f10/instructions/ found. Infer from the signals below; suggest \`f10 init\`,"
   echo "which writes $here/.f10/instructions/project.md from these same probes."
@@ -317,7 +355,9 @@ else
   else
     echo "layering: single layer - $l1_label/project.md -> $l1_label/<step>.md, later wins"
   fi
+  [ -n "$ed_dir" ] && echo "  under them all: the edition's baked project.md, which no layer overrides"
   echo
+  print_edition_layer
   print_layer "$l1_label" "$l1_dir"
   [ -n "$l2_dir" ] && print_layer "$l2_label" "$l2_dir"
   absent=""

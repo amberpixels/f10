@@ -411,6 +411,95 @@ func TestEditionBuildFromAManifest(t *testing.T) {
 	}
 }
 
+// What a manifest bakes in: the facts and the shared headings become the
+// plugin's own project.md, and an overlay is written after its step in every
+// file that carries it.
+func TestEditionBuildBakes(t *testing.T) {
+	t.Parallel()
+
+	root, manifest := manifestRepo(t,
+		"facts: {visibility: public, tracker: {kind: github, id: AC-###}}\n"+
+			"project: prose/shared.md\noverlays: {plan: prose/plan.md, e2e: prose/e2e-more.md}\n")
+	prose := filepath.Join(filepath.Dir(manifest), "prose")
+
+	for name, body := range map[string]string{
+		"shared.md":   "## Guardrails\n\nNever log a token.\n",
+		"plan.md":     "Name the service each stage touches.\n",
+		"e2e-more.md": "Run it against staging.\n",
+	} {
+		if err := os.WriteFile(filepath.Join(prose, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got := runApp(t, "edition", "build", "--manifest", manifest, "--source", root).must(t)
+	if !strings.Contains(got, "Baked overlays: e2e, plan.") || !strings.Contains(got, "Baked facts") {
+		t.Errorf("the report names nothing baked:\n%s", got)
+	}
+
+	out := filepath.Join(filepath.Dir(manifest), "dist", "acme")
+
+	project, err := os.ReadFile(filepath.Join(out, "instructions", "project.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{"---\nvisibility: public\n", "id: AC-###", "---\n## Guardrails\n\nNever log a token.\n"} {
+		if !strings.Contains(string(project), want) {
+			t.Errorf("the baked project.md has no %q:\n%s", want, project)
+		}
+	}
+
+	if m, err := edition.ReadMarker(out); err != nil || !m.Baked {
+		t.Errorf("marker = %+v, %v; want baked", m, err)
+	}
+
+	// after the step's text and before the pointer to a repo's own overlay
+	for file, step := range map[string]string{
+		filepath.Join("skills", "plan", "SKILL.md"):                   "plan",
+		filepath.Join("skills", "ship", edition.EntriesDir, "e2e.md"): "e2e",
+	} {
+		text, err := os.ReadFile(filepath.Join(out, file))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		label := bytes.Index(text, []byte("=== steps/"+step+".md ==="))
+		overlay := bytes.Index(text, []byte("=== overlay: steps/"+step+".md (acme edition) ==="))
+		pointer := bytes.Index(text, []byte("Overlay: a `--- overlay: "+step+".md ---`"))
+
+		// the edition's overlay is not a repo's to override
+		if !bytes.Contains(text[max(pointer, 0):], []byte("the edition's stands")) {
+			t.Errorf("%s: the pointer after a baked overlay lets the repo's win", file)
+		}
+
+		if label < 0 || overlay < label || pointer < overlay {
+			t.Errorf("%s: step at %d, baked overlay at %d, pointer at %d", file, label, overlay, pointer)
+		}
+
+		if got := edition.CarriedSteps(text); !slices.Contains(got, step) || slices.Contains(got, "overlay") {
+			t.Errorf("%s carries %v", file, got)
+		}
+	}
+}
+
+// A baked default flow takes the built-in one's place, so the edition may cut
+// a skill only the built-in flow names.
+func TestEditionBuildCutsPlanUnderABakedDefaultFlow(t *testing.T) {
+	t.Parallel()
+
+	const skills = "skills: [ship, ci, catchup, finish, start, status]\n"
+
+	root, manifest := manifestRepo(t, skills)
+	if _, err := runApp(t, "edition", "build", "--manifest", manifest, "--source", root).outErr(); err == nil ||
+		!strings.Contains(err.Error(), "the built-in flow") {
+		t.Fatalf("with no baked flow: err = %v", err)
+	}
+
+	root, manifest = manifestRepo(t, skills+"facts: {flows: {default: implement pr finish}}\n")
+	runApp(t, "edition", "build", "--manifest", manifest, "--source", root).must(t)
+}
+
 func TestEditionBuildFromAManifestRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -423,7 +512,51 @@ func TestEditionBuildFromAManifestRefuses(t *testing.T) {
 			func(root, m string) []string { return []string{"--manifest", m, "--source", root, "--name", "x"} },
 		},
 		{
-			"facts", "facts: {visibility: public}\n", "not built yet",
+			"a fact outside its vocabulary", "facts: {visibility: secret}\n", "visibility",
+			func(root, m string) []string { return []string{"--manifest", m, "--source", root} },
+		},
+		{
+			"a fact no edition bakes", "facts: {edition: acme}\n", "each repo's own mark",
+			func(root, m string) []string { return []string{"--manifest", m, "--source", root} },
+		},
+		{
+			"a baked flow over a cut skill",
+			"skills: [plan, ship, ci, catchup, finish]\nfacts: {flows: {default: plan implement review pr}}\n",
+			"review is a skill the edition cuts",
+			func(root, m string) []string { return []string{"--manifest", m, "--source", root} },
+		},
+		{
+			"shared headings with frontmatter", "project: prose/e2e.md\n", "opens with frontmatter",
+			func(root, m string) []string {
+				_ = os.WriteFile(
+					filepath.Join(filepath.Dir(m), "prose", "e2e.md"),
+					[]byte("---\nvisibility: public\n---\n"),
+					0o644,
+				)
+
+				return []string{"--manifest", m, "--source", root}
+			},
+		},
+		{
+			"a shared heading project.md does not know", "project: prose/shared.md\n", "is not a project.md heading",
+			func(root, m string) []string {
+				_ = os.WriteFile(
+					filepath.Join(filepath.Dir(m), "prose", "shared.md"),
+					[]byte("## Gaurdrails\n\nNever log a token.\n"),
+					0o644,
+				)
+
+				return []string{"--manifest", m, "--source", root}
+			},
+		},
+		{
+			"an overlay for a step the edition lacks", "overlays: {nosuch: prose/e2e.md}\n", "no step named nosuch",
+			func(root, m string) []string { return []string{"--manifest", m, "--source", root} },
+		},
+		{
+			"an overlay no kept skill carries",
+			"skills: [plan, ship, ci, catchup, finish]\noverlays: {brainstorm: prose/e2e.md}\n",
+			"carries brainstorm",
 			func(root, m string) []string { return []string{"--manifest", m, "--source", root} },
 		},
 		{

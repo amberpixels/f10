@@ -695,7 +695,8 @@ func (env nextEnv) overlays(steps []string) (string, []string) {
 
 func layerDirs(t *target.Target) []string {
 	var dirs []string
-	for _, l := range t.Layout.Layers {
+	// an edition's overlays are inlined in the step, so its layer holds none
+	for _, l := range t.Layout.ProjectLayers() {
 		dirs = append(dirs, l.Dir)
 	}
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -23,8 +24,11 @@ var (
 	// markerFile marks a directory as a build, so a rebuild may replace it
 	// whole. Any other non-empty directory is refused. It records the
 	// edition's cuts, which the runtime reads (Load).
-	markerFile  = ".edition"
-	readTopDirs = []string{"skills", "subagents", "steps", "conventions", "modes", "bin", "hooks", ".claude-plugin"}
+	markerFile = ".edition"
+	// instructionsDir holds the project.md an edition bakes in. It is an
+	// output only: the source has no such directory.
+	instructionsDir = "instructions"
+	readTopDirs     = []string{"skills", "subagents", "steps", "conventions", "modes", "bin", "hooks", ".claude-plugin"}
 )
 
 // versionRe is a "version" string in plugin.json. The first one is the
@@ -109,6 +113,18 @@ func Build(src, out string, e Spec) (Summary, error) {
 		return Summary{}, err
 	}
 
+	if err := checkOverlays(src, tmp, e); err != nil {
+		return Summary{}, err
+	}
+
+	if e.Project != nil {
+		if err := writeFile(filepath.Join(tmp, instructionsDir, "project.md"), e.Project, 0o644); err != nil {
+			return Summary{}, err
+		}
+
+		sum.Copied++
+	}
+
 	if err := Check(src, tmp); err != nil {
 		return Summary{}, err
 	}
@@ -127,6 +143,7 @@ func Build(src, out string, e Spec) (Summary, error) {
 		Skills:      e.Skills,
 		CutSkills:   sum.Cut,
 		CutCommands: e.CutCommands,
+		Baked:       e.Project != nil,
 	}.encode()
 	if err != nil {
 		return Summary{}, err
@@ -141,6 +158,56 @@ func Build(src, out string, e Spec) (Summary, error) {
 	}
 
 	return sum, nil
+}
+
+// checkOverlays refuses an overlay for a step the source lacks, and one no
+// built file carries, since nothing would ever show it.
+func checkOverlays(src, built string, e Spec) error {
+	if len(e.Overlays) == 0 {
+		return nil
+	}
+
+	carried := map[string]bool{}
+
+	err := filepath.WalkDir(built, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(path) != ".md" {
+			return err
+		}
+
+		data, err := os.ReadFile(path) //nolint:gosec // a file this build just wrote
+		if err != nil {
+			return err
+		}
+
+		for _, step := range CarriedSteps(data) {
+			carried[step] = true
+		}
+
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+
+	var bad []string
+
+	for _, step := range slices.Sorted(maps.Keys(e.Overlays)) {
+		switch {
+		case !isFile(filepath.Join(src, "steps", step+".md")):
+			bad = append(bad, fmt.Sprintf("overlays.%s: the edition has no step named %s", step, step))
+		case !carried[step]:
+			bad = append(
+				bad,
+				fmt.Sprintf("overlays.%s: no skill, brief or ship entry the edition keeps carries %s", step, step),
+			)
+		}
+	}
+
+	if len(bad) > 0 {
+		return errors.New(strings.Join(bad, "\n"))
+	}
+
+	return nil
 }
 
 // launcher is bin/<name> of a custom edition: its skills type the edition's

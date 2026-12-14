@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/probe"
@@ -309,6 +310,14 @@ func TestChecks(t *testing.T) {
 			f.e.Facts.Problems = []facts.Problem{{Error: true, Message: "project.md frontmatter: unknown key"}}
 		}, StatusProblem, "project.md"},
 		{CheckProject, "outside a project", func(f *fixture) { f.e.Layout.Layers = nil }, StatusNotNeeded, ""},
+		// the plugin's baked file is nobody's to edit, so it is no project.md
+		{CheckProject, "only what the edition bakes in", func(f *fixture) {
+			f.e.Layout.Layers = []layout.Layer{{Label: edition.BakedLayer, Dir: f.root}}
+		}, StatusNotNeeded, ""},
+		{CheckProject, "the edition's plugin is gone", func(f *fixture) {
+			f.e.Layout.EditionProblem = "the acme edition's plugin at /gone is gone"
+			f.e.Facts.Problems = []facts.Problem{{Error: true, Edition: true, Message: f.e.Layout.EditionProblem}}
+		}, StatusProblem, "session of the installed plugin"},
 	}
 
 	for _, c := range cases {

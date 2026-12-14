@@ -71,7 +71,24 @@ func (in *includer) include(at, name string) ([]byte, error) {
 	ensureNewline(&b)
 
 	if step, ok := strings.CutPrefix(name, "steps/"); ok {
-		b.WriteString(OverlayPointer(strings.TrimSuffix(step, ".md")))
+		step = strings.TrimSuffix(step, ".md")
+
+		raw, baked := in.e.Overlays[step]
+		if !baked {
+			b.WriteString(OverlayPointer(step))
+
+			return b.Bytes(), nil
+		}
+
+		overlay, err := applyFences("overlays."+step, raw, in.e, nil)
+		if err != nil {
+			return nil, err
+		}
+
+		b.WriteString(BakedOverlayLabel(step, in.e.Name))
+		b.Write(overlay)
+		ensureNewline(&b)
+		b.WriteString(BakedOverlayPointer(step, in.e.Name))
 	}
 
 	return b.Bytes(), nil
@@ -81,6 +98,22 @@ func (in *includer) include(at, name string) ([]byte, error) {
 // `steps/debug.md` pointing at a section the reader can find. The facts
 // preamble reads the steps a skill carries from these lines.
 func LabelLine(name string) string { return "\n=== " + name + " ===\n\n" }
+
+// BakedOverlayLabel opens an overlay the edition bakes in after its step. It
+// holds spaces on purpose: neither labelRe nor Check's sectionRe matches it,
+// so the overlay stays part of the step's section.
+func BakedOverlayLabel(step, name string) string {
+	return "\n=== overlay: steps/" + step + ".md (" + name + " edition) ===\n\n"
+}
+
+// BakedOverlayPointer closes a step that carries a baked overlay. A repo's
+// own overlay may add to both, and the edition's stands where they differ,
+// because what an edition shares is not a repo's to override.
+func BakedOverlayPointer(step, name string) string {
+	return "\nOverlay: a `--- overlay: " + step + ".md ---` section, printed apart from this text, adds to this step " +
+		"and to the " + name + " edition's overlay above. Where it differs from the step, it wins. " +
+		"Where it differs from the edition's overlay, the edition's stands: say so in the report, and never pick the repo's.\n"
+}
 
 // OverlayPointer closes an included step. The overlays print apart from it,
 // in the facts block or beside a unit `flow next` prints, so each step names

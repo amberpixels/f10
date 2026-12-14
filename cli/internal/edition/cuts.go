@@ -34,12 +34,16 @@ type Marker struct {
 	Skills      []string `yaml:"skills,omitempty"`
 	CutSkills   []string `yaml:"cut_skills,omitempty"`
 	CutCommands []string `yaml:"cut_commands,omitempty"`
+	// Baked says the build wrote an instructions layer, so a runtime can tell
+	// an edition that bakes nothing from one whose plugin directory is gone
+	Baked bool `yaml:"baked,omitempty"`
 }
 
 // ReadMarker reads root's marker file. A marker written before cuts holds
 // the name alone, which reads as nothing cut.
 func ReadMarker(root string) (Marker, error) {
-	data, err := os.ReadFile(filepath.Join(root, markerFile))
+	// the plugin root the shim exported, or the one an earlier run recorded
+	data, err := os.ReadFile(filepath.Join(root, markerFile)) //nolint:gosec // see above
 	if err != nil {
 		return Marker{}, err
 	}
