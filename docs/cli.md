@@ -227,7 +227,8 @@ No skill includes that output any more: a run reads `f10 <command> --help` when 
 `f10 preamble <skill>` is what a step-running skill's `` !`...` `` facts line runs, before the model sees the skill.
 It runs the forward check for plan, ship and ci.
 It prints the task for plan and ship, and the project load.
-The project load is `f10-load-project.sh` run with the steps the built skill carries, so it prints their overlays.
+The project load is `f10 project load` with the steps the built skill carries, so it prints their overlays.
+The preamble calls it in process, so a skill start runs no second command for it.
 The preamble reads those steps from the skill's `=== steps/<name>.md ===` lines.
 For ship, the load also names each flow entry with no step of its own, whose overlay is the whole step.
 After the project load it prints the skill's procedure, so the mechanics load with the skill and cost no turn.
@@ -251,9 +252,13 @@ A failure prints the failure block `conventions/core.md` gives, and the skill st
 Claude Code 2.1.340 also runs the line for a skill the model invokes through the Skill tool.
 A host might show the command instead of its output, so the skill's Run block tells the model to run it then.
 
-`bin/f10-load-project.sh` prints the project load: the repo's facts and the overlays of the steps it is given, never the steps' own text.
+`f10 project load <step>...` prints the project load: the repo's facts and the overlays of the steps it is given, never the steps' own text.
+A subagent brief runs it as its first call, because no skill's facts line ran for the subagent.
+With no step it prints the facts alone.
+`--overlays` prints only the steps' overlays, which the standup step uses to read another checkout's.
+It never fails, because absence is a result, and a flag it does not know is noted and dropped.
+Golden files in `cli/internal/projectload/testdata/load` hold its text, one per layering case.
 The binary may interpret `project.md` prose, and it shows what it cannot place as `unrecognized`.
-The parity suite in `cli/internal/layout` runs every fixture through both the script and the binary.
 
 ## Doctor
 
@@ -297,7 +302,7 @@ The pace is `--pace`, else the branch's record, else the project's or the user's
 `f10 agents <step>...` prints each step's resolved profile: `review: claude:opus:high  (model: default (declared (user, ~/.f10/agents.md)), effort: review (declared (main, frontmatter)))  Agent tool: model opus, effort high  - the blind reviewer, a subagent`.
 A step scoped by task kind (`plan.bug`) prints a line per kind unless `--kind` picks one.
 `--agent <profile>` lays a run's profile over `default` as `f10 start --agent` does, and `--json` emits the same lines.
-`f10-load-project.sh <step>...` prints this for the steps it loads, which is where a spawning step reads the Agent tool form.
+`f10 project load <step>...` prints this for the steps it loads, which is where a spawning step reads the Agent tool form.
 A key or a profile the vocabulary refuses is a problem naming the file, as a `project.md` fact is.
 It stops every command that acts on facts, except `f10 config`, `f10 init` and `f10 doctor`, which report it.
 

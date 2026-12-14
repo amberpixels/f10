@@ -55,7 +55,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    A project's `repos` are the repositories its activity was read from.
 
 2. **Load the overlays**, in one call.
-   For each entry in `projects`, run `(cd <its first repos[].checkout> && f10-load-project.sh --overlays standup)`.
+   For each entry in `projects`, run `(cd <its first repos[].checkout> && f10 project load --overlays standup)`.
    It prints that checkout's `standup.md` overlays, layered, and nothing else.
    A project whose checkout is this session's reuses the load the skill already ran.
    When no project in the report is this session's checkout, ignore the overlay that load printed.

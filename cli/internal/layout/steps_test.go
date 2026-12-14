@@ -20,7 +20,7 @@ var (
 	stepRefRe = regexp.MustCompile("`steps/([a-z][a-z-]*)\\.md`")
 	// a load call naming steps. --overlays never matches, because it reads only
 	// another checkout's overlays (standup, per project).
-	loadCallRe = regexp.MustCompile("f10-load-project\\.sh((?: [a-z][a-z-]*)+)[`;)]")
+	loadCallRe = regexp.MustCompile("f10 project load((?: [a-z][a-z-]*)+)[`;)]")
 )
 
 type mdLine struct {
@@ -66,7 +66,7 @@ func proseLines(t *testing.T, root string) map[string][]mdLine {
 }
 
 func TestStepReferences(t *testing.T) {
-	root := filepath.Join(filepath.Dir(scriptPath(t)), "..")
+	root := filepath.Join(binDir(t), "..")
 
 	stepFiles, err := filepath.Glob(filepath.Join(root, "steps", "*.md"))
 	if err != nil {
@@ -93,7 +93,7 @@ func TestStepReferences(t *testing.T) {
 // facts line ran: a subagent brief's first call and start's propose path.
 // Standup's --overlays call reads another checkout, and loadCallRe skips it.
 func TestNoRunTimeStepLoads(t *testing.T) {
-	root := filepath.Join(filepath.Dir(scriptPath(t)), "..")
+	root := filepath.Join(binDir(t), "..")
 
 	allowed := map[string]bool{
 		"subagents/review-local.md": true,
@@ -146,7 +146,7 @@ func TestStepReferenceExtractors(t *testing.T) {
 // The binary resolves verify and the load prints it, so the fallback ladder
 // stays out of the prose a run reads, where copies drift apart.
 func TestNoVerifyLadderInProse(t *testing.T) {
-	root := filepath.Join(filepath.Dir(scriptPath(t)), "..")
+	root := filepath.Join(binDir(t), "..")
 
 	for _, dir := range []string{"steps", "skills", "conventions", "modes"} {
 		err := filepath.WalkDir(filepath.Join(root, dir), func(path string, d os.DirEntry, err error) error {

@@ -13,6 +13,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/probe"
+	"github.com/amberpixels/f10/cli/internal/projectload"
 )
 
 func sampleView() *configcmd.View {
@@ -163,7 +164,7 @@ func TestVerifyLine(t *testing.T) {
 			pb := &probe.Probes{Verify: tc.signals}
 			eff := facts.Build(lay, pb, "")
 
-			if got := configcmd.VerifyLine(facts.VerifyFieldIn(eff.Fields)); got != tc.want {
+			if got := projectload.VerifyLine(facts.VerifyFieldIn(eff.Fields)); got != tc.want {
 				t.Errorf("verifyLine = %q, want %q", got, tc.want)
 			}
 		})

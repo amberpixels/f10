@@ -1,0 +1,19 @@
+=== f10 project @ <TMP>/acme ===
+checkout root: <TMP>/acme
+steps requested: none - facts only, no overlays
+instructions source: none
+storage root: <TMP>/acme/.f10  (plans -> <TMP>/acme/.f10/plans/)
+in progress: rebase onto other (<sha>), 1 unmerged file
+
+--- instructions ---
+ABSENT - no .f10/instructions/ found. Infer from the signals below; suggest `f10 init`,
+which writes <TMP>/acme/.f10/instructions/project.md from these same probes.
+
+--- verify (run these, keeping project.md's "never run X" rules; a judgment or absent line is yours to settle) ---
+verify: absent  nothing declared or detected: find the commands the repo uses, and suggest declaring them under Verify in project.md
+
+--- inferred signals (deterministic; use only where project.md is silent) ---
+remote: none (no origin)
+task id prefix: ACM  (derived from the project name "acme"; applies where project.md declares no id format; `f10 init` freezes it)
+
+=== end f10 project (nothing was fetched, written, or created) ===

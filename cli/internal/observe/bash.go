@@ -27,8 +27,8 @@ var (
 	readTitle = regexp.MustCompile(`^# ([A-Za-z][A-Za-z0-9_]*-\d+|#\d+):`)
 )
 
-// projectLoaded is the first line f10-load-project.sh prints, so a load that
-// failed before it printed anything is no step started.
+// projectLoaded opens the project load's output, which the overlays-only
+// form does not print, so that form starts no step.
 const projectLoaded = "=== f10 project @"
 
 // FromBash reads one Bash tool call. A creation, commit or push counts only
@@ -54,10 +54,6 @@ func FromBash(command, stdout, stderr string) []Observation {
 			obs = append(obs, hostCreate(name, words[1:], &issues, &prs)...)
 		case "git":
 			obs = append(obs, gitAction(words[1:], &commits, out)...)
-		case "f10-load-project.sh":
-			if strings.Contains(stdout, projectLoaded) {
-				obs = append(obs, &StepStarted{Steps: positional(words[1:])})
-			}
 		case edition.CLI():
 			obs = append(obs, f10Action(skipFlags(words[1:], "-C", "--project"), stdout, &prs, &commits)...)
 		}
@@ -72,6 +68,12 @@ func FromBash(command, stdout, stderr string) []Observation {
 // `commit` passes git's commit line through.
 func f10Action(args []string, stdout string, prs *[]string, commits *[][]string) []Observation {
 	switch {
+	case len(args) > 1 && args[0] == "project" && args[1] == "load":
+		if strings.Contains(stdout, projectLoaded) {
+			return []Observation{&StepStarted{Steps: positional(args[2:])}}
+		}
+
+		return nil
 	case len(args) > 0 && args[0] == "finish":
 		return []Observation{&Finished{Args: args[1:]}}
 	case len(args) > 0 && args[0] == "commit":

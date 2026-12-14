@@ -331,7 +331,7 @@ func (p *progress) applyTool(b eventBlock) {
 
 var (
 	stateSet = regexp.MustCompile(`f10-state\.sh set (\w+) \w+(?: '?([\w:+\[\]-]+))?`)
-	loadStep = regexp.MustCompile(`f10-load-project\.sh ((?:[a-z-]+ ?)+)`)
+	loadStep = regexp.MustCompile(`f10 project load ((?:[a-z-]+ ?)+)`)
 )
 
 // stepOf is the step a Bash command names. That is a badge call's leaf, else

@@ -10,22 +10,16 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
-// bakedPlugin is a built plugin of the acme edition that bakes a project.md,
-// with the loader script in its bin/.
+// bakedPlugin is a built plugin of the acme edition that bakes a project.md.
 func bakedPlugin(t *testing.T) string {
 	t.Helper()
 
 	root := t.TempDir()
 	mkdir(t, filepath.Join(root, "instructions"))
-	mkdir(t, filepath.Join(root, "bin"))
-
-	script, err := os.ReadFile(scriptPath(t))
-	must(t, err)
 
 	for path, body := range map[string]string{
 		".edition":                "name: acme\nbaked: true\n",
 		"instructions/project.md": "---\nmerge_method: squash\n---\n## Guardrails\n\nNever log a token.\n",
-		"bin/f10-load-project.sh": string(script),
 	} {
 		must(t, os.WriteFile(filepath.Join(root, path), []byte(body), 0o755))
 	}
@@ -121,44 +115,6 @@ func TestEditionLayer(t *testing.T) {
 	})
 }
 
-// The loader prints what the edition bakes in before the project's layers,
-// found from the script's own place in the plugin.
-func TestLoaderPrintsTheEditionLayer(t *testing.T) {
-	t.Parallel()
-
-	plugin := bakedPlugin(t)
-	repo := mkRepo(t)
-	writeInstr(t, repo, map[string]string{"project.md": "- **Verify** - go test ./...\n"})
-
-	out := loadOut(t, filepath.Join(plugin, "bin", "f10-load-project.sh"), repo, t.TempDir(), "plan")
-
-	edLayer := strings.Index(out, "--- layer: edition (")
-	mainLayer := strings.Index(out, "--- layer: main (")
-
-	if edLayer < 0 || mainLayer < edLayer || !strings.Contains(out, "Never log a token.") {
-		t.Errorf("edition layer at %d, main at %d:\n%s", edLayer, mainLayer, out)
-	}
-
-	// the source's own script sits in no built plugin
-	if out := loadOut(t, scriptPath(t), repo, t.TempDir(), "plan"); strings.Contains(out, "layer: edition") {
-		t.Errorf("a script outside a baked plugin printed an edition layer:\n%s", out)
-	}
-
-	// and with no project.md at all
-	bare := mkRepo(t)
-	if out := loadOut(
-		t,
-		filepath.Join(plugin, "bin", "f10-load-project.sh"),
-		bare,
-		t.TempDir(),
-	); !strings.Contains(
-		out,
-		"--- layer: edition (",
-	) {
-		t.Errorf("no edition layer in a repo with no instructions:\n%s", out)
-	}
-}
-
 // The repo's own `edition:` key picks the layer, whoever reads the repo: the
 // watcher pass and raw f10 run as the default edition.
 func TestEditionLayerFollowsTheReposClaim(t *testing.T) {
@@ -183,51 +139,5 @@ func TestEditionLayerFollowsTheReposClaim(t *testing.T) {
 	lay := Locate(edition.With(context.Background(), edition.Of("acme")), other)
 	if got := labels(lay); got != "main" || lay.EditionProblem != "" {
 		t.Errorf("acme in another edition's repo reads %q, problem %q", got, lay.EditionProblem)
-	}
-}
-
-// The script follows the repo's claim too: raw f10's own copy prints the
-// layer of the edition the repo names, found through that edition's record.
-func TestLoaderFollowsTheReposClaim(t *testing.T) {
-	t.Parallel()
-
-	home, plugin := t.TempDir(), bakedPlugin(t)
-	edition.RecordRoot(home, edition.Of("acme"), plugin)
-
-	repo := mkRepo(t)
-	writeInstr(t, repo, map[string]string{"project.md": "---\nedition: acme\n---\n"})
-
-	if out := loadOut(t, scriptPath(t), repo, home, "plan"); !strings.Contains(out, "--- layer: edition ("+plugin) {
-		t.Errorf("raw f10's loader prints no edition layer in acme's repo:\n%s", out)
-	}
-
-	// the key as YAML allows it, which the binary reads as acme too
-	for _, key := range []string{`edition: "acme"`, "edition: acme # the team's"} {
-		quoted := mkRepo(t)
-		writeInstr(t, quoted, map[string]string{"project.md": "---\n" + key + "\n---\n"})
-
-		out := loadOut(t, filepath.Join(plugin, "bin", "f10-load-project.sh"), quoted, t.TempDir(), "plan")
-		if !strings.Contains(out, "--- layer: edition (") {
-			t.Errorf("%s: acme's own loader prints no edition layer:\n%s", key, out)
-		}
-	}
-
-	// a key that is no edition name never becomes a path
-	must(t, os.MkdirAll(filepath.Join(home, "elsewhere"), 0o755))
-	must(t, os.WriteFile(filepath.Join(home, "elsewhere", "plugin-root"), []byte(plugin+"\n"), 0o600))
-
-	escaping := mkRepo(t)
-	writeInstr(t, escaping, map[string]string{"project.md": "---\nedition: ../elsewhere\n---\n"})
-
-	if out := loadOut(t, scriptPath(t), escaping, home, "plan"); strings.Contains(out, "layer: edition") {
-		t.Errorf("a key that is no edition name found a plugin:\n%s", out)
-	}
-
-	other := mkRepo(t)
-	writeInstr(t, other, map[string]string{"project.md": "---\nedition: other\n---\n"})
-
-	out := loadOut(t, filepath.Join(plugin, "bin", "f10-load-project.sh"), other, home, "plan")
-	if strings.Contains(out, "layer: edition") {
-		t.Errorf("acme's loader lays its facts over another edition's repo:\n%s", out)
 	}
 }

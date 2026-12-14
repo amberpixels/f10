@@ -1,0 +1,12 @@
+=== f10 overlays @ <TMP>/acme-wt (layered - main (<TMP>/acme) + worktree (<TMP>/acme-wt)) ===
+--- overlay: standup.md (<TMP>/acme/.f10/instructions) ---
+Main's standup overlay.
+
+--- overlay: plan.md (<TMP>/acme/.f10/instructions) ---
+Main's plan overlay.
+
+--- overlay: standup.md (<TMP>/acme-wt/.f10/instructions) ---
+The worktree's standup overlay.
+
+absent: review.md
+=== end f10 overlays ===

@@ -65,7 +65,7 @@ func newFixture(t *testing.T) *fixture {
 	f.write(filepath.Join(f.root, ".claude-plugin", "plugin.json"), `{"name":"f10","version":"0.34.0"}`)
 	f.write(filepath.Join(f.root, "hooks", "hooks.json"), `{"hooks":{"SessionStart":[]}}`)
 
-	for _, s := range []string{"f10", "f10-state.sh", "f10-load-project.sh"} {
+	for _, s := range []string{"f10", "f10-state.sh", "f10-inject.sh"} {
 		path := filepath.Join(f.root, "bin", s)
 		f.write(path, "#!/bin/sh\n")
 		must(t, os.Chmod(path, 0o755))
@@ -202,17 +202,17 @@ func TestChecks(t *testing.T) {
 
 		{CheckScripts, "in session, on PATH", nil, StatusOK, ""},
 		{CheckScripts, "in session, shadowed", func(f *fixture) {
-			f.path["f10-load-project.sh"] = "/elsewhere/f10-load-project.sh"
+			f.path["f10-inject.sh"] = "/elsewhere/f10-inject.sh"
 		}, StatusProblem, "restart"},
 		{CheckScripts, "in session, the shim shadowed", func(f *fixture) {
 			f.path["f10"] = "/home/me/go/bin/f10"
 		}, StatusProblem, "remove /home/me/go/bin/f10"},
 		{CheckScripts, "outside a session", func(f *fixture) {
 			delete(f.env, "CLAUDECODE")
-			delete(f.path, "f10-load-project.sh")
+			delete(f.path, "f10-inject.sh")
 		}, StatusOK, ""},
 		{CheckScripts, "not executable", func(f *fixture) {
-			must(f.t, os.Chmod(filepath.Join(f.root, "bin", "f10-load-project.sh"), 0o644))
+			must(f.t, os.Chmod(filepath.Join(f.root, "bin", "f10-inject.sh"), 0o644))
 		}, StatusProblem, "claude plugin update"},
 
 		{CheckHooks, "registered", nil, StatusOK, ""},

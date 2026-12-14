@@ -29,8 +29,22 @@ var nameLiteral = regexp.MustCompile(`/f10:|\bf10 [a-z]`)
 var keptLiterals = map[string][]string{
 	// read by the driven mode's prose as the signal that the daemon finishes
 	"internal/drive/driveopen.go": {"f10 finishes it after ship and removes this worktree"},
-	// the marker f10-load-project.sh prints, which the hook matches
+	// the marker the project load prints, which the hook matches
 	"internal/observe/bash.go": {"=== f10 project @"},
+	// the project load's text is the same under every edition: its markers
+	// are matched, and each plugin's bin/ holds f10 beside the edition's name
+	"internal/projectload/projectload.go": {
+		"=== f10 project @ %s ===",
+		"=== end f10 project (nothing was fetched, written, or created) ===",
+		"=== f10 overlays @ %s (%s) ===",
+		"=== end f10 overlays ===",
+		"ABSENT - no .f10/instructions/ found. Infer from the signals below; suggest `f10 init`,",
+		"--- agent profiles (f10 agents; a step with a kind-scoped key prints a line per kind) ---",
+		"note: f10 agents failed (above); every step runs on the kind's default",
+		"applies where project.md declares no id format; `f10 init` freezes it)",
+	},
+	// read from an installed release's skill, which names f10 whatever runs the diff
+	"internal/skilldiff/skilldiff.go": {`(?:f10-load-project\.sh|f10 project load)((?: +[a-z][a-z-]*)+)`},
 	// sentinel errors, compared with errors.Is
 	"internal/drive/batch.go":    {"no stopped batch in this project: f10 status --batches lists every batch"},
 	"internal/daemon/proto.go":   {"no f10 daemon is running"},
@@ -42,8 +56,8 @@ var keptLiterals = map[string][]string{
 		"no f10 daemon runs batches in this process: f10 start runs them",
 	},
 	// package-level tables of what a tracker capability serves
-	"internal/command/config/agentprofile.go": {"the task's agent (f10 start)"},
-	"internal/command/config/configverify.go": {
+	"internal/projectload/agentline.go": {"the task's agent (f10 start)"},
+	"internal/projectload/verify.go": {
 		"; run `f10 config verify` again right before verify runs, since the diff grows",
 	},
 	"internal/facts/declared.go": {

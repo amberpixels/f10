@@ -14,6 +14,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/flow"
+	"github.com/amberpixels/f10/cli/internal/projectload"
 	"github.com/amberpixels/f10/cli/internal/projects"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -25,7 +26,7 @@ import (
 type View struct {
 	CheckoutRoot    string               `json:"checkoutRoot"`
 	StorageRoot     string               `json:"storageRoot"`
-	Instructions    string               `json:"instructions"` // source description, f10-load-project.sh wording
+	Instructions    string               `json:"instructions"` // source description, as the project load words it
 	NestedIgnored   string               `json:"nestedIgnored,omitempty"`
 	Remote          string               `json:"remote,omitempty"`
 	PlansDir        string               `json:"plansDir"`
@@ -165,15 +166,7 @@ func runConfig(ctx context.Context, cmd *cli.Command) error {
 			)
 		}
 
-		field := facts.VerifyFieldIn(eff.Fields)
-
-		line := VerifyLine(field)
-		if eff.Verify != nil {
-			base, changed, err := VerifyDiff(ctx, lay)
-			line = ScopedVerifyLine(eff, field, base, changed, err)
-		}
-
-		_, err := io.WriteString(cmd.Writer, line)
+		_, err := io.WriteString(cmd.Writer, projectload.ResolvedVerifyLine(ctx, lay, eff))
 
 		return err
 	}

@@ -29,15 +29,15 @@ func TestIsPlumbing(t *testing.T) {
 		call eventBlock
 		want bool
 	}{
-		{"project load", bash("f10-load-project.sh fetch investigate plan"), true},
+		{"project load", bash("f10 project load fetch investigate plan"), true},
 		{"conventions load", bash("f10-load-conventions.sh"), true},
-		{"load by full path", bash(plugin + "/bin/f10-load-project.sh implement"), true},
+		{"load by full path", bash(plugin + "/bin/f10 project load implement"), true},
 		{"help", bash("f10 help --agent"), true},
 		{"forward", bash(`f10 forward EV-1 "/f10:plan EV-1 --driven"`), true},
 		{"forward then echo", bash(`f10 forward EV-1 "/f10:plan EV-1"; echo "exit=$?"`), false},
 		{"badge", bash("f10-state.sh set plan running"), true},
 		{"badge chained", bash("f10-state.sh pipeline judge implement pr; f10-state.sh set ship running judge"), true},
-		{"badge and load", bash("f10-state.sh set ship running implement && f10-load-project.sh implement"), true},
+		{"badge and load", bash("f10-state.sh set ship running implement && f10 project load implement"), true},
 		{"lore with a semicolon in its message", bash(`f10 lore add intent --change EV-1 -m "a; b && c"`), true},
 		{"trailers captured", bash(`trailers="$(f10 trace trailers --step implement)"`), true},
 		{"trace state", bash("f10 trace state --step judge"), true},
@@ -113,7 +113,7 @@ func TestPlumbingOfMixedMessage(t *testing.T) {
 		use("m1", "b", "go test ./..."),
 		result("a"),
 		result("b"),
-		use("m2", "c", "f10-load-project.sh plan"),
+		use("m2", "c", "f10 project load plan"),
 		result("c"),
 	}
 

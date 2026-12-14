@@ -48,19 +48,24 @@ func (f *fake) run(_ context.Context, _, name string, args ...string) (string, i
 		}
 
 		return "f10 workbook · skill " + args[1] + "\n1. Run the procedure.\n", 0, nil
-	case strings.HasPrefix(call, "f10-load-project.sh"):
-		if f.big && len(args) > 0 {
-			return strings.Repeat("overlay line\n", 3000), 0, nil
-		}
-
-		if f.near && len(args) > 0 {
-			return strings.Repeat("overlay line\n", 2150), 0, nil
-		}
-
-		return "=== f10 project === steps: " + strings.Join(args, " ") + "\n", 0, nil
 	}
 
 	return "", 0, nil
+}
+
+// load stands in for the project load, which the preamble takes as a function.
+func (f *fake) load(_ context.Context, steps []string) string {
+	f.calls = append(f.calls, strings.TrimSpace("project load "+strings.Join(steps, " ")))
+
+	if f.big && len(steps) > 0 {
+		return strings.Repeat("overlay line\n", 3000)
+	}
+
+	if f.near && len(steps) > 0 {
+		return strings.Repeat("overlay line\n", 2150)
+	}
+
+	return "=== f10 project === steps: " + strings.Join(steps, " ") + "\n"
 }
 
 // builtSteps is what each fixture skill carries, written as the build labels it.
@@ -97,7 +102,7 @@ func newEnv(t *testing.T, f *fake, skill, args string) Env {
 
 	return Env{
 		Root: root, Self: "/x/f10", Cwd: t.TempDir(), StateDir: t.TempDir(), Session: "s1",
-		Skill: skill, Args: args, Now: time.Unix(1_800_000_000, 0), Run: f.run,
+		Skill: skill, Args: args, Now: time.Unix(1_800_000_000, 0), Run: f.run, Load: f.load,
 	}
 }
 
@@ -136,7 +141,7 @@ func TestForwardedTaskStops(t *testing.T) {
 		t.Fatalf("no forward report:\n%s", out)
 	}
 
-	if slices.ContainsFunc(f.calls, func(c string) bool { return strings.HasPrefix(c, "f10-load") }) {
+	if slices.ContainsFunc(f.calls, func(c string) bool { return strings.HasPrefix(c, "project load") }) {
 		t.Fatalf("loaded after a forward: %v", f.calls)
 	}
 }

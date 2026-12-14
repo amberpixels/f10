@@ -1,4 +1,4 @@
-package config_test
+package projectload_test
 
 import (
 	"errors"
@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	configcmd "github.com/amberpixels/f10/cli/internal/command/config"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/probe"
+	"github.com/amberpixels/f10/cli/internal/projectload"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -115,12 +115,12 @@ func TestScopedVerify(t *testing.T) {
 				writeTestFile(t, filepath.Join(lay.CheckoutRoot, f), "y\n")
 			}
 
-			base, changed, err := configcmd.VerifyDiff(t.Context(), lay)
+			base, changed, err := projectload.VerifyDiff(t.Context(), lay)
 			if err != nil {
 				t.Fatal(err)
 			}
 
-			got := configcmd.ScopedVerifyLine(eff, facts.VerifyFieldIn(eff.Fields), base, changed, nil)
+			got := projectload.ScopedVerifyLine(eff, facts.VerifyFieldIn(eff.Fields), base, changed, nil)
 
 			for _, w := range tc.want {
 				if !strings.Contains(got, w) {
@@ -149,7 +149,7 @@ func TestScopedVerifyReadsBothSidesOfARename(t *testing.T) {
 	testkit.Git(t, root, "update-ref", "refs/remotes/origin/main", "HEAD")
 	testkit.Git(t, root, "mv", "cli/a.go", "a.go")
 
-	_, changed, err := configcmd.VerifyDiff(t.Context(), lay)
+	_, changed, err := projectload.VerifyDiff(t.Context(), lay)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func TestScopedVerifyReadsCommits(t *testing.T) {
 	testkit.Git(t, lay.CheckoutRoot, "add", ".")
 	testkit.Git(t, lay.CheckoutRoot, "commit", "-q", "-m", "tool")
 
-	_, changed, err := configcmd.VerifyDiff(t.Context(), lay)
+	_, changed, err := projectload.VerifyDiff(t.Context(), lay)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +181,7 @@ func TestScopedVerifyReadsCommits(t *testing.T) {
 func TestScopedVerifyFallsBackToEveryCommand(t *testing.T) {
 	_, eff := verifyRepo(t)
 
-	got := configcmd.ScopedVerifyLine(eff, facts.Field{}, "", nil, errors.New("HEAD is detached"))
+	got := projectload.ScopedVerifyLine(eff, facts.Field{}, "", nil, errors.New("HEAD is detached"))
 
 	want := "verify: declared (main), every command: the diff could not be read (HEAD is detached)\n" +
 		"  just cli::lint\n  shellcheck bin/*\n"

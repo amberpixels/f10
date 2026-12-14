@@ -128,10 +128,10 @@ func TestStepOf(t *testing.T) {
 	t.Parallel()
 
 	for cmd, want := range map[string]string{
-		"f10-state.sh set ship running implement; f10-load-project.sh implement": "implement",
-		"f10-state.sh set plan running":                                          "plan",
-		"f10-state.sh set ship running 'pr[pr-polish]'":                          "pr[pr-polish]",
-		"f10-load-project.sh fetch investigate plan":                             "fetch investigate plan",
+		"f10-state.sh set ship running implement; f10 project load implement": "implement",
+		"f10-state.sh set plan running":                                       "plan",
+		"f10-state.sh set ship running 'pr[pr-polish]'":                       "pr[pr-polish]",
+		"f10 project load fetch investigate plan":                             "fetch investigate plan",
 		"go test ./...": "",
 	} {
 		if got := stepOf(cmd); got != want {

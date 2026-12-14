@@ -1,0 +1,47 @@
+=== f10 project @ <TMP>/acme ===
+checkout root: <TMP>/acme
+steps requested: plan
+instructions source: main (<TMP>/acme)
+instructions files: main: project.md
+storage root: <TMP>/acme/.f10  (plans -> <TMP>/acme/.f10/plans/)
+
+layering: single layer - main/project.md -> main/<step>.md, later wins
+  under them all: the edition's baked project.md, which no layer overrides
+
+--- layer: edition (<TMP>/plugin/instructions) ---
+--- project.md ---
+---
+merge_method: squash
+---
+## Guardrails
+
+Never log a token.
+
+note: the edition bakes these facts in for every repo; a layer below that sets one of them to another value is an error, not an override
+
+--- layer: main (<TMP>/acme/.f10/instructions) ---
+--- project.md ---
+---
+visibility: stealth
+---
+# acme
+
+## Verify
+
+`make lint`
+
+absent: overlay: plan.md
+
+--- agent profiles (f10 agents; a step with a kind-scoped key prints a line per kind) ---
+acme: this repo does not name its edition, so the daemon's watcher would read it without what the acme edition bakes in; run `acme init`, or add `edition: acme` to project.md's frontmatter
+(acme config shows every fact and where it came from)
+note: f10 agents failed (above); every step runs on the kind's default
+
+--- verify (run these, keeping project.md's "never run X" rules; a judgment or absent line is yours to settle) ---
+verify: declared (main)  `make lint`
+
+--- inferred signals (deterministic; use only where project.md is silent) ---
+remote: none (no origin)
+task id prefix: ACM  (derived from the project name "acme"; applies where project.md declares no id format; `f10 init` freezes it)
+
+=== end f10 project (nothing was fetched, written, or created) ===

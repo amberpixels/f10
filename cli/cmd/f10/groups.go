@@ -46,6 +46,7 @@ var groupOf = map[string]string{
 	"flow":     command.Workbook,
 	"agents":   command.Workbook,
 	"preamble": command.Workbook,
+	"project":  command.Workbook,
 
 	"edition": command.Workshop,
 	"lab":     command.Workshop,

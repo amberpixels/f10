@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -18,6 +17,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/preamble"
+	"github.com/amberpixels/f10/cli/internal/projectload"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -77,6 +77,9 @@ func run(ctx context.Context, cmd *cli.Command) error {
 	env := preamble.Env{
 		Root: root, Self: self, Cwd: cwd, StateDir: state.Dir(ctx), Session: sid,
 		Skill: skill, Args: args, Now: now, Run: execRun, NoHandover: !handedOver,
+		Load: func(ctx context.Context, steps []string) string {
+			return projectload.Render(ctx, cwd, projectload.Args{Steps: steps})
+		},
 	}
 
 	if t, err := target.At(ctx, cwd, false, "preamble"); err == nil {
@@ -98,10 +101,6 @@ func execRun(ctx context.Context, dir, name string, args ...string) (string, int
 	var out bytes.Buffer
 
 	c.Stdout, c.Stderr = &out, &out
-	if filepath.Base(name) == "f10-load-project.sh" {
-		c.Env = append(os.Environ(), "PATH="+filepath.Dir(name)+string(os.PathListSeparator)+os.Getenv("PATH"))
-	}
-
 	err := c.Run()
 
 	if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {

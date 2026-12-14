@@ -1,7 +1,6 @@
 // Package shell is the binary's door to every external command that is not
-// git; gitx stays separate because its reads mirror bin/f10-load-project.sh.
-// Every entry point is a variable so tests can substitute it: nothing here
-// should launch a browser or block on a pager under `go test`.
+// git, which gitx owns. Every entry point is a variable so tests can
+// substitute it: nothing here should launch a browser or block on a pager under `go test`.
 package shell
 
 import (

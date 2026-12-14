@@ -86,7 +86,7 @@ type Pushed struct {
 	Refs   []string `json:"refs"`             // each `src -> dst` as printed
 }
 
-// StepStarted is `f10-load-project.sh` loading steps: ship loads each
+// StepStarted is `f10 project load` loading steps: ship loads each
 // pipeline step right before it runs, so one step named is that step
 // starting. No steps is a load for a pipeline with no step to name.
 type StepStarted struct {

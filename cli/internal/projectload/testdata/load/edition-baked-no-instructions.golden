@@ -1,0 +1,34 @@
+=== f10 project @ <TMP>/acme ===
+checkout root: <TMP>/acme
+steps requested: plan
+instructions source: none
+storage root: <TMP>/acme/.f10  (plans -> <TMP>/acme/.f10/plans/)
+
+--- layer: edition (<TMP>/plugin/instructions) ---
+--- project.md ---
+---
+merge_method: squash
+---
+## Guardrails
+
+Never log a token.
+
+note: the edition bakes these facts in for every repo; a layer below that sets one of them to another value is an error, not an override
+
+--- instructions ---
+ABSENT - no .f10/instructions/ found. Infer from the signals below; suggest `f10 init`,
+which writes <TMP>/acme/.f10/instructions/project.md from these same probes.
+
+--- agent profiles (f10 agents; a step with a kind-scoped key prints a line per kind) ---
+acme: this repo does not name its edition, so the daemon's watcher would read it without what the acme edition bakes in; run `acme init`, or add `edition: acme` to project.md's frontmatter
+(acme config shows every fact and where it came from)
+note: f10 agents failed (above); every step runs on the kind's default
+
+--- verify (run these, keeping project.md's "never run X" rules; a judgment or absent line is yours to settle) ---
+verify: absent  nothing declared or detected: find the commands the repo uses, and suggest declaring them under Verify in project.md
+
+--- inferred signals (deterministic; use only where project.md is silent) ---
+remote: none (no origin)
+task id prefix: ACM  (derived from the project name "acme"; applies where project.md declares no id format; `f10 init` freezes it)
+
+=== end f10 project (nothing was fetched, written, or created) ===

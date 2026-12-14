@@ -39,6 +39,8 @@ type Env struct {
 	Args     string
 	Now      time.Time
 	Run      Runner
+	// Load prints the project load for the steps, or the facts alone for none.
+	Load func(ctx context.Context, steps []string) string
 	// Storage is the project's storage root, where saved plans are read. It
 	// is empty when no project was found, which reads as no plan.
 	Storage storage.Root
@@ -236,22 +238,14 @@ func Build(ctx context.Context, env Env) string {
 	}
 
 	steps := StepsFor(ctx, env, a)
-	loader := filepath.Join(env.Root, "bin", "f10-load-project.sh")
-
-	project, _, err := env.Run(ctx, env.Cwd, loader, steps...)
-	if err != nil {
-		return failure(ctx, env, &b, "f10-load-project.sh "+strings.Join(steps, " "), err.Error(),
-			"the project load was not printed", "run `"+edition.CLI()+" doctor` and check the plugin install")
-	}
+	project := env.Load(ctx, steps)
 
 	// the procedure counts toward the limit, because it prints in the same output
 	proc := procedure(ctx, env, a, ids)
 
 	if b.Len()+len(strings.Join(append(sections, project, proc), "\n")) > InlineLimit && len(steps) > 0 {
 		// only overlays make it this long: print the facts, and name the files
-		if facts, _, err := env.Run(ctx, env.Cwd, loader); err == nil {
-			project = facts + overlaysNote(steps)
-		}
+		project = env.Load(ctx, nil) + overlaysNote(steps)
 	}
 
 	sections = append(sections, project)

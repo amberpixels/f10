@@ -1,6 +1,5 @@
 // Command f10 is the surface for a person and for the commands an agent runs
-// between pipeline runs; bin/f10-load-project.sh is the surface for the run
-// itself. Lookaround verbs change nothing and act for the reader only by
+// between pipeline runs. Lookaround verbs change nothing and act for the reader only by
 // handing a url to a browser or a file to an editor; init, start, stop,
 // forward, standup mark and finish act. A verb means one thing under every noun
 // (`read` writes content, `open` follows an address) and the matrix stays
@@ -161,6 +160,7 @@ func buildApp() *cli.Command {
 			configcmd.Command(),
 			configcmd.AgentsCommand(),
 			configcmd.FlowCommand(),
+			configcmd.ProjectCommand(),
 			configcmd.DoctorCommand(),
 			taskcmd.Command(),
 			taskcmd.PlanCommand(),

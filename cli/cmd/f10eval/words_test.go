@@ -73,7 +73,7 @@ func TestWordsLoaded(t *testing.T) {
 			"e",
 			"Bash",
 			map[string]string{
-				"command": "f10-state.sh set ship running implement; f10-load-project.sh implement >/dev/null",
+				"command": "f10-state.sh set ship running implement; f10 project load implement >/dev/null",
 			},
 		),
 		result("e", "seven words of the implement step here"),
@@ -109,7 +109,7 @@ func TestWordsLoaded(t *testing.T) {
 func TestProjectLoadNamesNoStep(t *testing.T) {
 	t.Parallel()
 
-	for _, cmd := range []string{"f10-load-project.sh implement", "f10-load-project.sh --overlays plan judge"} {
+	for _, cmd := range []string{"f10 project load implement", "f10 project load --overlays plan judge"} {
 		call := eventBlock{Name: "Bash", Input: json.RawMessage(`{"command":"` + cmd + `"}`)}
 		if files := proseFiles(call, "=== f10 project ==="); len(files) != 0 {
 			t.Errorf("%s named %q, want no file", cmd, files)

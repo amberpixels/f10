@@ -269,12 +269,13 @@ var preambleLine = regexp.MustCompile("(?m)^!`.*\\bpreamble\\b")
 func RunsPreamble(skillMD string) bool { return preambleLine.MatchString(skillMD) }
 
 var (
-	pathRef   = regexp.MustCompile(`\b((?:steps|modes)/[a-z][a-z-]*\.md)\b`)
-	loaderRef = regexp.MustCompile(`f10-load-project\.sh((?: +[a-z][a-z-]*)+)`)
+	pathRef = regexp.MustCompile(`\b((?:steps|modes)/[a-z][a-z-]*\.md)\b`)
+	// a release from before the binary printed the load names the script
+	loaderRef = regexp.MustCompile(`(?:f10-load-project\.sh|f10 project load)((?: +[a-z][a-z-]*)+)`)
 )
 
 // OnDemand is the step and mode files a release's SKILL.md named for the
-// model to load as it went, by path or as f10-load-project.sh arguments,
+// model to load as it went, by path or as the project load's arguments,
 // sorted. The preamble's own text is never scanned, because its conventions
 // name steps only as cross-references.
 func OnDemand(skillMD string) []string {

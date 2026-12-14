@@ -41,7 +41,7 @@ fix: cli::fix
     {{shell_files}} | xargs -r shellcheck -f diff | git apply --allow-empty
     {{shell_files}} | xargs -r shfmt -w -s -i 2 -ci
 
-# run tests - the f10-load-project.sh parity suite and the web client's included
+# run tests - the web client's included
 test: cli::test web::test
 
 # time the ledger reads stats, status and the Stop hook make against their budgets

@@ -1,0 +1,30 @@
+=== f10 project @ <TMP>/acme ===
+checkout root: <TMP>/acme
+steps requested: none - facts only, no overlays
+instructions source: main (<TMP>/acme)
+instructions files: main: plan.md, project.md
+storage root: <TMP>/acme/.f10  (plans -> <TMP>/acme/.f10/plans/)
+
+layering: single layer - main/project.md -> main/<step>.md, later wins
+
+--- layer: main (<TMP>/acme/.f10/instructions) ---
+--- project.md ---
+---
+visibility: stealth
+---
+# acme
+
+## Verify
+
+`make lint`
+
+absent: none
+
+--- verify (run these, keeping project.md's "never run X" rules; a judgment or absent line is yours to settle) ---
+verify: declared (main)  `make lint`
+
+--- inferred signals (deterministic; use only where project.md is silent) ---
+remote: none (no origin)
+task id prefix: ACM  (derived from the project name "acme"; applies where project.md declares no id format; `f10 init` freezes it)
+
+=== end f10 project (nothing was fetched, written, or created) ===

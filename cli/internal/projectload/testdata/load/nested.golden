@@ -1,0 +1,36 @@
+=== f10 project @ <TMP>/acme/svc ===
+checkout root: <TMP>/acme
+steps requested: plan
+instructions source: main (<TMP>/acme)
+instructions files: main: project.md
+storage root: <TMP>/acme/.f10  (plans -> <TMP>/acme/.f10/plans/)
+note: ignoring nested <TMP>/acme/svc/.f10/instructions - loading is anchored to the checkout root
+
+layering: single layer - main/project.md -> main/<step>.md, later wins
+
+--- layer: main (<TMP>/acme/.f10/instructions) ---
+--- project.md ---
+---
+visibility: stealth
+---
+# acme
+
+## Verify
+
+`make lint`
+
+absent: overlay: plan.md
+
+--- agent profiles (f10 agents; a step with a kind-scoped key prints a line per kind) ---
+plan: claude::  (the kind's default: no flag passed)  - no lever yet: runs inline on the task agent's profile
+
+--- verify (run these, keeping project.md's "never run X" rules; a judgment or absent line is yours to settle) ---
+verify: declared (main)  `make lint`
+
+--- inferred signals (deterministic; use only where project.md is silent) ---
+remote: https://git.example.com/acme/acme.git
+host: git.example.com  (no gh or glab login covers it, so f10's pr and task commands cannot reach it) - confirm with user
+task id prefix: ACM  (derived from the project name "acme"; applies where project.md declares no id format; `f10 init` freezes it)
+stack signal: Gemfile present
+
+=== end f10 project (nothing was fetched, written, or created) ===
