@@ -985,7 +985,7 @@ func TestFinishRefusesDirtyWorktree(t *testing.T) {
 	}
 }
 
-// From inside the worktree an open PR refuses without --yes; with it, and
+// From inside the worktree an open PR refuses without --yes. With it, and
 // the user watching the task's workspace, the report precedes the focus on
 // main's workspace and the close.
 func TestFinishSelfClose(t *testing.T) {
