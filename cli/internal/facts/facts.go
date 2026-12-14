@@ -261,6 +261,17 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 		unknown = append(unknown, unrec...)
 	}
 
+	// The watcher runs as no edition, so it finds the baked layer only through
+	// the repo's own mark. A repo without it would be read one way by its
+	// sessions and another by the watcher.
+	if lay.Edition != "" && fm.Edition == "" {
+		problems = append(problems, Problem{Error: true, Edition: true, Message: fmt.Sprintf(
+			"this repo does not name its edition, so the daemon's watcher would read it without what the %[1]s edition "+
+				"bakes in; run `%[1]s init`, or add `edition: %[1]s` to project.md's frontmatter",
+			lay.Edition,
+		)})
+	}
+
 	eff := &Effective{
 		Layering:   lay.Layering,
 		Visibility: scalarNamed("visibility").def,

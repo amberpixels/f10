@@ -292,7 +292,8 @@ The user's own files (`~/.f10/agents.md`, `~/.f10/paces.md`) are not a repo, so 
 **Which edition's layer.**
 The layer read in a repo is the one of the edition the repo names in its `edition:` key.
 So the daemon's watcher, raw f10 and another edition all read a claimed repo's facts as its own edition does, and no edition lays its baked facts over a repo another edition claims.
-A repo that names no edition takes the layer of the edition running in it, which is how a fresh repo reads before `init` writes the key.
+A repo that names no edition takes the layer of the edition running in it, which is how a fresh repo reads when `init` runs.
+That state cannot last: under an edition that bakes facts in, a repo without the key is an error that names `init` and the key to add, because the watcher runs as no edition and would read the repo without the baked layer.
 
 **Finding the plugin.**
 A process the shim starts reads the layer from its own plugin root, when that root's marker names the edition wanted.

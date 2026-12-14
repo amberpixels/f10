@@ -47,6 +47,8 @@ type Layout struct {
 	NestedIgnored    string       // a .f10/instructions below the root, noted and ignored
 	// EditionProblem says the edition's baked layer could not be read
 	EditionProblem string
+	// Edition names the edition whose baked layer leads Layers, "" with none
+	Edition string
 }
 
 // ProjectLayers are the layers the project itself declares: every layer but
@@ -159,6 +161,7 @@ func Locate(ctx context.Context, cwd string) *Layout {
 			lay.EditionProblem = "the edition's marker says it bakes facts in, and " + dir + " is missing; reinstall the plugin"
 		} else {
 			lay.Layers = append([]Layer{{Label: edition.BakedLayer, Dir: dir}}, lay.Layers...)
+			lay.Edition = baker.Name()
 		}
 	}
 

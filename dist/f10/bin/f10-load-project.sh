@@ -236,7 +236,7 @@ plugin_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd -P)"
 own_edition="$(awk '/^name:/ { print $2; exit }' "$plugin_root/.edition" 2>/dev/null)"
 claimed=""
 for d in "$l2_dir" "$l1_dir"; do
-  [ -n "$d" ] && [ -z "$claimed" ] && claimed="$(frontmatter_key "$d/project.md" edition | tr -d '[:space:]')"
+  [ -n "$d" ] && [ -z "$claimed" ] && claimed="$(frontmatter_key "$d/project.md" edition | sed -e 's/[[:space:]]#.*$//' | tr -d "\"'[:space:]")"
 done
 if [ -n "$claimed" ] && [ "$claimed" != "$own_edition" ]; then
   plugin_root="$(head -n1 "$HOME/.claude/$claimed/plugin-root" 2>/dev/null)"

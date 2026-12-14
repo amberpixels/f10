@@ -201,6 +201,17 @@ func TestLoaderFollowsTheReposClaim(t *testing.T) {
 		t.Errorf("raw f10's loader prints no edition layer in acme's repo:\n%s", out)
 	}
 
+	// the key as YAML allows it, which the binary reads as acme too
+	for _, key := range []string{`edition: "acme"`, "edition: acme # the team's"} {
+		quoted := mkRepo(t)
+		writeInstr(t, quoted, map[string]string{"project.md": "---\n" + key + "\n---\n"})
+
+		out := loadOut(t, filepath.Join(plugin, "bin", "f10-load-project.sh"), quoted, t.TempDir(), "plan")
+		if !strings.Contains(out, "--- layer: edition (") {
+			t.Errorf("%s: acme's own loader prints no edition layer:\n%s", key, out)
+		}
+	}
+
 	other := mkRepo(t)
 	writeInstr(t, other, map[string]string{"project.md": "---\nedition: other\n---\n"})
 

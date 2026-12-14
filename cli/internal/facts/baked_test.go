@@ -263,3 +263,28 @@ func TestDriverPathsUnderABakedEdition(t *testing.T) {
 		t.Error("an out-of-tree project under a baked edition reads as in-repo")
 	}
 }
+
+// A repo under a baked edition names it, or the watcher, which runs as no
+// edition, would read the repo without the baked layer.
+func TestBakedEditionNeedsTheReposMark(t *testing.T) {
+	t.Parallel()
+
+	build := func(main string) *Effective {
+		lay := &layout.Layout{Project: "demo", StorageRoot: "/repo/.f10", Edition: "acme"}
+		lay.Layers = []layout.Layer{
+			{Label: edition.BakedLayer, Dir: dirWithProjectMD(t, fm("merge_method: squash\n"))},
+			{Label: "main", Dir: dirWithProjectMD(t, main)},
+		}
+
+		return Build(lay, &probe.Probes{}, "")
+	}
+
+	if errs := build(fm("traces: on\n")).ErrorProblems(); len(errs) != 1 ||
+		!strings.Contains(errs[0].Message, "add `edition: acme`") {
+		t.Errorf("an unmarked repo: %+v", errs)
+	}
+
+	if errs := build(fm("edition: acme\n")).ErrorProblems(); len(errs) != 0 {
+		t.Errorf("a marked repo: %+v", errs)
+	}
+}
