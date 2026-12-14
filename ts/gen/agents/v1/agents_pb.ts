@@ -249,6 +249,10 @@ export const SendTextResponseSchema: GenMessage<SendTextResponse> = /*@__PURE__*
  */
 export type CloseWorkspaceRequest = Message<"agents.v1.CloseWorkspaceRequest"> & {
   /**
+   * id is the workspace's id as ListWorkspaces gives it. The focus move
+   * matches on it, so a host's shorthand for the same workspace closes it
+   * without that move.
+   *
    * @generated from field: string id = 1;
    */
   id: string;

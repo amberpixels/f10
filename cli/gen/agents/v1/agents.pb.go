@@ -594,7 +594,10 @@ func (*SendTextResponse) Descriptor() ([]byte, []int) {
 
 type CloseWorkspaceRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// id is the workspace's id as ListWorkspaces gives it. The focus move
+	// matches on it, so a host's shorthand for the same workspace closes it
+	// without that move.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// focus_id is the workspace to focus before the close when the closed one
 	// is in focus, empty for none.
 	FocusId       string         `protobuf:"bytes,2,opt,name=focus_id,json=focusId,proto3" json:"focus_id,omitempty"`

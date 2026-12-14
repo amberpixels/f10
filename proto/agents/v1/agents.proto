@@ -86,6 +86,9 @@ message SendTextRequest {
 message SendTextResponse {}
 
 message CloseWorkspaceRequest {
+  // id is the workspace's id as ListWorkspaces gives it. The focus move
+  // matches on it, so a host's shorthand for the same workspace closes it
+  // without that move.
   string id = 1;
   // focus_id is the workspace to focus before the close when the closed one
   // is in focus, empty for none.

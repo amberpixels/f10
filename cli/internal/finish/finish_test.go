@@ -1087,6 +1087,36 @@ func TestFinishSelfCloseLeavesFocusWhenTheUserIsElsewhere(t *testing.T) {
 	}
 }
 
+// The focus is read when the workspace closes, not when the finish started:
+// a finish can wait minutes on checks, and the user moves meanwhile.
+func TestFinishReadsTheFocusAtTheClose(t *testing.T) {
+	for name, left := range map[string]bool{
+		"the user left during the finish":    true,
+		"the user arrived during the finish": false,
+	} {
+		t.Run(name, func(t *testing.T) {
+			fx := newFinishFixture(t)
+			fx.in.Cwd = filepath.Join(fx.wt, "cli")
+			fx.in.Flags.Yes = true
+			fx.openPR()
+			fx.f.Script("herdr workspace focus ws:1", "{}")
+
+			fx.watching = left
+			atStart := fx.workspaces(true)
+			fx.watching = !left
+			fx.f.Script(testkit.WsList, atStart, fx.workspaces(true))
+
+			if _, err := fx.run(t); err != nil {
+				t.Fatal(err)
+			}
+
+			if focused := fx.f.Called("herdr workspace focus"); focused == left {
+				t.Errorf("focused = %v with the user gone = %v, calls: %v", focused, left, fx.f.Calls)
+			}
+		})
+	}
+}
+
 // A finish run from main's checkout still lands a user who is watching the
 // task's workspace on main's, not on whichever neighbor the host picks.
 func TestFinishFromMainLandsAWatchingUserOnMain(t *testing.T) {
