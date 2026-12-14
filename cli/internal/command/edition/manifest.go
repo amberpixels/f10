@@ -20,9 +20,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
-// runManifest builds the edition a manifest describes, on the release it pins.
-// Another release's binary hands the build to the pinned one, because the
-// command reference and the command checks come from the binary itself.
+// runManifest builds the edition a manifest describes and reports it.
 func runManifest(
 	ctx context.Context,
 	cmd *cli.Command,
@@ -36,39 +34,82 @@ func runManifest(
 		}
 	}
 
-	m, err := edition.ReadManifest(cmd.String("manifest"))
+	_, _, err := manifestBuild{
+		path: cmd.String("manifest"), source: cmd.String("source"), out: cmd.String("out"),
+		report: cmd.Root().Writer,
+	}.run(ctx, reference, sets)
+
+	return err
+}
+
+// A manifestBuild is one build from a manifest: the build command's own, or
+// the one a publish runs, which prints its own report.
+type manifestBuild struct {
+	path, source, out string
+	report            io.Writer
+}
+
+// args is the build as a command line, for the pinned release's binary.
+func (b manifestBuild) args(manifest string) []string {
+	args := []string{"edition", "build", "--manifest", manifest}
+	if b.source != "" {
+		args = append(args, "--source", b.source)
+	}
+
+	if b.out != "" {
+		args = append(args, "--out", b.out)
+	}
+
+	return args
+}
+
+// run builds the edition on the release its manifest pins, and returns the
+// manifest and the directory built. Another release's binary hands the build
+// to the pinned one, because the command reference and the command checks
+// come from the binary itself.
+func (b manifestBuild) run(
+	ctx context.Context,
+	reference func(io.Writer, []string),
+	sets func() ([]string, []string),
+) (edition.Manifest, string, error) {
+	m, err := edition.ReadManifest(b.path)
 	if err != nil {
-		return err
+		return m, "", err
 	}
 
 	if err := checkBaked(m); err != nil {
-		return err
+		return m, "", err
+	}
+
+	out := cmp.Or(b.out, m.Out, filepath.Join(filepath.Dir(m.Path), "dist", m.Name))
+	if out, err = filepath.Abs(out); err != nil {
+		return m, "", err
 	}
 
 	// A release binary of another version hands the build over even with
 	// --source, since its own command reference would not match the pin. A
 	// development build cannot be ordered, so --source is its way to build.
-	src, own := cmd.String("source"), buildinfo.Version()
+	src, own := b.source, buildinfo.Version()
 	if own != m.F10 && (src == "" || edition.IsRelease(own)) {
 		if edition.OlderRelease(m.F10, edition.FirstManifestRelease) {
-			return ui.Refuse(ui.ExitUsage,
+			return m, "", ui.Refuse(ui.ExitUsage,
 				"move the manifest's `f10:` pin to "+edition.FirstManifestRelease+" or later",
 				"the manifest pins %s, and releases before %s cannot build from a manifest",
 				m.F10, edition.FirstManifestRelease)
 		}
 
-		return runPinned(ctx, m.F10)
+		return m, out, runPinned(ctx, m.F10, b.args(m.Path), b.report)
 	}
 
 	scratch, err := os.MkdirTemp("", "edition-source-")
 	if err != nil {
-		return err
+		return m, "", err
 	}
 
 	defer os.RemoveAll(scratch)
 
 	if err := fillSource(src, scratch, m.F10); err != nil {
-		return err
+		return m, "", err
 	}
 
 	var added []string
@@ -76,27 +117,22 @@ func runManifest(
 	for _, step := range m.Steps {
 		name, err := edition.AddTeamStep(scratch, step)
 		if err != nil {
-			return err
+			return m, "", err
 		}
 
 		added = append(added, name)
 	}
 
-	out := cmp.Or(cmd.String("out"), m.Out, filepath.Join(filepath.Dir(m.Path), "dist", m.Name))
-	if out, err = filepath.Abs(out); err != nil {
-		return err
-	}
-
 	for _, f := range m.Files() {
 		if inside(f, out) {
-			return ui.Refuse(ui.ExitUsage, "pick an out that holds none of the manifest's files",
+			return m, "", ui.Refuse(ui.ExitUsage, "pick an out that holds none of the manifest's files",
 				"out %s holds %s, which the build would replace", out, f)
 		}
 	}
 
 	e, err := edition.New(scratch, m.Name, orNil(m.Skills))
 	if err != nil {
-		return err
+		return m, "", err
 	}
 
 	e.Runtime, e.PluginVersion = m.F10, m.Version
@@ -106,7 +142,7 @@ func runManifest(
 		notes = append(notes, "Team steps: "+strings.Join(added, ", ")+", each a ship flow entry.")
 	}
 
-	return build(cmd, scratch, out, e, orNil(m.Commands), reference, sets, notes)
+	return m, out, build(b.report, scratch, out, e, orNil(m.Commands), reference, sets, notes)
 }
 
 // checkBaked checks the facts a manifest declares as project.md would, then
@@ -168,9 +204,9 @@ func fillSource(src, dir, pin string) error {
 	return edition.MaterializeSource(fsys, dir)
 }
 
-// runPinned runs this same command on release pin's binary, downloading it
-// into the shim's cache first.
-func runPinned(ctx context.Context, pin string) error {
+// runPinned runs args on release pin's binary, downloading it into the
+// shim's cache first. The binary's report goes to stdout.
+func runPinned(ctx context.Context, pin string, args []string, stdout io.Writer) error {
 	cache := os.Getenv("F10_BIN_DIR")
 	if cache == "" {
 		home, err := os.UserHomeDir()
@@ -198,8 +234,8 @@ func runPinned(ctx context.Context, pin string) error {
 
 	fmt.Fprintf(os.Stderr, "%s: the manifest pins %s; building with %s\n", edition.CLI(), pin, bin)
 
-	c := exec.CommandContext(ctx, bin, os.Args[1:]...) //nolint:gosec // the checked release binary
-	c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
+	c := exec.CommandContext(ctx, bin, args...) //nolint:gosec // the checked release binary
+	c.Stdin, c.Stdout, c.Stderr = os.Stdin, stdout, os.Stderr
 
 	if err := c.Run(); err != nil {
 		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {

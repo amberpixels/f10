@@ -73,6 +73,7 @@ func Command(reference func(w io.Writer, cut []string), sets func() ([]string, [
 					return runBuild(ctx, cmd, reference, sets)
 				},
 			},
+			publishCommand(reference, sets),
 			{
 				// the release workflow copies these into the binary it builds
 				Name:   "source-dirs",
@@ -118,13 +119,13 @@ func runBuild(
 		out = filepath.Join(src, "dist", e.Name)
 	}
 
-	return build(cmd, src, out, e, listFlag(cmd, "commands"), reference, sets, nil)
+	return build(cmd.Root().Writer, src, out, e, listFlag(cmd, "commands"), reference, sets, nil)
 }
 
 // build checks e, cuts its commands, renders the command reference and
-// writes the edition, then reports it with the rows given.
+// writes the edition, then reports it to w with the notes given.
 func build(
-	cmd *cli.Command,
+	w io.Writer,
 	src, out string,
 	e edition.Spec,
 	keepCommands []string,
@@ -174,7 +175,7 @@ func build(
 		notes = append(notes, "Cut commands: "+strings.Join(e.CutCommands, ", ")+".")
 	}
 
-	return render.WriteReport(cmd.Root().Writer, rows, notes)
+	return render.WriteReport(w, rows, notes)
 }
 
 // listFlag is a comma-list flag's items, nil (keep everything) when the

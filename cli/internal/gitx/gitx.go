@@ -755,3 +755,40 @@ func Inside(path, root string) bool {
 
 	return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
 }
+
+// StatusPaths is Status limited to paths: the lines for what changed under
+// them, untracked files included.
+func StatusPaths(ctx context.Context, dir string, paths ...string) ([]string, error) {
+	out, err := Exec(ctx, dir, append([]string{"status", "--porcelain", "--untracked-files=all", "--"}, paths...)...)
+	if err != nil {
+		return nil, err
+	}
+
+	if out == "" {
+		return nil, nil
+	}
+
+	return strings.Split(out, "\n"), nil
+}
+
+// Ignored reports whether git ignores path, which a commit of it would
+// then silently leave out.
+func Ignored(ctx context.Context, dir, path string) (bool, error) {
+	_, found, err := Read(ctx, dir, "check-ignore", "-q", "--", path)
+
+	return found, err
+}
+
+// CommitPaths commits what changed under paths and nothing else, whatever
+// the index already holds, and returns the new commit.
+func CommitPaths(ctx context.Context, dir, message string, paths ...string) (string, error) {
+	if _, err := Exec(ctx, dir, append([]string{"add", "-A", "--"}, paths...)...); err != nil {
+		return "", err
+	}
+
+	if _, err := Exec(ctx, dir, append([]string{"commit", "-q", "-m", message, "--"}, paths...)...); err != nil {
+		return "", err
+	}
+
+	return Exec(ctx, dir, "rev-parse", "HEAD")
+}

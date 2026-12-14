@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -449,5 +450,39 @@ func TestBuildRefusesACutCommandAnEntryRuns(t *testing.T) {
 	_, err = Build(repoRoot, filepath.Join(t.TempDir(), "acme"), e)
 	if err == nil || !strings.Contains(err.Error(), "skills/ship/"+EntriesDir+"/") {
 		t.Fatalf("Build = %v, want a refusal naming a ship entry file", err)
+	}
+}
+
+// A custom edition's skills type its own name, so its build holds a launcher
+// of that name that runs the shim beside it. The default edition's name is
+// the shim's.
+func TestBuildWritesTheEditionsLauncher(t *testing.T) {
+	if p := LauncherPath(build(t, DefaultName, nil), DefaultName); p != "" {
+		t.Errorf("the default edition has a launcher %s", p)
+	}
+
+	out := build(t, "acme", nil)
+	bin := LauncherPath(out, "acme")
+
+	info, err := os.Stat(bin)
+	if err != nil || info.Mode().Perm()&0o111 == 0 {
+		t.Fatalf("bin/acme = %v, %v; want an executable file", info, err)
+	}
+
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("no bash")
+	}
+
+	stub := filepath.Join(t.TempDir(), "stub")
+	if err := os.WriteFile(stub, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := exec.CommandContext(t.Context(), bin, "--shim-resolve")
+	cmd.Env = append(os.Environ(), "F10_SHIM_BIN="+stub, "F10_BIN_DIR="+t.TempDir())
+
+	got, err := cmd.Output()
+	if err != nil || strings.TrimSpace(string(got)) != stub {
+		t.Errorf("bin/acme --shim-resolve = %q, %v; want %s", got, err, stub)
 	}
 }

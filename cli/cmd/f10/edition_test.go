@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/gitx/gitxtest"
 )
 
 // nameLiteral is a skill or a CLI command written with f10's own name, which
@@ -464,6 +465,243 @@ func TestEditionBuildFromAManifestRefuses(t *testing.T) {
 			root, manifest := manifestRepo(t, c.extra)
 
 			_, err := runApp(t, append([]string{"edition", "build"}, c.args(root, manifest)...)...).outErr()
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("err = %v, want %q", err, c.want)
+			}
+		})
+	}
+}
+
+// publishRepo is an edition's repo cloned from an empty origin, with a
+// manifest and one team step, nothing committed yet.
+func publishRepo(t *testing.T) (gitxtest.Repo, string, string) {
+	t.Helper()
+
+	root := filepath.Join("..", "..", "..")
+
+	pin, err := edition.SourceVersion(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	r := gitxtest.Clone(t, "acme-edition")
+	// the command commits with the developer's git config, so signing is off here
+	r.Git("config", "commit.gpgsign", "false")
+
+	write := func(rel, body string) {
+		t.Helper()
+
+		path := filepath.Join(r.Dir, rel)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	write("prose/e2e.md", "# Step · e2e - run the browser suite\n")
+	write("edition.yaml", "name: acme\nf10: "+pin+"\nversion: 9.0.0 # ours\nsteps: [prose/e2e.md]\n")
+
+	return r, root, filepath.Join(r.Dir, "edition.yaml")
+}
+
+func publish(t *testing.T, root, manifest string, args ...string) appRun {
+	t.Helper()
+
+	return runApp(t, append([]string{"edition", "publish", "--manifest", manifest, "--source", root}, args...)...)
+}
+
+func TestEditionPublishLocally(t *testing.T) {
+	t.Parallel()
+
+	r, root, manifest := publishRepo(t)
+
+	got := publish(t, root, manifest).must(t)
+
+	// the temp dir may sit behind a symlink, and git names the real path
+	top := strings.TrimSpace(r.Git("rev-parse", "--show-toplevel"))
+
+	for _, want := range []string{"/plugin marketplace add " + top, "/plugin install acme@acme"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the report has no %q:\n%s", want, got)
+		}
+	}
+
+	data, err := os.ReadFile(filepath.Join(r.Dir, edition.MarketplaceFile))
+	if err != nil || !strings.Contains(string(data), `"source": "./dist/acme"`) {
+		t.Errorf("marketplace.json = %s, %v; want the build as its source", data, err)
+	}
+
+	if log := r.Git("log", "--all", "--oneline"); strings.TrimSpace(log) != "" {
+		t.Errorf("a local publish committed:\n%s", log)
+	}
+}
+
+func TestEditionPublishPushes(t *testing.T) {
+	t.Parallel()
+
+	r, root, manifest := publishRepo(t)
+	head := func(ref string) string { return strings.TrimSpace(r.Git("rev-parse", ref)) }
+	version := func() string {
+		v, err := edition.SourceVersion(filepath.Join(r.Dir, "dist", "acme"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return v
+	}
+
+	// a first publish keeps the manifest's version and names the install
+	got := publish(t, root, manifest, "--push").must(t)
+	if version() != "9.0.0" || head("origin/main") != head("HEAD") {
+		t.Fatalf("first publish: version %s, origin/main %s, HEAD %s", version(), head("origin/main"), head("HEAD"))
+	}
+
+	if !strings.Contains(got, "/plugin marketplace add ") || !strings.Contains(got, "/plugin install acme@acme") {
+		t.Errorf("the first report names no install:\n%s", got)
+	}
+
+	// a changed edition is bumped, and only its own files are committed
+	if err := os.WriteFile(
+		filepath.Join(r.Dir, "prose", "e2e.md"),
+		[]byte("# Step · e2e - run both suites\n"),
+		0o644,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(r.Dir, "notes.txt"), []byte("mine\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	got = publish(t, root, manifest, "--push").must(t)
+	if version() != "9.0.1" {
+		t.Errorf("second publish: version %s, want 9.0.1", version())
+	}
+
+	if body, _ := os.ReadFile(manifest); !strings.Contains(string(body), "version: 9.0.1 # ours") {
+		t.Errorf("the manifest's version line reads:\n%s", body)
+	}
+
+	if files := r.Git("show", "--name-only", "--format=", "HEAD"); strings.Contains(files, "notes.txt") ||
+		!strings.Contains(files, "dist/acme/.claude-plugin/plugin.json") || !strings.Contains(files, "edition.yaml") {
+		t.Errorf("the commit holds:\n%s", files)
+	}
+
+	for _, want := range []string{"notes.txt", "/plugin update acme@acme", "/plugin marketplace update acme"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the second report has no %q:\n%s", want, got)
+		}
+	}
+
+	// nothing changed: no commit, and --stable promotes what is published
+	before := head("HEAD")
+
+	publish(t, root, manifest, "--push", "--stable").must(t)
+
+	if head("HEAD") != before || head("origin/stable") != before {
+		t.Errorf("promote: HEAD %s, origin/stable %s, want both %s", head("HEAD"), head("origin/stable"), before)
+	}
+
+	// --bump and --version name the next version themselves
+	for _, c := range []struct{ flag, value, want string }{{"--bump", "minor", "9.1.0"}, {"--version", "12.0.0", "12.0.0"}} {
+		if err := os.WriteFile(
+			filepath.Join(r.Dir, "prose", "e2e.md"),
+			[]byte("# Step · e2e - "+c.want+"\n"),
+			0o644,
+		); err != nil {
+			t.Fatal(err)
+		}
+
+		publish(t, root, manifest, "--push", c.flag, c.value).must(t)
+
+		if version() != c.want {
+			t.Errorf("%s %s: version %s, want %s", c.flag, c.value, version(), c.want)
+		}
+	}
+
+	if head("origin/stable") != before {
+		t.Errorf("a publish without --stable moved stable to %s", head("origin/stable"))
+	}
+}
+
+func TestEditionPublishRefuses(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name, want string
+		prepare    func(t *testing.T, r gitxtest.Repo, manifest string)
+		args       []string
+	}{
+		{name: "--stable alone", want: "--stable without --push", args: []string{"--stable"}},
+		{
+			name: "--bump with --version",
+			want: "--bump with --version",
+			args: []string{"--push", "--bump", "minor", "--version", "9.9.9"},
+		},
+		{
+			name: "an ignored build", want: "git ignores the build", args: []string{"--push"},
+			prepare: func(t *testing.T, r gitxtest.Repo, _ string) {
+				t.Helper()
+
+				if err := os.WriteFile(filepath.Join(r.Dir, ".gitignore"), []byte("/dist/\n"), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			},
+		},
+		{
+			name: "a detached HEAD", want: "is on no branch", args: []string{"--push"},
+			prepare: func(_ *testing.T, r gitxtest.Repo, _ string) {
+				r.Commit("2026-11-01T08:00:00Z", "a", "1", "first")
+				r.Git("checkout", "-q", "--detach")
+			},
+		},
+		{
+			name: "a version not above the published one", want: "is not above the published 9.0.0",
+			args: []string{"--push", "--version", "9.0.0"},
+			prepare: func(t *testing.T, r gitxtest.Repo, manifest string) {
+				t.Helper()
+
+				publish(t, filepath.Join("..", "..", ".."), manifest, "--push").must(t)
+
+				if err := os.WriteFile(
+					filepath.Join(r.Dir, "prose", "e2e.md"),
+					[]byte("# Step · e2e - again\n"),
+					0o644,
+				); err != nil {
+					t.Fatal(err)
+				}
+			},
+		},
+		{
+			name: "a reserved marketplace name", want: "set `marketplace.name`", args: nil,
+			prepare: func(t *testing.T, _ gitxtest.Repo, manifest string) {
+				t.Helper()
+
+				body, _ := os.ReadFile(manifest)
+				if err := os.WriteFile(
+					manifest,
+					bytes.Replace(body, []byte("name: acme"), []byte("name: inline"), 1),
+					0o644,
+				); err != nil {
+					t.Fatal(err)
+				}
+			},
+		},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
+			r, root, manifest := publishRepo(t)
+			if c.prepare != nil {
+				c.prepare(t, r, manifest)
+			}
+
+			_, err := publish(t, root, manifest, c.args...).outErr()
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Fatalf("err = %v, want %q", err, c.want)
 			}
