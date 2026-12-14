@@ -555,6 +555,22 @@ func TestEditionPublishPushes(t *testing.T) {
 
 	r.Commit("2026-11-01T08:00:00Z", "AUTHORS", "us\n", "authors")
 
+	// a push that fails leaves the commit made, and the rerun still names the install
+	url := strings.TrimSpace(r.Git("remote", "get-url", "origin"))
+	r.Git("remote", "remove", "origin")
+
+	if _, err := publish(
+		t,
+		root,
+		manifest,
+		"--push",
+	).outErr(); err == nil ||
+		!strings.Contains(err.Error(), "no origin remote") {
+		t.Fatalf("a publish with no origin = %v, want the refusal", err)
+	}
+
+	r.Git("remote", "add", "origin", url)
+
 	// a first publish keeps the manifest's version and names the install
 	got := publish(t, root, manifest, "--push").must(t)
 	if version() != "9.0.0" || head("origin/main") != head("HEAD") {

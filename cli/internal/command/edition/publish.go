@@ -202,13 +202,19 @@ func (p *publish) push(ctx context.Context, w io.Writer, stable bool, bump, vers
 	if ignored, err := gitx.IgnoredUnder(ctx, p.root, p.out); err != nil {
 		return err
 	} else if len(ignored) > 0 {
+		keep := "!/" + filepath.ToSlash(p.rel(p.out)) + "/**"
+
 		return ui.Refuse(ui.ExitUsage,
-			"take the rule out of .gitignore, or your global ignore file: the marketplace installs the committed build",
+			"add `"+keep+"` to the repo's .gitignore, which keeps a rule from elsewhere such as a global ignore file, "+
+				"or take the rule out (`git check-ignore -v <file>` names it): the marketplace installs the committed build",
 			"--push: git ignores %s of the build at %s: %s",
 			textx.Plural(len(ignored), "a file", "files"), p.out, strings.Join(few(ignored), ", "))
 	}
 
-	committed := p.committedVersion(ctx)
+	committed := p.committedVersion(ctx, "HEAD")
+	// origin and not HEAD says whether teammates have it: a run whose push
+	// failed already committed, and its rerun still owes the install line
+	first := p.committedVersion(ctx, "origin/"+branch) == ""
 
 	dirty, err := gitx.StatusPaths(ctx, p.root, p.paths()...)
 	if err != nil {
@@ -281,18 +287,24 @@ func (p *publish) push(ctx context.Context, w io.Writer, stable bool, bump, vers
 		notes = append(notes, fmt.Sprintf("Left uncommitted, as not the edition's: %s.", strings.Join(other, ", ")))
 	}
 
-	return render.WriteReport(w, rows, append(notes, p.teammateLines(ctx, committed == "", stable)...))
+	return render.WriteReport(w, rows, append(notes, p.teammateLines(ctx, first, stable)...))
 }
 
-// committedVersion is the plugin version HEAD holds, "" before the first
-// publish.
-func (p *publish) committedVersion(ctx context.Context) string {
-	rel, err := filepath.Rel(p.root, filepath.Join(p.out, ".claude-plugin", "plugin.json"))
+// rel is path as the repo names it, from the marketplace root.
+func (p *publish) rel(path string) string {
+	rel, err := filepath.Rel(p.root, path)
 	if err != nil {
-		return ""
+		return path
 	}
 
-	v, _ := edition.PluginVersion([]byte(gitx.Out(ctx, p.root, "show", "HEAD:"+filepath.ToSlash(rel))))
+	return rel
+}
+
+// committedVersion is the plugin version ref holds, "" when it holds no
+// build: before the first publish, or a ref that does not exist.
+func (p *publish) committedVersion(ctx context.Context, ref string) string {
+	file := filepath.ToSlash(p.rel(filepath.Join(p.out, ".claude-plugin", "plugin.json")))
+	v, _ := edition.PluginVersion([]byte(gitx.Out(ctx, p.root, "show", ref+":"+file)))
 
 	return v
 }

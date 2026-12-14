@@ -289,6 +289,7 @@ Claude Code loads a plugin from a local marketplace in place, at every session s
 - The new version is written to the manifest's `version:` line as text, so its comments and key order stay, and the build runs again to carry it.
 - When the edition's files are as committed, no commit is made, and the branch is still pushed.
 - A build with any file that git ignores is refused, because a rule such as `bin/` would leave the shim out of the commit with no error.
+  A rule from elsewhere, such as a global ignore file, is kept by adding `!/dist/acme/**` to the repo's `.gitignore`, which the refusal names.
   A detached HEAD and a directory in no repo are refused too, each with its fix.
 - `--bump` and `--version` are refused when no version can be made from them: on an edition that is as committed, and `--bump` on a first publish.
 
