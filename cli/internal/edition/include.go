@@ -71,7 +71,20 @@ func (in *includer) include(at, name string) ([]byte, error) {
 	ensureNewline(&b)
 
 	if step, ok := strings.CutPrefix(name, "steps/"); ok {
-		b.WriteString(OverlayPointer(strings.TrimSuffix(step, ".md")))
+		step = strings.TrimSuffix(step, ".md")
+
+		if raw, ok := in.e.Overlays[step]; ok {
+			overlay, err := applyFences("overlays."+step, raw, in.e, nil)
+			if err != nil {
+				return nil, err
+			}
+
+			b.WriteString(BakedOverlayLabel(step, in.e.Name))
+			b.Write(overlay)
+			ensureNewline(&b)
+		}
+
+		b.WriteString(OverlayPointer(step))
 	}
 
 	return b.Bytes(), nil
@@ -81,6 +94,13 @@ func (in *includer) include(at, name string) ([]byte, error) {
 // `steps/debug.md` pointing at a section the reader can find. The facts
 // preamble reads the steps a skill carries from these lines.
 func LabelLine(name string) string { return "\n=== " + name + " ===\n\n" }
+
+// BakedOverlayLabel opens an overlay the edition bakes in after its step. It
+// holds spaces on purpose: neither labelRe nor Check's sectionRe matches it,
+// so the overlay stays part of the step's section.
+func BakedOverlayLabel(step, name string) string {
+	return "\n=== overlay: steps/" + step + ".md (" + name + " edition) ===\n\n"
+}
 
 // OverlayPointer closes an included step. The overlays print apart from it,
 // in the facts block or beside a unit `flow next` prints, so each step names

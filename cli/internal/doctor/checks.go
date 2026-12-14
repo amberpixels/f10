@@ -555,7 +555,7 @@ func checkProject(env *Env) Result {
 
 	// the user's own files are facts too, so a broken one shows even where
 	// no project.md is
-	noProject := env.Layout == nil || len(env.Layout.Layers) == 0
+	noProject := env.Layout == nil || len(env.Layout.ProjectLayers()) == 0
 	if noProject && len(errs) == 0 {
 		r.Status, r.Detail = StatusNotNeeded, "no project.md here; inferred defaults apply"
 
@@ -588,6 +588,9 @@ func checkProject(env *Env) Result {
 	r.Status = StatusOK
 
 	r.Detail = file + " parses"
+	if all := env.Layout.Layers; len(all) > 0 && all[0].Label == edition.BakedLayer {
+		r.Detail += ", over what the edition bakes in (" + filepath.Join(all[0].Dir, "project.md") + ")"
+	}
 	if len(warnings) > 0 {
 		r.Detail += ", " + strconv.Itoa(len(warnings)) + " warning(s) in " + edition.CLI() + " config"
 	}
@@ -615,9 +618,12 @@ func titleDefaulted(eff *facts.Effective) string {
 	return ""
 }
 
-// projectFile is the project.md of the layer that wins.
+// projectFile is the project.md of the project layer that wins, never the
+// one an edition bakes in, which nobody edits in place.
 func projectFile(lay *layout.Layout) string {
-	return filepath.Join(lay.Layers[len(lay.Layers)-1].Dir, "project.md")
+	layers := lay.ProjectLayers()
+
+	return filepath.Join(layers[len(layers)-1].Dir, "project.md")
 }
 
 // driversName is the executable a project's .f10/driver shim runs.

@@ -12,6 +12,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
@@ -26,7 +27,7 @@ const (
 // A Layer is one instructions directory contributing configuration. Layers
 // are ordered by precedence: a later layer's field beats an earlier one's.
 type Layer struct {
-	Label string `json:"label"` // "main", "checkout", "worktree" or "out-of-tree"
+	Label string `json:"label"` // "edition", "main", "checkout", "worktree" or "out-of-tree"
 	Dir   string `json:"dir"`
 }
 
@@ -43,6 +44,18 @@ type Layout struct {
 	Layers           []Layer      // precedence order: later wins
 	Source           string       // human description; wording matches f10-load-project.sh
 	NestedIgnored    string       // a .f10/instructions below the root, noted and ignored
+	// EditionProblem says the edition's baked layer could not be read
+	EditionProblem string
+}
+
+// ProjectLayers are the layers the project itself declares: every layer but
+// the one the edition bakes in, which holds no overlays and no driver.
+func (l *Layout) ProjectLayers() []Layer {
+	if len(l.Layers) > 0 && l.Layers[0].Label == edition.BakedLayer {
+		return l.Layers[1:]
+	}
+
+	return l.Layers
 }
 
 // Locate finds the configuration layout for cwd. It never fails -
@@ -128,6 +141,19 @@ func Locate(ctx context.Context, cwd string) *Layout {
 		lay.Source = "none"
 	}
 
+	// what the caller's edition bakes in sits under every project layer, a
+	// worktree that replaces main's included
+	home, _ := os.UserHomeDir()
+	if dir, problem := edition.BakedDir(edition.From(ctx), os.Getenv(edition.RootEnv), home); problem != "" {
+		lay.EditionProblem = problem
+	} else if dir != "" {
+		if existingDir(dir) == "" {
+			lay.EditionProblem = "the edition's marker says it bakes facts in, and " + dir + " is missing; reinstall the plugin"
+		} else {
+			lay.Layers = append([]Layer{{Label: edition.BakedLayer, Dir: dir}}, lay.Layers...)
+		}
+	}
+
 	// a config below the root is not a per-directory config - note it
 	// rather than pass it over silently
 	if gitx.Resolved(cwd) != here {
@@ -152,7 +178,8 @@ func mainWorktree(ctx context.Context, cwd string) string {
 
 // existingDir returns path when it is a directory, "" otherwise.
 func existingDir(path string) string {
-	if fi, err := os.Stat(path); err == nil && fi.IsDir() {
+	// a checkout's own .f10, or the layer inside the installed plugin
+	if fi, err := os.Stat(path); err == nil && fi.IsDir() { //nolint:gosec // see above
 		return path
 	}
 

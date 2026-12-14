@@ -18,7 +18,8 @@ The file's existence is what marks a repo as an f10 project.
 The `Project` one-liner is left for you: no probe knows what a project *is*.
 
 `f10 config` prints the effective configuration with where each value came from, the way `git config --show-origin` does.
-The origins are `detected`, `declared (main)`, `declared (worktree)`, `default` and `absent`.
+The origins are `detected`, `declared (main)`, `declared (worktree)`, `declared (edition)`, `default` and `absent`.
+`declared (edition)` is a value a team's edition bakes in for all its repos, which a repo cannot set to anything else ([editions](editions.md#what-an-edition-bakes-in)).
 `--json` prints it for scripts.
 
 Run it before the first plan.
@@ -702,6 +703,7 @@ Out-of-tree declares itself by location: create the directory and f10 finds it.
 
 ## Worktrees
 
+Under a team's edition that bakes facts in, those are read first of all, and neither main's layer nor a worktree's may contradict them ([editions](editions.md#what-an-edition-bakes-in)).
 A linked worktree reads main's instructions first and its own on top.
 A worktree with none gets main's alone.
 `layering: replaces` in the worktree's own frontmatter shuts main's out, for a branch on a different stack.

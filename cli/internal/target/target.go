@@ -134,7 +134,7 @@ func (t *Target) TrackerDeclared() bool {
 
 // OutOfTree says the storage root is ~/.f10/<project>, outside every checkout.
 func (t *Target) OutOfTree() bool {
-	return len(t.Layout.Layers) == 1 && t.Layout.Layers[0].Label == "out-of-tree"
+	return facts.OutOfTree(t.Layout)
 }
 
 // RefProject is the ledger's project id for this target, read once: status

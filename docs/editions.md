@@ -209,14 +209,18 @@ version: 1.2.0          # the built plugin.json's version; the pin when absent
 skills: [plan, ship, ci, catchup, finish]   # every skill when absent
 commands: [task, pr, start, finish]         # every command when absent; the core is always kept
 steps: [prose/e2e.md]   # the team's own steps
+facts:                  # project.md frontmatter every repo of the edition shares
+  tracker: {kind: github, id: AC-###}
+  flows: {default: plan implement e2e pr finish}
+project: prose/project.md           # the project.md headings the repos share
+overlays: {plan: prose/plan.md}     # a step's overlay, shared by every repo
 out: dist/acme          # <manifest dir>/dist/<name> when absent
 ```
 
 - An unknown key fails, as one in `project.md` does, so a typo never builds an edition that silently lacks what it names.
 - Paths are relative to the manifest's directory, wherever the build runs.
 - `--name`, `--skills` and `--commands` are refused beside `--manifest`, because the manifest declares the edition whole.
-- `facts:` holds `project.md` frontmatter that the edition's repos share, and `overlays:` maps a step name to its overlay file.
-  Both are read and checked, and the build then refuses them, because baking them into an edition is not built yet.
+- `facts:`, `project:` and `overlays:` hold what the edition's repos share, which the build bakes in ([What an edition bakes in](#what-an-edition-bakes-in)).
 
 **The pin.**
 The build runs on the binary of the pinned release.
@@ -243,6 +247,53 @@ The build adds it to the source as `steps/e2e.md`, with a ship entry file `skill
 `flow next` prints the entry with the repo's `.f10/instructions/e2e.md` overlay, as for f10's own steps.
 A name f10 already uses for a step or a ship entry fails the build.
 
+## What an edition bakes in
+
+A team's edition knows its repos in advance, so what they share is declared once, in the manifest, and built into the plugin.
+A repo then declares only what is its own, such as its verify commands or a role.
+
+- **`facts:`** is `project.md` frontmatter: the tracker and its id format, visibility, the flows and any other key.
+  The build checks it as it checks a repo's frontmatter, so an unknown key or a value outside its vocabulary fails.
+  Two keys cannot be baked: `edition`, because it is each repo's own mark, and `layering`, because only a worktree's `project.md` declares it.
+  A baked flow that runs a skill the edition cuts fails the build, because every repo of the edition would fail on that flow later.
+- **`project:`** names a markdown file that holds the `project.md` headings the repos share, such as `Hosting & PR`, `Review` and `Guardrails`.
+  It has no frontmatter, because `facts:` holds that half.
+  A heading `project.md` does not know fails the build, so a typo never bakes a section nothing reads.
+- **`overlays:`** maps a step to its overlay file.
+  The key names one of f10's steps or one of the team's own.
+  An overlay for a step that no kept skill, brief or ship entry carries fails the build, because nothing would ever show it.
+
+**The facts are a layer.**
+The build writes `facts:` and the `project:` file into the plugin as `instructions/project.md`, and its marker says `baked: true`.
+The runtime reads that file as the lowest project layer, labelled `edition`: under main's `project.md` and a worktree's, and above the user's own files.
+A worktree whose `layering:` is `replaces` drops main's layer and keeps the edition's.
+`f10 config` shows a baked value's origin as `declared (edition, frontmatter)`, and the project load prints the layer first.
+`f10 init` leaves every baked key and heading out of the `project.md` it writes.
+
+**The overlays are text.**
+The build writes each overlay after the step it extends, in every skill, brief and ship entry that carries the step, under a label such as `=== overlay: steps/plan.md (acme edition) ===`.
+Nothing reads them at run time.
+A repo's own overlay for the same step still prints apart and extends the step after the baked one.
+The size caps count a baked overlay as part of the file it lands in.
+
+**A contradiction is an error.**
+Layers normally let the later one win.
+What an edition bakes in is different: a repo layer that sets a baked key, or declares a baked heading, with another value is reported, and never merged.
+The message names the key, both values and the repo's file, and every command but `config`, `init` and `doctor` stops until it is settled.
+To settle it, drop the key from the repo, or stop baking it in the manifest.
+The same value restated is not a contradiction.
+Keys merge at the grain layers merge at: a scalar key, the whole `tracker`, `flows`, `review`, `standup` or `verify` value, and one key of `agents`, `paces` and `ceiling`.
+A heading is compared whole, so a repo cannot add to a baked `Guardrails`: a team bakes only the headings that never vary between its repos.
+The user's own files (`~/.f10/agents.md`, `~/.f10/paces.md`) are not a repo, so a baked key wins over them in silence, as a project's key does.
+
+**Finding the plugin.**
+A process the shim starts reads the layer from its own plugin root.
+The daemon, the batch it starts, `f10 mcp` and the remote service have no root.
+So each run the shim starts records its root in `~/.claude/<edition>/plugin-root`, and a process with no root reads that file for the edition it serves.
+It checks that the root's marker names the edition before it trusts the path.
+A plugin update moves the plugin's directory, and the record follows on the next command any session runs.
+Until then, a recorded root that is gone is an error that names the path, because reading a repo without its baked tracker and flows would run the wrong flow in silence.
+
 ## A repo's edition
 
 A repo worked with a custom edition names it in project.md's frontmatter, as `edition: acme`, and nothing more.
@@ -263,9 +314,12 @@ When a different edition runs in a claimed repo, raw f10 included, it stops befo
   `--propose` starts nothing, so it is never refused.
   The daemon's own `--foreground` child is never refused either, because nobody could answer it.
 
-Going on is safe, because every edition shares the repo's `.f10/` format and the runtime, so raw f10 can continue a task an edition started.
-Two limits apply:
+Every edition shares the repo's `.f10/` format and the runtime, so raw f10 can continue a task an edition started.
+Three limits apply:
 
+- Another edition reads none of what the claimed edition bakes in.
+  Under raw f10 the repo has only what its own `project.md` declares, so a baked tracker or flow is missing, and the built-in flow runs in place of the edition's.
+  Go on with raw f10 only in a repo whose edition bakes nothing the task needs.
 - A binary older than the release that added the key refuses `edition:` as an unknown key, and stops in a claimed repo instead of warning.
   The fallback needs a release that knows the key.
 - Under `visibility: stealth` the `.f10/` directory stays out of git, so the marker stays on one machine.

@@ -30,6 +30,12 @@ type Spec struct {
 	// PluginVersion replaces plugin.json's version when set, so an edition
 	// can version its prose apart from the runtime
 	PluginVersion string
+	// Overlays maps a step to the overlay the edition's repos share, written
+	// after that step wherever a skill, a brief or a ship entry carries it
+	Overlays map[string][]byte
+	// Project is the project.md the built plugin carries as its own layer,
+	// under every repo's. Nil carries none.
+	Project []byte
 
 	known []string // every skill the source has, for checking fence conditions
 }
