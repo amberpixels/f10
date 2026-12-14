@@ -595,7 +595,8 @@ func (*SendTextResponse) Descriptor() ([]byte, []int) {
 type CloseWorkspaceRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// focus_id is the workspace to focus before the close, empty for none.
+	// focus_id is the workspace to focus before the close when the closed one
+	// is in focus, empty for none.
 	FocusId       string         `protobuf:"bytes,2,opt,name=focus_id,json=focusId,proto3" json:"focus_id,omitempty"`
 	Caller        *CallerContext `protobuf:"bytes,3,opt,name=caller,proto3" json:"caller,omitempty"`
 	unknownFields protoimpl.UnknownFields

@@ -34,6 +34,29 @@ var Agents = func(dir string) agentctl.Backend {
 	return agenthost.New(dir, env)
 }
 
+// LeaveWorkspace focuses land when id, about to close, is the workspace in
+// focus. A user looking elsewhere keeps their focus, since the host leaves
+// it alone on a close. It lists afresh because a finish can run for minutes,
+// and a failed listing focuses nothing: a wrong jump is worse than none.
+func LeaveWorkspace(ctx context.Context, b agentctl.Backend, id, land string) error {
+	if land == "" || land == id {
+		return nil
+	}
+
+	wss, err := b.Workspaces(ctx)
+	if err != nil {
+		return nil //nolint:nilerr // the close still runs, and it reports a host that is gone
+	}
+
+	for _, w := range wss {
+		if w.ID == id && w.Focused {
+			return b.Focus(ctx, land)
+		}
+	}
+
+	return nil
+}
+
 // ErrNoSession is the daemon's refusal of every agent call while no local
 // client has registered the host session it runs in.
 var ErrNoSession = errors.New(noSessionError{agenthost.NotInside()}.Error())

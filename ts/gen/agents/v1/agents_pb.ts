@@ -254,7 +254,8 @@ export type CloseWorkspaceRequest = Message<"agents.v1.CloseWorkspaceRequest"> &
   id: string;
 
   /**
-   * focus_id is the workspace to focus before the close, empty for none.
+   * focus_id is the workspace to focus before the close when the closed one
+   * is in focus, empty for none.
    *
    * @generated from field: string focus_id = 2;
    */
@@ -372,8 +373,8 @@ export const AgentService: GenService<{
     output: typeof SendTextResponseSchema;
   },
   /**
-   * CloseWorkspace closes a workspace, focusing another one first when
-   * focus_id is set.
+   * CloseWorkspace closes a workspace. When focus_id is set and the closed
+   * workspace is the one in focus, it focuses focus_id first.
    *
    * @generated from rpc agents.v1.AgentService.CloseWorkspace
    */

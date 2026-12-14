@@ -803,7 +803,9 @@ There finish merges as usual, brings the default branch up to the merge, switche
    So do the `plan`, `handoff`, `judge` and `review` rows of `f10 status <id>`.
    A batch's copy of the report links when the batch writes to a terminal.
 8. **The report**, then the worktree and its local branch are removed - through `wt remove` when worktrunk is on `PATH`, else `git worktree remove` and `git branch -D` - then the Herdr workspace closes (the agent goes with it).
-   From inside the worktree (with `--yes`, or with the PR already merged), main's workspace is focused before the close so the user lands at home; the close ends the process, which is why it comes last.
+   When the closing workspace is the one in focus, main's workspace is focused before the close so the user lands at home.
+   A user looking at another workspace keeps their focus, because Herdr leaves it alone on a close.
+   From inside the worktree (with `--yes`, or with the PR already merged), the close ends the process, which is why it comes last.
    With the branch checked out in main, main is switched to the default branch (`git switch`) and only the local branch is deleted (`git branch -D`, worktrunk or not), and no workspace closes.
    A merge prints the handoff's body under the report.
    Finish reads the file before the merge, while the branch's tip still exists to compare its `head` with.
