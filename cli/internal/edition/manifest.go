@@ -36,6 +36,8 @@ type Manifest struct {
 	// as YAML so its checker (in facts, which imports this package) reads it
 	Facts yaml.Node `yaml:"facts"`
 	Out   string    `yaml:"out"`
+	// Marketplace names the marketplace a publish writes (marketplace.go)
+	Marketplace Marketplace `yaml:"marketplace"`
 }
 
 var (
@@ -132,6 +134,12 @@ func checkManifest(m *Manifest) error {
 
 	if m.Out != "" {
 		m.Out = resolve(dir, m.Out)
+	}
+
+	if m.Marketplace.Name != "" {
+		if err := checkMarketplaceName(m.Marketplace.Name); err != nil {
+			bad = append(bad, "marketplace.name: "+err.Error())
+		}
 	}
 
 	if len(bad) > 0 {

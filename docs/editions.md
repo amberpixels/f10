@@ -96,9 +96,12 @@ A team's own edition is built from a manifest instead ([Building from a manifest
 - `hooks/hooks.json` and `.claude-plugin/plugin.json`, rendered as text and then parsed, so a render that breaks either fails the build.
   They are never re-encoded, so their key order and indentation stay as written.
 - `bin/`, copied byte for byte with its mode bits.
+  A custom edition also gets `bin/<name>`, a launcher that runs the `bin/f10` shim beside it, because its skills type `acme task read` and the session's PATH holds the plugin's `bin/`.
+  The launcher is a script and not a symlink, because a plugin copy or a Windows checkout may drop a symlink.
+  The default edition gets none, because its name is the shim's.
 
 `steps/`, `conventions/` and `modes/` are not written, because the skills and briefs carry their text.
-`marketplace.json` is not written.
+`marketplace.json` is not written by a build: `f10 edition publish` writes it ([Publishing](#publishing)).
 
 Before it swaps the build in, the build checks it (`edition.Check`):
 
@@ -210,6 +213,9 @@ skills: [plan, ship, ci, catchup, finish]   # every skill when absent
 commands: [task, pr, start, finish]         # every command when absent; the core is always kept
 steps: [prose/e2e.md]   # the team's own steps
 out: dist/acme          # <manifest dir>/dist/<name> when absent
+marketplace:            # what a publish names the marketplace; both default to the edition's name
+  name: acme-tools      # typed after @ in /plugin install
+  owner: Acme Platform  # marketplace.json's owner.name
 ```
 
 - An unknown key fails, as one in `project.md` does, so a typo never builds an edition that silently lacks what it names.
@@ -242,6 +248,90 @@ Each file under `steps:` is a step named for its file, `e2e` for `e2e.md`.
 The build adds it to the source as `steps/e2e.md`, with a ship entry file `skills/ship/entries/e2e.md` that includes it, so a flow names it like any step (`flows: default: plan implement e2e pr finish`).
 `flow next` prints the entry with the repo's `.f10/instructions/e2e.md` overlay, as for f10's own steps.
 A name f10 already uses for a step or a ship entry fails the build.
+
+## Publishing
+
+`f10 edition publish --manifest edition.yaml` builds the edition and makes its repo a marketplace that Claude Code installs from.
+The edition's repo is the marketplace, as f10's own repo is: Claude Code reads `.claude-plugin/marketplace.json` at a repo's root, and a relative plugin source cannot leave that directory.
+
+```
+acme-edition/
+  edition.yaml                      # the manifest
+  prose/e2e.md                      # the team's own steps
+  dist/acme/                        # the built plugin, committed
+  .claude-plugin/marketplace.json   # lists acme at ./dist/acme
+```
+
+The marketplace root is the git toplevel of the manifest's directory, else that directory when it is in no repo.
+A publish refuses a build that lies outside the root.
+
+**The marketplace file.**
+A publish creates `marketplace.json` with the marketplace's name, its owner and one entry for the edition.
+The entry carries no `version`, because Claude Code reads the version from `plugin.json` and warns against setting both.
+A publish never rewrites an existing file, because a team may list other plugins in it by hand.
+It checks that the file lists the edition at the built directory, and refuses with the entry to add when it does not.
+The marketplace's name is `marketplace.name`, else the edition's name.
+A name Claude Code reserves, such as `inline` or `claude-plugins-official`, is refused with `set marketplace.name` as the fix.
+Only the names its marketplace reference lists are checked, because its rule against names that imitate an official one is not a fixed list.
+
+**A local publish** is the default, and it commits nothing.
+Add the marketplace with `/plugin marketplace add <root>`, then `/plugin install acme@acme`.
+Claude Code loads a plugin from a local marketplace in place, at every session start, so a later publish needs no version bump.
+
+**`--push`** publishes to the team: it commits the edition's files and pushes the current branch to `origin`.
+
+- The commit holds the manifest, the files it names, the built directory and `marketplace.json`, and nothing else.
+  Other changes in the working tree stay uncommitted, and the report names them.
+- A user gets a new copy of a plugin only when its version changes, so a changed edition is committed under a version above the published one.
+  The published version is the one HEAD's committed `plugin.json` holds.
+  A manifest `version:` already above it stands, which covers a first publish and a hand edit.
+  Otherwise the patch is raised, or the part `--bump minor|major` names, or the version is set to `--version X.Y.Z`.
+- The new version is written to the manifest's `version:` line as text, so its comments and key order stay, and the build runs again to carry it.
+- When the edition's files are as committed, no commit is made, and the branch is still pushed.
+- A build with any file that git ignores is refused, because a rule such as `bin/` would leave the shim out of the commit with no error.
+  A rule from elsewhere, such as a global ignore file, is kept by adding `!/dist/acme/**` to the repo's `.gitignore`, which the refusal names.
+  A detached HEAD and a directory in no repo are refused too, each with its fix.
+- `--bump` and `--version` are refused when no version can be made from them: on an edition that is as committed, and `--bump` on a first publish.
+
+**`--stable`**, with `--push`, moves origin's `stable` branch to the published commit, by a fast-forward push.
+Teammates who add `acme/acme-edition#stable` get that branch, so a publish without `--stable` never reaches them.
+Running `--push --stable` when nothing changed promotes the last publish.
+`stable` is a branch and not a tag, because a client's fetch does not replace a tag it already has.
+
+**What the pin decides.**
+Publish itself runs on the running binary, and it hands only the build to the pinned release.
+So the manifest's keys and the build's content come from the pinned release, and the git and marketplace steps do not.
+A publish refuses a custom edition's build that holds no executable `bin/<name>`, because a release before the launcher builds a plugin whose skills cannot run their own CLI.
+
+### Teammate setup
+
+A teammate types two commands, once:
+
+```
+/plugin marketplace add acme/acme-edition#stable
+/plugin install acme@acme
+```
+
+The first takes `owner/repo` for GitHub, or a git url for another host, and `#stable` pins the branch.
+The second names the plugin and the marketplace, as `<edition>@<marketplace name>`.
+
+An update takes two steps as well.
+`/plugin marketplace update acme` fetches the catalog.
+`claude plugin update acme@acme`, typed in a shell, replaces the installed copy, as does "Update now" on the plugin in the Installed tab of `/plugin`.
+The new copy loads after `/reload-plugins` or in the next session.
+Auto-update, turned on for the marketplace in the Marketplaces tab of `/plugin`, does both.
+
+A private repo needs git access that works without a prompt, because Claude Code runs git with prompts turned off and has no token of its own:
+
+- **SSH**: a key loaded in `ssh-agent`, and the host already in `known_hosts`.
+- **HTTPS**: a credential the git credential helper already stores. On GitHub, `gh auth login` then `gh auth setup-git` stores one.
+
+For `owner/repo`, Claude Code tries SSH first and falls back to HTTPS.
+`CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` skips the SSH try on a machine with no GitHub key.
+
+The edition's shim then downloads the f10 release the edition pins from f10's public releases, so the team hosts no binary.
+
+claude.ai's organization settings cannot distribute an edition, because their sync rejects a plugin with a top-level `bin/`.
 
 ## A repo's edition
 
@@ -302,6 +392,7 @@ An installed plugin can only download its binary, so push the tags first, wait f
 A built default edition holds the plugin's own parts, and nothing else of the repo.
 The `docs/` files the prose links to are left out, and so is `cli/`, so its `bin/f10` shim can download a release binary but cannot build one from source.
 
-A build under another name cannot be installed yet.
-Its prose calls `acme task read`, but `bin/` holds only `bin/f10`, and its hooks still run `bin/f10 hook`.
-The binary itself already takes every visible name from the edition it runs as ([the CLI reference](cli.md#edition)).
+A build under another name runs under that name.
+Its prose calls `acme task read`, which `bin/acme` hands to the `bin/f10` shim, and its hooks run `bin/f10 hook` by path.
+The binary takes every visible name from the edition it runs as ([the CLI reference](cli.md#edition)).
+Such a build is installed through a marketplace, which `f10 edition publish` writes ([Publishing](#publishing)).
