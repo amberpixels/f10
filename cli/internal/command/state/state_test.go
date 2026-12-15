@@ -213,6 +213,9 @@ func TestWhichWritesNudge(t *testing.T) {
 // with none, leave the run on the url f10 recorded for the id, and status
 // prints that url.
 func TestTaskClaimKeepsTheRecordedURL(t *testing.T) {
+	// the machine's own plugin-root record must not reach the facts read
+	testkit.IsolateEnv(t)
+
 	t.Setenv("F10_STATE_DIR", t.TempDir())
 	t.Setenv("F10_SESSION_ID", "s1")
 	testkit.WithLinks(t, false)

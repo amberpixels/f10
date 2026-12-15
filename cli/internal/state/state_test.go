@@ -696,6 +696,48 @@ func TestInject(t *testing.T) {
 		}
 	}
 
+	// the line names the calls a live run needs to go on
+	if err := WriteArgs(dir, "s1", "ship", "GH-2", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	got := inject(started("s1", "compact"))
+	for _, want := range []string{"f10 workbook ship", "f10 flow next --again"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("compact during ship: %q does not name %s", got, want)
+		}
+	}
+
+	// a skill that started hours ago is read again only while its run is live
+	if err := r.Set("ship", "running", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := r.Save(t.Context(), dir, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	old := time.Now().Add(-3 * time.Hour)
+	if err := os.Chtimes(filepath.Join(dir, "s1"+argsExt), old, old); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := inject(started("s1", "compact")); got == "" {
+		t.Error("compact hours into a running ship: no line")
+	}
+
+	if err := r.Set("ship", "done", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := r.Save(t.Context(), dir, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := inject(started("s1", "compact")); got != "" {
+		t.Errorf("compact long after the skill ended: injected %q", got)
+	}
+
 	// a skill this plugin does not hold gets no line
 	if err := WriteArgs(dir, "s1", "other-plugin:thing", "", time.Now()); err != nil {
 		t.Fatal(err)
@@ -1108,5 +1150,65 @@ func TestSetTaskTakesTheKnownURL(t *testing.T) {
 
 	if r.URL != other {
 		t.Errorf("url = %q, want an unchecked claim stored when nothing is known", r.URL)
+	}
+}
+
+// While ship walks an entry, a stop or an answer whose leaf is empty or
+// names no entry keeps the place and the unit. Outside a walk the leaf
+// stands, so a standalone resolve keeps its own.
+func TestSetKeepsThePlaceInsideAWalk(t *testing.T) {
+	t.Parallel()
+
+	walk := func(t *testing.T) *Run {
+		t.Helper()
+
+		r := Fresh("s")
+		if err := r.SetPipeline([]string{"implement", "review:local", "pr"}); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := r.Set("ship", "running", "review:local"); err != nil {
+			t.Fatal(err)
+		}
+
+		r.Unit = "resolve"
+
+		return r
+	}
+
+	for _, c := range []struct{ name, status, leaf string }{
+		{"a stopped non-entry leaf", "blocked", "resolve"},
+		{"a failed non-entry leaf", "failed", "ci"},
+		{"a running empty leaf", "running", ""},
+		{"a running non-entry leaf", "running", "resolve"},
+		{"the entry itself", "running", "review:local"},
+	} {
+		r := walk(t)
+
+		if err := r.Set("ship", c.status, c.leaf); err != nil {
+			t.Fatal(err)
+		}
+
+		if r.Leaf != "review:local" || r.At != 2 || r.Unit != "resolve" {
+			t.Errorf("%s: leaf %q at %d, unit %q; want review:local at 2, unit resolve", c.name, r.Leaf, r.At, r.Unit)
+		}
+	}
+
+	moved := walk(t)
+	if err := moved.Set("ship", "running", "pr"); err != nil {
+		t.Fatal(err)
+	}
+
+	if moved.Leaf != "pr" || moved.At != 3 || moved.Unit != "" {
+		t.Errorf("another entry: leaf %q at %d, unit %q; want pr at 3 and no unit", moved.Leaf, moved.At, moved.Unit)
+	}
+
+	alone := Fresh("s")
+	if err := alone.Set("ship", "blocked", "resolve"); err != nil {
+		t.Fatal(err)
+	}
+
+	if alone.Leaf != "resolve" {
+		t.Errorf("a standalone resolve: leaf %q, want resolve", alone.Leaf)
 	}
 }

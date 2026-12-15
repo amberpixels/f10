@@ -1,6 +1,7 @@
 package config
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -14,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agenthost"
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
 	"github.com/amberpixels/f10/cli/internal/doctor"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -52,6 +54,7 @@ func runDoctor(ctx context.Context, cmd *cli.Command) error {
 		Driver:      t.Driver(),
 		NeedsDriver: !t.HostIssues() && !t.Files(),
 		Remote:      remoteState(ctx, home),
+		Commands:    referenceDigest(),
 		Getenv:      os.Getenv,
 		Here:        agenthost.Here,
 		LookPath:    shell.LookPath,
@@ -114,5 +117,24 @@ func checkStyle(status string) lipgloss.Style {
 		return lipgloss.NewStyle().Foreground(lipgloss.Color("1")) // red
 	default:
 		return lipgloss.NewStyle().Faint(true)
+	}
+}
+
+// Reference writes the binary's command reference under the cuts given. The
+// binary sets it, since only the command tree can print it.
+var Reference func(w io.Writer, cut []string)
+
+// referenceDigest is doctor's digest of that reference, nil when unset.
+func referenceDigest() func([]string) string {
+	if Reference == nil {
+		return nil
+	}
+
+	return func(cut []string) string {
+		var b bytes.Buffer
+
+		Reference(&b, cut)
+
+		return edition.ReferenceDigest(b.Bytes())
 	}
 }

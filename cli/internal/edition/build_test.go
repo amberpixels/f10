@@ -486,3 +486,66 @@ func TestBuildWritesTheEditionsLauncher(t *testing.T) {
 		t.Errorf("bin/acme --shim-resolve = %q, %v; want %s", got, err, stub)
 	}
 }
+
+// A build carries the reference pages its prose cites, since the installed
+// plugin has no docs/ of its own, and carries no page nothing cites.
+func TestBuildCarriesTheCitedDocs(t *testing.T) {
+	out := build(t, "f10", nil)
+
+	cited := map[string]bool{}
+
+	for _, f := range files(t, out) {
+		// a carried page's own citations are not followed
+		if strings.HasPrefix(filepath.ToSlash(f), docsDir+"/") {
+			continue
+		}
+
+		data, err := os.ReadFile(filepath.Join(out, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for _, m := range docCitation.FindAllSubmatch(data, -1) {
+			cited[string(m[1])] = true
+		}
+	}
+
+	if len(cited) == 0 {
+		t.Fatal("the built prose cites no reference page, so this test checks nothing")
+	}
+
+	for name := range cited {
+		if _, err := os.Stat(filepath.Join(out, docsDir, name)); err != nil {
+			t.Errorf("%s/%s is cited and not carried: %v", docsDir, name, err)
+		}
+	}
+
+	carried, err := os.ReadDir(filepath.Join(out, docsDir))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, d := range carried {
+		if !cited[d.Name()] {
+			t.Errorf("%s/%s is carried and nothing cites it", docsDir, d.Name())
+		}
+	}
+}
+
+// A citation of a page the source lacks fails the build, naming the file
+// that cites it.
+func TestBuildRefusesAMissingCitedDoc(t *testing.T) {
+	built := t.TempDir()
+	if err := os.WriteFile(
+		filepath.Join(built, "SKILL.md"),
+		[]byte("See `docs/absent-page.md`.\n"),
+		0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	err := writeCitedDocs(repoRoot, built, Spec{Name: DefaultName}, &Summary{})
+	if err == nil || !strings.Contains(err.Error(), "SKILL.md cites docs/absent-page.md") {
+		t.Errorf("err = %v, want the citing file and the page named", err)
+	}
+}

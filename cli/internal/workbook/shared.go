@@ -1,5 +1,7 @@
 package workbook
 
+import "strings"
+
 // StepCarriers is each step to the skills whose built text includes it. A
 // test holds it equal to the include fences under skills/.
 var StepCarriers = map[string][]string{
@@ -78,6 +80,13 @@ func commitAction(note, stepFlag, when string, extra ...Flag) Action {
 
 // verifyAction runs the declared verify, or settles it.
 func verifyAction(f Facts) Action {
+	if f.VerifyScoped {
+		return Action{
+			Text: "Run verify: the project declares a list cut to the branch's diff. Read it right before verify runs, since the diff grows, and run the commands it names. Fix whatever you broke.",
+			Run:  []Line{line(cli("config").A("verify"))},
+		}
+	}
+
 	if f.Verify != "" {
 		return Action{
 			Text: "Run verify: " + f.Verify + ". Fix whatever you broke.",
@@ -91,18 +100,49 @@ func verifyAction(f Facts) Action {
 }
 
 // askAction is how a question travels: AskUserQuestion, or a driven ask.
+// Inside a ship run the stop and the answer name the flow entry, never the
+// step, because a leaf that is no entry loses the place in the walk.
 func askAction(a Args, phase, leaf, what string) Action {
 	if !a.Driven {
 		return Action{Text: "Ask " + what + " in one AskUserQuestion, the default first and recommended."}
 	}
 
-	return Action{
-		Text: "Ask " + what + " as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn.",
-		Run: []Line{then(
-			state("ask", `"1. <question> [<default> | <other>]"`, `"<context>"`),
-			badge(phase, "blocked", leaf),
-		)},
+	if phase == "ship" {
+		leaf = entryLeaf(a, leaf)
 	}
+
+	var at []string
+	if leaf != "" {
+		at = []string{leaf}
+	}
+
+	return Action{
+		Text: "Ask " + what + " as one driven ask: numbered questions, options in brackets with the default first; " +
+			"stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn. " +
+			"When the answer arrives, the second line is the first call, with the same leaf.",
+		Run: []Line{
+			then(
+				state("ask", `"1. <question> [<default> | <other>]"`, `"<context>"`),
+				badge(phase, "blocked", at...),
+			),
+			line(badge(phase, "running", at...)),
+		},
+	}
+}
+
+// entryLeaf is the ship badge's leaf: the run's flow entry when the
+// procedure is rendered for one, else fallback. A labelled entry is quoted,
+// since zsh reads its bracket as a glob.
+func entryLeaf(a Args, fallback string) string {
+	if a.Entry == "" {
+		return fallback
+	}
+
+	if strings.ContainsAny(a.Entry, "[]") {
+		return "'" + a.Entry + "'"
+	}
+
+	return a.Entry
 }
 
 // withWhen sets the condition only the run can settle on an action.

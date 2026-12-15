@@ -344,6 +344,14 @@ func (r *Run) Set(phase, status, leaf string) error {
 	// a label names the entry for a person; the run records the step
 	leaf, label := flow.CutLabel(leaf)
 
+	// While ship walks an entry, a stop or an answer whose leaf is empty or
+	// names no entry (a unit's step, typed by hand) keeps the place. Outside
+	// a walk the leaf stands, so a standalone resolve or ci keeps its own.
+	if phase == "ship" && r.Unit != "" && (status == "running" || Stopped(status)) &&
+		!slices.Contains(r.Pipeline, leaf) {
+		leaf, label = r.Leaf, ""
+	}
+
 	r.backfill(phase)
 	r.setStatus(phase, status)
 

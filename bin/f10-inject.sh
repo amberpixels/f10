@@ -40,6 +40,16 @@ sid="${sid//[^A-Za-z0-9._-]/_}"
 [ "$(json_get hook_event_name)" = "SessionStart" ] || exit 0
 [ "$(json_get source)" = "compact" ] || exit 0
 
+# A skill that ended long ago must not be read again. The run is live while a phase is neither done
+# nor absent. A skill that seeds no phase (resolve, review) counts while its start is recent.
+live=""
+if grep -Eq '^(capture|plan|ship) (running|blocked|failed|partial)$' "$state_dir/$sid.state" 2>/dev/null; then
+  live=1
+elif [ -n "$(find "$state_dir/$sid.args" -mmin -120 2>/dev/null)" ]; then
+  live=1
+fi
+[ -n "$live" ] || exit 0
+
 json="$(cat "$state_dir/$sid.args" 2>/dev/null)"
 skill="$(json_get skill)"
 # a skill this plugin does not hold has no file to name
@@ -48,7 +58,9 @@ file="$root/skills/$skill/SKILL.md"
 [ -f "$file" ] || exit 0
 
 # the line holds no character JSON would need escaped: skill names and plugin paths are plain
-line="A compaction dropped the f10 $skill skill's text, the steps this run follows included. Read $file again, in parts with offset and limit, before anything else; then run f10 project load with the steps its === steps/<name>.md === lines name, for the repo's facts and overlays."
+again=""
+[ "$skill" = "ship" ] && again=" Then run f10 flow next --again, which reprints the unit this run is on."
+line="A compaction dropped the f10 $skill skill's text, the steps this run follows included. Read $file again, in parts with offset and limit, before anything else; then run f10 workbook $skill for its procedure.$again Then run f10 project load with the steps its === steps/<name>.md === lines name, for the repo's facts and overlays."
 
 printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$line"
 exit 0

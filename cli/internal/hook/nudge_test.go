@@ -67,7 +67,8 @@ func TestStopWithoutARunNudgesNothing(t *testing.T) {
 }
 
 // A turn that ends on an ask raises it, and only then wakes the daemon, so a
-// woken drive finds the ask in the inbox. A run with no ask raises nothing.
+// woken drive finds the ask in the inbox. A run with no ask raises nothing,
+// and neither does one that is not stopped.
 func TestStopRaisesTheAskBeforeTheNudge(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -76,6 +77,8 @@ func TestStopRaisesTheAskBeforeTheNudge(t *testing.T) {
 	}{
 		{"asking", "1. Deploy? [yes | no]", []string{"raise 1. Deploy? [yes | no]", "nudge"}},
 		{"no ask", "", []string{"nudge"}},
+		// the answer set the run running again: its ask is not raised as new
+		{"running", "1. Deploy? [yes | no]", []string{"nudge"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			env, _ := nudgeEnv(t)
@@ -91,7 +94,12 @@ func TestStopRaisesTheAskBeforeTheNudge(t *testing.T) {
 				order = append(order, "raise "+r.Ask)
 			}
 
-			startState(t, env, &state.Run{Skill: "ship", Plan: "prior", Ship: "blocked", Leaf: "judge", Ask: tc.ask})
+			ship := "blocked"
+			if tc.name == "running" {
+				ship = "running"
+			}
+
+			startState(t, env, &state.Run{Skill: "ship", Plan: "prior", Ship: ship, Leaf: "judge", Ask: tc.ask})
 
 			Dispatch(t.Context(), event(t, "s1", "Stop", ""), env)
 

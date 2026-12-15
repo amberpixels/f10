@@ -8,6 +8,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/command"
+	configcmd "github.com/amberpixels/f10/cli/internal/command/config"
 	editioncmd "github.com/amberpixels/f10/cli/internal/command/edition"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -15,8 +16,10 @@ import (
 
 // coreCommands run under every edition, because the plugin's own scripts and
 // hooks call them: `config verify`, `agents` and `inbox hook`. Start spawns
-// the daemon. Every hidden command is core too.
-var coreCommands = []string{"agents", "config", "daemon", "help", "inbox"}
+// the daemon. A ship run walks its flow with `flow next` and reads its
+// procedures with `workbook`, and the compaction line names both. Every
+// hidden command is core too.
+var coreCommands = []string{"agents", "config", "daemon", "flow", "help", "inbox", "workbook"}
 
 // commandSets splits the top-level commands into the ones an edition may
 // cut and the core it always keeps.
@@ -68,12 +71,17 @@ func notInEdition(path string, e edition.Edition) error {
 // tree: the reference with the build's cuts applied to a fresh tree, and
 // the command sets.
 func editionCommand() *cli.Command {
+	reference := func(w io.Writer, cut []string) {
+		root := buildApp()
+		cutCommands(root, edition.Process(), cut)
+		writeAgentReference(w, root)
+	}
+
+	// doctor compares a built plugin's reference with this binary's
+	configcmd.Reference = reference
+
 	return editioncmd.Command(
-		func(w io.Writer, cut []string) {
-			root := buildApp()
-			cutCommands(root, edition.Process(), cut)
-			writeAgentReference(w, root)
-		},
+		reference,
 		func() ([]string, []string) { return commandSets(buildApp()) },
 	)
 }

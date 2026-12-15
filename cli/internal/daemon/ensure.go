@@ -33,6 +33,10 @@ type Ensurer struct {
 	// one keeps the daemon, because its batch may have resumed there after a
 	// refresh and must still finish. Unset, Ensure reads the environment.
 	Driven *bool
+	// InBatch reports a client whose checkout a live batch holds. It is asked
+	// only when an older client carries no F10_DRIVEN, which a pane handed
+	// back to its batch and an agent that takes no settings never have.
+	InBatch func(ctx context.Context) bool
 	// StartWait bounds how long a new daemon has to listen; DrainWait how
 	// long an old one has to drain.
 	StartWait, DrainWait time.Duration
@@ -100,7 +104,7 @@ func (e *Ensurer) settle(ctx context.Context) (Info, bool, error) {
 	switch {
 	case (err == nil && rep.Stopping) || (err != nil && held):
 		return Info{}, false, e.gone(ctx)
-	case err == nil && e.locked(rep):
+	case err == nil && e.locked(ctx, rep):
 		return Info{}, false, &VersionLockedError{Client: e.Version, Daemon: rep.Version}
 	case err == nil && e.keeps(rep):
 		if rep.Version != e.Version && rep.Refresh == nil && !e.Follow && e.Kept != nil {
@@ -154,7 +158,7 @@ func (e *Ensurer) start(ctx context.Context) (Info, bool, error) {
 	defer lease.Release()
 
 	if rep, err := e.hello(ctx); err == nil {
-		if !rep.Stopping && e.locked(rep) {
+		if !rep.Stopping && e.locked(ctx, rep) {
 			return Info{}, false, &VersionLockedError{Client: e.Version, Daemon: rep.Version}
 		}
 
@@ -246,8 +250,12 @@ func (e *Ensurer) keeps(rep Info) bool {
 // locked is a daemon of a newer release than this client. Only a client
 // inside a batch may use it, because any other would run work on a release
 // it was not built for.
-func (e *Ensurer) locked(rep Info) bool {
-	return !e.Follow && !e.driven() && Newer(rep.Version, e.Version)
+func (e *Ensurer) locked(ctx context.Context, rep Info) bool {
+	if e.Follow || e.driven() || !Newer(rep.Version, e.Version) {
+		return false
+	}
+
+	return e.InBatch == nil || !e.InBatch(ctx)
 }
 
 // drivenEnv is launch.DrivenEnv, which this package sits below.

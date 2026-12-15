@@ -430,40 +430,12 @@ func planHeader(root storage.Root, id string) (string, []string, bool) {
 		return "", nil, false
 	}
 
-	data, err := os.ReadFile(root.Plan(id))
+	h, err := storage.ReadPlanHeader(root.Plan(id))
 	if err != nil {
 		return "", nil, false
 	}
 
-	var (
-		kind  string
-		areas []string
-		small bool
-	)
-
-	for line := range strings.SplitSeq(string(data), "\n") {
-		if strings.HasPrefix(line, "## ") {
-			break // the header lines come before the first section
-		}
-
-		if v, ok := strings.CutPrefix(line, "Kind:"); ok {
-			kind = strings.ToLower(strings.TrimSpace(v))
-		}
-
-		if v, ok := strings.CutPrefix(line, "Size:"); ok {
-			small = strings.HasPrefix(strings.TrimSpace(v), "small")
-		}
-
-		if v, ok := strings.CutPrefix(line, "Areas:"); ok {
-			for area := range strings.SplitSeq(v, ",") {
-				if area = strings.TrimSpace(area); area != "" {
-					areas = append(areas, area)
-				}
-			}
-		}
-	}
-
-	return kind, areas, small
+	return h.Kind, h.Areas, h.Small
 }
 
 // labelKind is the kind a task's labels name. A feature label names none,

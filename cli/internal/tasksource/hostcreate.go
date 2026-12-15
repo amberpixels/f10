@@ -2,11 +2,13 @@ package tasksource
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -17,10 +19,11 @@ import (
 // before failing, so posting again could post it twice.
 const MayPosted = "the comment may have been posted: check the task before running comment again"
 
-// hostCreate makes the task an issue on the host. The parent link is a second
-// write, since it needs the new number; the issue exists by then, so a failed
-// link is a warning and never a reason to create it again. An issue has no
-// named properties, so --set is refused before anything is written.
+// hostCreate makes the task an issue on the host. The status and the parent
+// link are second writes, since each needs the new number. The issue exists
+// by then, so a failed one is a warning and never a reason to create it
+// again. An issue has no named properties, so --set is refused before
+// anything is written.
 func hostCreate(
 	ctx context.Context,
 	warnTo io.Writer,
@@ -37,10 +40,9 @@ func hostCreate(
 		)
 	}
 
-	switch strings.ToLower(p.Status) {
-	case "", "open", "opened":
-	default:
-		return ref.Ref{}, "", fmt.Errorf("status %q: a new issue is open", p.Status)
+	status, unset, err := createStatus(ctx, h, p.Status)
+	if err != nil {
+		return ref.Ref{}, "", err
 	}
 
 	labels := p.Labels
@@ -67,6 +69,17 @@ func hostCreate(
 		return ref.Ref{}, "", fmt.Errorf("%s: %w\n%s", url, err, MayExist)
 	}
 
+	if status != nil {
+		if err := h.SetIssueStatus(ctx, number, *status); err != nil {
+			unset = err.Error()
+		}
+	}
+
+	if unset != "" {
+		ui.Warnf(warnTo, "%s was created, but its status was not set to %s: %s; set it by hand",
+			r.ID, p.Status, unset)
+	}
+
 	if parent := nt.Parent; parent.Number != "" {
 		if err := h.LinkParent(ctx, parent.Number, number); err != nil {
 			ui.Warnf(warnTo, "%s was created, but not linked under %s: %v; "+
@@ -75,4 +88,53 @@ func hostCreate(
 	}
 
 	return r, url, nil
+}
+
+// createStatus is what a new issue's status asks for: the repository's status
+// to set once the issue exists, or why none will be set, which the create
+// then warns about. A new issue is open, so a status that closes it is
+// refused, and so is a name a repository with statuses does not list.
+func createStatus(ctx context.Context, h hostops.Host, name string) (*forge.PlanningStatus, string, error) {
+	word := strings.ToLower(strings.TrimSpace(name))
+	if word == "" || word == "open" || word == "opened" {
+		return nil, "", nil
+	}
+
+	closes := fmt.Errorf("status %q: a new issue is open", name)
+
+	list, err := h.Statuses(ctx)
+	if err != nil {
+		if word == "closed" || word == "close" || word == "done" {
+			return nil, "", closes
+		}
+
+		if errors.Is(err, forge.ErrUnsupported) {
+			return nil, h.Name + " issues here are open or closed", nil
+		}
+
+		return nil, "reading the issue statuses: " + err.Error(), nil
+	}
+
+	names := make([]string, 0, len(list))
+
+	for _, s := range list {
+		if !strings.EqualFold(s.Name, word) {
+			names = append(names, s.Name)
+
+			continue
+		}
+
+		if s.Closed {
+			return nil, "", closes
+		}
+
+		return &s, "", nil
+	}
+
+	if word == "closed" || word == "close" {
+		return nil, "", closes
+	}
+
+	return nil, "", fmt.Errorf("status %q: the repository's statuses are %s; nothing was created",
+		name, strings.Join(names, ", "))
 }

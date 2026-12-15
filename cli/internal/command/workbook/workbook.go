@@ -12,6 +12,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
 	"github.com/amberpixels/f10/cli/internal/workbook"
@@ -55,6 +56,14 @@ func run(ctx context.Context, cmd *cli.Command) error {
 	name := cmd.Args().First()
 	if name == "" {
 		return list(cmd, f)
+	}
+
+	// a flow the project does not declare would only fail later, at the start
+	if flow := cmd.String("flow"); flow != "" {
+		if _, err := runplan.PacedFlow(t.Effective, "", flow); err != nil {
+			return ui.Refuse(ui.ExitUsage, "run `"+edition.CLI()+" flow` for the flows this project declares",
+				"workbook: %v", err)
+		}
 	}
 
 	p, err := workbook.Lookup(name, f, workbook.Args{

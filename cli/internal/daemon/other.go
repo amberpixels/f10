@@ -60,6 +60,9 @@ func (*Server) WatchProject(string, string, []string) (string, error) { return "
 
 func (*Server) RunDrive(DriveSpec) (Started, error) { return Started{}, errUnsupported }
 
+// Unqueue drops nothing where no daemon runs.
+func (*Server) Unqueue(string, func([]string) bool) int { return 0 }
+
 func (*Server) ResumeDrive(string, string, []string, int) (Started, error) {
 	return Started{}, errUnsupported
 }
@@ -67,3 +70,12 @@ func (*Server) ResumeDrive(string, string, []string, int) (Started, error) {
 func (*Server) SessionEnv() []string { return nil }
 
 func (*Server) Remember([]string) {}
+
+// A QueuedStart is a start waiting for the daemon's refresh.
+type QueuedStart struct {
+	Dir  string
+	Args []string
+}
+
+// Queued is empty where no daemon runs.
+func Queued(string) (string, []QueuedStart) { return "", nil }

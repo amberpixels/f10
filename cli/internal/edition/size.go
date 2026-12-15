@@ -13,7 +13,7 @@ import (
 // the whole file loads into the context on every run. It is meant to come
 // down towards about 5,000 tokens as the skills thin out. Lower it to just
 // above the largest skill each time one shrinks.
-const MaxSkillWords = 20000
+const MaxSkillWords = 12000
 
 // The caps CheckSizes applies, apart from the constants so a test can lower them.
 var (

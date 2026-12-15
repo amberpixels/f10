@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -19,10 +18,13 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/flow"
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/preamble"
+	"github.com/amberpixels/f10/cli/internal/projectload"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
 	"github.com/amberpixels/f10/cli/internal/workbook"
@@ -439,7 +441,10 @@ func (env nextEnv) applies(ctx context.Context, entries flow.Flow, i int, u stri
 			) + ")"
 		}
 
-		return strings.Contains(line, "red"), line
+		// the state is the line's second word, and a job's name only follows it
+		words := strings.Fields(line)
+
+		return len(words) > 1 && words[1] == forge.Red, line
 	case unitCatchup:
 		guarded := step == "implement" || step == "pr" || changeJudge(entries, i)
 		if !guarded {
@@ -590,7 +595,7 @@ func (env nextEnv) print(cmd *cli.Command, run *state.Run, u string, s shownUnit
 			file, strings.Join(layerDirs(env.t), ", "))
 	}
 
-	procedures := env.procedures(run, steps)
+	procedures := env.profiles(run, steps) + env.procedures(run, s, steps)
 
 	tail := fmt.Sprintf("=== end %s flow next ===\nnext: do this unit's work, then run `%s flow next%s`.\n",
 		edition.CLI(), edition.CLI(), drivenFlag(env.driven))
@@ -703,14 +708,50 @@ func layerDirs(t *target.Target) []string {
 	return dirs
 }
 
+// profiles are the agent profile lines of the unit's steps that spawn a
+// subagent, as the project load prints them. The steps read the model and
+// effort for their Agent tool call from these lines.
+func (env nextEnv) profiles(run *state.Run, steps []string) string {
+	pace, kind := "", ""
+	if run != nil {
+		pace = run.Pace
+		if run.Task != "" {
+			kind = planKind(env.t, run.Task)
+		}
+	}
+
+	m, err := projectload.AgentMap(context.Background(), env.t, pace, "")
+	if err != nil {
+		return ""
+	}
+
+	var b strings.Builder
+
+	for _, l := range projectload.StepAgentLines(m, steps, kind) {
+		if l.Reach != projectload.AgentReachNone {
+			b.WriteString(l.String() + "\n")
+		}
+	}
+
+	if b.Len() == 0 {
+		return ""
+	}
+
+	return "--- agent profiles ---\n" + b.String() + "\n"
+}
+
 // procedures are the workbook's procedure for each step, filled in for this
 // run. A project-defined step has none.
-func (env nextEnv) procedures(run *state.Run, steps []string) string {
+func (env nextEnv) procedures(run *state.Run, s shownUnit, steps []string) string {
 	f := workbook.FromEffective(edition.Process(), env.t.Effective, env.t.Layout.StorageRoot.Path())
 
 	a := workbook.Args{Driven: env.driven}
 	if run != nil {
 		a.Task, a.Flow, a.Pace = run.Task, run.Flow, run.Pace
+		// a reread outside a walk has no entry to name
+		if s.Index > 0 {
+			a.Entry = s.Entry.Written()
+		}
 		if a.Task != "" {
 			a.Kind = planKind(env.t, a.Task)
 		}
@@ -795,20 +836,14 @@ func resolveEntries(ctx context.Context, t *target.Target, name, pace string) ([
 	return out, v.Pace, nil
 }
 
-var kindLine = regexp.MustCompile(`(?m)^Kind:\s*([a-z]+)`)
-
 // planKind is the saved plan's Kind line, "" for a feature or no plan.
 func planKind(t *target.Target, task string) string {
-	data, err := os.ReadFile(t.Layout.StorageRoot.Plan(task))
+	h, err := storage.ReadPlanHeader(t.Layout.StorageRoot.Plan(task))
 	if err != nil {
 		return ""
 	}
 
-	if m := kindLine.FindSubmatch(data); m != nil {
-		return string(m[1])
-	}
-
-	return ""
+	return h.Kind
 }
 
 // firstLine is the first line of out that starts with prefix.

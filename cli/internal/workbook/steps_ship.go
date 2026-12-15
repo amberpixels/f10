@@ -113,7 +113,7 @@ func catchupStep(f Facts, a Args) []Action {
 			Run: []Line{
 				line(cli("pr", "catchup").F("guard", "<implement|pr|judge>")),
 				line(cli("pr", "catchup").F("mark", "'<the mark row's value>'")),
-				then(badge("ship", "failed", "<entry>"), state("stop", "guard")),
+				then(badge("ship", "failed", entryLeaf(a, "<entry>")), state("stop", "guard")),
 			},
 			Replaces: at(sCatchup,
 				"**Base and method** come from `f10 pr catchup --guard <entry>`"),

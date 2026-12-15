@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 
 	"github.com/urfave/cli/v3"
@@ -35,8 +36,10 @@ func Command() *cli.Command {
 		Usage: "the per-user process that runs batches and watches started tasks; " + edition.CLI() + " start starts it when needed",
 		Description: "Bare, it serves in the foreground: what " + edition.CLI() + " start starts, detached. " +
 			"It exits after ten minutes with no batch, no watched project and no call, unless " + edition.CLI() + " remote on " +
-			"turned the tailnet listener on or it runs as the service " + edition.CLI() + " remote install set up. A client of a " +
-			"newer release replaces it: each batch stops at its next tick and the new daemon resumes it.",
+			"turned the tailnet listener on or it runs as the service " + edition.CLI() + " remote install set up. Once a client of a " +
+			"newer release says hello, it finishes the batches it runs and then exits for that release, at once when " +
+			"it runs none. Until then a new " + edition.CLI() + " start is refused with exit 9, or queued with " +
+			"--after-refresh for the newer daemon to start; " + edition.CLI() + " daemon status lists the queued starts.",
 		Flags: []cli.Flag{
 			&cli.BoolFlag{
 				Name:  "service",
@@ -124,6 +127,15 @@ func runDaemonStatus(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	drive.WriteDaemonStatus(ctx, w, render.LinksFor(w, false), rep)
+
+	if version, queued := daemon.Queued(daemon.RunDir()); len(queued) > 0 {
+		fmt.Fprintf(w, "queued for %s %s, started once the refresh ends (%s stop <task-id> drops one):\n",
+			edition.CLI(), version, edition.CLI())
+
+		for _, q := range queued {
+			fmt.Fprintf(w, "  %s start %s   in %s\n", edition.CLI(), strings.Join(q.Args, " "), q.Dir)
+		}
+	}
 
 	return nil
 }

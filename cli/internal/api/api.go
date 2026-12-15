@@ -23,6 +23,8 @@ type Supervisor interface {
 	WatchProject(root, dir string, env []string) (string, error)
 	RunDrive(spec daemon.DriveSpec) (daemon.Started, error)
 	ResumeDrive(root, dir string, env []string, n int) (daemon.Started, error)
+	// Unqueue drops the starts waiting for a refresh whose command line names accepts
+	Unqueue(root string, names func(argv []string) bool) int
 	SessionEnv() []string
 	Remember(env []string)
 }

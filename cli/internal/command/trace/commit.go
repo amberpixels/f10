@@ -3,12 +3,15 @@ package trace
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os/exec"
+	"regexp"
 	"strings"
 
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/command"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
@@ -65,6 +68,12 @@ func runCommit(ctx context.Context, cmd *cli.Command) error {
 		}
 	}
 
+	paragraphs, cut := stripAttribution(paragraphs)
+	if cut > 0 {
+		fmt.Fprintf(errWriter(cmd), "%s commit: left out %d AI attribution %s; a commit names its author only\n",
+			edition.CLI(), cut, map[bool]string{true: "line", false: "lines"}[cut == 1])
+	}
+
 	if len(paragraphs) == 0 {
 		return errors.New("commit needs a subject: -m <subject>")
 	}
@@ -118,4 +127,46 @@ func runGit(ctx context.Context, cmd *cli.Command, dir string, args []string) er
 	}
 
 	return err
+}
+
+// attribution matches a message line that credits an AI tool. A co-author
+// trailer matches only from a no-reply or bot address, so a person named
+// like a tool or writing from a vendor's domain stays. A tool's "generated
+// with" footer matches only as a whole line, so a sentence of the body stays.
+var attribution = regexp.MustCompile(`(?i)^\s*(` +
+	`co-authored-by:\s*(claude|github copilot|copilot|chatgpt|openai codex|codex|gemini|cursor agent)\b[^<]*` +
+	`<[^>]*(no-?reply|\[bot\])[^>]*>\s*$` +
+	`|co-authored-by:.*<[^>@]*no-?reply[^>@]*@(anthropic\.com|openai\.com|cursor\.com)>\s*$` +
+	`|claude-session:` +
+	`|\W*generated (with|by) \[?(claude code|github copilot|chatgpt|gemini|codex|cursor)\]?(\([^)]*\))?\W*$` +
+	`)`)
+
+// stripAttribution drops the AI attribution lines from a message's
+// paragraphs, and a paragraph left empty, and counts the lines dropped.
+// Every commit f10 makes goes through here, so no step repeats the rule.
+func stripAttribution(paragraphs []string) ([]string, int) {
+	var (
+		out []string
+		cut int
+	)
+
+	for _, p := range paragraphs {
+		var kept []string
+
+		for line := range strings.SplitSeq(p, "\n") {
+			if attribution.MatchString(line) {
+				cut++
+
+				continue
+			}
+
+			kept = append(kept, line)
+		}
+
+		if p = strings.TrimSpace(strings.Join(kept, "\n")); p != "" {
+			out = append(out, p)
+		}
+	}
+
+	return out, cut
 }

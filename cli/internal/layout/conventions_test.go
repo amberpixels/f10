@@ -137,3 +137,54 @@ func TestSkillsCarryTheFactsLine(t *testing.T) {
 		}
 	}
 }
+
+// A permission wait ends when its tool finishes or fails, so the three
+// events share one tool list. A dialog for a tool the PostToolUse hooks do
+// not see would open a wait nothing ends. The prompt hook is synchronous,
+// because the line naming the answer must arrive with the prompt.
+func TestWaitHooksShareOneToolList(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(binDir(t), "..", "hooks", "hooks.json"))
+	if err != nil {
+		t.Fatalf("hooks.json: %v", err)
+	}
+
+	var cfg struct {
+		Hooks map[string][]struct {
+			Matcher string `json:"matcher"`
+			Hooks   []struct {
+				Async bool `json:"async"`
+			} `json:"hooks"`
+		} `json:"hooks"`
+	}
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		t.Fatalf("hooks.json: %v", err)
+	}
+
+	matcher := func(event string) string {
+		groups := cfg.Hooks[event]
+		if len(groups) != 1 {
+			t.Fatalf("%s: %d groups, want one", event, len(groups))
+		}
+
+		return groups[0].Matcher
+	}
+
+	want := matcher("PostToolUse")
+	if want == "" {
+		t.Fatal("PostToolUse has no matcher")
+	}
+
+	for _, event := range []string{"PostToolUseFailure", "PermissionRequest"} {
+		if got := matcher(event); got != want {
+			t.Errorf("%s matches %q, PostToolUse %q", event, got, want)
+		}
+	}
+
+	for _, group := range cfg.Hooks["UserPromptSubmit"] {
+		for _, h := range group.Hooks {
+			if h.Async {
+				t.Error("UserPromptSubmit is async; the answer line would arrive a turn late")
+			}
+		}
+	}
+}

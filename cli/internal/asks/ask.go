@@ -24,6 +24,9 @@ type Ask struct {
 	Context   string     `yaml:"context,omitempty" json:"context,omitempty"` // background kept apart from the questions
 	Questions []Question `yaml:"questions"         json:"questions"`
 	AskedAt   time.Time  `yaml:"asked_at"          json:"asked_at"`
+	// ToldAt is when the user was notified. A raise that tells no one leaves
+	// it unset, so the next raise that may notify still does.
+	ToldAt time.Time `yaml:"told_at,omitempty" json:"told_at,omitzero"`
 
 	Answer     string    `yaml:"answer,omitempty"      json:"answer,omitempty"` // what the agent, or finish, receives
 	By         string    `yaml:"by,omitempty"          json:"by,omitempty"`     // which way in answered it

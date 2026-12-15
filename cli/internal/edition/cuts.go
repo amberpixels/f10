@@ -1,6 +1,9 @@
 package edition
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -37,6 +40,26 @@ type Marker struct {
 	// Baked says the build wrote an instructions layer, so a runtime can tell
 	// an edition that bakes nothing from one whose plugin directory is gone
 	Baked bool `yaml:"baked,omitempty"`
+	// Commands is the digest of the command reference the build inlined
+	// (ReferenceDigest), so doctor can tell a plugin built by another build
+	// of the binary than the one running it
+	Commands string `yaml:"commands,omitempty"`
+}
+
+// ReferenceDigest names a command reference by its text, the first line
+// left out, since that line carries the version and a dev build has none.
+func ReferenceDigest(ref []byte) string {
+	if _, rest, ok := bytes.Cut(ref, []byte("\n")); ok {
+		ref = rest
+	}
+
+	if len(bytes.TrimSpace(ref)) == 0 {
+		return ""
+	}
+
+	sum := sha256.Sum256(ref)
+
+	return hex.EncodeToString(sum[:8])
 }
 
 // ReadMarker reads root's marker file. A marker written before cuts holds

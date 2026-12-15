@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
@@ -15,7 +16,7 @@ import (
 
 // markRefresh records a newer release a client runs. With no batch and no
 // call in flight, the daemon exits for it at once. Otherwise it finishes its
-// batches first. exe is the client's binary, "" from a tailnet caller.
+// batches first. exe is the client's binary. Only a local client calls it.
 func (s *Server) markRefresh(version, exe string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -131,6 +132,11 @@ type queuedFile struct {
 
 // queue keeps a new drive for the next daemon. The caller holds mu.
 func (s *Server) queue(req DriveSpec, key string) error {
+	// the same start queued twice would run twice after the refresh
+	if slices.ContainsFunc(s.queued, func(q queuedDrive) bool { return q.same(req, key) }) {
+		return nil
+	}
+
 	s.queued = append(s.queued, queuedDrive{Root: req.Root, Dir: req.Dir, Argv: req.Argv, Env: req.Env, Key: key})
 
 	// drives a predecessor queued for a newer release still wait for it
@@ -139,18 +145,108 @@ func (s *Server) queue(req DriveSpec, key string) error {
 		version = s.queuedFor
 	}
 
-	raw, err := json.Marshal(queuedFile{Version: version, Drives: s.queued})
-	if err == nil {
-		err = os.WriteFile(queuedPath(s.Dir), raw, 0o600)
-	}
-
-	if err != nil {
+	if err := s.writeQueued(version); err != nil {
 		s.queued = s.queued[:len(s.queued)-1]
 
 		return fmt.Errorf("queueing the batch: %w", err)
 	}
 
 	return nil
+}
+
+// writeQueued keeps queued.json in step with the queue, and removes it once
+// the queue is empty. The caller holds mu.
+func (s *Server) writeQueued(version string) error {
+	if len(s.queued) == 0 {
+		if err := os.Remove(queuedPath(s.Dir)); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+
+		return nil
+	}
+
+	raw, err := json.Marshal(queuedFile{Version: version, Drives: s.queued})
+	if err != nil {
+		return err
+	}
+
+	return os.WriteFile(queuedPath(s.Dir), raw, 0o600)
+}
+
+// same reports the start req makes, by its key in the same project. A start
+// with no key is the same command line in the same directory.
+func (q queuedDrive) same(req DriveSpec, key string) bool {
+	if q.Root != req.Root {
+		return false
+	}
+
+	if key != "" || q.Key != "" {
+		return q.Key == key
+	}
+
+	return q.Dir == req.Dir && slices.Equal(q.Argv, req.Argv)
+}
+
+// Unqueue drops the starts queued in root whose command line names says
+// yes to, and returns how many it dropped. A queued start has no batch yet,
+// so stop reaches it here. The caller reads the command line, since only it
+// knows which words are tasks.
+func (s *Server) Unqueue(root string, names func(argv []string) bool) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	before := len(s.queued)
+	kept := slices.DeleteFunc(slices.Clone(s.queued), func(q queuedDrive) bool {
+		return q.Root == root && names(q.Argv)
+	})
+
+	if len(kept) == before {
+		return 0
+	}
+
+	prev := s.queued
+	s.queued = kept
+
+	version := s.queuedFor
+	if s.refresh != nil && !Newer(version, s.refresh.Version) {
+		version = s.refresh.Version
+	}
+
+	if err := s.writeQueued(version); err != nil {
+		s.queued = prev
+		s.Log.Printf("dropping a queued batch: %v", err)
+
+		return 0
+	}
+
+	return before - len(kept)
+}
+
+// A QueuedStart is a start waiting for the daemon's refresh, as status shows it.
+type QueuedStart struct {
+	Dir  string
+	Args []string
+}
+
+// Queued reads the starts the daemon in dir holds for its refresh, and the
+// release they wait for. No file means none.
+func Queued(dir string) (string, []QueuedStart) {
+	raw, err := os.ReadFile(queuedPath(dir))
+	if err != nil {
+		return "", nil
+	}
+
+	var q queuedFile
+	if json.Unmarshal(raw, &q) != nil {
+		return "", nil
+	}
+
+	out := make([]QueuedStart, 0, len(q.Drives))
+	for _, d := range q.Drives {
+		out = append(out, QueuedStart{Dir: d.Dir, Args: d.Argv})
+	}
+
+	return q.Version, out
 }
 
 // startQueued starts every drive queued for this daemon by the one it

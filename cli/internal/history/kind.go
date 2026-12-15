@@ -1,10 +1,8 @@
 package history
 
 import (
-	"bufio"
-	"os"
+	"cmp"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -12,34 +10,16 @@ import (
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
-var kindLine = regexp.MustCompile(`^Kind:\s*(\w+)`)
-
-// headerLines bounds the read: a plan's header lines open the file.
-const headerLines = 20
-
 // PlanKind is the Kind: line of task's plan in plansDir, else of its newest
 // archived plan; a plan with none is a feature, and no plan is "".
 func PlanKind(plansDir, task string) string {
 	for _, path := range planFiles(plansDir, strings.ToUpper(task)) {
-		f, err := os.Open(path)
+		h, err := storage.ReadPlanHeader(path)
 		if err != nil {
 			continue
 		}
 
-		kind := "feature"
-		sc := bufio.NewScanner(f)
-
-		for i := 0; i < headerLines && sc.Scan(); i++ {
-			if m := kindLine.FindStringSubmatch(sc.Text()); m != nil {
-				kind = strings.ToLower(m[1])
-
-				break
-			}
-		}
-
-		_ = f.Close()
-
-		return kind
+		return cmp.Or(h.Kind, "feature")
 	}
 
 	return ""

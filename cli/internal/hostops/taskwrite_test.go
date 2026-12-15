@@ -217,3 +217,29 @@ func TestHostUpdateDonePrefersTheStatus(t *testing.T) {
 		t.Errorf("Done: %v", err)
 	}
 }
+
+// A status alone writes the status and nothing else: the issue is neither
+// read nor renamed, so a status moment leaves a hand-written title alone.
+// With a label beside it, the update reads the issue and edits it as before.
+func TestHostUpdateStatusAloneReadsNothing(t *testing.T) {
+	f := testkit.NewFakes(t)
+
+	f.Script(testkit.GhStatuses, testkit.IssueStatuses)
+	f.ScriptIssueStatus("7", "IS_in", "OPEN")
+	f.Script("gh issue close 8", "")
+
+	h := hostops.NewHost("gh", t.TempDir())
+
+	if err := h.Update(t.Context(), "7", hostops.Props{Status: "In progress"}, nil); err != nil ||
+		!f.Called(testkit.SetIssueStatusCall("7")) {
+		t.Errorf("in progress: %v", err)
+	}
+
+	if err := h.Update(t.Context(), "8", hostops.Props{Status: "closed"}, nil); err != nil {
+		t.Errorf("closed: %v", err)
+	}
+
+	if f.Called("gh issue view") || f.Called("gh issue edit") {
+		t.Errorf("a status-only update read or edited the issue: %v", f.Calls)
+	}
+}

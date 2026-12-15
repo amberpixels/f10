@@ -19,14 +19,13 @@ func (d *daemonService) Hello(
 	ctx context.Context,
 	req *connect.Request[f10v1.HelloRequest],
 ) (*connect.Response[f10v1.HelloResponse], error) {
-	// a tailnet caller must never name the binary this daemon starts
-	exe := ""
+	// Only a client on this machine's socket says which release is
+	// installed. A tailnet caller's version would let any token make the
+	// daemon exit, or refuse new batches, for a release that does not exist.
 	if _, remote := CallerOf(ctx); !remote && IsLocal(req) {
-		exe = req.Msg.GetExecutable()
+		d.sup.markRefresh(req.Msg.GetVersion(), req.Msg.GetExecutable())
+		d.sup.checkRebuilt()
 	}
-
-	d.sup.markRefresh(req.Msg.GetVersion(), exe)
-	d.sup.checkRebuilt()
 
 	info := d.sup.Info()
 

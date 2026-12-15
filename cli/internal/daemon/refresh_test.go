@@ -41,10 +41,20 @@ func TestEnsureLocksAnOlderClient(t *testing.T) {
 		t.Errorf("an older client outside a batch: %v", err)
 	}
 
+	_, err = (&Ensurer{
+		Dir: dir, Version: "0.45.0", Driven: new(false), Spawn: spawn,
+		InBatch: func(context.Context) bool { return false },
+	}).Ensure(t.Context())
+	if !errors.As(err, &locked) {
+		t.Errorf("an older client whose checkout no batch holds: %v", err)
+	}
+
 	for _, e := range []*Ensurer{
 		{Dir: dir, Version: "0.45.0", Driven: new(true)},
 		{Dir: dir, Version: "devel abc", Driven: new(false)},
 		{Dir: dir, Version: "0.40.0", Driven: new(false), Follow: true},
+		// no F10_DRIVEN, in a checkout a live batch holds: a handed-back pane
+		{Dir: dir, Version: "0.45.0", Driven: new(false), InBatch: func(context.Context) bool { return true }},
 	} {
 		e.Spawn = spawn
 
@@ -260,8 +270,9 @@ func TestRefreshWaitsForAQuietSocket(t *testing.T) {
 	}
 }
 
-// A tailnet caller never names the binary the daemon hands over to.
-func TestHelloIgnoresARemoteExecutable(t *testing.T) {
+// A tailnet caller marks no refresh, so no token can stop the daemon or hold
+// back its new batches.
+func TestHelloIgnoresARemoteVersion(t *testing.T) {
 	t.Parallel()
 
 	dir := runDir(t)
@@ -286,8 +297,8 @@ func TestHelloIgnoresARemoteExecutable(t *testing.T) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if s.refresh == nil || s.refresh.Version != "0.2.0" || s.refresh.Exe != "" {
-		t.Errorf("refresh = %+v, want 0.2.0 with no binary", s.refresh)
+	if s.refresh != nil {
+		t.Errorf("refresh = %+v, want none: a tailnet caller marks no refresh", s.refresh)
 	}
 }
 
@@ -302,5 +313,56 @@ func TestPlainErrorKeepsTheExitCode(t *testing.T) {
 	if err := plainError(ce); !errors.As(err, &coder) || coder.ExitCode() != ExitRefreshPending ||
 		err.Error() != "rerun with --after-refresh" {
 		t.Errorf("plainError = %v", err)
+	}
+}
+
+// A start queued twice is kept once, and stop drops the queued start that
+// names a task, with queued.json kept in step both times.
+func TestQueuedStartsDedupeAndDrop(t *testing.T) {
+	t.Parallel()
+
+	dir := runDir(t)
+	s := &Server{Dir: dir, Version: "0.1.0", Log: stdlog.New(io.Discard, "", 0)}
+	s.refresh = &pendingRefresh{Version: "0.2.0"}
+
+	one := DriveSpec{Argv: []string{"FT-1+FT-2", "--plan"}, Root: "/r", Dir: "/w"}
+	two := DriveSpec{Argv: []string{"FT-3"}, Root: "/r", Dir: "/w"}
+
+	for _, q := range []struct {
+		spec DriveSpec
+		key  string
+	}{{one, "k1"}, {one, "k1"}, {two, ""}, {two, ""}} {
+		if err := s.queue(q.spec, q.key); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	version, queued := Queued(dir)
+	if version != "0.2.0" || len(queued) != 2 || queued[0].Dir != "/w" || queued[0].Args[0] != "FT-1+FT-2" {
+		t.Fatalf("queued = %s %+v, want the two starts once each", version, queued)
+	}
+
+	names := func(id string) func([]string) bool {
+		return func(argv []string) bool { return strings.Contains(strings.ToUpper(argv[0]), id) }
+	}
+
+	if n := s.Unqueue("/other", names("FT-2")); n != 0 {
+		t.Errorf("another project's stop dropped %d", n)
+	}
+
+	if n := s.Unqueue("/r", names("FT-2")); n != 1 {
+		t.Errorf("stop FT-2 dropped %d, want the bundle's start", n)
+	}
+
+	if _, queued = Queued(dir); len(queued) != 1 || queued[0].Args[0] != "FT-3" {
+		t.Errorf("after the drop: %+v", queued)
+	}
+
+	if n := s.Unqueue("/r", names("FT-3")); n != 1 {
+		t.Errorf("stop FT-3 dropped %d", n)
+	}
+
+	if _, err := os.Stat(queuedPath(dir)); !os.IsNotExist(err) {
+		t.Errorf("an empty queue left its file: %v", err)
 	}
 }

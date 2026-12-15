@@ -298,8 +298,9 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 pr checks --rerun
 5. Leaving it red is recorded, so no later read of this head asks again.
    $ f10 pr checks --record left
-6. Ask when the triage table says to as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn.
+6. Ask when the triage table says to as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn. When the answer arrives, the second line is the first call, with the same leaf.
    $ f10-state.sh ask "1. <question> [<default> | <other>]" "<context>"; f10-state.sh set ship blocked ci
+   $ f10-state.sh set ship running ci
 7. Sent on its own, end with the signal.
    when: ci runs outside a ship run
    $ f10-state.sh done ci
@@ -352,8 +353,9 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 f10 workbook · step deploy - shipped code to a running environment
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
 
-1. Ask for the go-ahead right before deploying, unless project.md explicitly grants this target auto-deploy as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn.
+1. Ask for the go-ahead right before deploying, unless project.md explicitly grants this target auto-deploy as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn. When the answer arrives, the second line is the first call, with the same leaf.
    $ f10-state.sh ask "1. <question> [<default> | <other>]" "<context>"; f10-state.sh set ship blocked deploy
+   $ f10-state.sh set ship running deploy
 2. Run the deploy overlay's commands, then verify the deploy as the project prescribes. There is no default deploy.
 
 f10 workbook · step explain - a change or a concept explained to a peer
@@ -419,9 +421,10 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 4. Ship, before pr: stop ends blocked with a note; a driven rethink is one ask.
    when: a judge entry in a ship run before pr, verdict stop
    $ f10-state.sh set ship blocked judge; f10-state.sh note "stop: <the reason, one line>" "<the smallest thing that would change the verdict>"
-5. Ask the verdict's changes or objections, the judge's answer first and block the run among the options as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn.
+5. Ask the verdict's changes or objections, the judge's answer first and block the run among the options as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn. When the answer arrives, the second line is the first call, with the same leaf.
    when: a judge entry in a ship run whose verdict the judge step's route says to ask about
    $ f10-state.sh ask "1. <question> [<default> | <other>]" "<context>"; f10-state.sh set ship blocked judge
+   $ f10-state.sh set ship running judge
 6. Ship, after pr: read the PR, then leave the trace on its head: the judge status, a comment, then the state block; stealth: never name f10, plans or .f10/ in anything that leaves the machine.
    when: a judge entry in a ship run after pr
    $ f10 pr view
@@ -521,9 +524,10 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 4. Settle each block's lore entry.
    $ f10 lore add finding --change <change> --supersedes <id> --status <fixed|wontfix|duplicate> --resolution <sha, or "working tree"> -m <what the fix changed>
 5. Run verify: `just lint` / `just test`. Fix whatever you broke.
-6. Ask every ask verdict together, and, outside a driven or ship run with fixes for an open PR, commit and push, commit only, or leave uncommitted as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn.
+6. Ask every ask verdict together, and, outside a driven or ship run with fixes for an open PR, commit and push, commit only, or leave uncommitted as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn. When the answer arrives, the second line is the first call, with the same leaf.
    when: an ask verdict waits, or fixes for an open PR outside a driven or ship run
    $ f10-state.sh ask "1. <question> [<default> | <other>]" "<context>"; f10-state.sh set ship blocked resolve
+   $ f10-state.sh set ship running resolve
 7. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. stealth: never name f10, plans or .f10/ in anything that leaves the machine.
    when: a fix changed code, the branch has an open PR, and the run is driven or a ship run, or the user chose to commit
    $ f10 commit --step resolve --round <n> --fixed <n> --skipped <n> -m "<subject>" -m "[<body>]"

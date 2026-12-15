@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/shell"
@@ -125,4 +126,76 @@ func TestHostCreateRefusals(t *testing.T) {
 		!strings.Contains(err.Error(), tasksource.MayExist) {
 		t.Errorf("no url printed: err = %v, want the may-exist warning", err)
 	}
+}
+
+// A status the repository names is set after the create, as a second write.
+// A host without statuses, and a failed status write, leave the issue
+// created with a warning. A name the repository does not list is refused
+// before anything is created.
+func TestHostCreateWithAStatus(t *testing.T) {
+	create := func(t *testing.T, f *testkit.Fakes, cli, status string) (ref.Ref, string, error) {
+		t.Helper()
+
+		f.Script(cli+" issue create --title A --body ", "https://github.com/o/r/issues/12\n")
+
+		var warn bytes.Buffer
+
+		r, _, err := tasksource.TasksFor(testkit.ChildTarget(t, cli)).Create(t.Context(), &warn,
+			tasksource.NewTask{Doc: "# A\n", Props: hostops.Props{Status: status}})
+
+		return r, warn.String(), err
+	}
+
+	const unset = "FT-12 was created, but its status was not set to Todo"
+
+	t.Run("named", func(t *testing.T) {
+		f := testkit.NewFakes(t)
+		f.Script(testkit.GhStatuses, testkit.IssueStatuses)
+		f.ScriptIssueStatus("12", "IS_todo", "OPEN")
+
+		r, warn, err := create(t, f, "gh", "Todo")
+		if err != nil || r.ID != "FT-12" || warn != "" || !f.Called(testkit.SetIssueStatusCall("12")) {
+			t.Errorf("create = %+v, %v, %q; want FT-12 moved to Todo", r, err, warn)
+		}
+	})
+
+	t.Run("no statuses on the host", func(t *testing.T) {
+		f := testkit.NewFakes(t)
+
+		r, warn, err := create(t, f, "gh", "Todo")
+		if err != nil || r.ID != "FT-12" || !strings.Contains(warn, unset) {
+			t.Errorf("create = %+v, %v, %q; want FT-12 and a warning", r, err, warn)
+		}
+	})
+
+	t.Run("the status write fails", func(t *testing.T) {
+		f := testkit.NewFakes(t)
+		f.Script(testkit.GhStatuses, testkit.IssueStatuses)
+		f.Fail("gh api graphql -f query="+forge.IssueNodeQuery+" -F owner={owner} -F name={repo} -F number=12",
+			shell.Result{Code: 1, Stderr: "HTTP 502"})
+
+		r, warn, err := create(t, f, "gh", "Todo")
+		if err != nil || r.ID != "FT-12" || !strings.Contains(warn, unset) {
+			t.Errorf("create = %+v, %v, %q; want FT-12 and a warning", r, err, warn)
+		}
+	})
+
+	t.Run("a name the repository does not list", func(t *testing.T) {
+		f := testkit.NewFakes(t)
+		f.Script(testkit.GhStatuses, testkit.IssueStatuses)
+
+		_, _, err := create(t, f, "gh", "Shipping")
+		if err == nil || !strings.Contains(err.Error(), "Todo") || f.Called("gh issue create") {
+			t.Errorf("unknown name: err = %v, want the names listed and nothing created", err)
+		}
+	})
+
+	t.Run("a closing status", func(t *testing.T) {
+		f := testkit.NewFakes(t)
+		f.Script(testkit.GhStatuses, testkit.IssueStatuses)
+
+		if _, _, err := create(t, f, "gh", "Done"); err == nil || f.Called("gh issue create") {
+			t.Errorf("Done: err = %v, want a refusal and nothing created", err)
+		}
+	})
 }
