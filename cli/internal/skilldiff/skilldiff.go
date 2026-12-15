@@ -377,11 +377,11 @@ var Narrowed = map[string]string{
 
 // Handed are steps a skill carried in a release and now leaves to another
 // skill, which it reaches by a command the preamble or the step prints. The
-// binary prepares a skill's input, so plan and ship no longer debug a bug
-// themselves, and debug no longer makes or plans the task.
+// binary prepares a skill's input, so plan and ship no longer debug a bug or
+// capture a raw idea themselves, and debug no longer makes or plans the task.
 var Handed = map[string][]string{
-	"plan":  {"steps/debug.md"},
-	"ship":  {"steps/debug.md"},
+	"plan":  {"steps/capture.md", "steps/debug.md"},
+	"ship":  {"steps/capture.md", "steps/debug.md"},
 	"debug": {"steps/capture.md", "steps/investigate.md", "steps/plan.md"},
 }
 

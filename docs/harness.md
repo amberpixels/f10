@@ -56,6 +56,6 @@ A row names the feature, where f10 uses it, and what another harness would have 
 These were seen by name only, and each needs a row or a line saying it is not a dependency.
 
 - The session transcripts. The `transcript`, `observe`, `ledger`, `lab` and `state` packages read them, and their file format is Claude Code's.
-- The eval runner (`cli/cmd/f10eval`), which drives Claude Code and reads `CLAUDE_*` variables.
+- The eval runner (`cli/cmd/f10eval`), which runs Claude Code and reads `CLAUDE_*` variables.
 - The other `CLAUDE_*` environment variables the `daemon`, `api`, `runplan`, `ref` and `doctor` packages read.
 - A managed setting that turns off shell execution in skills, under which every facts line prints a notice instead of its output.

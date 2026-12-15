@@ -1522,6 +1522,13 @@ What a project or a machine meets on the first release after 0.77.0:
 - **`next` is a reserved flow name**, because `f10 flow next` is the command a ship run walks its flow with.
   A flow named `next` in the frontmatter is an error naming the fix.
 - **A flag error exits 2.** An unknown flag or a missing value now exits 2 with the usage, where it exited 1.
+- **A raw idea is no longer put on the tracker.** `/f10:plan <text>`, `/f10:ship <text>`, `/f10:brainstorm` and a judge on free text keep the idea as a transient task on this machine, with an id such as `FT-T12`, where 0.77.0 created an issue.
+  `/f10:capture <transient id>` puts it on the tracker, and so does the first ship or start that needs a branch, unless its flow is listed in `untracked` ([Flows that need no tracker task](project-setup.md#flows-that-need-no-tracker-task)).
+- **Plan and ship no longer debug a bug or capture an idea themselves.** The preamble names the skill that makes the input ready, such as `/f10:debug <id>` for a labelled bug with no saved brief, or the judge for a stale task, and the run continues after it.
+  `/f10:debug` ends at its brief, saved as `<storage root>/debug/<TASK-ID>.md`, and names the plan command, where 0.77.0 went on to plan.
+- **A custom edition's scripts carry its name.** A build writes `bin/<name>` and `<name>-state.sh` in place of `bin/f10` and `f10-state.sh`, so an edition built before this release must be rebuilt ([Editions](editions.md)).
+  The default edition's names do not change.
+- **The plugin root record moved** from `~/.claude/<edition>/plugin-root` to `<edition>.plugin-root` in the edition's state directory, and the next command from a session of the installed plugin writes it.
 
 ### Proposal
 
