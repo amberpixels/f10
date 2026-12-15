@@ -17,8 +17,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
-// outsideStacked is GH-2 driven alone, its branch stacked on GH-1, which
-// another batch or none holds: started, with a branch of its own.
+// outsideStacked is GH-2 driven alone, its branch stacked on GH-1. Another
+// batch or none holds GH-1, which is started and has a branch of its own.
 func outsideStacked(t *testing.T) *driveFixture {
 	t.Helper()
 
@@ -144,8 +144,8 @@ func TestDriveParksAShipOnABaseOutsideItUntilOriginHasIt(t *testing.T) {
 }
 
 // A base outside the batch that merges while the ship waits releases it,
-// though finish unset the branch's record of it: the branch is caught up on the
-// default branch, and ship goes again.
+// though finish unset the branch's record of it. The branch is caught up on
+// the default branch, and ship goes again.
 func TestDriveReleasesAShipWhenItsOutsideBaseMerges(t *testing.T) {
 	fx := outsideStacked(t)
 	fx.f.Script("git rev-list --count --no-merges refs/heads/GH-1 --not refs/heads/main", "0")
@@ -185,9 +185,9 @@ func TestDriveReleasesAShipWhenItsOutsideBaseMerges(t *testing.T) {
 	fx.assertParkedThenDone(t, "code")
 }
 
-// A drive started on a task whose ship already waits on a base outside it,
-// as f10 resume does, parks without sending ship, and sends it once the base
-// has code.
+// A drive started on a task whose ship already waits on a base outside it
+// parks without sending ship, as after f10 resume. It sends ship once the
+// base has code.
 func TestDriveResumedOnAnOutsideWaitParksFirst(t *testing.T) {
 	fx := newDriveFixture(t, "GH-2", "ship")
 	fx.task("GH-1", tasksource.TaskInfo{Body: "base"}, testkit.Heads("GH-1"))
@@ -270,9 +270,9 @@ func TestReportNamesAnOutsideBase(t *testing.T) {
 	}
 }
 
-// An outside base that only origin holds, as --after stacks on it, is read on
-// origin: neither merged for lacking a local branch, nor held once its origin
-// branch has code.
+// An outside base that only origin holds is read on origin, as --after stacks
+// on it. Lacking a local branch does not make it merged, and code on its
+// origin branch releases it.
 func TestOutsideBaseOnlyOriginHolds(t *testing.T) {
 	fx := newDriveFixture(t, "GH-2")
 	fx.f.Meta.Seed("GH-2", branchmeta.After, "GH-1")

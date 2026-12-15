@@ -549,9 +549,9 @@ func (in *DriveInput) park(ctx context.Context, r *DriveRun, run *state.Run) err
 func (in *DriveInput) parkForOrigin(ctx context.Context, r *DriveRun, b *waitBase) error {
 	r.ParkedOrigin = true
 
-	// a base done is resent to once: a finish deleted its branch and pr then
-	// targets the default branch, while a base that ended unpushed stops pr
-	// the same way again, and nothing here will push it
+	// a base done is resent to once: a finish deleted its branch, so pr then
+	// targets the default branch. A base that ended unpushed stops pr the same
+	// way again, and nothing here will push it
 	if in.baseThrough(ctx, r, b) {
 		if r.WaitHead == "through" {
 			where := "ended in this batch"

@@ -61,9 +61,9 @@ func (in *DriveInput) waitBase(ctx context.Context, r *DriveRun, run *state.Run)
 	return r.Outside
 }
 
-// gateBase is the base next holds skill on: a listed base for any skill but
-// finish, and an outside base only for a ship that stopped on it, parked here
-// or, on a fresh drive with nothing in memory, still on its run file.
+// gateBase is the base next holds skill on. A listed base holds any skill but
+// finish. An outside base holds only a ship that stopped on it: one parked
+// here, or one whose run file still waits, on a fresh drive.
 func (in *DriveInput) gateBase(ctx context.Context, r *DriveRun, skill string) *waitBase {
 	switch {
 	case skill == "finish":
@@ -84,8 +84,8 @@ func (in *DriveInput) gateBase(ctx context.Context, r *DriveRun, skill string) *
 	return in.waitBase(ctx, r, run)
 }
 
-// baseThrough reports b done: a listed run ended well, and an outside base
-// merged, which finish marks on the dependent as landed and by deleting the
+// baseThrough reports b done: a listed run ended well, or an outside base
+// merged. Finish marks that merge on the dependent as landed, and deletes the
 // base's branch where it was read.
 func (in *DriveInput) baseThrough(ctx context.Context, r *DriveRun, b *waitBase) bool {
 	if b.run != nil {
@@ -103,7 +103,7 @@ func (in *DriveInput) baseThrough(ctx context.Context, r *DriveRun, b *waitBase)
 }
 
 // baseReleased reports b's code there for a dependent, as released reads a
-// listed run; an outside base's branch is read against the default branch.
+// listed run. An outside base's branch is read against the default branch.
 // Callers ask baseThrough first, since an outside base done has no branch.
 func (in *DriveInput) baseReleased(ctx context.Context, b *waitBase) bool {
 	if b.run != nil {
