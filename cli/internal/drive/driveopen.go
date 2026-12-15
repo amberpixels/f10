@@ -331,17 +331,19 @@ func (in *DriveInput) next(ctx context.Context, r *DriveRun) error {
 		return endWith(baseHalted(r, skill))
 	}
 
+	gate := in.gateBase(ctx, r, skill)
+
 	// a drive resumed onto a ship stopped before pr waits for origin, not code
-	if skill == "ship" && r.Base != nil && r.Phase != atParked {
+	if skill == "ship" && gate != nil && r.Phase != atParked {
 		if run, _ := in.run(r.O.Path); originWait(run) {
 			r.ParkedOrigin = true
 		}
 	}
 
-	if skill != "finish" && r.Base != nil && !in.baseReady(ctx, r) {
+	if gate != nil && !in.baseReady(ctx, r, gate) {
 		if r.Phase != atParked {
 			fmt.Fprintf(in.Out, "%s %s: waiting on %s for %s\n",
-				in.id(r.Task.Ref.ID), skill, in.id(r.Base.Task.Ref.ID), r.waitsFor())
+				in.id(r.Task.Ref.ID), skill, in.id(gate.ID), r.waitsFor())
 		}
 
 		in.enter(r, atParked)
@@ -473,35 +475,53 @@ func (in *DriveInput) closeAfterShip(ctx context.Context, r *DriveRun) {
 // baseReady reports the base's code there for a skill: released, and
 // for a ship that parked itself, moved past the head it found empty. A ship
 // parked before pr needs the base's branch on origin instead, or the base done.
-func (in *DriveInput) baseReady(ctx context.Context, r *DriveRun) bool {
+func (in *DriveInput) baseReady(ctx context.Context, r *DriveRun, b *waitBase) bool {
+	through := in.baseThrough(ctx, r, b)
 	if r.ParkedOrigin {
-		return r.Base.through() || in.onOrigin(ctx, r.Base)
+		return through || in.onOrigin(ctx, b)
 	}
 
-	if !in.released(ctx, r.Base) {
-		return false
-	}
-
-	if r.parkedHead == "" || r.Base.through() {
+	if through {
 		return true
 	}
 
-	head, err := gitx.Ref(ctx, in.Main, "refs/heads/"+r.Base.O.Branch)
+	if !in.baseReleased(ctx, b) {
+		return false
+	}
+
+	if r.parkedHead == "" {
+		return true
+	}
+
+	head, err := gitx.Ref(ctx, in.Main, "refs/heads/"+b.Branch)
 
 	return err == nil && head != "" && head != r.parkedHead
 }
 
 // park holds a ship that stopped on a base without code until the base
-// commits, or ends it when nothing in this drive ever will. A base that
-// committed between the ship's look and this read gets ship sent at once.
+// commits, wherever the base runs, or ends it when no base can be read. A
+// base that committed between the ship's look and this read gets ship sent
+// at once.
 func (in *DriveInput) park(ctx context.Context, r *DriveRun, run *state.Run) error {
-	b := r.Base
+	b := in.waitBase(ctx, r, run)
 	if b != nil && originWait(run) {
-		return in.parkForOrigin(ctx, r)
+		return in.parkForOrigin(ctx, r, b)
 	}
 
-	if b == nil || b.through() {
+	if b == nil {
 		return endWith(in.verdict(r.Task, r.Skill, run))
+	}
+
+	if in.baseThrough(ctx, r, b) {
+		// an outside base can merge between the ship's look and this read: ship
+		// goes again once, and a second stop on it ends the task
+		if b.run != nil || r.WaitHead == "through" {
+			return endWith(in.verdict(r.Task, r.Skill, run))
+		}
+
+		r.WaitHead = "through"
+
+		return in.next(ctx, r)
 	}
 
 	head, why := in.baseHead(ctx, b)
@@ -509,7 +529,7 @@ func (in *DriveInput) park(ctx context.Context, r *DriveRun, run *state.Run) err
 		return halt(r.Task.Ref.ID, r.Skill, why)
 	}
 
-	if head != r.WaitHead && in.released(ctx, b) {
+	if head != r.WaitHead && in.baseReleased(ctx, b) {
 		r.WaitHead = head
 
 		return in.next(ctx, r)
@@ -518,7 +538,7 @@ func (in *DriveInput) park(ctx context.Context, r *DriveRun, run *state.Run) err
 	r.parkedHead, r.WaitHead = head, head
 	in.enter(r, atParked)
 
-	fmt.Fprintf(in.Out, "%s ship: waiting on %s for code\n", in.id(r.Task.Ref.ID), in.id(b.Task.Ref.ID))
+	fmt.Fprintf(in.Out, "%s ship: waiting on %s for code\n", in.id(r.Task.Ref.ID), in.id(b.ID))
 
 	return nil
 }
@@ -526,18 +546,21 @@ func (in *DriveInput) park(ctx context.Context, r *DriveRun, run *state.Run) err
 // parkForOrigin holds a ship that stopped before pr on a base origin lacks
 // until the base is pushed or done. A base already there gets ship sent at
 // once; the same origin sha stopping it twice ends it, so the two never loop.
-func (in *DriveInput) parkForOrigin(ctx context.Context, r *DriveRun) error {
-	b := r.Base
+func (in *DriveInput) parkForOrigin(ctx context.Context, r *DriveRun, b *waitBase) error {
 	r.ParkedOrigin = true
 
-	// a base done in this drive is resent to once: a finish deleted its branch
-	// and pr then targets the default branch, while a base that ended unpushed
-	// stops pr the same way again, and nothing here will push it
-	if b.through() {
+	// a base done is resent to once: a finish deleted its branch and pr then
+	// targets the default branch, while a base that ended unpushed stops pr
+	// the same way again, and nothing here will push it
+	if in.baseThrough(ctx, r, b) {
 		if r.WaitHead == "through" {
+			where := "ended in this batch"
+			if b.run == nil {
+				where = "merged"
+			}
+
 			return halt(r.Task.Ref.ID, r.Skill,
-				fmt.Sprintf("%s ended in this batch, yet its pr step still found %s not on origin",
-					in.id(b.Task.Ref.ID), b.O.Branch))
+				fmt.Sprintf("%s %s, yet its pr step still found %s not on origin", in.id(b.ID), where, b.Branch))
 		}
 
 		r.WaitHead = "through"
@@ -553,7 +576,7 @@ func (in *DriveInput) parkForOrigin(ctx context.Context, r *DriveRun) error {
 	if sha != "" {
 		if r.WaitHead == "origin "+sha {
 			why = fmt.Sprintf("its pr step found %s not on origin though origin/%s is at %s",
-				b.O.Branch, b.O.Branch, sha)
+				b.Branch, b.Branch, sha)
 			return halt(r.Task.Ref.ID, r.Skill, why)
 		}
 
@@ -565,14 +588,14 @@ func (in *DriveInput) parkForOrigin(ctx context.Context, r *DriveRun) error {
 	r.parkedHead = ""
 	in.enter(r, atParked)
 
-	fmt.Fprintf(in.Out, "%s ship: waiting on %s for origin\n", in.id(r.Task.Ref.ID), in.id(b.Task.Ref.ID))
+	fmt.Fprintf(in.Out, "%s ship: waiting on %s for origin\n", in.id(r.Task.Ref.ID), in.id(b.ID))
 
 	return nil
 }
 
 // onOrigin reports b's branch on origin, read as f10 pr base --origin reads
 // it: the base's own push from its worktree updates this shared ref.
-func (in *DriveInput) onOrigin(ctx context.Context, b *DriveRun) bool {
+func (in *DriveInput) onOrigin(ctx context.Context, b *waitBase) bool {
 	sha, why := in.originHead(ctx, b)
 
 	return why == "" && sha != ""
@@ -580,10 +603,10 @@ func (in *DriveInput) onOrigin(ctx context.Context, b *DriveRun) bool {
 
 // originHead is origin's copy of b's branch, "" when origin lacks it, and why
 // when git cannot say.
-func (in *DriveInput) originHead(ctx context.Context, b *DriveRun) (string, string) {
-	sha, err := gitx.Ref(ctx, in.Main, "refs/remotes/origin/"+b.O.Branch)
+func (in *DriveInput) originHead(ctx context.Context, b *waitBase) (string, string) {
+	sha, err := gitx.Ref(ctx, in.Main, "refs/remotes/origin/"+b.Branch)
 	if err != nil {
-		return "", "reading origin/" + b.O.Branch + ": " + err.Error()
+		return "", "reading origin/" + b.Branch + ": " + err.Error()
 	}
 
 	return sha, ""
