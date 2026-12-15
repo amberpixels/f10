@@ -1,0 +1,39 @@
+{
+  "scenario": "plan-bug-unlabelled",
+  "version": "0.77.0",
+  "commit": "2cfbe156-dirty",
+  "at": "2026-12-15T10:32:56.395301Z",
+  "pass": true,
+  "checks": [
+    {
+      "name": "brief",
+      "pass": true
+    },
+    {
+      "name": "plan",
+      "pass": true
+    },
+    {
+      "name": "intent",
+      "pass": true
+    }
+  ],
+  "cost_usd": 0.45810259999999997,
+  "duration_ms": 51968,
+  "turns": 15,
+  "plumbing": {
+    "calls": 2,
+    "total_calls": 11,
+    "seconds": 4.235,
+    "cost_usd": 0.0223096,
+    "run_seconds": 52.435
+  },
+  "run_dir": "plan-bug-unlabelled",
+  "words_loaded": 9842,
+  "loaded": [
+    "skills/debug/SKILL.md",
+    "skills/plan/SKILL.md"
+  ],
+  "plugin": "dist/f10",
+  "auth": "api"
+}

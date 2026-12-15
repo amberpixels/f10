@@ -1,0 +1,36 @@
+{
+  "scenario": "capture-transient",
+  "version": "0.77.0",
+  "commit": "2cfbe156-dirty",
+  "at": "2026-12-15T10:34:18.807718Z",
+  "pass": true,
+  "checks": [
+    {
+      "name": "promoted",
+      "pass": true
+    },
+    {
+      "name": "captured",
+      "pass": true,
+      "detail": "found 1 tasks, 0 parents, 0 subtasks, 0 After:"
+    }
+  ],
+  "cost_usd": 0.5395506,
+  "duration_ms": 51706,
+  "turns": 9,
+  "plumbing": {
+    "calls": 0,
+    "total_calls": 7,
+    "seconds": 0,
+    "cost_usd": 0,
+    "run_seconds": 53.336
+  },
+  "run_dir": "capture-transient",
+  "words_loaded": 7875,
+  "loaded": [
+    "skills/capture/SKILL.md",
+    "skills/plan/SKILL.md"
+  ],
+  "plugin": "dist/f10",
+  "auth": "api"
+}

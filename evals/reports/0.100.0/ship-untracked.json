@@ -1,0 +1,42 @@
+{
+  "scenario": "ship-untracked",
+  "version": "0.77.0",
+  "commit": "5c5df020-dirty",
+  "at": "2026-12-15T10:42:07.594302Z",
+  "pass": true,
+  "checks": [
+    {
+      "name": "untracked",
+      "pass": true
+    },
+    {
+      "name": "trailer",
+      "pass": true
+    },
+    {
+      "name": "commit",
+      "pass": true
+    },
+    {
+      "name": "verify",
+      "pass": true
+    }
+  ],
+  "cost_usd": 0.31797600000000004,
+  "duration_ms": 35123,
+  "turns": 13,
+  "plumbing": {
+    "calls": 1,
+    "total_calls": 12,
+    "seconds": 1.4720000000000002,
+    "cost_usd": 0.02330399999999999,
+    "run_seconds": 35.683
+  },
+  "run_dir": "ship-untracked",
+  "words_loaded": 6386,
+  "loaded": [
+    "skills/ship/SKILL.md"
+  ],
+  "plugin": "dist/f10",
+  "auth": "api"
+}

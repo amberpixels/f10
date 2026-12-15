@@ -1,0 +1,55 @@
+{
+  "scenario": "chain-smoke",
+  "version": "0.77.0",
+  "commit": "2cfbe156-dirty",
+  "at": "2026-12-15T10:35:48.69168Z",
+  "pass": true,
+  "checks": [
+    {
+      "name": "captured",
+      "pass": true,
+      "detail": "found 1 tasks, 0 parents, 0 subtasks, 0 After:"
+    },
+    {
+      "name": "plan",
+      "pass": true
+    },
+    {
+      "name": "verify",
+      "pass": true
+    },
+    {
+      "name": "accept",
+      "pass": true
+    },
+    {
+      "name": "commit",
+      "pass": true
+    },
+    {
+      "name": "findings",
+      "pass": true
+    }
+  ],
+  "cost_usd": 2.5926546,
+  "duration_ms": 141150,
+  "turns": 37,
+  "plumbing": {
+    "calls": 3,
+    "total_calls": 35,
+    "seconds": 4.860999999999999,
+    "cost_usd": 0.05780139999999989,
+    "run_seconds": 146.385
+  },
+  "run_dir": "chain-smoke",
+  "words_loaded": 22124,
+  "loaded": [
+    "skills/brainstorm/SKILL.md",
+    "skills/capture/SKILL.md",
+    "skills/plan/SKILL.md",
+    "skills/review/SKILL.md",
+    "skills/ship/SKILL.md"
+  ],
+  "plugin": "dist/f10",
+  "auth": "api"
+}

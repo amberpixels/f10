@@ -1,0 +1,39 @@
+{
+  "scenario": "plan-stale",
+  "version": "0.77.0",
+  "commit": "2cfbe156-dirty",
+  "at": "2026-12-15T10:29:06.557941Z",
+  "pass": true,
+  "checks": [
+    {
+      "name": "verdict",
+      "pass": true
+    },
+    {
+      "name": "plan",
+      "pass": true
+    },
+    {
+      "name": "intent",
+      "pass": true
+    }
+  ],
+  "cost_usd": 0.4078268,
+  "duration_ms": 33111,
+  "turns": 13,
+  "plumbing": {
+    "calls": 2,
+    "total_calls": 9,
+    "seconds": 1.213,
+    "cost_usd": 0.1228504,
+    "run_seconds": 34.057
+  },
+  "run_dir": "plan-stale",
+  "words_loaded": 11888,
+  "loaded": [
+    "skills/judge/SKILL.md",
+    "skills/plan/SKILL.md"
+  ],
+  "plugin": "dist/f10",
+  "auth": "api"
+}
