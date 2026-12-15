@@ -20,6 +20,8 @@ type FlowRow struct {
 	Selected []string        `json:"selectedBy"`
 	Resolved *facts.Resolved `json:"resolved,omitempty"` // the entries under the pace; nil when nothing changes them, or the pace breaks the flow
 	Broken   string          `json:"broken,omitempty"`   // why the pace does not resolve on this flow
+	// Untracked is a flow that needs no tracker task (the `untracked` key)
+	Untracked bool `json:"untracked,omitempty"`
 }
 
 type FlowView struct {
@@ -52,6 +54,7 @@ func PacedFlowsView(eff *facts.Effective, set *facts.PaceSet, pace runPace) Flow
 	for _, name := range eff.FlowNames() {
 		f := eff.Flows[name]
 		row := FlowRow{Name: name, Entries: f.Strings(), Labels: f.Labels(), Selected: selectors(name)}
+		row.Untracked = eff.UntrackedFlow(name)
 
 		if r, err := set.ResolveFlow(name, f, pace.Name); err != nil {
 			row.Broken = err.Error()
@@ -128,6 +131,10 @@ func WriteFlows(w io.Writer, v FlowView) error {
 		fmt.Fprintf(&b, "%-*s  %s\n%-*s  (%s)\n", width, f.Name, strings.Join(entries, " "),
 			width, "", strings.Join(f.Selected, ", "))
 
+		if f.Untracked {
+			fmt.Fprintf(&b, "%-*s  untracked: a transient task ships through it with no tracker task\n", width, "")
+		}
+
 		if f.Broken != "" {
 			fmt.Fprintf(&b, "%-*s  does not run at this pace: %s\n", width, "", f.Broken)
 		}
@@ -164,6 +171,9 @@ type ShipFlow struct {
 	Finishes bool   // drive ends the task with finish: the flow ends in it and the pace runs it
 	Mixed    bool   // ByArea only: some flows the map can pick finish and some do not
 	NoFinish bool   // the declared flow ends at a PR with no finish entry, so drive stops at ship
+	// Untracked is a flow that needs no tracker task: a transient task run
+	// through it is never promoted.
+	Untracked bool
 	// Runs is the flow's entries under the pace, space-joined so a ShipFlow
 	// stays comparable. It is "" when an area picks the flow.
 	Runs string
@@ -236,6 +246,7 @@ func PacedFlow(eff *facts.Effective, pace, name string) (ShipFlow, error) {
 	run := flow.Of(r.Run())
 	fl := ShipFlow{Planless: !run.Plans(), Pace: pace, Finishes: run.Finishes(), Runs: strings.Join(run.Written(), " ")}
 	fl.NoFinish = !declared.Finishes() && declared.Delivered() == "pr"
+	fl.Untracked = eff.UntrackedFlow(lookup)
 
 	if lookup != "default" {
 		fl.Name = lookup

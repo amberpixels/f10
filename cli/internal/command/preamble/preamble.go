@@ -19,6 +19,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/preamble"
 	"github.com/amberpixels/f10/cli/internal/projectload"
+	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -118,6 +119,12 @@ func run(ctx context.Context, cmd *cli.Command) error {
 		env.StaleAfter, env.Debug = t.Effective.StaleAfter, t.Effective.Debug
 		env.IDPrefix, env.IDOf = t.Effective.IDPrefix, t.IDOf(ctx)
 		env.FetchCmd = workbook.FromEffective(edition.Process(), t.Effective, "").FetchCmd
+		env.Untracked = t.Effective.UntrackedFlow
+		env.Planless = func(name string) bool {
+			fl, err := runplan.PacedFlow(t.Effective, "", name)
+
+			return err == nil && fl.Planless
+		}
 	}
 
 	_, err = fmt.Fprint(cmd.Writer, preamble.Build(ctx, env))

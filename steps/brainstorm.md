@@ -46,8 +46,9 @@ To show what a shape would look like, put a few lines inline in chat, no more.
    Before stating it, refresh every task the shape builds on or asks to change, because one read early in the conversation may have finished since.
    Name a task marked `[closed]` as shipped work, and say so in the statement.
 
-   If the user calls `/f10:capture` next, it reads this statement.
-   Offer that handoff in one line, and leave the call to the user.
+   When the preamble kept the idea as a transient task, add the statement to it as a comment: `f10 task comment <id>` with the statement on stdin.
+   The comment stays on this machine, and a later `/f10:plan <id>` or `/f10:capture <id>` reads the settled shape from the task, because the conversation may be gone by then.
+   Offer `/f10:plan <id>` or `/f10:capture <id>` in one line, and leave the call to the user.
 
 **Each turn is a chat reply** of a few short paragraphs, ending as point 7 says.
 Use no headings and no option matrix, and do not recap what the user just said.

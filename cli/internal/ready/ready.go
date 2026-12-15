@@ -13,6 +13,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/storage"
+	"github.com/amberpixels/f10/cli/internal/taskid"
 )
 
 // The kinds a task has. A task with none is a feature.
@@ -32,6 +33,9 @@ const (
 	// NeedsBrief is a brief debug saved that does not parse: the file is
 	// fixed by hand, because a second debug pass would only write it again.
 	NeedsBrief = "brief"
+	// NeedsTask is a transient task under a flow that needs a tracker task:
+	// capture promotes it before ship makes a branch.
+	NeedsTask = "capture"
 )
 
 // Steering is what the words beside a task id ask of the run.
@@ -72,7 +76,7 @@ type Task struct {
 	After   string    // the base task its body's After: line names
 }
 
-var afterRe = regexp.MustCompile(`^After:\s*\[?([A-Za-z][A-Za-z0-9]*-\d+|#\d+)`)
+var afterRe = regexp.MustCompile(`^After:\s*\[?([A-Za-z][A-Za-z0-9]*-(?:\d+|[Tt]\d+)|#\d+)`)
 
 // ParseRead reads the members off what `task read` printed: each opens with
 // a `# <ID>: <title>` line, then one status line of items joined by ` · `.
@@ -178,6 +182,11 @@ type Input struct {
 	// plan prepares its task, so a ship that reuses one is always ready.
 	Planned bool
 	Now     time.Time
+	// Untracked is a flow that needs no tracker task, and Planless one that
+	// writes no plan. A transient task ships as it is under the first.
+	Untracked bool
+	Planless  bool
+	Driven    bool // the run is driven, which a chained plan is told
 }
 
 // An Answer is the task's facts and whether the skill can run on it.
@@ -256,7 +265,7 @@ func Resolve(in Input) Answer {
 	}
 
 	if !prepares(in) {
-		return a
+		return promotes(in, a)
 	}
 
 	again := in.Edition.Skill(in.Skill) + " " + strings.TrimSpace(in.Args)
@@ -288,7 +297,44 @@ func Resolve(in Input) Answer {
 
 		a.Needs = NeedsDebug
 		a.Command = strings.Join(append(calls, again), " && ")
+
+		return a
 	}
+
+	return promotes(in, a)
+}
+
+// promotes answers for a ready ship whose task is transient. Under a flow
+// that needs a tracker task, capture promotes it first. A flow that plans
+// runs plan before capture, so the public task is drafted from the plan.
+func promotes(in Input, a Answer) Answer {
+	if in.Skill != "ship" || in.Untracked {
+		return a
+	}
+
+	var calls []string
+
+	for _, t := range in.Tasks {
+		if taskid.IsTransient(t.ID) {
+			calls = append(calls, in.Edition.Skill(NeedsTask)+" "+t.ID)
+		}
+	}
+
+	if len(calls) == 0 {
+		return a
+	}
+
+	if !in.Planned && !in.Planless {
+		plan := in.Edition.Skill("plan") + " " + a.Lead
+		if in.Driven {
+			plan += " --driven"
+		}
+
+		calls = append([]string{plan}, calls...)
+	}
+
+	a.Needs = NeedsTask
+	a.Command = strings.Join(append(calls, in.Edition.Skill(in.Skill)+" "+strings.TrimSpace(in.Args)), " && ")
 
 	return a
 }

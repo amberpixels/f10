@@ -466,7 +466,8 @@ func recordBranchFacts(
 		}
 	}
 
-	if in.Pick != nil {
+	// a transient's branch carries no id in its name, so only the link finds it
+	if in.Pick != nil || in.Task.Transient() {
 		if err := branchmeta.Set(ctx, in.Main, name, branchmeta.Task, in.Task.ID); err != nil {
 			return nil, fmt.Errorf("linking %s to %s: %w", name, in.Task.ID, err)
 		}
@@ -589,6 +590,10 @@ func branchFor(ctx context.Context, in StartInput) (settledBranch, error) {
 		return settledBranch{}, err
 	}
 
+	if in.Task.Transient() && name == "" {
+		return settledBranch{}, fmt.Errorf("%s has no title to name its branch by: %s", in.Task.ID, slugNote)
+	}
+
 	base, dep, err := baseFor(ctx, in)
 	if err != nil {
 		return settledBranch{}, err
@@ -602,6 +607,10 @@ func branchFor(ctx context.Context, in StartInput) (settledBranch, error) {
 	existing, err := x.Find(ctx, name, in.Task.ID, in.Suffix, stack.PolicyLocalOrOrigin)
 	if err != nil {
 		return settledBranch{}, err
+	}
+
+	if in.Task.Transient() && existing.Name == "" {
+		name = stack.FreeName(ctx, in.Main, name)
 	}
 
 	av, err := avoidLanded(ctx, in, name, existing)

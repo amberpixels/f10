@@ -219,9 +219,10 @@ func defaultRef(ctx context.Context, src Source, remotes []string) (string, stri
 	return "", name, nil
 }
 
-// logFormat is one commit per line, fields split by the unit separator,
-// the subject last: it is the only field that can hold anything.
-const logFormat = "--format=%H%x1f%aE%x1f%aI%x1f%P%x1f%S%x1f%s"
+// logFormat is one commit per line, fields split by the unit separator.
+// The subject is the only field that can hold anything. The Task: trailers
+// follow it joined by spaces, so a line never breaks.
+const logFormat = "--format=%H%x1f%aE%x1f%aI%x1f%P%x1f%S%x1f%s%x1f%(trailers:key=Task,valueonly,separator=%x20)"
 
 // userCommits is the user's commits on any branch, local or remote-tracking,
 // by mailmapped author email: --author would match the name too. --since
@@ -249,7 +250,7 @@ func userCommits(
 	var commits []Commit
 
 	for line := range strings.SplitSeq(out, "\n") {
-		f := strings.SplitN(line, "\x1f", 6)
+		f := strings.SplitN(line, "\x1f", 7)
 		if len(f) < 6 || !strings.EqualFold(f[1], email) {
 			continue
 		}
@@ -264,9 +265,12 @@ func userCommits(
 			branch = def
 		}
 
-		commits = append(commits, Commit{
-			SHA: f[0], Subject: f[5], At: at, Branch: branch, Parents: strings.Fields(f[3]),
-		})
+		c := Commit{SHA: f[0], Subject: f[5], At: at, Branch: branch, Parents: strings.Fields(f[3])}
+		if len(f) == 7 {
+			c.Task, _, _ = strings.Cut(strings.TrimSpace(f[6]), " ")
+		}
+
+		commits = append(commits, c)
 	}
 
 	return commits, nil

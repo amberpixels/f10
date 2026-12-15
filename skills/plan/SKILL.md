@@ -22,11 +22,15 @@ argument-hint: "[<task-id | free-text description>]"
   An old task goes to the judge first under `stale_after`, and a bug with no debug brief goes to debug first, and each command ends with this skill again.
   `anyway` in the steering plans an old task with no judge.
   A ready task runs the **investigate** and **plan** steps.
-- `<description>`: free text, which the **capture** step makes a task.
-  Then run `f10 preamble --facts plan -- <the new id>` as the next call and follow its text, because it prints that task and its facts alone.
+- `<description>`: free text, which the preamble keeps as a **transient task**.
+  That is a task on this machine only, with an id such as `FT-T12`, which the tracker never hears of.
+  The preamble reads it as it would read a `<task-id>`, so the run goes on as for one.
+  The plan file, its verdicts and its lore are keyed by that id.
+  If the text describes no task ("let's plan something"), close the transient with `f10 task update <id> --status closed`, then run as with no argument.
+  `/f10:capture <id>` later puts it on the tracker, and so does the first ship or start that needs a branch.
 - No argument (an argument that names no task, like "let's plan something", counts as none):
   - A task already in this conversation (e.g. the user just fetched and discussed it): the task and the design agreed in chat are settled.
-    Skip `capture` and the **investigate** step's reading.
+    Skip the **investigate** step's reading.
     Go to the **plan** step with at most a few targeted reads of the code you'll mirror or touch.
     The **investigate** step's points 1 and 2 still run for the kind: settle it, and hand a bug with no debug brief to debug as point 2 says.
   - No task in the conversation, and `f10 task current` prints an id (the branch's task): run it as a `<task-id>`.
@@ -55,4 +59,4 @@ argument-hint: "[<task-id | free-text description>]"
 
 <!-- edition: include conventions/core.md -->
 <!-- edition: include modes/driven.md modes/forward.md -->
-<!-- edition: include steps/capture.md steps/capture-adapter.md steps/investigate.md steps/plan.md -->
+<!-- edition: include steps/investigate.md steps/plan.md -->

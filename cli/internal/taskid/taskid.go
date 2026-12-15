@@ -20,13 +20,18 @@ const (
 	Declared = `[A-Z][A-Z0-9]{1,9}`
 )
 
+// Transient is the number of a task kept only on this machine: `T` and its
+// own counter. No tracker id parses as one, because Reference takes digits.
+const Transient = `[Tt]\d+`
+
 // Reference is a typed task reference: a bare number, `#123`, or a
 // prefixed id in any case, the prefix and the number captured.
 const Reference = `(?:(` + Typed + `)-)?#?(\d+)`
 
 var (
 	referenceRE = regexp.MustCompile(`^` + Reference + `$`)
-	wordRE      = regexp.MustCompile(`^` + Word + `-\d+$`)
+	wordRE      = regexp.MustCompile(`^` + Word + `-(?:\d+|` + Transient + `)$`)
+	transientRE = regexp.MustCompile(`^(?:(` + Typed + `)-)?(` + Transient + `)$`)
 	numberRE    = regexp.MustCompile(`^\d+$`)
 	declaredRE  = regexp.MustCompile(`^` + Declared + `$`)
 )
@@ -40,6 +45,20 @@ func Parse(token string) (string, string, bool) {
 
 	return m[1], m[2], true
 }
+
+// ParseTransient splits a transient reference into its prefix, "" when
+// bare, and its number as ids spell it, `T12`.
+func ParseTransient(token string) (string, string, bool) {
+	m := transientRE.FindStringSubmatch(token)
+	if m == nil {
+		return "", "", false
+	}
+
+	return m[1], strings.ToUpper(m[2]), true
+}
+
+// IsTransient reports an id of the transient form, prefixed or bare.
+func IsTransient(id string) bool { return transientRE.MatchString(id) }
 
 // IsWord reports a prefixed id as the first word of a skill argument reads it.
 func IsWord(token string) bool { return wordRE.MatchString(token) }

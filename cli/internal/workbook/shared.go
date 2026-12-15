@@ -7,8 +7,8 @@ import "strings"
 var StepCarriers = map[string][]string{
 	"audit":           {"audit"},
 	"brainstorm":      {"brainstorm"},
-	"capture":         {"audit", "capture", "plan", "ship"},
-	"capture-adapter": {"audit", "capture", "plan", "ship"},
+	"capture":         {"audit", "capture"},
+	"capture-adapter": {"audit", "capture"},
 	"catchup":         {"catchup", "ci", "ship"},
 	"ci":              {"ci", "ship"},
 	"cleanup":         {"cleanup", "ship"},

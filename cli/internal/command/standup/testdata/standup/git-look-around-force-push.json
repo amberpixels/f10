@@ -29,7 +29,7 @@
     "git config user.email": {
       "stdout": "eugene@amberpixels.io"
     },
-    "git log --branches --remotes --source --since=2026-10-08T00:00:00+03:00 --format=%H%x1f%aE%x1f%aI%x1f%P%x1f%S%x1f%s": {
+    "git log --branches --remotes --source --since=2026-10-08T00:00:00+03:00 --format=%H%x1f%aE%x1f%aI%x1f%P%x1f%S%x1f%s%x1f%(trailers:key=Task,valueonly,separator=%x20)": {
       "stdout": ""
     },
     "git log --format=%H --since=2026-10-08T00:00:00+03:00 origin/main": {

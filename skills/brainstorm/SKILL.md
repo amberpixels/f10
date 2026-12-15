@@ -12,6 +12,7 @@ argument-hint: "<idea, problem, or half-formed proposal>"
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `<idea>`: the idea to think through.
+  The preamble keeps it as a transient task, a task on this machine only that the tracker never hears of, and prints its id.
   An argument that names no idea ("let's brainstorm") counts as none.
 - No argument:
   - An open question in this conversation: that is the idea.
@@ -30,7 +31,7 @@ argument-hint: "<idea, problem, or half-formed proposal>"
 
 **Exit**
 - Stay in the discussion until the user closes it.
-- Next: `/f10:capture`, once a shape is settled.
+- Next: `/f10:plan <id>` or `/f10:capture <id>` on the transient id, once a shape is settled.
 
 <!-- edition: include conventions/core.md -->
 

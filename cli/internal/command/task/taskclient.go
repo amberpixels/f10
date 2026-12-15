@@ -46,6 +46,10 @@ func runTaskRead(ctx context.Context, cmd *cli.Command) error {
 // through the driver, else as an issue on the host. f10 never retries it,
 // since a failed write is an unknown outcome.
 func runTaskCreate(ctx context.Context, cmd *cli.Command) error {
+	if cmd.Bool("transient") {
+		return runTransientCreate(ctx, cmd)
+	}
+
 	c, err := apiclient.Dial(ctx)
 	if err != nil {
 		return err

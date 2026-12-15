@@ -5,6 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/drivectl"
@@ -16,6 +19,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/taskid"
+	"github.com/amberpixels/f10/cli/internal/taskwrite"
 	"github.com/amberpixels/f10/cli/internal/worktree"
 )
 
@@ -76,6 +81,12 @@ func Prepare(ctx context.Context, t *target.Target, req Request) (StartInput, er
 		return StartInput{}, err
 	}
 
+	var promoted []string
+
+	if r, promoted, err = promoteForFlow(ctx, t, r, fl, req.Mode); err != nil {
+		return StartInput{}, err
+	}
+
 	discussion, err := settleDiscussion(ctx, t, r, pick, req)
 	if err != nil {
 		return StartInput{}, err
@@ -112,6 +123,9 @@ func Prepare(ctx context.Context, t *target.Target, req Request) (StartInput, er
 		return StartInput{}, err
 	}
 
+	// after startProfile, which replaces the notes before it
+	in.Notes = append(in.Notes, promoted...)
+
 	if req.Mode == launch.ModeDiscuss && pick == nil {
 		in.Closed = describeClosed(ctx, t, discussedLabels(r, discussion))
 		if discussion != nil {
@@ -129,6 +143,61 @@ func Prepare(ctx context.Context, t *target.Target, req Request) (StartInput, er
 	}
 
 	return in, nil
+}
+
+// promoteForFlow makes each transient task of the run a tracker task before
+// its branch is named, unless the flow needs none. A start that only plans
+// or discusses never promotes, because thinking about an idea must not
+// publish it, and neither does one whose transient already has a branch.
+func promoteForFlow(
+	ctx context.Context,
+	t *target.Target,
+	r ref.Ref,
+	fl runplan.ShipFlow,
+	mode string,
+) (ref.Ref, []string, error) {
+	if fl.Untracked || mode == launch.ModePlan || mode == launch.ModeDiscuss {
+		return r, nil, nil
+	}
+
+	var notes []string
+
+	members := r.Members()
+
+	for i, id := range members {
+		if !taskid.IsTransient(id) {
+			continue
+		}
+
+		idx, err := stack.LoadBranchIndex(ctx, t.Dir)
+		if err != nil {
+			return r, nil, err
+		}
+
+		// work already under the transient id ships as it is
+		if taskwrite.BranchHasWork(ctx, t, idx.Linked(id)) {
+			continue
+		}
+
+		to, _, err := taskwrite.Promote(ctx, io.Discard, t, taskwrite.Promotion{ID: id})
+		if err != nil {
+			return r, nil, fmt.Errorf("promoting %s before its branch is made: %w", id, err)
+		}
+
+		notes = append(notes, fmt.Sprintf("%s is now %s on the tracker, created from its text as written", id, to.ID))
+		members[i] = to.ID
+	}
+
+	if len(notes) == 0 {
+		return r, nil, nil
+	}
+
+	out, err := t.Reference(ctx, strings.Join(members, ref.Separator))
+	if err != nil {
+		return r, nil, err
+	}
+
+	return out.Head(), notes, nil
 }
 
 // RefuseFlags refuses the exclusive pairs before anything is looked up.
@@ -287,4 +356,117 @@ func RefusePickupFlags(flow, after, base string) error {
 	}
 
 	return nil
+}
+
+// idPiece splits one task word of a start line into its ids and the
+// bundle, order and profile marks between them, which stay as typed.
+var idPiece = regexp.MustCompile(`[^+,@:]+|[+,@:]`)
+
+// PromoteArgs promotes the transient tasks a batch's line names and writes
+// their tracker ids into it, so no batch record or branch holds a transient
+// id. Only the task words and --after's value are read, never a flag's
+// value. A plan-only batch, or one on an untracked flow, keeps its line.
+func PromoteArgs(ctx context.Context, t *target.Target, argv []string) ([]string, []string, error) {
+	a, err := drivectl.ParseDriveArgs(argv)
+	if err != nil || a.PlanOnly || a.Plan != nil || t.Effective.UntrackedFlow(a.Flow) {
+		return argv, nil, nil //nolint:nilerr // the caller parses the line again and reports what it cannot read
+	}
+
+	idx, err := stack.LoadBranchIndex(ctx, t.Dir)
+	if err != nil {
+		return argv, nil, err
+	}
+
+	var (
+		notes []string
+		fail  error
+	)
+
+	done := map[string]string{}
+
+	promote := func(id string) string {
+		if _, _, ok := taskid.ParseTransient(id); !ok || fail != nil {
+			return id
+		}
+
+		if to, ok := done[strings.ToUpper(id)]; ok {
+			return to
+		}
+
+		r, err := t.Reference(ctx, id)
+		if err != nil {
+			fail = err
+
+			return id
+		}
+
+		if !r.Transient() || taskwrite.BranchHasWork(ctx, t, idx.Linked(r.ID)) {
+			return id
+		}
+
+		to, _, err := taskwrite.Promote(ctx, io.Discard, t, taskwrite.Promotion{ID: r.ID})
+		if err != nil {
+			fail = fmt.Errorf("promoting %s before its branch is made: %w", r.ID, err)
+
+			return id
+		}
+
+		done[strings.ToUpper(id)] = to.ID
+		notes = append(notes, fmt.Sprintf("%s is now %s on the tracker, created from its text as written", r.ID, to.ID))
+
+		return to.ID
+	}
+
+	out := slices.Clone(argv)
+
+	for i := 0; i < len(out); i++ {
+		word := out[i]
+		name, value, inline := strings.Cut(word, "=")
+
+		if f, ok := drivectl.DriveFlagNamed(name); ok && f.Value != "" {
+			switch {
+			case name == "--after" && inline:
+				out[i] = name + "=" + promote(value)
+			case name == "--after" && i+1 < len(out):
+				out[i+1] = promote(out[i+1])
+			}
+
+			if !inline {
+				i++ // the value is the flag's, never a task
+			}
+
+			continue
+		}
+
+		if strings.HasPrefix(word, "-") || strings.Contains(word, "://") {
+			continue
+		}
+
+		out[i] = taskWord(word, promote)
+	}
+
+	return out, notes, fail
+}
+
+// taskWord applies promote to each id of a task word, a :profile left as
+// it is.
+func taskWord(word string, promote func(string) string) string {
+	var b strings.Builder
+
+	profile := false
+
+	for _, piece := range idPiece.FindAllString(word, -1) {
+		switch {
+		case piece == ":":
+			profile = true
+		case strings.ContainsAny(piece, "+,@"):
+			profile = false
+		case !profile:
+			piece = promote(piece)
+		}
+
+		b.WriteString(piece)
+	}
+
+	return b.String()
 }

@@ -40,6 +40,9 @@ func (r Root) WatchFile() string { return r.statePath("watch.yaml") }
 // so a committed one never collects it.
 func (r Root) TasksLock() string { return r.statePath("tasks.lock") }
 
+// TransientLock serialises the transient tasks' writes, a promotion included.
+func (r Root) TransientLock() string { return r.statePath("transient.lock") }
+
 // Batches holds the batch records and the task leases.
 func (r Root) Batches() string { return r.statePath("batches") }
 

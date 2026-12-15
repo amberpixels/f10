@@ -22,11 +22,15 @@ argument-hint: "[<task-id | free-text description>]"
   An old task goes to the judge first under `stale_after`, and a bug with no debug brief goes to debug first, and each command ends with this skill again.
   `anyway` in the steering plans an old task with no judge.
   A ready task runs the **investigate** and **plan** steps.
-- `<description>`: free text, which the **capture** step makes a task.
-  Then run `f10 preamble --facts plan -- <the new id>` as the next call and follow its text, because it prints that task and its facts alone.
+- `<description>`: free text, which the preamble keeps as a **transient task**.
+  That is a task on this machine only, with an id such as `FT-T12`, which the tracker never hears of.
+  The preamble reads it as it would read a `<task-id>`, so the run goes on as for one.
+  The plan file, its verdicts and its lore are keyed by that id.
+  If the text describes no task ("let's plan something"), close the transient with `f10 task update <id> --status closed`, then run as with no argument.
+  `/f10:capture <id>` later puts it on the tracker, and so does the first ship or start that needs a branch.
 - No argument (an argument that names no task, like "let's plan something", counts as none):
   - A task already in this conversation (e.g. the user just fetched and discussed it): the task and the design agreed in chat are settled.
-    Skip `capture` and the **investigate** step's reading.
+    Skip the **investigate** step's reading.
     Go to the **plan** step with at most a few targeted reads of the code you'll mirror or touch.
     The **investigate** step's points 1 and 2 still run for the kind: settle it, and hand a bug with no debug brief to debug as point 2 says.
   - No task in the conversation, and `f10 task current` prints an id (the branch's task): run it as a `<task-id>`.
@@ -73,6 +77,9 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
 - Print what is true now and what the user does next, never a recap or a closing summary.
 - Text f10 writes, such as a task, a plan or a PR, puts one rule in a sentence and gives the reason where one exists.
 - Unless `project.md` says `visibility: public`, nothing that leaves the machine names f10, plans or `.f10/`.
+- A transient task is a task kept on this machine only, with an id such as `ABC-T12`.
+  Its id never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it.
+  Only f10's own metadata carries it, such as the `Task:` trailer and the PR's hidden state block.
 - Independent calls go in one message, because a run's cost is its turns.
 - A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
   A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
@@ -175,52 +182,6 @@ The preamble runs `f10 forward` before it prints anything else, and the model re
   The note says where the text landed, such as the open ask it answers.
 - **The task is here**: the skill runs in this session.
 - **Any other outcome** is a failure block, which the skill reports before it stops (`conventions/core.md`).
-
-=== steps/capture.md ===
-
-# Step · capture - from a description to a task
-
-Input: a free-text description, or a debug brief, given as the path of its file under the storage root's `debug/`.
-Its commands are in the procedure (`f10 workbook step:capture`), which the skill prints or names.
-
-1. **Scope it yourself**, and ask only when the description is too thin to scope.
-   Pieces that each ship on their own become a **parent** plus one **subtask** per piece, unless the user asks for one task.
-2. **Draft each task** for the engineer who picks it up.
-   - **Title:** short and imperative.
-     From a debug brief, it names the defect, not the fix.
-   - **Body**, sized by what the reader needs to act:
-     - **small** - one place, nothing to decide: a couple of paragraphs, no headings
-     - **normal** - several places or one decision: the problem, the scope and an _Areas_ note
-     - **large** - cross-cutting: normal, plus _Acceptance criteria_ and _Out of scope_
-   - A parent holds the problem, the settled shape and what is out of scope.
-   - **_Areas_** names the parts touched, such as UI, schema or auth, because later steps pick roles from it.
-   - **A debug brief** makes it at least normal, its evidence and root cause copied as written, with a `Reproduction: <outcome>` line from its header.
-     Once the task exists, the procedure moves the brief to the task's id and records its `## Attribution`, so the plan skill finds the task already debugged.
-   - No estimates, and a snippet only when its shape is the ask.
-   - A closed task the description asks to change gets a new follow-up task.
-   - **`After: <id>`** is the body's last line, only when the order is known and that task is open.
-   - On GitHub and GitLab, each paragraph is one line, because a newline renders as `<br>`.
-3. **Properties** under `project.md → Tracker` are set from the draft by each entry's rule, and one the draft does not settle stays unset, because a wrong value misfiles the task.
-4. A create failure that says the task may exist is never re-run.
-   The user checks the tracker.
-   A subtask the host refused to link (GitLab) goes on the parent's checklist, and any other unlinked one is named in the report.
-
-Keep PII out of anything logged: ids, not names or emails.
-
-Overlay: a `--- overlay: capture.md ---` section, printed apart from this text, extends this step and wins where the two differ.
-
-=== steps/capture-adapter.md ===
-
-# Step · capture-adapter - create a task when `f10 task create` cannot
-
-Its commands are in the procedure (`f10 workbook step:capture-adapter`), which the skill prints or names.
-
-- **Render the draft for the tracker**: GFM on GitHub or GitLab, blocks for a Notion adapter, no markdown on Jira Cloud, plain paragraphs elsewhere.
-- **The adapter** sets the properties, labels and status itself.
-- **Record the task**, which f10 cannot see: `f10-state.sh task <id> <url>` (the parent's for a split), then `f10-state.sh set capture done`.
-- **A split** links subtasks through the tracker's parent link or **parent** adapter, else a checklist in the parent's body.
-
-Overlay: a `--- overlay: capture-adapter.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/investigate.md ===
 
@@ -434,18 +395,17 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
 3. **Save the plan.**
    The plan file is this step's deliverable, at the path the procedure prints, because `/f10:ship` reads that exact path.
    Its name is the exact tracker id, uppercased, as in `ABC-2049.md`.
-   A bundle uses its lead's id, and a plan with no task id uses a short kebab slug.
+   A bundle uses its lead's id, and a transient task's plan uses its transient id, as in `ABC-T12.md`.
    With in-repo storage under stealth, keep `.f10/` listed in the exclude file that `git rev-parse --git-path info/exclude` names.
    With **out-of-tree storage** (`~/.f10/<project>/`), write **nothing** inside the project directory.
    - **A `Write` error is a real failure**, never a sign that the file is "already written".
    - **In plan mode or read-only mode, never stop silently.**
      Call `ExitPlanMode` to present the plan and get the go-ahead, or ask the user to leave plan mode with shift+tab.
      Then write the file.
-   - **The intent** a plan with a task id records in lore is two to four sentences on what the change does and why.
+   - **The intent** every plan records in lore is two to four sentences on what the change does and why.
      It is written for someone reading it beside the code later.
      It gives the domain reason, with no plan, stage or f10 vocabulary.
      A spike's intent states the question and what its answer decides.
-     A plan with no task id writes no intent.
      A replan is a run that archived a plan, and it supersedes the standing intent.
      A follow-up PR's plan is not a replan, because `f10 finish` archived the first PR's plan, so it writes a fresh intent into its own change.
      A judge revising the plan file in place is not a replan.

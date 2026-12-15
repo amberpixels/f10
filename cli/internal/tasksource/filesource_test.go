@@ -55,8 +55,8 @@ func wref(n string) ref.Ref { return ref.Ref{ID: "WIN-" + n, Number: n} }
 
 func TestFilesTrackerIsPicked(t *testing.T) {
 	tg := filesTarget(t)
-	if _, ok := tasksource.TasksFor(tg).(tasksource.FilesSource); !ok {
-		t.Fatalf("TasksFor = %T, want FilesSource", tasksource.TasksFor(tg))
+	if _, ok := tasksource.TrackerFor(tg).(tasksource.FilesSource); !ok {
+		t.Fatalf("TasksFor = %T, want FilesSource", tasksource.TrackerFor(tg))
 	}
 }
 

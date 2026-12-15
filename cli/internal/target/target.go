@@ -22,6 +22,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
+	"github.com/amberpixels/f10/cli/internal/transient"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
@@ -47,7 +48,7 @@ func (t *Target) Reference(ctx context.Context, explicit string) (ref.Ref, error
 			"answer for the checkout you are standing in", filepath.Base(t.Dir))
 	}
 
-	return ref.Lookup{Prefix: t.Effective.IDPrefix, Dir: t.Dir}.Find(ctx, explicit)
+	return ref.Lookup{Prefix: t.Effective.IDPrefix, Dir: t.Dir, Promoted: t.promoted}.Find(ctx, explicit)
 }
 
 // BranchReference is Reference without the session's task: the branch's
@@ -55,7 +56,15 @@ func (t *Target) Reference(ctx context.Context, explicit string) (ref.Ref, error
 // follow the checkout, never what this session last ran. Under -C the
 // branch is that checkout's own, so it answers there too.
 func (t *Target) BranchReference(ctx context.Context, explicit string) (ref.Ref, error) {
-	return ref.Lookup{Prefix: t.Effective.IDPrefix, Dir: t.Dir, NoSession: true}.Find(ctx, explicit)
+	return ref.Lookup{
+		Prefix:    t.Effective.IDPrefix,
+		Dir:       t.Dir,
+		NoSession: true,
+		Promoted:  t.promoted,
+	}.Find(
+		ctx,
+		explicit,
+	)
 }
 
 // IDOf turns a task as typed (`117`, a url) into its id, a token that names
@@ -304,4 +313,13 @@ func migrateState(root storage.Root) {
 	for _, w := range root.MigrateState() {
 		ui.Warnf(os.Stderr, "warning: %s", w)
 	}
+}
+
+// promoted is the tracker task a transient id was promoted to, "" for none.
+func (t *Target) promoted(id string) string {
+	if t.Layout == nil || t.Layout.StorageRoot == "" {
+		return ""
+	}
+
+	return transient.Promoted(t.Layout.StorageRoot, id)
 }

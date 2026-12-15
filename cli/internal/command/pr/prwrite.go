@@ -84,7 +84,8 @@ func openPullOf(
 // lead's id through tracker.title whatever the draft said. A bundle's names
 // its riders after that id.
 func PullTitle(title string, task *ref.Ref, titles tasktitle.Template) string {
-	if title == "" || task == nil {
+	// a transient's id never reaches a title: the draft stands as written
+	if title == "" || task == nil || task.Head().Transient() {
 		return title
 	}
 
@@ -138,6 +139,10 @@ func runPREdit(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	if err := taskwrite.RefuseTransient(t, "the PR text", title, body); err != nil {
+		return err
+	}
+
 	if body != "" {
 		body = taskwrite.LinkMentions(ctx, t, body, cmd.ErrWriter)
 	}
@@ -182,6 +187,10 @@ func runPRCreate(ctx context.Context, cmd *cli.Command) error {
 
 	t, err := target.For(ctx, cmd)
 	if err != nil {
+		return err
+	}
+
+	if err := taskwrite.RefuseTransient(t, "the PR text", cmd.String("title"), body); err != nil {
 		return err
 	}
 
@@ -278,6 +287,10 @@ func runPRComment(ctx context.Context, cmd *cli.Command) error {
 
 	h, p, _, t, err := openPullOf(ctx, cmd)
 	if err != nil {
+		return err
+	}
+
+	if err := taskwrite.RefuseTransient(t, "the comment", body); err != nil {
 		return err
 	}
 

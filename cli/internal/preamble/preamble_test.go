@@ -26,6 +26,7 @@ type fake struct {
 	near    bool   // a load just under the limit, which the procedure pushes over
 	header  string // the task read's first line, else FT-1's
 	status  string // the task read's status line, else an open task's
+	current string // what task current prints, "" for no task
 }
 
 func (f *fake) run(_ context.Context, _, name string, args ...string) (string, int, error) {
@@ -33,6 +34,14 @@ func (f *fake) run(_ context.Context, _, name string, args ...string) (string, i
 	f.calls = append(f.calls, call)
 
 	switch {
+	case strings.HasPrefix(call, "f10 task current"):
+		if f.current == "" {
+			return "", 1, nil
+		}
+
+		return f.current + "\n", 0, nil
+	case strings.HasPrefix(call, "f10 task create --transient"):
+		return "FT-T1\n", 0, nil
 	case strings.HasPrefix(call, "f10 forward"):
 		return "task: FT-1\nworkspace: w\nsent: x\n", f.forward, nil
 	case strings.HasPrefix(call, "f10 task read"):
@@ -946,5 +955,88 @@ func TestUnparsedBriefIsNamed(t *testing.T) {
 	if !strings.Contains(out, "its debug brief does not parse") || !strings.Contains(out, brief) ||
 		strings.Contains(out, "/f10:debug") || !strings.Contains(out, "\n/f10:plan FT-1\n") {
 		t.Errorf("the unparsed brief is not named:\n%s", out)
+	}
+}
+
+// A description given to plan, ship or brainstorm becomes a transient task
+// before anything reads it, and the run goes on under its id.
+func TestDescriptionBecomesATransient(t *testing.T) {
+	for _, skill := range []string{"plan", "ship", "brainstorm"} {
+		t.Run(skill, func(t *testing.T) {
+			f := &fake{forward: 3, header: "# FT-T1: Cache the parsed config"}
+			env := newEnv(t, f, skill, "cache the parsed config between reads")
+			env.Storage = storage.Root(t.TempDir())
+			env.Untracked = func(string) bool { return true }
+
+			out := Build(context.Background(), env)
+
+			if !slices.Contains(f.calls, "f10 task create --transient --text cache the parsed config between reads") {
+				t.Fatalf("no transient made: %v", f.calls)
+			}
+
+			if !slices.Contains(f.calls, "f10 state task FT-T1") {
+				t.Errorf("the run was not tied to FT-T1: %v", f.calls)
+			}
+
+			if !strings.Contains(out, "FT-T1 was made from the description as typed, on this machine only") {
+				t.Errorf("no transient section:\n%s", out)
+			}
+
+			if skill != "brainstorm" &&
+				!slices.ContainsFunc(
+					f.calls,
+					func(c string) bool { return strings.HasPrefix(c, "f10 task read FT-T1") },
+				) {
+				t.Errorf("the transient was not read: %v", f.calls)
+			}
+		})
+	}
+}
+
+// Free text beside a task the run already has steers it, and makes none.
+func TestDescriptionBesideATaskSteers(t *testing.T) {
+	f := &fake{forward: 3, current: "FT-1"}
+	env := newEnv(t, f, "ship", "keep the old flag working")
+
+	out := Build(context.Background(), env)
+
+	if slices.ContainsFunc(f.calls, func(c string) bool { return strings.HasPrefix(c, "f10 task create") }) {
+		t.Errorf("a task was made beside FT-1: %v", f.calls)
+	}
+
+	if !strings.Contains(out, "read the text as steering for FT-1") {
+		t.Errorf("no steering section:\n%s", out)
+	}
+}
+
+// A transient shipped under a flow that needs a tracker task is planned,
+// then captured, then shipped.
+func TestTransientShipNeedsCapture(t *testing.T) {
+	f := &fake{forward: 3, header: "# FT-T1: Cache the parsed config"}
+	env := newEnv(t, f, "ship", "FT-T1")
+	env.Storage = storage.Root(t.TempDir())
+
+	out := Build(context.Background(), env)
+
+	want := "The task is not ready for this skill: it is a transient task, and this flow needs a tracker task " +
+		"before a branch is made.\n" +
+		"Run this command now with the Skill tool, one skill after the other, and follow nothing else in this skill:\n" +
+		"/f10:plan FT-T1 && /f10:capture FT-T1 && /f10:ship FT-T1\n"
+	if !strings.Contains(out, want) {
+		t.Errorf("no capture command:\n%s", out)
+	}
+
+	env.Untracked = func(string) bool { return true }
+	if out := Build(context.Background(), env); strings.Contains(out, "not ready") {
+		t.Errorf("an untracked flow held the transient back:\n%s", out)
+	}
+}
+
+// The idea is kept as typed: its lines survive, and the flow word and the
+// run's flags do not.
+func TestTransientKeepsTheLines(t *testing.T) {
+	a := ParseArgs("chore: Cache the config\n\n- read once\n- reuse --driven && /f10:review")
+	if got := a.text(); got != "Cache the config\n\n- read once\n- reuse" {
+		t.Errorf("text = %q", got)
 	}
 }

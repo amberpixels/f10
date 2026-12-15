@@ -31,6 +31,9 @@ const (
 	explains = "explains"
 	tasks    = "tasks"
 	debug    = "debug"
+	// transient holds the tasks kept only on this machine. Only f10 writes
+	// it, so it is not among taskFileDirs.
+	transient = "transient"
 )
 
 // taskFileDirs is every dir an agent writes to with its file tools. The
@@ -130,6 +133,9 @@ func (r Root) Explains() string { return r.join(explains) }
 // Tasks is a files tracker's default task directory. start grants it only
 // to a files-tracked project, since f10 task is its only writer.
 func (r Root) Tasks() string { return r.join(tasks) }
+
+// Transient is where the tasks no tracker knows are kept, one file each.
+func (r Root) Transient() string { return r.join(transient) }
 
 // Lore is the local lore store.
 func (r Root) Lore() string { return r.join(lore) }

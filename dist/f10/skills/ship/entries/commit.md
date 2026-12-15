@@ -12,6 +12,8 @@ It is the local alternative to `steps/push.md` and `steps/pr.md`, so a push or a
 
 Commit only once the implement step's verify has passed.
 A commit message names a task other than the work's own as `<ID> (<title>)`, which `f10 task ref <id>` prints.
+A transient task's id (`ABC-T12`) never goes into a commit message, because it means nothing off this machine.
+Only the `Task:` trailer f10 appends names it.
 Under the report, one line says what changed.
 
 **On failure:** a commit hook rejects the change, or the tree will not commit.

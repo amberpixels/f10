@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -21,6 +22,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/tasksource"
+	"github.com/amberpixels/f10/cli/internal/transient"
 )
 
 // The janitor catches the task branches that went around finish: a PR merged
@@ -83,6 +86,10 @@ type JanitorInput struct {
 	Dry     bool
 	// LocalOnly: the watcher asks the network nothing before the host
 	LocalOnly bool
+	// Expire archives one idle transient task, nil for none: an idea with
+	// no plan and no branch leaves the board after IdleIdea untouched
+	Expire func(context.Context, ref.Ref) error
+	Now    func() time.Time // nil is time.Now
 }
 
 func JanitorFor(t *target.Target) JanitorInput {
@@ -92,6 +99,10 @@ func JanitorFor(t *target.Target) JanitorInput {
 	if h, err := hostops.HostOf(t); err == nil {
 		h = h.In(main)
 		in.Host = &h
+	}
+
+	in.Expire = func(_ context.Context, r ref.Ref) error {
+		return tasksource.ExpireTransient(t, r, transient.StatusExpired)
 	}
 
 	return in
@@ -132,6 +143,7 @@ func Janitor(ctx context.Context, in JanitorInput) ([]string, error) {
 	}
 
 	j.archive(branches, removed)
+	j.expireIdeas(ctx)
 
 	if len(j.Lines) == 0 {
 		j.Lines = append(j.Lines, "nothing to clear")
@@ -619,4 +631,59 @@ func dependentsOf(ctx context.Context, dir, branch string) ([]string, error) {
 	}
 
 	return branchmeta.Dependents(records, branch), nil
+}
+
+// IdleIdea is how long an untouched transient task with no plan and no
+// branch stays on the board before the janitor archives it.
+const IdleIdea = 30 * 24 * time.Hour
+
+// expireIdeas archives each idle idea. Its file keeps its text and reads by
+// id, so only the board and searches lose it.
+func (j *Sweeper) expireIdeas(ctx context.Context) {
+	if j.In.Expire == nil || j.In.Storage == "" {
+		return
+	}
+
+	now := time.Now()
+	if j.In.Now != nil {
+		now = j.In.Now()
+	}
+
+	x, err := stack.LoadBranchIndex(ctx, j.In.Main)
+	if err != nil {
+		return
+	}
+
+	live := transient.Live(j.In.Storage, j.In.Prefix)
+
+	for _, id := range slices.Sorted(maps.Keys(live)) {
+		fi, err := os.Stat(live[id])
+		if err != nil || now.Sub(fi.ModTime()) < IdleIdea || fsx.Exists(j.In.Storage.Plan(id)) ||
+			len(x.Linked(id)) > 0 {
+			continue
+		}
+
+		if j.In.Dry {
+			j.say(
+				"would archive %s: an idea untouched for %d days, with no plan and no branch",
+				id,
+				int(IdleIdea.Hours()/24),
+			)
+
+			continue
+		}
+
+		_, number, _ := strings.Cut(id, "-")
+		if number == "" {
+			number = id
+		}
+
+		if err := j.In.Expire(ctx, ref.Ref{ID: id, Number: number}); err != nil {
+			j.say("archiving %s failed: %v", id, err)
+
+			continue
+		}
+
+		j.say("archived %s: an idea untouched for %d days, with no plan and no branch", id, int(IdleIdea.Hours()/24))
+	}
 }

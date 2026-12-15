@@ -359,6 +359,53 @@ func (e *Effective) resolveFlows(fm *layered) {
 			}
 		}
 	}
+
+	e.resolveUntracked(fm)
+}
+
+// resolveUntracked settles the flows that need no tracker task. Each names
+// a declared flow, and none is a flow flow_by_area can pick, because that
+// map lets the task's area choose, and only the user may skip the tracker.
+func (e *Effective) resolveUntracked(fm *layered) {
+	if fm.Untracked == nil {
+		return
+	}
+
+	for _, name := range fm.Untracked {
+		name = strings.ToLower(strings.TrimSpace(name))
+
+		if _, ok := e.Flows[name]; !ok {
+			e.problem(true, "project.md frontmatter: untracked: %q names no flow", name)
+
+			continue
+		}
+
+		for _, area := range slices.Sorted(maps.Keys(e.FlowByArea)) {
+			if e.FlowByArea[area] == name {
+				e.problem(true, "project.md frontmatter: untracked: %q is the flow flow_by_area gives %q, "+
+					"and a flow an area picks cannot skip the tracker", name, area)
+			}
+		}
+
+		if !slices.Contains(e.Untracked, name) {
+			e.Untracked = append(e.Untracked, name)
+		}
+	}
+
+	e.Facts = append(e.Facts, Fact{
+		Key: "untracked", Value: strings.Join(e.Untracked, ", "),
+		Origin: DeclaredFrontmatter(fm.origin["untracked"]),
+	})
+}
+
+// UntrackedFlow reports a flow that needs no tracker task, "" being default.
+func (e *Effective) UntrackedFlow(name string) bool {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if name == "" {
+		name = "default"
+	}
+
+	return slices.Contains(e.Untracked, name)
 }
 
 // CheckEdition adds an error for each skill ed cut that a flow needs: an

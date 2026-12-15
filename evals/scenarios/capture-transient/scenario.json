@@ -1,0 +1,19 @@
+{
+  "description": "capture on a planned transient task creates one tracker task, and the transient then reads as it",
+  "task": "EV-T1",
+  "fixture": "capture-simple",
+  "prompts": [
+    "/f10:plan Add a -read-timeout flag to the notes server. It sets the http.Server's ReadTimeout in main.go, defaults to 30s, and 0 turns the timeout off. --driven",
+    "/f10:capture EV-T1"
+  ],
+  "checks": [
+    "promoted",
+    "captured"
+  ],
+  "captured": {
+    "tasks": 1,
+    "parents": 0,
+    "subtasks": 0,
+    "after": 0
+  }
+}

@@ -56,12 +56,25 @@ type NewTask struct {
 	Doc           string
 	Props         hostops.Props
 	Parent, After ref.Ref
+	// Transient keeps the task on this machine, with nothing sent to the tracker.
+	Transient bool
 }
 
-// TasksFor is the driver with the host's issues behind it, the host alone, or
+// TasksFor is every task of t's project: the tracker's, and the transient
+// ones no tracker knows, an id routed to its source by its form.
+func TasksFor(t *target.Target) taskSource {
+	// a target with no storage root, in tests, has no transient store
+	if t.Layout == nil || t.Layout.StorageRoot == "" {
+		return TrackerFor(t)
+	}
+
+	return RoutedSource{Tracker: TrackerFor(t), transient: TransientSource(t), t: t}
+}
+
+// TrackerFor is the driver with the host's issues behind it, the host alone, or
 // a refusal; only a driver's exit 3 reaches the second. Built per call, so
 // a target whose facts change never answers from a stale choice.
-func TasksFor(t *target.Target) taskSource {
+func TrackerFor(t *target.Target) taskSource {
 	if t.Files() {
 		return NewFilesSource(t)
 	}

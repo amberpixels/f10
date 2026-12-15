@@ -197,6 +197,54 @@ func TestResolve(t *testing.T) {
 			kind: "bug",
 		},
 		{
+			name:    "a transient under a tracked flow is planned, then captured, then shipped",
+			in:      ready.Input{Skill: "ship", Args: "FT-T3", Tasks: []ready.Task{{ID: "FT-T3", Created: now}}},
+			needs:   ready.NeedsTask,
+			command: "/f10:plan FT-T3 && /f10:capture FT-T3 && /f10:ship FT-T3",
+		},
+		{
+			name: "a planned transient is captured, then shipped",
+			in: ready.Input{
+				Skill: "ship", Args: "FT-T3", Planned: true, Driven: true,
+				Tasks: []ready.Task{{ID: "FT-T3", Created: now}},
+			},
+			needs:   ready.NeedsTask,
+			command: "/f10:capture FT-T3 && /f10:ship FT-T3",
+		},
+		{
+			name: "a driven transient's plan is driven too",
+			in: ready.Input{
+				Skill: "ship", Args: "FT-T3 --driven", Driven: true,
+				Tasks: []ready.Task{{ID: "FT-T3", Created: now}},
+			},
+			needs:   ready.NeedsTask,
+			command: "/f10:plan FT-T3 --driven && /f10:capture FT-T3 && /f10:ship FT-T3 --driven",
+		},
+		{
+			name: "a transient under a planless flow is captured, then shipped",
+			in: ready.Input{
+				Skill: "ship", Args: "prose: FT-T3", Planless: true,
+				Tasks: []ready.Task{{ID: "FT-T3", Created: now}},
+			},
+			needs:   ready.NeedsTask,
+			command: "/f10:capture FT-T3 && /f10:ship prose: FT-T3",
+		},
+		{
+			name: "a transient under an untracked flow ships as it is",
+			in: ready.Input{
+				Skill: "ship", Args: "chore: FT-T3", Untracked: true,
+				Tasks: []ready.Task{{ID: "FT-T3", Created: now}},
+			},
+		},
+		{
+			name: "plan on a transient is ready",
+			in:   ready.Input{Skill: "plan", Args: "FT-T3", Tasks: []ready.Task{{ID: "FT-T3", Created: now}}},
+		},
+		{
+			name: "a promoted transient reads as its tracker task, which ships",
+			in:   ready.Input{Skill: "ship", Args: "FT-T3", Tasks: []ready.Task{{ID: "FT-40", Created: now}}},
+		},
+		{
 			name: "stale is asked before debug",
 			in: ready.Input{
 				Skill: "plan", Args: "FT-1", Debug: true,

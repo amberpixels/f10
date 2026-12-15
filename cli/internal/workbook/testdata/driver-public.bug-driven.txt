@@ -105,7 +105,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 1. With no id given, take the branch's task, and say in one line which task and where from.
    when: no task id was given
    $ f10 task current
-2. A task taken from the branch, or made by capture, gets its facts from the preamble run by hand, which prints them alone; follow its text.
+2. A task taken from the branch gets its facts from the preamble run by hand, which prints them alone; follow its text.
    when: the preamble printed no task facts for the task
    $ f10 preamble --facts plan -- ABC-1
 3. Investigate it, from the task and the task facts the preamble printed.
@@ -217,27 +217,32 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 
 1. Name other tasks by title: one call gives every title and url; a closed one prints [closed], which stays out of the text.
    $ f10 task ref <id>... --md
-2. Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. The command adds tracker.create's status and labels, so pass only defaults project.md states in prose. It prints the new id.
+2. A transient id (`<prefix>-T<n>`): read it, and the plan saved under that id, then draft from them as below. Pipe the draft to task promote in place of task create: it creates the tracker task, renames the plan, verdicts and lore to the new id, and prints that id. A split promotes the transient to the parent, then creates each subtask with --parent.
+   when: the argument is a transient task's id
+   $ f10 task read <transient-id>
+   $ f10 plan read <transient-id>
+   $ f10 task promote <transient-id>
+3. Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. The command adds tracker.create's status and labels, so pass only defaults project.md states in prose. It prints the new id.
    $ f10 task create --kind <bug|refactor|spike> --priority <priority> --label <label> --set <key>=<value>
    $ f10 task open <id> --link
-3. A dropped --set is retried on the created task, never by creating again.
+4. A dropped --set is retried on the created task, never by creating again.
    when: task create warned that a --set was dropped
    $ f10 task update <id> --set <key>=<value>
-4. A split: create the parent first, then each subtask with --parent, then check the links; exit 3 from children means the parent gets a checklist of its subtasks.
+5. A split: create the parent first, then each subtask with --parent, then check the links; exit 3 from children means the parent gets a checklist of its subtasks.
    when: the description splits into pieces that ship on their own
    $ f10 task create --parent <parent>
    $ f10 task update <id> --parent <parent>
    $ f10 task children <parent>
-5. A debug brief: once the task exists, move the brief to its id, then record what its Attribution section holds; a failure is one line in the report.
+6. A debug brief: once the task exists, move the brief to its id, then record what its Attribution section holds; a failure is one line in the report.
    when: the description is a debug brief's path
    $ f10 task brief <new-id> --from <the brief's path>
    $ f10 task regression <new-id> --commit <sha> --lines <path:start-end> --found-by <bisect|blame> --confidence <confirmed|likely|unclear> --repro <outcome's first word>
-6. Record a regression the user claimed, once the task exists; a failure is one line in the report.
+7. Record a regression the user claimed, once the task exists; a failure is one line in the report.
    when: the description says it is a regression of another task
    $ f10 task regression <new-id> --claimed <id> --text "<the phrase>"
-7. Exit 3 from task create means nothing here creates tasks: follow the capture-adapter procedure.
+8. Exit 3 from task create means nothing here creates tasks: follow the capture-adapter procedure.
    when: task create exits 3
-8. Report the task's facts block (a split: the parent with its children). The hook records the task on the run.
+9. Report the task's facts block (a split: the parent with its children). The hook records the task on the run.
    $ f10 task report ABC-1
    $ f10 task report <parent> --children
 

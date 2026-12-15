@@ -31,7 +31,7 @@
       "stderr": "git grep: exit status 1",
       "code": 1
     },
-    "git log --branches --remotes --source --since=2026-10-10T00:00:00+03:00 --format=%H%x1f%aE%x1f%aI%x1f%P%x1f%S%x1f%s": {
+    "git log --branches --remotes --source --since=2026-10-10T00:00:00+03:00 --format=%H%x1f%aE%x1f%aI%x1f%P%x1f%S%x1f%s%x1f%(trailers:key=Task,valueonly,separator=%x20)": {
       "stdout": "be489df9184c63206108829895d5da36a948bcdf\u001feugene@amberpixels.io\u001f2026-10-12T13:48:26+03:00\u001fe175336c69851662c91edfce379d4e1e286478c6\u001fmain\u001fTighten README prose\ne175336c69851662c91edfce379d4e1e286478c6\u001feugene@amberpixels.io\u001f2026-10-12T13:48:26+03:00\u001f3d97412568f595d3bc9a0b4de3073914a56e7141\u001fmain\u001fTighten code comments to the why\n3d97412568f595d3bc9a0b4de3073914a56e7141\u001feugene@amberpixels.io\u001f2026-10-10T23:43:29+03:00\u001f99467056ba6499633c4499d973d7a736617e8e70\u001fmain\u001fgo mod up"
     },
     "git log --format=%H --since=2026-10-10T00:00:00+03:00 origin/main": {

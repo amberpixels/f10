@@ -14,7 +14,11 @@ import (
 // the host's issue, else a driver's finished word, else a note naming each
 // member still open. A failed close is a note, since the work has landed.
 func settleTracker(ctx context.Context, in FinishInput, d finishDecision) []string {
-	members := closingMembers(in)
+	members, notes := settleTransient(ctx, in, d, closingMembers(in))
+	if len(members) == 0 {
+		return notes
+	}
+
 	viaPR := false
 
 	switch d.kind {
@@ -55,7 +59,38 @@ func settleTracker(ctx context.Context, in FinishInput, d finishDecision) []stri
 		return nil
 	}
 
-	return closeOnTracker(ctx, in, members, viaPR)
+	return append(notes, closeOnTracker(ctx, in, members, viaPR)...)
+}
+
+// settleTransient closes and archives each transient member once its work
+// landed, and returns the members a tracker holds. No tracker is asked,
+// because a transient task was never on one.
+func settleTransient(ctx context.Context, in FinishInput, d finishDecision, members []ref.Ref) ([]ref.Ref, []string) {
+	var (
+		rest  []ref.Ref
+		notes []string
+	)
+
+	landed := d.kind == landingPull || d.kind == landingGone || d.kind == landingUnpushed ||
+		d.kind == landingSpike || (d.kind == landingNothing && d.landedAt != "")
+
+	for _, m := range members {
+		if !m.Transient() {
+			rest = append(rest, m)
+
+			continue
+		}
+
+		if !landed || in.CloseTransient == nil {
+			continue
+		}
+
+		if err := in.CloseTransient(ctx, m); err != nil {
+			notes = append(notes, "closing "+m.ID+" failed: "+err.Error())
+		}
+	}
+
+	return rest, notes
 }
 
 // closeOnTracker closes each member the tracker does not state closed.

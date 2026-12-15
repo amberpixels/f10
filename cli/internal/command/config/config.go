@@ -59,6 +59,7 @@ type View struct {
 	DriverTimeout   string               `json:"driverTimeout"` // driver_timeout, as a Go duration
 	BundleMaxLines  int                  `json:"bundleMaxLines"`
 	Flows           map[string]flow.Flow `json:"flows"`
+	Untracked       []string             `json:"untracked,omitempty"` // the flows that need no tracker task
 	FlowByArea      map[string]string    `json:"flowByArea,omitempty"`
 	BatchEnv        []string             `json:"batchEnv,omitempty"`
 	Watch           string               `json:"watch"`
@@ -207,6 +208,7 @@ func runConfig(ctx context.Context, cmd *cli.Command) error {
 		DriverTimeout:   eff.DriverTimeout.String(),
 		BundleMaxLines:  eff.BundleMaxLines,
 		Flows:           eff.Flows,
+		Untracked:       eff.Untracked,
 		FlowByArea:      eff.FlowByArea,
 		BatchEnv:        eff.BatchEnv,
 		Watch:           eff.Watch,

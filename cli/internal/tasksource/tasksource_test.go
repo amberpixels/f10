@@ -34,7 +34,7 @@ func TestTasksPicksTheSource(t *testing.T) {
 				testkit.WriteDriver(t, tg.Layout.StorageRoot.Path())
 			}
 
-			src := tasksource.TasksFor(tg)
+			src := tasksource.TrackerFor(tg)
 			got := fmt.Sprintf("%T", src)
 
 			if f, ok := src.(tasksource.FallbackSource); ok {

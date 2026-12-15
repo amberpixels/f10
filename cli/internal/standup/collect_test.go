@@ -130,6 +130,7 @@ func TestUserCommits(t *testing.T) {
 		rec("a2", "me@x.io", "2026-10-14T11:00:00+03:00", "p2 p3", "FT-2/b", "Merge Main: into b"),
 		rec("m1", "me@x.io", "2026-10-14T09:00:00+03:00", "p0", "FT-2/b", "release: v1"),
 		rec("z1", "notme@x.io", "2026-10-14T12:00:00+03:00", "p4", "FT-2/b", "by someone named me"),
+		rec("t1", "me@x.io", "2026-10-14T13:00:00+03:00", "p5", "fix-lint", "Fix lint", "FT-T3 FT-T4"),
 	}, "\n"))
 	f.script("git log --format=%H "+sinceArg+" origin/main", "m1")
 
@@ -160,6 +161,14 @@ func TestUserCommits(t *testing.T) {
 			Branch:  "main",
 			Parents: []string{"p0"},
 		},
+		{
+			SHA:     "t1",
+			Subject: "Fix lint",
+			At:      time.Date(2026, 10, 14, 10, 0, 0, 0, time.UTC),
+			Branch:  "fix-lint",
+			Parents: []string{"p5"},
+			Task:    "FT-T3",
+		},
 	}
 
 	if len(got) != len(want) {
@@ -169,7 +178,7 @@ func TestUserCommits(t *testing.T) {
 	for i := range want {
 		g, w := got[i], want[i]
 		if g.SHA != w.SHA || g.Subject != w.Subject || !g.At.Equal(w.At) || g.Branch != w.Branch ||
-			!slices.Equal(g.Parents, w.Parents) {
+			!slices.Equal(g.Parents, w.Parents) || g.Task != w.Task {
 			t.Errorf("commit %d = %+v, want %+v", i, g, w)
 		}
 	}

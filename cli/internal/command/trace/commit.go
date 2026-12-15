@@ -13,6 +13,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/transient"
 )
 
 // CommitCommand is `f10 commit`, which appends the step's trailers to a git
@@ -78,6 +79,16 @@ func runCommit(ctx context.Context, cmd *cli.Command) error {
 		return errors.New("commit needs a subject: -m <subject>")
 	}
 
+	t, err := target.For(ctx, cmd)
+	if err != nil {
+		return err
+	}
+
+	// the trailers may name a transient task, and the message people read may not
+	if err := transient.Refuse(t.Effective.IDPrefix, "the commit message", paragraphs...); err != nil {
+		return err
+	}
+
 	trailers, err := renderTrailers(ctx, cmd)
 	if err != nil {
 		return err
@@ -85,11 +96,6 @@ func runCommit(ctx context.Context, cmd *cli.Command) error {
 
 	if trailers = strings.TrimSpace(trailers); trailers != "" {
 		paragraphs = append(paragraphs, trailers)
-	}
-
-	t, err := target.For(ctx, cmd)
-	if err != nil {
-		return err
 	}
 
 	return runGit(ctx, cmd, t.Dir, gitArgs(cmd.String("merge"), cmd.Bool("all"), paragraphs))

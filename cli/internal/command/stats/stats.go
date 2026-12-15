@@ -20,6 +20,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/timing"
+	"github.com/amberpixels/f10/cli/internal/transient"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
@@ -64,9 +65,20 @@ func runStats(ctx context.Context, cmd *cli.Command) error {
 
 	project := ledger.Where(ctx, t.Dir).Project
 
+	aliases := transient.Aliases(t.Layout.StorageRoot, t.Effective.IDPrefix)
+
 	scope := ledger.SinceScope(project, cutoff)
 	if task != "" {
-		scope = ledger.TaskScope(project, task)
+		ids := []string{task}
+
+		// the time spent on an idea before it reached the tracker counts too
+		for old, to := range aliases {
+			if strings.EqualFold(to, task) {
+				ids = append(ids, old)
+			}
+		}
+
+		scope = ledger.TaskScope(project, ids...)
 	}
 
 	events, err := ledger.ReadScope(ctx, ledger.Path(ctx), scope)
@@ -74,7 +86,7 @@ func runStats(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	rows := StatRows(events, task, cutoff)
+	rows := StatRows(FoldAliases(events, aliases), task, cutoff)
 
 	if err := WriteStats(cmd.Writer, rows); err != nil || task == "" || len(rows) == 0 {
 		return err
@@ -388,4 +400,20 @@ func StatsCutoff(arg string, now time.Time) (time.Time, error) {
 	}
 
 	return p.Start, nil
+}
+
+// FoldAliases names each event of a promoted transient task by the tracker
+// task it became, since the ledger keeps the id an event was written under.
+func FoldAliases(events []ledger.Event, aliases map[string]string) []ledger.Event {
+	if len(aliases) == 0 {
+		return events
+	}
+
+	for i := range events {
+		if to, ok := aliases[strings.ToUpper(events[i].Task)]; ok {
+			events[i].Task = to
+		}
+	}
+
+	return events
 }

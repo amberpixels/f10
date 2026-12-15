@@ -146,3 +146,19 @@ func TestStatsCutoff(t *testing.T) {
 		}
 	}
 }
+
+// A promoted transient's events count for the tracker task it became.
+func TestFoldAliases(t *testing.T) {
+	events := []ledger.Event{{Task: "FT-T3"}, {Task: "ft-t3"}, {Task: "FT-9"}, {Task: ""}}
+
+	got := statscmd.FoldAliases(events, map[string]string{"FT-T3": "FT-40"})
+
+	var ids []string
+	for _, e := range got {
+		ids = append(ids, e.Task)
+	}
+
+	if !slices.Equal(ids, []string{"FT-40", "FT-40", "FT-9", ""}) {
+		t.Errorf("tasks = %v", ids)
+	}
+}

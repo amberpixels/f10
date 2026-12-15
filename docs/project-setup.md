@@ -77,6 +77,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `lore_gate` | `warn` or `block`: what `f10 finish` does when `f10 lore check` fails for the task right before its merge. `warn` prints the reasons under the report and merges; `block` refuses with nothing changed. A passing check needs the intent, a judge verdict of proceed and no open blocker or major finding, so a flow with no `judge` entry stays on `warn`. Nothing about to merge is checked: a request already merged, `--local`, a spike's close ([docs/lore.md](lore.md)) | `warn` |
 | `flows` | name to every entry a task runs through, as a list or one string split on spaces or arrows ([Flows](#flows)) | `default: plan implement pr finish` |
 | `flow_by_area` | an area, in the plain words Roles uses, to the flow its tasks ship through when the user names none | `default` for every task |
+| `untracked` | a list of flow names that need no tracker task: a transient task shipped through one stays off the tracker ([Flows that need no tracker task](#flows-that-need-no-tracker-task)) | none |
 | `batch_env` | a list of environment variable names a batch passes to its commands, beyond the built-in allowlist (`PATH`, `HOME`, `SSH_AUTH_SOCK`, `GH_*`, `GLAB_*`, `HERDR_*`, `F10_*`, `CLAUDE_*` and the like): a batch runs in the per-user daemon, which sees only these ([docs/cli.md](cli.md#daemon)). The old key `drive_env` is read for one more release, with a warning | none |
 | `watch` | `report`, `finish` or `off`: what the per-user daemon does for this project's tasks no batch owns. `report` tells when a PR merged or closed, an agent sits idle under a running phase, or a run stops; `finish` also finishes a task whose PR merged, with a clean worktree and an idle agent, and runs the janitor from each pass; `off` watches nothing. A project whose merges are a human's opts down to `report` or `off`; `finish` acts only on a PR already merged whose tip is the branch's, with an idle agent, so nothing unmerged is lost ([docs/cli.md](cli.md#watch)) | `finish` |
 | `watch_ci` | `on` or `off`: with `on`, a watch pass sends an undriven task whose open PR reads red to its agent as `/f10:ci --driven`, once per head, with an idle agent and a clean tree; a task handed back with `f10 watch off` is never touched. With `off` the red PR is only reported, once per head. Off by default, because an unattended agent would commit and push a fix ([docs/cli.md](cli.md#watch)) | `off` |
@@ -360,6 +361,25 @@ A flow the user names still wins; a task whose areas map to nothing ships throug
 Each value must name a declared flow.
 Never map an area to a flow with `push`: `push` runs only in a flow the user picked.
 With the map declared and no flow named, `f10 start` sends `/f10:ship <id>` alone and record no flow on the branch: ship picks the flow from the task's area and plans as that flow says.
+
+### Flows that need no tracker task
+
+A raw idea given to `/f10:plan`, `/f10:ship`, `/f10:brainstorm` or a judge becomes a **transient task**.
+That is a task kept under the storage root on this machine only, with an id such as `FT-T12`, which the tracker never hears of.
+Before a branch is made, ship and `f10 start` promote it to a tracker task, because a PR needs one.
+`untracked` names the flows that skip that promotion, so a chore ships under its transient id and the tracker is not filled with tasks like "fix the linter warnings":
+
+```yaml
+flows:
+  default: plan judge implement pr review:local finish
+  chore: implement pr finish
+untracked: [chore]
+```
+
+The user picks such a flow by naming it (`/f10:ship chore: fix the linter warnings`), because only the user decides that a task stays off the tracker.
+So a flow in `untracked` may not be a value of `flow_by_area`, and each name must be a declared flow.
+The transient id stays out of the branch name, the commit subjects and the PR's title and body.
+Only the `Task:` trailer and the PR's hidden state block carry it.
 
 ## Paces
 
