@@ -138,6 +138,9 @@ type Report struct {
 	// Plugin is the plugin the run loaded: dist/f10, a mutant's own build,
 	// or none for a plain arm.
 	Plugin string `json:"plugin,omitempty"`
+	// Auth is "api" when the run was billed to the key F10_EVAL_API_KEY
+	// named, and empty on the subscription.
+	Auth string `json:"auth,omitempty"`
 
 	// start is what the run loaded outside its transcript, which runIn reads
 	// before its temp dir goes and runScenario adds to the transcript's
@@ -636,7 +639,7 @@ func runScenario(ctx context.Context, root string, s Scenario, o options, p agen
 		return runIn(ctx, root, s, o, p, out, nil)
 	}
 
-	rep := Report{Scenario: s.Name, Arm: s.arm, Agent: p.Short(), At: time.Now().UTC()}
+	rep := Report{Scenario: s.Name, Arm: s.arm, Agent: p.Short(), At: time.Now().UTC(), Auth: authOf(os.Environ())}
 
 	// the folder opens before setup, so a run that errors in setup still
 	// keeps its inputs and the cause can be read there
@@ -687,7 +690,7 @@ func runIn(
 	out runOut,
 	folder *runFolder,
 ) Report {
-	rep := Report{Scenario: s.Name, Arm: s.arm, Agent: p.Short(), At: time.Now().UTC()}
+	rep := Report{Scenario: s.Name, Arm: s.arm, Agent: p.Short(), At: time.Now().UTC(), Auth: authOf(os.Environ())}
 
 	scenarios := filepath.Join(root, "evals", "scenarios")
 	fixture := filepath.Join(scenarios, cmp.Or(s.Fixture, s.Name), "repo")
@@ -1223,11 +1226,20 @@ func claudeArgs(root string, o options, p agentctl.Profile, c turnCall) []string
 
 // droppedEnv is unset for every claude call the runner makes. CLAUDECODE goes
 // so a run started inside a session is not refused as nested.
-// ANTHROPIC_API_KEY goes so claude uses the subscription, never the API.
-var droppedEnv = []string{"CLAUDECODE=", "ANTHROPIC_API_KEY="}
+// ANTHROPIC_API_KEY goes so claude uses the subscription unless apiKeyEnv
+// names a key, because an exported key would bill the API by accident.
+var droppedEnv = []string{"CLAUDECODE=", "ANTHROPIC_API_KEY=", apiKeyEnv + "="}
+
+// apiKeyEnv opts a run into the API: its value reaches claude as
+// ANTHROPIC_API_KEY, so the spend lands on that key's organization.
+const apiKeyEnv = "F10_EVAL_API_KEY" //nolint:gosec // the variable's name, not a key
+
+// authAPI is the report's auth for a run billed to an API key; a run on the
+// subscription leaves the field empty, as every report before it does.
+const authAPI = "api"
 
 func claudeEnv(environ []string) []string {
-	env := make([]string, 0, len(environ))
+	env := make([]string, 0, len(environ)+1)
 
 	for _, kv := range environ {
 		if !slices.ContainsFunc(droppedEnv, func(p string) bool { return strings.HasPrefix(kv, p) }) {
@@ -1235,7 +1247,30 @@ func claudeEnv(environ []string) []string {
 		}
 	}
 
+	if key := apiKeyOf(environ); key != "" {
+		env = append(env, "ANTHROPIC_API_KEY="+key)
+	}
+
 	return env
+}
+
+func apiKeyOf(environ []string) string {
+	for _, kv := range environ {
+		if v, ok := strings.CutPrefix(kv, apiKeyEnv+"="); ok {
+			return strings.TrimSpace(v)
+		}
+	}
+
+	return ""
+}
+
+// authOf is the report's auth field for a run under environ.
+func authOf(environ []string) string {
+	if apiKeyOf(environ) != "" {
+		return authAPI
+	}
+
+	return ""
 }
 
 // runEnv is the run's environment: f10's ledger, run state, asks, daemon

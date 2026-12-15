@@ -135,6 +135,37 @@ func TestRunEnv(t *testing.T) {
 	}
 }
 
+// An exported ANTHROPIC_API_KEY never reaches claude, so a run bills the API
+// only when F10_EVAL_API_KEY opts in, and the report says which it did.
+func TestAPIKeyIsOptIn(t *testing.T) {
+	t.Parallel()
+
+	sub := []string{"HOME=/h", "ANTHROPIC_API_KEY=sk-exported"}
+	if env := claudeEnv(sub); slices.ContainsFunc(env, func(kv string) bool {
+		return strings.HasPrefix(kv, "ANTHROPIC_API_KEY=")
+	}) {
+		t.Errorf("an exported key reached claude: %q", env)
+	}
+
+	if got := authOf(sub); got != "" {
+		t.Errorf("auth on the subscription = %q, want empty", got)
+	}
+
+	api := append(slices.Clone(sub), apiKeyEnv+"=sk-eval")
+	env := runEnv(api, "/tmp/x", "")
+
+	keys := slices.DeleteFunc(slices.Clone(env), func(kv string) bool {
+		return !strings.HasPrefix(kv, "ANTHROPIC_API_KEY=") && !strings.HasPrefix(kv, apiKeyEnv+"=")
+	})
+	if !slices.Equal(keys, []string{"ANTHROPIC_API_KEY=sk-eval"}) {
+		t.Errorf("keys in the run's env = %q, want the opted-in key alone", keys)
+	}
+
+	if got := authOf(api); got != authAPI {
+		t.Errorf("auth with %s = %q, want %q", apiKeyEnv, got, authAPI)
+	}
+}
+
 // A scenario's ask stays in its own inbox: read the way the notifier reads
 // it, under the user dir the run's env names, the desktop notification is off.
 func TestSandboxSilencesTheNotifier(t *testing.T) {
