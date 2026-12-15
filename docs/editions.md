@@ -119,7 +119,7 @@ A failure lists every file and line that does not hold, and leaves the previous 
 A built skill's `SKILL.md` loads whole into the context on every run, so the build caps its size (`edition.CheckSizes`).
 The count is the file's whitespace-separated words, with everything inlined.
 That covers the skill's own text, its steps, the core convention and its modes.
-The cap starts at 20,000 words (`edition.MaxSkillWords`).
+The cap is 12,000 words (`edition.MaxSkillWords`), just above the largest built skill with room for an overlay an edition inlines.
 It is meant to come down towards about 5,000 tokens as the skills thin out, so lower it to just above the largest skill each time one shrinks.
 
 A skill over its cap fails the build, which names the skill, its count and its five largest sections.
@@ -457,7 +457,7 @@ So the checks split by what they compare:
 
 `marketplace.json` points the plugin at `./dist/f10`, the default edition's build, which is committed.
 The root's skills carry include fences instead of their steps, so only a build runs as the plugin.
-`just build` renders it, stamped with `.claude-plugin/plugin.json`'s version, because the command reference it includes names that version.
+`just build` renders it, and the build reads the version from `.claude-plugin/plugin.json`, which the command reference it includes names.
 `just lint` builds into a temporary directory and fails when `dist/f10` differs, so a change to the source, to `bin/`, to the version or to the CLI's `help --agent` text ships only with its rebuilt `dist/f10`.
 `.gitattributes` marks `dist/f10` as generated, so a conflict there is settled by running `just build`, never by hand.
 A release runs `just release X.Y.Z` before its commit and tags, and the release workflow refuses a tag whose `dist/f10` carries another version.

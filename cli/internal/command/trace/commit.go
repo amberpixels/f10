@@ -3,12 +3,15 @@ package trace
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os/exec"
+	"regexp"
 	"strings"
 
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/command"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
@@ -65,6 +68,12 @@ func runCommit(ctx context.Context, cmd *cli.Command) error {
 		}
 	}
 
+	paragraphs, cut := stripAttribution(paragraphs)
+	if cut > 0 {
+		fmt.Fprintf(errWriter(cmd), "%s commit: left out %d AI attribution %s; a commit names its author only\n",
+			edition.CLI(), cut, map[bool]string{true: "line", false: "lines"}[cut == 1])
+	}
+
 	if len(paragraphs) == 0 {
 		return errors.New("commit needs a subject: -m <subject>")
 	}
@@ -118,4 +127,43 @@ func runGit(ctx context.Context, cmd *cli.Command, dir string, args []string) er
 	}
 
 	return err
+}
+
+// attribution matches a message line that credits an AI tool: a co-author
+// trailer naming one, a session link, or a "generated with" line. A
+// co-author trailer for a person does not match.
+var attribution = regexp.MustCompile(`(?i)^\s*(` +
+	`co-authored-by:.*(claude|anthropic|copilot|openai|chatgpt|gemini|codex|cursor|devin|\bai\b)` +
+	`|claude-session:` +
+	`|.*generated (with|by) .*(claude|copilot|chatgpt|gemini|codex|cursor)` +
+	`)`)
+
+// stripAttribution drops the AI attribution lines from a message's
+// paragraphs, and a paragraph left empty, and counts the lines dropped.
+// Every commit f10 makes goes through here, so no step repeats the rule.
+func stripAttribution(paragraphs []string) ([]string, int) {
+	var (
+		out []string
+		cut int
+	)
+
+	for _, p := range paragraphs {
+		var kept []string
+
+		for line := range strings.SplitSeq(p, "\n") {
+			if attribution.MatchString(line) {
+				cut++
+
+				continue
+			}
+
+			kept = append(kept, line)
+		}
+
+		if p = strings.TrimSpace(strings.Join(kept, "\n")); p != "" {
+			out = append(out, p)
+		}
+	}
+
+	return out, cut
 }

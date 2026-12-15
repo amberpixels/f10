@@ -1,6 +1,8 @@
 package workbook
 
 import (
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -157,7 +159,22 @@ func shipSkill(f Facts, a Args) []Action {
 		name = "default"
 	}
 
-	start := cli("flow", "next").F("start", name).F("task", id(a))
+	// The area-to-flow choice is the model's: the areas are plain words, and
+	// a by-area flow starts before any plan names them.
+	startName, byArea := name, ""
+	if a.Flow == "" && len(f.FlowByArea) > 0 {
+		startName = "<flow>"
+
+		rows := make([]string, 0, len(f.FlowByArea))
+		for _, area := range slices.Sorted(maps.Keys(f.FlowByArea)) {
+			rows = append(rows, area+" -> "+f.FlowByArea[area])
+		}
+
+		byArea = " <flow> is the flow flow_by_area gives the task's area (" + strings.Join(rows, "; ") +
+			"), else default; name the flow and the area in one line first."
+	}
+
+	start := cli("flow", "next").F("start", startName).F("task", id(a))
 	if a.Pace != "" {
 		start = start.F("pace", a.Pace)
 	}
@@ -169,7 +186,7 @@ func shipSkill(f Facts, a Args) []Action {
 	}
 
 	entries := "the entries it prints"
-	if fl, ok := f.Flows[name]; ok && len(fl) > 0 {
+	if fl, ok := f.Flows[name]; ok && len(fl) > 0 && byArea == "" {
 		entries = strings.Join(fl.Written(), " ")
 	}
 
@@ -182,7 +199,7 @@ func shipSkill(f Facts, a Args) []Action {
 		},
 		{
 			Text: "Start the flow (declared: " + entries + "): it declares the badge's pipeline and prints the first unit, " +
-				"its step, overlay and procedure. A daemon's resume steering adds --resume-at <entry> [--entry <n>].",
+				"its step, overlay and procedure. A daemon's resume steering adds --resume-at <entry> [--entry <n>]." + byArea,
 			Run:      []Line{line(start)},
 			Replaces: at(sShip, "- Start once the flow is chosen: `f10 flow next --start <flow> --task <id>`"),
 		},

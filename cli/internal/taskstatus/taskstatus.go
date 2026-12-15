@@ -5,10 +5,12 @@ package taskstatus
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -81,39 +83,16 @@ func (m Mover) Enabled() bool { return m.write != nil }
 // own statuses follow. Without them finished is `closed`, since such an
 // issue is only open or closed.
 func (m Mover) Word(ctx context.Context, moment Moment) string {
-	if !m.Enabled() {
-		return ""
-	}
+	word, _ := m.word(ctx, moment)
 
-	declared := m.t.Effective.TrackerStatus
-	if w := declared[string(moment)]; w != "" {
-		return w
-	}
-
-	if moment == Reopened && declared[string(Started)] != "" {
-		return declared[string(Started)]
-	}
-
-	if m.host == nil {
-		return ""
-	}
-
-	if m.host.HasStatuses(ctx) {
-		return nativeDefaults[moment]
-	}
-
-	if moment == Finished {
-		return "closed"
-	}
-
-	return ""
+	return word
 }
 
 // Move writes the moment's word on task. It reports false when there is none.
 func (m Mover) Move(ctx context.Context, task ref.Ref, moment Moment) (bool, error) {
-	word := m.Word(ctx, moment)
+	word, err := m.word(ctx, moment)
 	if word == "" {
-		return false, nil
+		return false, err
 	}
 
 	return true, m.write(ctx, task, word)
@@ -138,7 +117,46 @@ func (m Mover) ShippedWord(ctx context.Context) string {
 // MoveShipped moves every member of task to its shipped status, and turns
 // each failure into a note.
 func (m Mover) MoveShipped(ctx context.Context, task ref.Ref) []string {
+	if _, err := m.word(ctx, Shipped); err != nil && m.t.Effective.ReportBack {
+		return []string{fmt.Sprintf("%s was not moved to its shipped status: %v", task.ID, err)}
+	}
+
 	return m.writeAll(ctx, task, Shipped, m.ShippedWord(ctx))
+}
+
+// word is Word, with the error of a status list that could not be read. A
+// move that read would have named is then skipped, and the caller says so,
+// where a host without statuses skips it by design.
+func (m Mover) word(ctx context.Context, moment Moment) (string, error) {
+	if !m.Enabled() {
+		return "", nil
+	}
+
+	declared := m.t.Effective.TrackerStatus
+	if w := declared[string(moment)]; w != "" {
+		return w, nil
+	}
+
+	if moment == Reopened && declared[string(Started)] != "" {
+		return declared[string(Started)], nil
+	}
+
+	if m.host == nil {
+		return "", nil
+	}
+
+	_, err := m.host.Statuses(ctx)
+
+	switch {
+	case err == nil:
+		return nativeDefaults[moment], nil
+	case moment == Finished:
+		return "closed", nil
+	case errors.Is(err, forge.ErrUnsupported):
+		return "", nil
+	}
+
+	return "", fmt.Errorf("reading the issue statuses: %w", err)
 }
 
 // writeAll writes word on every member of task. The status trails work that

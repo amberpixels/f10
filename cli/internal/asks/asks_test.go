@@ -545,3 +545,46 @@ func TestRaiseKeepsContext(t *testing.T) {
 		t.Errorf("re-raised with a context, context = %q", got.Context)
 	}
 }
+
+// The user is told of an ask once, on the first raise that may tell them:
+// a quiet raise before it does not use the telling up, and an ask answered
+// meanwhile tells no one.
+func TestTellOncePerOpenAsk(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	now := time.Date(2026, 12, 4, 16, 13, 16, 0, time.UTC)
+
+	// the quiet raise: in the inbox, nobody told
+	a, fresh, err := Raise(dir, sample("/r"), now)
+	if err != nil || !fresh {
+		t.Fatalf("raise = %+v, %v, %v", a, fresh, err)
+	}
+
+	if again, fresh, _ := Raise(dir, sample("/r"), now.Add(time.Second)); fresh || !again.ToldAt.IsZero() {
+		t.Fatalf("the second raise: fresh %v, told at %v", fresh, again.ToldAt)
+	}
+
+	if !Tell(dir, a, now.Add(time.Second)) {
+		t.Error("the first raise that may tell did not")
+	}
+
+	if Tell(dir, a, now.Add(2*time.Second)) {
+		t.Error("told twice")
+	}
+
+	if open, _ := Open(dir); len(open) != 1 || open[0].ToldAt.IsZero() {
+		t.Errorf("open = %+v, want the ask still open and marked told", open)
+	}
+
+	other := sample("/other")
+	b, _, _ := Raise(dir, other, now)
+
+	if _, err := Claim(dir, b.Key(), ByPane, "1. yes", true, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+
+	if Tell(dir, b, now.Add(2*time.Minute)) {
+		t.Error("an answered ask told the user")
+	}
+}

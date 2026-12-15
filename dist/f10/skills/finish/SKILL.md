@@ -14,9 +14,11 @@ This skill only runs the command and relays its output (`modes/binary.md`); it r
 - `--help`: run the command's own `--help` and print it verbatim (`modes/binary.md`), then stop, and nothing below applies.
 - `<task-id>`: the task to finish.
   Without it, the command finishes the branch's task and its report names it; off a task branch it refuses.
-- `--merge` / `--local`: for someone else's PR, merge it, or clean up locally and leave it open (point 3 asks when neither is given).
+- `--merge` / `--local`: for someone else's PR, merge it, or clean up locally and leave it open (point 2 asks when neither is given).
 - `--keep`: keep a spike's experiment, committed on a `kept/` branch, instead of discarding it.
 - `--discard`: drop the branch of a task closed on the tracker that was never pushed, landing nothing (point 3).
+- `--drop`: close a task as dropped (Not planned on GitHub) when its branch was never pushed and never landed.
+  Pass it only when the user asks to drop the task, never on their behalf.
 - `--ignore-checks`: merge even when the PR head's checks failed or are still running.
   Pass it only when the user asks for it, never to get past a refusal on their behalf.
 - Everything else goes to `f10 finish` verbatim.

@@ -225,7 +225,9 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 					usage = turnUsage(env.StateDir, sid, p.Transcript, stop.Status == "done" || backstop)
 				}
 
-				if r.Ask != "" {
+				// only a run stopped on its ask raises it: a later Stop of a
+				// run the answer set running again would raise it as new
+				if _, waits := r.StoppedPhase(); r.Ask != "" && waits {
 					saved := *r
 					asking = &saved
 				}
@@ -287,8 +289,8 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 
 // nudge hands a run's move to Env.Nudge, with the cwd's storage root.
 // raiseQuietly puts the session run's ask in the inbox before a prompt is
-// read as its answer: both hooks are async, so the prompt may arrive before
-// the Stop hook's raise. Raising the same ask again later tells no one.
+// read as its answer: the Stop hook is async, so the prompt may arrive
+// before its raise. It tells no one, and the Stop hook's raise still does.
 func raiseQuietly(ctx context.Context, env *Env, sid, cwd string) {
 	if env.RaiseAsk == nil || sid == "" {
 		return

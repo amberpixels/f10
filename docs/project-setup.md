@@ -550,6 +550,8 @@ tracker:
 
 A kind left out keeps its default, and `spike: []` gives spikes no label.
 An explicit `--status` wins over `create.status`, and a label already passed is not added twice.
+On the host's issues the status is set once the issue exists, so a failed status write is a warning and the issue stays created.
+A name the repository's statuses do not list is refused before anything is created, and a host whose issues are only open or closed creates the issue and warns that the status was not set.
 Reading works the same way in reverse.
 `f10 task read` prints a `kind:` item on the task's header line when a label names a kind.
 It checks `tracker.kinds` first, then the built-in words: `bug`, `defect`, `regression`, `refactor`, `tech-debt`, `spike`, `research` and `investigation`.
@@ -571,6 +573,7 @@ tracker:
 
 The placeholders are `{id}` (`FT-132`), `{n}` (`132`) and `{title}`, which must appear once.
 `f10 task create` and the capture-adapter step write the title through it once the issue has a number, and `f10 task update` puts the prefix back on a title renamed by hand.
+An update that carries a status alone is the exception: it writes the status and leaves the title as it is, so the status moves `f10 start`, `f10 pr create` and `f10 finish` make never rename an issue.
 Every read (`task read`, `search`, `children`, the board, status, a default branch name) takes a leading id and the punctuation after it back off, so f10 shows the id once.
 Only a template that opens with `{id}`, `{n}` or `#{n}` is stripped; one like `x--{id}--{title}` is written but read as is.
 `f10 task retitle --all` backfills the existing issues (`--dry-run` lists them first); a second run changes nothing.

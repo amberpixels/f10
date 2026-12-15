@@ -28,8 +28,24 @@ var (
 	// instructionsDir holds the project.md an edition bakes in. It is an
 	// output only: the source has no such directory.
 	instructionsDir = "instructions"
-	readTopDirs     = []string{"skills", "subagents", "steps", "conventions", "modes", "bin", "hooks", ".claude-plugin"}
+	readTopDirs     = []string{
+		"skills",
+		"subagents",
+		"steps",
+		"conventions",
+		"modes",
+		"bin",
+		"hooks",
+		".claude-plugin",
+		docsDir,
+	}
+	// docsDir holds the reference pages. A build carries only the ones its
+	// prose cites, since the installed plugin has no other copy of them.
+	docsDir = "docs"
 )
+
+// docCitation is a reference page as built prose names it: docs/<file>.md.
+var docCitation = regexp.MustCompile(`\bdocs/([a-z0-9][a-z0-9-]*\.md)\b`)
 
 // versionRe is a "version" string in plugin.json. The first one is the
 // top-level one, as the shim reads it, since the author object has none.
@@ -95,6 +111,10 @@ func Build(src, out string, e Spec) (Summary, error) {
 		return Summary{}, err
 	}
 
+	if err := writeCitedDocs(src, tmp, e, &sum); err != nil {
+		return Summary{}, err
+	}
+
 	if err := writeJSON(src, tmp, hooksFile, e, &sum, nil); err != nil {
 		return Summary{}, err
 	}
@@ -144,6 +164,7 @@ func Build(src, out string, e Spec) (Summary, error) {
 		CutSkills:   sum.Cut,
 		CutCommands: e.CutCommands,
 		Baked:       e.Project != nil,
+		Commands:    ReferenceDigest(e.Commands),
 	}.encode()
 	if err != nil {
 		return Summary{}, err
@@ -158,6 +179,71 @@ func Build(src, out string, e Spec) (Summary, error) {
 	}
 
 	return sum, nil
+}
+
+// writeCitedDocs copies each reference page the built prose cites into the
+// build, so a citation leads to a file the installed plugin holds. A cited
+// page the source lacks fails the build, naming who cites it.
+func writeCitedDocs(src, built string, e Spec, sum *Summary) error {
+	cited := map[string]string{} // the page, to the first built file citing it
+
+	err := filepath.WalkDir(built, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+
+		data, err := os.ReadFile(path) //nolint:gosec // the build this process just wrote, read to find its citations
+		if err != nil {
+			return err
+		}
+
+		rel, err := filepath.Rel(built, path)
+		if err != nil {
+			return err
+		}
+
+		for _, m := range docCitation.FindAllSubmatch(data, -1) {
+			if _, seen := cited[string(m[1])]; !seen {
+				cited[string(m[1])] = filepath.ToSlash(rel)
+			}
+		}
+
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+
+	var missing []string
+
+	for _, name := range slices.Sorted(maps.Keys(cited)) {
+		data, err := os.ReadFile(filepath.Join(src, docsDir, name))
+		if errors.Is(err, fs.ErrNotExist) {
+			missing = append(
+				missing,
+				fmt.Sprintf("  %s cites %s/%s, which the source does not hold", cited[name], docsDir, name),
+			)
+
+			continue
+		}
+
+		if err != nil {
+			return err
+		}
+
+		// a page names the edition as the prose that cites it does
+		if err := writeFile(filepath.Join(built, docsDir, name), RenameWord(data, e.Name), 0o644); err != nil {
+			return err
+		}
+
+		sum.Copied++
+	}
+
+	if len(missing) > 0 {
+		return errors.New("the build cites reference pages it cannot carry:\n" + strings.Join(missing, "\n"))
+	}
+
+	return nil
 }
 
 // checkOverlays refuses an overlay for a step the source lacks, and one no

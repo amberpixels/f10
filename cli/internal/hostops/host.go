@@ -293,7 +293,8 @@ func (h Host) OpenPull(ctx context.Context, n forge.NewPull) (string, error) {
 // anything is written, else open or closed. The labels of every other
 // priority level come off, so the issue carries one. An assignee replaces
 // the issue's, as glab's flag does. A title renamed by hand gets its prefix
-// back.
+// back, except on an update that carries a status alone: the status moments
+// write nothing else, so they neither read the issue nor rename it.
 func (h Host) Update(ctx context.Context, number string, p Props, priorities map[string]string) error {
 	if len(p.Set) > 0 {
 		return fmt.Errorf("%s issues have no custom properties for --set %s", h.Name, strings.Join(p.Set, ", "))
@@ -318,6 +319,10 @@ func (h Host) Update(ctx context.Context, number string, p Props, priorities map
 		default:
 			return err
 		}
+	}
+
+	if len(p.Labels) == 0 && p.Priority == "" && p.Assignee == "" {
+		return h.setStatus(ctx, number, native, state)
 	}
 
 	iss, err := h.Issue(ctx, number)
@@ -351,17 +356,7 @@ func (h Host) Update(ctx context.Context, number string, p Props, priorities map
 		return err
 	}
 
-	if native != nil {
-		return h.SetIssueStatus(ctx, number, *native)
-	}
-
-	if state != "" {
-		if err := h.SetIssueOpen(ctx, number, state == "reopen"); err != nil {
-			return err
-		}
-	}
-
-	return nil
+	return h.setStatus(ctx, number, native, state)
 }
 
 // statusCache holds each repository's issue statuses for statusTTL, since
@@ -401,7 +396,7 @@ func (h Host) Statuses(ctx context.Context) ([]forge.PlanningStatus, error) {
 }
 
 // HasStatuses reports issue statuses on this host. A failed read counts as
-// none, so callers fall back to open and closed.
+// none. A caller that must tell the two apart reads Statuses itself.
 func (h Host) HasStatuses(ctx context.Context) bool {
 	_, err := h.Statuses(ctx)
 
@@ -479,6 +474,20 @@ func (h Host) taskID(number string) string {
 	}
 
 	return h.Prefix + "-" + number
+}
+
+// setStatus writes the status Update resolved: the repository's own, else
+// reopen or close, else nothing.
+func (h Host) setStatus(ctx context.Context, number string, native *forge.PlanningStatus, state string) error {
+	if native != nil {
+		return h.SetIssueStatus(ctx, number, *native)
+	}
+
+	if state != "" {
+		return h.SetIssueOpen(ctx, number, state == "reopen")
+	}
+
+	return nil
 }
 
 func (h Host) retitled(raw, number string) string {

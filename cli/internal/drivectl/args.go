@@ -57,7 +57,7 @@ var StartFlags = []DriveFlag{
 	{Name: "--parallel", Value: "N", Resume: true, Tunes: true, Proposal: true},
 	{Name: "--resume", Value: "N", Resume: true, Tunes: true, Internal: true},
 	{Name: "--foreground", Resume: true, Tunes: true},
-	{Name: "--after-refresh"},
+	{Name: "--after-refresh", Resume: true},
 	{Name: "--discuss", Once: true, OnceOnly: true},
 	{Name: "--task", Value: "TASK-ID", Once: true, OnceOnly: true},
 }
@@ -566,6 +566,9 @@ func ParseResume(args []string) (ResumeArgs, error) {
 
 		switch {
 		case tok == "":
+		case tok == "--after-refresh":
+			// the daemon's refusal during a refresh names this flag, so a resume takes it
+			r.Flags = append(r.Flags, tok)
 		case ok && f.Resume && f.Tunes && !f.Internal:
 			r.Flags = append(r.Flags, tok)
 			r.Fore = r.Fore || name == "--foreground"
@@ -580,7 +583,7 @@ func ParseResume(args []string) (ResumeArgs, error) {
 			}
 		case strings.HasPrefix(tok, "-"):
 			return ResumeArgs{}, fmt.Errorf("resume runs the batch's own tasks, flow and agent profiles: "+
-				"it takes only %s and --foreground, and --flow in a task's own worktree", flagList(ResumeTunes()))
+				"it takes only %s, --foreground and --after-refresh, and --flow in a task's own worktree", flagList(ResumeTunes()))
 		case r.Token != "":
 			return ResumeArgs{}, errors.New("resume takes one task id: any task of the batch names it")
 		default:

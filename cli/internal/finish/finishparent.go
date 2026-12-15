@@ -197,8 +197,9 @@ func unfinishedSubtasks(
 	return unfinished, nil
 }
 
-// closeDelivered closes a parent its subtasks delivered: on the host, else
-// the driver's finished word, else a note naming where to close it.
+// closeDelivered moves a parent its subtasks delivered to its finished
+// status, which closes it on the host. A tracker with no finished status
+// gets a note naming where to close it.
 func closeDelivered(ctx context.Context, in FinishInput, parent ref.Ref, ids []string) (string, error) {
 	if in.Move != nil {
 		step, done := "marking "+parent.ID+" finished", "marked finished"
@@ -218,7 +219,10 @@ func closeDelivered(ctx context.Context, in FinishInput, parent ref.Ref, ids []s
 		}
 	}
 
-	return "every subtask is done (" + strings.Join(ids, ", ") + "), and the tracker is not the host: close " +
+	return "every subtask is done (" + strings.Join(
+		ids,
+		", ",
+	) + "), and the tracker has no finished status to write: close " +
 		parent.ID + " there", nil
 }
 

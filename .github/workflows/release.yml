@@ -67,4 +67,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" release/* \
-            --verify-tag --title "f10 ${GITHUB_REF_NAME#cli/v}" --notes "f10 binaries for plugin ${GITHUB_REF_NAME#cli/v}"
+            --verify-tag --title "f10 ${GITHUB_REF_NAME#cli/v}" --notes "f10 binaries for plugin ${GITHUB_REF_NAME#cli/v}. Upgrading from 0.77.0: https://github.com/amberpixels/f10/blob/main/docs/cli.md#upgrading-from-0770"

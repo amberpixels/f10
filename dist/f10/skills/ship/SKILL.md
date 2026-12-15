@@ -29,7 +29,7 @@ Deploy has its own confirmation (the **deploy** step).
   The area map is the project's choice, not yours: never self-select another flow, though for tiny work you may suggest one.
   Name the flow an area chose, and the area, in one line before the first step.
 - `--pace <name>`: run the flow at that pace for this run alone (**Paces**, below).
-  Without it, the run takes the pace the branch records, else the project's or the user's `pace:`.
+  Without it, the run takes the pace the branch records, else the project's `pace:`, else the user's.
 - `<plan.md>`: a plan file; run the flow with it.
 - `<task-id>` (project id format / id / url), or a bundle joined by `+` (`ABC-1+ABC-2`, keyed on the lead): the preamble runs the forward check (`modes/forward.md`); when it forwarded the task, print its report and stop.
   Otherwise run the **fetch** step, whose task read the preamble already printed, then look for **`<storage root>/plans/<TASK-ID>.md`** (a bundle's lead) (glob the plans dir if the exact name misses).

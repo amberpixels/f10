@@ -43,6 +43,8 @@ func (f *fakeSup) RunDrive(spec daemon.DriveSpec) (daemon.Started, error) {
 	return daemon.Started{Log: "/logs/1.log"}, nil
 }
 
+func (*fakeSup) Unqueue(string, string) int { return 0 }
+
 func (*fakeSup) ResumeDrive(string, string, []string, int) (daemon.Started, error) {
 	return daemon.Started{}, nil
 }

@@ -712,3 +712,34 @@ func TestProjectNamesTitleDefault(t *testing.T) {
 		}
 	}
 }
+
+// Plugin and binary can share a version and still be two builds: between
+// releases a rebuilt plugin runs the last release's cached binary. The
+// version check then fails on the command reference the plugin was built with.
+func TestVersionCheckComparesTheBuild(t *testing.T) {
+	for name, c := range map[string]struct {
+		built, running string
+		status         string
+	}{
+		"same build":        {"abc", "abc", StatusOK},
+		"another build":     {"abc", "def", StatusProblem},
+		"an older marker":   {"", "def", StatusOK},
+		"no reference here": {"abc", "", StatusOK},
+	} {
+		f := newFixture(t)
+		f.write(filepath.Join(f.root, ".edition"), "name: f10\ncommands: \""+c.built+"\"\n")
+
+		if c.running != "" || name == "an older marker" {
+			f.e.Commands = func([]string) string { return c.running }
+		}
+
+		r := f.run(CheckVersion)
+		if r.Status != c.status {
+			t.Errorf("%s: %s (%s), want %s", name, r.Status, r.Detail, c.status)
+		}
+
+		if c.status == StatusProblem && !strings.Contains(r.Detail, "another build of the binary") {
+			t.Errorf("%s: detail %q does not name the build", name, r.Detail)
+		}
+	}
+}

@@ -223,6 +223,30 @@ func (a *Ask) answers(next Ask) bool {
 	return a.Drive == 0 && !a.DeliveredAt.IsZero() && !next.AskedAt.After(a.AnsweredAt.Truncate(time.Second))
 }
 
+// Tell reports whether the user is still to be told of a's open ask, and
+// marks it told. An ask answered meanwhile, or told before, is false. The
+// mark is written while the ask is held, so two raises never both tell.
+func Tell(dir string, a Ask, now time.Time) bool {
+	key := a.Key()
+
+	held, err := hold(dir, key)
+	if err != nil {
+		return false
+	}
+
+	cur, err := read(held)
+	tell := err == nil && cur.ToldAt.IsZero()
+
+	if tell {
+		cur.ToldAt = now
+		_ = write(held, cur)
+	}
+
+	_ = os.Rename(held, openPath(dir, key))
+
+	return tell
+}
+
 // ParseText sets a's questions from its text, and adds any background written
 // before question 1 to its context.
 func (a *Ask) ParseText() {

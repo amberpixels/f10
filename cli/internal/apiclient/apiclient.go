@@ -28,6 +28,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agents/agentsrpc"
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
 	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/printed"
 	"github.com/amberpixels/f10/cli/internal/render"
@@ -78,7 +79,9 @@ func Dial(ctx context.Context) (*Clients, error) {
 	dir := daemon.RunDir()
 
 	ensured.once.Do(func() {
-		ensured.info, ensured.err = (&daemon.Ensurer{Dir: dir, Version: buildinfo.Version()}).Ensure(ctx)
+		ensured.info, ensured.err = (&daemon.Ensurer{
+			Dir: dir, Version: buildinfo.Version(), InBatch: inBatch,
+		}).Ensure(ctx)
 	})
 
 	if ensured.err != nil {
@@ -257,6 +260,9 @@ func (InProcess) RunDrive(daemon.DriveSpec) (daemon.Started, error) {
 	return daemon.Started{}, errNoDaemon
 }
 
+// Unqueue drops nothing: only a daemon holds queued starts.
+func (InProcess) Unqueue(string, string) int { return 0 }
+
 func (InProcess) ResumeDrive(string, string, []string, int) (daemon.Started, error) {
 	return daemon.Started{}, errNoDaemon
 }
@@ -266,3 +272,26 @@ func (InProcess) SessionEnv() []string { return nil }
 func (InProcess) Remember([]string) {}
 
 var errNoDaemon = errors.New("no f10 daemon runs batches in this process: f10 start runs them")
+
+// inBatch reports a process whose checkout is on the branch of a task a
+// live batch holds, which is inside that batch whatever its environment says.
+func inBatch(ctx context.Context) bool {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return false
+	}
+
+	t, err := target.At(ctx, cwd, false, "")
+	if err != nil {
+		return false
+	}
+
+	r, err := t.BranchReference(ctx, "")
+	if err != nil || r.ID == "" {
+		return false
+	}
+
+	_, held := drivestore.Holding(t.Layout.StorageRoot.Path(), r.ID)
+
+	return held
+}

@@ -21,8 +21,13 @@ type Facts struct {
 	FetchCmd   string `json:"fetchAdapter,omitempty"`  // the Tracker section's Fetch, as declared
 	CreateCmd  string `json:"createAdapter,omitempty"` // the Tracker section's Create, as declared
 	Verify     string `json:"verify,omitempty"`        // the declared one-line verify, "" when it needs settling
-	Traces     bool   `json:"traces"`
-	ReportBack bool   `json:"reportBack"`
+	// VerifyScoped is a frontmatter verify: list, whose commands depend on
+	// the diff at the time verify runs, so the procedure reads them then.
+	VerifyScoped bool `json:"verifyScoped,omitempty"`
+	// FlowByArea is flow_by_area: an area to the flow its tasks run.
+	FlowByArea map[string]string `json:"flowByArea,omitempty"`
+	Traces     bool              `json:"traces"`
+	ReportBack bool              `json:"reportBack"`
 	// Shipped is the tracker's word for a shipped task (tracker.status.shipped),
 	// "" when none is declared.
 	Shipped     string `json:"shipped,omitempty"`
@@ -50,6 +55,7 @@ func FromEffective(e edition.Edition, eff *facts.Effective, storageRoot string) 
 		DebugCostly: eff.DebugCostly,
 		Catchup:     eff.Catchup,
 		Flows:       eff.Flows,
+		FlowByArea:  eff.FlowByArea,
 	}
 
 	for _, fd := range eff.Fields {
@@ -58,9 +64,10 @@ func FromEffective(e edition.Edition, eff *facts.Effective, storageRoot string) 
 		}
 	}
 
-	if v := facts.VerifyFieldIn(
-		eff.Fields,
-	); v.Origin.Declared() &&
+	// a declared list wins over the Verify heading, as the project load reads it
+	if len(eff.Verify) > 0 {
+		f.VerifyScoped = true
+	} else if v := facts.VerifyFieldIn(eff.Fields); v.Origin.Declared() &&
 		!strings.Contains(strings.TrimSpace(v.Value), "\n") {
 		f.Verify = strings.TrimSpace(v.Value)
 	}

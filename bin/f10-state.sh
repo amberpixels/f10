@@ -34,8 +34,7 @@
 # Keyed by session, not repo: two sessions over one checkout are two runs, and `/clear` mints a new
 # id that retires the badge. Kept outside the repo for stealth mode (docs/concepts.md).
 #
-# The statusline symlink points here; `f10 hook` re-points it at every session start. The
-# `<session>.conventions` marker beside the run state is written by `f10 preamble`; doctor reads it.
+# The statusline symlink points here; `f10 hook` re-points it at every session start.
 
 set -uo pipefail
 
@@ -222,11 +221,6 @@ cmd_doctor() {
     printf 'exists      yes\n'
   else
     printf 'exists      no - no f10 run has reported a phase in this session\n'
-  fi
-  if [ -n "$sid" ] && [ -f "$state_dir/$sid.conventions" ]; then
-    printf 'rules       loaded (f10 preamble)\n'
-  else
-    printf 'rules       not told yet in this session - the first f10 skill does it\n'
   fi
   if [ -d "$state_dir" ]; then
     printf 'files       %s\n' "$(find "$state_dir" -type f -name '*.state' 2>/dev/null | wc -l | tr -d ' ')"

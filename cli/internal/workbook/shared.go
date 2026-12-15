@@ -80,6 +80,13 @@ func commitAction(note, stepFlag, when string, extra ...Flag) Action {
 
 // verifyAction runs the declared verify, or settles it.
 func verifyAction(f Facts) Action {
+	if f.VerifyScoped {
+		return Action{
+			Text: "Run verify: the project declares a list cut to the branch's diff. Read it right before verify runs, since the diff grows, and run the commands it names. Fix whatever you broke.",
+			Run:  []Line{line(cli("config").A("verify"))},
+		}
+	}
+
 	if f.Verify != "" {
 		return Action{
 			Text: "Run verify: " + f.Verify + ". Fix whatever you broke.",

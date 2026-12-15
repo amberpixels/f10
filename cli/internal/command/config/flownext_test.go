@@ -500,3 +500,33 @@ func TestFlowNextKeepsThePlaceAfterACIAsk(t *testing.T) {
 		t.Fatalf("after a ci ask, cleanup was skipped:\n%s", out)
 	}
 }
+
+// The ci unit reads the checks' state word, so a running job whose name
+// holds "red" is not a red head.
+func TestFlowNextReadsTheChecksStateWord(t *testing.T) {
+	f := newNextFixture(t, "  default: implement pr cleanup\n")
+
+	f.must("--start", "default", "--task", "FT-7")
+	f.must() // pr
+
+	f.checks = "checks: pending (redis, shredder)"
+
+	if out := f.must(); !strings.HasPrefix(out, "=== f10 flow next: cleanup ===") {
+		t.Fatalf("a pending job named redis read as red:\n%s", out)
+	}
+}
+
+// A unit whose step spawns a subagent prints that step's agent profile
+// line, which the step reads its Agent tool call's model and effort from.
+func TestFlowNextPrintsTheSpawningStepsProfile(t *testing.T) {
+	f := newNextFixture(t, "  default: implement review:local pr\n")
+
+	if out := f.must("--start", "default", "--task", "FT-7"); strings.Contains(out, "--- agent profiles ---") {
+		t.Errorf("implement spawns no subagent, yet a profile is printed:\n%s", out)
+	}
+
+	out := f.must()
+	if !strings.Contains(out, "--- agent profiles ---\nreview: ") {
+		t.Fatalf("no review profile line:\n%s", out)
+	}
+}

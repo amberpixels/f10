@@ -17,12 +17,9 @@ import? 'justfile.local'
 # the shell scripts to check, by extension and shebang; dist/ holds copies checked through their source
 shell_files := "shfmt -f . | grep -v '^dist/'"
 
-# the plugin's version, which the binary stamps into the `help --agent` text the skills include
-plugin_version := `sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .claude-plugin/plugin.json | head -n 1`
-
-# render the plugin source with this checkout's binary, stamped as a release is, since an unstamped
-# one prints `devel`; go -C runs it in cli/, so every path it takes is absolute
-edition_build := "go -C cli run -ldflags '-X main.stampedVersion=" + plugin_version + "' ./cmd/f10 edition build --source \"$PWD\""
+# render the plugin source with this checkout's binary; the build takes the version from
+# .claude-plugin/plugin.json. go -C runs it in cli/, so every path it takes is absolute
+edition_build := "go -C cli run ./cmd/f10 edition build --source \"$PWD\""
 
 # Default recipe: format (rewrites, decides nothing; `just fix` is the mutable one)
 default: fmt

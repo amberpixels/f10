@@ -938,13 +938,26 @@ func stopBatch(
 
 	root, now := t.Layout.StorageRoot.Path(), time.Now()
 
+	o := output(c)
+
 	if n <= 0 {
-		if n, err = batchToStop(ctx, t, task); err != nil {
+		// a start queued for the daemon's refresh has no batch to stop yet
+		dropped := sup.Unqueue(root, task) > 0
+
+		n, err = batchToStop(ctx, t, task)
+
+		switch {
+		case err != nil && !dropped:
 			return nil, err
+		case dropped:
+			fmt.Fprintf(&o.Stdout, "dropped the queued start of %s: it will not start after the refresh\n", task)
+		}
+
+		if err != nil {
+			return printedOf(o), nil //nolint:nilerr // the queued start was the one to stop, and no batch runs it
 		}
 	}
 
-	o := output(c)
 	if err := drive.DriveCancel(&o.Stdout, root, n, now); err != nil {
 		return nil, o.Wrap(err)
 	}

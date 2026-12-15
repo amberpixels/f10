@@ -6,8 +6,7 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/f10 hook",
-            "timeout": 5,
-            "async": true
+            "timeout": 5
           }
         ]
       }
@@ -85,6 +84,7 @@
     ],
     "PermissionRequest": [
       {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|WebFetch|WebSearch|AskUserQuestion|mcp__.*",
         "hooks": [
           {
             "type": "command",

@@ -206,3 +206,41 @@ func TestDrivenAskNamesTheFlowEntry(t *testing.T) {
 		}
 	}
 }
+
+// Under flow_by_area with no flow named, the start line leaves the flow to
+// the model and lists the map, since the binary cannot read an area.
+func TestShipStartLineUnderFlowByArea(t *testing.T) {
+	f := Fixtures()["github-stealth"]
+	f.FlowByArea = map[string]string{"docs": "prose", "api": "default"}
+
+	render := func(a Args) string {
+		p, err := Lookup("ship", f, a)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return Render(p, f)
+	}
+
+	out := render(Args{Task: "FT-1"})
+	if !strings.Contains(out, "flow next --start <flow> --task FT-1") ||
+		!strings.Contains(out, "api -> default; docs -> prose") {
+		t.Errorf("no by-area start line:\n%s", out)
+	}
+
+	if out = render(Args{Task: "FT-1", Flow: "prose"}); !strings.Contains(out, "flow next --start prose --task FT-1") {
+		t.Errorf("a named flow is not started as named:\n%s", out)
+	}
+}
+
+// A frontmatter verify list is read at verify time, never printed inline.
+func TestVerifyActionReadsADeclaredList(t *testing.T) {
+	f := Fixtures()["github-stealth"]
+	f.Verify, f.VerifyScoped = "", true
+
+	act := verifyAction(f)
+	if got := Render(Procedure{Actions: []Action{act}}, f); !strings.Contains(got, "config verify") ||
+		!strings.Contains(act.Text, "declares a list") {
+		t.Errorf("verify action = %q", got)
+	}
+}

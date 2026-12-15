@@ -154,6 +154,35 @@ func checkVersion(env *Env, p plugin, reason string) Result {
 		}
 	}
 
+	if r.Status == StatusOK {
+		r = checkBuild(env, p, r)
+	}
+
+	return r
+}
+
+// checkBuild holds the plugin's built skills to this binary's commands. Two
+// builds can carry one version: between releases a rebuilt plugin runs the
+// last release's cached binary, whose flags its skills no longer describe.
+func checkBuild(env *Env, p plugin, r Result) Result {
+	if env.Commands == nil {
+		return r
+	}
+
+	m, err := edition.ReadMarker(p.Root)
+	if err != nil || m.Commands == "" || m.Name != edition.Process().Name() {
+		return r
+	}
+
+	if env.Commands(m.CutCommands) == m.Commands {
+		return r
+	}
+
+	r.Status = StatusProblem
+	r.Detail += "; the plugin's skills were built by another build of the binary, so they may name commands or flags this one lacks"
+	r.Remedy = "run the plugin with the binary it was built with: a release's plugin downloads its own, " +
+		"and a plugin built from a checkout needs F10_SHIM_BIN set to that checkout's binary"
+
 	return r
 }
 

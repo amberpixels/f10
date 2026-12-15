@@ -188,11 +188,15 @@ f10 finish 1042  # merge the PR, remove the worktree, pull main
 
 [docs/cli.md](docs/cli.md) is the reference for every command.
 
+## Upgrading
+
+What changes for a project and a machine after 0.77.0 is listed in [docs/cli.md](docs/cli.md#upgrading-from-0770).
+
 ## Development
 
 The executable surface is `bin/` plus `cli/`.
 The plugin the marketplace installs is `dist/f10/`, the default edition built from this source and committed.
-So the dev loop is: edit the source, `just build`, then `claude plugin marketplace update amberpixels`, `claude plugin update f10@amberpixels` and restart Claude Code, because the install is a copy.
+So the dev loop is: edit the source, `just build`, then `claude plugin marketplace update amberpixels`, `claude plugin update f10@amberpixels` and restart Claude Code, because a session loads the plugin when it starts.
 
 - `f10 edition build` writes each skill with its prose inlined: the core convention, its modes and its steps (docs/editions.md).
   It also writes the subagent briefs under `subagents/`.

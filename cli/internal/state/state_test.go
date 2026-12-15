@@ -696,6 +696,48 @@ func TestInject(t *testing.T) {
 		}
 	}
 
+	// the line names the calls a live run needs to go on
+	if err := WriteArgs(dir, "s1", "ship", "GH-2", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	got := inject(started("s1", "compact"))
+	for _, want := range []string{"f10 workbook ship", "f10 flow next --again"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("compact during ship: %q does not name %s", got, want)
+		}
+	}
+
+	// a skill that started hours ago is read again only while its run is live
+	if err := r.Set("ship", "running", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := r.Save(t.Context(), dir, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	old := time.Now().Add(-3 * time.Hour)
+	if err := os.Chtimes(filepath.Join(dir, "s1"+argsExt), old, old); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := inject(started("s1", "compact")); got == "" {
+		t.Error("compact hours into a running ship: no line")
+	}
+
+	if err := r.Set("ship", "done", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := r.Save(t.Context(), dir, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := inject(started("s1", "compact")); got != "" {
+		t.Errorf("compact long after the skill ended: injected %q", got)
+	}
+
 	// a skill this plugin does not hold gets no line
 	if err := WriteArgs(dir, "s1", "other-plugin:thing", "", time.Now()); err != nil {
 		t.Fatal(err)

@@ -41,10 +41,20 @@ func TestEnsureLocksAnOlderClient(t *testing.T) {
 		t.Errorf("an older client outside a batch: %v", err)
 	}
 
+	_, err = (&Ensurer{
+		Dir: dir, Version: "0.45.0", Driven: new(false), Spawn: spawn,
+		InBatch: func(context.Context) bool { return false },
+	}).Ensure(t.Context())
+	if !errors.As(err, &locked) {
+		t.Errorf("an older client whose checkout no batch holds: %v", err)
+	}
+
 	for _, e := range []*Ensurer{
 		{Dir: dir, Version: "0.45.0", Driven: new(true)},
 		{Dir: dir, Version: "devel abc", Driven: new(false)},
 		{Dir: dir, Version: "0.40.0", Driven: new(false), Follow: true},
+		// no F10_DRIVEN, in a checkout a live batch holds: a handed-back pane
+		{Dir: dir, Version: "0.45.0", Driven: new(false), InBatch: func(context.Context) bool { return true }},
 	} {
 		e.Spawn = spawn
 
@@ -303,5 +313,52 @@ func TestPlainErrorKeepsTheExitCode(t *testing.T) {
 	if err := plainError(ce); !errors.As(err, &coder) || coder.ExitCode() != ExitRefreshPending ||
 		err.Error() != "rerun with --after-refresh" {
 		t.Errorf("plainError = %v", err)
+	}
+}
+
+// A start queued twice is kept once, and stop drops the queued start that
+// names a task, with queued.json kept in step both times.
+func TestQueuedStartsDedupeAndDrop(t *testing.T) {
+	t.Parallel()
+
+	dir := runDir(t)
+	s := &Server{Dir: dir, Version: "0.1.0", Log: stdlog.New(io.Discard, "", 0)}
+	s.refresh = &pendingRefresh{Version: "0.2.0"}
+
+	one := DriveSpec{Argv: []string{"FT-1+FT-2", "--plan"}, Root: "/r", Dir: "/w"}
+	two := DriveSpec{Argv: []string{"FT-3"}, Root: "/r", Dir: "/w"}
+
+	for _, q := range []struct {
+		spec DriveSpec
+		key  string
+	}{{one, "k1"}, {one, "k1"}, {two, ""}, {two, ""}} {
+		if err := s.queue(q.spec, q.key); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	version, queued := Queued(dir)
+	if version != "0.2.0" || len(queued) != 2 || queued[0].Dir != "/w" || queued[0].Args[0] != "FT-1+FT-2" {
+		t.Fatalf("queued = %s %+v, want the two starts once each", version, queued)
+	}
+
+	if n := s.Unqueue("/other", "FT-2"); n != 0 {
+		t.Errorf("another project's stop dropped %d", n)
+	}
+
+	if n := s.Unqueue("/r", "ft-2"); n != 1 {
+		t.Errorf("stop FT-2 dropped %d, want the bundle's start", n)
+	}
+
+	if _, queued = Queued(dir); len(queued) != 1 || queued[0].Args[0] != "FT-3" {
+		t.Errorf("after the drop: %+v", queued)
+	}
+
+	if n := s.Unqueue("/r", "FT-3"); n != 1 {
+		t.Errorf("stop FT-3 dropped %d", n)
+	}
+
+	if _, err := os.Stat(queuedPath(dir)); !os.IsNotExist(err) {
+		t.Errorf("an empty queue left its file: %v", err)
 	}
 }

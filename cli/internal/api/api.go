@@ -23,6 +23,8 @@ type Supervisor interface {
 	WatchProject(root, dir string, env []string) (string, error)
 	RunDrive(spec daemon.DriveSpec) (daemon.Started, error)
 	ResumeDrive(root, dir string, env []string, n int) (daemon.Started, error)
+	// Unqueue drops the starts waiting for a refresh that name task
+	Unqueue(root, task string) int
 	SessionEnv() []string
 	Remember(env []string)
 }
