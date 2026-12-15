@@ -26,6 +26,15 @@ The two can disagree, and both stand.
 `f10 history` ([cli.md](cli.md#history)) reads `regression_found` to count the bugs traced to the files it is asked about, or to the tasks that touched them.
 `f10 audit map` ([cli.md](cli.md#audit)) reads it for each area's regressions and lineages.
 
+## Commits, pushes and artifact files
+
+The hook records these from the agent's tool calls, so it does not depend on how a call was written.
+- `committed`: `f10 commit` records its own commit. A plain `git commit` is read from git's commit line or, when the output was cut or quiet, from HEAD's reflog.
+- `pushed`: read from git's ref lines or, after a quiet push, from the remote-tracking ref. It carries the commit's `sha`.
+- Both count only inside an f10 run, and a commit or push already recorded adds no second row.
+- `plan_saved`, `spike_saved`, `review_round_opened`, `finding_verdict` and `judge_verdict` come from a Write or Edit of the file, or from a shell command that names its path. A named file counts only when it changed after the session's run started, because the command may only have read it.
+- A plan is saved once until a replan archives it, however often it is edited.
+
 ## Readers
 
 - `f10 history` and `f10 audit map` read the same kinds per task through one shared count, so a round or a fix counts the same in both.

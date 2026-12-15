@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -200,5 +202,77 @@ func TestCommitMergeConflictThenConclude(t *testing.T) {
 
 	if got := lastMessage(t, repo); !strings.HasSuffix(got, "Step: catchup") {
 		t.Errorf("message %q lacks the trailers", got)
+	}
+}
+
+func committedRows(t *testing.T, db string) []ledger.Event {
+	t.Helper()
+
+	ctx := context.Background()
+	if err := ledger.SyncAt(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+
+	l, err := ledger.OpenRead(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+
+	rows, err := l.List(ctx, ledger.Filter{Kind: ledger.Committed})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return rows
+}
+
+// The commit records itself, however its output was cut, and only inside an
+// f10 run, as the hook's commits do: a terminal with no session records none.
+func TestCommitRecordsItselfInsideARun(t *testing.T) {
+	repo := testkit.TracedRepo(t, "DM-7/thing", "on")
+	db := filepath.Join(t.TempDir(), "f10.db")
+	t.Setenv(ledger.PathEnv, db)
+
+	writeStaged(t, repo, "a.txt", "a\n")
+
+	if _, _, err := runApp(
+		t,
+		"-C",
+		repo,
+		"commit",
+		"--step",
+		"implement",
+		"-m",
+		"From a terminal",
+	).streams(); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("F10_SESSION_ID", "s1")
+
+	start, err := ledger.NewEvent(ledger.RunStarted, &ledger.RunStartedPayload{Skill: "ship"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	start.Session = "s1"
+	ledger.Record(context.Background(), start)
+
+	writeStaged(t, repo, "b.txt", "b\n")
+
+	if _, _, err := runApp(t, "-C", repo, "commit", "--step", "implement", "-m", "Add b").streams(); err != nil {
+		t.Fatal(err)
+	}
+
+	rows := committedRows(t, db)
+	if len(rows) != 1 {
+		t.Fatalf("committed rows: %d, want 1", len(rows))
+	}
+
+	p, _ := ledger.Decode[*ledger.CommittedPayload](rows[0])
+	if head := testkit.Git(t, repo, "rev-parse", "HEAD"); p.GetSha() == "" || !strings.HasPrefix(head, p.GetSha()) ||
+		p.GetSubject() != "Add b" || p.GetBranch() != "DM-7/thing" || rows[0].Session != "s1" {
+		t.Errorf("committed %+v in session %q, want Add b at %s on DM-7/thing in s1", p, rows[0].Session, head)
 	}
 }

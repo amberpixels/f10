@@ -70,7 +70,13 @@ func TestFromBashCommandShapes(t *testing.T) {
 		{"f10 task create", "f10 task create --label bug < t.md", "FT-12\n", []string{"issue_created"}},
 		{"f10 task create that failed", "f10 task create < t.md", "", nil},
 		{"f10 task create with a kind", "f10 task create --kind bug < t.md", "FT-12\n", []string{"issue_created"}},
-		{"f10 commit", "f10 commit --step implement -m subject", commit, []string{"committed"}},
+		// f10 commit records its own row; its line passed through is not a second
+		{"f10 commit", "f10 commit --step implement -m subject", commit, nil},
+		{
+			"f10 commit then git commit", "f10 commit --step implement -m a && git commit -m b",
+			commit + "[main 2b3c4d5] b\n",
+			[]string{"committed"},
+		},
 		{"f10 commit that failed", "f10 commit --step implement -m subject", "", nil},
 		{"f10 task read", "f10 task read FT-12", "# FT-12: Title\n\nOPEN\n", []string{"task_read"}},
 		{"f10 task read that failed", "f10 task read FT-99", "", nil},

@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -76,6 +77,10 @@ type Env struct {
 	// that names no task.
 	StatusText func(ctx context.Context, session, token string) (string, bool)
 
+	// Git runs git for the readers that fall back to the repo when a
+	// command cut its output; nil runs the git on PATH.
+	Git observe.Git
+
 	// Profile is the agent profile f10 started the cwd's branch with; the
 	// zero profile for a session f10 did not start.
 	Profile func(ctx context.Context, cwd string) agentctl.Profile
@@ -101,6 +106,30 @@ func (e *Env) now() time.Time {
 	}
 
 	return time.Now()
+}
+
+func (e *Env) git() observe.Git {
+	if e.Git != nil {
+		return e.Git
+	}
+
+	return runGit
+}
+
+// gitWait bounds one git read: the async hook has 5s in all, and a locked or
+// huge repo must not spend them.
+const gitWait = time.Second
+
+func runGit(dir string, args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), gitWait)
+	defer cancel()
+
+	c := exec.CommandContext(ctx, "git", args...)
+	c.Dir = dir
+
+	out, err := c.Output()
+
+	return strings.TrimSpace(string(out)), err
 }
 
 // Dispatch handles one hook event and returns what the hook prints on
@@ -460,17 +489,31 @@ func observed(ctx context.Context, env *Env, p Payload) []observe.Observation {
 		_ = json.Unmarshal(p.ToolInput, &in)
 		_ = json.Unmarshal(p.ToolResponse, &out)
 
-		obs := observe.FromBash(in.Command, out.Stdout, out.Stderr)
+		obs := observe.FromBashIn(in.Command, p.Cwd, out.Stdout, out.Stderr, env.git())
 
-		// a plan archived is a move under plans/; spare the storage-root
-		// lookup for every other command
-		if strings.Contains(in.Command, "mv") && strings.Contains(in.Command, "plans") {
-			root := ""
-			if env.StorageRoot != nil && p.Cwd != "" {
-				root = env.StorageRoot(ctx, p.Cwd)
-			}
+		// a plan archived is a move under plans/, and an artifact a command
+		// wrote is named in it; spare the storage-root lookup for the rest
+		moves := strings.Contains(in.Command, "mv") && strings.Contains(in.Command, "plans")
+		named := slices.ContainsFunc(
+			observe.ArtifactDirs,
+			func(d string) bool { return strings.Contains(in.Command, d) },
+		)
 
+		if !moves && !named {
+			return obs
+		}
+
+		root := ""
+		if env.StorageRoot != nil && p.Cwd != "" {
+			root = env.StorageRoot(ctx, p.Cwd)
+		}
+
+		if moves {
 			obs = append(obs, observe.FromMoves(in.Command, p.Cwd, root)...)
+		}
+
+		if named {
+			obs = append(obs, observe.FromCommand(in.Command, p.Cwd, root)...)
 		}
 
 		return obs

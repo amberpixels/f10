@@ -7,11 +7,14 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/transient"
 )
@@ -98,7 +101,62 @@ func runCommit(ctx context.Context, cmd *cli.Command) error {
 		paragraphs = append(paragraphs, trailers)
 	}
 
-	return runGit(ctx, cmd, t.Dir, gitArgs(cmd.String("merge"), cmd.Bool("all"), paragraphs))
+	before := revParse(ctx, t.Dir, "HEAD")
+
+	if err := runGit(ctx, cmd, t.Dir, gitArgs(cmd.String("merge"), cmd.Bool("all"), paragraphs)); err != nil {
+		return err
+	}
+
+	recordCommit(ctx, t.Dir, before)
+
+	return nil
+}
+
+// recordCommit records the commit git just made, so the ledger holds it
+// however the caller cut this command's output. Gated, as the hook's
+// commits are: outside an f10 run it records nothing.
+func recordCommit(ctx context.Context, dir, before string) {
+	session := state.Session()
+
+	sha := revParse(ctx, dir, "--short", "HEAD")
+	if session == "" || sha == "" || revParse(ctx, dir, "HEAD") == before {
+		return
+	}
+
+	e, err := ledger.NewEvent(ledger.Committed, &ledger.CommittedPayload{
+		Branch:  revParse(ctx, dir, "--abbrev-ref", "HEAD"),
+		Sha:     sha,
+		Subject: gitOut(ctx, dir, "log", "-1", "--format=%s", "HEAD"),
+	})
+	if err != nil {
+		return
+	}
+
+	place := ledger.Where(ctx, dir)
+	e.At, e.Session, e.Source = time.Now(), session, ledger.Observed
+	e.Project, e.ProjectLocal, e.Checkout, e.Branch = place.Project, place.ProjectLocal, place.Checkout, place.Branch
+
+	if r, err := state.Load(state.Path(state.Dir(ctx), session)); err == nil {
+		e.Task = r.Task
+	}
+
+	ledger.RecordGated(ctx, e)
+}
+
+func revParse(ctx context.Context, dir string, args ...string) string {
+	return gitOut(ctx, dir, append([]string{"rev-parse", "--verify", "-q"}, args...)...)
+}
+
+func gitOut(ctx context.Context, dir string, args ...string) string {
+	c := exec.CommandContext(ctx, "git", args...)
+	c.Dir = dir
+
+	out, err := c.Output()
+	if err != nil {
+		return ""
+	}
+
+	return strings.TrimSpace(string(out))
 }
 
 // gitArgs is the git call: a merge when base is set, else a commit. Each
