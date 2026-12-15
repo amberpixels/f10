@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# The whole f10 release, in the order the installed plugin needs: tags pushed and the
-# release workflow's binaries attached before main moves, because the plugin downloads
-# its binary by version. A rerun resumes: every step checks its own result first.
-#
+# The whole f10 release. Main moves only after the tags' workflow attached the binaries,
+# because the installed plugin downloads its binary by version. Each step checks its own result, so a rerun resumes.
 # usage: scripts/release.sh X.Y.Z "<summary>"
 set -euo pipefail
 shopt -s inherit_errexit
