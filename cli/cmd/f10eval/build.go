@@ -26,7 +26,7 @@ func buildEdition(ctx context.Context, bin, src, out string) error {
 
 // checkDist refuses a dist/f10 that differs from a fresh build of the
 // source, before any spend, because a run on it would measure stale prose.
-// f10 edition build --check owns the comparison, as just lint's does.
+// f10 edition build --check owns the comparison, so this and just lint agree.
 func checkDist(ctx context.Context, root, bin string) error {
 	cmd := exec.CommandContext(ctx, bin, "edition", "build", "--check",
 		"--source", root, "--out", filepath.Join(root, filepath.FromSlash(distDir)))
@@ -43,6 +43,6 @@ func checkDist(ctx context.Context, root, bin string) error {
 		return fmt.Errorf("%s; run `just build`", msg)
 	}
 
-	// a source that fails to build fails `just build` the same way
+	// a rebuild would fail the same way, so the error names none
 	return fmt.Errorf("checking %s: %s", distDir, msg)
 }

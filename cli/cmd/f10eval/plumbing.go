@@ -29,9 +29,8 @@ func (p Plumbing) Share() float64 {
 }
 
 // plumbingCalls is the one table of plumbing, which docs/evals.md lists: the
-// f10 commands that deliver plugin prose or keep the run's own state, each
-// matched on its leading words after f10. f10-state.sh is the badge script.
-// A Bash call is plumbing only when every command it chains is.
+// f10 commands that deliver plugin prose or keep the run's own state, matched
+// on their leading words. f10-state.sh, the badge script, is the only other.
 var plumbingCalls = [][]string{
 	{"flow", "next"},
 	{"workbook"},

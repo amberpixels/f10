@@ -105,7 +105,7 @@ They are the files a plumbing result names by the build's section labels (`=== s
 A workbook procedure and the project load name no file, because they print no label: their words count, and `loaded` gains nothing.
 A built skill carries its steps, so its words count under `skills/<name>/SKILL.md`.
 A set from before the build cannot be compared with a later one on `words_loaded` or `loaded`, only on turns, checks and cost.
-Nor can a set from before `flow next` and `workbook` counted as plumbing be compared with a later one on `words_loaded`, `loaded` or the plumbing share.
+A set from before `flow next` and `workbook` counted as plumbing cannot be compared with a later one on `words_loaded`, `loaded` or the plumbing share either.
 It tells which scenarios load a given file, so a cut knows which scenarios can see it.
 The count is wider than the plugin's own files.
 The preamble's words include the task text, a saved plan and the project's instructions it prints.

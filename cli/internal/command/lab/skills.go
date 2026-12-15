@@ -329,9 +329,8 @@ func builtSections(root string) map[string]bool {
 }
 
 // oldSkill is what a release loaded. A built release, whose SKILL.md carries
-// labels, reads as the build does. One from before the build is its SKILL.md
-// and its preamble's output, plus the step and mode files the SKILL.md or
-// extra named for loading as the run went, read from the release's tree.
+// labels, reads as the build does; an older one is its SKILL.md, its
+// preamble's output and the step and mode files the run loaded as it went.
 func (c collector) oldSkill(
 	ctx context.Context,
 	s sides,
