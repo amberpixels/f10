@@ -827,6 +827,22 @@ func TestEditionPublishCommitsTheKeepRule(t *testing.T) {
 	if !strings.Contains(files, ".gitignore") || !strings.Contains(files, "dist/acme/bin/acme") {
 		t.Errorf("the commit holds:\n%s\nwant .gitignore and the build's bin/", files)
 	}
+
+	// once the rule is committed the file is the repo's own again
+	head := strings.TrimSpace(r.Git("rev-parse", "HEAD"))
+
+	if err := os.WriteFile(ignore, []byte("bin/\n!/dist/acme/**\ntmp/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	publish(t, root, manifest, "--push").must(t)
+
+	if now := strings.TrimSpace(r.Git("rev-parse", "HEAD")); now != head {
+		t.Errorf(
+			"a later edit to .gitignore alone made a commit: %s",
+			r.Git("show", "--name-only", "--format=%s", "HEAD"),
+		)
+	}
 }
 
 func TestEditionPublishRefuses(t *testing.T) {
@@ -1092,5 +1108,29 @@ func TestTheDocumentedManifestBuilds(t *testing.T) {
 
 	if _, err := os.Stat(filepath.Join(repo, "dist", "acme", "bin", "acme")); err != nil {
 		t.Errorf("the example built no plugin: %v", err)
+	}
+}
+
+// An eval run or a test moves the run state with F10_STATE_DIR, and the
+// plugin root it records must move with it, or a temporary plugin's path
+// lands in the user's own record.
+func TestPluginRootIsRecordedInTheStateDir(t *testing.T) {
+	home, dir, root := t.TempDir(), t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("F10_STATE_DIR", dir)
+	t.Setenv(edition.RootEnv, root)
+
+	if err := os.WriteFile(filepath.Join(root, ".edition"), []byte("name: acme\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	recordPluginRoot(edition.Of("acme"))
+
+	if got, err := os.ReadFile(filepath.Join(dir, "acme.plugin-root")); err != nil || string(got) != root+"\n" {
+		t.Errorf("the record in the state dir = %q, %v; want %s", got, err, root)
+	}
+
+	if entries, _ := os.ReadDir(filepath.Join(home, ".claude")); len(entries) > 0 {
+		t.Errorf("the run wrote under the home's .claude: %v", entries)
 	}
 }

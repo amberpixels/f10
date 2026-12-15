@@ -106,7 +106,7 @@ A team's own edition is built from a manifest instead ([Building from a manifest
   Every enabled plugin's `bin/` is on the session's PATH, so a name two editions shared would be answered by whichever plugin came first, and one edition's skills would write the other's run state.
   The scripts find the shim and each other through the plugin's name in `plugin.json`, which is why the copies need no edit.
   The build fails when a hook in `hooks/hooks.json` runs a plugin file it did not write.
-  The default edition gets none, because its name is the shim's.
+  The default edition's files keep their names.
 
 `steps/`, `conventions/` and `modes/` are not written, because the skills and briefs carry their text.
 `marketplace.json` is not written by a build: `f10 edition publish` writes it ([Publishing](#publishing)).
@@ -321,7 +321,7 @@ It is an error because the watcher runs as no edition, so it would read the repo
 **Finding the plugin.**
 A process the shim starts reads the layer from its own plugin root, when that root's marker names the edition wanted.
 Every other case has no such root: the daemon, its watcher pass, the batch it starts, `f10 mcp`, the remote service, and any edition reading a repo that another one claims.
-So each run the shim starts records its root in the edition's state directory, as `plugin-root.<edition>`, and those cases read that file for the edition wanted.
+So each run the shim starts records its root in the edition's state directory, as `<edition>.plugin-root`, and those cases read that file for the edition wanted.
 The state directory is `~/.claude/<edition>/state`, or `F10_STATE_DIR`, so an eval run or a test that moves the run state moves the record with it.
 The record also says whether that build bakes anything in.
 A record of a build that bakes nothing is never followed, so its root may be gone, as after a session started from a task worktree that was since removed.

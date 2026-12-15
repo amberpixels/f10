@@ -75,13 +75,20 @@ func main() {
 
 	edition.SetProcess(e)
 
-	// for the processes no shim starts, which read the baked layer through it
-	edition.RecordRoot(state.DirOf(e), e, os.Getenv(edition.RootEnv))
+	recordPluginRoot(e)
 
 	if err := newApp().Run(context.Background(), os.Args); err != nil {
 		fmt.Fprintln(os.Stderr, e.CLI()+":", err)
 		os.Exit(1)
 	}
+}
+
+// recordPluginRoot records the root the shim started this process from, for
+// the processes no shim starts, which read the baked layer through it. The
+// record sits in the edition's state dir, so a run that moves its state with
+// F10_STATE_DIR never writes the user's own.
+func recordPluginRoot(e edition.Edition) {
+	edition.RecordRoot(state.DirOf(e), e, os.Getenv(edition.RootEnv))
 }
 
 // globalValueFlags are the root's flags that take a value, by every name.

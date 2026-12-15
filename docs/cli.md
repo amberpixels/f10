@@ -79,7 +79,7 @@ Per-user state is named for the edition, so two editions on one machine never re
 | inbox | `~/.claude/f10/inbox` | `~/.claude/acme/inbox` |
 | binary cache | `~/.claude/f10/bin` | `~/.claude/acme/bin` |
 | status-line link | `~/.claude/f10/statusline` | `~/.claude/acme/statusline` |
-| plugin root record | `~/.claude/f10/state/plugin-root.f10` | `~/.claude/acme/state/plugin-root.acme` |
+| plugin root record | `~/.claude/f10/state/f10.plugin-root` | `~/.claude/acme/state/acme.plugin-root` |
 | ledger | `~/.f10/f10.db` | `~/.f10/acme.db` |
 
 These stay shared by every edition:

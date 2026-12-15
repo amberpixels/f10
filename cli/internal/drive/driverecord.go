@@ -357,7 +357,7 @@ func (in *DriveInput) resumeLine() string {
 		return edition.CLI() + " resume " + CommandID(in.Root, in.Rec)
 	}
 
-	return resumeCommand(in.Argv)
+	return resumeCommand(in.edition(), in.Argv)
 }
 
 // DrivesShown is how many records status --drives lists without --all,

@@ -183,22 +183,31 @@ func (p *publish) rows() []render.Fact {
 }
 
 // paths are the edition's own files, which a publish commits and nothing
-// else. The repo's .gitignore is one of them once it holds the keep rule,
-// because the build it keeps would be ignored again in a teammate's clone
-// without it.
-func (p *publish) paths() []string {
+// else. The repo's .gitignore is one of them while it holds a keep rule the
+// commit lacks, because the build it keeps would be ignored again in a
+// teammate's clone without it. Once the rule is committed the file is the
+// repo's own again, so a later edit to it is left alone.
+func (p *publish) paths(ctx context.Context) []string {
 	paths := append(p.m.Files(), p.out, p.mkt.Path)
 
 	ignore := filepath.Join(p.root, ".gitignore")
-	if data, err := os.ReadFile(ignore); err == nil {
-		for line := range strings.Lines(string(data)) {
-			if strings.TrimSpace(line) == p.keepRule() {
-				return append(paths, ignore)
-			}
-		}
+	if data, err := os.ReadFile(ignore); err == nil && p.keeps(string(data)) &&
+		!p.keeps(gitx.Out(ctx, p.root, "show", "HEAD:.gitignore")) {
+		paths = append(paths, ignore)
 	}
 
 	return paths
+}
+
+// keeps reports whether a .gitignore's text holds the keep rule.
+func (p *publish) keeps(ignore string) bool {
+	for line := range strings.Lines(ignore) {
+		if strings.TrimSpace(line) == p.keepRule() {
+			return true
+		}
+	}
+
+	return false
 }
 
 // keepRule is the .gitignore line that keeps the build from a rule that
@@ -240,7 +249,7 @@ func (p *publish) push(ctx context.Context, w io.Writer, stable bool, bump, vers
 	// stable has its own first time: a team may publish for weeks before it promotes
 	firstStable := stable && p.committedVersion(ctx, "origin/"+stableBranch) == ""
 
-	dirty, err := gitx.StatusPaths(ctx, p.root, p.paths()...)
+	dirty, err := gitx.StatusPaths(ctx, p.root, p.paths(ctx)...)
 	if err != nil {
 		return err
 	}
@@ -265,7 +274,7 @@ func (p *publish) push(ctx context.Context, w io.Writer, stable bool, bump, vers
 		}
 
 		msg := fmt.Sprintf("%s %s (f10 %s)", p.m.Name, p.version(), p.m.F10)
-		if _, err := gitx.CommitPaths(ctx, p.root, msg, p.paths()...); err != nil {
+		if _, err := gitx.CommitPaths(ctx, p.root, msg, p.paths(ctx)...); err != nil {
 			return fmt.Errorf("committing the edition: %w", err)
 		}
 	} else {

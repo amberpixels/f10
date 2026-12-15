@@ -28,8 +28,8 @@ const (
 	maxSpan = 50
 )
 
-func resumeCommand(argv []string) string {
-	parts := []string{edition.CLI(), "start"}
+func resumeCommand(e edition.Edition, argv []string) string {
+	parts := []string{e.CLI(), "start"}
 
 	for i := 0; i < len(argv); i++ {
 		tok := argv[i]

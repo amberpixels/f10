@@ -12,15 +12,16 @@ import (
 // rootFile records an edition's plugin root in its state dir. The daemon,
 // the batch child, MCP and the remote service have no root of their own, so
 // they find the edition's baked layer through it. The name carries the
-// edition, because F10_STATE_DIR is one dir for every edition.
-const rootFile = "plugin-root."
+// edition, because F10_STATE_DIR is one dir for every edition, and ends in
+// an extension no session file has, so the state prune never takes it.
+const rootFile = ".plugin-root"
 
 // bakedLine is the record's second line when the root's build bakes facts
 // in. Without it a reader never looks at the root, so a root that is gone
 // stops only an edition that needs it.
 const bakedLine = "baked"
 
-func rootRecord(dir string, e Edition) string { return filepath.Join(dir, rootFile+e.Name()) }
+func rootRecord(dir string, e Edition) string { return filepath.Join(dir, e.Name()+rootFile) }
 
 // RecordRoot records root as e's plugin root in dir, e's state dir, with
 // whether its build bakes facts in, unless the record holds both already. It
@@ -51,7 +52,7 @@ func RecordRoot(dir string, e Edition, root string) {
 	}
 
 	// by rename, so a reader never meets a half-written record
-	tmp, err := os.CreateTemp(dir, rootFile+e.Name()+".")
+	tmp, err := os.CreateTemp(dir, e.Name()+rootFile+".")
 	if err != nil {
 		return
 	}

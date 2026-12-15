@@ -2065,7 +2065,7 @@ func TestSkillPrompt(t *testing.T) {
 }
 
 func TestResumeCommand(t *testing.T) {
-	got := resumeCommand([]string{"GH-1", "--", "GH-3", "judge", "--answer", "1. old", "--every=5s"})
+	got := resumeCommand(edition.Default, []string{"GH-1", "--", "GH-3", "judge", "--answer", "1. old", "--every=5s"})
 	if want := "f10 start GH-1 -- GH-3 judge --every=5s"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}

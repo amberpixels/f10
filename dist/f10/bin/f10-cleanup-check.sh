@@ -26,8 +26,9 @@
 set -uo pipefail
 
 usage() {
-  echo "usage: f10-cleanup-check.sh comments|literals <snapshot-dir> <file>..." >&2
-  echo "       f10-cleanup-check.sh prose <ref | --all> <file>..." >&2
+  # a build names this script after its edition
+  echo "usage: ${0##*/} comments|literals <snapshot-dir> <file>..." >&2
+  echo "       ${0##*/} prose <ref | --all> <file>..." >&2
   exit 2
 }
 

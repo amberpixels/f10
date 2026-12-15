@@ -477,7 +477,7 @@ func TestProjectLoadFollowsTheReposClaim(t *testing.T) {
 			edition.RecordRoot(state.DirOf(edition.Of("acme")), edition.Of("acme"), plugin)
 			// a key that is no edition name never becomes a path to a record
 			fx.write(
-				filepath.Join(fx.home, ".claude", "elsewhere", "state", "plugin-root.elsewhere"),
+				filepath.Join(fx.home, ".claude", "elsewhere", "state", "elsewhere.plugin-root"),
 				plugin+"\nbaked\n",
 			)
 			fx.instr(fx.repo, map[string]string{"project.md": "---\n" + tc.key + "\n---\n"})
