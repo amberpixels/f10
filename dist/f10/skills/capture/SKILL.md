@@ -42,6 +42,8 @@ Runs the **capture** step only: no plan, no code.
 - Next: `/f10:plan <id>`.
 
 
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
+
 === conventions/core.md ===
 
 # Convention · core - what every run keeps

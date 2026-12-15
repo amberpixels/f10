@@ -46,4 +46,4 @@ Forms 5-9 bind them too, but forms 1-4 do not, because those are habits of chat.
 Clarity comes before length, so a rewrite may come out longer.
 Never shorten prose by packing more into each sentence or by dropping a reason.
 
-Where voice meets a correctness rule (a fact the user needs, a confirmation owed in `steps/pr.md` or `steps/deploy.md`, a failure named in full per `failure.md`), correctness wins.
+Where voice meets a correctness rule (a fact the user needs, a confirmation the PR or deploy step owes, a failure named in full), correctness wins.

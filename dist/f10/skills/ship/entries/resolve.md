@@ -1,9 +1,11 @@
 
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
+
 === steps/resolve.md ===
 
 # Step · resolve - a verdict for each finding, fixes verified
 
-Input: the latest findings file under `<storage root>/reviews/<TASK-ID>/` that still has unsettled findings (its shape is in `steps/review.md`), plus the task text and the plan.
+Input: the latest findings file under `<storage root>/reviews/<TASK-ID>/` that still has unsettled findings, plus the task text and the plan.
 Output: a verdict under every finding, with verify green.
 When the branch has an open PR or MR, the fixes are committed and pushed.
 Otherwise they are left in the working tree.
@@ -112,7 +114,7 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
    In that case skip is first, and it cites the ask.
    The questionnaire fires at the end of the entry's **last** resolve.
    Run standalone, that is this resolve.
-   In a pipeline, a resolve that opens round two (`steps/review.md` → Rounds) holds its asks for round two, and round two asks the questions of both rounds.
+   In a pipeline, a resolve that opens round two (the review step's second round) holds its asks for round two, and round two asks the questions of both rounds.
    If the tool's per-call limit splits the questions across several calls, they still count as one checkpoint.
    Apply each answer as a `fix` or a `skip`, and re-verify after the fixes.
    Rewrite each answered `verdict:`, with the user's words on its `reason:` line.

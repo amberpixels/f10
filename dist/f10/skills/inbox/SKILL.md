@@ -37,6 +37,8 @@ This skill reads the inbox, asks the user, and writes the answers (`modes/binary
    Under it, one line per task saying where the answer went, as the command printed it (sent to the agent, batch `<n>` resumed, or left to a batch still running).
 
 
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
+
 === modes/binary.md ===
 
 # Mode · binary - a skill that only runs the f10 binary
@@ -44,7 +46,7 @@ This skill reads the inbox, asks the user, and writes the answers (`modes/binary
 Some skills do all their work through one `f10` command: board, finish, inbox, read, resume, start and status.
 The procedure of each is to run that command and relay its output.
 Such a skill runs no step and loads no conventions.
-The one exception is `/f10:start --propose`, which runs the **propose** step, so the start skill carries `conventions/core.md` for that path alone.
+The one exception is `/f10:start --propose`, which runs the **propose** step, so the start skill also carries the core convention, for that path alone.
 Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim.
 For read the command is `f10 task read --help`.
 

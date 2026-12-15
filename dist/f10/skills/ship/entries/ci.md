@@ -1,4 +1,6 @@
 
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
+
 === steps/ci.md ===
 
 # Step · ci - triage a red CI run on the task's PR

@@ -81,7 +81,9 @@ A skill or a subagent brief names the files it carries with an include fence, al
 - Each name is a `.md` file under `conventions/`, `modes/` or `steps/`, or `commands`, the text `f10 help --agent` prints.
   No skill names `commands` today: a run reads `f10 <command> --help` instead, and a layout test keeps it out.
 - The build puts each file there, rendered for the edition, under a label line such as `=== steps/plan.md ===`.
-  The label keeps a mention such as `steps/plan.md` → Gaps pointing at a section the reader can find.
+  Before the first label, the build writes one sentence saying that a label opens a section carried in the text and that nothing is read from disk.
+  The installed plugin has no `steps/`, `conventions/` or `modes/` directory, so prose may name such a path only when every file that carries the prose also carries that section.
+  Elsewhere it names the step in words ("the resolve step") or states the rule in place.
   The facts line reads the steps a skill carries from these labels.
 - Each included step ends with a line naming its overlay's section in the project load, so an overlay is read as extending that step.
 - An include fence inside an `if` fence follows it, so an edition that cuts a skill can drop the steps only that skill needs.
@@ -115,7 +117,10 @@ A team's own edition is built from a manifest instead ([Building from a manifest
 Before it swaps the build in, the build checks it (`edition.Check`):
 
 - A step a built file follows must be carried by that file, or be a brief.
-  A file follows a step by a bold step name in a skill's own text, by `the **X** step` in a step a skill carries, or by `steps/X.md` followed by `point` or after `as `.
+  A file follows a step by a bold step name in a skill's own text, or by `the **X** step` in a step a skill carries.
+- Every `steps/`, `conventions/` or `modes/` path a built file names must be a section a label in it opens.
+  A ship entry also gets the sections of ship's `SKILL.md`, which it is always read beside, but not another entry's.
+  Every section counts, conventions and modes included, while a fenced block is skipped, because its examples cite repo paths.
 - Every `${CLAUDE_PLUGIN_ROOT}/<path>` a built file names must be in the build.
 - No built skill or brief may run a command the edition cuts (`edition.CheckCommands`).
   Only an invocation counts: `<name> <command>` in a code span, or on a line of a fenced or indented block.

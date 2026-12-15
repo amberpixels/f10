@@ -48,6 +48,7 @@ A step never names the skill that runs it, except where its behavior differs by 
    They name `conventions/core.md` (and `conventions/voice.md` where cleanup runs), then the modes the Arguments name, then the steps in the order the skill runs them.
    No skill includes `commands`, the command reference: a run reads `f10 <command> --help` when it needs a flag.
    The build puts each file's text there under a `=== <path> ===` line, and ends each step with a line naming its overlay's section in the project load.
+   The installed plugin has no such files, so a path the prose names must be a section the built file carries, which the build checks; otherwise name the step in words.
    A binary-only skill includes only its modes.
    A step a subagent runs goes in a brief under `subagents/`, which includes its own conventions and steps, and the spawning step names the brief by `${CLAUDE_PLUGIN_ROOT}/subagents/<name>.md`.
 

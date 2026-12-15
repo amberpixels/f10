@@ -35,6 +35,8 @@ argument-hint: "<PR | task-id | this branch | concept | symbol> [--paced]"
 - Next: `/f10:judge` for a doubt about the shape, `/f10:review` for a bug worth confirming, `/f10:demo` for a thing worth seeing run.
 
 
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
+
 === conventions/core.md ===
 
 # Convention · core - what every run keeps

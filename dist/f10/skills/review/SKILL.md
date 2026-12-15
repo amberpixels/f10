@@ -55,6 +55,8 @@ Running `/f10:review ci` authorizes the `f10 review ack` and `f10 review trigger
 - Next: `/f10:resolve`.
 
 
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
+
 === conventions/core.md ===
 
 # Convention · core - what every run keeps
@@ -130,7 +132,7 @@ Every question the steps call for goes into one ask, which the procedure prints 
 
 These open questions never become an ask:
 
-- **A gap** stays on its default, and the report lists it (`steps/plan.md` → Gaps).
+- **A gap** stays on its default, and the report lists it (the plan's **Gaps** section).
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
 - **A base with no code, or not on origin before `pr`**, is a wait.
   The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
@@ -173,7 +175,7 @@ A driven run whose prompt does not say this adds no such line.
 
 Input: the diff against its base, the task text when a task id is known, and the prior round's findings file when one exists.
 Output: the **findings file**, and nothing else.
-`steps/resolve.md` settles it.
+The resolve step settles it.
 Context: `project.md → Review`.
 It adds categories, lists what never to flag, and names who answers an `ask`.
 Its commands are in the procedure (`f10 workbook step:review`), which the skill prints or names.
@@ -370,7 +372,7 @@ A **decline** from `f10 review round` is a normal end: print its `decline:` line
 It declines when the branch adds nothing to its base, when round one still holds findings without a verdict, or when round two already exists.
 Never delete or rewrite a round.
 
-**Inside a ship pipeline**, a `review` entry runs this step and then `steps/resolve.md`.
+**Inside a ship pipeline**, a `review` entry runs this step and then the resolve step.
 One resolve settles each round.
 Round two runs the review and its resolve again only when round two applies (above), and that resolve recorded a `fix` of its own before any questionnaire.
 Otherwise the first round ends the entry, and a fix chosen in the final questionnaire never opens round two.

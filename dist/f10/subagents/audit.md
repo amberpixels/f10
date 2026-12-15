@@ -11,8 +11,10 @@ The history reviewer also gets the regression lineages.
 2. Follow point 5 of the **audit** step, the brief, for your area.
 3. Return your findings and your drops as text, and write no file.
 
-The core convention and the audit step follow, each under a `=== <path> ===` line.
+The core convention and the audit step follow.
 
+
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === conventions/core.md ===
 

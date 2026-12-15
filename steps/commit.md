@@ -4,7 +4,7 @@ Input: verified changes (the `implement` step is done).
 Its commands are in the procedure (`f10 workbook step:commit`), which the skill prints or names.
 
 This step leaves the change as one or a few clean commits on the current branch, and pushes nothing.
-It is the local alternative to `steps/push.md` and `steps/pr.md`, so a push or a PR needs a request of its own.
+It is the local alternative to the push and PR steps, so a push or a PR needs a request of its own.
 `f10 start --local` selects it.
 
 Commit only once the implement step's verify has passed.

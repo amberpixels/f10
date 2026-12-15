@@ -1,4 +1,6 @@
 
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
+
 === steps/demo.md ===
 
 # Step · demo - what a shipment does, and evidence of it

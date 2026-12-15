@@ -1,4 +1,6 @@
 
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
+
 === steps/judge.md ===
 
 # Step · judge - a verdict on an idea, task, plan or PR
@@ -216,7 +218,7 @@ A `judge` entry is one of two judges, depending on its position in the flow:
   It runs inline, because it builds a yellow verdict's changes itself.
   Its route depends on whether a `pr` entry ran earlier in the same run, never on whether the branch happens to have a PR.
 
-When the tree is clean, the change judge judges the branch after the catchup guard (`steps/catchup.md` → **As a guard**), so its verdict is on code that merges with the base.
+When the tree is clean, the change judge judges the branch after the catchup guard has brought the base in, so its verdict is on code that merges with the base.
 The tree is always clean right after a `pr` entry.
 With uncommitted work in the tree, the guard is skipped, and the verdict is on the old base.
 
@@ -227,7 +229,7 @@ With uncommitted work in the tree, the guard is skipped, and the verdict is on t
 - **stop** - end **blocked** (`decision: block`), with a note of the reason and the smallest thing that would change the verdict.
   Then print the verdict as the report, naming any durable work, such as commits or an open PR.
 - **rethink** or **proceed with changes** - discuss it (**Discussion**, above).
-  Then turn each change or objection into a gap, all in one `AskUserQuestion` (`steps/plan.md` → Gaps), with the judge's answer first and **block the run** as a real option.
+  Then turn each change or objection into a gap, all in one `AskUserQuestion`, with the judge's answer first and **block the run** as a real option.
   On **continue**, the ship skill folds the answers into the plan file (stages, Consequences and Gaps).
   Then the two judges differ:
   - The plan judge runs the next step, and `implement` builds the revised plan (`decision: folded`).
@@ -235,7 +237,7 @@ With uncommitted work in the tree, the guard is skipped, and the verdict is on t
     An agreed rethink's refactor is built the same way (`decision: refactor as agreed`).
   On **block**, end as **stop** does, with this verdict in the note (`decision: block`).
 
-**Driven** before `pr` (`modes/driven.md`):
+**Driven** before `pr` (a run with `--driven`):
 
 - **proceed** continues.
 - **proceed with changes** continues without asking.

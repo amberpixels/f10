@@ -1,4 +1,6 @@
 
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
+
 === steps/pr.md ===
 
 # Step · pr - verified code to an open PR/MR, opened or refreshed
@@ -26,7 +28,7 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
    Only an open PR counts, so a merged or closed one means opening a new one (point 6).
    When the host does not answer, the step fails rather than risk opening a second PR.
    This step never integrates the base branch.
-   In a ship flow, the catchup guard (`steps/catchup.md` → **As a guard**) has already integrated it before this step, unless the project sets `catchup: off`.
+   In a ship flow, the catchup guard has already integrated it before this step, unless the project sets `catchup: off`.
 4. **The base the PR targets** is the branch `f10 start --after` recorded, else the default branch.
    A recorded base stacks the PR on the base task's branch, and the base task's `f10 finish` later retargets the PR to the default branch.
    A base not on origin yet stops the step, naming the branch, with `next: push the base task's branch`.

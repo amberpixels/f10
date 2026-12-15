@@ -13,8 +13,10 @@ A rule that no hunk touches is unchanged, so it is `kept`.
 A rule a hunk removes is `kept` only if a hunk adds it back in every rendered file that lost it.
 A rendered file has no markers, so read a rule's condition from its inventory line.
 
-The voice convention follows, under a `=== <path> ===` line.
+The voice convention follows.
 
+
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === conventions/voice.md ===
 
@@ -66,4 +68,4 @@ Forms 5-9 bind them too, but forms 1-4 do not, because those are habits of chat.
 Clarity comes before length, so a rewrite may come out longer.
 Never shorten prose by packing more into each sentence or by dropping a reason.
 
-Where voice meets a correctness rule (a fact the user needs, a confirmation owed in `steps/pr.md` or `steps/deploy.md`, a failure named in full per `failure.md`), correctness wins.
+Where voice meets a correctness rule (a fact the user needs, a confirmation the PR or deploy step owes, a failure named in full), correctness wins.
