@@ -417,7 +417,7 @@ func makeTransient(ctx context.Context, env Env, a *Args) (string, string) {
 		"create",
 		"--transient",
 		"--text",
-		strings.Join(a.Words, " "),
+		a.text(),
 	)
 	id := strings.TrimSpace(out)
 
@@ -439,6 +439,39 @@ func makeTransient(ctx context.Context, env Env, a *Args) (string, string) {
 		"It names the plan, the verdicts and the lore of this run. Its id never goes into a branch name, " +
 		"a commit subject or PR text.\n" +
 		"If the text describes no task, close it with `" + edition.CLI() + " task update " + id + " --status closed` and stop.\n", ""
+}
+
+// text is the description as typed, its line breaks kept: the argument
+// before any chained skill, without the flow word and the run's flags.
+func (a Args) text() string {
+	head, _, _ := strings.Cut(a.Raw, "&&")
+
+	var lines []string
+
+	first := true
+
+	for line := range strings.SplitSeq(head, "\n") {
+		fields := strings.Fields(line)
+
+		var kept []string
+
+		for i := 0; i < len(fields); i++ {
+			switch w := fields[i]; {
+			case w == "--driven", w == anyEdition, w == "--paced", w == "--help", w == "--dry-run":
+			case w == "--pace" && i+1 < len(fields):
+				i++
+			case first && a.Flow != "" && w == a.Flow+":":
+			default:
+				kept = append(kept, w)
+			}
+
+			first = false
+		}
+
+		lines = append(lines, strings.Join(kept, " "))
+	}
+
+	return strings.TrimSpace(strings.Join(lines, "\n"))
 }
 
 // named is the argument naming id where its description stood, so a

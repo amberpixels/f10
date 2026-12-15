@@ -291,6 +291,13 @@ func (r Lookup) parse(token, origin string) (Ref, error) {
 // transient is a transient task's reference, or the tracker task it was
 // promoted to.
 func (r Lookup) transient(typed, number, origin string) (Ref, error) {
+	// the store matches the counter alone, so another project's prefix
+	// would read this project's task under a wrong id
+	if typed != "" && r.Prefix != "" && !strings.EqualFold(typed, r.Prefix) {
+		return Ref{}, fmt.Errorf("%s-%s is another project's transient task: this project's look like %s",
+			typed, number, TransientID(r.Prefix, "T12"))
+	}
+
 	id := TransientID(cmp.Or(strings.ToUpper(typed), r.Prefix), number)
 
 	if r.Promoted != nil {

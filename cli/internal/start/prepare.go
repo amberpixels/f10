@@ -358,14 +358,16 @@ func RefusePickupFlags(flow, after, base string) error {
 	return nil
 }
 
-// transientToken finds each transient id inside one word of a start line,
-// which may join ids with the bundle, order and profile marks.
-var transientToken = regexp.MustCompile(`(?:` + taskid.Typed + `-)?` + taskid.Transient + `\b`)
+// idPiece splits one task word of a start line into its ids and the
+// bundle, order and profile marks between them, which stay as typed.
+var idPiece = regexp.MustCompile(`[^+,@:]+|[+,@:]`)
 
 // PromoteArgs promotes the transient tasks a batch's line names and writes
 // the tracker ids into the line, so the batch's record, branches and agents
-// never hold an id the PR must not. A batch that only plans, or runs a flow
-// that needs no tracker task, keeps its line.
+// never hold an id the PR must not. Only the task words and --after's value
+// are read, so a branch name or a profile is never taken for a task. A
+// batch that only plans, or runs a flow that needs no tracker task, keeps
+// its line.
 func PromoteArgs(ctx context.Context, t *target.Target, argv []string) ([]string, []string, error) {
 	a, err := drivectl.ParseDriveArgs(argv)
 	if err != nil || a.PlanOnly || a.Plan != nil || t.Effective.UntrackedFlow(a.Flow) {
@@ -383,43 +385,90 @@ func PromoteArgs(ctx context.Context, t *target.Target, argv []string) ([]string
 	)
 
 	done := map[string]string{}
+
+	promote := func(id string) string {
+		if _, _, ok := taskid.ParseTransient(id); !ok || fail != nil {
+			return id
+		}
+
+		if to, ok := done[strings.ToUpper(id)]; ok {
+			return to
+		}
+
+		r, err := t.Reference(ctx, id)
+		if err != nil {
+			fail = err
+
+			return id
+		}
+
+		if !r.Transient() || taskwrite.BranchHasWork(ctx, t, idx.Linked(r.ID)) {
+			return id
+		}
+
+		to, _, err := taskwrite.Promote(ctx, io.Discard, t, taskwrite.Promotion{ID: r.ID})
+		if err != nil {
+			fail = fmt.Errorf("promoting %s before its branch is made: %w", r.ID, err)
+
+			return id
+		}
+
+		done[strings.ToUpper(id)] = to.ID
+		notes = append(notes, fmt.Sprintf("%s is now %s on the tracker, created from its text as written", r.ID, to.ID))
+
+		return to.ID
+	}
+
 	out := slices.Clone(argv)
 
-	for i, word := range out {
+	for i := 0; i < len(out); i++ {
+		word := out[i]
+		name, value, inline := strings.Cut(word, "=")
+
+		if f, ok := drivectl.DriveFlagNamed(name); ok && f.Value != "" {
+			switch {
+			case name == "--after" && inline:
+				out[i] = name + "=" + promote(value)
+			case name == "--after" && i+1 < len(out):
+				out[i+1] = promote(out[i+1])
+			}
+
+			if !inline {
+				i++ // the value is the flag's, never a task
+			}
+
+			continue
+		}
+
 		if strings.HasPrefix(word, "-") || strings.Contains(word, "://") {
 			continue
 		}
 
-		out[i] = transientToken.ReplaceAllStringFunc(word, func(id string) string {
-			if _, _, ok := taskid.ParseTransient(id); !ok || fail != nil {
-				return id
-			}
-
-			if to, ok := done[strings.ToUpper(id)]; ok {
-				return to
-			}
-
-			r, err := t.Reference(ctx, id)
-			if err != nil || !r.Transient() || taskwrite.BranchHasWork(ctx, t, idx.Linked(r.ID)) {
-				return id
-			}
-
-			to, _, err := taskwrite.Promote(ctx, io.Discard, t, taskwrite.Promotion{ID: r.ID})
-			if err != nil {
-				fail = fmt.Errorf("promoting %s before its branch is made: %w", r.ID, err)
-
-				return id
-			}
-
-			done[strings.ToUpper(id)] = to.ID
-			notes = append(
-				notes,
-				fmt.Sprintf("%s is now %s on the tracker, created from its text as written", r.ID, to.ID),
-			)
-
-			return to.ID
-		})
+		out[i] = taskWord(word, promote)
 	}
 
 	return out, notes, fail
+}
+
+// taskWord applies promote to each id of a task word, a :profile left as
+// it is.
+func taskWord(word string, promote func(string) string) string {
+	var b strings.Builder
+
+	profile := false
+
+	for _, piece := range idPiece.FindAllString(word, -1) {
+		switch {
+		case piece == ":":
+			profile = true
+		case strings.ContainsAny(piece, "+,@"):
+			profile = false
+		case !profile:
+			piece = promote(piece)
+		}
+
+		b.WriteString(piece)
+	}
+
+	return b.String()
 }

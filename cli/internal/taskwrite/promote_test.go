@@ -206,3 +206,49 @@ func tref(id string) ref.Ref {
 
 	return ref.Ref{ID: id, Number: n}
 }
+
+// With lore: committed the lore lives in the checkout, and it moves too.
+func TestPromoteMovesCommittedLore(t *testing.T) {
+	tg, _ := promoteTarget(t)
+	tg.Effective.Lore = "committed"
+
+	write(t, filepath.Join(tg.LoreRoot(), "FT-T1", "01.md"), "---\nchange: FT-T1\nkind: intent\n---\nwhy\n")
+
+	if _, _, err := taskwrite.Promote(t.Context(), io.Discard, tg, taskwrite.Promotion{ID: "FT-T1"}); err != nil {
+		t.Fatal(err)
+	}
+
+	data, err := os.ReadFile(filepath.Join(tg.LoreRoot(), "FT-1", "01.md"))
+	if err != nil || !strings.Contains(string(data), "change: FT-1\n") {
+		t.Errorf("committed lore not moved: %q, %v", data, err)
+	}
+}
+
+// Another project's prefix never reads this project's transient.
+func TestPromoteRefusesAForeignPrefix(t *testing.T) {
+	tg, _ := promoteTarget(t)
+
+	if _, _, err := taskwrite.Promote(t.Context(), io.Discard, tg, taskwrite.Promotion{ID: "GH-T1"}); err == nil ||
+		!strings.Contains(err.Error(), "another project") {
+		t.Errorf("GH-T1 in an FT project: %v", err)
+	}
+
+	if _, err := tg.Reference(t.Context(), "GH-T1"); err == nil {
+		t.Error("GH-T1 resolved in an FT project")
+	}
+}
+
+// A plan heading shorter than the id is kept whole, never sliced.
+func TestPromoteShortPlanHeading(t *testing.T) {
+	tg, _ := promoteTarget(t)
+	write(t, tg.Layout.StorageRoot.Plan("FT-T1"), "# UI: x\n")
+
+	r, _, err := taskwrite.Promote(t.Context(), io.Discard, tg, taskwrite.Promotion{ID: "FT-T1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if title, _ := tasksource.TasksFor(tg).Title(t.Context(), r); title != "UI: x" {
+		t.Errorf("title = %q, want the heading whole", title)
+	}
+}

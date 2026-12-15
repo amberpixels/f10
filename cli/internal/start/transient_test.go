@@ -41,6 +41,8 @@ func TestPromoteArgs(t *testing.T) {
 		{"a tracked flow promotes", []string{"FT-T1"}, []string{"FT-1"}},
 		{"a plan-only start never promotes", []string{"FT-T1", "--plan"}, []string{"FT-T1", "--plan"}},
 		{"an untracked flow never promotes", []string{"FT-T1", "--flow", "chore"}, []string{"FT-T1", "--flow", "chore"}},
+		{"a bundle and a profile", []string{"FT-T1:opus"}, []string{"FT-1:opus"}},
+		{"--after names a task", []string{"FT-9", "--after", "FT-T1"}, []string{"FT-9", "--after", "FT-1"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			tg := transientTarget(t)
@@ -55,9 +57,25 @@ func TestPromoteArgs(t *testing.T) {
 			}
 
 			promoted := transient.Promoted(tg.Layout.StorageRoot, "FT-T1") != ""
-			if promoted != (c.want[0] == "FT-1") {
+			if promoted != !slices.Equal(c.argv, c.want) {
 				t.Errorf("promoted = %v", promoted)
 			}
 		})
+	}
+}
+
+// A flag's value is never read as a task, so a branch or a profile that
+// holds t<digits> neither fails the start nor publishes an unrelated idea.
+func TestPromoteArgsSkipsFlagValues(t *testing.T) {
+	tg := transientTarget(t)
+	argv := []string{"FT-12", "--base", "fix/t1-cache", "--agent", "claude:t1:high"}
+
+	got, notes, err := PromoteArgs(t.Context(), tg, argv)
+	if err != nil || len(notes) > 0 || !slices.Equal(got, argv) {
+		t.Errorf("argv = %v, notes %v, err %v; want it unchanged", got, notes, err)
+	}
+
+	if transient.Promoted(tg.Layout.StorageRoot, "FT-T1") != "" {
+		t.Error("an idea named only inside a flag's value was promoted")
 	}
 }

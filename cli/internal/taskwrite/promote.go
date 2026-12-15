@@ -48,6 +48,11 @@ func Promote(ctx context.Context, warn io.Writer, t *target.Target, p Promotion)
 			ref.TransientID(t.Effective.IDPrefix, "T12"))
 	}
 
+	if own := t.Effective.IDPrefix; typed != "" && own != "" && !strings.EqualFold(typed, own) {
+		return ref.Ref{}, "", fmt.Errorf("%s is another project's transient task: this project's look like %s",
+			strings.TrimSpace(p.ID), ref.TransientID(own, "T12"))
+	}
+
 	old := ref.Ref{
 		ID:     ref.TransientID(cmp.Or(strings.ToUpper(typed), t.Effective.IDPrefix), number),
 		Number: number, Origin: ref.OriginExplicit,
@@ -86,7 +91,7 @@ func Promote(ctx context.Context, warn io.Writer, t *target.Target, p Promotion)
 			return fmt.Errorf("%s names %s as its tracker task: %w", old.ID, to, err)
 		}
 
-		if err := renameFiles(root, old.ID, promoted.ID); err != nil {
+		if err := renameFiles(root, t.LoreRoot(), old.ID, promoted.ID); err != nil {
 			return err
 		}
 
@@ -166,7 +171,7 @@ func planTitle(root storage.Root, id string) string {
 	}
 
 	// a plan's heading opens with its task's id
-	if _, rest, found := strings.Cut(title, ": "); found && strings.EqualFold(title[:len(id)], id) {
+	if head, rest, found := strings.Cut(title, ": "); found && strings.EqualFold(head, id) {
 		title = rest
 	}
 
@@ -237,16 +242,17 @@ func branchWork(ctx context.Context, t *target.Target, branch string) string {
 	return ""
 }
 
-// renameFiles moves what the transient has under the storage root to the
-// tracker id. Each move is skipped when its target exists, so a rerun
-// completes a promotion a failure cut short.
-func renameFiles(root storage.Root, old, to string) error {
+// renameFiles moves what the transient has under the storage root, and its
+// lore wherever the project keeps it (lore: committed puts it in the
+// checkout), to the tracker id. Each move is skipped when its target
+// exists, so a rerun completes a promotion a failure cut short.
+func renameFiles(root storage.Root, lore, old, to string) error {
 	moves := [][2]string{
 		{root.Plan(old), root.Plan(to)},
 		{root.Verdicts(old), root.Verdicts(to)},
 		{root.Reviews(old), root.Reviews(to)},
 		{root.DebugBrief(old), root.DebugBrief(to)},
-		{filepath.Join(root.Lore(), old), filepath.Join(root.Lore(), to)},
+		{filepath.Join(lore, old), filepath.Join(lore, to)},
 	}
 
 	for _, m := range moves {
@@ -259,7 +265,7 @@ func renameFiles(root storage.Root, old, to string) error {
 		}
 	}
 
-	return rewriteLoreChange(filepath.Join(root.Lore(), to), old, to)
+	return rewriteLoreChange(filepath.Join(lore, to), old, to)
 }
 
 // rewriteLoreChange rewrites the `change:` line of each entry in dir, since

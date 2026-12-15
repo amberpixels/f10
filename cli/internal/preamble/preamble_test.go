@@ -1031,3 +1031,12 @@ func TestTransientShipNeedsCapture(t *testing.T) {
 		t.Errorf("an untracked flow held the transient back:\n%s", out)
 	}
 }
+
+// The idea is kept as typed: its lines survive, and the flow word and the
+// run's flags do not.
+func TestTransientKeepsTheLines(t *testing.T) {
+	a := ParseArgs("chore: Cache the config\n\n- read once\n- reuse --driven && /f10:review")
+	if got := a.text(); got != "Cache the config\n\n- read once\n- reuse" {
+		t.Errorf("text = %q", got)
+	}
+}
