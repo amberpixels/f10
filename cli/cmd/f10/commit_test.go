@@ -227,8 +227,8 @@ func committedRows(t *testing.T, db string) []ledger.Event {
 	return rows
 }
 
-// The commit records itself, however its output was cut, and only inside an
-// f10 run, as the hook's commits do: a terminal with no session records none.
+// The commit records itself however its output was cut. Like the hook's
+// commits, it counts only inside an f10 run, so a terminal records none.
 func TestCommitRecordsItselfInsideARun(t *testing.T) {
 	repo := testkit.TracedRepo(t, "DM-7/thing", "on")
 	db := filepath.Join(t.TempDir(), "f10.db")

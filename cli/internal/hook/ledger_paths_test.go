@@ -56,7 +56,7 @@ func kinds(t *testing.T, db, kind string) []ledger.Event {
 const verdictGreen = "task: FT-12\nsubject: pr 3\nverdict: proceed\nreason: holds\nrun: ship after pr\n"
 
 // Agents write verdicts, findings and plans with shell commands as often as
-// with Write: a file the command names, written during the run, counts once.
+// with Write. A file the command names counts once if the run wrote it.
 func TestArtifactsWrittenByBash(t *testing.T) {
 	work := t.TempDir()
 	storage := filepath.Join(work, ".f10")
@@ -104,7 +104,7 @@ func TestArtifactsWrittenByBash(t *testing.T) {
 	}
 }
 
-// A plan written, then edited, then edited by a script is one save; a plan
+// A plan written, then edited, then edited by a script is one save. A plan
 // archived and written again is a second.
 func TestPlanSavedOncePerPlan(t *testing.T) {
 	work := t.TempDir()
@@ -214,7 +214,7 @@ func TestQuietCommitsAndPushes(t *testing.T) {
 	// a commit that failed leaves HEAD where it was: no new row
 	dispatchRecorded(t, env, bashCall(t, dir, "git commit -q -m nothing", ""))
 
-	// a pull moves the tracking ref too; the push after it moved nothing
+	// a pull moves the tracking ref too, and the push after it moved nothing
 	other := filepath.Join(t.TempDir(), "other")
 	git(t, filepath.Dir(other), "clone", "-q", git(t, dir, "remote", "get-url", "origin"), other)
 	writeFile(t, filepath.Join(other, "e"), "e\n")
@@ -247,7 +247,7 @@ func TestQuietCommitsAndPushes(t *testing.T) {
 	}
 }
 
-// A first push prints `[new branch]` with no sha; the sha comes from the
+// A first push prints `[new branch]` with no sha. The sha comes from the
 // remote-tracking ref, so a later quiet push of the same commit adds nothing.
 func TestNewBranchPushCarriesItsSha(t *testing.T) {
 	dir := repo(t)

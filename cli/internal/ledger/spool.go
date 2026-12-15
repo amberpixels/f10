@@ -246,11 +246,10 @@ func (l *Ledger) replayFile(ctx context.Context, claimed string, runs map[string
 	}
 }
 
-// counted reports a commit or push already recorded: the same commit can
-// reach the spool from f10 commit, the hook's output reader and its repo
-// fallback, and a quiet push can be read twice. A sha names its commit in
-// any checkout, and a row's checkout is the hook's cwd, not always the repo
-// a `cd` moved to, so the lookup is by kind over the last day.
+// counted reports a commit or push already recorded. One commit can reach the
+// spool from f10 commit, the hook's output and its repo fallback, and a quiet
+// push can be read twice. A row's checkout is the hook's cwd, not the repo a
+// `cd` moved to, so the lookup is by sha over the last day.
 func (l *Ledger) counted(ctx context.Context, e Event) bool {
 	if e.Kind != Committed && e.Kind != Pushed {
 		return false

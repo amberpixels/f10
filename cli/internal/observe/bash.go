@@ -43,9 +43,9 @@ func FromBash(command, stdout, stderr string) []Observation {
 	return FromBashIn(command, "", stdout, stderr, nil)
 }
 
-// FromBashIn is FromBash that, given git and the call's cwd, also reads a
-// commit or push whose output the command cut or silenced from the repo it
-// acted on: the cwd, a `cd` before it, or `git -C`.
+// FromBashIn is FromBash that also reads a commit or push whose output the
+// command cut or silenced. It reads the repo the command acted on, which is
+// the cwd, a `cd` before it, or `git -C`.
 func FromBashIn(command, cwd, stdout, stderr string, git Git) []Observation {
 	out := stdout + "\n" + stderr
 
@@ -79,8 +79,8 @@ func FromBashIn(command, cwd, stdout, stderr string, git Git) []Observation {
 	return obs
 }
 
-// cdTarget is the directory a `cd` moves to; empty when the shell would
-// have to expand it, so no fallback guesses the repo.
+// cdTarget is the directory a `cd` moves to. It is empty when the shell
+// would have to expand it, so no fallback guesses the repo.
 func cdTarget(dir string, args []string) string {
 	args = positional(args)
 	if len(args) == 0 || strings.ContainsAny(args[0], "$`~*") || args[0] == "-" {
@@ -181,7 +181,7 @@ func hostCreate(host string, args []string, issues, prs *[]string) []Observation
 // a call that cut its output is read from the repo right after it ran.
 const recentRef = 10 * time.Minute
 
-// gitReader reads the repo a git command acted on; a nil run reads nothing.
+// gitReader reads the repo a git command acted on. A nil run reads nothing.
 type gitReader struct {
 	run Git
 	now time.Time
@@ -258,8 +258,8 @@ func (g gitReader) push(dir string, args []string, out string) []Observation {
 		return nil
 	}
 
-	// a quiet push: a push moved the tracking ref to the local branch just
-	// now; a fetch or pull moves it too, so its reflog entry must be the push's
+	// a quiet push moved the tracking ref to the local branch just now. A
+	// fetch or pull moves it too, so its reflog entry must be the push's
 	tracking := "refs/remotes/" + remote + "/" + dst
 
 	sha := g.git(dir, "rev-parse", "--verify", "-q", src+"^{commit}")
@@ -277,7 +277,7 @@ func (g gitReader) push(dir string, args []string, out string) []Observation {
 }
 
 // pushTarget is the remote, local branch and remote branch a push names,
-// falling back to the current branch's upstream; empty when unread.
+// else the current branch's upstream. All are empty when neither reads.
 func (g gitReader) pushTarget(dir string, args []string) (string, string, string) {
 	if g.run == nil || dir == "" {
 		return "", "", ""
@@ -324,7 +324,7 @@ func (g gitReader) pushTarget(dir string, args []string) (string, string, string
 }
 
 // head is HEAD's commit when HEAD's last reflog entry is a commit made just
-// now; a commit that failed leaves an older entry, or one already counted.
+// now. A commit that failed leaves an older entry, or one already counted.
 func (g gitReader) head(dir string) []Observation {
 	entry := g.git(dir, "log", "-g", "-1", "--date=unix", "--format=%gs", "HEAD")
 	if !strings.HasPrefix(entry, "commit") || !g.recent(dir, "HEAD") {

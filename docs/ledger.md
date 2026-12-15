@@ -29,10 +29,14 @@ The two can disagree, and both stand.
 ## Commits, pushes and artifact files
 
 The hook records these from the agent's tool calls, so it does not depend on how a call was written.
-- `committed`: `f10 commit` records its own commit. A plain `git commit` is read from git's commit line or, when the output was cut or quiet, from HEAD's reflog.
-- `pushed`: read from git's ref lines or, after a quiet push, from the remote-tracking ref. It carries the commit's `sha`.
+- `committed`: `f10 commit` records its own commit.
+  A plain `git commit` is read from git's commit line, or from HEAD's reflog when the output was cut or quiet.
+- `pushed`: read from git's ref lines, or from the remote-tracking ref after a quiet push.
+  It carries the commit's `sha`.
 - Both count only inside an f10 run, and a commit or push already recorded adds no second row.
-- `plan_saved`, `spike_saved`, `review_round_opened`, `finding_verdict` and `judge_verdict` come from a Write or Edit of the file, or from a shell command that names its path. A named file counts only when it changed after the session's run started, because the command may only have read it.
+- The file kinds are `plan_saved`, `spike_saved`, `review_round_opened`, `finding_verdict` and `judge_verdict`.
+  Each comes from a Write or Edit of the file, or from a shell command that names its path.
+  A named file counts only when it changed after the session's run started, because the command may only have read it.
 - A plan is saved once until a replan archives it, however often it is edited.
 
 ## Readers

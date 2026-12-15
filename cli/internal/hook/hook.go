@@ -78,7 +78,7 @@ type Env struct {
 	StatusText func(ctx context.Context, session, token string) (string, bool)
 
 	// Git runs git for the readers that fall back to the repo when a
-	// command cut its output; nil runs the git on PATH.
+	// command cut its output. Nil runs the git on PATH.
 	Git observe.Git
 
 	// Profile is the agent profile f10 started the cwd's branch with; the
@@ -492,7 +492,7 @@ func observed(ctx context.Context, env *Env, p Payload) []observe.Observation {
 		obs := observe.FromBashIn(in.Command, p.Cwd, out.Stdout, out.Stderr, env.git())
 
 		// a plan archived is a move under plans/, and an artifact a command
-		// wrote is named in it; spare the storage-root lookup for the rest
+		// wrote is named in it, so other commands skip the storage-root lookup
 		moves := strings.Contains(in.Command, "mv") && strings.Contains(in.Command, "plans")
 		named := slices.ContainsFunc(
 			observe.ArtifactDirs,

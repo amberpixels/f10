@@ -88,7 +88,7 @@ type Pushed struct {
 
 	Remote string   `json:"remote,omitempty"` // the `To <remote>` line
 	Refs   []string `json:"refs"`             // each `src -> dst` as printed
-	SHA    string   `json:"sha,omitempty"`    // what the first ref now names; empty when unread
+	SHA    string   `json:"sha,omitempty"`    // what the first ref now names, if read
 }
 
 // StepStarted is `f10 project load` loading steps: ship loads each

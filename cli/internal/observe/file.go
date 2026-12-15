@@ -44,8 +44,8 @@ func FromWrite(path, storageRoot string) Observation {
 	return nil
 }
 
-// artifactPath matches a plan, spike, findings or verdict path anywhere in a
-// command's text, heredoc bodies and scripts included, absolute or relative.
+// artifactPath matches a plan, spike, findings or verdict path, absolute or
+// relative, anywhere in a command's text, including heredoc bodies.
 var artifactPath = regexp.MustCompile(
 	`[\w./+-]*(?:(?:plans|spikes)/[\w.+-]+|(?:reviews|verdicts)/[\w.+-]+/[\w.+-]+)\.md`,
 )
