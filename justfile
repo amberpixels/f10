@@ -88,8 +88,13 @@ embed-check:
 skills-check:
     go -C cli run ./cmd/f10 lab skills --print
 
-# bump the plugin's version and rebuild dist/f10 for a release; commit, tags and push stay by hand
-release version:
+# the whole release: build, commit, tag, push the tags, wait for the binaries, push main; asks once, a rerun resumes
+[positional-arguments]
+release version summary="":
+    scripts/release.sh "$1" "$2"
+
+# bump the plugin's version, rebuild dist/f10 and lint: the first step of `release`
+release-build version:
     #!/usr/bin/env bash
     set -euo pipefail
     if ! [[ "{{version}}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then

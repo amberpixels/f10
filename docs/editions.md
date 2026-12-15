@@ -477,8 +477,16 @@ The root's skills carry include fences instead of their steps, so only a build r
 `just build` renders it, and the build reads the version from `.claude-plugin/plugin.json`, which the command reference it includes names.
 `just lint` builds into a temporary directory and fails when `dist/f10` differs, so a change to the source, to `bin/`, to the version or to the CLI's `help --agent` text ships only with its rebuilt `dist/f10`.
 `.gitattributes` marks `dist/f10` as generated, so a conflict there is settled by running `just build`, never by hand.
-A release runs `just release X.Y.Z` before its commit and tags, and the release workflow refuses a tag whose `dist/f10` carries another version.
-An installed plugin can only download its binary, so push the tags first, wait for the release workflow to attach the binaries, and only then push main, which is what a marketplace update installs.
+The release workflow refuses a tag whose `dist/f10` carries another version.
+An installed plugin can only download its binary, so the tags go first, the release workflow attaches the binaries, and only then does main move, which is what a marketplace update installs.
+`just release X.Y.Z "<summary>"` runs that order on a clean `main` that is in sync with origin:
+- `just release-build X.Y.Z` bumps the version, rebuilds `dist/f10` and lints.
+- Eval reports written before the bump, under the previous version, move to `evals/reports/X.Y.Z`.
+- It commits `f10 vX.Y.Z: <summary>` and tags it `f10--vX.Y.Z` and `cli/vX.Y.Z`.
+- It asks once, pushes the tags, waits for the workflow, and pushes main only when the workflow passed.
+- It prints the commands that move the local install's pin and leaves them to you, because the pin decides what every session on the machine runs.
+
+A rerun after a failure resumes: a release commit or tag for the same version is reused, and a tag for it on another commit, here or on origin, stops the run.
 
 A built default edition holds the plugin's own parts, and nothing else of the repo.
 The `docs/` files the prose links to are left out, and so is `cli/`, so its `bin/f10` shim can download a release binary but cannot build one from source.

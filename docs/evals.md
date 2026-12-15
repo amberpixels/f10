@@ -113,6 +113,7 @@ The report carries it too, as a `repeat` field.
 A `planted` check also writes its counts as numbers, `planted: {found, total, outside}`, beside the detail sentence.
 
 Commit the reports with a release. Sets made to compare a change stay uncommitted.
+`just release` moves the reports a run wrote before the version bump to the new version's directory and commits them, so clear a comparison set from `evals/reports/<version>/` first, or write it elsewhere with `-out`.
 The run folders stay out of git (`.gitignore`), because a transcript runs to hundreds of KB and is full of absolute local paths.
 
 ### Run folder

@@ -221,7 +221,7 @@ just fmt    # rewrite shell + Go to canonical form
 just fix    # apply everything auto-fixable; run on a clean tree, read the diff
 just test   # go test ./...
 just build  # go build ./..., then render the default edition into dist/f10
-just release X.Y.Z  # bump the plugin's version and rebuild dist/f10 (docs/editions.md)
+just release X.Y.Z "<summary>"  # build, commit, tag, push the tags, wait for binaries, push main (docs/editions.md)
 ```
 
 Each root recipe covers the shell scripts in place, and Go through the `cli` module.
