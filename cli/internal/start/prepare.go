@@ -5,6 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/drivectl"
@@ -16,6 +19,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/taskid"
+	"github.com/amberpixels/f10/cli/internal/taskwrite"
 	"github.com/amberpixels/f10/cli/internal/worktree"
 )
 
@@ -76,6 +81,12 @@ func Prepare(ctx context.Context, t *target.Target, req Request) (StartInput, er
 		return StartInput{}, err
 	}
 
+	var promoted []string
+
+	if r, promoted, err = promoteForFlow(ctx, t, r, fl, req.Mode); err != nil {
+		return StartInput{}, err
+	}
+
 	discussion, err := settleDiscussion(ctx, t, r, pick, req)
 	if err != nil {
 		return StartInput{}, err
@@ -112,6 +123,9 @@ func Prepare(ctx context.Context, t *target.Target, req Request) (StartInput, er
 		return StartInput{}, err
 	}
 
+	// after startProfile, which replaces the notes before it
+	in.Notes = append(in.Notes, promoted...)
+
 	if req.Mode == launch.ModeDiscuss && pick == nil {
 		in.Closed = describeClosed(ctx, t, discussedLabels(r, discussion))
 		if discussion != nil {
@@ -129,6 +143,61 @@ func Prepare(ctx context.Context, t *target.Target, req Request) (StartInput, er
 	}
 
 	return in, nil
+}
+
+// promoteForFlow makes each transient task of the run a tracker task before
+// its branch is named, unless the flow needs none. A start that only plans
+// or discusses never promotes, because thinking about an idea must not
+// publish it, and neither does one whose transient already has a branch.
+func promoteForFlow(
+	ctx context.Context,
+	t *target.Target,
+	r ref.Ref,
+	fl runplan.ShipFlow,
+	mode string,
+) (ref.Ref, []string, error) {
+	if fl.Untracked || mode == launch.ModePlan || mode == launch.ModeDiscuss {
+		return r, nil, nil
+	}
+
+	var notes []string
+
+	members := r.Members()
+
+	for i, id := range members {
+		if !taskid.IsTransient(id) {
+			continue
+		}
+
+		idx, err := stack.LoadBranchIndex(ctx, t.Dir)
+		if err != nil {
+			return r, nil, err
+		}
+
+		// work already under the transient id ships as it is
+		if taskwrite.BranchHasWork(ctx, t, idx.Linked(id)) {
+			continue
+		}
+
+		to, _, err := taskwrite.Promote(ctx, io.Discard, t, taskwrite.Promotion{ID: id})
+		if err != nil {
+			return r, nil, fmt.Errorf("promoting %s before its branch is made: %w", id, err)
+		}
+
+		notes = append(notes, fmt.Sprintf("%s is now %s on the tracker, created from its text as written", id, to.ID))
+		members[i] = to.ID
+	}
+
+	if len(notes) == 0 {
+		return r, nil, nil
+	}
+
+	out, err := t.Reference(ctx, strings.Join(members, ref.Separator))
+	if err != nil {
+		return r, nil, err
+	}
+
+	return out.Head(), notes, nil
 }
 
 // RefuseFlags refuses the exclusive pairs before anything is looked up.
@@ -287,4 +356,70 @@ func RefusePickupFlags(flow, after, base string) error {
 	}
 
 	return nil
+}
+
+// transientToken finds each transient id inside one word of a start line,
+// which may join ids with the bundle, order and profile marks.
+var transientToken = regexp.MustCompile(`(?:` + taskid.Typed + `-)?` + taskid.Transient + `\b`)
+
+// PromoteArgs promotes the transient tasks a batch's line names and writes
+// the tracker ids into the line, so the batch's record, branches and agents
+// never hold an id the PR must not. A batch that only plans, or runs a flow
+// that needs no tracker task, keeps its line.
+func PromoteArgs(ctx context.Context, t *target.Target, argv []string) ([]string, []string, error) {
+	a, err := drivectl.ParseDriveArgs(argv)
+	if err != nil || a.PlanOnly || a.Plan != nil || t.Effective.UntrackedFlow(a.Flow) {
+		return argv, nil, nil //nolint:nilerr // the caller parses the line again and reports what it cannot read
+	}
+
+	idx, err := stack.LoadBranchIndex(ctx, t.Dir)
+	if err != nil {
+		return argv, nil, err
+	}
+
+	var (
+		notes []string
+		fail  error
+	)
+
+	done := map[string]string{}
+	out := slices.Clone(argv)
+
+	for i, word := range out {
+		if strings.HasPrefix(word, "-") || strings.Contains(word, "://") {
+			continue
+		}
+
+		out[i] = transientToken.ReplaceAllStringFunc(word, func(id string) string {
+			if _, _, ok := taskid.ParseTransient(id); !ok || fail != nil {
+				return id
+			}
+
+			if to, ok := done[strings.ToUpper(id)]; ok {
+				return to
+			}
+
+			r, err := t.Reference(ctx, id)
+			if err != nil || !r.Transient() || taskwrite.BranchHasWork(ctx, t, idx.Linked(r.ID)) {
+				return id
+			}
+
+			to, _, err := taskwrite.Promote(ctx, io.Discard, t, taskwrite.Promotion{ID: r.ID})
+			if err != nil {
+				fail = fmt.Errorf("promoting %s before its branch is made: %w", r.ID, err)
+
+				return id
+			}
+
+			done[strings.ToUpper(id)] = to.ID
+			notes = append(
+				notes,
+				fmt.Sprintf("%s is now %s on the tracker, created from its text as written", r.ID, to.ID),
+			)
+
+			return to.ID
+		})
+	}
+
+	return out, notes, fail
 }

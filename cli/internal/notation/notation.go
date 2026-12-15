@@ -228,7 +228,7 @@ func IsID(word string) bool {
 
 	for m := range strings.SplitSeq(word, Bundle) {
 		id, _ := SplitSuffix(m)
-		if !idShape.MatchString(id) {
+		if !idShape.MatchString(id) && !taskid.IsTransient(id) {
 			return false
 		}
 	}

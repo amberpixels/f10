@@ -89,8 +89,8 @@ func TestIssuesRefusesADeclaredNonHostTracker(t *testing.T) {
 		},
 	}
 
-	if _, ok := tasksource.TasksFor(github).(tasksource.HostSource); !ok {
-		t.Errorf("a GitHub tracker = %T, want its host", tasksource.TasksFor(github))
+	if _, ok := tasksource.TrackerFor(github).(tasksource.HostSource); !ok {
+		t.Errorf("a GitHub tracker = %T, want its host", tasksource.TrackerFor(github))
 	}
 }
 

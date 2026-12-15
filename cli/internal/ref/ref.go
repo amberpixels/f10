@@ -120,6 +120,10 @@ type Lookup struct {
 	// NoSession stops the cascade at the branch: a commit's trailer names the
 	// branch's task or none, never one this session happens to have recorded
 	NoSession bool
+	// Promoted answers the tracker id a transient task became, "" for one
+	// still transient, so an old id reads the task it was promoted to. Nil
+	// follows no alias.
+	Promoted func(id string) string
 }
 
 // Find walks the cascade. An explicit reference that does not parse is an
@@ -260,6 +264,10 @@ func (r Lookup) parse(token, origin string) (Ref, error) {
 		probe = lastSegment(probe)
 	}
 
+	if typed, number, ok := taskid.ParseTransient(probe); ok {
+		return r.transient(typed, number, origin)
+	}
+
 	// a url's last path segment is held to the same shape, so a pasted
 	// issue link is as good as the id it ends in
 	typed, number, ok := taskid.Parse(strings.TrimPrefix(probe, "#"))
@@ -279,6 +287,32 @@ func (r Lookup) parse(token, origin string) (Ref, error) {
 
 	return Ref{ID: id, Number: number, Origin: origin}, nil
 }
+
+// transient is a transient task's reference, or the tracker task it was
+// promoted to.
+func (r Lookup) transient(typed, number, origin string) (Ref, error) {
+	id := TransientID(cmp.Or(strings.ToUpper(typed), r.Prefix), number)
+
+	if r.Promoted != nil {
+		if to := r.Promoted(id); to != "" && !taskid.IsTransient(to) {
+			return r.parse(to, origin)
+		}
+	}
+
+	return Ref{ID: id, Number: number, Origin: origin}, nil
+}
+
+// TransientID joins a prefix, "" for none, and a transient number.
+func TransientID(prefix, number string) string {
+	if prefix == "" {
+		return number
+	}
+
+	return prefix + "-" + number
+}
+
+// Transient reports a reference to a task no tracker knows.
+func (r Ref) Transient() bool { return taskid.IsTransient(r.ID) }
 
 func (r Lookup) bundled(ctx context.Context, token, origin string, members []string) (Ref, error) {
 	got, err := r.parse(token, origin)

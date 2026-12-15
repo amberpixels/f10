@@ -659,8 +659,9 @@ func refTaskOf(args string) string {
 
 // createsTask is a skill whose argument describes a task still to be
 // created, never a reference: debug's error text can hold an id-shaped token.
-func createsTask(skill string) bool {
-	return skill == "capture" || skill == "debug"
+// Capture given a transient id promotes that task, so the id is its run's.
+func createsTask(skill, ref string) bool {
+	return (skill == "capture" && !taskid.IsTransient(ref)) || skill == "debug"
 }
 
 // Seed begins a run for a skill invocation. A chain over the task already held
@@ -679,7 +680,7 @@ func (r *Run) Seed(ctx context.Context, skill, args, cwd string) bool {
 
 	chain := false
 
-	if ref := refTaskOf(args); !createsTask(skill) && ref != "" && r.Task != "" {
+	if ref := refTaskOf(args); !createsTask(skill, ref) && ref != "" && r.Task != "" {
 		upRef, upTask := strings.ToUpper(ref), strings.ToUpper(r.Task)
 		chain = upRef == upTask || (taskid.IsNumber(ref) && strings.HasSuffix(upTask, "-"+ref))
 	}
@@ -710,7 +711,7 @@ func (r *Run) Seed(ctx context.Context, skill, args, cwd string) bool {
 
 		// a full id ties the run to its board row before fetch reports; a
 		// bare number waits for fetch, which knows the prefix
-		if ref := refTaskOf(args); !createsTask(skill) && taskid.IsWord(ref) {
+		if ref := refTaskOf(args); !createsTask(skill, ref) && taskid.IsWord(ref) {
 			r.Task = strings.ToUpper(ref)
 		}
 	}

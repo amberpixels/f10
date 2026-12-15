@@ -232,6 +232,11 @@ func squashMessage(ctx context.Context, in FinishInput, base, head string) []str
 	if in.Title != nil {
 		if title, err := in.Title(ctx); err == nil && title != "" {
 			subject = in.Task.Label() + ": " + title
+
+			// a transient's id stays out of a subject, which people read
+			if in.Task.Transient() {
+				subject = title
+			}
 		}
 	}
 
@@ -278,7 +283,8 @@ func closingLines(in FinishInput) string {
 	var lines []string
 
 	for _, m := range in.Task.MemberRefs() {
-		if m.ID == in.Task.ID || slices.Contains(in.Close, m.ID) {
+		// a transient task has no issue for a commit to close
+		if (m.ID == in.Task.ID || slices.Contains(in.Close, m.ID)) && !m.Transient() {
 			lines = append(lines, forge.ClosingLine(m.Number))
 		}
 	}

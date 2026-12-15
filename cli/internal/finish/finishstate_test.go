@@ -355,3 +355,42 @@ func TestSettleTracker(t *testing.T) {
 		})
 	}
 }
+
+// A transient task is closed and archived once its work lands, and never
+// reaches the tracker; one whose work did not land stays as it is.
+func TestSettleTrackerTransient(t *testing.T) {
+	var closed []string
+
+	in := FinishInput{
+		Task: ref.Ref{ID: "GH-T3", Number: "T3"}, HostCloses: true,
+		Move: func(context.Context, ref.Ref, taskstatus.Moment) (bool, error) {
+			t.Error("the tracker was asked about a transient task")
+
+			return true, nil
+		},
+		CloseTransient: func(_ context.Context, r ref.Ref) error {
+			closed = append(closed, r.ID)
+
+			return nil
+		},
+	}
+
+	if notes := settleTracker(t.Context(), in, finishDecision{kind: landingUnpushed}); len(notes) > 0 {
+		t.Errorf("notes = %v", notes)
+	}
+
+	if len(closed) != 1 || closed[0] != "GH-T3" {
+		t.Errorf("closed %v, want GH-T3", closed)
+	}
+
+	closed = nil
+	settleTracker(t.Context(), in, finishDecision{kind: landingDiscard})
+
+	if len(closed) != 0 {
+		t.Errorf("a discarded branch closed %v", closed)
+	}
+
+	if got := closingLines(in); got != "" {
+		t.Errorf("closing lines for a transient: %q", got)
+	}
+}

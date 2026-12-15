@@ -837,3 +837,28 @@ func TestEditionKey(t *testing.T) {
 		t.Errorf("errors = %q", bad.Errors())
 	}
 }
+
+// untracked names declared flows only, and never one an area can pick.
+func TestBuildUntracked(t *testing.T) {
+	t.Parallel()
+
+	eff := buildWith(t, "---\nflows: {default: [implement, pr], chore: [implement, pr]}\nuntracked: [Chore]\n---\n", "")
+	if len(eff.Problems) > 0 {
+		t.Fatalf("problems: %+v", eff.Problems)
+	}
+
+	if !eff.UntrackedFlow("chore") || eff.UntrackedFlow("") || eff.UntrackedFlow("default") {
+		t.Errorf("untracked = %v", eff.Untracked)
+	}
+
+	unknown := buildWith(t, "---\nflows: {default: [implement, pr]}\nuntracked: [chore]\n---\n", "")
+	if !strings.Contains(unknown.Errors(), `untracked: "chore" names no flow`) {
+		t.Errorf("an unknown flow passed: %+v", unknown.Problems)
+	}
+
+	byArea := buildWith(t, "---\nflows: {default: [implement, pr], chore: [implement, pr]}\n"+
+		"flow_by_area: {docs: chore}\nuntracked: [chore]\n---\n", "")
+	if !strings.Contains(byArea.Errors(), `untracked: "chore" is the flow flow_by_area gives "docs"`) {
+		t.Errorf("a flow an area picks passed: %+v", byArea.Problems)
+	}
+}

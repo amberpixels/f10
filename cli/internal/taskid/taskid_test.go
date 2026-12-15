@@ -40,6 +40,44 @@ func TestReaders(t *testing.T) {
 	}
 }
 
+// The transient form never parses as a tracker id, and its near misses
+// never parse as a transient.
+func TestTransient(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		token                  string
+		transient, parse, word bool
+		prefix, number         string
+	}{
+		{"FT-T12", true, false, true, "FT", "T12"},
+		{"ft-t12", true, false, true, "ft", "T12"},
+		{"T12", true, false, false, "", "T12"},
+		{"K8S-T3", true, false, true, "K8S", "T3"},
+		{"FT-T", false, false, false, "", ""},
+		{"FT-T12a", false, false, false, "", ""},
+		{"FT-12", false, true, true, "", ""},
+		{"FT-TT1", false, false, false, "", ""},
+		{"T", false, false, false, "", ""},
+	} {
+		if got := IsTransient(c.token); got != c.transient {
+			t.Errorf("IsTransient(%q) = %v, want %v", c.token, got, c.transient)
+		}
+
+		if _, _, ok := Parse(c.token); ok != c.parse {
+			t.Errorf("Parse(%q) = %v, want %v", c.token, ok, c.parse)
+		}
+
+		if got := IsWord(c.token); got != c.word {
+			t.Errorf("IsWord(%q) = %v, want %v", c.token, got, c.word)
+		}
+
+		if p, n, ok := ParseTransient(c.token); ok && (p != c.prefix || n != c.number) {
+			t.Errorf("ParseTransient(%q) = %q %q, want %q %q", c.token, p, n, c.prefix, c.number)
+		}
+	}
+}
+
 // A request number reads the same from gh's #n, glab's !n and a bare n.
 func TestRequestNumber(t *testing.T) {
 	t.Parallel()

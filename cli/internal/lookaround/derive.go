@@ -11,6 +11,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/taskid"
 	"github.com/amberpixels/f10/cli/internal/trace"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 )
@@ -234,10 +235,10 @@ func local(f Facts, find func(string) *row, all func() []*row) {
 		}
 	}
 
-	// a plan counts for a task in the project's id format; a slug's plan
-	// (a planless description) names no task
+	// a plan counts for a task in the project's id format, or a transient
+	// one; an older slug's plan names no task
 	for id := range l.Plans {
-		if !l.Archived[id] && strings.EqualFold(ref.Match(f.Prefix, id), id) {
+		if !l.Archived[id] && (strings.EqualFold(ref.Match(f.Prefix, id), id) || taskid.IsTransient(id)) {
 			find(id).Plan = true
 		}
 	}

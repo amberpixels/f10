@@ -28,6 +28,11 @@ func TestDriveParsesABundle(t *testing.T) {
 	if _, _, err := in.span(t.Context()); err == nil {
 		t.Error("a bundle as a range end was taken")
 	}
+
+	in.Args.Tasks = []string{"GH-T1", "GH-5"}
+	if _, _, err := in.span(t.Context()); err == nil || !strings.Contains(err.Error(), "transient") {
+		t.Errorf("a transient range end: %v", err)
+	}
 }
 
 // A task after a rider waits for the bundle the rider ships in.

@@ -41,7 +41,7 @@ argument-hint: "[<idea | task-id | PR | this branch>] [--blind]"
 - Stay in the discussion until the user closes it, talking normally while they argue.
 - A skill chained to the argument (`/f10:judge task <id> && /f10:plan <id>`) runs after a **proceed**, and only then.
   Any other verdict ends the run at its report, as the step's **Before planning** says.
-- Next: `/f10:capture` after **proceed** on a raw idea, `/f10:plan` after **rethink** on a task.
+- Next: `/f10:plan <id>` or `/f10:capture <id>` on the idea's transient id after **proceed** on a raw idea, `/f10:plan` after **rethink** on a task.
 
 <!-- edition: include conventions/core.md -->
 <!-- edition: include modes/driven.md -->

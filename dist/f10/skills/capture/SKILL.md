@@ -13,7 +13,10 @@ Runs the **capture** step only: no plan, no code.
 - `--help`: print the Arguments list and stop (`conventions/core.md`), and nothing below applies.
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
-- `<description>`: the task to create.
+- `<transient id>`, such as `ABC-T12`: a task kept on this machine only, which plan, ship, brainstorm or judge made from an idea.
+  Capture drafts the tracker task from it, and from its plan when one is saved, then promotes it: the tracker task is created, and the transient's plan, verdicts and lore move to the new id.
+  The old id keeps reading the new task.
+- `<description>`: the task to create, at once, on the tracker.
   The path of a debug brief is a description too, such as `<storage root>/debug/<slug>.md` from `/f10:debug`.
   Read the file, and draft the task from it.
   An argument that describes no task ("let's capture something") counts as none.
@@ -56,6 +59,7 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
 - Print what is true now and what the user does next, never a recap or a closing summary.
 - Text f10 writes, such as a task, a plan or a PR, puts one rule in a sentence and gives the reason where one exists.
 - Unless `project.md` says `visibility: public`, nothing that leaves the machine names f10, plans or `.f10/`.
+- A transient task's id (`ABC-T12`, a task kept on this machine only) never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it; only f10's own metadata, such as the `Task:` trailer and the PR's hidden state block, carries it.
 - Independent calls go in one message, because a run's cost is its turns.
 - A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
   A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
@@ -86,12 +90,15 @@ A step that declines correctly, such as a judge's stop or a gap left on its defa
 
 # Step · capture - from a description to a task
 
-Input: a free-text description, or a debug brief, given as the path of its file under the storage root's `debug/`.
+Input: a free-text description, a debug brief given as the path of its file under the storage root's `debug/`, or a transient task's id.
+A **transient task** is one kept on this machine only, under an id such as `ABC-T12`, that the tracker never heard of.
+Capturing one **promotes** it: the draft goes to `f10 task promote` in place of `f10 task create`, which creates the tracker task and moves the transient's plan, verdicts and lore to the new id.
 Its commands are in the procedure (`f10 workbook step:capture`), which the skill prints or names.
 
 1. **Scope it yourself**, and ask only when the description is too thin to scope.
    Pieces that each ship on their own become a **parent** plus one **subtask** per piece, unless the user asks for one task.
 2. **Draft each task** for the engineer who picks it up.
+   A transient task is drafted from its saved plan when there is one, because the plan holds what the investigation found, and from its own text otherwise.
    - **Title:** short and imperative.
      From a debug brief, it names the defect, not the fix.
    - **Body**, sized by what the reader needs to act:

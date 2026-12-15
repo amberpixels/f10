@@ -31,6 +31,15 @@ func captureStep(f Facts, a Args) []Action {
 	out := []Action{
 		refsAction(),
 		{
+			Text: "A transient id (`<prefix>-T<n>`): read it, and the plan saved under that id, then draft from them as below. Pipe the draft to task promote in place of task create: it creates the tracker task, renames the plan, verdicts and lore to the new id, and prints that id. A split promotes the transient to the parent, then creates each subtask with --parent.",
+			When: "the argument is a transient task's id",
+			Run: []Line{
+				line(cli("task", "read").A("<transient-id>")),
+				line(cli("plan", "read").A("<transient-id>")),
+				line(cli("task", "promote").A("<transient-id>")),
+			},
+		},
+		{
 			Text: "Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. The command adds tracker.create's status and labels, so pass only defaults project.md states in prose. It prints the new id.",
 			Run:  []Line{line(create), line(cli("task", "open").A("<id>").F("link", ""))},
 		},

@@ -13,7 +13,10 @@ Runs the **capture** step only: no plan, no code.
 - `--help`: print the Arguments list and stop (`conventions/core.md`), and nothing below applies.
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
-- `<description>`: the task to create.
+- `<transient id>`, such as `ABC-T12`: a task kept on this machine only, which plan, ship, brainstorm or judge made from an idea.
+  Capture drafts the tracker task from it, and from its plan when one is saved, then promotes it: the tracker task is created, and the transient's plan, verdicts and lore move to the new id.
+  The old id keeps reading the new task.
+- `<description>`: the task to create, at once, on the tracker.
   The path of a debug brief is a description too, such as `<storage root>/debug/<slug>.md` from `/f10:debug`.
   Read the file, and draft the task from it.
   An argument that describes no task ("let's capture something") counts as none.

@@ -343,3 +343,30 @@ func TestGroupFilesABundleTitleUnderItsLead(t *testing.T) {
 
 	taskByID(t, r, "FT-4")
 }
+
+// A transient task is named only in the Task: trailer, so its commits and
+// PR are grouped under it, not under the section with no task.
+func TestGroupReadsTheTaskTrailer(t *testing.T) {
+	trailed := func(c Commit) Commit { c.Task = "FT-T3"; return c }
+
+	r := Group(input(
+		[]Commit{
+			trailed(commit("c1", "fix-the-linter", "Fix the linter", 2)),
+			trailed(commit("d1", "main", "Tidy the docs", 3)),
+			commit("x1", "main", "release v1", 4),
+		},
+		[]HostPR{own(1, "fix-the-linter", "main", HostOpen, func(p *HostPR) {
+			p.Title = "Fix the linter"
+			p.Commits = []PRCommit{{SHA: "c1"}}
+		})},
+	))
+
+	task := taskByID(t, r, "FT-T3")
+	if len(task.PRs) != 1 || len(task.Commits) != 1 || task.Title != "Fix the linter" {
+		t.Errorf("FT-T3 = %+v, want its PR, its loose commit and the PR's title", task)
+	}
+
+	if len(r.Other.PRs) != 0 || len(r.Other.Commits) != 1 || r.Other.Commits[0].SHA != "x1" {
+		t.Errorf("other = %+v, want x1 alone", r.Other)
+	}
+}

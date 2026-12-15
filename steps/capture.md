@@ -1,11 +1,14 @@
 # Step · capture - from a description to a task
 
-Input: a free-text description, or a debug brief, given as the path of its file under the storage root's `debug/`.
+Input: a free-text description, a debug brief given as the path of its file under the storage root's `debug/`, or a transient task's id.
+A **transient task** is one kept on this machine only, under an id such as `ABC-T12`, that the tracker never heard of.
+Capturing one **promotes** it: the draft goes to `f10 task promote` in place of `f10 task create`, which creates the tracker task and moves the transient's plan, verdicts and lore to the new id.
 Its commands are in the procedure (`f10 workbook step:capture`), which the skill prints or names.
 
 1. **Scope it yourself**, and ask only when the description is too thin to scope.
    Pieces that each ship on their own become a **parent** plus one **subtask** per piece, unless the user asks for one task.
 2. **Draft each task** for the engineer who picks it up.
+   A transient task is drafted from its saved plan when there is one, because the plan holds what the investigation found, and from its own text otherwise.
    - **Title:** short and imperative.
      From a debug brief, it names the defect, not the fix.
    - **Body**, sized by what the reader needs to act:

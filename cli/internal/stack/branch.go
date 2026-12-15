@@ -27,6 +27,17 @@ func BranchName(
 ) (string, string, error) {
 	var name, note string
 
+	// a transient's id never reaches a branch name, and a driver's branch
+	// verb takes a tracker number
+	if task.Transient() {
+		name, note = titleBranch(ctx, task, title)
+		if suffix != "" {
+			name += "-" + suffix
+		}
+
+		return name, note, nil
+	}
+
 	if d != nil {
 		out, err := d.Run(ctx, trackerdriver.VerbBranch, task.Number)
 
@@ -73,6 +84,40 @@ func slugBranch(ctx context.Context, task ref.Ref, title func(context.Context) (
 	}
 
 	return ids + "/" + slug, ""
+}
+
+// titleBranch is a transient task's branch: its title's slug alone, since
+// the branch is found through its link and the id stays off origin. With no
+// title to read it is the bare id, which only a lookup by name ever sees.
+func titleBranch(ctx context.Context, task ref.Ref, title func(context.Context) (string, error)) (string, string) {
+	if title == nil {
+		return task.ID, ""
+	}
+
+	text, err := title(ctx)
+	if err != nil {
+		return "", fmt.Sprintf("no title for %s (%v)", task.ID, err)
+	}
+
+	return Slugify(text), ""
+}
+
+// FreeName is name, or name-<n> for the first n from 2 no local or origin
+// branch has: two transient tasks may share a title, and so a slug.
+func FreeName(ctx context.Context, dir, name string) string {
+	taken := func(n string) bool {
+		return RefSHA(ctx, dir, "refs/heads/"+n) != "" || RefSHA(ctx, dir, "refs/remotes/origin/"+n) != ""
+	}
+
+	if !taken(name) {
+		return name
+	}
+
+	for n := 2; ; n++ {
+		if candidate := name + "-" + strconv.Itoa(n); !taken(candidate) {
+			return candidate
+		}
+	}
 }
 
 // SlugMax is where a slug is cut: long enough to carry a title's meaning,

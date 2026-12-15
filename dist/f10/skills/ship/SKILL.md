@@ -50,9 +50,11 @@ Deploy has its own confirmation (the **deploy** step).
   Then the flow, whose first unit is the plan step when the flow leads with `plan` (**Run**, below).
   With `flow_by_area`, `f10 start` leaves planning to ship.
   A **planless** flow (below) never plans, and the investigation brief becomes the inline plan.
-- `<description>`: free text, which the **capture** step makes a task.
-  Then run `f10 preamble --facts ship -- <the new id>` as the next call and follow its text, because it prints that task and its facts alone.
-  Then **investigate**, **plan** and the flow run.
+- `<description>`: free text, which the preamble keeps as a **transient task**: a task on this machine only, with an id such as `FT-T12`, that the tracker never hears of.
+  The preamble reads it as it would read a `<task-id>`, and the run goes on as for one.
+  A flow the frontmatter names in `untracked` ships it as it is, so nothing reaches the tracker.
+  Under any other flow the transient is not ready, because a branch and a PR need a tracker task: the preamble's command plans it when the flow plans and no plan is saved, then captures it, then ships it.
+  If the text describes no task, close the transient with `f10 task update <id> --status closed`, then run as with no argument.
 - No argument (flags or a flow word alone count as none; a description is free text, above): a task already in this conversation (a plan just saved, a task fetched), else the branch's task, the id `f10 task current` prints.
   Say in one line which task you took and where from, then run it as a `<task-id>`, forward mode included, so a saved plan is reused.
   With no saved plan for it, run `f10 preamble --facts ship -- <id>` as the next call and follow its text, because it prints that task and its facts alone.
@@ -73,7 +75,7 @@ Deploy has its own confirmation (the **deploy** step).
    It also holds the forward check, the task and its facts.
    The flow is declared in the `project.md` it prints.
    It also prints this run's procedure: follow it for the commands, and the text below for the judgment.
-   Then come the steps that run before the flow: capture and investigate.
+   Then comes the step that runs before the flow: investigate.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
 2. Follow those steps in the order the Arguments item gives.
@@ -119,13 +121,12 @@ A `pr` entry opens the branch's PR, or refreshes it when one is open.
 A project-defined entry's unit is its overlay, which is the whole step.
 
 A flow with no leading `plan` is **planless**: it writes no plan file, and a brief inline plan in chat stands in for it unless a saved one exists.
-Free-text input also skips capture and investigate, so the run has no task id.
-A task id runs investigate, and ties the run to the id.
-The id names the run's badge, report, branch and review directory.
+Every run has a task id, a transient one for free text, so investigate runs and the id ties the run to it.
+The id names the run's badge, report and review directory, and the branch unless it is transient.
 Once the task is read, it marks `f10-state.sh set plan skipped`.
 Its inline plan states the kind and its one line: a bug's reproduction and root cause, a refactor's invariant or a spike's question.
 It lists any gaps on their defaults.
-With a task id, the inline plan also writes the change's intent as the plan step does (`f10 lore add intent --change <change> -m <what and why>`, `docs/lore.md`).
+The inline plan also writes the change's intent as the plan step does (`f10 lore add intent --change <change> -m <what and why>`, `docs/lore.md`).
 A standing intent or a failing add is one line in the report, never a failed step.
 
 The **shipment** is what the flow leaves, decided by its last delivering entry:
@@ -184,7 +185,7 @@ A lesson implement's hand-off marked as overridden is the first candidate: super
 A new one is `f10 lore add lesson --change <change> --anchor <path:line[-end][#symbol]> -m <text>`.
 Nothing is asked, driven or not; a failing `lore add` is one line in the report, never a failed step, and never holds the report back.
 
-**Report back**, after the last step (a spike's: implement), when the run has a task id, the frontmatter's `report_back` is not `off`, and the shipment left the machine: a flow whose last delivering entry is `implement` or `commit` promises it does not, and reports back nothing.
+**Report back**, after the last step (a spike's: implement), when the run's task is on the tracker (a transient one under an `untracked` flow has nobody to tell), the frontmatter's `report_back` is not `off`, and the shipment left the machine: a flow whose last delivering entry is `implement` or `commit` promises it does not, and reports back nothing.
 A spike's answer is the exception: it carries no code, so it is posted.
 
 1. Compose one comment from the shipment rows (each url, the PR/MR, commits by sha) and two or three lines on what changed.
@@ -239,6 +240,7 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
 - Print what is true now and what the user does next, never a recap or a closing summary.
 - Text f10 writes, such as a task, a plan or a PR, puts one rule in a sentence and gives the reason where one exists.
 - Unless `project.md` says `visibility: public`, nothing that leaves the machine names f10, plans or `.f10/`.
+- A transient task's id (`ABC-T12`, a task kept on this machine only) never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it; only f10's own metadata, such as the `Task:` trailer and the PR's hidden state block, carries it.
 - Independent calls go in one message, because a run's cost is its turns.
 - A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
   A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
@@ -341,52 +343,6 @@ The preamble runs `f10 forward` before it prints anything else, and the model re
   The note says where the text landed, such as the open ask it answers.
 - **The task is here**: the skill runs in this session.
 - **Any other outcome** is a failure block, which the skill reports before it stops (`conventions/core.md`).
-
-=== steps/capture.md ===
-
-# Step · capture - from a description to a task
-
-Input: a free-text description, or a debug brief, given as the path of its file under the storage root's `debug/`.
-Its commands are in the procedure (`f10 workbook step:capture`), which the skill prints or names.
-
-1. **Scope it yourself**, and ask only when the description is too thin to scope.
-   Pieces that each ship on their own become a **parent** plus one **subtask** per piece, unless the user asks for one task.
-2. **Draft each task** for the engineer who picks it up.
-   - **Title:** short and imperative.
-     From a debug brief, it names the defect, not the fix.
-   - **Body**, sized by what the reader needs to act:
-     - **small** - one place, nothing to decide: a couple of paragraphs, no headings
-     - **normal** - several places or one decision: the problem, the scope and an _Areas_ note
-     - **large** - cross-cutting: normal, plus _Acceptance criteria_ and _Out of scope_
-   - A parent holds the problem, the settled shape and what is out of scope.
-   - **_Areas_** names the parts touched, such as UI, schema or auth, because later steps pick roles from it.
-   - **A debug brief** makes it at least normal, its evidence and root cause copied as written, with a `Reproduction: <outcome>` line from its header.
-     Once the task exists, the procedure moves the brief to the task's id and records its `## Attribution`, so the plan skill finds the task already debugged.
-   - No estimates, and a snippet only when its shape is the ask.
-   - A closed task the description asks to change gets a new follow-up task.
-   - **`After: <id>`** is the body's last line, only when the order is known and that task is open.
-   - On GitHub and GitLab, each paragraph is one line, because a newline renders as `<br>`.
-3. **Properties** under `project.md → Tracker` are set from the draft by each entry's rule, and one the draft does not settle stays unset, because a wrong value misfiles the task.
-4. A create failure that says the task may exist is never re-run.
-   The user checks the tracker.
-   A subtask the host refused to link (GitLab) goes on the parent's checklist, and any other unlinked one is named in the report.
-
-Keep PII out of anything logged: ids, not names or emails.
-
-Overlay: a `--- overlay: capture.md ---` section, printed apart from this text, extends this step and wins where the two differ.
-
-=== steps/capture-adapter.md ===
-
-# Step · capture-adapter - create a task when `f10 task create` cannot
-
-Its commands are in the procedure (`f10 workbook step:capture-adapter`), which the skill prints or names.
-
-- **Render the draft for the tracker**: GFM on GitHub or GitLab, blocks for a Notion adapter, no markdown on Jira Cloud, plain paragraphs elsewhere.
-- **The adapter** sets the properties, labels and status itself.
-- **Record the task**, which f10 cannot see: `f10-state.sh task <id> <url>` (the parent's for a split), then `f10-state.sh set capture done`.
-- **A split** links subtasks through the tracker's parent link or **parent** adapter, else a checklist in the parent's body.
-
-Overlay: a `--- overlay: capture-adapter.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
 === steps/investigate.md ===
 

@@ -118,6 +118,14 @@ func (s *runService) Start(
 	// tells the user what shipped them instead
 	var sw *start.Switch
 	if flow {
+		// before the line is parsed for good, so the batch holds tracker ids
+		promoted, notes, err := start.PromoteArgs(ctx, t, argv)
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, err)
+		}
+
+		argv = promoted
+
 		a, err := drivectl.ParseDriveArgs(argv)
 		if err != nil {
 			return nil, invalid(err.Error())
@@ -128,7 +136,7 @@ func (s *runService) Start(
 				return nil, err
 			}
 
-			return s.startDrive(ctx, t, c, argv, a)
+			return s.startDrive(ctx, t, c, argv, a, notes)
 		}
 	}
 
@@ -977,8 +985,13 @@ func stopBatch(
 // startDrive runs a flow start as the batch it is, as StartBatch does.
 func (s *runService) startDrive(
 	ctx context.Context, t *target.Target, c *f10v1.CallerContext, argv []string, a drivectl.DriveArgs,
+	notes []string,
 ) (*connect.Response[f10v1.StartResponse], error) {
 	o := output(c)
+
+	for _, n := range notes {
+		fmt.Fprintln(&o.Stderr, n)
+	}
 	root := t.Layout.StorageRoot.Path()
 
 	started, err := s.sup.RunDrive(daemon.DriveSpec{

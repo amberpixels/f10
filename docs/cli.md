@@ -115,6 +115,8 @@ f10 task open [id]       # in the browser, no id the task list (--link writes th
 f10 task search <query>  # rows, not a picker
 f10 task children [id] [--json | --plain] [--open]   # the task's open subtasks, in After: order
 f10 task create [--kind k] [--status s] [--priority p] [--label l]... [--parent id] [--set k=v]... < task.md   # through the driver, else as a host issue, with the kind's labels and tracker.create's status and labels; prints the new id; the body's first bare mention of each task id is linked
+f10 task create --transient [--text t] < idea.md   # keep the text as typed as a task on this machine only, FT-T12; the tracker is not called
+f10 task promote <transient id> [--as id | --clear] [< task.md]   # create the tracker task from the draft on stdin, else from the transient's text; its plan, verdicts and lore move to the new id
 f10 task comment [id] [--closed] < comment.md   # a comment on the task; prints its url when the tracker gives one; a closed task needs --closed; the first bare mention of each task id is linked
 f10 task update [id] [--status s] [--priority p] [--label l]... [--kind k] [--assignee a] [--parent id] [--after id | none] [--set k=v]...   # absolute values
 f10 task retitle [id | --all] [--dry-run]   # write tracker.title onto the host's issue titles
@@ -904,6 +906,7 @@ There is no schedule: `f10 start` after its report, `f10 finish` once its own cl
 
 It considers local branches and origin's (one `git ls-remote --heads origin`) tied to a task id by the rule finish reads a branch with: the `f10-task` link or recorded bundle, else the bundle the name spells, else the id it carries.
 On origin that last rule counts only the shapes start creates (`<id>`, `<id>/<slug>`, `<id>-<suffix>`, `<id>+...`), so a colleague's `revert-<id>` is never read as a task branch.
+A transient task's branch carries no id, so it is read through its link alone.
 Other branches and the default branch are never touched, and neither is a branch any checkout holds, main's included; those are dropped before the host is asked anything.
 For each remaining branch the host lists its requests (`gh pr list --head` / the GitLab MR API by source branch), and the branch goes only when all of these hold:
 
@@ -924,6 +927,8 @@ A step failing keeps that branch, with a line, and the run goes on to the next.
 
 The output is one line per removal and per branch kept for a reason worth knowing; a branch whose request is still open is kept without one.
 `nothing to clear` when nothing was.
+The janitor also archives an idle idea: an open transient task with no saved plan and no linked branch, whose file nobody touched for 30 days.
+Its status reads `expired`, it leaves `task search` and the board, and it still reads by id.
 The last run is the mtime of `state/janitor.stamp` in the shared storage root (main's `.f10/`, or the out-of-tree root).
 The stamp moves before the run, so starts in quick succession run it once; `--dry-run` leaves it alone.
 Finish runs it before any workspace closes, since closing its own workspace ends the process; its lines go to stderr, as start's do.
@@ -2508,6 +2513,37 @@ It exits **3** when neither creates tasks here (no driver, or one declining `cre
 A failed create is never retried, and its error says the task may exist already, unless the driver exited 4 to say it failed before writing ([driver contract](driver-contract.md#exit-codes)).
 On the host's issues, the new issue's title is then written through `tracker.title`, which defaults to `{id}: {title}` unless it is `none`.
 A failure there is a warning naming `f10 task retitle`, since the task exists.
+
+## Transient tasks
+
+A **transient task** is a task kept on this machine only, one markdown file under `<storage root>/transient/`, in the files tracker's format.
+Its id is the project's prefix, a dash, `T` and its own counter: `FT-T12`.
+`T` cannot be misread as a digit, so no transient id parses as a tracker id, and the prefix keeps two projects' ids apart.
+Every task verb (`task read`, `ref`, `comment`, `update`, `plan read`) answers a transient id from that directory, and a tracker id from the tracker.
+`task search` and the board list the open transient tasks beside the tracker's.
+
+The preamble of `/f10:plan`, `/f10:ship` and `/f10:brainstorm` makes one from a free-text argument, with `f10 task create --transient`.
+It writes the text as typed, its first line cut at a word within 72 characters as the title, with no model turn.
+A run or a branch that already names a task makes none, and the text steers that task instead.
+
+`f10 task promote <id>` creates the tracker task, from the drafted markdown on stdin or, with no stdin, from the transient's own text under its saved plan's title.
+`/f10:capture <id>` drafts and promotes, and so does ship, through capture, before a flow that is not `untracked` makes a branch.
+`f10 start` promotes with the text as written, because it has no model turn before the branch exists; `--plan` and `--discuss` never promote.
+A promotion runs under its own lock, and each part of it is safe to run again:
+
+1. A branch linked to the transient that has a commit past its base, or a copy on origin, refuses it, because its commits' `Task:` trailers already name the transient id. A linked branch with neither is renamed for the tracker id.
+2. The tracker task is created through `task create`, and its id is written into the transient as `promoted: <id>` before the lock is released. A create whose outcome is unknown writes `promoting: unknown` instead, and the next promote refuses until `--as <id>` names the task the tracker holds, or `--clear` says it holds none.
+3. The plan, the verdict and review directories, the debug brief and the lore change move to the tracker id, each `change:` line rewritten.
+4. The transient's file moves to `transient/archive/`.
+
+The old id keeps resolving to the tracker task through the `promoted:` line, so `f10 task read FT-T12` prints the promoted task, and `f10 stats` counts the time spent before the promotion under the tracker id.
+An `After:` line naming a transient that was never promoted is left out of the tracker's text, with a warning.
+
+`pr create`, `pr edit`, `pr comment`, `commit`, `task create` and `task comment` on a tracker task refuse text that names one of the project's transient ids, with the line that names it, because nobody else can read it.
+The PR's hidden state block is exempt.
+`f10 finish` closes an unpromoted transient and moves it to the archive once its work lands, where `task ref` still reads it, so a `Task:` trailer on the default branch keeps naming something.
+A local squash's subject is the task's title alone, and no closing line is written.
+Standup and the board group a commit or a PR whose branch and title name no task under the transient its `Task:` trailer names.
 
 ## Ref
 

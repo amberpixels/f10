@@ -41,7 +41,7 @@ argument-hint: "[<idea | task-id | PR | this branch>] [--blind]"
 - Stay in the discussion until the user closes it, talking normally while they argue.
 - A skill chained to the argument (`/f10:judge task <id> && /f10:plan <id>`) runs after a **proceed**, and only then.
   Any other verdict ends the run at its report, as the step's **Before planning** says.
-- Next: `/f10:capture` after **proceed** on a raw idea, `/f10:plan` after **rethink** on a task.
+- Next: `/f10:plan <id>` or `/f10:capture <id>` on the idea's transient id after **proceed** on a raw idea, `/f10:plan` after **rethink** on a task.
 
 
 === conventions/core.md ===
@@ -63,6 +63,7 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
 - Print what is true now and what the user does next, never a recap or a closing summary.
 - Text f10 writes, such as a task, a plan or a PR, puts one rule in a sentence and gives the reason where one exists.
 - Unless `project.md` says `visibility: public`, nothing that leaves the machine names f10, plans or `.f10/`.
+- A transient task's id (`ABC-T12`, a task kept on this machine only) never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it; only f10's own metadata, such as the `Task:` trailer and the PR's hidden state block, carries it.
 - Independent calls go in one message, because a run's cost is its turns.
 - A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
   A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
@@ -174,7 +175,9 @@ However, never agree because agreeing is cheaper.
 
 1. **Gather the subject.**
    How you read it depends on what you were given:
-   - Free text: take it as written.
+   - Free text: an idea.
+     Keep it as a transient task, a task on this machine only that the tracker never hears of: `f10 task create --transient` with the idea on stdin prints its id.
+     The verdict file and the lore entry are then keyed by that id, and `/f10:capture <id>` later puts the idea on the tracker.
    - A task id: the task, plus its plan if it has one.
    - A PR number, a PR url or the current branch: the diff and the PR's comments.
      A branch with no PR is read against its base.
@@ -268,7 +271,8 @@ However, never agree because agreeing is cheaper.
    Close with the smallest thing that would change the verdict, in one line.
    In later replies, show the banner again only when the verdict changes.
 8. **Write the verdict file** on every run, whatever the verdict, at the path the procedure prints.
-   Its directory is the task id when the subject resolves to one (point 1), else a short kebab slug of the subject.
+   Its directory is the task id the subject resolves to (point 1), a transient one for an idea.
+   A branch or a PR that names no task is the one case left with a short kebab slug of the subject.
    The main agent writes the file, on a `--blind` run too.
    A spawned blind judge skips this point.
 
@@ -284,7 +288,7 @@ However, never agree because agreeing is cheaper.
    decision: folded
    ```
 
-   - `task:` the task id, empty for an idea.
+   - `task:` the task id, an idea's transient one included, empty only for a slug.
    - `subject:` the kind of subject and its reference: `idea <one line>`, `task <id>`, `plan <id>`, `pr <number or url>`, `branch <name>`, `range <a>..<b>` or `commit <sha>`.
    - `verdict:` exactly one of `proceed`, `proceed with changes`, `rethink` or `stop`, in lowercase.
      Anything else is recorded as a parse error.
@@ -315,9 +319,9 @@ However, never agree because agreeing is cheaper.
    The file stays under the storage root.
    Never name it or its path in a commit, a PR comment, a status or tracker text.
 
-   With a task id, the verdict also goes to lore.
+   A subject with a task id, an idea's transient one included, also writes its verdict to lore.
    Its `--judged` is `task` when the subject is `task <id>`, `plan` when it is `plan <id>`, and `change` otherwise.
-   An idea writes no lore entry.
+   A subject keyed by a slug writes no lore entry.
 
 **Blind** (`--blind`) is for judging work this session produced, because a judge in the context that wrote the work grades its own reasoning.
 Ship's plan judge always runs this way (**In a ship flow**, below).

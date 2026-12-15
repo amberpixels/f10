@@ -146,18 +146,17 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
 3. **Save the plan.**
    The plan file is this step's deliverable, at the path the procedure prints, because `/f10:ship` reads that exact path.
    Its name is the exact tracker id, uppercased, as in `ABC-2049.md`.
-   A bundle uses its lead's id, and a plan with no task id uses a short kebab slug.
+   A bundle uses its lead's id, and a transient task's plan uses its transient id, as in `ABC-T12.md`.
    With in-repo storage under stealth, keep `.f10/` listed in the exclude file that `git rev-parse --git-path info/exclude` names.
    With **out-of-tree storage** (`~/.f10/<project>/`), write **nothing** inside the project directory.
    - **A `Write` error is a real failure**, never a sign that the file is "already written".
    - **In plan mode or read-only mode, never stop silently.**
      Call `ExitPlanMode` to present the plan and get the go-ahead, or ask the user to leave plan mode with shift+tab.
      Then write the file.
-   - **The intent** a plan with a task id records in lore is two to four sentences on what the change does and why.
+   - **The intent** every plan records in lore is two to four sentences on what the change does and why.
      It is written for someone reading it beside the code later.
      It gives the domain reason, with no plan, stage or f10 vocabulary.
      A spike's intent states the question and what its answer decides.
-     A plan with no task id writes no intent.
      A replan is a run that archived a plan, and it supersedes the standing intent.
      A follow-up PR's plan is not a replan, because `f10 finish` archived the first PR's plan, so it writes a fresh intent into its own change.
      A judge revising the plan file in place is not a replan.

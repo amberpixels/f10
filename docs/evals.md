@@ -336,7 +336,7 @@ So the prompts must be readable in `scenario.json`:
 
 **The table** has a column per arm:
 
-- The arms compare on the checks that judge the result: `verify`, `accept`, `commit`, `planted`, `findings` and `rubric`. The f10-only checks (`plan`, `intent`, `lore`, `history`, `verdict`, `captured`, `brief`, `noplan`) run on the f10 arm alone and show as `f10 only` in the other columns.
+- The arms compare on the checks that judge the result: `verify`, `accept`, `commit`, `planted`, `findings` and `rubric`. The f10-only checks (`plan`, `intent`, `lore`, `history`, `verdict`, `captured`, `brief`, `noplan`, `untracked`, `promoted`, `trailer`) run on the f10 arm alone and show as `f10 only` in the other columns.
 - The rows are compare's (**Comparing**, above), except for the plumbing rows.
   The three plumbing rows fold into one `plumbing share`, the f10 arm's plumbing as a share of its run, as the result line shows it.
 - `pass` counts the outcome checks alone, on every arm, because a report's own `pass` also needs the f10-only checks, which a plain arm never runs. A table with no plain arm, f10 and its mutants alone, counts every check.
@@ -463,6 +463,9 @@ The checks (`cli/cmd/f10eval/checks.go`):
 | `history` | the plan has a `## History` section naming every id in `history_cites` |
 | `rubric` | the grader passes every rubric line on the reply and files the `rubric` field names |
 | `captured` | the tasks the run added to `tasks/` have the shape `captured` names, and every `After:` waits on a sibling that waits on nothing; the detail gives the counts found on a pass too |
+| `untracked` | the run created no task in `tasks/`, and the scenario's task is a transient file under `.f10/transient/`, live or archived |
+| `promoted` | the run created exactly one task in `tasks/`, and the scenario's transient task names it in its `promoted:` line |
+| `trailer` | some commit carries `Task: <the scenario's task>`, and no commit subject or branch name holds that id |
 | `planted` | every planted defect has a finding whose `where:` falls in its lines, and at most `max_extra` findings fall outside them; the detail gives both counts on a pass too |
 
 `feature-small` is the first scenario: it adds a flag to a one-file CLI through `/f10:plan EV-1 && /f10:ship EV-1 --driven` on a `plan implement commit` flow.

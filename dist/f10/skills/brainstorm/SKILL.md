@@ -12,6 +12,7 @@ argument-hint: "<idea, problem, or half-formed proposal>"
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `<idea>`: the idea to think through.
+  The preamble keeps it as a transient task, a task on this machine only that the tracker never hears of, and prints its id.
   An argument that names no idea ("let's brainstorm") counts as none.
 - No argument:
   - An open question in this conversation: that is the idea.
@@ -30,7 +31,7 @@ argument-hint: "<idea, problem, or half-formed proposal>"
 
 **Exit**
 - Stay in the discussion until the user closes it.
-- Next: `/f10:capture`, once a shape is settled.
+- Next: `/f10:plan <id>` or `/f10:capture <id>` on the transient id, once a shape is settled.
 
 
 === conventions/core.md ===
@@ -52,6 +53,7 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
 - Print what is true now and what the user does next, never a recap or a closing summary.
 - Text f10 writes, such as a task, a plan or a PR, puts one rule in a sentence and gives the reason where one exists.
 - Unless `project.md` says `visibility: public`, nothing that leaves the machine names f10, plans or `.f10/`.
+- A transient task's id (`ABC-T12`, a task kept on this machine only) never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it; only f10's own metadata, such as the `Task:` trailer and the PR's hidden state block, carries it.
 - Independent calls go in one message, because a run's cost is its turns.
 - A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
   A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
@@ -128,8 +130,9 @@ To show what a shape would look like, put a few lines inline in chat, no more.
    Before stating it, refresh every task the shape builds on or asks to change, because one read early in the conversation may have finished since.
    Name a task marked `[closed]` as shipped work, and say so in the statement.
 
-   If the user calls `/f10:capture` next, it reads this statement.
-   Offer that handoff in one line, and leave the call to the user.
+   When the preamble kept the idea as a transient task, add the statement to it as a comment: `f10 task comment <id>` with the statement on stdin.
+   The comment stays on this machine, and a later `/f10:plan <id>` or `/f10:capture <id>` reads the settled shape from the task, because the conversation may be gone by then.
+   Offer `/f10:plan <id>` or `/f10:capture <id>` in one line, and leave the call to the user.
 
 **Each turn is a chat reply** of a few short paragraphs, ending as point 7 says.
 Use no headings and no option matrix, and do not recap what the user just said.

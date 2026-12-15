@@ -30,37 +30,40 @@ import (
 
 // Declared is one layer's frontmatter.
 type Declared struct {
-	Visibility     string            `yaml:"visibility,omitempty"`
-	Storage        string            `yaml:"storage,omitempty"`
-	Layering       string            `yaml:"layering,omitempty"`
-	Tracker        TrackerDecl       `yaml:"tracker,omitempty"`
-	MergeMethod    string            `yaml:"merge_method,omitempty"`
-	Catchup        string            `yaml:"catchup,omitempty"`
-	CatchupStacked string            `yaml:"catchup_stacked,omitempty"` // how a branch catches up with a base that is another task's branch
-	Traces         string            `yaml:"traces,omitempty"`
-	Lore           string            `yaml:"lore,omitempty"`
-	LoreGate       string            `yaml:"lore_gate,omitempty"`        // what finish does with a failing lore check before a merge
-	StaleAfter     string            `yaml:"stale_after,omitempty"`      // a task older than this is judged before it is planned
-	DriverTimeout  string            `yaml:"driver_timeout,omitempty"`   // one driver verb's limit, a Go duration
-	BundleMaxLines string            `yaml:"bundle_max_lines,omitempty"` // the changed lines a proposed bundle may reach
-	Flows          map[string]Flow   `yaml:"flows,omitempty"`
-	FlowByArea     map[string]string `yaml:"flow_by_area,omitempty"`  // an area, in Roles' plain words, to the flow its tasks run
-	BatchEnv       []string          `yaml:"batch_env,omitempty"`     // environment keys a batch passes to its commands, beyond the built-in ones
-	OldBatchEnv    []string          `yaml:"drive_env,omitempty"`     // batch_env's old key, read for one more release
-	Watch          string            `yaml:"watch,omitempty"`         // what the daemon does for tasks no drive owns
-	WatchCatchup   string            `yaml:"watch_catchup,omitempty"` // the watcher also catches an undriven open PR up with its target
-	WatchCI        string            `yaml:"watch_ci,omitempty"`      // the watcher also sends a red undriven PR to its agent to triage
-	ReportBack     string            `yaml:"report_back,omitempty"`
-	Debug          string            `yaml:"debug,omitempty"`        // fetch runs the debug step on a bug task before it is planned
-	DebugCostly    string            `yaml:"debug_costly,omitempty"` // what a driven run does with a bug that is costly to reproduce
-	Review         ReviewDecl        `yaml:"review,omitempty"`
-	Standup        StandupDecl       `yaml:"standup,omitempty"`
-	Verify         []VerifyDecl      `yaml:"verify,omitempty"`  // verify commands, each scoped to the paths it checks
-	Agents         map[string]string `yaml:"agents,omitempty"`  // a step, `default` or `step.kind` to the agent profile it runs on
-	Paces          map[string]Pace   `yaml:"paces,omitempty"`   // a pace's name to its dials, laid over the built-ins key by key
-	Pace           string            `yaml:"pace,omitempty"`    // the pace a run takes when it names none
-	Ceiling        *Ceiling          `yaml:"ceiling,omitempty"` // the cap on every pace but the ones it excepts
-	Edition        string            `yaml:"edition,omitempty"` // the edition this repo is worked with, which another edition warns about
+	Visibility     string          `yaml:"visibility,omitempty"`
+	Storage        string          `yaml:"storage,omitempty"`
+	Layering       string          `yaml:"layering,omitempty"`
+	Tracker        TrackerDecl     `yaml:"tracker,omitempty"`
+	MergeMethod    string          `yaml:"merge_method,omitempty"`
+	Catchup        string          `yaml:"catchup,omitempty"`
+	CatchupStacked string          `yaml:"catchup_stacked,omitempty"` // how a branch catches up with a base that is another task's branch
+	Traces         string          `yaml:"traces,omitempty"`
+	Lore           string          `yaml:"lore,omitempty"`
+	LoreGate       string          `yaml:"lore_gate,omitempty"`        // what finish does with a failing lore check before a merge
+	StaleAfter     string          `yaml:"stale_after,omitempty"`      // a task older than this is judged before it is planned
+	DriverTimeout  string          `yaml:"driver_timeout,omitempty"`   // one driver verb's limit, a Go duration
+	BundleMaxLines string          `yaml:"bundle_max_lines,omitempty"` // the changed lines a proposed bundle may reach
+	Flows          map[string]Flow `yaml:"flows,omitempty"`
+	// Untracked names the flows that need no tracker task: a transient task
+	// run through one ships as it is, and nothing reaches the tracker.
+	Untracked    []string          `yaml:"untracked,omitempty"`
+	FlowByArea   map[string]string `yaml:"flow_by_area,omitempty"`  // an area, in Roles' plain words, to the flow its tasks run
+	BatchEnv     []string          `yaml:"batch_env,omitempty"`     // environment keys a batch passes to its commands, beyond the built-in ones
+	OldBatchEnv  []string          `yaml:"drive_env,omitempty"`     // batch_env's old key, read for one more release
+	Watch        string            `yaml:"watch,omitempty"`         // what the daemon does for tasks no drive owns
+	WatchCatchup string            `yaml:"watch_catchup,omitempty"` // the watcher also catches an undriven open PR up with its target
+	WatchCI      string            `yaml:"watch_ci,omitempty"`      // the watcher also sends a red undriven PR to its agent to triage
+	ReportBack   string            `yaml:"report_back,omitempty"`
+	Debug        string            `yaml:"debug,omitempty"`        // fetch runs the debug step on a bug task before it is planned
+	DebugCostly  string            `yaml:"debug_costly,omitempty"` // what a driven run does with a bug that is costly to reproduce
+	Review       ReviewDecl        `yaml:"review,omitempty"`
+	Standup      StandupDecl       `yaml:"standup,omitempty"`
+	Verify       []VerifyDecl      `yaml:"verify,omitempty"`  // verify commands, each scoped to the paths it checks
+	Agents       map[string]string `yaml:"agents,omitempty"`  // a step, `default` or `step.kind` to the agent profile it runs on
+	Paces        map[string]Pace   `yaml:"paces,omitempty"`   // a pace's name to its dials, laid over the built-ins key by key
+	Pace         string            `yaml:"pace,omitempty"`    // the pace a run takes when it names none
+	Ceiling      *Ceiling          `yaml:"ceiling,omitempty"` // the cap on every pace but the ones it excepts
+	Edition      string            `yaml:"edition,omitempty"` // the edition this repo is worked with, which another edition warns about
 }
 
 // TrackerDecl is the frontmatter's tracker key. Priority maps a contract
@@ -649,6 +652,7 @@ func (l *layered) merge(d Declared, label string) {
 	set("tracker", !d.Tracker.empty(), func() { l.Tracker = d.Tracker })
 	set("flows", d.Flows != nil, func() { l.Flows = d.Flows })
 	set("flow_by_area", d.FlowByArea != nil, func() { l.FlowByArea = d.FlowByArea })
+	set("untracked", d.Untracked != nil, func() { l.Untracked = d.Untracked })
 	set("batch_env", d.BatchEnv != nil, func() { l.BatchEnv, l.OldBatchEnv = d.BatchEnv, nil })
 	// the old key sets the same list, and stays set so resolve can say so
 	set("batch_env", d.OldBatchEnv != nil, func() { l.BatchEnv, l.OldBatchEnv = d.OldBatchEnv, d.OldBatchEnv })

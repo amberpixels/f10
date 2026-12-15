@@ -72,7 +72,7 @@ func ApplyKind(e *facts.Effective, p *hostops.Props, kind string, created bool) 
 // RefusedUpFront is the source that creates nothing in t's project, which
 // answers before anything is read, so capture falls back.
 func RefusedUpFront(t *target.Target) (tasksource.RefusedSource, bool) {
-	s, ok := tasksource.TasksFor(t).(tasksource.RefusedSource)
+	s, ok := tasksource.TrackerFor(t).(tasksource.RefusedSource)
 
 	return s, ok
 }
@@ -89,6 +89,10 @@ func Create(ctx context.Context, warn io.Writer, t *target.Target, n New) (ref.R
 	doc := strings.TrimLeft(n.Doc, " \t\r\n")
 	if hostops.TaskTitle(doc) == "" {
 		return ref.Ref{}, "", errors.New("task create reads the task as markdown, `# <title>` on its first line")
+	}
+
+	if err := RefuseTransient(t, "the task's text", doc); err != nil {
+		return ref.Ref{}, "", err
 	}
 
 	doc = LinkBodyAfter(ctx, t, doc, warn)

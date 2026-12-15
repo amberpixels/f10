@@ -16,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/ready"
 	"github.com/amberpixels/f10/cli/internal/storage"
+	"github.com/amberpixels/f10/cli/internal/transient"
 )
 
 // A Check is one assertion on what a scenario's run left in its repo. Every
@@ -37,20 +38,23 @@ type PlantedCount struct {
 }
 
 var checks = map[string]func(ctx context.Context, dir string, s Scenario) Check{
-	"plan":     checkPlan,
-	"intent":   checkIntent,
-	"accept":   checkAccept,
-	"verify":   checkVerify,
-	"commit":   checkCommit,
-	"findings": checkFindings,
-	"planted":  checkPlanted,
-	"verdict":  checkVerdict,
-	"brief":    checkBrief,
-	"noplan":   checkNoPlan,
-	"lore":     checkLore,
-	"history":  checkHistory,
-	"rubric":   checkRubric,
-	"captured": checkCaptured,
+	"plan":      checkPlan,
+	"intent":    checkIntent,
+	"accept":    checkAccept,
+	"verify":    checkVerify,
+	"commit":    checkCommit,
+	"findings":  checkFindings,
+	"planted":   checkPlanted,
+	"verdict":   checkVerdict,
+	"brief":     checkBrief,
+	"noplan":    checkNoPlan,
+	"lore":      checkLore,
+	"history":   checkHistory,
+	"rubric":    checkRubric,
+	"captured":  checkCaptured,
+	"untracked": checkUntracked,
+	"promoted":  checkPromoted,
+	"trailer":   checkTrailer,
 }
 
 func result(name string, problems []string) Check {
@@ -529,4 +533,84 @@ func checkNoPlan(_ context.Context, dir string, s Scenario) Check {
 	}
 
 	return result("noplan", nil)
+}
+
+// checkUntracked passes when the run created no tracker task and kept the
+// scenario's task as a transient file under the storage root.
+func checkUntracked(ctx context.Context, dir string, s Scenario) Check {
+	var problems []string
+
+	tasks, err := capturedTasks(ctx, dir)
+	if err != nil {
+		return result("untracked", []string{err.Error()})
+	}
+
+	if len(tasks) > 0 {
+		problems = append(problems, fmt.Sprintf("the tracker received %d task(s)", len(tasks)))
+	}
+
+	if transient.File(storage.InRepo(dir), s.Task) == "" {
+		problems = append(problems, "no transient task "+s.Task)
+	}
+
+	return result("untracked", problems)
+}
+
+// checkPromoted passes when the scenario's transient task names, as its
+// promoted task, the one task the run created.
+func checkPromoted(ctx context.Context, dir string, s Scenario) Check {
+	tasks, err := capturedTasks(ctx, dir)
+	if err != nil {
+		return result("promoted", []string{err.Error()})
+	}
+
+	if len(tasks) != 1 {
+		return result("promoted", []string{fmt.Sprintf("the tracker received %d tasks, want 1", len(tasks))})
+	}
+
+	to := transient.Promoted(storage.InRepo(dir), s.Task)
+	if !strings.EqualFold(to, tasks[0].id) {
+		why := fmt.Sprintf("%s names %q as its promoted task, want %s", s.Task, to, tasks[0].id)
+
+		return result("promoted", []string{why})
+	}
+
+	return result("promoted", nil)
+}
+
+// checkTrailer passes when the run's commits name the scenario's transient
+// task in a Task: trailer and never in a subject or a branch name.
+func checkTrailer(ctx context.Context, dir string, s Scenario) Check {
+	var problems []string
+
+	out, err := git(ctx, dir, "log", "--all", "--format=%s%x1f%(trailers:key=Task,valueonly,separator=%x20)").Output()
+	if err != nil {
+		return result("trailer", []string{err.Error()})
+	}
+
+	trailed := false
+
+	for line := range strings.SplitSeq(strings.TrimSpace(string(out)), "\n") {
+		subject, tasks, _ := strings.Cut(line, "\x1f")
+		if strings.Contains(strings.ToUpper(subject), strings.ToUpper(s.Task)) {
+			problems = append(problems, "a subject names "+s.Task+": "+subject)
+		}
+
+		trailed = trailed || slices.Contains(strings.Fields(strings.ToUpper(tasks)), strings.ToUpper(s.Task))
+	}
+
+	if !trailed {
+		problems = append(problems, "no commit carries Task: "+s.Task)
+	}
+
+	branches, err := git(ctx, dir, "branch", "--all", "--format=%(refname:short)").Output()
+	if err != nil {
+		return result("trailer", append(problems, err.Error()))
+	}
+
+	if strings.Contains(strings.ToUpper(string(branches)), strings.ToUpper(s.Task)) {
+		problems = append(problems, "a branch name holds "+s.Task)
+	}
+
+	return result("trailer", problems)
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/taskstatus"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 	"github.com/amberpixels/f10/cli/internal/worktree"
@@ -134,6 +135,8 @@ type FinishInput struct {
 	// Subtasks is every subtask, closed ones kept, for a parent with no branch;
 	// nil, like ErrNoParentLink, is a tracker with no parent link
 	Subtasks func(context.Context, ref.Ref) ([]stack.ChildRow, error)
+	// CloseTransient closes and archives a transient task, nil for none
+	CloseTransient func(context.Context, ref.Ref) error
 	// Move writes a status moment on a task, such as finished on a parent
 	// its subtasks delivered. False means the tracker has no word for the
 	// moment. It is nil where the tracker takes no status
@@ -231,6 +234,9 @@ func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) Finis
 		Subtasks:   tr.AllChildren,
 		Closed:     closedFor(t),
 		Move:       moveFor(t),
+		CloseTransient: func(_ context.Context, r ref.Ref) error {
+			return tasksource.CloseTransient(t, r)
+		},
 	}
 }
 

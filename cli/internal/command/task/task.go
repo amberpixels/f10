@@ -149,12 +149,36 @@ func Command() *cli.Command {
 						Usage: "feature, bug, refactor or spike: adds the kind's labels (tracker.kinds, else bug, refactor, spike)",
 					},
 					&cli.StringFlag{Name: "parent", Usage: "the task id to link it under as a subtask"},
+					&cli.BoolFlag{
+						Name: "transient",
+						Usage: "keep stdin's text, as typed, as a task on this machine only: nothing reaches the tracker, " +
+							"and the id is the prefix, a dash, T and a number",
+					},
+					&cli.StringFlag{Name: "text", Usage: "with --transient: the text, in place of stdin"},
 					&cli.StringSliceFlag{
 						Name:  "set",
 						Usage: "`key=value` for a property the driver knows; repeat for several (host issues refuse it)",
 					},
 				},
 				Action: runTaskCreate,
+			},
+			{
+				Name: "promote",
+				Usage: "create the tracker task for a transient one and print its id: from the drafted markdown on " +
+					"stdin, `# <title>` first, else from the transient's own text; its plan, verdicts and lore " +
+					"are renamed to the new id, and the old id keeps reading the task",
+				ArgsUsage: "<transient id>",
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "as",
+						Usage: "the tracker task that already exists for it, after a create whose outcome was unknown",
+					},
+					&cli.BoolFlag{
+						Name:  "clear",
+						Usage: "drop the mark an unknown create left, when the tracker shows no task was created",
+					},
+				},
+				Action: runTaskPromote,
 			},
 			{
 				Name: "comment",

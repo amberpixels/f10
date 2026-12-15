@@ -87,6 +87,13 @@ func runTaskComment(ctx context.Context, cmd *cli.Command) error {
 		}
 	}
 
+	// a comment on a tracker task is public; one on a transient stays here
+	if !r.Transient() {
+		if err := taskwrite.RefuseTransient(t, "the comment", body); err != nil {
+			return err
+		}
+	}
+
 	body = taskwrite.LinkMentions(ctx, t, body, cmd.ErrWriter)
 
 	url, err := tasksource.TasksFor(t).Comment(ctx, cmd.ErrWriter, r, body)

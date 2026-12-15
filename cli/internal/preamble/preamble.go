@@ -74,6 +74,10 @@ type Env struct {
 	Adapter bool
 	// IDPrefix is the project's task id prefix, "" when none is known.
 	IDPrefix string
+	// Untracked and Planless say whether a flow, "" for default, needs no
+	// tracker task and writes no plan. Nil answers no for both.
+	Untracked func(flow string) bool
+	Planless  func(flow string) bool
 	// IDOf turns a task as typed, a number or a url, into its id. Nil keeps
 	// it as typed.
 	IDOf func(string) string
@@ -177,6 +181,11 @@ func (a Args) readIDs(skill, prefix string) []string {
 	switch skill {
 	case "plan", "ship":
 		return a.TaskIDs()
+	case "capture":
+		// capture on a transient id promotes it, so the task is read first
+		if taskid.IsTransient(a.Subject) {
+			return []string{a.Subject}
+		}
 	case "judge":
 		w := a.Subject
 		if w == "task" && len(a.Words) > 1 {
@@ -226,6 +235,20 @@ func Build(ctx context.Context, env Env) string {
 		return claimed
 	}
 
+	var sections []string
+
+	// a description becomes a task on this machine before anything reads it,
+	// so the run has an id and the tracker hears nothing
+	if a.freeText() && slices.Contains(transientSkills, env.Skill) {
+		section, fail := makeTransient(ctx, env, &a)
+		if fail != "" {
+			return failure(ctx, env, &b, edition.CLI()+" task create --transient", fail,
+				"check that the storage root is writable, then run the skill again")
+		}
+
+		sections = append(sections, section)
+	}
+
 	ids := a.TaskIDs()
 
 	// a report's first word may have an id's shape: debug's procedure names a
@@ -265,8 +288,6 @@ func Build(ctx context.Context, env Env) string {
 			)
 		}
 	}
-
-	var sections []string
 
 	if reads := a.readIDs(env.Skill, env.IDPrefix); len(reads) > 0 {
 		if env.Adapter || env.Created != "" || env.Kind != "" {
@@ -368,6 +389,94 @@ func Build(ctx context.Context, env Env) string {
 	return b.String()
 }
 
+// transientSkills are the skills whose free-text argument is an idea, which
+// the preamble keeps as a transient task. Capture publishes at once, and a
+// judge's subject is the model's to read.
+var transientSkills = []string{"plan", "ship", "brainstorm"}
+
+// makeTransient keeps the description as a transient task and rewrites the
+// argument to name it. A run or a branch that already has a task keeps it,
+// and the text is printed as steering, because the skills let free text
+// beside a task steer the run. It returns a failure's text second.
+func makeTransient(ctx context.Context, env Env, a *Args) (string, string) {
+	if out, code, err := env.Run(ctx, env.Cwd, env.Self, "task", "current"); err == nil && code == 0 {
+		if id := strings.TrimSpace(out); id != "" {
+			return "=== " + edition.CLI() + " steering ===\n" +
+				"The argument is free text, and " + id + " is already this run's task, from the branch or this session, " +
+				"so no new task was made: read the text as steering for " + id + ".\n" +
+				"If the text is a new idea instead, pipe it to `" + edition.CLI() + " task create --transient`, then run `" +
+				edition.CLI() + " preamble " + env.Skill + " -- <the id it prints>` and follow that text.\n", ""
+		}
+	}
+
+	out, code, err := env.Run(
+		ctx,
+		env.Cwd,
+		env.Self,
+		"task",
+		"create",
+		"--transient",
+		"--text",
+		strings.Join(a.Words, " "),
+	)
+	id := strings.TrimSpace(out)
+
+	if err != nil || code != 0 || !taskid.IsTransient(id) {
+		return "", errText(out, code, err)
+	}
+
+	_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "task", id)
+	_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", "capture", "skipped")
+
+	if env.Skill == "plan" {
+		_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", "plan", "running")
+	}
+
+	*a = a.named(id)
+
+	return "=== " + edition.CLI() + " transient task ===\n" +
+		id + " was made from the description as typed, on this machine only: nothing was sent to the tracker.\n" +
+		"It names the plan, the verdicts and the lore of this run. Its id never goes into a branch name, " +
+		"a commit subject or PR text.\n" +
+		"If the text describes no task, close it with `" + edition.CLI() + " task update " + id + " --status closed` and stop.\n", ""
+}
+
+// named is the argument naming id where its description stood, so a
+// command that runs the skill again names the task and not the text.
+func (a Args) named(id string) Args {
+	head, tail, chained := strings.Cut(a.Raw, "&&")
+
+	var kept []string
+
+	fields := strings.Fields(head)
+	placed := false
+
+	for i := 0; i < len(fields); i++ {
+		w := fields[i]
+
+		switch {
+		case w == "--driven", w == anyEdition, w == "--paced":
+			kept = append(kept, w)
+		case w == "--pace" && i+1 < len(fields):
+			kept = append(kept, w, fields[i+1])
+			i++
+		case !placed && a.Flow != "" && w == a.Flow+":":
+			kept = append(kept, w)
+		case !placed:
+			kept, placed = append(kept, id), true
+		}
+	}
+
+	a.Raw = strings.Join(kept, " ")
+	if chained {
+		a.Raw += " &&" + tail
+	}
+
+	a.Words, a.Subject = []string{id}, id
+
+	return a
+}
+
 // baseRe reads the base task off the clause the daemon chains to a prompt
 // (launch.DependencyClause).
 var baseRe = regexp.MustCompile(`\bdepends on (\S+?),? whose plan\b`)
@@ -387,6 +496,14 @@ func resolve(env Env, a Args, tasks []ready.Task) (ready.Answer, error) {
 	if m := baseRe.FindStringSubmatch(a.Raw); m != nil {
 		in.Base = m[1]
 	}
+
+	// an area picks the flow only after investigate, and never an untracked one
+	if a.Flow != "" || !env.FlowByArea {
+		in.Untracked = env.Untracked != nil && env.Untracked(a.Flow)
+		in.Planless = env.Planless != nil && env.Planless(a.Flow)
+	}
+
+	in.Driven = a.Driven
 
 	if len(tasks) > 0 {
 		in.Planned = env.Storage.PlanLive(tasks[0].ID)
@@ -468,6 +585,8 @@ func notReady(env Env, b *strings.Builder, sections []string, a ready.Answer) st
 	how := "Run this command now with the Skill tool, one skill after the other, and follow nothing else in this skill:"
 
 	switch a.Needs {
+	case ready.NeedsTask:
+		why = "it is a transient task, and this flow needs a tracker task before a branch is made"
 	case ready.NeedsDebug:
 		why = "it is a bug with no debug brief"
 	case ready.NeedsBrief:

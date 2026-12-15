@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/testkit"
@@ -304,5 +305,35 @@ func TestExistingBranch(t *testing.T) {
 				t.Errorf("find = %+v, want %q, local", got, c.got)
 			}
 		})
+	}
+}
+
+// A transient's branch is its title's slug with no id, the driver unasked,
+// and a taken name is numbered.
+func TestBranchNameTransient(t *testing.T) {
+	task := ref.Ref{ID: "GH-T3", Number: "T3"}
+
+	name, _, err := stack.BranchName(
+		t.Context(),
+		testkit.FakeDriver(t),
+		task,
+		"",
+		testkit.Titled("Fix the linter", nil),
+	)
+	if err != nil || name != "fix-the-linter" {
+		t.Errorf("name = %q, %v, want fix-the-linter", name, err)
+	}
+
+	repo := testkit.InitRepo(t, t.TempDir(), "main")
+	repo.Commit("2026-12-01T10:00:00Z", "a", "a\n", "init")
+	repo.Git("branch", "fix-the-linter")
+	repo.Git("branch", "fix-the-linter-2")
+
+	if got := stack.FreeName(t.Context(), repo.Dir, "fix-the-linter"); got != "fix-the-linter-3" {
+		t.Errorf("FreeName = %q, want fix-the-linter-3", got)
+	}
+
+	if got := stack.FreeName(t.Context(), repo.Dir, "other"); got != "other" {
+		t.Errorf("FreeName = %q, want other", got)
 	}
 }

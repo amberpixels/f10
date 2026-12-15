@@ -1,0 +1,10 @@
+{
+  "description": "a plan from a description keeps the idea as a transient task: the plan is keyed by its id, and the tracker hears nothing",
+  "task": "EV-T1",
+  "fixture": "capture-simple",
+  "prompt": "/f10:plan Add a -read-timeout flag to the notes server. It sets the http.Server's ReadTimeout in main.go, defaults to 30s, and 0 turns the timeout off. --driven",
+  "checks": [
+    "untracked",
+    "plan"
+  ]
+}

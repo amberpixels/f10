@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
+	"github.com/amberpixels/f10/cli/internal/taskid"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/worktree"
 )
@@ -340,6 +341,13 @@ func (in *DriveInput) span(ctx context.Context) (ref.Ref, ref.Ref, error) {
 	if slices.ContainsFunc(in.Args.Tasks, func(t string) bool { return strings.Contains(t, ref.Separator) }) {
 		return ref.Ref{}, ref.Ref{}, errors.New("a range's ends are single ids: list a bundle on its own")
 	}
+
+	// a transient's number is no integer, so a span over it would read as 0
+	if slices.ContainsFunc(in.Args.Tasks[:2], taskid.IsTransient) {
+		return ref.Ref{}, ref.Ref{}, fmt.Errorf("a range runs over tracker ids, and %s -- %s names a transient task: "+
+			"list the tasks one by one", in.Args.Tasks[0], in.Args.Tasks[1])
+	}
+
 	from, err := in.Tracker.Resolve(ctx, in.Args.Tasks[0])
 	if err != nil {
 		return ref.Ref{}, ref.Ref{}, err

@@ -13,6 +13,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/taskid"
 )
 
 // Schema is the version of the report's JSON shape.
@@ -50,6 +51,10 @@ type Commit struct {
 	Class   string    `json:"class"`
 	Upkeep  string    `json:"upkeep,omitempty"`
 	Repo    string    `json:"repo"`
+	// Task is the commit's first Task: trailer, which is the only place a
+	// task kept on this machine is named, since its id stays off branches
+	// and subjects.
+	Task string `json:"task,omitempty"`
 
 	// What upkeep.go decides the class from, collected beside the commit.
 	Files     []File `json:"-"`
@@ -308,7 +313,7 @@ func Group(in Input) Report {
 			out.MergedAt = &at
 		}
 
-		id := cmp.Or(ref.Match(in.Prefix, p.Head), ref.Match(in.Prefix, p.Title))
+		id := cmp.Or(ref.Match(in.Prefix, p.Head), ref.Match(in.Prefix, p.Title), trailerTask(attached[i]))
 		if id == "" {
 			rep.Other.PRs = append(rep.Other.PRs, out)
 
@@ -322,7 +327,7 @@ func Group(in Input) Report {
 	}
 
 	for _, c := range loose {
-		id := cmp.Or(ref.Match(in.Prefix, c.Branch), ref.Match(in.Prefix, c.Subject))
+		id := cmp.Or(ref.Match(in.Prefix, c.Branch), ref.Match(in.Prefix, c.Subject), trailerTask([]Commit{c}))
 		if id == "" {
 			rep.Other.Commits = append(rep.Other.Commits, c)
 
@@ -700,4 +705,17 @@ func (t *Task) addRiders(prefix, branch string) {
 			t.Riders = append(t.Riders, id)
 		}
 	}
+}
+
+// trailerTask is the transient task the commits' Task: trailers name, ""
+// for none. A tracker id there is left to the branch and the subject,
+// which already name it.
+func trailerTask(commits []Commit) string {
+	for _, c := range commits {
+		if taskid.IsTransient(c.Task) {
+			return strings.ToUpper(c.Task)
+		}
+	}
+
+	return ""
 }

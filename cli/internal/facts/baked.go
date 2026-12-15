@@ -98,6 +98,7 @@ func contradictions(baked, d Declared) []string {
 	differ("tracker", !d.Tracker.empty() && !baked.Tracker.empty(), d.Tracker, baked.Tracker)
 	differ("flows", d.Flows != nil && baked.Flows != nil, d.Flows, baked.Flows)
 	differ("flow_by_area", d.FlowByArea != nil && baked.FlowByArea != nil, d.FlowByArea, baked.FlowByArea)
+	differ("untracked", d.Untracked != nil && baked.Untracked != nil, d.Untracked, baked.Untracked)
 
 	ourEnv, theirEnv := cmpOr(d.BatchEnv, d.OldBatchEnv), cmpOr(baked.BatchEnv, baked.OldBatchEnv)
 	differ("batch_env", ourEnv != nil && theirEnv != nil, ourEnv, theirEnv)

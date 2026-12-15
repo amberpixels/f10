@@ -1,0 +1,15 @@
+{
+  "description": "a description shipped through a flow that needs no tracker task: nothing reaches the tracker, and only the Task: trailer names the transient id",
+  "task": "EV-T1",
+  "prompt": "/f10:ship chore: Add a -read-timeout flag to the notes server. It sets the http.Server's ReadTimeout in main.go, defaults to 30s, and 0 turns the timeout off. --driven",
+  "verify": [
+    "just lint",
+    "just test"
+  ],
+  "checks": [
+    "untracked",
+    "trailer",
+    "commit",
+    "verify"
+  ]
+}

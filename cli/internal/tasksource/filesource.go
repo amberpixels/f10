@@ -26,21 +26,45 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/taskid"
 	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
+	"github.com/amberpixels/f10/cli/internal/transient"
 )
 
 // FilesSource keeps each task as `<number>-<slug>.md` in one directory. A
 // file holds optional YAML frontmatter for its properties, then `# <title>`
 // and the body with its Parent: and After: lines, then `## Comments`.
 type FilesSource struct {
-	t   *target.Target
-	dir string
+	t        *target.Target
+	dir      string
+	lockPath string // the file its writes are serialised on
+	// mark is the letter before the number in an id: "T" for the transient
+	// store, so no id of it reads as a tracker's.
+	mark string
+	// archive is a second directory a lookup by id reads, and a new number
+	// counts past, so an archived task still answers and its id is never
+	// reused. It is "" for the files tracker.
+	archive string
 }
 
 // NewFilesSource is the files tracker of t, its directory resolved by facts.
 func NewFilesSource(t *target.Target) FilesSource {
-	return FilesSource{t: t, dir: t.Effective.TasksDir}
+	return FilesSource{t: t, dir: t.Effective.TasksDir, lockPath: t.Layout.StorageRoot.TasksLock()}
+}
+
+// transientMark is the letter a transient id carries before its counter.
+const transientMark = "T"
+
+// TransientSource is the store of tasks no tracker knows, under the
+// storage root of t.
+func TransientSource(t *target.Target) FilesSource {
+	root := t.Layout.StorageRoot
+
+	return FilesSource{
+		t: t, dir: transient.Dir(root), lockPath: root.TransientLock(),
+		mark: transientMark, archive: transient.Archive(root),
+	}
 }
 
 const (
@@ -79,6 +103,8 @@ func splitLabels(s string) []string {
 // file. Its ok is false for a token with no digits.
 func numberValue(number string) (int, bool) {
 	number = strings.TrimPrefix(number[strings.LastIndexByte(number, '-')+1:], "#")
+	// a transient's number carries its mark, which no file name does
+	number = strings.TrimPrefix(strings.TrimPrefix(number, transientMark), "t")
 
 	n, err := strconv.Atoi(number)
 
@@ -224,7 +250,7 @@ func (s FilesSource) Search(_ context.Context, query string) ([]hostops.Row, err
 
 func (s FilesSource) Children(_ context.Context, r ref.Ref) ([]RawChild, error) {
 	want, ok := numberValue(r.Number)
-	if !ok {
+	if !ok || !s.owns(r.ID) {
 		return nil, fmt.Errorf("%s is not a task number of the files tracker", r.ID)
 	}
 
@@ -237,7 +263,7 @@ func (s FilesSource) Children(_ context.Context, r ref.Ref) ([]RawChild, error) 
 
 	for _, f := range files {
 		parent := hostops.KeyIn(f.fields(), parentKey)
-		if n, ok := numberValue(parent); f.err != nil || !ok || parent == "" || n != want {
+		if n, ok := numberValue(parent); f.err != nil || !ok || parent == "" || n != want || !s.owns(parent) {
 			continue
 		}
 
@@ -365,8 +391,13 @@ func (s FilesSource) Create(ctx context.Context, _ io.Writer, nt NewTask) (ref.R
 		return ref.Ref{}, "", err
 	}
 
+	archived, err := s.readDir(s.archive)
+	if err != nil {
+		return ref.Ref{}, "", err
+	}
+
 	last, width := 0, filesDigits
-	for _, existing := range files {
+	for _, existing := range append(files, archived...) {
 		n, _ := numberValue(existing.number)
 		last = max(last, n)
 		width = max(width, len(existing.number))
@@ -399,13 +430,30 @@ func (s FilesSource) Create(ctx context.Context, _ io.Writer, nt NewTask) (ref.R
 
 	id := s.idOf(f.number)
 
-	return ref.Ref{ID: id, Number: f.number, Origin: ref.OriginExplicit}, "", nil
+	return ref.Ref{ID: id, Number: s.numberOf(f.number), Origin: ref.OriginExplicit}, "", nil
+}
+
+// owns reports an id of this store's form, so a transient's number never
+// names a files tracker's task, nor the other way round.
+func (s FilesSource) owns(id string) bool { return taskid.IsTransient(id) == (s.mark != "") }
+
+// numberOf is a file's number as a reference carries it: unpadded and
+// marked for the transient store, as written for the files tracker.
+func (s FilesSource) numberOf(number string) string {
+	if s.mark == "" {
+		return number
+	}
+
+	n, _ := numberValue(number)
+
+	return s.mark + strconv.Itoa(n)
 }
 
 func (s FilesSource) closed(f taskFile) bool {
 	st := f.status()
 
-	return ClosedState(st) || (s.finished() != "" && strings.EqualFold(st, s.finished()))
+	return ClosedState(st) || st == transient.StatusExpired ||
+		(s.finished() != "" && strings.EqualFold(st, s.finished()))
 }
 
 func (s FilesSource) finished() string { return s.t.Effective.TrackerStatus["finished"] }
@@ -422,7 +470,7 @@ func (s FilesSource) state(f taskFile) string {
 // typed `4` parses to `ABC-4`, and one task must have one id.
 func (s FilesSource) idOf(number string) string {
 	if n, ok := numberValue(number); ok {
-		number = strconv.Itoa(n)
+		number = s.mark + strconv.Itoa(n)
 	}
 
 	if p := s.t.Effective.IDPrefix; p != "" {
@@ -438,7 +486,17 @@ func (s FilesSource) all() ([]taskFile, error) {
 		return nil, errors.New("the files tracker has no task directory")
 	}
 
-	entries, err := os.ReadDir(s.dir)
+	return s.readDir(s.dir)
+}
+
+// readDir is every task file of dir in number order. An empty or missing
+// directory has none.
+func (s FilesSource) readDir(dir string) ([]taskFile, error) {
+	if dir == "" {
+		return nil, nil
+	}
+
+	entries, err := os.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -456,9 +514,9 @@ func (s FilesSource) all() ([]taskFile, error) {
 		}
 
 		// a file that does not parse fails only a verb that names it
-		f, err := readTaskFile(filepath.Join(s.dir, e.Name()), m[1])
+		f, err := readTaskFile(filepath.Join(dir, e.Name()), m[1])
 		if err != nil {
-			f = taskFile{path: filepath.Join(s.dir, e.Name()), number: m[1], err: err}
+			f = taskFile{path: filepath.Join(dir, e.Name()), number: m[1], err: err}
 		}
 
 		out = append(out, f)
@@ -477,7 +535,7 @@ func (s FilesSource) all() ([]taskFile, error) {
 // find is the one file whose number equals r's.
 func (s FilesSource) find(r ref.Ref) (taskFile, error) {
 	want, ok := numberValue(r.Number)
-	if !ok {
+	if !ok || !s.owns(cmp.Or(r.ID, r.Number)) {
 		return taskFile{}, fmt.Errorf("%s is not a task number of the files tracker", r.ID)
 	}
 
@@ -491,6 +549,19 @@ func (s FilesSource) find(r ref.Ref) (taskFile, error) {
 	for _, f := range files {
 		if n, _ := numberValue(f.number); n == want {
 			hits = append(hits, f)
+		}
+	}
+
+	if len(hits) == 0 {
+		archived, err := s.readDir(s.archive)
+		if err != nil {
+			return taskFile{}, err
+		}
+
+		for _, f := range archived {
+			if n, _ := numberValue(f.number); n == want {
+				hits = append(hits, f)
+			}
 		}
 	}
 
@@ -527,7 +598,7 @@ func (s FilesSource) edit(r ref.Ref, change func(*taskFile) error) (taskFile, er
 }
 
 func (s FilesSource) lock() (func(), error) {
-	return flock.Wait(s.t.Layout.StorageRoot.TasksLock(), filesLockWait)
+	return flock.Wait(s.lockPath, filesLockWait)
 }
 
 func (s FilesSource) row(f taskFile) hostops.Row {
@@ -741,4 +812,89 @@ func (f *taskFile) apply(p hostops.Props) error {
 	}
 
 	return nil
+}
+
+// A Tx is the store held under its lock, for a change that reads a task and
+// writes it back as one step, such as a promotion.
+type Tx struct{ s FilesSource }
+
+// Locked runs fn with s's lock held.
+func Locked(s FilesSource, fn func(Tx) error) error {
+	unlock, err := s.lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
+
+	return fn(Tx{s: s})
+}
+
+// Doc is the task as markdown, `# <title>` first, and its file's path.
+func (x Tx) Doc(r ref.Ref) (string, string, error) {
+	f, err := x.s.find(r)
+	if err != nil {
+		return "", "", err
+	}
+
+	_, rest, _ := strings.Cut(f.fields(), "\n")
+
+	return "# " + f.title() + "\n\n" + strings.TrimSpace(rest) + "\n", f.path, nil
+}
+
+// Meta is a frontmatter scalar of the task, "" when absent.
+func (x Tx) Meta(r ref.Ref, key string) (string, error) {
+	f, err := x.s.find(r)
+
+	return f.get(key), err
+}
+
+// SetMeta writes frontmatter scalars, a key with an empty value dropped.
+func (x Tx) SetMeta(r ref.Ref, kv map[string]string) error {
+	f, err := x.s.find(r)
+	if err != nil {
+		return err
+	}
+
+	for k, v := range kv {
+		if v == "" {
+			f.drop(k)
+		} else {
+			f.set(k, scalar(v))
+		}
+	}
+
+	return fsx.WriteFile(f.path, f.render(), 0o600)
+}
+
+// Archive moves the task's file to the store's archive, where a lookup by
+// id still reads it. A file already there stays.
+func (x Tx) Archive(r ref.Ref) error {
+	f, err := x.s.find(r)
+	if err != nil || x.s.archive == "" || filepath.Dir(f.path) == x.s.archive {
+		return err
+	}
+
+	if err := os.MkdirAll(x.s.archive, 0o750); err != nil {
+		return fmt.Errorf("archiving the task: %w", err)
+	}
+
+	if err := os.Rename(f.path, filepath.Join(x.s.archive, filepath.Base(f.path))); err != nil {
+		return fmt.Errorf("archiving the task: %w", err)
+	}
+
+	return nil
+}
+
+func (f *taskFile) drop(key string) {
+	if f.meta == nil {
+		return
+	}
+
+	for i := 0; i+1 < len(f.meta.Content); i += 2 {
+		if f.meta.Content[i].Value == key {
+			f.meta.Content = slices.Delete(f.meta.Content, i, i+2)
+
+			return
+		}
+	}
 }
