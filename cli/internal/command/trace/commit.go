@@ -130,13 +130,15 @@ func runGit(ctx context.Context, cmd *cli.Command, dir string, args []string) er
 }
 
 // attribution matches a message line that credits an AI tool: a co-author
-// trailer whose name opens with a tool's name or whose address is a tool
-// vendor's, a session link, or a tool's own "generated with" footer. A
-// person's trailer and a sentence of the body do not match: the name must
-// open the trailer, and the footer must be the whole line.
+// trailer from a no-reply or bot address whose name opens with a tool's
+// name or whose domain is a tool vendor's, a session link, or a tool's own
+// "generated with" footer. A person's trailer does not match, whatever
+// their name or employer, and neither does a sentence of the body: the
+// address must be a no-reply one, and the footer must be the whole line.
 var attribution = regexp.MustCompile(`(?i)^\s*(` +
-	`co-authored-by:\s*(claude|github copilot|copilot|chatgpt|openai codex|codex|gemini|cursor agent)\b[^<]*(<[^>]*>)?\s*$` +
-	`|co-authored-by:.*<[^>]*@(anthropic\.com|openai\.com|cursor\.com|devin\.ai)>\s*$` +
+	`co-authored-by:\s*(claude|github copilot|copilot|chatgpt|openai codex|codex|gemini|cursor agent)\b[^<]*` +
+	`<[^>]*(no-?reply|\[bot\])[^>]*>\s*$` +
+	`|co-authored-by:.*<[^>@]*no-?reply[^>@]*@(anthropic\.com|openai\.com|cursor\.com)>\s*$` +
 	`|claude-session:` +
 	`|\W*generated (with|by) \[?(claude code|github copilot|chatgpt|gemini|codex|cursor)\]?(\([^)]*\))?\W*$` +
 	`)`)

@@ -30,7 +30,7 @@ func TestStripAttribution(t *testing.T) {
 			[]string{
 				"Fix it",
 				"Why it broke.\n\nGenerated with [Claude Code](https://claude.com/claude-code)\n" +
-					"Claude-Session: https://claude.ai/code/abc\nco-authored-by: GitHub Copilot <c@github.com>",
+					"Claude-Session: https://claude.ai/code/abc\nco-authored-by: GitHub Copilot <copilot@users.noreply.github.com>",
 			},
 			[]string{"Fix it", "Why it broke."},
 			3,
@@ -52,9 +52,26 @@ func TestStripAttribution(t *testing.T) {
 			0,
 		},
 		"an address names the tool": {
-			[]string{"Fix it", "Co-authored-by: Review Bot <noreply@anthropic.com>"},
+			[]string{
+				"Fix it",
+				"Co-authored-by: Review Bot <noreply@anthropic.com>\n" +
+					"Co-authored-by: Copilot <175728472+Copilot@users.noreply.github.com>",
+			},
 			[]string{"Fix it"},
-			1,
+			2,
+		},
+		"a person named like a tool, or working at a vendor, stays": {
+			[]string{
+				"Fix it",
+				"Co-Authored-By: Claude Dupont <claude@example.com>\nCo-Authored-By: Gemini Okafor <g@example.com>\n" +
+					"Co-Authored-By: Jo Park <jo@openai.com>",
+			},
+			[]string{
+				"Fix it",
+				"Co-Authored-By: Claude Dupont <claude@example.com>\nCo-Authored-By: Gemini Okafor <g@example.com>\n" +
+					"Co-Authored-By: Jo Park <jo@openai.com>",
+			},
+			0,
 		},
 	} {
 		got, cut := stripAttribution(c.in)
