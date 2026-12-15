@@ -42,7 +42,7 @@ Three are **write verbs**:
 | `comment` | task number; the comment as markdown on stdin | the comment's url alone on a line, or nothing |
 | `update` | task number; the properties to set as flags | ignored |
 
-A `read` doc that shows the task's created date, in any form a reader takes in, lets `stale_after` judge an old task before it is planned; the preamble reads it from a `created YYYY-MM-DD` item on the status line under the title, and a `kind: <kind>` item there states the task's kind. A doc without a date is never judged for its age.
+A `read` doc states two facts to f10 on one status line, the first line under its `# <ID>: <title>` heading, or under the url line f10 adds. Its items are joined by ` · `, and two of them are read: `created YYYY-MM-DD` gives the task's age, so `stale_after` sends an old task to the judge before it is planned, and `kind: bug`, `kind: refactor` or `kind: spike` gives its kind, so a bug goes to debug first. Both are optional. A doc with no such date is never judged for its age, and one with no kind item has its kind settled from the description. A date written any other way, such as `Created: 2026-10-01`, is not read.
 For the host's own issues, `f10 task read` prints the date and marks it `(stale: older than <stale_after>)` itself, and `f10 task stale` reads it from the host.
 
 The argument for `read`, `url`, `branch`, `children`, `parent`, `comment` and `update` is the **number**, not the prefixed id: f10 has already parsed `ABC-1042` down to `1042`, so a driver never has to know the id format.

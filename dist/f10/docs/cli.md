@@ -279,6 +279,12 @@ Debug writes a brief for every outcome on a task, `not a bug` included, and a ta
 When `task read` cannot read the tracker, the preamble prints how to read the task with the project's fetch adapter.
 It then asks for `f10 preamble --created <YYYY-MM-DD> [--kind <kind>] <skill> -- <args>`, which prints the task facts alone from the date and the kind the adapter read.
 
+`f10 preamble --facts <skill> -- <id>` prints a task and its facts alone, with no project load and no procedure.
+A skill runs it for a task it took after its own preamble printed: one capture just made, or the branch's task.
+
+Debug reads its first word as a task only when it carries the project's id prefix, because an error code such as `ERR-500` has an id's shape.
+A judge gets the `before planning:` line only when a skill is chained after it, so a judge typed by hand on an old task keeps its discussion.
+
 An `f10` binary older than the plugin has no `preamble` verb, so the line prints `f10`'s usage with "flag provided but not defined".
 `f10 doctor` then says how to update the binary.
 Text up to 29,000 characters is printed inline, because Claude Code spills longer injected output to a file with a 2KB preview.

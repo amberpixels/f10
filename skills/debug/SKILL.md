@@ -16,7 +16,8 @@ argument-hint: "<error | trace | logs | screenshot | description | task-id>"
   Each bug with a confirmed cause gets a debug brief, saved as a file, and the command that makes a task from it and plans it (the step's point 6).
   For an urgent bug with a small fix, a quicker flow the project declares may be suggested, and it runs only when the user picks it.
   An argument that reports nothing ("let's debug something") counts as none.
-- `<task-id>`: a bug that already is a task.
+- `<task-id>`: a bug that already is a task, named by an id with the project's prefix.
+  Any other first word, an error code such as `ERR-500` included, opens a report.
   The preamble reads it and prints its facts, and the brief is saved under its id.
   The plan and ship skills send a bug task here first, with themselves chained after (`/f10:debug <id> && /f10:plan <id>`).
   Text beside the id is steering: `no repro` skips the reproduction, and `with repro` runs it in full.

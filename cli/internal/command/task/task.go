@@ -84,8 +84,8 @@ func Command() *cli.Command {
 				Name:     "stale",
 				Hidden:   true,
 				Category: command.Plumbing,
-				Usage: "print the stale step's check against stale_after: fresh, judged <verdict file>, needs judge, " +
-					"or undated",
+				Usage: "print whether a task older than stale_after still needs a judge: fresh, judged <verdict file>, " +
+					"needs judge, or undated",
 				ArgsUsage: "[task-id]",
 				Flags: []cli.Flag{&cli.StringFlag{
 					Name:  "created",

@@ -50,11 +50,11 @@ Deploy has its own confirmation (the **deploy** step).
   With `flow_by_area`, `f10 start` leaves planning to ship.
   A **planless** flow (below) never plans, and the investigation brief becomes the inline plan.
 - `<description>`: free text, which the **capture** step makes a task.
-  Then run `f10 preamble ship -- <the new id>` as the next call and follow its text, because it prints that task's facts.
+  Then run `f10 preamble --facts ship -- <the new id>` as the next call and follow its text, because it prints that task and its facts alone.
   Then **investigate**, **plan** and the flow run.
 - No argument (flags or a flow word alone count as none; a description is free text, above): a task already in this conversation (a plan just saved, a task fetched), else the branch's task, the id `f10 task current` prints.
   Say in one line which task you took and where from, then run it as a `<task-id>`, forward mode included, so a saved plan is reused.
-  With no saved plan for it, run `f10 preamble ship -- <id>` as the next call and follow its text, because it prints that task's facts.
+  With no saved plan for it, run `f10 preamble --facts ship -- <id>` as the next call and follow its text, because it prints that task and its facts alone.
   `f10 task current` exiting non-zero: ask for a task in one line and wait (driven: an ask, per `modes/driven.md`).
 - Extra text beside the subject is steering.
   `as a bug`, `as a feature`, `as a refactor` or `as a spike` sets the kind, whatever the task's labels say.

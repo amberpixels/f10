@@ -22,7 +22,7 @@ argument-hint: "[<task-id | free-text description>]"
   `anyway` in the steering plans an old task with no judge.
   A ready task runs the **investigate** and **plan** steps.
 - `<description>`: free text, which the **capture** step makes a task.
-  Then run `f10 preamble plan -- <the new id>` as the next call and follow its text, because it prints that task's facts.
+  Then run `f10 preamble --facts plan -- <the new id>` as the next call and follow its text, because it prints that task and its facts alone.
 - No argument (an argument that names no task, like "let's plan something", counts as none):
   - A task already in this conversation (e.g. the user just fetched and discussed it): the task and the design agreed in chat are settled.
     Skip `capture` and the **investigate** step's reading.
@@ -30,7 +30,7 @@ argument-hint: "[<task-id | free-text description>]"
     The **investigate** step's points 1 and 2 still run for the kind: settle it, and hand a bug with no debug brief to debug as point 2 says.
   - No task in the conversation, and `f10 task current` prints an id (the branch's task): run it as a `<task-id>`.
     Say in one line which task you took and where from.
-    Then run `f10 preamble plan -- <id>` as the next call and follow its text.
+    Then run `f10 preamble --facts plan -- <id>` as the next call and follow its text.
   - `f10 task current` exits non-zero: ask for a task in one line and wait.
 - Extra text beside a task id is steering for the run.
   `as a bug`, `as a feature`, `as a refactor` or `as a spike` sets the kind, whatever the task's labels say.

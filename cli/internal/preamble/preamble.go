@@ -66,6 +66,14 @@ type Env struct {
 	// print the task facts alone.
 	Created string
 	Kind    string
+	// FactsOnly prints the task and its facts with no project load and no
+	// procedure, for a task the run took after its preamble already printed.
+	FactsOnly bool
+	// IDPrefix is the project's task id prefix, "" when none is known.
+	IDPrefix string
+	// IDOf turns a task as typed, a number or a url, into its id. Nil keeps
+	// it as typed.
+	IDOf func(string) string
 }
 
 // anyEdition is the argument that runs a skill past another edition's claim.
@@ -161,8 +169,8 @@ func (a Args) freeText() bool { return len(a.Words) > 0 && !a.PlanFile() && a.Ta
 
 // readIDs are the tasks the preamble reads for the skill. Judge spells a
 // task `task <id>` and takes a bare number as a PR. Debug's report may open
-// with an id-shaped token, so only an id word is tried there.
-func (a Args) readIDs(skill string) []string {
+// with an id-shaped token, so only an id with the project's prefix is one.
+func (a Args) readIDs(skill, prefix string) []string {
 	switch skill {
 	case "plan", "ship":
 		return a.TaskIDs()
@@ -176,7 +184,10 @@ func (a Args) readIDs(skill string) []string {
 			return []string{w}
 		}
 	case "debug":
-		if taskid.IsWord(a.Subject) {
+		// an error code such as ERR-500 has an id's shape, and the tracker
+		// would answer for its number, so only the project's own prefix counts
+		if taskid.IsWord(a.Subject) && prefix != "" &&
+			strings.HasPrefix(strings.ToUpper(a.Subject), strings.ToUpper(prefix)+"-") {
 			return []string{a.Subject}
 		}
 	}
@@ -248,7 +259,7 @@ func Build(ctx context.Context, env Env) string {
 
 	var sections []string
 
-	if reads := a.readIDs(env.Skill); len(reads) > 0 {
+	if reads := a.readIDs(env.Skill, env.IDPrefix); len(reads) > 0 {
 		if env.Created != "" || env.Kind != "" {
 			return adapterFacts(ctx, env, a, reads, &b)
 		}
@@ -275,7 +286,13 @@ func Build(ctx context.Context, env Env) string {
 
 			sections = append(sections, "=== "+edition.CLI()+" task (read for you: do not read it again) ===\n"+out)
 
-			answer, err := resolve(env, a, ready.ParseRead(out, taskid.IsWord))
+			tasks := ready.ParseRead(out, taskid.IsWord)
+			if len(tasks) == 0 {
+				// a driver's doc may open with no `# <ID>:` line
+				tasks = []ready.Task{ready.Untitled(canonical(env, reads[0]), out)}
+			}
+
+			answer, err := resolve(env, a, tasks)
 			if err != nil {
 				return failure(
 					ctx,
@@ -287,10 +304,14 @@ func Build(ctx context.Context, env Env) string {
 				)
 			}
 
-			sections = append(sections, taskFacts(env, answer))
+			sections = append(sections, taskFacts(env, answer, strings.Contains(a.Raw, "&&")))
 
 			if !answer.Ready() {
 				return notReady(env, &b, sections, answer)
+			}
+
+			if env.FactsOnly {
+				return factsOnly(env, &b, sections, "the task and its facts")
 			}
 
 			if plans := bundlePlans(env, a, reads); plans != "" && env.Skill != "judge" && env.Skill != "debug" {
@@ -379,7 +400,7 @@ func resolve(env Env, a Args, tasks []ready.Task) (ready.Answer, error) {
 
 // taskFacts prints what the task states, so no step works it out: the lead
 // and riders, the base task, the kind and what prepared the task.
-func taskFacts(env Env, a ready.Answer) string {
+func taskFacts(env Env, a ready.Answer, chained bool) string {
 	var w strings.Builder
 
 	w.WriteString("=== " + edition.CLI() + " task facts ===\n")
@@ -421,7 +442,9 @@ func taskFacts(env Env, a ready.Answer) string {
 		w.WriteString(")\n")
 	}
 
-	if env.Skill == "judge" && a.Stale == ready.StaleNeeds {
+	// a judge typed by hand on an old task is an ordinary one, with its
+	// discussion: only a run a plan or ship chained itself after is this one
+	if env.Skill == "judge" && a.Stale == ready.StaleNeeds && chained {
 		fmt.Fprintf(&w, "before planning: %s is older than stale_after and no verdict covers it, "+
 			"so this run is the judge step's Before planning (`run: before plan`).\n", a.Lead)
 	}
@@ -470,7 +493,7 @@ func unread(env Env, a Args, why string) string {
 		"`" + edition.CLI() + " task read` could not read it (" + strings.TrimSpace(why) + ").\n" +
 		"Read the task with " + adapter + ", and record it with `" + edition.Script("state.sh") + " task <id> <url>`.\n" +
 		"Its labels give its kind: " + labelKinds + ".\n" +
-		"Then run `" + edition.CLI() + " preamble --created <YYYY-MM-DD> [--kind <kind>] " + env.Skill + " -- " + args +
+		"Then run `" + edition.CLI() + " preamble --created <YYYY-MM-DD> [--kind <bug|refactor|spike>] " + env.Skill + " -- " + args +
 		"` with the created date and the kind you read, and follow the task facts it prints.\n"
 }
 
@@ -491,7 +514,7 @@ func adapterFacts(ctx context.Context, env Env, a Args, ids []string, b *strings
 
 	tasks := make([]ready.Task, len(ids))
 	for i, id := range ids {
-		tasks[i] = ready.Task{ID: strings.ToUpper(id)}
+		tasks[i] = ready.Task{ID: canonical(env, id)}
 	}
 
 	tasks[0].Created, tasks[0].Kind = created, env.Kind
@@ -508,14 +531,28 @@ func adapterFacts(ctx context.Context, env Env, a Args, ids []string, b *strings
 		)
 	}
 
-	sections := []string{taskFacts(env, answer)}
+	sections := []string{taskFacts(env, answer, strings.Contains(a.Raw, "&&"))}
 	if !answer.Ready() {
 		return notReady(env, b, sections, answer)
 	}
 
-	b.WriteString(
-		"preamble: the task facts for the task the adapter read. The project load already printed stands.\n\n",
-	)
+	return factsOnly(env, b, sections, "the task facts for the task the adapter read")
+}
+
+// canonical is a task as plans, verdicts and briefs are keyed: a number or
+// a url as typed names none of them.
+func canonical(env Env, id string) string {
+	if env.IDOf != nil {
+		return env.IDOf(id)
+	}
+
+	return strings.ToUpper(id)
+}
+
+// factsOnly ends a run that prints the task's facts alone, because the
+// project load and the procedure already printed in this session.
+func factsOnly(env Env, b *strings.Builder, sections []string, what string) string {
+	b.WriteString("preamble: " + what + ". The project load already printed stands.\n\n")
 	b.WriteString(strings.Join(sections, "\n"))
 	b.WriteString("\n=== end " + edition.CLI() + " preamble ===\n")
 

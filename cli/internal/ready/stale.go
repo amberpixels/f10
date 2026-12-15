@@ -32,7 +32,7 @@ func Staleness(created time.Time, staleAfter facts.StaleAfter, now time.Time, ro
 		return StaleFresh
 	case created.IsZero():
 		return StaleUndated
-	case now.Sub(created) <= d:
+	case !staleAfter.Stale(created, now):
 		return StaleFresh
 	}
 

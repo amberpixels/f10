@@ -269,6 +269,26 @@ func TestParseRead(t *testing.T) {
 		t.Errorf("rider read as %+v", got[1])
 	}
 
+	// a label or a body line that starts like an item states nothing
+	for _, doc := range []string{
+		"# FT-1: T\n\nOPEN · kind: docs, p2 · https://x/1\n\nBody.\n",
+		"# FT-1: T\n\nOPEN · https://x/1\n\nkind: bug\n\ncreated 2019-03-01 by a script\n",
+		"# FT-1: T\n\nOPEN · created sometime\n",
+	} {
+		if got := ready.ParseRead(doc, taskid.IsWord); len(got) != 1 || got[0].Kind != "" || !got[0].Created.IsZero() {
+			t.Errorf("%q read as %+v", doc, got)
+		}
+	}
+
+	if u := ready.Untitled(
+		"FT-3",
+		"Fix the retry\n\nOPEN · kind: bug · created 2026-10-01\n\nAfter: FT-2\n",
+	); u.ID != "FT-3" ||
+		u.Kind != "bug" || u.Created.IsZero() ||
+		u.After != "FT-2" {
+		t.Errorf("an untitled doc read as %+v", u)
+	}
+
 	// a driver's read puts the task's url on a line of its own first
 	driver := ready.ParseRead(
 		"# EV-2: A bug\n\nfile:///x/tasks/EV-2.md\n\nOPEN · bug · kind: bug · created 2026-10-01\n\nBody.\n",
@@ -363,5 +383,17 @@ func TestBindAndSetHeader(t *testing.T) {
 
 	if _, err := ready.Bind(root, from, "FT-6"); err == nil {
 		t.Error("prose was bound as a brief")
+	}
+
+	// a task's own file may hold a reproduction line: only a brief moves
+	outside := filepath.Join(root.Path(), "tasks", "FT-7.md")
+	write(t, outside, "reproduction: full\n")
+
+	if _, err := ready.Bind(root, outside, "FT-7"); err == nil {
+		t.Error("a file outside debug/ was moved")
+	}
+
+	if _, err := os.Stat(outside); err != nil {
+		t.Errorf("the file outside debug/ is gone: %v", err)
 	}
 }

@@ -71,22 +71,19 @@ type Task struct {
 
 var afterRe = regexp.MustCompile(`^After:\s*\[?([A-Za-z][A-Za-z0-9]*-\d+|#\d+)`)
 
-// metaLines is how many lines under a task's header may hold its status
-// items: a driver's read puts the task's url on a line of its own first.
-const metaLines = 2
-
 // ParseRead reads the members off what `task read` printed: each opens with
-// a `# <ID>: <title>` line, then its status items joined by ` · `.
+// a `# <ID>: <title>` line, then one status line of items joined by ` · `.
+// A driver's read puts the task's url on a line of its own before it.
 func ParseRead(out string, isID func(string) bool) []Task {
 	var tasks []Task
 
-	meta := 0
+	meta := false
 
 	for line := range strings.SplitSeq(out, "\n") {
 		if rest, ok := strings.CutPrefix(line, "# "); ok {
 			if id, _, found := strings.Cut(rest, ":"); found && isID(id) {
 				tasks = append(tasks, Task{ID: id})
-				meta = metaLines
+				meta = true
 			}
 
 			continue
@@ -98,21 +95,14 @@ func ParseRead(out string, isID func(string) bool) []Task {
 
 		t := &tasks[len(tasks)-1]
 
-		if meta > 0 {
-			meta--
-
-			for item := range strings.SplitSeq(line, " · ") {
-				item = strings.TrimSpace(item)
-
-				if k, ok := strings.CutPrefix(item, "kind: "); ok {
-					t.Kind = k
-				}
-
-				if c, ok := strings.CutPrefix(item, "created "); ok {
-					date, _, _ := strings.Cut(c, " ")
-					t.Created, _ = time.Parse(time.DateOnly, date)
-				}
+		if meta {
+			if bareURL(line) {
+				continue
 			}
+
+			meta = false
+
+			t.status(line)
 		}
 
 		if m := afterRe.FindStringSubmatch(line); m != nil {
@@ -121,6 +111,52 @@ func ParseRead(out string, isID func(string) bool) []Task {
 	}
 
 	return tasks
+}
+
+// Untitled is the one task of a read that opens with no `# <ID>:` line, as
+// a driver's doc may: its id is the one the run already knows, and its
+// status line is the first line that holds a kind or a date.
+func Untitled(id, out string) Task {
+	t := Task{ID: id}
+
+	for line := range strings.SplitSeq(out, "\n") {
+		if t.Kind == "" && t.Created.IsZero() && !strings.HasPrefix(line, "#") {
+			t.status(line)
+		}
+
+		if m := afterRe.FindStringSubmatch(line); m != nil {
+			t.After = m[1]
+		}
+	}
+
+	return t
+}
+
+// status reads the kind and the created date off a status line. An item
+// counts only when it is whole: `kind: ` followed by one of the four kinds,
+// or `created ` followed by a date, so a label or prose that starts the same
+// way states nothing.
+func (t *Task) status(line string) {
+	for item := range strings.SplitSeq(line, " · ") {
+		item = strings.TrimSpace(item)
+
+		if k, ok := strings.CutPrefix(item, "kind: "); ok && slices.Contains(kinds, k) {
+			t.Kind = k
+		}
+
+		if c, ok := strings.CutPrefix(item, "created "); ok {
+			date, _, _ := strings.Cut(c, " ")
+			if at, err := time.Parse(time.DateOnly, date); err == nil {
+				t.Created = at
+			}
+		}
+	}
+}
+
+func bareURL(line string) bool {
+	line = strings.TrimSpace(line)
+
+	return strings.Contains(line, "://") && !strings.ContainsAny(line, " \t")
 }
 
 // Input is what one answer is decided from.

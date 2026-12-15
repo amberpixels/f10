@@ -239,7 +239,7 @@ func TestUnreadTaskFallsBackToTheFetchAdapter(t *testing.T) {
 
 	out := Build(context.Background(), env)
 	if strings.Contains(out, "FAILED") || !strings.Contains(out, "Read the task with the Fetch adapter") ||
-		!strings.Contains(out, "`f10 preamble --created <YYYY-MM-DD> [--kind <kind>] plan -- 'FT-1'`") ||
+		!strings.Contains(out, "`f10 preamble --created <YYYY-MM-DD> [--kind <bug|refactor|spike>] plan -- 'FT-1'`") ||
 		!strings.Contains(out, "steps: capture investigate plan") {
 		t.Fatalf("no fallback:\n%s", out)
 	}
@@ -724,6 +724,14 @@ func TestStaleTaskIsNotReady(t *testing.T) {
 		t.Errorf("judge is not told it runs before planning:\n%s", out)
 	}
 
+	// a judge typed by hand on the same task keeps its discussion
+	hand := newEnv(t, f, "judge", "FT-1")
+	hand.Storage, hand.StaleAfter = env.Storage, env.StaleAfter
+
+	if out := Build(context.Background(), hand); strings.Contains(out, "before planning:") {
+		t.Errorf("a judge nobody chained is told it runs before planning:\n%s", out)
+	}
+
 	// anyway is the user's override, written as a verdict the next run reads
 	env.Args = "FT-1 anyway"
 	if out := Build(context.Background(), env); strings.Contains(out, "not ready") ||
@@ -764,14 +772,25 @@ func TestBugNeedsABrief(t *testing.T) {
 		t.Errorf("the brief did not make the task ready:\n%s", out)
 	}
 
-	// debug itself reads the task, and a word that reads as no task is a report
-	if out := Build(context.Background(), newEnv(t, f, "debug", "FT-1")); !strings.Contains(out, "# FT-1: A task") {
+	// debug itself reads a task of the project's prefix
+	debug := func(args string) (string, []string) {
+		f.calls = nil
+		e := newEnv(t, f, "debug", args)
+		e.IDPrefix = "FT"
+
+		return Build(context.Background(), e), f.calls
+	}
+
+	if out, _ := debug("FT-1"); !strings.Contains(out, "# FT-1: A task") {
 		t.Errorf("debug got no task:\n%s", out)
 	}
 
-	f.read = 1
-	if out := Build(context.Background(), newEnv(t, f, "debug", "ERR-500 on save")); strings.Contains(out, "not read") {
-		t.Errorf("a report read as an unread task:\n%s", out)
+	// an error code has an id's shape, and the tracker would answer for its
+	// number, so a report that opens with one is never read as a task
+	out, calls := debug("ERR-500 on save")
+	if strings.Contains(out, "task facts") ||
+		slices.ContainsFunc(calls, func(c string) bool { return strings.HasPrefix(c, "f10 task read") }) {
+		t.Errorf("a report was read as a task: %v\n%s", calls, out)
 	}
 }
 
@@ -815,5 +834,48 @@ func TestAdapterReadGetsTheFacts(t *testing.T) {
 	if out := Build(context.Background(), env); strings.Contains(out, "not ready") ||
 		!strings.Contains(out, "the task facts for the task the adapter read") {
 		t.Errorf("a fresh task was held back:\n%s", out)
+	}
+}
+
+// A driver's doc may open with no `# <ID>:` line: the task still has its
+// lead, and its status line still decides.
+func TestUntitledReadKeepsTheLead(t *testing.T) {
+	f := &fake{forward: 3, header: "Fix the upload retry", status: "OPEN · kind: bug"}
+	env := newEnv(t, f, "plan", "FT-1")
+	env.Storage, env.Debug = storage.Root(t.TempDir()), true
+
+	out := Build(context.Background(), env)
+	if !strings.Contains(out, "lead: FT-1 ") || !strings.Contains(out, "\n/f10:debug FT-1 && /f10:plan FT-1\n") {
+		t.Errorf("an untitled read lost its task:\n%s", out)
+	}
+}
+
+// A task the run took after its preamble printed gets its facts alone.
+func TestFactsOnly(t *testing.T) {
+	f := &fake{forward: 3}
+	env := newEnv(t, f, "plan", "FT-1")
+	env.FactsOnly = true
+
+	out := Build(context.Background(), env)
+	if !strings.Contains(out, "# FT-1: A task") || !strings.Contains(out, "=== f10 task facts ===") {
+		t.Fatalf("no facts:\n%s", out)
+	}
+
+	if slices.ContainsFunc(f.calls, func(c string) bool {
+		return strings.HasPrefix(c, "project load") || strings.HasPrefix(c, "f10 workbook")
+	}) {
+		t.Errorf("a facts-only run loaded the project again: %v", f.calls)
+	}
+}
+
+// The adapter rerun keys the task as its files are keyed, not as typed.
+func TestAdapterRerunUsesTheTasksID(t *testing.T) {
+	f := &fake{forward: 3, read: 1}
+	env := newEnv(t, f, "plan", "https://acme.example/browse/ABC-12")
+	env.Created = "2020-01-01"
+	env.IDOf = func(string) string { return "ABC-12" }
+
+	if out := Build(context.Background(), env); !strings.Contains(out, "lead: ABC-12 ") {
+		t.Errorf("the lead is not the task's id:\n%s", out)
 	}
 }

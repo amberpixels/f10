@@ -40,6 +40,10 @@ func Command() *cli.Command {
 				Usage: "the task's created date as `YYYY-MM-DD`, for a task the fetch adapter read: prints the task facts alone",
 			},
 			&cli.StringFlag{Name: "kind", Usage: "the `KIND` that task's labels give, with --created"},
+			&cli.BoolFlag{
+				Name:  "facts",
+				Usage: "print the task and its facts alone, for a task taken after the skill's own preamble printed",
+			},
 		},
 		Action: run,
 	}
@@ -84,7 +88,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 	env := preamble.Env{
 		Root: root, Self: self, Cwd: cwd, StateDir: state.Dir(ctx), Session: sid,
 		Skill: skill, Args: args, Now: now, Run: execRun, NoHandover: !handedOver,
-		Created: cmd.String("created"), Kind: cmd.String("kind"),
+		Created: cmd.String("created"), Kind: cmd.String("kind"), FactsOnly: cmd.Bool("facts"),
 		Load: func(ctx context.Context, steps []string) string {
 			return projectload.Render(ctx, cwd, projectload.Args{Steps: steps})
 		},
@@ -95,6 +99,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 		env.Storage = t.Layout.StorageRoot
 		env.Claimed = t.Effective.Edition
 		env.StaleAfter, env.Debug = t.Effective.StaleAfter, t.Effective.Debug
+		env.IDPrefix, env.IDOf = t.Effective.IDPrefix, t.IDOf(ctx)
 		env.FetchCmd = workbook.FromEffective(edition.Process(), t.Effective, "").FetchCmd
 	}
 

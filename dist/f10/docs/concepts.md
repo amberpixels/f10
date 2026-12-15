@@ -310,6 +310,15 @@ The audit report is `<storage root>/audits/<YYYY-MM-DD-HHMM>-<sha7>.md`, one per
 Its header records the sha the audit ran at.
 The next audit with no window starts from that sha.
 
+### Debug brief
+
+The debug brief is `<storage root>/debug/<TASK-ID>.md`, what `/f10:debug` found on a task.
+It opens with header lines f10 parses: `task`, `reproduction` (the outcome, or `not a bug`), `cause` (`file:line`), `confidence`, and `regression of` once the origin is recorded.
+Its body holds the report, the evidence, the root cause and the test that fails before the fix.
+The file is how a later run knows the task was debugged: the preamble sends a bug with no brief to debug before it is planned, and the investigate step writes the plan's reproduction from a saved one.
+A raw report's brief is saved under a short slug until `/f10:capture` makes its task and moves the file to the task's id.
+`f10 finish` archives the brief with the plan, in `debug/archive/`.
+
 ### Explain record
 
 The explain record is `<storage root>/explains/<key>.md`, one per `/f10:explain --paced`.

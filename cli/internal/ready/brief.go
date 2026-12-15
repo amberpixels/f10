@@ -3,6 +3,7 @@ package ready
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -122,6 +123,17 @@ func SetHeader(path, key, value string) error {
 // Bind moves a raw report's brief to the task made from it, so the task
 // reads as debugged, and names the task in its header.
 func Bind(root storage.Root, from, id string) (string, error) {
+	from, err := filepath.Abs(from)
+	if err != nil {
+		return "", err
+	}
+
+	// only a brief debug saved is moved: any other file with a reproduction
+	// line, such as a captured task's own file, stays where it is
+	if filepath.Dir(from) != filepath.Clean(root.Debug()) {
+		return "", fmt.Errorf("%s is not under %s, where debug saves its briefs", from, root.Debug())
+	}
+
 	raw, err := os.ReadFile(from)
 	if err != nil {
 		return "", err
