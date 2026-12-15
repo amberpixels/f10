@@ -75,9 +75,9 @@ func TestCustomBuildNamesNoSourceBinFile(t *testing.T) {
 	}
 }
 
-// With raw f10 and a custom edition both on PATH, in either order, each name
-// an edition's skills type reaches the binary as that edition, which is what
-// picks its state directory.
+// With raw f10 and a custom edition on PATH in either order, each name an
+// edition's skills type reaches the binary as that edition. The edition is
+// what picks the state directory.
 func TestTwoEditionsOnPathKeepTheirOwnNames(t *testing.T) {
 	if _, err := exec.LookPath("bash"); err != nil {
 		t.Skip("no bash")

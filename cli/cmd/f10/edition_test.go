@@ -996,10 +996,9 @@ func TestEditionBuildHandsOverToThePinnedRelease(t *testing.T) {
 	}
 }
 
-// Everything the binary prints under another edition names that edition: a
-// refused flag, and the line that tells an agent its ask was answered, which
-// the edition's prose matches by name. Not parallel: it sets the process
-// edition.
+// What the binary prints under another edition names that edition. The
+// answer line matters most, because the edition's prose matches it by name.
+// Not parallel: it sets the process edition.
 func TestRefusalsAndTheAnswerLineNameTheEdition(t *testing.T) {
 	was := edition.Process()
 	t.Cleanup(func() { edition.SetProcess(was) })
@@ -1015,9 +1014,8 @@ func TestRefusalsAndTheAnswerLineNameTheEdition(t *testing.T) {
 	}
 }
 
-// --edition is read wherever it stands among the global flags, so a value
-// after -C is the edition and is refused when it is no edition name, as it
-// is in first position.
+// --edition is read wherever it stands among the global flags. A value after
+// -C is refused when it is no edition name, as it is in first position.
 func TestEditionArg(t *testing.T) {
 	t.Parallel()
 
@@ -1111,9 +1109,9 @@ func TestTheDocumentedManifestBuilds(t *testing.T) {
 	}
 }
 
-// An eval run or a test moves the run state with F10_STATE_DIR, and the
-// plugin root it records must move with it, or a temporary plugin's path
-// lands in the user's own record.
+// An eval run moves the run state with F10_STATE_DIR. The plugin root it
+// records must move too, or a temporary plugin's path lands in the user's
+// own record.
 func TestPluginRootIsRecordedInTheStateDir(t *testing.T) {
 	home, dir, root := t.TempDir(), t.TempDir(), t.TempDir()
 	t.Setenv("HOME", home)

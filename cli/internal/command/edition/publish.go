@@ -183,10 +183,9 @@ func (p *publish) rows() []render.Fact {
 }
 
 // paths are the edition's own files, which a publish commits and nothing
-// else. The repo's .gitignore is one of them while it holds a keep rule the
-// commit lacks, because the build it keeps would be ignored again in a
-// teammate's clone without it. Once the rule is committed the file is the
-// repo's own again, so a later edit to it is left alone.
+// else. The repo's .gitignore is one while it holds a keep rule HEAD lacks,
+// because a teammate's clone would ignore the build again without the rule.
+// Once committed, the file is the repo's own again.
 func (p *publish) paths(ctx context.Context) []string {
 	paths := append(p.m.Files(), p.out, p.mkt.Path)
 

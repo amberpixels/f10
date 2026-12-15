@@ -64,11 +64,10 @@ func RecordRoot(dir string, e Edition, root string) {
 }
 
 // BakedDir is the instructions layer e's plugin carries, "" when it bakes
-// none or was never run on this machine. processRoot is this process's own
-// plugin root, used when its marker names e, else the root recorded in dir,
-// e's state dir, is read. The second result says a recorded root that bakes
-// is gone, because reading a repo without its baked facts would run the
-// wrong flow in silence.
+// none or was never run on this machine. It reads processRoot when that
+// root's marker names e, else the root recorded in dir, e's state dir. The
+// second result says a recorded root that bakes is gone, because a repo read
+// without its baked facts would run the wrong flow in silence.
 func BakedDir(e Edition, processRoot, dir string) (string, string) {
 	root := ""
 

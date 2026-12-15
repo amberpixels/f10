@@ -187,6 +187,7 @@ func taskVerb(c *cli.Command) *cli.Command {
 			return r.SetTask(id, claimed, known)
 		})
 		if err == nil && known != "" && claimed != "" && claimed != known {
+			// a local, so the scan for plain task id prints still reads this line
 			name := edition.CLI()
 			fmt.Fprintf(cmd.ErrWriter, "%s-state: %s is not %s's url; kept %s\n", name, claimed, id, known)
 		}

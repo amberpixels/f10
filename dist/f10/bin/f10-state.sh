@@ -194,8 +194,8 @@ render() {
 
 # --- the writer verbs -------------------------------------------------------------------------
 
-# The binary writes; this name stays because step prose types it. The shim beside it is named
-# after the edition. Cached only, so a step's badge call never waits on a download or build; with
+# The binary writes, and this name stays because step prose types it. The shim beside it is named
+# after the edition. Cached only, so a step's badge call never waits on a download or build. With
 # no binary yet it is a no-op, like a missing file.
 forward() {
   local out rc

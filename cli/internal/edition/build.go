@@ -304,10 +304,10 @@ func checkOverlays(src, built string, e Spec) error {
 	return nil
 }
 
-// BinName is what a build of edition name calls the source's bin/ file: the
-// shim f10 and each f10-<x> script carry the edition's name instead, because
-// every plugin's bin/ is on the session's PATH and a shared name would be
-// answered by whichever plugin comes first.
+// BinName is what a build of edition name calls the source's bin/ file. The
+// shim f10 and each f10-<x> script carry the edition's name instead. Every
+// plugin's bin/ is on the session's PATH, so a shared name would be answered
+// by whichever plugin comes first.
 func BinName(file, name string) string {
 	if rest, ok := strings.CutPrefix(file, DefaultName); ok && (rest == "" || rest[0] == '-') {
 		return name + rest

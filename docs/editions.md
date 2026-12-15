@@ -103,7 +103,8 @@ A team's own edition is built from a manifest instead ([Building from a manifest
   They are never re-encoded, so their key order and indentation stay as written.
 - `bin/`, each file copied byte for byte with its mode bits.
   A custom edition's build names the files after the edition: the shim `f10` is written as `<name>`, and each `f10-<x>` script as `<name>-<x>`.
-  Every enabled plugin's `bin/` is on the session's PATH, so a name two editions shared would be answered by whichever plugin came first, and one edition's skills would write the other's run state.
+  Every enabled plugin's `bin/` is on the session's PATH, so a name two editions shared would be answered by whichever plugin came first.
+  One edition's skills would then write the other's run state.
   The scripts find the shim and each other through the plugin's name in `plugin.json`, which is why the copies need no edit.
   The build fails when a hook in `hooks/hooks.json` runs a plugin file it did not write.
   The default edition's files keep their names.
