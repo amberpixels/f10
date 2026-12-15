@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/preamble"
 )
 
@@ -75,10 +76,6 @@ func startLoad(plugin, stateDir string, prompts []string) Load {
 	return l
 }
 
-// readLineNumbers is the number the Read tool puts before each line, which
-// would count as a word of the file
-var readLineNumbers = regexp.MustCompile(`(?m)^\s*\d+\t`)
-
 var preambleBlock = regexp.MustCompile(`(?s)=== f10 preamble:.*?=== end f10 preamble ===`)
 
 // transcriptLoad is the prose a run loaded through its tools: the results of
@@ -116,11 +113,7 @@ func transcriptLoad(events []event, ids map[string]bool) Load {
 				}
 
 				text := b.resultText()
-				if call.Name == "Read" {
-					text = readLineNumbers.ReplaceAllString(text, "")
-				}
-
-				l.add(len(strings.Fields(text)), proseFiles(call, text)...)
+				l.add(len(strings.Fields(text)), proseFiles(text)...)
 			case b.Type == "text" && len(skills) > 0:
 				body := preambleBlock.ReplaceAllString(b.Text, "")
 				name := strings.TrimPrefix(skills[0], "f10:")
@@ -133,55 +126,17 @@ func transcriptLoad(events []event, ids map[string]bool) Load {
 	return l
 }
 
-// proseFiles names the plugin files a plumbing call loaded, relative to the
-// plugin root, as far as its input and output say.
-func proseFiles(call eventBlock, result string) []string {
-	in := toolInput(call.Input)
+// proseFiles names the plugin files a plumbing call's result printed, by the
+// section labels the build writes (=== steps/review.md ===). A result with no
+// label, such as a workbook procedure or the project load, names none.
+func proseFiles(result string) []string {
+	var files []string
 
-	switch call.Name {
-	case "Read":
-		return pluginRel(in["file_path"])
-	case "Bash":
-		var files []string
-
-		for _, seg := range splitChain(in["command"]) {
-			words := strings.Fields(seg)
-			if len(words) == 0 {
-				continue
-			}
-
-			switch filepath.Base(words[0]) {
-			case "cat":
-				for _, w := range words[1:] {
-					files = append(files, pluginRel(strings.Trim(w, `'"`))...)
-				}
-			case "f10-load-conventions.sh":
-				for line := range strings.Lines(result) {
-					if rest, ok := strings.CutPrefix(line, "carries:"); ok {
-						for n := range strings.FieldsSeq(rest) {
-							files = append(files, "conventions/"+n+".md")
-						}
-
-						break
-					}
-				}
-			}
-		}
-
-		return files
-	}
-
-	return nil
-}
-
-// pluginRel is path from its plugin prose directory on, none when it is not
-// under one.
-func pluginRel(path string) []string {
-	for _, d := range plumbingDirs {
-		if i := strings.LastIndex(path, d); i >= 0 {
-			return []string{path[i+1:]}
+	for line := range strings.Lines(result) {
+		if label, ok := edition.SectionLabel(strings.TrimRight(line, "\n")); ok {
+			files = append(files, label)
 		}
 	}
 
-	return nil
+	return files
 }

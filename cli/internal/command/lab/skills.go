@@ -328,9 +328,9 @@ func builtSections(root string) map[string]bool {
 	return out
 }
 
-// oldSkill is what a release loaded: its SKILL.md and its preamble's output.
-// It adds the step and mode files that the SKILL.md or extra named for
-// loading as the run went, read from the release's tree.
+// oldSkill is what a release loaded. A built release, whose SKILL.md carries
+// labels, reads as the build does; an older one is its SKILL.md, its
+// preamble's output and the step and mode files the run loaded as it went.
 func (c collector) oldSkill(
 	ctx context.Context,
 	s sides,
@@ -342,8 +342,12 @@ func (c collector) oldSkill(
 		return skilldiff.Sections{}, nil, nil
 	}
 
-	// a release from before built skills has no labels, so it splits to its
-	// SKILL.md alone, and a built one splits as the build does
+	if skilldiff.HasLabels(md) {
+		secs, errs := c.builtSkill(ctx, "old", s.oldRoot, s.oldBin, skill, md)
+
+		return secs, nil, errs
+	}
+
 	secs := skilldiff.SplitBuilt("SKILL.md", md)
 	errs := c.preamble(ctx, "old", s.oldRoot, s.oldBin, skill, md, secs)
 
@@ -363,19 +367,23 @@ func (c collector) oldSkill(
 	return secs, onDemand, errs
 }
 
-// newSkill is the built skill split by its labels, plus what the build's
-// preamble still prints at run time.
+// newSkill is the built skill, read as builtSkill reads either side.
 func (c collector) newSkill(ctx context.Context, s sides, skill string) (skilldiff.Sections, []string) {
 	md, ok := readFile(filepath.Join(s.newRoot, "skills", skill, "SKILL.md"))
 	if !ok {
 		return skilldiff.Sections{}, nil
 	}
 
+	return c.builtSkill(ctx, "new", s.newRoot, s.newBin, skill, md)
+}
+
+// builtSkill is a built skill split by its labels, its entry files, which
+// load one unit at a time through flow next, and what its preamble still
+// prints at run time.
+func (c collector) builtSkill(ctx context.Context, side, root, bin, skill, md string) (skilldiff.Sections, []string) {
 	secs := skilldiff.SplitBuilt("SKILL.md", md)
 
-	// entry files load one unit at a time through flow next, as a release's
-	// later flow steps loaded one entry at a time
-	entries, _ := filepath.Glob(filepath.Join(s.newRoot, "skills", skill, edition.EntriesDir, "*.md"))
+	entries, _ := filepath.Glob(filepath.Join(root, "skills", skill, edition.EntriesDir, "*.md"))
 	for _, f := range entries {
 		if text, ok := readFile(f); ok {
 			for name, sec := range skilldiff.SplitBuilt(edition.EntriesDir+"/"+filepath.Base(f), text) {
@@ -386,7 +394,7 @@ func (c collector) newSkill(ctx context.Context, s sides, skill string) (skilldi
 		}
 	}
 
-	return secs, c.preamble(ctx, "new", s.newRoot, s.newBin, skill, md, secs)
+	return secs, c.preamble(ctx, side, root, bin, skill, md, secs)
 }
 
 // preamble runs bin's preamble for skill into secs when the SKILL.md runs

@@ -17,8 +17,6 @@ import (
 func TestWordsLoaded(t *testing.T) {
 	t.Parallel()
 
-	const plugin = "/Users/x/f10"
-
 	root := t.TempDir()
 	state := filepath.Join(root, "state")
 
@@ -60,12 +58,12 @@ func TestWordsLoaded(t *testing.T) {
 	}
 
 	events := []event{
-		use("a", "Bash", map[string]string{"command": "f10-load-conventions.sh"}),
-		result("a", "=== f10 conventions ===\ncarries: context report\nfive words"),
+		use("a", "Bash", map[string]string{"command": "f10 flow next --driven"}),
+		result("a", "=== f10 flow next: review ===\n=== steps/review.md ===\nsix\n=== steps/resolve.md ===\nseven"),
 		use("b", "Bash", map[string]string{"command": "go test ./..."}),
 		result("b", "work output is never counted"),
-		use("c", "Read", map[string]string{"file_path": plugin + "/modes/driven.md"}),
-		result("c", "     1\tmode\n     2\ttext"),
+		use("c", "Bash", map[string]string{"command": "f10 workbook step:review --task EV-1"}),
+		result("c", "1. Run it."),
 		use("d", "Skill", map[string]string{"skill": "f10:ship"}),
 		result("d", "Launching skill: f10:ship"),
 		text("ship body\n=== f10 preamble: /f10:ship EV-1 ===\nnot counted twice\n=== end f10 preamble ===\nmore"),
@@ -81,19 +79,19 @@ func TestWordsLoaded(t *testing.T) {
 
 	p, ids := plumbingOf(events, make([]int64, len(events)))
 	if p.Calls != 4 {
-		t.Fatalf("plumbing calls %d, want the load, the Read, the Skill and the badge-and-load", p.Calls)
+		t.Fatalf("plumbing calls %d, want the flow unit, the workbook, the Skill and the badge-and-load", p.Calls)
 	}
 
 	l := transcriptLoad(events, ids)
-	if want := 9 + 2 + 3 + 7; l.Words != want {
+	if want := 14 + 3 + 3 + 7; l.Words != want {
 		t.Errorf("transcript words %d, want %d", l.Words, want)
 	}
 
 	l.add(start.Words, start.fileList()...)
 
 	want := []string{
-		"conventions/context.md", "conventions/report.md", "conventions/voice.md", "modes/driven.md",
-		"skills/plan/SKILL.md", "skills/ship/SKILL.md", "steps/implement.md", "steps/plan.md",
+		"conventions/voice.md", "skills/plan/SKILL.md", "skills/ship/SKILL.md",
+		"steps/implement.md", "steps/plan.md", "steps/resolve.md", "steps/review.md",
 	}
 	if got := l.fileList(); !slices.Equal(got, want) {
 		t.Errorf("files\n%v\nwant\n%v", got, want)
@@ -104,15 +102,14 @@ func TestWordsLoaded(t *testing.T) {
 	}
 }
 
-// The project load prints overlays and facts, never a step, because the
-// built skill carries its steps, so a load names no plugin file.
-func TestProjectLoadNamesNoStep(t *testing.T) {
+// The project load and a workbook procedure print no section label, so
+// their words count and they name no plugin file.
+func TestUnlabelledLoadNamesNoFile(t *testing.T) {
 	t.Parallel()
 
-	for _, cmd := range []string{"f10 project load implement", "f10 project load --overlays plan judge"} {
-		call := eventBlock{Name: "Bash", Input: json.RawMessage(`{"command":"` + cmd + `"}`)}
-		if files := proseFiles(call, "=== f10 project ==="); len(files) != 0 {
-			t.Errorf("%s named %q, want no file", cmd, files)
+	for _, out := range []string{"=== f10 project @ /w ===\nfacts", "1. Run the history call.\n2. Write the file."} {
+		if files := proseFiles(out); len(files) != 0 {
+			t.Errorf("%q named %q, want no file", out, files)
 		}
 	}
 }

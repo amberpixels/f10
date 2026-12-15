@@ -1,16 +1,11 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"errors"
 	"fmt"
-	"io/fs"
-	"maps"
-	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
+	"strings"
 )
 
 // distDir is the built default edition a run loads, relative to the
@@ -31,85 +26,23 @@ func buildEdition(ctx context.Context, bin, src, out string) error {
 
 // checkDist refuses a dist/f10 that differs from a fresh build of the
 // source, before any spend, because a run on it would measure stale prose.
+// f10 edition build --check owns the comparison, so this and just lint agree.
 func checkDist(ctx context.Context, root, bin string) error {
-	tmp, err := os.MkdirTemp("", "f10eval-dist-")
-	if err != nil {
-		return err
-	}
-
-	defer os.RemoveAll(tmp)
-
-	fresh := filepath.Join(tmp, "f10")
-	if err := buildEdition(ctx, bin, root, fresh); err != nil {
-		return err
-	}
-
-	diff, err := treeDiff(filepath.Join(root, filepath.FromSlash(distDir)), fresh)
-	if err != nil {
-		return err
-	}
-
-	if diff != "" {
-		return fmt.Errorf("%s is stale against the source (%s); run `just build`", distDir, diff)
-	}
-
-	return nil
-}
-
-// treeDiff names the first file that differs between the trees got and
-// want, "" when they hold the same files with the same bytes.
-func treeDiff(got, want string) (string, error) {
-	if _, err := os.Stat(got); errors.Is(err, fs.ErrNotExist) {
-		return "no build", nil
-	}
-
-	g, err := readTree(got)
-	if err != nil {
-		return "", err
-	}
-
-	w, err := readTree(want)
-	if err != nil {
-		return "", err
-	}
-
-	for _, rel := range slices.Sorted(maps.Keys(w)) {
-		have, ok := g[rel]
-		switch {
-		case !ok:
-			return rel + " missing", nil
-		case !bytes.Equal(have, w[rel]):
-			return rel + " differs", nil
-		}
-	}
-
-	for _, rel := range slices.Sorted(maps.Keys(g)) {
-		if _, ok := w[rel]; !ok {
-			return rel + " not in a fresh build", nil
-		}
-	}
-
-	return "", nil
-}
-
-func readTree(dir string) (map[string][]byte, error) {
-	files := map[string][]byte{}
-
-	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-
-		body, err := os.ReadFile(path) //nolint:gosec // a file under the tree being compared
-		if err != nil {
-			return err
-		}
-
-		rel, _ := filepath.Rel(dir, path)
-		files[filepath.ToSlash(rel)] = body
-
+	cmd := exec.CommandContext(ctx, bin, "edition", "build", "--check",
+		"--source", root, "--out", filepath.Join(root, filepath.FromSlash(distDir)))
+	b, err := cmd.CombinedOutput()
+	if err == nil {
 		return nil
-	})
+	}
 
-	return files, err
+	msg := strings.TrimPrefix(lastLine(string(b)), "f10: ")
+	switch {
+	case msg == "":
+		return fmt.Errorf("checking %s: %w", distDir, err)
+	case strings.Contains(msg, "is stale against the source"):
+		return fmt.Errorf("%s; run `just build`", msg)
+	}
+
+	// a rebuild would fail the same way, so the error names none
+	return fmt.Errorf("checking %s: %s", distDir, msg)
 }

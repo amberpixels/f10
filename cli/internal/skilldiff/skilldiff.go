@@ -89,6 +89,18 @@ func SplitBuilt(preface, text string) Sections {
 	return out
 }
 
+// HasLabels says whether text is a built file, which carries the build's
+// label lines; a release from before the build carries none.
+func HasLabels(text string) bool {
+	for line := range strings.Lines(text) {
+		if _, ok := edition.SectionLabel(strings.TrimRight(line, "\n")); ok {
+			return true
+		}
+	}
+
+	return false
+}
+
 // rename maps the build's label for f10 help --agent to the name the old
 // preamble's command reference gets, so the two line up.
 func rename(label string) string {

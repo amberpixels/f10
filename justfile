@@ -58,11 +58,8 @@ build: cli::build
 edition-check:
     #!/usr/bin/env bash
     set -euo pipefail
-    tmp="$(mktemp -d)"
-    trap 'rm -rf "$tmp"' EXIT
-    {{edition_build}} --out "$tmp/f10" >/dev/null
-    if ! diff -r dist/f10 "$tmp/f10" >/dev/null; then
-      echo 'edition: dist/f10 is stale; run `just build` and commit the result' >&2
+    if ! {{edition_build}} --check --out "$PWD/dist/f10"; then
+      echo 'edition: run `just build` and commit the result' >&2
       exit 1
     fi
 
