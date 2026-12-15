@@ -212,7 +212,7 @@ func cleanupStep(f Facts, a Args) []Action {
 func commitStep(f Facts, a Args) []Action {
 	return []Action{
 		verifyAction(f),
-		commitAction(stealthNote(f), "implement", ""),
+		commitAction(stealthNote(f), "implement", "", transientTask(a)...),
 		{
 			Text: "Report the branch and each commit's sha; nothing is pushed.",
 			Run:  []Line{line(cli("task", "report").A(id(a)).F("branch", "").F("commit", "<sha>"))},
@@ -223,14 +223,14 @@ func commitStep(f Facts, a Args) []Action {
 	}
 }
 
-func pushStep(f Facts, _ Args) []Action {
+func pushStep(f Facts, a Args) []Action {
 	return []Action{
 		{
 			Text:     "Run only in a flow the user selected by name; a push reaches a shared branch with nobody reviewing it.",
 			Replaces: at(sPush, "Run this step only in a flow the **user explicitly selected**"),
 		},
 		verifyAction(f),
-		commitAction(stealthNote(f), "implement", ""),
+		commitAction(stealthNote(f), "implement", "", transientTask(a)...),
 		{
 			Text: "Push to the branch the user intended, never forcing; a rejection leaves the commits local.",
 			Run:  []Line{line(shell("git push origin <branch>"))},

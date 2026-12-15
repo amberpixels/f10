@@ -1,6 +1,7 @@
 ---
 visibility: stealth
 storage: in-repo
+traces: on
 tracker:
   kind: jira
   id: EV-###

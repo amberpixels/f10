@@ -1,6 +1,10 @@
 package workbook
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/amberpixels/f10/cli/internal/taskid"
+)
 
 // StepCarriers is each step to the skills whose built text includes it. A
 // test holds it equal to the include fences under skills/.
@@ -62,6 +66,17 @@ func commitLine(stepFlag string, extra ...Flag) Line {
 
 	// the subject's -m comes first: git takes the first paragraph as the subject
 	return line(c.F("m", `"<subject>"`).F("m", `"[<body>]"`))
+}
+
+// transientTask names a transient task to f10 commit, because the trailers
+// read the task from the branch, and an untracked chore commits on a branch
+// whose name carries none. A tracker task's branch names it already.
+func transientTask(a Args) []Flag {
+	if taskid.IsTransient(a.Task) {
+		return []Flag{{Name: "task", Value: a.Task}}
+	}
+
+	return nil
 }
 
 // commitAction commits through the binary, which adds the trailers (docs/concepts.md, Commits).

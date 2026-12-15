@@ -173,6 +173,26 @@ func TestCommitLineSubjectFirst(t *testing.T) {
 	}
 }
 
+// An untracked chore commits on a branch that names no task, so the commit
+// and push procedures name a transient task to f10 commit for its trailer.
+// A tracker task's branch names it, and a bundle's would lose its riders.
+func TestCommitNamesATransientTask(t *testing.T) {
+	f := Fixtures()["github-stealth"]
+
+	for _, step := range []string{"step:commit", "step:push"} {
+		for task, want := range map[string]bool{"ABC-T3": true, "ABC-1": false} {
+			p, err := Lookup(step, f, Args{Task: task})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got := strings.Contains(Render(p, f), "--task "+task); got != want {
+				t.Errorf("%s for %s: --task named = %v, want %v", step, task, got, want)
+			}
+		}
+	}
+}
+
 // A driven run never opens an interactive question, so no procedure built
 // for one may name AskUserQuestion: every question goes out as an ask.
 func TestDrivenProceduresNeverAskInteractively(t *testing.T) {
