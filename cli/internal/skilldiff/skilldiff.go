@@ -386,9 +386,9 @@ var Handed = map[string][]string{
 }
 
 // Retire moves a section the build dropped into Retired when it was removed
-// on purpose: Narrowed names it, Handed names it for this skill, or no built
-// skill or brief carries it and its source file is gone (inSource reports one
-// the checkout still holds).
+// on purpose. That is one Narrowed names, one Handed names for this skill,
+// or one no built skill or brief carries and whose source file is gone.
+// inSource reports a file the checkout still holds.
 // Any other drop stays, because that is an include list that forgot it.
 func (r Row) Retire(carried map[string]bool, inSource func(name string) bool) Row {
 	var kept []string

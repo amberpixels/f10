@@ -14,7 +14,8 @@ Runs the **capture** step only: no plan, no code.
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `<description>`: the task to create.
-  The path of a debug brief (`<storage root>/debug/<slug>.md`, from `/f10:debug`) is a description too: read the file, and draft the task from it.
+  The path of a debug brief is a description too, such as `<storage root>/debug/<slug>.md` from `/f10:debug`.
+  Read the file, and draft the task from it.
   An argument that describes no task ("let's capture something") counts as none.
 - No argument:
   - A shape this conversation settled (a brainstorm's closing statement): that is the description.

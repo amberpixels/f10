@@ -226,7 +226,8 @@ A driven run trusts it when the cited code still reads as the task says, and ver
    - `## Evidence` - what shows the bug, and what was tried
    - `## Root cause` - the cause, since when, and whom it affects
    - `## Test` - the test that fails before the fix, its code included, else a manual check
-   - `## Attribution` - a raw report only: the commit that introduced the bug, the faulty lines and how they were found, for the capture step to record once the task exists
+   - `## Attribution` - a raw report only: the commit that introduced the bug, the faulty lines and how they were found.
+     The capture step records them once the task exists.
 
    A `not a bug` brief holds only `## Report` and `## Answer`, with the evidence for the answer.
 6. **The next command.**

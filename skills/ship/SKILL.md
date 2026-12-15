@@ -32,7 +32,8 @@ Deploy has its own confirmation (the **deploy** step).
   Without it, the run takes the pace the branch records, else the project's `pace:`, else the user's.
 - `<plan.md>`: a plan file; run the flow with it.
 - `<task-id>` (project id format / id / url), or a bundle joined by `+` (`ABC-1+ABC-2`, keyed on the lead): the preamble runs the forward check (`modes/forward.md`); when it forwarded the task, print its report and stop.
-  Otherwise it reads the task and prints its facts: the lead and its riders, the base task, the kind, and whether the task is ready.
+  Otherwise it reads the task and prints its facts.
+  They are the lead and its riders, the base task, the kind, and whether the task is ready.
   Then look for **`<storage root>/plans/<TASK-ID>.md`** (a bundle's lead) (glob the plans dir if the exact name misses).
   Found: reuse it, never asking; a task with a plan file never plans again, and replanning is `/f10:plan <id>` by hand.
   A bundle whose members were planned one by one gets an `f10 plans (bundle)` section in the preamble, because no plan then covers the whole bundle.

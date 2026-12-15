@@ -128,7 +128,8 @@ A failure lists every file and line that does not hold, and leaves the previous 
 A built skill's `SKILL.md` loads whole into the context on every run, so the build caps its size (`edition.CheckSizes`).
 The count is the file's whitespace-separated words, with everything inlined.
 That covers the skill's own text, its steps, the core convention and its modes.
-The cap is 8,500 words (`edition.MaxSkillWords`), just above the largest built skill, resolve at about 8,000, with room for an overlay an edition inlines.
+The cap is 8,500 words (`edition.MaxSkillWords`).
+That is just above the largest built skill, resolve at about 8,000, with room for an overlay an edition inlines.
 It is meant to come down towards about 5,000 tokens as the skills thin out, so lower it to just above the largest skill each time one shrinks.
 
 A skill over its cap fails the build, which names the skill, its count and its five largest sections.

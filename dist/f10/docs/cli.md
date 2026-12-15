@@ -227,7 +227,8 @@ No skill includes that output any more: a run reads `f10 <command> --help` when 
 
 `f10 preamble <skill>` is what a step-running skill's `` !`...` `` facts line runs, before the model sees the skill.
 It runs the forward check for plan, ship and ci.
-It reads the task for plan, ship, judge and debug, and prints it with its facts ([Ready input](#ready-input)), then the project load.
+It reads the task for plan, ship, judge and debug.
+It prints the task with its facts ([Ready input](#ready-input)), then the project load.
 The project load is `f10 project load` with the steps the built skill carries, so it prints their overlays.
 The preamble calls it in process, so a skill start runs no second command for it.
 The preamble reads those steps from the skill's `=== steps/<name>.md ===` lines.

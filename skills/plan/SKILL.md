@@ -16,7 +16,8 @@ argument-hint: "[<task-id | free-text description>]"
   A bundle joins ids with `+` (`ABC-1+ABC-2`), and its plan goes in the lead's file.
   When some members already have plans of their own, the preamble prints an `f10 plans (bundle)` section, and the plan step's **Bundle** rule says how to plan the members it names.
   The preamble runs the forward check (`modes/forward.md`): when it forwarded the task, print its report and stop.
-  Otherwise it reads the task and prints its facts: the lead and its riders, the base task, the kind, and whether the task is ready to plan.
+  Otherwise it reads the task and prints its facts.
+  They are the lead and its riders, the base task, the kind, and whether the task is ready to plan.
   A task that is **not ready** gets one command in place of everything else: run it with the Skill tool, and follow nothing else here.
   An old task goes to the judge first under `stale_after`, and a bug with no debug brief goes to debug first, and each command ends with this skill again.
   `anyway` in the steering plans an old task with no judge.

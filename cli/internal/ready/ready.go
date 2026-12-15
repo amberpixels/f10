@@ -1,5 +1,5 @@
 // Package ready decides whether a task is ready for the skill it was given
-// to, from facts the binary reads: a stale task needs a judge's verdict
+// to, from files the binary reads. A stale task needs a judge's verdict
 // file, and a bug needs a debug brief file. The preamble prints the answer,
 // so no skill carries the steps that prepare its input.
 package ready
@@ -117,8 +117,8 @@ func ParseRead(out string, isID func(string) bool) []Task {
 }
 
 // Untitled is the one task of a read that opens with no `# <ID>:` line, as
-// a driver's doc may: its id is the one the run already knows, and its
-// status line is the first line that holds a kind or a date.
+// a driver's doc may. Its id is the one the run already knows. Its status
+// line is the first line that holds a kind or a date.
 func Untitled(id, out string) Task {
 	t := Task{ID: id}
 
@@ -136,9 +136,9 @@ func Untitled(id, out string) Task {
 }
 
 // status reads the kind and the created date off a status line. An item
-// counts only when it is whole: `kind: ` followed by one of the four kinds,
-// or `created ` followed by a date, so a label or prose that starts the same
-// way states nothing.
+// counts only when it is whole: `kind: ` with one of the four kinds, or
+// `created ` with a date. A label or prose that starts the same way then
+// states nothing.
 func (t *Task) status(line string) {
 	for item := range strings.SplitSeq(line, " · ") {
 		item = strings.TrimSpace(item)
@@ -293,9 +293,9 @@ func Resolve(in Input) Answer {
 	return a
 }
 
-// kindOf is the task's kind and what states it. The steering wins, then a
-// brief, because a debug pass that ran knows more than a label, then the
-// labels: a bundle is a bug when any member is one.
+// kindOf is the task's kind and what states it. The steering wins. A brief
+// comes next, because a debug pass that ran knows more than a label. The
+// labels come last, and a bundle is a bug when any member is one.
 func kindOf(in Input, briefs []Brief) (string, string) {
 	if in.Steering.Kind != "" {
 		return in.Steering.Kind, "the steering"

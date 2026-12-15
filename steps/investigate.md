@@ -1,6 +1,7 @@
 # Step · investigate - what a fetched task needs, before it is planned
 
-Input: the task the preamble read, and the `task facts` it printed beside it: the lead and its riders, the base task, the kind and any debug brief.
+Input: the task the preamble read, and the `task facts` it printed beside it.
+The facts are the lead and its riders, the base task, the kind and any debug brief.
 Output: the **investigation brief** the plan step designs from.
 On a planless flow, it is the inline plan `/f10:ship` prints.
 Its commands are in the procedure (`f10 workbook step:investigate`), which the skill prints or names.

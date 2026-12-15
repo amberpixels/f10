@@ -10,9 +10,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
-// runTaskBrief prints the path of the task's debug brief. A brief debug
-// saved for a raw report is keyed by a slug, so --from moves it to the task
-// capture made from it, which is what reads the task as debugged.
+// runTaskBrief prints the path of the task's debug brief. A raw report's
+// brief is keyed by a slug, so --from moves it to the task capture made from
+// it. The file under the task's id is what reads the task as debugged.
 func runTaskBrief(ctx context.Context, cmd *cli.Command) error {
 	t, err := target.For(ctx, cmd)
 	if err != nil {
