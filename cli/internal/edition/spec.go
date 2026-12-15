@@ -157,8 +157,10 @@ func Render(path string, text []byte, e Spec) ([]byte, error) {
 }
 
 // RenameWord rewrites the reserved word to name where it names the edition.
-// Inside an identifier such as `.f10/`, `bin/f10` or `f10-state.sh` it stays.
-// `/f10:` is the skill prefix, so it is rewritten despite its slash.
+// Inside an identifier such as `.f10/` or `~/.claude/f10` it stays.
+// `/f10:` is the skill prefix, so it is rewritten despite its slash. So is a
+// file of the plugin's bin/, which a build names after its edition: the shim
+// as `bin/f10`, and a script such as `f10-state.sh`.
 func RenameWord(text []byte, name string) []byte {
 	if name == DefaultName {
 		return text
@@ -211,6 +213,14 @@ func isName(text []byte, start, end int) bool {
 		return true
 	}
 
+	if isBinScript(text, end) {
+		return !isWordByte(prev) && strings.IndexByte(".-_", prev) < 0
+	}
+
+	if isPluginBin(text, start) {
+		return !isWordByte(next) && strings.IndexByte("-_/@", next) < 0 && (next != '.' || !isWordByte(after))
+	}
+
 	if isWordByte(prev) || strings.IndexByte("./-_", prev) >= 0 {
 		return false
 	}
@@ -221,6 +231,31 @@ func isName(text []byte, start, end int) bool {
 
 	// `f10.FT-1` or `f10.md` is an identifier, but a sentence's full stop is not
 	return next != '.' || !isWordByte(after)
+}
+
+// binScriptRe is the rest of a bin/ script's name after the reserved word.
+var binScriptRe = regexp.MustCompile(`^-[a-z0-9-]+\.sh\b`)
+
+// isBinScript reports whether the word ending at end opens a bin/ script's
+// name, such as `f10-state.sh`.
+func isBinScript(text []byte, end int) bool { return binScriptRe.Match(text[end:]) }
+
+// isPluginBin reports whether the word at start is the shim in the plugin's
+// own bin/: `bin/f10` bare, or after the plugin root. Any other directory's
+// bin/, such as `~/.local/bin/f10`, holds the release binary under f10's name.
+func isPluginBin(text []byte, start int) bool {
+	before, ok := bytes.CutSuffix(text[:start], []byte("bin/"))
+	if !ok {
+		return false
+	}
+
+	if before, ok = bytes.CutSuffix(before, []byte("/")); !ok {
+		return len(before) == 0 || !isWordByte(before[len(before)-1]) && before[len(before)-1] != '.'
+	}
+
+	before = bytes.TrimSuffix(bytes.TrimSuffix(before, []byte(`"`)), []byte(`\`))
+
+	return bytes.HasSuffix(before, []byte("${CLAUDE_PLUGIN_ROOT}"))
 }
 
 func isWordByte(c byte) bool {

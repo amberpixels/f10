@@ -108,7 +108,7 @@ func (in *DriveInput) catchupHere(
 	if stopped {
 		paths, _ := gitx.Unmerged(ctx, dir)
 
-		return in.catchupPrompt(ctx, r, ws, in.Catchup.ConflictSteering(p, r.O.Branch, "f10", paths))
+		return in.catchupPrompt(ctx, r, ws, in.Catchup.ConflictSteering(p, r.O.Branch, in.edition().CLI(), paths))
 	}
 
 	if p.Method == stack.MethodNone || p.Method == stack.MethodSkip {

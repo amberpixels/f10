@@ -13,6 +13,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/projectload"
+	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -240,7 +241,7 @@ func TestProjectLoadGolden(t *testing.T) {
 			name: "edition-claimed",
 			args: []string{"plan"},
 			setup: func(fx *loadFixture) string {
-				edition.RecordRoot(fx.home, edition.Of("acme"), fx.baked())
+				edition.RecordRoot(state.DirOf(edition.Of("acme")), edition.Of("acme"), fx.baked())
 				fx.instr(fx.repo, map[string]string{"project.md": "---\nedition: acme\n---\n# acme\n"})
 
 				return fx.repo
@@ -473,9 +474,12 @@ func TestProjectLoadFollowsTheReposClaim(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			fx := newLoadFixture(t)
 			plugin := fx.baked()
-			edition.RecordRoot(fx.home, edition.Of("acme"), plugin)
+			edition.RecordRoot(state.DirOf(edition.Of("acme")), edition.Of("acme"), plugin)
 			// a key that is no edition name never becomes a path to a record
-			fx.write(filepath.Join(fx.home, ".claude", "elsewhere", "plugin-root"), plugin+"\n")
+			fx.write(
+				filepath.Join(fx.home, ".claude", "elsewhere", "state", "elsewhere.plugin-root"),
+				plugin+"\nbaked\n",
+			)
 			fx.instr(fx.repo, map[string]string{"project.md": "---\n" + tc.key + "\n---\n"})
 
 			if got := hasLine(fx.load(fx.repo, "plan"), "--- layer: edition ("); got != tc.want {

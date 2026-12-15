@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/shell"
 )
@@ -78,7 +79,7 @@ func RunVerify(ctx context.Context, dir string, cmds []string, log string) (Veri
 		}
 
 		if timedOut {
-			out = append(out, fmt.Sprintf("\nf10: stopped after %s\n", VerifyLimit)...)
+			out = append(out, fmt.Sprintf("\n%s: stopped after %s\n", edition.CLI(), VerifyLimit)...)
 		}
 
 		if werr := writeLog(log, out); werr != nil {

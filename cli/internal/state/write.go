@@ -511,7 +511,7 @@ const TurnCatchup = "catchup"
 
 // ErrPhaselessTurn refuses a phase write inside a catchup's turn, where it
 // would overwrite the ship state a drive reads.
-var ErrPhaselessTurn = errors.New("a catchup turn writes no phase: `f10-state.sh done catchup` ends it")
+var ErrPhaselessTurn = errors.New("a catchup turn writes no phase")
 
 // BeginTurn records skill's turn when it is phaseless; true when it was.
 func (r *Run) BeginTurn(skill string) bool {

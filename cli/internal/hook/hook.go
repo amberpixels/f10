@@ -49,7 +49,7 @@ const StatuslineLinkEnv = "F10_STATUSLINE_LINK"
 type Env struct {
 	StateDir   string
 	Home       string
-	PluginRoot string // where bin/f10-state.sh, the status-line renderer, lives
+	PluginRoot string // where the status-line renderer lives, bin/<edition>-state.sh
 	// KeepStatusline leaves ~/.claude/<edition>/statusline alone in a sandboxed
 	// session, because an eval agent's plugin root may be a temp copy
 	KeepStatusline bool
@@ -507,7 +507,7 @@ func linkStatusline(env *Env) {
 		return
 	}
 
-	target := filepath.Join(env.PluginRoot, "bin", "f10-state.sh")
+	target := filepath.Join(env.PluginRoot, "bin", edition.Script("state.sh"))
 	if _, err := os.Stat(target); err != nil {
 		return
 	}

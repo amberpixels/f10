@@ -51,8 +51,10 @@ func TestRenameWord(t *testing.T) {
 		{"f10", "acme"},
 		// identifiers stay
 		{"under .f10/plans", "under .f10/plans"},
-		{`"${CLAUDE_PLUGIN_ROOT}"/bin/f10 hook`, `"${CLAUDE_PLUGIN_ROOT}"/bin/f10 hook`},
-		{"f10-state.sh set", "f10-state.sh set"},
+		{"~/.local/bin/f10", "~/.local/bin/f10"},
+		{"$root/bin/f10", "$root/bin/f10"},
+		{"~/.claude/f10/bin/f10-0.100.0", "~/.claude/f10/bin/f10-0.100.0"},
+		{"f10-state.shx", "f10-state.shx"},
 		{"amberpixels/f10/issues", "amberpixels/f10/issues"},
 		{"~/.claude/f10/state", "~/.claude/f10/state"},
 		{"f10@amberpixels", "f10@amberpixels"},
@@ -60,6 +62,13 @@ func TestRenameWord(t *testing.T) {
 		{"F10_ROOTS", "F10_ROOTS"},
 		{"f10x af10 f10_y x-f10", "f10x af10 f10_y x-f10"},
 		{"f10--v0.1.0", "f10--v0.1.0"},
+		// a file of the plugin's bin/ carries the edition's name
+		{`"${CLAUDE_PLUGIN_ROOT}"/bin/f10 hook`, `"${CLAUDE_PLUGIN_ROOT}"/bin/acme hook`},
+		{`\"${CLAUDE_PLUGIN_ROOT}\"/bin/f10-inject.sh`, `\"${CLAUDE_PLUGIN_ROOT}\"/bin/acme-inject.sh`},
+		{`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble`, `"${CLAUDE_PLUGIN_ROOT}/bin/acme" preamble`},
+		{"the `bin/f10` shim", "the `bin/acme` shim"},
+		{"f10-state.sh set", "acme-state.sh set"},
+		{"`f10-cleanup-check.sh prose`", "`acme-cleanup-check.sh prose`"},
 	}
 
 	for _, c := range cases {

@@ -14,13 +14,19 @@ import (
 // included in it, and every plugin path it names must be in the build. Check
 // holds a build to both, in place of the load tables a run used to read.
 
+// stepName is a step's file name without its extension. A team's own step
+// may hold digits and underscores, so every reader of a step name shares it.
+const stepName = `[a-z][a-z0-9_-]*`
+
 var (
-	stepRefRe  = regexp.MustCompile("`steps/([a-z][a-z-]*)\\.md`")
-	boldRe     = regexp.MustCompile(`\*\*([a-z][a-z-]*)\*\*`)
-	theStepRe  = regexp.MustCompile(`the \*\*([a-z][a-z-]*)\*\* step`)
+	stepRefRe  = regexp.MustCompile("`steps/(" + stepName + ")\\.md`")
+	boldRe     = regexp.MustCompile(`\*\*(` + stepName + `)\*\*`)
+	theStepRe  = regexp.MustCompile(`the \*\*(` + stepName + `)\*\* step`)
 	pointRe    = regexp.MustCompile(`^\s*points?\b`)
 	rootPathRe = regexp.MustCompile(`\$\{CLAUDE_PLUGIN_ROOT\}/([A-Za-z0-9_./-]+)`)
 	sectionRe  = regexp.MustCompile(`^=== (\S+) ===$`)
+	// hooks.json quotes the root alone, so the path follows an escaped quote
+	hookPathRe = regexp.MustCompile(`\$\{CLAUDE_PLUGIN_ROOT\}(?:\\?")?/([A-Za-z0-9_./-]+)`)
 )
 
 // SectionLabel is the included file a LabelLine names, false for any other
@@ -106,11 +112,46 @@ func Check(src, out string) error {
 		}
 	}
 
-	if len(errs) > 0 {
+	hookErrs, err := checkHooks(out)
+	if err != nil {
+		return err
+	}
+
+	if errs = append(errs, hookErrs...); len(errs) > 0 {
 		return errors.New("the build does not hold together:\n" + strings.Join(errs, "\n"))
 	}
 
 	return nil
+}
+
+// checkHooks names each hook command that runs a plugin file the build does
+// not write. A build renames the files in bin/, and a hook that kept an old
+// name would fail on every event with no build error.
+func checkHooks(out string) ([]string, error) {
+	rel := filepath.ToSlash(hooksFile)
+
+	data, err := os.ReadFile(filepath.Join(out, hooksFile))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	var errs []string
+
+	for i, line := range strings.Split(string(data), "\n") {
+		for _, m := range hookPathRe.FindAllStringSubmatch(line, -1) {
+			// a path the build checks for, never reads
+			if _, err := os.Stat(filepath.Join(out, filepath.FromSlash(m[1]))); err != nil { //nolint:gosec // see above
+				errs = append(errs,
+					fmt.Sprintf("%s:%d: runs ${CLAUDE_PLUGIN_ROOT}/%s, which the build does not write", rel, i+1, m[1]))
+			}
+		}
+	}
+
+	return errs, nil
 }
 
 // checkFile holds one built file to its includes. A brief runs only the

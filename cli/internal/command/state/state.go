@@ -127,7 +127,8 @@ func Command() *cli.Command {
 // the drive reads that phase to decide what to send next.
 func phased(r *state.Run, apply func() error) error {
 	if r.Turn != "" {
-		return state.ErrPhaselessTurn
+		// the sentinel is built before main sets the edition, so the script is named here
+		return fmt.Errorf("%w: `%s done catchup` ends it", state.ErrPhaselessTurn, edition.Script("state.sh"))
 	}
 
 	return apply()
@@ -146,7 +147,7 @@ func writeState(ctx context.Context, cmd *cli.Command, kind string, apply func(r
 	// warned with or without a session, so step prose meets it before a real run
 	if kind == "state_ask" {
 		for _, warning := range asks.Lint(asks.Parse(r.Ask)) {
-			fmt.Fprintln(cmd.ErrWriter, "f10-state: "+warning)
+			fmt.Fprintln(cmd.ErrWriter, edition.CLI()+"-state: "+warning)
 		}
 	}
 
@@ -186,7 +187,9 @@ func taskVerb(c *cli.Command) *cli.Command {
 			return r.SetTask(id, claimed, known)
 		})
 		if err == nil && known != "" && claimed != "" && claimed != known {
-			fmt.Fprintf(cmd.ErrWriter, "f10-state: %s is not %s's url; kept %s\n", claimed, id, known)
+			// a local, so the scan for plain task id prints still reads this line
+			name := edition.CLI()
+			fmt.Fprintf(cmd.ErrWriter, "%s-state: %s is not %s's url; kept %s\n", name, claimed, id, known)
 		}
 
 		return err
@@ -228,7 +231,7 @@ func write(ctx context.Context, kind string, args []string, apply func(r *state.
 	if ue, ok := errors.AsType[*state.UsageError](applyErr); ok {
 		return nil, ui.Refuse(
 			ui.ExitUsage,
-			"the usage is in the header of the plugin's bin/f10-state.sh",
+			"run `"+edition.Script("state.sh")+"` with no argument for its usage",
 			"state: %s",
 			ue.Error(),
 		)

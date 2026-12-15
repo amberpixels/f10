@@ -13,6 +13,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
@@ -151,8 +152,7 @@ func Locate(ctx context.Context, cwd string) *Layout {
 		baker = claimed
 	}
 
-	home, _ := os.UserHomeDir()
-	if dir, problem := edition.BakedDir(baker, os.Getenv(edition.RootEnv), home); problem != "" {
+	if dir, problem := edition.BakedDir(baker, os.Getenv(edition.RootEnv), state.DirOf(baker)); problem != "" {
 		lay.EditionProblem = problem
 	} else if dir != "" {
 		if existingDir(dir) == "" {

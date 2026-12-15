@@ -194,11 +194,12 @@ render() {
 
 # --- the writer verbs -------------------------------------------------------------------------
 
-# The binary writes; this name stays because step prose types it. Cached only, so a step's badge
-# call never waits on a download or build; with no binary yet it is a no-op, like a missing file.
+# The binary writes, and this name stays because step prose types it. The shim beside it is named
+# after the edition. Cached only, so a step's badge call never waits on a download or build. With
+# no binary yet it is a no-op, like a missing file.
 forward() {
   local out rc
-  out="$(F10_SHIM_CACHED_ONLY=1 "$(dirname "${BASH_SOURCE[0]}")/f10" state "$@" 2>&1)"
+  out="$(F10_SHIM_CACHED_ONLY=1 "$(dirname "${BASH_SOURCE[0]}")/$ed" state "$@" 2>&1)"
   rc=$?
   if [ "$rc" = 2 ]; then
     printf '%s\n' "$out" >&2
@@ -259,8 +260,8 @@ case "${1:-}" in
     ;;
   doctor) cmd_doctor ;;
   *)
+    printf '%s - where a run is right now, for the status line to render.\n' "${0##*/}" >&2
     cat >&2 <<'USAGE'
-f10-state.sh - where an f10 run is right now, for the status line to render.
 
   set <capture|plan|ship> <upcoming|running|done|failed|partial|skipped|prior|blocked> [<leaf>]
   task <id> [<url>]        record the task this run is about

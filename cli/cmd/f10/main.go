@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/urfave/cli/v3"
@@ -50,6 +51,7 @@ import (
 	tracecmd "github.com/amberpixels/f10/cli/internal/command/trace"
 	workbookcmd "github.com/amberpixels/f10/cli/internal/command/workbook"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
@@ -73,10 +75,7 @@ func main() {
 
 	edition.SetProcess(e)
 
-	// for the processes no shim starts, which read the baked layer through it
-	if home, err := os.UserHomeDir(); err == nil {
-		edition.RecordRoot(home, e, os.Getenv(edition.RootEnv))
-	}
+	recordPluginRoot(e)
 
 	if err := newApp().Run(context.Background(), os.Args); err != nil {
 		fmt.Fprintln(os.Stderr, e.CLI()+":", err)
@@ -84,20 +83,37 @@ func main() {
 	}
 }
 
-// editionArg is the global --edition's value when it leads the command line.
-// A process no shim starts passes it there: the daemon, MCP, the remote service.
+// recordPluginRoot records the root the shim started this process from, for
+// the processes no shim starts, which read the baked layer through it. The
+// record sits in the edition's state dir, so a run that moves its state with
+// F10_STATE_DIR never writes the user's own.
+func recordPluginRoot(e edition.Edition) {
+	edition.RecordRoot(state.DirOf(e), e, os.Getenv(edition.RootEnv))
+}
+
+// globalValueFlags are the root's flags that take a value, by every name.
+// editionArg skips their values, so a test holds the list to the root's flags.
+var globalValueFlags = []string{"C", "project", "edition"}
+
+// editionArg is the global --edition's value, wherever it stands among the
+// flags before the command. main reads it before the tree exists, so it is
+// the one reader: the tree's own flag only lets the argument parse. A process
+// no shim starts passes it: the daemon, MCP, the remote service.
 func editionArg(args []string) string {
-	for i, a := range args {
-		if v, ok := strings.CutPrefix(a, "--edition="); ok {
-			return v
-		}
-
-		if a == "--edition" && i+1 < len(args) {
-			return args[i+1]
-		}
-
-		if !strings.HasPrefix(a, "-") {
+	for i := 0; i < len(args); i++ {
+		if args[i] == "--" || !strings.HasPrefix(args[i], "-") {
 			return "" // a command: global flags come before it
+		}
+
+		name, value, inline := strings.Cut(strings.TrimLeft(args[i], "-"), "=")
+
+		switch {
+		case name == "edition" && inline:
+			return value
+		case name == "edition" && i+1 < len(args):
+			return args[i+1]
+		case !inline && slices.Contains(globalValueFlags, name):
+			i++ // its value is no command
 		}
 	}
 

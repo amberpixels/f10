@@ -354,10 +354,10 @@ func (in *DriveInput) number() int {
 
 func (in *DriveInput) resumeLine() string {
 	if in.Rec != nil {
-		return edition.CLI() + " resume " + CommandID(in.Root, in.Rec)
+		return in.edition().CLI() + " resume " + CommandID(in.Root, in.Rec)
 	}
 
-	return resumeCommand(in.Argv)
+	return resumeCommand(in.edition(), in.Argv)
 }
 
 // DrivesShown is how many records status --drives lists without --all,

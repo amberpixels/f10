@@ -36,10 +36,10 @@ const (
 var herdrScope = []string{"start", "forward", "finish"}
 
 // stateScript is the plugin script the status line runs and steps call; finding it on PATH finds the plugin.
-const stateScript = "f10-state.sh"
+func stateScript() string { return edition.Script("state.sh") }
 
-// shimName is the plugin's bin/f10, which resolves and runs the binary.
-const shimName = "f10"
+// shimName is the plugin's shim, which resolves and runs the binary. A build names it after its edition.
+func shimName() string { return edition.CLI() }
 
 // originSession marks a plugin found on the session's PATH: loaded, so enabled.
 const originSession = "this session's PATH"
@@ -63,7 +63,7 @@ func resolvePlugin(env *Env, in *install) plugin {
 	p := plugin{ID: in.id()}
 
 	if inSession(env) {
-		if path, err := env.LookPath(stateScript); err == nil {
+		if path, err := env.LookPath(stateScript()); err == nil {
 			root := filepath.Dir(gitx.Resolved(filepath.Dir(path)))
 			if name, version := readManifest(root); name == pluginName() {
 				p.Root, p.Version, p.Origin = root, version, originSession
@@ -132,7 +132,7 @@ func checkVersion(env *Env, p plugin, reason string) Result {
 
 	// the shim fetches or builds the binary for the plugin's version; a
 	// mismatch means some other f10 ran this
-	install := "run " + filepath.Join(p.Root, "bin", shimName) + ", which fetches or builds " + p.Version +
+	install := "run " + filepath.Join(p.Root, "bin", shimName()) + ", which fetches or builds " + p.Version +
 		", in place of the " + edition.CLI() + " earlier on PATH"
 	r := Result{Name: CheckVersion}
 
@@ -276,7 +276,7 @@ func checkScripts(env *Env, p plugin, reason string) Result {
 
 		if r.Status == StatusProblem {
 			r.Remedy = "restart Claude Code: a session puts the plugin's bin/ on PATH when it starts"
-			if name == shimName && err == nil {
+			if name == shimName() && err == nil {
 				r.Remedy = "remove " + path + ", or restart Claude Code: the SessionStart hook puts the plugin's bin/ first"
 			}
 
@@ -397,7 +397,7 @@ func checkStatusline(env *Env, set settings) Result {
 	link := statuslineLink(env)
 
 	own := edition.Process().Name() + "/statusline"
-	if !strings.Contains(set.StatusLine, own) && !strings.Contains(set.StatusLine, stateScript) {
+	if !strings.Contains(set.StatusLine, own) && !strings.Contains(set.StatusLine, stateScript()) {
 		r.Status = StatusProblem
 		r.Detail = "statusLine does not run " + link
 		r.Remedy = "add the " + edition.CLI() + " segment from docs/statusline.md to statusLine in " + set.User

@@ -5,6 +5,8 @@ import (
 	"io"
 
 	"github.com/urfave/cli/v3"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // The exit codes skills, f10 start and docs/cli.md read. A code's meaning
@@ -37,24 +39,26 @@ const (
 	ExitChoices = 9
 )
 
-const prefix = "f10: "
+// prefix opens every message with the CLI's name, read at call time because
+// main sets the edition after package-level values are built.
+func prefix() string { return edition.CLI() + ": " }
 
-// Exit ends the command with code and a message carrying the f10 prefix.
+// Exit ends the command with code and a message carrying the CLI's prefix.
 func Exit(code int, format string, args ...any) cli.ExitCoder {
-	return cli.Exit(prefix+fmt.Sprintf(format, args...), code)
+	return cli.Exit(prefix()+fmt.Sprintf(format, args...), code)
 }
 
 // Refuse turns the arguments or the request down with an ExitUsage or
 // ExitDeclined exit. The message says what is wrong, and a `fix:` line names
 // what to run or pass instead, so the caller never has to guess.
 func Refuse(code int, fix, format string, args ...any) cli.ExitCoder {
-	return cli.Exit(prefix+fmt.Sprintf(format, args...)+"\nfix: "+fix, code)
+	return cli.Exit(prefix()+fmt.Sprintf(format, args...)+"\nfix: "+fix, code)
 }
 
-// Prefixed is msg as every f10 message opens: "f10: <msg>".
-func Prefixed(msg string) string { return prefix + msg }
+// Prefixed is msg as every message opens: "f10: <msg>" under the default edition.
+func Prefixed(msg string) string { return prefix() + msg }
 
-// Warnf writes one warning line carrying the f10 prefix.
+// Warnf writes one warning line carrying the CLI's prefix.
 func Warnf(w io.Writer, format string, args ...any) {
-	fmt.Fprintf(w, prefix+format+"\n", args...)
+	fmt.Fprintf(w, prefix()+format+"\n", args...)
 }

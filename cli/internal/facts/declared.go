@@ -109,6 +109,16 @@ func (s *StatusDecl) UnmarshalYAML(node *yaml.Node) error {
 	return fmt.Errorf("line %d: tracker.status is `off` or a mapping of moments to words", node.Line)
 }
 
+// MarshalYAML writes the declaration as project.md spells it, which a
+// contradiction message quotes.
+func (s StatusDecl) MarshalYAML() (any, error) {
+	if s.Off {
+		return "off", nil // quoted on the way out, since YAML 1.1 reads a bare off as a bool
+	}
+
+	return s.Words, nil
+}
+
 // Labels is a list of label names, written as a YAML list or as one string.
 type Labels []string
 

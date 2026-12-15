@@ -107,7 +107,7 @@ func Build(src, out string, e Spec) (Summary, error) {
 		}
 	}
 
-	if err := writeLauncher(tmp, e); err != nil {
+	if err := renameBin(tmp, e); err != nil {
 		return Summary{}, err
 	}
 
@@ -304,13 +304,20 @@ func checkOverlays(src, built string, e Spec) error {
 	return nil
 }
 
-// launcher is bin/<name> of a custom edition: its skills type the edition's
-// own name, and the shim beside it is what resolves the binary. A script and
-// not a symlink, which a plugin copy or a Windows checkout may drop.
-const launcher = "#!/usr/bin/env bash\nexec \"$(dirname \"${BASH_SOURCE[0]}\")/f10\" \"$@\"\n"
+// BinName is what a build of edition name calls the source's bin/ file. The
+// shim f10 and each f10-<x> script carry the edition's name instead. Every
+// plugin's bin/ is on the session's PATH, so a shared name would be answered
+// by whichever plugin comes first.
+func BinName(file, name string) string {
+	if rest, ok := strings.CutPrefix(file, DefaultName); ok && (rest == "" || rest[0] == '-') {
+		return name + rest
+	}
 
-// LauncherPath is the launcher in a build of edition name, "" for the
-// default edition, whose name is the shim's own.
+	return file
+}
+
+// LauncherPath is the shim in a build of a custom edition, which its skills
+// type by the edition's name. It is "" for the default edition.
 func LauncherPath(root, name string) string {
 	if name == DefaultName {
 		return ""
@@ -319,17 +326,39 @@ func LauncherPath(root, name string) string {
 	return filepath.Join(root, "bin", name)
 }
 
-func writeLauncher(tmp string, e Spec) error {
-	path := LauncherPath(tmp, e.Name)
-	if path == "" {
+// renameBin gives each bin/ file of a custom edition's build its BinName.
+func renameBin(tmp string, e Spec) error {
+	if e.Name == DefaultName {
 		return nil
 	}
 
-	if _, err := os.Lstat(path); err == nil {
-		return fmt.Errorf("edition name %q: the plugin's bin/ already holds a file of that name", e.Name)
+	dir := filepath.Join(tmp, "bin")
+
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
 	}
 
-	return writeFile(path, []byte(launcher), 0o755)
+	if err != nil {
+		return err
+	}
+
+	for _, entry := range entries {
+		to := BinName(entry.Name(), e.Name)
+		if to == entry.Name() {
+			continue
+		}
+
+		if _, err := os.Lstat(filepath.Join(dir, to)); err == nil {
+			return fmt.Errorf("edition name %q: the plugin's bin/ already holds a file named %s", e.Name, to)
+		}
+
+		if err := os.Rename(filepath.Join(dir, entry.Name()), filepath.Join(dir, to)); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // checkOut refuses an out that would hold the source, sit inside a part the

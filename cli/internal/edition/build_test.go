@@ -453,12 +453,11 @@ func TestBuildRefusesACutCommandAnEntryRuns(t *testing.T) {
 	}
 }
 
-// A custom edition's skills type its own name, so its build holds a launcher
-// of that name that runs the shim beside it. The default edition's name is
-// the shim's.
-func TestBuildWritesTheEditionsLauncher(t *testing.T) {
+// A custom edition's skills type its own name, so its build names the shim
+// after it. The default edition's shim keeps f10's.
+func TestBuildNamesTheShimAfterTheEdition(t *testing.T) {
 	if p := LauncherPath(build(t, DefaultName, nil), DefaultName); p != "" {
-		t.Errorf("the default edition has a launcher %s", p)
+		t.Errorf("the default edition has a shim of its own name at %s", p)
 	}
 
 	out := build(t, "acme", nil)

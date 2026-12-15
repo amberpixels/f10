@@ -645,14 +645,17 @@ func skillPrompt(
 	}
 
 	if finishing && skill == "ship" {
-		p += " && " + finishClause
+		p += " && " + finishClause(ed)
 	}
 
 	return launch.Driven(p)
 }
 
-// finishClause tells a driven ship that drive finishes the task after it.
-const finishClause = "f10 finishes it after ship and removes this worktree"
+// finishClause tells a driven ship that drive finishes the task after it. The
+// driven mode's prose names the edition there, so the clause does too.
+func finishClause(ed edition.Edition) string {
+	return ed.CLI() + " finishes it after ship and removes this worktree"
+}
 
 // onProfile is the open line's tail naming the profile a fresh agent
 // started on, "" for the kind's default or an agent left as it was.

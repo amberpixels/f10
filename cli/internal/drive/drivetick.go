@@ -64,7 +64,7 @@ func Drive(ctx context.Context, w io.Writer, in *DriveInput) (err error) {
 
 		// the exit code is the daemon's cue, so a failure is said here
 		if _, coded := errors.AsType[cli.ExitCoder](err); err != nil && !coded {
-			fmt.Fprintln(w, "f10:", err)
+			fmt.Fprintln(w, in.edition().CLI()+":", err)
 		}
 
 		err = cli.Exit("", daemon.ExitResume)

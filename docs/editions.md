@@ -20,13 +20,19 @@ The build rewrites it by context:
 - The standalone word `f10` becomes `<name>`.
   That covers the CLI in code (`f10 task read`) and the hooks matcher (`"f10:.*"`).
   It also covers `plugin.json`'s `name` and the product name in prose (`# f10 · plan`).
-- The word stays `f10` inside an identifier, because the repo format and the runtime files are shared by every edition:
-  - after a letter, a digit, `.`, `/`, `-` or `_`: `.f10/`, `bin/f10`, `~/.claude/f10`, `amberpixels/f10`
+- The word stays `f10` inside an identifier, because the repo format is shared by every edition:
+  - after a letter, a digit, `.`, `/`, `-` or `_`: `.f10/`, `~/.claude/f10`, `amberpixels/f10`
     A per-user path such as `~/.claude/f10` is the default edition's path.
     At run time each edition uses its own name there ([the CLI reference](cli.md#edition)).
-  - before a letter, a digit, `-`, `_`, `/` or `@`: `f10-state.sh`, `f10@amberpixels`
+  - before a letter, a digit, `-`, `_`, `/` or `@`: `f10--v0.100.0`, `f10@amberpixels`
   - before a `.` that is followed by a letter or a digit: `f10.FT-716`, whereas a sentence's full stop (`run f10.`) does not count
   - in uppercase: `F10_ROOTS`
+- A file of the plugin's own `bin/` is the exception, because the build names those files after the edition ([The build](#the-build)).
+  The shim `bin/f10` becomes `bin/<name>` where it stands bare or after `${CLAUDE_PLUGIN_ROOT}`, and a script such as `f10-state.sh` becomes `<name>-state.sh`.
+  Any other directory's `bin/f10`, such as `~/.local/bin/f10`, is the release binary and keeps its name.
+- A team's own text is renamed by the same rule: its steps, its overlays and its `project.md`.
+  So a team step may type `f10 pr create` or `acme pr create`, and both run the edition's CLI.
+  A team names the upstream project as `amberpixels/f10`, which the rule leaves alone.
 
 So write a path, a script name or a repo name with its separators, and write the bare word only where an edition should show its own name.
 The probe-edition test (`cli/internal/edition/build_test.go`) builds an `acme` edition over the real source and fails on any `f10` left outside an identifier, with its file and line.
@@ -95,10 +101,13 @@ A team's own edition is built from a manifest instead ([Building from a manifest
   A step a subagent runs is carried here, and the spawning step names the brief by `${CLAUDE_PLUGIN_ROOT}/subagents/<name>.md`.
 - `hooks/hooks.json` and `.claude-plugin/plugin.json`, rendered as text and then parsed, so a render that breaks either fails the build.
   They are never re-encoded, so their key order and indentation stay as written.
-- `bin/`, copied byte for byte with its mode bits.
-  A custom edition also gets `bin/<name>`, a launcher that runs the `bin/f10` shim beside it, because its skills type `acme task read` and the session's PATH holds the plugin's `bin/`.
-  The launcher is a script and not a symlink, because a plugin copy or a Windows checkout may drop a symlink.
-  The default edition gets none, because its name is the shim's.
+- `bin/`, each file copied byte for byte with its mode bits.
+  A custom edition's build names the files after the edition: the shim `f10` is written as `<name>`, and each `f10-<x>` script as `<name>-<x>`.
+  Every enabled plugin's `bin/` is on the session's PATH, so a name two editions shared would be answered by whichever plugin came first.
+  One edition's skills would then write the other's run state.
+  The scripts find the shim and each other through the plugin's name in `plugin.json`, which is why the copies need no edit.
+  The build fails when a hook in `hooks/hooks.json` runs a plugin file it did not write.
+  The default edition's files keep their names.
 
 `steps/`, `conventions/` and `modes/` are not written, because the skills and briefs carry their text.
 `marketplace.json` is not written by a build: `f10 edition publish` writes it ([Publishing](#publishing)).
@@ -148,7 +157,7 @@ Some skills can never be cut, because the runtime prompts them whatever a projec
 
 Some commands can never be cut either, so a `--commands` list need not name them.
 These are the **core**, which holds every hidden plumbing command.
-It also holds the commands the plugin's own scripts and hooks run: `agents`, `config`, `daemon`, `help` and `inbox`.
+It also holds the commands the plugin's own scripts and hooks run: `agents`, `config`, `daemon`, `flow`, `help`, `inbox` and `workbook`.
 A test reads `bin/` and `hooks/hooks.json` for the commands they run and fails on one outside the core.
 The build checks every other dependency itself: a kept skill that runs a cut command fails the build, as above.
 The command reference, where a fence includes it, is written for the edition being built, so it lists no cut command.
@@ -198,7 +207,7 @@ The default edition's build, `dist/f10`, is committed, because the marketplace i
 
 **Size.** Claude Code 2.1.340 loads a 254 KB skill whole, and ship, which carries every step a flow can reach, is about that size.
 A test fails a skill past 260 KB, and plan and ship together past 400 KB, because a driven batch runs both in one session.
-After a compaction Claude Code keeps at most the start of an invoked skill, so `bin/f10-inject.sh` names the running skill's built file for the model to read again.
+After a compaction Claude Code keeps at most the start of an invoked skill, so the plugin's `f10-inject.sh` names the running skill's built file for the model to read again.
 
 ## Building from a manifest
 
@@ -210,7 +219,8 @@ name: acme              # the plugin name and the skill prefix
 f10: 0.100.0            # the f10 release the edition builds against and runs on
 version: 1.2.0          # the built plugin.json's version; the pin when absent
 skills: [plan, ship, ci, catchup, finish]   # every skill when absent
-commands: [task, pr, start, finish]         # every command when absent; the core is always kept
+# every command when absent; the core is always kept, and the list holds each command the kept skills run
+commands: [task, pr, start, finish, plan, status, resume, doctor, lore, audit, demo]
 steps: [prose/e2e.md]   # the team's own steps
 facts:                  # project.md frontmatter every repo of the edition shares
   tracker: {kind: github, id: AC-###}
@@ -312,8 +322,11 @@ It is an error because the watcher runs as no edition, so it would read the repo
 **Finding the plugin.**
 A process the shim starts reads the layer from its own plugin root, when that root's marker names the edition wanted.
 Every other case has no such root: the daemon, its watcher pass, the batch it starts, `f10 mcp`, the remote service, and any edition reading a repo that another one claims.
-So each run the shim starts records its root in `~/.claude/<edition>/plugin-root`, and those cases read that file for the edition wanted.
-The reader checks that the root's marker names the edition before it trusts the path.
+So each run the shim starts records its root in the edition's state directory, as `<edition>.plugin-root`, and those cases read that file for the edition wanted.
+The state directory is `~/.claude/<edition>/state`, or `F10_STATE_DIR`, so an eval run or a test that moves the run state moves the record with it.
+The record also says whether that build bakes anything in.
+A record of a build that bakes nothing is never followed, so its root may be gone, as after a session started from a task worktree that was since removed.
+For a build that bakes, the reader checks that the root's marker names the edition before it trusts the path.
 A plugin update moves the plugin's directory, and the record follows on the next command any session runs.
 Until then, a recorded root that is gone is an error that names the path.
 An empty record is the same error.
@@ -361,18 +374,21 @@ Claude Code loads a plugin from a local marketplace in place, at every session s
 - When the edition's files are as committed, no commit is made, and the branch is still pushed.
 - A build with any file that git ignores is refused, because a rule such as `bin/` would leave the shim out of the commit with no error.
   A rule from elsewhere, such as a global ignore file, is kept by adding `!/dist/acme/**` to the repo's `.gitignore`, which the refusal names.
+  The publish that first finds that line in `.gitignore` commits the file with the edition, because a teammate's clone would ignore the same files without it.
+  After that the file is the repo's own again, so a later edit to it stays uncommitted like any other change.
   A detached HEAD and a directory in no repo are refused too, each with its fix.
 - `--bump` and `--version` are refused when no version can be made from them: on an edition that is as committed, and `--bump` on a first publish.
 
 **`--stable`**, with `--push`, moves origin's `stable` branch to the published commit, by a fast-forward push.
 Teammates who add `acme/acme-edition#stable` get that branch, so a publish without `--stable` never reaches them.
 Running `--push --stable` when nothing changed promotes the last publish.
+The first publish to `stable` prints the install line for `#stable`, whether or not the branch itself was published before.
 `stable` is a branch and not a tag, because a client's fetch does not replace a tag it already has.
 
 **What the pin decides.**
 Publish itself runs on the running binary, and it hands only the build to the pinned release.
 So the manifest's keys and the build's content come from the pinned release, and the git and marketplace steps do not.
-A publish refuses a custom edition's build that holds no executable `bin/<name>`, because a release before the launcher builds a plugin whose skills cannot run their own CLI.
+A publish refuses a custom edition's build that holds no executable `bin/<name>`, because a release that wrote none builds a plugin whose skills cannot run their own CLI.
 
 ### Teammate setup
 
@@ -467,6 +483,7 @@ A built default edition holds the plugin's own parts, and nothing else of the re
 The `docs/` files the prose links to are left out, and so is `cli/`, so its `bin/f10` shim can download a release binary but cannot build one from source.
 
 A build under another name runs under that name.
-Its prose calls `acme task read`, which `bin/acme` hands to the `bin/f10` shim, and its hooks run `bin/f10 hook` by path.
+Its prose calls `acme task read`, which runs its shim `bin/acme`, and its hooks run `bin/acme hook` by path.
+Its `bin/` holds no file named for f10, so the build can be enabled beside raw f10 in one session.
 The binary takes every visible name from the edition it runs as ([the CLI reference](cli.md#edition)).
 Such a build is installed through a marketplace, which `f10 edition publish` writes ([Publishing](#publishing)).

@@ -68,6 +68,10 @@ func (e Edition) Name() string {
 // CLI is the command name, the plugin's name, since the build names its shim after it.
 func (e Edition) CLI() string { return e.Name() }
 
+// Script is a script in the plugin's bin/, which the build names after the
+// edition too: Script("state.sh") is `f10-state.sh`.
+func (e Edition) Script(suffix string) string { return e.Name() + "-" + suffix }
+
 // Prefix is the skill-name prefix Claude Code reports: `f10:`.
 func (e Edition) Prefix() string { return e.Name() + ":" }
 
@@ -177,6 +181,9 @@ func Middleware(h http.Handler) http.Handler {
 
 // CLI is the process edition's command name, for user-facing text.
 func CLI() string { return Process().CLI() }
+
+// Script is the process edition's bin/ script of that suffix.
+func Script(suffix string) string { return Process().Script(suffix) }
 
 // SkillPrefix is the process edition's typed skill prefix: `/f10:`.
 func SkillPrefix() string { return Process().SkillPrefix() }
