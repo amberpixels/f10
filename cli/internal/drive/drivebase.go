@@ -15,6 +15,18 @@ import (
 type waitBase struct {
 	ID, Branch string
 	run        *DriveRun // nil for a base outside the batch
+	// origin is set for an outside base with no local branch when first read,
+	// which --after stacks on as origin holds it
+	origin bool
+}
+
+// ref is the ref b's branch is read at.
+func (b *waitBase) ref() string {
+	if b.origin {
+		return "refs/remotes/origin/" + b.Branch
+	}
+
+	return "refs/heads/" + b.Branch
 }
 
 // waitBase is what r's ship waits on: its listed base, else the base outside
@@ -39,7 +51,12 @@ func (in *DriveInput) waitBase(ctx context.Context, r *DriveRun, run *state.Run)
 		return nil
 	}
 
-	r.Outside = &waitBase{ID: after, Branch: branch}
+	local, err := gitx.Ref(ctx, in.Main, "refs/heads/"+branch)
+	if err != nil {
+		return nil
+	}
+
+	r.Outside = &waitBase{ID: after, Branch: branch, origin: local == ""}
 
 	return r.Outside
 }
@@ -69,7 +86,7 @@ func (in *DriveInput) gateBase(ctx context.Context, r *DriveRun, skill string) *
 
 // baseThrough reports b done: a listed run ended well, and an outside base
 // merged, which finish marks on the dependent as landed and by deleting the
-// base's branch.
+// base's branch where it was read.
 func (in *DriveInput) baseThrough(ctx context.Context, r *DriveRun, b *waitBase) bool {
 	if b.run != nil {
 		return b.run.through()
@@ -80,7 +97,7 @@ func (in *DriveInput) baseThrough(ctx context.Context, r *DriveRun, b *waitBase)
 		return true
 	}
 
-	head, err := gitx.Ref(ctx, in.Main, "refs/heads/"+b.Branch)
+	head, err := gitx.Ref(ctx, in.Main, b.ref())
 
 	return err == nil && head == ""
 }
@@ -98,5 +115,22 @@ func (in *DriveInput) baseReleased(ctx context.Context, b *waitBase) bool {
 		return false
 	}
 
+	if b.origin {
+		return stack.OriginBaseHasCode(ctx, in.Main, b.Branch, def)
+	}
+
 	return stack.BaseHasCode(ctx, in.Main, b.Branch, def)
+}
+
+// waitingOn names the base a parked task waits on, listed or outside.
+func (r *DriveRun) waitingOn() string {
+	if r.Base != nil {
+		return r.Base.Task.Ref.ID
+	}
+
+	if r.Outside != nil {
+		return r.Outside.ID
+	}
+
+	return r.Task.Base
 }

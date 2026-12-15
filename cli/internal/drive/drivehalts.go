@@ -123,7 +123,7 @@ func RecordAt(ctx context.Context, dir string, e ledger.Event) {
 // baseHead is the base branch's head, "none" for no branch, or why git
 // could not read it.
 func (in *DriveInput) baseHead(ctx context.Context, b *waitBase) (string, string) {
-	head, err := gitx.Ref(ctx, in.Main, "refs/heads/"+b.Branch)
+	head, err := gitx.Ref(ctx, in.Main, b.ref())
 	if err != nil {
 		return "", "reading " + b.ID + "'s branch: " + err.Error()
 	}

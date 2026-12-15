@@ -493,7 +493,7 @@ func (in *DriveInput) baseReady(ctx context.Context, r *DriveRun, b *waitBase) b
 		return true
 	}
 
-	head, err := gitx.Ref(ctx, in.Main, "refs/heads/"+b.Branch)
+	head, err := gitx.Ref(ctx, in.Main, b.ref())
 
 	return err == nil && head != "" && head != r.parkedHead
 }

@@ -47,6 +47,12 @@ func (fx *driveFixture) otherBatch(t *testing.T, id string) {
 	}
 }
 
+// commits scripts id's branch gaining its first commit, at head.
+func (fx *driveFixture) commits(id, head string) {
+	fx.f.Script("git rev-list --count --no-merges refs/heads/"+id+" --not refs/heads/main", "1")
+	fx.f.Script("git rev-parse -q --verify refs/heads/"+id, head)
+}
+
 // resent scripts ship sent to GH-2 again at entry.
 func (fx *driveFixture) resent(entry string) {
 	fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-2")+" "+
@@ -87,9 +93,8 @@ func TestDriveParksAShipOnABaseOutsideIt(t *testing.T) {
 				fx.otherBatch(t, "GH-1")
 			}
 
-			// the park, a poll still empty, then code
-			fx.f.Script("git rev-list --count --no-merges refs/heads/GH-1 --not refs/heads/main", "0", "0", "1")
-			fx.f.Script("git rev-parse -q --verify refs/heads/GH-1", "a1", "a1", "a2")
+			fx.f.Script("git rev-list --count --no-merges refs/heads/GH-1 --not refs/heads/main", "0")
+			fx.f.Script("git rev-parse -q --verify refs/heads/GH-1", "a1")
 			fx.resent("implement")
 			fx.f.Script(testkit.WsList,
 				unopened, listing("GH-2", "idle"),
@@ -100,6 +105,7 @@ func TestDriveParksAShipOnABaseOutsideIt(t *testing.T) {
 				listing("GH-2", "working"),
 				listing("GH-2", "idle"))
 			fx.onTick[2] = func() { fx.writeWait(t) }
+			fx.onTick[4] = func() { fx.commits("GH-1", "a2") }
 			fx.onTick[5] = func() { fx.writeRunFor(t, "GH-2", "done", "", "", "") }
 
 			if err := fx.drive(t); err != nil {
@@ -193,9 +199,10 @@ func TestDriveResumedOnAnOutsideWaitParksFirst(t *testing.T) {
 	fx.in.InboxDir = t.TempDir()
 	fx.writeWait(t)
 
-	fx.f.Script("git rev-list --count --no-merges refs/heads/GH-1 --not refs/heads/main", "0", "0", "1")
+	fx.f.Script("git rev-list --count --no-merges refs/heads/GH-1 --not refs/heads/main", "0")
 	fx.f.Script("git rev-parse -q --verify refs/heads/GH-1", "a1")
 	fx.resent("implement")
+	fx.onTick[2] = func() { fx.commits("GH-1", "a2") }
 	fx.f.Script(testkit.WsList,
 		unopened, listing("GH-2", "idle"),
 		listing("GH-2", "idle"), // GH-1 still without code
@@ -239,5 +246,56 @@ func TestDriveHaltsASecondStopOnAMergedOutsideBase(t *testing.T) {
 
 	if r.End == nil || r.End.Code != ui.ExitHalted {
 		t.Errorf("end = %+v, want a halt", r.End)
+	}
+}
+
+// A batch that stops while a ship waits on a base outside it, such as when
+// another task asks, names that base in its report.
+func TestReportNamesAnOutsideBase(t *testing.T) {
+	fx := newDriveFixture(t, "GH-2", "GH-3")
+	parked := &DriveRun{
+		Phase: atParked, Skill: "ship",
+		Outside: &waitBase{ID: "GH-1", Branch: "GH-1"},
+		Task:    DriveTask{Ref: ref.Ref{ID: "GH-2"}},
+	}
+	asked := &DriveRun{
+		Task: DriveTask{Ref: ref.Ref{ID: "GH-3"}},
+		End:  &driveResult{Row: "asked at plan", Code: ui.ExitAsk},
+	}
+
+	_ = fx.in.Report([]*DriveRun{parked, asked}, nil)
+
+	if out := fx.out.String(); !strings.Contains(out, "waiting on GH-1") {
+		t.Errorf("report = %s", out)
+	}
+}
+
+// An outside base that only origin holds, as --after stacks on it, is read on
+// origin: neither merged for lacking a local branch, nor held once its origin
+// branch has code.
+func TestOutsideBaseOnlyOriginHolds(t *testing.T) {
+	fx := newDriveFixture(t, "GH-2")
+	fx.f.Meta.Seed("GH-2", branchmeta.After, "GH-1")
+	fx.f.Meta.Seed("GH-2", branchmeta.AfterBranch, "GH-1")
+	fx.f.Script("git rev-parse -q --verify refs/remotes/origin/GH-1", "o1")
+
+	r := &DriveRun{
+		O:    start.OpenedTask{Branch: "GH-2", Path: "/code/repo.GH-2"},
+		Task: DriveTask{Ref: ref.Ref{ID: "GH-2"}},
+	}
+
+	b := fx.in.waitBase(t.Context(), r, &state.Run{Ship: "blocked", Leaf: "implement", Wait: "GH-1"})
+	if b == nil || !b.origin {
+		t.Fatalf("wait base = %+v, want GH-1 read on origin", b)
+	}
+
+	if fx.in.baseThrough(t.Context(), r, b) {
+		t.Error("a base only origin holds read as merged")
+	}
+
+	fx.f.Script("git rev-list --count --no-merges refs/remotes/origin/GH-1 --not refs/heads/main", "1")
+
+	if !fx.in.baseReleased(t.Context(), b) {
+		t.Error("a base with code on origin did not release")
 	}
 }
