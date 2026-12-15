@@ -140,6 +140,15 @@ func TestPlanSavedOncePerPlan(t *testing.T) {
 	if got := kinds(t, db, ledger.PlanSaved); len(got) != 2 {
 		t.Errorf("plan_saved rows after a replan: %d, want 2", len(got))
 	}
+
+	// a follow-up PR's plan, after finish archived the last one with no row,
+	// comes from another session
+	writeFile(t, plan, "# FT-12 follow-up\n")
+	dispatchRecorded(t, env, toolPayload(t, "s2", work, "Write", map[string]any{"file_path": plan}, map[string]any{}))
+
+	if got := kinds(t, db, ledger.PlanSaved); len(got) != 3 {
+		t.Errorf("plan_saved rows after a follow-up plan: %d, want 3", len(got))
+	}
 }
 
 func git(t *testing.T, dir string, args ...string) string {
@@ -204,6 +213,17 @@ func TestQuietCommitsAndPushes(t *testing.T) {
 
 	// a commit that failed leaves HEAD where it was: no new row
 	dispatchRecorded(t, env, bashCall(t, dir, "git commit -q -m nothing", ""))
+
+	// a pull moves the tracking ref too; the push after it moved nothing
+	other := filepath.Join(t.TempDir(), "other")
+	git(t, filepath.Dir(other), "clone", "-q", git(t, dir, "remote", "get-url", "origin"), other)
+	writeFile(t, filepath.Join(other, "e"), "e\n")
+	git(t, other, "add", "e")
+	git(t, other, "commit", "-q", "-m", "elsewhere")
+	git(t, other, "push", "-q", "origin", "main")
+	git(t, dir, "pull", "-q", "--ff-only", "origin", "main")
+	git(t, dir, "push", "-q", "origin", "main")
+	dispatchRecorded(t, env, bashCall(t, dir, "git pull -q && git push -q origin main", ""))
 
 	var shas []string
 

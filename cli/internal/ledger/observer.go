@@ -251,7 +251,7 @@ func (ob *Observer) events(ctx context.Context, o observe.Observation, m observe
 	case *observe.WaitEnded:
 		return one(WaitEnded, Observed, "", &WaitEndedPayload{Reason: o.Reason, Tool: o.Tool, By: o.By})
 	case *observe.PlanWritten:
-		if m.Named && !ob.writtenThisRun(ctx, m.Session, o.Path) || ob.planSaved(ctx, o) {
+		if m.Named && !ob.writtenThisRun(ctx, m.Session, o.Path) || ob.planSaved(ctx, m.Session, o) {
 			return nil
 		}
 
@@ -300,15 +300,17 @@ func (ob *Observer) writtenThisRun(ctx context.Context, session, path string) bo
 	return err == nil && ok && !fi.ModTime().Before(start.At.Truncate(time.Second))
 }
 
-// planSaved reports a save already recorded for this plan: one plan is one
-// save, however often it is edited, until a replan archives it.
-func (ob *Observer) planSaved(ctx context.Context, o *observe.PlanWritten) bool {
+// planSaved reports a save this session already recorded for this plan: one
+// plan is one save, however often it is edited, until a replan archives it.
+// Scoped to the session, since finish archives a plan without a row and a
+// follow-up PR's plan comes from a new session.
+func (ob *Observer) planSaved(ctx context.Context, session string, o *observe.PlanWritten) bool {
 	l := ob.open(ctx)
-	if l == nil {
+	if l == nil || session == "" {
 		return false
 	}
 
-	saved, ok, err := l.Last(ctx, Filter{Kind: PlanSaved, Path: o.Path})
+	saved, ok, err := l.Last(ctx, Filter{Session: session, Kind: PlanSaved, Path: o.Path})
 	if err != nil || !ok {
 		return false
 	}

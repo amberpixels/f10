@@ -258,11 +258,13 @@ func (g gitReader) push(dir string, args []string, out string) []Observation {
 		return nil
 	}
 
-	// a quiet push: the tracking ref moved to the local branch just now
+	// a quiet push: a push moved the tracking ref to the local branch just
+	// now; a fetch or pull moves it too, so its reflog entry must be the push's
 	tracking := "refs/remotes/" + remote + "/" + dst
 
 	sha := g.git(dir, "rev-parse", "--verify", "-q", src+"^{commit}")
-	if sha == "" || sha != g.git(dir, "rev-parse", "--verify", "-q", tracking) || !g.recent(dir, tracking) {
+	if sha == "" || sha != g.git(dir, "rev-parse", "--verify", "-q", tracking) ||
+		g.git(dir, "log", "-g", "-1", "--format=%gs", tracking) != "update by push" || !g.recent(dir, tracking) {
 		return nil
 	}
 
