@@ -30,9 +30,19 @@ func buildEdition(ctx context.Context, bin, src, out string) error {
 func checkDist(ctx context.Context, root, bin string) error {
 	cmd := exec.CommandContext(ctx, bin, "edition", "build", "--check",
 		"--source", root, "--out", filepath.Join(root, filepath.FromSlash(distDir)))
-	if b, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("%s; run `just build`", strings.TrimPrefix(lastLine(string(b)), "f10: "))
+	b, err := cmd.CombinedOutput()
+	if err == nil {
+		return nil
 	}
 
-	return nil
+	msg := strings.TrimPrefix(lastLine(string(b)), "f10: ")
+	switch {
+	case msg == "":
+		return fmt.Errorf("checking %s: %w", distDir, err)
+	case strings.Contains(msg, "is stale against the source"):
+		return fmt.Errorf("%s; run `just build`", msg)
+	}
+
+	// a source that fails to build fails `just build` the same way
+	return fmt.Errorf("checking %s: %s", distDir, msg)
 }
