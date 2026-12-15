@@ -245,24 +245,83 @@ func (ob *Observer) events(ctx context.Context, o observe.Observation, m observe
 			return nil
 		}
 
-		return one(Pushed, Observed, "", &PushedPayload{Remote: o.Remote, Refs: o.Refs})
+		return one(Pushed, Observed, "", &PushedPayload{Remote: o.Remote, Refs: o.Refs, Sha: o.SHA})
 	case *observe.WaitStarted:
 		return one(WaitStarted, Observed, "", &WaitStartedPayload{Reason: o.Reason, Tool: o.Tool})
 	case *observe.WaitEnded:
 		return one(WaitEnded, Observed, "", &WaitEndedPayload{Reason: o.Reason, Tool: o.Tool, By: o.By})
 	case *observe.PlanWritten:
+		if m.Named && !ob.writtenThisRun(ctx, m.Session, o.Path) || ob.planSaved(ctx, m.Session, o) {
+			return nil
+		}
+
 		return one(PlanSaved, Artifact, o.Task, &PlanSavedPayload{Path: o.Path, Task: o.Task})
 	case *observe.SpikeWritten:
+		if m.Named && !ob.writtenThisRun(ctx, m.Session, o.Path) {
+			return nil
+		}
+
 		return one(SpikeSaved, Artifact, o.Task, &SpikeSavedPayload{Path: o.Path, Task: o.Task})
 	case *observe.PlanArchived:
 		return one(PlanSuperseded, Artifact, o.Task, &PlanSupersededPayload{From: o.From, To: o.To, Task: o.Task})
 	case *observe.FindingsWritten:
+		if m.Named && !ob.writtenThisRun(ctx, m.Session, o.Path) {
+			return nil
+		}
+
 		return ob.findings(ctx, o)
 	case *observe.VerdictWritten:
+		if m.Named && !ob.writtenThisRun(ctx, m.Session, o.Path) {
+			return nil
+		}
+
 		return ob.verdict(ctx, o, m)
 	}
 
 	return nil
+}
+
+// writtenThisRun reports a file a command named as modified since the
+// session's run started: a command that only read an older file wrote nothing.
+func (ob *Observer) writtenThisRun(ctx context.Context, session, path string) bool {
+	fi, err := os.Stat(path)
+	if err != nil || session == "" {
+		return false
+	}
+
+	l := ob.open(ctx)
+	if l == nil {
+		return false
+	}
+
+	start, ok, err := l.Last(ctx, Filter{Session: session, Kind: RunStarted})
+
+	// mtimes may be coarser than the run's stamp
+	return err == nil && ok && !fi.ModTime().Before(start.At.Truncate(time.Second))
+}
+
+// planSaved reports a save this session already recorded for this plan: one
+// plan is one save, however often it is edited, until a replan archives it.
+// Scoped to the session, since finish archives a plan without a row and a
+// follow-up PR's plan comes from a new session.
+func (ob *Observer) planSaved(ctx context.Context, session string, o *observe.PlanWritten) bool {
+	l := ob.open(ctx)
+	if l == nil || session == "" {
+		return false
+	}
+
+	saved, ok, err := l.Last(ctx, Filter{Session: session, Kind: PlanSaved, Path: o.Path})
+	if err != nil || !ok {
+		return false
+	}
+
+	archived, _ := l.List(ctx, Filter{Task: saved.Task, Kind: PlanSuperseded, Since: saved.At})
+
+	return !slices.ContainsFunc(archived, func(e Event) bool {
+		p, _ := Decode[*PlanSupersededPayload](e)
+
+		return p.GetFrom() == o.Path
+	})
 }
 
 func stopPayload(o *observe.SessionStopped) *SessionStoppedPayload {

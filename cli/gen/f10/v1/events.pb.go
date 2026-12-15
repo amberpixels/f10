@@ -1446,9 +1446,11 @@ func (x *Committed) GetSubject() string {
 
 // Pushed is ledger kind pushed: a push that moved refs.
 type Pushed struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Remote        string                 `protobuf:"bytes,1,opt,name=remote,proto3" json:"remote,omitempty"`
-	Refs          []string               `protobuf:"bytes,2,rep,name=refs,proto3" json:"refs,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Remote string                 `protobuf:"bytes,1,opt,name=remote,proto3" json:"remote,omitempty"`
+	Refs   []string               `protobuf:"bytes,2,rep,name=refs,proto3" json:"refs,omitempty"`
+	// the commit the first ref now names, so a push read twice counts once
+	Sha           string `protobuf:"bytes,3,opt,name=sha,proto3" json:"sha,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1495,6 +1497,13 @@ func (x *Pushed) GetRefs() []string {
 		return x.Refs
 	}
 	return nil
+}
+
+func (x *Pushed) GetSha() string {
+	if x != nil {
+		return x.Sha
+	}
+	return ""
 }
 
 // WaitStarted is ledger kind wait_started: a run starting to wait on the user.
@@ -2814,10 +2823,11 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\tCommitted\x12\x16\n" +
 	"\x06branch\x18\x01 \x01(\tR\x06branch\x12\x10\n" +
 	"\x03sha\x18\x02 \x01(\tR\x03sha\x12\x18\n" +
-	"\asubject\x18\x03 \x01(\tR\asubject\"4\n" +
+	"\asubject\x18\x03 \x01(\tR\asubject\"F\n" +
 	"\x06Pushed\x12\x16\n" +
 	"\x06remote\x18\x01 \x01(\tR\x06remote\x12\x12\n" +
-	"\x04refs\x18\x02 \x03(\tR\x04refs\"9\n" +
+	"\x04refs\x18\x02 \x03(\tR\x04refs\x12\x10\n" +
+	"\x03sha\x18\x03 \x01(\tR\x03sha\"9\n" +
 	"\vWaitStarted\x12\x16\n" +
 	"\x06reason\x18\x01 \x01(\tR\x06reason\x12\x12\n" +
 	"\x04tool\x18\x02 \x01(\tR\x04tool\"G\n" +

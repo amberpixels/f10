@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -212,6 +213,10 @@ func (l *Ledger) replayFile(ctx context.Context, claimed string, runs map[string
 			continue
 		}
 
+		if left.Len() == 0 && l.counted(ctx, e.Event) {
+			continue
+		}
+
 		if left.Len() > 0 || l.insert(ctx, e.Event) != nil {
 			left.WriteString(line)
 			left.WriteByte('\n')
@@ -229,7 +234,7 @@ func (l *Ledger) replayFile(ctx context.Context, claimed string, runs map[string
 	// a start later in the same file lets the rows held above it in
 	for i, e := range held {
 		switch {
-		case runs[e.Session] && left.Len() == 0 && l.insert(ctx, e.Event) == nil:
+		case runs[e.Session] && left.Len() == 0 && (l.counted(ctx, e.Event) || l.insert(ctx, e.Event) == nil):
 		case runs[e.Session] || time.Since(e.At) < gatedWait:
 			left.WriteString(raw[i])
 			left.WriteByte('\n')
@@ -239,6 +244,54 @@ func (l *Ledger) replayFile(ctx context.Context, claimed string, runs map[string
 	if appendFile(spoolPath(l.path), left.Bytes()) == nil {
 		_ = os.Remove(claimed)
 	}
+}
+
+// counted reports a commit or push already recorded. One commit can reach the
+// spool from f10 commit, the hook's output and its repo fallback, and a quiet
+// push can be read twice. A row's checkout is the hook's cwd, not the repo a
+// `cd` moved to, so the lookup is by sha over the last day.
+func (l *Ledger) counted(ctx context.Context, e Event) bool {
+	if e.Kind != Committed && e.Kind != Pushed {
+		return false
+	}
+
+	sha, ref := shaOf(e)
+	if sha == "" {
+		return false
+	}
+
+	rows, err := l.List(ctx, Filter{Kind: e.Kind, Since: e.At.Add(-countedWindow)})
+	if err != nil {
+		return false
+	}
+
+	return slices.ContainsFunc(rows, func(r Event) bool {
+		other, otherRef := shaOf(r)
+
+		return other != "" && otherRef == ref && (strings.HasPrefix(sha, other) || strings.HasPrefix(other, sha))
+	})
+}
+
+// countedWindow is how far back a duplicate commit or push is looked for.
+const countedWindow = 24 * time.Hour
+
+// shaOf is a commit's or push's sha, abbreviated or full, and a push's first
+// ref's destination, since one commit pushed to two branches is two pushes.
+func shaOf(e Event) (string, string) {
+	if e.Kind == Committed {
+		p, _ := Decode[*CommittedPayload](e)
+
+		return p.GetSha(), ""
+	}
+
+	p, _ := Decode[*PushedPayload](e)
+
+	ref := ""
+	if refs := p.GetRefs(); len(refs) > 0 {
+		_, ref, _ = strings.Cut(refs[0], " -> ")
+	}
+
+	return p.GetSha(), ref
 }
 
 // runStarted reports whether the database holds a run start for session.

@@ -16,6 +16,9 @@ type Meta struct {
 	Session string    `json:"session"`
 	Cwd     string    `json:"cwd,omitempty"`
 	At      time.Time `json:"at"`
+	// Named is a file a shell command named rather than one Write saved: the
+	// command may only have read it, so the observer checks it was written
+	Named bool `json:"-"`
 }
 
 func (m *Meta) meta() *Meta { return m }
@@ -69,7 +72,7 @@ type PRCreated struct {
 }
 
 // Committed is a `git commit` that made a commit, seen by its
-// `[branch sha] subject` line.
+// `[branch sha] subject` line, or by HEAD's reflog when the output was cut.
 type Committed struct {
 	Meta
 
@@ -78,12 +81,14 @@ type Committed struct {
 	Subject string `json:"subject"`
 }
 
-// Pushed is a `git push` that moved at least one ref.
+// Pushed is a `git push` that moved at least one ref, seen by its ref lines,
+// or by the remote-tracking ref when the push was quiet.
 type Pushed struct {
 	Meta
 
 	Remote string   `json:"remote,omitempty"` // the `To <remote>` line
 	Refs   []string `json:"refs"`             // each `src -> dst` as printed
+	SHA    string   `json:"sha,omitempty"`    // what the first ref now names, if read
 }
 
 // StepStarted is `f10 project load` loading steps: ship loads each

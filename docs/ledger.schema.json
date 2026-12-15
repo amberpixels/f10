@@ -464,6 +464,9 @@
         "remote": {
           "type": "string"
         },
+        "sha": {
+          "type": "string"
+        },
         "v": {
           "const": 1
         }

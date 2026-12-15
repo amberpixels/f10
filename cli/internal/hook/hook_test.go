@@ -170,7 +170,7 @@ func TestObservationsFromRecordedPayloads(t *testing.T) {
 			&observe.Pushed{Remote: "github.com:acme/app.git", Refs: []string{"main -> main"}},
 		}},
 		{"bash-push-ff", []observe.Observation{
-			&observe.Pushed{Remote: "github.com:acme/app.git", Refs: []string{"main -> main"}},
+			&observe.Pushed{Remote: "github.com:acme/app.git", Refs: []string{"main -> main"}, SHA: "b714944"},
 		}},
 		{"bash-push-uptodate", nil},
 		{"bash-push-rejected", nil},

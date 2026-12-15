@@ -340,6 +340,18 @@ func RecordAs(e edition.Edition, events ...Event) {
 	spool(path, events)
 }
 
+// RecordGated is Record for rows kept only inside an f10 run, as the hook's
+// commits are: replay drops them for a session with no run start.
+func RecordGated(ctx context.Context, events ...Event) {
+	path := PathOf(edition.From(ctx))
+	if len(events) == 0 || path == "" {
+		return
+	}
+
+	fill(path, events)
+	spoolAs(path, events, true)
+}
+
 // Sync replays the spool of ctx's edition's database into it. A reader
 // calls it first, so what writers spooled is read back. With nothing
 // spooled it costs a stat.

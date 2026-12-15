@@ -186,6 +186,8 @@ message Committed {
 message Pushed {
   string remote = 1;
   repeated string refs = 2;
+  // the commit the first ref now names, so a push read twice counts once
+  string sha = 3;
 }
 
 // WaitStarted is ledger kind wait_started: a run starting to wait on the user.

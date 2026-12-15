@@ -4,7 +4,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
@@ -19,7 +21,7 @@ var (
 	// a ref git moved: fast-forward, forced or new; rejected (`!`) and
 	// up-to-date (`=`) lines moved nothing
 	pushedRef = regexp.MustCompile(
-		`(?m)^ [ +*] (?:[0-9a-f]+\.{2,3}[0-9a-f]+|\[new (?:branch|tag|reference)\])\s+(\S+ -> \S+)`,
+		`(?m)^ [ +*] (?:[0-9a-f]+\.{2,3}([0-9a-f]+)|\[new (?:branch|tag|reference)\])\s+((\S+) -> (\S+))`,
 	)
 	pushRemote = regexp.MustCompile(`(?m)^To (\S+)`)
 	envAssign  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
@@ -31,17 +33,30 @@ var (
 // form does not print, so that form starts no step.
 const projectLoaded = "=== f10 project @"
 
+// Git runs git in dir and returns its stdout, trimmed.
+type Git func(dir string, args ...string) (string, error)
+
 // FromBash reads one Bash tool call. A creation, commit or push counts only
 // with its evidence in the output, so failures and dry runs need no exit code;
 // urls come from stdout alone: a refused `gh pr create` names a PR on stderr.
 func FromBash(command, stdout, stderr string) []Observation {
+	return FromBashIn(command, "", stdout, stderr, nil)
+}
+
+// FromBashIn is FromBash that also reads a commit or push whose output the
+// command cut or silenced. It reads the repo the command acted on, which is
+// the cwd, a `cd` before it, or `git -C`.
+func FromBashIn(command, cwd, stdout, stderr string, git Git) []Observation {
 	out := stdout + "\n" + stderr
 
 	issues := issueURL.FindAllString(stdout, -1)
 	prs := prURL.FindAllString(stdout, -1)
 	commits := commitLine.FindAllStringSubmatch(stdout, -1)
+	g := gitReader{run: git, now: time.Now()}
 
 	var obs []Observation
+
+	dir := cwd
 
 	for _, words := range Segments(command) {
 		words = stripPrefix(words)
@@ -50,10 +65,12 @@ func FromBash(command, stdout, stderr string) []Observation {
 		}
 
 		switch name := filepath.Base(words[0]); name {
+		case "cd", "pushd":
+			dir = cdTarget(dir, words[1:])
 		case "gh", "glab":
 			obs = append(obs, hostCreate(name, words[1:], &issues, &prs)...)
 		case "git":
-			obs = append(obs, gitAction(words[1:], &commits, out)...)
+			obs = append(obs, g.action(dir, words[1:], &commits, out)...)
 		case edition.CLI():
 			obs = append(obs, f10Action(skipFlags(words[1:], "-C", "--project"), stdout, &prs, &commits)...)
 		}
@@ -62,10 +79,29 @@ func FromBash(command, stdout, stderr string) []Observation {
 	return obs
 }
 
-// f10Action reads the f10 commands that create, read, commit or finish, each
-// by what it prints. `pr create` prints the url, and `task create` the new id
-// alone on its line. `task read` prints a `# <id>: <title>` line, and
-// `commit` passes git's commit line through.
+// cdTarget is the directory a `cd` moves to. It is empty when the shell
+// would have to expand it, so no fallback guesses the repo.
+func cdTarget(dir string, args []string) string {
+	args = positional(args)
+	if len(args) == 0 || strings.ContainsAny(args[0], "$`~*") || args[0] == "-" {
+		return ""
+	}
+
+	if filepath.IsAbs(args[0]) {
+		return filepath.Clean(args[0])
+	}
+
+	if dir == "" {
+		return ""
+	}
+
+	return filepath.Join(dir, args[0])
+}
+
+// f10Action reads the f10 commands that create, read or finish, each by what
+// it prints. `pr create` prints the url, and `task create` the new id alone
+// on its line. `task read` prints a `# <id>: <title>` line. `commit` records
+// its own commit, so its line, passed through, is consumed and not counted.
 func f10Action(args []string, stdout string, prs *[]string, commits *[][]string) []Observation {
 	switch {
 	case len(args) > 1 && args[0] == "project" && args[1] == "load":
@@ -77,7 +113,9 @@ func f10Action(args []string, stdout string, prs *[]string, commits *[][]string)
 	case len(args) > 0 && args[0] == "finish":
 		return []Observation{&Finished{Args: args[1:]}}
 	case len(args) > 0 && args[0] == "commit":
-		return committed(commits)
+		committed(commits)
+
+		return nil
 	case len(args) > 1 && args[0] == "task" && args[1] == "read":
 		if m := readTitle.FindStringSubmatch(stdout); m != nil {
 			return []Observation{&TaskRead{ID: m[1]}}
@@ -139,34 +177,196 @@ func hostCreate(host string, args []string, issues, prs *[]string) []Observation
 	return nil
 }
 
-func gitAction(args []string, commits *[][]string, out string) []Observation {
-	args = skipFlags(args, "-C", "-c", "--git-dir", "--work-tree", "--namespace")
+// recentRef bounds how old a reflog entry may be and still be this call's:
+// a call that cut its output is read from the repo right after it ran.
+const recentRef = 10 * time.Minute
+
+// gitReader reads the repo a git command acted on. A nil run reads nothing.
+type gitReader struct {
+	run Git
+	now time.Time
+}
+
+func (g gitReader) action(dir string, args []string, commits *[][]string, out string) []Observation {
+	dir, args = gitDir(dir, args)
 	if len(args) == 0 {
 		return nil
 	}
 
 	switch args[0] {
 	case "commit":
-		return committed(commits)
-	case "push":
-		var refs []string
-		for _, m := range pushedRef.FindAllStringSubmatch(out, -1) {
-			refs = append(refs, m[1])
+		if obs := committed(commits); obs != nil {
+			return obs
 		}
 
-		if len(refs) == 0 {
+		if slices.Contains(args, "--dry-run") {
 			return nil
 		}
 
-		p := &Pushed{Refs: refs}
-		if m := pushRemote.FindStringSubmatch(out); m != nil {
-			p.Remote = m[1]
-		}
-
-		return []Observation{p}
+		return g.head(dir)
+	case "push":
+		return g.push(dir, args[1:], out)
 	}
 
 	return nil
+}
+
+// gitDir applies `git -C` to dir and drops git's global flags.
+func gitDir(dir string, args []string) (string, []string) {
+	for len(args) > 0 && strings.HasPrefix(args[0], "-") {
+		flag := args[0]
+		if !slices.Contains([]string{"-C", "-c", "--git-dir", "--work-tree", "--namespace"}, flag) || len(args) < 2 {
+			args = args[1:]
+
+			continue
+		}
+
+		if flag == "-C" {
+			dir = cdTarget(dir, args[1:2])
+		}
+
+		args = args[2:]
+	}
+
+	return dir, args
+}
+
+func (g gitReader) push(dir string, args []string, out string) []Observation {
+	p := &Pushed{}
+	if m := pushRemote.FindStringSubmatch(out); m != nil {
+		p.Remote = m[1]
+	}
+
+	lines := pushedRef.FindAllStringSubmatch(out, -1)
+	for _, m := range lines {
+		p.Refs = append(p.Refs, m[2])
+	}
+
+	remote, src, dst := g.pushTarget(dir, args)
+
+	switch {
+	case len(lines) > 0:
+		p.SHA = lines[0][1]
+		if p.SHA == "" && remote != "" { // a new ref's line carries no sha
+			p.SHA = g.git(dir, "rev-parse", "--verify", "-q", "refs/remotes/"+remote+"/"+lines[0][4])
+		}
+
+		return []Observation{p}
+	case remote == "" || slices.ContainsFunc(args, func(a string) bool {
+		return slices.Contains([]string{"-n", "--dry-run", "-d", "--delete", "--all", "--mirror", "--tags"}, a)
+	}):
+		return nil
+	}
+
+	// a quiet push moved the tracking ref to the local branch just now. A
+	// fetch or pull moves it too, so its reflog entry must be the push's
+	tracking := "refs/remotes/" + remote + "/" + dst
+
+	sha := g.git(dir, "rev-parse", "--verify", "-q", src+"^{commit}")
+	if sha == "" || sha != g.git(dir, "rev-parse", "--verify", "-q", tracking) ||
+		g.git(dir, "log", "-g", "-1", "--format=%gs", tracking) != "update by push" || !g.recent(dir, tracking) {
+		return nil
+	}
+
+	p.Refs, p.SHA = []string{src + " -> " + dst}, sha
+	if p.Remote == "" {
+		p.Remote = g.git(dir, "remote", "get-url", remote)
+	}
+
+	return []Observation{p}
+}
+
+// pushTarget is the remote, local branch and remote branch a push names,
+// else the current branch's upstream. All are empty when neither reads.
+func (g gitReader) pushTarget(dir string, args []string) (string, string, string) {
+	if g.run == nil || dir == "" {
+		return "", "", ""
+	}
+
+	var pos []string
+
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case slices.Contains([]string{"-o", "--push-option", "--repo", "--receive-pack", "--exec"}, a):
+			i++
+		case !strings.HasPrefix(a, "-"):
+			pos = append(pos, a)
+		}
+	}
+
+	branch := g.git(dir, "rev-parse", "--abbrev-ref", "HEAD")
+
+	if len(pos) < 2 {
+		upstream := g.git(dir, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
+		remote, dst, ok := strings.Cut(upstream, "/")
+
+		if len(pos) == 1 && pos[0] != remote || !ok {
+			if len(pos) == 0 {
+				return "", "", ""
+			}
+
+			return pos[0], branch, branch
+		}
+
+		return remote, branch, dst
+	}
+
+	src, dst, ok := strings.Cut(strings.TrimPrefix(pos[1], "+"), ":")
+	if src == "HEAD" {
+		src = branch
+	}
+
+	if !ok || dst == "HEAD" {
+		dst = src
+	}
+
+	return pos[0], src, strings.TrimPrefix(dst, "refs/heads/")
+}
+
+// head is HEAD's commit when HEAD's last reflog entry is a commit made just
+// now. A commit that failed leaves an older entry, or one already counted.
+func (g gitReader) head(dir string) []Observation {
+	entry := g.git(dir, "log", "-g", "-1", "--date=unix", "--format=%gs", "HEAD")
+	if !strings.HasPrefix(entry, "commit") || !g.recent(dir, "HEAD") {
+		return nil
+	}
+
+	sha := g.git(dir, "rev-parse", "--short", "HEAD")
+	if sha == "" {
+		return nil
+	}
+
+	return []Observation{&Committed{
+		Branch:  g.git(dir, "rev-parse", "--abbrev-ref", "HEAD"),
+		SHA:     sha,
+		Subject: g.git(dir, "log", "-1", "--format=%s", "HEAD"),
+	}}
+}
+
+// recent reports ref's last reflog entry younger than recentRef.
+func (g gitReader) recent(dir, ref string) bool {
+	selector := g.git(dir, "log", "-g", "-1", "--date=unix", "--format=%gd", ref) // ref@{<unix>}
+	_, stamp, ok := strings.Cut(strings.TrimSuffix(selector, "}"), "@{")
+
+	at, err := strconv.ParseInt(stamp, 10, 64)
+	if !ok || err != nil {
+		return false
+	}
+
+	return g.now.Sub(time.Unix(at, 0)) < recentRef
+}
+
+func (g gitReader) git(dir string, args ...string) string {
+	if g.run == nil || dir == "" {
+		return ""
+	}
+
+	out, err := g.run(dir, args...)
+	if err != nil {
+		return ""
+	}
+
+	return out
 }
 
 // stripPrefix drops what runs a command without being it: env assignments
