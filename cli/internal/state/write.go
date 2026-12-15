@@ -578,12 +578,16 @@ func (r *Run) SetPipeline(steps []string) error {
 }
 
 // PlanWritten is the plan step's output landing: plan done, unreported, and
-// the file's name is the task id.
+// the file's name is the task id. Inside ship the write is a judge folding
+// changes in, so ship keeps its place or flow next has no entry to leave.
 func (r *Run) PlanWritten(task string) {
 	r.Task = task
 	r.backfill("plan")
 	r.Plan = "done"
-	r.Leaf, r.At = "", 0
+
+	if r.Ship != "running" {
+		r.Leaf, r.At = "", 0
+	}
 }
 
 // Backstop is the Stop hook's promotion of a running phase, for the most
