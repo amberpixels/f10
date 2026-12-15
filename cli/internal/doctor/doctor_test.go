@@ -743,3 +743,15 @@ func TestVersionCheckComparesTheBuild(t *testing.T) {
 		}
 	}
 }
+
+// Another edition's plugin is not held to the digest: its reference is
+// printed under its own name, so the comparison would always fail.
+func TestVersionCheckSkipsTheBuildOfAnotherEdition(t *testing.T) {
+	f := newFixture(t)
+	f.write(filepath.Join(f.root, ".edition"), "name: acme\ncommands: \"abc\"\n")
+	f.e.Commands = func([]string) string { return "def" }
+
+	if r := f.run(CheckVersion); r.Status != StatusOK {
+		t.Errorf("another edition's plugin: %s (%s), want ok", r.Status, r.Detail)
+	}
+}

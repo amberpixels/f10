@@ -495,6 +495,7 @@ func TestBuildCarriesTheCitedDocs(t *testing.T) {
 	cited := map[string]bool{}
 
 	for _, f := range files(t, out) {
+		// a carried page's own citations are not followed
 		if strings.HasPrefix(filepath.ToSlash(f), docsDir+"/") {
 			continue
 		}

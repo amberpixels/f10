@@ -130,12 +130,15 @@ func runGit(ctx context.Context, cmd *cli.Command, dir string, args []string) er
 }
 
 // attribution matches a message line that credits an AI tool: a co-author
-// trailer naming one, a session link, or a "generated with" line. A
-// co-author trailer for a person does not match.
+// trailer whose name opens with a tool's name or whose address is a tool
+// vendor's, a session link, or a tool's own "generated with" footer. A
+// person's trailer and a sentence of the body do not match: the name must
+// open the trailer, and the footer must be the whole line.
 var attribution = regexp.MustCompile(`(?i)^\s*(` +
-	`co-authored-by:.*(claude|anthropic|copilot|openai|chatgpt|gemini|codex|cursor|devin|\bai\b)` +
+	`co-authored-by:\s*(claude|github copilot|copilot|chatgpt|openai codex|codex|gemini|cursor agent)\b[^<]*(<[^>]*>)?\s*$` +
+	`|co-authored-by:.*<[^>]*@(anthropic\.com|openai\.com|cursor\.com|devin\.ai)>\s*$` +
 	`|claude-session:` +
-	`|.*generated (with|by) .*(claude|copilot|chatgpt|gemini|codex|cursor)` +
+	`|\W*generated (with|by) \[?(claude code|github copilot|chatgpt|gemini|codex|cursor)\]?(\([^)]*\))?\W*$` +
 	`)`)
 
 // stripAttribution drops the AI attribution lines from a message's

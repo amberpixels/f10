@@ -129,8 +129,8 @@ func runDaemonStatus(ctx context.Context, cmd *cli.Command) error {
 	drive.WriteDaemonStatus(ctx, w, render.LinksFor(w, false), rep)
 
 	if version, queued := daemon.Queued(daemon.RunDir()); len(queued) > 0 {
-		fmt.Fprintf(w, "queued for f10 %s, started once the refresh ends (%s stop <task-id> drops one):\n",
-			version, edition.CLI())
+		fmt.Fprintf(w, "queued for %s %s, started once the refresh ends (%s stop <task-id> drops one):\n",
+			edition.CLI(), version, edition.CLI())
 
 		for _, q := range queued {
 			fmt.Fprintf(w, "  %s start %s   in %s\n", edition.CLI(), strings.Join(q.Args, " "), q.Dir)

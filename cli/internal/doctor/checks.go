@@ -169,8 +169,11 @@ func checkBuild(env *Env, p plugin, r Result) Result {
 		return r
 	}
 
+	// Only the default edition is compared. Another edition's reference is
+	// printed under its own name and cuts, which the build's digest does not
+	// follow, and its manifest pins the release that runs it.
 	m, err := edition.ReadMarker(p.Root)
-	if err != nil || m.Commands == "" || m.Name != edition.Process().Name() {
+	if err != nil || m.Commands == "" || m.Name != edition.DefaultName || !edition.Process().IsDefault() {
 		return r
 	}
 

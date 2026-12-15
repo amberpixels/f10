@@ -61,7 +61,7 @@ func (*Server) WatchProject(string, string, []string) (string, error) { return "
 func (*Server) RunDrive(DriveSpec) (Started, error) { return Started{}, errUnsupported }
 
 // Unqueue drops nothing where no daemon runs.
-func (*Server) Unqueue(string, string) int { return 0 }
+func (*Server) Unqueue(string, func([]string) bool) int { return 0 }
 
 func (*Server) ResumeDrive(string, string, []string, int) (Started, error) {
 	return Started{}, errUnsupported

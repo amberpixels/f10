@@ -187,6 +187,8 @@ func Build(src, out string, e Spec) (Summary, error) {
 func writeCitedDocs(src, built string, e Spec, sum *Summary) error {
 	cited := map[string]string{} // the page, to the first built file citing it
 
+	var pending []string
+
 	err := filepath.WalkDir(built, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
@@ -205,6 +207,7 @@ func writeCitedDocs(src, built string, e Spec, sum *Summary) error {
 		for _, m := range docCitation.FindAllSubmatch(data, -1) {
 			if _, seen := cited[string(m[1])]; !seen {
 				cited[string(m[1])] = filepath.ToSlash(rel)
+				pending = append(pending, string(m[1]))
 			}
 		}
 
@@ -216,7 +219,11 @@ func writeCitedDocs(src, built string, e Spec, sum *Summary) error {
 
 	var missing []string
 
-	for _, name := range slices.Sorted(maps.Keys(cited)) {
+	// One level only: a carried page's own citations are for a reader of the
+	// repository, and following them would carry most of docs/.
+	slices.Sort(pending)
+
+	for _, name := range pending {
 		data, err := os.ReadFile(filepath.Join(src, docsDir, name))
 		if errors.Is(err, fs.ErrNotExist) {
 			missing = append(
@@ -232,7 +239,8 @@ func writeCitedDocs(src, built string, e Spec, sum *Summary) error {
 		}
 
 		// a page names the edition as the prose that cites it does
-		if err := writeFile(filepath.Join(built, docsDir, name), RenameWord(data, e.Name), 0o644); err != nil {
+		data = RenameWord(data, e.Name)
+		if err := writeFile(filepath.Join(built, docsDir, name), data, 0o644); err != nil {
 			return err
 		}
 

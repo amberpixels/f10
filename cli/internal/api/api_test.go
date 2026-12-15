@@ -31,6 +31,7 @@ import (
 // fakeSup is a daemon that records the drives it is asked to run.
 type fakeSup struct {
 	drives []daemon.DriveSpec
+	queued [][]string // the command lines of the starts waiting for a refresh
 }
 
 func (*fakeSup) Status() daemon.Status { return daemon.Status{} }
@@ -43,7 +44,12 @@ func (f *fakeSup) RunDrive(spec daemon.DriveSpec) (daemon.Started, error) {
 	return daemon.Started{Log: "/logs/1.log"}, nil
 }
 
-func (*fakeSup) Unqueue(string, string) int { return 0 }
+func (f *fakeSup) Unqueue(_ string, names func([]string) bool) int {
+	before := len(f.queued)
+	f.queued = slices.DeleteFunc(f.queued, names)
+
+	return before - len(f.queued)
+}
 
 func (*fakeSup) ResumeDrive(string, string, []string, int) (daemon.Started, error) {
 	return daemon.Started{}, nil

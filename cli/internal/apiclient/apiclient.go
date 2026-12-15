@@ -261,7 +261,7 @@ func (InProcess) RunDrive(daemon.DriveSpec) (daemon.Started, error) {
 }
 
 // Unqueue drops nothing: only a daemon holds queued starts.
-func (InProcess) Unqueue(string, string) int { return 0 }
+func (InProcess) Unqueue(string, func([]string) bool) int { return 0 }
 
 func (InProcess) ResumeDrive(string, string, []string, int) (daemon.Started, error) {
 	return daemon.Started{}, errNoDaemon

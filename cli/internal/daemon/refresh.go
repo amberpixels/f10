@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"os"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
@@ -188,33 +187,17 @@ func (q queuedDrive) same(req DriveSpec, key string) bool {
 	return q.Dir == req.Dir && slices.Equal(q.Argv, req.Argv)
 }
 
-// names reports a queued start whose command line names task.
-func (q queuedDrive) names(task string) bool {
-	for _, arg := range q.Argv {
-		if strings.HasPrefix(arg, "-") {
-			continue
-		}
-
-		// a bundle or a chain joins ids, and an id may carry a suffix or a profile
-		for _, word := range strings.FieldsFunc(arg, func(r rune) bool { return strings.ContainsRune("+,@:", r) }) {
-			if strings.EqualFold(word, task) {
-				return true
-			}
-		}
-	}
-
-	return false
-}
-
-// Unqueue drops the starts queued in root that name task, and returns how
-// many it dropped. A queued start has no batch yet, so stop reaches it here.
-func (s *Server) Unqueue(root, task string) int {
+// Unqueue drops the starts queued in root whose command line names says
+// yes to, and returns how many it dropped. A queued start has no batch yet,
+// so stop reaches it here. The caller reads the command line, since only it
+// knows which words are tasks.
+func (s *Server) Unqueue(root string, names func(argv []string) bool) int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	before := len(s.queued)
 	kept := slices.DeleteFunc(slices.Clone(s.queued), func(q queuedDrive) bool {
-		return q.Root == root && q.names(task)
+		return q.Root == root && names(q.Argv)
 	})
 
 	if len(kept) == before {

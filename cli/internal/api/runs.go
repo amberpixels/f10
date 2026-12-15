@@ -942,19 +942,20 @@ func stopBatch(
 
 	if n <= 0 {
 		// a start queued for the daemon's refresh has no batch to stop yet
-		dropped := sup.Unqueue(root, task) > 0
-
-		n, err = batchToStop(ctx, t, task)
-
-		switch {
-		case err != nil && !dropped:
-			return nil, err
-		case dropped:
+		dropped := sup.Unqueue(root, func(argv []string) bool { return startsTask(argv, task) }) > 0
+		if dropped {
 			fmt.Fprintf(&o.Stdout, "dropped the queued start of %s: it will not start after the refresh\n", task)
 		}
 
+		n, err = batchToStop(ctx, t, task)
+
+		// the queued start was the one to stop when no batch holds the task
+		if dropped && connect.CodeOf(err) == connect.CodeNotFound {
+			return printedOf(o), nil
+		}
+
 		if err != nil {
-			return printedOf(o), nil //nolint:nilerr // the queued start was the one to stop, and no batch runs it
+			return nil, err
 		}
 	}
 
@@ -1081,4 +1082,21 @@ func (s *runService) afterStart(
 
 	finish.SweepIfDue(ctx, warn, t.Layout.StorageRoot.JanitorStamp(), time.Now(),
 		func(ctx context.Context) ([]string, error) { return finish.Janitor(ctx, finish.JanitorFor(t)) })
+}
+
+// startsTask reports a start's command line whose tasks include task: one
+// of its ids, a bundle's member, or an id with a suffix. A task a flag only
+// mentions, as --after does, is not one the start runs.
+func startsTask(argv []string, task string) bool {
+	a, err := drivectl.ParseDriveArgs(argv)
+	if err != nil {
+		return false
+	}
+
+	tasks := make([]drivestore.Task, 0, len(a.Tasks))
+	for _, id := range a.Tasks {
+		tasks = append(tasks, drivestore.Task{ID: id})
+	}
+
+	return drivestore.HolderOf(tasks, strings.TrimSpace(task)) >= 0
 }

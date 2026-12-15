@@ -342,11 +342,15 @@ func TestQueuedStartsDedupeAndDrop(t *testing.T) {
 		t.Fatalf("queued = %s %+v, want the two starts once each", version, queued)
 	}
 
-	if n := s.Unqueue("/other", "FT-2"); n != 0 {
+	names := func(id string) func([]string) bool {
+		return func(argv []string) bool { return strings.Contains(strings.ToUpper(argv[0]), id) }
+	}
+
+	if n := s.Unqueue("/other", names("FT-2")); n != 0 {
 		t.Errorf("another project's stop dropped %d", n)
 	}
 
-	if n := s.Unqueue("/r", "ft-2"); n != 1 {
+	if n := s.Unqueue("/r", names("FT-2")); n != 1 {
 		t.Errorf("stop FT-2 dropped %d, want the bundle's start", n)
 	}
 
@@ -354,7 +358,7 @@ func TestQueuedStartsDedupeAndDrop(t *testing.T) {
 		t.Errorf("after the drop: %+v", queued)
 	}
 
-	if n := s.Unqueue("/r", "FT-3"); n != 1 {
+	if n := s.Unqueue("/r", names("FT-3")); n != 1 {
 		t.Errorf("stop FT-3 dropped %d", n)
 	}
 

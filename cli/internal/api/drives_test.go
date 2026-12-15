@@ -275,3 +275,31 @@ func TestResumeByTask(t *testing.T) {
 		t.Errorf("resume GH-9 = %v, want NotFound naming it", err)
 	}
 }
+
+// Stop reaches a start still queued for the daemon's refresh, which has no
+// batch: the start that runs the task is dropped, and one that only names
+// the task in a flag stays queued.
+func TestStopDropsAQueuedStart(t *testing.T) {
+	dir := testkit.PrRepo(t)
+
+	sup := &fakeSup{queued: [][]string{{"GH-8", "--after", "GH-7"}, {"GH-7+GH-9", "--plan"}}}
+	srv := httptest.NewServer(Handler(sup))
+	t.Cleanup(srv.Close)
+
+	c := f10v1connect.NewRunServiceClient(srv.Client(), srv.URL)
+
+	out, err := c.StopBatch(t.Context(), connect.NewRequest(&f10v1.StopBatchRequest{Project: dir, Task: "GH-7"}))
+	if err != nil || !strings.Contains(out.Msg.GetPrinted().GetStdout(), "dropped the queued start of GH-7") {
+		t.Fatalf("stop GH-7 = %v, %v", out, err)
+	}
+
+	if len(sup.queued) != 1 || sup.queued[0][0] != "GH-8" {
+		t.Errorf("queued = %v, want the start that only bases on GH-7 kept", sup.queued)
+	}
+
+	// nothing queued and no batch: the refusal stands
+	_, err = c.StopBatch(t.Context(), connect.NewRequest(&f10v1.StopBatchRequest{Project: dir, Task: "GH-7"}))
+	if connect.CodeOf(err) != connect.CodeNotFound {
+		t.Errorf("a second stop = %v, want NotFound", err)
+	}
+}

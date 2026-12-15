@@ -296,7 +296,13 @@ func raiseQuietly(ctx context.Context, env *Env, sid, cwd string) {
 		return
 	}
 
-	if r, err := state.Load(state.Path(env.StateDir, sid)); err == nil && r.Ask != "" {
+	r, err := state.Load(state.Path(env.StateDir, sid))
+	if err != nil || r.Ask == "" {
+		return
+	}
+
+	// as the Stop hook: only a run stopped on its ask has one to answer
+	if _, waits := r.StoppedPhase(); waits {
 		env.RaiseAsk(ctx, cwd, *r, false)
 	}
 }
