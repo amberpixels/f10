@@ -22,7 +22,7 @@ jobs:
           version="${GITHUB_REF_NAME#cli/v}"
           built="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' dist/f10/.claude-plugin/plugin.json | head -n 1)"
           if [ "$built" != "$version" ]; then
-            echo "dist/f10 is version '$built', the tag is $version; run \`just release $version\` and tag that commit" >&2
+            echo "dist/f10 is version '$built', the tag is $version; release with \`just release $version \"<summary>\"\`, which builds and tags the right commit" >&2
             exit 1
           fi
 

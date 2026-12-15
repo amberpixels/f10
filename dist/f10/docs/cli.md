@@ -37,7 +37,7 @@ just install    # dev: rebuild this checkout's cli/ into the cache slot (bin/f10
 
 `--version` prints the version stamped at build time (`-X main.stampedVersion`), as the shim and the release workflow build it.
 An unstamped build prints the module version for `go install ...@vX.Y.Z`, or the commit and its date for a plain checkout build.
-Pushing a `cli/vX.Y.Z` tag runs `.github/workflows/release.yml`, which attaches the four binaries and `checksums.txt` to a GitHub Release; the release convention pushes that tag beside `f10--vX.Y.Z`.
+Pushing a `cli/vX.Y.Z` tag runs `.github/workflows/release.yml`, which attaches the four binaries and `checksums.txt` to a GitHub Release; `just release` pushes that tag beside `f10--vX.Y.Z`.
 A `flag provided but not defined` from `f10` means some other `f10` ran in place of the shim: `f10 doctor` names it.
 
 ### Edition
