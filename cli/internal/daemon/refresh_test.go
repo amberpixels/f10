@@ -260,8 +260,9 @@ func TestRefreshWaitsForAQuietSocket(t *testing.T) {
 	}
 }
 
-// A tailnet caller never names the binary the daemon hands over to.
-func TestHelloIgnoresARemoteExecutable(t *testing.T) {
+// A tailnet caller marks no refresh, so no token can stop the daemon or hold
+// back its new batches.
+func TestHelloIgnoresARemoteVersion(t *testing.T) {
 	t.Parallel()
 
 	dir := runDir(t)
@@ -286,8 +287,8 @@ func TestHelloIgnoresARemoteExecutable(t *testing.T) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if s.refresh == nil || s.refresh.Version != "0.2.0" || s.refresh.Exe != "" {
-		t.Errorf("refresh = %+v, want 0.2.0 with no binary", s.refresh)
+	if s.refresh != nil {
+		t.Errorf("refresh = %+v, want none: a tailnet caller marks no refresh", s.refresh)
 	}
 }
 

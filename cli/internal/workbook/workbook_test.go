@@ -182,3 +182,27 @@ func TestDrivenProceduresNeverAskInteractively(t *testing.T) {
 		}
 	})
 }
+
+// A driven ask inside a ship run stops and resumes on the flow entry, quoted
+// when it carries a label. With no entry the step's own name stands.
+func TestDrivenAskNamesTheFlowEntry(t *testing.T) {
+	f := Fixtures()["github-stealth"]
+
+	for entry, want := range map[string]string{
+		"":              "resolve",
+		"review:local":  "review:local",
+		"review[local]": "'review[local]'",
+	} {
+		p, err := Lookup(StepPrefix+"resolve", f, Args{Driven: true, Entry: entry})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		out := Render(p, f)
+		for _, line := range []string{"set ship blocked " + want + "\n", "f10-state.sh set ship running " + want + "\n"} {
+			if !strings.Contains(out, line) {
+				t.Errorf("entry %q: no %q in:\n%s", entry, strings.TrimSpace(line), out)
+			}
+		}
+	}
+}

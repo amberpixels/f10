@@ -590,7 +590,7 @@ func (env nextEnv) print(cmd *cli.Command, run *state.Run, u string, s shownUnit
 			file, strings.Join(layerDirs(env.t), ", "))
 	}
 
-	procedures := env.procedures(run, steps)
+	procedures := env.procedures(run, s, steps)
 
 	tail := fmt.Sprintf("=== end %s flow next ===\nnext: do this unit's work, then run `%s flow next%s`.\n",
 		edition.CLI(), edition.CLI(), drivenFlag(env.driven))
@@ -705,12 +705,16 @@ func layerDirs(t *target.Target) []string {
 
 // procedures are the workbook's procedure for each step, filled in for this
 // run. A project-defined step has none.
-func (env nextEnv) procedures(run *state.Run, steps []string) string {
+func (env nextEnv) procedures(run *state.Run, s shownUnit, steps []string) string {
 	f := workbook.FromEffective(edition.Process(), env.t.Effective, env.t.Layout.StorageRoot.Path())
 
 	a := workbook.Args{Driven: env.driven}
 	if run != nil {
 		a.Task, a.Flow, a.Pace = run.Task, run.Flow, run.Pace
+		// a reread outside a walk has no entry to name
+		if s.Index > 0 {
+			a.Entry = s.Entry.Written()
+		}
 		if a.Task != "" {
 			a.Kind = planKind(env.t, a.Task)
 		}

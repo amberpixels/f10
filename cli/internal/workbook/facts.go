@@ -120,6 +120,9 @@ type Args struct {
 	Driven bool   `json:"driven,omitempty"`
 	Flow   string `json:"flow,omitempty"`
 	Pace   string `json:"pace,omitempty"`
+	// Entry is the flow entry a ship run renders the procedure for, as the
+	// flow writes it. A badge names it, so a stop keeps the place in the walk.
+	Entry string `json:"entry,omitempty"`
 }
 
 // The task kinds a plan's Kind line names.

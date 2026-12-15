@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -422,5 +423,80 @@ func TestFlowNextStartTakesTheRunsTask(t *testing.T) {
 
 	if out := f.must("--start", "default"); !strings.Contains(out, "no plan is saved for FT-11") {
 		t.Fatalf("a start with no --task skipped the plan unit:\n%s", out)
+	}
+}
+
+var (
+	blockedLine = regexp.MustCompile(`set ship blocked (\S+)`)
+	runningLine = regexp.MustCompile(`set ship running (\S+)`)
+)
+
+// askAndAnswer applies the driven ask's stop and the answer's set running
+// as the unit's rendered procedure prints them, never a hand-written leaf.
+func askAndAnswer(t *testing.T, f *nextFixture, out string) {
+	t.Helper()
+
+	blocked := blockedLine.FindStringSubmatch(out)
+	if blocked == nil {
+		t.Fatalf("the procedure renders no blocked line:\n%s", out)
+	}
+
+	setShip(t, f, "blocked", blocked[1])
+
+	running := runningLine.FindStringSubmatch(out)
+	if running == nil {
+		t.Fatalf("the procedure renders no answer line beside `set ship blocked %s`", blocked[1])
+	}
+
+	setShip(t, f, "running", running[1])
+}
+
+// A driven ask inside resolve keeps the place: after the answer the flow
+// goes on to the next entry, and resolve is not printed a second time.
+func TestFlowNextKeepsThePlaceAfterAResolveAsk(t *testing.T) {
+	f := newNextFixture(t, "  default: implement review:local pr\n")
+
+	f.must("--driven", "--start", "default", "--task", "FT-7")
+	f.must("--driven") // review:local
+
+	out := f.must("--driven")
+	if !strings.Contains(out, "resolve after review:local") {
+		t.Fatalf("not the resolve unit:\n%s", out)
+	}
+
+	askAndAnswer(t, f, out)
+
+	if r := f.run(); r.Unit != unitResolve || r.Leaf != "review:local" {
+		t.Errorf("after the answer: unit %q at %q, want resolve at review:local", r.Unit, r.Leaf)
+	}
+
+	if out = f.must("--driven"); !strings.HasPrefix(out, "=== f10 flow next: pr ===") {
+		t.Fatalf("after a resolve ask, not pr:\n%s", out)
+	}
+}
+
+// A driven ask inside the ci unit keeps the place: after the answer the
+// entry it interrupted still runs its own step.
+func TestFlowNextKeepsThePlaceAfterACIAsk(t *testing.T) {
+	f := newNextFixture(t, "  default: implement pr cleanup\n")
+
+	f.must("--driven", "--start", "default", "--task", "FT-7")
+	f.must("--driven") // pr
+
+	f.checks = "checks: red (2 failed)"
+
+	out := f.must("--driven")
+	if !strings.Contains(out, "ci on red checks before cleanup") {
+		t.Fatalf("not the ci unit:\n%s", out)
+	}
+
+	askAndAnswer(t, f, out)
+
+	if r := f.run(); r.Unit != unitCI || r.Leaf != "cleanup" {
+		t.Errorf("after the answer: unit %q at %q, want ci at cleanup", r.Unit, r.Leaf)
+	}
+
+	if out = f.must("--driven"); !strings.HasPrefix(out, "=== f10 flow next: cleanup ===") {
+		t.Fatalf("after a ci ask, cleanup was skipped:\n%s", out)
 	}
 }

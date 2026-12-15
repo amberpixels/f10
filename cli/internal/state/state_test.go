@@ -1110,3 +1110,63 @@ func TestSetTaskTakesTheKnownURL(t *testing.T) {
 		t.Errorf("url = %q, want an unchecked claim stored when nothing is known", r.URL)
 	}
 }
+
+// While ship walks an entry, a stop or an answer whose leaf is empty or
+// names no entry keeps the place and the unit. Outside a walk the leaf
+// stands, so a standalone resolve keeps its own.
+func TestSetKeepsThePlaceInsideAWalk(t *testing.T) {
+	t.Parallel()
+
+	walk := func(t *testing.T) *Run {
+		t.Helper()
+
+		r := Fresh("s")
+		if err := r.SetPipeline([]string{"implement", "review:local", "pr"}); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := r.Set("ship", "running", "review:local"); err != nil {
+			t.Fatal(err)
+		}
+
+		r.Unit = "resolve"
+
+		return r
+	}
+
+	for _, c := range []struct{ name, status, leaf string }{
+		{"a stopped non-entry leaf", "blocked", "resolve"},
+		{"a failed non-entry leaf", "failed", "ci"},
+		{"a running empty leaf", "running", ""},
+		{"a running non-entry leaf", "running", "resolve"},
+		{"the entry itself", "running", "review:local"},
+	} {
+		r := walk(t)
+
+		if err := r.Set("ship", c.status, c.leaf); err != nil {
+			t.Fatal(err)
+		}
+
+		if r.Leaf != "review:local" || r.At != 2 || r.Unit != "resolve" {
+			t.Errorf("%s: leaf %q at %d, unit %q; want review:local at 2, unit resolve", c.name, r.Leaf, r.At, r.Unit)
+		}
+	}
+
+	moved := walk(t)
+	if err := moved.Set("ship", "running", "pr"); err != nil {
+		t.Fatal(err)
+	}
+
+	if moved.Leaf != "pr" || moved.At != 3 || moved.Unit != "" {
+		t.Errorf("another entry: leaf %q at %d, unit %q; want pr at 3 and no unit", moved.Leaf, moved.At, moved.Unit)
+	}
+
+	alone := Fresh("s")
+	if err := alone.Set("ship", "blocked", "resolve"); err != nil {
+		t.Fatal(err)
+	}
+
+	if alone.Leaf != "resolve" {
+		t.Errorf("a standalone resolve: leaf %q, want resolve", alone.Leaf)
+	}
+}

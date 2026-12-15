@@ -56,6 +56,9 @@ func openTask(t *testing.T, dir, token, configDir string) (lab.RunInfo, map[stri
 // A task checked out in a worktree shows its uncommitted work, and the
 // transcript comes from the session logs of that worktree.
 func TestTaskInWorktree(t *testing.T) {
+	// the machine's own plugin-root record must not reach the facts read
+	testkit.IsolateEnv(t)
+
 	dir := testkit.PrRepo(t)
 	wt := worktree.SiblingPath(dir, "REPO-8")
 	testkit.Git(t, dir, "worktree", "add", "-q", "-b", "REPO-8", wt)
@@ -103,6 +106,8 @@ func TestTaskInWorktree(t *testing.T) {
 // A branch with no worktree is read at its commit, and its run says why
 // the transcript is empty.
 func TestTaskWithoutWorktree(t *testing.T) {
+	testkit.IsolateEnv(t)
+
 	dir := testkit.PrRepo(t)
 	testkit.Git(t, dir, "switch", "-q", "-c", "REPO-7")
 	testkit.CommitFile(t, dir, "seven.txt")

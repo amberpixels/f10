@@ -15,7 +15,7 @@ import (
 
 // markRefresh records a newer release a client runs. With no batch and no
 // call in flight, the daemon exits for it at once. Otherwise it finishes its
-// batches first. exe is the client's binary, "" from a tailnet caller.
+// batches first. exe is the client's binary. Only a local client calls it.
 func (s *Server) markRefresh(version, exe string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
