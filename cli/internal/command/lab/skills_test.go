@@ -320,3 +320,64 @@ func TestCollectMarksWorkbookProse(t *testing.T) {
 		t.Errorf("workbook.md = %q, %v", body, err)
 	}
 }
+
+// Both sides of a built release read the skill's entry files and run its
+// preamble, so a release compared with itself shows no difference, and a
+// step dropped from an entry file shows on the release's side only.
+func TestCollectBuiltEntriesBothSides(t *testing.T) {
+	t.Parallel()
+
+	ship := "# ship\n" + preambleBang + edition.LabelLine("steps/implement.md") + "# implement\n"
+	review := func(steps ...string) string {
+		var b strings.Builder
+
+		for _, s := range steps {
+			b.WriteString(edition.LabelLine("steps/"+s+".md") + "# " + s + "\n")
+		}
+
+		return b.String()
+	}
+
+	for _, tc := range []struct {
+		name     string
+		newSteps []string
+		onlyOld  []string
+	}{
+		{"same release", []string{"review", "resolve"}, nil},
+		{"dropped from an entry file", []string{"review"}, []string{"steps/resolve.md"}},
+	} {
+		// the source still holds resolve, so its drop is a list that forgot it
+		dir := t.TempDir()
+		oldRoot, newRoot := filepath.Join(dir, "release"), filepath.Join(dir, "build")
+		writeTree(t, dir, map[string]string{"steps/resolve.md": "# resolve\n"})
+
+		writeTree(t, oldRoot, map[string]string{
+			"skills/ship/SKILL.md":          ship,
+			"skills/ship/entries/review.md": review("review", "resolve"),
+		})
+		writeTree(t, newRoot, map[string]string{
+			"skills/ship/SKILL.md":          ship,
+			"skills/ship/entries/review.md": review(tc.newSteps...),
+		})
+
+		c := collector{run: (&fakeRun{envs: map[string][]string{}}).run, cwd: dir, tmp: t.TempDir()}
+
+		rows, err := c.collect(t.Context(), sides{
+			oldRoot: oldRoot, oldBin: filepath.Join(oldRoot, "bin", "f10"),
+			newRoot: newRoot, newBin: filepath.Join(newRoot, "bin", "f10"),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for _, r := range rows {
+			if r.Skill != "ship" {
+				continue
+			}
+
+			if !slices.Equal(r.OnlyOld, tc.onlyOld) || len(r.OnlyNew) != 0 || len(r.Changed) != 0 {
+				t.Errorf("%s: ship = %+v, want only old %v", tc.name, r, tc.onlyOld)
+			}
+		}
+	}
+}

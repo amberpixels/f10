@@ -191,7 +191,7 @@ f10 workbook [<skill> | <step> | step:<name>] [--task <id>] [--kind <kind>] [--d
 Building and checking f10 itself: editions, the lab, and the evals, which run from their own `f10eval` binary ([evals](evals.md)).
 
 ```bash
-f10 edition build [--name NAME] [--skills LIST] [--commands LIST] [--source DIR] [--out DIR]   # render the plugin source into a plugin directory for an edition; fails on a skill over its size cap (editions.md)
+f10 edition build [--name NAME] [--skills LIST] [--commands LIST] [--source DIR] [--out DIR] [--check]   # render the plugin source into a plugin directory for an edition; fails on a skill over its size cap (editions.md)
 f10 edition build --manifest FILE [--source DIR] [--out DIR]   # build the edition a team's manifest describes, on the f10 release it pins: another release's binary fetches the pinned one and hands it the build (editions.md#building-from-a-manifest)
 f10 edition publish --manifest FILE [--push [--stable]] [--bump patch|minor|major | --version X.Y.Z] [--source DIR]   # build the edition and make its repo a marketplace; --push versions, commits and pushes it, --stable moves the stable branch (editions.md)
 f10 lab <run or set folder> [--port N] [--link]   # browse an eval run's files and diffs in the browser, on localhost until Ctrl+C
@@ -2384,6 +2384,7 @@ Each is a comma list that keeps everything when absent.
 The commands the plugin's own scripts and hooks run are always kept.
 The build refuses to cut `ship`, `ci`, `catchup` or a skill the built-in flow names, and refuses a kept skill that runs a cut command.
 The report gives the edition, the out directory, the files rendered and copied, the skills cut and the commands cut.
+`--check` writes nothing: it builds into a temporary directory and fails when `--out` differs from that build, naming the first file that does. `just lint` and the eval runner both call it to refuse a stale `dist/f10`.
 [docs/editions.md](editions.md) is the spec: the name rule, the conditional fences and what the build writes.
 
 ## Ledger

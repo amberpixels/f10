@@ -29,7 +29,7 @@ just eval arms -scenario feature-small                                 # plain p
 Each scenario runs `claude -p --plugin-dir <this checkout>/dist/f10` in a temporary copy of its fixture:
 
 - **This checkout's plugin and binary run.** The runner first builds this checkout into the cache slot `bin/f10` uses (`bin/f10 --shim-rebuild`, as `just install` does), so the hooks, the skills and the lore check run the code the report's commit names, not the release.
-- **The built plugin runs, never the source.** The source's skills carry include fences instead of their steps, so only a build works as a plugin ([editions](editions.md)). The run loads `dist/f10`, the build the marketplace installs. Before any spend, the runner builds the source again with the binary it just built and compares the result with `dist/f10`. It refuses the set when `dist/f10` is stale or missing, and names the first file that differs. `just build` fixes it. So an edit to a step is measured only once it is built.
+- **The built plugin runs, never the source.** The source's skills carry include fences instead of their steps, so only a build works as a plugin ([editions](editions.md)). The run loads `dist/f10`, the build the marketplace installs. Before any spend, the runner calls `f10 edition build --check` with the binary it just built, which builds the source again and compares the result with `dist/f10`, as `just lint` does. It refuses the set when `dist/f10` is stale or missing, and names the first file that differs. `just build` fixes it. So an edit to a step is measured only once it is built.
 - **Your own Claude Code settings stay out.** Every `claude` call the run makes passes `--setting-sources project,local --strict-mcp-config`. The first drops the user settings, which hold your `~/.claude/CLAUDE.md`, your installed plugins (an installed f10 among them) and your hooks. The second drops every MCP server, your claude.ai connectors included. Project settings stay, so a fixture's own `CLAUDE.md` loads. `--bare` would drop more, but it signs in only with an API key. Claude Code's built-in plugins still load, and so does the account context the subscription adds, such as your email. Plan mode writes its plan file into the temp dir (`--settings '{"plansDirectory": ...}'`), never into `~/.claude/plans`. Each run reads its init events and records anything that still leaked as the report's `isolation`. No event shows which `CLAUDE.md` files or hooks loaded, so `isolation` covers plugins and MCP servers only. A one-off probe confirmed that the flags keep `~/.claude/CLAUDE.md` out and a fixture's `CLAUDE.md` in. Repeat it after a Claude Code upgrade that changes `--setting-sources`.
 - **The run cannot reach your own state.** `F10_LEDGER`, `F10_STATE_DIR`, `F10_INBOX_DIR`, `F10_RUN_DIR` and `F10_USER_DIR` point inside the temp dir, so its hooks, badges and asks never reach your ledger, status line or inbox, and its subagents resolve their profiles against the fixture's `agents:` map alone, never your `~/.f10/agents.md`. The run's user dir holds an `inbox.md` with `notify: off`, so a scenario's ask never becomes a desktop notification. The agent host's `HERDR_*` variables are dropped, so an ask never marks your own pane blocked and no command reaches your workspace. `F10_STATUSLINE_LINK=off` keeps each agent's session start from re-pointing `~/.claude/f10/statusline` at the run's plugin copy. Two more variables are dropped from the environment of every `claude` call the runner makes, the grader's included. `CLAUDECODE` is dropped so a run started from inside a session is not refused as nested. `ANTHROPIC_API_KEY` is dropped so an exported key never bills the API by accident, and a run uses the logged-in subscription.
   To bill a run to an API key instead, export the key as `F10_EVAL_API_KEY`: every `claude` call the run makes, the grader's included, gets it as `ANTHROPIC_API_KEY`, and each report records `auth: api`.
@@ -65,9 +65,18 @@ Each report holds:
 
 A tool call is plumbing when it is one of these:
 
-- a Bash command whose every chained command is `f10-load-conventions.sh`, `f10-state.sh`, `f10 help`, `f10 forward`, `f10 lore`, `f10 trace` or `f10 project load`. Commands are split at `;`, `&&`, `||` and newlines outside quotes. A capture such as `trailers="$(f10 trace trailers ...)"` counts as the command inside it.
-- a `Read` of a file under a `modes/`, `steps/` or `conventions/` directory outside the run's repo, which is the plugin's prose.
-- a Bash `cat` whose every argument is a file under a `modes/`, `steps/` or `conventions/` directory outside the run's repo. A run reads a mode file it was pointed at this way.
+- a Bash command whose every chained command is `f10-state.sh` or one of the f10 commands below. Commands are split at `;`, `&&`, `||` and newlines outside quotes.
+
+  | command | what it delivers |
+  |---|---|
+  | `f10 flow next` | a ship flow unit: its steps, overlay and procedure |
+  | `f10 workbook` | a skill's or a step's procedure |
+  | `f10 project load` | the project's facts and overlays |
+  | `f10 help` | the command reference |
+  | `f10 lore` | the lore a step reads or writes |
+  | `f10 trace` | the trace a step leaves |
+  | `f10 forward` | the hand-over to another worktree's agent |
+
 - a `Skill` call that loads an f10 skill.
 
 Every other call is work.
@@ -89,13 +98,14 @@ It sums three sources, because most of the prose never shows up as a tool result
 
 - **The preamble.** A skill's `!` line runs `f10 preamble`, whose text reaches the model inside the skill's expansion. On a typed slash prompt that expansion never appears in claude's stream. So each time `f10 preamble` delivers, it appends a line to `<session>.preamble.jsonl` in the state dir. The line holds the skill, the words it handed over (inline or in parts) and the plugin files they came from. The runner reads those lines from the run's own state dir.
 - **The skill bodies.** A prompt's own skill counts as the words of its `skills/<name>/SKILL.md`. A skill launched mid-run counts as the user message after `Launching skill`, less any preamble block in it, because the state dir's log already counted that block.
-- **The plumbing results**: the words each plumbing call's result printed, such as a load's output or a step file's `Read`. A spill file of the preamble is not plumbing, so it is never counted twice.
+- **The plumbing results**: the words each plumbing call's result printed, such as a flow unit's steps or a workbook procedure. A spill file of the preamble is not plumbing, so it is never counted twice.
 
 `loaded` lists the plugin files from the same three sources, relative to the plugin root.
-They are the conventions a load's `carries:` line names (a release before the core convention), each mode and step file read, and each skill.
-The project load names no file, because it prints only the project's facts and overlays.
+They are the files a plumbing result names by the build's section labels (`=== steps/review.md ===`), such as the steps a flow unit prints, and each skill.
+A workbook procedure and the project load name no file, because they print no label: their words count, and `loaded` gains nothing.
 A built skill carries its steps, so its words count under `skills/<name>/SKILL.md`.
 A set from before the build cannot be compared with a later one on `words_loaded` or `loaded`, only on turns, checks and cost.
+Nor can a set from before `flow next` and `workbook` counted as plumbing be compared with a later one on `words_loaded`, `loaded` or the plumbing share.
 It tells which scenarios load a given file, so a cut knows which scenarios can see it.
 The count is wider than the plugin's own files.
 The preamble's words include the task text, a saved plan and the project's instructions it prints.

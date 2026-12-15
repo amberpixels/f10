@@ -64,8 +64,17 @@ func Command(reference func(w io.Writer, cut []string), sets func() ([]string, [
 						Name:  "out",
 						Usage: "the `DIR` to write, replaced whole; <source>/dist/<name> when absent",
 					},
+					&cli.BoolFlag{
+						Name: "check",
+						Usage: "write nothing: build into a temporary directory and fail when --out differs from it, " +
+							"naming the first file that does; not with --manifest",
+					},
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
+					if cmd.Bool("check") && cmd.String("manifest") != "" {
+						return errors.New("--check builds the source edition; it does not take --manifest")
+					}
+
 					if cmd.String("manifest") != "" {
 						return runManifest(ctx, cmd, reference, sets)
 					}
@@ -119,7 +128,23 @@ func runBuild(
 		out = filepath.Join(src, "dist", e.Name)
 	}
 
-	return build(cmd.Root().Writer, src, out, e, listFlag(cmd, "commands"), reference, sets, nil)
+	if !cmd.Bool("check") {
+		return build(cmd.Root().Writer, src, out, e, listFlag(cmd, "commands"), reference, sets, nil)
+	}
+
+	tmp, err := os.MkdirTemp("", "f10-edition-check-")
+	if err != nil {
+		return err
+	}
+
+	defer os.RemoveAll(tmp)
+
+	fresh := filepath.Join(tmp, e.Name)
+	if err := build(io.Discard, src, fresh, e, listFlag(cmd, "commands"), reference, sets, nil); err != nil {
+		return err
+	}
+
+	return edition.Stale(out, fresh)
 }
 
 // build checks e, cuts its commands, renders the command reference and

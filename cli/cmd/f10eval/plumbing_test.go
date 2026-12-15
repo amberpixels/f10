@@ -30,7 +30,11 @@ func TestIsPlumbing(t *testing.T) {
 		want bool
 	}{
 		{"project load", bash("f10 project load fetch investigate plan"), true},
-		{"conventions load", bash("f10-load-conventions.sh"), true},
+		{"flow next", bash("f10 flow next --driven"), true},
+		{"flow start", bash("f10 flow next --start default --task EV-1 --driven"), true},
+		{"workbook step", bash("f10 workbook step:review --task EV-1"), true},
+		{"flow list is work", bash("f10 flow default"), false},
+		{"gone conventions loader", bash("f10-load-conventions.sh"), false},
 		{"load by full path", bash(plugin + "/bin/f10 project load implement"), true},
 		{"help", bash("f10 help --agent"), true},
 		{"forward", bash(`f10 forward EV-1 "/f10:plan EV-1 --driven"`), true},
@@ -39,28 +43,22 @@ func TestIsPlumbing(t *testing.T) {
 		{"badge chained", bash("f10-state.sh pipeline judge implement pr; f10-state.sh set ship running judge"), true},
 		{"badge and load", bash("f10-state.sh set ship running implement && f10 project load implement"), true},
 		{"lore with a semicolon in its message", bash(`f10 lore add intent --change EV-1 -m "a; b && c"`), true},
-		{"trailers captured", bash(`trailers="$(f10 trace trailers --step implement)"`), true},
+		{"capture is work", bash(`trailers="$(f10 trace trailers --step implement)"`), false},
 		{"trace state", bash("f10 trace state --step judge"), true},
 		{"chained with work", bash("f10-state.sh set plan running; f10 task read EV-1; ls"), false},
 		{"task read", bash("f10 task read EV-1"), false},
 		{"pipeline", bash("f10 help --agent | head"), false},
 		{"plain work", bash("go test ./..."), false},
 		{"empty command", bash(""), false},
-		{"plugin step", read(plugin + "/steps/plan.md"), true},
-		{"plugin mode", read(plugin + "/modes/driven.md"), true},
-		{"plugin convention", read(plugin + "/conventions/report.md"), true},
-		{"repo's own steps dir", read("/repo/steps/plan.md"), false},
+		{"read under a steps dir", read(plugin + "/steps/plan.md"), false},
 		{"repo file", read("/repo/main.go"), false},
 		{"f10 skill", skill("f10:plan"), true},
 		{"f10 skill with slash", skill("/f10:ship"), true},
 		{"other skill", skill("simplify"), false},
 		{"edit", toolCall("Edit", map[string]string{"file_path": plugin + "/steps/plan.md"}), false},
-		{"cat of plugin prose", bash("cat " + plugin + "/modes/forward.md " + plugin + "/modes/driven.md"), true},
-		{"cat of the repo's own steps", bash("cat /repo/steps/plan.md"), false},
-		{"cat of prose and a repo file", bash("cat " + plugin + "/modes/driven.md /repo/main.go"), false},
-		{"cat chained with work", bash("cat " + plugin + "/modes/driven.md; ls"), false},
+		{"cat under a modes dir", bash("cat " + plugin + "/modes/driven.md"), false},
 	} {
-		if got := isPlumbing(tc.call, "/repo"); got != tc.want {
+		if got := isPlumbing(tc.call); got != tc.want {
 			t.Errorf("%s: isPlumbing = %v, want %v", tc.name, got, tc.want)
 		}
 	}
