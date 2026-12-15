@@ -230,7 +230,7 @@ func write(ctx context.Context, kind string, args []string, apply func(r *state.
 	if ue, ok := errors.AsType[*state.UsageError](applyErr); ok {
 		return nil, ui.Refuse(
 			ui.ExitUsage,
-			"the usage is in the header of the plugin's bin/"+edition.Script("state.sh"),
+			"run `"+edition.Script("state.sh")+"` with no argument for its usage",
 			"state: %s",
 			ue.Error(),
 		)
