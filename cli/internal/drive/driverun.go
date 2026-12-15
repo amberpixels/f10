@@ -244,6 +244,9 @@ type DriveRun struct {
 	// ParkedOrigin is set while a ship that stopped before pr waits for its
 	// base's branch on origin, which the PR targets, not for its code
 	ParkedOrigin bool
+	// Outside is the base outside the batch a ship stopped for, kept from its
+	// first read, since finish unsets the branch's record of it on merge
+	Outside *waitBase
 	// attempts are the failures in a row of the action in flight
 	attempts []attempt
 	// leftAttempts are the catchup turns in a row that left the tree unsettled

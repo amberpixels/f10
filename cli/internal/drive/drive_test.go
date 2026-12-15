@@ -3949,12 +3949,12 @@ func TestDriveResendsAnOriginWaitOnceItsBaseFinished(t *testing.T) {
 	}
 
 	r.ParkedOrigin = true
-	if fx.in.baseReady(t.Context(), r) {
+	if fx.in.baseReady(t.Context(), r, fx.in.waitBase(t.Context(), r, nil)) {
 		t.Fatal("a base origin lacks read as ready")
 	}
 
 	b.End = &driveResult{Row: "done: ship"}
-	if !fx.in.baseReady(t.Context(), r) {
+	if !fx.in.baseReady(t.Context(), r, fx.in.waitBase(t.Context(), r, nil)) {
 		t.Error("a finished base did not release the origin wait")
 	}
 }
@@ -4032,7 +4032,11 @@ func TestDriveHaltsAnOriginWaitThatStopsAgain(t *testing.T) {
 			}
 			fx.f.Script("git rev-parse -q --verify refs/remotes/origin/GH-1", tc.origin)
 
-			if err := fx.in.onTask(t.Context(), r, fx.in.parkForOrigin(t.Context(), r)); err != nil {
+			if err := fx.in.onTask(
+				t.Context(),
+				r,
+				fx.in.parkForOrigin(t.Context(), r, fx.in.waitBase(t.Context(), r, nil)),
+			); err != nil {
 				t.Fatal(err)
 			}
 
@@ -4136,9 +4140,9 @@ func TestDriveMarksNoParkedTask(t *testing.T) {
 	}
 }
 
-// A ship parked on a base this drive does not run halts with its note:
-// nothing here will ever give that base code.
-func TestDriveHaltsAShipWaitingOnABaseOutsideIt(t *testing.T) {
+// A ship that waits on a base this drive does not run and its branch records
+// no dependency on halts with its note: there is no branch to watch.
+func TestDriveHaltsAShipWaitingOnAnUnrecordedBase(t *testing.T) {
 	fx := newDriveFixture(t, "GH-2", "ship")
 	fx.task("GH-2", tasksource.TaskInfo{Body: "x"}, "")
 	fx.f.Script(testkit.Worktrees, testkit.Porcelain(), testkit.Porcelain("GH-2", "/code/repo.GH-2"))

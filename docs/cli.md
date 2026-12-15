@@ -1403,7 +1403,11 @@ A cancelled record is never picked up again: the same command line starts a new 
      A wait for code ends once the base is released and its branch head has moved past the one the ship found.
      Then ship is sent again with `resume at implement`, and the same head never sends it twice.
      A wait at `pr` ends once the base's branch is on origin or the base has finished, and ship is sent again with `resume at pr`.
-     A wait on a base this batch does not run, or one already through, halts the task with the run's note;
+     A base another batch runs, or none, is waited on the same way.
+     It is read from the `f10-after-branch` that its dependent's branch records, and on origin when that base has no local branch.
+     It is through once finish marks the dependent landed, or once its branch is gone.
+     The batch keeps running while it waits, and a resumed batch parks a ship whose run already waits before sending it.
+     The task halts with the run's note in three cases: its branch records no base, its base in this batch is already through, or its outside base merged and ship stops again;
    - **blocked without one** - a decision, not breakage, such as a judge stop or a stale task's verdict.
      The task halts with the run's note and next, since sending the skill again would only roll the decision again;
    - **failed** or **partial** - the batch reads the branch, since the turn may not be the one it sent (a ship typed by hand while it followed plan).

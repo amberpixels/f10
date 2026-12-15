@@ -43,7 +43,7 @@ func (in *DriveInput) Report(runs []*DriveRun, notes []string) error {
 		case r.queued():
 			rows = append(rows, render.Fact{Label: shown, Value: "queued"})
 		case r.active() && r.Phase == atParked:
-			rows = append(rows, render.Fact{Label: shown, Value: "waiting on " + in.id(r.Base.Task.Ref.ID)})
+			rows = append(rows, render.Fact{Label: shown, Value: "waiting on " + in.id(r.waitingOn())})
 		case r.active() && r.Phase == atWaiting && r.handing:
 			who := cmp.Or(r.handingWho, "discussion's")
 			rows = append(rows, render.Fact{Label: shown, Value: "waiting for the " + who + " turn to end"})
