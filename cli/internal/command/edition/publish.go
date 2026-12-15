@@ -152,8 +152,8 @@ func (p *publish) make(ctx context.Context) error {
 
 	p.m, p.out = m, out
 
-	// The pinned release wrote the build, and one before the launcher leaves
-	// a plugin whose skills cannot run their own CLI.
+	// The pinned release wrote the build, and one that wrote no bin/<name>
+	// leaves a plugin whose skills cannot run their own CLI.
 	if bin := edition.LauncherPath(out, m.Name); bin != "" {
 		if info, err := os.Stat(bin); err != nil || info.Mode().Perm()&0o111 == 0 {
 			return ui.Refuse(ui.ExitUsage, "move the manifest's `f10:` pin to a release that writes it",
@@ -182,8 +182,28 @@ func (p *publish) rows() []render.Fact {
 	}
 }
 
-// paths are the edition's own files, which a publish commits and nothing else.
-func (p *publish) paths() []string { return append(p.m.Files(), p.out, p.mkt.Path) }
+// paths are the edition's own files, which a publish commits and nothing
+// else. The repo's .gitignore is one of them once it holds the keep rule,
+// because the build it keeps would be ignored again in a teammate's clone
+// without it.
+func (p *publish) paths() []string {
+	paths := append(p.m.Files(), p.out, p.mkt.Path)
+
+	ignore := filepath.Join(p.root, ".gitignore")
+	if data, err := os.ReadFile(ignore); err == nil {
+		for line := range strings.Lines(string(data)) {
+			if strings.TrimSpace(line) == p.keepRule() {
+				return append(paths, ignore)
+			}
+		}
+	}
+
+	return paths
+}
+
+// keepRule is the .gitignore line that keeps the build from a rule that
+// would ignore part of it.
+func (p *publish) keepRule() string { return "!/" + filepath.ToSlash(p.rel(p.out)) + "/**" }
 
 // push versions, commits and pushes what make built.
 func (p *publish) push(ctx context.Context, w io.Writer, stable bool, bump, version string) error {
@@ -202,19 +222,23 @@ func (p *publish) push(ctx context.Context, w io.Writer, stable bool, bump, vers
 	if ignored, err := gitx.IgnoredUnder(ctx, p.root, p.out); err != nil {
 		return err
 	} else if len(ignored) > 0 {
-		keep := "!/" + filepath.ToSlash(p.rel(p.out)) + "/**"
-
-		return ui.Refuse(ui.ExitUsage,
-			"add `"+keep+"` to the repo's .gitignore, which keeps a rule from elsewhere such as a global ignore file, "+
+		return ui.Refuse(
+			ui.ExitUsage,
+			"add `"+p.keepRule()+"` to the repo's .gitignore, which keeps a rule from elsewhere such as a global ignore file, "+
 				"or take the rule out (`git check-ignore -v <file>` names it): the marketplace installs the committed build",
 			"--push: git ignores %s of the build at %s: %s",
-			textx.Plural(len(ignored), "a file", "files"), p.out, strings.Join(few(ignored), ", "))
+			textx.Plural(len(ignored), "a file", "files"),
+			p.out,
+			strings.Join(few(ignored), ", "),
+		)
 	}
 
 	committed := p.committedVersion(ctx, "HEAD")
 	// origin and not HEAD says whether teammates have it: a run whose push
 	// failed already committed, and its rerun still owes the install line
 	first := p.committedVersion(ctx, "origin/"+branch) == ""
+	// stable has its own first time: a team may publish for weeks before it promotes
+	firstStable := stable && p.committedVersion(ctx, "origin/"+stableBranch) == ""
 
 	dirty, err := gitx.StatusPaths(ctx, p.root, p.paths()...)
 	if err != nil {
@@ -287,7 +311,7 @@ func (p *publish) push(ctx context.Context, w io.Writer, stable bool, bump, vers
 		notes = append(notes, fmt.Sprintf("Left uncommitted, as not the edition's: %s.", strings.Join(other, ", ")))
 	}
 
-	return render.WriteReport(w, rows, append(notes, p.teammateLines(ctx, first, stable)...))
+	return render.WriteReport(w, rows, append(notes, p.teammateLines(ctx, first, stable, firstStable)...))
 }
 
 // rel is path as the repo names it, from the marketplace root.
@@ -397,23 +421,35 @@ func addTarget(remote string) string {
 }
 
 // teammateLines are what a teammate types: the two install commands after a
-// first publish, the update steps after a later one.
-func (p *publish) teammateLines(ctx context.Context, first, stable bool) []string {
+// first publish, the update steps after a later one. A later publish that
+// promotes to stable for the first time prints both, since nobody could have
+// installed from stable before.
+func (p *publish) teammateLines(ctx context.Context, first, stable, firstStable bool) []string {
 	plugin := p.m.Name + "@" + p.mkt.Name
-
-	if !first {
-		return []string{
-			"Teammates update: `/plugin marketplace update " + p.mkt.Name + "` in a session, then `claude plugin update " +
-				plugin + "` in a shell, then `/reload-plugins`.",
-		}
-	}
-
 	target := addTarget(gitx.Out(ctx, p.root, "remote", "get-url", "origin"))
-	if stable {
-		target += "#" + stableBranch
+
+	if first {
+		if stable {
+			target += "#" + stableBranch
+		}
+
+		return []string{"Teammates install: `/plugin marketplace add " + target + "`, then " + p.install() + "."}
 	}
 
-	return []string{"Teammates install: `/plugin marketplace add " + target + "`, then " + p.install() + "."}
+	lines := []string{
+		"Teammates update: `/plugin marketplace update " + p.mkt.Name + "` in a session, then `claude plugin update " +
+			plugin + "` in a shell, then `/reload-plugins`.",
+	}
+
+	if firstStable {
+		lines = append(
+			lines,
+			"Teammates install from "+stableBranch+": `/plugin marketplace add "+target+"#"+stableBranch+
+				"`, then "+p.install()+".",
+		)
+	}
+
+	return lines
 }
 
 func firstField(s string) string {

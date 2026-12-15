@@ -64,6 +64,8 @@ fi
 export F10_EDITION="$edition"
 # the root's .edition marker records what the edition cut, which the binary reads at startup
 export F10_PLUGIN_ROOT="$root"
+# a build names this shim after its edition, so no path below spells f10
+self="$root/bin/$edition"
 
 # each edition caches its own binaries, beside its own run state
 cache="${F10_BIN_DIR:-$HOME/.claude/$edition/bin}"
@@ -87,10 +89,10 @@ why_go=""
 # so Go cannot help it and the fix names the download alone.
 cannot() {
   if [ -f "$root/cli/go.mod" ]; then
-    printf 'f10: no binary for %s: %s, and %s; fix: install curl or check the network (release download), or install Go (build from source)' \
-      "$version" "$why_dl" "$why_go"
+    printf '%s: no binary for %s: %s, and %s; fix: install curl or check the network (release download), or install Go (build from source)' \
+      "$edition" "$version" "$why_dl" "$why_go"
   else
-    printf 'f10: no binary for %s: %s; fix: install curl or check the network (release download)' "$version" "$why_dl"
+    printf '%s: no binary for %s: %s; fix: install curl or check the network (release download)' "$edition" "$version" "$why_dl"
   fi
 }
 
@@ -112,7 +114,7 @@ cached() {
   if [ -n "${F10_SHIM_BIN:-}" ]; then
     # an unusable pin fails, since falling back would run code the pin was set to avoid
     if [ ! -x "$F10_SHIM_BIN" ]; then
-      printf 'f10: F10_SHIM_BIN=%s is not an executable file\n' "$F10_SHIM_BIN" >&2
+      printf '%s: F10_SHIM_BIN=%s is not an executable file\n' "$edition" "$F10_SHIM_BIN" >&2
       exit 1
     fi
     bin="$F10_SHIM_BIN"
@@ -161,7 +163,7 @@ download() {
   got="$(sha256 "$tmp/$asset")"
   if [ -z "$want" ] || [ "$want" != "$got" ]; then
     rm -rf "$tmp"
-    printf 'f10: %s from release cli/v%s does not match checksums.txt; not running it\n' "$asset" "$version" >&2
+    printf '%s: %s from release cli/v%s does not match checksums.txt; not running it\n' "$edition" "$asset" "$version" >&2
     exit 1
   fi
 
@@ -202,7 +204,7 @@ resolve() {
   cached && return 0
   if [ "${F10_SHIM_CACHED_ONLY:-}" = 1 ]; then
     if have curl || buildable; then
-      printf 'f10: no binary for %s yet; the session start is fetching it, try again in a moment\n' "$version" >&2
+      printf '%s: no binary for %s yet; the session start is fetching it, try again in a moment\n' "$edition" "$version" >&2
     else
       why_dl="curl is not installed"
       why_go="go is not installed"
@@ -239,16 +241,16 @@ hook() {
     grep -qxF "$line" "$CLAUDE_ENV_FILE" 2>/dev/null || printf '%s\n' "$line" >>"$CLAUDE_ENV_FILE"
   else
     local found
-    found="$(command -v f10 2>/dev/null || true)"
-    if [ -n "$found" ] && [ "$found" != "$root/bin/f10" ]; then
-      said="f10: $found comes before the plugin's $root/bin/f10 on PATH and may not be $version; remove it"
+    found="$(command -v "$edition" 2>/dev/null || true)"
+    if [ -n "$found" ] && [ "$found" != "$self" ]; then
+      said="$edition: $found comes before the plugin's $self on PATH and may not be $version; remove it"
     fi
   fi
 
   mkdir -p "$cache"
   if cached; then
     if stale_build; then
-      nohup "$root/bin/f10" --shim-rebuild </dev/null >"$cache/resolve.log" 2>&1 &
+      nohup "$self" --shim-rebuild </dev/null >"$cache/resolve.log" 2>&1 &
     fi
   elif ! buildable && ! have curl; then
     why_go="go is not installed"
@@ -256,7 +258,7 @@ hook() {
     said="${said:+$said. }$(cannot)"
   else
     # shellcheck disable=SC2016 # expanded by the inner sh, from its arguments
-    nohup sh -c '"$1" --shim-resolve && printf "%s" "$2" | "$1" hook' sh "$root/bin/f10" "$payload" \
+    nohup sh -c '"$1" --shim-resolve && printf "%s" "$2" | "$1" hook' sh "$self" "$payload" \
       </dev/null >"$cache/resolve.log" 2>&1 &
   fi
 
@@ -271,7 +273,7 @@ case "${1:-}" in
   --shim-rebuild)
     mkdir -p "$cache"
     compile || {
-      printf 'f10: %s\n' "$why_go" >&2
+      printf '%s: %s\n' "$edition" "$why_go" >&2
       exit 1
     }
     ;;

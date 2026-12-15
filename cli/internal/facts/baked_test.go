@@ -81,6 +81,16 @@ func TestBakedContradictions(t *testing.T) {
 		{name: "nothing restated", main: fm("traces: on\n")},
 		{name: "a scalar restated equal", main: fm("merge_method: squash\n")},
 		{
+			name: "a tracker status prints as project.md writes it",
+			main: fm("tracker: {kind: github, id: AC-###, status: {started: Doing}}\n"),
+			want: []string{"tracker: {kind: github, id: AC-###, status: {started: Doing}} here, and the edition bakes"},
+		},
+		{
+			name: "status off prints as a scalar, quoted",
+			main: fm("tracker: {kind: github, id: AC-###, status: off}\n"),
+			want: []string{`status: "off"} here`},
+		},
+		{
 			name: "a scalar changed", main: fm("merge_method: rebase\n"),
 			want: []string{"merge_method: rebase here, and the edition bakes squash"},
 		},

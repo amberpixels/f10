@@ -102,7 +102,8 @@ func (p Part) Render(e edition.Edition) string {
 	case ToolCLI:
 		words = append([]string{e.CLI()}, p.Path...)
 	case ToolScript:
-		words = []string{p.Path[0]}
+		// written by the source's file name, which a build renames
+		words = []string{edition.BinName(p.Path[0], e.Name())}
 	default:
 		return p.Path[0]
 	}

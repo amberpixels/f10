@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/state"
 )
 
 // bakedPlugin is a built plugin of the acme edition that bakes a project.md.
@@ -85,7 +86,7 @@ func TestEditionLayer(t *testing.T) {
 		t.Setenv("HOME", home)
 
 		plugin := bakedPlugin(t)
-		edition.RecordRoot(home, edition.Of("acme"), plugin)
+		edition.RecordRoot(state.DirOf(edition.Of("acme")), edition.Of("acme"), plugin)
 
 		repo := mkRepo(t)
 
@@ -122,7 +123,7 @@ func TestEditionLayerFollowsTheReposClaim(t *testing.T) {
 	t.Setenv("HOME", home)
 
 	plugin := bakedPlugin(t)
-	edition.RecordRoot(home, edition.Of("acme"), plugin)
+	edition.RecordRoot(state.DirOf(edition.Of("acme")), edition.Of("acme"), plugin)
 
 	claimed := mkRepo(t)
 	writeInstr(t, claimed, map[string]string{"project.md": "---\nedition: acme\n---\n"})

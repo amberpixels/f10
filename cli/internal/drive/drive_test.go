@@ -3715,7 +3715,7 @@ func TestResumeAtSteering(t *testing.T) {
 	}
 
 	p := steered(skillPrompt(edition.Default, "ship", "GH-1", nil, runplan.ShipFlow{}, true), "resume at pr")
-	if want := "/f10:ship GH-1 resume at pr && " + finishClause + " --driven"; p != want {
+	if want := "/f10:ship GH-1 resume at pr && " + finishClause(edition.Default) + " --driven"; p != want {
 		t.Errorf("steered = %q, want %q", p, want)
 	}
 }
@@ -3729,7 +3729,7 @@ func TestSkillPromptNamesDriveFinish(t *testing.T) {
 		nil,
 		runplan.ShipFlow{},
 		true,
-	); p != "/f10:ship GH-1 && "+finishClause+" --driven" {
+	); p != "/f10:ship GH-1 && "+finishClause(edition.Default)+" --driven" {
 		t.Errorf("ship with finish = %q", p)
 	}
 
@@ -3742,7 +3742,7 @@ func TestSkillPromptNamesDriveFinish(t *testing.T) {
 			true,
 		); strings.Contains(
 			p,
-			finishClause,
+			finishClause(edition.Default),
 		) {
 			t.Errorf("%s prompt names finish: %q", skill, p)
 		}

@@ -9,10 +9,11 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 const (
-
 	// promptSettle is how old a prompt mark must be before an idle agent
 	// beside it reads as a turn that ended, not one Herdr has yet to show
 	promptSettle = 5 * time.Second
@@ -28,7 +29,7 @@ const (
 )
 
 func resumeCommand(argv []string) string {
-	parts := []string{"f10", "start"}
+	parts := []string{edition.CLI(), "start"}
 
 	for i := 0; i < len(argv); i++ {
 		tok := argv[i]

@@ -93,7 +93,7 @@ func TestBakedDir(t *testing.T) {
 		home := t.TempDir()
 		RecordRoot(home, acme, plugin(t, "other", true))
 
-		if _, err := os.Stat(filepath.Join(acme.StateHome(home), rootFile)); err == nil {
+		if _, err := os.Stat(rootRecord(home, acme)); err == nil {
 			t.Error("another edition's root was recorded")
 		}
 	})
@@ -103,12 +103,58 @@ func TestBakedDir(t *testing.T) {
 		t.Parallel()
 
 		home := t.TempDir()
-		if err := writeFile(filepath.Join(acme.StateHome(home), rootFile), nil, 0o600); err != nil {
+		if err := writeFile(rootRecord(home, acme), nil, 0o600); err != nil {
 			t.Fatal(err)
 		}
 
 		if dir, problem := BakedDir(acme, "", home); dir != "" || !strings.Contains(problem, "is empty") {
 			t.Errorf("dir = %q, problem = %q", dir, problem)
+		}
+	})
+
+	// a session from a build that was since removed, such as a task worktree's
+	t.Run("a recorded root that is gone, of a build that bakes nothing", func(t *testing.T) {
+		t.Parallel()
+
+		home, old := t.TempDir(), plugin(t, "acme", false)
+		RecordRoot(home, acme, old)
+
+		if err := os.RemoveAll(old); err != nil {
+			t.Fatal(err)
+		}
+
+		if dir, problem := BakedDir(acme, "", home); dir != "" || problem != "" {
+			t.Errorf("dir = %q, problem = %q; want neither, since nothing is baked", dir, problem)
+		}
+	})
+
+	// an edition that stops baking must not keep its old root's error
+	t.Run("the record follows a build that no longer bakes", func(t *testing.T) {
+		t.Parallel()
+
+		home, old := t.TempDir(), plugin(t, "acme", true)
+		RecordRoot(home, acme, old)
+		RecordRoot(home, acme, plugin(t, "acme", false))
+
+		if err := os.RemoveAll(old); err != nil {
+			t.Fatal(err)
+		}
+
+		if dir, problem := BakedDir(acme, "", home); dir != "" || problem != "" {
+			t.Errorf("dir = %q, problem = %q", dir, problem)
+		}
+	})
+
+	// F10_STATE_DIR is one dir for every edition
+	t.Run("two editions record in one dir", func(t *testing.T) {
+		t.Parallel()
+
+		dir, a, b := t.TempDir(), plugin(t, "acme", true), plugin(t, "other", true)
+		RecordRoot(dir, acme, a)
+		RecordRoot(dir, Of("other"), b)
+
+		if got, _ := BakedDir(acme, "", dir); got != filepath.Join(a, "instructions") {
+			t.Errorf("acme reads %q, want its own root's", got)
 		}
 	})
 

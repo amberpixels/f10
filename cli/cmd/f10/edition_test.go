@@ -15,22 +15,32 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/urfave/cli/v3"
+
+	hookcmd "github.com/amberpixels/f10/cli/internal/command/hook"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx/gitxtest"
 )
 
-// nameLiteral is a skill or a CLI command written with f10's own name, which
-// an edition renames: it comes from internal/edition instead.
-var nameLiteral = regexp.MustCompile(`/f10:|\bf10 [a-z]`)
+// nameLiteral is a skill, a CLI command, a message prefix or a bin/ script
+// written with f10's own name, which an edition renames: it comes from
+// internal/edition instead.
+var nameLiteral = regexp.MustCompile(`/f10:|\bf10 [a-z]|\bf10: |\bf10 · |^f10$|\bf10-[a-z-]+\.sh\b`)
 
 // keptLiterals are the literals that stay f10's under every edition, by file
 // and text: protocol the steps' prose matches, and package-level values
 // built before main reads the edition.
 var keptLiterals = map[string][]string{
-	// read by the driven mode's prose as the signal that the daemon finishes
-	"internal/drive/driveopen.go": {"f10 finishes it after ship and removes this worktree"},
-	// the marker the project load prints, which the hook matches
-	"internal/observe/bash.go": {"=== f10 project @"},
+	// the marker the project load prints, which the hook matches, and the
+	// host name a ledger event records, which no edition may change
+	"internal/observe/bash.go": {"=== f10 project @", "f10"},
+	// dist/f10 is the default edition's build, whoever runs the lab
+	"internal/command/lab/skills.go": {"f10"},
+	// the MCP server's implementation name, which a client's config keys on
+	"internal/mcp/mcp.go": {"f10"},
+	// a script by the source's file name, which Part.Render maps to the edition's
+	"internal/workbook/shared.go":     {"f10-state.sh"},
+	"internal/workbook/steps_ship.go": {"f10-cleanup-check.sh"},
 	// the project load's text is the same under every edition: its markers
 	// are matched, and each plugin's bin/ holds f10 beside the edition's name
 	"internal/projectload/projectload.go": {
@@ -46,8 +56,9 @@ var keptLiterals = map[string][]string{
 	// read from an installed release's skill, which names f10 whatever runs the diff
 	"internal/skilldiff/skilldiff.go": {`(?:f10-load-project\.sh|f10 project load)((?: +[a-z][a-z-]*)+)`},
 	// sentinel errors, compared with errors.Is
-	"internal/drive/batch.go":    {"no stopped batch in this project: f10 status --batches lists every batch"},
-	"internal/daemon/proto.go":   {"no f10 daemon is running"},
+	"internal/drive/batch.go": {"no stopped batch in this project: f10 status --batches lists every batch"},
+	// with the daemon's run dir, one for every edition
+	"internal/daemon/proto.go":   {"no f10 daemon is running", "f10"},
 	"internal/daemon/serve.go":   {"an f10 daemon is already running"},
 	"internal/daemon/other.go":   {"the f10 daemon needs a unix system", "an f10 daemon is already running"},
 	"internal/remote/service.go": {"f10 remote install supports macOS (launchd) and Linux (systemd)", "[Unit]"},
@@ -80,17 +91,17 @@ func TestNoEditionNameLiterals(t *testing.T) {
 	t.Parallel()
 
 	_, file, _, _ := runtime.Caller(0)
-	cli := filepath.Join(filepath.Dir(file), "..", "..")
+	cliDir := filepath.Join(filepath.Dir(file), "..", "..")
 
 	var found []string
 
 	for _, dir := range []string{"internal", filepath.Join("cmd", "f10")} {
-		err := filepath.WalkDir(filepath.Join(cli, dir), func(path string, d fs.DirEntry, err error) error {
+		err := filepath.WalkDir(filepath.Join(cliDir, dir), func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
 
-			rel, _ := filepath.Rel(cli, path)
+			rel, _ := filepath.Rel(cliDir, path)
 			rel = filepath.ToSlash(rel)
 
 			if d.IsDir() {
@@ -247,23 +258,6 @@ func TestCoreCoversWhatThePluginRuns(t *testing.T) {
 	for _, m := range run.FindAllStringSubmatch(strings.Join(texts, "\n"), -1) {
 		if slices.Contains(names, m[1]) && !slices.Contains(core, m[1]) {
 			t.Errorf("the plugin runs %q, which an edition may cut; add it to coreCommands", m[1])
-		}
-	}
-}
-
-// --edition is read before the tree is built, and only as a global flag.
-func TestEditionArg(t *testing.T) {
-	t.Parallel()
-
-	for args, want := range map[string]string{
-		"--edition acme daemon --service": "acme",
-		"--edition=acme mcp":              "acme",
-		"-C /x --edition acme board":      "",
-		"daemon --edition acme":           "",
-		"":                                "",
-	} {
-		if got := editionArg(strings.Fields(args)); got != want {
-			t.Errorf("editionArg(%q) = %q, want %q", args, got, want)
 		}
 	}
 }
@@ -769,10 +763,19 @@ func TestEditionPublishPushes(t *testing.T) {
 	// nothing changed: no commit, and --stable promotes what is published
 	before := head("HEAD")
 
-	publish(t, root, manifest, "--push", "--stable").must(t)
+	got = publish(t, root, manifest, "--push", "--stable").must(t)
 
 	if head("HEAD") != before || head("origin/stable") != before {
 		t.Errorf("promote: HEAD %s, origin/stable %s, want both %s", head("HEAD"), head("origin/stable"), before)
+	}
+
+	// stable's first publish names its install, though main was published before
+	if !strings.Contains(got, "#stable`, then `/plugin install acme@acme`") {
+		t.Errorf("the first promote names no install from stable:\n%s", got)
+	}
+
+	if again := publish(t, root, manifest, "--push", "--stable").must(t); strings.Contains(again, "#stable") {
+		t.Errorf("a second promote names the install again:\n%s", again)
 	}
 
 	// --bump and --version name the next version themselves
@@ -794,6 +797,35 @@ func TestEditionPublishPushes(t *testing.T) {
 
 	if head("origin/stable") != before {
 		t.Errorf("a publish without --stable moved stable to %s", head("origin/stable"))
+	}
+}
+
+// The keep rule a refusal asks for is committed with the build it keeps, or
+// a teammate's clone would ignore part of the plugin again.
+func TestEditionPublishCommitsTheKeepRule(t *testing.T) {
+	t.Parallel()
+
+	r, root, manifest := publishRepo(t)
+	ignore := filepath.Join(r.Dir, ".gitignore")
+
+	if err := os.WriteFile(ignore, []byte("bin/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := publish(t, root, manifest, "--push").outErr(); err == nil ||
+		!strings.Contains(err.Error(), "!/dist/acme/**") {
+		t.Fatalf("a publish under an ignore rule = %v, want the refusal naming the keep rule", err)
+	}
+
+	if err := os.WriteFile(ignore, []byte("bin/\n!/dist/acme/**\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	publish(t, root, manifest, "--push").must(t)
+
+	files := r.Git("show", "--name-only", "--format=", "HEAD")
+	if !strings.Contains(files, ".gitignore") || !strings.Contains(files, "dist/acme/bin/acme") {
+		t.Errorf("the commit holds:\n%s\nwant .gitignore and the build's bin/", files)
 	}
 }
 
@@ -828,7 +860,9 @@ func TestEditionPublishRefuses(t *testing.T) {
 			args: []string{"--push", "--bump", "minor", "--version", "9.9.9"},
 		},
 		{
-			name: "a rule that ignores one directory of the build", want: "dist/acme/bin/f10", args: []string{"--push"},
+			name: "a rule that ignores one directory of the build",
+			want: "dist/acme/bin/acme",
+			args: []string{"--push"},
 			prepare: func(t *testing.T, r gitxtest.Repo, _ string) {
 				t.Helper()
 
@@ -943,5 +977,120 @@ func TestEditionBuildHandsOverToThePinnedRelease(t *testing.T) {
 	want := strings.Join([]string{"edition", "build", "--manifest", abs, "--out", out}, "\n") + "\n"
 	if string(got) != want {
 		t.Errorf("the pinned binary ran with:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// Everything the binary prints under another edition names that edition: a
+// refused flag, and the line that tells an agent its ask was answered, which
+// the edition's prose matches by name. Not parallel: it sets the process
+// edition.
+func TestRefusalsAndTheAnswerLineNameTheEdition(t *testing.T) {
+	was := edition.Process()
+	t.Cleanup(func() { edition.SetProcess(was) })
+	edition.SetProcess(edition.Of("acme"))
+
+	_, err := runApp(t, "config", "--no-such-flag").outErr()
+	if err == nil || !strings.HasPrefix(err.Error(), "acme: ") {
+		t.Errorf("a flag error = %v, want it to open with acme: ", err)
+	}
+
+	if got := hookcmd.AnswerLine("1. merge now"); got != "acme: this reply answers your ask: 1. merge now" {
+		t.Errorf("the answer line = %q", got)
+	}
+}
+
+// --edition is read wherever it stands among the global flags, so a value
+// after -C is the edition and is refused when it is no edition name, as it
+// is in first position.
+func TestEditionArg(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--edition", "acme", "config"}, "acme"},
+		{[]string{"--edition=acme", "config"}, "acme"},
+		{[]string{"-C", "/repo", "--edition", "acme", "--help"}, "acme"},
+		{[]string{"--project", "/repo", "--edition=acme", "config"}, "acme"},
+		{[]string{"-C=/repo", "--edition", "acme"}, "acme"},
+		{[]string{"-C", "/repo", "--edition", "Bad Name", "config"}, "Bad Name"},
+		{[]string{"-C", "--edition", "config"}, ""}, // -C's value, however it reads
+		{[]string{"config", "--edition", "acme"}, ""},
+		{[]string{"--", "--edition", "acme"}, ""},
+		{[]string{"--edition"}, ""},
+		{nil, ""},
+	} {
+		if got := editionArg(tc.args); got != tc.want {
+			t.Errorf("editionArg(%q) = %q, want %q", tc.args, got, tc.want)
+		}
+	}
+
+	if _, err := edition.Load(
+		editionArg([]string{"-C", "/repo", "--edition", "Bad Name", "config"}),
+		"",
+		"",
+	); err == nil {
+		t.Error("a bad edition name after -C was not refused")
+	}
+
+	var takesValue []string
+
+	for _, f := range buildApp().Flags {
+		if _, isBool := f.(*cli.BoolFlag); !isBool {
+			takesValue = append(takesValue, f.Names()...)
+		}
+	}
+
+	slices.Sort(takesValue)
+
+	if want := slices.Sorted(slices.Values(globalValueFlags)); !slices.Equal(takesValue, want) {
+		t.Errorf("the root's value flags are %v, and editionArg skips the values of %v", takesValue, want)
+	}
+}
+
+// The manifest docs/editions.md prints is one a team copies, so it must
+// build: its commands list holds every command its skills run.
+func TestTheDocumentedManifestBuilds(t *testing.T) {
+	t.Parallel()
+
+	root, manifest := manifestRepo(t, "")
+
+	page, err := os.ReadFile(filepath.Join(root, "docs", "editions.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, rest, found := strings.Cut(string(page), "## Building from a manifest")
+	_, rest, fenced := strings.Cut(rest, "```yaml\n")
+
+	example, _, closed := strings.Cut(rest, "```")
+	if !found || !fenced || !closed {
+		t.Fatal("docs/editions.md has no yaml example under Building from a manifest")
+	}
+
+	pin, err := edition.SourceVersion(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// the example pins a release, and the test builds this checkout's source
+	example = regexp.MustCompile(`(?m)^f10: \S+`).ReplaceAllString(example, "f10: "+pin)
+
+	repo := filepath.Dir(manifest)
+	for name, body := range map[string]string{
+		"edition.yaml":     example,
+		"prose/project.md": "# acme\n\n## Verify\n\n`make test`\n",
+		"prose/plan.md":    "Plans name the service owner.\n",
+	} {
+		if err := os.WriteFile(filepath.Join(repo, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	runApp(t, "edition", "build", "--manifest", manifest, "--source", root).must(t)
+
+	if _, err := os.Stat(filepath.Join(repo, "dist", "acme", "bin", "acme")); err != nil {
+		t.Errorf("the example built no plugin: %v", err)
 	}
 }

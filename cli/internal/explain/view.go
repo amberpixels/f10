@@ -269,7 +269,7 @@ func (v *view) failedAsk(question string, err error) {
 
 func (v *view) failed(err error) {
 	v.clearWaiting()
-	fmt.Fprintln(v.w, v.faint.Render("f10: "+err.Error()))
+	fmt.Fprintln(v.w, v.faint.Render(ui.Prefixed(err.Error())))
 }
 
 func (v *view) end(path string, unread int) {

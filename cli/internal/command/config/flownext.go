@@ -144,7 +144,7 @@ func runFlowNext(ctx context.Context, cmd *cli.Command) error {
 	if root == "" {
 		return ui.Refuse(
 			ui.ExitUsage,
-			"pass --root, or run it through the plugin's bin/f10",
+			"pass --root, or run it through the plugin's bin/"+edition.CLI(),
 			"flow next needs the plugin root",
 		)
 	}
@@ -532,7 +532,8 @@ func (env nextEnv) done(cmd *cli.Command, run *state.Run) error {
 	}
 
 	b.WriteString(
-		"next: the ship skill's Lore and Report back, then `f10-state.sh set ship done`, then the final report (its Exit)\n",
+		"next: the ship skill's Lore and Report back, then `" + edition.Script("state.sh") +
+			" set ship done`, then the final report (its Exit)\n",
 	)
 
 	_, err := fmt.Fprint(cmd.Root().Writer, b.String())

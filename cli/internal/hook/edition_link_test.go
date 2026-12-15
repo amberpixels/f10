@@ -18,7 +18,7 @@ func TestStatuslineLinkIsNamedForTheEdition(t *testing.T) {
 
 	env := &Env{Home: t.TempDir(), PluginRoot: t.TempDir()}
 
-	renderer := filepath.Join(env.PluginRoot, "bin", "f10-state.sh")
+	renderer := filepath.Join(env.PluginRoot, "bin", "acme-state.sh")
 	if err := os.MkdirAll(filepath.Dir(renderer), 0o755); err != nil {
 		t.Fatal(err)
 	}

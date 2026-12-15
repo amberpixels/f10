@@ -22,6 +22,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // A Target is the project a command answers for; -C only changes which
@@ -261,7 +262,8 @@ func LabeledErrors(problems []facts.Problem) string {
 	msgs := make([]string, 0, len(problems))
 
 	for _, p := range problems {
-		if p.File == "" && !p.Edition {
+		// a frontmatter problem already names its project.md, by path
+		if p.File == "" && !p.Edition && !strings.Contains(p.Message, "project.md") {
 			msgs = append(msgs, "project.md: "+p.Message)
 		} else {
 			msgs = append(msgs, p.Message)
@@ -300,6 +302,6 @@ func migrateState(root storage.Root) {
 	}
 
 	for _, w := range root.MigrateState() {
-		fmt.Fprintln(os.Stderr, "f10: warning:", w)
+		ui.Warnf(os.Stderr, "warning: %s", w)
 	}
 }

@@ -32,6 +32,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
+// AnswerLine is the context line a prompt gets when it answers an ask by
+// picking options. The driven mode's prose matches it by the edition's name.
+func AnswerLine(answer string) string { return ui.Prefixed("this reply answers your ask: " + answer) }
+
 // Command is the hook noun: what hooks/hooks.json runs; hidden, since nobody types it.
 func Command() *cli.Command {
 	return &cli.Command{
@@ -92,7 +96,7 @@ func runHook(ctx context.Context, cmd *cli.Command) error {
 			for _, a := range closed {
 				// the reply picked options: name them, so the agent need not map them
 				if a.Answer != strings.TrimSpace(prompt) {
-					told = append(told, "f10: this reply answers your ask: "+a.Answer)
+					told = append(told, AnswerLine(a.Answer))
 				}
 			}
 

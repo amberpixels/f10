@@ -628,3 +628,16 @@ func TestProcedureCountsTowardTheLimit(t *testing.T) {
 		t.Fatalf("got %d characters:\n%.400s", len(out), out)
 	}
 }
+
+// An edition's prose tells the agent its failure block opens with the
+// edition's name. Not parallel: it sets the process edition.
+func TestFailureBlockNamesTheEdition(t *testing.T) {
+	was := edition.Process()
+	t.Cleanup(func() { edition.SetProcess(was) })
+	edition.SetProcess(edition.Of("acme"))
+
+	out := Build(context.Background(), newEnv(t, &fake{forward: 1}, "plan", "FT-1"))
+	if !strings.Contains(out, "\nacme · plan FAILED\n") || strings.Contains(out, "f10 · ") {
+		t.Fatalf("the failure block does not name acme:\n%s", out)
+	}
+}

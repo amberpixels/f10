@@ -16,7 +16,8 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # the edition, the plugin manifest's name, names the state dir
 ed="$(sed -n 's/^[^"]*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
   "$root/.claude-plugin/plugin.json" 2>/dev/null | head -n 1)"
-state_dir="${F10_STATE_DIR:-$HOME/.claude/${ed:-f10}/state}"
+ed="${ed:-f10}"
+state_dir="${F10_STATE_DIR:-$HOME/.claude/$ed/state}"
 
 json=""
 json_get() { # json_get <key>, jq where it exists, sed otherwise
@@ -59,8 +60,8 @@ file="$root/skills/$skill/SKILL.md"
 
 # the line holds no character JSON would need escaped: skill names and plugin paths are plain
 again=""
-[ "$skill" = "ship" ] && again=" Then run f10 flow next --again, which reprints the unit this run is on."
-line="A compaction dropped the f10 $skill skill's text, the steps this run follows included. Read $file again, in parts with offset and limit, before anything else; then run f10 workbook $skill for its procedure.$again Then run f10 project load with the steps its === steps/<name>.md === lines name, for the repo's facts and overlays."
+[ "$skill" = "ship" ] && again=" Then run $ed flow next --again, which reprints the unit this run is on."
+line="A compaction dropped the $ed $skill skill's text, the steps this run follows included. Read $file again, in parts with offset and limit, before anything else; then run $ed workbook $skill for its procedure.$again Then run $ed project load with the steps its === steps/<name>.md === lines name, for the repo's facts and overlays."
 
 printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$line"
 exit 0
