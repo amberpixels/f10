@@ -17,7 +17,7 @@ import? 'justfile.local'
 # the shell scripts to check, by extension and shebang; dist/ holds copies checked through their source
 shell_files := "shfmt -f . | grep -v '^dist/'"
 
-# render the plugin source with this checkout's binary; the build takes the version from
+# render the plugin source with this checkout's binary. The build takes the version from
 # .claude-plugin/plugin.json. go -C runs it in cli/, so every path it takes is absolute
 edition_build := "go -C cli run ./cmd/f10 edition build --source \"$PWD\""
 

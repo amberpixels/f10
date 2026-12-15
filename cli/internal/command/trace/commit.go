@@ -129,12 +129,10 @@ func runGit(ctx context.Context, cmd *cli.Command, dir string, args []string) er
 	return err
 }
 
-// attribution matches a message line that credits an AI tool: a co-author
-// trailer from a no-reply or bot address whose name opens with a tool's
-// name or whose domain is a tool vendor's, a session link, or a tool's own
-// "generated with" footer. A person's trailer does not match, whatever
-// their name or employer, and neither does a sentence of the body: the
-// address must be a no-reply one, and the footer must be the whole line.
+// attribution matches a message line that credits an AI tool. A co-author
+// trailer matches only from a no-reply or bot address, so a person named
+// like a tool or writing from a vendor's domain stays. A tool's "generated
+// with" footer matches only as a whole line, so a sentence of the body stays.
 var attribution = regexp.MustCompile(`(?i)^\s*(` +
 	`co-authored-by:\s*(claude|github copilot|copilot|chatgpt|openai codex|codex|gemini|cursor agent)\b[^<]*` +
 	`<[^>]*(no-?reply|\[bot\])[^>]*>\s*$` +

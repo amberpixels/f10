@@ -293,8 +293,8 @@ func (h Host) OpenPull(ctx context.Context, n forge.NewPull) (string, error) {
 // anything is written, else open or closed. The labels of every other
 // priority level come off, so the issue carries one. An assignee replaces
 // the issue's, as glab's flag does. A title renamed by hand gets its prefix
-// back, except on an update that carries a status alone: the status moments
-// write nothing else, so they neither read the issue nor rename it.
+// back. An update that carries a status alone is the exception: the status
+// moments write nothing else, so they neither read the issue nor rename it.
 func (h Host) Update(ctx context.Context, number string, p Props, priorities map[string]string) error {
 	if len(p.Set) > 0 {
 		return fmt.Errorf("%s issues have no custom properties for --set %s", h.Name, strings.Join(p.Set, ", "))

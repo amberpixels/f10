@@ -33,9 +33,9 @@ type Ensurer struct {
 	// one keeps the daemon, because its batch may have resumed there after a
 	// refresh and must still finish. Unset, Ensure reads the environment.
 	Driven *bool
-	// InBatch reports a client whose checkout a live batch holds, asked only
-	// when an older client carries no F10_DRIVEN: a pane handed back to its
-	// batch and an agent that takes no settings never have the variable.
+	// InBatch reports a client whose checkout a live batch holds. It is asked
+	// only when an older client carries no F10_DRIVEN, which a pane handed
+	// back to its batch and an agent that takes no settings never have.
 	InBatch func(ctx context.Context) bool
 	// StartWait bounds how long a new daemon has to listen; DrainWait how
 	// long an old one has to drain.

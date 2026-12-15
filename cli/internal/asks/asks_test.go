@@ -546,8 +546,8 @@ func TestRaiseKeepsContext(t *testing.T) {
 	}
 }
 
-// The user is told of an ask once, on the first raise that may tell them:
-// a quiet raise before it does not use the telling up, and an ask answered
+// The user is told of an ask once, on the first raise that may tell them.
+// A quiet raise before it does not use the telling up. An ask answered
 // meanwhile tells no one.
 func TestTellOncePerOpenAsk(t *testing.T) {
 	t.Parallel()

@@ -5,9 +5,8 @@ import (
 	"testing"
 )
 
-// AI attribution lines never reach a commit: a co-author trailer naming a
-// tool, a session link and a "generated with" line are dropped, a paragraph
-// left empty goes with them, and a person's co-author trailer stays.
+// AI attribution lines never reach a commit, and a paragraph they leave
+// empty goes with them. A person's co-author trailer stays.
 func TestStripAttribution(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +80,8 @@ func TestStripAttribution(t *testing.T) {
 	}
 }
 
-// The git call takes the subject first and each paragraph as its own -m; a
-// merge takes the base in place of commit's flags.
+// The git call takes the subject first and each paragraph as its own -m.
+// A merge takes the base in place of commit's flags.
 func TestGitArgs(t *testing.T) {
 	t.Parallel()
 

@@ -34,7 +34,7 @@
 # Keyed by session, not repo: two sessions over one checkout are two runs, and `/clear` mints a new
 # id that retires the badge. Kept outside the repo for stealth mode (docs/concepts.md).
 #
-# The statusline symlink points here; `f10 hook` re-points it at every session start.
+# The statusline symlink points here. `f10 hook` re-points it at every session start.
 
 set -uo pipefail
 

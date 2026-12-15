@@ -139,7 +139,7 @@ func TestSkillsCarryTheFactsLine(t *testing.T) {
 }
 
 // A permission wait ends when its tool finishes or fails, so the three
-// events share one tool list: a dialog for a tool the PostToolUse hooks do
+// events share one tool list. A dialog for a tool the PostToolUse hooks do
 // not see would open a wait nothing ends. The prompt hook is synchronous,
 // because the line naming the answer must arrive with the prompt.
 func TestWaitHooksShareOneToolList(t *testing.T) {

@@ -20,7 +20,7 @@ import (
 const MayPosted = "the comment may have been posted: check the task before running comment again"
 
 // hostCreate makes the task an issue on the host. The status and the parent
-// link are second writes, since each needs the new number; the issue exists
+// link are second writes, since each needs the new number. The issue exists
 // by then, so a failed one is a warning and never a reason to create it
 // again. An issue has no named properties, so --set is refused before
 // anything is written.

@@ -277,8 +277,8 @@ func TestResumeByTask(t *testing.T) {
 }
 
 // Stop reaches a start still queued for the daemon's refresh, which has no
-// batch: the start that runs the task is dropped, and one that only names
-// the task in a flag stays queued.
+// batch. The start that runs the task is dropped. One that only names the
+// task in a flag stays queued.
 func TestStopDropsAQueuedStart(t *testing.T) {
 	dir := testkit.PrRepo(t)
 

@@ -53,7 +53,7 @@ type Env struct {
 	Remote *RemoteState // the tailnet listener and the service; nil reads as both off
 
 	// Commands is the digest of this binary's command reference under the
-	// cuts given (edition.ReferenceDigest); nil skips the comparison
+	// cuts given (edition.ReferenceDigest). Nil skips the comparison.
 	Commands func(cut []string) string
 
 	Getenv   func(string) string

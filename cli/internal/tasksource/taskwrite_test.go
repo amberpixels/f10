@@ -130,7 +130,7 @@ func TestHostCreateRefusals(t *testing.T) {
 
 // A status the repository names is set after the create, as a second write.
 // A host without statuses, and a failed status write, leave the issue
-// created with a warning; a name the repository does not list is refused
+// created with a warning. A name the repository does not list is refused
 // before anything is created.
 func TestHostCreateWithAStatus(t *testing.T) {
 	create := func(t *testing.T, f *testkit.Fakes, cli, status string) (ref.Ref, string, error) {

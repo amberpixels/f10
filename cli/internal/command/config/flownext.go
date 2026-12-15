@@ -441,7 +441,7 @@ func (env nextEnv) applies(ctx context.Context, entries flow.Flow, i int, u stri
 			) + ")"
 		}
 
-		// the state is the line's second word; a job's name follows in brackets
+		// the state is the line's second word, and a job's name only follows it
 		words := strings.Fields(line)
 
 		return len(words) > 1 && words[1] == forge.Red, line

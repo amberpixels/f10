@@ -43,11 +43,10 @@ func AskLink(links *render.TaskLinks, a asks.Ask) string {
 	return a.Project + ":" + name
 }
 
-// RaiseAsk puts a in the inbox and runs the notify command once per ask:
-// on the first raise given one, which need not be the first raise, since a
-// hook may have raised the ask quietly before. It returns the ask as the
-// inbox holds it, else a. Neither failing changes the run that asked, and a
-// line says so.
+// RaiseAsk puts a in the inbox and runs the notify command once per ask.
+// That is the first raise given one, which a hook's quiet raise may come
+// before. It returns the ask as the inbox holds it, else a. Neither failing
+// changes the run that asked, and a line says so.
 func RaiseAsk(
 	ctx context.Context,
 	w io.Writer,

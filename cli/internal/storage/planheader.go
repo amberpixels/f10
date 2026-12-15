@@ -7,7 +7,7 @@ import (
 
 // A PlanHeader is what a saved plan's header lines say.
 type PlanHeader struct {
-	Kind  string   // the Kind: line's word, lower-cased; "" for none, which plans as a feature
+	Kind  string   // the Kind line's word in lower case, "" for a plan with none
 	Areas []string // the Areas: line's entries
 	Small bool     // Size: small
 }

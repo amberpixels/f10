@@ -173,8 +173,8 @@ func (s *Server) writeQueued(version string) error {
 	return os.WriteFile(queuedPath(s.Dir), raw, 0o600)
 }
 
-// same reports the start req makes: its key in the same project, or, for a
-// start with no key, the same command line in the same directory.
+// same reports the start req makes, by its key in the same project. A start
+// with no key is the same command line in the same directory.
 func (q queuedDrive) same(req DriveSpec, key string) bool {
 	if q.Root != req.Root {
 		return false
