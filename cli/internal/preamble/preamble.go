@@ -69,6 +69,9 @@ type Env struct {
 	// FactsOnly prints the task and its facts with no project load and no
 	// procedure, for a task the run took after its preamble already printed.
 	FactsOnly bool
+	// Adapter marks the rerun after the fetch adapter's read, for a task
+	// that shows neither a date nor a kind to pass.
+	Adapter bool
 	// IDPrefix is the project's task id prefix, "" when none is known.
 	IDPrefix string
 	// IDOf turns a task as typed, a number or a url, into its id. Nil keeps
@@ -225,6 +228,12 @@ func Build(ctx context.Context, env Env) string {
 
 	ids := a.TaskIDs()
 
+	// a report's first word may have an id's shape: debug's procedure names a
+	// task only once one was read
+	if env.Skill == "debug" {
+		ids = nil
+	}
+
 	if len(ids) > 0 && slices.Contains(forwarding, env.Skill) {
 		out, code, err := env.Run(
 			ctx,
@@ -260,7 +269,7 @@ func Build(ctx context.Context, env Env) string {
 	var sections []string
 
 	if reads := a.readIDs(env.Skill, env.IDPrefix); len(reads) > 0 {
-		if env.Created != "" || env.Kind != "" {
+		if env.Adapter || env.Created != "" || env.Kind != "" {
 			return adapterFacts(ctx, env, a, reads, &b)
 		}
 
@@ -317,16 +326,16 @@ func Build(ctx context.Context, env Env) string {
 			if plans := bundlePlans(env, a, reads); plans != "" && env.Skill != "judge" && env.Skill != "debug" {
 				sections = append(sections, plans)
 			}
-		case env.Skill == "debug":
-			// an id-shaped word that reads as no task opens a raw report
 		default:
 			// a tracker only the project's fetch adapter reads is not a failure
 			sections = append(sections, unread(env, a, errText(out, code, err)))
+
+			if env.FactsOnly {
+				return factsOnly(env, &b, sections, "the task was not read")
+			}
 		}
 
-		if len(ids) == 0 {
-			ids = reads
-		}
+		ids = reads
 	}
 
 	steps := StepsFor(ctx, env, a)
@@ -456,14 +465,20 @@ func taskFacts(env Env, a ready.Answer, chained bool) string {
 // It loads no overlays and no procedure, because the skill does not run.
 func notReady(env Env, b *strings.Builder, sections []string, a ready.Answer) string {
 	why := a.Lead + " is older than stale_after and no verdict covers it"
-	if a.Needs == ready.NeedsDebug {
+	how := "Run this command now with the Skill tool, one skill after the other, and follow nothing else in this skill:"
+
+	switch a.Needs {
+	case ready.NeedsDebug:
 		why = "it is a bug with no debug brief"
+	case ready.NeedsBrief:
+		why = "its debug brief does not parse, because the header has no `reproduction: <outcome>` line: " +
+			strings.Join(a.Unparsed, ", ")
+		how = "Add that line to the file's header, as the first lines of the file and with no markup, " +
+			"then run this command with the Skill tool and follow nothing else in this skill:"
 	}
 
 	sections = append(sections, "=== "+edition.CLI()+" input: not ready ===\n"+
-		"The task is not ready for this skill: "+why+".\n"+
-		"Run this command now with the Skill tool, one skill after the other, and follow nothing else in this skill:\n"+
-		a.Command+"\n")
+		"The task is not ready for this skill: "+why+".\n"+how+"\n"+a.Command+"\n")
 
 	b.WriteString("preamble: the task is not ready, so nothing else was loaded.\n\n")
 	b.WriteString(strings.Join(sections, "\n"))
@@ -493,13 +508,19 @@ func unread(env Env, a Args, why string) string {
 		"`" + edition.CLI() + " task read` could not read it (" + strings.TrimSpace(why) + ").\n" +
 		"Read the task with " + adapter + ", and record it with `" + edition.Script("state.sh") + " task <id> <url>`.\n" +
 		"Its labels give its kind: " + labelKinds + ".\n" +
-		"Then run `" + edition.CLI() + " preamble --created <YYYY-MM-DD> [--kind <bug|refactor|spike>] " + env.Skill + " -- " + args +
-		"` with the created date and the kind you read, and follow the task facts it prints.\n"
+		"Then run `" + edition.CLI() + " preamble --adapter [--created <YYYY-MM-DD>] [--kind <bug|refactor|spike>] " + env.Skill + " -- " + args +
+		"` with the created date and the kind you read, each left out when the task shows none, and follow the task facts it prints.\n"
 }
 
 // adapterFacts is the rerun unread asks for: the task facts alone, from the
 // date and kind the adapter read, since everything else already printed.
 func adapterFacts(ctx context.Context, env Env, a Args, ids []string, b *strings.Builder) string {
+	if env.Kind != "" &&
+		!slices.Contains([]string{ready.KindBug, ready.KindFeature, ready.KindRefactor, ready.KindSpike}, env.Kind) {
+		return failure(ctx, env, b, "reading --kind "+env.Kind, "want bug, feature, refactor or spike",
+			"run the command again with one of the four kinds, or with no --kind when the labels name none")
+	}
+
 	created, err := time.Parse(time.DateOnly, env.Created)
 	if env.Created != "" && err != nil {
 		return failure(

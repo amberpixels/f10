@@ -41,6 +41,10 @@ func Command() *cli.Command {
 			},
 			&cli.StringFlag{Name: "kind", Usage: "the `KIND` that task's labels give, with --created"},
 			&cli.BoolFlag{
+				Name:  "adapter",
+				Usage: "the rerun after the fetch adapter's read, with --created and --kind where the task shows them",
+			},
+			&cli.BoolFlag{
 				Name:  "facts",
 				Usage: "print the task and its facts alone, for a task taken after the skill's own preamble printed",
 			},
@@ -86,9 +90,22 @@ func run(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	env := preamble.Env{
-		Root: root, Self: self, Cwd: cwd, StateDir: state.Dir(ctx), Session: sid,
-		Skill: skill, Args: args, Now: now, Run: execRun, NoHandover: !handedOver,
-		Created: cmd.String("created"), Kind: cmd.String("kind"), FactsOnly: cmd.Bool("facts"),
+		Root:       root,
+		Self:       self,
+		Cwd:        cwd,
+		StateDir:   state.Dir(ctx),
+		Session:    sid,
+		Skill:      skill,
+		Args:       args,
+		Now:        now,
+		Run:        execRun,
+		NoHandover: !handedOver,
+		Created: cmd.String(
+			"created",
+		),
+		Kind:      cmd.String("kind"),
+		FactsOnly: cmd.Bool("facts"),
+		Adapter:   cmd.Bool("adapter"),
 		Load: func(ctx context.Context, steps []string) string {
 			return projectload.Render(ctx, cwd, projectload.Args{Steps: steps})
 		},

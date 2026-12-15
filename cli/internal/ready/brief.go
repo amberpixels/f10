@@ -62,7 +62,8 @@ func ParseBrief(text string) (Brief, bool) {
 	return b, b.Reproduction != ""
 }
 
-// ReadBrief is the brief saved for key, false when none parses.
+// ReadBrief is the brief saved for key, false when none parses. A file that
+// exists and does not parse is false with its Path set.
 func ReadBrief(root storage.Root, key string) (Brief, bool) {
 	if root == "" || key == "" {
 		return Brief{}, false
@@ -75,6 +76,8 @@ func ReadBrief(root storage.Root, key string) (Brief, bool) {
 		return Brief{}, false
 	}
 
+	// a file that does not parse still returns its path, so the caller can
+	// tell it from a missing one
 	b, ok := ParseBrief(string(raw))
 	b.Key, b.Path = key, path
 

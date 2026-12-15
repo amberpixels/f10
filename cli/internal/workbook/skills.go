@@ -139,7 +139,7 @@ func planSkill(f Facts, a Args) []Action {
 		{
 			Text: "A task taken from the branch, or made by capture, gets its facts from the preamble run by hand, which prints them alone; follow its text.",
 			When: "the preamble printed no task facts for the task",
-			Run:  []Line{line(cli("preamble").F("facts", "").A("plan").A("--").A(id(a)))},
+			Run:  []Line{line(cli("preamble").A("--facts", "plan", "--", id(a)))},
 		},
 		{
 			Text: "Investigate it, from the task and the task facts the preamble printed.",

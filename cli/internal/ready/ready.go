@@ -29,6 +29,9 @@ var kinds = []string{KindBug, KindFeature, KindRefactor, KindSpike}
 const (
 	NeedsJudge = "judge"
 	NeedsDebug = "debug"
+	// NeedsBrief is a brief debug saved that does not parse: the file is
+	// fixed by hand, because a second debug pass would only write it again.
+	NeedsBrief = "brief"
 )
 
 // Steering is what the words beside a task id ask of the run.
@@ -191,6 +194,8 @@ type Answer struct {
 	// writes the verdict file that records it.
 	Override bool
 	Briefs   []Brief
+	// Unparsed are brief files that exist with no reproduction line.
+	Unparsed []string
 	Needs    string // NeedsJudge, NeedsDebug, or "" for ready
 	Command  string // the command that makes the task ready and comes back
 }
@@ -231,8 +236,11 @@ func Resolve(in Input) Answer {
 	}
 
 	for _, t := range in.Tasks {
-		if b, ok := ReadBrief(in.Storage, t.ID); ok {
+		switch b, ok := ReadBrief(in.Storage, t.ID); {
+		case ok:
 			a.Briefs = append(a.Briefs, b)
+		case b.Path != "":
+			a.Unparsed = append(a.Unparsed, b.Path)
 		}
 	}
 
@@ -263,6 +271,12 @@ func Resolve(in Input) Answer {
 
 			return a
 		}
+	}
+
+	if len(a.Unparsed) > 0 {
+		a.Needs, a.Command = NeedsBrief, again
+
+		return a
 	}
 
 	if missing := unbriefed(in, a); len(missing) > 0 {

@@ -239,7 +239,10 @@ func TestUnreadTaskFallsBackToTheFetchAdapter(t *testing.T) {
 
 	out := Build(context.Background(), env)
 	if strings.Contains(out, "FAILED") || !strings.Contains(out, "Read the task with the Fetch adapter") ||
-		!strings.Contains(out, "`f10 preamble --created <YYYY-MM-DD> [--kind <bug|refactor|spike>] plan -- 'FT-1'`") ||
+		!strings.Contains(
+			out,
+			"`f10 preamble --adapter [--created <YYYY-MM-DD>] [--kind <bug|refactor|spike>] plan -- 'FT-1'`",
+		) ||
 		!strings.Contains(out, "steps: capture investigate plan") {
 		t.Fatalf("no fallback:\n%s", out)
 	}
@@ -877,5 +880,71 @@ func TestAdapterRerunUsesTheTasksID(t *testing.T) {
 
 	if out := Build(context.Background(), env); !strings.Contains(out, "lead: ABC-12 ") {
 		t.Errorf("the lead is not the task's id:\n%s", out)
+	}
+}
+
+// Debug on a task the tracker did not answer for is told how to read it, a
+// report's procedure names no task, and a facts-only run stays short.
+func TestDebugAndFactsOnAnUnreadTask(t *testing.T) {
+	f := &fake{forward: 3, read: 1}
+	env := newEnv(t, f, "debug", "FT-1")
+	env.IDPrefix = "FT"
+
+	if out := Build(context.Background(), env); !strings.Contains(out, "=== f10 task: not read ===") {
+		t.Errorf("debug was not told the task is unread:\n%s", out)
+	}
+
+	f.calls = nil
+	env.Args = "ERR-500 on save"
+	Build(context.Background(), env)
+
+	if slices.ContainsFunc(f.calls, func(c string) bool { return strings.Contains(c, "--task") }) {
+		t.Errorf("a report's procedure names a task: %v", f.calls)
+	}
+
+	f.calls = nil
+	short := newEnv(t, f, "plan", "FT-1")
+	short.FactsOnly = true
+
+	out := Build(context.Background(), short)
+	if !strings.Contains(out, "=== f10 task: not read ===") || slices.ContainsFunc(f.calls, func(c string) bool {
+		return strings.HasPrefix(c, "project load") || strings.HasPrefix(c, "f10 workbook")
+	}) {
+		t.Errorf("a facts-only run on an unread task loaded the project: %v\n%s", f.calls, out)
+	}
+
+	// the adapter rerun needs neither flag, and refuses a kind that is none of the four
+	adapter := newEnv(t, f, "plan", "FT-1")
+	adapter.Adapter = true
+
+	if out := Build(context.Background(), adapter); !strings.Contains(out, "lead: FT-1 ") {
+		t.Errorf("the adapter rerun printed no facts:\n%s", out)
+	}
+
+	adapter.Kind = "defect"
+	if out := Build(context.Background(), adapter); !strings.Contains(out, "FAILED") {
+		t.Errorf("an unknown kind was taken:\n%s", out)
+	}
+}
+
+// A brief that exists and does not parse is named, and debug is not sent again.
+func TestUnparsedBriefIsNamed(t *testing.T) {
+	f := &fake{forward: 3, status: "OPEN · kind: bug"}
+	env := newEnv(t, f, "plan", "FT-1")
+	env.Storage, env.Debug = storage.Root(t.TempDir()), true
+
+	brief := env.Storage.DebugBrief("FT-1")
+	if err := os.MkdirAll(filepath.Dir(brief), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(brief, []byte("**reproduction:** traced\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out := Build(context.Background(), env)
+	if !strings.Contains(out, "its debug brief does not parse") || !strings.Contains(out, brief) ||
+		strings.Contains(out, "/f10:debug") || !strings.Contains(out, "\n/f10:plan FT-1\n") {
+		t.Errorf("the unparsed brief is not named:\n%s", out)
 	}
 }

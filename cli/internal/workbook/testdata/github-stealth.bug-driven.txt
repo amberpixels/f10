@@ -107,7 +107,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 task current
 2. A task taken from the branch, or made by capture, gets its facts from the preamble run by hand, which prints them alone; follow its text.
    when: the preamble printed no task facts for the task
-   $ f10 preamble plan -- ABC-1 --facts
+   $ f10 preamble --facts plan -- ABC-1
 3. Investigate it, from the task and the task facts the preamble printed.
    $ f10 workbook investigate
 4. Write the plan.

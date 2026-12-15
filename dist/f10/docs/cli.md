@@ -245,6 +245,22 @@ It reads the skill's arguments from `<session>.args`, which `f10 hook` writes on
 Words after `--` stand in for them when run by hand.
 When no hand-over reached it, the preamble runs as for no argument, skips the forward check and says so, telling the model to rerun it as `f10 preamble <skill> -- <args>`.
 A task given as a number or a url is recorded under the id `f10 task read` prints, so its saved plan is found.
+An `f10` binary older than the plugin has no `preamble` verb, so the line prints `f10`'s usage with "flag provided but not defined".
+`f10 doctor` then says how to update the binary.
+Text up to 29,000 characters is printed inline, because Claude Code spills longer injected output to a file with a 2KB preview.
+Only overlays can make it longer, so past that limit the preamble prints the facts alone and names the steps whose overlays the model reads where they are.
+A failure prints the failure block `conventions/core.md` gives, and the skill stops on it.
+Claude Code 2.1.340 also runs the line for a skill the model invokes through the Skill tool.
+A host might show the command instead of its output, so the skill's Run block tells the model to run it then.
+
+`f10 project load <step>...` prints the project load: the repo's facts and the overlays of the steps it is given, never the steps' own text.
+A subagent brief runs it as its first call, because no skill's facts line ran for the subagent.
+With no step it prints the facts alone.
+`--overlays` prints only the steps' overlays, which the standup step uses to read another checkout's.
+It never fails, because absence is a result, and a flag it does not know is noted and dropped.
+Golden files in `cli/internal/projectload/testdata/load` hold its text, one per layering case.
+The binary may interpret `project.md` prose, and it shows what it cannot place as `unrecognized`.
+
 ### Ready input
 
 A skill does one job on a task that is ready for it, so the preamble decides readiness before the skill's text is followed.
@@ -277,29 +293,13 @@ The brief debug saves makes the kind a fact, so the task is handed over once.
 Debug writes a brief for every outcome on a task, `not a bug` included, and a task it cleared is planned as a feature.
 
 When `task read` cannot read the tracker, the preamble prints how to read the task with the project's fetch adapter.
-It then asks for `f10 preamble --created <YYYY-MM-DD> [--kind <kind>] <skill> -- <args>`, which prints the task facts alone from the date and the kind the adapter read.
+It then asks for `f10 preamble --adapter [--created <YYYY-MM-DD>] [--kind <kind>] <skill> -- <args>`, which prints the task facts alone from the date and the kind the adapter read, each left out when the task shows none.
 
 `f10 preamble --facts <skill> -- <id>` prints a task and its facts alone, with no project load and no procedure.
 A skill runs it for a task it took after its own preamble printed: one capture just made, or the branch's task.
 
 Debug reads its first word as a task only when it carries the project's id prefix, because an error code such as `ERR-500` has an id's shape.
 A judge gets the `before planning:` line only when a skill is chained after it, so a judge typed by hand on an old task keeps its discussion.
-
-An `f10` binary older than the plugin has no `preamble` verb, so the line prints `f10`'s usage with "flag provided but not defined".
-`f10 doctor` then says how to update the binary.
-Text up to 29,000 characters is printed inline, because Claude Code spills longer injected output to a file with a 2KB preview.
-Only overlays can make it longer, so past that limit the preamble prints the facts alone and names the steps whose overlays the model reads where they are.
-A failure prints the failure block `conventions/core.md` gives, and the skill stops on it.
-Claude Code 2.1.340 also runs the line for a skill the model invokes through the Skill tool.
-A host might show the command instead of its output, so the skill's Run block tells the model to run it then.
-
-`f10 project load <step>...` prints the project load: the repo's facts and the overlays of the steps it is given, never the steps' own text.
-A subagent brief runs it as its first call, because no skill's facts line ran for the subagent.
-With no step it prints the facts alone.
-`--overlays` prints only the steps' overlays, which the standup step uses to read another checkout's.
-It never fails, because absence is a result, and a flag it does not know is noted and dropped.
-Golden files in `cli/internal/projectload/testdata/load` hold its text, one per layering case.
-The binary may interpret `project.md` prose, and it shows what it cannot place as `unrecognized`.
 
 ## Doctor
 
