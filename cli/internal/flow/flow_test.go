@@ -139,7 +139,7 @@ func TestStepClasses(t *testing.T) {
 		Planning,
 	); !slices.Equal(
 		got,
-		[]string{"capture", "capture-adapter", "debug", "fetch", "investigate", "plan", "stale"},
+		[]string{"capture", "capture-adapter", "debug", "investigate", "plan"},
 	) {
 		t.Errorf("planning = %q", got)
 	}

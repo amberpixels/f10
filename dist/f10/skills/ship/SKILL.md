@@ -32,7 +32,8 @@ Deploy has its own confirmation (the **deploy** step).
   Without it, the run takes the pace the branch records, else the project's `pace:`, else the user's.
 - `<plan.md>`: a plan file; run the flow with it.
 - `<task-id>` (project id format / id / url), or a bundle joined by `+` (`ABC-1+ABC-2`, keyed on the lead): the preamble runs the forward check (`modes/forward.md`); when it forwarded the task, print its report and stop.
-  Otherwise run the **fetch** step, whose task read the preamble already printed, then look for **`<storage root>/plans/<TASK-ID>.md`** (a bundle's lead) (glob the plans dir if the exact name misses).
+  Otherwise it reads the task and prints its facts: the lead and its riders, the base task, the kind, and whether the task is ready.
+  Then look for **`<storage root>/plans/<TASK-ID>.md`** (a bundle's lead) (glob the plans dir if the exact name misses).
   Found: reuse it, never asking; a task with a plan file never plans again, and replanning is `/f10:plan <id>` by hand.
   A bundle whose members were planned one by one gets an `f10 plans (bundle)` section in the preamble, because no plan then covers the whole bundle.
   So the lead's plan alone does not settle such a bundle.
@@ -41,19 +42,24 @@ Deploy has its own confirmation (the **deploy** step).
   The plan judge reads every plan as one subject, `plan <lead>`, through `f10 plan read <lead>`, which prints them all.
   A yellow verdict folds each change into the plan file it concerns.
   Implement builds the plans in order with one hand-off, and review, `pr` and finish treat the bundle as one change.
-  Missing: run the **investigate** step.
-  Under `stale_after` it judges an old task first and may end the run blocked, which `anyway` in the steering skips.
+  Missing: a task that is **not ready** gets one command in place of everything else, so run it with the Skill tool and follow nothing else here.
+  An old task goes to the judge first under `stale_after`, and a bug with no debug brief goes to debug first, and each command ends with this skill again.
+  `anyway` in the steering goes on with an old task with no judge.
+  A ready task runs the **investigate** step.
   Then the flow, whose first unit is the plan step when the flow leads with `plan` (**Run**, below).
   With `flow_by_area`, `f10 start` leaves planning to ship.
   A **planless** flow (below) never plans, and the investigation brief becomes the inline plan.
 - `<description>`: free text, which the **capture** step makes a task.
-  Then **fetch**, **investigate**, **plan** and the flow run.
+  Then run `f10 preamble ship -- <the new id>` as the next call and follow its text, because it prints that task's facts.
+  Then **investigate**, **plan** and the flow run.
 - No argument (flags or a flow word alone count as none; a description is free text, above): a task already in this conversation (a plan just saved, a task fetched), else the branch's task, the id `f10 task current` prints.
   Say in one line which task you took and where from, then run it as a `<task-id>`, forward mode included, so a saved plan is reused.
+  With no saved plan for it, run `f10 preamble ship -- <id>` as the next call and follow its text, because it prints that task's facts.
   `f10 task current` exiting non-zero: ask for a task in one line and wait (driven: an ask, per `modes/driven.md`).
 - Extra text beside the subject is steering.
-  For a bug, `no repro` skips the reproduction, and `with repro` runs it in full.
-  `as a feature` plans the task as a feature, with no debug pass (`steps/debug.md`).
+  `as a bug`, `as a feature`, `as a refactor` or `as a spike` sets the kind, whatever the task's labels say.
+  `as a feature` on a task labelled a bug plans it with no debug pass.
+  `no repro` and `with repro` go to debug with the task.
   `resume at <entry>` starts the flow at that entry and counts the ones before it done.
   The daemon sends it once a catchup settled the stop.
   `(entry <n>)` picks the `n`th entry where the flow names it twice.
@@ -63,10 +69,10 @@ Deploy has its own confirmation (the **deploy** step).
 
 **Run**
 1. The block above is the repo's facts and the overlays of the steps this skill carries, and a failure block there ends the run.
-   It also holds the forward check and the task read.
+   It also holds the forward check, the task and its facts.
    The flow is declared in the `project.md` it prints.
    It also prints this run's procedure: follow it for the commands, and the text below for the judgment.
-   Then come the steps that run before the flow: capture, fetch, investigate, stale and debug.
+   Then come the steps that run before the flow: capture and investigate.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
 2. Follow those steps in the order the Arguments item gives.
@@ -112,10 +118,10 @@ A `pr` entry opens the branch's PR, or refreshes it when one is open.
 A project-defined entry's unit is its overlay, which is the whole step.
 
 A flow with no leading `plan` is **planless**: it writes no plan file, and a brief inline plan in chat stands in for it unless a saved one exists.
-Free-text input also skips capture, fetch and investigate, so the run has no task id.
-A task id runs fetch and investigate, and ties the run to the id.
+Free-text input also skips capture and investigate, so the run has no task id.
+A task id runs investigate, and ties the run to the id.
 The id names the run's badge, report, branch and review directory.
-Once fetched, it marks `f10-state.sh set plan skipped`.
+Once the task is read, it marks `f10-state.sh set plan skipped`.
 Its inline plan states the kind and its one line: a bug's reproduction and root cause, a refactor's invariant or a spike's question.
 It lists any gaps on their defaults.
 With a task id, the inline plan also writes the change's intent as the plan step does (`f10 lore add intent --change <change> -m <what and why>`, `docs/lore.md`).
@@ -289,7 +295,7 @@ These open questions never become an ask:
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
 - **A base with no code, or not on origin before `pr`**, is a wait.
   The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
-- **A stale task's verdict** ends the run blocked and names the verdict file (`steps/stale.md`).
+- **A stale task's verdict** ends the run blocked and names the verdict file (the judge step's **Before planning**).
 - **A bug task that carries its own investigation** is trusted when the cited code still reads as the task says, and verified otherwise.
 - **A costly bug under `debug_costly: skip` or `reproduce`** follows the frontmatter's value.
 
@@ -339,7 +345,7 @@ The preamble runs `f10 forward` before it prints anything else, and the model re
 
 # Step · capture - from a description to a task
 
-Input: a free-text description, or a debug brief.
+Input: a free-text description, or a debug brief, given as the path of its file under the storage root's `debug/`.
 Its commands are in the procedure (`f10 workbook step:capture`), which the skill prints or names.
 
 1. **Scope it yourself**, and ask only when the description is too thin to scope.
@@ -353,7 +359,8 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
      - **large** - cross-cutting: normal, plus _Acceptance criteria_ and _Out of scope_
    - A parent holds the problem, the settled shape and what is out of scope.
    - **_Areas_** names the parts touched, such as UI, schema or auth, because later steps pick roles from it.
-   - **A debug brief** makes it at least normal, its _Reproduction_ and _Root cause_ copied as written, the `Reproduction: <outcome>` line included.
+   - **A debug brief** makes it at least normal, its evidence and root cause copied as written, with a `Reproduction: <outcome>` line from its header.
+     Once the task exists, the procedure moves the brief to the task's id and records its `## Attribution`, so the plan skill finds the task already debugged.
    - No estimates, and a snippet only when its shape is the ask.
    - A closed task the description asks to change gets a new follow-up task.
    - **`After: <id>`** is the body's last line, only when the order is known and that task is open.
@@ -380,29 +387,11 @@ Its commands are in the procedure (`f10 workbook step:capture-adapter`), which t
 
 Overlay: a `--- overlay: capture-adapter.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
-=== steps/fetch.md ===
-
-# Step · fetch - read a task
-
-Input: a task id in the project's format, or a bundle.
-Its commands are in the procedure (`f10 workbook step:fetch`), which the skill prints or names.
-
-1. f10 records a task it read itself on the run, so only a fetch adapter's read is recorded by hand: `f10-state.sh task <id> <url>`.
-2. **A bundle** is several tasks shipped in one PR, their ids joined by `+` (`ABC-1+ABC-2`).
-   The first id is the **lead**, which names the plan, the branch and the verdicts.
-   The others are its **riders**.
-3. **Pass on what the task states**:
-   - the **base task**, which the steering names (`f10 start --after`) or the body's last line `After: <id>` gives
-   - the **kind**: the steering's word (`as a bug`) wins over the `kind:` item `f10 task read` prints, and no item means no kind
-     - an adapter's read maps labels by hand: `bug`, `defect` or `regression` is a bug, `refactor` or `tech-debt` a refactor, `spike`, `research` or `investigation` a spike
-
-Overlay: a `--- overlay: fetch.md ---` section, printed apart from this text, extends this step and wins where the two differ.
-
 === steps/investigate.md ===
 
 # Step · investigate - what a fetched task needs, before it is planned
 
-Input: the task the fetch step read, with its base task and its stated kind.
+Input: the task the preamble read, and the `task facts` it printed beside it: the lead and its riders, the base task, the kind and any debug brief.
 Output: the **investigation brief** the plan step designs from.
 On a planless flow, it is the inline plan `/f10:ship` prints.
 Its commands are in the procedure (`f10 workbook step:investigate`), which the skill prints or names.
@@ -410,7 +399,7 @@ Its commands are in the procedure (`f10 workbook step:investigate`), which the s
 It runs only when a plan will be written, so a run that reuses a saved plan skips it.
 
 1. **Settle the kind**: `feature`, `bug`, `refactor` or `spike`.
-   A kind the fetch step passed on wins.
+   A kind the task facts state wins, because the steering, a debug brief or a label gave it.
    Otherwise the description decides: an error, a trace or "used to work" is a bug, and "no behavior change" is a refactor.
    The brief then names the description as the source, so the user can overrule it.
    The description never makes a spike, because a spike skips the PR.
@@ -421,7 +410,7 @@ It runs only when a plan will be written, so a run that reuses a saved plan skip
    What this conversation settled is ground truth, because the user agreed it here.
    The task text is read in three parts:
    - The **problem** it states is trusted.
-     A bug's reported behavior is the exception, and the debug step below checks it.
+     A bug's reported behavior is the exception, and its debug brief checked it.
    - Its **factual claims** about the code or the system, such as "X is slow", "a job already reconciles Y" or "nothing reads Z", are checked in the code.
      A problem stated as such a claim ("saving is slow") is checked like any other claim.
      What stays trusted is the goal behind it, such as a faster save.
@@ -432,10 +421,12 @@ It runs only when a plan will be written, so a run that reuses a saved plan skip
 
    Read only what the design needs: the code you will touch or mirror, its callers and consumers, and its tests.
    The consumers include every reader of a value the change stops writing or writes differently.
-   - **bug**: the debug step and its **Attribute**, as the procedure says.
-     When this run already holds a debug brief (`/f10:debug`), check that its `file:line` still reads as it says.
-     Then carry it over and run only **Attribute**.
-     The steering `as a feature` makes it a feature with no pass, the opt-out for a "bug" label on a missing feature.
+   - **bug**: read the debug brief the task facts name, and check that its `file:line` still reads as it says.
+     Then carry it into the plan: its reproduction and root cause, and its `regression of` line as the plan's `Regression of:` header.
+     A bug with no brief was settled from the description, because the preamble sends a labelled one to debug before this step runs.
+     Hand it to debug: run `/f10:debug <id> && <this skill as it was typed>` with the Skill tool, and follow nothing else here.
+     The brief debug saves makes the kind a fact on the next run, so the task is handed over once.
+     Under `debug: off` there is no hand-over: trace the root cause from the code, and say in the brief that the pass was off.
    - **refactor**: find the behavior that must not change, the tests that pin it, and where coverage is missing.
    - **spike**: state the question so an answer can be checked, the decision each answer feeds, and the cheapest experiment that answers it.
      A question that cannot be stated that way is a gap.
@@ -459,114 +450,3 @@ A tie left is said, not picked.
 A role named in prose adds, because only `=` replaces.
 
 Overlay: a `--- overlay: investigate.md ---` section, printed apart from this text, extends this step and wins where the two differ.
-
-=== steps/stale.md ===
-
-# Step · stale - judge an old task before it is planned
-
-The investigate step runs this when the frontmatter declares `stale_after` (`10d`, `3w`), because the work an old task asks for may no longer make sense.
-Its commands are in the procedure (`f10 workbook step:stale`), which the skill prints or names.
-
-1. **Read the check's answer**:
-   - `fresh`: go on.
-   - `undated`, or a non-zero exit: say so in the brief and go on, without asking the tracker again for a date.
-   - `judged <path>`: a verdict covers the task, so name its file in the brief and go on.
-   - `needs judge`: run the **judge** step on `task <id>` (its **Before planning**).
-2. **Proceed** runs `f10-state.sh set plan running`, and the brief and the final report carry the verdict in one line.
-3. **Any other verdict**, yellow included, stops the run blocked with no ask.
-   That holds for a driven run too.
-   The anyway command in its note is `/f10:ship <id> anyway` on a planless flow, because a plan file would take the task off it, and `/f10:plan <id> anyway` otherwise.
-   Report the task's facts block with a `verdict` row, and stop: no plan, and no chained skill.
-
-**Anyway** in the steering is the user's override.
-Write it as a verdict file in `verdicts/<id>/<n>.md` under the storage root.
-Its fields let later runs find it as `judged`:
-
-- `task: <id>`
-- `subject: task <id>`
-- `verdict: proceed`
-- `reason: planned anyway by the user`
-- `run: before plan`
-- `decision: overridden`
-
-The brief says the user overrode the check.
-
-Overlay: a `--- overlay: stale.md ---` section, printed apart from this text, extends this step and wins where the two differ.
-
-=== steps/debug.md ===
-
-# Step · debug - from a report to a confirmed cause
-
-Input: a raw report from `/f10:debug`, or a bug task from the investigate step.
-A raw report is an error, logs, a screenshot or a complaint.
-A task is the same report in a tracker, and runs the same investigation.
-Output: a debug brief per bug, or an investigation report.
-Its commands are in the procedure (`f10 workbook step:debug`), which the skill prints or names.
-
-**This step investigates and never fixes.**
-It finds the real cause and proves it exists, and the fix goes through plan and ship.
-A reproduction is not required.
-A reproduction test that failed is kept for the fix: the brief carries its code, implement adds it first, and it turns green with the fix.
-The tree is left as found, because the fix may run in another worktree.
-
-**A task that carries an investigation** (a root cause at `file:line` with its evidence) asks once: **trust it** or **verify it**.
-Trust carries it into the brief as written, with the outcome `trusted`.
-Verify runs the points below and checks the result against the task's account.
-A driven run trusts it when the cited code still reads as the task says, and verifies otherwise.
-
-1. **Split a raw report into problems**, each investigated on its own, because unrelated problems never share a task.
-   With more than three, ask which to chase (driven: one ask).
-   A bug task stays one task and one PR, unless its parts should ship separately, which the brief then proposes as a gap.
-   An expected behavior inferred from the code is marked as inferred.
-2. **Gather evidence, cheapest first**: the code path, its git history against the onset, config, logs and data, then a reproduction.
-   Production is read-only.
-   A failing unit test is the cheapest reproduction, and it stays required when the cause looks obvious, because that is where a fix lands on the symptom.
-   A reproduction the project cannot run cheaply, such as one needing production data, is asked about first.
-   The options are **reproduce anyway** with an estimate, **diagnose from the code** (`skipped (costly)`), and **I'll give you a reproduction**.
-   A driven run asks only under `debug_costly: ask`, and otherwise takes `skip` (the default) or `reproduce`.
-   The steering `no repro` gives `skipped (no repro)`, and `with repro` forces a reproduction.
-3. **Settle the cause** at the `file:line` where the bad value or decision is made, not where it surfaces.
-   It is **confirmed** when it explains every symptom and evidence beyond the code read shows it.
-   A change dated to the onset counts only when its diff introduces the cause.
-   Otherwise it is **likely**.
-4. **Sort each problem.**
-   - A confirmed bug gets a brief.
-   - Not a bug (working as built, data, config, a third party) gets an answer with evidence, and no task.
-   - Unsettled: one `AskUserQuestion` for all of them (driven: one ask), naming the exact evidence that would settle each.
-     Retry once with the answer.
-     From `/f10:debug`, a likely cause gets an option to capture it as `unconfirmed`, and a problem still unsettled gets no task.
-     From a task, it is planned anyway as `unconfirmed`, because the reviewer and the judge see the gap in the plan.
-
-   One problem's outcome never holds back the others.
-   From `/f10:debug`, a run with no brief and no answer ends `blocked`, with a note on what to collect, and a run with answers only ends `skipped`.
-5. **The brief**, which becomes a task by capture, or a task's plan `## Reproduction`:
-   - the report, in one line
-   - `Reproduction: <outcome>`, and the evidence
-   - the root cause at `file:line`, since when, and whom it affects
-   - the test that fails before the fix, else a manual check
-6. **The path**, from `/f10:debug`.
-   The usual path is capture, fetch, investigate and plan.
-   For a bug that hurts users now with a one-place fix, offer a quicker flow the project declares.
-   Run it only when the user picks it, and never in a driven run.
-   A planless flow skips the task and the plan, and a flow ending in `push` skips the PR.
-   The option is `/f10:ship <name>: <the brief>`, saying what it skips (`f10 flow <name>`).
-
-## The outcome
-
-- `full` - a run reproduced it
-- `obvious` - a failing test is the reproduction
-- `traced` - other evidence confirmed it
-- `trusted` - the task's own investigation, taken as written
-- `skipped (costly)` or `skipped (no repro)` - point 2
-- `unconfirmed` - the brief says what was tried
-
-## Attribute
-
-Once a task id exists, every outcome records the commit that introduced the bug, as the procedure says.
-The commit is the `git bisect` result when one ran, else `git blame` on the root-cause lines at the base, which is only a lead until its diff is read.
-A fault no diff review could see adds `--class out-of-reach`.
-With no cause or no commit, drop `--commit` and `--lines`.
-A failure here is one line in the brief, never a stop.
-A printed task becomes the plan header's `Regression of: <the line>`.
-
-Overlay: a `--- overlay: debug.md ---` section, printed apart from this text, extends this step and wins where the two differ.

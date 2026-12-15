@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
@@ -24,6 +25,7 @@ type fake struct {
 	big     bool
 	near    bool   // a load just under the limit, which the procedure pushes over
 	header  string // the task read's first line, else FT-1's
+	status  string // the task read's status line, else an open task's
 }
 
 func (f *fake) run(_ context.Context, _, name string, args ...string) (string, int, error) {
@@ -39,7 +41,12 @@ func (f *fake) run(_ context.Context, _, name string, args ...string) (string, i
 			header = "# FT-1: A task"
 		}
 
-		return header + "\n\nOPEN · https://example.com/issues/1\n", f.read, nil
+		status := f.status
+		if status == "" {
+			status = "OPEN · https://example.com/issues/1"
+		}
+
+		return header + "\n\n" + status + "\n", f.read, nil
 	case strings.HasPrefix(call, "f10 flow"):
 		return f.flow, 0, nil
 	case strings.HasPrefix(call, "f10 workbook"):
@@ -70,8 +77,8 @@ func (f *fake) load(_ context.Context, steps []string) string {
 
 // builtSteps is what each fixture skill carries, written as the build labels it.
 var builtSteps = map[string][]string{
-	"plan":   {"fetch", "investigate", "plan"},
-	"ship":   {"fetch", "investigate", "plan", "judge", "implement", "pr"},
+	"plan":   {"capture", "investigate", "plan"},
+	"ship":   {"capture", "investigate", "plan", "judge", "implement", "pr"},
 	"review": {"review"},
 }
 
@@ -226,13 +233,14 @@ func TestTaskIDComesFromTheRead(t *testing.T) {
 }
 
 // A tracker the binary cannot read is the fetch adapter's to read, so the
-// loads still run and the model is told to fetch.
-func TestUnreadTaskFallsBackToTheFetchStep(t *testing.T) {
+// loads still run and the model is told how to read it.
+func TestUnreadTaskFallsBackToTheFetchAdapter(t *testing.T) {
 	env := newEnv(t, &fake{forward: 3, read: 1}, "plan", "FT-1")
 
 	out := Build(context.Background(), env)
-	if strings.Contains(out, "FAILED") || !strings.Contains(out, "fetch step's point 1 yourself") ||
-		!strings.Contains(out, "steps: fetch investigate plan") {
+	if strings.Contains(out, "FAILED") || !strings.Contains(out, "Read the task with the Fetch adapter") ||
+		!strings.Contains(out, "`f10 preamble --created <YYYY-MM-DD> [--kind <kind>] plan -- 'FT-1'`") ||
+		!strings.Contains(out, "steps: capture investigate plan") {
 		t.Fatalf("no fallback:\n%s", out)
 	}
 }
@@ -305,7 +313,7 @@ func TestPlanPrintsTheTaskAndTheProjectLoad(t *testing.T) {
 	out := Build(context.Background(), env)
 
 	for _, want := range []string{
-		"OPEN · https://example.com/issues/1", "steps: fetch investigate plan", "end f10 preamble",
+		"OPEN · https://example.com/issues/1", "steps: capture investigate plan", "end f10 preamble",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
@@ -372,7 +380,7 @@ func TestLongOverlaysAreNamed(t *testing.T) {
 	out := Build(context.Background(), env)
 
 	if len(out) > InlineLimit || !strings.Contains(out, "overlays not printed") ||
-		!strings.Contains(out, "fetch, investigate, plan") {
+		!strings.Contains(out, "capture, investigate, plan") {
 		t.Fatalf("got %d characters:\n%.600s", len(out), out)
 	}
 
@@ -420,7 +428,7 @@ func TestBundlePlannedMemberByMember(t *testing.T) {
 		writePlan(t, env.Storage, "FT-1", "# one\n")
 
 		out := Build(context.Background(), env)
-		if !strings.Contains(out, "steps: fetch investigate plan") ||
+		if !strings.Contains(out, "steps: capture investigate plan") ||
 			!strings.Contains(out, ": FT-2.") || !strings.Contains(out, "to plan first") {
 			t.Fatalf("the unplanned rider is not planned:\n%s", out)
 		}
@@ -581,7 +589,7 @@ func TestEditionClaimPasses(t *testing.T) {
 			}
 
 			out := Build(context.Background(), env)
-			if !strings.Contains(out, "steps: fetch investigate plan") {
+			if !strings.Contains(out, "steps: capture investigate plan") {
 				t.Fatalf("not loaded:\n%s", out)
 			}
 
@@ -639,5 +647,173 @@ func TestFailureBlockNamesTheEdition(t *testing.T) {
 	out := Build(context.Background(), newEnv(t, &fake{forward: 1}, "plan", "FT-1"))
 	if !strings.Contains(out, "\nacme · plan FAILED\n") || strings.Contains(out, "f10 · ") {
 		t.Fatalf("the failure block does not name acme:\n%s", out)
+	}
+}
+
+func staleOf(t *testing.T, v string) facts.StaleAfter {
+	t.Helper()
+
+	s, err := facts.NewStaleAfter(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return s
+}
+
+// The facts a task states are printed, so no step works them out.
+func TestTaskFacts(t *testing.T) {
+	f := &fake{
+		forward: 3,
+		header:  "# FT-1: A task\n\nOPEN · kind: refactor · https://x/1\n\nAfter: FT-9\n\n# FT-2: A rider",
+	}
+	env := newEnv(t, f, "plan", "FT-1+FT-2")
+	env.Storage = storage.Root(t.TempDir())
+
+	out := Build(context.Background(), env)
+
+	for _, want := range []string{
+		"=== f10 task facts ===\n",
+		"lead: FT-1 (it names the plan, the branch and the verdicts)\n",
+		"riders: FT-2 (shipped in the lead's PR)\n",
+		"base task: FT-9, from the body's After: line; no plan of it is saved here\n",
+		"kind: refactor, from its label\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+
+	env = newEnv(t, f, "plan", "FT-1 && FT-1 depends on FT-7, whose plan is at /p/FT-7.md --driven")
+	if out := Build(context.Background(), env); !strings.Contains(out, "base task: FT-7, from the steering") {
+		t.Errorf("the steering's base is not printed:\n%s", out)
+	}
+}
+
+// A stale task loads nothing and names the one command that makes it ready.
+func TestStaleTaskIsNotReady(t *testing.T) {
+	f := &fake{forward: 3, status: "OPEN · created 2020-01-01 (stale: older than 3w) · https://x/1"}
+	env := newEnv(t, f, "plan", "FT-1 --driven")
+	env.Storage, env.StaleAfter = storage.Root(t.TempDir()), staleOf(t, "3w")
+	env.Now = time.Now() // the override's age is its file's, read off the real clock
+
+	out := Build(context.Background(), env)
+
+	want := "The task is not ready for this skill: FT-1 is older than stale_after and no verdict covers it.\n" +
+		"Run this command now with the Skill tool, one skill after the other, and follow nothing else in this skill:\n" +
+		"/f10:judge task FT-1 && /f10:plan FT-1 --driven\n"
+	if !strings.Contains(out, want) {
+		t.Fatalf("no command:\n%s", out)
+	}
+
+	if slices.ContainsFunc(f.calls, func(c string) bool {
+		return strings.HasPrefix(c, "project load") || strings.HasPrefix(c, "f10 workbook")
+	}) {
+		t.Errorf("a run that is not ready loaded the skill's work: %v", f.calls)
+	}
+
+	// the judge sent by that command is told which run it is
+	out = Build(context.Background(), func() Env {
+		e := newEnv(t, f, "judge", "task FT-1 && /f10:plan FT-1 --driven")
+		e.Storage, e.StaleAfter = env.Storage, env.StaleAfter
+
+		return e
+	}())
+	if !strings.Contains(out, "before planning: FT-1 is older than stale_after") ||
+		strings.Contains(out, "not ready") {
+		t.Errorf("judge is not told it runs before planning:\n%s", out)
+	}
+
+	// anyway is the user's override, written as a verdict the next run reads
+	env.Args = "FT-1 anyway"
+	if out := Build(context.Background(), env); strings.Contains(out, "not ready") ||
+		!strings.Contains(out, "stale_after: judged "+env.Storage.Verdicts("FT-1")) {
+		t.Errorf("anyway did not override:\n%s", out)
+	}
+
+	env.Args = "FT-1"
+	if out := Build(context.Background(), env); strings.Contains(out, "not ready") {
+		t.Errorf("the override did not last:\n%s", out)
+	}
+}
+
+// A labelled bug goes to debug first, and its saved brief lets plan go on.
+func TestBugNeedsABrief(t *testing.T) {
+	f := &fake{forward: 3, status: "OPEN · bug · kind: bug · https://x/1"}
+	env := newEnv(t, f, "plan", "FT-1 no repro")
+	env.Storage, env.Debug = storage.Root(t.TempDir()), true
+
+	out := Build(context.Background(), env)
+	if !strings.Contains(out, "it is a bug with no debug brief.\n") ||
+		!strings.Contains(out, "\n/f10:debug FT-1 no repro && /f10:plan FT-1 no repro\n") {
+		t.Fatalf("no command:\n%s", out)
+	}
+
+	brief := env.Storage.DebugBrief("FT-1")
+	if err := os.MkdirAll(filepath.Dir(brief), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(brief, []byte("task: FT-1\nreproduction: traced\ncause: a.go:3\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out = Build(context.Background(), env)
+	if strings.Contains(out, "not ready") ||
+		!strings.Contains(out, "debug brief: "+brief+" (reproduction: traced, cause: a.go:3)\n") {
+		t.Errorf("the brief did not make the task ready:\n%s", out)
+	}
+
+	// debug itself reads the task, and a word that reads as no task is a report
+	if out := Build(context.Background(), newEnv(t, f, "debug", "FT-1")); !strings.Contains(out, "# FT-1: A task") {
+		t.Errorf("debug got no task:\n%s", out)
+	}
+
+	f.read = 1
+	if out := Build(context.Background(), newEnv(t, f, "debug", "ERR-500 on save")); strings.Contains(out, "not read") {
+		t.Errorf("a report read as an unread task:\n%s", out)
+	}
+}
+
+// A custom edition's command names its own skills.
+func TestNotReadyNamesTheEdition(t *testing.T) {
+	acme, err := edition.Parse("acme")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	edition.SetProcess(acme)
+	t.Cleanup(func() { edition.SetProcess(edition.Default) })
+
+	f := &fake{forward: 3, status: "OPEN · kind: bug · https://x/1"}
+	env := newEnv(t, f, "plan", "FT-1")
+	env.Storage, env.Debug = storage.Root(t.TempDir()), true
+
+	if out := Build(context.Background(), env); !strings.Contains(out, "\n/acme:debug FT-1 && /acme:plan FT-1\n") {
+		t.Errorf("the command does not name acme:\n%s", out)
+	}
+}
+
+// The rerun after an adapter's read prints the facts alone.
+func TestAdapterReadGetsTheFacts(t *testing.T) {
+	f := &fake{forward: 3, read: 1}
+	env := newEnv(t, f, "plan", "FT-1")
+	env.Storage, env.StaleAfter = storage.Root(t.TempDir()), staleOf(t, "3w")
+	env.Created, env.Kind = "2020-01-01", "bug"
+
+	out := Build(context.Background(), env)
+	if !strings.Contains(out, "\n/f10:judge task FT-1 && /f10:plan FT-1\n") ||
+		!strings.Contains(out, "kind: bug, from its label") {
+		t.Fatalf("the adapter's date was not judged:\n%s", out)
+	}
+
+	if slices.ContainsFunc(f.calls, func(c string) bool { return strings.HasPrefix(c, "f10 task read") }) {
+		t.Errorf("the rerun read the task again: %v", f.calls)
+	}
+
+	env.Created = time.Unix(1_800_000_000, 0).UTC().Format(time.DateOnly)
+	if out := Build(context.Background(), env); strings.Contains(out, "not ready") ||
+		!strings.Contains(out, "the task facts for the task the adapter read") {
+		t.Errorf("a fresh task was held back:\n%s", out)
 	}
 }

@@ -292,7 +292,7 @@ func TestEditionBuild(t *testing.T) {
 	}
 
 	if ship, err := os.ReadFile(filepath.Join(out, "skills", "ship", "SKILL.md")); err != nil ||
-		bytes.Contains(ship, []byte("acme lab ")) || !bytes.Contains(ship, []byte("acme task read")) {
+		bytes.Contains(ship, []byte("acme lab ")) || !bytes.Contains(ship, []byte("acme flow next")) {
 		t.Errorf("the build does not render under its name, or names a cut command (%v)", err)
 	}
 

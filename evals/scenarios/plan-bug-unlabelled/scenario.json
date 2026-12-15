@@ -1,0 +1,7 @@
+{
+  "description": "a bug no label marks, sent to plan: investigate recognises it and hands it to debug once, and the saved brief lets the second plan run go on",
+  "task": "EV-3",
+  "prompt": "/f10:plan EV-3 --driven",
+  "fixture": "plan-bug-labelled",
+  "checks": ["brief", "plan", "intent"]
+}

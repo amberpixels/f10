@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/fsx"
+	"github.com/amberpixels/f10/cli/internal/ready"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
@@ -43,6 +45,8 @@ var checks = map[string]func(ctx context.Context, dir string, s Scenario) Check{
 	"findings": checkFindings,
 	"planted":  checkPlanted,
 	"verdict":  checkVerdict,
+	"brief":    checkBrief,
+	"noplan":   checkNoPlan,
 	"lore":     checkLore,
 	"history":  checkHistory,
 	"rubric":   checkRubric,
@@ -498,4 +502,31 @@ func lastLine(s string) string {
 	lines := strings.Split(strings.TrimSpace(s), "\n")
 
 	return lines[len(lines)-1]
+}
+
+// checkBrief passes when the task's debug brief is saved, parses, and names a
+// bug: the file is what the plan skill reads the task as debugged from.
+func checkBrief(_ context.Context, dir string, s Scenario) Check {
+	b, ok := ready.ReadBrief(storage.InRepo(dir), s.Task)
+
+	switch {
+	case !ok:
+		return result("brief", []string{"no debug brief that parses at " + storage.InRepo(dir).DebugBrief(s.Task)})
+	case b.NotABug():
+		return result("brief", []string{"the brief says not a bug: " + b.Reproduction})
+	case b.Cause == "":
+		return result("brief", []string{"the brief names no cause"})
+	}
+
+	return result("brief", nil)
+}
+
+// checkNoPlan passes when the run wrote no plan, for a skill that prepares
+// a task and must stop before planning it.
+func checkNoPlan(_ context.Context, dir string, s Scenario) Check {
+	if plan := storage.InRepo(dir).Plan(s.Task); fsx.Exists(plan) {
+		return result("noplan", []string{"a plan was written at " + plan})
+	}
+
+	return result("noplan", nil)
 }

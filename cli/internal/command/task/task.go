@@ -95,6 +95,19 @@ func Command() *cli.Command {
 			},
 			regressionCommand(),
 			{
+				Name:     "brief",
+				Hidden:   true,
+				Category: command.Plumbing,
+				Usage: "print where the task's debug brief is saved; with --from, move a raw report's brief to the " +
+					"task made from it",
+				ArgsUsage: "<task-id>",
+				Flags: []cli.Flag{&cli.StringFlag{
+					Name:  "from",
+					Usage: "the `PATH` of a brief saved before its task existed",
+				}},
+				Action: runTaskBrief,
+			},
+			{
 				Name:      "open",
 				Usage:     "open the task in the browser; with no task id, the task list",
 				ArgsUsage: "[task-id]",

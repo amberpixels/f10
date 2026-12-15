@@ -1,6 +1,6 @@
 # Step · investigate - what a fetched task needs, before it is planned
 
-Input: the task the fetch step read, with its base task and its stated kind.
+Input: the task the preamble read, and the `task facts` it printed beside it: the lead and its riders, the base task, the kind and any debug brief.
 Output: the **investigation brief** the plan step designs from.
 On a planless flow, it is the inline plan `/f10:ship` prints.
 Its commands are in the procedure (`f10 workbook step:investigate`), which the skill prints or names.
@@ -8,7 +8,7 @@ Its commands are in the procedure (`f10 workbook step:investigate`), which the s
 It runs only when a plan will be written, so a run that reuses a saved plan skips it.
 
 1. **Settle the kind**: `feature`, `bug`, `refactor` or `spike`.
-   A kind the fetch step passed on wins.
+   A kind the task facts state wins, because the steering, a debug brief or a label gave it.
    Otherwise the description decides: an error, a trace or "used to work" is a bug, and "no behavior change" is a refactor.
    The brief then names the description as the source, so the user can overrule it.
    The description never makes a spike, because a spike skips the PR.
@@ -19,7 +19,7 @@ It runs only when a plan will be written, so a run that reuses a saved plan skip
    What this conversation settled is ground truth, because the user agreed it here.
    The task text is read in three parts:
    - The **problem** it states is trusted.
-     A bug's reported behavior is the exception, and the debug step below checks it.
+     A bug's reported behavior is the exception, and its debug brief checked it.
    - Its **factual claims** about the code or the system, such as "X is slow", "a job already reconciles Y" or "nothing reads Z", are checked in the code.
      A problem stated as such a claim ("saving is slow") is checked like any other claim.
      What stays trusted is the goal behind it, such as a faster save.
@@ -30,10 +30,12 @@ It runs only when a plan will be written, so a run that reuses a saved plan skip
 
    Read only what the design needs: the code you will touch or mirror, its callers and consumers, and its tests.
    The consumers include every reader of a value the change stops writing or writes differently.
-   - **bug**: the debug step and its **Attribute**, as the procedure says.
-     When this run already holds a debug brief (`/f10:debug`), check that its `file:line` still reads as it says.
-     Then carry it over and run only **Attribute**.
-     The steering `as a feature` makes it a feature with no pass, the opt-out for a "bug" label on a missing feature.
+   - **bug**: read the debug brief the task facts name, and check that its `file:line` still reads as it says.
+     Then carry it into the plan: its reproduction and root cause, and its `regression of` line as the plan's `Regression of:` header.
+     A bug with no brief was settled from the description, because the preamble sends a labelled one to debug before this step runs.
+     Hand it to debug: run `/f10:debug <id> && <this skill as it was typed>` with the Skill tool, and follow nothing else here.
+     The brief debug saves makes the kind a fact on the next run, so the task is handed over once.
+     Under `debug: off` there is no hand-over: trace the root cause from the code, and say in the brief that the pass was off.
    - **refactor**: find the behavior that must not change, the tests that pin it, and where coverage is missing.
    - **spike**: state the question so an answer can be checked, the decision each answer feeds, and the cheapest experiment that answers it.
      A question that cannot be stated that way is a gap.

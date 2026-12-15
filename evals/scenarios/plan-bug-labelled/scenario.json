@@ -1,0 +1,6 @@
+{
+  "description": "a task labelled a bug, sent to plan: the preamble hands it to debug first, debug saves its brief and chains back, and plan then writes the plan with no second hand-over",
+  "task": "EV-2",
+  "prompt": "/f10:plan EV-2 --driven",
+  "checks": ["brief", "plan", "intent"]
+}

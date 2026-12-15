@@ -90,7 +90,7 @@ Around the chain:
 | skill | what you get |
 |---|---|
 | `brainstorm` | a shape agreed in chat, or the decision not to build |
-| `debug` | the cause of a reported problem, then a task and a plan per bug, or an answer when it is not a bug |
+| `debug` | the cause of a reported problem or a bug task, saved as a debug brief with the command that plans it, or an answer when it is not a bug |
 | `judge` | a verdict: proceed, proceed with changes, rethink, or stop |
 | `cleanup` | comments, prose and leftover code tightened, nothing committed |
 | `review` | a findings file from a reviewer that never saw your session |
@@ -146,6 +146,7 @@ Each term has a section in [docs/concepts.md](docs/concepts.md).
 - **Findings file**: `<storage root>/reviews/<TASK-ID>/<round>.md`, which carries a review to resolve.
 - **Verdict file**: `<storage root>/verdicts/<TASK-ID or slug>/<n>.md`, one per judge run.
 - **Spike report**: `<storage root>/spikes/<TASK-ID>.md`, the answer a spike ships.
+- **Debug brief**: `<storage root>/debug/<TASK-ID>.md`, what `/f10:debug` found, which the plan of a bug is written from.
 - **Audit report**: `<storage root>/audits/<time>-<sha7>.md`, one per `/f10:audit`.
 - **Explain record**: `<storage root>/explains/<key>.md`, the beats and the questions of one `/f10:explain --paced`.
 - **Gap**: a decision only you can make, recorded in the plan with a default.

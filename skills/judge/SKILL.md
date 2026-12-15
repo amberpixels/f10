@@ -1,7 +1,7 @@
 ---
 name: judge
 description: "f10 judge skill - a senior architect's verdict on an idea, a task, a plan or a PR: proceed (green), proceed with changes (yellow), rethink (orange), or stop (red). Use when the user says \"/f10:judge [<idea | task-id | PR>]\", asks to roast, sanity-check or challenge something, or doubts whether a change treats the cause or a symptom. Add --blind to judge in a fresh agent with no conversation context."
-allowed-tools: Bash, Read, Write, Edit, Grep, Glob, Agent, AskUserQuestion, WebSearch, WebFetch
+allowed-tools: Bash, Read, Write, Edit, Grep, Glob, Agent, AskUserQuestion, Skill, WebSearch, WebFetch
 argument-hint: "[<idea | task-id | PR | this branch>] [--blind]"
 ---
 
@@ -14,6 +14,8 @@ argument-hint: "[<idea | task-id | PR | this branch>] [--blind]"
 - `--driven`: follow `modes/driven.md`; everything below still runs.
 - `--blind`: strip it and follow the step's **Blind** paragraph.
 - `<subject>`: an idea, task id, PR, branch, sha or range; the step's point 1 reads it.
+  For `task <id>` or a bare task id, the preamble reads the task and prints its facts.
+  A `before planning:` line there makes this the step's **Before planning** run.
   An argument that names no subject ("let's judge something") counts as none.
 - No argument:
   - A subject in this conversation: judge that.
@@ -37,6 +39,8 @@ argument-hint: "[<idea | task-id | PR | this branch>] [--blind]"
 
 **Exit**
 - Stay in the discussion until the user closes it, talking normally while they argue.
+- A skill chained to the argument (`/f10:judge task <id> && /f10:plan <id>`) runs after a **proceed**, and only then.
+  Any other verdict ends the run at its report, as the step's **Before planning** says.
 - Next: `/f10:capture` after **proceed** on a raw idea, `/f10:plan` after **rethink** on a task.
 
 <!-- edition: include conventions/core.md -->

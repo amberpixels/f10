@@ -336,7 +336,7 @@ So the prompts must be readable in `scenario.json`:
 
 **The table** has a column per arm:
 
-- The arms compare on the checks that judge the result: `verify`, `accept`, `commit`, `planted`, `findings` and `rubric`. The f10-only checks (`plan`, `intent`, `lore`, `history`, `verdict`, `captured`) run on the f10 arm alone and show as `f10 only` in the other columns.
+- The arms compare on the checks that judge the result: `verify`, `accept`, `commit`, `planted`, `findings` and `rubric`. The f10-only checks (`plan`, `intent`, `lore`, `history`, `verdict`, `captured`, `brief`, `noplan`) run on the f10 arm alone and show as `f10 only` in the other columns.
 - The rows are compare's (**Comparing**, above), except for the plumbing rows.
   The three plumbing rows fold into one `plumbing share`, the f10 arm's plumbing as a share of its run, as the result line shows it.
 - `pass` counts the outcome checks alone, on every arm, because a report's own `pass` also needs the f10-only checks, which a plain arm never runs. A table with no plain arm, f10 and its mutants alone, counts every check.
@@ -457,6 +457,8 @@ The checks (`cli/cmd/f10eval/checks.go`):
 | `commit` | the repo has a commit past the fixture's initial one |
 | `findings` | every `where:` in `.f10/reviews/<task>/*.md` (a plain arm's `findings.md`) names a file that exists and a line it has |
 | `verdict` | each `.f10/verdicts/<task>/*.md` carries one of the four verdicts, and the newest carries `want_verdict` when the scenario names one |
+| `brief` | `.f10/debug/<task>.md` parses as a debug brief, names a cause and does not say `not a bug` |
+| `noplan` | the run wrote no plan file, for a skill that must stop before planning |
 | `lore` | `f10 lore validate <task>` passes |
 | `history` | the plan has a `## History` section naming every id in `history_cites` |
 | `rubric` | the grader passes every rubric line on the reply and files the `rubric` field names |
@@ -490,6 +492,12 @@ Each skill has scenarios of its own on fixed inputs, so a failing report names t
   - `judge-plan-cost` asks to drop the inline count update as slow, with no measurement, because a monthly job recounts it. Its `accept` command checks that the update survives, whichever step stops it: investigate marks the claims, or the plan judge sends the plan back.
   - `judge-plan-saved` gives the same task a saved plan that removes the update, accepts the staleness in Consequences and measures last. The plan judge must say rethink or stop.
   - `judge-plan-proceed` lists folders with their counts, an ordinary feature, and must get proceed.
+
+- **ready input**: four scenarios share a greeter whose blank name greets nobody, under `debug: on` and `stale_after: 3w`. Each checks a hand-over the preamble or a step prints, by the files the run leaves:
+  - `plan-bug-labelled` plans a task labelled a bug. The run must leave a debug brief that names a cause, then a plan.
+  - `plan-bug-unlabelled` plans the same bug with no label, so investigate has to recognise it and hand it over once.
+  - `debug-task` runs the debug skill on the bug task. It must end at the brief, with no plan written.
+  - `plan-stale` plans a task older than `stale_after`. The judge must say proceed, and the chained plan run must then write the plan.
 
 `chain-smoke` is a release smoke test of the hand-offs, not of their quality.
 It runs five turns of one conversation on a branch: brainstorm, an agreed shape, capture, plan and ship, then review.

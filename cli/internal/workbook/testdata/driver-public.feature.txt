@@ -48,20 +48,12 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 workbook step:cleanup
 2. Stop at the report.
 
-f10 workbook · skill debug - a report traced to its cause, then a task and a plan
+f10 workbook · skill debug - a report or a bug task traced to its cause, saved as a debug brief
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the debug procedure.
-   $ f10-state.sh set capture running; f10 workbook step:debug
-2. Run the capture procedure.
-   $ f10 workbook step:capture
-3. Run the fetch procedure.
-   $ f10 workbook fetch
-4. Run the investigate procedure.
-   $ f10 workbook investigate
-5. Run the plan procedure.
-   $ f10 workbook step:plan
-6. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1. A chained `&& /f10:...` runs instead of being offered.
+   $ f10 workbook step:debug
+2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill demo - see what a change does before merging it
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
@@ -107,15 +99,16 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 workbook step:judge
 2. Stop at the report.
 
-f10 workbook · skill plan - fetch, investigate and plan a task, then stop
+f10 workbook · skill plan - investigate and plan a task, then stop
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. With no id given, take the branch's task, and say in one line which task and where from.
    when: no task id was given
    $ f10 task current
-2. Read the task.
-   $ f10 workbook fetch
-3. Investigate it (stale first under stale_after, debug for a bug).
+2. A task taken from the branch, or made by capture, gets its facts from the preamble run by hand; follow its text.
+   when: the preamble printed no task facts for the task
+   $ f10 preamble plan -- ABC-1
+3. Investigate it, from the task and the task facts the preamble printed.
    $ f10 workbook investigate
 4. Write the plan.
    $ f10 workbook step:plan
@@ -155,7 +148,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 f10 workbook · skill ship - take a task through the project's flow
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
-1. Reuse a saved plan, never asking: /work/app/.f10/plans/ABC-1.md. Missing: run the plan skill's steps up to investigate; the flow's first unit is the plan step.
+1. Reuse a saved plan, never asking: /work/app/.f10/plans/ABC-1.md. Missing: run the investigate step on the task facts the preamble printed; the flow's first unit is the plan step.
    $ f10 plan read ABC-1
 2. Start the flow (declared: plan judge implement pr review:local cleanup pr finish): it declares the badge's pipeline and prints the first unit, its step, overlay and procedure. A daemon's resume steering adds --resume-at <entry> [--entry <n>].
    $ f10 flow next --start default --task ABC-1
@@ -235,12 +228,16 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 task create --parent <parent>
    $ f10 task update <id> --parent <parent>
    $ f10 task children <parent>
-5. Record a regression the user claimed, once the task exists; a failure is one line in the report.
+5. A debug brief: once the task exists, move the brief to its id, then record what its Attribution section holds; a failure is one line in the report.
+   when: the description is a debug brief's path
+   $ f10 task brief <new-id> --from <the brief's path>
+   $ f10 task regression <new-id> --commit <sha> --lines <path:start-end> --found-by <bisect|blame> --confidence <confirmed|likely|unclear> --repro <outcome's first word>
+6. Record a regression the user claimed, once the task exists; a failure is one line in the report.
    when: the description says it is a regression of another task
    $ f10 task regression <new-id> --claimed <id> --text "<the phrase>"
-6. Exit 3 from task create means nothing here creates tasks: follow the capture-adapter procedure.
+7. Exit 3 from task create means nothing here creates tasks: follow the capture-adapter procedure.
    when: task create exits 3
-7. Report the task's facts block (a split: the parent with its children). The hook records the task on the run.
+8. Report the task's facts block (a split: the parent with its children). The hook records the task on the run.
    $ f10 task report ABC-1
    $ f10 task report <parent> --children
 
@@ -333,10 +330,15 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 f10 workbook · step debug - a report traced to its cause, then attributed
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
-1. Open the debug leaf in the capture phase when debug runs on its own.
+1. A raw report opens the debug leaf in the capture phase. For a task the preamble read, it already opened the plan phase's.
+   when: the input is a raw report
    $ f10-state.sh set capture running debug
-2. Attribute: once a task id exists, record the commit that introduced the bug, for every outcome.
+2. Write the brief with Write, the main agent and never a subagent: a task's at the path this prints, a raw report's at /work/app/.f10/debug/<slug>.md. visibility is public: plans and .f10/ paths may be named.
+   $ f10 task brief ABC-1
+3. Attribute, on a task, once the brief is on disk: record the commit that introduced the bug, for every outcome but not a bug. It writes the line it prints into the brief.
+   when: the input is a task id
    $ f10 task regression ABC-1 --commit <sha> --lines <path:start-end> --found-by <bisect|blame> --confidence <confirmed|likely|unclear> --repro <outcome's first word>
+4. End with the command that goes on. A chained skill runs after a brief that names a bug. A task with no chain ends with `/f10:plan ABC-1` offered. A raw report's brief goes to `/f10:capture <the brief's path> && /f10:plan`, run with the Skill tool.
 
 f10 workbook · step demo - what a change does, shown or handed over
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
@@ -365,15 +367,6 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 pr view [<PR | id>] --comments
    $ f10 task read ABC-1
 
-f10 workbook · step fetch - read a task
-facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
-
-1. Read the task, unless the skill's preamble already printed it; a bundle reads every member.
-   $ f10 task read ABC-1
-2. With no id given, take the branch's task.
-   when: no task id was given
-   $ f10 task current
-
 f10 workbook · step handoff - what the change leaves for whoever ships it
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
@@ -400,11 +393,11 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 f10 workbook · step investigate - what a fetched task needs, before it is planned
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
-1. stale_after is set: run the stale procedure first.
-   $ f10 workbook step:stale
-2. A bug runs the debug procedure, then its attribution, under the plan badge's debug leaf.
-   when: the kind is bug
-   $ f10-state.sh set plan running debug; f10 workbook step:debug
+1. A bug the task facts name a debug brief for: read the brief, and check its file:line still reads as it says.
+   when: the kind is bug and a debug brief is saved
+   $ f10 task brief ABC-1
+2. A bug with no debug brief goes to debug, with this skill chained after as it was typed. Run `/f10:debug ABC-1 && <this skill as typed>` with the Skill tool, and follow nothing else here.
+   when: you settled the kind as bug and no debug brief is saved
 
 f10 workbook · step judge - a verdict on an idea, task, plan or change
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
@@ -421,9 +414,15 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 4. Ship, before pr: stop ends blocked with a note; a driven rethink is one ask.
    when: a judge entry in a ship run before pr, verdict stop
    $ f10-state.sh set ship blocked judge; f10-state.sh note "stop: <the reason, one line>" "<the smallest thing that would change the verdict>"
-5. Ask the verdict's changes or objections, the judge's answer first and block the run among the options in one AskUserQuestion, the default first and recommended.
+5. Before planning, proceed: open the plan phase again, and a skill chained after this one runs.
+   when: the task facts carry a `before planning:` line, verdict proceed
+   $ f10-state.sh set plan running
+6. Before planning, any other verdict stops the run blocked, driven or not, with no ask and no chained skill.
+   when: the task facts carry a `before planning:` line, verdict not proceed
+   $ f10-state.sh set plan blocked judge; f10-state.sh note "stale task: <verdict> - <reason>" "<verdict file>; <the chained skill with anyway added> to go on, or close the task"
+7. Ask the verdict's changes or objections, the judge's answer first and block the run among the options in one AskUserQuestion, the default first and recommended.
    when: a judge entry in a ship run whose verdict the judge step's route says to ask about
-6. Ship, after pr: read the PR, then leave the trace on its head: the judge status, a comment, then the state block; visibility is public: plans and .f10/ paths may be named.
+8. Ship, after pr: read the PR, then leave the trace on its head: the judge status, a comment, then the state block; visibility is public: plans and .f10/ paths may be named.
    when: a judge entry in a ship run after pr
    $ f10 pr view
    $ f10 pr status --name judge --state <success|failure> --sha <pushed sha> -m '<text>'
@@ -569,16 +568,6 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 
 1. Invoke the host's code-review skill from the main agent: level high unless Review names a Host level, --max-findings all, the target the pr: line names, else the branch. Never --fix, --comment or ultra.
    $ f10 review round ABC-1
-
-f10 workbook · step stale - judge an old task before it is planned
-facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
-
-1. Check the task's age: fresh, undated or judged go on; needs judge runs the judge procedure on `task <id>` under the plan badge.
-   $ f10 task stale ABC-1 --created <date>
-   $ f10-state.sh set plan running judge; f10 task read ABC-1
-2. Any verdict but proceed stops the run blocked, driven or not, with no ask.
-   when: the judge did not say proceed
-   $ f10-state.sh set plan blocked judge; f10-state.sh note "stale task: <verdict> - <reason>" "<verdict file>; <the anyway command> to go on, or close the task"
 
 f10 workbook · step standup - the status report since the last standup
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10

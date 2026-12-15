@@ -75,13 +75,13 @@ A skill or a subagent brief names the files it carries with an include fence, al
 ```markdown
 <!-- edition: include conventions/core.md -->
 <!-- edition: include modes/driven.md -->
-<!-- edition: include steps/fetch.md steps/plan.md -->
+<!-- edition: include steps/investigate.md steps/plan.md -->
 ```
 
 - Each name is a `.md` file under `conventions/`, `modes/` or `steps/`, or `commands`, the text `f10 help --agent` prints.
   No skill names `commands` today: a run reads `f10 <command> --help` instead, and a layout test keeps it out.
-- The build puts each file there, rendered for the edition, under a label line such as `=== steps/fetch.md ===`.
-  The label keeps a mention such as `steps/debug.md` → The outcome pointing at a section the reader can find.
+- The build puts each file there, rendered for the edition, under a label line such as `=== steps/plan.md ===`.
+  The label keeps a mention such as `steps/plan.md` → Gaps pointing at a section the reader can find.
   The facts line reads the steps a skill carries from these labels.
 - Each included step ends with a line naming its overlay's section in the project load, so an overlay is read as extending that step.
 - An include fence inside an `if` fence follows it, so an edition that cuts a skill can drop the steps only that skill needs.
@@ -128,7 +128,7 @@ A failure lists every file and line that does not hold, and leaves the previous 
 A built skill's `SKILL.md` loads whole into the context on every run, so the build caps its size (`edition.CheckSizes`).
 The count is the file's whitespace-separated words, with everything inlined.
 That covers the skill's own text, its steps, the core convention and its modes.
-The cap is 12,000 words (`edition.MaxSkillWords`), just above the largest built skill with room for an overlay an edition inlines.
+The cap is 8,500 words (`edition.MaxSkillWords`), just above the largest built skill, resolve at about 8,000, with room for an overlay an edition inlines.
 It is meant to come down towards about 5,000 tokens as the skills thin out, so lower it to just above the largest skill each time one shrinks.
 
 A skill over its cap fails the build, which names the skill, its count and its five largest sections.

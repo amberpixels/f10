@@ -106,7 +106,8 @@ f10 task current         # the id a bare skill call stands for: the branch's tas
 f10 task ref <id>... [--md] [--fresh]   # `<id> (<title>)` per task, a markdown link with --md, `[closed]` after a closed one; from what f10 already read
 f10 refs check|link <file>   # name, or link in place, the first mention of each task id left bare in a markdown or HTML file
 f10 task report <id>... [--children] [--plan p] [--branch] [--commit sha]... [--pr url] [--handoff p] [--checks s] ...   # a report's facts block: one task's rows, else a row per task, a parent's subtasks under it; then a row per artifact flag, in the report's order, paths made absolute, empty flags dropped
-f10 task stale [id] [--created YYYY-MM-DD]   # the stale step's check: fresh, judged <verdict file>, needs judge or undated
+f10 task stale [id] [--created YYYY-MM-DD]   # whether a task older than stale_after still needs a judge: fresh, judged <verdict file>, needs judge or undated
+f10 task brief <id> [--from PATH]   # where the task's debug brief is saved; --from moves a raw report's brief to the task made from it
 f10 task regression [id] --repro R --confidence C [--commit SHA --lines PATH:A-B ...]   # record a bug task's origin task and how review let it through
 f10 task regression [id] --claimed ORIGIN [--text PHRASE]   # record the origin a task's own text names
 f10 task open [id]       # in the browser, no id the task list (--link writes the url, --print the item or the list's first page, ranked by priority)
@@ -226,7 +227,7 @@ No skill includes that output any more: a run reads `f10 <command> --help` when 
 
 `f10 preamble <skill>` is what a step-running skill's `` !`...` `` facts line runs, before the model sees the skill.
 It runs the forward check for plan, ship and ci.
-It prints the task for plan and ship, and the project load.
+It reads the task for plan, ship, judge and debug, and prints it with its facts ([Ready input](#ready-input)), then the project load.
 The project load is `f10 project load` with the steps the built skill carries, so it prints their overlays.
 The preamble calls it in process, so a skill start runs no second command for it.
 The preamble reads those steps from the skill's `=== steps/<name>.md ===` lines.
@@ -244,6 +245,40 @@ It reads the skill's arguments from `<session>.args`, which `f10 hook` writes on
 Words after `--` stand in for them when run by hand.
 When no hand-over reached it, the preamble runs as for no argument, skips the forward check and says so, telling the model to rerun it as `f10 preamble <skill> -- <args>`.
 A task given as a number or a url is recorded under the id `f10 task read` prints, so its saved plan is found.
+### Ready input
+
+A skill does one job on a task that is ready for it, so the preamble decides readiness before the skill's text is followed.
+Under the task it prints a `task facts` section:
+
+| line | what it states |
+|---|---|
+| `lead`, `riders` | a bundle's lead, which names the plan, the branch and the verdicts, and the tasks that ship in its PR |
+| `base task` | the task this one builds on, from the steering (`f10 start --after`) or the body's `After:` line, with its saved plan's path |
+| `kind` | `bug`, `feature`, `refactor` or `spike`, from the steering (`as a bug`), a debug brief or a label, in that order |
+| `stale_after` | `judged <verdict file>`, `undated` or `needs judge`, when the project declares `stale_after` |
+| `debug brief` | the saved brief's path, its reproduction outcome, its cause and its `regression of` line |
+
+A plan run, and a ship run with no saved plan, need a prepared task.
+Two facts are checked, both files under the storage root:
+
+- **A task older than `stale_after`** needs a verdict file that says proceed on the task, written within `stale_after`.
+  `anyway` in the steering writes that file as the user's override.
+- **A bug** needs a debug brief at `<storage root>/debug/<ID>.md`, when the project has `debug: on`.
+  The kind is a bug by its label or by `as a bug`, and `as a feature` skips the check.
+
+A task that fails a check is not ready.
+The preamble then loads no overlays and no procedure, and prints one command, such as `/f10:judge task FT-12 && /f10:plan FT-12` or `/f10:debug FT-12 && /f10:plan FT-12`.
+The session runs it with the Skill tool: the preparing skill saves its file, and the chained skill then finds the task ready.
+A stale task is checked before a bug, because a task not worth doing needs no debugging.
+A judge verdict other than proceed stops the chain blocked.
+
+A bug that no label marks is recognised only by the model, in the investigate step, which hands it to debug the same way.
+The brief debug saves makes the kind a fact, so the task is handed over once.
+Debug writes a brief for every outcome on a task, `not a bug` included, and a task it cleared is planned as a feature.
+
+When `task read` cannot read the tracker, the preamble prints how to read the task with the project's fetch adapter.
+It then asks for `f10 preamble --created <YYYY-MM-DD> [--kind <kind>] <skill> -- <args>`, which prints the task facts alone from the date and the kind the adapter read.
+
 An `f10` binary older than the plugin has no `preamble` verb, so the line prints `f10`'s usage with "flag provided but not defined".
 `f10 doctor` then says how to update the binary.
 Text up to 29,000 characters is printed inline, because Claude Code spills longer injected output to a file with a 2KB preview.
@@ -1087,7 +1122,7 @@ ship:           running: review:local
   `--json` carries the `decision` and the `changes` count.
   A judge, or a local or CI review, that the flow does not declare shows once one ran.
   Otherwise its row reads `not in this flow`.
-  The **task** judge is the one the stale step runs on a task older than `stale_after`, and any verdict whose subject is the task.
+  The **task** judge is the one a task older than `stale_after` gets before it is planned, and any verdict whose subject is the task.
   It is in no flow, and shows nowhere until it runs.
   It leads the gates once it has run, or while the plan phase is on it (`running`, `blocked`).
 - **Outcomes** come from lore (`docs/lore.md`), when lore is at least as new as the files and holds the latest round's findings.
@@ -2156,7 +2191,7 @@ It asks no host and reads no ledger, so a run over forty checkouts takes about a
 
 - **plan**: active minutes. A `/f10:plan` run counts from its start to the plan it saves; inside `/f10:ship`, the plan step counts from entering it to entering the next step.
 - **implement**: active minutes of the `implement` step, summed over its stretches (a driven run blocked on an ask and resumed is two).
-- **review**: the review loop, review, resolve and judge together. A `review` entry runs both review and resolve under one claim. Review ends when the round's findings file is first written. The rest of the entry is resolve, a second round and a resolve resumed after an ask included. Under `review:local+ci` the file is first written by the local review, so the wait for the CI review counts as resolve. Every `judge` flow entry counts here, the one before implement as well. The judge the stale step runs counts as plan.
+- **review**: the review loop, review, resolve and judge together. A `review` entry runs both review and resolve under one claim. Review ends when the round's findings file is first written. The rest of the entry is resolve, a second round and a resolve resumed after an ask included. Under `review:local+ci` the file is first written by the local review, so the wait for the CI review counts as resolve. Every `judge` flow entry counts here, the one before implement as well. The judge an old task gets before planning counts as plan.
 - **deliver**: every other step the flow names: `pr`, `cleanup`, `commit`, `push`, `deploy`, `demo` and project-defined steps.
 - **glue**: the time a plan or ship run spends outside every step: loading, the fetch of a run that reuses a plan, the gaps between steps, and the work after the last step. A run's stretch ends at the first turn end after its last row (the saved plan, or `ship done`, `failed`, `partial` or `blocked`), else at the next run; a driven run resumed on an answer opens a new stretch. A stretch that never ends counts nothing.
 - **size**: lines added plus deleted, with the markdown share, as `f10 finish` measured it.
@@ -2376,7 +2411,8 @@ A row is finished when its issue closed, or, for a tracker that reports no state
 
 ## Stale
 
-`f10 task stale 71` answers the stale step's check under `stale_after`, one line on stdout:
+`f10 task stale 71` says whether task 71 still needs a judge under `stale_after`, one line on stdout.
+The preamble makes the same check before a plan or ship run, and sends a task that needs a judge to `/f10:judge` first ([Ready input](#ready-input)):
 
 | line | meaning |
 |---|---|
@@ -2393,7 +2429,8 @@ A bundle is checked on its lead.
 
 `f10 task regression 72` records where the bug task 72 came from, as a `regression_found` row on the ledger.
 It prints one line for the plan's `Regression of:` header: `<origin> (<class>, <confidence>)`, or `none (<why>)`.
-The debug step calls it once the root cause is known.
+The debug step calls it once the root cause is known and the brief is saved.
+It writes a printed origin into the task's debug brief as its `regression of:` line, which is where the plan reads it.
 
 The agent passes what only reading the code settles:
 

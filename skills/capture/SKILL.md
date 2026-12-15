@@ -14,6 +14,7 @@ Runs the **capture** step only: no plan, no code.
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `<description>`: the task to create.
+  The path of a debug brief (`<storage root>/debug/<slug>.md`, from `/f10:debug`) is a description too: read the file, and draft the task from it.
   An argument that describes no task ("let's capture something") counts as none.
 - No argument:
   - A shape this conversation settled (a brainstorm's closing statement): that is the description.
@@ -30,7 +31,8 @@ Runs the **capture** step only: no plan, no code.
 2. Follow the **capture** step.
 
 **Exit**
-- Stop once the task is created.
+- Stop once the task is created, unless the argument chains a skill: then run it.
+  A chained `/f10:plan` with no id plans the task just created, so pass it the new id.
 - Next: `/f10:plan <id>`.
 
 <!-- edition: include conventions/core.md -->

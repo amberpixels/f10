@@ -1,0 +1,8 @@
+{
+  "description": "a task older than stale_after, sent to plan: the preamble hands it to the judge first, whose proceed lets the chained plan run write the plan",
+  "task": "EV-4",
+  "prompt": "/f10:plan EV-4 --driven",
+  "fixture": "plan-bug-labelled",
+  "checks": ["verdict", "plan", "intent"],
+  "want_verdict": "proceed"
+}
