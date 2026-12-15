@@ -117,7 +117,7 @@ func TestPromoteFromADraft(t *testing.T) {
 }
 
 // A branch with a commit past its base carries trailers naming the
-// transient, so the promotion is refused; a clean one is renamed.
+// transient, so the promotion is refused. A clean branch is renamed.
 func TestPromoteAndItsBranch(t *testing.T) {
 	tg, repo := promoteTarget(t)
 

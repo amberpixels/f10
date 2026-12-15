@@ -33,7 +33,9 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
 - Print what is true now and what the user does next, never a recap or a closing summary.
 - Text f10 writes, such as a task, a plan or a PR, puts one rule in a sentence and gives the reason where one exists.
 - Unless `project.md` says `visibility: public`, nothing that leaves the machine names f10, plans or `.f10/`.
-- A transient task's id (`ABC-T12`, a task kept on this machine only) never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it; only f10's own metadata, such as the `Task:` trailer and the PR's hidden state block, carries it.
+- A transient task is a task kept on this machine only, with an id such as `ABC-T12`.
+  Its id never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it.
+  Only f10's own metadata carries it, such as the `Task:` trailer and the PR's hidden state block.
 - Independent calls go in one message, because a run's cost is its turns.
 - A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
   A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.

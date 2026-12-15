@@ -14,7 +14,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/transient"
 )
 
-// An idle idea is archived; a plan, a linked branch or a recent touch each
+// An idle idea is archived. A plan, a linked branch or a recent touch each
 // keeps one on its own.
 func TestJanitorExpiresIdleIdeas(t *testing.T) {
 	repo := testkit.InitRepo(t, t.TempDir(), "main")

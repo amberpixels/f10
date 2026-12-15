@@ -28,8 +28,11 @@ A project-defined step uses its own name for its commits.
 A step name is a lowercase token (`[a-z][a-z0-9-]*`).
 
 Free text gets a transient task ([docs/cli.md](cli.md#transient-tasks)), so a run from it has an id too.
-A transient id is written only here and in the state block, never in the subject, the branch name or the PR text, because nobody else can read it; standup and the board read it back from the trailer.
-A commit made with no task at all carries `Step:` alone; no id is ever invented.
+A transient id is written only here and in the state block.
+It never goes in the subject, the branch name or the PR text, because nobody else can read it.
+Standup and the board read it back from the trailer.
+A commit made with no task at all carries `Step:` alone.
+No id is ever invented.
 
 ```
 Guard the empty list

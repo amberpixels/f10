@@ -22,8 +22,10 @@ argument-hint: "[<task-id | free-text description>]"
   An old task goes to the judge first under `stale_after`, and a bug with no debug brief goes to debug first, and each command ends with this skill again.
   `anyway` in the steering plans an old task with no judge.
   A ready task runs the **investigate** and **plan** steps.
-- `<description>`: free text, which the preamble keeps as a **transient task**: a task on this machine only, with an id such as `FT-T12`, that the tracker never hears of.
-  The preamble reads it as it would read a `<task-id>`, so the run goes on as for one, and the plan file, its verdicts and its lore are keyed by that id.
+- `<description>`: free text, which the preamble keeps as a **transient task**.
+  That is a task on this machine only, with an id such as `FT-T12`, which the tracker never hears of.
+  The preamble reads it as it would read a `<task-id>`, so the run goes on as for one.
+  The plan file, its verdicts and its lore are keyed by that id.
   If the text describes no task ("let's plan something"), close the transient with `f10 task update <id> --status closed`, then run as with no argument.
   `/f10:capture <id>` later puts it on the tracker, and so does the first ship or start that needs a branch.
 - No argument (an argument that names no task, like "let's plan something", counts as none):

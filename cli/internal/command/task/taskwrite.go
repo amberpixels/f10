@@ -87,7 +87,7 @@ func runTaskComment(ctx context.Context, cmd *cli.Command) error {
 		}
 	}
 
-	// a comment on a tracker task is public; one on a transient stays here
+	// a comment on a tracker task is public, and one on a transient stays here
 	if !r.Transient() {
 		if err := taskwrite.RefuseTransient(t, "the comment", body); err != nil {
 			return err

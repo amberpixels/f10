@@ -15,7 +15,9 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
 2. **The branch carries the task id**: `ABC-1042/dark-mode`, `feat/GH-22-lookaround`, or whatever shape the project uses.
    The project chooses the shape.
    The id must still be in it, because `f10 task read` with no argument reads the id back out of the branch name.
-   A **transient task**, one kept on this machine under an id such as `ABC-T12`, is the exception: its branch is its title's slug, found through the branch's link key, because the id means nothing off this machine.
+   A **transient task**, one kept on this machine under an id such as `ABC-T12`, is the exception.
+   Its branch is its title's slug, because the id means nothing off this machine.
+   f10 finds that branch through its link key.
    Its id stays out of the PR's title and body too, and `f10 pr create`, `pr edit` and `pr comment` refuse text that names it.
 3. **Open or refresh.**
    Only an open PR counts, so a merged or closed one means opening a new one (point 6).

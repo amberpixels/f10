@@ -220,8 +220,8 @@ func defaultRef(ctx context.Context, src Source, remotes []string) (string, stri
 }
 
 // logFormat is one commit per line, fields split by the unit separator.
-// The subject is the only field that can hold anything, and the Task:
-// trailers follow it, space-joined, so a line never breaks.
+// The subject is the only field that can hold anything. The Task: trailers
+// follow it joined by spaces, so a line never breaks.
 const logFormat = "--format=%H%x1f%aE%x1f%aI%x1f%P%x1f%S%x1f%s%x1f%(trailers:key=Task,valueonly,separator=%x20)"
 
 // userCommits is the user's commits on any branch, local or remote-tracking,

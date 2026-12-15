@@ -39,8 +39,8 @@ type FilesSource struct {
 	t        *target.Target
 	dir      string
 	lockPath string // the file its writes are serialised on
-	// mark is the letter before the number in an id: "T" for the transient
-	// store, so no id of it reads as a tracker's.
+	// mark is the letter before the number in an id, "T" for the transient
+	// store. With it, no transient id reads as a tracker's.
 	mark string
 	// archive is a second directory a lookup by id reads, and a new number
 	// counts past, so an archived task still answers and its id is never

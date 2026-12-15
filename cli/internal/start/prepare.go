@@ -363,11 +363,9 @@ func RefusePickupFlags(flow, after, base string) error {
 var idPiece = regexp.MustCompile(`[^+,@:]+|[+,@:]`)
 
 // PromoteArgs promotes the transient tasks a batch's line names and writes
-// the tracker ids into the line, so the batch's record, branches and agents
-// never hold an id the PR must not. Only the task words and --after's value
-// are read, so a branch name or a profile is never taken for a task. A
-// batch that only plans, or runs a flow that needs no tracker task, keeps
-// its line.
+// their tracker ids into it, so no batch record or branch holds a transient
+// id. Only the task words and --after's value are read, never a flag's
+// value. A plan-only batch, or one on an untracked flow, keeps its line.
 func PromoteArgs(ctx context.Context, t *target.Target, argv []string) ([]string, []string, error) {
 	a, err := drivectl.ParseDriveArgs(argv)
 	if err != nil || a.PlanOnly || a.Plan != nil || t.Effective.UntrackedFlow(a.Flow) {

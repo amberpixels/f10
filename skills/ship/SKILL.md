@@ -50,10 +50,12 @@ Deploy has its own confirmation (the **deploy** step).
   Then the flow, whose first unit is the plan step when the flow leads with `plan` (**Run**, below).
   With `flow_by_area`, `f10 start` leaves planning to ship.
   A **planless** flow (below) never plans, and the investigation brief becomes the inline plan.
-- `<description>`: free text, which the preamble keeps as a **transient task**: a task on this machine only, with an id such as `FT-T12`, that the tracker never hears of.
+- `<description>`: free text, which the preamble keeps as a **transient task**.
+  That is a task on this machine only, with an id such as `FT-T12`, which the tracker never hears of.
   The preamble reads it as it would read a `<task-id>`, and the run goes on as for one.
   A flow the frontmatter names in `untracked` ships it as it is, so nothing reaches the tracker.
-  Under any other flow the transient is not ready, because a branch and a PR need a tracker task: the preamble's command plans it when the flow plans and no plan is saved, then captures it, then ships it.
+  Under any other flow the transient is not ready, because a branch and a PR need a tracker task.
+  The preamble's command then captures it and ships it, and plans it first when the flow plans and no plan is saved.
   If the text describes no task, close the transient with `f10 task update <id> --status closed`, then run as with no argument.
 - No argument (flags or a flow word alone count as none; a description is free text, above): a task already in this conversation (a plan just saved, a task fetched), else the branch's task, the id `f10 task current` prints.
   Say in one line which task you took and where from, then run it as a `<task-id>`, forward mode included, so a saved plan is reused.
@@ -185,7 +187,8 @@ A lesson implement's hand-off marked as overridden is the first candidate: super
 A new one is `f10 lore add lesson --change <change> --anchor <path:line[-end][#symbol]> -m <text>`.
 Nothing is asked, driven or not; a failing `lore add` is one line in the report, never a failed step, and never holds the report back.
 
-**Report back**, after the last step (a spike's: implement), when the run's task is on the tracker (a transient one under an `untracked` flow has nobody to tell), the frontmatter's `report_back` is not `off`, and the shipment left the machine: a flow whose last delivering entry is `implement` or `commit` promises it does not, and reports back nothing.
+**Report back**, after the last step (a spike's: implement), when the run's task is on the tracker, the frontmatter's `report_back` is not `off`, and the shipment left the machine: a flow whose last delivering entry is `implement` or `commit` promises it does not, and reports back nothing.
+A transient task under an `untracked` flow is not on the tracker, so it has nobody to tell.
 A spike's answer is the exception: it carries no code, so it is posted.
 
 1. Compose one comment from the shipment rows (each url, the PR/MR, commits by sha) and two or three lines on what changed.

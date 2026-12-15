@@ -22,8 +22,10 @@ argument-hint: "[<task-id | free-text description>]"
   An old task goes to the judge first under `stale_after`, and a bug with no debug brief goes to debug first, and each command ends with this skill again.
   `anyway` in the steering plans an old task with no judge.
   A ready task runs the **investigate** and **plan** steps.
-- `<description>`: free text, which the preamble keeps as a **transient task**: a task on this machine only, with an id such as `FT-T12`, that the tracker never hears of.
-  The preamble reads it as it would read a `<task-id>`, so the run goes on as for one, and the plan file, its verdicts and its lore are keyed by that id.
+- `<description>`: free text, which the preamble keeps as a **transient task**.
+  That is a task on this machine only, with an id such as `FT-T12`, which the tracker never hears of.
+  The preamble reads it as it would read a `<task-id>`, so the run goes on as for one.
+  The plan file, its verdicts and its lore are keyed by that id.
   If the text describes no task ("let's plan something"), close the transient with `f10 task update <id> --status closed`, then run as with no argument.
   `/f10:capture <id>` later puts it on the tracker, and so does the first ship or start that needs a branch.
 - No argument (an argument that names no task, like "let's plan something", counts as none):
@@ -75,7 +77,9 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
 - Print what is true now and what the user does next, never a recap or a closing summary.
 - Text f10 writes, such as a task, a plan or a PR, puts one rule in a sentence and gives the reason where one exists.
 - Unless `project.md` says `visibility: public`, nothing that leaves the machine names f10, plans or `.f10/`.
-- A transient task's id (`ABC-T12`, a task kept on this machine only) never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it; only f10's own metadata, such as the `Task:` trailer and the PR's hidden state block, carries it.
+- A transient task is a task kept on this machine only, with an id such as `ABC-T12`.
+  Its id never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it.
+  Only f10's own metadata carries it, such as the `Task:` trailer and the PR's hidden state block.
 - Independent calls go in one message, because a run's cost is its turns.
 - A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
   A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.

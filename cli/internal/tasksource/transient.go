@@ -6,7 +6,7 @@ import (
 )
 
 // CloseTransient closes a transient task that shipped with no tracker task
-// and moves its file to the archive, where its id still reads, so a Task:
+// and moves its file to the archive. Its id still reads there, so a Task:
 // trailer on the default branch keeps naming something.
 func CloseTransient(t *target.Target, r ref.Ref) error {
 	return Locked(TransientSource(t), func(tx Tx) error {

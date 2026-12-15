@@ -364,7 +364,8 @@ With the map declared and no flow named, `f10 start` sends `/f10:ship <id>` alon
 
 ### Flows that need no tracker task
 
-A raw idea given to `/f10:plan`, `/f10:ship`, `/f10:brainstorm` or a judge becomes a **transient task**: a task kept under the storage root on this machine only, with an id such as `FT-T12`, that the tracker never hears of.
+A raw idea given to `/f10:plan`, `/f10:ship`, `/f10:brainstorm` or a judge becomes a **transient task**.
+That is a task kept under the storage root on this machine only, with an id such as `FT-T12`, which the tracker never hears of.
 Before a branch is made, ship and `f10 start` promote it to a tracker task, because a PR needs one.
 `untracked` names the flows that skip that promotion, so a chore ships under its transient id and the tracker is not filled with tasks like "fix the linter warnings":
 
@@ -377,7 +378,8 @@ untracked: [chore]
 
 The user picks such a flow by naming it (`/f10:ship chore: fix the linter warnings`), because only the user decides that a task stays off the tracker.
 So a flow in `untracked` may not be a value of `flow_by_area`, and each name must be a declared flow.
-The transient id stays out of the branch name, the commit subjects and the PR's title and body; only the `Task:` trailer and the PR's hidden state block carry it.
+The transient id stays out of the branch name, the commit subjects and the PR's title and body.
+Only the `Task:` trailer and the PR's hidden state block carry it.
 
 ## Paces
 

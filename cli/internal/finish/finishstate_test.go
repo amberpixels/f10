@@ -357,7 +357,7 @@ func TestSettleTracker(t *testing.T) {
 }
 
 // A transient task is closed and archived once its work lands, and never
-// reaches the tracker; one whose work did not land stays as it is.
+// reaches the tracker. One whose work did not land stays as it is.
 func TestSettleTrackerTransient(t *testing.T) {
 	var closed []string
 

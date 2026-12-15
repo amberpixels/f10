@@ -235,8 +235,8 @@ func local(f Facts, find func(string) *row, all func() []*row) {
 		}
 	}
 
-	// a plan counts for a task in the project's id format, or a transient
-	// one; an older slug's plan names no task
+	// a plan counts for a task in the project's id format or a transient
+	// one, and an older slug's plan names no task
 	for id := range l.Plans {
 		if !l.Archived[id] && (strings.EqualFold(ref.Match(f.Prefix, id), id) || taskid.IsTransient(id)) {
 			find(id).Plan = true

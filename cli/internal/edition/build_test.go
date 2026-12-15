@@ -141,9 +141,12 @@ func TestSameProseReachesTheModel(t *testing.T) {
 	conventions := []string{"core"}
 
 	for skill, steps := range map[string][]string{
-		"plan": {"capture", "investigate", "plan"},
+		// a description reaches plan and ship as a transient task, so neither
+		// carries capture
+		"plan":    {"investigate", "plan"},
+		"capture": {"capture", "capture-adapter"},
 		"ship": {
-			"capture", "investigate", "plan", "judge", "implement", "catchup", "pr", "handoff", "review", "resolve",
+			"investigate", "plan", "judge", "implement", "catchup", "pr", "handoff", "review", "resolve",
 			"cleanup", "ci",
 		},
 		"debug":   {"debug"},

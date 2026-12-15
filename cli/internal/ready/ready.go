@@ -304,9 +304,9 @@ func Resolve(in Input) Answer {
 	return promotes(in, a)
 }
 
-// promotes answers for a ready ship whose task is transient: under a flow
-// that needs a tracker task, capture promotes it first, after the plan
-// when the flow writes one, so the public task is drafted from the plan.
+// promotes answers for a ready ship whose task is transient. Under a flow
+// that needs a tracker task, capture promotes it first. A flow that plans
+// runs plan before capture, so the public task is drafted from the plan.
 func promotes(in Input, a Answer) Answer {
 	if in.Skill != "ship" || in.Untracked {
 		return a

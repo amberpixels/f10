@@ -39,7 +39,7 @@ type Promotion struct {
 
 // Promote creates the tracker task for a transient one, or completes a
 // promotion a failure cut short. Every step after the create is safe to
-// run again, and the create runs once: its id is written in the same
+// run again. The create runs once, because its id is written in the same
 // locked step, and an unknown outcome is marked and never retried.
 func Promote(ctx context.Context, warn io.Writer, t *target.Target, p Promotion) (ref.Ref, string, error) {
 	typed, number, ok := taskid.ParseTransient(strings.TrimSpace(p.ID))
@@ -242,9 +242,9 @@ func branchWork(ctx context.Context, t *target.Target, branch string) string {
 	return ""
 }
 
-// renameFiles moves what the transient has under the storage root, and its
-// lore wherever the project keeps it (lore: committed puts it in the
-// checkout), to the tracker id. Each move is skipped when its target
+// renameFiles moves the transient's files under the storage root to the
+// tracker id. Its lore moves wherever the project keeps it, which is the
+// checkout under lore: committed. Each move is skipped when its target
 // exists, so a rerun completes a promotion a failure cut short.
 func renameFiles(root storage.Root, lore, old, to string) error {
 	moves := [][2]string{

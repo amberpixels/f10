@@ -93,7 +93,7 @@ func TestRoutedSourceFollowsTheAlias(t *testing.T) {
 	}
 }
 
-// A closed transient moves to the archive and still reads; a new one
+// A closed transient moves to the archive and still reads. A new one
 // counts past it, so no id is used twice.
 func TestTransientArchiveKeepsTheCounter(t *testing.T) {
 	tg := filesTarget(t)

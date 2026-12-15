@@ -395,9 +395,9 @@ func Build(ctx context.Context, env Env) string {
 var transientSkills = []string{"plan", "ship", "brainstorm"}
 
 // makeTransient keeps the description as a transient task and rewrites the
-// argument to name it. A run or a branch that already has a task keeps it,
-// and the text is printed as steering, because the skills let free text
-// beside a task steer the run. It returns a failure's text second.
+// argument to name it. A run or a branch that already has a task keeps it.
+// The text is then printed as steering, because free text beside a task
+// steers the run. It returns a failure's text second.
 func makeTransient(ctx context.Context, env Env, a *Args) (string, string) {
 	if out, code, err := env.Run(ctx, env.Cwd, env.Self, "task", "current"); err == nil && code == 0 {
 		if id := strings.TrimSpace(out); id != "" {

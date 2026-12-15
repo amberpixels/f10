@@ -2519,7 +2519,8 @@ A failure there is a warning naming `f10 task retitle`, since the task exists.
 A **transient task** is a task kept on this machine only, one markdown file under `<storage root>/transient/`, in the files tracker's format.
 Its id is the project's prefix, a dash, `T` and its own counter: `FT-T12`.
 `T` cannot be misread as a digit, so no transient id parses as a tracker id, and the prefix keeps two projects' ids apart.
-Every task verb (`task read`, `ref`, `comment`, `update`, `plan read`) answers a transient id from that directory, and a tracker id from the tracker.
+Every task verb answers a transient id from that directory, and a tracker id from the tracker.
+That covers `task read`, `ref`, `comment`, `update` and `plan read`.
 `task search` and the board list the open transient tasks beside the tracker's.
 
 The preamble of `/f10:plan`, `/f10:ship` and `/f10:brainstorm` makes one from a free-text argument, with `f10 task create --transient`.
@@ -2528,7 +2529,8 @@ A run or a branch that already names a task makes none, and the text steers that
 
 `f10 task promote <id>` creates the tracker task, from the drafted markdown on stdin or, with no stdin, from the transient's own text under its saved plan's title.
 `/f10:capture <id>` drafts and promotes, and so does ship, through capture, before a flow that is not `untracked` makes a branch.
-`f10 start` promotes with the text as written, because it has no model turn before the branch exists; `--plan` and `--discuss` never promote.
+`f10 start` promotes with the text as written, because it has no model turn before the branch exists.
+`--plan` and `--discuss` never promote.
 A promotion runs under its own lock, and each part of it is safe to run again:
 
 1. A branch linked to the transient that has a commit past its base, or a copy on origin, refuses it, because its commits' `Task:` trailers already name the transient id. A linked branch with neither is renamed for the tracker id.
@@ -2536,12 +2538,16 @@ A promotion runs under its own lock, and each part of it is safe to run again:
 3. The plan, the verdict and review directories, the debug brief and the lore change move to the tracker id, each `change:` line rewritten.
 4. The transient's file moves to `transient/archive/`.
 
-The old id keeps resolving to the tracker task through the `promoted:` line, so `f10 task read FT-T12` prints the promoted task, and `f10 stats` counts the time spent before the promotion under the tracker id.
+The old id keeps resolving to the tracker task through the `promoted:` line, so `f10 task read FT-T12` prints the promoted task.
+`f10 stats` counts the time spent before the promotion under the tracker id.
 An `After:` line naming a transient that was never promoted is left out of the tracker's text, with a warning.
 
-`pr create`, `pr edit`, `pr comment`, `commit`, `task create` and `task comment` on a tracker task refuse text that names one of the project's transient ids, with the line that names it, because nobody else can read it.
+Text that names one of the project's transient ids is refused, because nobody else can read it.
+The refusal quotes the line that names the id.
+The commands that refuse it are `pr create`, `pr edit`, `pr comment`, `commit`, `task create`, and `task comment` on a tracker task.
 The PR's hidden state block is exempt.
-`f10 finish` closes an unpromoted transient and moves it to the archive once its work lands, where `task ref` still reads it, so a `Task:` trailer on the default branch keeps naming something.
+Once its work lands, `f10 finish` closes an unpromoted transient and moves it to the archive.
+`task ref` still reads it there, so a `Task:` trailer on the default branch keeps naming something.
 A local squash's subject is the task's title alone, and no closing line is written.
 Standup and the board group a commit or a PR whose branch and title name no task under the transient its `Task:` trailer names.
 

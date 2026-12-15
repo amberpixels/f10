@@ -13,8 +13,10 @@ Runs the **capture** step only: no plan, no code.
 - `--help`: print the Arguments list and stop (`conventions/core.md`), and nothing below applies.
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
-- `<transient id>`, such as `ABC-T12`: a task kept on this machine only, which plan, ship, brainstorm or judge made from an idea.
-  Capture drafts the tracker task from it, and from its plan when one is saved, then promotes it: the tracker task is created, and the transient's plan, verdicts and lore move to the new id.
+- `<transient id>`, such as `ABC-T12`: a task kept on this machine only.
+  Plan, ship, brainstorm or a judge made it from an idea.
+  Capture drafts the tracker task from it, and from its plan when one is saved.
+  Then it promotes the transient: the tracker task is created, and the transient's plan, verdicts and lore move to the new id.
   The old id keeps reading the new task.
 - `<description>`: the task to create, at once, on the tracker.
   The path of a debug brief is a description too, such as `<storage root>/debug/<slug>.md` from `/f10:debug`.
@@ -59,7 +61,9 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
 - Print what is true now and what the user does next, never a recap or a closing summary.
 - Text f10 writes, such as a task, a plan or a PR, puts one rule in a sentence and gives the reason where one exists.
 - Unless `project.md` says `visibility: public`, nothing that leaves the machine names f10, plans or `.f10/`.
-- A transient task's id (`ABC-T12`, a task kept on this machine only) never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it; only f10's own metadata, such as the `Task:` trailer and the PR's hidden state block, carries it.
+- A transient task is a task kept on this machine only, with an id such as `ABC-T12`.
+  Its id never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it.
+  Only f10's own metadata carries it, such as the `Task:` trailer and the PR's hidden state block.
 - Independent calls go in one message, because a run's cost is its turns.
 - A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
   A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
