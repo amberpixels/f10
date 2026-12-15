@@ -49,12 +49,31 @@ if [[ "$subject" == "f10 v$version: "* ]] && [ "$current" = "$version" ]; then
 else
   [ "$ahead" = 0 ] || die "main is $ahead commit(s) ahead of origin/main and HEAD is not the $version release commit"
   [ -n "$summary" ] || die "a summary is required: just release $version \"<summary>\""
-  prev="$current"
-  [ "$prev" != "$version" ] || die "$manifest already carries $version, but HEAD is not its release commit"
+  # the previous version comes from HEAD, so a run that stopped after the bump reads the same one
+  prev="$(git show "HEAD:$manifest" | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+  [ "$prev" != "$version" ] || die "HEAD already carries $version, but is not its release commit"
   evals_dir="evals/reports/$prev/"
-  # evals run before the bump wrote under the previous version; that is the only dirt allowed
-  dirty="$(git status --porcelain --untracked-files=all | grep -v "^.. $evals_dir" || true)"
+  # evals run before the bump wrote under the previous version; that is the only dirt allowed,
+  # plus what the build makes when a run for this version stopped after its bump
+  allowed=(-e "^.. $evals_dir")
+  if [ "$current" = "$version" ]; then
+    allowed+=(-e "^.. $manifest\$" -e '^.. dist/f10/' -e "^.. evals/reports/$version/")
+    say "resuming: a run for $version stopped after its bump; building again"
+  fi
+  dirty="$(git status --porcelain --untracked-files=all | grep -v "${allowed[@]}" || true)"
   [ -z "$dirty" ] || die "the tree is not clean:"$'\n'"$dirty"
+  # check the reports to move before anything changes, so step 3 cannot stop a bumped tree
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    status="${line:0:2}" path="${line:3}"
+    name="${path#"$evals_dir"}"
+    case "$status" in
+      '??' | ' M' | 'M ' | 'MM') ;;
+      *) die "unexpected change '$status' in $path" ;;
+    esac
+    [[ "$name" == *.json && "$name" != */* ]] || die "unexpected file $path"
+    [ ! -e "evals/reports/$version/$name" ] || die "evals/reports/$version/$name already exists"
+  done < <(git status --porcelain --untracked-files=all -- "$evals_dir")
 fi
 
 if ! $resume; then
@@ -67,13 +86,7 @@ if ! $resume; then
     [ -n "$line" ] || continue
     status="${line:0:2}" path="${line:3}"
     name="${path#"$evals_dir"}"
-    case "$status" in
-      '??' | ' M' | 'M ' | 'MM') ;;
-      *) die "unexpected change '$status' in $path" ;;
-    esac
-    [[ "$name" == *.json && "$name" != */* ]] || die "unexpected file $path"
     dest="evals/reports/$version"
-    [ ! -e "$dest/$name" ] || die "$dest/$name already exists"
     mkdir -p "$dest"
     cp "$path" "$dest/$name"
     if [ -d "${path%.json}" ]; then
