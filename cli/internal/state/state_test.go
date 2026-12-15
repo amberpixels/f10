@@ -1212,3 +1212,37 @@ func TestSetKeepsThePlaceInsideAWalk(t *testing.T) {
 		t.Errorf("a standalone resolve: leaf %q, want resolve", alone.Leaf)
 	}
 }
+
+// A plan judge in ship folds its changes into the plan file, and that write
+// must not cost ship its place; before ship it still closes the plan leaf.
+func TestPlanWrittenKeepsTheShipPlace(t *testing.T) {
+	t.Parallel()
+
+	r := Fresh("s")
+	if err := r.SetPipeline([]string{"judge", "implement", "pr"}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := r.Set("ship", "running", "judge"); err != nil {
+		t.Fatal(err)
+	}
+
+	r.PlanWritten("FT-1")
+
+	if r.Ship != "running" || r.Leaf != "judge" || r.At != 1 || r.Plan != "done" || r.Task != "FT-1" {
+		t.Errorf("ship %q leaf %q at %d, plan %q task %q; want running at judge, place 1, plan done, task FT-1",
+			r.Ship, r.Leaf, r.At, r.Plan, r.Task)
+	}
+
+	planning := Fresh("s")
+	if err := planning.Set("plan", "running", "debug"); err != nil {
+		t.Fatal(err)
+	}
+
+	planning.PlanWritten("FT-1")
+
+	if planning.Leaf != "" || planning.At != 0 || planning.Plan != "done" {
+		t.Errorf("before ship: leaf %q at %d, plan %q; want no leaf, place 0, plan done",
+			planning.Leaf, planning.At, planning.Plan)
+	}
+}

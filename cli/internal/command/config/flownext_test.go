@@ -189,6 +189,33 @@ func TestFlowNextWalksTheFlow(t *testing.T) {
 	}
 }
 
+// A plan judge that folds its changes into the plan file writes it while ship
+// runs; the hook's plan write must leave the place, so implement comes next.
+func TestFlowNextMovesOnAfterTheJudgeEditsThePlan(t *testing.T) {
+	f := newNextFixture(t, "  default: plan judge implement pr finish\n")
+	f.plan("FT-3", "Size: small\n")
+
+	if out := f.must("--start", "default", "--task", "FT-3"); !strings.Contains(out, "entry: judge (1 of 3)") {
+		t.Fatalf("first unit is not the plan judge:\n%s", out)
+	}
+
+	f.plan("FT-3", "Size: small\nJudge: folded\n")
+
+	// the hook's plan write, as the badge applies it
+	written := func(r *state.Run, _ bool) (bool, error) {
+		r.PlanWritten("FT-3")
+
+		return true, nil
+	}
+	if err := state.Update(t.Context(), f.stateDir, "next", time.Second, time.Now(), written); err != nil {
+		t.Fatal(err)
+	}
+
+	if out := f.must(); !strings.Contains(out, "entry: implement (2 of 3)") {
+		t.Fatalf("after the judge edited the plan, not implement:\n%s", out)
+	}
+}
+
 // With no saved plan, the flow's leading plan is the first unit, and the
 // flow refuses to move on until the plan is on disk.
 func TestFlowNextPlansFirstWhenNoPlanIsSaved(t *testing.T) {
