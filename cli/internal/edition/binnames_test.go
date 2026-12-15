@@ -123,10 +123,6 @@ func TestTwoEditionsOnPathKeepTheirOwnNames(t *testing.T) {
 func TestStepNamesWithDigitsAreChecked(t *testing.T) {
 	t.Parallel()
 
-	if got := Delegations("as `steps/e2e_2.md` says"); !slices.Equal(got, []string{"e2e_2"}) {
-		t.Errorf("Delegations = %v, want e2e_2", got)
-	}
-
 	if got := BoldSteps("Follow the **e2e_2** step", []string{"e2e_2"}); !slices.Equal(got, []string{"e2e_2"}) {
 		t.Errorf("BoldSteps = %v, want e2e_2", got)
 	}

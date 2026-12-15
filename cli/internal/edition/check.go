@@ -19,14 +19,12 @@ import (
 const stepName = `[a-z][a-z0-9_-]*`
 
 var (
-	stepRefRe  = regexp.MustCompile("`steps/(" + stepName + ")\\.md`")
 	boldRe     = regexp.MustCompile(`\*\*(` + stepName + `)\*\*`)
 	theStepRe  = regexp.MustCompile(`the \*\*(` + stepName + `)\*\* step`)
-	pointRe    = regexp.MustCompile(`^\s*points?\b`)
 	rootPathRe = regexp.MustCompile(`\$\{CLAUDE_PLUGIN_ROOT\}/([A-Za-z0-9_./-]+)`)
 	sectionRe  = regexp.MustCompile(`^=== (\S+) ===$`)
 	// a standalone path, so .f10/instructions/steps/x.md is not a mention
-	mentionRe = regexp.MustCompile("(?:^|[\\s`(])((?:steps|conventions|modes)/" + stepName + "\\.md)")
+	mentionRe = regexp.MustCompile(`(?:^|[^\w./-])((?:steps|conventions|modes)/` + stepName + `\.md)`)
 	// hooks.json quotes the root alone, so the path follows an escaped quote
 	hookPathRe = regexp.MustCompile(`\$\{CLAUDE_PLUGIN_ROOT\}(?:\\?")?/([A-Za-z0-9_./-]+)`)
 )
@@ -40,22 +38,6 @@ func SectionLabel(line string) (string, bool) {
 	}
 
 	return m[1], true
-}
-
-// Delegations returns the steps a line defers to: a `steps/X.md` mention
-// followed by "point" or "points", or preceded by "as ". A plain mention
-// ("the local alternative to steps/pr.md") is not one.
-func Delegations(line string) []string {
-	var refs []string
-
-	for _, m := range stepRefRe.FindAllStringSubmatchIndex(line, -1) {
-		before, after := line[:m[0]], line[m[1]:]
-		if pointRe.MatchString(after) || strings.HasSuffix(before, "as ") {
-			refs = append(refs, line[m[2]:m[3]])
-		}
-	}
-
-	return refs
 }
 
 // BoldSteps returns the step names a line sets in bold, the form a skill

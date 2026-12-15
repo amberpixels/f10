@@ -120,23 +120,12 @@ func TestStepReferenceExtractors(t *testing.T) {
 
 	cases := []struct {
 		line string
-		refs []string
 		bold []string
 	}{
-		{line: "commit as `steps/commit.md` point 2 says", refs: []string{"commit"}},
-		{line: "discuss as brainstorm does (`steps/judge.md` points 3 to 6)", refs: []string{"judge"}},
-		{line: "detect as `steps/review.md` does", refs: []string{"review"}},
-		{line: "The local alternative to `steps/commit.md` and `steps/judge.md`:", refs: nil},
-		{line: "(`steps/review.md` → **As a guard**)", refs: nil},
-		{line: "as `steps/review-ci.md` point 4 says", refs: []string{"review-ci"}},
 		{line: "2. Follow the **review** step, then **Arguments**", bold: []string{"review"}},
 	}
 
 	for _, c := range cases {
-		if got := edition.Delegations(c.line); !slices.Equal(got, c.refs) {
-			t.Errorf("Delegations(%q) = %v, want %v", c.line, got, c.refs)
-		}
-
 		if got := edition.BoldSteps(c.line, steps); !slices.Equal(got, c.bold) {
 			t.Errorf("BoldSteps(%q) = %v, want %v", c.line, got, c.bold)
 		}

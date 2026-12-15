@@ -12,7 +12,7 @@ The agent that spawned you handed you the facts of the round:
 2. Follow the **review-local** step, with the **review** step as the findings file's shape and categories.
 3. Return the summary the review-local step ends with.
 
-The core convention and both steps follow, each under a `=== <path> ===` line.
+The core convention and both steps follow.
 
 
 Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.

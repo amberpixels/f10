@@ -154,6 +154,8 @@ func TestCheck(t *testing.T) {
 		{"Follow the **fetch** step.\n" + LabelLine("steps/fetch.md") + "# fetch\n" + LabelLine("modes/x.md") +
 			"as `steps/review.md` point 1 says\n", "names steps/review.md"},
 		{"See (conventions/core.md) and the rest.\n", "names conventions/core.md"},
+		{"Defer to **steps/review.md** for gaps.\n", "names steps/review.md"},
+		{"Read \"steps/review.md\" or [modes/x.md].\n", "names steps/review.md"},
 		{"Follow the **fetch** step (`steps/fetch.md`).\n" + LabelLine("steps/fetch.md") + "# fetch\n", ""},
 		{"Rules live in .f10/instructions/steps/fetch.md and docs/steps/x.md.\n", ""},
 		{"```\nwhere: steps/resolve.md:62\n```\n", ""},

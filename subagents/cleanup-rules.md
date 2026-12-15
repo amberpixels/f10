@@ -13,6 +13,6 @@ A rule that no hunk touches is unchanged, so it is `kept`.
 A rule a hunk removes is `kept` only if a hunk adds it back in every rendered file that lost it.
 A rendered file has no markers, so read a rule's condition from its inventory line.
 
-The voice convention follows, under a `=== <path> ===` line.
+The voice convention follows.
 
 <!-- edition: include conventions/voice.md -->
