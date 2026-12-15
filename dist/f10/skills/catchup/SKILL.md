@@ -33,7 +33,7 @@ Running this skill authorizes the merge commit or rebased commits it produces, n
 - Next: `/f10:ship <id>`, when the run came from ship's failure report.
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === conventions/core.md ===
 

@@ -44,7 +44,7 @@ argument-hint: "[<idea | task-id | PR | this branch>] [--blind]"
 - Next: `/f10:plan <id>` or `/f10:capture <id>` on the idea's transient id after **proceed** on a raw idea, `/f10:plan` after **rethink** on a task.
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === conventions/core.md ===
 

@@ -16,7 +16,7 @@ A rendered file has no markers, so read a rule's condition from its inventory li
 The voice convention follows.
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === conventions/voice.md ===
 

@@ -34,7 +34,7 @@ argument-hint: "[--since <date> | --week] [--group <name>]"
 - Stop at the printed report, its draft where a Deliver adapter applies, and the marked period.
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === conventions/core.md ===
 

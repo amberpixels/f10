@@ -28,7 +28,7 @@ This skill runs the command, opens every image, and stops (`modes/binary.md`); i
    Do not plan, judge, implement or offer a next skill: the user reads the task to talk about it, and says what comes next.
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === modes/binary.md ===
 

@@ -33,7 +33,7 @@ Evidence of what a change does: not a verdict (`/f10:judge`), not a bug hunt (`/
 - Stop once the report is written; a hands-on run leaves the app running.
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === conventions/core.md ===
 

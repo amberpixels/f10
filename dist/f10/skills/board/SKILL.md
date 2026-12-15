@@ -44,7 +44,7 @@ f10 board <arguments>
 4. Nothing else: no group, stage or reason the board did not print, no summary of the block.
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === modes/binary.md ===
 

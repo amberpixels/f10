@@ -11,7 +11,7 @@ The agent that spawned you handed you the subject verbatim and the checkout root
 The core convention and the judge step follow.
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === conventions/core.md ===
 

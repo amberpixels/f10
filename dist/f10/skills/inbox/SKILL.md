@@ -37,7 +37,7 @@ This skill reads the inbox, asks the user, and writes the answers (`modes/binary
    Under it, one line per task saying where the answer went, as the command printed it (sent to the agent, batch `<n>` resumed, or left to a batch still running).
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === modes/binary.md ===
 

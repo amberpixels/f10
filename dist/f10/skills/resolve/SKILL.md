@@ -38,7 +38,7 @@ Running `/f10:resolve ci` authorizes the `f10 review ack` and `f10 review settle
 - Next: `/f10:finish <id>` when nothing is left to settle and a PR is open; `/f10:review` only when the review step's **Rounds** calls for round two.
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === conventions/core.md ===
 

@@ -59,7 +59,7 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
    That includes red or still-running checks, whose message names the failed jobs.
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === modes/binary.md ===
 

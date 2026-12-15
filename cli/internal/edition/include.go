@@ -100,7 +100,7 @@ func (in *includer) include(at, name string) ([]byte, error) {
 
 // LabelNote goes once before an output's first label line, so the reader
 // does not go looking on disk for a path a label names.
-const LabelNote = "Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk."
+const LabelNote = "Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk."
 
 // LabelLine opens an included file. It keeps a mention such as
 // `steps/debug.md` pointing at a section the reader can find. The facts

@@ -55,7 +55,7 @@ Running `/f10:review ci` authorizes the `f10 review ack` and `f10 review trigger
 - Next: `/f10:resolve`.
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === conventions/core.md ===
 

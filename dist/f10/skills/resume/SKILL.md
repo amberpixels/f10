@@ -28,7 +28,7 @@ The task is the branch's, never typed, and the daemon reads where the branch sta
    There the bare command goes on with the project's one stopped batch instead, and `--flow` is refused.
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === modes/binary.md ===
 

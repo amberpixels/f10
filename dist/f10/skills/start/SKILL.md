@@ -207,7 +207,7 @@ Rerunning the same arguments follows the batch already running; from another ses
    Print it verbatim and stop.
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === conventions/core.md ===
 

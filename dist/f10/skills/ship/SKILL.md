@@ -224,7 +224,7 @@ A driven run reports back too; nothing is asked.
   A driven ship that f10 finishes ends with the `Next:` line `f10 status --next` prints (`modes/driven.md`).
 
 
-Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
 
 === conventions/core.md ===
 
