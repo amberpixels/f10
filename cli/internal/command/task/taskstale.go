@@ -7,21 +7,25 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/amberpixels/f10/cli/internal/archive"
 	"github.com/amberpixels/f10/cli/internal/facts"
-	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/ready"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 )
 
-// The words task stale prints; fetch acts on each and works out nothing.
+// The words task stale prints, which the readiness check decides.
 const (
-	StaleFresh   = "fresh"
-	StaleJudged  = "judged"
-	StaleNeeds   = "needs judge"
-	StaleUndated = "undated"
+	StaleFresh   = ready.StaleFresh
+	StaleJudged  = ready.StaleJudged
+	StaleNeeds   = ready.StaleNeeds
+	StaleUndated = ready.StaleUndated
 )
+
+// Staleness is the line task stale prints.
+func Staleness(created time.Time, staleAfter facts.StaleAfter, now time.Time, roots []string, id string) string {
+	return ready.Staleness(created, staleAfter, now, roots, id)
+}
 
 func runTaskStale(ctx context.Context, cmd *cli.Command) error {
 	t, err := target.For(ctx, cmd)
@@ -65,35 +69,4 @@ func CreatedAtFor(ctx context.Context, t *target.Target, r ref.Ref, flag string)
 	}
 
 	return tasksource.TasksFor(t).Created(ctx, r)
-}
-
-// Staleness is the line task stale prints. A proceed on the task within
-// stale_after clears it, searched in every root a worktree's verdicts may sit in.
-func Staleness(created time.Time, staleAfter facts.StaleAfter, now time.Time, roots []string, id string) string {
-	d := staleAfter.Duration
-
-	switch {
-	case !staleAfter.On():
-		return StaleFresh
-	case created.IsZero():
-		return StaleUndated
-	case !hostops.StaleAt(created, staleAfter, now):
-		return StaleFresh
-	}
-
-	var newest archive.VerdictFile
-
-	for _, root := range roots {
-		for _, v := range archive.JudgeFiles(root, id) {
-			if v.Judged == "task" && v.Outcome.Verdict == "proceed" && now.Sub(v.At) <= d && v.At.After(newest.At) {
-				newest = v
-			}
-		}
-	}
-
-	if newest.Path == "" {
-		return StaleNeeds
-	}
-
-	return StaleJudged + " " + newest.Path
 }

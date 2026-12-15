@@ -10,11 +10,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/ready"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/taskid"
@@ -52,6 +55,28 @@ type Env struct {
 	NoHandover bool
 	// Claimed is the edition project.md's `edition:` names, "" for none.
 	Claimed string
+	// StaleAfter and Debug are project.md's stale_after and `debug: on`,
+	// which decide whether the task is ready for the skill.
+	StaleAfter facts.StaleAfter
+	Debug      bool
+	// FetchCmd is the Tracker section's Fetch adapter as declared, "" for none.
+	FetchCmd string
+	// Created and Kind are what the fetch adapter read, passed back by the
+	// model for a tracker `task read` cannot read. Either makes the run
+	// print the task facts alone.
+	Created string
+	Kind    string
+	// FactsOnly prints the task and its facts with no project load and no
+	// procedure, for a task the run took after its preamble already printed.
+	FactsOnly bool
+	// Adapter marks the rerun after the fetch adapter's read, for a task
+	// that shows neither a date nor a kind to pass.
+	Adapter bool
+	// IDPrefix is the project's task id prefix, "" when none is known.
+	IDPrefix string
+	// IDOf turns a task as typed, a number or a url, into its id. Nil keeps
+	// it as typed.
+	IDOf func(string) string
 }
 
 // anyEdition is the argument that runs a skill past another edition's claim.
@@ -145,6 +170,34 @@ func (a Args) PlanFile() bool { return strings.HasSuffix(a.Subject, ".md") }
 // freeText is an argument that is a description, which capture makes a task.
 func (a Args) freeText() bool { return len(a.Words) > 0 && !a.PlanFile() && a.TaskIDs() == nil }
 
+// readIDs are the tasks the preamble reads for the skill. Judge spells a
+// task `task <id>` and takes a bare number as a PR. Debug's report may open
+// with an id-shaped token, so only an id with the project's prefix is one.
+func (a Args) readIDs(skill, prefix string) []string {
+	switch skill {
+	case "plan", "ship":
+		return a.TaskIDs()
+	case "judge":
+		w := a.Subject
+		if w == "task" && len(a.Words) > 1 {
+			w = a.Words[1]
+		}
+
+		if taskid.IsWord(w) {
+			return []string{w}
+		}
+	case "debug":
+		// an error code such as ERR-500 has an id's shape, and the tracker
+		// would answer for its number, so only the project's own prefix counts
+		if taskid.IsWord(a.Subject) && prefix != "" &&
+			strings.HasPrefix(strings.ToUpper(a.Subject), strings.ToUpper(prefix)+"-") {
+			return []string{a.Subject}
+		}
+	}
+
+	return nil
+}
+
 // Build is the injected text. It never fails: a failure is the failure
 // block of conventions/core.md, which the skill stops on.
 func Build(ctx context.Context, env Env) string {
@@ -175,6 +228,12 @@ func Build(ctx context.Context, env Env) string {
 
 	ids := a.TaskIDs()
 
+	// a report's first word may have an id's shape: debug's procedure names a
+	// task only once one was read
+	if env.Skill == "debug" {
+		ids = nil
+	}
+
 	if len(ids) > 0 && slices.Contains(forwarding, env.Skill) {
 		out, code, err := env.Run(
 			ctx,
@@ -202,7 +261,6 @@ func Build(ctx context.Context, env Env) string {
 				&b,
 				edition.CLI()+" forward "+a.Subject,
 				errText(out, code, err),
-				"nothing was loaded",
 				"check the task's workspace with `"+edition.CLI()+" status "+a.Subject+"`, then run the skill again",
 			)
 		}
@@ -210,31 +268,74 @@ func Build(ctx context.Context, env Env) string {
 
 	var sections []string
 
-	if (env.Skill == "plan" || env.Skill == "ship") && len(ids) > 0 {
+	if reads := a.readIDs(env.Skill, env.IDPrefix); len(reads) > 0 {
+		if env.Adapter || env.Created != "" || env.Kind != "" {
+			return adapterFacts(ctx, env, a, reads, &b)
+		}
+
 		// a bundle is read whole: separate ids would read only the first
-		out, code, err := env.Run(ctx, env.Cwd, env.Self, "task", "read", strings.Join(ids, "+"))
+		out, code, err := env.Run(ctx, env.Cwd, env.Self, "task", "read", strings.Join(reads, "+"))
 
 		switch {
 		case err == nil && code == 0:
 			a.Lead = headerID(out)
-			if read := headerIDs(out); len(read) == len(ids) {
+			if read := headerIDs(out); len(read) == len(reads) {
 				a.Read = read
 			}
 			if url := firstURL(out); url != "" {
-				_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "task", cmpOr(a.Lead, ids[0]), url)
+				_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "task", cmpOr(a.Lead, reads[0]), url)
 			}
 
-			sections = append(sections, "=== "+edition.CLI()+" task (the fetch step's point 1, already run) ===\n"+out)
+			// the hook seeds debug as a capture, since most reports are no task
+			// yet: one that read as a task is a pass before its plan
+			if env.Skill == "debug" {
+				_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", "capture", "prior")
+				_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "set", "plan", "running", "debug")
+			}
 
-			if plans := bundlePlans(env, a, ids); plans != "" {
+			sections = append(sections, "=== "+edition.CLI()+" task (read for you: do not read it again) ===\n"+out)
+
+			tasks := ready.ParseRead(out, taskid.IsWord)
+			if len(tasks) == 0 {
+				// a driver's doc may open with no `# <ID>:` line
+				tasks = []ready.Task{ready.Untitled(canonical(env, reads[0]), out)}
+			}
+
+			answer, err := resolve(env, a, tasks)
+			if err != nil {
+				return failure(
+					ctx,
+					env,
+					&b,
+					"recording the `anyway` override",
+					err.Error(),
+					"check that the storage root is writable, then run the skill again",
+				)
+			}
+
+			sections = append(sections, taskFacts(env, answer, strings.Contains(a.Raw, "&&")))
+
+			if !answer.Ready() {
+				return notReady(env, &b, sections, answer)
+			}
+
+			if env.FactsOnly {
+				return factsOnly(env, &b, sections, "the task and its facts")
+			}
+
+			if plans := bundlePlans(env, a, reads); plans != "" && env.Skill != "judge" && env.Skill != "debug" {
 				sections = append(sections, plans)
 			}
 		default:
 			// a tracker only the project's fetch adapter reads is not a failure
-			sections = append(sections, "=== "+edition.CLI()+" task: not read ===\n"+
-				"`"+edition.CLI()+" task read` could not read it ("+strings.TrimSpace(errText(out, code, err))+
-				"), so run the fetch step's point 1 yourself.\n")
+			sections = append(sections, unread(env, a, errText(out, code, err)))
+
+			if env.FactsOnly {
+				return factsOnly(env, &b, sections, "the task was not read")
+			}
 		}
+
+		ids = reads
 	}
 
 	steps := StepsFor(ctx, env, a)
@@ -259,6 +360,220 @@ func Build(ctx context.Context, env Env) string {
 	}
 
 	b.WriteString("preamble: the project load follows; do not run it again.\n\n")
+	b.WriteString(strings.Join(sections, "\n"))
+	b.WriteString("\n=== end " + edition.CLI() + " preamble ===\n")
+
+	record(env, sections, nil)
+
+	return b.String()
+}
+
+// baseRe reads the base task off the clause the daemon chains to a prompt
+// (launch.DependencyClause).
+var baseRe = regexp.MustCompile(`\bdepends on (\S+?),? whose plan\b`)
+
+// resolve answers whether the tasks the read printed are ready for the
+// skill. A stale task the user said to plan `anyway` gets its override
+// written here, so the answer already reads it as judged.
+//
+//nolint:lostfield // asks the resolver with what the run knows, not a conversion of env
+func resolve(env Env, a Args, tasks []ready.Task) (ready.Answer, error) {
+	in := ready.Input{
+		Edition: edition.Process(), Skill: env.Skill, Args: a.Raw, Tasks: tasks,
+		Steering: ready.ParseSteering(a.Words), StaleAfter: env.StaleAfter, Debug: env.Debug,
+		Storage: env.Storage, Now: env.Now,
+	}
+
+	if m := baseRe.FindStringSubmatch(a.Raw); m != nil {
+		in.Base = m[1]
+	}
+
+	if len(tasks) > 0 {
+		in.Planned = env.Storage.PlanLive(tasks[0].ID)
+	}
+
+	answer := ready.Resolve(in)
+	if !answer.Override {
+		return answer, nil
+	}
+
+	path, err := ready.WriteOverride(env.Storage, answer.Lead)
+	if err != nil {
+		return answer, err
+	}
+
+	answer.Stale = ready.StaleJudged + " " + path + " (planned anyway by the user: say so in the brief)"
+
+	return answer, nil
+}
+
+// taskFacts prints what the task states, so no step works it out: the lead
+// and riders, the base task, the kind and what prepared the task.
+func taskFacts(env Env, a ready.Answer, chained bool) string {
+	var w strings.Builder
+
+	w.WriteString("=== " + edition.CLI() + " task facts ===\n")
+	fmt.Fprintf(&w, "lead: %s (it names the plan, the branch and the verdicts)\n", a.Lead)
+
+	if len(a.Riders) > 0 {
+		fmt.Fprintf(&w, "riders: %s (shipped in the lead's PR)\n", strings.Join(a.Riders, ", "))
+	}
+
+	switch {
+	case a.Base == "":
+	case a.BasePlan != "":
+		fmt.Fprintf(&w, "base task: %s, from %s; its plan is %s\n", a.Base, a.BaseSource, a.BasePlan)
+	default:
+		fmt.Fprintf(&w, "base task: %s, from %s; no plan of it is saved here\n", a.Base, a.BaseSource)
+	}
+
+	if a.Kind != "" {
+		fmt.Fprintf(&w, "kind: %s, from %s\n", a.Kind, a.KindSource)
+	} else {
+		w.WriteString("kind: none stated, so the description decides\n")
+	}
+
+	if a.Stale != "" && a.Stale != ready.StaleFresh {
+		fmt.Fprintf(&w, "stale_after: %s\n", a.Stale)
+	}
+
+	for _, b := range a.Briefs {
+		fmt.Fprintf(&w, "debug brief: %s (reproduction: %s", b.Path, b.Reproduction)
+
+		if b.Cause != "" {
+			fmt.Fprintf(&w, ", cause: %s", b.Cause)
+		}
+
+		if b.Regression != "" {
+			fmt.Fprintf(&w, ", regression of: %s", b.Regression)
+		}
+
+		w.WriteString(")\n")
+	}
+
+	// a judge typed by hand on an old task is an ordinary one, with its
+	// discussion: only a run a plan or ship chained itself after is this one
+	if env.Skill == "judge" && a.Stale == ready.StaleNeeds && chained {
+		fmt.Fprintf(&w, "before planning: %s is older than stale_after and no verdict covers it, "+
+			"so this run is the judge step's Before planning (`run: before plan`).\n", a.Lead)
+	}
+
+	return w.String()
+}
+
+// notReady ends a preamble whose task another skill has to prepare first.
+// It loads no overlays and no procedure, because the skill does not run.
+func notReady(env Env, b *strings.Builder, sections []string, a ready.Answer) string {
+	why := a.Lead + " is older than stale_after and no verdict covers it"
+	how := "Run this command now with the Skill tool, one skill after the other, and follow nothing else in this skill:"
+
+	switch a.Needs {
+	case ready.NeedsDebug:
+		why = "it is a bug with no debug brief"
+	case ready.NeedsBrief:
+		why = "its debug brief does not parse, because the header has no `reproduction: <outcome>` line: " +
+			strings.Join(a.Unparsed, ", ")
+		how = "Add that line to the file's header, as the first lines of the file and with no markup, " +
+			"then run this command with the Skill tool and follow nothing else in this skill:"
+	}
+
+	sections = append(sections, "=== "+edition.CLI()+" input: not ready ===\n"+
+		"The task is not ready for this skill: "+why+".\n"+how+"\n"+a.Command+"\n")
+
+	b.WriteString("preamble: the task is not ready, so nothing else was loaded.\n\n")
+	b.WriteString(strings.Join(sections, "\n"))
+	b.WriteString("\n=== end " + edition.CLI() + " preamble ===\n")
+
+	record(env, sections, nil)
+
+	return b.String()
+}
+
+// labelKinds is how a tracker's labels name a kind, for a read the binary
+// could not make.
+const labelKinds = "`bug`, `defect` or `regression` is a bug, `refactor` or `tech-debt` a refactor, " +
+	"`spike`, `research` or `investigation` a spike, and any other label names none"
+
+// unread tells the model to read the task through the project's adapter,
+// then to come back for the facts with what it read.
+func unread(env Env, a Args, why string) string {
+	adapter := "the Fetch adapter `project.md -> Tracker` declares"
+	if env.FetchCmd != "" {
+		adapter = "the project's fetch adapter, " + env.FetchCmd
+	}
+
+	args := "'" + strings.ReplaceAll(a.Raw, "'", `'\''`) + "'"
+
+	return "=== " + edition.CLI() + " task: not read ===\n" +
+		"`" + edition.CLI() + " task read` could not read it (" + strings.TrimSpace(why) + ").\n" +
+		"Read the task with " + adapter + ", and record it with `" + edition.Script("state.sh") + " task <id> <url>`.\n" +
+		"Its labels give its kind: " + labelKinds + ".\n" +
+		"Then run `" + edition.CLI() + " preamble --adapter [--created <YYYY-MM-DD>] [--kind <bug|refactor|spike>] " + env.Skill + " -- " + args +
+		"` with the created date and the kind you read, each left out when the task shows none, and follow the task facts it prints.\n"
+}
+
+// adapterFacts is the rerun unread asks for: the task facts alone, from the
+// date and kind the adapter read, since everything else already printed.
+func adapterFacts(ctx context.Context, env Env, a Args, ids []string, b *strings.Builder) string {
+	if env.Kind != "" &&
+		!slices.Contains([]string{ready.KindBug, ready.KindFeature, ready.KindRefactor, ready.KindSpike}, env.Kind) {
+		return failure(ctx, env, b, "reading --kind "+env.Kind, "want bug, feature, refactor or spike",
+			"run the command again with one of the four kinds, or with no --kind when the labels name none")
+	}
+
+	created, err := time.Parse(time.DateOnly, env.Created)
+	if env.Created != "" && err != nil {
+		return failure(
+			ctx,
+			env,
+			b,
+			"reading --created "+env.Created,
+			"want YYYY-MM-DD",
+			"run the command again with the task's created date as YYYY-MM-DD",
+		)
+	}
+
+	tasks := make([]ready.Task, len(ids))
+	for i, id := range ids {
+		tasks[i] = ready.Task{ID: canonical(env, id)}
+	}
+
+	tasks[0].Created, tasks[0].Kind = created, env.Kind
+
+	answer, err := resolve(env, a, tasks)
+	if err != nil {
+		return failure(
+			ctx,
+			env,
+			b,
+			"recording the `anyway` override",
+			err.Error(),
+			"check that the storage root is writable, then run the skill again",
+		)
+	}
+
+	sections := []string{taskFacts(env, answer, strings.Contains(a.Raw, "&&"))}
+	if !answer.Ready() {
+		return notReady(env, b, sections, answer)
+	}
+
+	return factsOnly(env, b, sections, "the task facts for the task the adapter read")
+}
+
+// canonical is a task as plans, verdicts and briefs are keyed: a number or
+// a url as typed names none of them.
+func canonical(env Env, id string) string {
+	if env.IDOf != nil {
+		return env.IDOf(id)
+	}
+
+	return strings.ToUpper(id)
+}
+
+// factsOnly ends a run that prints the task's facts alone, because the
+// project load and the procedure already printed in this session.
+func factsOnly(env Env, b *strings.Builder, sections []string, what string) string {
+	b.WriteString("preamble: " + what + ". The project load already printed stands.\n\n")
 	b.WriteString(strings.Join(sections, "\n"))
 	b.WriteString("\n=== end " + edition.CLI() + " preamble ===\n")
 
@@ -485,12 +800,12 @@ func planOpens(env Env, a Args, ids []string) string {
 
 // failure is the failure block. It also marks the run's phase failed, so a
 // driven agent that stops on it reads as failed, not as a stall.
-func failure(ctx context.Context, env Env, b *strings.Builder, what, errMsg, stateRow, next string) string {
+func failure(ctx context.Context, env Env, b *strings.Builder, what, errMsg, next string) string {
 	fmt.Fprintf(b, "\n%s · %s FAILED\n\n", edition.CLI(), env.Skill)
 	fmt.Fprintf(b, "what failed     the skill's preamble: %s\n", what)
 	fmt.Fprintf(b, "error           %s\n", strings.TrimSpace(errMsg))
 	b.WriteString("completed       nothing\n")
-	fmt.Fprintf(b, "state           %s\n", stateRow)
+	b.WriteString("state           nothing was loaded\n")
 	fmt.Fprintf(b, "next            %s\n\n", next)
 	b.WriteString("Print this block as the report and stop, as conventions/core.md says.\n")
 

@@ -70,7 +70,9 @@ A step never names the skill that runs it, except where its behavior differs by 
 ## Ship runs one unit at a time
 
 Ship's `SKILL.md` carries the loop, the conventions and the modes.
-It also carries the steps that run before any flow entry: capture, fetch, investigate, stale and debug.
+It also carries the steps that run before any flow entry: capture and investigate.
+Reading the task, judging an old one and debugging a bug are not among them.
+The preamble reads the task, and sends one that is not ready to the judge or the debug skill first (`docs/cli.md` → Ready input).
 Every step a flow entry runs is an entry file under `skills/ship/entries/`.
 `f10 flow next` prints one **unit** at a time: a header, the step's overlays, the entry file's text and the step's workbook procedure.
 A unit is one step, not one entry, because one entry's steps together can pass the host's inline output cap.

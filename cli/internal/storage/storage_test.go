@@ -69,15 +69,15 @@ func TestTaskFileDirsCoverMethods(t *testing.T) {
 	for _, dir := range []string{
 		root.Plans(), filepath.Dir(root.Reviews("x")), filepath.Dir(root.Verdicts("x")),
 		root.Handoffs(), root.Lore(), filepath.Dir(root.Images("x")), filepath.Dir(root.Demo("x")), root.join("audits"),
-		root.Explains(),
+		root.Explains(), root.Debug(),
 	} {
 		if !slices.Contains(granted, dir) {
 			t.Errorf("%s is not granted to the agent", dir)
 		}
 	}
 
-	if len(granted) != 9 {
-		t.Errorf("TaskFileDirs = %v, want the nine task-file dirs", granted)
+	if len(granted) != 10 {
+		t.Errorf("TaskFileDirs = %v, want the ten task-file dirs", granted)
 	}
 
 	// only f10 writes these, creating each on first use

@@ -176,6 +176,13 @@ func NewStaleAfter(value string) (StaleAfter, error) {
 // On says a stale_after is in force.
 func (s StaleAfter) On() bool { return s.Duration > 0 }
 
+// Stale reports a task created at that time is older than the value, at now.
+// It is the one age comparison, so task read's mark and the readiness check
+// never disagree. An undeclared value, or a task with no date, is never stale.
+func (s StaleAfter) Stale(created, now time.Time) bool {
+	return s.On() && !created.IsZero() && now.Sub(created) > s.Duration
+}
+
 // String is the value as declared; "" when off.
 func (s StaleAfter) String() string { return s.declared }
 

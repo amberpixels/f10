@@ -14,11 +14,11 @@ const sShip = "skills/ship/SKILL.md"
 
 func init() {
 	skill("capture", "turn a description into a tracker task", stepsSkill("capture", "plan", "capture"))
-	skill("plan", "fetch, investigate and plan a task, then stop", planSkill)
+	skill("plan", "investigate and plan a task, then stop", planSkill)
 	skill(
 		"debug",
-		"a report traced to its cause, then a task and a plan",
-		stepsSkill("capture", "plan", "debug", "capture", "fetch", "investigate", "plan"),
+		"a report or a bug task traced to its cause, saved as a debug brief",
+		stepsSkill("", "plan", "debug"),
 	)
 	skill("ship", "take a task through the project's flow", shipSkill)
 	skill("judge", "a verdict on an idea, task, plan or PR", stepsSkill("", "", "judge"))
@@ -136,9 +136,13 @@ func planSkill(f Facts, a Args) []Action {
 			Replaces: at("skills/plan/SKILL.md",
 				"`f10 task current` prints an id (the branch's task): run it as a `<task-id>`."),
 		},
-		{Text: "Read the task.", Run: []Line{line(cli("workbook").A("fetch"))}},
 		{
-			Text: "Investigate it (stale first under stale_after, debug for a bug).",
+			Text: "A task taken from the branch, or made by capture, gets its facts from the preamble run by hand, which prints them alone; follow its text.",
+			When: "the preamble printed no task facts for the task",
+			Run:  []Line{line(cli("preamble").A("--facts", "plan", "--", id(a)))},
+		},
+		{
+			Text: "Investigate it, from the task and the task facts the preamble printed.",
 			Run:  []Line{line(cli("workbook").A("investigate"))},
 		},
 		{Text: "Write the plan.", Run: []Line{line(cli("workbook").A(stepName("plan")))}},
@@ -194,7 +198,7 @@ func shipSkill(f Facts, a Args) []Action {
 		{
 			Text: "Reuse a saved plan, never asking: " + f.root(
 				"plans/"+id(a)+".md",
-			) + ". Missing: run the plan skill's steps up to investigate; the flow's first unit is the plan step.",
+			) + ". Missing: run the investigate step on the task facts the preamble printed; the flow's first unit is the plan step.",
 			Run: []Line{line(cli("plan", "read").A(id(a)))},
 		},
 		{

@@ -244,4 +244,16 @@ func TestRetireOnlyWhatTheSourceDropped(t *testing.T) {
 	if v.Retire(map[string]bool{"conventions/voice.md": true}, kept).Failing() {
 		t.Error("a narrowed file must not fail")
 	}
+
+	carried := map[string]bool{"steps/debug.md": true}
+
+	h := Row{Skill: "plan", OnlyOld: []string{"steps/debug.md"}}
+	if h.Retire(carried, kept).Failing() {
+		t.Error("a step plan hands to another skill must not fail")
+	}
+
+	h.Skill = "review"
+	if !h.Retire(carried, kept).Failing() {
+		t.Error("a hand-over is one skill's: another skill dropping the step must fail")
+	}
 }

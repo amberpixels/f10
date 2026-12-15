@@ -160,7 +160,7 @@ These open questions never become an ask:
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
 - **A base with no code, or not on origin before `pr`**, is a wait.
   The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
-- **A stale task's verdict** ends the run blocked and names the verdict file (`steps/stale.md`).
+- **A stale task's verdict** ends the run blocked and names the verdict file (the judge step's **Before planning**).
 - **A bug task that carries its own investigation** is trusted when the cited code still reads as the task says, and verified otherwise.
 - **A costly bug under `debug_costly: skip` or `reproduce`** follows the frontmatter's value.
 

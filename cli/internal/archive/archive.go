@@ -72,6 +72,8 @@ func NewestArchived(dir, id string) string {
 func ArchivePlan(root storage.Root, id string) (string, string, error) {
 	plan, dst := root.Plan(id), root.Archive()
 
+	archiveBrief(root, id)
+
 	if !fsx.Exists(plan) {
 		return "", fmt.Sprintf("no plan at %s, nothing archived", plan), nil
 	}
@@ -86,4 +88,21 @@ func ArchivePlan(root storage.Root, id string) (string, string, error) {
 	}
 
 	return target, "", nil
+}
+
+// archiveBrief moves the task's debug brief out of the way with its plan,
+// so a later PR on the same task is debugged again. A brief that cannot
+// move stays live, which only skips that second pass.
+func archiveBrief(root storage.Root, id string) {
+	brief := root.DebugBrief(id)
+	if !fsx.Exists(brief) {
+		return
+	}
+
+	dst := storage.ArchiveOf(root.Debug())
+	if err := os.MkdirAll(dst, 0o750); err != nil {
+		return
+	}
+
+	_ = os.Rename(brief, FreeArchiveName(dst, id))
 }

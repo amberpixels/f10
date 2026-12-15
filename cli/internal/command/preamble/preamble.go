@@ -16,11 +16,13 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/command"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/preamble"
 	"github.com/amberpixels/f10/cli/internal/projectload"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
+	"github.com/amberpixels/f10/cli/internal/workbook"
 )
 
 // Command is the preamble verb.
@@ -33,6 +35,19 @@ func Command() *cli.Command {
 		ArgsUsage: "<skill> [-- <args>...]",
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "root", Usage: "the plugin root, else F10_PLUGIN_ROOT or CLAUDE_PLUGIN_ROOT"},
+			&cli.StringFlag{
+				Name:  "created",
+				Usage: "the task's created date as `YYYY-MM-DD`, for a task the fetch adapter read: prints the task facts alone",
+			},
+			&cli.StringFlag{Name: "kind", Usage: "the `KIND` that task's labels give, with --created"},
+			&cli.BoolFlag{
+				Name:  "adapter",
+				Usage: "the rerun after the fetch adapter's read, with --created and --kind where the task shows them",
+			},
+			&cli.BoolFlag{
+				Name:  "facts",
+				Usage: "print the task and its facts alone, for a task taken after the skill's own preamble printed",
+			},
 		},
 		Action: run,
 	}
@@ -75,8 +90,22 @@ func run(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	env := preamble.Env{
-		Root: root, Self: self, Cwd: cwd, StateDir: state.Dir(ctx), Session: sid,
-		Skill: skill, Args: args, Now: now, Run: execRun, NoHandover: !handedOver,
+		Root:       root,
+		Self:       self,
+		Cwd:        cwd,
+		StateDir:   state.Dir(ctx),
+		Session:    sid,
+		Skill:      skill,
+		Args:       args,
+		Now:        now,
+		Run:        execRun,
+		NoHandover: !handedOver,
+		Created: cmd.String(
+			"created",
+		),
+		Kind:      cmd.String("kind"),
+		FactsOnly: cmd.Bool("facts"),
+		Adapter:   cmd.Bool("adapter"),
 		Load: func(ctx context.Context, steps []string) string {
 			return projectload.Render(ctx, cwd, projectload.Args{Steps: steps})
 		},
@@ -86,6 +115,9 @@ func run(ctx context.Context, cmd *cli.Command) error {
 		env.FlowByArea = len(t.Effective.FlowByArea) > 0
 		env.Storage = t.Layout.StorageRoot
 		env.Claimed = t.Effective.Edition
+		env.StaleAfter, env.Debug = t.Effective.StaleAfter, t.Effective.Debug
+		env.IDPrefix, env.IDOf = t.Effective.IDPrefix, t.IDOf(ctx)
+		env.FetchCmd = workbook.FromEffective(edition.Process(), t.Effective, "").FetchCmd
 	}
 
 	_, err = fmt.Fprint(cmd.Writer, preamble.Build(ctx, env))

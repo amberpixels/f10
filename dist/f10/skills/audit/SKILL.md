@@ -253,7 +253,7 @@ Overlay: a `--- overlay: audit.md ---` section, printed apart from this text, ex
 
 # Step · capture - from a description to a task
 
-Input: a free-text description, or a debug brief.
+Input: a free-text description, or a debug brief, given as the path of its file under the storage root's `debug/`.
 Its commands are in the procedure (`f10 workbook step:capture`), which the skill prints or names.
 
 1. **Scope it yourself**, and ask only when the description is too thin to scope.
@@ -267,7 +267,8 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
      - **large** - cross-cutting: normal, plus _Acceptance criteria_ and _Out of scope_
    - A parent holds the problem, the settled shape and what is out of scope.
    - **_Areas_** names the parts touched, such as UI, schema or auth, because later steps pick roles from it.
-   - **A debug brief** makes it at least normal, its _Reproduction_ and _Root cause_ copied as written, the `Reproduction: <outcome>` line included.
+   - **A debug brief** makes it at least normal, its evidence and root cause copied as written, with a `Reproduction: <outcome>` line from its header.
+     Once the task exists, the procedure moves the brief to the task's id and records its `## Attribution`, so the plan skill finds the task already debugged.
    - No estimates, and a snippet only when its shape is the ask.
    - A closed task the description asks to change gets a new follow-up task.
    - **`After: <id>`** is the body's last line, only when the order is known and that task is open.

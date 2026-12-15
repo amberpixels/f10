@@ -30,12 +30,13 @@ const (
 	audits   = "audits"
 	explains = "explains"
 	tasks    = "tasks"
+	debug    = "debug"
 )
 
 // taskFileDirs is every dir an agent writes to with its file tools. The
 // instructions and driver stay out, since every checkout loads them; tasks
 // and spikes too, since only f10 writes them, creating each on first use.
-var taskFileDirs = []string{plans, reviews, verdicts, handoffs, lore, images, demo, audits, explains}
+var taskFileDirs = []string{plans, reviews, verdicts, handoffs, lore, images, demo, audits, explains, debug}
 
 // ArchiveDir is the subdir of plans, findings and handoffs that a finished
 // or replaced file moves to.
@@ -106,6 +107,13 @@ func (r Root) Reviews(key string) string { return r.join(reviews, key) }
 // Verdicts is the verdict dir for key; an empty key is the dir holding
 // every key's.
 func (r Root) Verdicts(key string) string { return r.join(verdicts, key) }
+
+// Debug is the dir holding debug briefs.
+func (r Root) Debug() string { return r.join(debug) }
+
+// DebugBrief is the brief a debug pass saved for key, a task id or the slug
+// of a report that is not a task yet.
+func (r Root) DebugBrief(key string) string { return r.join(debug, key+".md") }
 
 // Spikes is the dir holding spike reports.
 func (r Root) Spikes() string { return r.join(spikes) }

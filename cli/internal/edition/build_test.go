@@ -141,11 +141,13 @@ func TestSameProseReachesTheModel(t *testing.T) {
 	conventions := []string{"core"}
 
 	for skill, steps := range map[string][]string{
-		"plan": {"fetch", "investigate", "plan", "stale", "debug", "judge"},
+		"plan": {"capture", "investigate", "plan"},
 		"ship": {
-			"fetch", "investigate", "plan", "judge", "implement", "catchup", "pr", "handoff", "review", "resolve",
+			"capture", "investigate", "plan", "judge", "implement", "catchup", "pr", "handoff", "review", "resolve",
 			"cleanup", "ci",
 		},
+		"debug":   {"debug"},
+		"judge":   {"judge"},
 		"resolve": {"review", "resolve", "review-ci"},
 		"ci":      {"ci", "catchup"},
 	} {
@@ -546,5 +548,28 @@ func TestBuildRefusesAMissingCitedDoc(t *testing.T) {
 	err := writeCitedDocs(repoRoot, built, Spec{Name: DefaultName}, &Summary{})
 	if err == nil || !strings.Contains(err.Error(), "SKILL.md cites docs/absent-page.md") {
 		t.Errorf("err = %v, want the citing file and the page named", err)
+	}
+}
+
+// A skill carries only the steps it follows: the binary prepares its input,
+// so plan holds no step that reads or readies a task, and debug ends at its
+// brief with no step that makes or plans one.
+func TestSkillsCarryNoPreparingSteps(t *testing.T) {
+	out := build(t, DefaultName, nil)
+
+	for skill, absent := range map[string][]string{
+		"plan":  {"fetch", "stale", "judge", "debug"},
+		"debug": {"plan", "judge", "capture", "capture-adapter", "fetch", "stale", "investigate"},
+	} {
+		data, err := os.ReadFile(filepath.Join(out, "skills", skill, "SKILL.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for _, s := range absent {
+			if bytes.Contains(data, []byte(LabelLine("steps/"+s+".md"))) {
+				t.Errorf("skills/%s still carries steps/%s.md", skill, s)
+			}
+		}
 	}
 }

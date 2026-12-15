@@ -70,7 +70,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `catchup` | `rebase`, `merge` or `off`: how a branch is brought up to date with its base; `off` stops ship integrating before implement, `pr` and a change judge (it still asks about a base with no code), and leaves `/f10:catchup` and the daemon running | `rebase` |
 | `catchup_stacked` | `merge` or `rebase`: how a branch is brought up to date with a base that is another task's branch, the stacked PR's target. `rebase` replays that base's old commits into the branch if the base later rebases or squash-merges; `merge` never does. Once the base is rewritten, a branch holding its recorded tip catches up by `onto` instead, whichever is declared | `merge` |
 | `traces` | `on` or `off`: what f10 leaves on the host. `Task:`, `Step:` and `Review:` trailers on every commit a step makes, `Task:` on the squash commit `f10 finish` lands, a hidden state block in the PR body rewritten by each step after the PR, and a local review's or a judge's commit status and PR comment after the PR; off, nothing | `off` |
-| `stale_after` | a number of days or weeks (`10d`, `3w`): the stale step judges a task created longer ago than this before it is planned, from the created date the tracker shows; anything but proceed stops the run blocked | off |
+| `stale_after` | a number of days or weeks (`10d`, `3w`): a task created longer ago than this goes to `/f10:judge` before it is planned, from the created date the tracker shows; anything but proceed stops the run blocked, and `anyway` in the steering overrides it | off |
 | `bundle_max_lines` | a positive number of changed lines: the most a bundle `f10 start --propose` proposes may hold, because review quality falls as a diff grows and a bad rider holds the whole PR ([docs/cli.md](cli.md#proposal)) | `300` |
 | `driver_timeout` | a positive Go duration (`45s`, `2m`): how long f10 waits on one verb of the project's [driver](driver-contract.md) before it kills the driver and fails the command with `no answer within <limit>` | `30s` |
 | `lore` | `local` or `committed`: where `f10 lore` keeps its entries, `lore/` under the main checkout's storage root on this machine, shared by its worktrees, or `.lore/` at the checkout root, committed with the code ([docs/lore.md](lore.md)) | `local` |
@@ -82,7 +82,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `watch_ci` | `on` or `off`: with `on`, a watch pass sends an undriven task whose open PR reads red to its agent as `/f10:ci --driven`, once per head, with an idle agent and a clean tree; a task handed back with `f10 watch off` is never touched. With `off` the red PR is only reported, once per head. Off by default, because an unattended agent would commit and push a fix ([docs/cli.md](cli.md#watch)) | `off` |
 | `watch_catchup` | `on` or `off`: with `on`, a pass under `watch: report` or `finish` also catches an undriven task's open PR up with its target when it needs it: the branch conflicts with the target, a catchup is already owed (a landed stacked base), or the host will not merge it while behind. Any other PR behind its target is left alone and told once per pushed head, so its CI is not restarted. A PR that needs a catchup is integrated by the watcher with an idle agent and a clean tree, the task's own agent settling any conflict and running verify as a driven catchup, and pushed a pass later once it ended clean, with a lease after a rebase; a task handed back with `f10 watch off` is never touched. A catchup that does not end clean leaves the branch as it was and is told once. Off by default: an unattended agent settling conflicts and force-pushing them is the riskiest thing the watcher does ([docs/cli.md](cli.md#watch)) | `off` |
 | `report_back` | `on` or `off`: a ship run posts its shipment on the task and moves it to its `shipped` status | `on` |
-| `debug` | `on` or `off`: with `on`, investigate runs the debug step on a bug task before it is planned: it triages how much reproduction the bug deserves, confirms the root cause from a reproduction or other evidence, and records the task that introduced it. `off` skips that pass, and the plan's reproduction is read from the code | `on` |
+| `debug` | `on` or `off`: with `on`, a bug task goes to `/f10:debug` before it is planned: it triages how much reproduction the bug deserves, confirms the root cause from a reproduction or other evidence, records the task that introduced it, and saves a debug brief the plan is written from. `off` skips that pass, and the plan's reproduction is read from the code | `on` |
 | `debug_costly` | `ask`, `skip` or `reproduce`: what a driven run does with a bug that is costly to reproduce (an external service, production data, a race, a long setup). `skip` plans from a code-read diagnosis marked `Reproduction: skipped (costly)`, `reproduce` spends the cost, and `ask` stops the run with one ask. An interactive run always asks | `skip` |
 | `edition` | the name of the [edition](editions.md#a-repos-edition) this repo is worked with, such as `acme`. A skill or `f10 start` under any other edition stops and asks first, and the user's go-ahead (`--any-edition`) runs it anyway. `f10 init` under a custom edition writes it | none: no edition claims the repo |
 | `review` | a remote review's four facts: `reviewer`, `arrives`, `trigger`, `done`, and an optional `settled` | from a Claude Code review workflow, else none |
@@ -109,7 +109,7 @@ Every other fact is described where it is acted on:
 - flows, the area map and reporting back: `/f10:ship`
 - the remote review: the review step
 - `catchup` and `catchup_stacked`: the catchup step
-- `stale_after`: the stale step
+- `stale_after`: the preamble, and the judge step's **Before planning**
 - `traces`: the commit, resolve, judge and catchup steps
 
 ## Verify by path
@@ -703,6 +703,7 @@ It is the default.
 `in-repo` storage keeps the task files (plans, findings, verdicts, spike reports, lore) in the main checkout's `.f10/`, shared by every worktree and keyed by task id, so removing a worktree by any means loses none of them; a worktree's own `.f10/` holds only its optional instructions layer.
 The storage root also holds `images/<ID>/`, the images `f10 task read` downloaded for a task, until `f10 finish` removes them.
 It also holds `audits/`, one report per `/f10:audit`, and `explains/`, one record per `/f10:explain --paced`.
+`debug/<ID>.md` is a task's debug brief, which `f10 finish` archives with the plan.
 `out-of-tree` moves instructions and plans to `~/.f10/<project>/` (or under `F10_USER_DIR` when set), shared by every worktree, for when even an untracked directory is too visible.
 Out-of-tree declares itself by location: create the directory and f10 finds it.
 

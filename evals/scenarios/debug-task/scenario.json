@@ -1,0 +1,7 @@
+{
+  "description": "the debug skill on a bug task: it ends at the saved brief, and writes no plan",
+  "task": "EV-2",
+  "prompt": "/f10:debug EV-2 --driven",
+  "fixture": "plan-bug-labelled",
+  "checks": ["brief", "noplan"]
+}

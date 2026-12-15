@@ -32,7 +32,9 @@ Deploy has its own confirmation (the **deploy** step).
   Without it, the run takes the pace the branch records, else the project's `pace:`, else the user's.
 - `<plan.md>`: a plan file; run the flow with it.
 - `<task-id>` (project id format / id / url), or a bundle joined by `+` (`ABC-1+ABC-2`, keyed on the lead): the preamble runs the forward check (`modes/forward.md`); when it forwarded the task, print its report and stop.
-  Otherwise run the **fetch** step, whose task read the preamble already printed, then look for **`<storage root>/plans/<TASK-ID>.md`** (a bundle's lead) (glob the plans dir if the exact name misses).
+  Otherwise it reads the task and prints its facts.
+  They are the lead and its riders, the base task, the kind, and whether the task is ready.
+  Then look for **`<storage root>/plans/<TASK-ID>.md`** (a bundle's lead) (glob the plans dir if the exact name misses).
   Found: reuse it, never asking; a task with a plan file never plans again, and replanning is `/f10:plan <id>` by hand.
   A bundle whose members were planned one by one gets an `f10 plans (bundle)` section in the preamble, because no plan then covers the whole bundle.
   So the lead's plan alone does not settle such a bundle.
@@ -41,19 +43,24 @@ Deploy has its own confirmation (the **deploy** step).
   The plan judge reads every plan as one subject, `plan <lead>`, through `f10 plan read <lead>`, which prints them all.
   A yellow verdict folds each change into the plan file it concerns.
   Implement builds the plans in order with one hand-off, and review, `pr` and finish treat the bundle as one change.
-  Missing: run the **investigate** step.
-  Under `stale_after` it judges an old task first and may end the run blocked, which `anyway` in the steering skips.
+  Missing: a task that is **not ready** gets one command in place of everything else, so run it with the Skill tool and follow nothing else here.
+  An old task goes to the judge first under `stale_after`, and a bug with no debug brief goes to debug first, and each command ends with this skill again.
+  `anyway` in the steering goes on with an old task with no judge.
+  A ready task runs the **investigate** step.
   Then the flow, whose first unit is the plan step when the flow leads with `plan` (**Run**, below).
   With `flow_by_area`, `f10 start` leaves planning to ship.
   A **planless** flow (below) never plans, and the investigation brief becomes the inline plan.
 - `<description>`: free text, which the **capture** step makes a task.
-  Then **fetch**, **investigate**, **plan** and the flow run.
+  Then run `f10 preamble --facts ship -- <the new id>` as the next call and follow its text, because it prints that task and its facts alone.
+  Then **investigate**, **plan** and the flow run.
 - No argument (flags or a flow word alone count as none; a description is free text, above): a task already in this conversation (a plan just saved, a task fetched), else the branch's task, the id `f10 task current` prints.
   Say in one line which task you took and where from, then run it as a `<task-id>`, forward mode included, so a saved plan is reused.
+  With no saved plan for it, run `f10 preamble --facts ship -- <id>` as the next call and follow its text, because it prints that task and its facts alone.
   `f10 task current` exiting non-zero: ask for a task in one line and wait (driven: an ask, per `modes/driven.md`).
 - Extra text beside the subject is steering.
-  For a bug, `no repro` skips the reproduction, and `with repro` runs it in full.
-  `as a feature` plans the task as a feature, with no debug pass (`steps/debug.md`).
+  `as a bug`, `as a feature`, `as a refactor` or `as a spike` sets the kind, whatever the task's labels say.
+  `as a feature` on a task labelled a bug plans it with no debug pass.
+  `no repro` and `with repro` go to debug with the task.
   `resume at <entry>` starts the flow at that entry and counts the ones before it done.
   The daemon sends it once a catchup settled the stop.
   `(entry <n>)` picks the `n`th entry where the flow names it twice.
@@ -63,10 +70,10 @@ Deploy has its own confirmation (the **deploy** step).
 
 **Run**
 1. The block above is the repo's facts and the overlays of the steps this skill carries, and a failure block there ends the run.
-   It also holds the forward check and the task read.
+   It also holds the forward check, the task and its facts.
    The flow is declared in the `project.md` it prints.
    It also prints this run's procedure: follow it for the commands, and the text below for the judgment.
-   Then come the steps that run before the flow: capture, fetch, investigate, stale and debug.
+   Then come the steps that run before the flow: capture and investigate.
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
 2. Follow those steps in the order the Arguments item gives.
@@ -112,10 +119,10 @@ A `pr` entry opens the branch's PR, or refreshes it when one is open.
 A project-defined entry's unit is its overlay, which is the whole step.
 
 A flow with no leading `plan` is **planless**: it writes no plan file, and a brief inline plan in chat stands in for it unless a saved one exists.
-Free-text input also skips capture, fetch and investigate, so the run has no task id.
-A task id runs fetch and investigate, and ties the run to the id.
+Free-text input also skips capture and investigate, so the run has no task id.
+A task id runs investigate, and ties the run to the id.
 The id names the run's badge, report, branch and review directory.
-Once fetched, it marks `f10-state.sh set plan skipped`.
+Once the task is read, it marks `f10-state.sh set plan skipped`.
 Its inline plan states the kind and its one line: a bug's reproduction and root cause, a refactor's invariant or a spike's question.
 It lists any gaps on their defaults.
 With a task id, the inline plan also writes the change's intent as the plan step does (`f10 lore add intent --change <change> -m <what and why>`, `docs/lore.md`).
@@ -214,4 +221,4 @@ A driven run reports back too; nothing is asked.
 
 <!-- edition: include conventions/core.md -->
 <!-- edition: include modes/driven.md modes/forward.md -->
-<!-- edition: include steps/capture.md steps/capture-adapter.md steps/fetch.md steps/investigate.md steps/stale.md steps/debug.md -->
+<!-- edition: include steps/capture.md steps/capture-adapter.md steps/investigate.md -->

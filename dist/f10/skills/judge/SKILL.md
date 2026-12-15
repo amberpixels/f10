@@ -1,7 +1,7 @@
 ---
 name: judge
 description: "f10 judge skill - a senior architect's verdict on an idea, a task, a plan or a PR: proceed (green), proceed with changes (yellow), rethink (orange), or stop (red). Use when the user says \"/f10:judge [<idea | task-id | PR>]\", asks to roast, sanity-check or challenge something, or doubts whether a change treats the cause or a symptom. Add --blind to judge in a fresh agent with no conversation context."
-allowed-tools: Bash, Read, Write, Edit, Grep, Glob, Agent, AskUserQuestion, WebSearch, WebFetch
+allowed-tools: Bash, Read, Write, Edit, Grep, Glob, Agent, AskUserQuestion, Skill, WebSearch, WebFetch
 argument-hint: "[<idea | task-id | PR | this branch>] [--blind]"
 ---
 
@@ -14,6 +14,8 @@ argument-hint: "[<idea | task-id | PR | this branch>] [--blind]"
 - `--driven`: follow `modes/driven.md`; everything below still runs.
 - `--blind`: strip it and follow the step's **Blind** paragraph.
 - `<subject>`: an idea, task id, PR, branch, sha or range; the step's point 1 reads it.
+  For `task <id>` or a bare task id, the preamble reads the task and prints its facts.
+  A `before planning:` line there makes this the step's **Before planning** run.
   An argument that names no subject ("let's judge something") counts as none.
 - No argument:
   - A subject in this conversation: judge that.
@@ -37,6 +39,8 @@ argument-hint: "[<idea | task-id | PR | this branch>] [--blind]"
 
 **Exit**
 - Stay in the discussion until the user closes it, talking normally while they argue.
+- A skill chained to the argument (`/f10:judge task <id> && /f10:plan <id>`) runs after a **proceed**, and only then.
+  Any other verdict ends the run at its report, as the step's **Before planning** says.
 - Next: `/f10:capture` after **proceed** on a raw idea, `/f10:plan` after **rethink** on a task.
 
 
@@ -116,7 +120,7 @@ These open questions never become an ask:
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
 - **A base with no code, or not on origin before `pr`**, is a wait.
   The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
-- **A stale task's verdict** ends the run blocked and names the verdict file (`steps/stale.md`).
+- **A stale task's verdict** ends the run blocked and names the verdict file (the judge step's **Before planning**).
 - **A bug task that carries its own investigation** is trusted when the cited code still reads as the task says, and verified otherwise.
 - **A costly bug under `debug_costly: skip` or `reproduce`** follows the frontmatter's value.
 
@@ -296,7 +300,7 @@ However, never agree because agreeing is cheaper.
      - `asked`
      - `block`
      - `stop`
-     - `overridden`, which the stale step writes
+     - `overridden`, which f10 writes for a stale task the user said to plan `anyway`
 
    Two sections follow the header.
    `## Changes`, on a yellow verdict, has one line per change, numbered as in the reply.
@@ -336,12 +340,19 @@ Keep "don't change it" a live option, with its own cost.
 Offer at least one shape the author did not.
 Close each turn with what is now settled and the one question still open.
 
-**Before planning**: the stale step runs this step on a task older than the frontmatter's `stale_after`, with the subject `task <id>`.
+**Before planning**: a task older than the frontmatter's `stale_after` is judged before it is planned, with the subject `task <id>`.
+The plan and ship skills send such a task here first, and the task facts then carry a `before planning:` line.
 The question is whether the task, as written, is still worth doing against today's code.
 It may be already solved or overtaken by another task, or its premise may be gone.
-Only **proceed** lets the run go on.
-Every other verdict stops the run blocked, and the stale step routes it, because there is no plan yet to fold changes into.
 The verdict file says `run: before plan`, and `decision: continue` or `decision: block`.
+
+- **Proceed** lets the run go on: a skill chained after this one runs, and the report it ends with carries the verdict in one line.
+- **Any other verdict**, yellow included, stops the run blocked with no ask, because there is no plan yet to fold changes into.
+  That holds for a driven run too, and no chained skill runs.
+  The note names the verdict file and the command that goes on anyway, which is the chained skill with `anyway` added to its argument (`/f10:plan <id> anyway`).
+  Report the task's facts block with a `verdict` row, and stop.
+
+The saved verdict is what lets the next run go on, so the task is judged once within `stale_after`.
 
 **In a ship flow**, the verdict routes the run, and no verdict is a failure.
 A `judge` entry is one of two judges, depending on its position in the flow:

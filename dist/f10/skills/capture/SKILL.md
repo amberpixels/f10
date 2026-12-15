@@ -14,6 +14,8 @@ Runs the **capture** step only: no plan, no code.
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `<description>`: the task to create.
+  The path of a debug brief is a description too, such as `<storage root>/debug/<slug>.md` from `/f10:debug`.
+  Read the file, and draft the task from it.
   An argument that describes no task ("let's capture something") counts as none.
 - No argument:
   - A shape this conversation settled (a brainstorm's closing statement): that is the description.
@@ -30,7 +32,8 @@ Runs the **capture** step only: no plan, no code.
 2. Follow the **capture** step.
 
 **Exit**
-- Stop once the task is created.
+- Stop once the task is created, unless the argument chains a skill: then run it.
+  A chained `/f10:plan` with no id plans the task just created, so pass it the new id.
 - Next: `/f10:plan <id>`.
 
 
@@ -83,7 +86,7 @@ A step that declines correctly, such as a judge's stop or a gap left on its defa
 
 # Step · capture - from a description to a task
 
-Input: a free-text description, or a debug brief.
+Input: a free-text description, or a debug brief, given as the path of its file under the storage root's `debug/`.
 Its commands are in the procedure (`f10 workbook step:capture`), which the skill prints or names.
 
 1. **Scope it yourself**, and ask only when the description is too thin to scope.
@@ -97,7 +100,8 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
      - **large** - cross-cutting: normal, plus _Acceptance criteria_ and _Out of scope_
    - A parent holds the problem, the settled shape and what is out of scope.
    - **_Areas_** names the parts touched, such as UI, schema or auth, because later steps pick roles from it.
-   - **A debug brief** makes it at least normal, its _Reproduction_ and _Root cause_ copied as written, the `Reproduction: <outcome>` line included.
+   - **A debug brief** makes it at least normal, its evidence and root cause copied as written, with a `Reproduction: <outcome>` line from its header.
+     Once the task exists, the procedure moves the brief to the task's id and records its `## Attribution`, so the plan skill finds the task already debugged.
    - No estimates, and a snippet only when its shape is the ask.
    - A closed task the description asks to change gets a new follow-up task.
    - **`After: <id>`** is the body's last line, only when the order is known and that task is open.

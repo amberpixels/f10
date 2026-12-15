@@ -20,7 +20,7 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
    - **Areas** follows when the frontmatter declares `flow_by_area`.
      It lists the areas the investigation brief settled, in the words the map uses.
      `/f10:ship` picks the flow from it when it runs on the plan alone.
-   - **Regression of** follows for a bug whose attribution named the task that introduced it (`steps/debug.md` → Attribute).
+   - **Regression of** follows for a bug whose debug brief names the task that introduced it, in its `regression of:` line.
      It holds the line `f10 task regression` printed, such as `Regression of: FT-414 (missed, confirmed)`.
    - **Depends on** follows when the task has a base task.
      It has one when the steering names one (`f10 start --after`, or an order such as `B@A`) or the task body ends in an `After:` line.
@@ -44,7 +44,7 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
 
    A bug, a refactor and a spike each open with a section of their own, after the header lines and before the stages:
    - **bug** - `## Reproduction` opens with the debug pass's outcome.
-     That line is one of `Reproduction: full`, `obvious`, `unconfirmed`, `traced`, `trusted`, `skipped (costly)` or `skipped (no repro)` (`steps/debug.md` → The outcome).
+     That line is one of `Reproduction: full`, `obvious`, `unconfirmed`, `traced`, `trusted`, `skipped (costly)` or `skipped (no repro)`, taken from the debug brief's `reproduction:` line.
      With debug off, it is `Reproduction: not run (debug off)`.
      Then it holds the steps or input, and the expected behavior against the actual one, or, with no run, the evidence that shows the bug.
      It also names the root cause at `file:line` and the test that will fail before the fix.
@@ -106,7 +106,7 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
    A plan is small when the work is already decided, which means all of these are true:
    - You know where the change goes.
      For a feature, the task says so.
-     For a bug or a refactor, the task's _Root cause_, this run's debug brief, or a single `file:line` from the investigation brief names it.
+     For a bug or a refactor, the task's _Root cause_, its debug brief, or a single `file:line` from the investigation brief names it.
    - It touches one area.
    - No other competent engineer would make a different call on it.
    - There are no gaps.

@@ -82,9 +82,15 @@ func TestFactsSettleBranches(t *testing.T) {
 		t.Error("a public project's pr names the stealth rule")
 	}
 
-	if !strings.Contains(render("step:stale", notion), "task stale ABC-1") ||
-		!strings.Contains(render("step:stale", gh), "stale_after is off") {
-		t.Error("stale does not follow stale_after")
+	// a flag after `--` would be read as a word of the skill's argument
+	if !strings.Contains(render("plan", gh), "f10 preamble --facts plan -- ABC-1") {
+		t.Error("plan's facts rerun does not put --facts before the skill")
+	}
+
+	// `debug:` decides whether a bug is handed over
+	if !strings.Contains(render("step:investigate", notion), "/f10:debug ABC-1 && <this skill as typed>") ||
+		!strings.Contains(render("step:investigate", Fixtures()["bare"]), "debug: off") {
+		t.Error("investigate does not follow debug")
 	}
 }
 

@@ -13,6 +13,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/ready"
 	"github.com/amberpixels/f10/cli/internal/regression"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -98,6 +99,13 @@ func runTaskRegression(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	record(ctx, t, task, e)
+
+	// the brief carries the line to the plan, so no step copies it by hand
+	if b, ok := ready.ReadBrief(t.Layout.StorageRoot, task); ok && p.GetOriginTask() != "" {
+		if err := ready.SetHeader(b.Path, "regression of", regression.Line(p)); err != nil {
+			ui.Warnf(cmd.ErrWriter, "the debug brief was not updated: %v", err)
+		}
+	}
 
 	_, err = fmt.Fprintln(cmd.Writer, regression.Line(p))
 

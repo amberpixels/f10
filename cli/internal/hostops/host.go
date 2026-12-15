@@ -502,7 +502,7 @@ func (h Host) retitled(raw, number string) string {
 // StaleAt is task read's stale mark and task stale's age check in one place,
 // so the two never disagree; an undeclared or bad stale_after is never stale.
 func StaleAt(created time.Time, staleAfter facts.StaleAfter, now time.Time) bool {
-	return staleAfter.On() && !created.IsZero() && now.Sub(created) > staleAfter.Duration
+	return staleAfter.Stale(created, now)
 }
 
 // IssuePage is the first page `task open --print` and `task search` show.
