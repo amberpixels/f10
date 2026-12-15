@@ -1,4 +1,6 @@
 
+Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+
 === steps/plan.md ===
 
 # Step · plan - from investigation to an architect-grade plan

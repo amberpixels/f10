@@ -207,6 +207,8 @@ Rerunning the same arguments follows the batch already running; from another ses
    Print it verbatim and stop.
 
 
+Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+
 === conventions/core.md ===
 
 # Convention · core - what every run keeps
@@ -282,7 +284,7 @@ Every question the steps call for goes into one ask, which the procedure prints 
 
 These open questions never become an ask:
 
-- **A gap** stays on its default, and the report lists it (`steps/plan.md` → Gaps).
+- **A gap** stays on its default, and the report lists it (the plan's **Gaps** section).
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
 - **A base with no code, or not on origin before `pr`**, is a wait.
   The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
@@ -326,7 +328,7 @@ A driven run whose prompt does not say this adds no such line.
 Some skills do all their work through one `f10` command: board, finish, inbox, read, resume, start and status.
 The procedure of each is to run that command and relay its output.
 Such a skill runs no step and loads no conventions.
-The one exception is `/f10:start --propose`, which runs the **propose** step, so the start skill carries `conventions/core.md` for that path alone.
+The one exception is `/f10:start --propose`, which runs the **propose** step, so the start skill also carries the core convention, for that path alone.
 Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim.
 For read the command is `f10 task read --help`.
 

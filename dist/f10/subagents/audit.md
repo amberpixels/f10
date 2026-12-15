@@ -14,6 +14,8 @@ The history reviewer also gets the regression lineages.
 The core convention and the audit step follow, each under a `=== <path> ===` line.
 
 
+Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+
 === conventions/core.md ===
 
 # Convention · core - what every run keeps

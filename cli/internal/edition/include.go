@@ -37,6 +37,10 @@ func (in *includer) include(at, name string) ([]byte, error) {
 
 	var b bytes.Buffer
 
+	if len(in.seen) == 1 {
+		b.WriteString("\n" + LabelNote + "\n")
+	}
+
 	if name == CommandsInclude {
 		if len(in.e.Commands) == 0 {
 			return nil, fmt.Errorf("%s: includes %s, but the build was given no command reference", at, name)
@@ -94,6 +98,10 @@ func (in *includer) include(at, name string) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
+// LabelNote goes once before an output's first label line, so the reader
+// does not go looking on disk for a path a label names.
+const LabelNote = "Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk."
+
 // LabelLine opens an included file. It keeps a mention such as
 // `steps/debug.md` pointing at a section the reader can find. The facts
 // preamble reads the steps a skill carries from these lines.
@@ -124,6 +132,19 @@ func OverlayPointer(step string) string {
 }
 
 var labelRe = regexp.MustCompile(`(?m)^=== steps/(` + stepName + `)\.md ===$`)
+
+// CarriedSections lists every file a built text carries, by its label.
+func CarriedSections(text []byte) []string {
+	var out []string
+
+	for line := range strings.SplitSeq(string(text), "\n") {
+		if name, ok := SectionLabel(line); ok {
+			out = append(out, name)
+		}
+	}
+
+	return out
+}
 
 // CarriedSteps lists the steps a built skill or brief carries, in order.
 func CarriedSteps(text []byte) []string {

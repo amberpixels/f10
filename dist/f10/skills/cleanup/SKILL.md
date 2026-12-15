@@ -32,6 +32,8 @@ argument-hint: "[comments|prose|code] [<path>...]"
 - Next: `/f10:review`.
 
 
+Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+
 === conventions/core.md ===
 
 # Convention · core - what every run keeps
@@ -129,7 +131,7 @@ Forms 5-9 bind them too, but forms 1-4 do not, because those are habits of chat.
 Clarity comes before length, so a rewrite may come out longer.
 Never shorten prose by packing more into each sentence or by dropping a reason.
 
-Where voice meets a correctness rule (a fact the user needs, a confirmation owed in `steps/pr.md` or `steps/deploy.md`, a failure named in full per `failure.md`), correctness wins.
+Where voice meets a correctness rule (a fact the user needs, a confirmation the PR or deploy step owes, a failure named in full), correctness wins.
 
 === modes/driven.md ===
 
@@ -159,7 +161,7 @@ Every question the steps call for goes into one ask, which the procedure prints 
 
 These open questions never become an ask:
 
-- **A gap** stays on its default, and the report lists it (`steps/plan.md` → Gaps).
+- **A gap** stays on its default, and the report lists it (the plan's **Gaps** section).
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
 - **A base with no code, or not on origin before `pr`**, is a wait.
   The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.

@@ -38,6 +38,8 @@ Running `/f10:resolve ci` authorizes the `f10 review ack` and `f10 review settle
 - Next: `/f10:finish <id>` when nothing is left to settle and a PR is open; `/f10:review` only when the review step's **Rounds** calls for round two.
 
 
+Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+
 === conventions/core.md ===
 
 # Convention · core - what every run keeps
@@ -113,7 +115,7 @@ Every question the steps call for goes into one ask, which the procedure prints 
 
 These open questions never become an ask:
 
-- **A gap** stays on its default, and the report lists it (`steps/plan.md` → Gaps).
+- **A gap** stays on its default, and the report lists it (the plan's **Gaps** section).
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
 - **A base with no code, or not on origin before `pr`**, is a wait.
   The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
@@ -156,7 +158,7 @@ A driven run whose prompt does not say this adds no such line.
 
 Input: the diff against its base, the task text when a task id is known, and the prior round's findings file when one exists.
 Output: the **findings file**, and nothing else.
-`steps/resolve.md` settles it.
+The resolve step settles it.
 Context: `project.md → Review`.
 It adds categories, lists what never to flag, and names who answers an `ask`.
 Its commands are in the procedure (`f10 workbook step:review`), which the skill prints or names.
@@ -353,7 +355,7 @@ A **decline** from `f10 review round` is a normal end: print its `decline:` line
 It declines when the branch adds nothing to its base, when round one still holds findings without a verdict, or when round two already exists.
 Never delete or rewrite a round.
 
-**Inside a ship pipeline**, a `review` entry runs this step and then `steps/resolve.md`.
+**Inside a ship pipeline**, a `review` entry runs this step and then the resolve step.
 One resolve settles each round.
 Round two runs the review and its resolve again only when round two applies (above), and that resolve recorded a `fix` of its own before any questionnaire.
 Otherwise the first round ends the entry, and a fix chosen in the final questionnaire never opens round two.
@@ -507,7 +509,7 @@ Overlay: a `--- overlay: review-ci.md ---` section, printed apart from this text
 
 # Step · resolve - a verdict for each finding, fixes verified
 
-Input: the latest findings file under `<storage root>/reviews/<TASK-ID>/` that still has unsettled findings (its shape is in `steps/review.md`), plus the task text and the plan.
+Input: the latest findings file under `<storage root>/reviews/<TASK-ID>/` that still has unsettled findings, plus the task text and the plan.
 Output: a verdict under every finding, with verify green.
 When the branch has an open PR or MR, the fixes are committed and pushed.
 Otherwise they are left in the working tree.
@@ -616,7 +618,7 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
    In that case skip is first, and it cites the ask.
    The questionnaire fires at the end of the entry's **last** resolve.
    Run standalone, that is this resolve.
-   In a pipeline, a resolve that opens round two (`steps/review.md` → Rounds) holds its asks for round two, and round two asks the questions of both rounds.
+   In a pipeline, a resolve that opens round two (the review step's second round) holds its asks for round two, and round two asks the questions of both rounds.
    If the tool's per-call limit splits the questions across several calls, they still count as one checkpoint.
    Apply each answer as a `fix` or a `skip`, and re-verify after the fixes.
    Rewrite each answered `verdict:`, with the user's words on its `reason:` line.

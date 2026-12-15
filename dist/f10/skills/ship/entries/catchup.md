@@ -1,4 +1,6 @@
 
+Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+
 === steps/catchup.md ===
 
 # Step · catchup - a branch brought up to date with its base, conflicts settled

@@ -58,6 +58,8 @@ argument-hint: "[<task-id | free-text description>]"
 - Next: `/f10:ship <id>`.
 
 
+Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+
 === conventions/core.md ===
 
 # Convention · core - what every run keeps
@@ -133,7 +135,7 @@ Every question the steps call for goes into one ask, which the procedure prints 
 
 These open questions never become an ask:
 
-- **A gap** stays on its default, and the report lists it (`steps/plan.md` → Gaps).
+- **A gap** stays on its default, and the report lists it (the plan's **Gaps** section).
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
 - **A base with no code, or not on origin before `pr`**, is a wait.
   The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
@@ -230,7 +232,7 @@ It runs only when a plan will be written, so a run that reuses a saved plan skip
 3. **Surface obstacles**: a task out of date against the code, conflicting or missing requirements, hidden coupling, data or migrations.
 4. **Decide like a senior engineer.**
    Settle about 90% of the open questions from the code and its house style.
-   A fork that changes scope or is hard to reverse becomes a **gap**, with the default you would proceed on (`steps/plan.md` → Gaps).
+   A fork that changes scope or is hard to reverse becomes a **gap**, with the default you would proceed on.
 5. **Write the brief**, short:
    - the kind, with a bug's reproduction and root cause, a refactor's invariant, or a spike's question
    - the base task, when there is one

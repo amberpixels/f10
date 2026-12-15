@@ -25,6 +25,8 @@ var (
 	pointRe    = regexp.MustCompile(`^\s*points?\b`)
 	rootPathRe = regexp.MustCompile(`\$\{CLAUDE_PLUGIN_ROOT\}/([A-Za-z0-9_./-]+)`)
 	sectionRe  = regexp.MustCompile(`^=== (\S+) ===$`)
+	// a standalone path, so .f10/instructions/steps/x.md is not a mention
+	mentionRe = regexp.MustCompile("(?:^|[\\s`(])((?:steps|conventions|modes)/" + stepName + "\\.md)")
 	// hooks.json quotes the root alone, so the path follows an escaped quote
 	hookPathRe = regexp.MustCompile(`\$\{CLAUDE_PLUGIN_ROOT\}(?:\\?")?/([A-Za-z0-9_./-]+)`)
 )
@@ -108,7 +110,13 @@ func Check(src, out string) error {
 				return err
 			}
 
+			sections, err := entrySections(out, rel)
+			if err != nil {
+				return err
+			}
+
 			errs = append(errs, checkFile(filepath.ToSlash(rel), string(data), out, steps, briefs, carried)...)
+			errs = append(errs, checkMentions(filepath.ToSlash(rel), string(data), sections)...)
 		}
 	}
 
@@ -156,7 +164,7 @@ func checkHooks(out string) ([]string, error) {
 
 // checkFile holds one built file to its includes. A brief runs only the
 // points its spawner names, so it does not owe the steps its included steps
-// follow. It still owes what its own text follows and what any part defers to.
+// follow. It still owes what its own text follows.
 func checkFile(rel, text, out string, steps, briefs, carried []string) []string {
 	brief := strings.HasPrefix(rel, briefsDir+"/")
 	carried = append(carried, CarriedSteps([]byte(text))...)
@@ -174,16 +182,6 @@ func checkFile(rel, text, out string, steps, briefs, carried []string) []string 
 			section = name
 
 			continue
-		}
-
-		// conventions and modes name steps as pointers, never as steps to run
-		inProse := section == "" || strings.HasPrefix(section, "steps/")
-
-		for _, s := range Delegations(line) {
-			if inProse && !has(s) {
-				errs = append(errs,
-					fmt.Sprintf("%s: defers to steps/%s.md, which this file does not include", where, s))
-			}
 		}
 
 		var followed []string
@@ -216,6 +214,56 @@ func checkFile(rel, text, out string, steps, briefs, carried []string) []string 
 	}
 
 	return errs
+}
+
+// checkMentions names each steps/, conventions/ or modes/ path a built file
+// mentions but carries no section for. Nothing is read from disk at run time,
+// so such a mention sends the reader after a file that does not exist. A
+// fenced block is skipped: its examples cite repo paths, not sections.
+func checkMentions(rel, text string, carried []string) []string {
+	carried = append(carried, CarriedSections([]byte(text))...)
+
+	var (
+		errs  []string
+		fence bool
+	)
+
+	for i, line := range strings.Split(text, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "```") {
+			fence = !fence
+
+			continue
+		}
+
+		// a label, the baked overlay's included, opens a section and cites none
+		if fence || strings.HasPrefix(line, "=== ") && strings.HasSuffix(line, " ===") {
+			continue
+		}
+
+		for _, m := range mentionRe.FindAllStringSubmatch(line, -1) {
+			if !slices.Contains(carried, m[1]) {
+				errs = append(errs, fmt.Sprintf("%s:%d: names %s, which this file does not carry", rel, i+1, m[1]))
+			}
+		}
+	}
+
+	return errs
+}
+
+// entrySections is what an entry file is read beside: the sections of its
+// skill's SKILL.md. Another entry loads apart from it, so it lends none.
+func entrySections(out, rel string) ([]string, error) {
+	parts := strings.Split(filepath.ToSlash(rel), "/")
+	if len(parts) != 4 || parts[0] != "skills" || parts[2] != EntriesDir {
+		return nil, nil
+	}
+
+	data, err := os.ReadFile(filepath.Join(out, "skills", parts[1], "SKILL.md"))
+	if err != nil {
+		return nil, err
+	}
+
+	return CarriedSections(data), nil
 }
 
 // EntriesDir is the folder of a skill's entry files. They hold the steps a

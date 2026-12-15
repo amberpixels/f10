@@ -32,6 +32,8 @@ argument-hint: "[since <ref | date> | all]"
 - Next: `/f10:start <task>` for one task, or `/f10:start <parent>` once a parent and its subtasks exist.
 
 
+Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+
 === conventions/core.md ===
 
 # Convention · core - what every run keeps

@@ -34,6 +34,8 @@ argument-hint: "[--since <date> | --week] [--group <name>]"
 - Stop at the printed report, its draft where a Deliver adapter applies, and the marked period.
 
 
+Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+
 === conventions/core.md ===
 
 # Convention · core - what every run keeps
@@ -109,7 +111,7 @@ Every question the steps call for goes into one ask, which the procedure prints 
 
 These open questions never become an ask:
 
-- **A gap** stays on its default, and the report lists it (`steps/plan.md` → Gaps).
+- **A gap** stays on its default, and the report lists it (the plan's **Gaps** section).
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
 - **A base with no code, or not on origin before `pr`**, is a wait.
   The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.

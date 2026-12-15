@@ -34,6 +34,8 @@ argument-hint: "<idea, problem, or half-formed proposal>"
 - Next: `/f10:plan <id>` or `/f10:capture <id>` on the transient id, once a shape is settled.
 
 
+Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+
 === conventions/core.md ===
 
 # Convention · core - what every run keeps

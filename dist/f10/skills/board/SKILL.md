@@ -44,6 +44,8 @@ f10 board <arguments>
 4. Nothing else: no group, stage or reason the board did not print, no summary of the block.
 
 
+Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+
 === modes/binary.md ===
 
 # Mode · binary - a skill that only runs the f10 binary
@@ -51,7 +53,7 @@ f10 board <arguments>
 Some skills do all their work through one `f10` command: board, finish, inbox, read, resume, start and status.
 The procedure of each is to run that command and relay its output.
 Such a skill runs no step and loads no conventions.
-The one exception is `/f10:start --propose`, which runs the **propose** step, so the start skill carries `conventions/core.md` for that path alone.
+The one exception is `/f10:start --propose`, which runs the **propose** step, so the start skill also carries the core convention, for that path alone.
 Its `--help` runs `f10 <command> --help` in the foreground and prints the output verbatim.
 For read the command is `f10 task read --help`.
 

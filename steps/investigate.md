@@ -43,7 +43,7 @@ It runs only when a plan will be written, so a run that reuses a saved plan skip
 3. **Surface obstacles**: a task out of date against the code, conflicting or missing requirements, hidden coupling, data or migrations.
 4. **Decide like a senior engineer.**
    Settle about 90% of the open questions from the code and its house style.
-   A fork that changes scope or is hard to reverse becomes a **gap**, with the default you would proceed on (`steps/plan.md` → Gaps).
+   A fork that changes scope or is hard to reverse becomes a **gap**, with the default you would proceed on.
 5. **Write the brief**, short:
    - the kind, with a bug's reproduction and root cause, a refactor's invariant, or a spike's question
    - the base task, when there is one

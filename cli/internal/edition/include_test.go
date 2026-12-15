@@ -66,6 +66,20 @@ func TestInclude(t *testing.T) {
 		}
 	}
 
+	if n := strings.Count(string(got), LabelNote); n != 1 ||
+		!strings.Contains(string(got), "# plan\n\n"+LabelNote+"\n"+LabelLine("conventions/voice.md")) {
+		t.Errorf("want the label note once, right before the first label:\n%s", got)
+	}
+
+	plain, err := renderExpanded(src, "skills/plan/SKILL.md", []byte("# plan\n"), e)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Contains(string(plain), LabelNote) {
+		t.Errorf("a skill with no include got the label note:\n%s", plain)
+	}
+
 	if steps := CarriedSteps(got); strings.Join(steps, " ") != "review fetch" {
 		t.Errorf("CarriedSteps = %v, want [review fetch]", steps)
 	}
@@ -130,14 +144,20 @@ func TestIncludeErrors(t *testing.T) {
 func TestCheck(t *testing.T) {
 	cases := []struct{ skill, want string }{
 		{"Follow the **review** step.\n" + LabelLine("steps/fetch.md") + "x\n", "follows the review step"},
-		{"Run it as `steps/review.md` point 2 says.\n", "defers to steps/review.md"},
+		{"Run it as `steps/review.md` point 2 says.\n", "SKILL.md:1: names steps/review.md"},
 		{"Read `${CLAUDE_PLUGIN_ROOT}/modes/help.md`.\n", "does not write"},
 		{
 			"Follow the **fetch** step.\n" + LabelLine("steps/fetch.md") + "Then the **review** step.\n",
 			"follows the review step",
 		},
+		// a mention inside a carried mode counts as much as the skill's own
 		{"Follow the **fetch** step.\n" + LabelLine("steps/fetch.md") + "# fetch\n" + LabelLine("modes/x.md") +
-			"as `steps/review.md` point 1 says\n", ""},
+			"as `steps/review.md` point 1 says\n", "names steps/review.md"},
+		{"See (conventions/core.md) and the rest.\n", "names conventions/core.md"},
+		{"Follow the **fetch** step (`steps/fetch.md`).\n" + LabelLine("steps/fetch.md") + "# fetch\n", ""},
+		{"Rules live in .f10/instructions/steps/fetch.md and docs/steps/x.md.\n", ""},
+		{"```\nwhere: steps/resolve.md:62\n```\n", ""},
+		{BakedOverlayLabel("fetch", "acme") + "x\n", ""},
 	}
 
 	for _, c := range cases {
@@ -172,5 +192,49 @@ func TestCheck(t *testing.T) {
 		case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
 			t.Errorf("%q: %v, want %q", c.skill, err, c.want)
 		}
+	}
+}
+
+// An entry is read beside its skill's SKILL.md and never beside another
+// entry, and a brief is read alone.
+func TestCheckEntryMentions(t *testing.T) {
+	out := t.TempDir()
+	files := map[string]string{
+		"skills/ship/SKILL.md":        "# ship\n" + LabelLine("modes/driven.md") + "driven\n",
+		"skills/ship/entries/plan.md": LabelLine("steps/fetch.md") + "# fetch\n",
+		"skills/ship/entries/review.md": LabelLine(
+			"steps/review.md",
+		) + "see `modes/driven.md` and `steps/fetch.md`\n",
+		"subagents/judge.md":               LabelLine("steps/review.md") + "see `modes/driven.md`\n",
+		"skills/ship/entries/implement.md": LabelLine("steps/review.md") + "x\n",
+	}
+
+	for rel, text := range files {
+		path := filepath.Join(out, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	err := Check(t.TempDir(), out)
+	if err == nil {
+		t.Fatal("Check passed mentions an entry and a brief do not carry")
+	}
+
+	for _, want := range []string{
+		"skills/ship/entries/review.md:4: names steps/fetch.md",
+		"subagents/judge.md:4: names modes/driven.md",
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("Check: %v, want %q", err, want)
+		}
+	}
+
+	if strings.Contains(err.Error(), "entries/review.md:4: names modes/driven.md") {
+		t.Errorf("an entry was refused a section its SKILL.md carries: %v", err)
 	}
 }

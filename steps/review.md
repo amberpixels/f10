@@ -2,7 +2,7 @@
 
 Input: the diff against its base, the task text when a task id is known, and the prior round's findings file when one exists.
 Output: the **findings file**, and nothing else.
-`steps/resolve.md` settles it.
+The resolve step settles it.
 Context: `project.md → Review`.
 It adds categories, lists what never to flag, and names who answers an `ask`.
 Its commands are in the procedure (`f10 workbook step:review`), which the skill prints or names.
@@ -199,7 +199,7 @@ A **decline** from `f10 review round` is a normal end: print its `decline:` line
 It declines when the branch adds nothing to its base, when round one still holds findings without a verdict, or when round two already exists.
 Never delete or rewrite a round.
 
-**Inside a ship pipeline**, a `review` entry runs this step and then `steps/resolve.md`.
+**Inside a ship pipeline**, a `review` entry runs this step and then the resolve step.
 One resolve settles each round.
 Round two runs the review and its resolve again only when round two applies (above), and that resolve recorded a `fix` of its own before any questionnaire.
 Otherwise the first round ends the entry, and a fix chosen in the final questionnaire never opens round two.

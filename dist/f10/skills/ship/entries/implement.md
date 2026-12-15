@@ -1,4 +1,6 @@
 
+Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+
 === steps/implement.md ===
 
 # Step · implement - from a plan to working, verified code
@@ -13,7 +15,9 @@ The step ends with a **hand-off**, a few lines in chat for the steps after it: w
 Point 4 lists what it holds, and points 1 and 3 add lines to it.
 
 0. **Check the plan's gaps first.**
-   Before writing any code, handle the plan's open gaps as `steps/plan.md` → Gaps says.
+   Before writing any code, offer to fill the plan's open gaps in one `AskUserQuestion`, a question per gap with its default first, or to proceed on the defaults.
+   A driven run keeps every default and names them in the hand-off.
+   Mark each answered gap **Resolved** in the plan file and fold it into the stages.
 1. **Implement the plan.**
    Write it in the project's house style, which means its CLAUDE.md rules and the guardrails in `project.md` and the implement overlay.
    Keep comments to one or two lines.

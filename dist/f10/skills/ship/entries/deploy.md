@@ -1,4 +1,6 @@
 
+Each `=== <path> ===` line below opens a section carried in this text; none of those paths is a file to read from disk.
+
 === steps/deploy.md ===
 
 # Step · deploy - shipped code to a running environment
