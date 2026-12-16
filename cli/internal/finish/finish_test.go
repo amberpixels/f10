@@ -2395,6 +2395,9 @@ func TestFinishNamesTheEarlierLandingOfAnEmptyAttempt(t *testing.T) {
 	if strings.Contains(out, "merge:") {
 		t.Errorf("the report names a merge:\n%s", out)
 	}
+
+	// the earlier landing recorded the task's finish
+	fx.assertFinished(t)
 }
 
 // emptyBranch scripts a branch never pushed that adds nothing to main and

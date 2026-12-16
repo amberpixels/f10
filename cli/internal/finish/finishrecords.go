@@ -18,9 +18,10 @@ import (
 
 // recordFinish writes the task's finish once its work landed, whatever the
 // cleanup after it does. A merge found already done may be a rerun's, so it
-// writes only when no finish since the PR opened is on record.
+// writes only when no finish since the PR opened is on record; an empty
+// attempt at a task that landed before adds none, since that landing did.
 func recordFinish(ctx context.Context, in FinishInput, d finishDecision) {
-	if d.kind == landingLeftOpen {
+	if d.kind == landingLeftOpen || (d.kind == landingNothing && d.landedAt != "") {
 		return
 	}
 
