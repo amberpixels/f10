@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives wait_for_run with a stub gh that answers from a queue of canned run lists, one per call.
+# Drives wait_for_run with a stub gh that answers from a queue of canned run lists, one per call, and parse_release_args with argument lists.
 set -euo pipefail
 shopt -s inherit_errexit
 
