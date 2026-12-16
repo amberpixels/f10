@@ -3,7 +3,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 
 1. Run the audit procedure.
    $ f10 workbook step:audit
-2. Stop at the report.
+2. Stop at the report, and offer the next skill in one line: /f10:start <task> for one task; /f10:start <parent> once a parent and its subtasks exist. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill board - what changed today, or where every task stands
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -18,7 +18,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 
 1. Run the brainstorm procedure.
    $ f10 workbook step:brainstorm
-2. Stop at the report, and offer the next skill in one line: /f10:capture ABC-1. A chained `&& /f10:...` runs instead of being offered.
+2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1 or /f10:capture ABC-1 on the transient id, once a shape is settled. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill capture - turn a description into a tracker task
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -32,7 +32,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 
 1. Run the catchup procedure.
    $ f10 workbook step:catchup
-2. Stop at the report.
+2. Stop at the report, and offer the next skill in one line: /f10:ship ABC-1 when the run came from ship's failure report. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill ci - triage a red CI run on the task's PR
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -46,14 +46,14 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 
 1. Run the cleanup procedure.
    $ f10 workbook step:cleanup
-2. Stop at the report.
+2. Stop at the report, and offer the next skill in one line: /f10:review. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill debug - a report or a bug task traced to its cause, saved as a debug brief
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
 
 1. Run the debug procedure.
    $ f10 workbook step:debug
-2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1. A chained `&& /f10:...` runs instead of being offered.
+2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1 for a task, once its brief is saved; /f10:capture <the brief's path> && /f10:plan for each brief of a raw report; none after a `not a bug` brief. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill demo - see what a change does before merging it
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -67,7 +67,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 
 1. Run the explain procedure.
    $ f10 workbook step:explain
-2. Stop at the report.
+2. Stop at the report, and offer the next skill in one line: /f10:judge for a doubt about the shape; /f10:review for a bug worth confirming; /f10:demo for a thing worth seeing run. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill finish - close a task: merge, archive, clean up
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -82,7 +82,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 
 1. Run the handoff procedure.
    $ f10 workbook step:handoff
-2. Stop at the report.
+2. Stop at the report, and offer the next skill in one line: /f10:finish ABC-1. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill inbox - the questions driven agents wait on, answered
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -97,7 +97,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 
 1. Run the judge procedure.
    $ f10 workbook step:judge
-2. Stop at the report.
+2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1 or /f10:capture ABC-1 on the idea's transient id after proceed on a raw idea; /f10:plan after rethink on a task. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill plan - investigate and plan a task, then stop
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -128,7 +128,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 
 1. Run the resolve procedure.
    $ f10 workbook step:resolve
-2. Stop at the report.
+2. Stop at the report, and offer the next skill in one line: /f10:finish ABC-1 when nothing is left to settle and a PR is open; /f10:review only when the review step's Rounds calls for round two. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill resume - hand the task in this pane back to the daemon
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10

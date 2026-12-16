@@ -14,6 +14,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
+	"github.com/amberpixels/f10/cli/internal/workbook"
 )
 
 // fake answers the preamble's commands by their last path element and verb.
@@ -58,15 +59,33 @@ func (f *fake) run(_ context.Context, _, name string, args ...string) (string, i
 		return header + "\n\n" + status + "\n", f.read, nil
 	case strings.HasPrefix(call, "f10 flow"):
 		return f.flow, 0, nil
-	case strings.HasPrefix(call, "f10 workbook"):
-		if f.near {
-			return strings.Repeat("procedure line\n", 200), 0, nil
-		}
-
-		return "f10 workbook · skill " + args[1] + "\n1. Run the procedure.\n", 0, nil
 	}
 
 	return "", 0, nil
+}
+
+// procedure stands in for the in-process workbook, its call recorded as the
+// command it stands for.
+func (f *fake) procedure(_ context.Context, skill string, a workbook.Args) (string, error) {
+	call := []string{"f10", "workbook", skill}
+
+	for _, flag := range [][2]string{{"--task", a.Task}, {"--flow", a.Flow}, {"--pace", a.Pace}} {
+		if flag[1] != "" {
+			call = append(call, flag[0], flag[1])
+		}
+
+		if flag[0] == "--task" && a.Driven {
+			call = append(call, "--driven")
+		}
+	}
+
+	f.calls = append(f.calls, strings.Join(call, " "))
+
+	if f.near {
+		return strings.Repeat("procedure line\n", 200), nil
+	}
+
+	return "f10 workbook · skill " + skill + "\n1. Run the procedure.\n", nil
 }
 
 // load stands in for the project load, which the preamble takes as a function.
@@ -119,6 +138,7 @@ func newEnv(t *testing.T, f *fake, skill, args string) Env {
 	return Env{
 		Root: root, Self: "/x/f10", Cwd: t.TempDir(), StateDir: t.TempDir(), Session: "s1",
 		Skill: skill, Args: args, Now: time.Unix(1_800_000_000, 0), Run: f.run, Load: f.load,
+		Procedure: f.procedure,
 	}
 }
 
@@ -144,7 +164,7 @@ func TestParseArgs(t *testing.T) {
 		t.Fatalf("an id-shaped first word of a description read as ids %v", ids)
 	}
 
-	if a := ParseArgs("plans/FT-5.md"); !a.PlanFile() || a.TaskIDs() != nil || a.freeText() {
+	if a := ParseArgs("plans/FT-5.md"); !a.PlanFile() || a.TaskIDs() != nil || a.FreeText() {
 		t.Fatalf("a plan file read as %+v", a)
 	}
 }

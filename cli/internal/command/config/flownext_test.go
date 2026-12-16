@@ -672,3 +672,45 @@ func TestFlowNextGuardsFromASubdirectory(t *testing.T) {
 		}
 	}
 }
+
+// The overlay section prints each layer's overlay of each step the unit
+// carries, in the project load's format. -update rewrites the golden.
+func TestFlowNextOverlaysGolden(t *testing.T) {
+	// the fixture moves into its checkout, so the golden is found from here first
+	golden, err := filepath.Abs(filepath.Join("testdata", "flownext-overlays.golden"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f := newNextFixture(t, "  default: implement pr\n")
+	f.plan("FT-1", "Size: small\n")
+	write(t, filepath.Join(f.repo, ".f10", "instructions", "pr.md"), "# pr overlay\nTitle it plainly.\n")
+	write(t, filepath.Join(f.repo, ".f10", "instructions", "handoff.md"), "# handoff overlay\nName the backfill.\n")
+
+	f.must("--start", "default", "--task", "FT-1")
+	out := f.must()
+
+	start := strings.Index(out, "--- overlay:")
+	end := strings.Index(out, edition.LabelLine("steps/pr.md"))
+
+	if start < 0 || end < start {
+		t.Fatalf("no overlay section before the entry's text:\n%s", out)
+	}
+
+	got := strings.ReplaceAll(out[start:end], f.repo, "<repo>")
+
+	if *testkit.UpdateGolden {
+		write(t, golden, got)
+
+		return
+	}
+
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got != string(want) {
+		t.Errorf("the overlay section differs from %s:\n--- got ---\n%s\n--- want ---\n%s", golden, got, want)
+	}
+}

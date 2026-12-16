@@ -5,6 +5,7 @@ package projectload
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -110,14 +111,7 @@ func (l *load) file(path string) {
 func (l *load) overlaysOnly() string {
 	l.line("=== f10 overlays @ %s (%s) ===", l.lay.CheckoutRoot, l.lay.Source)
 
-	for _, layer := range l.layers {
-		for _, s := range l.steps {
-			if p := filepath.Join(layer.Dir, s+".md"); fsx.IsFile(p) {
-				l.line("--- overlay: %s.md (%s) ---", s, layer.Dir)
-				l.file(p)
-			}
-		}
-	}
+	WriteOverlays(&l.b, l.layers, l.steps, true)
 
 	var absent []string
 
@@ -281,12 +275,35 @@ func (l *load) layer(layer layout.Layer) {
 		}
 	}
 
-	for _, s := range l.steps {
-		if p := filepath.Join(layer.Dir, s+".md"); fsx.IsFile(p) {
-			l.line("--- overlay: %s.md ---", s)
-			l.file(p)
+	WriteOverlays(&l.b, []layout.Layer{layer}, l.steps, false)
+}
+
+// WriteOverlays prints each layer's overlay of each step, layer by layer,
+// and returns their paths. withDir names the layer in each overlay's header,
+// for a print that does not open each layer with a header of its own.
+func WriteOverlays(w io.Writer, layers []layout.Layer, steps []string, withDir bool) []string {
+	var paths []string
+
+	for _, layer := range layers {
+		for _, s := range steps {
+			p := filepath.Join(layer.Dir, s+".md")
+			if !fsx.IsFile(p) {
+				continue
+			}
+
+			if withDir {
+				fmt.Fprintf(w, "--- overlay: %s.md (%s) ---\n", s, layer.Dir)
+			} else {
+				fmt.Fprintf(w, "--- overlay: %s.md ---\n", s)
+			}
+
+			data, _ := os.ReadFile(p)
+			_, _ = w.Write(append(data, '\n'))
+			paths = append(paths, p)
 		}
 	}
+
+	return paths
 }
 
 // supplied says whether any project layer holds the file.

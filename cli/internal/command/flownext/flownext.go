@@ -623,24 +623,9 @@ func (env nextEnv) dials(run *state.Run, s shownUnit) string {
 // overlays are each layer's overlay of each step, main's first, and their
 // paths for a unit too long to print them.
 func (env nextEnv) overlays(steps []string) (string, []string) {
-	var (
-		b     strings.Builder
-		paths []string
-	)
+	var b strings.Builder
 
-	for _, dir := range layerDirs(env.t) {
-		for _, s := range steps {
-			p := filepath.Join(dir, s+".md")
-
-			data, err := os.ReadFile(p) //nolint:gosec // a project's own instructions file
-			if err != nil {
-				continue
-			}
-
-			paths = append(paths, p)
-			fmt.Fprintf(&b, "--- overlay: %s.md (%s) ---\n%s\n", s, dir, strings.TrimRight(string(data), "\n"))
-		}
-	}
+	paths := projectload.WriteOverlays(&b, env.t.Layout.ProjectLayers(), steps, true)
 
 	return b.String(), paths
 }

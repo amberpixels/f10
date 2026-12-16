@@ -51,6 +51,7 @@ var Table = []Rule{
 	{Prefix: "internal/projects", Rank: -2},
 	{Prefix: "internal/edition", Rank: -2},   // the build and the name a process runs under, no project state
 	{Prefix: "internal/driveplan", Rank: -1}, // the drive proposal's rules, no I/O, spelt through notation
+	{Prefix: "internal/skillargs", Rank: -1}, // a skill's argument as typed, which the preamble and the seed share
 	{Prefix: "internal/ui", Rank: -1},
 	{Prefix: "internal/tasktree", Rank: -1},
 	{Prefix: "internal/trackerdriver", Rank: -1}, // imports shell

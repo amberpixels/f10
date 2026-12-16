@@ -780,6 +780,9 @@ func TestSeedRecordsTheTask(t *testing.T) {
 		{"ship", "add a retry to the client", ""},
 		{"capture", "FT-6 needs a retry", ""},
 		{"debug", "HTTP-500 on /login after the upgrade", ""},
+		{"ship", "--driven FT-1", "FT-1"},
+		{"plan", "local: FT-1", "FT-1"},
+		{"plan", "retry", ""},
 	} {
 		t.Run(tc.skill+" "+tc.args, func(t *testing.T) {
 			r := Fresh("s")
@@ -793,6 +796,21 @@ func TestSeedRecordsTheTask(t *testing.T) {
 				t.Errorf("Capture = running for a reference")
 			}
 		})
+	}
+}
+
+// A single free word is a description, as the preamble reads it, so the
+// run captures it first.
+func TestSeedCapturesASingleWord(t *testing.T) {
+	t.Parallel()
+
+	for _, skill := range []string{"plan", "ship"} {
+		r := Fresh("s")
+		r.Seed(t.Context(), skill, "retry --driven", "")
+
+		if r.Task != "" || r.Capture != "running" {
+			t.Errorf("%s: task %q capture %q, want no task and capture running", skill, r.Task, r.Capture)
+		}
 	}
 }
 

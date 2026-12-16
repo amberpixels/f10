@@ -18,9 +18,11 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/ready"
+	"github.com/amberpixels/f10/cli/internal/skillargs"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/taskid"
+	"github.com/amberpixels/f10/cli/internal/workbook"
 )
 
 // InlineLimit keeps the injected text under Claude Code's 30,000-character
@@ -81,93 +83,29 @@ type Env struct {
 	// IDOf turns a task as typed, a number or a url, into its id. Nil keeps
 	// it as typed.
 	IDOf func(string) string
+	// Procedure is the skill's workbook procedure as `f10 workbook` prints it.
+	// Nil or an error leaves it out, as a workbook that cannot answer does.
+	Procedure func(ctx context.Context, skill string, a workbook.Args) (string, error)
 }
 
 // forwarding are the skills modes/forward.md applies to.
 var forwarding = []string{"plan", "ship", "ci"}
 
-// Args is a skill's argument as the preamble reads it.
+// Args is a skill's argument as the preamble reads it, with what the task
+// read printed.
 type Args struct {
-	Raw     string
-	Driven  bool
-	Help    bool
-	DryRun  bool
-	Flow    string // a leading `name:` word
-	Pace    string
-	Subject string   // the first word left, the task id or the description's first word
-	Words   []string // what is left, the subject first
+	skillargs.Args
+
 	// Lead is the lead task's id as `f10 task read` printed it, so a number
 	// or a url subject still finds its saved plan
 	Lead string
 	// Read is every member's id as the task read printed it, lead first. It
 	// is nil when the read did not name each member once
 	Read []string
-	// AnyEdition is the user's go-ahead to run in a repo another edition
-	// claims. Like --driven, it holds for the whole chain.
-	AnyEdition bool
 }
 
-// ParseArgs reads the argument up to a chained `&&`; --driven counts anywhere,
-// because driven mode holds for the whole chain.
-func ParseArgs(raw string) Args {
-	a := Args{Raw: strings.TrimSpace(raw)}
-	head, _, _ := strings.Cut(a.Raw, "&&")
-	a.Driven = slices.Contains(strings.Fields(a.Raw), "--driven")
-	a.AnyEdition = slices.Contains(strings.Fields(a.Raw), edition.AnyEditionFlag)
-
-	fields := strings.Fields(head)
-	for i := 0; i < len(fields); i++ {
-		switch w := fields[i]; {
-		// explain reads --paced itself (modes/paced.md); skipped so it is never the subject
-		case w == "--driven", w == edition.AnyEditionFlag, w == "--paced":
-		case w == "--help":
-			a.Help = true
-		case w == "--dry-run":
-			a.DryRun = true
-		case w == "--pace" && i+1 < len(fields):
-			i++
-			a.Pace = fields[i]
-		case len(a.Words) == 0 && a.Flow == "" && strings.HasSuffix(w, ":") && len(w) > 1 && !strings.Contains(w, "/"):
-			a.Flow = strings.TrimSuffix(w, ":")
-		default:
-			a.Words = append(a.Words, w)
-		}
-	}
-
-	if len(a.Words) > 0 {
-		a.Subject = a.Words[0]
-	}
-
-	return a
-}
-
-// TaskIDs are the subject's task ids when it names a task or a bundle, else
-// nil. A first word reads as the hook's seed reads it (taskid.IsWord), so
-// `x86-64 builds crash` stays a description.
-func (a Args) TaskIDs() []string {
-	if a.Subject == "" || a.PlanFile() {
-		return nil
-	}
-
-	var ids []string
-
-	for part := range strings.SplitSeq(a.Subject, "+") {
-		number := strings.TrimPrefix(part, "#")
-		if !taskid.IsWord(part) && !taskid.IsNumber(number) && !strings.HasPrefix(part, "https://") {
-			return nil
-		}
-
-		ids = append(ids, part)
-	}
-
-	return ids
-}
-
-// PlanFile is a subject that names a saved plan, which ship runs with no fetch.
-func (a Args) PlanFile() bool { return strings.HasSuffix(a.Subject, ".md") }
-
-// freeText is an argument that is a description, which capture makes a task.
-func (a Args) freeText() bool { return len(a.Words) > 0 && !a.PlanFile() && a.TaskIDs() == nil }
+// ParseArgs reads the argument as the hook's seed does (skillargs.Parse).
+func ParseArgs(raw string) Args { return Args{Args: skillargs.Parse(raw)} }
 
 // readIDs are the tasks the preamble reads for the skill. Judge spells a
 // task `task <id>` and takes a bare number as a PR. Debug's report may open
@@ -234,7 +172,7 @@ func Build(ctx context.Context, env Env) string {
 
 	// a description becomes a task on this machine before anything reads it,
 	// so the run has an id and the tracker hears nothing
-	if a.freeText() && slices.Contains(transientSkills, env.Skill) {
+	if a.FreeText() && slices.Contains(transientSkills, env.Skill) {
 		section, fail := makeTransient(ctx, env, &a)
 		if fail != "" {
 			return failure(ctx, env, &b, edition.CLI()+" task create --transient", fail,
@@ -780,9 +718,16 @@ func editionGate(env Env, a Args, b *strings.Builder) (string, bool) {
 // own. A workbook that cannot answer leaves it out, and conventions/core.md
 // names the command to run instead.
 func procedure(ctx context.Context, env Env, a Args, ids []string) string {
+	if env.Procedure == nil {
+		return ""
+	}
+
+	wa := workbook.Args{Driven: a.Driven}
 	args := []string{"workbook", env.Skill}
+
 	if len(ids) > 0 {
-		args = append(args, "--task", cmpOr(a.Lead, ids[0]))
+		wa.Task = cmpOr(a.Lead, ids[0])
+		args = append(args, "--task", wa.Task)
 	}
 
 	if a.Driven {
@@ -790,6 +735,8 @@ func procedure(ctx context.Context, env Env, a Args, ids []string) string {
 	}
 
 	if env.Skill == "ship" {
+		wa.Flow, wa.Pace = a.Flow, a.Pace
+
 		if a.Flow != "" {
 			args = append(args, "--flow", a.Flow)
 		}
@@ -799,8 +746,8 @@ func procedure(ctx context.Context, env Env, a Args, ids []string) string {
 		}
 	}
 
-	out, code, err := env.Run(ctx, env.Cwd, env.Self, args...)
-	if err != nil || code != 0 {
+	out, err := env.Procedure(ctx, env.Skill, wa)
+	if err != nil {
 		return ""
 	}
 
@@ -925,7 +872,7 @@ func CarriedSteps(root, skill string) []string {
 // first, and the hook opens plan once the task exists.
 func planOpens(env Env, a Args, ids []string) string {
 	switch {
-	case env.Skill == "plan" && !a.freeText():
+	case env.Skill == "plan" && !a.FreeText():
 		return "running"
 	case env.Skill != "ship" || len(ids) == 0:
 		return ""
