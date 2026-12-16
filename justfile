@@ -117,10 +117,10 @@ embed-check:
 skills-check:
     go -C cli run ./cmd/f10 lab skills --print
 
-# the whole release: build, commit, tag, push the tags, wait for the binaries, push main; asks once, a rerun resumes
+# the whole release: build, commit, tag, push the tags, wait for the binaries, push main; asks once unless --yes, a rerun resumes
 [positional-arguments]
-release version summary="":
-    scripts/release.sh "$1" "$2"
+release version *args:
+    scripts/release.sh "$@"
 
 # bump the plugin's version, rebuild dist/f10 and lint: the first step of `release`
 release-build version:

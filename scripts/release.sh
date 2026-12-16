@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The whole f10 release. Main moves only after the tags' workflow attached the binaries,
 # because the installed plugin downloads its binary by version. Each step checks its own result, so a rerun resumes.
-# usage: scripts/release.sh X.Y.Z "<summary>"
+# usage: scripts/release.sh X.Y.Z "<summary>" [--yes]
+# --yes answers the one question before the push, for a release already approved where no terminal can ask it.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -13,8 +14,9 @@ say() { echo "release: $*"; }
 # shellcheck source=scripts/release-lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/release-lib.sh"
 
-version="${1:-}"
-summary="${2:-}"
+parse_release_args "$@"
+version="$release_version"
+summary="$release_summary"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "'$version' is not X.Y.Z"
 
 cd "$(git rev-parse --show-toplevel)"
@@ -48,7 +50,7 @@ if [[ "$subject" == "f10 v$version: "* ]] && [ "$current" = "$version" ]; then
   say "resuming: HEAD is the release commit for $version"
 else
   [ "$ahead" = 0 ] || die "main is $ahead commit(s) ahead of origin/main and HEAD is not the $version release commit"
-  [ -n "$summary" ] || die "a summary is required: just release $version \"<summary>\""
+  [ -n "$summary" ] || die "a summary is required: just release $version \"<summary>\" [--yes]"
   # the previous version comes from HEAD, so a run that stopped after the bump reads the same one
   prev="$(git show "HEAD:$manifest" | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
   [ "$prev" != "$version" ] || die "HEAD already carries $version, but is not its release commit"
@@ -133,7 +135,7 @@ done
 main_pushed=false
 [ "$(git rev-parse origin/main)" = "$head" ] && main_pushed=true
 
-# 6. one question before anything leaves the machine
+# 6. one question before anything leaves the machine, answered up front by --yes
 if [ "${#to_push[@]}" -gt 0 ] || ! $main_pushed; then
   echo
   echo "About to release f10 $version ($(git rev-parse --short HEAD): $(git log -1 --format=%s))"
@@ -141,10 +143,15 @@ if [ "${#to_push[@]}" -gt 0 ] || ! $main_pushed; then
   echo "  wait for         the release workflow on cli/v$version"
   $main_pushed || echo "  then push        main"
   [ "${#moved[@]}" -eq 0 ] || echo "  eval reports     ${moved[*]}"
-  printf 'Push? [y/N] '
-  answer=""
-  { read -r answer </dev/tty; } 2>/dev/null || die "no terminal to ask on; run it from a terminal"
-  [[ "$answer" =~ ^[yY] ]] || die "stopped before any push; rerun to go on"
+  if $release_yes; then
+    echo 'Push? yes (--yes)'
+  else
+    printf 'Push? [y/N] '
+    answer=""
+    { read -r answer </dev/tty; } 2>/dev/null ||
+      die "no terminal to ask on; run it from a terminal, or pass --yes once the release is approved"
+    [[ "$answer" =~ ^[yY] ]] || die "stopped before any push; rerun to go on"
+  fi
 fi
 
 # 7. push the tags

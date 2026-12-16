@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives wait_for_run with a stub gh that answers from a queue of canned run lists, one per call.
+# Drives wait_for_run with a stub gh that answers from a queue of canned run lists, one per call, and parse_release_args with argument lists.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -74,5 +74,26 @@ set -e
 check "no run ever: dies" "$got" "release: no release workflow run appeared for cli/v1.2.3; main is not pushed"
 check "no run ever: exits non-zero" "$status" 1
 check "no run ever: polls every try" "$(cat "$STUB_DIR/calls")" 3
+
+# each case parses in a subshell and prints what it set, so a die reads the same way as a parse
+parsed() {
+  (
+    parse_release_args "$@"
+    echo "$release_version|$release_summary|$release_yes"
+  ) 2>&1
+}
+set +e
+check "version only" "$(parsed 1.2.3)" "1.2.3||false"
+check "version and summary" "$(parsed 1.2.3 "a summary")" "1.2.3|a summary|false"
+check "--yes after the version" "$(parsed 1.2.3 --yes)" "1.2.3||true"
+check "--yes after the summary" "$(parsed 1.2.3 "a summary" --yes)" "1.2.3|a summary|true"
+check "--yes before the summary" "$(parsed 1.2.3 --yes "a summary")" "1.2.3|a summary|true"
+check "-y" "$(parsed -y 1.2.3)" "1.2.3||true"
+check "an unknown option dies naming --yes" "$(parsed 1.2.3 --force)" "release: unknown option '--force'; the only option is --yes"
+check "a summary starting with a dash dies" "$(parsed 1.2.3 -oops)" "release: unknown option '-oops'; the only option is --yes"
+check "a third positional dies" "$(parsed 1.2.3 a b)" 'release: too many arguments; usage: just release X.Y.Z ["<summary>"] [--yes]'
+parsed 1.2.3 a b >/dev/null
+check "a third positional exits non-zero" "$?" 1
+set -e
 
 exit "$failed"

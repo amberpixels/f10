@@ -483,11 +483,14 @@ The root's skills carry include fences instead of their steps, so only a build r
 `.gitattributes` marks `dist/f10` as generated, so a conflict there is settled by running `just build`, never by hand.
 The release workflow refuses a tag whose `dist/f10` carries another version.
 An installed plugin can only download its binary, so the tags go first, the release workflow attaches the binaries, and only then does main move, which is what a marketplace update installs.
-`just release X.Y.Z "<summary>"` runs that order on a clean `main` that is in sync with origin:
+`just release X.Y.Z "<summary>" [--yes]` runs that order on a clean `main` that is in sync with origin:
 - `just release-build X.Y.Z` bumps the version, rebuilds `dist/f10` and lints.
 - Eval reports written before the bump, under the previous version, move to `evals/reports/X.Y.Z`.
 - It commits `f10 vX.Y.Z: <summary>` and tags it `f10--vX.Y.Z` and `cli/vX.Y.Z`.
 - It asks once, pushes the tags, waits for the workflow, and pushes main only when the workflow passed.
+- `--yes` answers that one question up front, for a release you have already approved where no terminal can ask it, such as an agent's shell or a `!` command.
+  The run still prints what it is about to push.
+  Without `--yes` and without a terminal, it stops before any push.
 - It prints the commands that move the local install's pin and leaves them to you, because the pin decides what every session on the machine runs.
 
 A rerun after a failure resumes: a release commit or tag for the same version is reused, and a tag for it on another commit, here or on origin, stops the run.
