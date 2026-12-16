@@ -165,6 +165,38 @@ func TestBashWrittenPlanMarksBadge(t *testing.T) {
 	}
 }
 
+// A run with a task keeps it when a command reads another task's plan, old
+// or edited by that task's agent since this run started.
+func TestOtherPlanMentionKeepsRunTask(t *testing.T) {
+	work := t.TempDir()
+	storage := filepath.Join(work, ".f10")
+	env, _ := runningSession(t, storage)
+
+	old := filepath.Join(storage, "plans", "FT-11.md")
+	writeFile(t, old, "# FT-11\n")
+
+	past := time.Now().Add(-24 * time.Hour)
+	if err := os.Chtimes(old, past, past); err != nil {
+		t.Fatal(err)
+	}
+
+	fresh := filepath.Join(storage, "plans", "FT-13.md")
+	writeFile(t, fresh, "# FT-13\n")
+
+	for _, plan := range []string{old, fresh} {
+		dispatchRecorded(t, env, bashCall(t, work, "cat "+plan, ""))
+
+		r, err := state.Load(state.Path(env.StateDir, "s1"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if r.Task != "FT-12" || r.Plan == "done" {
+			t.Errorf("reading %s: task %q plan %q, want FT-12 with plan not done", filepath.Base(plan), r.Task, r.Plan)
+		}
+	}
+}
+
 // A plan written, then edited, then edited by a script is one save. A plan
 // archived and written again is a second.
 func TestPlanSavedOncePerPlan(t *testing.T) {
