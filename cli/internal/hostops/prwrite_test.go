@@ -13,7 +13,7 @@ func TestCreatePullReadsTheURLBack(t *testing.T) {
 	f := testkit.NewFakes(t)
 	f.Script("gh pr create --head feat --base base --title T --body B --label x --draft", "noise\n")
 	f.Script(
-		"gh pr view feat --json number,title,state,url,body,author,baseRefName,headRefName,headRefOid,isCrossRepository,mergeStateStatus,mergeCommit,mergedAt,mergedBy,closedAt",
+		"gh pr view feat --json number,title,state,url,body,author,baseRefName,headRefName,headRefOid,isCrossRepository,mergeStateStatus,mergeCommit,createdAt,mergedAt,mergedBy,closedAt",
 		`{"state":"OPEN","url":"https://gh/o/r/pull/9","number":9}`,
 	)
 

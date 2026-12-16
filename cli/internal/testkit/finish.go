@@ -10,7 +10,7 @@ import (
 
 const (
 	// GhView is the full read of GH-1's request, by its number, once GhHead picked it
-	GhView  = "gh pr view 9 --json number,title,state,url,body,author,baseRefName,headRefName,headRefOid,isCrossRepository,mergeStateStatus,mergeCommit,mergedAt,mergedBy,closedAt"
+	GhView  = "gh pr view 9 --json number,title,state,url,body,author,baseRefName,headRefName,headRefOid,isCrossRepository,mergeStateStatus,mergeCommit,createdAt,mergedAt,mergedBy,closedAt"
 	GhRepo  = "gh repo view --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed"
 	GhMerge = "gh pr merge GH-1 --squash"
 	GhDel   = "gh api -X DELETE repos/{owner}/{repo}/git/refs/heads/GH-1"

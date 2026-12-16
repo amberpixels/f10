@@ -22,7 +22,7 @@ func TestMeasureBranchSkipsGeneratedAtHead(t *testing.T) {
 	r.Commit(testkit.During, "b.go", "package b\n", "code")
 	r.Git("checkout", "-q", "main")
 
-	s, ok := measureBranch(t.Context(), r.Dir, "task", "main", "main", true)
+	s, ok := measureBranch(t.Context(), r.Dir, "task", "refs/heads/task", "main", "main", true)
 	if !ok {
 		t.Fatal("no size")
 	}

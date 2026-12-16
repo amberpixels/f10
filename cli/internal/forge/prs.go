@@ -10,9 +10,9 @@ import (
 )
 
 // prFields is what every request read asks gh for: enough to view it, land
-// it, pick it up, and tell a fork's branch from origin's.
+// it, pick it up, tell a fork's branch from origin's, and date its opening.
 const prFields = "number,title,state,url,body,author,baseRefName,headRefName,headRefOid," +
-	"isCrossRepository,mergeStateStatus,mergeCommit,mergedAt,mergedBy,closedAt"
+	"isCrossRepository,mergeStateStatus,mergeCommit,createdAt,mergedAt,mergedBy,closedAt"
 
 // PR reads one request by branch or number. A missing one is ErrNotFound,
 // its text the CLI's own words.

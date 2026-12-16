@@ -137,8 +137,8 @@ message StepEntered {
   repeated string steps = 1;
 }
 
-// TaskFinished is ledger kind task_finished: a finish call's arguments, and
-// who ran it when it ran in-process (`drive` for a batch, or `watch`).
+// TaskFinished is ledger kind task_finished: a task closed, its id in args,
+// and who closed it (`finish`, `watch`, `janitor`, or "" for a batch).
 message TaskFinished {
   repeated string args = 1;
   string by = 2;

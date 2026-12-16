@@ -46,7 +46,6 @@ func TestObservedPayloadsMatchTheirObservations(t *testing.T) {
 	for obs, kind := range map[reflect.Type]string{
 		reflect.TypeFor[observe.SkillStarted]():   RunStarted,
 		reflect.TypeFor[observe.StepStarted]():    StepEntered,
-		reflect.TypeFor[observe.Finished]():       TaskFinished,
 		reflect.TypeFor[observe.SessionStopped](): SessionStopped,
 		reflect.TypeFor[observe.IssueCreated]():   TaskCaptured,
 		reflect.TypeFor[observe.PRCreated]():      PROpened,

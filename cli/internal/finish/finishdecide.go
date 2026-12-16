@@ -47,6 +47,8 @@ func Finish(ctx context.Context, w io.Writer, in FinishInput) error {
 		return err
 	}
 
+	recordFinish(ctx, in, d)
+
 	l.notes = append(l.notes, settleTracker(ctx, in, d)...)
 	parent, left := parentOutcome(ctx, in, d)
 	l.notes, l.parentLeft = append(l.notes, parent...), left

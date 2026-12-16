@@ -180,6 +180,20 @@ func (c Caller) refuseEmpty() bool { return c == CallerBatch }
 // printed the report.
 func (c Caller) deferSelfClose() bool { return c == CallerRemote }
 
+// by names the caller in its task_finished row; a drive's stays "", as its
+// rows always were.
+func (c Caller) by() string {
+	switch c {
+	case CallerBatch:
+		return ""
+	case CallerWatcher:
+		return "watch"
+	case CallerInteractive, CallerRemote:
+	}
+
+	return "finish"
+}
+
 // checksWait is how long a pending head may hold the merge. A drive holds
 // the task itself, so for it the head is refused at once.
 func (c Caller) checksWait() time.Duration {
@@ -295,8 +309,8 @@ type Finished struct {
 	Parent string
 }
 
-// FinishedEvent records a finish that ran in this process, where no hook
-// sees it; by names who ran it, "" for the drive.
+// FinishedEvent is a finish's task_finished row; by names who ran it, ""
+// for the drive.
 func FinishedEvent(id, by string, at time.Time) ledger.Event {
 	e := ledger.MustEvent(ledger.TaskFinished, &ledger.TaskFinishedPayload{Args: []string{id}, By: by})
 	e.At, e.Task, e.Source = at, id, ledger.Observed

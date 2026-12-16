@@ -98,7 +98,7 @@ func cdTarget(dir string, args []string) string {
 	return filepath.Join(dir, args[0])
 }
 
-// f10Action reads the f10 commands that create, read or finish, each by what
+// f10Action reads the f10 commands that create or read, each by what
 // it prints. `pr create` prints the url, and `task create` the new id alone
 // on its line. `task read` prints a `# <id>: <title>` line. `commit` records
 // its own commit, so its line, passed through, is consumed and not counted.
@@ -110,8 +110,6 @@ func f10Action(args []string, stdout string, prs *[]string, commits *[][]string)
 		}
 
 		return nil
-	case len(args) > 0 && args[0] == "finish":
-		return []Observation{&Finished{Args: args[1:]}}
 	case len(args) > 0 && args[0] == "commit":
 		committed(commits)
 

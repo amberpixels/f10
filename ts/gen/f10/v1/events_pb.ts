@@ -502,8 +502,8 @@ export const StepEnteredSchema: GenMessage<StepEntered> = /*@__PURE__*/
   messageDesc(file_f10_v1_events, 7);
 
 /**
- * TaskFinished is ledger kind task_finished: a finish call's arguments, and
- * who ran it when it ran in-process (`drive` for a batch, or `watch`).
+ * TaskFinished is ledger kind task_finished: a task closed, its id in args,
+ * and who closed it (`finish`, `watch`, `janitor`, or "" for a batch).
  *
  * @generated from message f10.v1.TaskFinished
  */

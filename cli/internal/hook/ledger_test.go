@@ -65,7 +65,7 @@ Fix: cap it.
 `
 
 // A capture, plan, ship and finish run leaves every observed and artifact
-// kind, each with its source.
+// kind, each with its source; the finish records itself, so its call adds none.
 func TestARunLeavesEveryKindInTheLedger(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "f10.db")
 	t.Setenv(ledger.PathEnv, db)
@@ -173,7 +173,7 @@ func TestARunLeavesEveryKindInTheLedger(t *testing.T) {
 		"observed:run_started", "observed:step_entered", "observed:committed", "observed:pushed",
 		"artifact:review_round_opened", "artifact:finding_verdict",
 		"observed:pr_opened", "observed:wait_started", "observed:session_stopped", "observed:wait_ended",
-		"observed:run_started", "observed:task_finished",
+		"observed:run_started",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("kinds\n got %v\nwant %v", got, want)

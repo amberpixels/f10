@@ -1,15 +1,19 @@
 package finish_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/archive"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/finish/finishtest"
 	"github.com/amberpixels/f10/cli/internal/fsx"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
@@ -502,5 +506,78 @@ func TestJanitorArchivesTheRestWhenThePlanCannotMove(t *testing.T) {
 
 	if !fsx.Exists(filepath.Join(reviews, "archive", "GH-1.1", "1.md")) || fsx.Exists(handoff) {
 		t.Errorf("findings or handoff not archived:\n%s", out)
+	}
+}
+
+// A PR merged around finish is closed only by the janitor: it records the
+// task's finish and its size once, and nothing for a task whose finish since
+// the PR opened is on record, even one stamped before the host's merge time.
+func TestJanitorRecordsAMergedTaskOnce(t *testing.T) {
+	opened := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+
+	for _, tc := range []struct {
+		name     string
+		recorded []time.Time // the finishes on record for GH-1
+		want     []string
+	}{
+		{"nothing on record", nil, []string{"task_finished janitor", "task_sized"}},
+		{"finish recorded a second before the merge", []time.Time{opened.Add(time.Hour - time.Second)}, nil},
+		{"an earlier PR's finish", []time.Time{opened.Add(-time.Hour)}, []string{"task_finished janitor", "task_sized"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fx := finishtest.NewJanitorFixture(t)
+			fx.Branches(t, [3]string{"GH-1/x", "abc", "abc"})
+			fx.F.Script(testkit.GhHeadOf("GH-1/x"), `[{"number":9,"state":"MERGED","url":"https://gh/pr/9",`+
+				`"headRefName":"GH-1/x","headRefOid":"abc","author":{"login":"me"},`+
+				`"createdAt":"2026-12-01T10:00:00Z","mergedAt":"2026-12-01T11:00:00Z"}]`)
+			fx.F.Script("git diff --numstat --no-renames origin/main...abc", "10\t2\tcli/a.go\n3\t0\tdocs/a.md")
+
+			var got []string
+
+			fx.In.Finished = func(_ context.Context, id string, since time.Time) bool {
+				return id == "GH-1" &&
+					slices.ContainsFunc(tc.recorded, func(at time.Time) bool { return !at.Before(since) })
+			}
+			fx.In.Record = func(_ context.Context, e ledger.Event) {
+				line := e.Kind
+				if e.Kind == ledger.TaskFinished {
+					p, _ := ledger.Decode[*ledger.TaskFinishedPayload](e)
+					line += " " + p.GetBy()
+				}
+
+				if e.Task != "GH-1" || !e.At.Equal(opened.Add(time.Hour)) {
+					t.Errorf("%s names %q at %s, want GH-1 at the merge", e.Kind, e.Task, e.At)
+				}
+
+				got = append(got, line)
+			}
+
+			out := fx.Run(t)
+
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("recorded %q, want %q\n%s", got, tc.want, out)
+			}
+		})
+	}
+}
+
+// A dry run and a request closed without a merge record nothing.
+func TestJanitorRecordsNoCloseWithoutAMerge(t *testing.T) {
+	for _, tc := range []struct {
+		name, state string
+		dry         bool
+	}{
+		{"dry run", "MERGED", true},
+		{"closed request", "CLOSED", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fx := finishtest.NewJanitorFixture(t)
+			fx.Branches(t, [3]string{"GH-1/x", "abc", ""})
+			fx.Request("GH-1/x", tc.state, "abc", "me")
+			fx.In.Dry = tc.dry
+			fx.In.Record = func(_ context.Context, e ledger.Event) { t.Errorf("recorded %s", e.Kind) }
+
+			fx.Run(t)
+		})
 	}
 }

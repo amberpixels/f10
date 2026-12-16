@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
@@ -74,6 +75,8 @@ func finishParent(ctx context.Context, w io.Writer, in FinishInput, gone goneErr
 	if err != nil {
 		return err
 	}
+
+	recordFinished(ctx, in.Main, FinishedEvent(in.Task.ID, in.Caller.by(), time.Now()))
 
 	if err := render.WriteReport(
 		w,
