@@ -42,6 +42,12 @@ type Ensurer struct {
 	StartWait, DrainWait time.Duration
 }
 
+// Ensure is Ensurer.Ensure with no options: the daemon a plain client
+// takes, for callers that neither follow a drive nor check for a batch.
+func Ensure(ctx context.Context, dir, version string) (Info, error) {
+	return (&Ensurer{Dir: dir, Version: version}).Ensure(ctx)
+}
+
 // Ensure returns a daemon listening, starting one when none does. A newer
 // client replaces an idle daemon at once. A busy one finishes its batches
 // and refreshes after. An older client outside a batch is refused.

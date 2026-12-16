@@ -40,13 +40,7 @@ func nextLine(root, token string, names []string, pr int) string {
 	e := edition.Process()
 	finish := nextaction.Land.For(e, token)
 
-	l, ok := drivestore.Live{}, false
-	for _, id := range names {
-		if l, ok = drivestore.Holding(root, id); ok {
-			break
-		}
-	}
-
+	l, ok := drivestore.HoldingAny(root, names)
 	if !ok {
 		return "Next: no running batch holds this task, so nothing finishes it by itself: run " +
 			finish + " to land it."

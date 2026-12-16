@@ -244,7 +244,7 @@ func removeWorktree(ctx context.Context, w io.Writer, in FinishInput, d finishDe
 	// the caller closes its own workspace once it printed the report
 	if d.self && in.Caller.deferSelfClose() && d.ws != nil {
 		if in.Outcome != nil {
-			in.Outcome.CloseWorkspace = d.ws.ID
+			in.Outcome.CloseWorkspace, in.Outcome.ClosedWorkspace = d.ws.ID, true
 			if d.mainWS != nil {
 				in.Outcome.FocusWorkspace = d.mainWS.ID
 			}
@@ -267,12 +267,17 @@ func removeWorktree(ctx context.Context, w io.Writer, in FinishInput, d finishDe
 		if err := errs.check("closing workspace "+d.ws.ID, err); err != nil {
 			return err
 		}
+
+		if err == nil && in.Outcome != nil {
+			in.Outcome.ClosedWorkspace = true
+		}
 	}
 
 	return errs.done(in.Task.ID, l.ended)
 }
 
-// outcomeOf reads what a finish did from its report's rows.
+// outcomeOf reads what a finish did from its report's rows. ClosedWorkspace
+// is set by removeWorktree, since a workspace row only says one was found.
 func outcomeOf(task string, rows []render.Fact, removed, worktree bool) Finished {
 	out := Finished{Task: task, RemovedBranch: removed, RemovedWorktree: worktree}
 
@@ -282,8 +287,6 @@ func outcomeOf(task string, rows []render.Fact, removed, worktree bool) Finished
 			out.PR = r.Value
 		case "merge":
 			out.Commit = r.Value
-		case "workspace":
-			out.ClosedWorkspace = true
 		}
 	}
 

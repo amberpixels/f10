@@ -48,12 +48,11 @@ func run(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	dir := daemon.RunDir()
-	ensurer := &daemon.Ensurer{Dir: dir, Version: buildinfo.Version()}
 
 	// a daemon on another API version fails here, before the client connects;
 	// each call ensures again, because the daemon exits when idle while the
 	// client stays connected
-	if _, err := ensurer.Ensure(ctx); err != nil {
+	if _, err := daemon.Ensure(ctx, dir, buildinfo.Version()); err != nil {
 		return err
 	}
 
@@ -66,7 +65,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 				return err
 			}
 
-			_, err := ensurer.Ensure(ctx)
+			_, err := daemon.Ensure(ctx, dir, buildinfo.Version())
 
 			return err
 		},

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/urfave/cli/v3"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
@@ -273,7 +274,7 @@ func RunDrive(ctx context.Context, dir string, c DriveCall) (Started, error) {
 
 	res, err := Dial(dir).Runs.StartBatch(ctx, connect.NewRequest(req))
 	if err != nil {
-		return Started{}, plainError(err)
+		return Started{}, ExitError(err)
 	}
 
 	m := res.Msg
@@ -286,34 +287,30 @@ func ResumeCall(dir string, env []string, n int) DriveCall {
 	return DriveCall{Args: []string{"--resume", strconv.Itoa(n)}, Dir: dir, Env: env, Resume: n}
 }
 
-// plainError is a refusal the daemon worded, without Connect's code prefix,
-// so the user reads the daemon's sentence as the old protocol printed it.
-func plainError(err error) error {
-	var ce *connect.Error
-	if errors.As(err, &ce) && ce.Message() != "" && connect.CodeOf(err) != connect.CodeUnavailable {
-		if code, cerr := strconv.Atoi(ce.Meta().Get(ExitHeader)); cerr == nil && code != 0 {
-			return &exitError{msg: ce.Message(), code: code}
-		}
-
-		return errors.New(ce.Message())
+// ExitError is a refusal the daemon worded, without Connect's code prefix,
+// exiting with the code its F10-Exit header names. The daemon being
+// unreachable keeps its code when no header is set, since that says what is wrong.
+func ExitError(err error) error {
+	ce, ok := errors.AsType[*connect.Error](err)
+	if !ok || ce.Message() == "" {
+		return err
 	}
 
-	return err
+	header := ce.Meta().Get(ExitHeader)
+	if connect.CodeOf(err) == connect.CodeUnavailable && header == "" {
+		return err
+	}
+
+	if code, cerr := strconv.Atoi(header); cerr == nil && code != 0 {
+		return cli.Exit(ce.Message(), code)
+	}
+
+	return errors.New(ce.Message())
 }
 
 // ExitHeader carries a command's exit code on its error, which Connect has
 // no field for, so the CLI exits with the code it exited with in process.
 const ExitHeader = "F10-Exit"
-
-// exitError is a refusal the daemon gave an exit code, such as a start
-// refused while a refresh is pending.
-type exitError struct {
-	msg  string
-	code int
-}
-
-func (e *exitError) Error() string { return e.msg }
-func (e *exitError) ExitCode() int { return e.code }
 
 // LocalEnv is the environment a request passes, honored only from the unix
 // socket; a request from any other listener runs under the daemon's session.

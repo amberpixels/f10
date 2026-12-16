@@ -21,15 +21,7 @@ import (
 
 // BatchOf is the newest live batch holding the task a token names.
 func BatchOf(ctx context.Context, t *target.Target, token string) (drivestore.Live, bool) {
-	root := t.Layout.StorageRoot.Path()
-
-	for _, id := range drivectl.NamesOf(ctx, t, token) {
-		if l, ok := drivestore.Holding(root, id); ok {
-			return l, true
-		}
-	}
-
-	return drivestore.Live{}, false
+	return drivestore.HoldingAny(t.Layout.StorageRoot.Path(), drivectl.NamesOf(ctx, t, token))
 }
 
 // RecordOf is the newest record holding the task a token names, whatever

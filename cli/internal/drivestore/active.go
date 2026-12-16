@@ -54,6 +54,18 @@ func live(root string, r *Record) (Live, bool) {
 	return Live{Record: r, Running: running}, true
 }
 
+// HoldingAny is Holding for the first of names that a live record holds,
+// in order: a token is held as typed, by the id it resolves to, or by a member.
+func HoldingAny(root string, names []string) (Live, bool) {
+	for _, id := range names {
+		if l, ok := Holding(root, id); ok {
+			return l, true
+		}
+	}
+
+	return Live{}, false
+}
+
 // Holding is the live record a task id names, so no command needs a
 // record's number. The newest record holding the task decides. Once f10
 // stop ended that one, no older record takes its place.

@@ -40,7 +40,7 @@ var WatchProject = func(ctx context.Context, w io.Writer, t *target.Target) {
 
 		return
 	case errors.Is(err, daemon.ErrNotRunning):
-		if _, err := (&daemon.Ensurer{Dir: dir, Version: buildinfo.Version()}).Ensure(ctx); err != nil {
+		if _, err := daemon.Ensure(ctx, dir, buildinfo.Version()); err != nil {
 			fmt.Fprintf(w, "watch: warning: %v\n", err)
 
 			return

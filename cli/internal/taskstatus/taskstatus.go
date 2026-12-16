@@ -159,6 +159,39 @@ func (m Mover) word(ctx context.Context, moment Moment) (string, error) {
 	return "", fmt.Errorf("reading the issue statuses: %w", err)
 }
 
+// MoveAll moves each member to the moment, in order, and returns the moved,
+// the left (a failed move or no word) and each failure by id, so every
+// caller words its own notes.
+func MoveAll(
+	ctx context.Context, members []ref.Ref, moment Moment, move func(context.Context, ref.Ref, Moment) (bool, error),
+) ([]ref.Ref, []ref.Ref, map[string]error) {
+	var (
+		moved, left []ref.Ref
+		errs        map[string]error
+	)
+
+	for _, member := range members {
+		applied, err := move(ctx, member, moment)
+		if err != nil {
+			if errs == nil {
+				errs = map[string]error{}
+			}
+
+			errs[member.ID] = err
+		}
+
+		if err != nil || !applied {
+			left = append(left, member)
+
+			continue
+		}
+
+		moved = append(moved, member)
+	}
+
+	return moved, left, errs
+}
+
 // writeAll writes word on every member of task. The status trails work that
 // already happened, so a failure is a note, never an error.
 func (m Mover) writeAll(ctx context.Context, task ref.Ref, moment Moment, word string) []string {
@@ -166,10 +199,19 @@ func (m Mover) writeAll(ctx context.Context, task ref.Ref, moment Moment, word s
 		return nil
 	}
 
+	write := func(ctx context.Context, r ref.Ref, _ Moment) (bool, error) { return true, m.write(ctx, r, word) }
+	_, left, errs := MoveAll(ctx, task.MemberRefs(), moment, write)
+
+	return failedNotes(left, errs, moment)
+}
+
+// failedNotes words each failure in left, in order, for a status that trails
+// work already done.
+func failedNotes(left []ref.Ref, errs map[string]error, moment Moment) []string {
 	var notes []string
 
-	for _, member := range task.MemberRefs() {
-		if err := m.write(ctx, member, word); err != nil {
+	for _, member := range left {
+		if err := errs[member.ID]; err != nil {
 			notes = append(notes, fmt.Sprintf("%s was not moved to its %s status: %v", member.ID, moment, err))
 		}
 	}

@@ -907,6 +907,25 @@ func TestFinishRunsOnPastAFailedClose(t *testing.T) {
 	}
 }
 
+// A workspace that will not close is not reported closed, though the
+// report still names it.
+func TestFinishOutcomeAfterAFailedClose(t *testing.T) {
+	fx := newFinishFixture(t)
+	fx.openPR()
+	fx.f.Fail("herdr workspace close ws:9", shell.Result{Code: 1, Stderr: "no such workspace"})
+
+	var outcome Finished
+	fx.in.Outcome = &outcome
+
+	if _, err := fx.run(t); err == nil {
+		t.Fatal("the failed close was not reported")
+	}
+
+	if outcome.ClosedWorkspace {
+		t.Error("outcome.ClosedWorkspace = true after a failed close")
+	}
+}
+
 // On GitLab a source branch the merge left behind has its MRs retargeted
 // by iid before the API deletes it.
 // glabHead lists GH-1's MRs in every state, which glab mr view by branch does not.

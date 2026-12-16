@@ -108,29 +108,28 @@ func closeOnTracker(ctx context.Context, in FinishInput, members []ref.Ref, viaP
 	if in.Move == nil {
 		left = open
 	} else {
-		var moved []string
-
-		for _, m := range open {
+		move := func(ctx context.Context, m ref.Ref, moment taskstatus.Moment) (bool, error) {
 			if in.HostCloses {
 				in.step("closing " + m.ID)
 			}
 
-			applied, err := in.Move(ctx, m, taskstatus.Finished)
-			if err != nil {
+			return in.Move(ctx, m, moment)
+		}
+
+		var (
+			moved []ref.Ref
+			errs  map[string]error
+		)
+
+		moved, left, errs = taskstatus.MoveAll(ctx, open, taskstatus.Finished, move)
+		for _, m := range left {
+			if err := errs[m.ID]; err != nil {
 				notes = append(notes, in.moving(m.ID)+" failed: "+err.Error())
 			}
-
-			if err != nil || !applied {
-				left = append(left, m)
-
-				continue
-			}
-
-			moved = append(moved, m.ID)
 		}
 
 		if len(moved) > 0 {
-			notes = append(notes, in.moved(strings.Join(moved, ", "))+" on the tracker")
+			notes = append(notes, in.moved(strings.Join(refIDs(moved), ", "))+" on the tracker")
 		}
 	}
 
@@ -184,24 +183,14 @@ func dropOnTracker(ctx context.Context, in FinishInput, open []ref.Ref) ([]ref.R
 		return open, []string{"--drop: the tracker takes no status from " + edition.From(ctx).CLI() + " here"}
 	}
 
-	var (
-		left, dropped []ref.Ref
-		notes         []string
-	)
+	dropped, left, errs := taskstatus.MoveAll(ctx, open, taskstatus.Dropped, in.Move)
 
-	for _, m := range open {
-		applied, err := in.Move(ctx, m, taskstatus.Dropped)
-		if err != nil {
+	var notes []string
+
+	for _, m := range left {
+		if err := errs[m.ID]; err != nil {
 			notes = append(notes, "dropping "+m.ID+" failed: "+err.Error())
 		}
-
-		if err != nil || !applied {
-			left = append(left, m)
-
-			continue
-		}
-
-		dropped = append(dropped, m)
 	}
 
 	if len(dropped) > 0 {

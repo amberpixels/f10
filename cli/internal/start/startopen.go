@@ -180,12 +180,13 @@ func MarkStarted(ctx context.Context, started func(context.Context, ref.Ref) err
 		return nil
 	}
 
+	move := func(ctx context.Context, r ref.Ref, _ taskstatus.Moment) (bool, error) { return true, started(ctx, r) }
+	_, left, errs := taskstatus.MoveAll(ctx, task.MemberRefs(), taskstatus.Started, move)
+
 	var notes []string
 
-	for _, m := range task.MemberRefs() {
-		if err := started(ctx, m); err != nil {
-			notes = append(notes, fmt.Sprintf("%s was not moved to its started status: %v", m.ID, err))
-		}
+	for _, m := range left {
+		notes = append(notes, fmt.Sprintf("%s was not moved to its started status: %v", m.ID, errs[m.ID]))
 	}
 
 	return notes

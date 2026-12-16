@@ -140,8 +140,7 @@ func ThroughDaemon(
 	}
 
 	if !follow {
-		e := &daemon.Ensurer{Dir: dir, Version: ver}
-		info, err := e.Ensure(ctx)
+		info, err := daemon.Ensure(ctx, dir, ver)
 		if err != nil {
 			return err
 		}

@@ -32,20 +32,13 @@ type HandBack struct {
 // flow and no flow was typed, because a resume keeps the batch's own flow.
 // A halted row's lease is free, so a new batch takes the task.
 func HandBackOf(root string, names []string, target string, typed bool) HandBack {
-	l, ok := drivestore.Live{}, false
-	for _, id := range names {
-		if l, ok = drivestore.Holding(root, id); ok {
-			break
-		}
-	}
-
+	l, ok := drivestore.HoldingAny(root, names)
 	if !ok {
 		return HandBack{}
 	}
 
 	if !l.Running {
-		a, err := ParseDriveArgs(l.Args)
-		if err == nil && !typed && cmp.Or(a.Flow, "default") == target {
+		if !typed && cmp.Or(l.Flow, "default") == target {
 			return HandBack{Kind: HandBackResume, Number: l.Number}
 		}
 
