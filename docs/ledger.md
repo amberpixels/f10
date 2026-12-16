@@ -42,7 +42,8 @@ The hook records these from the agent's tool calls, so it does not depend on how
 ## Finishes
 
 `task_finished` is written by the code that closes the task, never by the hook, so a shell killed while finish closes its own workspace loses no row.
-- Finish writes it once the task's work lands, whatever its cleanup does after, with `by` naming who ran it: `finish`, `watch`, or `""` for a batch.
+- Finish writes it once the task's work lands, even when its cleanup fails after.
+  `by` names who ran it: `finish`, `watch`, or `""` for a batch.
   `--local` writes none, because the PR stays open.
   A rerun that finds the PR already merged writes none when a finish since the PR opened is on record.
 - The janitor writes it with `by: janitor`, beside the branch's `task_sized`, when it removes a branch whose PR merged around finish.

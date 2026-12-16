@@ -23,7 +23,7 @@ type branchSize struct {
 // measureBranch reads the size before the branch lands, since landing moves
 // the merge base to the tip and the diff reads zero; a PR the host already
 // merged with a merge commit measures from that commit's first parent. head
-// is the tip to measure, the local branch's ref unless only origin's is left.
+// is the tip to measure: the branch's ref, or the janitor's tip sha.
 func measureBranch(ctx context.Context, dir, branch, head, def, own string, unpushed bool) (branchSize, bool) {
 	bases := []string{"origin/" + def}
 	if unpushed {
