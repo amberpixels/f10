@@ -70,15 +70,6 @@ func (d *daemonService) GetDaemonStatus(
 			Since: timestamppb.New(r.Since),
 			Log:   r.Log,
 		})
-		//nolint:staticcheck // the old name, for clients built against it
-		out.Drives = append(out.Drives, &f10v1.SupervisedDrive{
-			Root:  r.Root,
-			Dir:   r.Dir,
-			Drive: int32(r.Drive), //nolint:gosec // a batch number
-			Pid:   int32(r.PID),   //nolint:gosec // a process id
-			Since: timestamppb.New(r.Since),
-			Log:   r.Log,
-		})
 	}
 
 	for _, w := range st.Watches {

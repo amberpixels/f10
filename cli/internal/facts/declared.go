@@ -49,7 +49,6 @@ type Declared struct {
 	Untracked    []string          `yaml:"untracked,omitempty"`
 	FlowByArea   map[string]string `yaml:"flow_by_area,omitempty"`  // an area, in Roles' plain words, to the flow its tasks run
 	BatchEnv     []string          `yaml:"batch_env,omitempty"`     // environment keys a batch passes to its commands, beyond the built-in ones
-	OldBatchEnv  []string          `yaml:"drive_env,omitempty"`     // batch_env's old key, read for one more release
 	Watch        string            `yaml:"watch,omitempty"`         // what the daemon does for tasks no drive owns
 	WatchCatchup string            `yaml:"watch_catchup,omitempty"` // the watcher also catches an undriven open PR up with its target
 	WatchCI      string            `yaml:"watch_ci,omitempty"`      // the watcher also sends a red undriven PR to its agent to triage
@@ -197,6 +196,7 @@ var retiredKeys = map[string]string{
 	"planless":         "drop `plan` from those `flows`",
 	"pipeline_by_area": "rename it to `flow_by_area`",
 	"drive_chain":      "fold its steps into `flows.default`, ending in `finish` if f10 start should merge",
+	"drive_env":        "rename it to `batch_env`",
 }
 
 // decodeDeclared reads one frontmatter block with unknown keys refused, and
@@ -454,15 +454,9 @@ func (d Declared) check() []string {
 
 	bad = append(bad, d.Tracker.checkDir()...)
 
-	if d.BatchEnv != nil && d.OldBatchEnv != nil {
-		bad = append(bad, "drive_env is the old key of batch_env: keep batch_env and drop drive_env")
-	}
-
-	for key, list := range map[string][]string{"batch_env": d.BatchEnv, "drive_env": d.OldBatchEnv} {
-		for _, name := range list {
-			if !envKeyRE.MatchString(name) {
-				bad = append(bad, fmt.Sprintf("%s: %q is not an environment variable name", key, name))
-			}
+	for _, name := range d.BatchEnv {
+		if !envKeyRE.MatchString(name) {
+			bad = append(bad, fmt.Sprintf("batch_env: %q is not an environment variable name", name))
 		}
 	}
 
@@ -653,9 +647,7 @@ func (l *layered) merge(d Declared, label string) {
 	set("flows", d.Flows != nil, func() { l.Flows = d.Flows })
 	set("flow_by_area", d.FlowByArea != nil, func() { l.FlowByArea = d.FlowByArea })
 	set("untracked", d.Untracked != nil, func() { l.Untracked = d.Untracked })
-	set("batch_env", d.BatchEnv != nil, func() { l.BatchEnv, l.OldBatchEnv = d.BatchEnv, nil })
-	// the old key sets the same list, and stays set so resolve can say so
-	set("batch_env", d.OldBatchEnv != nil, func() { l.BatchEnv, l.OldBatchEnv = d.OldBatchEnv, d.OldBatchEnv })
+	set("batch_env", d.BatchEnv != nil, func() { l.BatchEnv = d.BatchEnv })
 	set("review", d.Review != ReviewDecl{}, func() { l.Review = d.Review })
 	set("standup", d.Standup.Upkeep != nil, func() { l.Standup = d.Standup })
 	set("verify", d.Verify != nil, func() { l.Verify = d.Verify })

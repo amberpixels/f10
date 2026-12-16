@@ -82,7 +82,8 @@ func Drive(ctx context.Context, w io.Writer, in *DriveInput) (err error) {
 		in.savePending(nil)
 
 		// the daemon running this drive learns its number here
-		if path := daemon.EnvOf(daemon.NumberFileEnv); path != "" {
+		if path := os.Getenv(daemon.NumberFileEnv); path != "" {
+			//nolint:gosec // the path the daemon itself set for this child
 			if err := os.WriteFile(path, []byte(strconv.Itoa(in.Rec.Number)+"\n"), 0o600); err != nil {
 				fmt.Fprintf(w, "  telling the daemon the batch's number: %v\n", err)
 			}

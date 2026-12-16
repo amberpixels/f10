@@ -14,7 +14,6 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/oklog/ulid/v2"
-	"google.golang.org/protobuf/types/known/durationpb"
 
 	agentsv1 "github.com/amberpixels/f10/cli/gen/agents/v1"
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
@@ -58,56 +57,6 @@ func (*fakeSup) ResumeDrive(string, string, []string, int) (daemon.Started, erro
 func (*fakeSup) SessionEnv() []string { return []string{"HERDR_ENV=1"} }
 
 func (*fakeSup) Remember([]string) {}
-
-func TestDriveArgvFromFields(t *testing.T) {
-	t.Parallel()
-
-	got, err := driveArgv(&f10v1.DriveRequest{
-		Tasks:    []*f10v1.DriveTask{{Id: "FT-1"}, {Id: "FT-2", Agent: "fast"}},
-		Flow:     "local",
-		Parallel: 2,
-		Every:    durationpb.New(15 * time.Second),
-		Answers:  []string{"FT-1=yes"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	want := []string{
-		"FT-1",
-		"FT-2:fast",
-		"--flow",
-		"local",
-		"--parallel",
-		"2",
-		"--every",
-		"15s",
-		"--answer",
-		"FT-1=yes",
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("argv = %v, want %v", got, want)
-	}
-
-	if got, _ := driveArgv(
-		&f10v1.DriveRequest{Chain: true, Tasks: []*f10v1.DriveTask{{Id: "FT-1"}, {Id: "FT-4"}}},
-	); !slices.Equal(
-		got,
-		[]string{"FT-1", "--", "FT-4"},
-	) {
-		t.Errorf("a chain = %v, want the range FT-1 -- FT-4", got)
-	}
-
-	for _, bad := range []*f10v1.DriveRequest{
-		{},
-		{PlanFirst: true, Tasks: []*f10v1.DriveTask{{Id: "FT-1"}}},
-		{Chain: true, Tasks: []*f10v1.DriveTask{{Id: "FT-1"}}},
-	} {
-		if _, err := driveArgv(bad); err == nil {
-			t.Errorf("%v: no refusal", bad)
-		}
-	}
-}
 
 // A drive from the CLI passes its typed arguments and its own environment,
 // which the handler hands the supervisor unchanged.

@@ -3,7 +3,6 @@
 package api
 
 import (
-	"context"
 	"net/http/httptest"
 	"strconv"
 	"strings"
@@ -16,8 +15,6 @@ import (
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
 	"github.com/amberpixels/f10/cli/internal/drive"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
-	"github.com/amberpixels/f10/cli/internal/seam"
-	"github.com/amberpixels/f10/cli/internal/start"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
@@ -58,44 +55,6 @@ func drivesProject(t *testing.T, n int) (string, string, f10v1connect.RunService
 	return dir, root, f10v1connect.NewRunServiceClient(srv.Client(), srv.URL)
 }
 
-// CancelDrive is StopBatch's old name: it still takes a batch number, or a
-// task, and names the task no batch holds.
-//
-//nolint:staticcheck // the old name, still served
-func TestCancelDrive(t *testing.T) {
-	dir, root, c := drivesProject(t, 2)
-
-	if _, err := c.CancelDrive(t.Context(), connect.NewRequest(&f10v1.CancelDriveRequest{
-		Project: dir, Drive: 2,
-	})); err != nil {
-		t.Fatal(err)
-	}
-
-	if rec, err := drivestore.Read(root, 2); err != nil || rec.Cancelled == nil {
-		t.Errorf("batch 2 = %+v, %v; want it cancelled", rec, err)
-	}
-
-	res, err := c.CancelDrive(t.Context(), connect.NewRequest(&f10v1.CancelDriveRequest{Project: dir, Task: "GH-1"}))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if rec, _ := drivestore.Read(root, 1); rec == nil || rec.Cancelled == nil ||
-		!strings.Contains(res.Msg.GetPrinted().GetStdout(), "batch 1 stopped") {
-		t.Errorf("GH-1's drive = %+v, printed %q; want batch 1 cancelled", rec, res.Msg.GetPrinted().GetStdout())
-	}
-
-	_, err = c.CancelDrive(t.Context(), connect.NewRequest(&f10v1.CancelDriveRequest{Project: dir, Task: "GH-9"}))
-	if connect.CodeOf(err) != connect.CodeNotFound || !strings.Contains(err.Error(), "no batch holds GH-9") {
-		t.Errorf("an unheld task = %v, want NotFound naming it", err)
-	}
-
-	_, err = c.CancelDrive(t.Context(), connect.NewRequest(&f10v1.CancelDriveRequest{Project: dir}))
-	if connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Errorf("no drive or task = %v, want InvalidArgument", err)
-	}
-}
-
 // status --batches lists the newest records the table shows, and every one
 // with all.
 func TestListBatches(t *testing.T) {
@@ -117,46 +76,30 @@ func TestListBatches(t *testing.T) {
 	}
 }
 
-// Drive's field form never ran start's closed check, so a start of closed
-// tasks is refused naming Start, which opens the discussion.
+// The deprecated Drive, ListDrives and CancelDrive answer Unimplemented:
+// v1 keeps their messages, but no handler serves them.
 //
-//nolint:staticcheck // the old name, whose field form only it takes
-func TestDriveFieldsRefuseClosedTasks(t *testing.T) {
-	seam.Swap(t, &start.ClosedStart, func(_ context.Context, _ *target.Target, ids []string) []string { return ids })
+//nolint:staticcheck // the deprecated methods, called to see them refused
+func TestDeprecatedRunMethodsAreUnimplemented(t *testing.T) {
+	dir, _, c := drivesProject(t, 1)
 
-	sup := &fakeSup{}
-	srv := httptest.NewServer(Handler(sup))
-	t.Cleanup(srv.Close)
+	_, driveErr := c.Drive(t.Context(), connect.NewRequest(&f10v1.DriveRequest{Dir: dir, Args: []string{"GH-1"}}))
+	_, listErr := c.ListDrives(t.Context(), connect.NewRequest(&f10v1.ListDrivesRequest{Project: dir}))
+	_, cancelErr := c.CancelDrive(
+		t.Context(),
+		connect.NewRequest(&f10v1.CancelDriveRequest{Project: dir, Task: "GH-1"}),
+	)
 
-	c := f10v1connect.NewRunServiceClient(srv.Client(), srv.URL)
-	dir := testkit.PrRepo(t)
-
-	_, err := c.Drive(t.Context(), connect.NewRequest(&f10v1.DriveRequest{
-		Dir: dir, Tasks: []*f10v1.DriveTask{{Id: "GH-1"}},
-	}))
-	if connect.CodeOf(err) != connect.CodeFailedPrecondition || !strings.Contains(err.Error(), "Start opens") {
-		t.Errorf("err = %v, want FailedPrecondition naming Start", err)
-	}
-
-	// typed arguments come from f10 start, which already checked
-	if _, err := c.Drive(t.Context(), connect.NewRequest(&f10v1.DriveRequest{
-		Dir: dir, Args: []string{"GH-1"},
-	})); err != nil || len(sup.drives) != 1 {
-		t.Errorf("typed args = %v, ran %d drives; want the drive run", err, len(sup.drives))
+	for name, err := range map[string]error{"Drive": driveErr, "ListDrives": listErr, "CancelDrive": cancelErr} {
+		if connect.CodeOf(err) != connect.CodeUnimplemented {
+			t.Errorf("%s = %v, want Unimplemented", name, err)
+		}
 	}
 }
 
-// Each batch method answers as its old name does, so the two never drift:
-// the list holds the same records, and a stop by task stops the same batch.
-//
-//nolint:staticcheck // the old names, compared with their replacements
-func TestBatchMethodsMatchTheirOldNames(t *testing.T) {
+// A batch lists its tasks, and a stop by task stops the batch that holds it.
+func TestStopBatchByTask(t *testing.T) {
 	dir, root, c := drivesProject(t, 3)
-
-	old, err := c.ListDrives(t.Context(), connect.NewRequest(&f10v1.ListDrivesRequest{Project: dir}))
-	if err != nil {
-		t.Fatal(err)
-	}
 
 	res, err := c.ListBatches(t.Context(), connect.NewRequest(&f10v1.ListBatchesRequest{Project: dir}))
 	if err != nil {
@@ -164,17 +107,8 @@ func TestBatchMethodsMatchTheirOldNames(t *testing.T) {
 	}
 
 	batches := res.Msg.GetBatches()
-	if len(batches) != 3 || len(old.Msg.GetDrives()) != 3 ||
-		res.Msg.GetPrinted().GetStdout() != old.Msg.GetPrinted().GetStdout() {
-		t.Fatalf("batches = %+v, drives = %+v; want the same three", batches, old.Msg.GetDrives())
-	}
-
-	for i, b := range batches {
-		d := old.Msg.GetDrives()[i]
-		if b.GetNumber() != d.GetNumber() || b.GetState() != d.GetState() ||
-			strings.Join(b.GetArgs(), " ") != strings.Join(d.GetArgs(), " ") {
-			t.Errorf("batch %+v differs from its old form %+v", b, d)
-		}
+	if len(batches) != 3 {
+		t.Fatalf("batches = %+v, want three", batches)
 	}
 
 	if got := strings.Join(batches[0].GetTasks(), " "); got != "GH-3" {

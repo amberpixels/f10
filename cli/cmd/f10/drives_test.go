@@ -76,9 +76,15 @@ func TestStatusBatches(t *testing.T) {
 func TestStop(t *testing.T) {
 	dir, root := recordedDrives(t)
 
-	out, _, err := runApp(t, "-C", dir, "stop", "1").streams()
+	// a bare number is a task id like any other, never a batch number
+	if _, _, err := runApp(t, "-C", dir, "stop", "1").streams(); err == nil ||
+		!strings.Contains(err.Error(), "no batch holds 1") {
+		t.Errorf("stop 1 = %v, want 1 read as a task id", err)
+	}
+
+	out, _, err := runApp(t, "-C", dir, "stop", "GH-1").streams()
 	if err != nil || !strings.Contains(out, "batch 1 stopped (GH-1)") {
-		t.Errorf("stop 1 = %q, %v", out, err)
+		t.Errorf("stop GH-1 = %q, %v", out, err)
 	}
 
 	if rec, err := drivestore.Read(root, 1); err != nil || rec.Cancelled == nil {
@@ -98,83 +104,6 @@ func TestStop(t *testing.T) {
 
 	if _, _, err := runApp(t, "-C", dir, "stop").streams(); err == nil {
 		t.Error("stop took no argument")
-	}
-}
-
-// Every old spelling works for one more release and names its replacement
-// on stderr, so stdout stays what it was.
-func TestOldSpellingsStillWork(t *testing.T) {
-	dir, root := recordedDrives(t)
-
-	for _, tc := range []struct {
-		args   []string
-		out    string // stdout holds it
-		notice string // stderr names the new form
-	}{
-		{[]string{"status", "--drives"}, "batch 2", "f10 status --batches"},
-		{[]string{"stop", "1"}, "batch 1 stopped (GH-1)", "f10 stop <task-id>"},
-	} {
-		out, errOut, err := runApp(t, append([]string{"-C", dir}, tc.args...)...).streams()
-		if err != nil || !strings.Contains(out, tc.out) {
-			t.Errorf("%q = %q, %v; want it to work and print %q", tc.args, out, err, tc.out)
-		}
-
-		if !strings.Contains(errOut, "still works for one release") || !strings.Contains(errOut, tc.notice) {
-			t.Errorf("%q said %q on stderr, want a notice naming %q", tc.args, errOut, tc.notice)
-		}
-
-		if strings.Contains(out, "still works") {
-			t.Errorf("%q printed its notice on stdout: %q", tc.args, out)
-		}
-	}
-
-	if rec, err := drivestore.Read(root, 1); err != nil || rec.Cancelled == nil {
-		t.Errorf("batch 1 = %+v, %v; want stop 1 to have stopped it", rec, err)
-	}
-
-	// the two resume spellings read the number and reach the record: batch 9
-	// does not exist, so each ends on that refusal, after its notice
-	for _, args := range [][]string{{"resume", "9"}, {"start", "--resume", "9"}} {
-		_, errOut, err := runApp(t, append([]string{"-C", dir}, args...)...).streams()
-		if err == nil || !strings.Contains(errOut, "still works for one release") {
-			t.Errorf("%q = %v, stderr %q; want the notice, then a refusal", args, err, errOut)
-		}
-	}
-
-	// the daemon's own child passes --resume with --foreground, and its
-	// stderr is the batch's log, so it gets no notice
-	if _, errOut, _ := runApp(
-		t,
-		"-C",
-		dir,
-		"start",
-		"--foreground",
-		"--resume",
-		"9",
-	).streams(); strings.Contains(
-		errOut,
-		"still works",
-	) {
-		t.Errorf("the daemon's own spelling printed a notice: %q", errOut)
-	}
-
-	// the new spelling prints no notice
-	if _, errOut, err := runApp(t, "-C", dir, "status", "--batches").streams(); err != nil ||
-		strings.Contains(errOut, "still works") {
-		t.Errorf("status --batches = %v, stderr %q; want no notice", err, errOut)
-	}
-
-	// f10 drive plan runs as f10 start --propose: this checkout has no tracker
-	// to read, so both end on the same refusal, the old one after its notice
-	_, oldErr, oldRes := runApp(t, "-C", dir, "drive", "plan", "GH-1", "GH-2", "--hint").streams()
-	_, newErr, newRes := runApp(t, "-C", dir, "start", "GH-1", "GH-2", "--hint").streams()
-
-	if oldRes == nil || newRes == nil || oldRes.Error() != newRes.Error() {
-		t.Errorf("drive plan = %v, start --hint = %v; want one result", oldRes, newRes)
-	}
-
-	if !strings.Contains(oldErr, "f10 start <ids> --propose") || strings.Contains(newErr, "still works") {
-		t.Errorf("stderr: drive plan %q, start --hint %q; want the notice on the old spelling only", oldErr, newErr)
 	}
 }
 
@@ -224,8 +153,7 @@ func TestResumeNamesItsBatch(t *testing.T) {
 	}
 }
 
-// f10 daemon logs names a batch by a task, and still reads a number as one
-// for one more release, with its notice.
+// f10 daemon logs names a batch by a task.
 func TestDaemonLogsNamesItsBatchByATask(t *testing.T) {
 	dir, _ := recordedDrives(t)
 
@@ -237,12 +165,6 @@ func TestDaemonLogsNamesItsBatchByATask(t *testing.T) {
 	if _, _, err := runApp(t, "-C", dir, "daemon", "logs", "GH-9").streams(); err == nil ||
 		!strings.Contains(err.Error(), "no batch holds GH-9") {
 		t.Errorf("logs GH-9 = %v, want no batch named", err)
-	}
-
-	_, errOut, err := runApp(t, "-C", dir, "daemon", "logs", "1").streams()
-	if err == nil || !strings.Contains(err.Error(), "no daemon log for batch 1") ||
-		!strings.Contains(errOut, "f10 daemon logs <task-id>") {
-		t.Errorf("logs 1 = %v, stderr %q; want batch 1 read and the notice", err, errOut)
 	}
 }
 

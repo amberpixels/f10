@@ -65,8 +65,7 @@ func listening(ctx context.Context, dir string) error {
 }
 
 // Hello asks the daemon in dir who it is. A daemon serving another API
-// version answers, and APIError says so; one that speaks only the old JSON
-// protocol answers through it, marked Legacy.
+// version answers, and APIError says so.
 func Hello(ctx context.Context, dir, version string) (Info, error) {
 	if err := listening(ctx, dir); err != nil {
 		return Info{}, err
@@ -83,10 +82,6 @@ func Hello(ctx context.Context, dir, version string) (Info, error) {
 		Executable: exe,
 	}))
 	if err != nil {
-		if info, lerr := legacyHello(ctx, dir); lerr == nil {
-			return info, nil
-		}
-
 		return Info{}, fmt.Errorf(edition.CLI()+" daemon hello: %w", err)
 	}
 
@@ -114,7 +109,7 @@ func refreshOf(r *f10v1.Refresh) *Refresh {
 // APIError is a daemon kept by the release rule whose API this client does
 // not speak: the two say so instead of failing on a decode.
 func APIError(info Info, version string) error {
-	if info.Legacy || info.API == APIVersion {
+	if info.API == APIVersion {
 		return nil
 	}
 
@@ -140,10 +135,6 @@ func GetStatus(ctx context.Context, dir, version string) (Status, error) {
 		return Status{}, err
 	}
 
-	if info.Legacy {
-		return Status{}, errors.New(legacyStatusError(info.Version))
-	}
-
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
 
@@ -160,18 +151,6 @@ func GetStatus(ctx context.Context, dir, version string) (Status, error) {
 			Root: d.GetRoot(), Dir: d.GetDir(), Drive: int(d.GetBatch()), PID: int(d.GetPid()),
 			Since: d.GetSince().AsTime(), Log: d.GetLog(),
 		})
-	}
-
-	// one-release alias: the drives field of a daemon one release older
-	// status asks whatever daemon runs, and one a release older fills only
-	// the old field
-	if len(st.Runs) == 0 {
-		for _, d := range res.Msg.GetDrives() { //nolint:staticcheck // read from an older daemon
-			st.Runs = append(st.Runs, Run{
-				Root: d.GetRoot(), Dir: d.GetDir(), Drive: int(d.GetDrive()), PID: int(d.GetPid()),
-				Since: d.GetSince().AsTime(), Log: d.GetLog(),
-			})
-		}
 	}
 
 	for _, w := range res.Msg.GetWatches() {
@@ -208,10 +187,6 @@ func Stop(ctx context.Context, dir string, drain, upgrade bool) error {
 		Upgrade: upgrade,
 	}))
 	if err != nil {
-		if lerr := legacyStop(ctx, dir, drain, upgrade); lerr == nil {
-			return nil
-		}
-
 		return fmt.Errorf(edition.CLI()+" daemon stop: %w", err)
 	}
 

@@ -108,15 +108,6 @@ func runStart(ctx context.Context, cmd *cli.Command) error {
 	case drivectl.ProposeStart:
 		return runPropose(ctx, cmd, sa.Drive)
 	case drivectl.FlowStart:
-		// the daemon's own child passes --resume with --foreground
-		if sa.Drive.Resume > 0 && !sa.Drive.Fore {
-			// one-release alias: f10 start --resume <n>, typed by a person
-			fmt.Fprintln(
-				cmd.ErrWriter,
-				drivectl.Renamed(edition.CLI()+" start --resume", edition.CLI()+" resume <task-id>"),
-			)
-		}
-
 		return flowStart(ctx, cmd, argv, sa.Drive)
 	case drivectl.MaybePickup:
 		t, err := target.For(ctx, cmd)

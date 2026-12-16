@@ -13,11 +13,6 @@ import (
 const (
 	launchesExt = ".launches"
 	projectExt  = ".project"
-	// legacyAsksExt and legacyInboxExt name the marks of the asks a session
-	// was told. No session is told any more, but old files are still pruned.
-	// Drop them in v0.72.
-	legacyAsksExt  = ".asks"
-	legacyInboxExt = ".inbox"
 )
 
 // Launch kinds: a task `f10 start` opened, or a drive by its number.

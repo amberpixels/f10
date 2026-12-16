@@ -2,7 +2,6 @@ package start
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"connectrpc.com/connect"
@@ -10,7 +9,6 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/apiclient"
-	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -48,31 +46,12 @@ func runStop(ctx context.Context, cmd *cli.Command) error {
 
 	token := strings.TrimSpace(cmd.Args().First())
 
-	var printed *f10v1.Printed
-
-	// one-release alias: f10 stop <n>, a batch by its number
-	if n, ok := drivectl.OldNumber(token); ok {
-		fmt.Fprintln(cmd.ErrWriter, drivectl.Renamed("a batch number", edition.CLI()+" stop <task-id>"))
-
-		//nolint:staticcheck // the old spelling, by number, for one release
-		res, err := c.Runs.CancelDrive(ctx, connect.NewRequest(&f10v1.CancelDriveRequest{
-			Drive: int32(n), Caller: caller, //nolint:gosec // a batch number
-		}))
-		if err != nil {
-			return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
-		}
-
-		printed = res.Msg.GetPrinted()
-	} else {
-		res, err := c.Runs.StopBatch(ctx, connect.NewRequest(&f10v1.StopBatchRequest{Task: token, Caller: caller}))
-		if err != nil {
-			return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
-		}
-
-		printed = res.Msg.GetPrinted()
+	res, err := c.Runs.StopBatch(ctx, connect.NewRequest(&f10v1.StopBatchRequest{Task: token, Caller: caller}))
+	if err != nil {
+		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
 	}
 
-	apiclient.Print(cmd.Writer, cmd.ErrWriter, printed)
+	apiclient.Print(cmd.Writer, cmd.ErrWriter, res.Msg.GetPrinted())
 
 	return nil
 }

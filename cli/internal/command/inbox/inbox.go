@@ -36,22 +36,8 @@ const recentAnswered = 24 * time.Hour
 // Command is the inbox noun: the questions driven agents wait on, listed,
 // answered or walked in a terminal.
 func Command() *cli.Command {
-	return noun("inbox")
-}
-
-// AsksAlias is the inbox under its old name, hidden, for a session started
-// before a same-version local rebuild: its hooks.json still runs f10 asks
-// hook against the new binary. Drop it in v0.68.
-func AsksAlias() *cli.Command {
-	c := noun("asks")
-	c.Hidden = true
-
-	return c
-}
-
-func noun(name string) *cli.Command {
 	return &cli.Command{
-		Name:  name,
+		Name:  "inbox",
 		Usage: "the questions driven agents wait on in this project: list, answer, or walk them in a terminal",
 		Description: "A driven agent's ask, or a batch's finish question, waits here until the first answer from " +
 			"any way in: its own pane, " + edition.CLI() + " inbox, " + edition.SkillPrefix() + "inbox or " + edition.CLI() + " resume --answer. An answer to a batch's task " +

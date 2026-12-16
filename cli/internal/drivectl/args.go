@@ -632,21 +632,3 @@ func DriveNumber(s string) (int, error) {
 
 	return n, nil
 }
-
-// Renamed is the one line an old spelling prints on stderr, for the one
-// release it still works. Every site that serves an old spelling carries
-// the comment "one-release alias:", so one search finds what to remove.
-func Renamed(old, now string) string {
-	return fmt.Sprintf("%s still works for one release: use %s", old, now)
-}
-
-// OldNumber reads a token as a batch number, the old way to name a batch.
-// A task id names it now, so a positive integer is read this way for one
-// more release only.
-//
-// one-release alias: a batch named by its number
-func OldNumber(token string) (int, bool) {
-	n, err := strconv.Atoi(strings.TrimSpace(token))
-
-	return n, err == nil && n > 0
-}

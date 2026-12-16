@@ -231,7 +231,7 @@ func (s *Server) Serve(ctx context.Context) error {
 	s.api = s.stamp(s.handler())
 	s.http = &http.Server{Handler: s.api, ReadHeaderTimeout: callTimeout}
 
-	go func() { _ = s.http.Serve(newSniffListener(ln, s.legacy)) }()
+	go func() { _ = s.http.Serve(ln) }()
 
 	// now, not on the first tick: f10 remote on and a service starting at
 	// login should not wait a minute for the listener
@@ -546,8 +546,7 @@ func (s *Server) start(root, dir string, argv, env []string) (*child, error) {
 	cmd := exec.CommandContext(context.WithoutCancel(s.ctx), name, args...)
 	numberFile := path + ".drive"
 	cmd.Dir, cmd.Stdout, cmd.Stderr = dir, f, f
-	cmd.Env = append(slices.Clone(env), NumberFileEnv+"="+numberFile, ResumeEnv+"=1",
-		OldNumberFileEnv+"="+numberFile, OldResumeEnv+"=1")
+	cmd.Env = append(slices.Clone(env), NumberFileEnv+"="+numberFile, ResumeEnv+"=1")
 
 	if err := cmd.Start(); err != nil {
 		_ = f.Close()

@@ -1,6 +1,8 @@
 package start
 
 import (
+	"os"
+
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/edition"
@@ -17,7 +19,7 @@ const AnyEdition = "--any-edition"
 // daemon's own child (--foreground, --resume) is never refused, because the
 // start a person typed was the gate and nobody could answer the child.
 func ClaimedStart(t *target.Target, running edition.Edition, a drivectl.DriveArgs) error {
-	if a.Fore || a.Resume > 0 || daemon.EnvOf(daemon.ResumeEnv) != "" || t == nil || t.Effective == nil {
+	if a.Fore || a.Resume > 0 || os.Getenv(daemon.ResumeEnv) != "" || t == nil || t.Effective == nil {
 		return nil
 	}
 

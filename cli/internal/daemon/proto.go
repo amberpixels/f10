@@ -105,17 +105,14 @@ func ReadExit(log string) (Exit, bool) {
 const APIVersion = 1
 
 // Info is what Hello answers: which daemon runs, and whether it is stopping.
-// Legacy is a daemon of a release before the Connect API, reached through
-// its JSON protocol only to replace it. Refreshes is a daemon that waits for
-// its batches before a newer release replaces it, and Refresh that release
-// while it waits.
+// Refreshes is a daemon that waits for its batches before a newer release
+// replaces it, and Refresh that release while it waits.
 type Info struct {
 	Version   string
 	API       int
 	PID       int
 	Started   time.Time
 	Stopping  bool
-	Legacy    bool
 	Refreshes bool
 	Refresh   *Refresh
 }
@@ -261,33 +258,6 @@ const NumberFileEnv = "F10_BATCH_FILE"
 // again. A batch under an older daemon, which lacks it, names the resume
 // command instead of exiting for a restart that never comes.
 const ResumeEnv = "F10_BATCH_RESUMES"
-
-// OldNumberFileEnv and OldResumeEnv are the two names above as the last
-// release spelt them. A daemon sets both spellings and its child reads
-// either, because across an upgrade the two can be one release apart.
-//
-// one-release alias: the F10_DRIVE_FILE and F10_DRIVE_RESUMES variables
-const (
-	OldNumberFileEnv = "F10_DRIVE_FILE"
-	OldResumeEnv     = "F10_DRIVE_RESUMES"
-)
-
-// EnvOf reads one of the two variables above under its new name, else its
-// old one.
-func EnvOf(name string) string {
-	if v := os.Getenv(name); v != "" {
-		return v
-	}
-
-	switch name {
-	case NumberFileEnv:
-		return os.Getenv(OldNumberFileEnv)
-	case ResumeEnv:
-		return os.Getenv(OldResumeEnv)
-	}
-
-	return ""
-}
 
 // A DriveSpec is one drive to run: its arguments, where it was typed, its
 // project's storage root, its environment, and the record a resume names.

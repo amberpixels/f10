@@ -22,7 +22,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/drive"
-	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/remote"
 	"github.com/amberpixels/f10/cli/internal/render"
@@ -177,11 +176,8 @@ func runDaemonLogs(ctx context.Context, cmd *cli.Command) error {
 			return err
 		}
 
-		// one-release alias: f10 daemon logs <n>, a batch by its number
-		n, old := drivectl.OldNumber(arg)
-		if old {
-			fmt.Fprintln(cmd.ErrWriter, drivectl.Renamed("a batch number", edition.CLI()+" daemon logs <task-id>"))
-		} else if n, err = drive.LogBatch(ctx, t, arg); err != nil {
+		n, err := drive.LogBatch(ctx, t, arg)
+		if err != nil {
 			return err
 		}
 

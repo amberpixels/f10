@@ -18,6 +18,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/daemon"
@@ -37,7 +38,13 @@ import (
 	"github.com/amberpixels/f10/cli/internal/worktree"
 )
 
-type runService struct{ sup Supervisor }
+// runService answers the deprecated Drive, ListDrives and CancelDrive
+// through the embedded handler: Unimplemented, since v1 keeps their fields.
+type runService struct {
+	f10v1connect.UnimplementedRunServiceHandler
+
+	sup Supervisor
+}
 
 func (s *runService) GetRunStatus(
 	ctx context.Context,
@@ -329,37 +336,6 @@ func startMode(m f10v1.StartMode) (string, error) {
 	return "", invalid("unknown start mode " + m.String())
 }
 
-// Drive is the old name of StartBatch, and adds the field form older
-// clients send.
-func (s *runService) Drive(
-	ctx context.Context,
-	req *connect.Request[f10v1.DriveRequest],
-) (*connect.Response[f10v1.DriveResponse], error) {
-	m := req.Msg
-
-	argv, fields := m.GetArgs(), len(m.GetArgs()) == 0
-	if fields {
-		var err error
-		if argv, err = driveArgv(m); err != nil {
-			return nil, err
-		}
-	}
-
-	started, err := runBatch(ctx, s.sup, req, batchCall{
-		Project: m.GetProject(), Dir: m.GetDir(), Argv: argv, Env: m.GetEnv(), Resume: int(m.GetResume()),
-		Fields: fields,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	return connect.NewResponse(&f10v1.DriveResponse{
-		Drive:    int32(started.Drive), //nolint:gosec // a batch number
-		Log:      started.Log,
-		Attached: started.Attach,
-	}), nil
-}
-
 func (s *runService) StartBatch(
 	ctx context.Context,
 	req *connect.Request[f10v1.StartBatchRequest],
@@ -388,13 +364,11 @@ func (s *runService) StartBatch(
 	}), nil
 }
 
-// A batchCall is one batch to run, as StartBatch and its old name take it.
+// A batchCall is one batch to run, as StartBatch takes it.
 type batchCall struct {
 	Project, Dir string
 	Argv, Env    []string
 	Resume       int
-	// Fields is set when the command line was built from the old field form
-	Fields bool
 	// AfterRefresh queues a new batch while the daemon waits to refresh
 	AfterRefresh bool
 }
@@ -429,15 +403,6 @@ func runBatch(
 	t, terr := target.At(ctx, dir, false, "start")
 	if terr != nil {
 		return daemon.Started{}, invalid(terr.Error())
-	}
-
-	// the field form comes from a client that never ran start's closed check,
-	// and a batch cannot answer with the discussion Start would open
-	if c.Fields {
-		if sw := start.ClosedSwitch(ctx, t, parsed); sw != nil {
-			return daemon.Started{}, connect.NewError(connect.CodeFailedPrecondition,
-				fmt.Errorf("%s: Start opens that discussion, since a batch would run nothing", sw.Note))
-		}
 	}
 
 	env := daemon.LocalEnv(req, c.Env)
@@ -554,69 +519,6 @@ func resumable(ctx context.Context, t *target.Target, task string) (*drivestore.
 	}
 
 	return nil, connect.NewError(connect.CodeNotFound, err)
-}
-
-// driveArgv is the command line f10 start takes for a batch given as fields:
-// the deprecated form, still served for clients built against it.
-func driveArgv(m *f10v1.DriveRequest) ([]string, error) {
-	if m.GetPlanFirst() { //nolint:staticcheck // refused by name, for clients built against it
-		return nil, connect.NewError(connect.CodeUnimplemented,
-			errors.New("plan_first is deprecated: Start with mode START_MODE_PLAN plans every task and ships none"))
-	}
-
-	var argv []string
-
-	if m.GetResume() > 0 {
-		argv = append(argv, "--resume", strconv.Itoa(int(m.GetResume())))
-	}
-
-	tasks := m.GetTasks()
-
-	switch {
-	case m.GetChain() && len(tasks) != 2:
-		return nil, invalid("a range takes its two ends")
-	case m.GetChain():
-		argv = append(argv, tasks[0].GetId(), "--", tasks[1].GetId())
-	default:
-		for _, t := range tasks {
-			id := t.GetId()
-			if t.GetAgent() != "" {
-				id += ":" + t.GetAgent()
-			}
-
-			argv = append(argv, id)
-		}
-	}
-
-	flags := []drivectl.FlagValue{
-		{Name: "--flow", Value: m.GetFlow()},
-		{Name: "--pace", Value: m.GetPace()},
-		{Name: "--agent", Value: m.GetAgent()},
-		{Name: "--model", Value: m.GetModel()},
-	}
-
-	if m.GetParallel() > 0 {
-		flags = append(flags, drivectl.FlagValue{Name: "--parallel", Value: strconv.Itoa(int(m.GetParallel()))})
-	}
-
-	if m.GetEvery() != nil {
-		flags = append(flags, drivectl.FlagValue{Name: "--every", Value: m.GetEvery().AsDuration().String()})
-	}
-
-	for _, a := range m.GetAnswers() {
-		flags = append(flags, drivectl.FlagValue{Name: "--answer", Value: a})
-	}
-
-	argv, err := drivectl.AppendFlags(argv, flags...)
-	if err != nil {
-		return nil, invalid(err.Error())
-	}
-
-	if len(argv) == 0 {
-		return nil, invalid("a batch needs its tasks, or the record to resume")
-	}
-
-	return argv, nil
 }
 
 // driveCallerEnv is callerEnv for a drive. A caller with no env of its own
@@ -791,28 +693,6 @@ func (s *runService) Forward(
 	}), nil
 }
 
-// ListDrives is the old name of ListBatches.
-func (s *runService) ListDrives(
-	ctx context.Context,
-	req *connect.Request[f10v1.ListDrivesRequest],
-) (*connect.Response[f10v1.ListDrivesResponse], error) {
-	m := req.Msg
-
-	res, err := listBatches(ctx, s.sup, req, m.GetProject(), m.GetAll(), m.GetCaller())
-	if err != nil {
-		return nil, err
-	}
-
-	out := &f10v1.ListDrivesResponse{Printed: res.GetPrinted()}
-	for _, b := range res.GetBatches() {
-		out.Drives = append(out.Drives, &f10v1.DriveRecord{
-			Number: b.GetNumber(), Args: b.GetArgs(), State: b.GetState(), Started: b.GetStarted(),
-		})
-	}
-
-	return connect.NewResponse(out), nil
-}
-
 func (s *runService) ListBatches(
 	ctx context.Context,
 	req *connect.Request[f10v1.ListBatchesRequest],
@@ -900,28 +780,13 @@ func batchOf(root string, rec *drivestore.Record) *f10v1.Batch {
 	}
 }
 
-// CancelDrive is the old name of StopBatch, and still takes a batch number.
-func (s *runService) CancelDrive(
-	ctx context.Context,
-	req *connect.Request[f10v1.CancelDriveRequest],
-) (*connect.Response[f10v1.CancelDriveResponse], error) {
-	m := req.Msg
-
-	printed, err := stopBatch(ctx, s.sup, req, m.GetProject(), int(m.GetDrive()), m.GetTask(), m.GetCaller())
-	if err != nil {
-		return nil, err
-	}
-
-	return connect.NewResponse(&f10v1.CancelDriveResponse{Printed: printed}), nil
-}
-
 func (s *runService) StopBatch(
 	ctx context.Context,
 	req *connect.Request[f10v1.StopBatchRequest],
 ) (*connect.Response[f10v1.StopBatchResponse], error) {
 	m := req.Msg
 
-	printed, err := stopBatch(ctx, s.sup, req, m.GetProject(), 0, m.GetTask(), m.GetCaller())
+	printed, err := stopBatch(ctx, s.sup, req, m.GetProject(), m.GetTask(), m.GetCaller())
 	if err != nil {
 		return nil, err
 	}
@@ -930,12 +795,11 @@ func (s *runService) StopBatch(
 }
 
 func stopBatch(
-	ctx context.Context, sup Supervisor, req connect.AnyRequest, project string, n int, task string,
-	caller *f10v1.CallerContext,
+	ctx context.Context, sup Supervisor, req connect.AnyRequest, project, task string, caller *f10v1.CallerContext,
 ) (*f10v1.Printed, error) {
 	ctx, c := withCaller(ctx, req, caller)
 
-	if n <= 0 && strings.TrimSpace(task) == "" {
+	if strings.TrimSpace(task) == "" {
 		return nil, invalid("stop needs a task id of the batch")
 	}
 
@@ -948,23 +812,21 @@ func stopBatch(
 
 	o := output(c)
 
-	if n <= 0 {
-		// a start queued for the daemon's refresh has no batch to stop yet
-		dropped := sup.Unqueue(root, func(argv []string) bool { return startsTask(argv, task) }) > 0
-		if dropped {
-			fmt.Fprintf(&o.Stdout, "dropped the queued start of %s: it will not start after the refresh\n", task)
-		}
+	// a start queued for the daemon's refresh has no batch to stop yet
+	dropped := sup.Unqueue(root, func(argv []string) bool { return startsTask(argv, task) }) > 0
+	if dropped {
+		fmt.Fprintf(&o.Stdout, "dropped the queued start of %s: it will not start after the refresh\n", task)
+	}
 
-		n, err = batchToStop(ctx, t, task)
+	n, err := batchToStop(ctx, t, task)
 
-		// the queued start was the one to stop when no batch holds the task
-		if dropped && connect.CodeOf(err) == connect.CodeNotFound {
-			return printedOf(o), nil
-		}
+	// the queued start was the one to stop when no batch holds the task
+	if dropped && connect.CodeOf(err) == connect.CodeNotFound {
+		return printedOf(o), nil
+	}
 
-		if err != nil {
-			return nil, err
-		}
+	if err != nil {
+		return nil, err
 	}
 
 	if err := drive.DriveCancel(&o.Stdout, root, n, now); err != nil {

@@ -591,34 +591,18 @@ func TestBatchEnv(t *testing.T) {
 	}
 }
 
-// drive_env is batch_env's old key: read for one more release, with a
-// warning that names the new one, and refused beside it.
-func TestOldDriveEnvKeyStillReads(t *testing.T) {
+// drive_env is batch_env's retired key: refused with batch_env named, so
+// the list it held is never silently dropped.
+func TestOldDriveEnvKeyIsRefused(t *testing.T) {
 	t.Parallel()
 
 	eff := buildWith(t, "---\ndrive_env: [ZIG]\n---\n", "")
-	if !slices.Equal(eff.BatchEnv, []string{"ZIG"}) || eff.Errors() != "" {
-		t.Fatalf("drive_env gave %v, errors %q", eff.BatchEnv, eff.Errors())
+	if !strings.Contains(eff.Errors(), "drive_env is retired") || !strings.Contains(eff.Errors(), "batch_env") {
+		t.Errorf("errors = %q, want drive_env refused with batch_env named", eff.Errors())
 	}
 
-	warned := slices.ContainsFunc(eff.Problems, func(p Problem) bool {
-		return !p.Error && strings.Contains(p.Message, "batch_env")
-	})
-	if !warned {
-		t.Errorf("problems = %+v, want a warning naming batch_env", eff.Problems)
-	}
-
-	if f := factFor(t, eff, "batch_env"); f.Value != "ZIG" {
-		t.Errorf("fact = %+v", f)
-	}
-
-	both := buildWith(t, "---\ndrive_env: [ZIG]\nbatch_env: [ZIG]\n---\n", "")
-	if !strings.Contains(both.Errors(), "keep batch_env") {
-		t.Errorf("both keys passed: %q", both.Errors())
-	}
-
-	if eff := buildWith(t, "---\ndrive_env: [\"A-B\"]\n---\n", ""); !strings.Contains(eff.Errors(), "drive_env") {
-		t.Errorf("a bad name under the old key passed: %q", eff.Errors())
+	if eff.BatchEnv != nil {
+		t.Errorf("drive_env gave %v, want nothing read", eff.BatchEnv)
 	}
 }
 

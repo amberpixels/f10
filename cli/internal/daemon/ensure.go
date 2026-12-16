@@ -53,10 +53,6 @@ func (e *Ensurer) Ensure(ctx context.Context) (Info, error) {
 		return info, err
 	}
 
-	if info.Legacy {
-		return info, errors.New(legacyStatusError(info.Version))
-	}
-
 	return info, APIError(info, e.Version)
 }
 
