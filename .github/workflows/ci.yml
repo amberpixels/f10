@@ -19,10 +19,9 @@ jobs:
       - name: Fetch the default branch
         run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
 
-      # shellcheck ships preinstalled on the ubuntu-latest runner image. shfmt
-      # does not, and is pinned in .tool-versions, the file asdf reads locally:
-      # an unpinned formatter can change what counts as correctly formatted and
-      # turn a green branch red without a commit.
+      # shfmt and shellcheck are pinned in .tool-versions, the file asdf reads
+      # locally, and CI installs the same versions: an unpinned linter or
+      # formatter can turn a green branch red without a commit.
       # go.mod lives in cli/, the Go half of the repo, and proto/tools pins buf;
       # the cache key must follow both.
       - uses: actions/setup-go@v7
@@ -33,6 +32,13 @@ jobs:
             proto/tools/go.sum
       - name: Install shfmt
         run: go install "mvdan.cc/sh/v3/cmd/shfmt@v$(awk '$1 == "shfmt" {print $2}' .tool-versions)"
+      # The runner image ships an older shellcheck in /usr/bin; /usr/local/bin comes first on PATH.
+      - name: Install shellcheck
+        run: |
+          v=$(awk '$1 == "shellcheck" {print $2}' .tool-versions)
+          curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/v$v/shellcheck-v$v.linux.x86_64.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
+          sudo install "$RUNNER_TEMP/shellcheck-v$v/shellcheck" /usr/local/bin/shellcheck
+          shellcheck --version
 
       - uses: extractions/setup-just@v3
 
