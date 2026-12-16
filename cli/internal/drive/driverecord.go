@@ -361,7 +361,7 @@ func (in *DriveInput) resumeLine() string {
 	return resumeCommand(in.edition(), in.Argv)
 }
 
-// DrivesShown is how many records status --drives lists without --all,
+// DrivesShown is how many records status --batches lists without --all,
 // newest first.
 const DrivesShown = 20
 

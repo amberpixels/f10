@@ -718,8 +718,7 @@ func (x *RemoteListener) GetHttpsReason() string {
 
 type GetDaemonStatusResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// drives is the old name of batches, still filled for clients built
-	// against it.
+	// drives is the old name of batches. The daemon no longer fills it.
 	//
 	// Deprecated: Marked as deprecated in f10/v1/daemon.proto.
 	Drives  []*SupervisedDrive `protobuf:"bytes,1,rep,name=drives,proto3" json:"drives,omitempty"`

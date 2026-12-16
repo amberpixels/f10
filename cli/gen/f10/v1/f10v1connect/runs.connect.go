@@ -66,7 +66,8 @@ type RunServiceClient interface {
 	// discussion or a picked-up PR opens the worktree, workspace and agent,
 	// prompted once, since nothing steers an agent that waits for a person.
 	Start(context.Context, *connect.Request[v1.StartRequest]) (*connect.Response[v1.StartResponse], error)
-	// Drive is the old name of StartBatch, kept for clients built against it.
+	// Drive is the old name of StartBatch. It answers Unimplemented; v1 only
+	// adds, so the method and its messages stay.
 	//
 	// Deprecated: do not use.
 	Drive(context.Context, *connect.Request[v1.DriveRequest]) (*connect.Response[v1.DriveResponse], error)
@@ -83,13 +84,11 @@ type RunServiceClient interface {
 	Finish(context.Context, *connect.Request[v1.FinishRequest]) (*connect.Response[v1.FinishResponse], error)
 	// Forward hands text to the agent working on a task, as f10 forward does.
 	Forward(context.Context, *connect.Request[v1.ForwardRequest]) (*connect.Response[v1.ForwardResponse], error)
-	// ListDrives is the old name of ListBatches, kept for clients built
-	// against it.
+	// ListDrives is the old name of ListBatches. It answers Unimplemented.
 	//
 	// Deprecated: do not use.
 	ListDrives(context.Context, *connect.Request[v1.ListDrivesRequest]) (*connect.Response[v1.ListDrivesResponse], error)
-	// CancelDrive is the old name of StopBatch, kept for clients built
-	// against it.
+	// CancelDrive is the old name of StopBatch. It answers Unimplemented.
 	//
 	// Deprecated: do not use.
 	CancelDrive(context.Context, *connect.Request[v1.CancelDriveRequest]) (*connect.Response[v1.CancelDriveResponse], error)
@@ -266,7 +265,8 @@ type RunServiceHandler interface {
 	// discussion or a picked-up PR opens the worktree, workspace and agent,
 	// prompted once, since nothing steers an agent that waits for a person.
 	Start(context.Context, *connect.Request[v1.StartRequest]) (*connect.Response[v1.StartResponse], error)
-	// Drive is the old name of StartBatch, kept for clients built against it.
+	// Drive is the old name of StartBatch. It answers Unimplemented; v1 only
+	// adds, so the method and its messages stay.
 	//
 	// Deprecated: do not use.
 	Drive(context.Context, *connect.Request[v1.DriveRequest]) (*connect.Response[v1.DriveResponse], error)
@@ -283,13 +283,11 @@ type RunServiceHandler interface {
 	Finish(context.Context, *connect.Request[v1.FinishRequest]) (*connect.Response[v1.FinishResponse], error)
 	// Forward hands text to the agent working on a task, as f10 forward does.
 	Forward(context.Context, *connect.Request[v1.ForwardRequest]) (*connect.Response[v1.ForwardResponse], error)
-	// ListDrives is the old name of ListBatches, kept for clients built
-	// against it.
+	// ListDrives is the old name of ListBatches. It answers Unimplemented.
 	//
 	// Deprecated: do not use.
 	ListDrives(context.Context, *connect.Request[v1.ListDrivesRequest]) (*connect.Response[v1.ListDrivesResponse], error)
-	// CancelDrive is the old name of StopBatch, kept for clients built
-	// against it.
+	// CancelDrive is the old name of StopBatch. It answers Unimplemented.
 	//
 	// Deprecated: do not use.
 	CancelDrive(context.Context, *connect.Request[v1.CancelDriveRequest]) (*connect.Response[v1.CancelDriveResponse], error)

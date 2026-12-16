@@ -38,12 +38,36 @@ import (
 	"github.com/amberpixels/f10/cli/internal/worktree"
 )
 
-// runService answers the deprecated Drive, ListDrives and CancelDrive
-// through the embedded handler: Unimplemented, since v1 keeps their fields.
+// runService embeds no Unimplemented handler, so a method added to runs.proto
+// fails the build until it has one.
 type runService struct {
-	f10v1connect.UnimplementedRunServiceHandler
-
 	sup Supervisor
+}
+
+// Drive, ListDrives and CancelDrive are deprecated, and v1 keeps their fields.
+func (*runService) Drive(
+	context.Context,
+	*connect.Request[f10v1.DriveRequest],
+) (*connect.Response[f10v1.DriveResponse], error) {
+	return nil, deprecatedRPC(f10v1connect.RunServiceDriveProcedure)
+}
+
+func (*runService) ListDrives(
+	context.Context,
+	*connect.Request[f10v1.ListDrivesRequest],
+) (*connect.Response[f10v1.ListDrivesResponse], error) {
+	return nil, deprecatedRPC(f10v1connect.RunServiceListDrivesProcedure)
+}
+
+func (*runService) CancelDrive(
+	context.Context,
+	*connect.Request[f10v1.CancelDriveRequest],
+) (*connect.Response[f10v1.CancelDriveResponse], error) {
+	return nil, deprecatedRPC(f10v1connect.RunServiceCancelDriveProcedure)
+}
+
+func deprecatedRPC(procedure string) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New(procedure+" is not implemented"))
 }
 
 func (s *runService) GetRunStatus(

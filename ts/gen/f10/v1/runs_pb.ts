@@ -1945,7 +1945,8 @@ export const RunService: GenService<{
     output: typeof StartResponseSchema;
   },
   /**
-   * Drive is the old name of StartBatch, kept for clients built against it.
+   * Drive is the old name of StartBatch. It answers Unimplemented; v1 only
+   * adds, so the method and its messages stay.
    *
    * @generated from rpc f10.v1.RunService.Drive
    * @deprecated
@@ -2001,8 +2002,7 @@ export const RunService: GenService<{
     output: typeof ForwardResponseSchema;
   },
   /**
-   * ListDrives is the old name of ListBatches, kept for clients built
-   * against it.
+   * ListDrives is the old name of ListBatches. It answers Unimplemented.
    *
    * @generated from rpc f10.v1.RunService.ListDrives
    * @deprecated
@@ -2013,8 +2013,7 @@ export const RunService: GenService<{
     output: typeof ListDrivesResponseSchema;
   },
   /**
-   * CancelDrive is the old name of StopBatch, kept for clients built
-   * against it.
+   * CancelDrive is the old name of StopBatch. It answers Unimplemented.
    *
    * @generated from rpc f10.v1.RunService.CancelDrive
    * @deprecated
