@@ -82,7 +82,7 @@ func init() {
 }
 
 // stepsSkill is a skill whose work is its own step, under one phase badge
-// when phase is set; its Exit offers what nexts holds for it.
+// when phase is set. Its Exit offers what nexts holds for it.
 func stepsSkill(phase, name string) func(Facts, Args) []Action {
 	return func(f Facts, a Args) []Action {
 		act := Action{
@@ -108,16 +108,16 @@ func stepName(s string) string {
 }
 
 // A nextOffer is one skill an Exit offers, in the words of the skill's
-// SKILL.md `Next:` line. Arg "<id>" is the task; Then chains a skill after.
+// SKILL.md `Next:` line. Arg "<id>" is the task. Then chains a skill after.
 // Step marks an offer the skill's step names rather than its Next: line.
 type nextOffer struct {
 	Skill, Arg, Then, When string
 	Step                   bool
 }
 
-// nexts is what each skill's Exit offers, in its SKILL.md's `Next:` order; a
-// test holds the two together. Offers in a row with the same When are
-// alternatives; an offer with no Skill names when none is offered.
+// nexts is what each skill's Exit offers, in its SKILL.md's `Next:` order,
+// and a test holds the two together. Offers in a row with the same When are
+// alternatives. An offer with no Skill names when none is offered.
 var nexts = map[string][]nextOffer{
 	"capture":    {{Skill: "plan", Arg: "<id>"}},
 	"plan":       {{Skill: "ship", Arg: "<id>"}},

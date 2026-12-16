@@ -288,8 +288,8 @@ func ResumeCall(dir string, env []string, n int) DriveCall {
 }
 
 // ExitError is a refusal the daemon worded, without Connect's code prefix,
-// exiting with the code its F10-Exit header names. The daemon being
-// unreachable keeps its code when no header is set, since that says what is wrong.
+// exiting with the code its F10-Exit header names. An unreachable daemon
+// with no header keeps Connect's code, because that code says what is wrong.
 func ExitError(err error) error {
 	ce, ok := errors.AsType[*connect.Error](err)
 	if !ok || ce.Message() == "" {

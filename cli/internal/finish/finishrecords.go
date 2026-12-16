@@ -13,8 +13,8 @@ import (
 )
 
 // finishRecords marks the task finished in every stopped drive record that
-// lists it, so f10 status --batches shows it finished with no rerun. A failure is a line: the merge
-// already landed.
+// lists it, so f10 status --batches shows it finished with no rerun. A
+// failure is a line, because the merge already landed.
 func finishRecords(w io.Writer, in FinishInput, branch string) {
 	if in.Root == "" {
 		return

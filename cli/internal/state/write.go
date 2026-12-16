@@ -600,7 +600,7 @@ func (r *Run) Backstop() bool {
 }
 
 // refOf is the task the argument names, a bundle by its lead and a plan
-// file by its name; "" for a url or a description.
+// file by its name. It is "" for a url or a description.
 func refOf(a skillargs.Args) string {
 	if a.PlanFile() {
 		return strings.TrimSuffix(filepath.Base(a.Subject), ".md")

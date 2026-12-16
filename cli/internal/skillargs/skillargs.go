@@ -1,6 +1,7 @@
 // Package skillargs reads a skill's argument as typed: the run's flags, a
-// leading flow word and the subject, a task, a plan file or a description.
-// The preamble and the hook's seed read it here, so they agree on each word.
+// leading flow word and the subject. The subject is a task, a plan file or a
+// description. The preamble and the hook's seed read it here, so they agree
+// on each word.
 package skillargs
 
 import (
@@ -26,8 +27,8 @@ type Args struct {
 	AnyEdition bool
 }
 
-// Parse reads the argument up to a chained `&&`; --driven counts anywhere,
-// because driven mode holds for the whole chain.
+// Parse reads the argument up to a chained `&&`. --driven and --any-edition
+// count anywhere, because each holds for the whole chain.
 func Parse(raw string) Args {
 	a := Args{Raw: strings.TrimSpace(raw)}
 	head, _, _ := strings.Cut(a.Raw, "&&")
@@ -37,7 +38,8 @@ func Parse(raw string) Args {
 	fields := strings.Fields(head)
 	for i := 0; i < len(fields); i++ {
 		switch w := fields[i]; {
-		// explain reads --paced itself (modes/paced.md); skipped so it is never the subject
+		// explain reads --paced itself (modes/paced.md), and skipping it here
+		// keeps it from ever being the subject
 		case w == "--driven", w == edition.AnyEditionFlag, w == "--paced":
 		case w == "--help":
 			a.Help = true

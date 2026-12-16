@@ -1669,7 +1669,10 @@ Then it prints each watched project: its last pass, that pass's exit, and its lo
   | `finish` | `Finish`, `CloseWorkspace` |
   | socket only | `StopDaemon`, `WatchProject` |
 
-  `Drive`, `ListDrives` and `CancelDrive` are the old names of `StartBatch`, `ListBatches` and `StopBatch`. They stay in the schema under the same scopes, marked deprecated, and answer `unimplemented`; the `drive` fields beside `StartResponse.batch` stay in the schema too, and the daemon status no longer fills its old `drives` list.
+  `Drive`, `ListDrives` and `CancelDrive` are the old names of `StartBatch`, `ListBatches` and `StopBatch`.
+  They stay in the schema under the same scopes, marked deprecated, and answer `unimplemented`.
+  The `drive` fields beside `StartResponse.batch` stay in the schema too.
+  The daemon status no longer fills its old `drives` list.
   A remote call's environment fields are ignored, because a remote client has no local session to pass.
   `Hello` returns the caller: its token's name, scopes and the procedures they allow, so a client hides what it cannot call.
 - **The web client.** The listener also serves a web app at its address, `https://<machine>.<tailnet>.ts.net:7410/`, which `f10 remote on` and `f10 daemon status` print.

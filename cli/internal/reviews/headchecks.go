@@ -25,7 +25,7 @@ type HeadRead struct {
 
 // ReadHead asks the host for the checks on the head of the request token
 // names, "" for the current branch's. A result belongs to one head, so no
-// copy is kept; a green read ends the branch's red spell.
+// copy is kept. A green read ends the branch's red spell.
 func ReadHead(ctx context.Context, t *target.Target, token string) (HeadRead, error) {
 	s, err := ResolvePRSubject(ctx, t, token)
 	if err != nil {

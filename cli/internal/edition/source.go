@@ -15,7 +15,8 @@ import (
 var embeddedSource fs.FS
 
 // EmbeddedSource is the plugin source this binary carries, false for a
-// binary built without the editionsource tag: a checkout, go run or the shim's dev build.
+// binary built without the editionsource tag: a checkout, go run or the
+// shim's dev build.
 func EmbeddedSource() (fs.FS, bool) { return embeddedSource, embeddedSource != nil }
 
 // MaterializeSource writes the source tree in fsys under dir. embed keeps no

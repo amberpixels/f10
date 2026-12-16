@@ -23,7 +23,8 @@ func CheckGuard(step string) error {
 
 // Guard decides a catchup of the branch checked out at root: ship's guard
 // before step, or with step "" one asked for by name. Everything resolves
-// from root, never the process cwd; warning is a failed fetch decided past.
+// from root, never the process cwd. The warning names a failed fetch, which
+// the decision went on without.
 func Guard(ctx context.Context, root, step string, fetch bool) (CatchupPlan, string, error) {
 	if err := CheckGuard(step); err != nil {
 		return CatchupPlan{}, "", err
@@ -53,7 +54,7 @@ func Guard(ctx context.Context, root, step string, fetch bool) (CatchupPlan, str
 	return plan, warning, err
 }
 
-// ShipStopped reads this session's ship status; no session or no run file
+// ShipStopped reads this session's ship status. No session or no run file
 // is a ship that never stopped.
 func ShipStopped(ctx context.Context) bool {
 	session := state.Session()

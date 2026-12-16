@@ -159,9 +159,9 @@ func (m Mover) word(ctx context.Context, moment Moment) (string, error) {
 	return "", fmt.Errorf("reading the issue statuses: %w", err)
 }
 
-// MoveAll moves each member to the moment, in order, and returns the moved,
-// the left (a failed move or no word) and each failure by id, so every
-// caller words its own notes.
+// MoveAll moves each member to the moment, in order. It returns the members
+// moved, the members left (a failed move or no word) and each failure by id,
+// so every caller words its own notes.
 func MoveAll(
 	ctx context.Context, members []ref.Ref, moment Moment, move func(context.Context, ref.Ref, Moment) (bool, error),
 ) ([]ref.Ref, []ref.Ref, map[string]error) {

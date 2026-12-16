@@ -56,8 +56,8 @@ func Names(checks []Check) string {
 	return strings.Join(names, ", ")
 }
 
-// ChecksLine is the one-line form ship reads at each entry: `checks: red
-// (lint, test)`.
+// ChecksLine is the one-line form ship reads at each entry, such as
+// `checks: red (lint, test)`.
 func ChecksLine(hc HeadChecks) string {
 	line := "checks: " + StateWord(hc.State)
 

@@ -15,8 +15,8 @@ import (
 )
 
 // The procedure the preamble prints is `f10 workbook`'s output for the same
-// skill and flags, for every skill and every flag mix the preamble passes, so
-// building it in process cannot drift from the command.
+// skill and flags. That holds for every skill and every flag mix the preamble
+// passes, so building it in process cannot drift from the command.
 func TestPreambleProcedureIsTheWorkbook(t *testing.T) {
 	repo := paceRepo(t, "flows:\n  default: implement pr\n  prose: implement\n", "")
 

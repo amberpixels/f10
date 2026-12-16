@@ -106,8 +106,8 @@ func ReadExit(log string) (Exit, bool) {
 const APIVersion = 1
 
 // Info is what Hello answers: which daemon runs, and whether it is stopping.
-// Refreshes is a daemon that waits for its batches before a newer release
-// replaces it, and Refresh that release while it waits.
+// Refreshes marks a daemon that waits for its batches before a newer release
+// replaces it. Refresh names that release while it waits.
 type Info struct {
 	Version   string
 	API       int

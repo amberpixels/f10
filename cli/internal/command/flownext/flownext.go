@@ -1,6 +1,6 @@
-// Package flownext walks ship's flow one unit at a time: it declares the
-// badge's pipeline, reads the PR's checks and runs the catchup guard where
-// an entry needs them, and prints each unit's step, overlays and procedure.
+// Package flownext walks ship's flow one unit at a time. It declares the
+// badge's pipeline, and reads the PR's checks and runs the catchup guard
+// where an entry needs them. It prints each unit's step, overlays and procedure.
 package flownext
 
 import (

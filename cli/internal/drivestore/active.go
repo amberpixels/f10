@@ -54,8 +54,8 @@ func live(root string, r *Record) (Live, bool) {
 	return Live{Record: r, Running: running}, true
 }
 
-// HoldingAny is Holding for the first of names that a live record holds,
-// in order: a token is held as typed, by the id it resolves to, or by a member.
+// HoldingAny is Holding for the first of names, in order, that a live record
+// holds. A token may be held as typed, by the id it resolves to, or by a member.
 func HoldingAny(root string, names []string) (Live, bool) {
 	for _, id := range names {
 		if l, ok := Holding(root, id); ok {
