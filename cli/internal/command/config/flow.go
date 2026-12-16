@@ -12,8 +12,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/command/flownext"
 	"github.com/amberpixels/f10/cli/internal/edition"
-	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/runplan"
@@ -124,11 +124,11 @@ func writeFlowEntries(w io.Writer, v runplan.FlowView) error {
 		case e.Skipped != "":
 			fmt.Fprintf(&b, "%-*s  skipped: %s\n", width, entry, e.Skipped)
 		case e.Replaces != "" && len(e.Dials) > 0:
-			fmt.Fprintf(&b, "%-*s  in place of %s; %s\n", width, entry, e.Replaces, dialsShown(e.Dials))
+			fmt.Fprintf(&b, "%-*s  in place of %s; %s\n", width, entry, e.Replaces, flownext.DialsShown(e.Dials))
 		case e.Replaces != "":
 			fmt.Fprintf(&b, "%-*s  in place of %s\n", width, entry, e.Replaces)
 		case len(e.Dials) > 0:
-			fmt.Fprintf(&b, "%-*s  %s\n", width, entry, dialsShown(e.Dials))
+			fmt.Fprintf(&b, "%-*s  %s\n", width, entry, flownext.DialsShown(e.Dials))
 		default:
 			fmt.Fprintln(&b, entry)
 		}
@@ -137,33 +137,6 @@ func writeFlowEntries(w io.Writer, v runplan.FlowView) error {
 	_, err := io.WriteString(w, b.String())
 
 	return err
-}
-
-// dialsShown is `rounds 1, effort low (pace fast (built-in))`, each origin
-// once after the dials it set.
-func dialsShown(dials []facts.Dial) string {
-	var parts []string
-
-	for i, d := range dials {
-		part := d.Name + " " + d.Value
-		if d.Capped != "" || i == len(dials)-1 || dials[i+1].Origin != d.Origin || dials[i+1].Capped != "" {
-			part += " " + dialSource(d)
-		}
-
-		parts = append(parts, part)
-	}
-
-	return strings.Join(parts, ", ")
-}
-
-// dialSource is a dial's origin in parentheses, with what the pace had
-// when the ceiling capped it.
-func dialSource(d facts.Dial) string {
-	if d.Capped != "" {
-		return "(" + d.Origin + "; " + d.Capped + ")"
-	}
-
-	return "(" + d.Origin + ")"
 }
 
 func FlowFlags(cmd *cli.Command) (string, error) {

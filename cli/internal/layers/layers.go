@@ -113,7 +113,10 @@ var Table = []Rule{
 	{Prefix: "internal/command/pr", Rank: 4},
 	{Prefix: "internal/command/refs", Rank: 4},
 	{Prefix: "internal/command/review", Rank: 4},
-	{Prefix: "internal/command/config", Rank: 4},
+	// ship's flow one unit at a time, which config's flow next parses flags
+	// for; it writes the badge through command/state, so it ranks as a command
+	{Prefix: "internal/command/flownext", Rank: 4},
+	{Prefix: "internal/command/config", Rank: 5},
 	{Prefix: "internal/command/standup", Rank: 4},
 	{Prefix: "internal/command/board", Rank: 4},
 	{Prefix: "internal/command/status", Rank: 4},

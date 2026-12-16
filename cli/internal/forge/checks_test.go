@@ -158,3 +158,17 @@ func TestHeadChecksWithNoPipeline(t *testing.T) {
 		t.Errorf("HeadChecks = %+v, %v; want no checks", got, err)
 	}
 }
+
+// --brief is one line ship reads beside its badge.
+func TestChecksLine(t *testing.T) {
+	for want, hc := range map[string]HeadChecks{
+		"checks: red (lint, test)": {State: Red, Failed: []Check{{Name: "lint"}, {Name: "test"}}},
+		"checks: pending (build)":  {State: Pending, Running: []Check{{Name: "build"}}},
+		"checks: green":            {State: Green},
+		"checks: none":             {},
+	} {
+		if got := ChecksLine(hc); got != want {
+			t.Errorf("ChecksLine = %q, want %q", got, want)
+		}
+	}
+}

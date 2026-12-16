@@ -5,15 +5,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/command"
-	"github.com/amberpixels/f10/cli/internal/flow"
-	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/stack"
-	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -46,16 +42,16 @@ func prCatchupCommand() *cli.Command {
 
 func runCatchupBase(ctx context.Context, cmd *cli.Command) error {
 	guard := cmd.String("guard")
-	if guard != "" && !slices.Contains(flow.Guarded, guard) {
-		return fmt.Errorf("--guard %q: want implement, pr or judge", guard)
-	}
-
-	t, err := target.For(ctx, cmd)
-	if err != nil {
+	if err := stack.CheckGuard(guard); err != nil {
 		return err
 	}
 
 	if cmd.IsSet("mark") {
+		t, err := target.For(ctx, cmd)
+		if err != nil {
+			return err
+		}
+
 		if guard != "" {
 			return errors.New("--mark writes a mark a guard already printed: it takes no --guard")
 		}
@@ -72,40 +68,19 @@ func runCatchupBase(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	in := stack.CatchupPolicyFor(t)
-	in.Dir = t.Layout.CheckoutRoot
-	in.Main = cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
-	in.Guard = guard
-	in.ShipStopped = ShipStopped(ctx)
-
-	if !cmd.Bool("no-fetch") {
-		if err := gitx.Fetch(ctx, in.Main); err != nil {
-			ui.Warnf(cmd.ErrWriter, "fetching origin failed, deciding on the refs at hand: %v", err)
-		}
+	dir, _, err := target.RootDir(cmd)
+	if err != nil {
+		return err
 	}
 
-	p, err := stack.ResolveCatchup(ctx, in)
+	p, warning, err := stack.Guard(ctx, dir, guard, !cmd.Bool("no-fetch"))
+	if warning != "" {
+		ui.Warnf(cmd.ErrWriter, "%s", warning)
+	}
+
 	if err != nil {
 		return err
 	}
 
 	return p.Write(cmd.Writer)
-}
-
-// ShipStopped reads this session's ship status; no session or no run file
-// is a ship that never stopped.
-func ShipStopped(ctx context.Context) bool {
-	session := state.Session()
-	if session == "" {
-		return false
-	}
-
-	r, err := state.Load(state.Path(state.Dir(ctx), session))
-	if err != nil || r == nil {
-		return false
-	}
-
-	s := r.Status("ship")
-
-	return s == "failed" || s == "partial"
 }

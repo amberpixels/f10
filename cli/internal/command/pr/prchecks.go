@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strconv"
 	"strings"
 
 	"github.com/urfave/cli/v3"
@@ -17,7 +16,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/reviews"
-	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -38,8 +36,7 @@ type checkTriage struct {
 	Tried   []string     `json:"tried,omitempty"`
 }
 
-// runPRChecks always asks the host: a result belongs to one head, so no
-// copy is kept to read instead. A green read ends the branch's red spell.
+// runPRChecks always asks the host, through reviews.ReadHead.
 func runPRChecks(ctx context.Context, cmd *cli.Command) error {
 	record, rerun := strings.TrimSpace(cmd.String("record")), cmd.Bool("rerun")
 	if record != "" && rerun {
@@ -61,45 +58,15 @@ func runPRChecks(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	s, err := reviews.ResolvePRSubject(ctx, t, cmd.Args().First())
+	r, err := reviews.ReadHead(ctx, t, cmd.Args().First())
 	if err != nil {
 		return err
 	}
 
-	if s.LookupErr != nil {
-		return s.LookupErr
-	}
-
-	if s.Number == 0 {
-		return fmt.Errorf("no open PR for %s", s.Branch)
-	}
-
-	h, err := hostops.HostOf(t)
-	if err != nil {
-		return err
-	}
-
-	p, err := h.PR(ctx, strconv.Itoa(s.Number))
-	if err != nil {
-		return err
-	}
-
-	hc, err := h.HeadChecks(ctx, p)
-	if err != nil {
-		return err
-	}
-
-	// the record lives on a local branch; a PR read from elsewhere keeps none
-	local := stack.RefSHA(ctx, s.Main, "refs/heads/"+s.Branch) != ""
-
-	if local {
-		if err := branchmeta.ClearOnGreen(ctx, s.Main, s.Branch, hc.State == forge.Green); err != nil {
-			return err
-		}
-	}
+	h, p, hc, local := r.Host, r.PR, r.Checks, r.Local
 
 	if record != "" || rerun {
-		return actOnChecks(ctx, cmd.Writer, h, hc, s.Main, s.Branch, record, local, rerun)
+		return actOnChecks(ctx, cmd.Writer, h, hc, r.Main, r.Branch, record, local, rerun)
 	}
 
 	if cmd.Bool("log") {
@@ -109,7 +76,7 @@ func runPRChecks(ctx context.Context, cmd *cli.Command) error {
 	out := prChecks{PR: p.URL, HeadChecks: hc}
 
 	if cmd.Bool("triage") && hc.State == forge.Red {
-		if out.Triage, err = readTriage(ctx, h, hc, s.Main, s.Branch, local); err != nil {
+		if out.Triage, err = readTriage(ctx, h, hc, r.Main, r.Branch, local); err != nil {
 			return err
 		}
 	}
@@ -118,7 +85,7 @@ func runPRChecks(ctx context.Context, cmd *cli.Command) error {
 	case cmd.Bool("json"):
 		err = ui.JSON(cmd.Writer, out)
 	case cmd.Bool("brief"):
-		_, err = fmt.Fprintln(cmd.Writer, ChecksLine(hc))
+		_, err = fmt.Fprintln(cmd.Writer, forge.ChecksLine(hc))
 	default:
 		rows := append(ChecksFacts(p.URL, hc), TriageFacts(out.Triage)...)
 		err = render.WriteFacts(cmd.Writer, rows, render.LabelWidth(rows), ui.Width(cmd.Writer))
@@ -145,7 +112,7 @@ func actOnChecks(
 		return fmt.Errorf(
 			"the checks on %s are %s, not red: nothing to triage",
 			gitx.ShortSHA(hc.SHA),
-			stateWord(hc.State),
+			forge.StateWord(hc.State),
 		)
 	}
 
@@ -198,7 +165,11 @@ const logTail = 300
 func printFailedLog(ctx context.Context, w io.Writer, h hostops.Host, hc forge.HeadChecks) error {
 	first, ok := hc.First()
 	if !ok {
-		return fmt.Errorf("the checks on %s are %s: no failed job to read", gitx.ShortSHA(hc.SHA), stateWord(hc.State))
+		return fmt.Errorf(
+			"the checks on %s are %s: no failed job to read",
+			gitx.ShortSHA(hc.SHA),
+			forge.StateWord(hc.State),
+		)
 	}
 
 	log, err := h.FailedLog(ctx, first)
@@ -259,21 +230,6 @@ func readTriage(
 	return out, nil
 }
 
-// ChecksLine is the one-line form ship reads at each entry: `checks: red
-// (lint, test)`.
-func ChecksLine(hc forge.HeadChecks) string {
-	line := "checks: " + stateWord(hc.State)
-
-	switch {
-	case hc.State == forge.Red:
-		line += " (" + forge.Names(hc.Failed) + ")"
-	case hc.State == forge.Pending && len(hc.Running) > 0:
-		line += " (" + forge.Names(hc.Running) + ")"
-	}
-
-	return line
-}
-
 // ChecksFacts is the block pr checks prints: the request, its head, the
 // state and the set counted, then a row per failed job with its log.
 func ChecksFacts(url string, hc forge.HeadChecks) []render.Fact {
@@ -318,17 +274,9 @@ func TriageFacts(tr *checkTriage) []render.Fact {
 
 	return []render.Fact{
 		{Label: "first", Value: first},
-		{Label: "default", Value: stateWord(tr.Default)},
+		{Label: "default", Value: forge.StateWord(tr.Default)},
 		{Label: "tried", Value: orNothing(strings.Join(tr.Tried, ", "))},
 	}
-}
-
-func stateWord(state string) string {
-	if state == "" {
-		return "none"
-	}
-
-	return state
 }
 
 func orNothing(s string) string {

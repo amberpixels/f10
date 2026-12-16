@@ -1,10 +1,10 @@
-package pr_test
+package stack_test
 
 import (
 	"testing"
 	"time"
 
-	prcmd "github.com/amberpixels/f10/cli/internal/command/pr"
+	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 )
 
@@ -13,7 +13,7 @@ func TestShipStopped(t *testing.T) {
 	t.Setenv("F10_STATE_DIR", dir)
 	t.Setenv("F10_SESSION_ID", "sess-1")
 
-	if prcmd.ShipStopped(t.Context()) {
+	if stack.ShipStopped(t.Context()) {
 		t.Error("no run file read as stopped")
 	}
 
@@ -22,7 +22,7 @@ func TestShipStopped(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if got := prcmd.ShipStopped(t.Context()); got != want {
+		if got := stack.ShipStopped(t.Context()); got != want {
 			t.Errorf("ship %s: stopped %v, want %v", status, got, want)
 		}
 	}

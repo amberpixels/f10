@@ -61,20 +61,6 @@ func TestChecksExit(t *testing.T) {
 	}
 }
 
-// --brief is one line ship reads beside its badge.
-func TestChecksLine(t *testing.T) {
-	for want, hc := range map[string]forge.HeadChecks{
-		"checks: red (lint, test)": {State: forge.Red, Failed: []forge.Check{{Name: "lint"}, {Name: "test"}}},
-		"checks: pending (build)":  {State: forge.Pending, Running: []forge.Check{{Name: "build"}}},
-		"checks: green":            {State: forge.Green},
-		"checks: none":             {},
-	} {
-		if got := ChecksLine(hc); got != want {
-			t.Errorf("ChecksLine = %q, want %q", got, want)
-		}
-	}
-}
-
 // --triage adds the failure to read, its job on the default branch, and
 // what this red spell tried; a cancelled job reads as cancelled.
 func TestTriageFacts(t *testing.T) {
