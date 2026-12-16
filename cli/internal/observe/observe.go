@@ -17,7 +17,7 @@ type Meta struct {
 	Cwd     string    `json:"cwd,omitempty"`
 	At      time.Time `json:"at"`
 	// Named is a file a shell command named rather than one Write saved: the
-	// command may only have read it, so the observer checks it was written
+	// command may only have read it, so the hook drops it unless the run wrote it
 	Named bool `json:"-"`
 }
 
@@ -38,6 +38,22 @@ func Stamp(o Observation, session, cwd string, at time.Time) {
 
 // MetaOf reads an observation's Meta.
 func MetaOf(o Observation) Meta { return *o.meta() }
+
+// PathOf is the artifact file an observation names, "" for one naming none.
+func PathOf(o Observation) string {
+	switch o := o.(type) {
+	case *PlanWritten:
+		return o.Path
+	case *SpikeWritten:
+		return o.Path
+	case *FindingsWritten:
+		return o.Path
+	case *VerdictWritten:
+		return o.Path
+	}
+
+	return ""
+}
 
 // An Observer receives observations, one at a time, in the order a hook saw
 // them. An error is the observer's own; the hook carries on.
