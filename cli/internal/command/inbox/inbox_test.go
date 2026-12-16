@@ -14,7 +14,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/asks"
 	inboxcmd "github.com/amberpixels/f10/cli/internal/command/inbox"
-	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
@@ -408,7 +408,7 @@ func TestInboxHookTellsNoSession(t *testing.T) {
 	repo := testkit.ScopeRepo(t, t.TempDir(), "app")
 
 	for _, driven := range []string{"1", ""} {
-		t.Setenv(launch.DrivenEnv, driven)
+		t.Setenv(daemon.DrivenEnv, driven)
 
 		for _, cwd := range []string{repo, "/"} {
 			for _, event := range []string{"SessionStart", "UserPromptSubmit"} {

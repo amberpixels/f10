@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/amberpixels/f10/cli/internal/fsx"
 )
 
 // Integrate brings base into the checked-out branch: merge (message one -m
@@ -78,7 +80,7 @@ func InProgress(ctx context.Context, dir string) (Operation, error) {
 			return Operation{}, err
 		}
 
-		if !isDir(path) || d.marker != "" && !isFile(filepath.Join(path, d.marker)) {
+		if !fsx.IsDir(path) || d.marker != "" && !fsx.IsFile(filepath.Join(path, d.marker)) {
 			continue
 		}
 
@@ -104,18 +106,6 @@ func gitPath(ctx context.Context, dir, name string) (string, error) {
 	}
 
 	return p, nil
-}
-
-func isDir(p string) bool {
-	fi, err := os.Stat(p)
-
-	return err == nil && fi.IsDir()
-}
-
-func isFile(p string) bool {
-	fi, err := os.Stat(p)
-
-	return err == nil && !fi.IsDir()
 }
 
 func readTrim(p string) string {

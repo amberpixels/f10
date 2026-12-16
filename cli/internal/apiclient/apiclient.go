@@ -223,11 +223,11 @@ func Err(err error, w, ew io.Writer) error {
 
 	// the daemon being unreachable keeps its code, which says what is wrong
 	if ce.Message() == "" ||
-		(connect.CodeOf(err) == connect.CodeUnavailable && ce.Meta().Get(printed.ExitHeader) == "") {
+		(connect.CodeOf(err) == connect.CodeUnavailable && ce.Meta().Get(daemon.ExitHeader) == "") {
 		return err
 	}
 
-	if code, cerr := strconv.Atoi(ce.Meta().Get(printed.ExitHeader)); cerr == nil && code != 0 {
+	if code, cerr := strconv.Atoi(ce.Meta().Get(daemon.ExitHeader)); cerr == nil && code != 0 {
 		return cli.Exit(ce.Message(), code)
 	}
 

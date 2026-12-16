@@ -254,15 +254,16 @@ func (e *Ensurer) locked(ctx context.Context, rep Info) bool {
 	return e.InBatch == nil || !e.InBatch(ctx)
 }
 
-// drivenEnv is launch.DrivenEnv, which this package sits below.
-const drivenEnv = "F10_DRIVEN"
+// DrivenEnv marks the environment of an agent a drive runs, so a hook can
+// tell a drive's agent from one the user works in.
+const DrivenEnv = "F10_DRIVEN"
 
 func (e *Ensurer) driven() bool {
 	if e.Driven != nil {
 		return *e.Driven
 	}
 
-	return os.Getenv(drivenEnv) != ""
+	return os.Getenv(DrivenEnv) != ""
 }
 
 func (e *Ensurer) hello(ctx context.Context) (Info, error) {

@@ -14,6 +14,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/history"
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
 // RecurringFloor is the fewest tasks of an area that fixed a category for it
@@ -310,7 +311,12 @@ func (a Area) line(p Figures) string {
 
 		parts = append(
 			parts,
-			fmt.Sprintf("%d %s (%s)", len(a.Halts), plural(len(a.Halts), "halt", "halts"), strings.Join(hs, "; ")),
+			fmt.Sprintf(
+				"%d %s (%s)",
+				len(a.Halts),
+				textx.Plural(len(a.Halts), "halt", "halts"),
+				strings.Join(hs, "; "),
+			),
 		)
 	}
 
@@ -318,7 +324,7 @@ func (a Area) line(p Figures) string {
 		parts = append(parts, fmt.Sprintf(
 			"%d %s (%s)",
 			len(a.Superseded),
-			plural(
+			textx.Plural(
 				len(a.Superseded),
 				"plan superseded",
 				"plans superseded",
@@ -341,7 +347,7 @@ func (a Area) line(p Figures) string {
 		}
 
 		parts = append(parts, fmt.Sprintf("%d %s: %s", len(a.Regressions),
-			plural(len(a.Regressions), "regression", "regressions"), strings.Join(rs, ", ")))
+			textx.Plural(len(a.Regressions), "regression", "regressions"), strings.Join(rs, ", ")))
 	}
 
 	if a.Density != nil {
@@ -355,11 +361,3 @@ func (a Area) line(p Figures) string {
 }
 
 func number(f float64) string { return strconv.FormatFloat(f, 'f', 1, 64) }
-
-func plural(n int, one, many string) string {
-	if n == 1 {
-		return one
-	}
-
-	return many
-}

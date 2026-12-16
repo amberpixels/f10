@@ -22,6 +22,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/pain"
 	"github.com/amberpixels/f10/cli/internal/regression"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
@@ -350,7 +351,7 @@ func (m *Map) Write(w io.Writer) error {
 			c.Added,
 			c.Deleted,
 			c.Commits,
-			plural(c.Commits, "commit", "commits"),
+			textx.Plural(c.Commits, "commit", "commits"),
 		)
 	}
 
@@ -378,12 +379,4 @@ func (m *Map) Write(w io.Writer) error {
 	_, err := io.WriteString(w, b.String())
 
 	return err
-}
-
-func plural(n int, one, many string) string {
-	if n == 1 {
-		return one
-	}
-
-	return many
 }

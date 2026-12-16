@@ -22,7 +22,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
-	"github.com/amberpixels/f10/cli/internal/printed"
 	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
@@ -497,7 +496,7 @@ func TestStartBatchQueuesAfterTheRefresh(t *testing.T) {
 	}))
 
 	ce, ok := errors.AsType[*connect.Error](err)
-	if !ok || ce.Meta().Get(printed.ExitHeader) != strconv.Itoa(daemon.ExitRefreshPending) ||
+	if !ok || ce.Meta().Get(daemon.ExitHeader) != strconv.Itoa(daemon.ExitRefreshPending) ||
 		!strings.Contains(ce.Message(), "--after-refresh") {
 		t.Errorf("a start while the refresh waits = %v, want exit %d naming --after-refresh",
 			err, daemon.ExitRefreshPending)

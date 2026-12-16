@@ -14,6 +14,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/history"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/timing"
 )
 
@@ -219,14 +220,14 @@ func blocked(evs []ledger.Event, until time.Time) *Blocked {
 	if ok {
 		run := ledger.DecodeClaim(claim).Run
 		if run.Ask != "" {
-			return &Blocked{Kind: BlockedAsk, Since: askedAt(evs, claim), Text: firstLine(run.Ask)}
+			return &Blocked{Kind: BlockedAsk, Since: askedAt(evs, claim), Text: textx.FirstLineTrimmed(run.Ask)}
 		}
 
 		if halt == nil {
 			if phase, status := current(run); status == statusFailed || status == statusPartial {
 				text := cmp.Or(run.Leaf, phase) + " " + status
 				if run.Note != "" {
-					text += ": " + firstLine(run.Note)
+					text += ": " + textx.FirstLineTrimmed(run.Note)
 				}
 
 				return &Blocked{Kind: BlockedFailed, Since: claim.At, Text: text}
@@ -235,7 +236,11 @@ func blocked(evs []ledger.Event, until time.Time) *Blocked {
 	}
 
 	if halt != nil {
-		return &Blocked{Kind: BlockedHalt, Since: halt.At, Text: firstLine(halt.Skill() + ": " + halt.Reason())}
+		return &Blocked{
+			Kind:  BlockedHalt,
+			Since: halt.At,
+			Text:  textx.FirstLineTrimmed(halt.Skill() + ": " + halt.Reason()),
+		}
 	}
 
 	return nil
@@ -512,12 +517,6 @@ func activeMinutes(events []ledger.Event, since, until time.Time) map[string]flo
 	}
 
 	return out
-}
-
-func firstLine(s string) string {
-	line, _, _ := strings.Cut(strings.TrimSpace(s), "\n")
-
-	return strings.TrimSpace(line)
 }
 
 // Contributed reports a report the ledger added anything to.

@@ -14,6 +14,20 @@ func Exists(path string) bool {
 	return err == nil
 }
 
+// IsFile reports whether path is a regular file, after symlinks.
+func IsFile(path string) bool {
+	fi, err := os.Stat(path)
+
+	return err == nil && fi.Mode().IsRegular()
+}
+
+// IsDir reports whether path is a directory, after symlinks.
+func IsDir(path string) bool {
+	fi, err := os.Stat(path)
+
+	return err == nil && fi.IsDir()
+}
+
 // WriteFile replaces path through a rename, so a reader never sees half a
 // file. The temp file ends in .tmp, which every directory lister here skips.
 func WriteFile(path string, data []byte, perm os.FileMode) error {

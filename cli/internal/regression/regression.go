@@ -21,6 +21,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/lore"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/storage"
+	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/verdict"
 )
 
@@ -160,7 +161,7 @@ type attribution struct {
 func (a attribution) origin(ctx context.Context) (string, string, string) {
 	id, err := CommitTask(ctx, a.in.Dir, a.in.Prefix, a.in.Commit)
 	if err != nil {
-		return "", "", "reading the commit: " + firstLine(err.Error())
+		return "", "", "reading the commit: " + textx.FirstLine(err.Error())
 	}
 
 	if id != "" {
@@ -648,10 +649,4 @@ func trimmed(lines []string) []string {
 	}
 
 	return out
-}
-
-func firstLine(s string) string {
-	line, _, _ := strings.Cut(s, "\n")
-
-	return line
 }

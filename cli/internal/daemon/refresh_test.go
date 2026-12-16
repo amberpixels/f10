@@ -307,7 +307,7 @@ func TestPlainErrorKeepsTheExitCode(t *testing.T) {
 	t.Parallel()
 
 	ce := connect.NewError(connect.CodeUnknown, errors.New("rerun with --after-refresh"))
-	ce.Meta().Set(exitHeader, "9")
+	ce.Meta().Set(ExitHeader, "9")
 
 	var coder interface{ ExitCode() int }
 	if err := plainError(ce); !errors.As(err, &coder) || coder.ExitCode() != ExitRefreshPending ||

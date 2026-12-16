@@ -17,10 +17,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/remote"
 )
 
-// socketURL is the base calls on the socket go to; the transport dials the
-// socket whatever host it names.
-const socketURL = "http://f10-daemon"
-
 // defaultScopes is what a bare f10 mcp offers: reading and answering asks,
 // so a client configured once cannot start or finish work by accident.
 var defaultScopes = []remote.Scope{remote.ScopeRead, remote.ScopeAnswer}
@@ -64,7 +60,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 	server := mcp.New(mcp.Options{
 		Allow:   remote.Allows(scopes),
 		HTTP:    edition.Client(daemon.SocketHTTP(dir), edition.Process()),
-		BaseURL: socketURL,
+		BaseURL: daemon.SocketURL,
 		Before: func(ctx context.Context) error {
 			if err := check(); err != nil {
 				return err

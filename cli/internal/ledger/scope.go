@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
 // The raw reads; an IN list is %s, filled by in.
@@ -73,7 +75,7 @@ func (l *Ledger) resolve(ctx context.Context, s Scope) ([]string, []string, erro
 			return nil, nil, err
 		}
 
-		tasks = union(tasks, loose)
+		tasks = textx.Union(tasks, loose)
 	}
 
 	if len(tasks) == 0 {
@@ -85,7 +87,7 @@ func (l *Ledger) resolve(ctx context.Context, s Scope) ([]string, []string, erro
 		return nil, nil, err
 	}
 
-	return union(recent, of), tasks, nil
+	return textx.Union(recent, of), tasks, nil
 }
 
 // ScopeEvents is every event of the sessions s covers, oldest first, and
@@ -205,11 +207,4 @@ func nonNil(ss []string) []string {
 	}
 
 	return ss
-}
-
-func union(a, b []string) []string {
-	out := slices.Concat(a, b)
-	slices.Sort(out)
-
-	return slices.Compact(out)
 }

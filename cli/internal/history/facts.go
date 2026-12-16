@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/timing"
 )
 
@@ -104,7 +105,7 @@ func TaskFacts(events []ledger.Event, tasks []string, since time.Time) map[strin
 			f.Superseded++
 		case ledger.TaskHalted:
 			f.Halts++
-			f.HaltReasons = append(f.HaltReasons, firstLine(e.Reason())) // "" for none, one per halt
+			f.HaltReasons = append(f.HaltReasons, textx.FirstLineTrimmed(e.Reason())) // "" for none, one per halt
 		case ledger.JudgeVerdict:
 			if p, ok := decode[*ledger.JudgeVerdictPayload](e); ok && p.GetVerdict() != "" {
 				k := key + "\x00" + p.GetPath()

@@ -83,9 +83,6 @@ type Env struct {
 	IDOf func(string) string
 }
 
-// anyEdition is the argument that runs a skill past another edition's claim.
-const anyEdition = "--any-edition"
-
 // forwarding are the skills modes/forward.md applies to.
 var forwarding = []string{"plan", "ship", "ci"}
 
@@ -116,13 +113,13 @@ func ParseArgs(raw string) Args {
 	a := Args{Raw: strings.TrimSpace(raw)}
 	head, _, _ := strings.Cut(a.Raw, "&&")
 	a.Driven = slices.Contains(strings.Fields(a.Raw), "--driven")
-	a.AnyEdition = slices.Contains(strings.Fields(a.Raw), anyEdition)
+	a.AnyEdition = slices.Contains(strings.Fields(a.Raw), edition.AnyEditionFlag)
 
 	fields := strings.Fields(head)
 	for i := 0; i < len(fields); i++ {
 		switch w := fields[i]; {
 		// explain reads --paced itself (modes/paced.md); skipped so it is never the subject
-		case w == "--driven", w == anyEdition, w == "--paced":
+		case w == "--driven", w == edition.AnyEditionFlag, w == "--paced":
 		case w == "--help":
 			a.Help = true
 		case w == "--dry-run":
@@ -455,7 +452,7 @@ func (a Args) text() string {
 
 		for i := 0; i < len(fields); i++ {
 			switch w := fields[i]; {
-			case w == "--driven", w == anyEdition, w == "--paced", w == "--help", w == "--dry-run":
+			case w == "--driven", w == edition.AnyEditionFlag, w == "--paced", w == "--help", w == "--dry-run":
 			case w == "--pace" && i+1 < len(fields):
 				i++
 			case first && a.Flow != "" && w == a.Flow+":":
@@ -486,7 +483,7 @@ func (a Args) named(id string) Args {
 		w := fields[i]
 
 		switch {
-		case w == "--driven", w == anyEdition, w == "--paced":
+		case w == "--driven", w == edition.AnyEditionFlag, w == "--paced":
 			kept = append(kept, w)
 		case w == "--pace" && i+1 < len(fields):
 			kept = append(kept, w, fields[i+1])
@@ -770,7 +767,7 @@ func editionGate(env Env, a Args, b *strings.Builder) (string, bool) {
 		"[use %s - stop here | go on with %s - the shared .f10/ format lets it continue the task].\n",
 		strings.TrimSpace(claim.Skill(env.Skill)+" "+suggested), running.Name())
 	// one quoted word, because the shell would run a chain's && itself
-	args := "'" + strings.ReplaceAll(strings.TrimSpace(given+" "+anyEdition), "'", `'\''`) + "'"
+	args := "'" + strings.ReplaceAll(strings.TrimSpace(given+" "+edition.AnyEditionFlag), "'", `'\''`) + "'"
 	fmt.Fprintf(b, "On go on, run `%s preamble %s -- %s` as your next call "+
 		"and follow its text instead of this one. Otherwise stop.\n",
 		running.CLI(), env.Skill, args)

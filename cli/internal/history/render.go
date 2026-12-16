@@ -101,7 +101,7 @@ func (b *Brief) header() string {
 		paths += fmt.Sprintf(" +%d", len(b.Paths)-3)
 	}
 
-	s := fmt.Sprintf("%s: %s", paths, plural(len(b.Neighbors), "task", "tasks"))
+	s := fmt.Sprintf("%s: %s", paths, counted(len(b.Neighbors), "task", "tasks"))
 	if len(b.Neighbors) > 0 {
 		s += " (" + strings.Join(tasks(b.Neighbors), ", ") + ")"
 	}
@@ -134,7 +134,7 @@ func (n Neighbor) line() string {
 	}
 
 	if n.Rounds > 0 {
-		parts = append(parts, plural(n.Rounds, "review round", "review rounds"))
+		parts = append(parts, counted(n.Rounds, "review round", "review rounds"))
 	}
 
 	for _, cat := range slices.Sorted(maps.Keys(n.Categories)) {
@@ -143,11 +143,11 @@ func (n Neighbor) line() string {
 	}
 
 	if n.Superseded > 0 {
-		parts = append(parts, plural(n.Superseded, "plan superseded", "plans superseded"))
+		parts = append(parts, counted(n.Superseded, "plan superseded", "plans superseded"))
 	}
 
 	if n.Halts > 0 {
-		parts = append(parts, plural(n.Halts, "halt", "halts"))
+		parts = append(parts, counted(n.Halts, "halt", "halts"))
 	}
 
 	if len(n.Verdicts) > 0 {
@@ -218,7 +218,8 @@ func tasks(ns []Neighbor) []string {
 
 func number(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
 
-func plural(n int, one, many string) string {
+// counted is n with its noun, "1 halt" or "3 halts".
+func counted(n int, one, many string) string {
 	if n == 1 {
 		return "1 " + one
 	}

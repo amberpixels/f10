@@ -14,6 +14,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/storage"
+	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
 // RunDir holds the socket, the locks, the logs and the drained runs:
@@ -132,15 +133,12 @@ func (r Refresh) String() string {
 		version += " (rebuilt)"
 	}
 
-	return fmt.Sprintf("refresh pending: %s, after %d %s", version, r.Batches, plural(r.Batches, "batch", "batches"))
-}
-
-func plural(n int, one, many string) string {
-	if n == 1 {
-		return one
-	}
-
-	return many
+	return fmt.Sprintf(
+		"refresh pending: %s, after %d %s",
+		version,
+		r.Batches,
+		textx.Plural(r.Batches, "batch", "batches"),
+	)
 }
 
 // ExitRefreshPending is f10 start's exit when the daemon waits to refresh
@@ -164,7 +162,7 @@ func (e *RefreshPendingError) Error() string {
 
 	return fmt.Sprintf("%s and the "+edition.CLI()+" daemon finishes %d %s first: "+
 		"rerun with --after-refresh to start this on the new daemon once they end",
-		installed, e.Batches, plural(e.Batches, "batch", "batches"))
+		installed, e.Batches, textx.Plural(e.Batches, "batch", "batches"))
 }
 
 // A VersionLockedError is a client older than the daemon, outside any batch:

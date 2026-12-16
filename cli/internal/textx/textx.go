@@ -4,6 +4,7 @@ package textx
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -73,6 +74,20 @@ func FirstLine(s string) string {
 	line, _, _ := strings.Cut(s, "\n")
 
 	return line
+}
+
+// FirstLineTrimmed is the first line of s once its leading blank lines go,
+// trimmed of spaces on both ends.
+func FirstLineTrimmed(s string) string {
+	return strings.TrimSpace(FirstLine(strings.TrimSpace(s)))
+}
+
+// Union is a and b sorted with duplicates dropped, nil when both are empty.
+func Union(a, b []string) []string {
+	out := slices.Concat(a, b)
+	slices.Sort(out)
+
+	return slices.Compact(out)
 }
 
 // JoinAnd joins items as a sentence does: "a", "a and b", "a, b and c".

@@ -30,7 +30,7 @@ var Table = []Rule{
 	// leaves: text, files, git, the shell and the terminal, which read no
 	// project state, so nothing of the domain may reach into them
 	{Prefix: "internal/textx", Rank: -2},
-	{Prefix: "internal/fsx", Rank: -2},
+	{Prefix: "internal/fsx", Rank: -3},      // stdlib only, so gitx and the edition build share its file tests
 	{Prefix: "internal/taskid", Rank: -3},   // the id's grammar, which the notation builds its patterns from
 	{Prefix: "internal/notation", Rank: -2}, // how start's command line spells an entry, no I/O
 	{Prefix: "internal/shell", Rank: -2},

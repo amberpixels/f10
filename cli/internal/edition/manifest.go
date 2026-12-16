@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/amberpixels/f10/cli/internal/fsx"
 )
 
 // A Manifest is a custom edition as its team keeps it, in a repo of its own.
@@ -125,7 +127,7 @@ func checkManifest(m *Manifest) error {
 
 		seen[name] = true
 
-		if !isFile(m.Steps[i]) {
+		if !fsx.IsFile(m.Steps[i]) {
 			bad = append(bad, fmt.Sprintf("steps: %s: no such file", s))
 		}
 	}
@@ -136,7 +138,7 @@ func checkManifest(m *Manifest) error {
 		switch {
 		case !teamStepRe.MatchString(step):
 			bad = append(bad, fmt.Sprintf("overlays.%s: not a step name; lowercase letters, digits, - and _", step))
-		case !isFile(m.Overlays[step]):
+		case !fsx.IsFile(m.Overlays[step]):
 			bad = append(bad, fmt.Sprintf("overlays.%s: %s: no such file", step, m.Overlays[step]))
 		}
 	}
@@ -230,10 +232,4 @@ func resolve(dir, path string) string {
 	}
 
 	return filepath.Join(dir, path)
-}
-
-func isFile(path string) bool {
-	info, err := os.Stat(path)
-
-	return err == nil && info.Mode().IsRegular()
 }

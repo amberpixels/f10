@@ -2,9 +2,10 @@ package skilldiff
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
+
+	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
 // CoveredFile lists the passages the workbook's procedures produce, beside a
@@ -130,7 +131,7 @@ func merge(ps []Passage) []Passage {
 				last.End = p.End
 			}
 
-			last.By = union(last.By, p.By)
+			last.By = textx.Union(last.By, p.By)
 
 			continue
 		}
@@ -139,15 +140,6 @@ func merge(ps []Passage) []Passage {
 	}
 
 	return out
-}
-
-func union(a, b []string) []string {
-	set := map[string]bool{}
-	for _, s := range slices.Concat(a, b) {
-		set[s] = true
-	}
-
-	return slices.Sorted(maps.Keys(set))
 }
 
 // CoveredWords counts the words of the passages.

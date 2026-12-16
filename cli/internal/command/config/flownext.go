@@ -140,7 +140,7 @@ func runFlowNext(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	root := cmp.Or(cmd.String("root"), os.Getenv("F10_PLUGIN_ROOT"), os.Getenv("CLAUDE_PLUGIN_ROOT"))
+	root := edition.PluginRoot(cmd.String("root"))
 	if root == "" {
 		return ui.Refuse(
 			ui.ExitUsage,
@@ -432,7 +432,7 @@ func (env nextEnv) applies(ctx context.Context, entries flow.Flow, i int, u stri
 		}
 
 		out, _ := nextRunner(ctx, env.dir, "pr", "checks", "--brief")
-		line := firstLine(out, "checks:")
+		line := lineWithPrefix(out, "checks:")
 
 		if line == "" {
 			// no open PR, or no host answer: only finish waits on checks
@@ -847,8 +847,8 @@ func planKind(t *target.Target, task string) string {
 	return h.Kind
 }
 
-// firstLine is the first line of out that starts with prefix.
-func firstLine(out, prefix string) string {
+// lineWithPrefix is the first line of out that starts with prefix, trimmed.
+func lineWithPrefix(out, prefix string) string {
 	for line := range strings.SplitSeq(out, "\n") {
 		if strings.HasPrefix(strings.TrimSpace(line), prefix) {
 			return strings.TrimSpace(line)
@@ -860,7 +860,7 @@ func firstLine(out, prefix string) string {
 
 // keyValue is a `key: value` line's value.
 func keyValue(out, key string) string {
-	v, _ := strings.CutPrefix(firstLine(out, key+":"), key+":")
+	v, _ := strings.CutPrefix(lineWithPrefix(out, key+":"), key+":")
 
 	return strings.TrimSpace(v)
 }

@@ -291,7 +291,7 @@ func ResumeCall(dir string, env []string, n int) DriveCall {
 func plainError(err error) error {
 	var ce *connect.Error
 	if errors.As(err, &ce) && ce.Message() != "" && connect.CodeOf(err) != connect.CodeUnavailable {
-		if code, cerr := strconv.Atoi(ce.Meta().Get(exitHeader)); cerr == nil && code != 0 {
+		if code, cerr := strconv.Atoi(ce.Meta().Get(ExitHeader)); cerr == nil && code != 0 {
 			return &exitError{msg: ce.Message(), code: code}
 		}
 
@@ -301,8 +301,9 @@ func plainError(err error) error {
 	return err
 }
 
-// exitHeader is printed.ExitHeader, which this package sits below.
-const exitHeader = "F10-Exit"
+// ExitHeader carries a command's exit code on its error, which Connect has
+// no field for, so the CLI exits with the code it exited with in process.
+const ExitHeader = "F10-Exit"
 
 // exitError is a refusal the daemon gave an exit code, such as a start
 // refused while a refresh is pending.

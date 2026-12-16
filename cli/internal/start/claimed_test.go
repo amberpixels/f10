@@ -34,7 +34,7 @@ func TestClaimedStart(t *testing.T) {
 	var exit interface{ ExitCode() int }
 	if !errors.As(err, &exit) || exit.ExitCode() != ui.ExitDeclined ||
 		!strings.Contains(err.Error(), "this repo uses the acme edition") ||
-		!strings.Contains(err.Error(), "/acme:start") || !strings.Contains(err.Error(), AnyEdition) {
+		!strings.Contains(err.Error(), "/acme:start") || !strings.Contains(err.Error(), edition.AnyEditionFlag) {
 		t.Fatalf("a claimed start = %v", err)
 	}
 

@@ -11,6 +11,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/branchmeta/branchmetatest"
+	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/launch"
@@ -38,7 +39,7 @@ type Fakes struct {
 	// Defaults answers a call under one of these prefixes, and no script of
 	// its own, with that stdout
 	Defaults map[string]string
-	// Driven names the agents started with a drive's mark (launch.DrivenEnv)
+	// Driven names the agents started with a drive's mark (daemon.DrivenEnv)
 	Driven []string
 	// Launches are the agent starts argvLaunch answered for a test
 	Launches []string
@@ -172,7 +173,7 @@ func withoutTestGrants(name string, args []string) ([]string, string) {
 			continue
 		}
 
-		if args[i] == "--settings" && i+1 < len(args) && strings.Contains(args[i+1], launch.DrivenEnv) {
+		if args[i] == "--settings" && i+1 < len(args) && strings.Contains(args[i+1], daemon.DrivenEnv) {
 			driven = args[2]
 			i++
 

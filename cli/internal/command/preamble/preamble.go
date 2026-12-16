@@ -4,7 +4,6 @@ package preamble
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -70,7 +69,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	root := cmp.Or(cmd.String("root"), os.Getenv("F10_PLUGIN_ROOT"), os.Getenv("CLAUDE_PLUGIN_ROOT"))
+	root := edition.PluginRoot(cmd.String("root"))
 	if root == "" {
 		return ui.Refuse(
 			ui.ExitUsage,

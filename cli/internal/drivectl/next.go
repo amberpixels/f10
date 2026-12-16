@@ -4,11 +4,11 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"os"
 	"slices"
 
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -77,15 +77,9 @@ func nextLine(root, token string, names []string, pr int) string {
 	switch {
 	case pr > 0:
 		return fmt.Sprintf("Next: the daemon merges #%d and removes this worktree; nothing to do here.", pr)
-	case isFile(storage.Root(root).Spike(token)):
+	case fsx.IsFile(storage.Root(root).Spike(token)):
 		return "Next: the daemon closes the spike and removes this worktree; nothing to do here."
 	}
 
 	return "Next: the daemon finishes " + token + " and removes this worktree; nothing to do here."
-}
-
-func isFile(path string) bool {
-	fi, err := os.Stat(path)
-
-	return err == nil && fi.Mode().IsRegular()
 }

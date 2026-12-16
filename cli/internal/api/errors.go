@@ -37,7 +37,7 @@ func codeOf(err error) error {
 	ce := connectOf(err)
 
 	if ec, ok := errors.AsType[cli.ExitCoder](err); ok && ec.ExitCode() != 0 {
-		ce.Meta().Set(printed.ExitHeader, strconv.Itoa(ec.ExitCode()))
+		ce.Meta().Set(daemon.ExitHeader, strconv.Itoa(ec.ExitCode()))
 	}
 
 	if agents.IsOutside(err) {

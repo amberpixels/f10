@@ -11,6 +11,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/amberpixels/f10/cli/internal/fsx"
 )
 
 // The plugin's parts under the source root. Skills are listed apart, because
@@ -287,7 +289,7 @@ func checkOverlays(src, built string, e Spec) error {
 
 	for _, step := range slices.Sorted(maps.Keys(e.Overlays)) {
 		switch {
-		case !isFile(filepath.Join(src, "steps", step+".md")):
+		case !fsx.IsFile(filepath.Join(src, "steps", step+".md")):
 			bad = append(bad, fmt.Sprintf("overlays.%s: the edition has no step named %s", step, step))
 		case !carried[step]:
 			bad = append(
