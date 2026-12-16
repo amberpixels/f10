@@ -38,8 +38,12 @@ fix: cli::fix
     {{shell_files}} | xargs -r shellcheck -f diff | git apply --allow-empty
     {{shell_files}} | xargs -r shfmt -w -s -i 2 -ci
 
-# run tests - the web client's included
-test: cli::test web::test
+# run tests - the web client's and the scripts' included
+test: cli::test web::test scripts-test
+
+# run the scripts/ shell tests, each a plain bash script that exits non-zero on a failure
+scripts-test:
+    for t in scripts/*_test.sh; do "$t" || exit 1; done
 
 # time the ledger reads stats, status and the Stop hook make against their budgets
 bench-ledger: cli::bench-ledger

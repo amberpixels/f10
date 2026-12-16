@@ -10,6 +10,8 @@ die() {
   exit 1
 }
 say() { echo "release: $*"; }
+# shellcheck source=scripts/release-lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/release-lib.sh"
 
 version="${1:-}"
 summary="${2:-}"
@@ -151,15 +153,8 @@ if [ "${#to_push[@]}" -gt 0 ]; then
 fi
 
 # 8. wait for the release workflow; main stays put when it fails
-run=""
-for _ in $(seq 1 24); do
-  run="$(gh run list --workflow release.yml --branch "cli/v$version" --limit 1 \
-    --json databaseId,headSha,conclusion \
-    -q '.[0] | "\(.databaseId) \(.headSha) \(.conclusion)"' 2>/dev/null || true)"
-  [ -n "$run" ] && break
-  sleep 5
-done
-[ -n "$run" ] || die "no release workflow run appeared for cli/v$version; main is not pushed"
+# a bare assignment, so set -e stops the script when wait_for_run dies in its subshell
+run="$(wait_for_run "$version")"
 read -r run_id run_sha run_conclusion <<<"$run"
 [ "$run_sha" = "$head" ] || die "the release run $run_id built ${run_sha:0:8}, not HEAD; main is not pushed"
 if [ "$run_conclusion" != success ]; then
