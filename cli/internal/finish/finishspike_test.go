@@ -52,6 +52,8 @@ func TestFinishClosesASpike(t *testing.T) {
 		}
 	}
 
+	fx.assertFinished(t, "finish")
+
 	for _, want := range []string{
 		"spike:", "GH-1.spike.md", "the experiment is discarded: cli/a.go, probe.txt", "no PR closes GH-1",
 	} {

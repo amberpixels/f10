@@ -189,7 +189,7 @@ func writeRun(t *testing.T, dir string, r *state.Run) {
 // prFieldsArg is the --json list forge reads one request with.
 func prFieldsArg() string {
 	return "number,title,state,url,body,author,baseRefName,headRefName,headRefOid," +
-		"isCrossRepository,mergeStateStatus,mergeCommit,mergedAt,mergedBy,closedAt"
+		"isCrossRepository,mergeStateStatus,mergeCommit,createdAt,mergedAt,mergedBy,closedAt"
 }
 
 // searchKey is the one GraphQL search forge sends for the requests of ids.

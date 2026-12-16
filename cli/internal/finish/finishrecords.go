@@ -2,15 +2,61 @@ package finish
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"io"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
 )
+
+// recordFinish writes the task's finish once its work landed, whatever the
+// cleanup after it does. A merge found already done may be a rerun's, so it
+// writes only when no finish since the PR opened is on record.
+func recordFinish(ctx context.Context, in FinishInput, d finishDecision) {
+	if d.kind == landingLeftOpen {
+		return
+	}
+
+	merged := d.kind == landingGone || (d.kind == landingPull && d.pull.Status == forge.Merged)
+	if merged && finishedSince(ctx, in.Main, in.Task.ID, d.pull.CreatedAt) {
+		return
+	}
+
+	recordFinished(ctx, in.Main, FinishedEvent(in.Task.ID, in.Caller.by(), time.Now()))
+}
+
+// recordFinished puts a finish's row in the ledger; a test swaps it.
+var recordFinished = func(ctx context.Context, dir string, e ledger.Event) { ledger.Record(ctx, placed(ctx, dir, e)) }
+
+// placed fills e's place from dir, keeping a branch the row already names.
+func placed(ctx context.Context, dir string, e ledger.Event) ledger.Event {
+	place := ledger.Where(ctx, dir)
+	e.Project, e.ProjectLocal, e.Checkout = place.Project, place.ProjectLocal, place.Checkout
+	e.Branch = cmp.Or(e.Branch, place.Branch)
+
+	return e
+}
+
+// finishedSince reports a task_finished for id at or after since in dir's
+// project. It keys on the PR's opening, not its merge: the merge time is the
+// host's clock and the row the local one. A failed read is no row.
+var finishedSince = func(ctx context.Context, dir, id string, since time.Time) bool {
+	events, err := ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{
+		Project: ledger.Where(ctx, dir).Project, Kind: ledger.TaskFinished, Since: since,
+	})
+	if err != nil {
+		return false
+	}
+
+	return slices.ContainsFunc(events, func(e ledger.Event) bool { return strings.EqualFold(e.FinishedTask(), id) })
+}
 
 // finishRecords marks the task finished in every stopped drive record that
 // lists it, so f10 status --batches shows it finished with no rerun. A

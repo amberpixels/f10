@@ -22,8 +22,9 @@ type branchSize struct {
 
 // measureBranch reads the size before the branch lands, since landing moves
 // the merge base to the tip and the diff reads zero; a PR the host already
-// merged with a merge commit measures from that commit's first parent.
-func measureBranch(ctx context.Context, dir, branch, def, own string, unpushed bool) (branchSize, bool) {
+// merged with a merge commit measures from that commit's first parent. head
+// is the tip to measure, the local branch's ref unless only origin's is left.
+func measureBranch(ctx context.Context, dir, branch, head, def, own string, unpushed bool) (branchSize, bool) {
 	bases := []string{"origin/" + def}
 	if unpushed {
 		bases = []string{def}
@@ -34,8 +35,6 @@ func measureBranch(ctx context.Context, dir, branch, def, own string, unpushed b
 	} else if after := branchmeta.Out(ctx, dir, branch, branchmeta.AfterBranch); after != "" {
 		bases = append([]string{after}, bases...)
 	}
-
-	head := "refs/heads/" + branch
 
 	for _, base := range bases {
 		out, err := gitx.Exec(ctx, dir, "diff", "--numstat", "--no-renames", base+"..."+head)
@@ -120,26 +119,33 @@ func numstatSize(out, base string, generated map[string]bool) branchSize {
 
 // recordSize puts the size in the ledger for `f10 stats`; a test swaps it.
 var recordSize = func(ctx context.Context, dir, branch, task string, s branchSize) {
-	place := ledger.Where(ctx, dir)
-
-	e, err := ledger.NewEvent(
-		ledger.TaskSized,
-
-		&ledger.TaskSizedPayload{Lines: int32(s.Lines), MdLines: int32(s.Md), Files: int32(s.Files), Base: s.Base},
-	)
+	e, err := sizedEvent(task, branch, s, time.Now())
 	if err != nil {
 		return
 	}
 
-	e.At, e.Session, e.Task, e.Source = time.Now(), state.Session(), task, ledger.Observed
-	e.Project, e.ProjectLocal, e.Checkout, e.Branch = place.Project, place.ProjectLocal, place.Checkout, branch
-	ledger.Record(ctx, e)
+	ledger.Record(ctx, placed(ctx, dir, e))
+}
+
+// sizedEvent is a branch's task_sized row; its place is filled where it is recorded.
+func sizedEvent(task, branch string, s branchSize, at time.Time) (ledger.Event, error) {
+	e, err := ledger.NewEvent(
+		ledger.TaskSized,
+		&ledger.TaskSizedPayload{
+			Lines: int32(s.Lines), MdLines: int32(s.Md), Files: int32(s.Files), //nolint:gosec // a diff's counts
+			Base: s.Base,
+		},
+	)
+
+	e.At, e.Session, e.Task, e.Source, e.Branch = at, state.Session(), task, ledger.Observed, branch
+
+	return e, err
 }
 
 // sizeRecorder measures the branch while it still differs from its base and
 // returns what records it, run only once the merge has landed.
 func sizeRecorder(ctx context.Context, in FinishInput, branch, def, own string, unpushed bool) func() {
-	size, sized := measureBranch(ctx, in.Main, branch, def, own, unpushed)
+	size, sized := measureBranch(ctx, in.Main, branch, "refs/heads/"+branch, def, own, unpushed)
 	if !sized || size.Files == 0 {
 		return func() {}
 	}

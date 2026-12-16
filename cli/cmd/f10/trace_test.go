@@ -135,7 +135,7 @@ type ghFake struct {
 	edited string // the body the last edit carried: gh's --body-file, glab's --description
 }
 
-const stateView = "gh pr view %s --json number,title,state,url,body,author,baseRefName,headRefName,headRefOid,isCrossRepository,mergeStateStatus,mergeCommit,mergedAt,mergedBy,closedAt"
+const stateView = "gh pr view %s --json number,title,state,url,body,author,baseRefName,headRefName,headRefOid,isCrossRepository,mergeStateStatus,mergeCommit,createdAt,mergedAt,mergedBy,closedAt"
 
 // fakeGH scripts gh: the branch's request listed by head as number 1, its
 // view by that number, the signed-in login, and an edit that records the

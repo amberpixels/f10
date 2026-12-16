@@ -22,8 +22,8 @@ const (
 	Committed      = "committed"
 	Pushed         = "pushed"
 	PROpened       = "pr_opened"
-	TaskFinished   = "task_finished"
-	TaskHalted     = "task_halted" // drive's, not a hook's: a task it stopped
+	TaskFinished   = "task_finished" // finish's and the janitor's: a task closed
+	TaskHalted     = "task_halted"   // drive's, not a hook's: a task it stopped
 	SessionStopped = "session_stopped"
 	TurnUsed       = "turn_used" // the tokens a turn spent
 	WaitStarted    = "wait_started"
@@ -197,8 +197,6 @@ func (ob *Observer) events(ctx context.Context, o observe.Observation, m observe
 		)
 	case *observe.StepStarted:
 		return one(StepEntered, Observed, "", &StepEnteredPayload{Steps: o.Steps})
-	case *observe.Finished:
-		return one(TaskFinished, Observed, "", &TaskFinishedPayload{Args: o.Args})
 	case *observe.SessionStopped:
 		sameStop, sameContext := ob.sameStop(ctx, m.Session, o)
 		if sameStop && sameContext {

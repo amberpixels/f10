@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/archive"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
@@ -24,6 +25,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/layout"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lore"
 	"github.com/amberpixels/f10/cli/internal/probe"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -48,12 +50,36 @@ type finishFixture struct {
 	in   FinishInput
 	// watching lists the task's workspace as the one in focus, not main's
 	watching bool
+	// finished is the task_finished rows the finish wrote, which its
+	// once-check reads back
+	finished []ledger.Event
 }
 
 // watchTask puts the user on the task's workspace when the listing is read.
 func (fx *finishFixture) watchTask() {
 	fx.watching = true
 	fx.f.Script(testkit.WsList, fx.workspaces(true))
+}
+
+// assertFinished checks the task_finished rows the finish wrote, by the
+// caller each names.
+func (fx *finishFixture) assertFinished(t *testing.T, by ...string) {
+	t.Helper()
+
+	got := []string{}
+
+	for _, e := range fx.finished {
+		p, _ := ledger.Decode[*ledger.TaskFinishedPayload](e)
+		if e.Task != "GH-1" || e.FinishedTask() != "GH-1" {
+			t.Errorf("finish row names %q (args %v), want GH-1", e.Task, p.GetArgs())
+		}
+
+		got = append(got, p.GetBy())
+	}
+
+	if !slices.Equal(got, by) {
+		t.Errorf("task_finished rows by %q, want %q", got, by)
+	}
 }
 
 // dependent records GH-2 as started --after GH-1, and reports whether
@@ -88,6 +114,15 @@ func newFinishFixture(t *testing.T) *finishFixture {
 		Host:    hostops.NewHost("gh", fx.main),
 		Cwd:     fx.main,
 	}
+
+	seam.Swap(t, &recordFinished, func(_ context.Context, _ string, e ledger.Event) {
+		fx.finished = append(fx.finished, e)
+	})
+	seam.Swap(t, &finishedSince, func(_ context.Context, _, id string, since time.Time) bool {
+		return slices.ContainsFunc(fx.finished, func(e ledger.Event) bool {
+			return strings.EqualFold(e.FinishedTask(), id) && !e.At.Before(since)
+		})
+	})
 
 	f := fx.f
 	f.Script(testkit.RefsLocal, testkit.Heads("GH-1"))
@@ -370,6 +405,8 @@ func TestFinishMergesAndCleansUp(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	fx.assertFinished(t, "finish")
+
 	// the API reads the outcome from the report's rows, so a renamed row
 	// must fail here rather than empty FinishResponse
 	want := Finished{
@@ -532,6 +569,50 @@ func TestFinishAlreadyMerged(t *testing.T) {
 	for _, want := range []string{"was already merged", "no plan at", "nothing archived"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("report missing %q:\n%s", want, out)
+		}
+	}
+
+	fx.assertFinished(t, "finish")
+}
+
+// A rerun after a finish whose merge landed but whose cleanup failed finds
+// the PR merged: the finish on record since the PR opened stands, so the
+// rerun adds none. A row from before the PR opened is an earlier PR's.
+func TestFinishRerunRecordsTheFinishOnce(t *testing.T) {
+	opened := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	merged := `{"state":"MERGED","url":"https://gh/pr/9","number":9,"baseRefName":"main",` +
+		`"createdAt":"2026-12-01T10:00:00Z","mergeCommit":{"oid":"m3rge"}}`
+
+	for _, tc := range []struct {
+		name string
+		at   time.Time
+		want []string
+	}{
+		{"this PR's finish on record", opened.Add(time.Hour), []string{"finish"}},
+		{"an earlier PR's finish", opened.Add(-time.Hour), []string{"finish", "finish"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fx := newFinishFixture(t)
+			fx.f.Script(testkit.GhView, merged)
+			fx.f.Script(testkit.LsRem, "")
+			fx.finished = []ledger.Event{FinishedEvent("GH-1", "finish", tc.at)}
+
+			if out, err := fx.run(t); err != nil {
+				t.Fatalf("%v\n%s", err, out)
+			}
+
+			fx.assertFinished(t, tc.want...)
+		})
+	}
+}
+
+// Each caller names itself in its row; a drive's stays "", as before.
+func TestFinishRowNamesTheCaller(t *testing.T) {
+	for c, want := range map[Caller]string{
+		CallerInteractive: "finish", CallerRemote: "finish", CallerBatch: "", CallerWatcher: "watch",
+	} {
+		if got := c.by(); got != want {
+			t.Errorf("caller %d by %q, want %q", c, got, want)
 		}
 	}
 }
@@ -2016,6 +2097,9 @@ func TestFinishLocalLeavesThePROpen(t *testing.T) {
 	if strings.Contains(out, "merge:") {
 		t.Errorf("--local reported a merge:\n%s", out)
 	}
+
+	// the PR stays open, so the task is not finished
+	fx.assertFinished(t)
 }
 
 // --local deletes the local branch, so commits origin lacks stop it first.

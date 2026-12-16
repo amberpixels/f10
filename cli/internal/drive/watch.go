@@ -1162,8 +1162,6 @@ func WatcherFinish(
 		return nil, err
 	}
 
-	RecordAt(ctx, main, finish.FinishedEvent(task.ID, "watch", time.Now()))
-
 	return out.Notes, nil
 }
 

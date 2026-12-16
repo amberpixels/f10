@@ -192,7 +192,7 @@ func TestObservationsFromRecordedPayloads(t *testing.T) {
 		{"bash-load-step", []observe.Observation{&observe.StepStarted{Steps: []string{"implement"}}}},
 		{"bash-load-planning", []observe.Observation{&observe.StepStarted{Steps: []string{"fetch", "plan"}}}},
 		{"bash-load-failed", nil},
-		{"bash-finish", []observe.Observation{&observe.Finished{Args: []string{"FT-12", "--yes", "--merge"}}}},
+		{"bash-finish", nil}, // finish records itself: a killed call must not lose it
 		{"bash-other", nil},
 		{"post-write-other", nil},
 		{"write-findings", []observe.Observation{

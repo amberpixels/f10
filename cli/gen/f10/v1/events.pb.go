@@ -1061,8 +1061,8 @@ func (x *StepEntered) GetSteps() []string {
 	return nil
 }
 
-// TaskFinished is ledger kind task_finished: a finish call's arguments, and
-// who ran it when it ran in-process (`drive` for a batch, or `watch`).
+// TaskFinished is ledger kind task_finished: a task closed, its id in args,
+// and who closed it (`finish`, `watch`, `janitor`, or "" for a batch).
 type TaskFinished struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Args          []string               `protobuf:"bytes,1,rep,name=args,proto3" json:"args,omitempty"`

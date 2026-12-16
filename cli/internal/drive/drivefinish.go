@@ -266,10 +266,6 @@ func (in *DriveInput) runFinish(ctx context.Context, r *DriveRun) (driveResult, 
 
 	r.checks = nil
 
-	if in.Record != nil {
-		in.Record(ctx, in.Main, finish.FinishedEvent(id, "", in.Now()))
-	}
-
 	var lines []string
 	if pulled != "" {
 		// finished all the same: the merge is on origin, and the drive retries the pull

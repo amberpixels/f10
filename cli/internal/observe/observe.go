@@ -100,13 +100,6 @@ type StepStarted struct {
 	Steps []string `json:"steps"`
 }
 
-// Finished is an `f10 finish` call, with its arguments.
-type Finished struct {
-	Meta
-
-	Args []string `json:"args"`
-}
-
 // PlanWritten is a plan file saved under the storage root's plans/.
 type PlanWritten struct {
 	Meta
@@ -149,7 +142,6 @@ func (*TaskRead) Kind() string        { return "task_read" }
 func (*Committed) Kind() string       { return "committed" }
 func (*Pushed) Kind() string          { return "pushed" }
 func (*StepStarted) Kind() string     { return "step_started" }
-func (*Finished) Kind() string        { return "finished" }
 func (*PlanWritten) Kind() string     { return "plan_written" }
 func (*SpikeWritten) Kind() string    { return "spike_written" }
 func (*FindingsWritten) Kind() string { return "findings_written" }

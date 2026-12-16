@@ -18,6 +18,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -90,6 +91,11 @@ type JanitorInput struct {
 	// no plan and no branch leaves the board after IdleIdea untouched
 	Expire func(context.Context, ref.Ref) error
 	Now    func() time.Time // nil is time.Now
+	// Finished reports a task_finished on record for the task since the time
+	// given, and Record writes a row: a PR merged around finish is closed
+	// only by the janitor. Nil Record records nothing
+	Finished func(ctx context.Context, id string, since time.Time) bool
+	Record   func(ctx context.Context, e ledger.Event)
 }
 
 func JanitorFor(t *target.Target) JanitorInput {
@@ -104,6 +110,11 @@ func JanitorFor(t *target.Target) JanitorInput {
 	in.Expire = func(_ context.Context, r ref.Ref) error {
 		return tasksource.ExpireTransient(t, r, transient.StatusExpired)
 	}
+
+	in.Finished = func(ctx context.Context, id string, since time.Time) bool {
+		return finishedSince(ctx, main, id, since)
+	}
+	in.Record = func(ctx context.Context, e ledger.Event) { recordFinished(ctx, main, e) }
 
 	return in
 }
@@ -344,6 +355,8 @@ func (j *Sweeper) sweep(ctx context.Context, b staleBranch) (time.Time, bool) {
 		return time.Time{}, false
 	}
 
+	record := j.closeRecorder(ctx, b, p)
+
 	removed := j.remove(ctx, b, p)
 	if removed {
 		if j.prs == nil {
@@ -351,9 +364,44 @@ func (j *Sweeper) sweep(ctx context.Context, b staleBranch) (time.Time, bool) {
 		}
 
 		j.prs[b.Name] = p.Number
+
+		record()
 	}
 
 	return cmp.Or(p.MergedAt, p.ClosedAt), removed
+}
+
+// closeRecorder sizes a merged branch while it still exists and returns
+// what records its task's close once the branch is gone. A task with a
+// finish on record since the PR opened was closed by finish or the watcher.
+func (j *Sweeper) closeRecorder(ctx context.Context, b staleBranch, p *forge.PR) func() {
+	if j.In.Record == nil || j.In.Dry || p.Status != forge.Merged || len(b.Ids) == 0 {
+		return func() {}
+	}
+
+	id := b.Ids[0]
+	if j.In.Finished != nil && j.In.Finished(ctx, id, p.CreatedAt) {
+		return func() {}
+	}
+
+	size, sized := measureBranch(ctx, j.In.Main, b.Name, cmp.Or(b.LocalSHA, b.originSHA), j.Def, "", false)
+
+	return func() {
+		now := j.now()
+		j.In.Record(ctx, FinishedEvent(id, "janitor", now))
+
+		if e, err := sizedEvent(id, b.Name, size, now); sized && size.Files > 0 && err == nil {
+			j.In.Record(ctx, e)
+		}
+	}
+}
+
+func (j *Sweeper) now() time.Time {
+	if j.In.Now != nil {
+		return j.In.Now()
+	}
+
+	return time.Now()
 }
 
 // keep is why a branch whose request merged or closed stays, or "".
@@ -644,10 +692,7 @@ func (j *Sweeper) expireIdeas(ctx context.Context) {
 		return
 	}
 
-	now := time.Now()
-	if j.In.Now != nil {
-		now = j.In.Now()
-	}
+	now := j.now()
 
 	x, err := stack.LoadBranchIndex(ctx, j.In.Main)
 	if err != nil {
