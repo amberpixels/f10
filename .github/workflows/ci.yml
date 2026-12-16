@@ -20,8 +20,9 @@ jobs:
         run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
 
       # shellcheck ships preinstalled on the ubuntu-latest runner image. shfmt
-      # does not, and is pinned: an unpinned formatter can change what counts as
-      # correctly formatted and turn a green branch red without a commit.
+      # does not, and is pinned in .tool-versions, the file asdf reads locally:
+      # an unpinned formatter can change what counts as correctly formatted and
+      # turn a green branch red without a commit.
       # go.mod lives in cli/, the Go half of the repo, and proto/tools pins buf;
       # the cache key must follow both.
       - uses: actions/setup-go@v7
@@ -31,7 +32,7 @@ jobs:
             cli/go.sum
             proto/tools/go.sum
       - name: Install shfmt
-        run: go install mvdan.cc/sh/v3/cmd/shfmt@v3.13.1
+        run: go install "mvdan.cc/sh/v3/cmd/shfmt@v$(awk '$1 == "shfmt" {print $2}' .tool-versions)"
 
       - uses: extractions/setup-just@v3
 

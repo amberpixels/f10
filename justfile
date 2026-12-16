@@ -14,9 +14,6 @@ mod web 'ts/justfile'
 # machine-local recipes, untracked; absent is fine
 import? 'justfile.local'
 
-# the shell scripts to check, by extension and shebang; dist/ holds copies checked through their source
-shell_files := "shfmt -f . | grep -v '^dist/'"
-
 # render the plugin source with this checkout's binary. The build takes the version from
 # .claude-plugin/plugin.json. go -C runs it in cli/, so every path it takes is absolute
 edition_build := "go -C cli run ./cmd/f10 edition build --source \"$PWD\""
@@ -25,18 +22,49 @@ edition_build := "go -C cli run ./cmd/f10 edition build --source \"$PWD\""
 default: fmt
 
 # format shell + Go - rewrites to canonical form
-fmt: cli::fmt
-    {{shell_files}} | xargs -r shfmt -w -i 2 -ci
+fmt: cli::fmt (_shell "fmt")
 
 # lint shell + Go + proto + the web client - reports findings, changes nothing
-lint: cli::lint proto::lint web::lint edition-check embed-check
-    {{shell_files}} | xargs -r shellcheck
-    {{shell_files}} | xargs -r shfmt -d -i 2 -ci
+lint: cli::lint proto::lint web::lint edition-check embed-check (_shell "lint")
 
 # auto-fix what can be fixed - run on a clean tree and read the diff
-fix: cli::fix
-    {{shell_files}} | xargs -r shellcheck -f diff | git apply --allow-empty
-    {{shell_files}} | xargs -r shfmt -w -s -i 2 -ci
+fix: cli::fix (_shell "fix")
+
+# the shell half of fmt, lint and fix, over the scripts shfmt finds by extension and shebang.
+# It fails when a tool cannot run or no script is found, because a list piped into `xargs -r` passed having checked nothing
+[positional-arguments]
+_shell mode:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for tool in shfmt shellcheck; do
+      if ! "$tool" --version >/dev/null 2>&1; then
+        echo "shell: $tool cannot run; \`asdf install\` installs the version .tool-versions pins" >&2
+        exit 1
+      fi
+    done
+    # dist/ holds copies checked through their source
+    list=$(shfmt -f . | grep -v '^dist/')
+    if [ -z "$list" ]; then
+      echo 'shell: shfmt -f found no scripts' >&2
+      exit 1
+    fi
+    IFS=$'\n' read -r -d '' -a files <<<"$list" || true
+    case "$1" in
+      fmt) shfmt -w -i 2 -ci "${files[@]}" ;;
+      lint)
+        shellcheck "${files[@]}"
+        shfmt -d -i 2 -ci "${files[@]}"
+        ;;
+      fix)
+        # shellcheck exits 1 whenever it has a diff to offer; anything above 1 is its own failure
+        { shellcheck -f diff "${files[@]}" || [ $? -eq 1 ]; } | git apply --allow-empty
+        shfmt -w -s -i 2 -ci "${files[@]}"
+        ;;
+      *)
+        echo "shell: unknown mode $1" >&2
+        exit 1
+        ;;
+    esac
 
 # run tests - the web client's included
 test: cli::test web::test

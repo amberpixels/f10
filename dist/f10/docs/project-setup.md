@@ -122,7 +122,7 @@ The frontmatter's `verify` list scopes each command to the paths it checks, in t
 verify:
   - run: just cli::lint && just cli::test
     paths: [cli/**, go.mod]
-  - run: shfmt -f . | xargs -r shellcheck
+  - run: files=$(shfmt -f .) && printf '%s\n' "$files" | xargs shellcheck
     paths: [bin/**, "*.sh"]
   - run: just check-links
 ```
