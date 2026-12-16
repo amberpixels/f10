@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -30,6 +31,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/runplan"
@@ -40,41 +42,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/worktree"
 )
-
-// Command is the hidden drive verb, kept for one release: `drive plan` is
-// now `f10 start <ids> --propose`, and runs as it.
-func Command() *cli.Command {
-	return &cli.Command{
-		Name:            "drive",
-		Hidden:          true,
-		Usage:           "plumbing: the old spelling of " + edition.CLI() + " start <ids> --propose",
-		SkipFlagParsing: true,
-		Action: func(ctx context.Context, cmd *cli.Command) error {
-			argv := cmd.Args().Slice()
-
-			switch {
-			case len(argv) == 0 || slices.Contains(argv, "--help") || slices.Contains(argv, "-h"):
-				return cli.ShowSubcommandHelp(cmd)
-			case argv[0] != "plan":
-				return errors.New("this command is gone: " + edition.CLI() + " start runs tasks, " +
-					edition.CLI() + " status --batches lists batches, " + edition.CLI() + " stop stops one, " + edition.CLI() + " resume goes on with one")
-			}
-
-			// one-release alias: f10 drive plan
-			fmt.Fprintln(
-				cmd.ErrWriter,
-				drivectl.Renamed(edition.CLI()+" drive plan", edition.CLI()+" start <ids> --propose"),
-			)
-
-			a, err := drivectl.ParsePropose(argv[1:])
-			if err != nil {
-				return err
-			}
-
-			return runPropose(ctx, cmd, a)
-		},
-	}
-}
 
 // ResumeCommand is the resume verb: it goes on with a stopped batch,
 // wherever each task stopped. It is no flag of start, because a resume may
@@ -136,22 +103,9 @@ func runResume(ctx context.Context, cmd *cli.Command) error {
 	return Run(ctx, cmd, append([]string{"--resume", strconv.Itoa(n)}, ra.Flags...))
 }
 
-// resumeNumber is the record a resume names: by a task id, by the one
-// stopped batch, or by its number for one more release.
+// resumeNumber is the record a resume names: by a task id, or the one
+// stopped batch.
 func resumeNumber(ctx context.Context, cmd *cli.Command, t *target.Target, token string) (int, error) {
-	// one-release alias: f10 resume <n>, a batch by its number
-	if n, ok := drivectl.OldNumber(token); ok {
-		lead := "<task-id>"
-		root := t.Layout.StorageRoot.Path()
-		if rec, err := drivestore.Read(root, n); err == nil && drive.CommandID(root, rec) != "" {
-			lead = drive.CommandID(root, rec)
-		}
-
-		fmt.Fprintln(cmd.ErrWriter, drivectl.Renamed("a batch number", edition.CLI()+" resume "+lead))
-
-		return n, nil
-	}
-
 	rec, err := drive.Resumable(ctx, t, token)
 
 	if several, ok := errors.AsType[drive.SeveralStoppedError](err); ok {
@@ -161,8 +115,16 @@ func resumeNumber(ctx context.Context, cmd *cli.Command, t *target.Target, token
 				ids = append(ids, task.ID)
 			}
 
-			fmt.Fprintf(cmd.Writer, edition.CLI()+" resume %s   batch %d: %s\n",
-				l.Name(t.Layout.StorageRoot.Path()), l.Number, strings.Join(ids, " "))
+			fmt.Fprintf(
+				cmd.Writer,
+				"%s   batch %d: %s\n",
+				nextaction.Resume.For(
+					edition.Process(),
+					l.Name(t.Layout.StorageRoot.Path()),
+				),
+				l.Number,
+				strings.Join(ids, " "),
+			)
 		}
 
 		return 0, cli.Exit(err.Error(), 1)
@@ -307,7 +269,7 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 	}
 	in.Sleep = in.Wake
 	in.Nudged = nudged
-	in.DaemonRun = daemon.EnvOf(daemon.ResumeEnv) != ""
+	in.DaemonRun = os.Getenv(daemon.ResumeEnv) != ""
 
 	spec, why := drive.VerifySpecOf(t.Effective)
 	in.Catchup = stack.NewCatchupEngine(stack.CatchupPolicyFor(t), spec, why, t.Effective.Traces, main)
@@ -635,7 +597,7 @@ func runWatchPass(ctx context.Context, cmd *cli.Command, t *target.Target) error
 // drive prompts this worktree's agent, whose turn runs this command.
 func handOver(ctx context.Context, w io.Writer, t *target.Target, argv []string, a drivectl.DriveArgs) (bool, error) {
 	// the daemon's own drive process runs in this worktree after the hand-off
-	if a.Resume > 0 || len(a.Tasks) == 0 || daemon.EnvOf(daemon.ResumeEnv) != "" {
+	if a.Resume > 0 || len(a.Tasks) == 0 || os.Getenv(daemon.ResumeEnv) != "" {
 		return false, nil
 	}
 

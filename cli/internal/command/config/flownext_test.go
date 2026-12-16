@@ -3,6 +3,7 @@ package config
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -14,10 +15,14 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/command/flownext"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/seam"
+	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
+	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -25,14 +30,17 @@ import (
 // entry files, and a session whose run state flow next writes. The reads an
 // entry needs answer from the fields.
 type nextFixture struct {
-	t        *testing.T
-	repo     string
-	root     string
-	stateDir string
-	checks   string // what `pr checks --brief` prints
-	guard    string // what `pr catchup --guard` prints
-	dirty    bool   // git status shows uncommitted work
-	reads    []string
+	t          *testing.T
+	repo       string
+	root       string
+	stateDir   string
+	checks     forge.HeadChecks // what the PR's checks read
+	checksErr  error
+	guard      stack.CatchupPlan // what the catchup guard decides
+	warning    string            // the guard's failed fetch
+	guardErr   error
+	guardRoots []string // the checkout each guard ran in
+	reads      []string
 }
 
 func newNextFixture(t *testing.T, flows string) *nextFixture {
@@ -43,8 +51,11 @@ func newNextFixture(t *testing.T, flows string) *nextFixture {
 
 	f := &nextFixture{
 		t: t, repo: testkit.MkRepo(t), root: t.TempDir(), stateDir: t.TempDir(),
-		checks: "checks: none", guard: "method: skip\nwhy: no recorded base",
+		guard: stack.CatchupPlan{Method: stack.MethodSkip, Why: "no recorded base"},
 	}
+
+	// the project's files stay out of git status, which the judge's guard reads
+	write(t, filepath.Join(f.repo, ".git", "info", "exclude"), ".f10/\n")
 
 	write(t, filepath.Join(f.repo, ".f10", "instructions", "project.md"), "---\nflows:\n"+flows+"---\n")
 	write(t, filepath.Join(f.repo, ".f10", "instructions", "e2e.md"), "# e2e overlay\nRun the browser suite.\n")
@@ -67,24 +78,26 @@ func newNextFixture(t *testing.T, flows string) *nextFixture {
 	t.Setenv("F10_SESSION_ID", "next")
 	t.Chdir(f.repo)
 
-	seam.Swap(t, &nextRunner, func(_ context.Context, _ string, args ...string) (string, int) {
-		f.reads = append(f.reads, strings.Join(args, " "))
-		if args[0] == "pr" && args[1] == "checks" {
-			return f.checks, 0
-		}
+	seam.Swap(t, &flownext.ReadHeadChecks, func(context.Context, *target.Target) (forge.HeadChecks, error) {
+		f.reads = append(f.reads, "pr checks")
 
-		return f.guard, 0
+		return f.checks, f.checksErr
 	})
-	seam.Swap(t, &nextGit, func(context.Context, string, ...string) (string, int) {
-		if f.dirty {
-			return " M main.go\n", 0
-		}
+	seam.Swap(
+		t,
+		&flownext.Guard,
+		func(_ context.Context, root, step string, _ bool) (stack.CatchupPlan, string, error) {
+			f.reads = append(f.reads, "pr catchup --guard "+step)
+			f.guardRoots = append(f.guardRoots, root)
 
-		return "", 0
-	})
+			return f.guard, f.warning, f.guardErr
+		},
+	)
 
 	return f
 }
+
+var redChecks = forge.HeadChecks{State: forge.Red, Failed: []forge.Check{{Name: "lint"}, {Name: "test"}}}
 
 func write(t *testing.T, path, text string) {
 	t.Helper()
@@ -254,7 +267,7 @@ func TestFlowNextRunsTheGuardAndChecks(t *testing.T) {
 
 	f.must("--start", "default", "--task", "FT-4")
 
-	f.guard = "method: merge\nbase: origin/main"
+	f.guard = stack.CatchupPlan{Method: stack.MethodMerge}
 
 	out := f.must()
 	if !strings.Contains(out, "catchup guard before pr") || !strings.Contains(out, "# Step · catchup") ||
@@ -267,7 +280,7 @@ func TestFlowNextRunsTheGuardAndChecks(t *testing.T) {
 		t.Fatalf("pr unit missing after the guard:\n%s", out)
 	}
 
-	f.checks = "checks: red (2 failed)"
+	f.checks = redChecks
 
 	if out = f.must(); !strings.Contains(out, "ci on red checks before cleanup") ||
 		!strings.Contains(out, "# Step · ci") {
@@ -285,7 +298,7 @@ func TestFlowNextGuardsEveryChangeJudge(t *testing.T) {
 	f := newNextFixture(t, "  default: implement commit judge pr\n")
 
 	f.must("--start", "default", "--task", "FT-5")
-	f.guard = "method: merge"
+	f.guard = stack.CatchupPlan{Method: stack.MethodMerge}
 
 	if out := f.must(); !strings.HasPrefix(out, "=== f10 flow next: commit ===") {
 		t.Fatalf("not at commit:\n%s", out)
@@ -298,7 +311,8 @@ func TestFlowNextGuardsEveryChangeJudge(t *testing.T) {
 
 	g := newNextFixture(t, "  default: implement judge pr\n")
 	g.must("--start", "default", "--task", "FT-6")
-	g.guard, g.dirty = "method: merge", true
+	g.guard = stack.CatchupPlan{Method: stack.MethodMerge}
+	write(t, filepath.Join(g.repo, "main.go"), "package main\n")
 
 	if out := g.must(); !strings.Contains(out, "guard: skipped, the tree holds uncommitted work") ||
 		!strings.Contains(out, "judge: change judge") {
@@ -493,7 +507,7 @@ func TestFlowNextKeepsThePlaceAfterAResolveAsk(t *testing.T) {
 
 	askAndAnswer(t, f, out)
 
-	if r := f.run(); r.Unit != unitResolve || r.Leaf != "review:local" {
+	if r := f.run(); r.Unit != flownext.UnitResolve || r.Leaf != "review:local" {
 		t.Errorf("after the answer: unit %q at %q, want resolve at review:local", r.Unit, r.Leaf)
 	}
 
@@ -510,7 +524,7 @@ func TestFlowNextKeepsThePlaceAfterACIAsk(t *testing.T) {
 	f.must("--driven", "--start", "default", "--task", "FT-7")
 	f.must("--driven") // pr
 
-	f.checks = "checks: red (2 failed)"
+	f.checks = redChecks
 
 	out := f.must("--driven")
 	if !strings.Contains(out, "ci on red checks before cleanup") {
@@ -519,7 +533,7 @@ func TestFlowNextKeepsThePlaceAfterACIAsk(t *testing.T) {
 
 	askAndAnswer(t, f, out)
 
-	if r := f.run(); r.Unit != unitCI || r.Leaf != "cleanup" {
+	if r := f.run(); r.Unit != flownext.UnitCI || r.Leaf != "cleanup" {
 		t.Errorf("after the answer: unit %q at %q, want ci at cleanup", r.Unit, r.Leaf)
 	}
 
@@ -536,7 +550,7 @@ func TestFlowNextReadsTheChecksStateWord(t *testing.T) {
 	f.must("--start", "default", "--task", "FT-7")
 	f.must() // pr
 
-	f.checks = "checks: pending (redis, shredder)"
+	f.checks = forge.HeadChecks{State: forge.Pending, Running: []forge.Check{{Name: "redis"}, {Name: "shredder"}}}
 
 	if out := f.must(); !strings.HasPrefix(out, "=== f10 flow next: cleanup ===") {
 		t.Fatalf("a pending job named redis read as red:\n%s", out)
@@ -555,5 +569,148 @@ func TestFlowNextPrintsTheSpawningStepsProfile(t *testing.T) {
 	out := f.must()
 	if !strings.Contains(out, "--- agent profiles ---\nreview: ") {
 		t.Fatalf("no review profile line:\n%s", out)
+	}
+}
+
+// The checks note is the checks line, or why the checks were not read.
+func TestFlowNextPrintsTheChecksNote(t *testing.T) {
+	f := newNextFixture(t, "  default: implement pr cleanup commit\n")
+
+	f.must("--start", "default", "--task", "FT-12")
+	f.must() // pr
+
+	f.checks = redChecks
+
+	if out := f.must(); !strings.Contains(out, "\nchecks: red (lint, test)\n") {
+		t.Fatalf("no red checks note:\n%s", out)
+	}
+
+	f.must() // cleanup
+
+	f.checks, f.checksErr = forge.HeadChecks{}, errors.New("no open PR for feature")
+
+	out := f.must()
+	if !strings.HasPrefix(out, "=== f10 flow next: commit ===") ||
+		!strings.Contains(out, "\nchecks: not read (no open PR for feature)\n") {
+		t.Fatalf("no not-read checks note before commit:\n%s", out)
+	}
+}
+
+// The guard note is the guard's rows on one line, a fetch warning first,
+// and a failed guard's error.
+func TestFlowNextPrintsTheGuardNote(t *testing.T) {
+	f := newNextFixture(t, "  default: implement pr\n")
+
+	f.warning = "fetching origin failed, deciding on the refs at hand: offline"
+	f.guard = stack.CatchupPlan{Base: "origin/main", Method: stack.MethodMerge, Why: "catchup: merge"}
+
+	out := f.must("--start", "default", "--task", "FT-13")
+	if !strings.Contains(out, "\nguard: f10: fetching origin failed, deciding on the refs at hand: offline; "+
+		"base: origin/main; method: merge; why: catchup: merge\n") ||
+		!strings.Contains(out, "catchup guard before implement") {
+		t.Fatalf("no guard note with the warning first:\n%s", out)
+	}
+
+	f.must() // implement
+
+	f.warning, f.guard = "", stack.CatchupPlan{}
+	f.guardErr = errors.New("HEAD is detached in /repo: a catchup needs a branch")
+
+	out = f.must()
+	if !strings.HasPrefix(out, "=== f10 flow next: pr ===") ||
+		!strings.Contains(out, "\nguard: f10: HEAD is detached in /repo: a catchup needs a branch\n") {
+		t.Fatalf("no failed guard note before pr:\n%s", out)
+	}
+}
+
+// Under another edition the not-read note carries the read's error alone,
+// with no CLI name left over from the exec's output.
+func TestFlowNextChecksNoteUnderAnotherEdition(t *testing.T) {
+	f := newNextFixture(t, "  default: implement pr cleanup\n")
+
+	was := edition.Process()
+	t.Cleanup(func() { edition.SetProcess(was) })
+	edition.SetProcess(edition.Of("acme"))
+
+	f.must("--start", "default", "--task", "FT-14")
+	f.must() // pr
+
+	f.checksErr = errors.New("no open PR for feature")
+
+	if out := f.must(); !strings.Contains(out, "\nchecks: not read (no open PR for feature)\n") {
+		t.Fatalf("the not-read note is not the error alone:\n%s", out)
+	}
+}
+
+// Run from a subdirectory, the guard and the tree check still read the
+// checkout root.
+func TestFlowNextGuardsFromASubdirectory(t *testing.T) {
+	f := newNextFixture(t, "  default: implement commit judge pr\n")
+
+	sub := filepath.Join(f.repo, "pkg", "deep")
+	if err := os.MkdirAll(sub, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Chdir(sub)
+
+	f.must("--start", "default", "--task", "FT-15")
+	f.must() // commit
+
+	if out := f.must(); !strings.Contains(out, "entry: judge (3 of 4)") ||
+		strings.Contains(out, "guard: skipped") {
+		t.Fatalf("a clean-tree change judge run from a subdirectory was not guarded:\n%s", out)
+	}
+
+	if len(f.guardRoots) == 0 {
+		t.Fatal("no guard ran")
+	}
+
+	for _, root := range f.guardRoots {
+		if root != f.repo {
+			t.Errorf("guard ran in %s, want the checkout root %s", root, f.repo)
+		}
+	}
+}
+
+// The overlay section prints each layer's overlay of each step the unit
+// carries, in the project load's format. -update rewrites the golden.
+func TestFlowNextOverlaysGolden(t *testing.T) {
+	// the fixture moves into its checkout, so the golden is found from here first
+	golden, err := filepath.Abs(filepath.Join("testdata", "flownext-overlays.golden"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f := newNextFixture(t, "  default: implement pr\n")
+	f.plan("FT-1", "Size: small\n")
+	write(t, filepath.Join(f.repo, ".f10", "instructions", "pr.md"), "# pr overlay\nTitle it plainly.\n")
+	write(t, filepath.Join(f.repo, ".f10", "instructions", "handoff.md"), "# handoff overlay\nName the backfill.\n")
+
+	f.must("--start", "default", "--task", "FT-1")
+	out := f.must()
+
+	start := strings.Index(out, "--- overlay:")
+	end := strings.Index(out, edition.LabelLine("steps/pr.md"))
+
+	if start < 0 || end < start {
+		t.Fatalf("no overlay section before the entry's text:\n%s", out)
+	}
+
+	got := strings.ReplaceAll(out[start:end], f.repo, "<repo>")
+
+	if *testkit.UpdateGolden {
+		write(t, golden, got)
+
+		return
+	}
+
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got != string(want) {
+		t.Errorf("the overlay section differs from %s:\n--- got ---\n%s\n--- want ---\n%s", golden, got, want)
 	}
 }

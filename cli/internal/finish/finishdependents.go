@@ -7,6 +7,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/stack"
 )
 
@@ -43,9 +44,8 @@ func releaseDependents(ctx context.Context, dir, branch, def string, merged bool
 		}
 
 		notes = append(notes, fmt.Sprintf("%s depended on %s: the dependency is cleared and its pr targets %s now; "+
-			edition.From(ctx).
-				SkillPrefix()+
-			"catchup, or its next ship unless catchup is off, brings %s in first", dependent, branch, def, def))
+			nextaction.Catchup.For(edition.From(ctx), "")+
+			", or its next ship unless catchup is off, brings %s in first", dependent, branch, def, def))
 	}
 
 	return notes, nil

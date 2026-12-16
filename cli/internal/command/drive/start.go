@@ -30,7 +30,7 @@ func StartCommand() *cli.Command {
 		Usage: "start tasks: each in a worktree, a Herdr workspace and an agent, run through the flow",
 		ArgsUsage: "<id>[-suffix][@<base>...][:profile]... | <id>+<id>... | <id>,<id>... | <id> -- <id> | " +
 			"<PR url | #n> [note...]  " +
-			drive.DriveUsage() + " [--discuss] [--task TASK-ID] [" + start.AnyEdition + "]\n" +
+			drive.DriveUsage() + " [--discuss] [--task TASK-ID] [" + edition.AnyEditionFlag + "]\n" +
 			"   " + edition.CLI() + " start <id>... | <parent> --propose [--facts FILE] [--json] [--hint]",
 		Description: "Each task runs the default flow, or the one --flow or --local names (" + edition.CLI() + " flow lists them): " +
 			"plan when the flow has a plan entry and the task no plan file, then ship, " +
@@ -67,13 +67,13 @@ func StartCommand() *cli.Command {
 			"A PR url or #n picks that PR up, and --task names its task when the PR names none. " +
 			"Words after the ids are a note for that agent.\n" +
 			"In a repo whose project.md names another edition (`edition:`), a start is refused with exit 3 naming that edition's start; " +
-			start.AnyEdition + " goes on, because every edition shares the repo's files.\n" +
+			edition.AnyEditionFlag + " goes on, because every edition shares the repo's files.\n" +
 			"A start whose every task is closed, none with a branch, opens a discussion instead: " +
 			"its report names what shipped each task and any open task one digit off.\n" +
 			"While the daemon runs batches on an older f10, a newer " + edition.CLI() + " waits for them to end before the daemon " +
 			"refreshes: a new start is refused, and --after-refresh queues it for the newer daemon to start.\n" +
 			"Exit 0: every task went through its flow. 3: a picked-up PR names no task; rerun with --task. " +
-			"3 also: the repo uses another edition; rerun with " + start.AnyEdition + " to go on. " +
+			"3 also: the repo uses another edition; rerun with " + edition.AnyEditionFlag + " to go on. " +
 			"4: an agent asks; rerun with --answer. " +
 			"5: a task halted (a judge stop, a failure, an agent that stopped without reporting, its base halted). " +
 			"9: the daemon waits to refresh to a newer or rebuilt f10; rerun with --after-refresh.",
@@ -90,8 +90,8 @@ func runStart(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	// the client's own switch, kept off the command line a batch records
-	anyEdition := slices.Contains(argv, start.AnyEdition)
-	argv = slices.DeleteFunc(slices.Clone(argv), func(a string) bool { return a == start.AnyEdition })
+	anyEdition := slices.Contains(argv, edition.AnyEditionFlag)
+	argv = slices.DeleteFunc(slices.Clone(argv), func(a string) bool { return a == edition.AnyEditionFlag })
 
 	sa, err := drivectl.ParseStart(argv)
 	if err != nil {
@@ -108,15 +108,6 @@ func runStart(ctx context.Context, cmd *cli.Command) error {
 	case drivectl.ProposeStart:
 		return runPropose(ctx, cmd, sa.Drive)
 	case drivectl.FlowStart:
-		// the daemon's own child passes --resume with --foreground
-		if sa.Drive.Resume > 0 && !sa.Drive.Fore {
-			// one-release alias: f10 start --resume <n>, typed by a person
-			fmt.Fprintln(
-				cmd.ErrWriter,
-				drivectl.Renamed(edition.CLI()+" start --resume", edition.CLI()+" resume <task-id>"),
-			)
-		}
-
 		return flowStart(ctx, cmd, argv, sa.Drive)
 	case drivectl.MaybePickup:
 		t, err := target.For(ctx, cmd)

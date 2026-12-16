@@ -15,7 +15,8 @@ service RunService {
   // discussion or a picked-up PR opens the worktree, workspace and agent,
   // prompted once, since nothing steers an agent that waits for a person.
   rpc Start(StartRequest) returns (StartResponse);
-  // Drive is the old name of StartBatch, kept for clients built against it.
+  // Drive is the old name of StartBatch. It answers Unimplemented; v1 only
+  // adds, so the method and its messages stay.
   rpc Drive(DriveRequest) returns (DriveResponse) {
     option deprecated = true;
   }
@@ -32,13 +33,11 @@ service RunService {
   rpc Finish(FinishRequest) returns (FinishResponse);
   // Forward hands text to the agent working on a task, as f10 forward does.
   rpc Forward(ForwardRequest) returns (ForwardResponse);
-  // ListDrives is the old name of ListBatches, kept for clients built
-  // against it.
+  // ListDrives is the old name of ListBatches. It answers Unimplemented.
   rpc ListDrives(ListDrivesRequest) returns (ListDrivesResponse) {
     option deprecated = true;
   }
-  // CancelDrive is the old name of StopBatch, kept for clients built
-  // against it.
+  // CancelDrive is the old name of StopBatch. It answers Unimplemented.
   rpc CancelDrive(CancelDriveRequest) returns (CancelDriveResponse) {
     option deprecated = true;
   }

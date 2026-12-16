@@ -56,6 +56,30 @@ func Names(checks []Check) string {
 	return strings.Join(names, ", ")
 }
 
+// ChecksLine is the one-line form ship reads at each entry, such as
+// `checks: red (lint, test)`.
+func ChecksLine(hc HeadChecks) string {
+	line := "checks: " + StateWord(hc.State)
+
+	switch {
+	case hc.State == Red:
+		line += " (" + Names(hc.Failed) + ")"
+	case hc.State == Pending && len(hc.Running) > 0:
+		line += " (" + Names(hc.Running) + ")"
+	}
+
+	return line
+}
+
+// StateWord is a checks state as printed, none for a head with no checks.
+func StateWord(state string) string {
+	if state == "" {
+		return "none"
+	}
+
+	return state
+}
+
 // HeadChecksQuery reads every check context on a request's head commit,
 // each with whether the request's target branch requires it, a page of 100
 // at a time; prev is the last two commits' rollups, to tell a head whose

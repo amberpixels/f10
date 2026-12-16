@@ -301,7 +301,7 @@ func TestBlockedRunFacts(t *testing.T) {
 
 	for _, err := range []error{
 		r.SetTask("GH-26", "https://github.com/amberpixels/f10/issues/26", ""),
-		r.SetFinal("pr"),
+		r.SetPipeline([]string{"pr"}),
 		r.Set("ship", "running", "judge"),
 		r.Set("ship", "blocked", "judge"),
 		r.SetNote("stop: the change patches the symptom", "move the retry into the client"),
@@ -417,7 +417,7 @@ func TestSetRejectsTypos(t *testing.T) {
 		r.SetTask("", "", ""),
 		r.SetNote("", "x"),
 		r.SetAsk("", "", time.Now()),
-		r.SetFinal(""),
+		r.SetPipeline(nil),
 		r.SetDone("", time.Unix(1_800_000_000, 0)),
 	} {
 		if _, ok := errors.AsType[*UsageError](err); !ok {
@@ -780,6 +780,9 @@ func TestSeedRecordsTheTask(t *testing.T) {
 		{"ship", "add a retry to the client", ""},
 		{"capture", "FT-6 needs a retry", ""},
 		{"debug", "HTTP-500 on /login after the upgrade", ""},
+		{"ship", "--driven FT-1", "FT-1"},
+		{"plan", "local: FT-1", "FT-1"},
+		{"plan", "retry", ""},
 	} {
 		t.Run(tc.skill+" "+tc.args, func(t *testing.T) {
 			r := Fresh("s")
@@ -793,6 +796,21 @@ func TestSeedRecordsTheTask(t *testing.T) {
 				t.Errorf("Capture = running for a reference")
 			}
 		})
+	}
+}
+
+// A single free word is a description, as the preamble reads it, so the
+// run captures it first.
+func TestSeedCapturesASingleWord(t *testing.T) {
+	t.Parallel()
+
+	for _, skill := range []string{"plan", "ship"} {
+		r := Fresh("s")
+		r.Seed(t.Context(), skill, "retry --driven", "")
+
+		if r.Task != "" || r.Capture != "running" {
+			t.Errorf("%s: task %q capture %q, want no task and capture running", skill, r.Task, r.Capture)
+		}
 	}
 }
 

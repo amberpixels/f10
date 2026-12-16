@@ -409,8 +409,7 @@ export const RemoteListenerSchema: GenMessage<RemoteListener> = /*@__PURE__*/
  */
 export type GetDaemonStatusResponse = Message<"f10.v1.GetDaemonStatusResponse"> & {
   /**
-   * drives is the old name of batches, still filled for clients built
-   * against it.
+   * drives is the old name of batches. The daemon no longer fills it.
    *
    * @generated from field: repeated f10.v1.SupervisedDrive drives = 1 [deprecated = true];
    * @deprecated

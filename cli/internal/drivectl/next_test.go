@@ -12,11 +12,17 @@ import (
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
-// recordOf records a batch of ids, none finished.
+// recordOf records a batch of ids, none finished, with its flow read from
+// them as a drive records it.
 func recordOf(t *testing.T, root string, ids ...string) *drivestore.Record {
 	t.Helper()
 
-	rec := &drivestore.Record{Created: time.Now(), Args: ids}
+	a, err := ParseDriveArgs(ids)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rec := &drivestore.Record{Created: time.Now(), Args: ids, Flow: a.Flow}
 	for _, id := range ids {
 		rec.Tasks = append(rec.Tasks, drivestore.Task{ID: id})
 	}

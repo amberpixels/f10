@@ -199,14 +199,4 @@ func TestParseResume(t *testing.T) {
 		a.Parallel != 2 || !a.Fore {
 		t.Errorf("the resumed line = %+v, %v", a, err)
 	}
-
-	if n, ok := drivectl.OldNumber(" 3 "); !ok || n != 3 {
-		t.Errorf("OldNumber = %d, %v", n, ok)
-	}
-
-	for _, tok := range []string{"FT-3", "0", "-1", ""} {
-		if _, ok := drivectl.OldNumber(tok); ok {
-			t.Errorf("OldNumber took %q", tok)
-		}
-	}
 }

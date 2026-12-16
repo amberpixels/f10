@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -200,9 +201,8 @@ func (in *DriveInput) open(ctx context.Context, r *DriveRun) error {
 	if in.Args.PlanOnly && planned {
 		fmt.Fprintf(
 			in.Out,
-			"  planned already: %s %s in its pane plans it again\n",
-			in.edition().Skill("plan"),
-			task.Ref.Head().ID,
+			"  planned already: %s in its pane plans it again\n",
+			nextaction.Plan.For(in.edition(), task.Ref.Head().ID),
 		)
 	}
 
@@ -658,7 +658,7 @@ func skillPrompt(
 	case "ship":
 		p = ed.Skill("ship") + " " + fl.Word() + id
 	case "catchup":
-		p = ed.Skill("catchup") // it catches up the branch its session stands on, and takes no id
+		p = nextaction.Catchup.For(ed, "") // it catches up the branch its session stands on, and takes no id
 	default:
 		p = ed.Skill(skill) + " " + id
 	}
@@ -761,7 +761,7 @@ func outsideStack(r *DriveRun, o start.OpenedTask, fl runplan.ShipFlow, planOnly
 	fl.Finishes = false
 
 	return fl, fmt.Sprintf(
-		"no finish: stacked on %s, which this batch does not hold; finish %s first, then "+edition.CLI()+" finish %s",
-		o.Dep.Task, o.Dep.Task, r.Task.Ref.ID,
+		"no finish: stacked on %s, which this batch does not hold; finish %s first, then %s",
+		o.Dep.Task, o.Dep.Task, nextaction.Finish.For(edition.Process(), r.Task.Ref.ID),
 	)
 }

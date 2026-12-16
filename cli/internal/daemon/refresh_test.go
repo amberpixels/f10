@@ -303,16 +303,34 @@ func TestHelloIgnoresARemoteVersion(t *testing.T) {
 }
 
 // A refusal the daemon gave an exit code keeps it on the client.
-func TestPlainErrorKeepsTheExitCode(t *testing.T) {
+func TestExitErrorKeepsTheExitCode(t *testing.T) {
 	t.Parallel()
 
 	ce := connect.NewError(connect.CodeUnknown, errors.New("rerun with --after-refresh"))
-	ce.Meta().Set(exitHeader, "9")
+	ce.Meta().Set(ExitHeader, "9")
 
 	var coder interface{ ExitCode() int }
-	if err := plainError(ce); !errors.As(err, &coder) || coder.ExitCode() != ExitRefreshPending ||
+	if err := ExitError(ce); !errors.As(err, &coder) || coder.ExitCode() != ExitRefreshPending ||
 		err.Error() != "rerun with --after-refresh" {
-		t.Errorf("plainError = %v", err)
+		t.Errorf("ExitError = %v", err)
+	}
+}
+
+// An unreachable daemon keeps Connect's code unless the error names an exit.
+func TestExitErrorOnUnavailable(t *testing.T) {
+	t.Parallel()
+
+	bare := connect.NewError(connect.CodeUnavailable, errors.New("dial refused"))
+	if err := ExitError(bare); !errors.Is(err, bare) || err.Error() != bare.Error() {
+		t.Errorf("ExitError = %v, want the error passed through", err)
+	}
+
+	coded := connect.NewError(connect.CodeUnavailable, errors.New("rerun with --after-refresh"))
+	coded.Meta().Set(ExitHeader, "9")
+
+	var coder interface{ ExitCode() int }
+	if err := ExitError(coded); !errors.As(err, &coder) || coder.ExitCode() != ExitRefreshPending {
+		t.Errorf("ExitError = %v, want exit %d", err, ExitRefreshPending)
 	}
 }
 

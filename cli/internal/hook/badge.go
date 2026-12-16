@@ -2,10 +2,8 @@ package hook
 
 import (
 	"context"
-	"slices"
 	"strings"
 
-	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/state"
 )
@@ -18,14 +16,6 @@ type badge struct {
 	session string
 	cwd     string
 }
-
-// planningSteps and entryParts never name the leaf: the first load before a
-// pipeline runs, the second inside an entry. Both come from the flow's step
-// table, so a new or split step is classed where its file lands.
-var (
-	planningSteps = flow.StepsOf(flow.Planning)
-	entryParts    = flow.StepsOf(flow.Part)
-)
 
 func (b badge) Observe(ctx context.Context, o observe.Observation) error {
 	if b.session == "" {
@@ -64,18 +54,6 @@ func (b badge) apply(o observe.Observation, issueID, url string, r *state.Run, l
 		// the plan file is the plan step's output, so writing one marks plan
 		// done unreported
 		r.PlanWritten(o.Task)
-	case *observe.StepStarted:
-		// ship loads each pipeline step alone, right before it runs; a
-		// catchup's turn loads its step inside ship's run, never as an entry
-		if !loaded || r.Skill != "ship" || r.Turn != "" || len(o.Steps) != 1 ||
-			slices.Contains(planningSteps, o.Steps[0]) || slices.Contains(entryParts, o.Steps[0]) ||
-			(r.Ship != state.Upcoming && r.Ship != "running") {
-			return false, nil
-		}
-
-		if err := r.Set("ship", "running", o.Steps[0]); err != nil {
-			return false, err
-		}
 	case *observe.IssueCreated:
 		// capture creating the task closes capture. The first issue (a
 		// parent) wins over the subtasks created after it.

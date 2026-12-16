@@ -4,8 +4,12 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 var updateGolden = flag.Bool("update", false, "rewrite the golden files")
@@ -268,5 +272,46 @@ func TestVerifyActionReadsADeclaredList(t *testing.T) {
 	if got := Render(Procedure{Actions: []Action{act}}, f); !strings.Contains(got, "config verify") ||
 		!strings.Contains(act.Text, "declares a list") {
 		t.Errorf("verify action = %q", got)
+	}
+}
+
+// Each skill's Exit offers the skills its built SKILL.md's `Next:` line
+// names, in that order, so the workbook and the skill cannot drift apart.
+func TestExitOffersTheSkillsNextLine(t *testing.T) {
+	skillRe := regexp.MustCompile("`/f10:([a-z]+)")
+
+	for _, name := range Names(edition.Default) {
+		if p, err := Lookup(name, Facts{Edition: edition.Default}, Args{}); err != nil || p.Kind != KindSkill {
+			continue
+		}
+
+		body, err := os.ReadFile(filepath.Join(repoRoot, "dist", "f10", "skills", name, "SKILL.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var want []string
+
+		for l := range strings.SplitSeq(string(body), "\n") {
+			if next, ok := strings.CutPrefix(l, "- Next: "); ok {
+				for _, m := range skillRe.FindAllStringSubmatch(next, -1) {
+					want = append(want, m[1])
+				}
+
+				break
+			}
+		}
+
+		var got []string
+
+		for _, o := range nexts[name] {
+			if o.Skill != "" && !o.Step {
+				got = append(got, o.Skill)
+			}
+		}
+
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: the Exit offers %v, its SKILL.md's Next: line %v", name, got, want)
+		}
 	}
 }

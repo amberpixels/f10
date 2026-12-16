@@ -37,7 +37,7 @@ type StartInput struct {
 	Mode     string
 	Flow     runplan.ShipFlow                      // the flow ship runs; zero for default
 	FlowKept bool                                  // drive records the flow and the pace itself, keeping what the branch has
-	Driven   bool                                  // a drive runs the agent, so its hooks are marked (launch.DrivenEnv)
+	Driven   bool                                  // a drive runs the agent, so its hooks are marked (daemon.DrivenEnv)
 	Pace     string                                // the --pace typed, recorded on the branch; "" records none
 	After    string                                // task id whose branch is the base and whose plan is the contract, or ""
 	Base     string                                // branch whose ref is the base, or ""
@@ -180,12 +180,13 @@ func MarkStarted(ctx context.Context, started func(context.Context, ref.Ref) err
 		return nil
 	}
 
+	move := func(ctx context.Context, r ref.Ref, _ taskstatus.Moment) (bool, error) { return true, started(ctx, r) }
+	_, left, errs := taskstatus.MoveAll(ctx, task.MemberRefs(), taskstatus.Started, move)
+
 	var notes []string
 
-	for _, m := range task.MemberRefs() {
-		if err := started(ctx, m); err != nil {
-			notes = append(notes, fmt.Sprintf("%s was not moved to its started status: %v", m.ID, err))
-		}
+	for _, m := range left {
+		notes = append(notes, fmt.Sprintf("%s was not moved to its started status: %v", m.ID, errs[m.ID]))
 	}
 
 	return notes

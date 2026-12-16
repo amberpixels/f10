@@ -383,15 +383,15 @@ func (in *DriveInput) recordCatchup(ctx context.Context, r *DriveRun, key branch
 		// a cherry-pick alone never puts origin's tip in the branch, so the push is the user's
 		if !held && prior != nil && !prior.Spent && prior.Integrated && prior.Origin != "" {
 			return fmt.Errorf("origin/%s moved since the catchup read it at %s: cherry-pick %s..%s into %s, "+
-				"push it with --force-with-lease=refs/heads/%s:%s yourself, then run "+edition.CLI()+" resume %s",
+				"push it with --force-with-lease=refs/heads/%s:%s yourself, then run %s",
 				r.O.Branch, gitx.ShortSHA(prior.Origin), prior.Origin, rec.Origin, r.O.Path, r.O.Branch, rec.Origin,
-				r.Task.Ref.ID)
+				nextaction.Resume.For(edition.Process(), r.Task.Ref.ID))
 		}
 
 		if !held {
 			return fmt.Errorf("origin/%s has commits %s lacks, so a catchup would push over them: "+
-				"bring origin/%s into %s, then run "+edition.CLI()+" resume %s",
-				r.O.Branch, r.O.Branch, r.O.Branch, r.O.Path, r.Task.Ref.ID)
+				"bring origin/%s into %s, then run %s",
+				r.O.Branch, r.O.Branch, r.O.Branch, r.O.Path, nextaction.Resume.For(edition.Process(), r.Task.Ref.ID))
 		}
 	}
 

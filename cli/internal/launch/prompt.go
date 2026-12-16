@@ -11,6 +11,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
@@ -53,7 +54,7 @@ func Prompt(
 ) string {
 	switch {
 	case pick != nil && mode == ModePlan:
-		return Driven(fmt.Sprintf(ed.Skill("plan")+" %s continue PR %s: its diff is the starting point", id, pick.URL))
+		return Driven(nextaction.Plan.For(ed, id) + " continue PR " + pick.URL + ": its diff is the starting point")
 	case pick != nil:
 		return pickupPrompt(ed, id, plan, pick, note)
 	}

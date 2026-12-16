@@ -21,8 +21,6 @@
 #   f10-state.sh wait <base-task>       the base a driven ship stopped for, its branch without code yet
 #   f10-state.sh stop guard            the stop ship left is its catchup guard's; the daemon catches up, then resumes it
 #   f10-state.sh done <step>            a step with no phase (catchup) reported; the daemon reads it as its end
-#   f10-state.sh final <step>           declare the ship pipeline's last step
-#   f10-state.sh pipeline <step>...     declare the ship pipeline's steps, the last one final
 #   f10-state.sh show                   the current run, human-readable (`f10 status` says more)
 #   f10-state.sh clear | prune          drop this session's state | drop long-dead sessions
 #   f10-state.sh render [<session id>]  the status-line segment: the f10 marker, the open asks and a pending daemon refresh, from the status-line JSON on stdin
@@ -253,7 +251,7 @@ cmd_doctor() {
 [ "${0##*/}" = "statusline" ] && set -- render "$@"
 
 case "${1:-}" in
-  set | task | note | ask | wait | stop | done | final | pipeline | show | clear | prune) forward "$@" ;;
+  set | task | note | ask | wait | stop | done | show | clear | prune) forward "$@" ;;
   render)
     shift
     render "${1:-}"
@@ -270,8 +268,6 @@ case "${1:-}" in
   wait <base-task>         the base a driven ship stopped for, its branch without code yet
   stop guard               the stop ship left is its catchup guard's; the daemon catches up, then resumes it
   done <step>              a step with no phase (catchup) reported; the daemon reads it as its end
-  final <step>             declare the ship pipeline's last step
-  pipeline <step>...       declare the ship pipeline's steps, the last one final
   show                     the current run, human-readable
   clear | prune            drop this session's state | drop long-dead sessions
   render [<session id>]    the status-line segment, open asks shown; status-line JSON on stdin

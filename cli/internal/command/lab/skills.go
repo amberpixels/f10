@@ -22,10 +22,12 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/doctor"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/lab"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/skilldiff"
+	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/ui"
 	"github.com/amberpixels/f10/cli/internal/workbook"
 )
@@ -176,7 +178,7 @@ func releaseTree(ctx context.Context, lay *layout.Layout, tag, tmp string) (stri
 	}
 
 	// a release that ships its built edition installs from dist/f10
-	if built := filepath.Join(tree, "dist", "f10"); isDir(filepath.Join(built, "skills")) {
+	if built := filepath.Join(tree, "dist", "f10"); fsx.IsDir(filepath.Join(built, "skills")) {
 		return built, tag, nil
 	}
 
@@ -235,14 +237,14 @@ type collector struct {
 const parallel = 8
 
 func (c collector) collect(ctx context.Context, s sides) ([]skilldiff.Row, error) {
-	skills := union(dirNames(filepath.Join(s.oldRoot, "skills")), dirNames(filepath.Join(s.newRoot, "skills")))
+	skills := textx.Union(dirNames(filepath.Join(s.oldRoot, "skills")), dirNames(filepath.Join(s.newRoot, "skills")))
 
 	// the steps a release's ship loaded one at a time, past its first pr
 	flow, code, err := c.run(ctx, c.cwd, c.env("flow"), s.oldBin, "flow", "default")
 	flowErr := ""
 
 	if err != nil || code != 0 {
-		flowErr = fmt.Sprintf("the release's flow default failed (exit %d): %s", code, firstLine(flow, err))
+		flowErr = fmt.Sprintf("the release's flow default failed (exit %d): %s", code, outcomeLine(flow, err))
 	}
 
 	rows := make([]skilldiff.Row, len(skills))
@@ -353,7 +355,7 @@ func (c collector) oldSkill(
 
 	var onDemand []string
 
-	for _, p := range union(skilldiff.OnDemand(md), extra) {
+	for _, p := range textx.Union(skilldiff.OnDemand(md), extra) {
 		if _, loaded := secs[p]; loaded {
 			continue
 		}
@@ -414,7 +416,7 @@ func (c collector) preamble(ctx context.Context, side, root, bin, skill, md stri
 
 	out, code, err := c.run(ctx, c.cwd, c.env(side+"-"+skill), bin, args...)
 	if err != nil || code != 0 {
-		return []string{fmt.Sprintf("%s preamble exited %d: %s", side, code, firstLine(out, err))}
+		return []string{fmt.Sprintf("%s preamble exited %d: %s", side, code, outcomeLine(out, err))}
 	}
 
 	full, err := skilldiff.ExpandParts(out, os.ReadFile)
@@ -436,7 +438,7 @@ func (c collector) briefs(ctx context.Context, s sides) ([]skilldiff.Row, error)
 		commands *string
 	)
 
-	for _, name := range union(fileNames(filepath.Join(s.oldRoot, "subagents")), fileNames(filepath.Join(s.newRoot, "subagents"))) {
+	for _, name := range textx.Union(fileNames(filepath.Join(s.oldRoot, "subagents")), fileNames(filepath.Join(s.newRoot, "subagents"))) {
 		brief := strings.TrimSuffix(name, ".md")
 
 		built := skilldiff.Sections{}
@@ -469,7 +471,7 @@ func (c collector) briefs(ctx context.Context, s sides) ([]skilldiff.Row, error)
 				if commands == nil {
 					out, code, err := c.run(ctx, c.cwd, c.env("help"), s.oldBin, "help", "--agent")
 					if err != nil || code != 0 {
-						errs = append(errs, fmt.Sprintf("old help --agent exited %d: %s", code, firstLine(out, err)))
+						errs = append(errs, fmt.Sprintf("old help --agent exited %d: %s", code, outcomeLine(out, err)))
 
 						continue
 					}
@@ -507,7 +509,7 @@ func (c collector) env(name string) []string {
 		"F10_SESSION_ID",
 		"F10_STATE_DIR",
 		"CLAUDE_PLUGIN_ROOT",
-		"F10_PLUGIN_ROOT",
+		edition.RootEnv,
 	}
 
 	env := slices.DeleteFunc(os.Environ(), func(kv string) bool {
@@ -591,12 +593,6 @@ func (c collector) report(rows []skilldiff.Row) error {
 	return os.WriteFile(filepath.Join(inputs, "summary.md"), []byte("```\n"+skilldiff.Render(rows)+"```\n"), 0o600)
 }
 
-func isDir(path string) bool {
-	info, err := os.Stat(path)
-
-	return err == nil && info.IsDir()
-}
-
 func readFile(path string) (string, bool) {
 	body, err := os.ReadFile(path)
 	if err != nil {
@@ -628,15 +624,8 @@ func entries(dir string, keep func(fs.DirEntry) bool) []string {
 	return names
 }
 
-// union is a and b sorted, each name once.
-func union(a, b []string) []string {
-	out := slices.Concat(a, b)
-	slices.Sort(out)
-
-	return slices.Compact(out)
-}
-
-func firstLine(out string, err error) string {
+// outcomeLine is the error, else the first line of out, else "no output".
+func outcomeLine(out string, err error) string {
 	if err != nil {
 		return err.Error()
 	}

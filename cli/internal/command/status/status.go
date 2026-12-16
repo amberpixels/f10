@@ -38,7 +38,6 @@ func Command() *cli.Command {
 				Name:  "batches",
 				Usage: "this project's batches, the newest 20, each running, stopped, done or cancelled",
 			},
-			&cli.BoolFlag{Name: "drives", Hidden: true, Usage: "the old spelling of --batches"},
 			&cli.BoolFlag{
 				Name: "next",
 				Usage: "print the line a driven ship that " + edition.CLI() + " finishes ends with: the daemon's finish " +
@@ -60,19 +59,11 @@ func runStatus(ctx context.Context, cmd *cli.Command) error {
 	all := cmd.Bool("all")
 	token := strings.TrimSpace(cmd.Args().First())
 
-	// one-release alias: f10 status --drives
-	if cmd.Bool("drives") {
-		fmt.Fprintln(
-			cmd.ErrWriter,
-			drivectl.Renamed(edition.CLI()+" status --drives", edition.CLI()+" status --batches"),
-		)
-	}
-
 	if cmd.Bool("next") {
 		return printNext(ctx, cmd, token)
 	}
 
-	if cmd.Bool("batches") || cmd.Bool("drives") {
+	if cmd.Bool("batches") {
 		if token != "" {
 			return errors.New("status --batches lists every batch: it takes no task id")
 		}

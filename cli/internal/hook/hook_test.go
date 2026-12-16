@@ -285,41 +285,24 @@ func loadS1(t *testing.T, env *Env) *state.Run {
 	return r
 }
 
-func TestStepStartedFillsInTheShipLeaf(t *testing.T) {
-	for _, tc := range []struct {
-		name     string
-		start    state.Run
-		payload  string
-		ship     string
-		leaf     string
-		keepsAsk bool
-	}{
-		{"ship running", state.Run{Skill: "ship", Capture: "prior", Plan: "done", Ship: "running", Leaf: "pr"}, "bash-load-step", "running", "implement", false},
-		{"ship upcoming", state.Run{Skill: "ship", Capture: "prior", Plan: "done", Ship: "upcoming"}, "bash-load-step", "running", "implement", false},
-		{"never over a stop state", state.Run{Skill: "ship", Capture: "prior", Plan: "done", Ship: "blocked", Leaf: "judge", Ask: "1. go? [no | yes]"}, "bash-load-step", "blocked", "judge", true},
-		{"never over done", state.Run{Skill: "ship", Capture: "prior", Plan: "done", Ship: "done"}, "bash-load-step", "done", "", false},
-		{"not under plan", state.Run{Skill: "plan", Capture: "skipped", Plan: "running", Ship: "upcoming"}, "bash-load-step", "upcoming", "", false},
-		{"several steps name none", state.Run{Skill: "ship", Capture: "prior", Plan: "done", Ship: "running", Leaf: "pr"}, "bash-load-planning", "running", "pr", false},
-		{"a planning step alone names none", state.Run{Skill: "ship", Capture: "prior", Plan: "running", Ship: "upcoming"}, "bash-load-investigate", "upcoming", "", false},
-		{"a review part keeps the review leaf", state.Run{Skill: "ship", Capture: "prior", Plan: "done", Ship: "running", Leaf: "review"}, "bash-load-review-ci", "running", "review", false},
-		{"the catchup guard keeps its entry's leaf", state.Run{Skill: "ship", Capture: "prior", Plan: "done", Ship: "running", Leaf: "pr"}, "bash-load-catchup", "running", "pr", false},
-		{"the red-checks ci load keeps its entry's leaf", state.Run{Skill: "ship", Capture: "prior", Plan: "done", Ship: "running", Leaf: "review"}, "bash-load-ci", "running", "review", false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			env := testEnv(t)
-			startState(t, env, &tc.start)
+func TestAJudgeSubagentLoadLeavesTheShipRunAsItWas(t *testing.T) {
+	env := testEnv(t)
+	start := state.Run{
+		Skill: "ship", Capture: "prior", Plan: "done", Ship: "running", Leaf: "judge",
+		Note: "judge is out", Next: "read the verdict", Ask: "1. go? [no | yes]",
+	}
+	startState(t, env, &start)
 
-			Dispatch(context.Background(), payload(t, tc.payload), env)
+	// the blind judge runs in a subagent, whose tool calls carry the ship's session
+	Dispatch(context.Background(), toolPayload(t, "s1", "/work/acme", "Bash",
+		map[string]any{"command": "f10 project load judge"},
+		map[string]any{"stdout": "=== f10 project @ /work/acme ===\nsteps requested: judge\n"}), env)
 
-			r := loadS1(t, env)
-			if r.Ship != tc.ship || r.Leaf != tc.leaf {
-				t.Errorf("ship %s leaf %q, want %s %q", r.Ship, r.Leaf, tc.ship, tc.leaf)
-			}
-
-			if tc.keepsAsk && r.Ask == "" {
-				t.Error("the driven run's question was cleared")
-			}
-		})
+	r := loadS1(t, env)
+	if r.Ship != start.Ship || r.Leaf != start.Leaf ||
+		r.Note != start.Note || r.Next != start.Next || r.Ask != start.Ask {
+		t.Errorf("ship %s leaf %q note %q next %q ask %q, want the run as it was",
+			r.Ship, r.Leaf, r.Note, r.Next, r.Ask)
 	}
 }
 

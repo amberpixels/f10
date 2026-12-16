@@ -12,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
@@ -21,15 +22,7 @@ import (
 
 // BatchOf is the newest live batch holding the task a token names.
 func BatchOf(ctx context.Context, t *target.Target, token string) (drivestore.Live, bool) {
-	root := t.Layout.StorageRoot.Path()
-
-	for _, id := range drivectl.NamesOf(ctx, t, token) {
-		if l, ok := drivestore.Holding(root, id); ok {
-			return l, true
-		}
-	}
-
-	return drivestore.Live{}, false
+	return drivestore.HoldingAny(t.Layout.StorageRoot.Path(), drivectl.NamesOf(ctx, t, token))
 }
 
 // RecordOf is the newest record holding the task a token names, whatever
@@ -57,7 +50,11 @@ func recordHolding(root string, names []string) (*drivestore.Record, bool) {
 type NoBatchError struct{ Token string }
 
 func (e NoBatchError) Error() string {
-	return fmt.Sprintf("no batch holds %s: "+edition.CLI()+" status --batches lists every batch", e.Token)
+	return fmt.Sprintf(
+		"no batch holds %s: %s lists every batch",
+		e.Token,
+		nextaction.Batches.For(edition.Process(), ""),
+	)
 }
 
 // LogBatch is the number of the newest batch whose record holds the task,
@@ -122,7 +119,11 @@ func (e NotResumableError) Error() string {
 		)
 	}
 
-	return fmt.Sprintf("no batch to resume holds %s: "+edition.CLI()+" status --batches lists every batch", e.Token)
+	return fmt.Sprintf(
+		"no batch to resume holds %s: %s lists every batch",
+		e.Token,
+		nextaction.Batches.For(edition.Process(), ""),
+	)
 }
 
 // Resumable is the batch a resume names: the live one holding the task, or
@@ -174,7 +175,7 @@ func leadOf(root string, n int) string {
 // resumeHint is the command that goes on with batch n.
 func resumeHint(root string, n int) string {
 	if lead := leadOf(root, n); lead != "" {
-		return edition.CLI() + " resume " + lead
+		return nextaction.Resume.For(edition.Process(), lead)
 	}
 
 	return edition.CLI() + " resume"

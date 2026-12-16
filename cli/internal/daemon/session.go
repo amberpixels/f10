@@ -3,16 +3,12 @@
 package daemon
 
 import (
-	"bufio"
 	"encoding/json"
-	"net"
 	"os"
 	"path/filepath"
 	"slices"
-	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agenthost"
-	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 func sessionPath(dir string) string { return filepath.Join(dir, "session.json") }
@@ -69,35 +65,4 @@ func (s *Server) SessionEnv() []string {
 	defer s.mu.Unlock()
 
 	return slices.Clone(s.session)
-}
-
-// legacy answers a client of a release before the Connect API: hello, so it
-// keeps this newer daemon by the release rule instead of waiting out a
-// drain, stop as before, and every other op with the reason it cannot work.
-func (s *Server) legacy(conn net.Conn, br *bufio.Reader) {
-	defer conn.Close()
-
-	_ = conn.SetReadDeadline(time.Now().Add(callTimeout))
-
-	var req legacyRequest
-	if err := json.NewDecoder(br).Decode(&req); err != nil {
-		return
-	}
-
-	info := s.Info()
-	rep := legacyReply{Version: info.Version, PID: info.PID, Started: info.Started}
-
-	switch req.Op {
-	case legacyHelloOp:
-	case legacyStopOp:
-		s.Stop(req.Drain, req.Upgrade)
-	default:
-		rep.Error = "this " + edition.CLI() + " is older than the running daemon (" + info.Version +
-			"), which serves the Connect API: update f10"
-	}
-
-	rep.Stopping = s.Info().Stopping
-
-	_ = conn.SetWriteDeadline(time.Now().Add(callTimeout))
-	_ = json.NewEncoder(conn).Encode(rep)
 }

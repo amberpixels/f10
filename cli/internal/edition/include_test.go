@@ -32,14 +32,12 @@ func includeSource(t *testing.T, skill string, files map[string]string) (string,
 		t.Fatal(err)
 	}
 
-	e.Commands = []byte("f10 task read - read a task\n")
-
 	return src, e
 }
 
 func TestInclude(t *testing.T) {
 	skill := "# plan\n" +
-		"<!-- edition: include conventions/voice.md commands -->\n" +
+		"<!-- edition: include conventions/voice.md -->\n" +
 		"<!-- edition: if review -->\n" +
 		"<!-- edition: include steps/review.md -->\n" +
 		"<!-- edition: end -->\n" +
@@ -57,7 +55,6 @@ func TestInclude(t *testing.T) {
 
 	for _, want := range []string{
 		LabelLine("conventions/voice.md") + "# voice\n",
-		LabelLine(CommandsInclude) + "f10 task read - read a task\n",
 		LabelLine("steps/fetch.md") + "# fetch\nreview kept\n" + OverlayPointer("fetch"),
 		LabelLine("steps/review.md"),
 	} {
@@ -89,8 +86,6 @@ func TestInclude(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cut.Commands = e.Commands
-
 	got, err = renderExpanded(src, "skills/plan/SKILL.md", []byte(skill), cut)
 	if err != nil {
 		t.Fatal(err)
@@ -98,10 +93,6 @@ func TestInclude(t *testing.T) {
 
 	if strings.Contains(string(got), "steps/review.md") || strings.Contains(string(got), "review kept") {
 		t.Errorf("an edition without review kept its include:\n%s", got)
-	}
-
-	if !strings.Contains(string(got), "acme task read") {
-		t.Errorf("the included command reference was not renamed:\n%s", got)
 	}
 }
 
@@ -127,14 +118,7 @@ func TestIncludeErrors(t *testing.T) {
 		}
 	}
 
-	src, e := includeSource(t, "x\n", files)
-	e.Commands = nil
-
-	commands := []byte("<!-- edition: include commands -->\n")
-	if _, err := renderExpanded(src, "skills/plan/SKILL.md", commands, e); err == nil ||
-		!strings.Contains(err.Error(), "no command reference") {
-		t.Errorf("commands with no reference: %v", err)
-	}
+	_, e := includeSource(t, "x\n", files)
 
 	if _, err := Render("steps/fetch.md", []byte("<!-- edition: include steps/fetch.md -->\n"), e); err == nil {
 		t.Error("Render expanded an include outside a skill")

@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/textx"
@@ -79,7 +80,7 @@ func Stack(root string) []Signal {
 		{file: "Gemfile", stack: "Ruby"},
 		{file: "package.json", stack: "JS/TS"},
 	} {
-		if fileExists(filepath.Join(root, m.file)) {
+		if fsx.IsFile(filepath.Join(root, m.file)) {
 			out = append(out, Signal{Value: m.stack, Evidence: m.file})
 		}
 	}
@@ -215,12 +216,6 @@ func planNames(dir string) []string {
 	})
 
 	return names
-}
-
-func fileExists(path string) bool {
-	fi, err := os.Stat(path)
-
-	return err == nil && !fi.IsDir()
 }
 
 // verifySignals names the verify commands the build files hold, else a

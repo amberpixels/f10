@@ -100,8 +100,7 @@ func contradictions(baked, d Declared) []string {
 	differ("flow_by_area", d.FlowByArea != nil && baked.FlowByArea != nil, d.FlowByArea, baked.FlowByArea)
 	differ("untracked", d.Untracked != nil && baked.Untracked != nil, d.Untracked, baked.Untracked)
 
-	ourEnv, theirEnv := cmpOr(d.BatchEnv, d.OldBatchEnv), cmpOr(baked.BatchEnv, baked.OldBatchEnv)
-	differ("batch_env", ourEnv != nil && theirEnv != nil, ourEnv, theirEnv)
+	differ("batch_env", d.BatchEnv != nil && baked.BatchEnv != nil, d.BatchEnv, baked.BatchEnv)
 
 	differ("review", d.Review != ReviewDecl{} && baked.Review != ReviewDecl{}, d.Review, baked.Review)
 	differ("standup", d.Standup.Upkeep != nil && baked.Standup.Upkeep != nil, d.Standup, baked.Standup)
@@ -143,14 +142,6 @@ func contradictions(baked, d Declared) []string {
 
 // contradictionRemedy closes every contradiction's message.
 const contradictionRemedy = "; drop it here, or stop baking it in the edition's manifest"
-
-func cmpOr(a, b []string) []string {
-	if a != nil {
-		return a
-	}
-
-	return b
-}
 
 // shown is v on one line, as YAML where it encodes and as Go prints it where
 // it does not.

@@ -11,6 +11,7 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/agents"
+	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/printed"
 	"github.com/amberpixels/f10/cli/internal/seam"
 )
@@ -21,7 +22,7 @@ func TestErrRebuildsTheCommandsError(t *testing.T) {
 	t.Parallel()
 
 	ce := connect.NewError(connect.CodeUnknown, errors.New("f10: riders need a --close answer"))
-	ce.Meta().Set(printed.ExitHeader, "7")
+	ce.Meta().Set(daemon.ExitHeader, "7")
 
 	d, err := connect.NewErrorDetail(&f10v1.Printed{Stdout: "task: GH-1\n", Stderr: "merging\n"})
 	if err != nil {

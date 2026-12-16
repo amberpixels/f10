@@ -40,7 +40,7 @@ var WatchProject = func(ctx context.Context, w io.Writer, t *target.Target) {
 
 		return
 	case errors.Is(err, daemon.ErrNotRunning):
-		if _, err := (&daemon.Ensurer{Dir: dir, Version: buildinfo.Version()}).Ensure(ctx); err != nil {
+		if _, err := daemon.Ensure(ctx, dir, buildinfo.Version()); err != nil {
 			fmt.Fprintf(w, "watch: warning: %v\n", err)
 
 			return
@@ -49,7 +49,7 @@ var WatchProject = func(ctx context.Context, w io.Writer, t *target.Target) {
 		fmt.Fprintf(w, "watch: warning: %v\n", err)
 
 		return
-	case info.Legacy || daemon.APIError(info, buildinfo.Version()) != nil:
+	case daemon.APIError(info, buildinfo.Version()) != nil:
 		// an older daemon is replaced by the next f10 start, which can say so
 		fmt.Fprintf(
 			w,

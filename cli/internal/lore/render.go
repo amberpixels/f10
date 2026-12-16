@@ -256,6 +256,7 @@ func nonEmpty(values ...string) []string {
 // extractable (imports_test.go).
 func short(sha string) string { return sha[:min(len(sha), 7)] }
 
+// plural matches textx.Plural, copied for the same reason as short.
 func plural(n int, one, many string) string {
 	if n == 1 {
 		return one

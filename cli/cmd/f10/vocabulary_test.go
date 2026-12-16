@@ -42,15 +42,6 @@ var storedOldWords = map[string]string{
 	"internal/state/launches.go: drive":                 "a launch's kind, as session state holds it",
 }
 
-// oldSpellings are the literals that name an old spelling on purpose: the
-// aliases kept for one release.
-var oldSpellings = map[string]string{
-	"internal/command/drive/drive.go: drive":              "the hidden command f10 drive plan runs under",
-	"internal/command/drive/drive.go:  drive plan":        "its notice",
-	"internal/command/status/status.go: drives":           "the hidden --drives flag",
-	"internal/command/status/status.go:  status --drives": "its notice",
-}
-
 func goLiterals(t *testing.T, dirs ...string) []codeText {
 	t.Helper()
 
@@ -136,7 +127,7 @@ func TestMessagesKeepTheStartVocabulary(t *testing.T) {
 		key := lit.file + ": " + lit.text
 		seen[key] = true
 
-		if storedOldWords[key] != "" || oldSpellings[key] != "" {
+		if storedOldWords[key] != "" {
 			continue
 		}
 
@@ -144,11 +135,9 @@ func TestMessagesKeepTheStartVocabulary(t *testing.T) {
 			lit.file, lit.line, lit.text)
 	}
 
-	for _, list := range []map[string]string{storedOldWords, oldSpellings} {
-		for key := range list {
-			if !seen[key] {
-				t.Errorf("the allowlist holds %q, which the code no longer has: drop the entry", key)
-			}
+	for key := range storedOldWords {
+		if !seen[key] {
+			t.Errorf("the allowlist holds %q, which the code no longer has: drop the entry", key)
 		}
 	}
 }
@@ -161,17 +150,11 @@ var proseOldWords = map[string]string{
 	"steps/demo.md: seed and drive the app":                     "the verb, about an app under demo",
 	"steps/demo.md: launches and drives the app":                "the verb, about an app under demo",
 	"steps/demo.md: **What drives the app**":                    "the verb, about an app under demo",
-	"docs/project-setup.md: The old key `drive_env`":            "an old spelling, named beside its replacement",
-	"docs/cli.md: under their old names, `F10_DRIVE_FILE`":      "the two variables a daemon still sets for an older child",
 	"ts/web/src/views/Inbox.tsx: carries it as drive":           "a stored label's name",
 	"proto/f10/v1/events.proto: (`drive` for a batch":           "a stored value",
 	"proto/f10/v1/runs.proto: // drive is the batch's number":   "a deprecated message's field",
 	"proto/f10/v1/daemon.proto: // drive is the batch's number": "a deprecated message's field",
 }
-
-// oldSpellingsParagraph opens the one paragraph of the docs that lists the
-// old spellings.
-const oldSpellingsParagraph = "**Old spellings.**"
 
 // oldSpellingRe matches an old spelling inside code, where the old word
 // alone is allowed because a stored name may hold it.
@@ -186,7 +169,7 @@ func tsProse(line string) string { return strings.Join(tsWordsRe.FindAllString(l
 
 // TestProseKeepsTheStartVocabulary reads prose and code apart. Prose never
 // says the old word. Code, in a span or a fence, may hold a stored name such
-// as `drives/`, and never an old spelling outside its one paragraph.
+// as `drives/`, and never an old spelling.
 func TestProseKeepsTheStartVocabulary(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	used := map[string]bool{}
@@ -261,23 +244,16 @@ func TestProseKeepsTheStartVocabulary(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		fenced, listing := false, false
+		fenced := false
 
 		for i, line := range strings.Split(string(raw), "\n") {
-			switch {
-			case strings.HasPrefix(strings.TrimSpace(line), "```"):
+			if strings.HasPrefix(strings.TrimSpace(line), "```") {
 				fenced = !fenced
 
 				continue
-			case strings.Contains(line, oldSpellingsParagraph):
-				listing = true
-			case strings.TrimSpace(line) == "":
-				listing = false
 			}
 
-			if !listing {
-				check(filepath.ToSlash(rel), i+1, line, fenced)
-			}
+			check(filepath.ToSlash(rel), i+1, line, fenced)
 		}
 	}
 
@@ -298,17 +274,7 @@ func TestHelpKeepsTheStartVocabulary(t *testing.T) {
 				texts = append(texts, df.GetUsage())
 			}
 
-			// --drives is the hidden old spelling of --batches
-			for _, name := range f.Names() {
-				if name != "drives" {
-					texts = append(texts, name)
-				}
-			}
-		}
-
-		// f10 drive is the hidden old spelling of f10 start --propose
-		if path == "f10 drive" {
-			return
+			texts = append(texts, f.Names()...)
 		}
 
 		for _, text := range texts {

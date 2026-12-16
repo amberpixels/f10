@@ -10,10 +10,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/render"
 )
 
-// ExitHeader carries a command's exit code on its error, which Connect has
-// no field for, so the CLI exits with the code it exited with in process.
-const ExitHeader = "F10-Exit"
-
 // KindHeader names a refusal a caller tells apart by kind rather than by
 // its words: KindOutside is a caller outside Herdr.
 const (

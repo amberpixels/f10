@@ -14,6 +14,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
@@ -90,11 +91,11 @@ func Forward(ctx context.Context, in ForwardInput) (Forwarded, error) {
 	ws := worktree.WorkspaceAt(wss, path)
 	if ws == nil {
 		return Forwarded{}, fmt.Errorf(
-			"no %s workspace shows %s (branch %s): open it with "+edition.From(ctx).CLI()+" start %s",
+			"no %s workspace shows %s (branch %s): open it with %s",
 			agents.Agents(in.Main).Name(),
 			path,
 			name,
-			in.Task.ID,
+			nextaction.Start.For(edition.From(ctx), in.Task.ID),
 		)
 	}
 

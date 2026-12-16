@@ -1,6 +1,7 @@
 package textx
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
@@ -72,5 +73,27 @@ func TestJoin(t *testing.T) {
 		if got := JoinOr(c.in); got != c.or {
 			t.Errorf("JoinOr(%q) = %q, want %q", c.in, got, c.or)
 		}
+	}
+}
+
+func TestFirstLineTrimmed(t *testing.T) {
+	t.Parallel()
+
+	for in, want := range map[string]string{"": "", "\n\n  a b  \nc": "a b", "one": "one", " x \r\n": "x"} {
+		if got := FirstLineTrimmed(in); got != want {
+			t.Errorf("FirstLineTrimmed(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestUnion(t *testing.T) {
+	t.Parallel()
+
+	if got := Union([]string{"b", "a"}, []string{"c", "a"}); !slices.Equal(got, []string{"a", "b", "c"}) {
+		t.Errorf("Union = %q", got)
+	}
+
+	if got := Union(nil, []string{}); got != nil {
+		t.Errorf("Union of nothing = %#v, want nil", got)
 	}
 }

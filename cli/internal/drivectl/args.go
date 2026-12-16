@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/notation"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/textx"
@@ -627,26 +628,12 @@ func cutFlow(args []string) ([]string, string, error) {
 func DriveNumber(s string) (int, error) {
 	n, err := strconv.Atoi(strings.TrimSpace(s))
 	if err != nil || n <= 0 {
-		return 0, fmt.Errorf("%q is not a batch number: "+edition.CLI()+" status --batches shows them", s)
+		return 0, fmt.Errorf(
+			"%q is not a batch number: %s shows them",
+			s,
+			nextaction.Batches.For(edition.Process(), ""),
+		)
 	}
 
 	return n, nil
-}
-
-// Renamed is the one line an old spelling prints on stderr, for the one
-// release it still works. Every site that serves an old spelling carries
-// the comment "one-release alias:", so one search finds what to remove.
-func Renamed(old, now string) string {
-	return fmt.Sprintf("%s still works for one release: use %s", old, now)
-}
-
-// OldNumber reads a token as a batch number, the old way to name a batch.
-// A task id names it now, so a positive integer is read this way for one
-// more release only.
-//
-// one-release alias: a batch named by its number
-func OldNumber(token string) (int, bool) {
-	n, err := strconv.Atoi(strings.TrimSpace(token))
-
-	return n, err == nil && n > 0
 }

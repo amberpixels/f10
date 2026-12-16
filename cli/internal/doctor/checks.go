@@ -16,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 )
 
@@ -462,7 +463,7 @@ func herdrInfo(ctx context.Context, env *Env, exe string) string {
 	var info string
 
 	if res, err := env.Run(ctx, env.Layout.CheckoutRoot, exe, "--version"); err == nil && res.Code == 0 {
-		if v := firstLine(res.Stdout); v != "" {
+		if v := textx.FirstLineTrimmed(res.Stdout); v != "" {
 			info += " (" + v + ")"
 		}
 	}
@@ -475,12 +476,6 @@ func herdrInfo(ctx context.Context, env *Env, exe string) string {
 	}
 
 	return info
-}
-
-func firstLine(s string) string {
-	line, _, _ := strings.Cut(strings.TrimSpace(s), "\n")
-
-	return strings.TrimSpace(line)
 }
 
 // herdrPluginState reads `herdr plugin list --json`. Only a local source

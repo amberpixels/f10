@@ -2,6 +2,7 @@ package edition
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -18,6 +19,15 @@ import (
 // RootEnv names the plugin root the shim runs from, whose marker holds the
 // edition's cuts.
 const RootEnv = "F10_PLUGIN_ROOT"
+
+// PluginRoot is the plugin root a command runs from: flag, else the shim's
+// RootEnv, else the CLAUDE_PLUGIN_ROOT Claude Code sets for hooks and skills.
+func PluginRoot(flag string) string {
+	return cmp.Or(flag, os.Getenv(RootEnv), os.Getenv("CLAUDE_PLUGIN_ROOT"))
+}
+
+// AnyEditionFlag runs a skill or a start past another edition's claim.
+const AnyEditionFlag = "--any-edition"
 
 // CutSkillsEnv carries a batch's cut skills into the drive the daemon
 // starts, which has no plugin root of its own.

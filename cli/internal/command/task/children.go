@@ -10,6 +10,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -77,7 +78,11 @@ func DeliveredLine(ctx context.Context, t *target.Target, r ref.Ref) string {
 		}
 	}
 
-	return fmt.Sprintf("all %d subtasks closed: `"+edition.CLI()+" finish %s` closes it", len(all), r.ID)
+	return fmt.Sprintf(
+		"all %d subtasks closed: %#q closes it",
+		len(all),
+		nextaction.Finish.For(edition.Process(), r.ID),
+	)
 }
 
 // OpenRows is rows without the finished ones, put in tree order again: a

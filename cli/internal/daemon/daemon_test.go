@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	stdlog "log"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -753,46 +754,42 @@ func TestDrainKeepsADriveThatAsksToResume(t *testing.T) {
 	}
 }
 
-// A child one release older reads the two variables under their old names,
-// so the daemon sets both spellings, each to the same value.
-func TestServeSetsTheOldVariableNamesToo(t *testing.T) {
+// A call in flight, such as an event stream, keeps an otherwise idle
+// daemon serving.
+func TestACallInFlightKeepsTheDaemonUp(t *testing.T) {
 	t.Parallel()
 
-	s := &Server{Dir: runDir(t), Version: "v1", Child: shell}
-	serve(t, s)
+	release := make(chan struct{})
 
-	script := `[ "$F10_DRIVE_FILE" = "$F10_BATCH_FILE" ] && [ -n "$F10_DRIVE_RESUMES" ] && [ -n "$F10_BATCH_RESUMES" ] ` +
-		`&& echo 7 > "$F10_DRIVE_FILE"; sleep 0.3; exit 4`
+	s := &Server{
+		Dir: runDir(t), Version: "v1", Child: shell, Idle: 50 * time.Millisecond, Tick: 10 * time.Millisecond,
+		Handler: func(*Server) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				<-release
+				w.WriteHeader(http.StatusOK)
+			})
+		},
+	}
+	done := serve(t, s)
 
-	rep, err := call(
-		t.Context(),
-		s.Dir,
-		request{Op: opRun, Argv: []string{script}, Dir: "/", Root: "/r", Key: "GH-1"},
-		0,
-	)
-	if err != nil {
-		t.Fatal(err)
+	go func() {
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, SocketURL+"/stream", http.NoBody)
+		if res, err := SocketHTTP(s.Dir).Do(req); err == nil {
+			_ = res.Body.Close()
+		}
+	}()
+
+	select {
+	case err := <-done:
+		t.Fatalf("the daemon idled out with a call in flight: %v", err)
+	case <-time.After(300 * time.Millisecond):
 	}
 
-	if exit := waitExit(t, rep.Log); exit != (Exit{Code: 4, Drive: 7}) {
-		t.Errorf("exit = %+v, want batch 7 written through the old name", exit)
-	}
-}
+	close(release)
 
-// A child under a daemon one release older finds only the old names.
-func TestEnvOfReadsTheOldNameWhenTheNewIsUnset(t *testing.T) {
-	t.Setenv(NumberFileEnv, "")
-	t.Setenv(OldNumberFileEnv, "/tmp/old")
-	t.Setenv(ResumeEnv, "")
-	t.Setenv(OldResumeEnv, "1")
-
-	if EnvOf(NumberFileEnv) != "/tmp/old" || EnvOf(ResumeEnv) != "1" {
-		t.Errorf("old names read as %q and %q", EnvOf(NumberFileEnv), EnvOf(ResumeEnv))
-	}
-
-	t.Setenv(NumberFileEnv, "/tmp/new")
-
-	if EnvOf(NumberFileEnv) != "/tmp/new" {
-		t.Errorf("the new name does not win: %q", EnvOf(NumberFileEnv))
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the daemon did not idle out once the call ended")
 	}
 }

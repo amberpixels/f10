@@ -5,12 +5,14 @@ package projectload
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -71,7 +73,7 @@ func Render(ctx context.Context, cwd string, a Args) string {
 	l := load{ctx: ctx, cwd: cwd, lay: lay, t: t, steps: a.Steps, layers: lay.ProjectLayers()}
 
 	// only a layer with a project.md to print: an edition that bakes no file prints nothing
-	if len(lay.Layers) > len(l.layers) && isFile(filepath.Join(lay.Layers[0].Dir, "project.md")) {
+	if len(lay.Layers) > len(l.layers) && fsx.IsFile(filepath.Join(lay.Layers[0].Dir, "project.md")) {
 		l.edition = lay.Layers[0].Dir
 	}
 
@@ -109,14 +111,7 @@ func (l *load) file(path string) {
 func (l *load) overlaysOnly() string {
 	l.line("=== f10 overlays @ %s (%s) ===", l.lay.CheckoutRoot, l.lay.Source)
 
-	for _, layer := range l.layers {
-		for _, s := range l.steps {
-			if p := filepath.Join(layer.Dir, s+".md"); isFile(p) {
-				l.line("--- overlay: %s.md (%s) ---", s, layer.Dir)
-				l.file(p)
-			}
-		}
-	}
+	WriteOverlays(&l.b, l.layers, l.steps, true)
 
 	var absent []string
 
@@ -270,7 +265,7 @@ func (l *load) editionLayer() {
 func (l *load) layer(layer layout.Layer) {
 	l.line("--- layer: %s (%s) ---", layer.Label, layer.Dir)
 
-	if p := filepath.Join(layer.Dir, "project.md"); isFile(p) {
+	if p := filepath.Join(layer.Dir, "project.md"); fsx.IsFile(p) {
 		l.line("--- project.md ---")
 		l.file(p)
 
@@ -280,18 +275,41 @@ func (l *load) layer(layer layout.Layer) {
 		}
 	}
 
-	for _, s := range l.steps {
-		if p := filepath.Join(layer.Dir, s+".md"); isFile(p) {
-			l.line("--- overlay: %s.md ---", s)
-			l.file(p)
+	WriteOverlays(&l.b, []layout.Layer{layer}, l.steps, false)
+}
+
+// WriteOverlays prints each layer's overlay of each step, layer by layer,
+// and returns their paths. withDir names the layer in each overlay's header,
+// for a print that does not open each layer with a header of its own.
+func WriteOverlays(w io.Writer, layers []layout.Layer, steps []string, withDir bool) []string {
+	var paths []string
+
+	for _, layer := range layers {
+		for _, s := range steps {
+			p := filepath.Join(layer.Dir, s+".md")
+			if !fsx.IsFile(p) {
+				continue
+			}
+
+			if withDir {
+				fmt.Fprintf(w, "--- overlay: %s.md (%s) ---\n", s, layer.Dir)
+			} else {
+				fmt.Fprintf(w, "--- overlay: %s.md ---\n", s)
+			}
+
+			data, _ := os.ReadFile(p)
+			_, _ = w.Write(append(data, '\n'))
+			paths = append(paths, p)
 		}
 	}
+
+	return paths
 }
 
 // supplied says whether any project layer holds the file.
 func (l *load) supplied(name string) bool {
 	for _, layer := range l.layers {
-		if isFile(filepath.Join(layer.Dir, name)) {
+		if fsx.IsFile(filepath.Join(layer.Dir, name)) {
 			return true
 		}
 	}
@@ -364,7 +382,7 @@ func (l *load) signals() {
 	}
 
 	for _, f := range []string{"go.mod", "Gemfile", "package.json"} {
-		if isFile(filepath.Join(l.cwd, f)) {
+		if fsx.IsFile(filepath.Join(l.cwd, f)) {
 			l.line("stack signal: %s present", f)
 		}
 	}
@@ -373,7 +391,7 @@ func (l *load) signals() {
 		l.line("stack signal: *.gemspec present")
 	}
 
-	if plans := filepath.Join(storage, "plans"); isDir(plans) {
+	if plans := filepath.Join(storage, "plans"); fsx.IsDir(plans) {
 		l.line("existing plans: %d file(s) in %s/", len(mdFiles(plans)), plans)
 	}
 
@@ -416,16 +434,4 @@ func opensFrontmatter(path string) bool {
 	first, _, _ := strings.Cut(string(data), "\n")
 
 	return strings.Join(strings.Fields(first), "") == "---"
-}
-
-func isFile(path string) bool {
-	fi, err := os.Stat(path)
-
-	return err == nil && !fi.IsDir()
-}
-
-func isDir(path string) bool {
-	fi, err := os.Stat(path)
-
-	return err == nil && fi.IsDir()
 }

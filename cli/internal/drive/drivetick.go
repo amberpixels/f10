@@ -20,6 +20,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -82,7 +83,8 @@ func Drive(ctx context.Context, w io.Writer, in *DriveInput) (err error) {
 		in.savePending(nil)
 
 		// the daemon running this drive learns its number here
-		if path := daemon.EnvOf(daemon.NumberFileEnv); path != "" {
+		if path := os.Getenv(daemon.NumberFileEnv); path != "" {
+			//nolint:gosec // the path the daemon itself set for this child
 			if err := os.WriteFile(path, []byte(strconv.Itoa(in.Rec.Number)+"\n"), 0o600); err != nil {
 				fmt.Fprintf(w, "  telling the daemon the batch's number: %v\n", err)
 			}
@@ -581,7 +583,7 @@ func (in *DriveInput) markBehind(ctx context.Context, r *DriveRun) error {
 
 			if st.Retargeted {
 				return fmt.Errorf("%s targets %s, not %s, which %s was started on: retarget it back, "+
-					"or catch it up by hand with "+edition.SkillPrefix()+"catchup in %s", pr.URL, pr.Base,
+					"or catch it up by hand with "+nextaction.Catchup.For(edition.Process(), "")+" in %s", pr.URL, pr.Base,
 					strings.TrimPrefix(aim.Name, "origin/"), branch, r.O.Path)
 			}
 		}

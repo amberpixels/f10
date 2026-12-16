@@ -12,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -216,8 +217,9 @@ func refuseWorkPastMerge(ctx context.Context, in FinishInput, def, name string, 
 	}
 
 	return fmt.Errorf("%s holds %d commit(s) past %s, which merged (first: %s %s), and finish would delete them: "+
-		"ship them in a new PR ("+edition.From(ctx).CLI()+" start %s), or delete the branch yourself if they are not wanted",
-		name, len(lost), p.URL, gitx.ShortSHA(lost[0].SHA), lost[0].Subject, ref.JoinSuffix(in.Task.ID, in.Suffix))
+		"ship them in a new PR (%s), or delete the branch yourself if they are not wanted",
+		name, len(lost), p.URL, gitx.ShortSHA(lost[0].SHA), lost[0].Subject,
+		nextaction.Start.For(edition.From(ctx), ref.JoinSuffix(in.Task.ID, in.Suffix)))
 }
 
 // settleClose decides which riders a bundle's merge closes: --close when
@@ -294,7 +296,7 @@ func (a *cleanupErrs) done(id, ended string) error {
 		return fmt.Errorf("%s: the task is finished, so settle what failed by hand", msg)
 	}
 
-	return fmt.Errorf("%s: rerun "+a.ed.CLI()+" finish %s to complete", msg, id)
+	return fmt.Errorf("%s: rerun %s to complete", msg, nextaction.Finish.For(a.ed, id))
 }
 
 // appendClosed adds the riders the merge closed; a tracker that is not the

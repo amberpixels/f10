@@ -11,6 +11,7 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
+	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/printed"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -28,7 +29,7 @@ func TestCodeOfCarriesTheExitCodeAndWhatPrinted(t *testing.T) {
 		t.Fatalf("codeOf = %T, want a Connect error", codeOf(err))
 	}
 
-	if got := ce.Meta().Get(printed.ExitHeader); got != "7" {
+	if got := ce.Meta().Get(daemon.ExitHeader); got != "7" {
 		t.Errorf("exit header = %q, want 7", got)
 	}
 

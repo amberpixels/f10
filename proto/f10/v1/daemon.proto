@@ -135,8 +135,7 @@ message RemoteListener {
 }
 
 message GetDaemonStatusResponse {
-  // drives is the old name of batches, still filled for clients built
-  // against it.
+  // drives is the old name of batches. The daemon no longer fills it.
   repeated SupervisedDrive drives = 1 [deprecated = true];
   repeated WatchedProject watches = 2;
   RemoteListener remote = 3;

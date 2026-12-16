@@ -12,11 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urfave/cli/v3"
-
 	"github.com/amberpixels/f10/cli/internal/asks"
 	inboxcmd "github.com/amberpixels/f10/cli/internal/command/inbox"
-	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
@@ -410,7 +408,7 @@ func TestInboxHookTellsNoSession(t *testing.T) {
 	repo := testkit.ScopeRepo(t, t.TempDir(), "app")
 
 	for _, driven := range []string{"1", ""} {
-		t.Setenv(launch.DrivenEnv, driven)
+		t.Setenv(daemon.DrivenEnv, driven)
 
 		for _, cwd := range []string{repo, "/"} {
 			for _, event := range []string{"SessionStart", "UserPromptSubmit"} {
@@ -429,36 +427,5 @@ func TestInboxHookTellsNoSession(t *testing.T) {
 
 	if _, isOpen, err := asks.Get(dir, asks.Key("/r", "FT-1")); err != nil || !isOpen {
 		t.Errorf("the open ask did not survive: open %v, %v", isOpen, err)
-	}
-}
-
-// The old asks noun runs the same verbs, hidden, so an installed plugin's
-// f10 asks hook keeps working until the plugin updates.
-func TestAsksAliasMatchesInbox(t *testing.T) {
-	inbox, alias := inboxcmd.Command(), inboxcmd.AsksAlias()
-	if inbox.Name != "inbox" || inbox.Hidden {
-		t.Fatalf("inbox = %q, hidden %v", inbox.Name, inbox.Hidden)
-	}
-
-	if alias.Name != "asks" || !alias.Hidden {
-		t.Fatalf("alias = %q, hidden %v", alias.Name, alias.Hidden)
-	}
-
-	verbs := func(cmds []*cli.Command) []string {
-		out := make([]string, 0, len(cmds))
-		for _, c := range cmds {
-			out = append(out, c.Name)
-		}
-
-		return out
-	}
-
-	if got, want := verbs(
-		alias.Commands,
-	), verbs(
-		inbox.Commands,
-	); !slices.Equal(got, want) ||
-		!slices.Contains(got, "hook") {
-		t.Errorf("alias verbs %v, inbox verbs %v", got, want)
 	}
 }

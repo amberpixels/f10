@@ -42,6 +42,12 @@ type Ensurer struct {
 	StartWait, DrainWait time.Duration
 }
 
+// Ensure is Ensurer.Ensure with no options: the daemon a plain client
+// takes, for callers that neither follow a drive nor check for a batch.
+func Ensure(ctx context.Context, dir, version string) (Info, error) {
+	return (&Ensurer{Dir: dir, Version: version}).Ensure(ctx)
+}
+
 // Ensure returns a daemon listening, starting one when none does. A newer
 // client replaces an idle daemon at once. A busy one finishes its batches
 // and refreshes after. An older client outside a batch is refused.
@@ -51,10 +57,6 @@ func (e *Ensurer) Ensure(ctx context.Context) (Info, error) {
 	info, err := e.ensure(ctx)
 	if err != nil {
 		return info, err
-	}
-
-	if info.Legacy {
-		return info, errors.New(legacyStatusError(info.Version))
 	}
 
 	return info, APIError(info, e.Version)
@@ -258,15 +260,16 @@ func (e *Ensurer) locked(ctx context.Context, rep Info) bool {
 	return e.InBatch == nil || !e.InBatch(ctx)
 }
 
-// drivenEnv is launch.DrivenEnv, which this package sits below.
-const drivenEnv = "F10_DRIVEN"
+// DrivenEnv marks the environment of an agent a drive runs, so a hook can
+// tell a drive's agent from one the user works in.
+const DrivenEnv = "F10_DRIVEN"
 
 func (e *Ensurer) driven() bool {
 	if e.Driven != nil {
 		return *e.Driven
 	}
 
-	return os.Getenv(drivenEnv) != ""
+	return os.Getenv(DrivenEnv) != ""
 }
 
 func (e *Ensurer) hello(ctx context.Context) (Info, error) {

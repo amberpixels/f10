@@ -30,7 +30,7 @@ var Table = []Rule{
 	// leaves: text, files, git, the shell and the terminal, which read no
 	// project state, so nothing of the domain may reach into them
 	{Prefix: "internal/textx", Rank: -2},
-	{Prefix: "internal/fsx", Rank: -2},
+	{Prefix: "internal/fsx", Rank: -3},      // stdlib only, so gitx and the edition build share its file tests
 	{Prefix: "internal/taskid", Rank: -3},   // the id's grammar, which the notation builds its patterns from
 	{Prefix: "internal/notation", Rank: -2}, // how start's command line spells an entry, no I/O
 	{Prefix: "internal/shell", Rank: -2},
@@ -51,6 +51,7 @@ var Table = []Rule{
 	{Prefix: "internal/projects", Rank: -2},
 	{Prefix: "internal/edition", Rank: -2},   // the build and the name a process runs under, no project state
 	{Prefix: "internal/driveplan", Rank: -1}, // the drive proposal's rules, no I/O, spelt through notation
+	{Prefix: "internal/skillargs", Rank: -1}, // a skill's argument as typed, which the preamble and the seed share
 	{Prefix: "internal/ui", Rank: -1},
 	{Prefix: "internal/tasktree", Rank: -1},
 	{Prefix: "internal/trackerdriver", Rank: -1}, // imports shell
@@ -113,7 +114,10 @@ var Table = []Rule{
 	{Prefix: "internal/command/pr", Rank: 4},
 	{Prefix: "internal/command/refs", Rank: 4},
 	{Prefix: "internal/command/review", Rank: 4},
-	{Prefix: "internal/command/config", Rank: 4},
+	// ship's flow one unit at a time, whose flags config's flow next parses.
+	// It writes the badge through command/state, so it ranks as a command
+	{Prefix: "internal/command/flownext", Rank: 4},
+	{Prefix: "internal/command/config", Rank: 5},
 	{Prefix: "internal/command/standup", Rank: 4},
 	{Prefix: "internal/command/board", Rank: 4},
 	{Prefix: "internal/command/status", Rank: 4},

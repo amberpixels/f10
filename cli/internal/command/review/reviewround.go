@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/findings"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/reviews"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -71,11 +72,11 @@ func roundsDoc(st findings.Status) string {
 	case findings.Merged:
 		row("decline", "already merged, nothing to review")
 	case findings.Unsettled:
-		row("decline", "round 1 has findings without a verdict: run "+edition.SkillPrefix()+"resolve")
+		row("decline", "round 1 has findings without a verdict: run "+nextaction.ResolveHere.For(edition.Process(), ""))
 	case findings.Exhausted:
 		why := "every finding is settled"
 		if len(st.Open) > 0 {
-			why = "these wait: run " + edition.SkillPrefix() + "resolve"
+			why = "these wait: run " + nextaction.ResolveHere.For(edition.Process(), "")
 		}
 
 		row("decline", "round "+strconv.Itoa(findings.LastRound)+" is the last; "+why)

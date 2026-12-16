@@ -18,6 +18,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lore"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -43,8 +44,8 @@ func Ref(ctx context.Context, t *target.Target, token string) (ref.Ref, string, 
 
 		if r.Origin == ref.OriginSession {
 			return ref.Ref{}, "", "", fmt.Errorf(
-				"the branch names no task: name it ("+edition.From(ctx).CLI()+" finish %s)",
-				r.Label(),
+				"the branch names no task: name it (%s)",
+				nextaction.Finish.For(edition.From(ctx), r.Label()),
 			)
 		}
 

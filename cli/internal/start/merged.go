@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/daemon"
@@ -22,7 +23,7 @@ import (
 // branch unasked, while the user may have meant to finish the task, and a
 // typed suffix is the answer. It skips what ClosedSwitch skips.
 func MergedStart(ctx context.Context, t *target.Target, a drivectl.DriveArgs) error {
-	if a.Resume > 0 || a.Span || len(a.Answers) > 0 || daemon.EnvOf(daemon.ResumeEnv) != "" {
+	if a.Resume > 0 || a.Span || len(a.Answers) > 0 || os.Getenv(daemon.ResumeEnv) != "" {
 		return nil
 	}
 

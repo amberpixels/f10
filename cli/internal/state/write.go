@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,6 +17,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/skillargs"
 	"github.com/amberpixels/f10/cli/internal/taskid"
 )
 
@@ -288,7 +288,6 @@ func Prune(dir string, now time.Time) {
 				[]string{
 					fileExt, lockExt, ".conventions", startedExt, modelExt, waitExt, backgroundExt,
 					promptExt, launchesExt, projectExt, usageExt, argsExt, editionOKExt,
-					legacyAsksExt, legacyInboxExt,
 				},
 				func(ext string) bool { return strings.HasSuffix(name, ext) },
 			) {
@@ -535,18 +534,6 @@ func (r *Run) EndTurn() bool {
 	return true
 }
 
-// SetFinal declares the ship pipeline's last step, for the Stop backstop: a
-// turn ending on it is a dropped `set ship done`; mid-pipeline is a pause.
-func (r *Run) SetFinal(step string) error {
-	if step == "" {
-		return usagef("final needs a step name")
-	}
-
-	r.Final = step
-
-	return nil
-}
-
 // SetPipeline declares the ship pipeline's steps, in order; its last is the
 // final step.
 func (r *Run) SetPipeline(steps []string) error {
@@ -612,53 +599,19 @@ func (r *Run) Backstop() bool {
 	return changed
 }
 
-var (
-	pipelineWord  = regexp.MustCompile(`^\s*[A-Za-z][A-Za-z0-9_-]*:\s+(.*)$`)
-	dryRunPattern = "--dry-run"
-)
-
-func tokens(args string) []string {
-	return strings.Fields(strings.ReplaceAll(args, dryRunPattern, ""))
-}
-
-func isURL(t string) bool { return strings.HasPrefix(t, "http://") || strings.HasPrefix(t, "https://") }
-
-// isDescription reads a first token that is an id, plan path or url as a
-// reference whatever follows, since the model appends context to skill args;
-// otherwise one token is a reference and a sentence a description.
-func isDescription(args string) bool {
-	toks := tokens(args)
-	if len(toks) == 0 {
-		return false
+// refOf is the task the argument names, a bundle by its lead and a plan
+// file by its name. It is "" for a url or a description.
+func refOf(a skillargs.Args) string {
+	if a.PlanFile() {
+		return strings.TrimSuffix(filepath.Base(a.Subject), ".md")
 	}
 
-	first, _, _ := strings.Cut(toks[0], "+")
-	if strings.HasSuffix(first, ".md") || isURL(first) || taskid.IsWord(first) || taskid.IsNumber(first) {
-		return false
-	}
-
-	return len(toks) > 1
-}
-
-// refTaskOf is the task the first token names, a bundle by its lead.
-func refTaskOf(args string) string {
-	toks := tokens(args)
-	if len(toks) == 0 {
+	ids := a.TaskIDs()
+	if len(ids) == 0 || strings.HasPrefix(ids[0], "https://") {
 		return ""
 	}
 
-	first, _, _ := strings.Cut(toks[0], "+")
-
-	switch {
-	case strings.HasSuffix(first, ".md"):
-		return strings.TrimSuffix(filepath.Base(first), ".md")
-	case isURL(first):
-		return ""
-	case taskid.IsWord(first) || taskid.IsNumber(first):
-		return first
-	}
-
-	return ""
+	return strings.TrimPrefix(ids[0], "#")
 }
 
 // createsTask is a skill whose argument describes a task still to be
@@ -677,14 +630,12 @@ func (r *Run) Seed(ctx context.Context, skill, args, cwd string) bool {
 		return false
 	}
 
-	// a leading pipeline name (`ship local: ABC-1042`) is not the reference
-	if m := pipelineWord.FindStringSubmatch(args); m != nil {
-		args = m[1]
-	}
-
+	// read as the preamble reads it: a flow word, the run's flags and a chain are no reference
+	a := skillargs.Parse(args)
+	ref := refOf(a)
 	chain := false
 
-	if ref := refTaskOf(args); !createsTask(skill, ref) && ref != "" && r.Task != "" {
+	if !createsTask(skill, ref) && ref != "" && r.Task != "" {
 		upRef, upTask := strings.ToUpper(ref), strings.ToUpper(r.Task)
 		chain = upRef == upTask || (taskid.IsNumber(ref) && strings.HasSuffix(upTask, "-"+ref))
 	}
@@ -715,7 +666,7 @@ func (r *Run) Seed(ctx context.Context, skill, args, cwd string) bool {
 
 		// a full id ties the run to its board row before fetch reports; a
 		// bare number waits for fetch, which knows the prefix
-		if ref := refTaskOf(args); !createsTask(skill, ref) && taskid.IsWord(ref) {
+		if !createsTask(skill, ref) && taskid.IsWord(ref) {
 			r.Task = strings.ToUpper(ref)
 		}
 	}
@@ -726,24 +677,21 @@ func (r *Run) Seed(ctx context.Context, skill, args, cwd string) bool {
 	case "capture", "debug":
 		r.Capture = "running"
 	case "plan":
-		if isDescription(args) {
+		if a.FreeText() {
 			r.Capture = "running"
 		} else {
 			r.Plan = "running"
 		}
 	case "ship":
-		if isDescription(args) {
+		if a.FreeText() {
 			r.Capture = "running"
 		}
 	}
 
 	// a plan path skips fetch, so its basename names the task; the file is
 	// evidence of earlier work
-	if toks := tokens(
-		args,
-	); (skill == "plan" || skill == "ship") && len(toks) > 0 &&
-		strings.HasSuffix(toks[0], ".md") {
-		r.Task = strings.TrimSuffix(filepath.Base(toks[0]), ".md")
+	if (skill == "plan" || skill == "ship") && a.PlanFile() {
+		r.Task = ref
 
 		if r.Capture == Upcoming {
 			r.Capture = "prior"

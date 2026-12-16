@@ -4,7 +4,6 @@ package hook
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	"encoding/json"
 	"io"
@@ -19,6 +18,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hook"
 	"github.com/amberpixels/f10/cli/internal/layout"
@@ -77,7 +77,7 @@ func runHook(ctx context.Context, cmd *cli.Command) error {
 		StateDir: state.Dir(ctx),
 		Home:     home,
 		// the shim exports its own root; Claude Code sets the other for hooks
-		PluginRoot: cmp.Or(os.Getenv("F10_PLUGIN_ROOT"), os.Getenv("CLAUDE_PLUGIN_ROOT")),
+		PluginRoot: edition.PluginRoot(""),
 		// the eval runner's sandbox: its plugin root is not the user's install
 		KeepStatusline: os.Getenv(hook.StatuslineLinkEnv) == "off",
 		Debug:          os.Getenv("F10_STATE_DEBUG") != "",

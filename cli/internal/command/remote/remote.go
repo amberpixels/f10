@@ -103,7 +103,7 @@ func runOn(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	run := daemon.RunDir()
-	if _, err := (&daemon.Ensurer{Dir: run, Version: buildinfo.Version()}).Ensure(ctx); err != nil {
+	if _, err := daemon.Ensure(ctx, run, buildinfo.Version()); err != nil {
 		return fmt.Errorf("the listener is on, but the daemon did not start: %w", err)
 	}
 

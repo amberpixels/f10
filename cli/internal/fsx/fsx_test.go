@@ -45,3 +45,22 @@ func TestWriteFileMissingDir(t *testing.T) {
 		t.Error("a missing directory wrote")
 	}
 }
+
+func TestIsFileIsDir(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	file := filepath.Join(dir, "f")
+
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if !IsFile(file) || IsDir(file) || IsFile(dir) || !IsDir(dir) {
+		t.Errorf("IsFile/IsDir disagree with a file and a dir")
+	}
+
+	if missing := filepath.Join(dir, "none"); IsFile(missing) || IsDir(missing) {
+		t.Errorf("a missing path reads as present")
+	}
+}

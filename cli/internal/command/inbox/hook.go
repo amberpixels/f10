@@ -71,8 +71,7 @@ func resumeAskBatch(ctx context.Context, a asks.Ask) error {
 
 	dir := daemon.RunDir()
 
-	e := &daemon.Ensurer{Dir: dir, Version: buildinfo.Version()}
-	if _, err := e.Ensure(ctx); err != nil {
+	if _, err := daemon.Ensure(ctx, dir, buildinfo.Version()); err != nil {
 		return err
 	}
 

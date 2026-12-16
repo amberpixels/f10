@@ -12,6 +12,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/taskid"
 )
@@ -325,7 +326,7 @@ func promotes(in Input, a Answer) Answer {
 	}
 
 	if !in.Planned && !in.Planless {
-		plan := in.Edition.Skill("plan") + " " + a.Lead
+		plan := nextaction.Plan.For(in.Edition, a.Lead)
 		if in.Driven {
 			plan += " --driven"
 		}

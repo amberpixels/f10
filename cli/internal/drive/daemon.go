@@ -19,6 +19,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -140,8 +141,7 @@ func ThroughDaemon(
 	}
 
 	if !follow {
-		e := &daemon.Ensurer{Dir: dir, Version: ver}
-		info, err := e.Ensure(ctx)
+		info, err := daemon.Ensure(ctx, dir, ver)
 		if err != nil {
 			return err
 		}
@@ -360,8 +360,9 @@ func followAsks(ctx context.Context, w io.Writer, dir, root, log string) (daemon
 		if errors.Is(err, context.Canceled) {
 			fmt.Fprintf(
 				w,
-				"\nbatch %d still waits on its asks: "+edition.CLI()+" status --batches shows it\n",
+				"\nbatch %d still waits on its asks: %s shows it\n",
 				exit.Drive,
+				nextaction.Batches.For(edition.Process(), ""),
 			)
 		}
 

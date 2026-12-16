@@ -66,7 +66,7 @@ func startLoad(plugin, stateDir string, prompts []string) Load {
 		for sc.Scan() {
 			var r preamble.Record
 			if json.Unmarshal(sc.Bytes(), &r) == nil {
-				l.add(r.Words, r.Files...)
+				l.add(r.Words)
 			}
 		}
 

@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"strconv"
 	"sync"
 	"testing"
 
@@ -221,21 +220,21 @@ func Err(err error, w, ew io.Writer) error {
 		}
 	}
 
-	// the daemon being unreachable keeps its code, which says what is wrong
-	if ce.Message() == "" ||
-		(connect.CodeOf(err) == connect.CodeUnavailable && ce.Meta().Get(printed.ExitHeader) == "") {
-		return err
+	// still a Connect error once mapped means it was passed through as is
+	mapped := daemon.ExitError(err)
+	if _, passed := errors.AsType[*connect.Error](mapped); passed {
+		return mapped
 	}
 
-	if code, cerr := strconv.Atoi(ce.Meta().Get(printed.ExitHeader)); cerr == nil && code != 0 {
-		return cli.Exit(ce.Message(), code)
+	if _, coded := errors.AsType[cli.ExitCoder](mapped); coded {
+		return mapped
 	}
 
 	if ce.Meta().Get(printed.KindHeader) == printed.KindOutside {
 		return kindError{msg: ce.Message(), kind: agents.ErrNotInside}
 	}
 
-	return errors.New(ce.Message())
+	return mapped
 }
 
 // kindError is a refusal in the daemon's words that still reads as its kind.

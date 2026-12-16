@@ -14,6 +14,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/worktree"
@@ -283,8 +284,8 @@ func classifyUnpushed(f finishFacts, in FinishInput, d *finishDecision, id strin
 		return f.baseErr
 	case f.empty && f.landedAt == "" && in.Caller.refuseEmpty():
 		return fmt.Errorf("%s adds nothing to %s: nothing of %s to land; "+
-			"if the task closed without code, run "+f.ed.CLI()+" finish %s by hand to close it",
-			f.name, f.def, in.Task.ID, id)
+			"if the task closed without code, run %s by hand to close it",
+			f.name, f.def, in.Task.ID, nextaction.Finish.For(f.ed, id))
 	case f.empty:
 		// nothing merges, so no lore gate, rider or check applies
 		d.kind = landingNothing
@@ -298,11 +299,11 @@ func classifyUnpushed(f finishFacts, in FinishInput, d *finishDecision, id strin
 		}
 
 		return fmt.Errorf("%s is closed on the tracker, and %s holds commits of its own: "+
-			"reopen the task to land them, or run "+f.ed.CLI()+" finish %s --discard to drop the branch",
-			in.Task.ID, f.name, id)
+			"reopen the task to land them, or run %s --discard to drop the branch",
+			in.Task.ID, f.name, nextaction.Finish.For(f.ed, id))
 	case f.conflict:
 		return fmt.Errorf(
-			"%s conflicts with %s: run "+f.ed.SkillPrefix()+"catchup in its worktree, then finish again",
+			"%s conflicts with %s: run "+nextaction.Catchup.For(f.ed, "")+" in its worktree, then finish again",
 			f.name,
 			f.def,
 		)
@@ -316,11 +317,11 @@ func classifyUnpushed(f finishFacts, in FinishInput, d *finishDecision, id strin
 			f.def, f.def, gitx.ShortSHA(f.own), f.name)
 	case !f.onBase && f.method != "--squash":
 		return fmt.Errorf("%s starts on another task's commits (up to %s), which a %s would land too: "+
-			"run "+f.ed.SkillPrefix()+"catchup in its worktree, then finish again",
+			"run "+nextaction.Catchup.For(f.ed, "")+" in its worktree, then finish again",
 			f.name, gitx.ShortSHA(f.own), strings.TrimPrefix(f.method, "--"))
 	case f.method == "--rebase" && !f.ff:
 		return fmt.Errorf("%s is behind %s, and a rebase lands only a fast-forward here: "+
-			"run "+f.ed.SkillPrefix()+"catchup in its worktree, then finish again", f.name, f.def)
+			"run "+nextaction.Catchup.For(f.ed, "")+" in its worktree, then finish again", f.name, f.def)
 	}
 
 	d.kind = landingUnpushed
@@ -351,8 +352,8 @@ func classifyPull(f finishFacts, in FinishInput, d *finishDecision, id string) e
 			"--local cleans up here and leaves it %s", p.URL, p.Status, p.Status)
 	case f.trackerClosed:
 		return fmt.Errorf("%s is closed on the tracker, and %s is still open: "+
-			"run "+f.ed.CLI()+" finish %s --local to leave the PR and clean up here, or reopen the task to merge it",
-			in.Task.ID, p.URL, id)
+			"run %s --local to leave the PR and clean up here, or reopen the task to merge it",
+			in.Task.ID, p.URL, nextaction.Finish.For(f.ed, id))
 	case p.Base != "" && p.Base != f.def:
 		return fmt.Errorf("%s is stacked on %s, not %s: finish the task that branch belongs to first, "+
 			"and its finish retargets this PR to %s", p.URL, p.Base, f.def, f.def)
@@ -405,13 +406,14 @@ func selfClose(ed edition.Edition, in FinishInput, d *finishDecision) error {
 	switch {
 	case settled && d.ws == nil:
 		return SelfCloseError{
-			fmt.Sprintf(ed.CLI()+" finish %s would remove the worktree and branch this shell is in (%s): "+
-				"run it from the main checkout, or pass --yes to remove them after the report", in.Task.ID, d.path),
+			fmt.Sprintf("%s would remove the worktree and branch this shell is in (%s): "+
+				"run it from the main checkout, or pass --yes to remove them after the report",
+				nextaction.Finish.For(ed, in.Task.ID), d.path),
 		}
 	case !settled:
-		return SelfCloseError{fmt.Sprintf(ed.CLI()+" finish %s would close its own workspace (%s): "+
+		return SelfCloseError{fmt.Sprintf("%s would close its own workspace (%s): "+
 			"run it from the main checkout, or pass --yes to close this workspace after the report",
-			in.Task.ID, cmp.Or(worktree.WorkspaceLabel(d.ws), d.name))}
+			nextaction.Finish.For(ed, in.Task.ID), cmp.Or(worktree.WorkspaceLabel(d.ws), d.name))}
 	}
 
 	return nil
@@ -437,7 +439,7 @@ func (e ChoicesError) Error() string {
 
 	// an error, not a report line: the skill reads it, so the id stays plain
 	b.WriteString(
-		cmp.Or(e.CLI, edition.Default.CLI()) + " finish " + e.Task + " needs " + strconv.Itoa(len(e.Choices)) +
+		nextaction.Finish.For(edition.Of(e.CLI), e.Task) + " needs " + strconv.Itoa(len(e.Choices)) +
 			" answers before it changes anything:",
 	)
 

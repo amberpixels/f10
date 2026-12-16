@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 
 import { message, P } from "./api";
 import { enableNotifications, notifyState } from "./notify";
-import { onLink, redirect, route } from "./router";
+import { onLink, route } from "./router";
 import { caller, can, forgetToken, token } from "./session";
 import { api, live, openAsks, start } from "./store";
 import { ArtifactView } from "./views/Artifact";
@@ -33,8 +33,6 @@ function Page() {
   switch (path) {
     case "/inbox":
       return <Inbox />;
-    case "/asks": // the old address: drop with the f10 asks alias in v0.68
-      return <Redirect to="/inbox" />;
     case "/board":
       return <Board project={get("p")} />;
     case "/start":
@@ -48,11 +46,6 @@ function Page() {
     default:
       return <Status />;
   }
-}
-
-function Redirect({ to }: { to: string }) {
-  useEffect(() => redirect(to), [to]);
-  return null;
 }
 
 function Nav() {

@@ -40,7 +40,7 @@ func TestIsPlumbing(t *testing.T) {
 		{"forward", bash(`f10 forward EV-1 "/f10:plan EV-1 --driven"`), true},
 		{"forward then echo", bash(`f10 forward EV-1 "/f10:plan EV-1"; echo "exit=$?"`), false},
 		{"badge", bash("f10-state.sh set plan running"), true},
-		{"badge chained", bash("f10-state.sh pipeline judge implement pr; f10-state.sh set ship running judge"), true},
+		{"badge chained", bash("f10-state.sh task EV-1; f10-state.sh set ship running judge"), true},
 		{"badge and load", bash("f10-state.sh set ship running implement && f10 project load implement"), true},
 		{"lore with a semicolon in its message", bash(`f10 lore add intent --change EV-1 -m "a; b && c"`), true},
 		{"capture is work", bash(`trailers="$(f10 trace trailers --step implement)"`), false},

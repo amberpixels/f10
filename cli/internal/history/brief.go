@@ -12,6 +12,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lore"
+	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
 // MinSample is the fewest live neighbors a statistic is printed for: under
@@ -231,7 +232,7 @@ func notes(entries []lore.Entry, paths []string) []Note {
 		seen[e.ID] = true
 
 		n := Note{
-			ID: e.ID, Change: e.Change, Text: firstLine(e.Body), Chosen: e.Chosen, Rejected: e.Rejected,
+			ID: e.ID, Change: e.Change, Text: textx.FirstLineTrimmed(e.Body), Chosen: e.Chosen, Rejected: e.Rejected,
 			Anchors: []string{},
 		}
 
@@ -253,12 +254,6 @@ func decode[T proto.Message](e ledger.Event) (T, bool) {
 	p, err := ledger.Decode[T](e)
 
 	return p, err == nil || errors.Is(err, ledger.ErrNewerVersion)
-}
-
-func firstLine(s string) string {
-	line, _, _ := strings.Cut(strings.TrimSpace(s), "\n")
-
-	return strings.TrimSpace(line)
 }
 
 // ReadLedger is every ledger row Build needs: the sessions of tasks, by the

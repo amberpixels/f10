@@ -2,7 +2,6 @@ package state
 
 import (
 	"os"
-	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
@@ -90,40 +89,5 @@ func TestPruneReclaimsLaunches(t *testing.T) {
 
 	if _, err := os.Stat(LaunchesPath(dir, "new")); err != nil {
 		t.Fatalf("new launches pruned: %v", err)
-	}
-}
-
-func TestPruneReclaimsInboxMarks(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	now := time.Now()
-	old := now.Add(-pruneAge - time.Hour)
-
-	mark := func(name string) string { return filepath.Join(dir, name) }
-
-	// the marks of told asks, under both of their old names
-	for _, name := range []string{"old.inbox", "new.inbox", "older.asks"} {
-		if err := os.WriteFile(mark(name), []byte("x\n"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	for _, name := range []string{"old.inbox", "older.asks"} {
-		if err := os.Chtimes(mark(name), old, old); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	Prune(dir, now)
-
-	for _, name := range []string{"old.inbox", "older.asks"} {
-		if _, err := os.Stat(mark(name)); !os.IsNotExist(err) {
-			t.Fatalf("old mark %s kept: %v", name, err)
-		}
-	}
-
-	if _, err := os.Stat(mark("new.inbox")); err != nil {
-		t.Fatalf("new mark pruned: %v", err)
 	}
 }

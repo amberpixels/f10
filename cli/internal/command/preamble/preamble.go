@@ -4,7 +4,6 @@ package preamble
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -70,7 +69,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	root := cmp.Or(cmd.String("root"), os.Getenv("F10_PLUGIN_ROOT"), os.Getenv("CLAUDE_PLUGIN_ROOT"))
+	root := edition.PluginRoot(cmd.String("root"))
 	if root == "" {
 		return ui.Refuse(
 			ui.ExitUsage,
@@ -125,11 +124,33 @@ func run(ctx context.Context, cmd *cli.Command) error {
 
 			return err == nil && fl.Planless
 		}
+		env.Procedure = Procedure(t)
 	}
 
 	_, err = fmt.Fprint(cmd.Writer, preamble.Build(ctx, env))
 
 	return err
+}
+
+// Procedure builds a skill's procedure in process from the target, as
+// `f10 workbook` does: a flow the project does not declare is refused.
+func Procedure(t *target.Target) func(context.Context, string, workbook.Args) (string, error) {
+	return func(_ context.Context, skill string, a workbook.Args) (string, error) {
+		if a.Flow != "" {
+			if _, err := runplan.PacedFlow(t.Effective, "", a.Flow); err != nil {
+				return "", err
+			}
+		}
+
+		f := workbook.FromEffective(edition.Process(), t.Effective, t.Layout.StorageRoot.Path())
+
+		p, err := workbook.Lookup(skill, f, a)
+		if err != nil {
+			return "", err
+		}
+
+		return workbook.Render(p, f), nil
+	}
 }
 
 // execRun runs a command for the preamble, its output and exit code kept.

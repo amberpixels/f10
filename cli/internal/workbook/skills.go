@@ -13,25 +13,25 @@ const sShip = "skills/ship/SKILL.md"
 // exit. A step's own commands are its step procedure, which the skill names.
 
 func init() {
-	skill("capture", "turn a description into a tracker task", stepsSkill("capture", "plan", "capture"))
+	skill("capture", "turn a description into a tracker task", stepsSkill("capture", "capture"))
 	skill("plan", "investigate and plan a task, then stop", planSkill)
 	skill(
 		"debug",
 		"a report or a bug task traced to its cause, saved as a debug brief",
-		stepsSkill("", "plan", "debug"),
+		stepsSkill("", "debug"),
 	)
 	skill("ship", "take a task through the project's flow", shipSkill)
-	skill("judge", "a verdict on an idea, task, plan or PR", stepsSkill("", "", "judge"))
-	skill("review", "a blind local review into a findings file", stepsSkill("", "resolve", "review"))
-	skill("resolve", "settle a review's findings", stepsSkill("", "", "resolve"))
-	skill("cleanup", "tighten a change before review", stepsSkill("", "", "cleanup"))
-	skill("catchup", "bring the branch up to date with its base", stepsSkill("", "", "catchup"))
-	skill("ci", "triage a red CI run on the task's PR", stepsSkill("", "", "ci"))
-	skill("handoff", "what a change leaves for whoever ships it", stepsSkill("", "", "handoff"))
-	skill("demo", "see what a change does before merging it", stepsSkill("", "", "demo"))
-	skill("explain", "explain a change or a concept to a peer", stepsSkill("", "", "explain"))
-	skill("audit", "review what shipped over a window", stepsSkill("", "", "audit"))
-	skill("brainstorm", "think an idea through before it becomes a task", stepsSkill("", "capture", "brainstorm"))
+	skill("judge", "a verdict on an idea, task, plan or PR", stepsSkill("", "judge"))
+	skill("review", "a blind local review into a findings file", stepsSkill("", "review"))
+	skill("resolve", "settle a review's findings", stepsSkill("", "resolve"))
+	skill("cleanup", "tighten a change before review", stepsSkill("", "cleanup"))
+	skill("catchup", "bring the branch up to date with its base", stepsSkill("", "catchup"))
+	skill("ci", "triage a red CI run on the task's PR", stepsSkill("", "ci"))
+	skill("handoff", "what a change leaves for whoever ships it", stepsSkill("", "handoff"))
+	skill("demo", "see what a change does before merging it", stepsSkill("", "demo"))
+	skill("explain", "explain a change or a concept to a peer", stepsSkill("", "explain"))
+	skill("audit", "review what shipped over a window", stepsSkill("", "audit"))
+	skill("brainstorm", "think an idea through before it becomes a task", stepsSkill("", "brainstorm"))
 	skill("standup", "a status report since the last standup", standupSkill)
 	skill("start", "start tasks, each in its own worktree and agent", startSkill)
 	skill(
@@ -81,26 +81,20 @@ func init() {
 	)
 }
 
-// stepsSkill runs the named steps in order under one phase badge. next is
-// the skill the Exit offers, "" for none.
-func stepsSkill(phase, next string, steps ...string) func(Facts, Args) []Action {
+// stepsSkill is a skill whose work is its own step, under one phase badge
+// when phase is set. Its Exit offers what nexts holds for it.
+func stepsSkill(phase, name string) func(Facts, Args) []Action {
 	return func(f Facts, a Args) []Action {
-		var out []Action
-
-		for _, s := range steps {
-			act := Action{
-				Text: "Run the " + s + " procedure.",
-				Run:  []Line{line(cli("workbook").A(stepName(s)))},
-			}
-
-			if phase != "" && len(out) == 0 {
-				act.Run[0] = then(badge(phase, "running"), cli("workbook").A(stepName(s)))
-			}
-
-			out = append(out, act)
+		act := Action{
+			Text: "Run the " + name + " procedure.",
+			Run:  []Line{line(cli("workbook").A(stepName(name)))},
 		}
 
-		return append(out, exitAction(f, a, next))
+		if phase != "" {
+			act.Run[0] = then(badge(phase, "running"), cli("workbook").A(stepName(name)))
+		}
+
+		return []Action{act, exitAction(f, a, name)}
 	}
 }
 
@@ -113,18 +107,103 @@ func stepName(s string) string {
 	return s
 }
 
-func exitAction(f Facts, a Args, next string) Action {
-	if next == "" {
+// A nextOffer is one skill an Exit offers, in the words of the skill's
+// SKILL.md `Next:` line. Arg "<id>" is the task. Then chains a skill after.
+// Step marks an offer the skill's step names rather than its Next: line.
+type nextOffer struct {
+	Skill, Arg, Then, When string
+	Step                   bool
+}
+
+// nexts is what each skill's Exit offers, in its SKILL.md's `Next:` order,
+// and a test holds the two together. Offers in a row with the same When are
+// alternatives. An offer with no Skill names when none is offered.
+var nexts = map[string][]nextOffer{
+	"capture":    {{Skill: "plan", Arg: "<id>"}},
+	"plan":       {{Skill: "ship", Arg: "<id>"}},
+	"review":     {{Skill: "resolve", Arg: "<id>"}},
+	"cleanup":    {{Skill: "review"}},
+	"handoff":    {{Skill: "finish", Arg: "<id>"}},
+	"catchup":    {{Skill: "ship", Arg: "<id>", When: "when the run came from ship's failure report"}},
+	"brainstorm": alternatives("on the transient id, once a shape is settled", "plan", "capture"),
+	"judge": append(
+		alternatives("on the idea's transient id after proceed on a raw idea", "plan", "capture"),
+		nextOffer{Skill: "plan", When: "after rethink on a task"},
+	),
+	"resolve": {
+		{Skill: "finish", Arg: "<id>", When: "when nothing is left to settle and a PR is open"},
+		{Skill: "review", When: "only when the review step's Rounds calls for round two"},
+	},
+	"explain": {
+		{Skill: "judge", When: "for a doubt about the shape"},
+		{Skill: "review", When: "for a bug worth confirming"},
+		{Skill: "demo", When: "for a thing worth seeing run"},
+	},
+	"audit": {
+		{Skill: "start", Arg: "<task>", When: "for one task"},
+		{Skill: "start", Arg: "<parent>", When: "once a parent and its subtasks exist"},
+	},
+	// the debug step's point 6 adds the raw report's line and the brief that holds no bug
+	"debug": {
+		{Skill: "plan", Arg: "<id>", When: "for a task, once its brief is saved"},
+		{Skill: "capture", Arg: "<the brief's path>", Then: "plan", When: "for each brief of a raw report", Step: true},
+		{When: "none after a `not a bug` brief", Step: true},
+	},
+}
+
+func alternatives(when string, skills ...string) []nextOffer {
+	out := make([]nextOffer, len(skills))
+	for i, s := range skills {
+		out[i] = nextOffer{Skill: s, Arg: "<id>", When: when}
+	}
+
+	return out
+}
+
+func exitAction(f Facts, a Args, skill string) Action {
+	offers := nexts[skill]
+	if len(offers) == 0 {
 		return Action{Text: "Stop at the report."}
 	}
 
-	return Action{
-		Text: "Stop at the report, and offer the next skill in one line: " + f.Edition.Skill(
-			next,
-		) + " " + id(
-			a,
-		) + ". A chained `&& /" + f.Edition.Prefix() + "...` runs instead of being offered.",
+	var groups []string
+
+	for i := 0; i < len(offers); {
+		var alts []string
+
+		j := i
+		for ; j < len(offers) && offers[j].When == offers[i].When; j++ {
+			if o := offers[j]; o.Skill != "" {
+				alts = append(alts, o.command(f, a))
+			}
+		}
+
+		groups = append(groups, strings.TrimSpace(strings.Join(alts, " or ")+" "+offers[i].When))
+		i = j
 	}
+
+	return Action{
+		Text: "Stop at the report, and offer the next skill in one line: " + strings.Join(groups, "; ") +
+			". A chained `&& /" + f.Edition.Prefix() + "...` runs instead of being offered.",
+	}
+}
+
+func (o nextOffer) command(f Facts, a Args) string {
+	c := f.Edition.Skill(o.Skill)
+
+	switch o.Arg {
+	case "":
+	case "<id>":
+		c += " " + id(a)
+	default:
+		c += " " + o.Arg
+	}
+
+	if o.Then != "" {
+		c += " && " + f.Edition.Skill(o.Then)
+	}
+
+	return c
 }
 
 func planSkill(f Facts, a Args) []Action {
@@ -154,7 +233,7 @@ func planSkill(f Facts, a Args) []Action {
 		out = append(out, Action{Text: "Driven: every gap stays on its default and the report lists it."})
 	}
 
-	return append(out, exitAction(f, a, "ship"))
+	return append(out, exitAction(f, a, "plan"))
 }
 
 func shipSkill(f Facts, a Args) []Action {
@@ -271,7 +350,7 @@ func standupSkill(f Facts, a Args) []Action {
 			Text: "Once delivered, mark the period reported.",
 			Run:  []Line{line(cli("standup", "mark").F("since", "<since>"))},
 		},
-		exitAction(f, a, ""),
+		exitAction(f, a, "standup"),
 	}
 }
 
@@ -294,7 +373,7 @@ func startSkill(f Facts, a Args) []Action {
 				line(cli("resume").A("<task-id>")),
 			},
 		},
-		exitAction(f, a, ""),
+		exitAction(f, a, "start"),
 	}
 }
 
