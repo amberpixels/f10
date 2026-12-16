@@ -26,6 +26,7 @@ func dispatchRecorded(t *testing.T, env *Env, raw []byte) {
 	defer rec.Close()
 
 	env.Observers = []observe.Observer{rec}
+	env.WrittenThisRun = rec.WrittenThisRun
 	Dispatch(context.Background(), raw, env)
 }
 

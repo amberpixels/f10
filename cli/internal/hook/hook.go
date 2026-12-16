@@ -98,6 +98,9 @@ type Env struct {
 
 	// Observers receive every observation after the badge has applied it.
 	Observers []observe.Observer
+	// WrittenThisRun reports a file a command named as written since the
+	// session's run started; nil counts nothing as written.
+	WrittenThisRun func(ctx context.Context, session, path string) bool
 }
 
 func (e *Env) now() time.Time {
@@ -201,7 +204,7 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 		beginTurn(ctx, env, sid, in.Skill)
 		notify(ctx, env, sid, p.Cwd, started(ctx, env, sid, p, in.Skill, in.Args)...)
 	case "PostToolUse":
-		obs := observed(ctx, env, p)
+		obs := written(ctx, env, sid, observed(ctx, env, p))
 		b := badge{env: env, session: sid, cwd: p.Cwd}
 
 		for _, o := range obs {
@@ -471,6 +474,15 @@ func started(ctx context.Context, env *Env, sid string, p Payload, name, args st
 	}
 
 	return withContext(obs, runContext(ctx, env, sid, p.Cwd, p.Transcript, ""))
+}
+
+// written drops a file a command named but this run did not write, before
+// the badge or any observer sees it: a read is not a save.
+func written(ctx context.Context, env *Env, sid string, obs []observe.Observation) []observe.Observation {
+	return slices.DeleteFunc(obs, func(o observe.Observation) bool {
+		return observe.MetaOf(o).Named &&
+			(env.WrittenThisRun == nil || !env.WrittenThisRun(ctx, sid, observe.PathOf(o)))
+	})
 }
 
 // observed turns a PostToolUse payload into observations.

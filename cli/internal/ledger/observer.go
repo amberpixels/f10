@@ -133,9 +133,37 @@ func (ob *Observer) Observe(ctx context.Context, o observe.Observation) error {
 	return nil
 }
 
+// WrittenThisRun reports a file a command named as modified since the
+// session's run started: a command that only read an older file wrote nothing.
+func (ob *Observer) WrittenThisRun(ctx context.Context, session, path string) bool {
+	fi, err := os.Stat(path)
+	if err != nil || session == "" {
+		return false
+	}
+
+	l := ob.open(ctx)
+	if l == nil {
+		return false
+	}
+
+	start, ok, err := l.Last(ctx, Filter{Session: session, Kind: RunStarted})
+
+	// mtimes may be coarser than the run's stamp
+	return err == nil && ok && !fi.ModTime().Before(start.At.Truncate(time.Second))
+}
+
 // open opens the ledger once, for an observation that reads prior rows.
 // A failed open leaves ob.l nil: the reader then sees no prior rows.
 func (ob *Observer) open(ctx context.Context) *Ledger {
+	// the hook asks WrittenThisRun before any Observe set the path
+	if ob.path == "" {
+		ob.path = Path(ctx)
+	}
+
+	if ob.path == "" {
+		return nil
+	}
+
 	if !ob.opened {
 		ob.opened = true
 
@@ -251,53 +279,22 @@ func (ob *Observer) events(ctx context.Context, o observe.Observation, m observe
 	case *observe.WaitEnded:
 		return one(WaitEnded, Observed, "", &WaitEndedPayload{Reason: o.Reason, Tool: o.Tool, By: o.By})
 	case *observe.PlanWritten:
-		if m.Named && !ob.writtenThisRun(ctx, m.Session, o.Path) || ob.planSaved(ctx, m.Session, o) {
+		if ob.planSaved(ctx, m.Session, o) {
 			return nil
 		}
 
 		return one(PlanSaved, Artifact, o.Task, &PlanSavedPayload{Path: o.Path, Task: o.Task})
 	case *observe.SpikeWritten:
-		if m.Named && !ob.writtenThisRun(ctx, m.Session, o.Path) {
-			return nil
-		}
-
 		return one(SpikeSaved, Artifact, o.Task, &SpikeSavedPayload{Path: o.Path, Task: o.Task})
 	case *observe.PlanArchived:
 		return one(PlanSuperseded, Artifact, o.Task, &PlanSupersededPayload{From: o.From, To: o.To, Task: o.Task})
 	case *observe.FindingsWritten:
-		if m.Named && !ob.writtenThisRun(ctx, m.Session, o.Path) {
-			return nil
-		}
-
 		return ob.findings(ctx, o)
 	case *observe.VerdictWritten:
-		if m.Named && !ob.writtenThisRun(ctx, m.Session, o.Path) {
-			return nil
-		}
-
 		return ob.verdict(ctx, o, m)
 	}
 
 	return nil
-}
-
-// writtenThisRun reports a file a command named as modified since the
-// session's run started: a command that only read an older file wrote nothing.
-func (ob *Observer) writtenThisRun(ctx context.Context, session, path string) bool {
-	fi, err := os.Stat(path)
-	if err != nil || session == "" {
-		return false
-	}
-
-	l := ob.open(ctx)
-	if l == nil {
-		return false
-	}
-
-	start, ok, err := l.Last(ctx, Filter{Session: session, Kind: RunStarted})
-
-	// mtimes may be coarser than the run's stamp
-	return err == nil && ok && !fi.ModTime().Before(start.At.Truncate(time.Second))
 }
 
 // planSaved reports a save this session already recorded for this plan: one

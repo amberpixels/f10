@@ -2,6 +2,7 @@ package hook
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/state"
 )
 
 // runningSession starts a ship run for s1 on a real clock, so files written
@@ -101,6 +103,65 @@ func TestArtifactsWrittenByBash(t *testing.T) {
 
 	if got := kinds(t, db, ledger.PlanSaved); len(got) != 1 {
 		t.Errorf("plan_saved rows: %d, want 1", len(got))
+	}
+}
+
+// A command that only reads another task's live plan leaves the session's
+// run alone: an audit that cats a plan must not adopt its task.
+func TestReadOnlyPlanMentionKeepsBadgeTask(t *testing.T) {
+	work := t.TempDir()
+	storage := filepath.Join(work, ".f10")
+	plan := filepath.Join(storage, "plans", "FT-12.md")
+	writeFile(t, plan, "# FT-12\n")
+
+	past := time.Now().Add(-24 * time.Hour)
+	if err := os.Chtimes(plan, past, past); err != nil {
+		t.Fatal(err)
+	}
+
+	db := filepath.Join(t.TempDir(), "f10.db")
+	t.Setenv(ledger.PathEnv, db)
+
+	env := testEnv(t)
+	env.Now = time.Now
+	env.StorageRoot = func(context.Context, string) string { return storage }
+
+	dispatchRecorded(t, env, []byte(`{"session_id":"s1","cwd":"`+work+`","hook_event_name":"UserPromptExpansion",`+
+		`"expansion_type":"slash_command","command_name":"f10:audit","command_args":"","command_source":"plugin","prompt":"/f10:audit"}`))
+	dispatchRecorded(t, env, bashCall(t, work, "cat "+plan, "# FT-12\n"))
+
+	// an audit keeps no run of its own, so no state at all is the pass
+	r, err := state.Load(state.Path(env.StateDir, "s1"))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	}
+
+	if err == nil && (r.Task != "" || r.Plan == "done") {
+		t.Errorf("the run took the read plan: task %q plan %q ship %q", r.Task, r.Plan, r.Ship)
+	}
+
+	if got := kinds(t, db, ledger.PlanSaved); len(got) != 0 {
+		t.Errorf("plan_saved rows: %d, want 0", len(got))
+	}
+}
+
+// A plan the run writes with a shell command still closes its plan phase.
+func TestBashWrittenPlanMarksBadge(t *testing.T) {
+	work := t.TempDir()
+	storage := filepath.Join(work, ".f10")
+	env, _ := runningSession(t, storage)
+
+	plan := filepath.Join(storage, "plans", "FT-12.md")
+	writeFile(t, plan, "# FT-12\n")
+	dispatchRecorded(t, env, bashCall(t, work, "cat > "+plan+" <<'EOF'\n# FT-12\nEOF", ""))
+
+	r, err := state.Load(state.Path(env.StateDir, "s1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if r.Task != "FT-12" || r.Plan != "done" {
+		t.Errorf("the run missed its plan: task %q plan %q", r.Task, r.Plan)
 	}
 }
 

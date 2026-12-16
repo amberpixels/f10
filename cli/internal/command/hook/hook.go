@@ -111,7 +111,8 @@ func runHook(ctx context.Context, cmd *cli.Command) error {
 		Nudge: func(ctx context.Context, root, cwd, event string, pass bool) {
 			_ = daemon.Nudge(ctx, daemon.RunDir(), root, cwd, event, pass)
 		},
-		Observers: []observe.Observer{recorder},
+		Observers:      []observe.Observer{recorder},
+		WrittenThisRun: recorder.WrittenThisRun,
 	}
 
 	_, err = cmd.Writer.Write(hook.Dispatch(ctx, raw, env))
