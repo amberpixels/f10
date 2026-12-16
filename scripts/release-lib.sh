@@ -20,3 +20,22 @@ wait_for_run() {
   [ -n "$run" ] || die "no release workflow run appeared for cli/v$version; main is not pushed"
   echo "$run"
 }
+
+# parse_release_args sets release_version, release_summary and release_yes from release.sh's arguments.
+# --yes goes anywhere; any other leading dash is refused, so a mistyped flag never becomes the commit subject.
+# shellcheck disable=SC2034 # the caller reads the release_* variables
+parse_release_args() {
+  release_version="" release_summary="" release_yes=false
+  local positional=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --yes | -y) release_yes=true ;;
+      -*) die "unknown option '$1'; the only option is --yes" ;;
+      *) positional+=("$1") ;;
+    esac
+    shift
+  done
+  [ "${#positional[@]}" -le 2 ] || die "too many arguments; usage: just release X.Y.Z [\"<summary>\"] [--yes]"
+  release_version="${positional[0]:-}"
+  release_summary="${positional[1]:-}"
+}
