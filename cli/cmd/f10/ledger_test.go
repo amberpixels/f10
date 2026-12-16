@@ -19,8 +19,6 @@ func TestStateCallsAreRecordedAsClaimed(t *testing.T) {
 		{"set", "ship", "blocked", "judge"},
 		{"note", "push rejected", "-f was needed"},
 		{"ask", "1. retry? [no | yes]"},
-		{"final", "pr"},
-		{"pipeline", "implement", "pr"},
 		{"wait", "GH-6"},
 		{"stop", "guard"},
 	} {
@@ -56,13 +54,13 @@ func TestStateCallsAreRecordedAsClaimed(t *testing.T) {
 		}
 	}
 
-	want := "state_task state_set state_note state_ask state_final state_pipeline state_wait state_stop"
+	want := "state_task state_set state_note state_ask state_wait state_stop"
 	if got := strings.Join(kinds, " "); got != want {
 		t.Errorf("kinds %q, want %q", got, want)
 	}
 
-	// the eight claims alone: the turn's Stop raises the ask, not its claim
-	if out := runApp(t, "ledger", "dump", "--task", "GH-7").must(t); strings.Count(out, "\n") != 8 ||
+	// the six claims alone: the turn's Stop raises the ask, not its claim
+	if out := runApp(t, "ledger", "dump", "--task", "GH-7").must(t); strings.Count(out, "\n") != 6 ||
 		!strings.Contains(out, "claimed") || strings.Contains(out, ledger.AskRaised) {
 		t.Errorf("dump by task:\n%s", out)
 	}

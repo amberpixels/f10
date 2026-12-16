@@ -2,17 +2,6 @@ package workbook
 
 // The steps that turn an idea or a task into a plan.
 
-const (
-	sCapture = "steps/capture.md"
-	sAdapter = "steps/capture-adapter.md"
-	sInvest  = "steps/investigate.md"
-	sDebug   = "steps/debug.md"
-	sJudge   = "steps/judge.md"
-	sPlan    = "steps/plan.md"
-	sPropose = "steps/propose.md"
-	sBrain   = "steps/brainstorm.md"
-)
-
 func init() {
 	step("capture", "from a description to a task on the tracker", captureStep)
 	step("capture-adapter", "create a task when task create cannot", captureAdapterStep)
@@ -89,9 +78,6 @@ func captureStep(f Facts, a Args) []Action {
 			line(cli("task", "report").A(id(a))),
 			line(cli("task", "report").F("children", "").A("<parent>")),
 		},
-		Replaces: at(
-			sCapture,
-		),
 	})
 }
 
@@ -281,9 +267,6 @@ func planStep(f Facts, a Args) []Action {
 		{
 			Text: "Once the stages are drafted, read the history of every file they name in one call, and revise the draft against it; a replan runs it again.",
 			Run:  []Line{line(cli("history").F("task", id(a)).A("<path>..."))},
-			Replaces: at(
-				sPlan,
-			),
 		},
 		{
 			Text: "An existing plan is archived, never edited: move it to the next archive number, then write the new one with no read first.",
@@ -319,9 +302,6 @@ func planStep(f Facts, a Args) []Action {
 					F("chosen", "<the plan's approach>").
 					F("rejected", "'<what the entry holds>: <why it no longer holds>'").F("m", `"<why>"`)),
 			},
-			Replaces: at(
-				sPlan,
-			),
 		},
 		{
 			Text: "Report the task with its plan row; the hook closes the plan phase once the file is on disk.",
@@ -335,9 +315,6 @@ func brainstormStep(_ Facts, _ Args) []Action {
 		{
 			Text: "Before stating the settled shape, refresh every task it builds on or changes, since one may have finished.",
 			Run:  []Line{line(cli("task", "ref").A("<id>..."))},
-			Replaces: at(
-				sBrain,
-			),
 		},
 	}
 }

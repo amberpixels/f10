@@ -63,9 +63,6 @@ func reviewStep(f Facts, a Args) []Action {
 			Text: "Write the state block when a PR is open; a non-zero exit marks the run partial.",
 			When: "a PR or MR is open",
 			Run:  []Line{line(cli("trace", "state").F("step", "review").F("round", "<n>").F("open", "<count>"))},
-			Replaces: at(
-				sReview,
-			),
 		})
 	}
 
@@ -109,9 +106,6 @@ func resolveStep(f Facts, a Args) []Action {
 				line(cli("review", "round").A(id(a))),
 				line(cli("lore", "findings").A("<path>...")),
 			},
-			Replaces: at(
-				sResolve,
-			),
 		},
 		{
 			Text: "With ci: read the latest CI review in first.",
@@ -126,18 +120,12 @@ func resolveStep(f Facts, a Args) []Action {
 					cli("pr", "comment").F("reply-to", "<the block's review: url>").F("quote", "<the finding's title>"),
 				),
 			},
-			Replaces: at(
-				sResolve,
-			),
 		},
 		{
 			Text: "Settle each block's lore entry.",
 			Run: []Line{line(cli("lore", "add").A("finding").F("change", "<change>").F("supersedes", "<id>").
 				F("status", "<fixed|wontfix|duplicate>").
 				F("resolution", "<sha, or \"working tree\">").F("m", "<what the fix changed>"))},
-			Replaces: at(
-				sResolve,
-			),
 		},
 		verifyAction(f),
 		// the questionnaire comes before landing, because an interactive run
@@ -174,9 +162,6 @@ func resolveStep(f Facts, a Args) []Action {
 				line(cli("pr", "comment")),
 				line(cli("trace", "state").F("step", "resolve").F("round", "<n>").F("open", "<n>").F("asks", "<n>")),
 			},
-			Replaces: at(
-				sResolve,
-			),
 		})
 	}
 
@@ -201,9 +186,6 @@ func standupStep(_ Facts, _ Args) []Action {
 				line(cli("task", "open").F("link", "").A("<id>")),
 				line(cli("task", "read").F("no-images", "").A("<id>")),
 			},
-			Replaces: at(
-				sStandup,
-			),
 		},
 	}
 }

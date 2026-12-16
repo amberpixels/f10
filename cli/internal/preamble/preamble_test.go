@@ -533,10 +533,6 @@ func TestRecordCountsTheDeliveredWords(t *testing.T) {
 		if len(recs) != 1 || recs[0].Skill != "plan" || recs[0].Words != len(strings.Fields(body)) {
 			t.Fatalf("big %v: records %+v, want one for plan of %d words", big, recs, len(strings.Fields(body)))
 		}
-
-		if len(recs[0].Files) != 0 {
-			t.Errorf("big %v: files %v, want none", big, recs[0].Files)
-		}
 	}
 }
 

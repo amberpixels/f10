@@ -11,6 +11,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/observe"
+	"github.com/amberpixels/f10/cli/internal/state"
 )
 
 // dispatchRecorded runs one hook process: a fresh observer, closed after.
@@ -110,6 +111,7 @@ func TestARunLeavesEveryKindInTheLedger(t *testing.T) {
 		payload(t, "stop"),
 		payload(t, "stop"), // the same stop again is no new row
 		payload(t, "ue-ship-id"),
+		nil, // flow next moves ship's badge in process, unseen by any hook
 		payload(t, "bash-load-step"),
 		payload(t, "bash-commit-push"),
 		write(findingsPath, findingsOpen),
@@ -123,6 +125,15 @@ func TestARunLeavesEveryKindInTheLedger(t *testing.T) {
 	}
 
 	for _, raw := range steps {
+		if raw == nil {
+			moveShip := func(r *state.Run, _ bool) (bool, error) { return true, r.Set("ship", "running", "implement") }
+			if err := state.Update(t.Context(), env.StateDir, "s1", hookLockWait, env.now(), moveShip); err != nil {
+				t.Fatal(err)
+			}
+
+			continue
+		}
+
 		dispatchRecorded(t, env, raw)
 	}
 
@@ -365,8 +376,8 @@ func TestVerdictFileRows(t *testing.T) {
 		}
 	}
 
-	state := "v 1\ntask FT-12\nroot /work/acme\nskill ship\nship running\nleaf judge\nupdated 1\n"
-	if err := os.WriteFile(filepath.Join(env.StateDir, "s1.state"), []byte(state), 0o600); err != nil {
+	run := "v 1\ntask FT-12\nroot /work/acme\nskill ship\nship running\nleaf judge\nupdated 1\n"
+	if err := os.WriteFile(filepath.Join(env.StateDir, "s1.state"), []byte(run), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

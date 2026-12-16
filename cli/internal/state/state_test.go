@@ -301,7 +301,7 @@ func TestBlockedRunFacts(t *testing.T) {
 
 	for _, err := range []error{
 		r.SetTask("GH-26", "https://github.com/amberpixels/f10/issues/26", ""),
-		r.SetFinal("pr"),
+		r.SetPipeline([]string{"pr"}),
 		r.Set("ship", "running", "judge"),
 		r.Set("ship", "blocked", "judge"),
 		r.SetNote("stop: the change patches the symptom", "move the retry into the client"),
@@ -417,7 +417,7 @@ func TestSetRejectsTypos(t *testing.T) {
 		r.SetTask("", "", ""),
 		r.SetNote("", "x"),
 		r.SetAsk("", "", time.Now()),
-		r.SetFinal(""),
+		r.SetPipeline(nil),
 		r.SetDone("", time.Unix(1_800_000_000, 0)),
 	} {
 		if _, ok := errors.AsType[*UsageError](err); !ok {

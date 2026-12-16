@@ -323,7 +323,7 @@ func TestEditionBuildCarriesNoCommandReference(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if strings.Contains(string(text), edition.LabelLine(edition.CommandsInclude)) {
+		if strings.Contains(string(text), edition.LabelLine("commands")) {
 			t.Errorf("%s carries the command reference", path)
 		}
 	}

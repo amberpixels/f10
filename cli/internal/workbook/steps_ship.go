@@ -64,9 +64,6 @@ func catchupStep(f Facts, a Args) []Action {
 				line(shell("git rebase <base>")),
 				line(shell("git rebase --onto <base> <upstream>")),
 			},
-			Replaces: at(
-				sCatchup,
-			),
 		},
 		{
 			Text: "A settled merge conflict commits through the binary, never merge --continue; a rebase continues once per conflicting commit.",
@@ -103,9 +100,6 @@ func catchupStep(f Facts, a Args) []Action {
 				"is the base it names (f10-landed: the default branch's tip; f10-base-moved: its sha or a commit holding it). " +
 				"Any other mark stays set, because the daemon reads a cleared mark as that base brought in.",
 			When: "a merge or rebase was already in progress on entry",
-			Replaces: at(
-				sCatchup,
-			),
 		},
 		{
 			Text: "As ship's guard: read the base with --guard; a conflict marks the branch through the command, aborts, then fails with the guard's stop.",
@@ -216,9 +210,6 @@ func commitStep(f Facts, a Args) []Action {
 		{
 			Text: "Report the branch and each commit's sha; nothing is pushed.",
 			Run:  []Line{line(cli("task", "report").A(id(a)).F("branch", "").F("commit", "<sha>"))},
-			Replaces: at(
-				sCommit,
-			),
 		},
 	}
 }
@@ -295,9 +286,6 @@ func prStep(f Facts, a Args) []Action {
 				line(shell("git push -u origin <branch>")),
 				line(cli("pr", "create").F("title", `"<title>"`).F("body-file", "<file>")),
 			},
-			Replaces: at(
-				sPR,
-			),
 		},
 		Action{
 			Text: "Refresh: push first, never forcing; rewrite the body from scratch from the task, the plan and the diff, links fresh. Someone else's PR stops after the push.",
@@ -318,9 +306,6 @@ func prStep(f Facts, a Args) []Action {
 				line(cli("trace", "state").F("step", "pr")),
 				line(cli("trace", "state").F("step", "pr").F("body-file", "<file>")),
 			},
-			Replaces: at(
-				sPR,
-			),
 		})
 	}
 

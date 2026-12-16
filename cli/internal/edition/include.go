@@ -11,10 +11,6 @@ import (
 	"strings"
 )
 
-// CommandsInclude names the command reference in an include fence. It is
-// the text `f10 help --agent` prints, which Edition.Commands carries.
-const CommandsInclude = "commands"
-
 // includeDirs are the source directories an include fence may name a file in.
 var includeDirs = []string{"conventions", "modes", "steps"}
 
@@ -41,22 +37,10 @@ func (in *includer) include(at, name string) ([]byte, error) {
 		b.WriteString("\n" + LabelNote + "\n")
 	}
 
-	if name == CommandsInclude {
-		if len(in.e.Commands) == 0 {
-			return nil, fmt.Errorf("%s: includes %s, but the build was given no command reference", at, name)
-		}
-
-		b.WriteString(LabelLine(CommandsInclude))
-		b.Write(in.e.Commands)
-		ensureNewline(&b)
-
-		return b.Bytes(), nil
-	}
-
 	dir, _, ok := strings.Cut(name, "/")
 	if !ok || !slices.Contains(includeDirs, dir) || filepath.Ext(name) != ".md" || strings.Contains(name, "..") {
-		return nil, fmt.Errorf("%s: cannot include %q: name a .md file under %s, or %s",
-			at, name, strings.Join(includeDirs, "/, ")+"/", CommandsInclude)
+		return nil, fmt.Errorf("%s: cannot include %q: name a .md file under %s",
+			at, name, strings.Join(includeDirs, "/, ")+"/")
 	}
 
 	// name is checked above to sit under one of includeDirs, with no ".."

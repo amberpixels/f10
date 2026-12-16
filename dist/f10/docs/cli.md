@@ -1087,7 +1087,7 @@ ship:           running: review:local
   pr:           upcoming
 ```
 
-- **The flow** is ship's entries as `f10 state pipeline` recorded them.
+- **The flow** is ship's entries as `f10 flow next --start` recorded them.
   Without those, it is the entries after `plan` of the flow the branch records (`branch.<name>.f10-flow`).
   Without that, it is the flow of the newest batch holding the task that is neither cancelled nor done.
   A stopped batch's record counts only while the task has no branch.

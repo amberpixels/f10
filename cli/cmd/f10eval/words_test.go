@@ -22,8 +22,8 @@ func TestWordsLoaded(t *testing.T) {
 
 	for path, body := range map[string]string{
 		"skills/plan/SKILL.md": "one two three four",
-		"state/s1" + preamble.RecordExt: `{"skill":"plan","words":100,"files":["conventions/voice.md","steps/plan.md"]}` + "\n" +
-			`{"skill":"ship","words":20,"files":["steps/implement.md"]}` + "\n",
+		"state/s1" + preamble.RecordExt: `{"skill":"plan","words":100}` + "\n" +
+			`{"skill":"ship","words":20}` + "\n",
 	} {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, path)), 0o750); err != nil {
 			t.Fatal(err)
@@ -90,8 +90,7 @@ func TestWordsLoaded(t *testing.T) {
 	l.add(start.Words, start.fileList()...)
 
 	want := []string{
-		"conventions/voice.md", "skills/plan/SKILL.md", "skills/ship/SKILL.md",
-		"steps/implement.md", "steps/plan.md", "steps/resolve.md", "steps/review.md",
+		"skills/plan/SKILL.md", "skills/ship/SKILL.md", "steps/resolve.md", "steps/review.md",
 	}
 	if got := l.fileList(); !slices.Equal(got, want) {
 		t.Errorf("files\n%v\nwant\n%v", got, want)

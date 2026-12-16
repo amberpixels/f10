@@ -166,7 +166,6 @@ These are the **core**, which holds every hidden plumbing command.
 It also holds the commands the plugin's own scripts and hooks run: `agents`, `config`, `daemon`, `flow`, `help`, `inbox` and `workbook`.
 A test reads `bin/` and `hooks/hooks.json` for the commands they run and fails on one outside the core.
 The build checks every other dependency itself: a kept skill that runs a cut command fails the build, as above.
-The command reference, where a fence includes it, is written for the edition being built, so it lists no cut command.
 
 The build records the result in its `.edition` marker, a small YAML file:
 

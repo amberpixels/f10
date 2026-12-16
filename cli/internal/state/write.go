@@ -534,18 +534,6 @@ func (r *Run) EndTurn() bool {
 	return true
 }
 
-// SetFinal declares the ship pipeline's last step, for the Stop backstop: a
-// turn ending on it is a dropped `set ship done`; mid-pipeline is a pause.
-func (r *Run) SetFinal(step string) error {
-	if step == "" {
-		return usagef("final needs a step name")
-	}
-
-	r.Final = step
-
-	return nil
-}
-
 // SetPipeline declares the ship pipeline's steps, in order; its last is the
 // final step.
 func (r *Run) SetPipeline(steps []string) error {

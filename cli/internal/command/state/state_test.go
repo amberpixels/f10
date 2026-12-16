@@ -36,7 +36,7 @@ func TestEveryVerbsKindIsRegistered(t *testing.T) {
 		}
 	}
 
-	if verbs < 9 {
+	if verbs < 7 {
 		t.Errorf("found %d verbs", verbs)
 	}
 }

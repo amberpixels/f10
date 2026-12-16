@@ -93,7 +93,6 @@ var forwarding = []string{"plan", "ship", "ci"}
 type Args struct {
 	Raw     string
 	Driven  bool
-	Paced   bool // explain only: one beat per turn (modes/paced.md)
 	Help    bool
 	DryRun  bool
 	Flow    string // a leading `name:` word
@@ -122,9 +121,8 @@ func ParseArgs(raw string) Args {
 	fields := strings.Fields(head)
 	for i := 0; i < len(fields); i++ {
 		switch w := fields[i]; {
-		case w == "--driven", w == anyEdition:
-		case w == "--paced":
-			a.Paced = true
+		// explain reads --paced itself (modes/paced.md); skipped so it is never the subject
+		case w == "--driven", w == anyEdition, w == "--paced":
 		case w == "--help":
 			a.Help = true
 		case w == "--dry-run":
@@ -384,7 +382,7 @@ func Build(ctx context.Context, env Env) string {
 	b.WriteString(strings.Join(sections, "\n"))
 	b.WriteString("\n=== end " + edition.CLI() + " preamble ===\n")
 
-	record(env, sections, nil)
+	record(env, sections)
 
 	return b.String()
 }
@@ -636,7 +634,7 @@ func notReady(env Env, b *strings.Builder, sections []string, a ready.Answer) st
 	b.WriteString(strings.Join(sections, "\n"))
 	b.WriteString("\n=== end " + edition.CLI() + " preamble ===\n")
 
-	record(env, sections, nil)
+	record(env, sections)
 
 	return b.String()
 }
@@ -729,7 +727,7 @@ func factsOnly(env Env, b *strings.Builder, sections []string, what string) stri
 	b.WriteString(strings.Join(sections, "\n"))
 	b.WriteString("\n=== end " + edition.CLI() + " preamble ===\n")
 
-	record(env, sections, nil)
+	record(env, sections)
 
 	return b.String()
 }
@@ -812,13 +810,10 @@ func procedure(ctx context.Context, env Env, a Args, ids []string) string {
 	return "=== " + edition.CLI() + " procedure (" + edition.CLI() + " " + strings.Join(args, " ") + ") ===\n" + out
 }
 
-// A Record is one delivered preamble: the words it handed the model, and the
-// plugin files those words came from, none now that the built skill carries
-// the plugin's prose.
+// A Record is one delivered preamble: the words it handed the model.
 type Record struct {
-	Skill string   `json:"skill"`
-	Words int      `json:"words"`
-	Files []string `json:"files"`
+	Skill string `json:"skill"`
+	Words int    `json:"words"`
 }
 
 // RecordExt names the per-session log of delivered preambles. The text never
@@ -826,14 +821,14 @@ type Record struct {
 // eval runner counts a run's loaded words from this log.
 const RecordExt = ".preamble.jsonl"
 
-func record(env Env, sections, files []string) {
+func record(env Env, sections []string) {
 	if env.StateDir == "" {
 		return
 	}
 
 	words := len(strings.Fields(strings.Join(sections, "\n")))
 
-	line, err := json.Marshal(Record{Skill: env.Skill, Words: words, Files: files})
+	line, err := json.Marshal(Record{Skill: env.Skill, Words: words})
 	if err != nil {
 		return
 	}

@@ -68,10 +68,6 @@ func Command() *cli.Command {
 				func(r *state.Run, a cli.Args) error { return phased(r, func() error { return r.SetStop(a.Get(0)) }) }),
 			verb("done", "<step>", "record that a step with no phase of its own (catchup) reported",
 				func(r *state.Run, a cli.Args) error { return r.SetDone(a.Get(0), time.Now()) }),
-			verb("final", "<step>", "declare the ship pipeline's last step",
-				func(r *state.Run, a cli.Args) error { return r.SetFinal(a.Get(0)) }),
-			verb("pipeline", "<step>...", "declare the ship pipeline's steps, the last one final",
-				func(r *state.Run, a cli.Args) error { return r.SetPipeline(a.Slice()) }),
 			{
 				Name:  "show",
 				Usage: "the current run, one line per fact",
