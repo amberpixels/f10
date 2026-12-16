@@ -45,8 +45,8 @@ check() {
 
 # stub sets the canned answers for the next case, one argument per call
 stub() {
-  export STUB_DIR="$tmp/case$RANDOM"
-  mkdir -p "$STUB_DIR"
+  STUB_DIR="$(mktemp -d "$tmp/case.XXXXXX")"
+  export STUB_DIR
   local i=1
   for answer in "$@"; do
     echo "$answer" >"$STUB_DIR/$i"
