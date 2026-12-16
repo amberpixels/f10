@@ -3097,6 +3097,8 @@ func TestFinishParentClosesWhenSubtasksAreDone(t *testing.T) {
 	if !strings.Contains(out, "GH-2, GH-3") {
 		t.Errorf("the report does not name the subtasks:\n%s", out)
 	}
+
+	fx.assertFinished(t, "finish")
 }
 
 // A subtask open, or closed with a branch left, keeps the parent open, and
@@ -3162,6 +3164,8 @@ func TestFinishParentArchivedButOpenAndFailedClose(t *testing.T) {
 	if _, err := fx.run(t); err == nil || !strings.Contains(err.Error(), "closing GH-1") {
 		t.Errorf("a failed close: err = %v", err)
 	}
+
+	fx.assertFinished(t)
 }
 
 // The host's issues get a mover; a declared tracker of another kind with no

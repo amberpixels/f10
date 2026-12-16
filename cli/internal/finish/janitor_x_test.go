@@ -545,8 +545,8 @@ func TestJanitorRecordsAMergedTaskOnce(t *testing.T) {
 					line += " " + p.GetBy()
 				}
 
-				if e.Task != "GH-1" {
-					t.Errorf("%s names %q, want GH-1", e.Kind, e.Task)
+				if e.Task != "GH-1" || !e.At.Equal(opened.Add(time.Hour)) {
+					t.Errorf("%s names %q at %s, want GH-1 at the merge", e.Kind, e.Task, e.At)
 				}
 
 				got = append(got, line)

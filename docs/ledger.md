@@ -46,6 +46,7 @@ The hook records these from the agent's tool calls, so it does not depend on how
   `--local` writes none, because the PR stays open.
   A rerun that finds the PR already merged writes none when a finish since the PR opened is on record.
 - The janitor writes it with `by: janitor`, beside the branch's `task_sized`, when it removes a branch whose PR merged around finish.
+  Both rows are dated at the merge, so a branch swept days later counts on its merge day.
   It writes neither when a finish since the PR opened is on record.
   The check keys on the PR's opening, not its merge, because the merge time is the host's clock and the row's is this machine's.
 

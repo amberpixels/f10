@@ -386,11 +386,12 @@ func (j *Sweeper) closeRecorder(ctx context.Context, b staleBranch, p *forge.PR)
 
 	size, sized := measureBranch(ctx, j.In.Main, b.Name, cmp.Or(b.LocalSHA, b.originSHA), j.Def, "", false)
 
+	// dated at the merge, so a branch swept days later counts on its merge day
 	return func() {
-		now := j.now()
-		j.In.Record(ctx, FinishedEvent(id, "janitor", now))
+		at := cmp.Or(p.MergedAt, j.now())
+		j.In.Record(ctx, FinishedEvent(id, "janitor", at))
 
-		if e, err := sizedEvent(id, b.Name, size, now); sized && size.Files > 0 && err == nil {
+		if e, err := sizedEvent(id, b.Name, size, at); sized && size.Files > 0 && err == nil {
 			j.In.Record(ctx, e)
 		}
 	}
