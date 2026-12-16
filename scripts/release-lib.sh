@@ -22,7 +22,7 @@ wait_for_run() {
 }
 
 # parse_release_args sets release_version, release_summary and release_yes from release.sh's arguments.
-# --yes goes anywhere; any other leading dash is refused, so a mistyped flag never becomes the commit subject.
+# --yes may come anywhere. Any other leading dash is refused, so a mistyped flag never becomes the commit subject.
 # shellcheck disable=SC2034 # the caller reads the release_* variables
 parse_release_args() {
   release_version="" release_summary="" release_yes=false
