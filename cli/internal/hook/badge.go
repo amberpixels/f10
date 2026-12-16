@@ -51,6 +51,12 @@ func (b badge) Observe(ctx context.Context, o observe.Observation) error {
 func (b badge) apply(o observe.Observation, issueID, url string, r *state.Run, loaded bool) (bool, error) {
 	switch o := o.(type) {
 	case *observe.PlanWritten:
+		// a command's write is known only by its time, so another task's plan
+		// edited meanwhile never replaces the task the run has
+		if observe.MetaOf(o).Named && r.Task != "" && !strings.EqualFold(r.Task, o.Task) {
+			return false, nil
+		}
+
 		// the plan file is the plan step's output, so writing one marks plan
 		// done unreported
 		r.PlanWritten(o.Task)
