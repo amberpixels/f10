@@ -31,6 +31,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/runplan"
@@ -114,8 +115,16 @@ func resumeNumber(ctx context.Context, cmd *cli.Command, t *target.Target, token
 				ids = append(ids, task.ID)
 			}
 
-			fmt.Fprintf(cmd.Writer, edition.CLI()+" resume %s   batch %d: %s\n",
-				l.Name(t.Layout.StorageRoot.Path()), l.Number, strings.Join(ids, " "))
+			fmt.Fprintf(
+				cmd.Writer,
+				"%s   batch %d: %s\n",
+				nextaction.Resume.For(
+					edition.Process(),
+					l.Name(t.Layout.StorageRoot.Path()),
+				),
+				l.Number,
+				strings.Join(ids, " "),
+			)
 		}
 
 		return 0, cli.Exit(err.Error(), 1)

@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -354,7 +355,7 @@ func (in *DriveInput) number() int {
 
 func (in *DriveInput) resumeLine() string {
 	if in.Rec != nil {
-		return in.edition().CLI() + " resume " + CommandID(in.Root, in.Rec)
+		return nextaction.Resume.For(in.edition(), CommandID(in.Root, in.Rec))
 	}
 
 	return resumeCommand(in.edition(), in.Argv)

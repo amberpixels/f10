@@ -40,17 +40,21 @@ func (c Command) For(e edition.Edition, id string) string {
 
 // The commands the table names.
 var (
-	Finish  = CLI("finish %s")
-	Land    = Skill("finish %s") // the finish skill, which asks before it merges
-	Start   = CLI("start %s")
-	Resume  = CLI("resume %s")
-	Status  = Skill("status %s")
-	Ship    = Skill("ship %s")
-	Plan    = Skill("plan %s")
-	Review  = Skill("review %s")
-	Resolve = Skill("resolve %s")
-	CI      = Skill("resolve %s ci")
-	Catchup = Skill("catchup") // run in the task's worktree, so it takes no id
+	Finish      = CLI("finish %s")
+	Land        = Skill("finish %s") // the finish skill, which asks before it merges
+	Start       = CLI("start %s")
+	Resume      = CLI("resume %s")
+	Status      = Skill("status %s")
+	StatusCLI   = CLI("status %s")
+	Batches     = CLI("status --batches") // every batch, so it takes no id
+	Ship        = Skill("ship %s")
+	Plan        = Skill("plan %s")
+	Review      = Skill("review %s")
+	Resolve     = Skill("resolve %s")
+	ResolveHere = Skill("resolve") // settles this branch's review, so it takes no id
+	CI          = Skill("resolve %s ci")
+	CIRun       = Skill("ci %s")
+	Catchup     = Skill("catchup") // run in the task's worktree, so it takes no id
 )
 
 // after is what a command's success leads to outside a run: the command

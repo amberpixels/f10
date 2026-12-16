@@ -12,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
@@ -49,7 +50,11 @@ func recordHolding(root string, names []string) (*drivestore.Record, bool) {
 type NoBatchError struct{ Token string }
 
 func (e NoBatchError) Error() string {
-	return fmt.Sprintf("no batch holds %s: "+edition.CLI()+" status --batches lists every batch", e.Token)
+	return fmt.Sprintf(
+		"no batch holds %s: %s lists every batch",
+		e.Token,
+		nextaction.Batches.For(edition.Process(), ""),
+	)
 }
 
 // LogBatch is the number of the newest batch whose record holds the task,
@@ -114,7 +119,11 @@ func (e NotResumableError) Error() string {
 		)
 	}
 
-	return fmt.Sprintf("no batch to resume holds %s: "+edition.CLI()+" status --batches lists every batch", e.Token)
+	return fmt.Sprintf(
+		"no batch to resume holds %s: %s lists every batch",
+		e.Token,
+		nextaction.Batches.For(edition.Process(), ""),
+	)
 }
 
 // Resumable is the batch a resume names: the live one holding the task, or
@@ -166,7 +175,7 @@ func leadOf(root string, n int) string {
 // resumeHint is the command that goes on with batch n.
 func resumeHint(root string, n int) string {
 	if lead := leadOf(root, n); lead != "" {
-		return edition.CLI() + " resume " + lead
+		return nextaction.Resume.For(edition.Process(), lead)
 	}
 
 	return edition.CLI() + " resume"

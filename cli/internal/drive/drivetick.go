@@ -20,6 +20,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -582,7 +583,7 @@ func (in *DriveInput) markBehind(ctx context.Context, r *DriveRun) error {
 
 			if st.Retargeted {
 				return fmt.Errorf("%s targets %s, not %s, which %s was started on: retarget it back, "+
-					"or catch it up by hand with "+edition.SkillPrefix()+"catchup in %s", pr.URL, pr.Base,
+					"or catch it up by hand with "+nextaction.Catchup.For(edition.Process(), "")+" in %s", pr.URL, pr.Base,
 					strings.TrimPrefix(aim.Name, "origin/"), branch, r.O.Path)
 			}
 		}

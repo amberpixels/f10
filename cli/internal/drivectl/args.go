@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/notation"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/textx"
@@ -627,7 +628,11 @@ func cutFlow(args []string) ([]string, string, error) {
 func DriveNumber(s string) (int, error) {
 	n, err := strconv.Atoi(strings.TrimSpace(s))
 	if err != nil || n <= 0 {
-		return 0, fmt.Errorf("%q is not a batch number: "+edition.CLI()+" status --batches shows them", s)
+		return 0, fmt.Errorf(
+			"%q is not a batch number: %s shows them",
+			s,
+			nextaction.Batches.For(edition.Process(), ""),
+		)
 	}
 
 	return n, nil

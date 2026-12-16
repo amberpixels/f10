@@ -9,6 +9,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -100,8 +101,8 @@ func avoidLandedName(
 			// branch alone would leave it live for the next start to ship against
 			return "", existing, "", "", fmt.Errorf(
 				"%s is %s's branch, which merged, and carries nothing past it: "+
-					"run "+edition.From(ctx).CLI()+" finish %s to close that PR's work, then start again",
-				existing.Name, p.URL, ref.JoinSuffix(in.Task.ID, in.Suffix))
+					"run %s to close that PR's work, then start again",
+				existing.Name, p.URL, nextaction.Finish.For(edition.From(ctx), ref.JoinSuffix(in.Task.ID, in.Suffix)))
 		}
 
 		// Origin's copy of a landed head is stale, so a new name is made below.

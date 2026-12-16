@@ -17,6 +17,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ready"
 	"github.com/amberpixels/f10/cli/internal/skillargs"
 	"github.com/amberpixels/f10/cli/internal/state"
@@ -217,7 +218,10 @@ func Build(ctx context.Context, env Env) string {
 				&b,
 				edition.CLI()+" forward "+a.Subject,
 				errText(out, code, err),
-				"check the task's workspace with `"+edition.CLI()+" status "+a.Subject+"`, then run the skill again",
+				"check the task's workspace with `"+nextaction.StatusCLI.For(
+					edition.Process(),
+					a.Subject,
+				)+"`, then run the skill again",
 			)
 		}
 	}

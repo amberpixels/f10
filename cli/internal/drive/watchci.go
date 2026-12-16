@@ -11,6 +11,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/stack"
 )
 
@@ -159,8 +160,9 @@ func (in WatchInput) sendTriage(ctx context.Context, task WatchedTask, sha strin
 
 	defer lease.Release()
 
-	text := launch.Driven(task.Edition().Skill("ci")+" "+task.ID) + " && sent by the watcher at " + gitx.ShortSHA(sha) +
-		": nobody follows up in this pane, so a question goes through " + task.Edition().CLI() + " inbox"
+	ed := task.Edition()
+	text := launch.Driven(nextaction.CIRun.For(ed, task.ID)) + " && sent by the watcher at " + gitx.ShortSHA(sha) +
+		": nobody follows up in this pane, so a question goes through " + ed.CLI() + " inbox"
 	if err := in.Prompt(ctx, task, text); errors.Is(err, launch.ErrDraftPending) {
 		// held by a draft in the agent's input box: the next pass sends it
 		return false, nil

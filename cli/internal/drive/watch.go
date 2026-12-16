@@ -27,6 +27,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
@@ -315,7 +316,7 @@ func (in WatchInput) finishReport(ctx context.Context, task WatchedTask) *watchR
 		return &watchReport{
 			Kind: watchRefused,
 			Text: url + " merged, and finishing it was refused: " + err.Error(),
-			Next: task.Edition().CLI() + " finish " + task.ID,
+			Next: nextaction.Finish.For(task.Edition(), task.ID),
 			Key:  watchRefused + " " + url, // a refusal's text may vary between passes
 		}
 	}
@@ -418,7 +419,7 @@ func (in WatchInput) settleCatchup(
 		return &watchReport{
 			Kind: watchCatchup,
 			Text: fmt.Sprintf("catching %s up with %s did not end clean: %s", task.Branch, rec.Base, reason),
-			Next: task.Edition().Skill("catchup") + " in " + task.Path,
+			Next: nextaction.Catchup.For(task.Edition(), "") + " in " + task.Path,
 			Key:  watchCatchup + " failed " + rec.Target + " " + rec.Head,
 		}
 	}
@@ -458,9 +459,8 @@ func (in WatchInput) settleCatchup(
 		return &watchReport{
 			Kind: watchCatchup,
 			Text: err.Error(),
-			Next: "bring origin/" + task.Branch + " into " + task.Path + ", then " + task.Edition().
-				Skill("catchup") +
-				" there",
+			Next: "bring origin/" + task.Branch + " into " + task.Path + ", then " +
+				nextaction.Catchup.For(task.Edition(), "") + " there",
 			Key: watchCatchup + " origin moved " + task.originSHA,
 		}
 	case errors.Is(err, stack.ErrBaseNotPushed):
@@ -522,7 +522,7 @@ func (in WatchInput) sendCatchup(
 		return &watchReport{
 			Kind: watchBehind,
 			Text: text,
-			Next: task.Edition().Skill("catchup") + " in " + task.Path,
+			Next: nextaction.Catchup.For(task.Edition(), "") + " in " + task.Path,
 			Key:  watchBehind + " " + aim.SHA + " " + reason,
 		}
 	}
@@ -716,7 +716,7 @@ func (in WatchInput) integrate(
 	if err := in.Prompt(
 		ctx,
 		task,
-		steered(launch.Driven(task.Edition().Skill("catchup"))+" && "+watchClause(rec.Head), steering),
+		steered(launch.Driven(nextaction.Catchup.For(task.Edition(), ""))+" && "+watchClause(rec.Head), steering),
 	); err != nil {
 		in.undo(ctx, task, rec.Head, stopped, p.Method)
 		unmark()
@@ -942,7 +942,7 @@ func decideWatch(t WatchedTask, mode string, now time.Time) (*watchReport, bool)
 				return &watchReport{
 					Kind: watchMerged,
 					Text: p.URL + " merged, and " + t.Branch + " has commits it lacks",
-					Next: "look at " + t.Path + " before " + t.Edition().CLI() + " finish " + t.ID,
+					Next: "look at " + t.Path + " before " + nextaction.Finish.For(t.Edition(), t.ID),
 					Key:  watchMerged + " " + p.URL + " " + t.LocalSHA,
 				}, false
 			}
@@ -954,14 +954,14 @@ func decideWatch(t WatchedTask, mode string, now time.Time) (*watchReport, bool)
 			return &watchReport{
 				Kind: watchMerged,
 				Text: p.URL + " merged",
-				Next: t.Edition().CLI() + " finish " + t.ID,
+				Next: nextaction.Finish.For(t.Edition(), t.ID),
 				Key:  watchMerged + " " + p.URL,
 			}, act
 		case forge.Closed:
 			return &watchReport{
 				Kind: watchClosed,
 				Text: p.URL + " closed without a merge",
-				Next: t.Edition().CLI() + " finish " + t.ID + " --local, or reopen it",
+				Next: nextaction.Finish.For(t.Edition(), t.ID) + " --local, or reopen it",
 				Key:  watchClosed + " " + p.URL,
 			}, false
 		}

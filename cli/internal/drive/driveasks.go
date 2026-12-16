@@ -14,6 +14,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 )
 
 // raise puts a task's ask in the inbox, naming this drive, so an answer
@@ -113,10 +114,10 @@ func (in *DriveInput) resumeAnswered(tasks []DriveTask) bool {
 		if !in.DaemonRun {
 			fmt.Fprintf(
 				in.Out,
-				"%s was answered %s as this batch stopped: "+edition.CLI()+" resume %s takes the answer\n",
+				"%s was answered %s as this batch stopped: %s takes the answer\n",
 				a.Task,
 				asks.Way(a.By),
-				a.Task,
+				nextaction.Resume.For(edition.Process(), a.Task),
 			)
 
 			return false
