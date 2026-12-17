@@ -84,8 +84,8 @@ export function onEvent(e: Event) {
     if (e.payload.case === "askRaised" && e.payload.value.ask) void notifyAsk(e.payload.value.ask);
   }
   later("runs");
-  // an agent's runs and asks move with these events; its idle or working
-  // status raises none, so the Agents screen also polls while it shows
+  // an agent's runs and asks move with these events, but its idle or
+  // working status raises none, so the Agents screen also polls
   if (agentsShown.value) later("agents");
 }
 

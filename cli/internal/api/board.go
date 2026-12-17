@@ -105,17 +105,17 @@ func boardSpan(m *f10v1.GetBoardRequest, c *f10v1.CallerContext, stateView bool,
 }
 
 // boardOf is the board as f10 board --json prints it, which the Board
-// message follows key for key, read into the message. Keys the message
-// lacks are dropped, so an older client never fails on a newer board;
-// board_test reads it strictly to catch a key the message lost.
+// message follows key for key, read into the message. It drops the keys
+// the message lacks, so a board that gains a field never fails a call.
+// board_test reads it strictly, so such a key fails there instead.
 func boardOf(b lookaround.Board) (*f10v1.Board, error) {
 	return boardWith(b, protojson.UnmarshalOptions{DiscardUnknown: true})
 }
 
-// boardWith reads the board's JSON into the message, all but its tasks:
-// a task is flat in the JSON and nested under ref in the message, so
-// boardTaskOf maps it by type. The view word becomes its enum, and the
-// version is the API's own to carry.
+// boardWith reads the board's JSON into the message, all but its tasks.
+// A task is flat in the JSON and nested under ref in the message, so
+// boardTaskOf maps it by type. The view word becomes its enum. The version
+// is dropped, because the API versions itself.
 //
 //nolint:lostfield // every other field goes through the board's JSON, which the message follows key for key
 func boardWith(b lookaround.Board, opts protojson.UnmarshalOptions) (*f10v1.Board, error) {

@@ -40,10 +40,9 @@ const newest = (a: RunStatus, b: RunStatus) => millis(b.run?.updated) - millis(a
 export type Group = { project: string; live: RunStatus[]; done: RunStatus[] };
 
 /**
- * groups is the Runs list: runs holding a task, or asking something, by
- * project. Live runs come first in a project, waiting before running before
- * stopped, and its done runs fold apart; projects with live runs lead, the
- * most recently updated first.
+ * groups is the Runs list by project, keeping runs that hold a task or ask
+ * something. In a project, waiting runs come before running and stopped ones.
+ * Done runs fold apart. Projects with live runs lead, the latest first.
  */
 export function groups(list: RunStatus[]): Group[] {
   const by = new Map<string, Group>();

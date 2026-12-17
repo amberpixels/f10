@@ -1700,9 +1700,9 @@ Then it prints each watched project: its last pass, that pass's exit, and its lo
   You sign in once with a device token, and the browser keeps it. A refused token signs the page out.
   Once the certificate is in place, the `http://` address redirects to the `https://` one. The browser keeps the token per address, so you sign in once more there.
   The app has these screens:
-  - **Runs**: the live runs that hold a task, or ask something, grouped by project, with why a run stopped and its PR's checks. In a project, runs waiting on you come first, then running ones, then stopped ones. Finished runs fold into a "done" row, opened with a tap. Projects with live runs come first, the most recently updated first.
-  - **Agents** (`/agents`): every agent the agent host reports, grouped by project, with its workspace, its status (working, idle, or blocked on an ask) and the task it holds. The agent in a project's main checkout is marked as the main session. With the `steer` scope, each agent has a box that sends it a prompt (`SendText`).
-  - **Inbox** (`/inbox`): the open asks, answered in place by tapping an option, and the ones answered since midnight.
+  - **Runs**: the live runs that hold a task, or that ask you something, grouped by project. A run shows its PR's checks and, if it stopped, why. In a project, runs waiting on you come first, then running ones, then stopped ones. Finished runs fold into a "done" row, opened with a tap. Projects with live runs come first, the most recently updated first.
+  - **Agents** (`/agents`): every agent the agent host reports, grouped by project. Each shows its workspace, the task it holds, and its status: working, idle, or blocked on an ask. The agent in a project's main checkout is marked as the main session. With the `steer` scope, each agent has a box that sends it a prompt (`SendText`).
+  - **Inbox** (`/inbox`): the open asks, each answered in place by tapping an option. Below them come the asks answered since midnight.
   - **A task**: its flow and a box that sends a command or a note to its agent, as `f10 forward` does (`Forward`). It also shows the plan, the spike report and the handoff. It shows the verdicts, the findings and the demo report. The files are read through `ListArtifacts` and `GetArtifact`, by kind and name, never by path.
   - **Board**, **Start** (start one task or several, a range, a plan-only run or a discussion) and **Capture** (create a task).
 
