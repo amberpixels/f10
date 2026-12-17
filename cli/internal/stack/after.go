@@ -6,9 +6,9 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/archive"
-	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -115,8 +115,20 @@ type Verdict struct {
 	// series as the janitor does; zero when none was read
 	End archive.SeriesEnd
 
-	planHeld bool // only the live plan held it back
+	held held // what held an unfinished task back, for the fix a refusal suggests
 }
+
+// held is the typed twin of Verdict.Why.
+type held int
+
+const (
+	heldNot     held = iota // finished
+	heldBranch              // it has a branch
+	heldOpen                // the tracker states it open
+	heldPlan                // a live plan on a tracker that states nothing
+	heldReplan              // a live plan written after its request merged
+	heldNothing             // nothing shows it finished
+)
 
 // FinishedTask is the one "is this task done with" (Finish).
 func FinishedTask(info tasksource.TaskInfo, root storage.Root, id string, hasBranch bool) bool {
@@ -130,7 +142,7 @@ func FinishedTask(info tasksource.TaskInfo, root storage.Root, id string, hasBra
 func Finish(info tasksource.TaskInfo, root storage.Root, id string, hasBranch bool) Verdict {
 	switch {
 	case hasBranch:
-		return Verdict{Why: "it has a branch"}
+		return Verdict{Why: "it has a branch", held: heldBranch}
 	case info.Stated && info.Closed:
 		v := Verdict{Finished: true}
 		if root.PlanLive(id) {
@@ -139,14 +151,17 @@ func Finish(info tasksource.TaskInfo, root storage.Root, id string, hasBranch bo
 
 		return v
 	case info.Stated:
-		return Verdict{Why: "the tracker has it open"}
+		return Verdict{Why: "the tracker has it open", held: heldOpen}
 	case root.PlanLive(id):
-		return Verdict{Why: fmt.Sprintf("its plan %s is live", root.Plan(id)), planHeld: true}
+		return Verdict{Why: fmt.Sprintf("its plan %s is live", root.Plan(id)), held: heldPlan}
 	case info.Closed || root.PlanArchived(id):
 		return Verdict{Finished: true}
 	}
 
-	return Verdict{Why: "nothing shows it finished: no branch, no closed state, no merged request, no archived plan"}
+	return Verdict{
+		Why:  "nothing shows it finished: no branch, no closed state, no merged request, no archived plan",
+		held: heldNothing,
+	}
 }
 
 // HasTaskBranch reports a branch of the task, linked, local or on origin,
@@ -221,18 +236,23 @@ func FinishedBaseOf(ctx context.Context, tr Tracker, base ref.Ref, hasBranch boo
 	v := Finish(info, tr.Storage, base.ID, hasBranch)
 	v.Task = base.ID
 
-	if tr.Merged == nil || (!v.planHeld && v.Leftover == "") {
+	if tr.Merged == nil || (v.held != heldPlan && v.Leftover == "") {
 		return v, nil
 	}
 
 	end, merged, err := tr.Merged(ctx, base.ID)
+	plan := tr.Storage.Plan(base.ID)
 
 	switch {
-	case v.Finished: // a stated close: the request only closes the findings series
-		if err == nil && merged {
+	case v.Finished && err == nil && merged: // a stated close: the request closes the findings series
+		if writtenAfter(plan, end.At) { // a re-plan of a closed task is no leftover
+			v.Leftover = ""
+		} else {
 			v.End = end
 		}
 
+		return v, nil
+	case v.Finished: // no request read: the findings are archived with no series end
 		return v, nil
 	case err != nil:
 		v.Why += fmt.Sprintf(", and its merged requests could not be read (%v)", err)
@@ -244,11 +264,9 @@ func FinishedBaseOf(ctx context.Context, tr Tracker, base ref.Ref, hasBranch boo
 		return v, nil
 	}
 
-	// the janitor's own rule (finish.planKept): a plan written after the
-	// work ended is a re-plan, one written before is left over
-	plan := tr.Storage.Plan(base.ID)
-	if fi, err := os.Stat(plan); err == nil && fi.ModTime().After(end.At) {
+	if writtenAfter(plan, end.At) {
 		v.Why = fmt.Sprintf("its plan %s was written after its request #%d merged, so it was re-planned", plan, end.PR)
+		v.held = heldReplan
 
 		return v, nil
 	}
@@ -266,18 +284,30 @@ func (v Verdict) SeriesEnd() *archive.SeriesEnd {
 	return &v.End
 }
 
+// writtenAfter is the janitor's own rule (finish.planKept): a plan written
+// after the work ended is a re-plan, one written before is left over.
+func writtenAfter(path string, t time.Time) bool {
+	fi, err := os.Stat(path)
+
+	return err == nil && !t.IsZero() && fi.ModTime().After(t)
+}
+
 // UnfinishedFix is what a refusal of an unfinished base suggests, by what
-// held it back; flag is how the caller takes another base.
+// held it back; flag is how the caller takes another base. Neither finish
+// nor the janitor archives the plan of a task with no branch, so a leftover
+// one is named for the user to archive.
 func UnfinishedFix(v Verdict, id, flag string) string {
-	switch {
-	case v.planHeld:
+	switch v.held {
+	case heldPlan:
 		return fmt.Sprintf(
-			"finish %s, or archive its plan with "+edition.CLI()+" janitor once its work merged, or pass %s",
+			"if %s's work merged, its plan is a leftover: archive it, or pass %s; otherwise start %s first",
 			id,
 			flag,
+			id,
 		)
-	case strings.HasPrefix(v.Why, "the tracker"):
+	case heldOpen:
 		return fmt.Sprintf("close %s once its work merged, or pass %s", id, flag)
+	case heldNot, heldBranch, heldReplan, heldNothing:
 	}
 
 	return fmt.Sprintf("start %s first, or pass %s", id, flag)

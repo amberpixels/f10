@@ -2132,7 +2132,7 @@ func TestBodyAfterNamesWhatHeldTheBaseBack(t *testing.T) {
 
 	_, _, _, err = stack.BodyAfter(t.Context(), tr, "/code/repo", testkit.Gh1, "After: GH-9")
 	if err == nil || !strings.Contains(err.Error(), tr.Storage.Plan("GH-9")) ||
-		!strings.Contains(err.Error(), "f10 janitor") {
+		!strings.Contains(err.Error(), "its plan is a leftover: archive it") {
 		t.Errorf("live-plan base: err = %v", err)
 	}
 }

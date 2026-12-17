@@ -87,6 +87,7 @@ func TestFinishedBase(t *testing.T) {
 		info   tasksource.TaskInfo
 		merged *time.Time
 		want   bool
+		kept   bool // a re-plan: finished, its plan not a leftover
 		why    string
 	}{
 		{name: "merged after the plan", merged: new(plan.Add(time.Hour)), want: true},
@@ -134,7 +135,11 @@ func TestFinishedBase(t *testing.T) {
 				t.Errorf("verdict %+v, want finished %v, why containing %q", v, c.want, c.why)
 			}
 
-			if c.want && (v.Leftover != root.Plan("GH-1") || v.SeriesEnd() == nil || v.End.PR != 12) {
+			if c.kept && v.Leftover != "" {
+				t.Errorf("verdict %+v, want the re-plan kept, not a leftover", v)
+			}
+
+			if c.want && !c.kept && (v.Leftover != root.Plan("GH-1") || v.SeriesEnd() == nil || v.End.PR != 12) {
 				t.Errorf("verdict %+v, want the live plan as leftover, closed by #12", v)
 			}
 		})
