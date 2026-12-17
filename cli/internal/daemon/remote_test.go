@@ -112,7 +112,7 @@ func TestRemoteListenerFollowsTheSetting(t *testing.T) {
 	addr := freeAddr(t)
 	fr := &fakeRemote{addr: addr, on: true}
 
-	s := &Server{Dir: runDir(t), Version: "v1", Child: shell, Remote: fr, Tick: time.Hour}
+	s := &Server{Dir: runDir(t), Version: "v1", Child: shellChild, Remote: fr, Tick: time.Hour}
 	serve(t, s)
 
 	if err := remoteHello(t.Context(), addr, "ok"); err != nil {
@@ -149,7 +149,7 @@ func TestRemoteListenerRebindsOnTick(t *testing.T) {
 	first, second := freeAddr(t), freeAddr(t)
 	fr := &fakeRemote{on: true, why: "no Tailscale address on this machine"}
 
-	s := &Server{Dir: runDir(t), Version: "v1", Child: shell, Remote: fr, Tick: 10 * time.Millisecond}
+	s := &Server{Dir: runDir(t), Version: "v1", Child: shellChild, Remote: fr, Tick: 10 * time.Millisecond}
 	serve(t, s)
 
 	if st := s.Status(); st.Remote.Addr != "" || !strings.Contains(st.Remote.Reason, "Tailscale") {
@@ -180,7 +180,7 @@ func TestRemoteAndServiceNeverIdle(t *testing.T) {
 		"listener on": {Remote: &fakeRemote{on: true, why: "no Tailscale address"}},
 		"service":     {Service: true},
 	} {
-		s.Dir, s.Version, s.Child = runDir(t), "v1", shell
+		s.Dir, s.Version, s.Child = runDir(t), "v1", shellChild
 		s.Idle, s.Tick = 20*time.Millisecond, 5*time.Millisecond
 
 		done := serve(t, s)
@@ -201,7 +201,7 @@ func TestServiceStandsByAndTakesOver(t *testing.T) {
 	dir := runDir(t)
 
 	ctx, cancel := context.WithCancel(t.Context())
-	first := &Server{Dir: dir, Version: "v1", Child: shell}
+	first := &Server{Dir: dir, Version: "v1", Child: shellChild}
 	register(first)
 
 	firstDone := make(chan error, 1)
@@ -209,7 +209,7 @@ func TestServiceStandsByAndTakesOver(t *testing.T) {
 
 	eventually(t, "the first daemon never listened", func() bool { return listening(t.Context(), dir) == nil })
 
-	standby := &Server{Dir: dir, Version: "v1", Child: shell, Service: true, Tick: 10 * time.Millisecond}
+	standby := &Server{Dir: dir, Version: "v1", Child: shellChild, Service: true, Tick: 10 * time.Millisecond}
 	standbyDone := make(chan error, 1)
 
 	go func() { standbyDone <- standby.Serve(t.Context()) }()
@@ -244,7 +244,7 @@ func TestServiceOlderThanTheUpgradeStandsBy(t *testing.T) {
 	}
 
 	ctx, cancel := context.WithCancel(t.Context())
-	old := &Server{Dir: dir, Version: "0.2.0", Child: shell, Service: true, Tick: 10 * time.Millisecond}
+	old := &Server{Dir: dir, Version: "0.2.0", Child: shellChild, Service: true, Tick: 10 * time.Millisecond}
 	done := make(chan error, 1)
 
 	go func() { done <- old.Serve(ctx) }()
@@ -268,7 +268,7 @@ func TestServiceOlderThanTheUpgradeStandsBy(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	stale := &Server{Dir: dir, Version: "0.2.0", Child: shell, Service: true, Tick: 10 * time.Millisecond}
+	stale := &Server{Dir: dir, Version: "0.2.0", Child: shellChild, Service: true, Tick: 10 * time.Millisecond}
 	serve(t, stale)
 }
 
@@ -355,7 +355,7 @@ func TestRemoteListenerSwitchesToTLS(t *testing.T) {
 	addr := freeAddr(t)
 	fr := &tlsRemote{addr: addr, on: true}
 
-	s := &Server{Dir: runDir(t), Version: "v1", Child: shell, Remote: fr, Tick: 10 * time.Millisecond}
+	s := &Server{Dir: runDir(t), Version: "v1", Child: shellChild, Remote: fr, Tick: 10 * time.Millisecond}
 	serve(t, s)
 
 	if st := s.Status(); st.Remote.HTTPS || st.Remote.URL != "http://"+addr+"/" ||
@@ -444,7 +444,9 @@ func TestHelloNamesTheCaller(t *testing.T) {
 	t.Parallel()
 
 	addr := freeAddr(t)
-	s := &Server{Dir: runDir(t), Version: "v1", Child: shell, Remote: &callerRemote{fakeRemote{addr: addr, on: true}}}
+	s := &Server{
+		Dir: runDir(t), Version: "v1", Child: shellChild, Remote: &callerRemote{fakeRemote{addr: addr, on: true}},
+	}
 	serve(t, s)
 
 	hello, err := Dial(s.Dir).Daemon.Hello(t.Context(), connect.NewRequest(&f10v1.HelloRequest{}))

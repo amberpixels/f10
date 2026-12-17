@@ -34,8 +34,8 @@ func runDir(t *testing.T) string {
 	return dir
 }
 
-// shell runs a drive's first argument as a shell script.
-func shell(argv []string) (string, []string) { return "/bin/sh", []string{"-c", argv[0]} }
+// shellChild runs a drive's first argument as a shell script.
+func shellChild(argv []string) (string, []string) { return "/bin/sh", []string{"-c", argv[0]} }
 
 func serve(t *testing.T, s *Server) <-chan error {
 	t.Helper()
@@ -80,7 +80,7 @@ func waitExit(t *testing.T, log string) Exit {
 func TestServeRunsAndAttaches(t *testing.T) {
 	t.Parallel()
 
-	s := &Server{Dir: runDir(t), Version: "v1", Child: shell}
+	s := &Server{Dir: runDir(t), Version: "v1", Child: shellChild}
 	serve(t, s)
 
 	req := request{
@@ -131,7 +131,7 @@ func TestServeRunsAndAttaches(t *testing.T) {
 func TestServeAttachesToAResumeBeforeItsNumber(t *testing.T) {
 	t.Parallel()
 
-	s := &Server{Dir: runDir(t), Version: "v1", Child: shell}
+	s := &Server{Dir: runDir(t), Version: "v1", Child: shellChild}
 	serve(t, s)
 
 	root := t.TempDir()
@@ -176,7 +176,7 @@ func TestServeAttachesToAResumeBeforeItsNumber(t *testing.T) {
 func TestServeIndexesAResumeAtStart(t *testing.T) {
 	t.Parallel()
 
-	s := &Server{Dir: runDir(t), Version: "v1", Child: shell}
+	s := &Server{Dir: runDir(t), Version: "v1", Child: shellChild}
 	serve(t, s)
 
 	resume, err := call(t.Context(), s.Dir, request{
@@ -202,7 +202,7 @@ func TestServeIndexesAResumeAtStart(t *testing.T) {
 func TestServeAttachesAResumeToAnUnnumberedDrive(t *testing.T) {
 	t.Parallel()
 
-	s := &Server{Dir: runDir(t), Version: "v1", Child: shell}
+	s := &Server{Dir: runDir(t), Version: "v1", Child: shellChild}
 	serve(t, s)
 
 	root := t.TempDir()
@@ -267,7 +267,9 @@ func TestServeAttachesAResumeToAnUnnumberedDrive(t *testing.T) {
 func TestServeExitsWhenIdle(t *testing.T) {
 	t.Parallel()
 
-	s := &Server{Dir: runDir(t), Version: "v1", Child: shell, Idle: 50 * time.Millisecond, Tick: 10 * time.Millisecond}
+	s := &Server{
+		Dir: runDir(t), Version: "v1", Child: shellChild, Idle: 50 * time.Millisecond, Tick: 10 * time.Millisecond,
+	}
 	done := serve(t, s)
 
 	select {
@@ -291,7 +293,7 @@ func TestDrainResumesInTheNextDaemon(t *testing.T) {
 
 	dir := runDir(t)
 
-	s := &Server{Dir: dir, Version: "v1", Child: shell}
+	s := &Server{Dir: dir, Version: "v1", Child: shellChild}
 	done := serve(t, s)
 
 	script := `trap 'exit 6' USR1; echo 5 > "$F10_BATCH_FILE"; while :; do sleep 0.05; done`
@@ -371,7 +373,7 @@ func TestEnsureStartsOneDaemon(t *testing.T) {
 		return &Ensurer{Dir: dir, Version: version, Spawn: func(context.Context) error {
 			spawns.Add(1)
 
-			go func() { _ = (&Server{Dir: dir, Version: version, Child: shell}).Serve(ctx) }()
+			go func() { _ = (&Server{Dir: dir, Version: version, Child: shellChild}).Serve(ctx) }()
 
 			return nil
 		}}
@@ -424,7 +426,7 @@ func TestStopKeepsNoDrainedList(t *testing.T) {
 
 	dir := runDir(t)
 
-	s := &Server{Dir: dir, Version: "v1", Child: shell}
+	s := &Server{Dir: dir, Version: "v1", Child: shellChild}
 	done := serve(t, s)
 
 	script := `trap 'exit 6' USR1; echo 5 > "$F10_BATCH_FILE"; while :; do sleep 0.05; done`
@@ -458,7 +460,7 @@ func TestStopNowCutsADrainShort(t *testing.T) {
 
 	dir := runDir(t)
 
-	s := &Server{Dir: dir, Version: "v1", Child: shell, DrainWait: time.Hour}
+	s := &Server{Dir: dir, Version: "v1", Child: shellChild, DrainWait: time.Hour}
 	done := serve(t, s)
 
 	if _, err := call(
@@ -577,7 +579,7 @@ func TestDrainDeadlineStopsEveryDrive(t *testing.T) {
 
 	dir := runDir(t)
 
-	s := &Server{Dir: dir, Version: "v1", Child: shell, DrainWait: 200 * time.Millisecond}
+	s := &Server{Dir: dir, Version: "v1", Child: shellChild, DrainWait: 200 * time.Millisecond}
 	done := serve(t, s)
 
 	for _, root := range []string{"/a", "/b"} {
@@ -608,7 +610,7 @@ func TestDrainReadsADriveNumberedLate(t *testing.T) {
 	var logged bytes.Buffer
 
 	s := &Server{
-		Dir: dir, Version: "v1", Child: shell, DrainWait: 600 * time.Millisecond, Log: stdlog.New(&logged, "", 0),
+		Dir: dir, Version: "v1", Child: shellChild, DrainWait: 600 * time.Millisecond, Log: stdlog.New(&logged, "", 0),
 	}
 	done := serve(t, s)
 
@@ -711,7 +713,7 @@ func TestDrainKeepsADriveThatAsksToResume(t *testing.T) {
 
 	dir := runDir(t)
 
-	s := &Server{Dir: dir, Version: "v1", Child: shell}
+	s := &Server{Dir: dir, Version: "v1", Child: shellChild}
 	done := serve(t, s)
 
 	rep, err := call(t.Context(), dir, request{
@@ -762,7 +764,7 @@ func TestACallInFlightKeepsTheDaemonUp(t *testing.T) {
 	release := make(chan struct{})
 
 	s := &Server{
-		Dir: runDir(t), Version: "v1", Child: shell, Idle: 50 * time.Millisecond, Tick: 10 * time.Millisecond,
+		Dir: runDir(t), Version: "v1", Child: shellChild, Idle: 50 * time.Millisecond, Tick: 10 * time.Millisecond,
 		Handler: func(*Server) http.Handler {
 			return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				<-release

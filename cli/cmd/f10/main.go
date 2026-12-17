@@ -51,6 +51,7 @@ import (
 	tracecmd "github.com/amberpixels/f10/cli/internal/command/trace"
 	workbookcmd "github.com/amberpixels/f10/cli/internal/command/workbook"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -62,6 +63,9 @@ func init() {
 }
 
 func main() {
+	// first: in Detach's middle process nothing else may run
+	shell.RunDetached()
+
 	// before the tree is built, since its help and usage text name the CLI
 	e, err := edition.Load(
 		cmp.Or(editionArg(os.Args[1:]), os.Getenv(edition.Env)),

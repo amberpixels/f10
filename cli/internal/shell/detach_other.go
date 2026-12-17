@@ -15,3 +15,6 @@ func Detached(exe string, args ...string) error {
 
 	return cmd.Process.Release()
 }
+
+// RunDetached returns at once: off unix, Detached starts its process directly.
+func RunDetached() {}

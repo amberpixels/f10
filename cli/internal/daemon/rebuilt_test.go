@@ -46,7 +46,7 @@ func TestARebuiltBinaryRefreshesAnIdleDaemon(t *testing.T) {
 
 	dir := runDir(t)
 	exe := binary(t, dir, "built")
-	s := &Server{Dir: dir, Version: "0.1.0", Child: shell, Binary: exe, RefreshQuiet: 20 * time.Millisecond}
+	s := &Server{Dir: dir, Version: "0.1.0", Child: shellChild, Binary: exe, RefreshQuiet: 20 * time.Millisecond}
 	done := serve(t, s)
 
 	rebuild(t, exe)
@@ -69,7 +69,7 @@ func TestHelloSeesARebuiltBinary(t *testing.T) {
 
 	dir := runDir(t)
 	exe := binary(t, dir, "built")
-	done := serve(t, &Server{Dir: dir, Version: "0.1.0", Child: shell, Binary: exe, RefreshQuiet: time.Hour})
+	done := serve(t, &Server{Dir: dir, Version: "0.1.0", Child: shellChild, Binary: exe, RefreshQuiet: time.Hour})
 
 	rebuild(t, exe)
 

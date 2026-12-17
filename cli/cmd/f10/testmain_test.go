@@ -11,13 +11,22 @@ import (
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/runplan"
+	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/testenv"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
-func TestMain(m *testing.M) { testkit.Main(m) }
+// Under the detach marker this binary is Detach's middle process, and only
+// the real main shows the hook is wired first.
+func TestMain(m *testing.M) {
+	if os.Getenv(shell.DetachEnv) != "" {
+		main()
+	}
+
+	testkit.Main(m)
+}
 
 // A new default path that escapes the temp root fails here, not by writing
 // to the developer's ~/.claude/f10 or ~/.f10. testenv names these dirs by
