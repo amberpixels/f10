@@ -76,7 +76,7 @@ func TestCreateKeepsAnUnrelatedRefusal(t *testing.T) {
 	f, tg := driverTarget(t)
 
 	f.Fail("driver create --label refactor",
-		shell.Result{Code: trackerdriver.ExitNotWritten, Stderr: "429: rate limited"})
+		shell.Result{Code: trackerdriver.ExitNotWritten, Stderr: "429: rate limited; retry the refactoring later"})
 	f.Script("driver create", "12\n")
 
 	if _, err := createRefactor(t, tg); err == nil || !strings.Contains(err.Error(), "rate limited") {

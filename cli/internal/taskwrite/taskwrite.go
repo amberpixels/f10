@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -185,9 +186,9 @@ func refusedFallback(err error, fallback []string) string {
 		return ""
 	}
 
-	msg := strings.ToLower(err.Error())
 	for _, l := range fallback {
-		if strings.Contains(msg, strings.ToLower(l)) {
+		// a whole word, so "debug" in a rate limit's text never names "bug"
+		if regexp.MustCompile(`(?i)(^|\W)` + regexp.QuoteMeta(l) + `(\W|$)`).MatchString(err.Error()) {
 			return l
 		}
 	}
