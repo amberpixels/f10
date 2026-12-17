@@ -45,6 +45,14 @@ func TestPRStatusNeedsTraces(t *testing.T) {
 	if code := testkit.ExitCode(err); code != ui.ExitDeclined {
 		t.Errorf("status with traces off: exit %d, want %d", code, ui.ExitDeclined)
 	}
+
+	// with traces on it gets past the gate to the host, which has no PR here
+	repo = testkit.TracedRepo(t, "DM-7/thing", "on")
+
+	err = runApp(t, "-C", repo, "pr", "status", "--name", "judge", "--state", "success", "-m", "x").err
+	if err == nil || strings.Contains(err.Error(), "traces") {
+		t.Errorf("status with traces on: err = %v, want a host error past the gate", err)
+	}
 }
 
 // create refuses before any host call when origin lacks the base or the
