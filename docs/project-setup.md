@@ -572,7 +572,8 @@ A kind left out keeps its default, and `spike: []` gives spikes no label.
 A tracker whose labels are a fixed set of options, such as a Notion select, may not offer the defaults.
 Map each kind onto an option it has (`refactor: Technical Debt`), or give it `[]` to leave it unset.
 With neither, a create whose tracker refuses a default label runs again without it and warns once, and the task exists with no kind.
-That covers a driver's refusal and a GitHub repository with no such label, which `gh` checks before it writes anything, so the create never warns that the task may exist already.
+That covers a driver's refusal and a GitHub repository with no such label.
+`gh` checks its labels before it writes anything, so that create never warns that the task may exist already.
 GitLab creates a label it lacks, so there the default label is added.
 A label the project declared fails the create when the tracker refuses it, because that is a mistake in the settings.
 An explicit `--status` wins over `create.status`, and a label already passed is not added twice.

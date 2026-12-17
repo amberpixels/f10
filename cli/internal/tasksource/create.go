@@ -13,7 +13,7 @@ import (
 )
 
 // MayExist follows every failed create but a driver's exit 4 or a host's
-// missing label: the tracker may have made the task before failing, so
+// missing label. The tracker may have made the task before failing, so
 // running create again could make it twice.
 const MayExist = "the task may exist already: check the tracker before running create again"
 

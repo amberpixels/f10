@@ -129,9 +129,9 @@ func TestHostCreateRefusals(t *testing.T) {
 	}
 }
 
-// gh checks its labels before it writes, so a missing label is returned as
-// gh's own words, with no may-exist warning that would send the user to
-// look for an issue that was never made.
+// gh checks its labels before it writes, so a missing label comes back in
+// gh's own words. No may-exist warning sends the user to look for an issue
+// that was never made.
 func TestHostCreateMissingLabelWroteNothing(t *testing.T) {
 	f := testkit.NewFakes(t)
 	tg := testkit.ChildTarget(t, "gh")

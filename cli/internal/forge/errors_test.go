@@ -89,7 +89,7 @@ func TestRunRetriesTransientOnce(t *testing.T) {
 }
 
 // Only gh's own wording for a missing label reads as ErrMissingLabel, with
-// the label's name; glab creates a label it lacks, so none of its output may.
+// the label's name. glab creates a label it lacks, so none of its output may.
 func TestRunClassifiesMissingLabel(t *testing.T) {
 	for _, c := range []struct {
 		cli, stderr, label string

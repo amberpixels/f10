@@ -64,7 +64,7 @@ func classify(stderr string) error {
 	return nil
 }
 
-// missingLabel is gh's own wording; glab creates a label it lacks instead.
+// missingLabel is gh's own wording. glab creates a label it lacks instead.
 var missingLabel = regexp.MustCompile(`could not add label: '([^']+)' not found`)
 
 // MissingLabel is the label an ErrMissingLabel names, "" for any other error.
