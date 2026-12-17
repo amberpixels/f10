@@ -18,8 +18,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
-// Under the detach marker this binary is Detach's middle process, and only
-// the real main shows the hook is wired first.
+// Under the detach marker this binary is Detach's middle process. It goes
+// through the real main, ahead of testkit.Main's own hook, so the test of
+// main's wiring tests main.
 func TestMain(m *testing.M) {
 	if os.Getenv(shell.DetachEnv) != "" {
 		main()

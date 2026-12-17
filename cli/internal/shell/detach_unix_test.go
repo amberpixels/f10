@@ -157,3 +157,45 @@ func ps(t *testing.T, args ...string) string {
 
 	return string(out)
 }
+
+// The caller's Stdout and Stderr, the daemon log for a spawned daemon, reach
+// the target as its fd 1 and 2, each on its own stream.
+func TestDetachHandsTheTargetItsOutput(t *testing.T) {
+	dir := t.TempDir()
+	stdout, stderr := create(t, filepath.Join(dir, "out")), create(t, filepath.Join(dir, "err"))
+
+	d := shell.Detach{Exe: "/bin/sh", Args: []string{"-c", "echo out; echo err >&2"}, Stdout: stdout, Stderr: stderr}
+	if err := d.Start(); err != nil {
+		t.Fatal(err)
+	}
+
+	deadline := time.Now().Add(5 * time.Second)
+
+	for {
+		out, _ := os.ReadFile(stdout.Name())
+		errOut, _ := os.ReadFile(stderr.Name())
+
+		if string(out) == "out\n" && string(errOut) == "err\n" {
+			return
+		}
+
+		if time.Now().After(deadline) {
+			t.Fatalf("stdout = %q, stderr = %q; want \"out\" and \"err\" on their own streams", out, errOut)
+		}
+
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+func create(t *testing.T, path string) *os.File {
+	t.Helper()
+
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = f.Close() })
+
+	return f
+}
