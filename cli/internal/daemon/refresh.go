@@ -112,7 +112,7 @@ func (s *Server) handOver(ctx context.Context, own *flock.Lease) {
 	default:
 		spawn := s.HandOver
 		if spawn == nil {
-			spawn = spawnDaemon
+			spawn = startNewer
 		}
 
 		if err := spawn(ctx, r.Exe, s.Dir); err != nil {

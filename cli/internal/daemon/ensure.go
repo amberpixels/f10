@@ -14,6 +14,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flock"
+	"github.com/amberpixels/f10/cli/internal/shell"
 )
 
 // An Ensurer finds this user's daemon, or starts one.
@@ -326,16 +327,32 @@ func (e *Ensurer) startLease(ctx context.Context) (*flock.Lease, error) {
 	}
 }
 
-// spawnDaemon starts exe's daemon detached, in its own session, its output
-// to the daemon log in dir.
-func spawnDaemon(ctx context.Context, exe, dir string) error {
-	out, err := os.OpenFile(LogPath(dir), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+// spawnDaemon starts exe's daemon orphaned, its output to the daemon log in
+// dir. It is never the client's child, so stopping the client's process
+// tree, as an agent host stops a background command, leaves it running.
+func spawnDaemon(_ context.Context, exe, dir string) error {
+	out, err := openLog(dir)
 	if err != nil {
 		return err
 	}
 	defer out.Close()
 
-	// the daemon outlives this client: its context never cancels it
+	d := shell.Detach{Exe: exe, Args: []string{"daemon"}, Env: daemonEnv(os.Environ()), Stdout: out, Stderr: out}
+
+	return d.Start()
+}
+
+// startNewer starts the newer release's daemon straight from the old one: the
+// old daemon exits right after, and Detach would make a refresh depend on the
+// old binary still being on disk.
+func startNewer(ctx context.Context, exe, dir string) error {
+	out, err := openLog(dir)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	// the daemon outlives the old one: its context never cancels it
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), exe, "daemon")
 	cmd.Env = daemonEnv(os.Environ())
 	cmd.Stdout, cmd.Stderr = out, out
@@ -346,6 +363,10 @@ func spawnDaemon(ctx context.Context, exe, dir string) error {
 	}
 
 	return cmd.Process.Release()
+}
+
+func openLog(dir string) (*os.File, error) {
+	return os.OpenFile(LogPath(dir), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 }
 
 // daemonEnv is the spawning client's environment without its edition. The

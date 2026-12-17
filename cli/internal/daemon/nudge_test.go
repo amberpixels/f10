@@ -16,7 +16,7 @@ func TestNudgeRunsAPassWhenAsked(t *testing.T) {
 
 	project := t.TempDir()
 	s := &Server{
-		Dir: runDir(t), Version: "v1", Child: shell, Pass: passScript,
+		Dir: runDir(t), Version: "v1", Child: shellChild, Pass: passScript,
 		WatchEvery: time.Hour, NudgeEvery: time.Hour, Tick: 10 * time.Millisecond,
 	}
 	serve(t, s)
@@ -65,7 +65,7 @@ func TestNudgeSignalsOnlyNumberedDrives(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	s := &Server{Dir: runDir(t), Version: "v1", Child: shell, NudgeEvery: time.Hour, Tick: time.Hour}
+	s := &Server{Dir: runDir(t), Version: "v1", Child: shellChild, NudgeEvery: time.Hour, Tick: time.Hour}
 	serve(t, s)
 
 	env := []string{"PATH=" + os.Getenv("PATH")}
@@ -161,7 +161,7 @@ func TestNudgeInsideTheWindowRunsOnTheNextTick(t *testing.T) {
 
 	project := t.TempDir()
 	s := &Server{
-		Dir: runDir(t), Version: "v1", Child: shell, Pass: passScript,
+		Dir: runDir(t), Version: "v1", Child: shellChild, Pass: passScript,
 		WatchEvery: time.Hour, NudgeEvery: 300 * time.Millisecond, Tick: 10 * time.Millisecond,
 	}
 	serve(t, s)

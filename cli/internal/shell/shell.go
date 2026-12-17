@@ -13,6 +13,10 @@ import (
 	"time"
 )
 
+// DetachEnv marks this binary run as Detach's middle process, which
+// RunDetached turns into a start of its argv.
+const DetachEnv = "F10_DETACH"
+
 // A Result is one finished command: its trimmed streams and its exit code.
 type Result struct {
 	Stdout string

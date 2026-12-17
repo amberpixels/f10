@@ -29,7 +29,7 @@ func TestEnsureLocksAnOlderClient(t *testing.T) {
 
 	dir := runDir(t)
 
-	serve(t, &Server{Dir: dir, Version: "0.46.0", Child: shell})
+	serve(t, &Server{Dir: dir, Version: "0.46.0", Child: shellChild})
 
 	spawned := false
 	spawn := func(context.Context) error { spawned = true; return nil }
@@ -78,7 +78,7 @@ func TestNewerHelloRefreshesAnIdleDaemon(t *testing.T) {
 	t.Parallel()
 
 	dir := runDir(t)
-	done := serve(t, &Server{Dir: dir, Version: "0.1.0", Child: shell, RefreshQuiet: time.Hour})
+	done := serve(t, &Server{Dir: dir, Version: "0.1.0", Child: shellChild, RefreshQuiet: time.Hour})
 
 	info, err := Hello(t.Context(), dir, "0.2.0")
 	if err != nil || !info.Stopping || !info.Refreshes {
@@ -115,7 +115,7 @@ func TestRefreshWaitsForTheBatches(t *testing.T) {
 	)
 
 	s := &Server{
-		Dir: dir, Version: "0.1.0", Child: shell, RefreshQuiet: 50 * time.Millisecond,
+		Dir: dir, Version: "0.1.0", Child: shellChild, RefreshQuiet: 50 * time.Millisecond,
 		HandOver: func(_ context.Context, exe, _ string) error {
 			mu.Lock()
 			handed = append(handed, exe)
@@ -276,7 +276,7 @@ func TestHelloIgnoresARemoteVersion(t *testing.T) {
 	t.Parallel()
 
 	dir := runDir(t)
-	s := &Server{Dir: dir, Version: "0.1.0", Child: shell, RefreshQuiet: time.Hour}
+	s := &Server{Dir: dir, Version: "0.1.0", Child: shellChild, RefreshQuiet: time.Hour}
 	serve(t, s)
 
 	// a batch keeps the daemon up, so the hello only records the refresh

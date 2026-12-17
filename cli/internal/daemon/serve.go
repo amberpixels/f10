@@ -58,7 +58,7 @@ type Server struct {
 	// moment ago may still be making its calls.
 	RefreshQuiet time.Duration
 	// HandOver starts the newer release's daemon from its binary when a
-	// refresh has work to hand over. By default it is spawnDaemon.
+	// refresh has work to hand over. By default it is startNewer.
 	HandOver func(ctx context.Context, exe, dir string) error
 	Log      *log.Logger
 	// Handler is the API the socket serves, built over this server; the

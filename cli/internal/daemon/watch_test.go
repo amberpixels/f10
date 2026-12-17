@@ -44,7 +44,7 @@ func TestWatchRunsPassesUntilNothingIsLeft(t *testing.T) {
 
 	project := t.TempDir()
 	s := &Server{
-		Dir: runDir(t), Version: "v1", Child: shell, Pass: passScript,
+		Dir: runDir(t), Version: "v1", Child: shellChild, Pass: passScript,
 		WatchEvery: 30 * time.Millisecond, Tick: 10 * time.Millisecond, Idle: 50 * time.Millisecond,
 	}
 	done := serve(t, s)
@@ -96,7 +96,7 @@ func TestWatchListSurvivesARestart(t *testing.T) {
 
 	dir, project := runDir(t), t.TempDir()
 
-	first := &Server{Dir: dir, Version: "v1", Child: shell, Pass: passScript, WatchEvery: time.Hour}
+	first := &Server{Dir: dir, Version: "v1", Child: shellChild, Pass: passScript, WatchEvery: time.Hour}
 	firstDone := serve(t, first)
 
 	if _, err := call(t.Context(), dir, request{
@@ -120,7 +120,7 @@ func TestWatchListSurvivesARestart(t *testing.T) {
 	second := &Server{
 		Dir:        dir,
 		Version:    "v1",
-		Child:      shell,
+		Child:      shellChild,
 		Pass:       passScript,
 		WatchEvery: time.Nanosecond,
 		Tick:       10 * time.Millisecond,
@@ -155,7 +155,7 @@ func TestWatchRegisteredDuringAPassGetsAnother(t *testing.T) {
 	s := &Server{
 		Dir:        runDir(t),
 		Version:    "v1",
-		Child:      shell,
+		Child:      shellChild,
 		Pass:       blocking,
 		WatchEvery: time.Hour,
 		Tick:       10 * time.Millisecond,
@@ -191,7 +191,7 @@ func TestWatchRegisteredDuringAPassGetsAnother(t *testing.T) {
 func TestWatchDropsAGoneCheckout(t *testing.T) {
 	t.Parallel()
 
-	s := &Server{Dir: runDir(t), Version: "v1", Child: shell, Pass: passScript, WatchEvery: time.Hour}
+	s := &Server{Dir: runDir(t), Version: "v1", Child: shellChild, Pass: passScript, WatchEvery: time.Hour}
 	serve(t, s)
 
 	gone := filepath.Join(t.TempDir(), "moved")
