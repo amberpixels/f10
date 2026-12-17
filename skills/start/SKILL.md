@@ -153,10 +153,14 @@ Print its output and end the turn there, because the daemon's first prompt comes
 **Every other start** runs the tasks through their flow.
 Run it in the background (`run_in_background`), because a flow can take hours, and the command's exit wakes this session.
 The batch runs in the per-user f10 daemon, so closing or clearing this session leaves it running; the command only prints its progress and exits with its code.
-Rerunning the same arguments follows the batch already running; from another session `f10 status --batches` lists the batches, `f10 daemon logs <id> -f` follows one, and `f10 stop <id>` stops one.
+Rerunning the same arguments follows the batch already running.
+From another session, or after a restart, `/f10:status --follow` follows every running batch again.
+`f10 status --batches` lists the batches and marks a running one nobody follows, and `f10 stop <id>` stops one.
 
 1. Run it with the arguments from **Parents**.
    Its first line is `batch <n>`, the record it keeps; rerunning the same arguments picks that record up, and so does `f10 resume <id>`.
+   Once it is launched, tell the user in one line that this background shell only follows the batch.
+   Stopping the shell or restarting the session leaves the batch running, and `/f10:status --follow` brings every running batch's reports back.
    When it exits, read its output and act on the exit code.
    A finished task's `<id> handoff:` lines are markdown: on every exit, relay them verbatim beneath the report block, outside the fence.
    A batch that waited on an ask prints a report each time it stops.

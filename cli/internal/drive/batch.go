@@ -94,7 +94,9 @@ func StopBatch(ctx context.Context, t *target.Target, token string) (int, error)
 }
 
 // ErrNoneStopped is a bare resume in a project with no stopped batch.
-var ErrNoneStopped = errors.New("no stopped batch in this project: f10 status --batches lists every batch")
+var ErrNoneStopped = errors.New(
+	"no stopped batch in this project: f10 status --batches lists every batch, and f10 status --follow follows the running ones",
+)
 
 // A SeveralStoppedError is a bare resume that cannot pick: each batch is
 // named by its lead, which resumes it.

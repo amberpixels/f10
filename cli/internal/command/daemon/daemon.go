@@ -201,6 +201,9 @@ func runDaemonLogs(ctx context.Context, cmd *cli.Command) error {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt)
 	defer stop()
 
+	release, _ := daemon.FollowLease(path) // a mark only: an unmarked follow still follows
+	defer release()
+
 	_, err := drive.TailLog(ctx, cmd.Writer, path)
 	if errors.Is(err, context.Canceled) {
 		return nil

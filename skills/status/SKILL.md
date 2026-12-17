@@ -1,8 +1,8 @@
 ---
 name: status
-description: "f10 status skill - where an f10 run is (this session's, a task's in its own worktree, each child's of a parent, or everything this session started), why it stopped, and the question a driven agent is waiting on, shown and answered when the user replies. Use when the user says \"/f10:status\" or \"/f10:status <task-id>\", asks where a run is, why it stopped, how a parent's subtasks are going, what the badge means, or what an agent in another workspace is asking."
+description: "f10 status skill - where an f10 run is (this session's, a task's in its own worktree, each child's of a parent, or everything this session started), why it stopped, and the question a driven agent is waiting on, shown and answered when the user replies. Use when the user says \"/f10:status\" or \"/f10:status <task-id>\", asks where a run is, why it stopped, how a parent's subtasks are going, what the badge means, or what an agent in another workspace is asking; with --follow, follows every running batch again, such as after a restart, to get their reports back."
 allowed-tools: Bash
-argument-hint: "[task-id]"
+argument-hint: "[task-id] | --follow"
 ---
 
 # f10 · status
@@ -20,6 +20,7 @@ Never reorder it, summarise it, or turn it into a table, because the binary alre
   Print it as point 1 does, then follow points 2-4 with the task the output names; a `launched here` tree is followed as point 3 follows a parent's.
   The hook answers a bare call itself, with no model turn.
   The exception is output that holds a question, which is an `ask` row in a block or an `asking` row in a tree.
+- `--follow`: follow every batch running in this project, as **Follow** below says, and nothing else here applies.
 - A task id: another run, the one the task's agent reports from the checkout that has its branch, usually a worktree `f10 start` opened.
   The hook answers this form itself too, with no model turn, on the same rule.
   You see it only in three cases.
@@ -71,5 +72,15 @@ Never reorder it, summarise it, or turn it into a table, because the binary alre
    A finished task whose branch is gone prints the same block from what `f10 finish` archived.
    The plan, each findings round and verdict file, the handoff and the demo report get a row each.
    Then come `pr state` and its gates as step rows.
+
+**Follow** (`--follow`) gets the reports back of batches started from a shell that has since stopped, such as after a session restart.
+1. Run `f10 status --follow` in the background (`run_in_background`), because a batch can take hours, and its exit wakes this session.
+   A driven run waits on it in the same turn, with a Monitor until-loop on its exit (`modes/driven.md`).
+   `no batch running in this project` is a normal end: print it and stop.
+2. With one batch, the output is that batch's start output, so act on it as the start skill's **Every other start** points 1 to 4 say.
+   With several, each progress line starts with `batch <n>`, and each batch's report follows its `batch <n> exited <code>` line, whole.
+   Print each report block in a fenced `yaml` block, and relay its `<id> handoff:` lines verbatim beneath it, outside the fence.
+3. The exit code is the highest any batch exited with: 0 when every task went through its flow, 4 when a batch was stopped while it waited on its asks, 5 when a task halted.
+   The lines under each report say which task and why, so print them verbatim and stop.
 
 <!-- edition: include modes/driven.md modes/binary.md -->

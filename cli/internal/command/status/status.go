@@ -14,6 +14,7 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/apiclient"
+	"github.com/amberpixels/f10/cli/internal/drive"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/statusview"
@@ -28,7 +29,7 @@ func Command() *cli.Command {
 	return &cli.Command{
 		Name:      "status",
 		Usage:     "where this session's " + edition.CLI() + " run is, what it started, a task's run in its own worktree, or every live run in this repo",
-		ArgsUsage: "[task-id]",
+		ArgsUsage: "[task-id] | --follow",
 		Flags: []cli.Flag{
 			&cli.BoolFlag{
 				Name:  "all",
@@ -37,6 +38,11 @@ func Command() *cli.Command {
 			&cli.BoolFlag{
 				Name:  "batches",
 				Usage: "this project's batches, the newest 20, each running, stopped, done or cancelled",
+			},
+			&cli.BoolFlag{
+				Name: "follow",
+				Usage: "follow every batch running in this project: print each one's progress and report, " +
+					"and exit when the last one exits, with the highest exit code; Ctrl+C stops only the following",
 			},
 			&cli.BoolFlag{
 				Name: "next",
@@ -58,6 +64,10 @@ func Command() *cli.Command {
 func runStatus(ctx context.Context, cmd *cli.Command) error {
 	all := cmd.Bool("all")
 	token := strings.TrimSpace(cmd.Args().First())
+
+	if cmd.Bool("follow") {
+		return followAll(ctx, cmd, token)
+	}
 
 	if cmd.Bool("next") {
 		return printNext(ctx, cmd, token)
@@ -124,6 +134,27 @@ func runStatus(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
+// followAll is status --follow. It runs here, not in the daemon, because
+// it lives as long as the batches and reads their logs as a start does.
+func followAll(ctx context.Context, cmd *cli.Command, token string) error {
+	for _, other := range []string{"batches", "next", "json", "plain", "all"} {
+		if cmd.Bool(other) {
+			return fmt.Errorf("status --follow follows every running batch in this project: it takes no --%s", other)
+		}
+	}
+
+	if token != "" {
+		return errors.New("status --follow follows every running batch in this project: it takes no task id")
+	}
+
+	t, err := target.For(ctx, cmd)
+	if err != nil {
+		return err
+	}
+
+	return drive.FollowAll(ctx, cmd.Writer, t)
+}
+
 // printNext is status --next. It reads the batch records in this process,
 // because a daemon that cannot see them would let the line promise a finish.
 func printNext(ctx context.Context, cmd *cli.Command, token string) error {
@@ -172,7 +203,10 @@ func listBatches(ctx context.Context, cmd *cli.Command, all bool) error {
 
 	out := make([]batchJSON, 0, len(res.Msg.GetBatches()))
 	for _, d := range res.Msg.GetBatches() {
-		row := batchJSON{Number: int(d.GetNumber()), Args: d.GetArgs(), State: d.GetState(), Tasks: d.GetTasks()}
+		row := batchJSON{
+			Number: int(d.GetNumber()), Args: d.GetArgs(), State: d.GetState(), Tasks: d.GetTasks(),
+			Followed: d.GetFollowed(),
+		}
 		if d.GetStarted() != nil {
 			row.Started = d.GetStarted().AsTime().Format(time.RFC3339)
 		}
@@ -192,4 +226,7 @@ type batchJSON struct {
 	// Tasks are the batch's tasks as typed. Any of them names the batch to
 	// stop, resume and daemon logs, which take no number.
 	Tasks []string `json:"tasks"`
+	// Followed marks a running batch some client follows; a running batch
+	// without it reports to nobody until status --follow picks it up.
+	Followed bool `json:"followed"`
 }

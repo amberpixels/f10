@@ -64,7 +64,7 @@ func TestUserDirsStayInTheTestRoot(t *testing.T) {
 		t.Errorf("daemon run dir = %q, want the short dir testenv made", dir)
 	}
 
-	for _, name := range []string{storage.UserDirEnv, daemon.NumberFileEnv} {
+	for _, name := range []string{storage.UserDirEnv, daemon.NumberFileEnv, daemon.ReportFileEnv} {
 		if !slices.Contains(testenv.Cleared, name) {
 			t.Errorf("testenv.Cleared lacks %s", name)
 		}
