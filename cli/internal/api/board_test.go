@@ -71,6 +71,8 @@ func TestBoardOfKeepsTaskRef(t *testing.T) {
 
 // Every key a fully set board writes has a field in the message, so a
 // field added to the board alone fails here instead of vanishing on the wire.
+// Fill leaves interface, chan and func fields nil, so such a field is not
+// covered: the board holds none.
 func TestBoardOfMatchesTheMessage(t *testing.T) {
 	t.Parallel()
 

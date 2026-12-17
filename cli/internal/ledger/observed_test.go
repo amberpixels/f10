@@ -25,9 +25,9 @@ func sameShape(typ reflect.Type, fd protoreflect.FieldDescriptor) bool {
 	return !fd.IsList() && !fd.IsMap() && kind[typ.Kind()] == fd.Kind()
 }
 
-// An observed kind's payload carries every field of its observation but
-// Meta, by the same key and type: a field the hook adds reaches the ledger.
-// Meta's fields are the promoted ones, an Index longer than one.
+// An observed kind's payload carries every field of its observation but its
+// embedded structs' (Meta, RunContext), by the same key and type: a field the
+// hook adds reaches the ledger. Embedded fields are promoted, an Index longer than one.
 func TestObservedPayloadsMatchTheirObservations(t *testing.T) {
 	for obs, kind := range map[reflect.Type]string{
 		reflect.TypeFor[observe.SkillStarted]():   RunStarted,
