@@ -288,6 +288,21 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "retry_certificate",
+		Procedure:   "/f10.v1.DaemonService/RetryCertificate",
+		Description: "RetryCertificate fetches the tailnet listener's HTTPS certificate now, past the hourly retry, and rebinds the listener when one lands.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.RetryCertificateRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDaemonServiceClient(hc, baseURL, opts...).RetryCertificate(ctx, connect.NewRequest(req.(*v11.RetryCertificateRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "list_projects",
 		Procedure:   "/f10.v1.ProjectService/ListProjects",
 		Description: "ListProjects lists the projects the daemon watches or runs a batch in, with the id every other request's project field takes.",

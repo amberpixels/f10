@@ -518,8 +518,10 @@ type WatchedProject struct {
 	// last_pass_at is when the last pass ended, unset before the first.
 	LastPassAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=last_pass_at,json=lastPassAt,proto3" json:"last_pass_at,omitempty"`
 	// exit is the last pass's exit code.
-	Exit          int32  `protobuf:"varint,4,opt,name=exit,proto3" json:"exit,omitempty"`
-	Log           string `protobuf:"bytes,5,opt,name=log,proto3" json:"log,omitempty"`
+	Exit int32  `protobuf:"varint,4,opt,name=exit,proto3" json:"exit,omitempty"`
+	Log  string `protobuf:"bytes,5,opt,name=log,proto3" json:"log,omitempty"`
+	// pass_since is when the running pass began, unset between passes.
+	PassSince     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=pass_since,json=passSince,proto3" json:"pass_since,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -587,6 +589,13 @@ func (x *WatchedProject) GetLog() string {
 		return x.Log
 	}
 	return ""
+}
+
+func (x *WatchedProject) GetPassSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PassSince
+	}
+	return nil
 }
 
 type GetDaemonStatusRequest struct {
@@ -1103,6 +1112,88 @@ func (*NudgeResponse) Descriptor() ([]byte, []int) {
 	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{15}
 }
 
+type RetryCertificateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RetryCertificateRequest) Reset() {
+	*x = RetryCertificateRequest{}
+	mi := &file_f10_v1_daemon_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RetryCertificateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RetryCertificateRequest) ProtoMessage() {}
+
+func (x *RetryCertificateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_daemon_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RetryCertificateRequest.ProtoReflect.Descriptor instead.
+func (*RetryCertificateRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{16}
+}
+
+type RetryCertificateResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// remote is the listener after the retry: url names https:// once the
+	// certificate landed, else https_reason says why it did not.
+	Remote        *RemoteListener `protobuf:"bytes,1,opt,name=remote,proto3" json:"remote,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RetryCertificateResponse) Reset() {
+	*x = RetryCertificateResponse{}
+	mi := &file_f10_v1_daemon_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RetryCertificateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RetryCertificateResponse) ProtoMessage() {}
+
+func (x *RetryCertificateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_daemon_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RetryCertificateResponse.ProtoReflect.Descriptor instead.
+func (*RetryCertificateResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *RetryCertificateResponse) GetRemote() *RemoteListener {
+	if x != nil {
+		return x.Remote
+	}
+	return nil
+}
+
 var File_f10_v1_daemon_proto protoreflect.FileDescriptor
 
 const file_f10_v1_daemon_proto_rawDesc = "" +
@@ -1150,14 +1241,16 @@ const file_f10_v1_daemon_proto_rawDesc = "" +
 	"\x05batch\x18\x03 \x01(\x05R\x05batch\x12\x10\n" +
 	"\x03pid\x18\x04 \x01(\x05R\x03pid\x120\n" +
 	"\x05since\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12\x10\n" +
-	"\x03log\x18\x06 \x01(\tR\x03log\"\x9a\x01\n" +
+	"\x03log\x18\x06 \x01(\tR\x03log\"\xd5\x01\n" +
 	"\x0eWatchedProject\x12\x12\n" +
 	"\x04root\x18\x01 \x01(\tR\x04root\x12\x10\n" +
 	"\x03dir\x18\x02 \x01(\tR\x03dir\x12<\n" +
 	"\flast_pass_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"lastPassAt\x12\x12\n" +
 	"\x04exit\x18\x04 \x01(\x05R\x04exit\x12\x10\n" +
-	"\x03log\x18\x05 \x01(\tR\x03log\"\x18\n" +
+	"\x03log\x18\x05 \x01(\tR\x03log\x129\n" +
+	"\n" +
+	"pass_since\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tpassSince\"\x18\n" +
 	"\x16GetDaemonStatusRequest\"\xa1\x01\n" +
 	"\x0eRemoteListener\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x12\n" +
@@ -1187,14 +1280,18 @@ const file_f10_v1_daemon_proto_rawDesc = "" +
 	"\bworktree\x18\x02 \x01(\tR\bworktree\x12\x14\n" +
 	"\x05event\x18\x03 \x01(\tR\x05event\x12\x12\n" +
 	"\x04pass\x18\x04 \x01(\bR\x04pass\"\x0f\n" +
-	"\rNudgeResponse2\xdf\x02\n" +
+	"\rNudgeResponse\"\x19\n" +
+	"\x17RetryCertificateRequest\"J\n" +
+	"\x18RetryCertificateResponse\x12.\n" +
+	"\x06remote\x18\x01 \x01(\v2\x16.f10.v1.RemoteListenerR\x06remote2\xb6\x03\n" +
 	"\rDaemonService\x124\n" +
 	"\x05Hello\x12\x14.f10.v1.HelloRequest\x1a\x15.f10.v1.HelloResponse\x12R\n" +
 	"\x0fGetDaemonStatus\x12\x1e.f10.v1.GetDaemonStatusRequest\x1a\x1f.f10.v1.GetDaemonStatusResponse\x12C\n" +
 	"\n" +
 	"StopDaemon\x12\x19.f10.v1.StopDaemonRequest\x1a\x1a.f10.v1.StopDaemonResponse\x12I\n" +
 	"\fWatchProject\x12\x1b.f10.v1.WatchProjectRequest\x1a\x1c.f10.v1.WatchProjectResponse\x124\n" +
-	"\x05Nudge\x12\x14.f10.v1.NudgeRequest\x1a\x15.f10.v1.NudgeResponseB\x83\x01\n" +
+	"\x05Nudge\x12\x14.f10.v1.NudgeRequest\x1a\x15.f10.v1.NudgeResponse\x12U\n" +
+	"\x10RetryCertificate\x12\x1f.f10.v1.RetryCertificateRequest\x1a .f10.v1.RetryCertificateResponseB\x83\x01\n" +
 	"\n" +
 	"com.f10.v1B\vDaemonProtoP\x01Z/github.com/amberpixels/f10/cli/gen/f10/v1;f10v1\xa2\x02\x03FXX\xaa\x02\x06F10.V1\xca\x02\x06F10\\V1\xe2\x02\x12F10\\V1\\GPBMetadata\xea\x02\aF10::V1b\x06proto3"
 
@@ -1210,53 +1307,59 @@ func file_f10_v1_daemon_proto_rawDescGZIP() []byte {
 	return file_f10_v1_daemon_proto_rawDescData
 }
 
-var file_f10_v1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_f10_v1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_f10_v1_daemon_proto_goTypes = []any{
-	(*HelloRequest)(nil),            // 0: f10.v1.HelloRequest
-	(*HelloResponse)(nil),           // 1: f10.v1.HelloResponse
-	(*Refresh)(nil),                 // 2: f10.v1.Refresh
-	(*Caller)(nil),                  // 3: f10.v1.Caller
-	(*SupervisedDrive)(nil),         // 4: f10.v1.SupervisedDrive
-	(*SupervisedBatch)(nil),         // 5: f10.v1.SupervisedBatch
-	(*WatchedProject)(nil),          // 6: f10.v1.WatchedProject
-	(*GetDaemonStatusRequest)(nil),  // 7: f10.v1.GetDaemonStatusRequest
-	(*RemoteListener)(nil),          // 8: f10.v1.RemoteListener
-	(*GetDaemonStatusResponse)(nil), // 9: f10.v1.GetDaemonStatusResponse
-	(*StopDaemonRequest)(nil),       // 10: f10.v1.StopDaemonRequest
-	(*StopDaemonResponse)(nil),      // 11: f10.v1.StopDaemonResponse
-	(*WatchProjectRequest)(nil),     // 12: f10.v1.WatchProjectRequest
-	(*WatchProjectResponse)(nil),    // 13: f10.v1.WatchProjectResponse
-	(*NudgeRequest)(nil),            // 14: f10.v1.NudgeRequest
-	(*NudgeResponse)(nil),           // 15: f10.v1.NudgeResponse
-	(*timestamppb.Timestamp)(nil),   // 16: google.protobuf.Timestamp
+	(*HelloRequest)(nil),             // 0: f10.v1.HelloRequest
+	(*HelloResponse)(nil),            // 1: f10.v1.HelloResponse
+	(*Refresh)(nil),                  // 2: f10.v1.Refresh
+	(*Caller)(nil),                   // 3: f10.v1.Caller
+	(*SupervisedDrive)(nil),          // 4: f10.v1.SupervisedDrive
+	(*SupervisedBatch)(nil),          // 5: f10.v1.SupervisedBatch
+	(*WatchedProject)(nil),           // 6: f10.v1.WatchedProject
+	(*GetDaemonStatusRequest)(nil),   // 7: f10.v1.GetDaemonStatusRequest
+	(*RemoteListener)(nil),           // 8: f10.v1.RemoteListener
+	(*GetDaemonStatusResponse)(nil),  // 9: f10.v1.GetDaemonStatusResponse
+	(*StopDaemonRequest)(nil),        // 10: f10.v1.StopDaemonRequest
+	(*StopDaemonResponse)(nil),       // 11: f10.v1.StopDaemonResponse
+	(*WatchProjectRequest)(nil),      // 12: f10.v1.WatchProjectRequest
+	(*WatchProjectResponse)(nil),     // 13: f10.v1.WatchProjectResponse
+	(*NudgeRequest)(nil),             // 14: f10.v1.NudgeRequest
+	(*NudgeResponse)(nil),            // 15: f10.v1.NudgeResponse
+	(*RetryCertificateRequest)(nil),  // 16: f10.v1.RetryCertificateRequest
+	(*RetryCertificateResponse)(nil), // 17: f10.v1.RetryCertificateResponse
+	(*timestamppb.Timestamp)(nil),    // 18: google.protobuf.Timestamp
 }
 var file_f10_v1_daemon_proto_depIdxs = []int32{
-	16, // 0: f10.v1.HelloResponse.started_at:type_name -> google.protobuf.Timestamp
+	18, // 0: f10.v1.HelloResponse.started_at:type_name -> google.protobuf.Timestamp
 	3,  // 1: f10.v1.HelloResponse.caller:type_name -> f10.v1.Caller
 	2,  // 2: f10.v1.HelloResponse.refresh:type_name -> f10.v1.Refresh
-	16, // 3: f10.v1.SupervisedDrive.since:type_name -> google.protobuf.Timestamp
-	16, // 4: f10.v1.SupervisedBatch.since:type_name -> google.protobuf.Timestamp
-	16, // 5: f10.v1.WatchedProject.last_pass_at:type_name -> google.protobuf.Timestamp
-	4,  // 6: f10.v1.GetDaemonStatusResponse.drives:type_name -> f10.v1.SupervisedDrive
-	6,  // 7: f10.v1.GetDaemonStatusResponse.watches:type_name -> f10.v1.WatchedProject
-	8,  // 8: f10.v1.GetDaemonStatusResponse.remote:type_name -> f10.v1.RemoteListener
-	5,  // 9: f10.v1.GetDaemonStatusResponse.batches:type_name -> f10.v1.SupervisedBatch
-	2,  // 10: f10.v1.GetDaemonStatusResponse.refresh:type_name -> f10.v1.Refresh
-	0,  // 11: f10.v1.DaemonService.Hello:input_type -> f10.v1.HelloRequest
-	7,  // 12: f10.v1.DaemonService.GetDaemonStatus:input_type -> f10.v1.GetDaemonStatusRequest
-	10, // 13: f10.v1.DaemonService.StopDaemon:input_type -> f10.v1.StopDaemonRequest
-	12, // 14: f10.v1.DaemonService.WatchProject:input_type -> f10.v1.WatchProjectRequest
-	14, // 15: f10.v1.DaemonService.Nudge:input_type -> f10.v1.NudgeRequest
-	1,  // 16: f10.v1.DaemonService.Hello:output_type -> f10.v1.HelloResponse
-	9,  // 17: f10.v1.DaemonService.GetDaemonStatus:output_type -> f10.v1.GetDaemonStatusResponse
-	11, // 18: f10.v1.DaemonService.StopDaemon:output_type -> f10.v1.StopDaemonResponse
-	13, // 19: f10.v1.DaemonService.WatchProject:output_type -> f10.v1.WatchProjectResponse
-	15, // 20: f10.v1.DaemonService.Nudge:output_type -> f10.v1.NudgeResponse
-	16, // [16:21] is the sub-list for method output_type
-	11, // [11:16] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	18, // 3: f10.v1.SupervisedDrive.since:type_name -> google.protobuf.Timestamp
+	18, // 4: f10.v1.SupervisedBatch.since:type_name -> google.protobuf.Timestamp
+	18, // 5: f10.v1.WatchedProject.last_pass_at:type_name -> google.protobuf.Timestamp
+	18, // 6: f10.v1.WatchedProject.pass_since:type_name -> google.protobuf.Timestamp
+	4,  // 7: f10.v1.GetDaemonStatusResponse.drives:type_name -> f10.v1.SupervisedDrive
+	6,  // 8: f10.v1.GetDaemonStatusResponse.watches:type_name -> f10.v1.WatchedProject
+	8,  // 9: f10.v1.GetDaemonStatusResponse.remote:type_name -> f10.v1.RemoteListener
+	5,  // 10: f10.v1.GetDaemonStatusResponse.batches:type_name -> f10.v1.SupervisedBatch
+	2,  // 11: f10.v1.GetDaemonStatusResponse.refresh:type_name -> f10.v1.Refresh
+	8,  // 12: f10.v1.RetryCertificateResponse.remote:type_name -> f10.v1.RemoteListener
+	0,  // 13: f10.v1.DaemonService.Hello:input_type -> f10.v1.HelloRequest
+	7,  // 14: f10.v1.DaemonService.GetDaemonStatus:input_type -> f10.v1.GetDaemonStatusRequest
+	10, // 15: f10.v1.DaemonService.StopDaemon:input_type -> f10.v1.StopDaemonRequest
+	12, // 16: f10.v1.DaemonService.WatchProject:input_type -> f10.v1.WatchProjectRequest
+	14, // 17: f10.v1.DaemonService.Nudge:input_type -> f10.v1.NudgeRequest
+	16, // 18: f10.v1.DaemonService.RetryCertificate:input_type -> f10.v1.RetryCertificateRequest
+	1,  // 19: f10.v1.DaemonService.Hello:output_type -> f10.v1.HelloResponse
+	9,  // 20: f10.v1.DaemonService.GetDaemonStatus:output_type -> f10.v1.GetDaemonStatusResponse
+	11, // 21: f10.v1.DaemonService.StopDaemon:output_type -> f10.v1.StopDaemonResponse
+	13, // 22: f10.v1.DaemonService.WatchProject:output_type -> f10.v1.WatchProjectResponse
+	15, // 23: f10.v1.DaemonService.Nudge:output_type -> f10.v1.NudgeResponse
+	17, // 24: f10.v1.DaemonService.RetryCertificate:output_type -> f10.v1.RetryCertificateResponse
+	19, // [19:25] is the sub-list for method output_type
+	13, // [13:19] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_daemon_proto_init() }
@@ -1270,7 +1373,7 @@ func file_f10_v1_daemon_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_daemon_proto_rawDesc), len(file_f10_v1_daemon_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

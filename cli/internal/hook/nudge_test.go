@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/state"
 )
@@ -67,18 +68,36 @@ func TestStopWithoutARunNudgesNothing(t *testing.T) {
 }
 
 // A turn that ends on an ask raises it, and only then wakes the daemon, so a
-// woken drive finds the ask in the inbox. A run with no ask raises nothing,
-// and neither does one that is not stopped.
+// woken drive finds the ask in the inbox. The ask itself decides, not a
+// stopped phase: an agent can record one without marking its phase blocked.
 func TestStopRaisesTheAskBeforeTheNudge(t *testing.T) {
+	asked := fixedNow.Add(-time.Minute)
+
 	for _, tc := range []struct {
 		name string
-		ask  string
+		run  state.Run
 		want []string
 	}{
-		{"asking", "1. Deploy? [yes | no]", []string{"raise 1. Deploy? [yes | no]", "nudge"}},
-		{"no ask", "", []string{"nudge"}},
-		// the answer set the run running again: its ask is not raised as new
-		{"running", "1. Deploy? [yes | no]", []string{"nudge"}},
+		{
+			"asking",
+			state.Run{Skill: "ship", Plan: "prior", Ship: "blocked", Leaf: "judge", Ask: "1. Deploy? [yes | no]"},
+			[]string{"raise 1. Deploy? [yes | no]", "nudge"},
+		},
+		{"no ask", state.Run{Skill: "ship", Plan: "prior", Ship: "blocked", Leaf: "judge"}, []string{"nudge"}},
+		// FT-825: a watcher-sent ci asked with ship still done from its last turn
+		{
+			"ship done",
+			state.Run{Skill: "ci", Plan: "prior", Ship: "done", Ask: "1. Rerun? [yes | no]", AskAt: asked},
+			[]string{"raise 1. Rerun? [yes | no]", "nudge"},
+		},
+		// a batch agent asked at a leaf and dropped its `set ship blocked`
+		{
+			"asking at a running leaf",
+			state.Run{Skill: "ship", Plan: "prior", Ship: "running", Leaf: "judge", Ask: "1. Go? [yes | no]", AskAt: asked},
+			[]string{"raise 1. Go? [yes | no]", "nudge"},
+		},
+		// the answer set the run running again, which clears its ask
+		{"running", state.Run{Skill: "ship", Plan: "prior", Ship: "running", Leaf: "judge"}, []string{"nudge"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			env, _ := nudgeEnv(t)
@@ -94,12 +113,8 @@ func TestStopRaisesTheAskBeforeTheNudge(t *testing.T) {
 				order = append(order, "raise "+r.Ask)
 			}
 
-			ship := "blocked"
-			if tc.name == "running" {
-				ship = "running"
-			}
-
-			startState(t, env, &state.Run{Skill: "ship", Plan: "prior", Ship: ship, Leaf: "judge", Ask: tc.ask})
+			run := tc.run
+			startState(t, env, &run)
 
 			Dispatch(t.Context(), event(t, "s1", "Stop", ""), env)
 
@@ -134,7 +149,8 @@ func TestPromptRaisesTheAskQuietlyBeforeItAnswers(t *testing.T) {
 		return "", nil
 	}
 
-	asking := &state.Run{Skill: "ship", Plan: "prior", Ship: "blocked", Leaf: "judge", Ask: "1. Go? [yes | no]"}
+	// ship done, as a watcher-sent ci leaves it: the ask alone counts
+	asking := &state.Run{Skill: "ci", Plan: "prior", Ship: "done", Ask: "1. Go? [yes | no]", AskAt: fixedNow}
 	startState(t, env, asking)
 
 	raw := []byte(`{"hook_event_name":"UserPromptSubmit","session_id":"s1","cwd":"/work/acme","prompt":"b"}`)

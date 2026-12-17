@@ -2,6 +2,7 @@ package start
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -40,6 +41,8 @@ type baseRef struct {
 	ref  string
 	flag string
 	sha  string
+	// finished is an --after base that landed: no ref, nothing waited on
+	finished bool
 }
 
 // settleBundle refuses what would split a task across two branches, a rider
@@ -119,6 +122,10 @@ func baseFor(ctx context.Context, in StartInput) (baseRef, *launch.Dependency, e
 		}
 
 		branch, err := x.After(ctx, in.After)
+		if errors.Is(err, stack.ErrNoAfterBranch) {
+			return finishedBase(ctx, in, err)
+		}
+
 		if err != nil {
 			return baseRef{}, nil, err
 		}
@@ -130,8 +137,8 @@ func baseFor(ctx context.Context, in StartInput) (baseRef, *launch.Dependency, e
 		}
 
 		if !live {
-			return baseRef{}, nil, fmt.Errorf("--after %s: its branch %s merged and carries nothing past it, "+
-				"so its work is on the default branch: start without --after", in.After, branch)
+			return finishedBase(ctx, in, fmt.Errorf("--after %s: its branch %s merged and carries nothing past it, "+
+				"so its work is on the default branch: start without --after", in.After, branch))
 		}
 
 		base := baseRef{ref: branch, flag: "--after", sha: stack.RefSHA(ctx, in.Main, branch)}
@@ -148,6 +155,41 @@ func baseFor(ctx context.Context, in StartInput) (baseRef, *launch.Dependency, e
 	default:
 		return baseRef{}, nil, nil
 	}
+}
+
+// finishedBase asks the tracker about an --after base with no live branch,
+// as an After: line's base is asked: finished is no base and no dependency,
+// anything else keeps refused.
+func finishedBase(ctx context.Context, in StartInput, refused error) (baseRef, *launch.Dependency, error) {
+	if in.Tracker.Info == nil {
+		return baseRef{}, nil, refused
+	}
+
+	base := ref.Ref{ID: in.After}
+	if in.Tracker.Resolve != nil {
+		r, err := in.Tracker.Resolve(ctx, in.After)
+		if err != nil {
+			return baseRef{}, nil, fmt.Errorf(
+				"%w (whether %s is finished could not be read: %w)",
+				refused,
+				in.After,
+				err,
+			)
+		}
+
+		base = r.Head()
+	}
+
+	finished, err := stack.FinishedBase(ctx, in.Tracker, base)
+	if err != nil {
+		return baseRef{}, nil, fmt.Errorf("%w (whether %s is finished could not be read: %w)", refused, in.After, err)
+	}
+
+	if !finished {
+		return baseRef{}, nil, refused
+	}
+
+	return baseRef{flag: "--after", finished: true}, nil, nil
 }
 
 // ignoredBaseNote says the base flag did not apply because the branch

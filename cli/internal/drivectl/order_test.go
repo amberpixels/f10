@@ -2,6 +2,7 @@ package drivectl_test
 
 import (
 	"os/exec"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -66,22 +67,22 @@ func TestParseOrder(t *testing.T) {
 
 func TestParseOrderRefusals(t *testing.T) {
 	for line, want := range map[string]string{
-		"A-1,,A-2":              "an empty entry",
-		"A-1,":                  "an empty entry",
-		",A-1":                  "an empty entry",
-		"C-1@":                  "names no base",
-		"@A-1":                  "names no task",
-		"C-1@A-1-x":             "with no -x",
-		"C-1@A-1@A-1":           "as a base twice",
-		"C-1:opus@A-1":          "the profile comes last: C-1@A-1:opus",
-		"C-1@A-1 --after B-1":   "give it one way",
-		"C-1@A-1 --base main":   "give it one way",
-		"A-1,A-2 --after B-1":   "start that task alone",
-		"A-1@B-1 -- A-4":        "a range takes no order",
-		"A-1,A-2 --propose":     "sets the order itself",
-		"A-1 C-1@A-1 --hint":    "sets the order itself",
-		"A-1,A-2 --discuss":     "proposes the order itself",
-		"B-1 C-1@B-1 --discuss": "proposes the order itself",
+		"A-1,,A-2":                     "an empty entry",
+		"A-1,":                         "an empty entry",
+		",A-1":                         "an empty entry",
+		"C-1@":                         "names no base",
+		"@A-1":                         "names no task",
+		"C-1@A-1-x":                    "with no -x",
+		"C-1@A-1@A-1":                  "as a base twice",
+		"C-1:opus@A-1":                 "the profile comes last: C-1@A-1:opus",
+		"C-1@A-1 --after B-1":          "give it one way",
+		"C-1@A-1 --base main":          "give it one way",
+		"A-1,A-2 --after B-1":          "start that task alone",
+		"A-1@B-1 -- A-4":               "a range takes no order",
+		"A-1,A-2 --propose":            "sets the order itself",
+		"A-1 C-1@A-1 --propose --json": "sets the order itself",
+		"A-1,A-2 --discuss":            "proposes the order itself",
+		"B-1 C-1@B-1 --discuss":        "proposes the order itself",
 		// a profile on an entry does not hide the order
 		"A-1,A-2:opus --discuss":     "proposes the order itself",
 		"A-1 C-1@A-1:opus --discuss": "proposes the order itself",
@@ -171,4 +172,69 @@ func TestProposeCarriesTheShapingFlags(t *testing.T) {
 			t.Errorf("%q: err = %v, want the list of flags a proposal carries", line, err)
 		}
 	}
+}
+
+// A comma's base is told apart from an @, so a start can say which tasks
+// the comma stacked; an @ alone says nothing.
+func TestStackLine(t *testing.T) {
+	for line, want := range map[string]string{
+		"A-1,B-1 C-1": "B-1 is stacked on A-1 (the comma); A-1 B-1 runs them side by side",
+		"A-1,B-1,C-1": "B-1 is stacked on A-1 and C-1 on B-1 (the comma); A-1 B-1 C-1 runs them side by side",
+		"A-1,B-1 C-1,D-1:opus": "B-1 is stacked on A-1 (the comma); A-1 B-1 runs them side by side; " +
+			"D-1 is stacked on C-1 (the comma); C-1 D-1 runs them side by side",
+		"A-1-x,B-1@C-1": "B-1 is stacked on A-1-x (the comma); A-1-x B-1@C-1 runs them side by side",
+		"A-1@B-1":       "",
+		"A-1 C-1@A-1":   "",
+		"A-1 B-1":       "",
+	} {
+		a, err := drivectl.ParseDriveArgs(strings.Fields(line))
+		if err != nil {
+			t.Fatalf("%s: %v", line, err)
+		}
+
+		if got := a.StackLine(); got != want {
+			t.Errorf("%s: %q, want %q", line, got, want)
+		}
+	}
+
+	a, err := drivectl.ParseDriveArgs([]string{"A-1,B-1", "C-1@A-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := fmtBools(a.Stacked); got != "false true false" {
+		t.Errorf("A-1,B-1 C-1@A-1: stacked %s, want only B-1's base from the comma", got)
+	}
+}
+
+// A hint over a typed comma is the stacking line alone: the order is typed,
+// so there is nothing to propose.
+func TestHintOverATypedOrder(t *testing.T) {
+	for line, want := range map[string]string{
+		"A-1,B-1 --hint":           "B-1 is stacked on A-1 (the comma); A-1 B-1 runs them side by side",
+		"A-1,B-1 --propose --hint": "B-1 is stacked on A-1 (the comma); A-1 B-1 runs them side by side",
+		"A-1 C-1@A-1 --hint":       "",
+	} {
+		sa, err := drivectl.ParseStart(strings.Fields(line))
+		if err != nil {
+			t.Fatalf("%s: %v", line, err)
+		}
+
+		if sa.Kind != drivectl.ProposeStart || !sa.Drive.Plan.Hint || !sa.Drive.Ordered() {
+			t.Errorf("%s: kind %v, plan %+v", line, sa.Kind, sa.Drive.Plan)
+		}
+
+		if got := sa.Drive.StackLine(); got != want {
+			t.Errorf("%s: %q, want %q", line, got, want)
+		}
+	}
+}
+
+func fmtBools(bs []bool) string {
+	out := make([]string, 0, len(bs))
+	for _, b := range bs {
+		out = append(out, strconv.FormatBool(b))
+	}
+
+	return strings.Join(out, " ")
 }

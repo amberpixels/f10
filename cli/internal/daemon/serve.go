@@ -53,6 +53,9 @@ type Server struct {
 	Idle       time.Duration // no drive, no watched project and no call this long: exit
 	DrainWait  time.Duration // how long a drain waits for drives before SIGTERM
 	Tick       time.Duration // how often idleness is checked
+	// PassDeadline ends a watch pass that runs longer, and PassGrace is how
+	// long its group has between SIGTERM and SIGKILL
+	PassDeadline, PassGrace time.Duration
 	// RefreshQuiet is how long a daemon waiting to refresh, with no batch
 	// left, waits after the last call before it exits: a client it kept a
 	// moment ago may still be making its calls.
@@ -103,6 +106,9 @@ type Server struct {
 	seq      int
 	// queuedFor is the release queued drives left by a predecessor wait for
 	queuedFor string
+	// signalled is a shutdown the system asked for (SIGTERM at a reboot or
+	// logout), which keeps live.json so the next daemon resumes the batches
+	signalled bool
 }
 
 // pendingRefresh is the newer release a client asked for, and the binary
@@ -153,6 +159,10 @@ func logsDir(dir string) string { return filepath.Join(dir, "logs") }
 
 func drainedPath(dir string) string { return filepath.Join(dir, "drained.json") }
 
+// livePath lists the numbered batches running now. A daemon that dies
+// leaves it behind, and its successor resumes what it names.
+func livePath(dir string) string { return filepath.Join(dir, "live.json") }
+
 func queuedPath(dir string) string { return filepath.Join(dir, "queued.json") }
 
 // RefreshPath holds a pending refresh as `<version> <batches>`, for the
@@ -167,6 +177,8 @@ func (s *Server) Serve(ctx context.Context) error {
 	s.Tick = cmp.Or(s.Tick, time.Minute)
 	s.WatchEvery = cmp.Or(s.WatchEvery, 3*time.Minute)
 	s.NudgeEvery = cmp.Or(s.NudgeEvery, 30*time.Second)
+	s.PassDeadline = cmp.Or(s.PassDeadline, 15*time.Minute)
+	s.PassGrace = cmp.Or(s.PassGrace, 10*time.Second)
 	s.RefreshQuiet = cmp.Or(s.RefreshQuiet, 5*time.Second)
 
 	if s.Log == nil {
@@ -225,6 +237,7 @@ func (s *Server) Serve(ctx context.Context) error {
 	_ = os.Remove(RefreshPath(s.Dir)) // a dead predecessor's
 	s.loadSession()
 	s.resumeDrained()
+	s.resumeLive()
 	s.startQueued()
 	s.loadWatches()
 
@@ -249,6 +262,10 @@ loop:
 	for {
 		select {
 		case <-ctx.Done():
+			s.mu.Lock()
+			s.signalled = true
+			s.mu.Unlock()
+
 			break loop
 		case mode = <-s.stop:
 			break loop
@@ -606,6 +623,8 @@ func (s *Server) numbered(c *child, n int) {
 		c.key = key
 	}
 
+	s.saveLive()
+
 	s.index(c)
 }
 
@@ -639,6 +658,10 @@ func (s *Server) reap(c *child, f *os.File) {
 	s.mu.Lock()
 	s.runs = slices.DeleteFunc(s.runs, func(o *child) bool { return o == c })
 	s.last = time.Now()
+
+	if !s.signalled {
+		s.saveLive()
+	}
 
 	exit := Exit{Code: code, Drive: c.Drive}
 	if code == ExitDrained || (code == ExitResume && c.Drive > 0) {
@@ -782,6 +805,101 @@ func (s *Server) stopNow() {
 
 	for _, c := range s.runs {
 		_ = c.cmd.Process.Signal(syscall.SIGTERM)
+	}
+}
+
+// saveLive writes the numbered batches running now; the caller holds mu.
+func (s *Server) saveLive() {
+	var list []drained
+
+	for _, c := range s.runs {
+		if c.numbered {
+			list = append(list, drained{Root: c.Root, Dir: c.Dir, Drive: c.Drive, Env: c.env})
+		}
+	}
+
+	if len(list) == 0 {
+		_ = os.Remove(livePath(s.Dir))
+
+		return
+	}
+
+	raw, err := json.Marshal(list)
+	if err == nil {
+		err = os.WriteFile(livePath(s.Dir), raw, 0o600)
+	}
+
+	if err != nil {
+		s.Log.Printf("keeping the running batches: %v", err)
+	}
+}
+
+// restartMax is how many daemon deaths in a row a batch is resumed after;
+// restartWindow is how long one resume must run for the count to start over.
+const (
+	restartMax    = 3
+	restartWindow = time.Hour
+)
+
+// resumeLive starts again every batch a predecessor was running when it went
+// away. A batch that ended on its own left the list as it ended, so f10
+// stop, a halt and an ask are never resumed here.
+func (s *Server) resumeLive() {
+	path := livePath(s.Dir)
+
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+
+	_ = os.Remove(path)
+
+	var list []drained
+	if err := json.Unmarshal(raw, &list); err != nil {
+		s.Log.Printf("running batches unreadable: %v", err)
+
+		return
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for _, d := range list {
+		if slices.ContainsFunc(s.runs, func(c *child) bool { return c.Root == d.Root && c.Drive == d.Drive }) {
+			continue // an upgrade's drain already handed it over
+		}
+
+		l, ok := drivestore.ActiveOne(d.Root, d.Drive)
+		if !ok || l.Running {
+			continue
+		}
+
+		restarts := 1
+		if at := l.RestartedAt; at != nil && time.Since(*at) < restartWindow {
+			restarts = l.Restarts + 1
+		}
+
+		if restarts > restartMax {
+			s.Log.Printf("batch %d in %s went down with the daemon %d times in a row: left stopped, %s",
+				d.Drive, d.Dir, restartMax, edition.CLI()+" resume "+l.Name(d.Root)+" runs it again")
+
+			continue
+		}
+
+		now := time.Now()
+		if _, err := drivestore.Update(d.Root, d.Drive, func(r *drivestore.Record) {
+			r.Restarts, r.RestartedAt = restarts, &now
+		}); err != nil {
+			s.Log.Printf("recording batch %d's restart: %v", d.Drive, err)
+		}
+
+		if err := s.startResume(d.Root, d.Dir, d.Env, d.Drive); err != nil {
+			s.Log.Printf("resuming batch %d in %s: %v", d.Drive, d.Dir, err)
+
+			continue
+		}
+
+		s.Log.Printf("batch %d in %s resumed: its daemon went away while it ran", d.Drive, d.Dir)
 	}
 }
 

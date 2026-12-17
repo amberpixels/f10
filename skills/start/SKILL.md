@@ -36,7 +36,9 @@ It runs no step, except **propose** under `--propose`.
   It runs every id from the first to the last as a task of its own, each with its own branch and PR, ordered by their `After:` lines.
   A range takes no typed order and no profile on its ends.
 - **An order** on the line, which wins over the tasks' `After:` lines and is never written to the tracker:
-  - `A,B` stacks B on A, and `A,B,C` is a chain, the same as `A B@A C@B`.
+  - A comma stacks and a space runs tasks side by side: `A,B` builds B on A's branch and waits for A's first commit, and `A B` runs two independent tasks at once.
+    Never suggest a comma for tasks meant to run side by side, because B would be built on A's unreviewed work.
+  - `A,B,C` is a chain, the same as `A B@A C@B`.
   - `C@A` names A as C's base, so `A,B C@A` puts two entries on one base.
   - `C@A@B` is a **join**: it waits until A and B have both merged, then branches from the default branch, and its flow must end in finish.
   - A space means no dependency, and a profile comes last: `C@A:opus`.
@@ -158,8 +160,12 @@ From another session, or after a restart, `/f10:status --follow` follows every r
 `f10 status --batches` lists the batches and marks a running one nobody follows, and `f10 stop <id>` stops one.
 
 1. Run it with the arguments from **Parents**.
-   Its first line is `batch <n>`, the record it keeps; rerunning the same arguments picks that record up, and so does `f10 resume <id>`.
+   With a comma in the arguments as typed, the command first prints the order it took, such as `B is stacked on A (the comma); A B runs them side by side`.
+   Its next line is `batch <n>`, the record it keeps; rerunning the same arguments picks that record up, and so does `f10 resume <id>`.
    Once it is launched, tell the user in one line that this background shell only follows the batch.
+   With a comma in the arguments as typed, name the order taken in that reply too, in the command's words, read from the arguments before the command runs.
+   The stack is made in the first seconds and the output is read only at exit, so the launch reply is when `f10 stop` still costs nothing.
+   Neither ask nor change the arguments, because a comma is also the deliberate way to stack.
    Stopping the shell or restarting the session leaves the batch running, and `/f10:status --follow` brings every running batch's reports back.
    When it exits, read its output and act on the exit code.
    A finished task's `<id> handoff:` lines are markdown: on every exit, relay them verbatim beneath the report block, outside the fence.

@@ -96,7 +96,7 @@ export function AskForm(props: {
   );
 }
 
-async function send(id: string, answers: { n: number; value: string }[]) {
+export async function sendAnswer(id: string, answers: { n: number; value: string }[]) {
   const res = await api.asks.answerAsk({ id, answers });
   await Promise.all([refreshAsks(), refreshRuns()]);
   return res.delivered;
@@ -112,7 +112,7 @@ export function Inbox() {
         {open === null && <p class="muted">Loading…</p>}
         {open?.length === 0 && <p class="muted">No agent is waiting on you.</p>}
         {open?.map((a) => (
-          <AskForm key={a.id} ask={a} canAnswer={canAnswer} send={send} />
+          <AskForm key={a.id} ask={a} canAnswer={canAnswer} send={sendAnswer} />
         ))}
       </Section>
       {answeredAsks.value.length > 0 && (

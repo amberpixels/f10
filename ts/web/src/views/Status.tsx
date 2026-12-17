@@ -1,10 +1,14 @@
 import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
 
+import type { Ask } from "../../../gen/agents/v1/asks_pb";
 import { PhaseStatus, type RunStatus } from "../../../gen/f10/v1/runs_pb";
+import { P } from "../api";
 import { ago, projectLabel } from "../format";
 import { href } from "../router";
-import { runs, runsError } from "../store";
+import { caller, can } from "../session";
+import { openAsks, runs, runsError } from "../store";
 import { Checks, Phases, Section, Stopped } from "./common";
+import { AskForm, sendAnswer } from "./Inbox";
 
 export type RunState = "waiting" | "running" | "stopped" | "done";
 
@@ -62,10 +66,25 @@ export function groups(list: RunStatus[]): Group[] {
   return out.sort((a, b) => Number(b.live.length > 0) - Number(a.live.length > 0) || latest(b) - latest(a));
 }
 
+/**
+ * runAsk is the open ask of the run at checkout root on task. The run carries
+ * only the ask's raw text, so the inbox's copy brings the parsed questions.
+ */
+export function runAsk(open: Ask[] | null, root: string, task: string): Ask | undefined {
+  // an ask names a bundle by its first task, as the hook raises it
+  const id = task.split("+")[0].toUpperCase();
+  if (!root || !id) return undefined;
+  return open?.find(
+    (a) => (a.labels.task ?? "").toUpperCase() === id && (a.labels.worktree === root || a.labels.main === root),
+  );
+}
+
 export function RunCard({ status }: { status: RunStatus }) {
   const r = status.run;
   const task = taskOf(status);
   const title = status.shipment?.title;
+  const ask = r?.ask ? runAsk(openAsks.value, r.root, task) : undefined;
+  const canAnswer = can(caller.value, P.answerAsk);
   // a run with no task is listed only for its ask, which the inbox answers
   const to = task ? href("/task", { root: r?.root, t: task }) : "/inbox";
   return (
@@ -85,6 +104,15 @@ export function RunCard({ status }: { status: RunStatus }) {
         </div>
       )}
       <Stopped status={status} />
+      {ask && canAnswer ? (
+        <AskForm ask={ask} canAnswer send={sendAnswer} />
+      ) : (
+        r?.ask && (
+          <a class="small" href={href("/inbox")}>
+            Answer in the Inbox
+          </a>
+        )
+      )}
       <Checks status={status} />
     </div>
   );

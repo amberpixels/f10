@@ -21,12 +21,15 @@ import (
 type watcher struct {
 	Watch
 
-	env    []string
-	cmd    *exec.Cmd // nil between passes
-	done   chan struct{}
-	rerun  bool      // registered again while a pass ran, which may predate the new task
-	fails  int       // passes in a row that failed
-	nudged time.Time // the last pass a nudge asked for
+	env  []string
+	cmd  *exec.Cmd // nil between passes
+	done chan struct{}
+	// overdue ends the running pass at PassDeadline; late marks one it ended
+	overdue *time.Timer
+	late    bool
+	rerun   bool      // registered again while a pass ran, which may predate the new task
+	fails   int       // passes in a row that failed
+	nudged  time.Time // the last pass a nudge asked for
 	// pending is a nudge NudgeEvery held back: the first tick past it runs
 	// the pass, so another task's stop is late by a minute at most, not lost
 	pending bool
@@ -40,6 +43,9 @@ type watchedProject struct {
 	Env  []string  `json:"env"`
 	Last time.Time `json:"last,omitzero"`
 	Exit int       `json:"exit"`
+	// Pass is the running pass's pid, which leads its process group, so a
+	// daemon killed mid-pass leaves the next one a group to end
+	Pass int `json:"pass,omitempty"`
 }
 
 func watchPath(dir string) string { return filepath.Join(dir, "watch.json") }
@@ -190,6 +196,8 @@ func (s *Server) startPass(w *watcher) {
 	// a pass may be finishing a task: it ends on its own, never with a call
 	cmd := exec.CommandContext(context.WithoutCancel(s.ctx), name, args...)
 	cmd.Dir, cmd.Stdout, cmd.Stderr, cmd.Env = w.Dir, f, f, slices.Clone(w.env)
+	// its own group, so a kill reaches the git and ssh it runs
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 
 	if err := cmd.Start(); err != nil {
 		_ = f.Close()
@@ -202,9 +210,48 @@ func (s *Server) startPass(w *watcher) {
 	}
 
 	done := make(chan struct{})
-	w.cmd, w.done = cmd, done
+	w.cmd, w.done, w.Since, w.late = cmd, done, time.Now(), false
+	if s.PassDeadline > 0 {
+		w.overdue = time.AfterFunc(s.PassDeadline, func() { s.passOverdue(w, cmd, done) })
+	}
+
+	s.saveWatches()
 
 	go s.reapPass(w, cmd, done, f)
+}
+
+// passOverdue ends a pass past PassDeadline: a hung fetch would otherwise
+// hold the project's watch, and every later pass, for hours.
+func (s *Server) passOverdue(w *watcher, cmd *exec.Cmd, done chan struct{}) {
+	s.mu.Lock()
+	if w.cmd != cmd {
+		s.mu.Unlock()
+
+		return
+	}
+
+	w.late = true
+	s.mu.Unlock()
+
+	s.Log.Printf("watch pass in %s ran past %s: stopping it", w.Dir, s.PassDeadline)
+	endGroup(cmd, done, s.PassGrace)
+}
+
+// endGroup sends SIGTERM to a pass's group, then SIGKILL past grace, and
+// waits for the pass to be reaped.
+func endGroup(cmd *exec.Cmd, done chan struct{}, grace time.Duration) {
+	pgid := -cmd.Process.Pid
+	_ = syscall.Kill(pgid, syscall.SIGTERM)
+
+	select {
+	case <-done:
+	case <-time.After(grace):
+		_ = syscall.Kill(pgid, syscall.SIGKILL)
+		<-done
+	}
+
+	// the pass is gone, but a child that ignored SIGTERM may not be
+	_ = syscall.Kill(pgid, syscall.SIGKILL)
 }
 
 // reapPass ends one pass; cmd and done are that pass's, since the next
@@ -221,7 +268,16 @@ func (s *Server) reapPass(w *watcher, cmd *exec.Cmd, done chan struct{}, f *os.F
 	}
 
 	s.mu.Lock()
-	w.cmd, w.Last, w.Exit = nil, time.Now(), code
+	if w.overdue != nil {
+		w.overdue.Stop()
+		w.overdue = nil
+	}
+
+	if w.late && code == 0 {
+		code = -1
+	}
+
+	w.cmd, w.Last, w.Exit, w.Since = nil, time.Now(), code, time.Time{}
 	s.last = time.Now()
 	rerun := w.rerun
 	w.rerun = false
@@ -233,6 +289,9 @@ func (s *Server) reapPass(w *watcher, cmd *exec.Cmd, done chan struct{}, f *os.F
 		s.drop(w, "nothing left to watch")
 	case code == ExitNothingWatched:
 		w.fails = 0
+	case w.late:
+		s.Log.Printf("watch pass in %s stopped at its %s deadline: %s", w.Dir, s.PassDeadline, w.Log)
+		s.failed(w)
 	default:
 		s.Log.Printf("watch pass in %s exited %d: %s", w.Dir, code, w.Log)
 		s.failed(w)
@@ -272,7 +331,12 @@ func (s *Server) drop(w *watcher, why string) {
 func (s *Server) saveWatches() {
 	list := make([]watchedProject, 0, len(s.watches))
 	for _, w := range s.watches {
-		list = append(list, watchedProject{Root: w.Root, Dir: w.Dir, Env: w.env, Last: w.Last, Exit: w.Exit})
+		p := watchedProject{Root: w.Root, Dir: w.Dir, Env: w.env, Last: w.Last, Exit: w.Exit}
+		if w.cmd != nil {
+			p.Pass = w.cmd.Process.Pid
+		}
+
+		list = append(list, p)
 	}
 
 	raw, err := json.Marshal(list)
@@ -304,9 +368,23 @@ func (s *Server) loadWatches() {
 	defer s.mu.Unlock()
 
 	for _, p := range list {
+		endOrphanPass(p.Pass)
+
 		w := &watcher{env: p.Env}
 		w.Root, w.Dir, w.Last, w.Exit, w.Log = p.Root, p.Dir, p.Last, p.Exit, watchLog(s.Dir, p.Root)
 		s.watches = append(s.watches, w)
+	}
+}
+
+// endOrphanPass kills the group of a pass a dead daemon left running. The
+// pid must still lead its own group, so a reused pid is never signalled.
+func endOrphanPass(pid int) {
+	if pid <= 0 {
+		return
+	}
+
+	if pgid, err := syscall.Getpgid(pid); err == nil && pgid == pid {
+		_ = syscall.Kill(-pid, syscall.SIGKILL)
 	}
 }
 
@@ -326,15 +404,17 @@ func (s *Server) endPasses(deadline <-chan time.Time) {
 	s.mu.Lock()
 
 	type pass struct {
-		cmd  *exec.Cmd
-		done chan struct{}
+		cmd   *exec.Cmd
+		done  chan struct{}
+		dir   string
+		since time.Time
 	}
 
 	var running []pass
 
 	for _, w := range s.watches {
 		if w.cmd != nil {
-			running = append(running, pass{cmd: w.cmd, done: w.done})
+			running = append(running, pass{cmd: w.cmd, done: w.done, dir: w.Dir, since: w.Since})
 		}
 	}
 	s.mu.Unlock()
@@ -346,13 +426,22 @@ func (s *Server) endPasses(deadline <-chan time.Time) {
 			select {
 			case <-p.done:
 				continue
+			default:
+			}
+
+			// a drain that waits in silence reads as a hung stop
+			s.Log.Printf("waiting on the watch pass in %s (pid %d), running for %s",
+				p.dir, p.cmd.Process.Pid, time.Since(p.since).Round(time.Second))
+
+			select {
+			case <-p.done:
+				continue
 			case <-s.escalate:
 			case <-deadline:
 				late = true
 			}
 		}
 
-		_ = p.cmd.Process.Signal(syscall.SIGTERM)
-		<-p.done
+		endGroup(p.cmd, p.done, s.PassGrace)
 	}
 }

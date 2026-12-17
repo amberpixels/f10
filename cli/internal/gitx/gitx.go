@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -18,8 +19,26 @@ import (
 // exit is an *ExitError carrying git's own stderr, which names the cause
 // better than any wrapper could, and the code, which Read needs.
 var Exec = func(ctx context.Context, dir string, args ...string) (string, error) {
+	network := talksToRemote(args)
+	if network {
+		var cancel context.CancelFunc
+
+		ctx, cancel = context.WithTimeout(ctx, NetworkTimeout)
+		defer cancel()
+	}
+
 	cmd := exec.CommandContext(ctx, "git", args...)
 	cmd.Dir = dir
+
+	if network {
+		// ssh inherits git's stderr: without a delay, a killed git still
+		// leaves Output waiting on the ssh that holds the pipe
+		cmd.WaitDelay = networkWaitDelay
+
+		if ssh := keepaliveSSH(ctx, dir); ssh != "" {
+			cmd.Env = append(os.Environ(), "GIT_SSH_COMMAND="+ssh)
+		}
+	}
 
 	var stderr strings.Builder
 
@@ -36,6 +55,10 @@ var Exec = func(ctx context.Context, dir string, args ...string) (string, error)
 			}
 		}
 
+		if network && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return "", fmt.Errorf("git %s: the remote did not answer within %s", args[0], NetworkTimeout)
+		}
+
 		if msg := strings.TrimSpace(stderr.String()); msg != "" {
 			return "", fmt.Errorf("git %s: %s", args[0], msg)
 		}
@@ -44,6 +67,50 @@ var Exec = func(ctx context.Context, dir string, args ...string) (string, error)
 	}
 
 	return strings.TrimSpace(string(out)), nil
+}
+
+// NetworkTimeout bounds one fetch, push, pull or ls-remote. The ssh
+// keepalive ends a dead connection far sooner; this is the backstop for a
+// remote that keeps it alive and never answers.
+var NetworkTimeout = 5 * time.Minute
+
+const networkWaitDelay = 5 * time.Second
+
+// keepalive makes a connection left dead by a sleeping machine fail within
+// a minute rather than wait on it for hours.
+const keepalive = "ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ConnectTimeout=20"
+
+// talksToRemote reports a git subcommand that reaches the remote, read past
+// the global options before it (`-C <dir>`, `-c <key=value>`).
+func talksToRemote(args []string) bool {
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case a == "-C" || a == "-c":
+			i++
+		case strings.HasPrefix(a, "-"):
+		default:
+			return slices.Contains([]string{"fetch", "push", "pull", "ls-remote"}, a)
+		}
+	}
+
+	return false
+}
+
+// keepaliveSSH is the ssh command to run git's network calls with, "" when
+// the user chose one already, which always wins.
+func keepaliveSSH(ctx context.Context, dir string) string {
+	if os.Getenv("GIT_SSH_COMMAND") != "" || os.Getenv("GIT_SSH") != "" {
+		return ""
+	}
+
+	cmd := exec.CommandContext(ctx, "git", "config", "--get", "core.sshCommand")
+	cmd.Dir = dir
+
+	if out, err := cmd.Output(); err == nil && strings.TrimSpace(string(out)) != "" {
+		return ""
+	}
+
+	return keepalive
 }
 
 // An ExitError is git having run and exited non-zero. Stdout is what git

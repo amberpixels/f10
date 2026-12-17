@@ -320,6 +320,50 @@ func TestRaiseEchoOfAnsweredAsk(t *testing.T) {
 	}
 }
 
+// The run's own Stop after a drive took the answer, but before the agent set
+// its phase running, still holds that ask: it is the same ask, not a new one
+// (FT-825). A later ask of the same text is new.
+func TestRaiseAfterADriveTookTheAnswer(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	asked := time.Date(2026, 12, 16, 13, 26, 40, 0, time.UTC)
+
+	first := sample("/r")
+	first.AskedAt, first.Drive = asked, 4
+
+	a, _, _ := Raise(dir, first, asked)
+	if _, err := Claim(dir, a.Key(), ByAsks, "1. yes", false, asked.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Update(dir, a.Key(), func(x *Ask) { x.TakenAt = asked.Add(2 * time.Minute) }); err != nil {
+		t.Fatal(err)
+	}
+
+	stop := sample("/r")
+	stop.AskedAt = asked
+
+	if got, fresh, err := Raise(dir, stop, asked.Add(3*time.Minute)); err != nil || fresh {
+		t.Fatalf("the hook re-raised an ask a drive took: %+v, %v", got, err)
+	}
+
+	if open, _ := Open(dir); len(open) != 0 {
+		t.Errorf("open = %+v", open)
+	}
+
+	if untaken, _ := Untaken(dir, "/r"); len(untaken) != 0 {
+		t.Errorf("the hook's raise un-took the drive's answer: %+v", untaken)
+	}
+
+	again := sample("/r")
+	again.AskedAt = asked.Add(5 * time.Minute)
+
+	if _, fresh, _ := Raise(dir, again, asked.Add(5*time.Minute)); !fresh {
+		t.Error("the run asking again after the drive's answer was swallowed")
+	}
+}
+
 // A cancelled batch's ask never reached the agent: the next batch raising
 // the same stopped run's ask opens it again (FT-685).
 func TestRaiseAfterCancelledAsk(t *testing.T) {

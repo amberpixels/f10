@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // renewBefore is how long before expiry a certificate is renewed; Tailscale
@@ -47,7 +49,9 @@ type Certs struct {
 	cert     *tls.Certificate
 	mtime    time.Time
 	fetching bool
+	done     chan struct{} // closed when the fetch in flight ends
 	tried    time.Time
+	failed   time.Time // when the last fetch failed, zero after a success
 	why      string
 }
 
@@ -60,24 +64,75 @@ func (c *Certs) Config() (*tls.Config, string, string) {
 
 	c.load()
 
-	fresh := c.cert != nil && c.cert.Leaf.NotAfter.Sub(c.now()) > renewBefore
-	if !fresh && !c.fetching && c.now().Sub(c.tried) >= retryAfter {
-		c.fetching, c.tried = true, c.now()
+	if !c.fresh() && !c.fetching && c.now().Sub(c.tried) >= retryAfter {
+		done := c.begin()
 
 		if c.Wait {
 			c.mu.Unlock()
-			c.fetch()
+			<-done
 			c.mu.Lock()
 			c.load()
-		} else {
-			go c.fetch()
 		}
 	}
 
+	return c.config()
+}
+
+// RetryNow fetches the certificate now, past the hourly spacing, and
+// returns what Config then would: a fix made in the admin console shows at
+// once. A fetch already in flight is waited for rather than doubled.
+func (c *Certs) RetryNow() (*tls.Config, string, string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.load()
+
+	if !c.fresh() {
+		done := c.done
+		if !c.fetching {
+			done = c.begin()
+		}
+
+		c.mu.Unlock()
+
+		select {
+		case <-done:
+		case <-time.After(fetchTimeout):
+		}
+
+		c.mu.Lock()
+		c.load()
+	}
+
+	return c.config()
+}
+
+// fresh reports a certificate outside its renewal window; the caller
+// holds mu.
+func (c *Certs) fresh() bool {
+	return c.cert != nil && c.cert.Leaf.NotAfter.Sub(c.now()) > renewBefore
+}
+
+// begin starts a fetch in the background and returns its done channel;
+// the caller holds mu.
+func (c *Certs) begin() chan struct{} {
+	c.fetching, c.tried, c.done = true, c.now(), make(chan struct{})
+	go c.fetch(c.done)
+
+	return c.done
+}
+
+// config is the served config, or why there is none; the caller holds mu.
+func (c *Certs) config() (*tls.Config, string, string) {
 	if c.cert == nil || !c.cert.Leaf.NotAfter.After(c.now()) {
 		why := c.why
 		if why == "" {
 			why = "fetching the machine's Tailscale certificate"
+		}
+
+		if !c.failed.IsZero() {
+			why += fmt.Sprintf("; failed at %s, retrying at %s; %s remote on retries now",
+				c.failed.Format("15:04"), c.tried.Add(retryAfter).Format("15:04"), edition.CLI())
 		}
 
 		return nil, "", why
@@ -139,13 +194,18 @@ func (c *Certs) load() {
 // fetch asks Tailscale for the machine's certificate. The pair comes back
 // on stdout, because the macOS App Store build's sandboxed CLI cannot write
 // files outside its own container.
-func (c *Certs) fetch() {
+func (c *Certs) fetch(done chan struct{}) {
 	why := c.fetchPair()
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	c.fetching, c.why = false, why
+	c.fetching, c.why, c.failed = false, why, time.Time{}
+	if why != "" {
+		c.failed = c.now()
+	}
+
+	close(done)
 }
 
 func (c *Certs) fetchPair() string {

@@ -257,9 +257,9 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 					usage = turnUsage(env.StateDir, sid, p.Transcript, stop.Status == "done" || backstop)
 				}
 
-				// only a run stopped on its ask raises it: a later Stop of a
-				// run the answer set running again would raise it as new
-				if _, waits := r.StoppedPhase(); r.Ask != "" && waits {
+				// the ask itself raises, as a model can drop the `set blocked`
+				// beside it; asks.Raise knows an ask already answered
+				if r.Ask != "" {
 					saved := *r
 					asking = &saved
 				}
@@ -333,10 +333,7 @@ func raiseQuietly(ctx context.Context, env *Env, sid, cwd string) {
 		return
 	}
 
-	// as the Stop hook: only a run stopped on its ask has one to answer
-	if _, waits := r.StoppedPhase(); waits {
-		env.RaiseAsk(ctx, cwd, *r, false)
-	}
+	env.RaiseAsk(ctx, cwd, *r, false)
 }
 
 func nudge(ctx context.Context, env *Env, cwd, event string, pass bool) {

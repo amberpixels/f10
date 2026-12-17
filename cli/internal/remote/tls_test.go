@@ -6,6 +6,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
@@ -19,7 +20,9 @@ import (
 
 // pemPair is a self-signed certificate and key for host, valid until
 // notAfter, as one PEM stream the way `tailscale cert` prints it.
-func pemPair(t *testing.T, host string, notAfter time.Time) []byte {
+func pemPair(t *testing.T, notAfter time.Time) []byte {
+	const host = "box.tail.ts.net"
+
 	t.Helper()
 
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -83,7 +86,7 @@ func (f *fakeTailscale) run(_ context.Context, _ string, args ...string) ([]byte
 func TestCertsFetchFromStdout(t *testing.T) {
 	t.Parallel()
 
-	ts := &fakeTailscale{pair: pemPair(t, "box.tail.ts.net", time.Now().Add(90*24*time.Hour))}
+	ts := &fakeTailscale{pair: pemPair(t, time.Now().Add(90*24*time.Hour))}
 	c := &Certs{Dir: t.TempDir(), Run: ts.run, CLI: func() string { return "tailscale" }, Wait: true}
 
 	cfg, host, why := c.Config()
@@ -105,7 +108,7 @@ func TestCertsFetchFromStdout(t *testing.T) {
 func TestCertsRenewNearExpiry(t *testing.T) {
 	t.Parallel()
 
-	ts := &fakeTailscale{pair: pemPair(t, "box.tail.ts.net", time.Now().Add(10*24*time.Hour))}
+	ts := &fakeTailscale{pair: pemPair(t, time.Now().Add(10*24*time.Hour))}
 	c := &Certs{Dir: t.TempDir(), Run: ts.run, CLI: func() string { return "tailscale" }, Wait: true}
 
 	if cfg, _, _ := c.Config(); cfg == nil {
@@ -115,7 +118,7 @@ func TestCertsRenewNearExpiry(t *testing.T) {
 	// an hour on, the retry window has passed
 	c.Now = func() time.Time { return time.Now().Add(2 * time.Hour) }
 
-	ts.pair = pemPair(t, "box.tail.ts.net", time.Now().Add(90*24*time.Hour))
+	ts.pair = pemPair(t, time.Now().Add(90*24*time.Hour))
 
 	// the new file needs a different mtime than the first
 	time.Sleep(20 * time.Millisecond)
@@ -145,5 +148,121 @@ func TestCertsReportAFailedFetch(t *testing.T) {
 	none := &Certs{Dir: t.TempDir(), CLI: func() string { return "" }, Wait: true}
 	if _, _, why := none.Config(); !strings.Contains(why, "no tailscale CLI") {
 		t.Errorf("no CLI = %q", why)
+	}
+}
+
+// FT-817: HTTPS turned on in the admin console after a failed fetch is
+// picked up by RetryNow at once, not an hour later.
+func TestCertsRetryNowAfterAFailure(t *testing.T) {
+	t.Parallel()
+
+	at := time.Date(2026, 12, 17, 7, 31, 0, 0, time.Local)
+	ts := &fakeTailscale{fail: errors.New("your tailnet does not have HTTPS enabled")}
+	c := &Certs{
+		Dir: t.TempDir(), Run: ts.run, CLI: func() string { return "tailscale" }, Wait: true,
+		Now: func() time.Time { return at },
+	}
+
+	if cfg, _, _ := c.Config(); cfg != nil {
+		t.Fatal("a failed fetch served a config")
+	}
+
+	ts.fail, ts.pair = nil, pemPair(t, time.Now().Add(90*24*time.Hour))
+
+	cfg, host, why := c.RetryNow()
+	if cfg == nil || host != "box.tail.ts.net" || why != "" {
+		t.Fatalf("retry now = %v, %q, %q; want the fresh certificate", cfg, host, why)
+	}
+
+	if cfg, _, _ := c.Config(); cfg == nil || ts.certs != 2 {
+		t.Errorf("config after the retry = %v after %d fetches, want it served after 2", cfg, ts.certs)
+	}
+}
+
+// A failure says when it happened, when the next background retry runs,
+// and how to retry now.
+func TestCertsFailureNamesItsTime(t *testing.T) {
+	t.Parallel()
+
+	at := time.Date(2026, 12, 17, 7, 31, 0, 0, time.Local)
+	ts := &fakeTailscale{fail: errors.New("your tailnet does not have HTTPS enabled")}
+	c := &Certs{
+		Dir: t.TempDir(), Run: ts.run, CLI: func() string { return "tailscale" }, Wait: true,
+		Now: func() time.Time { return at },
+	}
+
+	_, _, why := c.Config()
+	if !strings.Contains(why, "HTTPS certificates enabled") ||
+		!strings.Contains(why, "failed at 07:31, retrying at 08:31; f10 remote on retries now") {
+		t.Errorf("why = %q; want the failure, its time and the next retry", why)
+	}
+
+	// a failure is retried now too, and keeps the timed why
+	if _, _, why := c.RetryNow(); ts.certs != 2 || !strings.Contains(why, "failed at 07:31") {
+		t.Errorf("retry now = %q after %d fetches, want a second failure", why, ts.certs)
+	}
+}
+
+// slowTailscale holds its first cert call until release closes and fails
+// it, so a retry can arrive while a failing fetch is in flight.
+type slowTailscale struct {
+	fakeTailscale
+
+	started chan struct{}
+	release chan struct{}
+}
+
+func (s *slowTailscale) run(ctx context.Context, cli string, args ...string) ([]byte, error) {
+	if args[0] == "cert" && s.certs == 0 {
+		close(s.started)
+		<-s.release
+
+		s.certs++
+
+		return nil, errors.New("your tailnet does not have HTTPS enabled")
+	}
+
+	return s.fakeTailscale.run(ctx, cli, args...)
+}
+
+// A retry while a background fetch runs waits for that fetch and reports
+// its result, rather than starting a second tailscale cert.
+func TestCertsRetryNowJoinsTheFetchInFlight(t *testing.T) {
+	t.Parallel()
+
+	ts := &slowTailscale{
+		pair:    pemPair(t, time.Now().Add(90*24*time.Hour)),
+		started: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	c := &Certs{Dir: t.TempDir(), Run: ts.run, CLI: func() string { return "tailscale" }}
+
+	if cfg, _, _ := c.Config(); cfg != nil {
+		t.Fatal("served a config before the background fetch ended")
+	}
+
+	<-ts.started
+
+	done := make(chan struct{})
+
+	var (
+		cfg *tls.Config
+		why string
+	)
+
+	go func() {
+		defer close(done)
+
+		cfg, _, why = c.RetryNow()
+	}()
+
+	// let the retry find the fetch in flight; a second fetch would succeed
+	time.Sleep(50 * time.Millisecond)
+	close(ts.release)
+	<-done
+
+	if cfg != nil || !strings.Contains(why, "HTTPS certificates enabled") || ts.certs != 1 {
+		t.Errorf("retry now = %v, %q after %d fetches; want the in-flight fetch's failure, fetched once",
+			cfg, why, ts.certs)
 	}
 }

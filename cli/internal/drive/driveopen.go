@@ -106,6 +106,7 @@ func (in *DriveInput) open(ctx context.Context, r *DriveRun) error {
 		FlowKept:       true,
 		Driven:         true,
 		Landed:         in.Landed,
+		Tracker:        in.Tracker,
 	})
 	if err != nil {
 		return err

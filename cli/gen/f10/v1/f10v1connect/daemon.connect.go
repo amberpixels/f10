@@ -46,6 +46,9 @@ const (
 	DaemonServiceWatchProjectProcedure = "/f10.v1.DaemonService/WatchProject"
 	// DaemonServiceNudgeProcedure is the fully-qualified name of the DaemonService's Nudge RPC.
 	DaemonServiceNudgeProcedure = "/f10.v1.DaemonService/Nudge"
+	// DaemonServiceRetryCertificateProcedure is the fully-qualified name of the DaemonService's
+	// RetryCertificate RPC.
+	DaemonServiceRetryCertificateProcedure = "/f10.v1.DaemonService/RetryCertificate"
 )
 
 // DaemonServiceClient is a client for the f10.v1.DaemonService service.
@@ -66,6 +69,9 @@ type DaemonServiceClient interface {
 	// batches at once, and starts a watch pass when asked. A hook calling it
 	// never waits on the pass, which runs in its own process.
 	Nudge(context.Context, *connect.Request[v1.NudgeRequest]) (*connect.Response[v1.NudgeResponse], error)
+	// RetryCertificate fetches the tailnet listener's HTTPS certificate now,
+	// past the hourly retry, and rebinds the listener when one lands.
+	RetryCertificate(context.Context, *connect.Request[v1.RetryCertificateRequest]) (*connect.Response[v1.RetryCertificateResponse], error)
 }
 
 // NewDaemonServiceClient constructs a client for the f10.v1.DaemonService service. By default, it
@@ -109,16 +115,23 @@ func NewDaemonServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(daemonServiceMethods.ByName("Nudge")),
 			connect.WithClientOptions(opts...),
 		),
+		retryCertificate: connect.NewClient[v1.RetryCertificateRequest, v1.RetryCertificateResponse](
+			httpClient,
+			baseURL+DaemonServiceRetryCertificateProcedure,
+			connect.WithSchema(daemonServiceMethods.ByName("RetryCertificate")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // daemonServiceClient implements DaemonServiceClient.
 type daemonServiceClient struct {
-	hello           *connect.Client[v1.HelloRequest, v1.HelloResponse]
-	getDaemonStatus *connect.Client[v1.GetDaemonStatusRequest, v1.GetDaemonStatusResponse]
-	stopDaemon      *connect.Client[v1.StopDaemonRequest, v1.StopDaemonResponse]
-	watchProject    *connect.Client[v1.WatchProjectRequest, v1.WatchProjectResponse]
-	nudge           *connect.Client[v1.NudgeRequest, v1.NudgeResponse]
+	hello            *connect.Client[v1.HelloRequest, v1.HelloResponse]
+	getDaemonStatus  *connect.Client[v1.GetDaemonStatusRequest, v1.GetDaemonStatusResponse]
+	stopDaemon       *connect.Client[v1.StopDaemonRequest, v1.StopDaemonResponse]
+	watchProject     *connect.Client[v1.WatchProjectRequest, v1.WatchProjectResponse]
+	nudge            *connect.Client[v1.NudgeRequest, v1.NudgeResponse]
+	retryCertificate *connect.Client[v1.RetryCertificateRequest, v1.RetryCertificateResponse]
 }
 
 // Hello calls f10.v1.DaemonService.Hello.
@@ -146,6 +159,11 @@ func (c *daemonServiceClient) Nudge(ctx context.Context, req *connect.Request[v1
 	return c.nudge.CallUnary(ctx, req)
 }
 
+// RetryCertificate calls f10.v1.DaemonService.RetryCertificate.
+func (c *daemonServiceClient) RetryCertificate(ctx context.Context, req *connect.Request[v1.RetryCertificateRequest]) (*connect.Response[v1.RetryCertificateResponse], error) {
+	return c.retryCertificate.CallUnary(ctx, req)
+}
+
 // DaemonServiceHandler is an implementation of the f10.v1.DaemonService service.
 type DaemonServiceHandler interface {
 	// Hello is the first call a client makes, to learn which daemon answers
@@ -164,6 +182,9 @@ type DaemonServiceHandler interface {
 	// batches at once, and starts a watch pass when asked. A hook calling it
 	// never waits on the pass, which runs in its own process.
 	Nudge(context.Context, *connect.Request[v1.NudgeRequest]) (*connect.Response[v1.NudgeResponse], error)
+	// RetryCertificate fetches the tailnet listener's HTTPS certificate now,
+	// past the hourly retry, and rebinds the listener when one lands.
+	RetryCertificate(context.Context, *connect.Request[v1.RetryCertificateRequest]) (*connect.Response[v1.RetryCertificateResponse], error)
 }
 
 // NewDaemonServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -203,6 +224,12 @@ func NewDaemonServiceHandler(svc DaemonServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(daemonServiceMethods.ByName("Nudge")),
 		connect.WithHandlerOptions(opts...),
 	)
+	daemonServiceRetryCertificateHandler := connect.NewUnaryHandler(
+		DaemonServiceRetryCertificateProcedure,
+		svc.RetryCertificate,
+		connect.WithSchema(daemonServiceMethods.ByName("RetryCertificate")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.DaemonService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case DaemonServiceHelloProcedure:
@@ -215,6 +242,8 @@ func NewDaemonServiceHandler(svc DaemonServiceHandler, opts ...connect.HandlerOp
 			daemonServiceWatchProjectHandler.ServeHTTP(w, r)
 		case DaemonServiceNudgeProcedure:
 			daemonServiceNudgeHandler.ServeHTTP(w, r)
+		case DaemonServiceRetryCertificateProcedure:
+			daemonServiceRetryCertificateHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -242,4 +271,8 @@ func (UnimplementedDaemonServiceHandler) WatchProject(context.Context, *connect.
 
 func (UnimplementedDaemonServiceHandler) Nudge(context.Context, *connect.Request[v1.NudgeRequest]) (*connect.Response[v1.NudgeResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DaemonService.Nudge is not implemented"))
+}
+
+func (UnimplementedDaemonServiceHandler) RetryCertificate(context.Context, *connect.Request[v1.RetryCertificateRequest]) (*connect.Response[v1.RetryCertificateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DaemonService.RetryCertificate is not implemented"))
 }

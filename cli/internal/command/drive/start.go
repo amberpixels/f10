@@ -60,7 +60,7 @@ func StartCommand() *cli.Command {
 			"and the one command to run, the order spelled in it with , and @; it takes no typed order. Small tasks of one kind sharing files or an area " +
 			"are bundled under bundle_max_lines, and the rest stay alone with the reason. --facts FILE lays the " +
 			"start skill's estimates on top, --json prints the proposal for a program, with a schema number, and --hint prints one line " +
-			"when a bundle saves a CI wait, else nothing.\n" +
+			"when a bundle saves a CI wait, else nothing; over a typed comma, --hint prints the line naming what it stacks.\n" +
 			"--discuss opens one agent in one worktree, which reads the tasks and waits: a parent's, showing its subtask tree, " +
 			"or the first id's, reading every id listed. A start run in that worktree continues there as its first group, " +
 			"the branch and agent renamed to the group's lead, and returns once the daemon has the batch. " +

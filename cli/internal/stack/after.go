@@ -146,17 +146,34 @@ func BodyAfter(ctx context.Context, tr Tracker, main string, task ref.Ref, body 
 		return base.ID, fmt.Sprintf("after %s, from the task body's After: line", base.ID), nil
 	}
 
-	info, err := tr.Info(ctx, base)
+	finished, err := FinishedBase(ctx, tr, base)
 	if err != nil {
 		return "", "", fmt.Errorf("%s's body says After: %s: %w", task.ID, base.ID, err)
 	}
 
-	if FinishedTask(info, tr.Storage, base.ID, false) {
-		return "", fmt.Sprintf("After: %s is finished, so the branch is based on the default branch", base.ID), nil
+	if finished {
+		return "", FinishedBaseNote("After:", base.ID), nil
 	}
 
 	return "", "", fmt.Errorf("%s's body says After: %s, which has no branch and is not finished: "+
 		"start %s first, or pass --base", task.ID, base.ID, base.ID)
+}
+
+// FinishedBase is whether a base with no live branch landed, asked the same
+// way for an After: line and a typed --after, so the two cannot drift.
+func FinishedBase(ctx context.Context, tr Tracker, base ref.Ref) (bool, error) {
+	info, err := tr.Info(ctx, base)
+	if err != nil {
+		return false, err
+	}
+
+	return FinishedTask(info, tr.Storage, base.ID, false), nil
+}
+
+// FinishedBaseNote is the line a finished base prints, flag being how it was
+// named (After: or --after).
+func FinishedBaseNote(flag, id string) string {
+	return fmt.Sprintf("%s %s is finished, so the branch is based on the default branch", flag, id)
 }
 
 // BundleAfter is the After: line a task answers to: its body's, or for a

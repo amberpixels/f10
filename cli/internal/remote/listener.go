@@ -134,6 +134,15 @@ func (l *Listener) TLS() (*tls.Config, string, string) {
 	return l.Certs.Config()
 }
 
+// RetryTLS fetches the certificate now, for f10 remote on.
+func (l *Listener) RetryTLS() (*tls.Config, string, string) {
+	if l.Certs == nil {
+		return nil, "", "no certificate source"
+	}
+
+	return l.Certs.RetryNow()
+}
+
 func (l *Listener) storeOf() *Store {
 	if l.store == nil {
 		l.store = NewStore(l.Dir)

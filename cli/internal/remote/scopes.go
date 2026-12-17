@@ -61,12 +61,13 @@ var procedures = map[string]Scope{
 }
 
 // socketOnly are the procedures no token reaches. Stopping the daemon ends
-// every drive on the machine, a watch registers local paths, and a nudge
-// comes only from an agent's own hooks.
+// every drive on the machine, a watch registers local paths, a nudge comes
+// only from an agent's own hooks, and a certificate retry runs tailscale.
 var socketOnly = map[string]bool{
-	f10v1connect.DaemonServiceStopDaemonProcedure:   true,
-	f10v1connect.DaemonServiceWatchProjectProcedure: true,
-	f10v1connect.DaemonServiceNudgeProcedure:        true,
+	f10v1connect.DaemonServiceStopDaemonProcedure:       true,
+	f10v1connect.DaemonServiceWatchProjectProcedure:     true,
+	f10v1connect.DaemonServiceNudgeProcedure:            true,
+	f10v1connect.DaemonServiceRetryCertificateProcedure: true,
 }
 
 // Procedures is every procedure tok may call on the tailnet, sorted, so a

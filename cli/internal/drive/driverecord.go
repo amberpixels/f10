@@ -430,6 +430,10 @@ func DriveList(
 		fmt.Fprintf(w, "batch %d  %s  %s\n", rec.Number, rec.Created.Local().Format(time.DateTime), status)
 		fmt.Fprintf(w, "  "+edition.CLI()+" start %s\n", strings.Join(rec.Args, " "))
 
+		if at := rec.RestartedAt; at != nil {
+			fmt.Fprintf(w, "  resumed after a daemon restart at %s\n", at.Local().Format(time.DateTime))
+		}
+
 		nodes := make([]tasktree.Node, len(rec.Tasks))
 		for j, t := range rec.Tasks {
 			id := links.ID(project, t.ID) + ":"
