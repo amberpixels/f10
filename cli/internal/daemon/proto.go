@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/flock"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/textx"
 )
@@ -44,6 +45,97 @@ func LogPath(dir string) string { return filepath.Join(dir, "daemon.log") }
 
 // ExitPath is the file holding a drive log's exit, once its process ended.
 func ExitPath(log string) string { return log + ".exit" }
+
+// ReportPath is the file holding a drive log's last report, which a
+// follower of several batches prints whole instead of streaming it.
+func ReportPath(log string) string { return log + ".report" }
+
+// ReportFileEnv names the file a batch the daemon runs writes each report
+// to, ReportPath of its log.
+const ReportFileEnv = "F10_BATCH_REPORT"
+
+// A Report is a drive log's last report as its sidecar holds it: the log
+// offset where the report starts, -1 when unknown, and its text.
+type Report struct {
+	Offset int64
+	Text   string
+}
+
+// reportOffset heads a report file, so a follower knows where in the log
+// the report begins.
+const reportOffset = "offset "
+
+// WriteReport writes r to path. The drive writes it before the log copy,
+// so a follower that reads the offset never streams the report too.
+func WriteReport(path string, r Report) error {
+	body := r.Text
+	if r.Offset >= 0 {
+		body = reportOffset + strconv.FormatInt(r.Offset, 10) + "\n" + body
+	}
+
+	return os.WriteFile(path, []byte(body), 0o600)
+}
+
+// ReadReport is log's last report, false when the drive wrote none.
+func ReadReport(log string) (Report, bool) {
+	raw, err := os.ReadFile(ReportPath(log))
+	if err != nil {
+		return Report{}, false
+	}
+
+	r := Report{Offset: -1, Text: string(raw)}
+
+	if head, rest, ok := strings.Cut(r.Text, "\n"); ok && strings.HasPrefix(head, reportOffset) {
+		if n, err := strconv.ParseInt(strings.TrimPrefix(head, reportOffset), 10, 64); err == nil {
+			r.Offset, r.Text = n, rest
+		}
+	}
+
+	return r, true
+}
+
+// followSuffix names a follower's lock beside the log it tails.
+const followSuffix = ".follow-"
+
+// FollowLease marks log as followed by this process until release, which
+// also removes the lock file: nothing else locks a per-pid name.
+func FollowLease(log string) (func(), error) {
+	path := log + followSuffix + strconv.Itoa(os.Getpid())
+
+	l, err := flock.Acquire(path, "pid="+strconv.Itoa(os.Getpid()))
+	if err != nil {
+		return func() {}, err
+	}
+
+	return func() {
+		l.Release()
+		_ = os.Remove(path)
+	}, nil
+}
+
+// Followed reports whether any live process follows log. A lock a killed
+// follower left behind reads unfollowed, because flock decides, not the file.
+func Followed(log string) bool {
+	locks, _ := filepath.Glob(log + followSuffix + "*")
+	for _, path := range locks {
+		if _, held := flock.Probe(path); held {
+			return true
+		}
+	}
+
+	return false
+}
+
+// removeLogFiles removes a pruned log's sidecars and stray follow locks.
+func removeLogFiles(log string) {
+	_ = os.Remove(ExitPath(log))
+	_ = os.Remove(ReportPath(log))
+
+	locks, _ := filepath.Glob(log + followSuffix + "*")
+	for _, path := range locks {
+		_ = os.Remove(path)
+	}
+}
 
 // ExitResume is a drive's exit when an answer came as it stopped: the
 // daemon that runs it starts it again with --resume.

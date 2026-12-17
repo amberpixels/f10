@@ -1,14 +1,18 @@
 package drive
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"fmt"
+	"io"
+	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -90,11 +94,18 @@ func (in *DriveInput) Report(runs []*DriveRun, notes []string) error {
 	notes = append(notes, lines...)
 	notes = append(notes, in.reproLines(context.Background(), runs)...)
 
+	var report bytes.Buffer
 	if len(rows) > 0 {
-		fmt.Fprintln(in.Out)
+		fmt.Fprintln(&report)
 	}
 
-	if err := render.WriteReport(in.Out, rows, notes); err != nil {
+	if err := render.WriteReport(&report, rows, notes); err != nil {
+		return err
+	}
+
+	in.saveReport(report.String())
+
+	if _, err := in.Out.Write(report.Bytes()); err != nil {
 		return err
 	}
 
@@ -103,6 +114,27 @@ func (in *DriveInput) Report(runs []*DriveRun, notes []string) error {
 	}
 
 	return nil
+}
+
+// saveReport writes the report to the sidecar the daemon names, with the
+// log offset where the copy starts. It runs before the log copy, so a
+// follower of several batches can print the report once instead of streaming it.
+func (in *DriveInput) saveReport(text string) {
+	path := os.Getenv(daemon.ReportFileEnv)
+	if path == "" {
+		return
+	}
+
+	offset := int64(-1)
+	if f, ok := in.Out.(*os.File); ok {
+		if end, err := f.Seek(0, io.SeekEnd); err == nil {
+			offset = end
+		}
+	}
+
+	if err := daemon.WriteReport(path, daemon.Report{Offset: offset, Text: text}); err != nil {
+		fmt.Fprintf(in.Out, "  saving the report for followers: %v\n", err)
+	}
 }
 
 // handoffBlock heads a finished task's handoff with its id and indents it,

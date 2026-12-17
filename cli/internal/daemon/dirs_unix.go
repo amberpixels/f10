@@ -51,7 +51,7 @@ func pruneLogs(dir string, now time.Time) {
 		}
 
 		_ = os.Remove(path)
-		_ = os.Remove(ExitPath(path))
+		removeLogFiles(path)
 		gone[path] = true
 	}
 

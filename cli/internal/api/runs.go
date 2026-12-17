@@ -796,11 +796,12 @@ func batchOf(root string, rec *drivestore.Record) *f10v1.Batch {
 	}
 
 	return &f10v1.Batch{
-		Number:  int32(rec.Number), //nolint:gosec // a batch number
-		Args:    rec.Args,
-		State:   st,
-		Started: timestamppb.New(rec.Created),
-		Tasks:   tasks,
+		Followed: running && drive.BatchFollowed(root, rec.Number),
+		Number:   int32(rec.Number), //nolint:gosec // a batch number
+		Args:     rec.Args,
+		State:    st,
+		Started:  timestamppb.New(rec.Created),
+		Tasks:    tasks,
 	}
 }
 

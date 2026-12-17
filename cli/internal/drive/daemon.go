@@ -344,9 +344,9 @@ var driveGone = func(root string, n int) bool {
 // It returns the last run's exit.
 func followAsks(ctx context.Context, w io.Writer, dir, root, log string) (daemon.Exit, error) {
 	for {
-		exit, err := TailLog(ctx, w, log)
+		exit, err := tailFollowed(ctx, w, log)
 		if errors.Is(err, context.Canceled) {
-			keepsRunning(w, dir, root, log)
+			keepsRunning(w, dir, log)
 		}
 
 		if err != nil || exit.Code != ui.ExitAsk || exit.Drive == 0 {
@@ -400,12 +400,22 @@ func awaitResume(ctx context.Context, dir, root string, n int, last string) (str
 	}
 }
 
-func keepsRunning(w io.Writer, dir, root, log string) {
+func keepsRunning(w io.Writer, dir, log string) {
+	again := nextaction.Follow.For(edition.Process(), "")
 	if n := runningDrive(dir, log); n > 0 {
-		fmt.Fprintf(w, "\nbatch %d keeps running in the "+edition.CLI()+" daemon: %s\n", n, logsHint(root, n))
+		fmt.Fprintf(w, "\nbatch %d keeps running in the "+edition.CLI()+" daemon: %s follows it again\n", n, again)
 	} else {
-		fmt.Fprintln(w, "\nthe batch keeps running in the "+edition.CLI()+" daemon: "+edition.CLI()+" daemon status")
+		fmt.Fprintln(w, "\nthe batch keeps running in the "+edition.CLI()+" daemon: "+again+" follows it again")
 	}
+}
+
+// tailFollowed is TailLog with log marked followed while it runs, so
+// status --batches can tell a batch nobody watches.
+func tailFollowed(ctx context.Context, w io.Writer, log string) (daemon.Exit, error) {
+	release, _ := daemon.FollowLease(log) // a mark only: an unmarked follow still follows
+	defer release()
+
+	return TailLog(ctx, w, log)
 }
 
 // TailLog copies a drive's log to w as it grows, until its exit file

@@ -55,7 +55,7 @@ func StartCommand() *cli.Command {
 			"holds is skipped, and " + edition.CLI() + " finish refuses it. " +
 			edition.CLI() + " status --batches lists the batches; " + edition.CLI() + " stop <task> stops one.\n" +
 			"The batch runs in the per-user " + edition.CLI() + " daemon, started when none runs: this command prints its progress, " +
-			"Ctrl+C stops only that, and rerunning it follows the batch again. --foreground runs it in this process.\n" +
+			"Ctrl+C or stopping its shell stops only that, and rerunning it, or " + edition.CLI() + " status --follow for every running batch, follows it again. --foreground runs it in this process.\n" +
 			"--propose starts nothing: it prints a proposal for the tasks, which is the bundles, the order, " +
 			"and the one command to run, the order spelled in it with , and @; it takes no typed order. Small tasks of one kind sharing files or an area " +
 			"are bundled under bundle_max_lines, and the rest stay alone with the reason. --facts FILE lays the " +

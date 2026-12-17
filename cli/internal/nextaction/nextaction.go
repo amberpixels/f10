@@ -47,6 +47,7 @@ var (
 	Status      = Skill("status %s")
 	StatusCLI   = CLI("status %s")
 	Batches     = CLI("status --batches") // every batch, so it takes no id
+	Follow      = CLI("status --follow")  // every running batch, so it takes no id
 	Ship        = Skill("ship %s")
 	Plan        = Skill("plan %s")
 	Review      = Skill("review %s")

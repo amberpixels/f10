@@ -145,7 +145,7 @@ f10 review round [task-id] [--json]                   # the findings directory, 
 f10 commit --step <step> -m <subject> [-m <body>]... [--merge <base>] [--task <id>] [--round n --fixed n --skipped n]   # git commit, or git merge with --merge, ending in the step's trailers; git's output and exit code pass through; nothing commits when the trailers cannot be read
 f10 trace trailers --step <step> [--task <id>] [--round n --fixed n --skipped n]   # the Task:, Step: and Review: lines a step's commit ends in; nothing with traces off
 f10 trace state --step <step> [--round n] [--open n] [--asks n] [--task <id>] [--body-file <file>]   # rewrite the hidden state block in the branch's open PR body, or put it into a drafted body; nothing with traces off
-f10 status [id] [--all] [--json | --plain] | --batches [--all] [--json] | --next [id] [--pr N]   # --next: the closing line of a driven ship f10 finishes, read from the batch records here: the daemon's finish while a running batch holds the task with its row open, else `f10 resume <id>` or `/f10:finish <id>`; --batches: the newest 20 batches, each running, stopped, done or cancelled (--all: every one); else where the run is: a task's in its worktree (bare: the session's task, else the branch's, with that output's --json shape; in the main checkout, a `launched here` tree of what the session started that is still live, nested by `After:` as a parent's children are, task rows under --json), else this session's, every live one, or a row per child of a parent
+f10 status [id] [--all] [--json | --plain] | --batches [--all] [--json] | --follow | --next [id] [--pr N]   # --follow: follow every batch running in this project until the last exits, with each report and the highest exit code; --next: the closing line of a driven ship f10 finishes, read from the batch records here: the daemon's finish while a running batch holds the task with its row open, else `f10 resume <id>` or `/f10:finish <id>`; --batches: the newest 20 batches, each running, stopped, done or cancelled (--all: every one); else where the run is: a task's in its worktree (bare: the session's task, else the branch's, with that output's --json shape; in the main checkout, a `launched here` tree of what the session started that is still live, nested by `After:` as a parent's children are, task rows under --json), else this session's, every live one, or a row per child of a parent
 f10 standup [--since <time> | --week] [-C <checkout>]... [--group <name>]... [--all] [--json]   # your commits and PRs since your last standup, grouped by project and task
 f10 standup mark --since <time> [--at <time>]      # record a standup as reported: the next one starts where it ended
 f10 board [<window> | --since <window>] [--state] [--remote] [-C <checkout>]... [--group <name>]... [--all] [--detail] [--by person] [--json | --html] [--out <path>]   # what changed today (else the last working day); --state: where every task stands; one project or several
@@ -583,7 +583,7 @@ A batch is the tasks one `f10 start` started, kept as a record.
 - **With no task id**, the one stopped batch in the project resumes.
   When several are stopped, it resumes none and exits **1**.
   It prints one line per batch, `f10 resume <id>   batch <n>: <its tasks>`, where `<id>` is a task id that names that batch.
-  When none is stopped, it says so and exits non-zero.
+  When none is stopped, it says so, names `f10 status --follow` for the running ones, and exits non-zero.
 - **It resumes wherever each task stopped**, the finish included.
   Each task's position is read from its own branch and run state, so a batch whose tasks all shipped has only its finishes left to run.
   That is why resume is a command of its own and no flag of `start`, which opens tasks.
@@ -1181,7 +1181,9 @@ The batch's process exits when every task is through, one needs a human, or noth
 That process is this binary rather than a Claude session: ordering, prompting and polling are deterministic, and a session polling an agent pays a round trip and a slice of context per check.
 It runs in the per-user [daemon](#daemon), not in the process that typed the command.
 The typed command prints the batch's log as it grows and exits with the batch's exit code, so closing or clearing the session that ran `/f10:start` leaves the batch running.
-Ctrl+C stops only the printing, naming `f10 daemon logs <task-id> -f` to follow it again.
+Right after `batch <n>`, a batch in the daemon prints that the shell printing it only follows the batch.
+The same line says that stopping that shell or restarting the session leaves the batch running.
+Ctrl+C stops only the printing, naming `f10 status --follow` to follow it again.
 Rerunning the same command follows the batch already running instead of starting a second one.
 `--foreground` runs the batch in this process, as the daemon itself runs each batch; it is for tests and debugging, and on a platform without unix sockets it is how every batch runs.
 `--after-refresh` queues the batch while the daemon waits to refresh to a newer f10, and that release's daemon starts it ([daemon](#daemon), **A newer client**).
@@ -1223,8 +1225,26 @@ Lock files are never deleted.
 **List and stop.**
 `f10 status --batches` prints the newest 20 batches (`--all` for every one, `--json` for the records), each with its number, its time, `running (pid …)`, `stopped`, `done` or `cancelled`, its command line, and a row per task: its outcome, else `queued` or `running <skill>` while its batch runs, else `stopped at <skill>` or `not reached`.
 A join not opened yet reads `waiting for A and B to merge`, or under `--plan`, `waiting for A to save a plan`.
-`--json` prints a row per batch with its `number`, `args`, `state`, `started` and `tasks`.
+A running batch that no client follows reads `running (pid …), not followed: f10 status --follow follows it`.
+A client is a start, a resume, `f10 status --follow` or `f10 daemon logs -f`.
+Each client marks the run log it tails with a `flock` on `<log>.follow-<pid>`, and removes that file when it stops following.
+The kernel drops the lock of a client that is killed, so a killed client never reads as following.
+`--json` prints a row per batch with its `number`, `args`, `state`, `started`, `tasks` and `followed`.
 `tasks` holds the batch's tasks as typed, and any of them names the batch to `f10 stop`, `f10 resume` and `f10 daemon logs`, so a reader needs no number.
+
+**Follow.**
+`f10 status --follow` follows every batch running in the project when it starts, with no task ids, until the last one exits.
+It is how a session gets its batches' reports back after the shells that started them stopped, such as after a restart.
+It waits through asks and upgrades as a start's follower does, and never resumes a batch itself.
+With one batch, it prints exactly what that batch's start prints.
+With several, each progress line starts with `batch <n>`.
+Each batch's report is its facts block, notes and `<id> handoff:` lines.
+It is printed once, whole, under a `batch <n> exited <code>` line.
+The report comes from `<log>.report`, a file the batch writes beside its run log before it writes the report into the log.
+That file holds the log offset where the report starts, so the follower leaves the report out of the streamed progress.
+It exits with the highest code any batch exited with.
+`no batch running in this project` exits 0, and Ctrl+C stops only the following.
+It takes no task id, `--batches`, `--next`, `--json`, `--plain` or `--all`.
 A batch that is not running, a cancelled one included, has each row not yet finished checked against its task.
 The check is the rule a running batch and `f10 status` use.
 A task with no branch here or on origin and no live plan reads `finished` when its issue is closed.

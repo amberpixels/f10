@@ -120,7 +120,6 @@ var Table = []Rule{
 	{Prefix: "internal/command/config", Rank: 5},
 	{Prefix: "internal/command/standup", Rank: 4},
 	{Prefix: "internal/command/board", Rank: 4},
-	{Prefix: "internal/command/status", Rank: 4},
 
 	// a project's board and its task writes, which the board and task
 	// commands and the API share
@@ -139,6 +138,8 @@ var Table = []Rule{
 	{Prefix: "internal/drive", Rank: 9},
 	{Prefix: "internal/api", Rank: 10}, // the f10.v1 handlers, over start, finish, the board and the drive records
 	{Prefix: "internal/command/drive", Rank: 10},
+	// status --follow follows running batches as a start does, over the drive
+	{Prefix: "internal/command/status", Rank: 10},
 	{Prefix: "internal/command/daemon", Rank: 11},
 
 	{Prefix: "cmd/f10", Rank: 12},

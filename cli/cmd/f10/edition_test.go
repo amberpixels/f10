@@ -56,7 +56,9 @@ var keptLiterals = map[string][]string{
 	// read from an installed release's skill, which names f10 whatever runs the diff
 	"internal/skilldiff/skilldiff.go": {`(?:f10-load-project\.sh|f10 project load)((?: +[a-z][a-z-]*)+)`},
 	// sentinel errors, compared with errors.Is
-	"internal/drive/batch.go": {"no stopped batch in this project: f10 status --batches lists every batch"},
+	"internal/drive/batch.go": {
+		"no stopped batch in this project: f10 status --batches lists every batch, and f10 status --follow follows the running ones",
+	},
 	// with the daemon's run dir, one for every edition
 	"internal/daemon/proto.go":   {"no f10 daemon is running", "f10"},
 	"internal/daemon/serve.go":   {"an f10 daemon is already running"},

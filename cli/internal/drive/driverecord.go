@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
@@ -417,6 +418,9 @@ func DriveList(
 			status = "cancelled, stopping (pid " + strconv.Itoa(holder.PID) + ")"
 		case rec.Cancelled != nil:
 			status = "cancelled"
+		case running && !BatchFollowed(root, rec.Number):
+			status = "running (pid " + strconv.Itoa(holder.PID) + "), not followed: " +
+				nextaction.Follow.For(edition.Process(), "") + " follows it"
 		case running:
 			status = "running (pid " + strconv.Itoa(holder.PID) + ")"
 		case rec.Done():
@@ -445,6 +449,18 @@ func DriveList(
 	}
 
 	return nil
+}
+
+// BatchFollowed reports whether a client follows batch n's live log: a
+// start, a resume, status --follow or daemon logs -f.
+func BatchFollowed(root string, n int) bool {
+	return batchFollowedIn(daemon.RunDir(), root, n)
+}
+
+func batchFollowedIn(dir, root string, n int) bool {
+	log := daemon.FindLog(dir, root, n)
+
+	return log != "" && daemon.Followed(log)
 }
 
 // RowFinishedFor checks a record's row, an id as typed, by FinishedTask. Drive,

@@ -84,8 +84,10 @@ func TestServeRunsAndAttaches(t *testing.T) {
 	serve(t, s)
 
 	req := request{
-		Op:   opRun,
-		Argv: []string{`echo 3 > "$F10_BATCH_FILE"; echo batch 3; sleep 0.3; echo done; exit 4`},
+		Op: opRun,
+		Argv: []string{
+			`echo 3 > "$F10_BATCH_FILE"; echo r > "$F10_BATCH_REPORT"; echo batch 3; sleep 0.3; echo done; exit 4`,
+		},
 		Dir:  "/",
 		Root: "/r",
 		Key:  "GH-1",
@@ -123,6 +125,11 @@ func TestServeRunsAndAttaches(t *testing.T) {
 
 	if got := FindLog(s.Dir, "/r", 3); got != first.Log {
 		t.Errorf("FindLog = %q, want %q", got, first.Log)
+	}
+
+	// the drive's report goes beside its log, where a follower reads it
+	if r, ok := ReadReport(first.Log); !ok || r.Text != "r\n" {
+		t.Errorf("report = %+v, %v; want the file %s names", r, ok, ReportFileEnv)
 	}
 }
 

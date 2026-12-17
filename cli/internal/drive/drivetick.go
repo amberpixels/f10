@@ -80,6 +80,7 @@ func Drive(ctx context.Context, w io.Writer, in *DriveInput) (err error) {
 
 	if in.Rec != nil {
 		fmt.Fprintf(w, "batch %d\n", in.Rec.Number)
+		onlyFollows(w, in.edition())
 		in.savePending(nil)
 
 		// the daemon running this drive learns its number here
@@ -630,4 +631,16 @@ func (in *DriveInput) savedCatchup(t DriveTask) *drivestore.Catchup {
 	}
 
 	return nil
+}
+
+// onlyFollows says, under the daemon, that whoever prints this only follows
+// the batch, so stopping that shell or restarting the session loses no work.
+func onlyFollows(w io.Writer, e edition.Edition) {
+	if os.Getenv(daemon.NumberFileEnv) == "" {
+		return
+	}
+
+	fmt.Fprintf(w, "this runs in the %s daemon and the shell printing it only follows: stopping that shell, "+
+		"or restarting the session, leaves the batch running, and %s picks it up again\n",
+		e.CLI(), nextaction.Follow.For(e, ""))
 }

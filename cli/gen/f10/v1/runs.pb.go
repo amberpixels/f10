@@ -3096,7 +3096,10 @@ type Batch struct {
 	Started *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=started,proto3" json:"started,omitempty"`
 	// tasks are the batch's tasks as typed, a bundle joined by +. Any of
 	// them names the batch to Resume and StopBatch.
-	Tasks         []string `protobuf:"bytes,5,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	Tasks []string `protobuf:"bytes,5,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	// followed is whether a client follows a running batch: a start, a
+	// resume, f10 status --follow or f10 daemon logs -f. False when not running.
+	Followed      bool `protobuf:"varint,6,opt,name=followed,proto3" json:"followed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3164,6 +3167,13 @@ func (x *Batch) GetTasks() []string {
 		return x.Tasks
 	}
 	return nil
+}
+
+func (x *Batch) GetFollowed() bool {
+	if x != nil {
+		return x.Followed
+	}
+	return false
 }
 
 type ListBatchesResponse struct {
@@ -3561,13 +3571,14 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x12ListBatchesRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x10\n" +
 	"\x03all\x18\x02 \x01(\bR\x03all\x12-\n" +
-	"\x06caller\x18\x03 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"\x95\x01\n" +
+	"\x06caller\x18\x03 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"\xb1\x01\n" +
 	"\x05Batch\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x12\n" +
 	"\x04args\x18\x02 \x03(\tR\x04args\x12\x14\n" +
 	"\x05state\x18\x03 \x01(\tR\x05state\x124\n" +
 	"\astarted\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\astarted\x12\x14\n" +
-	"\x05tasks\x18\x05 \x03(\tR\x05tasks\"i\n" +
+	"\x05tasks\x18\x05 \x03(\tR\x05tasks\x12\x1a\n" +
+	"\bfollowed\x18\x06 \x01(\bR\bfollowed\"i\n" +
 	"\x13ListBatchesResponse\x12'\n" +
 	"\abatches\x18\x01 \x03(\v2\r.f10.v1.BatchR\abatches\x12)\n" +
 	"\aprinted\x18\x02 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"o\n" +
