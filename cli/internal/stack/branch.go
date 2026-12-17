@@ -309,6 +309,10 @@ func (x *BranchIndex) Find(ctx context.Context, want, id, suffix string, roots B
 	return FoundBranch{}, nil
 }
 
+// ErrNoAfterBranch is a base with no branch, which its being finished can
+// still explain.
+var ErrNoAfterBranch = errors.New("no branch for it locally or on origin")
+
 // After is the branch --after names. Nothing or several matching fails
 // before anything is created, since guessing would base the work on the
 // wrong attempt.
@@ -321,7 +325,7 @@ func (x *BranchIndex) After(ctx context.Context, id string) (string, error) {
 	case len(names) == 1:
 		return names[0], nil
 	case len(names) == 0:
-		return "", fmt.Errorf("--after %s: no branch for it locally or on origin", id)
+		return "", fmt.Errorf("--after %s: %w", id, ErrNoAfterBranch)
 	case linked:
 		return "", fmt.Errorf("--after %s: several branches are linked to it, name one: %s",
 			id, strings.Join(names, ", "))

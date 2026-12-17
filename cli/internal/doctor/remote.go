@@ -78,8 +78,10 @@ func checkRemote(env *Env) Result {
 	case st.Enabled && st.DaemonRunning && st.Bound == "":
 		return problem("the daemon is not listening on the tailnet: "+st.Reason, edition.CLI()+" daemon logs")
 	case st.Bound != "" && st.HTTPSReason != "":
-		return problem("the web client serves plain HTTP, so it does not install or notify: "+st.HTTPSReason,
-			"enable HTTPS certificates on the DNS page of the tailnet's admin console")
+		return problem(
+			"the web client serves plain HTTP, so it does not install or notify: "+st.HTTPSReason,
+			"enable HTTPS certificates on the DNS page of the tailnet's admin console, then "+edition.CLI()+" remote on",
+		)
 	}
 
 	var parts []string

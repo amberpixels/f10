@@ -119,7 +119,8 @@ func answeredPath(dir, key string) string { return filepath.Join(dir, answeredDi
 // and answer and takes what a adds (the drive, the url), so the agent's ask
 // and its drive's report tell the user once. An answer the agent already
 // heard, with no drive to take it, is done: asking again is a new ask.
-// The exception is a raise whose AskedAt (the run's ask time) predates it.
+// The exception is a raise whose AskedAt (the run's ask time) predates it,
+// or matches an answer a drive took.
 func Raise(dir string, a Ask, now time.Time) (Ask, bool, error) {
 	a.Text = strings.TrimSpace(a.Text)
 	a.ParseText()
@@ -216,6 +217,13 @@ func (a *Ask) pending() bool {
 // that asked after the answer asks anew. Before it, a pending answer counts,
 // and so does one the agent heard that no drive has acted on or cancelled.
 func (a *Ask) answers(next Ask) bool {
+	// The run's ask time names its ask, so the run raising it again is that
+	// ask. A drive raising it again means the answer did not land. A
+	// cancelled answer never reached the agent.
+	if !next.AskedAt.IsZero() && next.AskedAt.Equal(a.AskedAt) && next.Drive == 0 && a.By != ByCancelled {
+		return true
+	}
+
 	if next.AskedAt.IsZero() || a.pending() {
 		return a.pending() && !next.AskedAt.After(a.AnsweredAt.Truncate(time.Second))
 	}

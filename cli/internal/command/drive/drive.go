@@ -168,6 +168,8 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 		return err
 	}
 
+	sayStacked(cmd.Writer, a)
+
 	if handed, err := handOver(ctx, cmd.Writer, t, argv, a); handed || err != nil {
 		return err
 	}
@@ -285,9 +287,27 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 	return drive.Drive(ctx, cmd.Writer, in)
 }
 
+// sayStacked prints what a typed comma stacked, at launch while a stop
+// still costs nothing. The daemon's child runs this start again, so it
+// prints only in the caller.
+func sayStacked(w io.Writer, a drivectl.DriveArgs) {
+	if line := a.StackLine(); line != "" && os.Getenv(daemon.ResumeEnv) == "" {
+		fmt.Fprintln(w, line)
+	}
+}
+
 // runPropose prints a proposal and changes nothing. It needs no agents, no
 // daemon and no record, so a hook or a status line may call it.
 func runPropose(ctx context.Context, cmd *cli.Command, a drivectl.DriveArgs) error {
+	if line := a.StackLine(); line != "" {
+		fmt.Fprintln(cmd.Writer, line)
+	}
+
+	// only a hint takes a typed order, and the order leaves it nothing to propose
+	if a.Ordered() {
+		return nil
+	}
+
 	t, err := target.For(ctx, cmd)
 	if err != nil {
 		return err

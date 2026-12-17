@@ -83,17 +83,32 @@ func (d *daemonService) GetDaemonStatus(
 			wp.LastPassAt = timestamppb.New(w.Last)
 		}
 
+		if !w.Since.IsZero() {
+			wp.PassSince = timestamppb.New(w.Since)
+		}
+
 		out.Watches = append(out.Watches, wp)
 	}
 
 	if r := st.Remote; r != (RemoteState{}) {
-		out.Remote = &f10v1.RemoteListener{
-			Enabled: r.Enabled, Addr: r.Addr, Reason: r.Reason,
-			Url: r.URL, Https: r.HTTPS, HttpsReason: r.HTTPSReason,
-		}
+		out.Remote = remoteMsg(r)
 	}
 
 	return connect.NewResponse(out), nil
+}
+
+func remoteMsg(r RemoteState) *f10v1.RemoteListener {
+	return &f10v1.RemoteListener{
+		Enabled: r.Enabled, Addr: r.Addr, Reason: r.Reason,
+		Url: r.URL, Https: r.HTTPS, HttpsReason: r.HTTPSReason,
+	}
+}
+
+func (d *daemonService) RetryCertificate(
+	_ context.Context,
+	_ *connect.Request[f10v1.RetryCertificateRequest],
+) (*connect.Response[f10v1.RetryCertificateResponse], error) {
+	return connect.NewResponse(&f10v1.RetryCertificateResponse{Remote: remoteMsg(d.sup.retryRemoteTLS())}), nil
 }
 
 func (d *daemonService) StopDaemon(

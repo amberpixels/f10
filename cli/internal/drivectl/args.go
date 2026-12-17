@@ -177,7 +177,10 @@ type DriveArgs struct {
 	Profiles []string // each task's :profile as typed, indexed like tasks, "" for none
 	// Bases are each task's typed bases, indexed like tasks, nil for none.
 	// They are the entry before it in a chain, then each @base, as typed.
-	Bases    [][]string
+	Bases [][]string
+	// Stacked is set, indexed like tasks, when a task's first base came from
+	// a comma, which Bases alone cannot tell from an @
+	Stacked  []bool
 	Agent    string // --agent as typed, or --model as a model-only profile: every task's unless its own names one
 	model    string // --model as typed, kept apart so both flags on one line are refused
 	Span     bool
@@ -209,6 +212,53 @@ type PlanArgs struct {
 // Ordered reports a typed base on any task: a chain's , or an @.
 func (a *DriveArgs) Ordered() bool {
 	return slices.ContainsFunc(a.Bases, func(b []string) bool { return len(b) > 0 })
+}
+
+// StackLine names each chain a comma typed and the spelling that runs its
+// tasks side by side, "" for none. A comma is easy to type for two
+// independent tasks, and the stack is made in a start's first seconds.
+func (a *DriveArgs) StackLine() string {
+	var clauses []string
+
+	for i := 0; i < len(a.Tasks); {
+		j := i + 1
+		for j < len(a.Tasks) && j < len(a.Stacked) && a.Stacked[j] {
+			j++
+		}
+
+		if j-i > 1 {
+			stacked := make([]string, 0, j-i-1)
+			apart := []string{notation.Format(a.entry(i, a.Bases[i]))}
+
+			for k := i + 1; k < j; k++ {
+				on := " on " + a.Tasks[k-1]
+				if k == i+1 {
+					on = " is stacked" + on
+				}
+
+				stacked = append(stacked, a.Tasks[k]+on)
+				apart = append(apart, notation.Format(a.entry(k, a.Bases[k][1:])))
+			}
+
+			clauses = append(clauses, textx.JoinAnd(stacked)+" (the comma); "+
+				strings.Join(apart, " ")+" runs them side by side")
+		}
+
+		i = j
+	}
+
+	return strings.Join(clauses, "; ")
+}
+
+// entry is task i as typed, with bases and its own :profile, so the side by
+// side spelling drops only what the comma said.
+func (a *DriveArgs) entry(i int, bases []string) notation.Entry {
+	e := notation.Entry{Task: a.Tasks[i], Bases: bases}
+	if i < len(a.Profiles) {
+		e.Profile = a.Profiles[i]
+	}
+
+	return e
 }
 
 func (a *DriveArgs) set(name, value string) error {
@@ -384,9 +434,9 @@ func ParseDriveArgs(args []string) (DriveArgs, error) {
 				return DriveArgs{}, err
 			}
 
-			for _, e := range entries {
+			for j, e := range entries {
 				a.Tasks, a.Profiles = append(a.Tasks, e.Task), append(a.Profiles, e.Profile)
-				a.Bases = append(a.Bases, e.Bases)
+				a.Bases, a.Stacked = append(a.Bases, e.Bases), append(a.Stacked, j > 0)
 			}
 		}
 	}
@@ -529,6 +579,8 @@ func ParsePropose(args []string) (DriveArgs, error) {
 	switch {
 	case a.Span:
 		return DriveArgs{}, errors.New("start --propose takes ids or a parent, not a range")
+	case a.Ordered() && pa.Hint && !pa.JSON:
+		// the hint is the stacking line alone: a typed order leaves nothing to propose
 	case a.Ordered():
 		return DriveArgs{}, errors.New("start --propose sets the order itself: list the ids with spaces, no , or @")
 	}

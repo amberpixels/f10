@@ -64,6 +64,9 @@ type StartInput struct {
 	// Landed reads the landed request a branch name was the head of. Nil
 	// skips the check.
 	Landed LandedLookup
+	// Tracker says whether an --after base with no live branch is finished,
+	// so its work is on the default branch already. A nil Info never asks.
+	Tracker stack.Tracker
 }
 
 // Start runs the flow: the checkout and its agent, the prompt, the report.
@@ -334,6 +337,10 @@ func OpenTask(ctx context.Context, in StartInput) (OpenedTask, error) {
 		notes = append(notes, settled.numberedNote)
 	}
 
+	if settled.baseNote != "" {
+		notes = append(notes, settled.baseNote)
+	}
+
 	path, notes, err := openWorktree(ctx, in, name, base, dep, existing, notes)
 	if err != nil {
 		return OpenedTask{}, err
@@ -570,6 +577,7 @@ type settledBranch struct {
 	// request's head
 	numberedNote string
 	merged       string // that request's url when it merged
+	baseNote     string // says the typed base is finished, so nothing is waited on
 }
 
 // branchFor settles the branch before anything is created. An open PR's
@@ -595,19 +603,36 @@ func branchFor(ctx context.Context, in StartInput) (settledBranch, error) {
 		return settledBranch{}, fmt.Errorf("%s has no title to name its branch by: %s", in.Task.ID, slugNote)
 	}
 
-	base, dep, err := baseFor(ctx, in)
-	if err != nil {
-		return settledBranch{}, err
-	}
-
 	x, err := stack.LoadBranchIndex(ctx, in.Main)
 	if err != nil {
 		return settledBranch{}, err
 	}
 
+	// the task's own branch first: one that exists keeps its base, so a
+	// typed base is read only for the dependency, or the line that it landed
 	existing, err := x.Find(ctx, name, in.Task.ID, in.Suffix, stack.PolicyLocalOrOrigin)
 	if err != nil {
 		return settledBranch{}, err
+	}
+
+	base, dep, err := baseFor(ctx, in)
+
+	var baseNote string
+
+	switch {
+	case err != nil && existing.Name != "":
+		// the base matters only before the task branches: a resume or a
+		// re-read batch must not fail on a base that moved on since
+		base, dep = baseRef{}, nil
+		baseNote = fmt.Sprintf("branch %s keeps its base: %v", existing.Name, err)
+	case err != nil:
+		return settledBranch{}, err
+	case !base.finished:
+	case existing.Name != "":
+		baseNote = fmt.Sprintf("%s %s is finished, so branch %s keeps its base and waits on nothing",
+			base.flag, in.After, existing.Name)
+	default:
+		baseNote = stack.FinishedBaseNote(base.flag, in.After)
 	}
 
 	if in.Task.Transient() && existing.Name == "" {
@@ -621,7 +646,7 @@ func branchFor(ctx context.Context, in StartInput) (settledBranch, error) {
 
 	return settledBranch{
 		name: av.name, slugNote: slugNote, numberedNote: av.note, merged: av.merged,
-		base: base, dep: dep, existing: av.existing,
+		base: base, dep: dep, existing: av.existing, baseNote: baseNote,
 	}, nil
 }
 

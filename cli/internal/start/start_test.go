@@ -15,6 +15,7 @@ import (
 // create or record anything.
 func TestStartRefusesMissingAfter(t *testing.T) {
 	f := testkit.NewFakes(t)
+	f.Script(testkit.RefsLocal, "")
 	f.Script(testkit.RefsAfter, "")
 	f.Script(testkit.RefsAfterO, "")
 
@@ -35,6 +36,7 @@ func TestStartRefusesMissingAfter(t *testing.T) {
 // A --base that points nowhere refuses before git, wt or herdr create anything.
 func TestStartRefusesMissingBase(t *testing.T) {
 	f := testkit.NewFakes(t)
+	f.Script(testkit.RefsLocal, "")
 	f.Fail(testkit.ShaLocal, testkit.Missing)
 	f.Fail(testkit.ShaRemote, testkit.Missing)
 	f.Fail(testkit.ShaOrigin, testkit.Missing)

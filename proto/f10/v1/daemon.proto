@@ -23,6 +23,9 @@ service DaemonService {
   // batches at once, and starts a watch pass when asked. A hook calling it
   // never waits on the pass, which runs in its own process.
   rpc Nudge(NudgeRequest) returns (NudgeResponse);
+  // RetryCertificate fetches the tailnet listener's HTTPS certificate now,
+  // past the hourly retry, and rebinds the listener when one lands.
+  rpc RetryCertificate(RetryCertificateRequest) returns (RetryCertificateResponse);
 }
 
 message HelloRequest {
@@ -114,6 +117,8 @@ message WatchedProject {
   // exit is the last pass's exit code.
   int32 exit = 4;
   string log = 5;
+  // pass_since is when the running pass began, unset between passes.
+  google.protobuf.Timestamp pass_since = 6;
 }
 
 message GetDaemonStatusRequest {}
@@ -179,3 +184,11 @@ message NudgeRequest {
 }
 
 message NudgeResponse {}
+
+message RetryCertificateRequest {}
+
+message RetryCertificateResponse {
+  // remote is the listener after the retry: url names https:// once the
+  // certificate landed, else https_reason says why it did not.
+  RemoteListener remote = 1;
+}

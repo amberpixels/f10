@@ -75,9 +75,13 @@ func WriteDaemonStatus(ctx context.Context, w io.Writer, links *render.TaskLinks
 	for _, wt := range rep.Watches {
 		fmt.Fprintf(w, "\n%s: watched\n", projectName(wt.Root))
 
-		if wt.Last.IsZero() {
+		switch {
+		case !wt.Since.IsZero():
+			fmt.Fprintf(w, "  pass   running since %s (%s)\n",
+				wt.Since.Format(time.DateTime), time.Since(wt.Since).Round(time.Second))
+		case wt.Last.IsZero():
 			fmt.Fprintln(w, "  pass   first one running")
-		} else {
+		default:
 			fmt.Fprintf(w, "  pass   last %s, exit %d\n", wt.Last.Format(time.DateTime), wt.Exit)
 		}
 

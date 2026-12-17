@@ -107,6 +107,7 @@ func Prepare(ctx context.Context, t *target.Target, req Request) (StartInput, er
 		Pick:     pick,
 		Note:     note,
 		Landed:   LandedFor(t),
+		Tracker:  stack.TrackerFor(t),
 
 		Discussion: discussion,
 	}
@@ -287,7 +288,7 @@ func startDependency(
 
 		in.After = afterRef.Head().ID
 	case base == "":
-		if in.After, in.Notes, err = AfterFromBody(ctx, stack.TrackerFor(t), in.Main, r); err != nil {
+		if in.After, in.Notes, err = AfterFromBody(ctx, in.Tracker, in.Main, r); err != nil {
 			return err
 		}
 	}

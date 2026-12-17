@@ -306,6 +306,12 @@ type RemoteTLS interface {
 	TLS() (cfg *tls.Config, host string, why string)
 }
 
+// A RemoteRetry listener fetches its certificate now when asked, past the
+// background retry's hourly spacing.
+type RemoteRetry interface {
+	RetryTLS() (cfg *tls.Config, host string, why string)
+}
+
 // RemoteState is the tailnet listener as the daemon last reconciled it.
 type RemoteState struct {
 	Enabled     bool
@@ -334,6 +340,9 @@ type Watch struct {
 	Last time.Time `json:"last,omitzero"` // when the last pass ended
 	Exit int       `json:"exit"`          // its exit code
 	Log  string    `json:"log"`           // the project's pass log
+	// Since is when the running pass began, zero between passes, so a pass
+	// that hangs shows instead of the last one's exit
+	Since time.Time `json:"since,omitzero"`
 }
 
 // ExitNothingWatched is a pass's exit when the project has no task left

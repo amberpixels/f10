@@ -85,6 +85,23 @@ func (s *Server) reconcileRemote() {
 	s.remoteAt = RemoteState{Enabled: on, Reason: why}
 }
 
+// retryRemoteTLS fetches the listener's certificate now and reconciles, so
+// a certificate that lands rebinds the listener over HTTPS at once.
+func (s *Server) retryRemoteTLS() RemoteState {
+	if t, ok := s.Remote.(RemoteRetry); ok {
+		if addr, _, _ := s.Remote.Addr(); addr != "" {
+			t.RetryTLS()
+		}
+	}
+
+	s.reconcileRemote()
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.remoteAt
+}
+
 // listenRemote serves the API on addr, behind Remote's peer filter and
 // token check, over TLS when cfg is set; the caller holds mu.
 func (s *Server) listenRemote(addr string, cfg *tls.Config, host string) (*remoteServer, error) {

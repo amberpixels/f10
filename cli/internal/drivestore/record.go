@@ -45,6 +45,10 @@ type Record struct {
 	// Answers are given and not yet taken, by task id, "" for the bare one
 	Answers  map[string]string `yaml:"answers,omitempty"`
 	Answered []Answer          `yaml:"answered,omitempty"`
+	// Restarts counts the daemon deaths in a row a new daemon resumed it
+	// after, so a batch that takes the daemon down cannot loop
+	Restarts    int        `yaml:"restarts,omitempty"`
+	RestartedAt *time.Time `yaml:"restarted_at,omitempty"`
 }
 
 // A Task is one task of a drive, as typed, and where it stands.

@@ -160,6 +160,10 @@ func GetStatus(ctx context.Context, dir, version string) (Status, error) {
 			wt.Last = w.GetLastPassAt().AsTime()
 		}
 
+		if w.GetPassSince() != nil {
+			wt.Since = w.GetPassSince().AsTime()
+		}
+
 		st.Watches = append(st.Watches, wt)
 	}
 
@@ -328,4 +332,27 @@ func IsLocal(req connect.AnyRequest) bool {
 	addr := req.Peer().Addr
 
 	return addr == "" || addr == "@"
+}
+
+// retryTimeout bounds a certificate retry: the daemon waits up to three
+// minutes for tailscale cert, as its own fetch does.
+const retryTimeout = 3*time.Minute + callTimeout
+
+// RetryCertificate has the daemon in runDir fetch the tailnet listener's
+// certificate now and returns the listener as it then stands.
+func RetryCertificate(ctx context.Context, runDir string) (RemoteState, error) {
+	ctx, cancel := context.WithTimeout(ctx, retryTimeout)
+	defer cancel()
+
+	res, err := Dial(runDir).Daemon.RetryCertificate(ctx, connect.NewRequest(&f10v1.RetryCertificateRequest{}))
+	if err != nil {
+		return RemoteState{}, fmt.Errorf("retrying the certificate: %w", err)
+	}
+
+	r := res.Msg.GetRemote()
+
+	return RemoteState{
+		Enabled: r.GetEnabled(), Addr: r.GetAddr(), Reason: r.GetReason(),
+		URL: r.GetUrl(), HTTPS: r.GetHttps(), HTTPSReason: r.GetHttpsReason(),
+	}, nil
 }
