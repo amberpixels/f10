@@ -178,6 +178,7 @@ type Task struct {
 	ID       string `json:"id"`
 	Title    string `json:"title,omitempty"`
 	URL      string `json:"url,omitempty"`
+	APIURL   string `json:"api_url,omitempty"` // the address the tracker's API takes, where the driver gives one
 	Status   string `json:"status,omitempty"`
 	Priority string `json:"priority,omitempty"`
 	Assignee string `json:"assignee,omitempty"`

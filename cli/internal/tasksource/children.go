@@ -8,6 +8,7 @@ type RawChild struct {
 	ID     string   `json:"id"`
 	Title  string   `json:"title"`
 	URL    string   `json:"url"`
+	APIURL string   `json:"api_url"`
 	State  string   `json:"state"`
 	Labels []string `json:"labels"`
 	After  string   `json:"after"`

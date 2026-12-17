@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -109,6 +110,41 @@ esac
 
 	if want := "FT-109:  ↗ https://tracker.example/109\nFT-110:  ↗ https://tracker.example/110\nFT-7\n"; out != want {
 		t.Errorf("several tasks = %q, want %q", out, want)
+	}
+}
+
+// One task's report asks the driver for the API's address when the ref it
+// cached has none, so a task read before the driver gave one still gets it.
+func TestTaskReportAsksForAMissingAPIURL(t *testing.T) {
+	t.Setenv(ledger.PathEnv, filepath.Join(t.TempDir(), "f10.db"))
+
+	repo := createRepo(t, `case "$1 $2" in
+"read 109") echo "# FT-109: Base" ;;
+"url 109") echo https://tracker.example/109 ;;
+"api-url 109") [ -f "$here/has-api" ] || exit 3; echo https://api.tracker.example/pages/109 ;;
+*) echo "no task $2" >&2; exit 1 ;;
+esac
+`)
+
+	report := func() string {
+		out, _, err := runAppStdin(t, strings.NewReader(""), "-C", repo, "task", "report", "FT-109").streams()
+		if err != nil {
+			t.Fatalf("report: %v", err)
+		}
+
+		return out
+	}
+
+	if out := report(); strings.Contains(out, "api:") {
+		t.Errorf("before the driver gives one = %q, want no api row", out)
+	}
+
+	if err := os.WriteFile(filepath.Join(repo, ".f10", "has-api"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if out := report(); !strings.Contains(out, "api:   ↗ https://api.tracker.example/pages/109\n") {
+		t.Errorf("cached ref = %q, want the api row", out)
 	}
 }
 

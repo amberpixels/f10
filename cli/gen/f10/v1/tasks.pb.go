@@ -25,10 +25,13 @@ const (
 // A TaskRef names a task: its id, its title as the tracker holds it, and
 // where it opens.
 type TaskRef struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	Url           string                 `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Url   string                 `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
+	// api_url is the address the tracker's API takes for the task, where it
+	// differs from url; empty when the tracker's driver gives none.
+	ApiUrl        string `protobuf:"bytes,4,opt,name=api_url,json=apiUrl,proto3" json:"api_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -80,6 +83,13 @@ func (x *TaskRef) GetTitle() string {
 func (x *TaskRef) GetUrl() string {
 	if x != nil {
 		return x.Url
+	}
+	return ""
+}
+
+func (x *TaskRef) GetApiUrl() string {
+	if x != nil {
+		return x.ApiUrl
 	}
 	return ""
 }
@@ -499,11 +509,12 @@ var File_f10_v1_tasks_proto protoreflect.FileDescriptor
 
 const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\n" +
-	"\x12f10/v1/tasks.proto\x12\x06f10.v1\x1a\x13f10/v1/caller.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"A\n" +
+	"\x12f10/v1/tasks.proto\x12\x06f10.v1\x1a\x13f10/v1/caller.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"Z\n" +
 	"\aTaskRef\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x10\n" +
-	"\x03url\x18\x03 \x01(\tR\x03url\"\xbf\x01\n" +
+	"\x03url\x18\x03 \x01(\tR\x03url\x12\x17\n" +
+	"\aapi_url\x18\x04 \x01(\tR\x06apiUrl\"\xbf\x01\n" +
 	"\x04Task\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x03ref\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\x124\n" +

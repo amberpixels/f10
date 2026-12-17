@@ -200,6 +200,15 @@ func (f *Fakes) Script(key string, stdouts ...string) {
 
 func (f *Fakes) Fail(key string, res shell.Result) { f.Answers[key] = []shell.Result{res} }
 
+// AnswerWrites answers a driver's write verbs from the fakes too, by argv
+// alone. It is opt-in, since some tests run a real driver's writes.
+func (f *Fakes) AnswerWrites() {
+	seam.Swap(f.T, &shell.CaptureInput,
+		func(_ context.Context, _, _, name string, args ...string) (shell.Result, error) {
+			return f.Answer(filepath.Base(name) + " " + strings.Join(args, " ")), nil
+		})
+}
+
 func (f *Fakes) Called(prefix string) bool {
 	for _, c := range f.Calls {
 		if strings.HasPrefix(c, prefix) {

@@ -52,7 +52,17 @@ func runTaskReport(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if len(tokens) == 1 && !cmd.Bool("children") {
-		return writeRows(cmd.Writer, append(taskRows(tokens[0], refs[0].ID, known[refs[0].ID]), extra...))
+		k := known[refs[0].ID]
+
+		// a ref cached from a row or before drivers gave the address has none,
+		// so one task's report asks once and records the answer
+		if k.APIURL == "" && k.Title != "" {
+			if k.APIURL = tasksource.APIURL(ctx, t, refs[0]); k.APIURL != "" {
+				stack.RememberRefsFor(ctx, t, k)
+			}
+		}
+
+		return writeRows(cmd.Writer, append(taskRows(tokens[0], refs[0].ID, k), extra...))
 	}
 
 	// a tree breaks the alignment, so the artifacts follow as a block of their own
@@ -211,7 +221,8 @@ func writeTaskFacts(cmd *cli.Command, token, id string, k ledger.TaskRef) error 
 	return writeRows(cmd.Writer, taskRows(token, id, k))
 }
 
-// taskRows are the task's own rows: its id, and the title and url f10 read.
+// taskRows are the task's own rows: its id, and the title, url and api url
+// f10 read.
 func taskRows(token, id string, k ledger.TaskRef) [][3]string {
 	rows := [][3]string{{"task:", " ", cmp.Or(id, token)}}
 	if k.Title != "" {
@@ -220,6 +231,11 @@ func taskRows(token, id string, k ledger.TaskRef) [][3]string {
 
 	if k.URL != "" {
 		rows = append(rows, [3]string{"url:", "↗", k.URL})
+	}
+
+	// the address the tracker's API takes, so an agent updates it with no search
+	if k.APIURL != "" && k.APIURL != k.URL {
+		rows = append(rows, [3]string{"api:", "↗", k.APIURL})
 	}
 
 	return rows

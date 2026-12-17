@@ -167,14 +167,15 @@ func TestDriverReadCarriesTheTaskURL(t *testing.T) {
 
 	f.Script("driver read 7", "# Rate limits\n\nStatus: Todo\n\nAfter [FT-6](https://tracker.example.com/ft-6).\n")
 	f.Script("driver url 7", "https://tracker.example.com/ft-7\n")
+	f.Script("driver api-url 7", "https://api.tracker.example.com/pages/abc7\n")
 
 	doc, k, err := tasksource.TasksFor(tg).Read(t.Context(), ref.Ref{ID: "FT-7", Number: "7"})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if k.URL != "https://tracker.example.com/ft-7" {
-		t.Errorf("ref url = %q, want the task's own", k.URL)
+	if k.URL != "https://tracker.example.com/ft-7" || k.APIURL != "https://api.tracker.example.com/pages/abc7" {
+		t.Errorf("ref = %+v, want the task's own url and api url", k)
 	}
 
 	if want := "# Rate limits\n\nhttps://tracker.example.com/ft-7\n\nStatus: Todo"; !strings.HasPrefix(doc, want) {
@@ -191,9 +192,10 @@ func TestDriverReadWithoutAURL(t *testing.T) {
 
 	f.Script("driver read 7", "# Rate limits\n\nStatus: Todo\n")
 	f.Fail("driver url 7", shell.Result{Code: trackerdriver.ExitUnsupported})
+	f.Fail("driver api-url 7", shell.Result{Code: trackerdriver.ExitUnsupported})
 
 	doc, k, err := tasksource.TasksFor(tg).Read(t.Context(), ref.Ref{ID: "FT-7", Number: "7"})
-	if err != nil || k.URL != "" || doc != "# Rate limits\n\nStatus: Todo\n" {
+	if err != nil || k.URL != "" || k.APIURL != "" || doc != "# Rate limits\n\nStatus: Todo\n" {
 		t.Errorf("read = %q, %+v, %v; want the doc as the driver gave it", doc, k, err)
 	}
 }
@@ -205,13 +207,15 @@ func TestDriverReadUsesTheRecordedURL(t *testing.T) {
 	testkit.WriteDriver(t, tg.Layout.StorageRoot.Path())
 	t.Setenv(ledger.PathEnv, filepath.Join(t.TempDir(), "f10.db"))
 	seam.Swap(t, &target.ProjectOf, func(context.Context, string) string { return "tracker" })
-	ledger.RememberRefs(t.Context(), "tracker",
-		ledger.TaskRef{ID: "FT-7", Title: "Rate limits", URL: "https://tracker.example.com/ft-7"})
+	ledger.RememberRefs(t.Context(), "tracker", ledger.TaskRef{
+		ID: "FT-7", Title: "Rate limits", URL: "https://tracker.example.com/ft-7", APIURL: "https://api.example.com/7",
+	})
 
 	f.Script("driver read 7", "# Rate limits\n\nStatus: Todo\n")
 
 	_, k, err := tasksource.TasksFor(tg).Read(t.Context(), ref.Ref{ID: "FT-7", Number: "7"})
-	if called := f.Called("driver url"); err != nil || k.URL != "https://tracker.example.com/ft-7" || called {
-		t.Errorf("ref = %+v, %v, url verb called %v; want the recorded url and no driver call", k, err, called)
+	if called := f.Called("driver url") || f.Called("driver api-url"); err != nil ||
+		k.URL != "https://tracker.example.com/ft-7" || k.APIURL != "https://api.example.com/7" || called {
+		t.Errorf("ref = %+v, %v, url verbs called %v; want the recorded urls and no driver call", k, err, called)
 	}
 }

@@ -270,9 +270,16 @@ func (s driverSource) Read(ctx context.Context, r ref.Ref) (string, ledger.TaskR
 	// the task's own url goes under its heading, as a host read gives it, so
 	// a link to another task is never the only url a reader sees. A recorded
 	// url spares the driver a second call.
-	url := ledger.LookupRefs(ctx, s.t.RefProject(ctx), []string{r.ID})[r.ID].URL
+	recorded := ledger.LookupRefs(ctx, s.t.RefProject(ctx), []string{r.ID})[r.ID]
+
+	url := recorded.URL
 	if url == "" {
 		url, _ = s.URL(ctx, r)
+	}
+
+	k.APIURL = recorded.APIURL
+	if k.APIURL == "" {
+		k.APIURL = driverAPIURL(ctx, s.d, r)
 	}
 
 	if url != "" {
@@ -301,7 +308,7 @@ func (s driverSource) Ref(ctx context.Context, r ref.Ref) (ledger.TaskRef, error
 		return ledger.TaskRef{}, err
 	}
 
-	k := ledger.TaskRef{ID: r.ID, Title: driverTitleFor(s.t, r, doc)}
+	k := ledger.TaskRef{ID: r.ID, Title: driverTitleFor(s.t, r, doc), APIURL: driverAPIURL(ctx, s.d, r)}
 	if url, err := s.d.Run(ctx, trackerdriver.VerbURL, r.Number); err == nil {
 		k.URL = strings.TrimSpace(url)
 	}
@@ -323,6 +330,32 @@ func (s driverSource) URL(ctx context.Context, r ref.Ref) (string, error) {
 	url, err := s.d.Run(ctx, trackerdriver.VerbURL, r.Number)
 
 	return strings.TrimSpace(url), err
+}
+
+// APIURL is the address the tracker's API takes for r, from the project's
+// driver; "" for a transient task, a project with no driver, or a driver
+// that gives none, so a caller prints only the url.
+func APIURL(ctx context.Context, t *target.Target, r ref.Ref) string {
+	if r.Transient() || t.Files() {
+		return ""
+	}
+
+	return driverAPIURL(ctx, t.Driver(), r)
+}
+
+// driverAPIURL treats every failure as no address: the verb is optional, and
+// a task without one still reads.
+func driverAPIURL(ctx context.Context, d *trackerdriver.Driver, r ref.Ref) string {
+	if d == nil {
+		return ""
+	}
+
+	out, err := d.Run(ctx, trackerdriver.VerbAPIURL, r.Number)
+	if err != nil {
+		return ""
+	}
+
+	return strings.TrimSpace(out)
 }
 
 func (s driverSource) Index(ctx context.Context) (string, error) {

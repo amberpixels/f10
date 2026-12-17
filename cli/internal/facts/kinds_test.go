@@ -18,13 +18,13 @@ func TestTrackerKinds(t *testing.T) {
 	for kind, want := range map[string][]string{
 		"bug": {"type:bug"}, "refactor": {"refactor"}, "spike": {}, "feature": nil,
 	} {
-		got, err := eff.KindLabels(kind)
+		got, _, err := eff.KindLabels(kind)
 		if err != nil || !slices.Equal(got, want) {
 			t.Errorf("KindLabels(%s) = %v, %v; want %v", kind, got, err, want)
 		}
 	}
 
-	if _, err := eff.KindLabels("chore"); err == nil {
+	if _, _, err := eff.KindLabels("chore"); err == nil {
 		t.Error("an unknown kind was taken")
 	}
 

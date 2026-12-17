@@ -8,7 +8,12 @@ import (
 func RowRefs(rows []Row) []ledger.TaskRef {
 	refs := make([]ledger.TaskRef, 0, len(rows))
 	for _, r := range rows {
-		refs = append(refs, ledger.TaskRef{ID: r.ID, Title: tasktitle.Clean(r.Title, r.ID), URL: r.URL})
+		refs = append(refs, ledger.TaskRef{
+			ID:     r.ID,
+			Title:  tasktitle.Clean(r.Title, r.ID),
+			URL:    r.URL,
+			APIURL: r.APIURL,
+		})
 	}
 
 	return refs

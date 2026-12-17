@@ -19,6 +19,9 @@ message TaskRef {
   string id = 1;
   string title = 2;
   string url = 3;
+  // api_url is the address the tracker's API takes for the task, where it
+  // differs from url; empty when the tracker's driver gives none.
+  string api_url = 4;
 }
 
 // A Task is one tracker task as f10 reads it.
