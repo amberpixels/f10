@@ -60,22 +60,25 @@ func followAll(ctx context.Context, w io.Writer, dir, root string) error {
 	for i, b := range running {
 		wg.Go(func() {
 			out := &prefixWriter{w: w, mu: &mu, prefix: "batch " + strconv.Itoa(b.n) + "  "}
-			codes[i], errs[i] = followOne(ctx, out, dir, root, b)
+			codes[i], errs[i] = followOne(ctx, out, dir, root, &running[i])
 		})
 	}
 
 	wg.Wait()
 
 	if err := errors.Join(errs...); err != nil {
-		if errors.Is(err, context.Canceled) {
-			for _, b := range running {
-				keepsRunning(w, dir, b.log)
-			}
-
-			return cli.Exit("", 130)
+		if !errors.Is(err, context.Canceled) {
+			return err
 		}
 
-		return err
+		// only a batch still followed when Ctrl+C came keeps running unseen
+		for i, b := range running {
+			if errors.Is(errs[i], context.Canceled) {
+				keepsRunning(w, dir, b.log)
+			}
+		}
+
+		return cli.Exit("", 130)
 	}
 
 	code := 0
@@ -90,7 +93,8 @@ func followAll(ctx context.Context, w io.Writer, dir, root string) error {
 	return nil
 }
 
-// A runningBatch is a batch whose drive holds its lease, with its live log.
+// A runningBatch is a batch whose drive holds its lease, with its live log,
+// which its follower moves on as the batch runs again.
 type runningBatch struct {
 	n   int
 	log string
@@ -177,10 +181,10 @@ func runsAgain(exit daemon.Exit) bool {
 // followOne follows batch b's runs into w, a prefixed writer, until no run
 // follows: through its asks, and into the run an upgrade or an answer
 // starts. Each run's report goes out once, whole, when that run exits.
-func followOne(ctx context.Context, w *prefixWriter, dir, root string, b runningBatch) (int, error) {
-	log := b.log
-
+func followOne(ctx context.Context, w *prefixWriter, dir, root string, b *runningBatch) (int, error) {
 	for {
+		log := b.log
+
 		exit, err := tailUntilReport(ctx, w, log)
 		if err != nil {
 			return 0, err
@@ -209,7 +213,7 @@ func followOne(ctx context.Context, w *prefixWriter, dir, root string, b running
 			return exit.Code, nil
 		}
 
-		log = next
+		b.log = next
 	}
 }
 
@@ -223,9 +227,10 @@ func reportText(log string) string {
 	return r.Text
 }
 
-// tailUntilReport is TailLog that stops copying where the run's report
-// starts. It checks the sidecar after each read: the drive writes the
-// sidecar first, so a read that reached report bytes always sees it.
+// tailUntilReport is TailLog that leaves out the run's report, which the
+// caller prints whole, and copies everything before and after it. It checks
+// the sidecar after each read: the drive writes the sidecar first, so a read
+// that reached report bytes always sees it.
 func tailUntilReport(ctx context.Context, w io.Writer, log string) (daemon.Exit, error) {
 	release, _ := daemon.FollowLease(log) // a mark only: an unmarked follow still follows
 	defer release()
@@ -246,7 +251,7 @@ func tailUntilReport(ctx context.Context, w io.Writer, log string) (daemon.Exit,
 	}
 	defer f.Close()
 
-	var pos int64
+	var pos int64 // the file offset of the next byte read
 
 	copyNew := func() error {
 		chunk, err := io.ReadAll(f)
@@ -254,11 +259,13 @@ func tailUntilReport(ctx context.Context, w io.Writer, log string) (daemon.Exit,
 			return err
 		}
 
+		start := pos
+		pos += int64(len(chunk))
+
 		if r, ok := daemon.ReadReport(log); ok && r.Offset >= 0 {
-			chunk = chunk[:max(0, min(int64(len(chunk)), r.Offset-pos))]
+			chunk = cutRange(chunk, start, r.Offset, r.Offset+int64(len(r.Text)))
 		}
 
-		pos += int64(len(chunk))
 		_, err = w.Write(chunk)
 
 		return err
@@ -277,6 +284,19 @@ func tailUntilReport(ctx context.Context, w io.Writer, log string) (daemon.Exit,
 			return daemon.Exit{}, err
 		}
 	}
+}
+
+// cutRange is chunk, read from file offset start, without the bytes that
+// fall in the file range [from, to).
+func cutRange(chunk []byte, start, from, to int64) []byte {
+	end := start + int64(len(chunk))
+	if to <= start || from >= end {
+		return chunk
+	}
+
+	lo, hi := max(from, start)-start, min(to, end)-start
+
+	return append(chunk[:lo:lo], chunk[hi:]...)
 }
 
 // A prefixWriter puts prefix before each line it writes to w, holding a

@@ -81,6 +81,39 @@ func endRun(t *testing.T, log, progress, report string, exit daemon.Exit) {
 	}
 }
 
+// appendLog adds a line a drive writes after its report, as its deferred
+// answer note does.
+func appendLog(t *testing.T, log, line string) {
+	t.Helper()
+
+	f, err := os.OpenFile(log, os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+
+	if _, err := f.WriteString(line); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCutRange(t *testing.T) {
+	for _, c := range []struct {
+		start, from, to int64
+		want            string
+	}{
+		{0, 2, 4, "ab" + "ef"}, // the range inside the chunk
+		{0, 6, 9, "abcdef"},    // after it
+		{10, 2, 4, "abcdef"},   // before it
+		{2, 0, 4, "cdef"},      // the chunk starts inside it
+		{0, 4, 99, "abcd"},     // it runs past the chunk
+	} {
+		if got := string(cutRange([]byte("abcdef"), c.start, c.from, c.to)); got != c.want {
+			t.Errorf("cutRange(%d, %d, %d) = %q, want %q", c.start, c.from, c.to, got, c.want)
+		}
+	}
+}
+
 func TestFollowAllWithNothingRunning(t *testing.T) {
 	var out strings.Builder
 	if err := followAll(t.Context(), &out, t.TempDir(), t.TempDir()); err != nil {
@@ -128,6 +161,7 @@ func TestFollowAllSeveralBatchesPrintEachReportOnce(t *testing.T) {
 	report2 := "\nGH-2:  halted at ship\n"
 
 	endRun(t, log1, "batch 1\nGH-1 ship: sent\n", report1, daemon.Exit{Code: 0, Drive: n1})
+	appendLog(t, log1, "answered GH-1: batch 1 resumes for it\n")
 	endRun(t, log2, "batch 2\n", report2, daemon.Exit{Code: ui.ExitHalted, Drive: n2})
 
 	var out syncBuffer
@@ -141,6 +175,7 @@ func TestFollowAllSeveralBatchesPrintEachReportOnce(t *testing.T) {
 
 	for _, want := range []string{
 		"batch 1  batch 1\n", "batch 1  GH-1 ship: sent\n", "batch 2  batch 2\n",
+		"batch 1  answered GH-1: batch 1 resumes for it\n",
 		"batch 1 exited 0\n" + report1, "batch 2 exited 5\n" + report2,
 	} {
 		if !strings.Contains(got, want) {

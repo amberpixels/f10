@@ -77,10 +77,18 @@ Never reorder it, summarise it, or turn it into a table, because the binary alre
 1. Run `f10 status --follow` in the background (`run_in_background`), because a batch can take hours, and its exit wakes this session.
    A driven run waits on it in the same turn, with a Monitor until-loop on its exit (`modes/driven.md`).
    `no batch running in this project` is a normal end: print it and stop.
-2. With one batch, the output is that batch's start output, so act on it as the start skill's **Every other start** points 1 to 4 say.
-   With several, each progress line starts with `batch <n>`, and each batch's report follows its `batch <n> exited <code>` line, whole.
-   Print each report block in a fenced `yaml` block, and relay its `<id> handoff:` lines verbatim beneath it, outside the fence.
-3. The exit code is the highest any batch exited with: 0 when every task went through its flow, 4 when a batch was stopped while it waited on its asks, 5 when a task halted.
-   The lines under each report say which task and why, so print them verbatim and stop.
+2. When it exits, read the whole output.
+   With one batch, the output is what that batch's start prints, and its report block comes last.
+   With several, each progress line starts with `batch <n>`, and each batch's report block follows its `batch <n> exited <code>` line, whole.
+   A batch that stopped on an ask and then resumed prints a report each time, so take each finished task's handoff lines from the whole output.
+3. Print each report block (one row per task) in a fenced `yaml` block.
+   Relay the lines beneath it verbatim, outside the fence, a finished task's `<id> handoff:` lines included, because they are markdown.
+4. The exit code is the highest any batch exited with, and the lines under each report say which task and why:
+   - **0**: every task went through its flow.
+   - **4**: a batch was stopped (`f10 stop`) while it waited on its asks.
+   - **5**: a task halted. The user settles it in that task's workspace, then runs `/f10:resume` in its pane or `f10 resume <id>`.
+   - **6** or **8**: a batch stopped with the f10 daemon, and the line under it names the `f10 resume <id>` that goes on with it.
+   - **130**: the following was interrupted, and each batch still running says so.
+   Print those lines verbatim and stop.
 
 <!-- edition: include modes/driven.md modes/binary.md -->
