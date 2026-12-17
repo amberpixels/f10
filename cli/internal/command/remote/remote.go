@@ -107,8 +107,8 @@ func runOn(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("the listener is on, but the daemon did not start: %w", err)
 	}
 
-	// past the daemon's hourly retry, so HTTPS just enabled in the admin
-	// console shows now; writeListener prints the result
+	// this skips the daemon's hourly wait, so HTTPS just enabled in the admin
+	// console shows now. writeListener prints the result.
 	if _, err := daemon.RetryCertificate(ctx, run); err != nil {
 		fmt.Fprintf(cmd.Writer, "the daemon did not retry the HTTPS certificate: %v\n", err)
 	}

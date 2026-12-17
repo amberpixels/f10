@@ -158,8 +158,8 @@ func baseFor(ctx context.Context, in StartInput) (baseRef, *launch.Dependency, e
 }
 
 // finishedBase asks the tracker about an --after base with no live branch,
-// as an After: line's base is asked: finished is no base and no dependency,
-// anything else keeps refused.
+// the way an After: line's base is asked. A finished base gives no base and
+// no dependency. Anything else keeps the refusal.
 func finishedBase(ctx context.Context, in StartInput, refused error) (baseRef, *launch.Dependency, error) {
 	if in.Tracker.Info == nil {
 		return baseRef{}, nil, refused

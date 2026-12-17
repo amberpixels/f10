@@ -175,7 +175,7 @@ func TestProposeCarriesTheShapingFlags(t *testing.T) {
 }
 
 // A comma's base is told apart from an @, so a start can say which tasks
-// the comma stacked; an @ alone says nothing.
+// the comma stacked. An @ alone says nothing.
 func TestStackLine(t *testing.T) {
 	for line, want := range map[string]string{
 		"A-1,B-1 C-1": "B-1 is stacked on A-1 (the comma); A-1 B-1 runs them side by side",

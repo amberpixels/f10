@@ -217,9 +217,9 @@ func (a *Ask) pending() bool {
 // that asked after the answer asks anew. Before it, a pending answer counts,
 // and so does one the agent heard that no drive has acted on or cancelled.
 func (a *Ask) answers(next Ask) bool {
-	// the run's ask time names its ask, so its own re-raise after a drive took
-	// the answer is that ask; a drive re-asking means the answer did not
-	// land, and a cancelled one never reached the agent
+	// The run's ask time names its ask, so the run raising it again is that
+	// ask. A drive raising it again means the answer did not land. A
+	// cancelled answer never reached the agent.
 	if !next.AskedAt.IsZero() && next.AskedAt.Equal(a.AskedAt) && next.Drive == 0 && a.By != ByCancelled {
 		return true
 	}

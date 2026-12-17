@@ -257,8 +257,8 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 					usage = turnUsage(env.StateDir, sid, p.Transcript, stop.Status == "done" || backstop)
 				}
 
-				// the ask itself raises, as a model can drop the `set blocked`
-				// beside it; asks.Raise knows an ask already answered
+				// the ask itself raises, because a model can drop the
+				// `set blocked` beside it. asks.Raise knows an ask already answered.
 				if r.Ask != "" {
 					saved := *r
 					asking = &saved

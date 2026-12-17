@@ -26,7 +26,7 @@ type watcher struct {
 	env  []string
 	cmd  *exec.Cmd // nil between passes
 	done chan struct{}
-	// overdue ends the running pass at PassDeadline; late marks one it ended
+	// overdue ends the running pass at PassDeadline, and late marks a pass it ended
 	overdue *time.Timer
 	late    bool
 	rerun   bool      // registered again while a pass ran, which may predate the new task

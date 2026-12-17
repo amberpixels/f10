@@ -12,7 +12,7 @@ import (
 
 const stackedAB = "B-1 is stacked on A-1 (the comma); A-1 B-1 runs them side by side\n"
 
-// A start typed with a comma says what it stacked before anything else; the
+// A start typed with a comma says what it stacked before anything else. The
 // daemon's --foreground child runs the same start and says nothing more.
 func TestStartSaysWhatACommaStacks(t *testing.T) {
 	t.Setenv(daemon.ResumeEnv, "")

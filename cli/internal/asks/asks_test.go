@@ -320,9 +320,9 @@ func TestRaiseEchoOfAnsweredAsk(t *testing.T) {
 	}
 }
 
-// The run's own Stop after a drive took the answer, but before the agent set
-// its phase running, still holds that ask: it is the same ask, not a new one
-// (FT-825). A later ask of the same text is new.
+// A drive can take the answer before the agent sets its phase running. The
+// run's own Stop then still holds the ask, and it is the same ask (FT-825).
+// A later ask of the same text is new.
 func TestRaiseAfterADriveTookTheAnswer(t *testing.T) {
 	t.Parallel()
 

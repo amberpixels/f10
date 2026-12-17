@@ -23,7 +23,7 @@ var Exec = func(ctx context.Context, dir string, args ...string) (string, error)
 	network := sub != ""
 
 	// push and pull run the user's hooks, which may take longer than any
-	// fair bound; the keepalive alone ends their dead connections
+	// fair bound. The keepalive alone ends their dead connections.
 	bounded := sub == "fetch" || sub == "ls-remote"
 	if bounded {
 		var cancel context.CancelFunc
@@ -74,9 +74,9 @@ var Exec = func(ctx context.Context, dir string, args ...string) (string, error)
 	return strings.TrimSpace(string(out)), nil
 }
 
-// NetworkTimeout bounds one fetch or ls-remote. The ssh
-// keepalive ends a dead connection far sooner; this is the backstop for a
-// remote that keeps it alive and never answers.
+// NetworkTimeout bounds one fetch or ls-remote. The ssh keepalive ends a
+// dead connection far sooner, so this only catches a remote that keeps the
+// connection alive and never answers.
 var NetworkTimeout = 5 * time.Minute
 
 const networkWaitDelay = 5 * time.Second
@@ -85,8 +85,9 @@ const networkWaitDelay = 5 * time.Second
 // a minute rather than wait on it for hours.
 const keepalive = "ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ConnectTimeout=20"
 
-// remoteSubcommand is the git subcommand when it reaches the remote, "" for
-// any other, read past the global options before it (`-C <dir>`, `-c <k=v>`).
+// remoteSubcommand is the git subcommand when it reaches the remote, and ""
+// for any other. It reads past the global options before it, which are
+// `-C <dir>` and `-c <k=v>`.
 func remoteSubcommand(args []string) string {
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; {

@@ -54,8 +54,8 @@ func (c *recordingChild) argvs() [][]string {
 	return slices.Clone(c.got)
 }
 
-// A daemon that finds batches its predecessor left running resumes the ones
-// whose daemon went away, and leaves the cancelled, the done and the ones
+// A daemon resumes the batches its predecessor was running when it went
+// away. It leaves the cancelled and the done ones. It also leaves a batch
 // that went down too often in a row.
 func TestDaemonResumesTheBatchesADeadDaemonLeft(t *testing.T) {
 	t.Parallel()
@@ -121,7 +121,7 @@ func TestDaemonResumesTheBatchesADeadDaemonLeft(t *testing.T) {
 }
 
 // A shutdown the system asks for (a reboot's SIGTERM) keeps the running
-// batches for the next daemon; a stop the user asks for does not.
+// batches for the next daemon. A stop the user asks for does not.
 func TestLiveBatchesOutliveOnlyASignalledShutdown(t *testing.T) {
 	t.Parallel()
 

@@ -23,8 +23,8 @@ func baseTracker(closed bool) stack.Tracker {
 	}
 }
 
-// FT-826: a typed base that merged and lost its branch, while the task's own
-// branch is already there, is done with: the branch is reused as it is.
+// FT-826: a typed base can merge and lose its branch after the task already
+// branched. The task's branch is then reused as it is.
 func TestStartReusesTheBranchAfterAFinishedBase(t *testing.T) {
 	f := testkit.NewFakes(t)
 	f.Has["wt"] = true

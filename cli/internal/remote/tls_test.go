@@ -256,7 +256,7 @@ func TestCertsRetryNowJoinsTheFetchInFlight(t *testing.T) {
 		cfg, _, why = c.RetryNow()
 	}()
 
-	// let the retry find the fetch in flight; a second fetch would succeed
+	// let the retry find the fetch in flight. A second fetch would succeed.
 	time.Sleep(50 * time.Millisecond)
 	close(ts.release)
 	<-done

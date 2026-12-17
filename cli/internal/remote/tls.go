@@ -107,14 +107,14 @@ func (c *Certs) RetryNow() (*tls.Config, string, string) {
 	return c.config()
 }
 
-// fresh reports a certificate outside its renewal window; the caller
-// holds mu.
+// fresh reports a certificate outside its renewal window. The caller holds
+// mu.
 func (c *Certs) fresh() bool {
 	return c.cert != nil && c.cert.Leaf.NotAfter.Sub(c.now()) > renewBefore
 }
 
-// begin starts a fetch in the background and returns its done channel;
-// the caller holds mu.
+// begin starts a fetch in the background and returns its done channel. The
+// caller holds mu.
 func (c *Certs) begin() chan struct{} {
 	c.fetching, c.tried, c.done = true, c.now(), make(chan struct{})
 	go c.fetch(c.done)
@@ -122,7 +122,7 @@ func (c *Certs) begin() chan struct{} {
 	return c.done
 }
 
-// config is the served config, or why there is none; the caller holds mu.
+// config is the served config, or why there is none. The caller holds mu.
 func (c *Certs) config() (*tls.Config, string, string) {
 	if c.cert == nil || !c.cert.Leaf.NotAfter.After(c.now()) {
 		why := c.why

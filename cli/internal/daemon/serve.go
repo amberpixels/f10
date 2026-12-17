@@ -808,7 +808,7 @@ func (s *Server) stopNow() {
 	}
 }
 
-// saveLive writes the numbered batches running now; the caller holds mu.
+// saveLive writes the numbered batches running now. The caller holds mu.
 func (s *Server) saveLive() {
 	var list []drained
 
@@ -834,8 +834,8 @@ func (s *Server) saveLive() {
 	}
 }
 
-// restartMax is how many daemon deaths in a row a batch is resumed after;
-// restartWindow is how long one resume must run for the count to start over.
+// restartMax is how many daemon deaths in a row a batch is resumed after.
+// A resume more than restartWindow after the last one starts the count over.
 const (
 	restartMax    = 3
 	restartWindow = time.Hour

@@ -32,7 +32,7 @@ func TestAfterRefusesAMergedBase(t *testing.T) {
 }
 
 // FT-826: a merged base the tracker calls finished takes the After: line's
-// route, no base and no dependency; one still open keeps the refusal.
+// route, with no base and no dependency. One still open keeps the refusal.
 func TestAfterOnAMergedFinishedBaseIsTheDefaultBranch(t *testing.T) {
 	r, tip := testkit.NewStackedRepo(t)
 
