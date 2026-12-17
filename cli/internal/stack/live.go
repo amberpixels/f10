@@ -4,7 +4,9 @@ import (
 	"context"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/archive"
 	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/lookaround"
 )
 
 // A LandedHead reads the request that decides branch (forge.Deciding): the
@@ -20,6 +22,30 @@ func LandedHeadVia(h forge.Host) LandedHead {
 		}
 
 		return p.HeadSHA, p.Status == forge.Merged, nil
+	}
+}
+
+// A MergedRequest is the task's newest merged request, as the series end
+// that closes its findings: its number, head and merge time.
+type MergedRequest func(ctx context.Context, id string) (archive.SeriesEnd, bool, error)
+
+// MergedRequestVia reads it from the host, one query for the task's requests.
+func MergedRequestVia(h forge.Host, prefix string) MergedRequest {
+	return func(ctx context.Context, id string) (archive.SeriesEnd, bool, error) {
+		found, err := lookaround.TaskRequests(ctx, &h, prefix, []string{id})
+		if err != nil {
+			return archive.SeriesEnd{}, false, err
+		}
+
+		var end archive.SeriesEnd
+
+		for _, p := range found[id] {
+			if p.Status == forge.Merged && p.MergedAt.After(end.At) {
+				end = archive.SeriesEnd{PR: p.Number, Head: p.HeadSHA, At: p.MergedAt}
+			}
+		}
+
+		return end, !end.At.IsZero(), nil
 	}
 }
 

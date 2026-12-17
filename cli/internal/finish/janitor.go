@@ -594,32 +594,46 @@ func (j *Sweeper) archive(branches []staleBranch, removed map[string]time.Time) 
 // series lets a later PR on the task start at round 1 with its own lore
 // change. A failed step is a line, and the rest still run.
 func (j *Sweeper) clear(id string, end archive.SeriesEnd) {
-	plan := j.In.Storage.Plan(id)
+	for _, l := range ArchiveLeftover(j.In.Storage, id, &end) {
+		j.say("%s", l)
+	}
+}
 
-	a, _ := archiveTask(j.In.Storage, id, &end, "", func(_ string, err error) error {
-		j.say("%v", err)
+// ArchiveLeftover archives what a task finished outside finish left: its
+// plan, findings and handoff, a line each, as the janitor reports them. A
+// nil end, no request known, archives the findings with no series end.
+func ArchiveLeftover(root storage.Root, id string, end *archive.SeriesEnd) []string {
+	var lines []string
+
+	say := func(format string, a ...any) { lines = append(lines, fmt.Sprintf(format, a...)) }
+	plan := root.Plan(id)
+
+	a, _ := archiveTask(root, id, end, "", func(_ string, err error) error {
+		say("%v", err)
 
 		return nil
 	})
 
 	if a.plan != "" {
-		j.say("archived %s to %s", plan, a.plan)
+		say("archived %s to %s", plan, a.plan)
 	}
 
 	if a.reviews != "" {
-		j.say("archived %s's findings to %s", id, a.reviews)
+		say("archived %s's findings to %s", id, a.reviews)
 	}
 
 	switch err := archive.MoveHandoff(a.handoffSrc, a.handoff); {
 	case err != nil:
-		j.say("%v", err)
+		say("%v", err)
 	case a.handoff != "":
-		j.say("archived %s's handoff to %s", id, a.handoff)
+		say("archived %s's handoff to %s", id, a.handoff)
 	}
 
 	if a.images != "" {
-		j.say("%s", a.images)
+		say("%s", a.images)
 	}
+
+	return lines
 }
 
 // describeLost names the oldest lost commit, and counts the rest.

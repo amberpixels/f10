@@ -341,6 +341,8 @@ func OpenTask(ctx context.Context, in StartInput) (OpenedTask, error) {
 		notes = append(notes, settled.baseNote)
 	}
 
+	notes = append(notes, ArchiveLeftover(in.Storage, settled.base.landed)...)
+
 	path, notes, err := openWorktree(ctx, in, name, base, dep, existing, notes)
 	if err != nil {
 		return OpenedTask{}, err
