@@ -181,11 +181,12 @@ func TestStackLine(t *testing.T) {
 		"A-1,B-1 C-1": "B-1 is stacked on A-1 (the comma); A-1 B-1 runs them side by side",
 		"A-1,B-1,C-1": "B-1 is stacked on A-1 and C-1 on B-1 (the comma); A-1 B-1 C-1 runs them side by side",
 		"A-1,B-1 C-1,D-1:opus": "B-1 is stacked on A-1 (the comma); A-1 B-1 runs them side by side; " +
-			"D-1 is stacked on C-1 (the comma); C-1 D-1 runs them side by side",
-		"A-1-x,B-1@C-1": "B-1 is stacked on A-1-x (the comma); A-1-x B-1@C-1 runs them side by side",
-		"A-1@B-1":       "",
-		"A-1 C-1@A-1":   "",
-		"A-1 B-1":       "",
+			"D-1 is stacked on C-1 (the comma); C-1 D-1:opus runs them side by side",
+		"A-1@X-1,B-1:opus": "B-1 is stacked on A-1 (the comma); A-1@X-1 B-1:opus runs them side by side",
+		"A-1-x,B-1@C-1":    "B-1 is stacked on A-1-x (the comma); A-1-x B-1@C-1 runs them side by side",
+		"A-1@B-1":          "",
+		"A-1 C-1@A-1":      "",
+		"A-1 B-1":          "",
 	} {
 		a, err := drivectl.ParseDriveArgs(strings.Fields(line))
 		if err != nil {

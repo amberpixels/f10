@@ -6,6 +6,7 @@ import (
 	"bytes"
 	stdlog "log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -150,5 +151,38 @@ func TestDrainLogsThePassItWaitsOn(t *testing.T) {
 
 	if !s.passIdle("/d") {
 		t.Error("the pass was still running after the drain")
+	}
+}
+
+// A pid a dead daemon recorded is ended only while it still runs a watch
+// pass: after a reboot the same pid may be anyone's.
+func TestOrphanPassKillOnlyEndsAPass(t *testing.T) {
+	t.Parallel()
+
+	start := func(args ...string) *exec.Cmd {
+		cmd := exec.Command("/bin/sh", args...)
+		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+
+		t.Cleanup(func() { _ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL); _ = cmd.Wait() })
+
+		return cmd
+	}
+
+	other := start("-c", "sleep 30")
+	pass := start("-c", "sleep 30; :", "watch", "--pass")
+
+	endOrphanPass(other.Process.Pid)
+	endOrphanPass(pass.Process.Pid)
+
+	if err := pass.Wait(); err == nil {
+		t.Error("the orphan pass was not killed")
+	}
+
+	if err := syscall.Kill(other.Process.Pid, 0); err != nil {
+		t.Errorf("a process that is no pass was killed: %v", err)
 	}
 }

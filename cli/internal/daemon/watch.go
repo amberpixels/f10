@@ -13,6 +13,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -376,16 +378,28 @@ func (s *Server) loadWatches() {
 	}
 }
 
-// endOrphanPass kills the group of a pass a dead daemon left running. The
-// pid must still lead its own group, so a reused pid is never signalled.
+// endOrphanPass kills the group of a pass a dead daemon left running. A pid
+// is reused after a reboot, so it must still lead its own group and still
+// run a watch pass.
 func endOrphanPass(pid int) {
 	if pid <= 0 {
 		return
 	}
 
-	if pgid, err := syscall.Getpgid(pid); err == nil && pgid == pid {
-		_ = syscall.Kill(-pid, syscall.SIGKILL)
+	if pgid, err := syscall.Getpgid(pid); err != nil || pgid != pid {
+		return
 	}
+
+	psArgs := []string{"-o", "command=", "-p", strconv.Itoa(pid)}
+
+	ps := exec.CommandContext(context.Background(), "ps", psArgs...)
+
+	out, err := ps.Output()
+	if err != nil || !strings.Contains(string(out), "watch --pass") {
+		return
+	}
+
+	_ = syscall.Kill(-pid, syscall.SIGKILL)
 }
 
 func (s *Server) watchList() []Watch {

@@ -19,8 +19,13 @@ import (
 // exit is an *ExitError carrying git's own stderr, which names the cause
 // better than any wrapper could, and the code, which Read needs.
 var Exec = func(ctx context.Context, dir string, args ...string) (string, error) {
-	network := talksToRemote(args)
-	if network {
+	sub := remoteSubcommand(args)
+	network := sub != ""
+
+	// push and pull run the user's hooks, which may take longer than any
+	// fair bound; the keepalive alone ends their dead connections
+	bounded := sub == "fetch" || sub == "ls-remote"
+	if bounded {
 		var cancel context.CancelFunc
 
 		ctx, cancel = context.WithTimeout(ctx, NetworkTimeout)
@@ -55,7 +60,7 @@ var Exec = func(ctx context.Context, dir string, args ...string) (string, error)
 			}
 		}
 
-		if network && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		if bounded && errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return "", fmt.Errorf("git %s: the remote did not answer within %s", args[0], NetworkTimeout)
 		}
 
@@ -69,7 +74,7 @@ var Exec = func(ctx context.Context, dir string, args ...string) (string, error)
 	return strings.TrimSpace(string(out)), nil
 }
 
-// NetworkTimeout bounds one fetch, push, pull or ls-remote. The ssh
+// NetworkTimeout bounds one fetch or ls-remote. The ssh
 // keepalive ends a dead connection far sooner; this is the backstop for a
 // remote that keeps it alive and never answers.
 var NetworkTimeout = 5 * time.Minute
@@ -80,20 +85,22 @@ const networkWaitDelay = 5 * time.Second
 // a minute rather than wait on it for hours.
 const keepalive = "ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ConnectTimeout=20"
 
-// talksToRemote reports a git subcommand that reaches the remote, read past
-// the global options before it (`-C <dir>`, `-c <key=value>`).
-func talksToRemote(args []string) bool {
+// remoteSubcommand is the git subcommand when it reaches the remote, "" for
+// any other, read past the global options before it (`-C <dir>`, `-c <k=v>`).
+func remoteSubcommand(args []string) string {
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; {
 		case a == "-C" || a == "-c":
 			i++
 		case strings.HasPrefix(a, "-"):
+		case slices.Contains([]string{"fetch", "push", "pull", "ls-remote"}, a):
+			return a
 		default:
-			return slices.Contains([]string{"fetch", "push", "pull", "ls-remote"}, a)
+			return ""
 		}
 	}
 
-	return false
+	return ""
 }
 
 // keepaliveSSH is the ssh command to run git's network calls with, "" when

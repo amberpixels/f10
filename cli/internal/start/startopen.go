@@ -616,13 +616,17 @@ func branchFor(ctx context.Context, in StartInput) (settledBranch, error) {
 	}
 
 	base, dep, err := baseFor(ctx, in)
-	if err != nil {
-		return settledBranch{}, err
-	}
 
 	var baseNote string
 
 	switch {
+	case err != nil && existing.Name != "":
+		// the base matters only before the task branches: a resume or a
+		// re-read batch must not fail on a base that moved on since
+		base, dep = baseRef{}, nil
+		baseNote = fmt.Sprintf("branch %s keeps its base: %v", existing.Name, err)
+	case err != nil:
+		return settledBranch{}, err
 	case !base.finished:
 	case existing.Name != "":
 		baseNote = fmt.Sprintf("%s %s is finished, so branch %s keeps its base and waits on nothing",

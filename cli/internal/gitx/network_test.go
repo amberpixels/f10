@@ -84,8 +84,26 @@ func TestTalksToRemote(t *testing.T) {
 		"-c remote.fetch=x log":  false,
 		"config --get push.auto": false,
 	} {
-		if got := talksToRemote(strings.Fields(args)); got != want {
-			t.Errorf("talksToRemote(%q) = %t, want %t", args, got, want)
+		if got := remoteSubcommand(strings.Fields(args)) != ""; got != want {
+			t.Errorf("remoteSubcommand(%q) = %t, want %t", args, got, want)
 		}
+	}
+}
+
+// A push runs the user's pre-push hook, which may outlast the fetch bound,
+// so only the keepalive applies to it.
+func TestPushIsNotCutAtTheFetchBound(t *testing.T) {
+	bin := t.TempDir()
+	script := "#!/bin/sh\nsleep 1\n"
+
+	if err := os.WriteFile(filepath.Join(bin, "git"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	seam.Swap(t, &NetworkTimeout, 100*time.Millisecond)
+
+	if _, err := Exec(t.Context(), t.TempDir(), "push", "origin", "x"); err != nil {
+		t.Errorf("a push slower than the fetch bound failed: %v", err)
 	}
 }

@@ -228,7 +228,7 @@ func (a *DriveArgs) StackLine() string {
 
 		if j-i > 1 {
 			stacked := make([]string, 0, j-i-1)
-			apart := []string{a.Tasks[i]}
+			apart := []string{notation.Format(a.entry(i, a.Bases[i]))}
 
 			for k := i + 1; k < j; k++ {
 				on := " on " + a.Tasks[k-1]
@@ -237,7 +237,7 @@ func (a *DriveArgs) StackLine() string {
 				}
 
 				stacked = append(stacked, a.Tasks[k]+on)
-				apart = append(apart, notation.Format(notation.Entry{Task: a.Tasks[k], Bases: a.Bases[k][1:]}))
+				apart = append(apart, notation.Format(a.entry(k, a.Bases[k][1:])))
 			}
 
 			clauses = append(clauses, textx.JoinAnd(stacked)+" (the comma); "+
@@ -248,6 +248,17 @@ func (a *DriveArgs) StackLine() string {
 	}
 
 	return strings.Join(clauses, "; ")
+}
+
+// entry is task i as typed, with bases and its own :profile, so the side by
+// side spelling drops only what the comma said.
+func (a *DriveArgs) entry(i int, bases []string) notation.Entry {
+	e := notation.Entry{Task: a.Tasks[i], Bases: bases}
+	if i < len(a.Profiles) {
+		e.Profile = a.Profiles[i]
+	}
+
+	return e
 }
 
 func (a *DriveArgs) set(name, value string) error {

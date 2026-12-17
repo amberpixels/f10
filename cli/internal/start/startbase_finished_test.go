@@ -96,24 +96,51 @@ func TestStartFromTheDefaultBranchAfterAFinishedBase(t *testing.T) {
 	}
 }
 
-// A base with no branch that is not finished is still refused, branched
-// task or not: nothing says its work is anywhere.
+// A base with no branch that is not finished is still refused for a task
+// not branched yet: nothing says its work is anywhere.
 func TestStartRefusesAnUnfinishedBaseWithNoBranch(t *testing.T) {
-	for _, own := range []string{"", testkit.Heads("GH-1")} {
-		f := testkit.NewFakes(t)
-		f.Script(testkit.RefsLocal, own)
-		f.Script(testkit.RefsAfter, "")
-		f.Script(testkit.RefsAfterO, "")
+	f := testkit.NewFakes(t)
+	f.Script(testkit.RefsLocal, "")
+	f.Script(testkit.RefsAfter, "")
+	f.Script(testkit.RefsAfterO, "")
 
-		err := Start(t.Context(), &bytes.Buffer{}, StartInput{
-			Main:    "/code/repo",
-			Storage: testkit.Storage,
-			Task:    testkit.Gh1,
-			After:   "GH-7",
-			Tracker: baseTracker(false),
-		})
-		if err == nil || !strings.Contains(err.Error(), "--after GH-7: no branch for it locally or on origin") {
-			t.Errorf("own branch %q: err = %v, want the missing base refused", own, err)
-		}
+	err := Start(t.Context(), &bytes.Buffer{}, StartInput{
+		Main:    "/code/repo",
+		Storage: testkit.Storage,
+		Task:    testkit.Gh1,
+		After:   "GH-7",
+		Tracker: baseTracker(false),
+	})
+	if err == nil || !strings.Contains(err.Error(), "--after GH-7: no branch for it locally or on origin") {
+		t.Errorf("err = %v, want the missing base refused", err)
+	}
+}
+
+// A task already branched keeps its branch whatever its typed base became,
+// because the base matters only before the task branches: a resumed batch
+// must not fail on it.
+func TestBranchedTaskKeepsItsBranchWhateverItsBase(t *testing.T) {
+	f := testkit.NewFakes(t)
+	f.Script(testkit.RefsLocal, testkit.Heads("GH-1"))
+	f.Script(testkit.RefsAfter, "")
+	f.Script(testkit.RefsAfterO, "")
+
+	s, err := branchFor(t.Context(), StartInput{
+		Main:    "/code/repo",
+		Storage: testkit.Storage,
+		Task:    testkit.Gh1,
+		After:   "GH-7",
+		Tracker: baseTracker(false),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if s.existing.Name == "" || s.dep != nil || s.base.ref != "" {
+		t.Errorf("existing %+v, dep %+v, base %+v; want the branch kept with no new base", s.existing, s.dep, s.base)
+	}
+
+	if !strings.Contains(s.baseNote, "keeps its base") {
+		t.Errorf("note = %q, want it to say the branch keeps its base", s.baseNote)
 	}
 }
