@@ -1,11 +1,13 @@
 import { signal } from "@preact/signals";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
+import type { Agent, Workspace } from "../../gen/agents/v1/agents_pb";
 import type { Ask } from "../../gen/agents/v1/asks_pb";
 import type { KnownProject } from "../../gen/f10/v1/projects_pb";
 import type { RunStatus } from "../../gen/f10/v1/runs_pb";
 import type { Event } from "../../gen/f10/v1/events_pb";
 import { clients, message, P, type Clients } from "./api";
+import { startOfToday } from "./format";
 import { debounced, runLive, type LiveState } from "./live";
 import { notifyAsk } from "./notify";
 import { caller, can, forgetToken, token } from "./session";
@@ -19,6 +21,11 @@ export const answeredAsks = signal<Ask[]>([]);
 export const asksError = signal("");
 export const projects = signal<KnownProject[]>([]);
 export const live = signal<LiveState>("connecting");
+export const agents = signal<Agent[] | null>(null);
+export const workspaces = signal<Workspace[]>([]);
+export const agentsError = signal("");
+/** agentsShown is set while the Agents screen is open, the only reader of agents. */
+export const agentsShown = signal(false);
 
 export async function refreshRuns() {
   if (!can(caller.value, P.status)) return;
@@ -33,13 +40,25 @@ export async function refreshRuns() {
 export async function refreshAsks() {
   if (!can(caller.value, P.listAsks)) return;
   try {
-    const since = timestampFromDate(new Date(Date.now() - 24 * 3600 * 1000));
+    const since = timestampFromDate(startOfToday());
     const res = await api.asks.listAsks({ answeredSince: since });
     openAsks.value = res.open;
     answeredAsks.value = res.answered;
     asksError.value = "";
   } catch (e) {
     asksError.value = message(e);
+  }
+}
+
+export async function refreshAgents() {
+  if (!can(caller.value, P.listAgents) || !can(caller.value, P.listWorkspaces)) return;
+  try {
+    const [a, w] = await Promise.all([api.agents.listAgents({}), api.agents.listWorkspaces({})]);
+    agents.value = a.agents;
+    workspaces.value = w.workspaces;
+    agentsError.value = "";
+  } catch (e) {
+    agentsError.value = message(e);
   }
 }
 
@@ -54,6 +73,7 @@ export async function refreshProjects() {
 
 const later = debounced(1000, (key) => {
   if (key === "asks") void refreshAsks();
+  else if (key === "agents") void refreshAgents();
   else void refreshRuns();
 });
 
@@ -64,11 +84,15 @@ export function onEvent(e: Event) {
     if (e.payload.case === "askRaised" && e.payload.value.ask) void notifyAsk(e.payload.value.ask);
   }
   later("runs");
+  // an agent's runs and asks move with these events, but its idle or
+  // working status raises none, so the Agents screen also polls
+  if (agentsShown.value) later("agents");
 }
 
 function reload() {
   void refreshRuns();
   void refreshAsks();
+  if (agentsShown.value) void refreshAgents();
 }
 
 /** start loads every list and follows the event stream until stop. */

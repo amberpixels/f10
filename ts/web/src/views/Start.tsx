@@ -6,7 +6,7 @@ import { caller, can } from "../session";
 import { api, projects, refreshRuns } from "../store";
 import { ProjectPicker, Section } from "./common";
 
-function useForm() {
+export function useForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");

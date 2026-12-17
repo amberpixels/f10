@@ -145,6 +145,12 @@ label > select {
   border-radius: var(--radius);
   padding: 12px 14px;
   margin: 0 0 10px;
+  /* a url or a token in an ask would widen the page past a phone's screen */
+  overflow-wrap: anywhere;
+}
+
+.card pre {
+  overflow-x: auto;
 }
 
 .form {
@@ -211,6 +217,9 @@ label > select {
   max-width: 900px;
   width: 100%;
   min-width: 0;
+  /* nothing may widen the shell: a phone then grows its layout viewport and
+     the sticky bottom tabs fall below the screen */
+  overflow-x: clip;
 }
 
 .side {
@@ -567,4 +576,37 @@ pre.prose {
 
 .login h1 {
   font-size: 2rem;
+}
+
+.done-fold > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.send {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.send .error,
+.send .ok {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.agent-working {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.agent-blocked {
+  color: var(--warn);
+  border-color: var(--warn);
 }

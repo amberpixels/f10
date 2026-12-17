@@ -5,6 +5,7 @@ import { enableNotifications, notifyState } from "./notify";
 import { onLink, route } from "./router";
 import { caller, can, forgetToken, token } from "./session";
 import { api, live, openAsks, start } from "./store";
+import { Agents } from "./views/Agents";
 import { ArtifactView } from "./views/Artifact";
 import { Board } from "./views/Board";
 import { Capture } from "./views/Capture";
@@ -20,6 +21,7 @@ function tabs(): Tab[] {
   const c = caller.value;
   return [
     { path: "/", label: "Runs", show: can(c, P.status) },
+    { path: "/agents", label: "Agents", show: can(c, P.listAgents) && can(c, P.listWorkspaces) },
     { path: "/inbox", label: "Inbox", show: can(c, P.listAsks), badge: openAsks.value?.length },
     { path: "/board", label: "Board", show: can(c, P.board) },
     { path: "/start", label: "Start", show: can(c, P.start) },
@@ -33,6 +35,8 @@ function Page() {
   switch (path) {
     case "/inbox":
       return <Inbox />;
+    case "/agents":
+      return <Agents />;
     case "/board":
       return <Board project={get("p")} />;
     case "/start":

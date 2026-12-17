@@ -1,10 +1,23 @@
 import { useEffect, useState } from "preact/hooks";
 
-import { BoardView, type Board as BoardMsg } from "../../../gen/f10/v1/board_pb";
+import { BoardView, type Board as BoardMsg, type Next } from "../../../gen/f10/v1/board_pb";
 import { message } from "../api";
 import { ago } from "../format";
 import { api, projects } from "../store";
 import { ProjectPicker, Section } from "./common";
+
+/** NextLine is a row's next move: its sentence, else the command a row
+ * such as a task not started yet carries alone. */
+export function NextLine({ next }: { next?: Next }) {
+  if (next?.text) return <p class="muted small">Next: {next.text}</p>;
+  if (next?.command)
+    return (
+      <p class="muted small">
+        Next: <code>{next.command}</code>
+      </p>
+    );
+  return null;
+}
 
 export function Board(props: { project: string }) {
   const [project, setProject] = useState(props.project || projects.value[0]?.id || "");
@@ -72,7 +85,7 @@ export function Board(props: { project: string }) {
                 </a>
               )}
               {r.blockedBy.length > 0 && <p class="muted small">blocked by {r.blockedBy.join(", ")}</p>}
-              {r.next?.text && <p class="muted small">Next: {r.next.text}</p>}
+              <NextLine next={r.next} />
             </div>
           ))}
         </div>
