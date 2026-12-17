@@ -32,8 +32,10 @@ func archiveTask(root storage.Root, id string, end *archive.SeriesEnd, kept stri
 		a.missing = "kept the plan: " + kept
 	} else {
 		plan, note, err := archive.ArchivePlan(root, id)
-		if err := check("archiving the plan", err); err != nil {
-			return a, err
+		if err != nil {
+			if stop := check("archiving the plan", err); stop != nil {
+				return a, stop
+			}
 		}
 
 		a.plan, a.planFailed, a.missing = plan, err != nil, note
@@ -53,8 +55,10 @@ func archiveTask(root storage.Root, id string, end *archive.SeriesEnd, kept stri
 		a.reviews, err = archive.ArchiveReviews(root.Reviews(id), archive.SeriesEnd{})
 	}
 
-	if err := check("archiving the reviews", err); err != nil {
-		return a, err
+	if err != nil {
+		if stop := check("archiving the reviews", err); stop != nil {
+			return a, stop
+		}
 	}
 
 	return a, nil
