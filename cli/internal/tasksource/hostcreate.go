@@ -60,6 +60,11 @@ func hostCreate(
 	_, body, _ := strings.Cut(nt.Doc, "\n")
 
 	url, number, err := h.CreateIssue(ctx, hostops.TaskTitle(nt.Doc), strings.TrimSpace(body), labels)
+	// gh checks its labels before it writes, so running create again is safe
+	if errors.Is(err, forge.ErrMissingLabel) {
+		return ref.Ref{}, "", err
+	}
+
 	if err != nil {
 		return ref.Ref{}, "", fmt.Errorf("%w\n%s", err, MayExist)
 	}

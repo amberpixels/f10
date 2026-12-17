@@ -11,6 +11,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
@@ -136,5 +137,69 @@ func TestCreateRecordsTheAPIURL(t *testing.T) {
 	_, k, err := taskwrite.Create(t.Context(), &bytes.Buffer{}, tg, taskwrite.New{Doc: "# Add it\n"})
 	if err != nil || k.APIURL != "https://api.example.com/pages/abc12" {
 		t.Errorf("create = %+v, %v; want the api url", k, err)
+	}
+}
+
+// ghTarget is a GitHub-tracked project with no driver, so a create is
+// `gh issue create`.
+func ghTarget(t *testing.T) (*testkit.Fakes, *target.Target) {
+	t.Helper()
+
+	f := testkit.NewFakes(t)
+	tg := testkit.ChildTarget(t, "gh")
+	t.Setenv(ledger.PathEnv, filepath.Join(t.TempDir(), "f10.db"))
+
+	return f, tg
+}
+
+// gh checks its labels before it writes, so a missing built-in kind label
+// wrote nothing: the issue is created without it, with one warning.
+func TestCreateDropsAMissingBuiltinKindLabelOnGitHub(t *testing.T) {
+	f, tg := ghTarget(t)
+
+	f.Fail("gh issue create --title Add it --body  --label refactor",
+		shell.Result{Code: 1, Stderr: "could not add label: 'refactor' not found"})
+	f.Script("gh issue create --title Add it --body ", "https://github.com/o/r/issues/12\n")
+
+	warn, err := createRefactor(t, tg)
+	if err != nil {
+		t.Fatalf("create failed: %v", err)
+	}
+
+	if strings.Count(warn, "\n") != 1 || !strings.Contains(warn, "tracker.kinds") {
+		t.Errorf("warn = %q, want one line naming tracker.kinds", warn)
+	}
+}
+
+// Any other gh failure may have written the issue, so it is returned with
+// the may-exist warning and never retried.
+func TestCreateKeepsAnUnrelatedGitHubFailure(t *testing.T) {
+	f, tg := ghTarget(t)
+
+	f.Fail("gh issue create --title Add it --body  --label refactor",
+		shell.Result{Code: 1, Stderr: "HTTP 403: Resource not accessible by integration (label 'refactor')"})
+
+	_, err := createRefactor(t, tg)
+	if err == nil || !strings.Contains(err.Error(), "HTTP 403") || !strings.Contains(err.Error(), tasksource.MayExist) {
+		t.Errorf("err = %v, want the 403 and the may-exist warning", err)
+	}
+
+	if countCalls(f, "gh issue create") != 1 {
+		t.Errorf("calls = %q, want one create", f.Calls)
+	}
+}
+
+// A declared label gh lacks is a settings mistake: the create fails, with no
+// retry and no may-exist warning, since gh wrote nothing.
+func TestCreateKeepsADeclaredMissingLabelOnGitHub(t *testing.T) {
+	f, tg := ghTarget(t)
+	tg.Effective.TrackerKinds = map[string][]string{"refactor": {"tech-debt"}}
+
+	f.Fail("gh issue create --title Add it --body  --label tech-debt",
+		shell.Result{Code: 1, Stderr: "could not add label: 'tech-debt' not found"})
+
+	_, err := createRefactor(t, tg)
+	if err == nil || strings.Contains(err.Error(), tasksource.MayExist) || countCalls(f, "gh issue create") != 1 {
+		t.Errorf("err = %v, calls %q; want the refusal alone and one create", err, f.Calls)
 	}
 }
