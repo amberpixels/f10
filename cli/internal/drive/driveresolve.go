@@ -396,7 +396,7 @@ func spanRefs(from, to ref.Ref) []ref.Ref {
 
 // baseOutside says a base the list does not hold can be built on. It has a
 // branch to stack on, or it is finished and its code is in the default
-// branch; why names what held it back otherwise.
+// branch. Otherwise why names what held it back.
 func (in *DriveInput) baseOutside(ctx context.Context, id string) (bool, string, error) {
 	base, err := in.Tracker.Resolve(ctx, id)
 	if err != nil {

@@ -109,10 +109,10 @@ type Verdict struct {
 	// Why names what held an unfinished task back, for a refusal to print
 	Why string
 	// Leftover is a finished task's plan still live, which nothing archived
-	// because the task closed outside finish; Task is that task
+	// because the task closed outside finish. Task is that task
 	Leftover, Task string
-	// End is the merged request that finished it, for closing its findings
-	// series as the janitor does; zero when none was read
+	// End is the merged request that finished it, so its findings series
+	// closes as the janitor closes it. It is zero when none was read
 	End archive.SeriesEnd
 
 	held held // what held an unfinished task back, for the fix a refusal suggests
@@ -218,10 +218,10 @@ func BodyAfter(
 		task.ID, base.ID, v.Why, UnfinishedFix(v, base.ID, "--base"))
 }
 
-// FinishedBase is whether a base with no live branch landed, asked the same
-// way for an After: line, a typed --after and drive's outside bases, so they
-// cannot drift. Over Finish it reads the base's merged request, the only
-// evidence a tracker that states nothing (a driver) leaves.
+// FinishedBase is whether a base with no live branch landed. An After: line,
+// a typed --after and drive's outside bases all ask it, so they cannot drift.
+// Over Finish it reads the base's merged request, the only evidence a
+// tracker that states nothing (a driver) leaves.
 func FinishedBase(ctx context.Context, tr Tracker, base ref.Ref) (Verdict, error) {
 	return FinishedBaseOf(ctx, tr, base, false)
 }
@@ -293,7 +293,7 @@ func writtenAfter(path string, t time.Time) bool {
 }
 
 // UnfinishedFix is what a refusal of an unfinished base suggests, by what
-// held it back; flag is how the caller takes another base. Neither finish
+// held it back. flag is how the caller takes another base. Neither finish
 // nor the janitor archives the plan of a task with no branch, so a leftover
 // one is named for the user to archive.
 func UnfinishedFix(v Verdict, id, flag string) string {

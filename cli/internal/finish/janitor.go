@@ -599,9 +599,9 @@ func (j *Sweeper) clear(id string, end archive.SeriesEnd) {
 	}
 }
 
-// ArchiveLeftover archives what a task finished outside finish left: its
-// plan, findings and handoff, a line each, as the janitor reports them. A
-// nil end, no request known, archives the findings with no series end.
+// ArchiveLeftover archives the plan, findings and handoff that a task
+// finished outside finish left. It reports a line each, as the janitor does.
+// A nil end means no request is known, so the series gets no end.
 func ArchiveLeftover(root storage.Root, id string, end *archive.SeriesEnd) []string {
 	var lines []string
 

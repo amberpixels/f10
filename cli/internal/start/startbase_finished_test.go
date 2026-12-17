@@ -182,8 +182,8 @@ func TestBranchedTaskKeepsItsBranchWhateverItsBase(t *testing.T) {
 	}
 }
 
-// FT-833: the body's After: path, the one the report hit, archives the plan
-// a closed base left live and says so beneath the finished note.
+// FT-833: the body's After: path is the one the report hit. It archives the
+// plan a closed base left live and says so beneath the finished note.
 func TestAfterFromBodyArchivesTheLivePlanOfAClosedBase(t *testing.T) {
 	f := testkit.NewFakes(t)
 	f.Script(testkit.RefsAfter, "")

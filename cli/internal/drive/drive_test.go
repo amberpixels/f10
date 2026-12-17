@@ -2137,9 +2137,8 @@ func TestBodyAfterNamesWhatHeldTheBaseBack(t *testing.T) {
 	}
 }
 
-// FT-833: a body base whose branch merged and is gone, on a tracker that
-// states nothing, finishes by its merged request; drive accepts the batch
-// and the open archives the plan the base left live.
+// FT-833: a body base whose branch merged and is gone finishes by its merged
+// request when the tracker states nothing. Drive then accepts the batch.
 func TestDriveAcceptsABodyBaseFinishedByItsMergedRequest(t *testing.T) {
 	fx := newDriveFixture(t, "GH-1")
 	tr := &fx.in.Tracker

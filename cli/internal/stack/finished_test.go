@@ -18,7 +18,7 @@ import (
 
 // One rule decides a finished task for drive, status, children and drive
 // list. A branch means unfinished. A tracker that states a close finishes
-// it, a leftover live plan included (FT-833); one that states it open does
+// it, even with a leftover live plan (FT-833). One that states it open does
 // not. Where the tracker states nothing, a live plan holds the task back and
 // the archive decides.
 func TestFinishedTask(t *testing.T) {
