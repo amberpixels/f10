@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/launch"
@@ -26,12 +27,22 @@ func AfterFromBody(ctx context.Context, tr stack.Tracker, main string, task ref.
 		return "", []string{fmt.Sprintf("no body read for %s (%v), so no After: line applies", task.ID, err)}, nil
 	}
 
-	after, note, err := stack.BodyAfter(ctx, tr, main, task, info.Body)
+	after, note, v, err := stack.BodyAfter(ctx, tr, main, task, info.Body)
 	if err != nil || note == "" {
 		return after, nil, err
 	}
 
-	return after, []string{note}, nil
+	return after, append([]string{note}, ArchiveLeftover(tr.Storage, v)...), nil
+}
+
+// ArchiveLeftover archives the plan a finished base left live, as the
+// janitor would, so the next start after it is not held back either.
+func ArchiveLeftover(root storage.Root, v stack.Verdict) []string {
+	if v.Leftover == "" || root == "" {
+		return nil
+	}
+
+	return finish.ArchiveLeftover(root, v.Task, v.SeriesEnd())
 }
 
 // A baseRef is what the worktree is created from: the ref as git takes it,
@@ -43,6 +54,7 @@ type baseRef struct {
 	sha  string
 	// finished is an --after base that landed: no ref, nothing waited on
 	finished bool
+	landed   stack.Verdict // a finished base's verdict, whose leftover plan start archives
 }
 
 // settleBundle refuses what would split a task across two branches, a rider
@@ -180,16 +192,16 @@ func finishedBase(ctx context.Context, in StartInput, refused error) (baseRef, *
 		base = r.Head()
 	}
 
-	finished, err := stack.FinishedBase(ctx, in.Tracker, base)
+	v, err := stack.FinishedBase(ctx, in.Tracker, base)
 	if err != nil {
 		return baseRef{}, nil, fmt.Errorf("%w (whether %s is finished could not be read: %w)", refused, in.After, err)
 	}
 
-	if !finished {
-		return baseRef{}, nil, refused
+	if !v.Finished {
+		return baseRef{}, nil, fmt.Errorf("%w (%s is not finished: %s)", refused, in.After, v.Why)
 	}
 
-	return baseRef{flag: "--after", finished: true}, nil, nil
+	return baseRef{flag: "--after", finished: true, landed: v}, nil, nil
 }
 
 // ignoredBaseNote says the base flag did not apply because the branch

@@ -74,12 +74,14 @@ func (in *DriveInput) open(ctx context.Context, r *DriveRun) error {
 	// finished one leaves none. A join branches from the default branch.
 	after, note := task.Base, ""
 
+	var landed stack.Verdict
+
 	switch task.source {
 	case baseBranch:
 		after = ""
 	case baseBody:
 		var err error
-		if after, note, err = stack.BodyAfter(ctx, in.Tracker, in.Main, task.Ref, task.info.Body); err != nil {
+		if after, note, landed, err = stack.BodyAfter(ctx, in.Tracker, in.Main, task.Ref, task.info.Body); err != nil {
 			return err
 		}
 	case baseNone, baseLine, baseFlag:
@@ -188,7 +190,8 @@ func (in *DriveInput) open(ctx context.Context, r *DriveRun) error {
 	// drives before the skills were read off the flow stored them here
 	_ = branchmeta.Unset(ctx, in.Main, o.Branch, branchmeta.Chain) // absent is fine
 
-	for _, n := range textx.AppendNote(o.Notes, note) {
+	notes := append(textx.AppendNote(o.Notes, note), start.ArchiveLeftover(in.Tracker.Storage, landed)...)
+	for _, n := range notes {
 		fmt.Fprintf(in.Out, "  %s\n", n)
 	}
 

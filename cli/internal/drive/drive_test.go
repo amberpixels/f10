@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/archive"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
@@ -2079,26 +2080,29 @@ func TestBodyAfter(t *testing.T) {
 
 	fx.task("GH-7", tasksource.TaskInfo{Body: "base"}, testkit.Heads("GH-7/base"))
 
-	after, note, err := stack.BodyAfter(t.Context(), tr, "/code/repo", testkit.Gh1, "After: GH-7")
+	after, note, _, err := stack.BodyAfter(t.Context(), tr, "/code/repo", testkit.Gh1, "After: GH-7")
 	if err != nil || after != "GH-7" || !strings.Contains(note, "from the task body") {
 		t.Errorf("branched base = %q, %q, %v", after, note, err)
 	}
 
 	fx.task("GH-8", tasksource.TaskInfo{Closed: true}, "")
 
-	after, note, err = stack.BodyAfter(t.Context(), tr, "/code/repo", testkit.Gh1, "After: GH-8")
+	after, note, _, err = stack.BodyAfter(t.Context(), tr, "/code/repo", testkit.Gh1, "After: GH-8")
 	if err != nil || after != "" || !strings.Contains(note, "finished") {
 		t.Errorf("finished base = %q, %q, %v", after, note, err)
 	}
 
 	fx.task("GH-9", tasksource.TaskInfo{Body: "open"}, "")
 
-	if _, _, err := stack.BodyAfter(t.Context(), tr, "/code/repo", testkit.Gh1, "After: GH-9"); err == nil ||
-		!strings.Contains(err.Error(), "start GH-9 first") {
+	if _, _, _, err := stack.BodyAfter(t.Context(), tr, "/code/repo", testkit.Gh1, "After: GH-9"); err == nil ||
+		!strings.Contains(
+			err.Error(),
+			"start GH-9 first",
+		) || !strings.Contains(err.Error(), "nothing shows it finished") {
 		t.Errorf("unstarted base: err = %v", err)
 	}
 
-	if after, note, err := stack.BodyAfter(
+	if after, note, _, err := stack.BodyAfter(
 		t.Context(),
 		tr,
 		"/code/repo",
@@ -2107,6 +2111,64 @@ func TestBodyAfter(t *testing.T) {
 	); after != "" || note != "" ||
 		err != nil {
 		t.Errorf("no line = %q, %q, %v", after, note, err)
+	}
+}
+
+// FT-833: the refusal of an unfinished body base names what held it back.
+func TestBodyAfterNamesWhatHeldTheBaseBack(t *testing.T) {
+	fx := newDriveFixture(t, "GH-1")
+	tr := fx.in.Tracker
+
+	fx.task("GH-8", tasksource.TaskInfo{Stated: true}, "")
+
+	_, _, _, err := stack.BodyAfter(t.Context(), tr, "/code/repo", testkit.Gh1, "After: GH-8")
+	if err == nil || !strings.Contains(err.Error(), "the tracker has it open") ||
+		!strings.Contains(err.Error(), "close GH-8") {
+		t.Errorf("open base: err = %v", err)
+	}
+
+	fx.task("GH-9", tasksource.TaskInfo{}, "")
+	testkit.WritePlan(t, tr.Storage.Plan("GH-9"))
+
+	_, _, _, err = stack.BodyAfter(t.Context(), tr, "/code/repo", testkit.Gh1, "After: GH-9")
+	if err == nil || !strings.Contains(err.Error(), tr.Storage.Plan("GH-9")) ||
+		!strings.Contains(err.Error(), "its plan is a leftover: archive it") {
+		t.Errorf("live-plan base: err = %v", err)
+	}
+}
+
+// FT-833: a body base whose branch merged and is gone finishes by its merged
+// request when the tracker states nothing. Drive then accepts the batch.
+func TestDriveAcceptsABodyBaseFinishedByItsMergedRequest(t *testing.T) {
+	fx := newDriveFixture(t, "GH-1")
+	tr := &fx.in.Tracker
+
+	fx.task("GH-7", tasksource.TaskInfo{}, "")
+	testkit.WritePlan(t, tr.Storage.Plan("GH-7"))
+
+	merged := time.Now().Add(time.Hour)
+	tr.Merged = func(context.Context, string) (archive.SeriesEnd, bool, error) {
+		return archive.SeriesEnd{PR: 12, At: merged}, true, nil
+	}
+
+	ok, why, err := fx.in.baseOutside(t.Context(), "GH-7")
+	if err != nil || !ok {
+		t.Fatalf("baseOutside = %v, %q, %v; want finished", ok, why, err)
+	}
+
+	_, note, v, err := stack.BodyAfter(t.Context(), *tr, "/code/repo", testkit.Gh1, "After: GH-7")
+	if err != nil || !strings.Contains(note, "finished") || v.Leftover != tr.Storage.Plan("GH-7") {
+		t.Fatalf("BodyAfter = %q, %+v, %v", note, v, err)
+	}
+
+	// merged before the plan was written: a re-plan, still pending
+	tr.Merged = func(context.Context, string) (archive.SeriesEnd, bool, error) {
+		return archive.SeriesEnd{PR: 12, At: time.Now().Add(-time.Hour)}, true, nil
+	}
+
+	ok, why, err = fx.in.baseOutside(t.Context(), "GH-7")
+	if err != nil || ok || !strings.Contains(why, "re-planned") {
+		t.Errorf("re-planned base = %v, %q, %v; want held back as re-planned", ok, why, err)
 	}
 }
 

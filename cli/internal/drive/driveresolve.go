@@ -395,24 +395,26 @@ func spanRefs(from, to ref.Ref) []ref.Ref {
 }
 
 // baseOutside says a base the list does not hold can be built on. It has a
-// branch to stack on, or it is finished and its code is in the default branch.
-func (in *DriveInput) baseOutside(ctx context.Context, id string) (bool, error) {
+// branch to stack on, or it is finished and its code is in the default
+// branch. Otherwise why names what held it back.
+func (in *DriveInput) baseOutside(ctx context.Context, id string) (bool, string, error) {
 	base, err := in.Tracker.Resolve(ctx, id)
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
 
 	branched, err := stack.HasTaskBranch(ctx, in.Main, base.ID)
 	if err != nil || branched {
-		return branched, err
+		return branched, "", err
 	}
 
-	info, err := in.Tracker.Info(ctx, base)
+	// start's own question, so a base start would take is never refused here
+	v, err := stack.FinishedBase(ctx, in.Tracker, base)
 	if err != nil {
-		return false, fmt.Errorf("%s: %w", base.ID, err)
+		return false, "", fmt.Errorf("%s: %w", base.ID, err)
 	}
 
-	return stack.FinishedTask(info, in.Tracker.Storage, base.ID, false), nil
+	return v.Finished, v.Why, nil
 }
 
 func sharedMember(a, b ref.Ref) string {

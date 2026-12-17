@@ -422,17 +422,22 @@ What the start does, case by case:
   The path is in the shared storage root, and a note beneath the report says when the plan is not written yet.
   A base still at the default branch's commit is noted as a task with no code yet.
   The lines below cover a base with no branch, or whose branch merged with nothing past it.
-  Such a base is finished when its issue is closed, or when its plan is archived for a tracker with no state.
+  Such a base is finished when its issue is closed, even with its plan still live.
+  On a tracker with no state, it is finished when its plan is archived, or when a request of it merged after its live plan was last written.
+  A task closed outside `f10 finish` can leave its plan live.
+  The start archives that plan as `f10 janitor` would, with a line each beneath the report.
+  A plan written after the base's request merged is a re-plan, so it stays live.
   A finished base is no base, so a task not yet branched starts from the default branch, and a line beneath the report says the base landed.
   A task already branched keeps its branch whatever its base became, because the base matters only before the task branches, and a line beneath the report says so.
   For a task not yet branched, such a base that is not finished fails the start before anything is created.
-  With no branch, the error names the missing branch.
+  With no branch, the error names the missing branch and what held the base back.
+  The cause it names is the tracker stating it open, its live plan by path, or nothing showing it finished.
   With a branch merged and nothing past it, the error says to start without `--after`, because a branch cut from that stale head would land the base's commits again.
 - with neither `--after` nor `--base`, the task body decides: a line `After: <id>` (alone on its line, the last of the body by convention) is read as `--after <id>` when that task has a live branch, and noted beneath the report.
   A branch whose request merged, with nothing past its head, is not live, even while origin keeps a copy.
-  A base with no branch is finished when its issue is closed, or, for a tracker with no state, when its plan is in main's `plans/archive/`.
-  A finished base puts the branch on the default branch, with a note.
-  An unfinished one makes start refuse before creating anything.
+  A base with no branch is finished by the same rule as for `--after`.
+  A finished base puts the branch on the default branch, with a note, and its leftover plan is archived.
+  An unfinished one makes start refuse before creating anything, naming what held it back.
   A body that cannot be read is a note, never a refusal
 - a parent task with subtasks is never started itself.
   Its subtasks run instead, in `f10 task children` order, as if listed.
@@ -1254,10 +1259,13 @@ It exits with the highest code any batch exited with.
 It takes no task id, `--batches`, `--next`, `--json`, `--plain` or `--all`.
 A batch that is not running, a cancelled one included, has each row not yet finished checked against its task.
 The check is the rule a running batch and `f10 status` use.
-A task with no branch here or on origin and no live plan reads `finished` when its issue is closed.
-An archived plan counts only for a tracker that reports no state, because an open issue may ship another PR.
+A task with no branch here or on origin reads `finished` when its issue is closed, even with a plan left live.
+For a tracker that reports no state, a live plan keeps it pending and an archived plan finishes it, because an open issue may ship another PR.
 A finish the ledger recorded counts the same way, so `f10 status` never calls a task done while `f10 start` would open its next PR.
-The tracker is asked only when no branch or live plan decides.
+The tracker is asked only when no branch decides.
+On a tracker with no state, a base that a start or a batch builds on is also finished by a merged request of it.
+The request must have merged after the base's live plan was written.
+That check costs a host query, so the rows above do not run it.
 Finish's own `already finished` is narrower, because it asks whether finish got as far as archiving the plan.
 The corrected row is saved when the batch's lease is free, and only shown when another process holds it.
 A row only ever moves to finished, because only a resume knows a batch's next step for a halt settled halfway.
@@ -2518,7 +2526,7 @@ A subtask that is itself a parent is listed, not expanded.
 | `title`, `url`, `state` | as the tracker holds them |
 | `labels` | label names; `[]` for none |
 | `after` | the id its body's `After:` line names, absent when none |
-| `finished` | no branch, no live plan, and closed (its plan archived, for a tracker with no state), by the rule a start uses to skip a finished task |
+| `finished` | no branch, and closed (for a tracker with no state: no live plan and its plan archived), by the rule a start uses to skip a finished task |
 | `depth` | 0 directly under the parent, one more per `After:` step |
 
 A task with no subtasks prints `[]`.

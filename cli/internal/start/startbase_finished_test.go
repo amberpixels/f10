@@ -8,6 +8,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
@@ -111,8 +112,44 @@ func TestStartRefusesAnUnfinishedBaseWithNoBranch(t *testing.T) {
 		After:   "GH-7",
 		Tracker: baseTracker(false),
 	})
-	if err == nil || !strings.Contains(err.Error(), "--after GH-7: no branch for it locally or on origin") {
-		t.Errorf("err = %v, want the missing base refused", err)
+	if err == nil || !strings.Contains(err.Error(), "--after GH-7: no branch for it locally or on origin") ||
+		!strings.Contains(err.Error(), "GH-7 is not finished: the tracker has it open") {
+		t.Errorf("err = %v, want the missing base refused, naming the open tracker", err)
+	}
+}
+
+// FT-833: a base the tracker closed counts as finished though its plan is
+// still live, and the start archives that plan as the janitor would.
+func TestStartArchivesTheLivePlanOfAClosedBase(t *testing.T) {
+	f := testkit.NewFakes(t)
+	f.Has["wt"] = true
+	f.Script(testkit.RefsLocal, "")
+	f.Script(testkit.RefsAfter, "")
+	f.Script(testkit.RefsAfterO, "")
+
+	tr := baseTracker(true)
+	tr.Storage = storage.Root(t.TempDir())
+	testkit.WritePlan(t, tr.Storage.Plan("GH-7"))
+
+	s, err := branchFor(t.Context(), StartInput{
+		Main:    "/code/repo",
+		Storage: tr.Storage,
+		Task:    testkit.Gh1,
+		After:   "GH-7",
+		Tracker: tr,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !s.base.finished || s.base.landed.Leftover != tr.Storage.Plan("GH-7") {
+		t.Fatalf("base %+v, want finished with its plan left over", s.base)
+	}
+
+	lines := ArchiveLeftover(tr.Storage, s.base.landed)
+	if tr.Storage.PlanLive("GH-7") || len(lines) == 0 ||
+		!strings.HasPrefix(lines[0], "archived "+tr.Storage.Plan("GH-7")) {
+		t.Errorf("lines %q, plan live %v; want the plan archived and said so", lines, tr.Storage.PlanLive("GH-7"))
 	}
 }
 
@@ -142,5 +179,40 @@ func TestBranchedTaskKeepsItsBranchWhateverItsBase(t *testing.T) {
 
 	if !strings.Contains(s.baseNote, "keeps its base") {
 		t.Errorf("note = %q, want it to say the branch keeps its base", s.baseNote)
+	}
+}
+
+// FT-833: the body's After: path is the one the report hit. It archives the
+// plan a closed base left live and says so beneath the finished note.
+func TestAfterFromBodyArchivesTheLivePlanOfAClosedBase(t *testing.T) {
+	f := testkit.NewFakes(t)
+	f.Script(testkit.RefsAfter, "")
+	f.Script(testkit.RefsAfterO, "")
+
+	tr := stack.Tracker{
+		Resolve: func(_ context.Context, id string) (ref.Ref, error) { return ref.Ref{ID: id}, nil },
+		Info: func(_ context.Context, r ref.Ref) (tasksource.TaskInfo, error) {
+			if r.ID == "GH-7" {
+				return tasksource.TaskInfo{Stated: true, Closed: true}, nil
+			}
+
+			return tasksource.TaskInfo{Stated: true, Body: "work\n\nAfter: GH-7"}, nil
+		},
+		Storage: storage.Root(t.TempDir()),
+	}
+	testkit.WritePlan(t, tr.Storage.Plan("GH-7"))
+
+	after, notes, err := AfterFromBody(t.Context(), tr, "/code/repo", testkit.Gh1)
+	if err != nil || after != "" {
+		t.Fatalf("after %q, err %v; want the finished base dropped", after, err)
+	}
+
+	if tr.Storage.PlanLive("GH-7") || len(notes) < 2 || !strings.Contains(notes[0], "GH-7 is finished") ||
+		!strings.HasPrefix(notes[1], "archived "+tr.Storage.Plan("GH-7")) {
+		t.Errorf(
+			"notes %q, plan live %v; want the finished note and the plan archived",
+			notes,
+			tr.Storage.PlanLive("GH-7"),
+		)
 	}
 }
