@@ -1,5 +1,5 @@
 name: f10
-runtime: 0.104.0
+runtime: 0.105.0
 skills:
     - audit
     - board
