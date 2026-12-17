@@ -52,7 +52,17 @@ func runTaskReport(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if len(tokens) == 1 && !cmd.Bool("children") {
-		return writeRows(cmd.Writer, append(taskRows(tokens[0], refs[0].ID, known[refs[0].ID]), extra...))
+		k := known[refs[0].ID]
+
+		// a ref cached from a row or before drivers gave the address has none,
+		// so one task's report asks once and records the answer
+		if k.APIURL == "" && k.Title != "" {
+			if k.APIURL = tasksource.APIURL(ctx, t, refs[0]); k.APIURL != "" {
+				stack.RememberRefsFor(ctx, t, k)
+			}
+		}
+
+		return writeRows(cmd.Writer, append(taskRows(tokens[0], refs[0].ID, k), extra...))
 	}
 
 	// a tree breaks the alignment, so the artifacts follow as a block of their own
