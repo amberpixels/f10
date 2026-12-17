@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/board"
@@ -104,11 +105,20 @@ func boardSpan(m *f10v1.GetBoardRequest, c *f10v1.CallerContext, stateView bool,
 }
 
 // boardOf is the board as f10 board --json prints it, which the Board
-// message follows key for key, read into the message; the view word
-// becomes its enum.
-//
-//nolint:lostfield // every field goes through the board's JSON, which the message follows key for key
+// message follows key for key, read into the message. Keys the message
+// lacks are dropped, so an older client never fails on a newer board;
+// board_test reads it strictly to catch a key the message lost.
 func boardOf(b lookaround.Board) (*f10v1.Board, error) {
+	return boardWith(b, protojson.UnmarshalOptions{DiscardUnknown: true})
+}
+
+// boardWith reads the board's JSON into the message, all but its tasks:
+// a task is flat in the JSON and nested under ref in the message, so
+// boardTaskOf maps it by type. The view word becomes its enum, and the
+// version is the API's own to carry.
+//
+//nolint:lostfield // every other field goes through the board's JSON, which the message follows key for key
+func boardWith(b lookaround.Board, opts protojson.UnmarshalOptions) (*f10v1.Board, error) {
 	raw, err := json.Marshal(b)
 	if err != nil {
 		return nil, err
@@ -128,14 +138,62 @@ func boardOf(b lookaround.Board) (*f10v1.Board, error) {
 		delete(obj, "view")
 	}
 
+	delete(obj, "version")
+	dropTasks(obj["rows"])
+
+	if feed, ok := obj["feed"].(map[string]any); ok {
+		dropTasks(feed["rows"])
+	}
+
 	if raw, err = json.Marshal(obj); err != nil {
 		return nil, err
 	}
 
 	var out f10v1.Board
-	if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(raw, &out); err != nil {
+	if err := opts.Unmarshal(raw, &out); err != nil {
 		return nil, err
 	}
 
+	for i, r := range b.Rows {
+		out.Rows[i].Task = boardTaskOf(r.Task)
+	}
+
+	if b.Feed != nil {
+		for i, r := range b.Feed.Rows {
+			out.Feed.Rows[i].Task = boardTaskOf(r.Task)
+		}
+	}
+
 	return &out, nil
+}
+
+// dropTasks takes the task out of each row of a JSON row list.
+func dropTasks(rows any) {
+	list, _ := rows.([]any)
+	for _, r := range list {
+		if row, ok := r.(map[string]any); ok {
+			delete(row, "task")
+		}
+	}
+}
+
+// boardTaskOf is a board row's task as the message holds it, nil for a
+// row with none.
+func boardTaskOf(t *lookaround.Task) *f10v1.BoardTask {
+	if t == nil {
+		return nil
+	}
+
+	out := &f10v1.BoardTask{
+		Ref:      &f10v1.TaskRef{Id: t.ID, Title: t.Title, Url: t.URL},
+		Status:   t.Status,
+		Priority: t.Priority,
+		Assignee: t.Assignee,
+		After:    t.After,
+	}
+	if !t.Created.IsZero() {
+		out.Created = timestamppb.New(t.Created)
+	}
+
+	return out
 }

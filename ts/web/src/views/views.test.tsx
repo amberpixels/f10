@@ -2,11 +2,19 @@ import { create } from "@bufbuild/protobuf";
 import { render } from "preact";
 import { describe, expect, it, vi } from "vitest";
 
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+
+import { AgentSchema, AgentStatus, WorkspaceSchema } from "../../../gen/agents/v1/agents_pb";
 import { AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
-import { RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
+import { NextSchema } from "../../../gen/f10/v1/board_pb";
+import { PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
+import { startOfToday } from "../format";
+import { api } from "../store";
+import { AgentCard, agentRows } from "./Agents";
+import { NextLine } from "./Board";
 import { AskForm, initialAnswers } from "./Inbox";
 import { startReply, taskList } from "./Start";
-import { groups } from "./Status";
+import { groups, runState } from "./Status";
 
 const ask = create(AskSchema, {
   id: "k1",
@@ -58,15 +66,140 @@ describe("AskForm", () => {
   });
 });
 
+type RunInit = { task?: string; root: string; ask?: string; skill?: string; at?: number; ship?: PhaseStatus; note?: string };
+
+const run = (r: RunInit) =>
+  create(RunStatusSchema, {
+    run: create(RunSchema, {
+      task: r.task ?? "",
+      root: r.root,
+      ask: r.ask ?? "",
+      skill: r.skill ?? "",
+      note: r.note ?? "",
+      session: `${r.task ?? r.skill}-${r.at ?? 0}`,
+      capture: PhaseStatus.DONE,
+      plan: PhaseStatus.DONE,
+      ship: r.ship ?? PhaseStatus.RUNNING,
+      updated: timestampFromDate(new Date(Date.UTC(2026, 11, 17, r.at ?? 0))),
+    }),
+  });
+
+describe("runState", () => {
+  it("reads an ask, a halt, a running phase and a finish", () => {
+    expect(runState(run({ task: "A", root: "/c/p", ask: "1. go? [yes]" }))).toBe("waiting");
+    expect(runState(run({ task: "A", root: "/c/p", ship: PhaseStatus.FAILED }))).toBe("stopped");
+    expect(runState(run({ task: "A", root: "/c/p", note: "waiting on review" }))).toBe("stopped");
+    expect(runState(run({ task: "A", root: "/c/p" }))).toBe("running");
+    expect(runState(run({ task: "A", root: "/c/p", ship: PhaseStatus.DONE }))).toBe("done");
+  });
+});
+
 describe("groups", () => {
-  it("puts a run that asks first in its project", () => {
-    const s = (task: string, root: string, ask = "") =>
-      create(RunStatusSchema, { run: create(RunSchema, { task, root, ask, session: task }) });
-    const out = groups([s("FT-1", "/c/f10.FT-1-x"), s("FT-2", "/c/f10.FT-2-y", "1. go? [yes | no]"), s("R-1", "/c/r3")]);
-    expect(out.map(([k, v]) => [k, v.map((x) => x.run?.task)])).toEqual([
-      ["f10", ["FT-2", "FT-1"]],
-      ["r3", ["R-1"]],
+  const shape = (list: ReturnType<typeof groups>) =>
+    list.map((g) => [g.project, g.live.map((s) => s.run?.task || s.run?.skill), g.done.map((s) => s.run?.task)]);
+
+  it("drops a run with no task unless it asks", () => {
+    const out = groups([
+      run({ skill: "capture", root: "/c/f10", ship: PhaseStatus.DONE }),
+      run({ skill: "plan", root: "/c/f10", ask: "1. which task? [FT-1]" }),
     ]);
+    expect(shape(out)).toEqual([["f10", ["plan"], []]]);
+  });
+
+  it("orders live runs by state and folds done runs newest first", () => {
+    const out = groups([
+      run({ task: "FT-1", root: "/c/f10.FT-1-x", ship: PhaseStatus.DONE, at: 1 }),
+      run({ task: "FT-2", root: "/c/f10.FT-2-x", ship: PhaseStatus.BLOCKED, at: 2 }),
+      run({ task: "FT-3", root: "/c/f10.FT-3-x", at: 3 }),
+      run({ task: "FT-4", root: "/c/f10.FT-4-x", ask: "1. go? [yes]", at: 4 }),
+      run({ task: "FT-5", root: "/c/f10.FT-5-x", ship: PhaseStatus.DONE, at: 5 }),
+    ]);
+    expect(shape(out)).toEqual([["f10", ["FT-4", "FT-3", "FT-2"], ["FT-5", "FT-1"]]]);
+  });
+
+  it("puts projects with live runs first, the latest first", () => {
+    const out = groups([
+      run({ task: "A-1", root: "/c/alpha.A-1-x", ship: PhaseStatus.DONE, at: 9 }),
+      run({ task: "W-1", root: "/c/westside.W-1-x", at: 2 }),
+      run({ task: "F-1", root: "/c/f10.F-1-x", at: 3 }),
+    ]);
+    expect(out.map((g) => g.project)).toEqual(["f10", "westside", "alpha"]);
+  });
+});
+
+describe("NextLine", () => {
+  it("shows the command when a next has no text", () => {
+    const root = mount(<NextLine next={create(NextSchema, { command: "f10 start FT-820" })} />);
+    expect(root.textContent).toBe("Next: f10 start FT-820");
+    const both = mount(<NextLine next={create(NextSchema, { command: "x", text: "start it" })} />);
+    expect(both.textContent).toBe("Next: start it");
+  });
+});
+
+describe("startOfToday", () => {
+  it("is local midnight of the same day", () => {
+    const d = startOfToday(new Date(2026, 11, 17, 8, 41, 5));
+    expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2026, 11, 17, 0, 0]);
+  });
+});
+
+describe("agentRows", () => {
+  const spaces = [
+    create(WorkspaceSchema, { id: "w1", label: "f10", path: "/c/f10" }),
+    create(WorkspaceSchema, { id: "w2", label: "FT-7", path: "/c/f10.FT-7-x" }),
+    create(WorkspaceSchema, { id: "w3", label: "r3", path: "/c/r3" }),
+  ];
+  const agent = (name: string, workspaceId: string, status = AgentStatus.IDLE) =>
+    create(AgentSchema, { name, workspaceId, status });
+
+  it("marks a main session, never with a task, and joins a worktree's live run", () => {
+    const out = agentRows(
+      [agent("claude-r3", "w3"), agent("claude-ft-7", "w2", AgentStatus.WORKING), agent("claude-f10", "w1")],
+      spaces,
+      [
+        run({ task: "FT-3", root: "/c/f10", ship: PhaseStatus.DONE, at: 5 }),
+        run({ task: "FT-6", root: "/c/f10.FT-7-x", ship: PhaseStatus.DONE, at: 9 }),
+        run({ task: "FT-7", root: "/c/f10.FT-7-x", at: 1 }),
+      ],
+      [],
+    );
+    expect(out.map((g) => [g.project, g.rows.map((r) => [r.name, r.main, r.task, r.status])])).toEqual([
+      [
+        "f10",
+        [
+          ["claude-f10", true, "", "idle"],
+          ["claude-ft-7", false, "FT-7", "working"],
+        ],
+      ],
+      ["r3", [["claude-r3", true, "", "idle"]]],
+    ]);
+  });
+
+  it("calls an agent with an open ask blocked", () => {
+    const out = agentRows([agent("claude-ft-7", "w2", AgentStatus.IDLE)], spaces, [], [create(AskSchema, { agent: "claude-ft-7" })]);
+    expect(out[0].rows[0].status).toBe("blocked");
+  });
+});
+
+describe("AgentCard", () => {
+  const row = { name: "claude-f10", label: "f10", root: "/c/f10", status: "idle", task: "", main: true };
+
+  it("hides the send box from a token without steer", () => {
+    const root = mount(<AgentCard row={row} canSend={false} />);
+    expect(root.querySelector("form")).toBeNull();
+    expect(root.textContent).toContain("main session");
+  });
+
+  it("sends the text as a prompt", async () => {
+    const send = vi.spyOn(api.agents, "sendText").mockResolvedValue({} as never);
+    const root = mount(<AgentCard row={row} canSend />);
+    const input = root.querySelector("input")!;
+    input.value = "/f10:status";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await new Promise((r) => setTimeout(r));
+    root.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await new Promise((r) => setTimeout(r));
+    expect(send).toHaveBeenCalledWith({ name: "claude-f10", text: "/f10:status", submit: true });
   });
 });
 

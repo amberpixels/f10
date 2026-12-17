@@ -25,3 +25,8 @@ export function projectLabel(root: string): string {
   const base = root.split("/").filter(Boolean).pop() ?? root;
   return base.split(".")[0] || base;
 }
+
+/** startOfToday is local midnight, where "today" begins on the device. */
+export function startOfToday(now = new Date()): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}

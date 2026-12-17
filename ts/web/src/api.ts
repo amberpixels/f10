@@ -9,6 +9,7 @@ import {
 import { createConnectTransport } from "@connectrpc/connect-web";
 import type { DescService } from "@bufbuild/protobuf";
 
+import { AgentService } from "../../gen/agents/v1/agents_pb";
 import { InboxService } from "../../gen/agents/v1/asks_pb";
 import { ArtifactService } from "../../gen/f10/v1/artifacts_pb";
 import { BoardService } from "../../gen/f10/v1/board_pb";
@@ -37,6 +38,9 @@ export const P = {
   board: proc(BoardService, "getBoard"),
   projects: proc(ProjectService, "listProjects"),
   events: proc(EventService, "watchEvents"),
+  listAgents: proc(AgentService, "listAgents"),
+  listWorkspaces: proc(AgentService, "listWorkspaces"),
+  sendText: proc(AgentService, "sendText"),
 };
 
 /**
@@ -65,6 +69,7 @@ export type Clients = {
   artifacts: Client<typeof ArtifactService>;
   projects: Client<typeof ProjectService>;
   asks: Client<typeof InboxService>;
+  agents: Client<typeof AgentService>;
 };
 
 export function clientsOver(transport: Transport): Clients {
@@ -77,6 +82,7 @@ export function clientsOver(transport: Transport): Clients {
     artifacts: createClient(ArtifactService, transport),
     projects: createClient(ProjectService, transport),
     asks: createClient(InboxService, transport),
+    agents: createClient(AgentService, transport),
   };
 }
 
