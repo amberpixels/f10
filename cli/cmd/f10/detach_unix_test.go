@@ -11,10 +11,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/shell"
 )
 
-// main hands Detach's middle process to the detach hook before the command
-// tree parses its argv: otherwise "/bin/sh" is an unknown command and the
-// target never runs. That the hook is main's first statement is kept by
-// main's own comment, not shown here.
+// main hands Detach's middle process to the hook before the command tree
+// parses its argv, where "/bin/sh" would be an unknown command.
 func TestMainRunsTheDetachHook(t *testing.T) {
 	ran := filepath.Join(t.TempDir(), "ran")
 

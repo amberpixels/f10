@@ -342,9 +342,8 @@ func spawnDaemon(_ context.Context, exe, dir string) error {
 	return d.Start()
 }
 
-// startNewer starts the newer release's daemon straight from the old one, in
-// its own session. Its parentage does no harm, since the old daemon exits
-// right after, and going through Detach would make a refresh depend on the
+// startNewer starts the newer release's daemon straight from the old one: the
+// old daemon exits right after, and Detach would make a refresh depend on the
 // old binary still being on disk.
 func startNewer(ctx context.Context, exe, dir string) error {
 	out, err := openLog(dir)
