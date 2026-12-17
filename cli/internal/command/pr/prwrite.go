@@ -377,6 +377,18 @@ func runPRStatus(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("--state is success or failure, not %q", state)
 	}
 
+	// a status is a trace, so the switch holds here even when a caller's
+	// instructions forget it; checked before any host call
+	t, err := target.For(ctx, cmd)
+	if err != nil {
+		return err
+	}
+
+	if !t.Effective.Traces {
+		return ui.Refuse(ui.ExitDeclined, "set traces: on in the project's frontmatter to leave commit statuses",
+			"a commit status is a trace, and traces are off here")
+	}
+
 	h, p, err := openPull(ctx, cmd)
 	if err != nil {
 		return err

@@ -13,7 +13,7 @@ It satisfies the global "never push / open a PR unless asked" rule for this task
 - Post resolve's `+reply`, and push resolve's fixes to that PR.
 - Post review's `f10 review ack`.
 - For a CI review in the flow, post its `f10 review trigger` (when the Review section declares a manual how it can read) and resolve's `f10 review settle`.
-- For a judge entry after `pr`, push the catchup guard's integration and its own changes to that PR, and post its status and comment.
+- For a judge entry after `pr`, push the catchup guard's integration and its own changes to that PR, and, with `traces: on`, post its status and comment.
 - Post the run's report-back comment and status on the task (**Report back**).
 
 Deploy has its own confirmation (the **deploy** step).

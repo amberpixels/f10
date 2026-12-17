@@ -8,6 +8,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/testkit"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // Writes need an open request: with no host there is none, and the branch
@@ -28,6 +29,21 @@ func TestPRWritesNeedAnOpenPR(t *testing.T) {
 	err = runApp(t, "-C", dir, "pr", "status", "--name", "judge", "--state", "green", "-m", "x").err
 	if err == nil || !strings.Contains(err.Error(), "success or failure") {
 		t.Errorf("status with a bad state: err = %v", err)
+	}
+}
+
+// A commit status is a trace, so pr status declines while traces are off,
+// before any host call, and its fix names the switch.
+func TestPRStatusNeedsTraces(t *testing.T) {
+	repo := testkit.TracedRepo(t, "DM-7/thing", "off")
+
+	err := runApp(t, "-C", repo, "pr", "status", "--name", "judge", "--state", "success", "-m", "x").err
+	if err == nil || !strings.Contains(err.Error(), "traces: on") {
+		t.Errorf("status with traces off: err = %v", err)
+	}
+
+	if code := testkit.ExitCode(err); code != ui.ExitDeclined {
+		t.Errorf("status with traces off: exit %d, want %d", code, ui.ExitDeclined)
 	}
 }
 
