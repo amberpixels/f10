@@ -144,7 +144,7 @@ func createPromoted(
 
 	doc = dropTransientAfter(doc, warn)
 
-	r, url, err := Create(ctx, warn, t, New{Doc: doc})
+	r, k, err := Create(ctx, warn, t, New{Doc: doc})
 	if err != nil {
 		if strings.Contains(err.Error(), tasksource.MayExist) {
 			_ = tx.SetMeta(old, map[string]string{transient.KeyPromoting: transient.Unknown})
@@ -153,7 +153,7 @@ func createPromoted(
 		return "", "", err
 	}
 
-	return r.ID, url, tx.SetMeta(old, map[string]string{transient.KeyPromoted: r.ID, transient.KeyPromoting: ""})
+	return r.ID, k.URL, tx.SetMeta(old, map[string]string{transient.KeyPromoted: r.ID, transient.KeyPromoting: ""})
 }
 
 // planTitle is the title a saved plan's heading gives the task, "" for none.

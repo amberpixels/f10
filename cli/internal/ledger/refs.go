@@ -20,6 +20,10 @@ type TaskRef struct {
 	URL     string    `db:"url"               json:"url"`
 	SeenAt  time.Time `db:"seen_at"           json:"seen_at"`
 
+	// APIURL is the address the tracker's API takes, where it differs from
+	// the url a person opens; "" when the driver gives none.
+	APIURL string `db:"api_url" json:"api_url,omitempty"`
+
 	// Closed is read fresh on every lookup, never stored: a cached state
 	// would keep a reopened task closed until the next tracker read.
 	Closed bool `db:"-" json:"closed,omitempty"`
@@ -38,7 +42,8 @@ func (l *Ledger) refs() *r3sqlite3.Sqlite3CRUD[TaskRef, string] {
 
 // Remember writes refs for project, each replacing the row for its id. A ref
 // with no title is skipped: it would only hide a later lookup's miss. One
-// with no url keeps the stored one, since some reads give a title alone.
+// with no url or api url keeps the stored one, since some reads give a
+// title alone and most rows carry no api url.
 func (l *Ledger) Remember(ctx context.Context, project string, refs ...TaskRef) error {
 	repo := l.refs()
 	now := time.Now().UTC()
@@ -46,7 +51,7 @@ func (l *Ledger) Remember(ctx context.Context, project string, refs ...TaskRef) 
 	var bare []string
 
 	for _, r := range refs {
-		if r.URL == "" {
+		if r.URL == "" || r.APIURL == "" {
 			bare = append(bare, r.ID)
 		}
 	}
@@ -59,6 +64,10 @@ func (l *Ledger) Remember(ctx context.Context, project string, refs ...TaskRef) 
 	for _, r := range refs {
 		if r.URL == "" {
 			r.URL = stored[r.ID].URL
+		}
+
+		if r.APIURL == "" {
+			r.APIURL = stored[r.ID].APIURL
 		}
 
 		if r.ID == "" || r.Title == "" {

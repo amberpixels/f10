@@ -21,6 +21,7 @@ import (
 const (
 	VerbRead     = "read"     // stdout: the task as markdown
 	VerbURL      = "url"      // stdout: one url
+	VerbAPIURL   = "api-url"  // stdout: the address the tracker's API takes; optional
 	VerbSearch   = "search"   // stdout: JSON rows, one task each
 	VerbBranch   = "branch"   // stdout: one branch name, never created
 	VerbChildren = "children" // stdout: JSON rows, one subtask each

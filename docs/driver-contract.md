@@ -20,13 +20,14 @@ A file that is missing, is a directory, or has no execute bit is simply "no driv
 <driver> <verb> [argument]
 ```
 
-Ten verbs, each writing its answer to stdout.
-Seven are **read verbs**:
+Eleven verbs, each writing its answer to stdout.
+Eight are **read verbs**:
 
 | verb | argument | stdout |
 |---|---|---|
 | `read` | task number | the task as markdown, comments included |
 | `url` | task number | one url, alone on a line |
+| `api-url` | task number | the address the tracker's API takes for the task, alone on a line |
 | `search` | a query string | a JSON array of task rows |
 | `branch` | task number | one branch name, alone on a line |
 | `children` | task number | a JSON array of the task's subtasks |
@@ -45,10 +46,17 @@ Three are **write verbs**:
 A `read` doc states two facts to f10 on one status line. That line is the first one under its `# <ID>: <title>` heading, or under the url line f10 adds. Its items are joined by ` · `, and two of them are read. `created YYYY-MM-DD` gives the task's age, so `stale_after` sends an old task to the judge before it is planned. `kind: bug`, `kind: refactor` or `kind: spike` gives its kind, so a bug goes to debug first. Both are optional. A doc with no such date is never judged for its age, and one with no kind item has its kind settled from the description. A date written any other way, such as `Created: 2026-10-01`, is not read.
 For the host's own issues, `f10 task read` prints the date and marks it `(stale: older than <stale_after>)` itself, and `f10 task stale` reads it from the host.
 
-The argument for `read`, `url`, `branch`, `children`, `parent`, `comment` and `update` is the **number**, not the prefixed id: f10 has already parsed `ABC-1042` down to `1042`, so a driver never has to know the id format.
+The argument for `read`, `url`, `api-url`, `branch`, `children`, `parent`, `comment` and `update` is the **number**, not the prefixed id: f10 has already parsed `ABC-1042` down to `1042`, so a driver never has to know the id format.
 `index` and `list` take no argument: `index` is the page `f10 task open` with no id opens, `list` the rows `f10 task open --print` writes, in `search`'s row shape.
 f10 ranks them by `priority` itself, so a driver returns them in its own order.
 A driver without them gets the host's open issues.
+
+`api-url` is optional, for a tracker whose API takes an address other than the url a person opens.
+Notion is one: its API takes a page id or the page's own url, never the short link a driver's `url` builds.
+Print the form the tracker's own API and tools accept for an update, such as the page's url carrying its id.
+f10 calls it beside `url`, after a `create` and when it reads a task, records it, and prints it as the `api:` row of `f10 task report`, so an agent sets a property f10 does not set without searching for the task first.
+A driver without it declines with exit 3, and f10 then prints the url alone.
+It is a verb of its own, not a second line of `url`, because an f10 that predates it keeps `url`'s whole output as the url.
 
 `branch` is where a project encodes its branch shape - `feat/1042-short-slug`, or whatever `project.md` declares under Hosting & PR.
 `f10 start` creates that branch; a driver without the verb gets the default, `<ID>/<slug>`, the slug cut from the title the host CLI returns.
@@ -60,6 +68,7 @@ Extra fields are allowed and ignored:
 [{ "id": "ABC-1042", "title": "Fix order search timeout", "status": "In Progress", "url": "https://…" }]
 ```
 
+A row may also carry `"api_url"`, the same address the `api-url` verb prints, so f10 records it with no call per task; a row without it keeps any address f10 recorded before.
 A fifth, `"priority": "high"`, is optional: one of `urgent`, `high`, `medium`, `low`, in that order.
 A driver maps its tracker's own values onto these (Jira's `Highest` becomes `urgent`); a row without the field has no priority and ranks after every row with one.
 A value outside the vocabulary is dropped with a warning on stderr, never an error, so a driver that gets one word wrong still lists its tasks.
@@ -73,6 +82,8 @@ f10 drops rows whose `state` is `closed`, resolves `id` and `after` to the proje
 ```json
 [{ "id": "ABC-1043", "title": "Add the index", "url": "https://…", "state": "open", "labels": ["draft"], "after": "ABC-1042" }]
 ```
+
+A `children` row may carry `api_url` too, as a `search` row does.
 
 `after` is optional: a row with a `body` instead has its `After:` line read from it.
 `[]` means the task has no subtasks.
@@ -107,6 +118,7 @@ A property the tracker has no field for is dropped with a warning on stderr; f10
 Print the new task's id alone on stdout, the number or the prefixed id: f10 prints it back in the project's id format.
 Exit `4` when `create` fails before any write, because then no task exists and running it again is safe ([Exit codes](#exit-codes)).
 That covers a call you reject yourself, such as an option the property does not have, a missing title or a config error.
+A refused option names its value on stderr, as in `--label "refactor" is not an option of "Tags"`: when the value is a kind label f10 chose itself rather than one the project declared, f10 creates the task again without it and warns, so a board with its own fixed labels still takes the task.
 It also covers one the tracker rejected before acting, such as a validation error or a 429.
 A driver tracker takes no `tracker.title` default, unlike the host's issues.
 With `tracker.title` declared, f10 takes a leading id off the titles in your `list`, `search` and `children` rows, and collapses a doubled id in your `read` document's `# ` heading to one; on the host's issues, it writes the template onto the title after your `create` and `update`, since a driver has no title verb.
@@ -212,6 +224,7 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 case "${1:-}" in
   read)   exec bash "$here/scripts/notion-read.sh" "${2:-}" ;;
   url)    exec bash "$here/scripts/notion-url.sh" "${2:-}" ;;
+  api-url) exec bash "$here/scripts/notion-page-url.sh" "${2:-}" ;;
   search) exec bash "$here/scripts/notion-search.sh" "${2:-}" ;;
   branch) echo "ABC-${2:-}/$(bash "$here/scripts/notion-slug.sh" "${2:-}")" ;;
   create) shift; exec bash "$here/scripts/notion-create.sh" "$@" ;;  # stdin passes through

@@ -20,6 +20,7 @@ type ChildRow struct {
 	ID       string   `json:"id"`
 	Title    string   `json:"title"`
 	URL      string   `json:"url,omitempty"`
+	APIURL   string   `json:"api_url,omitempty"`
 	State    string   `json:"state,omitempty"`
 	Labels   []string `json:"labels"`
 	After    string   `json:"after,omitempty"`
@@ -71,6 +72,7 @@ func ShapeChildren(
 			ID:     r.ID,
 			Title:  tr.titles.Strip(c.Title, r.ID, r.Number),
 			URL:    c.URL,
+			APIURL: c.APIURL,
 			State:  c.State,
 			Labels: c.Labels,
 			Stated: c.Stated,

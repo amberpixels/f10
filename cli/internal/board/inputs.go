@@ -224,8 +224,8 @@ func Tasks(rows []hostops.Row, prefix string) []lookaround.Task {
 		}
 
 		out = append(out, lookaround.Task{
-			ID: r.ID, Title: r.Title, URL: r.URL, Status: r.Status, Priority: r.Priority, Assignee: r.Assignee,
-			After: after, Created: r.Created,
+			ID: r.ID, Title: r.Title, URL: r.URL, APIURL: r.APIURL, Status: r.Status, Priority: r.Priority,
+			Assignee: r.Assignee, After: after, Created: r.Created,
 		})
 	}
 

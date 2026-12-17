@@ -43,6 +43,7 @@ type Row struct {
 	Title    string    `json:"title"`
 	Status   string    `json:"status,omitempty"`
 	URL      string    `json:"url,omitempty"`
+	APIURL   string    `json:"api_url,omitempty"` // the address the tracker's API takes, where the driver gives one
 	Priority string    `json:"priority,omitempty"`
 	After    string    `json:"after,omitempty"`    // the base its body's After: line names, where the source gives one
 	Body     string    `json:"body,omitempty"`     // read for its After: line; never printed

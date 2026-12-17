@@ -30,7 +30,7 @@ func TestApplyKind(t *testing.T) {
 		{"update adds only the kind", "spike", false, hostops.Props{}, hostops.Props{Labels: []string{"spike"}}},
 	} {
 		p := tt.in
-		if err := ApplyKind(e, &p, tt.kind, tt.created); err != nil {
+		if _, err := ApplyKind(e, &p, tt.kind, tt.created); err != nil {
 			t.Fatalf("%s: %v", tt.name, err)
 		}
 
@@ -40,11 +40,12 @@ func TestApplyKind(t *testing.T) {
 	}
 
 	off := &facts.Effective{CreateStatus: "Todo", TrackerStatusOff: true}
-	if p := (hostops.Props{}); ApplyKind(off, &p, "", true) != nil || p.Status != "" {
+	p := hostops.Props{}
+	if _, err := ApplyKind(off, &p, "", true); err != nil || p.Status != "" {
 		t.Errorf("status off: got %q, want no status", p.Status)
 	}
 
-	if err := ApplyKind(nil, &hostops.Props{}, "chore", true); err == nil {
+	if _, err := ApplyKind(nil, &hostops.Props{}, "chore", true); err == nil {
 		t.Error("an unknown kind was taken")
 	}
 }

@@ -351,6 +351,20 @@ func TestRefsRememberAndOverwrite(t *testing.T) {
 	}
 }
 
+// A row read from a list carries no api url, and it must not wipe the one a
+// create or a read recorded.
+func TestRefsKeepAStoredAPIURL(t *testing.T) {
+	tempPath(t)
+	ctx := context.Background()
+
+	RememberRefs(ctx, "p", TaskRef{ID: "FT-1", Title: "One", URL: "https://x/1", APIURL: "https://api.x/1"})
+	RememberRefs(ctx, "p", TaskRef{ID: "FT-1", Title: "One", URL: "https://x/1"})
+
+	if r := LookupRefs(ctx, "p", []string{"FT-1"})["FT-1"]; r.APIURL != "https://api.x/1" {
+		t.Errorf("FT-1 = %+v, want the stored api url", r)
+	}
+}
+
 func TestLookupRefsKnowsNoneWithoutTheTable(t *testing.T) {
 	path := tempPath(t)
 	ctx := context.Background()

@@ -58,7 +58,8 @@ func (s *taskService) CreateTask(
 	}
 
 	p := hostops.Props{Status: m.GetStatus(), Priority: m.GetPriority(), Labels: m.GetLabels()}
-	if err := taskwrite.ApplyKind(t.Effective, &p, m.GetKind(), true); err != nil {
+	fallback, err := taskwrite.ApplyKind(t.Effective, &p, m.GetKind(), true)
+	if err != nil {
 		return nil, invalid(err.Error())
 	}
 
@@ -68,7 +69,12 @@ func (s *taskService) CreateTask(
 
 	o := output(c)
 
-	r, url, err := taskwrite.Create(ctx, &o.Stderr, t, taskwrite.New{Doc: doc, Props: p, Parent: m.GetParent()})
+	r, k, err := taskwrite.Create(ctx, &o.Stderr, t, taskwrite.New{
+		Doc:          doc,
+		Props:        p,
+		Parent:       m.GetParent(),
+		KindFallback: fallback,
+	})
 	if err != nil {
 		return nil, o.Wrap(err)
 	}
@@ -76,7 +82,7 @@ func (s *taskService) CreateTask(
 	fmt.Fprintln(&o.Stdout, r.ID)
 
 	return connect.NewResponse(&f10v1.CreateTaskResponse{
-		Task:    &f10v1.TaskRef{Id: r.ID, Title: taskwrite.DocTitle(r.ID, doc), Url: url},
+		Task:    &f10v1.TaskRef{Id: r.ID, Title: k.Title, Url: k.URL, ApiUrl: k.APIURL},
 		Printed: printedOf(o),
 	}), nil
 }

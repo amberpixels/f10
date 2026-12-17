@@ -226,6 +226,10 @@
         "url": {
           "type": "string"
         },
+        "api_url": {
+          "type": "string",
+          "description": "The address the tracker's API takes for the task, where the driver gives one."
+        },
         "status": {
           "type": "string"
         },

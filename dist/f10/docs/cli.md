@@ -2523,6 +2523,7 @@ It reads the task as markdown on stdin, `# <title>` on the first line, and print
 The body's `After: <id>` line reaches the driver as a link to the base task, `After: [<id>: <title>](<url>)`, titled as `f10 task ref` would; a base it cannot title stays bare.
 The flags `--status`, `--priority`, `--label`, `--parent` and `--set key=value` go to the driver.
 `--kind` adds the kind's labels, and the project's `tracker.create` adds its status and labels ([Kinds and new tasks](project-setup.md#kinds-and-new-tasks)).
+A default kind label the driver refuses as an option the tracker lacks is dropped with a warning, and the task is created with no kind.
 The body's `After:` line goes as `--after`.
 `--priority` is one of `urgent`, `high`, `medium` or `low`.
 `--label` is repeatable, and so is `--set`, which sets a property the driver knows.
@@ -2620,7 +2621,7 @@ Any other file is read as markdown.
 ## Report
 
 `f10 task report` prints the facts block a skill's report opens with (docs/concepts.md → Reports and badges), from the same titles and urls as `task ref`.
-One id prints its `task`, `title` and `url` rows.
+One id prints its `task`, `title` and `url` rows, then an `api` row when the driver gives the address the tracker's API takes ([driver contract](driver-contract.md#calling-convention)).
 Several ids print a row each, in the order given: the id as the label, `↗ <url>` as the value.
 A task with no url known prints bare, and the exit is 0.
 `--children` takes one parent and hangs its open subtasks under it, nested by `After:` as `f10 task children` orders them.

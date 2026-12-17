@@ -61,18 +61,19 @@ func (t TrackerDecl) checkKinds() []string {
 }
 
 // KindLabels are the labels a new task of kind gets: tracker.kinds' list
-// when it names the kind, else the built-in one. An unknown kind is an error.
-func (e *Effective) KindLabels(kind string) ([]string, error) {
+// when it names the kind (declared), else the built-in one. An unknown kind
+// is an error.
+func (e *Effective) KindLabels(kind string) ([]string, bool, error) {
 	kind = strings.ToLower(strings.TrimSpace(kind))
 	if !slices.Contains(TaskKinds, kind) {
-		return nil, fmt.Errorf("kind %q is not one of %s", kind, strings.Join(TaskKinds, ", "))
+		return nil, false, fmt.Errorf("kind %q is not one of %s", kind, strings.Join(TaskKinds, ", "))
 	}
 
 	if labels, ok := e.TrackerKinds[kind]; ok {
-		return labels, nil
+		return labels, true, nil
 	}
 
-	return builtinKindLabels[kind], nil
+	return builtinKindLabels[kind], false, nil
 }
 
 // KindOf is the kind a task's labels name, "" for none: a label tracker.kinds

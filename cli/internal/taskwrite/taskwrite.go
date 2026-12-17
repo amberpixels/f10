@@ -20,6 +20,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/tasktitle"
+	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
@@ -29,26 +30,33 @@ type New struct {
 	Doc    string
 	Props  hostops.Props
 	Parent string
+	// KindFallback are the built-in kind labels among Props.Labels, which the
+	// project never chose, so a tracker that refuses one creates without it.
+	KindFallback []string
 }
 
 // ApplyKind adds the labels a task of kind gets, so no caller repeats the
 // project's labelling rules. With created it adds tracker.create's status
 // and labels too. An explicit status wins, and no label is doubled.
-// An empty kind adds no kind labels.
-func ApplyKind(e *facts.Effective, p *hostops.Props, kind string, created bool) error {
+// An empty kind adds no kind labels. It returns the built-in kind labels it
+// added, the ones tracker.kinds did not declare.
+func ApplyKind(e *facts.Effective, p *hostops.Props, kind string, created bool) ([]string, error) {
 	if e == nil {
 		e = &facts.Effective{}
 	}
 
-	var add []string
+	var add, fallback []string
 
 	if strings.TrimSpace(kind) != "" {
-		labels, err := e.KindLabels(kind)
+		labels, declared, err := e.KindLabels(kind)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		add = append(add, labels...)
+		if !declared {
+			fallback = labels
+		}
 	}
 
 	if created {
@@ -60,13 +68,19 @@ func ApplyKind(e *facts.Effective, p *hostops.Props, kind string, created bool) 
 		}
 	}
 
+	var added []string
+
 	for _, l := range add {
 		if !slices.ContainsFunc(p.Labels, func(x string) bool { return strings.EqualFold(x, l) }) {
 			p.Labels = append(p.Labels, l)
+			added = append(added, l)
 		}
 	}
 
-	return nil
+	// a label the caller passed itself is theirs, never a fallback to drop
+	fallback = slices.DeleteFunc(slices.Clone(fallback), func(l string) bool { return !slices.Contains(added, l) })
+
+	return fallback, nil
 }
 
 // RefusedUpFront is the source that creates nothing in t's project, which
@@ -78,21 +92,22 @@ func RefusedUpFront(t *target.Target) (tasksource.RefusedSource, bool) {
 }
 
 // Create sends the task to the driver's create, else makes it an issue on
-// the host, and returns it with its url. It is never retried, since a
-// failed write is an unknown outcome.
-func Create(ctx context.Context, warn io.Writer, t *target.Target, n New) (ref.Ref, string, error) {
+// the host, and returns it with the title, url and api url f10 records. It
+// is retried only when a refused built-in kind label wrote nothing.
+func Create(ctx context.Context, warn io.Writer, t *target.Target, n New) (ref.Ref, ledger.TaskRef, error) {
 	if rs, ok := RefusedUpFront(t); ok {
-		return ref.Ref{}, "", rs.RefuseCreate()
+		return ref.Ref{}, ledger.TaskRef{}, rs.RefuseCreate()
 	}
 
 	// the contract puts the title on the first line, so leading blanks go
 	doc := strings.TrimLeft(n.Doc, " \t\r\n")
 	if hostops.TaskTitle(doc) == "" {
-		return ref.Ref{}, "", errors.New("task create reads the task as markdown, `# <title>` on its first line")
+		return ref.Ref{}, ledger.TaskRef{},
+			errors.New("task create reads the task as markdown, `# <title>` on its first line")
 	}
 
 	if err := RefuseTransient(t, "the task's text", doc); err != nil {
-		return ref.Ref{}, "", err
+		return ref.Ref{}, ledger.TaskRef{}, err
 	}
 
 	doc = LinkBodyAfter(ctx, t, doc, warn)
@@ -117,24 +132,37 @@ func Create(ctx context.Context, warn io.Writer, t *target.Target, n New) (ref.R
 
 		r, err := t.Reference(ctx, link.id)
 		if err != nil {
-			return ref.Ref{}, "", fmt.Errorf("%s %s: %w", link.flag, link.id, err)
+			return ref.Ref{}, ledger.TaskRef{}, fmt.Errorf("%s %s: %w", link.flag, link.id, err)
 		}
 
 		*link.to = r
 	}
 
 	r, url, err := tasksource.TasksFor(t).Create(ctx, warn, nt)
+	if refused := refusedFallback(err, n.KindFallback); refused != "" {
+		nt.Props.Labels = slices.DeleteFunc(slices.Clone(nt.Props.Labels), func(l string) bool {
+			return slices.Contains(n.KindFallback, l)
+		})
+
+		// exit 4 wrote nothing, so a second create cannot make the task twice
+		if r, url, err = tasksource.TasksFor(t).Create(ctx, warn, nt); err == nil {
+			ui.Warnf(warn, "the tracker has no %q label, so %s has no kind: "+
+				"map the kind under tracker.kinds in project.md", refused, r.ID)
+		}
+	}
+
 	if err != nil {
-		return ref.Ref{}, "", err
+		return ref.Ref{}, ledger.TaskRef{}, err
 	}
 
 	// the number exists only now, so the template goes on in a second write
 	hostops.RetitleAfter(ctx, warn, t, r, "created")
 
 	// the url too, so naming the new task costs no tracker call
-	stack.RememberRefsFor(ctx, t, ledger.TaskRef{ID: r.ID, Title: DocTitle(r.ID, doc), URL: url})
+	k := ledger.TaskRef{ID: r.ID, Title: DocTitle(r.ID, doc), URL: url, APIURL: tasksource.APIURL(ctx, t, r)}
+	stack.RememberRefsFor(ctx, t, k)
 
-	return r, url, nil
+	return r, k, nil
 }
 
 // Read is the task's text as f10 renders it, feeding the ledger's task
@@ -146,6 +174,25 @@ func Read(ctx context.Context, t *target.Target, r ref.Ref) (string, error) {
 	}
 
 	return doc, err
+}
+
+// refusedFallback is the built-in kind label a create refused before
+// writing, "" for any other failure. The driver's error must name the label,
+// since exit 4 also covers a rate limit or a missing title, and retrying
+// those would drop a kind the tracker takes.
+func refusedFallback(err error, fallback []string) string {
+	if !errors.Is(err, trackerdriver.ErrNotWritten) {
+		return ""
+	}
+
+	msg := strings.ToLower(err.Error())
+	for _, l := range fallback {
+		if strings.Contains(msg, strings.ToLower(l)) {
+			return l
+		}
+	}
+
+	return ""
 }
 
 // DocTitle is the title a task's markdown opens with, cleaned of its id.

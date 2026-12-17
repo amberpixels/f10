@@ -130,7 +130,7 @@ func runTaskUpdate(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	if err := taskwrite.ApplyKind(t.Effective, &p, kind, false); err != nil {
+	if _, err := taskwrite.ApplyKind(t.Effective, &p, kind, false); err != nil {
 		return err
 	}
 
