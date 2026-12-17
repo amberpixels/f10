@@ -59,6 +59,23 @@ func TestJanitorRemovesAMergedBranch(t *testing.T) {
 	}
 }
 
+// A run that archives a task prints no line that is only <nil>: archiving
+// reports a step to its caller only when the step failed.
+func TestJanitorPrintsNoBareNil(t *testing.T) {
+	fx := finishtest.NewJanitorFixture(t)
+	fx.Branches(t, [3]string{"GH-1/x", "abc", "abc"})
+	fx.Request("GH-1/x", "MERGED", "abc", "me")
+	fx.Plan(t)
+
+	out := fx.Run(t)
+
+	for line := range strings.SplitSeq(out, "\n") {
+		if strings.TrimSpace(line) == "<nil>" {
+			t.Fatalf("bare <nil> line in janitor output:\n%s", out)
+		}
+	}
+}
+
 // A merged branch's dependents are released, as finish does.
 func TestJanitorReleasesDependents(t *testing.T) {
 	fx := finishtest.NewJanitorFixture(t)
