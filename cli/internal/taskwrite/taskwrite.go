@@ -177,10 +177,9 @@ func Read(ctx context.Context, t *target.Target, r ref.Ref) (string, error) {
 	return doc, err
 }
 
-// refusedFallback is the built-in kind label a create refused before
-// writing, "" for any other failure. The driver's error must name the label,
-// since exit 4 also covers a rate limit or a missing title, and retrying
-// those would drop a kind the tracker takes.
+// refusedFallback is the built-in kind label a create refused before writing,
+// "" otherwise. The error must name it, since exit 4 also covers a rate limit
+// or a missing title, and retrying those would drop a kind the tracker takes.
 func refusedFallback(err error, fallback []string) string {
 	if !errors.Is(err, trackerdriver.ErrNotWritten) {
 		return ""

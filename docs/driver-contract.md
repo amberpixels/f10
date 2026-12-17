@@ -54,7 +54,9 @@ A driver without them gets the host's open issues.
 `api-url` is optional, for a tracker whose API takes an address other than the url a person opens.
 Notion is one: its API takes a page id or the page's own url, never the short link a driver's `url` builds.
 Print the form the tracker's own API and tools accept for an update, such as the page's url carrying its id.
-f10 calls it beside `url`, after a `create` and when it reads a task, records it, and prints it as the `api:` row of `f10 task report`, so an agent sets a property f10 does not set without searching for the task first.
+f10 calls it beside `url`, after a `create` and when it reads a task, and records the answer.
+`f10 task report` prints it as the `api:` row.
+An agent can then set a property f10 does not set without searching for the task first.
 A driver without it declines with exit 3, and f10 then prints the url alone.
 It is a verb of its own, not a second line of `url`, because an f10 that predates it keeps `url`'s whole output as the url.
 
@@ -68,7 +70,8 @@ Extra fields are allowed and ignored:
 [{ "id": "ABC-1042", "title": "Fix order search timeout", "status": "In Progress", "url": "https://…" }]
 ```
 
-A row may also carry `"api_url"`, the same address the `api-url` verb prints, so f10 records it with no call per task; a row without it keeps any address f10 recorded before.
+A row may also carry `"api_url"`, the same address the `api-url` verb prints, which spares f10 a call per task.
+A row without it keeps any address f10 recorded before.
 A fifth, `"priority": "high"`, is optional: one of `urgent`, `high`, `medium`, `low`, in that order.
 A driver maps its tracker's own values onto these (Jira's `Highest` becomes `urgent`); a row without the field has no priority and ranks after every row with one.
 A value outside the vocabulary is dropped with a warning on stderr, never an error, so a driver that gets one word wrong still lists its tasks.
@@ -118,7 +121,9 @@ A property the tracker has no field for is dropped with a warning on stderr; f10
 Print the new task's id alone on stdout, the number or the prefixed id: f10 prints it back in the project's id format.
 Exit `4` when `create` fails before any write, because then no task exists and running it again is safe ([Exit codes](#exit-codes)).
 That covers a call you reject yourself, such as an option the property does not have, a missing title or a config error.
-A refused option names its value on stderr, as in `--label "refactor" is not an option of "Tags"`: when the value is a kind label f10 chose itself rather than one the project declared, f10 creates the task again without it and warns, so a board with its own fixed labels still takes the task.
+A refused option names its value on stderr, as in `--label "refactor" is not an option of "Tags"`.
+When that value is a default kind label, not one the project declared, f10 creates the task again without it and warns.
+A board with its own fixed labels still takes the task that way.
 It also covers one the tracker rejected before acting, such as a validation error or a 429.
 A driver tracker takes no `tracker.title` default, unlike the host's issues.
 With `tracker.title` declared, f10 takes a leading id off the titles in your `list`, `search` and `children` rows, and collapses a doubled id in your `read` document's `# ` heading to one; on the host's issues, it writes the template onto the title after your `create` and `update`, since a driver has no title verb.
