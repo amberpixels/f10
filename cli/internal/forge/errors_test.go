@@ -87,3 +87,30 @@ func TestRunRetriesTransientOnce(t *testing.T) {
 		}
 	}
 }
+
+// Only gh's own wording for a missing label reads as ErrMissingLabel, with
+// the label's name. glab creates a label it lacks, so none of its output may.
+func TestRunClassifiesMissingLabel(t *testing.T) {
+	for _, c := range []struct {
+		cli, stderr, label string
+	}{
+		{"gh", "could not add label: 'refactor' not found", "refactor"},
+		{"gh", "could not add label: 'Tech Debt' not found", "Tech Debt"},
+		{"gh", "gh: Not Found (HTTP 404)", ""},
+		{"gh", "HTTP 403: Resource not accessible (label 'refactor')", ""},
+		{"glab", "POST https://gitlab.com/api/v4/projects/1/issues: 404 Not Found", ""},
+		{"glab", "label 'refactor' not found in project", ""},
+	} {
+		script(t, map[string]string{c.cli + " issue create": "FAIL " + c.stderr})
+
+		_, err := Host{Name: c.cli}.run(context.Background(), "issue", "create")
+
+		if got := MissingLabel(err); got != c.label || errors.Is(err, ErrMissingLabel) != (c.label != "") {
+			t.Errorf("%s %q: MissingLabel = %q, want %q", c.cli, c.stderr, got, c.label)
+		}
+	}
+
+	if MissingLabel(errors.New("could not add label: 'refactor' not found")) != "" {
+		t.Error("an error forge did not classify named a missing label")
+	}
+}

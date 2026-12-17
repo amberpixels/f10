@@ -17,6 +17,9 @@ var (
 	// ErrTransient is a 5xx from the host's API: a gateway or server error
 	// that may clear on a second try.
 	ErrTransient = errors.New("transient host error")
+	// ErrMissingLabel is the host refusing a label it does not have, which gh
+	// checks before it writes anything.
+	ErrMissingLabel = errors.New("the host has no such label")
 )
 
 // An Error is a host CLI exiting non-zero. Its text is the CLI's own stderr,
@@ -44,6 +47,10 @@ var notFound = []string{
 }
 
 func classify(stderr string) error {
+	if missingLabel.MatchString(stderr) {
+		return ErrMissingLabel
+	}
+
 	for _, phrase := range notFound {
 		if strings.Contains(stderr, phrase) {
 			return ErrNotFound
@@ -55,6 +62,22 @@ func classify(stderr string) error {
 	}
 
 	return nil
+}
+
+// missingLabel is gh's own wording. glab creates a label it lacks instead.
+var missingLabel = regexp.MustCompile(`could not add label: '([^']+)' not found`)
+
+// MissingLabel is the label an ErrMissingLabel names, "" for any other error.
+func MissingLabel(err error) string {
+	if !errors.Is(err, ErrMissingLabel) {
+		return ""
+	}
+
+	if m := missingLabel.FindStringSubmatch(err.Error()); m != nil {
+		return m[1]
+	}
+
+	return ""
 }
 
 // serverError is gh's `HTTP 5xx` and glab's `5xx <reason>` status lines.
