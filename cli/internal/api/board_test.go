@@ -1,6 +1,7 @@
 package api
 
 import (
+	"reflect"
 	"testing"
 	"time"
 
@@ -67,50 +68,52 @@ func TestBoardOfKeepsTaskRef(t *testing.T) {
 	checkRef(t, "feed row", feed.GetFeed().GetRows()[0].GetTask())
 }
 
-// Every key of a fully set board has a field in the message, so a field
-// added to one side alone fails here instead of vanishing on the wire.
+// fill sets every field of v, recursing into structs, pointers and one
+// element of each slice, so the board's JSON carries every key it has.
+func fill(v reflect.Value) {
+	switch v.Kind() {
+	case reflect.Pointer:
+		v.Set(reflect.New(v.Type().Elem()))
+		fill(v.Elem())
+	case reflect.Struct:
+		if v.Type() == reflect.TypeFor[time.Time]() {
+			v.Set(reflect.ValueOf(time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)))
+
+			return
+		}
+
+		for i := range v.NumField() {
+			if v.Type().Field(i).IsExported() {
+				fill(v.Field(i))
+			}
+		}
+	case reflect.Slice:
+		v.Set(reflect.MakeSlice(v.Type(), 1, 1))
+		fill(v.Index(0))
+	case reflect.String:
+		v.SetString("x")
+	case reflect.Int, reflect.Int32, reflect.Int64:
+		v.SetInt(1)
+	case reflect.Bool:
+		v.SetBool(true)
+	default:
+		panic("fill: no value for " + v.Type().String())
+	}
+}
+
+// Every key a fully set board writes has a field in the message, so a
+// field added to the board alone fails here instead of vanishing on the wire.
 func TestBoardOfMatchesTheMessage(t *testing.T) {
 	t.Parallel()
 
-	at := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
-	pr := &lookaround.PRRef{
-		Number: 7, Title: "t", URL: "u", State: "open", Draft: true,
-		Head: "h", Base: "b", Mergeable: "clean", Checks: "green",
-	}
-	who := lookaround.Who{
-		Agent: "a", AgentStatus: "idle", Model: "m", Author: "x",
-		Assignees: []string{"x"}, Reviewers: []string{"y"}, Committers: []string{"z"}, Person: "x",
-	}
-	strict := protojson.UnmarshalOptions{}
+	var b lookaround.Board
 
-	for _, b := range []lookaround.Board{
-		{
-			Version: 1, GeneratedAt: at, View: lookaround.ViewState,
-			Project: lookaround.Project{ID: "i", Name: "n", Host: "gh", Checkout: "c", Remote: true, LocalOnly: true},
-			Window:  lookaround.Window{Since: at, End: at, Chosen: "today", Fallback: true},
-			Sources: []lookaround.Source{{Name: "host", OK: true, Skipped: true, Error: "e", Notes: []string{"n"}, TookMS: 3}},
-			Rows: []lookaround.Row{{
-				Key: "FT-1", Task: boardTask(), Stage: "review", StageFrom: "pr", Who: who,
-				Where:     lookaround.Where{PR: pr, Branch: "b", Worktree: "w", Workspace: "s", BranchLeft: true},
-				Review:    &lookaround.ReviewFacts{Step: "s", Round: 1, Open: 1, Asks: 1, Approvals: 1, ChangesRequested: 1, RemoteOpen: true},
-				BlockedBy: []string{"FT-0"}, LastActivity: at,
-				Next: lookaround.Next{Command: "f10 start FT-1", Text: "start it"},
-			}},
-		},
-		{
-			View: lookaround.ViewFeed,
-			Feed: &lookaround.Feed{
-				Rows: []lookaround.FeedRow{{
-					Group: "started", Key: "FT-1", Task: boardTask(), PR: pr, From: "f", Who: who,
-					Owes: "x", Abandoned: true, Summary: "s", At: at,
-					Related: []lookaround.RelatedPR{{Number: 6, URL: "u", State: "merged", Relation: "follow-up"}},
-				}},
-				Quiet: lookaround.Quiet{Count: 1, Oldest: at},
-			},
-		},
-	} {
-		if _, err := boardWith(b, strict); err != nil {
-			t.Fatalf("%s board: %v", b.View, err)
+	fill(reflect.ValueOf(&b).Elem())
+
+	for _, view := range []string{lookaround.ViewState, lookaround.ViewFeed} {
+		b.View = view
+		if _, err := boardWith(b, protojson.UnmarshalOptions{}); err != nil {
+			t.Fatalf("%s board: %v", view, err)
 		}
 	}
 }

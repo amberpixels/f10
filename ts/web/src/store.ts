@@ -24,6 +24,8 @@ export const live = signal<LiveState>("connecting");
 export const agents = signal<Agent[] | null>(null);
 export const workspaces = signal<Workspace[]>([]);
 export const agentsError = signal("");
+/** agentsShown is set while the Agents screen is open, the only reader of agents. */
+export const agentsShown = signal(false);
 
 export async function refreshRuns() {
   if (!can(caller.value, P.status)) return;
@@ -84,13 +86,13 @@ export function onEvent(e: Event) {
   later("runs");
   // an agent's runs and asks move with these events; its idle or working
   // status raises none, so the Agents screen also polls while it shows
-  if (agents.value !== null) later("agents");
+  if (agentsShown.value) later("agents");
 }
 
 function reload() {
   void refreshRuns();
   void refreshAsks();
-  if (agents.value !== null) void refreshAgents();
+  if (agentsShown.value) void refreshAgents();
 }
 
 /** start loads every list and follows the event stream until stop. */

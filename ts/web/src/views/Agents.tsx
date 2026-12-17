@@ -8,7 +8,7 @@ import { P } from "../api";
 import { projectLabel } from "../format";
 import { href } from "../router";
 import { caller, can } from "../session";
-import { agents, agentsError, api, openAsks, refreshAgents, runs, workspaces } from "../store";
+import { agents, agentsError, agentsShown, api, openAsks, refreshAgents, runs, workspaces } from "../store";
 import { Section } from "./common";
 import { useForm } from "./Start";
 import { runState, taskOf } from "./Status";
@@ -31,10 +31,14 @@ export type AgentGroup = { project: string; rows: AgentRow[] };
 const rank: Record<string, number> = { blocked: 1, working: 2, idle: 3, done: 4 };
 const busy = (r: AgentRow) => r.status === "blocked" || r.status === "working";
 
-/** worktree reports a task's worktree, `<main>.<task>-<slug>`, apart from the main checkout. */
+/**
+ * worktree reports a task's worktree, which f10 names `<main>.<TASK-ID>-<slug>`
+ * (a bundle `<main>.<ID>+<ID>-<slug>`), apart from a main checkout whose own
+ * name may hold a dot.
+ */
 function worktree(root: string): boolean {
   const base = root.split("/").filter(Boolean).pop() ?? "";
-  return base !== "" && base !== projectLabel(root);
+  return /\.[A-Za-z][A-Za-z0-9]*-T?\d+[+-]/.test(base);
 }
 
 /**
@@ -134,9 +138,13 @@ const pollMs = 10_000;
 
 export function Agents() {
   useEffect(() => {
+    agentsShown.value = true;
     void refreshAgents();
     const t = setInterval(() => void refreshAgents(), pollMs);
-    return () => clearInterval(t);
+    return () => {
+      agentsShown.value = false;
+      clearInterval(t);
+    };
   }, []);
   const list = agents.value;
   const canSend = can(caller.value, P.sendText);

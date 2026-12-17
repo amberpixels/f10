@@ -148,6 +148,7 @@ describe("agentRows", () => {
     create(WorkspaceSchema, { id: "w1", label: "f10", path: "/c/f10" }),
     create(WorkspaceSchema, { id: "w2", label: "FT-7", path: "/c/f10.FT-7-x" }),
     create(WorkspaceSchema, { id: "w3", label: "r3", path: "/c/r3" }),
+    create(WorkspaceSchema, { id: "w4", label: "socket.io", path: "/c/socket.io" }),
   ];
   const agent = (name: string, workspaceId: string, status = AgentStatus.IDLE) =>
     create(AgentSchema, { name, workspaceId, status });
@@ -173,6 +174,11 @@ describe("agentRows", () => {
       ],
       ["r3", [["claude-r3", true, "", "idle"]]],
     ]);
+  });
+
+  it("keeps a main checkout with a dot in its name a main session", () => {
+    const out = agentRows([agent("claude-io", "w4")], spaces, [run({ task: "S-1", root: "/c/socket.io", at: 1 })], []);
+    expect(out[0].rows[0]).toMatchObject({ main: true, task: "" });
   });
 
   it("calls an agent with an open ask blocked", () => {
