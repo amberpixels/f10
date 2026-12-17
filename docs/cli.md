@@ -135,7 +135,7 @@ f10 pr view [PR | id] [--comments]    # branch, base, task and open PR (head sha
 f10 pr create --title T --body-file F [--label L]... [--assignee A]... [--draft]   # open a PR for the branch here against pr base; prints its url, or an open one's; the title carries the task id in the tracker.title form (else `<id>: `) unless it already does, and a bundle's names its riders after the lead id; the body's first bare mention of each task id is linked; a new PR moves every member to its shipped status (In review on GitHub)
 f10 pr edit [PR | id] [--title T] [--body-file F]   # rewrite the open PR's title or body; base, labels and assignees stay; the title gets the task id and a bundle's riders as pr create's does, and the body is linked as pr create's is
 f10 pr comment [PR | id] [--reply-to URL [--quote T]] < text    # comment, or reply in a review's thread; prints the url, never posts the same text twice; the first bare mention of each task id is linked
-f10 pr status [PR | id] --name N --state S -m TEXT [--sha SHA]   # a commit status on the open PR's head; one set the same way is left alone
+f10 pr status [PR | id] --name N --state S -m TEXT [--sha SHA]   # a commit status on the open PR's head; one set the same way is left alone; declines (exit 3) while traces are off
 f10 pr catchup [--guard implement|pr|judge] [--no-fetch] | --mark '<key> <value>'   # what a catchup of the current branch brings in: base, how found, method and why, the conflict mark; --mark writes that mark on the branch
 f10 review pick [n] [--latest] [--json]               # the latest unhandled remote review, as markdown
 f10 review wait [n] [--budget 10m] [--every 20s]      # poll it to done within a budget
