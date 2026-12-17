@@ -12,8 +12,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 )
 
-// MayExist follows every failed create but a driver's exit 4: the driver may
-// have made the task before failing, so running create again could make it twice.
+// MayExist follows every failed create but a driver's exit 4 or a host's
+// missing label. The tracker may have made the task before failing, so
+// running create again could make it twice.
 const MayExist = "the task may exist already: check the tracker before running create again"
 
 // driverCreate returns the new task and its url, "" when the driver gives

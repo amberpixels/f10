@@ -69,7 +69,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `merge_method` | `squash`, `merge` or `rebase`, for `f10 finish` | the merge method the repo allows, else squash |
 | `catchup` | `rebase`, `merge` or `off`: how a branch is brought up to date with its base; `off` stops ship integrating before implement, `pr` and a change judge (it still asks about a base with no code), and leaves `/f10:catchup` and the daemon running | `rebase` |
 | `catchup_stacked` | `merge` or `rebase`: how a branch is brought up to date with a base that is another task's branch, the stacked PR's target. `rebase` replays that base's old commits into the branch if the base later rebases or squash-merges; `merge` never does. Once the base is rewritten, a branch holding its recorded tip catches up by `onto` instead, whichever is declared | `merge` |
-| `traces` | `on` or `off`: what f10 leaves on the host. `Task:`, `Step:` and `Review:` trailers on every commit a step makes, `Task:` on the squash commit `f10 finish` lands, a hidden state block in the PR body rewritten by each step after the PR, and a local review's or a judge's commit status and PR comment after the PR; off, nothing | `off` |
+| `traces` | `on` or `off`: what f10 leaves on the host. `Task:`, `Step:` and `Review:` trailers on every commit a step makes, `Task:` on the squash commit `f10 finish` lands, a hidden state block in the PR body rewritten by each step after the PR, and a local review's or a judge's commit status and PR comment after the PR; off, nothing, and `f10 pr status` declines | `off` |
 | `stale_after` | a number of days or weeks (`10d`, `3w`): a task created longer ago than this goes to `/f10:judge` before it is planned, from the created date the tracker shows; anything but proceed stops the run blocked, and `anyway` in the steering overrides it | off |
 | `bundle_max_lines` | a positive number of changed lines: the most a bundle `f10 start --propose` proposes may hold, because review quality falls as a diff grows and a bad rider holds the whole PR ([docs/cli.md](cli.md#proposal)) | `300` |
 | `driver_timeout` | a positive Go duration (`45s`, `2m`): how long f10 waits on one verb of the project's [driver](driver-contract.md) before it kills the driver and fails the command with `no answer within <limit>` | `30s` |
@@ -571,7 +571,10 @@ tracker:
 A kind left out keeps its default, and `spike: []` gives spikes no label.
 A tracker whose labels are a fixed set of options, such as a Notion select, may not offer the defaults.
 Map each kind onto an option it has (`refactor: Technical Debt`), or give it `[]` to leave it unset.
-With neither, a create whose driver refuses a default label runs again without it and warns once, and the task exists with no kind.
+With neither, a create whose tracker refuses a default label runs again without it and warns once, and the task exists with no kind.
+That covers a driver's refusal and a GitHub repository with no such label.
+`gh` checks its labels before it writes anything, so that create never warns that the task may exist already.
+GitLab creates a label it lacks, so there the default label is added.
 A label the project declared fails the create when the tracker refuses it, because that is a mistake in the settings.
 An explicit `--status` wins over `create.status`, and a label already passed is not added twice.
 On the host's issues the status is set once the issue exists, so a failed status write is a warning and the issue stays created.

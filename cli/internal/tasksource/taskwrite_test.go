@@ -2,6 +2,7 @@ package tasksource_test
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
 
@@ -125,6 +126,23 @@ func TestHostCreateRefusals(t *testing.T) {
 		Create(t.Context(), &bytes.Buffer{}, tasksource.NewTask{Doc: "# A\n"}); err == nil ||
 		!strings.Contains(err.Error(), tasksource.MayExist) {
 		t.Errorf("no url printed: err = %v, want the may-exist warning", err)
+	}
+}
+
+// gh checks its labels before it writes, so a missing label comes back in
+// gh's own words. No may-exist warning sends the user to look for an issue
+// that was never made.
+func TestHostCreateMissingLabelWroteNothing(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.ChildTarget(t, "gh")
+
+	f.Fail("gh issue create --title A --body  --label refactor",
+		shell.Result{Code: 1, Stderr: "could not add label: 'refactor' not found"})
+
+	_, _, err := tasksource.TasksFor(tg).Create(t.Context(), &bytes.Buffer{},
+		tasksource.NewTask{Doc: "# A\n", Props: hostops.Props{Labels: []string{"refactor"}}})
+	if !errors.Is(err, forge.ErrMissingLabel) || strings.Contains(err.Error(), tasksource.MayExist) {
+		t.Errorf("err = %v, want the missing label alone", err)
 	}
 }
 

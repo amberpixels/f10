@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -145,7 +146,7 @@ func Create(ctx context.Context, warn io.Writer, t *target.Target, n New) (ref.R
 			return slices.Contains(n.KindFallback, l)
 		})
 
-		// exit 4 wrote nothing, so a second create cannot make the task twice
+		// the refusal wrote nothing, so a second create cannot make the task twice
 		if r, url, err = tasksource.TasksFor(t).Create(ctx, warn, nt); err == nil {
 			ui.Warnf(warn, "the tracker has no %q label, so %s has no kind: "+
 				"map the kind under tracker.kinds in project.md", refused, r.ID)
@@ -181,6 +182,15 @@ func Read(ctx context.Context, t *target.Target, r ref.Ref) (string, error) {
 // "" otherwise. The error must name it, since exit 4 also covers a rate limit
 // or a missing title, and retrying those would drop a kind the tracker takes.
 func refusedFallback(err error, fallback []string) string {
+	// the host names the label it lacks, so it is compared whole
+	if missing := forge.MissingLabel(err); missing != "" {
+		if i := slices.IndexFunc(fallback, func(l string) bool { return strings.EqualFold(l, missing) }); i >= 0 {
+			return fallback[i]
+		}
+
+		return ""
+	}
+
 	if !errors.Is(err, trackerdriver.ErrNotWritten) {
 		return ""
 	}
