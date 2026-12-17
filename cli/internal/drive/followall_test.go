@@ -57,8 +57,8 @@ func runningFixture(t *testing.T, dir, root, task string) (int, string) {
 	return rec.Number, log
 }
 
-// endRun writes a run's progress, its report the way Report writes it
-// (sidecar first, then the log copy), and its exit.
+// endRun writes a run's progress, then its report as Report writes it, with
+// the sidecar before the log copy, then its exit.
 func endRun(t *testing.T, log, progress, report string, exit daemon.Exit) {
 	t.Helper()
 
@@ -150,8 +150,8 @@ func TestFollowAllOneBatchPrintsItsLog(t *testing.T) {
 	}
 }
 
-// Several batches prefix their progress, print each report once, whole,
-// under its exit line, and exit with the highest code.
+// Several batches prefix their progress and print each report once under
+// its exit line. The follow exits with the highest code.
 func TestFollowAllSeveralBatchesPrintEachReportOnce(t *testing.T) {
 	dir, root := t.TempDir(), t.TempDir()
 	n1, log1 := runningFixture(t, dir, root, "GH-1")

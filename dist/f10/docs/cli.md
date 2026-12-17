@@ -1181,7 +1181,8 @@ The batch's process exits when every task is through, one needs a human, or noth
 That process is this binary rather than a Claude session: ordering, prompting and polling are deterministic, and a session polling an agent pays a round trip and a slice of context per check.
 It runs in the per-user [daemon](#daemon), not in the process that typed the command.
 The typed command prints the batch's log as it grows and exits with the batch's exit code, so closing or clearing the session that ran `/f10:start` leaves the batch running.
-Right after `batch <n>`, a batch in the daemon prints that the shell printing it only follows: stopping that shell, or restarting the session, leaves the batch running.
+Right after `batch <n>`, a batch in the daemon prints that the shell printing it only follows the batch.
+The same line says that stopping that shell or restarting the session leaves the batch running.
 Ctrl+C stops only the printing, naming `f10 status --follow` to follow it again.
 Rerunning the same command follows the batch already running instead of starting a second one.
 `--foreground` runs the batch in this process, as the daemon itself runs each batch; it is for tests and debugging, and on a platform without unix sockets it is how every batch runs.
@@ -1225,7 +1226,9 @@ Lock files are never deleted.
 `f10 status --batches` prints the newest 20 batches (`--all` for every one, `--json` for the records), each with its number, its time, `running (pid …)`, `stopped`, `done` or `cancelled`, its command line, and a row per task: its outcome, else `queued` or `running <skill>` while its batch runs, else `stopped at <skill>` or `not reached`.
 A join not opened yet reads `waiting for A and B to merge`, or under `--plan`, `waiting for A to save a plan`.
 A running batch that no client follows reads `running (pid …), not followed: f10 status --follow follows it`.
-A client is a start, a resume, `f10 status --follow` or `f10 daemon logs -f`, and each marks the run log it tails with a `flock` beside it (`<log>.follow-<pid>`), removed when it stops following; the kernel drops the lock of one killed.
+A client is a start, a resume, `f10 status --follow` or `f10 daemon logs -f`.
+Each client marks the run log it tails with a `flock` on `<log>.follow-<pid>`, and removes that file when it stops following.
+The kernel drops the lock of a client that is killed, so a killed client never reads as following.
 `--json` prints a row per batch with its `number`, `args`, `state`, `started`, `tasks` and `followed`.
 `tasks` holds the batch's tasks as typed, and any of them names the batch to `f10 stop`, `f10 resume` and `f10 daemon logs`, so a reader needs no number.
 
@@ -1234,9 +1237,13 @@ A client is a start, a resume, `f10 status --follow` or `f10 daemon logs -f`, an
 It is how a session gets its batches' reports back after the shells that started them stopped, such as after a restart.
 It waits through asks and upgrades as a start's follower does, and never resumes a batch itself.
 With one batch, it prints exactly what that batch's start prints.
-With several, each progress line starts with `batch <n>`, and each batch's report (its facts block, notes and `<id> handoff:` lines) is printed once, whole, under a `batch <n> exited <code>` line.
-The report comes from a sidecar the batch writes beside its run log before the log copy (`<log>.report`), which holds the log offset where the report starts, so the report is never also streamed as progress.
-It exits with the highest code any batch exited with, `no batch running in this project` exits 0, and Ctrl+C stops only the following.
+With several, each progress line starts with `batch <n>`.
+Each batch's report is its facts block, notes and `<id> handoff:` lines.
+It is printed once, whole, under a `batch <n> exited <code>` line.
+The report comes from `<log>.report`, a file the batch writes beside its run log before it writes the report into the log.
+That file holds the log offset where the report starts, so the follower leaves the report out of the streamed progress.
+It exits with the highest code any batch exited with.
+`no batch running in this project` exits 0, and Ctrl+C stops only the following.
 It takes no task id, `--batches`, `--next`, `--json`, `--plain` or `--all`.
 A batch that is not running, a cancelled one included, has each row not yet finished checked against its task.
 The check is the rule a running batch and `f10 status` use.

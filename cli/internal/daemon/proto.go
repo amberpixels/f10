@@ -65,7 +65,7 @@ type Report struct {
 // the report begins.
 const reportOffset = "offset "
 
-// WriteReport writes r to path; the drive writes it before the log copy,
+// WriteReport writes r to path. The drive writes it before the log copy,
 // so a follower that reads the offset never streams the report too.
 func WriteReport(path string, r Report) error {
 	body := r.Text

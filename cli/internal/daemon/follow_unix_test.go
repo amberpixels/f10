@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// A follow lease marks its log while held, and its release leaves no file;
-// a file a killed follower left behind reads unfollowed.
+// A follow lease marks its log while held, and its release leaves no file.
+// A file a killed follower left behind reads unfollowed.
 func TestFollowLease(t *testing.T) {
 	log := filepath.Join(t.TempDir(), "run.log")
 

@@ -24,7 +24,7 @@ import (
 
 // FollowAll follows every batch running in the project when it starts,
 // until the last one exits, and exits with the highest code among them.
-// One batch prints exactly as its start would; several prefix each line
+// One batch prints exactly as its start would. Several prefix each line
 // and print each report whole when its batch exits.
 func FollowAll(ctx context.Context, w io.Writer, t *target.Target) error {
 	return followAll(ctx, w, daemon.RunDir(), t.Layout.StorageRoot.Path())
@@ -101,7 +101,7 @@ type runningBatch struct {
 }
 
 // runningBatches are root's batches running now, oldest first, each with
-// the log the daemon writes it to; one with no log yet is left out.
+// the log the daemon writes it to. A batch with no log yet is left out.
 func runningBatches(dir, root string) ([]runningBatch, error) {
 	recs, err := drivestore.List(root)
 	if err != nil {
@@ -178,9 +178,9 @@ func runsAgain(exit daemon.Exit) bool {
 		(exit.Reason == daemon.ReasonUpgrade || exit.Reason == daemon.ReasonResumed)
 }
 
-// followOne follows batch b's runs into w, a prefixed writer, until no run
-// follows: through its asks, and into the run an upgrade or an answer
-// starts. Each run's report goes out once, whole, when that run exits.
+// followOne follows batch b's runs into the prefixed writer w until no run
+// comes next. It waits through asks and follows the run an upgrade or an
+// answer starts. Each run's report goes out once, whole, when that run exits.
 func followOne(ctx context.Context, w *prefixWriter, dir, root string, b *runningBatch) (int, error) {
 	for {
 		log := b.log

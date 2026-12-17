@@ -116,9 +116,9 @@ func (in *DriveInput) Report(runs []*DriveRun, notes []string) error {
 	return nil
 }
 
-// saveReport writes the report to the sidecar the daemon names, before the
-// log copy, with the offset the copy starts at: a follower of several
-// batches prints the report once, whole, instead of streaming it.
+// saveReport writes the report to the sidecar the daemon names, with the
+// log offset where the copy starts. It runs before the log copy, so a
+// follower of several batches can print the report once instead of streaming it.
 func (in *DriveInput) saveReport(text string) {
 	path := os.Getenv(daemon.ReportFileEnv)
 	if path == "" {
