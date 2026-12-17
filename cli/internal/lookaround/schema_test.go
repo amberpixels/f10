@@ -5,9 +5,9 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"slices"
-	"strings"
 	"testing"
+
+	"github.com/amberpixels/k1/reflectish"
 )
 
 // docs/board.schema.json and the Go types agree both ways: every marshalled
@@ -37,21 +37,6 @@ func readSchema(t *testing.T) schemaDoc {
 	return s
 }
 
-func jsonFields(typ reflect.Type) []string {
-	var names []string
-
-	for f := range typ.Fields() {
-		tag, _, _ := strings.Cut(f.Tag.Get("json"), ",")
-		if tag == "" || tag == "-" {
-			continue
-		}
-
-		names = append(names, tag)
-	}
-
-	return names
-}
-
 func TestSchemaMatchesTypes(t *testing.T) {
 	t.Parallel()
 
@@ -76,16 +61,16 @@ func TestSchemaMatchesTypes(t *testing.T) {
 			t.Errorf("%s allows additional properties", name)
 		}
 
-		fields := jsonFields(typ)
+		fields := reflectish.JSONFields(typ)
 
-		for _, f := range fields {
+		for f := range fields {
 			if _, ok := def.Properties[f]; !ok {
 				t.Errorf("%s.%s is marshalled but not in the schema", name, f)
 			}
 		}
 
 		for p := range def.Properties {
-			if !slices.Contains(fields, p) {
+			if _, ok := fields[p]; !ok {
 				t.Errorf("schema %s.%s is no field of the type", name, p)
 			}
 		}

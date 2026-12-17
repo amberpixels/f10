@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amberpixels/k1/reflectish"
 	"google.golang.org/protobuf/encoding/protojson"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
@@ -68,39 +69,6 @@ func TestBoardOfKeepsTaskRef(t *testing.T) {
 	checkRef(t, "feed row", feed.GetFeed().GetRows()[0].GetTask())
 }
 
-// fill sets every field of v, recursing into structs, pointers and one
-// element of each slice, so the board's JSON carries every key it has.
-func fill(v reflect.Value) {
-	switch v.Kind() {
-	case reflect.Pointer:
-		v.Set(reflect.New(v.Type().Elem()))
-		fill(v.Elem())
-	case reflect.Struct:
-		if v.Type() == reflect.TypeFor[time.Time]() {
-			v.Set(reflect.ValueOf(time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)))
-
-			return
-		}
-
-		for i := range v.NumField() {
-			if v.Type().Field(i).IsExported() {
-				fill(v.Field(i))
-			}
-		}
-	case reflect.Slice:
-		v.Set(reflect.MakeSlice(v.Type(), 1, 1))
-		fill(v.Index(0))
-	case reflect.String:
-		v.SetString("x")
-	case reflect.Int, reflect.Int32, reflect.Int64:
-		v.SetInt(1)
-	case reflect.Bool:
-		v.SetBool(true)
-	default:
-		panic("fill: no value for " + v.Type().String())
-	}
-}
-
 // Every key a fully set board writes has a field in the message, so a
 // field added to the board alone fails here instead of vanishing on the wire.
 func TestBoardOfMatchesTheMessage(t *testing.T) {
@@ -108,7 +76,7 @@ func TestBoardOfMatchesTheMessage(t *testing.T) {
 
 	var b lookaround.Board
 
-	fill(reflect.ValueOf(&b).Elem())
+	reflectish.Fill(reflect.ValueOf(&b).Elem())
 
 	for _, view := range []string{lookaround.ViewState, lookaround.ViewFeed} {
 		b.View = view

@@ -2,28 +2,13 @@ package ledger
 
 import (
 	"reflect"
-	"strings"
 	"testing"
 
+	"github.com/amberpixels/k1/reflectish"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/amberpixels/f10/cli/internal/observe"
 )
-
-func jsonTags(t reflect.Type) map[string]reflect.Type {
-	out := map[string]reflect.Type{}
-
-	for f := range t.Fields() {
-		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
-		if f.Anonymous || name == "" || name == "-" {
-			continue
-		}
-
-		out[name] = f.Type
-	}
-
-	return out
-}
 
 // sameShape reports a Go value of typ that the field stores unchanged.
 func sameShape(typ reflect.Type, fd protoreflect.FieldDescriptor) bool {
@@ -42,6 +27,7 @@ func sameShape(typ reflect.Type, fd protoreflect.FieldDescriptor) bool {
 
 // An observed kind's payload carries every field of its observation but
 // Meta, by the same key and type: a field the hook adds reaches the ledger.
+// Meta's fields are the promoted ones, an Index longer than one.
 func TestObservedPayloadsMatchTheirObservations(t *testing.T) {
 	for obs, kind := range map[reflect.Type]string{
 		reflect.TypeFor[observe.SkillStarted]():   RunStarted,
@@ -60,9 +46,13 @@ func TestObservedPayloadsMatchTheirObservations(t *testing.T) {
 		vs := kinds[kind]
 		payload := vs[len(vs)-1].typ.Descriptor().Fields()
 
-		for name, typ := range jsonTags(obs) {
-			if fd := payload.ByName(protoreflect.Name(name)); fd == nil || !sameShape(typ, fd) {
-				t.Errorf("%s.%s (%s) is not in %s's payload", obs.Name(), name, typ, kind)
+		for name, f := range reflectish.JSONFields(obs) {
+			if len(f.Index) > 1 {
+				continue
+			}
+
+			if fd := payload.ByName(protoreflect.Name(name)); fd == nil || !sameShape(f.Type, fd) {
+				t.Errorf("%s.%s (%s) is not in %s's payload", obs.Name(), name, f.Type, kind)
 			}
 		}
 	}

@@ -3,8 +3,9 @@ package config_test
 import (
 	"reflect"
 	"slices"
-	"strings"
 	"testing"
+
+	"github.com/amberpixels/k1/reflectish"
 
 	configcmd "github.com/amberpixels/f10/cli/internal/command/config"
 	"github.com/amberpixels/f10/cli/internal/facts"
@@ -23,23 +24,11 @@ func TestConfigViewCoversEffective(t *testing.T) {
 		"ceilingExceptOrigin", // the ceiling's last entry's origin
 	}
 
-	shown := jsonKeys(reflect.TypeFor[configcmd.View]())
+	shown := reflectish.JSONFields(reflect.TypeFor[configcmd.View]())
 
-	for _, key := range jsonKeys(reflect.TypeFor[facts.Effective]()) {
-		if !slices.Contains(shown, key) && !slices.Contains(folded, key) {
+	for key := range reflectish.JSONFields(reflect.TypeFor[facts.Effective]()) {
+		if _, ok := shown[key]; !ok && !slices.Contains(folded, key) {
 			t.Errorf("f10 config --json lacks Effective's %q", key)
 		}
 	}
-}
-
-func jsonKeys(typ reflect.Type) []string {
-	var keys []string
-
-	for f := range typ.Fields() {
-		if name, _, _ := strings.Cut(f.Tag.Get("json"), ","); name != "" && name != "-" {
-			keys = append(keys, name)
-		}
-	}
-
-	return keys
 }

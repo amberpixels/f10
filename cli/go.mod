@@ -4,6 +4,7 @@ go 1.27
 
 require (
 	connectrpc.com/connect v1.21.1
+	github.com/amberpixels/k1 v0.4.0
 	github.com/amberpixels/r3 v0.8.0
 	github.com/amberpixels/years v0.7.0
 	github.com/charmbracelet/glamour v1.0.0
@@ -24,7 +25,6 @@ require (
 
 require (
 	github.com/alecthomas/chroma/v2 v2.20.0 // indirect
-	github.com/amberpixels/k1 v0.3.0 // indirect
 	github.com/aymanbagabas/go-osc52/v2 v2.0.1 // indirect
 	github.com/aymerick/douceur v0.2.0 // indirect
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect
