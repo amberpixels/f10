@@ -175,13 +175,13 @@ Rerunning the same arguments picks up the batch already running.
    Neither ask nor change the arguments, because a comma is also the deliberate way to stack.
    Then end the turn.
    A start that refused before the batch existed exits non-zero there: act on its code below.
-2. **A report arrives later** as a prompt framed `<f10-event kind="..." batch="<n>">`.
+2. **A report arrives later** as a prompt whose first line is `f10 · batch <n> ended`, `halted <id>` or `asks <id>`, with its facts beneath as plain lines.
    It is the daemon's, not the user's, so answer it on its own terms and return to the work in hand.
-   - `batch_ended`: print the report block in a fenced `yaml` block and any line beneath it.
-     A finished task's `<id> handoff:` lines are markdown: relay them verbatim beneath the block, outside the fence.
+   - `ended`: print the report rows once, in a fenced `yaml` block, and never again as plain text.
+     Every line beneath the rows is markdown, a finished task's `<id> handoff:` lines included: relay them verbatim beneath the block, outside the fence.
      The rows read as the exit codes below describe.
-   - `task_halted`: say in one line which task halted and why, and that `f10 resume <id>` goes on once it is settled (point 5).
-   - `ask_raised`: say in one line which task asks.
+   - `halted`: say in one line which task halted and why, and that `f10 resume <id>` goes on once it is settled (point 5).
+   - `asks`: say in one line which task asks.
      The user answers with `/f10:inbox`, or in the asking agent's pane: a reply typed in this pane never reaches that agent.
 
 **Exit codes** come from a start that follows its batch, and from a start refused before its batch existed:

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"runtime"
 	"strings"
 	"time"
@@ -251,11 +252,31 @@ func PaneAnswered(ctx context.Context, cwd, prompt string) []asks.Ask {
 	return closed
 }
 
-// Injected reports a prompt the harness put in the pane, such as a subagent's
-// hand-back. It opens with a tag frame like `<agent-message from=...>`, and
-// no typed answer does. The hook payload has no field that tells them apart.
+// Injected reports a prompt the harness or the daemon put in the pane, such
+// as a subagent's hand-back or a batch report. A harness prompt opens with a
+// tag frame like `<agent-message from=...>`, a daemon report with the Marker
+// line, and no typed answer does. The hook payload has no field that tells
+// them apart.
 func Injected(prompt string) bool {
-	tag, ok := strings.CutPrefix(strings.TrimSpace(prompt), "<")
+	prompt = strings.TrimSpace(prompt)
+	first, _, _ := strings.Cut(prompt, "\n")
+
+	return marker.MatchString(strings.TrimSpace(first)) || tagged(prompt)
+}
+
+// marker is the daemon's first line: an edition's name, the dot, the batch
+// and what happened. The dot is never typed in a reply to an ask.
+var marker = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31} · batch [0-9]+ (ended( \(exit [0-9]+\))?|(halted|asks)( \S+)?)$`)
+
+// Marker is the first line of a daemon report to a pane, which Injected
+// reads: `f10 · batch 3 ended`. what is `ended`, `ended (exit <code>)`,
+// `halted <task>` or `asks <task>`, the task left out when none is known.
+func Marker(cli string, batch int, what string) string {
+	return fmt.Sprintf("%s · batch %d %s", cli, batch, strings.TrimSpace(what))
+}
+
+func tagged(prompt string) bool {
+	tag, ok := strings.CutPrefix(prompt, "<")
 	if !ok {
 		return false
 	}
@@ -265,7 +286,8 @@ func Injected(prompt string) bool {
 		return false
 	}
 
-	// a digit may follow the first letter, as in f10's own <f10-event>
+	// a digit may follow the first letter, as in a queued <f10-event> from
+	// before the marker
 	for i, c := range tag[:end] {
 		if (c < 'a' || c > 'z') && c != '-' && (i == 0 || c < '0' || c > '9') {
 			return false
