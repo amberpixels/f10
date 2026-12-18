@@ -2,7 +2,7 @@
 # f10 · state - the status-line segment, and a check that it is wired up.
 #
 # Steps write a phase of the capture, plan, ship chain as they enter and leave it, through the
-# binary's `state` verbs, which own the file; the daemon, stall detection, `f10 stats`, `f10 status`
+# binary's `state` verbs, which own the file. The daemon, stall detection, `f10 stats`, `f10 status`
 # and the ledger read it. The status line draws only an f10 marker for the session's project and
 # the open asks.
 #
