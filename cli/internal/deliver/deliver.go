@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -264,7 +265,7 @@ func (r *Router) take(st *state, ed edition.Edition, e ledger.Event) {
 
 		return
 	case ledger.BatchEnded:
-		d, ok := batchEnded(e)
+		d, ok := batchEnded(ed, e)
 		if !ok {
 			return
 		}
@@ -284,23 +285,23 @@ func (r *Router) take(st *state, ed edition.Edition, e ledger.Event) {
 	}
 }
 
-func batchEnded(e ledger.Event) (Delivery, bool) {
+func batchEnded(ed edition.Edition, e ledger.Event) (Delivery, bool) {
 	p, err := ledger.Decode[*ledger.BatchEndedPayload](e)
 	if (err != nil && !errors.Is(err, ledger.ErrNewerVersion)) || p.GetBatch() == 0 || p.GetRoot() == "" {
 		return Delivery{}, false
 	}
 
 	n := int(p.GetBatch())
-	head := fmt.Sprintf("batch %d ended", n)
+	what := "ended"
 
 	if p.GetCode() != 0 {
-		head += fmt.Sprintf(" (exit %d)", p.GetCode())
+		what += fmt.Sprintf(" (exit %d)", p.GetCode())
 	}
 
 	return Delivery{
 		Event: e.ID, Kind: e.Kind, Batch: n, Root: p.GetRoot(), Main: p.GetMain(), At: e.At,
-		Text: frame(e.Kind, n, head, strings.TrimSpace(p.GetReport()),
-			"Print the report above as written, then go on with what you were doing."),
+		Text: lines(asknotify.Marker(ed.CLI(), n, what), strings.TrimSpace(p.GetReport()),
+			"reply: the rows above in a yaml block, handoff lines beneath it as markdown"),
 	}, true
 }
 
@@ -311,12 +312,15 @@ func taskHalted(ed edition.Edition, e ledger.Event) (Delivery, bool) {
 	}
 
 	n := int(p.GetBatch())
-	body := fmt.Sprintf("%s halted at %s: %s", e.Task, p.GetSkill(), p.GetReason())
 
 	return Delivery{
 		Event: e.ID, Kind: e.Kind, Batch: n, Root: p.GetRoot(), Main: p.GetMain(), Task: e.Task, At: e.At,
-		Text: frame(e.Kind, n, fmt.Sprintf("batch %d halted a task", n), body,
-			"Tell the user in one line; "+ed.CLI()+" resume "+e.Task+" goes on once it is settled."),
+		Text: lines(
+			asknotify.Marker(ed.CLI(), n, "halted "+e.Task),
+			"skill:  "+p.GetSkill(),
+			"reason: "+p.GetReason(),
+			"resume: "+ed.CLI()+" resume "+e.Task,
+		),
 	}, true
 }
 
@@ -358,22 +362,18 @@ func askRaised(ed edition.Edition, e ledger.Event) (Delivery, bool) {
 
 	return Delivery{
 		Event: e.ID, Kind: e.Kind, Batch: n, Root: root, Main: labels["main"], Task: task, Ask: a.GetId(), At: e.At,
-		Text: frame(
-			e.Kind,
-			n,
-			fmt.Sprintf("%s in batch %d asks", task, n),
+		Text: lines(
+			asknotify.Marker(ed.CLI(), n, "asks "+task),
 			body,
-			"Tell the user in one line. Answer it with "+ed.SkillPrefix()+"inbox: a reply typed here does not reach the asking agent.",
+			"answer: "+ed.SkillPrefix()+"inbox (a reply here does not reach "+task+")",
 		),
 	}, true
 }
 
-// frame wraps a delivery in a tag, so the ask hook reads it as injected and
-// never takes it for the typed answer to this pane's own ask.
-func frame(kind string, batch int, head, body, ending string) string {
-	return fmt.Sprintf(
-		"<f10-event kind=%q batch=\"%d\">\n%s\n\n%s\n\n%s\n</f10-event>", kind, batch, head, body, ending,
-	)
+// lines joins a delivery's marker and facts, one per line, so the prompt
+// stays a few plain lines the ask hook reads as injected.
+func lines(parts ...string) string {
+	return strings.Join(slices.DeleteFunc(parts, func(p string) bool { return p == "" }), "\n")
 }
 
 func (r *Router) now() time.Time {

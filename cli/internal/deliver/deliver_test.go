@@ -44,7 +44,7 @@ func (h *host) Prompt(_ context.Context, name, text string) error {
 		return h.fail
 	}
 
-	first := strings.SplitN(text, "\n", 3)[1]
+	first, _, _ := strings.Cut(text, "\n")
 	h.prompts = append(h.prompts, name+": "+first)
 
 	return nil
@@ -156,7 +156,7 @@ func TestIdleStartingPaneGetsTheEnd(t *testing.T) {
 	f.pass(t)
 	f.pass(t)
 
-	f.want(t, "w1:p1: batch 1 ended")
+	f.want(t, "w1:p1: f10 · batch 1 ended")
 
 	if f.r.Pending() {
 		t.Error("a delivered end still pending")
@@ -176,7 +176,7 @@ func TestBusyStartingPaneWaitsThenGetsIt(t *testing.T) {
 
 	f.h.starting(agentctl.StatusDone)
 	f.pass(t)
-	f.want(t, "w1:p1: batch 1 ended")
+	f.want(t, "w1:p1: f10 · batch 1 ended")
 }
 
 func TestDraftHoldsLikeABusyPane(t *testing.T) {
@@ -188,7 +188,7 @@ func TestDraftHoldsLikeABusyPane(t *testing.T) {
 
 	delete(f.h.drafts, "w1:p1")
 	f.pass(t)
-	f.want(t, "w1:p1: batch 1 ended")
+	f.want(t, "w1:p1: f10 · batch 1 ended")
 }
 
 func TestBusyPastTheWaitFallsBackToTheMainWorktree(t *testing.T) {
@@ -202,7 +202,7 @@ func TestBusyPastTheWaitFallsBackToTheMainWorktree(t *testing.T) {
 	f.pass(t)
 
 	// the task's own agent is on its worktree, never the main one
-	f.want(t, "w2:p1: batch 1 ended")
+	f.want(t, "w2:p1: f10 · batch 1 ended")
 }
 
 func TestClosedPaneFallsBackAtOnce(t *testing.T) {
@@ -211,7 +211,7 @@ func TestClosedPaneFallsBackAtOnce(t *testing.T) {
 	f.end(t)
 	f.pass(t)
 
-	f.want(t, "w2:p1: batch 1 ended")
+	f.want(t, "w2:p1: f10 · batch 1 ended")
 }
 
 func TestNoPaneAtAllDropsIt(t *testing.T) {
@@ -237,7 +237,7 @@ func TestHaltFoldsIntoItsBatchEnd(t *testing.T) {
 	f.now = f.now.Add(deliver.HaltGrace)
 	f.pass(t)
 
-	f.want(t, "w1:p1: batch 1 ended")
+	f.want(t, "w1:p1: f10 · batch 1 ended")
 }
 
 func TestHaltAloneIsDeliveredAfterItsGrace(t *testing.T) {
@@ -250,7 +250,7 @@ func TestHaltAloneIsDeliveredAfterItsGrace(t *testing.T) {
 
 	f.now = f.now.Add(deliver.HaltGrace)
 	f.pass(t)
-	f.want(t, "w1:p1: batch 1 halted a task")
+	f.want(t, "w1:p1: f10 · batch 1 halted T-1")
 }
 
 func TestBatchlessAskFindsItsBatchByTask(t *testing.T) {
@@ -262,7 +262,7 @@ func TestBatchlessAskFindsItsBatchByTask(t *testing.T) {
 	}})
 	f.pass(t)
 
-	f.want(t, "w1:p1: T-1 in batch 1 asks")
+	f.want(t, "w1:p1: f10 · batch 1 asks T-1")
 }
 
 func TestAnsweredAskIsNotDelivered(t *testing.T) {
@@ -293,7 +293,7 @@ func TestARestartMidSendNeverSendsTwice(t *testing.T) {
 	}
 
 	f.pass(t)
-	f.want(t, "w1:p1: batch 1 ended")
+	f.want(t, "w1:p1: f10 · batch 1 ended")
 }
 
 func TestAFailedSendWaitsThenMovesOn(t *testing.T) {
@@ -308,33 +308,59 @@ func TestAFailedSendWaitsThenMovesOn(t *testing.T) {
 	f.h.fail = nil
 	f.pass(t)
 
-	f.want(t, "w2:p1: batch 1 ended")
+	f.want(t, "w2:p1: f10 · batch 1 ended")
 }
 
+// Every kind of delivery is read as injected, so it never answers the
+// pane's own ask, and shows as a few plain lines with no tag frame.
 func TestADeliveryReadsAsInjected(t *testing.T) {
 	f := setup(t)
 
-	var got string
+	var got []string
 
 	f.r.Sinks = []deliver.Sink{deliver.PaneSink{Host: func() (deliver.Host, error) {
 		return &recorder{host: f.h, got: &got}, nil
 	}}}
+	f.record(t, ledger.AskRaised, "T-1", &ledger.AskRaisedPayload{Ask: &ledger.Ask{
+		Id: "ask-1", Text: "merge now?",
+		Labels: map[string]string{"root": f.root, "task": "T-1", "main": f.main, "batch": "1"},
+	}})
+	f.record(t, ledger.TaskHalted, "T-1", &ledger.TaskHaltedPayload{
+		Skill: "ship", Reason: "red", Batch: 1, Root: f.root, Main: f.main,
+	})
+	f.pass(t)
+	f.now = f.now.Add(deliver.HaltGrace)
+	f.pass(t)
 	f.end(t)
 	f.pass(t)
 
-	if !asknotify.Injected(got) {
-		t.Errorf("a delivered report would be read as a typed answer:\n%s", got)
+	if len(got) != 3 {
+		t.Fatalf("delivered %d prompts, want 3: %q", len(got), got)
+	}
+
+	for _, text := range got {
+		if !asknotify.Injected(text) {
+			t.Errorf("a delivery would be read as a typed answer:\n%s", text)
+		}
+
+		if strings.Contains(text, "<") || strings.Count(text, "\n") > 4 {
+			t.Errorf("a delivery is not a few plain lines:\n%s", text)
+		}
+	}
+
+	if want := "f10 · batch 1 ended\nT-1  finished\nreply: "; !strings.HasPrefix(got[2], want) {
+		t.Errorf("batch end = %q, want it to open %q", got[2], want)
 	}
 }
 
 type recorder struct {
 	*host
 
-	got *string
+	got *[]string
 }
 
 func (r *recorder) Prompt(_ context.Context, _, text string) error {
-	*r.got = text
+	*r.got = append(*r.got, text)
 
 	return nil
 }
@@ -348,7 +374,7 @@ func TestABlockedPaneIsBusy(t *testing.T) {
 
 	f.h.starting(agentctl.StatusIdle)
 	f.pass(t)
-	f.want(t, "w1:p1: batch 1 ended")
+	f.want(t, "w1:p1: f10 · batch 1 ended")
 }
 
 func TestAScreenWithNoInputBoxIsBusy(t *testing.T) {
@@ -397,5 +423,5 @@ func TestAnotherEditionsLedgerIsRead(t *testing.T) {
 	ledger.RecordAs(edition.Of("acme"), e)
 	f.pass(t)
 
-	f.want(t, "w1:p1: batch 1 ended")
+	f.want(t, "w1:p1: acme · batch 1 ended")
 }

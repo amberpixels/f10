@@ -138,6 +138,27 @@ func TestPaneAnswered(t *testing.T) {
 
 // A message the harness puts in the pane is no answer, such as a subagent's
 // hand-back. Only what the user typed answers an ask (FT-685).
+// A typed reply that only looks like a daemon report still answers.
+func TestInjectedLeavesLookalikeReplies(t *testing.T) {
+	for _, prompt := range []string{
+		"reshape",
+		"f10 batch 3 ended",
+		"f10 · batch three ended",
+		"f10 · batch 3 finished",
+		"f10 · batch 3 ended, now what?",
+		"keep\nf10 · batch 3 ended",
+		"F10 · batch 3 ended",
+	} {
+		if asknotify.Injected(prompt) {
+			t.Errorf("%q read as injected", prompt)
+		}
+	}
+
+	if got := asknotify.Marker("f10", 3, "asks FT-1"); !asknotify.Injected(got) {
+		t.Errorf("Marker %q is not read as injected", got)
+	}
+}
+
 func TestPaneAnsweredSkipsInjectedPrompts(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("F10_INBOX_DIR", dir)
@@ -157,6 +178,11 @@ func TestPaneAnsweredSkipsInjectedPrompts(t *testing.T) {
 		"  <task-notification>\n<task-id>x</task-id>",
 		"<system-reminder>note</system-reminder>",
 		"<f10-event kind=\"batch_ended\" batch=\"3\">\nbatch 3 ended\n</f10-event>",
+		"f10 · batch 3 ended\nFT-1  merged",
+		"f10 · batch 3 ended (exit 2)\nFT-1  halted",
+		"f10 · batch 3 halted FT-1\nreason: red",
+		"f10 · batch 3 asks FT-1\n1. Take it? [reshape | keep]",
+		"  f10-dev · batch 12 ended\n",
 	} {
 		if closed := asknotify.PaneAnswered(context.Background(), repo, prompt); len(closed) != 0 {
 			t.Errorf("%q answered %+v", prompt, closed)

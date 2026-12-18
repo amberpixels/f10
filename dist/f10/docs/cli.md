@@ -1681,8 +1681,9 @@ Per-task progress is never delivered.
   A prompt that fails puts it back, and three failures on one pane move it to the next.
   The router starts at each ledger's tail the first time, so history is never replayed.
 - **One prompt per event.** A halt waits 30 seconds, and a batch end that lands meanwhile folds it into the one report. An ask answered before it is delivered is dropped. An ask the Stop hook raised before its batch merged in is matched to the live batch holding its task.
-- **The prompt** is framed `<f10-event kind="..." batch="<n>">`, which the ask hook reads as injected.
+- **The prompt** opens with a marker line, `f10 · batch <n> ended`, `halted <id>` or `asks <id>`, which the ask hook reads as injected.
   So it is never taken for the answer to the receiving pane's own ask.
+  The report's facts follow as plain `key: value` lines, then, for a batch end, one line asking the agent to reply with the rows in a `yaml` block.
   A delivered report starts a turn in the receiving agent.
 - **The daemon stays up** past its idle time while a delivery waits.
   A delivery past every target's wait is dropped, so this never holds the daemon forever.
