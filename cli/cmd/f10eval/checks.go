@@ -536,8 +536,8 @@ func checkNoPlan(_ context.Context, dir string, s Scenario) Check {
 	return result("noplan", nil)
 }
 
-// checkDemo passes when the run left a demo report, a local page or a
-// published url, for the task: hands-on runs used to stop at the script.
+// checkDemo passes when the run left the task a demo report, a local page or
+// a published url, because a script alone leaves a reader nothing to open.
 func checkDemo(_ context.Context, dir string, s Scenario) Check {
 	if root := storage.InRepo(dir); root.DemoReport(s.Task) == "" {
 		return result("demo", []string{"no demo report in " + root.Demo(s.Task)})
