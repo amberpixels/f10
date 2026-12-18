@@ -178,7 +178,7 @@ Rerunning the same arguments picks up the batch already running.
 2. **A report arrives later** as a prompt whose first line is `f10 · batch <n> ended`, `halted <id>` or `asks <id>`, with its facts beneath as plain lines.
    It is the daemon's, not the user's, so answer it on its own terms and return to the work in hand.
    - `ended`: print the report rows once, in a fenced `yaml` block, and never again as plain text.
-     A finished task's `<id> handoff:` lines are markdown: relay them verbatim beneath the block, outside the fence.
+     Every line beneath the rows is markdown, a finished task's `<id> handoff:` lines included: relay them verbatim beneath the block, outside the fence.
      The rows read as the exit codes below describe.
    - `halted`: say in one line which task halted and why, and that `f10 resume <id>` goes on once it is settled (point 5).
    - `asks`: say in one line which task asks.

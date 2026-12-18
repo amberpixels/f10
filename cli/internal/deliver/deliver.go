@@ -301,7 +301,7 @@ func batchEnded(ed edition.Edition, e ledger.Event) (Delivery, bool) {
 	return Delivery{
 		Event: e.ID, Kind: e.Kind, Batch: n, Root: p.GetRoot(), Main: p.GetMain(), At: e.At,
 		Text: lines(asknotify.Marker(ed.CLI(), n, what), strings.TrimSpace(p.GetReport()),
-			"reply: the rows above in a yaml block, handoff lines beneath it as markdown"),
+			"reply: the rows above in a yaml block, the lines beneath it as markdown"),
 	}, true
 }
 
@@ -365,7 +365,7 @@ func askRaised(ed edition.Edition, e ledger.Event) (Delivery, bool) {
 		Text: lines(
 			asknotify.Marker(ed.CLI(), n, "asks "+task),
 			body,
-			"answer: "+ed.SkillPrefix()+"inbox (a reply here does not reach "+task+")",
+			"answer: "+ed.SkillPrefix()+"inbox (a reply here does not reach "+cmp.Or(task, "the asking agent")+")",
 		),
 	}, true
 }

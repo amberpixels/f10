@@ -266,13 +266,13 @@ func Injected(prompt string) bool {
 
 // marker is the daemon's first line: an edition's name, the dot, the batch
 // and what happened. The dot is never typed in a reply to an ask.
-var marker = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31} · batch [0-9]+ (ended( \(exit [0-9]+\))?|halted \S+|asks \S+)$`)
+var marker = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31} · batch [0-9]+ (ended( \(exit [0-9]+\))?|(halted|asks)( \S+)?)$`)
 
 // Marker is the first line of a daemon report to a pane, which Injected
 // reads: `f10 · batch 3 ended`. what is `ended`, `ended (exit <code>)`,
-// `halted <task>` or `asks <task>`.
+// `halted <task>` or `asks <task>`, the task left out when none is known.
 func Marker(cli string, batch int, what string) string {
-	return fmt.Sprintf("%s · batch %d %s", cli, batch, what)
+	return fmt.Sprintf("%s · batch %d %s", cli, batch, strings.TrimSpace(what))
 }
 
 func tagged(prompt string) bool {

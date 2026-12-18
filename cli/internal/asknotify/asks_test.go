@@ -136,8 +136,6 @@ func TestPaneAnswered(t *testing.T) {
 	}
 }
 
-// A message the harness puts in the pane is no answer, such as a subagent's
-// hand-back. Only what the user typed answers an ask (FT-685).
 // A typed reply that only looks like a daemon report still answers.
 func TestInjectedLeavesLookalikeReplies(t *testing.T) {
 	for _, prompt := range []string{
@@ -154,11 +152,15 @@ func TestInjectedLeavesLookalikeReplies(t *testing.T) {
 		}
 	}
 
-	if got := asknotify.Marker("f10", 3, "asks FT-1"); !asknotify.Injected(got) {
-		t.Errorf("Marker %q is not read as injected", got)
+	for _, what := range []string{"ended", "ended (exit 2)", "halted FT-1", "asks FT-1", "asks "} {
+		if got := asknotify.Marker("f10", 3, what); !asknotify.Injected(got) {
+			t.Errorf("Marker %q is not read as injected", got)
+		}
 	}
 }
 
+// A message the harness puts in the pane is no answer, such as a subagent's
+// hand-back. Only what the user typed answers an ask (FT-685).
 func TestPaneAnsweredSkipsInjectedPrompts(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("F10_INBOX_DIR", dir)
