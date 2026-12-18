@@ -188,7 +188,7 @@ func runRun(ctx context.Context, cmd *cli.Command) error {
 		direction = "down"
 	}
 
-	pane, err := e.panes.RunPane(ctx, agentctl.CommandPane{
+	ref, err := e.panes.RunPane(ctx, agentctl.CommandPane{
 		Label: label, Target: e.here.Slot, Direction: direction, Dir: e.dir, Line: e.reg.Line(self, run),
 	})
 	if err != nil {
@@ -197,12 +197,12 @@ func runRun(ctx context.Context, cmd *cli.Command) error {
 		return ui.Refuse(ui.ExitDeclined, inPlace, "pane run: %v", err)
 	}
 
-	run.Kept.Pane = pane
+	run.Kept.Pane, run.Terminal = ref.ID, ref.Terminal
 	if err := e.reg.Save(run); err != nil {
 		return err
 	}
 
-	_, err = fmt.Fprintf(cmd.Writer, "%s: running in pane %s\n", label, pane)
+	_, err = fmt.Fprintf(cmd.Writer, "%s: running in pane %s\n", label, run.Kept.Pane)
 
 	return err
 }
@@ -279,6 +279,13 @@ func runRead(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	// a pane id the user's close freed may name another pane by now
+	if open, err := panerun.Open(ctx, e.panes, run); err != nil {
+		return err
+	} else if !open {
+		return fmt.Errorf("pane read: %s: %w", run.Label, panerun.ErrPaneGone)
+	}
+
 	out, err := e.panes.ReadPane(ctx, run.Kept.Pane, cmd.Int("lines"))
 	if err != nil {
 		return fmt.Errorf("pane read: %s: %w", run.Label, err)
@@ -325,7 +332,7 @@ func runList(ctx context.Context, cmd *cli.Command) error {
 
 		if code, done, _ := e.reg.Status(run.ID); done {
 			state = fmt.Sprintf("exit %d", code)
-		} else if open, err := e.panes.PaneExists(ctx, run.Kept.Pane); err == nil && !open {
+		} else if open, err := panerun.Open(ctx, e.panes, run); err == nil && !open {
 			state = "gone"
 		}
 

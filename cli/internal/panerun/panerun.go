@@ -33,6 +33,8 @@ type Run struct {
 	Dir     string            `json:"dir"`
 	Started time.Time         `json:"started"`
 	Kept    agentctl.KeptPane `json:"kept"`
+	// Terminal is the terminal the pane held when the run opened it
+	Terminal string `json:"terminal"`
 }
 
 // Registry keeps the runs under dir: runs/<id>/ holds a run's spec and
@@ -227,12 +229,9 @@ func Retire(ctx context.Context, panes agentctl.CommandPanes, reg Registry, old 
 		return err
 	}
 
-	// a run saved before its pane opened has no pane to look up
-	open := false
-	if old.Kept.Pane != "" {
-		if open, err = panes.PaneExists(ctx, old.Kept.Pane); err != nil {
-			return err
-		}
+	open, err := Open(ctx, panes, old)
+	if err != nil {
+		return err
 	}
 
 	if open && !done && !replace {
@@ -246,4 +245,19 @@ func Retire(ctx context.Context, panes agentctl.CommandPanes, reg Registry, old 
 	}
 
 	return reg.Forget(old)
+}
+
+// Open reports whether run's pane is still the one it opened: the id holds
+// the same terminal. A run saved before its pane opened has none.
+func Open(ctx context.Context, panes agentctl.CommandPanes, run Run) (bool, error) {
+	if run.Kept.Pane == "" {
+		return false, nil
+	}
+
+	terminal, err := panes.PaneTerminal(ctx, run.Kept.Pane)
+	if err != nil || terminal == "" {
+		return false, err
+	}
+
+	return run.Terminal == "" || terminal == run.Terminal, nil
 }

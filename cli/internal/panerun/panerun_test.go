@@ -16,19 +16,29 @@ import (
 	"github.com/amberpixels/f10/cli/internal/panerun"
 )
 
-// fakePanes is a host whose panes are a map from id to output.
+// fakePanes is a host whose panes are a map from id to output. A pane's
+// terminal is "t-" and its id unless reused names another.
 type fakePanes struct {
 	out    map[string]string
+	reused map[string]string
 	closed []string
 }
 
-func (f *fakePanes) PaneExists(_ context.Context, pane string) (bool, error) {
-	_, ok := f.out[pane]
+func (f *fakePanes) PaneTerminal(_ context.Context, pane string) (string, error) {
+	if _, ok := f.out[pane]; !ok {
+		return "", nil
+	}
 
-	return ok, nil
+	if t, ok := f.reused[pane]; ok {
+		return t, nil
+	}
+
+	return "t-" + pane, nil
 }
 
-func (f *fakePanes) RunPane(context.Context, agentctl.CommandPane) (string, error) { return "p9", nil }
+func (f *fakePanes) RunPane(context.Context, agentctl.CommandPane) (agentctl.PaneRef, error) {
+	return agentctl.PaneRef{ID: "p9", Terminal: "t-p9"}, nil
+}
 
 func (f *fakePanes) ReadPane(_ context.Context, pane string, _ int) (string, error) {
 	return f.out[pane], nil
@@ -52,6 +62,10 @@ func saved(t *testing.T, reg panerun.Registry, label, pane string) panerun.Run {
 	}
 
 	run.Kept.Pane = pane
+	if pane != "" {
+		run.Terminal = "t-" + pane
+	}
+
 	if err := reg.Save(run); err != nil {
 		t.Fatal(err)
 	}
@@ -294,6 +308,34 @@ func TestRetire(t *testing.T) {
 
 		if err := panerun.Retire(t.Context(), panes, reg, run, false); err != nil || len(panes.closed) != 1 {
 			t.Errorf("Retire = %v, closed %v", err, panes.closed)
+		}
+	})
+
+	// the user closed the pane and a later split got its id: that pane is
+	// someone else's, so it is neither closed nor waited on
+	t.Run("a reused pane id is not the run's pane", func(t *testing.T) {
+		t.Parallel()
+
+		reg := panerun.Registry{Dir: t.TempDir()}
+		run := saved(t, reg, "server", "p2")
+		panes := &fakePanes{out: map[string]string{"p2": "other output"}, reused: map[string]string{"p2": "t-other"}}
+
+		if err := panerun.Retire(t.Context(), panes, reg, run, false); err != nil || len(panes.closed) != 0 {
+			t.Errorf("Retire = %v, closed %v, want the other pane left alone", err, panes.closed)
+		}
+
+		run = saved(t, reg, "server", "p2")
+		if _, _, err := panerun.Wait(
+			t.Context(),
+			panes,
+			reg,
+			run,
+			panerun.WaitOpts{Poll: time.Millisecond},
+		); !errors.Is(
+			err,
+			panerun.ErrPaneGone,
+		) {
+			t.Errorf("Wait err = %v, want ErrPaneGone", err)
 		}
 	})
 

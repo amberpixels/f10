@@ -574,11 +574,11 @@ func TestResizePane(t *testing.T) {
 }
 
 func TestSplitPaneReadsTheNewPane(t *testing.T) {
-	calls := fake(t, shell.Result{Stdout: `{"result":{"pane":{"pane_id":"w1:p4"}}}`})
+	calls := fake(t, shell.Result{Stdout: `{"result":{"pane":{"pane_id":"w1:p4","terminal_id":"term_a"}}}`})
 
-	pane, err := SplitPane(t.Context(), "/repo", "w1:p1", "down")
-	if pane != "w1:p4" || err != nil {
-		t.Fatalf("SplitPane = %q, %v", pane, err)
+	ref, err := SplitPane(t.Context(), "/repo", "w1:p1", "down")
+	if ref != (agentctl.PaneRef{ID: "w1:p4", Terminal: "term_a"}) || err != nil {
+		t.Fatalf("SplitPane = %+v, %v", ref, err)
 	}
 
 	if want := "herdr pane split --pane w1:p1 --direction down --cwd /repo --no-focus"; (*calls)[0] != want {
@@ -683,11 +683,11 @@ func TestBackendRunPane(t *testing.T) {
 
 	b := Backend{Dir: "/repo", Env: []string{"HERDR_ENV=1"}}
 
-	pane, err := b.RunPane(t.Context(), agentctl.CommandPane{
+	ref, err := b.RunPane(t.Context(), agentctl.CommandPane{
 		Label: "tests", Target: "w1:p1", Direction: "right", Dir: "/repo", Line: "x",
 	})
-	if pane != "w1:p4" || err != nil {
-		t.Fatalf("RunPane = %q, %v", pane, err)
+	if ref.ID != "w1:p4" || err != nil {
+		t.Fatalf("RunPane = %+v, %v", ref, err)
 	}
 
 	want := []string{
@@ -715,5 +715,19 @@ func TestBackendRunPane(t *testing.T) {
 
 	if last := (*calls)[len(*calls)-1]; last != "herdr pane close w1:p5" {
 		t.Errorf("last call %q, want the pane closed", last)
+	}
+}
+
+func TestPaneTerminal(t *testing.T) {
+	fake(t, shell.Result{Stdout: `{"result":{"pane":{"pane_id":"w1:p3","terminal_id":"term_a"}}}`})
+
+	if got, err := PaneTerminal(t.Context(), "/repo", "w1:p3"); got != "term_a" || err != nil {
+		t.Errorf("PaneTerminal = %q, %v", got, err)
+	}
+
+	fake(t, shell.Result{Code: 1, Stderr: `{"error":{"code":"pane_not_found","message":"no pane"}}`})
+
+	if got, err := PaneTerminal(t.Context(), "/repo", "w1:p3"); got != "" || err != nil {
+		t.Errorf("PaneTerminal of a gone pane = %q, %v", got, err)
 	}
 }

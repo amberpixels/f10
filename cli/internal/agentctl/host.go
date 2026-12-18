@@ -74,13 +74,21 @@ type CommandPane struct {
 	Label, Target, Direction, Dir, Line string
 }
 
+// A PaneRef names a pane and the terminal it held when f10 opened it. Pane
+// ids are reused once a pane closes; the terminal id never is.
+type PaneRef struct {
+	ID       string `json:"id"`
+	Terminal string `json:"terminal"`
+}
+
 // CommandPanes is a backend that runs commands in plain panes beside an
 // agent. A host without it leaves callers to run the command in place.
 type CommandPanes interface {
-	PaneChecker
 	// RunPane opens p without taking focus, types its line once the shell
-	// is ready, and returns the pane's id.
-	RunPane(ctx context.Context, p CommandPane) (string, error)
+	// is ready, and returns the pane.
+	RunPane(ctx context.Context, p CommandPane) (PaneRef, error)
+	// PaneTerminal is the terminal pane holds now, "" once it is gone.
+	PaneTerminal(ctx context.Context, pane string) (string, error)
 	// ReadPane is the pane's last lines of output, as plain unwrapped text.
 	ReadPane(ctx context.Context, pane string, lines int) (string, error)
 	// ClosePane closes the pane and whatever runs in it.

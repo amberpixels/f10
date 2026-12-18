@@ -304,29 +304,33 @@ var _ agentctl.CommandPanes = Backend{}
 
 // RunPane refuses outside Herdr without trying. A failed rename keeps the
 // pane: the label is only what the user sees, and f10 keeps the id.
-func (b Backend) RunPane(ctx context.Context, p agentctl.CommandPane) (string, error) {
+func (b Backend) RunPane(ctx context.Context, p agentctl.CommandPane) (agentctl.PaneRef, error) {
 	if err := b.Available(); err != nil {
-		return "", err
+		return agentctl.PaneRef{}, err
 	}
 
 	ctx = b.scope(ctx)
 
-	pane, err := SplitPane(ctx, p.Dir, p.Target, p.Direction)
+	ref, err := SplitPane(ctx, p.Dir, p.Target, p.Direction)
 	if err != nil {
-		return "", err
+		return agentctl.PaneRef{}, err
 	}
 
 	if p.Label != "" {
-		_ = RenamePane(ctx, p.Dir, pane, p.Label)
+		_ = RenamePane(ctx, p.Dir, ref.ID, p.Label)
 	}
 
-	if err := RunInPane(ctx, p.Dir, pane, p.Line); err != nil {
-		_ = ClosePane(ctx, p.Dir, pane)
+	if err := RunInPane(ctx, p.Dir, ref.ID, p.Line); err != nil {
+		_ = ClosePane(ctx, p.Dir, ref.ID)
 
-		return "", err
+		return agentctl.PaneRef{}, err
 	}
 
-	return pane, nil
+	return ref, nil
+}
+
+func (b Backend) PaneTerminal(ctx context.Context, pane string) (string, error) {
+	return PaneTerminal(b.scope(ctx), b.Dir, pane)
 }
 
 func (b Backend) ReadPane(ctx context.Context, pane string, lines int) (string, error) {

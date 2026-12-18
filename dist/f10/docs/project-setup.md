@@ -139,6 +139,11 @@ With `verify` declared, the Verify heading's prose is printed under a `rules fro
 A later layer's `verify` replaces the earlier layer's list whole, and an empty list is refused, so drop the key to go back to the Verify heading.
 CI does not read the list, so keep CI running every check.
 
+**A long command.**
+A line in the Verify heading can call a command long, such as "`just e2e` is long".
+Implement then runs that command in a pane beside the agent (`f10 pane run`), where the user watches it, and every other command in place.
+The heading is printed with or without a `verify` list, so the line works under both.
+
 ## Overlays
 
 A file `.f10/instructions/<step>.md` extends the generic step of that name.

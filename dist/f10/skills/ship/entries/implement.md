@@ -58,9 +58,11 @@ Point 4 lists what it holds, and points 1 and 3 add lines to it.
      However, red verify on throwaway code does not fail the step.
 2. **Verify locally.**
    A spike records red verify in its report instead (point 1).
-   Verify runs in place, unless the verify overlay marks it long.
-   Then it runs as a long command labeled `verify` (`conventions/core.md`), closed when green and left open when red, so the user sees the failure.
-   When the pane's output looks cut, rerun the failing command in place to read it whole.
+   Verify runs in place, except a command that `project.md → Verify` calls long, which runs beside the agent, where the user sees it.
+   Run `f10 pane run --label verify -- <command>`, then `f10 pane wait verify`, which ends on a `verify: exit N` line with that exit code.
+   A `verify: still running` line (exit 124) means wait again, and exit 3 from `run` means no pane here, so run it in place.
+   Close the pane with `f10 pane close verify` when green, and leave it open when red, so the user sees the failure.
+   Read the failure with `f10 pane read verify`, and when it looks cut, rerun the failing command in place to read it whole.
    Skip verify only when the tree has not moved, which means this session already ran the same commands green and nothing has touched the working tree since.
    In that case, say so and move on.
 3. **Note the decisions** (`docs/lore.md`).

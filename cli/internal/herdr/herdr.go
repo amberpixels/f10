@@ -461,20 +461,34 @@ func PaneExists(ctx context.Context, dir, pane string) (bool, error) {
 var ReadyDeadline = 10 * time.Second
 
 // SplitPane splits target on direction's side, in cwd, leaving the focus
-// where it is, and returns the new pane's id.
-func SplitPane(ctx context.Context, cwd, target, direction string) (string, error) {
+// where it is, and returns the new pane with its terminal.
+func SplitPane(ctx context.Context, cwd, target, direction string) (agentctl.PaneRef, error) {
 	res, err := call(ctx, cwd, "pane", "split", "--pane", target, "--direction", cmp.Or(direction, "right"),
 		"--cwd", cwd, "--no-focus")
+	if err != nil {
+		return agentctl.PaneRef{}, err
+	}
+
+	ref := agentctl.PaneRef{ID: field(res, "pane", "pane_id"), Terminal: field(res, "pane", "terminal_id")}
+	if ref.ID == "" {
+		return agentctl.PaneRef{}, errors.New("herdr pane split: no pane id in its answer")
+	}
+
+	return ref, nil
+}
+
+// PaneTerminal is the terminal pane holds, "" when Herdr has no such pane.
+func PaneTerminal(ctx context.Context, dir, pane string) (string, error) {
+	res, err := call(ctx, dir, "pane", "get", pane)
+	if IsCode(err, CodePaneNotFound) {
+		return "", nil
+	}
+
 	if err != nil {
 		return "", err
 	}
 
-	pane := field(res, "pane", "pane_id")
-	if pane == "" {
-		return "", errors.New("herdr pane split: no pane id in its answer")
-	}
-
-	return pane, nil
+	return field(res, "pane", "terminal_id"), nil
 }
 
 // RenamePane sets the label herdr shows on pane.

@@ -39,13 +39,6 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
 - A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
   A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
 
-## Long commands
-
-A dev server, or a command that may outlast a minute, runs in a pane beside the agent, where the user sees it: `f10 pane run --label <name> -- <cmd>`, then `f10 pane wait <name>`, which exits with the command's code.
-Exit 3 from `run` means no pane here, so run the command in place as before.
-Exit 124 from `wait` means it is still running, so wait again.
-`--until <regex>` waits for a server's ready line instead of its exit, and `f10 pane read <name>` prints its output.
-
 ## When a step fails
 
 1. Stop at the failing step, and push, open or deploy nothing after it.

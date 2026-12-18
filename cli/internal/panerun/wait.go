@@ -58,7 +58,7 @@ func Wait(
 			return Exited, code, err
 		}
 
-		open, err := panes.PaneExists(ctx, run.Kept.Pane)
+		open, err := Open(ctx, panes, run)
 		if err != nil {
 			return 0, 0, err
 		}

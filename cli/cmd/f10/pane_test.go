@@ -103,12 +103,12 @@ func TestPaneRunThenALiveLabelNeedsReplace(t *testing.T) {
 	t.Chdir(testkit.TracedRepo(t, "PN-4/thing", ""))
 
 	f := useFakeHerdr(t, map[string]string{
-		"herdr pane split --pane w1:p1 --direction down ": `{"result":{"pane":{"pane_id":"w1:p7"}}}`,
+		"herdr pane split --pane w1:p1 --direction down ": `{"result":{"pane":{"pane_id":"w1:p7","terminal_id":"term_a"}}}`,
 		"herdr pane rename w1:p7 ":                        `{"result":{}}`,
 		"herdr pane process-info --pane w1:p7": `{"result":{"process_info":` +
 			`{"shell_pid":10,"foreground_process_group_id":10}}}`,
 		"herdr pane run w1:p7 ":  "",
-		"herdr pane get w1:p7":   `{"result":{"pane":{"pane_id":"w1:p7"}}}`,
+		"herdr pane get w1:p7":   `{"result":{"pane":{"pane_id":"w1:p7","terminal_id":"term_a"}}}`,
 		"herdr pane close w1:p7": `{"result":{"type":"ok"}}`,
 	})
 
