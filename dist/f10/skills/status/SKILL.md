@@ -27,7 +27,7 @@ Never reorder it, summarise it, or turn it into a table, because the binary alre
   The output holds a question, the argument names no task, or reading the task takes longer than 3 seconds.
   Follow the numbered points below.
 
-!`command -v f10 >/dev/null 2>&1 && f10 status --plain || "${CLAUDE_PLUGIN_ROOT}/bin/f10-state.sh" show`
+!`"${CLAUDE_PLUGIN_ROOT}/bin/f10" status --plain`
 
 1. Run `f10 status <task-id> --plain`.
    Print the output verbatim in a fenced block, as the rule above says.
@@ -109,7 +109,7 @@ A step's own **Driven** paragraph, such as judge's or catchup's, adds to this fi
 ## Questions become one ask
 
 Never open `AskUserQuestion`, and never end a turn on a question in chat.
-Every question the steps call for goes into one ask, which the procedure prints as `f10-state.sh ask` joined to a `blocked` badge.
+Every question the steps call for goes into one ask, which the procedure prints as `f10 state ask` joined to a `blocked` badge.
 
 - Number the questions, and put each one's options in brackets with the default first: `1. Reuse the saved plan? [reuse | re-plan]`.
   The inbox offers only bracketed options as choices.
@@ -125,7 +125,7 @@ These open questions never become an ask:
 - **A gap** stays on its default, and the report lists it (the plan's **Gaps** section).
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
 - **A base with no code, or not on origin before `pr`**, is a wait.
-  The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
+  The procedure stops with `f10 state wait <base-id>`, and the daemon sends ship again once the base moves.
 - **A stale task's verdict** ends the run blocked and names the verdict file (the judge step's **Before planning**).
 - **A bug task that carries its own investigation** is trusted when the cited code still reads as the task says, and verified otherwise.
 - **A costly bug under `debug_costly: skip` or `reproduce`** follows the frontmatter's value.
@@ -148,7 +148,7 @@ An answer arrives as your next prompt, numbered the way the ask was.
 A context line such as `f10: this reply answers your ask: 1. merge now` names the options chosen, and that line is the answer.
 A prompt that arrives while no ask is recorded is steering, not an answer.
 
-When the answer arrives, run `f10-state.sh set <phase> running [<leaf>]`, which clears the ask.
+When the answer arrives, run `f10 state set <phase> running [<leaf>]`, which clears the ask.
 In a ship run the leaf is the same flow entry the stop named, and the procedure prints that call beside the ask.
 Then mark each answered gap **Resolved** in the plan file and fold it into the stages.
 Then resume from the step that stopped.

@@ -330,7 +330,7 @@ func (p *progress) applyTool(b eventBlock) {
 }
 
 var (
-	stateSet = regexp.MustCompile(`f10-state\.sh set (\w+) \w+(?: '?([\w:+\[\]-]+))?`)
+	stateSet = regexp.MustCompile(`f10(?:-state\.sh| state) set (\w+) \w+(?: '?([\w:+\[\]-]+))?`)
 	loadStep = regexp.MustCompile(`f10 project load ((?:[a-z-]+ ?)+)`)
 )
 

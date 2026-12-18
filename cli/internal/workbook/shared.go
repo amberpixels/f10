@@ -50,12 +50,14 @@ func at(file string, quotes ...string) []Anchor {
 	return out
 }
 
-// state is a badge or run-state call.
-func state(args ...string) Part { return script("f10-state.sh", args...) }
+// state is a badge or run-state call: its verb, then the verb's arguments.
+func state(verb string, args ...string) Part {
+	return Part{Tool: ToolCLI, Path: []string{"state", verb}, Args: args}
+}
 
 // badge opens a phase, joined to the step's first real command by the caller.
 func badge(phase, status string, leaf ...string) Part {
-	return state(append([]string{"set", phase, status}, leaf...)...)
+	return state("set", append([]string{phase, status}, leaf...)...)
 }
 
 // commitLine is the commit through the binary, which adds the trailers

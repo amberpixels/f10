@@ -28,7 +28,7 @@ The build rewrites it by context:
   - before a `.` that is followed by a letter or a digit: `f10.FT-716`, whereas a sentence's full stop (`run f10.`) does not count
   - in uppercase: `F10_ROOTS`
 - A file of the plugin's own `bin/` is the exception, because the build names those files after the edition ([The build](#the-build)).
-  The shim `bin/f10` becomes `bin/<name>` where it stands bare or after `${CLAUDE_PLUGIN_ROOT}`, and a script such as `f10-state.sh` becomes `<name>-state.sh`.
+  The shim `bin/f10` becomes `bin/<name>` where it stands bare or after `${CLAUDE_PLUGIN_ROOT}`, and a script such as `f10-state.sh`, the status-line renderer, becomes `<name>-state.sh`.
   Any other directory's `bin/f10`, such as `~/.local/bin/f10`, is the release binary and keeps its name.
 - A team's own text is renamed by the same rule: its steps, its overlays and its `project.md`.
   So a team step may type `f10 pr create` or `acme pr create`, and both run the edition's CLI.

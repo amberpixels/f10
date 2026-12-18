@@ -1,28 +1,16 @@
 #!/usr/bin/env bash
-# f10 · state - the status-line segment, and the badge calls step prose types.
+# f10 · state - the status-line segment, and a check that it is wired up.
 #
-# Steps write a phase of the capture, plan, ship chain as they enter and leave it; the daemon, stall
-# detection, `f10 stats`, `f10 status` and the ledger read it. The status line draws only an f10
-# marker for the session's project and the open asks.
+# Steps write a phase of the capture, plan, ship chain as they enter and leave it, through the
+# binary's `state` verbs, which own the file. The daemon, stall detection, `f10 stats`, `f10 status`
+# and the ledger read it. The status line draws only an f10 marker for the session's project and
+# the open asks.
 #
-# The binary owns the file: `f10 state` writes it and `f10 hook` handles every hook event. This
-# script keeps two jobs. It renders, because the status line runs it on every refresh and a `while
-# read` loop costs no process. And it forwards the writer verbs to the binary under the name step
-# prose types.
-#
-# The renderer is cosmetic: a missing binary or a missing file exits 0 silently. Only a malformed
-# call (an unknown phase or status) exits 2: that is a typo in step prose.
+# This script only reads, because the status line runs it on every refresh and a `while read` loop
+# costs no process start. The renderer is cosmetic: a missing file exits 0 silently. An unknown
+# verb prints the usage and exits 2.
 #
 # Usage:
-#   f10-state.sh set <capture|plan|ship> <upcoming|running|done|failed|partial|skipped|prior|blocked> [<leaf>]
-#   f10-state.sh task <id> [<url>]      record the task this run is about
-#   f10-state.sh note <reason> [<next>] why a run stopped, and what unblocks it
-#   f10-state.sh ask <text> [<context>] the question a driven run stopped on, options included, and its background
-#   f10-state.sh wait <base-task>       the base a driven ship stopped for, its branch without code yet
-#   f10-state.sh stop guard            the stop ship left is its catchup guard's; the daemon catches up, then resumes it
-#   f10-state.sh done <step>            a step with no phase (catchup) reported; the daemon reads it as its end
-#   f10-state.sh show                   the current run, human-readable (`f10 status` says more)
-#   f10-state.sh clear | prune          drop this session's state | drop long-dead sessions
 #   f10-state.sh render [<session id>]  the status-line segment: the f10 marker, the open asks and a pending daemon refresh, from the status-line JSON on stdin
 #   f10-state.sh doctor                 is any of this actually wired up?
 #
@@ -190,23 +178,6 @@ render() {
   printf '%s%s%s' "$label" "$_asks" "$_refresh"
 }
 
-# --- the writer verbs -------------------------------------------------------------------------
-
-# The binary writes, and this name stays because step prose types it. The shim beside it is named
-# after the edition. Cached only, so a step's badge call never waits on a download or build. With
-# no binary yet it is a no-op, like a missing file.
-forward() {
-  local out rc
-  out="$(F10_SHIM_CACHED_ONLY=1 "$(dirname "${BASH_SOURCE[0]}")/$ed" state "$@" 2>&1)"
-  rc=$?
-  if [ "$rc" = 2 ]; then
-    printf '%s\n' "$out" >&2
-    exit 2
-  fi
-  [ "$rc" = 0 ] && [ -n "$out" ] && printf '%s\n' "$out"
-  exit 0
-}
-
 cmd_doctor() {
   local sid_src="none"
   [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] && sid_src="CLAUDE_CODE_SESSION_ID"
@@ -251,25 +222,15 @@ cmd_doctor() {
 [ "${0##*/}" = "statusline" ] && set -- render "$@"
 
 case "${1:-}" in
-  set | task | note | ask | wait | stop | done | show | clear | prune) forward "$@" ;;
   render)
     shift
     render "${1:-}"
     ;;
   doctor) cmd_doctor ;;
   *)
-    printf '%s - where a run is right now, for the status line to render.\n' "${0##*/}" >&2
+    printf '%s - the run state as the status line draws it; the binary state verbs write it.\n' "${0##*/}" >&2
     cat >&2 <<'USAGE'
 
-  set <capture|plan|ship> <upcoming|running|done|failed|partial|skipped|prior|blocked> [<leaf>]
-  task <id> [<url>]        record the task this run is about
-  note <reason> [<next>]   why a run stopped, and what unblocks it
-  ask <text> [<context>]   the question a driven run stopped on, options included, and its background
-  wait <base-task>         the base a driven ship stopped for, its branch without code yet
-  stop guard               the stop ship left is its catchup guard's; the daemon catches up, then resumes it
-  done <step>              a step with no phase (catchup) reported; the daemon reads it as its end
-  show                     the current run, human-readable
-  clear | prune            drop this session's state | drop long-dead sessions
   render [<session id>]    the status-line segment, open asks shown; status-line JSON on stdin
   doctor                   is any of this actually wired up?
 USAGE

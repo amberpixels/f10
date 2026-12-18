@@ -96,9 +96,9 @@ Deploy has its own confirmation (the **deploy** step).
      It refuses to move on from a ship that stopped `failed`, `partial` or `blocked`, because that stop is what the daemon and `f10 status` read.
    - `f10 flow next --again` prints the current unit again without moving, for a compaction that dropped its text.
      `f10 flow next --show <unit>` prints any of ship's units (`catchup` for the **ci** step's point 2, for example) without moving.
-   - A unit fails as its step says (`conventions/core.md`): `f10-state.sh set ship failed|partial <entry>` with a `note`, then the report.
+   - A unit fails as its step says (`conventions/core.md`): `f10 state set ship failed|partial <entry>` with a `note`, then the report.
    - A driven ask stops as `modes/driven.md` says.
-     Its answer runs `f10-state.sh set ship running <entry>`, which keeps the place inside the entry.
+     Its answer runs `f10 state set ship running <entry>`, which keeps the place inside the entry.
      Then the run goes on with `f10 flow next`.
 
 **Flows** are the frontmatter's `flows:`, a name to its ordered entries.
@@ -125,7 +125,7 @@ A project-defined entry's unit is its overlay, which is the whole step.
 A flow with no leading `plan` is **planless**: it writes no plan file, and a brief inline plan in chat stands in for it unless a saved one exists.
 Every run has a task id, a transient one for free text, so investigate runs and the id ties the run to it.
 The id names the run's badge, report and review directory, and the branch unless it is transient.
-Once the task is read, it marks `f10-state.sh set plan skipped`.
+Once the task is read, it marks `f10 state set plan skipped`.
 Its inline plan states the kind and its one line: a bug's reproduction and root cause, a refactor's invariant or a spike's question.
 It lists any gaps on their defaults.
 The inline plan also writes the change's intent as the plan step does (`f10 lore add intent --change <change> -m <what and why>`, `docs/lore.md`).
@@ -160,17 +160,17 @@ A change judge on a dirty tree skips the guard in one line.
   The commit is `f10 commit --step implement`.
   After a `pr` entry, push the integration, never forcing.
 - A base with no code yet (`code: none`) before implement asks once (AskUserQuestion) **wait**, or **proceed on the plan's assumption**.
-  Wait ends the run blocked: `f10-state.sh set ship blocked implement`, with a `note` naming the base task.
+  Wait ends the run blocked: `f10 state set ship blocked implement`, with a `note` naming the base task.
   Proceed builds against the base task's plan as the plan file records it.
-  **Driven**, nothing is asked: `f10-state.sh set ship blocked implement; f10-state.sh wait <base-id>; f10-state.sh note "waiting on <base-id>: its branch has no code yet" "rerun ship once <base-id> commits; the daemon does it by itself"`, then the report.
+  **Driven**, nothing is asked: `f10 state set ship blocked implement; f10 state wait <base-id>; f10 state note "waiting on <base-id>: its branch has no code yet" "rerun ship once <base-id> commits; the daemon does it by itself"`, then the report.
 - A guard failure is `set ship failed <entry>`, or `partial` once the run left something durable, such as the guard's own commit or an open PR (`conventions/core.md`).
   Its `state` row names that commit.
-  The same call then runs `f10-state.sh stop guard`, because the daemon tells the guard's stop from any other by that kind alone.
+  The same call then runs `f10 state stop guard`, because the daemon tells the guard's stop from any other by that kind alone.
   Its `note` names catchup, and a driven run's `next` is `run /f10:catchup --driven in the worktree, then run f10 resume <id>`.
 
 A `judge` entry routes the run by its verdict as the **judge** step says, its changes folded into the plan.
 A plan written this run needs no re-confirming.
-After the last unit, `f10-state.sh set ship done` follows the report back.
+After the last unit, `f10 state set ship done` follows the report back.
 
 **Lore** (`docs/lore.md`), after the flow's last entry and before the report back, when the run has a task id and is not a spike (a spike's knowledge is its report): the change's decisions and lessons, written now because every anchor names HEAD, the pushed commit after the last `pr` or the committed one after `commit`, so cleanup and the commit no longer move its lines.
 A flow ending at `implement` anchors the base commit and the tree's lines, and the report says so.
@@ -204,7 +204,7 @@ Skip point 2 when the tracker is the host's issues and the shipment is a PR/MR c
 The host links the two, and closes the issue on merge, not when the PR opens.
 
 Exit 3 from either is a normal end: the tracker takes no such write, and the final report alone carries the shipment.
-Any other failure leaves the shipment standing: `f10-state.sh set ship partial <last step>` with a `note`, and the comment is never retried, since it may have posted.
+Any other failure leaves the shipment standing: `f10 state set ship partial <last step>` with a `note`, and the comment is never retried, since it may have posted.
 A driven run reports back too; nothing is asked.
 
 **Exit**
@@ -288,7 +288,7 @@ A step's own **Driven** paragraph, such as judge's or catchup's, adds to this fi
 ## Questions become one ask
 
 Never open `AskUserQuestion`, and never end a turn on a question in chat.
-Every question the steps call for goes into one ask, which the procedure prints as `f10-state.sh ask` joined to a `blocked` badge.
+Every question the steps call for goes into one ask, which the procedure prints as `f10 state ask` joined to a `blocked` badge.
 
 - Number the questions, and put each one's options in brackets with the default first: `1. Reuse the saved plan? [reuse | re-plan]`.
   The inbox offers only bracketed options as choices.
@@ -304,7 +304,7 @@ These open questions never become an ask:
 - **A gap** stays on its default, and the report lists it (the plan's **Gaps** section).
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
 - **A base with no code, or not on origin before `pr`**, is a wait.
-  The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
+  The procedure stops with `f10 state wait <base-id>`, and the daemon sends ship again once the base moves.
 - **A stale task's verdict** ends the run blocked and names the verdict file (the judge step's **Before planning**).
 - **A bug task that carries its own investigation** is trusted when the cited code still reads as the task says, and verified otherwise.
 - **A costly bug under `debug_costly: skip` or `reproduce`** follows the frontmatter's value.
@@ -327,7 +327,7 @@ An answer arrives as your next prompt, numbered the way the ask was.
 A context line such as `f10: this reply answers your ask: 1. merge now` names the options chosen, and that line is the answer.
 A prompt that arrives while no ask is recorded is steering, not an answer.
 
-When the answer arrives, run `f10-state.sh set <phase> running [<leaf>]`, which clears the ask.
+When the answer arrives, run `f10 state set <phase> running [<leaf>]`, which clears the ask.
 In a ship run the leaf is the same flow entry the stop named, and the procedure prints that call beside the ask.
 Then mark each answered gap **Resolved** in the plan file and fold it into the stages.
 Then resume from the step that stopped.
