@@ -131,6 +131,8 @@ func TestStepOf(t *testing.T) {
 		"f10-state.sh set ship running implement; f10 project load implement": "implement",
 		"f10-state.sh set plan running":                                       "plan",
 		"f10-state.sh set ship running 'pr[pr-polish]'":                       "pr[pr-polish]",
+		"f10 state set ship running judge; f10 project load judge":            "judge",
+		"f10 state set plan running":                                          "plan",
 		"f10 project load fetch investigate plan":                             "fetch investigate plan",
 		"go test ./...": "",
 	} {

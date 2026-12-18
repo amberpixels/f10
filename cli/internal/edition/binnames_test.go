@@ -97,7 +97,7 @@ func TestTwoEditionsOnPathKeepTheirOwnNames(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	typed := "f10-state.sh set plan running; acme-state.sh set plan running; f10 status; acme status"
+	typed := "f10 state set plan running; acme state set plan running; f10 status; acme status"
 	want := "f10 state set plan running\nacme state set plan running\nf10 status\nacme status\n"
 
 	for _, dirs := range [][]string{{root, acme}, {acme, root}} {

@@ -20,7 +20,7 @@ import (
 var (
 	proseDirs  = []string{"steps", "skills", "conventions", "modes"}
 	codeSpanRe = regexp.MustCompile("`([^`]+)`")
-	// a word boundary before the binary: `bin/f10` and `f10-state.sh` are not it
+	// a word boundary before the binary: `bin/f10` and `f10-inject.sh` are not it
 	f10CallRe  = regexp.MustCompile(`(?:^|[\s(;|&"])f10((?: [a-z][a-z-]*)+)`)
 	hostCallRe = regexp.MustCompile(`(?:^|[\s(;|&"])(gh|glab)((?: [a-z][a-z-]*){1,2})`)
 )

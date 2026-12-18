@@ -478,7 +478,7 @@ func (env nextEnv) done(run *state.Run) error {
 	}
 
 	b.WriteString(
-		"next: the ship skill's Lore and Report back, then `" + edition.Script("state.sh") +
+		"next: the ship skill's Lore and Report back, then `" + edition.CLI() + " state" +
 			" set ship done`, then the final report (its Exit)\n",
 	)
 

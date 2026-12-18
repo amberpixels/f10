@@ -124,7 +124,7 @@ func Command() *cli.Command {
 func phased(r *state.Run, apply func() error) error {
 	if r.Turn != "" {
 		// the sentinel is built before main sets the edition, so the script is named here
-		return fmt.Errorf("%w: `%s done catchup` ends it", state.ErrPhaselessTurn, edition.Script("state.sh"))
+		return fmt.Errorf("%w: `%s done catchup` ends it", state.ErrPhaselessTurn, edition.CLI()+" state")
 	}
 
 	return apply()
@@ -227,7 +227,7 @@ func write(ctx context.Context, kind string, args []string, apply func(r *state.
 	if ue, ok := errors.AsType[*state.UsageError](applyErr); ok {
 		return nil, ui.Refuse(
 			ui.ExitUsage,
-			"run `"+edition.Script("state.sh")+"` with no argument for its usage",
+			"run `"+edition.CLI()+" state --help` for its usage",
 			"state: %s",
 			ue.Error(),
 		)

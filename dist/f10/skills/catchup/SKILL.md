@@ -97,7 +97,7 @@ A step's own **Driven** paragraph, such as judge's or catchup's, adds to this fi
 ## Questions become one ask
 
 Never open `AskUserQuestion`, and never end a turn on a question in chat.
-Every question the steps call for goes into one ask, which the procedure prints as `f10-state.sh ask` joined to a `blocked` badge.
+Every question the steps call for goes into one ask, which the procedure prints as `f10 state ask` joined to a `blocked` badge.
 
 - Number the questions, and put each one's options in brackets with the default first: `1. Reuse the saved plan? [reuse | re-plan]`.
   The inbox offers only bracketed options as choices.
@@ -113,7 +113,7 @@ These open questions never become an ask:
 - **A gap** stays on its default, and the report lists it (the plan's **Gaps** section).
 - **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
 - **A base with no code, or not on origin before `pr`**, is a wait.
-  The procedure stops with `f10-state.sh wait <base-id>`, and the daemon sends ship again once the base moves.
+  The procedure stops with `f10 state wait <base-id>`, and the daemon sends ship again once the base moves.
 - **A stale task's verdict** ends the run blocked and names the verdict file (the judge step's **Before planning**).
 - **A bug task that carries its own investigation** is trusted when the cited code still reads as the task says, and verified otherwise.
 - **A costly bug under `debug_costly: skip` or `reproduce`** follows the frontmatter's value.
@@ -136,7 +136,7 @@ An answer arrives as your next prompt, numbered the way the ask was.
 A context line such as `f10: this reply answers your ask: 1. merge now` names the options chosen, and that line is the answer.
 A prompt that arrives while no ask is recorded is steering, not an answer.
 
-When the answer arrives, run `f10-state.sh set <phase> running [<leaf>]`, which clears the ask.
+When the answer arrives, run `f10 state set <phase> running [<leaf>]`, which clears the ask.
 In a ship run the leaf is the same flow entry the stop named, and the procedure prints that call beside the ask.
 Then mark each answered gap **Resolved** in the plan file and fold it into the stages.
 Then resume from the step that stopped.
@@ -159,7 +159,7 @@ Its commands are in the procedure (`f10 workbook step:catchup`), which the skill
 
 This step writes no task, no plan and no tracker comment.
 It never writes a phase, because the ship run it may run between owns that state.
-Its `f10-state.sh done catchup` call is not a badge: it is the end signal that the daemon reads.
+Its `f10 state done catchup` call is not a badge: it is the end signal that the daemon reads.
 A run that meets no conflict, or finds nothing to bring in, is a **correct run**.
 
 **The branch marks.**
@@ -328,7 +328,7 @@ Otherwise leave the marks as they are, because the daemon clears them once its o
 Never abort the operation or reset the branch on a failure, because the daemon reads the state the run leaves and prompts again naming what is left.
 After the turn, the daemon checks the branch from git, runs verify itself where it can, clears the marks and pushes.
 A mark still set after a turn that was told to clear it reads as verify not green.
-The run never asks: no `AskUserQuestion` and no `f10-state.sh ask`.
+The run never asks: no `AskUserQuestion` and no `f10 state ask`.
 Verify runs in the foreground, or is waited on in the same turn, and the turn ends only at the report (`modes/driven.md`).
 The daemon reads point 5's `done catchup` signal as the run's end.
 The watcher reads only git: the mark, the tree, the base in the branch and no conflict marker.
@@ -352,7 +352,7 @@ Each choice is written down, one per file, so the reviewer and the change judge 
   Write it with `f10 pr edit --body-file <file>`, with the draft in a temp file outside the repo.
   With no PR, no line is written: lore and the report carry the choice, and the pr step renders the heading from lore when it opens the PR.
 
-Any failure is `f10-state.sh note "<what failed>" "<what is left>"` and then `f10-state.sh done catchup`, never an ask.
+Any failure is `f10 state note "<what failed>" "<what is left>"` and then `f10 state done catchup`, never an ask.
 The signal ends the turn, and git tells the daemon that it did not settle.
 That covers the **On failure** cases below and a conflict the step cannot settle at all, such as a binary file both sides changed or a regenerate that fails.
 

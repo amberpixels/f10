@@ -595,7 +595,7 @@ func unread(env Env, a Args, why string) string {
 
 	return "=== " + edition.CLI() + " task: not read ===\n" +
 		"`" + edition.CLI() + " task read` could not read it (" + strings.TrimSpace(why) + ").\n" +
-		"Read the task with " + adapter + ", and record it with `" + edition.Script("state.sh") + " task <id> <url>`.\n" +
+		"Read the task with " + adapter + ", and record it with `" + edition.CLI() + " state task <id> <url>`.\n" +
 		"Its labels give its kind: " + labelKinds + ".\n" +
 		"Then run `" + edition.CLI() + " preamble --adapter [--created <YYYY-MM-DD>] [--kind <bug|refactor|spike>] " + env.Skill + " -- " + args +
 		"` with the created date and the kind you read, each left out when the task shows none, and follow the task facts it prints.\n"
