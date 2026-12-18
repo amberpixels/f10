@@ -14,6 +14,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/agenthost"
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
@@ -169,6 +170,14 @@ func ThroughDaemon(
 		AfterRefresh: a.AfterRefresh,
 	}
 
+	// before any branch: a resume names its record and a rerun's --parallel
+	// reaches the running batch whether or not this client follows it
+	req.Resume = TuneAttach(w, t.Layout.StorageRoot.Path(), argv, a)
+
+	if stay == Report {
+		req.Env = append(req.Env, daemon.ReportPaneEnv+"="+agenthost.Here().Slot)
+	}
+
 	if stay != Follow {
 		info, err := daemon.Ensure(ctx, dir, ver)
 		if err != nil {
@@ -234,8 +243,6 @@ func ThroughDaemon(
 
 		return nil
 	}
-
-	req.Resume = TuneAttach(w, t.Layout.StorageRoot.Path(), argv, a)
 
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt)
 	defer stop()

@@ -353,6 +353,11 @@ const ExitNothingWatched = 7
 // number to, once the record is open.
 const NumberFileEnv = "F10_BATCH_FILE"
 
+// ReportPaneEnv names the agent host pane a start reports to, set by a client
+// that does not follow its batch; the batch records it for the daemon's
+// delivery. A following start leaves it unset, so nothing is reported twice.
+const ReportPaneEnv = "F10_REPORT_PANE"
+
 // ResumeEnv is set on every batch a daemon runs that starts an ExitResume
 // again. A batch under an older daemon, which lacks it, names the resume
 // command instead of exiting for a restart that never comes.

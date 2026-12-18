@@ -2,7 +2,7 @@
 name: start
 description: "f10 start skill - start tasks without leaving this session, each in its own worktree, agent host workspace and agent, run through the project's flow by the f10 daemon: plan, ship, then finish when the flow ends in it; a list, a range or a parent runs every task, ordered by the body's After: lines or typed on the line (A,B stacks B on A, C@A@B waits for A and B to merge), a dependent once its base has a commit (under --plan, once its base's plan is saved), pausing once an agent asks and nothing else can move; --discuss or a PR link opens one agent that summarises and waits; --propose reads the tasks (or the tasks a description finds) in this session and prints the one start command that bundles and orders them, starting nothing. Use when the user says \"/f10:start <task-id | ids | id -- id | parent | PR url | #n> [--plan | --discuss | --local | --flow <name>] [--pace <name>] [--after <task-id> | --base <branch>] [--task <id>] [--agent <profile> | --model <model>] [--parallel N] [--propose]\", asks to start, run or ship one or several tasks in new worktrees, to run a parent's subtasks, to discuss a task before planning, to pick up someone else's PR, or asks what to bundle, run in parallel or order before starting a set of tasks, which --propose answers in this session and --discuss in an agent of its own."
 allowed-tools: Bash, AskUserQuestion, Read, Grep
-argument-hint: "<id>[@<base>...][:profile]... | <id>,<id>... | <id> -- <id> | <PR url> [--plan | --discuss | --propose] [--pace <name>]"
+argument-hint: "<id>[@<base>...][:profile]... | <id>,<id>... | <id> -- <id> | <PR url> [--plan | --discuss | --propose] [--pace <name>] [--follow]"
 ---
 
 # f10 · start
@@ -155,11 +155,12 @@ Run it in the foreground: it returns once the daemon has the batch, and prints t
 Print its output and end the turn there, because the daemon's first prompt comes into this pane.
 
 **Every other start** runs the tasks through their flow, in the per-user f10 daemon.
-Run it in the foreground.
-From an agent pane it returns once the daemon has the batch, so this session holds no background shell and `/exit` stays clean.
+From an agent pane (`HERDR_PANE_ID` is set), run it in the foreground.
+It returns once the daemon has the batch, so this session holds no background shell and `/exit` stays clean.
 The daemon then reports the batch's end, each halt and each ask to this pane, as a prompt that arrives only while the pane is idle with an empty input box.
 Closing this pane moves those reports to the first idle agent on the project's main worktree.
-From a plain terminal, or with `--follow`, the command follows the batch to its end instead, and exits with the codes below.
+With `--follow`, or from a session with no pane, the command follows the batch to its end instead and exits with the codes below.
+Run that one in the background (`run_in_background`), because a flow can take hours and a foreground call ends at its timeout; its exit wakes this session.
 Rerunning the same arguments picks up the batch already running.
 `/f10:status --follow` follows every running batch by hand, and `f10 stop <id>` stops one.
 

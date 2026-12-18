@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -76,11 +77,13 @@ type Delivery struct {
 
 // Router reads the ledger after its cursor and hands each event to its sinks.
 type Router struct {
-	Dir    string // where deliveries.json lives
-	Ledger string // the ledger's path
-	Sinks  []Sink
-	Now    func() time.Time
-	Log    func(format string, args ...any)
+	Dir string // where deliveries.json lives
+	// Ledgers are the ledger paths to read: every edition's, because each
+	// batch records into its own edition's ledger
+	Ledgers func() []string
+	Sinks   []Sink
+	Now     func() time.Time
+	Log     func(format string, args ...any)
 }
 
 // Pending reports deliveries waiting, so the daemon does not idle out on them.
@@ -181,33 +184,60 @@ func (r *Router) try(ctx context.Context, st *state, d Delivery, now time.Time) 
 	_ = save(r.Dir, *st)
 }
 
+// read reads every ledger after its cursor. The first pass ever starts each
+// at its tail, so history is never replayed; a ledger that appears later,
+// such as a new edition's, is read from its first row.
 func (r *Router) read(ctx context.Context, st *state) error {
-	tail := ledger.OpenTail(r.Ledger)
+	first := st.Cursors == nil
+	if first {
+		st.Cursors = map[string]string{}
+	}
+
+	var errs []error
+
+	for _, path := range r.Ledgers() {
+		if err := r.readOne(ctx, st, path, first); err != nil {
+			errs = append(errs, err)
+		}
+	}
+
+	return errors.Join(errs...)
+}
+
+func (r *Router) readOne(ctx context.Context, st *state, path string, first bool) error {
+	tail := ledger.OpenTail(path)
 	defer tail.Close()
 
-	// a first start reads nothing before it: history is never replayed
-	if st.Cursor == "" {
+	cursor, seen := st.Cursors[path]
+	if first {
 		end, err := tail.End(ctx)
 		if err != nil {
 			return err
 		}
 
-		st.Cursor = end
+		st.Cursors[path] = end
 
 		return nil
 	}
 
+	if !seen {
+		cursor = "0"
+	}
+
+	ed := edition.Of(strings.TrimSuffix(filepath.Base(path), ".db"))
+
 	for {
-		page, err := tail.After(ctx, st.Cursor, ledger.Narrow{Kinds: Kinds})
+		page, err := tail.After(ctx, cursor, ledger.Narrow{Kinds: Kinds})
 		if err != nil {
 			return err
 		}
 
 		for _, p := range page.Rows {
-			r.take(st, p.Event)
+			r.take(st, ed, p.Event)
 		}
 
-		st.Cursor = page.Next
+		cursor = page.Next
+		st.Cursors[path] = cursor
 
 		if !page.Full {
 			return nil
@@ -217,7 +247,7 @@ func (r *Router) read(ctx context.Context, st *state) error {
 
 // take turns one ledger row into a pending delivery, or drops the ones it
 // settles: an answer drops its ask, a batch's end folds that batch's halts.
-func (r *Router) take(st *state, e ledger.Event) {
+func (r *Router) take(st *state, ed edition.Edition, e ledger.Event) {
 	if _, done := st.Delivered[e.ID]; done || st.has(e.ID) {
 		return
 	}
@@ -244,11 +274,11 @@ func (r *Router) take(st *state, e ledger.Event) {
 		})
 		st.Pending = append(st.Pending, d)
 	case ledger.TaskHalted:
-		if d, ok := taskHalted(e); ok {
+		if d, ok := taskHalted(ed, e); ok {
 			st.Pending = append(st.Pending, d)
 		}
 	case ledger.AskRaised:
-		if d, ok := askRaised(e); ok {
+		if d, ok := askRaised(ed, e); ok {
 			st.Pending = append(st.Pending, d)
 		}
 	}
@@ -274,7 +304,7 @@ func batchEnded(e ledger.Event) (Delivery, bool) {
 	}, true
 }
 
-func taskHalted(e ledger.Event) (Delivery, bool) {
+func taskHalted(ed edition.Edition, e ledger.Event) (Delivery, bool) {
 	p, err := ledger.Decode[*ledger.TaskHaltedPayload](e)
 	if (err != nil && !errors.Is(err, ledger.ErrNewerVersion)) || p.GetBatch() == 0 || p.GetRoot() == "" {
 		return Delivery{}, false
@@ -286,14 +316,14 @@ func taskHalted(e ledger.Event) (Delivery, bool) {
 	return Delivery{
 		Event: e.ID, Kind: e.Kind, Batch: n, Root: p.GetRoot(), Main: p.GetMain(), Task: e.Task, At: e.At,
 		Text: frame(e.Kind, n, fmt.Sprintf("batch %d halted a task", n), body,
-			"Tell the user in one line; "+edition.CLI()+" resume "+e.Task+" goes on once it is settled."),
+			"Tell the user in one line; "+ed.CLI()+" resume "+e.Task+" goes on once it is settled."),
 	}, true
 }
 
 // askRaised reads an ask's batch from its labels, else from the live batch
 // holding its task: the Stop hook usually raises a batch's ask first, with no
 // batch, and the drive's later raise merges into it without a row.
-func askRaised(e ledger.Event) (Delivery, bool) {
+func askRaised(ed edition.Edition, e ledger.Event) (Delivery, bool) {
 	p, err := ledger.Decode[*ledger.AskRaisedPayload](e)
 	if err != nil && !errors.Is(err, ledger.ErrNewerVersion) {
 		return Delivery{}, false
@@ -333,7 +363,7 @@ func askRaised(e ledger.Event) (Delivery, bool) {
 			n,
 			fmt.Sprintf("%s in batch %d asks", task, n),
 			body,
-			"Tell the user in one line. Answer it with "+edition.SkillPrefix()+"inbox: a reply typed here does not reach the asking agent.",
+			"Tell the user in one line. Answer it with "+ed.SkillPrefix()+"inbox: a reply typed here does not reach the asking agent.",
 		),
 	}, true
 }

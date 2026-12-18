@@ -13,7 +13,9 @@ import (
 // state is deliveries.json: where the router is in the ledger, what waits,
 // and what went out, kept a week so a ledger read again sends nothing twice.
 type state struct {
-	Cursor    string               `json:"cursor"`
+	// Cursors are where the router is in each edition's ledger, by path;
+	// nil before its first pass
+	Cursors   map[string]string    `json:"cursors"`
 	Pending   []Delivery           `json:"pending,omitempty"`
 	Delivered map[string]time.Time `json:"delivered,omitempty"`
 }

@@ -252,7 +252,7 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 		Layers:          layers,
 		StateDir:        state.Dir(ctx),
 		Session:         state.Session(),
-		Pane:            agenthost.Here().Slot,
+		Pane:            os.Getenv(daemon.ReportPaneEnv),
 		TTL:             state.TTL(),
 		InboxDir:        asks.Dir(ctx),
 		Dirs:            func(e edition.Edition) (string, string) { return state.DirOf(e), asks.DirOf(e) },

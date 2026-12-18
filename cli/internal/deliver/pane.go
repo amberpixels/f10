@@ -57,26 +57,28 @@ func (p PaneSink) Send(ctx context.Context, target string, d Delivery) error {
 func (p PaneSink) route(
 	ctx context.Context, h Host, d *Delivery, list []agentctl.AgentInfo, wss []agentctl.Workspace, expired bool,
 ) Route {
-	pane := ""
-	if rec, err := drivestore.Read(d.Root, d.Batch); err == nil {
-		pane = rec.Pane
+	// a batch with no starting pane was followed in its own shell, or
+	// recorded before panes were: nobody asked for it to be reported
+	rec, err := drivestore.Read(d.Root, d.Batch)
+	if err != nil || rec.Pane == "" {
+		return Route{}
 	}
+
+	pane := rec.Pane
 
 	usable := func(a agentctl.AgentInfo) bool { return d.Failed[a.Name] < maxFails }
 
-	if pane != "" {
-		for _, a := range list {
-			if a.Slot != pane || !usable(a) {
-				continue
-			}
+	for _, a := range list {
+		if a.Slot != pane || !usable(a) {
+			continue
+		}
 
-			if free(ctx, h, a) {
-				return Route{Target: a.Name}
-			}
+		if free(ctx, h, a) {
+			return Route{Target: a.Name}
+		}
 
-			if !expired {
-				return Route{Wait: true}
-			}
+		if !expired {
+			return Route{Wait: true}
 		}
 	}
 
@@ -96,10 +98,12 @@ func (p PaneSink) route(
 	return Route{}
 }
 
-// free is an agent between turns with an empty input box. A box it cannot
-// read counts as busy, because a blind prompt is what lands in a draft.
+// free is an agent between turns with an empty input box. Any other status,
+// such as blocked on a questionnaire or a permission dialog, is busy, and so
+// is a screen with no box or one it cannot read: a blind prompt would land in
+// the dialog or the draft.
 func free(ctx context.Context, h Host, a agentctl.AgentInfo) bool {
-	if a.Status == agentctl.StatusWorking {
+	if a.Status != agentctl.StatusIdle && a.Status != agentctl.StatusDone {
 		return false
 	}
 
@@ -113,9 +117,9 @@ func free(ctx context.Context, h Host, a agentctl.AgentInfo) bool {
 		return false
 	}
 
-	draft, _ := launch.InputDraft(screen)
+	draft, box := launch.InputDraft(screen)
 
-	return draft == ""
+	return box && draft == ""
 }
 
 // samePath compares two checkouts as the host and f10 may each spell them.

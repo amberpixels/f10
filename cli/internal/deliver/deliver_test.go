@@ -3,6 +3,7 @@ package deliver_test
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/deliver"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/testenv"
 )
@@ -26,6 +28,7 @@ type host struct {
 	prompts []string // "<name>: <first line>"
 	onSend  func()
 	fail    error
+	noBox   bool // the screen shows a dialog, no input box
 }
 
 func (h *host) Agents(context.Context) ([]agentctl.AgentInfo, error) { return h.agents, nil }
@@ -48,6 +51,10 @@ func (h *host) Prompt(_ context.Context, name, text string) error {
 }
 
 func (h *host) ScreenANSI(_ context.Context, name string) (string, error) {
+	if h.noBox {
+		return "Do you want to proceed?\n❯ 1. Yes\n  2. No\n", nil
+	}
+
 	if h.drafts[name] {
 		return "────────────\n❯ half a thought\n────────────\n", nil
 	}
@@ -97,10 +104,10 @@ func setup(t *testing.T) *fixture {
 	}
 
 	f.r = &deliver.Router{
-		Dir:    t.TempDir(),
-		Ledger: ledger.Path(t.Context()),
-		Sinks:  []deliver.Sink{deliver.PaneSink{Host: func() (deliver.Host, error) { return f.h, nil }}},
-		Now:    func() time.Time { return f.now },
+		Dir:     t.TempDir(),
+		Ledgers: func() []string { return []string{ledger.Path(t.Context())} },
+		Sinks:   []deliver.Sink{deliver.PaneSink{Host: func() (deliver.Host, error) { return f.h, nil }}},
+		Now:     func() time.Time { return f.now },
 	}
 
 	f.pass(t)
@@ -330,4 +337,65 @@ func (r *recorder) Prompt(_ context.Context, _, text string) error {
 	*r.got = text
 
 	return nil
+}
+
+func TestABlockedPaneIsBusy(t *testing.T) {
+	f := setup(t)
+	f.h.starting("blocked")
+	f.end(t)
+	f.pass(t)
+	f.want(t)
+
+	f.h.starting(agentctl.StatusIdle)
+	f.pass(t)
+	f.want(t, "w1:p1: batch 1 ended")
+}
+
+func TestAScreenWithNoInputBoxIsBusy(t *testing.T) {
+	f := setup(t)
+	f.h.noBox = true
+	f.end(t)
+	f.pass(t)
+	f.want(t)
+}
+
+// a batch with no starting pane was followed in its own shell: nobody asked
+// for a report, so no agent on the main worktree gets one
+func TestABatchWithNoPaneIsNeverDelivered(t *testing.T) {
+	f := setup(t)
+
+	if _, err := drivestore.Update(f.root, 1, func(r *drivestore.Record) { r.Pane = "" }); err != nil {
+		t.Fatal(err)
+	}
+
+	f.end(t)
+	f.pass(t)
+	f.want(t)
+
+	if f.r.Pending() {
+		t.Error("an unreported batch's end still pending")
+	}
+}
+
+// another edition's batch records into its own ledger, which the router
+// reads from its first row once it appears
+func TestAnotherEditionsLedgerIsRead(t *testing.T) {
+	f := setup(t)
+	own := ledger.Path(t.Context())
+	other := filepath.Join(t.TempDir(), "acme.db")
+	f.r.Ledgers = func() []string { return []string{own, other} }
+
+	// the test env pins every edition to one file: point acme's at its own
+	t.Setenv(ledger.PathEnv, other)
+
+	e, err := ledger.NewEvent(ledger.BatchEnded, &ledger.BatchEndedPayload{Batch: 1, Root: f.root, Main: f.main})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	e.At = f.now
+	ledger.RecordAs(edition.Of("acme"), e)
+	f.pass(t)
+
+	f.want(t, "w1:p1: batch 1 ended")
 }

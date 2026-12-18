@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -104,10 +105,10 @@ func runDaemon(ctx context.Context, cmd *cli.Command) error {
 	agents.SessionEnv = s.SessionEnv
 
 	s.Router = &deliver.Router{
-		Dir:    s.Dir,
-		Ledger: ledger.Path(ctx),
-		Sinks:  []deliver.Sink{deliver.PaneSink{Host: paneHost}},
-		Log:    logger.Printf,
+		Dir:     s.Dir,
+		Ledgers: func() []string { return ledgers(ctx) },
+		Sinks:   []deliver.Sink{deliver.PaneSink{Host: paneHost}},
+		Log:     logger.Printf,
 	}
 
 	err := s.Serve(ctx)
@@ -235,4 +236,17 @@ func paneHost() (deliver.Host, error) {
 	}
 
 	return h, nil
+}
+
+// ledgers are every edition's ledger: the daemon's own, and each <name>.db
+// beside it, which a batch run as another edition records into.
+func ledgers(ctx context.Context) []string {
+	own := ledger.Path(ctx)
+	if own == "" || os.Getenv(ledger.PathEnv) != "" {
+		return []string{own}
+	}
+
+	found, _ := filepath.Glob(filepath.Join(filepath.Dir(own), "*.db"))
+
+	return append([]string{own}, slices.DeleteFunc(found, func(p string) bool { return p == own })...)
 }
