@@ -37,6 +37,7 @@ import (
 	ledgercmd "github.com/amberpixels/f10/cli/internal/command/ledger"
 	lorecmd "github.com/amberpixels/f10/cli/internal/command/lore"
 	mcpcmd "github.com/amberpixels/f10/cli/internal/command/mcp"
+	panecmd "github.com/amberpixels/f10/cli/internal/command/pane"
 	prcmd "github.com/amberpixels/f10/cli/internal/command/pr"
 	preamblecmd "github.com/amberpixels/f10/cli/internal/command/preamble"
 	refscmd "github.com/amberpixels/f10/cli/internal/command/refs"
@@ -186,6 +187,7 @@ func buildApp() *cli.Command {
 			taskcmd.PlanCommand(),
 			taskcmd.SpikeCommand(),
 			taskcmd.DemoCommand(),
+			panecmd.Command(),
 			prcmd.Command(),
 			refscmd.Command(),
 			reviewcmd.Command(),

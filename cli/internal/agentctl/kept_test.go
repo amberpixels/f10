@@ -1,10 +1,9 @@
-package demo_test
+package agentctl_test
 
 import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
-	"github.com/amberpixels/f10/cli/internal/demo"
 )
 
 // A kept pane id counts only beside the agent that opened it: from another
@@ -12,7 +11,7 @@ import (
 func TestKeptPaneCountsOnlyBesideItsAgent(t *testing.T) {
 	t.Parallel()
 
-	k := demo.ParseKept(demo.Kept{Workspace: "w1", Slot: "w1:p1", Pane: "w1:p3"}.String())
+	k := agentctl.ParseKeptPane(agentctl.KeptPane{Workspace: "w1", Slot: "w1:p1", Pane: "w1:p3"}.String())
 	if k.Pane != "w1:p3" {
 		t.Fatalf("round trip lost the pane: %+v", k)
 	}
@@ -31,7 +30,7 @@ func TestKeptPaneCountsOnlyBesideItsAgent(t *testing.T) {
 		}
 	}
 
-	if demo.ParseKept("w1:p3\n").Pane != "" {
+	if agentctl.ParseKeptPane("w1:p3\n").Pane != "" {
 		t.Error("a bare pane id with no agent was taken as a kept pane")
 	}
 }

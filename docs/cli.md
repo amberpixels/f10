@@ -124,6 +124,10 @@ f10 plan read [id]       # the plan saved for that task; a bundle planned member
 f10 plan open [id]       # in your editor (--link writes the path, a file:// link on a terminal)
 f10 spike save [id] < report.md   # write the spike report to <storage root>/spikes/<ID>.md (a bundle's lead), creating spikes/ on first use; prints the path
 f10 demo open [id]       # the demo report, in the browser: the local page, else the published url in report.url (--link writes it)
+f10 pane run --label L [--below] [--replace] -- <cmd...>   # run a long command (a dev server, a test run) in a Herdr split beside the agent's pane, named L, where the user sees it; the argv runs as given, so a pipeline goes through sh -c; a label still running refuses without --replace; exit 3 outside Herdr or with no agent pane to split, so the caller runs it in place
+f10 pane wait L [--until RE] [--timeout 9m]   # exit with the command's code after `L: exit N`; --until returns 0 once its output matches RE (never the typed line), or the exit code if it ends first; exit 124 still running at the timeout, so wait again
+f10 pane read L [--lines 200]   # the pane's recent output, from its scrollback: a long log is cut to it, and a closed pane has none
+f10 pane close L | f10 pane list   # close the pane and forget the label; the labels beside this agent with running, exit N or gone
 f10 demo script [id]     # a hands-on demo's script.md in a Herdr split beside the agent's pane (40% wide), redrawn within a second of each edit; a second call beside the same agent reuses the open pane; exit 3 outside Herdr, with no agent pane to split, or when Herdr or the herdr-f10 plugin refuses, so the step keeps the script in chat
 f10 pr open [n | id]     # the PR or MR: a number is one, a task id its open one, else its last; none, their list; gh or glab decided by the remote (--link, --print as for task)
 f10 pr base [PR | id] [--origin]      # the base: the open PR's target, else the recorded stacked base, else the default branch

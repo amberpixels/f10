@@ -71,8 +71,9 @@ A static report also carries the script and the live url.
    Created records stay.
    The report names each one with its id, and removing them is the user's call.
 6. **Execute, or hand over.**
-   Static: run the script, capture evidence as you go, and note anything that behaved unlike the script.
-   Hands-on: seed the state and leave the app running.
+   Launch the app the overlay names as a long command (`conventions/core.md`), labeled `server`, and wait with `--until` its ready line, else its url's port.
+   Static: run the script, capture evidence as you go, and note anything that behaved unlike the script, then close the `server` pane.
+   Hands-on: seed the state and leave the app running, and the report names the `server` pane it runs in.
    Then write the script, with its urls filled in, to `script.md`, the one copy the user and you both read.
    Keep each step to a line or two, with its url on a line of its own, because the pane that shows it is narrow.
    When `f10 demo script` opens the pane (exit 0), print the file's path and its number of steps in chat, not the script itself.

@@ -61,6 +61,13 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
 - A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
   A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
 
+## Long commands
+
+A dev server, or a command that may outlast a minute, runs in a pane beside the agent, where the user sees it: `f10 pane run --label <name> -- <cmd>`, then `f10 pane wait <name>`, which exits with the command's code.
+Exit 3 from `run` means no pane here, so run the command in place as before.
+Exit 124 from `wait` means it is still running, so wait again.
+`--until <regex>` waits for a server's ready line instead of its exit, and `f10 pane read <name>` prints its output.
+
 ## When a step fails
 
 1. Stop at the failing step, and push, open or deploy nothing after it.
@@ -153,8 +160,9 @@ A static report also carries the script and the live url.
    Created records stay.
    The report names each one with its id, and removing them is the user's call.
 6. **Execute, or hand over.**
-   Static: run the script, capture evidence as you go, and note anything that behaved unlike the script.
-   Hands-on: seed the state and leave the app running.
+   Launch the app the overlay names as a long command (`conventions/core.md`), labeled `server`, and wait with `--until` its ready line, else its url's port.
+   Static: run the script, capture evidence as you go, and note anything that behaved unlike the script, then close the `server` pane.
+   Hands-on: seed the state and leave the app running, and the report names the `server` pane it runs in.
    Then write the script, with its urls filled in, to `script.md`, the one copy the user and you both read.
    Keep each step to a line or two, with its url on a line of its own, because the pane that shows it is narrow.
    When `f10 demo script` opens the pane (exit 0), print the file's path and its number of steps in chat, not the script itself.

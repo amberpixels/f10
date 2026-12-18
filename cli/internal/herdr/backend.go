@@ -300,6 +300,43 @@ func (b Backend) PaneExists(ctx context.Context, pane string) (bool, error) {
 	return PaneExists(b.scope(ctx), b.Dir, pane)
 }
 
+var _ agentctl.CommandPanes = Backend{}
+
+// RunPane refuses outside Herdr without trying. A failed rename keeps the
+// pane: the label is only what the user sees, and f10 keeps the id.
+func (b Backend) RunPane(ctx context.Context, p agentctl.CommandPane) (string, error) {
+	if err := b.Available(); err != nil {
+		return "", err
+	}
+
+	ctx = b.scope(ctx)
+
+	pane, err := SplitPane(ctx, p.Dir, p.Target, p.Direction)
+	if err != nil {
+		return "", err
+	}
+
+	if p.Label != "" {
+		_ = RenamePane(ctx, p.Dir, pane, p.Label)
+	}
+
+	if err := RunInPane(ctx, p.Dir, pane, p.Line); err != nil {
+		_ = ClosePane(ctx, p.Dir, pane)
+
+		return "", err
+	}
+
+	return pane, nil
+}
+
+func (b Backend) ReadPane(ctx context.Context, pane string, lines int) (string, error) {
+	return ReadPane(b.scope(ctx), b.Dir, pane, lines)
+}
+
+func (b Backend) ClosePane(ctx context.Context, pane string) error {
+	return ClosePane(b.scope(ctx), b.Dir, pane)
+}
+
 // scope runs the calls under the session agentctl.WithSession put on ctx,
 // else b's environment, when it has one. So a call made for one client runs
 // in that client's session, even while another one is the daemon's newest.

@@ -46,6 +46,10 @@ func (r Root) TransientLock() string { return r.statePath("transient.lock") }
 // Batches holds the batch records and the task leases.
 func (r Root) Batches() string { return r.statePath("batches") }
 
+// Panes holds the commands f10 runs in panes beside an agent: their
+// labels, specs and exit codes.
+func (r Root) Panes() string { return r.statePath("panes") }
+
 // statePath is name's path under state/, or its legacy path while that
 // exists: an older binary still running keeps using it, and its leases are
 // exclusive only if both binaries lock the same file.

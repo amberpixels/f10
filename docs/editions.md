@@ -225,7 +225,7 @@ f10: 0.100.0            # the f10 release the edition builds against and runs on
 version: 1.2.0          # the built plugin.json's version; the pin when absent
 skills: [plan, ship, ci, catchup, finish]   # every skill when absent
 # every command when absent; the core is always kept, and the list holds each command the kept skills run
-commands: [task, pr, start, finish, plan, status, resume, doctor, lore, audit, demo]
+commands: [task, pr, start, finish, plan, status, resume, doctor, lore, audit, demo, pane]
 steps: [prose/e2e.md]   # the team's own steps
 facts:                  # project.md frontmatter every repo of the edition shares
   tracker: {kind: github, id: AC-###}

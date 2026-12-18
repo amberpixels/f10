@@ -58,6 +58,9 @@ Point 4 lists what it holds, and points 1 and 3 add lines to it.
      However, red verify on throwaway code does not fail the step.
 2. **Verify locally.**
    A spike records red verify in its report instead (point 1).
+   Verify runs in place, unless the verify overlay marks it long.
+   Then it runs as a long command labeled `verify` (`conventions/core.md`), closed when green and left open when red, so the user sees the failure.
+   When the pane's output looks cut, rerun the failing command in place to read it whole.
    Skip verify only when the tree has not moved, which means this session already ran the same commands green and nothing has touched the working tree since.
    In that case, say so and move on.
 3. **Note the decisions** (`docs/lore.md`).

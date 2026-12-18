@@ -3,6 +3,7 @@ package herdr
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -569,5 +570,150 @@ func TestResizePane(t *testing.T) {
 
 	if want := "herdr pane resize --pane w1:p1 --direction right --amount 0.05"; (*calls)[0] != want {
 		t.Errorf("called %q, want %q", (*calls)[0], want)
+	}
+}
+
+func TestSplitPaneReadsTheNewPane(t *testing.T) {
+	calls := fake(t, shell.Result{Stdout: `{"result":{"pane":{"pane_id":"w1:p4"}}}`})
+
+	pane, err := SplitPane(t.Context(), "/repo", "w1:p1", "down")
+	if pane != "w1:p4" || err != nil {
+		t.Fatalf("SplitPane = %q, %v", pane, err)
+	}
+
+	if want := "herdr pane split --pane w1:p1 --direction down --cwd /repo --no-focus"; (*calls)[0] != want {
+		t.Errorf("called %q, want %q", (*calls)[0], want)
+	}
+
+	fake(t, shell.Result{Stdout: `{"result":{}}`})
+
+	if _, err := SplitPane(t.Context(), "/repo", "w1:p1", ""); err == nil {
+		t.Error("an answer with no pane id was taken")
+	}
+}
+
+const (
+	shellBusy = `{"result":{"process_info":{"shell_pid":10,"foreground_process_group_id":11}}}`
+	shellIdle = `{"result":{"process_info":{"shell_pid":10,"foreground_process_group_id":10}}}`
+)
+
+// A fresh split's shell is still in its rc files: the line waits for its
+// prompt, then goes whole.
+func TestRunInPaneWaitsForThePrompt(t *testing.T) {
+	seam.Swap(t, &StartPoll, time.Millisecond)
+
+	calls := fake(t, shell.Result{Stdout: shellBusy}, shell.Result{Stdout: shellIdle}, shell.Result{})
+
+	if err := RunInPane(t.Context(), "/repo", "w1:p4", "'/bin/f10' pane exec '/s/spec.json'"); err != nil {
+		t.Fatal(err)
+	}
+
+	want := []string{
+		"herdr pane process-info --pane w1:p4",
+		"herdr pane process-info --pane w1:p4",
+		"herdr pane run w1:p4 '/bin/f10' pane exec '/s/spec.json'",
+	}
+	if !slices.Equal(*calls, want) {
+		t.Errorf("called %q, want %q", *calls, want)
+	}
+}
+
+func TestRunInPaneGivesUpAtTheDeadline(t *testing.T) {
+	seam.Swap(t, &StartPoll, time.Millisecond)
+	seam.Swap(t, &ReadyDeadline, 5*time.Millisecond)
+
+	calls := fake(t, shell.Result{Stdout: shellBusy})
+
+	if err := RunInPane(t.Context(), "/repo", "w1:p4", "x"); err == nil {
+		t.Fatal("RunInPane typed into a shell that never reached its prompt")
+	}
+
+	for _, c := range *calls {
+		if strings.HasPrefix(c, "herdr pane run") {
+			t.Errorf("typed blind: %q", c)
+		}
+	}
+}
+
+func TestReadPaneIsRawText(t *testing.T) {
+	calls := fake(t, shell.Result{Stdout: "line one\nline two\n"})
+
+	out, err := ReadPane(t.Context(), "/repo", "w1:p4", 50)
+	if out != "line one\nline two\n" || err != nil {
+		t.Fatalf("ReadPane = %q, %v", out, err)
+	}
+
+	if want := "herdr pane read w1:p4 --source recent-unwrapped --lines 50"; (*calls)[0] != want {
+		t.Errorf("called %q, want %q", (*calls)[0], want)
+	}
+
+	fake(t, shell.Result{Code: 1, Stderr: `{"error":{"code":"pane_not_found","message":"pane w1:p4 not found"}}`})
+
+	if _, err := ReadPane(t.Context(), "/repo", "w1:p4", 50); !IsCode(err, CodePaneNotFound) {
+		t.Errorf("err = %v, want pane_not_found", err)
+	}
+}
+
+func TestBackendRunPaneRefusesOutsideHerdr(t *testing.T) {
+	calls := fake(t, shell.Result{})
+
+	b := Backend{Dir: "/repo", Env: []string{"PATH=/bin"}}
+	if _, err := b.RunPane(t.Context(), agentctl.CommandPane{Target: "w1:p1", Line: "x"}); !errors.Is(
+		err, ErrNotInside) {
+		t.Errorf("RunPane err = %v, want ErrNotInside", err)
+	}
+
+	if len(*calls) != 0 {
+		t.Errorf("called herdr outside it: %q", *calls)
+	}
+}
+
+// The pane is split, named and run in order; a shell that never readies
+// closes the pane rather than leave an empty split behind.
+func TestBackendRunPane(t *testing.T) {
+	seam.Swap(t, &StartPoll, time.Millisecond)
+	seam.Swap(t, &shell.Has, func(string) bool { return true })
+
+	calls := fake(t,
+		shell.Result{Stdout: `{"result":{"pane":{"pane_id":"w1:p4"}}}`},
+		shell.Result{Stdout: `{"result":{}}`},
+		shell.Result{Stdout: shellIdle},
+		shell.Result{},
+	)
+
+	b := Backend{Dir: "/repo", Env: []string{"HERDR_ENV=1"}}
+
+	pane, err := b.RunPane(t.Context(), agentctl.CommandPane{
+		Label: "tests", Target: "w1:p1", Direction: "right", Dir: "/repo", Line: "x",
+	})
+	if pane != "w1:p4" || err != nil {
+		t.Fatalf("RunPane = %q, %v", pane, err)
+	}
+
+	want := []string{
+		"herdr pane split --pane w1:p1 --direction right --cwd /repo --no-focus",
+		"herdr pane rename w1:p4 tests",
+		"herdr pane process-info --pane w1:p4",
+		"herdr pane run w1:p4 x",
+	}
+	if !slices.Equal(*calls, want) {
+		t.Errorf("called %q, want %q", *calls, want)
+	}
+
+	seam.Swap(t, &ReadyDeadline, 0)
+
+	calls = fake(t,
+		shell.Result{Stdout: `{"result":{"pane":{"pane_id":"w1:p5"}}}`},
+		shell.Result{Stdout: `{"result":{}}`},
+		shell.Result{Stdout: shellBusy},
+		shell.Result{Stdout: `{"result":{"type":"ok"}}`},
+	)
+
+	if _, err := b.RunPane(t.Context(), agentctl.CommandPane{Target: "w1:p1", Dir: "/repo", Line: "x"}); err == nil {
+		t.Fatal("RunPane succeeded on a shell that never readied")
+	}
+
+	if last := (*calls)[len(*calls)-1]; last != "herdr pane close w1:p5" {
+		t.Errorf("last call %q, want the pane closed", last)
 	}
 }

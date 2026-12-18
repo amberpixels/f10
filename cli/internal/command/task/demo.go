@@ -138,7 +138,7 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 
 	kept := filepath.Join(dir, storage.DemoPane)
 	if raw, err := os.ReadFile(kept); err == nil {
-		if k := demo.ParseKept(string(raw)); k.Beside(here) {
+		if k := agentctl.ParseKeptPane(string(raw)); k.Beside(here) {
 			if open, err := panes.PaneExists(ctx, k.Pane); err == nil && open {
 				_, err := fmt.Fprintln(cmd.Writer, "already beside the chat: "+script)
 
@@ -163,7 +163,7 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if pane != "" {
-		k := demo.Kept{Workspace: here.Workspace, Slot: here.Slot, Pane: pane}
+		k := agentctl.KeptPane{Workspace: here.Workspace, Slot: here.Slot, Pane: pane}
 		if err := os.WriteFile(kept, []byte(k.String()), 0o600); err != nil {
 			return err
 		}
