@@ -40,6 +40,8 @@ const (
 	// ParentDelivered is a batch's or the watcher's finish of a parent's last
 	// open subtask, which left the parent open
 	ParentDelivered = "parent_delivered"
+	// BatchEnded is a daemon batch's end, an ask pause excluded, with its report
+	BatchEnded = "batch_ended"
 
 	PlanSaved         = "plan_saved"
 	PlanSuperseded    = "plan_superseded"

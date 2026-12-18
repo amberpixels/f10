@@ -551,8 +551,9 @@ message Batch {
   // tasks are the batch's tasks as typed, a bundle joined by +. Any of
   // them names the batch to Resume and StopBatch.
   repeated string tasks = 5;
-  // followed is whether a client follows a running batch: a start, a
-  // resume, f10 status --follow or f10 daemon logs -f. False when not running.
+  // followed is whether a client follows a running batch (a start, a
+  // resume, f10 status --follow or f10 daemon logs -f), or the daemon
+  // reports it to the pane that started it. False when not running.
   bool followed = 6;
 }
 

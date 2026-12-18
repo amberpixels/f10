@@ -36,6 +36,10 @@ type Record struct {
 	CutSkills []string   `yaml:"cut_skills,omitempty"`
 	Cancelled *time.Time `yaml:"cancelled,omitempty"`
 	Session   string     `yaml:"session,omitempty"` // the session that created it, "" from a plain terminal
+	// Pane is the agent host pane that last started the batch without
+	// following it. The daemon reports the batch's end, halts and asks there.
+	// It is "" for a batch nobody asked to be reported.
+	Pane string `yaml:"pane,omitempty"`
 	// Parallel is the cap on tasks running a skill at once, as the drive
 	// took it; a rerun or a resume keeps it unless it passes --parallel
 	Parallel int `yaml:"parallel,omitempty"`

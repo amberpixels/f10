@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -21,8 +22,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/api"
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
 	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/deliver"
 	"github.com/amberpixels/f10/cli/internal/drive"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/remote"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -100,6 +103,13 @@ func runDaemon(ctx context.Context, cmd *cli.Command) error {
 	// the handlers' Herdr calls run under the newest local session, since the
 	// daemon outlives the client that spawned it
 	agents.SessionEnv = s.SessionEnv
+
+	s.Router = &deliver.Router{
+		Dir:     s.Dir,
+		Ledgers: func() []string { return ledgers(ctx) },
+		Sinks:   []deliver.Sink{deliver.PaneSink{Host: paneHost}},
+		Log:     logger.Printf,
+	}
 
 	err := s.Serve(ctx)
 	if errors.Is(err, daemon.ErrRunning) {
@@ -210,4 +220,33 @@ func runDaemonLogs(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	return err
+}
+
+// paneHost is the agent host under the newest local session, which can list
+// its agents and workspaces.
+func paneHost() (deliver.Host, error) {
+	b := agents.Agents("")
+	if err := b.Available(); err != nil {
+		return nil, err
+	}
+
+	h, ok := b.(deliver.Host)
+	if !ok {
+		return nil, fmt.Errorf("%s lists no agents", b.Name())
+	}
+
+	return h, nil
+}
+
+// ledgers are every edition's ledger: the daemon's own, and each <name>.db
+// beside it, which a batch run as another edition records into.
+func ledgers(ctx context.Context) []string {
+	own := ledger.Path(ctx)
+	if own == "" || os.Getenv(ledger.PathEnv) != "" {
+		return []string{own}
+	}
+
+	found, _ := filepath.Glob(filepath.Join(filepath.Dir(own), "*.db"))
+
+	return append([]string{own}, slices.DeleteFunc(found, func(p string) bool { return p == own })...)
 }

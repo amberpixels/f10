@@ -40,7 +40,7 @@ A row names the feature, where f10 uses it, and what another harness would have 
 | `AskUserQuestion`, a questionnaire with options | 28 prose files, and the `hook`, `observe`, `preamble` and `workbook` code. Gaps, asks and the inbox are built on it. | A structured question to the user. Plain text questions would change how the daemon detects an ask. |
 | The `Agent` tool, with a `model` and an `effort` | The audit, judge, review-local and cleanup-rules subagents, and the agent profile's `Agent tool:` part | A subagent with its own context, and a way to choose its model |
 | The `Skill` tool | A chained skill (`&& /f10:<skill>`) is invoked with it | A way for a run to start another skill |
-| `Bash` with `run_in_background`, and `Read`, `Write`, `Edit`, `Grep`, `Glob` | The start skill runs `f10 start` in the background. Every skill lists the others in `allowed-tools`. | A shell, file tools, and a background command that wakes the session when it exits |
+| `Bash`, `Read`, `Write`, `Edit`, `Grep`, `Glob` | The start skill runs `f10 start` in the foreground, and the daemon prompts the pane with the batch's reports. Every skill lists the others in `allowed-tools`. | A shell, file tools, and a pane the host can prompt |
 
 ## Outside a run
 

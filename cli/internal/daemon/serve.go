@@ -76,6 +76,10 @@ type Server struct {
 	// Service is a daemon launchd or systemd keeps: it never idles out, and
 	// while another daemon holds the lease it waits to take over.
 	Service bool
+	// Router delivers ledger events to panes on each DeliverEvery. Nil
+	// delivers nothing.
+	Router       Router
+	DeliverEvery time.Duration
 	// Binary is the daemon's own executable, watched for a rebuild in place.
 	// "" watches nothing, and by default it is os.Executable.
 	Binary string
@@ -180,6 +184,7 @@ func (s *Server) Serve(ctx context.Context) error {
 	s.PassDeadline = cmp.Or(s.PassDeadline, 15*time.Minute)
 	s.PassGrace = cmp.Or(s.PassGrace, 10*time.Second)
 	s.RefreshQuiet = cmp.Or(s.RefreshQuiet, 5*time.Second)
+	s.DeliverEvery = cmp.Or(s.DeliverEvery, 15*time.Second)
 
 	if s.Log == nil {
 		s.Log = log.New(io.Discard, "", 0)
@@ -256,6 +261,9 @@ func (s *Server) Serve(ctx context.Context) error {
 	quiet := time.NewTicker(s.RefreshQuiet)
 	defer quiet.Stop()
 
+	deliver := time.NewTicker(s.DeliverEvery)
+	defer deliver.Stop()
+
 	mode := stopMode{drain: true}
 
 loop:
@@ -277,6 +285,8 @@ loop:
 
 				break loop
 			}
+		case <-deliver.C:
+			s.deliver(ctx)
 		case now := <-tick.C:
 			s.passDue(now)
 			s.reconcileRemote()
@@ -367,6 +377,12 @@ func (s *Server) ResumeDrive(root, dir string, env []string, n int) (Started, er
 }
 
 func (s *Server) idle() bool {
+	// a report waiting for a busy pane keeps the daemon up. The router drops
+	// it once every target is past its wait
+	if s.Router != nil && s.Router.Pending() {
+		return false
+	}
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -954,4 +970,28 @@ func liveKey(root string, n int) string {
 	}
 
 	return rec.Key()
+}
+
+// A Router delivers ledger events, such as a batch's end, to whoever should
+// hear of them. The daemon only paces it.
+type Router interface {
+	Pass(ctx context.Context) error
+	Pending() bool
+}
+
+// deliverDeadline bounds one delivery pass, so a hung host call never
+// holds the loop.
+const deliverDeadline = 30 * time.Second
+
+func (s *Server) deliver(ctx context.Context) {
+	if s.Router == nil {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, deliverDeadline)
+	defer cancel()
+
+	if err := s.Router.Pass(ctx); err != nil {
+		s.Log.Printf("delivering events: %v", err)
+	}
 }

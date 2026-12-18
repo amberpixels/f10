@@ -155,6 +155,38 @@
       "required": [],
       "type": "object"
     },
+    "batch_ended": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/batch_ended.v1"
+        }
+      ]
+    },
+    "batch_ended.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "batch": {
+          "type": "integer"
+        },
+        "code": {
+          "type": "integer"
+        },
+        "main": {
+          "type": "string"
+        },
+        "report": {
+          "type": "string"
+        },
+        "root": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "committed": {
       "oneOf": [
         {
@@ -1644,7 +1676,16 @@
             "null"
           ]
         },
+        "batch": {
+          "type": "integer"
+        },
+        "main": {
+          "type": "string"
+        },
         "reason": {
+          "type": "string"
+        },
+        "root": {
           "type": "string"
         },
         "skill": {

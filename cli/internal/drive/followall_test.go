@@ -3,6 +3,8 @@
 package drive
 
 import (
+	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -11,8 +13,10 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -310,5 +314,76 @@ func TestOnlyFollowsUnderTheDaemon(t *testing.T) {
 
 	if !strings.Contains(out.String(), "only follows") || !strings.Contains(out.String(), "f10 status --follow") {
 		t.Errorf("line = %q", out.String())
+	}
+}
+
+// Report under the daemon records the batch's end, never on an ask pause,
+// which the batch resumes from.
+func TestReportRecordsTheEndButNotAPause(t *testing.T) {
+	for name, c := range map[string]struct {
+		code    int
+		daemon  bool
+		records bool
+	}{
+		"halted":          {code: ui.ExitHalted, daemon: true, records: true},
+		"asking":          {code: ui.ExitAsk, daemon: true},
+		"no daemon":       {code: ui.ExitHalted},
+		"finished in one": {code: 0, daemon: true, records: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if c.daemon {
+				t.Setenv(daemon.NumberFileEnv, filepath.Join(t.TempDir(), "n"))
+			} else {
+				t.Setenv(daemon.NumberFileEnv, "")
+			}
+
+			var got []ledger.Event
+
+			in := &DriveInput{
+				Out: io.Discard, Root: "/root", Main: "/main", Now: time.Now,
+				Rec:    &drivestore.Record{Number: 4},
+				Record: func(_ context.Context, _ string, e ledger.Event) { got = append(got, e) },
+			}
+			in.Runs = capRuns(1)
+			in.Runs[0].End = &driveResult{Row: "ended", Code: c.code}
+
+			_ = in.Report(in.Runs, nil)
+
+			if !c.records {
+				if len(got) != 0 {
+					t.Fatalf("recorded %d rows", len(got))
+				}
+
+				return
+			}
+
+			if len(got) != 1 || got[0].Kind != ledger.BatchEnded {
+				t.Fatalf("recorded %+v, want one batch_ended", got)
+			}
+
+			p, err := ledger.Decode[*ledger.BatchEndedPayload](got[0])
+			if err != nil || p.GetBatch() != 4 || p.GetRoot() != "/root" || p.GetMain() != "/main" ||
+				int(p.GetCode()) != c.code {
+				t.Errorf("payload %+v, %v", p, err)
+			}
+		})
+	}
+}
+
+// A start follows its batch from a plain terminal or with --follow. From an
+// agent pane it leaves the batch to report there.
+func TestStayFor(t *testing.T) {
+	for _, c := range []struct {
+		follow bool
+		pane   string
+		want   Stay
+	}{
+		{pane: "", want: Follow},
+		{pane: "w1:p1", want: Report},
+		{follow: true, pane: "w1:p1", want: Follow},
+	} {
+		if got := StayFor(drivectl.DriveArgs{Follow: c.follow}, c.pane); got != c.want {
+			t.Errorf("follow %v, pane %q: %v, want %v", c.follow, c.pane, got, c.want)
+		}
 	}
 }

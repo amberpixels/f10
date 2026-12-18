@@ -87,6 +87,7 @@ message Event {
     agents.v1.AskAnswered ask_answered = 33;
     WatchReported watch_reported = 34;
     ParentDelivered parent_delivered = 35;
+    BatchEnded batch_ended = 36;
   }
 }
 
@@ -269,6 +270,23 @@ message TaskHalted {
   string skill = 1;
   string reason = 2;
   repeated string attempts = 3;
+  // batch is the halting batch's number, 0 in a row written before it was
+  // kept; root is its storage root, where the batch record lives.
+  int32 batch = 4;
+  string root = 5;
+  // main is the project's main checkout; the row's own is the worktree.
+  string main = 6;
+}
+
+// BatchEnded is ledger kind batch_ended: a batch the daemon ran reached its
+// end, an ask pause excluded, with the report its follower prints.
+message BatchEnded {
+  int32 batch = 1;
+  int32 code = 2;
+  string report = 3;
+  // root is the storage root and main the project's main checkout.
+  string root = 4;
+  string main = 5;
 }
 
 // TaskSized is ledger kind task_sized: a branch's diffstat against its base.

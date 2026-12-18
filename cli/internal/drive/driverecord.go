@@ -158,6 +158,14 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 
 	in.own = own
 
+	// a launch that reports to a pane makes it the batch's reporting pane.
+	// A resume keeps the recorded one, because it starts from no pane
+	if in.launched {
+		if in.Pane != in.Rec.Pane {
+			in.save(func(rec *drivestore.Record) { rec.Pane = in.Pane })
+		}
+	}
+
 	// a drive process serves this one batch, so it runs as the batch's
 	// edition, whichever client resumed it
 	edition.SetProcess(in.edition())
@@ -418,6 +426,8 @@ func DriveList(
 			status = "cancelled, stopping (pid " + strconv.Itoa(holder.PID) + ")"
 		case rec.Cancelled != nil:
 			status = "cancelled"
+		case running && rec.Pane != "" && !BatchFollowed(root, rec.Number):
+			status = "running (pid " + strconv.Itoa(holder.PID) + "), reports to pane " + rec.Pane
 		case running && !BatchFollowed(root, rec.Number):
 			status = "running (pid " + strconv.Itoa(holder.PID) + "), not followed: " +
 				nextaction.Follow.For(edition.Process(), "") + " follows it"

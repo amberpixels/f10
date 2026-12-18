@@ -226,7 +226,8 @@ type batchJSON struct {
 	// Tasks are the batch's tasks as typed. Any of them names the batch to
 	// stop, resume and daemon logs, which take no number.
 	Tasks []string `json:"tasks"`
-	// Followed marks a running batch some client follows. A running batch
-	// without it reports to nobody until status --follow picks it up.
+	// Followed marks a running batch some client follows, or whose starting
+	// pane the daemon reports to. A running batch without it reports to
+	// nobody until status --follow picks it up.
 	Followed bool `json:"followed"`
 }
