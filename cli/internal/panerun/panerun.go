@@ -1,7 +1,6 @@
 // Package panerun runs a command in a labeled pane beside an agent and
-// waits on it. The host only opens, reads and closes panes; the exit code
-// comes from a small wrapper the pane's shell runs (Exec), because a host
-// such as herdr types into a shell and never learns how a command ended.
+// waits on it. The exit code comes from a wrapper the pane's shell runs
+// (Exec), because a host such as herdr never learns how a typed line ended.
 package panerun
 
 import (

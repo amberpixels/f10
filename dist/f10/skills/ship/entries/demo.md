@@ -75,7 +75,8 @@ A static report also carries the script and the live url.
    Run `f10 pane run --label server -- <launch command>`, then `f10 pane wait server --until <its ready line, else its port>`.
    A `server: still running` line means wait again, and a `server: exit N` line means the app stopped: read why with `f10 pane read server`.
    Exit 3 from `run` means no pane here: start the app in the background as before, and wait on its port.
-   Static: run the script, capture evidence as you go, and note anything that behaved unlike the script, then close the `server` pane.
+   Static: run the script, capture evidence as you go, and note anything that behaved unlike the script.
+   Then close the `server` pane.
    Hands-on: seed the state and leave the app running, and the report names the `server` pane it runs in.
    Then write the script, with its urls filled in, to `script.md`, the one copy the user and you both read.
    Keep each step to a line or two, with its url on a line of its own, because the pane that shows it is narrow.
