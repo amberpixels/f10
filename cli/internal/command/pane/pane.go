@@ -123,14 +123,25 @@ func load(ctx context.Context, cmd *cli.Command, verb string) (env, error) {
 	return env{panes: panes, here: here, reg: panerun.Registry{Dir: t.Layout.StorageRoot.Panes()}, dir: t.Dir}, nil
 }
 
-// find is the run a verb's label names, refused when it names none.
-func (e env) find(cmd *cli.Command, verb string) (panerun.Run, error) {
+// loadLabeled is load for a verb that takes one label, checked first so a
+// usage error reads the same inside a host and out.
+func loadLabeled(ctx context.Context, cmd *cli.Command, verb string) (env, panerun.Run, error) {
 	if cmd.Args().Len() != 1 {
-		return panerun.Run{}, ui.Refuse(ui.ExitUsage, "name one label", "pane %s: pass one <label>", verb)
+		return env{}, panerun.Run{}, ui.Refuse(ui.ExitUsage, "name one label", "pane %s: pass one <label>", verb)
 	}
 
-	label := cmd.Args().First()
+	e, err := load(ctx, cmd, verb)
+	if err != nil {
+		return env{}, panerun.Run{}, err
+	}
 
+	run, err := e.find(cmd.Args().First(), verb)
+
+	return e, run, err
+}
+
+// find is the run label names, refused when it names none.
+func (e env) find(label, verb string) (panerun.Run, error) {
 	run, ok, err := e.reg.Find(e.here, label)
 	if err != nil {
 		return panerun.Run{}, err
@@ -231,12 +242,7 @@ func runWait(ctx context.Context, cmd *cli.Command) error {
 		until = re
 	}
 
-	e, err := load(ctx, cmd, "wait")
-	if err != nil {
-		return err
-	}
-
-	run, err := e.find(cmd, "wait")
+	e, run, err := loadLabeled(ctx, cmd, "wait")
 	if err != nil {
 		return err
 	}
@@ -269,12 +275,7 @@ func runWait(ctx context.Context, cmd *cli.Command) error {
 }
 
 func runRead(ctx context.Context, cmd *cli.Command) error {
-	e, err := load(ctx, cmd, "read")
-	if err != nil {
-		return err
-	}
-
-	run, err := e.find(cmd, "read")
+	e, run, err := loadLabeled(ctx, cmd, "read")
 	if err != nil {
 		return err
 	}
@@ -297,12 +298,7 @@ func runRead(ctx context.Context, cmd *cli.Command) error {
 }
 
 func runClose(ctx context.Context, cmd *cli.Command) error {
-	e, err := load(ctx, cmd, "close")
-	if err != nil {
-		return err
-	}
-
-	run, err := e.find(cmd, "close")
+	e, run, err := loadLabeled(ctx, cmd, "close")
 	if err != nil {
 		return err
 	}

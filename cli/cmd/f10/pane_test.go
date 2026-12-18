@@ -36,7 +36,12 @@ func TestPaneRunOnAHostWithoutCommandPanesDeclines(t *testing.T) {
 	}
 }
 
+// Usage errors come before the host is looked for, so they read the same
+// inside Herdr and out.
 func TestPaneRunRefusesABadLabelOrNoCommand(t *testing.T) {
+	t.Setenv("HERDR_ENV", "")
+	t.Setenv("HERDR_PANE_ID", "")
+
 	t.Chdir(testkit.TracedRepo(t, "PN-3/thing", ""))
 
 	for _, args := range [][]string{
