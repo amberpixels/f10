@@ -370,7 +370,7 @@ func TestReportRecordsTheEndButNotAPause(t *testing.T) {
 	}
 }
 
-// A start follows its batch from a plain terminal or with --follow; from an
+// A start follows its batch from a plain terminal or with --follow. From an
 // agent pane it leaves the batch to report there.
 func TestStayFor(t *testing.T) {
 	for _, c := range []struct {

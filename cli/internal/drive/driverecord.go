@@ -158,8 +158,8 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 
 	in.own = own
 
-	// a launch from a pane makes it the batch's reporting pane; a resume
-	// runs under the daemon's session, whose pane is nobody's start
+	// a launch that reports to a pane makes it the batch's reporting pane.
+	// A resume keeps the recorded one, because it starts from no pane
 	if in.launched {
 		if in.Pane != in.Rec.Pane {
 			in.save(func(rec *drivestore.Record) { rec.Pane = in.Pane })

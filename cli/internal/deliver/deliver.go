@@ -1,7 +1,7 @@
 // Package deliver is the daemon's router from ledger events to the people
-// who should hear of them: a batch's end, a halted task and a batch's ask
-// go to the pane that started the batch. The drive only writes ledger rows,
-// so a new event or a new sink is added here alone.
+// who should hear of them. A batch's end, a halted task and a batch's ask go
+// to the pane that started the batch. The drive only writes ledger rows, so
+// a new event or a new sink is added here alone.
 package deliver
 
 import (
@@ -47,8 +47,8 @@ type Host interface {
 
 // A Sink routes deliveries to one kind of target.
 type Sink interface {
-	// Route picks d's target now: a target to send to, a wait, or neither,
-	// which leaves d to the next sink.
+	// Route picks d's target now. It returns a target to send to, or a
+	// wait. Neither leaves d to the next sink.
 	Route(ctx context.Context, d *Delivery, now time.Time) (Route, error)
 	// Send hands d to target.
 	Send(ctx context.Context, target string, d Delivery) error
@@ -125,7 +125,7 @@ func (r *Router) Pass(ctx context.Context) error {
 
 // try routes d through the first sink that has a target for it or waits
 // on one. The claim is saved before the send, so a daemon that dies
-// mid-send never sends it twice; a failed send puts it back.
+// mid-send never sends it twice. A failed send puts it back.
 func (r *Router) try(ctx context.Context, st *state, d Delivery, now time.Time) {
 	for _, s := range r.Sinks {
 		rt, err := s.Route(ctx, &d, now)
@@ -185,8 +185,8 @@ func (r *Router) try(ctx context.Context, st *state, d Delivery, now time.Time) 
 }
 
 // read reads every ledger after its cursor. The first pass ever starts each
-// at its tail, so history is never replayed; a ledger that appears later,
-// such as a new edition's, is read from its first row.
+// at its tail, so history is never replayed. A ledger that appears later is
+// read from its first row, as a new edition's batch writes there first.
 func (r *Router) read(ctx context.Context, st *state) error {
 	first := st.Cursors == nil
 	if first {
@@ -321,8 +321,8 @@ func taskHalted(ed edition.Edition, e ledger.Event) (Delivery, bool) {
 }
 
 // askRaised reads an ask's batch from its labels, else from the live batch
-// holding its task: the Stop hook usually raises a batch's ask first, with no
-// batch, and the drive's later raise merges into it without a row.
+// holding its task. The Stop hook usually raises a batch's ask first, with no
+// batch. The drive's later raise merges into it and writes no row.
 func askRaised(ed edition.Edition, e ledger.Event) (Delivery, bool) {
 	p, err := ledger.Decode[*ledger.AskRaisedPayload](e)
 	if err != nil && !errors.Is(err, ledger.ErrNewerVersion) {

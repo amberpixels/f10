@@ -525,8 +525,8 @@ func TestOpenRecordRecordsTheLaunch(t *testing.T) {
 	}
 }
 
-// The record keeps the pane the batch was last launched from, the daemon's
-// reporting target; a resume runs under the daemon's session and keeps it.
+// The record keeps the pane the batch was last launched from, which the
+// daemon reports to. A resume keeps it.
 func TestOpenRecordKeepsTheLaunchingPane(t *testing.T) {
 	root := t.TempDir()
 

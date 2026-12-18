@@ -157,10 +157,12 @@ Print its output and end the turn there, because the daemon's first prompt comes
 **Every other start** runs the tasks through their flow, in the per-user f10 daemon.
 From an agent pane (`HERDR_PANE_ID` is set), run it in the foreground.
 It returns once the daemon has the batch, so this session holds no background shell and `/exit` stays clean.
-The daemon then reports the batch's end, each halt and each ask to this pane, as a prompt that arrives only while the pane is idle with an empty input box.
+The daemon then reports the batch's end, each halt and each ask to this pane as a prompt.
+A prompt arrives only while the pane is idle with an empty input box.
 Closing this pane moves those reports to the first idle agent on the project's main worktree.
 With `--follow`, or from a session with no pane, the command follows the batch to its end instead and exits with the codes below.
-Run that one in the background (`run_in_background`), because a flow can take hours and a foreground call ends at its timeout; its exit wakes this session.
+Run that one in the background (`run_in_background`), because a flow can take hours and a foreground call ends at its timeout.
+Its exit wakes this session.
 Rerunning the same arguments picks up the batch already running.
 `/f10:status --follow` follows every running batch by hand, and `f10 stop <id>` stops one.
 
@@ -182,7 +184,7 @@ Rerunning the same arguments picks up the batch already running.
    - `ask_raised`: say in one line which task asks.
      The user answers with `/f10:inbox`, or in the asking agent's pane: a reply typed in this pane never reaches that agent.
 
-**Exit codes**, of a start that follows (`--follow`, or a plain terminal), and of a start refused before its batch existed:
+**Exit codes** come from a start that follows its batch, and from a start refused before its batch existed:
 
 3. **Exit 0**: every task went through its flow.
    Print the report block (one row per task) in a fenced `yaml` block and any line beneath it, and stop.

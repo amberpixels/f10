@@ -14,7 +14,7 @@ import (
 // the first free agent on the project's main worktree. It never prompts a
 // pane mid-turn or one with a draft in its input box.
 type PaneSink struct {
-	// Host is the agent host as the daemon reaches it now; an error means it
+	// Host is the agent host as the daemon reaches it now. An error means it
 	// cannot be reached this pass.
 	Host func() (Host, error)
 }
@@ -98,10 +98,10 @@ func (p PaneSink) route(
 	return Route{}
 }
 
-// free is an agent between turns with an empty input box. Any other status,
-// such as blocked on a questionnaire or a permission dialog, is busy, and so
-// is a screen with no box or one it cannot read: a blind prompt would land in
-// the dialog or the draft.
+// free is an agent between turns with an empty input box. Any other status
+// is busy, such as one blocked on a questionnaire or a permission dialog. So
+// is a screen with no box, or one it cannot read, because a blind prompt
+// would land in the dialog or the draft.
 func free(ctx context.Context, h Host, a agentctl.AgentInfo) bool {
 	if a.Status != agentctl.StatusIdle && a.Status != agentctl.StatusDone {
 		return false

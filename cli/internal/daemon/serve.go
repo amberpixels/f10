@@ -76,7 +76,7 @@ type Server struct {
 	// Service is a daemon launchd or systemd keeps: it never idles out, and
 	// while another daemon holds the lease it waits to take over.
 	Service bool
-	// Router delivers ledger events to panes on each DeliverEvery; nil
+	// Router delivers ledger events to panes on each DeliverEvery. Nil
 	// delivers nothing.
 	Router       Router
 	DeliverEvery time.Duration
@@ -377,7 +377,7 @@ func (s *Server) ResumeDrive(root, dir string, env []string, n int) (Started, er
 }
 
 func (s *Server) idle() bool {
-	// a report waiting for a busy pane keeps the daemon up; the router drops
+	// a report waiting for a busy pane keeps the daemon up. The router drops
 	// it once every target is past its wait
 	if s.Router != nil && s.Router.Pending() {
 		return false

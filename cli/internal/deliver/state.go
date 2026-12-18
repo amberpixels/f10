@@ -10,11 +10,12 @@ import (
 	"time"
 )
 
-// state is deliveries.json: where the router is in the ledger, what waits,
-// and what went out, kept a week so a ledger read again sends nothing twice.
+// state is deliveries.json. It holds where the router is in each ledger and
+// what waits. What went out is kept a week, so a ledger read again sends
+// nothing twice.
 type state struct {
-	// Cursors are where the router is in each edition's ledger, by path;
-	// nil before its first pass
+	// Cursors are where the router is in each edition's ledger, by path. It
+	// is nil before the first pass.
 	Cursors   map[string]string    `json:"cursors"`
 	Pending   []Delivery           `json:"pending,omitempty"`
 	Delivered map[string]time.Time `json:"delivered,omitempty"`

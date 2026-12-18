@@ -1196,9 +1196,11 @@ Every task released that way runs at once.
 The batch's process exits when every task is through, one needs a human, or nothing else can move.
 That process is this binary rather than a Claude session: ordering, prompting and polling are deterministic, and a session polling an agent pays a round trip and a slice of context per check.
 It runs in the per-user [daemon](#daemon), not in the process that typed the command.
-Typed in an agent pane (one with `HERDR_PANE_ID`), the command returns once the daemon has numbered the batch, and the daemon reports the batch to that pane ([Delivery](#delivery)).
+Typed in an agent pane, one with `HERDR_PANE_ID`, the command returns once the daemon has numbered the batch.
+The daemon then reports the batch to that pane ([Delivery](#delivery)).
 A batch that refuses before it has a number prints why and exits with its code, as a followed one would.
-From a plain terminal, or with `--follow`, the typed command prints the batch's log as it grows and exits with the batch's exit code, so closing or clearing the session that ran it leaves the batch running.
+From a plain terminal, or with `--follow`, the typed command prints the batch's log as it grows and exits with the batch's exit code.
+Closing or clearing the session that ran it still leaves the batch running.
 `--follow` is the client's alone, and the record never holds it.
 Right after `batch <n>`, a batch in the daemon prints that the shell printing it only follows the batch.
 The same line says that stopping that shell or restarting the session leaves the batch running.
@@ -1658,15 +1660,32 @@ So a dropped order that the body still states prints a line under the order bloc
 
 ## Delivery
 
-The daemon reports a batch's end (`batch_ended`), a task it halted (`task_halted`) and a batch's ask (`ask_raised`) to the agent pane the batch was started from.
-One router in the daemon reads those ledger rows every 15 seconds, from every edition's ledger, because a batch records into its own edition's; the batch only writes them, so a new event or a new target is added in one place.
+The daemon reports three events to the agent pane a batch was started from.
+They are the batch's end (`batch_ended`), a task it halted (`task_halted`) and the batch's ask (`ask_raised`).
+One router in the daemon reads those ledger rows every 15 seconds.
+It reads every edition's ledger, because a batch records into its own edition's.
+The batch only writes the rows, so a new event or a new target is added in one place.
 Per-task progress is never delivered.
 
-- **The target.** The pane the batch was last launched from without `--follow`, which the batch record keeps as `pane` (a resume keeps it). A batch with no pane, followed in its own shell or started from a plain terminal, is never delivered. While that pane is listed, a delivery waits for it to be idle with an empty input box (a pane blocked on a questionnaire or a permission dialog is busy), because a prompt typed into a draft would submit the draft with it. It falls back once the pane is gone, or 30 minutes past the event while the pane stays busy, to the first idle agent with an empty input box in a workspace on the project's main worktree, in the host's workspace order. With no such agent the delivery is dropped: the status line, the inbox and the ask's `notify` command still carry it.
-- **Once.** A delivery is claimed in `deliveries.json` in the run dir before its prompt goes out, so neither a fallback nor a daemon restart sends it twice; a prompt that fails puts it back, and three failures on one pane move it to the next. The router starts at the ledger's tail the first time, so history is never replayed.
+- **The target.** It is the pane that last started the batch without `--follow`, which the batch record keeps as `pane`.
+  A resume keeps the recorded pane.
+  A batch with no pane is never delivered, because it was followed in its own shell or started from a plain terminal.
+  While that pane is listed, a delivery waits for it to be idle with an empty input box.
+  It waits because a prompt typed into a draft would submit the draft with it.
+  A pane blocked on a questionnaire or a permission dialog counts as busy.
+  The delivery falls back once the pane is gone, or 30 minutes past the event while the pane stays busy.
+  It then goes to the first idle agent with an empty input box on the project's main worktree, in the host's workspace order.
+  With no such agent the delivery is dropped, and the status line, the inbox and the ask's `notify` command still carry it.
+- **Once.** A delivery is claimed in `deliveries.json` in the run dir before its prompt goes out.
+  So neither a fallback nor a daemon restart sends it twice.
+  A prompt that fails puts it back, and three failures on one pane move it to the next.
+  The router starts at each ledger's tail the first time, so history is never replayed.
 - **One prompt per event.** A halt waits 30 seconds, and a batch end that lands meanwhile folds it into the one report. An ask answered before it is delivered is dropped. An ask the Stop hook raised before its batch merged in is matched to the live batch holding its task.
-- **The prompt** is framed `<f10-event kind="..." batch="<n>">`, which the ask hook reads as injected, so it is never taken for the answer to the receiving pane's own ask. A delivered report starts a turn in the receiving agent.
-- **The daemon stays up** while a delivery waits, past its idle time; a delivery past every target's wait is dropped, so this never holds it forever.
+- **The prompt** is framed `<f10-event kind="..." batch="<n>">`, which the ask hook reads as injected.
+  So it is never taken for the answer to the receiving pane's own ask.
+  A delivered report starts a turn in the receiving agent.
+- **The daemon stays up** past its idle time while a delivery waits.
+  A delivery past every target's wait is dropped, so this never holds the daemon forever.
 - `f10 status --batches` reads a running batch that has a pane as reporting to it, not as one nobody follows.
 
 The ask's `notify` command still runs once per ask from the hook that raises it, at once and with no daemon needed.

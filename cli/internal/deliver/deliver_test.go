@@ -19,8 +19,8 @@ import (
 
 func TestMain(m *testing.M) { testenv.Main(m) }
 
-// host is an agent host in memory: its agents, their workspaces, the
-// drafts in their input boxes, and the prompts it took.
+// host is an agent host in memory. It holds its agents and their
+// workspaces, each input box's draft, and the prompts it took.
 type host struct {
 	agents  []agentctl.AgentInfo
 	spaces  []agentctl.Workspace
