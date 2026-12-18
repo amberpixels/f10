@@ -525,6 +525,40 @@ func TestOpenRecordRecordsTheLaunch(t *testing.T) {
 	}
 }
 
+// The record keeps the pane the batch was last launched from, the daemon's
+// reporting target; a resume runs under the daemon's session and keeps it.
+func TestOpenRecordKeepsTheLaunchingPane(t *testing.T) {
+	root := t.TempDir()
+
+	open := func(pane string, resume int) *DriveInput {
+		in := &DriveInput{Root: root, StateDir: t.TempDir(), Pane: pane, Argv: []string{"GH-1"}, Now: time.Now}
+		in.Args.Resume = resume
+
+		if err := in.openRecord(nil); err != nil {
+			t.Fatal(err)
+		}
+
+		in.releaseAll()
+
+		return in
+	}
+
+	for _, c := range []struct {
+		pane   string
+		resume int
+		want   string
+	}{
+		{pane: "w1:p1", want: "w1:p1"},
+		{pane: "w9:p9", resume: 1, want: "w1:p1"},
+		{pane: "w2:p1", want: "w2:p1"},
+		{pane: "", want: ""},
+	} {
+		if in := open(c.pane, c.resume); in.Rec.Pane != c.want {
+			t.Errorf("pane %q (resume %d): record pane = %q, want %q", c.pane, c.resume, in.Rec.Pane, c.want)
+		}
+	}
+}
+
 // The cap a drive starts with is kept in its record: a rerun without
 // --parallel keeps it, one with a new cap replaces it, and a drive started
 // with none takes the default.

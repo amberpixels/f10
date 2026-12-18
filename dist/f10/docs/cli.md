@@ -160,7 +160,7 @@ f10 explain open <draft> [--wait]   # open a paced explain's draft in a Herdr sp
 f10 explain read <draft> [--session ID]   # show the draft a beat per Enter; a line typed asks a fork of the session, whose answer rewrites the unread beats; q, the end or Ctrl+C writes the record
 f10 demo show <script.md>   # what the script pane runs: draw the script, then redraw it when the file or the pane's width changes, until Ctrl+C or the pane closes; a missing file shows a waiting line
 f10 audit map <range | all> [--json]                    # churn, tasks and pain per area over a range, for /f10:audit to partition from
-f10 start <id | id+id>[-suffix][@<base>...][:profile]... | <id>,<id>... | <id> -- <id> [--plan] [--flow <name> | --local] [--pace <name>] [--after <id> | --base <branch>] [--agent <profile> | --model <model>] [--parallel <n>] [--answer [<id>=]<text>] [--every 30s] [--foreground] [--after-refresh] [--any-edition]   # each task in a worktree, a Herdr workspace and an agent, run through the flow as one batch, which the daemon prompts
+f10 start <id | id+id>[-suffix][@<base>...][:profile]... | <id>,<id>... | <id> -- <id> [--plan] [--flow <name> | --local] [--pace <name>] [--after <id> | --base <branch>] [--agent <profile> | --model <model>] [--parallel <n>] [--answer [<id>=]<text>] [--every 30s] [--foreground] [--follow] [--after-refresh] [--any-edition]   # each task in a worktree, a Herdr workspace and an agent, run through the flow as one batch, which the daemon prompts
 f10 start <id | parent> [<id>...] --discuss [note...] | <PR url | #n> [--plan] [--task <id>] [note...]   # one agent in one worktree, prompted once, that reads the tasks and waits
 f10 start <parent | id | id+id>[:profile]... --propose [--flow | --local | --pace | --agent | --parallel] [--facts F] [--json | --hint]   # print a proposal of what to bundle, run in parallel and order; starts nothing
 f10 resume [<id>] [--answer [<id>=]<text>] [--every 30s] [--parallel <n>] [--flow <name>] [--foreground]   # go on with the stopped batch holding the task, or the one stopped batch in the project; bare in a task's own worktree, hand that task back to the daemon
@@ -1196,7 +1196,10 @@ Every task released that way runs at once.
 The batch's process exits when every task is through, one needs a human, or nothing else can move.
 That process is this binary rather than a Claude session: ordering, prompting and polling are deterministic, and a session polling an agent pays a round trip and a slice of context per check.
 It runs in the per-user [daemon](#daemon), not in the process that typed the command.
-The typed command prints the batch's log as it grows and exits with the batch's exit code, so closing or clearing the session that ran `/f10:start` leaves the batch running.
+Typed in an agent pane (one with `HERDR_PANE_ID`), the command returns once the daemon has numbered the batch, and the daemon reports the batch to that pane ([Delivery](#delivery)).
+A batch that refuses before it has a number prints why and exits with its code, as a followed one would.
+From a plain terminal, or with `--follow`, the typed command prints the batch's log as it grows and exits with the batch's exit code, so closing or clearing the session that ran it leaves the batch running.
+`--follow` is the client's alone, and the record never holds it.
 Right after `batch <n>`, a batch in the daemon prints that the shell printing it only follows the batch.
 The same line says that stopping that shell or restarting the session leaves the batch running.
 Ctrl+C stops only the printing, naming `f10 status --follow` to follow it again.
@@ -1513,7 +1516,7 @@ A branch still marked gets the catchup first.
 A task halted for another reason stays halted until its run changes.
 Settle it in that workspace, send steering through `--answer`, or hand it back with `/f10:resume` in its pane ([Resume](#resume)).
 
-`/f10:start` runs the command in the background and prints the final report. It never relays an ask: the question waits in the asking agent's pane, on the status line and in the inbox, and `/f10:inbox` answers it on request.
+`/f10:start` runs the command in the foreground and returns at `batch <n>`, so its session holds no background shell. The batch's end, its halts and its asks come back into that pane as the daemon delivers them ([Delivery](#delivery)). A delivered ask names `/f10:inbox`, because a reply typed in the starting pane never reaches the asking agent.
 
 What a program reads is renamed with no alias, because the plugin's skills are its readers and ship with the binary:
 - the proposal's `--json` keys `proposal` and `levels`
@@ -1652,6 +1655,21 @@ A typed `--parallel` is printed on the command, a cap of 1 included, and `--hint
 `after` replaces every base the rules would give, and `none` drops them all.
 The start reads the body's `After:` line of an entry with no typed base.
 So a dropped order that the body still states prints a line under the order block, naming `f10 task update <id> --after none`, which drops it from the task.
+
+## Delivery
+
+The daemon reports a batch's end (`batch_ended`), a task it halted (`task_halted`) and a batch's ask (`ask_raised`) to the agent pane the batch was started from.
+One router in the daemon reads those ledger rows every 15 seconds; the batch only writes them, so a new event or a new target is added in one place.
+Per-task progress is never delivered.
+
+- **The target.** The pane the batch was last launched from, which the batch record keeps as `pane` (a resume keeps it). While that pane is listed, a delivery waits for it to be idle with an empty input box, because a prompt typed into a draft would submit the draft with it. It falls back once the pane is gone, or 30 minutes past the event while the pane stays busy, to the first idle agent with an empty input box in a workspace on the project's main worktree, in the host's workspace order. With no such agent the delivery is dropped: the status line, the inbox and the ask's `notify` command still carry it.
+- **Once.** A delivery is claimed in `deliveries.json` in the run dir before its prompt goes out, so neither a fallback nor a daemon restart sends it twice; a prompt that fails puts it back, and three failures on one pane move it to the next. The router starts at the ledger's tail the first time, so history is never replayed.
+- **One prompt per event.** A halt waits 30 seconds, and a batch end that lands meanwhile folds it into the one report. An ask answered before it is delivered is dropped. An ask the Stop hook raised before its batch merged in is matched to the live batch holding its task.
+- **The prompt** is framed `<f10-event kind="..." batch="<n>">`, which the ask hook reads as injected, so it is never taken for the answer to the receiving pane's own ask. A delivered report starts a turn in the receiving agent.
+- **The daemon stays up** while a delivery waits, past its idle time; a delivery past every target's wait is dropped, so this never holds it forever.
+- `f10 status --batches` reads a running batch that has a pane as reporting to it, not as one nobody follows.
+
+The ask's `notify` command still runs once per ask from the hook that raises it, at once and with no daemon needed.
 
 ## Daemon
 

@@ -265,8 +265,9 @@ func Injected(prompt string) bool {
 		return false
 	}
 
-	for _, c := range tag[:end] {
-		if (c < 'a' || c > 'z') && c != '-' {
+	// a digit may follow the first letter, as in f10's own <f10-event>
+	for i, c := range tag[:end] {
+		if (c < 'a' || c > 'z') && c != '-' && (i == 0 || c < '0' || c > '9') {
 			return false
 		}
 	}

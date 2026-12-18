@@ -118,18 +118,43 @@ func RecordKey(argv []string) string {
 	return drivestore.Key(recordArgs(argv))
 }
 
-// ThroughDaemon runs the drive in the daemon. With follow it prints the
-// drive's progress until the drive ends, and Ctrl+C stops only the
-// following. Without follow it returns once the daemon has the drive. A
-// start inside a discussion's worktree needs that, because the drive
-// prompts that same agent, which must end this turn first.
+// Stay is how a start through the daemon stays with its batch.
+type Stay int
+
+const (
+	// Follow prints the drive's progress until the drive ends, and Ctrl+C
+	// stops only the following.
+	Follow Stay = iota
+	// Report returns once the daemon numbered the batch, which then reports
+	// its end, halts and asks to the starting pane.
+	Report
+	// HandOver returns once the daemon has the drive: a start inside a
+	// discussion's worktree, whose agent the drive prompts once this turn ends.
+	HandOver
+)
+
+// StayFor is how a start stays: following from a plain terminal or with
+// --follow, else reported to the agent pane it came from.
+func StayFor(a drivectl.DriveArgs, pane string) Stay {
+	if a.Follow || pane == "" {
+		return Follow
+	}
+
+	return Report
+}
+
+// ThroughDaemon runs the drive in the daemon, staying with it as stay says.
 func ThroughDaemon(
-	ctx context.Context, w io.Writer, t *target.Target, argv []string, a drivectl.DriveArgs, follow bool,
+	ctx context.Context, w io.Writer, t *target.Target, argv []string, a drivectl.DriveArgs, stay Stay,
 ) error {
 	dir, ver := daemon.RunDir(), buildinfo.Version()
 
-	// --after-refresh is this client's alone, so the batch's record never holds it
-	argv = slices.DeleteFunc(slices.Clone(argv), func(s string) bool { return s == "--after-refresh" })
+	// --after-refresh and --follow are this client's alone, so the batch's
+	// record never holds them
+	argv = slices.DeleteFunc(
+		slices.Clone(argv),
+		func(s string) bool { return s == "--after-refresh" || s == "--follow" },
+	)
 
 	cwd, err := os.Getwd()
 	if err != nil {
@@ -144,7 +169,7 @@ func ThroughDaemon(
 		AfterRefresh: a.AfterRefresh,
 	}
 
-	if !follow {
+	if stay != Follow {
 		info, err := daemon.Ensure(ctx, dir, ver)
 		if err != nil {
 			return err
@@ -165,7 +190,38 @@ func ThroughDaemon(
 
 		n := rep.Drive
 		if n == 0 {
-			n = runningDrive(dir, rep.Log)
+			n = awaitNumber(ctx, dir, rep.Log)
+		}
+
+		// a batch that never numbered itself refused before it began: its log
+		// says why, and the exit code goes back as following would return it
+		if stay == Report && n == 0 {
+			exit, err := TailLog(ctx, w, rep.Log)
+			if err != nil {
+				return err
+			}
+
+			if exit.Code != 0 {
+				return cli.Exit("", exit.Code)
+			}
+
+			return nil
+		}
+
+		if stay == Report {
+			if rep.Attach {
+				fmt.Fprintln(w, "the daemon already runs this batch")
+			}
+
+			fmt.Fprintf(
+				w,
+				"batch %d runs in the "+edition.CLI()+" daemon, which reports its end, halts and asks to this pane: "+
+					"%s follows it\n",
+				n,
+				startedLogsHint(t.Layout.StorageRoot.Path(), n, a),
+			)
+
+			return nil
 		}
 
 		fmt.Fprintf(
@@ -316,6 +372,26 @@ func followDrive(
 		// it there, whatever that daemon's version
 		follow = true
 		req = daemon.ResumeCall(req.Dir, req.Env, exit.Drive)
+	}
+}
+
+// numberWait bounds how long a start that does not follow waits for its
+// batch's number, which the drive writes once it holds its record.
+var numberWait = 15 * time.Second
+
+// awaitNumber is the number of the drive writing log, 0 if it has none by
+// numberWait.
+func awaitNumber(ctx context.Context, dir, log string) int {
+	deadline := time.Now().Add(numberWait)
+
+	for {
+		if n := runningDrive(dir, log); n > 0 || time.Now().After(deadline) {
+			return n
+		}
+
+		if sleepCtx(ctx, 200*time.Millisecond) != nil {
+			return 0
+		}
 	}
 }
 

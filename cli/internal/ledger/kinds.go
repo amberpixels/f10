@@ -36,6 +36,7 @@ type (
 	RegressionClaimedPayload = f10v1.RegressionClaimed
 	WatchReportedPayload     = f10v1.WatchReported
 	ParentDeliveredPayload   = f10v1.ParentDelivered
+	BatchEndedPayload        = f10v1.BatchEnded
 
 	// AgentProfile and the four below are the messages payloads nest.
 	AgentProfile = f10v1.AgentProfile
@@ -84,6 +85,7 @@ func init() {
 	register[*AskAnsweredPayload](kinds, AskAnswered)
 	register[*WatchReportedPayload](kinds, WatchReported)
 	register[*ParentDeliveredPayload](kinds, ParentDelivered)
+	register[*BatchEndedPayload](kinds, BatchEnded)
 
 	// v2 of each added the run context's keys
 	additive(kinds, RunStarted, 2)

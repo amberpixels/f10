@@ -17,6 +17,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/agenthost"
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
@@ -176,7 +177,7 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 
 	// the drive outlives this process unless asked to run in it
 	if !a.Fore && daemon.Supported {
-		return drive.ThroughDaemon(ctx, cmd.Writer, t, argv, a, true)
+		return drive.ThroughDaemon(ctx, cmd.Writer, t, argv, a, drive.StayFor(a, agenthost.Here().Slot))
 	}
 
 	// a resume runs the record's own command line, with the answers and
@@ -251,6 +252,7 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 		Layers:          layers,
 		StateDir:        state.Dir(ctx),
 		Session:         state.Session(),
+		Pane:            agenthost.Here().Slot,
 		TTL:             state.TTL(),
 		InboxDir:        asks.Dir(ctx),
 		Dirs:            func(e edition.Edition) (string, string) { return state.DirOf(e), asks.DirOf(e) },
@@ -649,7 +651,7 @@ func handOver(ctx context.Context, w io.Writer, t *target.Target, argv []string,
 		return true, err
 	}
 
-	if err := drive.ThroughDaemon(ctx, w, t, argv, a, false); err != nil {
+	if err := drive.ThroughDaemon(ctx, w, t, argv, a, drive.HandOver); err != nil {
 		return true, errors.Join(err, undo(ctx))
 	}
 

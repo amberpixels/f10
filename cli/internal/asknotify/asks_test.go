@@ -156,6 +156,7 @@ func TestPaneAnsweredSkipsInjectedPrompts(t *testing.T) {
 		"<agent-message from=\"aeb0dcb56f6190f90\">\n[Subagent hand-back] the report",
 		"  <task-notification>\n<task-id>x</task-id>",
 		"<system-reminder>note</system-reminder>",
+		"<f10-event kind=\"batch_ended\" batch=\"3\">\nbatch 3 ended\n</f10-event>",
 	} {
 		if closed := asknotify.PaneAnswered(context.Background(), repo, prompt); len(closed) != 0 {
 			t.Errorf("%q answered %+v", prompt, closed)

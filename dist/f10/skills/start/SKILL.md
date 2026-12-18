@@ -134,7 +134,7 @@ f10 start <arguments>
 ```
 
 **A discussion or a PR** (`--discuss`, `--task` or a PR url) runs in the foreground and returns once the agent is prompted.
-A bare `#n` runs in the background with **every other start**, because the binary asks the host whether it is a PR or a task.
+A bare `#n` runs as **every other start** does, because the binary asks the host whether it is a PR or a task.
 A pickup then ends at once with its report and exit 0, or with exit 3 as below.
 A task runs its flow.
 The per-user f10 daemon then watches the task.
@@ -154,27 +154,36 @@ A PR pickup is unaffected.
 Run it in the foreground: it returns once the daemon has the batch, and prints that this agent gets its first prompt when the turn ends.
 Print its output and end the turn there, because the daemon's first prompt comes into this pane.
 
-**Every other start** runs the tasks through their flow.
-Run it in the background (`run_in_background`), because a flow can take hours, and the command's exit wakes this session.
-The batch runs in the per-user f10 daemon, so closing or clearing this session leaves it running; the command only prints its progress and exits with its code.
-Rerunning the same arguments follows the batch already running.
-From another session, or after a restart, `/f10:status --follow` follows every running batch again.
-`f10 status --batches` lists the batches and marks a running one nobody follows, and `f10 stop <id>` stops one.
+**Every other start** runs the tasks through their flow, in the per-user f10 daemon.
+Run it in the foreground.
+From an agent pane it returns once the daemon has the batch, so this session holds no background shell and `/exit` stays clean.
+The daemon then reports the batch's end, each halt and each ask to this pane, as a prompt that arrives only while the pane is idle with an empty input box.
+Closing this pane moves those reports to the first idle agent on the project's main worktree.
+From a plain terminal, or with `--follow`, the command follows the batch to its end instead, and exits with the codes below.
+Rerunning the same arguments picks up the batch already running.
+`/f10:status --follow` follows every running batch by hand, and `f10 stop <id>` stops one.
 
 1. Run it with the arguments from **Parents**.
    With a comma in the arguments as typed, the command first prints the order it took, such as `B is stacked on A (the comma); A B runs them side by side`.
-   Its next line is `batch <n>`, the record it keeps.
-   Rerunning the same arguments picks that record up, and so does `f10 resume <id>`.
-   Once it is launched, tell the user in one line that this background shell only follows the batch.
-   With a comma in the arguments as typed, name the order taken in that reply too, in the command's words, read from the arguments before the command runs.
-   The stack is made in the first seconds and the output is read only at exit, so the launch reply is when `f10 stop` still costs nothing.
+   Then comes `batch <n>`, the record it keeps, which rerunning the same arguments and `f10 resume <id>` pick up.
+   From a pane the command ends with a line saying that the daemon reports to this pane.
+   Relay what it printed in one or two lines.
+   With a comma in the arguments as typed, name the order taken, in the command's words, because `f10 stop` still costs nothing now.
    Neither ask nor change the arguments, because a comma is also the deliberate way to stack.
-   Stopping the shell or restarting the session leaves the batch running, and `/f10:status --follow` brings every running batch's reports back.
-   When it exits, read its output and act on the exit code.
-   A finished task's `<id> handoff:` lines are markdown: on every exit, relay them verbatim beneath the report block, outside the fence.
-   A batch that waited on an ask prints a report each time it stops.
-   A task that finished before the ask has its handoff only in that earlier report, so take the handoff lines from the whole output.
-2. **Exit 0**: every task went through its flow.
+   Then end the turn.
+   A start that refused before the batch existed exits non-zero there: act on its code below.
+2. **A report arrives later** as a prompt framed `<f10-event kind="..." batch="<n>">`.
+   It is the daemon's, not the user's, so answer it on its own terms and return to the work in hand.
+   - `batch_ended`: print the report block in a fenced `yaml` block and any line beneath it.
+     A finished task's `<id> handoff:` lines are markdown: relay them verbatim beneath the block, outside the fence.
+     The rows read as the exit codes below describe.
+   - `task_halted`: say in one line which task halted and why, and that `f10 resume <id>` goes on once it is settled (point 5).
+   - `ask_raised`: say in one line which task asks.
+     The user answers with `/f10:inbox`, or in the asking agent's pane: a reply typed in this pane never reaches that agent.
+
+**Exit codes**, of a start that follows (`--follow`, or a plain terminal), and of a start refused before its batch existed:
+
+3. **Exit 0**: every task went through its flow.
    Print the report block (one row per task) in a fenced `yaml` block and any line beneath it, and stop.
    **Exit 3 is a question** when it names a task whose own PR already merged, before anything started.
    Ask once with `AskUserQuestion`, with three options.
@@ -184,13 +193,13 @@ From another session, or after a restart, `/f10:status --follow` follows every r
    Ask once with `AskUserQuestion`, with two options.
    The first option, use `/<name>:start`, is recommended and stops here.
    The second, go on with this edition, reruns the same command with `--any-edition`.
-3. **The command waits through asks.**
+4. **The command waits through asks.**
    When an agent asks and nothing else can move, the command prints the batch's report and keeps following: an answer resumes the batch, and the command follows it on.
    The question waits in the asking agent's pane, on the status line and in the inbox, so print nothing about it and open no questionnaire.
    The user answers in that pane, with `f10 inbox`, or here with `/f10:inbox` when they ask for it.
    **Exit 4** comes only when the batch was stopped (`f10 stop`) while it waited on its asks.
    Print the report block and the line beneath it that says so, and stop.
-4. **Exit 5**: a task halted; the lines beneath the report say which and why.
+5. **Exit 5**: a task halted; the lines beneath the report say which and why.
    A halt wins over an ask, so another task's question may still wait in its pane.
    Print the report block and those lines verbatim, and stop.
    A row `owned by batch <n> (pid …)` is a task another batch holds: name that batch; `f10 status --batches` shows it and `f10 stop <id>` stops it.
@@ -210,12 +219,12 @@ From another session, or after a restart, `/f10:status --follow` follows every r
    It prompts the agent only for a conflict or a red verify, or for verify itself when the project's Verify heading is prose.
    A catchup that git does not show settled after that turn is a failed attempt under the same rule.
    A task whose branch is on origin is caught up whenever its PR's target moves, at its next skill boundary, and the daemon pushes the caught-up branch.
-5. **Exit 9**: the daemon runs batches on an older f10, and a newer one is installed, so it starts nothing new until they end.
+6. **Exit 9**: the daemon runs batches on an older f10, and a newer one is installed, so it starts nothing new until they end.
    The message names the newer version and how many batches it waits for.
    Ask once with `AskUserQuestion`, with two options: start after the refresh (recommended), or cancel.
    Start after the refresh reruns the same command with `--after-refresh`, which queues the batch and returns at once with a `queued:` line.
    Relay that line and stop, because the newer daemon starts the batch once the older one has none left.
-6. **Any other exit**: the command refused; its message names the cause.
+7. **Any other exit**: the command refused; its message names the cause.
    `batch <n> is running` means another session runs the same tasks: point at `f10 status --batches`, and at `f10 stop <id>` if the user wants to take it over.
    Print it verbatim and stop.
 

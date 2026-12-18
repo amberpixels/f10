@@ -104,6 +104,7 @@ func (in *DriveInput) Report(runs []*DriveRun, notes []string) error {
 	}
 
 	in.saveReport(report.String())
+	in.recordEnd(code, report.String())
 
 	if _, err := in.Out.Write(report.Bytes()); err != nil {
 		return err
@@ -135,6 +136,22 @@ func (in *DriveInput) saveReport(text string) {
 	if err := daemon.WriteReport(path, daemon.Report{Offset: offset, Text: text}); err != nil {
 		fmt.Fprintf(in.Out, "  saving the report for followers: %v\n", err)
 	}
+}
+
+// recordEnd puts a daemon batch's end in the ledger, for the delivery router
+// to report to its starting pane. An ask pause is not an end: the batch
+// resumes on the answer, and the ask is delivered on its own.
+func (in *DriveInput) recordEnd(code int, text string) {
+	if code == ui.ExitAsk || os.Getenv(daemon.NumberFileEnv) == "" || in.Record == nil || in.Rec == nil {
+		return
+	}
+
+	e := ledger.MustEvent(ledger.BatchEnded, &ledger.BatchEndedPayload{
+		Batch: int32(in.Rec.Number), Code: int32(code), //nolint:gosec // a batch number and an exit code
+		Report: text, Root: in.Root, Main: in.Main,
+	})
+	e.At, e.Source = in.Now(), ledger.Observed
+	in.Record(context.Background(), in.Main, e)
 }
 
 // handoffBlock heads a finished task's handoff with its id and indents it,

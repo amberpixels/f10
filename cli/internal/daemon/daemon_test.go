@@ -802,3 +802,46 @@ func TestACallInFlightKeepsTheDaemonUp(t *testing.T) {
 		t.Fatal("the daemon did not idle out once the call ended")
 	}
 }
+
+// fakeRouter counts its passes and holds the daemon up while pending.
+type fakeRouter struct {
+	passes  atomic.Int32
+	pending atomic.Bool
+}
+
+func (r *fakeRouter) Pass(context.Context) error { r.passes.Add(1); return nil }
+
+func (r *fakeRouter) Pending() bool { return r.pending.Load() }
+
+// A delivery waiting for a busy pane keeps an otherwise idle daemon up, and
+// the router gets its passes meanwhile.
+func TestAPendingDeliveryKeepsTheDaemonUp(t *testing.T) {
+	t.Parallel()
+
+	r := &fakeRouter{}
+	r.pending.Store(true)
+
+	s := &Server{
+		Dir: runDir(t), Version: "v1", Child: shellChild, Idle: 50 * time.Millisecond, Tick: 10 * time.Millisecond,
+		Router: r, DeliverEvery: 10 * time.Millisecond,
+	}
+	done := serve(t, s)
+
+	select {
+	case err := <-done:
+		t.Fatalf("the daemon idled out with a delivery pending: %v", err)
+	case <-time.After(300 * time.Millisecond):
+	}
+
+	if r.passes.Load() == 0 {
+		t.Error("the router got no pass")
+	}
+
+	r.pending.Store(false)
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the daemon did not idle out once nothing was pending")
+	}
+}

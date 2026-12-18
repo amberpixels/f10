@@ -97,7 +97,12 @@ func (in *DriveInput) recordHalt(ctx context.Context, r *DriveRun, res driveResu
 		return
 	}
 
-	e := ledger.MustEvent(ledger.TaskHalted, haltPayload(res))
+	p := haltPayload(res)
+	if in.Rec != nil {
+		p.Batch, p.Root, p.Main = int32(in.Rec.Number), in.Root, in.Main //nolint:gosec // a batch number
+	}
+
+	e := ledger.MustEvent(ledger.TaskHalted, p)
 	e.At, e.Task, e.Source = in.Now(), r.Task.Ref.ID, ledger.Observed
 	in.Record(ctx, cmp.Or(r.O.Path, in.Main), e)
 }

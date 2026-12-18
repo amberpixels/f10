@@ -95,7 +95,9 @@ type driveConfig struct {
 	Layers   runplan.AgentMap // the user's and the project's agents map; nil for none
 	StateDir string
 	Session  string // the session that typed the command, inherited through the daemon's environment
-	TTL      time.Duration
+	// Pane is the agent host pane that typed the command, "" outside one
+	Pane string
+	TTL  time.Duration
 	// InboxDir is the inbox an ask goes to and answers come from; "" keeps none
 	InboxDir string
 	// Dirs names an edition's state dir and inbox. Once the record is read,

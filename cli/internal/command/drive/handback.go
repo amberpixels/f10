@@ -141,7 +141,7 @@ func handBackBatch(ctx context.Context, w io.Writer, t *target.Target, branch, i
 	if discussing != "" && a.Resume == 0 {
 		_, err = handOver(ctx, w, t, argv, a)
 	} else {
-		err = drive.ThroughDaemon(ctx, w, t, argv, a, false)
+		err = drive.ThroughDaemon(ctx, w, t, argv, a, drive.HandOver)
 	}
 
 	if err != nil {

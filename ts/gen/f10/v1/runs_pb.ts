@@ -1648,8 +1648,9 @@ export type Batch = Message<"f10.v1.Batch"> & {
   tasks: string[];
 
   /**
-   * followed is whether a client follows a running batch: a start, a
-   * resume, f10 status --follow or f10 daemon logs -f. False when not running.
+   * followed is whether a client follows a running batch (a start, a
+   * resume, f10 status --follow or f10 daemon logs -f), or the daemon
+   * reports it to the pane that started it. False when not running.
    *
    * @generated from field: bool followed = 6;
    */

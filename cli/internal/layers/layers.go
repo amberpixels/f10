@@ -77,6 +77,8 @@ var Table = []Rule{
 	{Prefix: "internal/launch", Rank: 2, Peers: true},
 	{Prefix: "internal/drivectl", Rank: 2, Peers: true},
 	{Prefix: "internal/asknotify", Rank: 2, Peers: true},
+	// the daemon's delivery router: ledger events to agent panes
+	{Prefix: "internal/deliver", Rank: 2, Peers: true},
 	// the agents core and its agents.v1 handlers: the only door to Herdr
 	{Prefix: "internal/agents", Rank: 2, Peers: true},
 	{Prefix: "internal/statusview", Rank: 2, Peers: true},

@@ -3097,8 +3097,9 @@ type Batch struct {
 	// tasks are the batch's tasks as typed, a bundle joined by +. Any of
 	// them names the batch to Resume and StopBatch.
 	Tasks []string `protobuf:"bytes,5,rep,name=tasks,proto3" json:"tasks,omitempty"`
-	// followed is whether a client follows a running batch: a start, a
-	// resume, f10 status --follow or f10 daemon logs -f. False when not running.
+	// followed is whether a client follows a running batch (a start, a
+	// resume, f10 status --follow or f10 daemon logs -f), or the daemon
+	// reports it to the pane that started it. False when not running.
 	Followed      bool `protobuf:"varint,6,opt,name=followed,proto3" json:"followed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

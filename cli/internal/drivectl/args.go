@@ -59,6 +59,7 @@ var StartFlags = []DriveFlag{
 	{Name: "--resume", Value: "N", Resume: true, Tunes: true, Internal: true},
 	{Name: "--foreground", Resume: true, Tunes: true},
 	{Name: "--after-refresh", Resume: true},
+	{Name: "--follow"},
 	{Name: "--discuss", Once: true, OnceOnly: true},
 	{Name: "--task", Value: "TASK-ID", Once: true, OnceOnly: true},
 }
@@ -199,6 +200,9 @@ type DriveArgs struct {
 	// a newer release, queue the batch for that release instead of refusing.
 	// The client's alone, never part of the record's command line.
 	AfterRefresh bool
+	// Follow is --follow: follow the batch to its end even from an agent
+	// pane, which the daemon otherwise reports to. The client's alone.
+	Follow bool
 }
 
 // PlanArgs is `start --propose`'s own flags; the rest parse as a start's.
@@ -269,6 +273,10 @@ func (a *DriveArgs) set(name, value string) error {
 		return nil
 	case "--after-refresh":
 		a.AfterRefresh = true
+
+		return nil
+	case "--follow":
+		a.Follow = true
 
 		return nil
 	case "--plan":
@@ -413,7 +421,8 @@ func ParseDriveArgs(args []string) (DriveArgs, error) {
 		switch {
 		case tok == "":
 			continue
-		case tok == "--foreground" || tok == "--local" || tok == "--plan" || tok == "--after-refresh":
+		case tok == "--foreground" || tok == "--local" || tok == "--plan" || tok == "--after-refresh" ||
+			tok == "--follow":
 			seen[tok] = true
 
 			if err := a.set(tok, ""); err != nil {
