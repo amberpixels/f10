@@ -12,7 +12,7 @@ Claude Code applies only `agent` and `subagentStatusLine` from a plugin's settin
 The edit below to your own status-line script is yours to make.
 f10 re-points `~/.claude/f10/statusline` at its current install on every session start, so the path survives plugin updates.
 Another edition keeps its own link, `~/.claude/<edition>/statusline`, so the snippet below names that path instead, and the segment reads that edition's state.
-Its plugin also names the script after itself, `<edition>-state.sh`, so two editions enabled in one session never answer each other's badge calls.
+Its plugin also names the script after itself, `<edition>-state.sh`, so two editions enabled in one session each render their own segment.
 
 ```sh
 input=$(cat)
