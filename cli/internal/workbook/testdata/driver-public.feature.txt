@@ -353,7 +353,8 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 pr view [<subject>]
 2. Write the script to /work/app/.f10/demo/ABC-1/script.md, then open it beside this pane.
    $ f10 demo script ABC-1
-3. A written report links every task id before it is published, and closes by opening it.
+3. Write the report to /work/app/.f10/demo/ABC-1/report.html in both modes: a static run's shots under their claims, a hands-on run's script as a checklist, rewritten whenever script.md changes. A published page also writes its url to report.url, and a published-only run deletes report.html once the page is up.
+4. Link every task id in the report before it is published, then open it.
    $ f10 refs link /work/app/.f10/demo/ABC-1/report.html
    $ f10 demo open ABC-1
 

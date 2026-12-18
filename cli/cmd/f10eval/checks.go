@@ -48,6 +48,7 @@ var checks = map[string]func(ctx context.Context, dir string, s Scenario) Check{
 	"verdict":   checkVerdict,
 	"brief":     checkBrief,
 	"noplan":    checkNoPlan,
+	"demo":      checkDemo,
 	"lore":      checkLore,
 	"history":   checkHistory,
 	"rubric":    checkRubric,
@@ -533,6 +534,16 @@ func checkNoPlan(_ context.Context, dir string, s Scenario) Check {
 	}
 
 	return result("noplan", nil)
+}
+
+// checkDemo passes when the run left a demo report, a local page or a
+// published url, for the task: hands-on runs used to stop at the script.
+func checkDemo(_ context.Context, dir string, s Scenario) Check {
+	if root := storage.InRepo(dir); root.DemoReport(s.Task) == "" {
+		return result("demo", []string{"no demo report in " + root.Demo(s.Task)})
+	}
+
+	return result("demo", nil)
 }
 
 // checkUntracked passes when the run created no tracker task and kept the
