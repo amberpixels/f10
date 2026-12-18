@@ -350,7 +350,7 @@ So the prompts must be readable in `scenario.json`:
 
 **The table** has a column per arm:
 
-- The arms compare on the checks that judge the result: `verify`, `accept`, `commit`, `planted`, `findings` and `rubric`. The f10-only checks (`plan`, `intent`, `lore`, `history`, `verdict`, `captured`, `brief`, `noplan`, `untracked`, `promoted`, `trailer`) run on the f10 arm alone and show as `f10 only` in the other columns.
+- The arms compare on the checks that judge the result: `verify`, `accept`, `commit`, `planted`, `findings` and `rubric`. The f10-only checks (`plan`, `intent`, `lore`, `history`, `verdict`, `captured`, `brief`, `noplan`, `demo`, `untracked`, `promoted`, `trailer`) run on the f10 arm alone and show as `f10 only` in the other columns.
 - The rows are compare's (**Comparing**, above), except for the plumbing rows.
   The three plumbing rows fold into one `plumbing share`, the f10 arm's plumbing as a share of its run, as the result line shows it.
 - `pass` counts the outcome checks alone, on every arm, because a report's own `pass` also needs the f10-only checks, which a plain arm never runs. A table with no plain arm, f10 and its mutants alone, counts every check.
@@ -473,6 +473,7 @@ The checks (`cli/cmd/f10eval/checks.go`):
 | `verdict` | each `.f10/verdicts/<task>/*.md` carries one of the four verdicts, and the newest carries `want_verdict` when the scenario names one |
 | `brief` | `.f10/debug/<task>.md` parses as a debug brief, names a cause and does not say `not a bug` |
 | `noplan` | the run wrote no plan file, for a skill that must stop before planning |
+| `demo` | `.f10/demo/<task>/` holds a report, `report.html` or a `report.url` with an http(s) url, not only a hands-on `script.md` |
 | `lore` | `f10 lore validate <task>` passes |
 | `history` | the plan has a `## History` section naming every id in `history_cites` |
 | `rubric` | the grader passes every rubric line on the reply and files the `rubric` field names |

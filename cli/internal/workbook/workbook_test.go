@@ -315,3 +315,30 @@ func TestExitOffersTheSkillsNextLine(t *testing.T) {
 		}
 	}
 }
+
+// Agents run the demo procedure, not the prose: the report is written by an
+// action of its own, before the action that links and opens it.
+func TestDemoWritesReportBeforeOpening(t *testing.T) {
+	f := Fixtures()["github-stealth"]
+
+	p, err := Lookup("step:demo", f, Args{Task: "ABC-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	write, open := -1, -1
+
+	for i, a := range p.Actions {
+		if strings.HasPrefix(a.Text, "Write the report") && strings.Contains(a.Text, "report.html") {
+			write = i
+		}
+
+		if strings.Contains(Render(Procedure{Actions: []Action{a}}, f), "f10 demo open") {
+			open = i
+		}
+	}
+
+	if write < 0 || open < 0 || write > open {
+		t.Errorf("report write at action %d, open at %d; want a write before the open", write, open)
+	}
+}

@@ -268,3 +268,33 @@ func TestCheckHistory(t *testing.T) {
 		}
 	}
 }
+
+// A demo dir holding only the hands-on script fails the check: the report
+// is what a reader opens.
+func TestDemoCheck(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	s := Scenario{Task: "T-1"}
+	demo := storage.InRepo(dir).Demo(s.Task)
+
+	if err := os.MkdirAll(demo, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(demo, storage.DemoScript), []byte("1. run it\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if c := checkDemo(t.Context(), dir, s); c.Pass {
+		t.Error("a script with no report passed")
+	}
+
+	if err := os.WriteFile(filepath.Join(demo, storage.DemoHTML), []byte("<p>ok</p>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if c := checkDemo(t.Context(), dir, s); !c.Pass {
+		t.Errorf("a report failed: %+v", c)
+	}
+}

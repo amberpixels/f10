@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/demo"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -88,13 +89,25 @@ func demoReport(ctx context.Context, cmd *cli.Command) (*target.Target, string, 
 
 	report := root.DemoReport(id)
 	if report == "" {
-		dir := root.Demo(id)
-
-		return nil, "", fmt.Errorf("no demo report for %s: neither %s nor %s",
-			memberLabel(r), filepath.Join(dir, storage.DemoHTML), filepath.Join(dir, storage.DemoURL))
+		return nil, "", noDemoReport(root, id, memberLabel(r))
 	}
 
 	return t, report, nil
+}
+
+// noDemoReport names the report it looked for, and a hands-on run's script
+// when one is there, without ever opening the script in its place.
+func noDemoReport(root storage.Root, id, label string) error {
+	dir := root.Demo(id)
+	err := fmt.Errorf("no demo report for %s: neither %s nor %s",
+		label, filepath.Join(dir, storage.DemoHTML), filepath.Join(dir, storage.DemoURL))
+
+	if fsx.Exists(filepath.Join(dir, storage.DemoScript)) {
+		return fmt.Errorf("%w\nfix: %s demo script %s shows the hands-on script this demo wrote",
+			err, edition.CLI(), id)
+	}
+
+	return err
 }
 
 // runDemoScript opens the script pane beside the agent. Every way it cannot
