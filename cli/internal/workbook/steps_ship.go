@@ -365,11 +365,11 @@ func demoStep(f Facts, a Args) []Action {
 		},
 		{
 			Text: "Write the report to " + dir + "report.html in both modes: a static run's shots under their claims, " +
-				"a hands-on run's script as a checklist, rewritten whenever script.md changes. " +
-				"A published page also writes its url to report.url, and a published-only run deletes report.html once the page is up.",
+				"a hands-on run's script as a checklist, rewritten whenever script.md changes.",
 		},
 		{
-			Text: "Link every task id in the report before it is published, then open it.",
+			Text: "Link every task id in the report, then publish it where the project says and open it. " +
+				"A published page writes its url to report.url, and a published-only run deletes report.html once the page is up.",
 			Run: []Line{
 				line(cli("refs", "link").A(dir + "report.html")),
 				line(cli("demo", "open").A(id(a))),
