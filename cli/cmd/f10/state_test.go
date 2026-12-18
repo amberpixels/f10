@@ -80,10 +80,10 @@ func TestStateCommand(t *testing.T) {
 	}
 }
 
-// bin/f10-state.sh forwards writer verbs to the binary beside it: a typo's
-// exit 2 and message pass through, a missing binary (the shim's exit 1) is
-// silent, and the arguments arrive unchanged.
-func TestStateScriptForwards(t *testing.T) {
+// bin/f10-state.sh only renders: a writer verb is a usage error, and the
+// binary beside it is never called, so prose that still types the script
+// fails loudly instead of writing.
+func TestStateScriptRefusesWriters(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("bash script")
 	}
@@ -96,63 +96,31 @@ func TestStateScriptForwards(t *testing.T) {
 
 	bin := t.TempDir()
 	script := filepath.Join(bin, "f10-state.sh")
+	called := filepath.Join(bin, "called")
 
 	if err := os.WriteFile(script, src, 0o755); err != nil {
 		t.Fatal(err)
 	}
 
-	stub := func(body string) {
-		t.Helper()
-
-		if err := os.WriteFile(
-			filepath.Join(bin, "f10"),
-			[]byte("#!/bin/sh\n"+body),
-			0o755,
-		); err != nil {
-			t.Fatal(err)
-		}
+	if err := os.WriteFile(filepath.Join(bin, "f10"), []byte("#!/bin/sh\ntouch "+called+"\n"), 0o755); err != nil {
+		t.Fatal(err)
 	}
 
-	run := func(args ...string) (string, string, int) {
-		t.Helper()
-
-		var stdout, stderr bytes.Buffer
+	for _, args := range [][]string{{"set", "ship", "done"}, {"done", "catchup"}, {"show"}} {
+		var stderr bytes.Buffer
 
 		cmd := exec.Command(script, args...)
-		cmd.Stdout, cmd.Stderr = &stdout, &stderr
+		cmd.Stderr = &stderr
 
 		err := cmd.Run()
-		code := 0
 
-		if ee, ok := err.(*exec.ExitError); ok { //nolint:errorlint // exec returns it unwrapped
-			code = ee.ExitCode()
-		} else if err != nil {
-			t.Fatal(err)
+		ee, ok := err.(*exec.ExitError) //nolint:errorlint // exec returns it unwrapped
+		if !ok || ee.ExitCode() != 2 || !strings.Contains(stderr.String(), "render") {
+			t.Errorf("%v: err %v, stderr %q", args, err, stderr.String())
 		}
-
-		return stdout.String(), stderr.String(), code
 	}
 
-	stub(`printf '%s|' "$@"` + "\n")
-
-	if out, _, code := run(
-		"note",
-		"-f was needed",
-		"two words",
-	); code != 0 ||
-		out != "state|note|-f was needed|two words|\n" {
-		t.Errorf("forwarded %q, exit %d", out, code)
-	}
-
-	stub("echo \"f10-state: unknown phase 'shp'\" >&2; exit 2\n")
-
-	if _, errOut, code := run("set", "shp", "running"); code != 2 || !strings.Contains(errOut, "unknown phase") {
-		t.Errorf("typo: exit %d, stderr %q", code, errOut)
-	}
-
-	stub("echo 'f10: no binary for 0.0.0 yet' >&2; exit 1\n")
-
-	if out, errOut, code := run("set", "ship", "done"); code != 0 || out != "" || errOut != "" {
-		t.Errorf("no binary: exit %d, out %q, err %q", code, out, errOut)
+	if _, err := os.Stat(called); err == nil {
+		t.Error("the script called the binary")
 	}
 }

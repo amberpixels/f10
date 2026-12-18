@@ -39,7 +39,6 @@ var keptLiterals = map[string][]string{
 	// the MCP server's implementation name, which a client's config keys on
 	"internal/mcp/mcp.go": {"f10"},
 	// a script by the source's file name, which Part.Render maps to the edition's
-	"internal/workbook/shared.go":     {"f10-state.sh"},
 	"internal/workbook/steps_ship.go": {"f10-cleanup-check.sh"},
 	// the project load's text is the same under every edition: its markers
 	// are matched, and each plugin's bin/ holds f10 beside the edition's name

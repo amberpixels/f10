@@ -204,7 +204,7 @@ So the dev loop is: edit the source, `just build`, then `claude plugin marketpla
   After a compaction, `bin/f10-inject.sh` names the running skill's file to read again.
 - `f10 project load` prints one repo's facts and the overlays of the steps it is given.
   Its output varies by worktree, so a skill's facts line runs it again on every run.
-- `bin/f10-state.sh` renders the status-line segment, and forwards badge calls to the binary.
+- `bin/f10-state.sh` renders the status-line segment. Steps write run state through `f10 state`.
 
 Everything in `bin/` is on the Bash tool's `PATH`, so prose names these scripts bare.
 

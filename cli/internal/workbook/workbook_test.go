@@ -229,7 +229,7 @@ func TestDrivenAskNamesTheFlowEntry(t *testing.T) {
 		}
 
 		out := Render(p, f)
-		for _, line := range []string{"set ship blocked " + want + "\n", "f10-state.sh set ship running " + want + "\n"} {
+		for _, line := range []string{"set ship blocked " + want + "\n", "f10 state set ship running " + want + "\n"} {
 			if !strings.Contains(out, line) {
 				t.Errorf("entry %q: no %q in:\n%s", entry, strings.TrimSpace(line), out)
 			}

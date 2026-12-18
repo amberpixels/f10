@@ -24,7 +24,7 @@ f10 workbook · skill capture - turn a description into a tracker task
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
 
 1. Run the capture procedure.
-   $ f10-state.sh set capture running; f10 workbook step:capture
+   $ f10 state set capture running; f10 workbook step:capture
 2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill catchup - bring the branch up to date with its base
@@ -163,7 +163,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    when: the shipment is not a PR carrying the closing keyword, which links the issue by itself
    $ f10 task comment ABC-1 --closed
 6. Close the phase, then the final report: the shipment rows, a checks row read once, review status, decisions and lessons lines.
-   $ f10-state.sh set ship done; f10 pr checks --brief
+   $ f10 state set ship done; f10 pr checks --brief
 
 f10 workbook · skill standup - a status report since the last standup
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -276,14 +276,14 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ git config --unset branch.<branch>.f10-landed; git config --unset branch.<branch>.f10-base-moved
    $ git config branch.<branch>.f10-base-tip <sha>
    $ git config --unset branch.<branch>.f10-base-tip
-   $ f10-state.sh done catchup
+   $ f10 state done catchup
 8. With a merge or rebase already in progress on entry, unset a mark only when the operation's other side is the base it names (f10-landed: the default branch's tip; f10-base-moved: its sha or a commit holding it). Any other mark stays set, because the daemon reads a cleared mark as that base brought in.
    when: a merge or rebase was already in progress on entry
 9. As ship's guard: read the base with --guard; a conflict marks the branch through the command, aborts, then fails with the guard's stop.
    when: ship runs catchup as its guard before implement, pr or a change judge
    $ f10 pr catchup --guard <implement|pr|judge>
    $ f10 pr catchup --mark '<the mark row's value>'
-   $ f10-state.sh set ship failed <entry>; f10-state.sh stop guard
+   $ f10 state set ship failed <entry>; f10 state stop guard
 
 f10 workbook · step ci - a red CI run triaged: one fix, one rerun, or an ask
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -301,11 +301,11 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 5. Leaving it red is recorded, so no later read of this head asks again.
    $ f10 pr checks --record left
 6. Ask when the triage table says to as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn. When the answer arrives, the second line is the first call, with the same leaf.
-   $ f10-state.sh ask "1. <question> [<default> | <other>]" "<context>"; f10-state.sh set ship blocked ci
-   $ f10-state.sh set ship running ci
+   $ f10 state ask "1. <question> [<default> | <other>]" "<context>"; f10 state set ship blocked ci
+   $ f10 state set ship running ci
 7. Sent on its own, end with the signal.
    when: ci runs outside a ship run
-   $ f10-state.sh done ci
+   $ f10 state done ci
 
 f10 workbook · step cleanup - comments, prose and leftovers tightened, scope proved
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -336,7 +336,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 
 1. A raw report opens the debug leaf in the capture phase. For a task the preamble read, it already opened the plan phase's.
    when: the input is a raw report
-   $ f10-state.sh set capture running debug
+   $ f10 state set capture running debug
 2. Driven: a costly reproduction follows debug_costly=skip; a report with more than three problems, or a cause not confirmed, is one ask each.
 3. Write the brief with Write, the main agent and never a subagent: a task's at the path this prints, a raw report's at /work/app/.f10/debug/<slug>.md. stealth: never name f10, plans or .f10/ in anything that leaves the machine.
    $ f10 task brief ABC-1
@@ -361,8 +361,8 @@ f10 workbook · step deploy - shipped code to a running environment
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
 
 1. Ask for the go-ahead right before deploying, unless project.md explicitly grants this target auto-deploy as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn. When the answer arrives, the second line is the first call, with the same leaf.
-   $ f10-state.sh ask "1. <question> [<default> | <other>]" "<context>"; f10-state.sh set ship blocked deploy
-   $ f10-state.sh set ship running deploy
+   $ f10 state ask "1. <question> [<default> | <other>]" "<context>"; f10 state set ship blocked deploy
+   $ f10 state set ship running deploy
 2. Run the deploy overlay's commands, then verify the deploy as the project prescribes. There is no default deploy.
 
 f10 workbook · step explain - a change or a concept explained to a peer
@@ -395,7 +395,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 lore lessons <path>
 3. Run verify: `just lint` / `just test`. Fix whatever you broke.
 4. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
-   $ f10-state.sh set ship failed|partial <leaf>; f10-state.sh note "<what failed>" "<next>"
+   $ f10 state set ship failed|partial <leaf>; f10 state note "<what failed>" "<next>"
 
 f10 workbook · step investigate - what a fetched task needs, before it is planned
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -420,17 +420,17 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 lore change ABC-1 && f10 lore add verdict --change <change> --outcome <verdict> --gate judge --commit <HEAD's sha> --judged <task|plan|change> -m <reason>
 4. Ship, before pr: stop ends blocked with a note; a driven rethink is one ask.
    when: a judge entry in a ship run before pr, verdict stop
-   $ f10-state.sh set ship blocked judge; f10-state.sh note "stop: <the reason, one line>" "<the smallest thing that would change the verdict>"
+   $ f10 state set ship blocked judge; f10 state note "stop: <the reason, one line>" "<the smallest thing that would change the verdict>"
 5. Before planning, proceed: open the plan phase again, and a skill chained after this one runs.
    when: the task facts carry a `before planning:` line, verdict proceed
-   $ f10-state.sh set plan running
+   $ f10 state set plan running
 6. Before planning, any other verdict stops the run blocked, driven or not, with no ask and no chained skill.
    when: the task facts carry a `before planning:` line, verdict not proceed
-   $ f10-state.sh set plan blocked judge; f10-state.sh note "stale task: <verdict> - <reason>" "<verdict file>; <the chained skill with anyway added> to go on, or close the task"
+   $ f10 state set plan blocked judge; f10 state note "stale task: <verdict> - <reason>" "<verdict file>; <the chained skill with anyway added> to go on, or close the task"
 7. Ask the verdict's changes or objections, the judge's answer first and block the run among the options as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn. When the answer arrives, the second line is the first call, with the same leaf.
    when: a judge entry in a ship run whose verdict the judge step's route says to ask about
-   $ f10-state.sh ask "1. <question> [<default> | <other>]" "<context>"; f10-state.sh set ship blocked judge
-   $ f10-state.sh set ship running judge
+   $ f10 state ask "1. <question> [<default> | <other>]" "<context>"; f10 state set ship blocked judge
+   $ f10 state set ship running judge
 8. Ship, after pr: read the PR, then leave the trace on its head: the judge status, a comment, then the state block; stealth: never name f10, plans or .f10/ in anything that leaves the machine.
    when: a judge entry in a ship run after pr
    $ f10 pr view
@@ -469,7 +469,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 pr base --origin
 4. Driven, a base not on origin is a wait, not a failure.
    when: pr base --origin exits non-zero
-   $ f10-state.sh set ship blocked pr; f10-state.sh wait <base-id>; f10-state.sh note "waiting on <base-id>: its branch is not on origin yet" "rerun ship once <base-id> is pushed or finished; the daemon does it by itself"
+   $ f10 state set ship blocked pr; f10 state wait <base-id>; f10 state note "waiting on <base-id>: its branch is not on origin yet" "rerun ship once <base-id> is pushed or finished; the daemon does it by itself"
 5. Draft the title (the task's title alone: the command adds the id and riders) and the body in a temp file outside the repo; stealth: never name f10, plans or .f10/ in anything that leaves the machine. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.
    $ f10 task ref <id>... --md
    $ f10 lore show ABC-1 --json
@@ -493,7 +493,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 trace state --step pr --body-file <file>
 11. Never merge. Report the branch, pr and handoff rows, and whether the PR was opened, refreshed or only pushed to.
 12. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
-   $ f10-state.sh set ship failed|partial <leaf>; f10-state.sh note "<what failed>" "<next>"
+   $ f10 state set ship failed|partial <leaf>; f10 state note "<what failed>" "<next>"
 
 f10 workbook · step propose - the bundles and order for a set of tasks
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -532,8 +532,8 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 5. Run verify: `just lint` / `just test`. Fix whatever you broke.
 6. Ask every ask verdict together, and, outside a driven or ship run with fixes for an open PR, commit and push, commit only, or leave uncommitted as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn. When the answer arrives, the second line is the first call, with the same leaf.
    when: an ask verdict waits, or fixes for an open PR outside a driven or ship run
-   $ f10-state.sh ask "1. <question> [<default> | <other>]" "<context>"; f10-state.sh set ship blocked resolve
-   $ f10-state.sh set ship running resolve
+   $ f10 state ask "1. <question> [<default> | <other>]" "<context>"; f10 state set ship blocked resolve
+   $ f10 state set ship running resolve
 7. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. stealth: never name f10, plans or .f10/ in anything that leaves the machine.
    when: a fix changed code, the branch has an open PR, and the run is driven or a ship run, or the user chose to commit
    $ f10 commit --step resolve --round <n> --fixed <n> --skipped <n> -m "<subject>" -m "[<body>]"

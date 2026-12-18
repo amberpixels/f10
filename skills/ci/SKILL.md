@@ -38,7 +38,7 @@ Running this skill authorizes three actions, for this task's PR only:
 **Exit**
 - Stop at the step's report.
   The report shows a fix pushed, jobs rerun, an ask, or checks no longer red.
-  Unless the step asked, run `f10-state.sh done ci` before the report, because the daemon and the watcher read it as the end of the turn they sent.
+  Unless the step asked, run `f10 state done ci` before the report, because the daemon and the watcher read it as the end of the turn they sent.
 
 <!-- edition: include conventions/core.md -->
 <!-- edition: include modes/driven.md modes/forward.md -->

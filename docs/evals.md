@@ -65,7 +65,7 @@ Each report holds:
 
 A tool call is plumbing when it is one of these:
 
-- a Bash command whose every chained command is `f10-state.sh` or one of the f10 commands below. Commands are split at `;`, `&&`, `||` and newlines outside quotes.
+- a Bash command whose every chained command is one of the f10 commands below, or `f10-state.sh`, the badge's spelling in transcripts recorded before the prose called `f10 state`. Commands are split at `;`, `&&`, `||` and newlines outside quotes.
 
   | command | what it delivers |
   |---|---|
@@ -76,6 +76,7 @@ A tool call is plumbing when it is one of these:
   | `f10 lore` | the lore a step reads or writes |
   | `f10 trace` | the trace a step leaves |
   | `f10 forward` | the hand-over to another worktree's agent |
+  | `f10 state` | the run state a step writes: its badge, note, ask and end signals |
 
 - a `Skill` call that loads an f10 skill.
 
@@ -109,7 +110,7 @@ A set from before `flow next` and `workbook` counted as plumbing cannot be compa
 It tells which scenarios load a given file, so a cut knows which scenarios can see it.
 The count is wider than the plugin's own files.
 The preamble's words include the task text, a saved plan and the project's instructions it prints.
-The plumbing results include what `f10 lore`, `f10 trace`, `f10 help` and `f10-state.sh` print.
+The plumbing results include what `f10 lore`, `f10 trace`, `f10 help` and `f10 state` print.
 Those parts do not change when a step's prose is cut, so a cut still reads as the difference between two sets on the same scenario.
 The line numbers the Read tool puts before each line are left out, so a file counts the same words however it was loaded.
 Both count the main session only.

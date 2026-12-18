@@ -27,7 +27,7 @@ Never reorder it, summarise it, or turn it into a table, because the binary alre
   The output holds a question, the argument names no task, or reading the task takes longer than 3 seconds.
   Follow the numbered points below.
 
-!`command -v f10 >/dev/null 2>&1 && f10 status --plain || "${CLAUDE_PLUGIN_ROOT}/bin/f10-state.sh" show`
+!`"${CLAUDE_PLUGIN_ROOT}/bin/f10" status --plain`
 
 1. Run `f10 status <task-id> --plain`.
    Print the output verbatim in a fenced block, as the rule above says.

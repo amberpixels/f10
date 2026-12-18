@@ -25,9 +25,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
-// Command is the state noun, which writes the run state the badge renders. The badge is
-// cosmetic, so no session or an unwritable directory is a silent no-op; a
-// malformed call exits 2, since silence would freeze the badge over a typo.
+// Command is the state noun, which writes the run state the badge renders. No
+// session is a silent no-op; an unwritable directory fails, since the daemon
+// waits on signals written here, and a malformed call exits 2.
 func Command() *cli.Command {
 	verb := func(name, args, usage string, apply func(r *state.Run, a cli.Args) error) *cli.Command {
 		kind := "state_" + name
@@ -123,8 +123,8 @@ func Command() *cli.Command {
 // the drive reads that phase to decide what to send next.
 func phased(r *state.Run, apply func() error) error {
 	if r.Turn != "" {
-		// the sentinel is built before main sets the edition, so the script is named here
-		return fmt.Errorf("%w: `%s done catchup` ends it", state.ErrPhaselessTurn, edition.Script("state.sh"))
+		// the sentinel is built before main sets the edition, so the command is named here
+		return fmt.Errorf("%w: `%s done catchup` ends it", state.ErrPhaselessTurn, edition.CLI()+" state")
 	}
 
 	return apply()
@@ -227,7 +227,7 @@ func write(ctx context.Context, kind string, args []string, apply func(r *state.
 	if ue, ok := errors.AsType[*state.UsageError](applyErr); ok {
 		return nil, ui.Refuse(
 			ui.ExitUsage,
-			"run `"+edition.Script("state.sh")+"` with no argument for its usage",
+			"run `"+edition.CLI()+" state --help` for its usage",
 			"state: %s",
 			ue.Error(),
 		)

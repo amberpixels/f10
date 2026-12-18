@@ -12,7 +12,7 @@ Claude Code applies only `agent` and `subagentStatusLine` from a plugin's settin
 The edit below to your own status-line script is yours to make.
 f10 re-points `~/.claude/f10/statusline` at its current install on every session start, so the path survives plugin updates.
 Another edition keeps its own link, `~/.claude/<edition>/statusline`, so the snippet below names that path instead, and the segment reads that edition's state.
-Its plugin also names the script after itself, `<edition>-state.sh`, so two editions enabled in one session never answer each other's badge calls.
+Its plugin also names the script after itself, `<edition>-state.sh`, so two editions enabled in one session each render their own segment.
 
 ```sh
 input=$(cat)
@@ -108,9 +108,9 @@ Steps report precisely, and hooks report reliably.
     The daemon reads an agent whose turn ended on that work as working, not stalled, until a later turn clears the record.
   - `Stop` closes out whatever is still running, such as a run whose last badge call the agent dropped.
   - `SessionStart` prunes dead state and refreshes the symlink.
-- **Steps**: each step makes one `f10-state.sh set` call as each phase opens and closes.
-  The calls are best-effort, as docs/concepts.md → Reports and badges says.
-  The script forwards each call to `f10 state`, and with no binary installed yet, the call does nothing.
+- **Steps**: each step makes one `f10 state set` call as each phase opens and closes.
+  The binary writes the file, and `f10-state.sh` only reads it for the status line.
+  A call that cannot write fails like any other `f10` command, so a lost `done catchup`, `wait` or `stop guard` signal shows in the run instead of leaving the daemon waiting.
 
 A phase left `upcoming` means that nobody reported on it.
 

@@ -8,7 +8,7 @@ Its commands are in the procedure (`f10 workbook step:catchup`), which the skill
 
 This step writes no task, no plan and no tracker comment.
 It never writes a phase, because the ship run it may run between owns that state.
-Its `f10-state.sh done catchup` call is not a badge: it is the end signal that the daemon reads.
+Its `f10 state done catchup` call is not a badge: it is the end signal that the daemon reads.
 A run that meets no conflict, or finds nothing to bring in, is a **correct run**.
 
 **The branch marks.**
@@ -177,7 +177,7 @@ Otherwise leave the marks as they are, because the daemon clears them once its o
 Never abort the operation or reset the branch on a failure, because the daemon reads the state the run leaves and prompts again naming what is left.
 After the turn, the daemon checks the branch from git, runs verify itself where it can, clears the marks and pushes.
 A mark still set after a turn that was told to clear it reads as verify not green.
-The run never asks: no `AskUserQuestion` and no `f10-state.sh ask`.
+The run never asks: no `AskUserQuestion` and no `f10 state ask`.
 Verify runs in the foreground, or is waited on in the same turn, and the turn ends only at the report (`modes/driven.md`).
 The daemon reads point 5's `done catchup` signal as the run's end.
 The watcher reads only git: the mark, the tree, the base in the branch and no conflict marker.
@@ -201,7 +201,7 @@ Each choice is written down, one per file, so the reviewer and the change judge 
   Write it with `f10 pr edit --body-file <file>`, with the draft in a temp file outside the repo.
   With no PR, no line is written: lore and the report carry the choice, and the pr step renders the heading from lore when it opens the PR.
 
-Any failure is `f10-state.sh note "<what failed>" "<what is left>"` and then `f10-state.sh done catchup`, never an ask.
+Any failure is `f10 state note "<what failed>" "<what is left>"` and then `f10 state done catchup`, never an ask.
 The signal ends the turn, and git tells the daemon that it did not settle.
 That covers the **On failure** cases below and a conflict the step cannot settle at all, such as a binary file both sides changed or a regenerate that fails.
 
