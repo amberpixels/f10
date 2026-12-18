@@ -101,6 +101,7 @@ var Table = []Rule{
 	{Prefix: "internal/command/inbox", Rank: 3},
 	{Prefix: "internal/command/stats", Rank: 3},
 	{Prefix: "internal/command/history", Rank: 3},
+	{Prefix: "internal/command/pane", Rank: 3},
 	{Prefix: "internal/command/lab", Rank: 3},
 	{Prefix: "internal/command/workbook", Rank: 3},
 	{Prefix: "internal/command/explain", Rank: 3},

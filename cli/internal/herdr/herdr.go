@@ -456,6 +456,125 @@ func PaneExists(ctx context.Context, dir, pane string) (bool, error) {
 	return err == nil, err
 }
 
+// ReadyDeadline is how long RunInPane waits for a fresh split's shell to
+// reach its prompt, polling every StartPoll. A variable so tests need not wait.
+var ReadyDeadline = 10 * time.Second
+
+// SplitPane splits target on direction's side, in cwd, leaving the focus
+// where it is, and returns the new pane with its terminal.
+func SplitPane(ctx context.Context, cwd, target, direction string) (agentctl.PaneRef, error) {
+	res, err := call(ctx, cwd, "pane", "split", "--pane", target, "--direction", cmp.Or(direction, "right"),
+		"--cwd", cwd, "--no-focus")
+	if err != nil {
+		return agentctl.PaneRef{}, err
+	}
+
+	ref := agentctl.PaneRef{ID: field(res, "pane", "pane_id"), Terminal: field(res, "pane", "terminal_id")}
+	if ref.ID == "" {
+		return agentctl.PaneRef{}, errors.New("herdr pane split: no pane id in its answer")
+	}
+
+	return ref, nil
+}
+
+// PaneTerminal is the terminal pane holds, "" when Herdr has no such pane.
+func PaneTerminal(ctx context.Context, dir, pane string) (string, error) {
+	res, err := call(ctx, dir, "pane", "get", pane)
+	if IsCode(err, CodePaneNotFound) {
+		return "", nil
+	}
+
+	if err != nil {
+		return "", err
+	}
+
+	return field(res, "pane", "terminal_id"), nil
+}
+
+// RenamePane sets the label herdr shows on pane.
+func RenamePane(ctx context.Context, dir, pane, label string) error {
+	_, err := call(ctx, dir, "pane", "rename", pane, label)
+
+	return err
+}
+
+// RunInPane types line into pane's shell once it sits at its prompt: a
+// fresh split's shell is still in its rc files, and a line typed then can
+// be lost to them. Past ReadyDeadline it gives up rather than type blind.
+func RunInPane(ctx context.Context, dir, pane, line string) error {
+	deadline := time.Now().Add(ReadyDeadline)
+
+	for {
+		idle, err := PaneIdleShell(ctx, dir, pane)
+		if err != nil {
+			return err
+		}
+
+		if idle {
+			break
+		}
+
+		if !time.Now().Before(deadline) {
+			return fmt.Errorf("herdr pane %s: its shell did not reach a prompt within %s", pane, ReadyDeadline)
+		}
+
+		timer := time.NewTimer(StartPoll)
+
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+
+			return ctx.Err()
+		case <-timer.C:
+		}
+	}
+
+	// pane run answers success with no output at all, so call's JSON read
+	// would fail it
+	res, err := shell.Capture(ctx, dir, "herdr", "pane", "run", pane, line)
+	if err != nil {
+		return fmt.Errorf("running herdr pane run: %w", err)
+	}
+
+	if res.Code != 0 {
+		if he := failure("herdr pane run", res.Stderr); he != nil {
+			return he
+		}
+
+		return fmt.Errorf("herdr pane run: %s", cmp.Or(res.Stderr, fmt.Sprintf("exit %d", res.Code)))
+	}
+
+	return nil
+}
+
+// ReadPane is pane's last lines of output as plain text, lines unwrapped.
+// herdr answers it as raw text, not its JSON envelope.
+func ReadPane(ctx context.Context, dir, pane string, lines int) (string, error) {
+	args := []string{"pane", "read", pane, "--source", "recent-unwrapped", "--lines", strconv.Itoa(lines)}
+
+	res, err := shell.Capture(ctx, dir, "herdr", args...)
+	if err != nil {
+		return "", fmt.Errorf("running herdr pane read: %w", err)
+	}
+
+	if res.Code != 0 {
+		if he := failure("herdr pane read", cmp.Or(res.Stderr, res.Stdout)); he != nil {
+			return "", he
+		}
+
+		return "", fmt.Errorf("herdr pane read: %s", cmp.Or(res.Stderr, fmt.Sprintf("exit %d", res.Code)))
+	}
+
+	return res.Stdout, nil
+}
+
+// ClosePane closes pane and whatever runs in it.
+func ClosePane(ctx context.Context, dir, pane string) error {
+	_, err := call(ctx, dir, "pane", "close", pane)
+
+	return err
+}
+
 // call runs one herdr command and returns its `result` object. A failure
 // is JSON on stderr; its code and message are what the user needs.
 func call(ctx context.Context, dir string, args ...string) (map[string]any, error) {

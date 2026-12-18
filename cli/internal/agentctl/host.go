@@ -51,14 +51,48 @@ type SidePane struct {
 	Env                []string // KEY=VALUE for the pane's command
 }
 
+// A PaneChecker is a backend that can tell whether a pane it opened is
+// still there.
+type PaneChecker interface {
+	// PaneExists reports whether the host still has the pane.
+	PaneExists(ctx context.Context, pane string) (bool, error)
+}
+
 // SidePanes is a backend that opens plugin panes beside an agent.
 type SidePanes interface {
+	PaneChecker
 	// OpenSidePane opens p in the backend's directory and returns its id.
 	OpenSidePane(ctx context.Context, p SidePane) (string, error)
 	// ResizePane moves the border of the split nearest pane toward direction.
 	ResizePane(ctx context.Context, pane, direction string, amount float64) error
-	// PaneExists reports whether the host still has the pane.
-	PaneExists(ctx context.Context, pane string) (bool, error)
+}
+
+// A CommandPane is a shell pane split beside Target on Direction's side
+// ("right" or "down"), in Dir, named Label, with Line typed into its shell.
+// A line, not an argv, so the pane stays a usable shell once it ends.
+type CommandPane struct {
+	Label, Target, Direction, Dir, Line string
+}
+
+// A PaneRef names a pane and the terminal it held when f10 opened it. Pane
+// ids are reused once a pane closes; the terminal id never is.
+type PaneRef struct {
+	ID       string `json:"id"`
+	Terminal string `json:"terminal"`
+}
+
+// CommandPanes is a backend that runs commands in plain panes beside an
+// agent. A host without it leaves callers to run the command in place.
+type CommandPanes interface {
+	// RunPane opens p without taking focus, types its line once the shell
+	// is ready, and returns the pane.
+	RunPane(ctx context.Context, p CommandPane) (PaneRef, error)
+	// PaneTerminal is the terminal pane holds now, "" once it is gone.
+	PaneTerminal(ctx context.Context, pane string) (string, error)
+	// ReadPane is the pane's last lines of output, as plain unwrapped text.
+	ReadPane(ctx context.Context, pane string, lines int) (string, error)
+	// ClosePane closes the pane and whatever runs in it.
+	ClosePane(ctx context.Context, pane string) error
 }
 
 // sessionKey carries the session WithSession gives a context.
