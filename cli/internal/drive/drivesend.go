@@ -35,13 +35,12 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 	}
 
 	// a hold from an earlier drive is stale: this send holds again if it
-	// must; a resend shows through the turn it sends, never past it
+	// must; a resend shows through the turn it sends, a held one included
 	resent := ""
 	if r.retry {
 		resent = r.resent
 	}
 
-	r.resent = ""
 	in.saveTask(r, func(t *drivestore.Task) { t.Skill, t.Outcome, t.Held, t.Resent = skill, nil, "", resent })
 	in.keepCatchup(r)
 
@@ -237,6 +236,7 @@ func (in *DriveInput) prompt(
 		return err
 	}
 
+	r.resent = ""
 	in.unhold(r)
 
 	// the prompt resumes ship past the guard's stop, so the record is spent

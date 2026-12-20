@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/state"
 )
 
@@ -276,7 +277,7 @@ func segments(evs []ledger.Event) []Window {
 		case ledger.PlanSaved:
 			over = over || seg != nil && last == "plan"
 		case ledger.WaitStarted:
-			if over && e.Reason() == "turn" {
+			if over && observe.TurnEnded(e.Reason()) {
 				closeAt(e)
 			}
 		case ledger.SessionStopped:
@@ -322,7 +323,7 @@ func waitSpans(evs []ledger.Event) []span {
 			continue
 		}
 
-		turn := e.Reason() == "turn"
+		turn := observe.TurnEnded(e.Reason())
 		s := span{from: e.At}
 
 		for _, next := range evs[i+1:] {

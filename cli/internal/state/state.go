@@ -220,9 +220,7 @@ type Wait struct {
 
 // TurnEnded reports a wait opened by the turn's end, normal or on an API
 // error, as opposed to a dialog: no hook saw a dialog since.
-func (w Wait) TurnEnded() bool {
-	return w.Reason == observe.WaitTurn || w.Reason == observe.WaitFailed
-}
+func (w Wait) TurnEnded() bool { return observe.TurnEnded(w.Reason) }
 
 // OpenWait is the wait the session has open, false for none.
 func OpenWait(dir, session string) (Wait, bool) {

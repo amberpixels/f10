@@ -275,7 +275,7 @@ type DriveRun struct {
 	// input box), "" once it goes out: the next poll sends it again
 	held string
 	// resent says the skill went again after a turn that ended without its
-	// report; the send it asked for shows it, any later send clears it
+	// report, kept until that prompt goes out, so a send it held still shows it
 	resent string
 }
 

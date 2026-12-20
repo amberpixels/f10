@@ -232,6 +232,10 @@ const (
 	WaitPermission = "permission"
 )
 
+// TurnEnded reports a wait reason opened by a turn's end, normal or on an
+// API error, as opposed to a dialog.
+func TurnEnded(reason string) bool { return reason == WaitTurn || reason == WaitFailed }
+
 // WaitStarted is a run starting to wait on the user. Tool names the tool a
 // question or permission dialog belongs to.
 type WaitStarted struct {
