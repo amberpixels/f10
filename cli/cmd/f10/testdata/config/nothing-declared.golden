@@ -83,6 +83,8 @@
   "reportBack": true,
   "debug": true,
   "debugCostly": "skip",
+  "paneCommands": "pane",
+  "paneDemoScript": "pane",
   "paces": [
     {
       "key": "paces.fast.judge",
@@ -224,6 +226,16 @@
     {
       "key": "debug_costly",
       "value": "skip",
+      "origin": "default"
+    },
+    {
+      "key": "panes.commands",
+      "value": "pane",
+      "origin": "default"
+    },
+    {
+      "key": "panes.demo_script",
+      "value": "pane",
       "origin": "default"
     },
     {

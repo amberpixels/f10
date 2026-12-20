@@ -16,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/demo"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -110,9 +111,10 @@ func noDemoReport(root storage.Root, id, label string) error {
 	return err
 }
 
-// runDemoScript opens the script pane beside the agent. Every way it cannot
-// is exit 3, so the demo step keeps the script in chat. A popup is never the
-// fallback, because it would cover the chat the script sits beside.
+// runDemoScript opens the script pane beside the agent, or over it when the
+// project sets panes.demo_script: popup. Every way it cannot is exit 3, so
+// the demo step keeps the script in chat. A popup is never the fallback,
+// because it covers the chat the script sits beside.
 func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 	t, err := target.For(ctx, cmd)
 	if err != nil {
@@ -137,6 +139,12 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 		)
 	}
 
+	show := t.Effective.PaneDemoScript
+	if show == facts.PaneChat {
+		return ui.Refuse(ui.ExitDeclined, "print the script in chat",
+			"demo script: project.md sets panes.demo_script: %s", facts.PaneChat)
+	}
+
 	host := agents.Agents(t.Dir)
 
 	panes, ok := host.(agentctl.SidePanes)
@@ -149,21 +157,41 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 		return ui.Refuse(ui.ExitDeclined, "open "+script+" yourself", "demo script: no agent pane here to open beside")
 	}
 
+	// a popup is closed every time the chat is wanted back, and herdr hands its
+	// id to the next pane, so the terminal says whether it is still ours
+	terminals, _ := host.(paneTerminals)
+
 	kept := filepath.Join(dir, storage.DemoPane)
 	if raw, err := os.ReadFile(kept); err == nil {
-		if k := agentctl.ParseKeptPane(string(raw)); k.Beside(here) {
-			if open, err := panes.PaneExists(ctx, k.Pane); err == nil && open {
-				_, err := fmt.Fprintln(cmd.Writer, "already beside the chat: "+script)
+		if k := agentctl.ParseKeptPane(string(raw)); k.Beside(here) && stillOpen(ctx, panes, terminals, k) {
+			_, err := fmt.Fprintln(cmd.Writer, "already open: "+script)
 
-				return err
-			}
+			return err
 		}
 	}
 
-	pane, err := agentctl.OpenBeside(ctx, panes, agentctl.SidePane{
-		Plugin: demo.Plugin, Entrypoint: demo.Entrypoint, Target: here.Slot,
-		Env: []string{"F10_DEMO_SCRIPT=" + script},
-	}, demo.Width)
+	p := agentctl.SidePane{
+		Plugin: demo.Plugin, Entrypoint: demo.Entrypoint, Env: []string{"F10_DEMO_SCRIPT=" + script},
+	}
+
+	var (
+		pane   string
+		popped bool
+	)
+
+	// no target opens the manifest's popup, and a refused one falls back to the split
+	if show == facts.PanePopup {
+		pane, err = panes.OpenSidePane(ctx, p)
+		popped = err == nil
+	}
+
+	where := "over the chat: "
+	if !popped {
+		where = "beside the chat: "
+		p.Target = here.Slot
+		pane, err = agentctl.OpenBeside(ctx, panes, p, demo.Width)
+	}
+
 	if err != nil {
 		return ui.Refuse(
 			ui.ExitDeclined,
@@ -177,14 +205,37 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 
 	if pane != "" {
 		k := agentctl.KeptPane{Workspace: here.Workspace, Slot: here.Slot, Pane: pane}
+		if terminals != nil {
+			k.Terminal, _ = terminals.PaneTerminal(ctx, pane)
+		}
+
 		if err := os.WriteFile(kept, []byte(k.String()), 0o600); err != nil {
 			return err
 		}
 	}
 
-	_, err = fmt.Fprintln(cmd.Writer, "beside the chat: "+script)
+	_, err = fmt.Fprintln(cmd.Writer, where+script)
 
 	return err
+}
+
+// paneTerminals is a host that can name the terminal a pane holds.
+type paneTerminals interface {
+	PaneTerminal(ctx context.Context, pane string) (string, error)
+}
+
+// stillOpen reports whether k's pane is the one f10 opened. A record with no
+// terminal, or a host that cannot name one, falls back to the id alone.
+func stillOpen(ctx context.Context, panes agentctl.SidePanes, terminals paneTerminals, k agentctl.KeptPane) bool {
+	if k.Terminal == "" || terminals == nil {
+		open, err := panes.PaneExists(ctx, k.Pane)
+
+		return err == nil && open
+	}
+
+	terminal, err := terminals.PaneTerminal(ctx, k.Pane)
+
+	return err == nil && terminal == k.Terminal
 }
 
 // pollEvery is how often the pane checks the script for an edit.

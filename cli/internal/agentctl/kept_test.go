@@ -34,3 +34,18 @@ func TestKeptPaneCountsOnlyBesideItsAgent(t *testing.T) {
 		t.Error("a bare pane id with no agent was taken as a kept pane")
 	}
 }
+
+// The terminal rides along when known, and a record written without one
+// still reads.
+func TestKeptPaneCarriesItsTerminal(t *testing.T) {
+	t.Parallel()
+
+	k := agentctl.KeptPane{Workspace: "w1", Slot: "w1:p1", Pane: "w1:p3", Terminal: "term_a"}
+	if got := agentctl.ParseKeptPane(k.String()); got != k {
+		t.Errorf("round trip = %+v, want %+v", got, k)
+	}
+
+	if got := agentctl.ParseKeptPane("w1\tw1:p1\tw1:p3\n"); got.Pane != "w1:p3" || got.Terminal != "" {
+		t.Errorf("a record without a terminal = %+v", got)
+	}
+}

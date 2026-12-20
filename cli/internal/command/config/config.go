@@ -68,6 +68,8 @@ type View struct {
 	ReportBack      bool                 `json:"reportBack"`
 	Debug           bool                 `json:"debug"`
 	DebugCostly     string               `json:"debugCostly"`
+	PaneCommands    string               `json:"paneCommands"`   // panes.commands
+	PaneDemoScript  string               `json:"paneDemoScript"` // panes.demo_script
 	Edition         string               `json:"edition,omitempty"`
 	UpkeepPaths     []string             `json:"upkeepPaths,omitempty"`
 	Verify          []facts.VerifyDecl   `json:"verify,omitempty"`
@@ -217,6 +219,8 @@ func runConfig(ctx context.Context, cmd *cli.Command) error {
 		ReportBack:      eff.ReportBack,
 		Debug:           eff.Debug,
 		DebugCostly:     eff.DebugCostly,
+		PaneCommands:    eff.PaneCommands,
+		PaneDemoScript:  eff.PaneDemoScript,
 		Edition:         eff.Edition,
 		UpkeepPaths:     eff.UpkeepPaths,
 		Verify:          eff.Verify,

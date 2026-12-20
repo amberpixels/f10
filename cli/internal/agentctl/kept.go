@@ -9,19 +9,34 @@ type KeptPane struct {
 	Workspace string `json:"workspace"`
 	Slot      string `json:"slot"`
 	Pane      string `json:"pane"`
+	// Terminal is the terminal the pane held when f10 opened it, kept in the
+	// text form only: a pane run keeps its own beside the record
+	Terminal string `json:"-"`
 }
 
 // ParseKeptPane reads what KeptPane.String wrote. Anything else is no pane.
 func ParseKeptPane(raw string) KeptPane {
 	f := strings.Split(strings.TrimSpace(raw), "\t")
-	if len(f) != 3 || f[2] == "" {
+	if len(f) < 3 || len(f) > 4 || f[2] == "" {
 		return KeptPane{}
 	}
 
-	return KeptPane{Workspace: f[0], Slot: f[1], Pane: f[2]}
+	k := KeptPane{Workspace: f[0], Slot: f[1], Pane: f[2]}
+	if len(f) == 4 {
+		k.Terminal = f[3]
+	}
+
+	return k
 }
 
-func (k KeptPane) String() string { return k.Workspace + "\t" + k.Slot + "\t" + k.Pane + "\n" }
+func (k KeptPane) String() string {
+	s := k.Workspace + "\t" + k.Slot + "\t" + k.Pane
+	if k.Terminal != "" {
+		s += "\t" + k.Terminal
+	}
+
+	return s + "\n"
+}
 
 // Beside reports whether k was opened beside the agent at here, the one
 // case where its pane id, if the host still has it, is the pane f10 opened.
