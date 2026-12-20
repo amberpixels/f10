@@ -136,9 +136,12 @@ func runFinish(ctx context.Context, cmd *cli.Command) error {
 		Close:        cmd.String("close"),
 		Discard:      cmd.Bool("discard"),
 		WontDo:       reason,
-		WontDoOf:     other,
-		Parent:       parent,
-		Caller:       caller,
+		// a daemon from before wont_do ignores it and would merge; with drop
+		// set it refuses anything but an empty unpushed branch instead
+		Drop:     reason != "", //nolint:staticcheck // set for daemons from before wont_do
+		WontDoOf: other,
+		Parent:   parent,
+		Caller:   caller,
 	}))
 	if err != nil {
 		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)

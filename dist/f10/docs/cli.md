@@ -848,6 +848,7 @@ There finish merges as usual, brings the default branch up to the merge, switche
    - a spike, which closes without a merge on a plain finish;
    - someone else's open PR, naming `--local`;
    - a branch other open PRs are based on, because retargeting them would carry the abandoned commits to the default branch;
+   - a branch other local branches were started on (`--after`), for the same reason;
    - `--merge`, `--local`, `--keep`, `--discard` and `--close`.
 
    The other task must be on the tracker, so a transient one is refused.

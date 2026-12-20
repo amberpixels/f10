@@ -11,6 +11,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
+	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -61,6 +62,8 @@ type finishFacts struct {
 	ownerErr      error
 	stacked       []string // requests based on the branch, read for a won't-do
 	stackErr      error
+	dependents    []string // local branches started --after this one, read for a won't-do
+	dependErr     error
 	trackerClosed bool // the tracker states the lead closed
 }
 
@@ -102,6 +105,10 @@ func gatherFacts(ctx context.Context, in FinishInput) (finishFacts, error) {
 
 	if f.others, err = otherBranches(ctx, in.Main, in.Task.ID, name); err != nil {
 		return f, err
+	}
+
+	if in.Flags.WontDo != "" {
+		f.dependents, f.dependErr = localDependents(ctx, in.Main, name)
 	}
 
 	f.pull, err = in.Host.BranchPR(ctx, name)
@@ -493,4 +500,11 @@ func stackedURLs(ctx context.Context, in FinishInput, name string) ([]string, er
 	}
 
 	return urls, err
+}
+
+// localDependents lists the local branches started --after the task's.
+func localDependents(ctx context.Context, main, name string) ([]string, error) {
+	records, err := branchmeta.LoadAll(ctx, main)
+
+	return branchmeta.Dependents(records, name), err
 }

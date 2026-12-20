@@ -2,6 +2,7 @@ package finish
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/taskstatus"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
@@ -294,5 +296,41 @@ func TestMarkArchivedPlanWithoutTitle(t *testing.T) {
 
 	if data, _ := os.ReadFile(p); string(data) != "Closed: won't do, not built (2026-12-20)\n\nbody\n" {
 		t.Errorf("plan = %q", data)
+	}
+}
+
+// A won't-do of the last open subtask asks about the parent before anything
+// changes, as a plain finish does: the task is still open when it is asked.
+func TestFinishWontDoAsksAboutTheParent(t *testing.T) {
+	fx, _ := wontDoDuplicate(t)
+	parentOf(t, fx, stack.ChildRow{ID: "GH-2", State: "closed"})
+	rec := &trackerRec{}
+	rec.wire(&fx.in)
+
+	_, err := fx.run(t)
+
+	var pe ParentError
+	if !errors.As(err, &pe) || pe.Parent != "GH-5" {
+		t.Fatalf("err = %v, want the parent question", err)
+	}
+
+	if fx.f.Called("gh pr close") || len(rec.moves) > 0 {
+		t.Errorf("something changed before the answer: %v %v", fx.f.Calls, rec.moves)
+	}
+}
+
+// A local branch started on the task still carries its commits, so a
+// won't-do refuses it as it refuses a stacked PR.
+func TestFinishWontDoRefusesLocalDependents(t *testing.T) {
+	fx, rec := wontDoDuplicate(t)
+	fx.dependent()
+
+	_, err := fx.run(t)
+	if err == nil || !strings.Contains(err.Error(), "has branches started on it (GH-2)") {
+		t.Fatalf("err = %v", err)
+	}
+
+	if fx.f.Called("gh pr close") || fx.f.Called("git worktree remove") || len(rec.moves) > 0 {
+		t.Errorf("something changed before the refusal: %v", fx.f.Calls)
 	}
 }

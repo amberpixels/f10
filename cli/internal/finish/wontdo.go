@@ -89,8 +89,8 @@ func (in FinishInput) taskComment() string {
 
 // classifyWontDo settles an abandon. It refuses what was not abandoned (a
 // merged PR, an earlier landing), a spike, which closes the normal way, and
-// what would reach past this task: someone else's PR, or requests stacked on
-// the branch, which a retarget would hand the abandoned commits.
+// what would reach past this task: someone else's PR, or requests and local
+// branches built on it, which would carry the abandoned commits on.
 func classifyWontDo(f finishFacts, in FinishInput, d *finishDecision, id string) error {
 	plain := nextaction.Finish.For(f.ed, id)
 
@@ -116,6 +116,12 @@ func classifyWontDo(f finishFacts, in FinishInput, d *finishDecision, id string)
 	case len(f.stacked) > 0:
 		return fmt.Errorf("%s has requests built on it (%s), which still carry its commits: "+
 			"retarget or close them first, then finish again", f.name, strings.Join(f.stacked, ", "))
+	case f.dependErr != nil:
+		return fmt.Errorf("reading which branches depend on %s: %w", f.name, f.dependErr)
+	case len(f.dependents) > 0:
+		return fmt.Errorf("%s has branches started on it (%s), which still carry its commits: "+
+			"rebase them off it (git rebase --onto %s %s <branch>) or finish them first, then finish again",
+			f.name, strings.Join(f.dependents, ", "), f.def, f.name)
 	}
 
 	d.kind = landingWontDo
@@ -125,9 +131,9 @@ func classifyWontDo(f finishFacts, in FinishInput, d *finishDecision, id string)
 	return nil
 }
 
-// landWontDo closes the open PR with the reason, deletes the branch on
-// origin, and releases what waited on the task. The tracker closes after
-// (settleWontDo), as every outcome's does.
+// landWontDo closes the open PR with the reason and deletes the branch on
+// origin. Nothing depends on the branch, since classifyWontDo refused that.
+// The tracker closes after (settleWontDo), as every outcome's does.
 func landWontDo(ctx context.Context, w io.Writer, in FinishInput, d finishDecision) (landing, error) {
 	l := landing{ended: in.Task.ID + " closed as " + in.Flags.WontDo.phrase(in.Other.ID)}
 	l.rows = []render.Fact{render.TaskFact(ctx, w, in.Main, in.Task.Label())}
@@ -160,13 +166,6 @@ func landWontDo(ctx context.Context, w io.Writer, in FinishInput, d finishDecisi
 		l.notes = append(l.notes, fmt.Sprintf("%s is discarded, nothing merged; git branch %s %s brings it back",
 			d.name, d.name, tip))
 	}
-
-	released, err := releaseDependents(ctx, in.Main, d.name, d.def, false)
-	if err != nil {
-		return l, err
-	}
-
-	l.notes = append(l.notes, released...)
 
 	return l, nil
 }
