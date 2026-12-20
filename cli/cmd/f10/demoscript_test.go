@@ -115,23 +115,39 @@ func TestDemoScriptPopupOpensOverTheChat(t *testing.T) {
 	t.Chdir(repo)
 	writeDemoScript(t, repo, "DM-8")
 
-	f := useFakeHerdr(t, map[string]string{
+	answers := map[string]string{
 		"herdr plugin pane open ": `{"result":{"plugin_pane":{"pane":{"pane_id":"w1:p9"}}}}`,
-	})
+		"herdr pane get w1:p9":    `{"result":{"pane":{"pane_id":"w1:p9","terminal_id":"term_a"}}}`,
+	}
+	f := useFakeHerdr(t, answers)
 
 	out, err := runApp(t, "demo", "script", "DM-8").outErr()
 	if err != nil || !strings.Contains(out, "over the chat: ") {
 		t.Fatalf("demo script under popup = %q, %v", out, err)
 	}
 
-	split := len(f.calls) == 1 && strings.Contains(f.calls[0], "--placement")
-	if len(f.calls) != 1 || split || strings.Contains(f.calls[0], "--target-pane") {
-		t.Errorf("popup calls = %q; want one open with no split flags", f.calls)
+	open := f.calls[0]
+	if !strings.HasPrefix(open, "herdr plugin pane open ") || strings.Contains(open, "--placement") ||
+		strings.Contains(open, "--target-pane") || f.called("herdr pane resize") {
+		t.Errorf("popup calls = %q; want an open with no split flags and no resize", f.calls)
 	}
 
 	if raw, err := os.ReadFile(filepath.Join(repo, ".f10", "demo", "DM-8", "script.pane")); err != nil ||
-		!strings.Contains(string(raw), "w1:p9") {
+		!strings.Contains(string(raw), "w1:p9\tterm_a") {
 		t.Errorf("kept pane = %q, %v", raw, err)
+	}
+
+	// the same pane still open is reused
+	out, err = runApp(t, "demo", "script", "DM-8").outErr()
+	if err != nil || !strings.Contains(out, "already open: ") {
+		t.Errorf("second demo script = %q, %v; want the open popup reused", out, err)
+	}
+
+	// a closed popup whose id now holds another terminal opens again
+	answers["herdr pane get w1:p9"] = `{"result":{"pane":{"pane_id":"w1:p9","terminal_id":"term_b"}}}`
+	out, err = runApp(t, "demo", "script", "DM-8").outErr()
+	if err != nil || !strings.Contains(out, "over the chat: ") {
+		t.Errorf("demo script after a reused id = %q, %v; want a new popup", out, err)
 	}
 }
 
@@ -156,6 +172,7 @@ func TestDemoScriptRefusedPopupFallsBackToTheSplit(t *testing.T) {
 		open + " --env ":             `!{"error":{"code":"ui_busy","message":"a popup pane is already open"}}`,
 		open + " --placement split ": `{"result":{"plugin_pane":{"pane":{"pane_id":"w1:p9"}}}}`,
 		"herdr pane resize":          `{"result":{}}`,
+		"herdr pane get w1:p9":       `{"result":{"pane":{"pane_id":"w1:p9","terminal_id":"term_a"}}}`,
 	})
 
 	out, err := runApp(t, "demo", "script", "DM-9").outErr()

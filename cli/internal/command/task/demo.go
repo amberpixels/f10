@@ -157,14 +157,16 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 		return ui.Refuse(ui.ExitDeclined, "open "+script+" yourself", "demo script: no agent pane here to open beside")
 	}
 
+	// a popup is closed every time the chat is wanted back, and herdr hands its
+	// id to the next pane, so the terminal says whether it is still ours
+	terminals, _ := host.(paneTerminals)
+
 	kept := filepath.Join(dir, storage.DemoPane)
 	if raw, err := os.ReadFile(kept); err == nil {
-		if k := agentctl.ParseKeptPane(string(raw)); k.Beside(here) {
-			if open, err := panes.PaneExists(ctx, k.Pane); err == nil && open {
-				_, err := fmt.Fprintln(cmd.Writer, "already beside the chat: "+script)
+		if k := agentctl.ParseKeptPane(string(raw)); k.Beside(here) && stillOpen(ctx, panes, terminals, k) {
+			_, err := fmt.Fprintln(cmd.Writer, "already open: "+script)
 
-				return err
-			}
+			return err
 		}
 	}
 
@@ -203,6 +205,10 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 
 	if pane != "" {
 		k := agentctl.KeptPane{Workspace: here.Workspace, Slot: here.Slot, Pane: pane}
+		if terminals != nil {
+			k.Terminal, _ = terminals.PaneTerminal(ctx, pane)
+		}
+
 		if err := os.WriteFile(kept, []byte(k.String()), 0o600); err != nil {
 			return err
 		}
@@ -211,6 +217,25 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 	_, err = fmt.Fprintln(cmd.Writer, where+script)
 
 	return err
+}
+
+// paneTerminals is a host that can name the terminal a pane holds.
+type paneTerminals interface {
+	PaneTerminal(ctx context.Context, pane string) (string, error)
+}
+
+// stillOpen reports whether k's pane is the one f10 opened. A record with no
+// terminal, or a host that cannot name one, falls back to the id alone.
+func stillOpen(ctx context.Context, panes agentctl.SidePanes, terminals paneTerminals, k agentctl.KeptPane) bool {
+	if k.Terminal == "" || terminals == nil {
+		open, err := panes.PaneExists(ctx, k.Pane)
+
+		return err == nil && open
+	}
+
+	terminal, err := terminals.PaneTerminal(ctx, k.Pane)
+
+	return err == nil && terminal == k.Terminal
 }
 
 // pollEvery is how often the pane checks the script for an edit.
