@@ -316,6 +316,8 @@ func (h Host) Update(ctx context.Context, number string, p Props, priorities map
 			state = "reopen"
 		case slices.Contains([]string{"closed", "close", "done"}, strings.ToLower(p.Status)):
 			state = "close"
+		case slices.Contains([]string{"not planned", "not_planned"}, strings.ToLower(p.Status)):
+			state = stateNotPlanned
 		default:
 			return err
 		}
@@ -483,12 +485,20 @@ func (h Host) setStatus(ctx context.Context, number string, native *forge.Planni
 		return h.SetIssueStatus(ctx, number, *native)
 	}
 
+	if state == stateNotPlanned {
+		return h.CloseIssueNotPlanned(ctx, number)
+	}
+
 	if state != "" {
 		return h.SetIssueOpen(ctx, number, state == "reopen")
 	}
 
 	return nil
 }
+
+// stateNotPlanned closes an issue with no status list as not planned, since a
+// bare close reads as completed.
+const stateNotPlanned = "not planned"
 
 func (h Host) retitled(raw, number string) string {
 	id := h.taskID(number)

@@ -2341,9 +2341,16 @@ type FinishRequest struct {
 	// parent answers the question a finish asks when the task is its parent's
 	// last open subtask; a finish that asks none ignores it.
 	Parent ParentMode `protobuf:"varint,11,opt,name=parent,proto3,enum=f10.v1.ParentMode" json:"parent,omitempty"`
-	// drop closes the task as dropped (Not planned on GitHub) when its branch
-	// never pushed adds nothing and nothing of it ever landed.
-	Drop          bool `protobuf:"varint,12,opt,name=drop,proto3" json:"drop,omitempty"`
+	// Deprecated: read as wont_do "wont-do", which it became.
+	//
+	// Deprecated: Marked as deprecated in f10/v1/runs.proto.
+	Drop bool `protobuf:"varint,12,opt,name=drop,proto3" json:"drop,omitempty"`
+	// wont_do closes the task without landing it, for a reason: wont-do,
+	// duplicate or superseded; "" for a normal finish. It closes an open PR
+	// with a comment, closes the task on the tracker and cleans up.
+	WontDo string `protobuf:"bytes,13,opt,name=wont_do,json=wontDo,proto3" json:"wont_do,omitempty"`
+	// wont_do_of is the other task a duplicate or superseded close names.
+	WontDoOf      string `protobuf:"bytes,14,opt,name=wont_do_of,json=wontDoOf,proto3" json:"wont_do_of,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2456,11 +2463,26 @@ func (x *FinishRequest) GetParent() ParentMode {
 	return ParentMode_PARENT_MODE_UNSPECIFIED
 }
 
+// Deprecated: Marked as deprecated in f10/v1/runs.proto.
 func (x *FinishRequest) GetDrop() bool {
 	if x != nil {
 		return x.Drop
 	}
 	return false
+}
+
+func (x *FinishRequest) GetWontDo() string {
+	if x != nil {
+		return x.WontDo
+	}
+	return ""
+}
+
+func (x *FinishRequest) GetWontDoOf() string {
+	if x != nil {
+		return x.WontDoOf
+	}
+	return ""
 }
 
 type FinishResponse struct {
@@ -3515,7 +3537,7 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x05batch\x18\x01 \x01(\x05R\x05batch\x12\x10\n" +
 	"\x03log\x18\x02 \x01(\tR\x03log\x12\x1a\n" +
 	"\battached\x18\x03 \x01(\bR\battached\x12)\n" +
-	"\aprinted\x18\x04 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"\xea\x02\n" +
+	"\aprinted\x18\x04 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"\xa5\x03\n" +
 	"\rFinishRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12'\n" +
@@ -3528,8 +3550,11 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x05close\x18\t \x01(\tR\x05close\x12\x18\n" +
 	"\adiscard\x18\n" +
 	" \x01(\bR\adiscard\x12*\n" +
-	"\x06parent\x18\v \x01(\x0e2\x12.f10.v1.ParentModeR\x06parent\x12\x12\n" +
-	"\x04drop\x18\f \x01(\bR\x04drop\"\xd0\x02\n" +
+	"\x06parent\x18\v \x01(\x0e2\x12.f10.v1.ParentModeR\x06parent\x12\x16\n" +
+	"\x04drop\x18\f \x01(\bB\x02\x18\x01R\x04drop\x12\x17\n" +
+	"\awont_do\x18\r \x01(\tR\x06wontDo\x12\x1c\n" +
+	"\n" +
+	"wont_do_of\x18\x0e \x01(\tR\bwontDoOf\"\xd0\x02\n" +
 	"\x0eFinishResponse\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x0e\n" +
 	"\x02pr\x18\x02 \x01(\tR\x02pr\x12\x16\n" +

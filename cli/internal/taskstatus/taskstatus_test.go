@@ -55,6 +55,7 @@ func TestWord(t *testing.T) {
 			want: map[Moment]string{
 				Started: "In progress", Shipped: "In review", Finished: "Done",
 				Dropped: "Not planned", Reopened: "In progress",
+				Duplicate: "Not planned", Superseded: "Not planned",
 			},
 		},
 		{
@@ -64,7 +65,23 @@ func TestWord(t *testing.T) {
 		},
 		{
 			name: "host without statuses keeps closed for finished", host: true,
-			want: map[Moment]string{Started: "", Shipped: "", Finished: "closed", Dropped: "", Reopened: ""},
+			want: map[Moment]string{Started: "", Shipped: "", Finished: "closed", Reopened: ""},
+		},
+		{
+			// a bare close reads as completed on GitHub, so a won't-do asks
+			// for the not planned close hostops makes
+			name: "host without statuses closes a won't-do as not planned", host: true,
+			want: map[Moment]string{Dropped: "not planned", Duplicate: "not planned", Superseded: "not planned"},
+		},
+		{
+			name:  "driver words, a won't-do reason falls back to dropped",
+			words: map[string]string{"dropped": "Cancelled", "duplicate": "Duplicate"},
+			want:  map[Moment]string{Dropped: "Cancelled", Duplicate: "Duplicate", Superseded: "Cancelled"},
+		},
+		{
+			name:  "driver with no dropped word has none for a won't-do",
+			words: map[string]string{"finished": "Done"},
+			want:  map[Moment]string{Dropped: "", Duplicate: "", Superseded: ""},
 		},
 		{
 			name:  "driver words, reopened falls back to started",

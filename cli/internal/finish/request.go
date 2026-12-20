@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
@@ -21,6 +22,8 @@ type Request struct {
 	Token string // the task id, any bundle member, or "" for the branch's
 	Close string // the riders the PR delivers: ids, all or none
 	Flags Flags
+	// WontDoOf is the task a duplicate or superseded won't-do names
+	WontDoOf string
 	// Cwd and Workspace are where the caller runs; a finish from inside the
 	// task's own workspace closes it last
 	Cwd, Workspace string
@@ -34,6 +37,10 @@ func Run(ctx context.Context, w, progress io.Writer, t *target.Target, req Reque
 	f := req.Flags
 	if f.Keep && (f.Merge || f.LeaveOpen) {
 		return errors.New("--keep keeps a spike's experiment, which has no PR to --merge or leave --local")
+	}
+
+	if err := refuseWontDoMix(req); err != nil {
+		return err
 	}
 
 	// a checkout with no origin lands here, through a host with no requests
@@ -81,6 +88,12 @@ func Run(ctx context.Context, w, progress io.Writer, t *target.Target, req Reque
 	in.Flags = f
 	in.Close = closing
 	in.Outcome = out
+
+	if req.Flags.WontDo.NeedsOther() {
+		if in.Other, err = wontDoOther(ctx, t, r, req.WontDoOf); err != nil {
+			return err
+		}
+	}
 	in.Sweep = func(ctx context.Context) {
 		SweepIfDue(
 			ctx,
@@ -122,4 +135,55 @@ func exitOf(err error) error {
 	}
 
 	return err
+}
+
+// refuseWontDoMix refuses what a won't-do cannot carry: a merge mode, a
+// spike's keep, a discard, a riders answer (the whole bundle is abandoned),
+// and an other task its reason takes none of.
+func refuseWontDoMix(req Request) error {
+	f := req.Flags
+	if f.WontDo == "" {
+		if strings.TrimSpace(req.WontDoOf) != "" {
+			return errors.New(
+				"a task to name as the duplicate or replacement goes with --wont-do duplicate or superseded",
+			)
+		}
+
+		return nil
+	}
+
+	switch {
+	case f.Merge || f.LeaveOpen || f.Keep || f.Discard:
+		return errors.New(
+			"--wont-do closes the task without landing it, so it takes no --merge, --local, --keep or --discard",
+		)
+	case strings.TrimSpace(req.Close) != "":
+		return errors.New("--wont-do abandons the whole bundle, so it takes no --close")
+	case f.WontDo.NeedsOther() && strings.TrimSpace(req.WontDoOf) == "":
+		return fmt.Errorf("--wont-do %s names the other task: --wont-do %s <task-id>", f.WontDo, f.WontDo)
+	case !f.WontDo.NeedsOther() && strings.TrimSpace(req.WontDoOf) != "":
+		return fmt.Errorf("--wont-do names another task only as duplicate or superseded: "+
+			"--wont-do duplicate %s", strings.TrimSpace(req.WontDoOf))
+	}
+
+	return nil
+}
+
+// wontDoOther resolves the task a duplicate or superseded close names. A
+// transient task is refused, since its id means nothing on the tracker.
+func wontDoOther(ctx context.Context, t *target.Target, task ref.Ref, token string) (ref.Ref, error) {
+	other, err := t.Reference(ctx, strings.TrimSpace(token))
+	if err != nil {
+		return ref.Ref{}, err
+	}
+
+	switch {
+	case other.Transient():
+		return ref.Ref{}, fmt.Errorf("%s is a task only on this machine, so the tracker cannot link it: "+
+			"capture it first", other.ID)
+	case slices.Contains(task.Members(), other.ID):
+		return ref.Ref{}, fmt.Errorf("%s cannot be a duplicate of, or superseded by, itself", other.ID)
+	}
+
+	return other, nil
 }

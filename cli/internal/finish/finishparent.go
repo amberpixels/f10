@@ -124,6 +124,8 @@ func leadCloses(ctx context.Context, in FinishInput, d finishDecision) bool {
 	switch d.kind {
 	case landingLeftOpen:
 		return false
+	case landingWontDo:
+		// settleWontDo closed it, unless the close failed: the tracker says
 	case landingNothing:
 		switch {
 		case d.landedAt == "":

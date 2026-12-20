@@ -143,6 +143,9 @@ message StepEntered {
 message TaskFinished {
   repeated string args = 1;
   string by = 2;
+  // wont_do is the reason a task closed without landing, "" for a finish
+  // that landed or closed it normally.
+  string wont_do = 3;
 }
 
 // SessionStopped is ledger kind session_stopped: a turn ending.

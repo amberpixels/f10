@@ -5,6 +5,9 @@ package finish
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
+	"strings"
 
 	"connectrpc.com/connect"
 	"github.com/urfave/cli/v3"
@@ -22,7 +25,7 @@ func Command() *cli.Command {
 		Name: "finish",
 		Usage: "finish a task: merge its PR (or a branch never pushed, here), archive the plan, remove the worktree, " +
 			"close the workspace, pull main; a spike with no PR closes without a merge",
-		ArgsUsage: "[<task-id>[-suffix] | <any id of a bundle>]",
+		ArgsUsage: "[<task-id>[-suffix] | <any id of a bundle>] | --wont-do [duplicate|superseded] [<task-id>] [<other-id>]",
 		Flags: []cli.Flag{
 			&cli.BoolFlag{
 				Name:  "yes",
@@ -48,9 +51,13 @@ func Command() *cli.Command {
 				Usage: "drop the branch of a task closed on the tracker that was never pushed, landing nothing",
 			},
 			&cli.BoolFlag{
-				Name:  "drop",
-				Usage: "close a task whose branch adds nothing and never landed as dropped (Not planned on GitHub)",
+				Name: "wont-do",
+				Usage: "close the task without landing it: its open PR closes with a comment, the task closes " +
+					"on the tracker (Not planned on GitHub), and the worktree, branch and workspace go; " +
+					"a leading duplicate or superseded word takes the other task's id last",
 			},
+			// --drop became a plain --wont-do; kept so old scripts still parse
+			&cli.BoolFlag{Name: "drop", Hidden: true},
 			&cli.BoolFlag{
 				Name:  "close-parent",
 				Usage: "when the task is its parent's last open subtask, close the parent too",
@@ -101,6 +108,16 @@ func runFinish(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	task, reason, other := cmd.Args().First(), "", ""
+
+	if cmd.Bool("wont-do") || cmd.Bool("drop") {
+		if task, reason, other, err = wontDoArgs(cmd.Args().Slice()); err != nil {
+			return err
+		}
+	} else if cmd.Args().Len() > 1 {
+		return fmt.Errorf("finish takes one task, and got %s", strings.Join(cmd.Args().Slice(), " "))
+	}
+
 	merge := f10v1.MergeMode_MERGE_MODE_PR
 
 	switch {
@@ -111,14 +128,15 @@ func runFinish(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	res, err := c.Runs.Finish(ctx, connect.NewRequest(&f10v1.FinishRequest{
-		Task:         cmd.Args().First(),
+		Task:         task,
 		Merge:        merge,
 		IgnoreChecks: cmd.Bool("ignore-checks"),
 		Keep:         cmd.Bool("keep"),
 		Yes:          cmd.Bool("yes"),
 		Close:        cmd.String("close"),
 		Discard:      cmd.Bool("discard"),
-		Drop:         cmd.Bool("drop"),
+		WontDo:       reason,
+		WontDoOf:     other,
 		Parent:       parent,
 		Caller:       caller,
 	}))
@@ -140,4 +158,38 @@ func runFinish(ctx context.Context, cmd *cli.Command) error {
 	}))
 
 	return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
+}
+
+// wontDoArgs reads --wont-do's positionals: an optional reason word first,
+// then the task, and for duplicate or superseded the other task last, so
+// `--wont-do duplicate FT-12` closes the branch's task as FT-12's duplicate.
+// The daemon validates the reason again; the client only splits the words.
+func wontDoArgs(args []string) (string, string, string, error) {
+	reason := "wont-do"
+
+	if len(args) > 0 && slices.Contains([]string{"wont-do", "duplicate", "superseded"}, strings.ToLower(args[0])) {
+		reason, args = strings.ToLower(args[0]), args[1:]
+	}
+
+	if reason == "wont-do" {
+		switch len(args) {
+		case 0:
+			return "", reason, "", nil
+		case 1:
+			return args[0], reason, "", nil
+		}
+
+		return "", "", "", fmt.Errorf("--wont-do takes one task, and got %s: "+
+			"a duplicate or superseded close starts with that word", strings.Join(args, " "))
+	}
+
+	switch len(args) {
+	case 1:
+		return "", reason, args[0], nil
+	case 2:
+		return args[0], reason, args[1], nil
+	}
+
+	return "", "", "", fmt.Errorf("--wont-do %s takes the other task's id, after the task's own when you name it: "+
+		"--wont-do %s [<task-id>] <other-id>", reason, reason)
 }

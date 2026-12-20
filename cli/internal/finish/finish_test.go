@@ -2506,10 +2506,10 @@ func TestFinishLandsNothingPastTheLoreGate(t *testing.T) {
 	}
 }
 
-// --drop moves each open member of an empty, never-landed branch to dropped;
-// without it only the note names them, and a tracker with no dropped word
-// keeps the note.
-func TestFinishDropsAnEmptyBranchsTask(t *testing.T) {
+// --wont-do on an empty, never-landed branch (the old --drop) moves each
+// open member to dropped; without it only the note names them, and a tracker
+// with no dropped word keeps a note.
+func TestFinishWontDoClosesAnEmptyBranchsTask(t *testing.T) {
 	var dropped []string
 
 	drop := func(_ context.Context, r ref.Ref, m taskstatus.Moment) (bool, error) {
@@ -2525,13 +2525,13 @@ func TestFinishDropsAnEmptyBranchsTask(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.emptyBranch()
 	fx.in.Task, fx.in.Move = testkit.Bundle12, drop
-	fx.in.Flags.Drop = true
+	fx.in.Flags.WontDo = WontDoPlain
 
 	out, err := fx.run(t)
 	if err != nil || strings.Join(dropped, ",") != "GH-1,GH-2" ||
-		!strings.Contains(out, "dropped GH-1 on the tracker") ||
-		!strings.Contains(out, "no PR closes GH-2: close it on the tracker") {
-		t.Fatalf("--drop: %v, dropped %v\n%s", err, dropped, out)
+		!strings.Contains(out, "closed GH-1 on the tracker as won't do") ||
+		!strings.Contains(out, "the tracker has no status for dropped: close GH-2 there") {
+		t.Fatalf("--wont-do: %v, dropped %v\n%s", err, dropped, out)
 	}
 
 	dropped = nil
@@ -2540,17 +2540,17 @@ func TestFinishDropsAnEmptyBranchsTask(t *testing.T) {
 	fx.in.Move = drop
 
 	if out, err = fx.run(t); err != nil || dropped != nil || !strings.Contains(out, "no PR closes GH-1") {
-		t.Fatalf("without --drop: %v, dropped %v\n%s", err, dropped, out)
+		t.Fatalf("without --wont-do: %v, dropped %v\n%s", err, dropped, out)
 	}
 }
 
-// --drop refuses any landing but an empty branch that never landed.
-func TestFinishDropRefusesALanding(t *testing.T) {
+// --wont-do refuses a merged PR: nothing was abandoned.
+func TestFinishWontDoRefusesAMergedPR(t *testing.T) {
 	fx := merged(newFinishFixture(t))
-	fx.in.Flags.Drop = true
+	fx.in.Flags.WontDo = WontDoPlain
 
 	_, err := fx.run(t)
-	if err == nil || !strings.Contains(err.Error(), "--drop closes a task whose branch adds nothing") {
+	if err == nil || !strings.Contains(err.Error(), "merged, so nothing was abandoned") {
 		t.Fatalf("err = %v", err)
 	}
 

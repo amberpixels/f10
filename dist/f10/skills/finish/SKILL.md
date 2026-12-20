@@ -1,8 +1,8 @@
 ---
 name: finish
-description: "f10 finish skill - close a task without leaving this session: merge its PR or MR (a branch never pushed merges into the local default branch), archive the plan, close the task's workspace in the agent host, remove the worktree and its branch, pull main; a spike with no PR closes without a merge, its report archived and its experiment discarded or, with --keep, kept on a branch. Use when the user says \"/f10:finish [<task-id>] [--yes] [--merge | --local | --keep] [--ignore-checks]\" or asks to finish, close out or clean up a merged task, or to clean up after reviewing someone else's PR."
+description: "f10 finish skill - close a task without leaving this session: merge its PR or MR (a branch never pushed merges into the local default branch), archive the plan, close the task's workspace in the agent host, remove the worktree and its branch, pull main; a spike with no PR closes without a merge, its report archived and its experiment discarded or, with --keep, kept on a branch. Use when the user says \"/f10:finish [<task-id>] [--yes] [--merge | --local | --keep | --wont-do] [--ignore-checks]\" or asks to finish, close out or clean up a merged task, to close a task as won't do, a duplicate or superseded, or to clean up after reviewing someone else's PR."
 allowed-tools: Bash, Monitor, AskUserQuestion
-argument-hint: "[<task-id>] [--yes] [--merge | --local | --keep | --discard] [--close <ids|all|none>] [--ignore-checks]"
+argument-hint: "[<task-id>] [--yes] [--merge | --local | --keep | --discard | --wont-do [duplicate|superseded <id>]] [--close <ids|all|none>] [--ignore-checks]"
 ---
 
 # f10 · finish
@@ -17,8 +17,11 @@ This skill only runs the command and relays its output (`modes/binary.md`); it r
 - `--merge` / `--local`: for someone else's PR, merge it, or clean up locally and leave it open (point 2 asks when neither is given).
 - `--keep`: keep a spike's experiment, committed on a `kept/` branch, instead of discarding it.
 - `--discard`: drop the branch of a task closed on the tracker that was never pushed, landing nothing (point 3).
-- `--drop`: close a task as dropped (Not planned on GitHub) when its branch was never pushed and never landed.
-  Pass it only when the user asks to drop the task, never on their behalf.
+- `--wont-do [duplicate|superseded <other-id>]`: close the task without landing it.
+  Its open PR closes with a comment naming the reason, the task closes on the tracker (Not planned on GitHub), and the worktree, branch and workspace go.
+  A duplicate or superseded close takes the other task's id last: `--wont-do duplicate <other-id>`.
+  Pass it only when the user asks to abandon the task, never to get past a refusal on their behalf.
+  `--drop` is now a plain `--wont-do`.
 - `--ignore-checks`: merge even when the PR head's checks failed or are still running.
   Pass it only when the user asks for it, never to get past a refusal on their behalf.
 - Everything else goes to `f10 finish` verbatim.
@@ -43,7 +46,7 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
      The lead and the chosen riders close on merge, the rest stay open.
    - **Its own workspace**: finish and close this workspace (`--yes`), or stop.
      The message names the workspace, and a bare call inside the task's workspace asks it too.
-     An already merged PR asks it only when no workspace in the agent host shows the worktree, because a workspace otherwise closes without asking.
+     An already merged PR, or a `--wont-do`, asks it only when no workspace in the agent host shows the worktree, because a workspace otherwise closes without asking.
      The message then says it would remove the worktree this shell is in, and the options are finish and remove the worktree and branch, or stop.
    - **The parent**, when the task is its parent's last open subtask, which the message names with `--close-parent`: close the parent too (`--close-parent`, recommended), or leave it open (`--keep-parent`).
      Neither answer stops the run, because the parent is closed or left open after the task itself finishes.

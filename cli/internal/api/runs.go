@@ -596,9 +596,20 @@ func (s *runService) Finish(
 
 	ctx = inSession(ctx, s.sup, c, t)
 
+	// an old client's drop is a plain won't-do, which it became
+	reason := m.GetWontDo()
+	if reason == "" && m.GetDrop() { //nolint:staticcheck // read for old clients
+		reason = string(finish.WontDoPlain)
+	}
+
+	wontDo, err := finish.ParseWontDo(reason)
+	if err != nil {
+		return nil, invalid(err.Error())
+	}
+
 	f := finish.Flags{
 		Yes: m.GetYes(), IgnoreChecks: m.GetIgnoreChecks(), Keep: m.GetKeep(), Discard: m.GetDiscard(),
-		Drop:        m.GetDrop(),
+		WontDo:      wontDo,
 		CloseParent: m.GetParent() == f10v1.ParentMode_PARENT_MODE_CLOSE,
 		KeepParent:  m.GetParent() == f10v1.ParentMode_PARENT_MODE_KEEP,
 	}
@@ -618,7 +629,7 @@ func (s *runService) Finish(
 	// the daemon runs in no workspace, so it closes only a caller's own, and
 	// leaves that one to the caller
 	r := finish.Request{
-		Token: m.GetTask(), Close: m.GetClose(), Flags: f,
+		Token: m.GetTask(), Close: m.GetClose(), Flags: f, WontDoOf: m.GetWontDoOf(),
 		Cwd: cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot), Caller: finish.CallerRemote,
 	}
 	if c != nil {

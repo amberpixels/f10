@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/taskstatus"
 )
@@ -14,6 +13,10 @@ import (
 // the host's issue, else a driver's finished word, else a note naming each
 // member still open. A failed close is a note, since the work has landed.
 func settleTracker(ctx context.Context, in FinishInput, d finishDecision) []string {
+	if d.kind == landingWontDo {
+		return settleWontDo(ctx, in)
+	}
+
 	members, notes := settleTransient(ctx, in, d, closingMembers(in))
 	if len(members) == 0 {
 		return notes
@@ -174,28 +177,4 @@ func (in FinishInput) moved(ids string) string {
 	}
 
 	return "marked " + ids + " finished"
-}
-
-// dropOnTracker moves each member to its dropped status and returns the
-// ones left open: no word for dropped, or a failed write, which is a note.
-func dropOnTracker(ctx context.Context, in FinishInput, open []ref.Ref) ([]ref.Ref, []string) {
-	if in.Move == nil {
-		return open, []string{"--drop: the tracker takes no status from " + edition.From(ctx).CLI() + " here"}
-	}
-
-	dropped, left, errs := taskstatus.MoveAll(ctx, open, taskstatus.Dropped, in.Move)
-
-	var notes []string
-
-	for _, m := range left {
-		if err := errs[m.ID]; err != nil {
-			notes = append(notes, "dropping "+m.ID+" failed: "+err.Error())
-		}
-	}
-
-	if len(dropped) > 0 {
-		notes = append(notes, "dropped "+strings.Join(refIDs(dropped), ", ")+" on the tracker")
-	}
-
-	return left, notes
 }

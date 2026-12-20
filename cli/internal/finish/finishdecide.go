@@ -40,7 +40,8 @@ func Finish(ctx context.Context, w io.Writer, in FinishInput) error {
 		in.Close = d.close
 	}
 
-	errs := &cleanupErrs{ed: edition.From(ctx), landed: d.kind.landed()}
+	// a won't-do closes the PR before cleanup, so past it cleanup runs on too
+	errs := &cleanupErrs{ed: edition.From(ctx), landed: d.kind.landed() || d.kind == landingWontDo}
 
 	l, err := land(ctx, w, in, d, errs)
 	if err != nil {
@@ -101,6 +102,8 @@ type finishDecision struct {
 	// says why that could not be told
 	parent     *deliveredParent
 	parentNote string
+	// for a won't-do: the branch reached origin, and it adds nothing
+	pushed, empty bool
 }
 
 // stays names what a failure before the removal keeps for the rerun.

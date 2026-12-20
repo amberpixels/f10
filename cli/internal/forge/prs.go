@@ -2,6 +2,7 @@ package forge
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
@@ -168,6 +169,28 @@ func (h Host) Retarget(ctx context.Context, number int, base string) error {
 	)...)
 
 	return err
+}
+
+// ClosePR closes an open request unmerged, with comment beside it. gh posts
+// the comment in the same call; glab's close takes none, so a note follows.
+func (h Host) ClosePR(ctx context.Context, p PR, comment string) error {
+	n := strconv.Itoa(p.Number)
+
+	if !h.glab() {
+		_, err := h.run(ctx, "pr", "close", n, "--comment", comment)
+
+		return err
+	}
+
+	if _, err := h.run(ctx, "mr", "close", n); err != nil {
+		return err
+	}
+
+	if _, err := h.PostComment(ctx, p.Number, p.URL, "", comment); err != nil {
+		return fmt.Errorf("%s closed, but its comment failed: %w", p.URL, err)
+	}
+
+	return nil
 }
 
 // DeleteBranch deletes branch on the host through the API rather than

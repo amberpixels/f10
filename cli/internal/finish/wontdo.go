@@ -1,0 +1,254 @@
+package finish
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
+	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/render"
+	"github.com/amberpixels/f10/cli/internal/taskstatus"
+)
+
+// A WontDo is why a task closes without landing; "" is a normal finish.
+type WontDo string
+
+const (
+	WontDoPlain      WontDo = "wont-do"
+	WontDoDuplicate  WontDo = "duplicate"
+	WontDoSuperseded WontDo = "superseded"
+)
+
+// WontDoReasons is every reason, as the command takes them.
+var WontDoReasons = []WontDo{WontDoPlain, WontDoDuplicate, WontDoSuperseded}
+
+// ParseWontDo reads a reason word; "" stays a normal finish.
+func ParseWontDo(s string) (WontDo, error) {
+	r := WontDo(strings.ToLower(strings.TrimSpace(s)))
+	if r == "" || slices.Contains(WontDoReasons, r) {
+		return r, nil
+	}
+
+	return "", fmt.Errorf("--wont-do takes no reason %q: it is one of wont-do, duplicate or superseded", s)
+}
+
+// NeedsOther: a duplicate or superseded close names the task that replaces it.
+func (r WontDo) NeedsOther() bool { return r == WontDoDuplicate || r == WontDoSuperseded }
+
+func (r WontDo) moment() taskstatus.Moment {
+	switch r {
+	case WontDoDuplicate:
+		return taskstatus.Duplicate
+	case WontDoSuperseded:
+		return taskstatus.Superseded
+	case WontDoPlain:
+	}
+
+	return taskstatus.Dropped
+}
+
+// phrase is the reason in words, with the other task where it takes one.
+func (r WontDo) phrase(other string) string {
+	switch r {
+	case WontDoDuplicate:
+		return "duplicate of " + other
+	case WontDoSuperseded:
+		return "superseded by " + other
+	case WontDoPlain:
+	}
+
+	return "won't do"
+}
+
+// otherName is the other task as the tracker links it: #n on the host's
+// issues, else its id.
+func (in FinishInput) otherName() string {
+	if in.HostCloses && in.Other.Number != "" {
+		return "#" + in.Other.Number
+	}
+
+	return in.Other.ID
+}
+
+// prComment and taskComment leave the machine, so they name only the reason.
+func (in FinishInput) prComment() string {
+	return "Closed without merging: " + in.Flags.WontDo.phrase(in.otherName()) + "."
+}
+
+func (in FinishInput) taskComment() string {
+	return "Closed as " + in.Flags.WontDo.phrase(in.otherName()) + "."
+}
+
+// classifyWontDo settles an abandon. It refuses what was not abandoned (a
+// merged PR, an earlier landing), a spike, which closes the normal way, and
+// what would reach past this task: someone else's PR, or requests stacked on
+// the branch, which a retarget would hand the abandoned commits.
+func classifyWontDo(f finishFacts, in FinishInput, d *finishDecision, id string) error {
+	plain := nextaction.Finish.For(f.ed, id)
+
+	switch {
+	case f.spike != "":
+		return fmt.Errorf("--wont-do abandons a task's work, and %s is a spike: %s closes it without a merge",
+			in.Task.ID, plain)
+	case f.unpushed && f.baseErr != nil:
+		return f.baseErr
+	case f.unpushed && f.landedAt != "":
+		return fmt.Errorf("%s landed before (%s), so it was not abandoned: finish it with %s",
+			in.Task.ID, gitx.ShortSHA(f.landedAt), plain)
+	case f.unpushed:
+	case f.pull.Status == forge.Merged:
+		return fmt.Errorf("%s merged, so nothing was abandoned: finish it with %s", f.pull.URL, plain)
+	case f.pull.Status == forge.Open && f.ownerErr != nil:
+		return fmt.Errorf("telling whose PR %s is: %w", f.pull.URL, f.ownerErr)
+	case f.pull.Status == forge.Open && f.owner == forge.OwnerOther:
+		return fmt.Errorf("%s was opened by %s, and --wont-do closes only your own PR: "+
+			"run %s --local to clean up here and leave it to its author", f.pull.URL, f.pull.Author, plain)
+	case f.stackErr != nil:
+		return fmt.Errorf("listing the requests based on %s: %w", f.name, f.stackErr)
+	case len(f.stacked) > 0:
+		return fmt.Errorf("%s has requests built on it (%s), which still carry its commits: "+
+			"retarget or close them first, then finish again", f.name, strings.Join(f.stacked, ", "))
+	}
+
+	d.kind = landingWontDo
+	d.pushed = !f.unpushed
+	d.empty = f.empty
+
+	return nil
+}
+
+// landWontDo closes the open PR with the reason, deletes the branch on
+// origin, and releases what waited on the task. The tracker closes after
+// (settleWontDo), as every outcome's does.
+func landWontDo(ctx context.Context, w io.Writer, in FinishInput, d finishDecision) (landing, error) {
+	l := landing{ended: in.Task.ID + " closed as " + in.Flags.WontDo.phrase(in.Other.ID)}
+	l.rows = []render.Fact{render.TaskFact(ctx, w, in.Main, in.Task.Label())}
+
+	if d.pull.Status == forge.Open {
+		in.step("closing " + d.pull.URL)
+
+		if err := in.Host.ClosePR(ctx, d.pull, in.prComment()); err != nil {
+			return l, fmt.Errorf("closing %s: %w", d.pull.URL, err)
+		}
+
+		l.ended = d.pull.URL + " closed unmerged"
+		l.notes = append(l.notes, d.pull.URL+" closed unmerged, with the reason in a comment")
+	}
+
+	if d.pull.URL != "" {
+		l.rows = append(l.rows, render.Fact{Label: "pr", Value: d.pull.URL, URL: true})
+	}
+
+	if d.pushed {
+		if err := in.Host.DeleteBranch(ctx, d.name); err != nil {
+			l.notes = append(l.notes, fmt.Sprintf("deleting origin/%s failed: %v", d.name, err))
+		}
+
+		if err := gitx.DeleteRemoteRef(ctx, in.Main, d.name); err != nil {
+			l.notes = append(l.notes, fmt.Sprintf("origin/%s's local copy stays: %v", d.name, err))
+		}
+	} else if !d.empty {
+		tip := gitx.Out(ctx, in.Main, "rev-parse", "--short", "refs/heads/"+d.name)
+		l.notes = append(l.notes, fmt.Sprintf("%s is discarded, nothing merged; git branch %s %s brings it back",
+			d.name, d.name, tip))
+	}
+
+	released, err := releaseDependents(ctx, in.Main, d.name, d.def, false)
+	if err != nil {
+		return l, err
+	}
+
+	l.notes = append(l.notes, released...)
+
+	return l, nil
+}
+
+// settleWontDo closes every member still open, riders included, since the
+// whole change is abandoned: a comment with the reason, then the reason's
+// status. A tracker with no word for it keeps the comment and a note.
+func settleWontDo(ctx context.Context, in FinishInput) []string {
+	var (
+		notes []string
+		open  []ref.Ref
+	)
+
+	for _, m := range in.Task.MemberRefs() {
+		switch {
+		case m.Transient():
+			if in.CloseTransient != nil {
+				if err := in.CloseTransient(ctx, m); err != nil {
+					notes = append(notes, "closing "+m.ID+" failed: "+err.Error())
+				}
+			}
+		case !in.closedOnTracker(ctx, m):
+			open = append(open, m)
+		}
+	}
+
+	for _, m := range open {
+		if in.Comment == nil {
+			break
+		}
+
+		if err := in.Comment(ctx, m, in.taskComment()); err != nil {
+			notes = append(notes, "commenting on "+m.ID+" failed: "+err.Error())
+		}
+	}
+
+	if len(open) == 0 {
+		return notes
+	}
+
+	if in.Move == nil {
+		return append(notes, "the tracker takes no status from "+edition.From(ctx).CLI()+
+			" here: close "+strings.Join(refIDs(open), ", ")+" there")
+	}
+
+	moved, left, errs := taskstatus.MoveAll(ctx, open, in.Flags.WontDo.moment(), in.Move)
+	for _, m := range left {
+		if err := errs[m.ID]; err != nil {
+			notes = append(notes, "closing "+m.ID+" failed: "+err.Error())
+		}
+	}
+
+	if len(moved) > 0 {
+		notes = append(notes, "closed "+strings.Join(refIDs(moved), ", ")+" on the tracker as "+
+			in.Flags.WontDo.phrase(in.Other.ID))
+	}
+
+	if len(left) > 0 {
+		notes = append(notes, "the tracker has no status for "+string(in.Flags.WontDo.moment())+
+			": close "+strings.Join(refIDs(left), ", ")+" there")
+	}
+
+	return notes
+}
+
+// markArchivedPlan puts why the task was never built under the archived
+// plan's title, so a reader of the archive does not take it for shipped work.
+func markArchivedPlan(path string, in FinishInput, at time.Time) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+
+	line := fmt.Sprintf("Closed: %s, not built (%s)\n", in.Flags.WontDo.phrase(in.Other.ID), at.Format(time.DateOnly))
+	text := string(data)
+
+	head, rest, ok := strings.Cut(text, "\n")
+	if ok && strings.HasPrefix(head, "# ") {
+		text = head + "\n\n" + line + rest
+	} else {
+		text = line + "\n" + text
+	}
+
+	return os.WriteFile(path, []byte(text), 0o600) //nolint:gosec // the archive path finish itself chose
+}
