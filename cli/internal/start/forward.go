@@ -15,7 +15,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
-	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -138,7 +137,7 @@ func forwardReady(ctx context.Context, in ForwardInput, ws *agentctl.Workspace, 
 		return err
 	}
 
-	if hooked && wait.Reason == observe.WaitTurn {
+	if hooked && wait.TurnEnded() {
 		return nil
 	}
 

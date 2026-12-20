@@ -21,6 +21,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flow"
+	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/transcript"
 )
 
@@ -210,11 +211,17 @@ func WaitPath(dir, session string) string {
 }
 
 // Wait is the marker WaitPath holds: the reason, and for a dialog, the tool
-// and the tool call it is about.
+// and the tool call it is about. A failed turn keeps its API error in Tool.
 type Wait struct {
 	Reason string `json:"reason"`
 	Tool   string `json:"tool,omitempty"`
 	UseID  string `json:"tool_use_id,omitempty"`
+}
+
+// TurnEnded reports a wait opened by the turn's end, normal or on an API
+// error, as opposed to a dialog: no hook saw a dialog since.
+func (w Wait) TurnEnded() bool {
+	return w.Reason == observe.WaitTurn || w.Reason == observe.WaitFailed
 }
 
 // OpenWait is the wait the session has open, false for none.

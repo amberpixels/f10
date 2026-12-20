@@ -274,6 +274,9 @@ type DriveRun struct {
 	// held is why the skill's prompt was held back (a draft in the agent's
 	// input box), "" once it goes out: the next poll sends it again
 	held string
+	// resent says the skill went again after a turn that ended without its
+	// report; the send it asked for shows it, any later send clears it
+	resent string
 }
 
 // checksHold is a head whose checks were still running, and when the drive

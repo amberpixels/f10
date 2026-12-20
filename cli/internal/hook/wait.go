@@ -42,12 +42,14 @@ func waits(env *Env, sid string, p Payload) []observe.Observation {
 	return append(obs, &observe.WaitStarted{Reason: reason, Tool: tool})
 }
 
-// opens is the wait an event starts: a turn ending, a question asked, a
-// permission dialog shown.
+// opens is the wait an event starts: a turn ending, normally or on an API
+// error, a question asked, a permission dialog shown.
 func opens(p Payload) (string, string) {
 	switch {
 	case p.Event == "Stop":
 		return observe.WaitTurn, ""
+	case p.Event == "StopFailure":
+		return observe.WaitFailed, p.Error
 	case p.Event == "PreToolUse" && p.ToolName == "AskUserQuestion":
 		return observe.WaitQuestion, p.ToolName
 	case p.Event == "PermissionRequest":
@@ -66,7 +68,7 @@ func ends(w state.Wait, p Payload) bool {
 	case "UserPromptSubmit", "UserPromptExpansion":
 		return true
 	case "PostToolUse", "PostToolUseFailure":
-		if w.Reason == observe.WaitTurn || w.Tool != p.ToolName {
+		if w.TurnEnded() || w.Tool != p.ToolName {
 			return false
 		}
 

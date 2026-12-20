@@ -191,6 +191,8 @@ The daemon reads how far a turn got from the branch, the PR and the task's files
 A turn that stopped `failed` or `partial` is a failed attempt, and the daemon sends the step again.
 A prompt held back by a draft in the agent's input box is not a failed attempt.
 The daemon sends it again on a later poll once the box is empty, and `f10 status` shows the wait.
+A turn that ended without its report is a failed attempt when the hooks saw it end (Stop, or `StopFailure` on an API error) and the pane shows Claude's input box.
+The daemon sends the step again from where the branch stands, and `f10 status` shows the resend.
 The task halts only in these cases:
 
 - **An ask.** The task waits for the answer (`modes/driven.md` → The answer).
@@ -198,7 +200,8 @@ The task halts only in these cases:
   The halt names the action and lists every attempt with its reason.
   A failure after which the state moved starts the count over.
 - **A decision.** A run stopped `blocked` without an ask, such as a judge's stop or a stale task's verdict, halts at once, because sending the step again would roll the decision again.
-- **A stall the branch does not explain** (`modes/driven.md` → A turn ends at its report), or a prompt the agent never took.
+- **A stall whose pane may hold a dialog** (`modes/driven.md` → A turn ends at its report), or a prompt the agent never took.
+  The branch does not explain the stop, and no hook saw the turn end, or the pane shows no input box.
   The task halts, because typing into a pane that may hold a dialog could answer it.
 - **Checks at finish.** A head whose checks failed is sent to the task's agent as `/f10:ci`, shown as `triaging checks`, and finish reads the checks again once the triage reports.
   It halts when the step asks, or when a triage leaves the same red head with no new fix or rerun recorded, naming the failed jobs.

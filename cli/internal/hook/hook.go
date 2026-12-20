@@ -39,6 +39,7 @@ type Payload struct {
 	Prompt       string          `json:"prompt"` // UserPromptSubmit
 	Model        string          `json:"model"`  // SessionStart, when the source carries one
 	Transcript   string          `json:"transcript_path"`
+	Error        string          `json:"error"` // StopFailure: the API error's kind, such as rate_limit
 }
 
 // StatuslineLinkEnv set to "off" sets Env.KeepStatusline.

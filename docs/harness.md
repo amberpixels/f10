@@ -29,7 +29,7 @@ A row names the feature, where f10 uses it, and what another harness would have 
 
 | Claude Code feature | Where f10 uses it | What another harness must offer |
 |---|---|---|
-| Hook events: `SessionStart`, `UserPromptSubmit`, `UserPromptExpansion`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Stop` | `hooks/hooks.json`, all handled by `f10 hook` | Events at session start, at prompt submit, around a tool call and at the end of a turn |
+| Hook events: `SessionStart`, `UserPromptSubmit`, `UserPromptExpansion`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Stop`, `StopFailure` | `hooks/hooks.json`, all handled by `f10 hook` | Events at session start, at prompt submit, around a tool call and at the end of a turn, `StopFailure` when it ends on an API error |
 | A hook sees the skill's arguments before the skill's command line runs | `f10 hook` records them in `<session>.args`, which `f10 preamble` reads. The arguments never pass through a shell line. | A way to hand the arguments to the invocation command without shell interpolation |
 | A session id, stable for the session and new after `/clear` | The run state, the inbox and the status line are keyed by it | A session identifier with the same lifetime |
 
