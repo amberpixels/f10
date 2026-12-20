@@ -14,10 +14,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
-// A turn the hooks saw end without its report goes again, under the
-// no-progress rule, when the pane shows Claude's input box. A dialog, no
-// recorded end, or a screen with no input box halts as before, since typing
-// the skill there could answer a dialog (FT-552).
+// A turn the hooks saw end without its report goes again when the pane
+// shows Claude's input box. Anything else halts as before, because typing
+// the skill could answer a dialog (FT-552).
 func TestDriveResendsATurnThatEndedWithoutReporting(t *testing.T) {
 	ready := testkit.ScreenWith("❯ ")
 	dialog := "⏺ Bash(go test ./...)\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n"
@@ -76,7 +75,7 @@ func TestDriveResendsATurnThatEndedWithoutReporting(t *testing.T) {
 			fx.f.Script("herdr agent read "+testkit.AgentOf("GH-1")+" --source visible", tc.screens...)
 
 			if tc.draft {
-				// the first send starts the agent; the resend's draft check finds a draft once
+				// the first send starts the agent, so the resend's check is the first read
 				fx.f.Script("herdr agent read "+testkit.AgentOf("GH-1")+" --source visible --format ansi",
 					testkit.ScreenWith("❯ what about the tests"), testkit.ScreenWith("❯ "))
 			}

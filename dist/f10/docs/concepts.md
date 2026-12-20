@@ -191,7 +191,8 @@ The daemon reads how far a turn got from the branch, the PR and the task's files
 A turn that stopped `failed` or `partial` is a failed attempt, and the daemon sends the step again.
 A prompt held back by a draft in the agent's input box is not a failed attempt.
 The daemon sends it again on a later poll once the box is empty, and `f10 status` shows the wait.
-A turn that ended without its report is a failed attempt when the hooks saw it end (Stop, or `StopFailure` on an API error) and the pane shows Claude's input box.
+A turn that ended without its report is a failed attempt when the hooks saw it end and the pane shows Claude's input box.
+The hooks see a normal end through Stop, and an end on an API error through `StopFailure`.
 The daemon sends the step again from where the branch stands, and `f10 status` shows the resend.
 The task halts only in these cases:
 

@@ -222,9 +222,9 @@ func (*SessionStopped) Kind() string { return "session_stopped" }
 func (*PlanArchived) Kind() string   { return "plan_archived" }
 func (*TurnUsed) Kind() string       { return "turn_used" }
 
-// Wait reasons: a turn ended and the user has not answered, a turn ended on
-// an API error (StopFailure, which fires in place of Stop), an
-// AskUserQuestion open, a permission dialog open.
+// Wait reasons. WaitTurn is a turn that ended with no answer yet, and
+// WaitFailed one that ended on an API error, which fires StopFailure in
+// place of Stop. The other two are an open question and a permission dialog.
 const (
 	WaitTurn       = "turn"
 	WaitFailed     = "failed"

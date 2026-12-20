@@ -147,9 +147,9 @@ func TestWaitsOpenAndEnd(t *testing.T) {
 	}
 }
 
-// A turn that ends on an API error fires StopFailure in place of Stop: it
-// opens a failed wait, which keeps the error and reads as an ended turn,
-// and the next prompt closes it.
+// A turn that ends on an API error fires StopFailure in place of Stop. It
+// opens a failed wait that keeps the error and reads as an ended turn.
+// The next prompt closes it.
 func TestStopFailureOpensAFailedTurn(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "f10.db")
 	t.Setenv(ledger.PathEnv, db)

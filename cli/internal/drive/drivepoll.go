@@ -203,9 +203,9 @@ func (in *DriveInput) poll(
 			r.idleSince = now
 		}
 
-		// a turn that ends without its report is read from the branch; one the
-		// branch does not get past goes again only when it surely ended, since
-		// the agent may wait on a dialog that typing the skill again could answer
+		// A turn that ends without its report is read from the branch. When the
+		// branch does not get past it, the skill goes again only if the turn
+		// surely ended, because typing it into a dialog would answer the dialog.
 		if stalled(ws.Status, run, skill, since, now.Sub(r.idleSince), stallGrace, bg, now) {
 			r.idleSince = time.Time{}
 
@@ -302,9 +302,9 @@ func (*DriveInput) verdict(task DriveTask, skill string, run *state.Run) driveRe
 	return res
 }
 
-// turnEnded says how the run's turn ended when the hooks saw it end since
-// the last prompt and the pane shows Claude's input box, "" otherwise: a
-// stale wait or a dialog no hook reports would take the skill as an answer.
+// turnEnded says how the run's turn ended, or "" when it may not have.
+// It needs both a turn end the hooks recorded and Claude's input box on
+// screen, because a stale wait or an unhooked dialog would take the skill.
 func (in *DriveInput) turnEnded(ctx context.Context, r *DriveRun, run *state.Run) string {
 	if run == nil {
 		return ""
@@ -326,9 +326,9 @@ func (in *DriveInput) turnEnded(ctx context.Context, r *DriveRun, run *state.Run
 	return "ended its turn without a report"
 }
 
-// resend reads a turn that ended without its report as a failed attempt, so
-// the skill goes again from where the branch stands; the no-progress rule
-// halts the third with nothing changed.
+// resend counts a turn that ended without its report as a failed attempt.
+// The skill goes again from where the branch stands, and the third attempt
+// with nothing changed halts.
 func (in *DriveInput) resend(ctx context.Context, r *DriveRun, run *state.Run, halt driveResult, ended string) error {
 	if err := in.settle(ctx, r, run, halt, true); err != nil || r.Phase != atRetrying {
 		return err

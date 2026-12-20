@@ -315,7 +315,8 @@ The last one's plan is still written, marked `Reproduction: unconfirmed`, so the
 ## A turn ends at its report
 
 The daemon reads an idle agent as a turn that has ended, so a turn that ends before its report reads as one that stopped without reporting.
-When the hooks saw that turn end, the daemon sends the step again, and the resend counts as a failed attempt, so ending early costs a turn and the third with no progress halts.
+When the hooks saw that turn end, the daemon sends the step again as a failed attempt.
+So ending early costs a turn, and the third such turn with no progress halts.
 A driven turn ends in only three ways: the step's report, an ask, or a failure.
 
 - Run verify and every other long command in the foreground, with a raised `timeout` where needed.

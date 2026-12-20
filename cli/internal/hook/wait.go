@@ -42,8 +42,8 @@ func waits(env *Env, sid string, p Payload) []observe.Observation {
 	return append(obs, &observe.WaitStarted{Reason: reason, Tool: tool})
 }
 
-// opens is the wait an event starts: a turn ending, normally or on an API
-// error, a question asked, a permission dialog shown.
+// opens is the wait an event starts. Stop and StopFailure end a turn, and a
+// question or a permission dialog opens a dialog.
 func opens(p Payload) (string, string) {
 	switch {
 	case p.Event == "Stop":

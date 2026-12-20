@@ -34,8 +34,8 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 		c.Spent = true
 	}
 
-	// a hold from an earlier drive is stale: this send holds again if it
-	// must; a resend shows through the turn it sends, a held one included
+	// A hold from an earlier drive is stale, so this send holds again if it
+	// must. A resend label shows through the turn it sends, even when held.
 	resent := ""
 	if r.retry {
 		resent = r.resent
@@ -211,9 +211,9 @@ func (in *DriveInput) prompt(
 	retry, noStall := r.retry, r.noStall
 	r.retry, r.noStall = false, false
 
-	// an idle agent on a run still running waits on something in its pane,
-	// a permission dialog among others: text typed there could answer it,
-	// unless a retry finds its turn surely ended (read again, since a poll passed)
+	// An idle agent on a run still running may wait on a dialog, and text
+	// typed there could answer it. A retry passes only if its turn still
+	// reads as ended, checked again because a poll has passed since.
 	if err := start.RefuseStalled(
 		in.stallCheck(r),
 		ws,
