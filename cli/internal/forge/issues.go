@@ -393,8 +393,8 @@ func (h Host) SetIssueOpen(ctx context.Context, number string, open bool) error 
 	return err
 }
 
-// CloseIssueNotPlanned closes the issue as not planned. A bare close reads as
-// completed on GitHub, so the reason is passed; GitLab has no close reason.
+// CloseIssueNotPlanned closes the issue as not planned. GitHub reads a bare
+// close as completed, so the reason is passed. GitLab has no close reason.
 func (h Host) CloseIssueNotPlanned(ctx context.Context, number string) error {
 	args := []string{"issue", "close", number}
 	if !h.glab() {

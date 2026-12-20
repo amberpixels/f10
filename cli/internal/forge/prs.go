@@ -172,7 +172,7 @@ func (h Host) Retarget(ctx context.Context, number int, base string) error {
 }
 
 // ClosePR closes an open request unmerged, with comment beside it. gh posts
-// the comment in the same call; glab's close takes none, so a note follows.
+// the comment in the same call. glab's close takes none, so a note follows.
 func (h Host) ClosePR(ctx context.Context, p PR, comment string) error {
 	n := strconv.Itoa(p.Number)
 

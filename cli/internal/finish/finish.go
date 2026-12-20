@@ -218,8 +218,8 @@ type Flags struct {
 	// Discard drops a branch never pushed whose task the tracker closed,
 	// landing nothing
 	Discard bool
-	// WontDo closes the task without landing it, for its reason: the open PR
-	// closes with a comment, the tracker closes the task, and the checkout
+	// WontDo closes the task without landing it, for its reason. The open PR
+	// closes with a comment, the tracker closes the task and the checkout
 	// goes. Only a person asks for it
 	WontDo WontDo
 	// IgnoreChecks merges past red or pending checks; --yes never implies it,

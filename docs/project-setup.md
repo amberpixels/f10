@@ -648,7 +648,8 @@ Each tracker maps the moments its own way:
   GitHub's own moves on linked PRs are left alone.
 - **Host issues without statuses** (GitLab, or a GitHub repository without them) are only open or closed.
   Finished closes the issue where nothing else closed it.
-  Dropped, duplicate and superseded close it too: on GitHub with the Not planned reason, because a close with no reason reads as completed, and on GitLab plainly.
+  Dropped, duplicate and superseded close it too.
+  GitHub closes it with the Not planned reason, because a close with no reason reads as completed, and GitLab closes it plainly.
   The other moments change nothing.
 - **A driver tracker** (Notion, Jira) takes the words `tracker.status` declares, through the driver's `update --status`. A moment with no word is skipped, and reopened falls back to started's word.
 

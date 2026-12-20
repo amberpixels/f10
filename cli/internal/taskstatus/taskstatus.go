@@ -27,13 +27,13 @@ const (
 	Finished   Moment = "finished"   // f10 finish landed it
 	Dropped    Moment = "dropped"    // f10 finish --wont-do closed it with nothing landed
 	Reopened   Moment = "reopened"   // its PR closed unmerged, which no command applies yet
-	Duplicate  Moment = "duplicate"  // f10 finish --wont-do duplicate; falls back to dropped's word
-	Superseded Moment = "superseded" // f10 finish --wont-do superseded; falls back to dropped's word
+	Duplicate  Moment = "duplicate"  // f10 finish --wont-do duplicate, else dropped's word
+	Superseded Moment = "superseded" // f10 finish --wont-do superseded, else dropped's word
 )
 
 // notPlanned is the close a won't-do moment takes on a host with no issue
-// statuses: hostops closes it with GitHub's not planned reason, which a bare
-// close would record as completed, and GitLab closes it plainly.
+// statuses. hostops closes it with GitHub's not planned reason, because a
+// bare close records it as completed. GitLab closes it plainly.
 const notPlanned = "not planned"
 
 // WontDo reports a moment that closes a task without landing it.

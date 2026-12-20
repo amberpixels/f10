@@ -18,7 +18,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/taskstatus"
 )
 
-// A WontDo is why a task closes without landing; "" is a normal finish.
+// A WontDo is why a task closes without landing. Empty is a normal finish.
 type WontDo string
 
 const (
@@ -30,7 +30,7 @@ const (
 // WontDoReasons is every reason, as the command takes them.
 var WontDoReasons = []WontDo{WontDoPlain, WontDoDuplicate, WontDoSuperseded}
 
-// ParseWontDo reads a reason word; "" stays a normal finish.
+// ParseWontDo reads a reason word. An empty word stays a normal finish.
 func ParseWontDo(s string) (WontDo, error) {
 	r := WontDo(strings.ToLower(strings.TrimSpace(s)))
 	if r == "" || slices.Contains(WontDoReasons, r) {
@@ -87,10 +87,10 @@ func (in FinishInput) taskComment() string {
 	return "Closed as " + in.Flags.WontDo.phrase(in.otherName()) + "."
 }
 
-// classifyWontDo settles an abandon. It refuses what was not abandoned (a
-// merged PR, an earlier landing), a spike, which closes the normal way, and
-// what would reach past this task: someone else's PR, or requests and local
-// branches built on it, which would carry the abandoned commits on.
+// classifyWontDo settles an abandon. It refuses a merged PR and an earlier
+// landing, because nothing was abandoned, and a spike, which closes on a plain
+// finish. It also refuses what would carry the abandoned commits on: someone
+// else's PR, and requests or local branches built on the task's branch.
 func classifyWontDo(f finishFacts, in FinishInput, d *finishDecision, id string) error {
 	plain := nextaction.Finish.For(f.ed, id)
 
@@ -170,9 +170,9 @@ func landWontDo(ctx context.Context, w io.Writer, in FinishInput, d finishDecisi
 	return l, nil
 }
 
-// settleWontDo closes every member still open, riders included, since the
-// whole change is abandoned: a comment with the reason, then the reason's
-// status. A tracker with no word for it keeps the comment and a note.
+// settleWontDo closes every member still open, riders included, because the
+// whole change is abandoned. Each gets a comment with the reason, then the
+// reason's status. A tracker with no word for it keeps the comment and a note.
 func settleWontDo(ctx context.Context, in FinishInput) []string {
 	var (
 		notes []string

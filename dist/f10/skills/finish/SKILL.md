@@ -18,7 +18,8 @@ This skill only runs the command and relays its output (`modes/binary.md`); it r
 - `--keep`: keep a spike's experiment, committed on a `kept/` branch, instead of discarding it.
 - `--discard`: drop the branch of a task closed on the tracker that was never pushed, landing nothing (point 3).
 - `--wont-do [duplicate|superseded <other-id>]`: close the task without landing it.
-  Its open PR closes with a comment naming the reason, the task closes on the tracker (Not planned on GitHub), and the worktree, branch and workspace go.
+  Its open PR closes with a comment naming the reason.
+  The task closes on the tracker, as Not planned on GitHub, and the worktree, branch and workspace go.
   A duplicate or superseded close takes the other task's id last: `--wont-do duplicate <other-id>`.
   Pass it only when the user asks to abandon the task, never to get past a refusal on their behalf.
   `--drop` is now a plain `--wont-do`.

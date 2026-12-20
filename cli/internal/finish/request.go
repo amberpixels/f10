@@ -137,9 +137,9 @@ func exitOf(err error) error {
 	return err
 }
 
-// refuseWontDoMix refuses what a won't-do cannot carry: a merge mode, a
-// spike's keep, a discard, a riders answer (the whole bundle is abandoned),
-// and an other task its reason takes none of.
+// refuseWontDoMix refuses the flags a won't-do cannot carry. Those are a merge
+// mode, a spike's keep, a discard and a riders answer, because the whole
+// bundle is abandoned. It also refuses an other task the reason takes none of.
 func refuseWontDoMix(req Request) error {
 	f := req.Flags
 	if f.WontDo == "" {

@@ -56,7 +56,7 @@ func Command() *cli.Command {
 					"on the tracker (Not planned on GitHub), and the worktree, branch and workspace go; " +
 					"a leading duplicate or superseded word takes the other task's id last",
 			},
-			// --drop became a plain --wont-do; kept so old scripts still parse
+			// --drop is now a plain --wont-do. It stays so old scripts still parse
 			&cli.BoolFlag{Name: "drop", Hidden: true},
 			&cli.BoolFlag{
 				Name:  "close-parent",
@@ -136,8 +136,8 @@ func runFinish(ctx context.Context, cmd *cli.Command) error {
 		Close:        cmd.String("close"),
 		Discard:      cmd.Bool("discard"),
 		WontDo:       reason,
-		// a daemon from before wont_do ignores it and would merge; with drop
-		// set it refuses anything but an empty unpushed branch instead
+		// a daemon from before wont_do ignores that field and would merge.
+		// With drop set, it refuses anything but an empty unpushed branch
 		Drop:     reason != "", //nolint:staticcheck // set for daemons from before wont_do
 		WontDoOf: other,
 		Parent:   parent,
@@ -163,10 +163,10 @@ func runFinish(ctx context.Context, cmd *cli.Command) error {
 	return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
 }
 
-// wontDoArgs reads --wont-do's positionals: an optional reason word first,
-// then the task, and for duplicate or superseded the other task last, so
-// `--wont-do duplicate FT-12` closes the branch's task as FT-12's duplicate.
-// The daemon validates the reason again; the client only splits the words.
+// wontDoArgs splits --wont-do's arguments. An optional reason word comes
+// first, then the task. A duplicate or superseded close takes the other task
+// last, so `--wont-do duplicate FT-12` closes the branch's task as FT-12's
+// duplicate. The daemon checks the reason again, so the client only splits.
 func wontDoArgs(args []string) (string, string, string, error) {
 	reason := "wont-do"
 

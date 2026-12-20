@@ -741,7 +741,8 @@ There finish merges as usual, brings the default branch up to the merge, switche
    A cwd inside the worktree being removed, or a `HERDR_WORKSPACE_ID` naming its workspace, is a question (exit **9**) unless `--yes` was passed.
    The message says the command would close its own workspace.
    It is asked once every refusal has passed, and only when a merge, a spike's close or a `--local` cleanup would follow.
-   With the PR already merged and a Herdr workspace on the worktree, found by its path or named by `HERDR_WORKSPACE_ID`, typing finish is the confirmation, and the workspace closes after the report.
+   With the PR already merged and a Herdr workspace on the worktree, typing finish is the confirmation, and the workspace closes after the report.
+   Finish finds that workspace by its path, or by the id `HERDR_WORKSPACE_ID` names.
    A `--wont-do` is its own confirmation in the same way.
    With the PR merged and no workspace, the message says it would remove the worktree and branch this shell is in, because nothing visible closes to warn the user.
    With the branch checked out in main, nothing closes, so this refusal does not apply.
@@ -914,7 +915,8 @@ Archiving the plan and copying a spike report out matter twice over, because the
 Once the worktree and branch are removed, a rerun reads the task as finished.
 So a failure after that ends in "settle what failed by hand" instead.
 Such a failure is archiving a spike report kept outside the worktree, or focusing or closing a workspace.
-A finish closing its own workspace (from inside it, with `--yes`, a merged PR or `--wont-do`) leaves it open when a step failed, so the error stays on screen.
+A finish run inside its own workspace closes it with `--yes`, a merged PR or `--wont-do`.
+It leaves that workspace open when a step failed, so the error stays on screen.
 
 Before the merge lands, finish also measures the branch for `f10 stats`: lines added plus deleted against the base it forked from (its `--after` base branch, else `origin/<default>`, else the local default branch for a branch never pushed), lockfiles, generated code and snapshots left out, with the markdown share.
 Measured after landing, a local merge would read zero.
