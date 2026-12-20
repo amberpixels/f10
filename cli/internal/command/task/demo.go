@@ -179,7 +179,7 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 		popped bool
 	)
 
-	// no target opens the manifest's popup; a refused one falls back to the split
+	// no target opens the manifest's popup, and a refused one falls back to the split
 	if show == facts.PanePopup {
 		pane, err = panes.OpenSidePane(ctx, p)
 		popped = err == nil
