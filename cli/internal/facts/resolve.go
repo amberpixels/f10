@@ -143,6 +143,8 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 	e.WatchCI = e.scalar(fm, "watch_ci") == "on"
 	e.Debug = e.scalar(fm, "debug") == "on"
 	e.DebugCostly = e.scalar(fm, "debug_costly")
+	e.PaneCommands = e.scalar(fm, "panes.commands")
+	e.PaneDemoScript = e.scalar(fm, "panes.demo_script")
 
 	if e.UpkeepPaths = fm.Standup.Upkeep; e.UpkeepPaths != nil {
 		e.Facts = append(e.Facts, Fact{

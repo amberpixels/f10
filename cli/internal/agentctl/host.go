@@ -44,7 +44,8 @@ type StatusReporter interface {
 
 // A SidePane says where a plugin pane opens. With Target set it opens as a
 // split beside that slot, on Direction's side ("right" or "down"),
-// otherwise where the plugin's manifest places it.
+// otherwise where the plugin's manifest places it, which is how a caller
+// asks for the manifest's popup.
 type SidePane struct {
 	Plugin, Entrypoint string
 	Target, Direction  string

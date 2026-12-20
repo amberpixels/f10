@@ -88,6 +88,11 @@ func useFakeHerdr(t *testing.T, answers map[string]string) *fakeHerdr {
 			t.Fatalf("unscripted herdr call: %q", key)
 		}
 
+		// a leading ! is a refusal, its rest herdr's stderr
+		if refusal, ok := strings.CutPrefix(f.answers[best], "!"); ok {
+			return shell.Result{Code: 1, Stderr: refusal}, nil
+		}
+
 		return shell.Result{Stdout: f.answers[best]}, nil
 	})
 
@@ -143,5 +148,33 @@ func TestPaneRunThenALiveLabelNeedsReplace(t *testing.T) {
 
 	if _, err := runApp(t, "pane", "read", "tests").outErr(); demoExit(err) != ui.ExitUsage {
 		t.Errorf("read of a closed label = %v; want exit %d", err, ui.ExitUsage)
+	}
+}
+
+// panes.commands: background answers every verb as a host with no panes does.
+func TestPaneVerbsDeclineUnderBackground(t *testing.T) {
+	t.Setenv("HERDR_ENV", "1")
+	t.Setenv("HERDR_PANE_ID", "w1:p1")
+	t.Setenv("HERDR_WORKSPACE_ID", "w1")
+
+	repo := testkit.TracedRepo(t, "PN-5/thing", "")
+	setPanes(t, repo, "  commands: background\n")
+	t.Chdir(repo)
+
+	f := useFakeHerdr(t, map[string]string{})
+
+	for _, args := range [][]string{
+		{"pane", "run", "--label", "tests", "--", "true"},
+		{"pane", "wait", "tests"},
+		{"pane", "close", "tests"},
+	} {
+		_, err := runApp(t, args...).outErr()
+		if demoExit(err) != ui.ExitDeclined || !strings.Contains(err.Error(), "panes.commands: background") {
+			t.Errorf("%v = %v; want exit %d naming the setting", args, err, ui.ExitDeclined)
+		}
+	}
+
+	if len(f.calls) != 0 {
+		t.Errorf("herdr called under background: %q", f.calls)
 	}
 }

@@ -57,6 +57,7 @@ type Declared struct {
 	DebugCostly  string            `yaml:"debug_costly,omitempty"` // what a driven run does with a bug that is costly to reproduce
 	Review       ReviewDecl        `yaml:"review,omitempty"`
 	Standup      StandupDecl       `yaml:"standup,omitempty"`
+	Panes        PanesDecl         `yaml:"panes,omitempty"`   // where long commands and the demo script are shown
 	Verify       []VerifyDecl      `yaml:"verify,omitempty"`  // verify commands, each scoped to the paths it checks
 	Agents       map[string]string `yaml:"agents,omitempty"`  // a step, `default` or `step.kind` to the agent profile it runs on
 	Paces        map[string]Pace   `yaml:"paces,omitempty"`   // a pace's name to its dials, laid over the built-ins key by key
@@ -159,6 +160,21 @@ type ReviewDecl struct {
 	Done     string `yaml:"done,omitempty"`
 	Settled  string `yaml:"settled,omitempty"`
 }
+
+// PanesDecl is where f10 shows what an agent starts beside it. Each key is
+// a scalar registry entry of its own, so layers merge them one by one.
+type PanesDecl struct {
+	Commands   string `yaml:"commands,omitempty"`
+	DemoScript string `yaml:"demo_script,omitempty"`
+}
+
+// The words panes.commands and panes.demo_script take.
+const (
+	PanePane       = "pane"
+	PaneBackground = "background"
+	PanePopup      = "popup"
+	PaneChat       = "chat"
+)
 
 // StandupDecl lists paths that, alone in a commit, make it upkeep, on top of
 // the lockfiles and generated files standup already knows.
@@ -353,6 +369,19 @@ var scalarKeys = []scalarKey{
 		field: func(d *Declared) *string { return &d.DebugCostly },
 		vocab: []string{"ask", "skip", "reproduce"},
 		def:   "skip",
+	},
+	// background and chat answer exit 3, the same as a host with no panes
+	{
+		key:   "panes.commands",
+		field: func(d *Declared) *string { return &d.Panes.Commands },
+		vocab: []string{PanePane, PaneBackground},
+		def:   PanePane,
+	},
+	{
+		key:   "panes.demo_script",
+		field: func(d *Declared) *string { return &d.Panes.DemoScript },
+		vocab: []string{PanePane, PanePopup, PaneChat},
+		def:   PanePane,
 	},
 	{key: "pace", field: func(d *Declared) *string { return &d.Pace }, parse: checkPaceName},
 	{key: "edition", field: func(d *Declared) *string { return &d.Edition }, parse: discard(edition.Parse)},

@@ -16,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/demo"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -110,9 +111,10 @@ func noDemoReport(root storage.Root, id, label string) error {
 	return err
 }
 
-// runDemoScript opens the script pane beside the agent. Every way it cannot
-// is exit 3, so the demo step keeps the script in chat. A popup is never the
-// fallback, because it would cover the chat the script sits beside.
+// runDemoScript opens the script pane beside the agent, or over it when the
+// project sets panes.demo_script: popup. Every way it cannot is exit 3, so
+// the demo step keeps the script in chat. A popup is never the fallback,
+// because it covers the chat the script sits beside.
 func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 	t, err := target.For(ctx, cmd)
 	if err != nil {
@@ -135,6 +137,12 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 			memberLabel(r),
 			script,
 		)
+	}
+
+	show := t.Effective.PaneDemoScript
+	if show == facts.PaneChat {
+		return ui.Refuse(ui.ExitDeclined, "print the script in chat",
+			"demo script: project.md sets panes.demo_script: %s", facts.PaneChat)
 	}
 
 	host := agents.Agents(t.Dir)
@@ -160,10 +168,28 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 		}
 	}
 
-	pane, err := agentctl.OpenBeside(ctx, panes, agentctl.SidePane{
-		Plugin: demo.Plugin, Entrypoint: demo.Entrypoint, Target: here.Slot,
-		Env: []string{"F10_DEMO_SCRIPT=" + script},
-	}, demo.Width)
+	p := agentctl.SidePane{
+		Plugin: demo.Plugin, Entrypoint: demo.Entrypoint, Env: []string{"F10_DEMO_SCRIPT=" + script},
+	}
+
+	var (
+		pane   string
+		popped bool
+	)
+
+	// no target opens the manifest's popup; a refused one falls back to the split
+	if show == facts.PanePopup {
+		pane, err = panes.OpenSidePane(ctx, p)
+		popped = err == nil
+	}
+
+	where := "over the chat: "
+	if !popped {
+		where = "beside the chat: "
+		p.Target = here.Slot
+		pane, err = agentctl.OpenBeside(ctx, panes, p, demo.Width)
+	}
+
 	if err != nil {
 		return ui.Refuse(
 			ui.ExitDeclined,
@@ -182,7 +208,7 @@ func runDemoScript(ctx context.Context, cmd *cli.Command) error {
 		}
 	}
 
-	_, err = fmt.Fprintln(cmd.Writer, "beside the chat: "+script)
+	_, err = fmt.Fprintln(cmd.Writer, where+script)
 
 	return err
 }

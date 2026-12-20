@@ -17,6 +17,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/panerun"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -106,6 +107,12 @@ func load(ctx context.Context, cmd *cli.Command, verb string) (env, error) {
 	t, err := target.For(ctx, cmd)
 	if err != nil {
 		return env{}, err
+	}
+
+	// the project's choice reads as no pane here, so callers run it in place
+	if t.Effective.PaneCommands == facts.PaneBackground {
+		return env{}, ui.Refuse(ui.ExitDeclined, inPlace, "pane %s: project.md sets panes.commands: %s",
+			verb, facts.PaneBackground)
 	}
 
 	host := agents.Agents(t.Dir)

@@ -85,6 +85,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `report_back` | `on` or `off`: a ship run posts its shipment on the task and moves it to its `shipped` status | `on` |
 | `debug` | `on` or `off`: with `on`, a bug task goes to `/f10:debug` before it is planned: it triages how much reproduction the bug deserves, confirms the root cause from a reproduction or other evidence, records the task that introduced it, and saves a debug brief the plan is written from. `off` skips that pass, and the plan's reproduction is read from the code | `on` |
 | `debug_costly` | `ask`, `skip` or `reproduce`: what a driven run does with a bug that is costly to reproduce (an external service, production data, a race, a long setup). `skip` plans from a code-read diagnosis marked `Reproduction: skipped (costly)`, `reproduce` spends the cost, and `ask` stops the run with one ask. An interactive run always asks | `skip` |
+| `panes` | where f10 shows what an agent starts beside it. `commands` is `pane` or `background`: `background` makes every `f10 pane` verb exit 3, as on a host with no panes, so a demo starts its server in the background and a long verify runs in place. `demo_script` is `pane`, `popup` or `chat`: `popup` opens a hands-on demo's script over the agent (falling back to the side pane, then to chat), and `chat` makes `f10 demo script` exit 3, so the script is printed in chat | `pane` for both |
 | `edition` | the name of the [edition](editions.md#a-repos-edition) this repo is worked with, such as `acme`. A skill or `f10 start` under any other edition stops and asks first, and the user's go-ahead (`--any-edition`) runs it anyway. `f10 init` under a custom edition writes it | none: no edition claims the repo |
 | `review` | a remote review's four facts: `reviewer`, `arrives`, `trigger`, `done`, and an optional `settled` | from a Claude Code review workflow, else none |
 | `standup` | `upkeep`: path globs that, alone in a commit, make it upkeep for `f10 standup` (schema dumps, a project's own codegen output); they add to the built-in lockfiles, generated files and snapshots | none |
@@ -142,6 +143,7 @@ CI does not read the list, so keep CI running every check.
 **A long command.**
 A line in the Verify heading can call a command long, such as "`just e2e` is long".
 Implement then runs that command in a pane beside the agent (`f10 pane run`), where the user watches it, and every other command in place.
+With `panes.commands: background` in the frontmatter, that command runs in place too.
 The heading is printed with or without a `verify` list, so the line works under both.
 
 ## Overlays

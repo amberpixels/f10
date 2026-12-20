@@ -32,6 +32,9 @@ watch_ci: on
 report_back: off
 debug: off
 debug_costly: ask
+panes:
+  commands: background
+  demo_script: popup
 standup:
   upkeep: ["docs/**"]
 verify:

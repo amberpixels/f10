@@ -846,3 +846,38 @@ func TestBuildUntracked(t *testing.T) {
 		t.Errorf("a flow an area picks passed: %+v", byArea.Problems)
 	}
 }
+
+// panes keys default to pane, take only their own words, and merge one by
+// one: a worktree setting demo_script keeps main's commands.
+func TestPanes(t *testing.T) {
+	t.Parallel()
+
+	none := buildWith(t, "# demo\n", "")
+	if none.PaneCommands != PanePane || none.PaneDemoScript != PanePane ||
+		factFor(t, none, "panes.commands").Origin.Kind != OriginDefault {
+		t.Errorf("undeclared = %q, %q", none.PaneCommands, none.PaneDemoScript)
+	}
+
+	layered := buildWith(t, "---\npanes:\n  commands: background\n---\n", "---\npanes:\n  demo_script: popup\n---\n")
+	if layered.PaneCommands != PaneBackground || layered.PaneDemoScript != PanePopup || layered.Errors() != "" {
+		t.Errorf("layered = %q, %q, errors %q", layered.PaneCommands, layered.PaneDemoScript, layered.Errors())
+	}
+
+	if f := factFor(t, layered, "panes.commands"); f.Origin.String() != "declared (main, frontmatter)" {
+		t.Errorf("commands origin = %+v", f)
+	}
+
+	if f := factFor(t, layered, "panes.demo_script"); f.Origin.String() != "declared (worktree, frontmatter)" {
+		t.Errorf("demo_script origin = %+v", f)
+	}
+
+	bad := buildWith(t, "---\npanes:\n  commands: tab\n---\n", "")
+	if !strings.Contains(bad.Errors(), `panes.commands: "tab" is not one of pane, background`) {
+		t.Errorf("bad value errors = %q", bad.Errors())
+	}
+
+	unknown := buildWith(t, "---\npanes:\n  server: pane\n---\n", "")
+	if unknown.Errors() == "" {
+		t.Error("an unknown panes key decoded")
+	}
+}
