@@ -789,11 +789,13 @@ func TestDriveSendsAStalledCatchupBack(t *testing.T) {
 	cases := map[string]struct {
 		settles bool // the second turn commits and reports
 		dialog  bool // a permission dialog is open when the turn stalls
+		failed  bool // the turn ended on an API error, which is no dialog
 		want    string
 	}{
 		"settled on the second turn": {settles: true, want: "caught up with main, verify green"},
 		"never settled":              {want: "attempt 3 at"},
 		"under a permission dialog":  {dialog: true, want: "stopped without reporting"},
+		"after an API error":         {failed: true, want: "attempt 3 at"},
 	}
 
 	for name, tc := range cases {
@@ -833,8 +835,16 @@ func TestDriveSendsAStalledCatchupBack(t *testing.T) {
 				// the turn ends on a background command, its edit uncommitted
 				fx.f.Script("git status --porcelain", " M a.go")
 
-				if tc.dialog {
-					wait := `{"reason":"permission","tool":"Bash"}`
+				wait := ""
+
+				switch {
+				case tc.dialog:
+					wait = `{"reason":"permission","tool":"Bash"}`
+				case tc.failed:
+					wait = `{"reason":"failed","tool":"server_error"}`
+				}
+
+				if wait != "" {
 					if err := os.WriteFile(state.WaitPath(fx.in.StateDir, "s-GH-1"), []byte(wait), 0o600); err != nil {
 						t.Fatal(err)
 					}

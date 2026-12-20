@@ -100,7 +100,7 @@ func runningWait(in StallCheck, root string) (state.Wait, bool, error) {
 			continue
 		}
 
-		if w.Reason != observe.WaitTurn {
+		if !w.TurnEnded() {
 			return w, true, nil
 		}
 

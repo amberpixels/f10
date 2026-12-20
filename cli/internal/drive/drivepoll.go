@@ -1,6 +1,7 @@
 package drive
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"time"
@@ -10,7 +11,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
+	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -200,21 +203,27 @@ func (in *DriveInput) poll(
 			r.idleSince = now
 		}
 
-		// a turn that ends without its report is read from the branch; one the
-		// branch does not get past halts, since the agent may wait on a
-		// permission dialog that typing the skill again could answer
+		// A turn that ends without its report is read from the branch. When the
+		// branch does not get past it, the skill goes again only if the turn
+		// surely ended, because typing it into a dialog would answer the dialog.
 		if stalled(ws.Status, run, skill, since, now.Sub(r.idleSince), stallGrace, bg, now) {
 			r.idleSince = time.Time{}
 
+			agent := agentctl.AgentName(id, r.Task.Suffix, r.O.Path)
 			halt := halted(id, skill, fmt.Sprintf("agent %s in workspace %s is idle %s: "+
-				"it stopped without reporting, answer it in that pane", agentctl.AgentName(id, r.Task.Suffix, r.O.Path),
-				workspaceName(ws), idleWhile(run, skill)))
+				"it stopped without reporting, answer it in that pane", agent, workspaceName(ws), idleWhile(run, skill)))
 
 			if skill == "catchup" {
 				return in.catchupStalled(ctx, r, run, halt)
 			}
 
-			return in.settle(ctx, r, run, halt, false)
+			ended := in.turnEnded(ctx, r, run)
+			if ended == "" {
+				return in.settle(ctx, r, run, halt, false)
+			}
+
+			return in.resend(ctx, r, run, halted(id, skill, fmt.Sprintf("agent %s in workspace %s %s %s",
+				agent, workspaceName(ws), ended, idleWhile(run, skill))), ended)
 		}
 
 		return nil
@@ -291,4 +300,49 @@ func (*DriveInput) verdict(task DriveTask, skill string, run *state.Run) driveRe
 	}
 
 	return res
+}
+
+// turnEnded says how the run's turn ended, or "" when it may not have.
+// It needs both a turn end the hooks recorded and Claude's input box on
+// screen, because a stale wait or an unhooked dialog would take the skill.
+func (in *DriveInput) turnEnded(ctx context.Context, r *DriveRun, run *state.Run) string {
+	if run == nil {
+		return ""
+	}
+
+	w, ok := state.OpenWait(in.StateDir, run.Session)
+	if !ok || !w.TurnEnded() {
+		return ""
+	}
+
+	if ready, err := launch.InputReady(ctx, r.O.Path, r.Task.Ref.ID, r.Task.Suffix); err != nil || !ready {
+		return ""
+	}
+
+	if w.Reason == observe.WaitFailed {
+		return "ended its turn on an API error (" + cmp.Or(w.Tool, "unknown") + ")"
+	}
+
+	return "ended its turn without a report"
+}
+
+// resend counts a turn that ended without its report as a failed attempt.
+// The skill goes again from where the branch stands, and the third attempt
+// with nothing changed halts.
+func (in *DriveInput) resend(ctx context.Context, r *DriveRun, run *state.Run, halt driveResult, ended string) error {
+	if err := in.settle(ctx, r, run, halt, true); err != nil || r.Phase != atRetrying {
+		return err
+	}
+
+	r.resent = fmt.Sprintf("resent: it %s, %d of %d", ended, len(r.attempts), in.attemptLimit())
+	in.saveTask(r, func(t *drivestore.Task) { t.Resent = r.resent })
+
+	return nil
+}
+
+// retriedTurnEnded is turnEnded on the run as it stands now.
+func (in *DriveInput) retriedTurnEnded(ctx context.Context, r *DriveRun) string {
+	run, _ := in.run(r.O.Path) // a run the state dir cannot give halts as before
+
+	return in.turnEnded(ctx, r, r.current(run))
 }

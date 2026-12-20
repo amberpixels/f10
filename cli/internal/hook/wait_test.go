@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/observe"
+	"github.com/amberpixels/f10/cli/internal/state"
 )
 
 // event is a hook payload; a tool given as `Bash#7` carries tool_use_id 7.
@@ -142,5 +144,39 @@ func TestWaitsOpenAndEnd(t *testing.T) {
 				t.Errorf("waits\n got %q\nwant %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// A turn that ends on an API error fires StopFailure in place of Stop. It
+// opens a failed wait that keeps the error and reads as an ended turn.
+// The next prompt closes it.
+func TestStopFailureOpensAFailedTurn(t *testing.T) {
+	db := filepath.Join(t.TempDir(), "f10.db")
+	t.Setenv(ledger.PathEnv, db)
+
+	env := testEnv(t)
+	withRun(t, env, "s1")
+
+	raw, err := json.Marshal(map[string]any{
+		"session_id": "s1", "cwd": "/work/acme", "hook_event_name": "StopFailure",
+		"error": "rate_limit", "error_details": "429 Too Many Requests",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dispatchRecorded(t, env, raw)
+
+	w, ok := state.OpenWait(env.StateDir, "s1")
+	if !ok || w.Reason != observe.WaitFailed || w.Tool != "rate_limit" || !w.TurnEnded() {
+		t.Fatalf("wait = %+v, %v; want a failed turn naming rate_limit", w, ok)
+	}
+
+	dispatchRecorded(t, env, event(t, "s1", "PostToolUse", "Bash"))
+	dispatchRecorded(t, env, event(t, "s1", "UserPromptSubmit", ""))
+
+	want := []string{"wait_started failed", "wait_ended failed by UserPromptSubmit"}
+	if got := waitRows(t, db); !slices.Equal(got, want) {
+		t.Errorf("waits\n got %q\nwant %q", got, want)
 	}
 }

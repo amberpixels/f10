@@ -342,25 +342,29 @@ func marked(t *testing.T) {
 	}
 }
 
-// A stalled agent whose hooks recorded its turn's end takes the text, and a
-// prompt the hooks saw submitted is not checked on screen. The only screen
-// read is the draft check's styled one, before the text goes out.
+// A stalled agent whose hooks recorded its turn's end, normal or on an API
+// error, takes the text, and a prompt the hooks saw submitted is not checked
+// on screen. The only screen read is the draft check's styled one.
 func TestForwardTrustsTheHooksOverTheScreen(t *testing.T) {
-	fx := newForwardFixture(t)
-	fx.f.Script(testkit.WsList, fx.workspaces("idle"))
-	fx.run(t, "running", "review", "")
-	fx.wait(t, "turn", "")
-	marked(t)
-	fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-1")+" "+testkit.FwdText+" --driven", "{}")
+	for reason, tool := range map[string]string{"turn": "", "failed": "server_error"} {
+		t.Run(reason, func(t *testing.T) {
+			fx := newForwardFixture(t)
+			fx.f.Script(testkit.WsList, fx.workspaces("idle"))
+			fx.run(t, "running", "review", "")
+			fx.wait(t, reason, tool)
+			marked(t)
+			fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-1")+" "+testkit.FwdText+" --driven", "{}")
 
-	if _, err := fx.forward(t); err != nil {
-		t.Fatal(err)
-	}
+			if _, err := fx.forward(t); err != nil {
+				t.Fatal(err)
+			}
 
-	for _, c := range fx.f.Calls {
-		if strings.HasPrefix(c, "herdr agent read ") && !strings.Contains(c, "--format ansi") {
-			t.Errorf("read the screen although the hooks reported: %s", c)
-		}
+			for _, c := range fx.f.Calls {
+				if strings.HasPrefix(c, "herdr agent read ") && !strings.Contains(c, "--format ansi") {
+					t.Errorf("read the screen although the hooks reported: %s", c)
+				}
+			}
+		})
 	}
 }
 

@@ -34,8 +34,14 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 		c.Spent = true
 	}
 
-	// a hold from an earlier drive is stale: this send holds again if it must
-	in.saveTask(r, func(t *drivestore.Task) { t.Skill, t.Outcome, t.Held = skill, nil, "" })
+	// A hold from an earlier drive is stale, so this send holds again if it
+	// must. A resend label shows through the turn it sends, even when held.
+	resent := ""
+	if r.retry {
+		resent = r.resent
+	}
+
+	in.saveTask(r, func(t *drivestore.Task) { t.Skill, t.Outcome, t.Held, t.Resent = skill, nil, "", resent })
 	in.keepCatchup(r)
 
 	answeredAt, answered := in.Answers.Heard(id)
@@ -205,14 +211,15 @@ func (in *DriveInput) prompt(
 	retry, noStall := r.retry, r.noStall
 	r.retry, r.noStall = false, false
 
-	// an idle agent on a run still running waits on something in its pane,
-	// a permission dialog among others: text typed there could answer it
+	// An idle agent on a run still running may wait on a dialog, and text
+	// typed there could answer it. A retry passes only if its turn still
+	// reads as ended, checked again because a poll has passed since.
 	if err := start.RefuseStalled(
 		in.stallCheck(r),
 		ws,
 		agentctl.AgentName(id, r.Task.Suffix, r.O.Path),
 		r.O.Path,
-	); err != nil && !noStall {
+	); err != nil && !noStall && (!retry || in.retriedTurnEnded(ctx, r) == "") {
 		return halt(id, skill, err.Error())
 	}
 
@@ -229,6 +236,7 @@ func (in *DriveInput) prompt(
 		return err
 	}
 
+	r.resent = ""
 	in.unhold(r)
 
 	// the prompt resumes ship past the guard's stop, so the record is spent

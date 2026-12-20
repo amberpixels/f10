@@ -83,6 +83,9 @@ type Task struct {
 	// Held is why the skill in flight is not sent yet, such as a draft in
 	// the agent's input box. It is "" once the prompt goes out
 	Held string `yaml:"held,omitempty"`
+	// Resent says the skill in flight went again after a turn that ended
+	// without its report, and how many such attempts the task has made
+	Resent string `yaml:"resent,omitempty"`
 }
 
 // A Guard is where ship's catchup guard stopped: the pipeline entry and its

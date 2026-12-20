@@ -1487,7 +1487,12 @@ A cancelled record is never picked up again: the same command line starts a new 
      The agent reads as working for up to 30 minutes from that launch, so a long verify or a wait on a subagent is no stall.
      Past that, or with no background work, the batch reads the branch the same way.
      A branch with its plan, commits of its own, a settled tree and an open PR carrying them counts as shipped.
-     Anything less halts the task naming the workspace, because the agent is usually waiting on a permission dialog in its pane, and typing the skill again could answer it.
+     Anything less is read from what the hooks saw.
+     A turn the hooks saw end with no prompt since is a failed attempt, when the pane also shows Claude's input box.
+     The hooks see a normal end through Stop, and an end on an API error through `StopFailure`.
+     The skill then goes again under the attempt rule.
+     Anything else halts the task naming the workspace, because the agent may be waiting on a dialog in its pane, and typing the skill again could answer it.
+     A catchup keeps its own route, which halts only on a recorded dialog.
      Found at prompt time, a run still running halts the same way and says how to leave a cancelled run.
      Quit that agent and rerun, and a new one is started in its place;
    - anything else - the skill is done, recorded on the branch, and the next one is sent.
@@ -2312,6 +2317,7 @@ It asks no host and reads no ledger, so a run over forty checkouts takes about a
 `f10 stats <id>` adds that task's steps under the table, one row per step in flow order (plan, judge, implement, cleanup, pr, review, resolve, then other steps alphabetically, glue last) and a total.
 
 Active means the window minus every wait on the user inside it: a turn ended and not yet answered, an `AskUserQuestion` open, a permission dialog open.
+A turn that ended on an API error counts as ended.
 The hook records each as `wait_started` and `wait_ended` in the ledger.
 Tool run time (tests, lint) stays in, except for a tool that needed a permission dialog: no hook marks the approval, so its whole run counts as waiting.
 Step boundaries are the `f10 state set ship running <entry>` calls; a skipped one counts the next step's time as the step before it.

@@ -179,6 +179,18 @@ func TestWindows(t *testing.T) {
 			want: []got{{"implement", 8}},
 		},
 		{
+			name: "a turn that failed on an API error ends at the next work as a turn does",
+			events: join(
+				run(0, "ship"),
+				claim(0, "ship", "running", "implement"),
+				ev(2, ledger.WaitStarted, "FT-1", &ledger.WaitStartedPayload{Reason: "failed", Tool: "server_error"}),
+				claim(4, "plan", "done"),
+				ev(9, ledger.WaitEnded, "FT-1", &ledger.WaitEndedPayload{Reason: "failed"}),
+				claim(10, "ship", "running", "pr"),
+			),
+			want: []got{{"implement", 8}},
+		},
+		{
 			name: "the last turn's late observed row leaves the turn open",
 			events: join(
 				run(0, "ship"),

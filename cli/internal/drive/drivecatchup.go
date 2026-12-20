@@ -16,7 +16,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
-	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/start"
 	"github.com/amberpixels/f10/cli/internal/state"
@@ -252,7 +251,7 @@ func (in *DriveInput) catchupStalled(
 	halt driveResult,
 ) error {
 	if run != nil {
-		if wt, ok := state.OpenWait(in.StateDir, run.Session); ok && wt.Reason != observe.WaitTurn {
+		if wt, ok := state.OpenWait(in.StateDir, run.Session); ok && !wt.TurnEnded() {
 			return endWith(halt)
 		}
 	}

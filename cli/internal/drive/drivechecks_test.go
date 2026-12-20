@@ -331,3 +331,14 @@ func TestTaskStandingShowsAHeldPrompt(t *testing.T) {
 		t.Errorf("standing = %q", got)
 	}
 }
+
+// A step sent again after a turn that ended without its report says so on
+// the task's row through the turn it sent.
+func TestTaskStandingShowsAResend(t *testing.T) {
+	resent := drivestore.Task{
+		Skill: "ship", Phase: drivestore.PhaseRunning, Resent: "resent: it ended its turn without a report, 1 of 3",
+	}
+	if got := taskStanding(resent, true, nil, nil); got != "ship resent: it ended its turn without a report, 1 of 3" {
+		t.Errorf("standing = %q", got)
+	}
+}
