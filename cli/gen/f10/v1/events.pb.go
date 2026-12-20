@@ -1080,9 +1080,12 @@ func (x *StepEntered) GetSteps() []string {
 // TaskFinished is ledger kind task_finished: a task closed, its id in args,
 // and who closed it (`finish`, `watch`, `janitor`, or "" for a batch).
 type TaskFinished struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Args          []string               `protobuf:"bytes,1,rep,name=args,proto3" json:"args,omitempty"`
-	By            string                 `protobuf:"bytes,2,opt,name=by,proto3" json:"by,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Args  []string               `protobuf:"bytes,1,rep,name=args,proto3" json:"args,omitempty"`
+	By    string                 `protobuf:"bytes,2,opt,name=by,proto3" json:"by,omitempty"`
+	// wont_do is the reason a task closed without landing, "" for a finish
+	// that landed or closed it normally.
+	WontDo        string `protobuf:"bytes,3,opt,name=wont_do,json=wontDo,proto3" json:"wont_do,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1127,6 +1130,13 @@ func (x *TaskFinished) GetArgs() []string {
 func (x *TaskFinished) GetBy() string {
 	if x != nil {
 		return x.By
+	}
+	return ""
+}
+
+func (x *TaskFinished) GetWontDo() string {
+	if x != nil {
+		return x.WontDo
 	}
 	return ""
 }
@@ -2920,10 +2930,11 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x05agent\x18\x05 \x01(\tR\x05agent\x12.\n" +
 	"\aprofile\x18\x06 \x01(\v2\x14.f10.v1.AgentProfileR\aprofile\"#\n" +
 	"\vStepEntered\x12\x14\n" +
-	"\x05steps\x18\x01 \x03(\tR\x05steps\"2\n" +
+	"\x05steps\x18\x01 \x03(\tR\x05steps\"K\n" +
 	"\fTaskFinished\x12\x12\n" +
 	"\x04args\x18\x01 \x03(\tR\x04args\x12\x0e\n" +
-	"\x02by\x18\x02 \x01(\tR\x02by\"\xff\x01\n" +
+	"\x02by\x18\x02 \x01(\tR\x02by\x12\x17\n" +
+	"\awont_do\x18\x03 \x01(\tR\x06wontDo\"\xff\x01\n" +
 	"\x0eSessionStopped\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x14\n" +
 	"\x05phase\x18\x02 \x01(\tR\x05phase\x12\x16\n" +

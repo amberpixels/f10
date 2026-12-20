@@ -448,9 +448,14 @@ message FinishRequest {
   // parent answers the question a finish asks when the task is its parent's
   // last open subtask; a finish that asks none ignores it.
   ParentMode parent = 11;
-  // drop closes the task as dropped (Not planned on GitHub) when its branch
-  // never pushed adds nothing and nothing of it ever landed.
-  bool drop = 12;
+  // Deprecated: read as wont_do "wont-do", which it became.
+  bool drop = 12 [deprecated = true];
+  // wont_do closes the task without landing it, for a reason: wont-do,
+  // duplicate or superseded; "" for a normal finish. It closes an open PR
+  // with a comment, closes the task on the tracker and cleans up.
+  string wont_do = 13;
+  // wont_do_of is the other task a duplicate or superseded close names.
+  string wont_do_of = 14;
 }
 
 message FinishResponse {

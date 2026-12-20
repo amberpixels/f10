@@ -243,3 +243,21 @@ func TestHostUpdateStatusAloneReadsNothing(t *testing.T) {
 		t.Errorf("a status-only update read or edited the issue: %v", f.Calls)
 	}
 }
+
+// "not planned" on a host with no status list closes with GitHub's reason,
+// since a bare close reads as completed there; GitLab has no reason to give.
+func TestHostUpdateNotPlanned(t *testing.T) {
+	f := testkit.NewFakes(t)
+	f.Script(`gh issue close 7 --reason not planned`, "")
+	f.Script("glab issue close 7", "")
+
+	err := hostops.NewHost("gh", "").Update(t.Context(), "7", hostops.Props{Status: "not planned"}, nil)
+	if err != nil || !f.Called(`gh issue close 7 --reason not planned`) {
+		t.Errorf("gh: %v, calls %v", err, f.Calls)
+	}
+
+	err = hostops.NewHost("glab", "").Update(t.Context(), "7", hostops.Props{Status: "not planned"}, nil)
+	if err != nil || !f.Called("glab issue close 7") {
+		t.Errorf("glab: %v, calls %v", err, f.Calls)
+	}
+}

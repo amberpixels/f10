@@ -59,6 +59,12 @@ func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision,
 		errs.keep = d.stays() + ", since the plan is not archived"
 	}
 
+	if d.kind == landingWontDo && a.plan != "" {
+		if err := markArchivedPlan(a.plan, in, time.Now()); err != nil {
+			l.notes = append(l.notes, "the archived plan does not say why it was not built: "+err.Error())
+		}
+	}
+
 	notes := textx.AppendNote(l.notes, a.missing)
 	notes = textx.AppendNote(notes, a.images)
 	notes = textx.AppendNote(notes, seriesLore(&in, l.end))

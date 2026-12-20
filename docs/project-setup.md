@@ -637,16 +637,20 @@ f10 moves a task's status at the moments it causes:
 - `started`: `f10 start`, once the worktree exists.
 - `shipped`: `f10 pr create`, once the PR is open, for every bundle member. A flow with no `pr` entry (a `push` or `deploy` only) sets it at the end of its ship run instead.
 - `finished`: `f10 finish`, once the change landed, on every member it closes and on a parent its subtasks delivered.
-- `dropped`: `f10 finish --drop`, on a task whose branch never pushed adds nothing and never landed.
+- `dropped`: `f10 finish --wont-do`, on a task closed without landing anything.
+- `duplicate` and `superseded`: `f10 finish --wont-do duplicate <id>` and `--wont-do superseded <id>`. Each falls back to dropped's word when it has none of its own.
 - `reopened`: a PR closed without a merge. It can be declared, but no command sets it yet.
 
 Each tracker maps the moments its own way:
 
 - **GitHub issues with issue statuses** take them with nothing declared.
-  Started and reopened are In progress, shipped is In review, finished is Done, and dropped is Not planned.
+  Started and reopened are In progress, shipped is In review, finished is Done, and dropped, duplicate and superseded are Not planned.
   GitHub's own moves on linked PRs are left alone.
 - **Host issues without statuses** (GitLab, or a GitHub repository without them) are only open or closed.
-  Finished closes the issue where nothing else closed it, and the other moments change nothing.
+  Finished closes the issue where nothing else closed it.
+  Dropped, duplicate and superseded close it too.
+  GitHub closes it with the Not planned reason, because a close with no reason reads as completed, and GitLab closes it plainly.
+  The other moments change nothing.
 - **A driver tracker** (Notion, Jira) takes the words `tracker.status` declares, through the driver's `update --status`. A moment with no word is skipped, and reopened falls back to started's word.
 
 `tracker.status` declares a word per moment, and on GitHub it overrides the default with another status name, or `open` / `closed`:
@@ -657,7 +661,8 @@ tracker:
     started: In progress   # f10 start
     shipped: In review     # f10 pr create
     finished: Done         # f10 finish
-    dropped: Won't do      # f10 finish --drop
+    dropped: Won't do      # f10 finish --wont-do
+    duplicate: Duplicate   # f10 finish --wont-do duplicate <id>
 ```
 
 `tracker.status: off` turns every status write off, including the close f10 finish would make.

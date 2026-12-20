@@ -780,9 +780,12 @@ func TestTrackerStatusOff(t *testing.T) {
 		t.Errorf("off: %v %v %q", off.TrackerStatusOff, off.TrackerStatus, off.Errors())
 	}
 
-	words := buildWith(t, "---\ntracker:\n  status: {dropped: Won't do, reopened: Doing}\n---\n", "")
+	words := buildWith(
+		t, "---\ntracker:\n  status: {dropped: Won't do, reopened: Doing, duplicate: Dup, superseded: Old}\n---\n", "",
+	)
 	if words.TrackerStatusOff || words.TrackerStatus["dropped"] != "Won't do" ||
-		words.TrackerStatus["reopened"] != "Doing" || words.Errors() != "" {
+		words.TrackerStatus["reopened"] != "Doing" || words.TrackerStatus["duplicate"] != "Dup" ||
+		words.TrackerStatus["superseded"] != "Old" || words.Errors() != "" {
 		t.Errorf("words: %v %v %q", words.TrackerStatusOff, words.TrackerStatus, words.Errors())
 	}
 

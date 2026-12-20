@@ -85,7 +85,7 @@ func (t TrackerDecl) empty() bool {
 }
 
 // StatusMoments are the moments tracker.status may name.
-var StatusMoments = []string{"started", "shipped", "finished", "dropped", "reopened"}
+var StatusMoments = []string{"started", "shipped", "finished", "dropped", "reopened", "duplicate", "superseded"}
 
 // StatusDecl is tracker.status: each moment's word on the tracker, or the
 // scalar `off`, which hands every status write to the project's own process.

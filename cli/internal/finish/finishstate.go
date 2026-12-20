@@ -11,6 +11,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
+	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -59,6 +60,10 @@ type finishFacts struct {
 	leaveOpenErr  error // --local would delete commits origin lacks
 	owner         forge.Owner
 	ownerErr      error
+	stacked       []string // requests based on the branch, read for a won't-do
+	stackErr      error
+	dependents    []string // local branches started --after this one, read for a won't-do
+	dependErr     error
 	trackerClosed bool // the tracker states the lead closed
 }
 
@@ -102,6 +107,10 @@ func gatherFacts(ctx context.Context, in FinishInput) (finishFacts, error) {
 		return f, err
 	}
 
+	if in.Flags.WontDo != "" {
+		f.dependents, f.dependErr = localDependents(ctx, in.Main, name)
+	}
+
 	f.pull, err = in.Host.BranchPR(ctx, name)
 	if f.unpushed, err = neverPushed(ctx, in, name, err); err != nil {
 		if !errors.Is(err, forge.ErrNotFound) {
@@ -126,6 +135,10 @@ func gatherFacts(ctx context.Context, in FinishInput) (finishFacts, error) {
 
 		if f.pull.Status == forge.Open && !in.Flags.Merge && !in.Flags.LeaveOpen {
 			f.owner, f.ownerErr = in.Host.Owner(ctx, f.pull)
+		}
+
+		if in.Flags.WontDo != "" && f.pull.Status != forge.Merged {
+			f.stacked, f.stackErr = stackedURLs(ctx, in, name)
 		}
 	}
 
@@ -240,6 +253,8 @@ func classify(f finishFacts, in FinishInput) (finishDecision, []error, error) {
 	var err error
 
 	switch {
+	case in.Flags.WontDo != "":
+		err = classifyWontDo(f, in, &d, id)
 	case closeSpike:
 		d.kind = landingSpike
 		if !f.onMain {
@@ -253,12 +268,6 @@ func classify(f finishFacts, in FinishInput) (finishDecision, []error, error) {
 
 	if err != nil {
 		return d, nil, err
-	}
-
-	if in.Flags.Drop && (d.kind != landingNothing || d.landedAt != "") {
-		return d, nil, fmt.Errorf(
-			"--drop closes a task whose branch adds nothing and never landed, and %s is not one: "+
-				"finish %s without --drop", f.name, id)
 	}
 
 	// before anything leaves the machine: a block refuses with nothing changed
@@ -402,7 +411,9 @@ func selfClose(ed edition.Edition, in FinishInput, d *finishDecision) error {
 		return nil
 	}
 
-	settled := (d.kind == landingPull && d.pull.Status == forge.Merged) || d.kind == landingNothing
+	// a won't-do is the user's own answer, so it is settled too
+	settled := (d.kind == landingPull && d.pull.Status == forge.Merged) || d.kind == landingNothing ||
+		d.kind == landingWontDo
 	switch {
 	case settled && d.ws == nil:
 		return SelfCloseError{
@@ -477,4 +488,23 @@ func dirtyError(path string, lines []string) error {
 	}
 
 	return errors.New(b.String())
+}
+
+// stackedURLs lists the open requests based on the task's branch.
+func stackedURLs(ctx context.Context, in FinishInput, name string) ([]string, error) {
+	prs, err := in.Host.StackedPRs(ctx, name)
+
+	urls := make([]string, 0, len(prs))
+	for _, p := range prs {
+		urls = append(urls, p.URL)
+	}
+
+	return urls, err
+}
+
+// localDependents lists the local branches started --after the task's.
+func localDependents(ctx context.Context, main, name string) ([]string, error) {
+	records, err := branchmeta.LoadAll(ctx, main)
+
+	return branchmeta.Dependents(records, name), err
 }

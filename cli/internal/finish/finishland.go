@@ -36,6 +36,7 @@ const (
 	landingGone                        // the PR merged and the worktree is gone: a finish stopped halfway
 	landingNothing                     // a branch never pushed adds nothing: the task closed without code
 	landingDiscard                     // --discard: a closed task's branch never pushed goes, landing nothing
+	landingWontDo                      // --wont-do: the task closes for a reason, its PR closed unmerged
 )
 
 // A landing is what land leaves for cleanup and the report.
@@ -58,6 +59,8 @@ func land(ctx context.Context, w io.Writer, in FinishInput, d finishDecision, er
 		return landNothing(ctx, w, in, d)
 	case landingDiscard:
 		return landDiscard(ctx, w, in, d)
+	case landingWontDo:
+		return landWontDo(ctx, w, in, d)
 	case landingLeftOpen:
 		p := d.pull
 
@@ -114,21 +117,13 @@ func landNothing(ctx context.Context, w io.Writer, in FinishInput, d finishDecis
 	l.rows = []render.Fact{render.TaskFact(ctx, w, in.Main, in.Task.Label())}
 	l.notes = []string{fmt.Sprintf("%s: %s adds nothing to %s", l.ended, d.name, d.def)}
 
-	// nothing closes any member, riders included, so each still open is
-	// dropped on request, else named
+	// nothing closes any member, riders included, so each still open is named
 	var open []ref.Ref
 
 	for _, m := range in.Task.MemberRefs() {
 		if !in.closedOnTracker(ctx, m) {
 			open = append(open, m)
 		}
-	}
-
-	if in.Flags.Drop {
-		var notes []string
-
-		open, notes = dropOnTracker(ctx, in, open)
-		l.notes = append(l.notes, notes...)
 	}
 
 	if len(open) > 0 {

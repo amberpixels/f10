@@ -393,6 +393,19 @@ func (h Host) SetIssueOpen(ctx context.Context, number string, open bool) error 
 	return err
 }
 
+// CloseIssueNotPlanned closes the issue as not planned. GitHub reads a bare
+// close as completed, so the reason is passed. GitLab has no close reason.
+func (h Host) CloseIssueNotPlanned(ctx context.Context, number string) error {
+	args := []string{"issue", "close", number}
+	if !h.glab() {
+		args = append(args, "--reason", "not planned")
+	}
+
+	_, err := h.run(ctx, args...)
+
+	return err
+}
+
 // IssuePath is an issue's url path before its number, on GitHub and on GitLab,
 // which prints work items where it used to print issues.
 const IssuePath = `(?:-/)?(?:issues|work_items)/`

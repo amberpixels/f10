@@ -22,12 +22,22 @@ import (
 type Moment string
 
 const (
-	Started  Moment = "started"  // f10 start opened its worktree
-	Shipped  Moment = "shipped"  // f10 pr create opened its PR
-	Finished Moment = "finished" // f10 finish landed it
-	Dropped  Moment = "dropped"  // f10 finish --drop closed it with nothing landed
-	Reopened Moment = "reopened" // its PR closed unmerged, which no command applies yet
+	Started    Moment = "started"    // f10 start opened its worktree
+	Shipped    Moment = "shipped"    // f10 pr create opened its PR
+	Finished   Moment = "finished"   // f10 finish landed it
+	Dropped    Moment = "dropped"    // f10 finish --wont-do closed it with nothing landed
+	Reopened   Moment = "reopened"   // its PR closed unmerged, which no command applies yet
+	Duplicate  Moment = "duplicate"  // f10 finish --wont-do duplicate, else dropped's word
+	Superseded Moment = "superseded" // f10 finish --wont-do superseded, else dropped's word
 )
+
+// notPlanned is the close a won't-do moment takes on a host with no issue
+// statuses. hostops closes it with GitHub's not planned reason, because a
+// bare close records it as completed. GitLab closes it plainly.
+const notPlanned = "not planned"
+
+// WontDo reports a moment that closes a task without landing it.
+func (m Moment) WontDo() bool { return m == Dropped || m == Duplicate || m == Superseded }
 
 // nativeDefaults are the GitHub statuses a moment takes when tracker.status
 // names no word for it.
@@ -141,6 +151,10 @@ func (m Mover) word(ctx context.Context, moment Moment) (string, error) {
 		return declared[string(Started)], nil
 	}
 
+	if moment.WontDo() && declared[string(Dropped)] != "" {
+		return declared[string(Dropped)], nil
+	}
+
 	if m.host == nil {
 		return "", nil
 	}
@@ -148,10 +162,14 @@ func (m Mover) word(ctx context.Context, moment Moment) (string, error) {
 	_, err := m.host.Statuses(ctx)
 
 	switch {
+	case err == nil && moment.WontDo():
+		return nativeDefaults[Dropped], nil
 	case err == nil:
 		return nativeDefaults[moment], nil
 	case moment == Finished:
 		return "closed", nil
+	case moment.WontDo() && errors.Is(err, forge.ErrUnsupported):
+		return notPlanned, nil
 	case errors.Is(err, forge.ErrUnsupported):
 		return "", nil
 	}

@@ -30,7 +30,12 @@ func recordFinish(ctx context.Context, in FinishInput, d finishDecision) {
 		return
 	}
 
-	recordFinished(ctx, in.Main, FinishedEvent(in.Task.ID, in.Caller.by(), time.Now()))
+	var reason WontDo
+	if d.kind == landingWontDo {
+		reason = in.Flags.WontDo
+	}
+
+	recordFinished(ctx, in.Main, finishedEvent(in.Task.ID, in.Caller.by(), reason, time.Now()))
 }
 
 // recordFinished puts a finish's row in the ledger; a test swaps it.

@@ -167,7 +167,8 @@ f10 resume [<id>] [--answer [<id>=]<text>] [--every 30s] [--parallel <n>] [--flo
 f10 stop <id>   # stop the batch holding the task, running or stopped; nothing more is prompted
 f10 forward <id>[-suffix] <text...>   # hand a command or a steering note to the agent working on the task
 f10 inbox [list [--json] [--all] | answer <task> [N=VALUE ...]] [--all]  # the questions driven agents wait on in this project; bare walks them in a terminal
-f10 finish [<id>[-suffix]] [--yes] [--merge | --local | --keep | --discard | --drop] [--ignore-checks] [--close <ids|all|none>] [--close-parent | --keep-parent]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes; the last open subtask offers to close its parent
+f10 finish [<id>[-suffix]] [--yes] [--merge | --local | --keep | --discard] [--ignore-checks] [--close <ids|all|none>] [--close-parent | --keep-parent]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes; the last open subtask offers to close its parent
+f10 finish --wont-do [duplicate | superseded] [<id>] [<other-id>]   # close the task without landing it: its open PR closes with a comment naming the reason, the task closes on the tracker (Not planned on GitHub), the plan is archived saying why, and the worktree, branch and workspace go; duplicate and superseded take the other task's id last
 f10 lore add <kind> --change <id> [--anchor path:line[-end][@commit][#symbol]]... [--supersedes <id>] [kind flags] [-m <text> | -F <file> | stdin]   # write one lore entry, print its id
 f10 lore change [<task-id>]         # the change the task's current PR writes to: <id>, or <id>.<n> for its n-th PR
 f10 lore show <change> [--json]     # the change's effective entries, the intent first; a task id lists each PR's change
@@ -741,6 +742,8 @@ There finish merges as usual, brings the default branch up to the merge, switche
    The message says the command would close its own workspace.
    It is asked once every refusal has passed, and only when a merge, a spike's close or a `--local` cleanup would follow.
    With the PR already merged and a Herdr workspace on the worktree, typing finish is the confirmation, and the workspace closes after the report.
+   Finish finds that workspace by its path, or by the id `HERDR_WORKSPACE_ID` names.
+   A `--wont-do` is its own confirmation in the same way.
    With the PR merged and no workspace, the message says it would remove the worktree and branch this shell is in, because nothing visible closes to warn the user.
    With the branch checked out in main, nothing closes, so this refusal does not apply.
    Outside Herdr, as start does.
@@ -828,9 +831,29 @@ There finish merges as usual, brings the default branch up to the merge, switche
    A driver tracker cannot say a PR delivered only part of the task, so a task shipped in several PRs gets the word at its first finish.
    Otherwise, and under `tracker.status: off`, one note names every member the tracker does not state closed.
    A PR left open, a discarded branch and a task that never landed close nothing.
-   `--drop` closes a task as dropped (Not planned on GitHub) when its branch was never pushed, adds nothing and never landed.
-   Without it, such a task is only named, because an empty branch may be work redone elsewhere.
-   `--drop` is refused on any other branch.
+   Such a task is only named, because an empty branch may be work redone elsewhere.
+   **Won't do.**
+   `--wont-do` closes a task abandoned without landing.
+   It takes an optional reason first: `duplicate` or `superseded`, each followed by the other task's id, and with no reason it is a plain won't do.
+   So `f10 finish --wont-do duplicate GH-12` closes the branch's task as GH-12's duplicate, and `f10 finish --wont-do GH-7` closes GH-7.
+   - An open PR closes unmerged with a comment naming the reason (`Closed without merging: duplicate of #12.`), and its branch is deleted on origin.
+   - A branch never pushed is discarded, and the note names the `git branch` that brings its commits back.
+   - Every bundle member still open gets a comment with the reason, then the reason's status (`docs/project-setup.md` → Task statuses).
+     On GitHub that is Not planned, on GitLab a plain close, and on a driver `tracker.status`'s word for the reason, else dropped's.
+     A tracker with no word keeps the comment, and a note names what to close there.
+   - The archived plan gets a `Closed: <reason>, not built (<date>)` line under its title, and the `task_finished` row carries the reason.
+   - The worktree, branch and workspace go as for any finish, with no `--yes` from the task's own workspace, because the flag is the answer.
+
+   It refuses, with nothing changed:
+   - a merged PR or a task that landed before, because nothing was abandoned;
+   - a spike, which closes without a merge on a plain finish;
+   - someone else's open PR, naming `--local`;
+   - a branch other open PRs are based on, because retargeting them would carry the abandoned commits to the default branch;
+   - a branch other local branches were started on (`--after`), for the same reason;
+   - `--merge`, `--local`, `--keep`, `--discard` and `--close`.
+
+   The other task must be on the tracker, so a transient one is refused.
+   `--drop`, which closed only an empty branch never pushed, is now a hidden alias of a plain `--wont-do`.
 3. **The merge method** comes from `project.md → Hosting & PR` when it carries `merge method: squash` (or `merge`, `rebase`, in any case).
    Absent, the repo's settings decide: on GitHub the one method allowed, else squash with a note beneath the report saying the default was taken and how to declare one; on GitLab the project's squash option, since GitLab fixes the strategy per project.
 4. **The remote branch is deleted** when origin still has it, through the host's API (glab's `--remove-source-branch` usually did it already).
@@ -872,7 +895,7 @@ There finish merges as usual, brings the default branch up to the merge, switche
 8. **The report**, then the worktree and its local branch are removed - through `wt remove` when worktrunk is on `PATH`, else `git worktree remove` and `git branch -D` - then the Herdr workspace closes (the agent goes with it).
    When the closing workspace is the one in focus, main's workspace is focused before the close so the user lands at home.
    A user looking at another workspace keeps their focus, because Herdr leaves it alone on a close.
-   A finish from inside the worktree runs only with `--yes`, or with the PR already merged.
+   A finish from inside the worktree runs only with `--yes`, with the PR already merged, or with `--wont-do`.
    There the close ends the process, which is why it comes last.
    With the branch checked out in main, main is switched to the default branch (`git switch`) and only the local branch is deleted (`git branch -D`, worktrunk or not), and no workspace closes.
    A merge prints the handoff's body under the report.
@@ -892,7 +915,8 @@ Archiving the plan and copying a spike report out matter twice over, because the
 Once the worktree and branch are removed, a rerun reads the task as finished.
 So a failure after that ends in "settle what failed by hand" instead.
 Such a failure is archiving a spike report kept outside the worktree, or focusing or closing a workspace.
-A finish closing its own workspace (from inside it, with `--yes` or a merged PR) leaves it open when a step failed, so the error stays on screen.
+A finish run inside its own workspace closes it with `--yes`, a merged PR or `--wont-do`.
+It leaves that workspace open when a step failed, so the error stays on screen.
 
 Before the merge lands, finish also measures the branch for `f10 stats`: lines added plus deleted against the base it forked from (its `--after` base branch, else `origin/<default>`, else the local default branch for a branch never pushed), lockfiles, generated code and snapshots left out, with the markdown share.
 Measured after landing, a local merge would read zero.

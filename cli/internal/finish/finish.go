@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"time"
@@ -144,6 +145,10 @@ type FinishInput struct {
 	Move func(context.Context, ref.Ref, taskstatus.Moment) (bool, error)
 	// Closed reports the tracker stating the task closed. A nil func reads as open.
 	Closed func(context.Context, ref.Ref) (bool, error)
+	// Comment posts on a task on the tracker, nil for none
+	Comment func(context.Context, ref.Ref, string) error
+	// Other is the task a duplicate or superseded won't-do names
+	Other ref.Ref
 }
 
 // A Caller is who runs a finish. Each kind settles what the old per-caller
@@ -213,10 +218,10 @@ type Flags struct {
 	// Discard drops a branch never pushed whose task the tracker closed,
 	// landing nothing
 	Discard bool
-	// Drop closes a task as dropped when its branch adds nothing and never
-	// landed. Only a person asks for it, since an empty branch may also be
-	// work redone elsewhere
-	Drop bool
+	// WontDo closes the task without landing it, for its reason. The open PR
+	// closes with a comment, the tracker closes the task and the checkout
+	// goes. Only a person asks for it
+	WontDo WontDo
 	// IgnoreChecks merges past red or pending checks; --yes never implies it,
 	// since automated finishes pass --yes
 	IgnoreChecks bool
@@ -251,6 +256,11 @@ func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) Finis
 		Move:       moveFor(t),
 		CloseTransient: func(_ context.Context, r ref.Ref) error {
 			return tasksource.CloseTransient(t, r)
+		},
+		Comment: func(ctx context.Context, r ref.Ref, body string) error {
+			_, err := tasksource.TasksFor(t).Comment(ctx, io.Discard, r, body)
+
+			return err
 		},
 	}
 }
@@ -312,7 +322,14 @@ type Finished struct {
 // FinishedEvent is a finish's task_finished row; by names who ran it, ""
 // for the drive.
 func FinishedEvent(id, by string, at time.Time) ledger.Event {
-	e := ledger.MustEvent(ledger.TaskFinished, &ledger.TaskFinishedPayload{Args: []string{id}, By: by})
+	return finishedEvent(id, by, "", at)
+}
+
+// finishedEvent is FinishedEvent with a won't-do's reason, "" for none.
+func finishedEvent(id, by string, wontDo WontDo, at time.Time) ledger.Event {
+	e := ledger.MustEvent(ledger.TaskFinished, &ledger.TaskFinishedPayload{
+		Args: []string{id}, By: by, WontDo: string(wontDo),
+	})
 	e.At, e.Task, e.Source = at, id, ledger.Observed
 
 	return e
