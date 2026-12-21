@@ -177,6 +177,14 @@ func (s *Server) lease(ctx context.Context) (*flock.Lease, error) {
 			return nil, ErrRunning
 		}
 
+		// an older service drains past newestHold, so keep it standing by
+		// for as long as this daemon waits for the lease
+		if s.AwaitLease > 0 {
+			if err := writeNewest(s.Dir, s.Version); err != nil {
+				s.Log.Printf("recording the upgrade: %v", err)
+			}
+		}
+
 		if why != last {
 			s.Log.Printf("standing by: %s", why)
 			last = why

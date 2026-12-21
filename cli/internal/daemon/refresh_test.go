@@ -433,6 +433,11 @@ func TestAPlainDaemonAwaitsTheLease(t *testing.T) {
 	case <-time.After(300 * time.Millisecond):
 	}
 
+	// an older service must keep standing by for as long as it waits
+	if raw, _ := os.ReadFile(newestPath(dir)); string(raw) != "0.2.0\n" {
+		t.Errorf("newest = %q while awaiting the lease, want 0.2.0", raw)
+	}
+
 	old.Stop(true, false)
 
 	select {

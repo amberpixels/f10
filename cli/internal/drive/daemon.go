@@ -336,6 +336,14 @@ func followDrive(
 			return err
 		}
 
+		// a call with no key could not attach to the run the next daemon
+		// starts from the queue, so it waits for that daemon instead
+		if info.Stopping && req.Resume == 0 && RecordKey(req.Args) == "" {
+			follow = true
+
+			continue
+		}
+
 		rep, err := runOrQueue(ctx, dir, ver, info, req)
 		if err != nil {
 			return err
@@ -344,13 +352,16 @@ func followDrive(
 		if rep.Queued {
 			handingLine(w, info, ver)
 
-			// the newer daemon starts it under the same key, so asking again
-			// once that daemon listens attaches to it; with no key it would
-			// start a second one
+			// a handover begun after the hello: with no key, asking again would
+			// start a second run, so this command stops following
 			if req.Resume == 0 && RecordKey(req.Args) == "" {
-				return nil
+				fmt.Fprintln(w, "this command cannot follow it there: "+edition.CLI()+" status --follow does")
+
+				return cli.Exit("", daemon.ExitDrained)
 			}
 
+			// the newer daemon starts it under the same key, so asking again
+			// once that daemon listens attaches to it
 			follow = true
 
 			continue
