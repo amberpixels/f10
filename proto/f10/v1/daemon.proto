@@ -54,6 +54,10 @@ message HelloResponse {
   // refresh is the newer release the daemon refreshes to once its batches
   // end, unset when none is pending.
   Refresh refresh = 8;
+  // hands_over is true on a daemon that hands its batches to a newer release
+  // at their next tick, and queues a start sent while it does, instead of
+  // waiting for them to end.
+  bool hands_over = 9;
 }
 
 // A Refresh is a newer release waiting for the daemon's batches to end.

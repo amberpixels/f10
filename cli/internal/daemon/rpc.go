@@ -37,6 +37,7 @@ func (d *daemonService) Hello(
 		Stopping:   info.Stopping,
 		Caller:     callerOf(ctx),
 		Refreshes:  info.Refreshes,
+		HandsOver:  info.HandsOver,
 		Refresh:    refreshMsg(info.Refresh),
 	}), nil
 }

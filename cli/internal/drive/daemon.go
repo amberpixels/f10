@@ -12,6 +12,7 @@ import (
 	"slices"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/agenthost"
@@ -150,8 +151,8 @@ func ThroughDaemon(
 ) error {
 	dir, ver := daemon.RunDir(), buildinfo.Version()
 
-	// --after-refresh and --follow are this client's alone, so the batch's
-	// record never holds them
+	// --after-refresh (ignored since daemons hand over at once) and --follow
+	// are this client's alone, so the batch's record never holds them
 	argv = slices.DeleteFunc(
 		slices.Clone(argv),
 		func(s string) bool { return s == "--after-refresh" || s == "--follow" },
@@ -166,8 +167,6 @@ func ThroughDaemon(
 		Args: argv,
 		Dir:  cwd,
 		Env:  daemon.DriveEnv(os.Environ(), t.Effective.BatchEnv),
-
-		AfterRefresh: a.AfterRefresh,
 	}
 
 	// before any branch: a resume names its record and a rerun's --parallel
@@ -186,13 +185,13 @@ func ThroughDaemon(
 
 		drivectl.WatchProject(ctx, w, t)
 
-		rep, err := daemon.RunDrive(ctx, dir, req)
+		rep, err := runOrQueue(ctx, dir, ver, info, req)
 		if err != nil {
 			return err
 		}
 
 		if rep.Queued {
-			queuedLine(w, info)
+			handingLine(w, info, ver)
 
 			return nil
 		}
@@ -337,15 +336,35 @@ func followDrive(
 			return err
 		}
 
-		rep, err := daemon.RunDrive(ctx, dir, req)
+		// a call with no key could not attach to the run the next daemon
+		// starts from the queue, so it waits for that daemon instead
+		if info.Stopping && req.Resume == 0 && RecordKey(req.Args) == "" {
+			follow = true
+
+			continue
+		}
+
+		rep, err := runOrQueue(ctx, dir, ver, info, req)
 		if err != nil {
 			return err
 		}
 
 		if rep.Queued {
-			queuedLine(w, info)
+			handingLine(w, info, ver)
 
-			return nil
+			// a handover begun after the hello: with no key, asking again would
+			// start a second run, so this command stops following
+			if req.Resume == 0 && RecordKey(req.Args) == "" {
+				fmt.Fprintln(w, "this command cannot follow it there: "+edition.CLI()+" status --follow does")
+
+				return cli.Exit("", daemon.ExitDrained)
+			}
+
+			// the newer daemon starts it under the same key, so asking again
+			// once that daemon listens attaches to it
+			follow = true
+
+			continue
 		}
 
 		if rep.Attach {
@@ -402,16 +421,49 @@ func awaitNumber(ctx context.Context, dir, log string) int {
 	}
 }
 
-// queuedLine says a start waits for the daemon's refresh.
-func queuedLine(w io.Writer, info daemon.Info) {
-	if r := info.Refresh; r != nil {
-		fmt.Fprintf(w, "queued: the batch starts in f10 %s once the "+edition.CLI()+" daemon runs no batch (%d now)\n",
-			r.Version, r.Batches)
+// runOrQueue runs the drive. A daemon that waits for its batches
+// (Info.Waits) is asked to queue it, then to hand over now. So the start
+// never waits on the batches that daemon already runs.
+func runOrQueue(ctx context.Context, dir, ver string, info daemon.Info, req daemon.DriveCall) (daemon.Started, error) {
+	older := info.Waits(ver)
+	req.AfterRefresh = older
 
-		return
+	rep, err := daemon.RunDrive(ctx, dir, req)
+
+	// a daemon kept while it handed over can be gone by the call: once more,
+	// on the daemon that replaced it
+	if connect.CodeOf(err) == connect.CodeUnavailable && info.Stopping {
+		if _, eerr := daemon.Ensure(ctx, dir, ver); eerr != nil {
+			return rep, eerr
+		}
+
+		rep, err = daemon.RunDrive(ctx, dir, req)
 	}
 
-	fmt.Fprintln(w, "queued: the batch starts once the "+edition.CLI()+" daemon refreshes to this release")
+	if err != nil || !rep.Queued || !older {
+		return rep, err
+	}
+
+	exe, err := os.Executable()
+	if err != nil {
+		return rep, fmt.Errorf("getting this binary: %w", err)
+	}
+
+	return rep, daemon.HandOverOlder(ctx, dir, ver, exe)
+}
+
+// handingLine says a start waits a moment for the daemon's handover.
+func handingLine(w io.Writer, info daemon.Info, ver string) {
+	to := ver
+	if r := info.Refresh; r != nil {
+		to = r.Version
+		if r.Rebuilt {
+			to += " (rebuilt)"
+		}
+	}
+
+	fmt.Fprintf(w, "handing over from "+edition.CLI()+" %s: the batch starts on %s in a few seconds\n",
+		info.Version, to)
 }
 
 // askPoll is how often a drive stopped on its asks is checked for the run

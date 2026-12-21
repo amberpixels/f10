@@ -78,11 +78,11 @@ func TestNewerHelloRefreshesAnIdleDaemon(t *testing.T) {
 	t.Parallel()
 
 	dir := runDir(t)
-	done := serve(t, &Server{Dir: dir, Version: "0.1.0", Child: shellChild, RefreshQuiet: time.Hour})
+	done := serve(t, &Server{Dir: dir, Version: "0.1.0", Child: shellChild})
 
 	info, err := Hello(t.Context(), dir, "0.2.0")
-	if err != nil || !info.Stopping || !info.Refreshes {
-		t.Fatalf("hello = %+v, %v; want a stopping daemon", info, err)
+	if err != nil || !info.Stopping || !info.Refreshes || !info.HandsOver {
+		t.Fatalf("hello = %+v, %v; want a stopping daemon that hands over", info, err)
 	}
 
 	select {
@@ -98,15 +98,13 @@ func TestNewerHelloRefreshesAnIdleDaemon(t *testing.T) {
 	}
 }
 
-// A daemon running a batch keeps it on its own release: a newer client sees
-// the refresh pending, a new start is refused or queued, an attach and a
-// resume go on, and once the batch ends the daemon hands its queued start
-// to the newer release's daemon.
-func TestRefreshWaitsForTheBatches(t *testing.T) {
+// A newer client's hello hands a running batch over at once. The batch
+// drains at its tick, and a new start and a resume sent meanwhile are queued.
+// The newer release's daemon resumes the batch and starts the queued ones.
+func TestRefreshHandsTheBatchesOver(t *testing.T) {
 	t.Parallel()
 
 	dir := runDir(t)
-	release := filepath.Join(dir, "release")
 
 	var (
 		mu      sync.Mutex
@@ -115,7 +113,7 @@ func TestRefreshWaitsForTheBatches(t *testing.T) {
 	)
 
 	s := &Server{
-		Dir: dir, Version: "0.1.0", Child: shellChild, RefreshQuiet: 50 * time.Millisecond,
+		Dir: dir, Version: "0.1.0", Child: shellChild, HandOverGrace: time.Second,
 		HandOver: func(_ context.Context, exe, _ string) error {
 			mu.Lock()
 			handed = append(handed, exe)
@@ -126,7 +124,8 @@ func TestRefreshWaitsForTheBatches(t *testing.T) {
 	}
 	done := serve(t, s)
 
-	script := `echo 3 > "$F10_BATCH_FILE"; while [ ! -f ` + release + ` ]; do sleep 0.05; done`
+	// a drive stops at its tick on SIGUSR1 and exits ExitDrained
+	script := `trap 'exit 6' USR1; echo 3 > "$F10_BATCH_FILE"; while :; do sleep 0.05; done`
 
 	first, err := call(t.Context(), dir, request{Op: opRun, Argv: []string{script}, Dir: "/", Root: "/r", Key: "k"}, 0)
 	if err != nil {
@@ -136,45 +135,28 @@ func TestRefreshWaitsForTheBatches(t *testing.T) {
 	waitNumbered(t, dir, 3)
 
 	info, err := Hello(t.Context(), dir, "0.2.0")
-	if err != nil || info.Stopping || info.Refresh == nil || *info.Refresh != (Refresh{Version: "0.2.0", Batches: 1}) {
-		t.Fatalf("a busy daemon's hello = %+v (refresh %+v), %v", info, info.Refresh, err)
+	if err != nil || !info.Stopping || !info.HandsOver || info.Refresh == nil || info.Refresh.Version != "0.2.0" {
+		t.Fatalf("a busy daemon's hello = %+v (refresh %+v), %v; want it handing over", info, info.Refresh, err)
 	}
 
-	if raw, _ := os.ReadFile(RefreshPath(dir)); string(raw) != "0.2.0 1\n" {
-		t.Errorf("refresh file = %q", raw)
-	}
-
-	var pending *RefreshPendingError
-	if _, err := s.run(DriveSpec{Argv: []string{"new"}, Dir: "/", Root: "/r"}, "other"); !errors.As(err, &pending) {
-		t.Errorf("a new start while the refresh waits: %v", err)
-	}
-
-	if st, err := s.run(DriveSpec{Argv: []string{script}, Dir: "/", Root: "/r"}, "k"); err != nil || !st.Attach {
-		t.Errorf("an attach while the refresh waits = %+v, %v", st, err)
-	}
-
-	queued, err := s.run(DriveSpec{Argv: []string{"later"}, Dir: "/q", Root: "/r", AfterRefresh: true}, "later")
+	queued, err := s.run(DriveSpec{Argv: []string{"later"}, Dir: "/q", Root: "/r"}, "later")
 	if err != nil || !queued.Queued {
-		t.Fatalf("--after-refresh = %+v, %v", queued, err)
+		t.Fatalf("a new start during the handover = %+v, %v; want it queued", queued, err)
 	}
 
-	resumed, err := s.run(DriveSpec{Argv: []string{"exit 0"}, Dir: "/", Root: "/r", Resume: 9}, "")
-	if err != nil || resumed.Log == "" {
-		t.Errorf("a resume while the refresh waits = %+v, %v", resumed, err)
-	}
-
-	if err := os.WriteFile(release, nil, 0o600); err != nil {
-		t.Fatal(err)
+	resumed, err := s.run(DriveSpec{Argv: []string{"resume 9"}, Dir: "/", Root: "/r", Resume: 9}, "")
+	if err != nil || !resumed.Queued {
+		t.Fatalf("a resume during the handover = %+v, %v; want it queued", resumed, err)
 	}
 
 	select {
 	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the daemon did not refresh once its batches ended")
+	case <-time.After(10 * time.Second):
+		t.Fatal("the daemon did not hand over")
 	}
 
-	if exit := waitExit(t, first.Log); exit.Code != 0 {
-		t.Errorf("the batch exited %+v, want it run to its end", exit)
+	if exit := waitExit(t, first.Log); exit.Code != ExitDrained || exit.Reason != ReasonUpgrade {
+		t.Errorf("the batch exited %+v, want it drained for the newer daemon", exit)
 	}
 
 	exe, _ := os.Executable()
@@ -197,12 +179,59 @@ func TestRefreshWaitsForTheBatches(t *testing.T) {
 	mu.Lock()
 	defer mu.Unlock()
 
-	if len(started) != 1 || !slices.Equal(started[0], []string{"later"}) {
-		t.Errorf("the next daemon started %v, want the queued start", started)
+	ran := func(argv ...string) bool {
+		return slices.ContainsFunc(started, func(a []string) bool { return slices.Equal(a, argv) })
 	}
 
-	if _, err := os.Stat(queuedPath(dir)); !os.IsNotExist(err) {
-		t.Errorf("queued list left after the start: %v", err)
+	if len(started) != 3 || !ran("later") || !ran("resume 9") {
+		t.Errorf("the next daemon started %v, want the drained batch, the queued start and the queued resume", started)
+	}
+
+	for _, p := range []string{drainedPath(dir), queuedPath(dir)} {
+		if _, err := os.Stat(p); !os.IsNotExist(err) {
+			t.Errorf("%s left after the handover: %v", filepath.Base(p), err)
+		}
+	}
+}
+
+// A plain stop takes no new batch: only a handover queues one.
+func TestAPlainStopRefusesANewStart(t *testing.T) {
+	t.Parallel()
+
+	s := &Server{Dir: runDir(t), Version: "0.1.0", Log: stdlog.New(io.Discard, "", 0)}
+	s.draining = true
+
+	if _, err := s.run(DriveSpec{Argv: []string{"new"}, Dir: "/", Root: "/r"}, "new"); !errors.Is(err, ErrStopping) {
+		t.Errorf("a start during a plain stop: %v, want ErrStopping", err)
+	}
+}
+
+// A resume queued for a batch the next daemon already resumed from the
+// drained list is not started twice.
+func TestAQueuedResumeOfARunningBatchIsSkipped(t *testing.T) {
+	t.Parallel()
+
+	dir := runDir(t)
+	raw := `{"version":"0.2.0","drives":[{"root":"/r","dir":"/","argv":["resume 3"],"resume":3}]}`
+
+	if err := os.WriteFile(queuedPath(dir), []byte(raw), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	started := false
+	run := func([]string) (string, []string) {
+		started = true
+
+		return "/bin/sh", []string{"-c", "exit 0"}
+	}
+
+	s := &Server{Dir: dir, Version: "0.2.0", Log: stdlog.New(io.Discard, "", 0), Child: run}
+	s.runs = []*child{{Root: "/r", Drive: 3}}
+
+	s.startQueued()
+
+	if started {
+		t.Error("the queued resume started a second process for a running batch")
 	}
 }
 
@@ -247,26 +276,6 @@ func TestAnOlderDaemonLeavesTheQueuedStarts(t *testing.T) {
 	var q queuedFile
 	if err := json.Unmarshal(got, &q); err != nil || q.Version != "0.2.0" || len(q.Drives) != 2 {
 		t.Errorf("queued.json = %s, %v; want both starts for 0.2.0", got, err)
-	}
-}
-
-// The refresh exit waits a quiet period after the last call, because a
-// client the daemon kept a moment ago may still be calling.
-func TestRefreshWaitsForAQuietSocket(t *testing.T) {
-	t.Parallel()
-
-	s := &Server{Dir: runDir(t), Version: "0.1.0", RefreshQuiet: time.Minute}
-	s.refresh = &pendingRefresh{Version: "0.2.0"}
-	s.last = time.Now()
-
-	if s.refreshDue() {
-		t.Error("refreshed right after a call")
-	}
-
-	s.last = time.Now().Add(-2 * time.Minute)
-
-	if !s.refreshDue() || !s.draining {
-		t.Error("did not refresh after the quiet period")
 	}
 }
 
@@ -382,5 +391,70 @@ func TestQueuedStartsDedupeAndDrop(t *testing.T) {
 
 	if _, err := os.Stat(queuedPath(dir)); !os.IsNotExist(err) {
 		t.Errorf("an empty queue left its file: %v", err)
+	}
+}
+
+// Only an older daemon that waits for its batches needs a newer start to
+// make it hand over. One that hands over by itself needs nothing, and
+// neither does one that drains on any newer hello, or one of the same release.
+func TestInfoWaits(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		info Info
+		want bool
+	}{
+		{Info{Version: "0.109.0", Refreshes: true}, true},
+		{Info{Version: "0.109.0", Refreshes: true, HandsOver: true}, false},
+		{Info{Version: "0.82.0"}, false},
+		{Info{Version: "0.110.0", Refreshes: true}, false},
+	} {
+		if got := c.info.Waits("0.110.0"); got != c.want {
+			t.Errorf("%+v.Waits(0.110.0) = %v, want %v", c.info, got, c.want)
+		}
+	}
+}
+
+// A daemon a newer client starts while an older one drains waits for the
+// lease instead of exiting, and serves once the older one lets go.
+func TestAPlainDaemonAwaitsTheLease(t *testing.T) {
+	t.Parallel()
+
+	dir := runDir(t)
+	old := &Server{Dir: dir, Version: "0.1.0", Child: shellChild}
+	oldDone := serve(t, old)
+
+	next := &Server{Dir: dir, Version: "0.2.0", Child: shellChild, AwaitLease: 10 * time.Second}
+	nextDone := serve(t, next)
+
+	select {
+	case err := <-nextDone:
+		t.Fatalf("the awaiting daemon exited while the lease was held: %v", err)
+	case <-time.After(300 * time.Millisecond):
+	}
+
+	// an older service must keep standing by for as long as it waits
+	if raw, _ := os.ReadFile(newestPath(dir)); string(raw) != "0.2.0\n" {
+		t.Errorf("newest = %q while awaiting the lease, want 0.2.0", raw)
+	}
+
+	old.Stop(true, false)
+
+	select {
+	case <-oldDone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the old daemon did not stop")
+	}
+
+	for deadline := time.Now().Add(5 * time.Second); ; {
+		if info, err := Hello(t.Context(), dir, "0.2.0"); err == nil && info.Version == "0.2.0" {
+			break
+		}
+
+		if time.Now().After(deadline) {
+			t.Fatal("the awaiting daemon never took over")
+		}
+
+		time.Sleep(50 * time.Millisecond)
 	}
 }

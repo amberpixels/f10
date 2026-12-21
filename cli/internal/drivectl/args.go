@@ -196,9 +196,9 @@ type DriveArgs struct {
 	After    string // --after: the one task's base task, over its body's After: line
 	Base     string // --base: the one task's base branch
 	Plan     *PlanArgs
-	// AfterRefresh is --after-refresh: while the daemon waits to refresh to
-	// a newer release, queue the batch for that release instead of refusing.
-	// The client's alone, never part of the record's command line.
+	// AfterRefresh is --after-refresh, accepted and ignored: daemons hand
+	// their batches over at once and queue a start meanwhile, so a command
+	// line written for the older behavior still parses. The client's alone.
 	AfterRefresh bool
 	// Follow is --follow: follow the batch to its end even from an agent
 	// pane, which the daemon otherwise reports to. The client's alone.
@@ -629,7 +629,8 @@ func ParseResume(args []string) (ResumeArgs, error) {
 		switch {
 		case tok == "":
 		case tok == "--after-refresh":
-			// the daemon's refusal during a refresh names this flag, so a resume takes it
+			// ignored like start's, so a resume line written for the older
+			// behavior still parses
 			r.Flags = append(r.Flags, tok)
 		case ok && f.Resume && f.Tunes && !f.Internal:
 			r.Flags = append(r.Flags, tok)

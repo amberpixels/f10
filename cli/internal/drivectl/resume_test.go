@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// The daemon's refusal during a refresh names --after-refresh, so a resume
-// takes it and hands it on to the start it makes.
+// A resume line written for the older refresh still parses: --after-refresh
+// is accepted and handed on, and nothing acts on it.
 func TestParseResumeTakesAfterRefresh(t *testing.T) {
 	t.Parallel()
 
@@ -17,6 +17,6 @@ func TestParseResumeTakesAfterRefresh(t *testing.T) {
 
 	a, err := ParseDriveArgs(append([]string{"--resume", "3"}, r.Flags...))
 	if err != nil || !a.AfterRefresh || a.Resume != 3 {
-		t.Errorf("ParseDriveArgs = %+v, %v; want a resume that queues", a, err)
+		t.Errorf("ParseDriveArgs = %+v, %v; want the flag parsed", a, err)
 	}
 }

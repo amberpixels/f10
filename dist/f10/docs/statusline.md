@@ -3,7 +3,7 @@
 f10's segment in Claude Code's [status line](https://code.claude.com/docs/en/statusline) shows three things.
 An F10 keycap says f10 is on for the session's project.
 The inbox part says a driven agent is waiting on you.
-The refresh part says a newer f10 waits for the daemon's batches to end.
+The refresh part says the daemon is handing its batches over to a newer f10.
 Where a run is lives in `f10 status`, because a run now passes through more steps than a glyph per phase can say.
 
 ## Wiring
@@ -50,8 +50,9 @@ For a finished task, its worktree gone, it prints the same block from what `f10 
 Bare `f10 status` in a checkout whose branch names no task prints a `launched here` tree, a row per live task this session started.
 Otherwise it is `f10 status <task-id>` for the task this session's run records, else the one the branch or worktree name carries; with neither, it prints the session's run, or this repo's live runs.
 
-A pending daemon refresh adds ` 󰚰 0.82.0 after 2`: f10 0.82.0 is installed, and the daemon finishes its 2 batches on its own release before it hands over ([cli](cli.md#daemon)).
-It shows in every session, with or without a project, until the daemon exits.
+A daemon handover adds ` 󰚰 0.82.0 after 2` ([cli](cli.md#daemon)).
+It means f10 0.82.0 is installed, and the daemon is moving its 2 batches to it, each at its next tick.
+It shows in every session, with or without a project, until the daemon exits, which takes seconds.
 It reads the run dir's `refresh` file, which the daemon writes, so the renderer never calls the daemon.
 Its icon is md-update (U+F06B0).
 

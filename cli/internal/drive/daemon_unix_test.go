@@ -90,16 +90,24 @@ func (r testRuns) StartBatch(
 		return nil, err
 	}
 
-	return connect.NewResponse(&f10v1.StartBatchResponse{Log: st.Log, Attached: st.Attach}), nil
+	return connect.NewResponse(&f10v1.StartBatchResponse{Log: st.Log, Attached: st.Attach, Queued: st.Queued}), nil
 }
 
 func serving(ctx context.Context, dir string) func(context.Context) error {
+	return servingAt(ctx, dir, "0.1.0")
+}
+
+// servingAt is serving at a release of the caller's choosing.
+func servingAt(ctx context.Context, dir, version string) func(context.Context) error {
 	return func(context.Context) error {
 		s := &daemon.Server{
 			Dir:     dir,
-			Version: "0.1.0",
+			Version: version,
 			Child:   scriptChild,
 			Key:     func(argv []string) string { return argv[0] },
+			// never the newer client's binary, which is this test's
+			HandOver:      func(context.Context, string, string) error { return nil },
+			HandOverGrace: time.Second,
 			Handler: func(s *daemon.Server) http.Handler {
 				_, h := f10v1connect.NewRunServiceHandler(testRuns{s: s})
 
@@ -196,9 +204,10 @@ func TestFollowDriveStopsWithAStop(t *testing.T) {
 	}
 }
 
-// A newer client never stops a running batch: it keeps the older daemon,
-// which reports the refresh pending, and the follower keeps following.
-func TestFollowDriveKeepsItsDaemonThroughANewerClient(t *testing.T) {
+// A newer client hands the older daemon's batch over at once. The client
+// keeps the stopping daemon without waiting, and the batch drains. The
+// follower follows it into the next daemon, which resumes it.
+func TestFollowDriveFollowsItsBatchThroughAHandover(t *testing.T) {
 	dir := shortRunDir(t)
 
 	var spawns atomic.Int32
@@ -218,29 +227,64 @@ func TestFollowDriveKeepsItsDaemonThroughANewerClient(t *testing.T) {
 		Dir: dir, Version: "0.2.0", Spawn: func(context.Context) error { spawns.Add(1); return nil },
 	}
 
+	at := time.Now()
+
 	rep, err := newer.Ensure(t.Context())
-	if err != nil || rep.Version != "0.1.0" || rep.Refresh == nil || rep.Refresh.Version != "0.2.0" {
-		t.Fatalf("newer client = %+v, %v; want the older daemon kept, a refresh pending", rep, err)
+	if err != nil || rep.Version != "0.1.0" || !rep.Stopping || rep.Refresh == nil || rep.Refresh.Version != "0.2.0" {
+		t.Fatalf("newer client = %+v, %v; want the handing-over daemon kept", rep, err)
+	}
+
+	if d := time.Since(at); d > time.Second {
+		t.Errorf("the newer client waited %s for the handover", d)
 	}
 
 	select {
 	case err := <-done:
-		t.Fatalf("the follower ended on a newer client: %v\n%s", err, out.String())
-	case <-time.After(300 * time.Millisecond):
+		if err != nil {
+			t.Fatalf("the follower ended with %v\n%s", err, out.String())
+		}
+	case <-time.After(15 * time.Second):
+		t.Fatalf("the follower did not follow the batch through the handover\n%s", out.String())
 	}
 
-	if n := spawns.Load(); n != 1 {
-		t.Errorf("%d daemons started, want only the first", n)
+	if got := out.String(); !strings.Contains(got, "batch 5\n") || !strings.Contains(got, "resumed\n") {
+		t.Errorf("output = %q, want the batch and its resumed run", got)
 	}
+}
 
-	if err := daemon.Stop(t.Context(), dir, true, false); err != nil {
+// A start sent while the daemon hands over is queued and returns no error:
+// the follower waits for the next daemon, which starts it, and follows it.
+func TestFollowDriveFollowsAStartQueuedInAHandover(t *testing.T) {
+	dir := shortRunDir(t)
+
+	spawn := serving(t.Context(), dir)
+	if _, err := (&daemon.Ensurer{Dir: dir, Version: "0.1.0", Spawn: spawn}).Ensure(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 
-	select {
-	case <-done:
-	case <-time.After(10 * time.Second):
-		t.Fatal("the follower did not end on a stop")
+	if _, err := daemon.RunDrive(t.Context(), dir, runReq(waitsForDrain)); err != nil {
+		t.Fatal(err)
+	}
+
+	awaitDrive(t, dir, 5)
+
+	newer := &daemon.Ensurer{Dir: dir, Version: "0.2.0", Spawn: func(context.Context) error { return nil }}
+	if _, err := newer.Ensure(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	var out syncBuffer
+
+	later := runReq(`echo 7 > "$F10_BATCH_FILE"; echo later`)
+
+	err := followDrive(t.Context(), &out, dir, "0.1.0", "/r", later, servingAt(t.Context(), dir, "0.2.0"))
+	if err != nil {
+		t.Fatalf("err = %v\n%s", err, out.String())
+	}
+
+	if got := out.String(); !strings.Contains(got, "handing over from f10 0.1.0: the batch starts on 0.2.0") ||
+		!strings.Contains(got, "later\n") {
+		t.Errorf("output = %q, want the handover line and the batch run by the next daemon", got)
 	}
 }
 

@@ -374,7 +374,6 @@ func (s *runService) StartBatch(
 
 	started, err := runBatch(ctx, s.sup, req, batchCall{
 		Project: m.GetProject(), Dir: m.GetDir(), Argv: m.GetArgs(), Env: m.GetEnv(), Resume: int(m.GetResume()),
-		AfterRefresh: m.GetAfterRefresh(),
 	})
 	if err != nil {
 		return nil, err
@@ -393,8 +392,6 @@ type batchCall struct {
 	Project, Dir string
 	Argv, Env    []string
 	Resume       int
-	// AfterRefresh queues a new batch while the daemon waits to refresh
-	AfterRefresh bool
 }
 
 // runBatch hands a command line to the supervisor, which runs it as a
@@ -435,14 +432,13 @@ func runBatch(
 	}
 
 	return sup.RunDrive(daemon.DriveSpec{
-		Argv:         c.Argv,
-		Dir:          dir,
-		Root:         t.Layout.StorageRoot.Path(),
-		Env:          env,
-		Resume:       resume,
-		AfterRefresh: c.AfterRefresh,
-		Edition:      edition.From(ctx).Name(),
-		CutSkills:    edition.From(ctx).CutSkills(),
+		Argv:      c.Argv,
+		Dir:       dir,
+		Root:      t.Layout.StorageRoot.Path(),
+		Env:       env,
+		Resume:    resume,
+		Edition:   edition.From(ctx).Name(),
+		CutSkills: edition.From(ctx).CutSkills(),
 	})
 }
 
@@ -503,7 +499,10 @@ func (s *runService) Resume(
 	}
 
 	how := "resumed"
-	if started.Attach {
+	switch {
+	case started.Queued:
+		how = handingOver
+	case started.Attach:
 		how = "is still running, followed"
 	}
 
@@ -517,6 +516,10 @@ func (s *runService) Resume(
 		Printed:  printedOf(o),
 	}), nil
 }
+
+// handingOver is how a batch queued during a handover reads: the newer
+// release's daemon starts it once the old one lets go.
+const handingOver = "queued while the daemon hands over to a newer release, which starts it in a few seconds"
 
 // resumable is drive.Resumable with its refusals as the API's codes.
 func resumable(ctx context.Context, t *target.Target, task string) (*drivestore.Record, error) {
@@ -911,8 +914,13 @@ func (s *runService) startDrive(
 		how = "already running, followed"
 	}
 
-	fmt.Fprintf(&o.Stdout, "batch %d %s: "+edition.From(ctx).CLI()+" start %s\nlog: %s\n",
-		started.Drive, how, strings.Join(argv, " "), started.Log)
+	if started.Queued {
+		fmt.Fprintf(&o.Stdout, "the batch is %s: "+edition.From(ctx).CLI()+" start %s\n",
+			handingOver, strings.Join(argv, " "))
+	} else {
+		fmt.Fprintf(&o.Stdout, "batch %d %s: "+edition.From(ctx).CLI()+" start %s\nlog: %s\n",
+			started.Drive, how, strings.Join(argv, " "), started.Log)
+	}
 
 	return connect.NewResponse(&f10v1.StartResponse{
 		Drive:    int32(started.Drive), //nolint:gosec,staticcheck // the old name, for clients built against it
