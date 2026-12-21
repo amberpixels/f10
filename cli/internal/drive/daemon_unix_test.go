@@ -204,8 +204,8 @@ func TestFollowDriveStopsWithAStop(t *testing.T) {
 	}
 }
 
-// A newer client hands the older daemon's batch over at once: the client
-// keeps the stopping daemon without waiting, the batch drains, and the
+// A newer client hands the older daemon's batch over at once. The client
+// keeps the stopping daemon without waiting, and the batch drains. The
 // follower follows it into the next daemon, which resumes it.
 func TestFollowDriveFollowsItsBatchThroughAHandover(t *testing.T) {
 	dir := shortRunDir(t)

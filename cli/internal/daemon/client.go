@@ -251,8 +251,8 @@ type DriveCall struct {
 	Dir    string   // where the drive was typed
 	Env    []string // the allowlisted environment
 	Resume int      // the record --resume names
-	// AfterRefresh asks an older daemon, one that waits for its batches
-	// before it refreshes (Info.Waits), to queue the drive instead of refusing it
+	// AfterRefresh asks a daemon that waits for its batches (Info.Waits) to
+	// queue the drive. Without it such a daemon refuses the drive.
 	AfterRefresh bool
 }
 

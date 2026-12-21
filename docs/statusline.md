@@ -50,7 +50,8 @@ For a finished task, its worktree gone, it prints the same block from what `f10 
 Bare `f10 status` in a checkout whose branch names no task prints a `launched here` tree, a row per live task this session started.
 Otherwise it is `f10 status <task-id>` for the task this session's run records, else the one the branch or worktree name carries; with neither, it prints the session's run, or this repo's live runs.
 
-A daemon handover adds ` 󰚰 0.82.0 after 2`: f10 0.82.0 is installed, and the daemon is moving its 2 batches to it, each at its next tick ([cli](cli.md#daemon)).
+A daemon handover adds ` 󰚰 0.82.0 after 2` ([cli](cli.md#daemon)).
+It means f10 0.82.0 is installed, and the daemon is moving its 2 batches to it, each at its next tick.
 It shows in every session, with or without a project, until the daemon exits, which takes seconds.
 It reads the run dir's `refresh` file, which the daemon writes, so the renderer never calls the daemon.
 Its icon is md-update (U+F06B0).

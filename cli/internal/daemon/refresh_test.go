@@ -98,9 +98,9 @@ func TestNewerHelloRefreshesAnIdleDaemon(t *testing.T) {
 	}
 }
 
-// A newer client's hello hands a running batch over at once: the batch
-// drains at its tick, a new start and a resume sent meanwhile are queued, and
-// the newer release's daemon resumes the batch and starts the queued ones.
+// A newer client's hello hands a running batch over at once. The batch
+// drains at its tick, and a new start and a resume sent meanwhile are queued.
+// The newer release's daemon resumes the batch and starts the queued ones.
 func TestRefreshHandsTheBatchesOver(t *testing.T) {
 	t.Parallel()
 
@@ -395,8 +395,8 @@ func TestQueuedStartsDedupeAndDrop(t *testing.T) {
 }
 
 // Only an older daemon that waits for its batches needs a newer start to
-// make it hand over; one that hands over by itself, one that drains on any
-// newer hello, and one of the same release need nothing.
+// make it hand over. One that hands over by itself needs nothing, and
+// neither does one that drains on any newer hello, or one of the same release.
 func TestInfoWaits(t *testing.T) {
 	t.Parallel()
 

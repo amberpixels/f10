@@ -421,9 +421,9 @@ func awaitNumber(ctx context.Context, dir, log string) int {
 	}
 }
 
-// runOrQueue runs the drive. An older daemon that waits for its batches
-// before it refreshes is asked to queue it and then to hand over now, so the
-// start never waits on the batches it already runs.
+// runOrQueue runs the drive. A daemon that waits for its batches
+// (Info.Waits) is asked to queue it, then to hand over now. So the start
+// never waits on the batches that daemon already runs.
 func runOrQueue(ctx context.Context, dir, ver string, info daemon.Info, req daemon.DriveCall) (daemon.Started, error) {
 	older := info.Waits(ver)
 	req.AfterRefresh = older

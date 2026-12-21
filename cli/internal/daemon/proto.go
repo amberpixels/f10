@@ -198,9 +198,10 @@ func ReadExit(log string) (Exit, bool) {
 const APIVersion = 1
 
 // Info is what Hello answers: which daemon runs, and whether it is stopping.
-// Refreshes marks a daemon a newer release refreshes instead of draining,
-// and HandsOver one that does so at once, queueing starts meanwhile, where
-// an older one waits for its batches to end. Refresh names that release.
+// Refreshes marks a daemon a newer release refreshes instead of draining.
+// HandsOver marks one that hands its batches over at once and queues starts
+// meanwhile. Without it, the daemon waits for its batches to end. Refresh
+// names the newer release.
 type Info struct {
 	Version   string
 	API       int
@@ -249,8 +250,8 @@ func (r Refresh) String() string {
 }
 
 // ExitRefreshPending was f10 start's exit while a daemon waited to refresh.
-// Nothing returns it since daemons hand over at once; it stays reserved so
-// a script that reads 9 never meets another meaning for it.
+// Nothing returns it, because daemons hand over at once. It stays reserved
+// so a script that reads 9 never meets another meaning for it.
 const ExitRefreshPending = 9
 
 // A VersionLockedError is a client older than the daemon, outside any batch:

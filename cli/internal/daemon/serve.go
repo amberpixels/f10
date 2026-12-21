@@ -511,7 +511,7 @@ func (s *Server) run(req DriveSpec, key string) (Started, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	// a plain stop takes no new work; a handover queues it below
+	// a plain stop takes no new work, and a handover queues it below
 	if s.draining && s.refresh == nil {
 		return Started{}, ErrStopping
 	}

@@ -347,11 +347,10 @@ func spawnDaemon(_ context.Context, exe, dir string) error {
 	return d.Start()
 }
 
-// HandOverOlder makes an older daemon, one that waits for its batches before
-// it refreshes (Info.Waits), hand them over now, the way a daemon of this
-// release does by itself. It asks for an upgrade drain and returns at once,
-// leaving behind a daemon of exe that takes the lease once the old one lets
-// go, resumes the drained batches and starts the queued ones.
+// HandOverOlder makes a daemon that waits for its batches (Info.Waits) hand
+// them over now, as a daemon of this release does by itself. It asks for an
+// upgrade drain and returns at once. The daemon of exe it leaves behind takes
+// the lease once the old one lets go, then resumes and starts the batches.
 func HandOverOlder(ctx context.Context, dir, version, exe string) error {
 	// so a service of the older release stands by instead of taking them back
 	if err := writeNewest(dir, version); err != nil {

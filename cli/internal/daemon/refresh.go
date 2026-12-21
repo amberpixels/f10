@@ -31,11 +31,11 @@ func (s *Server) markRefresh(version, exe string) {
 	s.handOverNow()
 }
 
-// handOverNow ends the daemon for the pending refresh: each batch stops at
-// its next tick and the newer daemon resumes it, and a start sent meanwhile
-// is queued for that daemon. Waiting for the batches to end instead would
-// hold every new start back for as long as the longest batch runs. The
-// caller holds mu, and has checked draining.
+// handOverNow ends the daemon for the pending refresh. Each batch stops at
+// its next tick, and the newer daemon resumes it. A start sent meanwhile is
+// queued for that daemon. Waiting for the batches to end would hold every
+// new start back for as long as the longest batch runs. The caller holds mu,
+// and has checked draining.
 func (s *Server) handOverNow() {
 	s.draining, s.upgrade = true, true
 	s.stop <- stopMode{drain: true, upgrade: true, refresh: true}
@@ -63,9 +63,10 @@ func (s *Server) writeRefresh() {
 	}
 }
 
-// handOver ends a refresh. With projects watched, drives drained or queued,
-// or the tailnet listener on, it starts the newer release's daemon, because
-// no client may come to start it. Otherwise the next client does.
+// handOver ends a refresh. It starts the newer release's daemon when it has
+// work to hand over, because no client may come to start it. The work is a
+// watched project, a drained or queued drive, or the tailnet listener.
+// Otherwise the next client starts it.
 func (s *Server) handOver(ctx context.Context, own *flock.Lease) {
 	s.mu.Lock()
 	r := *s.refresh
