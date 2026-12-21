@@ -1040,7 +1040,9 @@ export type StartBatchRequest = Message<"f10.v1.StartBatchRequest"> & {
 
   /**
    * after_refresh queues a new batch while the daemon waits to refresh, for
-   * the next release's daemon to start, instead of refusing it.
+   * the next release's daemon to start, instead of refusing it. A daemon that
+   * hands over queues such a start by itself; only a newer client sends it,
+   * to a daemon that waits.
    *
    * @generated from field: bool after_refresh = 6;
    */
@@ -1082,7 +1084,7 @@ export type StartBatchResponse = Message<"f10.v1.StartBatchResponse"> & {
 
   /**
    * queued is true when the batch waits for the daemon's refresh, with no
-   * log or number yet.
+   * log or number yet: the next release's daemon starts it.
    *
    * @generated from field: bool queued = 4;
    */

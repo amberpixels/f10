@@ -170,6 +170,8 @@ Rerunning the same arguments picks up the batch already running.
    With a comma in the arguments as typed, the command first prints the order it took, such as `B is stacked on A (the comma); A B runs them side by side`.
    Then comes `batch <n>`, the record it keeps, which rerunning the same arguments and `f10 resume <id>` pick up.
    From a pane the command ends with a line saying that the daemon reports to this pane.
+   A `handing over from f10 <old>: the batch starts on <new> in a few seconds` line instead means a newer f10 was installed while the daemon ran batches.
+   The daemon is moving them to that release, and the start is queued there, so it needs nothing from anyone.
    Relay what it printed in one or two lines.
    With a comma in the arguments as typed, name the order taken, in the command's words, because `f10 stop` still costs nothing now.
    Neither ask nor change the arguments, because a comma is also the deliberate way to stack.
@@ -222,12 +224,7 @@ Rerunning the same arguments picks up the batch already running.
    It prompts the agent only for a conflict or a red verify, or for verify itself when the project's Verify heading is prose.
    A catchup that git does not show settled after that turn is a failed attempt under the same rule.
    A task whose branch is on origin is caught up whenever its PR's target moves, at its next skill boundary, and the daemon pushes the caught-up branch.
-6. **Exit 9**: the daemon runs batches on an older f10, and a newer one is installed, so it starts nothing new until they end.
-   The message names the newer version and how many batches it waits for.
-   Ask once with `AskUserQuestion`, with two options: start after the refresh (recommended), or cancel.
-   Start after the refresh reruns the same command with `--after-refresh`, which queues the batch and returns at once with a `queued:` line.
-   Relay that line and stop, because the newer daemon starts the batch once the older one has none left.
-7. **Any other exit**: the command refused; its message names the cause.
+6. **Any other exit**: the command refused; its message names the cause.
    `batch <n> is running` means another session runs the same tasks: point at `f10 status --batches`, and at `f10 stop <id>` if the user wants to take it over.
    Print it verbatim and stop.
 

@@ -1999,7 +1999,9 @@ type StartBatchRequest struct {
 	// already resolved it; Resume takes a task id instead.
 	Resume int32 `protobuf:"varint,5,opt,name=resume,proto3" json:"resume,omitempty"`
 	// after_refresh queues a new batch while the daemon waits to refresh, for
-	// the next release's daemon to start, instead of refusing it.
+	// the next release's daemon to start, instead of refusing it. A daemon that
+	// hands over queues such a start by itself; only a newer client sends it,
+	// to a daemon that waits.
 	AfterRefresh  bool `protobuf:"varint,6,opt,name=after_refresh,json=afterRefresh,proto3" json:"after_refresh,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2087,7 +2089,7 @@ type StartBatchResponse struct {
 	// joined it instead of starting another.
 	Attached bool `protobuf:"varint,3,opt,name=attached,proto3" json:"attached,omitempty"`
 	// queued is true when the batch waits for the daemon's refresh, with no
-	// log or number yet.
+	// log or number yet: the next release's daemon starts it.
 	Queued        bool `protobuf:"varint,4,opt,name=queued,proto3" json:"queued,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -144,10 +144,16 @@ func boundState(on bool, addr string, cfg *tls.Config, host, tlsWhy string) Remo
 }
 
 // lease takes the daemon's lease. A plain daemon finding it held is
-// ErrRunning; a service waits for it, and a nil lease with no error means
-// ctx ended while it waited.
+// ErrRunning, unless AwaitLease gives it time to wait; a service waits for
+// it, and a nil lease with no error means ctx ended while it waited.
 func (s *Server) lease(ctx context.Context) (*flock.Lease, error) {
 	last := ""
+	until := time.Now().Add(s.AwaitLease)
+	every := s.Tick
+
+	if !s.Service {
+		every = leasePoll
+	}
 
 	for {
 		own, err := lock(s.Dir, lockDaemon)
@@ -167,7 +173,7 @@ func (s *Server) lease(ctx context.Context) (*flock.Lease, error) {
 			own.Release()
 		}
 
-		if !s.Service {
+		if !s.Service && time.Now().After(until) {
 			return nil, ErrRunning
 		}
 
@@ -179,10 +185,13 @@ func (s *Server) lease(ctx context.Context) (*flock.Lease, error) {
 		select {
 		case <-ctx.Done():
 			return nil, nil //nolint:nilnil // stopped while standing by: nothing to serve
-		case <-time.After(s.Tick):
+		case <-time.After(every):
 		}
 	}
 }
+
+// leasePoll is how often a daemon waiting out AwaitLease tries the lease.
+const leasePoll = 200 * time.Millisecond
 
 // yields is why a service must not serve: a newer client asked for an
 // upgrade, and launchd restarting an older binary must not take the drained

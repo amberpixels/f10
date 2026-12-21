@@ -355,7 +355,9 @@ message StartBatchRequest {
   // already resolved it; Resume takes a task id instead.
   int32 resume = 5;
   // after_refresh queues a new batch while the daemon waits to refresh, for
-  // the next release's daemon to start, instead of refusing it.
+  // the next release's daemon to start, instead of refusing it. A daemon that
+  // hands over queues such a start by itself; only a newer client sends it,
+  // to a daemon that waits.
   bool after_refresh = 6;
 }
 
@@ -368,7 +370,7 @@ message StartBatchResponse {
   // joined it instead of starting another.
   bool attached = 3;
   // queued is true when the batch waits for the daemon's refresh, with no
-  // log or number yet.
+  // log or number yet: the next release's daemon starts it.
   bool queued = 4;
 }
 

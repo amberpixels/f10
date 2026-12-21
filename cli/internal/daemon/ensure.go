@@ -50,8 +50,9 @@ func Ensure(ctx context.Context, dir, version string) (Info, error) {
 }
 
 // Ensure returns a daemon listening, starting one when none does. A newer
-// client replaces an idle daemon at once. A busy one finishes its batches
-// and refreshes after. An older client outside a batch is refused.
+// client's hello makes the daemon hand its batches over to that release,
+// and the client keeps it meanwhile: it still answers, and queues a start.
+// An older client outside a batch is refused.
 // The start lease keeps two clients at once to one daemon. A daemon kept
 // whose API this client does not speak is an error naming both.
 func (e *Ensurer) Ensure(ctx context.Context) (Info, error) {
@@ -105,6 +106,10 @@ func (e *Ensurer) settle(ctx context.Context) (Info, bool, error) {
 	held := daemonHeld(e.Dir)
 
 	switch {
+	case err == nil && rep.handingOver() && !e.locked(ctx, rep):
+		// waiting out a handover would hold the call until the slowest batch
+		// reaches its tick
+		return rep, true, nil
 	case (err == nil && rep.Stopping) || (err != nil && held):
 		return Info{}, false, e.gone(ctx)
 	case err == nil && e.locked(ctx, rep):
@@ -161,11 +166,11 @@ func (e *Ensurer) start(ctx context.Context) (Info, bool, error) {
 	defer lease.Release()
 
 	if rep, err := e.hello(ctx); err == nil {
-		if !rep.Stopping && e.locked(ctx, rep) {
+		if (!rep.Stopping || rep.handingOver()) && e.locked(ctx, rep) {
 			return Info{}, false, &VersionLockedError{Client: e.Version, Daemon: rep.Version}
 		}
 
-		return rep, !rep.Stopping && e.keeps(rep), nil
+		return rep, (!rep.Stopping || rep.handingOver()) && e.keeps(rep), nil
 	}
 
 	if daemonHeld(e.Dir) {
@@ -338,6 +343,35 @@ func spawnDaemon(_ context.Context, exe, dir string) error {
 	defer out.Close()
 
 	d := shell.Detach{Exe: exe, Args: []string{"daemon"}, Env: daemonEnv(os.Environ()), Stdout: out, Stderr: out}
+
+	return d.Start()
+}
+
+// HandOverOlder makes an older daemon, one that waits for its batches before
+// it refreshes (Info.Waits), hand them over now, the way a daemon of this
+// release does by itself. It asks for an upgrade drain and returns at once,
+// leaving behind a daemon of exe that takes the lease once the old one lets
+// go, resumes the drained batches and starts the queued ones.
+func HandOverOlder(ctx context.Context, dir, version, exe string) error {
+	// so a service of the older release stands by instead of taking them back
+	if err := writeNewest(dir, version); err != nil {
+		return fmt.Errorf("daemon: %w", err)
+	}
+
+	if err := Stop(ctx, dir, true, true); err != nil {
+		return err
+	}
+
+	out, err := openLog(dir)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	d := shell.Detach{
+		Exe: exe, Args: []string{"daemon", "--await-lease"},
+		Env: daemonEnv(os.Environ()), Stdout: out, Stderr: out,
+	}
 
 	return d.Start()
 }

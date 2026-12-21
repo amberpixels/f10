@@ -102,7 +102,11 @@ type HelloResponse struct {
 	Refreshes bool `protobuf:"varint,7,opt,name=refreshes,proto3" json:"refreshes,omitempty"`
 	// refresh is the newer release the daemon refreshes to once its batches
 	// end, unset when none is pending.
-	Refresh       *Refresh `protobuf:"bytes,8,opt,name=refresh,proto3" json:"refresh,omitempty"`
+	Refresh *Refresh `protobuf:"bytes,8,opt,name=refresh,proto3" json:"refresh,omitempty"`
+	// hands_over is true on a daemon that hands its batches to a newer release
+	// at their next tick, and queues a start sent while it does, instead of
+	// waiting for them to end.
+	HandsOver     bool `protobuf:"varint,9,opt,name=hands_over,json=handsOver,proto3" json:"hands_over,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -191,6 +195,13 @@ func (x *HelloResponse) GetRefresh() *Refresh {
 		return x.Refresh
 	}
 	return nil
+}
+
+func (x *HelloResponse) GetHandsOver() bool {
+	if x != nil {
+		return x.HandsOver
+	}
+	return false
 }
 
 // A Refresh is a newer release waiting for the daemon's batches to end.
@@ -1205,7 +1216,7 @@ const file_f10_v1_daemon_proto_rawDesc = "" +
 	"apiVersion\x12\x1e\n" +
 	"\n" +
 	"executable\x18\x03 \x01(\tR\n" +
-	"executable\"\xa4\x02\n" +
+	"executable\"\xc3\x02\n" +
 	"\rHelloResponse\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x1f\n" +
 	"\vapi_version\x18\x02 \x01(\x05R\n" +
@@ -1216,7 +1227,9 @@ const file_f10_v1_daemon_proto_rawDesc = "" +
 	"\bstopping\x18\x05 \x01(\bR\bstopping\x12&\n" +
 	"\x06caller\x18\x06 \x01(\v2\x0e.f10.v1.CallerR\x06caller\x12\x1c\n" +
 	"\trefreshes\x18\a \x01(\bR\trefreshes\x12)\n" +
-	"\arefresh\x18\b \x01(\v2\x0f.f10.v1.RefreshR\arefresh\"W\n" +
+	"\arefresh\x18\b \x01(\v2\x0f.f10.v1.RefreshR\arefresh\x12\x1d\n" +
+	"\n" +
+	"hands_over\x18\t \x01(\bR\thandsOver\"W\n" +
 	"\aRefresh\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x18\n" +
 	"\abatches\x18\x02 \x01(\x05R\abatches\x12\x18\n" +

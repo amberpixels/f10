@@ -198,8 +198,9 @@ func ReadExit(log string) (Exit, bool) {
 const APIVersion = 1
 
 // Info is what Hello answers: which daemon runs, and whether it is stopping.
-// Refreshes marks a daemon that waits for its batches before a newer release
-// replaces it. Refresh names that release while it waits.
+// Refreshes marks a daemon a newer release refreshes instead of draining,
+// and HandsOver one that does so at once, queueing starts meanwhile, where
+// an older one waits for its batches to end. Refresh names that release.
 type Info struct {
 	Version   string
 	API       int
@@ -207,7 +208,21 @@ type Info struct {
 	Started   time.Time
 	Stopping  bool
 	Refreshes bool
+	HandsOver bool
 	Refresh   *Refresh
+}
+
+// Waits reports a daemon of an older release that waits for its batches to
+// end before version refreshes it, and refuses a new batch meanwhile.
+func (i Info) Waits(version string) bool {
+	return i.Refreshes && !i.HandsOver && Newer(version, i.Version)
+}
+
+// handingOver is a daemon moving its batches to a newer release, which a
+// client keeps meanwhile. One with no batch is gone in a moment, so a client
+// waits for it and starts the newer daemon itself.
+func (i Info) handingOver() bool {
+	return i.Stopping && i.HandsOver && i.Refresh != nil && i.Refresh.Batches > 0
 }
 
 // A Refresh is a newer release a daemon waits to hand over to, or its own
@@ -233,29 +248,10 @@ func (r Refresh) String() string {
 	)
 }
 
-// ExitRefreshPending is f10 start's exit when the daemon waits to refresh
-// and the start was not queued after it. ui's exit table lists it beside
-// finish's ExitChoices, the other command's 9.
+// ExitRefreshPending was f10 start's exit while a daemon waited to refresh.
+// Nothing returns it since daemons hand over at once; it stays reserved so
+// a script that reads 9 never meets another meaning for it.
 const ExitRefreshPending = 9
-
-// A RefreshPendingError is a new batch refused while the daemon waits to
-// refresh: it runs only the batches it started.
-type RefreshPendingError struct{ Refresh }
-
-// ExitCode makes f10 start exit ExitRefreshPending, through the API's exit
-// header too.
-func (e *RefreshPendingError) ExitCode() int { return ExitRefreshPending }
-
-func (e *RefreshPendingError) Error() string {
-	installed := "f10 " + e.Version + " is installed"
-	if e.Rebuilt {
-		installed = "the " + edition.CLI() + " binary was rebuilt"
-	}
-
-	return fmt.Sprintf("%s and the "+edition.CLI()+" daemon finishes %d %s first: "+
-		"rerun with --after-refresh to start this on the new daemon once they end",
-		installed, e.Batches, textx.Plural(e.Batches, "batch", "batches"))
-}
 
 // A VersionLockedError is a client older than the daemon, outside any batch:
 // it would run the work on a release it was not built for.
@@ -377,9 +373,6 @@ type DriveSpec struct {
 	// CutSkills are the skills the caller's edition cut, which a new batch
 	// records beside Edition
 	CutSkills []string
-	// AfterRefresh queues a new drive while a refresh is pending, for the
-	// next daemon to start, instead of refusing it.
-	AfterRefresh bool
 }
 
 // ErrStopping is a drive refused because a stop drains the daemon.

@@ -56,10 +56,12 @@ type Server struct {
 	// PassDeadline ends a watch pass that runs longer, and PassGrace is how
 	// long its group has between SIGTERM and SIGKILL
 	PassDeadline, PassGrace time.Duration
-	// RefreshQuiet is how long a daemon waiting to refresh, with no batch
-	// left, waits after the last call before it exits: a client it kept a
-	// moment ago may still be making its calls.
+	// RefreshQuiet is how often the daemon checks its binary for a rebuild.
 	RefreshQuiet time.Duration
+	// HandOverGrace is how long a daemon that handed batches over keeps its
+	// socket once they drained: a client that kept it a moment ago may still
+	// be making its call.
+	HandOverGrace time.Duration
 	// HandOver starts the newer release's daemon from its binary when a
 	// refresh has work to hand over. By default it is startNewer.
 	HandOver func(ctx context.Context, exe, dir string) error
@@ -76,6 +78,9 @@ type Server struct {
 	// Service is a daemon launchd or systemd keeps: it never idles out, and
 	// while another daemon holds the lease it waits to take over.
 	Service bool
+	// AwaitLease is how long a plain daemon waits for a held lease before it
+	// gives up: one a newer client starts while an older daemon drains.
+	AwaitLease time.Duration
 	// Router delivers ledger events to panes on each DeliverEvery. Nil
 	// delivers nothing.
 	Router       Router
@@ -123,14 +128,15 @@ type pendingRefresh struct {
 	Rebuilt bool // the daemon's own binary was rebuilt at the same release
 }
 
-// queuedDrive is a new drive a start queued while a refresh was pending,
-// for the next daemon to start.
+// queuedDrive is a drive a start or a resume queued while the daemon handed
+// over, for the next daemon to start.
 type queuedDrive struct {
-	Root string   `json:"root"`
-	Dir  string   `json:"dir"`
-	Argv []string `json:"argv"`
-	Env  []string `json:"env"`
-	Key  string   `json:"key"`
+	Root   string   `json:"root"`
+	Dir    string   `json:"dir"`
+	Argv   []string `json:"argv"`
+	Env    []string `json:"env"`
+	Key    string   `json:"key"`
+	Resume int      `json:"resume,omitempty"`
 }
 
 type child struct {
@@ -184,6 +190,7 @@ func (s *Server) Serve(ctx context.Context) error {
 	s.PassDeadline = cmp.Or(s.PassDeadline, 15*time.Minute)
 	s.PassGrace = cmp.Or(s.PassGrace, 10*time.Second)
 	s.RefreshQuiet = cmp.Or(s.RefreshQuiet, 5*time.Second)
+	s.HandOverGrace = cmp.Or(s.HandOverGrace, time.Second)
 	s.DeliverEvery = cmp.Or(s.DeliverEvery, 15*time.Second)
 
 	if s.Log == nil {
@@ -279,12 +286,6 @@ loop:
 			break loop
 		case <-quiet.C:
 			s.checkRebuilt()
-
-			if s.refreshDue() {
-				mode = stopMode{drain: true, refresh: true}
-
-				break loop
-			}
 		case <-deliver.C:
 			s.deliver(ctx)
 		case now := <-tick.C:
@@ -299,12 +300,21 @@ loop:
 		}
 	}
 
+	// only a daemon handing batches over has clients that kept it
+	s.mu.Lock()
+	busy := len(s.runs) > 0
+	s.mu.Unlock()
+
 	// the socket stays up through the drain: status answers, and a stop
 	// --now cuts it short
 	s.shutdown(mode)
 
 	if mode.drain {
 		s.awaitCalls(callsWait)
+	}
+
+	if mode.refresh && busy {
+		s.grace(s.HandOverGrace)
 	}
 
 	s.closeHTTP()
@@ -327,7 +337,7 @@ func (s *Server) Info() Info {
 
 	return Info{
 		Version: s.Version, API: APIVersion, PID: os.Getpid(), Started: s.started, Stopping: s.draining,
-		Refreshes: true, Refresh: s.pending(),
+		Refreshes: true, HandsOver: true, Refresh: s.pending(),
 	}
 }
 
@@ -425,6 +435,18 @@ func (s *Server) awaitCalls(limit time.Duration) {
 	}
 }
 
+// grace keeps the socket a moment longer, unless a stop --now cut the drain
+// short. A client that kept the stopping daemon makes its call right after
+// its hello, so the call is answered, or queued, instead of finding the
+// socket gone. It is a fixed time, not a quiet period, because a follower
+// polls the stopping daemon until it is gone.
+func (s *Server) grace(d time.Duration) {
+	select {
+	case <-s.escalate:
+	case <-time.After(d):
+	}
+}
+
 // closeHTTP lets the calls in flight, the stop that ended the daemon among
 // them, write their replies; a stream never ends by itself, so it is cut.
 func (s *Server) closeHTTP() {
@@ -489,7 +511,8 @@ func (s *Server) run(req DriveSpec, key string) (Started, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if s.draining {
+	// a plain stop takes no new work; a handover queues it below
+	if s.draining && s.refresh == nil {
 		return Started{}, ErrStopping
 	}
 
@@ -519,13 +542,9 @@ func (s *Server) run(req DriveSpec, key string) (Started, error) {
 		req.Env = append(slices.Clone(req.Env), edition.CutSkillsEnv+"="+strings.Join(req.CutSkills, ","))
 	}
 
-	// A refresh waits only for the batches this daemon already owns, and a
-	// resume continues one of them. A new batch runs on the newer release.
-	if r := s.pending(); r != nil && req.Resume == 0 {
-		if !req.AfterRefresh {
-			return Started{}, &RefreshPendingError{Refresh: *r}
-		}
-
+	// while the batches move to the newer release, a new batch or a resume
+	// waits for that release's daemon, which starts it as it comes up
+	if s.draining {
 		if err := s.queue(req, key); err != nil {
 			return Started{}, err
 		}

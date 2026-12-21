@@ -95,6 +95,7 @@ func Hello(ctx context.Context, dir, version string) (Info, error) {
 		Started:   m.GetStartedAt().AsTime(),
 		Stopping:  m.GetStopping(),
 		Refreshes: m.GetRefreshes(),
+		HandsOver: m.GetHandsOver(),
 		Refresh:   refreshOf(m.GetRefresh()),
 	}, nil
 }
@@ -250,7 +251,8 @@ type DriveCall struct {
 	Dir    string   // where the drive was typed
 	Env    []string // the allowlisted environment
 	Resume int      // the record --resume names
-	// AfterRefresh queues a new drive while the daemon waits to refresh
+	// AfterRefresh asks an older daemon, one that waits for its batches
+	// before it refreshes (Info.Waits), to queue the drive instead of refusing it
 	AfterRefresh bool
 }
 
@@ -260,7 +262,7 @@ type Started struct {
 	Log    string
 	Attach bool
 	Drive  int
-	Queued bool // waits for the daemon's refresh: no log or number yet
+	Queued bool // the next release's daemon starts it: no log or number yet
 }
 
 // RunDrive asks the daemon in dir to run the drive, or to attach to it.

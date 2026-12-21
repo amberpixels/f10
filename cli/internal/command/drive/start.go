@@ -70,13 +70,12 @@ func StartCommand() *cli.Command {
 			edition.AnyEditionFlag + " goes on, because every edition shares the repo's files.\n" +
 			"A start whose every task is closed, none with a branch, opens a discussion instead: " +
 			"its report names what shipped each task and any open task one digit off.\n" +
-			"While the daemon runs batches on an older f10, a newer " + edition.CLI() + " waits for them to end before the daemon " +
-			"refreshes: a new start is refused, and --after-refresh queues it for the newer daemon to start.\n" +
+			"Once a newer " + edition.CLI() + " is installed, the daemon hands its batches to it at their next tick; a start sent " +
+			"meanwhile is queued and starts on the newer daemon a few seconds later. --after-refresh is accepted and ignored.\n" +
 			"Exit 0: every task went through its flow. 3: a picked-up PR names no task; rerun with --task. " +
 			"3 also: the repo uses another edition; rerun with " + edition.AnyEditionFlag + " to go on. " +
 			"4: an agent asks; rerun with --answer. " +
-			"5: a task halted (a judge stop, a failure, an agent that stopped without reporting, its base halted). " +
-			"9: the daemon waits to refresh to a newer or rebuilt f10; rerun with --after-refresh.",
+			"5: a task halted (a judge stop, a failure, an agent that stopped without reporting, its base halted).",
 		SkipFlagParsing: true,
 		Action:          runStart,
 		ShellComplete:   configcmd.CompleteFlow,

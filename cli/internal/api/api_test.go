@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http/httptest"
 	"path/filepath"
 	"slices"
@@ -459,46 +458,30 @@ func TestFlowStartRangeAndParallel(t *testing.T) {
 	}
 }
 
-// refreshSup is a daemon waiting to refresh: it queues a start that asks to
-// wait, and refuses any other.
-type refreshSup struct{ fakeSup }
+// handingSup is a daemon handing its batches over: it queues every start.
+type handingSup struct{ fakeSup }
 
-func (f *refreshSup) RunDrive(spec daemon.DriveSpec) (daemon.Started, error) {
+func (f *handingSup) RunDrive(spec daemon.DriveSpec) (daemon.Started, error) {
 	f.drives = append(f.drives, spec)
-
-	if !spec.AfterRefresh {
-		return daemon.Started{}, &daemon.RefreshPendingError{Version: "0.2.0", Batches: 1}
-	}
 
 	return daemon.Started{Queued: true}, nil
 }
 
-// StartBatch carries after_refresh to the supervisor and queued back, and a
-// refused start reaches the client with start's exit code.
-func TestStartBatchQueuesAfterTheRefresh(t *testing.T) {
+// StartBatch carries queued back to the client, which then waits for the
+// newer daemon instead of reading a log that does not exist yet.
+func TestStartBatchCarriesQueued(t *testing.T) {
 	t.Parallel()
 
-	sup := &refreshSup{}
+	sup := &handingSup{}
 	srv := httptest.NewServer(Handler(sup))
 	t.Cleanup(srv.Close)
 
 	c := f10v1connect.NewRunServiceClient(srv.Client(), srv.URL)
 
 	res, err := c.StartBatch(t.Context(), connect.NewRequest(&f10v1.StartBatchRequest{
-		Args: []string{"FT-1"}, Dir: t.TempDir(), AfterRefresh: true,
-	}))
-	if err != nil || !res.Msg.GetQueued() || len(sup.drives) != 1 || !sup.drives[0].AfterRefresh {
-		t.Fatalf("--after-refresh = %v, %v; ran %+v", res, err, sup.drives)
-	}
-
-	_, err = c.StartBatch(t.Context(), connect.NewRequest(&f10v1.StartBatchRequest{
 		Args: []string{"FT-1"}, Dir: t.TempDir(),
 	}))
-
-	ce, ok := errors.AsType[*connect.Error](err)
-	if !ok || ce.Meta().Get(daemon.ExitHeader) != strconv.Itoa(daemon.ExitRefreshPending) ||
-		!strings.Contains(ce.Message(), "--after-refresh") {
-		t.Errorf("a start while the refresh waits = %v, want exit %d naming --after-refresh",
-			err, daemon.ExitRefreshPending)
+	if err != nil || !res.Msg.GetQueued() || len(sup.drives) != 1 {
+		t.Fatalf("a start during a handover = %v, %v; ran %+v", res, err, sup.drives)
 	}
 }

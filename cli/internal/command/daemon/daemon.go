@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/urfave/cli/v3"
 
@@ -39,13 +40,18 @@ func Command() *cli.Command {
 		Description: "Bare, it serves in the foreground: what " + edition.CLI() + " start starts, detached. " +
 			"It exits after ten minutes with no batch, no watched project and no call, unless " + edition.CLI() + " remote on " +
 			"turned the tailnet listener on or it runs as the service " + edition.CLI() + " remote install set up. Once a client of a " +
-			"newer release says hello, it finishes the batches it runs and then exits for that release, at once when " +
-			"it runs none. Until then a new " + edition.CLI() + " start is refused with exit 9, or queued with " +
-			"--after-refresh for the newer daemon to start; " + edition.CLI() + " daemon status lists the queued starts.",
+			"newer release says hello, it hands every batch over to that release at the batch's next tick and exits, " +
+			"and a start sent meanwhile is queued for the newer daemon, which starts it as it comes up; " +
+			edition.CLI() + " daemon status lists the queued starts.",
 		Flags: []cli.Flag{
 			&cli.BoolFlag{
 				Name:  "service",
 				Usage: "run as the launchd or systemd service: never idle out, and stand by while another daemon runs",
+			},
+			&cli.BoolFlag{
+				Name:   "await-lease",
+				Usage:  "wait for an older daemon handing over to let go of the lease, instead of exiting",
+				Hidden: true,
 			},
 		},
 		Action: runDaemon,
@@ -74,6 +80,10 @@ func Command() *cli.Command {
 	}
 }
 
+// awaitLease is how long a daemon a newer client started waits for an older
+// one to drain: past the older daemon's own ten-minute drain.
+const awaitLease = 11 * time.Minute
+
 func runDaemon(ctx context.Context, cmd *cli.Command) error {
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
@@ -87,6 +97,10 @@ func runDaemon(ctx context.Context, cmd *cli.Command) error {
 		Handler: func(s *daemon.Server) http.Handler { return api.Handler(s) },
 		Key:     drive.RecordKey,
 		Service: cmd.Bool("service"),
+	}
+
+	if cmd.Bool("await-lease") {
+		s.AwaitLease = awaitLease
 	}
 
 	if dir, err := remote.Dir(); err == nil {
@@ -138,7 +152,7 @@ func runDaemonStatus(ctx context.Context, cmd *cli.Command) error {
 	drive.WriteDaemonStatus(ctx, w, render.LinksFor(w, false), rep)
 
 	if version, queued := daemon.Queued(daemon.RunDir()); len(queued) > 0 {
-		fmt.Fprintf(w, "queued for %s %s, started once the refresh ends (%s stop <task-id> drops one):\n",
+		fmt.Fprintf(w, "queued for %s %s, started once the handover ends (%s stop <task-id> drops one):\n",
 			edition.CLI(), version, edition.CLI())
 
 		for _, q := range queued {

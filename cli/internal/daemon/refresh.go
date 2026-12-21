@@ -8,15 +8,14 @@ import (
 	"fmt"
 	"os"
 	"slices"
-	"time"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flock"
 )
 
-// markRefresh records a newer release a client runs. With no batch and no
-// call in flight, the daemon exits for it at once. Otherwise it finishes its
-// batches first. exe is the client's binary. Only a local client calls it.
+// markRefresh records a newer release a client runs, and hands every batch
+// over to it at the batch's next tick. exe is the client's binary. Only a
+// local client calls it.
 func (s *Server) markRefresh(version, exe string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -25,42 +24,21 @@ func (s *Server) markRefresh(version, exe string) {
 		return
 	}
 
-	if s.refresh == nil || Newer(version, s.refresh.Version) {
-		s.refresh = &pendingRefresh{Version: version}
-		s.Log.Printf("f10 %s is installed: refreshing once no batch runs", version)
-	}
-
-	if version == s.refresh.Version && exe != "" {
-		s.refresh.Exe = exe
-	}
+	s.refresh = &pendingRefresh{Version: version, Exe: exe}
+	s.Log.Printf("f10 %s is installed: handing every batch over to it", version)
 
 	s.writeRefresh()
-	s.refreshIfIdle()
+	s.handOverNow()
 }
 
-// refreshIfIdle exits for the pending refresh at once when no batch and no
-// call is in flight. The caller holds mu.
-func (s *Server) refreshIfIdle() {
-	if len(s.runs) == 0 && s.unary == 0 {
-		s.draining = true
-		s.stop <- stopMode{drain: true, refresh: true}
-	}
-}
-
-// refreshDue starts the refresh exit once no batch runs and no call came
-// for RefreshQuiet. Watches and the tailnet listener do not hold it back,
-// because the next daemon takes them over.
-func (s *Server) refreshDue() bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if s.refresh == nil || s.draining || len(s.runs) > 0 || s.unary > 0 || time.Since(s.last) < s.RefreshQuiet {
-		return false
-	}
-
-	s.draining = true
-
-	return true
+// handOverNow ends the daemon for the pending refresh: each batch stops at
+// its next tick and the newer daemon resumes it, and a start sent meanwhile
+// is queued for that daemon. Waiting for the batches to end instead would
+// hold every new start back for as long as the longest batch runs. The
+// caller holds mu, and has checked draining.
+func (s *Server) handOverNow() {
+	s.draining, s.upgrade = true, true
+	s.stop <- stopMode{drain: true, upgrade: true, refresh: true}
 }
 
 // pending is the refresh waiting, nil for none. The caller holds mu.
@@ -85,13 +63,13 @@ func (s *Server) writeRefresh() {
 	}
 }
 
-// handOver ends a refresh. With projects watched, drives queued or the
-// tailnet listener on, it starts the newer release's daemon, because no
-// client may come to start it. Otherwise the next client does.
+// handOver ends a refresh. With projects watched, drives drained or queued,
+// or the tailnet listener on, it starts the newer release's daemon, because
+// no client may come to start it. Otherwise the next client does.
 func (s *Server) handOver(ctx context.Context, own *flock.Lease) {
 	s.mu.Lock()
 	r := *s.refresh
-	work := len(s.watches) > 0 || len(s.queued) > 0 || s.remoteAt.Enabled
+	work := len(s.watches) > 0 || len(s.queued) > 0 || len(s.drained) > 0 || s.remoteAt.Enabled
 	s.mu.Unlock()
 
 	// an older service restarted by launchd stands by for the newer daemon
@@ -137,7 +115,9 @@ func (s *Server) queue(req DriveSpec, key string) error {
 		return nil
 	}
 
-	s.queued = append(s.queued, queuedDrive{Root: req.Root, Dir: req.Dir, Argv: req.Argv, Env: req.Env, Key: key})
+	s.queued = append(s.queued, queuedDrive{
+		Root: req.Root, Dir: req.Dir, Argv: req.Argv, Env: req.Env, Key: key, Resume: req.Resume,
+	})
 
 	// drives a predecessor queued for a newer release still wait for it
 	version := s.refresh.Version
@@ -178,6 +158,10 @@ func (s *Server) writeQueued(version string) error {
 func (q queuedDrive) same(req DriveSpec, key string) bool {
 	if q.Root != req.Root {
 		return false
+	}
+
+	if req.Resume > 0 || q.Resume > 0 {
+		return q.Resume == req.Resume
 	}
 
 	if key != "" || q.Key != "" {
@@ -286,6 +270,13 @@ func (s *Server) startQueued() {
 	defer s.mu.Unlock()
 
 	for _, q := range q.Drives {
+		// a drained batch this daemon already resumed takes the answer itself
+		if q.Resume > 0 && slices.ContainsFunc(s.runs, func(c *child) bool {
+			return c.Root == q.Root && c.Drive == q.Resume
+		}) {
+			continue
+		}
+
 		c, err := s.start(q.Root, q.Dir, q.Argv, q.Env)
 		if err != nil {
 			s.Log.Printf("starting a queued batch in %s: %v", q.Dir, err)
@@ -294,6 +285,11 @@ func (s *Server) startQueued() {
 		}
 
 		c.key = q.Key
+
+		if q.Resume > 0 {
+			c.Drive = q.Resume
+			s.index(c)
+		}
 	}
 }
 
@@ -318,7 +314,7 @@ func (s *Server) checkRebuilt() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if s.built == nil || s.draining || (s.refresh != nil && s.refresh.Rebuilt) {
+	if s.built == nil || s.draining {
 		return
 	}
 
@@ -327,13 +323,10 @@ func (s *Server) checkRebuilt() {
 		return
 	}
 
-	if s.refresh == nil {
-		s.refresh = &pendingRefresh{Version: s.Version, Exe: s.Binary, Rebuilt: true}
-		s.Log.Printf("the "+edition.CLI()+" binary at %s was rebuilt: refreshing once no batch runs", s.Binary)
-		s.writeRefresh()
-	}
-
-	s.refreshIfIdle()
+	s.refresh = &pendingRefresh{Version: s.Version, Exe: s.Binary, Rebuilt: true}
+	s.Log.Printf("the "+edition.CLI()+" binary at %s was rebuilt: handing every batch over to it", s.Binary)
+	s.writeRefresh()
+	s.handOverNow()
 }
 
 // sameBuild is the file unchanged: the shim's build renames a new file over
