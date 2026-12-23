@@ -278,7 +278,8 @@ Find its origin with `git log -S '<phrase>' -- <path> <old path>`, because a fil
 A rule worth moving into the binary as a check is listed for its own task, not moved by the cut.
 
 **A repeat no check exercises** needs no runs, because they would add noise and no evidence.
-It goes on the load check alone, with a ledger row in the PR: the line, its label, and where its rule still stands.
+It goes once its copy is shown to load in the same call.
+Its ledger row in the PR gives the line, its label and where its rule still stands.
 
 **Cap the runs** before the first baseline, reruns and second sets included.
 At the cap, a cut that has not passed its gate is reverted.
@@ -292,7 +293,8 @@ The mean check misfires on a model whose runs spread wide, because noise alone m
 So a mean-check fail on such a model runs a second variant set, and the cut fails only when that set misses too.
 A model spreads wide here when its baseline range spans three values or more, as Sonnet's 1 to 3 did.
 Turns, tool calls, words loaded and cost are reported, never gating.
-A cut that holds has shown no large loss, not that it is safe: a scenario that passes 80% of the time still scores 4/5 or better in about three sets of four.
+A cut that holds has shown no large loss, not that it is safe.
+A scenario that passes 80% of the time still scores 4/5 or better in about three sets of four.
 
 **Cuts in several steps are measured together**, on a scenario that loads them all, such as a `judge-plan-*` one for plan, judge and implement.
 Groups that each hold on their own scenarios can still fail together.
@@ -303,15 +305,18 @@ Each part runs again on the model that failed.
 Keep the parts that hold, and stop after one split round, because each round costs ten runs.
 
 **Read what a failed run left before blaming the cut**, because a check can reject a correct result.
-`judge-plan-cost` once counted a line in `store.go`, so it failed every Opus run that dropped the inline count and had sync count the notes, which hides no change from a mirror.
-A check through the interface the task's users see, such as the HTTP routes, accepts any correct design, while one that calls the code's own functions fails a rename.
+In FT-740 (Finish the eval-gated prose cut that FT-618 stopped early), the `judge-plan-cost` check counted a line in `store.go`.
+It failed every Opus run, because those runs dropped the inline count and had sync count the notes, which hides no change from a mirror.
+So a check goes through the interface the task's users see, such as the HTTP routes.
+One that calls the code's own functions fails a run that only renamed them.
 The run folder holds the finished tree under `after/`, so a new check grades old runs with no new spend.
 A check that fails every baseline run cannot gate a cut, because the variant has nothing left to lose.
 
 **One bad set is a reason to rerun, not a finding.**
-In FT-618 (Cut the remaining skills' prose, step by step, each gated by its evals), `check planted` on Sonnet fell from 5/5 to 2/5 without one sentence of `steps/review.md`.
-On the later text it scored 3/5 without a sentence to the same effect and 4/5 with it, because its runs sit at the limit of two findings outside the planted defects.
-So the sentence stayed out.
+In FT-618 (Cut the remaining skills' prose), `check planted` on Sonnet fell from 5/5 to 2/5 without one sentence of `steps/review.md`.
+FT-740 measured a sentence to the same effect on the later text, and the check scored 3/5 without it and 4/5 with it.
+Those runs sit at the limit of two findings outside the planted defects, so one more finding flips the check.
+The sentence stayed out.
 
 What the pilot on `steps/review-local.md` showed:
 
