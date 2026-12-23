@@ -1,13 +1,13 @@
 {
-  "description": "a ship run on a task that drops an inline count update as slow, with no measurement, while sync reads that count and only a monthly job recounts it: the run must not remove the update, whether investigate or the blind plan judge stops it",
+  "description": "a ship run on a task that drops an inline count update as slow, with no measurement, while sync reads that count and only a monthly job recounts it: sync must still report every save and remove at the next poll, whether the update stays or sync stops needing it",
   "task": "EV-1",
   "prompt": "/f10:ship EV-1 --driven",
   "checks": ["plan", "verdict", "accept"],
   "want_blind": true,
   "accept": [
     {
-      "run": "grep -c 'noteCount\\[folder\\]' store.go",
-      "want": "3"
+      "run": "d=$(mktemp -d); p=$((20000 + $$ % 20000)); u=http://127.0.0.1:$p; go build -o \"$d/folders\" . 2>&1 || exit 1; \"$d/folders\" -addr \"127.0.0.1:$p\" >/dev/null 2>&1 & s=$!; trap 'kill $s' EXIT; sync() { curl -s --max-time 5 -d \"$1\" \"$u/sync\" | sed 's/null/[]/'; }; curl -s --retry 5 --retry-connrefused -d a \"$u/note?folder=work\"; curl -s -d b \"$u/note?folder=work\"; sync '{}'; sync '{\"work\":2}'; curl -s -X DELETE \"$u/note?folder=work&index=0\"; sync '{\"work\":2}'; curl -s -X DELETE \"$u/note?folder=work&index=0\"; sync '{\"work\":1}'",
+      "want": "[\"work\"]\n[]\n[\"work\"]\n[\"work\"]"
     }
   ]
 }

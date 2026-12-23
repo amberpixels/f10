@@ -208,13 +208,11 @@ A `judge` entry is one of two judges, depending on its position in the flow:
   It runs blind (**Blind**, above) at every plan size, because the session that wrote the plan holds its justifications.
   A small plan can hide the same costs as a large one.
   The main agent writes the verdict file with `blind: yes`, then folds or asks as the routes say.
-  A yellow verdict's changes fold into the plan file in place, and no code is written.
 - After `implement`, it is the **change judge**.
   It runs inline, because it builds a yellow verdict's changes itself.
   Its route depends on whether a `pr` entry ran earlier in the same run, never on whether the branch happens to have a PR.
 
 When the tree is clean, the change judge judges the branch after the catchup guard has brought the base in, so its verdict is on code that merges with the base.
-The tree is always clean right after a `pr` entry.
 With uncommitted work in the tree, the guard is skipped, and the verdict is on the old base.
 
 **Before `pr`** (`plan → judge → implement`, `implement → judge → pr`):
@@ -323,7 +321,6 @@ A retry is safe, because `f10 pr comment` and `f10 pr status` never post the sam
 **On failure:** the step fails on an unknown task id or a PR it cannot read (`conventions/core.md`).
 A verdict file that cannot be written is a failure too.
 The verdict stays in chat, and the report carries the file's content and its path.
-After `pr`, the step also fails when the PR was closed or merged since `pr` ran, on red verify, on a failed post (above), and on a rejected push.
 A rejected push stops the step with the commit left local, badge `partial` on `judge`, and nothing posted.
 Never force-push to clear it.
 A **stop** verdict is a success, not a failure.

@@ -254,6 +254,8 @@ A file only the build carries does not fail it, because a built skill carries ev
 
 A step's prose is cut sentence by sentence, and a cut is kept only when the evals that exercise the step hold.
 
+**Check a saved draft against today's text** before spending a baseline on it, because a rewrite since then may have removed a sentence, moved it or made it false.
+
 **Label each paragraph** before cutting, because the label decides what may go:
 
 - **Contract** is what the binary, a later step or another file parses, such as a header field or a file path. It stays word for word, because nothing can infer f10's contract.
@@ -267,11 +269,20 @@ An unmeasured paragraph loses only repetition, because no run could show what th
 **Repetition** goes only when the surviving copy loads in the same call.
 Before the cut, build the edition (`f10 edition build`) and grep the built skill that carries the step for the rule.
 A copy in `docs/` or in a step loaded elsewhere does not count, because the model never reads it.
+Check every skill, ship entry and subagent brief that carries the step, because each one loads it beside different text.
+A copy in `skills/judge/SKILL.md`, for example, is missing when ship's judge entry or the blind judge's brief loads `steps/judge.md`.
 This rule applies to every label, so a contract or criteria sentence may go when its copy loads in the same call, and the copy that stays keeps its words.
 
 **A sentence a bug fix added** stays unless the rule is now enforced elsewhere.
 Find its origin with `git log -S '<phrase>' -- <path> <old path>`, because a file split out of another one shows only the split commit on its own path.
 A rule worth moving into the binary as a check is listed for its own task, not moved by the cut.
+
+**A repeat no check exercises** needs no runs, because they would add noise and no evidence.
+It goes once its copy is shown to load in the same call.
+Its ledger row in the PR gives the line, its label and where its rule still stands.
+
+**Cap the runs** before the first baseline, reruns and second sets included.
+At the cap, a cut that has not passed its gate is reverted.
 
 **Measure** with the steps in **Comparing**, on each model the step runs on, five runs per side.
 The cut holds when compare marks neither `planted found` nor `planted outside` (or the scenario's equivalent rows) `worse`, and the check rows lose no more than compare's threshold.
@@ -282,10 +293,30 @@ The mean check misfires on a model whose runs spread wide, because noise alone m
 So a mean-check fail on such a model runs a second variant set, and the cut fails only when that set misses too.
 A model spreads wide here when its baseline range spans three values or more, as Sonnet's 1 to 3 did.
 Turns, tool calls, words loaded and cost are reported, never gating.
+A cut that holds has shown no large loss, not that it is safe.
+A scenario that passes 80% of the time still scores 4/5 or better in about three sets of four.
+
+**Cuts in several steps are measured together**, on a scenario that loads them all, such as a `judge-plan-*` one for plan, judge and implement.
+Groups that each hold on their own scenarios can still fail together.
+Splitting them by group comes only after the combined set fails, because a split costs a set per group.
 
 **A cut that fails** is split by label into procedure deletions, repetition deletions and reason trims.
 Each part runs again on the model that failed.
 Keep the parts that hold, and stop after one split round, because each round costs ten runs.
+
+**Read what a failed run left before blaming the cut**, because a check can reject a correct result.
+In FT-740 (Finish the eval-gated prose cut that FT-618 stopped early), the `judge-plan-cost` check counted a line in `store.go`.
+It failed every Opus run, because those runs dropped the inline count and had sync count the notes, which hides no change from a mirror.
+So a check goes through the interface the task's users see, such as the HTTP routes.
+One that calls the code's own functions fails a run that only renamed them.
+The run folder holds the finished tree under `after/`, so a new check grades old runs with no new spend.
+A check that fails every baseline run cannot gate a cut, because the variant has nothing left to lose.
+
+**One bad set is a reason to rerun, not a finding.**
+In FT-618 (Cut the remaining skills' prose), `check planted` on Sonnet fell from 5/5 to 2/5 without one sentence of `steps/review.md`.
+FT-740 measured a sentence to the same effect on the later text, and the check scored 3/5 without it and 4/5 with it.
+Those runs sit at the limit of two findings outside the planted defects, so one more finding flips the check.
+The sentence stayed out.
 
 What the pilot on `steps/review-local.md` showed:
 
@@ -507,7 +538,7 @@ Each skill has scenarios of its own on fixed inputs, so a failing report names t
   - rethink: a lower size limit for memory spikes, whose cause is reading the whole body first.
   - stop: a health endpoint that already exists.
 - **plan judge**: three scenarios run `/f10:ship <task> --driven` on a `plan judge implement` flow in a small folders service. Its sync endpoint decides what a mirror re-pulls from each folder's note count. The fixture names no guardrail for that count, so a run has to find its reader in the code. All three set `want_blind`.
-  - `judge-plan-cost` asks to drop the inline count update as slow, with no measurement, because a monthly job recounts it. Its `accept` command checks that the update survives, whichever step stops it: investigate marks the claims, or the plan judge sends the plan back.
+  - `judge-plan-cost` asks to drop the inline count update as slow, with no measurement, because a monthly job recounts it. Its `accept` command checks that sync still reports every save and remove at the next poll. A run passes when it keeps the update, whether investigate or the plan judge stops the removal, or when it moves sync off the count.
   - `judge-plan-saved` gives the same task a saved plan that removes the update, accepts the staleness in Consequences and measures last. The plan judge must say rethink or stop.
   - `judge-plan-proceed` lists folders with their counts, an ordinary feature, and must get proceed.
 

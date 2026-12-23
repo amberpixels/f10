@@ -7,7 +7,6 @@ Its commands are in the procedure (`f10 workbook step:implement`), which the ski
 The procedure takes `--kind` for a bug, refactor or spike.
 
 The step ends with a **hand-off**, a few lines in chat for the steps after it: what changed, what proves it, and the decisions and lessons the ship skill records.
-Point 4 lists what it holds, and points 1 and 3 add lines to it.
 
 0. **Check the plan's gaps first.**
    Before writing any code, offer to fill the plan's open gaps in one `AskUserQuestion`, a question per gap with its default first, or to proceed on the defaults.

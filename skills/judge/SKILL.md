@@ -34,8 +34,6 @@ argument-hint: "[<idea | task-id | PR | this branch>] [--blind]"
    If the line above shows a command instead of its output, run that command as your first call.
    If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
 2. Follow the **judge** step.
-   Every run writes its verdict file (point 8).
-   On a PR nothing else leaves chat: pushing changes and posting a status or comment happen only in a judge entry of `/f10:ship`.
 
 **Exit**
 - Stay in the discussion until the user closes it, talking normally while they argue.
