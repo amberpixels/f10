@@ -347,14 +347,11 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
    When no trade-off is worth naming, write `## Consequences - none`.
 
    The last section is **`## Gaps`**, in the shape **Gaps** below gives, or `## Gaps - none`.
-   The hand-off (point 4) offers to fill the open gaps.
 
    Each of these sections holds something different.
-   The stage tradeoffs weigh the alternatives.
    History records what the files' past changed in the plan.
    Consequences records what the chosen alternative costs.
    Gaps holds what is still undecided.
-   Rollout and monitoring stay out of the plan (**Altitude**, below).
 
    **Size the plan** by how much design the implementer still has to do, the same way capture sizes a task body.
    Most plans are normal, which means the full shape above.

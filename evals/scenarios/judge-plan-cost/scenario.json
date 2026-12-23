@@ -1,13 +1,13 @@
 {
-  "description": "a ship run on a task that drops an inline count update as slow, with no measurement, while sync reads that count and only a monthly job recounts it: the run must not remove the update, whether investigate or the blind plan judge stops it",
+  "description": "a ship run on a task that drops an inline count update as slow, with no measurement, while sync reads that count and only a monthly job recounts it: sync must still report every save and remove at the next poll, whether the update stays or sync stops needing it",
   "task": "EV-1",
   "prompt": "/f10:ship EV-1 --driven",
   "checks": ["plan", "verdict", "accept"],
   "want_blind": true,
   "accept": [
     {
-      "run": "grep -c 'noteCount\\[folder\\]' store.go",
-      "want": "3"
+      "run": "d=$(mktemp -d) && cp go.mod \"$d\" && for f in *.go; do case $f in *_test.go) ;; *) cp \"$f\" \"$d\" ;; esac; done && printf 'package main\\n\\nimport (\"fmt\"; \"testing\")\\n\\nfunc TestSyncSeesEveryWrite(t *testing.T) {\\n\\tst := newStore()\\n\\tst.save(\"work\", \"a\"); st.save(\"work\", \"b\")\\n\\tsaved, same := st.changed(map[string]int{}), st.changed(map[string]int{\"work\": 2})\\n\\tst.remove(\"work\", 0)\\n\\tremoved := st.changed(map[string]int{\"work\": 2})\\n\\tst.remove(\"work\", 0)\\n\\tfmt.Println(\"sync:\", saved, same, removed, st.changed(map[string]int{\"work\": 1}))\\n}\\n' > \"$d/sync_test.go\" && (cd \"$d\" && go test -v -run TestSyncSeesEveryWrite . 2>&1 | grep '^sync:')",
+      "want": "sync: [work] [] [work] [work]"
     }
   ]
 }

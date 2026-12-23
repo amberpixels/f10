@@ -32,7 +32,6 @@ Running `/f10:review ci` authorizes the `f10 review ack` and `f10 review trigger
     Resolve reads the review in itself, so no findings file is written here.
   - **Trigger**: trigger and wait, then run the CI review's points 3 and 4 on the review it returns.
 - `host`: strip it and run the local review on the step's **host engine**, the host's own code review.
-  It does not combine with `ci`.
 - `since [<ref>]`: invoke `/f10:audit` with the Skill tool, then stop.
   Pass `since <ref>` when a ref was given, and nothing otherwise.
   Nothing below applies.
