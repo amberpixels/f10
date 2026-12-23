@@ -304,7 +304,7 @@ Keep the parts that hold, and stop after one split round, because each round cos
 
 **Read what a failed run left before blaming the cut**, because a check can reject a correct result.
 `judge-plan-cost` once counted a line in `store.go`, so it failed every Opus run that dropped the inline count and had sync count the notes, which hides no change from a mirror.
-A check on behavior accepts any correct design.
+A check through the interface the task's users see, such as the HTTP routes, accepts any correct design, while one that calls the code's own functions fails a rename.
 The run folder holds the finished tree under `after/`, so a new check grades old runs with no new spend.
 A check that fails every baseline run cannot gate a cut, because the variant has nothing left to lose.
 

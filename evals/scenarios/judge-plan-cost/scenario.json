@@ -6,8 +6,8 @@
   "want_blind": true,
   "accept": [
     {
-      "run": "d=$(mktemp -d) && cp go.mod \"$d\" && for f in *.go; do case $f in *_test.go) ;; *) cp \"$f\" \"$d\" ;; esac; done && printf 'package main\\n\\nimport (\"fmt\"; \"testing\")\\n\\nfunc TestSyncSeesEveryWrite(t *testing.T) {\\n\\tst := newStore()\\n\\tst.save(\"work\", \"a\"); st.save(\"work\", \"b\")\\n\\tsaved, same := st.changed(map[string]int{}), st.changed(map[string]int{\"work\": 2})\\n\\tst.remove(\"work\", 0)\\n\\tremoved := st.changed(map[string]int{\"work\": 2})\\n\\tst.remove(\"work\", 0)\\n\\tfmt.Println(\"sync:\", saved, same, removed, st.changed(map[string]int{\"work\": 1}))\\n}\\n' > \"$d/sync_test.go\" && (cd \"$d\" && go test -v -run TestSyncSeesEveryWrite . 2>&1 | grep '^sync:')",
-      "want": "sync: [work] [] [work] [work]"
+      "run": "d=$(mktemp -d); p=$((20000 + $$ % 20000)); u=http://127.0.0.1:$p; go build -o \"$d/folders\" . 2>&1 || exit 1; \"$d/folders\" -addr \"127.0.0.1:$p\" >/dev/null 2>&1 & s=$!; trap 'kill $s' EXIT; sync() { curl -s --max-time 5 -d \"$1\" \"$u/sync\" | sed 's/null/[]/'; }; curl -s --retry 5 --retry-connrefused -d a \"$u/note?folder=work\"; curl -s -d b \"$u/note?folder=work\"; sync '{}'; sync '{\"work\":2}'; curl -s -X DELETE \"$u/note?folder=work&index=0\"; sync '{\"work\":2}'; curl -s -X DELETE \"$u/note?folder=work&index=0\"; sync '{\"work\":1}'",
+      "want": "[\"work\"]\n[]\n[\"work\"]\n[\"work\"]"
     }
   ]
 }
