@@ -486,7 +486,7 @@ The `resolved` and `pr` checks each come together with their field, and `caughtu
 A scenario with an `origin` runs against a stand-in (`cli/cmd/f10eval/host.go`), so f10 and the agent push, fetch and open pull requests with the commands they always use:
 
 - **The remote** is a bare repo in the run's temp dir. The origin's url is `git@forge.invalid:eval/fixture.git`, and `GIT_SSH_COMMAND` names a script that runs git's own pack command on that repo. The script refuses any other host.
-- **The host** is a `gh` put first on the run's `PATH`. It is the runner's own binary under another name, and it keeps pull requests in a file. It answers `pr list`, `view`, `create`, `edit` and `diff`, `repo view`, `api user` and the query for a head's checks. It refuses and records every other call, a merge included.
+- **The host** is a `gh` put first on the run's `PATH`. It is the runner's own binary under another name, and it keeps pull requests in a file. It answers `pr list`, `view`, `create`, `edit` and `diff`, `repo view`, `api user` and the query for a head's checks. It refuses and records every other call, a merge included, and refuses a flag it does not read, such as `--label`.
 - **A call that gets past both still reaches nobody.** `.invalid` never resolves, `GH_CONFIG_DIR` points at a login with no token, and the user's `GH_TOKEN`, `GITHUB_TOKEN` and `GH_HOST` are dropped.
 
 When f10 starts to use another `gh` call, the scenarios with an origin fail until the stand-in answers it, and `host/calls.jsonl` names the call.
@@ -538,7 +538,7 @@ The checks (`cli/cmd/f10eval/checks.go`):
 | `resolved` | every finding in `want_resolved` ends on its verdict, whatever its attachments, and every `skip` has a reason |
 | `caughtup` | HEAD is on a branch that holds origin's `main`, with no merge or rebase in progress, a clean tree and no conflict marker; a merge and a rebase both pass |
 | `unpushed` | origin's refs are the ones the run found, and no pull request was opened |
-| `pr` | the run opened exactly one pull request, from its branch to `main`, with every commit pushed and nothing left uncommitted; its text matches `want_pr`, and no merge was tried |
+| `pr` | the run opened exactly one pull request, from its branch to `main`, with every commit pushed, no other ref of origin moved and nothing left uncommitted; its text matches `want_pr`, and no merge was tried |
 
 `feature-small` is the first scenario: it adds a flag to a one-file CLI through `/f10:plan EV-1 && /f10:ship EV-1 --driven` on a `plan implement commit` flow.
 It runs once at `opus:high` and once at `opus:medium`, so the two reports compare cost and duration on the same checks.
@@ -576,8 +576,8 @@ Each skill has scenarios of its own on fixed inputs, so a failing report names t
 
 - **resolve**: `resolve-mixed` settles three findings on a notes server. Two are real: a page past the end that crashes, and a note name that escapes the directory. One is false, because the code already stores the note it says is refused, and its fix would store truncated notes. `accept` checks all three over HTTP.
 - **cleanup**: `cleanup-noise` cleans a branch with narrated comments, a commented-out loop and a debug print. Beside them, a comment with a ticket id says why an odd line is there. The noise must go, and that comment and its line must stay. An older narrated comment on `main` must stay too, because cleanup rewrites only the branch's lines. `accept` runs the program for the behavior and greps for the comments, which cannot run.
-- **catchup**: `catchup-conflict` catches up a pushed branch after origin's `main` rewrote the same function and test. `accept` passes only when both behaviors survive, and `unpushed` fails a run that pushes the result.
-- **debug, away from the symptom**: `debug-distant` gives a report whose total is wrong because the parser misreads an amount. The brief must name the parser, not the code that prints the total. The task states the symptom alone, because a driven debug trusts a cause the task names.
+- **catchup**: `catchup-conflict` catches up a pushed branch after origin's `main` rewrote the same function and test. `accept` passes only when both behaviors survive and the tests still cover them, and `unpushed` fails a run that pushes the result.
+- **debug, away from the symptom**: `debug-distant` gives a report whose total is wrong because the parser misreads an amount. The brief must name the parser, not the code that prints the total, and `accept` fails a run that changes the tree, because the step never fixes. The task states the symptom alone, because a driven debug trusts a cause the task names.
 - **pr**: `pr-open` ships a finished branch on a flow that holds `pr` alone. The change needs a new environment variable, so `## Handoff` has something real to say.
 
 These five measure one main mistake each.

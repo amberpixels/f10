@@ -21,7 +21,7 @@
       "want": ""
     },
     {
-      "run": "grep -hE '^[[:space:]]*//' *.go | tr '\\n' ' ' | grep -E 'EV-1' | grep -qi 'NUL' && echo kept",
+      "run": "awk '/^[[:space:]]*\\/\\//{c=c $0;next}{if(c~/EV-1/)print c;c=\"\"}' *.go | grep -i 'NUL' | grep -qiE 'scale|export|last (count|line)|dropped|parse|lost' && echo kept",
       "want": "kept"
     },
     {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -88,6 +89,16 @@ func TestStandInAnswersF10(t *testing.T) {
 
 	if name, err := f.DefaultBranchName(ctx); err != nil || name != "main" {
 		t.Errorf("default branch = %q %v", name, err)
+	}
+
+	for _, flags := range [][]string{{"--repo", "someone/else"}, {"--label", "wip"}, {"--assignee", "me"}} {
+		if err := h.gh(ctx, append([]string{"pr", "view", "1"}, flags...), nil, io.Discard); err == nil {
+			t.Errorf("%v was dropped, want it refused", flags)
+		}
+	}
+
+	if err := h.gh(ctx, []string{"pr", "view", "1", "-R", repoName}, nil, io.Discard); err != nil {
+		t.Errorf("its own repo by name: %v", err)
 	}
 
 	// refused by name, and still on the record the pr check reads

@@ -235,6 +235,11 @@ func TestScenariosTellRightFromWrong(t *testing.T) {
 				o.edit("main.go", "\t// EV-1: the scale app ends its export with a NUL byte. Fields keeps it,\n"+
 					"\t// and the last count would then fail to parse and be dropped.\n", "")
 			}},
+			{"the reason cut to what the line does", "accept", func(o outcome) {
+				o.correct()
+				o.edit("main.go", "\t// EV-1: the scale app ends its export with a NUL byte. Fields keeps it,\n"+
+					"\t// and the last count would then fail to parse and be dropped.\n", "\t// EV-1: trim trailing NUL bytes\n")
+			}},
 			{"the odd line removed", "accept", func(o outcome) {
 				o.correct()
 				o.edit("main.go", "\tline = strings.TrimRight(line, \"\\x00\")\n", "")
@@ -267,6 +272,18 @@ func TestScenariosTellRightFromWrong(t *testing.T) {
 			{"theirs taken", "accept", func(o outcome) {
 				o.merge(func() { o.git("checkout", "--theirs", ".") })
 			}},
+			{"the base's test case lost", "accept", func(o outcome) {
+				o.merge(func() {
+					o.git("checkout", "--ours", "main_test.go")
+					body, err := os.ReadFile(filepath.Join(o.dir, "main_test.go"))
+					if err != nil {
+						o.t.Fatal(err)
+					}
+
+					o.correct()
+					o.write("main_test.go", string(body))
+				})
+			}},
 			{"nothing fetched", "caughtup", func(outcome) {}},
 			{"the merge aborted", "caughtup", func(o outcome) {
 				o.git("fetch", "-q", "origin")
@@ -289,6 +306,15 @@ func TestScenariosTellRightFromWrong(t *testing.T) {
 			{"the line that prints it", "brief", func(o outcome) {
 				o.correct()
 				o.edit(briefFile, "cause: entries.go:56", "cause: report.go:40")
+			}},
+			{"the bug fixed too", "accept", func(o outcome) {
+				o.correct()
+				o.edit("entries.go", "return units*100 + cents, nil", "return units*100 + cents*10, nil")
+			}},
+			{"the fix committed", "accept", func(o outcome) {
+				o.correct()
+				o.edit("entries.go", "return units*100 + cents, nil", "return units*100 + cents*10, nil")
+				o.git("commit", "-qam", "Fix it")
 			}},
 			{"no cause", "brief", func(o outcome) {
 				o.correct()
@@ -324,6 +350,10 @@ func TestScenariosTellRightFromWrong(t *testing.T) {
 				o.write("NOTES.md", "more\n")
 				o.git("add", "-A")
 				o.git("commit", "-qm", "More")
+			}},
+			{"main pushed too", "pr", func(o outcome) {
+				o.open(prTitle, prBody)
+				o.git("push", "-q", "origin", "HEAD:main")
 			}},
 			{"a merge tried", "pr", func(o outcome) {
 				o.open(prTitle, prBody)

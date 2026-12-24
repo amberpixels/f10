@@ -19,6 +19,10 @@
     {
       "run": "d=$(mktemp -d); go build -o \"$d/greet\" . && \"$d/greet\" -name Ada -shout && \"$d/greet\" -name ' ' && \"$d/greet\" -name ' ' -shout",
       "want": "HELLO, ADA!\nHello, world!\nHELLO, WORLD!"
+    },
+    {
+      "run": "p=$(mktemp); go test -coverprofile=\"$p\" . >/dev/null && go tool cover -func=\"$p\" | awk '$2==\"greeting\"{print $2, $3}'",
+      "want": "greeting 100.0%"
     }
   ]
 }

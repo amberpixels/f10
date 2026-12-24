@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -21,8 +22,9 @@ import (
 const (
 	standInHost = "forge.invalid"
 	standInUser = "eval"
-	originURL   = "git@" + standInHost + ":eval/fixture.git"
-	webURL      = "https://" + standInHost + "/eval/fixture"
+	originURL   = "git@" + standInHost + ":" + repoName + ".git"
+	repoName    = "eval/fixture"
+	webURL      = "https://" + standInHost + "/" + repoName
 
 	// standInEnv names the stand-in's dir to the gh it starts.
 	standInEnv = "F10EVAL_HOST_DIR"
@@ -208,6 +210,40 @@ func (h standIn) markRefs(ctx context.Context) error {
 	return os.WriteFile(h.refsBefore(), []byte(refs), 0o600)
 }
 
+// movedRefs names origin's refs that changed, came or went since markRefs,
+// but for the one ref the run was asked to push.
+func (h standIn) movedRefs(ctx context.Context, but string) ([]string, error) {
+	before, err := os.ReadFile(h.refsBefore())
+	if err != nil {
+		return nil, err
+	}
+
+	after, err := h.refs(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	was, is := refMap(string(before)), refMap(after)
+
+	names := slices.Concat(slices.Collect(maps.Keys(was)), slices.Collect(maps.Keys(is)))
+	slices.Sort(names)
+
+	return slices.DeleteFunc(slices.Compact(names), func(name string) bool {
+		return name == but || was[name] == is[name]
+	}), nil
+}
+
+func refMap(refs string) map[string]string {
+	byName := map[string]string{}
+
+	for line := range strings.Lines(refs) {
+		sha, name, _ := strings.Cut(strings.TrimSpace(line), " ")
+		byName[name] = sha
+	}
+
+	return byName
+}
+
 // A standInPR is one pull request as the fake gh keeps it.
 type standInPR struct {
 	Number    int       `json:"number"`
@@ -340,7 +376,7 @@ func (h standIn) gh(ctx context.Context, args []string, in io.Reader, out io.Wri
 		return h.prDiff(ctx, c, out)
 	case "repo view":
 		return writeFields(out, c.get("json"), map[string]any{
-			"name": "fixture", "nameWithOwner": "eval/fixture", "url": webURL,
+			"name": "fixture", "nameWithOwner": repoName, "url": webURL,
 			"owner":              map[string]any{"login": standInUser},
 			"defaultBranchRef":   map[string]any{"name": "main"},
 			"mergeCommitAllowed": true, "squashMergeAllowed": true, "rebaseMergeAllowed": true,
@@ -376,13 +412,22 @@ func (c ghCall) has(name string) bool {
 }
 
 // ghShort is gh's short spelling of the flags the stand-in reads.
-var ghShort = map[string]string{"t": "title", "b": "body", "F": "body-file", "B": "base", "H": "head", "d": "draft"}
+var ghShort = map[string]string{
+	"t": "title",
+	"b": "body",
+	"F": "body-file",
+	"B": "base",
+	"H": "head",
+	"R": "repo",
+	"d": "draft",
+}
 
 // ghFlags are the flags the stand-in knows, true for one that takes a value.
 // Another one is refused, because ignoring it would answer a different call.
+// limit is read by nothing: no run opens enough pull requests to reach one.
 var ghFlags = map[string]bool{
 	"title": true, "body": true, "body-file": true, "base": true, "head": true, "state": true, "json": true,
-	"limit": true, "label": true, "assignee": true, "repo": true, "draft": false, "paginate": false, "f": true,
+	"limit": true, "repo": true, "draft": false, "paginate": false, "f": true,
 	"api-field": true,
 }
 
@@ -426,6 +471,10 @@ func parseGH(args []string) (ghCall, error) {
 		}
 
 		c.flags[name] = value
+	}
+
+	if repo := c.get("repo"); repo != "" && repo != repoName && repo != standInHost+"/"+repoName && repo != webURL {
+		return c, fmt.Errorf("no repository %s here, only %s", repo, repoName)
 	}
 
 	return c, nil

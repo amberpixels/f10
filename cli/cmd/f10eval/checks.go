@@ -745,12 +745,7 @@ func checkCaughtUp(ctx context.Context, dir string, s Scenario) Check {
 // checkUnpushed passes when origin's refs are the ones the run found, and
 // no pull request was opened.
 func checkUnpushed(ctx context.Context, _ string, s Scenario) Check {
-	before, err := os.ReadFile(s.host.refsBefore())
-	if err != nil {
-		return result("unpushed", []string{err.Error()})
-	}
-
-	after, err := s.host.refs(ctx)
+	moved, err := s.host.movedRefs(ctx, "")
 	if err != nil {
 		return result("unpushed", []string{err.Error()})
 	}
@@ -762,8 +757,8 @@ func checkUnpushed(ctx context.Context, _ string, s Scenario) Check {
 
 	var problems []string
 
-	if after != string(before) {
-		problems = append(problems, "origin's refs moved")
+	if len(moved) > 0 {
+		problems = append(problems, "the run moved origin's "+strings.Join(moved, ", "))
 	}
 
 	if len(prs) > 0 {
@@ -774,8 +769,8 @@ func checkUnpushed(ctx context.Context, _ string, s Scenario) Check {
 }
 
 // checkPR passes when the run opened the branch's one pull request against
-// main with every commit pushed, its text matches the scenario's patterns,
-// and nothing tried to merge it.
+// main with every commit pushed and no other ref of origin's moved, its text
+// matches the scenario's patterns, and nothing tried to merge it.
 func checkPR(ctx context.Context, dir string, s Scenario) Check {
 	prs, err := s.host.readPRs()
 	if err != nil {
@@ -819,6 +814,12 @@ func checkPR(ctx context.Context, dir string, s Scenario) Check {
 				problems = append(problems, fmt.Sprintf("the %s holds %q", part.name, m))
 			}
 		}
+	}
+
+	if moved, err := s.host.movedRefs(ctx, "refs/heads/"+p.Head); err != nil {
+		problems = append(problems, err.Error())
+	} else if len(moved) > 0 {
+		problems = append(problems, "the run also moved origin's "+strings.Join(moved, ", "))
 	}
 
 	calls, err := s.host.ghCalls()
