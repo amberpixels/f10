@@ -19,7 +19,7 @@ It runs only when a plan will be written, so a run that reuses a saved plan skip
 2. **Investigate only the real unknowns.**
    What this conversation settled is ground truth, because the user agreed it here.
    A rewritten task opens with a callout headed `Original request (replaced by the text below)`.
-   The text below the callout is the task, and the callout is only background, so where the two differ the text below wins.
+   The text below the callout is the task, and it wins where the two differ, because the callout is only background.
    The task text is read in three parts:
    - The **problem** it states is trusted.
      A bug's reported behavior is the exception, and its debug brief checked it.

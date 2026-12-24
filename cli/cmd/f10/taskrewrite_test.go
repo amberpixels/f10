@@ -102,7 +102,7 @@ func issueRepo(t *testing.T, driver, state string) (rewriter, func() string, fun
 const original = "Users ask for this.\n\n![shot](https://x.example/a.png)\n\n- [ ] first\n\nAfter: FT-4"
 
 // The text written is the text previewed, with the original word for word in
-// the callout and the After: line last; a second rewrite keeps that original.
+// the callout and the After: line last. A second rewrite keeps that original.
 func TestTaskRewriteOnHostIssues(t *testing.T) {
 	for name, driver := range map[string]string{"no driver": "", "declined": "exit 3\n"} {
 		r, written, set := issueRepo(t, driver, "OPEN")

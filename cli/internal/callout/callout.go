@@ -124,8 +124,8 @@ func Outside(text string) iter.Seq2[int, string] {
 	}
 }
 
-// A span is one callout's lines: all of it in [start, end), the original in
-// [from, to).
+// A span is one callout's lines. All of it is in [start, end) and the
+// original in [from, to).
 type span struct {
 	start, from, to, end int
 	quoted               bool
@@ -171,7 +171,7 @@ func find(lines []string) (span, bool, error) {
 		}
 	}
 
-	// an example's fence closes; one still open here may hide a real callout
+	// an example's fence closes, so one still open may hide a real callout
 	if hidden {
 		return span{}, false, ErrBroken
 	}

@@ -2759,7 +2759,8 @@ It takes two calls, so the text written is the text somebody approved:
 
 1. `--preview` prints the whole new text on stdout and a token on stderr, and writes nothing.
 2. `--approved <token>`, with the same stdin, writes it.
-   It refuses when the task's text changed since the preview, or when stdin is not the text previewed, and either needs a new preview.
+   It refuses when the task's text changed since the preview, or when stdin is not the text previewed.
+   Either one needs a new preview.
 
 The callout is headed `Original request (replaced by the text below)`.
 On GitHub and GitLab it is a `<details>`, collapsed when the original is longer than 10 lines or 800 characters.

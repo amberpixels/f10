@@ -5,7 +5,8 @@ A task already written is an input too.
 Output: a conclusion you and the user reach together, in chat.
 Its commands are in the procedure (`f10 workbook step:brainstorm`), which the skill prints or names.
 
-Brainstorm writes nothing but the settled shape, on the run's task: into the task's own text, or as a comment (point 7).
+Brainstorm writes nothing but the settled shape, and only on the run's task (point 7).
+It goes into the task's own text or into a comment.
 To show what a shape would look like, put a few lines inline in chat, no more.
 
 1. **Separate the problem from the proposed shape.**
