@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
@@ -59,6 +60,8 @@ func (s *Server) reconcileRemote() {
 		return
 	}
 
+	released := s.remote != nil && s.remote.addr == addr
+
 	if s.remote != nil {
 		_ = s.remote.srv.Close()
 		s.Log.Printf("tailnet listener on %s closed", s.remote.addr)
@@ -66,7 +69,7 @@ func (s *Server) reconcileRemote() {
 	}
 
 	if addr != "" {
-		r, err := s.listenRemote(addr, cfg, host)
+		r, err := s.listenRemote(addr, cfg, host, released)
 		if err == nil {
 			s.remote, s.remoteAt = r, boundState(on, addr, cfg, host, tlsWhy)
 			s.Log.Printf("tailnet listener on %s", s.remoteAt.URL)
@@ -103,9 +106,14 @@ func (s *Server) retryRemoteTLS() RemoteState {
 }
 
 // listenRemote serves the API on addr, behind Remote's peer filter and
-// token check, over TLS when cfg is set; the caller holds mu.
-func (s *Server) listenRemote(addr string, cfg *tls.Config, host string) (*remoteServer, error) {
+// token check, over TLS when cfg is set. released says the daemon just
+// closed its own listener there. The caller holds mu.
+func (s *Server) listenRemote(addr string, cfg *tls.Config, host string, released bool) (*remoteServer, error) {
 	ln, err := (&net.ListenConfig{}).Listen(s.ctx, "tcp", addr)
+	if released {
+		ln, err = s.awaitReleased(addr, ln, err)
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("listening on %s: %w", addr, err)
 	}
@@ -128,6 +136,32 @@ func (s *Server) listenRemote(addr string, cfg *tls.Config, host string) (*remot
 	go func() { _ = srv.Serve(ln) }()
 
 	return &remoteServer{addr: addr, tls: cfg != nil, srv: srv}, nil
+}
+
+// releasedWait bounds the wait for a released port, which comes free within
+// milliseconds. releasedPoll is how often the bind is tried.
+const (
+	releasedWait = time.Second
+	releasedPoll = 5 * time.Millisecond
+)
+
+// awaitReleased retries a bind that found the port in use, because a process
+// being spawned holds a copy of the closed listener until its exec. It is only
+// for a port the daemon released: another program's would block mu each tick.
+func (s *Server) awaitReleased(addr string, ln net.Listener, err error) (net.Listener, error) {
+	deadline := time.Now().Add(releasedWait)
+
+	for errors.Is(err, syscall.EADDRINUSE) && time.Now().Before(deadline) {
+		select {
+		case <-s.ctx.Done():
+			return nil, err
+		case <-time.After(releasedPoll):
+		}
+
+		ln, err = (&net.ListenConfig{}).Listen(s.ctx, "tcp", addr)
+	}
+
+	return ln, err
 }
 
 // boundState is the listener bound on addr: its URL names the
