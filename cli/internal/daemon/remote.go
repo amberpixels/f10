@@ -106,7 +106,7 @@ func (s *Server) retryRemoteTLS() RemoteState {
 }
 
 // listenRemote serves the API on addr, behind Remote's peer filter and
-// token check, over TLS when cfg is set; released says the daemon just
+// token check, over TLS when cfg is set. released says the daemon just
 // closed its own listener there. The caller holds mu.
 func (s *Server) listenRemote(addr string, cfg *tls.Config, host string, released bool) (*remoteServer, error) {
 	ln, err := (&net.ListenConfig{}).Listen(s.ctx, "tcp", addr)
@@ -139,15 +139,15 @@ func (s *Server) listenRemote(addr string, cfg *tls.Config, host string, release
 }
 
 // releasedWait bounds the wait for a released port, which comes free within
-// milliseconds; releasedPoll is how often the bind is tried.
+// milliseconds. releasedPoll is how often the bind is tried.
 const (
 	releasedWait = time.Second
 	releasedPoll = 5 * time.Millisecond
 )
 
-// awaitReleased retries a bind that found the port in use: a process being
-// spawned holds a copy of the closed listener until its exec. Only for a port
-// the daemon released, since one another program owns would block mu each tick.
+// awaitReleased retries a bind that found the port in use, because a process
+// being spawned holds a copy of the closed listener until its exec. It is only
+// for a port the daemon released: another program's would block mu each tick.
 func (s *Server) awaitReleased(addr string, ln net.Listener, err error) (net.Listener, error) {
 	deadline := time.Now().Add(releasedWait)
 

@@ -67,7 +67,7 @@ func (f *fakeRemote) set(addr string, on bool, why string) {
 
 // freeAddr is a loopback address nothing listens on. ForkLock keeps a process
 // another test spawns from inheriting the socket, which would hold the port
-// past the close; net.Listen takes the same lock, hence the raw calls.
+// past the close. net.Listen takes the same lock, hence the raw calls.
 func freeAddr(t *testing.T) string {
 	t.Helper()
 
