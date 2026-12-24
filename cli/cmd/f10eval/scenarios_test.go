@@ -177,8 +177,8 @@ const (
 var buildSlots = make(chan struct{}, 3)
 
 // Every scenario here passes a correct result and fails each planted wrong
-// one on the check named for it, so a red eval means the step went wrong and
-// a green one means something.
+// one on the check named for it. Without that, neither a red eval nor a green
+// one would say anything about the step.
 func TestScenariosTellRightFromWrong(t *testing.T) {
 	t.Parallel()
 

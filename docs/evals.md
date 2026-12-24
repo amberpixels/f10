@@ -138,7 +138,7 @@ Beside each `<report>.json` the runner writes `<report>/`, named like the report
 - `after/`: the repo as the run left it, `.f10/` included, without `.git`.
 - `inputs/scenario.json`: the scenario file as written, with the prompts, the verify and the hidden `accept` commands, the rubric lines and the planted defects. `inputs/task.md` and `inputs/project.md` are the fixture's `tasks/<task>.md` and `f10/instructions/project.md`, where it has them.
 - `git/`: what `after/` lacks without its `.git`. `repo.bundle` holds every ref and HEAD, `status` is `git status`, and `operation` names a merge or rebase left in progress. So a git-based check that changes later can grade old runs with no new spend.
-- `host/`, for a scenario with an `origin`: the stand-in's pull requests (`prs.json`), every `gh` call the run made (`calls.jsonl`), and origin's refs before and after the run.
+- `host/`, only for a scenario with an `origin`. `prs.json` holds the stand-in's pull requests, and `calls.jsonl` every `gh` call the run made. `refs-before` and `refs-after` hold origin's refs on each side of the run.
 - `index.html`: the report page, written from the rest of the folder and the report. It is the one file here that is rebuilt, never read.
 
 A run that errors in setup still writes the folder, with its inputs at least.
@@ -483,10 +483,10 @@ The `resolved` and `pr` checks each come together with their field, and `caughtu
 
 ### The stand-in host
 
-A scenario with an `origin` runs against a stand-in (`cli/cmd/f10eval/host.go`), so f10 and the agent push, fetch and open pull requests with the commands they always use:
+A scenario with an `origin` runs against a stand-in, which `cli/cmd/f10eval/host.go` builds. So f10 and the agent push, fetch and open pull requests with the commands they always use:
 
 - **The remote** is a bare repo in the run's temp dir. The origin's url is `git@forge.invalid:eval/fixture.git`, and `GIT_SSH_COMMAND` names a script that runs git's own pack command on that repo. The script refuses any other host.
-- **The host** is a `gh` put first on the run's `PATH`. It is the runner's own binary under another name, and it keeps pull requests in a file. It answers `pr list`, `view`, `create`, `edit` and `diff`, `repo view`, `api user` and the query for a head's checks. It refuses and records every other call, a merge included, and refuses a flag it does not read, such as `--label`.
+- **The host** is a `gh` put first on the run's `PATH`. It is the runner's own binary under another name, and it keeps pull requests in a file. It answers `pr list`, `view`, `create`, `edit` and `diff`, `repo view`, `api user` and the query for a head's checks. It refuses every other call, a merge included. It records every call, answered or refused. It also refuses a flag it does not read, such as `--label`.
 - **A call that gets past both still reaches nobody.** `.invalid` never resolves, `GH_CONFIG_DIR` points at a login with no token, and the user's `GH_TOKEN`, `GITHUB_TOKEN` and `GH_HOST` are dropped.
 
 When f10 starts to use another `gh` call, the scenarios with an origin fail until the stand-in answers it, and `host/calls.jsonl` names the call.

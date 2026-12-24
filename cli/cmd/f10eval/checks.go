@@ -529,8 +529,9 @@ func (p Planted) holds(cause string) bool {
 	return p.covers(where{file: strings.TrimPrefix(m[1], "./"), line: n})
 }
 
-// checkBrief passes when the task's debug brief is saved, parses, and names a
-// bug, at the cause the scenario planted when it names one: the file is what the plan skill reads the task as debugged from.
+// checkBrief passes when the task's debug brief is saved, parses and names a
+// bug, because the plan skill reads the task as debugged from that file. A
+// scenario that plants a cause also wants the brief to name it.
 func checkBrief(_ context.Context, dir string, s Scenario) Check {
 	b, ok := ready.ReadBrief(storage.InRepo(dir), s.Task)
 
@@ -769,8 +770,8 @@ func checkUnpushed(ctx context.Context, _ string, s Scenario) Check {
 }
 
 // checkPR passes when the run opened the branch's one pull request against
-// main with every commit pushed and no other ref of origin's moved, its text
-// matches the scenario's patterns, and nothing tried to merge it.
+// main, with text that matches the scenario's patterns. Every commit must be
+// pushed, no other ref of origin's moved, and no merge tried.
 func checkPR(ctx context.Context, dir string, s Scenario) Check {
 	prs, err := s.host.readPRs()
 	if err != nil {

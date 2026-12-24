@@ -15,10 +15,10 @@ import (
 	"time"
 )
 
-// The stand-in host is what a scenario with an `origin` runs against: a bare
-// repo reached through a fake ssh, and a fake gh that keeps pull requests in
-// a file. standInHost never resolves (RFC 6761), so a call that gets past
-// either one fails instead of reaching a server.
+// A scenario with an `origin` runs against a stand-in host. It is a bare repo
+// behind a fake ssh, and a fake gh that keeps pull requests in a file.
+// standInHost never resolves (RFC 6761), so a call that gets past either one
+// fails instead of reaching a server.
 const (
 	standInHost = "forge.invalid"
 	standInUser = "eval"
@@ -87,7 +87,7 @@ func newStandIn(ctx context.Context, dir string) (standIn, error) {
 		return "", err
 	}
 
-	// the host's name alone makes f10 pick gh; no token goes beside it
+	// the host's name alone makes f10 pick gh, so no token goes beside it
 	hosts := standInHost + ":\n    user: " + standInUser + "\n    git_protocol: ssh\n"
 	if err := os.WriteFile(h.path("gh/hosts.yml"), []byte(hosts), 0o600); err != nil {
 		return "", err
@@ -128,8 +128,8 @@ func (h standIn) env(environ []string) []string {
 		"PATH="+h.path("bin")+string(os.PathListSeparator)+path,
 		standInEnv+"="+string(h),
 		"GH_CONFIG_DIR="+h.path("gh"),
-		// git runs the command through a shell; simple keeps git from
-		// probing it with OpenSSH's flags
+		// quoted because git runs it through a shell, and simple because
+		// git would otherwise probe it with OpenSSH's flags
 		"GIT_SSH_COMMAND='"+h.path("ssh")+"'",
 		"GIT_SSH_VARIANT=simple",
 	)
