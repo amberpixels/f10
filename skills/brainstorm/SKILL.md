@@ -17,7 +17,8 @@ argument-hint: "<idea, problem, or half-formed proposal | task-id [question]>"
   The preamble keeps it as a transient task, a task on this machine only that the tracker never hears of, and prints its id.
   An argument that names no idea ("let's brainstorm") counts as none.
   When this session or the branch already has a task, the preamble keeps nothing and prints a `steering` section that names it.
-  Text about that task is a question on it, and any other text is a new idea, which that section says how to keep.
+  Text about that task is a question on it.
+  Any other text is a new idea, and that section says how to keep it.
 - No argument:
   - An open question in this conversation, or a task just read in it: that is the subject.
     Say in one line which one you took, then start.

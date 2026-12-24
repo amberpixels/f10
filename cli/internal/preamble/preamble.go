@@ -119,7 +119,7 @@ type Args struct {
 func ParseArgs(raw string) Args { return Args{Args: skillargs.Parse(raw)} }
 
 // taskIDs are the tasks the argument names to the skill. An idea is prose, so
-// brainstorm takes `3 ideas for caching` and `SHA-256 is slow` as text: a
+// brainstorm takes `3 ideas for caching` and `SHA-256 is slow` as text. A
 // number or an unproven prefix is an id only with a colon or on its own.
 func (a Args) taskIDs(env Env) []string {
 	ids := a.TaskIDs()

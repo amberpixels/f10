@@ -22,8 +22,8 @@ type Args struct {
 	Pace    string
 	Subject string   // the first word left, the task id or the description's first word
 	Words   []string // what is left, the subject first
-	// Colon is a task subject typed with a colon after it (`FT-1: a note`),
-	// which marks even a bare number as an id.
+	// Colon is a task subject typed with a colon after it, as in `FT-1: a note`.
+	// It marks even a bare number as an id.
 	Colon bool
 	// AnyEdition is the user's go-ahead to run in a repo another edition
 	// claims. Like --driven, it holds for the whole chain.
