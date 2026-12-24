@@ -171,6 +171,11 @@ const (
 	briefFile    = ".f10/debug/EV-2.md"
 )
 
+// buildSlots caps the cases that build and run a fixture at once. Each one
+// starts several go commands, and packages tested beside this one hold calls
+// to a wall-clock limit that a loaded machine breaks.
+var buildSlots = make(chan struct{}, 3)
+
 // Every scenario here passes a correct result and fails each planted wrong
 // one on the check named for it, so a red eval means the step went wrong and
 // a green one means something.
@@ -334,6 +339,9 @@ func TestScenariosTellRightFromWrong(t *testing.T) {
 		for _, c := range cases {
 			t.Run(name+"/"+c.name, func(t *testing.T) {
 				t.Parallel()
+
+				buildSlots <- struct{}{}
+				defer func() { <-buildSlots }()
 
 				dir, s := readyRepo(t, s)
 				c.build(outcome{t, dir, s})
