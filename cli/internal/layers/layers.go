@@ -42,6 +42,7 @@ var Table = []Rule{
 	{Prefix: "internal/buildinfo", Rank: -2},
 	{Prefix: "internal/calendar", Rank: -2},
 	{Prefix: "internal/mdline", Rank: -2},
+	{Prefix: "internal/callout", Rank: -2}, // a rewritten task's original text, no I/O
 	{Prefix: "internal/reflink", Rank: -2}, // first-mention task links, no I/O
 	{Prefix: "internal/tasktitle", Rank: -2},
 	{Prefix: "internal/flow", Rank: -2},

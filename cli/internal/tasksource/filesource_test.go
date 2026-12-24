@@ -2,6 +2,7 @@ package tasksource_test
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -283,5 +284,30 @@ func TestFilesUpdateRefusesABadSet(t *testing.T) {
 		Update(context.Background(), io.Discard, wref("1"), hostops.Props{Set: []string{"novalue"}})
 	if err == nil || readTask(t, tg, "001-a.md") != "# A\n" {
 		t.Errorf("bad --set: err %v, file %q", err, readTask(t, tg, "001-a.md"))
+	}
+}
+
+func TestFilesSetBody(t *testing.T) {
+	tg := filesTarget(t)
+	writeTask(t, tg, "001-a.md", "---\nstatus: open\n---\n# A\n\nOld.\n\n## Comments\n\n### then\n\nhi\n")
+
+	src := tasksource.NewFilesSource(tg)
+
+	b, err := src.Body(t.Context(), wref("1"))
+	if err != nil || b.Text != "Old." || !b.Plain || b.Local {
+		t.Fatalf("body = %+v, %v", b, err)
+	}
+
+	if err := src.SetBody(t.Context(), wref("1"), "Older.", "New."); !errors.Is(err, tasksource.ErrBodyChanged) {
+		t.Errorf("over an edit: err = %v, want ErrBodyChanged", err)
+	}
+
+	if err := src.SetBody(t.Context(), wref("1"), "Old.", "New.\n"); err != nil {
+		t.Fatal(err)
+	}
+
+	want := "---\nstatus: open\n---\n# A\n\nNew.\n\n## Comments\n\n### then\n\nhi\n"
+	if got := readTask(t, tg, "001-a.md"); got != want {
+		t.Errorf("file = %q, want %q", got, want)
 	}
 }

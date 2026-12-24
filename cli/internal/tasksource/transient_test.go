@@ -87,6 +87,11 @@ func TestRoutedSourceFollowsTheAlias(t *testing.T) {
 		t.Errorf("promoted title = %q, %v, want Public", title, err)
 	}
 
+	// its text is the tracker task's too, so a rewrite never edits the old idea
+	if b, err := src.Body(t.Context(), tref("T1")); err != nil || b.Text != "Now on the tracker." || b.Local {
+		t.Errorf("promoted body = %+v, %v", b, err)
+	}
+
 	got, err := tg.Reference(t.Context(), "WIN-T1")
 	if err != nil || got.ID != "WIN-7" {
 		t.Errorf("Reference(WIN-T1) = %q, %v, want WIN-7", got.ID, err)

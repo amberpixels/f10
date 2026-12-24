@@ -67,10 +67,12 @@ func TransientSource(t *target.Target) FilesSource {
 	}
 }
 
+// CommentsHead is the line a task file's comments start at.
+const CommentsHead = "## Comments"
+
 const (
 	filesOpen     = "open"
 	parentKey     = "Parent"
-	commentsHead  = "## Comments"
 	filesLockWait = 10 * time.Second
 	filesSlugMax  = 40
 	filesDigits   = 3 // a file name's number width when no file sets a wider one
@@ -307,8 +309,8 @@ func (s FilesSource) Title(_ context.Context, r ref.Ref) (string, error) {
 func (s FilesSource) Comment(_ context.Context, _ io.Writer, r ref.Ref, body string) (string, error) {
 	f, err := s.edit(r, func(f *taskFile) error {
 		text := strings.TrimRight(f.body, "\n")
-		if !slices.Contains(strings.Split(text, "\n"), commentsHead) {
-			text += "\n\n" + commentsHead
+		if !slices.Contains(strings.Split(text, "\n"), CommentsHead) {
+			text += "\n\n" + CommentsHead
 		}
 
 		f.body = text + "\n\n### " + time.Now().UTC().Format(time.RFC3339) + "\n\n" + strings.TrimSpace(body) + "\n"
@@ -344,6 +346,32 @@ func (s FilesSource) Relink(_ context.Context, _ io.Writer, r ref.Ref, parent, _
 func (s FilesSource) SetAfter(_ context.Context, _ io.Writer, r, base ref.Ref) error {
 	_, err := s.edit(r, func(f *taskFile) error {
 		f.setLine("After", base.ID)
+
+		return nil
+	})
+
+	return err
+}
+
+func (s FilesSource) Body(_ context.Context, r ref.Ref) (TaskBody, error) {
+	f, err := s.find(r)
+
+	return TaskBody{Text: f.description(), Plain: true, Local: s.mark != ""}, err
+}
+
+func (s FilesSource) SetBody(_ context.Context, r ref.Ref, was, body string) error {
+	_, err := s.edit(r, func(f *taskFile) error {
+		if f.description() != was {
+			return ErrBodyChanged
+		}
+
+		title, _, _ := strings.Cut(f.body, "\n")
+		_, tail := f.split()
+
+		f.body = title + "\n\n" + strings.TrimSpace(body) + "\n"
+		if tail != "" {
+			f.body += "\n" + tail
+		}
 
 		return nil
 	})
@@ -666,7 +694,7 @@ func (f *taskFile) fields() string {
 func (f *taskFile) split() (string, string) {
 	lines := strings.SplitAfter(f.body, "\n")
 	for i, line := range lines {
-		if strings.TrimRight(line, "\r\n") == commentsHead {
+		if strings.TrimRight(line, "\r\n") == CommentsHead {
 			return strings.Join(lines[:i], ""), strings.Join(lines[i:], "")
 		}
 	}
@@ -690,6 +718,13 @@ func (f *taskFile) setLine(key, id string) {
 // text is the body below the title line.
 func (f *taskFile) text() string {
 	_, rest, _ := strings.Cut(f.body, "\n")
+
+	return strings.TrimSpace(rest)
+}
+
+// description is text without the comments.
+func (f *taskFile) description() string {
+	_, rest, _ := strings.Cut(f.fields(), "\n")
 
 	return strings.TrimSpace(rest)
 }

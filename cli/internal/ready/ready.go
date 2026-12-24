@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/callout"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
@@ -87,7 +88,7 @@ func ParseRead(out string, isID func(string) bool) []Task {
 
 	meta := false
 
-	for line := range strings.SplitSeq(out, "\n") {
+	for _, line := range callout.Outside(out) {
 		if rest, ok := strings.CutPrefix(line, "# "); ok {
 			if id, _, found := strings.Cut(rest, ":"); found && isID(id) {
 				tasks = append(tasks, Task{ID: id})
@@ -127,7 +128,7 @@ func ParseRead(out string, isID func(string) bool) []Task {
 func Untitled(id, out string) Task {
 	t := Task{ID: id}
 
-	for line := range strings.SplitSeq(out, "\n") {
+	for _, line := range callout.Outside(out) {
 		if t.Kind == "" && t.Created.IsZero() && !strings.HasPrefix(line, "#") {
 			t.status(line)
 		}

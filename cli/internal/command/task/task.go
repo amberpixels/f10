@@ -191,6 +191,21 @@ func Command() *cli.Command {
 				Action: runTaskComment,
 			},
 			{
+				Name: "rewrite",
+				Usage: "replace the task's text with markdown on stdin, its original text kept word for word in a " +
+					"callout on top: --preview prints the whole new text and a token, --approved writes it " +
+					"(exit 3: this tracker takes no rewrite here); a closed task is refused",
+				ArgsUsage: "[task-id]",
+				Flags: []cli.Flag{
+					&cli.BoolFlag{Name: "preview", Usage: "print the new text and its token, and write nothing"},
+					&cli.StringFlag{
+						Name:  "approved",
+						Usage: "write the text the preview with this `TOKEN` printed, unless the task or the text changed since",
+					},
+				},
+				Action: runTaskRewrite,
+			},
+			{
 				Name: "retitle",
 				Usage: "write tracker.title onto the task's title on the host's issues, or onto every issue's " +
 					"with --all (exit 3: the tracker is not the host's)",

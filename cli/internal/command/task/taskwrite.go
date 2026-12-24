@@ -9,6 +9,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/statusview"
@@ -106,6 +107,63 @@ func runTaskComment(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	return err
+}
+
+// runTaskRewrite writes only text a preview showed, so the approval holds in
+// the binary and not only in the skill that asked for it.
+func runTaskRewrite(ctx context.Context, cmd *cli.Command) error {
+	preview, token := cmd.Bool("preview"), strings.TrimSpace(cmd.String("approved"))
+	if preview == (token != "") {
+		return ui.Refuse(ui.ExitUsage, "run it with --preview first, then with --approved and the token that prints",
+			"task rewrite takes one of --preview and --approved; nothing was written")
+	}
+
+	t, err := target.For(ctx, cmd)
+	if err != nil {
+		return err
+	}
+
+	r, err := t.Reference(ctx, cmd.Args().First())
+	if err != nil {
+		return err
+	}
+
+	in, err := io.ReadAll(cmd.Reader)
+	if err != nil {
+		return fmt.Errorf("reading the new text from stdin: %w", err)
+	}
+
+	// the tracker is asked first, so one that takes no rewrite says so by
+	// exit 3 and never by a complaint about the text
+	rw, err := taskwrite.PrepareRewrite(ctx, t, r, string(in), cmd.ErrWriter)
+	if err != nil {
+		return err
+	}
+
+	if closedTask(ctx, t, r, cmd.ErrWriter) {
+		return fmt.Errorf("%s is closed, and a closed task keeps its text; nothing was written", r.ID)
+	}
+
+	if preview {
+		for _, lost := range rw.Dropped() {
+			ui.Warnf(cmd.ErrWriter, "the new text drops: %s", lost)
+		}
+
+		ui.Warnf(cmd.ErrWriter, "nothing written; once approved, run `%s task rewrite %s --approved %s` "+
+			"with the same stdin", edition.CLI(), r.ID, rw.Token())
+
+		_, err = fmt.Fprint(cmd.Writer, rw.Body)
+
+		return err
+	}
+
+	if err := rw.Write(ctx, token); err != nil {
+		return err
+	}
+
+	ui.Warnf(cmd.ErrWriter, "wrote the new text, the original kept in its callout")
+
+	return nil
 }
 
 // runTaskUpdate takes absolute values, so a rerun after a failure is safe.
@@ -308,6 +366,14 @@ func runTaskRetitle(ctx context.Context, cmd *cli.Command) error {
 // open work. The tracker's state wins, since a reopen never clears a finish;
 // the ledger decides only where the tracker gives no state or no answer.
 func RefuseClosed(ctx context.Context, t *target.Target, r ref.Ref, warn io.Writer) error {
+	if closedTask(ctx, t, r, warn) {
+		return fmt.Errorf("%s is closed; pass --closed to comment on it anyway", r.ID)
+	}
+
+	return nil
+}
+
+func closedTask(ctx context.Context, t *target.Target, r ref.Ref, warn io.Writer) bool {
 	info, err := tasksource.TasksFor(t).Info(ctx, r)
 
 	closed := info.Closed
@@ -316,12 +382,8 @@ func RefuseClosed(ctx context.Context, t *target.Target, r ref.Ref, warn io.Writ
 	}
 
 	if err != nil && !closed {
-		ui.Warnf(warn, "task state not read, commenting anyway: %v", err)
+		ui.Warnf(warn, "task state not read, writing anyway: %v", err)
 	}
 
-	if closed {
-		return fmt.Errorf("%s is closed; pass --closed to comment on it anyway", r.ID)
-	}
-
-	return nil
+	return closed
 }

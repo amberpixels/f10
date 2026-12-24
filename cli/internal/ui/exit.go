@@ -17,7 +17,7 @@ const (
 	ExitUsage = 2
 	// ExitDeclined is a normal "not here" answer the caller acts on, the same
 	// code a driver declines with (driver.ExitUnsupported): task children with
-	// no parent link, task create with no driver, task comment and update with
+	// no parent link, task create with no driver, task comment, rewrite and update with
 	// no write, forward with the task in this checkout, finish of someone
 	// else's PR, start with no task named, and review round with no next round.
 	ExitDeclined = 3

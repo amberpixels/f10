@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/archive"
+	"github.com/amberpixels/f10/cli/internal/callout"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -20,7 +21,7 @@ import (
 // LinkAfter puts link in place of the value on body's first After: line.
 func LinkAfter(body, link string) string {
 	lines := strings.Split(body, "\n")
-	for i, line := range lines {
+	for i, line := range callout.Outside(body) {
 		if hostops.AfterID(line) != "" {
 			lines[i] = "After: " + link
 

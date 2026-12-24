@@ -3,6 +3,7 @@ package hostops
 import (
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/callout"
 	"github.com/amberpixels/f10/cli/internal/mdline"
 )
 
@@ -12,8 +13,9 @@ func AfterIn(body string) string { return KeyIn(body, "after") }
 
 // KeyIn is the id the body's first `<key>: <id>` line names. It reads the
 // line as AfterIn reads After:, so a files tracker's Parent: parses alike.
+// A line of the original request in a callout names nothing.
 func KeyIn(body, key string) string {
-	for line := range strings.SplitSeq(body, "\n") {
+	for _, line := range callout.Outside(body) {
 		if id := KeyID(line, key); id != "" {
 			return id
 		}
@@ -66,7 +68,7 @@ func WithAfter(body, id string) string { return WithKey(body, "After", id) }
 func WithKey(body, key, id string) string {
 	lines := strings.Split(body, "\n")
 
-	for i, line := range lines {
+	for i, line := range callout.Outside(body) {
 		if KeyID(line, key) == "" {
 			continue
 		}

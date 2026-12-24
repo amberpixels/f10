@@ -118,6 +118,7 @@ f10 task create [--kind k] [--status s] [--priority p] [--label l]... [--parent 
 f10 task create --transient [--text t] < idea.md   # keep the text as typed as a task on this machine only, FT-T12; the tracker is not called
 f10 task promote <transient id> [--as id | --clear] [< task.md]   # create the tracker task from the draft on stdin, else from the transient's text; its plan, verdicts and lore move to the new id
 f10 task comment [id] [--closed] < comment.md   # a comment on the task; prints its url when the tracker gives one; a closed task needs --closed; the first bare mention of each task id is linked
+f10 task rewrite [id] --preview | --approved <token> < text.md   # replace the task's text, the original kept in a callout on top; --preview prints the whole new text and a token and writes nothing, --approved writes that text; exit 3 where the tracker takes no rewrite
 f10 task update [id] [--status s] [--priority p] [--label l]... [--kind k] [--assignee a] [--parent id] [--after id | none] [--set k=v]...   # absolute values
 f10 task retitle [id | --all] [--dry-run]   # write tracker.title onto the host's issue titles
 f10 plan read [id]       # the plan saved for that task; a bundle planned member by member prints each member's plan in order, under a `=== plan <id>: <path> ===` line
@@ -2664,7 +2665,7 @@ An `After:` line naming a transient that was never promoted is left out of the t
 
 Text that names one of the project's transient ids is refused, because nobody else can read it.
 The refusal quotes the line that names the id.
-The commands that refuse it are `pr create`, `pr edit`, `pr comment`, `commit`, `task create`, and `task comment` on a tracker task.
+The commands that refuse it are `pr create`, `pr edit`, `pr comment`, `commit`, `task create`, and `task comment` and `task rewrite` on a tracker task.
 The PR's hidden state block is exempt.
 Once its work lands, `f10 finish` closes an unpromoted transient and moves it to the archive.
 `task ref` still reads it there, so a `Task:` trailer on the default branch keeps naming something.
@@ -2689,7 +2690,7 @@ Text that leaves the machine never carries the marker.
 
 ## Links on the way out
 
-`pr create`, `pr edit`, `pr comment`, `task create` and `task comment` send text that renders links.
+`pr create`, `pr edit`, `pr comment`, `task create`, `task comment` and `task rewrite` send text that renders links.
 Each one links the first mention of every task id in that text as `task ref --md` would, the PR's own task included.
 A task id is a token in the project's id format, such as `FT-109` in any case, that stands on its own.
 An id inside a longer token stays as written, because it is part of that token.
@@ -2749,6 +2750,34 @@ Else the host's issues rewrite the body, and a tracker that edits no body exits 
 It goes to the driver as an update of its own, after the other properties, so a tracker without parent links declines only the link.
 On GitHub issues it is a sub-issue link.
 GitLab nests no issue under an issue, so there update exits **3**, as it does on a tracker whose driver declines it.
+
+## Rewrite
+
+`f10 task rewrite` replaces a task's text with the markdown on stdin and keeps the original request word for word in a callout above it.
+`/f10:brainstorm` uses it to put a settled shape on the task.
+It takes two calls, so the text written is the text somebody approved:
+
+1. `--preview` prints the whole new text on stdout and a token on stderr, and writes nothing.
+2. `--approved <token>`, with the same stdin, writes it.
+   It refuses when the task's text changed since the preview, or when stdin is not the text previewed.
+   Either one needs a new preview.
+
+The callout is headed `Original request (replaced by the text below)`.
+On GitHub and GitLab it is a `<details>`, collapsed when the original is longer than 10 lines or 800 characters.
+A task file gets a markdown quote instead, and so does an original that would break out of a `<details>`, such as one with an unclosed code fence.
+
+- **A second rewrite** keeps the first original and replaces the text below it.
+  The preview names each link, image and checklist item of the replaced text that the new one lacks.
+  A callout that a hand edit made unreadable is refused until someone mends it, so one callout never holds another.
+- **The `After:` line** the task has now stays, as the last line.
+  Every reader of an `After:` or `Parent:` line skips the callout, so the original's own line orders nothing.
+  New text that names another base is refused, and `f10 task update --after` sets it.
+- **A closed task** is refused.
+- **Exit 3** means the tracker takes no rewrite, as on any tracker that only a driver reaches, and brainstorm then offers a comment.
+
+The hosts have no edit that depends on the text it replaces.
+f10 reads the issue again right before it writes, so an edit made between that read and the write is still lost.
+A task file is compared and written under one lock.
 
 ## Retitle
 

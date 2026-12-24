@@ -211,8 +211,14 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 
 1. Before stating the settled shape, refresh every task it builds on or changes, since one may have finished.
    $ f10 task ref <id>...
-2. Save the settled shape on the run's task, on stdin. A transient task takes it at once; on a tracker task, show the exact text and post only on a yes.
-   when: a shape is settled and the run has a task
+2. Preview the task rewritten with the settled shape, on stdin; show the whole text it prints, then ask: rewrite the task, post the shape as a comment, or keep it in chat. Exit 3: say this tracker takes no rewrite, and offer the comment.
+   when: a shape is settled and the run's task is on the tracker
+   $ f10 task rewrite ABC-1 --preview
+3. Write the text just shown, with the same stdin and the token the preview printed.
+   when: the user chose to rewrite the task
+   $ f10 task rewrite ABC-1 --approved <token>
+4. Post the settled shape as a comment, on stdin.
+   when: the task is a transient one, or the user chose the comment
    $ f10 task comment ABC-1
 
 f10 workbook · step capture - from a description to a task on the tracker

@@ -40,8 +40,10 @@ Brainstorm, debug, judge, demo, explain, handoff, catchup and audit also run on 
 Brainstorm is the optional conversation before capture.
 It is about what to build, whether to build it, and in which shape.
 It takes a raw idea or a task already written, and after `/f10:read` it goes on with the task you read.
-It opens no run, and all it writes is the settled shape, as a comment on the task.
-On a tracker task you see that comment and approve it first.
+It opens no run, and all it writes is the settled shape, on the task.
+On a tracker task it offers to rewrite the task's text, and you see the whole new text and approve it first.
+The original request stays word for word in a callout at the top, and the text below it is the task from then on.
+You can have the shape posted as a comment instead, which is also what a tracker that takes no rewrite gets.
 It ends in a shape you hand to `/f10:plan` or `/f10:capture`, or in the decision not to build.
 
 ### Judge
@@ -165,7 +167,7 @@ A run reads `f10 <command> --help` when it needs a flag.
 
 - Every committing step commits through `f10 commit --step <step>`, which adds the `Task:`, `Step:` and `Review:` trailers ([traces](traces.md)) and commits nothing when it cannot.
 - Text that leaves the machine names a task by its title: a first mention in a PR or task body links it as `<ID>: <title>`.
-  `f10 pr create`, `pr edit`, `pr comment`, `task create` and `task comment` link a first mention left bare.
+  `f10 pr create`, `pr edit`, `pr comment`, `task create`, `task comment` and `task rewrite` link a first mention left bare.
   `f10 refs link <file>` does it for text f10 does not send.
 - A title or a commit message names another task as `<ID> (<title>)`.
 - An `After:` line holds one id, because the binary parses it.
