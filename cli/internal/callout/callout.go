@@ -32,6 +32,7 @@ var ErrBroken = errors.New("the callout holding the original request was edited 
 var (
 	openRE = regexp.MustCompile(`^<details\b[^>]*>$`)
 	tagRE  = regexp.MustCompile(`(?i)</?details\b[^>]*>`)
+	codeRE = regexp.MustCompile("`[^`]+`|``.+?``")
 	// up to three spaces may stand before a fence
 	fenceRE = regexp.MustCompile("^ {0,3}(`{3,}|~{3,})(.*)$")
 )
@@ -184,7 +185,7 @@ func closing(lines []string) int {
 	depth := 1
 
 	for i, line := range lines {
-		for _, tag := range tagRE.FindAllString(line, -1) {
+		for _, tag := range tags(line) {
 			depth += step(tag)
 
 			if depth == 0 {
@@ -200,6 +201,11 @@ func closing(lines []string) int {
 	return -1
 }
 
+// tags is a line's details tags. One in inline code is only named, not used.
+func tags(line string) []string {
+	return tagRE.FindAllString(codeRE.ReplaceAllString(line, ""), -1)
+}
+
 func step(tag string) int {
 	if strings.HasPrefix(tag, "</") {
 		return -1
@@ -213,14 +219,15 @@ func step(tag string) int {
 func encloses(text string) bool {
 	depth := 0
 
-	for _, tag := range tagRE.FindAllString(text, -1) {
-		if depth += step(tag); depth < 0 {
-			return false
-		}
-	}
-
 	var f fence
+
 	for line := range strings.SplitSeq(text, "\n") {
+		for _, tag := range tags(line) {
+			if depth += step(tag); depth < 0 {
+				return false
+			}
+		}
+
 		f.step(line)
 	}
 

@@ -24,6 +24,7 @@ func TestRoundTrip(t *testing.T) {
 		"rich":              {original: "![a](https://x/a.png)\n\n- [ ] one\n- [x] [two](https://x)\n\nAfter: FT-1"},
 		"nested details":    {original: "<details>\n<summary>log</summary>\n\nx\n\n</details>\n\ntail"},
 		"details in fence":  {original: fence + "html\n<details>\n</details>\n" + fence},
+		"named in code":     {original: "- `<details>` on GitHub, closed by ``</details>``\n\ntext"},
 		"lone close":        {original: fence + "\n</details>\n" + fence, quoted: true},
 		"close before open": {original: "</details>\n<details>", quoted: true},
 		"open fence":        {original: "see\n" + fence + "\ncode", quoted: true},
