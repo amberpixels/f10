@@ -2641,7 +2641,7 @@ A task id with a colon after it (`/f10:plan FT-12: keep the old flag`) names the
 
 `/f10:brainstorm` differs in two ways, because its argument is mostly prose:
 
-- A first word is a task only when it is surely an id: one with the project's declared prefix, `#12` or a url.
+- A first word is a task only when it is surely an id: one with the project's declared prefix, `#12`, or the url of one of the project's own tasks.
   A bare number needs a colon after it or nothing beside it, so `3 ideas for caching` is an idea.
   The same holds for a prefixed id when the project declares no id format.
 - Free text after `/f10:read` steers the task that was read, before the branch's or the run's.

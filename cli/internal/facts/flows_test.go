@@ -273,3 +273,16 @@ func TestCheckEdition(t *testing.T) {
 		t.Errorf("the default edition cuts nothing, yet: %v", clean.Problems)
 	}
 }
+
+// A flow named like a task id could never be picked by its word, because the
+// skills read that word as the task.
+func TestFlowNameIsNoTaskID(t *testing.T) {
+	t.Parallel()
+
+	for name, refused := range map[string]bool{"hotfix-2": true, "fix-t2": true, "hotfix": false, "phase-two": false, "v2": false} {
+		bad := strings.Join(checkFlowName(name), "; ")
+		if strings.Contains(bad, "shape of a task id") != refused {
+			t.Errorf("%s: problems %q, refused want %v", name, bad, refused)
+		}
+	}
+}

@@ -59,3 +59,29 @@ func TestReadSkillIsRemembered(t *testing.T) {
 	skill("plan", "FT-4")
 	want("once a plan starts", "")
 }
+
+// A driver's text may name no id, so the reference as typed is looked up. It
+// is remembered, and the run keeps its task.
+func TestAnUntitledReadIsRemembered(t *testing.T) {
+	env := testEnv(t)
+	env.TaskID = func(_ context.Context, _, ref string) string { return "FT-" + ref }
+
+	start := state.Run{Skill: "plan", Capture: "prior", Plan: "done", Ship: "upcoming"}
+	startState(t, env, &start)
+
+	if err := state.WriteArgs(env.StateDir, "s1", "read", "2", fixedNow); err != nil {
+		t.Fatal(err)
+	}
+
+	Dispatch(context.Background(), []byte(
+		`{"session_id":"s1","hook_event_name":"PostToolUse","tool_name":"Bash",`+
+			`"tool_input":{"command":"f10 task read 2"},"tool_response":{"stdout":"# Rate limits\\n\\nBody\\n"}}`), env)
+
+	if got := state.LastRead(env.StateDir, "s1"); got != "FT-2" {
+		t.Errorf("last read %q, want FT-2", got)
+	}
+
+	if r := loadS1(t, env); r.Task != "" {
+		t.Errorf("the run took the task %q", r.Task)
+	}
+}

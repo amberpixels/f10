@@ -1104,6 +1104,12 @@ func TestBrainstormTellsATaskFromAnIdea(t *testing.T) {
 		{"#12 how should this look?", false, "#12"},
 		{"12: how should this look?", false, "12"},
 		{"12", false, "12"},
+		{"https://github.com/acme/app/issues/12 how should this look?", false, "https://github.com/acme/app/issues/12"},
+		{"https://acme.example.com/browse/FT-12: how?", false, "https://acme.example.com/browse/FT-12"},
+		{"https://example.com/blog/post-12 should we do this?", false, ""},
+		{"https://example.com/blog/caching", false, ""},
+		{"https://github.com/acme/app/pull/12 went too far", false, ""},
+		{"https://github.com/acme/app2/issues/12 has a nice idea", false, ""},
 		{"3 ideas for caching", false, ""},
 		{"SHA-256 is slow here", false, ""},
 		{"SHA-256: is it slow here?", false, ""},
@@ -1115,7 +1121,7 @@ func TestBrainstormTellsATaskFromAnIdea(t *testing.T) {
 		t.Run(tc.args, func(t *testing.T) {
 			f := &fake{forward: 3}
 			env := newEnv(t, f, "brainstorm", tc.args)
-			env.IDPrefix, env.IDPrefixDerived = "FT", tc.derived
+			env.IDPrefix, env.IDPrefixDerived, env.IssueRepo = "FT", tc.derived, "github.com/acme/app"
 
 			Build(context.Background(), env)
 

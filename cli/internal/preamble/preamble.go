@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	neturl "net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ready"
 	"github.com/amberpixels/f10/cli/internal/skillargs"
@@ -80,6 +82,9 @@ type Env struct {
 	// IDPrefixDerived is a prefix taken from the project's name, which says
 	// nothing about how the tracker spells its ids.
 	IDPrefixDerived bool
+	// IssueRepo is the repo whose issues are the project's tasks, as
+	// host/owner/name. It is "" when another tracker holds them.
+	IssueRepo string
 	// Untracked and Planless say whether a flow, "" for default, needs no
 	// tracker task and writes no plan. Nil answers no for both.
 	Untracked func(flow string) bool
@@ -126,7 +131,11 @@ func (a Args) taskIDs(env Env) []string {
 		prefix, _, prefixed := strings.Cut(id, "-")
 
 		switch {
-		case strings.HasPrefix(id, "#"), strings.HasPrefix(id, "https://"):
+		case strings.HasPrefix(id, "#"):
+		case strings.HasPrefix(id, "https://"):
+			if !env.ownTask(id) {
+				return nil
+			}
 		case !prefixed:
 			if !marked {
 				return nil
@@ -138,6 +147,28 @@ func (a Args) taskIDs(env Env) []string {
 	}
 
 	return ids
+}
+
+var issuePathRe = regexp.MustCompile(`^/` + forge.IssuePath + `\d+/?$`)
+
+// ownTask reports a url of one of the project's tasks. A read takes the
+// number any link ends in, so an article's would open an unrelated task.
+func (env Env) ownTask(raw string) bool {
+	u, err := neturl.Parse(raw)
+	if err != nil {
+		return false
+	}
+
+	last := u.Path[strings.LastIndex(u.Path, "/")+1:]
+	if prefix, _, _ := strings.Cut(last, "-"); taskid.IsWord(last) && env.IDPrefix != "" &&
+		strings.EqualFold(prefix, env.IDPrefix) {
+		return true
+	}
+
+	page, repo := strings.ToLower(u.Host+u.Path), strings.ToLower(env.IssueRepo)
+	rest, ok := strings.CutPrefix(page, repo)
+
+	return ok && repo != "" && issuePathRe.MatchString(rest)
 }
 
 // describes reports an argument that is a description to the skill.

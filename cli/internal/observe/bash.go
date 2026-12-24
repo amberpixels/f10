@@ -122,7 +122,14 @@ func f10Action(args []string, stdout string, prs *[]string, commits *[][]string)
 			return []Observation{&TaskRead{ID: m[1]}}
 		}
 
-		return nil
+		// a failed read prints nothing on stdout, and help is no read
+		if strings.TrimSpace(stdout) == "" || slices.Contains(args, "--help") || slices.Contains(args, "-h") {
+			return nil
+		}
+
+		typed := append(positional(args[2:]), "")
+
+		return []Observation{&TaskRead{ID: typed[0], Untitled: true}}
 	case len(args) < 2 || args[1] != "create":
 		return nil
 	case args[0] == "pr" && len(*prs) > 0:
