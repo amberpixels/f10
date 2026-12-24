@@ -85,6 +85,8 @@ type Env struct {
 	// IssueRepo is the repo whose issues are the project's tasks, as
 	// host/owner/name. It is "" when another tracker holds them.
 	IssueRepo string
+	// Notion is a tracker whose task links carry a page id and no task id.
+	Notion bool
 	// Untracked and Planless say whether a flow, "" for default, needs no
 	// tracker task and writes no plan. Nil answers no for both.
 	Untracked func(flow string) bool
@@ -149,7 +151,10 @@ func (a Args) taskIDs(env Env) []string {
 	return ids
 }
 
-var issuePathRe = regexp.MustCompile(`^/` + forge.IssuePath + `\d+/?$`)
+var (
+	issuePathRe  = regexp.MustCompile(`^/` + forge.IssuePath + `\d+/?$`)
+	notionHostRe = regexp.MustCompile(`(?i)(?:^|\.)notion\.(?:so|com)$`)
+)
 
 // ownTask reports a url of one of the project's tasks. A read takes the
 // number any link ends in, so an article's would open an unrelated task.
@@ -157,6 +162,11 @@ func (env Env) ownTask(raw string) bool {
 	u, err := neturl.Parse(raw)
 	if err != nil {
 		return false
+	}
+
+	// the page may be no task, which only the fetch adapter can tell
+	if env.Notion && notionHostRe.MatchString(u.Host) {
+		return true
 	}
 
 	last := u.Path[strings.LastIndex(u.Path, "/")+1:]

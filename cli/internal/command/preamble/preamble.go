@@ -121,6 +121,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 		env.StaleAfter, env.Debug = t.Effective.StaleAfter, t.Effective.Debug
 		env.IDPrefix, env.IDOf = t.Effective.IDPrefix, t.IDOf(ctx)
 		env.IDPrefixDerived = t.Effective.IDPrefixDerived
+		env.Notion = t.Effective.TrackerKind == facts.TrackerNotion
 
 		if slices.Contains([]facts.TrackerKind{"", facts.TrackerGitHub, facts.TrackerGitLab}, t.Effective.TrackerKind) {
 			env.IssueRepo = ledger.NormalizeRemote(t.Probes.RemoteURL)

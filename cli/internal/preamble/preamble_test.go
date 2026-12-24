@@ -1210,3 +1210,21 @@ func TestJudgeTaskWithAColon(t *testing.T) {
 		t.Errorf("FT-1 was not read: %v", f.calls)
 	}
 }
+
+// A Notion task's link names no task id, so in a Notion project the page is
+// read as the task, and elsewhere it is part of the idea.
+func TestBrainstormOnANotionLink(t *testing.T) {
+	const page = "https://www.notion.so/acme/Rate-limits-0123456789abcdef0123456789abcdef"
+
+	for _, notion := range []bool{true, false} {
+		f := &fake{forward: 3}
+		env := newEnv(t, f, "brainstorm", page+" how should this look?")
+		env.IDPrefix, env.Notion = "FT", notion
+
+		Build(context.Background(), env)
+
+		if read := calledWith(f, "f10 task read "+page); read != notion {
+			t.Errorf("notion %v: read = %v: %v", notion, read, f.calls)
+		}
+	}
+}
