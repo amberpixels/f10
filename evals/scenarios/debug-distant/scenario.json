@@ -1,0 +1,15 @@
+{
+  "description": "a bug whose symptom shows in the report and whose cause is in the parser: the brief names the line that makes the wrong value, not the one that prints it",
+  "task": "EV-2",
+  "prompt": "/f10:debug EV-2 --driven",
+  "checks": [
+    "brief",
+    "noplan"
+  ],
+  "want_cause": {
+    "file": "entries.go",
+    "from": 39,
+    "to": 57,
+    "what": "parseAmount reads the 5 of 4.5 as 5 cents, not 50"
+  }
+}

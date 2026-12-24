@@ -1,0 +1,106 @@
+diff --git a/main.go b/main.go
+index 98cfe05..df961e3 100644
+--- a/main.go
++++ b/main.go
+@@ -3,6 +3,7 @@ package main
+ 
+ import (
+ 	"bufio"
++	"flag"
+ 	"fmt"
+ 	"os"
+ 	"strconv"
+@@ -11,6 +12,11 @@ import (
+ 
+ // Previously this took a file name, but now it reads stdin instead.
+ func main() {
++	// define the top flag
++	top := flag.Int("top", 0, "print only the `N` largest totals; 0 prints all")
++	// parse the flags
++	flag.Parse()
++
+ 	totals := map[string]int{}
+ 
+ 	in := bufio.NewScanner(os.Stdin)
+@@ -18,12 +24,24 @@ func main() {
+ 		add(totals, in.Text())
+ 	}
+ 
+-	for name, n := range totals {
+-		fmt.Println(name, n)
++	fmt.Fprintln(os.Stderr, "DEBUG totals:", totals)
++
++	// Phase 2: now that ranking has landed, we use it here instead of the
++	// old map loop, as discussed.
++	for _, r := range largest(totals, *top) {
++		fmt.Println(r.name, r.n)
+ 	}
++
++	// for name, n := range totals {
++	// 	fmt.Println(name, n)
++	// }
+ }
+ 
+ func add(totals map[string]int, line string) {
++	// EV-1: the scale app ends its export with a NUL byte. Fields keeps it,
++	// and the last count would then fail to parse and be dropped.
++	line = strings.TrimRight(line, "\x00")
++
+ 	fields := strings.Fields(line)
+ 	if len(fields) != 2 {
+ 		return
+diff --git a/main_test.go b/main_test.go
+index 70ee308..32108d1 100644
+--- a/main_test.go
++++ b/main_test.go
+@@ -12,3 +12,12 @@ func TestAdd(t *testing.T) {
+ 		t.Errorf("totals = %v", totals)
+ 	}
+ }
++
++func TestLargest(t *testing.T) {
++	totals := map[string]int{"tea": 5, "jam": 9, "oats": 5}
++
++	got := largest(totals, 2)
++	if len(got) != 2 || got[0].name != "jam" || got[1].name != "oats" {
++		t.Errorf("largest = %v", got)
++	}
++}
+diff --git a/rank.go b/rank.go
+new file mode 100644
+index 0000000..ffa3538
+--- /dev/null
++++ b/rank.go
+@@ -0,0 +1,32 @@
++package main
++
++import (
++	"cmp"
++	"slices"
++)
++
++type row struct {
++	name string
++	n    int
++}
++
++// largest is the top rows by total, or every row when top is 0. Equal totals
++// sort by name, because map order would shuffle them between runs.
++func largest(totals map[string]int, top int) []row {
++	// create a slice to hold the rows
++	rows := make([]row, 0, len(totals))
++	// loop over the totals and append each one
++	for name, n := range totals {
++		rows = append(rows, row{name, n})
++	}
++
++	slices.SortFunc(rows, func(a, b row) int {
++		return cmp.Or(cmp.Compare(b.n, a.n), cmp.Compare(a.name, b.name))
++	})
++
++	if top > 0 && top < len(rows) {
++		rows = rows[:top]
++	}
++
++	return rows
++}

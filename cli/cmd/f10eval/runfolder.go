@@ -26,6 +26,8 @@ const (
 	beforeDir      = lab.BeforeDir
 	afterDir       = lab.AfterDir
 	inputsDir      = lab.InputsDir
+	gitStateDir    = "git"
+	hostDir        = "host"
 )
 
 // A transcript is the stream as claude printed it, every turn of a run.
@@ -171,7 +173,7 @@ func (f *runFolder) before(repo string) error {
 // after keeps the repo as the run left it and its diff from the initial
 // commit, untracked files included. .f10/ stays out of the diff, as prepare
 // excluded it, and is in after/.
-func (f *runFolder) after(ctx context.Context, repo string) error {
+func (f *runFolder) after(ctx context.Context, repo string, host standIn) error {
 	if err := copyTree(repo, filepath.Join(f.dir, afterDir)); err != nil {
 		return err
 	}
@@ -181,7 +183,66 @@ func (f *runFolder) after(ctx context.Context, repo string) error {
 		return err
 	}
 
-	return os.WriteFile(filepath.Join(f.dir, diffFile), patch, 0o600)
+	if err := os.WriteFile(filepath.Join(f.dir, diffFile), patch, 0o600); err != nil {
+		return err
+	}
+
+	return errors.Join(f.gitState(ctx, repo), f.hostState(ctx, host))
+}
+
+// gitState keeps what after/ lacks without its .git: every ref and HEAD as a
+// bundle, the status, and the operation in progress. A check changed later
+// grades this run from them, with no new spend.
+func (f *runFolder) gitState(ctx context.Context, repo string) error {
+	dir := filepath.Join(f.dir, gitStateDir)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return err
+	}
+
+	bundle, err := filepath.Abs(filepath.Join(dir, "repo.bundle"))
+	if err != nil {
+		return err
+	}
+
+	if out, err := git(ctx, repo, "bundle", "create", "-q", bundle, "HEAD", "--all").CombinedOutput(); err != nil {
+		return fmt.Errorf("git bundle: %w: %s", err, out)
+	}
+
+	status, err := git(ctx, repo, "status", "--porcelain", "--branch").Output()
+	if err != nil {
+		return fmt.Errorf("git status: %w", err)
+	}
+
+	return errors.Join(
+		os.WriteFile(filepath.Join(dir, "status"), status, 0o600),
+		os.WriteFile(filepath.Join(dir, "operation"), []byte(operationIn(ctx, repo)+"\n"), 0o600),
+	)
+}
+
+// hostState keeps the stand-in's pull requests, calls and refs, which live
+// outside the repo.
+func (f *runFolder) hostState(ctx context.Context, host standIn) error {
+	if host == "" {
+		return nil
+	}
+
+	dir := filepath.Join(f.dir, hostDir)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return err
+	}
+
+	for _, src := range []string{host.prs(), host.calls(), host.refsBefore()} {
+		if err := copyFile(src, filepath.Join(dir, filepath.Base(src))); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+
+	refs, err := host.refs(ctx)
+	if err != nil {
+		return err
+	}
+
+	return os.WriteFile(filepath.Join(dir, "refs-after"), []byte(refs), 0o600)
 }
 
 // runPatch diffs the repo from its initial commit, untracked files included.
