@@ -47,8 +47,23 @@ type taskSource interface {
 	Relink(ctx context.Context, warnTo io.Writer, r ref.Ref, parent, unwritten string) error
 	// SetAfter rewrites the body's After: line to name base, "" to drop it.
 	SetAfter(ctx context.Context, warnTo io.Writer, r, base ref.Ref) error
+	Body(ctx context.Context, r ref.Ref) (TaskBody, error)
+	// SetBody replaces the body, or is ErrBodyChanged when it is no longer was.
+	SetBody(ctx context.Context, r ref.Ref, was, body string) error
 	Create(ctx context.Context, warnTo io.Writer, nt NewTask) (ref.Ref, string, error)
 }
+
+// TaskBody is a task's text without its title, properties and comments.
+type TaskBody struct {
+	Text string
+	// Plain is text people read unrendered, in a file.
+	Plain bool
+	// Local is a transient task's text, which only this machine holds.
+	Local bool
+}
+
+// ErrBodyChanged is a SetBody whose task was edited since the caller read it.
+var ErrBodyChanged = errors.New("the task's text changed since it was read")
 
 // NewTask is task create's input, read and resolved once whichever source
 // takes it; parent and after are zero when not given.
@@ -234,6 +249,24 @@ func (s FallbackSource) SetAfter(ctx context.Context, warnTo io.Writer, r, base 
 	err := s.first.SetAfter(ctx, warnTo, r, base)
 	if declined(err) {
 		return s.Rest.SetAfter(ctx, warnTo, r, base)
+	}
+
+	return err
+}
+
+func (s FallbackSource) Body(ctx context.Context, r ref.Ref) (TaskBody, error) {
+	b, err := s.first.Body(ctx, r)
+	if declined(err) {
+		return s.Rest.Body(ctx, r)
+	}
+
+	return b, err
+}
+
+func (s FallbackSource) SetBody(ctx context.Context, r ref.Ref, was, body string) error {
+	err := s.first.SetBody(ctx, r, was, body)
+	if declined(err) {
+		return s.Rest.SetBody(ctx, r, was, body)
 	}
 
 	return err
@@ -445,6 +478,16 @@ func (s driverSource) SetAfter(ctx context.Context, warnTo io.Writer, r, base re
 	return err
 }
 
+// Body has no driver verb: a driver's read mixes the body with the comments,
+// and it may leave out a part the tracker could not export.
+func (driverSource) Body(context.Context, ref.Ref) (TaskBody, error) {
+	return TaskBody{}, trackerdriver.ErrUnsupported
+}
+
+func (driverSource) SetBody(context.Context, ref.Ref, string, string) error {
+	return trackerdriver.ErrUnsupported
+}
+
 // Create passes the parent and the body's After: base as numbers, as every
 // driver verb's argument is.
 func (s driverSource) Create(ctx context.Context, warnTo io.Writer, nt NewTask) (ref.Ref, string, error) {
@@ -628,6 +671,27 @@ func (s HostSource) SetAfter(ctx context.Context, _ io.Writer, r, base ref.Ref) 
 	return s.h.SetAfter(ctx, r.Number, base.ID)
 }
 
+func (s HostSource) Body(ctx context.Context, r ref.Ref) (TaskBody, error) {
+	iss, err := s.h.Issue(ctx, r.Number)
+
+	return TaskBody{Text: iss.Body}, err
+}
+
+// SetBody reads again right before the write, since neither host's CLI can
+// make an edit depend on the text it replaces.
+func (s HostSource) SetBody(ctx context.Context, r ref.Ref, was, body string) error {
+	iss, err := s.h.Issue(ctx, r.Number)
+	if err != nil {
+		return err
+	}
+
+	if iss.Body != was {
+		return ErrBodyChanged
+	}
+
+	return s.h.EditIssue(ctx, r.Number, forge.IssueEdit{Body: &body})
+}
+
 func (s HostSource) Create(ctx context.Context, warnTo io.Writer, nt NewTask) (ref.Ref, string, error) {
 	return hostCreate(ctx, warnTo, s.t, s.h, nt)
 }
@@ -715,6 +779,14 @@ func (s RefusedSource) SetAfter(context.Context, io.Writer, ref.Ref, ref.Ref) er
 	return s.RefuseWrite(trackerdriver.VerbUpdate+" --after", UnwrittenNothing)
 }
 
+func (s RefusedSource) Body(context.Context, ref.Ref) (TaskBody, error) {
+	return TaskBody{}, s.RefuseWrite(VerbRewrite, UnwrittenNothing)
+}
+
+func (s RefusedSource) SetBody(context.Context, ref.Ref, string, string) error {
+	return s.RefuseWrite(VerbRewrite, UnwrittenNothing)
+}
+
 func (s RefusedSource) Create(context.Context, io.Writer, NewTask) (ref.Ref, string, error) {
 	return ref.Ref{}, "", s.RefuseCreate()
 }
@@ -768,6 +840,10 @@ func (s RefusedSource) why(verb string) string {
 
 	return head + "the driver at " + s.Driver.Path + " declines `" + verb + "`" + need
 }
+
+// VerbRewrite names task rewrite in a refusal. The driver contract has no
+// such verb.
+const VerbRewrite = "rewrite"
 
 // VerbNeeds names what needs each verb, for the refusal when a driver
 // declines it.

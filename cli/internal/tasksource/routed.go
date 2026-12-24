@@ -125,6 +125,18 @@ func (s RoutedSource) SetAfter(ctx context.Context, warnTo io.Writer, r, base re
 	return src.SetAfter(ctx, warnTo, r, base)
 }
 
+func (s RoutedSource) Body(ctx context.Context, r ref.Ref) (TaskBody, error) {
+	src, r := s.route(r)
+
+	return src.Body(ctx, r)
+}
+
+func (s RoutedSource) SetBody(ctx context.Context, r ref.Ref, was, body string) error {
+	src, r := s.route(r)
+
+	return src.SetBody(ctx, r, was, body)
+}
+
 // Create makes a tracker task, or a transient one when nt says so.
 func (s RoutedSource) Create(ctx context.Context, warnTo io.Writer, nt NewTask) (ref.Ref, string, error) {
 	if nt.Transient {

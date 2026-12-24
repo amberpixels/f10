@@ -317,9 +317,20 @@ func brainstormStep(_ Facts, a Args) []Action {
 			Run:  []Line{line(cli("task", "ref").A("<id>..."))},
 		},
 		{
-			Text: "Save the settled shape on the run's task, on stdin. A transient task takes it at once; " +
-				"on a tracker task, show the exact text and post only on a yes.",
-			When: "a shape is settled and the run has a task",
+			Text: "Preview the task rewritten with the settled shape, on stdin; show the whole text it prints, then ask: " +
+				"rewrite the task, post the shape as a comment, or keep it in chat. Exit 3: say this tracker takes no " +
+				"rewrite, and offer the comment.",
+			When: "a shape is settled and the run's task is on the tracker",
+			Run:  []Line{line(cli("task", "rewrite").A(id(a)).F("preview", ""))},
+		},
+		{
+			Text: "Write the text just shown, with the same stdin and the token the preview printed.",
+			When: "the user chose to rewrite the task",
+			Run:  []Line{line(cli("task", "rewrite").A(id(a)).F("approved", "<token>"))},
+		},
+		{
+			Text: "Post the settled shape as a comment, on stdin.",
+			When: "the task is a transient one, or the user chose the comment",
 			Run:  []Line{line(cli("task", "comment").A(id(a)))},
 		},
 	}

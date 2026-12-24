@@ -98,7 +98,7 @@ A task already written is an input too.
 Output: a conclusion you and the user reach together, in chat.
 Its commands are in the procedure (`f10 workbook step:brainstorm`), which the skill prints or names.
 
-Brainstorm writes nothing but the settled shape, as a comment on the run's task (point 7).
+Brainstorm writes nothing but the settled shape, on the run's task: into the task's own text, or as a comment (point 7).
 To show what a shape would look like, put a few lines inline in chat, no more.
 
 1. **Separate the problem from the proposed shape.**
@@ -144,18 +144,34 @@ To show what a shape would look like, put a few lines inline in chat, no more.
    A later `/f10:plan <id>` or `/f10:capture <id>` reads the shape from there, because the conversation may be gone by then.
    The run's task is the one the preamble read, the transient one it kept the idea as, or the one its `steering` section names.
    For a bundle it is the lead.
-   Save it with `f10 task comment <id>`, the statement on stdin:
-   - On a transient task, post it at once, because it stays on this machine.
-   - On a tracker task, other people read the comment.
-     Show its exact text, ask once with `AskUserQuestion` whether to post it, and post it only on a yes.
-     After a no, the shape stays in chat.
-   - A closed task refuses the comment.
+   How to save it depends on the task:
+   - On a transient task, post it at once with `f10 task comment <id>`, the statement on stdin, because it stays on this machine.
+   - On a tracker task, offer to rewrite the task with it, because the task's text still states the original request.
+     **Rewriting the task**, below, says how.
+   - A closed task takes neither.
      Never reopen the task, and never force the comment with `--closed`.
      Say the task is closed, and offer `/f10:capture` with the shape as a new task.
 
    Offer the next skill in one line, and leave the call to the user.
    It is `/f10:plan <id>`, with every id of a bundle.
    For a transient task, offer `/f10:capture <id>` beside it.
+
+**Rewriting the task** replaces its text with the statement, and keeps the original word for word in a callout above it.
+Other people read the task, so nothing is written before the user has seen the text and said yes.
+
+1. Write the statement so it stands on its own, for a reader who never saw this conversation: what to build, what is left out and the agreed shape.
+   Carry over from an earlier rewrite what still holds, because the new statement replaces that text.
+2. Run `f10 task rewrite <id> --preview` with the statement on stdin.
+   It prints the whole new text, and on stderr a token and a line for each link or checklist item the rewrite would drop.
+3. Show the new text in full with any such line, then ask once with `AskUserQuestion`:
+   - **Rewrite the task**: run `f10 task rewrite <id> --approved <token>` with the same stdin.
+   - **Post it as a comment**: run `f10 task comment <id>` with the statement on stdin, exactly as shown.
+   - **Keep it in chat**: write nothing.
+4. When the write says that the task's text changed, read the task again and take that edit into account.
+   Then start again from point 1, because the yes was for the older text.
+
+Exit 3, from the preview or the write, means this tracker takes no rewrite.
+Say so, show the statement as a comment, ask once whether to post it, and post it only on a yes.
 
 **Each turn is a chat reply** of a few short paragraphs, ending as point 7 says.
 Use no headings and no option matrix, and do not recap what the user just said.

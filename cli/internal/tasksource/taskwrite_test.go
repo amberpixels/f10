@@ -54,6 +54,39 @@ func TestHostRelink(t *testing.T) {
 	}
 }
 
+// SetBody writes the whole body on either host, and nothing once the issue
+// was edited after the caller read it.
+func TestHostSetBody(t *testing.T) {
+	f := testkit.NewFakes(t)
+	r := ref.Ref{ID: "FT-12", Number: "12"}
+
+	f.Script("gh issue view 12 --json number,title,state,labels,createdAt,url,body,assignees",
+		`{"url":"https://github.com/o/r/issues/12","body":"old"}`)
+	f.Script("gh issue edit 12 --body new", "")
+	f.Script("glab issue view 12 -F json",
+		`{"web_url":"https://gitlab.example.com/g/r/-/issues/12","description":"old"}`)
+	f.Script("glab issue update 12 --description new", "")
+
+	for cli, edit := range map[string]string{
+		"gh": "gh issue edit 12", "glab": "glab issue update 12",
+	} {
+		src := tasksource.TasksFor(testkit.ChildTarget(t, cli))
+
+		if b, err := src.Body(t.Context(), r); err != nil || b.Text != "old" || b.Plain {
+			t.Errorf("%s body = %+v, %v", cli, b, err)
+		}
+
+		if err := src.SetBody(t.Context(), r, "older", "new"); !errors.Is(err, tasksource.ErrBodyChanged) ||
+			f.Called(edit) {
+			t.Errorf("%s over an edit: err = %v, want ErrBodyChanged and no write", cli, err)
+		}
+
+		if err := src.SetBody(t.Context(), r, "old", "new"); err != nil || !f.Called(edit) {
+			t.Errorf("%s write: %v", cli, err)
+		}
+	}
+}
+
 // With no driver, a host tracker creates an issue: the labels and the
 // priority's label in the create, the number read from the printed url,
 // then the parent link by the child's database id.

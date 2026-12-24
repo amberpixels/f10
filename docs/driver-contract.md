@@ -157,6 +157,8 @@ Print the comment's url if the tracker gives one; f10 prints it back.
 - `--after` also arrives in an update of its own: rewrite the body's `After:` line to name task `<m>`, or drop it for `--after ""`.
   A driver that cannot edit the body exits `3`, for the same reason.
 
+No verb replaces a task's text yet, so `f10 task rewrite` exits 3 on a tracker that only a driver reaches.
+
 Every value is absolute: running the same update twice leaves the task as once.
 A property the tracker has no field for is dropped with a warning on stderr, as for `create`.
 
