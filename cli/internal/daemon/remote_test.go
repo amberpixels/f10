@@ -15,8 +15,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -63,19 +65,37 @@ func (f *fakeRemote) set(addr string, on bool, why string) {
 	f.mu.Unlock()
 }
 
-// freeAddr is a loopback address nothing listens on.
+// freeAddr is a loopback address nothing listens on. ForkLock keeps a process
+// another test spawns from inheriting the socket, which would hold the port
+// past the close; net.Listen takes the same lock, hence the raw calls.
 func freeAddr(t *testing.T) string {
 	t.Helper()
 
-	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	syscall.ForkLock.RLock()
+	defer syscall.ForkLock.RUnlock()
+
+	fd, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_STREAM, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	addr := ln.Addr().String()
-	_ = ln.Close()
+	defer func() { _ = syscall.Close(fd) }()
 
-	return addr
+	if err := syscall.Bind(fd, &syscall.SockaddrInet4{Addr: [4]byte{127, 0, 0, 1}}); err != nil {
+		t.Fatal(err)
+	}
+
+	sa, err := syscall.Getsockname(fd)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	in4, ok := sa.(*syscall.SockaddrInet4)
+	if !ok {
+		t.Fatalf("socket address = %T, want IPv4", sa)
+	}
+
+	return net.JoinHostPort("127.0.0.1", strconv.Itoa(in4.Port))
 }
 
 func remoteHello(ctx context.Context, addr, token string) error {
