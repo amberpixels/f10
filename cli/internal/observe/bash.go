@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/taskid"
 )
 
 var (
@@ -26,7 +27,9 @@ var (
 	pushRemote = regexp.MustCompile(`(?m)^To (\S+)`)
 	envAssign  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
 	// the first line `f10 task read` prints, a bundle's lead first
-	readTitle = regexp.MustCompile(`^# ([A-Za-z][A-Za-z0-9_]*-\d+|#\d+):`)
+	readTitle = regexp.MustCompile(
+		`^# ([A-Za-z][A-Za-z0-9_]*-(?:\d+|` + taskid.Transient + `)|` + taskid.Transient + `|#\d+):`,
+	)
 )
 
 // projectLoaded opens the project load's output, which the overlays-only
@@ -119,7 +122,14 @@ func f10Action(args []string, stdout string, prs *[]string, commits *[][]string)
 			return []Observation{&TaskRead{ID: m[1]}}
 		}
 
-		return nil
+		// a failed read prints nothing on stdout, and help is no read
+		if strings.TrimSpace(stdout) == "" || slices.Contains(args, "--help") || slices.Contains(args, "-h") {
+			return nil
+		}
+
+		typed := append(positional(args[2:]), "")
+
+		return []Observation{&TaskRead{ID: typed[0], Untitled: true}}
 	case len(args) < 2 || args[1] != "create":
 		return nil
 	case args[0] == "pr" && len(*prs) > 0:

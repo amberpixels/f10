@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 
@@ -16,6 +17,8 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/preamble"
 	"github.com/amberpixels/f10/cli/internal/projectload"
 	"github.com/amberpixels/f10/cli/internal/runplan"
@@ -117,6 +120,13 @@ func run(ctx context.Context, cmd *cli.Command) error {
 		env.Claimed = t.Effective.Edition
 		env.StaleAfter, env.Debug = t.Effective.StaleAfter, t.Effective.Debug
 		env.IDPrefix, env.IDOf = t.Effective.IDPrefix, t.IDOf(ctx)
+		env.IDPrefixDerived = t.Effective.IDPrefixDerived
+		env.Notion = t.Effective.TrackerKind == facts.TrackerNotion
+
+		if slices.Contains([]facts.TrackerKind{"", facts.TrackerGitHub, facts.TrackerGitLab}, t.Effective.TrackerKind) {
+			env.IssueRepo = ledger.NormalizeRemote(t.Probes.RemoteURL)
+		}
+
 		env.FetchCmd = workbook.FromEffective(edition.Process(), t.Effective, "").FetchCmd
 		env.Untracked = t.Effective.UntrackedFlow
 		env.Planless = func(name string) bool {

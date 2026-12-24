@@ -11,6 +11,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flow"
+	"github.com/amberpixels/f10/cli/internal/taskid"
 )
 
 // A flow is every step a task runs through: a leading `plan` runs only for a
@@ -142,11 +143,8 @@ var (
 	labelNameRE = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 )
 
-// checkFlow reports what is wrong with one flow. Step names are not checked
-// against a vocabulary: a project-defined step is any overlay's name. others
-// is every step the declared flows name, which no label may take. A
-// localOnly flow's finish may follow a commit, since it lands the branch here.
-func checkFlow(name string, written []string, localOnly bool, others ...string) []string {
+// checkFlowName reports why a flow cannot take the name.
+func checkFlowName(name string) []string {
 	var bad []string
 
 	if !flowNameRE.MatchString(name) {
@@ -160,6 +158,27 @@ func checkFlow(name string, written []string, localOnly bool, others ...string) 
 			fmt.Sprintf("flows: %q is reserved for the `flow next` command; name the flow otherwise", name),
 		)
 	}
+
+	// `hotfix-2: text` typed to a skill reads as the task hotfix-2
+	if taskid.IsWord(name) {
+		bad = append(
+			bad,
+			fmt.Sprintf(
+				"flows: %q has the shape of a task id, so a skill would read it as a task; name the flow otherwise",
+				name,
+			),
+		)
+	}
+
+	return bad
+}
+
+// checkFlow reports what is wrong with one flow. Step names are not checked
+// against a vocabulary: a project-defined step is any overlay's name. others
+// is every step the declared flows name, which no label may take. A
+// localOnly flow's finish may follow a commit, since it lands the branch here.
+func checkFlow(name string, written []string, localOnly bool, others ...string) []string {
+	bad := checkFlowName(name)
 
 	if len(written) == 0 {
 		return append(bad, fmt.Sprintf("flows.%s: no entries", name))

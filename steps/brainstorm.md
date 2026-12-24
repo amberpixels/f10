@@ -1,10 +1,11 @@
 # Step · brainstorm - from an idea to a decision about what to build
 
 Input: an idea, a problem, a proposed solution, or the question of whether to build anything at all.
+A task already written is an input too.
 Output: a conclusion you and the user reach together, in chat.
 Its commands are in the procedure (`f10 workbook step:brainstorm`), which the skill prints or names.
 
-Brainstorm writes nothing.
+Brainstorm writes nothing but the settled shape, as a comment on the run's task (point 7).
 To show what a shape would look like, put a few lines inline in chat, no more.
 
 1. **Separate the problem from the proposed shape.**
@@ -46,9 +47,22 @@ To show what a shape would look like, put a few lines inline in chat, no more.
    Before stating it, refresh every task the shape builds on or asks to change, because one read early in the conversation may have finished since.
    Name a task marked `[closed]` as shipped work, and say so in the statement.
 
-   When the preamble kept the idea as a transient task, add the statement to it as a comment: `f10 task comment <id>` with the statement on stdin.
-   The comment stays on this machine, and a later `/f10:plan <id>` or `/f10:capture <id>` reads the settled shape from the task, because the conversation may be gone by then.
-   Offer `/f10:plan <id>` or `/f10:capture <id>` in one line, and leave the call to the user.
+   Then save the statement on the run's task.
+   A later `/f10:plan <id>` or `/f10:capture <id>` reads the shape from there, because the conversation may be gone by then.
+   The run's task is the one the preamble read, the transient one it kept the idea as, or the one its `steering` section names.
+   For a bundle it is the lead.
+   Save it with `f10 task comment <id>`, the statement on stdin:
+   - On a transient task, post it at once, because it stays on this machine.
+   - On a tracker task, other people read the comment.
+     Show its exact text, ask once with `AskUserQuestion` whether to post it, and post it only on a yes.
+     After a no, the shape stays in chat.
+   - A closed task refuses the comment.
+     Never reopen the task, and never force the comment with `--closed`.
+     Say the task is closed, and offer `/f10:capture` with the shape as a new task.
+
+   Offer the next skill in one line, and leave the call to the user.
+   It is `/f10:plan <id>`, with every id of a bundle.
+   For a transient task, offer `/f10:capture <id>` beside it.
 
 **Each turn is a chat reply** of a few short paragraphs, ending as point 7 says.
 Use no headings and no option matrix, and do not recap what the user just said.

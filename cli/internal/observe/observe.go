@@ -77,6 +77,9 @@ type TaskRead struct {
 	Meta
 
 	ID string `json:"id"`
+	// Untitled is a read whose text names no id, as a driver's may: ID is
+	// then the reference as typed, "" for the branch's task.
+	Untitled bool `json:"untitled,omitempty"`
 }
 
 // PRCreated is a PR or MR opened with `gh pr create` or `glab mr create`.

@@ -127,7 +127,7 @@ Each term has a section in [docs/concepts.md](docs/concepts.md).
   A skill handles its arguments and modes, and the steps it runs do the work.
 - **Flow**: the steps a task runs through, declared under `flows:` in `project.md`.
   With none declared, it is `plan implement pr finish`.
-- **Brainstorm**: the conversation before capture, which writes nothing.
+- **Brainstorm**: the conversation before capture or plan, on an idea or a task.
 - **Judge**: a verdict on an idea, a task, a plan or a change, weighing cause against symptom.
 - **Review**: the bug hunt.
   A reviewer that never saw your session writes findings, and resolve gives each one a verdict.

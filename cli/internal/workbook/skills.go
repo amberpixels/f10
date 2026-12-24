@@ -119,13 +119,16 @@ type nextOffer struct {
 // and a test holds the two together. Offers in a row with the same When are
 // alternatives. An offer with no Skill names when none is offered.
 var nexts = map[string][]nextOffer{
-	"capture":    {{Skill: "plan", Arg: "<id>"}},
-	"plan":       {{Skill: "ship", Arg: "<id>"}},
-	"review":     {{Skill: "resolve", Arg: "<id>"}},
-	"cleanup":    {{Skill: "review"}},
-	"handoff":    {{Skill: "finish", Arg: "<id>"}},
-	"catchup":    {{Skill: "ship", Arg: "<id>", When: "when the run came from ship's failure report"}},
-	"brainstorm": alternatives("on the transient id, once a shape is settled", "plan", "capture"),
+	"capture": {{Skill: "plan", Arg: "<id>"}},
+	"plan":    {{Skill: "ship", Arg: "<id>"}},
+	"review":  {{Skill: "resolve", Arg: "<id>"}},
+	"cleanup": {{Skill: "review"}},
+	"handoff": {{Skill: "finish", Arg: "<id>"}},
+	"catchup": {{Skill: "ship", Arg: "<id>", When: "when the run came from ship's failure report"}},
+	"brainstorm": {
+		{Skill: "plan", Arg: "<id>", When: "once a shape is settled"},
+		{Skill: "capture", Arg: "<id>", When: "when the task is a transient one"},
+	},
 	"judge": append(
 		alternatives("on the idea's transient id after proceed on a raw idea", "plan", "capture"),
 		nextOffer{Skill: "plan", When: "after rethink on a task"},

@@ -18,7 +18,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 
 1. Run the brainstorm procedure.
    $ f10 workbook step:brainstorm
-2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1 or /f10:capture ABC-1 on the transient id, once a shape is settled. A chained `&& /f10:...` runs instead of being offered.
+2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1 once a shape is settled; /f10:capture ABC-1 when the task is a transient one. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill capture - turn a description into a tracker task
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -212,6 +212,9 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 
 1. Before stating the settled shape, refresh every task it builds on or changes, since one may have finished.
    $ f10 task ref <id>...
+2. Save the settled shape on the run's task, on stdin. A transient task takes it at once; on a tracker task, show the exact text and post only on a yes.
+   when: a shape is settled and the run has a task
+   $ f10 task comment ABC-1
 
 f10 workbook · step capture - from a description to a task on the tracker
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10

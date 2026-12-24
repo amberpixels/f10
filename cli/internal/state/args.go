@@ -51,24 +51,32 @@ func WriteArgs(dir, session, skill, args string, now time.Time) error {
 // names it and is fresh. `f10:plan` and `plan` name the same skill, under
 // the edition's prefix.
 func ReadArgs(dir, session, skill string, now time.Time) (string, bool) {
-	if dir == "" || session == "" {
-		return "", false
-	}
-
-	b, err := os.ReadFile(ArgsPath(dir, session))
-	if err != nil {
-		return "", false
-	}
-
-	var a skillArgs
-	if json.Unmarshal(b, &a) != nil {
-		return "", false
-	}
-
-	prefix := edition.Process().Prefix()
-	if strings.TrimPrefix(a.Skill, prefix) != strings.TrimPrefix(skill, prefix) || now.Sub(a.At) > argsFresh {
+	a, ok := latestArgs(dir, session)
+	if !ok || !a.of(skill) || now.Sub(a.At) > argsFresh {
 		return "", false
 	}
 
 	return a.Args, true
+}
+
+// latestArgs is the session's latest hand-over, however old.
+func latestArgs(dir, session string) (skillArgs, bool) {
+	var a skillArgs
+
+	if dir == "" || session == "" {
+		return a, false
+	}
+
+	b, err := os.ReadFile(ArgsPath(dir, session))
+	if err != nil || json.Unmarshal(b, &a) != nil {
+		return a, false
+	}
+
+	return a, true
+}
+
+func (a skillArgs) of(skill string) bool {
+	prefix := edition.Process().Prefix()
+
+	return strings.TrimPrefix(a.Skill, prefix) == strings.TrimPrefix(skill, prefix)
 }

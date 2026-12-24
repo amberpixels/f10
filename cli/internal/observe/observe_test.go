@@ -79,6 +79,9 @@ func TestFromBashCommandShapes(t *testing.T) {
 		},
 		{"f10 commit that failed", "f10 commit --step implement -m subject", "", nil},
 		{"f10 task read", "f10 task read FT-12", "# FT-12: Title\n\nOPEN\n", []string{"task_read"}},
+		{"f10 task read of a transient", "f10 task read FT-T12", "# FT-T12: Title\n\nOPEN\n", []string{"task_read"}},
+		{"f10 task read of an untitled doc", "f10 task read FT-12", "# Rate limits\n\nBody\n", []string{"task_read"}},
+		{"f10 task read help", "f10 task read --help", "NAME:\n   f10 task read\n", nil},
 		{"f10 task read that failed", "f10 task read FT-99", "", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

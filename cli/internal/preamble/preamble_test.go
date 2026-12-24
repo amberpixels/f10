@@ -1056,3 +1056,175 @@ func TestTransientKeepsTheLines(t *testing.T) {
 		t.Errorf("text = %q", got)
 	}
 }
+
+// An id typed with a colon after it names the task, as the bare id does.
+func TestTaskIDWithAColonIsTheTask(t *testing.T) {
+	for _, skill := range []string{"brainstorm", "plan", "ship"} {
+		for _, args := range []string{"FT-1 how should this look?", "FT-1: how should this look?"} {
+			t.Run(skill+"/"+args[:5], func(t *testing.T) {
+				f := &fake{forward: 3}
+				env := newEnv(t, f, skill, args)
+				env.IDPrefix = "FT"
+
+				Build(context.Background(), env)
+
+				if slices.ContainsFunc(f.calls, func(c string) bool {
+					return strings.HasPrefix(c, "f10 task create --transient")
+				}) {
+					t.Errorf("a transient was made beside FT-1: %v", f.calls)
+				}
+
+				if !slices.ContainsFunc(
+					f.calls,
+					func(c string) bool { return strings.HasPrefix(c, "f10 task read FT-1") },
+				) {
+					t.Errorf("FT-1 was never read: %v", f.calls)
+				}
+			})
+		}
+	}
+}
+
+func calledWith(f *fake, prefix string) bool {
+	return slices.ContainsFunc(f.calls, func(c string) bool { return strings.HasPrefix(c, prefix) })
+}
+
+// Brainstorm's argument is prose, so only a word that surely is an id names
+// a task, and any other text is kept as an idea.
+func TestBrainstormTellsATaskFromAnIdea(t *testing.T) {
+	for _, tc := range []struct {
+		args    string
+		derived bool
+		read    string // "" for an idea
+	}{
+		{"FT-1 how should this look?", false, "FT-1"},
+		{"ft-1: how should this look?", false, "ft-1"},
+		{"FT-1+FT-2: one page or two?", false, "FT-1+FT-2"},
+		{"FT-T3 how should this look?", false, "FT-T3"},
+		{"#12 how should this look?", false, "#12"},
+		{"12: how should this look?", false, "12"},
+		{"12", false, "12"},
+		{"https://github.com/acme/app/issues/12 how should this look?", false, "https://github.com/acme/app/issues/12"},
+		{"https://acme.example.com/browse/FT-12: how?", false, "https://acme.example.com/browse/FT-12"},
+		{"https://example.com/blog/post-12 should we do this?", false, ""},
+		{"https://example.com/blog/caching", false, ""},
+		{"https://github.com/acme/app/pull/12 went too far", false, ""},
+		{"https://github.com/acme/app2/issues/12 has a nice idea", false, ""},
+		{"3 ideas for caching", false, ""},
+		{"SHA-256 is slow here", false, ""},
+		{"SHA-256: is it slow here?", false, ""},
+		{"FT-1+SHA-256 how?", false, ""},
+		{"ABC-12: how should this look?", true, "ABC-12"},
+		{"ABC-12", true, "ABC-12"},
+		{"ABC-12 how should this look?", true, ""},
+	} {
+		t.Run(tc.args, func(t *testing.T) {
+			f := &fake{forward: 3}
+			env := newEnv(t, f, "brainstorm", tc.args)
+			env.IDPrefix, env.IDPrefixDerived, env.IssueRepo = "FT", tc.derived, "github.com/acme/app"
+
+			Build(context.Background(), env)
+
+			if idea := calledWith(f, "f10 task create --transient --text "+tc.args); idea != (tc.read == "") {
+				t.Errorf("kept as an idea = %v: %v", idea, f.calls)
+			}
+
+			if tc.read == "" && calledWith(f, "f10 task read") {
+				t.Errorf("an idea was read as a task: %v", f.calls)
+			}
+
+			if tc.read != "" && !slices.Contains(f.calls, "f10 task read "+tc.read) {
+				t.Errorf("%s was not read: %v", tc.read, f.calls)
+			}
+		})
+	}
+}
+
+// Brainstorm opens no run, so naming a task never renames the session's run.
+// The task is remembered for a follow-up that names none.
+func TestBrainstormOnATaskLeavesTheRun(t *testing.T) {
+	for name, read := range map[string]int{"read": 0, "unread": 1} {
+		t.Run(name, func(t *testing.T) {
+			f := &fake{forward: 3, read: read}
+			env := newEnv(t, f, "brainstorm", "FT-1: how should this look?")
+			env.IDPrefix = "FT"
+
+			out := Build(context.Background(), env)
+
+			if calledWith(f, "f10 state task") || strings.Contains(out, "state task") {
+				t.Errorf("the run's task would be renamed: %v\n%s", f.calls, out)
+			}
+
+			if read != 0 {
+				env.Adapter = true
+				Build(context.Background(), env)
+			}
+
+			if got := state.LastRead(env.StateDir, env.Session); got != "FT-1" {
+				t.Errorf("last read %q, want FT-1", got)
+			}
+		})
+	}
+}
+
+// A bare brainstorm after a read is about that task, whatever the branch or
+// an earlier run holds. Plan's description stays a new idea.
+func TestBrainstormAfterARead(t *testing.T) {
+	for _, tc := range []struct {
+		skill, last, current, steers string
+	}{
+		{"brainstorm", "FT-1", "", "FT-1"},
+		{"brainstorm", "FT-1", "FT-9", "FT-1"},
+		{"brainstorm", "", "FT-9", "FT-9"},
+		{"brainstorm", "", "", ""},
+		{"plan", "FT-1", "", ""},
+	} {
+		t.Run(tc.skill+" last="+tc.last+" current="+tc.current, func(t *testing.T) {
+			f := &fake{forward: 3, current: tc.current}
+			env := newEnv(t, f, tc.skill, "how should this look?")
+
+			if err := state.MarkRead(env.StateDir, env.Session, tc.last, env.Now); err != nil {
+				t.Fatal(err)
+			}
+
+			out := Build(context.Background(), env)
+
+			if made := calledWith(f, "f10 task create --transient"); made != (tc.steers == "") {
+				t.Errorf("a transient made = %v: %v", made, f.calls)
+			}
+
+			if tc.steers != "" &&
+				!strings.Contains(out, "read the text as steering for "+tc.steers+".\nUse "+tc.steers) {
+				t.Errorf("no steering for %s:\n%s", tc.steers, out)
+			}
+		})
+	}
+}
+
+// Judge names its task in the second word, which may carry a colon too.
+func TestJudgeTaskWithAColon(t *testing.T) {
+	f := &fake{}
+	Build(context.Background(), newEnv(t, f, "judge", "task FT-1: is this worth it?"))
+
+	if !slices.Contains(f.calls, "f10 task read FT-1") {
+		t.Errorf("FT-1 was not read: %v", f.calls)
+	}
+}
+
+// A Notion task's link names no task id, so in a Notion project the page is
+// read as the task, and elsewhere it is part of the idea.
+func TestBrainstormOnANotionLink(t *testing.T) {
+	const page = "https://www.notion.so/acme/Rate-limits-0123456789abcdef0123456789abcdef"
+
+	for _, notion := range []bool{true, false} {
+		f := &fake{forward: 3}
+		env := newEnv(t, f, "brainstorm", page+" how should this look?")
+		env.IDPrefix, env.Notion = "FT", notion
+
+		Build(context.Background(), env)
+
+		if read := calledWith(f, "f10 task read "+page); read != notion {
+			t.Errorf("notion %v: read = %v: %v", notion, read, f.calls)
+		}
+	}
+}
