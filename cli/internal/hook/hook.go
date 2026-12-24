@@ -447,7 +447,12 @@ func seed(ctx context.Context, env *Env, sid, skill, args, cwd, transcriptPath s
 	_ = state.Update(ctx, env.StateDir, sid, hookLockWait, env.now(), func(r *state.Run, _ bool) (bool, error) {
 		startUsage(env.StateDir, sid, transcriptPath)
 
-		return r.Seed(ctx, skill, args, cwd), nil
+		seeded := r.Seed(ctx, skill, args, cwd)
+		if seeded {
+			state.ForgetRead(env.StateDir, sid)
+		}
+
+		return seeded, nil
 	})
 }
 

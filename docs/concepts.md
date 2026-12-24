@@ -39,8 +39,10 @@ Brainstorm, debug, judge, demo, explain, handoff, catchup and audit also run on 
 
 Brainstorm is the optional conversation before capture.
 It is about what to build, whether to build it, and in which shape.
-It writes nothing, and it leaves no run state.
-It ends in a shape you hand to `/f10:capture`, or in the decision not to build.
+It takes a raw idea or a task already written, and after `/f10:read` it goes on with the task you read.
+It opens no run, and all it writes is the settled shape, as a comment on the task.
+On a tracker task you see that comment and approve it first.
+It ends in a shape you hand to `/f10:plan` or `/f10:capture`, or in the decision not to build.
 
 ### Judge
 

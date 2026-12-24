@@ -1,8 +1,8 @@
 ---
 name: brainstorm
-description: "f10 brainstorm skill - think an idea through with a senior engineer before it becomes a task. Use when the user says \"/f10:brainstorm <idea>\" or wants to discuss what to build, whether to build it at all, and how, without creating a task or a plan yet."
+description: "f10 brainstorm skill - think an idea, or a task already written, through with a senior engineer before it is planned. Use when the user says \"/f10:brainstorm <idea | task-id>\" or wants to discuss what to build, whether to build it at all, and how, without creating a task or a plan yet."
 allowed-tools: Bash, Read, Grep, Glob, Agent, AskUserQuestion, WebSearch, WebFetch
-argument-hint: "<idea, problem, or half-formed proposal>"
+argument-hint: "<idea, problem, or half-formed proposal | task-id [question]>"
 ---
 
 # f10 · brainstorm
@@ -11,12 +11,16 @@ argument-hint: "<idea, problem, or half-formed proposal>"
 - `--help`: print the Arguments list and stop (`conventions/core.md`), and nothing below applies.
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
+- `<task-id>`, or a bundle `ABC-1+ABC-2`, with or without text after it: the task to think through.
+  The preamble reads it and prints it, and the text is the question to start from.
 - `<idea>`: the idea to think through.
   The preamble keeps it as a transient task, a task on this machine only that the tracker never hears of, and prints its id.
   An argument that names no idea ("let's brainstorm") counts as none.
+  When this session or the branch already has a task, the preamble keeps nothing and prints a `steering` section that names it.
+  Text about that task is a question on it, and any other text is a new idea, which that section says how to keep.
 - No argument:
-  - An open question in this conversation: that is the idea.
-    Say in one line which question you took, then start.
+  - An open question in this conversation, or a task just read in it: that is the subject.
+    Say in one line which one you took, then start.
   - Nothing open: ask for the idea in one line and wait.
 
 !`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" brainstorm`
@@ -31,7 +35,7 @@ argument-hint: "<idea, problem, or half-formed proposal>"
 
 **Exit**
 - Stay in the discussion until the user closes it.
-- Next: `/f10:plan <id>` or `/f10:capture <id>` on the transient id, once a shape is settled.
+- Next: `/f10:plan <id>` once a shape is settled, or `/f10:capture <id>` when the task is a transient one.
 
 
 Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
@@ -88,11 +92,11 @@ A step that declines correctly, such as a judge's stop or a gap left on its defa
 
 # Step · brainstorm - from an idea to a decision about what to build
 
-Input: an idea, a problem, a proposed solution, or the question of whether to build anything at all.
+Input: an idea, a problem, a proposed solution, a task already written, or the question of whether to build anything at all.
 Output: a conclusion you and the user reach together, in chat.
 Its commands are in the procedure (`f10 workbook step:brainstorm`), which the skill prints or names.
 
-Brainstorm writes nothing.
+Brainstorm writes nothing but the settled shape, as a comment on the run's task (point 7).
 To show what a shape would look like, put a few lines inline in chat, no more.
 
 1. **Separate the problem from the proposed shape.**
@@ -134,9 +138,18 @@ To show what a shape would look like, put a few lines inline in chat, no more.
    Before stating it, refresh every task the shape builds on or asks to change, because one read early in the conversation may have finished since.
    Name a task marked `[closed]` as shipped work, and say so in the statement.
 
-   When the preamble kept the idea as a transient task, add the statement to it as a comment: `f10 task comment <id>` with the statement on stdin.
-   The comment stays on this machine, and a later `/f10:plan <id>` or `/f10:capture <id>` reads the settled shape from the task, because the conversation may be gone by then.
-   Offer `/f10:plan <id>` or `/f10:capture <id>` in one line, and leave the call to the user.
+   Then save the statement on the run's task, because a later `/f10:plan <id>` reads the shape from the task and the conversation may be gone by then.
+   The run's task is the one the preamble read, kept or named as the task to steer, and a bundle's is its lead.
+   Save it with `f10 task comment <id>`, the statement on stdin:
+   - On a transient task, post it at once, because it stays on this machine.
+   - On a tracker task, other people read the comment.
+     Show its exact text, ask once with `AskUserQuestion` whether to post it, and post it only on a yes.
+     After a no, the shape stays in chat.
+   - A closed task refuses the comment.
+     Leave it closed and unforced: say the task is closed, and offer `/f10:capture` with the shape as a new task.
+
+   Offer the next skill in one line, and leave the call to the user.
+   It is `/f10:plan <id>`, with every id of a bundle, and for a transient task `/f10:capture <id>` beside it.
 
 **Each turn is a chat reply** of a few short paragraphs, ending as point 7 says.
 Use no headings and no option matrix, and do not recap what the user just said.

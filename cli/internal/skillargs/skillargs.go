@@ -22,6 +22,9 @@ type Args struct {
 	Pace    string
 	Subject string   // the first word left, the task id or the description's first word
 	Words   []string // what is left, the subject first
+	// Colon is a task subject typed with a colon after it (`FT-1: a note`),
+	// which marks even a bare number as an id.
+	Colon bool
 	// AnyEdition is the user's go-ahead to run in a repo another edition
 	// claims. Like --driven, it holds for the whole chain.
 	AnyEdition bool
@@ -48,6 +51,9 @@ func Parse(raw string) Args {
 		case w == "--pace" && i+1 < len(fields):
 			i++
 			a.Pace = fields[i]
+		// before the flow word: an id with a colon is still the task
+		case len(a.Words) == 0 && strings.HasSuffix(w, ":") && idsIn(strings.TrimSuffix(w, ":")) != nil:
+			a.Words, a.Colon = append(a.Words, strings.TrimSuffix(w, ":")), true
 		case len(a.Words) == 0 && a.Flow == "" && strings.HasSuffix(w, ":") && len(w) > 1 && !strings.Contains(w, "/"):
 			a.Flow = strings.TrimSuffix(w, ":")
 		default:
@@ -66,13 +72,18 @@ func Parse(raw string) Args {
 // nil. A first word with an id's shape is one (taskid.IsWord), so
 // `x86-64 builds crash` stays a description.
 func (a Args) TaskIDs() []string {
-	if a.Subject == "" || a.PlanFile() {
+	if a.PlanFile() {
 		return nil
 	}
 
+	return idsIn(a.Subject)
+}
+
+// idsIn are the ids one word names, joined by `+`, or nil when any part is none.
+func idsIn(word string) []string {
 	var ids []string
 
-	for part := range strings.SplitSeq(a.Subject, "+") {
+	for part := range strings.SplitSeq(word, "+") {
 		number := strings.TrimPrefix(part, "#")
 		if !taskid.IsWord(part) && !taskid.IsNumber(number) && !strings.HasPrefix(part, "https://") {
 			return nil

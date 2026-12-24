@@ -310,11 +310,17 @@ func planStep(f Facts, a Args) []Action {
 	}
 }
 
-func brainstormStep(_ Facts, _ Args) []Action {
+func brainstormStep(_ Facts, a Args) []Action {
 	return []Action{
 		{
 			Text: "Before stating the settled shape, refresh every task it builds on or changes, since one may have finished.",
 			Run:  []Line{line(cli("task", "ref").A("<id>..."))},
+		},
+		{
+			Text: "Save the settled shape on the run's task, on stdin. A transient task takes it at once; " +
+				"on a tracker task, show the exact text and post only on a yes.",
+			When: "a shape is settled and the run has a task",
+			Run:  []Line{line(cli("task", "comment").A(id(a)))},
 		},
 	}
 }

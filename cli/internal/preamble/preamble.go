@@ -77,6 +77,9 @@ type Env struct {
 	Adapter bool
 	// IDPrefix is the project's task id prefix, "" when none is known.
 	IDPrefix string
+	// IDPrefixDerived is a prefix taken from the project's name, which says
+	// nothing about how the tracker spells its ids.
+	IDPrefixDerived bool
 	// Untracked and Planless say whether a flow, "" for default, needs no
 	// tracker task and writes no plan. Nil answers no for both.
 	Untracked func(flow string) bool
@@ -108,13 +111,47 @@ type Args struct {
 // ParseArgs reads the argument as the hook's seed does (skillargs.Parse).
 func ParseArgs(raw string) Args { return Args{Args: skillargs.Parse(raw)} }
 
+// taskIDs are the tasks the argument names to the skill. An idea is prose, so
+// brainstorm takes `3 ideas for caching` and `SHA-256 is slow` as text: a
+// number or an unproven prefix is an id only with a colon or on its own.
+func (a Args) taskIDs(env Env) []string {
+	ids := a.TaskIDs()
+	if env.Skill != "brainstorm" {
+		return ids
+	}
+
+	marked := a.Colon || len(a.Words) == 1
+
+	for _, id := range ids {
+		prefix, _, prefixed := strings.Cut(id, "-")
+
+		switch {
+		case strings.HasPrefix(id, "#"), strings.HasPrefix(id, "https://"):
+		case !prefixed:
+			if !marked {
+				return nil
+			}
+		case env.IDPrefix == "", strings.EqualFold(prefix, env.IDPrefix):
+		case !env.IDPrefixDerived || !marked:
+			return nil
+		}
+	}
+
+	return ids
+}
+
+// describes reports an argument that is a description to the skill.
+func (a Args) describes(env Env) bool {
+	return len(a.Words) > 0 && !a.PlanFile() && a.taskIDs(env) == nil
+}
+
 // readIDs are the tasks the preamble reads for the skill. Judge spells a
 // task `task <id>` and takes a bare number as a PR. Debug's report may open
 // with an id-shaped token, so only an id with the project's prefix is one.
-func (a Args) readIDs(skill, prefix string) []string {
-	switch skill {
-	case "plan", "ship":
-		return a.TaskIDs()
+func (a Args) readIDs(env Env) []string {
+	switch env.Skill {
+	case "plan", "ship", "brainstorm":
+		return a.taskIDs(env)
 	case "capture":
 		// capture on a transient id promotes it, so the task is read first
 		if taskid.IsTransient(a.Subject) {
@@ -123,7 +160,7 @@ func (a Args) readIDs(skill, prefix string) []string {
 	case "judge":
 		w := a.Subject
 		if w == "task" && len(a.Words) > 1 {
-			w = a.Words[1]
+			w = strings.TrimSuffix(a.Words[1], ":")
 		}
 
 		if taskid.IsWord(w) {
@@ -132,8 +169,8 @@ func (a Args) readIDs(skill, prefix string) []string {
 	case "debug":
 		// an error code such as ERR-500 has an id's shape, and the tracker
 		// would answer for its number, so only the project's own prefix counts
-		if taskid.IsWord(a.Subject) && prefix != "" &&
-			strings.HasPrefix(strings.ToUpper(a.Subject), strings.ToUpper(prefix)+"-") {
+		if taskid.IsWord(a.Subject) && env.IDPrefix != "" &&
+			strings.HasPrefix(strings.ToUpper(a.Subject), strings.ToUpper(env.IDPrefix)+"-") {
 			return []string{a.Subject}
 		}
 	}
@@ -173,7 +210,8 @@ func Build(ctx context.Context, env Env) string {
 
 	// a description becomes a task on this machine before anything reads it,
 	// so the run has an id and the tracker hears nothing
-	if a.FreeText() && slices.Contains(transientSkills, env.Skill) {
+	described := a.describes(env) && slices.Contains(transientSkills, env.Skill)
+	if described {
 		section, fail := makeTransient(ctx, env, &a)
 		if fail != "" {
 			return failure(ctx, env, &b, edition.CLI()+" task create --transient", fail,
@@ -183,7 +221,7 @@ func Build(ctx context.Context, env Env) string {
 		sections = append(sections, section)
 	}
 
-	ids := a.TaskIDs()
+	ids := a.taskIDs(env)
 
 	// a report's first word may have an id's shape: debug's procedure names a
 	// task only once one was read
@@ -226,7 +264,12 @@ func Build(ctx context.Context, env Env) string {
 		}
 	}
 
-	if reads := a.readIDs(env.Skill, env.IDPrefix); len(reads) > 0 {
+	reads := a.readIDs(env)
+	if described && env.Skill == "brainstorm" {
+		reads = nil // the idea just kept is the argument, already in the conversation
+	}
+
+	if len(reads) > 0 {
 		if env.Adapter || env.Created != "" || env.Kind != "" {
 			return adapterFacts(ctx, env, a, reads, &b)
 		}
@@ -240,7 +283,11 @@ func Build(ctx context.Context, env Env) string {
 			if read := headerIDs(out); len(read) == len(reads) {
 				a.Read = read
 			}
-			if url := firstURL(out); url != "" {
+
+			// brainstorm opens no run, so it never renames the one this session has
+			if env.Skill == "brainstorm" {
+				_ = state.MarkRead(env.StateDir, env.Session, cmpOr(a.Lead, canonical(env, reads[0])), env.Now)
+			} else if url := firstURL(out); url != "" {
 				_, _, _ = env.Run(ctx, env.Cwd, env.Self, "state", "task", cmpOr(a.Lead, reads[0]), url)
 			}
 
@@ -281,7 +328,7 @@ func Build(ctx context.Context, env Env) string {
 				return factsOnly(env, &b, sections, "the task and its facts")
 			}
 
-			if plans := bundlePlans(env, a, reads); plans != "" && env.Skill != "judge" && env.Skill != "debug" {
+			if plans := bundlePlans(env, a, reads); plans != "" && (env.Skill == "plan" || env.Skill == "ship") {
 				sections = append(sections, plans)
 			}
 		default:
@@ -336,13 +383,16 @@ var transientSkills = []string{"plan", "ship", "brainstorm"}
 // The text is then printed as steering, because free text beside a task
 // steers the run. It returns a failure's text second.
 func makeTransient(ctx context.Context, env Env, a *Args) (string, string) {
+	if env.Skill == "brainstorm" {
+		// the user's own read is a newer choice than the branch or an earlier run
+		if id := state.LastRead(env.StateDir, env.Session); id != "" {
+			return steering(env, id, "the last task read in this session"), ""
+		}
+	}
+
 	if out, code, err := env.Run(ctx, env.Cwd, env.Self, "task", "current"); err == nil && code == 0 {
 		if id := strings.TrimSpace(out); id != "" {
-			return "=== " + edition.CLI() + " steering ===\n" +
-				"The argument is free text, and " + id + " is already this run's task, from the branch or this session, " +
-				"so no new task was made: read the text as steering for " + id + ".\n" +
-				"If the text is a new idea instead, pipe it to `" + edition.CLI() + " task create --transient`, then run `" +
-				edition.CLI() + " preamble " + env.Skill + " -- <the id it prints>` and follow that text.\n", ""
+			return steering(env, id, "already this run's task, from the branch or this session"), ""
 		}
 	}
 
@@ -376,6 +426,22 @@ func makeTransient(ctx context.Context, env Env, a *Args) (string, string) {
 		"It names the plan, the verdicts and the lore of this run. Its id never goes into a branch name, " +
 		"a commit subject or PR text.\n" +
 		"If the text describes no task, close it with `" + edition.CLI() + " task update " + id + " --status closed` and stop.\n", ""
+}
+
+// steering prints free text beside the task the run has. Only the model can
+// tell a follow-up on that task from a new idea, so it gets both ways on.
+func steering(env Env, id, why string) string {
+	s := "=== " + edition.CLI() + " steering ===\n" +
+		"The argument is free text, and " + id + " is " + why + ", " +
+		"so no new task was made: read the text as steering for " + id + ".\n"
+
+	if env.Skill == "brainstorm" {
+		s += "Use " + id + " wherever the procedure prints `<id>`. If its text is not in this conversation, run `" +
+			edition.CLI() + " task read " + id + "` first.\n"
+	}
+
+	return s + "If the text is a new idea instead, pipe it to `" + edition.CLI() + " task create --transient`, then run `" +
+		edition.CLI() + " preamble " + env.Skill + " -- <the id it prints>` and follow that text.\n"
 }
 
 // text is the description as typed, its line breaks kept: the argument
@@ -442,7 +508,7 @@ func (a Args) named(id string) Args {
 		a.Raw += " &&" + tail
 	}
 
-	a.Words, a.Subject = []string{id}, id
+	a.Words, a.Subject, a.Colon = []string{id}, id, false
 
 	return a
 }
@@ -593,9 +659,14 @@ func unread(env Env, a Args, why string) string {
 
 	args := "'" + strings.ReplaceAll(a.Raw, "'", `'\''`) + "'"
 
+	record := ", and record it with `" + edition.CLI() + " state task <id> <url>`"
+	if env.Skill == "brainstorm" {
+		record = "" // it opens no run, and the call would rename the session's
+	}
+
 	return "=== " + edition.CLI() + " task: not read ===\n" +
 		"`" + edition.CLI() + " task read` could not read it (" + strings.TrimSpace(why) + ").\n" +
-		"Read the task with " + adapter + ", and record it with `" + edition.CLI() + " state task <id> <url>`.\n" +
+		"Read the task with " + adapter + record + ".\n" +
 		"Its labels give its kind: " + labelKinds + ".\n" +
 		"Then run `" + edition.CLI() + " preamble --adapter [--created <YYYY-MM-DD>] [--kind <bug|refactor|spike>] " + env.Skill + " -- " + args +
 		"` with the created date and the kind you read, each left out when the task shows none, and follow the task facts it prints.\n"
@@ -628,6 +699,10 @@ func adapterFacts(ctx context.Context, env Env, a Args, ids []string, b *strings
 	}
 
 	tasks[0].Created, tasks[0].Kind = created, env.Kind
+
+	if env.Skill == "brainstorm" {
+		_ = state.MarkRead(env.StateDir, env.Session, tasks[0].ID, env.Now)
+	}
 
 	answer, err := resolve(env, a, tasks)
 	if err != nil {

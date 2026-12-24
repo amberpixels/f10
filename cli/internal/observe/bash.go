@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/taskid"
 )
 
 var (
@@ -26,7 +27,9 @@ var (
 	pushRemote = regexp.MustCompile(`(?m)^To (\S+)`)
 	envAssign  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
 	// the first line `f10 task read` prints, a bundle's lead first
-	readTitle = regexp.MustCompile(`^# ([A-Za-z][A-Za-z0-9_]*-\d+|#\d+):`)
+	readTitle = regexp.MustCompile(
+		`^# ([A-Za-z][A-Za-z0-9_]*-(?:\d+|` + taskid.Transient + `)|` + taskid.Transient + `|#\d+):`,
+	)
 )
 
 // projectLoaded opens the project load's output, which the overlays-only

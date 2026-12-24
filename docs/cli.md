@@ -244,7 +244,7 @@ After the project load it prints the skill's procedure, so the mechanics load wi
 The procedure is `f10 workbook <skill>` with the task, `--driven`, and ship's flow and pace.
 The built skill itself carries `conventions/core.md`, its modes and its steps (docs/editions.md), so the preamble prints none of them.
 The preamble writes little run state itself.
-It records the task and its url once read, and sets `plan running` for plan given a task.
+It records the task and its url once read, except for brainstorm, which opens no run, and sets `plan running` for plan given a task.
 It clears the state after a forward.
 When it fails, it writes `failed` with a note.
 That `failed` marks the session's running phase, else the phase the skill opens, so a driven agent reads as failed, not stalled.
@@ -2637,6 +2637,15 @@ That covers `task read`, `ref`, `comment`, `update` and `plan read`.
 The preamble of `/f10:plan`, `/f10:ship` and `/f10:brainstorm` makes one from a free-text argument, with `f10 task create --transient`.
 It writes the text as typed, its first line cut at a word within 72 characters as the title, with no model turn.
 A run or a branch that already names a task makes none, and the text steers that task instead.
+A task id with a colon after it (`/f10:plan FT-12: keep the old flag`) names the task, as the bare id does.
+
+`/f10:brainstorm` differs in two ways, because its argument is mostly prose:
+
+- A first word is a task only when it is surely an id: one with the project's declared prefix, `#12` or a url.
+  A bare number needs a colon after it or nothing beside it, so `3 ideas for caching` is an idea.
+  The same holds for a prefixed id when the project declares no id format.
+- Free text after `/f10:read` steers the task that was read, before the branch's or the run's.
+  `f10 hook` keeps that task in `<session>.read` until the next capture, plan, ship or debug run starts.
 
 `f10 task promote <id>` creates the tracker task, from the drafted markdown on stdin or, with no stdin, from the transient's own text under its saved plan's title.
 `/f10:capture <id>` drafts and promotes, and so does ship, through capture, before a flow that is not `untracked` makes a branch.

@@ -782,6 +782,7 @@ func TestSeedRecordsTheTask(t *testing.T) {
 		{"debug", "HTTP-500 on /login after the upgrade", ""},
 		{"ship", "--driven FT-1", "FT-1"},
 		{"plan", "local: FT-1", "FT-1"},
+		{"plan", "FT-1: keep the old flag", "FT-1"},
 		{"plan", "retry", ""},
 	} {
 		t.Run(tc.skill+" "+tc.args, func(t *testing.T) {

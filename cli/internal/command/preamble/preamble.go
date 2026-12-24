@@ -117,6 +117,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 		env.Claimed = t.Effective.Edition
 		env.StaleAfter, env.Debug = t.Effective.StaleAfter, t.Effective.Debug
 		env.IDPrefix, env.IDOf = t.Effective.IDPrefix, t.IDOf(ctx)
+		env.IDPrefixDerived = t.Effective.IDPrefixDerived
 		env.FetchCmd = workbook.FromEffective(edition.Process(), t.Effective, "").FetchCmd
 		env.Untracked = t.Effective.UntrackedFlow
 		env.Planless = func(name string) bool {

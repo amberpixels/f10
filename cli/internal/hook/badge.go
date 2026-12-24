@@ -37,6 +37,8 @@ func (b badge) Observe(ctx context.Context, o observe.Observation) error {
 			url = b.env.TaskURL(ctx, b.cwd, issueID)
 		}
 	case *observe.TaskRead:
+		_ = state.SkillRead(b.env.StateDir, b.session, strings.ToUpper(o.ID), b.env.now())
+
 		if b.env.TaskURL != nil {
 			url = b.env.TaskURL(ctx, b.cwd, o.ID)
 		}
