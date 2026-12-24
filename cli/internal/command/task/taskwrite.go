@@ -118,7 +118,12 @@ func runTaskRewrite(ctx context.Context, cmd *cli.Command) error {
 			"task rewrite takes one of --preview and --approved; nothing was written")
 	}
 
-	t, r, err := writeTarget(ctx, cmd, tasksource.VerbRewrite)
+	t, err := target.For(ctx, cmd)
+	if err != nil {
+		return err
+	}
+
+	r, err := t.Reference(ctx, cmd.Args().First())
 	if err != nil {
 		return err
 	}

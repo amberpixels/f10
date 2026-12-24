@@ -2767,7 +2767,7 @@ A task file gets a markdown quote instead, and so does an original that would br
 
 - **A second rewrite** keeps the first original and replaces the text below it.
   The preview names each link, image and checklist item of the replaced text that the new one lacks.
-  A callout whose closing tag was edited away is refused until someone mends it, so one callout never holds another.
+  A callout that a hand edit made unreadable is refused until someone mends it, so one callout never holds another.
 - **The `After:` line** the task has now stays, as the last line.
   Every reader of an `After:` or `Parent:` line skips the callout, so the original's own line orders nothing.
   New text that names another base is refused, and `f10 task update --after` sets it.

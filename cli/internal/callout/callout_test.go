@@ -93,6 +93,8 @@ func TestSplitAHandEditedCallout(t *testing.T) {
 	for name, broken := range map[string]string{
 		"no close": strings.Replace(body, "</details>", "", 1),
 		"no open":  strings.Replace(body, "<details open>\n", "", 1),
+		// a note above it, whose fence hides the callout
+		"open fence above": "Log:\n```\nboom\n\n" + body,
 	} {
 		if _, _, err := callout.Split(broken); !errors.Is(err, callout.ErrBroken) {
 			t.Errorf("%s: err = %v, want ErrBroken", name, err)

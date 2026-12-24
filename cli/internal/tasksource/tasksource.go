@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -780,11 +781,11 @@ func (s RefusedSource) SetAfter(context.Context, io.Writer, ref.Ref, ref.Ref) er
 }
 
 func (s RefusedSource) Body(context.Context, ref.Ref) (TaskBody, error) {
-	return TaskBody{}, s.RefuseWrite(VerbRewrite, UnwrittenNothing)
+	return TaskBody{}, s.refuseRewrite()
 }
 
 func (s RefusedSource) SetBody(context.Context, ref.Ref, string, string) error {
-	return s.RefuseWrite(VerbRewrite, UnwrittenNothing)
+	return s.refuseRewrite()
 }
 
 func (s RefusedSource) Create(context.Context, io.Writer, NewTask) (ref.Ref, string, error) {
@@ -822,6 +823,17 @@ func (s RefusedSource) RefuseCreate() error {
 		"%s", s.why(trackerdriver.VerbCreate))
 }
 
+// refuseRewrite never points at the tracker's own adapter, as RefuseWrite
+// does: a write there would skip the preview and the callout.
+func (s RefusedSource) refuseRewrite() error {
+	if s.noCLI != nil {
+		return fmt.Errorf("%w; %s", s.noCLI, UnwrittenNothing)
+	}
+
+	return ui.Refuse(ui.ExitDeclined, "post the text as a comment instead, with `"+edition.CLI()+" task comment`",
+		"a %s tracker takes no rewrite of a task's text; %s", s.Target.Effective.TrackerKind, UnwrittenNothing)
+}
+
 // why is the refusal's one sentence for verb.
 func (s RefusedSource) why(verb string) string {
 	if s.noCLI != nil {
@@ -840,10 +852,6 @@ func (s RefusedSource) why(verb string) string {
 
 	return head + "the driver at " + s.Driver.Path + " declines `" + verb + "`" + need
 }
-
-// VerbRewrite names task rewrite in a refusal. The driver contract has no
-// such verb.
-const VerbRewrite = "rewrite"
 
 // VerbNeeds names what needs each verb, for the refusal when a driver
 // declines it.

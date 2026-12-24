@@ -25,8 +25,9 @@ const (
 	longRunes = 800
 )
 
-// ErrBroken is a callout that opens and never ends, as a hand edit leaves it.
-var ErrBroken = errors.New("the callout holding the original request was edited and no longer closes")
+// ErrBroken is a callout a hand edit left without its tags, or behind a code
+// fence that never closes.
+var ErrBroken = errors.New("the callout holding the original request was edited and can no longer be read")
 
 var (
 	openRE = regexp.MustCompile(`^<details\b[^>]*>$`)
@@ -133,12 +134,17 @@ type span struct {
 func find(lines []string) (span, bool, error) {
 	var f fence
 
+	hidden := false // the open fence holds a callout's heading
+
 	for i, line := range lines {
-		if f.step(line) {
+		inFence := f.step(line)
+		line = strings.TrimRight(line, " \t\r")
+
+		if inFence {
+			hidden = f.mark != "" && (hidden || line == quoteLine || line == summaryLine)
+
 			continue
 		}
-
-		line = strings.TrimRight(line, " \t\r")
 
 		switch line {
 		case quoteLine:
@@ -162,6 +168,11 @@ func find(lines []string) (span, bool, error) {
 
 			return span{start: i - 1, from: i + 1, to: end, end: end + 1}, true, nil
 		}
+	}
+
+	// an example's fence closes; one still open here may hide a real callout
+	if hidden {
+		return span{}, false, ErrBroken
 	}
 
 	return span{}, false, nil

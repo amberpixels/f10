@@ -100,36 +100,53 @@ func PrepareRewrite(
 // its own copy of it. A settled text naming another task is refused, since
 // a rewrite must not reorder work unnoticed.
 func keepLink(now, settled, key string) (string, string, error) {
-	line := ""
+	line, has := "", ""
 
 	for _, l := range callout.Outside(now) {
-		if hostops.KeyID(l, key) != "" {
+		if has = linkID(l, key); has != "" {
 			line = strings.TrimRight(l, " \t\r")
 
 			break
 		}
 	}
 
-	for id := hostops.KeyIn(settled, key); id != ""; id = hostops.KeyIn(settled, key) {
-		if !strings.EqualFold(id, hostops.KeyID(line, key)) {
-			return "", "", ui.Refuse(
-				ui.ExitUsage,
-				fmt.Sprintf(
-					"leave the line out, and set it with `%s task update --%s %s`",
-					edition.CLI(),
-					strings.ToLower(key),
-					id,
-				),
-				"the new text says %s: %s, which is not what the task says now; nothing was written",
-				key,
-				id,
-			)
+	var kept []string
+
+	for l := range strings.SplitSeq(settled, "\n") {
+		id := linkID(l, key)
+		if id == "" {
+			kept = append(kept, l)
+
+			continue
 		}
 
-		settled = hostops.WithKey(settled, key, "")
+		if !strings.EqualFold(id, has) {
+			return "", "", ui.Refuse(
+				ui.ExitUsage,
+				fmt.Sprintf("leave the line out, and set it with `%s task update --%s %s`",
+					edition.CLI(), strings.ToLower(key), id),
+				"the new text says %s: %s, which is not what the task says now; nothing was written", key, id)
+		}
 	}
 
-	return line, strings.TrimSpace(settled), nil
+	return line, strings.TrimSpace(strings.Join(kept, "\n")), nil
+}
+
+// noted is a link line with a note after its id, `After: FT-4 (merged first)`.
+var noted = regexp.MustCompile(`^(\w+):\s*\[?([A-Za-z][A-Za-z0-9]*-(?:\d+|[Tt]\d+)|#\d+)\b`)
+
+// linkID is hostops.KeyID, and also reads a noted line: plan and ship take a
+// base from one, so a rewrite must not lose it.
+func linkID(line, key string) string {
+	if id := hostops.KeyID(line, key); id != "" {
+		return id
+	}
+
+	if m := noted.FindStringSubmatch(line); len(m) > 2 && strings.EqualFold(m[1], key) {
+		return m[2]
+	}
+
+	return ""
 }
 
 // Token stands for the text a preview showed and the task it was made from.
@@ -164,27 +181,44 @@ func digest(text string) string {
 
 var (
 	linkRE = regexp.MustCompile(`\]\(\s*<?([^\s)>]+)|(https?://[^\s)>"'\]]+)`)
-	taskRE = regexp.MustCompile(`(?m)^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+(.+?)\s*$`)
+	taskRE = regexp.MustCompile(`(?m)^[>\s]*(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+(.+?)\s*$`)
 )
 
 // Dropped is what an earlier rewrite's text holds and the new one lacks:
 // link and image addresses, and checklist items. The callout keeps only the
 // first original, so nothing else on the task still has them.
 func (rw Rewrite) Dropped() []string {
+	has := map[string]bool{}
+	for _, item := range items(rw.Body) {
+		has[item] = true
+	}
+
 	var out []string
 
-	add := func(found string) {
-		if found != "" && !strings.Contains(rw.Body, found) && !slices.Contains(out, found) {
-			out = append(out, found)
+	for _, item := range items(rw.replaced) {
+		if !has[item] {
+			has[item] = true // named once
+
+			out = append(out, item)
 		}
 	}
 
-	for _, m := range linkRE.FindAllStringSubmatch(rw.replaced, -1) {
-		add(m[1] + m[2])
+	return out
+}
+
+// items is text's link and image addresses, then its checklist items, ticked
+// or not.
+func items(text string) []string {
+	var out []string
+
+	for _, m := range linkRE.FindAllStringSubmatch(text, -1) {
+		// a bare url may end a sentence
+		out = append(out, m[1]+strings.TrimRight(m[2], ".,;:!?"))
 	}
 
-	for _, m := range taskRE.FindAllStringSubmatch(rw.replaced, -1) {
-		add(m[1])
+	// a quoted original keeps its items behind the quote's mark
+	for _, m := range taskRE.FindAllStringSubmatch(text, -1) {
+		out = append(out, m[1])
 	}
 
 	return out

@@ -179,12 +179,14 @@ func TestTaskRewriteRefusals(t *testing.T) {
 	set(original + "\n\nAn edit.")
 	refuse("edited meanwhile", "text changed since", "New.", "--approved", token)
 
+	refuse("another base with a note", "task update --after FT-5", "New.\n\nAfter: FT-5 (first)", "--preview")
+
 	set("New base-less text.")
 	refuse("a base it does not have", "task update --after FT-4", "New.\n\nAfter: FT-4", "--preview")
 
 	broken, _ := callout.Compose("old", "new", false)
 	set(strings.Replace(broken, "</details>", "", 1))
-	refuse("a broken callout", "no longer closes", "New.", "--preview")
+	refuse("a broken callout", "can no longer be read", "New.", "--preview")
 
 	r, written, _ = issueRepo(t, "", "CLOSED")
 	refuse("closed", "is closed", "New.", "--preview")
@@ -200,13 +202,47 @@ func TestTaskRewriteRepeatedAfter(t *testing.T) {
 	}
 }
 
+// Plan and ship read a base off a line with a note after the id, so the
+// line stays whole.
+func TestTaskRewriteKeepsANotedAfter(t *testing.T) {
+	r, _, set := issueRepo(t, "", "OPEN")
+	set("Old.\n\nAfter: FT-4 (merged first)")
+
+	for _, text := range []string{"New.", "New.\n\nAfter: FT-4"} {
+		if shown, _, _ := r.preview("FT-12", text); !strings.HasSuffix(shown, "New.\n\nAfter: FT-4 (merged first)\n") {
+			t.Errorf("preview =\n%s", shown)
+		}
+	}
+}
+
+// Whole addresses and items are compared, so one that only looks kept is
+// still named.
+func TestTaskRewriteNamesNearMisses(t *testing.T) {
+	r, _, set := issueRepo(t, "", "OPEN")
+
+	first, err := callout.Compose("Old.\n\n- [ ] ship it",
+		"See https://x.example/i/85.\n\n- [ ] add tests\n- [ ] ship it\n- [ ] keep", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	set(first)
+
+	_, _, warn := r.preview("FT-12", "See https://x.example/i/859. We add tests later.\n\n- [x] keep")
+	if strings.Count(warn, "drops: ") != 2 || !strings.Contains(warn, "drops: https://x.example/i/85\n") ||
+		!strings.Contains(warn, "drops: add tests\n") {
+		t.Errorf("warnings = %q", warn)
+	}
+}
+
 // A driver has no verb for it, so the caller posts a comment instead.
 func TestTaskRewriteOnADriverTracker(t *testing.T) {
 	for name, script := range map[string]string{"no driver": "", "driver": "echo ok\n"} {
 		r := rewriter{t, createRepo(t, script)}
 
 		_, _, err := r.run("New.", "rewrite", "FT-12", "--preview")
-		if testkit.ExitCode(err) != ui.ExitDeclined || !strings.Contains(err.Error(), "nothing was written") {
+		if testkit.ExitCode(err) != ui.ExitDeclined || !strings.Contains(err.Error(), "nothing was written") ||
+			!strings.Contains(err.Error(), "task comment") || strings.Contains(err.Error(), "adapter") {
 			t.Errorf("%s: err = %v, want exit %d", name, err, ui.ExitDeclined)
 		}
 
