@@ -5,6 +5,7 @@ package daemon
 import (
 	"crypto/tls"
 	"net"
+	"os"
 	"testing"
 	"time"
 )
@@ -52,5 +53,50 @@ func TestRetryCertificateRebindsNow(t *testing.T) {
 	_, port, _ := net.SplitHostPort(addr)
 	if !st.HTTPS || st.URL != "https://box.tail.ts.net:"+port+"/" || fr.retries != 1 {
 		t.Errorf("after the retry = %+v after %d retries, want the https address after one", st, fr.retries)
+	}
+}
+
+// heldRemote keeps a copy of the first listener's descriptor past its close,
+// as a child process does between fork and exec.
+type heldRemote struct {
+	retryRemote
+
+	held *os.File
+}
+
+func (f *heldRemote) Listen(ln net.Listener) net.Listener {
+	if tcp, ok := ln.(*net.TCPListener); ok && f.held == nil {
+		f.held, _ = tcp.File()
+	}
+
+	return ln
+}
+
+func (f *heldRemote) RetryTLS() (*tls.Config, string, string) {
+	time.AfterFunc(50*time.Millisecond, func() { _ = f.held.Close() })
+
+	return f.retryRemote.RetryTLS()
+}
+
+// A process spawned as the listener closes holds its port for a moment, and
+// the rebind waits that out.
+func TestRebindWaitsOutAHeldPort(t *testing.T) {
+	t.Parallel()
+
+	_, cert := testCert(t)
+	fr := &heldRemote{}
+	fr.addr, fr.on = freeAddr(t), true
+	fr.next = &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{cert}}
+
+	s := &Server{Dir: runDir(t), Version: "v1", Child: shellChild, Remote: fr, Tick: time.Hour}
+	serve(t, s)
+
+	st, err := RetryCertificate(t.Context(), s.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !st.HTTPS {
+		t.Errorf("after the retry = %+v, want the listener back over HTTPS", st)
 	}
 }
