@@ -37,7 +37,12 @@ func rescanMain(w io.Writer, root string, args []string) error {
 
 	for _, name := range names {
 		rep, err := readReport(name)
-		if err != nil || rep.Scenario == "" || rep.RunDir == "" || rep.Error != "" {
+		if err != nil || rep.Scenario == "" || rep.RunDir == "" {
+			continue
+		}
+
+		// a run that failed late, such as over its budget, was graded and scanned
+		if rep.Error != "" && len(rep.Checks) == 0 {
 			continue
 		}
 

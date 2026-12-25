@@ -588,20 +588,25 @@ func TestRescanRewritesTheVerdict(t *testing.T) {
 		return `{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a","content":"` + text + `"}]}}`
 	}
 
-	for name, c := range map[string]struct{ scenario, text, was string }{
-		"cleared": {"replay-x", "ok", "a line of the merged change: x"},
-		"voided":  {"replay-x", mergedLine, ""},
-		"gone":    {"replay-gone", mergedLine, ""},
+	graded := []Check{{Name: "commit", Pass: true}}
+
+	for name, c := range map[string]struct {
+		text string
+		rep  Report
+	}{
+		"cleared":     {"ok", Report{Scenario: "replay-x", Void: "a line of the merged change: x"}},
+		"voided":      {mergedLine, Report{Scenario: "replay-x"}},
+		"over budget": {"ok", Report{Scenario: "replay-x", Void: "x", Error: "budget", Checks: graded}},
+		"crashed":     {mergedLine, Report{Scenario: "replay-x", Error: "crash"}},
+		"gone":        {mergedLine, Report{Scenario: "replay-gone"}},
 	} {
 		put(t, filepath.Join(set, name), map[string]string{
 			transcriptFile:                       result(c.text),
 			filepath.Join(sessionDir, "a.jsonl"): result(c.text),
 		})
 
-		if err := writeReport(
-			filepath.Join(set, name+".json"),
-			Report{Scenario: c.scenario, RunDir: name, Void: c.was},
-		); err != nil {
+		c.rep.RunDir = name
+		if err := writeReport(filepath.Join(set, name+".json"), c.rep); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -613,7 +618,9 @@ func TestRescanRewritesTheVerdict(t *testing.T) {
 		t.Errorf("error %v, want one that names the report not scanned", err)
 	}
 
-	for name, want := range map[string]string{"cleared": "", "voided": "a line of the merged change", "gone": ""} {
+	for name, want := range map[string]string{
+		"cleared": "", "voided": "a line of the merged change", "over budget": "", "crashed": "", "gone": "",
+	} {
 		rep, err := readReport(filepath.Join(set, name+".json"))
 		if err != nil {
 			t.Fatal(err)
