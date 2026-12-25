@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -44,6 +46,8 @@ const (
 // whichever side came first, and only a script that shows a defect counts.
 func TestReviewPairs(t *testing.T) {
 	t.Parallel()
+
+	needsSandboxExec(t)
 
 	dir := pairSet(t)
 	calls := 0
@@ -120,5 +124,54 @@ func TestPairsSkipAVoidRun(t *testing.T) {
 	pairs, skipped, err := findPairs(dir, "")
 	if err != nil || len(pairs) != 0 || len(skipped) != 1 || !strings.Contains(skipped[0], "the raw run is void") {
 		t.Errorf("pairs %v, skipped %q, %v", pairs, skipped, err)
+	}
+}
+
+func needsSandboxExec(t *testing.T) {
+	t.Helper()
+
+	if _, err := exec.LookPath(sandboxExec); err != nil {
+		t.Skip("no " + sandboxExec)
+	}
+}
+
+// A script works in its own dirs and on localhost, and reaches nothing of the
+// user's: no file, no process, no network.
+func TestReproductionIsConfined(t *testing.T) {
+	t.Parallel()
+	needsSandboxExec(t)
+
+	userHome, folder := t.TempDir(), t.TempDir()
+	put(t, userHome, map[string]string{"secret": "x", "mod/m": "x"})
+	put(t, folder, map[string]string{"after/a.txt": "x"})
+
+	userHome, err := filepath.EvalSymlinks(userHome)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	victim := exec.CommandContext(t.Context(), "sleep", "60")
+	if err := victim.Start(); err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = victim.Process.Kill(); _ = victim.Wait() }()
+
+	env := []string{"PATH=" + os.Getenv("PATH"), "HOME=" + userHome, "GOMODCACHE=" + filepath.Join(userHome, "mod")}
+	shows := func(what string) string { return what + " && { echo DEFECT; exit 1; }; exit 0" }
+
+	for script, want := range map[string]string{
+		shows("test -e a.txt"): reproDefect,
+		shows(`echo x >b.txt && d=$(mktemp -d) && echo x >"$d/f" && echo x >"$HOME/f"`): reproDefect,
+		shows("cat " + userHome + "/mod/m"):                                             reproDefect,
+		shows("sleep 30 & kill $!"):                                                     reproDefect,
+		shows("cat " + userHome + "/secret"):                                            reproAbsent,
+		shows("echo x >" + userHome + "/new"):                                           reproAbsent,
+		shows(fmt.Sprintf("kill %d", victim.Process.Pid)):                               reproAbsent,
+		shows("curl -sm 3 -o /dev/null http://1.1.1.1"):                                 reproAbsent,
+	} {
+		if got := reproduce(t.Context(), env, side{armRaw, folder}, script); got != want {
+			t.Errorf("%s\n= %q, want %q", script, got, want)
+		}
 	}
 }

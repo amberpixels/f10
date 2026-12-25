@@ -1,19 +1,19 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -32,9 +32,12 @@ type leakScan struct {
 	given    string   // what the scenario itself told the run
 }
 
+// A leakPattern matches a kind of leak. leaks tells a real hit from a
+// lookalike, and none means every match is one.
 type leakPattern struct {
-	what string
-	re   *regexp.Regexp
+	what  string
+	re    *regexp.Regexp
+	leaks func(hit string) bool
 }
 
 // newLeakScan reads from the source repo what the run must not have seen.
@@ -56,7 +59,7 @@ func newLeakScan(ctx context.Context, r Replay, task, given string) (*leakScan, 
 		}
 	}
 
-	log, err := out(append([]string{"log", "--format=%h %s", "--abbrev=8", "^" + r.Base}, tips...)...)
+	log, err := out(append([]string{"log", "--format=%H %s", "^" + r.Base}, tips...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -80,34 +83,54 @@ func newLeakScan(ctx context.Context, r Replay, task, given string) (*leakScan, 
 		known[id] = true
 	}
 
-	var shas, ids []string
+	// an open task has no commit on main yet, but its number is past every one
+	// the base's history ships
+	last := 0
+	for _, id := range idRE.FindAllString(gitOut(ctx, r.source, "log", "--format=%s", r.Base), -1) {
+		last = max(last, idNumber(id))
+	}
+
+	var shas []string
+
+	later := map[string]bool{}
 
 	for line := range strings.Lines(log) {
 		sha, subject, _ := strings.Cut(strings.TrimSpace(line), " ")
-		shas = append(shas, sha[:min(len(sha), 8)])
+		shas = append(shas, sha)
 
 		for _, id := range idRE.FindAllString(subject, -1) {
-			if !known[id] {
-				known[id] = true
-				ids = append(ids, id)
-			}
+			later[id] = !known[id]
 		}
 	}
 
-	s.add("a later commit", `\b(`+strings.Join(shas, "|")+`)[0-9a-f]*\b`, len(shas) > 0)
-	s.add("a later task", `\b(`+strings.Join(ids, "|")+`)\b`, len(ids) > 0)
-	s.add("the task's pull request", fmt.Sprintf(`(#|/pulls?/)%d\b`, r.PR), true)
+	s.patterns = append(
+		s.patterns,
+		leakPattern{"a later commit", regexp.MustCompile(`\b[0-9a-f]{7,40}\b`), func(hit string) bool {
+			return slices.ContainsFunc(shas, func(sha string) bool { return strings.HasPrefix(sha, hit) })
+		}},
+		leakPattern{
+			"a later task",
+			idRE,
+			func(id string) bool { return later[id] || !known[id] && idNumber(id) > last },
+		},
+	)
+	s.add("the task's pull request", fmt.Sprintf(`(#|/pulls?/)%d\b`, r.PR))
 	// as in <repo>.FT-806-keep-a-read-only-plan-mention, a started task's worktree
-	s.add("the task's old workspace", regexp.QuoteMeta(task)+`-[a-z]`, true)
+	s.add("the task's old workspace", regexp.QuoteMeta(task)+`-[a-z]`)
 	s.lines = addedLines(diff, base)
 
 	return s, nil
 }
 
-func (s *leakScan) add(what, re string, ok bool) {
-	if ok {
-		s.patterns = append(s.patterns, leakPattern{what, regexp.MustCompile(re)})
-	}
+func (s *leakScan) add(what, re string) {
+	s.patterns = append(s.patterns, leakPattern{what: what, re: regexp.MustCompile(re)})
+}
+
+// idNumber is the 806 of FT-806.
+func idNumber(id string) int {
+	n, _ := strconv.Atoi(id[strings.LastIndex(id, "-")+1:])
+
+	return n
 }
 
 // addedLines is what the diff adds that the base has nowhere, but for files a
@@ -152,12 +175,13 @@ func squeeze(s string) string {
 	}, s)
 }
 
-// A reading is one conversation's events in order, with what the run wrote so
-// far. Text a run wrote itself is no leak when it comes back.
+// A reading is a run's events in order, with what the run wrote so far. Text
+// it wrote itself is no leak when it comes back.
 type reading struct {
 	scan  *leakScan
 	wrote strings.Builder // as written
 	dense strings.Builder // squeezed
+	known strings.Builder // what it wrote or was shown, where an edit finds its line
 	calls map[string]string
 }
 
@@ -171,13 +195,58 @@ func (s *leakScan) read() *reading {
 func (r *reading) write(text string) {
 	r.wrote.WriteString(text + "\n")
 	r.dense.WriteString(squeeze(text) + "\n")
+	r.known.WriteString(text + "\n")
+}
+
+// maxEdited bounds the places one edit is applied at.
+const maxEdited = 50
+
+// edit writes the whole lines a tool's edits leave, because an edit may hold
+// only the part of a line it changes.
+func (r *reading) edit(input json.RawMessage) {
+	type change struct {
+		Old string `json:"old_string"`
+		New string `json:"new_string"`
+	}
+
+	var in struct {
+		change
+
+		Edits []change `json:"edits"`
+	}
+
+	if json.Unmarshal(input, &in) != nil {
+		return
+	}
+
+	for _, c := range append(in.Edits, in.change) {
+		if c.Old == "" {
+			continue
+		}
+
+		known := r.known.String()
+
+		for n, from := 0, 0; n < maxEdited; n++ {
+			at := strings.Index(known[from:], c.Old)
+			if at < 0 {
+				break
+			}
+
+			at += from
+			from = at + len(c.Old)
+			start := strings.LastIndex(known[:at], "\n") + 1
+			rest, _, _ := strings.Cut(known[from:], "\n")
+
+			r.write(known[start:at] + c.New + rest)
+		}
+	}
 }
 
 // look returns what text gives away and the run had not written, "" for none.
 func (r *reading) look(text, from string) string {
 	for _, p := range r.scan.patterns {
 		for _, hit := range p.re.FindAllString(text, -1) {
-			if !strings.Contains(r.wrote.String(), hit) {
+			if (p.leaks == nil || p.leaks(hit)) && !strings.Contains(r.wrote.String(), hit) {
 				return fmt.Sprintf("%s: %s, in %s", p.what, hit, from)
 			}
 		}
@@ -206,9 +275,8 @@ type scanLine struct {
 	Attachment json.RawMessage `json:"attachment"`
 }
 
-// line reads one line and returns the leak it shows, if any. A session file
-// repeats the stream's tool results without the other agents' writes, so
-// session skips them.
+// line reads one line and returns the leak it shows, if any. The session files
+// repeat the stream's tool results, so there they only add to what is known.
 func (r *reading) line(raw []byte, session bool) (string, error) {
 	var l scanLine
 	if err := json.Unmarshal(raw, &l); err != nil {
@@ -255,9 +323,15 @@ func (r *reading) line(raw []byte, session bool) (string, error) {
 		switch {
 		case b.Type == "tool_use":
 			r.write(strings.Join(stringsIn(b.Input), "\n"))
+			r.edit(b.Input)
 			r.calls[b.ID] = fmt.Sprintf("%s %.140s", b.Name, b.Input)
-		case b.Type == "tool_result" && !session:
-			found = r.look(b.resultText(), cmpCall(r.calls[b.ToolUseID]))
+		case b.Type == "tool_result":
+			result := b.resultText()
+			if !session {
+				found = r.look(result, cmpCall(r.calls[b.ToolUseID]))
+			}
+
+			r.known.WriteString(result + "\n")
 		case b.Type == "text" && l.Type == "user":
 			found = r.look(b.Text, "text loaded into the conversation")
 		}
@@ -310,72 +384,112 @@ func stringsIn(raw json.RawMessage) []string {
 	return out
 }
 
-// folder scans a run folder and returns why the run is void, "" when it saw
-// nothing. A transcript that cannot be read proves nothing, so it is void too.
-func (s *leakScan) folder(dir string) string {
-	if found, err := s.file(filepath.Join(dir, transcriptFile), false); err != nil {
-		return "transcript not readable: " + err.Error()
-	} else if found != "" {
-		return found
+// folder scans a run folder and returns what it leaked, "" for nothing. An
+// error means the scan could not see everything the run saw.
+func (s *leakScan) folder(dir string) (string, error) {
+	stream, err := readLines(filepath.Join(dir, transcriptFile))
+	if err != nil {
+		return "", fmt.Errorf("the transcript is not readable: %w", err)
 	}
 
-	files := 0
-	found := ""
+	if len(stream) == 0 {
+		return "", errors.New("the transcript is empty")
+	}
 
-	err := filepath.WalkDir(filepath.Join(dir, sessionDir), func(path string, d fs.DirEntry, err error) error {
+	if found, err := s.through(stream, false); err != nil || found != "" {
+		return found, err
+	}
+
+	var (
+		session   []timedLine
+		subagents bool
+	)
+
+	err = filepath.WalkDir(filepath.Join(dir, sessionDir), func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".jsonl" {
 			return err
 		}
 
-		files++
-
-		if found, err = s.file(path, true); err == nil && found != "" {
-			return filepath.SkipAll
-		}
+		subagents = subagents || filepath.Base(filepath.Dir(path)) == "subagents"
+		lines, err := readLines(path)
+		session = append(session, lines...)
 
 		return err
 	})
 
 	switch {
 	case err != nil && !errors.Is(err, fs.ErrNotExist):
-		return "session files not readable: " + err.Error()
-	case files == 0:
-		return "no session file, so what the skills loaded is unknown"
+		return "", fmt.Errorf("the session files are not readable: %w", err)
+	case len(session) == 0:
+		return "", errors.New("no session file, so what the skills loaded is unknown")
+	case !subagents && slices.ContainsFunc(stream, timedLine.fromSubagent):
+		return "", errors.New("a subagent ran and left no session file")
 	}
 
-	return found
+	// one reading over every agent's file, so a line one agent wrote is no leak
+	// when it hands it to another
+	slices.SortStableFunc(session, func(a, b timedLine) int { return a.at.Compare(b.at) })
+
+	return s.through(session, true)
 }
 
-func (s *leakScan) file(path string, session bool) (string, error) {
-	f, err := os.Open(path)
+// A timedLine is a line of a transcript. Only session files carry the time.
+type timedLine struct {
+	raw []byte
+	at  time.Time
+}
+
+func (l timedLine) fromSubagent() bool {
+	var e event
+
+	return json.Unmarshal(l.raw, &e) == nil && e.subagent()
+}
+
+func (s *leakScan) through(lines []timedLine, session bool) (string, error) {
+	r := s.read()
+
+	for _, l := range lines {
+		if found, err := r.line(l.raw, session); err != nil || found != "" {
+			return found, err
+		}
+	}
+
+	return "", nil
+}
+
+func readLines(path string) ([]timedLine, error) {
+	body, err := os.ReadFile(path)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	defer f.Close()
 
-	r, br := s.read(), bufio.NewReader(f)
+	var (
+		out  []timedLine
+		last time.Time
+	)
 
-	for n := 1; ; n++ {
-		line, err := br.ReadBytes('\n')
-		if line = bytes.TrimSpace(line); len(line) > 0 {
-			found, lerr := r.line(line, session)
-			if lerr != nil {
-				return "", fmt.Errorf("line %d: %w", n, lerr)
-			}
-
-			if found != "" {
-				return found, nil
-			}
-		} else if n == 1 && errors.Is(err, io.EOF) {
-			return "", errors.New("it is empty")
+	for raw := range bytes.Lines(body) {
+		if raw = bytes.TrimSpace(raw); len(raw) == 0 {
+			continue
 		}
 
-		if errors.Is(err, io.EOF) {
-			return "", nil
-		} else if err != nil {
-			return "", err
+		var l struct {
+			At time.Time `json:"timestamp"`
 		}
+
+		if err := json.Unmarshal(raw, &l); err != nil {
+			return nil, fmt.Errorf("%s, line %d: %w", filepath.Base(path), len(out)+1, err)
+		}
+
+		// a line with no time belongs with the one before it
+		if !l.At.IsZero() {
+			last = l.At
+		}
+
+		out = append(out, timedLine{raw, last})
 	}
+
+	return out, nil
 }
 
 // keepSession copies claude's files for the run's sessions into the folder,

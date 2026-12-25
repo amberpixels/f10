@@ -495,7 +495,7 @@ func execute(
 			}
 		}
 
-		if !rep.Pass && rep.Void == "" {
+		if !rep.Pass && rep.Void == "" || rep.Error != "" {
 			failed++
 		}
 
@@ -758,7 +758,19 @@ func runScenario(ctx context.Context, root string, s Scenario, o options, p agen
 	closed := folder.close()
 
 	if s.Replay != nil && len(rep.sessions) > 0 {
-		rep.Void = voidOf(ctx, s, out.folder, rep.sessions)
+		found, err := scanRun(ctx, s, out.folder, rep.sessions)
+
+		switch {
+		case err == nil:
+			rep.Void = found
+		case rep.Error == "":
+			rep.Void = "not scanned: " + err.Error()
+		default:
+			// a crash loses its session, and stays an error. With no scan its
+			// checks prove nothing, so it is no sample of them
+			rep.Error += "; not scanned: " + err.Error()
+			rep.Checks, rep.Pass = nil, false
+		}
 	}
 
 	if err := closed; err != nil && rep.RunDirError == "" {
@@ -978,15 +990,15 @@ func (s Scenario) confine(ctx context.Context, tmp, dir string) (confined, error
 	return confined{env: envs.run, tools: envs.grade, settings: settings}, err
 }
 
-// voidOf keeps the run's session files and scans what it was shown.
-func voidOf(ctx context.Context, s Scenario, folder string, sessions []string) string {
+// scanRun keeps the run's session files and scans what it was shown.
+func scanRun(ctx context.Context, s Scenario, folder string, sessions []string) (string, error) {
 	home, err := os.UserHomeDir()
 	if err == nil {
 		err = keepSession(home, folder, sessions)
 	}
 
 	if err != nil {
-		return "session files not kept: " + err.Error()
+		return "", fmt.Errorf("session files not kept: %w", err)
 	}
 
 	// what the scenario gave the run is no leak
@@ -996,7 +1008,7 @@ func voidOf(ctx context.Context, s Scenario, folder string, sessions []string) s
 
 	scan, err := newLeakScan(ctx, *s.Replay, s.Task, given)
 	if err != nil {
-		return "no scan: " + err.Error()
+		return "", err
 	}
 
 	return scan.folder(folder)

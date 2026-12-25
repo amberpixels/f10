@@ -941,6 +941,11 @@ func goFailures(out string) ([]goFailure, bool) {
 	for line := range strings.Lines(out) {
 		line = strings.TrimRight(line, "\r\n")
 
+		// a panic ends its package, so tests after it never ran
+		if strings.HasPrefix(line, "panic: ") {
+			return nil, false
+		}
+
 		if m := failedTestRE.FindStringSubmatch(line); m != nil {
 			tests = append(tests, m[1])
 		} else if m := failedPkgRE.FindStringSubmatch(line); m != nil {

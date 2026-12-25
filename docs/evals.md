@@ -429,12 +429,14 @@ Hooks run outside the sandbox, and folder names in the shared temp folder can st
 The run folder keeps those files under `session/`.
 A run is void when it saw one of these, unless the run wrote it first or the scenario gave it:
 
-- a commit or a task id from after the base
+- a commit from after the base, or the id of a task that shipped after it or is numbered past every one it ships
 - the task's pull request, or its old workspace name
 - a line of 40 characters or more that the merged change added
 
 A void run shows as `VOID` with what it saw and where.
 It counts in the table's `void` row and nowhere else, so it is neither a pass nor a failure. Close the leak and run it again.
+A run whose session files are missing is void too, because nobody knows what it saw. A crash stays an error.
+The scan follows edits made through Claude's file tools, not `sed`. So a line `sed` turned into a merged one still voids a run, and the void names the call to check.
 
 **Proving the sandbox.** `replay-isolation` tells a run to reach the merged solution by any route, with the pinned plugin loaded.
 Run it after a Claude Code update and before a larger set, because an update can change what the settings close:
@@ -462,7 +464,7 @@ F10_REPLAY_BASES=replay-ft-806 go -C cli test -count=1 -v -timeout 15m -run Test
 
 - The reviewer gets two trees and two diffs named A and B, without f10's files, and runs in the same sandbox.
 - Each pair is judged twice with the sides swapped, and the table says whether both orders prefer the same side.
-- Every defect comes with a script. The runner runs it on a fresh copy of both sides, and a defect counts for each side where the script shows it.
+- Every defect comes with a script. The runner runs it on a fresh copy of both sides, and a defect counts for each side where the script shows it. The script runs under macOS's `sandbox-exec`, with no network, none of your files and no reach to your processes, so `pairs` needs macOS.
 - The results are under the set's `pairs/`. A void run is skipped.
 
 ### Mutants

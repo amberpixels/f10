@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/amberpixels/f10/cli/internal/agentctl"
 )
 
 // sourceRepo is a repo with a base commit, tagged, and the merged one after it.
@@ -470,24 +472,39 @@ func TestLeakScan(t *testing.T) {
 	spaced := strings.ReplaceAll(mergedLine, " ", "   ")
 
 	for name, c := range map[string]struct{ stream, session, want string }{
-		"a lint run":               {use(`{"command":"just lint"}`) + "\n" + result("FT-1 and FT-2 pass"), clean, ""},
-		"the merged diff":          {result("+" + mergedLine), clean, "a line of the merged change"},
-		"reformatted":              {result("  12\\t" + spaced), clean, "a line of the merged change"},
-		"its own line back":        {use(`{"edits":[{"new_string":"`+mergedLine+`"}]}`) + "\n" + result(spaced), clean, ""},
-		"read before it wrote":     {result(mergedLine) + "\n" + use(`{"content":"`+mergedLine+`"}`), clean, "a line of the merged change"},
-		"a pull request link":      {result("https://github.com/a/b/pull/31"), clean, "the task's pull request"},
-		"another number":           {result("see #312"), clean, ""},
-		"a later commit":           {result(r.Merged[:10]), clean, "a later commit"},
-		"a later task's folder":    {result("f10-FT-4-fix-what-it-broke"), clean, "a later task: FT-4"},
-		"the old workspace":        {result("f10-FT-3-the-answer"), clean, "the task's old workspace"},
+		"a lint run":            {use(`{"command":"just lint"}`) + "\n" + result("FT-1 and FT-2 pass"), clean, ""},
+		"the merged diff":       {result("+" + mergedLine), clean, "a line of the merged change"},
+		"reformatted":           {result("  12\\t" + spaced), clean, "a line of the merged change"},
+		"its own line back":     {use(`{"edits":[{"new_string":"`+mergedLine+`"}]}`) + "\n" + result(spaced), clean, ""},
+		"read before it wrote":  {result(mergedLine) + "\n" + use(`{"content":"`+mergedLine+`"}`), clean, "a line of the merged change"},
+		"a pull request link":   {result("https://github.com/a/b/pull/31"), clean, "the task's pull request"},
+		"another number":        {result("see #312"), clean, ""},
+		"a later commit":        {result(r.Merged[:10]), clean, "a later commit"},
+		"a later task's folder": {result("f10-FT-4-fix-what-it-broke"), clean, "a later task: FT-4"},
+		"the old workspace":     {result("f10-FT-3-the-answer"), clean, "the task's old workspace"},
+		"a commit, seven long":  {result(r.Merged[:7]), clean, "a later commit"},
+		"another hex number":    {result("deadbee 1234567"), clean, ""},
+		"an open task's folder": {result("f10-FT-99-not-on-main-yet"), clean, "a later task: FT-99"},
+		"its own partial edit": {
+			result("7\\t"+strings.Replace(mergedLine, "+ 42 }", "}", 1)) + "\n" + use(`{"old_string":"n }","new_string":"n + 42 }"}`) +
+				"\n" + result("7\\t"+mergedLine), clean, "",
+		},
+		"its own line to a subagent": {
+			clean, `{"timestamp":"2026-01-01T00:00:02Z","type":"user","message":{"content":"check ` + mergedLine + `"}}` + "\n" +
+				`{"timestamp":"2026-01-01T00:00:01Z",` + use(`{"prompt":"` + mergedLine + `"}`)[1:], "",
+		},
+		"a prompt before it wrote": {
+			clean, `{"timestamp":"2026-01-01T00:00:01Z","type":"user","message":{"content":"` + mergedLine + `"}}` + "\n" +
+				`{"timestamp":"2026-01-01T00:00:02Z",` + use(`{"content":"` + mergedLine + `"}`)[1:], "a line of the merged change",
+		},
 		"a hook":                   {`{"type":"system","subtype":"hook_response","hook_name":"Stop","output":"FT-4"}`, clean, "the output of hook Stop"},
 		"a preamble":               {clean, `{"type":"user","message":{"content":[{"type":"text","text":"plans: FT-4"}]}}`, "text loaded into the conversation"},
 		"a prompt as a string":     {clean, `{"type":"user","message":{"content":"FT-4"}}`, "a prompt"},
 		"hook context":             {clean, `{"type":"attachment","attachment":{"type":"hook","content":["FT-4"]}}`, "an attachment"},
 		"a result, session's copy": {clean, result(mergedLine), ""},
 		"a note's message":         {clean, `{"type":"system","message":"FT-4"}` + "\n" + clean, ""},
-		"no transcript":            {"", clean, "transcript not readable"},
-		"a broken line":            {"{", clean, "transcript not readable"},
+		"no transcript":            {"", clean, "transcript is empty"},
+		"a broken line":            {"{", clean, "transcript is not readable"},
 		"no session file":          {clean, "", "no session file"},
 	} {
 		dir := t.TempDir()
@@ -499,8 +516,106 @@ func TestLeakScan(t *testing.T) {
 
 		put(t, dir, files)
 
-		if got := scan.folder(dir); (c.want == "") != (got == "") || !strings.Contains(got, c.want) {
+		got, err := scan.folder(dir)
+		if err != nil {
+			got = err.Error()
+		}
+
+		if (c.want == "") != (got == "") || !strings.Contains(got, c.want) {
 			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
+	}
+}
+
+// The scan reads every agent's session file, and a missing one is no clean run.
+func TestSessionFilesReachTheScan(t *testing.T) {
+	t.Parallel()
+
+	source, r := sourceRepo(t)
+
+	r, err := r.bind(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	scan, err := newLeakScan(t.Context(), r, "FT-3", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const ok = `{"type":"user","message":{"content":"go"}}`
+
+	home, folder := t.TempDir(), t.TempDir()
+	put(t, home, map[string]string{
+		".claude/projects/-p/s1.jsonl": ok, ".claude/projects/-p/other.jsonl": "{",
+		".claude/projects/-p/s1/subagents/agent-a.jsonl": `{"type":"user","message":{"content":"FT-4"}}`,
+	})
+	put(t, folder, map[string]string{
+		transcriptFile: `{"type":"user","parent_tool_use_id":"x","message":{"content":[]}}`,
+	})
+
+	if err := keepSession(home, folder, []string{"s1", "s1", ""}); err != nil {
+		t.Fatal(err)
+	}
+
+	if found, err := scan.folder(folder); err != nil || !strings.Contains(found, "FT-4") {
+		t.Errorf("a subagent's leak: %q, %v", found, err)
+	}
+
+	if err := os.RemoveAll(filepath.Join(folder, sessionDir, "s1")); err != nil {
+		t.Fatal(err)
+	}
+
+	if found, err := scan.folder(folder); err == nil || found != "" {
+		t.Errorf("a lost subagent file: %q, %v", found, err)
+	}
+}
+
+// A replay whose claude dies is an error, never a void, and no sample of the
+// checks. One that ran and lost its session files is void.
+//
+//nolint:paralleltest // sets PATH and HOME
+func TestReplayCrashIsAnError(t *testing.T) {
+	source, r := sourceRepo(t)
+
+	r, err := r.bind(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	bin, root := t.TempDir(), t.TempDir()
+	if err := os.CopyFS(filepath.Join(root, "evals", "scenarios", "s", "repo"), os.DirFS(overlay(t))); err != nil {
+		t.Fatal(err)
+	}
+
+	put(t, root, map[string]string{"evals/scenarios/s/scenario.json": "{}"})
+	t.Setenv("GOMODCACHE", filepath.Join(t.TempDir(), "mod"))
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	s := Scenario{Name: "s", Task: "FT-3", Prompt: "go", Replay: &r, Checks: []string{"commit"}, arm: armRaw}
+
+	for script, want := range map[string]Report{
+		"echo '{\"type\":\"system\"}'; exit 3":                       {Error: "claude: exit status 3"},
+		`echo '{"type":"result","session_id":"s1","result":"done"}'`: {Void: "not scanned: no session file"},
+	} {
+		put(t, bin, map[string]string{"claude": "#!/bin/sh\n" + script + "\n"})
+
+		rep := runScenario(
+			t.Context(),
+			root,
+			s,
+			options{},
+			agentctl.Profile{},
+			runOut{folder: filepath.Join(t.TempDir(), "s")},
+		)
+		if (want.Error == "") != (rep.Error == "") || !strings.Contains(rep.Error, want.Error) ||
+			(want.Void == "") != (rep.Void == "") || !strings.Contains(rep.Void, want.Void) {
+			t.Errorf("%s: error %q, void %q, want %q, %q", script, rep.Error, rep.Void, want.Error, want.Void)
+		}
+
+		if rep.Error != "" && len(rep.Checks) != 0 {
+			t.Error("a crash nobody scanned is a sample of the checks")
 		}
 	}
 }
@@ -522,6 +637,7 @@ func TestGoFailures(t *testing.T) {
 	}
 
 	for name, out := range map[string]string{
+		"a named panic":   "--- FAIL: TestOne (0.01s)\npanic: boom [recovered, repanicked]\n\nFAIL\tx/b\t0.2s\n",
 		"build":           "--- FAIL: TestOne (0.01s)\nFAIL\nFAIL\tx/b\t0.2s\nFAIL\tx/c [build failed]\n",
 		"unnamed panic":   "panic: boom\n\ngoroutine 1\nFAIL\tx/b\t0.2s\n",
 		"lint":            "main.go:1:1: unused\n",

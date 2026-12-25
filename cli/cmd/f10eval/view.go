@@ -258,7 +258,11 @@ func (v *view) footer(out string) {
 		cost += fmt.Sprintf(" + $%.2f grader", v.grader)
 	}
 
-	mark := v.st.mark(v.passed+v.void == len(v.jobs))
+	mark := v.st.mark(v.passed == len(v.jobs))
+	if v.void > 0 && v.passed+v.void == len(v.jobs) {
+		mark = v.st.outcome(Report{Void: "some"})
+	}
+
 	if v.void > 0 {
 		cost = fmt.Sprintf("%d void  ", v.void) + cost
 	}

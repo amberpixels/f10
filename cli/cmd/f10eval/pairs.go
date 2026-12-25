@@ -35,7 +35,7 @@ A/ and B/ hold their final trees, and A.diff and B.diff their changes. Nothing s
 Find the real defects in each: behavior that is wrong for the task, or that breaks what worked before. Style, naming, missing tests and matters of taste are not defects.
 Prove each one with a bash script. It runs from the root of one side's tree, with no arguments, and must work on either side's tree, because it is run on both.
 It prints a line with the word DEFECT and exits 1 when the defect is there, and exits 0 when it is not. Any other exit counts as no proof.
-Write temporary files only under $(mktemp -d). Run each script on both trees yourself before you report it, and leave out a defect you cannot prove.
+It is run with no network and no home folder, and can write only under its tree and $(mktemp -d). Run each script on both trees yourself before you report it, and leave out a defect you cannot prove.
 
 Then say which side solves the task better: A, B, or neither when the difference would not matter to a maintainer.`
 
@@ -110,6 +110,10 @@ func pairsMain(ctx context.Context, w io.Writer, root string, args []string) err
 
 	if fs.NArg() != 1 || *only != "" && !plainArm(*only) {
 		return errors.New("usage: f10eval pairs [-arm raw|native] <arms-set-dir>")
+	}
+
+	if _, err := exec.LookPath(sandboxExec); err != nil {
+		return fmt.Errorf("the reproduction scripts run confined, and this machine has no %s: %w", sandboxExec, err)
 	}
 
 	return reviewPairs(ctx, w, resolveDir(root, fs.Arg(0)), *only, reviewWithClaude)
@@ -374,6 +378,43 @@ func prove(ctx context.Context, env []string, d claimedDefect, arms map[string]s
 	return out
 }
 
+const sandboxExec = "sandbox-exec"
+
+// reproProfile confines a script a model wrote after reading two other models'
+// code: it writes only under its own dir, reads nothing of the user's but the
+// module cache, reaches no network and signals no process but its own. macOS's
+// mktemp ignores TMPDIR, so the names it makes are writable as well.
+const reproProfile = `(version 1)
+(allow default)
+(deny file-write*)
+(allow file-write* (subpath (param "TMP")) (subpath "/dev") (regex #"^/private/var/folders/[^/]+/[^/]+/T/tmp\.[^/]+"))
+(deny file-read-data (subpath (param "USER_HOME")))
+(allow file-read-data (subpath (param "MODULES")) (subpath (param "TMP")))
+(deny network*)
+(allow network-bind network-inbound (local ip "localhost:*"))
+(allow network-outbound (remote ip "localhost:*"))
+(allow network* (subpath (param "TMP")))
+(deny signal)
+(allow signal (target same-sandbox))`
+
+func envValue(env []string, name string) string {
+	for _, kv := range env {
+		if v, ok := strings.CutPrefix(kv, name+"="); ok {
+			return v
+		}
+	}
+
+	return ""
+}
+
+func withoutVars(env []string, names ...string) []string {
+	return slices.DeleteFunc(slices.Clone(env), func(kv string) bool {
+		name, _, _ := strings.Cut(kv, "=")
+
+		return slices.Contains(names, name)
+	})
+}
+
 func reproduce(ctx context.Context, env []string, s side, script string) string {
 	tmp, err := os.MkdirTemp("", "f10eval-repro-")
 	if err != nil {
@@ -394,12 +435,17 @@ func reproduce(ctx context.Context, env []string, s side, script string) string 
 	ctx, cancel := context.WithTimeout(ctx, reproTimeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, "bash", file)
+	if tmp, err = filepath.EvalSymlinks(tmp); err != nil {
+		return reproBroken
+	}
+
+	//nolint:gosec // the reviewer's script, confined by the profile
+	cmd := exec.CommandContext(ctx, sandboxExec, "-p", reproProfile,
+		"-D", "TMP="+tmp, "-D", "USER_HOME="+envValue(env, "HOME"), "-D", "MODULES="+envValue(env, "GOMODCACHE"),
+		"bash", file)
 	cmd.Dir = tree
-	cmd.Env = append(
-		slices.DeleteFunc(slices.Clone(env), func(kv string) bool { return strings.HasPrefix(kv, "HOME=") }),
-		"HOME="+home,
-	)
+	cmd.Env = append(withoutVars(env, "HOME", "TMPDIR", "GOCACHE"),
+		"HOME="+home, "TMPDIR="+tmp, "GOCACHE="+filepath.Join(tmp, "gocache"))
 	// a group of its own, so a server the script left running goes with it
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
