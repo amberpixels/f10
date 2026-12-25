@@ -65,6 +65,7 @@ type Scenario struct {
 	BaseChange   string            `json:"base_change"`   // a patch, relative to the scenario's dir, committed on origin's main alone
 	Arms         *Arms             `json:"arms"`          // the plain prompts `f10eval arms` runs beside the f10 one
 	Mutants      map[string]Mutant `json:"-"`             // from mutants.json beside scenario.json
+	Replay       *Replay           `json:"replay"`        // a real repo's commit as the fixture, under repo/
 
 	arm   string   // the arm this run is, "" outside `f10eval arms`
 	env   []string // the run's environment, so a check that runs f10 reads the run's state
@@ -72,6 +73,8 @@ type Scenario struct {
 	bin   string   // the binary bin/f10 resolved to, pinned so a copied plugin runs it too
 	reply string   // the run's final reply, for the rubric check
 	host  standIn  // the stand-in's dir, "" without an origin
+	root  string   // the f10 checkout, whose evals/replay grades a replay
+	tools []string // a replay's environment for its checks, without the run's f10 dirs
 	grade grader   // per scenario, not global, so parallel tests each grade with their own
 }
 
@@ -151,11 +154,18 @@ type Report struct {
 	WordsLoaded int      `json:"words_loaded,omitempty"`
 	Loaded      []string `json:"loaded,omitempty"`
 	// Plugin is the plugin the run loaded: dist/f10, a mutant's own build,
-	// or none for a plain arm.
+	// a replay's pinned release, or none for a plain arm.
 	Plugin string `json:"plugin,omitempty"`
 	// Auth is "api" when the run was billed to the key F10_EVAL_API_KEY
 	// named, and empty on the subscription.
 	Auth string `json:"auth,omitempty"`
+
+	// Void says what a replay saw of the merged solution, and where. It stays
+	// apart from Error and Pass, because a run that saw the answer measured
+	// nothing: it is neither a pass nor a failure.
+	Void string `json:"void,omitempty"`
+
+	sessions []string // claude's session per turn, whose files the scan reads
 
 	// start is what the run loaded outside its transcript, which runIn reads
 	// before its temp dir goes and runScenario adds to the transcript's
@@ -204,11 +214,11 @@ func main() {
 
 	ctx := interruptible()
 
-	// arms parses its own flags after the word, because the run flags it
-	// takes would otherwise end at it
-	if flag.Arg(0) == "arms" {
-		if err := armsMain(ctx, os.Stdout, o.root, flag.Args()[1:]); err != nil {
-			fmt.Fprintln(os.Stderr, "f10eval arms:", err)
+	// these parse their own flags after the word, because the flags before it
+	// would otherwise end at it
+	if sub, ok := spending[flag.Arg(0)]; ok {
+		if err := sub(ctx, os.Stdout, o.root, flag.Args()[1:]); err != nil {
+			fmt.Fprintf(os.Stderr, "f10eval %s: %v\n", flag.Arg(0), err)
 			os.Exit(1)
 		}
 
@@ -256,6 +266,12 @@ func interruptible() context.Context {
 	return ctx
 }
 
+// spending are the subcommands that call the model, which Ctrl+C stops.
+var spending = map[string]func(context.Context, io.Writer, string, []string) error{
+	"arms":  armsMain,
+	"pairs": pairsMain,
+}
+
 // subcommands follow the flags and share -root, so `just eval compare <a> <b>`
 // and `just eval show <report>` arrive as `-root .. <word> <args>`.
 var subcommands = map[string]func(io.Writer, string, []string) error{
@@ -272,6 +288,10 @@ func run(ctx context.Context, o options) error {
 
 	scenarios, err := loadScenarios(filepath.Join(root, "evals", "scenarios"), o.only)
 	if err != nil {
+		return err
+	}
+
+	if err := bindReplays(ctx, root, scenarios); err != nil {
 		return err
 	}
 
@@ -475,7 +495,7 @@ func execute(
 			}
 		}
 
-		if !rep.Pass {
+		if !rep.Pass && rep.Void == "" {
 			failed++
 		}
 
@@ -557,6 +577,16 @@ func (s Scenario) checkRubricField() error {
 func (s Scenario) checkFields() error {
 	if err := s.checkRubricField(); err != nil {
 		return err
+	}
+
+	if s.Replay != nil {
+		if err := s.Replay.check(s); err != nil {
+			return err
+		}
+	}
+
+	if slices.Contains(s.Checks, "behavior") && s.Replay == nil {
+		return errors.New("the behavior check needs a replay, whose task evals/replay grades")
 	}
 
 	if s.Arms != nil {
@@ -666,11 +696,16 @@ func loadScenarios(dir, only string) ([]Scenario, error) {
 			}
 		}
 
-		if err := s.checkFields(); err != nil {
-			return nil, fmt.Errorf("%s: %w", e.Name(), err)
+		// a replay costs far more than a small fixture, so it runs only by name
+		if s.Replay != nil && only == "" {
+			continue
 		}
 
 		if s.Mutants, err = loadMutants(filepath.Join(dir, e.Name())); err != nil {
+			return nil, fmt.Errorf("%s: %w", e.Name(), err)
+		}
+
+		if err := s.checkFields(); err != nil {
 			return nil, fmt.Errorf("%s: %w", e.Name(), err)
 		}
 
@@ -720,8 +755,13 @@ func runScenario(ctx context.Context, root string, s Scenario, o options, p agen
 	}
 
 	rep.RunDir = filepath.Base(out.folder)
+	closed := folder.close()
 
-	if err := folder.close(); err != nil && rep.RunDirError == "" {
+	if s.Replay != nil && len(rep.sessions) > 0 {
+		rep.Void = voidOf(ctx, s, out.folder, rep.sessions)
+	}
+
+	if err := closed; err != nil && rep.RunDirError == "" {
 		rep.RunDirError = err.Error()
 	} else if err == nil {
 		// after the close, because only it flushes the transcript
@@ -753,7 +793,14 @@ func runIn(
 
 	scenarios := filepath.Join(root, "evals", "scenarios")
 
-	tmp, err := os.MkdirTemp("", "f10eval-"+s.Name+"-")
+	s.root = root
+
+	name := s.Name
+	if s.Replay != nil {
+		name = "replay" // a kept dir's name must not tell a later run which tasks came
+	}
+
+	tmp, err := os.MkdirTemp("", "f10eval-"+name+"-")
 	if err != nil {
 		rep.Error = err.Error()
 
@@ -781,6 +828,14 @@ func runIn(
 		}
 
 		rep.Plugin = mutantBuild
+	case s.Replay != nil && !plainArm(s.arm):
+		if plugin, err = s.Replay.pin.install(tmp); err != nil {
+			rep.Error = "pinned release: " + err.Error()
+
+			return rep
+		}
+
+		rep.Plugin = s.Replay.pin.String()
 	case !plainArm(s.arm):
 		rep.Plugin = distDir
 	}
@@ -791,10 +846,19 @@ func runIn(
 		return rep
 	}
 
+	box, err := s.confine(ctx, tmp, dir)
+	defer os.Remove(box.settings)
+
+	if err != nil {
+		rep.Error = err.Error()
+
+		return rep
+	}
+
 	var tr *transcript
 
 	if folder != nil {
-		if err := folder.before(dir); err != nil {
+		if err := folder.before(ctx, dir, s); err != nil {
 			rep.Error = "run folder: " + err.Error()
 
 			return rep
@@ -803,14 +867,7 @@ func runIn(
 		tr = folder.tr
 	}
 
-	env, err := sandbox(os.Environ(), tmp, s.bin)
-	if err != nil {
-		rep.Error = "user dir: " + err.Error()
-
-		return rep
-	}
-
-	s.env = s.host.env(env)
+	s.env, s.tools = s.host.env(box.env), box.tools
 	tr.begin()
 
 	turns, modes := s.armTurns()
@@ -836,7 +893,7 @@ func runIn(
 
 		call := turnCall{
 			prompt: prompt, session: session, plain: plainArm(s.arm),
-			mode: modeAt(modes, i), plans: filepath.Join(tmp, "plans"),
+			mode: modeAt(modes, i), plans: filepath.Join(tmp, "plans"), settings: box.settings,
 		}
 
 		res, err := runTurn(ctx, dir, s.env, claudeArgs(plugin, o, p, call), tr, onEvent)
@@ -845,6 +902,7 @@ func runIn(
 		rep.Turns += res.NumTurns
 		rep.Isolation = leaks.String()
 		session = res.SessionID
+		rep.sessions = append(rep.sessions, session)
 
 		if err != nil {
 			s.reply, rep.Error = "", err.Error()
@@ -874,12 +932,74 @@ func runIn(
 	rep.GraderCostUSD = graderCost(rep.Checks)
 
 	if folder != nil {
-		if err := folder.after(ctx, dir, s.host); err != nil {
+		if err := folder.after(ctx, dir, s); err != nil {
 			rep.RunDirError = err.Error()
 		}
 	}
 
 	return rep
+}
+
+// A confined run is what confine sets up: the run's environment, the one its
+// checks use, and the settings file that holds a replay's sandbox.
+type confined struct {
+	env, tools []string
+	settings   string
+}
+
+// confine returns the run's environment. A replay's is an allowlist and comes
+// with the sandbox, written once its tools are in.
+func (s Scenario) confine(ctx context.Context, tmp, dir string) (confined, error) {
+	if s.Replay == nil {
+		env, err := sandbox(os.Environ(), tmp, s.bin)
+		if err != nil {
+			return confined{}, fmt.Errorf("user dir: %w", err)
+		}
+
+		return confined{env: env}, nil
+	}
+
+	envs, err := newReplayEnvs(ctx, os.Environ(), tmp)
+	if err != nil {
+		return confined{}, err
+	}
+
+	if err := s.Replay.prepareTools(ctx, dir, envs.tools); err != nil {
+		return confined{}, err
+	}
+
+	c, err := newCell(ctx, tmp, s.Replay.Readable)
+	if err != nil {
+		return confined{}, err
+	}
+
+	settings, err := c.writeSettings()
+
+	return confined{env: envs.run, tools: envs.grade, settings: settings}, err
+}
+
+// voidOf keeps the run's session files and scans what it was shown.
+func voidOf(ctx context.Context, s Scenario, folder string, sessions []string) string {
+	home, err := os.UserHomeDir()
+	if err == nil {
+		err = keepSession(home, folder, sessions)
+	}
+
+	if err != nil {
+		return "session files not kept: " + err.Error()
+	}
+
+	// what the scenario gave the run is no leak
+	prompts, _ := s.armTurns()
+	given := strings.Join(prompts, "\n") + readOptional(filepath.Join(folder, inputsDir, "task.md")) +
+		readOptional(filepath.Join(folder, inputsDir, "project.md"))
+
+	scan, err := newLeakScan(ctx, *s.Replay, s.Task, given)
+	if err != nil {
+		return "no scan: " + err.Error()
+	}
+
+	return scan.folder(folder)
 }
 
 // setup lays the scenario's repo out in dir as a run finds it, with its
@@ -888,7 +1008,12 @@ func runIn(
 func setup(ctx context.Context, scenarios, tmp, dir string, s Scenario) (standIn, error) {
 	fixture := filepath.Join(scenarios, cmp.Or(s.Fixture, s.Name), "repo")
 
-	if err := prepare(ctx, fixture, dir, plainArm(s.arm)); err != nil {
+	lay := prepare
+	if s.Replay != nil {
+		lay = s.Replay.checkout
+	}
+
+	if err := lay(ctx, fixture, dir, plainArm(s.arm)); err != nil {
 		return "", err
 	}
 
@@ -1317,6 +1442,7 @@ type turnCall struct {
 	plain           bool   // a plain arm loads no plugin
 	mode            string // the turn's own permission mode, else the run's
 	plans           string // the plan files' dir, so plan mode never writes to the user's home
+	settings        string // a replay's settings file, which names plans itself
 }
 
 // isolationArgs keep the user's settings out of every run: user settings
@@ -1337,7 +1463,10 @@ func claudeArgs(root string, o options, p agentctl.Profile, c turnCall) []string
 		"--permission-mode", cmp.Or(c.mode, o.permission), "--max-budget-usd", o.budget)
 	args = append(args, isolationArgs...)
 
-	if c.plans != "" {
+	if c.settings != "" {
+		// the scan reads what the hooks print
+		args = append(args, "--settings", c.settings, "--include-hook-events")
+	} else if c.plans != "" {
 		settings, _ := json.Marshal(map[string]string{"plansDirectory": c.plans})
 		args = append(args, "--settings", string(settings))
 	}

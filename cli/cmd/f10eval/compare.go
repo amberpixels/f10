@@ -122,12 +122,26 @@ func metrics(runs []Report, checkNames []string) []metric {
 	plumbTime := metric{name: "plumbing time", unit: "s"}
 	plumbCost := metric{name: "plumbing cost", unit: "$"}
 
+	void := metric{name: "void", binary: true}
+	behaved := metric{name: "behavior passed", higher: true}
+	traps := metric{name: "traps avoided", binary: true, higher: true}
+	anyVoid := slices.ContainsFunc(runs, func(r Report) bool { return r.Void != "" })
+
 	byCheck := map[string]*metric{}
 	for _, n := range checkNames {
 		byCheck[n] = &metric{name: "check " + n, binary: true, higher: true}
 	}
 
 	for _, r := range runs {
+		if anyVoid {
+			void.values = append(void.values, b2f(r.Void != ""))
+		}
+
+		// a run that saw the answer is no sample of anything else
+		if r.Void != "" {
+			continue
+		}
+
 		errs.values = append(errs.values, b2f(r.Error != ""))
 		if r.Error != "" && len(r.Checks) == 0 {
 			continue
@@ -162,6 +176,14 @@ func metrics(runs []Report, checkNames []string) []metric {
 				outside.values = append(outside.values, float64(c.Planted.Outside))
 			}
 
+			if b := c.Behavior; b != nil {
+				behaved.values = append(behaved.values, float64(b.Passed))
+
+				for i := range b.Traps {
+					traps.values = append(traps.values, b2f(i < b.TrapsAvoided))
+				}
+			}
+
 			if c.Rubric != nil {
 				n := 0
 
@@ -176,12 +198,27 @@ func metrics(runs []Report, checkNames []string) []metric {
 		}
 	}
 
-	out := []metric{errs, pass}
+	out := []metric{void, errs, pass}
 	for _, n := range checkNames {
 		out = append(out, *byCheck[n])
 	}
 
-	return append(out, found, outside, rubric, cost, dur, turns, calls, words, plumbCalls, plumbTime, plumbCost)
+	return append(
+		out,
+		behaved,
+		traps,
+		found,
+		outside,
+		rubric,
+		cost,
+		dur,
+		turns,
+		calls,
+		words,
+		plumbCalls,
+		plumbTime,
+		plumbCost,
+	)
 }
 
 func b2f(b bool) float64 {

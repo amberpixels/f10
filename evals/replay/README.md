@@ -2,6 +2,7 @@
 
 Behavior checks for the replay bench's pilot tasks: tasks that already shipped, done again from the commit before each one.
 They grade the result by what it does, so a design unlike the merged one can pass.
+The eval runner calls them for a `replay-*` scenario ([Replays](../../docs/evals.md#replays)).
 
 ```
 evals/replay/check.sh FT-806 <checkout>     # grade one solution; builds its binary

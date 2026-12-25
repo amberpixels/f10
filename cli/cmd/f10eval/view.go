@@ -72,6 +72,7 @@ type view struct {
 	said    []string // lines said with no job running
 
 	passed   int
+	void     int
 	cost     float64
 	grader   float64
 	duration time.Duration
@@ -192,7 +193,9 @@ func (v *view) finish(i int, rep Report, path, folder string) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 
-	if rep.Pass {
+	if rep.Void != "" {
+		v.void++
+	} else if rep.Pass {
 		v.passed++
 	}
 
@@ -255,7 +258,11 @@ func (v *view) footer(out string) {
 		cost += fmt.Sprintf(" + $%.2f grader", v.grader)
 	}
 
-	mark := v.st.mark(v.passed == len(v.jobs))
+	mark := v.st.mark(v.passed+v.void == len(v.jobs))
+	if v.void > 0 {
+		cost = fmt.Sprintf("%d void  ", v.void) + cost
+	}
+
 	fmt.Fprintf(v.w, "\n%s %d/%d passed  %s  %s  %s\n", mark, v.passed, len(v.jobs), cost,
 		v.st.timer.Render(v.duration.Round(time.Second).String()), v.link(fileURL(filepath.Join(out, pageFile))))
 }
@@ -277,7 +284,7 @@ func (v *view) endBlock() []string {
 
 func (v *view) entryLines(j job, e *entry) []string {
 	rep := e.rep
-	lines := []string{v.st.mark(rep.Pass) + " " + v.st.title.Render(j.name()) + "  " + v.st.dim.Render(j.profile)}
+	lines := []string{v.st.outcome(rep) + " " + v.st.title.Render(j.name()) + "  " + v.st.dim.Render(j.profile)}
 
 	if e.folder != "" {
 		lines = append(lines, "    "+v.st.dim.Render("report")+"  "+v.link(fileURL(filepath.Join(e.folder, pageFile))))
@@ -285,6 +292,10 @@ func (v *view) entryLines(j job, e *entry) []string {
 
 	if e.path != "" {
 		lines = append(lines, "    "+v.st.dim.Render("steps")+"   just eval show "+relToRoot(v.root, e.path))
+	}
+
+	if rep.Void != "" {
+		lines = append(lines, "    "+v.st.cost.Render("void")+"  "+rep.Void)
 	}
 
 	for _, c := range rep.Checks {
@@ -577,12 +588,14 @@ func (v *view) runningRow() string {
 
 func (v *view) doneRow(j job, rep Report) string {
 	c := cells{
-		glyph: v.st.mark(rep.Pass), result: v.st.ok.Render("pass"), checks: checksCell(rep, v.cols.checks),
+		glyph: v.st.outcome(rep), result: v.st.ok.Render("pass"), checks: checksCell(rep, v.cols.checks),
 		cost: v.st.cost.Render(fmt.Sprintf("$%.2f", rep.CostUSD)),
 		time: v.st.timer.Render((time.Duration(rep.DurationMS) * time.Millisecond).Round(time.Second).String()),
 	}
 
 	switch {
+	case rep.Void != "":
+		c.result = v.st.cost.Render("VOID")
 	case rep.Error != "":
 		c.result = v.st.fail.Render("error")
 	case !rep.Pass:

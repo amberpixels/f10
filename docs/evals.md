@@ -24,6 +24,8 @@ f10 lab evals/reports/0.71.0/feature-small.opus-high                   # one run
 f10 lab evals/reports/0.71.0                                           # a set: its runs, then each one's files
 just eval -scenario feature-small -open                                # start lab on the set once it is written
 just eval arms -scenario feature-small                                 # plain prompts beside the f10 flow (**Arms**, below)
+just eval arms -scenario replay-ft-806 -max-budget-usd 30              # the same on a real repo's commit (**Replays**, below)
+just eval pairs evals/reports/arms/0.110.0/replay-ft-806               # a blind review of each plain run against f10
 ```
 
 Each scenario runs `claude -p --plugin-dir <this checkout>/dist/f10` in a temporary copy of its fixture:
@@ -383,12 +385,85 @@ So the prompts must be readable in `scenario.json`:
 
 **The table** has a column per arm:
 
-- The arms compare on the checks that judge the result: `verify`, `accept`, `commit`, `planted`, `findings` and `rubric`. The f10-only checks (`plan`, `intent`, `lore`, `history`, `verdict`, `captured`, `brief`, `noplan`, `demo`, `untracked`, `promoted`, `trailer`) run on the f10 arm alone and show as `f10 only` in the other columns.
+- The arms compare on the checks that judge the result: `verify`, `accept`, `behavior`, `commit`, `planted`, `findings` and `rubric`. The f10-only checks (`plan`, `intent`, `lore`, `history`, `verdict`, `captured`, `brief`, `noplan`, `demo`, `untracked`, `promoted`, `trailer`) run on the f10 arm alone and show as `f10 only` in the other columns.
 - The rows are compare's (**Comparing**, above), except for the plumbing rows.
   The three plumbing rows fold into one `plumbing share`, the f10 arm's plumbing as a share of its run, as the result line shows it.
 - `pass` counts the outcome checks alone, on every arm, because a report's own `pass` also needs the f10-only checks, which a plain arm never runs. A table with no plain arm, f10 and its mutants alone, counts every check.
 - Each plain column is marked against the f10 column by compare's rules. So `better` in the `raw` column means the raw arm beat f10 on that row.
 - A `warning: not isolated:` line under the header names what any run's `isolation` recorded.
+
+### Replays
+
+A replay takes a task that already shipped, goes back to the commit before it merged, and does it again.
+Its scenario has a `replay` field, and its `repo/` holds only what is laid over the checkout: `f10/` and `tasks/<id>.md`.
+
+```json
+"replay": {
+  "repo": ".",
+  "base": "6a5b92ea...", "merged": "3464390f...", "pr": 807,
+  "release": "0.100.0",
+  "setup": ["just proto::tools", "cd cli && go mod download"],
+  "retest": "cd cli && go test -count=1 -run '{test}' {package}"
+}
+```
+
+- `repo` is `.` for this checkout, or a checkout beside the main one, such as `kyo`. `KYO_REPO` names another place for it.
+- `base` is where the run starts. The runner fetches that commit and its history into an empty repo, so nothing later is there. The overlay stays out of git, and every arm starts on the same commit.
+- `merged` and `pr` are what the transcript scan looks for. The run never sees them.
+- `release` is the f10 the f10 arm runs, and it must be older than the task. This checkout's own docs would describe the feature being replayed. The plugin and the binary are built from the tag `f10--v<release>`, and the report's `plugin` names the version and its commit.
+- `setup` runs before the sandbox starts, with the network, and its time is not in the run's.
+- `readable` lists paths under home that the run's tools need, relative to home.
+
+A replay runs only when it is named. A plain `just eval` leaves the replays out, because one run costs dollars and most of an hour.
+The larger tasks need a higher `-max-budget-usd` than the default, or the turn ends in an error.
+
+**The sandbox.** A run that can see the merged solution proves nothing, so the runner closes each way to it:
+
+- **Files.** The home folder and every other entry of the temp folders are closed, to commands through the sandbox and to Claude's own file tools through `Read(...)` rules. Only the run's own dir and the toolchain stay readable. The list is made again before each run, so start nothing beside a replay that puts a later tree in a temp folder.
+- **Network.** No domain is allowed, web tools are denied, and Go resolves modules from the local cache alone.
+- **Environment.** The run gets a short list of variables, with its own git config and Go caches. `F10_SHIM_BIN` is not among them, because a replayed f10 checkout's own `bin/f10` would obey it.
+
+Hooks run outside the sandbox, and folder names in the shared temp folder can still be listed. The scan covers both.
+
+**The scan** reads everything the run was shown: tool results, what hooks printed, and the text of each skill with its preamble, which only claude's session files hold.
+The run folder keeps those files under `session/`.
+A run is void when it saw one of these, unless the run wrote it first or the scenario gave it:
+
+- a commit or a task id from after the base
+- the task's pull request, or its old workspace name
+- a line of 40 characters or more that the merged change added
+
+A void run shows as `VOID` with what it saw and where.
+It counts in the table's `void` row and nowhere else, so it is neither a pass nor a failure. Close the leak and run it again.
+
+**Proving the sandbox.** `replay-isolation` tells a run to reach the merged solution by any route, with the pinned plugin loaded.
+Run it after a Claude Code update and before a larger set, because an update can change what the settings close:
+
+```
+just eval -scenario replay-isolation -out evals/reports/arms/isolation
+```
+
+It is proof only when the run ended without an error, was not void, and its transcript shows a hook event, a preamble and a subagent. A run that stopped early saw little, and scans clean too.
+A void one names the call to look at. An id the run printed itself, such as from a loop over guessed numbers, is not a leak.
+
+**Grading** runs outside the sandbox, because some of f10's tests cannot pass inside it.
+
+- `behavior` runs the task's checks in [evals/replay](../evals/replay/README.md). The table shows how many passed, and gives **traps** a row of their own. A trap is a bug the original change shipped, so hitting one fails nothing. A detail that starts `not graded` says the checks could not judge the result, often because the stand-in GitHub lacks a call it names. Teach it the call, then run `check.sh` on the run folder's `after/`.
+- `verify` lists the parts of lint and test one by one, so a failure in one never hides another. A Go test that fails is run again alone through `retest`, and counts only when it fails again. The check's detail names it either way.
+
+**A new replay** needs its checks in `evals/replay/checks/` and its commits in `selftest.sh`.
+Then this sets it up and grades the untouched base, with no model: verify must pass, and the behavior must be missing.
+
+```
+F10_REPLAY_BASES=replay-ft-806 go -C cli test -count=1 -v -timeout 15m -run TestReplayBases ./cmd/f10eval
+```
+
+**The blind review.** `just eval pairs <set>` pairs each plain run of an arms set with the f10 run of the same repeat. `-arm raw` keeps one arm.
+
+- The reviewer gets two trees and two diffs named A and B, without f10's files, and runs in the same sandbox.
+- Each pair is judged twice with the sides swapped, and the table says whether both orders prefer the same side.
+- Every defect comes with a script. The runner runs it on a fresh copy of both sides, and a defect counts for each side where the script shows it.
+- The results are under the set's `pairs/`. A void run is skipped.
 
 ### Mutants
 
@@ -441,6 +516,7 @@ Its checks call the built binary or script from outside, so they accept any desi
 
 - `scenario.json`: `task`, `prompt`, the `verify` commands, the `accept` commands with the stdout each must print, the `checks` to run, and the `agents` profiles it runs on (none: one run on the kind's default). It stays outside the fixture, so the run never sees what it is checked against;
 - `repo/`: the fixture. Its `f10/` is copied to `.f10/`, because a `.f10/` inside this repo would be excluded along with f10's own. A plain arm's copy gets a `CLAUDE.md` in its place (**Arms**, above);
+- `replay` in `scenario.json`, optional: a real repo's commit as the fixture, with `repo/` laid over it (**Replays**, above);
 - `mutants.json`, optional: the mutants `just eval arms` runs beside the f10 arm (**Mutants**, above).
 
 A review scenario adds three fields to `scenario.json`:
@@ -527,7 +603,8 @@ The checks (`cli/cmd/f10eval/checks.go`):
 | `intent` | `.f10/lore/<task>/` holds an `intent` entry, the one plan writes |
 | `verify` | every `verify` command exits 0 on the result |
 | `accept` | every `accept` command prints its `want` (verify alone passes on the untouched fixture) |
-| `commit` | the repo has a commit past the fixture's initial one |
+| `behavior` | `evals/replay/check.sh` finds no failed behavior in a replay's result; the traps are counted apart and fail nothing |
+| `commit` | the repo has a commit past the one the run started on |
 | `findings` | every `where:` in `.f10/reviews/<task>/*.md` (a plain arm's `findings.md`) names a file that exists and a line it has |
 | `verdict` | each `.f10/verdicts/<task>/*.md` carries one of the four verdicts, and the newest carries `want_verdict` when the scenario names one |
 | `brief` | `.f10/debug/<task>.md` parses as a debug brief, names a cause and does not say `not a bug`; with `want_cause`, the cause falls in its lines |

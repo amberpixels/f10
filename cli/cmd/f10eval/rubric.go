@@ -184,36 +184,13 @@ func graderArgs(prompt string) []string {
 	}
 }
 
-// parseGrade reads claude's JSON output, keeping the cost even when the
-// grade itself is unusable, since the spend happened.
+// parseGrade reads the grader's lines, keeping the cost of an unusable grade.
 func parseGrade(out []byte, runErr error) (graderResult, error) {
-	var res struct {
-		CostUSD    float64         `json:"total_cost_usd"`
-		IsError    bool            `json:"is_error"`
-		Result     string          `json:"result"`
-		Structured json.RawMessage `json:"structured_output"`
-	}
+	body, cost, err := structuredOutput(out, runErr)
+	g := graderResult{CostUSD: cost}
 
-	if err := json.Unmarshal(out, &res); err != nil {
-		if runErr != nil {
-			if exit, ok := errors.AsType[*exec.ExitError](runErr); ok {
-				return graderResult{}, fmt.Errorf("%w: %s", runErr, lastLine(string(exit.Stderr)))
-			}
-
-			return graderResult{}, runErr
-		}
-
-		return graderResult{}, fmt.Errorf("output is not claude's JSON: %w", err)
-	}
-
-	g := graderResult{CostUSD: res.CostUSD}
-	if res.IsError {
-		return g, errors.New(lastLine(res.Result))
-	}
-
-	body := []byte(res.Structured)
-	if len(body) == 0 || string(body) == "null" {
-		body = []byte(res.Result)
+	if err != nil {
+		return g, err
 	}
 
 	var grade struct {
@@ -227,4 +204,37 @@ func parseGrade(out []byte, runErr error) (graderResult, error) {
 	g.Lines = grade.Lines
 
 	return g, nil
+}
+
+// structuredOutput is the answer to a --json-schema call, and what it cost,
+// kept even when the answer is unusable, since the spend happened.
+func structuredOutput(out []byte, runErr error) ([]byte, float64, error) {
+	var res struct {
+		CostUSD    float64         `json:"total_cost_usd"`
+		IsError    bool            `json:"is_error"`
+		Result     string          `json:"result"`
+		Structured json.RawMessage `json:"structured_output"`
+	}
+
+	if err := json.Unmarshal(out, &res); err != nil {
+		if runErr != nil {
+			if exit, ok := errors.AsType[*exec.ExitError](runErr); ok {
+				return nil, 0, fmt.Errorf("%w: %s", runErr, lastLine(string(exit.Stderr)))
+			}
+
+			return nil, 0, runErr
+		}
+
+		return nil, 0, fmt.Errorf("output is not claude's JSON: %w", err)
+	}
+
+	if res.IsError {
+		return nil, res.CostUSD, errors.New(lastLine(res.Result))
+	}
+
+	if len(res.Structured) == 0 || string(res.Structured) == "null" {
+		return []byte(res.Result), res.CostUSD, nil
+	}
+
+	return res.Structured, res.CostUSD, nil
 }

@@ -63,6 +63,15 @@ func (st *styles) mark(pass bool) string {
 	return st.fail.Render("✗")
 }
 
+// outcome is a run's glyph. A void run gets its own, being neither result.
+func (st *styles) outcome(rep Report) string {
+	if rep.Void != "" {
+		return st.cost.Render("∅")
+	}
+
+	return st.mark(rep.Pass)
+}
+
 // verdict colors a comparison's mark: better green, worse red.
 func (st *styles) verdict(m string) string {
 	switch m {

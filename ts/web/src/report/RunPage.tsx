@@ -4,6 +4,7 @@ import { renderMarkdown } from "../markdown";
 import { Code } from "./Code";
 import { clock, duration, load, money, prompts, type Call, type Model } from "./load";
 import { edits, shellChanged, stateAt, status, unreplayed, type Status } from "./replay";
+import { result, resultClass } from "./result";
 import type { Check, Report, RunPayload } from "./types";
 
 export type Side = "before" | "after";
@@ -66,7 +67,7 @@ function Header({ report }: { report: Report }) {
   return (
     <header class="head">
       <h1>
-        <Mark pass={report.pass} /> {report.scenario}
+        {!report.void && <Mark pass={report.pass} />} {report.scenario}
         {report.repeat ? ` #${report.repeat}` : ""}
       </h1>
       <dl class="facts">
@@ -79,7 +80,13 @@ function Header({ report }: { report: Report }) {
         <dt>profile</dt>
         <dd>{report.agent || "default"}</dd>
         <dt>result</dt>
-        <dd class={report.pass ? "ok" : "bad"}>{report.pass ? "pass" : "FAIL"}</dd>
+        <dd class={resultClass(report)}>{result(report)}</dd>
+        {report.plugin && (
+          <>
+            <dt>plugin</dt>
+            <dd>{report.plugin}</dd>
+          </>
+        )}
         <dt>cost</dt>
         <dd>
           {money(report.cost_usd)}
@@ -102,6 +109,7 @@ function Header({ report }: { report: Report }) {
         <dt>at</dt>
         <dd>{report.at}</dd>
       </dl>
+      {report.void && <p class="error">void: {report.void}</p>}
       {report.error && <p class="error">error: {report.error}</p>}
       {report.isolation && <p class="note">not isolated: {report.isolation}</p>}
       {report.run_dir_error && <p class="note">run folder: {report.run_dir_error}. Parts of this page may be missing.</p>}
@@ -130,6 +138,13 @@ function Checks({ checks }: { checks: Check[] }) {
               <span class="detail">
                 {" "}
                 found {c.planted.found}/{c.planted.total}, {c.planted.outside} outside
+              </span>
+            )}
+            {c.behavior && (
+              <span class="detail">
+                {" "}
+                {c.behavior.passed}/{c.behavior.total} behaviors
+                {c.behavior.traps > 0 && `, ${c.behavior.traps_avoided}/${c.behavior.traps} traps avoided`}
               </span>
             )}
             {c.rubric?.lines && (

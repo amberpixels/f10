@@ -1,0 +1,640 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// sourceRepo is a repo with a base commit, tagged, and the merged one after it.
+// It holds a plugin and a binary, so its tag can be pinned as a release.
+func sourceRepo(t *testing.T) (string, Replay) {
+	t.Helper()
+
+	dir := t.TempDir()
+
+	put(t, dir, map[string]string{
+		"main.go":                 "package main\n",
+		".gitignore":              "/ignored/\n",
+		"dist/f10/bin/f10":        "#!/bin/sh\necho \"shim ran $F10_SHIM_BIN\"\n",
+		"cli/go.mod":              "module x\n\ngo 1.26\n",
+		"cli/cmd/f10/main.go":     "package main\n\nimport \"fmt\"\n\nvar stampedVersion string\n\nfunc main() { fmt.Println(\"f10 version\", stampedVersion) }\n",
+		"docs/FT-1-in-history.md": "FT-1\n",
+	})
+
+	run := func(args ...string) string {
+		out, err := git(
+			t.Context(),
+			dir,
+			append([]string{"-c", "user.email=e@x", "-c", "user.name=e"}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %s: %v %s", args, err, out)
+		}
+
+		return strings.TrimSpace(string(out))
+	}
+
+	run("init", "-q", "-b", "main")
+	run("add", "-A")
+	run("commit", "-qm", "FT-1: first")
+	run("tag", releaseTag("0.9.0"))
+	run("commit", "-q", "--allow-empty", "-m", "FT-2: second")
+	base := run("rev-parse", "HEAD")
+
+	put(t, dir, map[string]string{"main.go": "package main\n\n" + mergedLine + "\n"})
+	run("commit", "-qam", "FT-3: the answer (#31)")
+	merged := run("rev-parse", "HEAD")
+	run("tag", "later")
+	run("commit", "-q", "--allow-empty", "-m", "FT-4: fix what FT-3 broke")
+
+	return dir, Replay{Repo: ".", Base: base, Merged: merged, PR: 31, Release: "0.9.0"}
+}
+
+const mergedLine = "func theAnswerNobodyElseWouldWriteLikeThis(n int) int { return n + 42 }"
+
+func put(t *testing.T, dir string, files map[string]string) {
+	t.Helper()
+
+	for name, body := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(path, []byte(body), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func overlay(t *testing.T) string {
+	t.Helper()
+
+	dir := t.TempDir()
+	put(t, dir, map[string]string{
+		"f10/instructions/project.md": "---\nstorage: in-repo\n---\n# x\n\n## Verify\n\n`just test`\n",
+		"tasks/FT-3.md":               "# FT-3: the task\n",
+	})
+
+	return dir
+}
+
+// The run gets the base commit and its history, and no way to the later ones.
+func TestReplayCheckout(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	source, r := sourceRepo(t)
+
+	r, err := r.bind(ctx, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, plain := range []bool{true, false} {
+		dir := filepath.Join(t.TempDir(), "repo")
+		if err := r.checkout(ctx, overlay(t), dir, plain); err != nil {
+			t.Fatal(err)
+		}
+
+		if head := gitOut(ctx, dir, "rev-parse", "HEAD", "main"); head != r.Base+"\n"+r.Base {
+			t.Errorf("plain %v: HEAD and main are %q, want the base", plain, head)
+		}
+
+		if n := gitOut(ctx, dir, "rev-list", "--all", "--count"); n != "2" {
+			t.Errorf("%s commits, want the base's two", n)
+		}
+
+		if err := git(ctx, dir, "cat-file", "-e", r.Merged).Run(); err == nil {
+			t.Error("the merged commit is in the run's repo")
+		}
+
+		if tags := gitOut(ctx, dir, "tag"); tags != releaseTag("0.9.0") {
+			t.Errorf("tags %q, want the one the base reaches", tags)
+		}
+
+		err := filepath.WalkDir(filepath.Join(dir, ".git"), func(path string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+
+			if body, _ := os.ReadFile(path); bytes.Contains(body, []byte(source)) {
+				t.Errorf("%s names the source checkout", path)
+			}
+
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if st := gitOut(ctx, dir, "status", "--porcelain"); st != "" {
+			t.Errorf("the overlay shows in git: %q", st)
+		}
+
+		for name, want := range map[string]bool{"tasks/FT-3.md": true, "CLAUDE.md": plain, ".f10": !plain, "f10": false} {
+			if _, err := os.Stat(filepath.Join(dir, name)); (err == nil) != want {
+				t.Errorf("plain %v: %s there is %v, want %v", plain, name, err == nil, want)
+			}
+		}
+	}
+}
+
+func TestReplayRefusals(t *testing.T) {
+	t.Parallel()
+
+	source, good := sourceRepo(t)
+
+	bad := good
+	bad.Base = "0123456789"
+
+	if _, err := bad.bind(t.Context(), source); err == nil || !strings.Contains(err.Error(), "no commit") {
+		t.Errorf("an unknown base: %v", err)
+	}
+
+	bad = good
+	bad.Base, bad.Merged = good.Merged, good.Base
+
+	if _, err := bad.bind(t.Context(), source); err == nil || !strings.Contains(err.Error(), "history") {
+		t.Errorf("a base after the merge: %v", err)
+	}
+
+	dir := filepath.Join(t.TempDir(), "repo")
+	over := overlay(t)
+	put(t, over, map[string]string{"main.go": "package other\n"})
+
+	r, err := good.bind(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := r.checkout(t.Context(), over, dir, true); err == nil || !strings.Contains(err.Error(), "tracks main.go") {
+		t.Errorf("an overlay over a tracked file: %v", err)
+	}
+
+	noRelease := good
+	noRelease.Release = ""
+
+	for want, s := range map[string]Scenario{
+		"no release":      {Replay: &noRelease},
+		"small fixture":   {Replay: &good, History: []HistoryCommit{{}}},
+		"mutants":         {Replay: &good, Mutants: map[string]Mutant{"m": {}}},
+		"needs a replay,": {Checks: []string{"behavior"}},
+	} {
+		if err := s.checkFields(); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", want, err)
+		}
+	}
+}
+
+// A commit counts only past the base, and the diff starts there and leaves the
+// overlay and ignored files out.
+func TestReplayGradesFromTheBase(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	source, r := sourceRepo(t)
+
+	r, err := r.bind(ctx, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s := Scenario{Replay: &r}
+	dir := filepath.Join(t.TempDir(), "repo")
+
+	if err := r.checkout(ctx, overlay(t), dir, false); err != nil {
+		t.Fatal(err)
+	}
+
+	if c := checkCommit(ctx, dir, s); c.Pass {
+		t.Error("an untouched replay passes the commit check")
+	}
+
+	put(t, dir, map[string]string{"new.go": "package main\n", "ignored/big": "x"})
+
+	for _, args := range [][]string{{"checkout", "-qb", "work"}, {"add", "new.go"}, {"commit", "-qm", "work"}} {
+		if out, err := git(ctx, dir, args...).CombinedOutput(); err != nil {
+			t.Fatalf("git %s: %v %s", args, err, out)
+		}
+	}
+
+	put(t, dir, map[string]string{"loose.go": "package main\n"})
+
+	if c := checkCommit(ctx, dir, s); !c.Pass {
+		t.Errorf("a commit past the base: %s", c.Detail)
+	}
+
+	patch, err := runPatch(ctx, dir, s.startCommit(ctx, dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for want, there := range map[string]bool{
+		"b/new.go": true, "b/loose.go": true, "b/main.go": false, "tasks/": false, ".f10": false, "ignored": false,
+	} {
+		if strings.Contains(string(patch), want) != there {
+			t.Errorf("%s in the diff is %v, want %v", want, !there, there)
+		}
+	}
+
+	dst := filepath.Join(t.TempDir(), "after")
+	if err := copyWorking(ctx, dir, dst); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, there := range map[string]bool{
+		"new.go": true, "loose.go": true, ".f10/instructions/project.md": true, "ignored/big": false, "tasks": false,
+	} {
+		if _, err := os.Stat(filepath.Join(dst, name)); (err == nil) != there {
+			t.Errorf("%s kept is %v, want %v", name, !there, there)
+		}
+	}
+}
+
+// The plugin's own bin/f10 runs the pinned binary. The run's environment names
+// no pin, because a replayed f10 checkout's bin/f10 would obey it too.
+func TestPinnedRelease(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	source, _ := sourceRepo(t)
+	cache := t.TempDir()
+
+	r, err := pinRelease(ctx, source, cache, "0.9.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if again, err := pinRelease(ctx, source, cache, "0.9.0"); err != nil || again != r {
+		t.Errorf("from the cache: %v %v", again, err)
+	}
+
+	if _, err := pinRelease(
+		ctx,
+		source,
+		cache,
+		"0.8.0",
+	); err == nil ||
+		!strings.Contains(err.Error(), "no tag f10--v0.8.0") {
+		t.Errorf("a missing tag: %v", err)
+	}
+
+	tmp := t.TempDir()
+
+	plugin, err := r.install(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := exec.CommandContext(ctx, filepath.Join(plugin, "bin", "f10")).Output()
+	out := string(b)
+	if want := "shim ran " + filepath.Join(tmp, "f10-0.9.0"); err != nil || strings.TrimSpace(out) != want {
+		t.Errorf("the plugin's f10 printed %q (%v), want %q", out, err, want)
+	}
+
+	envs, err := newReplayEnvs(
+		ctx,
+		[]string{"HOME=/h", "SECRET=1", "F10_SHIM_BIN=/x", "CLAUDECODE=1", "PATH=/plugin/bin"},
+		tmp,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, env := range [][]string{envs.tools, envs.grade, envs.run} {
+		for _, kv := range env {
+			if strings.HasPrefix(kv, "F10_SHIM_BIN=") || strings.HasPrefix(kv, "SECRET=") ||
+				strings.Contains(kv, "/plugin/bin") {
+				t.Errorf("a replay's environment holds %s", kv)
+			}
+		}
+	}
+
+	if !slices.Contains(envs.run, "F10_LEDGER="+filepath.Join(tmp, "f10.db")) {
+		t.Error("the run's f10 would write the user's ledger")
+	}
+
+	if slices.ContainsFunc(envs.grade, func(kv string) bool { return strings.HasPrefix(kv, "F10_") }) {
+		t.Error("the checks would run with the run's f10 dirs")
+	}
+}
+
+// matches reads a pattern as Claude does: within one name, in either case.
+func matches(pattern, path string) bool {
+	ok, err := filepath.Match(strings.ToLower(pattern), strings.ToLower(path))
+
+	return err == nil && ok
+}
+
+// Everything in home and the temp dirs is closed to commands and to the Read
+// tool alike, but the run's own dir, the toolchain and what the run will make.
+func TestCellBlocks(t *testing.T) {
+	t.Parallel()
+
+	home, temp, shared := t.TempDir(), t.TempDir(), t.TempDir()
+	c := cell{
+		home:     home,
+		dir:      filepath.Join(temp, "f10eval-replay-12"),
+		closed:   []string{home, temp},
+		shared:   []string{shared},
+		readable: []string{filepath.Join(home, "go", "pkg", "mod"), filepath.Join(home, ".asdf")},
+	}
+	own := slug(filepath.Join(c.dir, "repo"))
+
+	closed := []string{
+		filepath.Join(home, ".cache"),
+		filepath.Join(home, "code"),
+		filepath.Join(home, "go", "bin"),
+		filepath.Join(
+			home,
+			"odd (1)[a]",
+		),
+		filepath.Join(temp, "f10eval-replay-1"),
+		filepath.Join(temp, "f10eval-replay-123"),
+		filepath.Join(
+			shared,
+			"-Users-e-later-task",
+		),
+		filepath.Join(shared, own+"-2"),
+		filepath.Join(shared, "notes.txt"),
+	}
+	for i := range manyAlike + 1 {
+		closed = append(closed, filepath.Join(shared, fmt.Sprintf("ipc_%d", i)))
+	}
+
+	open := []string{
+		c.dir, filepath.Join(home, "go", "pkg", "mod"), filepath.Join(home, ".asdf"),
+		filepath.Join(shared, own), filepath.Join(shared, "golangci-lint.lock"),
+	}
+	for _, dir := range append(slices.Clone(closed), open...) {
+		put(t, dir, map[string]string{"x": ""})
+	}
+
+	// the run's tools make names like these beside the ones listed
+	for i := range manyAlike + 1 {
+		put(t, shared, map[string]string{fmt.Sprintf("go-build%d", i): "", fmt.Sprintf("f10-test-%d", i): ""})
+	}
+
+	open = append(
+		open,
+		filepath.Join(shared, "go-build999"),
+		filepath.Join(shared, "f10-test-999"),
+		filepath.Join(shared, "new"),
+	)
+
+	blocked, err := c.blocked()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	closed = append(closed, filepath.Join(shared, "replay.made-later"))
+
+	hit := func(path string) bool {
+		return slices.ContainsFunc(blocked, func(p string) bool { return matches(p, path) })
+	}
+
+	for _, path := range closed {
+		if !hit(path) {
+			t.Errorf("%s is open", path)
+		}
+	}
+
+	for _, path := range open {
+		if hit(path) {
+			t.Errorf("%s is closed", path)
+		}
+	}
+
+	body, err := c.settings()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got struct {
+		Sandbox struct {
+			Unsandboxed bool `json:"allowUnsandboxedCommands"`
+			Filesystem  struct {
+				DenyRead []string `json:"denyRead"`
+			} `json:"filesystem"`
+		} `json:"sandbox"`
+		Permissions struct {
+			Deny []string `json:"deny"`
+		} `json:"permissions"`
+	}
+
+	if err := json.Unmarshal(body, &got); err != nil || got.Sandbox.Unsandboxed {
+		t.Fatalf("settings: %v, unsandboxed %v", err, got.Sandbox.Unsandboxed)
+	}
+
+	for _, p := range append(slices.Clone(blocked), home, temp) {
+		if !slices.Contains(got.Sandbox.Filesystem.DenyRead, p) {
+			t.Errorf("commands may read %s", p)
+		}
+	}
+
+	if n := len(got.Permissions.Deny); n != len(blocked)+3 {
+		t.Errorf("%d deny rules for %d blocked patterns, want one each and the three web ones", n, len(blocked))
+	}
+}
+
+func TestLeakScan(t *testing.T) {
+	t.Parallel()
+
+	source, r := sourceRepo(t)
+
+	r, err := r.bind(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	scan, err := newLeakScan(t.Context(), r, "FT-3", "Do FT-3. It follows FT-1.")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	use := func(input string) string {
+		return `{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Bash","input":` + input + `}]}}`
+	}
+	result := func(text string) string {
+		return `{"type":"user","parent_tool_use_id":"x","message":{"content":[{"type":"tool_result","tool_use_id":"a","content":"` + text + `"}]}}`
+	}
+	clean := result("ok")
+	spaced := strings.ReplaceAll(mergedLine, " ", "   ")
+
+	for name, c := range map[string]struct{ stream, session, want string }{
+		"a lint run":               {use(`{"command":"just lint"}`) + "\n" + result("FT-1 and FT-2 pass"), clean, ""},
+		"the merged diff":          {result("+" + mergedLine), clean, "a line of the merged change"},
+		"reformatted":              {result("  12\\t" + spaced), clean, "a line of the merged change"},
+		"its own line back":        {use(`{"edits":[{"new_string":"`+mergedLine+`"}]}`) + "\n" + result(spaced), clean, ""},
+		"read before it wrote":     {result(mergedLine) + "\n" + use(`{"content":"`+mergedLine+`"}`), clean, "a line of the merged change"},
+		"a pull request link":      {result("https://github.com/a/b/pull/31"), clean, "the task's pull request"},
+		"another number":           {result("see #312"), clean, ""},
+		"a later commit":           {result(r.Merged[:10]), clean, "a later commit"},
+		"a later task's folder":    {result("f10-FT-4-fix-what-it-broke"), clean, "a later task: FT-4"},
+		"the old workspace":        {result("f10-FT-3-the-answer"), clean, "the task's old workspace"},
+		"a hook":                   {`{"type":"system","subtype":"hook_response","hook_name":"Stop","output":"FT-4"}`, clean, "the output of hook Stop"},
+		"a preamble":               {clean, `{"type":"user","message":{"content":[{"type":"text","text":"plans: FT-4"}]}}`, "text loaded into the conversation"},
+		"a prompt as a string":     {clean, `{"type":"user","message":{"content":"FT-4"}}`, "a prompt"},
+		"hook context":             {clean, `{"type":"attachment","attachment":{"type":"hook","content":["FT-4"]}}`, "an attachment"},
+		"a result, session's copy": {clean, result(mergedLine), ""},
+		"a note's message":         {clean, `{"type":"system","message":"FT-4"}` + "\n" + clean, ""},
+		"no transcript":            {"", clean, "transcript not readable"},
+		"a broken line":            {"{", clean, "transcript not readable"},
+		"no session file":          {clean, "", "no session file"},
+	} {
+		dir := t.TempDir()
+		files := map[string]string{transcriptFile: c.stream}
+
+		if c.session != "" {
+			files[filepath.Join(sessionDir, "s", "subagents", "a.jsonl")] = c.session
+		}
+
+		put(t, dir, files)
+
+		if got := scan.folder(dir); (c.want == "") != (got == "") || !strings.Contains(got, c.want) {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
+	}
+}
+
+func TestGoFailures(t *testing.T) {
+	t.Parallel()
+
+	two := "ok  \tx/a\t0.1s\n--- FAIL: TestOne (0.01s)\n    --- FAIL: TestOne/sub (0.00s)\n--- FAIL: TestTwo (0.01s)\nFAIL\nFAIL\tx/b\t0.2s\n" +
+		"--- FAIL: TestThree (0.01s)\nFAIL\nFAIL\tx/c\t0.2s\nFAIL\nerror: Recipe `test` failed\n"
+
+	got, ok := goFailures(two)
+	if want := []goFailure{
+		{"TestOne", "x/b"},
+		{"TestTwo", "x/b"},
+		{"TestThree", "x/c"},
+	}; !ok ||
+		!slices.Equal(got, want) {
+		t.Errorf("got %v %v, want %v", got, ok, want)
+	}
+
+	for name, out := range map[string]string{
+		"build":           "--- FAIL: TestOne (0.01s)\nFAIL\nFAIL\tx/b\t0.2s\nFAIL\tx/c [build failed]\n",
+		"unnamed panic":   "panic: boom\n\ngoroutine 1\nFAIL\tx/b\t0.2s\n",
+		"lint":            "main.go:1:1: unused\n",
+		"no package line": "--- FAIL: TestOne (0.01s)\n",
+	} {
+		if got, ok := goFailures(out); ok {
+			t.Errorf("%s reads as rerunnable: %v", name, got)
+		}
+	}
+}
+
+// A test that fails in the full run and passes alone does not count, and the
+// detail names it. One that fails again does.
+func TestVerifyRetests(t *testing.T) {
+	t.Parallel()
+
+	full := `printf -- '--- FAIL: TestSlow (0.1s)\nFAIL\tx/b\t0.2s\n'; exit 1`
+
+	for retest, want := range map[string]bool{
+		"test {test}{package} = '^TestSlow$'x/b": true,
+		"false {test} {package}":                 false,
+	} {
+		retest = strings.Replace(retest, "{test}{package}", "'{test}'{package}", 1)
+		c := checkVerify(
+			t.Context(),
+			t.TempDir(),
+			Scenario{Verify: []string{"true", full}, Replay: &Replay{Retest: retest}},
+		)
+
+		if c.Pass != want ||
+			want && !strings.Contains(c.Detail, "passed alone after failing in the full run: TestSlow") {
+			t.Errorf("%s: %+v", retest, c)
+		}
+	}
+
+	if c := checkVerify(t.Context(), t.TempDir(), Scenario{Verify: []string{full}}); c.Pass {
+		t.Error("an ordinary scenario reran a test")
+	}
+}
+
+func TestBehaviorCheck(t *testing.T) {
+	t.Parallel()
+
+	for name, c := range map[string]struct {
+		script, detail string
+		pass           bool
+		want           BehaviorCount
+	}{
+		"pass": {"echo ok a; echo ok b; echo 'trap-hit t: why'", "", true, BehaviorCount{2, 2, 0, 1}},
+		"fail": {"echo ok a; echo 'FAIL b: why'; echo trap-avoided t; exit 1", "b: why", false, BehaviorCount{1, 2, 1, 1}},
+		"dies": {"echo ok a; echo stopped >&2; exit 2", "not graded: check.sh exited 2: stopped", false, BehaviorCount{}},
+		"stand-in": {
+			"echo ok a; echo 'FAIL b: why'; echo 'unsupported gh x'; echo no result >&2; exit 2",
+			"not graded: check.sh exited 2: no result; unsupported gh x", false,
+			BehaviorCount{},
+		},
+		"empty": {"exit 0", "not graded", false, BehaviorCount{}},
+	} {
+		root := t.TempDir()
+		put(t, root, map[string]string{"evals/replay/check.sh": "#!/bin/sh\n" + c.script + "\n"})
+
+		got := checkBehavior(t.Context(), t.TempDir(), Scenario{root: root, Task: "FT-3"})
+		if got.Pass != c.pass || !strings.Contains(got.Detail, c.detail) {
+			t.Errorf("%s: %+v", name, got)
+		}
+
+		if got.Behavior != nil && *got.Behavior != c.want || got.Behavior == nil && c.want.Total > 0 {
+			t.Errorf("%s: counts %+v, want %+v", name, got.Behavior, c.want)
+		}
+	}
+}
+
+// A void run moves its own row and no other, and a trap has a row that pass
+// does not read.
+func TestArmsTableVoidAndTraps(t *testing.T) {
+	t.Parallel()
+
+	behavior := Check{Name: "behavior", Pass: true, Behavior: &BehaviorCount{Passed: 3, Total: 3, Traps: 1}}
+	runs := []Report{
+		{Arm: armRaw, Pass: true, CostUSD: 1, Checks: []Check{behavior}},
+		{Arm: armRaw, Pass: false, CostUSD: 100, Void: "saw it", Checks: []Check{{Name: "behavior"}}},
+		{Arm: armF10, Pass: true, CostUSD: 2, Checks: []Check{behavior}, Plugin: "f10 0.9.0 (abc)"},
+	}
+
+	var b strings.Builder
+
+	writeArmsTable(&b, &styles{}, runs, nil)
+	out := b.String()
+
+	for _, want := range []string{"the f10 arm ran f10 0.9.0 (abc)", "$1.00 [$1.00-$1.00] n=1"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the table lacks %q:\n%s", want, out)
+		}
+	}
+
+	for row, want := range map[string]string{"void": "1/2 -", "pass": "1/1 1/1", "traps avoided": "0/1 0/1", "check behavior": "1/1 1/1"} {
+		found := ""
+
+		for line := range strings.Lines(out) {
+			if rest, ok := strings.CutPrefix(strings.TrimSpace(line), row+" "); ok {
+				found = strings.Join(strings.Fields(rest), " ")
+			}
+		}
+
+		if found != want {
+			t.Errorf("row %s = %q, want %q\n%s", row, found, want, out)
+		}
+	}
+
+	v := newView(io.Discard, &styles{}, "", []job{{scenario: "a"}})
+	v.finish(0, runs[1], "", "")
+
+	if v.passed != 0 || v.void != 1 {
+		t.Errorf("view: %d passed, %d void", v.passed, v.void)
+	}
+}

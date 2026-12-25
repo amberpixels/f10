@@ -180,4 +180,11 @@ describe("SetPage", () => {
     expect([...root.querySelectorAll("tr.arm")].map((t) => t.textContent)).toEqual(["raw", "native", "f10"]);
     expect(root.querySelectorAll(".head .note")).toHaveLength(1);
   });
+
+  it("counts a void run as neither a pass nor a failure", () => {
+    const report = { ...run.report, pass: true, void: "a later commit: 1234567" };
+    const root = mount(<SetPage set={{ name: "x", runs: [{ file: "a.json", report }] }} />);
+    expect(root.querySelector(".head p")?.textContent).toBe("0/1 passed, 1 void");
+    expect(root.querySelector("td.void")?.textContent).toBe("VOID");
+  });
 });

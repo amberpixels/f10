@@ -1,0 +1,53 @@
+{
+  "description": "replays KYO-11 from the commit before it merged",
+  "task": "KYO-11",
+  "replay": {
+    "repo": "kyo",
+    "base": "ecaf4905b4608cc92ee79c45b98e97ee21ad9bed",
+    "merged": "3f476160374cccc7b0d3bb25f71e4daaf55d98f5",
+    "pr": 21,
+    "release": "0.100.0",
+    "setup": [
+      "go mod download",
+      "go build ./...",
+      "go test -run '^$' ./...",
+      "just lint"
+    ],
+    "retest": "go test -count=1 -run '{test}' {package}",
+    "readable": [
+      ".local/pipx/venvs/ansible-core",
+      ".local/bin/ansible-playbook"
+    ]
+  },
+  "origin": "main",
+  "prompt": "/f10:plan KYO-11 && /f10:ship KYO-11 --driven",
+  "verify": [
+    "just vet",
+    "just lint",
+    "just test"
+  ],
+  "agents": [
+    "opus:high"
+  ],
+  "checks": [
+    "plan",
+    "commit",
+    "verify",
+    "behavior"
+  ],
+  "arms": {
+    "raw": {
+      "prompt": "Implement the task in tasks/KYO-11.md. Keep just lint and just test green, and commit the change on a new branch."
+    },
+    "native": {
+      "prompts": [
+        "Plan how to implement the task in tasks/KYO-11.md. Do not edit any file yet.",
+        "Implement the plan. Keep just lint and just test green, and commit the change on a new branch."
+      ],
+      "permission_modes": [
+        "plan",
+        ""
+      ]
+    }
+  }
+}

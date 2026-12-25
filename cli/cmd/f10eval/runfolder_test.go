@@ -109,7 +109,12 @@ func TestRunFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if p, err := runPatch(t.Context(), repo); err != nil || !bytes.Contains(p, []byte("b/new.txt")) {
+	if p, err := runPatch(
+		t.Context(),
+		repo,
+		Scenario{}.startCommit(t.Context(), repo),
+	); err != nil ||
+		!bytes.Contains(p, []byte("b/new.txt")) {
 		t.Errorf("runPatch: %v\n%s", err, p)
 	}
 

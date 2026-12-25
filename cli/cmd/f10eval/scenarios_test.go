@@ -456,7 +456,7 @@ func TestRunFolderKeepsGitAndHostState(t *testing.T) {
 
 	defer folder.close()
 
-	if err := folder.after(ctx, dir, s.host); err != nil {
+	if err := folder.after(ctx, dir, s); err != nil {
 		t.Fatal(err)
 	}
 

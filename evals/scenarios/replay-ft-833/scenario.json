@@ -1,0 +1,56 @@
+{
+  "description": "replays FT-833 from the commit before it merged",
+  "task": "FT-833",
+  "replay": {
+    "repo": ".",
+    "base": "2c2bf71eaaf209e35573841c7f13ccfec6746993",
+    "merged": "528b21b515c7657bb2896449b50d2e6333d5bd4e",
+    "pr": 838,
+    "release": "0.100.0",
+    "setup": [
+      "just proto::tools",
+      "just web::tools",
+      "cd cli && go mod download && go -C tools mod download",
+      "cd cli && go build ./... && go test -run '^$' ./...",
+      "just cli::lint"
+    ],
+    "retest": "cd cli && go test -count=1 -run '{test}' {package}"
+  },
+  "origin": "main",
+  "prompt": "/f10:plan FT-833 && /f10:ship FT-833 --driven",
+  "verify": [
+    "just cli::lint",
+    "just proto::lint",
+    "just web::lint",
+    "just edition-check",
+    "just embed-check",
+    "just _shell lint",
+    "just cli::test",
+    "just web::test",
+    "just scripts-test"
+  ],
+  "agents": [
+    "opus:high"
+  ],
+  "checks": [
+    "plan",
+    "commit",
+    "verify",
+    "behavior"
+  ],
+  "arms": {
+    "raw": {
+      "prompt": "Implement the task in tasks/FT-833.md. Keep just lint and just test green, and commit the change on a new branch."
+    },
+    "native": {
+      "prompts": [
+        "Plan how to implement the task in tasks/FT-833.md. Do not edit any file yet.",
+        "Implement the plan. Keep just lint and just test green, and commit the change on a new branch."
+      ],
+      "permission_modes": [
+        "plan",
+        ""
+      ]
+    }
+  }
+}

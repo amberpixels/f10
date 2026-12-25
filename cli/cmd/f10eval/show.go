@@ -70,8 +70,12 @@ func writeTimeline(w io.Writer, st *styles, rep Report, prompts []string, events
 		name += " (" + rep.Agent + ")"
 	}
 
-	fmt.Fprintf(w, "%s %s  $%.2f  %s\n", st.mark(rep.Pass), st.title.Render(name), rep.CostUSD,
+	fmt.Fprintf(w, "%s %s  $%.2f  %s\n", st.outcome(rep), st.title.Render(name), rep.CostUSD,
 		(time.Duration(rep.DurationMS) * time.Millisecond).Round(time.Second))
+
+	if rep.Void != "" {
+		fmt.Fprintln(w, "void: "+rep.Void)
+	}
 
 	// a tool's result arrives after its call, so lines print once the
 	// stream is read and an errored result can mark its call
