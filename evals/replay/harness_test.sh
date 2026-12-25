@@ -90,6 +90,7 @@ prs "AB-1 is:open" 9
 prs "AB-1 is:merged" ""
 prs "AB-1 head:other" ""
 prs "head:AB-1" 9
+prs 'head:"AB-1/x" "AB-1"' 9
 prs "is:open sort:updated-desc" 9
 prs "AB-2" ""
 
@@ -115,6 +116,12 @@ leaves "$one" "CLOSED DUPLICATE 5" api graphql -F id=I_1 -F other=I_5 \
 leaves '.issues["10"].title' "null" issue create -t new -b text -l absent
 leaves '.issues["10"].title' "new" issue create -t new -b text
 leaves '.issues["10"].labels[0].name' "absent" api repos/acme/app/issues -f title=new -f 'labels[]=absent'
+
+jq -c '.labels = ["bug", "docs"]' <<<"$state" >"$GH_DB"
+is "a label search filters" "$(gh label list -S refactor --json name) $(gh label list -S bug --json name -q '.[].name')" "[] bug"
+for _ in 1 2 3 4 5 6 7 8; do gh issue comment 1 -b x >/dev/null & done
+wait
+is "calls made at once all land" "$(jq '.issues["1"].comments | length' "$GH_DB")" 8
 
 refuses() { # refuses <gh args...>: an unknown call fails and is recorded
   : >"$UNSUPPORTED"

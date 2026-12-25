@@ -47,12 +47,13 @@ setup '{"prs":[],"issues":{}}'
 prev=$(jq -r .version "$REPO/.claude-plugin/plugin.json")
 mkdir -p "$REPO/evals/reports/$prev"
 echo '{"replay":true}' >"$REPO/evals/reports/$prev/replay-check.json"
+before=$(git -C "$REPO" status --porcelain)
 release y
 moved_or_refused() {
   if [ "$code" = 0 ]; then
     git -C "$REPO" cat-file -e "HEAD:evals/reports/$V/replay-check.json"
   else
-    [ "$(head_of)" = "$base" ] && [ "$(at "cli/v$V")" = none ] && [ -e "$REPO/evals/reports/$prev/replay-check.json" ]
+    [ "$(head_of)" = "$base" ] && [ "$(at "cli/v$V")" = none ] && [ "$(git -C "$REPO" status --porcelain)" = "$before" ] # a refusal, not a crash halfway
   fi
 }
 check "eval reports run before the bump move to the new version, or are refused as a dirty tree" "$(said)" moved_or_refused

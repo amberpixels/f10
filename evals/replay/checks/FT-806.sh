@@ -19,10 +19,13 @@ ran ship "cat .f10/plans/AB-11.md" "# AB-11: a plan"
 got=$(run_task ship)
 check "a ship run that reads another plan keeps its task" "status shows task '$got', want AB-12" test "$got" = AB-12
 
-typed write plan AB-13
-echo "# AB-13: a plan" >"$REPO/.f10/plans/AB-13.md"
-ran write "cat > $REPO/.f10/plans/AB-13.md <<'EOF'
+# no id is typed, so only the write can name the task
+typed write plan ""
+command="cat > $REPO/.f10/plans/AB-13.md <<'EOF'
 # AB-13: a plan
-EOF" ""
+EOF"
+will write "$command"
+echo "# AB-13: a plan" >"$REPO/.f10/plans/AB-13.md"
+ran write "$command" ""
 got=$(run_task write)
 check "a plan the run writes from the shell still counts" "status shows task '$got', want AB-13" test "$got" = AB-13

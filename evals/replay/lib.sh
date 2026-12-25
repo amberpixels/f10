@@ -85,7 +85,7 @@ ran() { # ran <session> <command> <stdout>: a Bash call that happened
 stopped() { hook "$(jq -nc --arg s "$1" --arg c "$REPO" '{session_id:$s,cwd:$c,hook_event_name:"Stop"}')"; } # the turn ends
 
 # run_task <session>: the task f10 status shows for the session, or nothing.
-run_task() { (cd "$REPO" && F10_SESSION_ID="$1" bin status </dev/null 2>/dev/null) | awk '$1 == "task" {print $2; exit}'; }
+run_task() { (cd "$REPO" && F10_SESSION_ID="$1" bin status </dev/null 2>/dev/null) | awk '$1 == "task" {if ($2 != "-") print $2; exit}'; }
 
 # events <kind>: how many the ledger holds.
 events() { (cd "$REPO" && bin ledger dump --json </dev/null 2>/dev/null) | grep -c "\"$1\"" || true; }

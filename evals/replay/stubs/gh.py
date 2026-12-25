@@ -9,6 +9,7 @@ $CALLS. $GH_DB is the state file, $ORIGIN the bare repo behind origin.
 A call it does not know exits non-zero and is added to $UNSUPPORTED, so
 check.sh can tell "the stub is too small" from "the solution is wrong".
 """
+import fcntl
 import json
 import os
 import re
@@ -130,6 +131,10 @@ def read(path):
 def main():
     with open(os.environ["CALLS"], "a") as f:
         f.write("gh " + " ".join(sys.argv[1:]).replace("\n", " ") + "\n")
+    # held until this process ends, because a solution may run two calls at once
+    global lock
+    lock = open(os.environ["GH_DB"] + ".lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
     with open(os.environ["GH_DB"]) as f:
         db = json.load(f)
     if sys.argv[1:] == ["--version"]:
@@ -231,7 +236,8 @@ def matches(pr, query):
             return bool(re.search(r"\b%s\b" % word, pr["title"] + " " + pr["body"]))
         return unsupported("a search the stub cannot read: " + query)
 
-    return all([holds(w.strip("\"'")) for w in query.split()])
+    words = re.findall(r'(?:[^\s"]|"[^"]*")+', query)
+    return all([holds(w.replace('"', "")) for w in words])
 
 
 def in_state(row, want):
@@ -251,7 +257,7 @@ def handle(db, command, arg, flags):
         if verb == "create":
             db.setdefault("labels", []).append(arg)
             return None
-        return labels(db)
+        return [x for x in labels(db) if flags.get("--search", "").lower() in x["name"].lower()]
     if command == "issue create":
         names = [n for n in flags.get("--label", "").split(",") if n]
         for name in names:
