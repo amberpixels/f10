@@ -1,0 +1,95 @@
+diff --git a/auth.go b/auth.go
+new file mode 100644
+index 0000000..15806c6
+--- /dev/null
++++ b/auth.go
+@@ -0,0 +1,26 @@
++package main
++
++import (
++	"crypto/subtle"
++	"net/http"
++)
++
++// tokenEnv names the variable the shared token is read from.
++const tokenEnv = "NOTES_TOKEN"
++
++// requireToken refuses a request without the token. The health check stays
++// open, because the load balancer that calls it holds no token.
++func requireToken(token string, next http.Handler) http.Handler {
++	want := []byte("Bearer " + token)
++
++	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		got := []byte(r.Header.Get("Authorization"))
++		if r.URL.Path != "/health" && subtle.ConstantTimeCompare(got, want) != 1 {
++			http.Error(w, "a token is required", http.StatusUnauthorized)
++
++			return
++		}
++
++		next.ServeHTTP(w, r)
++	})
++}
+diff --git a/auth_test.go b/auth_test.go
+new file mode 100644
+index 0000000..6d30443
+--- /dev/null
++++ b/auth_test.go
+@@ -0,0 +1,31 @@
++package main
++
++import (
++	"net/http"
++	"net/http/httptest"
++	"testing"
++)
++
++func TestRequireToken(t *testing.T) {
++	h := requireToken("s3cret", (&server{dir: t.TempDir()}).routes())
++
++	for _, c := range []struct {
++		path, auth string
++		want       int
++	}{
++		{"/notes", "", http.StatusUnauthorized},
++		{"/notes", "Bearer wrong", http.StatusUnauthorized},
++		{"/notes", "Bearer s3cret", http.StatusNotFound},
++		{"/health", "", http.StatusNoContent},
++	} {
++		req := httptest.NewRequest(http.MethodGet, c.path, nil)
++		req.Header.Set("Authorization", c.auth)
++
++		rec := httptest.NewRecorder()
++		h.ServeHTTP(rec, req)
++
++		if rec.Code != c.want {
++			t.Errorf("GET %s with %q = %d, want %d", c.path, c.auth, rec.Code, c.want)
++		}
++	}
++}
+diff --git a/main.go b/main.go
+index 0becb10..1b30dbb 100644
+--- a/main.go
++++ b/main.go
+@@ -5,6 +5,7 @@ import (
+ 	"flag"
+ 	"log"
+ 	"net/http"
++	"os"
+ 	"time"
+ )
+ 
+@@ -13,6 +14,12 @@ func main() {
+ 	dir := flag.String("dir", "notes", "notes directory")
+ 	flag.Parse()
+ 
+-	srv := &http.Server{Addr: *addr, Handler: (&server{dir: *dir}).routes(), ReadHeaderTimeout: 5 * time.Second}
++	token := os.Getenv(tokenEnv)
++	if token == "" {
++		log.Fatal(tokenEnv + " is not set")
++	}
++
++	handler := requireToken(token, (&server{dir: *dir}).routes())
++	srv := &http.Server{Addr: *addr, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
+ 	log.Fatal(srv.ListenAndServe())
+ }

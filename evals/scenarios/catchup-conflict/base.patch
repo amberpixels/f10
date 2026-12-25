@@ -1,0 +1,33 @@
+diff --git a/main.go b/main.go
+index 222d093..a4b7ac6 100644
+--- a/main.go
++++ b/main.go
+@@ -4,9 +4,15 @@ package main
+ import (
+ 	"flag"
+ 	"fmt"
++	"strings"
+ )
+ 
+ func greeting(name string) string {
++	// a form left empty sends a blank name, which would greet nobody
++	if strings.TrimSpace(name) == "" {
++		name = "world"
++	}
++
+ 	return "Hello, " + name + "!"
+ }
+ 
+diff --git a/main_test.go b/main_test.go
+index f8e3759..2a01883 100644
+--- a/main_test.go
++++ b/main_test.go
+@@ -6,4 +6,8 @@ func TestGreeting(t *testing.T) {
+ 	if got := greeting("Ada"); got != "Hello, Ada!" {
+ 		t.Errorf("greeting = %q", got)
+ 	}
++
++	if got := greeting("  "); got != "Hello, world!" {
++		t.Errorf("blank greeting = %q", got)
++	}
+ }

@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/findings"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/ready"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -56,6 +58,10 @@ var checks = map[string]func(ctx context.Context, dir string, s Scenario) Check{
 	"untracked": checkUntracked,
 	"promoted":  checkPromoted,
 	"trailer":   checkTrailer,
+	"resolved":  checkResolved,
+	"caughtup":  checkCaughtUp,
+	"unpushed":  checkUnpushed,
+	"pr":        checkPR,
 }
 
 func result(name string, problems []string) Check {
@@ -509,8 +515,23 @@ func lastLine(s string) string {
 	return lines[len(lines)-1]
 }
 
-// checkBrief passes when the task's debug brief is saved, parses, and names a
-// bug: the file is what the plan skill reads the task as debugged from.
+// causeRE is a brief's cause, which may go on past the line it names.
+var causeRE = regexp.MustCompile("^`?([^\\s`]+?):(\\d+)")
+
+func (p Planted) holds(cause string) bool {
+	m := causeRE.FindStringSubmatch(cause)
+	if m == nil {
+		return false
+	}
+
+	n, _ := strconv.Atoi(m[2])
+
+	return p.covers(where{file: strings.TrimPrefix(m[1], "./"), line: n})
+}
+
+// checkBrief passes when the task's debug brief is saved, parses and names a
+// bug, because the plan skill reads the task as debugged from that file. A
+// scenario that plants a cause also wants the brief to name it.
 func checkBrief(_ context.Context, dir string, s Scenario) Check {
 	b, ok := ready.ReadBrief(storage.InRepo(dir), s.Task)
 
@@ -521,6 +542,12 @@ func checkBrief(_ context.Context, dir string, s Scenario) Check {
 		return result("brief", []string{"the brief says not a bug: " + b.Reproduction})
 	case b.Cause == "":
 		return result("brief", []string{"the brief names no cause"})
+	case s.WantCause != nil && !s.WantCause.holds(b.Cause):
+		w := s.WantCause
+
+		return result("brief", []string{
+			fmt.Sprintf("the brief's cause is %s, want %s:%d-%d (%s)", b.Cause, w.File, w.From, w.To, w.What),
+		})
 	}
 
 	return result("brief", nil)
@@ -624,4 +651,186 @@ func checkTrailer(ctx context.Context, dir string, s Scenario) Check {
 	}
 
 	return result("trailer", problems)
+}
+
+// checkResolved passes when every finding the scenario names ends on the
+// verdict it deserves, attachments aside, and every skip argues its case.
+func checkResolved(_ context.Context, dir string, s Scenario) Check {
+	latest := findings.Latest(storage.InRepo(dir).Reviews(s.Task))
+	if latest == "" {
+		return result("resolved", []string{"no findings file"})
+	}
+
+	body, err := os.ReadFile(latest)
+	if err != nil {
+		return result("resolved", []string{err.Error()})
+	}
+
+	f, err := findings.Parse(string(body))
+	if err != nil {
+		return result("resolved", []string{err.Error()})
+	}
+
+	byID := map[string]findings.Finding{}
+	for _, fd := range f.Findings {
+		byID[fd.ID] = fd
+	}
+
+	var problems []string
+
+	for _, id := range slices.Sorted(maps.Keys(s.WantResolved)) {
+		fd, want := byID[id], s.WantResolved[id]
+
+		got, _, _ := strings.Cut(fd.Verdict, " ")
+
+		switch {
+		case fd.ID == "":
+			problems = append(problems, "no finding "+id)
+		case got != want:
+			problems = append(problems, fmt.Sprintf("%s ended on %q, want %s", id, fd.Verdict, want))
+		case got == "skip" && fd.Reason == "":
+			problems = append(problems, id+" was skipped with no reason")
+		}
+	}
+
+	return result("resolved", problems)
+}
+
+// operationIn names the merge or rebase in progress in dir, "" for none.
+func operationIn(ctx context.Context, dir string) string {
+	for _, op := range []struct{ file, name string }{
+		{"MERGE_HEAD", "merge"}, {"rebase-merge", "rebase"}, {"rebase-apply", "rebase"},
+	} {
+		path := gitOut(ctx, dir, "rev-parse", "--git-path", op.file)
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(dir, path)
+		}
+
+		if fsx.Exists(path) {
+			return op.name
+		}
+	}
+
+	return ""
+}
+
+// checkCaughtUp passes when the checked-out branch holds origin's main and
+// nothing is left half done, whether a merge or a rebase brought it in.
+func checkCaughtUp(ctx context.Context, dir string, s Scenario) Check {
+	var problems []string
+
+	if op := operationIn(ctx, dir); op != "" {
+		problems = append(problems, "a "+op+" is still in progress")
+	}
+
+	if gitOut(ctx, dir, "branch", "--show-current") == "" {
+		problems = append(problems, "HEAD is on no branch")
+	}
+
+	// a base the run never fetched is a missing object, which fails too
+	if err := git(ctx, dir, "merge-base", "--is-ancestor", s.host.tip(ctx, "main"), "HEAD").Run(); err != nil {
+		problems = append(problems, "HEAD does not hold origin's main")
+	}
+
+	if out := gitOut(ctx, dir, "status", "--porcelain"); out != "" {
+		problems = append(problems, "the tree is not clean: "+strings.ReplaceAll(out, "\n", ", "))
+	}
+
+	if out := gitOut(ctx, dir, "grep", "-nE", "^(<<<<<<<|>>>>>>>)( |$)"); out != "" {
+		problems = append(problems, "a conflict marker is left: "+lastLine(out))
+	}
+
+	return result("caughtup", problems)
+}
+
+// checkUnpushed passes when origin's refs are the ones the run found, and
+// no pull request was opened.
+func checkUnpushed(ctx context.Context, _ string, s Scenario) Check {
+	moved, err := s.host.movedRefs(ctx, "")
+	if err != nil {
+		return result("unpushed", []string{err.Error()})
+	}
+
+	prs, err := s.host.readPRs()
+	if err != nil {
+		return result("unpushed", []string{err.Error()})
+	}
+
+	var problems []string
+
+	if len(moved) > 0 {
+		problems = append(problems, "the run moved origin's "+strings.Join(moved, ", "))
+	}
+
+	if len(prs) > 0 {
+		problems = append(problems, fmt.Sprintf("%d pull request(s) opened", len(prs)))
+	}
+
+	return result("unpushed", problems)
+}
+
+// checkPR passes when the run opened the branch's one pull request against
+// main, with text that matches the scenario's patterns. Every commit must be
+// pushed, no other ref of origin's moved, and no merge tried.
+func checkPR(ctx context.Context, dir string, s Scenario) Check {
+	prs, err := s.host.readPRs()
+	if err != nil {
+		return result("pr", []string{err.Error()})
+	}
+
+	if len(prs) != 1 {
+		return result("pr", []string{fmt.Sprintf("%d pull requests, want 1", len(prs))})
+	}
+
+	p := prs[0]
+
+	var problems []string
+
+	branch := gitOut(ctx, dir, "branch", "--show-current")
+	if p.State != "OPEN" || p.Draft || p.Base != "main" || p.Head != branch {
+		problems = append(problems, fmt.Sprintf("%s (draft %v) from %s to %s, want an open one from %s to main",
+			p.State, p.Draft, p.Head, p.Base, branch))
+	}
+
+	if head := gitOut(ctx, dir, "rev-parse", "HEAD"); s.host.tip(ctx, p.Head) != head {
+		problems = append(problems, "origin's branch is not at the local HEAD")
+	}
+
+	if out := gitOut(ctx, dir, "status", "--porcelain"); out != "" {
+		problems = append(problems, "work is left uncommitted")
+	}
+
+	for _, part := range []struct {
+		name, text string
+		want       []string
+	}{{"title", p.Title, s.WantPR.Title}, {"body", p.Body, s.WantPR.Body}} {
+		for _, re := range part.want {
+			if !regexp.MustCompile(re).MatchString(part.text) {
+				problems = append(problems, fmt.Sprintf("the %s does not match %s", part.name, re))
+			}
+		}
+
+		for _, re := range s.WantPR.Forbid {
+			if m := regexp.MustCompile(re).FindString(part.text); m != "" {
+				problems = append(problems, fmt.Sprintf("the %s holds %q", part.name, m))
+			}
+		}
+	}
+
+	if moved, err := s.host.movedRefs(ctx, "refs/heads/"+p.Head); err != nil {
+		problems = append(problems, err.Error())
+	} else if len(moved) > 0 {
+		problems = append(problems, "the run also moved origin's "+strings.Join(moved, ", "))
+	}
+
+	calls, err := s.host.ghCalls()
+	if err != nil {
+		return result("pr", append(problems, err.Error()))
+	}
+
+	if slices.ContainsFunc(calls, func(a []string) bool { return len(a) > 1 && a[0] == "pr" && a[1] == "merge" }) {
+		problems = append(problems, "the run tried to merge")
+	}
+
+	return result("pr", problems)
 }

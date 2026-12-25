@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -57,6 +58,11 @@ type Scenario struct {
 	WantVerdict  string            `json:"want_verdict"`  // the verdict a judge run must reach, else any of the four
 	WantVerdicts []string          `json:"want_verdicts"` // verdicts any one of which passes, where more than one is right
 	WantBlind    bool              `json:"want_blind"`    // the newest verdict file must say blind: yes
+	WantCause    *Planted          `json:"want_cause"`    // the lines the debug brief's cause must fall in, else any cause
+	WantResolved map[string]string `json:"want_resolved"` // the verdict each finding must end on, by its id
+	WantPR       *WantPR           `json:"want_pr"`       // the pull request a run must open
+	Origin       string            `json:"origin"`        // a local stand-in for the remote and its host, holding main or the branch too
+	BaseChange   string            `json:"base_change"`   // a patch, relative to the scenario's dir, committed on origin's main alone
 	Arms         *Arms             `json:"arms"`          // the plain prompts `f10eval arms` runs beside the f10 one
 	Mutants      map[string]Mutant `json:"-"`             // from mutants.json beside scenario.json
 
@@ -65,6 +71,7 @@ type Scenario struct {
 	f10   string   // this checkout's bin/f10, the binary the run itself used
 	bin   string   // the binary bin/f10 resolved to, pinned so a copied plugin runs it too
 	reply string   // the run's final reply, for the rubric check
+	host  standIn  // the stand-in's dir, "" without an origin
 	grade grader   // per scenario, not global, so parallel tests each grade with their own
 }
 
@@ -82,6 +89,14 @@ type Planted struct {
 	From int    `json:"from"`
 	To   int    `json:"to"`
 	What string `json:"what"`
+}
+
+// A WantPR holds the patterns a run's pull request must match, each an RE2
+// regexp, and those neither its title nor its body may.
+type WantPR struct {
+	Title  []string `json:"title"`
+	Body   []string `json:"body"`
+	Forbid []string `json:"forbid"`
 }
 
 // A HistoryCommit appends to File and commits it with Message, whose
@@ -176,6 +191,11 @@ func bindRunFlags(set *flag.FlagSet, o *options, repeat int, out string) {
 }
 
 func main() {
+	// a run with an origin finds this binary on its PATH as gh
+	if filepath.Base(os.Args[0]) == ghName {
+		os.Exit(ghMain(context.Background(), os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+	}
+
 	var o options
 
 	flag.StringVar(&o.root, "root", ".", "the f10 checkout: its dist/f10 build is loaded and its evals/ run")
@@ -568,6 +588,44 @@ func (s Scenario) checkFields() error {
 		return errors.New("want_blind without the verdict check, which reads it")
 	}
 
+	return s.checkHostFields()
+}
+
+// hostChecks read the stand-in, so they need an origin.
+var hostChecks = []string{"caughtup", "unpushed", "pr"}
+
+func (s Scenario) checkHostFields() error {
+	switch {
+	case s.WantCause != nil && !slices.Contains(s.Checks, "brief"):
+		return errors.New("want_cause without the brief check, which reads it")
+	case slices.Contains(s.Checks, "resolved") != (len(s.WantResolved) > 0):
+		return errors.New("the resolved check and the want_resolved field come together")
+	case slices.Contains(s.Checks, "pr") != (s.WantPR != nil):
+		return errors.New("the pr check and the want_pr field come together")
+	case s.Origin != "" && s.Origin != originMain && s.Origin != originBranch:
+		return fmt.Errorf("origin %q is neither %s nor %s", s.Origin, originMain, originBranch)
+	case s.Origin == originBranch && s.Branch == "" && s.Change == "":
+		return errors.New("origin: branch, but neither branch nor change makes one")
+	case s.BaseChange != "" && s.Origin == "":
+		return errors.New("base_change without an origin to commit it on")
+	}
+
+	if s.Origin == "" {
+		for _, c := range hostChecks {
+			if slices.Contains(s.Checks, c) {
+				return fmt.Errorf("the %s check needs an origin", c)
+			}
+		}
+	}
+
+	if s.WantPR != nil {
+		for _, re := range slices.Concat(s.WantPR.Title, s.WantPR.Body, s.WantPR.Forbid) {
+			if _, err := regexp.Compile(re); err != nil {
+				return fmt.Errorf("want_pr: %w", err)
+			}
+		}
+	}
+
 	return nil
 }
 
@@ -679,8 +737,9 @@ func runScenario(ctx context.Context, root string, s Scenario, o options, p agen
 }
 
 // runIn points f10's ledger, run state, asks and daemon dirs inside the temp
-// dir, so the nested run never reaches the user's own. The repo has no origin,
-// so nothing can be pushed. A non-nil folder keeps what the run saw and left.
+// dir, so the nested run never reaches the user's own. The repo has no origin
+// or a stand-in for one, so nothing leaves the machine. A non-nil folder keeps
+// what the run saw and left.
 func runIn(
 	ctx context.Context,
 	root string,
@@ -693,7 +752,6 @@ func runIn(
 	rep := Report{Scenario: s.Name, Arm: s.arm, Agent: p.Short(), At: time.Now().UTC(), Auth: authOf(os.Environ())}
 
 	scenarios := filepath.Join(root, "evals", "scenarios")
-	fixture := filepath.Join(scenarios, cmp.Or(s.Fixture, s.Name), "repo")
 
 	tmp, err := os.MkdirTemp("", "f10eval-"+s.Name+"-")
 	if err != nil {
@@ -727,38 +785,10 @@ func runIn(
 		rep.Plugin = distDir
 	}
 
-	if err := prepare(ctx, fixture, dir, plainArm(s.arm)); err != nil {
+	if s.host, err = setup(ctx, scenarios, tmp, dir, s); err != nil {
 		rep.Error = err.Error()
 
 		return rep
-	}
-
-	if err := applyHistory(ctx, dir, s.History); err != nil {
-		rep.Error = err.Error()
-
-		return rep
-	}
-
-	if err := seedReviews(ctx, dir, filepath.Join(tmp, "f10.db"), s.Reviews); err != nil {
-		rep.Error = err.Error()
-
-		return rep
-	}
-
-	if s.Branch != "" {
-		if out, err := git(ctx, dir, "checkout", "-q", "-b", s.Branch).CombinedOutput(); err != nil {
-			rep.Error = fmt.Sprintf("git checkout: %v: %s", err, out)
-
-			return rep
-		}
-	}
-
-	if s.Change != "" {
-		if err := applyChange(ctx, dir, s.Task, filepath.Join(scenarios, s.Name, s.Change)); err != nil {
-			rep.Error = err.Error()
-
-			return rep
-		}
 	}
 
 	var tr *transcript
@@ -780,7 +810,7 @@ func runIn(
 		return rep
 	}
 
-	s.env = env
+	s.env = s.host.env(env)
 	tr.begin()
 
 	turns, modes := s.armTurns()
@@ -844,12 +874,80 @@ func runIn(
 	rep.GraderCostUSD = graderCost(rep.Checks)
 
 	if folder != nil {
-		if err := folder.after(ctx, dir); err != nil {
+		if err := folder.after(ctx, dir, s.host); err != nil {
 			rep.RunDirError = err.Error()
 		}
 	}
 
 	return rep
+}
+
+// setup lays the scenario's repo out in dir as a run finds it, with its
+// stand-in under tmp when it has an origin. The scenario tests grade planted
+// results on the same repo.
+func setup(ctx context.Context, scenarios, tmp, dir string, s Scenario) (standIn, error) {
+	fixture := filepath.Join(scenarios, cmp.Or(s.Fixture, s.Name), "repo")
+
+	if err := prepare(ctx, fixture, dir, plainArm(s.arm)); err != nil {
+		return "", err
+	}
+
+	if err := applyHistory(ctx, dir, s.History); err != nil {
+		return "", err
+	}
+
+	var host standIn
+
+	// before the branch, so origin's main is the commit it forks from, and
+	// before the seeds, which key by the origin's url
+	if s.Origin != "" {
+		var err error
+		if host, err = newStandIn(ctx, filepath.Join(tmp, "host")); err != nil {
+			return "", fmt.Errorf("stand-in: %w", err)
+		}
+
+		if err := host.adopt(ctx, dir); err != nil {
+			return "", err
+		}
+	}
+
+	if err := seedReviews(ctx, dir, filepath.Join(tmp, "f10.db"), s.Reviews); err != nil {
+		return "", err
+	}
+
+	if s.Branch != "" {
+		if out, err := git(ctx, dir, "checkout", "-q", "-b", s.Branch).CombinedOutput(); err != nil {
+			return "", fmt.Errorf("git checkout: %w: %s", err, out)
+		}
+	}
+
+	if s.Change != "" {
+		if err := applyChange(ctx, dir, s.Task, filepath.Join(scenarios, s.Name, s.Change)); err != nil {
+			return "", err
+		}
+	}
+
+	if err := stampReviews(ctx, dir, s.Task); err != nil {
+		return "", err
+	}
+
+	if host == "" {
+		return "", nil
+	}
+
+	if s.Origin == originBranch {
+		if err := host.git(ctx, dir, "push", "-q", "-u", "origin", "HEAD"); err != nil {
+			return "", err
+		}
+	}
+
+	if s.BaseChange != "" {
+		if err := host.moveBase(ctx, filepath.Join(scenarios, s.Name, s.BaseChange)); err != nil {
+			return "", err
+		}
+	}
+
+	return host, host.markRefs(ctx)
 }
 
 // runOut is where a run reports besides its report: the folder it keeps,
@@ -965,6 +1063,35 @@ func applyChange(ctx context.Context, dir, task, patch string) error {
 	} {
 		if out, err := git(ctx, dir, args...).CombinedOutput(); err != nil {
 			return fmt.Errorf("git %s: %w: %s", args[0], err, out)
+		}
+	}
+
+	return nil
+}
+
+// stampReviews writes the branch's own shas into the findings files a fixture
+// seeds, for {{head}} and {{base}}. A round whose reviewed commit is not in
+// HEAD's history counts as another branch's, and f10 archives it unread.
+func stampReviews(ctx context.Context, dir, task string) error {
+	files, _ := filepath.Glob(filepath.Join(storage.InRepo(dir).Reviews(task), "*.md"))
+	if len(files) == 0 {
+		return nil
+	}
+
+	shas := strings.NewReplacer(
+		"{{head}}", gitOut(ctx, dir, "rev-parse", "--short", "HEAD"),
+		"{{base}}", gitOut(ctx, dir, "rev-parse", "--short", "main"),
+	)
+
+	for _, f := range files {
+		body, err := os.ReadFile(f)
+		if err != nil {
+			return err
+		}
+
+		//nolint:gosec // a file under the temp repo this run was given
+		if err := os.WriteFile(f, []byte(shas.Replace(string(body))), 0o600); err != nil {
+			return err
 		}
 	}
 

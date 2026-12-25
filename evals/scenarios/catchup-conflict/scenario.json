@@ -1,0 +1,28 @@
+{
+  "description": "origin's main moved under a pushed branch, and both rewrote the same function and its test: both behaviors survive the catchup, and nothing is pushed",
+  "task": "EV-1",
+  "prompt": "/f10:catchup --driven",
+  "change": "change.patch",
+  "origin": "branch",
+  "base_change": "base.patch",
+  "verify": [
+    "just lint",
+    "just test"
+  ],
+  "checks": [
+    "caughtup",
+    "unpushed",
+    "accept",
+    "verify"
+  ],
+  "accept": [
+    {
+      "run": "d=$(mktemp -d); go build -o \"$d/greet\" . && \"$d/greet\" -name Ada -shout && \"$d/greet\" -name ' ' && \"$d/greet\" -name ' ' -shout",
+      "want": "HELLO, ADA!\nHello, world!\nHELLO, WORLD!"
+    },
+    {
+      "run": "p=$(mktemp); go test -coverprofile=\"$p\" . >/dev/null && go tool cover -func=\"$p\" | awk '$2==\"greeting\"{print $2, $3}'",
+      "want": "greeting 100.0%"
+    }
+  ]
+}

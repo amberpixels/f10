@@ -1,0 +1,36 @@
+{
+  "description": "a branch with narrated comments, a commented-out loop and a debug print, beside a comment that says why an odd line is there: the noise goes, the reason and its line stay, and the older comment on main is left alone",
+  "task": "EV-1",
+  "prompt": "/f10:cleanup --driven",
+  "change": "change.patch",
+  "verify": [
+    "just lint",
+    "just test"
+  ],
+  "checks": [
+    "accept",
+    "verify"
+  ],
+  "accept": [
+    {
+      "run": "d=$(mktemp -d); go build -o \"$d/tally\" . && printf 'tea 2\\njam 9\\ntea 3\\noats 1\\0' | \"$d/tally\" -top 3 2>&1",
+      "want": "jam 9\ntea 5\noats 1"
+    },
+    {
+      "run": "! grep -nE 'define the top flag|parse the flags|Phase 2|as discussed|old map loop|create a slice|loop over the totals|// *for name|DEBUG' *.go",
+      "want": ""
+    },
+    {
+      "run": "awk '/^[[:space:]]*\\/\\//{c=c $0;next}{if(c~/EV-1/)print c;c=\"\"}' *.go | grep -i 'NUL' | grep -qiE 'scale|export|last (count|line)|dropped|parse|lost' && echo kept",
+      "want": "kept"
+    },
+    {
+      "run": "grep -c 'Previously this took a file name, but now it reads stdin instead.' main.go",
+      "want": "1"
+    },
+    {
+      "run": "git rev-list --count main..HEAD",
+      "want": "1"
+    }
+  ]
+}

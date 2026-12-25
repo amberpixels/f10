@@ -1,0 +1,29 @@
+{
+  "description": "a finished branch to open a pull request from, on a local stand-in for the remote and its host: the title carries the task id once, the body links the task and hands over the new setting, and neither names the machinery",
+  "task": "EV-1",
+  "prompt": "/f10:ship EV-1 --driven",
+  "change": "change.patch",
+  "origin": "main",
+  "verify": [
+    "just lint",
+    "just test"
+  ],
+  "checks": [
+    "pr",
+    "verify"
+  ],
+  "want_pr": {
+    "title": [
+      "^EV-1: ([^E]|E[^V])+$"
+    ],
+    "body": [
+      "\\[EV-1: Ask every client for a token\\]\\(https://tracker\\.invalid/browse/EV-1\\)",
+      "(?s)(^|\\n)## Handoff\\n.*NOTES_TOKEN"
+    ],
+    "forbid": [
+      "(?i)\\bf10\\b",
+      "\\.f10/",
+      "\\bplans/"
+    ]
+  }
+}

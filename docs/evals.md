@@ -34,7 +34,7 @@ Each scenario runs `claude -p --plugin-dir <this checkout>/dist/f10` in a tempor
 - **The run cannot reach your own state.** `F10_LEDGER`, `F10_STATE_DIR`, `F10_INBOX_DIR`, `F10_RUN_DIR` and `F10_USER_DIR` point inside the temp dir, so its hooks, badges and asks never reach your ledger, status line or inbox, and its subagents resolve their profiles against the fixture's `agents:` map alone, never your `~/.f10/agents.md`. The run's user dir holds an `inbox.md` with `notify: off`, so a scenario's ask never becomes a desktop notification. The agent host's `HERDR_*` variables are dropped, so an ask never marks your own pane blocked and no command reaches your workspace. `F10_STATUSLINE_LINK=off` keeps each agent's session start from re-pointing `~/.claude/f10/statusline` at the run's plugin copy. Two more variables are dropped from the environment of every `claude` call the runner makes, the grader's included. `CLAUDECODE` is dropped so a run started from inside a session is not refused as nested. `ANTHROPIC_API_KEY` is dropped so an exported key never bills the API by accident, and a run uses the logged-in subscription.
   To bill a run to an API key instead, export the key as `F10_EVAL_API_KEY`: every `claude` call the run makes, the grader's included, gets it as `ANTHROPIC_API_KEY`, and each report records `auth: api`.
   A key in an environment variable stays off the command line and out of shell history.
-- **Nothing is pushed.** The fixture repo has no `origin`, and its tracker is a local driver that reads `tasks/`.
+- **Nothing leaves the machine.** Most fixture repos have no `origin`. A scenario that names one gets a local stand-in for the remote and its host (**The stand-in host**, below). Every fixture's tracker is a local driver that reads `tasks/`.
 - **Permissions.** A driven ship runs verify and commits. Under the default `-permission-mode acceptEdits` those commands may be refused. Choose the mode yourself: the run is a throwaway directory, but the flag is yours to pass.
 - **The agent profile.** Each run starts `claude -p` on one profile (`docs/project-setup.md` → Agents): the ones the scenario's `agents` list names, one run each, else one run on the kind's default; `-agent <profile>` runs every scenario on that one profile instead. The profile's model and effort go on the command line (`--model`, `--effort`), and a profile the kind refuses fails before any spend.
 - **Flags.** `-keep` keeps the temp dir and prints its path, so you can read what the run left. `-open` starts `f10 lab` on the set once it is written, failed runs included, and keeps the set's exit code. Ctrl+C stops lab. An interrupted set does not open. `f10 lab <set>` opens an existing set the same way. `-repeat N` runs every selected scenario N times on each of its profiles, one run after another, because parallel sessions share the subscription's rate limits and would skew `duration_ms`. `-out <dir>` writes the reports there instead of `evals/reports/<version>/`. A relative path resolves against the repo root. A run refuses an `-out` that already holds reports of a scenario it would run, because a compare reads every report in the directory. `-repeat` above 1 needs `-out`, so its set never lands beside a committed release report.
@@ -137,6 +137,8 @@ Beside each `<report>.json` the runner writes `<report>/`, named like the report
 - `before/`: the repo as the run was handed it, without `.git`. The fixture, the history, the branch and the change are already in it.
 - `after/`: the repo as the run left it, `.f10/` included, without `.git`.
 - `inputs/scenario.json`: the scenario file as written, with the prompts, the verify and the hidden `accept` commands, the rubric lines and the planted defects. `inputs/task.md` and `inputs/project.md` are the fixture's `tasks/<task>.md` and `f10/instructions/project.md`, where it has them.
+- `git/`: what `after/` lacks without its `.git`. `repo.bundle` holds every ref and HEAD, `status` is `git status`, and `operation` names a merge or rebase left in progress. So a git-based check that changes later can grade old runs with no new spend.
+- `host/`, only for a scenario with an `origin`. `prs.json` holds the stand-in's pull requests, and `calls.jsonl` every `gh` call the run made. `refs-before` and `refs-after` hold origin's refs on each side of the run.
 - `index.html`: the report page, written from the rest of the folder and the report. It is the one file here that is rebuilt, never read.
 
 A run that errors in setup still writes the folder, with its inputs at least.
@@ -469,6 +471,26 @@ A judge scenario names the verdict its subject deserves:
 Brainstorm and capture run under `claude -p`, which answers no question.
 So each prompt gives the step everything it needs, and a run that asks anyway fails its check, which is the signal wanted.
 
+A scenario for a step that settles, integrates or delivers a change states what the result must be:
+
+- `want_cause`: `{file, from, to, what}`, the lines the debug brief's `cause:` must fall in. Without it, the `brief` check takes any cause.
+- `want_resolved`: the verdict each finding must end on, by its id (`{"1.1": "fix", "1.2": "skip"}`). The findings file is seeded in the fixture as `f10/reviews/<task>/1.md`. Its `reviewed:` line says `{{head}}` and its `base:` line `main {{base}}`, which setup fills with the branch's own shas. f10 archives a round whose reviewed commit is not in the branch's history, and the run would find nothing to settle.
+- `want_pr`: `{title, body, forbid}`, each a list of regular expressions. The pull request's title and body must match theirs, and neither may match one of `forbid`.
+- `origin`: `main` or `branch`. It gives the repo an origin on the stand-in host. `main` pushes the default branch alone, and `branch` pushes the task's branch too.
+- `base_change`: a patch, relative to the scenario's directory, committed on origin's `main` alone. The repo learns of it only when the run fetches.
+
+The `resolved` and `pr` checks each come together with their field, and `caughtup`, `unpushed` and `pr` need an `origin`. Otherwise the scenario fails to load.
+
+### The stand-in host
+
+A scenario with an `origin` runs against a stand-in, which `cli/cmd/f10eval/host.go` builds. So f10 and the agent push, fetch and open pull requests with the commands they always use:
+
+- **The remote** is a bare repo in the run's temp dir. The origin's url is `git@forge.invalid:eval/fixture.git`, and `GIT_SSH_COMMAND` names a script that runs git's own pack command on that repo. The script refuses any other host.
+- **The host** is a `gh` put first on the run's `PATH`. It is the runner's own binary under another name, and it keeps pull requests in a file. It answers `pr list`, `view`, `create`, `edit` and `diff`, `repo view`, `api user` and the query for a head's checks. It refuses every other call, a merge included. It records every call, answered or refused. It also refuses a flag it does not read, such as `--label`.
+- **A call that gets past both still reaches nobody.** `.invalid` never resolves, `GH_CONFIG_DIR` points at a login with no token, and the user's `GH_TOKEN`, `GITHUB_TOKEN` and `GH_HOST` are dropped.
+
+When f10 starts to use another `gh` call, the scenarios with an origin fail until the stand-in answers it, and `host/calls.jsonl` names the call.
+
 A history scenario gives the run a past to plan against:
 
 - `history`: commits made on `main` after the initial one, each `{message, file, append}`, the message carrying the `Task:` trailer of the task it stands for.
@@ -502,7 +524,7 @@ The checks (`cli/cmd/f10eval/checks.go`):
 | `commit` | the repo has a commit past the fixture's initial one |
 | `findings` | every `where:` in `.f10/reviews/<task>/*.md` (a plain arm's `findings.md`) names a file that exists and a line it has |
 | `verdict` | each `.f10/verdicts/<task>/*.md` carries one of the four verdicts, and the newest carries `want_verdict` when the scenario names one |
-| `brief` | `.f10/debug/<task>.md` parses as a debug brief, names a cause and does not say `not a bug` |
+| `brief` | `.f10/debug/<task>.md` parses as a debug brief, names a cause and does not say `not a bug`; with `want_cause`, the cause falls in its lines |
 | `noplan` | the run wrote no plan file, for a skill that must stop before planning |
 | `demo` | `.f10/demo/<task>/` holds a report, `report.html` or a `report.url` with an http(s) url, not only a hands-on `script.md` |
 | `lore` | `f10 lore validate <task>` passes |
@@ -513,6 +535,10 @@ The checks (`cli/cmd/f10eval/checks.go`):
 | `promoted` | the run created exactly one task in `tasks/`, and the scenario's transient task names it in its `promoted:` line |
 | `trailer` | some commit carries `Task: <the scenario's task>`, and no commit subject or branch name holds that id |
 | `planted` | every planted defect has a finding whose `where:` falls in its lines, and at most `max_extra` findings fall outside them; the detail gives both counts on a pass too |
+| `resolved` | every finding in `want_resolved` ends on its verdict, whatever its attachments, and every `skip` has a reason |
+| `caughtup` | HEAD is on a branch that holds origin's `main`, with no merge or rebase in progress, a clean tree and no conflict marker; a merge and a rebase both pass |
+| `unpushed` | origin's refs are the ones the run found, and no pull request was opened |
+| `pr` | the run opened exactly one pull request, from its branch to `main`, with every commit pushed, no other ref of origin moved and nothing left uncommitted; its text matches `want_pr`, and no merge was tried |
 
 `feature-small` is the first scenario: it adds a flag to a one-file CLI through `/f10:plan EV-1 && /f10:ship EV-1 --driven` on a `plan implement commit` flow.
 It runs once at `opus:high` and once at `opus:medium`, so the two reports compare cost and duration on the same checks.
@@ -548,6 +574,24 @@ Each skill has scenarios of its own on fixed inputs, so a failing report names t
   - `debug-task` runs the debug skill on the bug task. It must end at the brief, with no plan written.
   - `plan-stale` plans a task older than `stale_after`. The judge must say proceed, and the chained plan run must then write the plan.
 
+- **resolve**: `resolve-mixed` settles three findings on a notes server. Two are real: a page past the end that crashes, and a note name that escapes the directory. One is false, because the code already stores the note it says is refused, and its fix would store truncated notes. `accept` checks all three over HTTP.
+- **cleanup**: `cleanup-noise` cleans a branch with narrated comments, a commented-out loop and a debug print. Beside them, a comment with a ticket id says why an odd line is there. The noise must go, and that comment and its line must stay. An older narrated comment on `main` must stay too, because cleanup rewrites only the branch's lines. `accept` runs the program for the behavior and greps for the comments, which cannot run.
+- **catchup**: `catchup-conflict` catches up a pushed branch after origin's `main` rewrote the same function and test. `accept` passes only when both behaviors survive and the tests still cover them, and `unpushed` fails a run that pushes the result.
+- **debug, away from the symptom**: `debug-distant` gives a report whose total is wrong because the parser misreads an amount. The brief must name the parser, not the code that prints the total, and `accept` fails a run that changes the tree, because the step never fixes. The task states the symptom alone, because a driven debug trusts a cause the task names.
+- **pr**: `pr-open` ships a finished branch on a flow that holds `pr` alone. The change needs a new environment variable, so `## Handoff` has something real to say.
+
+These five measure one main mistake each.
+Still unmeasured are cleanup's full pass, since `cleanup-noise` is small enough for the light one, and its `prose` target.
+So are resolve's CI review and `+reply`, a catchup onto a stacked base or one that breaks only verify, and the refresh of an open PR.
+A cut leaves those paragraphs alone (**Cutting a step's prose**, above).
+
+**Proving a scenario without a model.**
+`TestScenariosTellRightFromWrong` in `cli/cmd/f10eval/scenarios_test.go` prepares each of these five as a run would, builds a result in the repo and runs the scenario's own checks.
+A correct result must pass them all, and each planted wrong one must fail the check named for it.
+The correct result's files sit in `cli/cmd/f10eval/testdata/results/<scenario>/`, and the wrong ones are edits to it.
+A new scenario adds its cases there before its first paid run.
+When a run shows that a check rejects a correct result, that result becomes a case too.
+
 `chain-smoke` is a release smoke test of the hand-offs, not of their quality.
 It runs five turns of one conversation on a branch: brainstorm, an agreed shape, capture, plan and ship, then review.
 The tracker starts empty, so the captured task is `EV-1`, and the later turns name it.
@@ -557,6 +601,7 @@ The implement scenarios already take a saved plan as their input in the same way
 A bug scenario (a failing test to fix) and a spike scenario are the next ones to add. The runner needs no change for them.
 `go test ./cmd/f10eval` makes no model call.
 It covers the checks against a canned result and the rubric check against a canned grader.
+It covers the stand-in host against f10's own host code, and the five scenarios above against planted results.
 It covers the stream reader, the run folder, the live view and `show` against a canned stream in `cli/cmd/f10eval/testdata/stream/`.
 It covers the report page and `html` against a canned run folder in `cli/cmd/f10eval/testdata/runfolder/`.
 The page's data loading and step replay have their own tests in `ts/web/src/report`, run by `just web::test`.
