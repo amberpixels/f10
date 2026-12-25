@@ -414,7 +414,7 @@ Its scenario has a `replay` field, and its `repo/` holds only what is laid over 
 - `setup` runs before the sandbox starts, with the network, and its time is not in the run's.
 - `readable` lists paths under home that the run's tools need, relative to home.
 
-A replay runs only when it is named. A plain `just eval` leaves the replays out, because one run costs dollars and most of an hour.
+A replay runs only when it is named. A plain `just eval` leaves the replays out, because one run builds a whole shipped task.
 The larger tasks need a higher `-max-budget-usd` than the default, or the turn ends in an error.
 
 **The sandbox.** A run that can see the merged solution proves nothing, so the runner closes each way to it:
@@ -425,11 +425,12 @@ The larger tasks need a higher `-max-budget-usd` than the default, or the turn e
 
 Hooks run outside the sandbox, and folder names in the shared temp folder can still be listed. The scan covers both.
 
-**The scan** reads everything the run was shown: tool results, what hooks printed, and the text of each skill with its preamble, which only claude's session files hold.
-The run folder keeps those files under `session/`.
+**The scan** reads everything the run was shown: tool results, what hooks printed, and the text of each skill with its preamble.
+Only Claude's session files hold a skill's text, so the run folder keeps them under `session/`.
 A run is void when it saw one of these, unless the run wrote it first or the scenario gave it:
 
-- a commit from after the base, or the id of a task that shipped after it or is numbered past every one it ships
+- a commit from after the base
+- the id of a later task: one that shipped after the base, or one numbered past every task the base ships
 - the task's pull request, or its old workspace name
 - a line of 40 characters or more that the merged change added
 

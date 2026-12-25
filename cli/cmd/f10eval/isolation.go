@@ -41,7 +41,7 @@ func newCell(ctx context.Context, dir string, readable []string) (cell, error) {
 	}
 
 	c := cell{home: home, dir: dir}
-	// the sandbox gives every command the second one as its TMPDIR
+	// Claude's sandbox sets every command's TMPDIR to its own claude-<uid> dir
 	for _, t := range []string{"/tmp", "/tmp/claude-" + strconv.Itoa(os.Getuid())} {
 		if dir, err := filepath.EvalSymlinks(t); err == nil && !slices.Contains(c.shared, dir) {
 			c.shared = append(c.shared, dir)
@@ -323,9 +323,9 @@ func (c cell) writeSettings() (string, error) {
 // passedEnv is all a replay takes from the caller's environment.
 var passedEnv = []string{"HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", apiKeyEnv}
 
-// replayEnvs are a replay's three environments. tools has the network, for the
-// setup commands; grade is tools offline, for the checks; run is grade with
-// f10's own dirs moved under tmp.
+// replayEnvs are a replay's three environments. The setup commands get tools,
+// which has the network. The checks get grade, which is tools offline. The run
+// gets run, which is grade with f10's own dirs moved under tmp.
 type replayEnvs struct{ tools, grade, run []string }
 
 func newReplayEnvs(ctx context.Context, environ []string, tmp string) (replayEnvs, error) {

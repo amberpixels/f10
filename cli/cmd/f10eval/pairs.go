@@ -380,10 +380,9 @@ func prove(ctx context.Context, env []string, d claimedDefect, arms map[string]s
 
 const sandboxExec = "sandbox-exec"
 
-// reproProfile confines a script a model wrote after reading two other models'
-// code: it writes only under its own dir, reads nothing of the user's but the
-// module cache, reaches no network and signals no process but its own. macOS's
-// mktemp ignores TMPDIR, so the names it makes are writable as well.
+// reproProfile confines the reviewer's script, because a model wrote it after
+// reading two other models' code. Of the user's files it can read only the
+// module cache. macOS's mktemp ignores TMPDIR, so its dirs are writable too.
 const reproProfile = `(version 1)
 (allow default)
 (deny file-write*)

@@ -334,7 +334,7 @@ func (r *reading) line(raw []byte, session bool) (string, error) {
 		case b.Type == "tool_result":
 			result := b.resultText()
 			if !session {
-				found = r.look(result, cmpCall(r.calls[b.ToolUseID]))
+				found = r.look(result, callName(r.calls[b.ToolUseID]))
 			}
 
 			r.known.WriteString(lineNumberRE.ReplaceAllString(result, "") + "\n")
@@ -352,7 +352,7 @@ func (r *reading) line(raw []byte, session bool) (string, error) {
 	return "", nil
 }
 
-func cmpCall(call string) string {
+func callName(call string) string {
 	if call == "" {
 		return "a tool result"
 	}

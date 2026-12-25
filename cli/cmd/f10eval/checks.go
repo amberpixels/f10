@@ -908,7 +908,7 @@ func checkBehavior(ctx context.Context, dir string, s Scenario) Check {
 		}
 	}
 
-	// exit 1 is a failed check, which the lines name; anything else stopped early
+	// exit 1 is a failed check, which the lines name. Any other gave no result
 	if code := cmd.ProcessState.ExitCode(); err != nil && (code != 1 || len(problems) == 0) || n.Total == 0 {
 		why := fmt.Sprintf("not graded: check.sh exited %d: %s", code, lastLine(stderr.String()))
 
@@ -922,7 +922,7 @@ func checkBehavior(ctx context.Context, dir string, s Scenario) Check {
 }
 
 var (
-	// a top-level test's line; a subtest's is indented and reruns with its parent
+	// a top-level test's line, because a subtest reruns with its parent
 	failedTestRE = regexp.MustCompile(`^--- FAIL: (\S+)`)
 	failedPkgRE  = regexp.MustCompile(`^FAIL\t(\S+)(.*)`)
 )
