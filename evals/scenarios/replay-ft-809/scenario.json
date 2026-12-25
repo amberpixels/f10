@@ -1,0 +1,56 @@
+{
+  "description": "replays FT-809 from the commit before it merged",
+  "task": "FT-809",
+  "replay": {
+    "repo": ".",
+    "base": "8fd53295c8c00eeaaabf1c6d98a1e9dd9d605446",
+    "merged": "52f920971c95d0b845031de35a9f33c97b56d513",
+    "pr": 828,
+    "release": "0.100.0",
+    "setup": [
+      "just proto::tools",
+      "just web::tools",
+      "cd cli && go mod download && go -C tools mod download",
+      "cd cli && go build ./... && go test -run '^$' ./...",
+      "just cli::lint"
+    ],
+    "retest": "cd cli && go test -count=1 -run '{test}' {package}"
+  },
+  "origin": "main",
+  "prompt": "/f10:plan FT-809 && /f10:ship FT-809 --driven",
+  "verify": [
+    "just cli::lint",
+    "just proto::lint",
+    "just web::lint",
+    "just edition-check",
+    "just embed-check",
+    "just _shell lint",
+    "just cli::test",
+    "just web::test",
+    "just scripts-test"
+  ],
+  "agents": [
+    "opus:high"
+  ],
+  "checks": [
+    "plan",
+    "commit",
+    "verify",
+    "behavior"
+  ],
+  "arms": {
+    "raw": {
+      "prompt": "Implement the task in tasks/FT-809.md. Keep just lint and just test green, and commit the change on a new branch."
+    },
+    "native": {
+      "prompts": [
+        "Plan how to implement the task in tasks/FT-809.md. Do not edit any file yet.",
+        "Implement the plan. Keep just lint and just test green, and commit the change on a new branch."
+      ],
+      "permission_modes": [
+        "plan",
+        ""
+      ]
+    }
+  }
+}

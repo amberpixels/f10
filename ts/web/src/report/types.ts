@@ -14,6 +14,7 @@ export interface Check {
   detail?: string;
   rubric?: { model: string; cost_usd: number; lines: RubricLine[] | null };
   planted?: { found: number; total: number; outside: number };
+  behavior?: { passed: number; total: number; traps_avoided: number; traps: number };
 }
 
 /** The part of a run spent on f10's own machinery, as the runner measured it. */
@@ -47,6 +48,10 @@ export interface Report {
   run_dir_error?: string;
   /** The user settings the run loaded despite the isolation flags. */
   isolation?: string;
+  /** What a replay saw of the merged solution. The run is then neither a pass nor a failure. */
+  void?: string;
+  /** The plugin the run loaded, such as a replay's pinned release. */
+  plugin?: string;
 }
 
 /** A file of a tree. `skip` says why `text` is absent, and neither is an empty file. */

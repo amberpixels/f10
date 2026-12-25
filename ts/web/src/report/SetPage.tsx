@@ -1,4 +1,5 @@
 import { duration, money } from "./load";
+import { result, resultClass } from "./result";
 import type { SetPayload, SetRun } from "./types";
 
 /** The order arms run and print in, as the runner's armOrder. */
@@ -20,7 +21,8 @@ export interface Pick {
  * opens each run in its own view instead of the run's static page.
  */
 export function SetPage({ set, link, pick }: { set: SetPayload; link?: (r: SetRun) => string | undefined; pick?: Pick }) {
-  const passed = set.runs.filter((r) => r.report.pass).length;
+  const passed = set.runs.filter((r) => r.report.pass && !r.report.void).length;
+  const voided = set.runs.filter((r) => r.report.void).length;
   const groups = armGroups(set.runs);
   const leaks = [...new Set(set.runs.map((r) => r.report.isolation).filter((l): l is string => !!l))];
   return (
@@ -29,6 +31,7 @@ export function SetPage({ set, link, pick }: { set: SetPayload; link?: (r: SetRu
         <h1>{set.name}</h1>
         <p>
           {passed}/{set.runs.length} passed
+          {voided > 0 && `, ${voided} void`}
         </p>
         {leaks.map((l) => (
           <p key={l} class="note">
@@ -95,8 +98,8 @@ function Row({ r, href, pick }: { r: SetRun; href?: string; pick?: Pick }) {
       )}
       <td>{href ? <a href={href}>{name}</a> : name}</td>
       <td>{r.report.agent || "default"}</td>
-      <td class={r.report.pass ? "ok" : "bad"}>
-        {r.report.pass ? "pass" : "FAIL"}
+      <td class={resultClass(r.report)} title={r.report.void}>
+        {result(r.report)}
       </td>
       <td class="marks">
         {(r.report.checks ?? []).map((c) => (

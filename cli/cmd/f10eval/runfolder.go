@@ -10,7 +10,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 	"time"
 
@@ -166,19 +165,27 @@ func (f *runFolder) inputs(scenarioDir, fixtureRepo, task string) error {
 	return nil
 }
 
-func (f *runFolder) before(repo string) error {
-	return copyTree(repo, filepath.Join(f.dir, beforeDir))
+func (f *runFolder) before(ctx context.Context, repo string, s Scenario) error {
+	return f.tree(ctx, repo, beforeDir, s)
 }
 
-// after keeps the repo as the run left it and its diff from the initial
-// commit, untracked files included. .f10/ stays out of the diff, as prepare
+func (f *runFolder) tree(ctx context.Context, repo, name string, s Scenario) error {
+	if s.Replay != nil {
+		return copyWorking(ctx, repo, filepath.Join(f.dir, name))
+	}
+
+	return copyTree(repo, filepath.Join(f.dir, name))
+}
+
+// after keeps the repo as the run left it and its diff from the commit it
+// started on, untracked files included. .f10/ stays out of the diff, as prepare
 // excluded it, and is in after/.
-func (f *runFolder) after(ctx context.Context, repo string, host standIn) error {
-	if err := copyTree(repo, filepath.Join(f.dir, afterDir)); err != nil {
+func (f *runFolder) after(ctx context.Context, repo string, s Scenario) error {
+	if err := f.tree(ctx, repo, afterDir, s); err != nil {
 		return err
 	}
 
-	patch, err := runPatch(ctx, repo)
+	patch, err := runPatch(ctx, repo, s.startCommit(ctx, repo))
 	if err != nil {
 		return err
 	}
@@ -187,7 +194,7 @@ func (f *runFolder) after(ctx context.Context, repo string, host standIn) error 
 		return err
 	}
 
-	return errors.Join(f.gitState(ctx, repo), f.hostState(ctx, host))
+	return errors.Join(f.gitState(ctx, repo), f.hostState(ctx, s.host))
 }
 
 // gitState keeps what after/ lacks without its .git: every ref and HEAD as a
@@ -245,11 +252,11 @@ func (f *runFolder) hostState(ctx context.Context, host standIn) error {
 	return os.WriteFile(filepath.Join(dir, "refs-after"), []byte(refs), 0o600)
 }
 
-// runPatch diffs the repo from its initial commit, untracked files included.
+// runPatch diffs the repo from the start commit, untracked files included.
 // Marking them takes an index, so a copy of it is used and a -keep repo is
 // left as the run left it. The user's global git config is ignored, so the
 // patch has one format whoever runs the eval.
-func runPatch(ctx context.Context, repo string) ([]byte, error) {
+func runPatch(ctx context.Context, repo, start string) ([]byte, error) {
 	index, err := os.CreateTemp("", "f10eval-index-")
 	if err != nil {
 		return nil, err
@@ -289,18 +296,12 @@ func runPatch(ctx context.Context, repo string) ([]byte, error) {
 		return nil, err
 	}
 
-	roots, err := run("rev-list", "--max-parents=0", "HEAD")
-	if err != nil {
-		return nil, err
-	}
-
-	root, _, _ := strings.Cut(strings.TrimSpace(string(roots)), "\n")
-	if root == "" {
+	if start == "" {
 		return nil, errors.New("the run's repo has no initial commit")
 	}
 
 	return run("diff", "--binary", "--no-ext-diff", "--no-color", "--no-textconv", "--no-relative",
-		"--src-prefix=a/", "--dst-prefix=b/", root)
+		"--src-prefix=a/", "--dst-prefix=b/", start)
 }
 
 func (f *runFolder) close() error {

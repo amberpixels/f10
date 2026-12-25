@@ -66,6 +66,7 @@ func armsOf(s Scenario) []string {
 // rest read f10's own state, which a plain arm never writes.
 var outcomeChecks = map[string]bool{
 	"verify": true, "accept": true, "commit": true, "planted": true, "findings": true, "rubric": true,
+	"behavior": true,
 }
 
 // plainFindings is the file a plain arm's review prompt writes its findings
@@ -284,6 +285,12 @@ func armsMain(ctx context.Context, w io.Writer, root string, args []string) erro
 		return fmt.Errorf("%s has no arms field and no %s, so it has nothing to compare", s.Name, mutantsFile)
 	}
 
+	if err := bindReplays(ctx, root, scenarios); err != nil {
+		return err
+	}
+
+	s = scenarios[0]
+
 	// before the build, so a stale mutant costs nothing
 	if err := checkMutants(root, s); err != nil {
 		return err
@@ -348,7 +355,7 @@ func armMetrics(runs []Report, names []string, outcomes bool) []metric {
 
 	for _, r := range runs {
 		// RunSeconds is on the transcript's clock, as Share needs
-		if r.Error != "" && len(r.Checks) == 0 || r.Plumbing == nil || r.Plumbing.RunSeconds <= 0 {
+		if r.Void != "" || r.Error != "" && len(r.Checks) == 0 || r.Plumbing == nil || r.Plumbing.RunSeconds <= 0 {
 			continue
 		}
 
@@ -362,7 +369,7 @@ func outcomePass(runs []Report) metric {
 	m := metric{name: "pass", binary: true, higher: true}
 
 	for _, r := range runs {
-		if r.Error != "" && len(r.Checks) == 0 {
+		if r.Void != "" || r.Error != "" && len(r.Checks) == 0 {
 			continue
 		}
 
@@ -437,6 +444,14 @@ func writeArmsTable(w io.Writer, st *styles, runs []Report, mutants map[string]M
 	if plain {
 		fmt.Fprintln(w, "each plain arm against f10: better or worse means it beat or trailed f10 on that row")
 		fmt.Fprintln(w, "the pass row counts the outcome checks alone, on every arm")
+	}
+
+	for _, r := range byArm[armF10] {
+		if r.Plugin != "" && r.Plugin != distDir {
+			fmt.Fprintln(w, "the f10 arm ran "+r.Plugin+", not this checkout")
+
+			break
+		}
 	}
 
 	// only the targeted check row decides a catch: pass also moves with

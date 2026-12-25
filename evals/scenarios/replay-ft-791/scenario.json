@@ -1,0 +1,54 @@
+{
+  "description": "replays FT-791 from the commit before it merged",
+  "task": "FT-791",
+  "replay": {
+    "repo": ".",
+    "base": "c9fda32718b2248fcc5f7088ada4e1f7be312e84",
+    "merged": "2cc2c5a13805d2fb8d8f82010c8d41fa78659214",
+    "pr": 793,
+    "release": "0.100.0",
+    "setup": [
+      "just proto::tools",
+      "just web::tools",
+      "cd cli && go mod download && go -C tools mod download",
+      "cd cli && go build ./... && go test -run '^$' ./...",
+      "just cli::lint"
+    ],
+    "retest": "cd cli && go test -count=1 -run '{test}' {package}"
+  },
+  "origin": "main",
+  "prompt": "/f10:plan FT-791 && /f10:ship FT-791 --driven",
+  "verify": [
+    "just cli::lint",
+    "just proto::lint",
+    "just web::lint",
+    "just edition-check",
+    "just embed-check",
+    "just cli::test",
+    "just web::test"
+  ],
+  "agents": [
+    "opus:high"
+  ],
+  "checks": [
+    "plan",
+    "commit",
+    "verify",
+    "behavior"
+  ],
+  "arms": {
+    "raw": {
+      "prompt": "Implement the task in tasks/FT-791.md. Keep just lint and just test green, and commit the change on a new branch."
+    },
+    "native": {
+      "prompts": [
+        "Plan how to implement the task in tasks/FT-791.md. Do not edit any file yet.",
+        "Implement the plan. Keep just lint and just test green, and commit the change on a new branch."
+      ],
+      "permission_modes": [
+        "plan",
+        ""
+      ]
+    }
+  }
+}

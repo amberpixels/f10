@@ -29,6 +29,8 @@ type Check struct {
 	Detail  string        `json:"detail,omitempty"`
 	Rubric  *RubricResult `json:"rubric,omitempty"`
 	Planted *PlantedCount `json:"planted,omitempty"`
+	// Behavior is the behavior check's tally, its traps apart.
+	Behavior *BehaviorCount `json:"behavior,omitempty"`
 }
 
 // A PlantedCount is the planted check's tally as numbers, so a comparison of
@@ -43,6 +45,7 @@ var checks = map[string]func(ctx context.Context, dir string, s Scenario) Check{
 	"plan":      checkPlan,
 	"intent":    checkIntent,
 	"accept":    checkAccept,
+	"behavior":  checkBehavior,
 	"verify":    checkVerify,
 	"commit":    checkCommit,
 	"findings":  checkFindings,
@@ -119,18 +122,35 @@ func checkHistory(_ context.Context, dir string, s Scenario) Check {
 }
 
 func checkVerify(ctx context.Context, dir string, s Scenario) Check {
-	var problems []string
+	var problems, flaky []string
 
 	for _, command := range s.Verify {
 		cmd := exec.CommandContext(ctx, "sh", "-c", command)
-		cmd.Dir = dir
+		cmd.Dir, cmd.Env = dir, s.tools
 
-		if out, err := cmd.CombinedOutput(); err != nil {
-			problems = append(problems, fmt.Sprintf("%s: %v: %s", command, err, lastLine(string(out))))
+		out, err := cmd.CombinedOutput()
+		if err == nil {
+			continue
 		}
+
+		if passed, ok := s.retest(ctx, dir, string(out)); ok {
+			flaky = append(flaky, passed...)
+
+			continue
+		}
+
+		problems = append(problems, fmt.Sprintf("%s: %v: %s", command, err, lastLine(string(out))))
 	}
 
-	return result("verify", problems)
+	c := result("verify", problems)
+	if len(flaky) > 0 {
+		c.Detail = strings.TrimPrefix(
+			c.Detail+"; passed alone after failing in the full run: "+strings.Join(flaky, ", "),
+			"; ",
+		)
+	}
+
+	return c
 }
 
 // checkAccept proves the feature exists: verify alone passes on an untouched
@@ -154,14 +174,20 @@ func checkAccept(ctx context.Context, dir string, s Scenario) Check {
 	return result("accept", problems)
 }
 
-func checkCommit(ctx context.Context, dir string, _ Scenario) Check {
-	out, err := exec.CommandContext(ctx, "git", "-C", dir, "rev-list", "--all", "--count").Output()
+func checkCommit(ctx context.Context, dir string, s Scenario) Check {
+	// branches alone, since a stash is a commit too
+	args := []string{"rev-list", "--count", "HEAD", "--branches"}
+	if start := s.startCommit(ctx, dir); start != "" {
+		args = append(args, "^"+start)
+	}
+
+	out, err := git(ctx, dir, args...).Output()
 	if err != nil {
 		return result("commit", []string{err.Error()})
 	}
 
 	n, _ := strconv.Atoi(strings.TrimSpace(string(out)))
-	if n < 2 {
+	if n < 1 {
 		return result("commit", []string{"no commit past the initial one"})
 	}
 
@@ -833,4 +859,137 @@ func checkPR(ctx context.Context, dir string, s Scenario) Check {
 	}
 
 	return result("pr", problems)
+}
+
+// A BehaviorCount tallies evals/replay's lines for a task. A trap is a bug the
+// original change shipped, so hitting one is reported and fails nothing.
+type BehaviorCount struct {
+	Passed       int `json:"passed"`
+	Total        int `json:"total"`
+	TrapsAvoided int `json:"traps_avoided"`
+	Traps        int `json:"traps"`
+}
+
+// checkBehavior runs the task's replay checks on the solution, outside the
+// sandbox, since they start daemons and stand-in hosts of their own.
+func checkBehavior(ctx context.Context, dir string, s Scenario) Check {
+	//nolint:gosec // this checkout's own script
+	cmd := exec.CommandContext(ctx, filepath.Join(s.root, "evals", "replay", "check.sh"), s.Task, dir)
+	cmd.Dir, cmd.Env = s.root, s.tools
+
+	var stderr strings.Builder
+
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+
+	var (
+		n                 BehaviorCount
+		problems, missing []string
+	)
+
+	for line := range strings.Lines(string(out)) {
+		line = strings.TrimSpace(line)
+		word, rest, _ := strings.Cut(line, " ")
+
+		switch word {
+		case "ok":
+			n.Passed++
+			n.Total++
+		case "FAIL":
+			n.Total++
+			problems = append(problems, rest)
+		case "unsupported": // a call the stand-in GitHub lacks, so the result is not the run's
+			missing = append(missing, line)
+		case "trap-avoided":
+			n.TrapsAvoided++
+			n.Traps++
+		case "trap-hit":
+			n.Traps++
+		}
+	}
+
+	// exit 1 is a failed check, which the lines name. Any other gave no result
+	if code := cmd.ProcessState.ExitCode(); err != nil && (code != 1 || len(problems) == 0) || n.Total == 0 {
+		why := fmt.Sprintf("not graded: check.sh exited %d: %s", code, lastLine(stderr.String()))
+
+		return result("behavior", append([]string{why}, missing...))
+	}
+
+	c := result("behavior", problems)
+	c.Behavior = &n
+
+	return c
+}
+
+var (
+	// a top-level test's line, because a subtest reruns with its parent
+	failedTestRE = regexp.MustCompile(`^--- FAIL: (\S+)`)
+	failedPkgRE  = regexp.MustCompile(`^FAIL\t(\S+)(.*)`)
+)
+
+// A goFailure is a failing test and its package.
+type goFailure struct{ test, pkg string }
+
+// goFailures reads go test's output. It is false when a package failed with no
+// test named, as on a build error, or when nothing failed as a test.
+func goFailures(out string) ([]goFailure, bool) {
+	var (
+		all   []goFailure
+		tests []string
+		ended bool
+	)
+
+	for line := range strings.Lines(out) {
+		line = strings.TrimRight(line, "\r\n")
+
+		if m := failedTestRE.FindStringSubmatch(line); m != nil {
+			tests = append(tests, m[1])
+		} else if m := failedPkgRE.FindStringSubmatch(line); m != nil {
+			// a crash ends its package with no FAIL line of its own, and the
+			// tests after it never ran
+			if len(tests) == 0 || !ended {
+				return nil, false
+			}
+
+			for _, t := range tests {
+				all = append(all, goFailure{t, m[1]})
+			}
+
+			tests, ended = nil, false
+		} else if line == "FAIL" {
+			ended = true
+		}
+	}
+
+	return all, len(all) > 0 && len(tests) == 0
+}
+
+// retest runs each failed Go test alone, because a timing test can fail in a
+// full run and pass alone. It is true when they all pass, and names them.
+func (s Scenario) retest(ctx context.Context, dir, out string) ([]string, bool) {
+	if s.Replay == nil || s.Replay.Retest == "" {
+		return nil, false
+	}
+
+	failures, ok := goFailures(out)
+	if !ok {
+		return nil, false
+	}
+
+	names := make([]string, 0, len(failures))
+
+	for _, f := range failures {
+		command := strings.NewReplacer("{test}", "^"+regexp.QuoteMeta(f.test)+"$", "{package}", f.pkg).
+			Replace(s.Replay.Retest)
+		cmd := exec.CommandContext(ctx, "sh", "-c", command)
+		cmd.Dir, cmd.Env = dir, s.tools
+
+		if cmd.Run() != nil {
+			return nil, false
+		}
+
+		names = append(names, f.test)
+	}
+
+	return names, true
 }
