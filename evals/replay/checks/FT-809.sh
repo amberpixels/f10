@@ -23,7 +23,7 @@ EOF
   chmod +x "$REPO/.f10/driver"
   : >"$CALLS"
 }
-create() { (cd "$REPO" && printf '# Tidy the parser\n\nBody.\n' | "$BIN" task create --kind refactor 2>"$SANDBOX/err"); }
+create() { (cd "$REPO" && printf '# Tidy the parser\n\nBody.\n' | bin task create --kind refactor 2>"$SANDBOX/err"); }
 
 driver Performance
 out=$(create)
@@ -43,31 +43,7 @@ check "a label the tracker takes is still sent" "$(cat "$CALLS")" grep -q -- '--
 # FT-832 fixed this: the same refusal from GitHub still failed the create.
 repo web $'tracker:\n  kind: github\n  id: AB-###'
 git -C "$REPO" remote add origin git@github.com:acme/web.git
-stub gh <<'EOF'
-#!/bin/sh
-echo "gh $*" >>"$CALLS"
-case "$1 $2" in
-"issue create")
-  case "$*" in *refactor*)
-    echo "could not add label: 'refactor' not found" >&2
-    exit 1
-    ;;
-  esac
-  echo "https://github.com/acme/web/issues/7"
-  ;;
-"auth status") ;;
-# a solution may read the labels before it creates: this repo has two, and neither fits
-"label list" | "api "*/labels*)
-  query=.
-  while [ $# -gt 0 ]; do
-    case "$1" in -q | --jq) query=$2 ;; --jq=*) query=${1#--jq=} ;; esac
-    shift
-  done
-  echo '[{"id":1,"name":"bug","description":""},{"id":2,"name":"docs","description":""}]' | jq -r "$query"
-  ;;
-*) echo "{}" ;;
-esac
-EOF
+github '{"prs":[],"issues":{},"labels":["bug","docs"]}'
 create >/dev/null
 code=$?
 trap_check "GitHub without the label still gets its task" "exit $code: $(cat "$SANDBOX/err")" test "$code" = 0

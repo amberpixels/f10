@@ -58,26 +58,37 @@ repo() {
   echo .f10/ >>"$REPO/.git/info/exclude"
 }
 
+# bin <args>: the solution's binary, stopped after LIMIT seconds, so one that hangs cannot hold up the grading.
+bin() { timeout -k 2 "${LIMIT:-20}" "$BIN" "$@"; }
+
 # hook <json>: one Claude Code hook event.
-hook() { (cd "$REPO" && printf '%s' "$1" | "$BIN" hook >/dev/null 2>&1); }
+hook() { (cd "$REPO" && printf '%s' "$1" | bin hook >/dev/null 2>&1); }
 
 typed() { # typed <session> <skill> <args>: the user types /f10:<skill> <args>
   hook "$(jq -nc --arg s "$1" --arg c "$REPO" --arg k "$2" --arg a "$3" \
     '{session_id:$s,cwd:$c,hook_event_name:"UserPromptExpansion",expansion_type:"slash_command",command_name:("f10:"+$k),command_args:$a,command_source:"plugin",prompt:("/f10:"+$k+" "+$a)}')"
 }
 
-HOOK_N=0
-ran() { # ran <session> <command> <stdout>: a Bash call that already happened
-  HOOK_N=$((HOOK_N + 1))
+HOOK_N=0 ANNOUNCED=
+will() { # will <session> <command>: a Bash call about to happen; the check then does it, and calls ran
+  HOOK_N=$((HOOK_N + 1)) ANNOUNCED=yes
+  hook "$(jq -nc --arg s "$1" --arg c "$REPO" --arg m "$2" --arg i "toolu_$HOOK_N" \
+    '{session_id:$s,cwd:$c,hook_event_name:"PreToolUse",tool_name:"Bash",tool_use_id:$i,tool_input:{command:$m}}')"
+}
+ran() { # ran <session> <command> <stdout>: a Bash call that happened
+  [ -n "$ANNOUNCED" ] || will "$1" "$2"
+  ANNOUNCED=
   hook "$(jq -nc --arg s "$1" --arg c "$REPO" --arg m "$2" --arg o "$3" --arg i "toolu_$HOOK_N" \
     '{session_id:$s,cwd:$c,hook_event_name:"PostToolUse",tool_name:"Bash",tool_use_id:$i,tool_input:{command:$m},tool_response:{stdout:$o,stderr:"",interrupted:false}}')"
 }
 
+stopped() { hook "$(jq -nc --arg s "$1" --arg c "$REPO" '{session_id:$s,cwd:$c,hook_event_name:"Stop"}')"; } # the turn ends
+
 # run_task <session>: the task f10 status shows for the session, or nothing.
-run_task() { (cd "$REPO" && F10_SESSION_ID="$1" "$BIN" status 2>/dev/null) | awk '$1 == "task" {print $2; exit}'; }
+run_task() { (cd "$REPO" && F10_SESSION_ID="$1" bin status </dev/null 2>/dev/null) | awk '$1 == "task" {print $2; exit}'; }
 
 # events <kind>: how many the ledger holds.
-events() { (cd "$REPO" && "$BIN" ledger dump --json 2>/dev/null) | grep -c "\"$1\"" || true; }
+events() { (cd "$REPO" && bin ledger dump --json </dev/null 2>/dev/null) | grep -c "\"$1\"" || true; }
 
 # github_origin: REPO's origin reads as github.com/acme/app while a fake ssh
 # serves a bare repo in the sandbox, so nothing leaves the machine.

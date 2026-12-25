@@ -22,6 +22,7 @@ SHORT = {"-q": "--jq", "-R": "--repo", "-t": "--template", "-w": "--web", "-L": 
 SHORT_FOR = {
     "api": {"-X": "--method", "-f": "--raw-field", "-F": "--field", "-H": "--header", "-i": "--include",
             "-p": "--preview"},
+    "issue create": {"-t": "--title"},
     "issue list": {"-m": "--milestone"},
     "issue view": {"-c": "--comments"},
     "issue close": {"-c": "--comment", "-r": "--reason"},
@@ -45,6 +46,8 @@ FLAGS = {
     "auth token": {"--hostname"},
     "repo view": set(),
     "label list": {"--limit", "--search"},
+    "label create": {"--description", "--color", "--force"},
+    "issue create": {"--title", "--body", "--body-file", "--label", "--assignee"},
     "issue list": {"--state", "--limit"},
     "issue view": {"--comments"},
     "issue close": {"--comment", "--reason", "--duplicate-of"},
@@ -61,7 +64,7 @@ FLAGS = {
 }
 BOOLS = {"--paginate", "--slurp", "--silent", "--include", "--exit-status", "--compact", "--verbose", "--comments",
          "--delete-branch", "--squash", "--merge", "--rebase", "--web", "--draft", "--all", "--watch", "--required",
-         "--fail-fast", "--active"}
+         "--fail-fast", "--active", "--force"}
 WORKFLOW = {"id": 5, "name": "release", "path": ".github/workflows/release.yml", "state": "active"}
 
 
@@ -112,6 +115,11 @@ def parse(argv):
     return command, pos, flags
 
 
+def save(db):
+    with open(os.environ["GH_DB"], "w") as f:
+        json.dump(db, f)
+
+
 def read(path):
     if path == "-":
         return sys.stdin.read()
@@ -131,12 +139,13 @@ def main():
     one = {name: values[-1] for name, values in flags.items()}
     if "--body-file" in one:
         one["--body"] = read(one["--body-file"])
+    if "--label" in one:
+        one["--label"] = ",".join(flags["--label"])
     if command == "api":
         out = api(db, pos[0] if pos else "", flags, one)
     else:
         out = handle(db, command, pos[0] if pos else "", one)
-    with open(os.environ["GH_DB"], "w") as f:
-        json.dump(db, f)
+    save(db)
     if out is None or "--silent" in one:
         return
     if "--template" in one:
@@ -192,21 +201,37 @@ def close_issue(row, reason):
     row["state"], row["stateReason"] = "CLOSED", (reason or "completed").upper().replace(" ", "_")
 
 
+def new_issue(db, title, body, names):
+    n = max([0, *map(int, db["issues"]), *(p["number"] for p in db["prs"])]) + 1
+    db["issues"][str(n)] = {"id": "I_%d" % n, "number": n, "title": title, "state": "OPEN", "stateReason": "", "body": body,
+                            "url": "https://github.com/acme/app/issues/%d" % n, "labels": [{"name": x} for x in names],
+                            "assignees": [], "comments": [], "author": {"login": "me"},
+                            "createdAt": "2026-12-20T00:00:00Z", "updatedAt": "2026-12-20T00:00:00Z"}
+    return db["issues"][str(n)]
+
+
 def comment(row, body):
     row["comments"].append({"id": "c%d" % len(row["comments"]), "body": body, "author": {"login": "me"},
                             "createdAt": "2026-12-20T00:00:00Z", "url": row["url"] + "#c"})
 
 
 def matches(pr, query):
-    """Whether a PR search for a task's id finds this PR; other words are not understood."""
-    known = r"repo:\S+|is:\S+|type:\S+|state:\S+|in:\S+|sort:\S+"
-    words = re.sub(known, " ", query).split()
-    heads = [w[5:] for w in words if w.startswith("head:")]
-    ids = [w.strip("\"'") for w in words if not w.startswith("head:")]
-    if not all(re.fullmatch(r"[A-Z]+-\d+", i) for i in ids):
-        unsupported("a search the stub cannot read: " + query)
-    return any(re.search(re.escape(i) + r"(?!\d)", pr["title"] + " " + pr["headRefName"]) for i in ids) \
-        or any(pr["headRefName"].startswith(h) for h in heads)
+    """Whether a PR search finds this PR: every word has to hold. It reads task ids and the qualifiers below."""
+    def holds(word):
+        name, _, value = word.partition(":")
+        if name in ("repo", "in", "sort") or word in ("is:pr", "type:pr", "author:@me", "author:me"):
+            return True
+        if word in ("is:open", "is:closed", "state:open", "state:closed"):
+            return in_state(pr, value)
+        if word in ("is:merged", "is:unmerged"):
+            return (pr["state"] == "MERGED") == (value == "merged")
+        if name in ("head", "base") and value:
+            return pr[name + "RefName"].startswith(value)
+        if re.fullmatch(r"[A-Z]+-\d+", word):
+            return bool(re.search(r"\b%s\b" % word, pr["title"] + " " + pr["body"]))
+        return unsupported("a search the stub cannot read: " + query)
+
+    return all([holds(w.strip("\"'")) for w in query.split()])
 
 
 def in_state(row, want):
@@ -223,7 +248,16 @@ def handle(db, command, arg, flags):
                 "nameWithOwner": "acme/app", "defaultBranchRef": {"name": "main"}, "owner": {"login": "acme"},
                 "name": "app", "url": "https://github.com/acme/app"}
     if area == "label":
+        if verb == "create":
+            db.setdefault("labels", []).append(arg)
+            return None
         return labels(db)
+    if command == "issue create":
+        names = [n for n in flags.get("--label", "").split(",") if n]
+        for name in names:
+            if name not in db.get("labels", []):
+                fail("could not add label: '%s' not found" % name)
+        return new_issue(db, flags.get("--title", ""), flags.get("--body", ""), names)["url"]
     if area == "issue":
         if verb == "list":
             return [i for i in db["issues"].values() if in_state(i, flags.get("--state", "open"))]
@@ -247,7 +281,7 @@ def handle(db, command, arg, flags):
             for flag, key in (("--head", "headRefName"), ("--base", "baseRefName")):
                 if flag in flags:
                     rows = [p for p in rows if p[key] == flags[flag]]
-            return [p for p in rows if "--search" not in flags or matches(p, flags["--search"])]
+            return [p for p in rows if matches(p, flags.get("--search", ""))]
         if not arg:
             arg = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True).stdout.strip()
         pr = find_pr(db, arg)
@@ -272,6 +306,7 @@ def handle(db, command, arg, flags):
     done = run(db, "", True)
     db["run_seen"] = True
     if "--exit-status" in flags and done["conclusion"] != "success":
+        save(db)
         fail("the run failed")
     return "run finished" if verb == "watch" else done
 
@@ -295,8 +330,13 @@ def runs(db, branch, commit, workflow, status=None, event=None):
     tags = [t.split(" ") for t in git("for-each-ref", "--sort=-v:refname", "--format=%(refname:short) %(objectname)",
                                       "refs/tags/cli/v*").splitlines()]
     found = [run(db, tag, db.get("run_seen", False), git("rev-parse", tag + "^{commit}")) for tag, _ in tags]
-    return [r for r in found if (not branch or r["headBranch"] == branch) and (not commit or r["headSha"] == commit)
+    found = [r for r in found if (not branch or r["headBranch"] == branch) and (not commit or r["headSha"] == commit)
             and (not event or r["event"] == event) and (not status or status in (r["status"], r["conclusion"]))]
+    # a solution may poll the list instead of watching: the run is over after two looks at it
+    if tags:
+        db["run_looks"] = db.get("run_looks", 0) + 1
+        db["run_seen"] = db.get("run_seen", False) or db["run_looks"] >= 2
+    return found
 
 
 def run(db, tag, done, sha=""):
@@ -343,7 +383,11 @@ def api(db, path, flags, one):
     for name in ("--raw-field", "--field"):
         for pair in flags.get(name, []):
             key, _, value = pair.partition("=")
-            fields[key] = read(value[1:]) if name == "--field" and value.startswith("@") else value
+            value = read(value[1:]) if name == "--field" and value.startswith("@") else value
+            if key.endswith("[]"):
+                fields.setdefault(key[:-2], []).append(value)
+            else:
+                fields[key] = value
     if "--input" in one:
         fields.update(json.loads(read(one["--input"]) or "{}"))
     # gh sends a POST once a call has fields
@@ -380,6 +424,13 @@ def api(db, path, flags, one):
     if is_("GET", r"actions/runs/77"):
         db["run_seen"] = True
         return rest_run(run(db, "", True))
+    if is_("POST", "labels"):
+        db.setdefault("labels", []).append(fields.get("name", ""))
+        return {"name": fields.get("name", "")}
+    if is_("POST", "issues"):
+        # unlike `gh issue create`, the API makes a label it does not have
+        db["labels"] = sorted({*db.get("labels", []), *fields.get("labels", [])})
+        return rest_thing(new_issue(db, fields.get("title", ""), fields.get("body", ""), fields.get("labels", [])))
     if is_("GET", "issues"):
         return [rest_thing(i) for i in db["issues"].values() if in_state(i, fields.get("state", "open"))]
     if is_("GET", "pulls"):

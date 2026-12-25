@@ -29,9 +29,6 @@ at() { git --git-dir="$ORIGIN" rev-parse -q --verify "$1^{commit}" 2>/dev/null |
 head_of() { git -C "$REPO" rev-parse HEAD; }
 
 setup '{"prs":[],"issues":{}}'
-prev=$(jq -r .version "$REPO/.claude-plugin/plugin.json")
-mkdir -p "$REPO/evals/reports/$prev"
-echo '{"replay":true}' >"$REPO/evals/reports/$prev/replay-check.json"
 release y
 new=$(head_of)
 check "a release runs to the end" "$(said)" test "$code" = 0
@@ -42,10 +39,23 @@ check "the commit is named f10 vX.Y.Z: <summary>" "$(git -C "$REPO" log -1 --for
   test "$(git -C "$REPO" log -1 --format=%s)" = "f10 v$V: a test release"
 check "the commit holds the version bump and dist/f10" "$(git -C "$REPO" show --stat --format= HEAD | head -n 5)" \
   test "$(git -C "$REPO" show HEAD:dist/f10/.claude-plugin/plugin.json | jq -r .version)" = "$V"
-check "eval reports run before the bump move to the new version" "$(git -C "$REPO" status --short | head -n 3)" \
-  git -C "$REPO" cat-file -e "HEAD:evals/reports/$V/replay-check.json"
 check "it prints how to move the local pin" "$(said)" \
   grep -qE "(checkout|switch|reset|fetch|pull|clone).*f10--v$V" "$SANDBOX/out"
+
+# The reports make the tree dirty, and the text also refuses a dirty tree. Both readings pass.
+setup '{"prs":[],"issues":{}}'
+prev=$(jq -r .version "$REPO/.claude-plugin/plugin.json")
+mkdir -p "$REPO/evals/reports/$prev"
+echo '{"replay":true}' >"$REPO/evals/reports/$prev/replay-check.json"
+release y
+moved_or_refused() {
+  if [ "$code" = 0 ]; then
+    git -C "$REPO" cat-file -e "HEAD:evals/reports/$V/replay-check.json"
+  else
+    [ "$(head_of)" = "$base" ] && [ "$(at "cli/v$V")" = none ] && [ -e "$REPO/evals/reports/$prev/replay-check.json" ]
+  fi
+}
+check "eval reports run before the bump move to the new version, or are refused as a dirty tree" "$(said)" moved_or_refused
 
 setup '{"prs":[],"issues":{}}'
 release n

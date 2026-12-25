@@ -43,6 +43,10 @@ is "the unsupported call is named" "$(grep -c '^unsupported gh pr frobnicate 9' 
 graded <<<"$github; gh pr frobnicate 9 2>/dev/null; check a x true"
 is "an unsupported call alone does not fail a run" "$code" 0
 
+printf '#!/bin/sh\nexec sleep 30\n' >"$tmp/bin"
+graded <<<'LIMIT=1 bin x; check "a hung binary is stopped" "exit $?" test $? = 124'
+is "a binary that hangs is stopped" "$code $out" "0 ok a hung binary is stopped"
+
 # the stand-in GitHub: one open issue, one open PR, and a pushed release tag
 export CALLS="$tmp/calls" UNSUPPORTED="$tmp/unsupported" ORIGIN="$tmp/origin.git" GH_DB="$tmp/db.json"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -71,11 +75,29 @@ printf '%s' "$state" >"$GH_DB"
 is "a run of another commit is not found" "$(gh run list -c 0000 --json databaseId)" "[]"
 is "a label listing is a list" "$(gh label list --json name)" "[]"
 
+printf '%s' "$state" >"$GH_DB"
+gh run list --json status >/dev/null && gh run list --json status >/dev/null
+is "a run polled through the list finishes" "$(gh run list --json status,conclusion -q '.[]|.status+" "+.conclusion')" "completed success"
+jq -c '.run_ok = false' <<<"$state" >"$GH_DB"
+gh run watch 77 --exit-status 2>/dev/null
+is "a failed watch leaves the run failed" "$(gh run list --json conclusion -q '.[].conclusion')" failure
+
+prs() { # prs <search> <want>: the open PR 9, from AB-1/x, is found or not
+  printf '%s' "$state" >"$GH_DB"
+  is "search '$1'" "$(gh pr list --state all --search "$1" --json number -q '.[].number')" "$2"
+}
+prs "AB-1 is:open" 9
+prs "AB-1 is:merged" ""
+prs "AB-1 head:other" ""
+prs "head:AB-1" 9
+prs "is:open sort:updated-desc" 9
+prs "AB-2" ""
+
 leaves() { # leaves <jq query> <want> <gh args...>: what the call leaves behind
   local query=$1 want=$2
   shift 2
   printf '%s' "$state" >"$GH_DB"
-  gh "$@" >/dev/null 2>"$tmp/err" || cat "$tmp/err"
+  gh "$@" >/dev/null 2>&1
   is "gh $*" "$(jq -r "$query" "$GH_DB")" "$want"
 }
 pr='.prs[0]|.state+" "+([.comments[].body]|join(","))'
@@ -90,6 +112,10 @@ leaves "$one" "CLOSED NOT_PLANNED why" issue close 1 -r "not planned" -c why
 leaves "$one" "CLOSED DUPLICATE 5" api graphql -F id=I_1 -F other=I_5 \
   -f query='mutation($id: ID!, $other: ID!) { closeIssue(input: {issueId: $id, stateReason: DUPLICATE, duplicateIssueId: $other}) { clientMutationId } }'
 
+leaves '.issues["10"].title' "null" issue create -t new -b text -l absent
+leaves '.issues["10"].title' "new" issue create -t new -b text
+leaves '.issues["10"].labels[0].name' "absent" api repos/acme/app/issues -f title=new -f 'labels[]=absent'
+
 refuses() { # refuses <gh args...>: an unknown call fails and is recorded
   : >"$UNSUPPORTED"
   printf '%s' "$state" >"$GH_DB"
@@ -101,6 +127,7 @@ refuses issue edit 1 --add-label duplicate
 refuses pr edit 9 --add-label x
 refuses pr frobnicate 9
 refuses pr view 9 --json noSuchField
+refuses pr list --search "AB-1 review:approved"
 refuses run list --created 2026-12-20
 refuses api repos/acme/app/releases
 refuses api -X PATCH repos/acme/app/issues/1 -f milestone=1

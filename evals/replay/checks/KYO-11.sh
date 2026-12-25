@@ -7,7 +7,7 @@ export KYO_TEST_DIR="$SANDBOX"
 # A stand-in for ansible-playbook would have to speak the callback plugin's
 # protocol, so the recording comes from the real one, on local connections.
 real_code=0
-"$BIN" -i inventory.ini playbooks/fail.yml >"$SANDBOX/live" 2>&1 || real_code=$?
+LIMIT=60 bin -i inventory.ini playbooks/fail.yml </dev/null >"$SANDBOX/live" 2>&1 || real_code=$?
 rec=$(find . -name 'kyo-*.events.jsonl' | head -n 1)
 log=$(find . -name 'kyo-*.log' | head -n 1)
 check "a run leaves an events file" "none beside ${log:-no log}" test -n "$rec"
@@ -27,7 +27,7 @@ replay() { # replay <seconds>; sets code and took
   local from
   from=$(date +%s)
   code=0
-  KYO_REPLAY_SECONDS=$1 "$BIN" --replay r.events.jsonl >"$SANDBOX/replay" 2>&1 || code=$?
+  KYO_REPLAY_SECONDS=$1 bin --replay r.events.jsonl </dev/null >"$SANDBOX/replay" 2>&1 || code=$?
   took=$(($(date +%s) - from))
 }
 replay 1
@@ -43,6 +43,6 @@ cd "$SANDBOX/work" || exit 1
 rm -f "$SANDBOX/stubs/ansible-playbook" kyo-*
 hash -r
 sed 's/^  hosts: all/  hosts: all:nosuchgroup/' playbooks/fail.yml >playbooks/warn.yml
-"$BIN" -i inventory.ini playbooks/warn.yml >/dev/null 2>&1
+LIMIT=60 bin -i inventory.ini playbooks/warn.yml </dev/null >/dev/null 2>&1
 check "stderr lines are in the recording" "no nosuchgroup warning recorded" \
   sh -c 'cat kyo-*.events.jsonl | grep -q nosuchgroup'
