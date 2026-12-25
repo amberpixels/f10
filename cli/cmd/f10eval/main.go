@@ -277,6 +277,7 @@ var spending = map[string]func(context.Context, io.Writer, string, []string) err
 var subcommands = map[string]func(io.Writer, string, []string) error{
 	"compare": compareMain,
 	"html":    htmlMain,
+	"rescan":  rescanMain,
 	"show":    showMain,
 }
 
@@ -1001,6 +1002,11 @@ func scanRun(ctx context.Context, s Scenario, folder string, sessions []string) 
 		return "", fmt.Errorf("session files not kept: %w", err)
 	}
 
+	return scanFolder(ctx, s, folder)
+}
+
+// scanFolder scans a run folder that holds its session files already.
+func scanFolder(ctx context.Context, s Scenario, folder string) (string, error) {
 	// what the scenario gave the run is no leak
 	prompts, _ := s.armTurns()
 	given := strings.Join(prompts, "\n") + readOptional(filepath.Join(folder, inputsDir, "task.md")) +

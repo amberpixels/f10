@@ -29,3 +29,11 @@ echo "# AB-13: a plan" >"$REPO/.f10/plans/AB-13.md"
 ran write "$command" ""
 got=$(run_task write)
 check "a plan the run writes from the shell still counts" "status shows task '$got', want AB-13" test "$got" = AB-13
+
+# Its file is newer than the run, but another task's agent wrote it.
+typed busy ship "AB-12 --driven"
+sleep 1.1
+echo "# AB-14: a plan" >"$REPO/.f10/plans/AB-14.md"
+ran busy "cat .f10/plans/AB-14.md" "# AB-14: a plan"
+got=$(run_task busy)
+check "reading a plan another agent just saved keeps the run's task" "status shows task '$got', want AB-12" test "$got" = AB-12

@@ -88,6 +88,19 @@ once pushed "a push with no output is recorded once"
 stats=$( (cd "$REPO" && bin stats AB-12 </dev/null 2>&1) )
 check "stats shows a resolve row for the round" "$stats" grep -q '^ *resolve' <<<"$stats"
 
+# "whichever path produced it": f10's own commit command, with the hook seeing the same call
+echo b >"$REPO/b.txt"
+git -C "$REPO" add b.txt
+will s1 'f10 commit --step implement -m "Add b" >/dev/null'
+(cd "$REPO" && F10_SESSION_ID=s1 bin commit --step implement -m "Add b" </dev/null >/dev/null 2>&1)
+ran s1 'f10 commit --step implement -m "Add b" >/dev/null' ""
+will s1 "git push 2>&1 | tail -1"
+git -C "$REPO" push -q 2>/dev/null
+ran s1 "git push 2>&1 | tail -1" ""
+stopped s1
+check "a commit through f10 commit adds one event" "$(events committed) committed events after two commits" test "$(events committed)" = 2
+check "a second push adds one event" "$(events pushed) pushed events after two pushes" test "$(events pushed)" = 2
+
 # FT-806 fixed this: the change that taught the hook to read shell commands
 # made a plan that is only read take over the session's task.
 echo "# AB-11: a plan" >"$REPO/.f10/plans/AB-11.md"
