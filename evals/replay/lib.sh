@@ -42,13 +42,13 @@ verdict() { # verdict <good word> <bad word> <name> <why> <command...>
 check() { verdict ok FAIL "$@"; }
 trap_check() { verdict trap-avoided trap-hit "$@"; }
 
-# stub <name>: an executable on PATH from stdin; it can append to $CALLS.
+# stub <name>: puts the script on stdin on PATH. It can append to $CALLS.
 stub() {
   cat >"$SANDBOX/stubs/$1"
   chmod +x "$SANDBOX/stubs/$1"
 }
 
-# repo <name> <project.md frontmatter>: a git repo with one commit; sets REPO.
+# repo <name> <project.md frontmatter>: a git repo with one commit. Sets REPO.
 repo() {
   REPO="$SANDBOX/$1"
   git init -q -b main "$REPO"
@@ -70,7 +70,7 @@ typed() { # typed <session> <skill> <args>: the user types /f10:<skill> <args>
 }
 
 HOOK_N=0 ANNOUNCED=
-will() { # will <session> <command>: a Bash call about to happen; the check then does it, and calls ran
+will() { # will <session> <command>: a Bash call about to happen. The check then does it and calls ran
   HOOK_N=$((HOOK_N + 1)) ANNOUNCED=yes
   hook "$(jq -nc --arg s "$1" --arg c "$REPO" --arg m "$2" --arg i "toolu_$HOOK_N" \
     '{session_id:$s,cwd:$c,hook_event_name:"PreToolUse",tool_name:"Bash",tool_use_id:$i,tool_input:{command:$m}}')"

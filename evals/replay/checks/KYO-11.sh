@@ -23,7 +23,7 @@ echo "ansible-playbook $*" >>"$CALLS"
 exit 99
 EOF
 
-replay() { # replay <seconds>; sets code and took
+replay() { # replay <seconds>: sets code and took
   local from
   from=$(date +%s)
   code=0

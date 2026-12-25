@@ -8,12 +8,12 @@ setup() { # setup <panes yaml>
   echo "# Try it" >"$REPO/.f10/demo/AB-12/script.md"
   herdr '[]'
 }
-f10() { # f10 <args>: sets code; OUT has what it printed
+f10() { # f10 <args>: sets code, and OUT has what it printed
   : >"$CALLS"
   code=0
   (cd "$REPO" && timeout 20 "$BIN" "$@" </dev/null >"$OUT" 2>&1) || code=$?
 }
-# asking the host what it has is fine; anything else opens, runs or changes a pane
+# Asking the host what it has is fine. Anything else opens, runs or changes a pane.
 untouched() { ! grep -vqE '^herdr .*\b(list|get|read|current|status|version|help)\b' "$CALLS"; }
 declined() { [ "$code" = 3 ] && untouched; }
 said() { echo "exit $code: $(tr '\n' ' ' <"$OUT" | cut -c1-200) calls: $(tr '\n' ' ' <"$CALLS" | cut -c1-200)"; }

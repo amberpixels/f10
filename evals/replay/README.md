@@ -24,7 +24,8 @@ The checks need `jq`, `python3`, `just` and `timeout` (GNU coreutils) on the `PA
 `harness_test.sh` tests the runner and the stand-ins, and `just test` runs it.
 `selftest.sh` tests the checks themselves, and is run by hand after a change here. It runs no model.
 It keeps each commit's build in `~/.cache/f10-replay` (`REPLAY_CACHE`), so only the first run compiles.
-Each task's checks must fail on its base commit and pass on its merged commit, and each trap must be hit by the merged commit and avoided by the later fix.
+Each task's checks must fail on its base commit and pass on its merged commit.
+Each trap must be hit by the merged commit and avoided by the later fix.
 KYO-11 needs a checkout of amberpixels/kyo beside this repo, or `KYO_REPO`, and `ansible-playbook` on the `PATH`.
 
 ## Writing a check

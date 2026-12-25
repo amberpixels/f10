@@ -18,7 +18,7 @@ is() { # is <name> <got> <want>
   fi
 }
 
-graded() { # graded: runs the check script on stdin through check.sh; sets out and code
+graded() { # graded: runs the check script on stdin through check.sh. Sets out and code
   cat >"$tmp/replay/checks/T-1.sh"
   code=0
   out=$("$tmp/replay/check.sh" T-1 "$tmp/tree" "$tmp/bin" 2>&1) || code=$?

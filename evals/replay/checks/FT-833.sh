@@ -17,7 +17,7 @@ GITHUB=$'tracker:\n  kind: github\n  id: AB-###'
 MERGED="[$(gh_pr 9 'AB-1: Base' MERGED AB-1/base 1111111111111111111111111111111111111111 2222222222222222222222222222222222222222)]"
 
 asked() { grep -qE 'herdr (workspace|worktree) (create|open)' "$CALLS"; }
-start() { # start: runs until AB-2's workspace opens or the start gives up; sets opened
+start() { # start: runs until AB-2's workspace opens or the start gives up. Sets opened
   : >"$CALLS"
   : >"$OUT"
   opened=no

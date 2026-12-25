@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Proves the replay checks before they grade anything: each task's checks fail on
-# the commit before it and pass on the merged one, and each trap is hit by the
-# merged commit and avoided by the later fix. It runs no model.
+# Proves the replay checks before they grade anything. Each task's checks fail on
+# the commit before it and pass on the merged one. Each trap is hit by the merged
+# commit and avoided by the later fix. It runs no model.
 # usage: evals/replay/selftest.sh [<task>...]     KYO_REPO names a kyo checkout (default: ../kyo)
 set -uo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)

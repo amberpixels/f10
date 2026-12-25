@@ -2,8 +2,9 @@
 """answer.py <y|n> <seconds> <command...>: runs a command on a terminal of its own.
 
 The answer is typed once, at the first prompt: output that goes quiet on a line
-with no newline, or on one that asks a question. A prompt that asks for the whole word gets yes or no. It exits with
-the command's code, or 124 when the time is up.
+with no newline, or on one that asks a question. A prompt that asks for the
+whole word gets yes or no. It exits with the command's code, or 124 when the
+time is up.
 """
 import os
 import pty
@@ -13,7 +14,7 @@ import signal
 import sys
 import time
 
-QUIET = 0.6  # seconds; long enough that half a line of progress is not taken for a prompt
+QUIET = 0.6  # seconds, long enough that half a line of progress is not taken for a prompt
 
 
 def reply(line):

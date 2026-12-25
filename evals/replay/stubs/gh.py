@@ -31,7 +31,6 @@ SHORT_FOR = {
     "pr list": {"-H": "--head", "-B": "--base", "-d": "--draft"},
     "pr view": {"-c": "--comments"},
     "pr close": {"-c": "--comment", "-d": "--delete-branch"},
-    "pr merge": {"-s": "--squash", "-m": "--merge", "-r": "--rebase", "-d": "--delete-branch", "-t": "--subject"},
     "pr checks": {"-i": "--interval"},
     "run list": {"-b": "--branch", "-c": "--commit", "-w": "--workflow", "-s": "--status", "-e": "--event",
                  "-u": "--user", "-a": "--all"},
@@ -39,7 +38,7 @@ SHORT_FOR = {
     "run watch": {"-i": "--interval"},
 }
 ALWAYS = {"--jq", "--template", "--repo", "--json"}
-# what each command takes beside those; a filter the stub would ignore is left out, so using it is reported
+# What each command takes beside those. A filter the stub would ignore is left out, so using it is reported.
 FLAGS = {
     "api": {"--method", "--raw-field", "--field", "--header", "--input", "--paginate", "--slurp", "--silent",
             "--preview", "--cache", "--hostname"},
@@ -64,7 +63,7 @@ FLAGS = {
     "run watch": {"--interval", "--exit-status", "--compact"},
 }
 BOOLS = {"--paginate", "--slurp", "--silent", "--include", "--exit-status", "--compact", "--verbose", "--comments",
-         "--delete-branch", "--squash", "--merge", "--rebase", "--web", "--draft", "--all", "--watch", "--required",
+         "--delete-branch", "--web", "--draft", "--all", "--watch", "--required",
          "--fail-fast", "--active", "--force"}
 WORKFLOW = {"id": 5, "name": "release", "path": ".github/workflows/release.yml", "state": "active"}
 
