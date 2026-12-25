@@ -40,6 +40,23 @@ driver refactor
 create >/dev/null
 check "a label the tracker takes is still sent" "$(cat "$CALLS")" grep -q -- '--label refactor' "$CALLS"
 
+cat >"$REPO/.f10/driver" <<EOF
+#!/bin/sh
+[ "\$1" = create ] || exit 3
+echo "429: rate limited, try again later" >&2
+exit 4
+EOF
+create >/dev/null
+code=$?
+check "a create refused for another reason still fails and says why" "exit $code: $(cat "$SANDBOX/err")" \
+  sh -c "[ $code != 0 ] && grep -q 'rate limited' '$SANDBOX/err'"
+
+repo mapped $'tracker:\n  kind: notion\n  id: AB-###\n  kinds:\n    refactor: Technical Debt'
+driver "Technical Debt"
+create >/dev/null
+check "a value the project maps the kind to is the one sent" "$(cat "$CALLS") $(cat "$SANDBOX/err")" \
+  grep -q -- '--label Technical Debt' "$CALLS"
+
 # FT-832 fixed this: the same refusal from GitHub still failed the create.
 repo web $'tracker:\n  kind: github\n  id: AB-###'
 git -C "$REPO" remote add origin git@github.com:acme/web.git

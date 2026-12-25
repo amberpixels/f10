@@ -71,3 +71,11 @@ finish --wont-do
 check "a plain --wont-do closes the PR and the task as not planned" \
   "$(said) PR $(gh_state '.prs[0].state'), task $(gh_state '.issues["1"]|.state+" "+.stateReason')" \
   test "$code $(gh_state '.prs[0].state') $(gh_state '.issues["1"]|.state+" "+.stateReason')" = "0 CLOSED CLOSED NOT_PLANNED"
+
+setup OPEN
+finish --wont-do superseded AB-5
+[ "$code" = 0 ] || finish --yes --wont-do superseded AB-5
+check "--wont-do superseded closes both and links the other task" \
+  "$(said) PR $(gh_state '.prs[0].state'), task $(gh_state '.issues["1"]|[.state,.stateReason,.comments]|tostring')" \
+  sh -c "[ $code = 0 ] && jq -e '.prs[0].state == \"CLOSED\" and .issues[\"1\"].state == \"CLOSED\" and .issues[\"1\"].stateReason != \"COMPLETED\"' '$GH_DB' &&
+    jq -c '.issues[\"1\"]|[.comments,.duplicateOf]' '$GH_DB' | grep -qE '#5|AB-5|issues/5|\"5\"'"

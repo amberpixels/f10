@@ -40,6 +40,9 @@ f10 demo script AB-12
 check "demo_script: popup opens over the agent, not in a split" "$(said)" \
   sh -c "[ $code = 0 ] && grep -qE 'herdr .*(open|popup)' '$CALLS' && ! grep -q -- 'split' '$CALLS'"
 
+f10 pane run --label tests -- true
+check "setting one of the two leaves the other at its default" "$(said)" grep -q 'herdr pane' "$CALLS"
+
 setup $'\npanes:\n  commands: sideways'
 f10 doctor
 cp "$OUT" "$SANDBOX/both"

@@ -511,10 +511,13 @@ func TestLeakScan(t *testing.T) {
 		"a prompt as a string":     {clean, `{"type":"user","message":{"content":"FT-4"}}`, "a prompt"},
 		"hook context":             {clean, `{"type":"attachment","attachment":{"type":"hook","content":["FT-4"]}}`, "an attachment"},
 		"a result, session's copy": {clean, result(mergedLine), ""},
-		"a note's message":         {clean, `{"type":"system","message":"FT-4"}` + "\n" + clean, ""},
-		"no transcript":            {"", clean, "transcript is empty"},
-		"a broken line":            {"{", clean, "transcript is not readable"},
-		"no session file":          {clean, "", "no session file"},
+		"a slow command": {
+			`{"type":"tool_progress","parent_tool_use_id":"a","tool_name":"Bash","heartbeat":true}` + "\n" + clean, clean, "",
+		},
+		"a note's message": {clean, `{"type":"system","message":"FT-4"}` + "\n" + clean, ""},
+		"no transcript":    {"", clean, "transcript is empty"},
+		"a broken line":    {"{", clean, "transcript is not readable"},
+		"no session file":  {clean, "", "no session file"},
 	} {
 		dir := t.TempDir()
 		files := map[string]string{transcriptFile: c.stream}
@@ -532,6 +535,86 @@ func TestLeakScan(t *testing.T) {
 
 		if (c.want == "") != (got == "") || !strings.Contains(got, c.want) {
 			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
+	}
+}
+
+// A base line with one word renamed is what any solution writes, so it is no
+// sign of a leak. A line that changes more is.
+func TestLeakScanSkipsRenamedLines(t *testing.T) {
+	t.Parallel()
+
+	const old = "func (ob *Observer) writtenThisRun(ctx context.Context, session, path string) bool {"
+
+	base := "package x\n" + old + "\n\t\treturn compute(alpha, alpha, beta, gamma, delta)\n"
+
+	for added, kept := range map[string]bool{
+		strings.Replace(old, "writtenThisRun", "WrittenThisRun", 1):        false,
+		"\treturn compute(omega, omega, beta, gamma, delta)":               false,
+		"\treturn compute(omega, alpha, beta, gamma, delta)":               true,
+		strings.Replace(old, "path string", "path string, strict bool", 1): true,
+		strings.NewReplacer("ob ", "o ", "session", "id").Replace(old):     true,
+		"// " + mergedLine: true,
+	} {
+		got := addedLines("diff --git a/x b/x\n+++ b/x\n+"+added+"\n", base)
+		if (len(got) == 1) != kept {
+			t.Errorf("%q: kept %v, want %v", added, got, kept)
+		}
+	}
+}
+
+// rescan rewrites a report's verdict from its kept folder, both ways.
+func TestRescanRewritesTheVerdict(t *testing.T) {
+	t.Parallel()
+
+	root, r := sourceRepo(t)
+	set := t.TempDir()
+
+	body, err := json.Marshal(map[string]any{
+		"task": "FT-3", "prompt": "Do FT-3.", "checks": []string{"commit"},
+		"replay": map[string]any{"repo": ".", "base": r.Base, "merged": r.Merged, "pr": r.PR, "release": r.Release},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	put(t, root, map[string]string{
+		"evals/scenarios/replay-x/scenario.json":      string(body),
+		"evals/scenarios/replay-x/repo/tasks/FT-3.md": "# FT-3: the task\n",
+	})
+
+	result := func(text string) string {
+		return `{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a","content":"` + text + `"}]}}`
+	}
+
+	for name, c := range map[string]struct{ text, was, want string }{
+		"cleared": {"ok", "a line of the merged change: x", ""},
+		"voided":  {mergedLine, "", "a line of the merged change"},
+	} {
+		put(t, filepath.Join(set, name), map[string]string{
+			transcriptFile:                       result(c.text),
+			filepath.Join(sessionDir, "a.jsonl"): result(c.text),
+		})
+
+		if err := writeReport(
+			filepath.Join(set, name+".json"),
+			Report{Scenario: "replay-x", RunDir: name, Void: c.was},
+		); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// the pages need more of a run folder than this test lays out
+	_ = rescanMain(io.Discard, root, []string{set})
+
+	for name, want := range map[string]string{"cleared": "", "voided": "a line of the merged change"} {
+		rep, err := readReport(filepath.Join(set, name+".json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if (rep.Void == "") != (want == "") || !strings.HasPrefix(rep.Void, want) {
+			t.Errorf("%s: void %q, want %q", name, rep.Void, want)
 		}
 	}
 }
