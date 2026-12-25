@@ -11,7 +11,8 @@ import (
 
 // rescanMain is `f10eval rescan <set-dir>`: it scans the replays of a set
 // again, from their folders, and writes what each saw into its report. A
-// change to the scan then costs no model run.
+// change to the scan then costs no model run. A replay it cannot scan keeps its
+// verdict, because that one cost a run.
 func rescanMain(w io.Writer, root string, args []string) error {
 	if len(args) != 1 {
 		return errors.New("usage: f10eval rescan <report-dir>")
@@ -29,21 +30,28 @@ func rescanMain(w io.Writer, root string, args []string) error {
 		return err
 	}
 
-	n := 0
+	var (
+		n    int
+		errs []error
+	)
 
 	for _, name := range names {
 		rep, err := readReport(name)
-		if err != nil || rep.Scenario == "" || rep.RunDir == "" {
+		if err != nil || rep.Scenario == "" || rep.RunDir == "" || rep.Error != "" {
 			continue
 		}
 
-		found, err := rescan(context.Background(), root, dir, rep)
+		label := strings.TrimSuffix(filepath.Base(name), ".json")
 
-		switch {
-		case errors.Is(err, errNoReplay), rep.Error != "":
+		found, err := rescan(context.Background(), root, dir, rep)
+		if errors.Is(err, errNoReplay) {
 			continue
-		case err != nil:
-			found = "not scanned: " + err.Error()
+		}
+
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: not scanned, verdict kept: %w", label, err))
+
+			continue
 		}
 
 		n++
@@ -52,20 +60,14 @@ func rescanMain(w io.Writer, root string, args []string) error {
 			return err
 		}
 
-		fmt.Fprintf(
-			w,
-			"%s: %s -> %s\n",
-			strings.TrimSuffix(filepath.Base(name), ".json"),
-			voidWord(rep.Void),
-			voidWord(found),
-		)
+		fmt.Fprintf(w, "%s: %s -> %s\n", label, voidWord(rep.Void), voidWord(found))
 	}
 
-	if n == 0 {
+	if n == 0 && len(errs) == 0 {
 		return fmt.Errorf("%s holds no replay to scan", args[0])
 	}
 
-	return htmlMain(io.Discard, root, []string{dir})
+	return errors.Join(append(errs, htmlMain(io.Discard, root, []string{dir}))...)
 }
 
 var errNoReplay = errors.New("not a replay")
@@ -76,16 +78,18 @@ func rescan(ctx context.Context, root, dir string, rep Report) (string, error) {
 		return "", err
 	}
 
-	if scenarios[0].Replay == nil {
+	s := scenarios[0]
+	if s.Replay == nil {
 		return "", errNoReplay
 	}
 
-	if err := bindReplays(ctx, root, scenarios); err != nil {
+	// not bindReplays, which also builds the release only a run needs
+	r, err := s.Replay.bind(ctx, root)
+	if err != nil {
 		return "", err
 	}
 
-	s := scenarios[0]
-	s.arm = rep.Arm
+	s.Replay, s.arm = &r, rep.Arm
 
 	return scanFolder(ctx, s, filepath.Join(dir, rep.RunDir))
 }

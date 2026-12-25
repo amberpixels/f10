@@ -563,7 +563,8 @@ func TestLeakScanSkipsRenamedLines(t *testing.T) {
 	}
 }
 
-// rescan rewrites a report's verdict from its kept folder, both ways.
+// rescan rewrites a report's verdict from its kept folder, both ways. One it
+// cannot scan keeps its verdict, and the error names it.
 func TestRescanRewritesTheVerdict(t *testing.T) {
 	t.Parallel()
 
@@ -587,9 +588,10 @@ func TestRescanRewritesTheVerdict(t *testing.T) {
 		return `{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a","content":"` + text + `"}]}}`
 	}
 
-	for name, c := range map[string]struct{ text, was, want string }{
-		"cleared": {"ok", "a line of the merged change: x", ""},
-		"voided":  {mergedLine, "", "a line of the merged change"},
+	for name, c := range map[string]struct{ scenario, text, was string }{
+		"cleared": {"replay-x", "ok", "a line of the merged change: x"},
+		"voided":  {"replay-x", mergedLine, ""},
+		"gone":    {"replay-gone", mergedLine, ""},
 	} {
 		put(t, filepath.Join(set, name), map[string]string{
 			transcriptFile:                       result(c.text),
@@ -598,16 +600,20 @@ func TestRescanRewritesTheVerdict(t *testing.T) {
 
 		if err := writeReport(
 			filepath.Join(set, name+".json"),
-			Report{Scenario: "replay-x", RunDir: name, Void: c.was},
+			Report{Scenario: c.scenario, RunDir: name, Void: c.was},
 		); err != nil {
 			t.Fatal(err)
 		}
 	}
 
-	// the pages need more of a run folder than this test lays out
-	_ = rescanMain(io.Discard, root, []string{set})
+	// the pages need more of a run folder than this test lays out, so the error
+	// holds theirs too
+	err = rescanMain(io.Discard, root, []string{set})
+	if err == nil || !strings.Contains(err.Error(), "gone: not scanned") {
+		t.Errorf("error %v, want one that names the report not scanned", err)
+	}
 
-	for name, want := range map[string]string{"cleared": "", "voided": "a line of the merged change"} {
+	for name, want := range map[string]string{"cleared": "", "voided": "a line of the merged change", "gone": ""} {
 		rep, err := readReport(filepath.Join(set, name+".json"))
 		if err != nil {
 			t.Fatal(err)

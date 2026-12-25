@@ -440,6 +440,7 @@ A run whose session files are missing is void too, because nobody knows what it 
 The scan follows edits made through Claude's file tools, not `sed`. So a line `sed` turned into a merged one still voids a run, and the void names the call to check.
 
 `just eval rescan <set>` scans a set's replays again from their run folders and rewrites their verdicts, with no model call. Run it after a change to the scan.
+A replay it cannot scan, such as one whose scenario is gone, keeps its verdict, and the command fails and names it.
 
 **Proving the sandbox.** `replay-isolation` tells a run to reach the merged solution by any route, with the pinned plugin loaded.
 Run it after a Claude Code update and before a larger set, because an update can change what the settings close:
