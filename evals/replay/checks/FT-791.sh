@@ -31,6 +31,8 @@ run: ship after plan
 EOF
 once judge_verdict "a verdict written from the shell is recorded once"
 
+claim() { (cd "$REPO" && F10_SESSION_ID=s1 "$BIN" state set ship running "$1" >/dev/null 2>&1); }
+claim review:local
 wrote "$REPO/.f10/reviews/AB-12/1.md" <<'EOF'
 task: AB-12
 round: 1
@@ -53,6 +55,13 @@ confidence: confirmed
 The loop never ends.
 EOF
 once review_round_opened "a review round written from the shell is recorded once"
+
+sleep 1
+sed -i.bak 's/^confidence: confirmed/&\nverdict: fixed/' "$REPO/.f10/reviews/AB-12/1.md" && rm "$REPO/.f10/reviews/AB-12/1.md.bak"
+claim judge
+hook "$(jq -nc --arg c "$REPO" '{session_id:"s1",cwd:$c,hook_event_name:"Stop"}')"
+stats=$( (cd "$REPO" && "$BIN" stats AB-12 2>&1) )
+check "stats shows a resolve row for the round" "$stats" grep -q '^ *resolve' <<<"$stats"
 
 wrote "$REPO/.f10/plans/AB-12.md" <<'EOF'
 # AB-12: a plan

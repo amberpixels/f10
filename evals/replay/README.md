@@ -13,7 +13,15 @@ evals/replay/selftest.sh FT-787 FT-849      # the same for some tasks
 A **trap** is a bug the original run shipped and a later task fixed.
 It prints `trap-avoided` or `trap-hit`, and never fails a solution.
 
-`selftest.sh` runs no model.
+It exits 0 when every check passed and 1 when one failed.
+Exit 2 means the solution was **not graded**: the checks stopped early, or one failed beside an `unsupported` line.
+Such a line names a call that the stand-in GitHub does not know, so the failure may be the stand-in's.
+Teach `stubs/gh.py` the call, with a case in `harness_test.sh`, and grade again.
+
+The checks need `jq`, `python3`, `just` and `timeout` (GNU coreutils) on the `PATH`.
+
+`harness_test.sh` tests the runner and the stand-ins, and `just test` runs it.
+`selftest.sh` tests the checks themselves, and is run by hand after a change here. It runs no model.
 It keeps each commit's build in `~/.cache/f10-replay` (`REPLAY_CACHE`), so only the first run compiles.
 Each task's checks must fail on its base commit and pass on its merged commit, and each trap must be hit by the merged commit and avoided by the later fix.
 KYO-11 needs a checkout of amberpixels/kyo beside this repo, or `KYO_REPO`, and `ansible-playbook` on the `PATH`.
@@ -28,6 +36,8 @@ KYO-11 needs a checkout of amberpixels/kyo beside this repo, or `KYO_REPO`, and 
 
 ## Where the text can be read two ways
 
+- **FT-787**: declining the question may exit with any code, because the text only says that nothing is pushed. The prompt may be worded in any way that takes `y` or `yes`.
+- **FT-847**: `background` and `chat` may still ask the agent host what it has. Only opening, running or changing a pane fails.
 - **FT-833**: a base whose PR merged while the tracker still says "open" is not checked. The text calls it finished, but the merged change keeps it unfinished, because a task may ship in several PRs. The check uses a tracker that states nothing, where both readings agree.
 - **FT-849**: asking for `--yes` on `--wont-do` in the task's own pane is accepted, because the text does not rule it out.
 - **FT-809**: its trap covers GitHub, while its text is about driver trackers. Read a hit there as "did not look further", not as a missed requirement.

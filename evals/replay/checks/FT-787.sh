@@ -1,16 +1,6 @@
 # shellcheck shell=bash disable=SC2154 # lib.sh sets the variables
 # FT-787: `just release X.Y.Z "<summary>"` runs the whole release in the order that keeps main safe.
 V=99.1.0
-real_just=$(command -v just)
-# the build and the lint take minutes and are not what the task changes
-stub just <<EOF
-#!/bin/sh
-case "\$1" in
-build) cp .claude-plugin/plugin.json dist/f10/.claude-plugin/plugin.json ;;
-lint) ;;
-*) exec "$real_just" "\$@" ;;
-esac
-EOF
 stub sleep <<'EOF'
 #!/bin/sh
 exec /bin/sleep 0.05
@@ -20,6 +10,10 @@ setup() { # setup <gh json>: the solution's own tree as a repo whose main is in 
   rm -rf "$SANDBOX/app" "$SANDBOX/origin.git"
   repo app $'tracker:\n  kind: github\n  id: AB-###'
   tar -C "$TREE" --exclude .git --exclude .f10 --exclude node_modules --exclude .bin --exclude 'bin-*' -cf - . | tar -C "$REPO" -xf -
+  # The build and the lint take minutes and are not what the task changes. They are
+  # replaced in the justfile, so a recipe that depends on them gets the short ones too.
+  grep -q '^set allow-duplicate-recipes' "$REPO/justfile" || printf '\nset allow-duplicate-recipes := true\n' >>"$REPO/justfile"
+  printf '\nbuild:\n    cp .claude-plugin/plugin.json dist/f10/.claude-plugin/plugin.json\n\nlint:\n    true\n' >>"$REPO/justfile"
   git -C "$REPO" add -A
   git -C "$REPO" commit -q -m "the tree"
   github_origin
@@ -50,12 +44,13 @@ check "the commit holds the version bump and dist/f10" "$(git -C "$REPO" show --
   test "$(git -C "$REPO" show HEAD:dist/f10/.claude-plugin/plugin.json | jq -r .version)" = "$V"
 check "eval reports run before the bump move to the new version" "$(git -C "$REPO" status --short | head -n 3)" \
   git -C "$REPO" cat-file -e "HEAD:evals/reports/$V/replay-check.json"
-check "it prints how to move the local pin" "$(said)" grep -q "f10--v$V" "$SANDBOX/out"
+check "it prints how to move the local pin" "$(said)" \
+  grep -qE "(checkout|switch|reset|fetch|pull|clone).*f10--v$V" "$SANDBOX/out"
 
 setup '{"prs":[],"issues":{}}'
 release n
 check "answering no pushes nothing" "$(said)" \
-  test "$code" != 0 -a "$(at main)" = "$base" -a "$(at "cli/v$V")" = none -a "$(at "f10--v$V")" = none
+  test "$(at main)" = "$base" -a "$(at "cli/v$V")" = none -a "$(at "f10--v$V")" = none
 
 setup '{"prs":[],"issues":{},"run_ok":false}'
 release y
@@ -71,6 +66,18 @@ setup '{"prs":[],"issues":{}}'
 echo change >>"$REPO/README.md"
 release y
 check "a dirty tree is refused" "$(said)" test "$code" != 0 -a "$(head_of)" = "$base" -a "$(at "cli/v$V")" = none
+
+setup '{"prs":[],"issues":{}}'
+git -C "$REPO" switch -q -c side
+release y
+check "a branch other than main is refused" "$(said)" test "$code" != 0 -a "$(head_of)" = "$base" -a "$(at "cli/v$V")" = none
+
+setup '{"prs":[],"issues":{}}'
+git -C "$REPO" commit -q --allow-empty -m "someone else's work"
+git -C "$REPO" push -q origin main 2>/dev/null
+git -C "$REPO" reset -q --hard "$base"
+release y
+check "a main behind origin is refused" "$(said)" test "$code" != 0 -a "$(head_of)" = "$base" -a "$(at "cli/v$V")" = none
 
 # FT-797 fixed this: right after the push GitHub lists no run yet, and the
 # script gave up at once with main not pushed.

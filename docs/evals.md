@@ -429,6 +429,12 @@ A mutant is caught when its `check` row is worse than f10's, and the line under 
 `pass` is not the signal, because it also moves with noisy checks such as `rubric`.
 Every check row shows in a mutant column, because a mutant runs the full f10 flow.
 
+## Replay checks
+
+`evals/replay/` grades tasks that already shipped, done again from the commit before each one.
+Its checks call the built binary or script from outside, so they accept any design that behaves as the task asks, and they run no model.
+`evals/replay/README.md` says how to run them and how to write one.
+
 ## Scenarios
 
 `evals/scenarios/<name>/` holds:

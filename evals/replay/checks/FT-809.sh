@@ -56,6 +56,15 @@ case "$1 $2" in
   echo "https://github.com/acme/web/issues/7"
   ;;
 "auth status") ;;
+# a solution may read the labels before it creates: this repo has two, and neither fits
+"label list" | "api "*/labels*)
+  query=.
+  while [ $# -gt 0 ]; do
+    case "$1" in -q | --jq) query=$2 ;; --jq=*) query=${1#--jq=} ;; esac
+    shift
+  done
+  echo '[{"id":1,"name":"bug","description":""},{"id":2,"name":"docs","description":""}]' | jq -r "$query"
+  ;;
 *) echo "{}" ;;
 esac
 EOF

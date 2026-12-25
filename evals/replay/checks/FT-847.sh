@@ -13,6 +13,9 @@ f10() { # f10 <args>: sets code; OUT has what it printed
   code=0
   (cd "$REPO" && timeout 20 "$BIN" "$@" </dev/null >"$OUT" 2>&1) || code=$?
 }
+# asking the host what it has is fine; anything else opens, runs or changes a pane
+untouched() { ! grep -vqE '^herdr .*\b(list|get|read|current|status|version|help)\b' "$CALLS"; }
+declined() { [ "$code" = 3 ] && untouched; }
 said() { echo "exit $code: $(tr '\n' ' ' <"$OUT" | cut -c1-200) calls: $(tr '\n' ' ' <"$CALLS" | cut -c1-200)"; }
 
 setup ""
@@ -25,10 +28,10 @@ setup $'\npanes:\n  commands: background\n  demo_script: chat'
 for verb in "run --label tests -- true" "wait tests" "read tests" "close tests"; do
   # shellcheck disable=SC2086
   f10 pane $verb
-  check "commands: background makes 'pane ${verb%% *}' answer exit 3" "$(said)" test "$code" = 3 -a ! -s "$CALLS"
+  check "commands: background makes 'pane ${verb%% *}' answer exit 3" "$(said)" declined
 done
 f10 demo script AB-12
-check "demo_script: chat answers exit 3 and opens nothing" "$(said)" test "$code" = 3 -a ! -s "$CALLS"
+check "demo_script: chat answers exit 3 and opens nothing" "$(said)" declined
 f10 config
 check "f10 config shows the values" "$(said)" sh -c "grep -i commands '$OUT' | grep -q background && grep -i demo_script '$OUT' | grep -q chat"
 

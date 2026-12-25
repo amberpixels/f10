@@ -70,7 +70,10 @@ wait
 
 while read -r task what commit _; do
   picked "$task" "$@" || continue
-  "$here/check.sh" "$task" "$cache/$commit/tree" "$cache/$commit/bin" >"$work/$task.$what" 2>&1 &
+  {
+    "$here/check.sh" "$task" "$cache/$commit/tree" "$cache/$commit/bin" >"$work/$task.$what" 2>&1
+    echo $? >"$work/$task.$what.code"
+  } &
 done < <(rows)
 wait
 
@@ -79,8 +82,11 @@ while read -r task what commit want trap; do
   picked "$task" "$@" || continue
   seen=$((seen + 1))
   out="$work/$task.$what"
-  got=pass
-  if grep -q '^FAIL ' "$out"; then got=fail; elif ! grep -q '^ok ' "$out"; then got="no result"; fi
+  case $(cat "$out.code") in
+    0) got=pass ;;
+    1) got=fail ;;
+    *) got="no result" ;;
+  esac
   hit=-
   [ "$trap" = - ] || hit=$(sed -n 's/^trap-\([a-z]*\) .*/\1/p' "$out")
   mark=ok

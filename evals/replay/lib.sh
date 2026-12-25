@@ -5,6 +5,7 @@
 # A check script gets TREE (the solution's checkout) and BIN (its built binary).
 # It prints one line per check: "ok <name>" or "FAIL <name>: <why>", and for a
 # known later bug "trap-avoided <name>" or "trap-hit <name>: <why>".
+# "unsupported <call>" lines follow for each call the stand-in GitHub does not know.
 
 SANDBOX=$(cd "$(mktemp -d "/tmp/replay.XXXXXX")" && pwd -P)
 
@@ -12,8 +13,11 @@ SANDBOX=$(cd "$(mktemp -d "/tmp/replay.XXXXXX")" && pwd -P)
 # the pattern below stops this check's processes and never the user's own.
 cleanup() {
   pkill -f "^$SANDBOX/" 2>/dev/null
+  sort -u "$UNSUPPORTED" | cut -c1-300 | sed 's/^/unsupported /'
   rm -rf "$SANDBOX"
 }
+UNSUPPORTED="$SANDBOX/unsupported"
+: >"$UNSUPPORTED"
 trap cleanup EXIT
 cp "$BIN" "$SANDBOX/bin" && BIN="$SANDBOX/bin"
 
@@ -103,7 +107,7 @@ github() {
   # f10 may run a tool with a cut-down environment, so a stub carries its paths
   stub gh <<EOF
 #!/bin/sh
-export CALLS="$CALLS" GH_DB="$GH_DB" ORIGIN="$ORIGIN"
+export CALLS="$CALLS" GH_DB="$GH_DB" ORIGIN="$ORIGIN" UNSUPPORTED="$UNSUPPORTED"
 exec python3 "$HERE/stubs/gh.py" "\$@"
 EOF
 }
@@ -113,7 +117,7 @@ gh_issue() { # gh_issue <number> <title> <state> <body>
     author:{login:"me"},createdAt:"2026-12-01T00:00:00Z",updatedAt:"2026-12-01T00:00:00Z"}}'
 }
 gh_pr() { # gh_pr <number> <title> <state> <branch> <head sha> <merge sha or "">
-  jq -nc --argjson n "$1" --arg t "$2" --arg s "$3" --arg h "$4" --arg o "$5" --arg m "$6" '{number:$n,title:$t,state:$s,
+  jq -nc --argjson n "$1" --arg t "$2" --arg s "$3" --arg h "$4" --arg o "$5" --arg m "$6" '{number:$n,id:("PR_\($n)"),title:$t,state:$s,
     url:"https://github.com/acme/app/pull/\($n)",body:"",author:{login:"me"},baseRefName:"main",headRefName:$h,headRefOid:$o,
     isCrossRepository:false,mergeable:"MERGEABLE",mergeStateStatus:"CLEAN",comments:[],labels:[],isDraft:false,
     mergeCommit:(if $m == "" then null else {oid:$m} end),mergedBy:null,createdAt:"2026-12-01T00:00:00Z",
