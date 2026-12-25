@@ -1476,8 +1476,9 @@ func claudeArgs(root string, o options, p agentctl.Profile, c turnCall) []string
 	args = append(args, isolationArgs...)
 
 	if c.settings != "" {
-		// the scan reads what the hooks print
-		args = append(args, "--settings", c.settings, "--include-hook-events")
+		// the scan reads what the hooks print, and must know what a subagent wrote
+		// in its reply before the reply comes back as a result
+		args = append(args, "--settings", c.settings, "--include-hook-events", "--forward-subagent-text")
 	} else if c.plans != "" {
 		settings, _ := json.Marshal(map[string]string{"plansDirectory": c.plans})
 		args = append(args, "--settings", string(settings))

@@ -393,7 +393,7 @@ const reproProfile = `(version 1)
 (deny network*)
 (allow network-bind network-inbound (local ip "localhost:*"))
 (allow network-outbound (remote ip "localhost:*"))
-(allow network* (subpath (param "TMP")))
+(allow network* (subpath (param "TMP")) (regex #"^/private/var/folders/[^/]+/[^/]+/T/tmp\.[^/]+"))
 (deny signal)
 (allow signal (target same-sandbox))`
 

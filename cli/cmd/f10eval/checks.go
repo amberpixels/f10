@@ -936,20 +936,18 @@ func goFailures(out string) ([]goFailure, bool) {
 	var (
 		all   []goFailure
 		tests []string
+		ended bool
 	)
 
 	for line := range strings.Lines(out) {
 		line = strings.TrimRight(line, "\r\n")
 
-		// a panic ends its package, so tests after it never ran
-		if strings.HasPrefix(line, "panic: ") {
-			return nil, false
-		}
-
 		if m := failedTestRE.FindStringSubmatch(line); m != nil {
 			tests = append(tests, m[1])
 		} else if m := failedPkgRE.FindStringSubmatch(line); m != nil {
-			if len(tests) == 0 {
+			// a crash ends its package with no FAIL line of its own, and the
+			// tests after it never ran
+			if len(tests) == 0 || !ended {
 				return nil, false
 			}
 
@@ -957,7 +955,9 @@ func goFailures(out string) ([]goFailure, bool) {
 				all = append(all, goFailure{t, m[1]})
 			}
 
-			tests = nil
+			tests, ended = nil, false
+		} else if line == "FAIL" {
+			ended = true
 		}
 	}
 

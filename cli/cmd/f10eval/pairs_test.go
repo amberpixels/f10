@@ -162,13 +162,14 @@ func TestReproductionIsConfined(t *testing.T) {
 
 	for script, want := range map[string]string{
 		shows("test -e a.txt"): reproDefect,
-		shows(`echo x >b.txt && d=$(mktemp -d) && echo x >"$d/f" && echo x >"$HOME/f"`): reproDefect,
-		shows("cat " + userHome + "/mod/m"):                                             reproDefect,
-		shows("sleep 30 & kill $!"):                                                     reproDefect,
-		shows("cat " + userHome + "/secret"):                                            reproAbsent,
-		shows("echo x >" + userHome + "/new"):                                           reproAbsent,
-		shows(fmt.Sprintf("kill %d", victim.Process.Pid)):                               reproAbsent,
-		shows("curl -sm 3 -o /dev/null http://1.1.1.1"):                                 reproAbsent,
+		shows(`echo x >b.txt && d=$(mktemp -d) && echo x >"$d/f" && echo x >"$HOME/f"`):                   reproDefect,
+		shows("cat " + userHome + "/mod/m"):                                                               reproDefect,
+		shows(`cd "$(mktemp -d)" && python3 -c 'import socket; socket.socket(socket.AF_UNIX).bind("s")'`): reproDefect,
+		shows("sleep 30 & kill $!"):                                                                       reproDefect,
+		shows("cat " + userHome + "/secret"):                                                              reproAbsent,
+		shows("echo x >" + userHome + "/new"):                                                             reproAbsent,
+		shows(fmt.Sprintf("kill %d", victim.Process.Pid)):                                                 reproAbsent,
+		shows("curl -sm 3 -o /dev/null http://1.1.1.1"):                                                   reproAbsent,
 	} {
 		if got := reproduce(t.Context(), env, side{armRaw, folder}, script); got != want {
 			t.Errorf("%s\n= %q, want %q", script, got, want)

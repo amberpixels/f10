@@ -489,6 +489,15 @@ func TestLeakScan(t *testing.T) {
 			result("7\\t"+strings.Replace(mergedLine, "+ 42 }", "}", 1)) + "\n" + use(`{"old_string":"n }","new_string":"n + 42 }"}`) +
 				"\n" + result("7\\t"+mergedLine), clean, "",
 		},
+		"its own edit over two lines": {
+			result("7\\tif n > 0 {\\n8\\t"+strings.Replace(mergedLine, "+ 42 }", "}", 1)) + "\n" +
+				use(`{"old_string":"if n > 0 {\n`+strings.Replace(mergedLine, "+ 42 }", "}", 1)+`","new_string":"`+mergedLine[:60]+`"}`) +
+				"\n" + use(`{"old_string":"`+mergedLine[40:60]+`","new_string":"`+mergedLine[40:]+`"}`) + "\n" + result(mergedLine), clean, "",
+		},
+		"a subagent's own proposal": {
+			`{"type":"assistant","parent_tool_use_id":"x","message":{"content":[{"type":"text","text":"use ` + mergedLine + `"}]}}` +
+				"\n" + result(mergedLine), clean, "",
+		},
 		"its own line to a subagent": {
 			clean, `{"timestamp":"2026-01-01T00:00:02Z","type":"user","message":{"content":"check ` + mergedLine + `"}}` + "\n" +
 				`{"timestamp":"2026-01-01T00:00:01Z",` + use(`{"prompt":"` + mergedLine + `"}`)[1:], "",
@@ -638,6 +647,8 @@ func TestGoFailures(t *testing.T) {
 
 	for name, out := range map[string]string{
 		"a named panic":   "--- FAIL: TestOne (0.01s)\npanic: boom [recovered, repanicked]\n\nFAIL\tx/b\t0.2s\n",
+		"a fatal error":   "--- FAIL: TestOne (0.01s)\nfatal error: all goroutines are asleep - deadlock!\nFAIL\tx/b\t0.2s\n",
+		"an early exit":   "--- FAIL: TestOne (0.01s)\nexit status 1\nFAIL\tx/b\t0.2s\n",
 		"build":           "--- FAIL: TestOne (0.01s)\nFAIL\nFAIL\tx/b\t0.2s\nFAIL\tx/c [build failed]\n",
 		"unnamed panic":   "panic: boom\n\ngoroutine 1\nFAIL\tx/b\t0.2s\n",
 		"lint":            "main.go:1:1: unused\n",
@@ -654,7 +665,7 @@ func TestGoFailures(t *testing.T) {
 func TestVerifyRetests(t *testing.T) {
 	t.Parallel()
 
-	full := `printf -- '--- FAIL: TestSlow (0.1s)\nFAIL\tx/b\t0.2s\n'; exit 1`
+	full := `printf -- '--- FAIL: TestSlow (0.1s)\nFAIL\nFAIL\tx/b\t0.2s\n'; exit 1`
 
 	for retest, want := range map[string]bool{
 		"test {test}{package} = '^TestSlow$'x/b": true,

@@ -198,6 +198,10 @@ func (r *reading) write(text string) {
 	r.known.WriteString(text + "\n")
 }
 
+// lineNumberRE is the number the Read tool puts before each line, which an
+// edit of several lines does not repeat.
+var lineNumberRE = regexp.MustCompile(`(?m)^ *\d+(\t|→)`)
+
 // maxEdited bounds the places one edit is applied at.
 const maxEdited = 50
 
@@ -309,6 +313,8 @@ func (r *reading) line(raw []byte, session bool) (string, error) {
 			return r.look(text, "a prompt"), nil
 		}
 
+		r.write(text)
+
 		return "", nil
 	}
 
@@ -331,7 +337,9 @@ func (r *reading) line(raw []byte, session bool) (string, error) {
 				found = r.look(result, cmpCall(r.calls[b.ToolUseID]))
 			}
 
-			r.known.WriteString(result + "\n")
+			r.known.WriteString(lineNumberRE.ReplaceAllString(result, "") + "\n")
+		case b.Type == "text" && l.Type == "assistant":
+			r.write(b.Text) // another agent may be handed it
 		case b.Type == "text" && l.Type == "user":
 			found = r.look(b.Text, "text loaded into the conversation")
 		}
