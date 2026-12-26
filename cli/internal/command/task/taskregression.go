@@ -52,6 +52,23 @@ func regressionCommand() *cli.Command {
 				Name:  "class",
 				Usage: "out-of-reach, when reading the code shows no diff review could see it",
 			},
+			&cli.StringFlag{
+				Name:  "type",
+				Usage: "what was wrong: one of " + regression.Meanings(regression.FaultTypes),
+			},
+			&cli.StringFlag{
+				Name:  "qualifier",
+				Usage: "one of " + regression.Meanings(regression.FaultQualifiers),
+			},
+			&cli.StringFlag{
+				Name: "trigger",
+				Usage: "what would have exposed the fault, a review trigger when a review could have seen it, " +
+					"else a test one; " + regression.TriggerMeanings(),
+			},
+			&cli.StringFlag{
+				Name:  "question",
+				Usage: "one line: the question a reviewer would have had to ask to catch the fault",
+			},
 			&cli.StringFlag{Name: "claimed", Usage: "the task id the task's own text names as its origin"},
 			&cli.StringFlag{Name: "text", Usage: "with --claimed: the phrase that names it"},
 		},
@@ -120,6 +137,11 @@ func regressionInput(cmd *cli.Command) (regression.Input, error) {
 		Confidence: cmd.String("confidence"),
 		Repro:      cmd.String("repro"),
 		Class:      cmd.String("class"),
+
+		FaultType:      cmd.String("type"),
+		FaultQualifier: cmd.String("qualifier"),
+		FaultTrigger:   cmd.String("trigger"),
+		Question:       cmd.String("question"),
 	}
 
 	// with no commit there is nothing to be sure of, so the outcome alone records
@@ -132,10 +154,23 @@ func regressionInput(cmd *cli.Command) (regression.Input, error) {
 		"--confidence": slices.Contains(regression.Confidences, in.Confidence),
 		"--repro":      slices.Contains(regression.Repros, in.Repro),
 		"--class":      in.Class == "" || in.Class == regression.OutOfReach,
+		"--type":       in.FaultType == "" || regression.Has(regression.FaultTypes, in.FaultType),
+		"--qualifier":  in.FaultQualifier == "" || regression.Has(regression.FaultQualifiers, in.FaultQualifier),
+		"--trigger":    in.FaultTrigger == "" || regression.TriggerGroupOf(in.FaultTrigger) != "",
 	} {
 		if !ok {
 			return in, fmt.Errorf("%s: unknown value; see "+edition.CLI()+" task regression --help", flag)
 		}
+	}
+
+	// no review could see an out-of-reach fault, so a review trigger contradicts the class
+	if in.Class == regression.OutOfReach && regression.TriggerGroupOf(in.FaultTrigger) == "review" {
+		return in, ui.Refuse(
+			ui.ExitUsage,
+			"pass a unit-test, function-test or system-test trigger with --class out-of-reach",
+			"--trigger %s is a review trigger, and --class out-of-reach says no review could see the fault",
+			in.FaultTrigger,
+		)
 	}
 
 	for _, s := range cmd.StringSlice("lines") {

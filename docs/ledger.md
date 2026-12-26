@@ -21,6 +21,10 @@ Two kinds record where a bug came from, both on the bug task's row and both writ
 `regression_found` is what the debug step established.
 It names the origin task, the commit and the faulty lines.
 It also records how review let the fault through, and the reproduction outcome.
+From version 2 it also carries the fault's pattern ([cli.md](cli.md#the-fault-pattern)).
+`fault_type`, `fault_qualifier` and `fault_trigger` each take a word from a fixed list that comes from Orthogonal Defect Classification.
+`reviewer_question` is the question a reviewer would have had to ask to catch the fault.
+A version 1 row was written before the pattern existed, so it counts as not asked, where a version 2 row with empty fields was asked and given none.
 `regression_claimed` is the origin the task's own text named when it was captured.
 The two can disagree, and both stand.
 `f10 history` ([cli.md](cli.md#history)) reads `regression_found` to count the bugs traced to the files it is asked about, or to the tasks that touched them.
@@ -81,9 +85,12 @@ A real break, such as renaming or retyping a key, is a new message for the kind 
 It comes with a function that turns the previous version's message into it.
 f10 reads an old row through those functions, so a reader always sees the current shape, and the stored row stays as it was written.
 
-`run_started` and `session_stopped` are at version 2, although one message reads both versions.
-Their second version only added keys, before payloads were messages.
-f10 keeps writing `v: 2` because older f10s sharing the database read that number.
+Three kinds are at version 2 although one message reads both versions, because their second version only added keys.
+`run_started` and `session_stopped` got theirs before payloads were messages, and f10 keeps writing `v: 2` because older f10s sharing the database read that number.
+`regression_found` got its version for the fault pattern, so that a row written before the pattern existed differs from one that left it empty.
+That is the one reason to stamp a version for added keys: when "not asked" must read differently from "unset".
+It has a cost, because an f10 older than the stamp reads such a row as one from a newer version.
+The difference is read from the stored `v`, in SQL or in `f10 ledger dump`, because the decoded message is the same for both versions.
 
 Rows written before payloads were messages left empty keys out and stored an unset enum, such as an unanswered ask's `answered_by`, as `""`.
 Both still read: a missing key is an empty field, and an empty enum reads as `*_UNSPECIFIED`.

@@ -95,6 +95,10 @@ type Input struct {
 	Confidence  string
 	Repro       string
 	Class       string // only OutOfReach, which a reading of the code decides
+
+	// the fault pattern, each empty when the agent gave none
+	FaultType, FaultQualifier, FaultTrigger string
+	Question                                string // what a reviewer would have had to ask
 }
 
 // Attribute is the regression_found payload for in.
@@ -104,6 +108,12 @@ func Attribute(ctx context.Context, in Input) *ledger.RegressionFoundPayload {
 		FoundBy:    in.FoundBy,
 		Confidence: in.Confidence,
 		Repro:      in.Repro,
+
+		// a cause can be known with no introducing commit, so these record either way
+		FaultType:        in.FaultType,
+		FaultQualifier:   in.FaultQualifier,
+		FaultTrigger:     in.FaultTrigger,
+		ReviewerQuestion: textx.FirstLineTrimmed(in.Question),
 	}
 
 	for _, r := range in.Lines {

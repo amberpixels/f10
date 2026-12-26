@@ -2368,20 +2368,28 @@ func (x *TaskSized) GetBase() string {
 // RegressionFound is ledger kind regression_found: a bug task's root cause
 // traced to the commit and task that introduced it. lines are path:start-end.
 type RegressionFound struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OriginTask    string                 `protobuf:"bytes,1,opt,name=origin_task,json=originTask,proto3" json:"origin_task,omitempty"`
-	Origin        string                 `protobuf:"bytes,2,opt,name=origin,proto3" json:"origin,omitempty"`
-	Commit        string                 `protobuf:"bytes,3,opt,name=commit,proto3" json:"commit,omitempty"`
-	Lines         []string               `protobuf:"bytes,4,rep,name=lines,proto3" json:"lines,omitempty"`
-	FoundBy       string                 `protobuf:"bytes,5,opt,name=found_by,json=foundBy,proto3" json:"found_by,omitempty"`
-	Confidence    string                 `protobuf:"bytes,6,opt,name=confidence,proto3" json:"confidence,omitempty"`
-	Class         string                 `protobuf:"bytes,7,opt,name=class,proto3" json:"class,omitempty"`
-	Round         string                 `protobuf:"bytes,8,opt,name=round,proto3" json:"round,omitempty"`
-	Finding       string                 `protobuf:"bytes,9,opt,name=finding,proto3" json:"finding,omitempty"`
-	Repro         string                 `protobuf:"bytes,10,opt,name=repro,proto3" json:"repro,omitempty"`
-	Note          string                 `protobuf:"bytes,11,opt,name=note,proto3" json:"note,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	OriginTask string                 `protobuf:"bytes,1,opt,name=origin_task,json=originTask,proto3" json:"origin_task,omitempty"`
+	Origin     string                 `protobuf:"bytes,2,opt,name=origin,proto3" json:"origin,omitempty"`
+	Commit     string                 `protobuf:"bytes,3,opt,name=commit,proto3" json:"commit,omitempty"`
+	Lines      []string               `protobuf:"bytes,4,rep,name=lines,proto3" json:"lines,omitempty"`
+	FoundBy    string                 `protobuf:"bytes,5,opt,name=found_by,json=foundBy,proto3" json:"found_by,omitempty"`
+	Confidence string                 `protobuf:"bytes,6,opt,name=confidence,proto3" json:"confidence,omitempty"`
+	Class      string                 `protobuf:"bytes,7,opt,name=class,proto3" json:"class,omitempty"`
+	Round      string                 `protobuf:"bytes,8,opt,name=round,proto3" json:"round,omitempty"`
+	Finding    string                 `protobuf:"bytes,9,opt,name=finding,proto3" json:"finding,omitempty"`
+	Repro      string                 `protobuf:"bytes,10,opt,name=repro,proto3" json:"repro,omitempty"`
+	Note       string                 `protobuf:"bytes,11,opt,name=note,proto3" json:"note,omitempty"`
+	// The fault pattern, from v2: the three fixed fields take their values
+	// from Orthogonal Defect Classification v5.2 (IBM, 2013), as slugs.
+	FaultType      string `protobuf:"bytes,12,opt,name=fault_type,json=faultType,proto3" json:"fault_type,omitempty"`
+	FaultQualifier string `protobuf:"bytes,13,opt,name=fault_qualifier,json=faultQualifier,proto3" json:"fault_qualifier,omitempty"`
+	FaultTrigger   string `protobuf:"bytes,14,opt,name=fault_trigger,json=faultTrigger,proto3" json:"fault_trigger,omitempty"`
+	// reviewer_question is the one question a reviewer would have had to ask
+	// to catch the fault.
+	ReviewerQuestion string `protobuf:"bytes,15,opt,name=reviewer_question,json=reviewerQuestion,proto3" json:"reviewer_question,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *RegressionFound) Reset() {
@@ -2487,6 +2495,34 @@ func (x *RegressionFound) GetRepro() string {
 func (x *RegressionFound) GetNote() string {
 	if x != nil {
 		return x.Note
+	}
+	return ""
+}
+
+func (x *RegressionFound) GetFaultType() string {
+	if x != nil {
+		return x.FaultType
+	}
+	return ""
+}
+
+func (x *RegressionFound) GetFaultQualifier() string {
+	if x != nil {
+		return x.FaultQualifier
+	}
+	return ""
+}
+
+func (x *RegressionFound) GetFaultTrigger() string {
+	if x != nil {
+		return x.FaultTrigger
+	}
+	return ""
+}
+
+func (x *RegressionFound) GetReviewerQuestion() string {
+	if x != nil {
+		return x.ReviewerQuestion
 	}
 	return ""
 }
@@ -3036,7 +3072,7 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x05lines\x18\x01 \x01(\x05R\x05lines\x12\x19\n" +
 	"\bmd_lines\x18\x02 \x01(\x05R\amdLines\x12\x14\n" +
 	"\x05files\x18\x03 \x01(\x05R\x05files\x12\x12\n" +
-	"\x04base\x18\x04 \x01(\tR\x04base\"\xa3\x02\n" +
+	"\x04base\x18\x04 \x01(\tR\x04base\"\xbd\x03\n" +
 	"\x0fRegressionFound\x12\x1f\n" +
 	"\vorigin_task\x18\x01 \x01(\tR\n" +
 	"originTask\x12\x16\n" +
@@ -3052,7 +3088,12 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\afinding\x18\t \x01(\tR\afinding\x12\x14\n" +
 	"\x05repro\x18\n" +
 	" \x01(\tR\x05repro\x12\x12\n" +
-	"\x04note\x18\v \x01(\tR\x04note\"H\n" +
+	"\x04note\x18\v \x01(\tR\x04note\x12\x1d\n" +
+	"\n" +
+	"fault_type\x18\f \x01(\tR\tfaultType\x12'\n" +
+	"\x0ffault_qualifier\x18\r \x01(\tR\x0efaultQualifier\x12#\n" +
+	"\rfault_trigger\x18\x0e \x01(\tR\ffaultTrigger\x12+\n" +
+	"\x11reviewer_question\x18\x0f \x01(\tR\x10reviewerQuestion\"H\n" +
 	"\x11RegressionClaimed\x12\x1f\n" +
 	"\vorigin_task\x18\x01 \x01(\tR\n" +
 	"originTask\x12\x12\n" +
