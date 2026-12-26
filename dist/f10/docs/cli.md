@@ -108,7 +108,7 @@ f10 refs check|link <file>   # name, or link in place, the first mention of each
 f10 task report <id>... [--children] [--plan p] [--branch] [--commit sha]... [--pr url] [--handoff p] [--checks s] ...   # a report's facts block: one task's rows, else a row per task, a parent's subtasks under it; then a row per artifact flag, in the report's order, paths made absolute, empty flags dropped
 f10 task stale [id] [--created YYYY-MM-DD]   # whether a task older than stale_after still needs a judge: fresh, judged <verdict file>, needs judge or undated
 f10 task brief <id> [--from PATH]   # where the task's debug brief is saved; --from moves a raw report's brief to the task made from it
-f10 task regression [id] --repro R --confidence C [--commit SHA --lines PATH:A-B ...] [--type T --qualifier Q --trigger G --question LINE]   # record a bug task's origin task and how review let it through
+f10 task regression [id] --repro R --confidence C [--commit SHA --lines PATH:A-B ...] [--type T --qualifier Q --trigger G --question LINE] [--unreviewed REASON]   # record a bug task's origin task and how review let it through
 f10 task regression [id] --claimed ORIGIN [--text PHRASE]   # record the origin a task's own text names
 f10 task open [id]       # in the browser, no id the task list (--link writes the url, --print the item or the list's first page, ranked by priority)
                          # on a files tracker every task verb answers from the markdown files, and open opens the file (project-setup.md, Local file tracker)
@@ -2569,6 +2569,7 @@ The agent passes what only reading the code settles:
 | `--qualifier` | `missing`, `incorrect` or `extraneous` |
 | `--trigger` | what would have exposed the fault, from the triggers below |
 | `--question` | one line: the question a reviewer would have had to ask to catch the fault |
+| `--unreviewed` | why no review saw the lines, from the reasons below; used only when the command cannot tell |
 
 The command settles the rest.
 The origin task is the commit's `Task:` trailer, else its `Change:` trailer, else the closest unmerged branch holding the commit, else a subject that opens with a task id.
@@ -2586,6 +2587,34 @@ The first matching row wins:
 A reviewed commit the clone lacks is fetched once from the PR's head.
 When no round's commit can be read, the class comes from the findings alone, the confidence drops to `unclear`, and the row's `note` says why.
 Only a bad flag exits non-zero: attribution never stops a run.
+
+### Why a fault was unreviewed
+
+An `unreviewed` row also says why no review saw the lines, in `unreviewed_reason`, because each cause has its own remedy.
+
+| reason | when | remedy |
+|---|---|---|
+| `changed-after-review` | rounds of the PR that landed the commit exist, and no reviewed commit held the lines | a rule to review again |
+| `no-review-step` | no such round, and the flow the origin task ran had no review entry | a flow change |
+| `review-not-run` | no such round, the flow had a review entry, and the ledger holds no round for the task | none in the flow: the run stopped short of its review |
+| `no-flow` | no such round, and no flow ran the origin task on a ledger that already existed | nothing to tune |
+
+The rounds are read from the findings files, and the flow from the origin task's `state_*` rows on the ledger: what ran then, not what `project.md` declares today.
+A round belongs to the landing PR by its `pr:` line against the `(#N)` the commit's subject ends with, else by its series against the commit's `Change:` trailer.
+
+A wrong reason is worse than none, because rows are never rewritten.
+So the reason stays empty, and the row's `note` says why, in each of these cases:
+
+- a round of the landing PR could not be read (dirty, unreachable or ambiguous), since it may be the one that saw the lines
+- the lines are not in the introducing commit as the base has them, because a later task edited them again
+- the task has several PRs and a round cannot be placed in one
+- the origin's rows hold only the leaves its run reached and none is a review, because a run halted before its review leaves the same rows
+- the ledger holds a round and its file cannot be read
+- the origin commit is older than the ledger's first row for the project
+
+`--unreviewed` fills an empty reason and never replaces one the evidence gave.
+A row whose reason came from the flag carries `reason stated by the debug step` in its `note`, so a count can tell a reading from evidence.
+The ledger is this machine's, so a task whose flow ran on another machine reads as `no-flow` here.
 
 ### The fault pattern
 

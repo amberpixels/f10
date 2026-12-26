@@ -2388,6 +2388,9 @@ type RegressionFound struct {
 	// reviewer_question is the one question a reviewer would have had to ask
 	// to catch the fault.
 	ReviewerQuestion string `protobuf:"bytes,15,opt,name=reviewer_question,json=reviewerQuestion,proto3" json:"reviewer_question,omitempty"`
+	// unreviewed_reason is why no review saw the lines, from v3; set only when
+	// class is unreviewed, and empty when the evidence could not tell.
+	UnreviewedReason string `protobuf:"bytes,16,opt,name=unreviewed_reason,json=unreviewedReason,proto3" json:"unreviewed_reason,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -2523,6 +2526,13 @@ func (x *RegressionFound) GetFaultTrigger() string {
 func (x *RegressionFound) GetReviewerQuestion() string {
 	if x != nil {
 		return x.ReviewerQuestion
+	}
+	return ""
+}
+
+func (x *RegressionFound) GetUnreviewedReason() string {
+	if x != nil {
+		return x.UnreviewedReason
 	}
 	return ""
 }
@@ -3072,7 +3082,7 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x05lines\x18\x01 \x01(\x05R\x05lines\x12\x19\n" +
 	"\bmd_lines\x18\x02 \x01(\x05R\amdLines\x12\x14\n" +
 	"\x05files\x18\x03 \x01(\x05R\x05files\x12\x12\n" +
-	"\x04base\x18\x04 \x01(\tR\x04base\"\xbd\x03\n" +
+	"\x04base\x18\x04 \x01(\tR\x04base\"\xea\x03\n" +
 	"\x0fRegressionFound\x12\x1f\n" +
 	"\vorigin_task\x18\x01 \x01(\tR\n" +
 	"originTask\x12\x16\n" +
@@ -3093,7 +3103,8 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"fault_type\x18\f \x01(\tR\tfaultType\x12'\n" +
 	"\x0ffault_qualifier\x18\r \x01(\tR\x0efaultQualifier\x12#\n" +
 	"\rfault_trigger\x18\x0e \x01(\tR\ffaultTrigger\x12+\n" +
-	"\x11reviewer_question\x18\x0f \x01(\tR\x10reviewerQuestion\"H\n" +
+	"\x11reviewer_question\x18\x0f \x01(\tR\x10reviewerQuestion\x12+\n" +
+	"\x11unreviewed_reason\x18\x10 \x01(\tR\x10unreviewedReason\"H\n" +
 	"\x11RegressionClaimed\x12\x1f\n" +
 	"\vorigin_task\x18\x01 \x01(\tR\n" +
 	"originTask\x12\x12\n" +

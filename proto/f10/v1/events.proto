@@ -322,6 +322,9 @@ message RegressionFound {
   // reviewer_question is the one question a reviewer would have had to ask
   // to catch the fault.
   string reviewer_question = 15;
+  // unreviewed_reason is why no review saw the lines, from v3; set only when
+  // class is unreviewed, and empty when the evidence could not tell.
+  string unreviewed_reason = 16;
 }
 
 // RegressionClaimed is ledger kind regression_claimed: a task whose own text

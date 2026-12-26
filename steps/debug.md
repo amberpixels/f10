@@ -69,7 +69,7 @@ A driven run trusts it when the cited code still reads as the task says, and ver
    - `## Root cause` - the cause, since when, and whom it affects
    - `## Test` - the test that fails before the fix, its code included, else a manual check
    - `## Attribution` - a raw report only: the commit that introduced the bug, the faulty lines and how they were found.
-     It also holds the fault's pattern (**Attribute**).
+     It also holds the fault's pattern, and why its review did not see the lines when that is known (**Attribute**).
      The capture step records them once the task exists.
 
    A `not a bug` brief holds only `## Report` and `## Answer`, with the evidence for the answer.
@@ -151,6 +151,15 @@ System test triggers:
 - `software-configuration` - a particular software setup
 
 `--question` is one line, the question a reviewer would have had to ask to catch the fault.
+
+When the origin's review may never have seen the lines, also pass `--unreviewed` with your reading of why.
+f10 works the reason out from the origin's review rounds, its flow and git, and uses yours only where they cannot tell.
+
+`--unreviewed` says why:
+- `no-review-step` - the task's flow had no review entry
+- `changed-after-review` - the lines changed after the reviewed commit, in a review fix, a catch-up with the base or a later commit
+- `review-not-run` - the flow had a review entry, and the review never ran
+- `no-flow` - the task was done by hand, outside a flow
 
 A failure here is one line in the report, never a stop.
 f10 writes a printed task into the brief's header as `regression of: <the line>`, and the plan's `Regression of:` header comes from there.

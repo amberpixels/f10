@@ -336,12 +336,21 @@ func TestAdditiveVersionsShareAMessage(t *testing.T) {
 	}
 }
 
-// regression_found stamps v2 since the fault pattern, and a v1 row reads
-// with the pattern empty.
-func TestRegressionFoundV2AddsTheFaultPattern(t *testing.T) {
-	e := MustEvent(RegressionFound, &RegressionFoundPayload{FaultType: "checking", ReviewerQuestion: "q?"})
-	if k := storedKeys(t, e); k["v"] != float64(2) || k["fault_type"] != "checking" || k["fault_trigger"] != "" {
+// regression_found stamps v3 since the unreviewed reason, and a v1 or v2
+// row reads with what came after it empty.
+func TestRegressionFoundAddsFieldsByVersion(t *testing.T) {
+	e := MustEvent(RegressionFound, &RegressionFoundPayload{
+		FaultType: "checking", ReviewerQuestion: "q?", UnreviewedReason: "no-flow",
+	})
+	if k := storedKeys(t, e); k["v"] != float64(3) || k["fault_type"] != "checking" || k["fault_trigger"] != "" ||
+		k["unreviewed_reason"] != "no-flow" {
 		t.Errorf("regression_found stored %v", k)
+	}
+
+	v2 := Event{Kind: RegressionFound, Payload: rawPayload(t, `{"v":2,"class":"unreviewed","fault_type":"timing"}`)}
+	if got, err := Decode[*RegressionFoundPayload](v2); err != nil || got.GetFaultType() != "timing" ||
+		got.GetUnreviewedReason() != "" {
+		t.Errorf("v2 row: %v, %v", got, err)
 	}
 
 	v1 := Event{Kind: RegressionFound, Payload: rawPayload(t, `{"v":1,"origin_task":"FT-1","class":"missed"}`)}

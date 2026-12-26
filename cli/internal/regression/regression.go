@@ -99,6 +99,11 @@ type Input struct {
 	// the fault pattern, each empty when the agent gave none
 	FaultType, FaultQualifier, FaultTrigger string
 	Question                                string // what a reviewer would have had to ask
+
+	// UnreviewedReason is the agent's reading, used only where the evidence
+	// cannot tell; Flow is the ledger's record of the origin task, nil for none.
+	UnreviewedReason string
+	Flow             func(ctx context.Context, task string) (FlowFacts, bool)
 }
 
 // Attribute is the regression_found payload for in.
@@ -140,6 +145,7 @@ func Attribute(ctx context.Context, in Input) *ledger.RegressionFoundPayload {
 
 	c := a.classify(ctx, p.GetOriginTask())
 	p.Class, p.Round, p.Finding = c.class, c.round, c.finding
+	p.UnreviewedReason = c.reason
 
 	p.Note = c.note
 	if c.unsure {
@@ -293,6 +299,7 @@ func (a attribution) untracked(ctx context.Context) string {
 // row's confidence, since the class was read without the evidence it needs.
 type classified struct {
 	class, round, finding, note string
+	reason                      string // only with Unreviewed
 	unsure                      bool
 }
 
@@ -309,6 +316,8 @@ func (a attribution) classify(ctx context.Context, task string) classified {
 	unsure := note != ""
 
 	held, unread, total := false, 0, 0
+
+	var seen []seenRound
 
 	for _, sr := range series {
 		// ids restart at 1.1 in each PR's series, so a verdict is read in its own
@@ -336,34 +345,41 @@ func (a attribution) classify(ctx context.Context, task string) classified {
 				return c
 			}
 
+			wasRead := true
+
 			switch {
 			case dirty || !reachable || len(blocks) == 0 || ambiguous:
 				unread++
+
+				wasRead = false
 			case len(found) == len(blocks):
 				held = true
 			}
+
+			seen = append(seen, seenRound{pr: r.PR, series: sr.number, read: wasRead})
 		}
 	}
 
 	switch {
 	case total == 0 && a.judgedProceed(task):
 		return classified{class: JudgedProceed, note: note, unsure: unsure}
-	case total == 0:
-		return classified{class: Unreviewed, note: note, unsure: unsure}
 	case held:
 		return classified{class: Missed, note: note, unsure: unsure}
-	case unread == total:
+	case total > 0 && unread == total:
 		return classified{class: Missed, unsure: true, note: joinNotes(note,
 			"no round's reviewed lines could be read without doubt; classified from the findings alone")}
 	}
 
-	return classified{class: Unreviewed, note: note, unsure: unsure}
+	reason, why := a.unreviewed(ctx, task, seen, len(series), blocks)
+
+	return classified{class: Unreviewed, reason: reason, note: joinNotes(note, why), unsure: unsure}
 }
 
 // reviewSeries is one PR's rounds, oldest first; archived names its
 // archive directory, empty for the live one.
 type reviewSeries struct {
 	archived string
+	number   int // the PR's place among the task's PRs, from 1; 0 when unknown
 	files    []*findings.File
 }
 
@@ -380,9 +396,12 @@ func (a attribution) rounds(task string) []reviewSeries {
 	var out []reviewSeries
 
 	for _, dir := range dirs {
-		sr := reviewSeries{}
+		// the live series is the PR after every archived one
+		sr := reviewSeries{number: len(archived) + 1}
 		if dir != live {
 			sr.archived = filepath.Base(dir)
+			_, n, _ := strings.Cut(sr.archived, task+".")
+			sr.number, _ = strconv.Atoi(n)
 		}
 
 		for _, path := range findings.Series(dir) {

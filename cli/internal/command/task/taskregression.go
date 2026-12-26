@@ -69,6 +69,11 @@ func regressionCommand() *cli.Command {
 				Name:  "question",
 				Usage: "one line: the question a reviewer would have had to ask to catch the fault",
 			},
+			&cli.StringFlag{
+				Name: "unreviewed",
+				Usage: "why no review saw the lines, used only when the ledger and git cannot tell: one of " +
+					regression.Meanings(regression.UnreviewedReasons),
+			},
 			&cli.StringFlag{Name: "claimed", Usage: "the task id the task's own text names as its origin"},
 			&cli.StringFlag{Name: "text", Usage: "with --claimed: the phrase that names it"},
 		},
@@ -107,6 +112,7 @@ func runTaskRegression(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	in.Dir, in.StorageRoot, in.Prefix = t.Dir, t.Layout.StorageRoot.Path(), t.Effective.IDPrefix
+	in.Flow = originFlow(t.Dir, in.Commit)
 
 	p := regression.Attribute(ctx, in)
 
@@ -142,6 +148,8 @@ func regressionInput(cmd *cli.Command) (regression.Input, error) {
 		FaultQualifier: cmd.String("qualifier"),
 		FaultTrigger:   cmd.String("trigger"),
 		Question:       cmd.String("question"),
+
+		UnreviewedReason: cmd.String("unreviewed"),
 	}
 
 	// with no commit there is nothing to be sure of, so the outcome alone records
@@ -157,6 +165,8 @@ func regressionInput(cmd *cli.Command) (regression.Input, error) {
 		"--type":       in.FaultType == "" || regression.Has(regression.FaultTypes, in.FaultType),
 		"--qualifier":  in.FaultQualifier == "" || regression.Has(regression.FaultQualifiers, in.FaultQualifier),
 		"--trigger":    in.FaultTrigger == "" || regression.TriggerGroupOf(in.FaultTrigger) != "",
+		"--unreviewed": in.UnreviewedReason == "" ||
+			regression.Has(regression.UnreviewedReasons, in.UnreviewedReason),
 	} {
 		if !ok {
 			return in, fmt.Errorf("%s: unknown value; see "+edition.CLI()+" task regression --help", flag)
@@ -191,6 +201,65 @@ func regressionInput(cmd *cli.Command) (regression.Input, error) {
 	}
 
 	return in, nil
+}
+
+// flowKinds are the rows a run's flow leaves, and a review's round.
+var flowKinds = []string{
+	ledger.StateSet, ledger.StateTask, ledger.StateNote, ledger.StateAsk, ledger.StateWait, ledger.StateStop,
+	ledger.StateDone, ledger.StateFinal, ledger.StatePipeline, ledger.StateUnit, ledger.ReviewRoundOpened,
+}
+
+// originFlow reads how the ledger saw a task run, for the commit it shipped.
+// It reads what ran then, where project.md says only what the flow is today.
+func originFlow(dir, commit string) func(context.Context, string) (regression.FlowFacts, bool) {
+	return func(ctx context.Context, task string) (regression.FlowFacts, bool) {
+		path, project := ledger.Path(ctx), ledger.Where(ctx, dir).Project
+
+		events, err := ledger.ReadEvents(ctx, path, ledger.Filter{Project: project, Task: task, Kinds: flowKinds})
+		if err != nil {
+			return regression.FlowFacts{}, false
+		}
+
+		var ff regression.FlowFacts
+
+		for _, e := range events {
+			if e.Kind == ledger.ReviewRoundOpened {
+				ff.Round = true
+
+				continue
+			}
+
+			c, err := ledger.Decode[*ledger.ClaimPayload](e)
+			if err != nil {
+				continue
+			}
+
+			// rows older than the pipeline carry only the leaf the run reached
+			steps := append([]string{c.GetLeaf()}, c.GetPipeline()...)
+			if len(c.GetPipeline()) > 0 {
+				ff.Entries = c.GetPipeline()
+			}
+
+			for _, s := range steps {
+				ff.Ran = ff.Ran || s != ""
+				ff.Review = ff.Review || strings.HasPrefix(s, "review")
+			}
+		}
+
+		if ff.Ran {
+			return ff, true
+		}
+
+		first, ok, err := ledger.ReadFirst(ctx, path, ledger.Filter{Project: project})
+		if err != nil {
+			return ff, false
+		}
+
+		made, err := time.Parse(time.RFC3339, gitx.Out(ctx, dir, "show", "-s", "--format=%cI", commit, "--"))
+		ff.Covered = ok && err == nil && !first.At.After(made)
+
+		return ff, true
+	}
 }
 
 // record puts e on the ledger as the agent's claim about task.
