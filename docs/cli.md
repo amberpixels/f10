@@ -1953,11 +1953,13 @@ Three cases decline, exit 3, with a `decline:` line and the findings behind it i
 - `2.md` present, the last round, naming each finding whose latest block is an `ask` or still waits for a verdict.
 
 `--snapshot` keeps the tree the next round reads, and prints the round's `reviewed:` and `snapshot:` header lines.
-The local review and the host review pass it, and a lookup (resolve, handoff, the CI review) does not, so a lookup writes nothing.
+The local review and the host review pass it.
+Resolve, handoff and the CI review run the command as a lookup without it, so a lookup writes nothing.
 On a clean tree it pins HEAD under `refs/reviewed/<sha>` and prints `reviewed: <sha>`.
 On a dirty tree it writes a commit of the working tree on HEAD, pins that the same way, and prints `reviewed: <sha> dirty` and `snapshot: <commit>`.
 The commit holds the tracked changes and the untracked files a review reads: text, not ignored, and no larger than 300 KB.
-It is built through a copy of the index, so the index, the working tree and the stash stay as they were, and the same tree always gives the same commit.
+It is built through a copy of the index, so the index, the working tree and the stash stay as they were.
+The same tree always gives the same commit.
 A ref is named by its commit, so it never moves, and a squash merge or a deleted branch cannot take the reviewed tree away.
 No default push sends it, but `git push --mirror` does, and a dirty round's commit holds uncommitted and untracked work.
 Nothing removes these refs: they stay for the life of the clone, because a regression can be traced to a round long after its task closed.
@@ -2600,7 +2602,8 @@ A round can still be unreadable, for one of four reasons:
 - the faulty lines occur more than once in the file, so their text cannot place them
 - no faulty range could be read at the base
 
-When no round can be read, the class comes from the findings alone, the confidence drops to `unclear`, and the row's `note` names each reason with the number of rounds it stopped.
+When no round can be read, the class comes from the findings alone and the confidence drops to `unclear`.
+The row's `note` then names each reason with the number of rounds it stopped.
 Only a bad flag exits non-zero: attribution never stops a run.
 
 `--claimed <origin>` records a `regression_claimed` row instead, the origin the task's own text names, with `--text` the phrase that names it.

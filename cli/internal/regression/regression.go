@@ -227,8 +227,8 @@ func SubjectTask(prefix, subject string) string {
 
 var subjectPR = regexp.MustCompile(`\(#(\d+)\)$`)
 
-// SubjectPR is the PR number a squash merge's subject ends in, as (#12);
-// 0 for none.
+// SubjectPR is the PR number a squash merge's subject ends in, written
+// (#12), and 0 for none.
 func SubjectPR(subject string) int {
 	m := subjectPR.FindStringSubmatch(strings.TrimSpace(subject))
 	if m == nil {
@@ -404,7 +404,7 @@ func (u unreadRounds) total() int {
 
 // readAt is the revision holding what round r read, and why it is in doubt,
 // "" when it is not. A dirty round is certain only through the snapshot it
-// kept; without one the commit its tree became stands in, for skips alone.
+// kept. Without one the commit its tree became stands in, for skips alone.
 func (a attribution) readAt(ctx context.Context, r *findings.File) (string, string) {
 	sha, rest, _ := strings.Cut(r.Reviewed, " ")
 	dirty := strings.TrimSpace(rest) == "dirty"
@@ -599,10 +599,10 @@ func (a attribution) faulty(ctx context.Context) ([]block, string) {
 // find locates each block as a run of whole lines in the file at sha, by its
 // range there; reachable is false when the clone lacks sha even after
 // fetching its PR's head. A round that names no PR is fetched through the
-// one the introducing commit's subject ends in. A block that occurs more than once there is placed
-// at the occurrence nearest its base position, and ambiguous is true, as it
-// is for a block the base repeats, since the copy the review saw may not be
-// the faulty one.
+// one the introducing commit's subject ends in. A block that occurs more
+// than once there is placed at the occurrence nearest its base position,
+// and ambiguous is true, as it is for a block the base repeats, since the
+// copy the review saw may not be the faulty one.
 func (a attribution) find(ctx context.Context, sha string, pr int, blocks []block) (map[int]Range, bool, bool) {
 	if sha == "" {
 		return nil, false, false

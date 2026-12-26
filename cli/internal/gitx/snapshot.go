@@ -23,7 +23,7 @@ const SnapshotMaxFile = 300 * 1024
 // A Snapshot is what a checkout held when it was read.
 type Snapshot struct {
 	Head   string // HEAD, short
-	Commit string // the working tree as a commit on HEAD; empty when the tree is HEAD's
+	Commit string // the working tree as a commit on HEAD, empty when the tree is HEAD's
 }
 
 // Dirty reports a tree that differed from HEAD.
@@ -43,10 +43,9 @@ func Keep(ctx context.Context, dir, sha string) error {
 }
 
 // TakeSnapshot keeps what dir's tree holds now: HEAD when the tree is
-// clean, else a commit of the tracked changes and the untracked text files
-// under SnapshotMaxFile. It goes through a copy of the index, so the index,
-// the tree and the stash stay as they were. The commit carries a fixed
-// identity and HEAD's dates, so the same tree gives the same sha.
+// clean, else a commit of the tracked changes and the untracked files a
+// review reads. It goes through a copy of the index, so the checkout stays
+// as it was, and a fixed identity gives the same tree the same sha.
 func TakeSnapshot(ctx context.Context, dir string) (Snapshot, error) {
 	head, err := Exec(ctx, dir, "rev-parse", "HEAD")
 	if err != nil {
@@ -78,7 +77,7 @@ func TakeSnapshot(ctx context.Context, dir string) (Snapshot, error) {
 	return snap, Keep(ctx, dir, snap.Commit)
 }
 
-// workingTree writes dir's working tree as a tree object and returns its sha.
+// workingTree is dir's working tree written as a tree object.
 func workingTree(ctx context.Context, dir string) (string, error) {
 	// from the top, so the paths ls-files names are the ones add reads
 	dir, err := Toplevel(ctx, dir)
@@ -176,7 +175,7 @@ func readable(path string) bool {
 }
 
 // gitEnv runs git with extra environment and an optional stdin, which Exec
-// has no room for; a snapshot's calls are local, so they need none of
+// has no room for. A snapshot's calls are local, so they need none of
 // Exec's network care.
 func gitEnv(ctx context.Context, dir string, env []string, stdin io.Reader, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", args...)
