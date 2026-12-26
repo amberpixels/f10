@@ -43,6 +43,15 @@ where: steps/review.md:130
 category: tests and docs
 `
 
+func TestParseReadsTheSnapshot(t *testing.T) {
+	t.Parallel()
+
+	f, err := Parse("task: GH-13\nround: 1\nreviewed: e6af491 dirty\nsnapshot: 0123abc\nverdict: clean\n")
+	if err != nil || f.Snapshot != "0123abc" {
+		t.Errorf("snapshot %q (%v)", f.Snapshot, err)
+	}
+}
+
 func TestParse(t *testing.T) {
 	t.Parallel()
 

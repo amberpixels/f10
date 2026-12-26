@@ -55,6 +55,7 @@ Every findings file has the same shape, whoever reviewed it:
 task: GH-13
 round: 2
 reviewed: e6af491 dirty
+snapshot: 4c1d9e07b2a85f3c6d0e1a9b7c2f4e8d5a6b3c10
 base: main e6af491
 pr: #204
 reviewer: local
@@ -93,7 +94,11 @@ The **header** holds one field per line in the example's order.
 These rules are what the example does not show:
 
 - `task:` is the branch name when there is no task id.
-- `reviewed:` adds `dirty` when the working tree differed from HEAD, as in a flow like `implement → review → pr`.
+- `reviewed:` is the line `f10 review round --snapshot` printed.
+  It adds `dirty` when the working tree differed from HEAD, as in a flow like `implement → review → pr`.
+- `snapshot:` is the line the same command printed, and is written only when it printed one.
+  It names the commit that keeps a dirty tree as the round read it, which is how a later bug is traced to the lines this round saw.
+  A remote round has no local tree, so it writes none.
 - `pr:` is `none` while the branch has no open PR.
   Every round writes it, because it says which series the round belongs to.
 - `reviewer:` is `local`, or the remote identity that the frontmatter's `review.reviewer` declares.

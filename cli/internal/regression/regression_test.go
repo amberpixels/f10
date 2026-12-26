@@ -264,8 +264,121 @@ func TestADirtyRoundIsClassifiedFromTheFindings(t *testing.T) {
 	f.review("FT-414", parent+" dirty", "")
 
 	got := f.attribute(sha)
-	if got.GetClass() != Missed || got.GetConfidence() != Unclear || got.GetNote() == "" {
+	if got.GetClass() != Missed || got.GetConfidence() != Unclear ||
+		!strings.Contains(got.GetNote(), whyDirty+": 1 round") {
 		t.Errorf("got %+v", got)
+	}
+}
+
+// branchCommit commits content on a side branch and returns its sha, back on main.
+func (f fixture) branchCommit(content string) string {
+	f.t.Helper()
+
+	f.git("checkout", "-q", "-b", "side")
+	sha := f.commit("the tree a review read", content)
+	f.git("checkout", "-q", "main")
+	f.git("branch", "-q", "-D", "side")
+
+	return sha
+}
+
+// A dirty round that kept its tree is read there, as a clean round is.
+func TestADirtyRoundIsReadAtItsSnapshot(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		snapshot, want string
+	}{
+		"the snapshot held the line":           {bad, Missed},
+		"a fix after the round wrote the line": {good + "// note\n", Unreviewed},
+	} {
+		f := newFixture(t)
+		parent := f.commit("init", good)
+		snap := f.branchCommit(tc.snapshot)
+		sha := f.commit("change Last\n\nTask: FT-414", bad)
+		f.review("FT-414", parent+" dirty\nsnapshot: "+snap, "")
+
+		got := f.attribute(sha)
+		if got.GetClass() != tc.want || got.GetConfidence() != "confirmed" || got.GetNote() != "" {
+			t.Errorf("%s: got %+v", name, got)
+		}
+	}
+}
+
+// The commit after a dirty round moved the line, so only the snapshot's
+// numbering matches the skipped finding.
+func TestADirtyRoundsSkipIsMatchedInItsSnapshot(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	parent := f.commit("init", good)
+	snap := f.branchCommit(bad)
+
+	padding := strings.Repeat("// pad\n", 20)
+	sha := f.commit("change Last\n\nTask: FT-414", "package calc\n\n"+padding+"func Last(n int) int { return n }\n")
+	f.review("FT-414", parent+" dirty\nsnapshot: "+snap,
+		"### 1.1 Off by one\nwhere: calc.go:3\ncategory: correctness and logic\nverdict: skip\n")
+
+	got := Attribute(t.Context(), Input{
+		Dir: f.dir, StorageRoot: f.storage, Prefix: "FT", Commit: sha,
+		Lines: []Range{{Path: "calc.go", Start: 23, End: 23}}, FoundBy: "blame", Confidence: "likely", Repro: "full",
+	})
+	if got.GetClass() != Skipped || got.GetFinding() != "1.1" {
+		t.Errorf("got %+v", got)
+	}
+}
+
+// A snapshot the clone lost is a missing commit, not a certain read.
+func TestALostSnapshotFallsBackToTheFindings(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	parent := f.commit("init", good)
+	sha := f.commit("change Last\n\nTask: FT-414", bad)
+	f.review("FT-414", parent+" dirty\nsnapshot: 0123456789abcdef0123456789abcdef01234567", "")
+
+	got := f.attribute(sha)
+	if got.GetClass() != Missed || got.GetConfidence() != Unclear || !strings.Contains(got.GetNote(), whyGone) {
+		t.Errorf("got %+v", got)
+	}
+}
+
+// A round that names no PR reaches its commit through the PR the squash
+// merge's subject ends in.
+func TestASquashSubjectsPRReachesTheReviewedCommit(t *testing.T) {
+	t.Parallel()
+
+	origin := newFixture(t)
+	origin.commit("init", good)
+	reviewed := origin.commit("change Last", bad)
+	origin.git("update-ref", "refs/pull/9/head", reviewed)
+
+	for subject, want := range map[string]string{
+		"FT-414: change Last (#9)": "confirmed",
+		"FT-414: change Last":      Unclear,
+	} {
+		f := newFixture(t)
+		f.git("remote", "add", "origin", origin.dir)
+		f.commit("init", good)
+		sha := f.commit(subject, bad)
+		f.review("FT-414", reviewed, "")
+
+		got := f.attribute(sha)
+		if got.GetClass() != Missed || got.GetConfidence() != want {
+			t.Errorf("%s: got %+v", subject, got)
+		}
+	}
+}
+
+func TestSubjectPR(t *testing.T) {
+	t.Parallel()
+
+	for subject, want := range map[string]int{
+		"FT-1: fix (#12)": 12, "FT-1: fix": 0, "FT-1: see (#12) again": 0, "Revert \"x (#3)\" (#40)": 40,
+	} {
+		if got := SubjectPR(subject); got != want {
+			t.Errorf("%s: %d, want %d", subject, got, want)
+		}
 	}
 }
 
@@ -332,7 +445,9 @@ func TestAnUnreachableReviewedCommitFallsBackToTheFindings(t *testing.T) {
 	f.review("FT-414", "0123456789abcdef0123456789abcdef01234567", "")
 
 	got := f.attribute(sha)
-	if got.GetClass() != Missed || got.GetConfidence() != Unclear || got.GetNote() == "" {
+	if got.GetClass() != Missed || got.GetConfidence() != Unclear ||
+		!strings.Contains(got.GetNote(), whyGone+": 1 round") ||
+		!strings.HasSuffix(got.GetNote(), "classified from the findings alone") {
 		t.Errorf("got %+v", got)
 	}
 }
@@ -444,7 +559,7 @@ func TestARepeatedLineIsNotHeld(t *testing.T) {
 		Dir: f.dir, StorageRoot: f.storage, Prefix: "FT", Commit: sha,
 		Lines: []Range{{Path: "calc.go", Start: 8, End: 8}}, FoundBy: "blame", Confidence: "likely", Repro: "full",
 	})
-	if got.GetClass() == Missed && got.GetConfidence() != Unclear {
+	if got.GetClass() != Missed || got.GetConfidence() != Unclear || !strings.Contains(got.GetNote(), whyRepeated) {
 		t.Errorf("a repeated line read as a confident miss: %+v", got)
 	}
 }

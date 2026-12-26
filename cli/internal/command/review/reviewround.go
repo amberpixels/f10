@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/findings"
+	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/reviews"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -38,6 +39,19 @@ func runReviewRound(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	st.PR, st.Archived = series.Pr, series.Archived
+
+	// an empty PR is a branch checked out elsewhere: this tree is not what its round reads
+	if cmd.Bool("snapshot") && st.Decline == "" && st.PR != "" {
+		snap, err := gitx.TakeSnapshot(ctx, t.Dir)
+		if err != nil {
+			return fmt.Errorf("keeping the reviewed tree: %w", err)
+		}
+
+		st.Reviewed, st.Snapshot = snap.Head, snap.Commit
+		if snap.Dirty() {
+			st.Reviewed += " dirty"
+		}
+	}
 
 	if cmd.Bool("json") {
 		if err := ui.JSON(cmd.Writer, st); err != nil {
@@ -83,6 +97,8 @@ func roundsDoc(st findings.Status) string {
 	default:
 		row("round", strconv.Itoa(st.Round))
 		row("path", st.Path)
+		row("reviewed", st.Reviewed)
+		row("snapshot", st.Snapshot)
 	}
 
 	for _, o := range st.Open {
