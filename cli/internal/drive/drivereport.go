@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -194,8 +195,9 @@ func (in *DriveInput) reproLines(ctx context.Context, runs []*DriveRun) []string
 			continue
 		}
 
+		// a row a newer f10 wrote still reads as far as this one knows it
 		p, err := ledger.Decode[*ledger.RegressionFoundPayload](events[len(events)-1])
-		if err != nil {
+		if err != nil && !errors.Is(err, ledger.ErrNewerVersion) {
 			continue
 		}
 

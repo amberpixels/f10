@@ -108,7 +108,7 @@ f10 refs check|link <file>   # name, or link in place, the first mention of each
 f10 task report <id>... [--children] [--plan p] [--branch] [--commit sha]... [--pr url] [--handoff p] [--checks s] ...   # a report's facts block: one task's rows, else a row per task, a parent's subtasks under it; then a row per artifact flag, in the report's order, paths made absolute, empty flags dropped
 f10 task stale [id] [--created YYYY-MM-DD]   # whether a task older than stale_after still needs a judge: fresh, judged <verdict file>, needs judge or undated
 f10 task brief <id> [--from PATH]   # where the task's debug brief is saved; --from moves a raw report's brief to the task made from it
-f10 task regression [id] --repro R --confidence C [--commit SHA --lines PATH:A-B ...]   # record a bug task's origin task and how review let it through
+f10 task regression [id] --repro R --confidence C [--commit SHA --lines PATH:A-B ...] [--type T --qualifier Q --trigger G --question LINE]   # record a bug task's origin task and how review let it through
 f10 task regression [id] --claimed ORIGIN [--text PHRASE]   # record the origin a task's own text names
 f10 task open [id]       # in the browser, no id the task list (--link writes the url, --print the item or the list's first page, ranked by priority)
                          # on a files tracker every task verb answers from the markdown files, and open opens the file (project-setup.md, Local file tracker)
@@ -2579,6 +2579,10 @@ The agent passes what only reading the code settles:
 | `--confidence` | `confirmed`, `likely` or `unclear` |
 | `--repro` | the debug pass's outcome: `obvious`, `full`, `traced`, `trusted`, `skipped` or `unconfirmed` |
 | `--class` | `out-of-reach`, when the fault is an interaction no diff review could see |
+| `--type` | what was wrong, from the fault types below |
+| `--qualifier` | `missing`, `incorrect` or `extraneous` |
+| `--trigger` | what would have exposed the fault, from the triggers below |
+| `--question` | one line: the question a reviewer would have had to ask to catch the fault |
 
 The command settles the rest.
 The origin task is the commit's `Task:` trailer, else its `Change:` trailer, else the closest unmerged branch holding the commit, else a subject that opens with a task id.
@@ -2605,6 +2609,58 @@ A round can still be unreadable, for one of four reasons:
 When no round can be read, the class comes from the findings alone and the confidence drops to `unclear`.
 The row's `note` then names each reason with the number of rounds it stopped.
 Only a bad flag exits non-zero: attribution never stops a run.
+
+### The fault pattern
+
+`--type`, `--qualifier`, `--trigger` and `--question` say what kind of mistake the fault was, so the same kind of miss can be counted across bugs.
+Each is optional and records with or without `--commit`, because a cause can be known when no introducing commit was found.
+The three fixed lists come from "Orthogonal Defect Classification v 5.2 for Software Design and Code" (IBM, 2013), as slugs of its names.
+A word is stored on the ledger, so one is only added, never renamed.
+
+| `--type` | ODC name | the fault |
+|---|---|---|
+| `assignment` | Assignment/Initialization | a value assigned wrongly or not at all |
+| `checking` | Checking | a missing or wrong check of data or parameters in a condition |
+| `algorithm` | Algorithm/Method | a wrong or inefficient algorithm or local data structure, fixed with no design change |
+| `function` | Function/Class/Object | a capability, interface or global structure that needs a design change |
+| `timing` | Timing/Serialization | a shared resource serialized wrongly or not at all |
+| `interface` | Interface/O-O Messages | a wrong exchange between modules, components or functions |
+| `relationship` | Relationship | a wrong association between procedures, data structures or objects |
+
+| `--qualifier` | the code |
+|---|---|
+| `missing` | something that should be there is not |
+| `incorrect` | something is there and wrong |
+| `extraneous` | something is there that should not be |
+
+The trigger is what would have exposed the fault.
+A fault a review could have seen takes a review trigger, and an `out-of-reach` one takes a test trigger.
+ODC's Blocked Test is left out, because it says a test could not run.
+
+| group | `--trigger` | ODC name | what exposes the fault |
+|---|---|---|---|
+| review | `design-conformance` | Design Conformance | comparing the code with its spec or design |
+| review | `logic-flow` | Logic/Flow | following the flow of logic or data |
+| review | `backward-compatibility` | Backward Compatibility | knowing how earlier versions behaved |
+| review | `lateral-compatibility` | Lateral Compatibility | knowing the other systems it talks to |
+| review | `concurrency` | Concurrency | thinking about shared resources and locks |
+| review | `internal-document` | Internal Document | wrong or inconsistent comments or internal docs |
+| review | `language-dependency` | Language Dependency | knowing a detail of the language |
+| review | `side-effect` | Side Effect | seeing behavior outside the code under review |
+| review | `rare-situation` | Rare Situations | thinking of an unusual configuration or use |
+| unit-test | `simple-path` | Simple Path | a test of one branch |
+| unit-test | `complex-path` | Complex Path | a test of a combination of branches |
+| function-test | `test-coverage` | Test Coverage | a plain call of one function |
+| function-test | `test-variation` | Test Variation | one function with invalid, extreme or boundary inputs |
+| function-test | `test-sequencing` | Test Sequencing | functions called in a particular order |
+| function-test | `test-interaction` | Test Interaction | two or more bodies of code working together |
+| system-test | `workload-stress` | Workload/Stress | running at or near a resource limit |
+| system-test | `recovery-exception` | Recovery/Exception | an exception handler or recovery code running |
+| system-test | `startup-restart` | Start up/Restart | starting, or restarting after a shutdown or failure |
+| system-test | `hardware-configuration` | Hardware Configuration | a particular hardware setup |
+| system-test | `software-configuration` | Software Configuration | a particular software setup |
+
+The row stores only the trigger, and the group is looked up from it.
 
 `--claimed <origin>` records a `regression_claimed` row instead, the origin the task's own text names, with `--text` the phrase that names it.
 

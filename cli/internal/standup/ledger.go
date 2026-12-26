@@ -2,6 +2,7 @@ package standup
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"math"
 	"path/filepath"
@@ -348,7 +349,9 @@ func activity(evs []ledger.Event, since, until time.Time) []Activity {
 				add(e.At, ActivityJudge, strings.TrimSpace("judge: "+p.GetVerdict()+" on "+p.GetSubject()))
 			}
 		case ledger.RegressionFound:
-			if p, err := ledger.Decode[*ledger.RegressionFoundPayload](e); err == nil {
+			// a row a newer f10 wrote still reads as far as this one knows it
+			if p, err := ledger.Decode[*ledger.RegressionFoundPayload](e); err == nil ||
+				errors.Is(err, ledger.ErrNewerVersion) {
 				debugAt = cmp.Or(debugAt, e.At)
 
 				switch {

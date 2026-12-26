@@ -336,6 +336,21 @@ func TestAdditiveVersionsShareAMessage(t *testing.T) {
 	}
 }
 
+// regression_found stamps v2 since the fault pattern, and a v1 row reads
+// with the pattern empty.
+func TestRegressionFoundV2AddsTheFaultPattern(t *testing.T) {
+	e := MustEvent(RegressionFound, &RegressionFoundPayload{FaultType: "checking", ReviewerQuestion: "q?"})
+	if k := storedKeys(t, e); k["v"] != float64(2) || k["fault_type"] != "checking" || k["fault_trigger"] != "" {
+		t.Errorf("regression_found stored %v", k)
+	}
+
+	v1 := Event{Kind: RegressionFound, Payload: rawPayload(t, `{"v":1,"origin_task":"FT-1","class":"missed"}`)}
+	if got, err := Decode[*RegressionFoundPayload](v1); err != nil || got.GetClass() != "missed" ||
+		got.GetFaultType() != "" {
+		t.Errorf("v1 row: %v, %v", got, err)
+	}
+}
+
 // Stored bytes are compact and open with v, whatever whitespace protojson
 // chose, and every scalar key is written, empty or not.
 func TestStoredPayloadIsCompact(t *testing.T) {

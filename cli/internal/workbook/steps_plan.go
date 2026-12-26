@@ -53,7 +53,9 @@ func captureStep(f Facts, a Args) []Action {
 				line(cli("task", "brief").A("<new-id>").F("from", "<the brief's path>")),
 				line(cli("task", "regression").A("<new-id>").F("commit", "<sha>").F("lines", "<path:start-end>").
 					F("found-by", "<bisect|blame>").
-					F("confidence", "<confirmed|likely|unclear>").F("repro", "<outcome's first word>")),
+					F("confidence", "<confirmed|likely|unclear>").F("repro", "<outcome's first word>").
+					F("type", "<type>").F("qualifier", "<qualifier>").F("trigger", "<trigger>").
+					F("question", `"<one line>"`)),
 			},
 		},
 		{
@@ -155,11 +157,13 @@ func debugStep(f Facts, a Args) []Action {
 			Run: []Line{line(cli("task", "brief").A(id(a)))},
 		},
 		Action{
-			Text: "Attribute, on a task, once the brief is on disk: record the commit that introduced the bug, for every outcome but not a bug. It writes the line it prints into the brief.",
+			Text: "Attribute, on a task, once the brief is on disk: record the commit that introduced the bug and the fault's pattern, for every outcome but not a bug. It writes the line it prints into the brief.",
 			When: "the input is a task id",
 			Run: []Line{line(cli("task", "regression").A(id(a)).F("commit", "<sha>").F("lines", "<path:start-end>").
 				F("found-by", "<bisect|blame>").
-				F("confidence", "<confirmed|likely|unclear>").F("repro", "<outcome's first word>"))},
+				F("confidence", "<confirmed|likely|unclear>").F("repro", "<outcome's first word>").
+				F("type", "<type>").F("qualifier", "<qualifier>").F("trigger", "<trigger>").
+				F("question", `"<one line>"`))},
 		},
 		Action{
 			Text: "End with the command that goes on. A chained skill runs after a brief that names a bug. A task with no chain ends with `" +

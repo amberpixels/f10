@@ -466,6 +466,72 @@ func TestNoCommitStillRecordsTheRepro(t *testing.T) {
 	}
 }
 
+// The fault pattern is the agent's reading of the cause, so it records
+// whether or not a commit was found.
+func TestTheFaultPatternRecordsWithAndWithoutACommit(t *testing.T) {
+	t.Parallel()
+
+	in := Input{
+		Dir: t.TempDir(), Repro: "traced",
+		FaultType: "checking", FaultQualifier: "missing", FaultTrigger: "test-variation",
+		Question: "  What if n is zero?\nand more  ",
+	}
+
+	f := newFixture(t)
+	f.commit("init", good)
+	withCommit := f.attribute(f.commit("change Last\n\nTask: FT-414", bad))
+
+	if withCommit.GetFaultType() != "" || withCommit.GetReviewerQuestion() != "" {
+		t.Errorf("a pattern nobody gave was recorded: %+v", withCommit)
+	}
+
+	for name, got := range map[string]*ledger.RegressionFoundPayload{
+		"no commit": Attribute(t.Context(), in),
+		"a commit": Attribute(t.Context(), Input{
+			Dir: f.dir, StorageRoot: f.storage, Prefix: "FT", Commit: withCommit.GetCommit(),
+			Lines:     []Range{{Path: "calc.go", Start: 3, End: 3}},
+			FaultType: in.FaultType, FaultQualifier: in.FaultQualifier, FaultTrigger: in.FaultTrigger,
+			Question: in.Question,
+		}),
+	} {
+		if got.GetFaultType() != "checking" || got.GetFaultQualifier() != "missing" ||
+			got.GetFaultTrigger() != "test-variation" || got.GetReviewerQuestion() != "What if n is zero?" {
+			t.Errorf("%s: got %+v", name, got)
+		}
+	}
+}
+
+// Every stored word has a meaning for --help, no word is listed twice, and
+// every trigger rolls up to its group.
+func TestFaultValues(t *testing.T) {
+	t.Parallel()
+
+	seen := map[string]bool{}
+
+	for _, v := range slices.Concat(FaultTypes, FaultQualifiers, FaultTriggers()) {
+		if v.Name == "" || v.Means == "" || seen[v.Name] || v.Name != strings.ToLower(v.Name) {
+			t.Errorf("value %+v", v)
+		}
+
+		seen[v.Name] = true
+	}
+
+	if n := len(FaultTriggers()); n != 20 {
+		t.Errorf("%d triggers", n)
+	}
+
+	for _, v := range FaultTriggers() {
+		if TriggerGroupOf(v.Name) == "" {
+			t.Errorf("%s has no group", v.Name)
+		}
+	}
+
+	if TriggerGroupOf("concurrency") != "review" || TriggerGroupOf("workload-stress") != "system-test" ||
+		TriggerGroupOf("load") != "" {
+		t.Error("a trigger is in the wrong group")
+	}
+}
+
 func TestAFindingPointsWithinThreeLines(t *testing.T) {
 	t.Parallel()
 

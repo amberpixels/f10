@@ -245,7 +245,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 6. A debug brief: once the task exists, move the brief to its id, then record what its Attribution section holds; a failure is one line in the report.
    when: the description is a debug brief's path
    $ f10 task brief <new-id> --from <the brief's path>
-   $ f10 task regression <new-id> --commit <sha> --lines <path:start-end> --found-by <bisect|blame> --confidence <confirmed|likely|unclear> --repro <outcome's first word>
+   $ f10 task regression <new-id> --commit <sha> --lines <path:start-end> --found-by <bisect|blame> --confidence <confirmed|likely|unclear> --repro <outcome's first word> --type <type> --qualifier <qualifier> --trigger <trigger> --question "<one line>"
 7. Record a regression the user claimed, once the task exists; a failure is one line in the report.
    when: the description says it is a regression of another task
    $ f10 task regression <new-id> --claimed <id> --text "<the phrase>"
@@ -350,9 +350,9 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 2. Driven: a costly reproduction follows debug_costly=ask; a report with more than three problems, or a cause not confirmed, is one ask each.
 3. Write the brief with Write, the main agent and never a subagent: a task's at the path this prints, a raw report's at /work/app/.f10/debug/<slug>.md. visibility is public: plans and .f10/ paths may be named.
    $ f10 task brief ABC-1
-4. Attribute, on a task, once the brief is on disk: record the commit that introduced the bug, for every outcome but not a bug. It writes the line it prints into the brief.
+4. Attribute, on a task, once the brief is on disk: record the commit that introduced the bug and the fault's pattern, for every outcome but not a bug. It writes the line it prints into the brief.
    when: the input is a task id
-   $ f10 task regression ABC-1 --commit <sha> --lines <path:start-end> --found-by <bisect|blame> --confidence <confirmed|likely|unclear> --repro <outcome's first word>
+   $ f10 task regression ABC-1 --commit <sha> --lines <path:start-end> --found-by <bisect|blame> --confidence <confirmed|likely|unclear> --repro <outcome's first word> --type <type> --qualifier <qualifier> --trigger <trigger> --question "<one line>"
 5. End with the command that goes on. A chained skill runs after a brief that names a bug. A task with no chain ends with `/f10:plan ABC-1` offered. A raw report's brief goes to `/f10:capture <the brief's path> && /f10:plan`, run with the Skill tool.
 
 f10 workbook · step demo - what a change does, shown or handed over

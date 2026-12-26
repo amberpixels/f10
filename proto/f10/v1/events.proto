@@ -314,6 +314,14 @@ message RegressionFound {
   string finding = 9;
   string repro = 10;
   string note = 11;
+  // The fault pattern, from v2: the three fixed fields take their values
+  // from Orthogonal Defect Classification v5.2 (IBM, 2013), as slugs.
+  string fault_type = 12;
+  string fault_qualifier = 13;
+  string fault_trigger = 14;
+  // reviewer_question is the one question a reviewer would have had to ask
+  // to catch the fault.
+  string reviewer_question = 15;
 }
 
 // RegressionClaimed is ledger kind regression_claimed: a task whose own text
