@@ -1938,15 +1938,6 @@ An ended series moves to `reviews/archive/<id>.<N>/`, and the next round is 1.
 `f10 finish` and the janitor archive the directory the same way.
 A merge they see ends the series even when it had no rounds: it leaves an empty `reviews/archive/<id>.<N>/`, because the archive counts a task's PRs for its lore change (`docs/lore.md`).
 Each archived series holds a `closed` file naming its PR, its head and when it closed.
-
-`--snapshot` keeps the tree the next round reads, and prints the round's `reviewed:` and `snapshot:` header lines.
-The local review and the host review pass it, and a lookup (resolve, handoff, the CI review) does not, so a lookup writes nothing.
-On a clean tree it pins HEAD under `refs/reviewed/<sha>` and prints `reviewed: <sha>`.
-On a dirty tree it writes a commit of the working tree on HEAD, pins that the same way, and prints `reviewed: <sha> dirty` and `snapshot: <commit>`.
-The commit holds the tracked changes and the untracked files a review reads: text, not ignored, and no larger than 300 KB.
-It is built through a copy of the index, so the index, the working tree and the stash stay as they were, and the same tree always gives the same commit.
-A ref is named by its commit, so it never moves, nothing pushes it, and a squash merge or a deleted branch cannot take the reviewed tree away.
-A decline, or a branch checked out elsewhere, keeps nothing.
 So finishing the same PR again, or the janitor after it, closes nothing more.
 A series that ended only because a rebase left its `pr: none` rounds unreachable is marked `restart: yes`.
 Those rounds belong to the PR still to come, so it counts as no PR for the lore change.
@@ -1954,12 +1945,24 @@ A host that cannot be read keeps the series going, with a line on stderr, becaus
 It prints `dir:`, and `archive:` when a series moved.
 It prints `latest:`, the highest round's file, absent with none.
 It prints `pr:`, the branch's open PR for the next header, `none` without one.
-Last it prints the next round's `round:` and `path:`.
+Then it prints the next round's `round:` and `path:`, and under `--snapshot` its `reviewed:` and `snapshot:` lines last.
 Three cases decline, exit 3, with a `decline:` line and the findings behind it instead of the next round:
 
 - A branch whose work its base already holds by content, as after a squash merge ("already merged, nothing to review").
 - `1.md` holding a finding without a verdict.
 - `2.md` present, the last round, naming each finding whose latest block is an `ask` or still waits for a verdict.
+
+`--snapshot` keeps the tree the next round reads, and prints the round's `reviewed:` and `snapshot:` header lines.
+The local review and the host review pass it, and a lookup (resolve, handoff, the CI review) does not, so a lookup writes nothing.
+On a clean tree it pins HEAD under `refs/reviewed/<sha>` and prints `reviewed: <sha>`.
+On a dirty tree it writes a commit of the working tree on HEAD, pins that the same way, and prints `reviewed: <sha> dirty` and `snapshot: <commit>`.
+The commit holds the tracked changes and the untracked files a review reads: text, not ignored, and no larger than 300 KB.
+It is built through a copy of the index, so the index, the working tree and the stash stay as they were, and the same tree always gives the same commit.
+A ref is named by its commit, so it never moves, and a squash merge or a deleted branch cannot take the reviewed tree away.
+No default push sends it, but `git push --mirror` does, and a dirty round's commit holds uncommitted and untracked work.
+Nothing removes these refs: they stay for the life of the clone, because a regression can be traced to a round long after its task closed.
+`git for-each-ref refs/reviewed` lists them, and `git update-ref -d` drops one.
+A decline, or a branch checked out elsewhere, keeps nothing.
 `--json` emits the same.
 
 ## Standup

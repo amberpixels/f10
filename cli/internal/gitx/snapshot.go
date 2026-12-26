@@ -13,7 +13,7 @@ import (
 )
 
 // KeptRefs is where Keep pins a commit: outside refs/heads and refs/remotes,
-// so nothing pushes it and no branch listing shows it.
+// so no default push sends it and no branch listing shows it.
 const KeptRefs = "refs/reviewed/"
 
 // SnapshotMaxFile is the largest untracked file a snapshot takes in: a
@@ -121,7 +121,10 @@ func workingTree(ctx context.Context, dir string) (string, error) {
 	}
 
 	if paths.Len() > 0 {
-		_, err := gitEnv(ctx, dir, env, &paths, "add", "--pathspec-from-file=-", "--pathspec-file-nul")
+		// literal, or a name like [id].go or :top.go would be read as a glob or as pathspec magic
+		literal := append([]string{"GIT_LITERAL_PATHSPECS=1"}, env...)
+
+		_, err := gitEnv(ctx, dir, literal, &paths, "add", "--pathspec-from-file=-", "--pathspec-file-nul")
 		if err != nil {
 			return "", err
 		}

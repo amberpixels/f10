@@ -104,3 +104,25 @@ func TestSnapshotLeavesUnreadFilesOut(t *testing.T) {
 		t.Errorf("got %+v (%v), want HEAD kept", snap, err)
 	}
 }
+
+// An untracked name is a path, never a pattern: a glob in it must not pull
+// in the files a review leaves unread, and pathspec magic must not fail.
+func TestSnapshotReadsNamesLiterally(t *testing.T) {
+	t.Parallel()
+
+	r := snapshotRepo(t)
+	write(t, r.Dir, "[ab].txt", []byte("text\n"))
+	write(t, r.Dir, ":top.txt", []byte("text\n"))
+	write(t, r.Dir, "a.txt", []byte(strings.Repeat("x", gitx.SnapshotMaxFile+1)))
+	write(t, r.Dir, "b.txt", []byte{1, 0, 2})
+
+	snap, err := gitx.TakeSnapshot(t.Context(), r.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	files := strings.Fields(r.Git("ls-tree", "--name-only", snap.Commit))
+	if strings.Join(files, " ") != ":top.txt [ab].txt a.go" {
+		t.Errorf("the snapshot holds %q", files)
+	}
+}
