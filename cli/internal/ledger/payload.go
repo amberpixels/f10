@@ -80,9 +80,10 @@ func register[T proto.Message](r registry, names ...string) {
 	}
 }
 
-// additive raises kind's current version to n with no new message: versions
-// from before proto payloads that only added keys read with one message,
-// and rows keep their number for the older f10s that still read it.
+// additive raises kind's current version to n with no new message, for
+// added keys a reader must tell "written before the key" from "left empty".
+// An older f10 reads such a row as from a newer version, so add keys
+// within a version unless that difference matters.
 func additive(r registry, kind string, n int) {
 	vs := r[kind]
 	if len(vs) == 0 || n <= len(vs) {

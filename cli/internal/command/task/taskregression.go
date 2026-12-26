@@ -163,6 +163,16 @@ func regressionInput(cmd *cli.Command) (regression.Input, error) {
 		}
 	}
 
+	// no review could see an out-of-reach fault, so a review trigger contradicts the class
+	if in.Class == regression.OutOfReach && regression.TriggerGroupOf(in.FaultTrigger) == "review" {
+		return in, ui.Refuse(
+			ui.ExitUsage,
+			"pass a unit-test, function-test or system-test trigger with --class out-of-reach",
+			"--trigger %s is a review trigger, and --class out-of-reach says no review could see the fault",
+			in.FaultTrigger,
+		)
+	}
+
 	for _, s := range cmd.StringSlice("lines") {
 		rg, err := regression.ParseRange(s)
 		if err != nil {

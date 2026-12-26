@@ -46,11 +46,20 @@ func TestTaskRegressionCommand(t *testing.T) {
 	}
 
 	// a pattern word outside its list refuses, and records nothing
-	for _, bad := range [][]string{{"--type", "typo"}, {"--qualifier", "wrong"}, {"--trigger", "load"}} {
+	for _, bad := range [][]string{
+		{"--type", "typo"},
+		{"--qualifier", "wrong"},
+		{"--trigger", "load"},
+		{"--class", "out-of-reach", "--trigger", "logic-flow"},
+	} {
 		if r := runApp(t, append([]string{"task", "regression", "--repro", "traced"}, bad...)...); r.err == nil {
-			t.Errorf("an unknown %s was accepted", bad[0])
+			t.Errorf("%v was accepted", bad)
 		}
 	}
+
+	// an out-of-reach fault with a test trigger is the pairing the trigger exists for
+	runApp(t, "task", "regression", "--repro", "traced",
+		"--class", "out-of-reach", "--trigger", "test-interaction").must(t)
 
 	var kinds []string
 
@@ -80,7 +89,7 @@ func TestTaskRegressionCommand(t *testing.T) {
 		}
 	}
 
-	if got := strings.Join(kinds, " "); got != "regression_found regression_claimed regression_found" {
+	if got := strings.Join(kinds, " "); got != "regression_found regression_claimed regression_found regression_found" {
 		t.Errorf("kinds %q", got)
 	}
 }
