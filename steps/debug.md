@@ -68,7 +68,7 @@ A driven run trusts it when the cited code still reads as the task says, and ver
    - `## Evidence` - what shows the bug, and what was tried
    - `## Root cause` - the cause, since when, and whom it affects
    - `## Test` - the test that fails before the fix, its code included, else a manual check
-   - `## Attribution` - a raw report only: the commit that introduced the bug, the faulty lines and how they were found.
+   - `## Attribution` - a raw report only: the commit that introduced the bug, the faulty lines and how they were found, and the fault's pattern (**Attribute**).
      The capture step records them once the task exists.
 
    A `not a bug` brief holds only `## Report` and `## Answer`, with the evidence for the answer.
@@ -100,6 +100,19 @@ On a task, every outcome but `not a bug` records the commit that introduced the 
 The commit is the `git bisect` result when one ran, else `git blame` on the root-cause lines at the base, which is only a lead until its diff is read.
 A fault no diff review could see adds `--class out-of-reach`.
 With no cause or no commit, drop `--commit` and `--lines`.
+
+A known cause also records the fault's pattern, so the same kind of miss can be counted later, with or without a commit.
+The words are those of Orthogonal Defect Classification:
+- `--type`, what was wrong: `assignment` (a value set wrongly or never), `checking` (a missing or wrong condition), `algorithm` (wrong logic, fixed with no design change), `function` (the fix needs a design change), `timing` (a shared resource not serialized), `interface` (a wrong exchange between modules or functions), `relationship` (a wrong association between data structures or procedures).
+- `--qualifier`: `missing` (code that should be there is not), `incorrect` (it is there and wrong), `extraneous` (it should not be there).
+- `--trigger`, what would have exposed it.
+  A fault a review could have seen takes a review trigger, and an `out-of-reach` one takes a test trigger.
+  - review: `design-conformance` (comparing with the spec), `logic-flow` (following the logic or data), `backward-compatibility`, `lateral-compatibility` (with the systems it talks to), `concurrency`, `internal-document` (wrong comments or internal docs), `language-dependency`, `side-effect` (behavior outside the code under review), `rare-situation` (an unusual configuration or use)
+  - unit test: `simple-path` (one branch), `complex-path` (a combination of branches)
+  - function test: `test-coverage` (a plain call), `test-variation` (invalid, extreme or boundary inputs), `test-sequencing` (calls in a particular order), `test-interaction` (two bodies of code together)
+  - system test: `workload-stress`, `recovery-exception` (a handler or recovery path running), `startup-restart`, `hardware-configuration`, `software-configuration`
+- `--question`: one line, the question a reviewer would have had to ask to catch the fault.
+
 A failure here is one line in the report, never a stop.
 f10 writes a printed task into the brief's header as `regression of: <the line>`, and the plan's `Regression of:` header comes from there.
 A raw report has no task id yet, so its brief's `## Attribution` section holds the same facts, and capture records them.

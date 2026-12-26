@@ -21,6 +21,8 @@ Two kinds record where a bug came from, both on the bug task's row and both writ
 `regression_found` is what the debug step established.
 It names the origin task, the commit and the faulty lines.
 It also records how review let the fault through, and the reproduction outcome.
+From version 2 it also carries the fault's pattern: `fault_type`, `fault_qualifier` and `fault_trigger`, three fixed lists from Orthogonal Defect Classification, and `reviewer_question`, the question a reviewer would have had to ask ([cli.md](cli.md#the-fault-pattern)).
+A version 1 row was written before the pattern existed, so it counts as not asked, where a version 2 row with empty fields was asked and given none.
 `regression_claimed` is the origin the task's own text named when it was captured.
 The two can disagree, and both stand.
 `f10 history` ([cli.md](cli.md#history)) reads `regression_found` to count the bugs traced to the files it is asked about, or to the tasks that touched them.

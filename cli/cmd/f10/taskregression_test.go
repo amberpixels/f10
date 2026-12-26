@@ -27,7 +27,9 @@ func TestTaskRegressionCommand(t *testing.T) {
 	sha := strings.TrimSpace(testkit.Git(t, repo, "rev-parse", "HEAD"))
 
 	got := runApp(t, "task", "regression", "--commit", sha, "--lines", "calc.go:3",
-		"--found-by", "blame", "--confidence", "likely", "--repro", "obvious").must(t)
+		"--found-by", "blame", "--confidence", "likely", "--repro", "obvious",
+		"--type", "assignment", "--qualifier", "incorrect", "--trigger", "simple-path",
+		"--question", "Is n ever read before it is set?").must(t)
 	if strings.TrimSpace(got) != "DM-4 (unreviewed, likely)" {
 		t.Errorf("printed %q", got)
 	}
@@ -41,6 +43,13 @@ func TestTaskRegressionCommand(t *testing.T) {
 
 	if r := runApp(t, "task", "regression", "--repro", "maybe", "--confidence", "likely"); r.err == nil {
 		t.Error("an unknown --repro was accepted")
+	}
+
+	// a pattern word outside its list refuses, and records nothing
+	for _, bad := range [][]string{{"--type", "typo"}, {"--qualifier", "wrong"}, {"--trigger", "load"}} {
+		if r := runApp(t, append([]string{"task", "regression", "--repro", "traced"}, bad...)...); r.err == nil {
+			t.Errorf("an unknown %s was accepted", bad[0])
+		}
 	}
 
 	var kinds []string
@@ -62,6 +71,11 @@ func TestTaskRegressionCommand(t *testing.T) {
 			if err != nil || p.GetOriginTask() != "DM-4" || p.GetRepro() != "obvious" ||
 				p.GetLines()[0] != "calc.go:3-3" {
 				t.Errorf("found %+v %v", p, err)
+			}
+
+			if p.GetFaultType() != "assignment" || p.GetFaultQualifier() != "incorrect" ||
+				p.GetFaultTrigger() != "simple-path" || p.GetReviewerQuestion() != "Is n ever read before it is set?" {
+				t.Errorf("fault pattern %+v", p)
 			}
 		}
 	}

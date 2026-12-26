@@ -533,6 +533,9 @@
       "oneOf": [
         {
           "$ref": "#/$defs/regression_found.v1"
+        },
+        {
+          "$ref": "#/$defs/regression_found.v2"
         }
       ]
     },
@@ -546,6 +549,15 @@
           "type": "string"
         },
         "confidence": {
+          "type": "string"
+        },
+        "fault_qualifier": {
+          "type": "string"
+        },
+        "fault_trigger": {
+          "type": "string"
+        },
+        "fault_type": {
           "type": "string"
         },
         "finding": {
@@ -575,6 +587,9 @@
         "repro": {
           "type": "string"
         },
+        "reviewer_question": {
+          "type": "string"
+        },
         "round": {
           "type": "string"
         },
@@ -583,6 +598,69 @@
         }
       },
       "required": [],
+      "type": "object"
+    },
+    "regression_found.v2": {
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "string"
+        },
+        "fault_qualifier": {
+          "type": "string"
+        },
+        "fault_trigger": {
+          "type": "string"
+        },
+        "fault_type": {
+          "type": "string"
+        },
+        "finding": {
+          "type": "string"
+        },
+        "found_by": {
+          "type": "string"
+        },
+        "lines": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "note": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "origin_task": {
+          "type": "string"
+        },
+        "repro": {
+          "type": "string"
+        },
+        "reviewer_question": {
+          "type": "string"
+        },
+        "round": {
+          "type": "string"
+        },
+        "v": {
+          "const": 2
+        }
+      },
+      "required": [
+        "v"
+      ],
       "type": "object"
     },
     "review_round_opened": {

@@ -90,4 +90,6 @@ func init() {
 	// v2 of each added the run context's keys
 	additive(kinds, RunStarted, 2)
 	additive(kinds, SessionStopped, 2)
+	// v2 added the fault pattern, so a v1 row reads as not asked, not as left empty
+	additive(kinds, RegressionFound, 2)
 }
