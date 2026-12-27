@@ -45,6 +45,7 @@ Never drop a finding as wrong, never rewrite a body and never lower a severity.
    `## Task rules` gets one line per rule.
    Where the parts differ on a rule, `broken` wins, then `held`, then `not settled`, and the line keeps the winner's evidence.
    A `broken` line names the merged block's new id, never the part's.
+   When the cut left that block out, the line names the part block instead, such as `broken, cut: a 1.4`, so a reader finds it in the part.
 5. **Write the header and the categories.**
    The header is a single round's, with `reviewers: 2` after the `depth:` line, or where that line would be.
    The category counts are of the blocks written.
@@ -61,4 +62,6 @@ When both fail, the step fails.
 
 ## The report
 
-Add one line to the review step's report: how many findings each reviewer raised, and how many both did.
+The verdict, the count per category and the `Not shown:` line come from the merged file.
+Relay neither reviewer's summary, because each counts its own uncut part.
+Then add one line: how many findings each reviewer raised, and how many both did.

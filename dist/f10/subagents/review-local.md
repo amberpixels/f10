@@ -346,6 +346,7 @@ It keeps the brief below, with three cuts:
   The other two core categories and the project's categories are skipped, though guardrails still bind under correctness.
 - Only findings with `confidence: confirmed` are written, except a `blocker` or a `major`, which is written at either confidence.
 - Every `blocker` and `major` is written, and at most two of the rest in total, where point 7 allows three.
+  A paired reviewer leaves this cut to the main agent too.
 
 A `full` review is the brief as written.
 

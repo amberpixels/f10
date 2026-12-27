@@ -421,6 +421,8 @@ func abs(n int) int {
 	return n
 }
 
+var partRef = regexp.MustCompile(`\b([ab])\s+(\d+\.\d+)\b`)
+
 var findingID = regexp.MustCompile(`\b\d+\.\d+\b`)
 
 func severityRank(sev string) int {
@@ -474,6 +476,7 @@ func checkPaired(_ context.Context, dir string, s Scenario) Check {
 	}
 
 	places := slices.Concat(s.Planted, s.Known)
+	partIDs := map[string]bool{} // `a 1.2`, every block of either part
 	parts := filepath.Join(storage.InRepo(dir).Reviews(s.Task), "parts")
 
 	for _, letter := range []string{"a", "b"} {
@@ -497,6 +500,7 @@ func checkPaired(_ context.Context, dir string, s Scenario) Check {
 
 		for _, fd := range part.Findings {
 			ids[fd.ID] = true
+			partIDs[letter+" "+fd.ID] = true
 
 			if severityRank(fd.Severity) > 1 { // below major: the cut may drop it
 				continue
@@ -522,13 +526,17 @@ func checkPaired(_ context.Context, dir string, s Scenario) Check {
 			w := where{file: file, line: line}
 
 			// two reviewers anchor one fault a line or two apart, so a block
-			// kept beside this one is the same report, not a lost one
+			// kept beside this one is the same report, unless it sits in a
+			// place of its own, which makes it another finding
+			beside := false
+
 			if intoFile, intoLine, ok := into.Location(); ok && intoFile == file && abs(intoLine-line) <= joinSlack {
-				continue
+				kept := where{file: intoFile, line: intoLine}
+				beside = !slices.ContainsFunc(places, func(p Planted) bool { return p.covers(kept) && !p.covers(w) })
 			}
 
 			for _, p := range places {
-				if p.covers(w) && !slices.ContainsFunc(merged, p.covers) {
+				if !beside && p.covers(w) && !slices.ContainsFunc(merged, p.covers) {
 					problems = append(problems, fmt.Sprintf(
 						"%s reported %s:%d-%d, which no merged block does", at, p.File, p.From, p.To))
 				}
@@ -544,6 +552,11 @@ func checkPaired(_ context.Context, dir string, s Scenario) Check {
 
 	for _, r := range f.Rules {
 		if r.State != "broken" {
+			continue
+		}
+
+		// a broken rule whose block the cut left out names the part block
+		if m := partRef.FindStringSubmatch(r.Note); len(m) == 3 && partIDs[m[1]+" "+m[2]] {
 			continue
 		}
 

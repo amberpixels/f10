@@ -436,6 +436,7 @@ func TestPairedCheck(t *testing.T) {
 		body   string
 		a, b   string
 		detail string
+		places []Planted // the scenario's, when the case needs its own
 	}{
 		"joined and kept": {
 			body: header + rules + "\n## Findings\n\n" + blockAt("1.1", "blocker", 22, "b 1.2") +
@@ -450,6 +451,17 @@ func TestPairedCheck(t *testing.T) {
 		"a join kept on the line beside the place": {
 			body: header + "\n## Findings\n\n" + blockAt("1.1", "blocker", 19, "b 1.2") +
 				blockAt("1.2", "major", 5, "a 1.1, b 1.1"),
+			a: a, b: b,
+		},
+		"a join into a neighbouring place": {
+			body: header + "\n## Findings\n\n" + blockAt("1.1", "major", 12, "a 1.1, b 1.1"),
+			a:    blockAt("1.1", "major", 10, ""), b: blockAt("1.1", "major", 12, ""),
+			detail: "a 1.1 (major) reported main.go:1-10, which no merged block does",
+			places: []Planted{{File: "main.go", From: 1, To: 10}, {File: "main.go", From: 11, To: 14}},
+		},
+		"a broken rule whose block was cut names the part": {
+			body: header + "\n## Task rules\n\n- \"a name is checked\" - broken, cut: a 1.2\n\n## Findings\n\n" +
+				blockAt("1.1", "blocker", 22, "b 1.2") + blockAt("1.2", "major", 5, "a 1.1, b 1.1"),
 			a: a, b: b,
 		},
 		"not a paired round": {
@@ -510,7 +522,12 @@ func TestPairedCheck(t *testing.T) {
 			part(t, dir, "b", c.b)
 		}
 
-		got := checkPaired(t.Context(), dir, Scenario{Task: "T-1", Planted: places})
+		in := places
+		if c.places != nil {
+			in = c.places
+		}
+
+		got := checkPaired(t.Context(), dir, Scenario{Task: "T-1", Planted: in})
 		if got.Pass != (c.detail == "") || !strings.Contains(got.Detail, c.detail) {
 			t.Errorf("%s = %+v, want %q", name, got, c.detail)
 		}
