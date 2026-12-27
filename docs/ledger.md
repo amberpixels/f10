@@ -25,6 +25,9 @@ From version 2 it also carries the fault's pattern ([cli.md](cli.md#the-fault-pa
 `fault_type`, `fault_qualifier` and `fault_trigger` each take a word from a fixed list that comes from Orthogonal Defect Classification.
 `reviewer_question` is the question a reviewer would have had to ask to catch the fault.
 A version 1 row was written before the pattern existed, so it counts as not asked, where a version 2 row with empty fields was asked and given none.
+From version 3 an `unreviewed` row carries `unreviewed_reason`, which says why no review saw the lines ([cli.md](cli.md#why-a-fault-was-unreviewed)).
+It is `no-review-step`, `changed-after-review`, `review-not-run` or `no-flow`.
+It is empty when the evidence could not tell.
 `regression_claimed` is the origin the task's own text named when it was captured.
 The two can disagree, and both stand.
 `f10 history` ([cli.md](cli.md#history)) reads `regression_found` to count the bugs traced to the files it is asked about, or to the tasks that touched them.

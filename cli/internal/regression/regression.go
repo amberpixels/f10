@@ -99,6 +99,11 @@ type Input struct {
 	// the fault pattern, each empty when the agent gave none
 	FaultType, FaultQualifier, FaultTrigger string
 	Question                                string // what a reviewer would have had to ask
+
+	// the agent's reading, used only where the evidence cannot tell
+	UnreviewedReason string
+	// the ledger's record of the origin task, nil for none
+	Flow func(ctx context.Context, task string) (FlowFacts, bool)
 }
 
 // Attribute is the regression_found payload for in.
@@ -140,6 +145,7 @@ func Attribute(ctx context.Context, in Input) *ledger.RegressionFoundPayload {
 
 	c := a.classify(ctx, p.GetOriginTask())
 	p.Class, p.Round, p.Finding = c.class, c.round, c.finding
+	p.UnreviewedReason = c.reason
 
 	p.Note = c.note
 	if c.unsure {
@@ -308,6 +314,7 @@ func (a attribution) untracked(ctx context.Context) string {
 // row's confidence, since the class was read without the evidence it needs.
 type classified struct {
 	class, round, finding, note string
+	reason                      string // only with Unreviewed
 	unsure                      bool
 }
 
@@ -325,6 +332,8 @@ func (a attribution) classify(ctx context.Context, task string) classified {
 
 	held, total := false, 0
 	unread := unreadRounds{}
+
+	var seen []seenRound
 
 	for _, sr := range series {
 		// ids restart at 1.1 in each PR's series, so a verdict is read in its own
@@ -345,35 +354,53 @@ func (a attribution) classify(ctx context.Context, task string) classified {
 				return c
 			}
 
+			wasRead := true
+
 			switch {
 			case len(blocks) == 0:
 				unread[whyNoBase]++
+
+				wasRead = false
 			case why != "":
 				unread[why]++
+
+				wasRead = false
 			case !reachable:
 				unread[whyGone]++
+
+				wasRead = false
 			case ambiguous:
 				unread[whyRepeated]++
+
+				wasRead = false
 			case len(found) == len(blocks):
 				held = true
 			}
+
+			// a round written before its PR opened says pr: none, and its series knows
+			pr := r.PR
+			if pr == 0 {
+				pr = sr.pr
+			}
+
+			seen = append(seen, seenRound{pr: pr, series: sr.number, read: wasRead})
 		}
 	}
 
 	switch {
 	case total == 0 && a.judgedProceed(task):
 		return classified{class: JudgedProceed, note: note, unsure: unsure}
-	case total == 0:
-		return classified{class: Unreviewed, note: note, unsure: unsure}
 	case held:
 		return classified{class: Missed, note: note, unsure: unsure}
-	case unread.total() == total:
+	case total > 0 && unread.total() == total:
 		return classified{class: Missed, unsure: true, note: joinNotes(note,
 			"no round's reviewed lines could be read without doubt ("+unread.String()+
 				"); classified from the findings alone")}
 	}
 
-	return classified{class: Unreviewed, note: note, unsure: unsure}
+	reason, why := a.unreviewed(ctx, task, seen, len(series), blocks)
+
+	return classified{class: Unreviewed, reason: reason, note: joinNotes(note, why), unsure: unsure}
 }
 
 // Why a round's reviewed lines cannot be read, as the row's note names it.
@@ -435,25 +462,65 @@ func (a attribution) readAt(ctx context.Context, r *findings.File) (string, stri
 // archive directory, empty for the live one.
 type reviewSeries struct {
 	archived string
+	number   int // the PR's place among the task's PRs, from 1
+	pr       int // the PR its closed file names, 0 for none or the live series
 	files    []*findings.File
+}
+
+// seriesSuffix is n of an archived series <task>.<n>.
+func seriesSuffix(dir, task string) int {
+	_, n, _ := strings.Cut(filepath.Base(dir), task+".")
+	out, _ := strconv.Atoi(n)
+
+	return out
+}
+
+// seriesEnd reads an archived series' closed file: the PR it ended, and
+// whether it was a restart, rounds a rebase ended before any PR existed.
+func seriesEnd(dir string) (int, bool) {
+	raw, _ := os.ReadFile(filepath.Join(dir, "closed"))
+
+	pr, restart := 0, false
+
+	for line := range strings.SplitSeq(string(raw), "\n") {
+		key, value, _ := strings.Cut(line, ":")
+
+		switch value = strings.TrimSpace(value); key {
+		case "pr":
+			pr, _ = strconv.Atoi(strings.TrimLeft(value, "#!"))
+		case "restart":
+			restart = value == "yes"
+		}
+	}
+
+	return pr, restart
 }
 
 // rounds is every series of the task, live and archived, of the files that
 // parse.
 func (a attribution) rounds(task string) []reviewSeries {
 	live := storage.Root(a.in.StorageRoot).Reviews(task)
-	dirs := []string{live}
 
 	// finish moves a PR's rounds to archive/<task>.<N>/
 	archived, _ := filepath.Glob(filepath.Join(storage.ArchiveOf(filepath.Dir(live)), task+".*"))
-	dirs = append(dirs, archived...)
+	slices.SortFunc(archived, func(x, y string) int { return seriesSuffix(x, task) - seriesSuffix(y, task) })
 
 	var out []reviewSeries
 
-	for _, dir := range dirs {
-		sr := reviewSeries{}
+	// a directory's number counts restarts too, so PRs are counted here: a
+	// restart is still the PR that follows it, and the live series is the last
+	prs := 0
+
+	for _, dir := range append(archived, live) {
+		sr := reviewSeries{number: prs + 1}
+
 		if dir != live {
 			sr.archived = filepath.Base(dir)
+
+			var restart bool
+			if sr.pr, restart = seriesEnd(dir); !restart {
+				prs++
+			}
 		}
 
 		for _, path := range findings.Series(dir) {

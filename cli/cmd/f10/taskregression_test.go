@@ -2,10 +2,14 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"google.golang.org/protobuf/proto"
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/testkit"
@@ -91,5 +95,133 @@ func TestTaskRegressionCommand(t *testing.T) {
 
 	if got := strings.Join(kinds, " "); got != "regression_found regression_claimed regression_found regression_found" {
 		t.Errorf("kinds %q", got)
+	}
+}
+
+// task regression reads why an unreviewed fault was unreviewed off the
+// origin task's flow rows, and takes --unreviewed only where they say nothing.
+func TestTaskRegressionSaysWhyUnreviewed(t *testing.T) {
+	repo := testkit.TracedRepo(t, "DM-9/fix", "")
+	t.Chdir(repo)
+	t.Setenv(ledger.PathEnv, filepath.Join(t.TempDir(), "f10.db"))
+
+	// landed is a commit of task that set line 3, which no round reviewed
+	landed := func(task string) string {
+		t.Helper()
+
+		body := "package calc\n\nvar n = \"" + task + "\"\n"
+		if err := os.WriteFile(filepath.Join(repo, "calc.go"), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		testkit.Git(t, repo, "add", "calc.go")
+		testkit.Git(t, repo, "commit", "-q", "-m", "set n\n\nTask: "+task)
+
+		return strings.TrimSpace(testkit.Git(t, repo, "rev-parse", "HEAD"))
+	}
+
+	reason := func(sha string, extra ...string) (string, string) {
+		t.Helper()
+
+		runApp(t, append([]string{
+			"task", "regression", "--commit", sha, "--lines", "calc.go:3",
+			"--confidence", "likely", "--repro", "obvious",
+		}, extra...)...).must(t)
+
+		rows := strings.Split(strings.TrimSpace(runApp(t, "ledger", "dump", "--json").must(t)), "\n")
+
+		var e ledger.Event
+		if err := json.Unmarshal([]byte(rows[len(rows)-1]), &e); err != nil {
+			t.Fatal(err)
+		}
+
+		p, err := ledger.Decode[*ledger.RegressionFoundPayload](e)
+		if err != nil || p.GetClass() != "unreviewed" {
+			t.Fatalf("row %+v %v", p, err)
+		}
+
+		return p.GetUnreviewedReason(), p.GetNote()
+	}
+
+	past, n := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC), 0
+
+	// seed records a row about task at the given time, before every commit
+	// here unless the test says otherwise
+	seed := func(at time.Time, task, kind string, p proto.Message) {
+		t.Helper()
+
+		e := ledger.MustEvent(kind, p)
+		e.ID, e.At, e.Task = fmt.Sprintf("01DXF6DT0000000000000000%02d", n), at, task
+		e.Project = ledger.Where(t.Context(), repo).Project
+		n++
+
+		ledger.Record(t.Context(), e)
+	}
+
+	pipeline := func(entries ...string) *ledger.ClaimPayload { return &ledger.ClaimPayload{Pipeline: entries} }
+
+	// an empty ledger cannot tell a task run by hand from one older than it
+	sha := landed("DM-4")
+	if got, note := reason(sha, "--unreviewed", "no-flow"); got != "no-flow" ||
+		!strings.Contains(note, "stated by the debug step") {
+		t.Errorf("stated reason %q, note %q", got, note)
+	}
+
+	// a ledger older than the commit, with no flow row for the origin
+	seed(past, "DM-1", ledger.StateSet, &ledger.ClaimPayload{Leaf: "implement"})
+
+	if got, note := reason(sha); got != "no-flow" || note != "" {
+		t.Errorf("no flow: reason %q, note %q", got, note)
+	}
+
+	// a flow that ran the task after the commit says nothing about it
+	seed(time.Now().Add(time.Hour), "DM-4", ledger.StatePipeline, pipeline("implement", "pr"))
+
+	if got, _ := reason(sha); got != "no-flow" {
+		t.Errorf("a later run: reason %q", got)
+	}
+
+	seed(past, "DM-4", ledger.StatePipeline, pipeline("implement", "pr"))
+
+	if got, _ := reason(sha, "--unreviewed", "no-flow"); got != "no-review-step" {
+		t.Errorf("a flow with no review: reason %q", got)
+	}
+
+	// the same task also ran a flow with a review: the rows cannot say which landed it
+	seed(past, "DM-4", ledger.StatePipeline, pipeline("implement", "pr", "review:local"))
+
+	if got, note := reason(sha); got != "" || !strings.Contains(note, "with a review and without one") {
+		t.Errorf("mixed flows: reason %q, note %q", got, note)
+	}
+
+	sha = landed("DM-5")
+	seed(past, "DM-5", ledger.StatePipeline, pipeline("implement", "pr", "review:local"))
+
+	if got, _ := reason(sha); got != "review-not-run" {
+		t.Errorf("a review entry and no round: reason %q", got)
+	}
+
+	seed(past, "DM-5", ledger.ReviewRoundOpened, &ledger.ReviewRoundOpenedPayload{Round: "1"})
+
+	if got, note := reason(sha); got != "" || !strings.Contains(note, "a round was opened") {
+		t.Errorf("a round on the ledger: reason %q, note %q", got, note)
+	}
+
+	// rows older than the pipeline hold only the leaves the run reached
+	sha = landed("DM-6")
+	seed(past, "DM-6", ledger.StateSet, &ledger.ClaimPayload{Leaf: "implement"})
+
+	if got, note := reason(sha); got != "" || !strings.Contains(note, "entries were not recorded") {
+		t.Errorf("leaves alone: reason %q, note %q", got, note)
+	}
+
+	seed(past, "DM-6", ledger.StateSet, &ledger.ClaimPayload{Leaf: "review (local)"})
+
+	if got, _ := reason(sha); got != "review-not-run" {
+		t.Errorf("a review leaf: reason %q", got)
+	}
+
+	if r := runApp(t, "task", "regression", "--repro", "traced", "--unreviewed", "nobody-looked"); r.err == nil {
+		t.Error("an unknown --unreviewed was accepted")
 	}
 }

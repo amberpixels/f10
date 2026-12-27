@@ -266,24 +266,12 @@ func (l *Ledger) List(ctx context.Context, f Filter) ([]Event, error) {
 
 // Last returns the newest event f matches, and false when none does.
 func (l *Ledger) Last(ctx context.Context, f Filter) (Event, bool, error) {
-	if f.none() {
-		return Event{}, false, nil
-	}
+	return l.one(ctx, f, r3.NewSortDescSpec(r3.NewFieldSpec("id")))
+}
 
-	events, _, err := l.repo.List(ctx, r3.Query{
-		Filters:    f.filters(),
-		Sorts:      r3.Sorts{r3.NewSortDescSpec(r3.NewFieldSpec("id"))},
-		Pagination: r3.NewOffsetPagination(0, 1),
-	})
-	if err != nil {
-		return Event{}, false, fmt.Errorf("ledger: %w", err)
-	}
-
-	if len(events) == 0 {
-		return Event{}, false, nil
-	}
-
-	return events[0], true, nil
+// First returns the oldest event f matches, and false when none does.
+func (l *Ledger) First(ctx context.Context, f Filter) (Event, bool, error) {
+	return l.one(ctx, f, r3.NewSortAscSpec(r3.NewFieldSpec("id")))
 }
 
 // ReadEvents is the events f matches in the database at path, oldest first,
@@ -303,6 +291,25 @@ func ReadEvents(ctx context.Context, path string, f Filter) ([]Event, error) {
 	defer l.Close()
 
 	return l.List(ctx, f)
+}
+
+// ReadFirst is the oldest event f matches in the database at path, what
+// writers spooled included. A missing database has none.
+func ReadFirst(ctx context.Context, path string, f Filter) (Event, bool, error) {
+	_ = SyncAt(ctx, path) // a failed replay still reads what the database holds
+
+	l, err := OpenRead(ctx, path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Event{}, false, nil
+	}
+
+	if err != nil {
+		return Event{}, false, err
+	}
+
+	defer l.Close()
+
+	return l.First(ctx, f)
 }
 
 // Count is how many events f matches.
@@ -415,4 +422,26 @@ func (l *Ledger) insert(ctx context.Context, e Event) error {
 	}
 
 	return nil
+}
+
+// one is the first event f matches under sort.
+func (l *Ledger) one(ctx context.Context, f Filter, sort *r3.SortSpec) (Event, bool, error) {
+	if f.none() {
+		return Event{}, false, nil
+	}
+
+	events, _, err := l.repo.List(ctx, r3.Query{
+		Filters:    f.filters(),
+		Sorts:      r3.Sorts{sort},
+		Pagination: r3.NewOffsetPagination(0, 1),
+	})
+	if err != nil {
+		return Event{}, false, fmt.Errorf("ledger: %w", err)
+	}
+
+	if len(events) == 0 {
+		return Event{}, false, nil
+	}
+
+	return events[0], true, nil
 }

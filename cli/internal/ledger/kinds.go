@@ -92,4 +92,6 @@ func init() {
 	additive(kinds, SessionStopped, 2)
 	// v2 added the fault pattern, so a v1 row reads as not asked, not as left empty
 	additive(kinds, RegressionFound, 2)
+	// v3 added why an unreviewed fault was unreviewed
+	additive(kinds, RegressionFound, 3)
 }

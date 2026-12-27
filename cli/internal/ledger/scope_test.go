@@ -151,6 +151,10 @@ func TestFilterFieldsAndLast(t *testing.T) {
 	if _, ok, err := l.Last(ctx, Filter{Session: "none"}); ok || err != nil {
 		t.Errorf("last of nothing: %v %v", ok, err)
 	}
+
+	if e, ok, err := l.First(ctx, Filter{Session: "s1"}); err != nil || !ok || e.ID != events[0].ID {
+		t.Errorf("first: %s %v %v", e.ID, ok, err)
+	}
 }
 
 func TestScopes(t *testing.T) {
