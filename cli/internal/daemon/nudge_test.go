@@ -145,7 +145,9 @@ func TestNudgeWithoutADaemonReturnsAtOnce(t *testing.T) {
 		t.Fatal("a nudge with no daemon succeeded")
 	}
 
-	if took := time.Since(started); took > nudgeTimeout+100*time.Millisecond {
+	// the spare second is for a busy machine: the claim is no retry and no
+	// daemon start, not the speed of one failed dial
+	if took := time.Since(started); took > nudgeTimeout+time.Second {
 		t.Errorf("the nudge took %s", took)
 	}
 

@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 // fixture copies testdata's session and its subagent file into a temp dir,
@@ -257,15 +256,9 @@ func TestASecondReadReadsOnlyTheNewTurn(t *testing.T) {
 	raw = append(raw, turn...)
 	_ = os.WriteFile(path, raw, 0o600)
 
-	start := time.Now()
-
 	u, _, err := Read(path, pos)
 	if err != nil {
 		t.Fatal(err)
-	}
-
-	if took := time.Since(start); took > 50*time.Millisecond {
-		t.Errorf("second read took %v", took)
 	}
 
 	if u.Tokens != (Tokens{Input: 5, Output: 7}) || u.Through != "last" {

@@ -45,7 +45,7 @@ func TestWatchRunsPassesUntilNothingIsLeft(t *testing.T) {
 	project := t.TempDir()
 	s := &Server{
 		Dir: runDir(t), Version: "v1", Child: shellChild, Pass: passScript,
-		WatchEvery: 30 * time.Millisecond, Tick: 10 * time.Millisecond, Idle: 50 * time.Millisecond,
+		WatchEvery: 30 * time.Millisecond, Tick: 10 * time.Millisecond,
 	}
 	done := serve(t, s)
 
@@ -55,6 +55,8 @@ func TestWatchRunsPassesUntilNothingIsLeft(t *testing.T) {
 	if err != nil || rep.Log == "" {
 		t.Fatalf("watch: %+v, %v", rep, err)
 	}
+
+	armIdle(s)
 
 	waitFor(t, "a second pass", func() bool { return len(passes(t, project)) >= 2 })
 

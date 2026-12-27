@@ -68,6 +68,16 @@ func serve(t *testing.T, s *Server) <-chan error {
 	}
 }
 
+// armIdle puts a short idle limit in force from now. serve leaves the limit
+// at its default, so a test goroutine held up on a busy machine cannot lose
+// the daemon before the thing that should keep it up exists.
+func armIdle(s *Server) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.Idle, s.last = 50*time.Millisecond, time.Now()
+}
+
 // endDrives kills the drives and watch passes s still runs when the test ends,
 // and waits for Serve, which closes stopped. One that ignores the drain would
 // otherwise outlive a test that ended before its stop, and the test binary too.
@@ -310,9 +320,11 @@ func TestServeExitsWhenIdle(t *testing.T) {
 	t.Parallel()
 
 	s := &Server{
-		Dir: runDir(t), Version: "v1", Child: shellChild, Idle: 50 * time.Millisecond, Tick: 10 * time.Millisecond,
+		Dir: runDir(t), Version: "v1", Child: shellChild, Tick: 10 * time.Millisecond,
 	}
 	done := serve(t, s)
+
+	armIdle(s)
 
 	select {
 	case err := <-done:
@@ -698,13 +710,15 @@ func TestDrainReadsADriveNumberedLate(t *testing.T) {
 	var logged bytes.Buffer
 
 	s := &Server{
-		Dir: dir, Version: "v1", Child: shellChild, DrainWait: 600 * time.Millisecond, Log: stdlog.New(&logged, "", 0),
+		Dir: dir, Version: "v1", Child: shellChild, DrainWait: 2 * time.Second, Log: stdlog.New(&logged, "", 0),
 	}
 	done := serve(t, s)
 
-	trapped := filepath.Join(t.TempDir(), "trapped")
-	script := `trap '' USR1; : > '` + trapped + `'; sleep 0.3; echo 7 > "$` + NumberFileEnv +
-		`"; while :; do sleep 0.05; done`
+	// the drive numbers itself only once the test says the drain has begun,
+	// so the number is late by an event and not by a sleep
+	trapped, draining := filepath.Join(t.TempDir(), "trapped"), filepath.Join(t.TempDir(), "draining")
+	script := `trap '' USR1; : > '` + trapped + `'; while [ ! -e '` + draining + `' ]; do sleep 0.05; done; ` +
+		`echo 7 > "$` + NumberFileEnv + `"; while :; do sleep 0.05; done`
 	run := request{Op: opRun, Argv: []string{script}, Dir: "/", Root: "/a"}
 	if _, err := call(t.Context(), dir, run, 0); err != nil {
 		t.Fatal(err)
@@ -722,6 +736,10 @@ func TestDrainReadsADriveNumberedLate(t *testing.T) {
 	}
 
 	if _, err := call(t.Context(), dir, request{Op: opStop, Drain: true}, 0); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(draining, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -852,7 +870,7 @@ func TestACallInFlightKeepsTheDaemonUp(t *testing.T) {
 	release := make(chan struct{})
 
 	s := &Server{
-		Dir: runDir(t), Version: "v1", Child: shellChild, Idle: 50 * time.Millisecond, Tick: 10 * time.Millisecond,
+		Dir: runDir(t), Version: "v1", Child: shellChild, Tick: 10 * time.Millisecond,
 		Handler: func(*Server) http.Handler {
 			return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				<-release
@@ -868,6 +886,14 @@ func TestACallInFlightKeepsTheDaemonUp(t *testing.T) {
 			_ = res.Body.Close()
 		}
 	}()
+
+	waitFor(t, "the call in flight", func() bool {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		return s.calls > 0
+	})
+	armIdle(s)
 
 	select {
 	case err := <-done:
@@ -903,10 +929,12 @@ func TestAPendingDeliveryKeepsTheDaemonUp(t *testing.T) {
 	r.pending.Store(true)
 
 	s := &Server{
-		Dir: runDir(t), Version: "v1", Child: shellChild, Idle: 50 * time.Millisecond, Tick: 10 * time.Millisecond,
+		Dir: runDir(t), Version: "v1", Child: shellChild, Tick: 10 * time.Millisecond,
 		Router: r, DeliverEvery: 10 * time.Millisecond,
 	}
 	done := serve(t, s)
+
+	armIdle(s)
 
 	select {
 	case err := <-done:

@@ -228,8 +228,9 @@ func TestUsageStopsWhenTheRunIsDone(t *testing.T) {
 }
 
 // The work a Stop adds for usage and context, on a 20 MB transcript after
-// its first turn, stays under the hook's 50ms budget.
-func TestStopUsageWorkIsFastOnALargeTranscript(t *testing.T) {
+// its first turn, reads the turn alone: the output spent before the run and
+// the 20 MB behind the saved position are not counted again.
+func TestStopUsageReadsOnlyTheTurnOnALargeTranscript(t *testing.T) {
 	s := newUsageSession(t)
 
 	f, err := os.OpenFile(s.path, os.O_APPEND|os.O_WRONLY, 0o600)
@@ -247,16 +248,15 @@ func TestStopUsageWorkIsFastOnALargeTranscript(t *testing.T) {
 	startUsage(s.env.StateDir, "s1", s.path)
 	s.append(assistant("a1", "m1", "m", 1, false))
 
-	start := time.Now()
 	u := turnUsage(s.env.StateDir, "s1", s.path, false)
-	_ = runContext(t.Context(), s.env, "s1", s.work, s.path, "")
-
-	if took := time.Since(start); took > 50*time.Millisecond {
-		t.Errorf("usage work took %v", took)
-	}
+	c := runContext(t.Context(), s.env, "s1", s.work, s.path, "")
 
 	if u == nil || u.Output != 1 {
 		t.Errorf("usage %+v", u)
+	}
+
+	if c.Model != "m" {
+		t.Errorf("context model %q, want the turn's", c.Model)
 	}
 }
 

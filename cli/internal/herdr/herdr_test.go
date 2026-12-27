@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
@@ -321,18 +322,22 @@ func TestAgentNotReadyMatchesTheBackendError(t *testing.T) {
 	}
 }
 
+// On synctest's clock, so a goroutine held up past the deadline before its
+// first retry cannot make the count come out as one.
 func TestStartAgentGivesUpAtTheDeadline(t *testing.T) {
-	calls := fake(t, busy)
-	shortWait(t, 20*time.Millisecond)
+	synctest.Test(t, func(t *testing.T) {
+		calls := fake(t, busy)
+		shortWait(t, 20*time.Millisecond)
 
-	err := StartAgent(t.Context(), "/repo", "gh-1", "claude", "pane:7", nil, nil)
-	if !IsCode(err, CodePaneBusy) {
-		t.Errorf("err = %v, want herdr's busy error", err)
-	}
+		err := StartAgent(t.Context(), "/repo", "gh-1", "claude", "pane:7", nil, nil)
+		if !IsCode(err, CodePaneBusy) {
+			t.Errorf("err = %v, want herdr's busy error", err)
+		}
 
-	if len(*calls) < 2 {
-		t.Errorf("calls = %v, want it retried before giving up", *calls)
-	}
+		if len(*calls) < 2 {
+			t.Errorf("calls = %v, want it retried before giving up", *calls)
+		}
+	})
 }
 
 func TestStartAgentReturnsOtherErrorsAtOnce(t *testing.T) {
@@ -411,57 +416,57 @@ func TestPaneIdleShell(t *testing.T) {
 	}
 }
 
+// The clock is synctest's, so a gap between two reports is the code's own
+// and never the scheduler's.
 func TestStartAgentReportsTheWait(t *testing.T) {
-	fake(t, busy)
-	shortWait(t, 600*time.Millisecond)
+	synctest.Test(t, func(t *testing.T) {
+		fake(t, busy)
+		shortWait(t, 600*time.Millisecond)
 
-	seam.Swap(t, &StartPoll, 5*time.Millisecond)
-	seam.Swap(t, &StartReport, 100*time.Millisecond)
+		seam.Swap(t, &StartPoll, 5*time.Millisecond)
+		seam.Swap(t, &StartReport, 100*time.Millisecond)
 
-	var waits []time.Duration
+		var waits []time.Duration
 
-	_ = StartAgent(
-		t.Context(),
-		"/repo",
-		"gh-1",
-		"claude",
-		"pane:7",
-		nil,
-		func(d time.Duration) { waits = append(waits, d) },
-	)
+		_ = StartAgent(
+			t.Context(),
+			"/repo",
+			"gh-1",
+			"claude",
+			"pane:7",
+			nil,
+			func(d time.Duration) { waits = append(waits, d) },
+		)
 
-	if len(waits) < 3 {
-		t.Fatalf("reported %v, want the first busy answer and one per StartReport after it", waits)
-	}
-
-	// a busy machine overruns the poll's timer by tens of milliseconds, so
-	// the bound leaves a whole StartReport for the scheduler
-	limit := 2 * StartReport
-
-	for i := 1; i < len(waits); i++ {
-		if gap := waits[i] - waits[i-1]; gap > limit {
-			t.Errorf("reports %v and %v are %v apart, want at most %v", waits[i-1], waits[i], gap, limit)
+		if len(waits) < 3 || waits[0] != 0 {
+			t.Fatalf("reported %v, want the first busy answer and one per StartReport after it", waits)
 		}
-	}
 
-	fake(t, shell.Result{Stdout: `{"result":{}}`})
+		for i := 1; i < len(waits); i++ {
+			if gap := waits[i] - waits[i-1]; gap > StartReport {
+				t.Errorf("reports %v and %v are %v apart, want at most %v", waits[i-1], waits[i], gap, StartReport)
+			}
+		}
 
-	waits = nil
-	if err := StartAgent(
-		t.Context(),
-		"/repo",
-		"gh-1",
-		"claude",
-		"pane:7",
-		nil,
-		func(d time.Duration) { waits = append(waits, d) },
-	); err != nil {
-		t.Fatal(err)
-	}
+		fake(t, shell.Result{Stdout: `{"result":{}}`})
 
-	if len(waits) != 0 {
-		t.Errorf("reported %v for a pane that was never busy", waits)
-	}
+		waits = nil
+		if err := StartAgent(
+			t.Context(),
+			"/repo",
+			"gh-1",
+			"claude",
+			"pane:7",
+			nil,
+			func(d time.Duration) { waits = append(waits, d) },
+		); err != nil {
+			t.Fatal(err)
+		}
+
+		if len(waits) != 0 {
+			t.Errorf("reported %v for a pane that was never busy", waits)
+		}
+	})
 }
 
 func TestAgentNotFoundMatchesTheBackendError(t *testing.T) {
