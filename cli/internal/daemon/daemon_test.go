@@ -68,9 +68,9 @@ func serve(t *testing.T, s *Server) <-chan error {
 	}
 }
 
-// endDrives kills the drives s still runs when the test ends, and waits for
-// Serve, which closes stopped. A drive that ignores the drain would otherwise
-// outlive a test that failed before its stop, and the test binary with it.
+// endDrives kills the drives and watch passes s still runs when the test ends,
+// and waits for Serve, which closes stopped. One that ignores the drain would
+// otherwise outlive a test that ended before its stop, and the test binary too.
 func endDrives(t *testing.T, s *Server, stopped <-chan struct{}) {
 	t.Helper()
 
@@ -79,12 +79,18 @@ func endDrives(t *testing.T, s *Server, stopped <-chan struct{}) {
 		for _, c := range s.runs {
 			_ = c.cmd.Process.Kill()
 		}
+
+		for _, w := range s.watches {
+			if w.cmd != nil {
+				_ = syscall.Kill(-w.cmd.Process.Pid, syscall.SIGKILL) // a pass leads its own group
+			}
+		}
 		s.mu.Unlock()
 
 		select {
 		case <-stopped:
-		case <-time.After(5 * time.Second):
-			t.Log("the daemon was still serving when the test ended")
+		case <-time.After(30 * time.Second): // far past a drain on a busy machine
+			t.Error("the daemon was still serving 30s after the test ended and its drives were killed")
 		}
 	})
 }

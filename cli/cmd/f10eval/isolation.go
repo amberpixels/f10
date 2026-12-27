@@ -229,7 +229,7 @@ func coverShared(names []string, own string) []string {
 	}
 
 	for shape, members := range shapes {
-		if len(members) > manyAlike && !runMakes(members[0]) {
+		if len(members) > manyAlike && !slices.ContainsFunc(members, runMakes) {
 			out = append(out, shape)
 
 			continue
@@ -254,14 +254,18 @@ const manyAlike = 20
 // Each takes a rule of its own, and 500 of them fill about a third of the profile.
 const manyOwn = 500
 
-// shortDir is a dir this repo's tests make in /tmp for a unix socket, such as
-// f10d123: a pattern over the old ones would close the next one too.
-var shortDir = regexp.MustCompile(`^f10[a-z]+\d+$`)
+// gitIndex is the scratch index a snapshot of the tree is taken through.
+var gitIndex = regexp.MustCompile(`^index-\d+$`)
 
 // runMakes says whether the run's tools make names like this one: the Go
-// toolchain's, a test's, and this repo's short socket dirs.
+// toolchain's, a test's (TestName123, f10-test-1), this repo's own (f10d123,
+// f10-pr-body-1.md) and a snapshot's index. Claude matches a rule in either
+// case, so the name is read in lower case.
 func runMakes(name string) bool {
-	return strings.Contains(name, "test") || strings.Contains(name, "build") || shortDir.MatchString(name)
+	name = strings.ToLower(name)
+
+	return strings.Contains(name, "test") || strings.Contains(name, "build") ||
+		strings.HasPrefix(name, "f10") || gitIndex.MatchString(name)
 }
 
 // slug is the name Claude gives a project's folder.

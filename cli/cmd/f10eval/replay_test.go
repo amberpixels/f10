@@ -410,8 +410,9 @@ func TestCellBlocks(t *testing.T) {
 		filepath.Join(shared, "new"),
 	)
 
-	// the repo's tests keep their sockets in short dirs, and old ones pile up
-	for _, prefix := range []string{"f10d", "f10f", "f10r"} {
+	// the repo's tests keep their sockets in short dirs, a Go test names its
+	// temp dir after itself, and old ones of each pile up
+	for _, prefix := range []string{"f10d", "f10f", "f10r", "TestSome", "index-", "f10-pr-body-"} {
 		for i := range manyAlike + 1 {
 			closed = append(closed, filepath.Join(shared, fmt.Sprintf("%s%d", prefix, 1000+i)))
 			put(t, shared, map[string]string{fmt.Sprintf("%s%d/x", prefix, 1000+i): ""})
