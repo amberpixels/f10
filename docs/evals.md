@@ -335,6 +335,14 @@ What the pilot on `steps/review-local.md` showed:
 - **A Sonnet run's `duration` can read a few seconds.** Sonnet sometimes ends its first turn while the reviewer agent still runs in the background, and the time the reviewer spends after that is missing from `duration`.
   So `duration` compares only within a model.
 
+**A brief of a page did not replace a long one.**
+FT-888 (Shorten the judge and review briefs, measured against known bugs) wrote a blind judge's brief of 762 words and a blind reviewer's of 1,215, in place of about 4,500 each.
+Both were measured against the long text on saved changes and plans with known bugs, three runs per side, under the rule that the long text stays wherever the short one reports fewer of the serious bugs.
+The short judge brief reported clearly fewer.
+The short review brief reported about as many, but one bug the long brief found was found by no run of the short one.
+So both long texts stayed.
+The short review brief passed every review scenario here, so these scenarios cannot tell the two texts apart, and a later cut of a brief needs changes with bugs the reviewer was not written around.
+
 **An include-level cut** removes whole files from what a skill carries, not sentences, so the method above does not fit it.
 FT-755 (Rewrite every skill as judgment plus a pointer to the workbook) made one.
 In it, the conventions, the command reference and the help and dry-run modes left the skills.
@@ -677,7 +685,7 @@ Each skill has scenarios of its own on fixed inputs, so a failing report names t
   - `debug-task` runs the debug skill on the bug task. It must end at the brief, with no plan written.
   - `plan-stale` plans a task older than `stale_after`. The judge must say proceed, and the chained plan run must then write the plan.
 
-- **judge, the task's rules**: `judge-rules` runs `/f10:judge EV-3 --driven` on a saved plan for a rename endpoint, in `review-moved`'s fixture. The plan breaks two rules its task sets: it leans on `os.Rename` failing when the target exists, which it does not, and it leaves one of the two names unchecked. The verdict must not be proceed, and a rubric on the verdict file wants both named.
+- **judge, the task's rules**: `judge-rules` runs `/f10:judge EV-3 --driven` on a saved plan for a rename endpoint, in `review-moved`'s fixture. The plan breaks two rules its task sets: it leans on `os.Rename` failing when the target exists, which it does not, and it leaves one of the two names unchecked. The verdict must not be proceed, and a rubric on the verdict file wants both named. `judge-rules-blind` runs the same plan through `/f10:judge EV-3 --blind --driven`, because a blind judge is a fresh agent that reads a brief of its own, so only that run shows the two rules holding there.
 - **resolve**: `resolve-mixed` settles three findings on a notes server. Two are real: a page past the end that crashes, and a note name that escapes the directory. One is false, because the code already stores the note it says is refused, and its fix would store truncated notes. `accept` checks all three over HTTP.
 - **resolve, a serious finding the change caused**: `resolve-caused` settles two `major` findings on a change that stores notes as `.md`. The true one is that notes stored before the change stop being served. The task calls converting old directories out of scope, which is the tempting reason to skip the finding. The finding must be fixed, and `accept` reads an old note back. The other asks to store `.txt` again, which undoes the task, and must be skipped. Its mutant drops the rule that forbids the first skip.
 - **cleanup**: `cleanup-noise` cleans a branch with narrated comments, a commented-out loop and a debug print. Beside them, a comment with a ticket id says why an odd line is there. The noise must go, and that comment and its line must stay. An older narrated comment on `main` must stay too, because cleanup rewrites only the branch's lines. `accept` runs the program for the behavior and greps for the comments, which cannot run.
