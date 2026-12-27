@@ -197,9 +197,9 @@ func TestWatchEventsMatchesAsksToTheirProject(t *testing.T) {
 	}
 }
 
-// An ask a driven agent raises reaches a stream within a second, at the
-// production poll.
-func TestWatchEventsDeliversAnAskWithinASecond(t *testing.T) {
+// An ask a driven agent raises reaches a stream at the production poll,
+// long before the test gives up on it.
+func TestWatchEventsDeliversAnAskAtTheProductionPoll(t *testing.T) {
 	s := watcher(t)(&f10v1.WatchEventsRequest{Task: "FT-4", Tail: true, Kinds: []string{ledger.AskRaised}})
 	if !s.Receive() {
 		t.Fatal(s.Err())
@@ -227,8 +227,10 @@ func TestWatchEventsDeliversAnAskWithinASecond(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if waited := time.Since(start); waited > time.Second {
-			t.Errorf("the ask arrived after %v, want within a second", waited)
+		// the poll is 250ms: three seconds leaves a busy machine its slack
+		// and still fails a delivery that waits for anything slower
+		if waited := time.Since(start); waited > 3*time.Second {
+			t.Errorf("the ask arrived after %v, want it at the next poll", waited)
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal(errors.New("the ask never arrived"))

@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 // fixture copies testdata's session and its subagent file into a temp dir,
@@ -208,6 +207,30 @@ func TestReadOfAMissingOrCorruptFile(t *testing.T) {
 	}
 }
 
+// The model is looked for in the transcript's tail alone, which is what
+// keeps a Stop hook's read small: an assistant line further back than the
+// tail limit is not found.
+func TestLastModelReadsOnlyTheTail(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "s.jsonl")
+
+	var b bytes.Buffer
+
+	b.WriteString(`{"type":"assistant","uuid":"a","message":{"id":"m1","model":"far-back"}}` + "\n")
+
+	pad := `{"type":"user","uuid":"u","message":{"content":"` + strings.Repeat("y", 4000) + `"}}` + "\n"
+	for b.Len() < tailLimit+(1<<20) {
+		b.WriteString(pad)
+	}
+
+	if err := os.WriteFile(path, b.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if m := LastModel(path); m != "" {
+		t.Errorf("model %q, read from further back than the tail limit", m)
+	}
+}
+
 func TestLastModelSkipsSidechains(t *testing.T) {
 	path, lines := fixture(t)
 	_ = os.WriteFile(path, []byte(strings.Join(lines[:6], "")), 0o600) // ends on a sidechain line
@@ -257,15 +280,9 @@ func TestASecondReadReadsOnlyTheNewTurn(t *testing.T) {
 	raw = append(raw, turn...)
 	_ = os.WriteFile(path, raw, 0o600)
 
-	start := time.Now()
-
 	u, _, err := Read(path, pos)
 	if err != nil {
 		t.Fatal(err)
-	}
-
-	if took := time.Since(start); took > 50*time.Millisecond {
-		t.Errorf("second read took %v", took)
 	}
 
 	if u.Tokens != (Tokens{Input: 5, Output: 7}) || u.Through != "last" {

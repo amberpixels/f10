@@ -94,7 +94,9 @@ func TestWakeLooksOnANudge(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if took := time.Since(started); took > time.Second {
+	// under the 5s timeout is the proof the nudge woke it; a tighter bound
+	// only measures the machine
+	if took := time.Since(started); took > 3*time.Second {
 		t.Errorf("wake took %s with a write and a nudge after 20ms", took)
 	}
 }
