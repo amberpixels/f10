@@ -208,9 +208,9 @@ func cover(names, kept []string, prefix string) []string {
 var digits = regexp.MustCompile(`\d+`)
 
 // coverShared names each entry of a dir the run writes to, so a pattern never
-// blocks a file it makes. Two kinds are safe to share one: Claude's per-project
-// folders, apart from the run's own, and many names that differ in numbers and
-// are not ones the run's tools make (runMakes).
+// blocks a file it makes. Two kinds are safe to share one. The first is Claude's
+// per-project folders, apart from the run's own. The second is many names that
+// differ in numbers alone, unless the run's tools make such names (runMakes).
 func coverShared(names []string, own string) []string {
 	var projects, out []string
 
@@ -258,10 +258,9 @@ const manyOwn = 500
 // gitIndex is the scratch index a snapshot of the tree is taken through.
 var gitIndex = regexp.MustCompile(`^index-\d+$`)
 
-// runMakes says whether the run's tools make names like this one: the Go
-// toolchain's, a test's (TestName123, f10-test-1), this repo's own (f10d123,
-// f10-pr-body-1.md) and a snapshot's index. Claude matches a rule in either
-// case, so the name is read in lower case.
+// runMakes says whether the run's tools make names like this one, such as
+// go-build1, TestName123, f10d123 or index-1. A pattern over the old ones would
+// close the next one too. Claude matches a rule in either case, so case is ignored.
 func runMakes(name string) bool {
 	name = strings.ToLower(name)
 
