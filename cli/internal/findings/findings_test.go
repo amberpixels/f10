@@ -270,3 +270,57 @@ func TestParseUnranked(t *testing.T) {
 		t.Errorf("an older file gained fields: %+v", f)
 	}
 }
+
+const paired = `task: GH-13
+round: 1
+reviewed: e6af491
+base: main e6af491
+pr: none
+reviewer: local
+reviewers: 2
+verdict: findings
+
+## Findings
+
+### 1.1 A page past the end panics
+where: notes.go:44
+category: correctness and logic
+severity: major
+from: a 1.2, b 1.1
+failure: page 9 of 2 slices out of range
+confidence: confirmed
+
+### 1.2 The file is never closed
+where: notes.go:50
+category: security and performance
+severity: minor
+from: b 1.3
+`
+
+// A paired round's header and from: lines parse, and the reviewer line
+// beside reviewers keeps its own value.
+func TestParsePaired(t *testing.T) {
+	t.Parallel()
+
+	f, err := Parse(paired)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if f.Reviewers != "2" || f.Reviewer != "local" {
+		t.Errorf("reviewers %q, reviewer %q", f.Reviewers, f.Reviewer)
+	}
+
+	want := []Part{{Letter: "a", ID: "1.2"}, {Letter: "b", ID: "1.1"}}
+	if !reflect.DeepEqual(f.Findings[0].From, want) {
+		t.Errorf("from %+v, want %+v", f.Findings[0].From, want)
+	}
+
+	if want := []Part{{Letter: "b", ID: "1.3"}}; !reflect.DeepEqual(f.Findings[1].From, want) {
+		t.Errorf("from %+v, want %+v", f.Findings[1].From, want)
+	}
+
+	if single, _ := Parse(roundTwo); single.Reviewers != "" || single.Findings[0].From != nil {
+		t.Errorf("a single round gained pair fields: %+v", single)
+	}
+}

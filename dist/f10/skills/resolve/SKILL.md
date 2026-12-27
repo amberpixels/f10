@@ -180,6 +180,9 @@ The flow entry or the standalone argument names who reviews:
   Follow the **review-ci** step.
 - **Both**: `review:local+ci` writes the blind reviewer and the CI review into one round, as the review-ci step's **Local and CI** says.
 
+**A pair**: under a `reviewers 2` dial or a `pair` argument, round one has two blind reviewers.
+Read `${CLAUDE_PLUGIN_ROOT}/subagents/review-pair.md` whole then, and follow it.
+
 A `?` after `ci` makes the CI review optional.
 It is kept only when Review declares a remote reviewer and a `pr` or `push` comes before the entry.
 `f10 flow <name>` settles that before the entry runs.
@@ -270,6 +273,7 @@ These rules are what the example does not show:
 - Optional lines go between `reviewer:` and `verdict:`, in this order:
   - `engine: host <level>` on a host engine round
   - `depth: light` on a light round (the review-local step's **Depth**)
+  - `reviewers: 2` on a paired round
   - `review:` on a remote round, the url where a `+reply` posts
   - `revision:` on a remote round, pick's revision of the review's text
 - `verdict:` is `clean` when every category found nothing.

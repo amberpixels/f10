@@ -29,13 +29,14 @@ var PaceOriginBuiltin = OriginOf(OriginBuiltin)
 // Dials is one step's settings under a pace. Each field belongs to the step
 // its row in dials names; a zero field sets nothing.
 type Dials struct {
-	Off    bool   `yaml:"-"`
-	On     bool   `yaml:"-"` // a ceiling's word: the step runs under every pace
-	By     string `yaml:"by,omitempty"`
-	Rounds int    `yaml:"rounds,omitempty"`
-	Depth  string `yaml:"depth,omitempty"`
-	Effort string `yaml:"effort,omitempty"`
-	Marker string `yaml:"marker,omitempty"`
+	Off       bool   `yaml:"-"`
+	On        bool   `yaml:"-"` // a ceiling's word: the step runs under every pace
+	By        string `yaml:"by,omitempty"`
+	Rounds    int    `yaml:"rounds,omitempty"`
+	Depth     string `yaml:"depth,omitempty"`
+	Reviewers int    `yaml:"reviewers,omitempty"`
+	Effort    string `yaml:"effort,omitempty"`
+	Marker    string `yaml:"marker,omitempty"`
 
 	word string // a scalar shorthand no rule read, refused by the checks
 }
@@ -96,6 +97,26 @@ var dials = []dialSpec{
 			return "depth " + v + " is not full or light"
 		},
 		order: []string{"light", "full"},
+	},
+	{
+		name: "reviewers", step: "review",
+		get: func(d Dials) string {
+			if d.Reviewers == 0 {
+				return ""
+			}
+
+			return strconv.Itoa(d.Reviewers)
+		},
+		set: func(d *Dials, v string) { d.Reviewers, _ = strconv.Atoi(v) },
+		check: func(v string) string {
+			if v == "1" || v == "2" {
+				return ""
+			}
+
+			return "reviewers " + v + " is not 1 or 2"
+		},
+		order:  []string{"1", "2"},
+		silent: "1", // an unset review has one blind reviewer, the fast end
 	},
 	{
 		name: "effort", step: "judge",

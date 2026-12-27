@@ -403,11 +403,14 @@ pace: brisk
 
 The dials are:
 
-- `review: { by, rounds, depth }`.
+- `review: { by, rounds, depth, reviewers }`.
   `by` is who reviews in a bare `review` entry.
   It is `local`, `host`, `ci` or `local+ci`, or one of the optional forms `ci?` and `local+ci?`.
   `rounds` is `1` (never a second round, even after a heavy resolve) or `2` (a second round once round one's resolve fixed something).
   `depth` is `full` or `light`, which gives the blind reviewer a short brief (`steps/review-local.md`).
+  `reviewers` is `1` or `2`.
+  `2` runs two blind reviewers side by side in round one and joins their findings into the round's one file before the list is cut (`steps/review.md`, **A pair**).
+  It costs a second review and little time, no built-in pace sets it, and the host engine and the CI review ignore it.
 - `judge: { effort }`, an effort word, laid over the `judge` key of the agents map, so `f10 agents judge` reports it and `f10 flow` does not list it on the judge entry.
   It reaches a judge that spawns an agent (`--blind`), which ship's plan judge always is.
   The change judge runs inline and stays on the task agent's profile.
@@ -423,7 +426,7 @@ In `review: local`, the scalar is the `by`.
 
 A pace tunes or skips the entries a flow already has, and never adds one, because adding work is the flow's job.
 A dial on a step the flow lacks does nothing.
-An entry's own argument wins for the dial it expresses: `review:local` keeps its `by` under a pace whose `by` is `ci`, and still takes that pace's `rounds` and `depth`.
+An entry's own argument wins for the dial it expresses: `review:local` keeps its `by` under a pace whose `by` is `ci`, and still takes that pace's `rounds`, `depth` and `reviewers`.
 A pace that leaves a flow invalid, such as `plan: off` with a plan judge still on, is a warning in `f10 config` and an error when a run picks it.
 
 Paces come in three layers, merged per pace and per key, a later layer winning:
@@ -468,6 +471,7 @@ A pace's value that is faster than the ceiling's is replaced by the ceiling's:
   It is the only `off` a ceiling takes, because merging is a hand-off to a human, not work a cap would skip.
 - `review: { rounds: 2 }` gives every review a second round once round one fixed something, a pace silent on rounds included.
 - `review: { depth: full }` turns a `light` review back into a full one.
+- `review: { reviewers: 2 }` gives every blind review a pair, a pace silent on it included.
 - `judge: { effort: high }` raises a pace's lower judge effort.
   A pace silent on effort keeps the agents map, because that map is the project's own.
 - `<step>: on` keeps that entry running under a pace that turns it off.

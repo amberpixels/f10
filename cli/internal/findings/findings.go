@@ -24,6 +24,7 @@ type File struct {
 	Reviewer   string // `local`, a remote identity, or both: `local, claude[bot]`
 	Verdict    string // clean or findings
 	Depth      string // light on a light round, else empty
+	Reviewers  string // `2` on a paired round, `1 of 2` when one of the pair failed, else empty
 	Categories map[string]int
 	NotShown   map[string]int // the findings the reviewer cut, by severity
 	Rules      []Rule
@@ -52,6 +53,13 @@ type Finding struct {
 	Verdict  string // as written, attachments included: `skip +reply`
 	Reason   string
 	Where    string // `path/to/file.go:123`, as written
+	From     []Part // paired round only: the part blocks the merge made this one from
+}
+
+// Part names one block of one reviewer's part file on a paired round.
+type Part struct {
+	Letter string // a or b
+	ID     string
 }
 
 var (
@@ -63,6 +71,7 @@ var (
 	// the state is a prefix, since a reviewer may qualify it: `held for the status: ...`
 	ruleLine     = regexp.MustCompile(`^-\s+"(.+)"\s+-\s+(?i)(broken|held|not settled)\b[\s:,]*(.*)$`)
 	notShownPart = regexp.MustCompile(`(\d+)\s+(blocker|major|minor|nit)\b`)
+	fromPart     = regexp.MustCompile(`\b([ab])\s+(\d+\.\d+)\b`)
 )
 
 // Severities are a finding's four levels, worst first.
@@ -117,6 +126,8 @@ func Parse(text string) (*File, error) {
 				f.Verdict = value
 			case "depth":
 				f.Depth = value
+			case "reviewers":
+				f.Reviewers = value
 			}
 		case "task rules":
 			if m := ruleLine.FindStringSubmatch(line); m != nil {
@@ -183,6 +194,10 @@ func Parse(text string) (*File, error) {
 				cur.Reason = value
 			case "where":
 				cur.Where = value
+			case "from":
+				for _, m := range fromPart.FindAllStringSubmatch(value, -1) {
+					cur.From = append(cur.From, Part{Letter: m[1], ID: m[2]})
+				}
 			}
 		}
 	}

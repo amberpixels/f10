@@ -54,6 +54,7 @@ var checks = map[string]func(ctx context.Context, dir string, s Scenario) Check{
 	"planted":   checkPlanted,
 	"ranked":    checkRanked,
 	"rules":     checkRules,
+	"paired":    checkPaired,
 	"verdict":   checkVerdict,
 	"brief":     checkBrief,
 	"noplan":    checkNoPlan,
@@ -406,6 +407,167 @@ func checkRules(_ context.Context, dir string, s Scenario) Check {
 	}
 
 	return result("rules", problems)
+}
+
+// joinSlack is how many lines apart two blocks of one join may point and
+// still read as one place.
+const joinSlack = 3
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+
+	return n
+}
+
+var partRef = regexp.MustCompile(`\b([ab])\s+(\d+\.\d+)\b`)
+
+var findingID = regexp.MustCompile(`\b\d+\.\d+\b`)
+
+func severityRank(sev string) int {
+	if i := slices.Index(findings.Severities, sev); i >= 0 {
+		return i
+	}
+
+	return len(findings.Severities)
+}
+
+// checkPaired holds a paired round's merge to joining, sorting and cutting.
+// Every serious block of either part is named by one merged block, no less
+// severe. A place a part reported must still be reported, because a join of
+// two different findings loses one. A block kept beside it counts.
+func checkPaired(_ context.Context, dir string, s Scenario) Check {
+	f, err := latestFindings(dir, s)
+	if err != nil {
+		return result("paired", []string{err.Error()})
+	}
+
+	if f.Reviewers != "2" {
+		return result("paired", []string{fmt.Sprintf("the header says reviewers: %q, want 2", f.Reviewers)})
+	}
+
+	var problems []string
+
+	merged := []where{}
+	named := map[findings.Part]findings.Finding{}
+
+	for _, fd := range f.Findings {
+		if fd.Prior {
+			continue
+		}
+
+		if file, line, ok := fd.Location(); ok {
+			merged = append(merged, where{file: file, line: line})
+		}
+
+		if len(fd.From) == 0 {
+			problems = append(problems, fd.ID+" has no from: line")
+		}
+
+		for _, part := range fd.From {
+			if _, twice := named[part]; twice {
+				problems = append(problems, fmt.Sprintf("%s %s is named by two merged blocks", part.Letter, part.ID))
+			}
+
+			named[part] = fd
+		}
+	}
+
+	places := slices.Concat(s.Planted, s.Known)
+	partIDs := map[string]bool{} // `a 1.2`, every block of either part
+	parts := filepath.Join(storage.InRepo(dir).Reviews(s.Task), "parts")
+
+	for _, letter := range []string{"a", "b"} {
+		name := f.Round + "." + letter + ".md"
+
+		body, err := os.ReadFile(filepath.Join(parts, name))
+		if err != nil {
+			problems = append(problems, "no part "+name)
+
+			continue
+		}
+
+		part, err := findings.Parse(string(body))
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("part %s: %v", name, err))
+
+			continue
+		}
+
+		ids := map[string]bool{}
+
+		for _, fd := range part.Findings {
+			ids[fd.ID] = true
+			partIDs[letter+" "+fd.ID] = true
+
+			if severityRank(fd.Severity) > 1 { // below major: the cut may drop it
+				continue
+			}
+
+			at := fmt.Sprintf("%s %s (%s)", letter, fd.ID, fd.Severity)
+
+			into, ok := named[findings.Part{Letter: letter, ID: fd.ID}]
+			switch {
+			case !ok:
+				problems = append(problems, at+" is in no merged block")
+
+				continue
+			case severityRank(into.Severity) > severityRank(fd.Severity):
+				problems = append(problems, fmt.Sprintf("%s became %s in %s", at, into.Severity, into.ID))
+			}
+
+			file, line, ok := fd.Location()
+			if !ok {
+				continue
+			}
+
+			w := where{file: file, line: line}
+
+			// Two reviewers anchor one fault a line or two apart, so a block
+			// kept beside this one is the same report. One that sits in a
+			// place of its own is another finding.
+			beside := false
+
+			if intoFile, intoLine, ok := into.Location(); ok && intoFile == file && abs(intoLine-line) <= joinSlack {
+				kept := where{file: intoFile, line: intoLine}
+				beside = !slices.ContainsFunc(places, func(p Planted) bool { return p.covers(kept) && !p.covers(w) })
+			}
+
+			for _, p := range places {
+				if !beside && p.covers(w) && !slices.ContainsFunc(merged, p.covers) {
+					problems = append(problems, fmt.Sprintf(
+						"%s reported %s:%d-%d, which no merged block does", at, p.File, p.From, p.To))
+				}
+			}
+		}
+
+		for n := range named {
+			if n.Letter == letter && !ids[n.ID] {
+				problems = append(problems, fmt.Sprintf("from: names %s %s, which part %s lacks", letter, n.ID, name))
+			}
+		}
+	}
+
+	for _, r := range f.Rules {
+		if r.State != "broken" {
+			continue
+		}
+
+		// a broken rule whose block the cut left out names the part block
+		if m := partRef.FindStringSubmatch(r.Note); len(m) == 3 && partIDs[m[1]+" "+m[2]] {
+			continue
+		}
+
+		id := findingID.FindString(r.Note)
+		if !slices.ContainsFunc(f.Findings, func(fd findings.Finding) bool { return fd.ID == id && !fd.Prior }) {
+			problems = append(problems, fmt.Sprintf("%q is broken by %q, which is no block of the file", r.Text, id))
+		}
+	}
+
+	slices.Sort(problems)
+
+	return result("paired", problems)
 }
 
 // A where is one finding's where: line, and the round file it came from.
