@@ -1,10 +1,12 @@
 package regression
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -525,5 +527,263 @@ func TestNearestOccurrence(t *testing.T) {
 
 	if got := nearest([]int{2, 4, 6}, 5); got != 4 {
 		t.Errorf("nearest %d", got)
+	}
+}
+
+// why builds a fixture, attributes its guilty commit and returns the row.
+func why(
+	t *testing.T,
+	flow func() (FlowFacts, bool),
+	stated string,
+	build func(f fixture) string,
+) *ledger.RegressionFoundPayload {
+	t.Helper()
+
+	f := newFixture(t)
+	sha := build(f)
+
+	in := Input{
+		Dir: f.dir, StorageRoot: f.storage, Prefix: "FT",
+		Commit: sha, Lines: []Range{{Path: "calc.go", Start: 3, End: 3}},
+		FoundBy: "bisect", Confidence: "confirmed", Repro: "full", UnreviewedReason: stated,
+	}
+	if flow != nil {
+		in.Flow = func(context.Context, string) (FlowFacts, bool) { return flow() }
+	}
+
+	return Attribute(t.Context(), in)
+}
+
+// landed is a commit of FT-414 that no round saw.
+func landed(f fixture) string {
+	f.commit("init", good)
+
+	return f.commit("change Last\n\nTask: FT-414", bad)
+}
+
+// With no round, the reason is read off the flow the ledger recorded, and
+// every doubt leaves it empty with a note.
+func TestTheFlowSaysWhyNothingReviewed(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		flow       FlowFacts
+		want, note string
+	}{
+		"entries with no review": {
+			flow: FlowFacts{Ran: true, Entries: []string{"implement", "pr"}}, want: NoReviewStep,
+		},
+		"leaves alone cannot show a flow had no review": {
+			flow: FlowFacts{Ran: true}, note: "the origin's flow entries were not recorded",
+		},
+		"a review entry and no round": {
+			flow: FlowFacts{Ran: true, Review: true, Entries: []string{"implement", "review:local"}}, want: ReviewNotRun,
+		},
+		"a round on the ledger whose file is gone": {
+			flow: FlowFacts{Ran: true, Review: true, Round: true}, note: "a round was opened and its file is not readable",
+		},
+		"flows with a review and without one": {
+			flow: FlowFacts{Ran: true, Review: true, Mixed: true, Entries: []string{"implement", "pr"}},
+			note: "the origin ran flows with a review and without one",
+		},
+		"no flow, on a ledger that existed": {flow: FlowFacts{Covered: true}, want: NoFlow},
+		"no flow, before the ledger":        {note: "the origin is older than this ledger"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			got := why(t, func() (FlowFacts, bool) { return tc.flow, true }, "", landed)
+			if got.GetClass() != Unreviewed || got.GetUnreviewedReason() != tc.want || got.GetNote() != tc.note {
+				t.Errorf("reason %q note %q, want %q %q", got.GetUnreviewedReason(), got.GetNote(), tc.want, tc.note)
+			}
+		})
+	}
+
+	// no lookup, or one that fails, leaves the reason alone
+	for _, flow := range []func() (FlowFacts, bool){nil, func() (FlowFacts, bool) { return FlowFacts{}, false }} {
+		if got := why(t, flow, "", landed); got.GetUnreviewedReason() != "" || got.GetNote() != "" {
+			t.Errorf("reason %q note %q without flow facts", got.GetUnreviewedReason(), got.GetNote())
+		}
+	}
+}
+
+// roundOn writes round one of FT-414 into dir, reviewed at sha, for PR pr.
+func (f fixture) roundOn(dir, sha string, pr int) {
+	f.t.Helper()
+
+	f.review(dir, sha, "### 1.1 Naming\nwhere: calc.go:40\ncategory: correctness and logic\nverdict: fix\n")
+
+	if pr == 0 {
+		return
+	}
+
+	path := filepath.Join(f.storage, "reviews", dir, "1.md")
+
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+
+	text := strings.Replace(string(raw), "reviewer:", "pr: #"+strconv.Itoa(pr)+"\nreviewer:", 1)
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+// closed writes an archived series' closed file.
+func (f fixture) closed(series, body string) {
+	f.t.Helper()
+
+	path := filepath.Join(f.storage, "reviews", "archive", series, "closed")
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func TestChangedAfterReview(t *testing.T) {
+	t.Parallel()
+
+	noFlow := func() (FlowFacts, bool) { return FlowFacts{Covered: true}, true }
+
+	for name, tc := range map[string]struct {
+		build      func(f fixture) string
+		want, note string
+	}{
+		"a commit after the round wrote the line": {
+			build: func(f fixture) string {
+				f.commit("init", good)
+				f.roundOn("FT-414", f.commit("touch\n\nTask: FT-414", good+"// note\n"), 0)
+
+				return f.commit("resolve fix\n\nTask: FT-414", bad+"// note\n")
+			},
+			want: ChangedAfterReview,
+		},
+		"the rounds are another PR's, so the flow decides": {
+			build: func(f fixture) string {
+				f.commit("init", good)
+				f.roundOn(filepath.Join("archive", "FT-414.1"), f.commit("FT-414: first (#8)", good+"// note\n"), 8)
+
+				return f.commit("FT-414: change Last (#9)", bad+"// note\n")
+			},
+			want: NoFlow,
+		},
+		"a Change: trailer places the commit in its series": {
+			build: func(f fixture) string {
+				f.commit("init", good)
+				f.roundOn(filepath.Join("archive", "FT-414.1"), f.commit("first\n\nChange: FT-414", good+"// note\n"), 0)
+
+				return f.commit("change Last\n\nChange: FT-414.2", bad+"// note\n")
+			},
+			want: NoFlow,
+		},
+		"a restart is still the first PR, whatever its directory's number": {
+			build: func(f fixture) string {
+				f.commit("init", good)
+				reviewed := f.commit("first\n\nChange: FT-414", good+"// note\n")
+
+				// rounds a rebase ended before the PR opened, then the PR's own
+				f.roundOn(filepath.Join("archive", "FT-414.1"), reviewed, 0)
+				f.closed("FT-414.1", "pr: none\nrestart: yes\n")
+				f.roundOn(filepath.Join("archive", "FT-414.2"), reviewed, 0)
+				f.closed("FT-414.2", "pr: 8\n")
+
+				return f.commit("change Last\n\nChange: FT-414.2", bad+"// note\n")
+			},
+			want: NoFlow,
+		},
+		"a round with no pr line takes its series' PR": {
+			build: func(f fixture) string {
+				f.commit("init", good)
+				f.roundOn(filepath.Join("archive", "FT-414.1"), f.commit("FT-414: first (#8)", good+"// note\n"), 0)
+				f.closed("FT-414.1", "pr: 8\n")
+
+				return f.commit("FT-414: change Last (#9)", bad+"// note\n")
+			},
+			want: NoFlow,
+		},
+		"several PRs and a round that cannot be placed": {
+			build: func(f fixture) string {
+				f.commit("init", good)
+				reviewed := f.commit("touch\n\nTask: FT-414", good+"// note\n")
+				f.roundOn(filepath.Join("archive", "FT-414.1"), reviewed, 0)
+				f.roundOn("FT-414", reviewed, 0)
+
+				return f.commit("change Last\n\nTask: FT-414", bad+"// note\n")
+			},
+			note: "cannot tell which PR landed the commit",
+		},
+		"one round of two could not be read": {
+			build: func(f fixture) string {
+				f.commit("init", good)
+				reviewed := f.commit("touch\n\nTask: FT-414", good+"// note\n")
+				f.roundOn("FT-414", reviewed, 0)
+
+				// round two reviewed a commit the clone lacks
+				two := filepath.Join(f.storage, "reviews", "FT-414", "2.md")
+				text := "task: FT-414\nround: 2\nreviewed: 0123456789abcdef0123456789abcdef01234567\n" +
+					"reviewer: local\nverdict: clean\n\n## Categories\n\n## Findings\n"
+
+				if err := os.WriteFile(two, []byte(text), 0o644); err != nil {
+					f.t.Fatal(err)
+				}
+
+				return f.commit("resolve fix\n\nTask: FT-414", bad+"// note\n")
+			},
+			note: "a round could not be read",
+		},
+		"a later task edited the line again": {
+			build: func(f fixture) string {
+				f.commit("init", good)
+				f.roundOn("FT-414", f.commit("touch\n\nTask: FT-414", good+"// note\n"), 0)
+				sha := f.commit("resolve fix\n\nTask: FT-414", "package calc\n\nfunc Last(n int) int { return n + 0 }\n")
+				f.commit("tidy\n\nTask: FT-500", bad)
+
+				return sha
+			},
+			note: "the lines changed again after they landed",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			got := why(t, noFlow, "", tc.build)
+			if got.GetClass() != Unreviewed || got.GetUnreviewedReason() != tc.want || got.GetNote() != tc.note {
+				t.Errorf("class %q reason %q note %q, want %q %q",
+					got.GetClass(), got.GetUnreviewedReason(), got.GetNote(), tc.want, tc.note)
+			}
+		})
+	}
+}
+
+// The agent's reading fills only what the evidence left open, and says so.
+func TestAStatedReasonYieldsToEvidence(t *testing.T) {
+	t.Parallel()
+
+	open := func() (FlowFacts, bool) { return FlowFacts{}, true }
+	if got := why(t, open, NoFlow, landed); got.GetUnreviewedReason() != NoFlow ||
+		got.GetNote() != "the origin is older than this ledger; "+StatedNote {
+		t.Errorf("stated: reason %q note %q", got.GetUnreviewedReason(), got.GetNote())
+	}
+
+	settled := func() (FlowFacts, bool) { return FlowFacts{Ran: true, Entries: []string{"implement"}}, true }
+	if got := why(t, settled, NoFlow, landed); got.GetUnreviewedReason() != NoReviewStep || got.GetNote() != "" {
+		t.Errorf("evidence lost: reason %q note %q", got.GetUnreviewedReason(), got.GetNote())
+	}
+
+	missed := why(t, open, NoFlow, func(f fixture) string {
+		f.commit("init", good)
+		sha := f.commit("change Last\n\nTask: FT-414", bad)
+		f.roundOn("FT-414", sha, 0)
+
+		return sha
+	})
+	if missed.GetClass() != Missed || missed.GetUnreviewedReason() != "" {
+		t.Errorf("a missed row took a reason: %+v", missed)
+	}
+
+	for _, v := range UnreviewedReasons {
+		if v.Means == "" {
+			t.Errorf("%s has no meaning", v.Name)
+		}
 	}
 }

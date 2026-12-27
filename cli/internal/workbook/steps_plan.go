@@ -55,7 +55,7 @@ func captureStep(f Facts, a Args) []Action {
 					F("found-by", "<bisect|blame>").
 					F("confidence", "<confirmed|likely|unclear>").F("repro", "<outcome's first word>").
 					F("type", "<type>").F("qualifier", "<qualifier>").F("trigger", "<trigger>").
-					F("question", `"<one line>"`)),
+					F("question", `"<one line>"`).F("unreviewed", "<reason>")),
 			},
 		},
 		{
@@ -163,7 +163,7 @@ func debugStep(f Facts, a Args) []Action {
 				F("found-by", "<bisect|blame>").
 				F("confidence", "<confirmed|likely|unclear>").F("repro", "<outcome's first word>").
 				F("type", "<type>").F("qualifier", "<qualifier>").F("trigger", "<trigger>").
-				F("question", `"<one line>"`))},
+				F("question", `"<one line>"`).F("unreviewed", "<reason>"))},
 		},
 		Action{
 			Text: "End with the command that goes on. A chained skill runs after a brief that names a bug. A task with no chain ends with `" +
