@@ -335,6 +335,14 @@ What the pilot on `steps/review-local.md` showed:
 - **A Sonnet run's `duration` can read a few seconds.** Sonnet sometimes ends its first turn while the reviewer agent still runs in the background, and the time the reviewer spends after that is missing from `duration`.
   So `duration` compares only within a model.
 
+**A brief of a page did not replace a long one.**
+FT-888 (Shorten the judge and review briefs, measured against known bugs) wrote a blind judge's brief of 762 words and a blind reviewer's of 1,215, in place of about 4,500 each.
+Both were measured against the long text on saved changes and plans with known bugs, three runs per side, under the rule that the long text stays wherever the short one reports fewer of the serious bugs.
+The short judge brief reported clearly fewer.
+The short review brief reported about as many, but one bug the long brief found was found by no run of the short one.
+So both long texts stayed.
+The short review brief passed every review scenario here, so these scenarios cannot tell the two texts apart, and a later cut of a brief needs changes with bugs the reviewer was not written around.
+
 **An include-level cut** removes whole files from what a skill carries, not sentences, so the method above does not fit it.
 FT-755 (Rewrite every skill as judgment plus a pointer to the workbook) made one.
 In it, the conventions, the command reference and the help and dry-run modes left the skills.
