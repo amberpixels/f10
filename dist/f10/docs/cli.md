@@ -146,7 +146,7 @@ f10 review pick [n] [--latest] [--json]               # the latest unhandled rem
 f10 review wait [n] [--budget 10m] [--every 20s]      # poll it to done within a budget
 f10 review ack [n] [--id <id>]                        # leave the declared handled marker on it, or on the review --id names
 f10 review settle [n] --id <id> --revision <rev>      # leave the declared settled marker, unless it was rewritten
-f10 review round [task-id] [--json]                   # the findings directory, its latest round and the next, or the decline (exit 3)
+f10 review round [task-id] [--snapshot] [--json]      # the findings directory, its latest round and the next, or the decline (exit 3)
 f10 commit --step <step> -m <subject> [-m <body>]... [--merge <base>] [--task <id>] [--round n --fixed n --skipped n]   # git commit, or git merge with --merge, ending in the step's trailers; git's output and exit code pass through; nothing commits when the trailers cannot be read
 f10 trace trailers --step <step> [--task <id>] [--round n --fixed n --skipped n]   # the Task:, Step: and Review: lines a step's commit ends in; nothing with traces off
 f10 trace state --step <step> [--round n] [--open n] [--asks n] [--task <id>] [--body-file <file>]   # rewrite the hidden state block in the branch's open PR body, or put it into a drafted body; nothing with traces off
@@ -1945,12 +1945,26 @@ A host that cannot be read keeps the series going, with a line on stderr, becaus
 It prints `dir:`, and `archive:` when a series moved.
 It prints `latest:`, the highest round's file, absent with none.
 It prints `pr:`, the branch's open PR for the next header, `none` without one.
-Last it prints the next round's `round:` and `path:`.
+Then it prints the next round's `round:` and `path:`, and under `--snapshot` its `reviewed:` and `snapshot:` lines last.
 Three cases decline, exit 3, with a `decline:` line and the findings behind it instead of the next round:
 
 - A branch whose work its base already holds by content, as after a squash merge ("already merged, nothing to review").
 - `1.md` holding a finding without a verdict.
 - `2.md` present, the last round, naming each finding whose latest block is an `ask` or still waits for a verdict.
+
+`--snapshot` keeps the tree the next round reads, and prints the round's `reviewed:` and `snapshot:` header lines.
+The local review and the host review pass it.
+Resolve, handoff and the CI review run the command as a lookup without it, so a lookup writes nothing.
+On a clean tree it pins HEAD under `refs/reviewed/<sha>` and prints `reviewed: <sha>`.
+On a dirty tree it writes a commit of the working tree on HEAD, pins that the same way, and prints `reviewed: <sha> dirty` and `snapshot: <commit>`.
+The commit holds the tracked changes and the untracked files a review reads: text, not ignored, and no larger than 300 KB.
+It is built through a copy of the index, so the index, the working tree and the stash stay as they were.
+The same tree always gives the same commit.
+A ref is named by its commit, so it never moves, and a squash merge or a deleted branch cannot take the reviewed tree away.
+No default push sends it, but `git push --mirror` does, and a dirty round's commit holds uncommitted and untracked work.
+Nothing removes these refs: they stay for the life of the clone, because a regression can be traced to a round long after its task closed.
+`git for-each-ref refs/reviewed` lists them, and `git update-ref -d` drops one.
+A decline, or a branch checked out elsewhere, keeps nothing.
 `--json` emits the same.
 
 ## Standup
@@ -2580,12 +2594,21 @@ The first matching row wins:
 | class | when |
 |---|---|
 | `skipped` | a finding's `where:` falls within 3 lines of a faulty range and its last verdict is `skip`; the row names its round and id |
-| `missed` | a review round's `reviewed:` commit already held the faulty lines |
+| `missed` | a review round's `reviewed:` commit, or the `snapshot:` commit of a dirty round, already held the faulty lines |
 | `unreviewed` | rounds exist and none held the lines, or nothing reviewed or judged the task |
 | `judged-proceed` | no round, but a judge verdict of `proceed` |
 
 A reviewed commit the clone lacks is fetched once from the PR's head.
-When no round's commit can be read, the class comes from the findings alone, the confidence drops to `unclear`, and the row's `note` says why.
+The PR is the one the round's `pr:` line names, else the one the introducing commit's subject ends in, as a squash merge writes it (`(#12)`).
+A round can still be unreadable, for one of four reasons:
+
+- the reviewed commit, or a dirty round's snapshot, is not in the clone
+- the round reviewed an uncommitted tree and kept no snapshot of it, as every dirty round written before `f10 review round --snapshot` did
+- the faulty lines occur more than once in the file, so their text cannot place them
+- no faulty range could be read at the base
+
+When no round can be read, the class comes from the findings alone and the confidence drops to `unclear`.
+The row's `note` then names each reason with the number of rounds it stopped.
 Only a bad flag exits non-zero: attribution never stops a run.
 
 ### Why a fault was unreviewed

@@ -26,8 +26,8 @@ func init() {
 func reviewStep(f Facts, a Args) []Action {
 	out := []Action{
 		{
-			Text: "Find this round's file: round, path, latest, dir, archive and pr. Exit 3 is a decline: nothing to review, round one still open, or round two exists.",
-			Run:  []Line{line(cli("review", "round").A(id(a)))},
+			Text: "Find this round's file: round, path, latest, dir, archive and pr, and the reviewed: and snapshot: header lines of the tree it keeps. Exit 3 is a decline: nothing to review, round one still open, or round two exists.",
+			Run:  []Line{line(cli("review", "round").A(id(a)).F("snapshot", ""))},
 		},
 		{
 			Text: "Gather the blind reviewer's facts: the task, the base, the diff with untracked files, and whose change it is.",
@@ -74,7 +74,7 @@ func reviewHostStep(_ Facts, a Args) []Action {
 	return []Action{
 		{
 			Text: "Invoke the host's code-review skill from the main agent: level high unless Review names a Host level, --max-findings all, the target the pr: line names, else the branch. Never --fix, --comment or ultra.",
-			Run:  []Line{line(cli("review", "round").A(id(a)))},
+			Run:  []Line{line(cli("review", "round").A(id(a)).F("snapshot", ""))},
 		},
 	}
 }
