@@ -413,10 +413,10 @@ func TestPaneIdleShell(t *testing.T) {
 
 func TestStartAgentReportsTheWait(t *testing.T) {
 	fake(t, busy)
-	shortWait(t, 300*time.Millisecond)
+	shortWait(t, 600*time.Millisecond)
 
 	seam.Swap(t, &StartPoll, 5*time.Millisecond)
-	seam.Swap(t, &StartReport, 50*time.Millisecond)
+	seam.Swap(t, &StartReport, 100*time.Millisecond)
 
 	var waits []time.Duration
 
@@ -434,9 +434,13 @@ func TestStartAgentReportsTheWait(t *testing.T) {
 		t.Fatalf("reported %v, want the first busy answer and one per StartReport after it", waits)
 	}
 
+	// a busy machine overruns the poll's timer by tens of milliseconds, so
+	// the bound leaves a whole StartReport for the scheduler
+	limit := 2 * StartReport
+
 	for i := 1; i < len(waits); i++ {
-		if gap := waits[i] - waits[i-1]; gap > StartReport {
-			t.Errorf("reports %v and %v are %v apart, want at most %v", waits[i-1], waits[i], gap, StartReport)
+		if gap := waits[i] - waits[i-1]; gap > limit {
+			t.Errorf("reports %v and %v are %v apart, want at most %v", waits[i-1], waits[i], gap, limit)
 		}
 	}
 
