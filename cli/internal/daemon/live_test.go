@@ -132,8 +132,14 @@ func TestLiveBatchesOutliveOnlyASignalledShutdown(t *testing.T) {
 
 		register(s)
 
-		done := make(chan error, 1)
-		go func() { done <- s.Serve(ctx) }()
+		done, stopped := make(chan error, 1), make(chan struct{})
+		go func() {
+			done <- s.Serve(ctx)
+
+			close(stopped)
+		}()
+
+		endDrives(t, s, stopped)
 
 		waitFor(t, "the daemon", func() bool {
 			_, err := call(t.Context(), dir, request{Op: opHello}, 0)

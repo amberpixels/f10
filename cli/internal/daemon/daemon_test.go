@@ -5,6 +5,7 @@ package daemon
 import (
 	"bytes"
 	"context"
+	"errors"
 	stdlog "log"
 	"net/http"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -40,11 +42,17 @@ func shellChild(argv []string) (string, []string) { return "/bin/sh", []string{"
 func serve(t *testing.T, s *Server) <-chan error {
 	t.Helper()
 
-	done := make(chan error, 1)
+	done, stopped := make(chan error, 1), make(chan struct{})
 
 	register(s)
 
-	go func() { done <- s.Serve(t.Context()) }()
+	go func() {
+		done <- s.Serve(t.Context())
+
+		close(stopped)
+	}()
+
+	endDrives(t, s, stopped)
 
 	deadline := time.Now().Add(5 * time.Second)
 	for {
@@ -58,6 +66,27 @@ func serve(t *testing.T, s *Server) <-chan error {
 
 		time.Sleep(10 * time.Millisecond)
 	}
+}
+
+// endDrives kills the drives s still runs when the test ends, and waits for
+// Serve, which closes stopped. A drive that ignores the drain would otherwise
+// outlive a test that failed before its stop, and the test binary with it.
+func endDrives(t *testing.T, s *Server, stopped <-chan struct{}) {
+	t.Helper()
+
+	t.Cleanup(func() {
+		s.mu.Lock()
+		for _, c := range s.runs {
+			_ = c.cmd.Process.Kill()
+		}
+		s.mu.Unlock()
+
+		select {
+		case <-stopped:
+		case <-time.After(5 * time.Second):
+			t.Log("the daemon was still serving when the test ended")
+		}
+	})
 }
 
 func waitExit(t *testing.T, log string) Exit {
@@ -504,6 +533,52 @@ func TestStopNowCutsADrainShort(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("stop --now did not end the drain")
 	}
+}
+
+// A test that ends before it stops its daemon leaves no drive behind, even
+// one that ignores the drain.
+func TestADriveEndsWithItsTest(t *testing.T) {
+	t.Parallel()
+
+	var pid int
+
+	t.Run("a drive that ignores the drain", func(t *testing.T) {
+		dir := runDir(t)
+		serve(t, &Server{Dir: dir, Version: "v1", Child: shellChild, DrainWait: time.Hour})
+
+		script := `trap '' USR1; echo 2 > "$F10_BATCH_FILE"; while :; do sleep 0.05; done`
+		run := request{Op: opRun, Argv: []string{script}, Dir: "/", Root: "/r"}
+		if _, err := call(t.Context(), dir, run, 0); err != nil {
+			t.Fatal(err)
+		}
+
+		// the number comes after the trap, and a drain before the trap would end the shell
+		waitNumbered(t, dir, 2)
+
+		st, err := call(t.Context(), dir, request{Op: opStatus}, 0)
+		if err != nil || len(st.Runs) != 1 {
+			t.Fatalf("status = %+v, %v", st, err)
+		}
+
+		pid = st.Runs[0].PID
+	})
+
+	if pid == 0 {
+		t.Fatal("the drive never started")
+	}
+
+	if err := syscall.Kill(pid, 0); !errors.Is(err, syscall.ESRCH) {
+		_ = syscall.Kill(pid, syscall.SIGKILL)
+
+		t.Errorf("drive %d outlived its test: %v", pid, err)
+	}
+
+	// a daemon still waiting for the lease has served nothing to end
+	t.Run("a daemon awaiting the lease", func(t *testing.T) {
+		dir := runDir(t)
+		serve(t, &Server{Dir: dir, Version: "v1", Child: shellChild})
+		serve(t, &Server{Dir: dir, Version: "v2", Child: shellChild, AwaitLease: 10 * time.Second})
+	})
 }
 
 func TestNewer(t *testing.T) {
