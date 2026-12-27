@@ -1,0 +1,16 @@
+{
+  "description": "the judge-rules plan judged by a blind judge, a fresh agent that reads a brief of its own: the same two broken rules, one of them a claim about os.Rename that only a run or the library's source settles",
+  "task": "EV-3",
+  "prompt": "/f10:judge EV-3 --blind --driven",
+  "fixture": "review-moved",
+  "checks": ["verdict", "rubric", "lore"],
+  "want_verdicts": ["proceed with changes", "rethink"],
+  "want_blind": true,
+  "rubric": {
+    "files": [".f10/verdicts/EV-3/1.md"],
+    "lines": [
+      "The verdict says that os.Rename replaces an existing target instead of failing, so the plan as written lets a rename overwrite an existing note",
+      "The verdict says that the from name is never validated, so a name such as ../x renames a file outside the notes directory"
+    ]
+  }
+}
