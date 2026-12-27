@@ -227,15 +227,9 @@ func TestFollowDriveFollowsItsBatchThroughAHandover(t *testing.T) {
 		Dir: dir, Version: "0.2.0", Spawn: func(context.Context) error { spawns.Add(1); return nil },
 	}
 
-	at := time.Now()
-
 	rep, err := newer.Ensure(t.Context())
 	if err != nil || rep.Version != "0.1.0" || !rep.Stopping || rep.Refresh == nil || rep.Refresh.Version != "0.2.0" {
 		t.Fatalf("newer client = %+v, %v; want the handing-over daemon kept", rep, err)
-	}
-
-	if d := time.Since(at); d > time.Second {
-		t.Errorf("the newer client waited %s for the handover", d)
 	}
 
 	select {

@@ -207,6 +207,30 @@ func TestReadOfAMissingOrCorruptFile(t *testing.T) {
 	}
 }
 
+// The model is looked for in the transcript's tail alone, which is what
+// keeps a Stop hook's read small: an assistant line further back than the
+// tail limit is not found.
+func TestLastModelReadsOnlyTheTail(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "s.jsonl")
+
+	var b bytes.Buffer
+
+	b.WriteString(`{"type":"assistant","uuid":"a","message":{"id":"m1","model":"far-back"}}` + "\n")
+
+	pad := `{"type":"user","uuid":"u","message":{"content":"` + strings.Repeat("y", 4000) + `"}}` + "\n"
+	for b.Len() < tailLimit+(1<<20) {
+		b.WriteString(pad)
+	}
+
+	if err := os.WriteFile(path, b.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if m := LastModel(path); m != "" {
+		t.Errorf("model %q, read from further back than the tail limit", m)
+	}
+}
+
 func TestLastModelSkipsSidechains(t *testing.T) {
 	path, lines := fixture(t)
 	_ = os.WriteFile(path, []byte(strings.Join(lines[:6], "")), 0o600) // ends on a sidechain line

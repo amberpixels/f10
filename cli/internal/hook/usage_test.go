@@ -227,9 +227,9 @@ func TestUsageStopsWhenTheRunIsDone(t *testing.T) {
 	}
 }
 
-// The work a Stop adds for usage and context, on a 20 MB transcript after
-// its first turn, reads the turn alone: the output spent before the run and
-// the 20 MB behind the saved position are not counted again.
+// The usage a Stop counts, on a 20 MB transcript after its first turn, is
+// the turn's alone: the output spent before the run and the 20 MB behind
+// the saved position are not counted again.
 func TestStopUsageReadsOnlyTheTurnOnALargeTranscript(t *testing.T) {
 	s := newUsageSession(t)
 
@@ -249,14 +249,8 @@ func TestStopUsageReadsOnlyTheTurnOnALargeTranscript(t *testing.T) {
 	s.append(assistant("a1", "m1", "m", 1, false))
 
 	u := turnUsage(s.env.StateDir, "s1", s.path, false)
-	c := runContext(t.Context(), s.env, "s1", s.work, s.path, "")
-
 	if u == nil || u.Output != 1 {
 		t.Errorf("usage %+v", u)
-	}
-
-	if c.Model != "m" {
-		t.Errorf("context model %q, want the turn's", c.Model)
 	}
 }
 

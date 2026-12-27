@@ -1,21 +1,23 @@
 package hook
 
 import (
+	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
-// The profile is the one the cwd's branch records, read within the hook's
-// time budget; a branch with none, or no repo, gives the zero profile.
+// The profile is the one the cwd's branch records, read in two git calls; a branch with none, or no repo, gives the zero profile.
 func TestHookProfileReadsTheBranchRecord(t *testing.T) {
 	dir := t.TempDir()
 	testkit.InitRepo(t, dir, "FT-12/thing")
@@ -29,29 +31,21 @@ func TestHookProfileReadsTheBranchRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The budget is a few git calls, measured beside each read. A fixed limit
-	// fails on a loaded machine, where every spawn is slow.
-	var got agentctl.Profile
+	// The hook's budget is two git calls, counted at the seam. A time limit
+	// here would measure the machine and fail on a loaded one.
+	var calls []string
 
-	read, spawn := time.Hour, time.Hour
+	run := gitx.Exec
+	seam.Swap(t, &gitx.Exec, func(ctx context.Context, dir string, args ...string) (string, error) {
+		calls = append(calls, strings.Join(args, " "))
 
-	for range 10 {
-		start := time.Now()
-		got = hookProfile(t.Context(), dir)
-		read = min(read, time.Since(start))
+		return run(ctx, dir, args...)
+	})
 
-		start = time.Now()
-		if err := exec.CommandContext(t.Context(), "git", "-C", dir, "rev-parse", "--git-dir").Run(); err != nil {
-			t.Fatal(err)
-		}
+	got := hookProfile(t.Context(), dir)
 
-		spawn = min(spawn, time.Since(start))
-	}
-
-	t.Logf("profile read %v, one git call %v", read, spawn)
-
-	if budget := max(50*time.Millisecond, 6*spawn); read > budget {
-		t.Errorf("profile read took %v at its fastest, over %v: one git call takes %v", read, budget, spawn)
+	if len(calls) != 2 {
+		t.Errorf("profile read ran %d git calls, want the branch and its record: %q", len(calls), calls)
 	}
 
 	if got.Kind != "claude" || got.Effort != "high" || got.Model == "" {
