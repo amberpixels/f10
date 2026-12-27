@@ -13,5 +13,16 @@ func TestMain(m *testing.M) {
 		os.Exit(ghMain(context.Background(), os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 	}
 
-	os.Exit(m.Run())
+	// a cell lists the shared temp dir, and this machine's holds other runs' files
+	shared, err := os.MkdirTemp("", "f10eval-test-shared-")
+	if err != nil {
+		panic(err)
+	}
+
+	sharedTemp = shared
+	code := m.Run()
+
+	_ = os.RemoveAll(shared)
+
+	os.Exit(code)
 }

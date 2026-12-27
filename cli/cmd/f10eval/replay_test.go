@@ -336,6 +336,24 @@ func matches(pattern, path string) bool {
 	return err == nil && ok
 }
 
+// Leftovers of the run's own tools take a rule each, so too many of them are
+// refused by name before they pass what a sandbox profile holds.
+func TestCellRefusesTooManyLeftovers(t *testing.T) {
+	t.Parallel()
+
+	temp, shared := t.TempDir(), t.TempDir()
+	c := cell{home: t.TempDir(), dir: filepath.Join(temp, "f10eval-replay-12"), shared: []string{shared}}
+
+	for i := range manyOwn + 1 {
+		put(t, shared, map[string]string{fmt.Sprintf("f10d%d", 1000+i): ""})
+	}
+
+	_, err := c.blocked()
+	if err == nil || !strings.Contains(err.Error(), shared) || !strings.Contains(err.Error(), "f10d1") {
+		t.Fatalf("blocked() = %v, want an error naming %s and an f10d leftover", err, shared)
+	}
+}
+
 // Everything in home and the temp dirs is closed to commands and to the Read
 // tool alike, but the run's own dir, the toolchain and what the run will make.
 func TestCellBlocks(t *testing.T) {
@@ -391,6 +409,17 @@ func TestCellBlocks(t *testing.T) {
 		filepath.Join(shared, "f10-test-999"),
 		filepath.Join(shared, "new"),
 	)
+
+	// the repo's tests keep their sockets in short dirs, a Go test names its
+	// temp dir after itself, and old ones of each pile up
+	for _, prefix := range []string{"f10d", "f10f", "f10r", "TestSome", "index-", "f10-pr-body-"} {
+		for i := range manyAlike + 1 {
+			closed = append(closed, filepath.Join(shared, fmt.Sprintf("%s%d", prefix, 1000+i)))
+			put(t, shared, map[string]string{fmt.Sprintf("%s%d/x", prefix, 1000+i): ""})
+		}
+
+		open = append(open, filepath.Join(shared, prefix+"999"))
+	}
 
 	blocked, err := c.blocked()
 	if err != nil {

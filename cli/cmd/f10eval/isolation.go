@@ -25,6 +25,10 @@ type cell struct {
 	readable []string // the toolchain outside dir
 }
 
+// sharedTemp is the temp dir every sandboxed command can write to. It is a
+// variable so the tests list a dir of their own, not this machine's leftovers.
+var sharedTemp = "/tmp"
+
 func newCell(ctx context.Context, dir string, readable []string) (cell, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -42,7 +46,7 @@ func newCell(ctx context.Context, dir string, readable []string) (cell, error) {
 
 	c := cell{home: home, dir: dir}
 	// Claude's sandbox sets every command's TMPDIR to its own claude-<uid> dir
-	for _, t := range []string{"/tmp", "/tmp/claude-" + strconv.Itoa(os.Getuid())} {
+	for _, t := range []string{sharedTemp, filepath.Join(sharedTemp, "claude-"+strconv.Itoa(os.Getuid()))} {
 		if dir, err := filepath.EvalSymlinks(t); err == nil && !slices.Contains(c.shared, dir) {
 			c.shared = append(c.shared, dir)
 		}
@@ -123,6 +127,17 @@ func (c cell) blocked() ([]string, error) {
 
 		patterns := cover(names, kept, "")
 		if shared {
+			own := slices.DeleteFunc(slices.Clone(names), func(n string) bool { return !runMakes(n) })
+			if len(own) > manyOwn {
+				return fmt.Errorf(
+					"%s holds %d leftovers of the run's own tools, such as %s, and a sandbox profile has room for %d: remove them",
+					dir,
+					len(own),
+					own[0],
+					manyOwn,
+				)
+			}
+
 			patterns = coverShared(names, slug(filepath.Join(c.dir, "repo")))
 		}
 
@@ -193,9 +208,9 @@ func cover(names, kept []string, prefix string) []string {
 var digits = regexp.MustCompile(`\d+`)
 
 // coverShared names each entry of a dir the run writes to, so a pattern never
-// blocks a file it makes. Two kinds are safe to share one: Claude's per-project
-// folders, apart from the run's own, and many names that differ in numbers and
-// hold no tool's prefix.
+// blocks a file it makes. Two kinds are safe to share one. The first is Claude's
+// per-project folders, apart from the run's own. The second is many names that
+// differ in numbers alone, unless the run's tools make such names (runMakes).
 func coverShared(names []string, own string) []string {
 	var projects, out []string
 
@@ -214,7 +229,7 @@ func coverShared(names []string, own string) []string {
 	}
 
 	for shape, members := range shapes {
-		if len(members) > manyAlike && !strings.Contains(shape, "test") && !strings.Contains(shape, "build") {
+		if len(members) > manyAlike && !slices.ContainsFunc(members, runMakes) {
 			out = append(out, shape)
 
 			continue
@@ -234,6 +249,24 @@ var graders = []string{"replay.*"}
 
 // manyAlike is how many entries must differ in numbers alone to share a pattern.
 const manyAlike = 20
+
+// manyOwn is how many leftovers of the run's own tools one shared dir may hold.
+// Each takes a rule of its own, and thousands pass the profile's cap, where
+// every command fails. 500 is a guess well under that, not a measured limit.
+const manyOwn = 500
+
+// gitIndex is the scratch index a snapshot of the tree is taken through.
+var gitIndex = regexp.MustCompile(`^index-\d+$`)
+
+// runMakes says whether the run's tools make names like this one, such as
+// go-build1, TestName123, f10d123 or index-1. A pattern over the old ones would
+// close the next one too. Claude matches a rule in either case, so case is ignored.
+func runMakes(name string) bool {
+	name = strings.ToLower(name)
+
+	return strings.Contains(name, "test") || strings.Contains(name, "build") ||
+		strings.HasPrefix(name, "f10") || gitIndex.MatchString(name)
+}
 
 // slug is the name Claude gives a project's folder.
 func slug(path string) string {
