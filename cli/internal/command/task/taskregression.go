@@ -209,8 +209,9 @@ var flowKinds = []string{
 	ledger.StateDone, ledger.StateFinal, ledger.StatePipeline, ledger.StateUnit, ledger.ReviewRoundOpened,
 }
 
-// originFlow reads how the ledger saw a task run, for the commit it shipped.
-// It reads what ran then, where project.md says only what the flow is today.
+// originFlow reads how the ledger saw a task run, up to the commit it
+// shipped. It reads what ran then, where project.md says only what the flow
+// is today, and a later run of the same task says nothing about this commit.
 func originFlow(dir, commit string) func(context.Context, string) (regression.FlowFacts, bool) {
 	return func(ctx context.Context, task string) (regression.FlowFacts, bool) {
 		path, project := ledger.Path(ctx), ledger.Where(ctx, dir).Project
@@ -220,9 +221,16 @@ func originFlow(dir, commit string) func(context.Context, string) (regression.Fl
 			return regression.FlowFacts{}, false
 		}
 
-		var ff regression.FlowFacts
+		made, err := time.Parse(time.RFC3339, gitx.Out(ctx, dir, "show", "-s", "--format=%cI", commit, "--"))
+		dated := err == nil
+
+		var (
+			ff          regression.FlowFacts
+			with, plain bool // a run with a review, and a recorded flow without one
+		)
 
 		for _, e := range events {
+			// a round is kept whatever its date: it only stops review-not-run
 			if e.Kind == ledger.ReviewRoundOpened {
 				ff.Round = true
 
@@ -230,22 +238,28 @@ func originFlow(dir, commit string) func(context.Context, string) (regression.Fl
 			}
 
 			c, err := ledger.Decode[*ledger.ClaimPayload](e)
-			if err != nil {
+			if err != nil || dated && e.At.After(made) {
 				continue
 			}
 
 			// rows older than the pipeline carry only the leaf the run reached
 			steps := append([]string{c.GetLeaf()}, c.GetPipeline()...)
-			if len(c.GetPipeline()) > 0 {
-				ff.Entries = c.GetPipeline()
+			if !slices.ContainsFunc(steps, func(s string) bool { return s != "" }) {
+				continue
 			}
 
-			for _, s := range steps {
-				ff.Ran = ff.Ran || s != ""
-				ff.Review = ff.Review || strings.HasPrefix(s, "review")
+			ff.Ran = true
+
+			reviewed := slices.ContainsFunc(steps, func(s string) bool { return strings.HasPrefix(s, "review") })
+			with = with || reviewed
+
+			if len(c.GetPipeline()) > 0 {
+				ff.Entries = c.GetPipeline()
+				plain = plain || !reviewed
 			}
 		}
 
+		ff.Review, ff.Mixed = with, with && plain
 		if ff.Ran {
 			return ff, true
 		}
@@ -255,8 +269,7 @@ func originFlow(dir, commit string) func(context.Context, string) (regression.Fl
 			return ff, false
 		}
 
-		made, err := time.Parse(time.RFC3339, gitx.Out(ctx, dir, "show", "-s", "--format=%cI", commit, "--"))
-		ff.Covered = ok && err == nil && !first.At.After(made)
+		ff.Covered = ok && dated && !first.At.After(made)
 
 		return ff, true
 	}

@@ -356,7 +356,13 @@ func (a attribution) classify(ctx context.Context, task string) classified {
 				held = true
 			}
 
-			seen = append(seen, seenRound{pr: r.PR, series: sr.number, read: wasRead})
+			// a round written before its PR opened says pr: none, and its series knows
+			pr := r.PR
+			if pr == 0 {
+				pr = sr.pr
+			}
+
+			seen = append(seen, seenRound{pr: pr, series: sr.number, read: wasRead})
 		}
 	}
 
@@ -379,29 +385,65 @@ func (a attribution) classify(ctx context.Context, task string) classified {
 // archive directory, empty for the live one.
 type reviewSeries struct {
 	archived string
-	number   int // the PR's place among the task's PRs, from 1; 0 when unknown
+	number   int // the PR's place among the task's PRs, from 1
+	pr       int // the PR its closed file names; 0 for none or the live series
 	files    []*findings.File
+}
+
+// seriesSuffix is n of an archived series <task>.<n>.
+func seriesSuffix(dir, task string) int {
+	_, n, _ := strings.Cut(filepath.Base(dir), task+".")
+	out, _ := strconv.Atoi(n)
+
+	return out
+}
+
+// seriesEnd reads an archived series' closed file: the PR it ended, and
+// whether it was a restart, rounds a rebase ended before any PR existed.
+func seriesEnd(dir string) (int, bool) {
+	raw, _ := os.ReadFile(filepath.Join(dir, "closed"))
+
+	pr, restart := 0, false
+
+	for line := range strings.SplitSeq(string(raw), "\n") {
+		key, value, _ := strings.Cut(line, ":")
+
+		switch value = strings.TrimSpace(value); key {
+		case "pr":
+			pr, _ = strconv.Atoi(strings.TrimLeft(value, "#!"))
+		case "restart":
+			restart = value == "yes"
+		}
+	}
+
+	return pr, restart
 }
 
 // rounds is every series of the task, live and archived, of the files that
 // parse.
 func (a attribution) rounds(task string) []reviewSeries {
 	live := storage.Root(a.in.StorageRoot).Reviews(task)
-	dirs := []string{live}
 
 	// finish moves a PR's rounds to archive/<task>.<N>/
 	archived, _ := filepath.Glob(filepath.Join(storage.ArchiveOf(filepath.Dir(live)), task+".*"))
-	dirs = append(dirs, archived...)
+	slices.SortFunc(archived, func(x, y string) int { return seriesSuffix(x, task) - seriesSuffix(y, task) })
 
 	var out []reviewSeries
 
-	for _, dir := range dirs {
-		// the live series is the PR after every archived one
-		sr := reviewSeries{number: len(archived) + 1}
+	// a directory's number counts restarts too, so PRs are counted here: a
+	// restart is still the PR that follows it, and the live series is the last
+	prs := 0
+
+	for _, dir := range append(archived, live) {
+		sr := reviewSeries{number: prs + 1}
+
 		if dir != live {
 			sr.archived = filepath.Base(dir)
-			_, n, _ := strings.Cut(sr.archived, task+".")
-			sr.number, _ = strconv.Atoi(n)
+
+			var restart bool
+			if sr.pr, restart = seriesEnd(dir); !restart {
+				prs++
+			}
 		}
 
 		for _, path := range findings.Series(dir) {

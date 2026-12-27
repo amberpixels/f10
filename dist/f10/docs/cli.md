@@ -2599,8 +2599,9 @@ An `unreviewed` row also says why no review saw the lines, in `unreviewed_reason
 | `review-not-run` | no such round, the flow had a review entry, and the ledger holds no round for the task | none in the flow: the run stopped short of its review |
 | `no-flow` | no such round, and no flow ran the origin task on a ledger that already existed | nothing to tune |
 
-The rounds are read from the findings files, and the flow from the origin task's `state_*` rows on the ledger: what ran then, not what `project.md` declares today.
-A round belongs to the landing PR by its `pr:` line against the `(#N)` the commit's subject ends with, else by its series against the commit's `Change:` trailer.
+The rounds are read from the findings files, and the flow from the origin task's `state_*` rows on the ledger up to the commit's date: what ran then, not what `project.md` declares today or a later run of the task.
+A round belongs to the landing PR by its `pr:` line, else its archived series' PR, against the `(#N)` the commit's subject ends with.
+Failing that, it belongs by its series' place among the task's PRs against the commit's `Change:` trailer, where a restart counts as the PR that follows it.
 
 A wrong reason is worse than none, because rows are never rewritten.
 So the reason stays empty, and the row's `note` says why, in each of these cases:
@@ -2609,6 +2610,7 @@ So the reason stays empty, and the row's `note` says why, in each of these cases
 - the lines are not in the introducing commit as the base has them, because a later task edited them again
 - the task has several PRs and a round cannot be placed in one
 - the origin's rows hold only the leaves its run reached and none is a review, because a run halted before its review leaves the same rows
+- the origin ran flows with a review and flows without one before the commit, because the rows do not say which run landed it
 - the ledger holds a round and its file cannot be read
 - the origin commit is older than the ledger's first row for the project
 

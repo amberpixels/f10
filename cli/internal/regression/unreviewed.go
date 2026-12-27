@@ -36,6 +36,7 @@ type FlowFacts struct {
 	Ran     bool     // a flow ran the task
 	Entries []string // the flow's entries; empty when only its leaves were recorded
 	Review  bool     // an entry or a leaf was a review
+	Mixed   bool     // it ran flows with a review and flows without one
 	Round   bool     // a review round was opened
 	Covered bool     // the ledger already existed when the commit was made
 }
@@ -104,6 +105,9 @@ func (a attribution) fromFlow(ctx context.Context, task string, elsewhere bool) 
 		return NoFlow, ""
 	case !ff.Ran:
 		return "", "the origin is older than this ledger"
+	case ff.Mixed:
+		// the rows do not say which of the runs landed the commit
+		return "", "the origin ran flows with a review and without one"
 	case ff.Review && ff.Round && !elsewhere:
 		return "", "a round was opened and its file is not readable"
 	case ff.Review:

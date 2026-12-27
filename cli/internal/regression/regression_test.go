@@ -582,6 +582,10 @@ func TestTheFlowSaysWhyNothingReviewed(t *testing.T) {
 		"a round on the ledger whose file is gone": {
 			flow: FlowFacts{Ran: true, Review: true, Round: true}, note: "a round was opened and its file is not readable",
 		},
+		"flows with a review and without one": {
+			flow: FlowFacts{Ran: true, Review: true, Mixed: true, Entries: []string{"implement", "pr"}},
+			note: "the origin ran flows with a review and without one",
+		},
 		"no flow, on a ledger that existed": {flow: FlowFacts{Covered: true}, want: NoFlow},
 		"no flow, before the ledger":        {note: "the origin is older than this ledger"},
 	} {
@@ -626,6 +630,16 @@ func (f fixture) roundOn(dir, sha string, pr int) {
 	}
 }
 
+// closed writes an archived series' closed file.
+func (f fixture) closed(series, body string) {
+	f.t.Helper()
+
+	path := filepath.Join(f.storage, "reviews", "archive", series, "closed")
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
 func TestChangedAfterReview(t *testing.T) {
 	t.Parallel()
 
@@ -659,6 +673,31 @@ func TestChangedAfterReview(t *testing.T) {
 				f.roundOn(filepath.Join("archive", "FT-414.1"), f.commit("first\n\nChange: FT-414", good+"// note\n"), 0)
 
 				return f.commit("change Last\n\nChange: FT-414.2", bad+"// note\n")
+			},
+			want: NoFlow,
+		},
+		"a restart is still the first PR, whatever its directory's number": {
+			build: func(f fixture) string {
+				f.commit("init", good)
+				reviewed := f.commit("first\n\nChange: FT-414", good+"// note\n")
+
+				// rounds a rebase ended before the PR opened, then the PR's own
+				f.roundOn(filepath.Join("archive", "FT-414.1"), reviewed, 0)
+				f.closed("FT-414.1", "pr: none\nrestart: yes\n")
+				f.roundOn(filepath.Join("archive", "FT-414.2"), reviewed, 0)
+				f.closed("FT-414.2", "pr: 8\n")
+
+				return f.commit("change Last\n\nChange: FT-414.2", bad+"// note\n")
+			},
+			want: NoFlow,
+		},
+		"a round with no pr line takes its series' PR": {
+			build: func(f fixture) string {
+				f.commit("init", good)
+				f.roundOn(filepath.Join("archive", "FT-414.1"), f.commit("FT-414: first (#8)", good+"// note\n"), 0)
+				f.closed("FT-414.1", "pr: 8\n")
+
+				return f.commit("FT-414: change Last (#9)", bad+"// note\n")
 			},
 			want: NoFlow,
 		},
