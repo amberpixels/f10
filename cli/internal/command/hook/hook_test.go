@@ -2,6 +2,7 @@ package hook
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
@@ -28,20 +29,30 @@ func TestHookProfileReadsTheBranchRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// the fastest of several reads is held to the budget: one read can lose
-	// its slice on a loaded machine, which says nothing about the read's cost
+	// The budget is a few git calls, measured here and now: a fixed limit
+	// fails on a loaded machine, where every spawn is slow, and says nothing
+	// about what the read costs.
 	var got agentctl.Profile
 
-	fastest := time.Hour
+	read, spawn := time.Hour, time.Hour
 
 	for range 10 {
 		start := time.Now()
 		got = hookProfile(t.Context(), dir)
-		fastest = min(fastest, time.Since(start))
+		read = min(read, time.Since(start))
+
+		start = time.Now()
+		if err := exec.CommandContext(t.Context(), "git", "-C", dir, "rev-parse", "--git-dir").Run(); err != nil {
+			t.Fatal(err)
+		}
+
+		spawn = min(spawn, time.Since(start))
 	}
 
-	if fastest > 50*time.Millisecond {
-		t.Errorf("profile read took %v at its fastest", fastest)
+	t.Logf("profile read %v, one git call %v", read, spawn)
+
+	if budget := max(50*time.Millisecond, 6*spawn); read > budget {
+		t.Errorf("profile read took %v at its fastest, over %v: one git call takes %v", read, budget, spawn)
 	}
 
 	if got.Kind != "claude" || got.Effort != "high" || got.Model == "" {
