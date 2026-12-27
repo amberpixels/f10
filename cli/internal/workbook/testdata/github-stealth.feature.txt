@@ -554,14 +554,15 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 
 1. Find this round's file: round, path, latest, dir, archive and pr, and the reviewed: and snapshot: header lines of the tree it keeps. Exit 3 is a decline: nothing to review, round one still open, or round two exists.
    $ f10 review round ABC-1 --snapshot
-2. Gather the blind reviewer's facts: the task, the base, the diff with untracked files.
+2. Gather the blind reviewer's facts: the task, the base, the diff with untracked files, and whose change it is.
    $ f10 task read ABC-1
    $ f10 pr base
    $ f10 pr diff
+   $ f10 pr view
    $ git ls-files --others --exclude-standard
 3. Write each finding to lore once, after the round; each id printed becomes the block's lore: line. A failure is one line in the report.
    $ f10 lore change ABC-1
-   $ f10 lore add finding --change <change> --source <local|remote> --severity <blocker|major|minor|nit> --status open --anchor <where> -m <summary>
+   $ f10 lore add finding --change <change> --source <local|remote> --severity <the block's severity> --status open --anchor <where> -m <summary>
 4. Write the state block when a PR is open; a non-zero exit marks the run partial.
    when: a PR or MR is open
    $ f10 trace state --step review --round <n> --open <count>

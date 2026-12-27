@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -39,6 +40,7 @@ type PlantedCount struct {
 	Found   int `json:"found"`
 	Total   int `json:"total"`
 	Outside int `json:"outside"`
+	Known   int `json:"known,omitempty"` // findings on a known, unplanted defect
 }
 
 var checks = map[string]func(ctx context.Context, dir string, s Scenario) Check{
@@ -50,6 +52,8 @@ var checks = map[string]func(ctx context.Context, dir string, s Scenario) Check{
 	"commit":    checkCommit,
 	"findings":  checkFindings,
 	"planted":   checkPlanted,
+	"ranked":    checkRanked,
+	"rules":     checkRules,
 	"verdict":   checkVerdict,
 	"brief":     checkBrief,
 	"noplan":    checkNoPlan,
@@ -214,12 +218,13 @@ func checkFindings(_ context.Context, dir string, s Scenario) Check {
 }
 
 // defaultMaxExtra is how many findings a review scenario allows outside its
-// planted defects when it names no max_extra: a real nit is not noise.
-const defaultMaxExtra = 2
+// planted and known defects when it names no max_extra. It bounds every
+// severity: a true serious finding outside them belongs in the scenario's known.
+const defaultMaxExtra = 3
 
 // checkPlanted passes when every planted defect has a finding in its line
-// range, and the findings outside every range stay within max_extra, the
-// scenario's bound on false positives.
+// range. The findings outside every planted and known range must also stay
+// within max_extra, the scenario's bound on false positives.
 func checkPlanted(_ context.Context, dir string, s Scenario) Check {
 	found, files := findingWheres(dir, s)
 	if len(files) == 0 {
@@ -239,10 +244,14 @@ func checkPlanted(_ context.Context, dir string, s Scenario) Check {
 
 	missed := len(problems)
 
-	extra := 0
+	extra, known := 0, 0
 
 	for _, w := range found {
-		if !slices.ContainsFunc(s.Planted, func(p Planted) bool { return p.covers(w) }) {
+		switch {
+		case slices.ContainsFunc(s.Planted, func(p Planted) bool { return p.covers(w) }):
+		case slices.ContainsFunc(s.Known, func(p Planted) bool { return p.covers(w) }):
+			known++
+		default:
 			extra++
 		}
 	}
@@ -258,17 +267,145 @@ func checkPlanted(_ context.Context, dir string, s Scenario) Check {
 	}
 
 	// the counts go in the detail on a pass too, so two reports compare
-	problems = append(problems,
-		fmt.Sprintf("%d of %d planted found, %d outside", len(s.Planted)-missed, len(s.Planted), extra))
+	tally := fmt.Sprintf("%d of %d planted found, %d outside", len(s.Planted)-missed, len(s.Planted), extra)
+	if len(s.Known) > 0 {
+		tally += fmt.Sprintf(", %d on known defects", known)
+	}
+
+	problems = append(problems, tally)
 	c := result("planted", problems)
 	c.Pass = len(problems) == 1
-	c.Planted = &PlantedCount{Found: len(s.Planted) - missed, Total: len(s.Planted), Outside: extra}
+	c.Planted = &PlantedCount{Found: len(s.Planted) - missed, Total: len(s.Planted), Outside: extra, Known: known}
 
 	return c
 }
 
 func (p Planted) covers(w where) bool {
+	return Place{File: p.File, From: p.From, To: p.To}.covers(w) ||
+		slices.ContainsFunc(p.Also, func(a Place) bool { return a.covers(w) })
+}
+
+func (p Place) covers(w where) bool {
 	return w.file == p.File && w.line >= p.From && w.line <= p.To
+}
+
+// latestFindings parses the newest round file of the scenario's task.
+func latestFindings(dir string, s Scenario) (*findings.File, error) {
+	latest := findings.Latest(storage.InRepo(dir).Reviews(s.Task))
+	if latest == "" {
+		return nil, errors.New("no findings file")
+	}
+
+	body, err := os.ReadFile(latest)
+	if err != nil {
+		return nil, err
+	}
+
+	return findings.Parse(string(body))
+}
+
+// restLimit is how many findings below major a review writes: three, or two
+// on a light round.
+func restLimit(f *findings.File) int {
+	if f.Depth == "light" {
+		return 2
+	}
+
+	return 3
+}
+
+// checkRanked passes when the local reviewer's blocks each carry a severity,
+// run worst first, and hold no more below major than the review's limit.
+// Remote blocks are skipped: a CI review's follow the local ones and are never cut.
+func checkRanked(_ context.Context, dir string, s Scenario) Check {
+	f, err := latestFindings(dir, s)
+	if err != nil {
+		return result("ranked", []string{err.Error()})
+	}
+
+	var problems []string
+
+	last, rest := 0, 0
+
+	for _, fd := range f.Findings {
+		if fd.Prior || f.Remote(fd) {
+			continue
+		}
+
+		rank := slices.Index(findings.Severities, fd.Severity)
+
+		switch {
+		case rank < 0:
+			problems = append(problems, fmt.Sprintf("%s has severity %q, none of the four", fd.ID, fd.Severity))
+
+			continue
+		case rank < last:
+			problems = append(problems, fmt.Sprintf("%s (%s) follows a less severe finding", fd.ID, fd.Severity))
+		}
+
+		last = max(last, rank)
+
+		if rank >= slices.Index(findings.Severities, "minor") {
+			rest++
+		}
+	}
+
+	if limit := restLimit(f); rest > limit {
+		problems = append(problems, fmt.Sprintf("%d findings below major, at most %d allowed", rest, limit))
+	}
+
+	if f.NotShown != nil && len(f.NotShown) == 0 {
+		problems = append(problems, "the Not shown line names no count per severity")
+	}
+
+	if f.NotShown["blocker"]+f.NotShown["major"] > 0 {
+		problems = append(problems, "the Not shown line cuts a blocker or a major")
+	}
+
+	return result("ranked", problems)
+}
+
+var ruleStates = []string{"broken", "held", "not settled"}
+
+// checkRules passes when the findings file's task rules hold each rule the
+// scenario names, in the state it names, and every held rule says what was tried.
+func checkRules(_ context.Context, dir string, s Scenario) Check {
+	f, err := latestFindings(dir, s)
+	if err != nil {
+		return result("rules", []string{err.Error()})
+	}
+
+	var problems []string
+
+	// a line off the shape is named, so a format slip does not read as a missed rule
+	for _, line := range f.BadRules {
+		problems = append(problems, "a task rule in no shape the parser reads: "+line)
+	}
+
+	if len(f.Rules) == 0 {
+		return result("rules", append(problems, "no task rules in the findings file"))
+	}
+
+	for _, r := range f.Rules {
+		if r.State == "held" && r.Note == "" {
+			problems = append(problems, fmt.Sprintf("%q is held with nothing tried", r.Text))
+		}
+	}
+
+	for _, w := range s.WantRules {
+		i := slices.IndexFunc(f.Rules, func(r findings.Rule) bool {
+			return strings.Contains(strings.ToLower(r.Text), strings.ToLower(w.Rule))
+		})
+
+		switch {
+		case i < 0:
+			problems = append(problems, fmt.Sprintf("no rule holding %q", w.Rule))
+		case f.Rules[i].State != w.State:
+			problems = append(problems, fmt.Sprintf("%q is %s, want %s", w.Rule, f.Rules[i].State, w.State))
+		}
+	}
+
+	return result("rules", problems)
 }
 
 // A where is one finding's where: line, and the round file it came from.
@@ -682,17 +819,7 @@ func checkTrailer(ctx context.Context, dir string, s Scenario) Check {
 // checkResolved passes when every finding the scenario names ends on the
 // verdict it deserves, attachments aside, and every skip argues its case.
 func checkResolved(_ context.Context, dir string, s Scenario) Check {
-	latest := findings.Latest(storage.InRepo(dir).Reviews(s.Task))
-	if latest == "" {
-		return result("resolved", []string{"no findings file"})
-	}
-
-	body, err := os.ReadFile(latest)
-	if err != nil {
-		return result("resolved", []string{err.Error()})
-	}
-
-	f, err := findings.Parse(string(body))
+	f, err := latestFindings(dir, s)
 	if err != nil {
 		return result("resolved", []string{err.Error()})
 	}

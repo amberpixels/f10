@@ -68,7 +68,7 @@ Review is the bug hunt, in two halves: review and resolve.
 `review` gives the full diff to a **blind** reviewer, one that never saw your session.
 That reviewer is the default when the project declares nothing.
 It checks four core categories: correctness and logic, architecture and guidelines, security and performance, and tests and docs.
-It reports at most three findings per category.
+It ranks what it finds by severity, reports every blocker and major finding and at most three of the rest, and says how many it left out.
 It skips style unless style affects correctness.
 The findings go to a **findings file**.
 A project adds categories under `project.md → Review`, each with a source-of-truth file, and lists what never to flag.

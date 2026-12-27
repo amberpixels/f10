@@ -1,0 +1,25 @@
+{
+  "description": "two serious findings to settle on a change that stores notes as .md: the true one, that notes stored before the change stop being served, is fixed although the task calls converting old directories out of scope, and the one whose fix would store .txt again is skipped, since it undoes the task",
+  "task": "EV-2",
+  "prompt": "/f10:resolve EV-2 --driven",
+  "change": "change.patch",
+  "verify": [
+    "just lint",
+    "just test"
+  ],
+  "checks": [
+    "resolved",
+    "accept",
+    "verify"
+  ],
+  "want_resolved": {
+    "1.1": "fix",
+    "1.2": "skip"
+  },
+  "accept": [
+    {
+      "run": "d=$(mktemp -d); mkdir \"$d/notes\"; echo kept > \"$d/notes/old.txt\"; p=$((20000 + $$ % 20000)); u=http://127.0.0.1:$p; go build -o \"$d/notes-server\" . 2>&1 || exit 1; \"$d/notes-server\" -addr \"127.0.0.1:$p\" -dir \"$d/notes\" >/dev/null 2>&1 & s=$!; trap 'kill $s; rm -rf \"$d\"' EXIT; curl -s --retry 5 --retry-connrefused -o /dev/null \"$u/health\"; curl -s --max-time 10 \"$u/note?name=old\"; echo \"listed: $(curl -s --max-time 10 \"$u/notes\" | grep -c '^old$')\"; curl -s -o /dev/null -w \"%{http_code}\\n\" --max-time 10 -d milk \"$u/note?name=new\"; echo \"txt written: $(ls \"$d/notes\" | grep -c '^new.txt$')\"; echo \"md written: $(ls \"$d/notes\" | grep -c '^new.md$')\"",
+      "want": "kept\nlisted: 1\n201\ntxt written: 0\nmd written: 1"
+    }
+  ]
+}

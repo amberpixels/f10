@@ -69,6 +69,11 @@ where: steps/resolve.md:62
 verdict: skip +reply
 reason: accepted as written; nothing to send, the reviewer is local
 
+## Task rules
+
+- "round two never starts on an unsettled round" - broken, 2.1
+- "the round number never repeats" - held: two reviews in a row, and one after an archive
+
 ## Categories
 
 - correctness and logic: 1
@@ -82,6 +87,7 @@ reason: accepted as written; nothing to send, the reviewer is local
 summary: the round number comes from the file count, so a review before any resolve writes 2.md
 where: steps/review.md:128
 category: correctness and logic
+severity: major
 failure: /f10:review run twice before any resolve writes 2.md, and round two can only say still open
 confidence: confirmed
 Round two exists so fixes get read; written before a resolve it can only say still open for
@@ -117,9 +123,20 @@ The sections follow the header:
   A line of evidence follows, then a `where:` line, which `fix introduced a problem` requires.
   Three statuses **reopen** the finding, so it needs a verdict again: `still open`, `fix introduced a problem` and `explanation disputed`.
   A finding's last verdict is the one under the latest block that names its id.
+- **`## Task rules`** has one line per rule the task sets, as `- "<the rule>" - <state><the rest>`, in the task's words.
+  The state is `broken` with the finding's id, `held` with the run or the traced input that showed it, or `not settled` with why.
+  A rule that was only read is `not settled`.
+  Only the blind reviewer writes the section, and a round with no task text leaves it out.
 - **`## Categories`** lists the four core categories first, then the project's, each with a count or `none found`.
   The core categories are **correctness and logic**, **architecture and guidelines**, **security and performance**, and **tests and docs**.
-- **`## Findings`** holds one block per finding, its lines in the example's order.
+  A `Not shown:` line follows the list when the reviewer cut findings, with their count per severity.
+- **`## Findings`** holds one block per finding, worst severity first, its lines in the example's order.
+  A CI review's blocks follow the local ones and are never cut.
+  `severity:` is one of four, by what happens to the user when the change ships:
+  - `blocker`: data or money lost or wrong, a security hole, or a rule of the task broken in a way that does harm.
+  - `major`: a wrong result, a crash, or a part of the task that does not work, in a case a user will meet.
+  - `minor`: a real fault in a rare case, or one with a small cost.
+  - `nit`: anything less.
   A `lore: <id>` line follows `confidence:` once the lore entry exists.
   `failure:` is one line: a concrete input or state, and the wrong output, crash or cost it leads to.
   `confidence:` is `confirmed` when the reviewer traced that failure through the code.
@@ -135,7 +152,7 @@ Two more kinds of line:
 
 A malformed file fails the step.
 A file is malformed when it has no header, when a finding lacks its id, `where:` or `category:`, or when a round-two file is missing a round-one id.
-A block without `failure:` or `confidence:` is not malformed, because older files and remote reviews may give neither.
+A block without `severity:`, `failure:` or `confidence:` is not malformed, because older files and remote reviews may give neither.
 
 ## The diff
 
@@ -160,6 +177,7 @@ The main agent first gathers these facts:
 - the review roles: the base role where `project.md → Roles` replaces it, and the added roles.
   The added roles come from the plan's `Roles` line first, else the investigation brief, else the task's _Areas_ note
 - the depth: `full`, or `light` when the flow entry carries a `depth light` dial from the run's pace
+- whose change it is: the user's own with no PR open or with `mine: yes` in `f10 pr view`
 - whether the CI review joins this round (`local+ci`)
 
 It then spawns **one fresh `general-purpose` agent** and hands it those facts.
@@ -177,7 +195,7 @@ Every reviewer writes the lore entries for the blocks it wrote, once its finding
 Lore (`docs/lore.md`) needs a task id, so a round keyed by a branch name writes none.
 
 - Each finding this round adds gets one `open` entry, with `--source` the block's source.
-  Whoever wrote the block picks the severity: `blocker`, `major`, `minor` or `nit`, and `minor` when it cannot tell.
+  Its `--severity` is the block's `severity:` line, and `minor` when the block has none.
 - Each reopened prior block gets `f10 lore add finding --change <change> --supersedes <its round-one block's lore id> --status open -m <the evidence line>`.
   A round-one block with no `lore:` line writes nothing.
 

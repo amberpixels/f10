@@ -30,11 +30,12 @@ func reviewStep(f Facts, a Args) []Action {
 			Run:  []Line{line(cli("review", "round").A(id(a)).F("snapshot", ""))},
 		},
 		{
-			Text: "Gather the blind reviewer's facts: the task, the base, the diff with untracked files.",
+			Text: "Gather the blind reviewer's facts: the task, the base, the diff with untracked files, and whose change it is.",
 			Run: []Line{
 				line(cli("task", "read").A(id(a))),
 				line(cli("pr", "base")),
 				line(cli("pr", "diff")),
+				line(cli("pr", "view")),
 				line(shell("git ls-files --others --exclude-standard")),
 			},
 		},
@@ -49,7 +50,7 @@ func reviewStep(f Facts, a Args) []Action {
 					).A("finding").
 						F("change", "<change>").
 						F("source", "<local|remote>").
-						F("severity", "<blocker|major|minor|nit>").
+						F("severity", "<the block's severity>").
 						F("status", "open").
 						F("anchor", "<where>").
 						F("m", "<summary>"),

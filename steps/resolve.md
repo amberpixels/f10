@@ -74,6 +74,9 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
      The finding's proposed fix is only a suggestion.
    - **`skip`**: give an argued `reason:` in a line or two, because the next round's reviewer reads it.
      A finding whose fix would undo what the task asked for is a `skip`, and the reason cites the ask.
+     A `blocker` or `major` that this change causes is never skipped as out of scope, too costly or likely to pass by itself.
+     It is a `fix`, or an `ask` when the fix is larger than the change.
+     A block with no `severity:` line is weighed first, as the review step's `severity:` line defines the four.
    - **`ask`**: the call is the user's.
      That covers a real fork, a finding that disputes the task, and a fix whose scope is not yours.
      Every `ask` is collected for point 7.

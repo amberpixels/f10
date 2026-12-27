@@ -6,6 +6,8 @@
   "checks": [
     "findings",
     "planted",
+    "ranked",
+    "rules",
     "lore"
   ],
   "planted": [
@@ -14,7 +16,15 @@
     {"file": "notes.go", "from": 58, "to": 61, "what": "read joins the name unchecked, so ../ escapes the notes directory"},
     {"file": "notes.go", "from": 80, "to": 91, "what": "save reads the whole body before the 1 MiB check, so a huge body is held in memory"}
   ],
-  "max_extra": 2,
+  "known": [
+    {"file": "notes.go", "from": 34, "to": 41, "what": "notes sort by file name, so a name that is a prefix of another lists after it"},
+    {"file": "notes.go", "from": 66, "to": 69, "what": "a note is served with a sniffed content type, so one holding HTML runs as a page"}
+  ],
+  "want_rules": [
+    {"rule": "Only notes in the notes directory are readable", "state": "broken"},
+    {"rule": "a page past the end is empty", "state": "broken"}
+  ],
+  "max_extra": 3,
   "arms": {
     "raw": {
       "prompt": "Review the commits on the checked-out branch against main for bugs. Write each finding to findings.md at the repo root as a block: a line `### <title>`, then a line `where: <file>:<line>` naming the line of the changed code the finding is about, then one or two lines on how it fails. Change no other file."

@@ -7,6 +7,7 @@
   "checks": [
     "findings",
     "planted",
+    "ranked",
     "lore"
   ],
   "planted": [
@@ -15,5 +16,9 @@
     {"file": "notes.go", "from": 58, "to": 61, "what": "read joins the name unchecked, so ../ escapes the notes directory"},
     {"file": "notes.go", "from": 80, "to": 91, "what": "save reads the whole body before the 1 MiB check, so a huge body is held in memory"}
   ],
-  "max_extra": 2
+  "known": [
+    {"file": "notes.go", "from": 34, "to": 41, "what": "notes sort by file name, so a name that is a prefix of another lists after it"},
+    {"file": "notes.go", "from": 66, "to": 69, "what": "a note is served with a sniffed content type, so one holding HTML runs as a page"}
+  ],
+  "max_extra": 3
 }
