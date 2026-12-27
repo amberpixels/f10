@@ -17,7 +17,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
-// The profile is the one the cwd's branch records, read in two git calls; a branch with none, or no repo, gives the zero profile.
+// The profile is the one the cwd's branch records, read in two git calls;
+// a branch with none, or no repo, gives the zero profile.
 func TestHookProfileReadsTheBranchRecord(t *testing.T) {
 	dir := t.TempDir()
 	testkit.InitRepo(t, dir, "FT-12/thing")
