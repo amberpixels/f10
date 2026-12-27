@@ -241,6 +241,21 @@ func SubjectTask(prefix, subject string) string {
 	return ref.Matcher(prefix)(word)
 }
 
+var subjectPR = regexp.MustCompile(`\(#(\d+)\)$`)
+
+// SubjectPR is the PR number a squash merge's subject ends in, written
+// (#12), and 0 for none.
+func SubjectPR(subject string) int {
+	m := subjectPR.FindStringSubmatch(strings.TrimSpace(subject))
+	if m == nil {
+		return 0
+	}
+
+	n, _ := strconv.Atoi(m[1])
+
+	return n
+}
+
 // DefaultRef is the ref branchTask reads the default branch as.
 func DefaultRef(ctx context.Context, dir string) string {
 	if def := gitx.Out(ctx, dir, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"); def != "" {
@@ -315,7 +330,8 @@ func (a attribution) classify(ctx context.Context, task string) classified {
 	blocks, note := a.faulty(ctx)
 	unsure := note != ""
 
-	held, unread, total := false, 0, 0
+	held, total := false, 0
+	unread := unreadRounds{}
 
 	var seen []seenRound
 
@@ -326,14 +342,7 @@ func (a attribution) classify(ctx context.Context, task string) classified {
 		for _, r := range sr.files {
 			total++
 
-			sha, rest, _ := strings.Cut(r.Reviewed, " ")
-			dirty := strings.TrimSpace(rest) == "dirty"
-
-			// a dirty round numbered the working tree that became the next commit
-			at := sha
-			if dirty {
-				at = a.committedAfter(ctx, sha)
-			}
+			at, why := a.readAt(ctx, r)
 
 			found, reachable, ambiguous := a.find(ctx, at, r.PR, blocks)
 			if c, ok := skippedIn(r, a.rangesIn(found), last); ok {
@@ -348,8 +357,20 @@ func (a attribution) classify(ctx context.Context, task string) classified {
 			wasRead := true
 
 			switch {
-			case dirty || !reachable || len(blocks) == 0 || ambiguous:
-				unread++
+			case len(blocks) == 0:
+				unread[whyNoBase]++
+
+				wasRead = false
+			case why != "":
+				unread[why]++
+
+				wasRead = false
+			case !reachable:
+				unread[whyGone]++
+
+				wasRead = false
+			case ambiguous:
+				unread[whyRepeated]++
 
 				wasRead = false
 			case len(found) == len(blocks):
@@ -371,14 +392,70 @@ func (a attribution) classify(ctx context.Context, task string) classified {
 		return classified{class: JudgedProceed, note: note, unsure: unsure}
 	case held:
 		return classified{class: Missed, note: note, unsure: unsure}
-	case total > 0 && unread == total:
+	case total > 0 && unread.total() == total:
 		return classified{class: Missed, unsure: true, note: joinNotes(note,
-			"no round's reviewed lines could be read without doubt; classified from the findings alone")}
+			"no round's reviewed lines could be read without doubt ("+unread.String()+
+				"); classified from the findings alone")}
 	}
 
 	reason, why := a.unreviewed(ctx, task, seen, len(series), blocks)
 
 	return classified{class: Unreviewed, reason: reason, note: joinNotes(note, why), unsure: unsure}
+}
+
+// Why a round's reviewed lines cannot be read, as the row's note names it.
+const (
+	whyGone     = "the reviewed commit is not in the clone"
+	whyDirty    = "the round reviewed an uncommitted tree it did not keep"
+	whyRepeated = "the faulty lines repeat in the file"
+	whyNoBase   = "no faulty range could be read at the base"
+)
+
+// unreadRounds counts the rounds that could not be read, by reason.
+type unreadRounds map[string]int
+
+func (u unreadRounds) String() string {
+	var parts []string
+
+	for _, why := range []string{whyGone, whyDirty, whyRepeated, whyNoBase} {
+		switch n := u[why]; n {
+		case 0:
+		case 1:
+			parts = append(parts, why+": 1 round")
+		default:
+			parts = append(parts, fmt.Sprintf("%s: %d rounds", why, n))
+		}
+	}
+
+	return strings.Join(parts, ", ")
+}
+
+func (u unreadRounds) total() int {
+	n := 0
+	for _, c := range u {
+		n += c
+	}
+
+	return n
+}
+
+// readAt is the revision holding what round r read, and why it is in doubt,
+// "" when it is not. A dirty round is certain only through the snapshot it
+// kept. Without one the commit its tree became stands in, for skips alone.
+func (a attribution) readAt(ctx context.Context, r *findings.File) (string, string) {
+	sha, rest, _ := strings.Cut(r.Reviewed, " ")
+	dirty := strings.TrimSpace(rest) == "dirty"
+
+	switch {
+	case r.Snapshot != "" && a.present(ctx, r.Snapshot):
+		return r.Snapshot, ""
+	case r.Snapshot != "":
+		return a.committedAfter(ctx, sha), whyGone
+	case dirty:
+		return a.committedAfter(ctx, sha), whyDirty
+	}
+
+	return sha, ""
 }
 
 // reviewSeries is one PR's rounds, oldest first; archived names its
@@ -598,16 +675,21 @@ func (a attribution) faulty(ctx context.Context) ([]block, string) {
 
 // find locates each block as a run of whole lines in the file at sha, by its
 // range there; reachable is false when the clone lacks sha even after
-// fetching its PR's head. A block that occurs more than once there is placed
-// at the occurrence nearest its base position, and ambiguous is true, as it
-// is for a block the base repeats, since the copy the review saw may not be
-// the faulty one.
+// fetching its PR's head. A round that names no PR is fetched through the
+// one the introducing commit's subject ends in. A block that occurs more
+// than once there is placed at the occurrence nearest its base position,
+// and ambiguous is true, as it is for a block the base repeats, since the
+// copy the review saw may not be the faulty one.
 func (a attribution) find(ctx context.Context, sha string, pr int, blocks []block) (map[int]Range, bool, bool) {
 	if sha == "" {
 		return nil, false, false
 	}
 
 	if !a.present(ctx, sha) {
+		if pr == 0 {
+			pr = SubjectPR(gitx.Out(ctx, a.in.Dir, "show", "-s", "--format=%s", a.in.Commit, "--"))
+		}
+
 		if pr > 0 {
 			_ = gitx.FetchRef(ctx, a.in.Dir, "pull/"+strconv.Itoa(pr)+"/head")
 		}

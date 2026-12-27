@@ -91,8 +91,15 @@ func Command() *cli.Command {
 				Usage: "print the task's findings directory, its latest round and the next one, or why none is " +
 					"allowed (exit 3)",
 				ArgsUsage: "[task-id]",
-				Flags:     []cli.Flag{ui.JSONFlag("emit the rounds as JSON")},
-				Action:    runReviewRound,
+				Flags: []cli.Flag{
+					ui.JSONFlag("emit the rounds as JSON"),
+					&cli.BoolFlag{
+						Name: "snapshot",
+						Usage: "keep the tree the next round reads under a local ref, and print its " +
+							"reviewed: and snapshot: header lines",
+					},
+				},
+				Action: runReviewRound,
 			},
 		},
 	}

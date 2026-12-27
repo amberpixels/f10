@@ -357,3 +357,44 @@ func TestReviewRoundIgnoresTheSessionTask(t *testing.T) {
 		t.Errorf("dir = %s, want sweep-a", got)
 	}
 }
+
+// Only --snapshot keeps the tree: resolve, handoff and the CI review run
+// the command as a lookup and must leave no ref behind.
+func TestReviewRoundSnapshot(t *testing.T) {
+	repo := testkit.TracedRepo(t, "DM-5/fix", "")
+	testkit.WriteFile(t, filepath.Join(repo, ".git", "info", "exclude"), ".f10\n")
+
+	kept := func() string { return testkit.Git(t, repo, "for-each-ref", "refs/reviewed") }
+
+	out, err := runRound(t, repo)
+	if err != nil || strings.Contains(out, "reviewed:") || kept() != "" {
+		t.Fatalf("a lookup kept the tree (%v): %s\n%s", err, out, kept())
+	}
+
+	head := strings.TrimSpace(testkit.Git(t, repo, "rev-parse", "--short", "HEAD"))
+
+	out, err = runRound(t, repo, "--snapshot")
+	if err != nil || !strings.Contains(out, "reviewed: "+head+"\n") || strings.Contains(out, "snapshot:") {
+		t.Fatalf("a clean tree (%v): %s", err, out)
+	}
+
+	if !strings.Contains(kept(), head) {
+		t.Errorf("HEAD is not kept: %q", kept())
+	}
+
+	testkit.WriteFile(t, filepath.Join(repo, "new.go"), "package a\n")
+
+	out, err = runRound(t, repo, "--snapshot", "--json")
+	if err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+
+	var st findings.Status
+	if err := json.Unmarshal([]byte(out), &st); err != nil {
+		t.Fatal(err)
+	}
+
+	if st.Reviewed != head+" dirty" || st.Snapshot == "" || !strings.Contains(kept(), st.Snapshot) {
+		t.Errorf("got %+v, kept %q", st, kept())
+	}
+}

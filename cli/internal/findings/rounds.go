@@ -40,6 +40,10 @@ type Status struct {
 	PR string `json:"pr,omitempty"`
 	// Archived is where a finished series moved before this round.
 	Archived string `json:"archived,omitempty"`
+	// Reviewed and Snapshot are the next round's header lines of those
+	// names, set only when the caller asked for the tree to be kept.
+	Reviewed string `json:"reviewed,omitempty"`
+	Snapshot string `json:"snapshot,omitempty"`
 }
 
 // Open is a finding a decline names, with why it is still open: `no

@@ -562,8 +562,8 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 f10 workbook · step review - a blind local review of a change into a findings file
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
 
-1. Find this round's file: round, path, latest, dir, archive and pr. Exit 3 is a decline: nothing to review, round one still open, or round two exists.
-   $ f10 review round ABC-1
+1. Find this round's file: round, path, latest, dir, archive and pr, and the reviewed: and snapshot: header lines of the tree it keeps. Exit 3 is a decline: nothing to review, round one still open, or round two exists.
+   $ f10 review round ABC-1 --snapshot
 2. Gather the blind reviewer's facts: the task, the base, the diff with untracked files.
    $ f10 task read ABC-1
    $ f10 pr base
@@ -591,7 +591,7 @@ f10 workbook · step review-host - the local review on the host's own code revie
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
 
 1. Invoke the host's code-review skill from the main agent: level high unless Review names a Host level, --max-findings all, the target the pr: line names, else the branch. Never --fix, --comment or ultra.
-   $ f10 review round ABC-1
+   $ f10 review round ABC-1 --snapshot
 
 f10 workbook · step standup - the status report since the last standup
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10

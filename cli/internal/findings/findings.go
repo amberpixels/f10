@@ -19,6 +19,7 @@ type File struct {
 	Task       string
 	Round      string
 	Reviewed   string // the sha, plus ` dirty` when the tree differed
+	Snapshot   string // the commit keeping a dirty round's tree, empty for none
 	PR         int    // the PR reviewed, written #204 or !204; 0 for none or a file older than the line
 	Reviewer   string // `local`, a remote identity, or both: `local, claude[bot]`
 	Verdict    string // clean or findings
@@ -87,6 +88,8 @@ func Parse(text string) (*File, error) {
 				f.Round = value
 			case "reviewed":
 				f.Reviewed = value
+			case "snapshot":
+				f.Snapshot = value
 			case "pr":
 				f.PR = taskid.RequestNumber(value)
 			case "reviewer":
