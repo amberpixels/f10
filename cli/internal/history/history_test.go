@@ -220,7 +220,7 @@ func TestABackfilledRowNeverMovesABugIntoTheWindow(t *testing.T) {
 		})
 	}
 
-	got := latestRegressions([]ledger.Event{
+	got := LatestRegressions([]ledger.Event{
 		found(window.Add(-time.Hour), "FT-23", "", ""),
 		found(window.Add(-time.Hour), "FT-24", "", ""),
 		found(at, "FT-20", "", ""),

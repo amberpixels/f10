@@ -179,3 +179,114 @@ func TestAuditMapOffDefaultCommit(t *testing.T) {
 		t.Errorf("the side commit did not map to its branch's task:\n%s", out)
 	}
 }
+
+// seedMisses appends n missed regressions on one trigger, found ten days
+// apart, to a fresh ledger for repo.
+func seedMisses(t *testing.T, repo string, n int) {
+	t.Helper()
+
+	ctx := t.Context()
+	project := ledger.Where(ctx, repo).Project
+
+	var events []ledger.Event
+
+	for i := range n {
+		bug := fmt.Sprintf("DM-%d", 50+i)
+		e := testkit.StatEvent(time.Now().Add(-time.Duration(i*10)*24*time.Hour-time.Hour), "s-"+bug, bug,
+			ledger.RegressionFound, &ledger.RegressionFoundPayload{
+				OriginTask: fmt.Sprintf("DM-%d", i+1), Class: "missed", Confidence: "confirmed",
+				FaultTrigger: "logic-flow", Lines: []string{"a/x.go:1-2"}, ReviewerQuestion: "what if it is empty?",
+			})
+		e.ID, e.Project = fmt.Sprintf("e%03d", i), project
+		events = append(events, e)
+	}
+
+	l, err := ledger.Open(ctx, ledger.Path(ctx), time.Second, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	l.Append(ctx, events...)
+	_ = l.Close()
+}
+
+func proposalRepo(t *testing.T) string {
+	t.Helper()
+
+	repo := testkit.TracedRepo(t, "main", "")
+	t.Setenv(ledger.PathEnv, filepath.Join(t.TempDir(), "f10.db"))
+
+	for _, task := range []string{"DM-90", "DM-91"} {
+		if err := os.WriteFile(filepath.Join(repo, "a.go"), []byte(task+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		testkit.Git(t, repo, "add", "a.go")
+		testkit.Git(t, repo, "commit", "-q", "-m", "work\n\nTask: "+task)
+	}
+
+	return repo
+}
+
+// Three misses on one trigger, found over twenty days, are proposed by an
+// audit whose range holds only today's commit, and the proposal names them.
+func TestAuditMapProposesFromRepeatedMisses(t *testing.T) {
+	repo := proposalRepo(t)
+	seedMisses(t, repo, 3)
+
+	out, err := runApp(t, "-C", repo, "audit", "map", "HEAD~1..HEAD").outErr()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := "proposals\n  review-question:logic-flow: 3 rows, threshold 3 (DM-50 from DM-1, DM-51 from DM-2, DM-52 from DM-3)"
+	if !strings.Contains(out, want) {
+		t.Errorf("no proposal naming its rows:\n%s", out)
+	}
+
+	raw, err := runApp(t, "-C", repo, "audit", "map", "HEAD~1..HEAD", "--json").outErr()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var m struct {
+		Proposals []struct {
+			Key  string `json:"key"`
+			Rows []struct {
+				Bug      string `json:"bug"`
+				Question string `json:"reviewer_question"`
+			} `json:"rows"`
+		} `json:"proposals"`
+	}
+
+	if err := json.Unmarshal([]byte(raw), &m); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(m.Proposals) != 1 || len(m.Proposals[0].Rows) != 3 || m.Proposals[0].Rows[0].Question == "" {
+		t.Errorf("--json proposals = %+v", m.Proposals)
+	}
+}
+
+func TestAuditMapProposesNothingUnderTheThreshold(t *testing.T) {
+	repo := proposalRepo(t)
+	seedMisses(t, repo, 2)
+
+	out, err := runApp(t, "-C", repo, "audit", "map", "HEAD~1..HEAD").outErr()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(out, "proposals\n  No proposal over its threshold.") {
+		t.Errorf("a proposal under its threshold:\n%s", out)
+	}
+
+	raw, err := runApp(t, "-C", repo, "audit", "map", "HEAD~1..HEAD", "--json").outErr()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(raw, `"proposals": []`) {
+		t.Errorf("--json proposals is not an empty list:\n%s", raw)
+	}
+}

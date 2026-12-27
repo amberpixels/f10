@@ -20,6 +20,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/history"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/pain"
+	"github.com/amberpixels/f10/cli/internal/proposal"
 	"github.com/amberpixels/f10/cli/internal/regression"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/textx"
@@ -42,7 +43,8 @@ func Command() *cli.Command {
 			{
 				Name: "map",
 				Usage: "churn, tasks and pain per area over a range: review rounds, halts, replans, " +
-					"recurring fixed findings, regressions and implement time against the project",
+					"recurring fixed findings, regressions and implement time against the project; " +
+					"then the process proposals the regressions of the last 90 days support",
 				ArgsUsage: "<range | all>",
 				Flags:     []cli.Flag{ui.JSONFlag("emit the whole map as JSON, uncapped")},
 				Action:    runMap,
@@ -59,6 +61,8 @@ type Map struct {
 	Upkeep []string  `json:"upkeep"` // commits naming no task
 	Pain   *pain.Map `json:"pain"`
 	Ledger bool      `json:"ledger"` // the ledger held rows for the range's tasks
+	// Proposals are the process changes the lookback's regressions support
+	Proposals []proposal.Candidate `json:"proposals"`
 }
 
 // Churn is one area's lines over the range.
@@ -99,20 +103,41 @@ func runMap(ctx context.Context, cmd *cli.Command) error {
 
 	m := Build(cmd.Args().First(), commits)
 
-	var events []ledger.Event
-	if len(m.Tasks) > 0 {
-		ids := make([]string, len(m.Tasks))
-		for i, task := range m.Tasks {
-			ids[i] = task.ID
-		}
+	// proposals count over the lookback, or the range when it is longer
+	now := time.Now()
+	since := now.Add(-proposal.Lookback)
 
-		if events, err = history.ReadLedger(ctx, ledger.Path(ctx), ledger.Where(ctx, t.Dir).Project, ids); err != nil {
-			return err
+	if first := oldest(commits); !first.IsZero() && first.Before(since) {
+		since = first
+	}
+
+	back, err := commitsOf(ctx, top, t.Effective.IDPrefix, "--since="+since.Format(time.RFC3339), "HEAD")
+	if err != nil {
+		return err
+	}
+
+	lookback := primaryAreas(back)
+
+	// one read serves both: the range's tasks for pain, the lookback's for proposals
+	ids := make([]string, 0, len(m.Tasks)+len(lookback))
+	for _, task := range m.Tasks {
+		ids = append(ids, task.ID)
+	}
+
+	for _, task := range lookback {
+		if !slices.ContainsFunc(ids, func(id string) bool { return strings.EqualFold(id, task.ID) }) {
+			ids = append(ids, task.ID)
 		}
+	}
+
+	events, err := history.ReadLedger(ctx, ledger.Path(ctx), ledger.Where(ctx, t.Dir).Project, ids)
+	if err != nil {
+		return err
 	}
 
 	m.Ledger = slices.ContainsFunc(events, func(e ledger.Event) bool { return onTasks(e, m.Tasks) })
 	m.Pain = pain.Build(pain.Input{Areas: areaTasks(m.Tasks), Events: events, Since: oldest(commits)})
+	m.Proposals = proposal.Build(proposal.Input{Events: events, Tasks: lookback, Since: since, Now: now})
 
 	if cmd.Bool("json") {
 		return ui.JSON(cmd.Writer, m)
@@ -144,15 +169,19 @@ const (
 // Change: trailer, else what regression.CommitTask finds, so audit, history
 // and attribution agree on which task owns a commit.
 func Commits(ctx context.Context, dir, prefix, rng string) ([]Commit, error) {
+	if rng == "all" {
+		return commitsOf(ctx, dir, prefix, "-"+strconv.Itoa(AllCommits), "HEAD")
+	}
+
+	return commitsOf(ctx, dir, prefix, rng)
+}
+
+// commitsOf is Commits over any revision arguments git log takes.
+func commitsOf(ctx context.Context, dir, prefix string, revs ...string) ([]Commit, error) {
 	args := []string{
 		"log", "--no-renames", "--no-merges", "--numstat",
 		"--format=" + recordSep + "%H" + fieldSep + "%aI" + fieldSep + "%s" + fieldSep +
 			"%(trailers:only,unfold)" + fieldSep,
-	}
-
-	revs := []string{rng}
-	if rng == "all" {
-		revs = []string{"-" + strconv.Itoa(AllCommits), "HEAD"}
 	}
 
 	args = append(args, revs...)
@@ -226,7 +255,7 @@ func Area(file string) string { return path.Dir(file) }
 //
 //nolint:lostfield // sums commits into areas and tasks, not a conversion of one
 func Build(rng string, commits []Commit) *Map {
-	m := &Map{Range: rng, Churn: []Churn{}, Tasks: []Task{}, Upkeep: []string{}}
+	m := &Map{Range: rng, Churn: []Churn{}, Tasks: []Task{}, Upkeep: []string{}, Proposals: []proposal.Candidate{}}
 	churn := map[string]*Churn{}
 	tasks := map[string]*Task{}
 
@@ -309,6 +338,67 @@ func areaTasks(tasks []Task) []pain.AreaTasks {
 	return out
 }
 
+// offArea reports a path every task touches whatever it is about, so it
+// never decides a task's primary area.
+func offArea(file string) bool {
+	return strings.HasPrefix(file, "dist/") || strings.HasPrefix(file, "docs/") ||
+		strings.Contains("/"+file, "/testdata/")
+}
+
+// primaryAreas is each task of the commits with the directory holding most
+// of its changed lines and its newest commit: flow_by_area routes a whole
+// task, so a task counts toward one area.
+func primaryAreas(commits []Commit) []proposal.Task {
+	type sum struct {
+		id    string
+		at    time.Time
+		lines map[string]int
+	}
+
+	tasks := map[string]*sum{}
+
+	for _, c := range commits {
+		if c.Task == "" {
+			continue
+		}
+
+		key := strings.ToUpper(c.Task)
+
+		s := tasks[key]
+		if s == nil {
+			s = &sum{id: c.Task, lines: map[string]int{}}
+			tasks[key] = s
+		}
+
+		if c.At.After(s.at) {
+			s.at = c.At
+		}
+
+		for _, f := range c.Files {
+			if !offArea(f.Path) {
+				s.lines[Area(f.Path)] += f.Added + f.Deleted
+			}
+		}
+	}
+
+	out := make([]proposal.Task, 0, len(tasks))
+
+	for _, k := range slices.Sorted(maps.Keys(tasks)) {
+		s := tasks[k]
+		task := proposal.Task{ID: s.id, At: s.at}
+
+		for _, dir := range slices.Sorted(maps.Keys(s.lines)) {
+			if task.Area == "" || s.lines[dir] > s.lines[task.Area] {
+				task.Area = dir
+			}
+		}
+
+		out = append(out, task)
+	}
+
+	return out
+}
+
 // onTasks reports a row of one of the range's tasks; a regression_found row
 // is the bug's, so it counts only through its origin.
 func onTasks(e ledger.Event, tasks []Task) bool {
@@ -337,7 +427,8 @@ func oldest(commits []Commit) time.Time {
 
 func short(sha string) string { return sha[:min(7, len(sha))] }
 
-// Write is the text form: churn, tasks, upkeep, then the pain map.
+// Write is the text form: churn, tasks, upkeep, the pain map, then the
+// proposals.
 func (m *Map) Write(w io.Writer) error {
 	var b strings.Builder
 
@@ -373,6 +464,12 @@ func (m *Map) Write(w io.Writer) error {
 	}
 
 	for _, l := range lines {
+		b.WriteString("  " + l + "\n")
+	}
+
+	b.WriteString("proposals\n")
+
+	for _, l := range proposal.Lines(m.Proposals) {
 		b.WriteString("  " + l + "\n")
 	}
 

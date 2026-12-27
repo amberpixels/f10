@@ -34,7 +34,7 @@ It is version 3 and copies the old row's facts, and its `note` carries `pattern 
 `regression_claimed` is the origin the task's own text named when it was captured.
 The two can disagree, and both stand.
 `f10 history` ([cli.md](cli.md#history)) reads `regression_found` to count the bugs traced to the files it is asked about, or to the tasks that touched them.
-`f10 audit map` ([cli.md](cli.md#audit)) reads it for each area's regressions and lineages.
+`f10 audit map` ([cli.md](cli.md#audit)) reads it for each area's regressions and lineages, and reads the fault trigger, the reviewer question and the unreviewed reason for its process proposals ([cli.md](cli.md#proposals)).
 
 ## Commits, pushes and artifact files
 

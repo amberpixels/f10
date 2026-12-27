@@ -44,11 +44,12 @@ func (s Series) Opened(round, reviewed string) string {
 // Of is the key of the round a verdict on round belongs to.
 func (s Series) Of(round string) string { return round + "\x00" + s[round] }
 
-// Found is a bug's newest attribution.
+// Found is a bug's newest attribution and when it was recorded.
 type Found struct {
 	*ledger.RegressionFoundPayload
 
 	Bug string
+	At  time.Time
 }
 
 // TaskFacts folds the events into each task's facts, keyed by the upper-cased
@@ -161,7 +162,7 @@ func TaskFacts(events []ledger.Event, tasks []string, since time.Time) map[strin
 		facts[key].Verdicts = append(facts[key].Verdicts, judged[k])
 	}
 
-	for _, r := range latestRegressions(events, since) {
+	for _, r := range LatestRegressions(events, since) {
 		if f := facts[strings.ToUpper(r.OriginTask)]; f != nil {
 			f.Regressions = append(f.Regressions, r.Bug)
 			f.Classes = append(f.Classes, r.Class)
@@ -173,12 +174,12 @@ func TaskFacts(events []ledger.Event, tasks []string, since time.Time) map[strin
 	return facts
 }
 
-// latestRegressions is each bug's newest attribution found since, in the
+// LatestRegressions is each bug's newest attribution found since, in the
 // order the bugs were first found. A backfilled row restates an older
 // finding, so it is read in place of one already in the window and never
 // brings a bug into it.
-func latestRegressions(events []ledger.Event, since time.Time) []Found {
-	latest := map[string]*ledger.RegressionFoundPayload{}
+func LatestRegressions(events []ledger.Event, since time.Time) []Found {
+	latest := map[string]Found{}
 
 	var order []string
 
@@ -200,12 +201,18 @@ func latestRegressions(events []ledger.Event, since time.Time) []Found {
 			order = append(order, e.Task)
 		}
 
-		latest[e.Task] = p
+		// a backfill keeps the time the bug was found, not the time it was restated
+		at := e.At
+		if regression.Backfilled(p) {
+			at = latest[e.Task].At
+		}
+
+		latest[e.Task] = Found{Bug: e.Task, At: at, RegressionFoundPayload: p}
 	}
 
 	out := make([]Found, 0, len(order))
 	for _, bug := range order {
-		out = append(out, Found{Bug: bug, RegressionFoundPayload: latest[bug]})
+		out = append(out, latest[bug])
 	}
 
 	return out
