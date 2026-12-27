@@ -184,7 +184,7 @@ verdict: findings
 - "the round number never repeats" - broken, 1.1
 - "round two never starts on an unsettled round" - held: two reviews in a row, and one after an archive
 - "a body over 1 MiB is refused" - held for the status: a large body got 413
-- "the file is written once" - not settled: no run was possible
+- "the file is written once" - Not settled: no run was possible
 - a line in no shape
 
 ## Categories
@@ -229,6 +229,10 @@ func TestParseRanked(t *testing.T) {
 	}
 	if !reflect.DeepEqual(f.Rules, wantRules) {
 		t.Errorf("rules\n got %+v\nwant %+v", f.Rules, wantRules)
+	}
+
+	if want := []string{"- a line in no shape"}; !reflect.DeepEqual(f.BadRules, want) {
+		t.Errorf("bad rules %v, want %v", f.BadRules, want)
 	}
 
 	if want := map[string]int{"minor": 4, "nit": 1}; !reflect.DeepEqual(f.NotShown, want) {

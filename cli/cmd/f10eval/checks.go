@@ -218,8 +218,8 @@ func checkFindings(_ context.Context, dir string, s Scenario) Check {
 }
 
 // defaultMaxExtra is how many findings a review scenario allows outside its
-// planted and known defects when it names no max_extra: the review's own
-// limit on findings below major.
+// planted and known defects when it names no max_extra. It bounds every
+// severity: a true serious finding outside them belongs in the scenario's known.
 const defaultMaxExtra = 3
 
 // checkPlanted passes when every planted defect has a finding in its line
@@ -375,11 +375,16 @@ func checkRules(_ context.Context, dir string, s Scenario) Check {
 		return result("rules", []string{err.Error()})
 	}
 
-	if len(f.Rules) == 0 {
-		return result("rules", []string{"no task rules in the findings file"})
+	var problems []string
+
+	// a line off the shape is named, so a format slip does not read as a missed rule
+	for _, line := range f.BadRules {
+		problems = append(problems, "a task rule in no shape the parser reads: "+line)
 	}
 
-	var problems []string
+	if len(f.Rules) == 0 {
+		return result("rules", append(problems, "no task rules in the findings file"))
+	}
 
 	for _, r := range f.Rules {
 		if r.State == "held" && r.Note == "" {

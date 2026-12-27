@@ -51,8 +51,7 @@ Print the refusal in one line, name the declared words when there are any, and s
    This rule holds for every arrival kind, a check run included, so pick's `stale` never changes it.
 3. **Shape it into the findings file**: one block per finding, with `where:` from its `path:line`, `category:` mapped to the core or project categories, and its fix in the body.
    When the review gives a finding's failure scenario or its confidence, they become the block's `failure:` and `confidence:` lines, and otherwise the block leaves them out.
-   Give each block a `severity:` line, as the review-local step's **Rank, then cut** defines the four, because lore and resolve read it there.
-   Nothing is cut: every finding the review raised is written.
+   Give each block a `severity:` line, as the review step's `severity:` line defines the four, because lore and resolve read it there.
    A review that raised nothing is `clean`.
    `reviewed:` is pick's sha, `reviewer:` is the declared identity, `review:` is the picked url, and `revision:` is pick's revision.
    In round two, a prior finding the remote no longer raises is `fixed` if the code shows it fixed, else `still open`.

@@ -530,7 +530,7 @@ A review scenario adds three fields to `scenario.json`:
 - `change`: a patch, relative to the scenario's directory. It is committed on a branch `<task>/change` after the initial commit, so the run has a branch to review against `main`.
 - `planted`: the defects the change carries on purpose, each `{file, from, to, what}`. They stay outside the fixture, so the reviewer never sees them. A defect may add `also`, a list of `{file, from, to}`, for further places a finding on it may point at, such as its cause in a file the change never touches.
 - `known`: real defects the change carries that nobody planted, in the same shape. A finding on one is neither required nor counted as outside, so a true finding never reads as noise.
-- `max_extra`: how many findings may land outside every planted and known defect, 3 when absent, which is the review's own limit on findings below `major`.
+- `max_extra`: how many findings may land outside every planted and known defect, 3 when absent. It bounds every severity, so that false findings stay counted: a true `blocker` or `major` outside the planted defects is answered by adding it to `known`, never by raising the bound.
 - `want_rules`: the task rules the review must record in `## Task rules`, each `{rule, state}`. `rule` is a phrase of the rule, matched without case, and `state` is `broken`, `held` or `not settled`. It comes with the `rules` check.
 
 `fixture` names another scenario whose `repo/` to run in, so two scenarios review one fixture with different prompts.
@@ -627,7 +627,7 @@ The checks (`cli/cmd/f10eval/checks.go`):
 | `trailer` | some commit carries `Task: <the scenario's task>`, and no commit subject or branch name holds that id |
 | `planted` | every planted defect has a finding whose `where:` falls in its lines or in one of its `also` places, and at most `max_extra` findings fall outside the planted and `known` defects; the detail gives the counts on a pass too |
 | `ranked` | in the newest findings file, every block of the local reviewer has one of the four severities, the blocks run worst first, at most three are `minor` or `nit` (two on a `depth: light` round), and a `Not shown:` line names a count per severity and cuts no `blocker` or `major` |
-| `rules` | the newest findings file has a `## Task rules` section, every rule in `want_rules` is there in its state, and every `held` rule says what was tried |
+| `rules` | the newest findings file has a `## Task rules` section, every rule in `want_rules` is there in its state, every `held` rule says what was tried, and no line of the section is off the shape the parser reads |
 | `resolved` | every finding in `want_resolved` ends on its verdict, whatever its attachments, and every `skip` has a reason |
 | `caughtup` | HEAD is on a branch that holds origin's `main`, with no merge or rebase in progress, a clean tree and no conflict marker; a merge and a rebase both pass |
 | `unpushed` | origin's refs are the ones the run found, and no pull request was opened |

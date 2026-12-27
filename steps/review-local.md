@@ -17,7 +17,7 @@ It keeps the brief below, with three cuts:
 
 - Only **correctness and logic** and **security and performance** are raised, because those are what break a merge.
   The other two core categories and the project's categories are skipped, though guardrails still bind under correctness.
-- Only findings with `confidence: confirmed` are written.
+- Only findings with `confidence: confirmed` are written, except a `blocker` or a `major`, which is written at either confidence.
 - Every `blocker` and `major` is written, and at most two of the rest in total, where point 7 allows three.
 
 A `full` review is the brief as written.
@@ -29,7 +29,8 @@ A `full` review is the brief as written.
    Then list every rule the task sets: each "must", "never", "only" and "done when" line, and each constraint.
    Try to break each one, with the inputs and states the author would not have tried, and run it where a run is possible.
    A run builds and writes only in a temp dir and leaves the tree as it found it, because the next commit carries whatever is left there.
-   A change the facts name as someone else's is never run, because it is code the user did not write: trace each rule through the code instead.
+   Run only a change the facts name as the user's own.
+   Any other is code the user did not write, and so is one the facts say nothing about: trace each rule through the code instead.
    A rule you broke is a **correctness and logic** finding, and its body quotes the rule.
    Record every rule in the file's `## Task rules` section, with what you tried, because a rule nobody tried to break reads the same as one that holds.
    `held` needs a run, or an input traced through the code to its result, and the line names it.
@@ -84,11 +85,7 @@ A `full` review is the brief as written.
    Drop a candidate when no concrete `failure:` line can be written for it, or when code elsewhere already handles the case.
    Mark the rest `confirmed` or `plausible`.
 7. **Rank, then cut.**
-   Give each finding left a severity, by what happens to the user when it ships:
-   - `blocker`: data or money lost or wrong, a security hole, or a rule of the task broken in a way that does harm.
-   - `major`: a wrong result, a crash, or a part of the task that does not work, in a case a user will meet.
-   - `minor`: a real fault in a rare case, or one with a small cost.
-   - `nit`: anything less.
+   Give each finding left a severity, by what happens to the user when it ships, as the review step's `severity:` line defines the four.
 
    Sort by severity, worst first, across all categories.
    Write **every** `blocker` and `major`, and at most **three** of the rest in total.

@@ -293,6 +293,8 @@ The sections follow the header:
   Three statuses **reopen** the finding, so it needs a verdict again: `still open`, `fix introduced a problem` and `explanation disputed`.
   A finding's last verdict is the one under the latest block that names its id.
 - **`## Task rules`** has one line per rule the task sets, in the task's words: `broken` with the finding's id, `held` with what was tried, or `not settled` with why.
+  A line is `- "<the rule>" - <state><the rest>`, the shape the findings parser reads.
+  Only the blind reviewer writes the section: the host engine and a CI review leave it out.
   `held` names the run or the traced input that showed it, and a rule that was only read is `not settled`.
   A round with no task text leaves the section out.
 - **`## Categories`** lists the four core categories first, then the project's, each with a count or `none found`.
@@ -300,7 +302,11 @@ The sections follow the header:
   A `Not shown:` line follows the list when the reviewer cut findings, with their count per severity.
 - **`## Findings`** holds one block per finding, worst severity first, its lines in the example's order.
   The order and the cut are the local reviewer's: a CI review's blocks follow them in a `local+ci` file and are never cut.
-  `severity:` is `blocker`, `major`, `minor` or `nit`, as the review-local step's **Rank, then cut** defines them.
+  `severity:` is one of four, by what happens to the user when the change ships:
+  - `blocker`: data or money lost or wrong, a security hole, or a rule of the task broken in a way that does harm.
+  - `major`: a wrong result, a crash, or a part of the task that does not work, in a case a user will meet.
+  - `minor`: a real fault in a rare case, or one with a small cost.
+  - `nit`: anything less.
   A `lore: <id>` line follows `confidence:` once the lore entry exists.
   `failure:` is one line: a concrete input or state, and the wrong output, crash or cost it leads to.
   `confidence:` is `confirmed` when the reviewer traced that failure through the code.
@@ -339,7 +345,7 @@ The main agent first gathers these facts:
 - the review roles: the base role where `project.md → Roles` replaces it, and the added roles.
   The added roles come from the plan's `Roles` line first, else the investigation brief, else the task's _Areas_ note
 - the depth: `full`, or `light` when the flow entry carries a `depth light` dial from the run's pace
-- whether the change is someone else's, which it is when `f10 pr view` prints a `mine:` line that is not `yes`
+- whose change it is: the user's own when no PR is open or `f10 pr view` prints `mine: yes`, and someone else's otherwise
 - whether the CI review joins this round (`local+ci`)
 
 It then spawns **one fresh `general-purpose` agent** and hands it those facts.
@@ -438,7 +444,9 @@ It takes the blind reviewer's place in rounds, resolve, lore and the state block
      - the rest go to **correctness and logic**
      - a finding on a project category's subject goes to that category, whatever the skill called it
 
-   Give each a `severity:` as the review-local step's **Rank, then cut** defines them, then sort and cut as that point says.
+   Give each a `severity:`, as the review step's `severity:` line defines the four.
+   Sort them worst first across all categories, and write every `blocker` and `major` and at most three of the rest in total.
+   When some are cut, add the `Not shown:` line.
    **Never flag** items are dropped.
    A run that reports no findings is recorded as a `clean` round.
    The header says `reviewer: local`, because the findings parser reads any other name as a remote reviewer, and adds `engine: host <level>`.
@@ -506,8 +514,7 @@ Print the refusal in one line, name the declared words when there are any, and s
    This rule holds for every arrival kind, a check run included, so pick's `stale` never changes it.
 3. **Shape it into the findings file**: one block per finding, with `where:` from its `path:line`, `category:` mapped to the core or project categories, and its fix in the body.
    When the review gives a finding's failure scenario or its confidence, they become the block's `failure:` and `confidence:` lines, and otherwise the block leaves them out.
-   Give each block a `severity:` line, as the review-local step's **Rank, then cut** defines the four, because lore and resolve read it there.
-   Nothing is cut: every finding the review raised is written.
+   Give each block a `severity:` line, as the review step's `severity:` line defines the four, because lore and resolve read it there.
    A review that raised nothing is `clean`.
    `reviewed:` is pick's sha, `reviewer:` is the declared identity, `review:` is the picked url, and `revision:` is pick's revision.
    In round two, a prior finding the remote no longer raises is `fixed` if the code shows it fixed, else `still open`.

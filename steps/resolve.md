@@ -76,7 +76,7 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
      A finding whose fix would undo what the task asked for is a `skip`, and the reason cites the ask.
      A `blocker` or `major` that this change causes is never skipped as out of scope, too costly or likely to pass by itself.
      It is a `fix`, or an `ask` when the fix is larger than the change.
-     A block with no `severity:` line is weighed first, by what happens to the user when it ships: lost or wrong data or money, or a security hole, is a `blocker`, and a wrong result or a crash in a case a user will meet is a `major`.
+     A block with no `severity:` line is weighed first, as the review step's `severity:` line defines the four.
    - **`ask`**: the call is the user's.
      That covers a real fork, a finding that disputes the task, and a fix whose scope is not yours.
      Every `ask` is collected for point 7.

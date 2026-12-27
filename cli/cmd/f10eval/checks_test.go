@@ -428,6 +428,10 @@ func TestRulesCheck(t *testing.T) {
 			detail: "is held with nothing tried",
 		},
 		"no section": {body: "", detail: "no task rules"},
+		"a line off the shape": {
+			body:   rules + "- \"a test reads a note back\": held, read it\n",
+			detail: "a task rule in no shape the parser reads",
+		},
 	} {
 		got := checkRules(t.Context(), round(t, c.body), Scenario{Task: "T-1", WantRules: c.want})
 		if got.Pass != (c.detail == "") || !strings.Contains(got.Detail, c.detail) {

@@ -26,6 +26,7 @@ type File struct {
 	Categories map[string]int
 	NotShown   map[string]int // the findings the reviewer cut, by severity
 	Rules      []Rule
+	BadRules   []string // the lines of ## Task rules that are in no rule's shape
 	Findings   []Finding
 }
 
@@ -59,7 +60,7 @@ var (
 	)
 	countLine = regexp.MustCompile(`^-\s+(.+?):\s+(.+)$`)
 	// the state is a prefix, since a reviewer may qualify it: `held for the status: ...`
-	ruleLine     = regexp.MustCompile(`^-\s+"(.+)"\s+-\s+(broken|held|not settled)\b[\s:,]*(.*)$`)
+	ruleLine     = regexp.MustCompile(`^-\s+"(.+)"\s+-\s+(?i)(broken|held|not settled)\b[\s:,]*(.*)$`)
 	notShownPart = regexp.MustCompile(`(\d+)\s+(blocker|major|minor|nit)\b`)
 )
 
@@ -116,7 +117,9 @@ func Parse(text string) (*File, error) {
 			}
 		case "task rules":
 			if m := ruleLine.FindStringSubmatch(line); m != nil {
-				f.Rules = append(f.Rules, Rule{Text: m[1], State: m[2], Note: m[3]})
+				f.Rules = append(f.Rules, Rule{Text: m[1], State: strings.ToLower(m[2]), Note: m[3]})
+			} else if strings.HasPrefix(line, "- ") {
+				f.BadRules = append(f.BadRules, line)
 			}
 		case "categories":
 			if rest, ok := strings.CutPrefix(line, "Not shown:"); ok {

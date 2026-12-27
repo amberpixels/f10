@@ -5,7 +5,7 @@ The agent that spawned you handed you the facts of the round:
 - the checkout root, the base and the diff command
 - the task, the round and its paths, and the header's `pr:` value
 - any lessons implement overrode
-- the review roles, the depth, and whether the CI review joins
+- the review roles, the depth, whether the CI review joins, and whose change it is
 
 1. Run `f10 project load review review-local` from the checkout root as your first call.
    It prints the repo's facts and the overlays for the two steps below, and each overlay wins where it differs from its step.
@@ -187,6 +187,8 @@ The sections follow the header:
   Three statuses **reopen** the finding, so it needs a verdict again: `still open`, `fix introduced a problem` and `explanation disputed`.
   A finding's last verdict is the one under the latest block that names its id.
 - **`## Task rules`** has one line per rule the task sets, in the task's words: `broken` with the finding's id, `held` with what was tried, or `not settled` with why.
+  A line is `- "<the rule>" - <state><the rest>`, the shape the findings parser reads.
+  Only the blind reviewer writes the section: the host engine and a CI review leave it out.
   `held` names the run or the traced input that showed it, and a rule that was only read is `not settled`.
   A round with no task text leaves the section out.
 - **`## Categories`** lists the four core categories first, then the project's, each with a count or `none found`.
@@ -194,7 +196,11 @@ The sections follow the header:
   A `Not shown:` line follows the list when the reviewer cut findings, with their count per severity.
 - **`## Findings`** holds one block per finding, worst severity first, its lines in the example's order.
   The order and the cut are the local reviewer's: a CI review's blocks follow them in a `local+ci` file and are never cut.
-  `severity:` is `blocker`, `major`, `minor` or `nit`, as the review-local step's **Rank, then cut** defines them.
+  `severity:` is one of four, by what happens to the user when the change ships:
+  - `blocker`: data or money lost or wrong, a security hole, or a rule of the task broken in a way that does harm.
+  - `major`: a wrong result, a crash, or a part of the task that does not work, in a case a user will meet.
+  - `minor`: a real fault in a rare case, or one with a small cost.
+  - `nit`: anything less.
   A `lore: <id>` line follows `confidence:` once the lore entry exists.
   `failure:` is one line: a concrete input or state, and the wrong output, crash or cost it leads to.
   `confidence:` is `confirmed` when the reviewer traced that failure through the code.
@@ -233,7 +239,7 @@ The main agent first gathers these facts:
 - the review roles: the base role where `project.md → Roles` replaces it, and the added roles.
   The added roles come from the plan's `Roles` line first, else the investigation brief, else the task's _Areas_ note
 - the depth: `full`, or `light` when the flow entry carries a `depth light` dial from the run's pace
-- whether the change is someone else's, which it is when `f10 pr view` prints a `mine:` line that is not `yes`
+- whose change it is: the user's own when no PR is open or `f10 pr view` prints `mine: yes`, and someone else's otherwise
 - whether the CI review joins this round (`local+ci`)
 
 It then spawns **one fresh `general-purpose` agent** and hands it those facts.
@@ -314,7 +320,7 @@ It keeps the brief below, with three cuts:
 
 - Only **correctness and logic** and **security and performance** are raised, because those are what break a merge.
   The other two core categories and the project's categories are skipped, though guardrails still bind under correctness.
-- Only findings with `confidence: confirmed` are written.
+- Only findings with `confidence: confirmed` are written, except a `blocker` or a `major`, which is written at either confidence.
 - Every `blocker` and `major` is written, and at most two of the rest in total, where point 7 allows three.
 
 A `full` review is the brief as written.
@@ -326,7 +332,8 @@ A `full` review is the brief as written.
    Then list every rule the task sets: each "must", "never", "only" and "done when" line, and each constraint.
    Try to break each one, with the inputs and states the author would not have tried, and run it where a run is possible.
    A run builds and writes only in a temp dir and leaves the tree as it found it, because the next commit carries whatever is left there.
-   A change the facts name as someone else's is never run, because it is code the user did not write: trace each rule through the code instead.
+   Run only a change the facts name as the user's own.
+   Any other is code the user did not write, and so is one the facts say nothing about: trace each rule through the code instead.
    A rule you broke is a **correctness and logic** finding, and its body quotes the rule.
    Record every rule in the file's `## Task rules` section, with what you tried, because a rule nobody tried to break reads the same as one that holds.
    `held` needs a run, or an input traced through the code to its result, and the line names it.
@@ -381,11 +388,7 @@ A `full` review is the brief as written.
    Drop a candidate when no concrete `failure:` line can be written for it, or when code elsewhere already handles the case.
    Mark the rest `confirmed` or `plausible`.
 7. **Rank, then cut.**
-   Give each finding left a severity, by what happens to the user when it ships:
-   - `blocker`: data or money lost or wrong, a security hole, or a rule of the task broken in a way that does harm.
-   - `major`: a wrong result, a crash, or a part of the task that does not work, in a case a user will meet.
-   - `minor`: a real fault in a rare case, or one with a small cost.
-   - `nit`: anything less.
+   Give each finding left a severity, by what happens to the user when it ships, as the review step's `severity:` line defines the four.
 
    Sort by severity, worst first, across all categories.
    Write **every** `blocker` and `major`, and at most **three** of the rest in total.

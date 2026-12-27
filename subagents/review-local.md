@@ -5,7 +5,7 @@ The agent that spawned you handed you the facts of the round:
 - the checkout root, the base and the diff command
 - the task, the round and its paths, and the header's `pr:` value
 - any lessons implement overrode
-- the review roles, the depth, and whether the CI review joins
+- the review roles, the depth, whether the CI review joins, and whose change it is
 
 1. Run `f10 project load review review-local` from the checkout root as your first call.
    It prints the repo's facts and the overlays for the two steps below, and each overlay wins where it differs from its step.
