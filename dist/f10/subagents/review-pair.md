@@ -31,19 +31,22 @@ Never drop a finding as wrong, never rewrite a body and never lower a severity.
 
 1. **Join the repeats.**
    Two blocks repeat when they are in the same file and make the same claim about the same code.
-   They become one block: the higher severity, `confirmed` over `plausible`, and the title, `where:`, `failure:` and body of the block whose confidence won, or of `a` when they tie.
+   They become one block, with the higher severity and `confirmed` over `plausible`.
+   Its title, `where:`, `failure:` and body come from the block whose confidence won, or from `a` when they tie.
    Two blocks that share a file or a line but make different claims both stay, because a wrong join hides a finding.
 2. **Name where each block came from.**
    Every block gets a `from:` line after `severity:`, with the letter and the id of each part block behind it: `from: a 1.2`, or `from: a 1.2, b 1.4` for a joined one.
    Each part block is named by exactly one merged block, or is one of those the cut left out.
 3. **Sort and cut once.**
-   Sort worst first, and within one severity put a block both reviewers raised before a block one raised, because two independent reports of a fault are evidence that it is real.
+   Sort worst first.
+   Within one severity, put a block both reviewers raised before a block one raised, because two independent reports of a fault are evidence that it is real.
    Then apply the review-local step's rule: write every `blocker` and `major`, and at most three of the rest in total, or two on a light round.
    Add a `Not shown:` line after the category list with the count per severity of what this cut left out, such as `Not shown: 4 minor, 1 nit`.
 4. **Renumber, then fix what names an id.**
    Number the blocks left `<round>.1`, `<round>.2` and so on in their order.
    `## Task rules` gets one line per rule.
-   Where the parts differ on a rule, `broken` wins, then `held`, then `not settled`, and the line keeps the winner's evidence.
+   Where the parts differ on a rule, `broken` wins, then `held`, then `not settled`.
+   The line keeps the winner's evidence.
    A `broken` line names the merged block's new id, never the part's.
    When the cut left that block out, the line names the part block instead, such as `broken, cut: a 1.4`, so a reader finds it in the part.
 5. **Write the header and the categories.**

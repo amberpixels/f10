@@ -645,8 +645,10 @@ Its `rules` check wants the two task rules the change breaks recorded as broken.
 `review-planted-host` runs the same fixture and change through `/f10:review EV-2 host --driven`, the host engine, so the two reports compare the reviewers finding for finding on the `planted` check.
 It runs no `rules` check, because the host engine records no task rules.
 `review-planted-pair` runs the same fixture and change through `/f10:review EV-2 pair --driven`, two blind reviewers at once, so its report compares a pair with one reviewer on the same planted defects.
-Its `paired` check holds the merge to joining, sorting and cutting: a serious finding of either reviewer that the merged file lost, by a drop or by a join with a different finding, fails it.
-Two reviewers raise more minor findings for the one cut, so a planted defect rated `minor` is cut more often here than in `review-planted`, and the parts under `parts/` show whether a reviewer found it.
+Its `paired` check holds the merge to joining, sorting and cutting.
+It fails when the merged file lost a serious finding of either reviewer, by a drop or by a join with a different finding.
+Two reviewers raise more minor findings for the one cut, so a planted defect rated `minor` is cut more often here than in `review-planted`.
+The parts under `parts/` show whether a reviewer found it.
 `review-moved` reviews a change that moves three handlers into a type built once at startup, with tests that stay green. A cache two calls away, in a file the change never touches, stops refreshing, so the first planted defect lists that file under `also`. A name rule the task states reads as kept and breaks when run, and `want_rules` wants it broken. A failed import now prints a count the old code left out on purpose, which is `known`, so a report shows whether the reviewer found it without failing on it. Its mutant drops the brief's paragraph on what moved code relied on, and is not caught. On a change this small the reviewer finds the cache without the paragraph. So the scenario guards the behavior, and does not prove that the paragraph is needed.
 `plan-history` plans `feature-small`'s task after three earlier tasks touched `main.go`, each with two review rounds raising a tests-and-docs finding, through `/f10:plan EV-1 --driven`. Its `history` check passes when the plan's `## History` names all three, which `f10 history` printed as a recurring finding and a median of 2 rounds.
 

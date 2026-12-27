@@ -433,11 +433,10 @@ func severityRank(sev string) int {
 	return len(findings.Severities)
 }
 
-// checkPaired holds a paired round's merge to what it may do: join, sort and
-// cut. Every serious block of either part is named by one merged block, no
-// less severe. A planted or known place a part reported is still reported,
-// unless the block it joined points beside it: a join of two different
-// findings loses a place, a join of one finding does not.
+// checkPaired holds a paired round's merge to joining, sorting and cutting.
+// Every serious block of either part is named by one merged block, no less
+// severe. A place a part reported must still be reported, because a join of
+// two different findings loses one. A block kept beside it counts.
 func checkPaired(_ context.Context, dir string, s Scenario) Check {
 	f, err := latestFindings(dir, s)
 	if err != nil {
@@ -525,9 +524,9 @@ func checkPaired(_ context.Context, dir string, s Scenario) Check {
 
 			w := where{file: file, line: line}
 
-			// two reviewers anchor one fault a line or two apart, so a block
-			// kept beside this one is the same report, unless it sits in a
-			// place of its own, which makes it another finding
+			// Two reviewers anchor one fault a line or two apart, so a block
+			// kept beside this one is the same report. One that sits in a
+			// place of its own is another finding.
 			beside := false
 
 			if intoFile, intoLine, ok := into.Location(); ok && intoFile == file && abs(intoLine-line) <= joinSlack {
