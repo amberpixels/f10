@@ -14,6 +14,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/history"
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/regression"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/timing"
@@ -134,7 +135,16 @@ func addLedger(l *Ledger, tasks map[string]*Task, since time.Time, task func(str
 		return nil
 	}
 
-	events := l.owned(tasks)
+	// a backfilled row is bookkeeping on a finished bug, not work in the period
+	events := slices.DeleteFunc(l.owned(tasks), func(e ledger.Event) bool {
+		if e.Kind != ledger.RegressionFound {
+			return false
+		}
+
+		p, _ := ledger.Decode[*ledger.RegressionFoundPayload](e)
+
+		return regression.Backfilled(p)
+	})
 	byTask := map[string][]ledger.Event{}
 
 	var order []string

@@ -28,6 +28,8 @@ A version 1 row was written before the pattern existed, so it counts as not aske
 From version 3 an `unreviewed` row carries `unreviewed_reason`, which says why no review saw the lines ([cli.md](cli.md#why-a-fault-was-unreviewed)).
 It is `no-review-step`, `changed-after-review`, `review-not-run` or `no-flow`.
 It is empty when the evidence could not tell.
+A bug task can have several `regression_found` rows, and its newest one is the one read.
+A row backfilled onto an older bug ([cli.md](cli.md#backfilling-older-rows)) is such a newer row: it is version 3, copies the old row's facts, and its `note` carries `pattern read from the debug brief`.
 `regression_claimed` is the origin the task's own text named when it was captured.
 The two can disagree, and both stand.
 `f10 history` ([cli.md](cli.md#history)) reads `regression_found` to count the bugs traced to the files it is asked about, or to the tasks that touched them.

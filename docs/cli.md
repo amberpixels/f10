@@ -110,6 +110,7 @@ f10 task stale [id] [--created YYYY-MM-DD]   # whether a task older than stale_a
 f10 task brief <id> [--from PATH]   # where the task's debug brief is saved; --from moves a raw report's brief to the task made from it
 f10 task regression [id] --repro R --confidence C [--commit SHA --lines PATH:A-B ...] [--type T --qualifier Q --trigger G --question LINE] [--unreviewed REASON]   # record a bug task's origin task and how review let it through
 f10 task regression [id] --claimed ORIGIN [--text PHRASE]   # record the origin a task's own text names
+f10 task regression [id] --backfill [--type T --qualifier Q --trigger G --question LINE] [--unreviewed REASON]   # add the pattern and the reason to a regression recorded before they existed; with no id, list the ones to do
 f10 task open [id]       # in the browser, no id the task list (--link writes the url, --print the item or the list's first page, ranked by priority)
                          # on a files tracker every task verb answers from the markdown files, and open opens the file (project-setup.md, Local file tracker)
 f10 task search <query>  # rows, not a picker
@@ -2696,6 +2697,36 @@ ODC's Blocked Test is left out, because it says a test could not run.
 The row stores only the trigger, and the group is looked up from it.
 
 `--claimed <origin>` records a `regression_claimed` row instead, the origin the task's own text names, with `--text` the phrase that names it.
+
+### Backfilling older rows
+
+A `regression_found` row from before the fault pattern and the unreviewed reason existed carries neither.
+`--backfill` adds them from the bug task's debug brief, live or archived, in a new row, because rows are never rewritten.
+Every reader takes a task's newest row, so the new row stands in for the old one.
+
+`f10 task regression --backfill`, with no task, lists the project's bug tasks whose newest row has no pattern and whose brief is on disk.
+Each gets its brief's path and the command to run, and nothing is written.
+The last line counts the tasks to backfill, the ones that already carry a pattern, and the unclassified ones: a task with no debug brief gets no new row and stays as it is.
+
+`f10 task regression 72 --backfill --type T ...` writes the row for one task.
+An agent reads the brief and passes the pattern, since a brief is prose and names none of its words.
+It takes `--type`, which it requires, `--qualifier`, `--trigger`, `--question` and `--unreviewed`, and refuses `--commit`, `--lines`, `--class` and `--claimed`, because the recorded facts are copied, not restated.
+It refuses a task with no row, a task with no brief, and a task whose newest row already has a pattern, so a second run writes nothing.
+
+The new row copies the old one's origin, commit, lines, class, confidence and outcome, and is recorded under the old row's project, checkout and branch.
+Its `note` carries `pattern read from the debug brief`, so a count can tell a later reading of a brief from one the debug pass made with the bug in hand.
+`f10 standup` skips a row with that note, since it is no work done that day.
+
+For an `unreviewed` row the reason is worked out again from the same evidence as above.
+The old row did not store the revision its lines were numbered in, so they are read at the default branch as it stood when the bug's worktree was made: the time of the task's oldest ledger row in that checkout, else the row's own time.
+The reason is taken from the evidence only when all of these hold at that revision:
+
+- every range can be read
+- for a row found by blame, `git blame` of the ranges names the recorded commit
+- the class reads as `unreviewed` again
+
+Otherwise the `note` says `the lines could not be placed again`, and the reason is the one `--unreviewed` states, or empty.
+The stored class never changes, because only the first run saw the true revision.
 
 ## Children
 

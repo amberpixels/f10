@@ -7,6 +7,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/regression"
 )
 
 const mine = "/repo"
@@ -312,5 +313,21 @@ func TestAskNamesALaterCommit(t *testing.T) {
 	task = taskByID(t, Group(withLedger(input([]Commit{commits[0], lock}, nil), ask)), "FT-8")
 	if task.Blocked == nil || task.Blocked.LaterCommit != "" {
 		t.Errorf("blocked = %+v, want no later commit: c2 came before, c4 is upkeep", task.Blocked)
+	}
+}
+
+// A row backfilled onto a finished bug is bookkeeping, so it brings no
+// task into the report.
+func TestABackfilledRegressionIsNotWork(t *testing.T) {
+	in := withLedger(input(nil, nil),
+		row(3, "FT-7", ledger.RegressionFound, &ledger.RegressionFoundPayload{
+			OriginTask: "FT-2", Repro: "full", FaultType: "checking", Note: regression.BriefNote,
+		}),
+	)
+
+	for _, task := range Group(in).Tasks {
+		if task.ID == "FT-7" {
+			t.Errorf("a backfilled row put %s in the report", task.ID)
+		}
 	}
 }

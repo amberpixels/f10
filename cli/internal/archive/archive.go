@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/amberpixels/f10/cli/internal/fsx"
+	"github.com/amberpixels/f10/cli/internal/ready"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
@@ -64,6 +65,25 @@ func NewestArchived(dir, id string) string {
 	}
 
 	return newest
+}
+
+// FindBrief is the task's live debug brief, else the newest one finish
+// archived, so a finished bug task still has its brief.
+func FindBrief(root storage.Root, id string) (ready.Brief, bool) {
+	if b, ok := ready.ReadBrief(root, id); ok {
+		return b, true
+	}
+
+	if root == "" || id == "" {
+		return ready.Brief{}, false
+	}
+
+	path := NewestArchived(storage.ArchiveOf(root.Debug()), id)
+	if path == "" {
+		return ready.Brief{}, false
+	}
+
+	return ready.ReadBriefAt(path, id)
 }
 
 // ArchivePlan moves the plan into the shared archive. A missing plan is a

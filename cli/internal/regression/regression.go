@@ -82,6 +82,9 @@ func ParseRange(s string) (Range, error) {
 
 func (r Range) String() string { return fmt.Sprintf("%s:%d-%d", r.Path, r.Start, r.End) }
 
+// lineRange is the range as git's -L takes it.
+func (r Range) lineRange() string { return fmt.Sprintf("%d,%d", r.Start, r.End) }
+
 // Input is what the agent settled: the introducing commit, the faulty lines
 // at Base, how it found them, and the repro outcome of the debug pass.
 type Input struct {
