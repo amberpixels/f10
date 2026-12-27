@@ -44,17 +44,19 @@ func TestPaceRefusals(t *testing.T) {
 	t.Parallel()
 
 	for yml, want := range map[string]string{
-		"paces:\n  x: { implement: off }\n":          "implement cannot be off",
-		"paces:\n  x: { judge: { rounds: 2 } }\n":    "rounds is a review dial",
-		"paces:\n  x: { review: { by: remote } }\n":  "not local, host, ci, local+ci, ci? or local+ci?",
-		"paces:\n  x: { review: { rounds: 3 } }\n":   "rounds 3 is not 1 or 2",
-		"paces:\n  x: { review: { depth: deep } }\n": "depth deep is not full or light",
-		"paces:\n  x: { judge: { effort: opus } }\n": "not an effort word",
-		"paces:\n  x: { finish: on }\n":              "finish: on is gone; add finish to the flow",
-		"paces:\n  x: { finish: { by: local } }\n":   "by is a review dial",
-		"paces:\n  x: { catchup: off }\n":            "catchup is never a flow entry",
-		"paces:\n  x: { judge: low }\n":              `"low" is not a shorthand`,
-		"paces:\n  Fast: { judge: off }\n":           "not a lowercase name",
+		"paces:\n  x: { implement: off }\n":           "implement cannot be off",
+		"paces:\n  x: { judge: { rounds: 2 } }\n":     "rounds is a review dial",
+		"paces:\n  x: { review: { by: remote } }\n":   "not local, host, ci, local+ci, ci? or local+ci?",
+		"paces:\n  x: { review: { rounds: 3 } }\n":    "rounds 3 is not 1 or 2",
+		"paces:\n  x: { review: { depth: deep } }\n":  "depth deep is not full or light",
+		"paces:\n  x: { review: { reviewers: 3 } }\n": "reviewers 3 is not 1 or 2",
+		"paces:\n  x: { judge: { reviewers: 2 } }\n":  "reviewers is a review dial",
+		"paces:\n  x: { judge: { effort: opus } }\n":  "not an effort word",
+		"paces:\n  x: { finish: on }\n":               "finish: on is gone; add finish to the flow",
+		"paces:\n  x: { finish: { by: local } }\n":    "by is a review dial",
+		"paces:\n  x: { catchup: off }\n":             "catchup is never a flow entry",
+		"paces:\n  x: { judge: low }\n":               `"low" is not a shorthand`,
+		"paces:\n  Fast: { judge: off }\n":            "not a lowercase name",
 	} {
 		bad := strings.Join(decodePaces(t, yml).check(), "\n")
 		if !strings.Contains(bad, want) {
@@ -628,5 +630,60 @@ func TestResolveFlowLocalOnly(t *testing.T) {
 
 	if got := strings.Join(r.Run(), " "); got != "implement" {
 		t.Errorf("pace skipping pr: run %q, want implement", got)
+	}
+}
+
+// A pair of reviewers is a dial like rounds: a pace sets it, a ceiling
+// raises a pace that is silent on it, and no built-in turns it on.
+func TestReviewersDial(t *testing.T) {
+	t.Parallel()
+
+	written := strings.Fields("implement pr review:local pr")
+
+	for name, p := range BuiltinPaces() {
+		if p.Steps["review"].Reviewers != 0 {
+			t.Errorf("built-in %s sets reviewers", name)
+		}
+	}
+
+	s := NewPaceSet()
+	s.Over(
+		map[string]Pace{"careful": {Steps: map[string]Dials{"review": {Reviewers: 2}}}},
+		func(string, string) Origin { return DeclaredFrontmatter("main") },
+	)
+
+	r, err := s.ResolveFlow("default", flowOf(written), "careful")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := dialValue(r.Entries[2].Dials, "reviewers"); got != "2" {
+		t.Errorf("careful: reviewers %q in %+v", got, r.Entries[2])
+	}
+
+	r, _ = s.ResolveFlow("default", flowOf(written), "medium")
+	if got := dialValue(r.Entries[2].Dials, "reviewers"); got != "" {
+		t.Errorf("medium: reviewers %q, want none", got)
+	}
+
+	s.Ceiling = Pace{Steps: map[string]Dials{"review": {Reviewers: 2}}}
+	s.CeilingOrigins = map[string]Origin{"review": DeclaredFrontmatter("main")}
+
+	r, err = s.ResolveFlow("default", flowOf(written), "fast")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var capped Dial
+
+	for _, d := range r.Entries[2].Dials {
+		if d.Name == "reviewers" {
+			capped = d
+		}
+	}
+
+	if capped.Value != "2" || !strings.HasPrefix(capped.Origin, "ceiling") ||
+		capped.Capped != "pace fast left it unset" {
+		t.Errorf("fast under a ceiling: %+v", capped)
 	}
 }

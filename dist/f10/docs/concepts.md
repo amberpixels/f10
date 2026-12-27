@@ -26,6 +26,7 @@ An entry can take an argument after a colon, such as `review:local`, `review:ci`
 - `review:host` runs the host's own code review, shaped into the same findings.
 - `review:local+ci` runs both reviews, with one resolve.
 - `local+ci?` runs the CI review only where a remote reviewer is declared.
+- A pace's `reviewers: 2` dial, or `/f10:review <id> pair`, gives round one two blind reviewers at once, whose findings are joined into one file. It is off by default, because it costs a second review.
 - A `judge` entry before `implement` judges the plan, and one after `implement` judges the change.
 - A name with no generic step, such as `e2e`, is project-defined, because its `.f10/instructions/<name>.md` *is* the step.
 

@@ -561,10 +561,12 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 pr diff
    $ f10 pr view
    $ git ls-files --others --exclude-standard
-3. Write each finding to lore once, after the round; each id printed becomes the block's lore: line. A failure is one line in the report.
+3. A paired round: spawn both blind reviewers in one message, each writing its part to parts/<round>.<a|b>.md under the round's directory and no lore; then merge the parts into the round's file.
+   when: the entry carries a reviewers 2 dial, or the argument says pair
+4. Write each finding to lore once, after the round; each id printed becomes the block's lore: line. A failure is one line in the report.
    $ f10 lore change ABC-1
    $ f10 lore add finding --change <change> --source <local|remote> --severity <the block's severity> --status open --anchor <where> -m <summary>
-4. Write the state block when a PR is open; a non-zero exit marks the run partial.
+5. Write the state block when a PR is open; a non-zero exit marks the run partial.
    when: a PR or MR is open
    $ f10 trace state --step review --round <n> --open <count>
 

@@ -1,8 +1,8 @@
 ---
 name: review
-description: "f10 review skill - a blind local review of a change into a findings file, each finding with a failure scenario and a confidence mark; with host, the host's own code review shaped into that file; with ci, reads in the remote review on the PR or MR; with since, runs /f10:audit over the work shipped since a ref. Use when the user says \"/f10:review <task-id | PR | this branch> [host | ci]\" or \"/f10:review since [<ref>]\", asks for a code review of a branch or PR, wants bugs found before a PR is opened, wants the CI review's findings read in, or wants to check how recent tasks fit together (since hands that to /f10:audit). Pick it over the host's built-in code review when the findings should feed /f10:resolve, lore and the PR trace, or when the project's review categories, guardrails and lessons should apply. Settling the findings is /f10:resolve."
+description: "f10 review skill - a blind local review of a change into a findings file, each finding with a failure scenario and a confidence mark; with host, the host's own code review shaped into that file; with pair, two blind reviewers at once, their findings joined into one file; with ci, reads in the remote review on the PR or MR; with since, runs /f10:audit over the work shipped since a ref. Use when the user says \"/f10:review <task-id | PR | this branch> [host | ci | pair]\" or \"/f10:review since [<ref>]\", asks for a code review of a branch or PR, wants bugs found before a PR is opened, wants the CI review's findings read in, or wants to check how recent tasks fit together (since hands that to /f10:audit). Pick it over the host's built-in code review when the findings should feed /f10:resolve, lore and the PR trace, or when the project's review categories, guardrails and lessons should apply. Settling the findings is /f10:resolve."
 allowed-tools: Bash, Read, Write, Grep, Glob, Agent, AskUserQuestion, Skill
-argument-hint: "<task-id | PR | this branch> [host | ci] | since [<ref>]"
+argument-hint: "<task-id | PR | this branch> [host | ci | pair] | since [<ref>]"
 ---
 
 # f10 · review
@@ -32,6 +32,9 @@ Running `/f10:review ci` authorizes the `f10 review ack` and `f10 review trigger
     Resolve reads the review in itself, so no findings file is written here.
   - **Trigger**: trigger and wait, then run the CI review's points 3 and 4 on the review it returns.
 - `host`: strip it and run the local review on the step's **host engine**, the host's own code review.
+- `pair`: strip it and run round one with two blind reviewers, as the step's **A pair** says.
+  It costs a second review, so it is for a change where a missed bug is expensive.
+  It does not combine with `host`, and with `ci` it does nothing.
 - `since [<ref>]`: invoke `/f10:audit` with the Skill tool, then stop.
   Pass `since <ref>` when a ref was given, and nothing otherwise.
   Nothing below applies.
@@ -196,6 +199,9 @@ The flow entry or the standalone argument names who reviews:
   Follow the **review-ci** step.
 - **Both**: `review:local+ci` writes the blind reviewer and the CI review into one round, as the review-ci step's **Local and CI** says.
 
+**A pair**: under a `reviewers 2` dial or a `pair` argument, round one has two blind reviewers.
+Read `${CLAUDE_PLUGIN_ROOT}/subagents/review-pair.md` whole then, and follow it.
+
 A `?` after `ci` makes the CI review optional.
 It is kept only when Review declares a remote reviewer and a `pr` or `push` comes before the entry.
 `f10 flow <name>` settles that before the entry runs.
@@ -286,6 +292,7 @@ These rules are what the example does not show:
 - Optional lines go between `reviewer:` and `verdict:`, in this order:
   - `engine: host <level>` on a host engine round
   - `depth: light` on a light round (the review-local step's **Depth**)
+  - `reviewers: 2` on a paired round
   - `review:` on a remote round, the url where a `+reply` posts
   - `revision:` on a remote round, pick's revision of the review's text
 - `verdict:` is `clean` when every category found nothing.

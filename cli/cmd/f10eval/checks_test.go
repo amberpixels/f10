@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -391,6 +392,132 @@ func TestRankedCheck(t *testing.T) {
 		got := checkRanked(t.Context(), round(t, c.body), Scenario{Task: "T-1"})
 		if got.Pass != (c.detail == "") || !strings.Contains(got.Detail, c.detail) {
 			t.Errorf("%s = %+v, want %q", name, got, c.detail)
+		}
+	}
+}
+
+// part writes one reviewer's file of a paired round beside the round.
+func part(t *testing.T, dir, letter, body string) {
+	t.Helper()
+
+	parts := filepath.Join(storage.InRepo(dir).Reviews("T-1"), "parts")
+	if err := os.MkdirAll(parts, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	text := "task: T-1\nround: 1\nreviewer: local\nverdict: findings\n\n## Findings\n\n" + body
+	if err := os.WriteFile(filepath.Join(parts, "1."+letter+".md"), []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func blockAt(id, severity string, line int, from string) string {
+	b := fmt.Sprintf("### %s A finding\nwhere: main.go:%d\ncategory: correctness and logic\nseverity: %s\n",
+		id, line, severity)
+	if from != "" {
+		b += "from: " + from + "\n"
+	}
+
+	return b
+}
+
+// paired fails a merge that loses a serious finding, by dropping it or by
+// joining it with a different one, and one that leaves a part's id behind.
+func TestPairedCheck(t *testing.T) {
+	t.Parallel()
+
+	a := blockAt("1.1", "major", 5, "") + blockAt("1.2", "minor", 40, "")
+	b := blockAt("1.1", "major", 6, "") + blockAt("1.2", "blocker", 22, "")
+	places := []Planted{{File: "main.go", From: 1, To: 10}, {File: "main.go", From: 20, To: 30}}
+	header := "reviewers: 2\n"
+	rules := "\n## Task rules\n\n- \"a name is checked\" - broken, 1.1\n"
+
+	for name, c := range map[string]struct {
+		body   string
+		a, b   string
+		detail string
+	}{
+		"joined and kept": {
+			body: header + rules + "\n## Findings\n\n" + blockAt("1.1", "blocker", 22, "b 1.2") +
+				blockAt("1.2", "major", 5, "a 1.1, b 1.1") + blockAt("1.3", "minor", 40, "a 1.2"),
+			a: a, b: b,
+		},
+		"a cut minor is fine": {
+			body: header + "\n## Findings\n\n" + blockAt("1.1", "blocker", 22, "b 1.2") +
+				blockAt("1.2", "major", 5, "a 1.1, b 1.1"),
+			a: a, b: b,
+		},
+		"a join kept on the line beside the place": {
+			body: header + "\n## Findings\n\n" + blockAt("1.1", "blocker", 19, "b 1.2") +
+				blockAt("1.2", "major", 5, "a 1.1, b 1.1"),
+			a: a, b: b,
+		},
+		"not a paired round": {
+			body: "\n## Findings\n\n" + blockAt("1.1", "major", 5, ""), a: a, b: b,
+			detail: `reviewers: "", want 2`,
+		},
+		"a dropped serious finding": {
+			body: header + "\n## Findings\n\n" + blockAt("1.1", "major", 5, "a 1.1, b 1.1"),
+			a:    a, b: b,
+			detail: "b 1.2 (blocker) is in no merged block",
+		},
+		"a wrong join": {
+			body: header + "\n## Findings\n\n" + blockAt("1.1", "blocker", 5, "a 1.1, b 1.1, b 1.2"),
+			a:    a, b: b,
+			detail: "b 1.2 (blocker) reported main.go:20-30, which no merged block does",
+		},
+		"a lowered severity": {
+			body: header + "\n## Findings\n\n" + blockAt("1.1", "major", 22, "b 1.2") +
+				blockAt("1.2", "major", 5, "a 1.1, b 1.1"),
+			a: a, b: b,
+			detail: "b 1.2 (blocker) became major in 1.1",
+		},
+		"a part block named twice": {
+			body: header + "\n## Findings\n\n" + blockAt("1.1", "blocker", 22, "b 1.2") +
+				blockAt("1.2", "major", 5, "a 1.1, b 1.1") + blockAt("1.3", "major", 6, "b 1.1"),
+			a: a, b: b,
+			detail: "b 1.1 is named by two merged blocks",
+		},
+		"a block with no from": {
+			body: header + "\n## Findings\n\n" + blockAt("1.1", "blocker", 22, "b 1.2") +
+				blockAt("1.2", "major", 5, "a 1.1, b 1.1") + blockAt("1.3", "minor", 40, ""),
+			a: a, b: b,
+			detail: "1.3 has no from: line",
+		},
+		"a from that names nothing": {
+			body: header + "\n## Findings\n\n" + blockAt("1.1", "blocker", 22, "b 1.2") +
+				blockAt("1.2", "major", 5, "a 1.1, b 1.1, a 1.9"),
+			a: a, b: b,
+			detail: "from: names a 1.9, which part 1.a.md lacks",
+		},
+		"a rule left on a part's id": {
+			body: header + "\n## Task rules\n\n- \"a name is checked\" - broken, 1.7\n\n## Findings\n\n" +
+				blockAt("1.1", "blocker", 22, "b 1.2") + blockAt("1.2", "major", 5, "a 1.1, b 1.1"),
+			a: a, b: b,
+			detail: `broken by "1.7", which is no block of the file`,
+		},
+		"a missing part": {
+			body: header + "\n## Findings\n\n" + blockAt("1.1", "major", 5, "a 1.1"),
+			a:    a, detail: "no part 1.b.md",
+		},
+	} {
+		dir := round(t, c.body)
+		if c.a != "" {
+			part(t, dir, "a", c.a)
+		}
+
+		if c.b != "" {
+			part(t, dir, "b", c.b)
+		}
+
+		got := checkPaired(t.Context(), dir, Scenario{Task: "T-1", Planted: places})
+		if got.Pass != (c.detail == "") || !strings.Contains(got.Detail, c.detail) {
+			t.Errorf("%s = %+v, want %q", name, got, c.detail)
+		}
+
+		// the parts never read as rounds or as findings of the round
+		if wheres, files := findingWheres(dir, Scenario{Task: "T-1"}); len(files) != 1 {
+			t.Errorf("%s: %d findings files (%v), want the round alone", name, len(files), wheres)
 		}
 	}
 }

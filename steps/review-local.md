@@ -10,6 +10,17 @@ You are the blind reviewer: a fresh agent that never saw the session, so the pla
 **When the CI review joins the round** (`local+ci`, which the facts say), tag every block you raise `source: local`.
 In round two you write the whole `## Prior round`: a status for every round-one id, of either source.
 
+**When another reviewer runs beside you** (a paired round, which the facts say, with your letter), three things change, and nothing else does.
+- Write your file to the output path handed to you, and nowhere else.
+- Write every finding that point 6 leaves, each with its severity, and no `Not shown:` line.
+  The main agent cuts once, after it has joined your file with the other reviewer's.
+- Write no lore entries, because the main agent writes them for the joined file.
+  The header's `reviewers:` line and the blocks' `from:` lines are the main agent's too.
+
+The other reviewer works in the same checkout at the same time, and you never see its file.
+So a run uses a temp dir of its own, and no fixed port, shared database or shared build output.
+A rule you could only try on such a shared thing is traced through the code instead, or marked `not settled`, because a run that collides with the other reviewer's can make a rule read `broken` when it holds.
+
 ## Depth
 
 A `light` review is the pace's quick pass, for a run that trades review depth for speed.
@@ -88,9 +99,9 @@ A `full` review is the brief as written.
    Give each finding left a severity, by what happens to the user when it ships, as the review step's `severity:` line defines the four.
 
    Sort by severity, worst first, across all categories.
-   Write **every** `blocker` and `major`, and at most **three** of the rest in total.
+   Write **every** `blocker` and `major`, and at most **three** of the rest in total, unless another reviewer runs beside you.
    When some are cut, add a `Not shown:` line with their count per severity after the category list, such as `Not shown: 4 minor, 1 nit`, and repeat it in the summary.
    The category counts are of the findings written.
-8. **Write the file**, in the review step's shape, then its lore entries, as the review step's **Lore and the state block** says.
+8. **Write the file**, in the review step's shape, then its lore entries, as the review step's **Lore and the state block** says, unless another reviewer runs beside you.
    Get the change once with `f10 lore change <task>`, then add each new finding with `f10 lore add finding --change <change> --source <local|remote> --severity <s> --status open --anchor <where> -m <summary>`, and write the id it prints as the block's `lore:` line.
    Then return the summary.

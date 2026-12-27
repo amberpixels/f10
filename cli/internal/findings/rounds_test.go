@@ -111,3 +111,24 @@ func TestRoundsMalformed(t *testing.T) {
 		t.Errorf("err = %v, want one naming %s", err, path)
 	}
 }
+
+// A paired round keeps each reviewer's file under parts/, which never
+// counts as a round: the series is the numbered files alone.
+func TestSeriesIgnoresParts(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "parts"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{"1.md", "parts/1.a.md", "parts/1.b.md"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("task: T-1\nround: 1\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if got := Series(dir); len(got) != 1 || filepath.Base(got[0]) != "1.md" {
+		t.Errorf("series %v, want 1.md alone", got)
+	}
+}

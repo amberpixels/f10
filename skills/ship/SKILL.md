@@ -113,7 +113,7 @@ An entry is a step, or `step:arg`, and an optional `[label]` is a display name o
 `review:local` or `review:ci` sets who reviews, `review:host` runs the local review on the host's own code review, `review:local+ci` runs both into one round and one resolve.
 Bare `cleanup` runs a light pass on a diff under 200 added lines, and `cleanup:<targets>` names the targets, which get the full pass.
 `deploy:<env>` names the environment.
-A dial the header prints goes to the unit's step: `rounds` and `depth` to **review**, `marker` and `handoff` to **pr**.
+A dial the header prints goes to the unit's step: `rounds`, `depth` and `reviewers` to **review**, `marker` and `handoff` to **pr**.
 A `judge` entry judges by position, which the header names.
 Before `implement` it is the **plan judge** (subject `plan <id>`), always blind: its yellow verdict revises the plan file in place and writes no code.
 After `implement` it is the **change judge**, which runs inline and builds a yellow verdict's changes itself.

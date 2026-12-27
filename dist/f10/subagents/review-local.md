@@ -7,6 +7,7 @@ The agent that spawned you handed you the facts of the round:
 - the header's `pr:`, `reviewed:` and `snapshot:` values, with no `snapshot:` line when none was handed
 - any lessons implement overrode
 - the review roles, the depth, whether the CI review joins, and whose change it is
+- on a paired round, that another reviewer runs beside you, and your letter
 
 1. Run `f10 project load review review-local` from the checkout root as your first call.
    It prints the repo's facts and the overlays for the two steps below, and each overlay wins where it differs from its step.
@@ -90,6 +91,9 @@ The flow entry or the standalone argument names who reviews:
 - **The CI review**: `review:ci` or `/f10:review ci`, which reads the remote review that arrived on the PR or MR.
   Follow the **review-ci** step.
 - **Both**: `review:local+ci` writes the blind reviewer and the CI review into one round, as the review-ci step's **Local and CI** says.
+
+**A pair**: under a `reviewers 2` dial or a `pair` argument, round one has two blind reviewers.
+Read `${CLAUDE_PLUGIN_ROOT}/subagents/review-pair.md` whole then, and follow it.
 
 A `?` after `ci` makes the CI review optional.
 It is kept only when Review declares a remote reviewer and a `pr` or `push` comes before the entry.
@@ -181,6 +185,7 @@ These rules are what the example does not show:
 - Optional lines go between `reviewer:` and `verdict:`, in this order:
   - `engine: host <level>` on a host engine round
   - `depth: light` on a light round (the review-local step's **Depth**)
+  - `reviewers: 2` on a paired round
   - `review:` on a remote round, the url where a `+reply` posts
   - `revision:` on a remote round, pick's revision of the review's text
 - `verdict:` is `clean` when every category found nothing.
@@ -321,6 +326,17 @@ You are the blind reviewer: a fresh agent that never saw the session, so the pla
 **When the CI review joins the round** (`local+ci`, which the facts say), tag every block you raise `source: local`.
 In round two you write the whole `## Prior round`: a status for every round-one id, of either source.
 
+**When another reviewer runs beside you** (a paired round, which the facts say, with your letter), three things change, and nothing else does.
+- Write your file to the output path handed to you, and nowhere else.
+- Write every finding that point 6 leaves, each with its severity, and no `Not shown:` line.
+  The main agent cuts once, after it has joined your file with the other reviewer's.
+- Write no lore entries, because the main agent writes them for the joined file.
+  The header's `reviewers:` line and the blocks' `from:` lines are the main agent's too.
+
+The other reviewer works in the same checkout at the same time, and you never see its file.
+So a run uses a temp dir of its own, and no fixed port, shared database or shared build output.
+A rule you could only try on such a shared thing is traced through the code instead, or marked `not settled`, because a run that collides with the other reviewer's can make a rule read `broken` when it holds.
+
 ## Depth
 
 A `light` review is the pace's quick pass, for a run that trades review depth for speed.
@@ -399,10 +415,10 @@ A `full` review is the brief as written.
    Give each finding left a severity, by what happens to the user when it ships, as the review step's `severity:` line defines the four.
 
    Sort by severity, worst first, across all categories.
-   Write **every** `blocker` and `major`, and at most **three** of the rest in total.
+   Write **every** `blocker` and `major`, and at most **three** of the rest in total, unless another reviewer runs beside you.
    When some are cut, add a `Not shown:` line with their count per severity after the category list, such as `Not shown: 4 minor, 1 nit`, and repeat it in the summary.
    The category counts are of the findings written.
-8. **Write the file**, in the review step's shape, then its lore entries, as the review step's **Lore and the state block** says.
+8. **Write the file**, in the review step's shape, then its lore entries, as the review step's **Lore and the state block** says, unless another reviewer runs beside you.
    Get the change once with `f10 lore change <task>`, then add each new finding with `f10 lore add finding --change <change> --source <local|remote> --severity <s> --status open --anchor <where> -m <summary>`, and write the id it prints as the block's `lore:` line.
    Then return the summary.
 

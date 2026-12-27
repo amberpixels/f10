@@ -40,6 +40,11 @@ func reviewStep(f Facts, a Args) []Action {
 			},
 		},
 		{
+			Text: "A paired round: spawn both blind reviewers in one message, each writing its part to " +
+				"parts/<round>.<a|b>.md under the round's directory and no lore; then merge the parts into the round's file.",
+			When: "the entry carries a reviewers 2 dial, or the argument says pair",
+		},
+		{
 			Text: "Write each finding to lore once, after the round; each id printed becomes the block's lore: line. A failure is one line in the report.",
 			Run: []Line{
 				line(cli("lore", "change").A(id(a))),
