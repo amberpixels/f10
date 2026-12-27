@@ -192,16 +192,14 @@ The sections follow the header:
   A line of evidence follows, then a `where:` line, which `fix introduced a problem` requires.
   Three statuses **reopen** the finding, so it needs a verdict again: `still open`, `fix introduced a problem` and `explanation disputed`.
   A finding's last verdict is the one under the latest block that names its id.
-- **`## Task rules`** has one line per rule the task sets, in the task's words: `broken` with the finding's id, `held` with what was tried, or `not settled` with why.
-  A line is `- "<the rule>" - <state><the rest>`, the shape the findings parser reads.
-  Only the blind reviewer writes the section: the host engine and a CI review leave it out.
-  `held` names the run or the traced input that showed it, and a rule that was only read is `not settled`.
-  A round with no task text leaves the section out.
+- **`## Task rules`** has one line per rule the task sets, as `- "<the rule>" - <state><the rest>`, in the task's words.
+  The state is `broken` with the finding's id, `held` with the run or the traced input that showed it, or `not settled` with why, which a rule that was only read is.
+  Only the blind reviewer writes the section, and a round with no task text leaves it out.
 - **`## Categories`** lists the four core categories first, then the project's, each with a count or `none found`.
   The core categories are **correctness and logic**, **architecture and guidelines**, **security and performance**, and **tests and docs**.
   A `Not shown:` line follows the list when the reviewer cut findings, with their count per severity.
 - **`## Findings`** holds one block per finding, worst severity first, its lines in the example's order.
-  The order and the cut are the local reviewer's: a CI review's blocks follow them in a `local+ci` file and are never cut.
+  A CI review's blocks follow the local ones and are never cut.
   `severity:` is one of four, by what happens to the user when the change ships:
   - `blocker`: data or money lost or wrong, a security hole, or a rule of the task broken in a way that does harm.
   - `major`: a wrong result, a crash, or a part of the task that does not work, in a case a user will meet.
@@ -247,7 +245,7 @@ The main agent first gathers these facts:
 - the review roles: the base role where `project.md → Roles` replaces it, and the added roles.
   The added roles come from the plan's `Roles` line first, else the investigation brief, else the task's _Areas_ note
 - the depth: `full`, or `light` when the flow entry carries a `depth light` dial from the run's pace
-- whose change it is: the user's own when no PR is open or `f10 pr view` prints `mine: yes`, and someone else's otherwise
+- whose change it is: the user's own with no PR open or with `mine: yes` in `f10 pr view`
 - whether the CI review joins this round (`local+ci`)
 
 It then spawns **one fresh `general-purpose` agent** and hands it those facts.
