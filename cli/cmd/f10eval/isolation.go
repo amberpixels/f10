@@ -251,7 +251,8 @@ var graders = []string{"replay.*"}
 const manyAlike = 20
 
 // manyOwn is how many leftovers of the run's own tools one shared dir may hold.
-// Each takes a rule of its own, and 500 of them fill about a third of the profile.
+// Each takes a rule of its own, and thousands pass the profile's cap, where
+// every command fails. 500 is a guess well under that, not a measured limit.
 const manyOwn = 500
 
 // gitIndex is the scratch index a snapshot of the tree is taken through.
