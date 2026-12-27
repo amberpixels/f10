@@ -2599,7 +2599,9 @@ An `unreviewed` row also says why no review saw the lines, in `unreviewed_reason
 | `review-not-run` | no such round, the flow had a review entry, and the ledger holds no round for the task | none in the flow: the run stopped short of its review |
 | `no-flow` | no such round, and no flow ran the origin task on a ledger that already existed | nothing to tune |
 
-The rounds are read from the findings files, and the flow from the origin task's `state_*` rows on the ledger up to the commit's date: what ran then, not what `project.md` declares today or a later run of the task.
+The rounds are read from the findings files.
+The flow is read from the origin task's `state_*` rows on the ledger, up to the commit's date.
+So it is what ran then, not what `project.md` declares today or a later run of the task.
 A round belongs to the landing PR by its `pr:` line, else its archived series' PR, against the `(#N)` the commit's subject ends with.
 Failing that, it belongs by its series' place among the task's PRs against the commit's `Change:` trailer, where a restart counts as the PR that follows it.
 

@@ -100,10 +100,10 @@ type Input struct {
 	FaultType, FaultQualifier, FaultTrigger string
 	Question                                string // what a reviewer would have had to ask
 
-	// UnreviewedReason is the agent's reading, used only where the evidence
-	// cannot tell; Flow is the ledger's record of the origin task, nil for none.
+	// the agent's reading, used only where the evidence cannot tell
 	UnreviewedReason string
-	Flow             func(ctx context.Context, task string) (FlowFacts, bool)
+	// the ledger's record of the origin task, nil for none
+	Flow func(ctx context.Context, task string) (FlowFacts, bool)
 }
 
 // Attribute is the regression_found payload for in.
@@ -386,7 +386,7 @@ func (a attribution) classify(ctx context.Context, task string) classified {
 type reviewSeries struct {
 	archived string
 	number   int // the PR's place among the task's PRs, from 1
-	pr       int // the PR its closed file names; 0 for none or the live series
+	pr       int // the PR its closed file names, 0 for none or the live series
 	files    []*findings.File
 }
 

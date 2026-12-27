@@ -34,7 +34,7 @@ var UnreviewedReasons = []Value{
 // FlowFacts is what the ledger holds about how the origin task was run.
 type FlowFacts struct {
 	Ran     bool     // a flow ran the task
-	Entries []string // the flow's entries; empty when only its leaves were recorded
+	Entries []string // the flow's entries, empty when only its leaves were recorded
 	Review  bool     // an entry or a leaf was a review
 	Mixed   bool     // it ran flows with a review and flows without one
 	Round   bool     // a review round was opened
@@ -89,7 +89,7 @@ func (a attribution) evidence(
 }
 
 // fromFlow reads the reason off the origin's flow when no round of the
-// landing PR exists; elsewhere says the task's rounds belong to another PR,
+// landing PR exists. elsewhere says the task's rounds belong to another PR,
 // so a round on the ledger says nothing about this one.
 func (a attribution) fromFlow(ctx context.Context, task string, elsewhere bool) (string, string) {
 	if a.in.Flow == nil {
@@ -122,10 +122,10 @@ func (a attribution) fromFlow(ctx context.Context, task string, elsewhere bool) 
 
 var squashPR = regexp.MustCompile(`\(#(\d+)\)$`)
 
-// ofLandingPR is the rounds of the PR that landed the commit: a task's
-// second PR with no round is not explained by its first PR's rounds. A
-// round is left out only when both sides name a PR and they differ; known is
-// false when a task with several PRs has a round that cannot be placed.
+// ofLandingPR is the rounds of the PR that landed the commit, because a
+// second PR with no round is not explained by the first PR's rounds. A round
+// is left out only when both sides name a PR and they differ. known is false
+// when a task with several PRs has a round that cannot be placed.
 func (a attribution) ofLandingPR(ctx context.Context, seen []seenRound, series int) ([]seenRound, bool) {
 	pr, nth := 0, 0
 
