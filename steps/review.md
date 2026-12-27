@@ -124,7 +124,8 @@ The sections follow the header:
   Three statuses **reopen** the finding, so it needs a verdict again: `still open`, `fix introduced a problem` and `explanation disputed`.
   A finding's last verdict is the one under the latest block that names its id.
 - **`## Task rules`** has one line per rule the task sets, as `- "<the rule>" - <state><the rest>`, in the task's words.
-  The state is `broken` with the finding's id, `held` with the run or the traced input that showed it, or `not settled` with why, which a rule that was only read is.
+  The state is `broken` with the finding's id, `held` with the run or the traced input that showed it, or `not settled` with why.
+  A rule that was only read is `not settled`.
   Only the blind reviewer writes the section, and a round with no task text leaves it out.
 - **`## Categories`** lists the four core categories first, then the project's, each with a count or `none found`.
   The core categories are **correctness and logic**, **architecture and guidelines**, **security and performance**, and **tests and docs**.

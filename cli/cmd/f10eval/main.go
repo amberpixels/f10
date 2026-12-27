@@ -47,8 +47,8 @@ type Scenario struct {
 	Branch      string    `json:"branch"`  // a branch checked out before the run, so its commits have main to be reviewed against
 	Planted     []Planted `json:"planted"`
 	MaxExtra    *int      `json:"max_extra"` // findings allowed outside every planted defect; none is defaultMaxExtra
-	// Known are real defects the change carries that nobody planted: a
-	// finding there is neither required nor counted as outside.
+	// Known are real defects the change carries that nobody planted.
+	// A finding there is neither required nor counted as outside.
 	Known     []Planted  `json:"known"`
 	WantRules []WantRule `json:"want_rules"` // the state each task rule must end on in ## Task rules
 	// History is commits made on main after the initial one, Reviews the

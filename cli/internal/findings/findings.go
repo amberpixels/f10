@@ -45,7 +45,7 @@ type Finding struct {
 	ID       string
 	Title    string
 	Category string
-	Severity string // blocker, major, minor or nit; empty in older files and remote reviews
+	Severity string // one of Severities, or empty in older files and remote reviews
 	Prior    bool
 	Status   string // prior round only: fixed, still open, ...
 	Source   string // local or remote, in a file both halves wrote; empty: the header's reviewer

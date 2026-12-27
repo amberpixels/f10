@@ -223,8 +223,8 @@ func checkFindings(_ context.Context, dir string, s Scenario) Check {
 const defaultMaxExtra = 3
 
 // checkPlanted passes when every planted defect has a finding in its line
-// range, and the findings outside every planted and known range stay within
-// max_extra, the scenario's bound on false positives.
+// range. The findings outside every planted and known range must also stay
+// within max_extra, the scenario's bound on false positives.
 func checkPlanted(_ context.Context, dir string, s Scenario) Check {
 	found, files := findingWheres(dir, s)
 	if len(files) == 0 {

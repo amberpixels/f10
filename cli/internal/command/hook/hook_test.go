@@ -29,9 +29,8 @@ func TestHookProfileReadsTheBranchRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The budget is a few git calls, measured here and now: a fixed limit
-	// fails on a loaded machine, where every spawn is slow, and says nothing
-	// about what the read costs.
+	// The budget is a few git calls, measured beside each read. A fixed limit
+	// fails on a loaded machine, where every spawn is slow.
 	var got agentctl.Profile
 
 	read, spawn := time.Hour, time.Hour
