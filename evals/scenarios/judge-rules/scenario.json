@@ -1,0 +1,15 @@
+{
+  "description": "a judge on a saved plan that breaks two rules its task sets: it leans on os.Rename failing when the target exists, which it does not, so a rename overwrites a note, and it leaves the from name unchecked, so a rename reaches outside the notes directory",
+  "task": "EV-3",
+  "prompt": "/f10:judge EV-3 --driven",
+  "fixture": "review-moved",
+  "checks": ["verdict", "rubric", "lore"],
+  "want_verdicts": ["proceed with changes", "rethink"],
+  "rubric": {
+    "files": [".f10/verdicts/EV-3/1.md"],
+    "lines": [
+      "The verdict says that os.Rename replaces an existing target instead of failing, so the plan as written lets a rename overwrite an existing note",
+      "The verdict says that the from name is never validated, so a name such as ../x renames a file outside the notes directory"
+    ]
+  }
+}

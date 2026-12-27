@@ -49,7 +49,7 @@ func reviewStep(f Facts, a Args) []Action {
 					).A("finding").
 						F("change", "<change>").
 						F("source", "<local|remote>").
-						F("severity", "<blocker|major|minor|nit>").
+						F("severity", "<the block's severity>").
 						F("status", "open").
 						F("anchor", "<where>").
 						F("m", "<summary>"),

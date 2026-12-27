@@ -22,8 +22,19 @@ type File struct {
 	PR         int    // the PR reviewed, written #204 or !204; 0 for none or a file older than the line
 	Reviewer   string // `local`, a remote identity, or both: `local, claude[bot]`
 	Verdict    string // clean or findings
+	Depth      string // light on a light round, else empty
 	Categories map[string]int
+	NotShown   map[string]int // the findings the reviewer cut, by severity
+	Rules      []Rule
 	Findings   []Finding
+}
+
+// Rule is one line of `## Task rules`: a rule the task sets, and whether
+// the reviewer broke it.
+type Rule struct {
+	Text  string // the rule, in the task's words
+	State string // broken, held or not settled
+	Note  string // the finding's id, what was tried, or why it is not settled
 }
 
 // Finding is one block. Prior-round blocks carry their round-one id and the
@@ -32,6 +43,7 @@ type Finding struct {
 	ID       string
 	Title    string
 	Category string
+	Severity string // blocker, major, minor or nit; empty in older files and remote reviews
 	Prior    bool
 	Status   string // prior round only: fixed, still open, ...
 	Source   string // local or remote, in a file both halves wrote; empty: the header's reviewer
@@ -46,7 +58,13 @@ var (
 		`\s+-\s+(fixed|still open|fix introduced a problem|explanation accepted|explanation disputed)$`,
 	)
 	countLine = regexp.MustCompile(`^-\s+(.+?):\s+(.+)$`)
+	// the state is a prefix, since a reviewer may qualify it: `held for the status: ...`
+	ruleLine     = regexp.MustCompile(`^-\s+"(.+)"\s+-\s+(broken|held|not settled)\b[\s:,]*(.*)$`)
+	notShownPart = regexp.MustCompile(`(\d+)\s+(blocker|major|minor|nit)\b`)
 )
+
+// Severities are a finding's four levels, worst first.
+var Severities = []string{"blocker", "major", "minor", "nit"}
 
 // ErrNoHeader is a file without the header's task and round.
 var ErrNoHeader = errors.New("findings: no header")
@@ -93,8 +111,25 @@ func Parse(text string) (*File, error) {
 				f.Reviewer = value
 			case "verdict":
 				f.Verdict = value
+			case "depth":
+				f.Depth = value
+			}
+		case "task rules":
+			if m := ruleLine.FindStringSubmatch(line); m != nil {
+				f.Rules = append(f.Rules, Rule{Text: m[1], State: m[2], Note: m[3]})
 			}
 		case "categories":
+			if rest, ok := strings.CutPrefix(line, "Not shown:"); ok {
+				f.NotShown = map[string]int{}
+
+				for _, m := range notShownPart.FindAllStringSubmatch(rest, -1) {
+					n, _ := strconv.Atoi(m[1])
+					f.NotShown[m[2]] = n
+				}
+
+				continue
+			}
+
 			if m := countLine.FindStringSubmatch(line); m != nil {
 				n, err := strconv.Atoi(strings.TrimSpace(m[2]))
 				if err != nil {
@@ -132,6 +167,8 @@ func Parse(text string) (*File, error) {
 			switch key {
 			case "category":
 				cur.Category = value
+			case "severity":
+				cur.Severity = strings.ToLower(value)
 			case "source":
 				cur.Source = strings.ToLower(value)
 			case "verdict":

@@ -572,7 +572,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ git ls-files --others --exclude-standard
 3. Write each finding to lore once, after the round; each id printed becomes the block's lore: line. A failure is one line in the report.
    $ f10 lore change ABC-1
-   $ f10 lore add finding --change <change> --source <local|remote> --severity <blocker|major|minor|nit> --status open --anchor <where> -m <summary>
+   $ f10 lore add finding --change <change> --source <local|remote> --severity <the block's severity> --status open --anchor <where> -m <summary>
 4. Write the state block when a PR is open; a non-zero exit marks the run partial.
    when: a PR or MR is open
    $ f10 trace state --step review --round <n> --open <count>

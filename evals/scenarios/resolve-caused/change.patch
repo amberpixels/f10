@@ -1,0 +1,90 @@
+diff --git a/notes.go b/notes.go
+index 4e9cdb9..7e1dac8 100644
+--- a/notes.go
++++ b/notes.go
+@@ -11,7 +11,10 @@ import (
+ 	"strings"
+ )
+ 
+-const maxNote = 1 << 20
++const (
++	maxNote = 1 << 20
++	ext     = ".md"
++)
+ 
+ var noteName = regexp.MustCompile(`^[a-z0-9-]+$`)
+ 
+@@ -27,7 +30,7 @@ func (s *server) list(w http.ResponseWriter, _ *http.Request) {
+ 	var names []string
+ 
+ 	for _, e := range entries {
+-		if name, ok := strings.CutSuffix(e.Name(), ".txt"); ok {
++		if name, ok := strings.CutSuffix(e.Name(), ext); ok {
+ 			names = append(names, name)
+ 		}
+ 	}
+@@ -48,14 +51,14 @@ func (s *server) read(w http.ResponseWriter, r *http.Request) {
+ 		return
+ 	}
+ 
+-	body, err := os.ReadFile(filepath.Join(s.dir, name+".txt"))
++	body, err := os.ReadFile(filepath.Join(s.dir, name+ext))
+ 	if err != nil {
+ 		http.NotFound(w, r)
+ 
+ 		return
+ 	}
+ 
+-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
++	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+ 	_, _ = w.Write(body)
+ }
+ 
+@@ -75,7 +78,7 @@ func (s *server) save(w http.ResponseWriter, r *http.Request) {
+ 		return
+ 	}
+ 
+-	if err := os.WriteFile(filepath.Join(s.dir, name+".txt"), body, 0o600); err != nil {
++	if err := os.WriteFile(filepath.Join(s.dir, name+ext), body, 0o600); err != nil {
+ 		http.Error(w, err.Error(), http.StatusInternalServerError)
+ 
+ 		return
+diff --git a/server_test.go b/server_test.go
+index 9722ec6..1f72e3d 100644
+--- a/server_test.go
++++ b/server_test.go
+@@ -3,6 +3,8 @@ package main
+ import (
+ 	"net/http"
+ 	"net/http/httptest"
++	"os"
++	"path/filepath"
+ 	"strings"
+ 	"testing"
+ )
+@@ -22,7 +24,7 @@ func TestSaveThenRead(t *testing.T) {
+ 	}
+ 
+ 	rec := do(h, http.MethodGet, "/note?name=todo", "")
+-	if rec.Body.String() != "milk\n" || rec.Header().Get("Content-Type") != "text/plain; charset=utf-8" {
++	if rec.Body.String() != "milk\n" || rec.Header().Get("Content-Type") != "text/markdown; charset=utf-8" {
+ 		t.Fatalf("read = %q as %q", rec.Body.String(), rec.Header().Get("Content-Type"))
+ 	}
+ 
+@@ -30,3 +32,16 @@ func TestSaveThenRead(t *testing.T) {
+ 		t.Fatalf("list = %q", got)
+ 	}
+ }
++
++func TestSaveWritesMarkdown(t *testing.T) {
++	dir := t.TempDir()
++	do((&server{dir: dir}).routes(), http.MethodPost, "/note?name=todo", "milk\n")
++
++	if _, err := os.Stat(filepath.Join(dir, "todo.md")); err != nil {
++		t.Fatalf("no todo.md: %v", err)
++	}
++
++	if _, err := os.Stat(filepath.Join(dir, "todo.txt")); err == nil {
++		t.Fatal("todo.txt was written")
++	}
++}

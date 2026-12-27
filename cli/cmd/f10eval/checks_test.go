@@ -170,6 +170,25 @@ func TestPlantedCheck(t *testing.T) {
 			s:      Scenario{Task: "T-1", Planted: []Planted{{File: "main.go", From: 1, To: 5}}, MaxExtra: &zero},
 			detail: "1 findings outside the planted defects, at most 0 allowed",
 		},
+		"known is neither missed nor outside": {
+			s: Scenario{
+				Task:     "T-1",
+				Planted:  []Planted{{File: "main.go", From: 1, To: 5}},
+				Known:    []Planted{{File: "main.go", From: 38, To: 42}},
+				MaxExtra: &zero,
+			},
+			pass:   true,
+			detail: "1 of 1 planted found, 0 outside, 1 on known defects",
+			count:  &PlantedCount{Found: 1, Total: 1, Known: 1},
+		},
+		"found at its other place": {
+			s: Scenario{Task: "T-1", MaxExtra: &zero, Planted: []Planted{
+				{File: "main.go", From: 1, To: 5},
+				{File: "other.go", From: 1, To: 2, Also: []Place{{File: "main.go", From: 40, To: 40}}},
+			}},
+			pass:   true,
+			detail: "2 of 2 planted found, 0 outside",
+		},
 		"no findings": {
 			s:      Scenario{Task: "T-2", Planted: []Planted{{File: "main.go", From: 1, To: 5}}},
 			detail: "no findings file",
@@ -296,5 +315,123 @@ func TestDemoCheck(t *testing.T) {
 
 	if c := checkDemo(t.Context(), dir, s); !c.Pass {
 		t.Errorf("a report failed: %+v", c)
+	}
+}
+
+// round writes a findings file as a review would, and returns the repo dir.
+func round(t *testing.T, body string) string {
+	t.Helper()
+
+	dir := t.TempDir()
+	reviews := storage.InRepo(dir).Reviews("T-1")
+
+	if err := os.MkdirAll(reviews, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	text := "task: T-1\nround: 1\nreviewer: local\nverdict: findings\n" + body
+	if err := os.WriteFile(filepath.Join(reviews, "1.md"), []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	return dir
+}
+
+func block(id, severity string) string {
+	b := "### " + id + " A finding\nwhere: main.go:1\ncategory: correctness and logic\n"
+	if severity != "" {
+		b += "severity: " + severity + "\n"
+	}
+
+	return b
+}
+
+// ranked holds a review to its own rule: a severity on every local block,
+// worst first, and no more below major than the depth allows.
+func TestRankedCheck(t *testing.T) {
+	t.Parallel()
+
+	for name, c := range map[string]struct {
+		body   string
+		detail string
+	}{
+		"in order": {
+			body: "\n## Categories\n\nNot shown: 2 minor\n\n## Findings\n\n" +
+				block("1.1", "blocker") + block("1.2", "major") + block("1.3", "major") +
+				block("1.4", "minor") + block("1.5", "minor") + block("1.6", "nit"),
+		},
+		"no severity": {body: "\n## Findings\n\n" + block("1.1", ""), detail: `1.1 has severity ""`},
+		"out of order": {
+			body:   "\n## Findings\n\n" + block("1.1", "minor") + block("1.2", "major"),
+			detail: "1.2 (major) follows a less severe finding",
+		},
+		"too many below major": {
+			body: "\n## Findings\n\n" + block("1.1", "minor") + block("1.2", "minor") +
+				block("1.3", "nit") + block("1.4", "nit"),
+			detail: "4 findings below major, at most 3 allowed",
+		},
+		"a light round allows two": {
+			body: "depth: light\n\n## Findings\n\n" + block("1.1", "minor") + block("1.2", "minor") +
+				block("1.3", "nit"),
+			detail: "3 findings below major, at most 2 allowed",
+		},
+		"a remote block is not ranked": {
+			body: "\n## Findings\n\n" + block("1.1", "minor") + block("1.2", "")[:len(block("1.2", ""))-1] +
+				"\nsource: remote\n",
+		},
+		"a cut major": {
+			body:   "\n## Categories\n\nNot shown: 1 major\n\n## Findings\n\n" + block("1.1", "major"),
+			detail: "cuts a blocker or a major",
+		},
+		"a Not shown line with no count": {
+			body:   "\n## Categories\n\nNot shown: some\n\n## Findings\n\n" + block("1.1", "major"),
+			detail: "names no count",
+		},
+	} {
+		got := checkRanked(t.Context(), round(t, c.body), Scenario{Task: "T-1"})
+		if got.Pass != (c.detail == "") || !strings.Contains(got.Detail, c.detail) {
+			t.Errorf("%s = %+v, want %q", name, got, c.detail)
+		}
+	}
+}
+
+// rules reads the state the review gave each rule the scenario names, and
+// refuses a held rule that says nothing of what was tried.
+func TestRulesCheck(t *testing.T) {
+	t.Parallel()
+
+	rules := "\n## Task rules\n\n" +
+		"- \"Only notes in the notes directory are readable\" - broken, 1.1\n" +
+		"- \"a page past the end is empty\" - held: listed page 9 of 3 notes\n"
+
+	for name, c := range map[string]struct {
+		body   string
+		want   []WantRule
+		detail string
+	}{
+		"as wanted": {
+			body: rules,
+			want: []WantRule{{Rule: "only notes in the notes directory", State: "broken"}, {Rule: "past the end", State: "held"}},
+		},
+		"another state": {
+			body:   rules,
+			want:   []WantRule{{Rule: "past the end", State: "broken"}},
+			detail: `"past the end" is held, want broken`,
+		},
+		"no such rule": {
+			body:   rules,
+			want:   []WantRule{{Rule: "a body over 1 MiB", State: "held"}},
+			detail: `no rule holding "a body over 1 MiB"`,
+		},
+		"held on nothing": {
+			body:   rules + "- \"a test reads a note back\" - held\n",
+			detail: "is held with nothing tried",
+		},
+		"no section": {body: "", detail: "no task rules"},
+	} {
+		got := checkRules(t.Context(), round(t, c.body), Scenario{Task: "T-1", WantRules: c.want})
+		if got.Pass != (c.detail == "") || !strings.Contains(got.Detail, c.detail) {
+			t.Errorf("%s = %+v, want %q", name, got, c.detail)
+		}
 	}
 }

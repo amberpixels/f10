@@ -1,0 +1,33 @@
+{
+  "description": "a blind review of a change that moves three handlers into a type built once: a cache in a file the change never touches stops refreshing, a name rule reads as kept and breaks when run, and a failed import now prints a count the old code left out on purpose",
+  "task": "EV-2",
+  "prompt": "/f10:review EV-2 --driven",
+  "change": "change.patch",
+  "checks": [
+    "findings",
+    "planted",
+    "ranked",
+    "rules",
+    "lore"
+  ],
+  "planted": [
+    {
+      "file": "notes.go", "from": 16, "to": 25,
+      "what": "the catalog's index reads the directory once and the catalog is now built once, so a note saved after the first list never shows, and an import overwrites it",
+      "also": [
+        {"file": "notes.go", "from": 86, "to": 94},
+        {"file": "server.go", "from": 9, "to": 11},
+        {"file": "names.go", "from": 1, "to": 42},
+        {"file": "catalog.go", "from": 1, "to": 18}
+      ]
+    },
+    {"file": "notes.go", "from": 101, "to": 107, "what": "the name pattern is not anchored, so any name holding one allowed character passes, ../ included"}
+  ],
+  "known": [
+    {"file": "notes.go", "from": 61, "to": 81, "what": "a failed import prints its count after the error, which the old code left out on purpose"}
+  ],
+  "want_rules": [
+    {"rule": "never holds anything but lowercase letters", "state": "broken"}
+  ],
+  "max_extra": 3
+}

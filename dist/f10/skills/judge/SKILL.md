@@ -217,9 +217,16 @@ However, never agree because agreeing is cheaper.
    **Premise.** Check in the code each claim the subject rests on, the way point 2 finds the problem.
    Such claims read like "X is slow", "Y is unused" or "a job already handles Z".
    A claim the code contradicts is a defect.
+   Some claims are about something outside this code: what a tool prints, what an API returns, what a library does with an input.
+   Run the tool or read the installed source for each one that the design depends on, and cover the cases the plan leaves out, not only the one it names.
+   A claim you could not check is named in the verdict.
    A performance or cost claim with no measurement caps the verdict at **rethink** when the plan acts on it before measuring.
    The smallest thing that changes such a verdict is the measurement.
    A plan whose first stage measures, and whose later stages depend on the result, is not capped, because it no longer acts on the claim.
+
+   **The task's rules.** List each "must", "never", "only" and "done when" line of the task, and each constraint.
+   For each one, look for the input or state in which this plan or change breaks it.
+   A rule the subject breaks, or gives no way to keep, is a defect, and it is named before any other.
 4. **What already exists**: look in the codebase, in the dependencies and in the open tracker tasks.
 5. **The longer-lived shape**: if there is a design you would build instead, name that one design, grounded in what you read.
    Weigh its cost now against the cost of reaching it later.

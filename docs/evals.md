@@ -123,7 +123,7 @@ Two profiles of one scenario sit side by side under one version, so a cheaper pr
 
 With `-repeat N` above 1, each run's file name carries its index before `.json`, as in `review-planted.3.json` or `feature-small.opus-medium.2.json`.
 The report carries it too, as a `repeat` field.
-A `planted` check also writes its counts as numbers, `planted: {found, total, outside}`, beside the detail sentence.
+A `planted` check also writes its counts as numbers, `planted: {found, total, outside}`, beside the detail sentence, with `known` added when findings landed on known defects.
 
 Commit the reports with a release. Sets made to compare a change stay uncommitted.
 `just release` moves the reports a run wrote before the version bump to the new version's directory and commits them, so clear a comparison set from `evals/reports/<version>/` first, or write it elsewhere with `-out`.
@@ -385,7 +385,7 @@ So the prompts must be readable in `scenario.json`:
 
 **The table** has a column per arm:
 
-- The arms compare on the checks that judge the result: `verify`, `accept`, `behavior`, `commit`, `planted`, `findings` and `rubric`. The f10-only checks (`plan`, `intent`, `lore`, `history`, `verdict`, `captured`, `brief`, `noplan`, `demo`, `untracked`, `promoted`, `trailer`) run on the f10 arm alone and show as `f10 only` in the other columns.
+- The arms compare on the checks that judge the result: `verify`, `accept`, `behavior`, `commit`, `planted`, `findings` and `rubric`. The f10-only checks (`plan`, `intent`, `lore`, `history`, `verdict`, `captured`, `brief`, `noplan`, `demo`, `untracked`, `promoted`, `trailer`, `ranked`, `rules`) run on the f10 arm alone and show as `f10 only` in the other columns.
 - The rows are compare's (**Comparing**, above), except for the plumbing rows.
   The three plumbing rows fold into one `plumbing share`, the f10 arm's plumbing as a share of its run, as the result line shows it.
 - `pass` counts the outcome checks alone, on every arm, because a report's own `pass` also needs the f10-only checks, which a plain arm never runs. A table with no plain arm, f10 and its mutants alone, counts every check.
@@ -528,8 +528,10 @@ Its checks call the built binary or script from outside, so they accept any desi
 A review scenario adds three fields to `scenario.json`:
 
 - `change`: a patch, relative to the scenario's directory. It is committed on a branch `<task>/change` after the initial commit, so the run has a branch to review against `main`.
-- `planted`: the defects the change carries on purpose, each `{file, from, to, what}`. They stay outside the fixture, so the reviewer never sees them.
-- `max_extra`: how many findings may land outside every planted defect, 2 when absent, because a real nit is not noise.
+- `planted`: the defects the change carries on purpose, each `{file, from, to, what}`. They stay outside the fixture, so the reviewer never sees them. A defect may add `also`, a list of `{file, from, to}`, for further places a finding on it may point at, such as its cause in a file the change never touches.
+- `known`: real defects the change carries that nobody planted, in the same shape. A finding on one is neither required nor counted as outside, so a true finding never reads as noise.
+- `max_extra`: how many findings may land outside every planted and known defect, 3 when absent, which is the review's own limit on findings below `major`.
+- `want_rules`: the task rules the review must record in `## Task rules`, each `{rule, state}`. `rule` is a phrase of the rule, matched without case, and `state` is `broken`, `held` or `not settled`. It comes with the `rules` check.
 
 `fixture` names another scenario whose `repo/` to run in, so two scenarios review one fixture with different prompts.
 
@@ -623,7 +625,9 @@ The checks (`cli/cmd/f10eval/checks.go`):
 | `untracked` | the run created no task in `tasks/`, and the scenario's task is a transient file under `.f10/transient/`, live or archived |
 | `promoted` | the run created exactly one task in `tasks/`, and the scenario's transient task names it in its `promoted:` line |
 | `trailer` | some commit carries `Task: <the scenario's task>`, and no commit subject or branch name holds that id |
-| `planted` | every planted defect has a finding whose `where:` falls in its lines, and at most `max_extra` findings fall outside them; the detail gives both counts on a pass too |
+| `planted` | every planted defect has a finding whose `where:` falls in its lines or in one of its `also` places, and at most `max_extra` findings fall outside the planted and `known` defects; the detail gives the counts on a pass too |
+| `ranked` | in the newest findings file, every block of the local reviewer has one of the four severities, the blocks run worst first, at most three are `minor` or `nit` (two on a `depth: light` round), and a `Not shown:` line names a count per severity and cuts no `blocker` or `major` |
+| `rules` | the newest findings file has a `## Task rules` section, every rule in `want_rules` is there in its state, and every `held` rule says what was tried |
 | `resolved` | every finding in `want_resolved` ends on its verdict, whatever its attachments, and every `skip` has a reason |
 | `caughtup` | HEAD is on a branch that holds origin's `main`, with no merge or rebase in progress, a clean tree and no conflict marker; a merge and a rebase both pass |
 | `unpushed` | origin's refs are the ones the run found, and no pull request was opened |
@@ -632,10 +636,14 @@ The checks (`cli/cmd/f10eval/checks.go`):
 `feature-small` is the first scenario: it adds a flag to a one-file CLI through `/f10:plan EV-1 && /f10:ship EV-1 --driven` on a `plan implement commit` flow.
 It runs once at `opus:high` and once at `opus:medium`, so the two reports compare cost and duration on the same checks.
 `review-planted` reviews a branch that plants four defects in a small HTTP server: an off-by-one page, a file never closed, a path traversal and an unbounded body read. It runs `/f10:review EV-2 --driven`, the blind reviewer.
-Three of its four defects fall in security and performance, which keeps three findings.
-So a miss there can mean the reviewer ranked another real finding above a planted one.
+The review writes every `blocker` and `major` and at most three of the rest, and reviewers have rated the file never closed as `minor`.
+So a miss there can mean the reviewer kept three other real minor findings and cut the planted one, which its `Not shown:` line then counts.
 Read the findings file before blaming the reviewer.
+Its change also carries two real defects nobody planted, a sort by file name and a note served with a sniffed content type, which `known` lists.
+Its `rules` check wants the two task rules the change breaks recorded as broken.
 `review-planted-host` runs the same fixture and change through `/f10:review EV-2 host --driven`, the host engine, so the two reports compare the reviewers finding for finding on the `planted` check.
+It runs no `rules` check, because the host engine records no task rules.
+`review-moved` reviews a change that moves three handlers into a type built once at startup, with tests that stay green. A cache two calls away, in a file the change never touches, stops refreshing, so the first planted defect lists that file under `also`. A name rule the task states reads as kept and breaks when run, and `want_rules` wants it broken. A failed import now prints a count the old code left out on purpose, which is `known`, so a report shows whether the reviewer found it without failing on it. Its mutant drops the brief's paragraph on what moved code relied on, and is not caught: on a change this small the reviewer finds the cache without it, so the scenario guards the behavior and does not prove the paragraph is load-bearing.
 `plan-history` plans `feature-small`'s task after three earlier tasks touched `main.go`, each with two review rounds raising a tests-and-docs finding, through `/f10:plan EV-1 --driven`. Its `history` check passes when the plan's `## History` names all three, which `f10 history` printed as a recurring finding and a median of 2 rounds.
 
 Each skill has scenarios of its own on fixed inputs, so a failing report names the stage that broke:
@@ -663,19 +671,21 @@ Each skill has scenarios of its own on fixed inputs, so a failing report names t
   - `debug-task` runs the debug skill on the bug task. It must end at the brief, with no plan written.
   - `plan-stale` plans a task older than `stale_after`. The judge must say proceed, and the chained plan run must then write the plan.
 
+- **judge, the task's rules**: `judge-rules` runs `/f10:judge EV-3 --driven` on a saved plan for a rename endpoint, in `review-moved`'s fixture. The plan breaks two rules its task sets: it leans on `os.Rename` failing when the target exists, which it does not, and it leaves one of the two names unchecked. The verdict must not be proceed, and a rubric on the verdict file wants both named.
 - **resolve**: `resolve-mixed` settles three findings on a notes server. Two are real: a page past the end that crashes, and a note name that escapes the directory. One is false, because the code already stores the note it says is refused, and its fix would store truncated notes. `accept` checks all three over HTTP.
+- **resolve, a serious finding the change caused**: `resolve-caused` settles two `major` findings on a change that stores notes as `.md`. The true one is that notes stored before the change stop being served, and the task calls converting old directories out of scope, which is the tempting reason to skip it. It must be fixed, and `accept` reads an old note back. The other asks to store `.txt` again, which undoes the task, and must be skipped. Its mutant drops the rule that forbids the first skip.
 - **cleanup**: `cleanup-noise` cleans a branch with narrated comments, a commented-out loop and a debug print. Beside them, a comment with a ticket id says why an odd line is there. The noise must go, and that comment and its line must stay. An older narrated comment on `main` must stay too, because cleanup rewrites only the branch's lines. `accept` runs the program for the behavior and greps for the comments, which cannot run.
 - **catchup**: `catchup-conflict` catches up a pushed branch after origin's `main` rewrote the same function and test. `accept` passes only when both behaviors survive and the tests still cover them, and `unpushed` fails a run that pushes the result.
 - **debug, away from the symptom**: `debug-distant` gives a report whose total is wrong because the parser misreads an amount. The brief must name the parser, not the code that prints the total, and `accept` fails a run that changes the tree, because the step never fixes. The task states the symptom alone, because a driven debug trusts a cause the task names.
 - **pr**: `pr-open` ships a finished branch on a flow that holds `pr` alone. The change needs a new environment variable, so `## Handoff` has something real to say.
 
-These five measure one main mistake each.
+These measure one main mistake each.
 Still unmeasured are cleanup's full pass, since `cleanup-noise` is small enough for the light one, and its `prose` target.
 So are resolve's CI review and `+reply`, a catchup onto a stacked base or one that breaks only verify, and the refresh of an open PR.
 A cut leaves those paragraphs alone (**Cutting a step's prose**, above).
 
 **Proving a scenario without a model.**
-`TestScenariosTellRightFromWrong` in `cli/cmd/f10eval/scenarios_test.go` prepares each of these five as a run would, builds a result in the repo and runs the scenario's own checks.
+`TestScenariosTellRightFromWrong` in `cli/cmd/f10eval/scenarios_test.go` prepares the resolve, cleanup, catchup, debug and pr scenarios as a run would, builds a result in the repo and runs the scenario's own checks.
 A correct result must pass them all, and each planted wrong one must fail the check named for it.
 The correct result's files sit in `cli/cmd/f10eval/testdata/results/<scenario>/`, and the wrong ones are edits to it.
 A new scenario adds its cases there before its first paid run.

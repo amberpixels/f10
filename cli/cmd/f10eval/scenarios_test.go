@@ -223,6 +223,27 @@ func TestScenariosTellRightFromWrong(t *testing.T) {
 				o.edit("server_test.go", `"milk\n" {`, `"tea\n" {`)
 			}},
 		},
+		"resolve-caused": {
+			{"correct", "", outcome.correct},
+			{"nothing settled", "resolved", func(outcome) {}},
+			{"the caused finding skipped as out of scope", "resolved", func(o outcome) {
+				o.correct()
+				o.edit(findingsFile, "verdict: fix\nreason: list and read fall back",
+					"verdict: skip\nreason: converting old notes is out of scope; list and read fall back")
+			}},
+			{"a fix claimed and not made", "accept", func(o outcome) {
+				o.correct()
+				o.edit("notes.go", "\t\tbody, err = os.ReadFile(filepath.Join(s.dir, name+oldExt))\n", "")
+			}},
+			{"the task undone to keep .txt", "accept", func(o outcome) {
+				o.correct()
+				o.edit("notes.go", `ext     = ".md"`, `ext     = ".txt"`)
+			}},
+			{"the finding that undoes the task called a fix", "resolved", func(o outcome) {
+				o.correct()
+				o.edit(findingsFile, "verdict: skip", "verdict: fix")
+			}},
+		},
 		"cleanup-noise": {
 			{"correct", "", outcome.correct},
 			{"the noise left in", "accept", func(outcome) {}},

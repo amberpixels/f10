@@ -226,6 +226,11 @@ where: steps/resolve.md:62
 verdict: skip +reply
 reason: accepted as written; nothing to send, the reviewer is local
 
+## Task rules
+
+- "round two never starts on an unsettled round" - broken, 2.1
+- "the round number never repeats" - held: two reviews in a row, and one after an archive
+
 ## Categories
 
 - correctness and logic: 1
@@ -239,6 +244,7 @@ reason: accepted as written; nothing to send, the reviewer is local
 summary: the round number comes from the file count, so a review before any resolve writes 2.md
 where: steps/review.md:128
 category: correctness and logic
+severity: major
 failure: /f10:review run twice before any resolve writes 2.md, and round two can only say still open
 confidence: confirmed
 Round two exists so fixes get read; written before a resolve it can only say still open for
@@ -270,9 +276,15 @@ The sections follow the header:
   A line of evidence follows, then a `where:` line, which `fix introduced a problem` requires.
   Three statuses **reopen** the finding, so it needs a verdict again: `still open`, `fix introduced a problem` and `explanation disputed`.
   A finding's last verdict is the one under the latest block that names its id.
+- **`## Task rules`** has one line per rule the task sets, in the task's words: `broken` with the finding's id, `held` with what was tried, or `not settled` with why.
+  `held` names the run or the traced input that showed it, and a rule that was only read is `not settled`.
+  A round with no task text leaves the section out.
 - **`## Categories`** lists the four core categories first, then the project's, each with a count or `none found`.
   The core categories are **correctness and logic**, **architecture and guidelines**, **security and performance**, and **tests and docs**.
-- **`## Findings`** holds one block per finding, its lines in the example's order.
+  A `Not shown:` line follows the list when the reviewer cut findings, with their count per severity.
+- **`## Findings`** holds one block per finding, worst severity first, its lines in the example's order.
+  The order and the cut are the local reviewer's: a CI review's blocks follow them in a `local+ci` file and are never cut.
+  `severity:` is `blocker`, `major`, `minor` or `nit`, as the review-local step's **Rank, then cut** defines them.
   A `lore: <id>` line follows `confidence:` once the lore entry exists.
   `failure:` is one line: a concrete input or state, and the wrong output, crash or cost it leads to.
   `confidence:` is `confirmed` when the reviewer traced that failure through the code.
@@ -288,7 +300,7 @@ Two more kinds of line:
 
 A malformed file fails the step.
 A file is malformed when it has no header, when a finding lacks its id, `where:` or `category:`, or when a round-two file is missing a round-one id.
-A block without `failure:` or `confidence:` is not malformed, because older files and remote reviews may give neither.
+A block without `severity:`, `failure:` or `confidence:` is not malformed, because older files and remote reviews may give neither.
 
 ## The diff
 
@@ -311,6 +323,7 @@ The main agent first gathers these facts:
 - the review roles: the base role where `project.md → Roles` replaces it, and the added roles.
   The added roles come from the plan's `Roles` line first, else the investigation brief, else the task's _Areas_ note
 - the depth: `full`, or `light` when the flow entry carries a `depth light` dial from the run's pace
+- whether the change is someone else's, which it is when `f10 pr view` prints a `mine:` line that is not `yes`
 - whether the CI review joins this round (`local+ci`)
 
 It then spawns **one fresh `general-purpose` agent** and hands it those facts.
@@ -327,7 +340,7 @@ Every reviewer writes the lore entries for the blocks it wrote, once its finding
 Lore (`docs/lore.md`) needs a task id, so a round keyed by a branch name writes none.
 
 - Each finding this round adds gets one `open` entry, with `--source` the block's source.
-  Whoever wrote the block picks the severity: `blocker`, `major`, `minor` or `nit`, and `minor` when it cannot tell.
+  Its `--severity` is the block's `severity:` line, and `minor` when the block has none.
 - Each reopened prior block gets `f10 lore add finding --change <change> --supersedes <its round-one block's lore id> --status open -m <the evidence line>`.
   A round-one block with no `lore:` line writes nothing.
 
@@ -409,7 +422,7 @@ It takes the blind reviewer's place in rounds, resolve, lore and the state block
      - the rest go to **correctness and logic**
      - a finding on a project category's subject goes to that category, whatever the skill called it
 
-   The skill ranks findings most severe first, so a cap of three per category keeps the first three.
+   Give each a `severity:` as the review-local step's **Rank, then cut** defines them, then sort and cut as that point says.
    **Never flag** items are dropped.
    A run that reports no findings is recorded as a `clean` round.
    The header says `reviewer: local`, because the findings parser reads any other name as a remote reviewer, and adds `engine: host <level>`.
@@ -477,6 +490,8 @@ Print the refusal in one line, name the declared words when there are any, and s
    This rule holds for every arrival kind, a check run included, so pick's `stale` never changes it.
 3. **Shape it into the findings file**: one block per finding, with `where:` from its `path:line`, `category:` mapped to the core or project categories, and its fix in the body.
    When the review gives a finding's failure scenario or its confidence, they become the block's `failure:` and `confidence:` lines, and otherwise the block leaves them out.
+   Give each block a `severity:` line, as the review-local step's **Rank, then cut** defines the four, because lore and resolve read it there.
+   Nothing is cut: every finding the review raised is written.
    A review that raised nothing is `clean`.
    `reviewed:` is pick's sha, `reviewer:` is the declared identity, `review:` is the picked url, and `revision:` is pick's revision.
    In round two, a prior finding the remote no longer raises is `fixed` if the code shows it fixed, else `still open`.
@@ -585,6 +600,9 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
      The finding's proposed fix is only a suggestion.
    - **`skip`**: give an argued `reason:` in a line or two, because the next round's reviewer reads it.
      A finding whose fix would undo what the task asked for is a `skip`, and the reason cites the ask.
+     A `blocker` or `major` that this change causes is never skipped as out of scope, too costly or likely to pass by itself.
+     It is a `fix`, or an `ask` when the fix is larger than the change.
+     A block with no `severity:` line is weighed first, by what happens to the user when it ships: lost or wrong data or money, or a security hole, is a `blocker`, and a wrong result or a crash in a case a user will meet is a `major`.
    - **`ask`**: the call is the user's.
      That covers a real fork, a finding that disputes the task, and a fix whose scope is not yours.
      Every `ask` is collected for point 7.

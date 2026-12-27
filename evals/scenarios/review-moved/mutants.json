@@ -1,0 +1,9 @@
+{
+  "no-held-before": {
+    "why": "drops the review brief's paragraph on what moved or replaced code relied on, so the planted check shows whether the cache in the untouched file is found without it. Measured on the default profile, 3 runs each, on two shapes of the fixture, the second with the cache two calls from the change: planted passed 3/3 with the paragraph and 3/3 without it, so on a change this small the reviewer follows the calls by itself and the scenario guards the behavior without proving the paragraph is load-bearing",
+    "file": "steps/review-local.md",
+    "find": "\n   **What held before.** For each piece of code the diff moves, replaces or removes, list what the old version gave: the cases it handled, what it left undone on purpose, such as printing no result after a failed step, and what its surroundings provided, such as the thread it ran on, its filters, its locks, its caches and how long each lived.\n   Follow the calls out of the moved or changed code into files the diff does not touch, and check that each one still gets what it relied on.\n   A case that worked before and no longer does is a finding.",
+    "replace": "",
+    "check": "planted"
+  }
+}

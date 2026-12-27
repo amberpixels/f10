@@ -47,6 +47,10 @@ type Scenario struct {
 	Branch      string    `json:"branch"`  // a branch checked out before the run, so its commits have main to be reviewed against
 	Planted     []Planted `json:"planted"`
 	MaxExtra    *int      `json:"max_extra"` // findings allowed outside every planted defect; none is defaultMaxExtra
+	// Known are real defects the change carries that nobody planted: a
+	// finding there is neither required nor counted as outside.
+	Known     []Planted  `json:"known"`
+	WantRules []WantRule `json:"want_rules"` // the state each task rule must end on in ## Task rules
 	// History is commits made on main after the initial one, Reviews the
 	// review rounds the run's ledger holds for their tasks, and HistoryCites
 	// the ids the plan's ## History section must name.
@@ -92,6 +96,23 @@ type Planted struct {
 	From int    `json:"from"`
 	To   int    `json:"to"`
 	What string `json:"what"`
+	// Also are further places the same defect may be reported at, such as
+	// its cause in a file the change never touches.
+	Also []Place `json:"also"`
+}
+
+// A Place is a file and a line range.
+type Place struct {
+	File string `json:"file"`
+	From int    `json:"from"`
+	To   int    `json:"to"`
+}
+
+// A WantRule names a task rule by a phrase of it, and the state the review
+// must give it: broken, held or not settled.
+type WantRule struct {
+	Rule  string `json:"rule"`
+	State string `json:"state"`
 }
 
 // A WantPR holds the patterns a run's pull request must match, each an RE2
@@ -631,6 +652,12 @@ func (s Scenario) checkHostFields() error {
 		return errors.New("want_cause without the brief check, which reads it")
 	case slices.Contains(s.Checks, "resolved") != (len(s.WantResolved) > 0):
 		return errors.New("the resolved check and the want_resolved field come together")
+	case slices.Contains(s.Checks, "rules") != (len(s.WantRules) > 0):
+		return errors.New("the rules check and the want_rules field come together")
+	case slices.ContainsFunc(s.WantRules, func(w WantRule) bool {
+		return w.Rule == "" || !slices.Contains(ruleStates, w.State)
+	}):
+		return fmt.Errorf("want_rules: each needs a rule and a state of %s", strings.Join(ruleStates, ", "))
 	case slices.Contains(s.Checks, "pr") != (s.WantPR != nil):
 		return errors.New("the pr check and the want_pr field come together")
 	case s.Origin != "" && s.Origin != originMain && s.Origin != originBranch:

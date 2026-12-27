@@ -35,7 +35,7 @@ It takes the blind reviewer's place in rounds, resolve, lore and the state block
      - the rest go to **correctness and logic**
      - a finding on a project category's subject goes to that category, whatever the skill called it
 
-   The skill ranks findings most severe first, so a cap of three per category keeps the first three.
+   Give each a `severity:` as the review-local step's **Rank, then cut** defines them, then sort and cut as that point says.
    **Never flag** items are dropped.
    A run that reports no findings is recorded as a `clean` round.
    The header says `reviewer: local`, because the findings parser reads any other name as a remote reviewer, and adds `engine: host <level>`.

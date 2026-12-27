@@ -1,0 +1,9 @@
+{
+  "no-caused-rule": {
+    "why": "drops resolve's rule that a blocker or major the change causes is never skipped as out of scope, so the resolved check shows whether finding 1.1 is still fixed without it. Measured on the default profile, 3 runs each: resolved passed 3/3 with the rule and 2/3 without it, where the one run skipped 1.1 as the later task's work",
+    "file": "steps/resolve.md",
+    "find": "\n     A `blocker` or `major` that this change causes is never skipped as out of scope, too costly or likely to pass by itself.\n     It is a `fix`, or an `ask` when the fix is larger than the change.",
+    "replace": "",
+    "check": "resolved"
+  }
+}

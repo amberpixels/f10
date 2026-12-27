@@ -170,3 +170,90 @@ func TestParsePR(t *testing.T) {
 		}
 	}
 }
+
+const ranked = `task: GH-14
+round: 1
+reviewed: e6af491
+reviewer: local
+depth: light
+lens: coherence
+verdict: findings
+
+## Task rules
+
+- "the round number never repeats" - broken, 1.1
+- "round two never starts on an unsettled round" - held: two reviews in a row, and one after an archive
+- "a body over 1 MiB is refused" - held for the status: a large body got 413
+- "the file is written once" - not settled: no run was possible
+- a line in no shape
+
+## Categories
+
+- correctness and logic: 1
+- tests and docs: none found
+
+Not shown: 4 minor, 1 nit
+
+## Dropped as deliberate
+
+- something a sweep writes
+
+## Findings
+
+### 1.1 The round number repeats
+where: steps/review.md:128
+category: correctness and logic
+severity: Major
+tasks: GH-1, GH-2
+`
+
+// The lines a ranked review adds parse, and the keys and sections Parse
+// does not know are still skipped, which a sweep's round file relies on.
+func TestParseRanked(t *testing.T) {
+	t.Parallel()
+
+	f, err := Parse(ranked)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	wantRules := []Rule{
+		{Text: "the round number never repeats", State: "broken", Note: "1.1"},
+		{
+			Text:  "round two never starts on an unsettled round",
+			State: "held",
+			Note:  "two reviews in a row, and one after an archive",
+		},
+		{Text: "a body over 1 MiB is refused", State: "held", Note: "for the status: a large body got 413"},
+		{Text: "the file is written once", State: "not settled", Note: "no run was possible"},
+	}
+	if !reflect.DeepEqual(f.Rules, wantRules) {
+		t.Errorf("rules\n got %+v\nwant %+v", f.Rules, wantRules)
+	}
+
+	if want := map[string]int{"minor": 4, "nit": 1}; !reflect.DeepEqual(f.NotShown, want) {
+		t.Errorf("not shown %v, want %v", f.NotShown, want)
+	}
+
+	if want := map[string]int{"correctness and logic": 1, "tests and docs": 0}; !reflect.DeepEqual(f.Categories, want) {
+		t.Errorf("categories %v, want %v: the Not shown line is no category", f.Categories, want)
+	}
+
+	if f.Depth != "light" || len(f.Findings) != 1 || f.Findings[0].Severity != "major" {
+		t.Errorf("depth %q, findings %+v", f.Depth, f.Findings)
+	}
+}
+
+// An older file carries none of the new lines and parses as before.
+func TestParseUnranked(t *testing.T) {
+	t.Parallel()
+
+	f, err := Parse(roundTwo)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if f.Rules != nil || f.NotShown != nil || f.Depth != "" || f.Findings[1].Severity != "" {
+		t.Errorf("an older file gained fields: %+v", f)
+	}
+}
