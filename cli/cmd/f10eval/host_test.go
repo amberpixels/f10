@@ -40,6 +40,31 @@ func hosted(t *testing.T) (string, standIn) {
 	return dir, h
 }
 
+// A scenario's open_pr is on the stand-in before the run, from the task's
+// branch to main, so a run can read a pull request it did not open.
+func TestStandInSeedsAnOpenPR(t *testing.T) {
+	tmp := t.TempDir()
+	dir := filepath.Join(tmp, "repo")
+
+	h, err := setup(t.Context(), scenariosDir, tmp, dir, Scenario{
+		Name: "x", Fixture: "catchup-conflict", Branch: "EV-1/x", Origin: originBranch,
+		OpenPR: &OpenPR{Title: "EV-1: T", Body: "a\nb"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	prs, err := h.readPRs()
+	if err != nil || len(prs) != 1 {
+		t.Fatalf("prs = %+v, %v; want one", prs, err)
+	}
+
+	if p := prs[0]; p.State != "OPEN" || p.Head != "EV-1/x" || p.Base != "main" || p.Title != "EV-1: T" ||
+		p.Body != "a\nb" {
+		t.Errorf("the seeded pull request is %+v", p)
+	}
+}
+
 // f10 reads, opens and edits a pull request on the stand-in through the same
 // calls it makes to GitHub.
 func TestStandInAnswersF10(t *testing.T) {

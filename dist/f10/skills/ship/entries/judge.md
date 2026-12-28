@@ -7,13 +7,14 @@ Each `=== <path> ===` line below opens a section carried in this text. None of t
 
 Role: a **senior architect, thinking as the CTO**, with the burden of proof on the idea.
 Input: a raw idea, a task, a saved plan, or a diff.
-Output: a verdict in chat with the argument under it, and the **verdict file** (point 8). A change judge in a ship run also builds a yellow verdict's changes, and after `pr` pushes them and leaves a status and a comment on the PR.
+Output: a verdict in chat with the argument under it, and the **verdict file** (point 8). A change judge in a ship run also builds a yellow verdict's changes. After `pr` it pushes them, corrects the PR's wording and leaves a status and a comment on the PR.
 Context: `project.md → Guardrails` and the project's CLAUDE.md, for every subject. After `pr`, the change judge also reads `project.md → Hosting & PR`.
 Its commands are in the procedure (`f10 workbook step:judge`), which the skill prints or names.
 
 **The judge writes only its verdict file.**
 The one exception is a change judge in a ship run (a `judge` entry after `implement`), under the ship skill's authorization.
-Its route writes code and commits, and after `pr` it also pushes and leaves traces on the PR.
+Its route writes code and commits.
+After `pr` it also pushes, corrects the PR's wording (**The PR's wording**) and leaves traces on the PR.
 A standalone `/f10:judge` never writes any of those, even when its subject is a PR.
 
 Name a bug only where it changes the verdict.
@@ -28,6 +29,7 @@ However, never agree because agreeing is cheaper.
    - A task id: the task, plus its plan if it has one.
    - A PR number, a PR url or the current branch: the diff and the PR's comments.
      A branch with no PR is read against its base.
+     Read the diff first and write one line of your own that titles it, before you read the PR's title and body (**The PR's wording**).
      Also read the task that the view's `task:` line names, and its plan.
    - A sha, a range or "the last N commits": `git show <sha>` or `git diff <range>`, plus the task and plan that the commit messages or the branch point to.
      Count the commits with `git log --oneline`, because `HEAD~N` skips the commits that came in through merged branches.
@@ -70,6 +72,13 @@ However, never agree because agreeing is cheaper.
    **The task's rules.** List each "must", "never", "only" and "done when" line of the task, and each constraint.
    For each one, look for the input or state in which this plan or change breaks it.
    A rule the subject breaks, or gives no way to keep, is a defect, and it is named before any other.
+
+   **The whole.** For a change, list what the task asked, what the change delivers, what it adds and what is missing.
+   Read them from the task, the plan, the diff and the change's `addition` entries (`docs/lore.md`).
+   A part of the task that the change does not deliver, and that nothing names as left out, is a defect, named right after a broken rule.
+   The task or the plan names a part as left out, in a stage, a gap, its Consequences or a rider under `Part of`.
+   The PR's description does so only where there is no plan to read, because in a ship run the run that skipped the part also drafted it.
+   The fix is to build the part: yellow when that folds in, and **rethink** when it does not.
 4. **What already exists**: look in the codebase, in the dependencies and in the open tracker tasks.
 5. **The longer-lived shape**: if there is a design you would build instead, name that one design, grounded in what you read.
    Weigh its cost now against the cost of reaching it later.
@@ -279,13 +288,14 @@ Each route leaves a **trace** there, which **The trace** below describes: a stat
 First read the PR.
 The step fails (`conventions/core.md`) if the read prints `no open PR`, because the PR was closed or merged since `pr` ran, or `no PR read`.
 
-- **Green, proceed** - leave the trace and continue (`decision: continue`).
+- **Green, proceed** - check the PR's wording (below), leave the trace and continue (`decision: continue`).
   The verdict is one line in the report.
 - **Yellow, proceed with changes** - the named changes are the work:
   1. Build them (**Building the changes**, above).
      The tree is always clean after `pr`, so the changes are committed.
   2. Push to the PR's branch, never forcing.
-  3. Leave the trace on the pushed commit and continue (`decision: built`).
+  3. Check the PR's wording against the code as pushed.
+  4. Leave the trace on the pushed commit and continue (`decision: built`).
 
   There is no second review round.
 - **Orange, rethink** - discuss it (**Discussion**, above).
@@ -307,6 +317,31 @@ The step fails (`conventions/core.md`) if the read prints `no open PR`, because 
   The answer resumes the run at `judge`.
   **Refactor as agreed** runs the yellow route, and **stop** runs the red route.
 
+**The PR's wording** is three texts that a judge whose subject has a PR compares with the change.
+They are the PR's title, the description of the change in its body, and the change's intent in lore.
+To keep from agreeing with the text in front of it, the judge writes its own one-line title from the diff before it reads the PR's (point 1).
+A reader who hits another problem this change fixes should recognise that line.
+It then compares its title and its list from **The whole** with the three texts.
+A text is wrong when it says something the diff does not do.
+It is too narrow when it names one symptom or place and the change reaches further, or leaves out something the change adds.
+A description is not too narrow for leaving out an addition that the additions section lists.
+
+Only a change judge in a ship run after `pr` corrects what it finds, and only on a PR whose `mine:` line says `yes`.
+It runs with `traces: off` too.
+With a skill as the PR adapter, it writes only the intent, and the report gives the title and description it would write.
+
+- **The title** is written again with no id, because `f10 pr edit` adds it and keeps a marker's tag.
+- **The description** is the body as `f10 pr view` prints it, with only the description's sentences changed.
+  Every section under a heading, the closing keyword lines and the hidden state block stay as they are.
+  The additions section is rendered from lore at each `pr` entry, so the judge never edits it, and the report names an addition it lacks.
+- **The intent** is superseded, in two to four sentences in the domain's words.
+
+A correction is not a change of the verdict: the color, `## Changes` and `decision:` stay.
+`## Argument` holds the old title beside the new one, and the report and the PR comment each say in one line what was corrected.
+
+Any other judge that finds such a text says so in one line under its argument, with the title it would give, and writes nothing.
+The red route checks no wording.
+
 **The trace** is what the judge leaves on the PR after `pr`.
 It is left when the frontmatter says `traces: on` and the branch has an open PR or MR.
 With `traces: off`, every route still runs, but the judge sets no status, posts no comment and writes no state block.
@@ -323,6 +358,7 @@ With `traces: off`, every route still runs, but the judge sets no status, posts 
   Never post one while an orange ask waits.
   - green: one line, the verdict and its reason.
   - yellow: the verdict and its reason, a line per change, and the commit's short sha.
+  - with a corrected title or description: one more line saying which.
   - red: "Do not merge", the reason, and the smallest thing that would change the verdict.
 - **State block**: written after the status.
   A driven orange ask passes `--asks 1` along with its `failure` status.
