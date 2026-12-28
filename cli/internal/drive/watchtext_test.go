@@ -46,6 +46,16 @@ func textWatch(t *testing.T) (*WatchInput, *collected, *testkit.Fakes, string) {
 // cherry scripts what head holds past the described one.
 func cherry(f *testkit.Fakes, head, lines string) {
 	f.Script("git cherry -v refs/remotes/origin/main "+head+" "+describedSHA, lines)
+
+	// every listed commit sits on the branch's own line
+	var own []string
+	for line := range strings.SplitSeq(lines, "\n") {
+		if fields := strings.Fields(line); len(fields) > 1 {
+			own = append(own, fields[1])
+		}
+	}
+
+	f.Script("git rev-list --first-parent --no-merges "+describedSHA+".."+head, strings.Join(own, "\n"))
 }
 
 // describedTask has an open request whose text was written for describedSHA

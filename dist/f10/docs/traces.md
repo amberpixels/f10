@@ -81,10 +81,12 @@ So a `pr` refresh or `f10 finish`, which know nothing about findings, leave a re
 `head` and `text` carry over the same way.
 Only the `pr` step sets `head`, because only it writes the description for a head, so a review, a resolve or a judge that rewrites the block leaves it standing.
 `text` is renewed by the command that sends the title and body: `f10 pr edit`, and `f10 trace state --step pr --text` after opening the PR or after a skill wrote them.
+`--text` refuses a title or body that reads as edited, so an edit by hand is never recorded as the text last written.
 
 **What the two say.**
 A head other than `head` may hold commits newer than the description.
-A reader counts the branch's own commits past `head` by patch id, so a merge of the base and a rebase onto it count nothing.
+A reader counts the branch's own commits past `head`: those on its first-parent line whose patch the base lacks, by patch id.
+So a merge of the base counts nothing, even after that base landed by squash, and neither does a rebase onto it.
 A title and body whose checksum is not `text` were changed by a person, and f10 never writes over them without a yes.
 A block with neither key says nothing about either, and a `head` or `text` that is not lowercase hex reads as absent.
 Both keys were added without a version bump: a reader ignores a key it does not know, and a `v` of 2 would make every older reader see no state at all.

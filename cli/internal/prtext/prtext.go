@@ -7,6 +7,7 @@ package prtext
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/forge"
@@ -133,43 +134,36 @@ func NewerThan(ctx context.Context, dir, base, head, described string, fetch Fet
 		return newer, mayFetch || len(newer) == 0, err
 	}
 
-	if !mayFetch {
-		stale, err := mergedPastBase(ctx, dir, upstream, head, described)
-		if err != nil || stale {
-			return nil, false, err
-		}
+	newer, err := gitx.Unlanded(ctx, dir, upstream, head, described)
+	if err != nil || len(newer) == 0 {
+		return nil, true, err
 	}
 
-	newer, err := gitx.Unlanded(ctx, dir, upstream, head, described)
+	own, err := ownLine(ctx, dir, described, head)
+	if err != nil {
+		return nil, false, err
+	}
 
-	return newer, true, err
+	// a merge of a base that later landed by squash leaves that base's
+	// commits past described, with no patch on the new base to match them
+	newer = slices.DeleteFunc(newer, func(c gitx.Cherry) bool { return !own[c.SHA] })
+
+	return newer, true, nil
 }
 
-// mergedPastBase reports a merge past described whose other side the local
-// base ref does not hold: a base merge made elsewhere, read before a fetch.
-func mergedPastBase(ctx context.Context, dir, upstream, head, described string) (bool, error) {
-	out, err := gitx.Exec(ctx, dir, "rev-list", "--merges", "--parents", described+".."+head)
+// ownLine is the commits the branch itself made past described: those on
+// head's first-parent line. A commit that came in through a merge's other
+// parent is never the branch's own, whatever the base ref holds.
+func ownLine(ctx context.Context, dir, described, head string) (map[string]bool, error) {
+	out, err := gitx.Exec(ctx, dir, "rev-list", "--first-parent", "--no-merges", described+".."+head)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 
-	for line := range strings.SplitSeq(out, "\n") {
-		fields := strings.Fields(line)
-		if len(fields) < 3 {
-			continue
-		}
-
-		for _, parent := range fields[2:] {
-			held, err := gitx.IsAncestor(ctx, dir, parent, upstream)
-			if err != nil {
-				return false, err
-			}
-
-			if !held {
-				return true, nil
-			}
-		}
+	own := map[string]bool{}
+	for sha := range strings.FieldsSeq(out) {
+		own[sha] = true
 	}
 
-	return false, nil
+	return own, nil
 }

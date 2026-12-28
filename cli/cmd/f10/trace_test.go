@@ -346,6 +346,71 @@ func TestTraceStateText(t *testing.T) {
 	}
 }
 
+// A title or body a person changed is never recorded as the text last
+// written: the next refresh would then write over it unasked. --over-edits
+// is for a skill that just wrote the text itself.
+func TestTraceStateTextRefusesAnEditedText(t *testing.T) {
+	const branch = "DM-7/thing"
+
+	title := "DM-7: Add the thing"
+
+	body, err := trace.StampText(
+		title,
+		"Adds the thing.\n\n<!-- state {\"v\":1,\"task\":\"DM-7\",\"step\":\"pr\"} -->\n",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	edited, _ := json.Marshal(strings.Replace(body, "Adds the thing.", "Adds the thing, as I put it.", 1))
+	view := `{"state":"OPEN","url":"https://gh/pr/9","number":9,"title":"` + title + `","body":` + string(edited) +
+		`,"author":{"login":"me"}}`
+
+	repo := testkit.TracedRepo(t, branch, "on")
+	gh := fakeGH(t, branch, view)
+
+	if _, _, err := runApp(
+		t,
+		"-C",
+		repo,
+		"trace",
+		"state",
+		"--step",
+		"pr",
+		"--text",
+	).streams(); err == nil ||
+		gh.edited != "" {
+		t.Fatalf("--text on an edited text: err %v, edited %q; want a refusal and no edit", err, gh.edited)
+	}
+
+	// with no --text the head moves and the text still reads as edited
+	if _, _, err := runApp(t, "-C", repo, "trace", "state", "--step", "pr").streams(); err != nil {
+		t.Fatal(err)
+	}
+
+	if s, ok := trace.ParseState(gh.edited); !ok || s.Head != headOf(t, repo) || !s.Edited(title, gh.edited) {
+		t.Errorf("the keep path left %+v; want the head recorded and the text still edited", s)
+	}
+
+	if _, _, err := runApp(
+		t,
+		"-C",
+		repo,
+		"trace",
+		"state",
+		"--step",
+		"pr",
+		"--text",
+		"--over-edits",
+	).streams(); err != nil {
+		t.Fatal(err)
+	}
+
+	if s, ok := trace.ParseState(gh.edited); !ok || s.Edited(title, gh.edited) {
+		t.Errorf("--over-edits left %+v, want the text recorded as written", s)
+	}
+}
+
 func TestTraceStateOffMakesNoHostCall(t *testing.T) {
 	repo := testkit.TracedRepo(t, "DM-7/thing", "off")
 	gh := fakeGH(t, "DM-7/thing", openPR("Adds the thing.\n"))

@@ -54,6 +54,16 @@ func behindFixture(t *testing.T, cherry string) *finishFixture {
 	fx.f.Script("git rev-parse -q --verify refs/remotes/origin/main", "ba5e")
 	fx.f.Script("git cherry -v refs/remotes/origin/main "+movedHead+" "+describedHead, cherry)
 
+	// every listed commit sits on the branch's own line
+	var own []string
+	for line := range strings.SplitSeq(cherry, "\n") {
+		if fields := strings.Fields(line); len(fields) > 1 {
+			own = append(own, fields[1])
+		}
+	}
+
+	fx.f.Script("git rev-list --first-parent --no-merges "+describedHead+".."+movedHead, strings.Join(own, "\n"))
+
 	return fx
 }
 

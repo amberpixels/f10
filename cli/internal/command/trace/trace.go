@@ -80,6 +80,10 @@ func Command() *cli.Command {
 						Usage: "put the block into this drafted body `FILE` instead of editing the PR; the counts still carry from the PR's block",
 					},
 					&cli.BoolFlag{
+						Name:  "over-edits",
+						Usage: "with --text: record the text even where it reads as edited by hand, because a skill just wrote it",
+					},
+					&cli.BoolFlag{
 						Name:  "text",
 						Usage: "with --step pr on the open PR: record the title and body it holds as the text last written, after opening it or after a skill wrote them",
 					},
@@ -263,6 +267,17 @@ func runTraceState(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if cmd.Bool("text") {
+		// a person's edit recorded as the text last written would let the
+		// next refresh write over it unasked
+		if held, ok := trace.ParseState(p.Body); ok && held.Edited(p.Title, p.Body) && !cmd.Bool("over-edits") {
+			return ui.Refuse(
+				ui.ExitDeclined,
+				"leave --text out to keep the text reading as edited, or pass --over-edits when a skill just wrote this title and body",
+				"%s: its title or body was changed by hand since it was last written, so it is not recorded as written",
+				p.URL,
+			)
+		}
+
 		if out, err = trace.StampText(p.Title, out); err != nil {
 			return err
 		}

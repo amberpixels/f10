@@ -514,9 +514,10 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 pr diff
    $ f10 task ref <id>... --fresh --md
    $ f10 pr edit --title "<title>" --body-file <file>
-13. Write the hidden state block, which records the head the text covers: after opening, or after a skill wrote the body, on the open PR with --text; on a refresh, on the draft before the edit. A non-zero exit marks the run partial.
+13. Write the hidden state block, which records the head the text covers: after opening, on the open PR with --text; on a refresh, on the draft before the edit; after a keep answer, on the open PR with no --text, so the text still reads as edited. After a skill wrote the body, --text takes --over-edits. A non-zero exit marks the run partial.
    $ f10 trace state --step pr --text
    $ f10 trace state --step pr --body-file <file>
+   $ f10 trace state --step pr
 14. Never merge. Report the branch, pr and handoff rows, and whether the PR was opened, refreshed or only pushed to. On the flow's last pr entry, name each addition that is large and unrelated to the task and propose a task for it; never split the change.
 15. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
    $ f10 state set ship failed|partial <leaf>; f10 state note "<what failed>" "<next>"

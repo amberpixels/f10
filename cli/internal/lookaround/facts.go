@@ -54,6 +54,9 @@ type PR struct {
 	// Text says an open request's description is behind its head, as
 	// prtext words it ("2 commits behind"); "" for one that covers it
 	Text string `json:"text,omitempty"`
+	// Behind counts the commits past the description, 0 where the clone
+	// could not count them: only a count is a reason to hold a merge
+	Behind int `json:"behind,omitempty"`
 }
 
 // NewPR is a request with its state block parsed from its body, so the
@@ -79,7 +82,7 @@ func (p *PR) ReadText(ctx context.Context, dir string) {
 		d.Moved = true
 	}
 
-	p.Text = d.Line()
+	p.Text, p.Behind = d.Line(), len(d.Newer)
 }
 
 // Local is what this machine knows: live runs, worktrees, branches,

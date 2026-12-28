@@ -344,11 +344,13 @@ func prStep(f Facts, a Args) []Action {
 
 	if f.Traces {
 		out = append(out, Action{
-			Text: "Write the hidden state block, which records the head the text covers: after opening, or after a skill wrote the body, on the open PR with --text; " +
-				"on a refresh, on the draft before the edit. A non-zero exit marks the run partial.",
+			Text: "Write the hidden state block, which records the head the text covers: after opening, on the open PR with --text; " +
+				"on a refresh, on the draft before the edit; after a keep answer, on the open PR with no --text, so the text still reads as edited. " +
+				"After a skill wrote the body, --text takes --over-edits. A non-zero exit marks the run partial.",
 			Run: []Line{
 				line(cli("trace", "state").F("step", "pr").F("text", "")),
 				line(cli("trace", "state").F("step", "pr").F("body-file", "<file>")),
+				line(cli("trace", "state").F("step", "pr")),
 			},
 		})
 	}

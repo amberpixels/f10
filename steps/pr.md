@@ -143,7 +143,9 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
    The watcher, the status views and finish read the two to say when the head holds commits newer than the description, and when a person edited it.
    Only this step writes `head`, because only it claims that the text covers the head.
    With the plain commands, `f10 pr edit` takes the checksum from the text it sends.
-   After opening, and after a skill adapter wrote the body, `f10 trace state --step pr --text` takes it from what the host holds.
+   After opening, `f10 trace state --step pr --text` takes it from what the host holds.
+   `--text` refuses a title or body that reads as edited by hand, so a person's text is never recorded as the text last written.
+   After a skill adapter wrote the body, the block it copied still holds the old checksum, so that call also passes `--over-edits`.
    With `traces: off`, no block is written, and on a refresh a block the old body already holds comes over as it is.
    A non-zero exit from `f10 trace state` marks the run `partial`, and is never a failed step.
 9. **Never merge** unless project.md explicitly says otherwise.

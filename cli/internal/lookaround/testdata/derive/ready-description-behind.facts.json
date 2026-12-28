@@ -33,7 +33,8 @@
         "round": 1,
         "head": "0123456789abcdef0123456789abcdef01234567"
       },
-      "text": "2 commits behind, edited by hand"
+      "text": "2 commits behind, edited by hand",
+      "behind": 2
     }
   ],
   "Sources": [
