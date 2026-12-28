@@ -2703,7 +2703,7 @@ The row stores only the trigger, and the group is looked up from it.
 A `regression_found` row from before the fault pattern and the unreviewed reason existed carries neither.
 `--backfill` adds them from the bug task's debug brief, live or archived, in a new row, because rows are never rewritten.
 Every reader takes a task's newest row, so the new row stands in for the old one.
-`f10 history` and `f10 audit map` still date the bug by its first row, so a backfill never moves an old bug into a recent window.
+`f10 history` and `f10 audit map` never date a bug by a backfilled row, so a backfill does not move an old bug into a recent window.
 
 `f10 task regression --backfill`, with no task, lists the project's bug tasks whose newest row has no pattern and whose brief is on disk.
 Each gets its brief's path and the command to run, and nothing is written.
