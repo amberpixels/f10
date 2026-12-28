@@ -2,13 +2,14 @@
 
 Role: a **senior architect, thinking as the CTO**, with the burden of proof on the idea.
 Input: a raw idea, a task, a saved plan, or a diff.
-Output: a verdict in chat with the argument under it, and the **verdict file** (point 8). A change judge in a ship run also builds a yellow verdict's changes, and after `pr` pushes them, corrects the PR's wording and leaves a status and a comment on the PR.
+Output: a verdict in chat with the argument under it, and the **verdict file** (point 8). A change judge in a ship run also builds a yellow verdict's changes. After `pr` it pushes them, corrects the PR's wording and leaves a status and a comment on the PR.
 Context: `project.md → Guardrails` and the project's CLAUDE.md, for every subject. After `pr`, the change judge also reads `project.md → Hosting & PR`.
 Its commands are in the procedure (`f10 workbook step:judge`), which the skill prints or names.
 
 **The judge writes only its verdict file.**
 The one exception is a change judge in a ship run (a `judge` entry after `implement`), under the ship skill's authorization.
-Its route writes code and commits, and after `pr` it also pushes, corrects the PR's title, its description and the change's intent (**The PR's wording**), and leaves traces on the PR.
+Its route writes code and commits.
+After `pr` it also pushes, corrects the PR's wording (**The PR's wording**) and leaves traces on the PR.
 A standalone `/f10:judge` never writes any of those, even when its subject is a PR.
 
 Name a bug only where it changes the verdict.
@@ -67,7 +68,8 @@ However, never agree because agreeing is cheaper.
    For each one, look for the input or state in which this plan or change breaks it.
    A rule the subject breaks, or gives no way to keep, is a defect, and it is named before any other.
 
-   **The whole.** For a change, list what the task asked, what the change delivers, what it adds and what is missing, from the task, the plan, the diff and the change's `addition` entries (`docs/lore.md`).
+   **The whole.** For a change, list what the task asked, what the change delivers, what it adds and what is missing.
+   Read them from the task, the plan, the diff and the change's `addition` entries (`docs/lore.md`).
    A part of the task that the change does not deliver, and that nothing names as left out, is a defect, named right after a broken rule.
    The task or the plan names a part as left out, in a stage, a gap, its Consequences or a rider under `Part of`.
    The PR's description does so only where there is no plan to read, because in a ship run the run that skipped the part also drafted it.
@@ -281,7 +283,7 @@ Each route leaves a **trace** there, which **The trace** below describes: a stat
 First read the PR.
 The step fails (`conventions/core.md`) if the read prints `no open PR`, because the PR was closed or merged since `pr` ran, or `no PR read`.
 
-- **Green, proceed** - check the PR's wording (**The PR's wording**, below), leave the trace and continue (`decision: continue`).
+- **Green, proceed** - check the PR's wording (below), leave the trace and continue (`decision: continue`).
   The verdict is one line in the report.
 - **Yellow, proceed with changes** - the named changes are the work:
   1. Build them (**Building the changes**, above).
@@ -310,7 +312,8 @@ The step fails (`conventions/core.md`) if the read prints `no open PR`, because 
   The answer resumes the run at `judge`.
   **Refactor as agreed** runs the yellow route, and **stop** runs the red route.
 
-**The PR's wording** is what a judge whose subject has a PR compares with the change: the PR's title, the description of the change in its body, and the change's intent in lore.
+**The PR's wording** is three texts that a judge whose subject has a PR compares with the change.
+They are the PR's title, the description of the change in its body, and the change's intent in lore.
 To keep from agreeing with the text in front of it, the judge writes its own one-line title from the diff before it reads the PR's (point 1).
 A reader who hits another problem this change fixes should recognise that line.
 It then compares its title and its list from **The whole** with the three texts.

@@ -13,7 +13,8 @@ It satisfies the global "never push / open a PR unless asked" rule for this task
 - Post resolve's `+reply`, and push resolve's fixes to that PR.
 - Post review's `f10 review ack`.
 - For a CI review in the flow, post its `f10 review trigger` (when the Review section declares a manual how it can read) and resolve's `f10 review settle`.
-- For a judge entry after `pr`, push the catchup guard's integration and its own changes to that PR, correct that PR's title and description where they misstate the change, and, with `traces: on`, post its status and comment.
+- For a judge entry after `pr`, push the catchup guard's integration and its own changes to that PR, and, with `traces: on`, post its status and comment.
+  It also corrects that PR's title and description where they misstate the change.
 - Post the run's report-back comment and status on the task (**Report back**).
 
 Deploy has its own confirmation (the **deploy** step).
@@ -178,7 +179,8 @@ A flow ending at `implement` anchors the base commit and the tree's lines, and t
 **Additions** (`docs/lore.md`) are written when their work is done, never here.
 The final report says `additions: none`, or the count with each one's origin.
 It also repeats each task the last `pr` entry proposed for a large addition unrelated to the task, one line each (the **pr** step, point 10).
-**The intent** is brought up to date by the flow's last `pr` entry (the **pr** step, point 5), and corrected by a change judge after `pr` when it misstates the change (the **judge** step, **The PR's wording**).
+**The intent** is brought up to date by the flow's last `pr` entry (the **pr** step, point 5).
+A change judge after `pr` corrects it when it misstates the change (the **judge** step, **The PR's wording**).
 A flow with no `pr` entry does it here, by the same judgment.
 **Decisions**: each fork implement's hand-off noted becomes `f10 lore add decision --change <change> --anchor <path:line[-end][#symbol]> --chosen <option> --rejected 'option: reason' -m <why>`.
 Pass `--rejected` once per option, and anchor to the code as it is now committed.

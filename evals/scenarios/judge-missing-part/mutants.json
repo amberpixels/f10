@@ -2,7 +2,7 @@
   "no-whole": {
     "why": "removes the rule that a part of the task the change does not deliver is a defect, so the verdict and rubric checks show whether a judge still names the missing prefix count without it. Not measured yet",
     "file": "steps/judge.md",
-    "find": "\n   **The whole.** For a change, list what the task asked, what the change delivers, what it adds and what is missing, from the task, the plan, the diff and the change's `addition` entries (`docs/lore.md`).\n   A part of the task that the change does not deliver, and that nothing names as left out, is a defect, named right after a broken rule.\n   The task or the plan names a part as left out, in a stage, a gap, its Consequences or a rider under `Part of`.\n   The PR's description does so only where there is no plan to read, because in a ship run the run that skipped the part also drafted it.\n   The fix is to build the part: yellow when that folds in, and **rethink** when it does not.\n",
+    "find": "\n   **The whole.** For a change, list what the task asked, what the change delivers, what it adds and what is missing.\n   Read them from the task, the plan, the diff and the change's `addition` entries (`docs/lore.md`).\n   A part of the task that the change does not deliver, and that nothing names as left out, is a defect, named right after a broken rule.\n   The task or the plan names a part as left out, in a stage, a gap, its Consequences or a rider under `Part of`.\n   The PR's description does so only where there is no plan to read, because in a ship run the run that skipped the part also drafted it.\n   The fix is to build the part: yellow when that folds in, and **rethink** when it does not.\n",
     "replace": "\n",
     "check": "rubric"
   }
