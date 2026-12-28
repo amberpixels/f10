@@ -8,6 +8,9 @@ import { api, boardChanged, dayChanged, openAsks } from "../store";
 import { Section, TaskLink } from "./common";
 import { remember, Timeline } from "./Day";
 
+/** The picker's value while the address names more than one group. */
+const SEVERAL = "\u0000several";
+
 /** progress is how much of a Day is done, such as "3 of 5 done", "" for a Day with no tasks. */
 export function progress(p: ProjectDay): string {
   const tasks = p.day?.tasks ?? [];
@@ -132,7 +135,10 @@ export function Me(props: { groups: string[] }) {
   }, [key]);
 
   const names = new Map((res?.projects ?? []).map((p) => [p.id, p.name]));
-  const group = props.groups[0] ?? "";
+  // the picker names one group: an address that names several keeps them
+  // all, and says so, until the person picks
+  const several = props.groups.length > 1;
+  const group = several ? SEVERAL : (props.groups[0] ?? "");
   // a group the address names stays pickable when the config no longer declares it
   const groups = [...new Set([...(res?.groups ?? []), ...props.groups])];
 
@@ -144,6 +150,11 @@ export function Me(props: { groups: string[] }) {
             Group
             <select value={group} onChange={(e) => navigate(href("/me", { g: (e.target as HTMLSelectElement).value }))}>
               <option value="">Every project</option>
+              {several && (
+                <option value={SEVERAL} disabled>
+                  {props.groups.join(", ")}
+                </option>
+              )}
               {groups.map((g) => (
                 <option key={g} value={g}>
                   {g}

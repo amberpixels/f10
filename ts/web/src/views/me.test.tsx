@@ -197,6 +197,18 @@ describe("the page of every project's Day", () => {
     expect(route.value.q.getAll("g")).toEqual(["work"]);
   });
 
+  it("names every group when the address narrows to several", async () => {
+    caller.value = create(CallerSchema, { local: true });
+    const listDays = vi.spyOn(api.day, "listDays").mockResolvedValue(answer() as never);
+    const root = mount(<Me groups={["work", "side"]} />);
+    await tick();
+    expect(listDays.mock.calls[0][0]).toEqual({ groups: ["work", "side"] });
+
+    const select = root.querySelector("select")!;
+    expect(select.selectedOptions[0].textContent).toBe("work, side");
+    expect(select.selectedOptions[0].disabled).toBe(true);
+  });
+
   it("says so when nothing is planned and nobody waits", async () => {
     caller.value = create(CallerSchema, { local: true });
     vi.spyOn(api.day, "listDays").mockResolvedValue(answer({ projects: [], links: [] }) as never);

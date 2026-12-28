@@ -89,7 +89,7 @@ func (s *dayService) daysInputs(ctx context.Context) daysInputs {
 			return slices.Sorted(maps.Keys(cfg.Groups))
 		},
 		members: scope.GroupMembers,
-		where:   func(main string) ledger.Place { return ledger.Where(ctx, main) },
+		where:   func(main string) ledger.Place { return s.placeOf(ctx, main) },
 		sources: func(place ledger.Place, main string) daySources { return s.sourcesOf(ctx, place, main, nil) },
 		outline: func(shown []atlas.Checkout) (map[string]atlas.Entry, []atlas.Edge, []string) {
 			return outline(ctx, shown)
@@ -101,6 +101,25 @@ func (s *dayService) daysInputs(ctx context.Context) daysInputs {
 	}
 
 	return in
+}
+
+// placeOf is a main checkout's place, asked of git once and kept while the
+// daemon runs, so a page that reads again on every event runs no git for a
+// project it already placed.
+func (s *dayService) placeOf(ctx context.Context, main string) ledger.Place {
+	k := physical(main)
+	if p, ok := s.places.Load(k); ok {
+		if place, ok := p.(ledger.Place); ok {
+			return place
+		}
+	}
+
+	place := ledger.Where(ctx, main)
+	if place.Project != "" {
+		s.places.Store(k, place)
+	}
+
+	return place
 }
 
 // outline reads ~/.f10/atlas.md for the shown projects. A file that does
@@ -150,7 +169,9 @@ func candidates(in daysInputs) ([]*dayCandidate, error) {
 		return nil, connect.NewError(connect.CodeUnavailable, err)
 	}
 
-	byMain := map[string]*dayCandidate{}
+	// a Day is read by project id, so a project is one candidate however many
+	// checkouts wrote its rows: one moved or cloned twice would else show twice
+	byID := map[string]*dayCandidate{}
 
 	var out []*dayCandidate
 
@@ -159,20 +180,21 @@ func candidates(in daysInputs) ([]*dayCandidate, error) {
 			continue
 		}
 
-		// a project cloned twice has a Day per id, read from the newest row's checkout
-		k := physical(e.Checkout)
-		if c := byMain[k]; c != nil {
-			c.place.Project, c.place.ProjectLocal = e.Project, e.ProjectLocal
-
-			continue
+		c := byID[e.Project]
+		if c == nil {
+			c = &dayCandidate{}
+			byID[e.Project] = c
+			out = append(out, c)
 		}
 
-		c := &dayCandidate{
-			place: ledger.Place{Project: e.Project, ProjectLocal: e.ProjectLocal, Checkout: e.Checkout},
-			main:  e.Checkout,
-		}
-		byMain[k] = c
-		out = append(out, c)
+		// oldest first, so the newest row's checkout stands
+		c.place = ledger.Place{Project: e.Project, ProjectLocal: e.ProjectLocal, Checkout: e.Checkout}
+		c.main = e.Checkout
+	}
+
+	byMain := map[string]*dayCandidate{}
+	for _, c := range out {
+		byMain[physical(c.main)] = c
 	}
 
 	open, err := in.asks()
@@ -189,14 +211,19 @@ func candidates(in daysInputs) ([]*dayCandidate, error) {
 
 		c := byMain[k]
 		if c == nil {
-			// no Day row names this project, so its id is asked of git, once
-			c = &dayCandidate{place: in.where(a.Main), main: a.Main}
-			if c.place.Project == "" {
+			// no Day row names this project, so its id is asked of git
+			place := in.where(a.Main)
+			if place.Project == "" {
 				continue
 			}
 
+			if c = byID[place.Project]; c == nil {
+				c = &dayCandidate{place: place, main: a.Main}
+				byID[place.Project] = c
+				out = append(out, c)
+			}
+
 			byMain[k] = c
-			out = append(out, c)
 		}
 
 		c.asks = append(c.asks, a)

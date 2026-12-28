@@ -392,3 +392,58 @@ func TestListDaysSourcesRunNoGit(t *testing.T) {
 		t.Error("sources with no target reached the host")
 	}
 }
+
+// A project whose Day rows came from two checkouts, one moved or cloned
+// twice, is one row, at the checkout of its newest row.
+func TestListDaysShowsAProjectWithTwoCheckoutsOnce(t *testing.T) {
+	w := newDaysWorld(t)
+
+	old := w.project("old", dayRow("A-1", "One", 0))
+	mustPropose(t, old, "A-1")
+
+	moved := w.project("new", dayRow("A-1", "One", 0))
+	moved.place.Project = old.place.Project
+	moved.events = old.events
+	w.srcs[moved.place.Checkout] = moved
+
+	if _, err := edit(moved, &f10v1.DayEdited{Task: "A-1", Change: &f10v1.DayEdited_Note{Note: "moved"}}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.RemoveAll(filepath.Join(w.base, "old")); err != nil {
+		t.Fatal(err)
+	}
+
+	// an ask from the checkout lands on the one row
+	w.in.asks = func() ([]asks.Ask, error) {
+		return []asks.Ask{{Task: "A-1", Main: filepath.Join(w.base, "new"), Text: "1. Merge? [yes | no]"}}, nil
+	}
+
+	out := w.list()
+	if dayNames(out) != "new" {
+		t.Fatalf("projects = %q, want the newest checkout alone", dayNames(out))
+	}
+
+	p := out.GetProjects()[0]
+	if p.GetError() != "" || p.GetDay().GetNext() != "A-1" || len(p.GetAsks()) != 1 {
+		t.Errorf("the project = error %q, next %q, asks %v", p.GetError(), p.GetDay().GetNext(), p.GetAsks())
+	}
+}
+
+// A main checkout is placed with git once, however often the page reads.
+func TestPlaceOfAsksGitOnce(t *testing.T) {
+	s := &dayService{}
+	main := t.TempDir()
+
+	first := s.placeOf(t.Context(), main)
+	if first.Project == "" {
+		t.Fatal("a directory has no place")
+	}
+
+	// with no git to run, the second read can only be the kept one
+	t.Setenv("PATH", t.TempDir())
+
+	if again := s.placeOf(t.Context(), main); again != first {
+		t.Errorf("the second read = %+v, want the kept %+v", again, first)
+	}
+}

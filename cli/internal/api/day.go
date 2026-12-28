@@ -69,6 +69,9 @@ type dayService struct {
 	// requests have one read path. Handler shares one with the event service
 	once   sync.Once
 	poller *follow.Poller
+
+	// places is the place of each main checkout ListDays asked git for
+	places sync.Map
 }
 
 // daySources is where a Day's facts come from besides its rows.
