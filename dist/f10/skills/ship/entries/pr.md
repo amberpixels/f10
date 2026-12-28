@@ -41,7 +41,8 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
    Opening and refreshing draft them the same way.
    - **The intent comes first on the flow's last `pr` entry**, which the unit's header names.
      The intent (`docs/lore.md`) was written when the plan was saved, so it can describe less than what ships.
-     Read the change's intent and its `addition` entries, and supersede the intent when the change has additions, or when a judge's revision or an answered gap changed what the change does.
+     Read the change's intent and its `addition` entries.
+     Supersede the intent when the change has additions, or when a judge's revision or an answered gap changed what the change does.
      The new intent is two to four sentences in the domain's words, as the plan step writes it.
      It describes the task's work and the additions as one change, and names no origin and no step.
      When the intent still describes what ships, write nothing.

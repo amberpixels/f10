@@ -798,8 +798,8 @@ func TestACatchupTurnLeavesTheShipAlone(t *testing.T) {
 	}
 }
 
-// A plain prompt typed while no step runs gets the note on recording work
-// beyond the task; a step's own text carries the rule while one runs.
+// A plain prompt gets the note on recording work beyond the task, except
+// during planning and the steps whose own procedure carries the rule.
 func TestPromptNoteReachesAPlainPromptOutsideAStep(t *testing.T) {
 	cwd := t.TempDir()
 	prompt := func(text string) []byte {

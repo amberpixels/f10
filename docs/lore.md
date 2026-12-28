@@ -26,7 +26,8 @@ The package imports nothing else from f10, so it can be copied out as a standalo
   - `finding`: something a reviewer challenged: where, how severe, and how it was settled.
   - `verdict`: a gate's judgment on the change at a given commit.
   - `lesson`: lasting knowledge anchored to code, which outlives the change.
-  - `addition`: work the change did beyond its task, written when it happens: what was added, who it came from, and why.
+  - `addition`: work the change did beyond its task, written when it happens.
+    It says what was added, who it came from and why.
     [What counts as an addition](#what-counts-as-an-addition) gives its lower limit.
 - **Anchor**: where an entry points in the code: `path:line[-end]@commit`, plus an optional symbol.
 - **Trailer**: `Change: <id>` on a commit, the link from code to its change.

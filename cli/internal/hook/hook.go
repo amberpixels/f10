@@ -335,10 +335,10 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 	return nil
 }
 
-// noted reports a prompt that gets Env.PromptNote's line: a plain one, typed
-// outside the steps whose own procedure carries the rule (implement, a
-// review's resolve, judge) and outside planning, where a request is still the
-// plan's. It reads the run without the session lock.
+// noted reports a plain prompt that gets Env.PromptNote's line. Implement,
+// a review entry and judge carry the rule in their own procedure, and a
+// request made while planning is still the plan's, so those get none.
+// It reads the run without the session lock.
 func noted(env *Env, sid string, p Payload) bool {
 	if env.PromptNote == nil || p.Cwd == "" || strings.HasPrefix(strings.TrimSpace(p.Prompt), "/") {
 		return false

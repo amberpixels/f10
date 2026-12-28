@@ -40,9 +40,9 @@ import (
 func AnswerLine(answer string) string { return ui.Prefixed("this reply answers your ask: " + answer) }
 
 // AdditionNote is the context line a plain prompt gets in the worktree of a
-// task whose change has an intent, while no step runs: how to record work
-// the prompt adds beyond the task. It reads files and git alone, and is ""
-// when anything is missing, because a hook never fails a prompt.
+// task whose change has an intent. It says how to record work the prompt
+// adds beyond the task. It reads files and git alone, and is "" when
+// anything is missing, because a hook never fails a prompt.
 func AdditionNote(ctx context.Context, cwd string) string {
 	t, err := target.At(ctx, cwd, true, "hook")
 	if err != nil {
