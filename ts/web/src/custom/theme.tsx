@@ -3,8 +3,8 @@ import { useEffect } from "preact/hooks";
 
 import type { DashboardTheme } from "../../../gen/f10/v1/projects_pb";
 import { route } from "../router";
-import { project as current } from "../store";
-import { dashboardOf, fileReader, loadDashboard, shownProject, type ReadFile } from "./dashboard";
+import { following, project as current } from "../store";
+import { dashboardOf, fileReader, loadDashboard, type ReadFile } from "./dashboard";
 
 /** The colours of the stylesheet a project may set. */
 export const TOKENS = ["bg", "surface", "text", "muted", "line", "accent", "accent-text", "ok", "bad", "warn"];
@@ -78,7 +78,8 @@ export async function loadFonts(el: HTMLElement, fonts: Record<string, string>, 
  */
 export function Theme({ landing }: { landing: string }) {
   const { path, q } = route.value;
-  const proj = themedProject(path, q, current.value, landing, shownProject.value);
+  // the page says which project it shows: the address may name none, and a pick is stored late
+  const proj = themedProject(path, q, current.value, landing, following.value);
   const theme = proj ? dashboardOf(proj)?.theme : undefined;
 
   // read when the project changes, and again when one of its pages is opened

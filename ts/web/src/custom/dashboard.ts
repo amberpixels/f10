@@ -1,5 +1,4 @@
 import { signal } from "@preact/signals";
-import { useEffect } from "preact/hooks";
 
 import type { Dashboard } from "../../../gen/f10/v1/projects_pb";
 import { P } from "../api";
@@ -9,23 +8,6 @@ import { api } from "../store";
 
 /** How a project wants its dashboard drawn, as last read, with the project it is of. */
 export const dashboard = signal<{ project: string; value: Dashboard } | null>(null);
-
-/**
- * The project the open page shows, which the page sets once it has settled
- * on one: the address may name none, and a pick is stored only after its
- * board loads. The theme follows it, so a page and its look never differ.
- */
-export const shownProject = signal("");
-
-/** useShownProject tells the theme which project this page shows, for as long as the page is open. */
-export function useShownProject(project: string) {
-  useEffect(() => {
-    shownProject.value = project;
-    return () => {
-      shownProject.value = "";
-    };
-  }, [project]);
-}
 
 let asked = 0;
 
