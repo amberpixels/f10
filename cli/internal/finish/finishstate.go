@@ -279,6 +279,12 @@ func classify(f finishFacts, in FinishInput) (finishDecision, []error, error) {
 		return d, nil, err
 	}
 
+	// only a landing is refused: a merged PR's cleanup, a --local finish and
+	// a won't-do merge nothing
+	if in.NoLanding != nil && d.wouldLand() {
+		return d, nil, in.NoLanding
+	}
+
 	// before anything leaves the machine: a block refuses with nothing changed
 	if d.kind.landed() {
 		if d.loreNote, err = checkLore(in, f.unpushed || f.pull.Status == forge.Open); err != nil {

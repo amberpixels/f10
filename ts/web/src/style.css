@@ -975,3 +975,20 @@ pre.prose {
 .pick-day {
   margin-right: 12px;
 }
+
+.action {
+  margin: 8px 0;
+}
+
+.confirm p {
+  margin: 6px 0;
+}
+
+.refused p {
+  margin: 4px 0;
+}
+
+button.quiet {
+  background: transparent;
+  color: var(--muted);
+}

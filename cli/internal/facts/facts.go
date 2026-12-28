@@ -84,28 +84,31 @@ type Effective struct {
 	// declared: finish asks the repo.
 	MergeMethod    string               `json:"mergeMethod,omitempty"`
 	Catchup        string               `json:"catchup"`
-	CatchupStacked string               `json:"catchupStacked"`        // catchup_stacked: the method for a base that is another task's branch
-	Traces         bool                 `json:"traces"`                // traces: on; a step's commits carry trailers, the squash commit keeps the task, a review or judge after the PR leaves a status and a comment
-	Lore           string               `json:"lore"`                  // local: lore under the storage root; committed: .lore/ at the checkout root
-	LoreGate       string               `json:"loreGate"`              // lore_gate: warn or block, what f10 finish does with a failing lore check before a merge
-	StaleAfter     StaleAfter           `json:"staleAfter,omitzero"`   // stale_after: a task older than this is judged before it is planned; zero is off
-	DriverTimeout  time.Duration        `json:"driverTimeout"`         // driver_timeout: one driver verb's limit
-	BundleMaxLines int                  `json:"bundleMaxLines"`        // bundle_max_lines: the changed lines a proposed bundle may reach
-	Flows          map[string]flow.Flow `json:"flows"`                 // a flow's name to its entries, written as declared
-	Untracked      []string             `json:"untracked,omitempty"`   // untracked: the flows that need no tracker task
-	FlowByArea     map[string]string    `json:"flowByArea,omitempty"`  // flow_by_area: an area to the flow its tasks run
-	BatchEnv       []string             `json:"batchEnv,omitempty"`    // batch_env: environment keys a batch passes on, beyond the built-in ones
-	Watch          string               `json:"watch"`                 // watch: report, finish or off, for tasks no drive owns; finish unless declared
-	WatchCatchup   bool                 `json:"watchCatchup"`          // watch_catchup: on; a watch pass also catches an undriven open PR up with its target and pushes it
-	WatchCI        bool                 `json:"watchCI"`               // watch_ci: on; a watch pass also sends a red undriven PR to its agent to triage
-	Reports        string               `json:"reports"`               // reports: status, notify or pane, how a batch's end and halts reach the user; status unless declared
-	ReportBack     bool                 `json:"reportBack"`            // report_back: a ship run posts its shipment on the task; on unless declared off
-	Debug          bool                 `json:"debug"`                 // debug: off skips investigate's debug pass on a bug task; on unless declared
-	DebugCostly    string               `json:"debugCostly"`           // debug_costly: ask, skip or reproduce, a driven run's call on a costly reproduction; skip unless declared
-	PaneCommands   string               `json:"paneCommands"`          // panes.commands: pane or background, where f10 pane runs a long command
-	PaneDemoScript string               `json:"paneDemoScript"`        // panes.demo_script: pane, popup or chat, where f10 demo script shows the script
-	Edition        string               `json:"edition,omitempty"`     // edition: the edition this repo is worked with, "" for none
-	UpkeepPaths    []string             `json:"upkeepPaths,omitempty"` // standup.upkeep: globs on top of the defaults
+	CatchupStacked string               `json:"catchupStacked"`       // catchup_stacked: the method for a base that is another task's branch
+	Traces         bool                 `json:"traces"`               // traces: on; a step's commits carry trailers, the squash commit keeps the task, a review or judge after the PR leaves a status and a comment
+	Lore           string               `json:"lore"`                 // local: lore under the storage root; committed: .lore/ at the checkout root
+	LoreGate       string               `json:"loreGate"`             // lore_gate: warn or block, what f10 finish does with a failing lore check before a merge
+	StaleAfter     StaleAfter           `json:"staleAfter,omitzero"`  // stale_after: a task older than this is judged before it is planned; zero is off
+	DriverTimeout  time.Duration        `json:"driverTimeout"`        // driver_timeout: one driver verb's limit
+	BundleMaxLines int                  `json:"bundleMaxLines"`       // bundle_max_lines: the changed lines a proposed bundle may reach
+	Flows          map[string]flow.Flow `json:"flows"`                // a flow's name to its entries, written as declared
+	Untracked      []string             `json:"untracked,omitempty"`  // untracked: the flows that need no tracker task
+	FlowByArea     map[string]string    `json:"flowByArea,omitempty"` // flow_by_area: an area to the flow its tasks run
+	BatchEnv       []string             `json:"batchEnv,omitempty"`   // batch_env: environment keys a batch passes on, beyond the built-in ones
+	Watch          string               `json:"watch"`                // watch: report, finish or off, for tasks no drive owns; finish unless declared
+	WatchCatchup   bool                 `json:"watchCatchup"`         // watch_catchup: on; a watch pass also catches an undriven open PR up with its target and pushes it
+	WatchCI        bool                 `json:"watchCI"`              // watch_ci: on; a watch pass also sends a red undriven PR to its agent to triage
+	// DashboardFinish is dashboard_finish: on; a person's confirmed Finish in
+	// the dashboard merges where the ceiling turns finish off
+	DashboardFinish bool     `json:"dashboardFinish"`
+	Reports         string   `json:"reports"`               // reports: status, notify or pane, how a batch's end and halts reach the user; status unless declared
+	ReportBack      bool     `json:"reportBack"`            // report_back: a ship run posts its shipment on the task; on unless declared off
+	Debug           bool     `json:"debug"`                 // debug: off skips investigate's debug pass on a bug task; on unless declared
+	DebugCostly     string   `json:"debugCostly"`           // debug_costly: ask, skip or reproduce, a driven run's call on a costly reproduction; skip unless declared
+	PaneCommands    string   `json:"paneCommands"`          // panes.commands: pane or background, where f10 pane runs a long command
+	PaneDemoScript  string   `json:"paneDemoScript"`        // panes.demo_script: pane, popup or chat, where f10 demo script shows the script
+	Edition         string   `json:"edition,omitempty"`     // edition: the edition this repo is worked with, "" for none
+	UpkeepPaths     []string `json:"upkeepPaths,omitempty"` // standup.upkeep: globs on top of the defaults
 	// Verify is the frontmatter's verify list, which f10 config verify
 	// scopes to the diff; VerifyOrigin names its layer. Nil when undeclared,
 	// and the Verify field is the whole of verify.

@@ -53,19 +53,22 @@ type Declared struct {
 	Watch        string            `yaml:"watch,omitempty"`         // what the daemon does for tasks no drive owns
 	WatchCatchup string            `yaml:"watch_catchup,omitempty"` // the watcher also catches an undriven open PR up with its target
 	WatchCI      string            `yaml:"watch_ci,omitempty"`      // the watcher also sends a red undriven PR to its agent to triage
-	ReportBack   string            `yaml:"report_back,omitempty"`
-	Reports      string            `yaml:"reports,omitempty"`      // how a batch's end and halts reach the user
-	Debug        string            `yaml:"debug,omitempty"`        // fetch runs the debug step on a bug task before it is planned
-	DebugCostly  string            `yaml:"debug_costly,omitempty"` // what a driven run does with a bug that is costly to reproduce
-	Review       ReviewDecl        `yaml:"review,omitempty"`
-	Standup      StandupDecl       `yaml:"standup,omitempty"`
-	Panes        PanesDecl         `yaml:"panes,omitempty"`   // where long commands and the demo script are shown
-	Verify       []VerifyDecl      `yaml:"verify,omitempty"`  // verify commands, each scoped to the paths it checks
-	Agents       map[string]string `yaml:"agents,omitempty"`  // a step, `default` or `step.kind` to the agent profile it runs on
-	Paces        map[string]Pace   `yaml:"paces,omitempty"`   // a pace's name to its dials, laid over the built-ins key by key
-	Pace         string            `yaml:"pace,omitempty"`    // the pace a run takes when it names none
-	Ceiling      *Ceiling          `yaml:"ceiling,omitempty"` // the cap on every pace but the ones it excepts
-	Edition      string            `yaml:"edition,omitempty"` // the edition this repo is worked with, which another edition warns about
+	// DashboardFinish lets a person's confirmed Finish in the dashboard merge
+	// where the ceiling turns finish off
+	DashboardFinish string            `yaml:"dashboard_finish,omitempty"`
+	ReportBack      string            `yaml:"report_back,omitempty"`
+	Reports         string            `yaml:"reports,omitempty"`      // how a batch's end and halts reach the user
+	Debug           string            `yaml:"debug,omitempty"`        // fetch runs the debug step on a bug task before it is planned
+	DebugCostly     string            `yaml:"debug_costly,omitempty"` // what a driven run does with a bug that is costly to reproduce
+	Review          ReviewDecl        `yaml:"review,omitempty"`
+	Standup         StandupDecl       `yaml:"standup,omitempty"`
+	Panes           PanesDecl         `yaml:"panes,omitempty"`   // where long commands and the demo script are shown
+	Verify          []VerifyDecl      `yaml:"verify,omitempty"`  // verify commands, each scoped to the paths it checks
+	Agents          map[string]string `yaml:"agents,omitempty"`  // a step, `default` or `step.kind` to the agent profile it runs on
+	Paces           map[string]Pace   `yaml:"paces,omitempty"`   // a pace's name to its dials, laid over the built-ins key by key
+	Pace            string            `yaml:"pace,omitempty"`    // the pace a run takes when it names none
+	Ceiling         *Ceiling          `yaml:"ceiling,omitempty"` // the cap on every pace but the ones it excepts
+	Edition         string            `yaml:"edition,omitempty"` // the edition this repo is worked with, which another edition warns about
 	// Dashboard is how the project's dashboard looks and what its pages show
 	Dashboard dashboard.Decl `yaml:"dashboard,omitempty"`
 }
@@ -352,6 +355,14 @@ var scalarKeys = []scalarKey{
 	{
 		key:   "watch_ci",
 		field: func(d *Declared) *string { return &d.WatchCI },
+		vocab: []string{"on", "off"},
+		def:   "off",
+	},
+	// off unless declared: under a ceiling with finish off only a person
+	// merges, and the project says whether a dashboard click is that person
+	{
+		key:   "dashboard_finish",
+		field: func(d *Declared) *string { return &d.DashboardFinish },
 		vocab: []string{"on", "off"},
 		def:   "off",
 	},

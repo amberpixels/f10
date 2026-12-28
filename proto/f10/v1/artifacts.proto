@@ -121,6 +121,37 @@ message TaskCard {
   // board_at is when the saved board that stage, pr, review and next come
   // from was read; unset when the board gave none of them.
   google.protobuf.Timestamp board_at = 16;
+  // actions are what the task's stage offers, in the order a card draws
+  // them. A client hides the ones its token cannot call.
+  repeated CardAction actions = 17;
+}
+
+// CardActionKind is what a card's action does.
+enum CardActionKind {
+  CARD_ACTION_KIND_UNSPECIFIED = 0;
+  // FINISH is RunService.Finish: a preview, a confirmation, then the call
+  // with confirm_head.
+  CARD_ACTION_KIND_FINISH = 1;
+  // OPEN_PR stands in for FINISH where only a person merges and the
+  // project does not count a click in the dashboard as one: a link to the
+  // card's pr.
+  CARD_ACTION_KIND_OPEN_PR = 2;
+  // START is RunService.Start with the task's id.
+  CARD_ACTION_KIND_START = 3;
+  // RESUME is RunService.Resume of the task's stopped batch.
+  CARD_ACTION_KIND_RESUME = 4;
+  // ANSWER is InboxService.AnswerAsk for the task's open asks.
+  CARD_ACTION_KIND_ANSWER = 5;
+  // SETTLE is RunService.Forward of command to the task's agent, which
+  // settles the open review findings.
+  CARD_ACTION_KIND_SETTLE = 6;
+}
+
+// A CardAction is one thing a card offers to do with its task.
+message CardAction {
+  CardActionKind kind = 1;
+  // command is the text a SETTLE forwards, empty for every other kind.
+  string command = 2;
 }
 
 // A Demo is a task's demo report: a local page, a published one, or both.

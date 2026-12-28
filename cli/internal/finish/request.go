@@ -29,71 +29,28 @@ type Request struct {
 	Cwd, Workspace string
 	// Caller is who asks: the command, or the API for a client
 	Caller Caller
+	// NoLanding and ConfirmHead are FinishInput's
+	NoLanding   error
+	ConfirmHead string
 }
 
 // Run finishes the task req names in t's project, writing the report to w
 // and the janitor's lines to progress.
 func Run(ctx context.Context, w, progress io.Writer, t *target.Target, req Request, out *Finished) error {
-	f := req.Flags
-	if f.Keep && (f.Merge || f.LeaveOpen) {
-		return errors.New("--keep keeps a spike's experiment, which has no PR to --merge or leave --local")
-	}
-
-	if err := refuseWontDoMix(req); err != nil {
-		return err
-	}
-
-	// a checkout with no origin lands here, through a host with no requests
-	h, err := hostops.LandingHostOf(t)
+	in, err := inputOf(ctx, t, req)
 	if err != nil {
 		return err
-	}
-
-	r, suffix, branch, err := Ref(ctx, t, req.Token)
-	if err != nil {
-		return err
-	}
-
-	if suffix != "" && r.Bundle != nil {
-		return fmt.Errorf("%s ships in bundle %s, which takes no suffix", r.ID, r.Label())
-	}
-
-	// any member finishes the whole bundle, found by its lead
-	r = r.Head()
-
-	var closing []string
-
-	if v := strings.TrimSpace(req.Close); v != "" {
-		if len(r.Riders()) == 0 {
-			return fmt.Errorf("--close names riders, and %s ships alone", r.ID)
-		}
-
-		resolve := func(tok string) (ref.Ref, error) { return t.Reference(ctx, tok) }
-		if closing, err = CloseChoice(r, v, resolve); err != nil {
-			return err
-		}
 	}
 
 	// drive's own finish runs under the lease drive holds, so only a caller
 	// from outside takes it
-	lease, err := Lease(edition.From(ctx), t.Layout.StorageRoot.Path(), r.ID)
+	lease, err := Lease(edition.From(ctx), t.Layout.StorageRoot.Path(), in.Task.ID)
 	if err != nil {
 		return err
 	}
 	defer lease.Release()
 
-	in := InputFor(t, cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot), h, r)
-	in.Cwd, in.Workspace, in.Caller = req.Cwd, req.Workspace, req.Caller
-	in.Suffix, in.Branch = suffix, branch
-	in.Flags = f
-	in.Close = closing
 	in.Outcome = out
-
-	if req.Flags.WontDo.NeedsOther() {
-		if in.Other, err = wontDoOther(ctx, t, r, req.WontDoOf); err != nil {
-			return err
-		}
-	}
 	in.Sweep = func(ctx context.Context) {
 		SweepIfDue(
 			ctx,
@@ -107,6 +64,66 @@ func Run(ctx context.Context, w, progress io.Writer, t *target.Target, req Reque
 	err = Finish(ctx, w, in)
 
 	return exitOf(err)
+}
+
+// inputOf is req as a finish's input, refused where its flags or its task
+// cannot make one. It reads the task and changes nothing.
+func inputOf(ctx context.Context, t *target.Target, req Request) (FinishInput, error) {
+	f := req.Flags
+	if f.Keep && (f.Merge || f.LeaveOpen) {
+		return FinishInput{}, errors.New(
+			"--keep keeps a spike's experiment, which has no PR to --merge or leave --local")
+	}
+
+	if err := refuseWontDoMix(req); err != nil {
+		return FinishInput{}, err
+	}
+
+	// a checkout with no origin lands here, through a host with no requests
+	h, err := hostops.LandingHostOf(t)
+	if err != nil {
+		return FinishInput{}, err
+	}
+
+	r, suffix, branch, err := Ref(ctx, t, req.Token)
+	if err != nil {
+		return FinishInput{}, err
+	}
+
+	if suffix != "" && r.Bundle != nil {
+		return FinishInput{}, fmt.Errorf("%s ships in bundle %s, which takes no suffix", r.ID, r.Label())
+	}
+
+	// any member finishes the whole bundle, found by its lead
+	r = r.Head()
+
+	var closing []string
+
+	if v := strings.TrimSpace(req.Close); v != "" {
+		if len(r.Riders()) == 0 {
+			return FinishInput{}, fmt.Errorf("--close names riders, and %s ships alone", r.ID)
+		}
+
+		resolve := func(tok string) (ref.Ref, error) { return t.Reference(ctx, tok) }
+		if closing, err = CloseChoice(r, v, resolve); err != nil {
+			return FinishInput{}, err
+		}
+	}
+
+	in := InputFor(t, cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot), h, r)
+	in.Cwd, in.Workspace, in.Caller = req.Cwd, req.Workspace, req.Caller
+	in.NoLanding, in.ConfirmHead = req.NoLanding, req.ConfirmHead
+	in.Suffix, in.Branch = suffix, branch
+	in.Flags = f
+	in.Close = closing
+
+	if req.Flags.WontDo.NeedsOther() {
+		if in.Other, err = wontDoOther(ctx, t, r, req.WontDoOf); err != nil {
+			return FinishInput{}, err
+		}
+	}
+
+	return in, nil
 }
 
 // exitOf gives each choice the code its skill asks by. Someone else's PR

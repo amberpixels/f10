@@ -129,6 +129,15 @@ type FinishInput struct {
 	Close []string
 	// Caller is who runs the finish, which decides what it may ask
 	Caller Caller
+	// NoLanding refuses a finish that would merge an open PR or land a branch
+	// never pushed, with its reason and fix. Nil, the zero value, lets it land
+	NoLanding error
+	// ConfirmHead is the head a person was shown and confirmed. The landing is
+	// pinned to it, and a head whose checks still run is refused, never waited on
+	ConfirmHead string
+	// peek, when set, makes the decision a preview: choices and checks come
+	// back as data, and nothing after the decision runs
+	peek *peeked
 	// Sweep runs the janitor before the workspace closes, since a self-close
 	// ends the process; nil for none
 	Sweep func(context.Context)

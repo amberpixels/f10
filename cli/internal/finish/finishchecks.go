@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/gitx"
 )
 
 // ChecksBudget is how long a pending head may hold a finish, interactive or
@@ -64,6 +65,10 @@ func (e ChecksError) Error() string {
 // red refuses, pending waits up to the caller's checksWait. It returns the sha it read,
 // which the merge is pinned to.
 func gateChecks(ctx context.Context, in FinishInput, p forge.PR) (string, error) {
+	if in.ConfirmHead != "" {
+		return confirmedHead(ctx, in, p)
+	}
+
 	if in.Flags.IgnoreChecks {
 		return "", nil
 	}
@@ -105,4 +110,64 @@ func sleep(ctx context.Context, d time.Duration) error {
 	case <-t.C:
 		return nil
 	}
+}
+
+// A HeadMovedError refuses a confirmed finish whose head is no longer the one
+// the person was shown, with nothing changed.
+type HeadMovedError struct {
+	What      string // the PR's url, or the branch
+	Confirmed string
+	Now       string
+}
+
+func (e HeadMovedError) Error() string {
+	short := func(sha string) string { return sha[:min(7, len(sha))] }
+
+	return fmt.Sprintf("%s moved from %s to %s since it was confirmed: look at it again and confirm the new head",
+		e.What, short(e.Confirmed), short(e.Now))
+}
+
+// confirmedHead pins the merge to the head a person confirmed. One read
+// refuses a head that moved, is red or still runs its checks. It never waits,
+// because a push during a wait would put a head nobody saw under the merge.
+// With the checks ignored the pin alone holds, and the host refuses a moved head.
+func confirmedHead(ctx context.Context, in FinishInput, p forge.PR) (string, error) {
+	if in.Flags.IgnoreChecks {
+		return in.ConfirmHead, nil
+	}
+
+	in.step("reading the checks on " + in.Host.Ref(p.Number))
+
+	hc, err := in.Host.HeadChecks(ctx, p)
+	if err != nil {
+		return "", fmt.Errorf("reading the checks on %s: %w (--ignore-checks merges without them)", p.URL, err)
+	}
+
+	switch {
+	case hc.SHA != in.ConfirmHead:
+		return "", HeadMovedError{What: p.URL, Confirmed: in.ConfirmHead, Now: hc.SHA}
+	case hc.State == forge.Red, hc.State == forge.Pending:
+		return "", ChecksError{URL: p.URL, Checks: hc}
+	}
+
+	return in.ConfirmHead, nil
+}
+
+// confirmTip refuses a confirmed finish of a branch never pushed whose tip
+// moved since the person was shown it.
+func confirmTip(ctx context.Context, in FinishInput, d finishDecision) error {
+	if in.ConfirmHead == "" || d.kind != landingUnpushed {
+		return nil
+	}
+
+	tip, err := gitx.Ref(ctx, in.Main, "refs/heads/"+d.name)
+	if err != nil {
+		return err
+	}
+
+	if tip != in.ConfirmHead {
+		return HeadMovedError{What: d.name, Confirmed: in.ConfirmHead, Now: tip}
+	}
+
+	return nil
 }

@@ -461,6 +461,35 @@ message FinishRequest {
   // ignore_text merges an open PR whose head holds commits newer than its
   // title and body, which a finish a person runs asks about otherwise.
   bool ignore_text = 15;
+  // preview reads what the finish would do and changes nothing: the reply
+  // carries preview alone. A refusal is the error the finish would give.
+  bool preview = 16;
+  // confirm_head is the head commit a person was shown in a preview and
+  // confirmed. The landing is pinned to it: a head that moved since, or one
+  // whose checks still run, is refused at once and never waited on. A project
+  // whose ceiling turns finish off lands a token caller's finish only with it.
+  string confirm_head = 17;
+}
+
+// A FinishPreview is what a finish would do now.
+message FinishPreview {
+  // does is the outcome in a word: merge (merge the open PR), cleanup (the
+  // PR merged already), land-local (a branch never pushed merges into the
+  // local default branch), spike, leave-open or close.
+  string does = 1;
+  // pr is the request's url and pr_number its number, empty and 0 for a
+  // branch never pushed.
+  string pr = 2;
+  int32 pr_number = 3;
+  // head is the commit confirm_head names: an open PR's head, or the tip of
+  // a branch never pushed; empty where nothing would land.
+  string head = 4;
+  // checks is the open PR's head as one read found it, red and pending
+  // included; unset where no PR would merge.
+  HeadChecks checks = 5;
+  // choices are the questions the finish would still ask, each as the
+  // refusal that asks it.
+  repeated string choices = 6;
 }
 
 message FinishResponse {
@@ -479,6 +508,8 @@ message FinishResponse {
   // would end the caller before it printed anything.
   string close_workspace_id = 8;
   string focus_workspace_id = 9;
+  // preview is set, alone, on a call that asked for one.
+  FinishPreview preview = 10;
 }
 
 message ForwardRequest {

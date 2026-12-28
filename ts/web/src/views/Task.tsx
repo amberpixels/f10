@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 
 import {
   ArtifactKind,
+  CardActionKind,
   type Artifact,
   type CardFinding,
   type FindingsRound,
@@ -12,7 +13,8 @@ import { message, P } from "../api";
 import { ago } from "../format";
 import { href } from "../router";
 import { caller, can } from "../session";
-import { api, rememberTitles, runs } from "../store";
+import { api, openAsks, rememberTitles, runs } from "../store";
+import { Actions, taskAsks } from "./Actions";
 import { NextLine } from "./Board";
 import { Checks, Phases, PrLink, Section, SourceNotice, StaleTag, Stopped, TaskList, TaskName, useFollow } from "./common";
 import { Forward } from "./Start";
@@ -200,6 +202,15 @@ export function CardBody({ card, project, live }: { card: TaskCard; project: str
   );
 }
 
+/** offersAnswer says the card draws the task's open ask itself. */
+function offersAnswer(card: TaskCard): boolean {
+  return (
+    card.actions.some((a) => a.kind === CardActionKind.ANSWER) &&
+    can(caller.value, P.listAsks) &&
+    taskAsks(openAsks.value, card.task?.id ?? "").length > 0
+  );
+}
+
 export function TaskView(props: { root: string; task: string }) {
   const { root, task } = props;
   const [status, setStatus] = useState<RunStatus | null>(null);
@@ -276,12 +287,14 @@ export function TaskView(props: { root: string; task: string }) {
         {status && <Stopped status={status} />}
         {status && <Checks status={status} />}
         {!r && <NextLine next={card?.next} />}
-        {r?.ask && (
+        {/* the card answers the ask itself where it offers to; else the inbox does */}
+        {r?.ask && !(card && offersAnswer(card)) && (
           <p>
             <a href="/inbox">Answer the ask</a>
           </p>
         )}
       </section>
+      {card && <Actions card={card} project={root} />}
       {card && <CardBody card={card} project={root} live={!!status?.shipment?.pr} />}
       {status && status.gates.length > 0 && (
         <Section title="Flow">

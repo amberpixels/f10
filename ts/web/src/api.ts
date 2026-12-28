@@ -32,6 +32,8 @@ export const P = {
   status: proc(RunService, "getRunStatus"),
   forward: proc(RunService, "forward"),
   start: proc(RunService, "start"),
+  resume: proc(RunService, "resume"),
+  finish: proc(RunService, "finish"),
   createTask: proc(TaskService, "createTask"),
   listAsks: proc(InboxService, "listAsks"),
   answerAsk: proc(InboxService, "answerAsk"),
@@ -116,4 +118,14 @@ export function clients(token: () => string | null, refused: () => void): Client
 export function message(e: unknown): string {
   const ce = ConnectError.from(e);
   return ce.code === Code.PermissionDenied ? `Not allowed: ${ce.rawMessage}` : ce.rawMessage;
+}
+
+/** A Refusal is why a call was turned down and, where the daemon names one, what fixes it. */
+export type Refusal = { reason: string; fix: string };
+
+/** refusal splits an error into its reason and the fix its `fix:` line names. */
+export function refusal(e: unknown): Refusal {
+  const text = message(e);
+  const at = text.indexOf("\nfix: ");
+  return at < 0 ? { reason: text, fix: "" } : { reason: text.slice(0, at), fix: text.slice(at + "\nfix: ".length) };
 }
