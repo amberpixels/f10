@@ -16,7 +16,7 @@ export type PrLike = { number?: number; title?: string; url?: string };
 /**
  * TaskName draws a task name first and id second. It and PrName are the
  * only code that prints a task id or a request number, so no page shows one
- * bare while its title is known: a title the caller lacks is looked up
+ * bare while its title is known. A title the caller lacks is looked up
  * among the ones a board or a card already brought.
  */
 export function TaskName({ task, project }: { task: TaskLike; project: string }) {
@@ -57,7 +57,7 @@ export function PrName({ pr, project }: { pr: PrLike; project: string }) {
   );
 }
 
-/** PrLink is a request by name, opening on its host; plain text with no address. */
+/** PrLink is a request by name, opening on its host. With no address it is plain text. */
 export function PrLink({ pr, project }: { pr: PrLike; project: string }) {
   if (!pr.url) return <PrName pr={pr} project={project} />;
   return (

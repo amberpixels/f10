@@ -53,9 +53,9 @@ func (s *Server) openDashboard() (string, string, string) {
 	return s.local.addr, code, ""
 }
 
-// listenLocal serves the API and the web client on 127.0.0.1: the port
-// Local names, else a free one when another program holds it, since the
-// address is asked over the socket and nothing else needs to know it.
+// listenLocal serves the API and the web client on 127.0.0.1, on the port
+// Local names. When another program holds that port it takes a free one,
+// since the address is asked over the socket and nothing else needs it.
 func (s *Server) listenLocal() (*localServer, error) {
 	listen := func(port int) (net.Listener, error) {
 		return (&net.ListenConfig{}).Listen(s.ctx, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))

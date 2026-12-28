@@ -61,7 +61,7 @@ export function dataURL(bytes: Uint8Array, type: string): string {
 }
 
 /**
- * reportHTML is a demo report ready for its sandboxed frame: each image the
+ * reportHTML is a demo report ready for its sandboxed frame. Each image the
  * report names beside it is read through read and inlined as a data URL,
  * since the frame has no origin a blob URL would resolve in. name is the
  * report's name inside the demo directory.

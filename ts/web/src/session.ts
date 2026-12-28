@@ -53,8 +53,8 @@ export function loopback(host = location.hostname): boolean {
 
 /**
  * takeCode reads the one-time code f10 dashboard put in the address's
- * fragment and removes it from the address at once, so a reload, a
- * bookmark or the history holds no code; "" for none.
+ * fragment and removes it from the address at once. So a reload, a
+ * bookmark or the history holds no code. It returns "" for none.
  */
 export function takeCode(loc: { hash: string; pathname: string; search: string } = location): string {
   const code = new URLSearchParams(loc.hash.replace(/^#/, "")).get("code") ?? "";

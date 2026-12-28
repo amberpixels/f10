@@ -69,7 +69,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 }
 
 // home is the main checkout of the project the command runs in, which the
-// page opens at; "" outside a project, where the page opens on its own
+// page opens at. Outside a project it is "", and the page opens on its own
 // landing.
 func home(ctx context.Context, cmd *cli.Command) string {
 	t, err := target.For(ctx, cmd)

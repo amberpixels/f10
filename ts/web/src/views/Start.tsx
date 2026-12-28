@@ -40,7 +40,7 @@ export function taskList(raw: string): { ids: string[]; range: boolean } {
 }
 
 /** startReply is what a start says it did with a batch, in the ids as the
- * user typed them; "" for one task started alone, which Started draws by name. */
+ * user typed them. It is "" for one task started alone, which Started draws by name. */
 export function startReply(r: { batch: number; attached: boolean; task: string; branch: string }, typed: string) {
   if (r.attached) return `Joined batch ${r.batch}`;
   return r.batch ? `Batch ${r.batch} runs ${typed}` : "";

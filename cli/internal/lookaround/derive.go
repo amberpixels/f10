@@ -442,7 +442,7 @@ func personOf(people []Person, assignee, author string, committers []string) str
 
 // Own reports whether a row grouped under person is the user's, who commits
 // as email and is signed in to the host as login. The user is resolved
-// through personOf, as the row was, so the two never disagree; with no
+// through personOf, as the row was, so the two never disagree. With no
 // people map a row groups under a login or an email, so both are tried.
 func Own(people []Person, person, email, login string) bool {
 	if person == "" {

@@ -185,7 +185,7 @@ func (l *Ledger) FindRefs(ctx context.Context, project, query string, limit int)
 	return out, nil
 }
 
-// SearchRefs is FindRefs on the ledger at Path, read without a write; a
+// SearchRefs is FindRefs on the ledger at Path, read without a write. A
 // missing database knows none.
 func SearchRefs(ctx context.Context, project, query string, limit int) []TaskRef {
 	l, err := OpenRead(ctx, Path(ctx))

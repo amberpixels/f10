@@ -29,8 +29,8 @@ type Inputs struct {
 	Host      *forge.Host
 	HostError string // why there is no host, for the source's error
 
-	// Viewer reads the host login of the signed-in user, beside the lists;
-	// nil, or a failure, leaves Facts.Viewer empty.
+	// Viewer reads the host login of the signed-in user, beside the lists.
+	// A nil Viewer or a failed read leaves Facts.Viewer empty.
 	Viewer func(ctx context.Context) (string, error)
 
 	Tasks func(ctx context.Context) ([]Task, error)

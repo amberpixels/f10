@@ -68,9 +68,9 @@ func (s *artifactService) GetTaskCard(
 	return connect.NewResponse(&f10v1.GetTaskCardResponse{Card: taskCard(t.Layout.StorageRoot, task, src)}), nil
 }
 
-// cardSources is where a card's facts come from besides the storage root,
-// in the order they are asked: the saved board, the ledger's refs, and the
-// tracker, which is the only one that leaves the machine.
+// cardSources is where a card's facts come from besides the storage root.
+// They are asked in the fields' order, and only the tracker leaves the
+// machine.
 type cardSources struct {
 	project string // the project id, which a request's address is built on
 	saved   func() (lookaround.Board, bool)
@@ -208,7 +208,8 @@ func cardRequests(card *f10v1.TaskCard, root storage.Root, task string, saved lo
 }
 
 // requestURL is where request n of project opens, built from the project
-// id for the two hosts f10 knows; "" for any other, so no dead link shows.
+// id for the two hosts f10 knows. Any other host gets "", so no dead link
+// shows.
 func requestURL(project string, n int) string {
 	switch {
 	case strings.HasPrefix(project, "github.com/"):
@@ -271,7 +272,7 @@ func cardFiles(card *f10v1.TaskCard, root storage.Root, task string, files []art
 	}
 }
 
-// findingsRound is one findings file with its findings; a file that does
+// findingsRound is one findings file with its findings. A file that does
 // not parse is the file alone, so one bad file never empties the card.
 func findingsRound(f artifactFile) *f10v1.FindingsRound {
 	out := &f10v1.FindingsRound{File: f.Artifact}

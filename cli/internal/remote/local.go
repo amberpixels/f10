@@ -22,11 +22,10 @@ const LocalToken = "dashboard"
 // and the browser that spends it.
 const codeLife = time.Minute
 
-// A Local is what the daemon asks of the loopback listener the web client
-// is served on for this machine's user: the port, the check in front of the
-// API, and the one-time codes a browser signs in with. Its session token
-// lives in memory alone, so it ends with the daemon and never reaches a
-// file, and it never travels in a url: a code does, and works once.
+// A Local is the loopback listener the web client is served on for this
+// machine's user, as the daemon asks for it. Its session token lives in
+// memory alone, so it ends with the daemon and never reaches a file. The
+// token never travels in a url: a code does, and works once.
 type Local struct {
 	Dir string           // the setting's and the saved tokens' dir
 	App http.Handler     // the web client's files
@@ -79,7 +78,7 @@ func (l *Local) Code() (string, error) {
 
 	now := l.now()
 
-	// spent ones are deleted on use; the rest go once they are too old
+	// a spent code is deleted on use, so only the ones nobody spent age out here
 	for c, until := range l.codes {
 		if !now.Before(until) {
 			delete(l.codes, c)
@@ -95,8 +94,8 @@ func (l *Local) Code() (string, error) {
 	return code, nil
 }
 
-// Exchange spends code for the session token; false for a code never
-// issued, spent already or older than a minute.
+// Exchange spends code for the session token. It answers false for a code
+// never issued, spent already or older than a minute.
 func (l *Local) Exchange(code string) (string, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

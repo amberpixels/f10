@@ -16,7 +16,7 @@ export const OTHERS_SHOWN = 12;
 const FIND_MIN = 2;
 const FIND_PAUSE_MS = 300;
 
-/** matches says whether a row answers a search: its title, id, stage, person or request. */
+/** matches says whether a row answers a search over its title, id, stage, person and request. */
 export function matches(r: Row, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;

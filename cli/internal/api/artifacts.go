@@ -115,9 +115,9 @@ func (s *artifactService) files(ctx context.Context, project, task string) ([]ar
 	return listArtifacts(t.Layout.StorageRoot, task), nil
 }
 
-// listArtifacts is every file root keeps for task, in a fixed order: plan,
-// spike report, handoff, verdicts, findings rounds, the demo's files, then
-// what finish or a re-plan archived.
+// listArtifacts is every file root keeps for task, in a fixed order. The
+// live plan, spike report and handoff come first. Verdicts, findings rounds
+// and the demo's files follow, then what finish or a re-plan archived.
 func listArtifacts(root storage.Root, task string) []artifactFile {
 	if root == "" {
 		return nil

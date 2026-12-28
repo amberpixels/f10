@@ -106,7 +106,7 @@ type Server struct {
 	rmu      sync.Mutex    // one reconcile at a time, so a tick never undoes an off
 	remoteAt RemoteState
 	local    *localServer    // the loopback listener, nil until f10 dashboard asks
-	lmu      sync.Mutex      // guards local and localWhy; one bind at a time
+	lmu      sync.Mutex      // guards local and localWhy, so one bind runs at a time
 	localWhy string          // why the last bind failed, so it is logged once
 	session  []string        // the newest local session's environment
 	calls    int             // calls in flight, an event stream among them

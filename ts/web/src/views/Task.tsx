@@ -26,7 +26,7 @@ export function fileHref(project: string, task: string, a: Artifact): string {
   return href("/artifact", { p: project, t: task, k: kindWord(a.kind), n: a.name });
 }
 
-/** settled is how a finding was settled, in a word; open while resolve has not reached it. */
+/** settled is how a finding was settled, in a word. It is open while resolve has not reached it. */
 export function settled(f: CardFinding): string {
   return f.verdict || "open";
 }
@@ -167,7 +167,7 @@ export function CardBody({ card, project, live }: { card: TaskCard; project: str
       {series.length > 0 && (
         <Section title="Review findings">
           {series.map((s, i) =>
-            // the open series, else the newest archived, stays open; older ones fold
+            // the first series stays open, and the older ones fold
             i === 0 ? (
               s.rounds.map((r) => <Round key={r.file?.name} round={r} project={project} task={task} />)
             ) : (

@@ -153,8 +153,8 @@ func Collect(
 }
 
 // Saved is the target's state board as last read and saved, derived for the
-// caller's edition and people with no read at all; ok is false with none
-// saved.
+// caller's edition and people with no read at all. With none saved, ok is
+// false.
 //
 //nolint:lostfield // derives a board from a file: nothing is converted field by field
 func Saved(ctx context.Context, t *target.Target, now time.Time, people []lookaround.Person) (lookaround.Board, bool) {
