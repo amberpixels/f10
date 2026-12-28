@@ -186,6 +186,8 @@ For a Rails app:
 
 `pr.md` sets the PR's title shape, body shape and labels.
 It may name **owned sections**, headings whose content something else maintains (a screenshots section a script regenerates): a `pr` entry that refreshes an open PR rewrites the rest of the description from the full diff and copies those sections verbatim.
+It may also place or rename the additions section, `## Also in this change`, which lists the work the task did not ask for.
+That section is never an owned one, because every `pr` entry renders it again from the change's lore.
 
 ## Roles
 

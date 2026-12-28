@@ -274,12 +274,17 @@ func prStep(f Facts, a Args) []Action {
 
 	out = append(out,
 		Action{
-			Text: "Bring the intent up to date: read the change's intent and additions, and when the intent no longer describes " +
-				"what ships, supersede it. Nothing to add writes nothing; a failure is one line in the report.",
-			When: "the unit's header names this as the flow's last pr entry",
+			Text: "Read the change's lore: its intent, its additions and its catchup decisions.",
 			Run: []Line{
 				line(cli("lore", "change").A(id(a))),
 				line(cli("lore", "show").A("<change>").F("json", "")),
+			},
+		},
+		Action{
+			Text: "Bring the intent up to date: when it no longer describes what ships, supersede it. " +
+				"Nothing to add writes nothing; a failure is one line in the report.",
+			When: "the unit's header names this as the flow's last pr entry",
+			Run: []Line{
 				line(
 					cli(
 						"lore",
@@ -299,10 +304,10 @@ func prStep(f Facts, a Args) []Action {
 		Action{
 			Text: "Draft the title (with no id: the command adds the id and riders) and the body in a temp file outside the repo; " + stealthNote(
 				f,
-			) + ". The description of the change follows the intent. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.",
+			) + ". The description of the change follows the intent, less what the additions section lists. After it comes ## Also in this change, " +
+				"one line per addition the change's lore holds and left out with none, then ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.",
 			Run: []Line{
 				line(cli("task", "ref").A("<id>...").F("md", "")),
-				line(cli("lore", "show").A(id(a)).F("json", "")),
 			},
 		},
 		commitAction(stealthNote(f), "implement", "the tree holds uncommitted work"),
@@ -319,7 +324,7 @@ func prStep(f Facts, a Args) []Action {
 			},
 		},
 		Action{
-			Text: "Refresh: push first, never forcing; rewrite the title and the body from scratch from the task, the plan, the intent and the diff, links fresh. Someone else's PR stops after the push.",
+			Text: "Refresh: push first, never forcing; rewrite the title and the body from scratch from the task, the plan, the intent, the additions and the diff, links fresh. Someone else's PR stops after the push.",
 			When: "a PR is open",
 			Run: []Line{
 				line(shell("git push")),
@@ -343,7 +348,8 @@ func prStep(f Facts, a Args) []Action {
 	return append(
 		out,
 		Action{
-			Text: "Never merge. Report the branch, pr and handoff rows, and whether the PR was opened, refreshed or only pushed to.",
+			Text: "Never merge. Report the branch, pr and handoff rows, and whether the PR was opened, refreshed or only pushed to. " +
+				"On the flow's last pr entry, name each addition that is large and unrelated to the task and propose a task for it; never split the change.",
 		},
 		failAction("ship"),
 	)

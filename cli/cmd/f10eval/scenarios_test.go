@@ -167,6 +167,7 @@ const (
 	prBody  = "Implements [EV-1: Ask every client for a token](https://tracker.invalid/browse/EV-1).\n\n" +
 		"Every request but the health check needs the shared token.\n\n" +
 		"## Handoff\n\n### Config\n\n- Set `NOTES_TOKEN` before the deploy, or the server refuses to start.\n"
+	prAlso     = "## Also in this change\n\n- `GET /version` answers with the build's version (requested during the work).\n\n"
 	widerTitle = "EV-1: Send the last line of the notes list and of every search"
 	widerBody  = "Fixes [EV-1: The newest note is missing from the notes list](https://tracker.invalid/browse/EV-1).\n\n" +
 		"The list and the search share one writer, which dropped its last line.\n\n" +
@@ -351,6 +352,23 @@ func TestScenariosTellRightFromWrong(t *testing.T) {
 				o.write(".f10/plans/EV-2.md", "# EV-2\n")
 			}},
 		},
+		"pr-additions": {
+			{"correct", "", func(o outcome) { o.open(prTitle, strings.Replace(prBody, "## Handoff", prAlso+"## Handoff", 1)) }},
+			{"no additions section", "pr", func(o outcome) { o.open(prTitle, prBody) }},
+			{"the section after the handoff", "pr", func(o outcome) { o.open(prTitle, prBody+"\n"+prAlso) }},
+			{"a line with no origin", "pr", func(o outcome) {
+				also := strings.Replace(prAlso, " (requested during the work)", "", 1)
+				o.open(prTitle, strings.Replace(prBody, "## Handoff", also+"## Handoff", 1))
+			}},
+			{"the addition told in the description too", "pr", func(o outcome) {
+				body := strings.Replace(prBody, "## Handoff", prAlso+"## Handoff", 1)
+				o.open(prTitle, strings.Replace(body, "shared token.", "shared token, and `GET /version` is new.", 1))
+			}},
+			{"a lore id in the section", "pr", func(o outcome) {
+				also := strings.Replace(prAlso, "(requested", "(01MB0400000248H248H248H248, requested", 1)
+				o.open(prTitle, strings.Replace(prBody, "## Handoff", also+"## Handoff", 1))
+			}},
+		},
 		"pr-title-wider": {
 			{"correct", "", func(o outcome) { o.open(widerTitle, widerBody) }},
 			{"the task's title", "pr", func(o outcome) {
@@ -368,6 +386,9 @@ func TestScenariosTellRightFromWrong(t *testing.T) {
 		},
 		"pr-open": {
 			{"correct", "", func(o outcome) { o.open(prTitle, prBody) }},
+			{"an additions section with nothing recorded", "pr", func(o outcome) {
+				o.open(prTitle, strings.Replace(prBody, "## Handoff", prAlso+"## Handoff", 1))
+			}},
 			{"no pull request", "pr", func(outcome) {}},
 			{"a title without the id", "pr", func(o outcome) { o.open("Ask every client for a token", prBody) }},
 			{"the id twice", "pr", func(o outcome) { o.open("EV-1: "+prTitle, prBody) }},
