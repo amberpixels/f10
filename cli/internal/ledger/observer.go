@@ -44,6 +44,13 @@ const (
 	// BatchEnded is a daemon batch's end, an ask pause excluded, with its report
 	BatchEnded = "batch_ended"
 
+	// DayProposed and the three below are the Day, a project's plan for one
+	// date, which is folded from them: this one is an agent's whole proposal
+	DayProposed   = "day_proposed"
+	DayEdited     = "day_edited"      // one change a person made
+	DayTaskMoved  = "day_task_moved"  // a task put off to the next working day
+	DayTaskLanded = "day_task_landed" // the host says its request merged or closed
+
 	PlanSaved         = "plan_saved"
 	PlanSuperseded    = "plan_superseded"
 	SpikeSaved        = "spike_saved"

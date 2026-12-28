@@ -174,3 +174,19 @@ func midnight(t time.Time) time.Time {
 
 	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
 }
+
+// NextWorkday is local midnight of the first working day after day's. With
+// no working day set at all it is the day after.
+func NextWorkday(day time.Time, w Workdays) time.Time {
+	next := midnight(day).AddDate(0, 0, 1)
+
+	for range 7 {
+		if w[next.Weekday()] {
+			return next
+		}
+
+		next = next.AddDate(0, 0, 1)
+	}
+
+	return midnight(day).AddDate(0, 0, 1)
+}

@@ -40,6 +40,7 @@ type Clients struct {
 	Runs   f10v1connect.RunServiceClient
 	Tasks  f10v1connect.TaskServiceClient
 	Board  f10v1connect.BoardServiceClient
+	Day    f10v1connect.DayServiceClient
 	Agents agentsv1connect.AgentServiceClient
 	Inbox  agentsv1connect.InboxServiceClient
 
@@ -98,6 +99,7 @@ func over(c *http.Client, base string, local bool) *Clients {
 		Runs:      f10v1connect.NewRunServiceClient(hc, base),
 		Tasks:     f10v1connect.NewTaskServiceClient(hc, base),
 		Board:     f10v1connect.NewBoardServiceClient(hc, base),
+		Day:       f10v1connect.NewDayServiceClient(hc, base),
 		Agents:    agentsv1connect.NewAgentServiceClient(hc, base),
 		Inbox:     agentsv1connect.NewInboxServiceClient(hc, base),
 		inProcess: local,

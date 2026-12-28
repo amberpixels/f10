@@ -38,6 +38,10 @@ type (
 	WatchReportedPayload     = f10v1.WatchReported
 	ParentDeliveredPayload   = f10v1.ParentDelivered
 	BatchEndedPayload        = f10v1.BatchEnded
+	DayProposedPayload       = f10v1.DayProposed
+	DayEditedPayload         = f10v1.DayEdited
+	DayTaskMovedPayload      = f10v1.DayTaskMoved
+	DayTaskLandedPayload     = f10v1.DayTaskLanded
 
 	// AgentProfile and the four below are the messages payloads nest.
 	AgentProfile = f10v1.AgentProfile
@@ -88,6 +92,10 @@ func init() {
 	register[*WatchReportedPayload](kinds, WatchReported)
 	register[*ParentDeliveredPayload](kinds, ParentDelivered)
 	register[*BatchEndedPayload](kinds, BatchEnded)
+	register[*DayProposedPayload](kinds, DayProposed)
+	register[*DayEditedPayload](kinds, DayEdited)
+	register[*DayTaskMovedPayload](kinds, DayTaskMoved)
+	register[*DayTaskLandedPayload](kinds, DayTaskLanded)
 
 	// v2 of each added the run context's keys
 	additive(kinds, RunStarted, 2)

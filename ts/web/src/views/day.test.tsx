@@ -1,0 +1,332 @@
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { render } from "preact";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { PrRefSchema } from "../../../gen/f10/v1/board_pb";
+import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
+import { DayCarriedSchema, DayMovedSchema, DayOutSchema, DaySchema, DayTaskSchema, DayTaskState, type Day } from "../../../gen/f10/v1/day_pb";
+import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
+import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
+import { P as procs } from "../api";
+import { moved, R_MAX, R_MIN, radius, sizeText, WARN_MS, windowText, windowWarning } from "../day";
+import { caller } from "../session";
+import { api, dayChanged } from "../store";
+import { DayBody, DayView, Timeline, type DayActions } from "./Day";
+
+const P = "github.com/acme/widgets";
+
+const roots: Element[] = [];
+
+function mount(node: preact.ComponentChild) {
+  const root = document.createElement("div");
+  document.body.append(root);
+  render(node, root);
+  roots.push(root);
+  return root;
+}
+
+const tick = () => new Promise((r) => setTimeout(r));
+
+const ref = (id: string, title = "") => create(TaskRefSchema, { id, title });
+
+// 07:00 in Kyiv on the 29th, which is 05:00 UTC
+const seven = new Date(Date.UTC(2026, 11, 29, 5, 0));
+const before7 = create(DayWindowSchema, { end: timestampFromDate(seven), zone: "Europe/Kyiv" });
+
+const task = (id: string, title: string, o: MessageInitShape<typeof DayTaskSchema> = {}) =>
+  create(DayTaskSchema, {
+    task: ref(id, title),
+    pr: create(PrRefSchema, { number: Number(id.slice(3)) + 30, title: `Request for ${title}`, url: `https://example.com/pull/${id}` }),
+    group: "merge now",
+    state: DayTaskState.PLANNED,
+    ...o,
+  });
+
+const day = (o: MessageInitShape<typeof DaySchema> = {}): Day =>
+  create(DaySchema, {
+    date: "2026-12-29",
+    zone: "Europe/Kyiv",
+    saved: true,
+    editable: true,
+    next: "FT-2",
+    groups: [
+      create(DayGroupSchema, { name: "merge now", reason: "green and reviewed" }),
+      create(DayGroupSchema, { name: "read closely" }),
+      create(DayGroupSchema, { name: "deploy alone" }),
+      create(DayGroupSchema, { name: "waiting" }),
+    ],
+    tasks: [
+      task("FT-1", "Load the board at once", { state: DayTaskState.FINISHED, additions: 5000, landedAt: timestampFromDate(seven) }),
+      task("FT-2", "Four small fixes", {
+        additions: 1,
+        after: [ref("FT-1", "Load the board at once"), ref("FT-77", "Elsewhere")],
+        window: before7,
+        note: "touches billing",
+        carried: create(DayCarriedSchema, { from: "2026-12-28", reason: "users are on", stage: "ready", next: "only the merge is left" }),
+        stage: "in review",
+      }),
+      task("FT-3", "A home page per project", { group: "waiting", additions: 300, deletions: 100, after: [ref("FT-2", "Four small fixes")] }),
+      task("FT-4", "Tidy the picker", { state: DayTaskState.CLOSED, group: "read closely" }),
+    ],
+    moved: [create(DayMovedSchema, { task: ref("FT-5", "Split the store"), to: "2026-12-30", reason: "deploy alone", window: before7 })],
+    leftOut: [
+      create(DayOutSchema, { task: ref("FT-6", "Rename the flag"), reason: "checks red" }),
+      create(DayOutSchema, { task: ref("FT-7", "Old idea"), reason: "", yours: true }),
+    ],
+    ...o,
+  });
+
+const noop: DayActions = { order: () => {}, group: () => {}, note: () => {}, remove: () => {}, add: () => {}, move: () => {} };
+
+afterEach(() => {
+  // unmounted, so a page of one test does not read the Day in the next
+  for (const r of roots.splice(0)) render(null, r);
+  vi.restoreAllMocks();
+  document.body.innerHTML = "";
+  caller.value = null;
+});
+
+describe("the Day's helpers", () => {
+  it("sizes a circle by its change, between a floor and a ceiling", () => {
+    expect(radius(0)).toBe(R_MIN);
+    expect(radius(-5)).toBe(R_MIN);
+    expect(radius(1_000_000)).toBe(R_MAX);
+    expect(radius(400)).toBeGreaterThan(radius(40));
+    // the area, not the radius, follows the size
+    const area = (n: number) => radius(n) ** 2 - R_MIN ** 2;
+    expect(area(1000) / area(500)).toBeCloseTo(2);
+  });
+
+  it("moves a task one place and stops at an end", () => {
+    expect(moved(["a", "b", "c"], 1, -1)).toEqual(["b", "a", "c"]);
+    expect(moved(["a", "b", "c"], 2, 1)).toEqual(["a", "b", "c"]);
+    expect(moved(["a", "b", "c"], 0, -1)).toEqual(["a", "b", "c"]);
+  });
+
+  it("prints a window in its own zone and warns before it closes", () => {
+    expect(windowText(before7)).toBe("before 07:00 Europe/Kyiv");
+    expect(windowText(create(DayWindowSchema, { start: timestampFromDate(new Date(seven.getTime() - 3600_000)), end: before7.end, zone: "Europe/Kyiv" }))).toBe(
+      "06:00-07:00 Europe/Kyiv",
+    );
+    expect(windowText(undefined)).toBe("");
+
+    expect(windowWarning(before7, seven.getTime() - WARN_MS - 60_000)).toBe("");
+    expect(windowWarning(before7, seven.getTime() - 25 * 60_000)).toBe("closes in 25 min");
+    expect(windowWarning(before7, seven.getTime() + 90 * 60_000)).toBe("closed 1 h 30 min ago");
+    expect(windowWarning(create(DayWindowSchema, { start: before7.end }), seven.getTime())).toBe("");
+    expect(sizeText(0, 0)).toBe("");
+    expect(sizeText(40, 2)).toBe("+40 −2");
+  });
+});
+
+describe("the Day's timeline", () => {
+  it("draws a circle per task in order, the finished filled and the next ringed", () => {
+    const root = mount(<Timeline day={day()} />);
+    const dots = [...root.querySelectorAll(".day-dot")];
+
+    expect(dots.map((d) => d.getAttribute("data-state"))).toEqual(["finished", "planned", "planned", "closed"]);
+    const xs = dots.map((d) => Number(d.getAttribute("cx")));
+    expect([...xs].sort((a, b) => a - b)).toEqual(xs);
+
+    const rs = dots.map((d) => Number(d.getAttribute("r")));
+    expect(rs[0]).toBe(R_MAX);
+    expect(rs[1]).toBeGreaterThanOrEqual(R_MIN);
+    expect(rs[2]).toBeGreaterThan(rs[1]);
+
+    // one ring, on the next task
+    expect(root.querySelectorAll(".day-next").length).toBe(1);
+    expect(root.querySelector(".day-next")!.getAttribute("cx")).toBe(dots[1].getAttribute("cx"));
+
+    // a line per "must land before" inside the Day, none for a task outside it
+    expect([...root.querySelectorAll(".day-arc")].map((a) => a.getAttribute("data-arc"))).toEqual(["0-1", "1-2"]);
+
+    // the finished part runs to the last finished task
+    expect(root.querySelector(".day-rail.done")!.getAttribute("x2")).toBe(dots[0].getAttribute("cx"));
+  });
+
+  it("gives three groups a colour and names every group", () => {
+    const root = mount(<Timeline day={day()} />);
+    const dots = [...root.querySelectorAll(".day-dot")];
+    expect(dots[0].classList.contains("g0")).toBe(true);
+    expect(dots[3].classList.contains("g1")).toBe(true);
+    // the fourth group shares the neutral colour
+    expect(dots[2].classList.contains("gx")).toBe(true);
+    expect([...root.querySelectorAll(".day-legend strong")].map((s) => s.textContent)).toEqual(["merge now", "read closely", "deploy alone", "waiting"]);
+  });
+
+  it("draws nothing for an empty Day", () => {
+    expect(mount(<Timeline day={day({ tasks: [] })} />).querySelector("svg")).toBeNull();
+  });
+});
+
+describe("the Day's cards", () => {
+  it("follow the timeline's order, each with its state", () => {
+    const root = mount(<DayBody day={day()} project={P} now={seven.getTime() - 25 * 60_000} />);
+    const cards = [...root.querySelectorAll(".day-card")];
+
+    expect(cards.map((c) => c.querySelector(".ref-name")!.textContent)).toEqual([
+      "Load the board at once",
+      "Four small fixes",
+      "A home page per project",
+      "Tidy the picker",
+    ]);
+    expect(cards[0].textContent).toContain("finished");
+    expect(cards[1].querySelector(".day-next-tag")).not.toBeNull();
+    expect(cards[3].textContent).toContain("closed unmerged");
+
+    // a carried task says where it came from, why, and how ready it was
+    expect(cards[1].querySelector(".day-carried")!.textContent).toBe("Moved from 2026-12-28: users are on · then ready, only the merge is left");
+    expect(cards[1].textContent).toContain("Window: before 07:00 Europe/Kyiv");
+    expect(cards[1].querySelector(".day-warn")!.textContent).toContain("closes in 25 min");
+    expect(cards[1].textContent).toContain("touches billing");
+    expect(cards[2].textContent).toContain("+300 −100 lines");
+  });
+
+  it("says a window has closed, and stops warning once the task landed", () => {
+    const late = seven.getTime() + 10 * 60_000;
+    const root = mount(<DayBody day={day()} project={P} now={late} />);
+    expect(root.querySelector(".day-warn")!.textContent).toContain("closed 10 min ago");
+
+    const landed = day();
+    landed.tasks[1].state = DayTaskState.FINISHED;
+    expect(mount(<DayBody day={landed} project={P} now={late} />).querySelector(".day-warn")).toBeNull();
+  });
+
+  it("lists what was put off and left out, by name", () => {
+    const root = mount(<DayBody day={day()} project={P} now={0} />);
+    const groups = [...root.querySelectorAll(".group")];
+
+    expect(groups[0].querySelector("h3")!.textContent).toBe("Moved");
+    expect(groups[0].querySelector("li")!.textContent).toContain("Split the store");
+    expect(groups[0].querySelector("li")!.textContent).toContain("to 2026-12-30: deploy alone · before 07:00 Europe/Kyiv");
+    expect(groups[0].querySelector("li a[href*='/day?']")!.getAttribute("href")).toContain("d=2026-12-30");
+
+    const out = [...groups[1].querySelectorAll("li")];
+    expect(out[0].textContent).toContain("Rename the flag");
+    expect(out[0].textContent).toContain("checks red");
+    expect(out[1].textContent).toContain("no reason given · removed by you");
+  });
+
+  it("shows no task id or request number outside a reference", () => {
+    const root = mount(<DayBody day={day()} project={P} now={0} actions={noop} />);
+    const copy = root.cloneNode(true) as Element;
+    copy.querySelectorAll("[data-ref]").forEach((e) => e.remove());
+    expect(copy.textContent).not.toMatch(/\b[A-Z]+-\d+\b/);
+    expect(copy.textContent).not.toMatch(/#\d+/);
+    for (const r of root.querySelectorAll("[data-ref]")) expect(r.querySelector(".ref-id"), r.textContent ?? "").not.toBeNull();
+  });
+
+  it("is read-only with no actions, and says what to run for a date with no Day", () => {
+    const root = mount(<DayBody day={day({ editable: false })} project={P} now={0} />);
+    expect(root.querySelector(".day-controls")).toBeNull();
+    expect(root.querySelector(".day-add")).toBeNull();
+    expect(root.querySelector("button")).toBeNull();
+
+    const fresh = mount(<DayBody day={day({ saved: false, tasks: [day().tasks[1]], moved: [], leftOut: [] })} project={P} now={0} />);
+    expect(fresh.textContent).toContain("No Day is saved for this date. Run /f10:dashboard");
+    expect(fresh.textContent).toContain("These tasks were put off to it.");
+    expect(fresh.querySelectorAll(".day-card").length).toBe(1);
+  });
+});
+
+describe("changing the Day", () => {
+  const change = (el: Element, value: string) => {
+    (el as HTMLInputElement).value = value;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  it("calls one action per change", () => {
+    const calls: unknown[][] = [];
+    const rec =
+      (name: string) =>
+      (...args: unknown[]) =>
+        void calls.push([name, ...args]);
+    const actions: DayActions = { order: rec("order"), group: rec("group"), note: rec("note"), remove: rec("remove"), add: rec("add"), move: rec("move") };
+
+    const root = mount(<DayBody day={day()} project={P} now={0} actions={actions} />);
+    const cards = [...root.querySelectorAll(".day-card")];
+
+    // a finished or closed task takes no change
+    expect(cards[0].querySelector(".day-controls")).toBeNull();
+    expect(cards[3].querySelector(".day-controls")).toBeNull();
+
+    const two = cards[1];
+    (two.querySelector('button[aria-label="Move Four small fixes down"]') as HTMLButtonElement).click();
+    (two.querySelector('button[aria-label="Move Four small fixes up"]') as HTMLButtonElement).click();
+    change(two.querySelector('input[list="day-groups"]')!, "deploy alone");
+    change(two.querySelectorAll(".day-controls input")[1], "after the backfill");
+
+    const forms = two.querySelectorAll("form");
+    (forms[0].querySelector('input[name="reason"]') as HTMLInputElement).value = "users are on";
+    (forms[0].querySelector('input[name="before"]') as HTMLInputElement).value = "07:00";
+    forms[0].dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    (forms[1].querySelector('input[name="reason"]') as HTMLInputElement).value = "not today";
+    forms[1].dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+
+    const add = root.querySelector(".day-add") as HTMLFormElement;
+    (add.querySelector("input") as HTMLInputElement).value = " FT-6 ";
+    add.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    ([...root.querySelectorAll("button")].find((b) => b.textContent === "Add to the Day") as HTMLButtonElement).click();
+
+    expect(calls).toEqual([
+      ["order", ["FT-1", "FT-3", "FT-2", "FT-4"]],
+      ["order", ["FT-2", "FT-1", "FT-3", "FT-4"]],
+      ["group", "FT-2", "deploy alone"],
+      ["note", "FT-2", "after the backfill"],
+      ["move", "FT-2", "users are on", "", "07:00"],
+      ["remove", "FT-2", "not today"],
+      ["add", "FT-6"],
+      ["add", "FT-6"],
+    ]);
+  });
+
+  it("draws a reorder at once and puts it back when it is refused", async () => {
+    caller.value = create(CallerSchema, { local: true });
+    vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day() } as never);
+    const editDay = vi.spyOn(api.day, "editDay").mockRejectedValue(new Error("the Day of 2026-12-29 is past"));
+
+    const root = mount(<DayView project={P} date="" />);
+    await tick();
+    await tick();
+
+    const names = () => [...root.querySelectorAll(".day-card .run-head .ref-name")].map((n) => n.textContent);
+    (root.querySelector('button[aria-label="Move A home page per project up"]') as HTMLButtonElement).click();
+    await tick();
+    await tick();
+
+    expect(editDay.mock.calls[0][0]).toMatchObject({ project: P, edit: { day: "2026-12-29", change: { case: "order" } } });
+    expect(names().slice(0, 3)).toEqual(["Load the board at once", "Four small fixes", "A home page per project"]);
+    expect(root.querySelector(".error")!.textContent).toContain("is past");
+  });
+
+  it("hides every control from a device that may only read", async () => {
+    caller.value = create(CallerSchema, { procedures: [procs.day] });
+    vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day() } as never);
+
+    const root = mount(<DayView project={P} date="" />);
+    await tick();
+    await tick();
+
+    expect(root.querySelectorAll(".day-card").length).toBe(4);
+    expect(root.querySelector(".day-controls")).toBeNull();
+  });
+});
+
+describe("a Day that changed elsewhere", () => {
+  it("is read with a host check on opening, and again with none when a Day row arrives", async () => {
+    caller.value = create(CallerSchema, { local: true });
+    const getDay = vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day() } as never);
+
+    mount(<DayView project={P} date="2026-12-29" />);
+    await tick();
+    await tick();
+    expect(getDay.mock.calls.map((c) => c[0])).toEqual([{ project: P, date: "2026-12-29", check: true }]);
+
+    dayChanged.value++;
+    await tick();
+    await tick();
+    expect(getDay.mock.calls.length).toBe(2);
+    expect(getDay.mock.calls[1][0]).toEqual({ project: P, date: "2026-12-29", check: false });
+  });
+});

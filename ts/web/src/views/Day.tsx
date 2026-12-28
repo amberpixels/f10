@@ -1,0 +1,521 @@
+import type { MessageInitShape } from "@bufbuild/protobuf";
+import { useEffect, useRef, useState } from "preact/hooks";
+
+import { DayTaskState, type Day, type DayTask } from "../../../gen/f10/v1/day_pb";
+import type { DayEditedSchema } from "../../../gen/f10/v1/events_pb";
+import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
+import { message, P } from "../api";
+import { groupClass, moved, radius, sizeText, windowText, windowWarning } from "../day";
+import { ago } from "../format";
+import { href } from "../router";
+import { caller, can } from "../session";
+import { api, dayChanged, project as current, projects, rememberTitles, setProject } from "../store";
+import { NextLine } from "./Board";
+import { PrLink, ProjectPicker, Section, TaskLink, TaskList } from "./common";
+
+type Change = MessageInitShape<typeof DayEditedSchema>["change"];
+
+/** The shortest text the ledger is asked for a task to add, and how long typing must pause first. */
+const FIND_MIN = 2;
+const FIND_PAUSE_MS = 300;
+
+/** How often an open Day asks the host again. */
+const CHECK_MS = 60_000;
+
+/** What a person can do to a Day. Each is one call. */
+export type DayActions = {
+  order: (ids: string[]) => void;
+  group: (task: string, name: string) => void;
+  note: (task: string, text: string) => void;
+  remove: (task: string, reason: string) => void;
+  add: (task: string) => void;
+  move: (task: string, reason: string, from: string, before: string) => void;
+};
+
+const finished = (t: DayTask) => t.state === DayTaskState.FINISHED;
+const planned = (t: DayTask) => t.state === DayTaskState.PLANNED || t.state === DayTaskState.UNSPECIFIED;
+const id = (t: DayTask) => t.task?.id ?? "";
+const anchor = (task: string) => `day-task-${task}`;
+
+const PITCH = 68;
+const TOP = 46;
+const BASE = 84;
+
+/**
+ * Timeline draws the Day in order: a circle per task sized by its change
+ * and coloured by its group, an arc from each task to one it waits on, the
+ * finished tasks filled, and the next one ringed. The number under a circle
+ * is the task's place in the list below, which is where its name is.
+ */
+export function Timeline({ day }: { day: Day }) {
+  const tasks = day.tasks;
+  if (tasks.length === 0) return null;
+  const groups = day.groups.map((g) => g.name);
+  const x = (i: number) => PITCH / 2 + i * PITCH;
+  const y = BASE - 28;
+  const at = new Map(tasks.map((t, i) => [id(t).toUpperCase(), i]));
+  // the finished part: from the start through the last finished task
+  const done = tasks.reduce((last, t, i) => (finished(t) ? i : last), -1);
+  const width = tasks.length * PITCH;
+  return (
+    <div class="day-timeline">
+      <svg viewBox={`0 0 ${width} ${BASE + 34}`} width={width} height={BASE + 34} role="img" aria-label="The Day in order">
+        <line class="day-rail" x1={x(0)} y1={y} x2={x(tasks.length - 1)} y2={y} />
+        {done >= 0 && <line class="day-rail done" x1={x(0)} y1={y} x2={x(done)} y2={y} />}
+        {tasks.flatMap((t, i) =>
+          t.after.flatMap((a) => {
+            const j = at.get(a.id.toUpperCase());
+            if (j === undefined || j === i) return [];
+            const rise = Math.min(TOP - 6, 14 + Math.abs(i - j) * 8);
+            return [
+              <path
+                key={`${i}-${j}`}
+                class="day-arc"
+                data-arc={`${j}-${i}`}
+                d={`M ${x(j)} ${y} Q ${(x(i) + x(j)) / 2} ${y - rise * 2} ${x(i)} ${y}`}
+              />,
+            ];
+          }),
+        )}
+        {tasks.map((t, i) => {
+          const r = radius(t.additions + t.deletions);
+          const title = t.task?.title ?? "";
+          const size = sizeText(t.additions, t.deletions);
+          const state = finished(t) ? "finished" : planned(t) ? "planned" : "closed";
+          const next = id(t) === day.next;
+          return (
+            <a key={id(t)} href={`#${anchor(id(t))}`} aria-label={title || id(t)}>
+              {/* the hit target is larger than the mark */}
+              <circle class="day-hit" cx={x(i)} cy={y} r={Math.max(r + 6, 18)} />
+              {next && <circle class="day-next" cx={x(i)} cy={y} r={r + 5} />}
+              <circle class={`day-dot ${state} ${groupClass(groups.indexOf(t.group))}`} data-state={state} cx={x(i)} cy={y} r={r} />
+              {(title || size) && <title>{[title, size && `${size} lines`, state].filter(Boolean).join(" · ")}</title>}
+              <text class="day-ord" x={x(i)} y={BASE + 14}>
+                {i + 1}
+              </text>
+              {next && (
+                <text class="day-ord strong" x={x(i)} y={BASE + 28}>
+                  next
+                </text>
+              )}
+            </a>
+          );
+        })}
+      </svg>
+      <ul class="day-legend">
+        {day.groups.map((g, i) => (
+          <li key={g.name}>
+            <span class={`day-swatch ${groupClass(i)}`} />
+            <strong>{g.name}</strong>
+            {g.reason && <span class="muted"> {g.reason}</span>}
+          </li>
+        ))}
+        <li class="muted small">filled: finished · ring: next · size: lines changed</li>
+      </ul>
+    </div>
+  );
+}
+
+function Window({ task, now }: { task: DayTask; now: number }) {
+  const text = windowText(task.window);
+  if (!text) return null;
+  const warn = planned(task) ? windowWarning(task.window, now) : "";
+  return (
+    <p class="small">
+      Window: {text}
+      {warn && (
+        <strong class="day-warn" role="status">
+          {" "}
+          ⚠ {warn}
+        </strong>
+      )}
+    </p>
+  );
+}
+
+function Controls(props: { day: Day; task: DayTask; index: number; actions: DayActions }) {
+  const { day, task, index, actions } = props;
+  const ids = day.tasks.map(id);
+  const name = task.task?.title || id(task);
+  return (
+    <div class="day-controls">
+      <button class="link" aria-label={`Move ${name} up`} disabled={index === 0} onClick={() => actions.order(moved(ids, index, -1))}>
+        ↑ Up
+      </button>
+      <button
+        class="link"
+        aria-label={`Move ${name} down`}
+        disabled={index === ids.length - 1}
+        onClick={() => actions.order(moved(ids, index, 1))}
+      >
+        ↓ Down
+      </button>
+      <label class="inline">
+        Group
+        <input
+          list="day-groups"
+          value={task.group}
+          onChange={(e) => {
+            const v = (e.target as HTMLInputElement).value.trim();
+            if (v && v !== task.group) actions.group(id(task), v);
+          }}
+        />
+      </label>
+      <label class="inline grow">
+        Note
+        <input
+          value={task.note}
+          placeholder="a risk, an order, a blocker"
+          onChange={(e) => {
+            const v = (e.target as HTMLInputElement).value.trim();
+            if (v !== task.note) actions.note(id(task), v);
+          }}
+        />
+      </label>
+      <details class="day-form">
+        <summary>Move to tomorrow</summary>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.target as HTMLFormElement);
+            actions.move(id(task), String(f.get("reason") ?? ""), String(f.get("from") ?? ""), String(f.get("before") ?? ""));
+          }}
+        >
+          <label>
+            Reason, if any
+            <input name="reason" />
+          </label>
+          <label>
+            Not before
+            <input name="from" type="time" />
+          </label>
+          <label>
+            Must land by
+            <input name="before" type="time" />
+          </label>
+          <p class="muted small">Times are in {day.zone}, on the next working day.</p>
+          <button type="submit">Move it</button>
+        </form>
+      </details>
+      <details class="day-form">
+        <summary>Remove</summary>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            actions.remove(id(task), String(new FormData(e.target as HTMLFormElement).get("reason") ?? ""));
+          }}
+        >
+          <label>
+            Reason, if any
+            <input name="reason" />
+          </label>
+          <button type="submit">Remove from the Day</button>
+        </form>
+      </details>
+    </div>
+  );
+}
+
+function TaskCard(props: { day: Day; task: DayTask; index: number; project: string; now: number; actions?: DayActions }) {
+  const { day, task, index, project, now, actions } = props;
+  const groups = day.groups.map((g) => g.name);
+  const size = sizeText(task.additions, task.deletions);
+  const c = task.carried;
+  return (
+    <li class="card day-card" id={anchor(id(task))}>
+      <div class="run-head">
+        <span class="day-ordinal">{index + 1}</span>
+        {task.task && <TaskLink task={task.task} project={project} />}
+        {finished(task) && <span class="tag checks-green">finished {ago(task.landedAt, now)}</span>}
+        {task.state === DayTaskState.CLOSED && <span class="tag">closed unmerged</span>}
+        {id(task) === day.next && <span class="tag day-next-tag">next</span>}
+        {task.group && (
+          <span class="tag">
+            <span class={`day-swatch ${groupClass(groups.indexOf(task.group))}`} />
+            {task.group}
+          </span>
+        )}
+      </div>
+      {task.pr && (
+        <div class="small">
+          <PrLink pr={task.pr} project={project} />
+          {planned(task) && task.pr.checks && <span class={`tag checks-${task.pr.checks}`}>checks {task.pr.checks}</span>}
+          {size && <span class="muted"> {size} lines</span>}
+        </div>
+      )}
+      {c && (
+        <p class="small day-carried">
+          Moved from {c.from}
+          {c.reason && `: ${c.reason}`}
+          {(c.stage || c.next) && <span class="muted"> · then {[c.stage, c.next].filter(Boolean).join(", ")}</span>}
+        </p>
+      )}
+      <Window task={task} now={now} />
+      {task.note && <p class="small">{task.note}</p>}
+      {task.after.length > 0 && (
+        <p class="muted small">
+          after <TaskList tasks={task.after} project={project} />
+        </p>
+      )}
+      {planned(task) && task.stage && <p class="muted small">now {task.stage}</p>}
+      {planned(task) && <NextLine next={task.next} />}
+      {actions && planned(task) && <Controls day={day} task={task} index={index} actions={actions} />}
+    </li>
+  );
+}
+
+/**
+ * DayBody is the Day below its controls: the timeline, the cards in the
+ * same order, then what was put off and what was left out. With no actions
+ * it is read-only, as a past Day is.
+ */
+export function DayBody(props: {
+  day: Day;
+  project: string;
+  now: number;
+  actions?: DayActions;
+  found?: TaskRef[];
+  onFind?: (query: string) => void;
+}) {
+  const { day, project, now, actions } = props;
+  const empty = day.tasks.length + day.moved.length + day.leftOut.length === 0;
+  return (
+    <>
+      {!day.saved && (
+        <p class="muted">
+          No Day is saved for this date.{day.editable && " Run /f10:dashboard in the project to propose one."}
+          {day.tasks.length > 0 && " These tasks were put off to it."}
+        </p>
+      )}
+      <Timeline day={day} />
+      <datalist id="day-groups">
+        {day.groups.map((g) => (
+          <option key={g.name} value={g.name} />
+        ))}
+      </datalist>
+      <ol class="day-cards">
+        {day.tasks.map((t, i) => (
+          <TaskCard key={id(t)} day={day} task={t} index={i} project={project} now={now} actions={actions} />
+        ))}
+      </ol>
+      {actions && (
+        <form
+          class="card form day-add"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const input = (e.target as HTMLFormElement).elements.namedItem("task") as HTMLInputElement;
+            if (input.value.trim()) actions.add(input.value.trim());
+            input.value = "";
+          }}
+        >
+          <label>
+            Add a task
+            <input
+              name="task"
+              list="day-candidates"
+              placeholder="a task id, or part of a title"
+              onInput={(e) => props.onFind?.((e.target as HTMLInputElement).value)}
+            />
+          </label>
+          <datalist id="day-candidates">
+            {[...day.leftOut.flatMap((o) => (o.task ? [o.task] : [])), ...(props.found ?? [])].map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.title}
+              </option>
+            ))}
+          </datalist>
+          <button type="submit">Add</button>
+        </form>
+      )}
+      {day.moved.length > 0 && (
+        <div class="group">
+          <h3>Moved</h3>
+          <ul class="list">
+            {day.moved.map((m) => (
+              <li key={m.task?.id}>
+                {m.task && <TaskLink task={m.task} project={project} />}
+                <span class="small">
+                  {" "}
+                  to <a href={href("/day", { p: project, d: m.to })}>{m.to}</a>
+                  {m.reason && `: ${m.reason}`}
+                  {windowText(m.window) && ` · ${windowText(m.window)}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {day.leftOut.length > 0 && (
+        <div class="group">
+          <h3>Left out</h3>
+          <ul class="list">
+            {day.leftOut.map((o) => (
+              <li key={o.task?.id}>
+                {o.task && <TaskLink task={o.task} project={project} />}
+                <span class="small">
+                  {" "}
+                  {o.reason || "no reason given"}
+                  {o.yours && <span class="muted"> · removed by you</span>}
+                </span>
+                {actions && o.task && (
+                  <button class="link" onClick={() => actions.add(o.task!.id)}>
+                    Add to the Day
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {day.saved && empty && <p class="muted">Nothing is in this Day.</p>}
+    </>
+  );
+}
+
+/** remember keeps the Day's titles for the pages that hold an id alone. */
+function remember(proj: string, d: Day) {
+  rememberTitles(
+    proj,
+    [...d.tasks.flatMap((t) => (t.task ? [t.task, ...t.after] : t.after)), ...d.leftOut.flatMap((o) => (o.task ? [o.task] : []))],
+    d.tasks.flatMap((t) => (t.pr ? [t.pr] : [])),
+  );
+}
+
+export function DayView(props: { project: string; date: string }) {
+  const project = props.project || current.value || projects.value[0]?.id || "";
+  const [day, setDay] = useState<Day | null>(null);
+  const [error, setError] = useState("");
+  const [now, setNow] = useState(Date.now());
+  const [found, setFound] = useState<TaskRef[]>([]);
+  const c = caller.value;
+  const shown = useRef<Day | null>(null);
+  shown.current = day;
+
+  useEffect(() => {
+    if (props.project && props.project !== current.value) setProject(props.project);
+  }, [props.project]);
+
+  const keep = (d: Day | undefined) => {
+    if (!d) return;
+    remember(project, d);
+    setDay(d);
+  };
+
+  // read with a host check on opening and at an interval while the page is
+  // visible; a Day row from the stream reads again with no check
+  useEffect(() => {
+    if (!project.trim()) return;
+    let gone = false;
+    setDay(null);
+    const read = async (check: boolean) => {
+      try {
+        const res = await api.day.getDay({ project, date: props.date, check });
+        if (gone) return;
+        keep(res.day);
+        setError("");
+      } catch (e) {
+        if (!gone) setError(message(e));
+      }
+      if (!gone) setNow(Date.now());
+    };
+    void read(true);
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") void read(true);
+    }, CHECK_MS);
+    const stop = dayChanged.subscribe(() => {
+      if (shown.current) void read(false);
+    });
+    return () => {
+      gone = true;
+      clearInterval(t);
+      stop();
+    };
+  }, [project, props.date]);
+
+  // the tasks an id or a title typed into "Add a task" could mean
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < FIND_MIN || !project.trim() || !can(c, P.findTasks)) {
+      setFound([]);
+      return;
+    }
+    let gone = false;
+    const t = setTimeout(() => {
+      api.tasks
+        .findTasks({ project, query: q })
+        .then((res) => !gone && setFound(res.tasks))
+        .catch(() => !gone && setFound([]));
+    }, FIND_PAUSE_MS);
+    return () => {
+      gone = true;
+      clearTimeout(t);
+    };
+  }, [query, project]);
+
+  /** run makes one change: drawn at once when it can be, and put back with the error when refused. */
+  const run = (call: () => Promise<{ day?: Day }>, optimistic?: Day) => {
+    const before = shown.current;
+    if (optimistic) setDay(optimistic);
+    setError("");
+    call()
+      .then((res) => keep(res.day))
+      .catch((e) => {
+        setDay(before);
+        setError(message(e));
+      });
+  };
+
+  const date = day?.date ?? props.date;
+  const edit = (task: string, change: Change) => api.day.editDay({ project, edit: { day: date, task, change } });
+
+  const actions: DayActions | undefined =
+    day?.editable && can(c, P.editDay)
+      ? {
+          order: (ids) => {
+            const by = new Map(day.tasks.map((t) => [id(t), t]));
+            const tasks = ids.flatMap((i) => (by.get(i) ? [by.get(i)!] : []));
+            run(() => edit("", { case: "order", value: { tasks: ids } }), { ...day, tasks });
+          },
+          group: (task, name) => run(() => edit(task, { case: "group", value: name })),
+          note: (task, text) => run(() => edit(task, { case: "note", value: text })),
+          remove: (task, reason) => run(() => edit(task, { case: "removed", value: reason })),
+          add: (task) => run(() => edit(task, { case: "added", value: { task } })),
+          move: (task, reason, from, before) =>
+            run(() => api.day.moveTask({ project, date, task, reason, startClock: from, endClock: before })),
+        }
+      : undefined;
+
+  return (
+    <Section
+      title={date ? `The Day · ${date}` : "The Day"}
+      aside={
+        day && (
+          <nav class="day-nav small">
+            {day.earlier && <a href={href("/day", { p: project, d: day.earlier })}>← {day.earlier}</a>}
+            {props.date && <a href={href("/day", { p: project })}>Today</a>}
+            {day.later && <a href={href("/day", { p: project, d: day.later })}>{day.later} →</a>}
+          </nav>
+        )
+      }
+    >
+      {projects.value.length > 1 && (
+        <div class="card form">
+          <ProjectPicker projects={projects.value} value={project} onChange={setProject} />
+        </div>
+      )}
+      {!project.trim() && <p class="muted">Pick a project to see its Day.</p>}
+      {error && <p class="error">{error}</p>}
+      {!day && !error && project.trim() && <p class="muted">Loading…</p>}
+      {day && (
+        <p class="muted small">
+          {day.zone}
+          {day.checkedAt && ` · host asked ${ago(day.checkedAt, now)}`}
+          {!day.editable && " · a past Day, read-only"}
+          {day.checkError && <span class="error"> · host not read: {day.checkError}</span>}
+        </p>
+      )}
+      {day && <DayBody day={day} project={project} now={now} actions={actions} found={found} onFind={setQuery} />}
+    </Section>
+  );
+}

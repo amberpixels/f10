@@ -1,0 +1,226 @@
+---
+name: dashboard
+description: "f10 dashboard skill - the Day: a plan for today's tasks, proposed from the board, the PRs and the handoffs, saved as data and opened as a page with a timeline, the order, what must land first and what was left out; run again it updates the Day and keeps what you changed. Use when the user says \"/f10:dashboard\", asks for today's plan, what to merge today and in what order, a dashboard of the day's merges, or to update the Day."
+allowed-tools: Bash, Read
+argument-hint: "[<steering>]"
+---
+
+# f10 · dashboard
+
+**Arguments**
+- `--help`: print the Arguments list and stop (`conventions/core.md`), and nothing below applies.
+- `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
+  It reports which steps the rest of the argument would run.
+- `--driven`: follow `modes/driven.md`; everything below still runs.
+- `-C <checkout>`: another project's Day, by path, or by name once `F10_ROOTS` is set; passed to every `f10` call of the run.
+- Any other text is steering for the proposal, in the user's words, such as "nothing touching billing today" or "FT-12 first".
+  It wins over the step's own defaults, and never over a change the person made on the page.
+- No argument: today's Day for this checkout's project.
+
+!`"${CLAUDE_PLUGIN_ROOT}/bin/f10" preamble --root "${CLAUDE_PLUGIN_ROOT}" dashboard`
+
+**Run**
+1. The block above is the repo's facts and its overlays, and a failure block there ends the run.
+   It also prints this run's procedure: follow it for the commands, and the text below for the judgment.
+   Then comes the dashboard step.
+   If the line above shows a command instead of its output, run that command as your first call.
+   If it shows `f10`'s usage with "flag provided but not defined", the binary is older than the plugin: run `f10 doctor`, which says how to update it.
+2. Follow the **dashboard** step.
+
+**Exit**
+- Stop at the saved Day, printed, and its page opened.
+
+
+Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
+
+=== conventions/core.md ===
+
+# Convention · core - what every run keeps
+
+A skill's preamble block holds the repo's facts, its overlays and the **procedure** for this run.
+The procedure is the commands to run in order, filled in for this repo.
+Follow the procedure for the mechanics, and the skill's and steps' text for the judgment.
+`f10 workbook step:<name>` prints a step's procedure the block did not print, and `f10 <command> --help` gives a command's flags.
+A command's `next:` line names the next move, and a refusal's `fix:` line names its fix.
+
+- `--help`: print the skill's Arguments list in a plain fenced block, one row per item saying what it does for the user, and stop without loading or running anything.
+- `--dry-run`: print `f10 config` and the procedure `f10 workbook <skill>` prints, then stop without running any of it.
+  The workbook call takes `--task <id>` for a task id and `--driven` when given, and ship adds `--flow <name>` and `--pace <name>`.
+
+## How a run talks
+
+- Print what is true now and what the user does next, never a recap or a closing summary.
+- Text f10 writes, such as a task, a plan or a PR, puts one rule in a sentence and gives the reason where one exists.
+- Unless `project.md` says `visibility: public`, nothing that leaves the machine names f10, plans or `.f10/`.
+- A transient task is a task kept on this machine only, with an id such as `ABC-T12`.
+  Its id never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it.
+  Only f10's own metadata carries it, such as the `Task:` trailer and the PR's hidden state block.
+- Independent calls go in one message, because a run's cost is its turns.
+- A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
+  A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
+
+## When a step fails
+
+1. Stop at the failing step, and push, open or deploy nothing after it.
+2. Retry once, and only when a retry could work.
+3. Never stand in another tool for a declared adapter that is missing or erroring.
+4. Mark the badge `failed`, or `partial` when the run left commits, a PR or a deploy, as the procedure says.
+5. Print this block, with what the step produced, and stop:
+
+```
+f10 · <step> FAILED
+
+what failed     <the action and the command, verbatim>
+error           <the actual error text>
+completed       <the steps that succeeded, and their artifacts>
+state           <what exists now>
+preserved       <what the step produced, if anything>
+next            <the smallest thing that unblocks it>
+```
+
+A step that declines correctly, such as a judge's stop or a gap left on its default, reports an outcome, not a failure.
+
+=== modes/driven.md ===
+
+# Mode · driven - a run prompted from another session
+
+A **driven** run is one that another session prompted, through `f10 start` or `f10 forward`.
+Nobody is watching its pane, so a question asked there stalls until someone finds it.
+Driven mode changes how questions travel, and the steps, plans and reports stay the same.
+
+The token `--driven` anywhere in the argument turns it on, for the whole run.
+A chained skill (`/f10:plan ... && /f10:ship ...`) passes `--driven` on.
+A step's own **Driven** paragraph, such as judge's or catchup's, adds to this file for that step.
+
+## Questions become one ask
+
+Never open `AskUserQuestion`, and never end a turn on a question in chat.
+Every question the steps call for goes into one ask, which the procedure prints as `f10 state ask` joined to a `blocked` badge.
+
+- Number the questions, and put each one's options in brackets with the default first: `1. Reuse the saved plan? [reuse | re-plan]`.
+  The inbox offers only bracketed options as choices.
+- Each option says what happens when it is chosen, such as `merge now - the app reads an empty volume until the copy runs`.
+- Keep the one fact the answer turns on in the question, because the inbox asks each question on its own.
+  Other background, such as what failed or a log url, goes in the second argument.
+- Name things as the user knows them, never by a shorthand coined during the run.
+- Print the banner the command prints, verbatim, in a code fence under a facts block that carries the task, and end the turn.
+  Add nothing after it, because the banner already says what to type and where.
+
+These open questions never become an ask:
+
+- **A gap** stays on its default, and the report lists it (the plan's **Gaps** section).
+- **A conflict** is settled by the task's intent, and each choice is written down (the catchup step's Driven paragraph).
+- **A base with no code, or not on origin before `pr`**, is a wait.
+  The procedure stops with `f10 state wait <base-id>`, and the daemon sends ship again once the base moves.
+- **A stale task's verdict** ends the run blocked and names the verdict file (the judge step's **Before planning**).
+- **A bug task that carries its own investigation** is trusted when the cited code still reads as the task says, and verified otherwise.
+- **A costly bug under `debug_costly: skip` or `reproduce`** follows the frontmatter's value.
+
+Three bug questions do become one ask each: a report with more than three problems, a costly bug under `debug_costly: ask`, and a cause not confirmed.
+The last one's plan is still written, marked `Reproduction: unconfirmed`, so the daemon goes on.
+
+## A turn ends at its report
+
+The daemon reads an idle agent as a turn that has ended, so a turn that ends before its report reads as one that stopped without reporting.
+When the hooks saw that turn end, the daemon sends the step again as a failed attempt.
+So ending early costs a turn, and the third such turn with no progress halts.
+A driven turn ends in only three ways: the step's report, an ask, or a failure.
+
+- Run verify and every other long command in the foreground, with a raised `timeout` where needed.
+- A command that must run in the background is waited on in the same turn, with a Monitor until-loop on its exit.
+- Stay inside the session's existing permissions, because a permission dialog cannot travel through run state.
+
+## The answer
+
+An answer arrives as your next prompt, numbered the way the ask was.
+A context line such as `f10: this reply answers your ask: 1. merge now` names the options chosen, and that line is the answer.
+A prompt that arrives while no ask is recorded is steering, not an answer.
+
+When the answer arrives, run `f10 state set <phase> running [<leaf>]`, which clears the ask.
+In a ship run the leaf is the same flow entry the stop named, and the procedure prints that call beside the ask.
+Then mark each answered gap **Resolved** in the plan file and fold it into the stages.
+Then resume from the step that stopped.
+
+## When f10 finishes the task
+
+When the ship prompt says that f10 finishes the task after ship, end the report with the line `f10 status --next <id> --pr <number>` prints, verbatim, leaving out `--pr` when there is no PR.
+Never write that line yourself, because the batch may have halted or stopped since the prompt was sent.
+A driven run whose prompt does not say this adds no such line.
+
+=== steps/dashboard.md ===
+
+# Step · dashboard - the Day proposed, saved and opened
+
+Role: a **senior engineer planning a day of merges for a colleague**, who will follow the plan in order.
+Input: the project, and any steering the user typed.
+Output: the Day saved as data, printed, and its page opened.
+Its commands are in the procedure (`f10 workbook step:dashboard`), which the skill prints or names.
+
+**The Day** is the project's plan for one date: its tasks in order, each in a group, with what must land before it.
+It is kept as a record of every change, so this step never edits a file.
+It writes a whole proposal, and `f10 day propose` saves it.
+
+**What the person changed stays.**
+The page lets the person reorder tasks, change a group, a note or a time window, add and remove tasks, and put a task off to the next working day.
+The binary keeps each of those over any proposal, so write the proposal whole every run, and never copy the person's changes into it or work around them.
+In the inputs, `yours` on a task names what the person set.
+Propose around it: a task the person moved first stays first in your reasoning, and a group they picked is the group you reason from.
+
+1. **Read the inputs** in one call: `f10 day inputs --json`.
+   It reads the board fresh and prints:
+   - `rows`: every task on the board, with its stage, whose it is, its next move, what blocks it, and its request with checks, mergeability and review counts.
+     A row's `handoff` is the path of the file that says what the change leaves for whoever ships it.
+   - `day`: the standing Day for today.
+     Its tasks with `carried` were put off from an earlier day, and carry the reason, the time window and how ready they were.
+     `left_out` entries with `yours` are tasks the person removed.
+2. **Read the handoffs** the rows name, all in one call, for the tasks that could land today.
+   A handoff names migrations, jobs to run by hand, settings, the deploy order and breaks for consumers.
+   Those decide the order and the notes more than anything on the board.
+   A row with no handoff has none: never write one here.
+3. **Choose the tasks.**
+   The Day is for what can land today: a request that is open, reviewed or close to it, with checks green or a known fix.
+   Each task of the board that is left out gets one line of reason in `left_out`, by its id.
+   The reason says what it waits on, such as "checks red on the migration test" or "no review yet", never "not ready".
+   A task with no request is left out, unless it is only waiting to be opened and the user's steering asks for it.
+   A task the person removed is left out of the proposal too.
+4. **Group them.**
+   A group is a short label for what the person does with its tasks, with one line of why.
+   Use the standing Day's groups before coining one, and at most five in a Day.
+   These cover most days:
+   - `merge now`: reviewed, green, nothing to wait for.
+   - `read closely`: mergeable, but the change is large or touches something that fails badly, and deserves a real read first.
+   - `deploy alone`: must not share a deploy with another change, as the handoff says.
+   - `waiting`: in the Day because it should land today, and something named still holds it.
+5. **Order them**, in the order the person should work through them.
+   - A carried task comes first, unless its time window says later.
+     Keep its reason and window as given: the binary holds them, and a window you write for it is ignored.
+   - `after` names the tasks that must land before one, and only where one change really depends on another landing.
+     That is a stacked branch (the row's `after`, or a request whose `base` is another task's branch), a migration another change reads, or an order the handoff states.
+     Never use `after` for a preference.
+   - Among the rest, small and safe first, so a problem with a risky change does not hold everything behind it.
+6. **Write a note** for a task only when it carries something the person must know before merging it: a risk, a step to run by hand, a blocker, in one line.
+   Name other tasks by title, and add the id in brackets.
+   Most tasks need no note.
+7. **A time window** goes on a task only when the handoff or the user's steering gives a time, such as "before users start at 07:00".
+   Write its `start` and `end` as RFC 3339 times, and its `zone` as an IANA name, such as `Europe/Kyiv`.
+   Never guess a window.
+8. **Save the proposal** from a file in the session's scratch directory: `f10 day propose <file>`.
+   Its JSON holds `groups` (each a `name` and a `reason`), `tasks` in order (each a `task`, a `group`, and where they apply a `note`, `after` and `window`), and `left_out` (each a `task` and a `reason`).
+   The binary adds each task's request and the size of its change.
+   It refuses a task the project does not know, naming the entry, and prints the Day as saved.
+   That print is the Day after the person's changes were applied, so it can differ from the proposal.
+9. **Open the page**: `f10 dashboard --day`.
+   It prints the link and opens it.
+10. **Report** the printed Day in a fenced block, then one line per thing the person should know that the block does not say, such as a carried task whose window closes soon.
+    Then the link.
+
+**Driven** (`modes/driven.md`): nothing is asked, the Day is proposed on the defaults above, and the page is not opened.
+Run `f10 dashboard --day --link` instead, and put the link in the report.
+
+**On failure:** when `f10 day inputs` or `f10 day propose` fails, report its stderr verbatim in the core's failure block.
+A refused proposal is fixed and sent once more, because the refusal names the entry.
+A page that does not open is not a failure: the Day is saved, and the report carries the link.
+
+Overlay: a `--- overlay: dashboard.md ---` section, printed apart from this text, extends this step and wins where the two differ.
+
+Overlay: a `--- overlay: dashboard.md ---` section, printed apart from this text, extends this step and wins where the two differ.

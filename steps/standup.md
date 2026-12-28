@@ -95,7 +95,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    - **Warnings**: each entry in `warnings` is one line under the report, as given, because it names a PR whose commits the host did not return and the report is missing them.
 5. **Ask what is next**, in one `AskUserQuestion` with `multiSelect`.
    It offers:
-   - the carry-over, which is the tasks whose `state` is neither `shipped` nor `closed`
+   - the carry-over, which is the tasks whose `state` is neither `shipped` nor `closed`, minus the moved tasks below
    - the open tasks assigned to the user, per project, minus the carry-over
    - free text, through Other
 
@@ -108,6 +108,11 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    The carry-over comes first, then the assigned tasks project by project in the JSON's order, each project's tasks in its tracker's order.
    Name what did not fit in one line.
    The answers become the report's **Next** section, each task linked as in point 4.
+   **Moved tasks come first in Next, and are never offered.**
+   A project's `moved` are the tasks the person put off to a later day, so they already said these are next.
+   Each gets one line: the task linked as in point 4, then how ready it was, its reason and its window in plain words, such as "ready, only the merge is left, merge before 07:00 Europe/Kyiv".
+   Print a window's times in its own `zone`, and name the zone.
+   A moved task with an empty `title` gets its title as point 3 resolves one.
 6. **Print** the whole report as one fenced `markdown` block, so it copies with its links intact.
    Print it this way even where a Deliver adapter is named.
 7. **Deliver**, only where **Which instructions apply** picks an adapter.
@@ -139,7 +144,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    `--since` and `--week` are look-backs, so they leave the stored standup alone.
 
 **Driven** (`modes/driven.md`): there is no questionnaire, and nothing becomes an ask.
-The Next section lists the carry-over tasks and says assigned tasks were not offered.
+The Next section lists the moved tasks, then the carry-over tasks, and says assigned tasks were not offered.
 A driven run never marks, because nobody read the report.
 It never delivers either, because the adapter's permission dialog would stall a pane nobody watches.
 One line under the report names the adapter that was not called.

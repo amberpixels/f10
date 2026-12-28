@@ -155,7 +155,8 @@ f10 status [id] [--all] [--json | --plain] | --batches [--all] [--json] | --foll
 f10 standup [--since <time> | --week] [-C <checkout>]... [--group <name>]... [--all] [--json]   # your commits and PRs since your last standup, grouped by project and task
 f10 standup mark --since <time> [--at <time>]      # record a standup as reported: the next one starts where it ended
 f10 board [<window> | --since <window>] [--state] [--remote] [-C <checkout>]... [--group <name>]... [--all] [--detail] [--by person] [--json | --html] [--out <path>]   # what changed today (else the last working day); --state: where every task stands; one project or several
-f10 dashboard [-C <checkout>] [--link]   # open the project's home in the browser, signed in: its tasks, each opening a card with its plan, verdicts, findings, demo and PR; --link prints the link and opens nothing
+f10 dashboard [-C <checkout>] [--link] [--day]   # open the project's home in the browser, signed in: its tasks, each opening a card with its plan, verdicts, findings, demo and PR; --day opens at today's Day instead; --link prints the link and opens nothing
+f10 day [--date <date>] [--json] | inputs --json | propose <file | -> | move <task> [--date <date>] [--reason <text>] [--before <time> | --window <from>-<to>] [--zone <name>]   # the Day: the project's plan for a date, its tasks in order with what was left out and put off; inputs: what a proposal is made from; propose: save a proposal, keeping what a person changed; move: put a task off to the next working day
 f10 atlas [-C <checkout>]... [--group <name>]... [--all] [--json] [--out <path>]   # your public projects: what ~/.f10/atlas.md declares and what their git history says
 f10 stats [--since 30d] [<id>]   # active minutes per task by step group, with size and density; a median row; an id adds its steps
 f10 history <path>... [--since 180d] [--task <id>] [--json]   # what the tasks that touched these files went through, in at most 15 lines
@@ -1814,11 +1815,12 @@ Then it prints each watched project: the pass running now and since when, else i
   | scope | methods |
   |---|---|
   | any token | `Hello` |
-  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `ListProjects`, `ListBatches` |
+  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetDay`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `ListProjects`, `ListBatches` |
   | `answer` | `AnswerAsk` |
   | `steer` | `SendText`, `Forward` |
   | `start` | `Start`, `StartBatch`, `Resume`, `StopBatch`, `CreateTask` |
   | `finish` | `Finish`, `CloseWorkspace` |
+  | `day` | `ProposeDay`, `EditDay`, `MoveTask` |
   | socket only | `StopDaemon`, `WatchProject`, `Nudge`, `RetryCertificate`, `OpenDashboard` |
   | local listener only, no token | `ExchangeDashboardCode` |
 
@@ -2204,7 +2206,12 @@ A breaking change bumps `schema`.
      "actions": [{"kind": "reviewed", "at": "..."}, {"kind": "merged", "at": "..."}],
      "days": ["2026-10-15"]}
   ],
-  "batches": [{"repo": "svc-a", "number": 12, "tasks": 5, "shipped": 4, "needs_you": 1}]
+  "batches": [{"repo": "svc-a", "number": 12, "tasks": 5, "shipped": 4, "needs_you": 1}],
+  "moved": [
+    {"id": "FT-12", "title": "...", "from": "2026-10-15", "to": "2026-10-16", "reason": "users are on",
+     "window": {"end": "2026-10-16T04:00:00Z", "zone": "Europe/Kyiv"},
+     "stage": "ready to merge", "next": "f10 finish FT-12", "at": "..."}
+  ]
   }
   ],
   "ledger": {"scope": "this machine only", "contributed": true},
@@ -2248,6 +2255,7 @@ A breaking change bumps `schema`.
 | `tasks[].active_minutes` | the task's active minutes in the period, counted as `f10 stats` counts them, waits on you left out; always present. The `/f10:standup` skill renders it only when your `standup.md` asks for it |
 | `tasks[].blocked.later_commit` | on an `ask`: the sha of the task's first commit authored after it, which may have settled it while the ledger still holds the ask open; absent when none |
 | `batches` | each batch that ran in the period (created in it, or with a task your ledger rows show active in it), with its number, its task count, the tasks shipped and the tasks that ended needing you; a task the report shows `shipped` counts as shipped whatever its outcome in the batch, because a batch that stops before finish ends non-zero on a PR merged later. Schema 2 named this key `drives` |
+| `moved` | per project: the tasks put off from a [Day](#day) to a later working day and not landed since, in the order they were moved; one moved before the period is kept while the day it goes to is today or later. `reason` is the person's, empty when they gave none; `window` is when it should land, absent with none, its times in UTC and `zone` the IANA zone they were given in; `stage` and `next` are how ready it was when moved. A task the report itself reads as `shipped` or `closed` is left out. `title` is empty for a task with no activity of yours in the period. Always present |
 | `warnings` | one line per PR whose commits or force-pushes the host did not return after a retry, such as `svc-a#40: commits not read: gh: HTTP 504`; the report printed without them. Always present |
 | `ledger` | present when a ledger exists: `scope` is always `this machine only`, and `contributed` says whether the ledger added anything to the report |
 
@@ -2343,6 +2351,43 @@ It needs no Tailscale and no device token.
 - **The pages.** The home lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
   The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
   Each task opens its card (**Remote**, **The web client**).
+  The Day tab is the project's plan for a date (**Day** below), and `f10 dashboard --day` opens the page there.
+
+## Day
+
+The **Day** is a project's plan for one date: its tasks in order, each in a group, with what must land before it, what was left out and what was put off.
+`/f10:dashboard` proposes it from the board, the requests and the handoffs, and the page lets a person change it.
+
+- **Where it is kept.** Nothing stores a Day whole. It is folded from the ledger's `day_*` rows ([ledger.md](ledger.md)), so every change stays on record, a past date reads as it stood, and every browser reads the same Day.
+  The ledger is this machine's, so the Day is too: another device reads it through this machine's daemon.
+- **What a person changed stays.** A proposal and a person's change are different rows.
+  A group, a note, a time window or a "must land before" list a person set is kept under every later proposal, a task they removed stays out, and one they added stays in.
+  Once a person reordered the Day their order holds, and a task a later proposal brings goes after the last task it must follow, else to the end.
+- **`f10 day`** prints the Day of today, or of `--date`. `--json` prints it as the API's `Day` message.
+  Each task is named title first and id second.
+- **`f10 day inputs --json`** prints what a proposal is made from, in one call: `rows`, the state board's tasks with their requests, checks, review counts and the path of each one's handoff file where one exists, and `day`, the standing Day, where `yours` on a task names what the person set.
+  It reads the board fresh.
+- **`f10 day propose <file | ->`** saves a proposal read as JSON: `groups` (each a `name` and a `reason`), `tasks` in order (each a `task`, a `group`, and where they apply a `note`, `after` and a `window` with `start`, `end` and `zone`), and `left_out` (each a `task` and a `reason`).
+  The daemon adds each task's request and the size of its change.
+  It refuses a key it does not know, a task the project does not know, a task named twice, a window that ends before it starts, a zone that is no IANA name and a date before today, each naming the entry.
+- **Merged comes from the host.** A read with a check asks the host about the Day's unfinished requests only, in one query, and records each one that merged or closed unmerged.
+  The same query settles the requests the saved Days of the last 14 days left unfinished, so a request merged after its day's last check finishes its task in that past Day.
+  The daemon asks for one project at most once in 30 seconds, however many pages are open.
+  A task proposed before it had a request takes the one the board found since.
+  A host that fails leaves the Day as it was and names the failure.
+- **`f10 day move <task>`** puts a task off to the next working day, by the `workdays` in `~/.f10/standup.md`.
+  `--reason` says why. `--before 07:00` or `--window 06:00-07:00` is when it should land on that day, in `--zone`, an IANA name, else this machine's zone.
+  The task leaves its Day, listed there as moved, and is in the next working day's Day with its reason, its window and how ready it was: the board's stage and next move at that moment.
+  It is there by the move alone. A proposal for that date can neither leave it out nor rewrite its reason and window, and only the person can.
+  If nobody saves a Day on the date it moved to, it is carried into the first later date that is read.
+- **A past Day** takes no change, and still takes the host's word that a request landed.
+- **The page** (`/day`) opens with a timeline: a circle per task in order, its area following the lines changed, its colour its group, an arc from each task to one it waits on, finished tasks filled and the next one ringed.
+  Three groups have a colour of their own and any further group shares a neutral one. Every group is named in the legend and on its cards.
+  Cards follow in the same order, then the tasks put off and the tasks left out, each by name with its reason.
+  A caller with the `day` scope can move a task up or down, change its group or note, add or remove a task, and move one to tomorrow with a reason and a window.
+  A card warns from an hour before its window closes, and says so once it has.
+  The page asks the host on opening and every minute while it is visible, and reads the Day again when the event stream brings a `day_*` row, so a merge on the host and a change on another device show with no click.
+- **A device token** made before the `day` scope existed reads the Day and cannot change it. `f10 remote token add <name> --scope read,day` makes one that can.
 
 ## Atlas
 

@@ -158,3 +158,21 @@ func TestLastActiveWorkday(t *testing.T) {
 		}
 	}
 }
+
+func TestNextWorkday(t *testing.T) {
+	t.Parallel()
+
+	fri := time.Date(2026, 12, 25, 15, 0, 0, 0, time.UTC)
+
+	if got := NextWorkday(fri, DefaultWorkdays()); got.Format(time.DateOnly) != "2026-12-28" {
+		t.Errorf("after a Friday = %s, want the Monday", got.Format(time.DateOnly))
+	}
+
+	if got := NextWorkday(fri.AddDate(0, 0, 3), DefaultWorkdays()); got.Format(time.DateOnly) != "2026-12-29" {
+		t.Errorf("after a Monday = %s", got.Format(time.DateOnly))
+	}
+
+	if got := NextWorkday(fri, Workdays{}); got.Format(time.DateOnly) != "2026-12-26" {
+		t.Errorf("with no working day = %s, want the day after", got.Format(time.DateOnly))
+	}
+}

@@ -1,0 +1,197 @@
+package day
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/storage"
+)
+
+func kyiv(t *testing.T, hour int) *timestamppb.Timestamp {
+	t.Helper()
+
+	loc, err := time.LoadLocation("Europe/Kyiv")
+	if err != nil {
+		t.Skip("no zone data on this machine")
+	}
+
+	return timestamppb.New(time.Date(2026, 12, 29, hour, 0, 0, 0, loc))
+}
+
+// The printed Day names each task title first and number second, marks the
+// next one, and lists what was put off and left out by name.
+func TestRender(t *testing.T) {
+	t.Parallel()
+
+	d := &f10v1.Day{
+		Date: "2026-12-29", Zone: "Europe/Kyiv", Saved: true, Next: "FT-2",
+		Groups: []*f10v1.DayGroup{{Name: "merge now", Reason: "green and reviewed"}, {Name: "waiting"}},
+		Tasks: []*f10v1.DayTask{
+			{
+				Task:  &f10v1.TaskRef{Id: "FT-1", Title: "First"},
+				Pr:    &f10v1.PrRef{Number: 11},
+				Group: "merge now", State: f10v1.DayTaskState_DAY_TASK_STATE_FINISHED,
+			},
+			{
+				Task:  &f10v1.TaskRef{Id: "FT-2", Title: "Second"},
+				Pr:    &f10v1.PrRef{Number: 12},
+				Group: "merge now", State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED,
+				Note:    "touches billing",
+				After:   []*f10v1.TaskRef{{Id: "FT-1", Title: "First"}},
+				Window:  &f10v1.DayWindow{End: kyiv(t, 7), Zone: "Europe/Kyiv"},
+				Carried: &f10v1.DayCarried{From: "2026-12-28", Reason: "users are on", Stage: "ready", Next: "merge"},
+			},
+			{Task: &f10v1.TaskRef{Id: "FT-3"}, Group: "waiting", State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED},
+		},
+		Moved: []*f10v1.DayMoved{{
+			Task: &f10v1.TaskRef{Id: "FT-4", Title: "Fourth"}, To: "2026-12-30", Reason: "deploy alone",
+			Window: &f10v1.DayWindow{Start: kyiv(t, 6), End: kyiv(t, 7), Zone: "Europe/Kyiv"},
+		}},
+		LeftOut: []*f10v1.DayOut{{Task: &f10v1.TaskRef{Id: "FT-5", Title: "Fifth"}, Reason: "not reviewed yet"}},
+	}
+
+	var buf bytes.Buffer
+
+	Render(&buf, d)
+
+	want := `the Day · 2026-12-29 · Europe/Kyiv
+ 1. First (FT-1, PR #11)  [finished · merge now]
+ 2. Second (FT-2, PR #12)  [next · merge now]
+    moved from 2026-12-28: users are on
+    then: ready, merge
+    window: before 07:00 Europe/Kyiv
+    note: touches billing
+    after: First (FT-1)
+ 3. FT-3  [waiting]
+moved
+    Fourth (FT-4) to 2026-12-30: deploy alone, 06:00-07:00 Europe/Kyiv
+left out
+    Fifth (FT-5): not reviewed yet
+merge now: green and reviewed
+`
+	if got := buf.String(); got != want {
+		t.Errorf("rendered:\n%s\nwant:\n%s", got, want)
+	}
+
+	buf.Reset()
+	Render(&buf, &f10v1.Day{Date: "2026-12-29", Zone: "UTC", CheckError: "HTTP 502"})
+
+	if got := buf.String(); !strings.Contains(got, "host  failed  HTTP 502") || !strings.Contains(got, "no Day saved") {
+		t.Errorf("an empty Day = %q", got)
+	}
+}
+
+func TestWindowReadsTimesOnTheDayInItsZone(t *testing.T) {
+	t.Parallel()
+
+	day := time.Date(2026, 12, 29, 0, 0, 0, 0, time.UTC)
+
+	w, err := Window("07:00", "", "Europe/Kyiv", day)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if w.GetStart() != nil || !w.GetEnd().AsTime().Equal(kyiv(t, 7).AsTime()) || w.GetZone() != "Europe/Kyiv" {
+		t.Errorf("--before = %v", w)
+	}
+
+	w, err = Window("", "06:00-07:30", "Europe/Kyiv", day)
+	if err != nil || !w.GetStart().AsTime().Equal(kyiv(t, 6).AsTime()) ||
+		w.GetEnd().AsTime().Sub(w.GetStart().AsTime()) != 90*time.Minute {
+		t.Errorf("--window = %v, %v", w, err)
+	}
+
+	if w, err := Window("", "", "", day); w != nil || err != nil {
+		t.Errorf("no flag = %v, %v", w, err)
+	}
+
+	for name, c := range map[string][3]string{
+		"an end before its start": {"", "07:00-06:00", "Europe/Kyiv"},
+		"both flags":              {"07:00", "06:00-07:00", ""},
+		"a time that is none":     {"7am", "", ""},
+		"one time as a window":    {"", "07:00", ""},
+		"an unknown zone":         {"07:00", "", "Mars/Olympus"},
+		"a zone with no time":     {"", "", "Europe/Kyiv"},
+	} {
+		if _, err := Window(c[0], c[1], c[2], day); err == nil {
+			t.Errorf("%s was read", name)
+		}
+	}
+}
+
+func TestReadProposal(t *testing.T) {
+	t.Parallel()
+
+	p, err := ReadProposal([]byte(`{
+	  "groups": [{"name": "merge now", "reason": "green"}],
+	  "tasks": [{"task": "FT-1", "group": "merge now", "after": ["FT-2"],
+	    "window": {"end": "2026-12-29T07:00:00+02:00", "zone": "Europe/Kyiv"}}],
+	  "left_out": [{"task": "FT-3", "reason": "not reviewed yet"}]
+	}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if one := p.GetTasks()[0]; one.GetTask() != "FT-1" || one.GetAfter()[0] != "FT-2" ||
+		one.GetWindow().GetEnd().AsTime().UTC().Hour() != 5 || p.GetLeftOut()[0].GetReason() == "" {
+		t.Errorf("proposal = %v", p)
+	}
+
+	for name, body := range map[string]string{
+		"a misspelt key": `{"tasks": [{"task": "FT-1", "grup": "x"}]}`,
+		"no task":        `{"groups": []}`,
+		"not JSON":       `tasks: FT-1`,
+	} {
+		if _, err := ReadProposal([]byte(body)); err == nil {
+			t.Errorf("%s was read", name)
+		}
+	}
+}
+
+// A row carries its request, its review state and its handoff's path, only
+// where a handoff file exists.
+func TestRows(t *testing.T) {
+	t.Parallel()
+
+	root := storage.Root(t.TempDir())
+	if err := os.MkdirAll(root.Handoffs(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	handoff := filepath.Join(root.Handoffs(), "FT-1.md")
+	if err := os.WriteFile(handoff, []byte("run the backfill"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	rows := Rows(&f10v1.Board{Rows: []*f10v1.Row{
+		{
+			Task:  &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-1", Title: "First"}, After: "FT-0"},
+			Stage: "in review", Mine: true,
+			Where:  &f10v1.Where{Pr: &f10v1.PrRef{Number: 11, Checks: "green", Mergeable: "clean"}},
+			Review: &f10v1.ReviewFacts{Approvals: 1},
+			Next:   &f10v1.Next{Command: "f10 finish FT-1"},
+		},
+		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-2"}}, Stage: "next"},
+		{Key: "#9"},
+	}}, root)
+
+	if len(rows) != 2 {
+		t.Fatalf("rows = %+v, want the two with a task", rows)
+	}
+
+	if one := rows[0]; one.Handoff != handoff || one.PR.Number != 11 || one.PR.Approvals != 1 || !one.Mine ||
+		one.Next != "f10 finish FT-1" || one.After != "FT-0" {
+		t.Errorf("FT-1 = %+v", one)
+	}
+
+	if two := rows[1]; two.Handoff != "" || two.PR != nil {
+		t.Errorf("FT-2 = %+v", two)
+	}
+}

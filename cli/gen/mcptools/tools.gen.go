@@ -363,6 +363,66 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "get_day",
+		Procedure:   "/f10.v1.DayService/GetDay",
+		Description: "GetDay reads the Day of a date. With check it first asks the host about the requests the Day and recent earlier Days left unfinished, and records each one that merged or closed.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"check\":{\"description\":\"check asks the host first.\",\"type\":\"boolean\"},\"date\":{\"description\":\"date is YYYY-MM-DD; empty is today.\",\"type\":\"string\"},\"project\":{\"description\":\"project is the main checkout's path.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.GetDayRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).GetDay(ctx, connect.NewRequest(req.(*v11.GetDayRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "propose_day",
+		Procedure:   "/f10.v1.DayService/ProposeDay",
+		Description: "ProposeDay saves an agent's whole proposal. What a person changed stays as they changed it.",
+		InputSchema: "{\"$defs\":{\"f10.v1.DayGroup\":{\"additionalProperties\":false,\"description\":\"A DayGroup is a short label tasks share, such as \\\"merge now\\\", with one line of why.\",\"properties\":{\"name\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}},\"type\":\"object\"},\"f10.v1.DayItem\":{\"additionalProperties\":false,\"description\":\"A DayItem is one task as a proposal or a person places it.\",\"properties\":{\"additions\":{\"type\":\"integer\"},\"after\":{\"description\":\"after are the tasks that must land before this one.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"deletions\":{\"type\":\"integer\"},\"group\":{\"type\":\"string\"},\"note\":{\"description\":\"note is a risk, an order or a blocker, in one line.\",\"type\":\"string\"},\"pr\":{\"description\":\"pr is the task's request, 0 with none yet; additions and deletions are the size of its change when the proposal was saved.\",\"type\":\"integer\"},\"task\":{\"type\":\"string\"},\"window\":{\"$ref\":\"#/$defs/f10.v1.DayWindow\"}},\"type\":\"object\"},\"f10.v1.DayLeftOut\":{\"additionalProperties\":false,\"description\":\"A DayLeftOut is a task kept out of the Day, and why.\",\"properties\":{\"reason\":{\"type\":\"string\"},\"task\":{\"type\":\"string\"}},\"type\":\"object\"},\"f10.v1.DayProposed\":{\"additionalProperties\":false,\"description\":\"DayProposed is ledger kind day_proposed: a whole Day as an agent proposed it, its groups and tasks in order.\",\"properties\":{\"day\":{\"type\":\"string\"},\"groups\":{\"items\":{\"$ref\":\"#/$defs/f10.v1.DayGroup\"},\"type\":\"array\"},\"left_out\":{\"items\":{\"$ref\":\"#/$defs/f10.v1.DayLeftOut\"},\"type\":\"array\"},\"tasks\":{\"items\":{\"$ref\":\"#/$defs/f10.v1.DayItem\"},\"type\":\"array\"},\"zone\":{\"description\":\"zone is the IANA zone the date is in.\",\"type\":\"string\"}},\"type\":\"object\"},\"f10.v1.DayWindow\":{\"additionalProperties\":false,\"description\":\"A DayWindow is when a task should land. Either end may be unset. zone is the IANA name the times were given in, so a reader elsewhere prints them as they were meant.\",\"properties\":{\"end\":{\"format\":\"date-time\",\"type\":\"string\"},\"start\":{\"format\":\"date-time\",\"type\":\"string\"},\"zone\":{\"type\":\"string\"}},\"type\":\"object\"}},\"additionalProperties\":false,\"properties\":{\"project\":{\"type\":\"string\"},\"proposal\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.DayProposed\"}],\"description\":\"proposal names its tasks by id. The server fills each task's request and the size of its change, and its day and zone when they are empty.\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.ProposeDayRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).ProposeDay(ctx, connect.NewRequest(req.(*v11.ProposeDayRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "edit_day",
+		Procedure:   "/f10.v1.DayService/EditDay",
+		Description: "EditDay saves one change a person made.",
+		InputSchema: "{\"$defs\":{\"f10.v1.DayAfter\":{\"additionalProperties\":false,\"description\":\"A DayAfter is the tasks a person says must land before one.\",\"properties\":{\"tasks\":{\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"},\"f10.v1.DayEdited\":{\"additionalProperties\":false,\"description\":\"DayEdited is ledger kind day_edited: one change a person made. It wins over every proposal, earlier or later.\",\"properties\":{\"added\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.DayItem\"}],\"description\":\"added puts a task in the Day, or back in it. Set at most one of order, group, note, after, window, added, removed.\"},\"after\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.DayAfter\"}],\"description\":\"Set at most one of order, group, note, after, window, added, removed.\"},\"day\":{\"type\":\"string\"},\"group\":{\"description\":\"Set at most one of order, group, note, after, window, added, removed.\",\"type\":\"string\"},\"note\":{\"description\":\"Set at most one of order, group, note, after, window, added, removed.\",\"type\":\"string\"},\"order\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.DayOrder\"}],\"description\":\"Set at most one of order, group, note, after, window, added, removed.\"},\"removed\":{\"description\":\"removed takes the task out, with the person's reason. Set at most one of order, group, note, after, window, added, removed.\",\"type\":\"string\"},\"task\":{\"description\":\"task is the task changed, empty for order.\",\"type\":\"string\"},\"window\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.DayWindow\"}],\"description\":\"window with no end and no start clears the task's window. Set at most one of order, group, note, after, window, added, removed.\"}},\"type\":\"object\"},\"f10.v1.DayItem\":{\"additionalProperties\":false,\"description\":\"A DayItem is one task as a proposal or a person places it.\",\"properties\":{\"additions\":{\"type\":\"integer\"},\"after\":{\"description\":\"after are the tasks that must land before this one.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"deletions\":{\"type\":\"integer\"},\"group\":{\"type\":\"string\"},\"note\":{\"description\":\"note is a risk, an order or a blocker, in one line.\",\"type\":\"string\"},\"pr\":{\"description\":\"pr is the task's request, 0 with none yet; additions and deletions are the size of its change when the proposal was saved.\",\"type\":\"integer\"},\"task\":{\"type\":\"string\"},\"window\":{\"$ref\":\"#/$defs/f10.v1.DayWindow\"}},\"type\":\"object\"},\"f10.v1.DayOrder\":{\"additionalProperties\":false,\"description\":\"A DayOrder is the Day's tasks in the order a person put them.\",\"properties\":{\"tasks\":{\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"},\"f10.v1.DayWindow\":{\"additionalProperties\":false,\"description\":\"A DayWindow is when a task should land. Either end may be unset. zone is the IANA name the times were given in, so a reader elsewhere prints them as they were meant.\",\"properties\":{\"end\":{\"format\":\"date-time\",\"type\":\"string\"},\"start\":{\"format\":\"date-time\",\"type\":\"string\"},\"zone\":{\"type\":\"string\"}},\"type\":\"object\"}},\"additionalProperties\":false,\"properties\":{\"edit\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.DayEdited\"}],\"description\":\"edit's day is today when empty.\"},\"project\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.EditDayRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).EditDay(ctx, connect.NewRequest(req.(*v11.EditDayRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "move_task",
+		Procedure:   "/f10.v1.DayService/MoveTask",
+		Description: "MoveTask puts a task off to the next working day.",
+		InputSchema: "{\"$defs\":{\"f10.v1.DayWindow\":{\"additionalProperties\":false,\"description\":\"A DayWindow is when a task should land. Either end may be unset. zone is the IANA name the times were given in, so a reader elsewhere prints them as they were meant.\",\"properties\":{\"end\":{\"format\":\"date-time\",\"type\":\"string\"},\"start\":{\"format\":\"date-time\",\"type\":\"string\"},\"zone\":{\"type\":\"string\"}},\"type\":\"object\"}},\"additionalProperties\":false,\"properties\":{\"date\":{\"description\":\"date is the Day the task leaves; empty is today.\",\"type\":\"string\"},\"end_clock\":{\"type\":\"string\"},\"project\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"},\"start_clock\":{\"description\":\"start_clock and end_clock are the window as times of day, HH:MM, for a client that does not know which day the task moves to. The server reads them on that day in zone, the Day's own when zone is empty. They are read only when window is unset.\",\"type\":\"string\"},\"task\":{\"type\":\"string\"},\"window\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.DayWindow\"}],\"description\":\"window is when it should land on the day it moves to.\"},\"zone\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.MoveTaskRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).MoveTask(ctx, connect.NewRequest(req.(*v11.MoveTaskRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "list_projects",
 		Procedure:   "/f10.v1.ProjectService/ListProjects",
 		Description: "ListProjects lists the projects the daemon watches or runs a batch in, with the id every other request's project field takes.",

@@ -112,6 +112,7 @@ var Table = []Rule{
 	{Prefix: "internal/command/atlas", Rank: 3},
 	{Prefix: "internal/command/remote", Rank: 3},
 	{Prefix: "internal/command/dashboard", Rank: 3},
+	{Prefix: "internal/command/day", Rank: 3},
 	{Prefix: "internal/command/mcp", Rank: 3},
 
 	// the commands that read a task, its request, the config and the board

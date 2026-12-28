@@ -74,6 +74,22 @@ The hook records these from the agent's tool calls, so it does not depend on how
   It writes neither when a finish since the PR opened is on record.
   The check keys on the PR's opening, not its merge, because the merge time is the host's clock and the row's is this machine's.
 
+## The Day
+
+Four kinds are a project's **Day**, its plan for one date ([cli.md](cli.md#day)).
+No row holds a Day whole: `f10 day` and the API fold these rows on every read, so a past date reads as it stood.
+Each payload names its date in `day`, as `YYYY-MM-DD` in the Day's zone.
+- `day_proposed`, source `claimed`: a whole proposal, with its groups in order, its tasks in order and the tasks left out.
+  A task's `pr`, `additions` and `deletions` are its request and the size of its change when the proposal was saved.
+- `day_edited`, source `observed`: one change a person made, in one of its keys: `order`, `group`, `note`, `after`, `window`, `added` or `removed`.
+  Its row's task is the task changed, empty for an order.
+  A person's change wins over every proposal, earlier or later.
+- `day_task_moved`, source `observed`: a task put off from `day` to the working day `to`, with the reason, the window, and how ready it was in `stage` and `next`.
+- `day_task_landed`, source `observed`: the host's word that the request of a task in the Day `day` merged or closed, in `state`, at the host's time `at`.
+  It is written once per task and Day, and can be written days after `day`, when a request landed after that day's last check.
+
+A window's `start` and `end` are instants, and `zone` is the IANA zone they were given in.
+
 ## Readers
 
 - `f10 history` and `f10 audit map` read the same kinds per task through one shared count, so a round or a fix counts the same in both.
@@ -82,6 +98,8 @@ The hook records these from the agent's tool calls, so it does not depend on how
 - `f10 standup` reads the project's sessions active in the period ([cli.md](cli.md#standup)).
   It reads the `state_*` claims, which are asks, stops and the step a run is on.
   It also reads `task_halted`, `plan_saved`, `plan_superseded`, `spike_saved`, `review_round_opened`, `finding_verdict`, `judge_verdict`, `regression_found` and the step windows.
+- `f10 day`, the API's `DayService` and the web client's Day page read the four `day_*` kinds, whatever their age.
+  `f10 standup` reads `day_task_moved` and `day_task_landed` for the tasks put off and not landed since.
 - The API's `WatchEvents` streams every row in insertion order.
   Ask rows (`ask_raised`, `ask_answered`) have no project column, so the stream matches them to a project by their `main` label.
   `watch_reported` rows carry the project the watcher ran in.

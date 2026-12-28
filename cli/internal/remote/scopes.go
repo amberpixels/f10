@@ -19,10 +19,11 @@ const (
 	ScopeSteer  Scope = "steer"  // send text to an agent
 	ScopeStart  Scope = "start"  // start, drive or cancel one, create a task
 	ScopeFinish Scope = "finish" // finish a task, close its workspace
+	ScopeDay    Scope = "day"    // propose the Day, change it, put a task off
 )
 
 // Scopes is every scope, in the order help lists them.
-var Scopes = []Scope{ScopeRead, ScopeAnswer, ScopeSteer, ScopeStart, ScopeFinish}
+var Scopes = []Scope{ScopeRead, ScopeAnswer, ScopeSteer, ScopeStart, ScopeFinish, ScopeDay}
 
 // anyToken is a procedure every valid token may call.
 const anyToken Scope = ""
@@ -41,6 +42,7 @@ var procedures = map[string]Scope{
 	f10v1connect.ArtifactServiceGetArtifactProcedure:    ScopeRead,
 	f10v1connect.ArtifactServiceGetTaskCardProcedure:    ScopeRead,
 	f10v1connect.TaskServiceFindTasksProcedure:          ScopeRead,
+	f10v1connect.DayServiceGetDayProcedure:              ScopeRead,
 	f10v1connect.ProjectServiceListProjectsProcedure:    ScopeRead,
 	f10v1connect.RunServiceListDrivesProcedure:          ScopeRead,
 	f10v1connect.RunServiceListBatchesProcedure:         ScopeRead,
@@ -60,6 +62,9 @@ var procedures = map[string]Scope{
 	f10v1connect.TaskServiceCreateTaskProcedure:         ScopeStart,
 	f10v1connect.RunServiceFinishProcedure:              ScopeFinish,
 	agentsv1connect.AgentServiceCloseWorkspaceProcedure: ScopeFinish,
+	f10v1connect.DayServiceProposeDayProcedure:          ScopeDay,
+	f10v1connect.DayServiceEditDayProcedure:             ScopeDay,
+	f10v1connect.DayServiceMoveTaskProcedure:            ScopeDay,
 }
 
 // socketOnly are the procedures no token reaches. Stopping the daemon ends

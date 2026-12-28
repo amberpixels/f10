@@ -102,6 +102,7 @@ Around the chain:
 | `catchup` | the branch on its base, conflicts settled, nothing pushed |
 | `audit` | a report on what shipped over a window, and tasks sized to it |
 | `standup` | your work since the last standup, by day and task |
+| `dashboard` | the Day: today's tasks in order, proposed, saved and opened as a page |
 
 Session tools, which run the binary:
 

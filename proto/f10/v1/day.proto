@@ -1,0 +1,173 @@
+syntax = "proto3";
+
+package f10.v1;
+
+import "f10/v1/board.proto";
+import "f10/v1/caller.proto";
+import "f10/v1/events.proto";
+import "f10/v1/tasks.proto";
+import "google/protobuf/timestamp.proto";
+
+// DayService is the Day: a project's plan for one date, folded from the
+// ledger's day_* rows, so every client reads the same one.
+service DayService {
+  // GetDay reads the Day of a date. With check it first asks the host about
+  // the requests the Day and recent earlier Days left unfinished, and
+  // records each one that merged or closed.
+  rpc GetDay(GetDayRequest) returns (GetDayResponse);
+  // ProposeDay saves an agent's whole proposal. What a person changed
+  // stays as they changed it.
+  rpc ProposeDay(ProposeDayRequest) returns (ProposeDayResponse);
+  // EditDay saves one change a person made.
+  rpc EditDay(EditDayRequest) returns (EditDayResponse);
+  // MoveTask puts a task off to the next working day.
+  rpc MoveTask(MoveTaskRequest) returns (MoveTaskResponse);
+}
+
+enum DayTaskState {
+  DAY_TASK_STATE_UNSPECIFIED = 0;
+  DAY_TASK_STATE_PLANNED = 1;
+  // finished: the host says its request merged.
+  DAY_TASK_STATE_FINISHED = 2;
+  // closed: its request closed unmerged.
+  DAY_TASK_STATE_CLOSED = 3;
+}
+
+// A Day is a project's plan for one date.
+message Day {
+  // date is YYYY-MM-DD in zone, an IANA name.
+  string date = 1;
+  string zone = 2;
+  // saved is false for a date nobody proposed or changed a Day for; such a
+  // Day holds only the tasks carried into it.
+  bool saved = 3;
+  // editable is false for a date before today.
+  bool editable = 4;
+  repeated DayGroup groups = 5;
+  // tasks are in the Day's order.
+  repeated DayTask tasks = 6;
+  repeated DayOut left_out = 7;
+  repeated DayMoved moved = 8;
+  // next is the id of the first unfinished task nothing in the Day holds
+  // back, empty with none.
+  string next = 9;
+  // checked_at is when the host was last asked, unset when never;
+  // check_error is why the last ask failed.
+  google.protobuf.Timestamp checked_at = 10;
+  string check_error = 11;
+  // earlier and later are the nearest saved Days around this one.
+  string earlier = 12;
+  string later = 13;
+}
+
+message DayTask {
+  // task has the id alone when no source on this machine knows the title.
+  TaskRef task = 1;
+  // pr is unset for a task with no request yet.
+  PrRef pr = 2;
+  string group = 3;
+  string note = 4;
+  // after are the tasks that must land before this one.
+  repeated TaskRef after = 5;
+  DayWindow window = 6;
+  int32 additions = 7;
+  int32 deletions = 8;
+  DayTaskState state = 9;
+  google.protobuf.Timestamp landed_at = 10;
+  // carried is set for a task put off from an earlier Day.
+  DayCarried carried = 11;
+  // yours names what a person set, which no proposal overwrites: group,
+  // note, after, window, added.
+  repeated string yours = 12;
+  // stage and next are the board's current word for the task, empty for
+  // one the saved board does not hold.
+  string stage = 13;
+  Next next = 14;
+}
+
+// DayCarried is where a carried task came from and how ready it was then.
+message DayCarried {
+  string from = 1;
+  string reason = 2;
+  string stage = 3;
+  string next = 4;
+}
+
+// A DayOut is a task left out of the Day, and why.
+message DayOut {
+  TaskRef task = 1;
+  string reason = 2;
+  // yours marks a task a person removed.
+  bool yours = 3;
+}
+
+// A DayMoved is a task put off from this Day.
+message DayMoved {
+  TaskRef task = 1;
+  string to = 2;
+  string reason = 3;
+  DayWindow window = 4;
+  string stage = 5;
+  string next = 6;
+}
+
+message GetDayRequest {
+  // project is the main checkout's path.
+  string project = 1;
+  // date is YYYY-MM-DD; empty is today.
+  string date = 2;
+  // check asks the host first.
+  bool check = 3;
+  CallerContext caller = 4;
+}
+
+message GetDayResponse {
+  Day day = 1;
+}
+
+message ProposeDayRequest {
+  string project = 1;
+  // proposal names its tasks by id. The server fills each task's request
+  // and the size of its change, and its day and zone when they are empty.
+  DayProposed proposal = 2;
+  CallerContext caller = 3;
+}
+
+message ProposeDayResponse {
+  Day day = 1;
+}
+
+message EditDayRequest {
+  string project = 1;
+  // edit's day is today when empty.
+  DayEdited edit = 2;
+  CallerContext caller = 3;
+}
+
+message EditDayResponse {
+  Day day = 1;
+}
+
+message MoveTaskRequest {
+  string project = 1;
+  // date is the Day the task leaves; empty is today.
+  string date = 2;
+  string task = 3;
+  string reason = 4;
+  // window is when it should land on the day it moves to.
+  DayWindow window = 5;
+  CallerContext caller = 6;
+  // start_clock and end_clock are the window as times of day, HH:MM, for a
+  // client that does not know which day the task moves to. The server reads
+  // them on that day in zone, the Day's own when zone is empty. They are
+  // read only when window is unset.
+  string start_clock = 7;
+  string end_clock = 8;
+  string zone = 9;
+}
+
+message MoveTaskResponse {
+  Day day = 1;
+  // to is the working day the task moved to.
+  string to = 2;
+}

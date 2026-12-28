@@ -33,6 +33,8 @@ type Project struct {
 	Other    Other        `json:"other"`
 	Reviewed []ReviewedPR `json:"reviewed"`
 	Drives   []Drive      `json:"batches"`
+	// Moved are the tasks put off to a later day and not landed since
+	Moved []Moved `json:"moved"`
 }
 
 // Standup is the report `f10 standup --json` prints: one period, the
@@ -76,8 +78,17 @@ func Merge(since time.Time, period string, reports []Report) Standup {
 			byKey[r.Tracker.Key] = i
 			byID = append(byID, map[string]int{})
 			out.Projects = append(out.Projects, Project{
-				Name: r.Project, Tracker: r.Tracker, Repos: []Repo{}, Tasks: []Task{},
-				Other: Other{PRs: []PR{}, Commits: []Commit{}}, Reviewed: []ReviewedPR{}, Drives: []Drive{},
+				Name:    r.Project,
+				Tracker: r.Tracker,
+				Repos:   []Repo{},
+				Tasks:   []Task{},
+				Other: Other{
+					PRs:     []PR{},
+					Commits: []Commit{},
+				},
+				Reviewed: []ReviewedPR{},
+				Drives:   []Drive{},
+				Moved:    []Moved{},
 			})
 		}
 
@@ -100,6 +111,7 @@ func Merge(since time.Time, period string, reports []Report) Standup {
 		p.Other.Commits = append(p.Other.Commits, r.Other.Commits...)
 		p.Reviewed = append(p.Reviewed, r.Reviewed...)
 		p.Drives = append(p.Drives, r.Drives...)
+		p.Moved = mergeMoved(p.Moved, r.Moved)
 		out.Warnings = append(out.Warnings, r.Warnings...)
 	}
 
@@ -110,6 +122,23 @@ func Merge(since time.Time, period string, reports []Report) Standup {
 	}
 
 	return out
+}
+
+// mergeMoved adds another repository's moved tasks. A task both name keeps
+// its newer move, since repositories of one tracker share its ids.
+func mergeMoved(a, b []Moved) []Moved {
+	for _, m := range b {
+		i := slices.IndexFunc(a, func(x Moved) bool { return strings.EqualFold(x.ID, m.ID) })
+
+		switch {
+		case i < 0:
+			a = append(a, m)
+		case m.At.After(a[i].At):
+			a[i] = m
+		}
+	}
+
+	return a
 }
 
 // mergeTask adds another repository's activity. The state is combined, not

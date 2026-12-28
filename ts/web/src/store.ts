@@ -145,8 +145,12 @@ export async function refreshProjects() {
   }
 }
 
+/** dayChanged counts the Day's rows the stream brought, so an open Day reads itself again. */
+export const dayChanged = signal(0);
+
 const later = debounced(1000, (key) => {
-  if (key === "asks") void refreshAsks();
+  if (key === "day") dayChanged.value++;
+  else if (key === "asks") void refreshAsks();
   else if (key === "agents") void refreshAgents();
   else void refreshRuns();
 });
@@ -161,6 +165,7 @@ export function onEvent(e: Event) {
       void notifyAsk(ask, taskTitle(where, ask.labels.task ?? ""));
     }
   }
+  if (e.kind.startsWith("day_")) later("day");
   later("runs");
   // an agent's runs and asks move with these events, but its idle or
   // working status raises none, so the Agents screen also polls

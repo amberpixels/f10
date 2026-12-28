@@ -215,6 +215,10 @@ type Event struct {
 	//	*Event_ParentDelivered
 	//	*Event_BatchEnded
 	//	*Event_ProcessChanged
+	//	*Event_DayProposed
+	//	*Event_DayEdited
+	//	*Event_DayTaskMoved
+	//	*Event_DayTaskLanded
 	Payload       isEvent_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -565,6 +569,42 @@ func (x *Event) GetProcessChanged() *ProcessChanged {
 	return nil
 }
 
+func (x *Event) GetDayProposed() *DayProposed {
+	if x != nil {
+		if x, ok := x.Payload.(*Event_DayProposed); ok {
+			return x.DayProposed
+		}
+	}
+	return nil
+}
+
+func (x *Event) GetDayEdited() *DayEdited {
+	if x != nil {
+		if x, ok := x.Payload.(*Event_DayEdited); ok {
+			return x.DayEdited
+		}
+	}
+	return nil
+}
+
+func (x *Event) GetDayTaskMoved() *DayTaskMoved {
+	if x != nil {
+		if x, ok := x.Payload.(*Event_DayTaskMoved); ok {
+			return x.DayTaskMoved
+		}
+	}
+	return nil
+}
+
+func (x *Event) GetDayTaskLanded() *DayTaskLanded {
+	if x != nil {
+		if x, ok := x.Payload.(*Event_DayTaskLanded); ok {
+			return x.DayTaskLanded
+		}
+	}
+	return nil
+}
+
 type isEvent_Payload interface {
 	isEvent_Payload()
 }
@@ -682,6 +722,22 @@ type Event_ProcessChanged struct {
 	ProcessChanged *ProcessChanged `protobuf:"bytes,37,opt,name=process_changed,json=processChanged,proto3,oneof"`
 }
 
+type Event_DayProposed struct {
+	DayProposed *DayProposed `protobuf:"bytes,38,opt,name=day_proposed,json=dayProposed,proto3,oneof"`
+}
+
+type Event_DayEdited struct {
+	DayEdited *DayEdited `protobuf:"bytes,39,opt,name=day_edited,json=dayEdited,proto3,oneof"`
+}
+
+type Event_DayTaskMoved struct {
+	DayTaskMoved *DayTaskMoved `protobuf:"bytes,40,opt,name=day_task_moved,json=dayTaskMoved,proto3,oneof"`
+}
+
+type Event_DayTaskLanded struct {
+	DayTaskLanded *DayTaskLanded `protobuf:"bytes,41,opt,name=day_task_landed,json=dayTaskLanded,proto3,oneof"`
+}
+
 func (*Event_RunStarted) isEvent_Payload() {}
 
 func (*Event_StepEntered) isEvent_Payload() {}
@@ -737,6 +793,14 @@ func (*Event_ParentDelivered) isEvent_Payload() {}
 func (*Event_BatchEnded) isEvent_Payload() {}
 
 func (*Event_ProcessChanged) isEvent_Payload() {}
+
+func (*Event_DayProposed) isEvent_Payload() {}
+
+func (*Event_DayEdited) isEvent_Payload() {}
+
+func (*Event_DayTaskMoved) isEvent_Payload() {}
+
+func (*Event_DayTaskLanded) isEvent_Payload() {}
 
 // AgentProfile is the profile f10 started the agent with; an empty segment
 // was left to the agent's default.
@@ -3040,6 +3104,810 @@ func (x *Claim) GetAt() int32 {
 	return 0
 }
 
+// A DayWindow is when a task should land. Either end may be unset. zone is
+// the IANA name the times were given in, so a reader elsewhere prints them
+// as they were meant.
+type DayWindow struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Start         *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
+	End           *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=end,proto3" json:"end,omitempty"`
+	Zone          string                 `protobuf:"bytes,3,opt,name=zone,proto3" json:"zone,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DayWindow) Reset() {
+	*x = DayWindow{}
+	mi := &file_f10_v1_events_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DayWindow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DayWindow) ProtoMessage() {}
+
+func (x *DayWindow) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_events_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DayWindow.ProtoReflect.Descriptor instead.
+func (*DayWindow) Descriptor() ([]byte, []int) {
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *DayWindow) GetStart() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Start
+	}
+	return nil
+}
+
+func (x *DayWindow) GetEnd() *timestamppb.Timestamp {
+	if x != nil {
+		return x.End
+	}
+	return nil
+}
+
+func (x *DayWindow) GetZone() string {
+	if x != nil {
+		return x.Zone
+	}
+	return ""
+}
+
+// A DayGroup is a short label tasks share, such as "merge now", with one
+// line of why.
+type DayGroup struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DayGroup) Reset() {
+	*x = DayGroup{}
+	mi := &file_f10_v1_events_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DayGroup) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DayGroup) ProtoMessage() {}
+
+func (x *DayGroup) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_events_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DayGroup.ProtoReflect.Descriptor instead.
+func (*DayGroup) Descriptor() ([]byte, []int) {
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *DayGroup) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DayGroup) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+// A DayItem is one task as a proposal or a person places it.
+type DayItem struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Task  string                 `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
+	Group string                 `protobuf:"bytes,2,opt,name=group,proto3" json:"group,omitempty"`
+	// note is a risk, an order or a blocker, in one line.
+	Note string `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
+	// after are the tasks that must land before this one.
+	After  []string   `protobuf:"bytes,4,rep,name=after,proto3" json:"after,omitempty"`
+	Window *DayWindow `protobuf:"bytes,5,opt,name=window,proto3" json:"window,omitempty"`
+	// pr is the task's request, 0 with none yet; additions and deletions are
+	// the size of its change when the proposal was saved.
+	Pr            int32 `protobuf:"varint,6,opt,name=pr,proto3" json:"pr,omitempty"`
+	Additions     int32 `protobuf:"varint,7,opt,name=additions,proto3" json:"additions,omitempty"`
+	Deletions     int32 `protobuf:"varint,8,opt,name=deletions,proto3" json:"deletions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DayItem) Reset() {
+	*x = DayItem{}
+	mi := &file_f10_v1_events_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DayItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DayItem) ProtoMessage() {}
+
+func (x *DayItem) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_events_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DayItem.ProtoReflect.Descriptor instead.
+func (*DayItem) Descriptor() ([]byte, []int) {
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *DayItem) GetTask() string {
+	if x != nil {
+		return x.Task
+	}
+	return ""
+}
+
+func (x *DayItem) GetGroup() string {
+	if x != nil {
+		return x.Group
+	}
+	return ""
+}
+
+func (x *DayItem) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+func (x *DayItem) GetAfter() []string {
+	if x != nil {
+		return x.After
+	}
+	return nil
+}
+
+func (x *DayItem) GetWindow() *DayWindow {
+	if x != nil {
+		return x.Window
+	}
+	return nil
+}
+
+func (x *DayItem) GetPr() int32 {
+	if x != nil {
+		return x.Pr
+	}
+	return 0
+}
+
+func (x *DayItem) GetAdditions() int32 {
+	if x != nil {
+		return x.Additions
+	}
+	return 0
+}
+
+func (x *DayItem) GetDeletions() int32 {
+	if x != nil {
+		return x.Deletions
+	}
+	return 0
+}
+
+// A DayLeftOut is a task kept out of the Day, and why.
+type DayLeftOut struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Task          string                 `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
+	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DayLeftOut) Reset() {
+	*x = DayLeftOut{}
+	mi := &file_f10_v1_events_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DayLeftOut) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DayLeftOut) ProtoMessage() {}
+
+func (x *DayLeftOut) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_events_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DayLeftOut.ProtoReflect.Descriptor instead.
+func (*DayLeftOut) Descriptor() ([]byte, []int) {
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *DayLeftOut) GetTask() string {
+	if x != nil {
+		return x.Task
+	}
+	return ""
+}
+
+func (x *DayLeftOut) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+// DayProposed is ledger kind day_proposed: a whole Day as an agent proposed
+// it, its groups and tasks in order.
+type DayProposed struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Day   string                 `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	// zone is the IANA zone the date is in.
+	Zone          string        `protobuf:"bytes,2,opt,name=zone,proto3" json:"zone,omitempty"`
+	Groups        []*DayGroup   `protobuf:"bytes,3,rep,name=groups,proto3" json:"groups,omitempty"`
+	Tasks         []*DayItem    `protobuf:"bytes,4,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	LeftOut       []*DayLeftOut `protobuf:"bytes,5,rep,name=left_out,json=leftOut,proto3" json:"left_out,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DayProposed) Reset() {
+	*x = DayProposed{}
+	mi := &file_f10_v1_events_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DayProposed) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DayProposed) ProtoMessage() {}
+
+func (x *DayProposed) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_events_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DayProposed.ProtoReflect.Descriptor instead.
+func (*DayProposed) Descriptor() ([]byte, []int) {
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *DayProposed) GetDay() string {
+	if x != nil {
+		return x.Day
+	}
+	return ""
+}
+
+func (x *DayProposed) GetZone() string {
+	if x != nil {
+		return x.Zone
+	}
+	return ""
+}
+
+func (x *DayProposed) GetGroups() []*DayGroup {
+	if x != nil {
+		return x.Groups
+	}
+	return nil
+}
+
+func (x *DayProposed) GetTasks() []*DayItem {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+func (x *DayProposed) GetLeftOut() []*DayLeftOut {
+	if x != nil {
+		return x.LeftOut
+	}
+	return nil
+}
+
+// A DayOrder is the Day's tasks in the order a person put them.
+type DayOrder struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tasks         []string               `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DayOrder) Reset() {
+	*x = DayOrder{}
+	mi := &file_f10_v1_events_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DayOrder) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DayOrder) ProtoMessage() {}
+
+func (x *DayOrder) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_events_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DayOrder.ProtoReflect.Descriptor instead.
+func (*DayOrder) Descriptor() ([]byte, []int) {
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *DayOrder) GetTasks() []string {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+// A DayAfter is the tasks a person says must land before one.
+type DayAfter struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tasks         []string               `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DayAfter) Reset() {
+	*x = DayAfter{}
+	mi := &file_f10_v1_events_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DayAfter) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DayAfter) ProtoMessage() {}
+
+func (x *DayAfter) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_events_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DayAfter.ProtoReflect.Descriptor instead.
+func (*DayAfter) Descriptor() ([]byte, []int) {
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *DayAfter) GetTasks() []string {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+// DayEdited is ledger kind day_edited: one change a person made. It wins
+// over every proposal, earlier or later.
+type DayEdited struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Day   string                 `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	// task is the task changed, empty for order.
+	Task string `protobuf:"bytes,2,opt,name=task,proto3" json:"task,omitempty"`
+	// Types that are valid to be assigned to Change:
+	//
+	//	*DayEdited_Order
+	//	*DayEdited_Group
+	//	*DayEdited_Note
+	//	*DayEdited_After
+	//	*DayEdited_Window
+	//	*DayEdited_Added
+	//	*DayEdited_Removed
+	Change        isDayEdited_Change `protobuf_oneof:"change"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DayEdited) Reset() {
+	*x = DayEdited{}
+	mi := &file_f10_v1_events_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DayEdited) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DayEdited) ProtoMessage() {}
+
+func (x *DayEdited) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_events_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DayEdited.ProtoReflect.Descriptor instead.
+func (*DayEdited) Descriptor() ([]byte, []int) {
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *DayEdited) GetDay() string {
+	if x != nil {
+		return x.Day
+	}
+	return ""
+}
+
+func (x *DayEdited) GetTask() string {
+	if x != nil {
+		return x.Task
+	}
+	return ""
+}
+
+func (x *DayEdited) GetChange() isDayEdited_Change {
+	if x != nil {
+		return x.Change
+	}
+	return nil
+}
+
+func (x *DayEdited) GetOrder() *DayOrder {
+	if x != nil {
+		if x, ok := x.Change.(*DayEdited_Order); ok {
+			return x.Order
+		}
+	}
+	return nil
+}
+
+func (x *DayEdited) GetGroup() string {
+	if x != nil {
+		if x, ok := x.Change.(*DayEdited_Group); ok {
+			return x.Group
+		}
+	}
+	return ""
+}
+
+func (x *DayEdited) GetNote() string {
+	if x != nil {
+		if x, ok := x.Change.(*DayEdited_Note); ok {
+			return x.Note
+		}
+	}
+	return ""
+}
+
+func (x *DayEdited) GetAfter() *DayAfter {
+	if x != nil {
+		if x, ok := x.Change.(*DayEdited_After); ok {
+			return x.After
+		}
+	}
+	return nil
+}
+
+func (x *DayEdited) GetWindow() *DayWindow {
+	if x != nil {
+		if x, ok := x.Change.(*DayEdited_Window); ok {
+			return x.Window
+		}
+	}
+	return nil
+}
+
+func (x *DayEdited) GetAdded() *DayItem {
+	if x != nil {
+		if x, ok := x.Change.(*DayEdited_Added); ok {
+			return x.Added
+		}
+	}
+	return nil
+}
+
+func (x *DayEdited) GetRemoved() string {
+	if x != nil {
+		if x, ok := x.Change.(*DayEdited_Removed); ok {
+			return x.Removed
+		}
+	}
+	return ""
+}
+
+type isDayEdited_Change interface {
+	isDayEdited_Change()
+}
+
+type DayEdited_Order struct {
+	Order *DayOrder `protobuf:"bytes,3,opt,name=order,proto3,oneof"`
+}
+
+type DayEdited_Group struct {
+	Group string `protobuf:"bytes,4,opt,name=group,proto3,oneof"`
+}
+
+type DayEdited_Note struct {
+	Note string `protobuf:"bytes,5,opt,name=note,proto3,oneof"`
+}
+
+type DayEdited_After struct {
+	After *DayAfter `protobuf:"bytes,6,opt,name=after,proto3,oneof"`
+}
+
+type DayEdited_Window struct {
+	// window with no end and no start clears the task's window.
+	Window *DayWindow `protobuf:"bytes,7,opt,name=window,proto3,oneof"`
+}
+
+type DayEdited_Added struct {
+	// added puts a task in the Day, or back in it.
+	Added *DayItem `protobuf:"bytes,8,opt,name=added,proto3,oneof"`
+}
+
+type DayEdited_Removed struct {
+	// removed takes the task out, with the person's reason.
+	Removed string `protobuf:"bytes,9,opt,name=removed,proto3,oneof"`
+}
+
+func (*DayEdited_Order) isDayEdited_Change() {}
+
+func (*DayEdited_Group) isDayEdited_Change() {}
+
+func (*DayEdited_Note) isDayEdited_Change() {}
+
+func (*DayEdited_After) isDayEdited_Change() {}
+
+func (*DayEdited_Window) isDayEdited_Change() {}
+
+func (*DayEdited_Added) isDayEdited_Change() {}
+
+func (*DayEdited_Removed) isDayEdited_Change() {}
+
+// DayTaskMoved is ledger kind day_task_moved: a task put off from day to
+// the working day to.
+type DayTaskMoved struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Day    string                 `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	Task   string                 `protobuf:"bytes,2,opt,name=task,proto3" json:"task,omitempty"`
+	To     string                 `protobuf:"bytes,3,opt,name=to,proto3" json:"to,omitempty"`
+	Reason string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	// window is when it should land on the day it moves to.
+	Window *DayWindow `protobuf:"bytes,5,opt,name=window,proto3" json:"window,omitempty"`
+	// stage and next are how ready the task was: the board's word for where
+	// it stood and its next move, when it was moved.
+	Stage         string `protobuf:"bytes,6,opt,name=stage,proto3" json:"stage,omitempty"`
+	Next          string `protobuf:"bytes,7,opt,name=next,proto3" json:"next,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DayTaskMoved) Reset() {
+	*x = DayTaskMoved{}
+	mi := &file_f10_v1_events_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DayTaskMoved) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DayTaskMoved) ProtoMessage() {}
+
+func (x *DayTaskMoved) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_events_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DayTaskMoved.ProtoReflect.Descriptor instead.
+func (*DayTaskMoved) Descriptor() ([]byte, []int) {
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *DayTaskMoved) GetDay() string {
+	if x != nil {
+		return x.Day
+	}
+	return ""
+}
+
+func (x *DayTaskMoved) GetTask() string {
+	if x != nil {
+		return x.Task
+	}
+	return ""
+}
+
+func (x *DayTaskMoved) GetTo() string {
+	if x != nil {
+		return x.To
+	}
+	return ""
+}
+
+func (x *DayTaskMoved) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *DayTaskMoved) GetWindow() *DayWindow {
+	if x != nil {
+		return x.Window
+	}
+	return nil
+}
+
+func (x *DayTaskMoved) GetStage() string {
+	if x != nil {
+		return x.Stage
+	}
+	return ""
+}
+
+func (x *DayTaskMoved) GetNext() string {
+	if x != nil {
+		return x.Next
+	}
+	return ""
+}
+
+// DayTaskLanded is ledger kind day_task_landed: the host's word that the
+// request of a task in the Day day merged, or closed unmerged.
+type DayTaskLanded struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Day   string                 `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	Task  string                 `protobuf:"bytes,2,opt,name=task,proto3" json:"task,omitempty"`
+	Pr    int32                  `protobuf:"varint,3,opt,name=pr,proto3" json:"pr,omitempty"`
+	// state is merged or closed.
+	State         string                 `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`
+	At            *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=at,proto3" json:"at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DayTaskLanded) Reset() {
+	*x = DayTaskLanded{}
+	mi := &file_f10_v1_events_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DayTaskLanded) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DayTaskLanded) ProtoMessage() {}
+
+func (x *DayTaskLanded) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_events_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DayTaskLanded.ProtoReflect.Descriptor instead.
+func (*DayTaskLanded) Descriptor() ([]byte, []int) {
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *DayTaskLanded) GetDay() string {
+	if x != nil {
+		return x.Day
+	}
+	return ""
+}
+
+func (x *DayTaskLanded) GetTask() string {
+	if x != nil {
+		return x.Task
+	}
+	return ""
+}
+
+func (x *DayTaskLanded) GetPr() int32 {
+	if x != nil {
+		return x.Pr
+	}
+	return 0
+}
+
+func (x *DayTaskLanded) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *DayTaskLanded) GetAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.At
+	}
+	return nil
+}
+
 var File_f10_v1_events_proto protoreflect.FileDescriptor
 
 const file_f10_v1_events_proto_rawDesc = "" +
@@ -3053,7 +3921,7 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x05kinds\x18\x05 \x03(\tR\x05kinds\"R\n" +
 	"\x13WatchEventsResponse\x12#\n" +
 	"\x05event\x18\x01 \x01(\v2\r.f10.v1.EventR\x05event\x12\x16\n" +
-	"\x06cursor\x18\x02 \x01(\tR\x06cursor\"\xcc\x0e\n" +
+	"\x06cursor\x18\x02 \x01(\tR\x06cursor\"\xb9\x10\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x18\n" +
@@ -3099,7 +3967,12 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x10parent_delivered\x18# \x01(\v2\x17.f10.v1.ParentDeliveredH\x00R\x0fparentDelivered\x125\n" +
 	"\vbatch_ended\x18$ \x01(\v2\x12.f10.v1.BatchEndedH\x00R\n" +
 	"batchEnded\x12A\n" +
-	"\x0fprocess_changed\x18% \x01(\v2\x16.f10.v1.ProcessChangedH\x00R\x0eprocessChangedB\t\n" +
+	"\x0fprocess_changed\x18% \x01(\v2\x16.f10.v1.ProcessChangedH\x00R\x0eprocessChanged\x128\n" +
+	"\fday_proposed\x18& \x01(\v2\x13.f10.v1.DayProposedH\x00R\vdayProposed\x122\n" +
+	"\n" +
+	"day_edited\x18' \x01(\v2\x11.f10.v1.DayEditedH\x00R\tdayEdited\x12<\n" +
+	"\x0eday_task_moved\x18( \x01(\v2\x14.f10.v1.DayTaskMovedH\x00R\fdayTaskMoved\x12?\n" +
+	"\x0fday_task_landed\x18) \x01(\v2\x15.f10.v1.DayTaskLandedH\x00R\rdayTaskLandedB\t\n" +
 	"\apayload\"P\n" +
 	"\fAgentProfile\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x14\n" +
@@ -3306,7 +4179,62 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x04done\x18\v \x01(\tR\x04done\x12\x1a\n" +
 	"\bpipeline\x18\f \x03(\tR\bpipeline\x12\x16\n" +
 	"\x06labels\x18\r \x03(\tR\x06labels\x12\x0e\n" +
-	"\x02at\x18\x0e \x01(\x05R\x02at2X\n" +
+	"\x02at\x18\x0e \x01(\x05R\x02at\"\x7f\n" +
+	"\tDayWindow\x120\n" +
+	"\x05start\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05start\x12,\n" +
+	"\x03end\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x03end\x12\x12\n" +
+	"\x04zone\x18\x03 \x01(\tR\x04zone\"6\n" +
+	"\bDayGroup\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"\xd4\x01\n" +
+	"\aDayItem\x12\x12\n" +
+	"\x04task\x18\x01 \x01(\tR\x04task\x12\x14\n" +
+	"\x05group\x18\x02 \x01(\tR\x05group\x12\x12\n" +
+	"\x04note\x18\x03 \x01(\tR\x04note\x12\x14\n" +
+	"\x05after\x18\x04 \x03(\tR\x05after\x12)\n" +
+	"\x06window\x18\x05 \x01(\v2\x11.f10.v1.DayWindowR\x06window\x12\x0e\n" +
+	"\x02pr\x18\x06 \x01(\x05R\x02pr\x12\x1c\n" +
+	"\tadditions\x18\a \x01(\x05R\tadditions\x12\x1c\n" +
+	"\tdeletions\x18\b \x01(\x05R\tdeletions\"8\n" +
+	"\n" +
+	"DayLeftOut\x12\x12\n" +
+	"\x04task\x18\x01 \x01(\tR\x04task\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"\xb3\x01\n" +
+	"\vDayProposed\x12\x10\n" +
+	"\x03day\x18\x01 \x01(\tR\x03day\x12\x12\n" +
+	"\x04zone\x18\x02 \x01(\tR\x04zone\x12(\n" +
+	"\x06groups\x18\x03 \x03(\v2\x10.f10.v1.DayGroupR\x06groups\x12%\n" +
+	"\x05tasks\x18\x04 \x03(\v2\x0f.f10.v1.DayItemR\x05tasks\x12-\n" +
+	"\bleft_out\x18\x05 \x03(\v2\x12.f10.v1.DayLeftOutR\aleftOut\" \n" +
+	"\bDayOrder\x12\x14\n" +
+	"\x05tasks\x18\x01 \x03(\tR\x05tasks\" \n" +
+	"\bDayAfter\x12\x14\n" +
+	"\x05tasks\x18\x01 \x03(\tR\x05tasks\"\xaf\x02\n" +
+	"\tDayEdited\x12\x10\n" +
+	"\x03day\x18\x01 \x01(\tR\x03day\x12\x12\n" +
+	"\x04task\x18\x02 \x01(\tR\x04task\x12(\n" +
+	"\x05order\x18\x03 \x01(\v2\x10.f10.v1.DayOrderH\x00R\x05order\x12\x16\n" +
+	"\x05group\x18\x04 \x01(\tH\x00R\x05group\x12\x14\n" +
+	"\x04note\x18\x05 \x01(\tH\x00R\x04note\x12(\n" +
+	"\x05after\x18\x06 \x01(\v2\x10.f10.v1.DayAfterH\x00R\x05after\x12+\n" +
+	"\x06window\x18\a \x01(\v2\x11.f10.v1.DayWindowH\x00R\x06window\x12'\n" +
+	"\x05added\x18\b \x01(\v2\x0f.f10.v1.DayItemH\x00R\x05added\x12\x1a\n" +
+	"\aremoved\x18\t \x01(\tH\x00R\aremovedB\b\n" +
+	"\x06change\"\xb1\x01\n" +
+	"\fDayTaskMoved\x12\x10\n" +
+	"\x03day\x18\x01 \x01(\tR\x03day\x12\x12\n" +
+	"\x04task\x18\x02 \x01(\tR\x04task\x12\x0e\n" +
+	"\x02to\x18\x03 \x01(\tR\x02to\x12\x16\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\x12)\n" +
+	"\x06window\x18\x05 \x01(\v2\x11.f10.v1.DayWindowR\x06window\x12\x14\n" +
+	"\x05stage\x18\x06 \x01(\tR\x05stage\x12\x12\n" +
+	"\x04next\x18\a \x01(\tR\x04next\"\x87\x01\n" +
+	"\rDayTaskLanded\x12\x10\n" +
+	"\x03day\x18\x01 \x01(\tR\x03day\x12\x12\n" +
+	"\x04task\x18\x02 \x01(\tR\x04task\x12\x0e\n" +
+	"\x02pr\x18\x03 \x01(\x05R\x02pr\x12\x14\n" +
+	"\x05state\x18\x04 \x01(\tR\x05state\x12*\n" +
+	"\x02at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x02at2X\n" +
 	"\fEventService\x12H\n" +
 	"\vWatchEvents\x12\x1a.f10.v1.WatchEventsRequest\x1a\x1b.f10.v1.WatchEventsResponse0\x01B\x83\x01\n" +
 	"\n" +
@@ -3324,7 +4252,7 @@ func file_f10_v1_events_proto_rawDescGZIP() []byte {
 	return file_f10_v1_events_proto_rawDescData
 }
 
-var file_f10_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
+var file_f10_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_f10_v1_events_proto_goTypes = []any{
 	(*WatchEventsRequest)(nil),    // 0: f10.v1.WatchEventsRequest
 	(*WatchEventsResponse)(nil),   // 1: f10.v1.WatchEventsResponse
@@ -3358,15 +4286,25 @@ var file_f10_v1_events_proto_goTypes = []any{
 	(*ParentDelivered)(nil),       // 29: f10.v1.ParentDelivered
 	(*WatchReported)(nil),         // 30: f10.v1.WatchReported
 	(*Claim)(nil),                 // 31: f10.v1.Claim
-	nil,                           // 32: f10.v1.Usage.ByModelEntry
-	nil,                           // 33: f10.v1.ReviewRoundOpened.CategoriesEntry
-	(*timestamppb.Timestamp)(nil), // 34: google.protobuf.Timestamp
-	(*v1.AskRaised)(nil),          // 35: agents.v1.AskRaised
-	(*v1.AskAnswered)(nil),        // 36: agents.v1.AskAnswered
+	(*DayWindow)(nil),             // 32: f10.v1.DayWindow
+	(*DayGroup)(nil),              // 33: f10.v1.DayGroup
+	(*DayItem)(nil),               // 34: f10.v1.DayItem
+	(*DayLeftOut)(nil),            // 35: f10.v1.DayLeftOut
+	(*DayProposed)(nil),           // 36: f10.v1.DayProposed
+	(*DayOrder)(nil),              // 37: f10.v1.DayOrder
+	(*DayAfter)(nil),              // 38: f10.v1.DayAfter
+	(*DayEdited)(nil),             // 39: f10.v1.DayEdited
+	(*DayTaskMoved)(nil),          // 40: f10.v1.DayTaskMoved
+	(*DayTaskLanded)(nil),         // 41: f10.v1.DayTaskLanded
+	nil,                           // 42: f10.v1.Usage.ByModelEntry
+	nil,                           // 43: f10.v1.ReviewRoundOpened.CategoriesEntry
+	(*timestamppb.Timestamp)(nil), // 44: google.protobuf.Timestamp
+	(*v1.AskRaised)(nil),          // 45: agents.v1.AskRaised
+	(*v1.AskAnswered)(nil),        // 46: agents.v1.AskAnswered
 }
 var file_f10_v1_events_proto_depIdxs = []int32{
 	2,  // 0: f10.v1.WatchEventsResponse.event:type_name -> f10.v1.Event
-	34, // 1: f10.v1.Event.at:type_name -> google.protobuf.Timestamp
+	44, // 1: f10.v1.Event.at:type_name -> google.protobuf.Timestamp
 	6,  // 2: f10.v1.Event.run_started:type_name -> f10.v1.RunStarted
 	7,  // 3: f10.v1.Event.step_entered:type_name -> f10.v1.StepEntered
 	8,  // 4: f10.v1.Event.task_finished:type_name -> f10.v1.TaskFinished
@@ -3389,26 +4327,42 @@ var file_f10_v1_events_proto_depIdxs = []int32{
 	26, // 21: f10.v1.Event.regression_found:type_name -> f10.v1.RegressionFound
 	27, // 22: f10.v1.Event.regression_claimed:type_name -> f10.v1.RegressionClaimed
 	31, // 23: f10.v1.Event.claim:type_name -> f10.v1.Claim
-	35, // 24: f10.v1.Event.ask_raised:type_name -> agents.v1.AskRaised
-	36, // 25: f10.v1.Event.ask_answered:type_name -> agents.v1.AskAnswered
+	45, // 24: f10.v1.Event.ask_raised:type_name -> agents.v1.AskRaised
+	46, // 25: f10.v1.Event.ask_answered:type_name -> agents.v1.AskAnswered
 	30, // 26: f10.v1.Event.watch_reported:type_name -> f10.v1.WatchReported
 	29, // 27: f10.v1.Event.parent_delivered:type_name -> f10.v1.ParentDelivered
 	24, // 28: f10.v1.Event.batch_ended:type_name -> f10.v1.BatchEnded
 	28, // 29: f10.v1.Event.process_changed:type_name -> f10.v1.ProcessChanged
-	32, // 30: f10.v1.Usage.by_model:type_name -> f10.v1.Usage.ByModelEntry
-	4,  // 31: f10.v1.Usage.subagents:type_name -> f10.v1.Tokens
-	3,  // 32: f10.v1.RunStarted.profile:type_name -> f10.v1.AgentProfile
-	3,  // 33: f10.v1.SessionStopped.profile:type_name -> f10.v1.AgentProfile
-	5,  // 34: f10.v1.TurnUsed.usage:type_name -> f10.v1.Usage
-	33, // 35: f10.v1.ReviewRoundOpened.categories:type_name -> f10.v1.ReviewRoundOpened.CategoriesEntry
-	4,  // 36: f10.v1.Usage.ByModelEntry.value:type_name -> f10.v1.Tokens
-	0,  // 37: f10.v1.EventService.WatchEvents:input_type -> f10.v1.WatchEventsRequest
-	1,  // 38: f10.v1.EventService.WatchEvents:output_type -> f10.v1.WatchEventsResponse
-	38, // [38:39] is the sub-list for method output_type
-	37, // [37:38] is the sub-list for method input_type
-	37, // [37:37] is the sub-list for extension type_name
-	37, // [37:37] is the sub-list for extension extendee
-	0,  // [0:37] is the sub-list for field type_name
+	36, // 30: f10.v1.Event.day_proposed:type_name -> f10.v1.DayProposed
+	39, // 31: f10.v1.Event.day_edited:type_name -> f10.v1.DayEdited
+	40, // 32: f10.v1.Event.day_task_moved:type_name -> f10.v1.DayTaskMoved
+	41, // 33: f10.v1.Event.day_task_landed:type_name -> f10.v1.DayTaskLanded
+	42, // 34: f10.v1.Usage.by_model:type_name -> f10.v1.Usage.ByModelEntry
+	4,  // 35: f10.v1.Usage.subagents:type_name -> f10.v1.Tokens
+	3,  // 36: f10.v1.RunStarted.profile:type_name -> f10.v1.AgentProfile
+	3,  // 37: f10.v1.SessionStopped.profile:type_name -> f10.v1.AgentProfile
+	5,  // 38: f10.v1.TurnUsed.usage:type_name -> f10.v1.Usage
+	43, // 39: f10.v1.ReviewRoundOpened.categories:type_name -> f10.v1.ReviewRoundOpened.CategoriesEntry
+	44, // 40: f10.v1.DayWindow.start:type_name -> google.protobuf.Timestamp
+	44, // 41: f10.v1.DayWindow.end:type_name -> google.protobuf.Timestamp
+	32, // 42: f10.v1.DayItem.window:type_name -> f10.v1.DayWindow
+	33, // 43: f10.v1.DayProposed.groups:type_name -> f10.v1.DayGroup
+	34, // 44: f10.v1.DayProposed.tasks:type_name -> f10.v1.DayItem
+	35, // 45: f10.v1.DayProposed.left_out:type_name -> f10.v1.DayLeftOut
+	37, // 46: f10.v1.DayEdited.order:type_name -> f10.v1.DayOrder
+	38, // 47: f10.v1.DayEdited.after:type_name -> f10.v1.DayAfter
+	32, // 48: f10.v1.DayEdited.window:type_name -> f10.v1.DayWindow
+	34, // 49: f10.v1.DayEdited.added:type_name -> f10.v1.DayItem
+	32, // 50: f10.v1.DayTaskMoved.window:type_name -> f10.v1.DayWindow
+	44, // 51: f10.v1.DayTaskLanded.at:type_name -> google.protobuf.Timestamp
+	4,  // 52: f10.v1.Usage.ByModelEntry.value:type_name -> f10.v1.Tokens
+	0,  // 53: f10.v1.EventService.WatchEvents:input_type -> f10.v1.WatchEventsRequest
+	1,  // 54: f10.v1.EventService.WatchEvents:output_type -> f10.v1.WatchEventsResponse
+	54, // [54:55] is the sub-list for method output_type
+	53, // [53:54] is the sub-list for method input_type
+	53, // [53:53] is the sub-list for extension type_name
+	53, // [53:53] is the sub-list for extension extendee
+	0,  // [0:53] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_events_proto_init() }
@@ -3445,6 +4399,19 @@ func file_f10_v1_events_proto_init() {
 		(*Event_ParentDelivered)(nil),
 		(*Event_BatchEnded)(nil),
 		(*Event_ProcessChanged)(nil),
+		(*Event_DayProposed)(nil),
+		(*Event_DayEdited)(nil),
+		(*Event_DayTaskMoved)(nil),
+		(*Event_DayTaskLanded)(nil),
+	}
+	file_f10_v1_events_proto_msgTypes[39].OneofWrappers = []any{
+		(*DayEdited_Order)(nil),
+		(*DayEdited_Group)(nil),
+		(*DayEdited_Note)(nil),
+		(*DayEdited_After)(nil),
+		(*DayEdited_Window)(nil),
+		(*DayEdited_Added)(nil),
+		(*DayEdited_Removed)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -3452,7 +4419,7 @@ func file_f10_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_events_proto_rawDesc), len(file_f10_v1_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   34,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
