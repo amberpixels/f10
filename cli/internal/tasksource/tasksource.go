@@ -501,6 +501,11 @@ func (s driverSource) Comment(ctx context.Context, warnTo io.Writer, r ref.Ref, 
 // Update sends the milestone in an update of its own, after the others: a
 // driver that predates the flag then refuses only the milestone.
 func (s driverSource) Update(ctx context.Context, warnTo io.Writer, r ref.Ref, p hostops.Props) error {
+	// a kind with no label is no write here, so the driver is not called
+	if p.Empty() {
+		return nil
+	}
+
 	milestone := p.Milestone
 	p.Milestone = ""
 

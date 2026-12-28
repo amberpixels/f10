@@ -311,3 +311,163 @@ func TestFilesSetBody(t *testing.T) {
 		t.Errorf("file = %q, want %q", got, want)
 	}
 }
+
+// A file states its kind in the frontmatter first, then on a Kind: line
+// above the comments, and only then through its labels. Read's header, Info
+// and Children answer alike, so no reader is left on the labels.
+func TestFilesKindIsReadFromTheFileFirst(t *testing.T) {
+	cases := map[string]struct {
+		file, shown, stated string
+	}{
+		"the key":                {"---\nkind: bug\n---\n# T\n\nParent: WIN-1\n", "bug", "bug"},
+		"the body line":          {"# T\n\nKind: feature\nParent: WIN-1\n", "feature", "feature"},
+		"written before the key": {"---\nstatus: open\n---\n# T\n\nKind: Bug\nParent: WIN-1\n", "bug", "bug"},
+		"the key wins": {
+			"---\nkind: refactor\n---\n# T\n\nKind: bug\nParent: WIN-1\n",
+			"refactor",
+			"refactor",
+		},
+		"the key over a label": {
+			"---\nkind: feature\nlabels: [bug]\n---\n# T\n\nParent: WIN-1\n",
+			"feature",
+			"feature",
+		},
+		"an unknown key": {
+			"---\nkind: chore\n---\n# T\n\nKind: spike\nParent: WIN-1\n", "spike", "spike",
+		},
+		"an unknown line":   {"---\nlabels: [bug]\n---\n# T\n\nKind: chore\nParent: WIN-1\n", "bug", ""},
+		"labels only":       {"---\nlabels: [regression]\n---\n# T\n\nParent: WIN-1\n", "bug", ""},
+		"a comment's line":  {"# T\n\nParent: WIN-1\n\n## Comments\n\nKind: bug\n", "", ""},
+		"nothing stated":    {"# T\n\nParent: WIN-1\n", "", ""},
+		"an indented quote": {"# T\n\nParent: WIN-1\n\n  Kind: bug\n", "", ""},
+	}
+
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			tg := filesTarget(t)
+			writeTask(t, tg, "001-parent.md", "# Parent\n")
+			writeTask(t, tg, "002-t.md", c.file)
+
+			src := tasksource.NewFilesSource(tg)
+			ctx := context.Background()
+
+			doc, _, err := src.Read(ctx, wref("2"))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			header := strings.SplitN(doc, "\n", 4)[2]
+			if got := strings.Contains(header, " · kind: "+c.shown+" · "); got != (c.shown != "") ||
+				(c.shown == "" && strings.Contains(header, "kind: ")) {
+				t.Errorf("header = %q, want kind %q", header, c.shown)
+			}
+
+			info, err := src.Info(ctx, wref("2"))
+			if err != nil || info.Kind != c.stated {
+				t.Errorf("info kind = %q, %v, want %q", info.Kind, err, c.stated)
+			}
+
+			kids, err := src.Children(ctx, wref("1"))
+			if err != nil || len(kids) != 1 || kids[0].Kind != c.stated {
+				t.Errorf("children = %+v, %v, want kind %q", kids, err, c.stated)
+			}
+		})
+	}
+}
+
+// Create and update write the kind and the milestone as keys, and a kind
+// alone is a write. The kind's labels stay beside the key.
+func TestFilesWriteKindAndMilestone(t *testing.T) {
+	tg := filesTarget(t)
+	src := tasksource.NewFilesSource(tg)
+	ctx := context.Background()
+
+	var warn strings.Builder
+
+	r, _, err := src.Create(ctx, &warn, tasksource.NewTask{
+		Doc:   "# Fix the retry\n",
+		Props: hostops.Props{Kind: "bug", Labels: []string{"bug"}, Milestone: "v2"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	text := readTask(t, tg, "001-fix-the-retry.md")
+	for _, want := range []string{"kind: bug", "milestone: v2", "labels: [bug]"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("created file lacks %q:\n%s", want, text)
+		}
+	}
+
+	updates := []struct {
+		props hostops.Props
+		want  []string
+	}{
+		{hostops.Props{Milestone: "v3"}, []string{"kind: bug", "milestone: v3"}},
+		{hostops.Props{Kind: "feature"}, []string{"kind: feature", "milestone: v3", "labels: [bug]"}},
+		{hostops.Props{Kind: "spike", Milestone: "v4"}, []string{"kind: spike", "milestone: v4"}},
+	}
+	for _, u := range updates {
+		if err := src.Update(ctx, &warn, r, u.props); err != nil {
+			t.Fatal(err)
+		}
+
+		text = readTask(t, tg, "001-fix-the-retry.md")
+		for _, want := range u.want {
+			if !strings.Contains(text, want) {
+				t.Errorf("after %+v the file lacks %q:\n%s", u.props, want, text)
+			}
+		}
+	}
+
+	if err := src.Update(ctx, &warn, r, hostops.Props{}); err != nil ||
+		readTask(t, tg, "001-fix-the-retry.md") != text {
+		t.Errorf("an empty update wrote the file: %v", err)
+	}
+
+	if warn.Len() > 0 {
+		t.Errorf("warned %q, want nothing dropped", warn.String())
+	}
+}
+
+// Writing the kind key drops the body's Kind: line, whichever flag wrote the
+// key, so the file never states two kinds. A comment quoting one is left.
+func TestFilesKindWriteDropsTheBodyLine(t *testing.T) {
+	const file = "---\nstatus: open\n---\n# T\n\nKind: feature\nAfter: WIN-1\n\nBody.\n\n## Comments\n\nKind: feature\n"
+
+	cases := map[string]struct {
+		props hostops.Props
+		drops bool
+		key   string
+	}{
+		"--kind":            {hostops.Props{Kind: "bug"}, true, "kind: bug"},
+		"--set kind":        {hostops.Props{Set: []string{"kind=bug"}}, true, "kind: bug"},
+		"--set an unknown":  {hostops.Props{Set: []string{"kind=chore"}}, false, "kind: chore"},
+		"another property":  {hostops.Props{Status: "started"}, false, "status: started"},
+		"a milestone alone": {hostops.Props{Milestone: "v2"}, false, "milestone: v2"},
+	}
+
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			tg := filesTarget(t)
+			writeTask(t, tg, "002-t.md", file)
+
+			if err := tasksource.NewFilesSource(tg).
+				Update(context.Background(), io.Discard, wref("2"), c.props); err != nil {
+				t.Fatal(err)
+			}
+
+			text := readTask(t, tg, "002-t.md")
+			head, comments, _ := strings.Cut(text, "## Comments")
+
+			if got := !strings.Contains(head, "Kind: feature"); got != c.drops {
+				t.Errorf("body line dropped = %v, want %v:\n%s", got, c.drops, text)
+			}
+
+			if !strings.Contains(head, c.key) || !strings.Contains(head, "After: WIN-1\n\nBody.") ||
+				!strings.Contains(comments, "Kind: feature") {
+				t.Errorf("file after the update:\n%s", text)
+			}
+		})
+	}
+}

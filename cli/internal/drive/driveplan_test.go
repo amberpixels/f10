@@ -61,6 +61,13 @@ func planFixture(t *testing.T) PlanInput {
 					return rows, nil
 				}
 
+				if r.ID == "GH-40" {
+					return []stack.ChildRow{
+						{ID: "GH-41", Kind: "bug"},
+						{ID: "GH-42", Kind: "feature", Labels: []string{"bug"}},
+					}, nil
+				}
+
 				return nil, tasksource.ErrNoParentLink
 			},
 			Info: func(_ context.Context, r ref.Ref) (tasksource.TaskInfo, error) {
@@ -70,6 +77,13 @@ func planFixture(t *testing.T) PlanInput {
 
 				if r.ID == "GH-14" {
 					return tasksource.TaskInfo{Body: "a ledger kind"}, nil
+				}
+
+				switch r.ID {
+				case "GH-31":
+					return tasksource.TaskInfo{Kind: "bug"}, nil
+				case "GH-32":
+					return tasksource.TaskInfo{Kind: "feature", Labels: []string{"bug"}}, nil
 				}
 
 				return tasksource.TaskInfo{}, errors.New("no such issue")
@@ -343,5 +357,32 @@ func TestPlanLeavesAClosedTaskOutOfABundle(t *testing.T) {
 		if !slices.Contains(res.Notes, "left out: GH-40 is closed") {
 			t.Errorf("%s: notes %q name no closed task", typed, res.Notes)
 		}
+	}
+}
+
+// A kind the task itself states ends the lookup, feature included, so its
+// labels never overrule what task read shows.
+func TestPlanTakesAStatedKindBeforeTheLabels(t *testing.T) {
+	t.Parallel()
+
+	want := map[string]string{"GH-31": "bug", "GH-32": "", "GH-41": "bug", "GH-42": ""}
+
+	for _, args := range [][]string{{"GH-31", "GH-32"}, {"GH-40"}} {
+		res, err := Plan(context.Background(), planFixture(t), planArgs(t, args...))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for _, task := range res.Tasks {
+			if kind, ok := want[task.ID]; ok && task.Kind != kind {
+				t.Errorf("%s planned as %q, want %q", task.ID, task.Kind, kind)
+			}
+
+			delete(want, task.ID)
+		}
+	}
+
+	if len(want) > 0 {
+		t.Errorf("never planned: %v", want)
 	}
 }

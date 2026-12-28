@@ -630,6 +630,7 @@ Reading works the same way in reverse.
 `f10 task read` prints a `kind:` item on the task's header line when a label names a kind.
 A GitHub issue that carries issue Fields gets one more line under it, `fields · Area: Docks · Estimate: 3`.
 It checks `tracker.kinds` first, then the built-in words: `bug`, `defect`, `regression`, `refactor`, `tech-debt`, `spike`, `research` and `investigation`.
+A local task file states its kind itself, and that kind comes before its labels ([Local file tracker](#local-file-tracker)).
 `f10 start --propose` reads kinds the same way.
 A kind outside the four, or a label listed under two kinds, is an error.
 `f10 config` shows both keys with their origin.
@@ -806,11 +807,14 @@ A checkout no host CLI reaches (no origin remote, or one on a local path) uses i
   An absolute `dir` is taken as written.
   `dir` needs an explicit `kind: files`.
 - **The file.** One task per file, named `<number>-<slug>.md` from its title, as in `003-first-cut.md`.
-  An optional YAML frontmatter holds the properties: `status`, `priority`, `assignee`, `labels`, `created` and any `--set` key.
+  An optional YAML frontmatter holds the properties: `status`, `priority`, `assignee`, `milestone`, `kind`, `labels`, `created` and any `--set` key.
+  `kind` is one of the four kinds, and `milestone` is any name.
   Then come `# <title>` and the body.
   A subtask's body carries a `Parent: <id>` line, and a stacked task's an `After: <id>` line.
   Comments go last, under `## Comments`.
   `Parent:` and `After:` are read only above `## Comments`, so a comment quoting one changes nothing.
+  A `Kind: <kind>` line there is read the same way when the frontmatter names no kind, so a file written before the `kind` key keeps its kind.
+  Writing the key removes that line, so the file states one kind.
   A file written by hand needs only the `# <title>` line, and reads as open and undated.
   A file whose frontmatter does not parse fails only the commands that name its task.
   Lists and searches skip it.
@@ -864,5 +868,5 @@ Capture sets one when the description states it, or when the capture overlay giv
 
 A tracker with no place for one drops it with a warning and still creates the task.
 Where the tracker's update takes a dropped assignee, as on GitHub and GitLab, capture sets it on the created task with `f10 task update`.
-A milestone is set only through a driver that takes `--milestone`.
-GitHub and GitLab issues and local task files drop it today, on create and on update, so there capture's report names the milestone it could not set.
+A milestone is set through a driver that takes `--milestone`, and on a local task file, which keeps it in its frontmatter.
+GitHub and GitLab issues drop it today, on create and on update, so there capture's report names the milestone it could not set.
