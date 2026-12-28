@@ -884,3 +884,65 @@ func TestPanes(t *testing.T) {
 		t.Error("an unknown panes key decoded")
 	}
 }
+
+// The dashboard key merges token by token and page by page, a page's block
+// list replaced whole. Only its structure is an error: a wrong colour or a
+// missing file still loads, since the dashboard reports those itself.
+func TestDashboard(t *testing.T) {
+	t.Parallel()
+
+	layered := buildWith(
+		t,
+		"---\ndashboard:\n  theme:\n    colors: {accent: \"#0055aa\", bg: \"#ffffff\"}\n    logo: logo.svg\n"+
+			"  pages:\n    day:\n      blocks: [timeline, cards]\n      template: day.html\n---\n",
+		"---\ndashboard:\n  theme:\n    colors: {accent: \"#aa0000\"}\n  pages:\n    day:\n      blocks: [cards]\n---\n",
+	)
+	if layered.Errors() != "" {
+		t.Fatalf("errors = %q", layered.Errors())
+	}
+
+	d := layered.Dashboard
+	if d.Theme.Colors["accent"] != "#aa0000" || d.Theme.Colors["bg"] != "#ffffff" || d.Theme.Logo != "logo.svg" {
+		t.Errorf("theme = %+v, want the worktree's accent over main's bg and logo", d.Theme)
+	}
+
+	if day := d.Pages["day"]; !slices.Equal(day.Blocks, []string{"cards"}) || day.Template != "day.html" {
+		t.Errorf("day = %+v, want the worktree's blocks and main's template", day)
+	}
+
+	for key, origin := range map[string]string{
+		"dashboard.theme.colors.accent": "declared (worktree, frontmatter)",
+		"dashboard.theme.colors.bg":     "declared (main, frontmatter)",
+		"dashboard.theme.logo":          "declared (main, frontmatter)",
+		"dashboard.pages.day.blocks":    "declared (worktree, frontmatter)",
+		"dashboard.pages.day.template":  "declared (main, frontmatter)",
+	} {
+		if f := factFor(t, layered, key); f.Origin.String() != origin {
+			t.Errorf("%s origin = %s, want %s", key, f.Origin, origin)
+		}
+	}
+
+	for name, c := range map[string]struct{ yaml, want string }{
+		"token":     {"theme:\n    colors: {brand: \"#fff\"}", `dashboard.theme.colors: "brand" is not one of`},
+		"font role": {"theme:\n    fonts: {title: a.woff2}", `dashboard.theme.fonts: "title" is not one of`},
+		"page":      {"pages:\n    inbox:\n      blocks: [asks]", `dashboard.pages: "inbox" is not one of home, day`},
+		"block":     {"pages:\n    day:\n      blocks: [timeline, kanban]", `dashboard.pages.day.blocks: "kanban" is not one of`},
+		"twice":     {"pages:\n    day:\n      blocks: [cards, cards]", `"cards" is listed twice`},
+		"template":  {"pages:\n    home:\n      template: home.html", "dashboard.pages.home.template: this page takes no template"},
+		"key":       {"skin: dark", "skin"},
+	} {
+		if bad := buildWith(t, "---\ndashboard:\n  "+c.yaml+"\n---\n", ""); !strings.Contains(bad.Errors(), c.want) {
+			t.Errorf("%s: errors = %q, want %q", name, bad.Errors(), c.want)
+		}
+	}
+
+	wrong := buildWith(
+		t,
+		"---\ndashboard:\n  theme:\n    colors: {accent: \"red; background: url(x)\"}\n    logo: gone.svg\n"+
+			"    fonts: {body: ../../etc/passwd}\n  pages:\n    day:\n      template: gone.html\n---\n",
+		"",
+	)
+	if wrong.Errors() != "" {
+		t.Errorf("a wrong value or a missing file failed the load: %q", wrong.Errors())
+	}
+}

@@ -16,6 +16,8 @@ export default defineConfig({
   },
   test: {
     environment: "happy-dom",
+    // a template's stylesheet and its frame are never loaded under test
+    environmentOptions: { happyDOM: { settings: { handleDisabledFileLoadingAsSuccess: true } } },
     include: ["src/**/*.test.{ts,tsx}"],
   },
 });

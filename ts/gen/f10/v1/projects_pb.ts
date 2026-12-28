@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/projects.proto.
  */
 export const file_f10_v1_projects: GenFile = /*@__PURE__*/
-  fileDesc("ChVmMTAvdjEvcHJvamVjdHMucHJvdG8SBmYxMC52MSI5CgxLbm93blByb2plY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgd3YXRjaGVkGAMgASgIIhUKE0xpc3RQcm9qZWN0c1JlcXVlc3QiPgoUTGlzdFByb2plY3RzUmVzcG9uc2USJgoIcHJvamVjdHMYASADKAsyFC5mMTAudjEuS25vd25Qcm9qZWN0MlsKDlByb2plY3RTZXJ2aWNlEkkKDExpc3RQcm9qZWN0cxIbLmYxMC52MS5MaXN0UHJvamVjdHNSZXF1ZXN0GhwuZjEwLnYxLkxpc3RQcm9qZWN0c1Jlc3BvbnNlQoUBCgpjb20uZjEwLnYxQg1Qcm9qZWN0c1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z");
+  fileDesc("ChVmMTAvdjEvcHJvamVjdHMucHJvdG8SBmYxMC52MSI5CgxLbm93blByb2plY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgd3YXRjaGVkGAMgASgIIhUKE0xpc3RQcm9qZWN0c1JlcXVlc3QiPgoUTGlzdFByb2plY3RzUmVzcG9uc2USJgoIcHJvamVjdHMYASADKAsyFC5mMTAudjEuS25vd25Qcm9qZWN0ImoKCURhc2hib2FyZBIlCgV0aGVtZRgBIAEoCzIWLmYxMC52MS5EYXNoYm9hcmRUaGVtZRIkCgVwYWdlcxgCIAMoCzIVLmYxMC52MS5EYXNoYm9hcmRQYWdlEhAKCHByb2JsZW1zGAMgAygJIr4CCg5EYXNoYm9hcmRUaGVtZRIyCgZjb2xvcnMYASADKAsyIi5mMTAudjEuRGFzaGJvYXJkVGhlbWUuQ29sb3JzRW50cnkSLgoEZGFyaxgCIAMoCzIgLmYxMC52MS5EYXNoYm9hcmRUaGVtZS5EYXJrRW50cnkSMAoFZm9udHMYAyADKAsyIS5mMTAudjEuRGFzaGJvYXJkVGhlbWUuRm9udHNFbnRyeRIMCgRsb2dvGAQgASgJGi0KC0NvbG9yc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaKwoJRGFya0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaLAoKRm9udHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlAKDURhc2hib2FyZFBhZ2USDAoEbmFtZRgBIAEoCRIOCgZibG9ja3MYAiADKAkSDwoHY2F0YWxvZxgDIAMoCRIQCgh0ZW1wbGF0ZRgEIAEoCSImChNHZXREYXNoYm9hcmRSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkiPAoUR2V0RGFzaGJvYXJkUmVzcG9uc2USJAoJZGFzaGJvYXJkGAEgASgLMhEuZjEwLnYxLkRhc2hib2FyZCI4ChdHZXREYXNoYm9hcmRGaWxlUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBG5hbWUYAiABKAkiTwoYR2V0RGFzaGJvYXJkRmlsZVJlc3BvbnNlEgwKBG5hbWUYASABKAkSFAoMY29udGVudF90eXBlGAIgASgJEg8KB2NvbnRlbnQYAyABKAwy/QEKDlByb2plY3RTZXJ2aWNlEkkKDExpc3RQcm9qZWN0cxIbLmYxMC52MS5MaXN0UHJvamVjdHNSZXF1ZXN0GhwuZjEwLnYxLkxpc3RQcm9qZWN0c1Jlc3BvbnNlEkkKDEdldERhc2hib2FyZBIbLmYxMC52MS5HZXREYXNoYm9hcmRSZXF1ZXN0GhwuZjEwLnYxLkdldERhc2hib2FyZFJlc3BvbnNlElUKEEdldERhc2hib2FyZEZpbGUSHy5mMTAudjEuR2V0RGFzaGJvYXJkRmlsZVJlcXVlc3QaIC5mMTAudjEuR2V0RGFzaGJvYXJkRmlsZVJlc3BvbnNlQoUBCgpjb20uZjEwLnYxQg1Qcm9qZWN0c1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z");
 
 /**
  * A KnownProject is a project the daemon watches or runs a batch in.
@@ -77,6 +77,209 @@ export const ListProjectsResponseSchema: GenMessage<ListProjectsResponse> = /*@_
   messageDesc(file_f10_v1_projects, 2);
 
 /**
+ * A Dashboard is how a project's dashboard is drawn. A declared value that
+ * is wrong is left out for the built-in one and named in problems.
+ *
+ * @generated from message f10.v1.Dashboard
+ */
+export type Dashboard = Message<"f10.v1.Dashboard"> & {
+  /**
+   * @generated from field: f10.v1.DashboardTheme theme = 1;
+   */
+  theme?: DashboardTheme | undefined;
+
+  /**
+   * pages is every page a project can shape, declared or not.
+   *
+   * @generated from field: repeated f10.v1.DashboardPage pages = 2;
+   */
+  pages: DashboardPage[];
+
+  /**
+   * problems are the declared values and files that were not used, each
+   * with its key, for whoever edits the project's instructions.
+   *
+   * @generated from field: repeated string problems = 3;
+   */
+  problems: string[];
+};
+
+/**
+ * Describes the message f10.v1.Dashboard.
+ * Use `create(DashboardSchema)` to create a new message.
+ */
+export const DashboardSchema: GenMessage<Dashboard> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 3);
+
+/**
+ * @generated from message f10.v1.DashboardTheme
+ */
+export type DashboardTheme = Message<"f10.v1.DashboardTheme"> & {
+  /**
+   * colors and dark are a colour token of the client's stylesheet, such as
+   * accent, to a CSS colour, for the light and the dark scheme.
+   *
+   * @generated from field: map<string, string> colors = 1;
+   */
+  colors: { [key: string]: string };
+
+  /**
+   * @generated from field: map<string, string> dark = 2;
+   */
+  dark: { [key: string]: string };
+
+  /**
+   * fonts is a role (body, heading, mono) to a font file's name.
+   *
+   * @generated from field: map<string, string> fonts = 3;
+   */
+  fonts: { [key: string]: string };
+
+  /**
+   * logo is an image file's name, empty for none.
+   *
+   * @generated from field: string logo = 4;
+   */
+  logo: string;
+};
+
+/**
+ * Describes the message f10.v1.DashboardTheme.
+ * Use `create(DashboardThemeSchema)` to create a new message.
+ */
+export const DashboardThemeSchema: GenMessage<DashboardTheme> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 4);
+
+/**
+ * @generated from message f10.v1.DashboardPage
+ */
+export type DashboardPage = Message<"f10.v1.DashboardPage"> & {
+  /**
+   * name is home or day.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * blocks are the blocks the page shows, in order.
+   *
+   * @generated from field: repeated string blocks = 2;
+   */
+  blocks: string[];
+
+  /**
+   * catalog is every block the page can show.
+   *
+   * @generated from field: repeated string catalog = 3;
+   */
+  catalog: string[];
+
+  /**
+   * template is the HTML file that replaces the page, empty for the
+   * built-in page.
+   *
+   * @generated from field: string template = 4;
+   */
+  template: string;
+};
+
+/**
+ * Describes the message f10.v1.DashboardPage.
+ * Use `create(DashboardPageSchema)` to create a new message.
+ */
+export const DashboardPageSchema: GenMessage<DashboardPage> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 5);
+
+/**
+ * @generated from message f10.v1.GetDashboardRequest
+ */
+export type GetDashboardRequest = Message<"f10.v1.GetDashboardRequest"> & {
+  /**
+   * project is a project id or the path of its main checkout.
+   *
+   * @generated from field: string project = 1;
+   */
+  project: string;
+};
+
+/**
+ * Describes the message f10.v1.GetDashboardRequest.
+ * Use `create(GetDashboardRequestSchema)` to create a new message.
+ */
+export const GetDashboardRequestSchema: GenMessage<GetDashboardRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 6);
+
+/**
+ * @generated from message f10.v1.GetDashboardResponse
+ */
+export type GetDashboardResponse = Message<"f10.v1.GetDashboardResponse"> & {
+  /**
+   * @generated from field: f10.v1.Dashboard dashboard = 1;
+   */
+  dashboard?: Dashboard | undefined;
+};
+
+/**
+ * Describes the message f10.v1.GetDashboardResponse.
+ * Use `create(GetDashboardResponseSchema)` to create a new message.
+ */
+export const GetDashboardResponseSchema: GenMessage<GetDashboardResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 7);
+
+/**
+ * @generated from message f10.v1.GetDashboardFileRequest
+ */
+export type GetDashboardFileRequest = Message<"f10.v1.GetDashboardFileRequest"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * name is the file's path inside the dashboard directory, with forward
+   * slashes.
+   *
+   * @generated from field: string name = 2;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message f10.v1.GetDashboardFileRequest.
+ * Use `create(GetDashboardFileRequestSchema)` to create a new message.
+ */
+export const GetDashboardFileRequestSchema: GenMessage<GetDashboardFileRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 8);
+
+/**
+ * @generated from message f10.v1.GetDashboardFileResponse
+ */
+export type GetDashboardFileResponse = Message<"f10.v1.GetDashboardFileResponse"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string content_type = 2;
+   */
+  contentType: string;
+
+  /**
+   * @generated from field: bytes content = 3;
+   */
+  content: Uint8Array;
+};
+
+/**
+ * Describes the message f10.v1.GetDashboardFileResponse.
+ * Use `create(GetDashboardFileResponseSchema)` to create a new message.
+ */
+export const GetDashboardFileResponseSchema: GenMessage<GetDashboardFileResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 9);
+
+/**
  * ProjectService names the projects this machine works on, so a client can
  * pick one by id instead of knowing its checkout.
  *
@@ -93,6 +296,29 @@ export const ProjectService: GenService<{
     methodKind: "unary";
     input: typeof ListProjectsRequestSchema;
     output: typeof ListProjectsResponseSchema;
+  },
+  /**
+   * GetDashboard reads how a project wants its dashboard drawn: its theme,
+   * the blocks of each page, and a page's own template. A project that
+   * declares nothing gets the built-in look.
+   *
+   * @generated from rpc f10.v1.ProjectService.GetDashboard
+   */
+  getDashboard: {
+    methodKind: "unary";
+    input: typeof GetDashboardRequestSchema;
+    output: typeof GetDashboardResponseSchema;
+  },
+  /**
+   * GetDashboardFile reads one file of a project's dashboard directory: a
+   * font, a logo, a template or a file the template names.
+   *
+   * @generated from rpc f10.v1.ProjectService.GetDashboardFile
+   */
+  getDashboardFile: {
+    methodKind: "unary";
+    input: typeof GetDashboardFileRequestSchema;
+    output: typeof GetDashboardFileResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_f10_v1_projects, 0);

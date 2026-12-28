@@ -1,0 +1,176 @@
+package dashboard
+
+import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func write(t *testing.T, dir, name, body string) {
+	t.Helper()
+
+	full := filepath.Join(dir, filepath.FromSlash(name))
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func problem(r *Resolved, part string) bool {
+	return slices.ContainsFunc(r.Problems, func(p string) bool { return strings.Contains(p, part) })
+}
+
+// With nothing declared every page has its default blocks and no template,
+// and nothing is a problem.
+func TestResolveDefaults(t *testing.T) {
+	t.Parallel()
+
+	r := Resolve(Decl{}, nil)
+	if len(r.Problems) != 0 || len(r.Colors) != 0 || r.Logo != "" || len(r.Pages) != len(Pages) {
+		t.Fatalf("resolved = %+v", r)
+	}
+
+	for i, p := range r.Pages {
+		if !slices.Equal(p.Blocks, Pages[i].Default) || !slices.Equal(p.Catalog, Pages[i].Blocks) || p.Template != "" {
+			t.Errorf("page %s = %+v", p.Name, p)
+		}
+	}
+}
+
+// A full declaration resolves, and a file in a later layer wins over the
+// same name in an earlier one while the earlier layer's other files stay.
+func TestResolveLayers(t *testing.T) {
+	t.Parallel()
+
+	main, worktree := t.TempDir(), t.TempDir()
+	write(t, main, "logo.svg", "<svg/>")
+	write(t, main, "day.html", "main")
+	write(t, main, "fonts/body.woff2", "font")
+	write(t, worktree, "day.html", "worktree")
+
+	r := Resolve(Decl{
+		Theme: ThemeDecl{
+			Colors: map[string]string{"accent": "#0055aa", "bg": "rgb(250 250 250)"},
+			Dark:   map[string]string{"accent": "hsl(210 80% 60%)"},
+			Fonts:  map[string]string{"body": "fonts/body.woff2"},
+			Logo:   "logo.svg",
+		},
+		Pages: map[string]PageDecl{"day": {Blocks: []string{"cards", "timeline"}, Template: "day.html"}},
+	}, []string{worktree, main})
+
+	if len(r.Problems) != 0 {
+		t.Fatalf("problems = %q", r.Problems)
+	}
+
+	if r.Colors["accent"] != "#0055aa" || r.Dark["accent"] == "" || r.Fonts["body"] != "fonts/body.woff2" ||
+		r.Logo != "logo.svg" {
+		t.Errorf("theme = %+v", r)
+	}
+
+	day := r.Pages[1]
+	if day.Name != "day" || !slices.Equal(day.Blocks, []string{"cards", "timeline"}) || day.Template != "day.html" {
+		t.Errorf("day = %+v", day)
+	}
+
+	f, err := r.File("day.html")
+	if err != nil || filepath.Dir(f.Path) != mustReal(t, worktree) || !strings.HasPrefix(f.Type, "text/html") {
+		t.Errorf("day.html = %+v, %v, want the later layer's", f, err)
+	}
+
+	if f, err := r.File("logo.svg"); err != nil || filepath.Dir(f.Path) != mustReal(t, main) {
+		t.Errorf("logo.svg = %+v, %v, want the earlier layer's", f, err)
+	}
+}
+
+func mustReal(t *testing.T, dir string) string {
+	t.Helper()
+
+	resolved, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return resolved
+}
+
+// A wrong value or file is a problem and its key falls back to the
+// built-in default; the rest of the declaration still resolves.
+func TestResolveProblems(t *testing.T) {
+	t.Parallel()
+
+	dir, outside := t.TempDir(), t.TempDir()
+	write(t, dir, "notes.txt", "x")
+	write(t, dir, "logo.html", "x")
+	write(t, dir, "big.svg", strings.Repeat("x", MaxFile+1))
+	write(t, outside, "secret.svg", "x")
+
+	if err := os.Symlink(filepath.Join(outside, "secret.svg"), filepath.Join(dir, "link.svg")); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, c := range map[string]struct {
+		decl Decl
+		want string
+	}{
+		"colour grammar": {Decl{Theme: ThemeDecl{Colors: map[string]string{"accent": "red; background: url(//x)"}}}, "dashboard.theme.colors.accent"},
+		"colour name":    {Decl{Theme: ThemeDecl{Dark: map[string]string{"bg": "black"}}}, "dashboard.theme.dark.bg"},
+		"missing":        {Decl{Theme: ThemeDecl{Logo: "gone.svg"}}, "dashboard.theme.logo: gone.svg"},
+		"absolute":       {Decl{Theme: ThemeDecl{Logo: "/etc/passwd.svg"}}, "not a path inside"},
+		"leaves":         {Decl{Theme: ThemeDecl{Logo: "../x.svg"}}, "not a path inside"},
+		"symlink out":    {Decl{Theme: ThemeDecl{Logo: "link.svg"}}, "leads outside"},
+		"too large":      {Decl{Theme: ThemeDecl{Logo: "big.svg"}}, "over the"},
+		"wrong kind":     {Decl{Theme: ThemeDecl{Logo: "logo.html"}}, "is not an image"},
+		"unserved kind":  {Decl{Theme: ThemeDecl{Fonts: map[string]string{"body": "notes.txt"}}}, "not a kind of file"},
+		"template":       {Decl{Pages: map[string]PageDecl{"day": {Template: "gone.html"}}}, "dashboard.pages.day.template"},
+		"contrast":       {Decl{Theme: ThemeDecl{Colors: map[string]string{"text": "#eeeeee"}}}, "text on bg has a contrast"},
+	} {
+		r := Resolve(c.decl, []string{dir})
+		if !problem(r, c.want) {
+			t.Errorf("%s: problems = %q, want one with %q", name, r.Problems, c.want)
+		}
+
+		if r.Logo != "" || len(r.Fonts) != 0 || r.Pages[1].Template != "" || r.Colors["accent"] != "" ||
+			r.Dark["bg"] != "" {
+			t.Errorf("%s: a wrong value was kept: %+v", name, r)
+		}
+	}
+
+	// a declared pair that reads well is no problem, and a non-hex one is not measured
+	fine := Resolve(
+		Decl{Theme: ThemeDecl{Colors: map[string]string{"text": "#111111", "accent": "hsl(30 80% 40%)"}}},
+		nil,
+	)
+	if len(fine.Problems) != 0 {
+		t.Errorf("problems = %q", fine.Problems)
+	}
+}
+
+// The defaults a declared colour is measured against are the stylesheet's own.
+func TestDefaultsMatchTheStylesheet(t *testing.T) {
+	t.Parallel()
+
+	css, err := os.ReadFile("../../../ts/web/src/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	blocks := regexp.MustCompile(`(?s):root \{(.*?)\n\s*\}`).FindAllStringSubmatch(string(css), 2)
+	if len(blocks) != 2 {
+		t.Fatalf("found %d :root blocks, want the light and the dark", len(blocks))
+	}
+
+	for i, defaults := range []map[string]string{lightDefaults, darkDefaults} {
+		for _, token := range Tokens {
+			m := regexp.MustCompile(`--` + regexp.QuoteMeta(token) + `: (#[0-9a-f]+);`).FindStringSubmatch(blocks[i][1])
+			if len(m) != 2 || m[1] != defaults[token] {
+				t.Errorf("block %d: --%s = %v, the package says %s", i, token, m, defaults[token])
+			}
+		}
+	}
+}

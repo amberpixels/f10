@@ -26,9 +26,24 @@ func Handler() http.Handler {
 
 // csp keeps the page to its own origin. Images take blob and data URLs,
 // because artifacts arrive through the API and render from memory.
+//
+// It may frame its own origin, which is the template frame alone: no other
+// file allows being framed. The same rule keeps that frame from leaving for
+// another site.
 const csp = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; " +
-	"frame-src blob:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; " +
+	"frame-src 'self' blob:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; " +
 	"frame-ancestors 'none'"
+
+// FramePath is the document a project's template runs in.
+const FramePath = "frame.html"
+
+// frameCSP gives the template frame no origin and no network, so project
+// code holds no token and reaches no API. It is in the response, so it
+// holds when the address is opened in a tab of its own. Scripts and styles
+// are made inside the frame from text the app hands it, hence blob:.
+const frameCSP = "sandbox allow-scripts; default-src 'none'; script-src 'self' blob:; " +
+	"style-src 'unsafe-inline' blob:; img-src blob: data:; font-src blob: data:; connect-src 'none'; " +
+	"base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
 
 // Serve serves fsys as a single-page app: a file by its path, and
 // index.html for any extensionless path, which is one of the app's routes.
@@ -50,7 +65,12 @@ func Serve(fsys fs.FS) http.Handler {
 		}
 
 		h := w.Header()
-		h.Set("Content-Security-Policy", csp)
+		if name == FramePath {
+			h.Set("Content-Security-Policy", frameCSP)
+		} else {
+			h.Set("Content-Security-Policy", csp)
+		}
+
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 

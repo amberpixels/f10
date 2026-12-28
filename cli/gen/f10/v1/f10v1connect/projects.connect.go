@@ -36,6 +36,12 @@ const (
 	// ProjectServiceListProjectsProcedure is the fully-qualified name of the ProjectService's
 	// ListProjects RPC.
 	ProjectServiceListProjectsProcedure = "/f10.v1.ProjectService/ListProjects"
+	// ProjectServiceGetDashboardProcedure is the fully-qualified name of the ProjectService's
+	// GetDashboard RPC.
+	ProjectServiceGetDashboardProcedure = "/f10.v1.ProjectService/GetDashboard"
+	// ProjectServiceGetDashboardFileProcedure is the fully-qualified name of the ProjectService's
+	// GetDashboardFile RPC.
+	ProjectServiceGetDashboardFileProcedure = "/f10.v1.ProjectService/GetDashboardFile"
 )
 
 // ProjectServiceClient is a client for the f10.v1.ProjectService service.
@@ -43,6 +49,13 @@ type ProjectServiceClient interface {
 	// ListProjects lists the projects the daemon watches or runs a batch in,
 	// with the id every other request's project field takes.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
+	// GetDashboard reads how a project wants its dashboard drawn: its theme,
+	// the blocks of each page, and a page's own template. A project that
+	// declares nothing gets the built-in look.
+	GetDashboard(context.Context, *connect.Request[v1.GetDashboardRequest]) (*connect.Response[v1.GetDashboardResponse], error)
+	// GetDashboardFile reads one file of a project's dashboard directory: a
+	// font, a logo, a template or a file the template names.
+	GetDashboardFile(context.Context, *connect.Request[v1.GetDashboardFileRequest]) (*connect.Response[v1.GetDashboardFileResponse], error)
 }
 
 // NewProjectServiceClient constructs a client for the f10.v1.ProjectService service. By default, it
@@ -62,12 +75,26 @@ func NewProjectServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(projectServiceMethods.ByName("ListProjects")),
 			connect.WithClientOptions(opts...),
 		),
+		getDashboard: connect.NewClient[v1.GetDashboardRequest, v1.GetDashboardResponse](
+			httpClient,
+			baseURL+ProjectServiceGetDashboardProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("GetDashboard")),
+			connect.WithClientOptions(opts...),
+		),
+		getDashboardFile: connect.NewClient[v1.GetDashboardFileRequest, v1.GetDashboardFileResponse](
+			httpClient,
+			baseURL+ProjectServiceGetDashboardFileProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("GetDashboardFile")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // projectServiceClient implements ProjectServiceClient.
 type projectServiceClient struct {
-	listProjects *connect.Client[v1.ListProjectsRequest, v1.ListProjectsResponse]
+	listProjects     *connect.Client[v1.ListProjectsRequest, v1.ListProjectsResponse]
+	getDashboard     *connect.Client[v1.GetDashboardRequest, v1.GetDashboardResponse]
+	getDashboardFile *connect.Client[v1.GetDashboardFileRequest, v1.GetDashboardFileResponse]
 }
 
 // ListProjects calls f10.v1.ProjectService.ListProjects.
@@ -75,11 +102,28 @@ func (c *projectServiceClient) ListProjects(ctx context.Context, req *connect.Re
 	return c.listProjects.CallUnary(ctx, req)
 }
 
+// GetDashboard calls f10.v1.ProjectService.GetDashboard.
+func (c *projectServiceClient) GetDashboard(ctx context.Context, req *connect.Request[v1.GetDashboardRequest]) (*connect.Response[v1.GetDashboardResponse], error) {
+	return c.getDashboard.CallUnary(ctx, req)
+}
+
+// GetDashboardFile calls f10.v1.ProjectService.GetDashboardFile.
+func (c *projectServiceClient) GetDashboardFile(ctx context.Context, req *connect.Request[v1.GetDashboardFileRequest]) (*connect.Response[v1.GetDashboardFileResponse], error) {
+	return c.getDashboardFile.CallUnary(ctx, req)
+}
+
 // ProjectServiceHandler is an implementation of the f10.v1.ProjectService service.
 type ProjectServiceHandler interface {
 	// ListProjects lists the projects the daemon watches or runs a batch in,
 	// with the id every other request's project field takes.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
+	// GetDashboard reads how a project wants its dashboard drawn: its theme,
+	// the blocks of each page, and a page's own template. A project that
+	// declares nothing gets the built-in look.
+	GetDashboard(context.Context, *connect.Request[v1.GetDashboardRequest]) (*connect.Response[v1.GetDashboardResponse], error)
+	// GetDashboardFile reads one file of a project's dashboard directory: a
+	// font, a logo, a template or a file the template names.
+	GetDashboardFile(context.Context, *connect.Request[v1.GetDashboardFileRequest]) (*connect.Response[v1.GetDashboardFileResponse], error)
 }
 
 // NewProjectServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -95,10 +139,26 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 		connect.WithSchema(projectServiceMethods.ByName("ListProjects")),
 		connect.WithHandlerOptions(opts...),
 	)
+	projectServiceGetDashboardHandler := connect.NewUnaryHandler(
+		ProjectServiceGetDashboardProcedure,
+		svc.GetDashboard,
+		connect.WithSchema(projectServiceMethods.ByName("GetDashboard")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceGetDashboardFileHandler := connect.NewUnaryHandler(
+		ProjectServiceGetDashboardFileProcedure,
+		svc.GetDashboardFile,
+		connect.WithSchema(projectServiceMethods.ByName("GetDashboardFile")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.ProjectService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ProjectServiceListProjectsProcedure:
 			projectServiceListProjectsHandler.ServeHTTP(w, r)
+		case ProjectServiceGetDashboardProcedure:
+			projectServiceGetDashboardHandler.ServeHTTP(w, r)
+		case ProjectServiceGetDashboardFileProcedure:
+			projectServiceGetDashboardFileHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -110,4 +170,12 @@ type UnimplementedProjectServiceHandler struct{}
 
 func (UnimplementedProjectServiceHandler) ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ProjectService.ListProjects is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) GetDashboard(context.Context, *connect.Request[v1.GetDashboardRequest]) (*connect.Response[v1.GetDashboardResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ProjectService.GetDashboard is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) GetDashboardFile(context.Context, *connect.Request[v1.GetDashboardFileRequest]) (*connect.Response[v1.GetDashboardFileResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ProjectService.GetDashboardFile is not implemented"))
 }

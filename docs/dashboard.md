@@ -1,0 +1,265 @@
+# A project's own dashboard
+
+A project can change how its dashboard looks and what its pages show.
+It declares three things, each on its own:
+
+- A **theme** is colours, fonts and a logo.
+- A **layout** is which blocks a page shows, and in what order.
+- A **template** is the project's own HTML and scripts for the Day page, while every other page stays built in.
+
+All of it lives with the project's instructions: a `dashboard` key in `project.md`, and files in a `dashboard/` directory beside it.
+A theme and a layout are data and run no project code.
+A template is code, so it runs apart from the dashboard, as [What a template cannot do](#what-a-template-cannot-do) says.
+
+A working example is in [`docs/examples/dashboard/`](examples/dashboard/): a logo, two colours, a home layout and a Day drawn as lanes.
+
+## The `dashboard` key
+
+```yaml
+---
+dashboard:
+  theme:
+    colors:
+      accent: "#0b5cad"
+      accent-text: "#ffffff"
+    dark:
+      accent: "#7ab8ff"
+      accent-text: "#10151c"
+    fonts:
+      body: fonts/inter.woff2
+    logo: logo.svg
+  pages:
+    home:
+      blocks: [mine, runs, others]
+    day:
+      blocks: [timeline, cards]
+      template: day.html
+---
+```
+
+| key | what it takes |
+|---|---|
+| `theme.colors` | a colour token to a colour, for the light scheme |
+| `theme.dark` | the same, for the dark scheme |
+| `theme.fonts` | `body`, `heading` or `mono` to a font file (`.woff2`, `.woff`, `.ttf`, `.otf`) |
+| `theme.logo` | an image file (`.svg`, `.png`, `.jpg`, `.webp`, `.gif`), drawn in place of the name in the header |
+| `pages.<page>.blocks` | the blocks the page shows, in order |
+| `pages.<page>.template` | the HTML file that replaces the page; the Day only |
+
+A file is named by its path inside `dashboard/`, with forward slashes.
+
+### What is checked, and when
+
+The key's **structure** is checked when `project.md` is loaded.
+An unknown key, colour token, font role, page or block is an error there, like any unknown key.
+It stops f10's commands in the project until it is fixed.
+
+A **value or a file** that is wrong never stops anything.
+The key falls back to the built-in default, and the problem is listed in one line on the home, for whoever opened the dashboard with `f10 dashboard` on this machine.
+That covers:
+
+- a colour that is not a hex value, `rgb()` or `hsl()`. The value is written into a style, so nothing else is taken.
+- a file that is missing, larger than 8 MiB, or of the wrong kind for its key.
+- a path that is absolute, leaves `dashboard/`, or follows a link out of it.
+
+A text colour that is hard to read on its background is used as declared and listed the same way.
+Only hex colours are measured.
+
+### Layers
+
+The key follows the layers of `project.md`.
+Colours and fonts merge one by one, so a later layer that sets `accent` keeps an earlier layer's other colours.
+A page's `blocks` list is replaced whole, and its `template` on its own.
+
+Files follow the same layers: each instructions directory may hold a `dashboard/`, and a file is taken from the last layer that has it.
+
+The daemon reads the layers of the project's **main checkout**, because every page of the dashboard names that checkout.
+A worktree's own `dashboard/` is not read, so a change shows once it is in the main checkout.
+Reload the page to see it.
+
+## Theme
+
+The colour tokens are the ten the client draws everything from:
+
+| token | where it is used |
+|---|---|
+| `bg` | the page |
+| `surface` | cards and forms |
+| `text` | text |
+| `muted` | secondary text |
+| `line` | borders |
+| `accent` | links, buttons and the next task's ring |
+| `accent-text` | text on `accent` |
+| `ok`, `bad`, `warn` | green checks, errors, warnings |
+
+`colors` applies under the light scheme and `dark` under the dark one.
+A token a scheme does not set keeps the built-in colour.
+
+A font is one file per role.
+A variable font covers every weight, and a single-weight file gets a bold the browser draws.
+
+The theme applies to the pages of one project: its home, its Day, its changes and its task cards.
+Runs, Agents and Inbox span projects and keep the built-in look.
+
+## Layout
+
+| page | blocks | shown when nothing is declared |
+|---|---|---|
+| `home` | `mine`, `others`, `runs` | `mine`, `others` |
+| `day` | `timeline`, `cards`, `moved`, `left_out`, `runs` | `timeline`, `cards`, `moved`, `left_out` |
+
+- `mine` and `others` are the board's rows, yours and everyone else's.
+- `timeline` is the Day's circles, and `cards` its tasks in order with the form that adds one.
+- `moved` and `left_out` are the tasks put off and the tasks left out.
+- `runs` is the project's runs, as the Runs page lists them.
+
+A block that is not listed is not drawn.
+
+## A template for the Day
+
+A template is one HTML file.
+It names its scripts, stylesheets and images by paths relative to itself, and says which version of the data it was written for:
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta name="f10-data" content="1" />
+    <link rel="stylesheet" href="day.css" />
+  </head>
+  <body>
+    <main id="day"></main>
+    <script src="lib/el.js"></script>
+    <script src="day.js"></script>
+  </body>
+</html>
+```
+
+The dashboard reads the file and everything it names, including what a stylesheet names with `url()`, and draws them inside a frame on the Day page.
+The page's header, its date links and its project picker stay built in.
+
+Scripts run in the order the file lists them, after the body is in place.
+Every colour token is set on the template's root element, as the page around it draws them, so a stylesheet can use `var(--accent)`.
+The frame is as tall as the template's content and has no scrolling of its own.
+A height in `vh` inside it measures the frame, not the screen, so size the content by itself.
+
+### The interface
+
+A template's scripts get one global, `f10`:
+
+| member | what it is |
+|---|---|
+| `f10.version` | the version of the data, the one the template declared |
+| `f10.data` | the Day, as [below](#the-days-data-version-1) |
+| `f10.onData(fn)` | calls `fn(data)` with each new copy of the Day |
+| `f10.act(name, args)` | asks for one change; a promise that resolves when it is saved and rejects with the reason when it is refused |
+| `f10.open(task)` | opens the built-in card of a task in the Day, by its id |
+| `f10.theme.colors` | the colour tokens as the page draws them |
+
+The Day's state lives in the dashboard, not in the template.
+After a change, and whenever the Day changes on another device or on the host, `onData` brings the new Day.
+So a template draws from `f10.data` and draws again in `onData`, and keeps no copy of its own.
+
+```js
+function draw(day) { /* build the page from day */ }
+f10.onData(draw);
+draw(f10.data);
+
+button.onclick = function () {
+  f10.act("move", { task: "ABC-12", reason: "users are on" }).catch(function (e) {
+    status.textContent = e.message;
+  });
+};
+```
+
+### Actions
+
+`f10.data.actions` lists the actions this person may take.
+It is empty for a device that may only read, and for a past Day.
+
+| action | arguments | what it does |
+|---|---|---|
+| `reorder` | `tasks`: every task id, in the new order | sets the Day's order |
+| `group` | `task`, `group` | puts a task in a group, new or not |
+| `note` | `task`, `note` | sets a task's note; `""` clears it |
+| `after` | `task`, `after`: task ids | sets what must land before a task |
+| `window` | `task`, `start`, `end`: ISO times, `zone`: an IANA name | sets when a task should land; neither time clears it |
+| `add` | `task` | puts a task in the Day, or back in it |
+| `remove` | `task`, `reason` | takes a task out |
+| `move` | `task`, `reason`, `notBefore`, `landBy`: `HH:MM` | puts a task off to the next working day |
+
+`reason`, `notBefore`, `landBy`, `start`, `end` and `zone` are optional.
+
+These are the changes the built-in Day makes, saved by the same calls.
+None asks for a confirmation, because each is one recorded change to the day's plan that a person can change back.
+The project and the date are the page's own: a template cannot name another.
+
+A template cannot finish, start, steer or answer.
+For those it opens the task's built-in card with `f10.open`, where built-in code draws them.
+
+### The Day's data, version 1
+
+```
+version    1
+project    the project's id
+date       YYYY-MM-DD, in zone
+zone       an IANA name
+saved      false for a date nobody proposed or changed a Day for
+editable   false for a date before today
+next       the id of the first unfinished task nothing holds back, or ""
+groups     [{ name, reason }]
+tasks      [task], in the Day's order
+leftOut    [{ id, title, reason, yours }]
+moved      [{ id, title, to, reason, window, stage, next }]
+checkedAt  when the host was last asked, an ISO time or null
+checkError why the last ask failed, or ""
+earlier    the nearest saved Day before this one, or ""
+later      the nearest saved Day after it, or ""
+actions    the actions this person may take
+```
+
+A task:
+
+```
+id, title, url
+pr         { number, title, url, state, checks } or null
+group, note
+after      [{ id, title }], the tasks that must land before it
+window     { start, end, zone } or null; start and end are ISO times or null
+additions, deletions
+state      "planned", "finished" or "closed"
+landedAt   an ISO time or null
+carried    { from, reason, stage, next } or null, for a task put off from an earlier Day
+yours      what a person set, which no proposal overwrites: group, note, after, window, added
+stage      the board's word for where the task stands, or ""
+next       the board's next move for it, or ""
+```
+
+The shape is versioned apart from the API.
+A field is added only in a new version, and a template keeps getting the version it declared for as long as the dashboard can produce it.
+
+### What a template cannot do
+
+A template runs in a frame the daemon gives no origin and no network.
+That holds whether the frame is inside the dashboard or its address is opened in a tab of its own.
+
+- **No token and no API.** It cannot read the device's token or the dashboard's storage, and it cannot call the daemon. Everything it reads and changes goes through `f10`.
+- **No network.** It loads nothing by address and sends nothing. That rules out a fetch, a form, and a remote image, font or stylesheet. A library that fetches at run time does not work. Bring it, and what it needs, as files in `dashboard/`.
+- **No inline script.** A `<script>` with code between its tags does not run. Put the code in a file.
+- **No module script.** `<script type="module">` and `import` do not work, because a script reaches the frame as text. Build a library as a classic script.
+- **No popup and no leaving.** It cannot open a window or send the frame to another site.
+
+The files a template may name are those in `dashboard/`: `.html`, `.js`, `.css`, `.json`, images and fonts.
+Each may be up to 8 MiB, and a template's files up to 24 MiB in all.
+
+### When a template does not work
+
+- **It declares no version, or one this dashboard cannot give**: a notice says which version it reads and which the dashboard gives, and the built-in Day is drawn under it.
+- **A file is missing, a script throws, or the frame draws nothing within a few seconds**: the error's own text is shown, with a link to the built-in page. An inline script or a module script is named the same way.
+- **Always**: while a template is on, the page's header has a "Built-in page" link. It is an address of its own (`/day?...&builtin=1`), so it can be bookmarked and survives a reload.
+
+## Reading it over the API
+
+`GetDashboard` returns a project's theme, its pages with their blocks and template, and the problems.
+`GetDashboardFile` returns one file of `dashboard/` by name.
+Both are on `ProjectService` under the `read` scope ([the CLI reference](cli.md#remote)).

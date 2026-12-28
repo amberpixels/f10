@@ -17,6 +17,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/calendar"
+	"github.com/amberpixels/f10/cli/internal/dashboard"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/standup"
@@ -65,6 +66,8 @@ type Declared struct {
 	Pace         string            `yaml:"pace,omitempty"`    // the pace a run takes when it names none
 	Ceiling      *Ceiling          `yaml:"ceiling,omitempty"` // the cap on every pace but the ones it excepts
 	Edition      string            `yaml:"edition,omitempty"` // the edition this repo is worked with, which another edition warns about
+	// Dashboard is how the project's dashboard looks and what its pages show
+	Dashboard dashboard.Decl `yaml:"dashboard,omitempty"`
 }
 
 // TrackerDecl is the frontmatter's tracker key. Priority maps a contract
@@ -391,6 +394,13 @@ var scalarKeys = []scalarKey{
 		vocab: []string{PanePane, PanePopup, PaneChat},
 		def:   PanePane,
 	},
+	// any value loads: a logo that is missing or of the wrong kind is a
+	// problem the dashboard reports, never a refused project.md
+	{
+		key:   "dashboard.theme.logo",
+		field: func(d *Declared) *string { return &d.Dashboard.Theme.Logo },
+		parse: func(string) error { return nil },
+	},
 	{key: "pace", field: func(d *Declared) *string { return &d.Pace }, parse: checkPaceName},
 	{key: "edition", field: func(d *Declared) *string { return &d.Edition }, parse: discard(edition.Parse)},
 }
@@ -565,6 +575,8 @@ func (d Declared) check() []string {
 		}
 	}
 
+	bad = append(bad, d.Dashboard.Check()...)
+
 	slices.Sort(bad)
 
 	return bad
@@ -718,6 +730,8 @@ func (l *layered) merge(d Declared, label string) {
 			l.origin["ceiling.except"] = label
 		}
 	}
+
+	dashboard.Merge(&l.Dashboard, d.Dashboard, func(key string) { l.origin[key] = label })
 
 	// the agents map merges key by key: a worktree tuning one step keeps
 	// main's others, and each key remembers the layer that set it

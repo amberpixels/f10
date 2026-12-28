@@ -1,0 +1,62 @@
+/* The colour tokens are the dashboard's own, set on this page before it is drawn. */
+body {
+  margin: 0;
+  color: var(--text);
+  font: 15px/1.4 system-ui, sans-serif;
+}
+
+#status {
+  min-height: 1.4em;
+  margin: 0 0 8px;
+  color: var(--bad);
+}
+
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.lane h2 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.task {
+  margin-bottom: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.task.finished {
+  opacity: 0.6;
+}
+
+.task.next {
+  border-color: var(--accent);
+}
+
+.task .name {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.task .note {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.task .controls button {
+  margin: 6px 6px 0 0;
+}

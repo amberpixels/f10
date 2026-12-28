@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/dashboard"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/layout"
@@ -118,6 +119,10 @@ type Effective struct {
 	// AgentsOrigin names each key's layer. Nil when none is declared.
 	Agents       map[string]string `json:"agents,omitempty"`
 	AgentsOrigin map[string]Origin `json:"agentsOrigin,omitempty"`
+
+	// Dashboard is the dashboard key as the layers merged it. Its values
+	// and files are checked where the dashboard is served.
+	Dashboard dashboard.Decl `json:"dashboard,omitzero"`
 	// Paces is the declared paces, the user's file under the project's
 	// layers, merged per pace and key, PacesOrigin naming each <pace> and
 	// <pace>.<key>'s layer; nil when none is declared. Pace is the declared

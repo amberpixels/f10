@@ -1,13 +1,17 @@
+import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
 import { BoardFreshness, BoardView, type Board as BoardMsg, type Row } from "../../../gen/f10/v1/board_pb";
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message, P } from "../api";
+import { blocksOf } from "../custom/dashboard";
+import { problems } from "../custom/theme";
 import { ago } from "../format";
 import { caller, can } from "../session";
 import { api, boardChanged, homeOrder, projects, rememberTitles, setProject } from "../store";
 import { loadBoard, NextLine, staleLine } from "./Board";
 import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, TaskList, useFollow, usePickedProject } from "./common";
+import { ProjectRuns } from "./Status";
 
 /** How many of the other people's rows show before the rest fold away. */
 export const OTHERS_SHOWN = 12;
@@ -87,8 +91,13 @@ export function Rows({ rows, project }: { rows: Row[]; project: string }) {
 
 /** HomeList is the home below its controls: the user's rows, then the
  * others', then the tasks the ledger knows that the board does not hold. */
-export function HomeList(props: { board: BoardMsg; project: string; query: string; found: TaskRef[] }) {
+/** The home's blocks as built in, and every block it can draw. */
+export const HOME_BLOCKS = ["mine", "others"];
+export const HOME_KNOWN = ["mine", "others", "runs"];
+
+export function HomeList(props: { board: BoardMsg; project: string; query: string; found: TaskRef[]; blocks?: string[] }) {
   const { board, project, query, found } = props;
+  const blocks = props.blocks ?? HOME_BLOCKS;
   const { mine, others } = split(board.rows, query);
   const onBoard = new Set(board.rows.map((r) => r.task?.ref?.id.toUpperCase()));
   const off = found.filter((t) => !onBoard.has(t.id.toUpperCase()));
@@ -97,28 +106,32 @@ export function HomeList(props: { board: BoardMsg; project: string; query: strin
   const rest = others.slice(OTHERS_SHOWN);
   // a search shows every match: folding is for a board nobody is searching
   const fold = !query.trim() && marked && rest.length > 0;
+  const parts: Record<string, ComponentChildren> = {
+    mine: marked && (
+      <div class="group" key="mine" data-block="mine">
+        <h3>Yours</h3>
+        {mine.length === 0 && <p class="muted small">{query.trim() ? "None of yours match." : "Nothing of yours is open."}</p>}
+        <Rows rows={mine} project={project} />
+      </div>
+    ),
+    others: others.length > 0 && (
+      <div class="group" key="others" data-block="others">
+        {marked && <h3>Everyone else's</h3>}
+        <Rows rows={fold ? head : others} project={project} />
+        {fold && (
+          <details class="done-fold">
+            <summary>{rest.length} more</summary>
+            <Rows rows={rest} project={project} />
+          </details>
+        )}
+      </div>
+    ),
+    runs: <ProjectRuns key="runs" project={project} />,
+  };
   return (
     <>
       {board.rows.length === 0 && <p class="muted">No open tasks.</p>}
-      {marked && (
-        <div class="group">
-          <h3>Yours</h3>
-          {mine.length === 0 && <p class="muted small">{query.trim() ? "None of yours match." : "Nothing of yours is open."}</p>}
-          <Rows rows={mine} project={project} />
-        </div>
-      )}
-      {others.length > 0 && (
-        <div class="group">
-          {marked && <h3>Everyone else's</h3>}
-          <Rows rows={fold ? head : others} project={project} />
-          {fold && (
-            <details class="done-fold">
-              <summary>{rest.length} more</summary>
-              <Rows rows={rest} project={project} />
-            </details>
-          )}
-        </div>
-      )}
+      {blocks.map((b) => parts[b])}
       {off.length > 0 && (
         <div class="group">
           <h3>Finished or not on the board</h3>
@@ -267,7 +280,15 @@ export function Home(props: { project: string }) {
         </p>
       ))}
       <SourceNotice />
-      {board && <HomeList board={board} project={project} query={query} found={found} />}
+      {c?.local &&
+        problems(project).map((p) => (
+          <p key={p} class="muted small" data-problem>
+            Dashboard: {p}
+          </p>
+        ))}
+      {board && (
+        <HomeList board={board} project={project} query={query} found={found} blocks={blocksOf(project, "home", HOME_BLOCKS, HOME_KNOWN)} />
+      )}
     </Section>
   );
 }

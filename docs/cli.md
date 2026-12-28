@@ -1815,7 +1815,7 @@ Then it prints each watched project: the pass running now and since when, else i
   | scope | methods |
   |---|---|
   | any token | `Hello` |
-  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetDay`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `ListProjects`, `ListBatches` |
+  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetDay`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `ListProjects`, `GetDashboard`, `GetDashboardFile`, `ListBatches` |
   | `answer` | `AnswerAsk` |
   | `steer` | `SendText`, `Forward` |
   | `start` | `Start`, `StartBatch`, `Resume`, `StopBatch`, `CreateTask` |
@@ -2352,6 +2352,8 @@ It needs no Tailscale and no device token.
   The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
   Each task opens its card (**Remote**, **The web client**).
   The Day tab is the project's plan for a date (**Day** below), and `f10 dashboard --day` opens the page there.
+- **The project's own look.** A project can set the dashboard's colours, fonts and logo, and choose the blocks of its home and its Day.
+  It can also replace the Day with a page of its own ([a project's own dashboard](dashboard.md)).
 - **A page stays current while it is open.** A visible page tells the daemon so about every twenty seconds, and the daemon reads the host and the tracker for that project only while it does.
   It reads every open request on the board, and the Day's, in one batch every twenty seconds, and asks the tracker what changed every minute.
   A tracker that cannot say is read whole every five minutes.

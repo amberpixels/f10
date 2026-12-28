@@ -1,0 +1,112 @@
+import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
+
+import { DayTaskState, type Day } from "../../../gen/f10/v1/day_pb";
+import type { DayWindow } from "../../../gen/f10/v1/events_pb";
+
+/**
+ * The Day as a project's template reads it. This shape is published: a
+ * template is written against it, so a change to it is a new version, and
+ * the API's own messages may change without it.
+ */
+export const DAY_DATA_VERSION = 1;
+
+/** The versions this client can still produce. */
+export const DAY_DATA_SUPPORTED = [1];
+
+export type WindowV1 = { start: string | null; end: string | null; zone: string };
+export type TaskRefV1 = { id: string; title: string };
+
+export type DayTaskV1 = TaskRefV1 & {
+  url: string;
+  pr: { number: number; title: string; url: string; state: string; checks: string } | null;
+  group: string;
+  note: string;
+  /** after are the tasks that must land before this one. */
+  after: TaskRefV1[];
+  window: WindowV1 | null;
+  additions: number;
+  deletions: number;
+  state: "planned" | "finished" | "closed";
+  landedAt: string | null;
+  carried: { from: string; reason: string; stage: string; next: string } | null;
+  /** yours names what a person set: group, note, after, window, added. */
+  yours: string[];
+  stage: string;
+  next: string;
+};
+
+export type DayDataV1 = {
+  version: 1;
+  project: string;
+  date: string;
+  zone: string;
+  saved: boolean;
+  editable: boolean;
+  groups: { name: string; reason: string }[];
+  tasks: DayTaskV1[];
+  leftOut: (TaskRefV1 & { reason: string; yours: boolean })[];
+  moved: (TaskRefV1 & { to: string; reason: string; window: WindowV1 | null; stage: string; next: string })[];
+  /** next is the id of the first unfinished task nothing holds back, "" with none. */
+  next: string;
+  checkedAt: string | null;
+  checkError: string;
+  earlier: string;
+  later: string;
+  /** actions are the changes this caller may ask for, empty for a reader or a past Day. */
+  actions: string[];
+};
+
+const iso = (ts: Timestamp | undefined): string | null => (ts ? timestampDate(ts).toISOString() : null);
+
+const windowOf = (w: DayWindow | undefined): WindowV1 | null =>
+  w && (w.start || w.end) ? { start: iso(w.start), end: iso(w.end), zone: w.zone } : null;
+
+const stateOf = (s: DayTaskState): DayTaskV1["state"] =>
+  s === DayTaskState.FINISHED ? "finished" : s === DayTaskState.CLOSED ? "closed" : "planned";
+
+/** dayData is day as version 1 of a template's data. */
+export function dayData(project: string, day: Day, actions: string[]): DayDataV1 {
+  return {
+    version: 1,
+    project,
+    date: day.date,
+    zone: day.zone,
+    saved: day.saved,
+    editable: day.editable,
+    groups: day.groups.map((g) => ({ name: g.name, reason: g.reason })),
+    tasks: day.tasks.map((t) => ({
+      id: t.task?.id ?? "",
+      title: t.task?.title ?? "",
+      url: t.task?.url ?? "",
+      pr: t.pr ? { number: t.pr.number, title: t.pr.title, url: t.pr.url, state: t.pr.state, checks: t.pr.checks } : null,
+      group: t.group,
+      note: t.note,
+      after: t.after.map((a) => ({ id: a.id, title: a.title })),
+      window: windowOf(t.window),
+      additions: t.additions,
+      deletions: t.deletions,
+      state: stateOf(t.state),
+      landedAt: iso(t.landedAt),
+      carried: t.carried ? { from: t.carried.from, reason: t.carried.reason, stage: t.carried.stage, next: t.carried.next } : null,
+      yours: [...t.yours],
+      stage: t.stage,
+      next: t.next?.text ?? "",
+    })),
+    leftOut: day.leftOut.map((o) => ({ id: o.task?.id ?? "", title: o.task?.title ?? "", reason: o.reason, yours: o.yours })),
+    moved: day.moved.map((m) => ({
+      id: m.task?.id ?? "",
+      title: m.task?.title ?? "",
+      to: m.to,
+      reason: m.reason,
+      window: windowOf(m.window),
+      stage: m.stage,
+      next: m.next,
+    })),
+    next: day.next,
+    checkedAt: iso(day.checkedAt),
+    checkError: day.checkError,
+    earlier: day.earlier,
+    later: day.later,
+    actions,
+  };
+}

@@ -74,9 +74,7 @@ export function runAsk(open: Ask[] | null, root: string, task: string): Ask | un
   // an ask names a bundle by its first task, as the hook raises it
   const id = task.split("+")[0].toUpperCase();
   if (!root || !id) return undefined;
-  return open?.find(
-    (a) => (a.labels.task ?? "").toUpperCase() === id && (a.labels.worktree === root || a.labels.main === root),
-  );
+  return open?.find((a) => (a.labels.task ?? "").toUpperCase() === id && (a.labels.worktree === root || a.labels.main === root));
 }
 
 export function RunCard({ status }: { status: RunStatus }) {
@@ -122,6 +120,28 @@ export function RunCard({ status }: { status: RunStatus }) {
 }
 
 const key = (s: RunStatus) => s.run?.session ?? s.shipment?.task;
+
+/** ProjectRuns is one project's runs as a block of another page: the live ones, then the done ones folded. */
+export function ProjectRuns({ project }: { project: string }) {
+  const g = groups(runs.value ?? []).find((x) => x.project === projectLabel(project));
+  return (
+    <div class="group" data-block="runs">
+      <h3>Runs</h3>
+      {!g && <p class="muted small">No runs in this project.</p>}
+      {g?.live.map((s) => (
+        <RunCard key={key(s)} status={s} />
+      ))}
+      {g && g.done.length > 0 && (
+        <details class="done-fold">
+          <summary>{g.done.length} done</summary>
+          {g.done.map((s) => (
+            <RunCard key={key(s)} status={s} />
+          ))}
+        </details>
+      )}
+    </div>
+  );
+}
 
 export function Status() {
   const list = runs.value;
