@@ -52,12 +52,17 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
    - The description of the change follows the change's intent, beside the task, the plan and the diff.
    - The first mention of every task id in the PR text is a link carrying its title, the PR's own task included.
      A skill adapter sends the body itself, so run `f10 refs link <file>` on the draft before passing it to the skill.
+   - **The title names what the whole change does**, read from the diff and not from the task's wording.
+     A reader who hits another problem this change fixes should recognise the title.
+     A task may say "The last row is missing from the report export" while the fix changes how every export flushes its rows, and the title then names the exports, not the one row.
+     When the change does what the task asked and no more, the task's title is the draft, and it is kept.
+     The title stays one line that names one result, about as long as a task's title, and never a list of what changed, because the host cuts a long subject from the end.
    - **The title carries the task id**, in the `tracker.title` form, else as `<id>: <title>`.
-     With the plain commands, draft the task's title alone, because `f10 pr create` and `f10 pr edit` write the id onto any title that does not carry it.
-     A skill adapter opens and refreshes the PR itself, so its draft carries the id in that form.
+     With the plain commands, draft the title with no id, because `f10 pr create` and `f10 pr edit` write the id onto any title that does not carry it.
+     A skill adapter opens and refreshes the PR itself, so the title it is handed is written the same way and carries the id in that form.
    - A **bundle** is several tasks shipped in one PR, and the `task:` line of `f10 pr view` names it as `<lead>+<riders>`.
-     Draft a bundle's title from the lead's, and its body links every member with its title.
-     The riders go after the lead id, up to two and then a count (`ABC-1 (+ABC-2, ABC-3, 2 more): <lead title>`).
+     A bundle's title names what the bundle delivers, with the lead's title as the draft when the lead covers it or when the members share no one result, and its body links every member with its title.
+     The riders go after the lead id, up to two and then a count (`ABC-1 (+ABC-2, ABC-3, 2 more): <title>`).
      With the plain commands, leave them out of the draft, because `f10 pr create` and `f10 pr edit` add them.
      A skill adapter's draft carries them in that shape.
    - On a host that closes issues on merge, the body carries one line per member, each on a line of its own.
@@ -100,7 +105,8 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      Draft the title and body as point 5 says, and never patch the old body ("also adds…").
      `f10 pr diff` shows the change against the PR's own base as just pushed.
      `## Handoff` comes from the handoff just run, never from the old body.
-     The title carries its task id, as point 5 says.
+     The title is written again from the diff as just pushed, because review and later requests widen a change after it opened, and a title that still fits is kept.
+     It carries its task id, as point 5 says.
      Fresh links let the PR merge with the other tasks' current titles and urls.
    - **Owned sections** are sections the overlay names as maintained elsewhere, such as a screenshots section a script regenerates.
      Copy each one verbatim from the old body into its place in the new one.

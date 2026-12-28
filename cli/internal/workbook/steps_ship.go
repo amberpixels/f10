@@ -292,7 +292,12 @@ func prStep(f Facts, a Args) []Action {
 			},
 		},
 		Action{
-			Text: "Draft the title (the task's title alone: the command adds the id and riders) and the body in a temp file outside the repo; " + stealthNote(
+			Text: "Opening: read the whole change, which the title names; a refresh reads it after its push.",
+			When: "no open PR",
+			Run:  []Line{line(cli("pr", "diff"))},
+		},
+		Action{
+			Text: "Draft the title (with no id: the command adds the id and riders) and the body in a temp file outside the repo; " + stealthNote(
 				f,
 			) + ". The description of the change follows the intent. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.",
 			Run: []Line{
@@ -314,7 +319,7 @@ func prStep(f Facts, a Args) []Action {
 			},
 		},
 		Action{
-			Text: "Refresh: push first, never forcing; rewrite the body from scratch from the task, the plan, the intent and the diff, links fresh. Someone else's PR stops after the push.",
+			Text: "Refresh: push first, never forcing; rewrite the title and the body from scratch from the task, the plan, the intent and the diff, links fresh. Someone else's PR stops after the push.",
 			When: "a PR is open",
 			Run: []Line{
 				line(shell("git push")),
