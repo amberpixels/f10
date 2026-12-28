@@ -74,6 +74,11 @@ func regressionCommand() *cli.Command {
 				Usage: "why no review saw the lines, used only when the ledger and git cannot tell: one of " +
 					regression.Meanings(regression.UnreviewedReasons),
 			},
+			&cli.BoolFlag{
+				Name: "backfill",
+				Usage: "add the pattern, and the reason for an unreviewed fault, to a regression recorded before " +
+					"they existed, read from the task's debug brief; with no task, list the ones to do",
+			},
 			&cli.StringFlag{Name: "claimed", Usage: "the task id the task's own text names as its origin"},
 			&cli.StringFlag{Name: "text", Usage: "with --claimed: the phrase that names it"},
 		},
@@ -85,6 +90,10 @@ func runTaskRegression(ctx context.Context, cmd *cli.Command) error {
 	t, err := target.For(ctx, cmd)
 	if err != nil {
 		return err
+	}
+
+	if cmd.Bool("backfill") {
+		return runBackfill(ctx, cmd, t)
 	}
 
 	r, err := t.Reference(ctx, cmd.Args().First())
@@ -162,25 +171,14 @@ func regressionInput(cmd *cli.Command) (regression.Input, error) {
 		"--confidence": slices.Contains(regression.Confidences, in.Confidence),
 		"--repro":      slices.Contains(regression.Repros, in.Repro),
 		"--class":      in.Class == "" || in.Class == regression.OutOfReach,
-		"--type":       in.FaultType == "" || regression.Has(regression.FaultTypes, in.FaultType),
-		"--qualifier":  in.FaultQualifier == "" || regression.Has(regression.FaultQualifiers, in.FaultQualifier),
-		"--trigger":    in.FaultTrigger == "" || regression.TriggerGroupOf(in.FaultTrigger) != "",
-		"--unreviewed": in.UnreviewedReason == "" ||
-			regression.Has(regression.UnreviewedReasons, in.UnreviewedReason),
 	} {
 		if !ok {
-			return in, fmt.Errorf("%s: unknown value; see "+edition.CLI()+" task regression --help", flag)
+			return in, unknownValue(flag)
 		}
 	}
 
-	// no review could see an out-of-reach fault, so a review trigger contradicts the class
-	if in.Class == regression.OutOfReach && regression.TriggerGroupOf(in.FaultTrigger) == "review" {
-		return in, ui.Refuse(
-			ui.ExitUsage,
-			"pass a unit-test, function-test or system-test trigger with --class out-of-reach",
-			"--trigger %s is a review trigger, and --class out-of-reach says no review could see the fault",
-			in.FaultTrigger,
-		)
+	if err := checkPattern(in); err != nil {
+		return in, err
 	}
 
 	for _, s := range cmd.StringSlice("lines") {
@@ -201,6 +199,38 @@ func regressionInput(cmd *cli.Command) (regression.Input, error) {
 	}
 
 	return in, nil
+}
+
+func unknownValue(flag string) error {
+	return fmt.Errorf("%s: unknown value; see "+edition.CLI()+" task regression --help", flag)
+}
+
+// checkPattern checks the fault pattern's words and the stated reason
+// against their lists, and the trigger against in's class.
+func checkPattern(in regression.Input) error {
+	for flag, ok := range map[string]bool{
+		"--type":      in.FaultType == "" || regression.Has(regression.FaultTypes, in.FaultType),
+		"--qualifier": in.FaultQualifier == "" || regression.Has(regression.FaultQualifiers, in.FaultQualifier),
+		"--trigger":   in.FaultTrigger == "" || regression.TriggerGroupOf(in.FaultTrigger) != "",
+		"--unreviewed": in.UnreviewedReason == "" ||
+			regression.Has(regression.UnreviewedReasons, in.UnreviewedReason),
+	} {
+		if !ok {
+			return unknownValue(flag)
+		}
+	}
+
+	// no review could see an out-of-reach fault, so a review trigger contradicts the class
+	if in.Class == regression.OutOfReach && regression.TriggerGroupOf(in.FaultTrigger) == "review" {
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass a unit-test, function-test or system-test trigger with --class out-of-reach",
+			"--trigger %s is a review trigger, and --class out-of-reach says no review could see the fault",
+			in.FaultTrigger,
+		)
+	}
+
+	return nil
 }
 
 // flowKinds are the rows a run's flow leaves, and a review's round.

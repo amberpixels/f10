@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/regression"
 	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/timing"
 )
@@ -173,7 +174,9 @@ func TaskFacts(events []ledger.Event, tasks []string, since time.Time) map[strin
 }
 
 // latestRegressions is each bug's newest attribution found since, in the
-// order the bugs were first found.
+// order the bugs were first found. A backfilled row restates an older
+// finding, so it is read in place of one already in the window and never
+// brings a bug into it.
 func latestRegressions(events []ledger.Event, since time.Time) []Found {
 	latest := map[string]*ledger.RegressionFoundPayload{}
 
@@ -190,6 +193,10 @@ func latestRegressions(events []ledger.Event, since time.Time) []Found {
 		}
 
 		if _, seen := latest[e.Task]; !seen {
+			if regression.Backfilled(p) {
+				continue
+			}
+
 			order = append(order, e.Task)
 		}
 

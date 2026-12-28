@@ -69,15 +69,18 @@ func ReadBrief(root storage.Root, key string) (Brief, bool) {
 		return Brief{}, false
 	}
 
-	path := root.DebugBrief(key)
+	return ReadBriefAt(root.DebugBrief(key), key)
+}
 
+// ReadBriefAt is the brief at path, for key. A file that exists and does
+// not parse is false with its Path set, so a caller can tell it from a
+// missing one.
+func ReadBriefAt(path, key string) (Brief, bool) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return Brief{}, false
 	}
 
-	// a file that does not parse still returns its path, so the caller can
-	// tell it from a missing one
 	b, ok := ParseBrief(string(raw))
 	b.Key, b.Path = key, path
 

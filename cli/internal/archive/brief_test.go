@@ -36,3 +36,39 @@ func TestArchivePlanMovesTheBrief(t *testing.T) {
 		t.Errorf("the brief was not archived: %v", err)
 	}
 }
+
+// A finished task's brief is in the archive, and a live one wins over it.
+func TestFindBriefReadsTheArchive(t *testing.T) {
+	root := storage.Root(t.TempDir())
+	archived := filepath.Join(storage.ArchiveOf(root.Debug()), "FT-5.md")
+
+	for path, text := range map[string]string{
+		archived: "task: FT-5\nreproduction: full\ncause: a.go:1\n",
+		filepath.Join(storage.ArchiveOf(root.Debug()), "FT-50.md"): "task: FT-50\nreproduction: full\n",
+	} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if b, ok := archive.FindBrief(root, "FT-5"); !ok || b.Path != archived || b.Cause != "a.go:1" {
+		t.Errorf("archived brief = %+v %v", b, ok)
+	}
+
+	if _, ok := archive.FindBrief(root, "FT-6"); ok {
+		t.Error("a task with no brief found one")
+	}
+
+	live := root.DebugBrief("FT-5")
+	if err := os.WriteFile(live, []byte("task: FT-5\nreproduction: obvious\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if b, ok := archive.FindBrief(root, "FT-5"); !ok || b.Path != live {
+		t.Errorf("live brief = %+v %v", b, ok)
+	}
+}
