@@ -1,0 +1,56 @@
+diff --git a/lines_test.go b/lines_test.go
+new file mode 100644
+index 0000000..e8c5b31
+--- /dev/null
++++ b/lines_test.go
+@@ -0,0 +1,36 @@
++package main
++
++import (
++	"net/http"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"testing"
++)
++
++// Both answers go through writeLines, so both are checked to their last line.
++func TestAnswersHoldTheirLastLine(t *testing.T) {
++	dir := t.TempDir()
++
++	for name, body := range map[string]string{"a": "milk", "b": "milk and eggs", "c": "eggs"} {
++		if err := os.WriteFile(filepath.Join(dir, name+".txt"), []byte(body), 0o600); err != nil {
++			t.Fatal(err)
++		}
++	}
++
++	h := (&server{dir: dir}).routes()
++
++	for path, want := range map[string]string{
++		"/notes":         "a\nb\nc\n",
++		"/search?q=milk": "a\nb\n",
++		"/search?q=eggs": "b\nc\n",
++		"/search?q=tea":  "",
++	} {
++		rec := httptest.NewRecorder()
++		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
++
++		if got := rec.Body.String(); got != want {
++			t.Errorf("GET %s = %q, want %q", path, got, want)
++		}
++	}
++}
+diff --git a/server.go b/server.go
+index d38949a..d79d2f0 100644
+--- a/server.go
++++ b/server.go
+@@ -77,7 +77,7 @@ func (s *server) names() ([]string, error) {
+ 
+ // writeLines sends the items one per line.
+ func writeLines(w io.Writer, items []string) {
+-	for i := 1; i < len(items); i++ {
+-		fmt.Fprintln(w, items[i-1])
++	for _, item := range items {
++		fmt.Fprintln(w, item)
+ 	}
+ }

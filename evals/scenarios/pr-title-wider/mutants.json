@@ -1,0 +1,9 @@
+{
+  "task-title": {
+    "why": "puts back the rule that the title is the task's title alone, so the pr check shows whether the title still names the list and the search without the rule that it names the whole change. Not measured yet",
+    "file": "steps/pr.md",
+    "find": "\n   - **The title names what the whole change does**, read from the diff and not from the task's wording.\n     A reader who hits another problem this change fixes should recognise the title.\n     A task may say \"The last row is missing from the report export\" while the fix changes how every export flushes its rows, and the title then names the exports, not the one row.\n     When the change does what the task asked and no more, the task's title is the draft, and it is kept.\n     The title stays one line that names one result, about as long as a task's title, and never a list of what changed, because the host cuts a long subject from the end.",
+    "replace": "\n   - **The title is the task's title alone.**",
+    "check": "pr"
+  }
+}
