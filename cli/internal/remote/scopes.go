@@ -45,6 +45,7 @@ var procedures = map[string]Scope{
 	f10v1connect.TaskServiceFindTasksProcedure:         ScopeRead,
 	f10v1connect.DayServiceGetDayProcedure:             ScopeRead,
 	f10v1connect.DayServiceGetPickProcedure:            ScopeRead,
+	f10v1connect.DayServiceListDaysProcedure:           ScopeRead,
 	f10v1connect.ProjectServiceListProjectsProcedure:   ScopeRead,
 	// config and code: a device that reads the board may read how it is drawn
 	f10v1connect.ProjectServiceGetDashboardProcedure:     ScopeRead,

@@ -49,6 +49,8 @@ const (
 	DayServiceAnswerPickProcedure = "/f10.v1.DayService/AnswerPick"
 	// DayServiceCancelPickProcedure is the fully-qualified name of the DayService's CancelPick RPC.
 	DayServiceCancelPickProcedure = "/f10.v1.DayService/CancelPick"
+	// DayServiceListDaysProcedure is the fully-qualified name of the DayService's ListDays RPC.
+	DayServiceListDaysProcedure = "/f10.v1.DayService/ListDays"
 )
 
 // DayServiceClient is a client for the f10.v1.DayService service.
@@ -74,6 +76,9 @@ type DayServiceClient interface {
 	AnswerPick(context.Context, *connect.Request[v1.AnswerPickRequest]) (*connect.Response[v1.AnswerPickResponse], error)
 	// CancelPick closes an open pick with no answer.
 	CancelPick(context.Context, *connect.Request[v1.CancelPickRequest]) (*connect.Response[v1.CancelPickResponse], error)
+	// ListDays reads today's Day of every project that has one or has an
+	// agent waiting for an answer, from saved data alone: no host is asked.
+	ListDays(context.Context, *connect.Request[v1.ListDaysRequest]) (*connect.Response[v1.ListDaysResponse], error)
 }
 
 // NewDayServiceClient constructs a client for the f10.v1.DayService service. By default, it uses
@@ -135,6 +140,12 @@ func NewDayServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(dayServiceMethods.ByName("CancelPick")),
 			connect.WithClientOptions(opts...),
 		),
+		listDays: connect.NewClient[v1.ListDaysRequest, v1.ListDaysResponse](
+			httpClient,
+			baseURL+DayServiceListDaysProcedure,
+			connect.WithSchema(dayServiceMethods.ByName("ListDays")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -148,6 +159,7 @@ type dayServiceClient struct {
 	getPick    *connect.Client[v1.GetPickRequest, v1.GetPickResponse]
 	answerPick *connect.Client[v1.AnswerPickRequest, v1.AnswerPickResponse]
 	cancelPick *connect.Client[v1.CancelPickRequest, v1.CancelPickResponse]
+	listDays   *connect.Client[v1.ListDaysRequest, v1.ListDaysResponse]
 }
 
 // GetDay calls f10.v1.DayService.GetDay.
@@ -190,6 +202,11 @@ func (c *dayServiceClient) CancelPick(ctx context.Context, req *connect.Request[
 	return c.cancelPick.CallUnary(ctx, req)
 }
 
+// ListDays calls f10.v1.DayService.ListDays.
+func (c *dayServiceClient) ListDays(ctx context.Context, req *connect.Request[v1.ListDaysRequest]) (*connect.Response[v1.ListDaysResponse], error) {
+	return c.listDays.CallUnary(ctx, req)
+}
+
 // DayServiceHandler is an implementation of the f10.v1.DayService service.
 type DayServiceHandler interface {
 	// GetDay reads the Day of a date. With check it first asks the host about
@@ -213,6 +230,9 @@ type DayServiceHandler interface {
 	AnswerPick(context.Context, *connect.Request[v1.AnswerPickRequest]) (*connect.Response[v1.AnswerPickResponse], error)
 	// CancelPick closes an open pick with no answer.
 	CancelPick(context.Context, *connect.Request[v1.CancelPickRequest]) (*connect.Response[v1.CancelPickResponse], error)
+	// ListDays reads today's Day of every project that has one or has an
+	// agent waiting for an answer, from saved data alone: no host is asked.
+	ListDays(context.Context, *connect.Request[v1.ListDaysRequest]) (*connect.Response[v1.ListDaysResponse], error)
 }
 
 // NewDayServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -270,6 +290,12 @@ func NewDayServiceHandler(svc DayServiceHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(dayServiceMethods.ByName("CancelPick")),
 		connect.WithHandlerOptions(opts...),
 	)
+	dayServiceListDaysHandler := connect.NewUnaryHandler(
+		DayServiceListDaysProcedure,
+		svc.ListDays,
+		connect.WithSchema(dayServiceMethods.ByName("ListDays")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.DayService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case DayServiceGetDayProcedure:
@@ -288,6 +314,8 @@ func NewDayServiceHandler(svc DayServiceHandler, opts ...connect.HandlerOption) 
 			dayServiceAnswerPickHandler.ServeHTTP(w, r)
 		case DayServiceCancelPickProcedure:
 			dayServiceCancelPickHandler.ServeHTTP(w, r)
+		case DayServiceListDaysProcedure:
+			dayServiceListDaysHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -327,4 +355,8 @@ func (UnimplementedDayServiceHandler) AnswerPick(context.Context, *connect.Reque
 
 func (UnimplementedDayServiceHandler) CancelPick(context.Context, *connect.Request[v1.CancelPickRequest]) (*connect.Response[v1.CancelPickResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DayService.CancelPick is not implemented"))
+}
+
+func (UnimplementedDayServiceHandler) ListDays(context.Context, *connect.Request[v1.ListDaysRequest]) (*connect.Response[v1.ListDaysResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DayService.ListDays is not implemented"))
 }

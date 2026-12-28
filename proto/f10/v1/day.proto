@@ -32,6 +32,9 @@ service DayService {
   rpc AnswerPick(AnswerPickRequest) returns (AnswerPickResponse);
   // CancelPick closes an open pick with no answer.
   rpc CancelPick(CancelPickRequest) returns (CancelPickResponse);
+  // ListDays reads today's Day of every project that has one or has an
+  // agent waiting for an answer, from saved data alone: no host is asked.
+  rpc ListDays(ListDaysRequest) returns (ListDaysResponse);
 }
 
 enum DayTaskState {
@@ -321,4 +324,58 @@ message CancelPickRequest {
 
 message CancelPickResponse {
   Pick pick = 1;
+}
+
+message ListDaysRequest {
+  // groups narrows the answer to the groups of ~/.f10/board.md it names;
+  // empty is every project.
+  repeated string groups = 1;
+  CallerContext caller = 2;
+}
+
+message ListDaysResponse {
+  // date is the day answered for, today, as YYYY-MM-DD in zone.
+  string date = 1;
+  string zone = 2;
+  // projects are in the page's order: an open ask first, then a next task.
+  repeated ProjectDay projects = 3;
+  // links join two of the projects.
+  repeated ProjectLink links = 4;
+  // groups are the group names ~/.f10/board.md declares.
+  repeated string groups = 5;
+  // notes say, a line each, what could not be read.
+  repeated string notes = 6;
+}
+
+// A ProjectDay is one project's Day beside what waits in it.
+message ProjectDay {
+  // id is the project id, such as github.com/acme/widgets.
+  string id = 1;
+  string name = 2;
+  // checkout is the main checkout's path, which a link to the project takes.
+  string checkout = 3;
+  Day day = 4;
+  repeated DayAsk asks = 5;
+  // role and status are the project's own words in ~/.f10/atlas.md.
+  string role = 6;
+  string status = 7;
+  // error says why the project cannot be opened, such as a checkout that
+  // is gone. Its Day is still read.
+  string error = 8;
+}
+
+// A DayAsk is an agent's open question.
+message DayAsk {
+  string id = 1;
+  string task = 2;
+  // text is the ask's one line.
+  string text = 3;
+}
+
+// A ProjectLink joins two projects by their ids.
+message ProjectLink {
+  string from = 1;
+  string to = 2;
+  // relation is depends, dev, or the word the atlas declares.
+  string relation = 3;
 }

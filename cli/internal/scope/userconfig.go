@@ -232,6 +232,27 @@ func ReadGroups(file string, names []string) ([]scopeItem, error) {
 	return items, nil
 }
 
+// GroupMembers is the checkouts and the repository ids of the named groups
+// of ~/.f10/board.md, for a reader that matches projects it already knows.
+func GroupMembers(names []string) ([]string, []string, error) {
+	items, err := ReadGroups(BoardConfigFile, names)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var dirs, ids []string
+
+	for _, it := range items {
+		if it.Repo != nil {
+			ids = append(ids, it.Repo.ID())
+		} else {
+			dirs = append(dirs, it.Dir)
+		}
+	}
+
+	return dirs, ids, nil
+}
+
 // userGroups is the groups one user file declares, read with that file's
 // own keys so an unknown one is still refused.
 func userGroups(file string) (map[string][]string, string, error) {

@@ -46,16 +46,55 @@ const PITCH = 68;
 const TOP = 46;
 const BASE = 84;
 
+const STRIP_PITCH = 26;
+const STRIP_HEIGHT = 30;
+/** How much smaller a circle is drawn on the strip. */
+const STRIP_SCALE = 0.45;
+
+/**
+ * Strip is the timeline small enough for a row of a list: the same circles,
+ * with no arcs, numbers or legend, and the whole of it one link to href.
+ */
+function Strip({ day, href }: { day: Day; href: string }) {
+  const tasks = day.tasks;
+  const groups = day.groups.map((g) => g.name);
+  const x = (i: number) => STRIP_PITCH / 2 + i * STRIP_PITCH;
+  const y = STRIP_HEIGHT / 2;
+  const done = tasks.reduce((last, t, i) => (finished(t) ? i : last), -1);
+  const width = tasks.length * STRIP_PITCH;
+  return (
+    <a class="day-strip" href={href} aria-label="Open this Day">
+      <svg viewBox={`0 0 ${width} ${STRIP_HEIGHT}`} width={width} height={STRIP_HEIGHT} role="img" aria-label="The Day in order">
+        <line class="day-rail" x1={x(0)} y1={y} x2={x(tasks.length - 1)} y2={y} />
+        {done >= 0 && <line class="day-rail done" x1={x(0)} y1={y} x2={x(done)} y2={y} />}
+        {tasks.map((t, i) => {
+          const r = Math.max(4, radius(t.additions + t.deletions) * STRIP_SCALE);
+          const state = finished(t) ? "finished" : planned(t) ? "planned" : "closed";
+          return (
+            <g key={id(t)}>
+              {id(t) === day.next && <circle class="day-next" cx={x(i)} cy={y} r={r + 3} />}
+              <circle class={`day-dot ${state} ${groupClass(groups.indexOf(t.group))}`} data-state={state} cx={x(i)} cy={y} r={r}>
+                <title>{[t.task?.title || id(t), state].join(" · ")}</title>
+              </circle>
+            </g>
+          );
+        })}
+      </svg>
+    </a>
+  );
+}
+
 /**
  * Timeline draws the Day in order, a circle per task. A circle is sized by
  * the task's change and coloured by its group. An arc joins a task to one it
  * waits on. A finished task is filled and the next one is ringed. The number
  * under a circle is the task's place in the list below, where its name is.
  */
-export function Timeline({ day }: { day: Day }) {
+export function Timeline({ day, compact }: { day: Day; compact?: string }) {
   const tasks = day.tasks;
   if (tasks.length === 0) return null;
   const groups = day.groups.map((g) => g.name);
+  if (compact) return <Strip day={day} href={compact} />;
   const x = (i: number) => PITCH / 2 + i * PITCH;
   const y = BASE - 28;
   const at = new Map(tasks.map((t, i) => [id(t).toUpperCase(), i]));
@@ -389,7 +428,7 @@ export function DayBody(props: {
 }
 
 /** remember keeps the Day's titles for the pages that hold an id alone. */
-function remember(proj: string, d: Day) {
+export function remember(proj: string, d: Day) {
   rememberTitles(
     proj,
     [...d.tasks.flatMap((t) => (t.task ? [t.task, ...t.after] : t.after)), ...d.leftOut.flatMap((o) => (o.task ? [o.task] : []))],

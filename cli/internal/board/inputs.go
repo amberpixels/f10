@@ -160,8 +160,15 @@ func Collect(
 //nolint:lostfield // derives a board from a file: nothing is converted field by field
 func Saved(ctx context.Context, t *target.Target, now time.Time, people []lookaround.Person) (lookaround.Board, bool) {
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
-	project := ledger.Where(ctx, main).Project
 
+	return SavedOf(ctx, ledger.Where(ctx, main).Project, main, now, people)
+}
+
+// SavedOf is Saved for a project already known by its id and its main
+// checkout, so a reader of many projects runs no git for each.
+func SavedOf(
+	ctx context.Context, project, main string, now time.Time, people []lookaround.Person,
+) (lookaround.Board, bool) {
 	snap, ok := boardsnap.Load(boardsnap.Path(boardsnap.Key(ctx, project, main)))
 	if !ok {
 		return lookaround.Board{}, false

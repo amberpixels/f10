@@ -992,3 +992,26 @@ button.quiet {
   background: transparent;
   color: var(--muted);
 }
+
+.me-row .run-head {
+  flex-wrap: wrap;
+}
+
+.me-name {
+  font-weight: 600;
+}
+
+.day-strip {
+  display: block;
+  overflow-x: auto;
+  margin: 0.25rem 0;
+}
+
+.day-strip svg {
+  display: block;
+}
+
+.me-next,
+.me-links {
+  margin: 0.15rem 0;
+}

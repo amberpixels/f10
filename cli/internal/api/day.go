@@ -282,10 +282,17 @@ func (s *dayService) sources(
 	}
 
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
-	place := ledger.Where(ctx, main)
+
+	return s.sourcesOf(ctx, ledger.Where(ctx, main), main, t), nil
+}
+
+// sourcesOf is the sources of the project at place, whose main checkout is
+// main. With no target nothing in them runs git or reaches the host, which
+// is how a read of many projects stays on saved data.
+func (s *dayService) sourcesOf(ctx context.Context, place ledger.Place, main string, t *target.Target) daySources {
 	key := boardsnap.Key(ctx, place.Project, main)
 
-	return daySources{
+	src := daySources{
 		key: key,
 		facts: func() (lookaround.Facts, bool) {
 			snap, ok := boardsnap.Load(boardsnap.Path(key))
@@ -297,7 +304,6 @@ func (s *dayService) sources(
 				Project: place.Project, Kinds: follow.Kinds, Since: time.Now().Add(-follow.Known),
 			})
 		},
-		bind:  func(p *follow.Project) { s.bind(t, p) },
 		place: place,
 		now:   time.Now(),
 		zone:  day.LocalZone(),
@@ -307,19 +313,28 @@ func (s *dayService) sources(
 				return lookaround.Board{}, false
 			}
 
-			return board.Saved(ctx, t, time.Now(), board.People(cfg.People))
+			return board.SavedOf(ctx, place.Project, main, time.Now(), board.People(cfg.People))
 		},
 		refs:     func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, place.Project, ids) },
 		remember: func(refs ...ledger.TaskRef) { ledger.RememberRefs(ctx, place.Project, refs...) },
-		states: func(numbers []int) (map[int]forge.PullState, error) {
-			return dayStates(ctx, t, numbers)
+		states: func([]int) (map[int]forge.PullState, error) {
+			return nil, errors.New("this read asks no host")
 		},
 		workdays: scope.ReadWorkdays,
 		events: func() ([]ledger.Event, error) {
 			return ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{Project: place.Project, Kinds: day.Kinds})
 		},
 		record: func(events ...ledger.Event) { ledger.Record(ctx, events...) },
-	}, nil
+	}
+
+	if t != nil {
+		src.bind = func(p *follow.Project) { s.bind(t, p) }
+		src.states = func(numbers []int) (map[int]forge.PullState, error) {
+			return dayStates(ctx, t, numbers)
+		}
+	}
+
+	return src
 }
 
 // unknown is the ids of tasks the project does not know: neither on the saved
