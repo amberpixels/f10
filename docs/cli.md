@@ -1848,7 +1848,7 @@ Then it prints each watched project: the pass running now and since when, else i
     - **Answer**, the task's open asks, answered in place as in the inbox (`AnswerAsk`).
     - **Settle the open findings**, which sends the resolve command to the task's agent (`Forward`).
 
-    A running action shows its progress on its button and its result under it. A refusal shows its reason, and on the next line the fix the daemon names.
+    A running action shows its progress on its button. Its result is shown at the top of the actions and stays there after the card is read again, which the page does at once, because a finished action usually leaves the card. A refusal shows its reason, and on the next line the fix the daemon names.
   - **A demo report** (`/demo`): the report inside the page, in a frame that runs no script and shares nothing with the page around it. Above it are a link back to the task and one on to the next task in the home's order, to its demo when it has one. A report that was only published opens on its own site.
   - **Runs** (`/runs`): the live runs that hold a task, or that ask you something, grouped by project. A run shows its PR's checks and, if it stopped, why. In a project, runs waiting on you come first, then running ones, then stopped ones. Finished runs fold into a "done" row, opened with a tap. Projects with live runs come first, the most recently updated first.
   - **Agents** (`/agents`): every agent the agent host reports, grouped by project. Each shows its workspace, the task it holds, and its status: working, idle, or blocked on an ask. The agent in a project's main checkout is marked as the main session. With the `steer` scope, each agent has a box that sends it a prompt (`SendText`).

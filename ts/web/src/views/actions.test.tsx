@@ -182,17 +182,46 @@ describe("the card's actions", () => {
     const root = mount(
       <Actions card={card(CardActionKind.START, CardActionKind.RESUME, CardActionKind.SETTLE)} project={P} />,
     );
+    // the card shows the last action's result
     button(root, "Start")!.click();
+    await tick();
+    expect(start).toHaveBeenCalledWith({ project: P, token: "FT-2", mode: StartMode.SHIP });
+    expect(root.textContent).toContain("Batch 7 runs FT-2");
+
     button(root, "Resume")!.click();
+    await tick();
+    expect(resume).toHaveBeenCalledWith({ project: P, task: "FT-2" });
+    expect(root.textContent).toContain("Batch 7 resumed.");
+
     button(root, "Settle the open findings")!.click();
     await tick();
-
-    expect(start).toHaveBeenCalledWith({ project: P, token: "FT-2", mode: StartMode.SHIP });
-    expect(resume).toHaveBeenCalledWith({ project: P, task: "FT-2" });
     expect(forward).toHaveBeenCalledWith({ project: P, task: "FT-2", text: "/f10:resolve FT-2" });
-    expect(root.textContent).toContain("Batch 7 runs FT-2");
-    expect(root.textContent).toContain("Batch 7 resumed.");
     expect(root.textContent).toContain("Sent to the agent.");
+  });
+
+  it("keeps a result on the card after the card no longer offers the action", async () => {
+    caller.value = create(CallerSchema, { local: true });
+    vi.spyOn(api.runs, "start").mockResolvedValue(create(StartResponseSchema, { batch: 7 }));
+    const done = vi.fn();
+
+    const root = document.createElement("div");
+    document.body.append(root);
+    render(<Actions card={card(CardActionKind.START)} project={P} done={done} />, root);
+    button(root, "Start")!.click();
+    await tick();
+    expect(done).toHaveBeenCalledTimes(1);
+
+    // the card read again: the task runs now, so it offers nothing
+    render(<Actions card={card()} project={P} done={done} />, root);
+    await tick();
+    expect(button(root, "Start")).toBeUndefined();
+    expect(root.textContent).toContain("Batch 7 runs FT-2");
+
+    // another task's card shows none of it
+    const other = create(TaskCardSchema, { task: create(TaskRefSchema, { id: "FT-3" }) });
+    render(<Actions card={other} project={P} done={done} />, root);
+    await tick();
+    expect(root.textContent).toBe("");
   });
 
   it("answers the task's own ask on the card", () => {

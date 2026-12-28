@@ -45,8 +45,12 @@ export function Refused({ error }: { error: Refusal | null }) {
   );
 }
 
-/** useAction runs one call, and keeps its progress, its result and its refusal for the card. */
-export function useAction() {
+/**
+ * useAction runs one call, and keeps its progress and its refusal. Its result
+ * goes to report, which the card keeps: a finished action often leaves the
+ * card's next read, so a result kept here would go with its button.
+ */
+export function useAction(report?: (done: string) => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Refusal | null>(null);
   const [done, setDone] = useState("");
@@ -55,7 +59,9 @@ export function useAction() {
     setError(null);
     setDone("");
     try {
-      setDone(await f());
+      const said = await f();
+      setDone(said);
+      if (said) report?.(said);
       void refreshRuns();
     } catch (e) {
       setError(refusal(e));
@@ -66,14 +72,13 @@ export function useAction() {
   return { busy, error, done, run };
 }
 
-function Button(props: { label: string; busy: string; done: string; act: () => Promise<string> }) {
-  const a = useAction();
+function Button(props: { label: string; busy: string; report: (done: string) => void; act: () => Promise<string> }) {
+  const a = useAction(props.report);
   return (
     <div class="action">
       <button type="button" disabled={a.busy} onClick={() => void a.run(props.act)}>
         {a.busy ? props.busy : props.label}
       </button>
-      {a.done && <p class="ok">{a.done}</p>}
       <Refused error={a.error} />
     </div>
   );
@@ -109,11 +114,12 @@ export function whyNot(p: FinishPreview): string {
  * the finish only on a confirmation, naming the head that was shown. So a
  * push made meanwhile is refused, not merged unseen.
  */
-export function Finish({ card, project }: { card: TaskCard; project: string }) {
+export function Finish(props: { card: TaskCard; project: string; report: (done: string) => void }) {
+  const { card, project } = props;
   const task = card.task?.id ?? "";
   const [preview, setPreview] = useState<FinishPreview | null>(null);
   const look = useAction();
-  const finish = useAction();
+  const finish = useAction(props.report);
   const waits = [...(card.after ? [card.after] : []), ...card.blockedBy.filter((b) => b.id !== card.after?.id)];
 
   const open = () =>
@@ -197,7 +203,6 @@ export function Finish({ card, project }: { card: TaskCard; project: string }) {
           </div>
         </div>
       )}
-      {finish.done && <p class="ok">{finish.done}</p>}
       <Refused error={finish.error} />
     </div>
   );
@@ -219,17 +224,29 @@ function Answer({ task }: { task: string }) {
   );
 }
 
-/** Actions is what the card offers to do with its task, each with its progress, its result or its refusal. */
-export function Actions({ card, project }: { card: TaskCard; project: string }) {
+/**
+ * Actions is what the card offers to do with its task, each with its progress
+ * and its refusal. The last result is kept here and shown above them, and
+ * done tells the page to read the card again, since the stage has moved.
+ */
+export function Actions({ card, project, done }: { card: TaskCard; project: string; done?: () => void }) {
   const task = card.task?.id ?? "";
+  const [result, setResult] = useState({ task: "", text: "" });
+  const report = (text: string) => {
+    setResult({ task, text });
+    done?.();
+  };
   const actions = offered(card, caller.value);
-  if (!task || actions.length === 0) return null;
+  // a result belongs to the task it was for, and outlives the action that gave it
+  const said = result.task === task ? result.text : "";
+  if (!task || (actions.length === 0 && !said)) return null;
   return (
     <Section title="Actions">
+      {said && <p class="ok">{said}</p>}
       {actions.map((a) => {
         switch (a.kind) {
           case CardActionKind.FINISH:
-            return <Finish key={a.kind} card={card} project={project} />;
+            return <Finish key={a.kind} card={card} project={project} report={report} />;
           case CardActionKind.OPEN_PR:
             return (
               <div key={a.kind} class="action">
@@ -251,7 +268,7 @@ export function Actions({ card, project }: { card: TaskCard; project: string }) 
                 key={a.kind}
                 label="Start"
                 busy="Starting…"
-                done=""
+                report={report}
                 act={async () => {
                   const r = await api.runs.start({ project, token: task, mode: StartMode.SHIP });
                   return startReply(r, task) || `Started on ${r.branch || "its branch"}.`;
@@ -264,7 +281,7 @@ export function Actions({ card, project }: { card: TaskCard; project: string }) 
                 key={a.kind}
                 label="Resume"
                 busy="Resuming…"
-                done=""
+                report={report}
                 act={async () => {
                   const r = await api.runs.resume({ project, task });
                   return r.attached ? `Batch ${r.batch} is still running.` : `Batch ${r.batch} resumed.`;
@@ -277,7 +294,7 @@ export function Actions({ card, project }: { card: TaskCard; project: string }) 
                 key={a.kind}
                 label="Settle the open findings"
                 busy="Sending…"
-                done=""
+                report={report}
                 act={async () => {
                   const r = await api.runs.forward({ project, task, text: a.command });
                   return r.note ? `Sent to the agent. ${r.note}` : "Sent to the agent.";

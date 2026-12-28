@@ -220,6 +220,10 @@ export function TaskView(props: { root: string; task: string }) {
 
   useFollow(root);
 
+  // an action on the card moves the stage, so the card is read again after it,
+  // whether or not this token may read the runs
+  const [acted, setActed] = useState(0);
+
   // the run list moves with live events; the task's own read follows it
   const tick = runs.value;
 
@@ -250,7 +254,7 @@ export function TaskView(props: { root: string; task: string }) {
     return () => {
       gone = true;
     };
-  }, [root, task, tick]);
+  }, [root, task, tick, acted]);
 
   const r = status?.run;
   const ref = card?.task ?? { id: task, title: status?.shipment?.title, url: status?.shipment?.url };
@@ -294,7 +298,7 @@ export function TaskView(props: { root: string; task: string }) {
           </p>
         )}
       </section>
-      {card && <Actions card={card} project={root} />}
+      {card && <Actions card={card} project={root} done={() => setActed((n) => n + 1)} />}
       {card && <CardBody card={card} project={root} live={!!status?.shipment?.pr} />}
       {status && status.gates.length > 0 && (
         <Section title="Flow">

@@ -633,18 +633,19 @@ func (s *runService) Finish(
 	}
 
 	_, token := daemon.CallerOf(ctx)
+	// trimmed once, so a blank value neither counts as a confirmation nor pins nothing
+	confirm := strings.TrimSpace(m.GetConfirmHead())
 
 	// the daemon runs in no workspace, so it closes only a caller's own, and
 	// leaves that one to the caller
 	r := finish.Request{
 		Token: m.GetTask(), Close: m.GetClose(), Flags: f, WontDoOf: m.GetWontDoOf(),
 		Cwd: cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot), Caller: finish.CallerRemote,
-		ConfirmHead: strings.TrimSpace(m.GetConfirmHead()),
+		ConfirmHead: confirm,
 		NoLanding: landingRefusal(edition.From(ctx), landingCall{
 			capped: t.Effective.FinishCapped(), declared: t.Effective.DashboardFinish,
 			token: token, mcp: req.Header().Get(mcp.ViaHeader) != "",
-			// a preview is the look before the confirmation, so it asks for none
-			confirmed: m.GetConfirmHead() != "" || m.GetPreview(),
+			confirmed: confirmedCall(confirm, m.GetPreview()),
 		}),
 	}
 	if c != nil {
@@ -691,6 +692,10 @@ type landingCall struct {
 	mcp       bool // a tool made it, on either transport
 	confirmed bool // it names the head a person confirmed, or only previews
 }
+
+// confirmedCall reports a call that names the head a person confirmed. A
+// preview is the look before the confirmation, so it asks for none.
+func confirmedCall(confirmHead string, preview bool) bool { return confirmHead != "" || preview }
 
 // landingRefusal is why a finish may not merge, nil when it may. Under a
 // ceiling with finish off only a person merges. The unix socket is the

@@ -74,3 +74,24 @@ func TestLandingRefusal(t *testing.T) {
 		}
 	}
 }
+
+// A blank confirm_head is no confirmation: the handler trims it once, for
+// the ceiling's rule and for the pin alike.
+func TestConfirmedCall(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		head    string
+		preview bool
+		want    bool
+	}{
+		{"", false, false},
+		{strings.TrimSpace("  "), false, false},
+		{"h3ad", false, true},
+		{"", true, true},
+	} {
+		if got := confirmedCall(c.head, c.preview); got != c.want {
+			t.Errorf("confirmedCall(%q, %v) = %v", c.head, c.preview, got)
+		}
+	}
+}
