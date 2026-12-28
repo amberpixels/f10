@@ -170,8 +170,9 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 
 	// the mode is read at every take-up, so a changed setting applies from
 	// the next resume
-	now := in.Now()
-	in.save(func(rec *drivestore.Record) { rec.Reports, rec.TakenAt = in.Reports, &now })
+	if in.Reports != in.Rec.Reports {
+		in.save(func(rec *drivestore.Record) { rec.Reports = in.Reports })
+	}
 
 	// a drive process serves this one batch, so it runs as the batch's
 	// edition, whichever client resumed it
@@ -182,7 +183,9 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 		in.StateDir, in.InboxDir = in.Dirs(in.edition())
 	}
 
-	asks.ClearBatchNotices(in.InboxDir, in.Root, in.Rec.Number)
+	// a batch running again has not ended; a task's halt stays until the
+	// batch sends that task something
+	asks.ClearEndNotices(in.InboxDir, in.Root, in.Rec.Number)
 
 	// the drive keeps the cap it started with, unless this run passes one
 	in.Parallel = cmp.Or(in.Args.Parallel, in.Rec.Parallel, in.DefaultParallel)

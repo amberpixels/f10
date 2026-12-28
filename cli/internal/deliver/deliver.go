@@ -324,7 +324,6 @@ func (r *Router) take(st *state, ed edition.Edition, e ledger.Event) {
 		}
 
 		st.Notify = append(st.Notify, asknotify.Event{Task: d.Task, What: asknotify.Halted, Text: why})
-		st.HaltTold[batchKey(d)] = e.At
 		r.pend(st, d, recordOf(d))
 	case ledger.AskRaised:
 		// the inbox segment shows an ask and its raise notified it once
@@ -334,27 +333,21 @@ func (r *Router) take(st *state, ed edition.Edition, e ledger.Event) {
 	}
 }
 
-// ended shows a batch's end and queues its notification. A halted end
-// notifies unless a halt of this run of the batch already did, because the
-// drive writes no halt row for a halt the run itself reported, a lease
-// refusal or a task whose base halted. A clean end notifies under notify.
+// ended shows a batch's end. Only a clean end under notify notifies: each
+// halt already did when it happened, from its ledger row here or from the
+// drive itself for a halt that writes none. A batch the user stopped shows
+// as a finished one, which a status read clears, and notifies nobody.
 func (r *Router) ended(st *state, ed edition.Edition, d Delivery, rec drivestore.Record, halted bool) {
 	end := endOf(d, rec, halted)
+	if rec.Cancelled != nil {
+		halted, end.text = false, end.task+" stopped"
+	}
 
 	if err := asks.NoticeEnd(r.inbox(ed), d.Root, d.Batch, halted, end.text); err != nil {
 		r.log("showing the end of batch %d: %v", d.Batch, err)
 	}
 
-	key := batchKey(d)
-	at, told := st.HaltTold[key]
-	told = told && (rec.TakenAt == nil || !at.Before(*rec.TakenAt))
-
-	delete(st.HaltTold, key)
-
-	switch {
-	case halted && !told:
-		st.Notify = append(st.Notify, asknotify.Event{Task: end.task, What: asknotify.Halted, Text: end.why})
-	case !halted && rec.Reports == facts.ReportsNotify:
+	if !halted && rec.Cancelled == nil && rec.Reports == facts.ReportsNotify {
 		st.Notify = append(st.Notify, asknotify.Event{Task: end.task, What: asknotify.Ended, Text: end.text})
 	}
 }
@@ -381,11 +374,9 @@ func recordOf(d Delivery) drivestore.Record {
 	return *rec
 }
 
-func batchKey(d Delivery) string { return d.Root + "#" + strconv.Itoa(d.Batch) }
-
-// An ending is a batch end as the user is told of it: the task it names,
-// the notice's text and, for a halted one, why.
-type ending struct{ task, text, why string }
+// An ending is a batch end as the user is told of it: the task it names
+// and the notice's text.
+type ending struct{ task, text string }
 
 // endOf names the first halted task and how it ended, else the lead, with a
 // count of the batch's other tasks, or of its other halted ones.
@@ -393,7 +384,7 @@ func endOf(d Delivery, rec drivestore.Record, halted bool) ending {
 	if len(rec.Tasks) == 0 {
 		task := "batch " + strconv.Itoa(d.Batch)
 		if halted {
-			return ending{task: task, text: task + " halted", why: "the batch ended halted"}
+			return ending{task: task, text: task + " halted"}
 		}
 
 		return ending{task: task, text: task + " done"}
@@ -412,9 +403,9 @@ func endOf(d Delivery, rec drivestore.Record, halted bool) ending {
 			}
 		}
 
-		end.why, rest = "the batch ended halted", 0
+		rest = 0
 		if len(stopped) > 0 {
-			end.task, end.why, rest = stopped[0].ID, stopped[0].Outcome.Row, len(stopped)-1
+			end.task, rest = stopped[0].ID, len(stopped)-1
 		}
 
 		end.text = end.task + " halted"

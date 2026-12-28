@@ -9,6 +9,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
+	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/launch"
@@ -42,6 +43,10 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 	}
 
 	in.saveTask(r, func(t *drivestore.Task) { t.Skill, t.Outcome, t.Held, t.Resent = skill, nil, "", resent })
+
+	if in.Rec != nil {
+		asks.ClearTaskNotice(in.InboxDir, in.Root, in.Rec.Number, id)
+	}
 	in.keepCatchup(r)
 
 	answeredAt, answered := in.Answers.Heard(id)

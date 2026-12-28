@@ -43,9 +43,6 @@ type Record struct {
 	// Reports is the project's reports mode as the drive last read it, since
 	// the daemon's router resolves no project settings. "" reads as status.
 	Reports string `yaml:"reports,omitempty"`
-	// TakenAt is when a drive last took the batch up, so the router tells a
-	// halt notified before a resume from one of this run.
-	TakenAt *time.Time `yaml:"taken_at,omitempty"`
 	// Parallel is the cap on tasks running a skill at once, as the drive
 	// took it; a rerun or a resume keeps it unless it passes --parallel
 	Parallel int `yaml:"parallel,omitempty"`

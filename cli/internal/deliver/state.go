@@ -23,16 +23,13 @@ type state struct {
 	Delivered map[string]time.Time `json:"delivered,omitempty"`
 	// Notify are the notifications read and not yet sent
 	Notify []asknotify.Event `json:"notify,omitempty"`
-	// HaltTold is when a batch's halt last notified, by root and number, so
-	// its halted end does not notify again
-	HaltTold map[string]time.Time `json:"halt_told,omitempty"`
 }
 
 // Path is the router's state file in the daemon dir.
 func Path(dir string) string { return filepath.Join(dir, "deliveries.json") }
 
 func load(dir string) (state, error) {
-	st := state{Delivered: map[string]time.Time{}, HaltTold: map[string]time.Time{}}
+	st := state{Delivered: map[string]time.Time{}}
 
 	raw, err := os.ReadFile(Path(dir))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -44,15 +41,11 @@ func load(dir string) (state, error) {
 	}
 
 	if err := json.Unmarshal(raw, &st); err != nil {
-		return state{Delivered: map[string]time.Time{}, HaltTold: map[string]time.Time{}}, err
+		return state{Delivered: map[string]time.Time{}}, err
 	}
 
 	if st.Delivered == nil {
 		st.Delivered = map[string]time.Time{}
-	}
-
-	if st.HaltTold == nil {
-		st.HaltTold = map[string]time.Time{}
 	}
 
 	return st, nil
@@ -112,12 +105,6 @@ func (st *state) prune(now time.Time) {
 	for id, at := range st.Delivered {
 		if now.Sub(at) > keepDelivered {
 			delete(st.Delivered, id)
-		}
-	}
-
-	for key, at := range st.HaltTold {
-		if now.Sub(at) > keepDelivered {
-			delete(st.HaltTold, key)
 		}
 	}
 }

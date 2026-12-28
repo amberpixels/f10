@@ -5,8 +5,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/asknotify"
+	"github.com/amberpixels/f10/cli/internal/asks"
+	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -63,8 +67,12 @@ func (in *DriveInput) end(ctx context.Context, r *DriveRun, res driveResult) {
 		in.raise(ctx, r, strings.TrimPrefix(res.Row, "asked at "), res.ask, res.askAt)
 	}
 
-	if res.Code == ui.ExitHalted && !res.fromRun && !res.Drives {
+	switch {
+	case res.Code != ui.ExitHalted:
+	case !res.fromRun && !res.Drives:
 		in.recordHalt(ctx, r, res)
+	default:
+		in.tellHalt(ctx, r, res)
 	}
 
 	// a finished task's lines are its handoff, which finish's report just
@@ -89,6 +97,34 @@ func halted(id, skill, reason string) driveResult {
 		Reason: reason,
 	}
 }
+
+// tellHalt shows and notifies a halt that writes no ledger row, which the
+// daemon's router would otherwise hear of only at the batch's end: one the
+// run itself reported, or an end this drive gave the task. A batch the user
+// stopped is no halt to tell.
+func (in *DriveInput) tellHalt(ctx context.Context, r *DriveRun, res driveResult) {
+	if in.Rec == nil || in.Rec.Cancelled != nil || res.Row == rowCancelled || os.Getenv(daemon.NumberFileEnv) == "" {
+		return
+	}
+
+	id := r.Task.Ref.ID
+
+	if err := asks.NoticeHalt(in.InboxDir, in.Root, in.Rec.Number, id, id+" halted"); err != nil {
+		fmt.Fprintf(in.Out, "  showing %s's halt: %v\n", in.id(id), err)
+	}
+
+	if in.Tell == nil {
+		return
+	}
+
+	ev := asknotify.Event{Task: id, What: asknotify.Halted, Text: cmp.Or(res.Reason, res.Row)}
+	if err := in.Tell(ctx, ev); err != nil {
+		fmt.Fprintf(in.Out, "  notifying %s's halt: %v\n", in.id(id), err)
+	}
+}
+
+// rowCancelled is the row of a task ended by the user's stop.
+const rowCancelled = "cancelled"
 
 // recordHalt puts a halt drive found itself in the ledger, placed in the
 // task's worktree when it has one.

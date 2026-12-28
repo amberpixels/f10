@@ -16,7 +16,7 @@ import (
 const (
 	noticesDir = "notices"
 	noticeDone = "done" // a batch that ended clean; the user's status read clears it
-	noticeHalt = "halt" // a halted task or batch; it stays until the batch is taken up again
+	noticeHalt = "halt" // a halted task or batch; it stays until the task or the batch runs again
 	// keepNotice bounds a notice nobody cleared
 	keepNotice = 24 * time.Hour
 )
@@ -46,23 +46,43 @@ func NoticeHalt(dir, root string, batch int, task, text string) error {
 	return writeNotice(dir, noticePrefix(root, batch)+noticeHalt+"."+strings.ToUpper(task), text)
 }
 
-// NoticeEnd shows a batch's end in place of that batch's halts, as a halt
-// when it ended halted.
+// NoticeEnd shows a batch's end. A clean end replaces the batch's notices.
+// A halted one is a halt of its own only when no task's halt already shows,
+// so a halt is never counted twice.
 func NoticeEnd(dir, root string, batch int, halted bool, text string) error {
-	ClearBatchNotices(dir, root, batch)
+	if !halted {
+		ClearBatchNotices(dir, root, batch)
 
-	kind := noticeDone
-	if halted {
-		kind = noticeHalt
+		return writeNotice(dir, noticePrefix(root, batch)+noticeDone, text)
 	}
 
-	return writeNotice(dir, noticePrefix(root, batch)+kind, text)
+	if dir == "" {
+		return nil
+	}
+
+	shown, _ := filepath.Glob(filepath.Join(NoticesDir(dir), noticePrefix(root, batch)+noticeHalt+".*"))
+	if len(shown) > 0 {
+		return nil
+	}
+
+	return writeNotice(dir, noticePrefix(root, batch)+noticeHalt, text)
 }
 
-// ClearBatchNotices drops every notice of one batch, for a drive that takes
-// the batch up again.
+// ClearBatchNotices drops every notice of one batch.
 func ClearBatchNotices(dir, root string, batch int) {
 	removeNotices(dir, noticePrefix(root, batch)+"*")
+}
+
+// ClearEndNotices drops a batch's end, for a drive that takes the batch up
+// again. Its tasks' halts stay, because a resume may leave them halted.
+func ClearEndNotices(dir, root string, batch int) {
+	removeNotices(dir, noticePrefix(root, batch)+noticeDone)
+	removeNotices(dir, noticePrefix(root, batch)+noticeHalt)
+}
+
+// ClearTaskNotice drops task's halt, once the batch runs the task again.
+func ClearTaskNotice(dir, root string, batch int, task string) {
+	removeNotices(dir, noticePrefix(root, batch)+noticeHalt+"."+strings.ToUpper(task))
 }
 
 // ClearDoneNotices drops the clean ends of the project at root, once the

@@ -339,19 +339,23 @@ func TestNotifyModeNotifiesAnEndOnce(t *testing.T) {
 	f.wantTold(t, "T-1 ended: T-1 done")
 }
 
-// The drive writes no halt row for a halt the run itself reported, so the
-// halted end is then the only event and must notify, in every mode.
-func TestAHaltedEndWithNoHaltRowNotifiesOnce(t *testing.T) {
-	f := setupMode(t, "")
-	f.endHalted(t)
-	f.pass(t)
-	f.pass(t)
+// A halt notifies when it happens, from its row here or from the drive for
+// a halt that writes none, so a halted end never notifies, in any mode.
+func TestAHaltedEndNeverNotifies(t *testing.T) {
+	for _, mode := range []string{"", facts.ReportsNotify, facts.ReportsPane} {
+		f := setupMode(t, mode)
+		f.endHalted(t)
+		f.pass(t)
+		f.pass(t)
 
-	f.wantTold(t, "T-1 halted: halted at ship")
-	f.wantNotices(t, "halt: T-1 halted")
+		f.wantTold(t)
+		f.wantNotices(t, "halt: T-1 halted")
+	}
 }
 
-func TestAHaltedEndAfterItsHaltRowNotifiesOnce(t *testing.T) {
+// A task's halt already on the status line is not counted again by its
+// batch's halted end.
+func TestAHaltedEndKeepsItsTasksHalts(t *testing.T) {
 	f := setupMode(t, facts.ReportsNotify)
 	f.halt(t)
 	f.pass(t)
@@ -359,28 +363,24 @@ func TestAHaltedEndAfterItsHaltRowNotifiesOnce(t *testing.T) {
 	f.pass(t)
 
 	f.wantTold(t, "T-1 halted: ship: red")
-	f.wantNotices(t, "halt: T-1 halted")
+	f.wantNotices(t, "halt.T-1: T-1 halted")
 }
 
-// A halt notified before the batch was resumed says nothing about the run
-// that ended halted after it.
-func TestAHaltToldBeforeAResumeDoesNotCoverTheNextEnd(t *testing.T) {
-	f := setupMode(t, "")
-	f.halt(t)
-	f.pass(t)
+// A batch the user stopped ends with the halt code, but it is no halt: it
+// shows as finished, which a status read clears, and notifies nobody.
+func TestAStoppedBatchIsNoHalt(t *testing.T) {
+	f := setupMode(t, facts.ReportsNotify)
+	now := f.now
 
-	f.now = f.now.Add(time.Minute)
-	taken := f.now
-
-	if _, err := drivestore.Update(f.root, 1, func(r *drivestore.Record) { r.TakenAt = &taken }); err != nil {
+	if _, err := drivestore.Update(f.root, 1, func(r *drivestore.Record) { r.Cancelled = &now }); err != nil {
 		t.Fatal(err)
 	}
 
-	f.now = f.now.Add(time.Minute)
 	f.endHalted(t)
 	f.pass(t)
 
-	f.wantTold(t, "T-1 halted: ship: red", "T-1 halted: halted at ship")
+	f.wantTold(t)
+	f.wantNotices(t, "done: T-1 stopped")
 }
 
 // Under pane a busy starting pane holds the prompt, never the notification.

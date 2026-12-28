@@ -126,9 +126,13 @@ func Tell(ctx context.Context, ev Event, host agentctl.Backend) error {
 	ctx, cancel := context.WithTimeout(ctx, notifyTimeout)
 	defer cancel()
 
+	// a host that looks reachable may be gone, as the daemon outlives the
+	// session it reaches the host through: the desktop then carries it
 	if strings.TrimSpace(setting) == "" && host != nil {
 		if n, ok := host.(agentctl.Notifier); ok && host.Available() == nil {
-			return n.Notify(ctx, title(ev), ev.Text)
+			if n.Notify(ctx, title(ev), ev.Text) == nil {
+				return nil
+			}
 		}
 	}
 

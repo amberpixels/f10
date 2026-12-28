@@ -1712,18 +1712,20 @@ A prompt starts a turn, and an idle pane with an empty input box is also how a p
   - `notify`: a batch's end notifies too.
   - `pane`: the daemon also types a prompt into the pane that started the batch. It is for a session that only waits for its batch.
 - **The status line.** Every daemon batch writes a notice per halt and one for its end, which the [status line](statusline.md) shows as `✗ FT-12 halted` or `✓ FT-12 planned`, with `+N` for the batch's other tasks.
-  A batch's end replaces its halts, and an end that carries the halt code stays a halt.
+  A clean end replaces the batch's notices. An end that carries the halt code keeps its tasks' halts, and is a halt of its own only when none shows.
+  A batch stopped with `f10 stop` shows as `✓ FT-12 stopped`, because the user stopped it.
   Your own status read in the main checkout clears the project's `✓` notices: `f10 status`, with or without `--plain` or a task id, and the hook's answer to `/f10:status`.
   `--next`, `--follow`, `--batches` and `--json` never clear, and neither does a read in a task's worktree, because agents and scripts run those.
-  A halt stays until its batch is started or resumed again.
+  A task's halt stays until the batch runs that task again, so a resume for another task's answer or a daemon handover leaves it showing.
   Anything left is dropped after a day, at the next session start.
   An ask is already there as the inbox segment.
-- **The notification.** A halt notifies when its row is read, in every mode, and never waits for a pane.
-  A batch that ends with the halt code notifies unless one of its halts already did since the batch was last taken up.
-  It has to, because a halt the run itself reported, a refused lease and a task whose base halted write no `task_halted` row.
-  Any other end notifies under `notify` alone.
+- **The notification.** A halt notifies when it happens, in every mode, and never waits for a pane or for the batch's end.
+  A halt with a `task_halted` row is notified by the router when it reads the row.
+  A halt the run itself reported and a refused lease write no row, so the batch shows and notifies those itself.
+  A batch's end therefore never notifies of a halt, and neither does a batch the user stopped.
+  A clean end notifies under `notify` alone.
   An ask is never notified here: the hook that raises it runs `notify` once, at once and with no daemon needed, so one ask never notifies twice.
-  All three go through the same notifier ([Inbox](#inbox)): your `notify` command, else Herdr's notification when the daemon reaches Herdr, else the desktop's.
+  All three go through the same notifier ([Inbox](#inbox)): your `notify` command, else Herdr's notification when Herdr is reachable and takes it, else the desktop's.
 - **The prompt**, under `pane` only, goes to the pane that last started the batch without `--follow`, which the batch record keeps as `pane`.
   A resume keeps the recorded pane.
   A delivery waits for that pane to be idle with an empty input box, because a prompt typed into a draft would submit the draft with it.
