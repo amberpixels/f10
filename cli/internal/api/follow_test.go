@@ -16,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx/gitxtest"
+	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/seam"
@@ -40,8 +41,21 @@ type followedProject struct {
 func followedAt(t *testing.T) *followedProject {
 	t.Helper()
 
+	return followedWith(t, "")
+}
+
+// followedWith is followedAt in a checkout with remote as its origin, which
+// gives the project a tracker to read. "" is none.
+func followedWith(t *testing.T, remote string) *followedProject {
+	t.Helper()
+
 	dir := t.TempDir()
-	gitxtest.Init(t, dir, "main").Commit("2026-12-28T10:00:00", "a.txt", "a", "first")
+	repo := gitxtest.Init(t, dir, "main")
+	repo.Commit("2026-12-28T10:00:00", "a.txt", "a", "first")
+
+	if remote != "" {
+		repo.Git("remote", "add", "origin", remote)
+	}
 
 	tg, err := target.At(t.Context(), dir, true, "board")
 	if err != nil {
@@ -353,5 +367,47 @@ func TestFollowFinishesATaskMergedBeforeItsDay(t *testing.T) {
 	if len(tasks) != 1 || tasks[0].GetState() != f10v1.DayTaskState_DAY_TASK_STATE_FINISHED ||
 		res.Msg.GetDay().GetCheckError() != "" {
 		t.Errorf("the Day = %v", res.Msg.GetDay())
+	}
+}
+
+// The tracker is read on the loop too, after the page's call ended: under a
+// live context, in the caller's environment, and its rows are compared with
+// what the ledger holds.
+func TestFollowReadsTheTrackerAfterItsCallEnded(t *testing.T) {
+	f := followedWith(t, "git@example.com:acme/app.git")
+
+	var (
+		live []bool
+		envs [][]string
+	)
+
+	seam.Swap(t, &trackerChanged, func(ctx context.Context, _ *target.Target, _ time.Time) ([]hostops.Row, error) {
+		live, envs = append(live, ctx.Err() == nil), append(envs, shell.EnvOf(ctx))
+
+		return []hostops.Row{{ID: "FT-1", Title: "First", Status: "closed"}}, nil
+	})
+
+	caller := &f10v1.CallerContext{Env: append(os.Environ(), "FOLLOWED_BY=a-page")}
+	f.endedFollow(t, caller)
+
+	// the first tracker read only marks where to ask from, and the page
+	// repeats its call inside the hold
+	for range 4 {
+		f.now = f.now.Add(25 * time.Second)
+		f.days.poll().Pass(f.now)
+		f.endedFollow(t, caller)
+	}
+
+	st := f.status()
+	if st.Tracker.Error != "" || st.Tracker.Answered.IsZero() || st.Host.Error != "" {
+		t.Fatalf("host %+v, tracker %+v", st.Host, st.Tracker)
+	}
+
+	if len(live) == 0 || slices.Contains(live, false) {
+		t.Fatalf("the tracker's reads ran under live contexts: %v", live)
+	}
+
+	if !slices.Contains(envs[0], "FOLLOWED_BY=a-page") {
+		t.Error("the tracker was asked without the caller's environment")
 	}
 }

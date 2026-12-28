@@ -30,7 +30,7 @@ func (s *eventService) Follow(
 		return nil, err
 	}
 
-	st := s.days.poll().Follow(ctx, src.key, src.project())
+	st := s.days.poll().Follow(src.caller(ctx), src.key, src.project())
 
 	return connect.NewResponse(&f10v1.FollowResponse{
 		Sources:     []*f10v1.FollowedSource{followedSource(st.Host), followedSource(st.Tracker)},
@@ -61,6 +61,14 @@ func trackerStatuses(rows []hostops.Row) []follow.TaskStatus {
 	return out
 }
 
+// The tracker's reads, swapped by a test.
+var (
+	trackerChanged = tasksource.Changed
+	trackerList    = func(ctx context.Context, t *target.Target) ([]hostops.Row, error) {
+		return stack.TaskRows(ctx, t, board.Page)
+	}
+)
+
 // bind adds what the poller needs of a real target: its host's query size
 // and rate limit, its tracker, and the watcher to wake.
 func (s *dayService) bind(t *target.Target, p *follow.Project) {
@@ -76,7 +84,7 @@ func (s *dayService) bind(t *target.Target, p *follow.Project) {
 	// a checkout with no origin has no tracker but a driver, as on the board
 	if t.Probes.RemoteURL != "" || t.Driver() != nil {
 		p.Changed = func(ctx context.Context, since time.Time) ([]follow.TaskStatus, error) {
-			rows, err := tasksource.Changed(ctx, t, since)
+			rows, err := trackerChanged(ctx, t, since)
 			if errors.Is(err, tasksource.ErrNoChanges) {
 				return nil, follow.ErrNoChanges
 			}
@@ -84,7 +92,7 @@ func (s *dayService) bind(t *target.Target, p *follow.Project) {
 			return trackerStatuses(rows), err
 		}
 		p.List = func(ctx context.Context) ([]follow.TaskStatus, error) {
-			rows, err := stack.TaskRows(ctx, t, board.Page)
+			rows, err := trackerList(ctx, t)
 
 			return trackerStatuses(rows), err
 		}

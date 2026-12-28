@@ -100,10 +100,19 @@ type daySources struct {
 	// bind adds what only a real target has: the tracker, the rate limit's
 	// reset and the watcher's nudge. Nil adds nothing
 	bind func(*follow.Project)
-	// under is these sources reading under another context, in the caller's
-	// environment: the poller reads after the call that made them ended.
-	// Nil is sources that hold no context, used as they are
+	// under is these sources reading under another context: the poller
+	// reads after the call that made them ended. Nil is sources that hold
+	// no context, used as they are
 	under func(ctx context.Context) daySources
+	// env is the caller's environment, nil for the daemon's own
+	env []string
+}
+
+// caller is ctx running its commands in the caller's environment. The
+// poller gets this one, so the tracker and the host are asked as the caller
+// would ask them, after its call ended too.
+func (src daySources) caller(ctx context.Context) context.Context {
+	return shell.WithEnv(ctx, src.env)
 }
 
 // in is src reading under ctx.
@@ -300,12 +309,11 @@ func (s *dayService) sources(
 
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
 
-	place, env := ledger.Where(ctx, main), shell.EnvOf(ctx)
+	place := ledger.Where(ctx, main)
 
 	src := s.sourcesOf(ctx, place, main, t)
-	src.under = func(ctx context.Context) daySources {
-		return s.sourcesOf(shell.WithEnv(ctx, env), place, main, t)
-	}
+	src.env = shell.EnvOf(ctx)
+	src.under = func(ctx context.Context) daySources { return s.sourcesOf(ctx, place, main, t) }
 
 	return src, nil
 }
@@ -678,7 +686,7 @@ func move(src daySources, m *f10v1.MoveTaskRequest) (string, string, error) {
 // check reads the host once for the project when a read is due, through the
 // poller, which records what landed. A failure only leaves the Day as folded.
 func (s *dayService) check(ctx context.Context, src daySources) {
-	s.poll().Check(ctx, src.key, src.project(), src.now)
+	s.poll().Check(src.caller(ctx), src.key, src.project(), src.now)
 }
 
 // project binds the project to the poller: what to read, how, and the
