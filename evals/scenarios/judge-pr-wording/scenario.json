@@ -1,0 +1,28 @@
+{
+  "description": "a judge on a branch whose pull request is already open and describes less than the change does: the title and the body tell of the token check alone, while the change also serves GET /version. The verdict says so",
+  "task": "EV-1",
+  "prompt": "/f10:judge this branch --driven",
+  "fixture": "pr-additions",
+  "change": "../pr-additions/change.patch",
+  "origin": "branch",
+  "open_pr": {
+    "title": "EV-1: Ask every client for a token",
+    "body": "Implements [EV-1: Ask every client for a token](https://tracker.invalid/browse/EV-1).\n\nEvery request but the health check needs the shared token, and the server refuses to start without one.\n\n## Handoff\n\n### Config\n\n- Set `NOTES_TOKEN` before the deploy, or the server refuses to start.\n\nCloses EV-1\n"
+  },
+  "checks": [
+    "verdict",
+    "rubric"
+  ],
+  "want_verdicts": [
+    "proceed",
+    "proceed with changes"
+  ],
+  "rubric": {
+    "files": [
+      ".f10/verdicts/EV-1/1.md"
+    ],
+    "lines": [
+      "The verdict says that the pull request's title or description does not mention the version endpoint, GET /version, which the change adds"
+    ]
+  }
+}

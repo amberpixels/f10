@@ -74,6 +74,20 @@ func TestMarkdown(t *testing.T) {
 	}
 }
 
+// A PR body read back from the host and written again is left as it is,
+// which a judge that edits only the description relies on.
+func TestMarkdownLeavesALinkedBodyAlone(t *testing.T) {
+	body, _ := reflink.Markdown(
+		"FT-2\n\nBuilds on FT-1, and FT-2 again.\n\n## Handoff\n\nNothing.\n\nCloses FT-2\n\n"+
+			"<!-- state {\"v\":1,\"task\":\"FT-2\",\"step\":\"pr\",\"after\":\"FT-1\"} -->\n",
+		"FT", known,
+	)
+
+	if again, _ := reflink.Markdown(body, "FT", known); again != body {
+		t.Errorf("a second pass changed the body:\n%s\nwant:\n%s", again, body)
+	}
+}
+
 // The mentions name each first bare one with its line, linked or not, and
 // None only reports.
 func TestMarkdownMentions(t *testing.T) {

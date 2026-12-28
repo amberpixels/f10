@@ -135,7 +135,7 @@ A failing `lore add` is one line in the step's report, never a failed step.
 
 | kind | written by | |
 |---|---|---|
-| `intent` | the plan step, once the plan file is saved; a planless ship from its inline plan | a replan supersedes it; a judge's revision of the plan in place does not. The flow's last `pr` entry supersedes it when it no longer describes what ships, and so does an addition written after that entry ran |
+| `intent` | the plan step, once the plan file is saved; a planless ship from its inline plan | a replan supersedes it; a judge's revision of the plan in place does not. The flow's last `pr` entry supersedes it when it no longer describes what ships, and so does an addition written after that entry ran. A change judge after `pr` supersedes one that is wrong or too narrow |
 | `decision` | the ship skill at its flow's end, from the forks implement's hand-off noted; the catchup step, once a conflict settled by taking one side or by a named reconciliation is concluded | anchored to the committed code, so the lines no longer move |
 | `finding` | the review step, one per finding (`source`); the resolve step, a superseding one per verdict | beside `reviews/<task>/<round>.md` |
 | `verdict` | the judge step (`judged`) | beside `verdicts/<key>/<n>.md` |
@@ -158,6 +158,7 @@ The same line counts the additions when the change has any.
   A plan that departs from one writes a `decision` naming its id.
 - The **judge** step reads the same brief over a plan's files or a diff's, and weighs a decision's rejected options against the subject.
 - The **pr** step reads the additions at the flow's last `pr` entry, and rewrites the intent so it describes what ships.
+- A change **judge** after `pr` reads the intent and the additions, and compares them with the diff and the PR's text. It supersedes an intent that is wrong or too narrow.
   Every `pr` entry also renders them into the PR body, as a section with one line per addition: what it does and where it came from.
 - `f10 finish` runs `check` right before a merge, under `project.md`'s `lore_gate`: `warn` notes the reasons, `block` refuses.
 - `f10 status` reads lore first and the review and verdict files for runs from before lore; lore is the one meant to last.

@@ -256,6 +256,20 @@ type standInPR struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+// seedPR opens a pull request from head to main before the run, so a
+// scenario can start on one.
+func (h standIn) seedPR(head string, pr OpenPR) error {
+	list, err := h.readPRs()
+	if err != nil {
+		return err
+	}
+
+	return h.writePRs(append(list, standInPR{
+		Number: len(list) + 1, State: "OPEN", Title: pr.Title, Body: pr.Body,
+		Base: "main", Head: head, CreatedAt: time.Now().UTC(),
+	}))
+}
+
 func (h standIn) readPRs() ([]standInPR, error) {
 	body, err := os.ReadFile(h.prs()) //nolint:gosec // the run's own temp dir, named by the runner
 	if errors.Is(err, os.ErrNotExist) {

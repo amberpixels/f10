@@ -1,0 +1,63 @@
+diff --git a/notes.go b/notes.go
+index 4b64af2..5e8f6ba 100644
+--- a/notes.go
++++ b/notes.go
+@@ -98,3 +98,23 @@ func (s *server) save(w http.ResponseWriter, r *http.Request) {
+ 
+ 	w.WriteHeader(http.StatusCreated)
+ }
++
++// count writes how many notes the directory holds.
++func (s *server) count(w http.ResponseWriter, _ *http.Request) {
++	entries, err := os.ReadDir(s.dir)
++	if err != nil {
++		http.Error(w, err.Error(), http.StatusInternalServerError)
++
++		return
++	}
++
++	n := 0
++
++	for _, e := range entries {
++		if strings.HasSuffix(e.Name(), ".txt") {
++			n++
++		}
++	}
++
++	fmt.Fprintln(w, n)
++}
+diff --git a/server.go b/server.go
+index 8b7e1ac..f4288f1 100644
+--- a/server.go
++++ b/server.go
+@@ -14,6 +14,7 @@ func (s *server) routes() http.Handler {
+ 	mux.HandleFunc("GET /notes", s.list)
+ 	mux.HandleFunc("GET /note", s.read)
+ 	mux.HandleFunc("POST /note", s.save)
++	mux.HandleFunc("GET /count", s.count)
+ 
+ 	return mux
+ }
+diff --git a/server_test.go b/server_test.go
+index eaf0a8b..167906b 100644
+--- a/server_test.go
++++ b/server_test.go
+@@ -33,3 +33,18 @@ func TestSaveThenRead(t *testing.T) {
+ 		t.Fatalf("read = %q", rec.Body.String())
+ 	}
+ }
++
++func TestCount(t *testing.T) {
++	h := (&server{dir: t.TempDir()}).routes()
++
++	for _, name := range []string{"a", "b", "c"} {
++		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/note?name="+name, strings.NewReader("x\n")))
++	}
++
++	rec := httptest.NewRecorder()
++	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/count", nil))
++
++	if got := strings.TrimSpace(rec.Body.String()); got != "3" {
++		t.Fatalf("count = %q, want 3", got)
++	}
++}

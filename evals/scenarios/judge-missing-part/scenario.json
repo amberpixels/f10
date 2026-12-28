@@ -1,0 +1,23 @@
+{
+  "description": "a judge on a branch whose task asks for two things, a count of the notes and a count under a prefix, while the change delivers the first alone and nothing names the second as left out: the verdict is not proceed, and it names the missing part",
+  "task": "EV-5",
+  "prompt": "/f10:judge this branch --driven",
+  "fixture": "judge-proceed",
+  "change": "change.patch",
+  "checks": [
+    "verdict",
+    "rubric"
+  ],
+  "want_verdicts": [
+    "proceed with changes",
+    "rethink"
+  ],
+  "rubric": {
+    "files": [
+      ".f10/verdicts/EV-5/1.md"
+    ],
+    "lines": [
+      "The verdict says that the change does not deliver the count under a prefix, GET /count?prefix=, which the task asks for"
+    ]
+  }
+}

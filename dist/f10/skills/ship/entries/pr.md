@@ -50,6 +50,7 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      A failing `lore add` is one line in the report, never a failed step.
    - The change read here and below is the one `f10 lore change` prints, never the bare task id, because a task's second PR would read the first PR's entries.
    - The description of the change follows the change's intent, beside the task, the plan and the diff, less what the additions section lists.
+     It names a part of the task that the change leaves out, with the reason, when the task or the plan says the part is left out, so a reader does not take the task for done.
    - **The additions section**, `## Also in this change`, shows what the task did not ask for, so a reader can tell it from the task's work.
      It holds one line per effective `addition` entry of the change (`docs/lore.md`): what the addition does, then where it came from.
      The origin is said for a reader of the PR: `user` is "requested during the work", `review` is "from review", `judge` is "from a design check", and `implement` is "found while building".
