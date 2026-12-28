@@ -43,7 +43,7 @@ func (in *DriveInput) raise(ctx context.Context, r *DriveRun, skill, text string
 
 // asking reports a question that stopped no phase and is still to be
 // settled, a ci triage's or a catchup's. The run keeps an ask until its turn
-// reports, so the inbox says whether it is open: the same ask answered there
+// reports, so the inbox says whether it is open. The same ask answered there
 // is settled, unless its answer still waits in the book.
 func (in *DriveInput) asking(r *DriveRun, run *state.Run) bool {
 	if run == nil || run.Ask == "" || drivectl.StoppedRun(run) {

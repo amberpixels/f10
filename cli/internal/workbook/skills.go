@@ -99,9 +99,9 @@ func stepsSkill(phase, name string) func(Facts, Args) []Action {
 	}
 }
 
-// stepCall prints a step's procedure for the same run as the skill's own:
-// without the task and --driven the step would be built for an undriven
-// run, and its ask would open a dialog nobody sees.
+// stepCall prints a step's procedure for the same run as the skill's own.
+// Without the task and --driven the step is built for an undriven run, and
+// its ask would open a dialog nobody sees.
 func stepCall(a Args, name string) Part {
 	c := cli("workbook").A(name)
 	if a.Task != "" {
