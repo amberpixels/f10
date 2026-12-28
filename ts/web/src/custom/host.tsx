@@ -277,6 +277,8 @@ export function DayTemplate(props: {
         <iframe
           ref={frame}
           class="template"
+          // the daemon's policy on the frame's document isolates it; this holds for any document the frame goes to next
+          sandbox="allow-scripts"
           src={FRAME_PATH}
           title="The project's page for the Day"
           style={height ? { height: `${height}px` } : undefined}

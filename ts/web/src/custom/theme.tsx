@@ -4,7 +4,7 @@ import { useEffect } from "preact/hooks";
 import type { DashboardTheme } from "../../../gen/f10/v1/projects_pb";
 import { route } from "../router";
 import { project as current } from "../store";
-import { dashboardOf, fileReader, loadDashboard, type ReadFile } from "./dashboard";
+import { dashboardOf, fileReader, loadDashboard, shownProject, type ReadFile } from "./dashboard";
 
 /** The colours of the stylesheet a project may set. */
 export const TOKENS = ["bg", "surface", "text", "muted", "line", "accent", "accent-text", "ok", "bad", "warn"];
@@ -18,11 +18,15 @@ const PROJECT_PAGES = ["/project", "/day", "/board", "/task", "/demo", "/artifac
 /** The project's logo as an address of this page's own, "" for none. */
 export const logo = signal("");
 
-/** themedProject is the project whose theme the open page takes, "" for a page with none. */
-export function themedProject(path: string, q: URLSearchParams, picked: string, landing: string): string {
+/**
+ * themedProject is the project whose theme the open page takes, "" for a
+ * page with none: the one the page says it shows, else the address's, else
+ * the stored pick.
+ */
+export function themedProject(path: string, q: URLSearchParams, picked: string, landing: string, shown = ""): string {
   const here = path === "/" ? landing : path;
   if (!PROJECT_PAGES.includes(here)) return "";
-  return q.get("p") || q.get("root") || picked;
+  return shown || q.get("p") || q.get("root") || picked;
 }
 
 /**
@@ -74,7 +78,7 @@ export async function loadFonts(el: HTMLElement, fonts: Record<string, string>, 
  */
 export function Theme({ landing }: { landing: string }) {
   const { path, q } = route.value;
-  const proj = themedProject(path, q, current.value, landing);
+  const proj = themedProject(path, q, current.value, landing, shownProject.value);
   const theme = proj ? dashboardOf(proj)?.theme : undefined;
 
   // read when the project changes, and again when one of its pages is opened

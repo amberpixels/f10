@@ -139,6 +139,8 @@ The page's header, its date links and its project picker stay built in.
 
 Scripts run in the order the file lists them, after the body is in place.
 Every colour token is set on the template's root element, as the page around it draws them, so a stylesheet can use `var(--accent)`.
+The frame is as tall as the template's content and has no scrolling of its own.
+A height in `vh` inside it measures the frame, not the screen, so size the content by itself.
 
 ### The interface
 

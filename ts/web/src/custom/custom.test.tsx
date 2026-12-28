@@ -10,14 +10,20 @@ import { BoardSchema, BoardTaskSchema, PrRefSchema, RowSchema } from "../../../g
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { DayMovedSchema, DayOutSchema, DaySchema, DayTaskSchema, DayTaskState, type Day } from "../../../gen/f10/v1/day_pb";
 import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
-import { DashboardPageSchema, DashboardSchema, DashboardThemeSchema, type Dashboard } from "../../../gen/f10/v1/projects_pb";
+import {
+  DashboardPageSchema,
+  DashboardSchema,
+  DashboardThemeSchema,
+  KnownProjectSchema,
+  type Dashboard,
+} from "../../../gen/f10/v1/projects_pb";
 import { RunSchema, RunStatusSchema, ShipmentSchema, PhaseStatus } from "../../../gen/f10/v1/runs_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
-import { build, Refused, start, type Runner } from "../frame/page";
+import { build, contentHeight, Refused, start, type Runner } from "../frame/page";
 import { navigate, route } from "../router";
 import { caller } from "../session";
-import { api, runs } from "../store";
+import { api, projects, runs, setProject } from "../store";
 import { DayBody, DayView } from "../views/Day";
 import { Home, HomeList } from "../views/Home";
 import { blocksOf, dashboard, type ReadFile } from "./dashboard";
@@ -31,7 +37,12 @@ const P = "github.com/acme/widgets";
 
 // the example in the docs is the template these tests run
 const EXAMPLE = resolve(__dirname, "../../../../docs/examples/dashboard") + "/";
-const TYPES: Record<string, string> = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", svg: "image/svg+xml" };
+const TYPES: Record<string, string> = {
+  html: "text/html; charset=utf-8",
+  js: "text/javascript; charset=utf-8",
+  css: "text/css; charset=utf-8",
+  svg: "image/svg+xml",
+};
 
 /** example reads the example's files, with over laid on top; a null entry is a missing file. */
 function example(over: Record<string, string | null> = {}): ReadFile & { asked: string[] } {
@@ -75,12 +86,23 @@ const day = (o: MessageInitShape<typeof DaySchema> = {}): Day =>
     next: "FT-2",
     groups: [create(DayGroupSchema, { name: "merge now", reason: "green" }), create(DayGroupSchema, { name: "waiting" })],
     tasks: [
-      task("FT-1", "Load the board at once", { state: DayTaskState.FINISHED, landedAt: timestampFromDate(seven), additions: 40, deletions: 2 }),
+      task("FT-1", "Load the board at once", {
+        state: DayTaskState.FINISHED,
+        landedAt: timestampFromDate(seven),
+        additions: 40,
+        deletions: 2,
+      }),
       task("FT-2", "Four small fixes", {
         note: "touches billing",
         after: [ref("FT-1", "Load the board at once")],
         window: create(DayWindowSchema, { end: timestampFromDate(seven), zone: "Europe/Kyiv" }),
-        pr: create(PrRefSchema, { number: 32, title: "Fix four things", url: "https://example.com/pull/32", state: "open", checks: "green" }),
+        pr: create(PrRefSchema, {
+          number: 32,
+          title: "Fix four things",
+          url: "https://example.com/pull/32",
+          state: "open",
+          checks: "green",
+        }),
         yours: ["note"],
         stage: "in review",
       }),
@@ -91,7 +113,15 @@ const day = (o: MessageInitShape<typeof DaySchema> = {}): Day =>
     ...o,
   });
 
-const dash = (o: { theme?: MessageInitShape<typeof DashboardThemeSchema>; day?: string[]; home?: string[]; template?: string; problems?: string[] } = {}): Dashboard =>
+const dash = (
+  o: {
+    theme?: MessageInitShape<typeof DashboardThemeSchema>;
+    day?: string[];
+    home?: string[];
+    template?: string;
+    problems?: string[];
+  } = {},
+): Dashboard =>
   create(DashboardSchema, {
     theme: create(DashboardThemeSchema, o.theme ?? {}),
     pages: [
@@ -134,6 +164,7 @@ afterEach(() => {
   caller.value = null;
   dashboard.value = null;
   runs.value = null;
+  projects.value = [];
   logo.value = "";
   navigate("/");
 });
@@ -246,10 +277,22 @@ describe("the Day's data for a template", () => {
 
 describe("a template's actions", () => {
   it("are the Day's own changes, each read into one call", () => {
-    expect(dayCall("reorder", { tasks: ["FT-2", "FT-1"] })).toEqual({ kind: "edit", task: "", change: { case: "order", value: { tasks: ["FT-2", "FT-1"] } } });
-    expect(dayCall("group", { task: "FT-2", group: " waiting " })).toEqual({ kind: "edit", task: "FT-2", change: { case: "group", value: "waiting" } });
+    expect(dayCall("reorder", { tasks: ["FT-2", "FT-1"] })).toEqual({
+      kind: "edit",
+      task: "",
+      change: { case: "order", value: { tasks: ["FT-2", "FT-1"] } },
+    });
+    expect(dayCall("group", { task: "FT-2", group: " waiting " })).toEqual({
+      kind: "edit",
+      task: "FT-2",
+      change: { case: "group", value: "waiting" },
+    });
     expect(dayCall("note", { task: "FT-2", note: "" })).toEqual({ kind: "edit", task: "FT-2", change: { case: "note", value: "" } });
-    expect(dayCall("after", { task: "FT-2", after: ["FT-1"] })).toEqual({ kind: "edit", task: "FT-2", change: { case: "after", value: { tasks: ["FT-1"] } } });
+    expect(dayCall("after", { task: "FT-2", after: ["FT-1"] })).toEqual({
+      kind: "edit",
+      task: "FT-2",
+      change: { case: "after", value: { tasks: ["FT-1"] } },
+    });
     expect(dayCall("add", { task: "FT-9" })).toEqual({ kind: "edit", task: "FT-9", change: { case: "added", value: { task: "FT-9" } } });
     expect(dayCall("remove", { task: "FT-2" })).toEqual({ kind: "edit", task: "FT-2", change: { case: "removed", value: "" } });
     expect(dayCall("move", { task: "FT-2", reason: "users are on", landBy: "07:00" })).toEqual({
@@ -348,8 +391,20 @@ describe("the frame", () => {
     const out: FromFrame[] = [];
     const b = await loadTemplate("day.html", read);
     const receive = start(window, (m) => out.push(m), run);
-    await receive({ kind: "init", version: b.version, html: b.html, base: b.base, files: b.files, theme: { colors: { accent: "#0b5cad" } }, data });
-    return { out, receive, f10: (window as unknown as { f10: { act: (n: string, a?: unknown) => Promise<void>; data: unknown; version: number } }).f10 };
+    await receive({
+      kind: "init",
+      version: b.version,
+      html: b.html,
+      base: b.base,
+      files: b.files,
+      theme: { colors: { accent: "#0b5cad" } },
+      data,
+    });
+    return {
+      out,
+      receive,
+      f10: (window as unknown as { f10: { act: (n: string, a?: unknown) => Promise<void>; data: unknown; version: number } }).f10,
+    };
   }
 
   it("draws the example: its styles, its body, then its scripts in document order", async () => {
@@ -418,6 +473,13 @@ describe("the frame", () => {
     expect(out.at(-1)).toMatchObject({ kind: "error", message: expect.stringContaining("undefinedFunction") });
   });
 
+  it("reports the height of its content, not of its own window", () => {
+    const body = { getBoundingClientRect: () => ({ bottom: 99.2 }) };
+    const win = { document: { body }, scrollY: 0, getComputedStyle: () => ({ marginBottom: "8px" }) } as unknown as Window;
+    // a document is never shorter than its window, so a height read off it could only grow
+    expect(contentHeight(win)).toBe(108);
+  });
+
   it("gives an image its file and drops one it was not sent", async () => {
     const doc = document.implementation.createHTMLDocument("");
     await build(
@@ -467,7 +529,8 @@ describe("the built-in page around a template", () => {
     await settle();
     const el = root.querySelector("iframe.template");
     expect(el?.getAttribute("src")).toBe(FRAME_PATH);
-    expect(el?.hasAttribute("sandbox")).toBe(false); // the daemon's policy isolates it, in a tab of its own too
+    // beside the daemon's policy on the frame's document, so a document the frame goes to next is held too
+    expect(el?.getAttribute("sandbox")).toBe("allow-scripts");
     const [init] = frame.of("init");
     expect(init.version).toBe(1);
     expect(Object.keys(init.files).sort()).toEqual(["day.css", "day.js", "lib/el.js"]);
@@ -497,7 +560,12 @@ describe("the built-in page around a template", () => {
     await settle();
     frame.say({ kind: "ready" });
     // a project and a date the frame names are not read at all
-    frame.say({ kind: "act", id: 4, name: "move", args: { task: "FT-2", reason: "late", project: "/other", date: "2020-01-01", day: "2020-01-01" } });
+    frame.say({
+      kind: "act",
+      id: 4,
+      name: "move",
+      args: { task: "FT-2", reason: "late", project: "/other", date: "2020-01-01", day: "2020-01-01" },
+    });
     await settle();
     expect(perform).toHaveBeenCalledTimes(1);
     expect(perform).toHaveBeenCalledWith({ kind: "move", task: "FT-2", reason: "late", from: "", before: "" });
@@ -618,7 +686,14 @@ describe("the Day page with a template", () => {
     frame.say({ kind: "ready" });
     frame.say({ kind: "act", id: 1, name: "move", args: { task: "FT-3", reason: "users are on", landBy: "07:00" } });
     await settle();
-    expect(move).toHaveBeenCalledWith({ project: P, date: "2026-12-29", task: "FT-3", reason: "users are on", startClock: "", endClock: "07:00" });
+    expect(move).toHaveBeenCalledWith({
+      project: P,
+      date: "2026-12-29",
+      task: "FT-3",
+      reason: "users are on",
+      startClock: "",
+      endClock: "07:00",
+    });
     expect(frame.of("result")).toEqual([{ kind: "result", id: 1, ok: true, error: undefined }]);
     // the Day the call returned is the Day the template now has
     const tasks = (frame.of("data").at(-1)!.data as { tasks: { id: string }[] }).tasks.map((t) => t.id);
@@ -725,12 +800,19 @@ describe("a project's theme", () => {
     expect(themedProject("/project", q(""), "b", "/project")).toBe("b");
     expect(themedProject("/", q(""), "b", "/project")).toBe("b");
     expect(themedProject("/", q(""), "b", "/runs")).toBe("");
-    for (const path of ["/runs", "/inbox", "/agents", "/start", "/capture"]) expect(themedProject(path, q("p=a"), "b", "/project")).toBe("");
+    for (const path of ["/runs", "/inbox", "/agents", "/start", "/capture"])
+      expect(themedProject(path, q("p=a"), "b", "/project")).toBe("");
+    // the project the page settled on wins: the address may name none, and a pick is stored late
+    expect(themedProject("/day", q(""), "", "/runs", "first")).toBe("first");
+    expect(themedProject("/project", q("p=a"), "b", "/project", "picked-now")).toBe("picked-now");
+    expect(themedProject("/runs", q(""), "b", "/project", "first")).toBe("");
   });
 
   it("is applied on a project's page, with its logo, and taken off on a page with no project", async () => {
     caller.value = create(CallerSchema, { token: "phone", procedures: [procs.dashboard, procs.dashboardFile] });
-    const get = vi.spyOn(api.projects, "getDashboard").mockResolvedValue({ dashboard: dash({ theme: { colors: { accent: "#0b5cad" }, logo: "logo.svg" } }) } as never);
+    const get = vi
+      .spyOn(api.projects, "getDashboard")
+      .mockResolvedValue({ dashboard: dash({ theme: { colors: { accent: "#0b5cad" }, logo: "logo.svg" } }) } as never);
     const read = example();
     vi.spyOn(api.projects, "getDashboardFile").mockImplementation((async (req: { name: string }) => {
       const f = await read(req.name);
@@ -749,6 +831,29 @@ describe("a project's theme", () => {
     await settle();
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("");
     expect(logo.value).toBe("");
+  });
+
+  it("follows the project the Day shows when the address names none and none is stored", async () => {
+    caller.value = create(CallerSchema, { token: "phone", procedures: [procs.day, procs.dashboard] });
+    projects.value = [create(KnownProjectSchema, { id: P, name: "widgets" })];
+    setProject("");
+    const get = vi
+      .spyOn(api.projects, "getDashboard")
+      .mockResolvedValue({ dashboard: dash({ theme: { colors: { accent: "#0b5cad" } }, day: ["cards"] }) } as never);
+    vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day() } as never);
+    navigate("/day");
+    const root = mount(
+      <>
+        <Theme landing="/runs" />
+        <DayView project="" date="" />
+      </>,
+    );
+    await settle();
+    expect(get).toHaveBeenCalledWith({ project: P });
+    expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#0b5cad");
+    // the project's layout is used too
+    expect(root.querySelector(".day-timeline")).toBeNull();
+    expect(root.querySelector('[data-block="cards"]')).not.toBeNull();
   });
 
   it("keeps the built-in look for a caller who may not read it, and when the read fails", async () => {

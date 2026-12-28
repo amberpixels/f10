@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { BoardView, type Board as BoardMsg, type Row } from "../../../gen/f10/v1/board_pb";
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message, P } from "../api";
-import { blocksOf } from "../custom/dashboard";
+import { blocksOf, useShownProject } from "../custom/dashboard";
 import { problems } from "../custom/theme";
 import { ago } from "../format";
 import { caller, can } from "../session";
@@ -148,6 +148,7 @@ export function HomeList(props: { board: BoardMsg; project: string; query: strin
 
 export function Home(props: { project: string }) {
   const [project, pick] = usePickedProject(props.project);
+  useShownProject(project);
   const [board, setBoard] = useState<BoardMsg | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

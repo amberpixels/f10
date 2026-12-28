@@ -92,6 +92,17 @@ export async function build(doc: Document, m: Extract<ToFrame, { kind: "init" }>
 }
 
 /**
+ * contentHeight is how tall the template's content is. It is read off the
+ * body, never the document: the document is at least as tall as the frame,
+ * which is as tall as the last height reported, so it could only grow.
+ */
+export function contentHeight(win: Window): number {
+  const body = win.document.body;
+  const margin = parseFloat(win.getComputedStyle(body).marginBottom) || 0;
+  return Math.max(0, Math.ceil(body.getBoundingClientRect().bottom + win.scrollY + margin));
+}
+
+/**
  * start gives the template its global and returns what takes the built-in
  * page's messages. send carries the frame's own to it.
  */
@@ -156,10 +167,9 @@ export function start(win: Window, send: (m: FromFrame) => void, run: Runner = f
           failed(e);
           return;
         }
-        if (typeof ResizeObserver !== "undefined") {
-          new ResizeObserver(() => send({ kind: "height", px: Math.ceil(doc.documentElement.scrollHeight) })).observe(doc.documentElement);
-        }
-        send({ kind: "height", px: Math.ceil(doc.documentElement.scrollHeight) });
+        const height = () => send({ kind: "height", px: contentHeight(win) });
+        if (typeof ResizeObserver !== "undefined") new ResizeObserver(height).observe(doc.body);
+        height();
         send({ kind: "ready" });
     }
   };

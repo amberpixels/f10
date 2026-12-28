@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { DayTaskState, type Day, type DayTask } from "../../../gen/f10/v1/day_pb";
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message, P } from "../api";
-import { blocksOf, dashboardOf, fileReader, templateOf } from "../custom/dashboard";
+import { blocksOf, dashboardOf, fileReader, templateOf, useShownProject } from "../custom/dashboard";
 import type { DayCall, DayChange } from "../custom/dayActions";
 import { DayTemplate, type Link } from "../custom/host";
 import { groupClass, moved, radius, sizeText, windowText, windowWarning } from "../day";
@@ -409,6 +409,7 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
   const c = caller.value;
   const shown = useRef<Day | null>(null);
   shown.current = day;
+  useShownProject(project);
 
   useEffect(() => {
     if (props.project && props.project !== current.value) setProject(props.project);
