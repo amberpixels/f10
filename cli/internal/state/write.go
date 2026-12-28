@@ -502,13 +502,18 @@ func (r *Run) SetStop(kind string) error {
 
 // SetDone records that a phaseless step (catchup) reported at now: the drive
 // reads it as the step's end, and an idle agent without it stopped without
-// reporting. It touches no phase, so the badge a ship run left stands.
+// reporting. It touches no phase, so the badge a ship run left stands. An ask
+// that stopped no phase was the step's own, and its report settles it.
 func (r *Run) SetDone(step string, now time.Time) error {
 	if step == "" {
 		return usagef("done needs the step that reported")
 	}
 
 	r.Done, r.DoneAt = step, time.Unix(now.Unix(), 0)
+
+	if _, stopped := r.StoppedPhase(); !stopped {
+		r.Ask, r.AskContext = "", ""
+	}
 
 	return nil
 }

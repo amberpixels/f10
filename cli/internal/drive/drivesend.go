@@ -50,6 +50,7 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 	in.keepCatchup(r)
 
 	answeredAt, answered := in.Answers.Heard(id)
+	asking := in.asking(r, run)
 
 	if skill == "catchup" && in.Catchup.AgentVerifies != "" && !r.toldCatchup {
 		r.toldCatchup = true
@@ -73,7 +74,7 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 		r.SentAt = answeredAt.Add(-time.Second).Truncate(time.Second)
 
 		fmt.Fprintf(in.Out, "%s %s: answered outside this batch, following the turn\n", in.id(id), skill)
-	case skill == "catchup" && !awaitsDecision(run, r.Guarded):
+	case skill == "catchup" && !asking && !awaitsDecision(run, r.Guarded):
 		// git integrates and verify runs here; the agent gets only what they
 		// could not settle, a resend included
 		return in.catchupHere(ctx, r, ws, run)
@@ -84,7 +85,7 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 		// the user handed the task back to go on: a stop its pane left is
 		// what a halt would wait for, so the skill goes out where it stands
 		return in.handBack(ctx, r, ws, run, skill)
-	case run != nil && drivectl.StoppedRun(run):
+	case run != nil && (drivectl.StoppedRun(run) || asking):
 		// checked before the answer leaves the book, so a held one stays there
 		if in.Answers.Holds(id) {
 			if err := launch.CheckDraft(ctx, r.O.Path, id, r.Task.Suffix); errors.Is(err, launch.ErrDraftPending) {

@@ -39,6 +39,11 @@ func Command() *cli.Command {
 			// notes and asks are free prose: a leading dash is text, not a flag
 			SkipFlagParsing: true,
 			Action: func(ctx context.Context, cmd *cli.Command) error {
+				// flags are not parsed, so a lone --help would be stored as the text
+				if a := cmd.Args(); a.Len() == 1 && (a.First() == "--help" || a.First() == "-h") {
+					return cli.ShowSubcommandHelp(cmd)
+				}
+
 				return writeState(ctx, cmd, kind, apply)
 			},
 		}

@@ -21,6 +21,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/shell"
+	"github.com/amberpixels/f10/cli/internal/skillargs"
 	"github.com/amberpixels/f10/cli/internal/state"
 )
 
@@ -287,15 +288,15 @@ func PaneAnswered(ctx context.Context, cwd, prompt string) []asks.Ask {
 }
 
 // Injected reports a prompt the harness or the daemon put in the pane, such
-// as a subagent's hand-back or a batch report. A harness prompt opens with a
-// tag frame like `<agent-message from=...>`, a daemon report with the Marker
-// line, and no typed answer does. The hook payload has no field that tells
-// them apart.
+// as a subagent's hand-back, a batch report or a skill the daemon sends. A
+// harness prompt opens with a tag frame like `<agent-message from=...>`, a
+// daemon report with the Marker line, a sent skill carries --driven, and no
+// typed answer does. The hook payload has no field that tells them apart.
 func Injected(prompt string) bool {
 	prompt = strings.TrimSpace(prompt)
 	first, _, _ := strings.Cut(prompt, "\n")
 
-	return marker.MatchString(strings.TrimSpace(first)) || tagged(prompt)
+	return marker.MatchString(strings.TrimSpace(first)) || tagged(prompt) || skillargs.DrivenCommand(prompt)
 }
 
 // marker is the daemon's first line: an edition's name, the dot, the batch

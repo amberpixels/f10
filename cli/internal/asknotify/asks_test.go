@@ -174,6 +174,8 @@ func TestInjectedLeavesLookalikeReplies(t *testing.T) {
 		"f10 · batch 3 ended, now what?",
 		"keep\nf10 · batch 3 ended",
 		"F10 · batch 3 ended",
+		"/f10:ci FT-1",
+		"leave it red, the --driven run can wait",
 	} {
 		if asknotify.Injected(prompt) {
 			t.Errorf("%q read as injected", prompt)
@@ -225,5 +227,19 @@ func TestPaneAnsweredSkipsInjectedPrompts(t *testing.T) {
 
 	if closed := asknotify.PaneAnswered(context.Background(), repo, "reshape"); len(closed) != 1 {
 		t.Errorf("a typed answer closed %+v", closed)
+	}
+}
+
+// FT-932: a skill the daemon or the watcher sends is not a reply typed in
+// the pane, so it never answers the ask open there.
+func TestInjectedReadsADrivenSkillPrompt(t *testing.T) {
+	for _, prompt := range []string{
+		"/f10:ci FT-916 --driven",
+		"/acme:ship FT-1 resume at pr --driven",
+		"/f10:ci FT-916 --driven && sent by the watcher at 5cc287a: ci is red",
+	} {
+		if !asknotify.Injected(prompt) {
+			t.Errorf("%q read as a typed answer", prompt)
+		}
 	}
 }
