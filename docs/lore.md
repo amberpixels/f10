@@ -126,7 +126,8 @@ A session with no step running has no step text to remind it.
 There the `UserPromptSubmit` hook adds one context line to a plain prompt, when the branch's task has an intent, naming the command.
 An addition written after the flow's last `pr` entry ran also supersedes the intent in the same turn, because no later step would bring it up to date.
 `flow next` says so in the header of each unit after that entry, and the hook's line says it for a session outside a flow.
-The PR body is not redrawn then: its additions section is as fresh as the last `pr` entry that ran, and gains the line when a `pr` entry next refreshes the PR.
+The PR body is not redrawn then.
+Its additions section is as fresh as the last `pr` entry that ran, and gains the line when a `pr` entry next refreshes the PR.
 In a driven run, steering that asks for more work, and an answer that does, are `user` additions.
 
 ### Who writes what

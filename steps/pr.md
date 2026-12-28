@@ -47,7 +47,9 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
    - The description of the change follows the change's intent, beside the task, the plan and the diff, less what the additions section lists.
    - **The additions section**, `## Also in this change`, shows what the task did not ask for, so a reader can tell it from the task's work.
      It holds one line per effective `addition` entry of the change (`docs/lore.md`): what the addition does, then where it came from.
-     The origin is said for a reader of the PR: `user` is "requested during the work", `review` is "from review", `judge` is "from a design check", and `implement` is "found while building".
+     The origin is said for a reader of the PR.
+     `user` is "requested during the work", and `review` is "from review".
+     `judge` is "from a design check", and `implement` is "found while building".
      Write each line from the entry's body in your own words, never pasted, because the body may name a finding's lore id.
      No lore id and no step's name goes into the section.
      It sits right after the description of the change, unless the project's `pr` overlay places or names it otherwise.
@@ -137,7 +139,8 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
     Then one line says whether the PR was opened, refreshed, or only pushed to.
     On the flow's last `pr` entry, the report then names each addition that is **large and unrelated to the task**, one line each.
     An addition is unrelated when it would make sense merged with none of the task's work and touches an area the task's work does not.
-    It is large when a reviewer would want to review it by itself: it adds a command, a package or a migration of its own, or it is the larger part of the diff.
+    It is large when a reviewer would want to review it by itself.
+    Such an addition has a command, a package or a migration of its own, or it is the larger part of the diff.
     The line proposes a task of its own for it, with the command that makes one: `/f10:capture <one line describing it>`.
     The step never splits the change: it moves no commit, opens no second PR and reverts nothing, and the addition's line in the body reads as any other.
     An earlier `pr` entry proposes nothing, because review, resolve and judge may still change the additions.
