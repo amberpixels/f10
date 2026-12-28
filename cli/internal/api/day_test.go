@@ -383,6 +383,21 @@ func TestDayRefusals(t *testing.T) {
 	_, err = propose(src, proposal("FT-1", "ft-1"))
 	refused("a task twice", err, "tasks[1]")
 
+	long := proposal("FT-1")
+	long.Tasks[0].Label = strings.Repeat("a", labelMax+1)
+	_, err = propose(src, long)
+	refused("a label too long", err, "longer than")
+
+	broken := proposal("FT-1")
+	broken.Tasks[0].Label = "two\nlines"
+	_, err = propose(src, broken)
+	refused("a label of two lines", err, "line break")
+
+	same := proposal("FT-1", "FT-2")
+	same.Tasks[0].Label, same.Tasks[1].Label = "Theme", " theme "
+	_, err = propose(src, same)
+	refused("a label twice", err, "tasks[0] FT-1")
+
 	past := proposal("FT-1")
 	past.Day = "2026-12-24"
 	_, err = propose(src, past)
@@ -452,8 +467,15 @@ func TestDayTaskTakesItsRequestFromTheBoard(t *testing.T) {
 	src, host := daySrc(t, monday, dayRow("FT-1", "First", 0))
 	s := &dayService{}
 
-	if _, err := propose(src, proposal("FT-1")); err != nil {
+	labelled := proposal("FT-1")
+	labelled.Tasks[0].Label = " first thing "
+
+	if _, err := propose(src, labelled); err != nil {
 		t.Fatal(err)
+	}
+
+	if got := mustDay(t, s, src, "2026-12-28").GetTasks()[0].GetLabel(); got != "first thing" {
+		t.Errorf("label = %q, want it trimmed and read back", got)
 	}
 
 	if d := mustDay(t, s, src, "2026-12-28"); d.GetTasks()[0].GetPr() != nil {

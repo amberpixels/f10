@@ -9,7 +9,7 @@ import { DayCarriedSchema, DayMovedSchema, DayOutSchema, DaySchema, DayTaskSchem
 import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
-import { moved, R_MAX, R_MIN, radius, sizeText, WARN_MS, windowText, windowWarning } from "../day";
+import { groupRuns, moved, R_MAX, R_MIN, radius, sizeText, WARN_MS, windowText, windowWarning } from "../day";
 import { caller } from "../session";
 import { api, dayChanged } from "../store";
 import { DayBody, DayView, Timeline, type DayActions } from "./Day";
@@ -121,13 +121,14 @@ describe("the Day's helpers", () => {
 });
 
 describe("the Day's timeline", () => {
-  it("draws a circle per task in order, the finished filled and the next ringed", () => {
+  it("draws a column per task in order, the finished filled and the next ringed", () => {
     const root = mount(<Timeline day={day()} />);
-    const dots = [...root.querySelectorAll(".day-dot")];
+    const cols = [...root.querySelectorAll(".day-col")];
+    const dots = cols.map((c) => c.querySelector(".day-dot")!);
 
+    expect(cols.map((c) => c.getAttribute("data-task"))).toEqual(["FT-1", "FT-2", "FT-3", "FT-4"]);
+    expect(cols.map((c) => (c as HTMLElement).style.gridColumn)).toEqual(["1", "2", "3", "4"]);
     expect(dots.map((d) => d.getAttribute("data-state"))).toEqual(["finished", "planned", "planned", "closed"]);
-    const xs = dots.map((d) => Number(d.getAttribute("cx")));
-    expect([...xs].sort((a, b) => a - b)).toEqual(xs);
 
     const rs = dots.map((d) => Number(d.getAttribute("r")));
     expect(rs[0]).toBe(R_MAX);
@@ -136,13 +137,51 @@ describe("the Day's timeline", () => {
 
     // one ring, on the next task
     expect(root.querySelectorAll(".day-next").length).toBe(1);
-    expect(root.querySelector(".day-next")!.getAttribute("cx")).toBe(dots[1].getAttribute("cx"));
+    expect(cols[1].querySelector(".day-next")).not.toBeNull();
+    expect(cols[1].textContent).toContain("next");
 
     // a line per "must land before" inside the Day, none for a task outside it
     expect([...root.querySelectorAll(".day-arc")].map((a) => a.getAttribute("data-arc"))).toEqual(["0-1", "1-2"]);
 
     // the finished part runs to the last finished task
-    expect(root.querySelector(".day-rail.done")!.getAttribute("x2")).toBe(dots[0].getAttribute("cx"));
+    expect(root.querySelector(".day-rail.done")!.getAttribute("data-through")).toBe("0");
+    // the lines stretch over the columns, a unit per column
+    expect(root.querySelector(".day-lines")!.getAttribute("viewBox")).toBe("0 0 4 84");
+  });
+
+  it("names every task under its circle: its label, else its title, with the whole title on hover", () => {
+    const d = day();
+    d.tasks[1].label = "quick repairs";
+    d.tasks[3].task = ref("FT-4");
+    const cols = [...mount(<Timeline day={d} />).querySelectorAll(".day-col")];
+
+    expect(cols.map((c) => c.querySelector(".day-name")!.textContent)).toEqual([
+      "1Load the board at once",
+      "2quick repairs",
+      "3A home page per project",
+      "4FT-4",
+    ]);
+    expect(cols[1].getAttribute("title")).toBe("Three quick repairs · +1 −0 lines · planned");
+    expect(cols[1].getAttribute("href")).toBe("#day-task-FT-2");
+    expect(new Set(cols.map((c) => c.querySelector(".day-name")!.textContent)).size).toBe(4);
+  });
+
+  it("names each group above the tasks it spans, a band per run", () => {
+    expect(groupRuns(["a", "a", "b", "", "a"])).toEqual([
+      { name: "a", start: 0, length: 2 },
+      { name: "b", start: 2, length: 1 },
+      { name: "a", start: 4, length: 1 },
+    ]);
+
+    const bands = [...mount(<Timeline day={day()} />).querySelectorAll(".day-band")];
+    expect(bands.map((b) => [b.textContent, b.getAttribute("data-band")])).toEqual([
+      ["merge now", "0-1"],
+      ["waiting", "2-2"],
+      ["read closely", "3-3"],
+    ]);
+    expect(bands[0].classList.contains("g0")).toBe(true);
+    expect((bands[0] as HTMLElement).style.gridColumn).toBe("1 / span 2");
+    expect(bands[0].getAttribute("title")).toBe("merge now: green and reviewed");
   });
 
   it("gives three groups a colour and names every group", () => {
@@ -156,7 +195,7 @@ describe("the Day's timeline", () => {
   });
 
   it("draws nothing for an empty Day", () => {
-    expect(mount(<Timeline day={day({ tasks: [] })} />).querySelector("svg")).toBeNull();
+    expect(mount(<Timeline day={day({ tasks: [] })} />).querySelector(".day-timeline")).toBeNull();
   });
 });
 
@@ -246,6 +285,11 @@ describe("changing the Day", () => {
 
     const root = mount(<DayBody day={day()} project={P} now={0} actions={actions} />);
     const cards = [...root.querySelectorAll(".day-card")];
+
+    // the editing is folded away until it is asked for
+    expect((cards[1].querySelector("details.day-edit") as HTMLDetailsElement).open).toBe(false);
+    expect(cards[1].querySelector("details.day-edit > summary")!.textContent).toBe("Edit");
+    expect(cards[1].querySelector("details.day-edit .day-controls")).not.toBeNull();
 
     // a finished or closed task takes no change
     expect(cards[0].querySelector(".day-controls")).toBeNull();

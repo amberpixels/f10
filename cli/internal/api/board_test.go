@@ -2,6 +2,7 @@ package api
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 )
 
@@ -159,5 +161,47 @@ func TestBoardMessageMarksTheUsersRows(t *testing.T) {
 		if r.GetMine() {
 			t.Errorf("row %s is marked with no identity known", r.GetKey())
 		}
+	}
+}
+
+// A finished row has no task of its own, so it takes its name from the
+// ledger, and a row keyed by its request stays as it is.
+func TestNamedFillsARowWithNoTask(t *testing.T) {
+	t.Parallel()
+
+	pb := &f10v1.Board{Rows: []*f10v1.Row{
+		{Key: "FT-1", Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-1", Title: "Open"}}},
+		{Key: "FT-2", Stage: "done"},
+		{Key: "#7", Stage: "done"},
+		{Key: "FT-3", Stage: "done"},
+	}}
+
+	var asked []string
+
+	named(pb, func(ids []string) map[string]ledger.TaskRef {
+		asked = ids
+
+		return map[string]ledger.TaskRef{"ft-2": {ID: "FT-2", Title: "Second", URL: "https://example.com/2"}}
+	})
+
+	if got := strings.Join(asked, " "); got != "FT-2 FT-3" {
+		t.Errorf("asked for %q, want the two task rows with no task", got)
+	}
+
+	rows := pb.GetRows()
+	if got := rows[0].GetTask().GetRef().GetTitle(); got != "Open" {
+		t.Errorf("a row with a task changed: %q", got)
+	}
+
+	if ref := rows[1].GetTask().GetRef(); ref.GetId() != "FT-2" || ref.GetTitle() != "Second" || ref.GetUrl() == "" {
+		t.Errorf("FT-2 = %v, want the ledger's title and address", ref)
+	}
+
+	if rows[2].GetTask() != nil {
+		t.Errorf("a request's row got a task: %v", rows[2].GetTask())
+	}
+
+	if ref := rows[3].GetTask().GetRef(); ref.GetId() != "FT-3" || ref.GetTitle() != "" {
+		t.Errorf("FT-3 = %v, want the id alone", ref)
 	}
 }

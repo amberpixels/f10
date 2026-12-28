@@ -353,8 +353,10 @@ type DayTask struct {
 	Yours []string `protobuf:"bytes,12,rep,name=yours,proto3" json:"yours,omitempty"`
 	// stage and next are the board's current word for the task, empty for
 	// one the saved board does not hold.
-	Stage         string `protobuf:"bytes,13,opt,name=stage,proto3" json:"stage,omitempty"`
-	Next          *Next  `protobuf:"bytes,14,opt,name=next,proto3" json:"next,omitempty"`
+	Stage string `protobuf:"bytes,13,opt,name=stage,proto3" json:"stage,omitempty"`
+	Next  *Next  `protobuf:"bytes,14,opt,name=next,proto3" json:"next,omitempty"`
+	// label is the short name the proposal gave the task, empty with none.
+	Label         string `protobuf:"bytes,15,opt,name=label,proto3" json:"label,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -485,6 +487,13 @@ func (x *DayTask) GetNext() *Next {
 		return x.Next
 	}
 	return nil
+}
+
+func (x *DayTask) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
 }
 
 // DayCarried is where a carried task came from and how ready it was then.
@@ -2473,7 +2482,7 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\vcheck_error\x18\v \x01(\tR\n" +
 	"checkError\x12\x18\n" +
 	"\aearlier\x18\f \x01(\tR\aearlier\x12\x14\n" +
-	"\x05later\x18\r \x01(\tR\x05later\"\xe6\x03\n" +
+	"\x05later\x18\r \x01(\tR\x05later\"\xfc\x03\n" +
 	"\aDayTask\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x1d\n" +
 	"\x02pr\x18\x02 \x01(\v2\r.f10.v1.PrRefR\x02pr\x12\x14\n" +
@@ -2489,7 +2498,8 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\acarried\x18\v \x01(\v2\x12.f10.v1.DayCarriedR\acarried\x12\x14\n" +
 	"\x05yours\x18\f \x03(\tR\x05yours\x12\x14\n" +
 	"\x05stage\x18\r \x01(\tR\x05stage\x12 \n" +
-	"\x04next\x18\x0e \x01(\v2\f.f10.v1.NextR\x04next\"b\n" +
+	"\x04next\x18\x0e \x01(\v2\f.f10.v1.NextR\x04next\x12\x14\n" +
+	"\x05label\x18\x0f \x01(\tR\x05label\"b\n" +
 	"\n" +
 	"DayCarried\x12\x12\n" +
 	"\x04from\x18\x01 \x01(\tR\x04from\x12\x16\n" +

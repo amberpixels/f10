@@ -24,6 +24,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/calendar"
 	dayfold "github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -173,7 +174,8 @@ func Rows(b *f10v1.Board, root storage.Root) []InputRow {
 
 	for _, r := range b.GetRows() {
 		ref := r.GetTask().GetRef()
-		if ref.GetId() == "" {
+		// a finished row is named for the home, and is no task to place
+		if ref.GetId() == "" || r.GetStage() == lookaround.StageDone {
 			continue
 		}
 

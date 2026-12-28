@@ -7,7 +7,7 @@ import { message, P } from "../api";
 import { blocksOf, dashboardOf, fileReader, templateOf } from "../custom/dashboard";
 import type { DayCall, DayChange } from "../custom/dayActions";
 import { DayTemplate, type Link } from "../custom/host";
-import { groupClass, moved, radius, sizeText, windowText, windowWarning } from "../day";
+import { groupClass, groupRuns, moved, radius, sizeText, windowText, windowWarning } from "../day";
 import { ago } from "../format";
 import { href } from "../router";
 import { caller, can } from "../session";
@@ -42,9 +42,12 @@ const planned = (t: DayTask) => t.state === DayTaskState.PLANNED || t.state === 
 const id = (t: DayTask) => t.task?.id ?? "";
 const anchor = (task: string) => `day-task-${task}`;
 
-const PITCH = 68;
-const TOP = 46;
-const BASE = 84;
+/** The row of circles: its height, where the rail runs in it, and a circle's box. */
+const ROW = 84;
+const RAIL = 56;
+const MARK = 64;
+/** The highest an arc rises above the rail. */
+const RISE = 40;
 
 const STRIP_PITCH = 26;
 const STRIP_HEIGHT = 30;
@@ -85,42 +88,60 @@ function Strip({ day, href }: { day: Day; href: string }) {
 }
 
 /**
- * Timeline draws the Day in order, a circle per task. A circle is sized by
- * the task's change and coloured by its group. An arc joins a task to one it
- * waits on. A finished task is filled and the next one is ringed. The number
- * under a circle is the task's place in the list below, where its name is.
+ * Timeline draws the Day in order, a column per task: its circle, then its
+ * place and its short name. A circle is sized by the task's change and
+ * coloured by its group, whose name spans its tasks above them. An arc joins
+ * a task to one it waits on. A finished task is filled and the next one is
+ * ringed. The columns share the box's width, and scroll sideways past it.
  */
 export function Timeline({ day, compact }: { day: Day; compact?: string }) {
   const tasks = day.tasks;
   if (tasks.length === 0) return null;
   const groups = day.groups.map((g) => g.name);
   if (compact) return <Strip day={day} href={compact} />;
-  const x = (i: number) => PITCH / 2 + i * PITCH;
-  const y = BASE - 28;
+  const n = tasks.length;
+  // the lines are drawn in columns across and pixels down, stretched over the columns
+  const x = (i: number) => i + 0.5;
   const at = new Map(tasks.map((t, i) => [id(t).toUpperCase(), i]));
   // the finished part: from the start through the last finished task
   const done = tasks.reduce((last, t, i) => (finished(t) ? i : last), -1);
-  const width = tasks.length * PITCH;
   return (
     <div class="day-timeline">
-      <svg viewBox={`0 0 ${width} ${BASE + 34}`} width={width} height={BASE + 34} role="img" aria-label="The Day in order">
-        <line class="day-rail" x1={x(0)} y1={y} x2={x(tasks.length - 1)} y2={y} />
-        {done >= 0 && <line class="day-rail done" x1={x(0)} y1={y} x2={x(done)} y2={y} />}
-        {tasks.flatMap((t, i) =>
-          t.after.flatMap((a) => {
-            const j = at.get(a.id.toUpperCase());
-            if (j === undefined || j === i) return [];
-            const rise = Math.min(TOP - 6, 14 + Math.abs(i - j) * 8);
-            return [
-              <path
-                key={`${i}-${j}`}
-                class="day-arc"
-                data-arc={`${j}-${i}`}
-                d={`M ${x(j)} ${y} Q ${(x(i) + x(j)) / 2} ${y - rise * 2} ${x(i)} ${y}`}
-              />,
-            ];
-          }),
-        )}
+      <div class="day-track" style={`--n:${n}`} aria-label="The Day in order">
+        {groupRuns(tasks.map((t) => t.group)).map((run) => {
+          const g = groups.indexOf(run.name);
+          const reason = day.groups[g]?.reason;
+          return (
+            <div
+              key={run.start}
+              class={`day-band ${groupClass(g)}`}
+              data-band={`${run.start}-${run.start + run.length - 1}`}
+              style={`grid-column:${run.start + 1} / span ${run.length}`}
+              title={reason ? `${run.name}: ${reason}` : run.name}
+            >
+              {run.name}
+            </div>
+          );
+        })}
+        <svg class="day-lines" viewBox={`0 0 ${n} ${ROW}`} preserveAspectRatio="none" height={ROW} aria-hidden="true">
+          <line class="day-rail" x1={x(0)} y1={RAIL} x2={x(n - 1)} y2={RAIL} />
+          {done >= 0 && <line class="day-rail done" data-through={done} x1={x(0)} y1={RAIL} x2={x(done)} y2={RAIL} />}
+          {tasks.flatMap((t, i) =>
+            t.after.flatMap((a) => {
+              const j = at.get(a.id.toUpperCase());
+              if (j === undefined || j === i) return [];
+              const rise = Math.min(RISE, 14 + Math.abs(i - j) * 8);
+              return [
+                <path
+                  key={`${i}-${j}`}
+                  class="day-arc"
+                  data-arc={`${j}-${i}`}
+                  d={`M ${x(j)} ${RAIL} Q ${(x(i) + x(j)) / 2} ${RAIL - rise * 2} ${x(i)} ${RAIL}`}
+                />,
+              ];
+            }),
+          )}
+        </svg>
         {tasks.map((t, i) => {
           const r = radius(t.additions + t.deletions);
           const title = t.task?.title ?? "";
@@ -128,24 +149,28 @@ export function Timeline({ day, compact }: { day: Day; compact?: string }) {
           const state = finished(t) ? "finished" : planned(t) ? "planned" : "closed";
           const next = id(t) === day.next;
           return (
-            <a key={id(t)} href={`#${anchor(id(t))}`} aria-label={title || id(t)}>
-              {/* the hit target is larger than the mark */}
-              <circle class="day-hit" cx={x(i)} cy={y} r={Math.max(r + 6, 18)} />
-              {next && <circle class="day-next" cx={x(i)} cy={y} r={r + 5} />}
-              <circle class={`day-dot ${state} ${groupClass(groups.indexOf(t.group))}`} data-state={state} cx={x(i)} cy={y} r={r} />
-              {(title || size) && <title>{[title, size && `${size} lines`, state].filter(Boolean).join(" · ")}</title>}
-              <text class="day-ord" x={x(i)} y={BASE + 14}>
-                {i + 1}
-              </text>
-              {next && (
-                <text class="day-ord strong" x={x(i)} y={BASE + 28}>
-                  next
-                </text>
-              )}
+            <a
+              key={id(t)}
+              class="day-col"
+              data-task={id(t)}
+              style={`grid-column:${i + 1}`}
+              href={`#${anchor(id(t))}`}
+              aria-label={title || id(t)}
+              title={[title, size && `${size} lines`, state].filter(Boolean).join(" · ")}
+            >
+              <svg class="day-mark" viewBox={`0 0 ${MARK} ${ROW}`} width={MARK} height={ROW} aria-hidden="true">
+                {next && <circle class="day-next" cx={MARK / 2} cy={RAIL} r={r + 5} />}
+                <circle class={`day-dot ${state} ${groupClass(groups.indexOf(t.group))}`} data-state={state} cx={MARK / 2} cy={RAIL} r={r} />
+              </svg>
+              <span class="day-name">
+                <span class="day-ordinal">{i + 1}</span>
+                {t.label || title || id(t)}
+              </span>
+              {next && <span class="day-next-word">next</span>}
             </a>
           );
         })}
-      </svg>
+      </div>
       <ul class="day-legend">
         {day.groups.map((g, i) => (
           <li key={g.name}>
@@ -182,7 +207,9 @@ function Controls(props: { day: Day; task: DayTask; index: number; actions: DayA
   const ids = day.tasks.map(id);
   const name = task.task?.title || id(task);
   return (
-    <div class="day-controls">
+    <details class="day-edit">
+      <summary>Edit</summary>
+      <div class="day-controls">
       <button class="link" aria-label={`Move ${name} up`} disabled={index === 0} onClick={() => actions.order(moved(ids, index, -1))}>
         ↑ Up
       </button>
@@ -256,7 +283,8 @@ function Controls(props: { day: Day; task: DayTask; index: number; actions: DayA
           <button type="submit">Remove from the Day</button>
         </form>
       </details>
-    </div>
+      </div>
+    </details>
   );
 }
 

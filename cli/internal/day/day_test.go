@@ -541,3 +541,32 @@ func TestATaskAddedBackIsNotCarried(t *testing.T) {
 		t.Errorf("tuesday = %s, want nothing carried", ids(d.Tasks))
 	}
 }
+
+func TestALabelIsTheProposalsAlone(t *testing.T) {
+	labelled := func(task, label string) *f10v1.DayItem {
+		it := item(task, "merge now")
+		it.Label = label
+
+		return it
+	}
+
+	log := Read([]ledger.Event{
+		proposed(mon, labelled("FT-1", "theme"), labelled("FT-2", "layout")),
+		added(mon, "FT-3"),
+		proposed(mon, labelled("FT-1", "dark theme"), labelled("FT-2", "layout")),
+		moved(mon, "FT-2", tue, "not today", nil),
+	})
+
+	d := log.Day(mon)
+	if got := find(t, d, "FT-1").Label; got != "dark theme" {
+		t.Errorf("a later proposal's label: %q", got)
+	}
+
+	if got := find(t, d, "FT-3").Label; got != "" {
+		t.Errorf("a task a person added has no label: %q", got)
+	}
+
+	if got := find(t, log.Day(tue), "FT-2").Label; got != "layout" {
+		t.Errorf("a carried task keeps its label: %q", got)
+	}
+}
