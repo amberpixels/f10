@@ -351,7 +351,7 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
    - **A debug brief** makes it at least normal, its evidence and root cause copied as written, with a `Reproduction: <outcome>` line from its header.
      Once the task exists, the procedure moves the brief to the task's id and records its `## Attribution`, so the plan skill finds the task already debugged.
    - No estimates, and a snippet only when its shape is the ask.
-   - Another task or a PR is written name first and number second, as in `Four small fixes (FT-12, PR #34)`.
+   - Another task or a PR is written name first and number second, as in `Three quick repairs (FT-12, PR #34)`.
      It is never written as a list of numbers, because a reader cannot tell what a bare number is.
    - A closed task the description asks to change gets a new follow-up task.
    - **`After: <id>`** is the body's last line, only when the order is known and that task is open.

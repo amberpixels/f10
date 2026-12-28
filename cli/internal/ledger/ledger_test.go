@@ -627,9 +627,9 @@ func TestFindRefs(t *testing.T) {
 	day := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 
 	if err := l.Remember(ctx, "github.com/acme/widgets",
-		TaskRef{ID: "FT-12", Title: "Four small fixes", SeenAt: day},
+		TaskRef{ID: "FT-12", Title: "Three quick repairs", SeenAt: day},
 		TaskRef{ID: "FT-13", Title: "Load the board at once", SeenAt: day.Add(time.Hour)},
-		TaskRef{ID: "FT-120", Title: "A fix for the picker", SeenAt: day.Add(2 * time.Hour)},
+		TaskRef{ID: "FT-120", Title: "A repair for the picker", SeenAt: day.Add(2 * time.Hour)},
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -645,9 +645,9 @@ func TestFindRefs(t *testing.T) {
 		want  string
 	}{
 		{"ft-12", 0, "FT-120 FT-12"},
-		{"FIX", 0, "FT-120 FT-12"},
+		{"REPAIR", 0, "FT-120 FT-12"},
 		{"board", 0, "FT-13"},
-		{"fix", 1, "FT-120"},
+		{"repair", 1, "FT-120"},
 		{"nothing like it", 0, ""},
 	} {
 		refs, err := l.FindRefs(ctx, "github.com/acme/widgets", c.query, c.limit)

@@ -63,7 +63,7 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      Work in the diff that no addition records gets no line, because its origin is unknown, so the description mentions it.
    - The first mention of every task id in the PR text is a link carrying its title, the PR's own task included.
      A skill adapter sends the body itself, so run `f10 refs link <file>` on the draft before passing it to the skill.
-     Any other task or PR is written name first and number second, as in `Four small fixes (FT-12, PR #34)`.
+     Any other task or PR is written name first and number second, as in `Three quick repairs (FT-12, PR #34)`.
      It is never written as a list of numbers, because a reader cannot tell what a bare number is.
    - **The title names what the whole change does**, read from the diff and not from the task's wording.
      A reader who hits another problem this change fixes should recognise the title.

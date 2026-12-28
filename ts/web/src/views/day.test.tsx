@@ -30,9 +30,9 @@ const tick = () => new Promise((r) => setTimeout(r));
 
 const ref = (id: string, title = "") => create(TaskRefSchema, { id, title });
 
-// 07:00 in Kyiv on the 29th, which is 05:00 UTC
-const seven = new Date(Date.UTC(2026, 11, 29, 5, 0));
-const before7 = create(DayWindowSchema, { end: timestampFromDate(seven), zone: "Europe/Kyiv" });
+// 07:00 in Berlin on the 29th, which is 06:00 UTC
+const seven = new Date(Date.UTC(2026, 11, 29, 6, 0));
+const before7 = create(DayWindowSchema, { end: timestampFromDate(seven), zone: "Europe/Berlin" });
 
 const task = (id: string, title: string, o: MessageInitShape<typeof DayTaskSchema> = {}) =>
   create(DayTaskSchema, {
@@ -46,7 +46,7 @@ const task = (id: string, title: string, o: MessageInitShape<typeof DayTaskSchem
 const day = (o: MessageInitShape<typeof DaySchema> = {}): Day =>
   create(DaySchema, {
     date: "2026-12-29",
-    zone: "Europe/Kyiv",
+    zone: "Europe/Berlin",
     saved: true,
     editable: true,
     next: "FT-2",
@@ -58,7 +58,7 @@ const day = (o: MessageInitShape<typeof DaySchema> = {}): Day =>
     ],
     tasks: [
       task("FT-1", "Load the board at once", { state: DayTaskState.FINISHED, additions: 5000, landedAt: timestampFromDate(seven) }),
-      task("FT-2", "Four small fixes", {
+      task("FT-2", "Three quick repairs", {
         additions: 1,
         after: [ref("FT-1", "Load the board at once"), ref("FT-77", "Elsewhere")],
         window: before7,
@@ -66,7 +66,7 @@ const day = (o: MessageInitShape<typeof DaySchema> = {}): Day =>
         carried: create(DayCarriedSchema, { from: "2026-12-28", reason: "users are on", stage: "ready", next: "only the merge is left" }),
         stage: "in review",
       }),
-      task("FT-3", "A home page per project", { group: "waiting", additions: 300, deletions: 100, after: [ref("FT-2", "Four small fixes")] }),
+      task("FT-3", "A home page per project", { group: "waiting", additions: 300, deletions: 100, after: [ref("FT-2", "Three quick repairs")] }),
       task("FT-4", "Tidy the picker", { state: DayTaskState.CLOSED, group: "read closely" }),
     ],
     moved: [create(DayMovedSchema, { task: ref("FT-5", "Split the store"), to: "2026-12-30", reason: "deploy alone", window: before7 })],
@@ -105,9 +105,9 @@ describe("the Day's helpers", () => {
   });
 
   it("prints a window in its own zone and warns before it closes", () => {
-    expect(windowText(before7)).toBe("before 07:00 Europe/Kyiv");
-    expect(windowText(create(DayWindowSchema, { start: timestampFromDate(new Date(seven.getTime() - 3600_000)), end: before7.end, zone: "Europe/Kyiv" }))).toBe(
-      "06:00-07:00 Europe/Kyiv",
+    expect(windowText(before7)).toBe("before 07:00 Europe/Berlin");
+    expect(windowText(create(DayWindowSchema, { start: timestampFromDate(new Date(seven.getTime() - 3600_000)), end: before7.end, zone: "Europe/Berlin" }))).toBe(
+      "06:00-07:00 Europe/Berlin",
     );
     expect(windowText(undefined)).toBe("");
 
@@ -167,7 +167,7 @@ describe("the Day's cards", () => {
 
     expect(cards.map((c) => c.querySelector(".ref-name")!.textContent)).toEqual([
       "Load the board at once",
-      "Four small fixes",
+      "Three quick repairs",
       "A home page per project",
       "Tidy the picker",
     ]);
@@ -177,7 +177,7 @@ describe("the Day's cards", () => {
 
     // a carried task says where it came from, why, and how ready it was
     expect(cards[1].querySelector(".day-carried")!.textContent).toBe("Moved from 2026-12-28: users are on · then ready, only the merge is left");
-    expect(cards[1].textContent).toContain("Window: before 07:00 Europe/Kyiv");
+    expect(cards[1].textContent).toContain("Window: before 07:00 Europe/Berlin");
     expect(cards[1].querySelector(".day-warn")!.textContent).toContain("closes in 25 min");
     expect(cards[1].textContent).toContain("touches billing");
     expect(cards[2].textContent).toContain("+300 −100 lines");
@@ -199,7 +199,7 @@ describe("the Day's cards", () => {
 
     expect(groups[0].querySelector("h3")!.textContent).toBe("Moved");
     expect(groups[0].querySelector("li")!.textContent).toContain("Split the store");
-    expect(groups[0].querySelector("li")!.textContent).toContain("to 2026-12-30: deploy alone · before 07:00 Europe/Kyiv");
+    expect(groups[0].querySelector("li")!.textContent).toContain("to 2026-12-30: deploy alone · before 07:00 Europe/Berlin");
     expect(groups[0].querySelector("li a[href*='/day?']")!.getAttribute("href")).toContain("d=2026-12-30");
 
     const out = [...groups[1].querySelectorAll("li")];
@@ -252,8 +252,8 @@ describe("changing the Day", () => {
     expect(cards[3].querySelector(".day-controls")).toBeNull();
 
     const two = cards[1];
-    (two.querySelector('button[aria-label="Move Four small fixes down"]') as HTMLButtonElement).click();
-    (two.querySelector('button[aria-label="Move Four small fixes up"]') as HTMLButtonElement).click();
+    (two.querySelector('button[aria-label="Move Three quick repairs down"]') as HTMLButtonElement).click();
+    (two.querySelector('button[aria-label="Move Three quick repairs up"]') as HTMLButtonElement).click();
     change(two.querySelector('input[list="day-groups"]')!, "deploy alone");
     change(two.querySelectorAll(".day-controls input")[1], "after the backfill");
 
@@ -297,7 +297,7 @@ describe("changing the Day", () => {
     await tick();
 
     expect(editDay.mock.calls[0][0]).toMatchObject({ project: P, edit: { day: "2026-12-29", change: { case: "order" } } });
-    expect(names().slice(0, 3)).toEqual(["Load the board at once", "Four small fixes", "A home page per project"]);
+    expect(names().slice(0, 3)).toEqual(["Load the board at once", "Three quick repairs", "A home page per project"]);
     expect(root.querySelector(".error")!.textContent).toContain("is past");
   });
 

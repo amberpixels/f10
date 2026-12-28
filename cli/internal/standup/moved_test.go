@@ -34,7 +34,7 @@ func withDays(in Input, days ...ledger.Event) Input {
 // check recorded it or the report's own requests show it merged.
 func TestMovedTasksAreTheOnesStillOpen(t *testing.T) {
 	end := time.Date(2026, 10, 16, 5, 0, 0, 0, time.UTC)
-	window := &f10v1.DayWindow{End: timestamppb.New(end), Zone: "Europe/Kyiv"}
+	window := &f10v1.DayWindow{End: timestamppb.New(end), Zone: "Europe/Berlin"}
 
 	in := withDays(
 		input(nil, []HostPR{own(12, "FT-1/a", "main", HostOpen), own(13, "FT-3/a", "main", HostMerged)}),
@@ -69,7 +69,7 @@ func TestMovedTasksAreTheOnesStillOpen(t *testing.T) {
 
 	if one.Title != "pr FT-1/a" || one.From != "2026-10-14" || one.To != "2026-10-15" || one.Reason != "users are on" ||
 		one.Stage != "ready" || one.Next != "only the merge is left" || one.Window == nil ||
-		one.Window.Zone != "Europe/Kyiv" || !one.Window.End.Equal(end) || one.Window.Start != nil {
+		one.Window.Zone != "Europe/Berlin" || !one.Window.End.Equal(end) || one.Window.Start != nil {
 		t.Errorf("FT-1 = %+v, window %+v", one, one.Window)
 	}
 

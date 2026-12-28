@@ -148,8 +148,8 @@ describe("a change the daemon recorded", () => {
   it("turns a card on the home merged with no reload and no full read", async () => {
     caller.value = create(CallerSchema, { local: true });
     vi.spyOn(api.events, "follow").mockResolvedValue({ sources: answering() } as never);
-    const open = create(BoardSchema, { rows: [row("FT-2", "Four small fixes", "in review", 34)] });
-    const merged = create(BoardSchema, { rows: [row("FT-2", "Four small fixes", "merged", 34)] });
+    const open = create(BoardSchema, { rows: [row("FT-2", "Three quick repairs", "in review", 34)] });
+    const merged = create(BoardSchema, { rows: [row("FT-2", "Three quick repairs", "merged", 34)] });
     const getBoard = vi.spyOn(api.board, "getBoard").mockResolvedValue({ board: open, saved: true } as never);
 
     const root = mount(<Home project={P} />);
@@ -176,7 +176,7 @@ describe("a change the daemon recorded", () => {
       date: "2026-12-29",
       saved: true,
       editable: true,
-      tasks: [create(DayTaskSchema, { task: create(TaskRefSchema, { id: "FT-2", title: "Four small fixes" }), state: DayTaskState.PLANNED })],
+      tasks: [create(DayTaskSchema, { task: create(TaskRefSchema, { id: "FT-2", title: "Three quick repairs" }), state: DayTaskState.PLANNED })],
     });
     const getDay = vi.spyOn(api.day, "getDay").mockResolvedValue({ day } as never);
 
@@ -205,7 +205,7 @@ describe("how fresh a card is", () => {
       create(FollowedSourceSchema, { name: "tracker", answeredAt: timestampFromDate(new Date()) }),
     ];
 
-    const withRequest = mount(<RowCard row={row("FT-2", "Four small fixes", "in review", 34)} project={P} />);
+    const withRequest = mount(<RowCard row={row("FT-2", "Three quick repairs", "in review", 34)} project={P} />);
     expect(withRequest.querySelector(".stale")!.textContent).toBe("request read 1h ago");
 
     const without = mount(<RowCard row={row("FT-3", "A home page per project", "planned")} project={P} />);
@@ -240,7 +240,7 @@ describe("how fresh a card is", () => {
     const root = mount(
       <>
         <SourceNotice />
-        <RowCard row={row("FT-2", "Four small fixes", "in review", 34)} project={P} />
+        <RowCard row={row("FT-2", "Three quick repairs", "in review", 34)} project={P} />
       </>,
     );
     expect(root.querySelector(".source-notice")).toBeNull();

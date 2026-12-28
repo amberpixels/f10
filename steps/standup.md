@@ -113,7 +113,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    **Moved tasks come first in Next, and are never offered.**
    A project's `moved` are the tasks the person put off to a later day, so they already said these are next.
    Each gets one line: the task linked as in point 4, then how ready it was, its reason and its window.
-   Write those in plain words, such as "ready, only the merge is left, merge before 07:00 Europe/Kyiv".
+   Write those in plain words, such as "ready, only the merge is left, merge before 07:00 Europe/Berlin".
    Print a window's times in its own `zone`, and name the zone.
    A moved task with an empty `title` gets its title as point 3 resolves one.
 6. **The page** asks the same question in the browser, and its answer also writes the Day (`steps/dashboard.md`).

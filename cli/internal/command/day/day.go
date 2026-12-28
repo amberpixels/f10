@@ -346,7 +346,7 @@ func Window(before, window, zone string, day time.Time) (*f10v1.DayWindow, error
 
 	loc, err := time.LoadLocation(name)
 	if err != nil || name == "Local" {
-		return nil, fmt.Errorf("--zone %q is not a zone like Europe/Kyiv", zone)
+		return nil, fmt.Errorf("--zone %q is not a zone like Europe/Berlin", zone)
 	}
 
 	at := func(clock string) (*timestamppb.Timestamp, error) {

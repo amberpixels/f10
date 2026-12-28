@@ -269,7 +269,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    **Moved tasks come first in Next, and are never offered.**
    A project's `moved` are the tasks the person put off to a later day, so they already said these are next.
    Each gets one line: the task linked as in point 4, then how ready it was, its reason and its window.
-   Write those in plain words, such as "ready, only the merge is left, merge before 07:00 Europe/Kyiv".
+   Write those in plain words, such as "ready, only the merge is left, merge before 07:00 Europe/Berlin".
    Print a window's times in its own `zone`, and name the zone.
    A moved task with an empty `title` gets its title as point 3 resolves one.
 6. **The page** asks the same question in the browser, and its answer also writes the Day (`steps/dashboard.md`).
@@ -432,7 +432,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    Name other tasks by title, and add the id in brackets.
    Most tasks need no note.
 7. **A time window** goes on a task only when the handoff or the user's steering gives a time, such as "before users start at 07:00".
-   Write its `start` and `end` as RFC 3339 times, and its `zone` as an IANA name, such as `Europe/Kyiv`.
+   Write its `start` and `end` as RFC 3339 times, and its `zone` as an IANA name, such as `Europe/Berlin`.
    Never guess a window.
 8. **Save the proposal** from a file in the session's scratch directory: `f10 day propose <file>`.
    Its JSON holds three keys.
