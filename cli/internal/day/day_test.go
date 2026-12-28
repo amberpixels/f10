@@ -522,3 +522,22 @@ func TestACarriedTaskKeepsWhatThePersonSetOnIt(t *testing.T) {
 		t.Errorf("a new note: FT-2 = %+v", two)
 	}
 }
+
+// A task moved and then added back the same day never left it.
+func TestATaskAddedBackIsNotCarried(t *testing.T) {
+	t.Parallel()
+
+	l := Read([]ledger.Event{
+		proposed(mon, item("FT-1", "merge now"), item("FT-2", "merge now")),
+		moved(mon, "FT-2", tue, "by mistake", before(7)),
+		added(mon, "FT-2"),
+	})
+
+	if d := l.Day(mon); ids(d.Tasks) != "FT-1 FT-2" || len(d.Moved) != 0 {
+		t.Errorf("monday = %s, moved %+v", ids(d.Tasks), d.Moved)
+	}
+
+	if d := l.Day(tue); len(d.Tasks) != 0 {
+		t.Errorf("tuesday = %s, want nothing carried", ids(d.Tasks))
+	}
+}

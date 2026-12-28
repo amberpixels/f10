@@ -1,7 +1,9 @@
 package api
 
 import (
+	"context"
 	"errors"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -10,11 +12,15 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
 	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/gitx/gitxtest"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/seam"
+	"github.com/amberpixels/f10/cli/internal/target"
 )
 
 // monday is a working day at ten, local.
@@ -400,6 +406,15 @@ func TestDayRefusals(t *testing.T) {
 	_, _, err = move(src, &f10v1.MoveTaskRequest{Task: "FT-1", StartClock: "07:00", EndClock: "06:00"})
 	refused("times that end first", err, "ends after")
 
+	if err := src.write(ledger.DayTaskLanded, ledger.Observed, "FT-1", &ledger.DayTaskLandedPayload{
+		Day: "2026-12-28", Task: "FT-1", Pr: 11, State: day.Merged,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	_, _, err = move(src, &f10v1.MoveTaskRequest{Task: "FT-1"})
+	refused("moving a finished task", err, "finished")
+
 	tuesday := at(src, monday.AddDate(0, 0, 1))
 
 	_, err = edit(tuesday, &f10v1.DayEdited{Day: "2026-12-28", Task: "FT-1", Change: &f10v1.DayEdited_Note{Note: "x"}})
@@ -500,5 +515,88 @@ func TestDayReadsWhileACheckRuns(t *testing.T) {
 	// the time shown is when the host answered, never a read still running
 	if d := mustDay(t, s, src, "2026-12-28"); d.GetCheckedAt() == nil || d.GetTasks()[0].GetAdditions() != 3 {
 		t.Errorf("day = %v", d)
+	}
+}
+
+// The service over the wire, for a project named by its checkout's path, as
+// a browser calls it: a proposal, a change and a move are read back, and a
+// read with a check asks the host through the project's own target.
+func TestDayServiceOverTheWire(t *testing.T) {
+	dir := t.TempDir()
+	gitxtest.Init(t, dir, "main").Commit("2026-12-28T10:00:00", "a.txt", "a", "first")
+
+	project := ledger.Where(t.Context(), dir).Project
+	ledger.RememberRefs(t.Context(), project,
+		ledger.TaskRef{ID: "FT-1", Title: "First"}, ledger.TaskRef{ID: "FT-2", Title: "Second"})
+
+	var asked [][]int
+
+	seam.Swap(t, &dayStates, func(_ context.Context, _ *target.Target, numbers []int) (map[int]forge.PullState, error) {
+		asked = append(asked, numbers)
+
+		return map[int]forge.PullState{11: {Status: forge.Merged, MergedAt: time.Now(), Additions: 12}}, nil
+	})
+
+	srv := httptest.NewServer(Handler(&fakeSup{}))
+	t.Cleanup(srv.Close)
+
+	c := f10v1connect.NewDayServiceClient(srv.Client(), srv.URL)
+
+	p := proposal("FT-1", "FT-2")
+	p.Tasks[0].Pr = 11
+
+	if _, err := c.ProposeDay(
+		t.Context(),
+		connect.NewRequest(&f10v1.ProposeDayRequest{Project: dir, Proposal: p}),
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := c.EditDay(t.Context(), connect.NewRequest(&f10v1.EditDayRequest{
+		Project: dir, Edit: &f10v1.DayEdited{Task: "FT-2", Change: &f10v1.DayEdited_Note{Note: "after the backfill"}},
+	})); err != nil {
+		t.Fatal(err)
+	}
+
+	moved, err := c.MoveTask(t.Context(), connect.NewRequest(&f10v1.MoveTaskRequest{
+		Project: dir, Task: "FT-2", Reason: "users are on", EndClock: "07:00",
+	}))
+	if err != nil || moved.Msg.GetTo() == "" || len(moved.Msg.GetDay().GetMoved()) != 1 {
+		t.Fatalf("move = %v, %v", moved, err)
+	}
+
+	res, err := c.GetDay(t.Context(), connect.NewRequest(&f10v1.GetDayRequest{Project: dir, Check: true}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	d := res.Msg.GetDay()
+	if dayIDs(d) != "FT-1" || d.GetTasks()[0].GetTask().GetTitle() != "First" ||
+		d.GetTasks()[0].GetState() != f10v1.DayTaskState_DAY_TASK_STATE_FINISHED ||
+		d.GetTasks()[0].GetAdditions() != 12 || d.GetCheckedAt() == nil || !d.GetEditable() {
+		t.Errorf("day = %v", d)
+	}
+
+	// the proposal's sizes, then the check's one read
+	if len(asked) != 2 || len(asked[1]) != 1 || asked[1][0] != 11 {
+		t.Errorf("host asked %v", asked)
+	}
+
+	next, err := c.GetDay(t.Context(), connect.NewRequest(&f10v1.GetDayRequest{Project: dir, Date: moved.Msg.GetTo()}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	two := next.Msg.GetDay().GetTasks()
+	if len(two) != 1 || two[0].GetCarried().GetReason() != "users are on" || two[0].GetNote() != "after the backfill" ||
+		two[0].GetWindow().GetEnd() == nil || two[0].GetWindow().GetZone() == "" {
+		t.Errorf("the next working day = %v", two)
+	}
+
+	if _, err := c.GetDay(
+		t.Context(),
+		connect.NewRequest(&f10v1.GetDayRequest{Project: dir, Date: "soon"}),
+	); err == nil {
+		t.Error("a date that is none was read")
 	}
 }

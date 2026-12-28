@@ -708,6 +708,11 @@ func (l Log) carriedInto(date string) []*ledger.DayTaskMovedPayload {
 			continue
 		}
 
+		// the person added it back to the Day it left, so it never moved
+		if l.setOn(m.GetDay(), k).addedAt > i {
+			continue
+		}
+
 		// a saved Day between its target and date already took it in
 		if slices.ContainsFunc(saved, func(s string) bool { return s >= m.GetTo() && s < date }) {
 			continue
@@ -796,16 +801,19 @@ func (l Log) spelt(k string) string {
 }
 
 // setOn is the group, note and "must land before" list a person set on task
-// k in the Day of date, each nil when they set none.
+// k in the Day of date, each nil when they set none, and the row of the
+// last time they added it, by its place in the log.
 func (l Log) setOn(date, k string) person {
 	var p person
 
-	for _, r := range l.rows {
-		if r.edited == nil || r.day() != date || key(r.edited.GetTask()) != k {
+	for i, r := range l.rows {
+		if r.edited == nil || r.day() != date || key(cmpTask(r.edited.GetTask(), r.edited.GetAdded().GetTask())) != k {
 			continue
 		}
 
 		switch c := r.edited.GetChange().(type) {
+		case *f10v1.DayEdited_Added:
+			p.added, p.addedAt = c.Added, i
 		case *f10v1.DayEdited_Group:
 			p.group = &c.Group
 		case *f10v1.DayEdited_Note:

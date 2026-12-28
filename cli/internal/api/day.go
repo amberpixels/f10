@@ -566,6 +566,12 @@ func move(src daySources, m *f10v1.MoveTaskRequest) (string, string, error) {
 		return "", "", invalid("task " + strconv.Quote(m.GetTask()) + " is not in the Day of " + date)
 	}
 
+	if d.Tasks[at].State == day.Finished {
+		return "", "", invalid(
+			"task " + d.Tasks[at].ID + " is finished: its request merged, so there is nothing to put off",
+		)
+	}
+
 	workdays, err := src.workdays()
 	if err != nil {
 		return "", "", err

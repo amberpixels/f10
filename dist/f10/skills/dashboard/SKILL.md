@@ -161,7 +161,7 @@ It is kept as a record of every change, so this step never edits a file.
 It writes a whole proposal, and `f10 day propose` saves it.
 
 **What the person changed stays.**
-The page lets the person reorder tasks, change a group, a note or a time window, add and remove tasks, and put a task off to the next working day.
+The page lets the person reorder tasks, change a group or a note, add and remove tasks, and put a task off to the next working day with a reason and a time window.
 The binary keeps each of those over any proposal, so write the proposal whole every run, and never copy the person's changes into it or work around them.
 In the inputs, `yours` on a task names what the person set.
 Propose around it: a task the person moved first stays first in your reasoning, and a group they picked is the group you reason from.
