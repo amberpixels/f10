@@ -429,3 +429,65 @@ func TestDriveWaitsOnATriageThatAsks(t *testing.T) {
 		t.Errorf("after done ci the turn reads unreported, attempts %v", r.attempts)
 	}
 }
+
+// FT-932: whichever way the answer to a triage's question comes in, the
+// drive sends it or follows the turn that heard it, and never the step again.
+func TestTriageTakesTheAnswerToItsOpenAsk(t *testing.T) {
+	prompt := "herdr agent prompt " + testkit.AgentOf("GH-1") + " /f10:ci GH-1 --driven"
+	sent := "herdr agent prompt " + testkit.AgentOf("GH-1") + " 1. leave it red"
+	red := finish.ChecksError{URL: "https://gh/pr/9", Checks: forge.HeadChecks{
+		State: forge.Red, SHA: "h3ad", Failed: []forge.Check{{Name: "lint", URL: "https://ci/lint"}},
+	}}
+
+	cases := map[string]struct {
+		give     answer
+		finishes bool
+		typed    bool
+	}{
+		"a bare answer": {give: answer{Text: "1. leave it red"}, finishes: true, typed: true},
+		"a keyed answer, no finish": {
+			give:  answer{Task: "GH-1", Text: "1. leave it red", Skill: "ci"},
+			typed: true,
+		},
+		"an answer the agent heard in its pane": {
+			give:     answer{Task: "GH-1", Text: "1. leave it red", From: heardInbox},
+			finishes: true,
+		},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			f := testkit.NewFakes(t)
+			in, now := checksDrive()
+			in.Main, in.StateDir, in.TTL = "/code/repo", t.TempDir(), state.DefaultTTL
+			in.Tick = &tickView{
+				Wss: []agentctl.Workspace{{ID: "ws:GH-1", Path: "/code/repo.GH-1", Status: agentctl.StatusIdle}},
+			}
+
+			run := state.Fresh("s-GH-1")
+			run.Task, run.Root, run.Skill, run.Plan, run.Ship = "GH-1", "/code/repo.GH-1", "ci", "done", "done"
+			run.Ask, run.AskAt, run.Updated = "1. CI is red on main too: [leave it red | fix it in this PR]", *now, *now
+			in.Tick.live = []*state.Run{run}
+
+			r := &DriveRun{
+				Task: DriveTask{Ref: testkit.Gh1}, O: start.OpenedTask{Path: "/code/repo.GH-1", Branch: "GH-1"},
+				Finishes: tc.finishes,
+			}
+			r.O.Ws.ID = "ws:GH-1"
+
+			f.Script(sent, "{}")
+
+			tc.give.At = *now
+			in.Answers.Give(tc.give)
+
+			if err := in.triage(t.Context(), r, red, ""); err != nil || r.Skill != "ci" {
+				t.Fatalf("triage = %v, skill %q; want the ci turn followed", err, r.Skill)
+			}
+
+			if f.Called(sent) != tc.typed || countCalls(f.Calls, prompt) != 0 || in.Answers.Holds("GH-1") {
+				t.Errorf("calls:\n%s\nwant the answer typed: %v, the step never, and the book empty",
+					strings.Join(f.Calls, "\n"), tc.typed)
+			}
+		})
+	}
+}
