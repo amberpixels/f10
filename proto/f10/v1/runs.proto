@@ -458,6 +458,9 @@ message FinishRequest {
   string wont_do = 13;
   // wont_do_of is the other task a duplicate or superseded close names.
   string wont_do_of = 14;
+  // ignore_text merges an open PR whose head holds commits newer than its
+  // title and body, which a finish a person runs asks about otherwise.
+  bool ignore_text = 15;
 }
 
 message FinishResponse {

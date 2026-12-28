@@ -72,10 +72,25 @@ The JSON is one line, the keys in this order, no spaces:
 | `open` | findings awaiting a verdict | above zero |
 | `asks` | questions waiting on a person outside the run's own turn: a driven ask, a finding parked for a remote answer, a judge's rethink | above zero |
 | `after` | the base task's id, the one `f10 start --after` recorded on the branch | the branch has one |
+| `head` | the full sha of the commit the title and body were written for | the `pr` step wrote them |
+| `text` | a 12-character checksum of the title and body as last written: the block left out, line ends and trailing space normalized | a command wrote them |
 
 **A rewrite merges.**
 `step` is set every time; `task`, `riders` and `after` are read from the branch every time; `round`, `open` and `asks` keep the value the block already holds unless the step passes them, and an explicit `0` clears.
 So a `pr` refresh or `f10 finish`, which know nothing about findings, leave a review's counts standing.
+`head` and `text` carry over the same way.
+Only the `pr` step sets `head`, because only it writes the description for a head, so a review, a resolve or a judge that rewrites the block leaves it standing.
+`text` is renewed by the command that sends the title and body: `f10 pr edit`, and `f10 trace state --step pr --text` after opening the PR or after a skill wrote them.
+`--text` refuses a title or body that reads as edited, so an edit by hand is never recorded as the text last written.
+
+**What the two say.**
+A head other than `head` may hold commits newer than the description.
+A reader counts the branch's own commits past `head`: those on its first-parent line whose patch the base lacks, by patch id.
+So a merge of the base counts nothing, even after that base landed by squash, and neither does a rebase onto it.
+A title and body whose checksum is not `text` were changed by a person, and f10 never writes over them without a yes.
+A block with neither key says nothing about either, and a `head` or `text` that is not lowercase hex reads as absent.
+Both keys were added without a version bump, because a reader ignores a key it does not know.
+A `v` of 2 would make every older reader see no state at all.
 
 **Where it sits.**
 A body without a block gets one appended after a blank line.
@@ -122,7 +137,7 @@ A reader passes when every `.msg` parses to its `.json`.
 The set at version 1 covers a plain commit, a bundle, a resolve fix, a squash of two commits with trailers mid-body, a squash whose body is a PR description ending in `Task:`, a message with no trailers, lowercase keys, CRLF line ends, a `Review:` with an unknown pair and a non-integer, one id spelled in two cases, and blank values.
 
 `cli/internal/trace/testdata/state/<name>.md` is a PR body as the host returns it; `<name>.json` is the state it yields, or `null` for no state.
-The set at version 1 covers a block at the end, one mid-body, no block, malformed JSON, another version, CRLF line ends, an unknown key, a bundle with riders and a base, two blocks, the smallest block, a marker with extra spaces, a block naming no task, a fenced example beside the block, a fenced example alone, and a count below zero.
+The set at version 1 covers a block at the end, one mid-body, no block, malformed JSON, another version, CRLF line ends, an unknown key, a bundle with riders and a base, two blocks, the smallest block, a marker with extra spaces, a block naming no task, a fenced example beside the block, a fenced example alone, a count below zero, a block with `head` and `text`, one with `head` alone, and one whose `head` and `text` are not hex.
 
 ## Changing this spec
 

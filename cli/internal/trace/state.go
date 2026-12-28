@@ -2,6 +2,9 @@ package trace
 
 import (
 	"bytes"
+	"cmp"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,8 +19,10 @@ const StateVersion = 1
 
 // State is the hidden block a PR body carries: where the task stands, as the
 // last step left it. Round, Open and Asks are a review's counts (findings
-// awaiting a verdict, questions waiting on a person); the JSON key order is
-// the struct's, which is the spec's.
+// awaiting a verdict, questions waiting on a person). Head is the commit the
+// title and body describe, and Text is their checksum as last written. A
+// reader tells by them a description the head moved past, or one a person edited.
+// The JSON key order is the struct's, which is the spec's.
 type State struct {
 	V      int      `json:"v"`
 	Task   string   `json:"task,omitempty"`
@@ -27,16 +32,20 @@ type State struct {
 	Open   int      `json:"open,omitempty"`
 	Asks   int      `json:"asks,omitempty"`
 	After  string   `json:"after,omitempty"`
+	Head   string   `json:"head,omitempty"`
+	Text   string   `json:"text,omitempty"`
 }
 
 // Update is what one rewrite changes. Step, Task, Riders and After are
 // set every time; a count left nil keeps the value the block already holds,
-// and a count set to zero clears it.
+// and a count set to zero clears it. Head is set only by the step that wrote
+// the description for it, and "" keeps the block's.
 type Update struct {
 	Step   string
 	Task   string
 	Riders []string
 	After  string
+	Head   string
 	Round  *int
 	Open   *int
 	Asks   *int
@@ -47,6 +56,14 @@ var (
 	ErrBadCount = errors.New("trace: state counts are zero or more")
 	// ErrBadAfter is a base task id with whitespace in it.
 	ErrBadAfter = errors.New("trace: a base task id has no whitespace")
+	// ErrBadSum is a head or a text checksum that is not lowercase hex.
+	ErrBadSum = errors.New("trace: a head and a text checksum are lowercase hex")
+)
+
+// headRe is a commit sha, short or full. textRe is what TextSum returns.
+var (
+	headRe = regexp.MustCompile(`^[0-9a-f]{7,64}$`)
+	textRe = regexp.MustCompile(`^[0-9a-f]{12}$`)
 )
 
 // blockRe matches up to the first `}` a closing marker follows, so a block
@@ -74,7 +91,73 @@ func ParseState(body string) (State, bool) {
 		return State{}, false
 	}
 
+	// a head or checksum nobody could have rendered reads as unknown, so the
+	// rest of the block still counts
+	if !headRe.MatchString(s.Head) {
+		s.Head = ""
+	}
+
+	if !textRe.MatchString(s.Text) {
+		s.Text = ""
+	}
+
 	return s, true
+}
+
+// TextSum is the checksum of a title and body as a reader sees them. The
+// block is left out and line ends and trailing space are normalized, so the
+// host storing CRLF or a step rewriting the block never reads as an edit.
+func TextSum(title, body string) string {
+	sum := sha256.Sum256([]byte(normalText(title) + "\n\n" + normalText(StripState(body))))
+
+	return hex.EncodeToString(sum[:])[:12]
+}
+
+func normalText(s string) string {
+	lines := strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n")
+	for i, line := range lines {
+		lines[i] = strings.TrimRight(line, " \t\r")
+	}
+
+	return strings.TrimSpace(strings.Join(lines, "\n"))
+}
+
+// Edited reports that the title and body are not what the checksum was taken
+// from. A block with no checksum is unknown, never edited.
+func (s State) Edited(title, body string) bool {
+	return s.Text != "" && s.Text != TextSum(title, body)
+}
+
+// StampText sets the checksum in body's block to the text being written. A
+// body with no block comes back as it is.
+func StampText(title, body string) (string, error) {
+	s, ok := ParseState(body)
+	if !ok {
+		return body, nil
+	}
+
+	s.Text = TextSum(title, body)
+
+	return PutState(body, s)
+}
+
+// Restamp is StampText for a write over the text the host holds. A text that
+// reads as edited there keeps its old checksum. So a write that only patches
+// it never records a person's edit as the text last written.
+func Restamp(heldTitle, heldBody, title, body string) (string, error) {
+	held, ok := ParseState(heldBody)
+	if !ok || !held.Edited(heldTitle, heldBody) {
+		return StampText(title, body)
+	}
+
+	s, ok := ParseState(body)
+	if !ok {
+		return body, nil
+	}
+
+	s.Text = held.Text
+
+	return PutState(body, s)
 }
 
 // stateSpans skips blocks inside a fence or a backtick span: those are
@@ -117,6 +200,8 @@ func Merge(prev State, u Update) State {
 		Open:   prev.Open,
 		Asks:   prev.Asks,
 		After:  u.After,
+		Head:   cmp.Or(u.Head, prev.Head),
+		Text:   prev.Text,
 	}
 
 	if u.Round != nil {
@@ -155,6 +240,10 @@ func RenderState(s State) (string, error) {
 
 	if s.Round < 0 || s.Open < 0 || s.Asks < 0 {
 		return "", fmt.Errorf("%w: %+v", ErrBadCount, s)
+	}
+
+	if (s.Head != "" && !headRe.MatchString(s.Head)) || (s.Text != "" && !textRe.MatchString(s.Text)) {
+		return "", fmt.Errorf("%w: head %q, text %q", ErrBadSum, s.Head, s.Text)
 	}
 
 	// json.Marshal would escape < and > inside strings, which is harmless

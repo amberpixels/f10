@@ -147,6 +147,36 @@ notices_segment() {
   fi
 }
 
+# This project's PRs whose head holds commits newer than their title and body, as ` 󰜘 FT-12 +1`,
+# or nothing. The watcher rewrites `<project-hash>.behind` each pass, one task id a line, and the
+# session start prunes a list a stopped watcher left, so this only reads. With no project recorded,
+# every project's show. The icon is md-source_commit (U+F0718, Nerd Fonts).
+behind_segment() {
+  _behind=""
+  local n=0 f id first="" hash="" glob="*"
+  if [ -n "$sid" ] && [ -f "$state_dir/$sid.project" ]; then
+    read -r hash <"$state_dir/$sid.project"
+    case "$hash" in '' | *[!0-9a-f]*) hash="" ;; esac # a hand-edited file must not widen the glob
+    [ -n "$hash" ] && glob="$hash"
+  fi
+  for f in "$state_dir"/$glob.behind; do
+    [ -f "$f" ] || continue
+    while read -r id || [ -n "$id" ]; do
+      case "$id" in '' | *[!0-9A-Za-z#!_.-]*) continue ;; esac # a hand-edited file prints nothing odd
+      n=$((n + 1))
+      [ -n "$first" ] || first="$id"
+    done <"$f"
+  done
+  [ "$n" -gt 0 ] || return 0
+
+  local text="󰜘 $first"
+  [ "$n" -gt 1 ] && text="$text +$((n - 1))"
+  _behind=" $text"
+  if [ -z "${NO_COLOR:-}" ] && [ "${F10_STATE_COLOR:-1}" != "0" ]; then
+    _behind=" "$'\033[33m'"$text"$'\033[0m'
+  fi
+}
+
 # A pending daemon refresh as ` 󰚰 0.82.0 after 2`, or nothing: the daemon writes
 # `<version> <batches>` to the run dir's `refresh` while a newer f10 waits for its batches to
 # end. The run dir resolves as `daemon.RunDir` does. The icon is md-update (U+F06B0, Nerd Fonts).
@@ -197,6 +227,7 @@ render() {
   find_sid "$want"
   asks_segment
   notices_segment
+  behind_segment
   refresh_segment
   remember_model "$model"
 
@@ -206,7 +237,7 @@ render() {
   # Another edition has no keycap of its own, so it shows its name.
   local label="" mark="󱊴"
   [ "$ed" = f10 ] || mark="$ed"
-  if [ -f "$state_dir/$sid.project" ] || [ -n "$_asks" ] || [ -n "$_notices" ]; then
+  if [ -f "$state_dir/$sid.project" ] || [ -n "$_asks" ] || [ -n "$_notices" ] || [ -n "$_behind" ]; then
     label=" $mark"
     if [ -z "${NO_COLOR:-}" ] && [ "${F10_STATE_COLOR:-1}" != "0" ]; then
       label=" "$'\033[2m'"$mark"$'\033[0m'
@@ -214,7 +245,7 @@ render() {
   fi
 
   # Leading space, so a status-line script can append the result unconditionally.
-  printf '%s%s%s%s' "$label" "$_asks" "$_notices" "$_refresh"
+  printf '%s%s%s%s%s' "$label" "$_asks" "$_notices" "$_behind" "$_refresh"
 }
 
 cmd_doctor() {

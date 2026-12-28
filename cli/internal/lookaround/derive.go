@@ -295,7 +295,7 @@ func (r *row) fill() {
 	if p := r.PR; p != nil {
 		r.Where.PR = &PRRef{
 			Number: p.Number, Title: p.Title, URL: p.URL, State: p.Status, Draft: p.Draft, Head: p.Head, Base: p.Base,
-			Mergeable: p.Mergeable, Checks: p.Checks,
+			Mergeable: p.Mergeable, Checks: p.Checks, Text: p.Text,
 		}
 		r.Who.Author = p.Author
 		r.Who.Assignees = p.Assignees

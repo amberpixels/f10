@@ -1,6 +1,7 @@
 package pr
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -25,6 +26,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/tasktitle"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 	"github.com/amberpixels/f10/cli/internal/textx"
+	"github.com/amberpixels/f10/cli/internal/trace"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
@@ -125,6 +127,11 @@ func runPREdit(ctx context.Context, cmd *cli.Command) error {
 		return ui.Refuse(ui.ExitUsage, "pass --title, --body-file, or both", "pr edit needs something to change")
 	}
 
+	if cmd.Bool("over-edits") && cmd.Bool("patch") {
+		return ui.Refuse(ui.ExitUsage, "pass one of --over-edits and --patch",
+			"--over-edits replaces a person's edits and --patch keeps them")
+	}
+
 	var body string
 
 	if file != "" {
@@ -147,7 +154,54 @@ func runPREdit(ctx context.Context, cmd *cli.Command) error {
 		body = taskwrite.LinkMentions(ctx, t, body, cmd.ErrWriter)
 	}
 
-	return h.EditPull(ctx, strconv.Itoa(p.Number), PullTitle(title, task, t.Effective.TitleTemplate), body)
+	title = PullTitle(title, task, t.Effective.TitleTemplate)
+
+	body, err = StampedBody(p, title, body, cmd.Bool("over-edits"), cmd.Bool("patch"))
+	if err != nil {
+		return err
+	}
+
+	return h.EditPull(ctx, strconv.Itoa(p.Number), title, body)
+}
+
+// StampedBody takes the block's checksum from the final title and body, since
+// the id and the links were added after the step drafted them. Text a person
+// changed is refused unless over says they agreed. patch says the draft still
+// holds their edits, so it is written and keeps reading as edited.
+func StampedBody(p forge.PR, title, body string, over, patch bool) (string, error) {
+	held, ok := trace.ParseState(p.Body)
+	if ok && held.Edited(p.Title, p.Body) && !over && !patch {
+		return "", ui.Refuse(
+			ui.ExitDeclined,
+			"ask before rewriting it, then pass --over-edits; a draft that is the current body with lines added passes --patch",
+			"%s: its title or body was changed by hand since it was last written, so nothing is written",
+			p.URL,
+		)
+	}
+
+	newTitle, newBody := cmp.Or(title, p.Title), cmp.Or(body, p.Body)
+
+	var (
+		out string
+		err error
+	)
+
+	if over {
+		out, err = trace.StampText(newTitle, newBody)
+	} else {
+		out, err = trace.Restamp(p.Title, p.Body, newTitle, newBody)
+	}
+
+	if err != nil {
+		return "", err
+	}
+
+	// a title alone sends the body only when its checksum moved with it
+	if body == "" && out == p.Body {
+		return "", nil
+	}
+
+	return out, nil
 }
 
 // readBody reads a PR body from file, - meaning stdin; an empty one is

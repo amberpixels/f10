@@ -283,6 +283,15 @@ func Prune(dir string, now time.Time) {
 
 	for _, e := range entries {
 		name := e.Name()
+
+		if !e.IsDir() && strings.HasSuffix(name, behindExt) {
+			if fi, err := e.Info(); err == nil && now.Sub(fi.ModTime()) > behindAge {
+				_ = os.Remove(filepath.Join(dir, name))
+			}
+
+			continue
+		}
+
 		if e.IsDir() ||
 			!strings.Contains(name, ".preamble.") && !slices.ContainsFunc(
 				[]string{

@@ -272,6 +272,11 @@ func prStep(f Facts, a Args) []Action {
 		})
 	}
 
+	// before the refresh, which agents reach in order: its edit refuses such text
+	edited := askAction(a, "ship", "pr", "whether to keep or rewrite a title or body a person edited, keeping first,")
+	edited.When = "a PR is open and pr view says text: edited by hand"
+	edited.Text += " Keep leaves the title and body, and writes the state block with no --text."
+
 	out = append(out,
 		Action{
 			Text: "Read the change's lore: its intent, its additions and its catchup decisions.",
@@ -323,8 +328,10 @@ func prStep(f Facts, a Args) []Action {
 				line(cli("pr", "create").F("title", `"<title>"`).F("body-file", "<file>")),
 			},
 		},
+		edited,
 		Action{
-			Text: "Refresh: push first, never forcing; rewrite the title and the body from scratch from the task, the plan, the intent, the additions and the diff, links fresh. Someone else's PR stops after the push.",
+			Text: "Refresh: push first, never forcing; rewrite the title and the body from scratch from the task, the plan, the intent, the additions and the diff, links fresh. Someone else's PR stops after the push. " +
+				"The edit refuses a title or body a person changed: --over-edits writes over it, and only after a yes.",
 			When: "a PR is open",
 			Run: []Line{
 				line(shell("git push")),
@@ -337,10 +344,13 @@ func prStep(f Facts, a Args) []Action {
 
 	if f.Traces {
 		out = append(out, Action{
-			Text: "Write the hidden state block: after opening, on the open PR; on a refresh, on the draft before the edit. A non-zero exit marks the run partial.",
+			Text: "Write the hidden state block, which records the head the text covers: after opening, on the open PR with --text; " +
+				"on a refresh, on the draft before the edit; after a keep answer, on the open PR with no --text, so the text still reads as edited. " +
+				"After a skill wrote the body, --text takes --over-edits. A non-zero exit marks the run partial.",
 			Run: []Line{
-				line(cli("trace", "state").F("step", "pr")),
+				line(cli("trace", "state").F("step", "pr").F("text", "")),
 				line(cli("trace", "state").F("step", "pr").F("body-file", "<file>")),
+				line(cli("trace", "state").F("step", "pr")),
 			},
 		})
 	}

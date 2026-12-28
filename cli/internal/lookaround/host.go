@@ -90,6 +90,7 @@ func readPull(ctx context.Context, in Inputs, p forge.PR, branches map[string]bo
 		exists := branches[p.Head]
 		pr.HeadExists = &exists
 	case p.Status == forge.Open && in.RemoteOpen != nil:
+
 		open, err := in.RemoteOpen(ctx, p.Number)
 		if err != nil {
 			notes = append(notes, fmt.Sprintf("%s: remote review not read: %v", in.Host.Ref(p.Number), err))
@@ -98,7 +99,19 @@ func readPull(ctx context.Context, in Inputs, p forge.PR, branches map[string]bo
 		pr.RemoteOpen = open
 	}
 
+	if p.Status == forge.Open {
+		pr.readLocalText(ctx, in)
+	}
+
 	return pr, notes
+}
+
+// readLocalText needs the checkout, so a board read with no local source
+// leaves the description's standing unsaid.
+func (p *PR) readLocalText(ctx context.Context, in Inputs) {
+	if in.Local != nil {
+		p.ReadText(ctx, in.Local.Main)
+	}
 }
 
 // collectActivity reads the window in one query, then the other requests

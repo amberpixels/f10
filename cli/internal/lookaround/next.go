@@ -52,7 +52,16 @@ func (r *row) next(ed edition.Edition) {
 	switch r.Stage {
 	case StageDone:
 		r.Next = Next{}
-	case StageMergedUnfinished, StageReady:
+	case StageReady:
+		r.Next = command(cmdFinish)
+
+		// a merge would squash the stale description into history. A head
+		// this clone could not count keeps the finish, as finish itself
+		// asks only about commits it counted
+		if r.PR != nil && r.PR.Behind > 0 {
+			r.Next = text("refresh the PR's description before merging: " + r.PR.Text)
+		}
+	case StageMergedUnfinished:
 		r.Next = command(cmdFinish)
 	case StageAsksWaiting:
 		if r.StageFrom == FromLocal {

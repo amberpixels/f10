@@ -327,3 +327,142 @@ func TestStripState(t *testing.T) {
 		}
 	}
 }
+
+func TestMergeCarriesHeadAndText(t *testing.T) {
+	t.Parallel()
+
+	head := "0123456789abcdef0123456789abcdef01234567"
+	prev := State{V: 1, Task: "GH-1", Step: "pr", Head: head, Text: "0a1b2c3d4e5f"}
+
+	got := Merge(prev, Update{Step: "review", Task: "GH-1", Round: new(1)})
+	if got.Head != head || got.Text != "0a1b2c3d4e5f" {
+		t.Errorf("a review update dropped the description's record: %+v", got)
+	}
+
+	moved := "89abcdef0123456789abcdef0123456789abcdef"
+	if got := Merge(prev, Update{Step: "pr", Head: moved}); got.Head != moved || got.Text != prev.Text {
+		t.Errorf("a pr update: %+v, want head %s and the text kept", got, moved)
+	}
+}
+
+func TestRenderStateRefusesBadSums(t *testing.T) {
+	t.Parallel()
+
+	for _, s := range []State{
+		{Step: "pr", Head: "HEAD"},
+		{Step: "pr", Head: "0123456789abcdef", Text: "short"},
+	} {
+		if _, err := RenderState(s); !errors.Is(err, ErrBadSum) {
+			t.Errorf("RenderState(%+v) = %v, want %v", s, err, ErrBadSum)
+		}
+	}
+}
+
+func TestTextSum(t *testing.T) {
+	t.Parallel()
+
+	block := `<!-- state {"v":1,"step":"pr"} -->`
+	base := TextSum("Add the thing", "Adds the thing.\n\nCloses #1\n")
+
+	same := map[string][2]string{
+		"crlf":           {"Add the thing", "Adds the thing.\r\n\r\nCloses #1\r\n"},
+		"trailing space": {"Add the thing ", "Adds the thing.  \n\nCloses #1\n\n"},
+		"a block":        {"Add the thing", "Adds the thing.\n\nCloses #1\n\n" + block + "\n"},
+		"a rewritten one": {
+			"Add the thing",
+			"Adds the thing.\n\nCloses #1\n\n<!-- state {\"v\":1,\"step\":\"judge\",\"round\":2} -->\n",
+		},
+	}
+	for name, c := range same {
+		if got := TextSum(c[0], c[1]); got != base {
+			t.Errorf("%s: %s, want %s", name, got, base)
+		}
+	}
+
+	for name, c := range map[string][2]string{
+		"an edited title": {"Add the other thing", "Adds the thing.\n\nCloses #1\n"},
+		"an edited body":  {"Add the thing", "Adds the thing, and more.\n\nCloses #1\n"},
+	} {
+		if got := TextSum(c[0], c[1]); got == base {
+			t.Errorf("%s reads as the same text", name)
+		}
+	}
+
+	if !textRe.MatchString(base) {
+		t.Errorf("TextSum = %q, which RenderState would refuse", base)
+	}
+}
+
+func TestEdited(t *testing.T) {
+	t.Parallel()
+
+	title, body := "Add the thing", "Adds the thing.\n"
+
+	if (State{}).Edited(title, body) {
+		t.Error("a block with no checksum reads as edited, want unknown")
+	}
+
+	s := State{Text: TextSum(title, body)}
+	if s.Edited(title, body) {
+		t.Error("the text as written reads as edited")
+	}
+
+	if !s.Edited(title, body+"\nBy hand.\n") {
+		t.Error("a changed body does not read as edited")
+	}
+}
+
+func TestStampAndRestamp(t *testing.T) {
+	t.Parallel()
+
+	title := "Add the thing"
+	held, err := StampText(title, "Adds the thing.\n\n<!-- state {\"v\":1,\"step\":\"pr\"} -->\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	state := func(body string) State {
+		t.Helper()
+
+		s, ok := ParseState(body)
+		if !ok {
+			t.Fatalf("no state in %q", body)
+		}
+
+		return s
+	}
+
+	if s := state(held); s.Text == "" || s.Edited(title, held) {
+		t.Fatalf("StampText left %+v", s)
+	}
+
+	// a write over text as written renews the checksum
+	next := strings.Replace(held, "Adds the thing.", "Adds the thing.\n\nCloses #1", 1)
+
+	out, err := Restamp(title, held, title, next)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if state(out).Edited(title, out) {
+		t.Error("a write over f10's own text reads as edited")
+	}
+
+	// a write over edited text keeps the old checksum, so it still reads as edited
+	edited := strings.Replace(held, "Adds the thing.", "Adds the thing, by hand.", 1)
+	patched := edited + "\n## Catchup\n\na.go: kept ours\n"
+
+	out, err = Restamp(title, edited, title, patched)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !state(out).Edited(title, out) {
+		t.Error("a patch over a person's edit reads as written")
+	}
+
+	// no block, nothing to stamp
+	if out, err := StampText(title, "Adds the thing.\n"); err != nil || out != "Adds the thing.\n" {
+		t.Errorf("a body with no block: %q, %v", out, err)
+	}
+}

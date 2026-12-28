@@ -198,7 +198,8 @@ Each choice is written down, one per file, so the reviewer and the change judge 
 - When the branch has an open PR, add a line to its body under a `## Catchup` heading: `<path>: kept <side>, <why>`.
   Read the body with `f10 pr view`.
   Add the line to the heading's existing lines, or under a new heading at the end of the body.
-  Write it with `f10 pr edit --body-file <file>`, with the draft in a temp file outside the repo.
+  Write it with `f10 pr edit --body-file <file> --patch`, with the draft in a temp file outside the repo.
+  `--patch` says the draft is the body as read with a line added, so text a person edited is written with their edits in it and still reads as edited.
   With no PR, no line is written: lore and the report carry the choice, and the pr step renders the heading from lore when it opens the PR.
 
 Any failure is `f10 state note "<what failed>" "<what is left>"` and then `f10 state done catchup`, never an ask.

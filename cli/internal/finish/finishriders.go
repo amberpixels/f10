@@ -9,6 +9,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/textx"
+	"github.com/amberpixels/f10/cli/internal/trace"
 )
 
 // A bundle's riders at finish. The PR body says which riders the PR
@@ -85,7 +86,7 @@ func settleRiders(
 	in FinishInput,
 	branch string,
 	merged bool,
-	mergedBody string,
+	title, mergedBody string,
 ) ([]string, error) {
 	var kept, closing []ref.Ref
 
@@ -128,6 +129,12 @@ func settleRiders(
 		}
 
 		if edited != body {
+			// the keywords are this finish's own write, so the text must not
+			// read as edited by hand if the merge then fails
+			if edited, err = trace.Restamp(title, body, title, edited); err != nil {
+				return nil, err
+			}
+
 			if err := in.Host.EditPull(ctx, branch, "", edited); err != nil {
 				return nil, fmt.Errorf("editing the closing keywords in the PR body: %w", err)
 			}

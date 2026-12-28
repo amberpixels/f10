@@ -488,8 +488,9 @@ func (h Host) PullsSince(ctx context.Context, since time.Time) ([]PR, error) {
 }
 
 // HeadFields are what the janitor and the watcher read of a branch's requests.
-const HeadFields = "number,state,headRefName,headRefOid,baseRefName,url,author,createdAt,mergedAt,closedAt," +
-	"mergeable,mergeStateStatus"
+// The title and body carry the state block, which says what head they describe.
+const HeadFields = "number,title,state,headRefName,headRefOid,baseRefName,url,author,createdAt,mergedAt,closedAt," +
+	"mergeable,mergeStateStatus,body"
 
 // PullsByHead is every request whose head is branch, in any state, newest
 // first. A branch can carry several: one closed, then another opened.

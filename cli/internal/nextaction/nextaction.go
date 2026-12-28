@@ -56,6 +56,9 @@ var (
 	CI          = Skill("resolve %s ci")
 	CIRun       = Skill("ci %s")
 	Catchup     = Skill("catchup") // run in the task's worktree, so it takes no id
+	// PRStep prints the pr step's procedure, since no skill runs that step
+	// alone. The task's agent follows it to refresh a PR's title and body
+	PRStep = CLI("workbook step:pr --task %s")
 )
 
 // after is what a command's success leads to outside a run: the command

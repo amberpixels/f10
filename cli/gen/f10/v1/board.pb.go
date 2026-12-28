@@ -769,16 +769,19 @@ func (x *Who) GetPerson() string {
 }
 
 type PrRef struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Number        int32                  `protobuf:"varint,1,opt,name=number,proto3" json:"number,omitempty"`
-	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	Url           string                 `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
-	State         string                 `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`
-	Draft         bool                   `protobuf:"varint,5,opt,name=draft,proto3" json:"draft,omitempty"`
-	Head          string                 `protobuf:"bytes,6,opt,name=head,proto3" json:"head,omitempty"`
-	Base          string                 `protobuf:"bytes,7,opt,name=base,proto3" json:"base,omitempty"`
-	Mergeable     string                 `protobuf:"bytes,8,opt,name=mergeable,proto3" json:"mergeable,omitempty"`
-	Checks        string                 `protobuf:"bytes,9,opt,name=checks,proto3" json:"checks,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Number    int32                  `protobuf:"varint,1,opt,name=number,proto3" json:"number,omitempty"`
+	Title     string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Url       string                 `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
+	State     string                 `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`
+	Draft     bool                   `protobuf:"varint,5,opt,name=draft,proto3" json:"draft,omitempty"`
+	Head      string                 `protobuf:"bytes,6,opt,name=head,proto3" json:"head,omitempty"`
+	Base      string                 `protobuf:"bytes,7,opt,name=base,proto3" json:"base,omitempty"`
+	Mergeable string                 `protobuf:"bytes,8,opt,name=mergeable,proto3" json:"mergeable,omitempty"`
+	Checks    string                 `protobuf:"bytes,9,opt,name=checks,proto3" json:"checks,omitempty"`
+	// text says the request's description is behind its head, such as
+	// "2 commits behind"; empty when it covers the head.
+	Text          string `protobuf:"bytes,10,opt,name=text,proto3" json:"text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -872,6 +875,13 @@ func (x *PrRef) GetMergeable() string {
 func (x *PrRef) GetChecks() string {
 	if x != nil {
 		return x.Checks
+	}
+	return ""
+}
+
+func (x *PrRef) GetText() string {
+	if x != nil {
+		return x.Text
 	}
 	return ""
 }
@@ -1576,7 +1586,7 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\n" +
 	"committers\x18\a \x03(\tR\n" +
 	"committers\x12\x16\n" +
-	"\x06person\x18\b \x01(\tR\x06person\"\xd1\x01\n" +
+	"\x06person\x18\b \x01(\tR\x06person\"\xe5\x01\n" +
 	"\x05PrRef\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x10\n" +
@@ -1586,7 +1596,9 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x04head\x18\x06 \x01(\tR\x04head\x12\x12\n" +
 	"\x04base\x18\a \x01(\tR\x04base\x12\x1c\n" +
 	"\tmergeable\x18\b \x01(\tR\tmergeable\x12\x16\n" +
-	"\x06checks\x18\t \x01(\tR\x06checks\"\x99\x01\n" +
+	"\x06checks\x18\t \x01(\tR\x06checks\x12\x12\n" +
+	"\x04text\x18\n" +
+	" \x01(\tR\x04text\"\x99\x01\n" +
 	"\x05Where\x12\x1d\n" +
 	"\x02pr\x18\x01 \x01(\v2\r.f10.v1.PrRefR\x02pr\x12\x16\n" +
 	"\x06branch\x18\x02 \x01(\tR\x06branch\x12\x1a\n" +

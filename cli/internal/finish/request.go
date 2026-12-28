@@ -119,6 +119,7 @@ func exitOf(err error) error {
 		re RidersError
 		sc SelfCloseError
 		pe ParentError
+		st StaleTextError
 	)
 
 	switch {
@@ -128,6 +129,8 @@ func exitOf(err error) error {
 		return ui.Refuse(ui.ExitDeclined, "finish it from its own checkout, or let its author finish it", "%v", fp)
 	case errors.As(err, &re):
 		return ui.Exit(ui.ExitRiders, "%v", re)
+	case errors.As(err, &st):
+		return ui.Exit(ui.ExitChoices, "%v", st)
 	case errors.As(err, &sc):
 		return ui.Exit(ui.ExitChoices, "%v", sc)
 	case errors.As(err, &pe):

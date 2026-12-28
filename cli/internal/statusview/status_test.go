@@ -608,3 +608,19 @@ func TestAskPRLeavesTheCallersDeadline(t *testing.T) {
 		t.Error("the caller's context ran out with the host reads")
 	}
 }
+
+// An open PR whose description the head moved past says so in its column
+// and on the status block's pr row.
+func TestPRRowsNameADescriptionBehind(t *testing.T) {
+	t.Setenv("F10_STATUS_GLYPHS", "open,merged,review,judge")
+
+	row := TaskRow{PR: "https://gh/o/r/pull/12", PRState: "open", Text: "2 commits behind"}
+	if got := prColumn(row); !strings.HasSuffix(got, "#12 description 2 commits behind") {
+		t.Errorf("the pr column = %q", got)
+	}
+
+	s := Shipment{PR: "https://gh/o/r/pull/12", PRState: "open", Text: "1 commit behind, edited by hand"}
+	if got := s.PRLine(); got != "#12 open · description 1 commit behind, edited by hand" {
+		t.Errorf("the pr row = %q", got)
+	}
+}

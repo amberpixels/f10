@@ -522,17 +522,22 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    when: no open PR
    $ git push -u origin <branch>
    $ f10 pr create --title "<title>" --body-file <file>
-12. Refresh: push first, never forcing; rewrite the title and the body from scratch from the task, the plan, the intent, the additions and the diff, links fresh. Someone else's PR stops after the push.
+12. Ask whether to keep or rewrite a title or body a person edited, keeping first, as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn. When the answer arrives, the second line is the first call, with the same leaf. Keep leaves the title and body, and writes the state block with no --text.
+   when: a PR is open and pr view says text: edited by hand
+   $ f10 state ask "1. <question> [<default> | <other>]" "<context>"; f10 state set ship blocked pr
+   $ f10 state set ship running pr
+13. Refresh: push first, never forcing; rewrite the title and the body from scratch from the task, the plan, the intent, the additions and the diff, links fresh. Someone else's PR stops after the push. The edit refuses a title or body a person changed: --over-edits writes over it, and only after a yes.
    when: a PR is open
    $ git push
    $ f10 pr diff
    $ f10 task ref <id>... --fresh --md
    $ f10 pr edit --title "<title>" --body-file <file>
-13. Write the hidden state block: after opening, on the open PR; on a refresh, on the draft before the edit. A non-zero exit marks the run partial.
-   $ f10 trace state --step pr
+14. Write the hidden state block, which records the head the text covers: after opening, on the open PR with --text; on a refresh, on the draft before the edit; after a keep answer, on the open PR with no --text, so the text still reads as edited. After a skill wrote the body, --text takes --over-edits. A non-zero exit marks the run partial.
+   $ f10 trace state --step pr --text
    $ f10 trace state --step pr --body-file <file>
-14. Never merge. Report the branch, pr and handoff rows, and whether the PR was opened, refreshed or only pushed to. On the flow's last pr entry, name each addition that is large and unrelated to the task and propose a task for it; never split the change.
-15. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
+   $ f10 trace state --step pr
+15. Never merge. Report the branch, pr and handoff rows, and whether the PR was opened, refreshed or only pushed to. On the flow's last pr entry, name each addition that is large and unrelated to the task and propose a task for it; never split the change.
+16. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
    $ f10 state set ship failed|partial <leaf>; f10 state note "<what failed>" "<next>"
 
 f10 workbook · step propose - the bundles and order for a set of tasks

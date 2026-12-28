@@ -1,9 +1,10 @@
 # The status line
 
-f10's segment in Claude Code's [status line](https://code.claude.com/docs/en/statusline) shows four things.
+f10's segment in Claude Code's [status line](https://code.claude.com/docs/en/statusline) shows five things.
 An F10 keycap says f10 is on for the session's project.
 The inbox part says a driven agent is waiting on you.
 The notice part says a batch ended or a task halted.
+The commit part says a PR's head holds commits newer than its title and body.
 The refresh part says the daemon is handing its batches over to a newer f10.
 Where a run is lives in `f10 status`, because a run now passes through more steps than a glyph per phase can say.
 
@@ -56,6 +57,16 @@ A halt shows before an end, because it needs you.
 Nothing is typed into a conversation for either, unless the project sets `reports: pane`.
 `f10 status` or `/f10:status` in the main checkout gives the details and clears the `✓` notices, and a halt stays until its batch runs that task again or the task is finished.
 The daemon writes one small file per notice under `notices` in the inbox directory, so the renderer never calls it.
+
+A PR whose description is behind its head adds the task's id and a count of the rest: ` 󰜘 FT-12 +1`.
+It means commits were pushed to FT-12's PR after its title and body were last written, so they describe an older head.
+Merges of the base do not count.
+The watcher writes the list each pass ([cli](cli.md#daemon)), as `<project hash>.behind` in the state dir.
+The file holds one task id a line, and the renderer only reads it.
+So the part shows only while the daemon watches the project, and never for a task whose run is under way.
+A list a stopped watcher left is removed with the dead state at the next session start, once it is 15 minutes old.
+`f10 status` and `f10 board` say the same without the watcher.
+Its icon is md-source_commit (U+F0718).
 
 A daemon handover adds ` 󰚰 0.82.0 after 2` ([cli](cli.md#daemon)).
 It means f10 0.82.0 is installed, and the daemon is moving its 2 batches to it, each at its next tick.

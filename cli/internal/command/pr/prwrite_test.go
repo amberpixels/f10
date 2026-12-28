@@ -3,8 +3,12 @@ package pr_test
 import (
 	"bytes"
 	"context"
+	"errors"
+	"io"
 	"strings"
 	"testing"
+
+	"github.com/urfave/cli/v3"
 
 	prcmd "github.com/amberpixels/f10/cli/internal/command/pr"
 	"github.com/amberpixels/f10/cli/internal/forge"
@@ -14,6 +18,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/tasktitle"
 	"github.com/amberpixels/f10/cli/internal/testkit"
+	"github.com/amberpixels/f10/cli/internal/trace"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 const (
@@ -276,5 +282,158 @@ func TestPullTitle(t *testing.T) {
 				t.Errorf("PullTitle(%q) = %q, want %q", tc.title, got, tc.want)
 			}
 		})
+	}
+}
+
+// writtenPR is an open request whose text is as last written: its block
+// carries the checksum of its title and body.
+func writtenPR(t *testing.T) forge.PR {
+	t.Helper()
+
+	title := "GH-1: Add the thing"
+
+	body, err := trace.StampText(
+		title,
+		"Adds the thing.\n\n<!-- state {\"v\":1,\"task\":\"GH-1\",\"step\":\"pr\"} -->\n",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return forge.PR{Number: 7, URL: "https://x/pull/7", Status: forge.Open, Title: title, Body: body}
+}
+
+func editedReads(t *testing.T, title, body string) bool {
+	t.Helper()
+
+	s, ok := trace.ParseState(body)
+	if !ok {
+		t.Fatalf("no block in %q", body)
+	}
+
+	return s.Edited(title, body)
+}
+
+func TestStampedBodyRecordsTheFinalText(t *testing.T) {
+	t.Parallel()
+
+	p := writtenPR(t)
+	draft := "Adds the thing, and [GH-2: another](https://x/issues/2).\n\n<!-- state {\"v\":1,\"task\":\"GH-1\",\"step\":\"pr\"} -->\n"
+
+	out, err := prcmd.StampedBody(p, "GH-1: Add both things", draft, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if editedReads(t, "GH-1: Add both things", out) {
+		t.Error("the text just written reads as edited")
+	}
+
+	// the title alone: the body goes too, since its checksum covers the title
+	out, err = prcmd.StampedBody(p, "GH-1: Add the thing, renamed", "", false, false)
+	if err != nil || out == "" || out == p.Body {
+		t.Fatalf("a title alone sent body %q, %v; want the body with a new checksum", out, err)
+	}
+
+	if editedReads(t, "GH-1: Add the thing, renamed", out) {
+		t.Error("a retitle by the command reads as edited")
+	}
+
+	// no block, no stamp, and a title alone sends no body
+	bare := forge.PR{Status: forge.Open, Title: "Add", Body: "Adds.\n"}
+	if out, err := prcmd.StampedBody(bare, "Add it", "", false, false); err != nil || out != "" {
+		t.Errorf("a body with no block: %q, %v; want no body sent", out, err)
+	}
+}
+
+func TestStampedBodyRefusesTextAPersonEdited(t *testing.T) {
+	t.Parallel()
+
+	p := writtenPR(t)
+	p.Body = strings.Replace(p.Body, "Adds the thing.", "Adds the thing, as I put it.", 1)
+
+	draft := "Adds the thing, rewritten.\n\n<!-- state {\"v\":1,\"task\":\"GH-1\",\"step\":\"pr\"} -->\n"
+
+	_, err := prcmd.StampedBody(p, "", draft, false, false)
+
+	var exit cli.ExitCoder
+	if !errors.As(err, &exit) || exit.ExitCode() != ui.ExitDeclined {
+		t.Fatalf("an edited body: %v, want a declined refusal", err)
+	}
+
+	// a title edited by hand is refused the same way
+	retitled := writtenPR(t)
+	retitled.Title = "GH-1: Add the thing (do not merge yet)"
+
+	if _, err := prcmd.StampedBody(retitled, "", draft, false, false); err == nil {
+		t.Error("a title edited by hand was written over")
+	}
+
+	// a yes: written, and it reads as written from here on
+	out, err := prcmd.StampedBody(p, "", draft, true, false)
+	if err != nil || editedReads(t, p.Title, out) {
+		t.Errorf("--over-edits: %v, edited %v", err, err == nil && editedReads(t, p.Title, out))
+	}
+
+	// a patch keeps the person's edit in the body, and it still reads as edited
+	patched := p.Body + "\n## Catchup\n\na.go: kept ours, the newer shape\n"
+
+	out, err = prcmd.StampedBody(p, "", patched, false, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(out, "as I put it") || !editedReads(t, p.Title, out) {
+		t.Errorf("--patch: the edit must stay and still read as edited:\n%s", out)
+	}
+
+	// a patch over text as written renews the checksum
+	w := writtenPR(t)
+
+	out, err = prcmd.StampedBody(w, "", w.Body+"\n## Catchup\n\na.go: kept ours\n", false, true)
+	if err != nil || editedReads(t, w.Title, out) {
+		t.Errorf("--patch over text as written: %v", err)
+	}
+}
+
+func TestDescribedLines(t *testing.T) {
+	t.Parallel()
+
+	head := "0123456789abcdef0123456789abcdef01234567"
+	p := writtenPR(t)
+	p.HeadSHA = head
+
+	if got := prcmd.DescribedLines(
+		t.Context(),
+		io.Discard,
+		t.TempDir(),
+		p,
+	); got != "described: unknown\ntext: as written\n" {
+		t.Errorf("a block naming no head: %q", got)
+	}
+
+	body, err := trace.Rewrite(p.Body, trace.Update{Step: "pr", Task: "GH-1", Head: head})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	p.Body = strings.Replace(body, "Adds the thing.", "Adds the thing, by hand.", 1)
+
+	if got := prcmd.DescribedLines(
+		t.Context(),
+		io.Discard,
+		t.TempDir(),
+		p,
+	); got != "described: 0123456 (current)\ntext: edited by hand\n" {
+		t.Errorf("the described head, edited: %q", got)
+	}
+
+	if got := prcmd.DescribedLines(
+		t.Context(),
+		io.Discard,
+		t.TempDir(),
+		forge.PR{Status: forge.Open, Body: "Adds.\n"},
+	); got != "" {
+		t.Errorf("no block: %q, want no lines", got)
 	}
 }

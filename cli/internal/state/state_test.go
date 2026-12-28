@@ -1012,6 +1012,86 @@ func TestRenderShowsAPendingRefresh(t *testing.T) {
 	}
 }
 
+// A project's stale PR descriptions show from the list the watcher writes,
+// as the first task and a count of the rest. Only the session's project
+// shows, and a hand-edited line shows nothing odd.
+func TestRenderShowsDescriptionsBehind(t *testing.T) {
+	t.Parallel()
+
+	if runtime.GOOS == "windows" {
+		t.Skip("bash script")
+	}
+
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("cannot locate this source file")
+	}
+
+	script := filepath.Join(filepath.Dir(file), "..", "..", "..", "bin", "f10-state.sh")
+	icon := "\U000F0718"
+
+	for name, c := range map[string]struct {
+		ids  []string
+		raw  string
+		want string
+	}{
+		"one":           {ids: []string{"FT-12"}, want: " 󱊴 " + icon + " FT-12"},
+		"several":       {ids: []string{"FT-12", "FT-15", "FT-9"}, want: " 󱊴 " + icon + " FT-12 +2"},
+		"stray content": {raw: "FT-12\n$(reboot)\n\nFT 13\n", want: " 󱊴 " + icon + " FT-12"},
+		"none":          {want: " 󱊴"},
+	} {
+		dir := t.TempDir()
+
+		if err := os.WriteFile(ProjectPath(dir, "s1"), []byte("0a0a0a0a\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		// another project's list never shows in this session
+		if err := WriteBehind(dir, "0b0b0b0b", []string{"XX-1"}); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := WriteBehind(dir, "0a0a0a0a", c.ids); err != nil {
+			t.Fatal(err)
+		}
+
+		if c.raw != "" {
+			if err := os.WriteFile(BehindPath(dir, "0a0a0a0a"), []byte(c.raw), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		cmd := exec.Command(script, "render", "s1")
+		cmd.Env = append(os.Environ(), dirEnv+"="+dir, "F10_RUN_DIR="+t.TempDir(), "NO_COLOR=1",
+			"F10_INBOX_DIR="+t.TempDir())
+
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("render: %v", err)
+		}
+
+		if string(out) != c.want {
+			t.Errorf("%s: renders %q, want %q", name, out, c.want)
+		}
+	}
+
+	// a list a stopped watcher left goes with the state dir's pruning, and the segment with it
+	dir := t.TempDir()
+	if err := WriteBehind(dir, "0a0a0a0a", []string{"FT-12"}); err != nil {
+		t.Fatal(err)
+	}
+
+	Prune(dir, time.Now().Add(time.Hour))
+
+	cmd := exec.Command(script, "render", "none")
+	cmd.Env = append(os.Environ(), dirEnv+"="+dir, "F10_RUN_DIR="+t.TempDir(), "NO_COLOR=1",
+		"F10_INBOX_DIR="+t.TempDir())
+
+	if out, err := cmd.Output(); err != nil || len(out) != 0 {
+		t.Errorf("a list left behind renders %q, %v; want nothing", out, err)
+	}
+}
+
 func TestRenderRecordsModel(t *testing.T) {
 	t.Parallel()
 

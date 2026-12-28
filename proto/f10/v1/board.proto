@@ -119,6 +119,9 @@ message PrRef {
   string base = 7;
   string mergeable = 8;
   string checks = 9;
+  // text says the request's description is behind its head, such as
+  // "2 commits behind"; empty when it covers the head.
+  string text = 10;
 }
 
 message Where {
