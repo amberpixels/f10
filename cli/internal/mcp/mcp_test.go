@@ -227,8 +227,8 @@ func TestToolsAnswerAnOpenAsk(t *testing.T) {
 	}
 }
 
-// Every call a tool makes says it came through MCP, so the API can refuse a
-// tool what it allows a person, such as a merge where only a person merges.
+// Every call a tool makes says it came through MCP. The API can then refuse
+// a tool what it allows a person, such as a merge where only a person merges.
 func TestToolCallsCarryTheMCPMark(t *testing.T) {
 	stub := &asksStub{}
 	cs := connectTo(t, stub, agentsv1connect.InboxServiceListAsksProcedure)

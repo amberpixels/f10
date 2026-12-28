@@ -90,7 +90,8 @@ type cardSources struct {
 	ed      edition.Edition             // names the commands a row's next move is matched against
 	// clickMerges is the project letting a person's Finish in the dashboard merge
 	clickMerges bool
-	stopped     func(id string) bool // a stopped batch holds the task; nil for none
+	// stopped reports a stopped batch that holds the task, nil for none
+	stopped func(id string) bool
 }
 
 // taskCard is everything root and src hold about task. A part that does

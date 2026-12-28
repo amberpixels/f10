@@ -291,7 +291,7 @@ export function TaskView(props: { root: string; task: string }) {
         {status && <Stopped status={status} />}
         {status && <Checks status={status} />}
         {!r && <NextLine next={card?.next} />}
-        {/* the card answers the ask itself where it offers to; else the inbox does */}
+        {/* the card answers the ask itself where it offers to, and the inbox does otherwise */}
         {r?.ask && !(card && offersAnswer(card)) && (
           <p>
             <a href="/inbox">Answer the ask</a>

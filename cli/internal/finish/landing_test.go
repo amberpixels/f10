@@ -14,7 +14,7 @@ import (
 
 var errOnlyAPerson = errors.New("only a person merges in this project")
 
-// changed is every call a finish makes once it acts; a refusal or a preview
+// changed is every call a finish makes once it acts. A refusal or a preview
 // makes none of them.
 var changed = []string{"gh pr merge", "gh pr close", "git worktree remove", "git branch -D", "herdr workspace close"}
 
@@ -277,7 +277,7 @@ func TestPreviewDoes(t *testing.T) {
 }
 
 // A refusal is the finish's own, so the dialog shows it in place of a
-// confirm button; the landing refusal is one of them.
+// confirm button. The landing refusal is one of them.
 func TestPreviewReturnsTheFinishsRefusal(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.openPR()
@@ -289,8 +289,8 @@ func TestPreviewReturnsTheFinishsRefusal(t *testing.T) {
 }
 
 // A merge preview always names a head, because the confirmation sends it
-// back: a head the host did not give is a refusal, not an empty value that
-// would confirm and pin nothing.
+// back. A head the host did not give is refused, since an empty value would
+// confirm and pin nothing.
 func TestPreviewRefusesAHeadItCannotName(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.openPR()

@@ -135,8 +135,8 @@ type FinishInput struct {
 	// ConfirmHead is the head a person was shown and confirmed. The landing is
 	// pinned to it, and a head whose checks still run is refused, never waited on
 	ConfirmHead string
-	// peek, when set, makes the decision a preview: choices and checks come
-	// back as data, and nothing after the decision runs
+	// peek, when set, makes the decision a preview. Choices and checks then
+	// come back as data, and nothing after the decision runs
 	peek *peeked
 	// Sweep runs the janitor before the workspace closes, since a self-close
 	// ends the process; nil for none

@@ -502,15 +502,19 @@ dashboard_finish: on
 
 Without `dashboard_finish: on`, a task's card links to the PR in place of Finish, and no call from the dashboard, a device token or an MCP tool merges anything.
 A PR a person merged on the forge is still finished from the card, because that finish only cleans up.
-With it, the card offers Finish, and the merge needs a confirmation: the page shows what will merge and the head's checks, and the finish names the head that was shown.
+With it, the card offers Finish, and the merge needs a confirmation.
+The page shows what will merge and the head's checks, and the finish names the head that was shown.
 The daemon takes a call for that click when it arrives with a token, names the head a person confirmed and was not made by an MCP tool. These stay refused:
 
-- a flow's `finish` entry, which the ceiling skips under every pace it does not except;
-- the MCP tools, over `f10 mcp` and over the tailnet's `/mcp` alike;
-- a call with a device token that names no confirmed head.
+- a flow's `finish` entry, which the ceiling skips under every pace it does not except
+- the MCP tools, over `f10 mcp` and over the tailnet's `/mcp` alike
+- a call with a device token that names no confirmed head
 
-`f10 finish` typed on this machine, by a person or by an agent in its own session, is outside the ceiling, as it always was: the ceiling caps what a flow does unattended, and the dashboard's rule adds the calls that arrive with a token.
-The rule tells callers apart by how the call arrives, not by a secret only a person holds. A script that is handed a device token with the `finish` scope can read a preview and send the same confirmed call, so under `dashboard_finish: on` give that scope only to devices a person finishes from.
+`f10 finish` typed on this machine is outside the ceiling, as it always was, whether a person types it or an agent in its own session.
+The ceiling caps what a flow does unattended, and the dashboard's rule adds the calls that arrive with a token.
+The rule tells callers apart by how the call arrives, not by a secret only a person holds.
+A script that is handed a device token with the `finish` scope can read a preview and send the same confirmed call.
+So under `dashboard_finish: on`, give that scope only to devices a person finishes from.
 The `except:` list names paces, and a click runs under none, so it never lets the dashboard merge.
 
 `f10 flow` prints each flow under the run's pace.

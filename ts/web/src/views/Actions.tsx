@@ -53,14 +53,11 @@ export function Refused({ error }: { error: Refusal | null }) {
 export function useAction(report?: (done: string) => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Refusal | null>(null);
-  const [done, setDone] = useState("");
   async function run(f: () => Promise<string>) {
     setBusy(true);
     setError(null);
-    setDone("");
     try {
       const said = await f();
-      setDone(said);
       if (said) report?.(said);
       void refreshRuns();
     } catch (e) {
@@ -69,7 +66,7 @@ export function useAction(report?: (done: string) => void) {
       setBusy(false);
     }
   }
-  return { busy, error, done, run };
+  return { busy, error, run };
 }
 
 function Button(props: { label: string; busy: string; report: (done: string) => void; act: () => Promise<string> }) {

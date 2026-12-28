@@ -28,7 +28,7 @@ type Preview struct {
 	PR     string
 	Number int
 	// Head is the commit a confirmation names: an open PR's head, or the tip
-	// of a branch never pushed; "" where nothing would land
+	// of a branch never pushed. It is "" where nothing would land
 	Head string
 	// Checks is the open PR's head as one read found it, red and pending included
 	Checks forge.HeadChecks
@@ -64,7 +64,7 @@ func (p *peeked) take(ctx context.Context, in FinishInput, d finishDecision, cho
 		}
 
 		// a confirmation names this head, so a preview that could not read one
-		// is refused: an empty head would confirm, and pin, nothing
+		// is refused, since an empty head would confirm and pin nothing
 		p.checks, p.head = hc, cmp.Or(hc.SHA, d.pull.HeadSHA)
 		if p.head == "" {
 			return fmt.Errorf("the head commit of %s could not be read: look again in a moment", d.pull.URL)
