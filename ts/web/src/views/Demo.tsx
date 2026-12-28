@@ -1,11 +1,15 @@
 import { useEffect, useState } from "preact/hooks";
 
 import { ArtifactKind, type TaskCard } from "../../../gen/f10/v1/artifacts_pb";
-import { message } from "../api";
+import { BoardFreshness, BoardView } from "../../../gen/f10/v1/board_pb";
+import { message, P } from "../api";
 import { reportHTML } from "../demo";
+import { projectLabel } from "../format";
 import { href } from "../router";
-import { api, nextTask, rememberTitles } from "../store";
+import { caller, can } from "../session";
+import { api, homeOrder, nextTask, rememberTitles } from "../store";
 import { ReportFrame } from "./Artifact";
+import { orderOf, remember } from "./Home";
 import { Section, TaskLink, TaskName } from "./common";
 
 const REPORT = "report.html";
@@ -24,6 +28,27 @@ export function DemoView(props: { root: string; task: string }) {
   const [loaded, setLoaded] = useState(false);
   const [next, setNext] = useState<TaskCard | null>(null);
   const nextId = nextTask(root, task);
+  const c = caller.value;
+
+  // a reload or a direct open has no home behind it: the saved board gives the order
+  useEffect(() => {
+    if (projectLabel(homeOrder.value.project) === projectLabel(root) && homeOrder.value.ids.length > 0) return;
+    if (!root || !can(c, P.board)) return;
+    let gone = false;
+    api.board
+      .getBoard({ project: root, view: BoardView.STATE, freshness: BoardFreshness.SAVED })
+      .then((res) => {
+        if (gone || !res.board) return;
+        remember(root, res.board);
+        homeOrder.value = { project: root, ids: orderOf(res.board.rows) };
+      })
+      .catch(() => {
+        // the page still shows the report and the way back
+      });
+    return () => {
+      gone = true;
+    };
+  }, [root]);
 
   useEffect(() => {
     let gone = false;

@@ -155,7 +155,11 @@ const later = debounced(1000, (key) => {
 export function onEvent(e: Event) {
   if (e.kind.startsWith("ask_")) {
     later("asks");
-    if (e.payload.case === "askRaised" && e.payload.value.ask) void notifyAsk(e.payload.value.ask);
+    if (e.payload.case === "askRaised" && e.payload.value.ask) {
+      const ask = e.payload.value.ask;
+      const where = ask.labels.main || ask.labels.worktree || ask.labels.project || "";
+      void notifyAsk(ask, taskTitle(where, ask.labels.task ?? ""));
+    }
   }
   later("runs");
   // an agent's runs and asks move with these events, but its idle or

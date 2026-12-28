@@ -14,13 +14,20 @@ export async function enableNotifications() {
   notifyState.value = await Notification.requestPermission();
 }
 
+/** askTitle heads an ask's notification: the task's name first where one
+ * is known, then its id, as every page writes a task. */
+export function askTitle(task: string | undefined, title: string): string {
+  if (!task) return "An agent asks";
+  return title ? `${title} (${task}) asks` : `${task} asks`;
+}
+
 /**
  * notifyAsk shows a new ask through the service worker, so it also shows
  * from a background tab and opens the inbox screen when tapped.
  */
-export async function notifyAsk(ask: Ask) {
+export async function notifyAsk(ask: Ask, taskName = "") {
   if (permission() !== "granted") return;
-  const title = ask.labels.task ? `${ask.labels.task} asks` : "An agent asks";
+  const title = askTitle(ask.labels.task, taskName);
   const opts: NotificationOptions = {
     body: ask.questions.map((q) => q.text).join("\n") || ask.text,
     tag: `ask-${ask.id}`,

@@ -100,8 +100,9 @@ type Artifact struct {
 	Modified    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=modified,proto3" json:"modified,omitempty"`
 	ContentType string                 `protobuf:"bytes,6,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	// archived marks a file finish or a re-plan moved to the archive. Its
-	// name is then its archive name: FT-12.1 for a plan, FT-12.1/2 for
-	// round 2 of a findings series.
+	// name then says so, since the first archived plan is FT-12.md like the
+	// live one: archive/FT-12 or archive/FT-12.1 for a plan or a handoff,
+	// FT-12.1/2 for round 2 of a findings series.
 	Archived bool `protobuf:"varint,7,opt,name=archived,proto3" json:"archived,omitempty"`
 	// series is the archived findings series a round belongs to, such as
 	// FT-12.1; empty for the open series.
@@ -535,9 +536,12 @@ type TaskCard struct {
 	// archived ones, newest first.
 	Rounds []*FindingsRound `protobuf:"bytes,12,rep,name=rounds,proto3" json:"rounds,omitempty"`
 	// after is the task this one builds on.
-	After         *TaskRef   `protobuf:"bytes,13,opt,name=after,proto3" json:"after,omitempty"`
-	BlockedBy     []*TaskRef `protobuf:"bytes,14,rep,name=blocked_by,json=blockedBy,proto3" json:"blocked_by,omitempty"`
-	Next          *Next      `protobuf:"bytes,15,opt,name=next,proto3" json:"next,omitempty"`
+	After     *TaskRef   `protobuf:"bytes,13,opt,name=after,proto3" json:"after,omitempty"`
+	BlockedBy []*TaskRef `protobuf:"bytes,14,rep,name=blocked_by,json=blockedBy,proto3" json:"blocked_by,omitempty"`
+	Next      *Next      `protobuf:"bytes,15,opt,name=next,proto3" json:"next,omitempty"`
+	// board_at is when the saved board that stage, pr, review and next come
+	// from was read; unset when the board gave none of them.
+	BoardAt       *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=board_at,json=boardAt,proto3" json:"board_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -673,6 +677,13 @@ func (x *TaskCard) GetBlockedBy() []*TaskRef {
 func (x *TaskCard) GetNext() *Next {
 	if x != nil {
 		return x.Next
+	}
+	return nil
+}
+
+func (x *TaskCard) GetBoardAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.BoardAt
 	}
 	return nil
 }
@@ -1016,7 +1027,7 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\";\n" +
 	"\x13GetTaskCardResponse\x12$\n" +
-	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\xed\x04\n" +
+	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\xa4\x05\n" +
 	"\bTaskCard\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x14\n" +
 	"\x05stage\x18\x02 \x01(\tR\x05stage\x12\x1d\n" +
@@ -1035,7 +1046,8 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\x05after\x18\r \x01(\v2\x0f.f10.v1.TaskRefR\x05after\x12.\n" +
 	"\n" +
 	"blocked_by\x18\x0e \x03(\v2\x0f.f10.v1.TaskRefR\tblockedBy\x12 \n" +
-	"\x04next\x18\x0f \x01(\v2\f.f10.v1.NextR\x04next\"B\n" +
+	"\x04next\x18\x0f \x01(\v2\f.f10.v1.NextR\x04next\x125\n" +
+	"\bboard_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\aboardAt\"B\n" +
 	"\x04Demo\x12(\n" +
 	"\x06report\x18\x01 \x01(\v2\x10.f10.v1.ArtifactR\x06report\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\"\x91\x01\n" +
@@ -1129,21 +1141,22 @@ var file_f10_v1_artifacts_proto_depIdxs = []int32{
 	14, // 17: f10.v1.TaskCard.after:type_name -> f10.v1.TaskRef
 	14, // 18: f10.v1.TaskCard.blocked_by:type_name -> f10.v1.TaskRef
 	17, // 19: f10.v1.TaskCard.next:type_name -> f10.v1.Next
-	1,  // 20: f10.v1.Demo.report:type_name -> f10.v1.Artifact
-	1,  // 21: f10.v1.CardVerdict.file:type_name -> f10.v1.Artifact
-	1,  // 22: f10.v1.FindingsRound.file:type_name -> f10.v1.Artifact
-	12, // 23: f10.v1.FindingsRound.findings:type_name -> f10.v1.CardFinding
-	2,  // 24: f10.v1.ArtifactService.ListArtifacts:input_type -> f10.v1.ListArtifactsRequest
-	4,  // 25: f10.v1.ArtifactService.GetArtifact:input_type -> f10.v1.GetArtifactRequest
-	6,  // 26: f10.v1.ArtifactService.GetTaskCard:input_type -> f10.v1.GetTaskCardRequest
-	3,  // 27: f10.v1.ArtifactService.ListArtifacts:output_type -> f10.v1.ListArtifactsResponse
-	5,  // 28: f10.v1.ArtifactService.GetArtifact:output_type -> f10.v1.GetArtifactResponse
-	7,  // 29: f10.v1.ArtifactService.GetTaskCard:output_type -> f10.v1.GetTaskCardResponse
-	27, // [27:30] is the sub-list for method output_type
-	24, // [24:27] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	13, // 20: f10.v1.TaskCard.board_at:type_name -> google.protobuf.Timestamp
+	1,  // 21: f10.v1.Demo.report:type_name -> f10.v1.Artifact
+	1,  // 22: f10.v1.CardVerdict.file:type_name -> f10.v1.Artifact
+	1,  // 23: f10.v1.FindingsRound.file:type_name -> f10.v1.Artifact
+	12, // 24: f10.v1.FindingsRound.findings:type_name -> f10.v1.CardFinding
+	2,  // 25: f10.v1.ArtifactService.ListArtifacts:input_type -> f10.v1.ListArtifactsRequest
+	4,  // 26: f10.v1.ArtifactService.GetArtifact:input_type -> f10.v1.GetArtifactRequest
+	6,  // 27: f10.v1.ArtifactService.GetTaskCard:input_type -> f10.v1.GetTaskCardRequest
+	3,  // 28: f10.v1.ArtifactService.ListArtifacts:output_type -> f10.v1.ListArtifactsResponse
+	5,  // 29: f10.v1.ArtifactService.GetArtifact:output_type -> f10.v1.GetArtifactResponse
+	7,  // 30: f10.v1.ArtifactService.GetTaskCard:output_type -> f10.v1.GetTaskCardResponse
+	28, // [28:31] is the sub-list for method output_type
+	25, // [25:28] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_artifacts_proto_init() }

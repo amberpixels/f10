@@ -5,9 +5,9 @@ import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message, P } from "../api";
 import { ago } from "../format";
 import { caller, can } from "../session";
-import { api, homeOrder, project as current, projects, rememberTitles, setProject } from "../store";
+import { api, homeOrder, projects, rememberTitles, setProject } from "../store";
 import { loadBoard, NextLine, staleLine } from "./Board";
-import { PrLink, ProjectPicker, Section, TaskLink, TaskList } from "./common";
+import { PrLink, ProjectPicker, Section, TaskLink, TaskList, usePickedProject } from "./common";
 
 /** How many of the other people's rows show before the rest fold away. */
 export const OTHERS_SHOWN = 12;
@@ -28,6 +28,12 @@ export function matches(r: Row, query: string): boolean {
 export function split(rows: Row[], query: string): { mine: Row[]; others: Row[] } {
   const kept = rows.filter((r) => matches(r, query));
   return { mine: kept.filter((r) => r.mine), others: kept.filter((r) => !r.mine) };
+}
+
+/** orderOf is the tasks in the order the home lists them: the user's own, then the others'. */
+export function orderOf(rows: Row[]): string[] {
+  const { mine, others } = split(rows, "");
+  return [...mine, ...others].flatMap((r) => (r.task?.ref?.id ? [r.task.ref.id] : []));
 }
 
 /** remember keeps a board's titles for the pages that hold an id alone. */
@@ -128,7 +134,7 @@ export function HomeList(props: { board: BoardMsg; project: string; query: strin
 }
 
 export function Home(props: { project: string }) {
-  const project = props.project || current.value || projects.value[0]?.id || "";
+  const [project, pick] = usePickedProject(props.project);
   const [board, setBoard] = useState<BoardMsg | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -136,10 +142,6 @@ export function Home(props: { project: string }) {
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<TaskRef[]>([]);
   const c = caller.value;
-
-  useEffect(() => {
-    if (props.project && props.project !== current.value) setProject(props.project);
-  }, [props.project]);
 
   useEffect(() => {
     if (!project.trim()) return;
@@ -155,6 +157,8 @@ export function Home(props: { project: string }) {
           (b, more) => {
             if (gone) return;
             remember(project, b);
+            // kept for the next visit only once it read as a project
+            if (b) setProject(project);
             setBoard(b);
             setRefreshing(more);
             setError("");
@@ -176,10 +180,7 @@ export function Home(props: { project: string }) {
   }, [project]);
 
   // the order a demo's next link follows: the user's rows, then the others'
-  const order = useMemo(() => {
-    const { mine, others } = split(board?.rows ?? [], "");
-    return [...mine, ...others].flatMap((r) => (r.task?.ref?.id ? [r.task.ref.id] : []));
-  }, [board]);
+  const order = useMemo(() => orderOf(board?.rows ?? []), [board]);
   useEffect(() => {
     if (board) homeOrder.value = { project, ids: order };
   }, [project, order]);
@@ -213,7 +214,7 @@ export function Home(props: { project: string }) {
   return (
     <Section title="Home">
       <div class="card form">
-        <ProjectPicker projects={projects.value} value={project} onChange={setProject} />
+        <ProjectPicker projects={projects.value} value={project} onChange={pick} />
         <label>
           Search
           <input

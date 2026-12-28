@@ -13,6 +13,7 @@ import {
   TaskCardSchema,
 } from "../../../gen/f10/v1/artifacts_pb";
 import {
+  BoardFreshness,
   BoardSchema,
   BoardTaskSchema,
   PrRefSchema,
@@ -27,7 +28,9 @@ import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { landing, signIn } from "../app";
 import { caller, forgetToken, loopback, takeCode, token } from "../session";
 import { api, homeOrder, nextTask, rememberTitles, setProject } from "../store";
-import { PrLink, prNumber, TaskLink } from "./common";
+import { askTitle } from "../notify";
+import { PrLink, prNumber, TaskLink, usePickedProject } from "./common";
+import { Started, startReply } from "./Start";
 import { DemoView, nextHref } from "./Demo";
 import { HomeList, matches, split } from "./Home";
 import { Login } from "./Login";
@@ -233,6 +236,14 @@ describe("the task card", () => {
     expect(root.querySelector("details summary")!.textContent).toContain("earlier pull request");
   });
 
+  it("leaves the checks to the run's own read while a run holds the task", () => {
+    const saved = mount(<CardBody card={fullCard} project={P} />);
+    expect(saved.textContent).toContain("checks green");
+    const live = mount(<CardBody card={fullCard} project={P} live />);
+    expect(live.textContent).not.toContain("checks green");
+    expect(live.textContent).toContain("1 approved");
+  });
+
   it("draws no section for a part that does not exist", () => {
     const root = mount(<CardBody card={create(TaskCardSchema, { task: ref("FT-5", "Nothing yet") })} project={P} />);
     expect(root.querySelectorAll("section").length).toBe(0);
@@ -319,6 +330,25 @@ describe("the demo page", () => {
     expect(links[1].textContent).toBe("Next: A home page per projectFT-3");
   });
 
+  it("takes the order from the saved board after a reload", async () => {
+    caller.value = create(CallerSchema, { local: true });
+    const getBoard = vi.spyOn(api.board, "getBoard").mockResolvedValue({ board, saved: true } as never);
+    vi.spyOn(api.artifacts, "getTaskCard").mockImplementation((async (req: { task: string }) => ({
+      card: demoCard(req.task, req.task === "FT-2" ? "Four small fixes" : "A home page per project", false),
+    })) as never);
+
+    const root = mount(<DemoView root={P} task="FT-2" />);
+    await tick();
+    await tick();
+    await tick();
+
+    expect(getBoard.mock.calls[0][0]).toMatchObject({ project: P, freshness: BoardFreshness.SAVED });
+    expect(homeOrder.value.ids).toEqual(["FT-2", "FT-3", "FT-1", "FT-4"]);
+    const links = [...root.querySelectorAll("nav a")];
+    expect(links.length).toBe(2);
+    expect(links[1].textContent).toBe("Next: A home page per projectFT-3");
+  });
+
   it("leaves the next link out with no order, and links a published-only report", async () => {
     vi.spyOn(api.artifacts, "getTaskCard").mockResolvedValue({
       card: create(TaskCardSchema, { task: ref("FT-2", "Four small fixes"), demo: create(DemoSchema, { url: "https://example.com/demo" }) }),
@@ -371,6 +401,47 @@ describe("signing in from f10 dashboard", () => {
     const remote = mount(<Login local={false} />);
     expect(remote.querySelector("input[type=password]")).not.toBeNull();
     expect(remote.textContent).toContain("device token");
+  });
+});
+
+describe("the project picker", () => {
+  function Probe(props: { p: string }) {
+    const [project, pick] = usePickedProject(props.p);
+    return (
+      <button onClick={() => pick("/a/two")} data-project={project}>
+        pick
+      </button>
+    );
+  }
+
+  it("moves a page whose address names a project", async () => {
+    const root = mount(<Probe p="/a/one" />);
+    const b = root.querySelector("button")!;
+    expect(b.dataset.project).toBe("/a/one");
+    b.click();
+    await tick();
+    expect(root.querySelector("button")!.dataset.project).toBe("/a/two");
+  });
+
+  it("starts from the project last opened when the address names none", () => {
+    setProject("/a/last");
+    expect(mount(<Probe p="" />).querySelector("button")!.dataset.project).toBe("/a/last");
+  });
+});
+
+describe("pages that write a task themselves", () => {
+  it("name a started task first, and leave a batch's ids as typed", () => {
+    rememberTitles(P, [{ id: "FT-1", title: "Load the board at once" }]);
+    const root = mount(<Started task="FT-1" branch="FT-1/load" project={P} />);
+    expect(root.textContent).toBe("Started Load the board at onceFT-1 on FT-1/load");
+    expect(bare(root)).not.toMatch(/\bFT-\d+\b(?!\/)/);
+    expect(startReply({ batch: 0, attached: false, task: "FT-1", branch: "FT-1/load" }, "FT-1")).toBe("");
+  });
+
+  it("head an ask's notification with the task's name", () => {
+    expect(askTitle("FT-1", "Load the board at once")).toBe("Load the board at once (FT-1) asks");
+    expect(askTitle("FT-1", "")).toBe("FT-1 asks");
+    expect(askTitle(undefined, "")).toBe("An agent asks");
   });
 });
 

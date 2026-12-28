@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message } from "../api";
 import { api, projects } from "../store";
-import { ProjectPicker, Section } from "./common";
+import { ProjectPicker, Section, TaskLink } from "./common";
 
 export function Capture() {
   const [project, setProject] = useState(projects.value[0]?.id ?? "");
@@ -12,6 +12,8 @@ export function Capture() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [made, setMade] = useState<TaskRef | null>(null);
+  // the project the task was created in, which the picker may have left since
+  const [madeIn, setMadeIn] = useState("");
 
   async function submit(e: Event) {
     e.preventDefault();
@@ -20,6 +22,7 @@ export function Capture() {
     try {
       const res = await api.tasks.createTask({ project, title, body });
       setMade(res.task ?? null);
+      setMadeIn(project);
       setTitle("");
       setBody("");
     } catch (err) {
@@ -33,15 +36,15 @@ export function Capture() {
     <Section title="Capture a task">
       {made && (
         <p class="ok">
-          Created{" "}
-          {made.url ? (
-            <a href={made.url} target="_blank" rel="noopener noreferrer">
-              {made.id}
-            </a>
-          ) : (
-            made.id
+          Created <TaskLink task={made} project={madeIn} />
+          {made.url && (
+            <>
+              {" · "}
+              <a href={made.url} target="_blank" rel="noopener noreferrer">
+                open it in the tracker
+              </a>
+            </>
           )}
-          {made.title && `: ${made.title}`}
         </p>
       )}
       <form class="card form" onSubmit={submit}>

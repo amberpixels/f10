@@ -171,7 +171,8 @@ func TestArtifactsListArchived(t *testing.T) {
 
 	files := listArtifacts(root, "FT-9")
 
-	want := "verdict:1 plan:FT-9 plan:FT-9.1 handoff:FT-9 findings:FT-9.2/1 findings:FT-9.2/2 findings:FT-9.1/1"
+	want := "verdict:1 plan:archive/FT-9 plan:archive/FT-9.1 handoff:archive/FT-9 " +
+		"findings:FT-9.2/1 findings:FT-9.2/2 findings:FT-9.1/1"
 	if got := names(files); got != want {
 		t.Fatalf("listed\n  %s\nwant\n  %s", got, want)
 	}
@@ -187,7 +188,24 @@ func TestArtifactsListArchived(t *testing.T) {
 		t.Errorf("pick an archived round = %v, %v", f.Artifact, err)
 	}
 
-	for _, name := range []string{"FT-90.1/1", "FT-9.2/../../FT-90.1/1", "../FT-9.md", "FT-90"} {
+	// a plan archived by a finish and a plan written after it share the file
+	// name FT-9.md: each opens as itself
+	write(t, root.Plan("FT-9"), "# the plan of a follow-up")
+
+	files = listArtifacts(root, "FT-9")
+
+	for name, want := range map[string]string{"FT-9": "# the plan of a follow-up", "archive/FT-9": "# the plan as shipped"} {
+		f, err := pick(files, f10v1.ArtifactKind_ARTIFACT_KIND_PLAN, name)
+		if err != nil {
+			t.Fatalf("pick plan %q = %v", name, err)
+		}
+
+		if body, _ := os.ReadFile(f.path); string(body) != want {
+			t.Errorf("plan %q opens %q, want %q", name, body, want)
+		}
+	}
+
+	for _, name := range []string{"FT-90.1/1", "FT-9.2/../../FT-90.1/1", "../FT-9.md", "FT-90", "archive/FT-90"} {
 		for _, kind := range []f10v1.ArtifactKind{
 			f10v1.ArtifactKind_ARTIFACT_KIND_FINDINGS, f10v1.ArtifactKind_ARTIFACT_KIND_PLAN,
 		} {
@@ -308,7 +326,7 @@ func TestTaskCardFromTheSavedBoard(t *testing.T) {
 				Next:      lookaround.Next{Text: "merge it"},
 			},
 			{Key: "FT-8", Task: &lookaround.Task{ID: "FT-8", Title: "Load the board at once"}},
-		}}, true
+		}, GeneratedAt: time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)}, true
 	}
 	src.refs = func(ids []string) map[string]ledger.TaskRef {
 		if strings.Join(ids, ",") != "FT-7" {
@@ -331,6 +349,10 @@ func TestTaskCardFromTheSavedBoard(t *testing.T) {
 
 	if pr := card.GetPr(); pr.GetTitle() != "Fix four things" || pr.GetChecks() != "green" {
 		t.Errorf("pr = %v", pr)
+	}
+
+	if at := card.GetBoardAt(); at == nil || at.AsTime().Hour() != 12 {
+		t.Errorf("board_at = %v, want the saved board's read time", at)
 	}
 
 	if card.GetReview().GetApprovals() != 1 || card.GetNext().GetText() != "merge it" {

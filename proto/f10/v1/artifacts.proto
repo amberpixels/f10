@@ -50,8 +50,9 @@ message Artifact {
   google.protobuf.Timestamp modified = 5;
   string content_type = 6;
   // archived marks a file finish or a re-plan moved to the archive. Its
-  // name is then its archive name: FT-12.1 for a plan, FT-12.1/2 for
-  // round 2 of a findings series.
+  // name then says so, since the first archived plan is FT-12.md like the
+  // live one: archive/FT-12 or archive/FT-12.1 for a plan or a handoff,
+  // FT-12.1/2 for round 2 of a findings series.
   bool archived = 7;
   // series is the archived findings series a round belongs to, such as
   // FT-12.1; empty for the open series.
@@ -117,6 +118,9 @@ message TaskCard {
   TaskRef after = 13;
   repeated TaskRef blocked_by = 14;
   Next next = 15;
+  // board_at is when the saved board that stage, pr, review and next come
+  // from was read; unset when the board gave none of them.
+  google.protobuf.Timestamp board_at = 16;
 }
 
 // A Demo is a task's demo report: a local page, a published one, or both.

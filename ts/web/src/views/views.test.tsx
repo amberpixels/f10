@@ -330,8 +330,7 @@ describe("startReply", () => {
     const r = { batch: 4, attached: true, task: "", branch: "" };
     expect(startReply(r, "FT-1")).toBe("Joined batch 4");
     expect(startReply({ ...r, attached: false }, "FT-1 FT-2")).toBe("Batch 4 runs FT-1 FT-2");
-    expect(startReply({ batch: 0, attached: false, task: "FT-1", branch: "FT-1/x" }, "FT-1")).toBe(
-      "Started FT-1 on FT-1/x",
-    );
+    // one task started alone is drawn by name, by Started
+    expect(startReply({ batch: 0, attached: false, task: "FT-1", branch: "FT-1/x" }, "FT-1")).toBe("");
   });
 });

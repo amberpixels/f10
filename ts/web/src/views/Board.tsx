@@ -9,8 +9,8 @@ import {
 } from "../../../gen/f10/v1/board_pb";
 import { message } from "../api";
 import { ago } from "../format";
-import { api, project as current, projects, rememberTitles, setProject } from "../store";
-import { PrLink, ProjectPicker, Section, TaskLink } from "./common";
+import { api, projects, rememberTitles, setProject } from "../store";
+import { PrLink, ProjectPicker, Section, TaskLink, usePickedProject } from "./common";
 
 /** NextLine is a row's next move: its sentence, else the command a row
  * such as a task not started yet carries alone. */
@@ -57,7 +57,7 @@ export function staleLine(s: Source): string {
 /** Board is what changed in a project over the window. Where every task
  * stands is the home, which reads the same saved board. */
 export function Board(props: { project: string }) {
-  const project = props.project || current.value || projects.value[0]?.id || "";
+  const [project, pick] = usePickedProject(props.project);
   const [board, setBoard] = useState<BoardMsg | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -79,6 +79,7 @@ export function Board(props: { project: string }) {
               (b?.feed?.rows ?? []).flatMap((r) => (r.task?.ref ? [r.task.ref] : [])),
               (b?.feed?.rows ?? []).flatMap((r) => (r.pr ? [r.pr] : [])),
             );
+            if (b) setProject(project);
             setBoard(b);
             setError("");
           },
@@ -100,7 +101,7 @@ export function Board(props: { project: string }) {
   return (
     <Section title="Changes">
       <div class="card form">
-        <ProjectPicker projects={projects.value} value={project} onChange={setProject} />
+        <ProjectPicker projects={projects.value} value={project} onChange={pick} />
       </div>
       {error && <p class="error">{error}</p>}
       {busy && !board && <p class="muted">Loading…</p>}

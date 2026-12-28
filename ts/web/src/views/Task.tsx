@@ -14,7 +14,7 @@ import { href } from "../router";
 import { caller, can } from "../session";
 import { api, rememberTitles, runs } from "../store";
 import { NextLine } from "./Board";
-import { Phases, PrLink, Section, Stopped, TaskList, TaskName } from "./common";
+import { Checks, Phases, PrLink, Section, Stopped, TaskList, TaskName } from "./common";
 import { Forward } from "./Start";
 
 export function kindWord(k: ArtifactKind): string {
@@ -76,7 +76,7 @@ export function seriesOf(rounds: FindingsRound[]): { series: string; rounds: Fin
 }
 
 /** CardBody is the card's sections, each drawn only when its part exists. */
-export function CardBody({ card, project }: { card: TaskCard; project: string }) {
+export function CardBody({ card, project, live }: { card: TaskCard; project: string; live?: boolean }) {
   const task = card.task?.id ?? "";
   const pr = card.pr;
   const review = card.review;
@@ -97,9 +97,11 @@ export function CardBody({ card, project }: { card: TaskCard; project: string })
             <PrLink pr={pr} project={project} />
             {pr.state && <span class="tag">{pr.state}</span>}
             {pr.draft && <span class="tag">draft</span>}
-            {pr.checks && <span class={`tag checks-${pr.checks}`}>checks {pr.checks}</span>}
+            {/* a run's own read of the checks, drawn above, is newer than the saved board's */}
+            {!live && pr.checks && <span class={`tag checks-${pr.checks}`}>checks {pr.checks}</span>}
             {pr.mergeable && pr.mergeable !== "clean" && <span class="tag">{pr.mergeable}</span>}
           </p>
+          {card.boardAt && <p class="muted small">As the board read it {ago(card.boardAt)}.</p>}
           {reviewLine.length > 0 && <p class="small">Review: {reviewLine.join(" · ")}</p>}
           {pr.text && <p class="muted small">Its description is {pr.text}.</p>}
           {card.earlierPrs.length > 0 && (
@@ -267,6 +269,7 @@ export function TaskView(props: { root: string; task: string }) {
           </p>
         )}
         {status && <Stopped status={status} />}
+        {status && <Checks status={status} />}
         {!r && <NextLine next={card?.next} />}
         {r?.ask && (
           <p>
@@ -274,7 +277,7 @@ export function TaskView(props: { root: string; task: string }) {
           </p>
         )}
       </section>
-      {card && <CardBody card={card} project={root} />}
+      {card && <CardBody card={card} project={root} live={!!status?.shipment?.pr} />}
       {status && status.gates.length > 0 && (
         <Section title="Flow">
           <ol class="gates">

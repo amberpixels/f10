@@ -188,12 +188,12 @@ func listArtifacts(root storage.Root, task string) []artifactFile {
 
 	// newest first, by the file's time: a re-plan takes the lowest free name
 	for _, p := range archivedFiles(root.Archive(), task) {
-		name := strings.TrimSuffix(filepath.Base(p), ".md")
+		name := archivedName(p)
 		archived(f10v1.ArtifactKind_ARTIFACT_KIND_PLAN, name, "Plan (archived)", "", p)
 	}
 
 	for _, p := range archivedFiles(storage.ArchiveOf(root.Handoffs()), task) {
-		name := strings.TrimSuffix(filepath.Base(p), ".md")
+		name := archivedName(p)
 		archived(f10v1.ArtifactKind_ARTIFACT_KIND_HANDOFF, name, "Handoff (archived)", "", p)
 	}
 
@@ -211,6 +211,12 @@ func listArtifacts(root storage.Root, task string) []artifactFile {
 	}
 
 	return out
+}
+
+// archivedName names an archived plan or handoff apart from the live one:
+// the first one archived is `<id>.md`, the live file's own name.
+func archivedName(file string) string {
+	return storage.ArchiveDir + "/" + strings.TrimSuffix(filepath.Base(file), ".md")
 }
 
 // archivedFiles is `<id>.md` and every `<id>.<n>.md` in an archive dir,

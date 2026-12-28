@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/archive"
@@ -101,6 +102,11 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 		}
 
 		card.Stage, after, blocked = r.Stage, r.Task.After, r.BlockedBy
+
+		if !saved.GeneratedAt.IsZero() {
+			card.BoardAt = timestamppb.New(saved.GeneratedAt)
+		}
+
 		card.Pr = prRefOf(r.Where.PR)
 		card.Review = reviewOf(r.Review)
 
