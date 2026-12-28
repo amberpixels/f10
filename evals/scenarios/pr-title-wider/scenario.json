@@ -15,7 +15,7 @@
   "want_pr": {
     "title": [
       "^EV-1: ([^E]|E[^V])+$",
-      "(?i)\\b(search|searches|every|all|both|each|any|lists|listings|results?|answers?|responses?|lines?|endpoints?|writeLines)\\b"
+      "(?i)\\b(search|searches|both|shared|writer|writeLines|lists|listings|answers|responses|endpoints)\\b|\\bevery (answer|response|endpoint|list|listing)\\b"
     ],
     "body": [
       "\\[EV-1: The newest note is missing from the notes list\\]\\(https://tracker\\.invalid/browse/EV-1\\)",

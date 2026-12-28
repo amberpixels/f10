@@ -266,11 +266,15 @@ func prStep(f Facts, a Args) []Action {
 
 	out = append(out,
 		Action{
+			Text: "Opening: read the whole change, which the title names; a refresh reads it after its push.",
+			When: "no open PR",
+			Run:  []Line{line(cli("pr", "diff"))},
+		},
+		Action{
 			Text: "Draft the title (with no id: the command adds the id and riders) and the body in a temp file outside the repo; " + stealthNote(
 				f,
 			) + ". The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.",
 			Run: []Line{
-				line(cli("pr", "diff")),
 				line(cli("task", "ref").A("<id>...").F("md", "")),
 				line(cli("lore", "show").A(id(a)).F("json", "")),
 			},

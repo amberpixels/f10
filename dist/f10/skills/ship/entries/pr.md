@@ -50,7 +50,7 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      With the plain commands, draft the title with no id, because `f10 pr create` and `f10 pr edit` write the id onto any title that does not carry it.
      A skill adapter opens and refreshes the PR itself, so the title it is handed is written the same way and carries the id in that form.
    - A **bundle** is several tasks shipped in one PR, and the `task:` line of `f10 pr view` names it as `<lead>+<riders>`.
-     A bundle's title names what the bundle delivers, with the lead's title as the draft when the lead covers it, and its body links every member with its title.
+     A bundle's title names what the bundle delivers, with the lead's title as the draft when the lead covers it or when the members share no one result, and its body links every member with its title.
      The riders go after the lead id, up to two and then a count (`ABC-1 (+ABC-2, ABC-3, 2 more): <title>`).
      With the plain commands, leave them out of the draft, because `f10 pr create` and `f10 pr edit` add them.
      A skill adapter's draft carries them in that shape.

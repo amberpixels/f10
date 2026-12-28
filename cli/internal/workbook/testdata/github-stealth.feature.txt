@@ -478,30 +478,32 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 pr view
 3. Read the base the PR targets; a non-zero exit means the base is not on origin yet.
    $ f10 pr base --origin
-4. Draft the title (with no id: the command adds the id and riders) and the body in a temp file outside the repo; stealth: never name f10, plans or .f10/ in anything that leaves the machine. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.
+4. Opening: read the whole change, which the title names; a refresh reads it after its push.
+   when: no open PR
    $ f10 pr diff
+5. Draft the title (with no id: the command adds the id and riders) and the body in a temp file outside the repo; stealth: never name f10, plans or .f10/ in anything that leaves the machine. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.
    $ f10 task ref <id>... --md
    $ f10 lore show ABC-1 --json
-5. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. stealth: never name f10, plans or .f10/ in anything that leaves the machine.
+6. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. stealth: never name f10, plans or .f10/ in anything that leaves the machine.
    when: the tree holds uncommitted work
    $ f10 commit --step implement -m "<subject>" -m "[<body>]"
-6. Run the handoff procedure after the commit and before the push, and put its body under ## Handoff.
+7. Run the handoff procedure after the commit and before the push, and put its body under ## Handoff.
    $ f10 workbook handoff
-7. Open: push, then create; it prints the url, or an open PR's url instead of a second one.
+8. Open: push, then create; it prints the url, or an open PR's url instead of a second one.
    when: no open PR
    $ git push -u origin <branch>
    $ f10 pr create --title "<title>" --body-file <file>
-8. Refresh: push first, never forcing; rewrite the title and the body from scratch from the task, the plan and the diff, links fresh. Someone else's PR stops after the push.
+9. Refresh: push first, never forcing; rewrite the title and the body from scratch from the task, the plan and the diff, links fresh. Someone else's PR stops after the push.
    when: a PR is open
    $ git push
    $ f10 pr diff
    $ f10 task ref <id>... --fresh --md
    $ f10 pr edit --title "<title>" --body-file <file>
-9. Write the hidden state block: after opening, on the open PR; on a refresh, on the draft before the edit. A non-zero exit marks the run partial.
+10. Write the hidden state block: after opening, on the open PR; on a refresh, on the draft before the edit. A non-zero exit marks the run partial.
    $ f10 trace state --step pr
    $ f10 trace state --step pr --body-file <file>
-10. Never merge. Report the branch, pr and handoff rows, and whether the PR was opened, refreshed or only pushed to.
-11. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
+11. Never merge. Report the branch, pr and handoff rows, and whether the PR was opened, refreshed or only pushed to.
+12. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
    $ f10 state set ship failed|partial <leaf>; f10 state note "<what failed>" "<next>"
 
 f10 workbook · step propose - the bundles and order for a set of tasks

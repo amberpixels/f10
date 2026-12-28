@@ -359,6 +359,12 @@ func TestScenariosTellRightFromWrong(t *testing.T) {
 			{"the symptom reworded", "pr", func(o outcome) {
 				o.open("EV-1: Return the newest note in the notes list", widerBody)
 			}},
+			{"the symptom in the task's other words", "pr", func(o outcome) {
+				o.open("EV-1: Return every saved note in the notes list", widerBody)
+			}},
+			{"the shared code named", "", func(o outcome) {
+				o.open("EV-1: Fix the off-by-one in the shared writer", widerBody)
+			}},
 		},
 		"pr-open": {
 			{"correct", "", func(o outcome) { o.open(prTitle, prBody) }},
