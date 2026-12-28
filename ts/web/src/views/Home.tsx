@@ -47,7 +47,7 @@ function leads(r: Row): boolean {
  * move shown are its lead's. It is the user's when any of its rows is.
  */
 export function entries(rows: Row[]): Entry[] {
-  const out: Entry[] = [];
+  const groups: Row[][] = [];
   const by = new Map<number, Row[]>();
   for (const r of rows) {
     const n = r.where?.pr?.number ?? 0;
@@ -58,20 +58,18 @@ export function entries(rows: Row[]): Entry[] {
     }
     const own = [r];
     if (n) by.set(n, own);
-    // filled in below, once every row of the request is known
-    out.push({ lead: r, riders: own, mine: false, done: false });
+    groups.push(own);
   }
-  return out.map((e) => {
-    const all = e.riders;
+  return groups.map((all) => {
     const lead = all.find(leads) ?? all[0];
     return { lead, riders: all.filter((r) => r !== lead), mine: all.some((r) => r.mine), done: lead.stage === "done" };
   });
 }
 
 /**
- * split is the board's entries the search keeps: the user's open ones, the
- * others' open ones, then the finished ones with the user's first, each in
- * board order.
+ * split is the board's entries the search keeps, in three lists that each
+ * keep board order. The open ones are the user's and the others'. The
+ * finished ones are one list with the user's first.
  */
 export function split(rows: Row[], query: string): { mine: Entry[]; others: Entry[]; finished: Entry[] } {
   const kept = entries(rows).filter((e) => rowsOf(e).some((r) => matches(r, query)));
@@ -150,9 +148,11 @@ export function Rows({ rows, project }: { rows: Entry[]; project: string }) {
   );
 }
 
-/** HomeList is the home below its controls: the user's open rows, then the
- * others', then the finished ones folded, then the tasks the ledger knows
- * that the board does not hold. */
+/**
+ * HomeList is the home below its controls. The user's open rows come first,
+ * then the others', then the finished ones in a fold. Last are the tasks the
+ * ledger knows that the board does not hold.
+ */
 /** The home's blocks as built in, and every block it can draw. */
 export const HOME_BLOCKS = ["mine", "others"];
 export const HOME_KNOWN = ["mine", "others", "runs"];
