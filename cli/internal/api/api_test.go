@@ -29,7 +29,12 @@ import (
 type fakeSup struct {
 	drives []daemon.DriveSpec
 	queued [][]string // the command lines of the starts waiting for a refresh
+	nudges []string   // the events the watcher was woken for
 }
+
+func (*fakeSup) Working() func() { return func() {} }
+
+func (f *fakeSup) Nudge(_, _, event string, _ bool) { f.nudges = append(f.nudges, event) }
 
 func (*fakeSup) Status() daemon.Status { return daemon.Status{} }
 

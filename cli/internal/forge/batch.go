@@ -321,12 +321,13 @@ func halved(chunk []int, read func(part []int) error, failed func(n int, err err
 	}
 
 	parts := [][]int{chunk}
-	if len(chunk) > 1 {
+	// a rate limit refuses the halves too, and each try counts against it
+	if len(chunk) > 1 && !errors.Is(err, ErrRateLimited) {
 		parts = [][]int{chunk[:len(chunk)/2], chunk[len(chunk)/2:]}
 	}
 
 	for _, part := range parts {
-		if len(chunk) > 1 {
+		if len(parts) > 1 {
 			if err = read(part); err == nil {
 				continue
 			}

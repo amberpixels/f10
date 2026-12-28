@@ -11,9 +11,9 @@ import { groupClass, moved, radius, sizeText, windowText, windowWarning } from "
 import { ago } from "../format";
 import { href } from "../router";
 import { caller, can } from "../session";
-import { api, dayChanged, project as current, projects, rememberTitles, setProject } from "../store";
+import { api, boardChanged, dayChanged, failing, project as current, projects, rememberTitles, setProject, sourceOf } from "../store";
 import { NextLine } from "./Board";
-import { PrLink, ProjectPicker, Section, TaskLink, TaskList } from "./common";
+import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, TaskList, useFollow } from "./common";
 import { PickLine } from "./Pick";
 import { ProjectRuns } from "./Status";
 
@@ -26,9 +26,6 @@ export const DAY_KNOWN = ["timeline", "cards", "moved", "left_out", "runs"];
 /** The shortest text the ledger is asked for a task to add, and how long typing must pause first. */
 const FIND_MIN = 2;
 const FIND_PAUSE_MS = 300;
-
-/** How often an open Day asks the host again. */
-const CHECK_MS = 60_000;
 
 /** What a person can do to a Day. Each is one call. */
 export type DayActions = {
@@ -248,6 +245,7 @@ function TaskCard(props: { day: Day; task: DayTask; index: number; project: stri
         <div class="small">
           <PrLink pr={task.pr} project={project} />
           {planned(task) && task.pr.checks && <span class={`tag checks-${task.pr.checks}`}>checks {task.pr.checks}</span>}
+          {planned(task) && <StaleTag source="host" />}
           {size && <span class="muted"> {size} lines</span>}
         </div>
       )}
@@ -421,8 +419,11 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
     setDay(d);
   };
 
-  // read with a host check on opening and at an interval while the page is
-  // visible. A Day row from the stream reads again with no check
+  useFollow(project);
+
+  // read with a host check on opening. After that the daemon reads the host
+  // while the page is followed, and a Day row or a recorded change from the
+  // stream reads the Day again with no check
   useEffect(() => {
     if (!project.trim()) return;
     let gone = false;
@@ -439,16 +440,13 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
       if (!gone) setNow(Date.now());
     };
     void read(true);
-    const t = setInterval(() => {
-      if (document.visibilityState === "visible") void read(true);
-    }, CHECK_MS);
-    const stop = dayChanged.subscribe(() => {
+    const again = () => {
       if (shown.current) void read(false);
-    });
+    };
+    const stops = [dayChanged.subscribe(again), boardChanged.subscribe(again)];
     return () => {
       gone = true;
-      clearInterval(t);
-      stop();
+      for (const stop of stops) stop();
     };
   }, [project, props.date]);
 
@@ -503,6 +501,10 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
     : undefined;
 
   const template = props.builtin ? "" : templateOf(project, "day");
+  // the daemon's own word on its last read, once the page is followed
+  const host = sourceOf("host");
+  const asked = host?.answeredAt ?? day?.checkedAt;
+
   const actions: DayActions | undefined =
     day && mayChange
       ? {
@@ -559,11 +561,12 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
       {day && (
         <p class="muted small">
           {day.zone}
-          {day.checkedAt && ` · host asked ${ago(day.checkedAt, now)}`}
+          {asked && ` · host asked ${ago(asked, now)}`}
           {!day.editable && " · a past Day, read-only"}
-          {day.checkError && <span class="error"> · host not read: {day.checkError}</span>}
+          {!failing(host) && day.checkError && <span class="error"> · host not read: {day.checkError}</span>}
         </p>
       )}
+      <SourceNotice />
       {day && template ? (
         <DayTemplate
           project={project}

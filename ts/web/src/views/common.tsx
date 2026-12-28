@@ -1,11 +1,12 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
+import type { FollowedSource } from "../../../gen/f10/v1/events_pb";
 import type { KnownProject } from "../../../gen/f10/v1/projects_pb";
 import { PhaseStatus, type RunStatus } from "../../../gen/f10/v1/runs_pb";
-import { phaseWord } from "../format";
+import { ago, clockTime, phaseWord } from "../format";
 import { href } from "../router";
-import { prTitle, project as current, projects, taskTitle } from "../store";
+import { failing, following, prTitle, project as current, projects, sourceOf, sources, taskTitle } from "../store";
 
 /** What TaskLink needs of a task: the proto's TaskRef, or an id alone. */
 export type TaskLike = { id: string; title?: string; url?: string };
@@ -199,4 +200,57 @@ export function usePickedProject(fromAddress: string): [string, (v: string) => v
     if (!picked && first) setPicked(first);
   }, [first]);
   return [picked, setPicked];
+}
+
+/**
+ * useFollow marks project as the one the page now up shows, for as long as
+ * the page is up, so the daemon keeps its requests and tasks current.
+ */
+export function useFollow(project: string) {
+  useEffect(() => {
+    if (!project.trim()) return;
+    following.value = project;
+    return () => {
+      if (following.value === project) following.value = "";
+    };
+  }, [project]);
+}
+
+/** What each source's facts are called on a card. */
+const SOURCE_FACT = { host: "request", tracker: "status" } as const;
+
+/** sourceLine says what is wrong with a failing source, and for a rate limit when reading resumes. */
+export function sourceLine(s: FollowedSource, now = Date.now()): string {
+  const last = s.answeredAt ? `last read ${ago(s.answeredAt, now)}` : "never read";
+  if (s.limitedUntil) return `${s.name} rate limited · reading resumes at ${clockTime(s.limitedUntil)} · ${last}`;
+  return `${s.name} not read: ${s.error} · ${last}`;
+}
+
+/** SourceNotice is one line per failing source of the followed project, and nothing while every source answers. */
+export function SourceNotice() {
+  const bad = sources.value.filter(failing);
+  if (bad.length === 0) return null;
+  return (
+    <>
+      {bad.map((s) => (
+        <p key={s.name} class="error small source-notice">
+          {sourceLine(s)}
+        </p>
+      ))}
+    </>
+  );
+}
+
+/**
+ * StaleTag marks a card's fact as old while its source is failing, with how
+ * long ago the source last answered. It draws nothing while the source answers.
+ */
+export function StaleTag({ source }: { source: "host" | "tracker" }) {
+  const s = sourceOf(source);
+  if (!failing(s)) return null;
+  return (
+    <span class="tag stale">
+      {SOURCE_FACT[source]} {s?.answeredAt ? `read ${ago(s.answeredAt)}` : "not read yet"}
+    </span>
+  );
 }

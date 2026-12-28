@@ -51,6 +51,11 @@ const (
 	DayTaskMoved  = "day_task_moved"  // a task put off to the next working day
 	DayTaskLanded = "day_task_landed" // the host says its request merged or closed
 
+	// RequestChanged and TaskStatusChanged are what a read of the host or the
+	// tracker found moved, written once per change and never once per read
+	RequestChanged    = "request_changed"
+	TaskStatusChanged = "task_status_changed"
+
 	PlanSaved         = "plan_saved"
 	PlanSuperseded    = "plan_superseded"
 	SpikeSaved        = "spike_saved"

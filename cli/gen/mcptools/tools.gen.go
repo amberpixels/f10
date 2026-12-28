@@ -363,6 +363,21 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "follow",
+		Procedure:   "/f10.v1.EventService/Follow",
+		Description: "Follow says a page showing project's tasks is open. The daemon reads the host and the tracker for a project only while such a call is recent, and records what changed as request_changed and task_status_changed rows. A page repeats it while it is visible.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"description\":\"project is the main checkout's path.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.FollowRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewEventServiceClient(hc, baseURL, opts...).Follow(ctx, connect.NewRequest(req.(*v11.FollowRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "get_day",
 		Procedure:   "/f10.v1.DayService/GetDay",
 		Description: "GetDay reads the Day of a date. With check it first asks the host about the requests the Day and recent earlier Days left unfinished, and records each one that merged or closed.",

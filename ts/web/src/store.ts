@@ -5,7 +5,7 @@ import type { Agent, Workspace } from "../../gen/agents/v1/agents_pb";
 import type { Ask } from "../../gen/agents/v1/asks_pb";
 import type { KnownProject } from "../../gen/f10/v1/projects_pb";
 import type { RunStatus } from "../../gen/f10/v1/runs_pb";
-import type { Event } from "../../gen/f10/v1/events_pb";
+import type { Event, FollowedSource } from "../../gen/f10/v1/events_pb";
 import { clients, message, P, type Clients } from "./api";
 import { projectLabel, startOfToday } from "./format";
 import { debounced, runLive, type LiveState } from "./live";
@@ -148,8 +148,58 @@ export async function refreshProjects() {
 /** dayChanged counts the Day's rows the stream brought, so an open Day reads itself again. */
 export const dayChanged = signal(0);
 
+/**
+ * boardChanged counts the rows that move what the saved board says: a
+ * request or a tracker status the daemon read as changed, and a watcher's
+ * report. A page showing board rows reads the saved board again on it.
+ */
+export const boardChanged = signal(0);
+
+/** The kinds that count for boardChanged. */
+const BOARD_KINDS = new Set(["request_changed", "task_status_changed", "watch_reported"]);
+
+/**
+ * following is the project of the page now up, when that page shows tasks:
+ * the home, the Day or a task. The daemon reads the host and the tracker
+ * for it only while the page keeps saying so.
+ */
+export const following = signal("");
+
+/** How fresh the daemon's reads of the followed project are, host then tracker. */
+export const sources = signal<FollowedSource[]>([]);
+
+/** How often a visible page says it is open: well inside the daemon's hold. */
+export const FOLLOW_MS = 20_000;
+
+/**
+ * follow tells the daemon the page is open on the followed project, and
+ * keeps what it says of its sources. A hidden page says nothing, so the
+ * daemon stops reading for it.
+ */
+export async function follow() {
+  const proj = following.value;
+  if (!proj.trim() || document.visibilityState !== "visible" || !can(caller.value, P.follow)) return;
+  try {
+    const res = await api.events.follow({ project: proj });
+    if (following.value === proj) sources.value = res.sources;
+  } catch {
+    // the next call tries again, and the page shows what it last read
+  }
+}
+
+/** failing says a source's facts are older than its last try: it failed, or its rate limit holds the reads. */
+export function failing(s: FollowedSource | undefined): boolean {
+  return !!s && (s.error !== "" || !!s.limitedUntil);
+}
+
+/** sourceOf is the followed project's source of that name, undefined before the daemon answered. */
+export function sourceOf(name: "host" | "tracker"): FollowedSource | undefined {
+  return sources.value.find((s) => s.name === name);
+}
+
 const later = debounced(1000, (key) => {
   if (key === "day") dayChanged.value++;
+  else if (key === "board") boardChanged.value++;
   else if (key === "asks") void refreshAsks();
   else if (key === "agents") void refreshAgents();
   else void refreshRuns();
@@ -166,6 +216,7 @@ export function onEvent(e: Event) {
     }
   }
   if (e.kind.startsWith("day_")) later("day");
+  if (BOARD_KINDS.has(e.kind)) later("board");
   later("runs");
   // an agent's runs and asks move with these events, but its idle or
   // working status raises none, so the Agents screen also polls
@@ -200,11 +251,21 @@ export function start(): () => void {
   }
   // a phone drops the stream while it sleeps; waking reads the lists again
   const onVisible = () => {
-    if (document.visibilityState === "visible") reload();
+    if (document.visibilityState !== "visible") return;
+    reload();
+    void follow();
   };
   document.addEventListener("visibilitychange", onVisible);
+  // said at once when the page or its project changes, then at the interval
+  const unfollow = following.subscribe((proj) => {
+    sources.value = [];
+    if (proj) void follow();
+  });
+  const beat = setInterval(() => void follow(), FOLLOW_MS);
   return () => {
     ctl.abort();
+    unfollow();
+    clearInterval(beat);
     document.removeEventListener("visibilitychange", onVisible);
   };
 }

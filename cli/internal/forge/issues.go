@@ -214,6 +214,28 @@ func (h Host) Issues(ctx context.Context, query string, limit int) ([]Issue, err
 	return issues(found), nil
 }
 
+// IssuesSince lists the issues changed at or after since, open or closed,
+// newest change first, limit at most.
+func (h Host) IssuesSince(ctx context.Context, since time.Time, limit int) ([]Issue, error) {
+	at := since.UTC().Format(time.RFC3339)
+
+	ghArgs := []string{
+		"issue", "list", "--state", "all", "--search", "updated:>=" + at + " sort:updated-desc",
+		"--json", "number,title,state,url,labels,body,assignees,createdAt", "--limit", strconv.Itoa(limit),
+	}
+	// glab's list has no such filter, and its API answers in the list's shape
+	glabArgs := []string{
+		"api", "projects/:id/issues?order_by=updated_at&updated_after=" + at + "&per_page=" + strconv.Itoa(limit),
+	}
+
+	var found []issue
+	if err := h.decode(ctx, &found, h.pick(ghArgs, glabArgs)...); err != nil {
+		return nil, err
+	}
+
+	return issues(found), nil
+}
+
 // allIssuesPage is how many issues glab lists a page; gh takes one limit.
 const allIssuesPage = 100
 

@@ -1093,6 +1093,83 @@
       ],
       "type": "object"
     },
+    "request_changed": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/request_changed.v1"
+        }
+      ]
+    },
+    "request_changed.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "additions": {
+          "type": "integer"
+        },
+        "changed": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "checks": {
+          "type": "string"
+        },
+        "closed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "deletions": {
+          "type": "integer"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "head": {
+          "type": "string"
+        },
+        "mergeable": {
+          "type": "string"
+        },
+        "merged_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "pr": {
+          "type": "integer"
+        },
+        "review_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "review_by": {
+          "type": "string"
+        },
+        "review_state": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "review_round_opened": {
       "oneOf": [
         {
@@ -2233,6 +2310,38 @@
         },
         "v": {
           "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "task_status_changed": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/task_status_changed.v1"
+        }
+      ]
+    },
+    "task_status_changed.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        },
+        "was": {
+          "type": "string"
         }
       },
       "required": [],

@@ -664,6 +664,9 @@ func blockInReview(r *row) bool {
 	return ok && r.open() && reviewStep(b.Step) && b.Open > 0
 }
 
+// ClosedStatus reports a tracker status the board reads as closed.
+func ClosedStatus(status string) bool { return closed(status) }
+
 func closed(status string) bool {
 	switch strings.ToLower(strings.TrimSpace(status)) {
 	case "closed", "done", "merged", "resolved", "completed", "cancelled", "canceled":

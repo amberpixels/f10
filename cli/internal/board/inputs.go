@@ -18,6 +18,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/boardsnap"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -92,9 +93,9 @@ func Collect(
 
 				// the found are shared with every caller of the read, so
 				// what is the caller's own is set on a copy
-				f := r.snap.Facts
+				f, at := overlaid(ctx, r.project, r.snap)
 				f.People, f.Edition = people, edition.From(ctx)
-				found[i], asOf[i], fromFile[i] = &f, r.snap.At, r.saved
+				found[i], asOf[i], fromFile[i] = &f, at, r.saved
 
 				return
 			}
@@ -159,16 +160,56 @@ func Collect(
 //nolint:lostfield // derives a board from a file: nothing is converted field by field
 func Saved(ctx context.Context, t *target.Target, now time.Time, people []lookaround.Person) (lookaround.Board, bool) {
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
+	project := ledger.Where(ctx, main).Project
 
-	snap, ok := boardsnap.Load(boardsnap.Path(boardsnap.Key(ctx, ledger.Where(ctx, main).Project, main)))
+	snap, ok := boardsnap.Load(boardsnap.Path(boardsnap.Key(ctx, project, main)))
 	if !ok {
 		return lookaround.Board{}, false
 	}
 
-	f := snap.Facts
+	f, at := overlaid(ctx, project, snap)
 	f.People, f.Edition = people, edition.From(ctx)
 
-	return lookaround.Derive(f, snap.At, now.Add(-StateWindow)), true
+	return lookaround.Derive(f, at, now.Add(-StateWindow)), true
+}
+
+// overlaid lays the changes recorded since each source was read over a
+// snapshot's facts, with no host call. The board is then as of the newest
+// change, because a recorded merge is later than the file.
+func overlaid(ctx context.Context, project string, snap boardsnap.Snapshot) (lookaround.Facts, time.Time) {
+	f := snap.Facts
+	hostAt, trackerAt := snap.ReadAt[lookaround.SourceHost], snap.ReadAt[lookaround.SourceTracker]
+
+	since := hostAt
+	if since.IsZero() || !trackerAt.IsZero() && trackerAt.Before(since) {
+		since = trackerAt
+	}
+
+	if project == "" || since.IsZero() {
+		return f, snap.At
+	}
+
+	events, err := ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{
+		Project: project, Kinds: follow.Kinds, Since: since,
+	})
+	if err != nil || len(events) == 0 {
+		return f, snap.At
+	}
+
+	// a source never read holds nothing to lay a change over
+	if hostAt.IsZero() {
+		hostAt = snap.At
+	}
+
+	if trackerAt.IsZero() {
+		trackerAt = snap.At
+	}
+
+	if newest := follow.Read(events).Overlay(&f, hostAt, trackerAt); newest.After(snap.At) {
+		return f, newest
+	}
+
+	return f, snap.At
 }
 
 // Mine marks the board's rows that are the user's own, by index: the user
@@ -196,6 +237,8 @@ func Mine(ctx context.Context, b lookaround.Board) []bool {
 // A read is what one refresh of a project left: its snapshot, and the
 // warnings it printed, which every caller sharing it gets.
 type read struct {
+	// project is the ledger's id of the project the snapshot is of
+	project  string
 	snap     boardsnap.Snapshot
 	warnings string
 	saved    bool // answered from the file, with no read
@@ -212,11 +255,15 @@ const refreshTimeout = 2 * time.Minute
 // project meanwhile. A source that fails in it keeps its last good data.
 func snapshot(ctx context.Context, t *target.Target, now, since time.Time, saved bool) (read, error) {
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
-	key := boardsnap.Key(ctx, ledger.Where(ctx, main).Project, main)
+	project := ledger.Where(ctx, main).Project
 
-	return shared(ctx, key, now, saved, func(ctx context.Context, warn io.Writer) lookaround.Facts {
-		return lookaround.Collect(ctx, inputs(ctx, t, warn, since, false))
-	})
+	r, err := shared(ctx, boardsnap.Key(ctx, project, main), now, saved,
+		func(ctx context.Context, warn io.Writer) lookaround.Facts {
+			return lookaround.Collect(ctx, inputs(ctx, t, warn, since, false))
+		})
+	r.project = project
+
+	return r, err
 }
 
 // shared answers key's snapshot from its file, or from the one read of key

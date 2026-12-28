@@ -434,6 +434,12 @@ label > select {
   border-color: var(--bad);
 }
 
+.stale {
+  color: var(--warn);
+  border-color: var(--warn);
+  border-style: dashed;
+}
+
 .checks-pending {
   color: var(--warn);
   border-color: var(--warn);

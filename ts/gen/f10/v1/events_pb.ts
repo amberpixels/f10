@@ -9,6 +9,8 @@ import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegen
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { AskAnswered, AskRaised } from "../../agents/v1/asks_pb";
 import { file_agents_v1_asks } from "../../agents/v1/asks_pb";
+import type { CallerContext } from "./caller_pb";
+import { file_f10_v1_caller } from "./caller_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
@@ -17,7 +19,102 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/events.proto.
  */
 export const file_f10_v1_events: GenFile = /*@__PURE__*/
-  fileDesc("ChNmMTAvdjEvZXZlbnRzLnByb3RvEgZmMTAudjEiXwoSV2F0Y2hFdmVudHNSZXF1ZXN0Eg0KBWFmdGVyGAEgASgJEg8KB3Byb2plY3QYAiABKAkSDAoEdGFzaxgDIAEoCRIMCgR0YWlsGAQgASgIEg0KBWtpbmRzGAUgAygJIkMKE1dhdGNoRXZlbnRzUmVzcG9uc2USHAoFZXZlbnQYASABKAsyDS5mMTAudjEuRXZlbnQSDgoGY3Vyc29yGAIgASgJItoMCgVFdmVudBIKCgJpZBgBIAEoCRIMCgRraW5kGAIgASgJEg8KB3Byb2plY3QYAyABKAkSDAoEdGFzaxgEIAEoCRImCgJhdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHc2Vzc2lvbhgGIAEoCRIQCghjaGVja291dBgHIAEoCRIOCgZicmFuY2gYCCABKAkSKQoLcnVuX3N0YXJ0ZWQYCiABKAsyEi5mMTAudjEuUnVuU3RhcnRlZEgAEisKDHN0ZXBfZW50ZXJlZBgLIAEoCzITLmYxMC52MS5TdGVwRW50ZXJlZEgAEi0KDXRhc2tfZmluaXNoZWQYDCABKAsyFC5mMTAudjEuVGFza0ZpbmlzaGVkSAASMQoPc2Vzc2lvbl9zdG9wcGVkGA0gASgLMhYuZjEwLnYxLlNlc3Npb25TdG9wcGVkSAASJQoJdHVybl91c2VkGA4gASgLMhAuZjEwLnYxLlR1cm5Vc2VkSAASLQoNdGFza19jYXB0dXJlZBgPIAEoCzIULmYxMC52MS5UYXNrQ2FwdHVyZWRIABIlCglwcl9vcGVuZWQYECABKAsyEC5mMTAudjEuUHJPcGVuZWRIABImCgljb21taXR0ZWQYESABKAsyES5mMTAudjEuQ29tbWl0dGVkSAASIAoGcHVzaGVkGBIgASgLMg4uZjEwLnYxLlB1c2hlZEgAEisKDHdhaXRfc3RhcnRlZBgTIAEoCzITLmYxMC52MS5XYWl0U3RhcnRlZEgAEicKCndhaXRfZW5kZWQYFCABKAsyES5mMTAudjEuV2FpdEVuZGVkSAASJwoKcGxhbl9zYXZlZBgVIAEoCzIRLmYxMC52MS5QbGFuU2F2ZWRIABIxCg9wbGFuX3N1cGVyc2VkZWQYFiABKAsyFi5mMTAudjEuUGxhblN1cGVyc2VkZWRIABIpCgtzcGlrZV9zYXZlZBgXIAEoCzISLmYxMC52MS5TcGlrZVNhdmVkSAASOAoTcmV2aWV3X3JvdW5kX29wZW5lZBgYIAEoCzIZLmYxMC52MS5SZXZpZXdSb3VuZE9wZW5lZEgAEjEKD2ZpbmRpbmdfdmVyZGljdBgZIAEoCzIWLmYxMC52MS5GaW5kaW5nVmVyZGljdEgAEi0KDWp1ZGdlX3ZlcmRpY3QYGiABKAsyFC5mMTAudjEuSnVkZ2VWZXJkaWN0SAASKQoLdGFza19oYWx0ZWQYGyABKAsyEi5mMTAudjEuVGFza0hhbHRlZEgAEicKCnRhc2tfc2l6ZWQYHCABKAsyES5mMTAudjEuVGFza1NpemVkSAASMwoQcmVncmVzc2lvbl9mb3VuZBgdIAEoCzIXLmYxMC52MS5SZWdyZXNzaW9uRm91bmRIABI3ChJyZWdyZXNzaW9uX2NsYWltZWQYHiABKAsyGS5mMTAudjEuUmVncmVzc2lvbkNsYWltZWRIABIeCgVjbGFpbRgfIAEoCzINLmYxMC52MS5DbGFpbUgAEioKCmFza19yYWlzZWQYICABKAsyFC5hZ2VudHMudjEuQXNrUmFpc2VkSAASLgoMYXNrX2Fuc3dlcmVkGCEgASgLMhYuYWdlbnRzLnYxLkFza0Fuc3dlcmVkSAASLwoOd2F0Y2hfcmVwb3J0ZWQYIiABKAsyFS5mMTAudjEuV2F0Y2hSZXBvcnRlZEgAEjMKEHBhcmVudF9kZWxpdmVyZWQYIyABKAsyFy5mMTAudjEuUGFyZW50RGVsaXZlcmVkSAASKQoLYmF0Y2hfZW5kZWQYJCABKAsyEi5mMTAudjEuQmF0Y2hFbmRlZEgAEjEKD3Byb2Nlc3NfY2hhbmdlZBglIAEoCzIWLmYxMC52MS5Qcm9jZXNzQ2hhbmdlZEgAEisKDGRheV9wcm9wb3NlZBgmIAEoCzITLmYxMC52MS5EYXlQcm9wb3NlZEgAEicKCmRheV9lZGl0ZWQYJyABKAsyES5mMTAudjEuRGF5RWRpdGVkSAASLgoOZGF5X3Rhc2tfbW92ZWQYKCABKAsyFC5mMTAudjEuRGF5VGFza01vdmVkSAASMAoPZGF5X3Rhc2tfbGFuZGVkGCkgASgLMhUuZjEwLnYxLkRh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a3MYASADKAkiGQoIRGF5QWZ0ZXISDQoFdGFza3MYASADKAki8QEKCURheUVkaXRlZBILCgNkYXkYASABKAkSDAoEdGFzaxgCIAEoCRIhCgVvcmRlchgDIAEoCzIQLmYxMC52MS5EYXlPcmRlckgAEg8KBWdyb3VwGAQgASgJSAASDgoEbm90ZRgFIAEoCUgAEiEKBWFmdGVyGAYgASgLMhAuZjEwLnYxLkRheUFmdGVySAASIwoGd2luZG93GAcgASgLMhEuZjEwLnYxLkRheVdpbmRvd0gAEiAKBWFkZGVkGAggASgLMg8uZjEwLnYxLkRheUl0ZW1IABIRCgdyZW1vdmVkGAkgASgJSABCCAoGY2hhbmdlIoUBCgxEYXlUYXNrTW92ZWQSCwoDZGF5GAEgASgJEgwKBHRhc2sYAiABKAkSCgoCdG8YAyABKAkSDgoGcmVhc29uGAQgASgJEiEKBndpbmRvdxgFIAEoCzIRLmYxMC52MS5EYXlXaW5kb3cSDQoFc3RhZ2UYBiABKAkSDAoEbmV4dBgHIAEoCSJtCg1EYXlUYXNrTGFuZGVkEgsKA2RheRgBIAEoCRIMCgR0YXNrGAIgASgJEgoKAnByGAMgASgFEg0KBXN0YXRlGAQgASgJEiYKAmF0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcDJYCgxFdmVudFNlcnZpY2USSAoLV2F0Y2hFdmVudHMSGi5mMTAudjEuV2F0Y2hFdmVudHNSZXF1ZXN0GhsuZjEwLnYxLldhdGNoRXZlbnRzUmVzcG9uc2UwAUKDAQoKY29tLmYxMC52MUILRXZlbnRzUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM", [file_agents_v1_asks, file_google_protobuf_timestamp]);
+  fileDesc("ChNmMTAvdjEvZXZlbnRzLnByb3RvEgZmMTAudjEiRwoNRm9sbG93UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEiUKBmNhbGxlchgCIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ik8KDkZvbGxvd1Jlc3BvbnNlEicKB3NvdXJjZXMYASADKAsyFi5mMTAudjEuRm9sbG93ZWRTb3VyY2USFAoMaG9sZF9zZWNvbmRzGAIgASgFIpEBCg5Gb2xsb3dlZFNvdXJjZRIMCgRuYW1lGAEgASgJEi8KC2Fuc3dlcmVkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBINCgVlcnJvchgDIAEoCRIxCg1saW1pdGVkX3VudGlsGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJfChJXYXRjaEV2ZW50c1JlcXVlc3QSDQoFYWZ0ZXIYASABKAkSDwoHcHJvamVjdBgCIAEoCRIMCgR0YXNrGAMgASgJEgwKBHRhaWwYBCABKAgSDQoFa2luZHMYBSADKAkiQwoTV2F0Y2hFdmVudHNSZXNwb25zZRIcCgVldmVudBgBIAEoCzINLmYxMC52MS5FdmVudBIOCgZjdXJzb3IYAiABKAkixw0KBUV2ZW50EgoKAmlkGAEgASgJEgwKBGtpbmQYAiABKAkSDwoHcHJvamVjdBgDIAEoCRIMCgR0YXNrGAQgASgJEiYKAmF0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIPCgdzZXNzaW9uGAYgASgJEhAKCGNoZWNrb3V0GAcgASgJEg4KBmJyYW5jaBgIIAEoCRIpCgtydW5fc3RhcnRlZBgKIAEoCzISLmYxMC52MS5SdW5TdGFydGVkSAASKwoMc3RlcF9lbnRlcmVkGAsgASgLMhMuZjEwLnYxLlN0ZXBFbnRlcmVkSAASLQoNdGFza19maW5pc2hlZBgMIAEoCzIULmYxMC52MS5UYXNrRmluaXNoZWRIABIxCg9zZXNzaW9uX3N0b3BwZWQYDSABKAsyFi5mMTAudjEuU2Vzc2lvblN0b3BwZWRIABIlCgl0dXJuX3VzZWQYDiABKAsyEC5mMTAudjEuVHVyblVzZWRIABItCg10YXNrX2NhcHR1cmVkGA8gASgLMhQuZjEwLnYxLlRhc2tDYXB0dXJlZEgAEiUKCXByX29wZW5lZBgQIAEoCzIQLmYxMC52MS5Qck9wZW5lZEgAEiYKCWNvbW1pdHRlZBgRIAEoCzIRLmYxMC52MS5Db21taXR0ZWRIABIgCgZwdXNoZWQYEiABKAsyDi5mMTAudjEuUHVzaGVkSAASKwoMd2FpdF9zdGFydGVkGBMgASgLMhMuZjEwLnYxLldhaXRTdGFydGVkSAASJwoKd2FpdF9lbmRlZBgUIAEoCzIRLmYxMC52MS5XYWl0RW5kZWRIABInCgpwbGFuX3NhdmVkGBUgASgLMhEuZjEwLnYxLlBsYW5TYXZlZEgAEjEKD3BsYW5fc3VwZXJzZWRlZBgWIAEoCzIWLmYxMC52MS5QbGFuU3VwZXJzZWRlZEgAEikKC3NwaWtlX3NhdmVkGBcgASgLMhIuZjEwLnYxLlNwaWtlU2F2ZWRIABI4ChNyZXZpZXdfcm91bmRfb3BlbmVkGBggASgLMhkuZjEwLnYxLlJldmlld1JvdW5kT3BlbmVkSAASMQoPZmluZGluZ192ZXJkaWN0GBkgASgLMhYuZjEwLnYxLkZpbmRpbmdWZXJkaWN0SAASLQoNanVkZ2VfdmVyZGljdBgaIAEoCzIULmYxMC52MS5KdWRnZVZlcmRpY3RIABIpCgt0YXNrX2hhbHRlZBgbIAEoCzISLmYxMC52MS5UYXNrSGFsdGVkSAASJwoKdGFza19zaXplZBgcIAEoCzIRLmYxMC52MS5UYXNrU2l6ZWRIABIzChByZWdyZXNzaW9uX2ZvdW5kGB0gASgLMhcuZjEwLnYxLlJlZ3Jlc3Npb25Gb3VuZEgAEjcKEnJlZ3Jlc3Npb25fY2xhaW1lZBgeIAEoCzIZLmYxMC52MS5SZWdyZXNzaW9uQ2xhaW1lZEgAEh4KBWNsYWltGB8gASgLMg0uZjEwLnYxLkNsYWltSAASKgoKYXNrX3JhaXNlZBggIAEoCzIULmFnZW50cy52MS5Bc2tSYWlzZWRIABIuCgxhc2tfYW5zd2VyZWQYISABKAsyFi5hZ2VudHMudjEuQXNrQW5zd2VyZWRIABIvCg53YXRjaF9yZXBvcnRlZBgiIAEoCzIVLmYxMC52MS5XYXRjaFJlcG9ydGVkSAASMwoQcGFyZW50X2RlbGl2ZXJlZBgjIAEoCzIXLmYxMC52MS5QYXJlbnREZWxpdmVyZWRIABIpCgtiYXRjaF9lbmRlZBgkIAEoCzISLmYxMC52MS5CYXRjaEVuZGVkSAASMQoPcHJvY2Vzc19jaGFuZ2VkGCUgASgLMhYuZjEwLnYxLlByb2Nlc3NDaGFuZ2VkSAASKwoMZGF5X3Byb3Bvc2VkGCYgASgLMhMuZjEwLnYxLkRheVByb3Bvc2VkSAASJwoKZGF5X2VkaXRlZBgnIAEoCzIRLmYxMC52MS5EYXlFZGl0ZWRIABIuCg5kYXlfdGFza19tb3ZlZBgoIAEoCzIULmYxMC52MS5EYXlUYXNrTW92ZWRIABIwCg9kYXlfdGFza19sYW5kZWQYKSABKAsyFS5mMTAudjEuRGF5VGFza0xhbmRlZEgAEjEKD3JlcXVlc3RfY2hhbmdlZBgqIAEoCzIWLmYxMC52MS5SZXF1ZXN0Q2hhbmdlZEgAEjgKE3Rhc2tfc3RhdHVzX2NoYW5nZWQYKyABKAsyGS5mMTAudjEuVGFza1N0YXR1c0NoYW5nZWRIAEIJCgdwYXlsb2FkIjsKDEFnZW50UHJvZmlsZRIMCgRraW5kGAEgASgJEg0KBW1vZGVsGAIgASgJEg4KBmVmZm9ydBgDIAEoCSJQCgZUb2tlbnMSDQoFaW5wdXQYASABKAUSDgoGb3V0cHV0GAIgASgFEhMKC2NhY2hlX3dyaXRlGAMgASgFEhIKCmNhY2hlX3JlYWQYBCABKAUi8QEKBVVzYWdlEg0KBWlucHV0GAEgASgFEg4KBm91dHB1dBgCIAEoBRITCgtjYWNoZV93cml0ZRgDIAEoBRISCgpjYWNoZV9yZWFkGAQgASgFEiwKCGJ5X21vZGVsGAUgAygLMhouZjEwLnYxLlVzYWdlLkJ5TW9kZWxFbnRyeRIhCglzdWJhZ2VudHMYBiABKAsyDi5mMTAudjEuVG9rZW5zEg8KB3Rocm91Z2gYByABKAkaPgoMQnlNb2RlbEVudHJ5EgsKA2tleRgBIAEoCRIdCgV2YWx1ZRgCIAEoCzIOLmYxMC52MS5Ub2tlbnM6AjgBIoMBCgpSdW5TdGFydGVkEg0KBXNraWxsGAEgASgJEgwKBGFyZ3MYAiABKAkSEwoLZjEwX3ZlcnNpb24YAyABKAkSDQoFbW9kZWwYBCAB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AmF0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCKGAwoOUmVxdWVzdENoYW5nZWQSCgoCcHIYASABKAUSDwoHY2hhbmdlZBgCIAMoCRINCgVzdGF0ZRgDIAEoCRINCgVkcmFmdBgEIAEoCRIMCgRoZWFkGAUgASgJEg4KBmNoZWNrcxgGIAEoCRIRCgltZXJnZWFibGUYByABKAkSEAoIZGVjaXNpb24YCCABKAkSEQoJcmV2aWV3X2J5GAkgASgJEhQKDHJldmlld19zdGF0ZRgKIAEoCRItCglyZXZpZXdfYXQYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCW1lcmdlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLQoJY2xvc2VkX2F0GA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCglhZGRpdGlvbnMYDiABKAUSEQoJZGVsZXRpb25zGA8gASgFEg0KBXRpdGxlGBAgASgJEgsKA3VybBgRIAEoCSJaChFUYXNrU3RhdHVzQ2hhbmdlZBIMCgR0YXNrGAEgASgJEg4KBnN0YXR1cxgCIAEoCRILCgN3YXMYAyABKAkSDQoFdGl0bGUYBCABKAkSCwoDdXJsGAUgASgJMpEBCgxFdmVudFNlcnZpY2USSAoLV2F0Y2hFdmVudHMSGi5mMTAudjEuV2F0Y2hFdmVudHNSZXF1ZXN0GhsuZjEwLnYxLldhdGNoRXZlbnRzUmVzcG9uc2UwARI3CgZGb2xsb3cSFS5mMTAudjEuRm9sbG93UmVxdWVzdBoWLmYxMC52MS5Gb2xsb3dSZXNwb25zZUKDAQoKY29tLmYxMC52MUILRXZlbnRzUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM", [file_agents_v1_asks, file_f10_v1_caller, file_google_protobuf_timestamp]);
+
+/**
+ * @generated from message f10.v1.FollowRequest
+ */
+export type FollowRequest = Message<"f10.v1.FollowRequest"> & {
+  /**
+   * project is the main checkout's path.
+   *
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from field: f10.v1.CallerContext caller = 2;
+   */
+  caller?: CallerContext | undefined;
+};
+
+/**
+ * Describes the message f10.v1.FollowRequest.
+ * Use `create(FollowRequestSchema)` to create a new message.
+ */
+export const FollowRequestSchema: GenMessage<FollowRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 0);
+
+/**
+ * @generated from message f10.v1.FollowResponse
+ */
+export type FollowResponse = Message<"f10.v1.FollowResponse"> & {
+  /**
+   * sources is the host, then the tracker, as the daemon last read each.
+   *
+   * @generated from field: repeated f10.v1.FollowedSource sources = 1;
+   */
+  sources: FollowedSource[];
+
+  /**
+   * hold_seconds is how long the project stays followed after this call, so
+   * a client repeats it well inside that.
+   *
+   * @generated from field: int32 hold_seconds = 2;
+   */
+  holdSeconds: number;
+};
+
+/**
+ * Describes the message f10.v1.FollowResponse.
+ * Use `create(FollowResponseSchema)` to create a new message.
+ */
+export const FollowResponseSchema: GenMessage<FollowResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 1);
+
+/**
+ * A FollowedSource is how fresh one source's facts are for a followed
+ * project.
+ *
+ * @generated from message f10.v1.FollowedSource
+ */
+export type FollowedSource = Message<"f10.v1.FollowedSource"> & {
+  /**
+   * name is host or tracker.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * answered_at is when the source last answered, unset when it never did.
+   *
+   * @generated from field: google.protobuf.Timestamp answered_at = 2;
+   */
+  answeredAt?: Timestamp | undefined;
+
+  /**
+   * error is why the last read failed, empty when it answered.
+   *
+   * @generated from field: string error = 3;
+   */
+  error: string;
+
+  /**
+   * limited_until is set while the source's rate limit holds every read:
+   * when reading resumes, or the next try where the source names no time.
+   *
+   * @generated from field: google.protobuf.Timestamp limited_until = 4;
+   */
+  limitedUntil?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message f10.v1.FollowedSource.
+ * Use `create(FollowedSourceSchema)` to create a new message.
+ */
+export const FollowedSourceSchema: GenMessage<FollowedSource> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 2);
 
 /**
  * @generated from message f10.v1.WatchEventsRequest
@@ -67,7 +164,7 @@ export type WatchEventsRequest = Message<"f10.v1.WatchEventsRequest"> & {
  * Use `create(WatchEventsRequestSchema)` to create a new message.
  */
 export const WatchEventsRequestSchema: GenMessage<WatchEventsRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 0);
+  messageDesc(file_f10_v1_events, 3);
 
 /**
  * @generated from message f10.v1.WatchEventsResponse
@@ -94,7 +191,7 @@ export type WatchEventsResponse = Message<"f10.v1.WatchEventsResponse"> & {
  * Use `create(WatchEventsResponseSchema)` to create a new message.
  */
 export const WatchEventsResponseSchema: GenMessage<WatchEventsResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 1);
+  messageDesc(file_f10_v1_events, 4);
 
 /**
  * An Event is one ledger row. A kind this server does not know arrives with
@@ -350,6 +447,18 @@ export type Event = Message<"f10.v1.Event"> & {
      */
     value: DayTaskLanded;
     case: "dayTaskLanded";
+  } | {
+    /**
+     * @generated from field: f10.v1.RequestChanged request_changed = 42;
+     */
+    value: RequestChanged;
+    case: "requestChanged";
+  } | {
+    /**
+     * @generated from field: f10.v1.TaskStatusChanged task_status_changed = 43;
+     */
+    value: TaskStatusChanged;
+    case: "taskStatusChanged";
   } | { case: undefined; value?: undefined };
 };
 
@@ -358,7 +467,7 @@ export type Event = Message<"f10.v1.Event"> & {
  * Use `create(EventSchema)` to create a new message.
  */
 export const EventSchema: GenMessage<Event> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 2);
+  messageDesc(file_f10_v1_events, 5);
 
 /**
  * AgentProfile is the profile f10 started the agent with; an empty segment
@@ -388,7 +497,7 @@ export type AgentProfile = Message<"f10.v1.AgentProfile"> & {
  * Use `create(AgentProfileSchema)` to create a new message.
  */
 export const AgentProfileSchema: GenMessage<AgentProfile> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 3);
+  messageDesc(file_f10_v1_events, 6);
 
 /**
  * Tokens is the four token counts of an API usage.
@@ -422,7 +531,7 @@ export type Tokens = Message<"f10.v1.Tokens"> & {
  * Use `create(TokensSchema)` to create a new message.
  */
 export const TokensSchema: GenMessage<Tokens> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 4);
+  messageDesc(file_f10_v1_events, 7);
 
 /**
  * Usage is one turn's tokens: the session's own, by model when the turn used
@@ -472,7 +581,7 @@ export type Usage = Message<"f10.v1.Usage"> & {
  * Use `create(UsageSchema)` to create a new message.
  */
 export const UsageSchema: GenMessage<Usage> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 5);
+  messageDesc(file_f10_v1_events, 8);
 
 /**
  * RunStarted is ledger kind run_started: an f10 skill starting.
@@ -516,7 +625,7 @@ export type RunStarted = Message<"f10.v1.RunStarted"> & {
  * Use `create(RunStartedSchema)` to create a new message.
  */
 export const RunStartedSchema: GenMessage<RunStarted> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 6);
+  messageDesc(file_f10_v1_events, 9);
 
 /**
  * StepEntered is ledger kind step_entered: a step load and the steps it named.
@@ -535,7 +644,7 @@ export type StepEntered = Message<"f10.v1.StepEntered"> & {
  * Use `create(StepEnteredSchema)` to create a new message.
  */
 export const StepEnteredSchema: GenMessage<StepEntered> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 7);
+  messageDesc(file_f10_v1_events, 10);
 
 /**
  * TaskFinished is ledger kind task_finished: a task closed, its id in args,
@@ -568,7 +677,7 @@ export type TaskFinished = Message<"f10.v1.TaskFinished"> & {
  * Use `create(TaskFinishedSchema)` to create a new message.
  */
 export const TaskFinishedSchema: GenMessage<TaskFinished> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 8);
+  messageDesc(file_f10_v1_events, 11);
 
 /**
  * SessionStopped is ledger kind session_stopped: a turn ending.
@@ -627,7 +736,7 @@ export type SessionStopped = Message<"f10.v1.SessionStopped"> & {
  * Use `create(SessionStoppedSchema)` to create a new message.
  */
 export const SessionStoppedSchema: GenMessage<SessionStopped> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 9);
+  messageDesc(file_f10_v1_events, 12);
 
 /**
  * TurnUsed is ledger kind turn_used: the tokens a turn spent.
@@ -646,7 +755,7 @@ export type TurnUsed = Message<"f10.v1.TurnUsed"> & {
  * Use `create(TurnUsedSchema)` to create a new message.
  */
 export const TurnUsedSchema: GenMessage<TurnUsed> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 10);
+  messageDesc(file_f10_v1_events, 13);
 
 /**
  * TaskCaptured is ledger kind task_captured: a tracker issue created.
@@ -675,7 +784,7 @@ export type TaskCaptured = Message<"f10.v1.TaskCaptured"> & {
  * Use `create(TaskCapturedSchema)` to create a new message.
  */
 export const TaskCapturedSchema: GenMessage<TaskCaptured> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 11);
+  messageDesc(file_f10_v1_events, 14);
 
 /**
  * PrOpened is ledger kind pr_opened: a PR or MR opened.
@@ -699,7 +808,7 @@ export type PrOpened = Message<"f10.v1.PrOpened"> & {
  * Use `create(PrOpenedSchema)` to create a new message.
  */
 export const PrOpenedSchema: GenMessage<PrOpened> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 12);
+  messageDesc(file_f10_v1_events, 15);
 
 /**
  * Committed is ledger kind committed: a commit made.
@@ -728,7 +837,7 @@ export type Committed = Message<"f10.v1.Committed"> & {
  * Use `create(CommittedSchema)` to create a new message.
  */
 export const CommittedSchema: GenMessage<Committed> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 13);
+  messageDesc(file_f10_v1_events, 16);
 
 /**
  * Pushed is ledger kind pushed: a push that moved refs.
@@ -759,7 +868,7 @@ export type Pushed = Message<"f10.v1.Pushed"> & {
  * Use `create(PushedSchema)` to create a new message.
  */
 export const PushedSchema: GenMessage<Pushed> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 14);
+  messageDesc(file_f10_v1_events, 17);
 
 /**
  * WaitStarted is ledger kind wait_started: a run starting to wait on the user.
@@ -783,7 +892,7 @@ export type WaitStarted = Message<"f10.v1.WaitStarted"> & {
  * Use `create(WaitStartedSchema)` to create a new message.
  */
 export const WaitStartedSchema: GenMessage<WaitStarted> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 15);
+  messageDesc(file_f10_v1_events, 18);
 
 /**
  * WaitEnded is ledger kind wait_ended: that wait over, by the hook event
@@ -813,7 +922,7 @@ export type WaitEnded = Message<"f10.v1.WaitEnded"> & {
  * Use `create(WaitEndedSchema)` to create a new message.
  */
 export const WaitEndedSchema: GenMessage<WaitEnded> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 16);
+  messageDesc(file_f10_v1_events, 19);
 
 /**
  * PlanSaved is ledger kind plan_saved: a plan file written.
@@ -837,7 +946,7 @@ export type PlanSaved = Message<"f10.v1.PlanSaved"> & {
  * Use `create(PlanSavedSchema)` to create a new message.
  */
 export const PlanSavedSchema: GenMessage<PlanSaved> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 17);
+  messageDesc(file_f10_v1_events, 20);
 
 /**
  * PlanSuperseded is ledger kind plan_superseded: a plan moved into the archive.
@@ -866,7 +975,7 @@ export type PlanSuperseded = Message<"f10.v1.PlanSuperseded"> & {
  * Use `create(PlanSupersededSchema)` to create a new message.
  */
 export const PlanSupersededSchema: GenMessage<PlanSuperseded> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 18);
+  messageDesc(file_f10_v1_events, 21);
 
 /**
  * SpikeSaved is ledger kind spike_saved: a spike report written.
@@ -890,7 +999,7 @@ export type SpikeSaved = Message<"f10.v1.SpikeSaved"> & {
  * Use `create(SpikeSavedSchema)` to create a new message.
  */
 export const SpikeSavedSchema: GenMessage<SpikeSaved> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 19);
+  messageDesc(file_f10_v1_events, 22);
 
 /**
  * ReviewRoundOpened is ledger kind review_round_opened: a findings file's
@@ -940,7 +1049,7 @@ export type ReviewRoundOpened = Message<"f10.v1.ReviewRoundOpened"> & {
  * Use `create(ReviewRoundOpenedSchema)` to create a new message.
  */
 export const ReviewRoundOpenedSchema: GenMessage<ReviewRoundOpened> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 20);
+  messageDesc(file_f10_v1_events, 23);
 
 /**
  * FindingVerdict is ledger kind finding_verdict: a finding whose verdict or
@@ -990,7 +1099,7 @@ export type FindingVerdict = Message<"f10.v1.FindingVerdict"> & {
  * Use `create(FindingVerdictSchema)` to create a new message.
  */
 export const FindingVerdictSchema: GenMessage<FindingVerdict> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 21);
+  messageDesc(file_f10_v1_events, 24);
 
 /**
  * JudgeVerdict is ledger kind judge_verdict: a verdict file's verdict and
@@ -1060,7 +1169,7 @@ export type JudgeVerdict = Message<"f10.v1.JudgeVerdict"> & {
  * Use `create(JudgeVerdictSchema)` to create a new message.
  */
 export const JudgeVerdictSchema: GenMessage<JudgeVerdict> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 22);
+  messageDesc(file_f10_v1_events, 25);
 
 /**
  * TaskHalted is ledger kind task_halted: a task its batch stopped, with the
@@ -1110,7 +1219,7 @@ export type TaskHalted = Message<"f10.v1.TaskHalted"> & {
  * Use `create(TaskHaltedSchema)` to create a new message.
  */
 export const TaskHaltedSchema: GenMessage<TaskHalted> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 23);
+  messageDesc(file_f10_v1_events, 26);
 
 /**
  * BatchEnded is ledger kind batch_ended: a batch the daemon ran reached its
@@ -1152,7 +1261,7 @@ export type BatchEnded = Message<"f10.v1.BatchEnded"> & {
  * Use `create(BatchEndedSchema)` to create a new message.
  */
 export const BatchEndedSchema: GenMessage<BatchEnded> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 24);
+  messageDesc(file_f10_v1_events, 27);
 
 /**
  * TaskSized is ledger kind task_sized: a branch's diffstat against its base.
@@ -1186,7 +1295,7 @@ export type TaskSized = Message<"f10.v1.TaskSized"> & {
  * Use `create(TaskSizedSchema)` to create a new message.
  */
 export const TaskSizedSchema: GenMessage<TaskSized> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 25);
+  messageDesc(file_f10_v1_events, 28);
 
 /**
  * RegressionFound is ledger kind regression_found: a bug task's root cause
@@ -1290,7 +1399,7 @@ export type RegressionFound = Message<"f10.v1.RegressionFound"> & {
  * Use `create(RegressionFoundSchema)` to create a new message.
  */
 export const RegressionFoundSchema: GenMessage<RegressionFound> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 26);
+  messageDesc(file_f10_v1_events, 29);
 
 /**
  * RegressionClaimed is ledger kind regression_claimed: a task whose own text
@@ -1315,7 +1424,7 @@ export type RegressionClaimed = Message<"f10.v1.RegressionClaimed"> & {
  * Use `create(RegressionClaimedSchema)` to create a new message.
  */
 export const RegressionClaimedSchema: GenMessage<RegressionClaimed> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 27);
+  messageDesc(file_f10_v1_events, 30);
 
 /**
  * ProcessChanged is ledger kind process_changed: a process proposal the user
@@ -1405,7 +1514,7 @@ export type ProcessChanged = Message<"f10.v1.ProcessChanged"> & {
  * Use `create(ProcessChangedSchema)` to create a new message.
  */
 export const ProcessChangedSchema: GenMessage<ProcessChanged> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 28);
+  messageDesc(file_f10_v1_events, 31);
 
 /**
  * ParentDelivered is ledger kind parent_delivered: a batch's or the
@@ -1440,7 +1549,7 @@ export type ParentDelivered = Message<"f10.v1.ParentDelivered"> & {
  * Use `create(ParentDeliveredSchema)` to create a new message.
  */
 export const ParentDeliveredSchema: GenMessage<ParentDelivered> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 29);
+  messageDesc(file_f10_v1_events, 32);
 
 /**
  * WatchReported is ledger kind watch_reported: a fact the watcher told about
@@ -1484,7 +1593,7 @@ export type WatchReported = Message<"f10.v1.WatchReported"> & {
  * Use `create(WatchReportedSchema)` to create a new message.
  */
 export const WatchReportedSchema: GenMessage<WatchReported> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 30);
+  messageDesc(file_f10_v1_events, 33);
 
 /**
  * Claim is every state_* ledger kind: a recorded state call, its arguments
@@ -1571,7 +1680,7 @@ export type Claim = Message<"f10.v1.Claim"> & {
  * Use `create(ClaimSchema)` to create a new message.
  */
 export const ClaimSchema: GenMessage<Claim> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 31);
+  messageDesc(file_f10_v1_events, 34);
 
 /**
  * A DayWindow is when a task should land. Either end may be unset. zone is
@@ -1602,7 +1711,7 @@ export type DayWindow = Message<"f10.v1.DayWindow"> & {
  * Use `create(DayWindowSchema)` to create a new message.
  */
 export const DayWindowSchema: GenMessage<DayWindow> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 32);
+  messageDesc(file_f10_v1_events, 35);
 
 /**
  * A DayGroup is a short label tasks share, such as "merge now", with one
@@ -1627,7 +1736,7 @@ export type DayGroup = Message<"f10.v1.DayGroup"> & {
  * Use `create(DayGroupSchema)` to create a new message.
  */
 export const DayGroupSchema: GenMessage<DayGroup> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 33);
+  messageDesc(file_f10_v1_events, 36);
 
 /**
  * A DayItem is one task as a proposal or a person places it.
@@ -1688,7 +1797,7 @@ export type DayItem = Message<"f10.v1.DayItem"> & {
  * Use `create(DayItemSchema)` to create a new message.
  */
 export const DayItemSchema: GenMessage<DayItem> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 34);
+  messageDesc(file_f10_v1_events, 37);
 
 /**
  * A DayLeftOut is a task kept out of the Day, and why.
@@ -1712,7 +1821,7 @@ export type DayLeftOut = Message<"f10.v1.DayLeftOut"> & {
  * Use `create(DayLeftOutSchema)` to create a new message.
  */
 export const DayLeftOutSchema: GenMessage<DayLeftOut> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 35);
+  messageDesc(file_f10_v1_events, 38);
 
 /**
  * DayProposed is ledger kind day_proposed: a whole Day as an agent proposed
@@ -1754,7 +1863,7 @@ export type DayProposed = Message<"f10.v1.DayProposed"> & {
  * Use `create(DayProposedSchema)` to create a new message.
  */
 export const DayProposedSchema: GenMessage<DayProposed> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 36);
+  messageDesc(file_f10_v1_events, 39);
 
 /**
  * A DayOrder is the Day's tasks in the order a person put them.
@@ -1773,7 +1882,7 @@ export type DayOrder = Message<"f10.v1.DayOrder"> & {
  * Use `create(DayOrderSchema)` to create a new message.
  */
 export const DayOrderSchema: GenMessage<DayOrder> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 37);
+  messageDesc(file_f10_v1_events, 40);
 
 /**
  * A DayAfter is the tasks a person says must land before one.
@@ -1792,7 +1901,7 @@ export type DayAfter = Message<"f10.v1.DayAfter"> & {
  * Use `create(DayAfterSchema)` to create a new message.
  */
 export const DayAfterSchema: GenMessage<DayAfter> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 38);
+  messageDesc(file_f10_v1_events, 41);
 
 /**
  * DayEdited is ledger kind day_edited: one change a person made. It wins
@@ -1872,7 +1981,7 @@ export type DayEdited = Message<"f10.v1.DayEdited"> & {
  * Use `create(DayEditedSchema)` to create a new message.
  */
 export const DayEditedSchema: GenMessage<DayEdited> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 39);
+  messageDesc(file_f10_v1_events, 42);
 
 /**
  * DayTaskMoved is ledger kind day_task_moved: a task put off from day to
@@ -1927,7 +2036,7 @@ export type DayTaskMoved = Message<"f10.v1.DayTaskMoved"> & {
  * Use `create(DayTaskMovedSchema)` to create a new message.
  */
 export const DayTaskMovedSchema: GenMessage<DayTaskMoved> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 40);
+  messageDesc(file_f10_v1_events, 43);
 
 /**
  * DayTaskLanded is ledger kind day_task_landed: the host's word that the
@@ -1969,7 +2078,167 @@ export type DayTaskLanded = Message<"f10.v1.DayTaskLanded"> & {
  * Use `create(DayTaskLandedSchema)` to create a new message.
  */
 export const DayTaskLandedSchema: GenMessage<DayTaskLanded> = /*@__PURE__*/
-  messageDesc(file_f10_v1_events, 41);
+  messageDesc(file_f10_v1_events, 44);
+
+/**
+ * RequestChanged is ledger kind request_changed: a read of the host found a
+ * request standing differently from what was last known. Every field but
+ * changed is where it stands now; a fact the read did not ask for is empty.
+ *
+ * @generated from message f10.v1.RequestChanged
+ */
+export type RequestChanged = Message<"f10.v1.RequestChanged"> & {
+  /**
+   * @generated from field: int32 pr = 1;
+   */
+  pr: number;
+
+  /**
+   * changed names the facts that moved: state, head, checks, review,
+   * mergeable, draft. Empty marks a baseline: the first read of a request
+   * nothing was known about.
+   *
+   * @generated from field: repeated string changed = 2;
+   */
+  changed: string[];
+
+  /**
+   * state is open, merged or closed.
+   *
+   * @generated from field: string state = 3;
+   */
+  state: string;
+
+  /**
+   * draft is yes or no.
+   *
+   * @generated from field: string draft = 4;
+   */
+  draft: string;
+
+  /**
+   * @generated from field: string head = 5;
+   */
+  head: string;
+
+  /**
+   * checks is green, red or pending.
+   *
+   * @generated from field: string checks = 6;
+   */
+  checks: string;
+
+  /**
+   * mergeable is clean, conflicts, blocked or behind.
+   *
+   * @generated from field: string mergeable = 7;
+   */
+  mergeable: string;
+
+  /**
+   * decision is the host's review decision: approved, changes_requested or
+   * review_required.
+   *
+   * @generated from field: string decision = 8;
+   */
+  decision: string;
+
+  /**
+   * review_by, review_state and review_at are the latest review.
+   *
+   * @generated from field: string review_by = 9;
+   */
+  reviewBy: string;
+
+  /**
+   * @generated from field: string review_state = 10;
+   */
+  reviewState: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp review_at = 11;
+   */
+  reviewAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp merged_at = 12;
+   */
+  mergedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp closed_at = 13;
+   */
+  closedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: int32 additions = 14;
+   */
+  additions: number;
+
+  /**
+   * @generated from field: int32 deletions = 15;
+   */
+  deletions: number;
+
+  /**
+   * @generated from field: string title = 16;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string url = 17;
+   */
+  url: string;
+};
+
+/**
+ * Describes the message f10.v1.RequestChanged.
+ * Use `create(RequestChangedSchema)` to create a new message.
+ */
+export const RequestChangedSchema: GenMessage<RequestChanged> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 45);
+
+/**
+ * TaskStatusChanged is ledger kind task_status_changed: a read of the
+ * tracker found a task in another status than was last known.
+ *
+ * @generated from message f10.v1.TaskStatusChanged
+ */
+export type TaskStatusChanged = Message<"f10.v1.TaskStatusChanged"> & {
+  /**
+   * @generated from field: string task = 1;
+   */
+  task: string;
+
+  /**
+   * @generated from field: string status = 2;
+   */
+  status: string;
+
+  /**
+   * was is the status before, empty for a task first seen.
+   *
+   * @generated from field: string was = 3;
+   */
+  was: string;
+
+  /**
+   * @generated from field: string title = 4;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string url = 5;
+   */
+  url: string;
+};
+
+/**
+ * Describes the message f10.v1.TaskStatusChanged.
+ * Use `create(TaskStatusChangedSchema)` to create a new message.
+ */
+export const TaskStatusChangedSchema: GenMessage<TaskStatusChanged> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 46);
 
 /**
  * EventService streams the ledger, the log every f10 event lands in.
@@ -1989,6 +2258,19 @@ export const EventService: GenService<{
     methodKind: "server_streaming";
     input: typeof WatchEventsRequestSchema;
     output: typeof WatchEventsResponseSchema;
+  },
+  /**
+   * Follow says a page showing project's tasks is open. The daemon reads the
+   * host and the tracker for a project only while such a call is recent, and
+   * records what changed as request_changed and task_status_changed rows. A
+   * page repeats it while it is visible.
+   *
+   * @generated from rpc f10.v1.EventService.Follow
+   */
+  follow: {
+    methodKind: "unary";
+    input: typeof FollowRequestSchema;
+    output: typeof FollowResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_f10_v1_events, 0);

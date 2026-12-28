@@ -11,6 +11,12 @@ export function ago(ts: Timestamp | undefined, now = Date.now()): string {
   return `${Math.floor(s / 86400)}d ago`;
 }
 
+/** clockTime is a time of day as the device shows it, such as 14:05. */
+export function clockTime(ts: Timestamp | undefined): string {
+  if (!ts) return "";
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }).format(timestampDate(ts));
+}
+
 /** phaseWord is a phase status as the status command prints it. */
 export function phaseWord(p: PhaseStatus): string {
   return PhaseStatus[p]?.toLowerCase() ?? "unknown";

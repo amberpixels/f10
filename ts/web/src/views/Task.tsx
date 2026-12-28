@@ -14,7 +14,7 @@ import { href } from "../router";
 import { caller, can } from "../session";
 import { api, rememberTitles, runs } from "../store";
 import { NextLine } from "./Board";
-import { Checks, Phases, PrLink, Section, Stopped, TaskList, TaskName } from "./common";
+import { Checks, Phases, PrLink, Section, SourceNotice, StaleTag, Stopped, TaskList, TaskName, useFollow } from "./common";
 import { Forward } from "./Start";
 
 export function kindWord(k: ArtifactKind): string {
@@ -207,6 +207,8 @@ export function TaskView(props: { root: string; task: string }) {
   const [error, setError] = useState("");
   const c = caller.value;
 
+  useFollow(root);
+
   // the run list moves with live events; the task's own read follows it
   const tick = runs.value;
 
@@ -255,7 +257,10 @@ export function TaskView(props: { root: string; task: string }) {
         <p class="small">
           <a href={href("/project", { p: root })}>All tasks</a>
           {card?.stage && <span class="tag">{card.stage}</span>}
+          {card && <StaleTag source="tracker" />}
+          {card?.pr && <StaleTag source="host" />}
         </p>
+        <SourceNotice />
         {url && (
           <p>
             <a href={url} target="_blank" rel="noopener noreferrer">

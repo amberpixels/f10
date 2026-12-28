@@ -38,6 +38,7 @@ var procedures = map[string]Scope{
 	f10v1connect.RunServiceGetRunStatusProcedure:       ScopeRead,
 	f10v1connect.BoardServiceGetBoardProcedure:         ScopeRead,
 	f10v1connect.EventServiceWatchEventsProcedure:      ScopeRead,
+	f10v1connect.EventServiceFollowProcedure:           ScopeRead,
 	f10v1connect.ArtifactServiceListArtifactsProcedure: ScopeRead,
 	f10v1connect.ArtifactServiceGetArtifactProcedure:   ScopeRead,
 	f10v1connect.ArtifactServiceGetTaskCardProcedure:   ScopeRead,
