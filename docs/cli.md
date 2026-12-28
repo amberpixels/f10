@@ -2414,12 +2414,13 @@ It also holds what was left out and what was put off.
   It reads the board fresh.
 - **`f10 day propose <file | ->`** saves a proposal read as JSON, with three keys.
   Each entry of `groups` has a `name` and a `reason`.
-  `tasks` is in order, and each entry has a `task` and a `group`.
+  `tasks` is in order, and each entry has a `task`, a `group` and a `label`, the short name the page prints under the task's circle.
   Where they apply, an entry also has a `note`, `after` and a `window` with `start`, `end` and `zone`.
   Each entry of `left_out` has a `task` and a `reason`.
   The daemon adds each task's request and the size of its change.
   It refuses a key it does not know, a task the project does not know and a task named twice.
   It also refuses a window that ends before it starts, a zone that is no IANA name and a date before today.
+  A label is refused when it is longer than 40 characters, holds a line break or is the label of another task in the proposal.
   Each refusal names the entry.
 - **Merged comes from the host.** A read with a check asks the host about the Day's unfinished requests only, in one query, and records each one that merged or closed unmerged.
   The same query settles the requests the saved Days of the last 14 days left unfinished.

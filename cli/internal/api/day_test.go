@@ -641,3 +641,24 @@ func TestDayServiceOverTheWire(t *testing.T) {
 		t.Error("a date that is none was read")
 	}
 }
+
+// A label is a proposal's alone: a task added by an edit carries none, so
+// no label reaches the Day unchecked.
+func TestAnAddedTaskCarriesNoLabel(t *testing.T) {
+	src, _ := daySrc(t, monday, dayRow("FT-1", "First", 11), dayRow("FT-2", "Second", 12))
+	s := &dayService{}
+
+	if _, err := propose(src, proposal("FT-1")); err != nil {
+		t.Fatal(err)
+	}
+
+	added := &f10v1.DayItem{Task: "FT-2", Label: strings.Repeat("a", labelMax+1)}
+	if _, err := edit(src, &f10v1.DayEdited{Task: "FT-2", Change: &f10v1.DayEdited_Added{Added: added}}); err != nil {
+		t.Fatal(err)
+	}
+
+	d := mustDay(t, s, src, "2026-12-28")
+	if len(d.GetTasks()) != 2 || d.GetTasks()[1].GetLabel() != "" {
+		t.Errorf("tasks = %v, want FT-2 added with no label", d.GetTasks())
+	}
+}

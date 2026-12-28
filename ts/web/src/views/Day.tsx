@@ -43,7 +43,7 @@ const id = (t: DayTask) => t.task?.id ?? "";
 const anchor = (task: string) => `day-task-${task}`;
 
 /** The row of circles: its height, where the rail runs in it, and a circle's box. */
-const ROW = 84;
+const ROW = 88;
 const RAIL = 56;
 const MARK = 64;
 /** The highest an arc rises above the rail. */

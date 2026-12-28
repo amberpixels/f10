@@ -241,6 +241,7 @@ next       the board's next move for it, or ""
 
 The shape is versioned apart from the API.
 A field is added only in a new version, and a template keeps getting the version it declared for as long as the dashboard can produce it.
+So version 1 has no `label`: a template names a task by its `title`, and the proposal's short names are the built-in timeline's alone.
 
 ### What a template cannot do
 

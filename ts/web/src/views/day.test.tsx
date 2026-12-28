@@ -146,7 +146,7 @@ describe("the Day's timeline", () => {
     // the finished part runs to the last finished task
     expect(root.querySelector(".day-rail.done")!.getAttribute("data-through")).toBe("0");
     // the lines stretch over the columns, a unit per column
-    expect(root.querySelector(".day-lines")!.getAttribute("viewBox")).toBe("0 0 4 84");
+    expect(root.querySelector(".day-lines")!.getAttribute("viewBox")).toBe("0 0 4 88");
   });
 
   it("names every task under its circle: its label, else its title, with the whole title on hover", () => {

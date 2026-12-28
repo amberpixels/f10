@@ -583,7 +583,8 @@ func edit(src daySources, in *f10v1.DayEdited) (string, error) {
 			return "", err
 		}
 
-		e.Task, c.Added.Task = task, task
+		// a label is a proposal's, which checks it against the Day's other labels
+		e.Task, c.Added.Task, c.Added.Label = task, task, ""
 		fill(c.Added, rows)
 		sized(src, []*f10v1.DayItem{c.Added})
 	default:
