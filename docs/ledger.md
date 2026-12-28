@@ -104,11 +104,11 @@ A row is written once per change, never once per read, so a request that stands 
 - `request_changed` is a request standing differently from what was last known.
   `changed` names the facts that moved: `state`, `head`, `checks`, `review`, `mergeable` and `draft`.
   The other keys are where the request stands now: `state` is open, merged or closed, `checks` is green, red or pending, `mergeable` is clean, conflicts, blocked or behind, and `decision`, `review_by`, `review_state` and `review_at` are the review decision and the latest review.
-  A key the read did not ask for keeps the value last known.
+  A key the read did not ask for keeps the value last known. A read of every fact that finds no checks or no review decision records it as cleared, so a new head does not keep the old head's green.
   The row's task is the task the request joins, empty for a request with none.
   What was last known is the newest row for the request, else the saved board. A request neither knows gets a row with an empty `changed`, which is its baseline.
-  Two readers write it. The daemon's poller reads every fact, for the projects a dashboard page has open ([cli.md](cli.md#dashboard)). A watch pass writes `state`, `head` and `draft` for the requests it read.
-  `checks` is the head's rollup of every check, and only the poller writes it, because a watch pass counts the required checks alone.
+  Two readers write it. The daemon's poller reads every fact, for the projects a dashboard page has open ([cli.md](cli.md#dashboard)). A watch pass writes `state` and `head` for the requests it read.
+  `checks` is the head's rollup of every check, and only the poller writes it and `draft`, because a watch pass counts the required checks alone and does not read the draft mark.
 - `task_status_changed` is a task in another status than was last known.
   `status` is the status now and `was` the one before, empty for a task first seen.
   A task that left the tracker's list of open tasks is recorded as `closed` where the tracker cannot say what changed.

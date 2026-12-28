@@ -2399,6 +2399,7 @@ It also holds what was left out and what was put off.
   A request closed unmerged is shown as closed and stays asked about, because it can be reopened and merged.
   The daemon asks for one project at most once in 20 seconds, however many pages are open.
   An open page needs no check of its own after the first: the daemon reads the host for it (**Dashboard**, above), and the same read records what landed.
+  A check asks about the Day's requests alone, so `f10 day` with no page open never reads the rest of the board.
   A task proposed before it had a request takes the one the board found since.
   A host that fails leaves the Day as it was and names the failure.
 - **`f10 day move <task>`** puts a task off to the next working day, by the `workdays` in `~/.f10/standup.md`.

@@ -95,5 +95,5 @@ var serverError = regexp.MustCompile(
 // rateLimited is both hosts' wording for a limit: GitHub's primary and
 // secondary ones, and the 429 either CLI prints.
 var rateLimited = regexp.MustCompile(
-	`(?i)rate limit exceeded|secondary rate limit|abuse detection|HTTP 429|\b429 Too Many Requests`,
+	`(?i)rate limit (already )?exceeded|secondary rate limit|abuse detection|HTTP 429|\b429 Too Many Requests`,
 )

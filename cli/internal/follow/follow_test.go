@@ -202,9 +202,10 @@ func TestRequestsTakesChecksFromOneReader(t *testing.T) {
 		t.Fatalf("the poller's red = %v", got)
 	}
 
-	watcher := OfRequest("", forge.PR{Number: 4, Status: forge.Open, HeadSHA: "a1"})
-	if watcher.Checks != "" {
-		t.Fatalf("the watcher's standing carries checks: %+v", watcher)
+	// the watcher's read gives no draft mark, so its false is not a fact
+	watcher := OfRequest("", forge.PR{Number: 4, Status: forge.Open, HeadSHA: "a1", Checks: forge.Green})
+	if watcher.Checks != "" || watcher.Draft != "" || watcher.Whole {
+		t.Fatalf("the watcher's standing carries checks or a draft mark: %+v", watcher)
 	}
 
 	for range 2 {
@@ -690,6 +691,11 @@ func TestPollerReadsTheTracker(t *testing.T) {
 		t.Errorf("each read asks from the last answer: %v", h.changes)
 	}
 
+	// asked from a little before the last answer, so a change listed late is not lost
+	if gap := c.at.Sub(h.changes[len(h.changes)-1]); gap < trackerOverlap {
+		t.Errorf("the last read asked from %s ago, inside the overlap", gap)
+	}
+
 	rows := b.rows(ledger.TaskStatusChanged)
 	if len(rows) != 1 || rows[0].Task != "FT-1" {
 		t.Fatalf("rows = %+v", rows)
@@ -762,5 +768,122 @@ func TestPollerCheckDoesNotFollow(t *testing.T) {
 	st := p.Check(t.Context(), "p", proj, c.at)
 	if len(h.reads) != 2 || st.States[4].Status != forge.Open || st.Host.Answered.IsZero() {
 		t.Errorf("reads %d, status %+v", len(h.reads), st)
+	}
+}
+
+// A draft the batched read recorded stays a draft under the watcher's read,
+// which does not ask for the mark.
+func TestRequestsKeepsADraftUnderTheWatchersRead(t *testing.T) {
+	b := &book{now: t0}
+	r := b.recorder("p", &lookaround.Facts{PRs: []lookaround.PR{open(4)}})
+
+	draft := OfState(4, "", forge.PullState{Status: forge.Open, Draft: true, HeadSHA: "a1", Checks: forge.Green})
+	if got, _ := r.Requests([]Standing{draft}); len(got) != 1 || !got[0].Moved(FactDraft) {
+		t.Fatalf("the draft = %v", got)
+	}
+
+	if got, _ := r.Requests(
+		[]Standing{OfRequest("", forge.PR{Number: 4, Status: forge.Open, HeadSHA: "a1"})},
+	); len(
+		got,
+	) != 0 {
+		t.Fatalf("the watcher's read recorded %+v", got)
+	}
+
+	if got := Read(b.events).Requests[4]; got.Draft != Yes {
+		t.Errorf("draft = %q after the watcher's read", got.Draft)
+	}
+}
+
+// A whole read that gives no checks or no decision says they cleared: a new
+// head does not keep the old head's green, nor a withdrawn approval. A read
+// that asked for less clears nothing, and the mergeability is never cleared.
+func TestDiffClearsWhatAWholeReadNoLongerGives(t *testing.T) {
+	prev := standing(4)
+	prev.Decision = forge.Approved
+
+	pushed := OfState(4, "", forge.PullState{Status: forge.Open, HeadSHA: "b2"})
+
+	got, changed := Diff(prev, pushed)
+	if !reflect.DeepEqual(changed, []string{FactChecks, FactHead, FactReview}) || got.Checks != "" ||
+		got.Decision != "" || got.Mergeable != forge.Clean {
+		t.Errorf("a push = %+v, changed %v", got, changed)
+	}
+
+	if _, again := Diff(got, pushed); len(again) != 0 {
+		t.Errorf("the same read again changed %v", again)
+	}
+
+	part := OfRequest("", forge.PR{Number: 4, Status: forge.Open, HeadSHA: "a1"})
+	if got, changed := Diff(
+		prev,
+		part,
+	); len(changed) != 0 || got.Checks != forge.Green ||
+		got.Decision != forge.Approved {
+		t.Errorf("a partial read = %+v, changed %v", got, changed)
+	}
+}
+
+// Checks recorded as cleared are laid over the board as none, and stay so
+// under a later row that says nothing of them, until a row gives a value.
+func TestOverlayLaysClearedChecksOverTheBoard(t *testing.T) {
+	b := &book{now: t0.Add(time.Minute)}
+	saved := &lookaround.Facts{PRs: []lookaround.PR{open(4)}}
+	r := b.recorder("p", saved)
+
+	_, _ = r.Requests([]Standing{OfState(4, "", forge.PullState{Status: forge.Open, HeadSHA: "b2"})})
+	_, _ = r.Requests([]Standing{OfRequest("", forge.PR{Number: 4, Status: forge.Open, HeadSHA: "c3"})})
+
+	f := *saved
+	Read(b.events).Overlay(&f, t0, t0)
+
+	if f.PRs[0].Checks != "" || f.PRs[0].HeadSHA != "c3" {
+		t.Fatalf("after a push with no checks yet: %+v", f.PRs[0].PR)
+	}
+
+	_, _ = r.Requests(
+		[]Standing{OfState(4, "", forge.PullState{Status: forge.Open, HeadSHA: "c3", Checks: forge.Pending})},
+	)
+
+	f = *saved
+	Read(b.events).Overlay(&f, t0, t0)
+
+	if f.PRs[0].Checks != forge.Pending {
+		t.Errorf("once checks start: %+v", f.PRs[0].PR)
+	}
+}
+
+// A check asks about the Day's requests alone, so a read someone asked for
+// with no page open never reads the whole board.
+func TestPollerCheckReadsTheDayAlone(t *testing.T) {
+	c, b := &clock{at: t0}, &book{now: t0}
+	h := &fakeHost{states: map[int]forge.PullState{4: openState(), 7: openState()}}
+	p := &Poller{Now: c.now}
+	proj := h.project(b, nil, []Target{{PR: 4}}, []Target{{PR: 7}})
+
+	p.Check(t.Context(), "p", proj, c.at)
+
+	if len(h.reads) != 1 || !reflect.DeepEqual(h.reads[0], []int{4}) {
+		t.Fatalf("a check read %v", h.reads)
+	}
+
+	// with no request in the Day it asks nothing
+	c.at = c.at.Add(time.Minute)
+	p.Check(t.Context(), "p", h.project(b, nil, nil, []Target{{PR: 7}}), c.at)
+
+	if len(h.reads) != 1 {
+		t.Errorf("a check with an empty Day read %v", h.reads[1:])
+	}
+}
+
+// A failure after a rate limit no longer reads as limited.
+func TestSourceFailureEndsALimit(t *testing.T) {
+	var s source
+
+	s.limit(t0, t0.Add(time.Minute), forge.ErrRateLimited)
+	s.failed(t0.Add(2*time.Minute), RequestsEvery, errors.New("boom"))
+
+	if st := s.status("host"); !st.LimitedUntil.IsZero() || st.Error != "boom" {
+		t.Errorf("status = %+v", st)
 	}
 }

@@ -83,6 +83,7 @@ It may carry `created`, when the tracker created the task as an RFC 3339 time, w
 `changes` takes one argument, a time such as `2026-12-28T10:00:00Z`, and lists the tasks changed at or after it in `search`'s row shape.
 It includes closed tasks, because a task that closed is a change, and each row's `status` is what the task's status is now.
 The daemon calls it about once a minute for a project whose dashboard page is open, and never otherwise, so a status changed in the tracker shows on the page with no reload.
+Each call asks from two minutes before the last answer, so a change the tracker lists late is not lost, and a driver may return a task it returned before.
 It is optional. A driver that declines it gets its `list` read every five minutes in its place, which sees a status change among the first page of open tasks and reads a task that left that page as closed.
 
 A `children` row is one subtask linked to the task as its parent.

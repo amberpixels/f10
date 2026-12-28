@@ -95,9 +95,10 @@ type WatchInput struct {
 	// Record puts a report in the ledger once it is told; nil records none
 	Record func(watchReport)
 	// Requests is given the requests this pass read, each as where it
-	// stands, its head and whether it is a draft, so a page following the
-	// project hears of a merge the pass saw first. The checks are left out:
-	// the pass counts only the required ones. Nil records none
+	// stands and its head, so a page following the project hears of a
+	// merge the pass saw first. The checks and the draft mark are left out:
+	// the pass counts only the required checks and does not read the mark.
+	// Nil records none
 	Requests func(ctx context.Context, read []follow.Standing)
 	Warn     func(string) // a line for the pass's output that is no report; nil drops it
 	// Catchup is watch_catchup: on; prompt is nil with no backend to reach

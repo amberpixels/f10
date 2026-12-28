@@ -160,10 +160,10 @@ func TestWatchSendsAgainAfterARerunAndClearsOnGreen(t *testing.T) {
 	}
 }
 
-// A pass hands on the requests it read, each as where it stands, its head
-// and whether it is a draft. Its own checks read is not handed on, since it
-// counts only the required checks: a red head is recorded by the batched
-// read alone. A task the host did not answer for, or with no request, is
+// A pass hands on the requests it read, each as where it stands and its
+// head. Its own checks read is not handed on, since it counts only the
+// required checks, nor a draft mark, which it does not read: both are
+// recorded by the batched read alone. A task the host did not answer for, or with no request, is
 // left out.
 func TestWatchHandsOnTheRequestsItRead(t *testing.T) {
 	in, _, _, _ := ciWatch(t, false)
@@ -192,8 +192,8 @@ func TestWatchHandsOnTheRequestsItRead(t *testing.T) {
 	}
 
 	for _, s := range got {
-		if s.Checks != "" {
-			t.Errorf("request %d was handed on with checks %q", s.PR, s.Checks)
+		if s.Checks != "" || s.Draft != "" {
+			t.Errorf("request %d was handed on with checks %q and draft %q", s.PR, s.Checks, s.Draft)
 		}
 	}
 

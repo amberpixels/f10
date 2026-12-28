@@ -30,6 +30,9 @@ const (
 	TrackerEvery     = time.Minute
 	TrackerSlowEvery = 5 * time.Minute
 
+	// trackerOverlap is how far before its last answer the tracker is asked from
+	trackerOverlap = 2 * time.Minute
+
 	failCap  = 5 * time.Minute
 	limitMin = time.Minute
 	limitCap = 15 * time.Minute
@@ -115,7 +118,7 @@ func (s *source) ok(now time.Time, every time.Duration) {
 // up to failCap.
 func (s *source) failed(now time.Time, every time.Duration, err error) {
 	s.fails++
-	s.err = err.Error()
+	s.err, s.limited = err.Error(), time.Time{}
 	s.next = now.Add(min(every<<min(s.fails, 8), failCap))
 }
 
@@ -171,18 +174,20 @@ func (p *Poller) Follow(ctx context.Context, key string, proj Project) Status {
 	now := p.now()
 	f := p.bound(ctx, key, proj, now.Add(Hold))
 
-	p.read(f, now, false)
+	p.read(f, now, true, false)
 	p.start()
 
 	return p.statusOf(f)
 }
 
-// Check reads the requests of the project at key once, when a read is due
-// at now, without following it: a read someone asked for, such as the Day's.
+// Check reads the Day's requests of the project at key once, when a read is
+// due at now, without following it: a read someone asked for, such as
+// `f10 day`'s. The board's other requests are left to a followed project, so
+// a check with no page open asks about the Day alone.
 func (p *Poller) Check(ctx context.Context, key string, proj Project, now time.Time) Status {
 	f := p.bound(ctx, key, proj, time.Time{})
 
-	p.read(f, now, false)
+	p.read(f, now, false, false)
 
 	return p.statusOf(f)
 }
@@ -247,7 +252,7 @@ func (p *Poller) Pass(now time.Time) bool {
 	p.mu.Unlock()
 
 	for _, f := range live {
-		p.read(f, now, true)
+		p.read(f, now, true, true)
 	}
 
 	return len(live) > 0
@@ -322,8 +327,9 @@ func (p *Poller) start() {
 	}()
 }
 
-// read makes the project's reads that are due at now, one caller at a time.
-func (p *Poller) read(f *followed, now time.Time, tracker bool) {
+// read makes the project's reads that are due at now, one caller at a time:
+// the Day's requests, with the board's and the tracker where asked for.
+func (p *Poller) read(f *followed, now time.Time, board, tracker bool) {
 	f.busy.Lock()
 	defer f.busy.Unlock()
 
@@ -345,7 +351,7 @@ func (p *Poller) read(f *followed, now time.Time, tracker bool) {
 	defer cancel()
 
 	if hostDue {
-		p.readRequests(ctx, f, proj, now)
+		p.readRequests(ctx, f, proj, now, board)
 	}
 
 	if trackerDue {
@@ -377,7 +383,7 @@ func numbersOf(targets ...[]Target) ([]int, map[int]string) {
 	return numbers, tasks
 }
 
-func (p *Poller) readRequests(ctx context.Context, f *followed, proj Project, now time.Time) {
+func (p *Poller) readRequests(ctx context.Context, f *followed, proj Project, now time.Time, withBoard bool) {
 	day, board, err := proj.Requests(ctx, now)
 	if err != nil {
 		p.mu.Lock()
@@ -389,9 +395,7 @@ func (p *Poller) readRequests(ctx context.Context, f *followed, proj Project, no
 
 	// a board too large for one query, on a host whose query is small, is
 	// read less often than the Day's requests
-	withBoard := true
-
-	if proj.SlowBoard && proj.Chunk > 0 && len(board) > proj.Chunk {
+	if withBoard && proj.SlowBoard && proj.Chunk > 0 && len(board) > proj.Chunk {
 		p.mu.Lock()
 		if withBoard = !now.Before(f.boardNext); withBoard {
 			f.boardNext = now.Add(BoardEvery)
@@ -492,7 +496,10 @@ func (p *Poller) readTracker(ctx context.Context, f *followed, proj Project, now
 
 	// the first read has no time to ask from: it only marks where to start
 	if !slow && !since.IsZero() {
-		tasks, err = proj.Changed(ctx, since)
+		// asked from a little earlier: a tracker can list a change late, and
+		// its clock can trail this machine's. A status already recorded
+		// writes no second row
+		tasks, err = proj.Changed(ctx, since.Add(-trackerOverlap))
 		if errors.Is(err, ErrNoChanges) {
 			slow, err = true, nil
 		}

@@ -123,6 +123,7 @@ func TestRunClassifiesRateLimit(t *testing.T) {
 		limited     bool
 	}{
 		{"gh", "GraphQL: API rate limit exceeded for user ID 1. (HTTP 403)", true},
+		{"gh", "GraphQL: API rate limit already exceeded for user ID 1.", true},
 		{"gh", "gh: You have exceeded a secondary rate limit. Please wait a few minutes. (HTTP 403)", true},
 		{"gh", "gh: Too Many Requests (HTTP 429)", true},
 		{"glab", "GET https://gitlab.com/api/v4/projects/1: 429 Too Many Requests", true},

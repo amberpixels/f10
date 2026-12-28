@@ -1,6 +1,7 @@
 package follow
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -22,6 +23,9 @@ type Seen struct {
 	Standing
 
 	At time.Time
+	// NoChecks and NoDecision say a row recorded the fact as cleared and
+	// none since gave it a value, so an empty value is laid over a board's
+	NoChecks, NoDecision bool
 }
 
 // A TaskStatus is a task's status as the tracker gave it.
@@ -53,7 +57,12 @@ func Read(events []ledger.Event) Log {
 				continue
 			}
 
-			l.Requests[int(p.GetPr())] = Seen{Standing: standingOf(e.Task, p), At: e.At}
+			seen := Seen{Standing: standingOf(e.Task, p), At: e.At}
+			was := l.Requests[seen.PR]
+			named := func(fact string) bool { return slices.Contains(p.GetChanged(), fact) }
+			seen.NoChecks = seen.Checks == "" && (was.NoChecks || named(FactChecks))
+			seen.NoDecision = seen.Decision == "" && (was.NoDecision || named(FactReview))
+			l.Requests[seen.PR] = seen
 		case ledger.TaskStatusChanged:
 			p, err := ledger.Decode[*ledger.TaskStatusChangedPayload](e)
 			if err != nil || p.GetTask() == "" {
@@ -132,6 +141,14 @@ func (s Seen) apply(p *forge.PR) {
 	set(&p.Mergeable, s.Mergeable)
 	set(&p.Decision, s.Decision)
 	set(&p.Title, s.Title)
+
+	if s.NoChecks {
+		p.Checks = ""
+	}
+
+	if s.NoDecision {
+		p.Decision = ""
+	}
 
 	if s.Draft != "" {
 		p.Draft = s.Draft == Yes

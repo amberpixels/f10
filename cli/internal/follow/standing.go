@@ -32,6 +32,9 @@ const (
 type Standing struct {
 	PR   int
 	Task string // the task the request joins, "" for none
+	// Whole marks a read that asked for every fact, so its empty checks or
+	// review decision mean the request has none, not that nobody asked
+	Whole bool
 
 	State     string // forge.Open, Merged or Closed
 	Draft     string // Yes or No
@@ -63,7 +66,7 @@ func yesNo(b bool) string {
 // OfState is the standing a batched read gave: every fact the host has.
 func OfState(n int, task string, s forge.PullState) Standing {
 	return Standing{
-		PR: n, Task: task, State: s.Status, Draft: yesNo(s.Draft), Head: s.HeadSHA, Checks: s.Checks,
+		PR: n, Task: task, Whole: true, State: s.Status, Draft: yesNo(s.Draft), Head: s.HeadSHA, Checks: s.Checks,
 		Mergeable: s.Mergeable, Decision: s.Decision,
 		ReviewBy: s.Review.Author, ReviewState: s.Review.State, ReviewAt: s.Review.At,
 		MergedAt: s.MergedAt, ClosedAt: s.ClosedAt, Additions: s.Additions, Deletions: s.Deletions,
@@ -72,12 +75,13 @@ func OfState(n int, task string, s forge.PullState) Standing {
 }
 
 // OfRequest is the standing a read of one request gave a caller that acts
-// on its own reading of the checks, as the watcher does: where it stands,
-// its head and whether it is a draft. The checks have one writer, the
-// batched read, so two rules never turn one head red and green by turns.
+// on its own reading of it, as the watcher does: where it stands and its
+// head. The checks and the draft mark have one writer, the batched read:
+// the watcher counts only the required checks and does not ask for the
+// draft mark, so recording either would turn one request back and forth.
 func OfRequest(task string, p forge.PR) Standing {
 	return Standing{
-		PR: p.Number, Task: task, State: p.Status, Draft: yesNo(p.Draft), Head: p.HeadSHA,
+		PR: p.Number, Task: task, State: p.Status, Head: p.HeadSHA,
 		MergedAt: p.MergedAt, ClosedAt: p.ClosedAt, Title: p.Title, URL: p.URL,
 	}
 }
@@ -104,7 +108,7 @@ func ofSaved(p forge.PR) Standing {
 // facts that moved. A fact next leaves empty keeps prev's value.
 func Diff(prev, next Standing) (Standing, []string) {
 	out := prev
-	out.PR = next.PR
+	out.PR, out.Whole = next.PR, false
 
 	var changed []string
 
@@ -120,10 +124,23 @@ func Diff(prev, next Standing) (Standing, []string) {
 		}
 	}
 
+	// a whole read that gives none says the fact cleared: a new head with
+	// no checks yet, or an approval withdrawn. The mergeability is left
+	// out, because the host gives none while it is still working it out
+	cleared := func(fact string, old *string, now string) {
+		if next.Whole && now == "" && *old != "" {
+			*old = ""
+
+			changed = append(changed, fact)
+		}
+	}
+
 	set(FactState, &out.State, next.State)
 	set(FactHead, &out.Head, next.Head)
 	set(FactChecks, &out.Checks, next.Checks)
+	cleared(FactChecks, &out.Checks, next.Checks)
 	set(FactReview, &out.Decision, next.Decision)
+	cleared(FactReview, &out.Decision, next.Decision)
 	set(FactMergeable, &out.Mergeable, next.Mergeable)
 	set(FactDraft, &out.Draft, next.Draft)
 
