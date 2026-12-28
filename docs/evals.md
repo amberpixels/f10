@@ -697,6 +697,7 @@ Each skill has scenarios of its own on fixed inputs, so a failing report names t
 These measure one main mistake each.
 Still unmeasured are cleanup's full pass, since `cleanup-noise` is small enough for the light one, and its `prose` target.
 So are resolve's CI review and `+reply`, a catchup onto a stacked base or one that breaks only verify, and the refresh of an open PR.
+The `pr` step's proposal of a task for a large addition unrelated to the task is unmeasured too, with its rule that the change is never split, because the `pr` check reads the PR and not the report.
 A cut leaves those paragraphs alone (**Cutting a step's prose**, above).
 
 **Proving a scenario without a model.**

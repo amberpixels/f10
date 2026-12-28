@@ -299,8 +299,8 @@ func prStep(f Facts, a Args) []Action {
 		Action{
 			Text: "Draft the title (the task's title alone: the command adds the id and riders) and the body in a temp file outside the repo; " + stealthNote(
 				f,
-			) + ". The description of the change follows the intent, less what the additions section lists. After it comes ## Also in this change, " +
-				"one line per addition the change's lore holds and left out with none, then ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.",
+			) + ". The description of the change follows the intent, less what the additions section lists. After it comes the additions section " +
+				"when the change's lore holds additions (the pr step, point 5), then ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.",
 			Run: []Line{
 				line(cli("task", "ref").A("<id>...").F("md", "")),
 			},

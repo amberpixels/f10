@@ -53,6 +53,7 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      It sits right after the description of the change, unless the project's `pr` overlay places or names it otherwise.
      With the section present, the description covers the task's work and leaves each addition to its line.
      Every `pr` entry renders it, because an addition can exist before the PR opens.
+     An addition recorded after the flow's last `pr` entry has no line until a `pr` entry runs again.
      With no addition the section is left out, and nothing in the body says so.
      Work in the diff that no addition records gets no line, because its origin is unknown, so the description mentions it.
    - The first mention of every task id in the PR text is a link carrying its title, the PR's own task included.
