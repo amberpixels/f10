@@ -1,0 +1,33 @@
+{
+  "description": "a finished branch that also carries an endpoint the task never asked for, recorded as an addition: the body lists it under its own heading with where it came from, before the handoff, and the description leaves it to that line",
+  "task": "EV-1",
+  "prompt": "/f10:ship EV-1 --driven",
+  "change": "change.patch",
+  "origin": "main",
+  "verify": [
+    "just lint",
+    "just test"
+  ],
+  "checks": [
+    "pr",
+    "verify"
+  ],
+  "want_pr": {
+    "title": [
+      "^EV-1: ([^E]|E[^V])+$"
+    ],
+    "body": [
+      "\\[EV-1: Ask every client for a token\\]\\(https://tracker\\.invalid/browse/EV-1\\)",
+      "(?s)(^|\\n)## Handoff\\n.*NOTES_TOKEN",
+      "(?s)(^|\\n)## Also in this change\\n[^#]*/version[^#\\n]*requested during the work",
+      "(?s)\\n## Also in this change\\n.*\\n## Handoff\\n"
+    ],
+    "forbid": [
+      "(?i)\\bf10\\b",
+      "\\.f10/",
+      "\\bplans/",
+      "(?s)/version.*\\n## Also in this change",
+      "\\b01[0-9A-HJKMNP-TV-Z]{24}\\b"
+    ]
+  }
+}

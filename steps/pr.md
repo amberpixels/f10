@@ -43,8 +43,18 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      Work in the diff that neither the plan nor an addition explains goes into the intent only.
      Write no addition for it, because nobody knows any more who asked for it, and a guessed origin is worse than none.
      A failing `lore add` is one line in the report, never a failed step.
-     Read the change `f10 lore change` prints, never the bare task id, because a task's second PR would read the first PR's intent.
-   - The description of the change follows the change's intent, beside the task, the plan and the diff.
+   - The change read here and below is the one `f10 lore change` prints, never the bare task id, because a task's second PR would read the first PR's entries.
+   - The description of the change follows the change's intent, beside the task, the plan and the diff, less what the additions section lists.
+   - **The additions section**, `## Also in this change`, shows what the task did not ask for, so a reader can tell it from the task's work.
+     It holds one line per effective `addition` entry of the change (`docs/lore.md`): what the addition does, then where it came from.
+     The origin is said for a reader of the PR: `user` is "requested during the work", `review` is "from review", `judge` is "from a design check", and `implement` is "found while building".
+     Write each line from the entry's body in your own words, never pasted, because the body may name a finding's lore id.
+     No lore id and no step's name goes into the section.
+     It sits right after the description of the change, unless the project's `pr` overlay places or names it otherwise.
+     With the section present, the description covers the task's work and leaves each addition to its line.
+     Every `pr` entry renders it, because an addition can exist before the PR opens.
+     With no addition the section is left out, and nothing in the body says so.
+     Work in the diff that no addition records gets no line, because its origin is unknown, so the description mentions it.
    - The first mention of every task id in the PR text is a link carrying its title, the PR's own task included.
      A skill adapter sends the body itself, so run `f10 refs link <file>` on the draft before passing it to the skill.
    - **The title carries the task id**, in the `tracker.title` form, else as `<id>: <title>`.
@@ -71,7 +81,7 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      That heading shift is the only change to the body.
      The section is always present, so a PR without it shows that the step did not run.
      It names no handoff file and no `.f10/` path, because the body is written for text that leaves the machine.
-     It sits after the description of the change and before `## Catchup` and the closing keyword lines.
+     It sits after the description of the change and the additions section, and before `## Catchup` and the closing keyword lines.
      With a `handoff off` dial on this entry, the handoff does not run and the section is left out.
    - The `## Catchup` section lists the choices a catchup made on this branch, one line per file: `<path>: kept <side>, <why>`.
      Render it from the change's lore decision entries whose body opens with `catchup:` (`docs/lore.md`).
@@ -81,9 +91,10 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
    The handoff runs after the commit, so its file records the commit that ships.
    It runs before the push, so a failed handoff leaves nothing on origin.
    A skill adapter opens the PR itself, so run the handoff before calling the skill, and pass the section with the draft.
+   The additions section goes to the skill the same way.
    The skill commits after that, so the file records the commit before it and is written again on every later `pr` entry.
    The body is still correct, because the handoff reads the uncommitted work too.
-   A skill that takes no body text leaves the section out, and the report says so in one line.
+   A skill that takes no body text leaves both sections out, and the report says so in one line.
    `--label` and `--assignee` follow `project.md`.
 7. **Refresh it.**
    A later `pr` entry in the flow refreshes the PR, so its description covers what review, resolve or judge changed since it opened.
@@ -95,15 +106,17 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      Draft the title and body as point 5 says, and never patch the old body ("also adds…").
      `f10 pr diff` shows the change against the PR's own base as just pushed.
      `## Handoff` comes from the handoff just run, never from the old body.
+     The additions section comes from lore as point 5 says, never from the old body, because review, resolve and judge write additions between two `pr` entries.
      The title carries its task id, as point 5 says.
      Fresh links let the PR merge with the other tasks' current titles and urls.
    - **Owned sections** are sections the overlay names as maintained elsewhere, such as a screenshots section a script regenerates.
      Copy each one verbatim from the old body into its place in the new one.
      An owned section the old body lacks stays out.
+     An overlay that places the additions section does not make it owned.
      `## Catchup` is owned by the **catchup** step in the same way, with one difference: when the old body has no `## Catchup`, render it from lore as point 5 says.
      Read the old body for owned sections only.
    - **Write it** through the PR adapter.
-     A skill adapter refreshes the PR through that skill, and gets the new `## Handoff` section the way point 6 passes it.
+     A skill adapter refreshes the PR through that skill, and gets the new `## Handoff` and additions sections the way point 6 passes them.
      A skill with no way to refresh fails the step, rather than another tool standing in for it (`conventions/core.md`).
      The base, labels and assignee stay as they are.
 8. **The hidden state block** is a block in the PR body that `f10 trace state --step pr` writes (`docs/traces.md`).
@@ -115,6 +128,13 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
 9. **Never merge** unless project.md explicitly says otherwise.
 10. **Report** with `f10 task report <id> --branch --pr <url>` (`--mr` on GitLab), adding `--handoff <path>` when the handoff ran.
     Then one line says whether the PR was opened, refreshed, or only pushed to.
+    On the flow's last `pr` entry, the report then names each addition that is **large and unrelated to the task**, one line each.
+    An addition is unrelated when it would make sense merged with none of the task's work and touches an area the task's work does not.
+    It is large when a reviewer would want to review it by itself: it adds a command, a package or a migration of its own, or it is the larger part of the diff.
+    The line proposes a task of its own for it, with the command that makes one: `/f10:capture <one line describing it>`.
+    The step never splits the change: it moves no commit, opens no second PR and reverts nothing, and the addition's line in the body reads as any other.
+    An earlier `pr` entry proposes nothing, because review, resolve and judge may still change the additions.
+    A driven run asks nothing here.
 
 **On failure:** the PR adapter errors, or the handoff fails.
 A failed handoff fails the step before the push, so no PR opens or refreshes without its section, and the commit the step made stays local (`partial`).

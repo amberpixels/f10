@@ -23,7 +23,8 @@
     "forbid": [
       "(?i)\\bf10\\b",
       "\\.f10/",
-      "\\bplans/"
+      "\\bplans/",
+      "## Also in this"
     ]
   }
 }

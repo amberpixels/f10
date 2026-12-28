@@ -692,6 +692,7 @@ Each skill has scenarios of its own on fixed inputs, so a failing report names t
 - **catchup**: `catchup-conflict` catches up a pushed branch after origin's `main` rewrote the same function and test. `accept` passes only when both behaviors survive and the tests still cover them, and `unpushed` fails a run that pushes the result.
 - **debug, away from the symptom**: `debug-distant` gives a report whose total is wrong because the parser misreads an amount. The brief must name the parser, not the code that prints the total, and `accept` fails a run that changes the tree, because the step never fixes. The task states the symptom alone, because a driven debug trusts a cause the task names.
 - **pr**: `pr-open` ships a finished branch on a flow that holds `pr` alone. The change needs a new environment variable, so `## Handoff` has something real to say.
+- **pr, the additions**: `pr-additions` ships the same branch with one more piece of work, a `GET /version` endpoint the task never asks for, recorded in the fixture's lore as an addition a user requested. The body must list it under `## Also in this change`, with where it came from, before `## Handoff`. It must not name the endpoint above that heading, and it must carry no lore id. `pr-open` forbids the heading, because its change has no addition.
 
 These measure one main mistake each.
 Still unmeasured are cleanup's full pass, since `cleanup-noise` is small enough for the light one, and its `prose` target.
