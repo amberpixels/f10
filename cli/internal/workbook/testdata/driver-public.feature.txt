@@ -454,7 +454,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 9. Ask the verdict's changes or objections, the judge's answer first and block the run among the options in one AskUserQuestion, the default first and recommended.
    when: a judge entry in a ship run whose verdict the judge step's route says to ask about
 10. Ship, after pr: correct the PR's wording, each line only for the text that is wrong: the intent, the title with no id, the body with only the description's sentences changed; visibility is public: plans and .f10/ paths may be named. A failing lore add is one line in the report.
-   when: a judge entry in a ship run after pr, verdict proceed or proceed with changes, on a PR whose mine: line says yes, whose title, description or intent the change contradicts
+   when: a judge entry in a ship run after pr, verdict proceed or proceed with changes, on a PR whose mine: line says yes, whose title, description or intent the change contradicts; the title and body only where the PR adapter is the plain commands
    $ f10 lore change ABC-1
    $ f10 lore show <change> --json
    $ f10 lore add intent --change <change> --supersedes <the standing intent's id> -m "<what the change does, and why>"

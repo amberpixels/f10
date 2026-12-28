@@ -251,7 +251,8 @@ func judgeStep(f Facts, a Args) []Action {
 			f,
 		) + ". A failing lore add is one line in the report.",
 		When: "a judge entry in a ship run after pr, verdict proceed or proceed with changes, on a PR whose mine: line says yes, " +
-			"whose title, description or intent the change contradicts",
+			"whose title, description or intent the change contradicts; " +
+			"the title and body only where the PR adapter is the plain commands",
 		Run: []Line{
 			line(cli("lore", "change").A(id(a))),
 			line(cli("lore", "show").A("<change>").F("json", "")),

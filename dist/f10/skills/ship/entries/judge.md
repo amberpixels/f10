@@ -321,17 +321,19 @@ A reader who hits another problem this change fixes should recognise that line.
 It then compares its title and its list from **The whole** with the three texts.
 A text is wrong when it says something the diff does not do.
 It is too narrow when it names one symptom or place and the change reaches further, or leaves out something the change adds.
+A description is not too narrow for leaving out an addition that the additions section lists.
 
 Only a change judge in a ship run after `pr` corrects what it finds, and only on a PR whose `mine:` line says `yes`.
-It runs with `traces: off` too, because a corrected title is not a trace.
+It runs with `traces: off` too.
+With a skill as the PR adapter, it writes only the intent, and the report gives the title and description it would write.
 
-- **The title** is written again with no id, because `f10 pr edit` adds it.
+- **The title** is written again with no id, because `f10 pr edit` adds it and keeps a marker's tag.
 - **The description** is the body as `f10 pr view` prints it, with only the description's sentences changed.
   Every section under a heading, the closing keyword lines and the hidden state block stay as they are.
-  The additions section is rendered from lore at each `pr` entry, so the judge never edits it, and with no such entry after this judge the report names an addition the section lacks.
+  The additions section is rendered from lore at each `pr` entry, so the judge never edits it, and the report names an addition it lacks.
 - **The intent** is superseded, in two to four sentences in the domain's words.
 
-A correction is not one of the verdict's changes: the color, `## Changes` and `decision:` stay as they are.
+A correction is not a change of the verdict: the color, `## Changes` and `decision:` stay.
 `## Argument` holds the old title beside the new one, and the report and the PR comment each say in one line what was corrected.
 
 Any other judge that finds such a text says so in one line under its argument, with the title it would give, and writes nothing.
@@ -353,7 +355,7 @@ With `traces: off`, every route still runs, but the judge sets no status, posts 
   Never post one while an orange ask waits.
   - green: one line, the verdict and its reason.
   - yellow: the verdict and its reason, a line per change, and the commit's short sha.
-  - green or yellow with a corrected title or description: one more line, in plain words, saying which was corrected.
+  - with a corrected title or description: one more line saying which.
   - red: "Do not merge", the reason, and the smallest thing that would change the verdict.
 - **State block**: written after the status.
   A driven orange ask passes `--asks 1` along with its `failure` status.

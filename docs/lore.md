@@ -161,8 +161,8 @@ The same line counts the additions when the change has any.
   A plan that departs from one writes a `decision` naming its id.
 - The **judge** step reads the same brief over a plan's files or a diff's, and weighs a decision's rejected options against the subject.
 - The **pr** step reads the additions at the flow's last `pr` entry, and rewrites the intent so it describes what ships.
-- A change **judge** after `pr` reads the intent and the additions, and compares them with the diff and the PR's text. It supersedes an intent that is wrong or too narrow.
   Every `pr` entry also renders them into the PR body, as a section with one line per addition: what it does and where it came from.
+- A change **judge** after `pr` reads the intent and the additions, and compares them with the diff and the PR's text. It supersedes an intent that is wrong or too narrow.
 - `f10 finish` runs `check` right before a merge, under `project.md`'s `lore_gate`: `warn` notes the reasons, `block` refuses.
 - `f10 status` reads lore first and the review and verdict files for runs from before lore; lore is the one meant to last.
 
