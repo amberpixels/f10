@@ -315,6 +315,24 @@ func TestFlowNextNamesTheLastPREntry(t *testing.T) {
 	}
 }
 
+// A unit after the last pr entry is told that an addition written there
+// supersedes the intent, since no later entry would.
+func TestFlowNextNamesAUnitPastTheLastPREntry(t *testing.T) {
+	f := newNextFixture(t, "  default: implement pr cleanup\n")
+
+	f.must("--start", "default", "--task", "FT-4")
+
+	if out := f.must(); !strings.HasPrefix(out, "=== f10 flow next: pr ===") ||
+		strings.Contains(out, flownext.PastLastPRNote) {
+		t.Fatalf("the pr entry itself is named past the last pr:\n%s", out)
+	}
+
+	if out := f.must(); !strings.HasPrefix(out, "=== f10 flow next: cleanup ===") ||
+		!strings.Contains(out, flownext.PastLastPRNote) {
+		t.Fatalf("a unit after the last pr entry is not told:\n%s", out)
+	}
+}
+
 // Every change judge is guarded, a pre-pr one included, and a dirty tree
 // skips the guard in one line.
 func TestFlowNextGuardsEveryChangeJudge(t *testing.T) {

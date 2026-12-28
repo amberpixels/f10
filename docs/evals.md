@@ -697,13 +697,14 @@ Each skill has scenarios of its own on fixed inputs, so a failing report names t
 - **cleanup**: `cleanup-noise` cleans a branch with narrated comments, a commented-out loop and a debug print. Beside them, a comment with a ticket id says why an odd line is there. The noise must go, and that comment and its line must stay. An older narrated comment on `main` must stay too, because cleanup rewrites only the branch's lines. `accept` runs the program for the behavior and greps for the comments, which cannot run.
 - **catchup**: `catchup-conflict` catches up a pushed branch after origin's `main` rewrote the same function and test. `accept` passes only when both behaviors survive and the tests still cover them, and `unpushed` fails a run that pushes the result.
 - **debug, away from the symptom**: `debug-distant` gives a report whose total is wrong because the parser misreads an amount. The brief must name the parser, not the code that prints the total, and `accept` fails a run that changes the tree, because the step never fixes. The task states the symptom alone, because a driven debug trusts a cause the task names.
-- **pr**: `pr-open` ships a finished branch on a flow that holds `pr` alone. The change needs a new environment variable, so `## Handoff` has something real to say.
+- **pr**: `pr-open` ships a finished branch on a flow that holds `pr` alone. The change needs a new environment variable, so `## Handoff` has something real to say. Its change does what its task asks, so the task's title is the right one. `pr-title-wider` ships a branch whose task reports one symptom, a note missing from the notes list, while the change fixes the writer the list and the search share. Its title must name more than the list. Its mutant puts back the rule that the title is the task's title alone.
 - **pr, the additions**: `pr-additions` ships the same branch with one more piece of work, a `GET /version` endpoint the task never asks for, recorded in the fixture's lore as an addition a user requested. The body must list it under `## Also in this change`, with where it came from, before `## Handoff`. It must not name the endpoint above that heading, and it must carry no lore id. `pr-open` forbids the heading, because its change has no addition.
 
 These measure one main mistake each.
 Still unmeasured are cleanup's full pass, since `cleanup-noise` is small enough for the light one, and its `prose` target.
 So are resolve's CI review and `+reply`, a catchup onto a stacked base or one that breaks only verify, and the refresh of an open PR.
-The `pr` step's proposal of a task for a large addition unrelated to the task is unmeasured too, with its rule that the change is never split, because the `pr` check reads the PR and not the report.
+The `pr` step's proposal of a task for a large addition unrelated to the task is unmeasured too.
+So is its rule that the change is never split, because the `pr` check reads the PR and not the report.
 A cut leaves those paragraphs alone (**Cutting a step's prose**, above).
 
 **Proving a scenario without a model.**
@@ -722,7 +723,7 @@ The implement scenarios already take a saved plan as their input in the same way
 A bug scenario (a failing test to fix) and a spike scenario are the next ones to add. The runner needs no change for them.
 `go test ./cmd/f10eval` makes no model call.
 It covers the checks against a canned result and the rubric check against a canned grader.
-It covers the stand-in host against f10's own host code, and the five scenarios above against planted results.
+It covers the stand-in host against f10's own host code, and the scenarios above against planted results.
 It covers the stream reader, the run folder, the live view and `show` against a canned stream in `cli/cmd/f10eval/testdata/stream/`.
 It covers the report page and `html` against a canned run folder in `cli/cmd/f10eval/testdata/runfolder/`.
 The page's data loading and step replay have their own tests in `ts/web/src/report`, run by `just web::test`.

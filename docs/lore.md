@@ -26,7 +26,8 @@ The package imports nothing else from f10, so it can be copied out as a standalo
   - `finding`: something a reviewer challenged: where, how severe, and how it was settled.
   - `verdict`: a gate's judgment on the change at a given commit.
   - `lesson`: lasting knowledge anchored to code, which outlives the change.
-  - `addition`: work the change did beyond its task, written when it happens: what was added, who it came from, and why.
+  - `addition`: work the change did beyond its task, written when it happens.
+    It says what was added, who it came from and why.
     [What counts as an addition](#what-counts-as-an-addition) gives its lower limit.
 - **Anchor**: where an entry points in the code: `path:line[-end]@commit`, plus an optional symbol.
 - **Trailer**: `Change: <id>` on a commit, the link from code to its change.
@@ -125,7 +126,9 @@ It is never saved up for the end of the run, because by then nobody knows who as
 A session with no step running has no step text to remind it.
 There the `UserPromptSubmit` hook adds one context line to a plain prompt, when the branch's task has an intent, naming the command.
 An addition written after the flow's last `pr` entry ran also supersedes the intent in the same turn, because no later step would bring it up to date.
-The PR body is not redrawn then: its additions section is as fresh as the last `pr` entry that ran, and gains the line when a `pr` entry next refreshes the PR.
+`flow next` says so in the header of each unit after that entry, and the hook's line says it for a session outside a flow.
+The PR body is not redrawn then.
+Its additions section is as fresh as the last `pr` entry that ran, and gains the line when a `pr` entry next refreshes the PR.
 In a driven run, steering that asks for more work, and an answer that does, are `user` additions.
 
 ### Who writes what

@@ -41,7 +41,8 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
    Opening and refreshing draft them the same way.
    - **The intent comes first on the flow's last `pr` entry**, which the unit's header names.
      The intent (`docs/lore.md`) was written when the plan was saved, so it can describe less than what ships.
-     Read the change's intent and its `addition` entries, and supersede the intent when the change has additions, or when a judge's revision or an answered gap changed what the change does.
+     Read the change's intent and its `addition` entries.
+     Supersede the intent when the change has additions, or when a judge's revision or an answered gap changed what the change does.
      The new intent is two to four sentences in the domain's words, as the plan step writes it.
      It describes the task's work and the additions as one change, and names no origin and no step.
      When the intent still describes what ships, write nothing.
@@ -53,7 +54,9 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      It names a part of the task that the change leaves out, with the reason, when the task or the plan says the part is left out, so a reader does not take the task for done.
    - **The additions section**, `## Also in this change`, shows what the task did not ask for, so a reader can tell it from the task's work.
      It holds one line per effective `addition` entry of the change (`docs/lore.md`): what the addition does, then where it came from.
-     The origin is said for a reader of the PR: `user` is "requested during the work", `review` is "from review", `judge` is "from a design check", and `implement` is "found while building".
+     The origin is said for a reader of the PR.
+     `user` is "requested during the work", and `review` is "from review".
+     `judge` is "from a design check", and `implement` is "found while building".
      Write each line from the entry's body in your own words, never pasted, because the body may name a finding's lore id.
      No lore id and no step's name goes into the section.
      It sits right after the description of the change, unless the project's `pr` overlay places or names it otherwise.
@@ -64,12 +67,17 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      Work in the diff that no addition records gets no line, because its origin is unknown, so the description mentions it.
    - The first mention of every task id in the PR text is a link carrying its title, the PR's own task included.
      A skill adapter sends the body itself, so run `f10 refs link <file>` on the draft before passing it to the skill.
+   - **The title names what the whole change does**, read from the diff and not from the task's wording.
+     A reader who hits another problem this change fixes should recognise the title.
+     A task may say "The last row is missing from the report export" while the fix changes how every export flushes its rows, and the title then names the exports, not the one row.
+     When the change does what the task asked and no more, the task's title is the draft, and it is kept.
+     The title stays one line that names one result, about as long as a task's title, and never a list of what changed, because the host cuts a long subject from the end.
    - **The title carries the task id**, in the `tracker.title` form, else as `<id>: <title>`.
-     With the plain commands, draft the task's title alone, because `f10 pr create` and `f10 pr edit` write the id onto any title that does not carry it.
-     A skill adapter opens and refreshes the PR itself, so its draft carries the id in that form.
+     With the plain commands, draft the title with no id, because `f10 pr create` and `f10 pr edit` write the id onto any title that does not carry it.
+     A skill adapter opens and refreshes the PR itself, so the title it is handed is written the same way and carries the id in that form.
    - A **bundle** is several tasks shipped in one PR, and the `task:` line of `f10 pr view` names it as `<lead>+<riders>`.
-     Draft a bundle's title from the lead's, and its body links every member with its title.
-     The riders go after the lead id, up to two and then a count (`ABC-1 (+ABC-2, ABC-3, 2 more): <lead title>`).
+     A bundle's title names what the bundle delivers, with the lead's title as the draft when the lead covers it or when the members share no one result, and its body links every member with its title.
+     The riders go after the lead id, up to two and then a count (`ABC-1 (+ABC-2, ABC-3, 2 more): <title>`).
      With the plain commands, leave them out of the draft, because `f10 pr create` and `f10 pr edit` add them.
      A skill adapter's draft carries them in that shape.
    - On a host that closes issues on merge, the body carries one line per member, each on a line of its own.
@@ -114,7 +122,8 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      `f10 pr diff` shows the change against the PR's own base as just pushed.
      `## Handoff` comes from the handoff just run, never from the old body.
      The additions section comes from lore as point 5 says, never from the old body, because review, resolve and judge write additions between two `pr` entries.
-     The title carries its task id, as point 5 says.
+     The title is written again from the diff as just pushed, because review and later requests widen a change after it opened, and a title that still fits is kept.
+     It carries its task id, as point 5 says.
      Fresh links let the PR merge with the other tasks' current titles and urls.
    - **Owned sections** are sections the overlay names as maintained elsewhere, such as a screenshots section a script regenerates.
      Copy each one verbatim from the old body into its place in the new one.
@@ -137,7 +146,8 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
     Then one line says whether the PR was opened, refreshed, or only pushed to.
     On the flow's last `pr` entry, the report then names each addition that is **large and unrelated to the task**, one line each.
     An addition is unrelated when it would make sense merged with none of the task's work and touches an area the task's work does not.
-    It is large when a reviewer would want to review it by itself: it adds a command, a package or a migration of its own, or it is the larger part of the diff.
+    It is large when a reviewer would want to review it by itself.
+    Such an addition has a command, a package or a migration of its own, or it is the larger part of the diff.
     The line proposes a task of its own for it, with the command that makes one: `/f10:capture <one line describing it>`.
     The step never splits the change: it moves no commit, opens no second PR and reverts nothing, and the addition's line in the body reads as any other.
     An earlier `pr` entry proposes nothing, because review, resolve and judge may still change the additions.
