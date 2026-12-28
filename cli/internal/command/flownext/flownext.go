@@ -77,12 +77,12 @@ type nextEnv struct {
 	dir  string // the checkout root, where the reads run
 }
 
-// LastPRNote is the header line of the flow's last pr entry; the pr step's
+// LastPRNote is the header line of the flow's last pr entry. The pr step's
 // procedure names it as the condition of its intent refresh.
 const LastPRNote = "pr: the flow's last pr entry, so the intent is brought up to date before the draft"
 
 // PastLastPRNote is the header line of a unit after the flow's last pr
-// entry; the addition procedure names it as the condition of its second line.
+// entry. The addition procedure names it as the condition of its second line.
 const PastLastPRNote = "pr: the flow's last pr entry has run, so an addition written now also supersedes the intent"
 
 // A shown unit is one unit as printed.

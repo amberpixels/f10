@@ -194,7 +194,7 @@ func TestWhyRecordHasIntentAndLatestVerdict(t *testing.T) {
 }
 
 // An addition shows on a line as a decision does, by an anchor that covers
-// it; one with no anchor shows in the change's listing only.
+// it. One with no anchor shows in the change's listing only.
 func TestWhyShowsAnAnchoredAddition(t *testing.T) {
 	fx := newWhyFixture(t)
 

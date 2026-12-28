@@ -11,7 +11,8 @@ A spike is the exception: its output is its spike report, its code stays uncommi
 Its commands are in the procedure (`f10 workbook step:implement`), which the skill prints or names.
 The procedure takes `--kind` for a bug, refactor or spike.
 
-The step ends with a **hand-off**, a few lines in chat for the steps after it: what changed, what proves it, the additions it wrote, and the decisions and lessons the ship skill records.
+The step ends with a **hand-off**, a few lines in chat for the steps after it.
+It says what changed, what proves it, the additions it wrote, and the decisions and lessons the ship skill records.
 
 0. **Check the plan's gaps first.**
    Before writing any code, offer to fill the plan's open gaps in one `AskUserQuestion`, a question per gap with its default first, or to proceed on the defaults.
