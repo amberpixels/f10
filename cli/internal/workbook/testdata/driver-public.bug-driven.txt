@@ -504,7 +504,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 7. Opening: read the whole change, which the title names; a refresh reads it after its push.
    when: no open PR
    $ f10 pr diff
-8. Draft the title (with no id: the command adds the id and riders) and the body in a temp file outside the repo; visibility is public: plans and .f10/ paths may be named. The description of the change follows the intent, less what the additions section lists. After it comes ## Also in this change, one line per addition the change's lore holds and left out with none, then ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.
+8. Draft the title (with no id: the command adds the id and riders) and the body in a temp file outside the repo; visibility is public: plans and .f10/ paths may be named. The description of the change follows the intent, less what the additions section lists. After it comes the additions section when the change's lore holds additions (the pr step, point 5), then ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.
    $ f10 task ref <id>... --md
 9. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. visibility is public: plans and .f10/ paths may be named.
    when: the tree holds uncommitted work
