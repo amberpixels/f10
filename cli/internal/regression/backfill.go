@@ -87,8 +87,8 @@ func again(ctx context.Context, in Input, old *ledger.RegressionFoundPayload, cu
 	a := attribution{in: in}
 
 	// shifted ranges still read and unreviewed is the classifier's
-	// fall-through, so blame is the check that tests the base itself
-	if _, note := a.faulty(ctx); note != "" || (old.GetFoundBy() == "blame" && !a.blamed(ctx)) {
+	// fall-through, so the lines' history is the check that tests the base itself
+	if _, note := a.faulty(ctx); note != "" || (old.GetFoundBy() == "blame" && !a.touched(ctx)) {
 		return stated()
 	}
 
@@ -100,15 +100,16 @@ func again(ctx context.Context, in Input, old *ledger.RegressionFoundPayload, cu
 	return c.reason, c.note
 }
 
-// blamed reports that blame at the base names the commit on a faulty line.
-func (a attribution) blamed(ctx context.Context) bool {
+// touched reports that the commit is in the history of a faulty range at
+// the base. Plain blame would name only the last commit on each line, and
+// fail a true base whose lines a later commit edited or moved.
+func (a attribution) touched(ctx context.Context) bool {
 	for _, r := range a.in.Lines {
-		out := gitx.Out(ctx, a.in.Dir, "blame", "-l", "-s",
-			"-L", r.lineRange(), a.in.Base, "--", r.Path)
+		out := gitx.Out(ctx, a.in.Dir, "log", "-s", "--format=%H",
+			"-L"+r.lineRange()+":"+r.Path, a.in.Base, "--")
 
-		for line := range strings.SplitSeq(out, "\n") {
-			sha, _, _ := strings.Cut(strings.TrimPrefix(line, "^"), " ")
-			if sha != "" && (strings.HasPrefix(sha, a.in.Commit) || strings.HasPrefix(a.in.Commit, sha)) {
+		for sha := range strings.FieldsSeq(out) {
+			if strings.HasPrefix(sha, a.in.Commit) || strings.HasPrefix(a.in.Commit, sha) {
 				return true
 			}
 		}

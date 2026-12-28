@@ -172,15 +172,17 @@ func TaskFacts(events []ledger.Event, tasks []string, since time.Time) map[strin
 	return facts
 }
 
-// latestRegressions is each bug's newest attribution found since, in the
-// order the bugs were first found.
+// latestRegressions is each bug's newest attribution, for the bugs first
+// found since, in the order they were found. A later row, such as a
+// backfill, restates a bug and never moves it into a newer window.
 func latestRegressions(events []ledger.Event, since time.Time) []Found {
 	latest := map[string]*ledger.RegressionFoundPayload{}
+	old := map[string]bool{} // first found before since
 
 	var order []string
 
 	for _, e := range events {
-		if e.Kind != ledger.RegressionFound || e.At.Before(since) {
+		if e.Kind != ledger.RegressionFound || old[e.Task] {
 			continue
 		}
 
@@ -190,6 +192,12 @@ func latestRegressions(events []ledger.Event, since time.Time) []Found {
 		}
 
 		if _, seen := latest[e.Task]; !seen {
+			if e.At.Before(since) {
+				old[e.Task] = true
+
+				continue
+			}
+
 			order = append(order, e.Task)
 		}
 

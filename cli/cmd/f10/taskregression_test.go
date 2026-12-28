@@ -280,6 +280,8 @@ func TestTaskRegressionBackfill(t *testing.T) {
 		{"task", "regression", "DM-9", "--backfill"},
 		{"task", "regression", "DM-9", "--backfill", "--type", "typo"},
 		append(slices.Clone(pattern), "--commit", sha),
+		append(slices.Clone(pattern), "--repro", "obvious"),
+		append(slices.Clone(pattern), "--found-by", "blame"),
 	} {
 		if r := runApp(t, bad...); r.err == nil {
 			t.Errorf("%v was accepted", bad)

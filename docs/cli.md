@@ -2703,6 +2703,7 @@ The row stores only the trigger, and the group is looked up from it.
 A `regression_found` row from before the fault pattern and the unreviewed reason existed carries neither.
 `--backfill` adds them from the bug task's debug brief, live or archived, in a new row, because rows are never rewritten.
 Every reader takes a task's newest row, so the new row stands in for the old one.
+`f10 history` and `f10 audit map` still date the bug by its first row, so a backfill never moves an old bug into a recent window.
 
 `f10 task regression --backfill`, with no task, lists the project's bug tasks whose newest row has no pattern and whose brief is on disk.
 Each gets its brief's path and the command to run, and nothing is written.
@@ -2710,7 +2711,7 @@ The last line counts the tasks to backfill, the ones that already carry a patter
 
 `f10 task regression 72 --backfill --type T ...` writes the row for one task.
 An agent reads the brief and passes the pattern, since a brief is prose and names none of its words.
-It takes `--type`, which it requires, `--qualifier`, `--trigger`, `--question` and `--unreviewed`, and refuses `--commit`, `--lines`, `--class` and `--claimed`, because the recorded facts are copied, not restated.
+It takes `--type`, which it requires, `--qualifier`, `--trigger`, `--question` and `--unreviewed`, and refuses `--commit`, `--lines`, `--base`, `--found-by`, `--confidence`, `--repro`, `--class`, `--claimed` and `--text`, because the recorded facts are copied, not restated.
 It refuses a task with no row, a task with no brief, and a task whose newest row already has a pattern, so a second run writes nothing.
 
 The new row copies the old one's origin, commit, lines, class, confidence and outcome, and is recorded under the old row's project, checkout and branch.
@@ -2722,7 +2723,7 @@ The old row did not store the revision its lines were numbered in, so they are r
 The reason is taken from the evidence only when all of these hold at that revision:
 
 - every range can be read
-- for a row found by blame, `git blame` of the ranges names the recorded commit
+- for a row found by blame, the recorded commit is in the line history of the ranges (`git log -L`), which still holds when a later commit edited or moved the lines
 - the class reads as `unreviewed` again
 
 Otherwise the `note` says `the lines could not be placed again`, and the reason is the one `--unreviewed` states, or empty.

@@ -208,6 +208,27 @@ func TestRegressionsOnThePathsOrFromANeighbor(t *testing.T) {
 	}
 }
 
+// A later row restates a bug: it is read in place of the first, and it never
+// brings a bug found before the window into it.
+func TestALaterRowNeverMovesABugIntoTheWindow(t *testing.T) {
+	at := window.Add(24 * time.Hour)
+	found := func(at time.Time, bug, fault string) ledger.Event {
+		return ev(at, bug, ledger.RegressionFound,
+			&ledger.RegressionFoundPayload{OriginTask: "FT-1", Lines: []string{"a.go:1-1"}, FaultType: fault})
+	}
+
+	got := latestRegressions([]ledger.Event{
+		found(window.Add(-time.Hour), "FT-23", ""),
+		found(at, "FT-20", ""),
+		found(at.Add(time.Hour), "FT-23", "checking"),
+		found(at.Add(time.Hour), "FT-20", "timing"),
+	}, window)
+
+	if len(got) != 1 || got[0].Bug != "FT-20" || got[0].GetFaultType() != "timing" {
+		t.Errorf("regressions = %+v, want FT-20 alone, by its newest row", got)
+	}
+}
+
 func TestNoHistory(t *testing.T) {
 	r := gitxtest.Init(t, t.TempDir(), "main")
 	r.Commit("2026-10-01T10:00:00Z", "a.go", "x\n", "untracked")

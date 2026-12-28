@@ -67,7 +67,9 @@ func runBackfill(ctx context.Context, cmd *cli.Command, t *target.Target) error 
 	}
 
 	// the row's facts are copied, so restating one could only contradict it
-	for _, flag := range []string{"commit", "lines", "class", "claimed"} {
+	for _, flag := range []string{
+		"commit", "lines", "base", "found-by", "confidence", "repro", "class", "claimed", "text",
+	} {
 		if cmd.IsSet(flag) {
 			return ui.Refuse(ui.ExitUsage, "drop --"+flag,
 				"--backfill copies the recorded row, and takes only the pattern and --unreviewed")
