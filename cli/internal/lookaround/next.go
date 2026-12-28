@@ -52,7 +52,14 @@ func (r *row) next(ed edition.Edition) {
 	switch r.Stage {
 	case StageDone:
 		r.Next = Next{}
-	case StageMergedUnfinished, StageReady:
+	case StageReady:
+		r.Next = command(cmdFinish)
+
+		// a merge would squash the stale description into history
+		if r.PR != nil && r.PR.Text != "" {
+			r.Next = text("refresh the PR's description before merging: " + r.PR.Text)
+		}
+	case StageMergedUnfinished:
 		r.Next = command(cmdFinish)
 	case StageAsksWaiting:
 		if r.StageFrom == FromLocal {

@@ -401,6 +401,13 @@ type Cherry struct {
 	SHA, Subject string
 }
 
+// HasCommit reports whether the clone holds the commit sha names.
+func HasCommit(ctx context.Context, dir, sha string) bool {
+	_, err := Exec(ctx, dir, "cat-file", "-e", sha+"^{commit}")
+
+	return err == nil
+}
+
 // Unlanded lists the commits on head beyond limit whose patch upstream lacks,
 // oldest first. `git cherry` matches by patch id, so a change that landed by
 // squash or rebase is found, and skips merge commits; a head behind limit has

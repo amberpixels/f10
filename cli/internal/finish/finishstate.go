@@ -16,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
+	"github.com/amberpixels/f10/cli/internal/prtext"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/worktree"
@@ -65,6 +66,10 @@ type finishFacts struct {
 	dependents    []string // local branches started --after this one, read for a won't-do
 	dependErr     error
 	trackerClosed bool // the tracker states the lead closed
+	// how an open request's title and body stand against its head, read for
+	// one about to merge; textErr is a read that failed, which never refuses
+	text    prtext.Described
+	textErr error
 }
 
 // gatherFacts reads the task's state without changing anything. The goneError
@@ -135,6 +140,10 @@ func gatherFacts(ctx context.Context, in FinishInput) (finishFacts, error) {
 
 		if f.pull.Status == forge.Open && !in.Flags.Merge && !in.Flags.LeaveOpen {
 			f.owner, f.ownerErr = in.Host.Owner(ctx, f.pull)
+		}
+
+		if f.pull.Status == forge.Open && !in.Flags.LeaveOpen && in.Flags.WontDo == "" {
+			f.text, f.textErr = prtext.Of(ctx, in.Main, f.pull, &stack.FetchOnce{})
 		}
 
 		if in.Flags.WontDo != "" && f.pull.Status != forge.Merged {
@@ -382,12 +391,19 @@ func discardable(f finishFacts) bool {
 }
 
 // choicesOf is what the user still decides once nothing refuses. That is
-// merging someone else's PR, the riders it closes, and closing this workspace.
+// merging someone else's PR or one whose description is behind its head, the
+// riders it closes, and closing this workspace.
 func choicesOf(f finishFacts, in FinishInput, d *finishDecision) []error {
 	var out []error
 
 	if d.kind == landingPull && f.pull.Status == forge.Open && f.owner == forge.OwnerOther {
 		out = append(out, ForeignPullError{URL: f.pull.URL, Author: f.pull.Author})
+	}
+
+	if d.kind == landingPull && f.pull.Status == forge.Open {
+		if err := staleText(f, in, d); err != nil {
+			out = append(out, err)
+		}
 	}
 
 	if d.kind == landingPull || d.kind == landingUnpushed {
@@ -401,6 +417,23 @@ func choicesOf(f finishFacts, in FinishInput, d *finishDecision) []error {
 	}
 
 	return out
+}
+
+// staleText asks a person before a merge takes a description the head moved
+// past, and leaves anyone else, or a merge told to go on, a note for the
+// report. A failed read is a note too: it must not block a merge the host allows.
+func staleText(f finishFacts, in FinishInput, d *finishDecision) error {
+	switch line := f.text.Line(); {
+	case f.textErr != nil:
+		d.textNote = "the PR's description was not checked against its head: " + f.textErr.Error()
+	case len(f.text.Newer) == 0:
+	case in.Caller.asksText() && !in.Flags.IgnoreText:
+		return StaleTextError{URL: f.pull.URL, Line: line, Edited: f.text.Edited}
+	default:
+		d.textNote = "merged with a description " + line
+	}
+
+	return nil
 }
 
 // selfClose asks before a finish removes the checkout this process runs in.
@@ -438,7 +471,7 @@ func (e SelfCloseError) Error() string { return e.msg }
 
 // A ChoicesError is every choice a finish still needs, asked together so the
 // user answers once. Nothing has changed yet. Each choice is one of
-// ForeignPullError, RidersError, SelfCloseError and ParentError.
+// ForeignPullError, StaleTextError, RidersError, SelfCloseError and ParentError.
 type ChoicesError struct {
 	Task    string
 	Choices []error

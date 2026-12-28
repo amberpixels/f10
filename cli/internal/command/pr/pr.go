@@ -14,12 +14,15 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/command"
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/prtext"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/reviews"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/trace"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
@@ -134,6 +137,14 @@ func Command() *cli.Command {
 						Usage: "the new `TITLE`; the task id is added unless the title carries it, and a bundle's riders after the lead id",
 					},
 					&cli.StringFlag{Name: "body-file", Usage: "the new body from `FILE`; - reads stdin"},
+					&cli.BoolFlag{
+						Name:  "over-edits",
+						Usage: "write over a title or body a person changed since it was last written; without it such text is refused",
+					},
+					&cli.BoolFlag{
+						Name:  "patch",
+						Usage: "the body is the current one with lines added, so a person's edits are in it: write it, and keep the text reading as edited",
+					},
 				},
 				Action: runPREdit,
 			},
@@ -351,6 +362,43 @@ func PatchFiles(patch string) string {
 	return strings.Join(files, "\n")
 }
 
+// DescribedLines say how the request's text stands against its head, from
+// its state block: the head it was written for, and whether a person changed
+// it since. It reads this clone only, so a head it lacks is "head moved".
+func DescribedLines(ctx context.Context, warn io.Writer, dir string, p forge.PR) string {
+	s, ok := trace.ParseState(p.Body)
+	if !ok || p.Status != forge.Open {
+		return ""
+	}
+
+	d, err := prtext.Of(ctx, dir, p, nil)
+	if err != nil {
+		ui.Warnf(warn, "counting the commits past the description: %v", err)
+
+		d.Moved = true
+	}
+
+	described := "unknown"
+
+	switch {
+	case d.Head != "" && d.Behind():
+		described = gitx.ShortSHA(d.Head) + " (" + strings.TrimSuffix(d.Line(), ", edited by hand") + ")"
+	case d.Head != "":
+		described = gitx.ShortSHA(d.Head) + " (current)"
+	}
+
+	text := "unknown"
+
+	switch {
+	case d.Edited:
+		text = "edited by hand"
+	case s.Text != "":
+		text = "as written"
+	}
+
+	return "described: " + described + "\ntext: " + text + "\n"
+}
+
 func runPRView(ctx context.Context, cmd *cli.Command) error {
 	t, err := target.For(ctx, cmd)
 	if err != nil {
@@ -403,6 +451,7 @@ func runPRView(ctx context.Context, cmd *cli.Command) error {
 		h.Sigil(), p.Number, p.URL, p.Status, p.HeadSHA, p.Base, p.Author)
 
 	b.WriteString(MineLine(ctx, cmd.ErrWriter, h, p))
+	b.WriteString(DescribedLines(ctx, cmd.ErrWriter, t.Dir, p))
 
 	fmt.Fprintf(&b, "title: %s\n", p.Title)
 

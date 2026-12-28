@@ -222,6 +222,9 @@ type PRRef struct {
 	Base      string `json:"base,omitempty"`
 	Mergeable string `json:"mergeable,omitempty"` // clean, conflicts, blocked or behind
 	Checks    string `json:"checks,omitempty"`    // green, red or pending
+	// Text says the description is behind the head: "2 commits behind", or
+	// "head moved" where this clone cannot count; "" when it covers the head
+	Text string `json:"text,omitempty"`
 }
 
 // ReviewFacts is what the row's reviews add up to.

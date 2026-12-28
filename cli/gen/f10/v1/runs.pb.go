@@ -2352,7 +2352,10 @@ type FinishRequest struct {
 	// with a comment, closes the task on the tracker and cleans up.
 	WontDo string `protobuf:"bytes,13,opt,name=wont_do,json=wontDo,proto3" json:"wont_do,omitempty"`
 	// wont_do_of is the other task a duplicate or superseded close names.
-	WontDoOf      string `protobuf:"bytes,14,opt,name=wont_do_of,json=wontDoOf,proto3" json:"wont_do_of,omitempty"`
+	WontDoOf string `protobuf:"bytes,14,opt,name=wont_do_of,json=wontDoOf,proto3" json:"wont_do_of,omitempty"`
+	// ignore_text merges an open PR whose head holds commits newer than its
+	// title and body, which a finish a person runs asks about otherwise.
+	IgnoreText    bool `protobuf:"varint,15,opt,name=ignore_text,json=ignoreText,proto3" json:"ignore_text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2485,6 +2488,13 @@ func (x *FinishRequest) GetWontDoOf() string {
 		return x.WontDoOf
 	}
 	return ""
+}
+
+func (x *FinishRequest) GetIgnoreText() bool {
+	if x != nil {
+		return x.IgnoreText
+	}
+	return false
 }
 
 type FinishResponse struct {
@@ -3539,7 +3549,7 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x05batch\x18\x01 \x01(\x05R\x05batch\x12\x10\n" +
 	"\x03log\x18\x02 \x01(\tR\x03log\x12\x1a\n" +
 	"\battached\x18\x03 \x01(\bR\battached\x12)\n" +
-	"\aprinted\x18\x04 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"\xa5\x03\n" +
+	"\aprinted\x18\x04 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"\xc6\x03\n" +
 	"\rFinishRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12'\n" +
@@ -3556,7 +3566,9 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x04drop\x18\f \x01(\bB\x02\x18\x01R\x04drop\x12\x17\n" +
 	"\awont_do\x18\r \x01(\tR\x06wontDo\x12\x1c\n" +
 	"\n" +
-	"wont_do_of\x18\x0e \x01(\tR\bwontDoOf\"\xd0\x02\n" +
+	"wont_do_of\x18\x0e \x01(\tR\bwontDoOf\x12\x1f\n" +
+	"\vignore_text\x18\x0f \x01(\bR\n" +
+	"ignoreText\"\xd0\x02\n" +
 	"\x0eFinishResponse\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x0e\n" +
 	"\x02pr\x18\x02 \x01(\tR\x02pr\x12\x16\n" +

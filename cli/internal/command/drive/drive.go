@@ -401,7 +401,8 @@ func WatchCommand() *cli.Command {
 			"watch: finish (the default), report or off in project.md says what a pass may do, " +
 			"and watch_catchup: on lets it catch an open PR up with its target, " +
 			"leaving conflicts and verify to the task's agent. A red PR is reported once per head, " +
-			"and watch_ci: on sends it to the task's agent to triage.",
+			"and watch_ci: on sends it to the task's agent to triage. An open PR whose head holds commits " +
+			"newer than its title and body is reported once per head.",
 		Flags: []cli.Flag{
 			&cli.BoolFlag{Name: "pass", Hidden: true, Usage: "run one pass over this project, as the daemon does"},
 		},

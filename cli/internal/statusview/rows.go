@@ -59,10 +59,12 @@ type TaskRow struct {
 	PR      string `json:"pr,omitempty"`
 	PRState string `json:"pr_state,omitempty"`
 	Checks  string `json:"checks,omitempty"` // an open PR's head rollup: green, red or pending
-	Note    string `json:"note,omitempty"`
-	Next    string `json:"next,omitempty"`
-	Ask     string `json:"ask,omitempty"`
-	Gates   []gate `json:"gates,omitempty"`
+	// Text says an open PR's description is behind its head, "" when it covers it
+	Text  string `json:"text,omitempty"`
+	Note  string `json:"note,omitempty"`
+	Next  string `json:"next,omitempty"`
+	Ask   string `json:"ask,omitempty"`
+	Gates []gate `json:"gates,omitempty"`
 }
 
 // Finish settles the row's stage and the lines printed under it.
@@ -338,6 +340,9 @@ func (src rowSource) Gather(ctx context.Context, k stack.ChildRow) (TaskRow, loo
 		row.PR, row.PRState = f.PR.URL, f.PR.Status
 		if f.PR.Status == forge.Open {
 			row.Checks = f.PR.Checks
+
+			f.PR.ReadText(ctx, src.main)
+			row.Text = f.PR.Text
 		}
 	} else {
 		row.PR = f.PRURL
@@ -514,6 +519,10 @@ func prColumn(r TaskRow) string {
 	case "", forge.Open:
 		if r.Checks == forge.Red {
 			col += " checks red"
+		}
+
+		if r.Text != "" {
+			col += " description " + r.Text
 		}
 
 		return statusGlyph(glyphOpenPR) + " " + col

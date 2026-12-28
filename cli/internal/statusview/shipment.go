@@ -35,11 +35,13 @@ type Shipment struct {
 	PR      string `json:"pr,omitempty"`
 	PRState string `json:"pr_state,omitempty"` // when the host was asked
 	// Checks is an open PR's head checks, when the host answered in time
-	Checks  *forge.HeadChecks `json:"checks,omitempty"`
-	Commit  string            `json:"commit,omitempty"`
-	Plan    string            `json:"plan,omitempty"`
-	Handoff string            `json:"handoff,omitempty"`
-	Demo    string            `json:"demo,omitempty"`
+	Checks *forge.HeadChecks `json:"checks,omitempty"`
+	// Text says an open PR's description is behind its head, "" when it covers it
+	Text    string `json:"text,omitempty"`
+	Commit  string `json:"commit,omitempty"`
+	Plan    string `json:"plan,omitempty"`
+	Handoff string `json:"handoff,omitempty"`
+	Demo    string `json:"demo,omitempty"`
 
 	Verdicts []verdictPath `json:"verdicts,omitempty"`
 	Reviews  []reviewPath  `json:"reviews,omitempty"`
@@ -106,6 +108,10 @@ func (s *Shipment) AskPR(ctx context.Context, in taskStatusInput) {
 	s.PR, s.PRState = p.URL, p.Status
 
 	if p.Status == forge.Open {
+		pr := lookaround.NewPR(p)
+		pr.ReadText(ctx, in.Main)
+		s.Text = pr.Text
+
 		if hc, err := in.Host.HeadChecks(ctx, p); err == nil {
 			s.Checks = &hc
 		}
@@ -124,7 +130,8 @@ func withinDeadline(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithCancel(ctx)
 }
 
-// PRLine is the pr state row, `#128 open · checks red (lint)`; "" when the
+// PRLine is the pr state row, `#128 open · description 2 commits behind ·
+// checks red (lint)`; "" when the
 // host was not asked.
 func (s *Shipment) PRLine() string {
 	if s.PRState == "" {
@@ -134,6 +141,10 @@ func (s *Shipment) PRLine() string {
 	line := s.PRState
 	if s.PR != "" {
 		line = forge.PullNumber(s.PR) + " " + line
+	}
+
+	if s.Text != "" {
+		line += " · description " + s.Text
 	}
 
 	if s.Checks == nil || s.Checks.State == "" {

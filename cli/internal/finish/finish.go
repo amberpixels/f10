@@ -85,6 +85,20 @@ func (e ForeignPullError) Error() string {
 		"or --local to clean up here and leave it open", e.URL, e.Author)
 }
 
+// A StaleTextError is a refusal: the open PR's head holds commits newer than
+// its title and body, which a squash would write into history as they are.
+// Nothing changed; refreshing the PR, or --ignore-text, answers it.
+type StaleTextError struct {
+	URL    string
+	Line   string // how far behind, as prtext words it
+	Edited bool
+}
+
+func (e StaleTextError) Error() string {
+	return fmt.Sprintf("%s: its description is %s: refresh its title and body first, "+
+		"or pass --ignore-text to merge it as described", e.URL, e.Line)
+}
+
 // FinishInput is everything finish needs once the target is settled, so
 // the flow can be tested without a checkout.
 type FinishInput struct {
@@ -176,6 +190,11 @@ func (c Caller) followBody() bool { return c == CallerBatch || c == CallerWatche
 // batch or the watcher leaves it open and reports it.
 func (c Caller) asksParent() bool { return c == CallerInteractive || c == CallerRemote }
 
+// asksText: only a person is asked about a description the head moved past.
+// A flow that pushes after its last pr entry would otherwise halt its batch
+// every time, so a batch notes it in the report instead.
+func (c Caller) asksText() bool { return c == CallerInteractive || c == CallerRemote }
+
 // refuseEmpty: for a drive, a branch never pushed that adds nothing means the
 // agent produced nothing, so the task halts for a person.
 func (c Caller) refuseEmpty() bool { return c == CallerBatch }
@@ -225,6 +244,9 @@ type Flags struct {
 	// IgnoreChecks merges past red or pending checks; --yes never implies it,
 	// since automated finishes pass --yes
 	IgnoreChecks bool
+	// IgnoreText merges an open PR whose head holds commits newer than its
+	// title and body; --yes never implies it either
+	IgnoreText bool
 	// CloseParent and KeepParent answer whether finishing a parent's last open
 	// subtask closes the parent too
 	CloseParent, KeepParent bool

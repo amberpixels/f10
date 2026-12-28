@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 const (
@@ -107,4 +108,43 @@ func Launches(dir, session string) ([]Launch, error) {
 	}
 
 	return out, nil
+}
+
+// behindExt is a project's tasks whose PR text the head moved past, one id a
+// line, named by the project's hash: the watcher writes it each pass, and
+// the status line reads it without running git or asking the host.
+const behindExt = ".behind"
+
+// behindAge is a few watcher passes: a list older than that was left by a
+// watcher that stopped, so Prune drops it and the status line goes quiet.
+const behindAge = 15 * time.Minute
+
+// BehindPath is the list for the project whose hash is given.
+func BehindPath(dir, projectHash string) string {
+	return filepath.Join(dir, unsafe.ReplaceAllString(projectHash, "_")+behindExt)
+}
+
+// WriteBehind rewrites the project's list, so its age is the last pass's;
+// no ids removes it.
+func WriteBehind(dir, projectHash string, ids []string) error {
+	path := BehindPath(dir, projectHash)
+
+	if len(ids) == 0 {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+
+		return nil
+	}
+
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, []byte(strings.Join(ids, "\n")+"\n"), 0o600); err != nil {
+		return err
+	}
+
+	return os.Rename(tmp, path)
 }

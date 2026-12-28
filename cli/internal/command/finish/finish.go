@@ -39,6 +39,10 @@ func Command() *cli.Command {
 				Usage: "merge even when the PR head's checks failed or are still running",
 			},
 			&cli.BoolFlag{
+				Name:  "ignore-text",
+				Usage: "merge even when the PR's head holds commits newer than its title and body",
+			},
+			&cli.BoolFlag{
 				Name:  "local",
 				Usage: "clean up the worktree, branch and workspace and leave the PR open: a review handed back",
 			},
@@ -131,6 +135,7 @@ func runFinish(ctx context.Context, cmd *cli.Command) error {
 		Task:         task,
 		Merge:        merge,
 		IgnoreChecks: cmd.Bool("ignore-checks"),
+		IgnoreText:   cmd.Bool("ignore-text"),
 		Keep:         cmd.Bool("keep"),
 		Yes:          cmd.Bool("yes"),
 		Close:        cmd.String("close"),

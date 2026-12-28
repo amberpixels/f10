@@ -50,6 +50,10 @@ func Finish(ctx context.Context, w io.Writer, in FinishInput) error {
 
 	recordFinish(ctx, in, d)
 
+	if d.textNote != "" {
+		l.notes = append(l.notes, d.textNote)
+	}
+
 	l.notes = append(l.notes, settleTracker(ctx, in, d)...)
 	parent, left := parentOutcome(ctx, in, d)
 	l.notes, l.parentLeft = append(l.notes, parent...), left
@@ -89,6 +93,7 @@ type finishDecision struct {
 	ws, mainWS *agentctl.Workspace
 	self       bool
 	loreNote   string   // a failing lore check under lore_gate: warn
+	textNote   string   // a description behind the head that the merge took anyway
 	close      []string // the riders the merge closes, once settleClose decided
 	checked    string   // the head sha whose checks passed, which the merge is pinned to
 	// own is where the task's own commits begin on a branch never pushed

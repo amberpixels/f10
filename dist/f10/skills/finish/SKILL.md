@@ -2,7 +2,7 @@
 name: finish
 description: "f10 finish skill - close a task without leaving this session: merge its PR or MR (a branch never pushed merges into the local default branch), archive the plan, close the task's workspace in the agent host, remove the worktree and its branch, pull main; a spike with no PR closes without a merge, its report archived and its experiment discarded or, with --keep, kept on a branch. Use when the user says \"/f10:finish [<task-id>] [--yes] [--merge | --local | --keep | --wont-do] [--ignore-checks]\" or asks to finish, close out or clean up a merged task, to close a task as won't do, a duplicate or superseded, or to clean up after reviewing someone else's PR."
 allowed-tools: Bash, Monitor, AskUserQuestion
-argument-hint: "[<task-id>] [--yes] [--merge | --local | --keep | --discard | --wont-do [duplicate|superseded <id>]] [--close <ids|all|none>] [--ignore-checks]"
+argument-hint: "[<task-id>] [--yes] [--merge | --local | --keep | --discard | --wont-do [duplicate|superseded <id>]] [--close <ids|all|none>] [--ignore-checks] [--ignore-text]"
 ---
 
 # f10 · finish
@@ -25,6 +25,8 @@ This skill only runs the command and relays its output (`modes/binary.md`); it r
   `--drop` is now a plain `--wont-do`.
 - `--ignore-checks`: merge even when the PR head's checks failed or are still running.
   Pass it only when the user asks for it, never to get past a refusal on their behalf.
+- `--ignore-text`: merge even when the PR's head holds commits newer than its title and body.
+  Pass it only when the user chooses it, never to get past the question on their behalf.
 - Everything else goes to `f10 finish` verbatim.
 
 ```
@@ -39,12 +41,13 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
 2. **Exit 3, 7 or 9 is a question**, asked once.
    Finish asks only after every refusal has passed, so nothing has changed yet.
    Exit 3 is someone else's PR alone, and 7 the bundle's riders alone.
-   Exit 9 is the own-workspace question, the parent question, or several choices at once, each numbered in the message.
+   Exit 9 is the own-workspace question, the parent question, a description behind the PR's head, or several choices at once, each numbered in the message.
    Ask every choice the message lists in one `AskUserQuestion`, a question per choice:
    - **Someone else's PR**, whose author, `--merge` and `--local` the message names: clean up locally and leave the PR open (`--local`), merge it (`--merge`), or stop.
    - **The riders**, which the message names with `--close` and the ones the PR body closes: a multi-select of which riders the PR delivers.
      It has one option per rider, and the ones the body closes are recommended.
      The lead and the chosen riders close on merge, the rest stay open.
+   - **A description behind the head**, where the message says how many commits are newer than the PR's title and body and names `--ignore-text`: stop so the PR is refreshed first, which is the default because a squash writes that body into history, or merge it as described (`--ignore-text`).
    - **Its own workspace**: finish and close this workspace (`--yes`), or stop.
      The message names the workspace, and a bare call inside the task's workspace asks it too.
      An already merged PR, or a `--wont-do`, asks it only when no workspace in the agent host shows the worktree, because a workspace otherwise closes without asking.

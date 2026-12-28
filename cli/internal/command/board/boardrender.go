@@ -329,6 +329,10 @@ func BoardNode(r BoardLine, p lookaround.Project, withProject bool, links *rende
 		tail = append(tail, "branch left")
 	}
 
+	if r.Text != "" {
+		tail = append(tail, "description "+r.Text)
+	}
+
 	if r.Next != "" {
 		tail = append(tail, r.Next)
 	}

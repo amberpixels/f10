@@ -111,6 +111,12 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      Commit what the tree holds through the adapter and run the **handoff** step, as point 6 does.
    - **Someone else's PR** is one whose `mine:` line in `f10 pr view` says anything but `yes`, `unknown` included.
      It skips the handoff, stops after the push, and keeps its title and body as they are.
+   - **Text a person edited** is a title or body someone changed since it was last written, which the `text:` line of `f10 pr view` says as `edited by hand`.
+     Never rewrite it without a yes: ask once, with keeping the person's text as the default.
+     On **keep**, the push stands and the title and body stay as they are.
+     Then run `f10 trace state --step pr` with no `--text`, so the description counts as covering the new head and still reads as edited.
+     On **rewrite**, go on as below and pass `--over-edits` to `f10 pr edit`, which refuses such text without it.
+     A skill adapter writes the body itself and passes no such check, so with one this bullet is the only guard.
    - **Rewrite from scratch.**
      Draft the title and body as point 5 says, and never patch the old body ("also adds…").
      `f10 pr diff` shows the change against the PR's own base as just pushed.
@@ -133,6 +139,11 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
    The procedure says when it runs after opening and on a refresh with the plain commands, where the block and its counts come over from the old body.
    On a refresh with a skill adapter, there is no draft to run it on.
    The block is then an owned section, copied verbatim, and `f10 trace state --step pr` runs after the skill writes the body.
+   The block also records what the title and body were written for: `head`, the commit they describe, and `text`, their checksum.
+   The watcher, the status views and finish read the two to say when the head holds commits newer than the description, and when a person edited it.
+   Only this step writes `head`, because only it claims that the text covers the head.
+   With the plain commands, `f10 pr edit` takes the checksum from the text it sends.
+   After opening, and after a skill adapter wrote the body, `f10 trace state --step pr --text` takes it from what the host holds.
    With `traces: off`, no block is written, and on a refresh a block the old body already holds comes over as it is.
    A non-zero exit from `f10 trace state` marks the run `partial`, and is never a failed step.
 9. **Never merge** unless project.md explicitly says otherwise.

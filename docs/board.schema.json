@@ -364,6 +364,9 @@
             "red",
             "pending"
           ]
+        },
+        "text": {
+          "type": "string"
         }
       },
       "additionalProperties": false,

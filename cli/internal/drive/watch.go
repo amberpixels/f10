@@ -188,6 +188,8 @@ func (in WatchInput) hostTrouble(tasks []WatchedTask, store map[string]watchRepo
 func (in WatchInput) reconcile(ctx context.Context, tasks []WatchedTask, store map[string]watchReport) {
 	now := in.Now()
 	seen := map[string]bool{}
+	stale := map[string]bool{}
+	fetch := &stack.FetchOnce{}
 
 	for _, task := range tasks {
 		seen[task.key()] = true
@@ -198,6 +200,12 @@ func (in WatchInput) reconcile(ctx context.Context, tasks []WatchedTask, store m
 
 		in.tell(store, task, now, in.ciStep(ctx, task, store))
 
+		if rep := in.textStep(ctx, task, store, fetch); rep != nil {
+			stale[task.key()] = true
+
+			in.tell(store, task, now, rep)
+		}
+
 		rep, act := decideWatch(task, in.Mode, now)
 
 		if act && in.Finish != nil {
@@ -206,6 +214,8 @@ func (in WatchInput) reconcile(ctx context.Context, tasks []WatchedTask, store m
 
 		in.tell(store, task, now, rep)
 	}
+
+	in.writeBehind(tasks, stale)
 
 	for id, r := range store {
 		project := id == watchHostKey || id == watchPullKey
@@ -237,7 +247,7 @@ func (in WatchInput) tell(store map[string]watchReport, task WatchedTask, now ti
 		rep.Told = rep.Told[len(rep.Told)-watchToldMax:]
 	}
 
-	rep.Catchup, rep.CI = prev.Catchup, prev.CI
+	rep.Catchup, rep.CI, rep.Behind = prev.Catchup, prev.CI, prev.Behind
 	store[id] = *rep
 }
 
@@ -854,6 +864,8 @@ type watchReport struct {
 	Catchup *drivestore.Catchup `yaml:"catchup,omitempty"`
 	// CI is the head checks the watcher last read, kept like Catchup
 	CI *watchCI `yaml:"ci,omitempty"`
+	// Behind is the count of commits past the description, kept like Catchup
+	Behind *watchText `yaml:"behind,omitempty"`
 }
 
 // watchToldMax bounds a task's told keys; the oldest go first.

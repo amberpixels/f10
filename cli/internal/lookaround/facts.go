@@ -1,11 +1,13 @@
 package lookaround
 
 import (
+	"context"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/prtext"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/trace"
 )
@@ -49,6 +51,9 @@ type PR struct {
 	Trailers   []trace.Parsed `json:"trailers,omitempty"`
 	HeadExists *bool          `json:"head_exists,omitempty"` // read for merged requests only
 	RemoteOpen bool           `json:"remote_open,omitempty"` // the declared remote reviewer left one unhandled
+	// Text says an open request's description is behind its head, as
+	// prtext words it ("2 commits behind"); "" for one that covers it
+	Text string `json:"text,omitempty"`
 }
 
 // NewPR is a request with its state block parsed from its body, so the
@@ -60,6 +65,21 @@ func NewPR(p forge.PR) PR {
 	}
 
 	return pr
+}
+
+// ReadText fills Text from this clone alone: no fetch, so a head the clone
+// lacks reads as moved. A failed read says the same, never nothing.
+func (p *PR) ReadText(ctx context.Context, dir string) {
+	if p.Status != forge.Open || p.Block == nil || p.Block.Head == "" || dir == "" {
+		return
+	}
+
+	d, err := prtext.Of(ctx, dir, p.PR, nil)
+	if err != nil {
+		d.Moved = true
+	}
+
+	p.Text = d.Line()
 }
 
 // Local is what this machine knows: live runs, worktrees, branches,

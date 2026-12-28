@@ -38,6 +38,7 @@ type BoardLine struct {
 	Parts       []boardPR `json:"parts,omitempty"` // a feed row's task's other requests overlapping PR
 	Who         string    `json:"who,omitempty"`
 	BranchLeft  bool      `json:"branch_left,omitempty"` // a merged row's branch outlived its worktree
+	Text        string    `json:"text,omitempty"`        // an open PR's description behind its head
 	Next        string    `json:"next,omitempty"`
 	NextCommand bool      `json:"next_command,omitempty"`
 }
@@ -103,7 +104,7 @@ func lineOf(r lookaround.Row) BoardLine {
 	}
 
 	if r.Where.PR != nil {
-		line.PR, line.PRURL = r.Where.PR.Number, r.Where.PR.URL
+		line.PR, line.PRURL, line.Text = r.Where.PR.Number, r.Where.PR.URL, r.Where.PR.Text
 	}
 
 	if r.Next.Command != "" {

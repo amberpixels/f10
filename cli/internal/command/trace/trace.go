@@ -79,12 +79,20 @@ func Command() *cli.Command {
 						Name:  "body-file",
 						Usage: "put the block into this drafted body `FILE` instead of editing the PR; the counts still carry from the PR's block",
 					},
+					&cli.BoolFlag{
+						Name:  "text",
+						Usage: "with --step pr on the open PR: record the title and body it holds as the text last written, after opening it or after a skill wrote them",
+					},
 				},
 				Action: runTraceState,
 			},
 		},
 	}
 }
+
+// describingStep is the one step that writes a PR's title and body for its
+// head, so the only one whose block names the head they cover.
+const describingStep = "pr"
 
 func runTraceTrailers(ctx context.Context, cmd *cli.Command) error {
 	out, err := renderTrailers(ctx, cmd)
@@ -164,6 +172,12 @@ func runTraceState(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	file := cmd.String("body-file")
+
+	if cmd.Bool("text") && (cmd.String("step") != describingStep || file != "") {
+		return ui.Refuse(ui.ExitUsage, "pass --text with --step pr and no --body-file",
+			"--text records the text the open PR holds, which only the pr step writes; pr edit records a draft's")
+	}
+
 	if !t.Effective.Traces && file == "" {
 		return nil
 	}
@@ -231,6 +245,14 @@ func runTraceState(ctx context.Context, cmd *cli.Command) error {
 		u.Task, u.Riders = tasks[0], tasks[1:]
 	}
 
+	// the step pushes before it writes, so the local tip is the head the
+	// text covers; the host's own head can lag a push by a moment
+	if u.Step == describingStep {
+		if u.Head, err = gitx.Ref(ctx, t.Dir, "HEAD"); err != nil {
+			return err
+		}
+	}
+
 	if file != "" {
 		return putStateInFile(file, p.Body, u)
 	}
@@ -238,6 +260,12 @@ func runTraceState(ctx context.Context, cmd *cli.Command) error {
 	out, err := trace.Rewrite(p.Body, u)
 	if err != nil {
 		return err
+	}
+
+	if cmd.Bool("text") {
+		if out, err = trace.StampText(p.Title, out); err != nil {
+			return err
+		}
 	}
 
 	if out == p.Body {
