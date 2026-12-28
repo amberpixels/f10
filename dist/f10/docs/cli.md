@@ -155,7 +155,7 @@ f10 status [id] [--all] [--json | --plain] | --batches [--all] [--json] | --foll
 f10 standup [--since <time> | --week] [-C <checkout>]... [--group <name>]... [--all] [--json]   # your commits and PRs since your last standup, grouped by project and task
 f10 standup mark --since <time> [--at <time>]      # record a standup as reported: the next one starts where it ended
 f10 board [<window> | --since <window>] [--state] [--remote] [-C <checkout>]... [--group <name>]... [--all] [--detail] [--by person] [--json | --html] [--out <path>]   # what changed today (else the last working day); --state: where every task stands; one project or several
-f10 dashboard [-C <checkout>] [--link] [--day]   # open the project's home in the browser, signed in: its tasks, each opening a card with its plan, verdicts, findings, demo and PR; --day opens at today's Day instead; --link prints the link and opens nothing
+f10 dashboard [-C <checkout>] [--link] [--day | --all | --group <name>]   # open the project's home in the browser, signed in: its tasks, each opening a card with its plan, verdicts, findings, demo and PR; --day opens at today's Day instead; --all opens every project's Day on one page, and --group narrows it to a group of ~/.f10/board.md; --link prints the link and opens nothing
 f10 day [--date <date>] [--json] | inputs --json | propose <file | -> | move <task> [--date <date>] [--reason <text>] [--before <time> | --window <from>-<to>] [--zone <name>]   # the Day: the project's plan for a date, its tasks in order with what was left out and put off; inputs: what a proposal is made from; propose: save a proposal, keeping what a person changed; move: put a task off to the next working day
 f10 atlas [-C <checkout>]... [--group <name>]... [--all] [--json] [--out <path>]   # your public projects: what ~/.f10/atlas.md declares and what their git history says
 f10 stats [--since 30d] [<id>]   # active minutes per task by step group, with size and density; a median row; an id adds its steps
@@ -1815,7 +1815,7 @@ Then it prints each watched project: the pass running now and since when, else i
   | scope | methods |
   |---|---|
   | any token | `Hello` |
-  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetDay`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `ListProjects`, `GetDashboard`, `GetDashboardFile`, `ListBatches` |
+  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetDay`, `ListDays`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `ListProjects`, `GetDashboard`, `GetDashboardFile`, `ListBatches` |
   | `answer` | `AnswerAsk` |
   | `steer` | `SendText`, `Forward` |
   | `start` | `Start`, `StartBatch`, `Resume`, `StopBatch`, `CreateTask` |
@@ -2367,6 +2367,16 @@ It needs no Tailscale and no device token.
   The Day tab is the project's plan for a date (**Day** below), and `f10 dashboard --day` opens the page there.
 - **The project's own look.** A project can set the dashboard's colours, fonts and logo, and choose the blocks of its home and its Day.
   It can also replace the Day with a page of its own ([a project's own dashboard](dashboard.md)).
+- **My day.** The My day tab is every project's Day on one page, and `f10 dashboard --all` opens the page there.
+  A project is on it for one of three reasons. Its Day for today is saved or holds a task. A task was moved off today. One of its agents waits for an answer.
+  Each project is a row. It shows how much is done, a small timeline and the next task. It also shows what was moved to the next day and the agents waiting.
+  Projects with an agent waiting come first.
+  The name opens the project's home and the timeline opens its Day.
+  The page covers the checkouts under `F10_ROOTS` and the ones the daemon watches, and every project the ledger knows when `F10_ROOTS` is unset. `--group <name>`, repeatable, or the page's own picker narrows it to a group of `~/.f10/board.md`.
+  Each project's role and its links to the other projects on the page come from `~/.f10/atlas.md` and the projects' manifests ([atlas.md](atlas.md)).
+  The page stores nothing: each row is the project's own Day, so a change to a Day shows here as it does on the project's page.
+  It reads saved data only and never asks the host, so it opens at once however many projects there are. A row with an unfinished request therefore says how old its last host read is, and that line opens the project's Day, which does the read.
+  `--day` names one project's Day, so it is refused with `--all` or `--group`.
 - **A page stays current while it is open.** A visible page tells the daemon so about every twenty seconds, and the daemon reads the host and the tracker for that project only while it does.
   It reads every open request on the board, and the Day's, in one batch every twenty seconds, and asks the tracker what changed every minute.
   A tracker that cannot say is read whole every five minutes.

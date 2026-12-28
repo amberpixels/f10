@@ -16,6 +16,7 @@ import { DemoView } from "./views/Demo";
 import { Home } from "./views/Home";
 import { Inbox } from "./views/Inbox";
 import { Login } from "./views/Login";
+import { Me } from "./views/Me";
 import { PickView } from "./views/Pick";
 import { Start } from "./views/Start";
 import { Status } from "./views/Status";
@@ -26,6 +27,7 @@ type Tab = { path: string; label: string; show: boolean; badge?: number };
 function tabs(): Tab[] {
   const c = caller.value;
   return [
+    { path: "/me", label: "My day", show: can(c, P.days) },
     { path: "/project", label: "Home", show: can(c, P.board) },
     { path: "/day", label: "Day", show: can(c, P.day) },
     { path: "/runs", label: "Runs", show: can(c, P.status) },
@@ -51,6 +53,8 @@ function Page() {
   switch (path === "/" ? landing() : path) {
     case "/project":
       return <Home project={proj} />;
+    case "/me":
+      return <Me groups={q.getAll("g")} />;
     case "/day":
       return <DayView project={proj} date={get("d")} builtin={get("builtin") === "1"} />;
     case "/pick":

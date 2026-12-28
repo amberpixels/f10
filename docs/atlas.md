@@ -192,6 +192,12 @@ Nothing in an anonymous node comes from the project's name, remote, path or hist
 This holds for its id too.
 Nothing in the atlas names a checkout path, a plan or a storage path.
 
+The rule is about the document the command prints, which is made to be published.
+The dashboard's My day page ([cli.md](cli.md), **Dashboard**) also reads the declared file, for each project's `role` and `status` and for the links between the projects on the page.
+That page is served only to the machine's user and to the devices they gave a token, so `public` and `alias` do not apply there.
+A private project shows its role under its own name.
+It reads the manifests and the declared links, and no git history.
+
 ## Conformance
 
 The JSON example under **Shape** fits the schema, and the YAML example under **The declared file** fits its `Declared` definition.

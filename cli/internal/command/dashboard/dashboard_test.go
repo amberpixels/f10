@@ -26,3 +26,17 @@ func TestLink(t *testing.T) {
 		}
 	}
 }
+
+// The page of every project names its groups in the query, one g each.
+func TestMeLink(t *testing.T) {
+	t.Parallel()
+
+	if got := MeLink("127.0.0.1:7411", "abc", nil); got != "http://127.0.0.1:7411/me#code=abc" {
+		t.Errorf("every project = %s", got)
+	}
+
+	want := "http://127.0.0.1:7411/me?g=work&g=side+projects#code=abc"
+	if got := MeLink("127.0.0.1:7411", "abc", []string{"work", "side projects"}); got != want {
+		t.Errorf("two groups = %s, want %s", got, want)
+	}
+}

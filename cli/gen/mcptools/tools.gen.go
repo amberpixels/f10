@@ -498,6 +498,21 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "list_days",
+		Procedure:   "/f10.v1.DayService/ListDays",
+		Description: "ListDays reads today's Day of every project that has one or has an agent waiting for an answer, from saved data alone: no host is asked.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"groups\":{\"description\":\"groups narrows the answer to the groups of ~/.f10/board.md it names; empty is every project.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.ListDaysRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).ListDays(ctx, connect.NewRequest(req.(*v11.ListDaysRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "list_projects",
 		Procedure:   "/f10.v1.ProjectService/ListProjects",
 		Description: "ListProjects lists the projects the daemon watches or runs a batch in, with the id every other request's project field takes.",
