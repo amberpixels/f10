@@ -2368,8 +2368,9 @@ It needs no Tailscale and no device token.
 - **The project's own look.** A project can set the dashboard's colours, fonts and logo, and choose the blocks of its home and its Day.
   It can also replace the Day with a page of its own ([a project's own dashboard](dashboard.md)).
 - **My day.** The My day tab is every project's Day on one page, and `f10 dashboard --all` opens the page there.
-  A project is on it when its Day for today is saved or holds a task, when a task was moved off today, or when one of its agents waits for an answer.
-  Each project is a row: how much is done, a small timeline, the next task, what was moved to the next day, and the agents waiting. Projects with an agent waiting come first.
+  A project is on it for one of three reasons. Its Day for today is saved or holds a task. A task was moved off today. One of its agents waits for an answer.
+  Each project is a row. It shows how much is done, a small timeline and the next task. It also shows what was moved to the next day and the agents waiting.
+  Projects with an agent waiting come first.
   The name opens the project's home and the timeline opens its Day.
   The page covers the checkouts under `F10_ROOTS` and the ones the daemon watches, and every project the ledger knows when `F10_ROOTS` is unset. `--group <name>`, repeatable, or the page's own picker narrows it to a group of `~/.f10/board.md`.
   Each project's role and its links to the other projects on the page come from `~/.f10/atlas.md` and the projects' manifests ([atlas.md](atlas.md)).

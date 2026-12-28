@@ -52,8 +52,8 @@ const STRIP_HEIGHT = 30;
 const STRIP_SCALE = 0.45;
 
 /**
- * Strip is the timeline small enough for a row of a list: the same circles,
- * with no arcs, numbers or legend, and the whole of it one link to href.
+ * Strip is the timeline small enough for a row of a list. It draws the same
+ * circles with no arcs, numbers or legend, and all of it is one link to href.
  */
 function Strip({ day, href }: { day: Day; href: string }) {
   const tasks = day.tasks;

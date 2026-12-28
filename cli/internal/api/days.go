@@ -30,7 +30,7 @@ type daysInputs struct {
 	// events is the recent Day rows of every project, oldest first
 	events func() ([]ledger.Event, error)
 	asks   func() ([]asks.Ask, error)
-	// roots is every checkout under F10_ROOTS; set is false with none declared
+	// roots is every checkout under F10_ROOTS, with set false when none is declared
 	roots func() (dirs []string, set bool, err error)
 	// watched is the main checkouts the daemon watches
 	watched []string
@@ -104,8 +104,8 @@ func (s *dayService) daysInputs(ctx context.Context) daysInputs {
 }
 
 // placeOf is a main checkout's place, asked of git once and kept while the
-// daemon runs, so a page that reads again on every event runs no git for a
-// project it already placed.
+// daemon runs. The page reads again on every event, and a kept place costs
+// it no git.
 func (s *dayService) placeOf(ctx context.Context, main string) ledger.Place {
 	k := physical(main)
 	if p, ok := s.places.Load(k); ok {
