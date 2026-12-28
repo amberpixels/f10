@@ -150,7 +150,7 @@ func (d Decl) Check() []string {
 }
 
 // Merge lays d over into key by key, so a later layer that sets one colour
-// keeps an earlier layer's others; a page's block list is replaced whole.
+// keeps an earlier layer's others. A page's block list is replaced whole.
 // set is told each key d wrote.
 func Merge(into *Decl, d Decl, set func(key string)) {
 	lay := func(key string, dst *map[string]string, src map[string]string) {

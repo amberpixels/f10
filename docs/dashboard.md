@@ -3,9 +3,9 @@
 A project can change how its dashboard looks and what its pages show.
 It declares three things, each on its own:
 
-- a **theme**: colours, fonts and a logo;
-- a **layout**: which blocks a page shows, and in what order;
-- a **template**: the project's own HTML and scripts for the Day page, while every other page stays built in.
+- A **theme** is colours, fonts and a logo.
+- A **layout** is which blocks a page shows, and in what order.
+- A **template** is the project's own HTML and scripts for the Day page, while every other page stays built in.
 
 All of it lives with the project's instructions: a `dashboard` key in `project.md`, and files in a `dashboard/` directory beside it.
 A theme and a layout are data and run no project code.
@@ -51,7 +51,8 @@ A file is named by its path inside `dashboard/`, with forward slashes.
 ### What is checked, and when
 
 The key's **structure** is checked when `project.md` is loaded.
-An unknown key, colour token, font role, page or block is an error there, like any unknown key, and it stops f10's commands in the project until it is fixed.
+An unknown key, colour token, font role, page or block is an error there, like any unknown key.
+It stops f10's commands in the project until it is fixed.
 
 A **value or a file** that is wrong never stops anything.
 The key falls back to the built-in default, and the problem is listed in one line on the home, for whoever opened the dashboard with `f10 dashboard` on this machine.
@@ -243,12 +244,13 @@ A template runs in a frame the daemon gives no origin and no network.
 That holds whether the frame is inside the dashboard or its address is opened in a tab of its own.
 
 - **No token and no API.** It cannot read the device's token or the dashboard's storage, and it cannot call the daemon. Everything it reads and changes goes through `f10`.
-- **No network.** It loads nothing by address and sends nothing: no fetch, no remote image, font or stylesheet, no form. A library that fetches at run time does not work. Bring it, and what it needs, as files in `dashboard/`.
+- **No network.** It loads nothing by address and sends nothing. That rules out a fetch, a form, and a remote image, font or stylesheet. A library that fetches at run time does not work. Bring it, and what it needs, as files in `dashboard/`.
 - **No inline script.** A `<script>` with code between its tags does not run. Put the code in a file.
 - **No module script.** `<script type="module">` and `import` do not work, because a script reaches the frame as text. Build a library as a classic script.
 - **No popup and no leaving.** It cannot open a window or send the frame to another site.
 
-The files a template may name are those in `dashboard/`: `.html`, `.js`, `.css`, `.json`, images and fonts, each up to 8 MiB and 24 MiB in all.
+The files a template may name are those in `dashboard/`: `.html`, `.js`, `.css`, `.json`, images and fonts.
+Each may be up to 8 MiB, and a template's files up to 24 MiB in all.
 
 ### When a template does not work
 

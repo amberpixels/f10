@@ -21,7 +21,7 @@ export async function loadDashboard(project: string): Promise<void> {
     dashboard.value = null;
     return;
   }
-  // another project's look is dropped at once; the same project's stays until the new read
+  // another project's look is dropped at once, and the same project's stays until the new read
   if (dashboard.value && projectLabel(dashboard.value.project) !== projectLabel(project)) dashboard.value = null;
   try {
     const res = await api.projects.getDashboard({ project });
@@ -38,9 +38,9 @@ export function dashboardOf(project: string): Dashboard | undefined {
 }
 
 /**
- * blocksOf is the blocks a page shows, in order: the project's list, kept to
- * the blocks this client draws, else builtin. A block this client does not
- * know, which a newer daemon may name, is skipped.
+ * blocksOf is the blocks a page shows, in order. It is the project's list
+ * where one is declared, else builtin. A block this client does not know,
+ * which a newer daemon may name, is skipped.
  */
 export function blocksOf(project: string, page: string, builtin: readonly string[], known: readonly string[]): string[] {
   const declared = dashboardOf(project)?.pages.find((p) => p.name === page)?.blocks;

@@ -282,7 +282,7 @@ export function DayBody(props: {
   actions?: DayActions;
   found?: TaskRef[];
   onFind?: (query: string) => void;
-  /** blocks are the blocks shown, in order; the built-in ones when unset. */
+  /** blocks are the blocks shown, in order, or the built-in ones when unset. */
   blocks?: string[];
 }) {
   const { day, project, now, actions } = props;

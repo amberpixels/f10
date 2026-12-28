@@ -25,9 +25,9 @@ export class Mismatch extends Error {}
 
 /**
  * loadTemplate reads a page's template and every file it names by a
- * relative path: its scripts, its stylesheets, its images, and what the
- * stylesheets name. A file that is missing, or one outside the dashboard
- * directory, fails the load with its name.
+ * relative path. Those are its scripts, stylesheets and images, and what
+ * the stylesheets name. A file that is missing, or one outside the
+ * dashboard directory, fails the load with its name.
  */
 export async function loadTemplate(name: string, read: ReadFile, parallel = 4): Promise<Bundle> {
   const page = await read(name);
@@ -133,7 +133,7 @@ type Phase = { is: "loading" } | { is: "running" } | { is: "mismatch"; why: stri
 
 /**
  * DayTemplate draws a project's own page for the Day in a frame that holds
- * no token and reaches no network, and makes each change the template asks
+ * no token and reaches no network. It makes each change the template asks
  * for on its behalf. perform is unset for a caller who may not change the
  * Day. builtin is the built-in page, drawn under a notice when the template
  * was written for another version of the data.
@@ -277,7 +277,7 @@ export function DayTemplate(props: {
         <iframe
           ref={frame}
           class="template"
-          // the daemon's policy on the frame's document isolates it; this holds for any document the frame goes to next
+          // the daemon's policy isolates the frame's own document, and this holds any document the frame goes to next
           sandbox="allow-scripts"
           src={FRAME_PATH}
           title="The project's page for the Day"

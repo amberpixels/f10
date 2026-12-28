@@ -8,7 +8,7 @@ export type TemplateApi = {
   theme: FrameTheme;
   /** onData calls fn with each new copy of the data. */
   onData: (fn: (data: unknown) => void) => void;
-  /** act asks the built-in page for one change; it rejects with the refusal. */
+  /** act asks the built-in page for one change, and rejects with the refusal. */
   act: (name: string, args?: unknown) => Promise<void>;
   /** open shows the built-in card of a task in the data. */
   open: (task: string) => void;
@@ -36,8 +36,8 @@ function setTheme(doc: Document, theme: FrameTheme) {
 }
 
 /**
- * build draws the template in the frame's document: its styles, its body,
- * its images, then its scripts in document order. It throws naming what the
+ * build draws the template in the frame's document. Its styles come first,
+ * then its body and images, then its scripts in document order. It throws naming what the
  * template has that cannot run here, before any script runs.
  */
 export async function build(doc: Document, m: Extract<ToFrame, { kind: "init" }>, run: Runner = fromBlob): Promise<void> {
@@ -93,8 +93,8 @@ export async function build(doc: Document, m: Extract<ToFrame, { kind: "init" }>
 
 /**
  * contentHeight is how tall the template's content is. It is read off the
- * body, never the document: the document is at least as tall as the frame,
- * which is as tall as the last height reported, so it could only grow.
+ * body, never the document. The document is at least as tall as the frame,
+ * and the frame is as tall as the last height reported, so it could only grow.
  */
 export function contentHeight(win: Window): number {
   const body = win.document.body;

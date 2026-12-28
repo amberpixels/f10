@@ -1,6 +1,6 @@
-// The Day as lanes, one per group. `f10` is the dashboard's interface:
-// f10.data is the Day, f10.onData brings each new copy of it, f10.act asks
-// the dashboard for one change, and f10.open shows a task's own card.
+// The Day as lanes, one per group. `f10` is the dashboard's interface.
+// f10.data is the Day, and f10.onData brings each new copy of it.
+// f10.act asks the dashboard for one change, and f10.open shows a task's own card.
 (function () {
   var root = document.getElementById("day");
   var status = document.getElementById("status");

@@ -20,8 +20,8 @@ export const logo = signal("");
 
 /**
  * themedProject is the project whose theme the open page takes, "" for a
- * page with none: the one the page says it shows, else the address's, else
- * the stored pick.
+ * page with none. It is the one the page says it shows, else the address's,
+ * else the stored pick.
  */
 export function themedProject(path: string, q: URLSearchParams, picked: string, landing: string, shown = ""): string {
   const here = path === "/" ? landing : path;

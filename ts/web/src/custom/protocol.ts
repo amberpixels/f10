@@ -80,7 +80,7 @@ export function cssRefs(css: string, base: string): string[] {
   return out;
 }
 
-/** cssWith rewrites each relative url() through resolve; one it gives nothing for is left as written. */
+/** cssWith rewrites each relative url() through resolve. One it gives nothing for is left as written. */
 export function cssWith(css: string, base: string, resolve: (name: string) => string | undefined): string {
   return css.replace(CSS_URL, (whole, _q, src: string) => {
     const url = isRelative(src) ? resolve(normalize(src, base)) : undefined;

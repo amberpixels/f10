@@ -43,8 +43,8 @@ var (
 	htmlExts  = []string{".html"}
 )
 
-// A colour is written into a style by the client, so its grammar is closed:
-// a hex value, or rgb() or hsl() over numbers.
+// The client writes a colour into a style, so its grammar is closed.
+// It is a hex value, or rgb() or hsl() over numbers.
 var colorRE = regexp.MustCompile(
 	`^(#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(?:rgb|hsl)a?\([0-9.,%/ ]+(?:deg)?[0-9.,%/ ]*\))$`,
 )
@@ -199,7 +199,7 @@ func (r *Resolved) problem(format string, args ...any) {
 }
 
 // declared is the file a key names, when it is there and of the kind the
-// key takes; otherwise the key's problem is recorded.
+// key takes. Otherwise it records the key's problem.
 func (r *Resolved) declared(key, value string, exts []string, what string) (string, bool) {
 	f, err := r.File(value)
 
@@ -269,7 +269,7 @@ func (r *Resolved) contrast(key string, defaults, declared map[string]string) {
 	}
 }
 
-// luminance is a hex colour's relative luminance; false for any other form.
+// luminance is a hex colour's relative luminance. It is false for any other form.
 func luminance(value string) (float64, bool) {
 	hex := strings.TrimPrefix(value, "#")
 	if len(hex) == len(value) {
