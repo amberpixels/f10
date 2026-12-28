@@ -6,8 +6,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/start"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -309,5 +312,47 @@ func TestDriveWaitsForThePaneThatResumedItsTask(t *testing.T) {
 
 	if v := branchmeta.Out(t.Context(), fx.in.Main, "GH-1", branchmeta.Handing); v != "" {
 		t.Errorf("the hand-back mark stayed on the branch: %q", v)
+	}
+}
+
+// A run taken back keeps what its branch says until it opens again: the
+// cap finds its checkout, its recorded base is not passed a second time,
+// and a batch that leaves it unopened still clears the pane's mark.
+func TestReopenKeepsTheBranchOfTheRunItResets(t *testing.T) {
+	fx := newDriveFixture(t, "GH-1", "GH-2", "judge")
+	fx.f.Meta.Seed("GH-2", branchmeta.Handing, "GH-2")
+
+	base := &DriveRun{Task: DriveTask{Ref: ref.Ref{ID: "GH-1"}}}
+	r := &DriveRun{
+		Task: DriveTask{Ref: ref.Ref{ID: "GH-2"}, Base: "GH-1", source: baseBody},
+		Base: base,
+		O:    start.OpenedTask{Branch: "GH-2", Path: "/code/repo.GH-2"},
+		End:  &driveResult{Row: "halted at judge", Code: ui.ExitHalted},
+	}
+	r.Phase = atRunning
+
+	if !fx.in.reopen(r, "") {
+		t.Fatalf("the run was not taken back:\n%s", fx.out.String())
+	}
+
+	if r.opened() || r.End != nil || r.Base != base {
+		t.Errorf("the run = %+v, want it pending on its base again", r)
+	}
+
+	if r.Task.Branch != "GH-2" || r.Task.source != baseBranch {
+		t.Errorf("branch %q, source %v: want its branch kept and its base read from it", r.Task.Branch, r.Task.source)
+	}
+
+	gate := &openGate{Trees: map[string]string{"GH-2": "/code/repo.GH-2"}}
+	gate.Wss = []agentctl.Workspace{{ID: "ws:GH-2", Path: "/code/repo.GH-2"}}
+
+	if gate.Workspace(r) == nil {
+		t.Error("the cap's gate finds no workspace for the run taken back")
+	}
+
+	fx.in.dropHanding(t.Context(), r)
+
+	if v := branchmeta.Out(t.Context(), fx.in.Main, "GH-2", branchmeta.Handing); v != "" {
+		t.Errorf("the hand-back mark stayed on the branch of a run left unopened: %q", v)
 	}
 }

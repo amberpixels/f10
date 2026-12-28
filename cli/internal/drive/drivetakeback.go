@@ -123,8 +123,20 @@ func (in *DriveInput) reopen(r *DriveRun, base string) bool {
 		return false
 	}
 
-	fresh := in.newRun(r.Task)
-	fresh.Base, fresh.Join = r.Base, r.Join
+	// what a batch started now would read off the branch: the cap finds its
+	// checkout by it, and a base the branch records is not passed again,
+	// which would move its recorded tip
+	task := r.Task
+	if branch := r.O.Branch; branch != "" {
+		task.Branch = branch
+
+		if task.source != baseFlag && (task.Base != "" || len(task.Join) > 0) {
+			task.source = baseBranch
+		}
+	}
+
+	fresh := in.newRun(task)
+	fresh.Base, fresh.Join, fresh.backOn = r.Base, r.Join, r.O.Branch
 	*r = *fresh
 
 	in.saveTask(r, func(t *drivestore.Task) {
