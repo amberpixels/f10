@@ -149,8 +149,8 @@ func TestRunStatusesReadEveryShape(t *testing.T) {
 	}
 }
 
-// A task with no run is not found, which a client reads as a normal state;
-// one whose subtasks the tracker did not give stays a failure that says why.
+// A task with no run is not found, which a client reads as a normal state.
+// One whose subtasks the tracker did not give stays a failure.
 func TestNoRunErrorCodes(t *testing.T) {
 	t.Parallel()
 
@@ -173,7 +173,7 @@ func TestNoRunErrorCodes(t *testing.T) {
 	}
 }
 
-// A parent asked about by task gives its subtasks in order; a finished
+// A parent asked about by task gives its subtasks in order. A finished
 // task's one row, and what a session launched, stay runs.
 func TestSubtasksOfAParentOnly(t *testing.T) {
 	t.Parallel()

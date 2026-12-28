@@ -1382,7 +1382,7 @@ type Subtask struct {
 	// url is the task's address in the tracker.
 	Url string `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
 	// stage is where the task stands, in f10 status's words, and step what it
-	// is at within the stage; step is empty where the stage says it all.
+	// is at within the stage. step is empty where the stage says it all.
 	Stage string `protobuf:"bytes,4,opt,name=stage,proto3" json:"stage,omitempty"`
 	Step  string `protobuf:"bytes,5,opt,name=step,proto3" json:"step,omitempty"`
 	// pr is the address of the task's PR or MR, empty with none.

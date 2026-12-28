@@ -647,7 +647,7 @@ export type Subtask = Message<"f10.v1.Subtask"> & {
 
   /**
    * stage is where the task stands, in f10 status's words, and step what it
-   * is at within the stage; step is empty where the stage says it all.
+   * is at within the stage. step is empty where the stage says it all.
    *
    * @generated from field: string stage = 4;
    */

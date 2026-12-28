@@ -225,7 +225,7 @@ function offersAnswer(card: TaskCard): boolean {
   );
 }
 
-/** RunRead is one answer of the run status for a task; key names the task it answers for. */
+/** RunRead is one answer of the run status, and key names the task it answers for. */
 type RunRead = { key: string; status: RunStatus | null; subtasks: Subtask[]; error: string };
 
 /** ownRun is the reply's first run that is the task's own: one that names another task is not. */
