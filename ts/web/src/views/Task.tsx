@@ -1,29 +1,209 @@
 import { useEffect, useState } from "preact/hooks";
 
-import { ArtifactKind, type Artifact } from "../../../gen/f10/v1/artifacts_pb";
+import {
+  ArtifactKind,
+  type Artifact,
+  type CardFinding,
+  type FindingsRound,
+  type TaskCard,
+} from "../../../gen/f10/v1/artifacts_pb";
 import type { RunStatus } from "../../../gen/f10/v1/runs_pb";
 import { message, P } from "../api";
 import { ago } from "../format";
 import { href } from "../router";
 import { caller, can } from "../session";
-import { api, runs } from "../store";
-import { Checks, Phases, Section, Stopped } from "./common";
+import { api, rememberTitles, runs } from "../store";
+import { NextLine } from "./Board";
+import { Checks, Phases, PrLink, Section, Stopped, TaskList, TaskName } from "./common";
 import { Forward } from "./Start";
 
 export function kindWord(k: ArtifactKind): string {
   return ArtifactKind[k]?.toLowerCase() ?? "file";
 }
 
-/** shown leaves out the demo's supporting files, which the report shows itself;
- * report.url is kept, because a published-only demo has no report.html. */
-export function shown(list: Artifact[]): Artifact[] {
-  return list.filter((a) => a.kind !== ArtifactKind.DEMO || a.name === "report.html" || a.name === "report.url");
+/** fileHref opens one of a task's files in the client. */
+export function fileHref(project: string, task: string, a: Artifact): string {
+  return href("/artifact", { p: project, t: task, k: kindWord(a.kind), n: a.name });
+}
+
+/** settled is how a finding was settled, in a word. It is open while resolve has not reached it. */
+export function settled(f: CardFinding): string {
+  return f.verdict || "open";
+}
+
+function FileLink(props: { project: string; task: string; file?: Artifact; children: preact.ComponentChildren }) {
+  if (!props.file) return <>{props.children}</>;
+  return <a href={fileHref(props.project, props.task, props.file)}>{props.children}</a>;
+}
+
+function Round({ round, project, task }: { round: FindingsRound; project: string; task: string }) {
+  return (
+    <div class="round">
+      <p>
+        <FileLink project={project} task={task} file={round.file}>
+          Round {round.round}
+        </FileLink>
+        <span class="muted small">
+          {" "}
+          {[round.reviewer, round.verdict, round.file && ago(round.file.modified)].filter(Boolean).join(" · ")}
+        </span>
+      </p>
+      {round.findings.length > 0 && (
+        <ul class="list findings">
+          {round.findings.map((f) => (
+            <li key={f.id}>
+              <span class={`tag settled-${settled(f).split(" ")[0]}`}>{settled(f)}</span> {f.title}
+              {f.severity && <span class="muted small"> · {f.severity}</span>}
+              {f.reason && <div class="muted small">{f.reason}</div>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** seriesOf groups the rounds by their series, the open one first, as the card lists them. */
+export function seriesOf(rounds: FindingsRound[]): { series: string; rounds: FindingsRound[] }[] {
+  const out: { series: string; rounds: FindingsRound[] }[] = [];
+  for (const r of rounds) {
+    const series = r.file?.series ?? "";
+    const last = out[out.length - 1];
+    if (last && last.series === series) last.rounds.push(r);
+    else out.push({ series, rounds: [r] });
+  }
+  return out;
+}
+
+/** CardBody is the card's sections, each drawn only when its part exists. */
+export function CardBody({ card, project, live }: { card: TaskCard; project: string; live?: boolean }) {
+  const task = card.task?.id ?? "";
+  const pr = card.pr;
+  const review = card.review;
+  const reviewLine = [
+    review?.approvals ? `${review.approvals} approved` : "",
+    review?.changesRequested ? `${review.changesRequested} asked for changes` : "",
+    review?.open ? `${review.open} findings open` : "",
+    review?.asks ? `${review.asks} asks` : "",
+    review?.remoteOpen ? "a remote review is unhandled" : "",
+  ].filter(Boolean);
+  const series = seriesOf(card.rounds);
+  const waits = [...(card.after ? [card.after] : []), ...card.blockedBy.filter((b) => b.id !== card.after?.id)];
+  return (
+    <>
+      {pr && (
+        <Section title="Pull request">
+          <p>
+            <PrLink pr={pr} project={project} />
+            {pr.state && <span class="tag">{pr.state}</span>}
+            {pr.draft && <span class="tag">draft</span>}
+            {/* a run's own read of the checks, drawn above, is newer than the saved board's */}
+            {!live && pr.checks && <span class={`tag checks-${pr.checks}`}>checks {pr.checks}</span>}
+            {pr.mergeable && pr.mergeable !== "clean" && <span class="tag">{pr.mergeable}</span>}
+          </p>
+          {card.boardAt && <p class="muted small">As the board read it {ago(card.boardAt)}.</p>}
+          {reviewLine.length > 0 && <p class="small">Review: {reviewLine.join(" · ")}</p>}
+          {pr.text && <p class="muted small">Its description is {pr.text}.</p>}
+          {card.earlierPrs.length > 0 && (
+            <p class="muted small">
+              Earlier:{" "}
+              {card.earlierPrs.map((p, i) => (
+                <span key={p.number}>
+                  {i > 0 && ", "}
+                  <PrLink pr={p} project={project} />
+                </span>
+              ))}
+            </p>
+          )}
+        </Section>
+      )}
+      {card.demo && (
+        <Section title="Demo">
+          {card.demo.report && (
+            <p>
+              <a href={href("/demo", { p: project, t: task })}>Open the demo report</a>
+              <span class="muted small"> {ago(card.demo.report.modified)}</span>
+            </p>
+          )}
+          {card.demo.url && (
+            <p>
+              <a href={card.demo.url} target="_blank" rel="noopener noreferrer">
+                {card.demo.report ? "The published copy" : "Open the published demo report"}
+              </a>
+            </p>
+          )}
+        </Section>
+      )}
+      {(card.plan || card.spike) && (
+        <Section title="Plan">
+          <ul class="list">
+            {[card.plan, card.spike, ...card.earlierPlans].map(
+              (a) =>
+                a && (
+                  <li key={`${a.kind}-${a.name}`}>
+                    <a href={fileHref(project, task, a)}>{a.title}</a>
+                    <span class="muted small"> {ago(a.modified)}</span>
+                  </li>
+                ),
+            )}
+          </ul>
+        </Section>
+      )}
+      {card.verdicts.length > 0 && (
+        <Section title="Verdicts">
+          <ul class="list">
+            {card.verdicts.map((v, i) => (
+              <li key={v.file?.name ?? i}>
+                <FileLink project={project} task={task} file={v.file}>
+                  {v.verdict || v.file?.title || "Verdict"}
+                </FileLink>
+                <span class="muted small"> {[v.judged && `on the ${v.judged}`, v.done].filter(Boolean).join(" · ")}</span>
+                {v.reason && <div class="muted small">{v.reason}</div>}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      {series.length > 0 && (
+        <Section title="Review findings">
+          {series.map((s, i) =>
+            // the first series stays open, and the older ones fold
+            i === 0 ? (
+              s.rounds.map((r) => <Round key={r.file?.name} round={r} project={project} task={task} />)
+            ) : (
+              <details key={s.series} class="done-fold">
+                <summary>An earlier pull request's rounds ({s.rounds.length})</summary>
+                {s.rounds.map((r) => (
+                  <Round key={r.file?.name} round={r} project={project} task={task} />
+                ))}
+              </details>
+            ),
+          )}
+        </Section>
+      )}
+      {card.handoff && (
+        <Section title="Handoff">
+          <p>
+            <a href={fileHref(project, task, card.handoff)}>What this change leaves for whoever ships it</a>
+            <span class="muted small"> {ago(card.handoff.modified)}</span>
+          </p>
+        </Section>
+      )}
+      {waits.length > 0 && (
+        <Section title="Depends on">
+          <p>
+            <TaskList tasks={waits} project={project} />
+          </p>
+        </Section>
+      )}
+    </>
+  );
 }
 
 export function TaskView(props: { root: string; task: string }) {
   const { root, task } = props;
   const [status, setStatus] = useState<RunStatus | null>(null);
-  const [artifacts, setArtifacts] = useState<Artifact[] | null>(null);
+  const [card, setCard] = useState<TaskCard | null>(null);
   const [error, setError] = useState("");
   const c = caller.value;
 
@@ -34,13 +214,21 @@ export function TaskView(props: { root: string; task: string }) {
     let gone = false;
     (async () => {
       try {
-        const [st, arts] = await Promise.all([
-          api.runs.getRunStatus({ project: root, task }),
-          can(c, P.artifacts) ? api.artifacts.listArtifacts({ project: root, task }) : null,
+        const [st, res] = await Promise.all([
+          can(c, P.status) ? api.runs.getRunStatus({ project: root, task }) : null,
+          can(c, P.card) ? api.artifacts.getTaskCard({ project: root, task }) : null,
         ]);
         if (gone) return;
-        setStatus(st.runs[0] ?? null);
-        setArtifacts(arts?.artifacts ?? null);
+        const got = res?.card ?? null;
+        if (got) {
+          rememberTitles(
+            root,
+            [got.task, got.after, ...got.blockedBy].flatMap((t) => (t ? [t] : [])),
+            [got.pr, ...got.earlierPrs].flatMap((p) => (p ? [p] : [])),
+          );
+        }
+        setStatus(st?.runs[0] ?? null);
+        setCard(got);
         setError("");
       } catch (e) {
         if (!gone) setError(message(e));
@@ -52,15 +240,26 @@ export function TaskView(props: { root: string; task: string }) {
   }, [root, task, tick]);
 
   const r = status?.run;
+  const ref = card?.task ?? { id: task, title: status?.shipment?.title, url: status?.shipment?.url };
+  const url = ref.url || status?.shipment?.url;
   return (
     <>
-      <Section title={task} aside={status && <Phases status={status} />}>
+      <section class="section">
+        <header class="section-head">
+          <h2>
+            <TaskName task={ref} project={root} />
+          </h2>
+          {status && <Phases status={status} />}
+        </header>
         {error && <p class="error">{error}</p>}
-        {status?.shipment?.title && <p class="run-title">{status.shipment.title}</p>}
-        {status?.shipment?.url && (
+        <p class="small">
+          <a href={href("/project", { p: root })}>All tasks</a>
+          {card?.stage && <span class="tag">{card.stage}</span>}
+        </p>
+        {url && (
           <p>
-            <a href={status.shipment.url} target="_blank" rel="noopener noreferrer">
-              Open the task
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              Open it in the tracker
             </a>
           </p>
         )}
@@ -71,12 +270,14 @@ export function TaskView(props: { root: string; task: string }) {
         )}
         {status && <Stopped status={status} />}
         {status && <Checks status={status} />}
+        {!r && <NextLine next={card?.next} />}
         {r?.ask && (
           <p>
             <a href="/inbox">Answer the ask</a>
           </p>
         )}
-      </Section>
+      </section>
+      {card && <CardBody card={card} project={root} live={!!status?.shipment?.pr} />}
       {status && status.gates.length > 0 && (
         <Section title="Flow">
           <ol class="gates">
@@ -92,27 +293,12 @@ export function TaskView(props: { root: string; task: string }) {
           </ol>
         </Section>
       )}
-      {can(c, P.forward) && (
+      {can(c, P.forward) && r && (
         <Section title="Steer">
           <Forward root={root} task={task} />
-        </Section>
-      )}
-      {artifacts && (
-        <Section title="Files">
-          {shown(artifacts).length === 0 && <p class="muted">No plan, report or findings yet.</p>}
-          <ul class="list">
-            {shown(artifacts).map((a) => (
-              <li key={`${a.kind}-${a.name}`}>
-                <a href={href("/artifact", { root, t: task, k: kindWord(a.kind), n: a.name })}>{a.title}</a>
-                <span class="muted small">
-                  {" "}
-                  {kindWord(a.kind)} · {ago(a.modified)}
-                </span>
-              </li>
-            ))}
-          </ul>
         </Section>
       )}
     </>
   );
 }
+

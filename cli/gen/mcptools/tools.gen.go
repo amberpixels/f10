@@ -138,36 +138,6 @@ var Tools = []Tool{
 		},
 	},
 	{
-		Name:        "list_artifacts",
-		Procedure:   "/f10.v1.ArtifactService/ListArtifacts",
-		Description: "ListArtifacts lists a task's files: its plan, spike report, handoff, verdicts, review findings and demo files, each by kind and name.",
-		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"description\":\"project is a project id or the path of its checkout.\",\"type\":\"string\"},\"task\":{\"type\":\"string\"}},\"type\":\"object\"}",
-		NewRequest:  func() proto.Message { return &v11.ListArtifactsRequest{} },
-		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
-			res, err := f10v1connect.NewArtifactServiceClient(hc, baseURL, opts...).ListArtifacts(ctx, connect.NewRequest(req.(*v11.ListArtifactsRequest)))
-			if err != nil {
-				return nil, err
-			}
-
-			return res.Msg, nil
-		},
-	},
-	{
-		Name:        "get_artifact",
-		Procedure:   "/f10.v1.ArtifactService/GetArtifact",
-		Description: "GetArtifact reads one of a task's files, by the kind and name ListArtifacts gave it.",
-		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"kind\":{\"description\":\"ARTIFACT_KIND_DEMO: the demo report and the files it references, such as screenshots; ARTIFACT_KIND_FINDINGS: a review round's findings\",\"enum\":[\"ARTIFACT_KIND_UNSPECIFIED\",\"ARTIFACT_KIND_PLAN\",\"ARTIFACT_KIND_SPIKE\",\"ARTIFACT_KIND_HANDOFF\",\"ARTIFACT_KIND_DEMO\",\"ARTIFACT_KIND_VERDICT\",\"ARTIFACT_KIND_FINDINGS\"],\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"project\":{\"type\":\"string\"},\"task\":{\"type\":\"string\"}},\"type\":\"object\"}",
-		NewRequest:  func() proto.Message { return &v11.GetArtifactRequest{} },
-		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
-			res, err := f10v1connect.NewArtifactServiceClient(hc, baseURL, opts...).GetArtifact(ctx, connect.NewRequest(req.(*v11.GetArtifactRequest)))
-			if err != nil {
-				return nil, err
-			}
-
-			return res.Msg, nil
-		},
-	},
-	{
 		Name:        "create_task",
 		Procedure:   "/f10.v1.TaskService/CreateTask",
 		Description: "CreateTask creates a task in a project's tracker and returns its id.",
@@ -198,6 +168,21 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "find_tasks",
+		Procedure:   "/f10.v1.TaskService/FindTasks",
+		Description: "FindTasks lists the tasks this machine has read whose id or title contains the query, from the ledger alone: no tracker call.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"limit caps the reply; 0 means 20, and 50 is the most.\",\"type\":\"integer\"},\"project\":{\"type\":\"string\"},\"query\":{\"description\":\"query is matched against the id and the title, case ignored.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.FindTasksRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewTaskServiceClient(hc, baseURL, opts...).FindTasks(ctx, connect.NewRequest(req.(*v11.FindTasksRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "get_board",
 		Procedure:   "/f10.v1.BoardService/GetBoard",
 		Description: "GetBoard is what changed in a project over a window, or with the state view, where every task stands and who owes the next move.",
@@ -205,6 +190,51 @@ var Tools = []Tool{
 		NewRequest:  func() proto.Message { return &v11.GetBoardRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewBoardServiceClient(hc, baseURL, opts...).GetBoard(ctx, connect.NewRequest(req.(*v11.GetBoardRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "list_artifacts",
+		Procedure:   "/f10.v1.ArtifactService/ListArtifacts",
+		Description: "ListArtifacts lists a task's files: its plan, spike report, handoff, verdicts, review findings and demo files, each by kind and name.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"description\":\"project is a project id or the path of its checkout.\",\"type\":\"string\"},\"task\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.ListArtifactsRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewArtifactServiceClient(hc, baseURL, opts...).ListArtifacts(ctx, connect.NewRequest(req.(*v11.ListArtifactsRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "get_artifact",
+		Procedure:   "/f10.v1.ArtifactService/GetArtifact",
+		Description: "GetArtifact reads one of a task's files, by the kind and name ListArtifacts gave it.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"kind\":{\"description\":\"ARTIFACT_KIND_DEMO: the demo report and the files it references, such as screenshots; ARTIFACT_KIND_FINDINGS: a review round's findings\",\"enum\":[\"ARTIFACT_KIND_UNSPECIFIED\",\"ARTIFACT_KIND_PLAN\",\"ARTIFACT_KIND_SPIKE\",\"ARTIFACT_KIND_HANDOFF\",\"ARTIFACT_KIND_DEMO\",\"ARTIFACT_KIND_VERDICT\",\"ARTIFACT_KIND_FINDINGS\"],\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"project\":{\"type\":\"string\"},\"task\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.GetArtifactRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewArtifactServiceClient(hc, baseURL, opts...).GetArtifact(ctx, connect.NewRequest(req.(*v11.GetArtifactRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "get_task_card",
+		Procedure:   "/f10.v1.ArtifactService/GetTaskCard",
+		Description: "GetTaskCard is everything f10 knows about one task, each part absent when it does not exist: its tracker ref, PR, demo, plan, verdicts, findings with how each was settled, handoff and what it depends on. A finished task's archived files are found too.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"type\":\"string\"},\"task\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.GetTaskCardRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewArtifactServiceClient(hc, baseURL, opts...).GetTaskCard(ctx, connect.NewRequest(req.(*v11.GetTaskCardRequest)))
 			if err != nil {
 				return nil, err
 			}
@@ -295,6 +325,36 @@ var Tools = []Tool{
 		NewRequest:  func() proto.Message { return &v11.RetryCertificateRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewDaemonServiceClient(hc, baseURL, opts...).RetryCertificate(ctx, connect.NewRequest(req.(*v11.RetryCertificateRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "open_dashboard",
+		Procedure:   "/f10.v1.DaemonService/OpenDashboard",
+		Description: "OpenDashboard binds the loopback listener the web client is served on for this machine's user, when it is not bound yet, and returns its address with a code the browser exchanges for a session. It answers on the unix socket only.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.OpenDashboardRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDaemonServiceClient(hc, baseURL, opts...).OpenDashboard(ctx, connect.NewRequest(req.(*v11.OpenDashboardRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "exchange_dashboard_code",
+		Procedure:   "/f10.v1.DaemonService/ExchangeDashboardCode",
+		Description: "ExchangeDashboardCode gives the loopback listener's session token for a code OpenDashboard issued. A code works once and for a minute. It answers on the loopback listener only, and takes no token.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"code\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.ExchangeDashboardCodeRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDaemonServiceClient(hc, baseURL, opts...).ExchangeDashboardCode(ctx, connect.NewRequest(req.(*v11.ExchangeDashboardCodeRequest)))
 			if err != nil {
 				return nil, err
 			}

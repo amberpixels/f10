@@ -20,6 +20,19 @@ describe("bearer", () => {
     expect(c.header.get("Authorization")).toBe("Bearer f10_abc");
   });
 
+  it("leaves a call's own token as written, and its refusal signs nobody out", async () => {
+    const refused = vi.fn();
+    const c = call(bearer(() => "f10_stale", refused));
+    c.header.set("Authorization", "Bearer f10_fresh");
+    await c.run();
+    expect(c.header.get("Authorization")).toBe("Bearer f10_fresh");
+
+    const bad = call(bearer(() => "f10_stored", refused), new ConnectError("no", Code.Unauthenticated));
+    bad.header.set("Authorization", "Bearer f10_typed");
+    await expect(bad.run()).rejects.toThrow();
+    expect(refused).not.toHaveBeenCalled();
+  });
+
   it("signs out on a refused token, and only then", async () => {
     const refused = vi.fn();
     await expect(call(bearer(() => "x", refused), new ConnectError("no", Code.Unauthenticated)).run()).rejects.toThrow();

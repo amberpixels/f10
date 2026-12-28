@@ -35,6 +35,8 @@ export const P = {
   listAsks: proc(InboxService, "listAsks"),
   answerAsk: proc(InboxService, "answerAsk"),
   artifacts: proc(ArtifactService, "listArtifacts"),
+  card: proc(ArtifactService, "getTaskCard"),
+  findTasks: proc(TaskService, "findTasks"),
   board: proc(BoardService, "getBoard"),
   projects: proc(ProjectService, "listProjects"),
   events: proc(EventService, "watchEvents"),
@@ -45,16 +47,19 @@ export const P = {
 
 /**
  * bearer adds the device token to every call, and reports a refused token,
- * so a revoked device returns to the login screen.
+ * so a revoked device returns to the login screen. A call that names its
+ * own token is trying one the page has not kept yet: it goes out as
+ * written, and its refusal says nothing about the stored one.
  */
 export function bearer(token: () => string | null, refused: () => void): Interceptor {
   return (next) => async (req) => {
+    const own = req.header.has("Authorization");
     const t = token();
-    if (t) req.header.set("Authorization", `Bearer ${t}`);
+    if (t && !own) req.header.set("Authorization", `Bearer ${t}`);
     try {
       return await next(req);
     } catch (e) {
-      if (ConnectError.from(e).code === Code.Unauthenticated) refused();
+      if (!own && ConnectError.from(e).code === Code.Unauthenticated) refused();
       throw e;
     }
   };

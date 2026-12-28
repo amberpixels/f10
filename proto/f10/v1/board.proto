@@ -182,6 +182,9 @@ message Row {
   repeated string blocked_by = 8;
   google.protobuf.Timestamp last_activity = 9;
   Next next = 10;
+  // mine marks a row of the machine's user: the person the row groups
+  // under is the one their git email and host login resolve to.
+  bool mine = 11;
 }
 
 message RelatedPr {

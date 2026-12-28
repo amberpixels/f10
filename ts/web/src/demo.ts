@@ -48,3 +48,40 @@ export function normalize(src: string): string {
   }
   return out.join("/");
 }
+
+// what one report inlines, so a long report cannot exhaust a phone's tab
+const maxInlined = 24 << 20;
+
+export function dataURL(bytes: Uint8Array, type: string): string {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return `data:${type};base64,${btoa(bin)}`;
+}
+
+/**
+ * reportHTML is a demo report ready for its sandboxed frame. Each image the
+ * report names beside it is read through read and inlined as a data URL,
+ * since the frame has no origin a blob URL would resolve in. name is the
+ * report's name inside the demo directory.
+ */
+export async function reportHTML(
+  html: string,
+  name: string,
+  read: (name: string) => Promise<{ content: Uint8Array; type: string }>,
+): Promise<string> {
+  const base = name.includes("/") ? name.slice(0, name.lastIndexOf("/") + 1) : "";
+  let inlined = 0;
+  return inlineImages(html, async (src) => {
+    if (inlined >= maxInlined) return null;
+    try {
+      const img = await read(base + src);
+      inlined += img.content.length;
+      if (inlined > maxInlined) return null;
+      return dataURL(img.content, img.type || "application/octet-stream");
+    } catch {
+      return null;
+    }
+  });
+}

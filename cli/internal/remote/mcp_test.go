@@ -99,8 +99,9 @@ func TestListenerServesMCPByTokenScope(t *testing.T) {
 	slices.Sort(names)
 
 	want := []string{
-		"get_agent_status", "get_artifact", "get_board", "get_daemon_status", "get_run_status",
-		"get_task", "list_agents", "list_artifacts", "list_asks", "list_batches", "list_projects", "list_workspaces",
+		"find_tasks", "get_agent_status", "get_artifact", "get_board", "get_daemon_status",
+		"get_run_status", "get_task", "get_task_card", "list_agents", "list_artifacts", "list_asks",
+		"list_batches", "list_projects", "list_workspaces",
 	}
 	if !slices.Equal(names, want) {
 		t.Errorf("a read token's tools = %v, want %v", names, want)

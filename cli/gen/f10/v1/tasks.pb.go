@@ -505,6 +505,113 @@ func (x *GetTaskResponse) GetDocument() string {
 	return ""
 }
 
+type FindTasksRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	// query is matched against the id and the title, case ignored.
+	Query string `protobuf:"bytes,2,opt,name=query,proto3" json:"query,omitempty"`
+	// limit caps the reply; 0 means 20, and 50 is the most.
+	Limit         int32 `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FindTasksRequest) Reset() {
+	*x = FindTasksRequest{}
+	mi := &file_f10_v1_tasks_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FindTasksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FindTasksRequest) ProtoMessage() {}
+
+func (x *FindTasksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_tasks_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FindTasksRequest.ProtoReflect.Descriptor instead.
+func (*FindTasksRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *FindTasksRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *FindTasksRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *FindTasksRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type FindTasksResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// tasks are the matches, the one read most recently first.
+	Tasks         []*TaskRef `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FindTasksResponse) Reset() {
+	*x = FindTasksResponse{}
+	mi := &file_f10_v1_tasks_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FindTasksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FindTasksResponse) ProtoMessage() {}
+
+func (x *FindTasksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_tasks_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FindTasksResponse.ProtoReflect.Descriptor instead.
+func (*FindTasksResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *FindTasksResponse) GetTasks() []*TaskRef {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
 var File_f10_v1_tasks_proto protoreflect.FileDescriptor
 
 const file_f10_v1_tasks_proto_rawDesc = "" +
@@ -552,11 +659,18 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"O\n" +
 	"\x0fGetTaskResponse\x12 \n" +
 	"\x04task\x18\x01 \x01(\v2\f.f10.v1.TaskR\x04task\x12\x1a\n" +
-	"\bdocument\x18\x02 \x01(\tR\bdocument2\x8e\x01\n" +
+	"\bdocument\x18\x02 \x01(\tR\bdocument\"X\n" +
+	"\x10FindTasksRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x14\n" +
+	"\x05query\x18\x02 \x01(\tR\x05query\x12\x14\n" +
+	"\x05limit\x18\x03 \x01(\x05R\x05limit\":\n" +
+	"\x11FindTasksResponse\x12%\n" +
+	"\x05tasks\x18\x01 \x03(\v2\x0f.f10.v1.TaskRefR\x05tasks2\xd0\x01\n" +
 	"\vTaskService\x12C\n" +
 	"\n" +
 	"CreateTask\x12\x19.f10.v1.CreateTaskRequest\x1a\x1a.f10.v1.CreateTaskResponse\x12:\n" +
-	"\aGetTask\x12\x16.f10.v1.GetTaskRequest\x1a\x17.f10.v1.GetTaskResponseB\x82\x01\n" +
+	"\aGetTask\x12\x16.f10.v1.GetTaskRequest\x1a\x17.f10.v1.GetTaskResponse\x12@\n" +
+	"\tFindTasks\x12\x18.f10.v1.FindTasksRequest\x1a\x19.f10.v1.FindTasksResponseB\x82\x01\n" +
 	"\n" +
 	"com.f10.v1B\n" +
 	"TasksProtoP\x01Z/github.com/amberpixels/f10/cli/gen/f10/v1;f10v1\xa2\x02\x03FXX\xaa\x02\x06F10.V1\xca\x02\x06F10\\V1\xe2\x02\x12F10\\V1\\GPBMetadata\xea\x02\aF10::V1b\x06proto3"
@@ -573,7 +687,7 @@ func file_f10_v1_tasks_proto_rawDescGZIP() []byte {
 	return file_f10_v1_tasks_proto_rawDescData
 }
 
-var file_f10_v1_tasks_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_f10_v1_tasks_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_f10_v1_tasks_proto_goTypes = []any{
 	(*TaskRef)(nil),               // 0: f10.v1.TaskRef
 	(*Task)(nil),                  // 1: f10.v1.Task
@@ -581,29 +695,34 @@ var file_f10_v1_tasks_proto_goTypes = []any{
 	(*CreateTaskResponse)(nil),    // 3: f10.v1.CreateTaskResponse
 	(*GetTaskRequest)(nil),        // 4: f10.v1.GetTaskRequest
 	(*GetTaskResponse)(nil),       // 5: f10.v1.GetTaskResponse
-	nil,                           // 6: f10.v1.CreateTaskRequest.PropertiesEntry
-	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
-	(*CallerContext)(nil),         // 8: f10.v1.CallerContext
-	(*Printed)(nil),               // 9: f10.v1.Printed
+	(*FindTasksRequest)(nil),      // 6: f10.v1.FindTasksRequest
+	(*FindTasksResponse)(nil),     // 7: f10.v1.FindTasksResponse
+	nil,                           // 8: f10.v1.CreateTaskRequest.PropertiesEntry
+	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
+	(*CallerContext)(nil),         // 10: f10.v1.CallerContext
+	(*Printed)(nil),               // 11: f10.v1.Printed
 }
 var file_f10_v1_tasks_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.Task.ref:type_name -> f10.v1.TaskRef
-	7,  // 1: f10.v1.Task.created:type_name -> google.protobuf.Timestamp
-	6,  // 2: f10.v1.CreateTaskRequest.properties:type_name -> f10.v1.CreateTaskRequest.PropertiesEntry
-	8,  // 3: f10.v1.CreateTaskRequest.caller:type_name -> f10.v1.CallerContext
+	9,  // 1: f10.v1.Task.created:type_name -> google.protobuf.Timestamp
+	8,  // 2: f10.v1.CreateTaskRequest.properties:type_name -> f10.v1.CreateTaskRequest.PropertiesEntry
+	10, // 3: f10.v1.CreateTaskRequest.caller:type_name -> f10.v1.CallerContext
 	0,  // 4: f10.v1.CreateTaskResponse.task:type_name -> f10.v1.TaskRef
-	9,  // 5: f10.v1.CreateTaskResponse.printed:type_name -> f10.v1.Printed
-	8,  // 6: f10.v1.GetTaskRequest.caller:type_name -> f10.v1.CallerContext
+	11, // 5: f10.v1.CreateTaskResponse.printed:type_name -> f10.v1.Printed
+	10, // 6: f10.v1.GetTaskRequest.caller:type_name -> f10.v1.CallerContext
 	1,  // 7: f10.v1.GetTaskResponse.task:type_name -> f10.v1.Task
-	2,  // 8: f10.v1.TaskService.CreateTask:input_type -> f10.v1.CreateTaskRequest
-	4,  // 9: f10.v1.TaskService.GetTask:input_type -> f10.v1.GetTaskRequest
-	3,  // 10: f10.v1.TaskService.CreateTask:output_type -> f10.v1.CreateTaskResponse
-	5,  // 11: f10.v1.TaskService.GetTask:output_type -> f10.v1.GetTaskResponse
-	10, // [10:12] is the sub-list for method output_type
-	8,  // [8:10] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	0,  // 8: f10.v1.FindTasksResponse.tasks:type_name -> f10.v1.TaskRef
+	2,  // 9: f10.v1.TaskService.CreateTask:input_type -> f10.v1.CreateTaskRequest
+	4,  // 10: f10.v1.TaskService.GetTask:input_type -> f10.v1.GetTaskRequest
+	6,  // 11: f10.v1.TaskService.FindTasks:input_type -> f10.v1.FindTasksRequest
+	3,  // 12: f10.v1.TaskService.CreateTask:output_type -> f10.v1.CreateTaskResponse
+	5,  // 13: f10.v1.TaskService.GetTask:output_type -> f10.v1.GetTaskResponse
+	7,  // 14: f10.v1.TaskService.FindTasks:output_type -> f10.v1.FindTasksResponse
+	12, // [12:15] is the sub-list for method output_type
+	9,  // [9:12] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_tasks_proto_init() }
@@ -618,7 +737,7 @@ func file_f10_v1_tasks_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_tasks_proto_rawDesc), len(file_f10_v1_tasks_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -616,3 +616,52 @@ func TestAnObservationWithNoRowCreatesNoDatabase(t *testing.T) {
 		t.Errorf("a sync with nothing spooled created the database: %v", err)
 	}
 }
+
+// FindRefs matches the id and the title, case ignored, newest first, capped,
+// and never another project's rows.
+func TestFindRefs(t *testing.T) {
+	t.Parallel()
+
+	l := openT(t, filepath.Join(t.TempDir(), "ledger.db"))
+	ctx := t.Context()
+	day := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+
+	if err := l.Remember(ctx, "github.com/acme/widgets",
+		TaskRef{ID: "FT-12", Title: "Four small fixes", SeenAt: day},
+		TaskRef{ID: "FT-13", Title: "Load the board at once", SeenAt: day.Add(time.Hour)},
+		TaskRef{ID: "FT-120", Title: "A fix for the picker", SeenAt: day.Add(2 * time.Hour)},
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	other := TaskRef{ID: "FT-12", Title: "Another project's fixes"}
+	if err := l.Remember(ctx, "github.com/acme/other", other); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, c := range []struct {
+		query string
+		limit int
+		want  string
+	}{
+		{"ft-12", 0, "FT-120 FT-12"},
+		{"FIX", 0, "FT-120 FT-12"},
+		{"board", 0, "FT-13"},
+		{"fix", 1, "FT-120"},
+		{"nothing like it", 0, ""},
+	} {
+		refs, err := l.FindRefs(ctx, "github.com/acme/widgets", c.query, c.limit)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var got []string
+		for _, r := range refs {
+			got = append(got, r.ID)
+		}
+
+		if strings.Join(got, " ") != c.want {
+			t.Errorf("FindRefs(%q, %d) = %v, want %s", c.query, c.limit, got, c.want)
+		}
+	}
+}

@@ -168,6 +168,12 @@ func (r Root) DemoReport(id string) string {
 		return path
 	}
 
+	return r.DemoPublished(id)
+}
+
+// DemoPublished is the http(s) url in the task's report.url, "" for none
+// or for anything else, whether or not a local page stands beside it.
+func (r Root) DemoPublished(id string) string {
 	raw, err := os.ReadFile(filepath.Join(r.Demo(id), DemoURL))
 	if err != nil {
 		return ""

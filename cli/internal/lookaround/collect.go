@@ -29,6 +29,10 @@ type Inputs struct {
 	Host      *forge.Host
 	HostError string // why there is no host, for the source's error
 
+	// Viewer reads the host login of the signed-in user, beside the lists.
+	// A nil Viewer or a failed read leaves Facts.Viewer empty.
+	Viewer func(ctx context.Context) (string, error)
+
 	Tasks func(ctx context.Context) ([]Task, error)
 
 	// RemoteOpen reports which of the open requests named hold a review of
@@ -110,6 +114,16 @@ func Collect(ctx context.Context, in Inputs) Facts {
 			}
 
 			return notes, err
+		})
+	}
+
+	// beside the sources, and no part of the host source: a failed read
+	// leaves the user's rows unmarked, never the board without requests
+	if in.Viewer != nil && in.Host != nil && !in.Project.LocalOnly {
+		wg.Go(func() {
+			if login, err := in.Viewer(ctx); err == nil {
+				f.Viewer = login
+			}
 		})
 	}
 

@@ -71,7 +71,7 @@ func (s *boardService) GetBoard(
 		ctx, entries, &o.Stderr, now, span, stateView, m.GetRemote(), saved, board.People(cfg.People),
 	)
 
-	pb, err := boardOf(boards[0])
+	pb, err := boardMessage(ctx, boards[0])
 	if err != nil {
 		return nil, err
 	}
@@ -107,6 +107,23 @@ func boardSpan(m *f10v1.GetBoardRequest, c *f10v1.CallerContext, stateView bool,
 	}
 
 	return span, err
+}
+
+// boardMessage is the board's message with the user's own rows marked, by
+// index, as boardWith fills the tasks: the round trip keeps the rows in order.
+//
+//nolint:lostfield // boardOf carries every field; this adds the one mark the board's JSON lacks
+func boardMessage(ctx context.Context, b lookaround.Board) (*f10v1.Board, error) {
+	pb, err := boardOf(b)
+	if err != nil {
+		return nil, err
+	}
+
+	for i, own := range board.Mine(ctx, b) {
+		pb.Rows[i].Mine = own
+	}
+
+	return pb, nil
 }
 
 // boardOf is the board as f10 board --json prints it, which the Board

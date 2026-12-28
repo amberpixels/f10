@@ -18,6 +18,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/boardsnap"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
@@ -151,6 +152,47 @@ func Collect(
 	return boards, fromFile
 }
 
+// Saved is the target's state board as last read and saved, derived for the
+// caller's edition and people with no read at all. With none saved, ok is
+// false.
+//
+//nolint:lostfield // derives a board from a file: nothing is converted field by field
+func Saved(ctx context.Context, t *target.Target, now time.Time, people []lookaround.Person) (lookaround.Board, bool) {
+	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
+
+	snap, ok := boardsnap.Load(boardsnap.Path(boardsnap.Key(ctx, ledger.Where(ctx, main).Project, main)))
+	if !ok {
+		return lookaround.Board{}, false
+	}
+
+	f := snap.Facts
+	f.People, f.Edition = people, edition.From(ctx)
+
+	return lookaround.Derive(f, snap.At, now.Add(-StateWindow)), true
+}
+
+// Mine marks the board's rows that are the user's own, by index: the user
+// commits as the main checkout's git email and is signed in as the board's
+// viewer. With neither known, no row is marked.
+func Mine(ctx context.Context, b lookaround.Board) []bool {
+	out := make([]bool, len(b.Rows))
+
+	email := ""
+	if b.Project.Checkout != "" {
+		email, _ = gitx.Config(ctx, b.Project.Checkout, "user.email")
+	}
+
+	if email == "" && b.Viewer == "" {
+		return out
+	}
+
+	for i, r := range b.Rows {
+		out[i] = lookaround.Own(b.People, r.Who.Person, email, b.Viewer)
+	}
+
+	return out
+}
+
 // A read is what one refresh of a project left: its snapshot, and the
 // warnings it printed, which every caller sharing it gets.
 type read struct {
@@ -265,6 +307,7 @@ func inputs(
 	} else {
 		in.Host = &h.Host
 		in.Project.Host = h.Name
+		in.Viewer = h.Login
 
 		if t.Effective.Review.Remote() {
 			in.RemoteOpen = func(ctx context.Context, numbers []int) (map[int]bool, map[int]error) {

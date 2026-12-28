@@ -44,6 +44,7 @@ Forms 5-9 bind them too, but forms 1-4 do not, because those are habits of chat.
 - **A "because" where a reason exists**, because a reader who knows why can apply the rule to a case it does not name.
 - **The default before the exception**, because an exception means nothing until the default is known.
 - **A term defined before it is used**, because otherwise the reader has to guess.
+- **A name before its number**, because a reader cannot tell what `FT-12` or `#34` is: write `Four small fixes (FT-12, PR #34)`, and never a list of numbers.
 - **No coined nouns**, because a name only this file uses must be learned before the rule can be read.
   Write the phrase out.
 - **Plain connectors** such as "so", "however" and "if", because they say how two facts relate, and stacked colons and semicolons leave the reader to work it out.

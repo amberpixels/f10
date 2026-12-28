@@ -27,6 +27,7 @@ import (
 	boardcmd "github.com/amberpixels/f10/cli/internal/command/board"
 	configcmd "github.com/amberpixels/f10/cli/internal/command/config"
 	daemoncmd "github.com/amberpixels/f10/cli/internal/command/daemon"
+	dashboardcmd "github.com/amberpixels/f10/cli/internal/command/dashboard"
 	drivecmd "github.com/amberpixels/f10/cli/internal/command/drive"
 	explaincmd "github.com/amberpixels/f10/cli/internal/command/explain"
 	finishcmd "github.com/amberpixels/f10/cli/internal/command/finish"
@@ -196,6 +197,7 @@ func buildApp() *cli.Command {
 			statuscmd.Command(),
 			standupcmd.Command(),
 			boardcmd.Command(),
+			dashboardcmd.Command(),
 			atlascmd.Command(),
 			drivecmd.StartCommand(),
 			drivecmd.ResumeCommand(),

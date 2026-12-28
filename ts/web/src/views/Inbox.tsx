@@ -5,13 +5,24 @@ import { message, P } from "../api";
 import { ago } from "../format";
 import { caller, can } from "../session";
 import { answeredAsks, api, asksError, openAsks, refreshAsks, refreshRuns } from "../store";
-import { Section } from "./common";
+import { Section, TaskLink } from "./common";
 
 /** initialAnswers preselects each question's default, its first option. */
 export function initialAnswers(ask: Ask): Record<number, string> {
   const out: Record<number, string> = {};
   for (const q of ask.questions) out[q.n] = q.options[0] ?? "";
   return out;
+}
+
+/** askProject is the checkout an ask's task lives in, which its card is read from. */
+export function askProject(ask: Ask): string {
+  return ask.labels.main || ask.labels.worktree || ask.labels.project || "";
+}
+
+/** AskTask names the task an ask is about, else the agent that raised it. */
+function AskTask({ ask }: { ask: Ask }) {
+  if (!ask.labels.task) return <strong>{ask.agent}</strong>;
+  return <TaskLink task={{ id: ask.labels.task }} project={askProject(ask)} />;
 }
 
 export function AskForm(props: {
@@ -40,14 +51,13 @@ export function AskForm(props: {
 
   // an ask raised before the label was renamed carries it as drive
   const batch = ask.labels.batch ?? ask.labels.drive;
-  const where = [ask.labels.task, ask.labels.project, batch && `batch ${batch}`]
-    .filter(Boolean)
-    .join(" · ");
+  const where = [ask.labels.project, batch && `batch ${batch}`].filter(Boolean).join(" · ");
 
   return (
     <form class="card ask" onSubmit={submit}>
       <div class="run-head">
-        <strong>{where || ask.agent}</strong>
+        <AskTask ask={ask} />
+        {where && <span class="muted small">{where}</span>}
         <span class="muted small">{ago(ask.askedAt)}</span>
       </div>
       {ask.questions.length === 0 && <p>{ask.text}</p>}
@@ -120,7 +130,7 @@ export function Inbox() {
           {answeredAsks.value.map((a) => (
             <div key={a.id} class="card answered">
               <div class="run-head">
-                <strong>{a.labels.task || a.agent}</strong>
+                <AskTask ask={a} />
                 <span class="muted small">
                   {AnswerSource[a.answeredBy]?.toLowerCase()} · {ago(a.answeredAt)}
                 </span>

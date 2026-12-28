@@ -75,6 +75,9 @@ type Server struct {
 	// Remote is the tailnet listener, nil for the socket alone. While its
 	// setting is on the daemon never idles out.
 	Remote RemoteListener
+	// Local is the loopback listener f10 dashboard opens, nil for none. It
+	// is bound on the first ask, never at start.
+	Local LocalListener
 	// Service is a daemon launchd or systemd keeps: it never idles out, and
 	// while another daemon holds the lease it waits to take over.
 	Service bool
@@ -102,6 +105,9 @@ type Server struct {
 	remote   *remoteServer // the tailnet listener, nil while none is bound
 	rmu      sync.Mutex    // one reconcile at a time, so a tick never undoes an off
 	remoteAt RemoteState
+	local    *localServer    // the loopback listener, nil until f10 dashboard asks
+	lmu      sync.Mutex      // guards local and localWhy, so one bind runs at a time
+	localWhy string          // why the last bind failed, so it is logged once
 	session  []string        // the newest local session's environment
 	calls    int             // calls in flight, an event stream among them
 	unary    int             // calls in flight that end by themselves: a start, a finish
@@ -465,6 +471,8 @@ func (s *Server) closeHTTP() {
 	if r != nil {
 		_ = r.srv.Close()
 	}
+
+	s.closeLocal()
 }
 
 // handler is DaemonService, which the daemon serves itself, and whatever

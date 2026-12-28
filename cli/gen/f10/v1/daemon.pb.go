@@ -1205,6 +1205,196 @@ func (x *RetryCertificateResponse) GetRemote() *RemoteListener {
 	return nil
 }
 
+type OpenDashboardRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenDashboardRequest) Reset() {
+	*x = OpenDashboardRequest{}
+	mi := &file_f10_v1_daemon_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenDashboardRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenDashboardRequest) ProtoMessage() {}
+
+func (x *OpenDashboardRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_daemon_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenDashboardRequest.ProtoReflect.Descriptor instead.
+func (*OpenDashboardRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{18}
+}
+
+type OpenDashboardResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// addr is the listener's address, such as 127.0.0.1:7411; empty when it
+	// could not be bound.
+	Addr string `protobuf:"bytes,1,opt,name=addr,proto3" json:"addr,omitempty"`
+	// code is what the browser exchanges for the session token.
+	Code string `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	// reason says why no listener is bound.
+	Reason        string `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenDashboardResponse) Reset() {
+	*x = OpenDashboardResponse{}
+	mi := &file_f10_v1_daemon_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenDashboardResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenDashboardResponse) ProtoMessage() {}
+
+func (x *OpenDashboardResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_daemon_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenDashboardResponse.ProtoReflect.Descriptor instead.
+func (*OpenDashboardResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *OpenDashboardResponse) GetAddr() string {
+	if x != nil {
+		return x.Addr
+	}
+	return ""
+}
+
+func (x *OpenDashboardResponse) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *OpenDashboardResponse) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type ExchangeDashboardCodeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExchangeDashboardCodeRequest) Reset() {
+	*x = ExchangeDashboardCodeRequest{}
+	mi := &file_f10_v1_daemon_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExchangeDashboardCodeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExchangeDashboardCodeRequest) ProtoMessage() {}
+
+func (x *ExchangeDashboardCodeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_daemon_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExchangeDashboardCodeRequest.ProtoReflect.Descriptor instead.
+func (*ExchangeDashboardCodeRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ExchangeDashboardCodeRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+type ExchangeDashboardCodeResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// token is the loopback listener's session token, which lives until the
+	// daemon stops.
+	Token         string `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExchangeDashboardCodeResponse) Reset() {
+	*x = ExchangeDashboardCodeResponse{}
+	mi := &file_f10_v1_daemon_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExchangeDashboardCodeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExchangeDashboardCodeResponse) ProtoMessage() {}
+
+func (x *ExchangeDashboardCodeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_daemon_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExchangeDashboardCodeResponse.ProtoReflect.Descriptor instead.
+func (*ExchangeDashboardCodeResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *ExchangeDashboardCodeResponse) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
 var File_f10_v1_daemon_proto protoreflect.FileDescriptor
 
 const file_f10_v1_daemon_proto_rawDesc = "" +
@@ -1296,7 +1486,16 @@ const file_f10_v1_daemon_proto_rawDesc = "" +
 	"\rNudgeResponse\"\x19\n" +
 	"\x17RetryCertificateRequest\"J\n" +
 	"\x18RetryCertificateResponse\x12.\n" +
-	"\x06remote\x18\x01 \x01(\v2\x16.f10.v1.RemoteListenerR\x06remote2\xb6\x03\n" +
+	"\x06remote\x18\x01 \x01(\v2\x16.f10.v1.RemoteListenerR\x06remote\"\x16\n" +
+	"\x14OpenDashboardRequest\"W\n" +
+	"\x15OpenDashboardResponse\x12\x12\n" +
+	"\x04addr\x18\x01 \x01(\tR\x04addr\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"2\n" +
+	"\x1cExchangeDashboardCodeRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\"5\n" +
+	"\x1dExchangeDashboardCodeResponse\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token2\xea\x04\n" +
 	"\rDaemonService\x124\n" +
 	"\x05Hello\x12\x14.f10.v1.HelloRequest\x1a\x15.f10.v1.HelloResponse\x12R\n" +
 	"\x0fGetDaemonStatus\x12\x1e.f10.v1.GetDaemonStatusRequest\x1a\x1f.f10.v1.GetDaemonStatusResponse\x12C\n" +
@@ -1304,7 +1503,9 @@ const file_f10_v1_daemon_proto_rawDesc = "" +
 	"StopDaemon\x12\x19.f10.v1.StopDaemonRequest\x1a\x1a.f10.v1.StopDaemonResponse\x12I\n" +
 	"\fWatchProject\x12\x1b.f10.v1.WatchProjectRequest\x1a\x1c.f10.v1.WatchProjectResponse\x124\n" +
 	"\x05Nudge\x12\x14.f10.v1.NudgeRequest\x1a\x15.f10.v1.NudgeResponse\x12U\n" +
-	"\x10RetryCertificate\x12\x1f.f10.v1.RetryCertificateRequest\x1a .f10.v1.RetryCertificateResponseB\x83\x01\n" +
+	"\x10RetryCertificate\x12\x1f.f10.v1.RetryCertificateRequest\x1a .f10.v1.RetryCertificateResponse\x12L\n" +
+	"\rOpenDashboard\x12\x1c.f10.v1.OpenDashboardRequest\x1a\x1d.f10.v1.OpenDashboardResponse\x12d\n" +
+	"\x15ExchangeDashboardCode\x12$.f10.v1.ExchangeDashboardCodeRequest\x1a%.f10.v1.ExchangeDashboardCodeResponseB\x83\x01\n" +
 	"\n" +
 	"com.f10.v1B\vDaemonProtoP\x01Z/github.com/amberpixels/f10/cli/gen/f10/v1;f10v1\xa2\x02\x03FXX\xaa\x02\x06F10.V1\xca\x02\x06F10\\V1\xe2\x02\x12F10\\V1\\GPBMetadata\xea\x02\aF10::V1b\x06proto3"
 
@@ -1320,36 +1521,40 @@ func file_f10_v1_daemon_proto_rawDescGZIP() []byte {
 	return file_f10_v1_daemon_proto_rawDescData
 }
 
-var file_f10_v1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_f10_v1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_f10_v1_daemon_proto_goTypes = []any{
-	(*HelloRequest)(nil),             // 0: f10.v1.HelloRequest
-	(*HelloResponse)(nil),            // 1: f10.v1.HelloResponse
-	(*Refresh)(nil),                  // 2: f10.v1.Refresh
-	(*Caller)(nil),                   // 3: f10.v1.Caller
-	(*SupervisedDrive)(nil),          // 4: f10.v1.SupervisedDrive
-	(*SupervisedBatch)(nil),          // 5: f10.v1.SupervisedBatch
-	(*WatchedProject)(nil),           // 6: f10.v1.WatchedProject
-	(*GetDaemonStatusRequest)(nil),   // 7: f10.v1.GetDaemonStatusRequest
-	(*RemoteListener)(nil),           // 8: f10.v1.RemoteListener
-	(*GetDaemonStatusResponse)(nil),  // 9: f10.v1.GetDaemonStatusResponse
-	(*StopDaemonRequest)(nil),        // 10: f10.v1.StopDaemonRequest
-	(*StopDaemonResponse)(nil),       // 11: f10.v1.StopDaemonResponse
-	(*WatchProjectRequest)(nil),      // 12: f10.v1.WatchProjectRequest
-	(*WatchProjectResponse)(nil),     // 13: f10.v1.WatchProjectResponse
-	(*NudgeRequest)(nil),             // 14: f10.v1.NudgeRequest
-	(*NudgeResponse)(nil),            // 15: f10.v1.NudgeResponse
-	(*RetryCertificateRequest)(nil),  // 16: f10.v1.RetryCertificateRequest
-	(*RetryCertificateResponse)(nil), // 17: f10.v1.RetryCertificateResponse
-	(*timestamppb.Timestamp)(nil),    // 18: google.protobuf.Timestamp
+	(*HelloRequest)(nil),                  // 0: f10.v1.HelloRequest
+	(*HelloResponse)(nil),                 // 1: f10.v1.HelloResponse
+	(*Refresh)(nil),                       // 2: f10.v1.Refresh
+	(*Caller)(nil),                        // 3: f10.v1.Caller
+	(*SupervisedDrive)(nil),               // 4: f10.v1.SupervisedDrive
+	(*SupervisedBatch)(nil),               // 5: f10.v1.SupervisedBatch
+	(*WatchedProject)(nil),                // 6: f10.v1.WatchedProject
+	(*GetDaemonStatusRequest)(nil),        // 7: f10.v1.GetDaemonStatusRequest
+	(*RemoteListener)(nil),                // 8: f10.v1.RemoteListener
+	(*GetDaemonStatusResponse)(nil),       // 9: f10.v1.GetDaemonStatusResponse
+	(*StopDaemonRequest)(nil),             // 10: f10.v1.StopDaemonRequest
+	(*StopDaemonResponse)(nil),            // 11: f10.v1.StopDaemonResponse
+	(*WatchProjectRequest)(nil),           // 12: f10.v1.WatchProjectRequest
+	(*WatchProjectResponse)(nil),          // 13: f10.v1.WatchProjectResponse
+	(*NudgeRequest)(nil),                  // 14: f10.v1.NudgeRequest
+	(*NudgeResponse)(nil),                 // 15: f10.v1.NudgeResponse
+	(*RetryCertificateRequest)(nil),       // 16: f10.v1.RetryCertificateRequest
+	(*RetryCertificateResponse)(nil),      // 17: f10.v1.RetryCertificateResponse
+	(*OpenDashboardRequest)(nil),          // 18: f10.v1.OpenDashboardRequest
+	(*OpenDashboardResponse)(nil),         // 19: f10.v1.OpenDashboardResponse
+	(*ExchangeDashboardCodeRequest)(nil),  // 20: f10.v1.ExchangeDashboardCodeRequest
+	(*ExchangeDashboardCodeResponse)(nil), // 21: f10.v1.ExchangeDashboardCodeResponse
+	(*timestamppb.Timestamp)(nil),         // 22: google.protobuf.Timestamp
 }
 var file_f10_v1_daemon_proto_depIdxs = []int32{
-	18, // 0: f10.v1.HelloResponse.started_at:type_name -> google.protobuf.Timestamp
+	22, // 0: f10.v1.HelloResponse.started_at:type_name -> google.protobuf.Timestamp
 	3,  // 1: f10.v1.HelloResponse.caller:type_name -> f10.v1.Caller
 	2,  // 2: f10.v1.HelloResponse.refresh:type_name -> f10.v1.Refresh
-	18, // 3: f10.v1.SupervisedDrive.since:type_name -> google.protobuf.Timestamp
-	18, // 4: f10.v1.SupervisedBatch.since:type_name -> google.protobuf.Timestamp
-	18, // 5: f10.v1.WatchedProject.last_pass_at:type_name -> google.protobuf.Timestamp
-	18, // 6: f10.v1.WatchedProject.pass_since:type_name -> google.protobuf.Timestamp
+	22, // 3: f10.v1.SupervisedDrive.since:type_name -> google.protobuf.Timestamp
+	22, // 4: f10.v1.SupervisedBatch.since:type_name -> google.protobuf.Timestamp
+	22, // 5: f10.v1.WatchedProject.last_pass_at:type_name -> google.protobuf.Timestamp
+	22, // 6: f10.v1.WatchedProject.pass_since:type_name -> google.protobuf.Timestamp
 	4,  // 7: f10.v1.GetDaemonStatusResponse.drives:type_name -> f10.v1.SupervisedDrive
 	6,  // 8: f10.v1.GetDaemonStatusResponse.watches:type_name -> f10.v1.WatchedProject
 	8,  // 9: f10.v1.GetDaemonStatusResponse.remote:type_name -> f10.v1.RemoteListener
@@ -1362,14 +1567,18 @@ var file_f10_v1_daemon_proto_depIdxs = []int32{
 	12, // 16: f10.v1.DaemonService.WatchProject:input_type -> f10.v1.WatchProjectRequest
 	14, // 17: f10.v1.DaemonService.Nudge:input_type -> f10.v1.NudgeRequest
 	16, // 18: f10.v1.DaemonService.RetryCertificate:input_type -> f10.v1.RetryCertificateRequest
-	1,  // 19: f10.v1.DaemonService.Hello:output_type -> f10.v1.HelloResponse
-	9,  // 20: f10.v1.DaemonService.GetDaemonStatus:output_type -> f10.v1.GetDaemonStatusResponse
-	11, // 21: f10.v1.DaemonService.StopDaemon:output_type -> f10.v1.StopDaemonResponse
-	13, // 22: f10.v1.DaemonService.WatchProject:output_type -> f10.v1.WatchProjectResponse
-	15, // 23: f10.v1.DaemonService.Nudge:output_type -> f10.v1.NudgeResponse
-	17, // 24: f10.v1.DaemonService.RetryCertificate:output_type -> f10.v1.RetryCertificateResponse
-	19, // [19:25] is the sub-list for method output_type
-	13, // [13:19] is the sub-list for method input_type
+	18, // 19: f10.v1.DaemonService.OpenDashboard:input_type -> f10.v1.OpenDashboardRequest
+	20, // 20: f10.v1.DaemonService.ExchangeDashboardCode:input_type -> f10.v1.ExchangeDashboardCodeRequest
+	1,  // 21: f10.v1.DaemonService.Hello:output_type -> f10.v1.HelloResponse
+	9,  // 22: f10.v1.DaemonService.GetDaemonStatus:output_type -> f10.v1.GetDaemonStatusResponse
+	11, // 23: f10.v1.DaemonService.StopDaemon:output_type -> f10.v1.StopDaemonResponse
+	13, // 24: f10.v1.DaemonService.WatchProject:output_type -> f10.v1.WatchProjectResponse
+	15, // 25: f10.v1.DaemonService.Nudge:output_type -> f10.v1.NudgeResponse
+	17, // 26: f10.v1.DaemonService.RetryCertificate:output_type -> f10.v1.RetryCertificateResponse
+	19, // 27: f10.v1.DaemonService.OpenDashboard:output_type -> f10.v1.OpenDashboardResponse
+	21, // 28: f10.v1.DaemonService.ExchangeDashboardCode:output_type -> f10.v1.ExchangeDashboardCodeResponse
+	21, // [21:29] is the sub-list for method output_type
+	13, // [13:21] is the sub-list for method input_type
 	13, // [13:13] is the sub-list for extension type_name
 	13, // [13:13] is the sub-list for extension extendee
 	0,  // [0:13] is the sub-list for field type_name
@@ -1386,7 +1595,7 @@ func file_f10_v1_daemon_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_daemon_proto_rawDesc), len(file_f10_v1_daemon_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   18,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

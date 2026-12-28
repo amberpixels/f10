@@ -336,6 +336,26 @@ func IsLocal(req connect.AnyRequest) bool {
 	return addr == "" || addr == "@"
 }
 
+// A Dashboard is the loopback listener as the daemon opened it: its address
+// and a code to sign a browser in, or why none is bound.
+type Dashboard struct {
+	Addr, Code, Reason string
+}
+
+// OpenDashboard has the daemon in runDir bind its loopback listener, when
+// it is not bound yet, and issue a code for it.
+func OpenDashboard(ctx context.Context, runDir string) (Dashboard, error) {
+	ctx, cancel := context.WithTimeout(ctx, callTimeout)
+	defer cancel()
+
+	res, err := Dial(runDir).Daemon.OpenDashboard(ctx, connect.NewRequest(&f10v1.OpenDashboardRequest{}))
+	if err != nil {
+		return Dashboard{}, fmt.Errorf("opening the dashboard: %w", err)
+	}
+
+	return Dashboard{Addr: res.Msg.GetAddr(), Code: res.Msg.GetCode(), Reason: res.Msg.GetReason()}, nil
+}
+
 // retryTimeout bounds a certificate retry: the daemon waits up to three
 // minutes for tailscale cert, as its own fetch does.
 const retryTimeout = 3*time.Minute + callTimeout

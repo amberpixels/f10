@@ -28,6 +28,11 @@ type Board struct {
 	Sources     []Source  `json:"sources"`
 	Rows        []Row     `json:"rows"`           // the state view's; empty in the feed
 	Feed        *Feed     `json:"feed,omitempty"` // the feed view's
+
+	// People and Viewer are the facts' own, kept off the JSON: they say
+	// which rows are the user's, which is the reader's fact and not the board's
+	People []Person `json:"-"`
+	Viewer string   `json:"-"`
 }
 
 // Project names the project the board is about.

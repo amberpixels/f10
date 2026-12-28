@@ -6,10 +6,9 @@ import type { Ask } from "../../../gen/agents/v1/asks_pb";
 import type { RunStatus } from "../../../gen/f10/v1/runs_pb";
 import { P } from "../api";
 import { projectLabel } from "../format";
-import { href } from "../router";
 import { caller, can } from "../session";
 import { agents, agentsError, agentsShown, api, openAsks, refreshAgents, runs, workspaces } from "../store";
-import { Section } from "./common";
+import { Section, TaskLink } from "./common";
 import { useForm } from "./Start";
 import { runState, taskOf } from "./Status";
 
@@ -122,9 +121,7 @@ export function AgentCard({ row, canSend }: { row: AgentRow; canSend: boolean })
         <span class={`tag agent-${row.status}`}>{row.status}</span>
       </div>
       {row.task ? (
-        <a class="run-link" href={href("/task", { root: row.root, t: row.task })}>
-          {row.task}
-        </a>
+        <TaskLink task={{ id: row.task }} project={row.root} />
       ) : (
         !row.main && <p class="muted small">no task</p>
       )}

@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/tasks.proto.
  */
 export const file_f10_v1_tasks: GenFile = /*@__PURE__*/
-  fileDesc("ChJmMTAvdjEvdGFza3MucHJvdG8SBmYxMC52MSJCCgdUYXNrUmVmEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEgsKA3VybBgDIAEoCRIPCgdhcGlfdXJsGAQgASgJIpEBCgRUYXNrEhwKA3JlZhgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEg0KBXN0YXRlGAIgASgJEisKB2NyZWF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCG1hcmtkb3duGAQgASgJEg0KBWFmdGVyGAUgASgJEg4KBmxhYmVscxgGIAMoCSLLAgoRQ3JlYXRlVGFza1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRINCgV0aXRsZRgCIAEoCRIMCgRib2R5GAMgASgJEg4KBnN0YXR1cxgEIAEoCRIQCghwcmlvcml0eRgFIAEoCRIOCgZsYWJlbHMYBiADKAkSDgoGcGFyZW50GAcgASgJEj0KCnByb3BlcnRpZXMYCCADKAsyKS5mMTAudjEuQ3JlYXRlVGFza1JlcXVlc3QuUHJvcGVydGllc0VudHJ5EhAKCG1hcmtkb3duGAkgASgJEiUKBmNhbGxlchgKIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Eg0KBWNoZWNrGAsgASgIEgwKBGtpbmQYDCABKAkaMQoPUHJvcGVydGllc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiVQoSQ3JlYXRlVGFza1Jlc3BvbnNlEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIgCgdwcmludGVkGAIgASgLMg8uZjEwLnYxLlByaW50ZWQiaQoOR2V0VGFza1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIKCgJpZBgCIAEoCRITCgtza2lwX2ltYWdlcxgDIAEoCBIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCI/Cg9HZXRUYXNrUmVzcG9uc2USGgoEdGFzaxgBIAEoCzIMLmYxMC52MS5UYXNrEhAKCGRvY3VtZW50GAIgASgJMo4BCgtUYXNrU2VydmljZRJDCgpDcmVhdGVUYXNrEhkuZjEwLnYxLkNyZWF0ZVRhc2tSZXF1ZXN0GhouZjEwLnYxLkNyZWF0ZVRhc2tSZXNwb25zZRI6CgdHZXRUYXNrEhYuZjEwLnYxLkdldFRhc2tSZXF1ZXN0GhcuZjEwLnYxLkdldFRhc2tSZXNwb25zZUKCAQoKY29tLmYxMC52MUIKVGFza3NQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_f10_v1_caller, file_google_protobuf_timestamp]);
+  fileDesc("ChJmMTAvdjEvdGFza3MucHJvdG8SBmYxMC52MSJCCgdUYXNrUmVmEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEgsKA3VybBgDIAEoCRIPCgdhcGlfdXJsGAQgASgJIpEBCgRUYXNrEhwKA3JlZhgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEg0KBXN0YXRlGAIgASgJEisKB2NyZWF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCG1hcmtkb3duGAQgASgJEg0KBWFmdGVyGAUgASgJEg4KBmxhYmVscxgGIAMoCSLLAgoRQ3JlYXRlVGFza1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRINCgV0aXRsZRgCIAEoCRIMCgRib2R5GAMgASgJEg4KBnN0YXR1cxgEIAEoCRIQCghwcmlvcml0eRgFIAEoCRIOCgZsYWJlbHMYBiADKAkSDgoGcGFyZW50GAcgASgJEj0KCnByb3BlcnRpZXMYCCADKAsyKS5mMTAudjEuQ3JlYXRlVGFza1JlcXVlc3QuUHJvcGVydGllc0VudHJ5EhAKCG1hcmtkb3duGAkgASgJEiUKBmNhbGxlchgKIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Eg0KBWNoZWNrGAsgASgIEgwKBGtpbmQYDCABKAkaMQoPUHJvcGVydGllc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiVQoSQ3JlYXRlVGFza1Jlc3BvbnNlEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIgCgdwcmludGVkGAIgASgLMg8uZjEwLnYxLlByaW50ZWQiaQoOR2V0VGFza1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIKCgJpZBgCIAEoCRITCgtza2lwX2ltYWdlcxgDIAEoCBIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCI/Cg9HZXRUYXNrUmVzcG9uc2USGgoEdGFzaxgBIAEoCzIMLmYxMC52MS5UYXNrEhAKCGRvY3VtZW50GAIgASgJIkEKEEZpbmRUYXNrc1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRINCgVxdWVyeRgCIAEoCRINCgVsaW1pdBgDIAEoBSIzChFGaW5kVGFza3NSZXNwb25zZRIeCgV0YXNrcxgBIAMoCzIPLmYxMC52MS5UYXNrUmVmMtABCgtUYXNrU2VydmljZRJDCgpDcmVhdGVUYXNrEhkuZjEwLnYxLkNyZWF0ZVRhc2tSZXF1ZXN0GhouZjEwLnYxLkNyZWF0ZVRhc2tSZXNwb25zZRI6CgdHZXRUYXNrEhYuZjEwLnYxLkdldFRhc2tSZXF1ZXN0GhcuZjEwLnYxLkdldFRhc2tSZXNwb25zZRJACglGaW5kVGFza3MSGC5mMTAudjEuRmluZFRhc2tzUmVxdWVzdBoZLmYxMC52MS5GaW5kVGFza3NSZXNwb25zZUKCAQoKY29tLmYxMC52MUIKVGFza3NQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_f10_v1_caller, file_google_protobuf_timestamp]);
 
 /**
  * A TaskRef names a task: its id, its title as the tracker holds it, and
@@ -283,6 +283,56 @@ export const GetTaskResponseSchema: GenMessage<GetTaskResponse> = /*@__PURE__*/
   messageDesc(file_f10_v1_tasks, 5);
 
 /**
+ * @generated from message f10.v1.FindTasksRequest
+ */
+export type FindTasksRequest = Message<"f10.v1.FindTasksRequest"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * query is matched against the id and the title, case ignored.
+   *
+   * @generated from field: string query = 2;
+   */
+  query: string;
+
+  /**
+   * limit caps the reply; 0 means 20, and 50 is the most.
+   *
+   * @generated from field: int32 limit = 3;
+   */
+  limit: number;
+};
+
+/**
+ * Describes the message f10.v1.FindTasksRequest.
+ * Use `create(FindTasksRequestSchema)` to create a new message.
+ */
+export const FindTasksRequestSchema: GenMessage<FindTasksRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_tasks, 6);
+
+/**
+ * @generated from message f10.v1.FindTasksResponse
+ */
+export type FindTasksResponse = Message<"f10.v1.FindTasksResponse"> & {
+  /**
+   * tasks are the matches, the one read most recently first.
+   *
+   * @generated from field: repeated f10.v1.TaskRef tasks = 1;
+   */
+  tasks: TaskRef[];
+};
+
+/**
+ * Describes the message f10.v1.FindTasksResponse.
+ * Use `create(FindTasksResponseSchema)` to create a new message.
+ */
+export const FindTasksResponseSchema: GenMessage<FindTasksResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_tasks, 7);
+
+/**
  * TaskService creates and reads tracker tasks through the project's tracker.
  *
  * @generated from service f10.v1.TaskService
@@ -307,6 +357,17 @@ export const TaskService: GenService<{
     methodKind: "unary";
     input: typeof GetTaskRequestSchema;
     output: typeof GetTaskResponseSchema;
+  },
+  /**
+   * FindTasks lists the tasks this machine has read whose id or title
+   * contains the query, from the ledger alone: no tracker call.
+   *
+   * @generated from rpc f10.v1.TaskService.FindTasks
+   */
+  findTasks: {
+    methodKind: "unary";
+    input: typeof FindTasksRequestSchema;
+    output: typeof FindTasksResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_f10_v1_tasks, 0);

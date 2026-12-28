@@ -49,6 +49,12 @@ const (
 	// DaemonServiceRetryCertificateProcedure is the fully-qualified name of the DaemonService's
 	// RetryCertificate RPC.
 	DaemonServiceRetryCertificateProcedure = "/f10.v1.DaemonService/RetryCertificate"
+	// DaemonServiceOpenDashboardProcedure is the fully-qualified name of the DaemonService's
+	// OpenDashboard RPC.
+	DaemonServiceOpenDashboardProcedure = "/f10.v1.DaemonService/OpenDashboard"
+	// DaemonServiceExchangeDashboardCodeProcedure is the fully-qualified name of the DaemonService's
+	// ExchangeDashboardCode RPC.
+	DaemonServiceExchangeDashboardCodeProcedure = "/f10.v1.DaemonService/ExchangeDashboardCode"
 )
 
 // DaemonServiceClient is a client for the f10.v1.DaemonService service.
@@ -72,6 +78,15 @@ type DaemonServiceClient interface {
 	// RetryCertificate fetches the tailnet listener's HTTPS certificate now,
 	// past the hourly retry, and rebinds the listener when one lands.
 	RetryCertificate(context.Context, *connect.Request[v1.RetryCertificateRequest]) (*connect.Response[v1.RetryCertificateResponse], error)
+	// OpenDashboard binds the loopback listener the web client is served on
+	// for this machine's user, when it is not bound yet, and returns its
+	// address with a code the browser exchanges for a session. It answers on
+	// the unix socket only.
+	OpenDashboard(context.Context, *connect.Request[v1.OpenDashboardRequest]) (*connect.Response[v1.OpenDashboardResponse], error)
+	// ExchangeDashboardCode gives the loopback listener's session token for a
+	// code OpenDashboard issued. A code works once and for a minute. It
+	// answers on the loopback listener only, and takes no token.
+	ExchangeDashboardCode(context.Context, *connect.Request[v1.ExchangeDashboardCodeRequest]) (*connect.Response[v1.ExchangeDashboardCodeResponse], error)
 }
 
 // NewDaemonServiceClient constructs a client for the f10.v1.DaemonService service. By default, it
@@ -121,17 +136,31 @@ func NewDaemonServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(daemonServiceMethods.ByName("RetryCertificate")),
 			connect.WithClientOptions(opts...),
 		),
+		openDashboard: connect.NewClient[v1.OpenDashboardRequest, v1.OpenDashboardResponse](
+			httpClient,
+			baseURL+DaemonServiceOpenDashboardProcedure,
+			connect.WithSchema(daemonServiceMethods.ByName("OpenDashboard")),
+			connect.WithClientOptions(opts...),
+		),
+		exchangeDashboardCode: connect.NewClient[v1.ExchangeDashboardCodeRequest, v1.ExchangeDashboardCodeResponse](
+			httpClient,
+			baseURL+DaemonServiceExchangeDashboardCodeProcedure,
+			connect.WithSchema(daemonServiceMethods.ByName("ExchangeDashboardCode")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // daemonServiceClient implements DaemonServiceClient.
 type daemonServiceClient struct {
-	hello            *connect.Client[v1.HelloRequest, v1.HelloResponse]
-	getDaemonStatus  *connect.Client[v1.GetDaemonStatusRequest, v1.GetDaemonStatusResponse]
-	stopDaemon       *connect.Client[v1.StopDaemonRequest, v1.StopDaemonResponse]
-	watchProject     *connect.Client[v1.WatchProjectRequest, v1.WatchProjectResponse]
-	nudge            *connect.Client[v1.NudgeRequest, v1.NudgeResponse]
-	retryCertificate *connect.Client[v1.RetryCertificateRequest, v1.RetryCertificateResponse]
+	hello                 *connect.Client[v1.HelloRequest, v1.HelloResponse]
+	getDaemonStatus       *connect.Client[v1.GetDaemonStatusRequest, v1.GetDaemonStatusResponse]
+	stopDaemon            *connect.Client[v1.StopDaemonRequest, v1.StopDaemonResponse]
+	watchProject          *connect.Client[v1.WatchProjectRequest, v1.WatchProjectResponse]
+	nudge                 *connect.Client[v1.NudgeRequest, v1.NudgeResponse]
+	retryCertificate      *connect.Client[v1.RetryCertificateRequest, v1.RetryCertificateResponse]
+	openDashboard         *connect.Client[v1.OpenDashboardRequest, v1.OpenDashboardResponse]
+	exchangeDashboardCode *connect.Client[v1.ExchangeDashboardCodeRequest, v1.ExchangeDashboardCodeResponse]
 }
 
 // Hello calls f10.v1.DaemonService.Hello.
@@ -164,6 +193,16 @@ func (c *daemonServiceClient) RetryCertificate(ctx context.Context, req *connect
 	return c.retryCertificate.CallUnary(ctx, req)
 }
 
+// OpenDashboard calls f10.v1.DaemonService.OpenDashboard.
+func (c *daemonServiceClient) OpenDashboard(ctx context.Context, req *connect.Request[v1.OpenDashboardRequest]) (*connect.Response[v1.OpenDashboardResponse], error) {
+	return c.openDashboard.CallUnary(ctx, req)
+}
+
+// ExchangeDashboardCode calls f10.v1.DaemonService.ExchangeDashboardCode.
+func (c *daemonServiceClient) ExchangeDashboardCode(ctx context.Context, req *connect.Request[v1.ExchangeDashboardCodeRequest]) (*connect.Response[v1.ExchangeDashboardCodeResponse], error) {
+	return c.exchangeDashboardCode.CallUnary(ctx, req)
+}
+
 // DaemonServiceHandler is an implementation of the f10.v1.DaemonService service.
 type DaemonServiceHandler interface {
 	// Hello is the first call a client makes, to learn which daemon answers
@@ -185,6 +224,15 @@ type DaemonServiceHandler interface {
 	// RetryCertificate fetches the tailnet listener's HTTPS certificate now,
 	// past the hourly retry, and rebinds the listener when one lands.
 	RetryCertificate(context.Context, *connect.Request[v1.RetryCertificateRequest]) (*connect.Response[v1.RetryCertificateResponse], error)
+	// OpenDashboard binds the loopback listener the web client is served on
+	// for this machine's user, when it is not bound yet, and returns its
+	// address with a code the browser exchanges for a session. It answers on
+	// the unix socket only.
+	OpenDashboard(context.Context, *connect.Request[v1.OpenDashboardRequest]) (*connect.Response[v1.OpenDashboardResponse], error)
+	// ExchangeDashboardCode gives the loopback listener's session token for a
+	// code OpenDashboard issued. A code works once and for a minute. It
+	// answers on the loopback listener only, and takes no token.
+	ExchangeDashboardCode(context.Context, *connect.Request[v1.ExchangeDashboardCodeRequest]) (*connect.Response[v1.ExchangeDashboardCodeResponse], error)
 }
 
 // NewDaemonServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -230,6 +278,18 @@ func NewDaemonServiceHandler(svc DaemonServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(daemonServiceMethods.ByName("RetryCertificate")),
 		connect.WithHandlerOptions(opts...),
 	)
+	daemonServiceOpenDashboardHandler := connect.NewUnaryHandler(
+		DaemonServiceOpenDashboardProcedure,
+		svc.OpenDashboard,
+		connect.WithSchema(daemonServiceMethods.ByName("OpenDashboard")),
+		connect.WithHandlerOptions(opts...),
+	)
+	daemonServiceExchangeDashboardCodeHandler := connect.NewUnaryHandler(
+		DaemonServiceExchangeDashboardCodeProcedure,
+		svc.ExchangeDashboardCode,
+		connect.WithSchema(daemonServiceMethods.ByName("ExchangeDashboardCode")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.DaemonService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case DaemonServiceHelloProcedure:
@@ -244,6 +304,10 @@ func NewDaemonServiceHandler(svc DaemonServiceHandler, opts ...connect.HandlerOp
 			daemonServiceNudgeHandler.ServeHTTP(w, r)
 		case DaemonServiceRetryCertificateProcedure:
 			daemonServiceRetryCertificateHandler.ServeHTTP(w, r)
+		case DaemonServiceOpenDashboardProcedure:
+			daemonServiceOpenDashboardHandler.ServeHTTP(w, r)
+		case DaemonServiceExchangeDashboardCodeProcedure:
+			daemonServiceExchangeDashboardCodeHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -275,4 +339,12 @@ func (UnimplementedDaemonServiceHandler) Nudge(context.Context, *connect.Request
 
 func (UnimplementedDaemonServiceHandler) RetryCertificate(context.Context, *connect.Request[v1.RetryCertificateRequest]) (*connect.Response[v1.RetryCertificateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DaemonService.RetryCertificate is not implemented"))
+}
+
+func (UnimplementedDaemonServiceHandler) OpenDashboard(context.Context, *connect.Request[v1.OpenDashboardRequest]) (*connect.Response[v1.OpenDashboardResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DaemonService.OpenDashboard is not implemented"))
+}
+
+func (UnimplementedDaemonServiceHandler) ExchangeDashboardCode(context.Context, *connect.Request[v1.ExchangeDashboardCodeRequest]) (*connect.Response[v1.ExchangeDashboardCodeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DaemonService.ExchangeDashboardCode is not implemented"))
 }

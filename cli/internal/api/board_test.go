@@ -120,3 +120,44 @@ func TestBoardOfKeepsAStaleSource(t *testing.T) {
 		t.Errorf("generated_at = %v", got.GetGeneratedAt().AsTime())
 	}
 }
+
+// The user's own rows are marked by index after the JSON round trip, so
+// the mark must land on the row it was worked out for, for a caller on the
+// socket and one on the tailnet alike: neither is part of the rule.
+func TestBoardMessageMarksTheUsersRows(t *testing.T) {
+	t.Parallel()
+
+	b := lookaround.Board{
+		View:   lookaround.ViewState,
+		Viewer: "ana-l",
+		Rows: []lookaround.Row{
+			{Key: "FT-1", Task: boardTask(), Who: lookaround.Who{Person: "benk"}},
+			{Key: "#7", Who: lookaround.Who{Person: "Ana-L"}},
+			{Key: "FT-3", Who: lookaround.Who{}},
+		},
+	}
+
+	pb, err := boardMessage(t.Context(), b)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for i, want := range []bool{false, true, false} {
+		if got := pb.GetRows()[i].GetMine(); got != want {
+			t.Errorf("row %s mine = %v, want %v", pb.GetRows()[i].GetKey(), got, want)
+		}
+	}
+
+	// with no login and no checkout to read an email from, nothing is marked
+	b.Viewer = ""
+
+	if pb, err = boardMessage(t.Context(), b); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, r := range pb.GetRows() {
+		if r.GetMine() {
+			t.Errorf("row %s is marked with no identity known", r.GetKey())
+		}
+	}
+}

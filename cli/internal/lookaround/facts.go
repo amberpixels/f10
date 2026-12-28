@@ -21,6 +21,10 @@ type Facts struct {
 	Local   *Local // nil when the local collector was skipped or failed
 	People  []Person
 	Sources []Source
+	// Viewer is the host login the CLI is signed in as, which tells which
+	// rows are the user's own. It is "" where the host was not asked or did
+	// not say
+	Viewer string
 
 	// the feed's: what the host did in the window, each started task's
 	// other requests by id, and a local-only checkout's branch tips

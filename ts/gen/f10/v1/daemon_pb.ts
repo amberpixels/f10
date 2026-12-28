@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/daemon.proto.
  */
 export const file_f10_v1_daemon: GenFile = /*@__PURE__*/
-  fileDesc("ChNmMTAvdjEvZGFlbW9uLnByb3RvEgZmMTAudjEiSAoMSGVsbG9SZXF1ZXN0Eg8KB3ZlcnNpb24YASABKAkSEwoLYXBpX3ZlcnNpb24YAiABKAUSEgoKZXhlY3V0YWJsZRgDIAEoCSLtAQoNSGVsbG9SZXNwb25zZRIPCgd2ZXJzaW9uGAEgASgJEhMKC2FwaV92ZXJzaW9uGAIgASgFEgsKA3BpZBgDIAEoBRIuCgpzdGFydGVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIQCghzdG9wcGluZxgFIAEoCBIeCgZjYWxsZXIYBiABKAsyDi5mMTAudjEuQ2FsbGVyEhEKCXJlZnJlc2hlcxgHIAEoCBIgCgdyZWZyZXNoGAggASgLMg8uZjEwLnYxLlJlZnJlc2gSEgoKaGFuZHNfb3ZlchgJIAEoCCI8CgdSZWZyZXNoEg8KB3ZlcnNpb24YASABKAkSDwoHYmF0Y2hlcxgCIAEoBRIPCgdyZWJ1aWx0GAMgASgIIkoKBkNhbGxlchINCgVsb2NhbBgBIAEoCBINCgV0b2tlbhgCIAEoCRIOCgZzY29wZXMYAyADKAkSEgoKcHJvY2VkdXJlcxgEIAMoCSKAAQoPU3VwZXJ2aXNlZERyaXZlEgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEg0KBWRyaXZlGAMgASgFEgsKA3BpZBgEIAEoBRIpCgVzaW5jZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASCwoDbG9nGAYgASgJIoABCg9TdXBlcnZpc2VkQmF0Y2gSDAoEcm9vdBgBIAEoCRILCgNkaXIYAiABKAkSDQoFYmF0Y2gYAyABKAUSCwoDcGlkGAQgASgFEikKBXNpbmNlGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBILCgNsb2cYBiABKAkiqAEKDldhdGNoZWRQcm9qZWN0EgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEjAKDGxhc3RfcGFzc19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEZXhpdBgEIAEoBRILCgNsb2cYBSABKAkSLgoKcGFzc19zaW5jZRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiGAoWR2V0RGFlbW9uU3RhdHVzUmVxdWVzdCJxCg5SZW1vdGVMaXN0ZW5lchIPCgdlbmFibGVkGAEgASgIEgwKBGFkZHIYAiABKAkSDgoGcmVhc29uGAMgASgJEgsKA3VybBgEIAEoCRINCgVodHRwcxgFIAEoCBIUCgxodHRwc19yZWFzb24YBiABKAki4wEKF0dldERhZW1vblN0YXR1c1Jlc3BvbnNlEisKBmRyaXZlcxgBIAMoCzIXLmYxMC52MS5TdXBlcnZpc2VkRHJpdmVCAhgBEicKB3dhdGNoZXMYAiADKAsyFi5mMTAudjEuV2F0Y2hlZFByb2plY3QSJgoGcmVtb3RlGAMgASgLMhYuZjEwLnYxLlJlbW90ZUxpc3RlbmVyEigKB2JhdGNoZXMYBCADKAsyFy5mMTAudjEuU3VwZXJ2aXNlZEJhdGNoEiAKB3JlZnJlc2gYBSABKAsyDy5mMTAudjEuUmVmcmVzaCIzChFTdG9wRGFlbW9uUmVxdWVzdBINCgVkcmFpbhgBIAEoCBIPCgd1cGdyYWRlGAIgASgIIhQKElN0b3BEYWVtb25SZXNwb25zZSI9ChNXYXRjaFByb2plY3RSZXF1ZXN0EgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEgsKA2VudhgDIAMoCSIjChRXYXRjaFByb2plY3RSZXNwb25zZRILCgNsb2cYASABKAkiSwoMTnVkZ2VSZXF1ZXN0EgwKBHJvb3QYASABKAkSEAoId29ya3RyZWUYAiABKAkSDQoFZXZlbnQYAyABKAkSDAoEcGFzcxgEIAEoCCIPCg1OdWRnZVJlc3BvbnNlIhkKF1JldHJ5Q2VydGlmaWNhdGVSZXF1ZXN0IkIKGFJldHJ5Q2VydGlmaWNhdGVSZXNwb25zZRImCgZyZW1vdGUYASABKAsyFi5mMTAudjEuUmVtb3RlTGlzdGVuZXIytgMKDURhZW1vblNlcnZpY2USNAoFSGVsbG8SFC5mMTAudjEuSGVsbG9SZXF1ZXN0GhUuZjEwLnYxLkhlbGxvUmVzcG9uc2USUgoPR2V0RGFlbW9uU3RhdHVzEh4uZjEwLnYxLkdldERhZW1vblN0YXR1c1JlcXVlc3QaHy5mMTAudjEuR2V0RGFlbW9uU3RhdHVzUmVzcG9uc2USQwoKU3RvcERhZW1vbhIZLmYxMC52MS5TdG9wRGFlbW9uUmVxdWVzdBoaLmYxMC52MS5TdG9wRGFlbW9uUmVzcG9uc2USSQoMV2F0Y2hQcm9qZWN0EhsuZjEwLnYxLldhdGNoUHJvamVjdFJlcXVlc3QaHC5mMTAudjEuV2F0Y2hQcm9qZWN0UmVzcG9uc2USNAoFTnVkZ2USFC5mMTAudjEuTnVkZ2VSZXF1ZXN0GhUuZjEwLnYxLk51ZGdlUmVzcG9uc2USVQoQUmV0cnlDZXJ0aWZpY2F0ZRIfLmYxMC52MS5SZXRyeUNlcnRpZmljYXRlUmVxdWVzdBogLmYxMC52MS5SZXRyeUNlcnRpZmljYXRlUmVzcG9uc2VCgwEKCmNvbS5mMTAudjFCC0RhZW1vblByb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("ChNmMTAvdjEvZGFlbW9uLnByb3RvEgZmMTAudjEiSAoMSGVsbG9SZXF1ZXN0Eg8KB3ZlcnNpb24YASABKAkSEwoLYXBpX3ZlcnNpb24YAiABKAUSEgoKZXhlY3V0YWJsZRgDIAEoCSLtAQoNSGVsbG9SZXNwb25zZRIPCgd2ZXJzaW9uGAEgASgJEhMKC2FwaV92ZXJzaW9uGAIgASgFEgsKA3BpZBgDIAEoBRIuCgpzdGFydGVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIQCghzdG9wcGluZxgFIAEoCBIeCgZjYWxsZXIYBiABKAsyDi5mMTAudjEuQ2FsbGVyEhEKCXJlZnJlc2hlcxgHIAEoCBIgCgdyZWZyZXNoGAggASgLMg8uZjEwLnYxLlJlZnJlc2gSEgoKaGFuZHNfb3ZlchgJIAEoCCI8CgdSZWZyZXNoEg8KB3ZlcnNpb24YASABKAkSDwoHYmF0Y2hlcxgCIAEoBRIPCgdyZWJ1aWx0GAMgASgIIkoKBkNhbGxlchINCgVsb2NhbBgBIAEoCBINCgV0b2tlbhgCIAEoCRIOCgZzY29wZXMYAyADKAkSEgoKcHJvY2VkdXJlcxgEIAMoCSKAAQoPU3VwZXJ2aXNlZERyaXZlEgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEg0KBWRyaXZlGAMgASgFEgsKA3BpZBgEIAEoBRIpCgVzaW5jZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASCwoDbG9nGAYgASgJIoABCg9TdXBlcnZpc2VkQmF0Y2gSDAoEcm9vdBgBIAEoCRILCgNkaXIYAiABKAkSDQoFYmF0Y2gYAyABKAUSCwoDcGlkGAQgASgFEikKBXNpbmNlGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBILCgNsb2cYBiABKAkiqAEKDldhdGNoZWRQcm9qZWN0EgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEjAKDGxhc3RfcGFzc19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEZXhpdBgEIAEoBRILCgNsb2cYBSABKAkSLgoKcGFzc19zaW5jZRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiGAoWR2V0RGFlbW9uU3RhdHVzUmVxdWVzdCJxCg5SZW1vdGVMaXN0ZW5lchIPCgdlbmFibGVkGAEgASgIEgwKBGFkZHIYAiABKAkSDgoGcmVhc29uGAMgASgJEgsKA3VybBgEIAEoCRINCgVodHRwcxgFIAEoCBIUCgxodHRwc19yZWFzb24YBiABKAki4wEKF0dldERhZW1vblN0YXR1c1Jlc3BvbnNlEisKBmRyaXZlcxgBIAMoCzIXLmYxMC52MS5TdXBlcnZpc2VkRHJpdmVCAhgBEicKB3dhdGNoZXMYAiADKAsyFi5mMTAudjEuV2F0Y2hlZFByb2plY3QSJgoGcmVtb3RlGAMgASgLMhYuZjEwLnYxLlJlbW90ZUxpc3RlbmVyEigKB2JhdGNoZXMYBCADKAsyFy5mMTAudjEuU3VwZXJ2aXNlZEJhdGNoEiAKB3JlZnJlc2gYBSABKAsyDy5mMTAudjEuUmVmcmVzaCIzChFTdG9wRGFlbW9uUmVxdWVzdBINCgVkcmFpbhgBIAEoCBIPCgd1cGdyYWRlGAIgASgIIhQKElN0b3BEYWVtb25SZXNwb25zZSI9ChNXYXRjaFByb2plY3RSZXF1ZXN0EgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEgsKA2VudhgDIAMoCSIjChRXYXRjaFByb2plY3RSZXNwb25zZRILCgNsb2cYASABKAkiSwoMTnVkZ2VSZXF1ZXN0EgwKBHJvb3QYASABKAkSEAoId29ya3RyZWUYAiABKAkSDQoFZXZlbnQYAyABKAkSDAoEcGFzcxgEIAEoCCIPCg1OdWRnZVJlc3BvbnNlIhkKF1JldHJ5Q2VydGlmaWNhdGVSZXF1ZXN0IkIKGFJldHJ5Q2VydGlmaWNhdGVSZXNwb25zZRImCgZyZW1vdGUYASABKAsyFi5mMTAudjEuUmVtb3RlTGlzdGVuZXIiFgoUT3BlbkRhc2hib2FyZFJlcXVlc3QiQwoVT3BlbkRhc2hib2FyZFJlc3BvbnNlEgwKBGFkZHIYASABKAkSDAoEY29kZRgCIAEoCRIOCgZyZWFzb24YAyABKAkiLAocRXhjaGFuZ2VEYXNoYm9hcmRDb2RlUmVxdWVzdBIMCgRjb2RlGAEgASgJIi4KHUV4Y2hhbmdlRGFzaGJvYXJkQ29kZVJlc3BvbnNlEg0KBXRva2VuGAEgASgJMuoECg1EYWVtb25TZXJ2aWNlEjQKBUhlbGxvEhQuZjEwLnYxLkhlbGxvUmVxdWVzdBoVLmYxMC52MS5IZWxsb1Jlc3BvbnNlElIKD0dldERhZW1vblN0YXR1cxIeLmYxMC52MS5HZXREYWVtb25TdGF0dXNSZXF1ZXN0Gh8uZjEwLnYxLkdldERhZW1vblN0YXR1c1Jlc3BvbnNlEkMKClN0b3BEYWVtb24SGS5mMTAudjEuU3RvcERhZW1vblJlcXVlc3QaGi5mMTAudjEuU3RvcERhZW1vblJlc3BvbnNlEkkKDFdhdGNoUHJvamVjdBIbLmYxMC52MS5XYXRjaFByb2plY3RSZXF1ZXN0GhwuZjEwLnYxLldhdGNoUHJvamVjdFJlc3BvbnNlEjQKBU51ZGdlEhQuZjEwLnYxLk51ZGdlUmVxdWVzdBoVLmYxMC52MS5OdWRnZVJlc3BvbnNlElUKEFJldHJ5Q2VydGlmaWNhdGUSHy5mMTAudjEuUmV0cnlDZXJ0aWZpY2F0ZVJlcXVlc3QaIC5mMTAudjEuUmV0cnlDZXJ0aWZpY2F0ZVJlc3BvbnNlEkwKDU9wZW5EYXNoYm9hcmQSHC5mMTAudjEuT3BlbkRhc2hib2FyZFJlcXVlc3QaHS5mMTAudjEuT3BlbkRhc2hib2FyZFJlc3BvbnNlEmQKFUV4Y2hhbmdlRGFzaGJvYXJkQ29kZRIkLmYxMC52MS5FeGNoYW5nZURhc2hib2FyZENvZGVSZXF1ZXN0GiUuZjEwLnYxLkV4Y2hhbmdlRGFzaGJvYXJkQ29kZVJlc3BvbnNlQoMBCgpjb20uZjEwLnYxQgtEYWVtb25Qcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message f10.v1.HelloRequest
@@ -638,6 +638,90 @@ export const RetryCertificateResponseSchema: GenMessage<RetryCertificateResponse
   messageDesc(file_f10_v1_daemon, 17);
 
 /**
+ * @generated from message f10.v1.OpenDashboardRequest
+ */
+export type OpenDashboardRequest = Message<"f10.v1.OpenDashboardRequest"> & {
+};
+
+/**
+ * Describes the message f10.v1.OpenDashboardRequest.
+ * Use `create(OpenDashboardRequestSchema)` to create a new message.
+ */
+export const OpenDashboardRequestSchema: GenMessage<OpenDashboardRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_daemon, 18);
+
+/**
+ * @generated from message f10.v1.OpenDashboardResponse
+ */
+export type OpenDashboardResponse = Message<"f10.v1.OpenDashboardResponse"> & {
+  /**
+   * addr is the listener's address, such as 127.0.0.1:7411; empty when it
+   * could not be bound.
+   *
+   * @generated from field: string addr = 1;
+   */
+  addr: string;
+
+  /**
+   * code is what the browser exchanges for the session token.
+   *
+   * @generated from field: string code = 2;
+   */
+  code: string;
+
+  /**
+   * reason says why no listener is bound.
+   *
+   * @generated from field: string reason = 3;
+   */
+  reason: string;
+};
+
+/**
+ * Describes the message f10.v1.OpenDashboardResponse.
+ * Use `create(OpenDashboardResponseSchema)` to create a new message.
+ */
+export const OpenDashboardResponseSchema: GenMessage<OpenDashboardResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_daemon, 19);
+
+/**
+ * @generated from message f10.v1.ExchangeDashboardCodeRequest
+ */
+export type ExchangeDashboardCodeRequest = Message<"f10.v1.ExchangeDashboardCodeRequest"> & {
+  /**
+   * @generated from field: string code = 1;
+   */
+  code: string;
+};
+
+/**
+ * Describes the message f10.v1.ExchangeDashboardCodeRequest.
+ * Use `create(ExchangeDashboardCodeRequestSchema)` to create a new message.
+ */
+export const ExchangeDashboardCodeRequestSchema: GenMessage<ExchangeDashboardCodeRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_daemon, 20);
+
+/**
+ * @generated from message f10.v1.ExchangeDashboardCodeResponse
+ */
+export type ExchangeDashboardCodeResponse = Message<"f10.v1.ExchangeDashboardCodeResponse"> & {
+  /**
+   * token is the loopback listener's session token, which lives until the
+   * daemon stops.
+   *
+   * @generated from field: string token = 1;
+   */
+  token: string;
+};
+
+/**
+ * Describes the message f10.v1.ExchangeDashboardCodeResponse.
+ * Use `create(ExchangeDashboardCodeResponseSchema)` to create a new message.
+ */
+export const ExchangeDashboardCodeResponseSchema: GenMessage<ExchangeDashboardCodeResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_daemon, 21);
+
+/**
  * DaemonService is the per-user daemon's own lifecycle: the version
  * handshake, what it supervises, stopping it, and the projects it watches.
  *
@@ -710,6 +794,31 @@ export const DaemonService: GenService<{
     methodKind: "unary";
     input: typeof RetryCertificateRequestSchema;
     output: typeof RetryCertificateResponseSchema;
+  },
+  /**
+   * OpenDashboard binds the loopback listener the web client is served on
+   * for this machine's user, when it is not bound yet, and returns its
+   * address with a code the browser exchanges for a session. It answers on
+   * the unix socket only.
+   *
+   * @generated from rpc f10.v1.DaemonService.OpenDashboard
+   */
+  openDashboard: {
+    methodKind: "unary";
+    input: typeof OpenDashboardRequestSchema;
+    output: typeof OpenDashboardResponseSchema;
+  },
+  /**
+   * ExchangeDashboardCode gives the loopback listener's session token for a
+   * code OpenDashboard issued. A code works once and for a minute. It
+   * answers on the loopback listener only, and takes no token.
+   *
+   * @generated from rpc f10.v1.DaemonService.ExchangeDashboardCode
+   */
+  exchangeDashboardCode: {
+    methodKind: "unary";
+    input: typeof ExchangeDashboardCodeRequestSchema;
+    output: typeof ExchangeDashboardCodeResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_f10_v1_daemon, 0);

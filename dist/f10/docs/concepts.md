@@ -367,6 +367,15 @@ The shipment is what a ship run leaves, named by the flow's last step:
 A spike's shipment is its spike report.
 A project whose flow has no git step still ships.
 
+### Task card
+
+A **task card** is one task with everything that hangs on it.
+It holds the task's tracker entry, its PR, its demo report and its plan.
+It also holds its verdicts, its findings with how each was settled, its handoff and the tasks it depends on.
+The web client draws one page per card and reaches it from the project's **home**, the list of the project's tasks with the person's own first.
+A card leaves out a part that does not exist, and still finds the files of a finished task in the archive.
+`f10 dashboard` opens the home (`docs/cli.md`, **Dashboard**).
+
 ## Project binding
 
 ### Project instructions

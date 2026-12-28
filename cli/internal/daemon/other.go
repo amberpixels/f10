@@ -31,6 +31,7 @@ type Server struct {
 	Handler               func(s *Server) http.Handler
 	Key                   func(argv []string) string
 	Remote                RemoteListener
+	Local                 LocalListener
 	Service               bool
 }
 
