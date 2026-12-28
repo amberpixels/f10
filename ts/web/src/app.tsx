@@ -4,7 +4,9 @@ import { message, P } from "./api";
 import { enableNotifications, notifyState } from "./notify";
 import { onLink, route } from "./router";
 import { caller, can, forgetToken, keepToken, takeCode, token } from "./session";
+import { logo, Theme } from "./custom/theme";
 import { api, live, openAsks, project, start } from "./store";
+import { projectLabel } from "./format";
 import { Agents } from "./views/Agents";
 import { ArtifactView } from "./views/Artifact";
 import { Board } from "./views/Board";
@@ -50,7 +52,7 @@ function Page() {
     case "/project":
       return <Home project={proj} />;
     case "/day":
-      return <DayView project={proj} date={get("d")} />;
+      return <DayView project={proj} date={get("d")} builtin={get("builtin") === "1"} />;
     case "/pick":
       return <PickView id={get("id")} />;
     case "/inbox":
@@ -93,9 +95,10 @@ function Shell() {
   const c = caller.value;
   return (
     <div class="shell" onClick={onLink}>
+      <Theme landing={landing()} />
       <header class="top">
         <a href="/" class="brand">
-          f10
+          {logo.value ? <img src={logo.value} alt={projectLabel(project.value) || "Home"} /> : "f10"}
         </a>
         <span class={`live ${live.value}`} title={`events: ${live.value}`} />
         <span class="muted small who">{c?.local ? "local" : c?.token}</span>

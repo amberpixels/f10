@@ -165,6 +165,419 @@ func (x *ListProjectsResponse) GetProjects() []*KnownProject {
 	return nil
 }
 
+// A Dashboard is how a project's dashboard is drawn. A declared value that
+// is wrong is left out for the built-in one and named in problems.
+type Dashboard struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Theme *DashboardTheme        `protobuf:"bytes,1,opt,name=theme,proto3" json:"theme,omitempty"`
+	// pages is every page a project can shape, declared or not.
+	Pages []*DashboardPage `protobuf:"bytes,2,rep,name=pages,proto3" json:"pages,omitempty"`
+	// problems are the declared values and files that were not used, each
+	// with its key, for whoever edits the project's instructions.
+	Problems      []string `protobuf:"bytes,3,rep,name=problems,proto3" json:"problems,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Dashboard) Reset() {
+	*x = Dashboard{}
+	mi := &file_f10_v1_projects_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Dashboard) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Dashboard) ProtoMessage() {}
+
+func (x *Dashboard) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Dashboard.ProtoReflect.Descriptor instead.
+func (*Dashboard) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *Dashboard) GetTheme() *DashboardTheme {
+	if x != nil {
+		return x.Theme
+	}
+	return nil
+}
+
+func (x *Dashboard) GetPages() []*DashboardPage {
+	if x != nil {
+		return x.Pages
+	}
+	return nil
+}
+
+func (x *Dashboard) GetProblems() []string {
+	if x != nil {
+		return x.Problems
+	}
+	return nil
+}
+
+type DashboardTheme struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// colors and dark are a colour token of the client's stylesheet, such as
+	// accent, to a CSS colour, for the light and the dark scheme.
+	Colors map[string]string `protobuf:"bytes,1,rep,name=colors,proto3" json:"colors,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Dark   map[string]string `protobuf:"bytes,2,rep,name=dark,proto3" json:"dark,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// fonts is a role (body, heading, mono) to a font file's name.
+	Fonts map[string]string `protobuf:"bytes,3,rep,name=fonts,proto3" json:"fonts,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// logo is an image file's name, empty for none.
+	Logo          string `protobuf:"bytes,4,opt,name=logo,proto3" json:"logo,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DashboardTheme) Reset() {
+	*x = DashboardTheme{}
+	mi := &file_f10_v1_projects_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DashboardTheme) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DashboardTheme) ProtoMessage() {}
+
+func (x *DashboardTheme) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DashboardTheme.ProtoReflect.Descriptor instead.
+func (*DashboardTheme) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *DashboardTheme) GetColors() map[string]string {
+	if x != nil {
+		return x.Colors
+	}
+	return nil
+}
+
+func (x *DashboardTheme) GetDark() map[string]string {
+	if x != nil {
+		return x.Dark
+	}
+	return nil
+}
+
+func (x *DashboardTheme) GetFonts() map[string]string {
+	if x != nil {
+		return x.Fonts
+	}
+	return nil
+}
+
+func (x *DashboardTheme) GetLogo() string {
+	if x != nil {
+		return x.Logo
+	}
+	return ""
+}
+
+type DashboardPage struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// name is home or day.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// blocks are the blocks the page shows, in order.
+	Blocks []string `protobuf:"bytes,2,rep,name=blocks,proto3" json:"blocks,omitempty"`
+	// catalog is every block the page can show.
+	Catalog []string `protobuf:"bytes,3,rep,name=catalog,proto3" json:"catalog,omitempty"`
+	// template is the HTML file that replaces the page, empty for the
+	// built-in page.
+	Template      string `protobuf:"bytes,4,opt,name=template,proto3" json:"template,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DashboardPage) Reset() {
+	*x = DashboardPage{}
+	mi := &file_f10_v1_projects_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DashboardPage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DashboardPage) ProtoMessage() {}
+
+func (x *DashboardPage) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DashboardPage.ProtoReflect.Descriptor instead.
+func (*DashboardPage) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *DashboardPage) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DashboardPage) GetBlocks() []string {
+	if x != nil {
+		return x.Blocks
+	}
+	return nil
+}
+
+func (x *DashboardPage) GetCatalog() []string {
+	if x != nil {
+		return x.Catalog
+	}
+	return nil
+}
+
+func (x *DashboardPage) GetTemplate() string {
+	if x != nil {
+		return x.Template
+	}
+	return ""
+}
+
+type GetDashboardRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// project is a project id or the path of its main checkout.
+	Project       string `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDashboardRequest) Reset() {
+	*x = GetDashboardRequest{}
+	mi := &file_f10_v1_projects_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDashboardRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDashboardRequest) ProtoMessage() {}
+
+func (x *GetDashboardRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDashboardRequest.ProtoReflect.Descriptor instead.
+func (*GetDashboardRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetDashboardRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+type GetDashboardResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Dashboard     *Dashboard             `protobuf:"bytes,1,opt,name=dashboard,proto3" json:"dashboard,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDashboardResponse) Reset() {
+	*x = GetDashboardResponse{}
+	mi := &file_f10_v1_projects_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDashboardResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDashboardResponse) ProtoMessage() {}
+
+func (x *GetDashboardResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDashboardResponse.ProtoReflect.Descriptor instead.
+func (*GetDashboardResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetDashboardResponse) GetDashboard() *Dashboard {
+	if x != nil {
+		return x.Dashboard
+	}
+	return nil
+}
+
+type GetDashboardFileRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	// name is the file's path inside the dashboard directory, with forward
+	// slashes.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDashboardFileRequest) Reset() {
+	*x = GetDashboardFileRequest{}
+	mi := &file_f10_v1_projects_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDashboardFileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDashboardFileRequest) ProtoMessage() {}
+
+func (x *GetDashboardFileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDashboardFileRequest.ProtoReflect.Descriptor instead.
+func (*GetDashboardFileRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GetDashboardFileRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *GetDashboardFileRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type GetDashboardFileResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	ContentType   string                 `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	Content       []byte                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDashboardFileResponse) Reset() {
+	*x = GetDashboardFileResponse{}
+	mi := &file_f10_v1_projects_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDashboardFileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDashboardFileResponse) ProtoMessage() {}
+
+func (x *GetDashboardFileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDashboardFileResponse.ProtoReflect.Descriptor instead.
+func (*GetDashboardFileResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GetDashboardFileResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *GetDashboardFileResponse) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *GetDashboardFileResponse) GetContent() []byte {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
 var File_f10_v1_projects_proto protoreflect.FileDescriptor
 
 const file_f10_v1_projects_proto_rawDesc = "" +
@@ -176,9 +589,46 @@ const file_f10_v1_projects_proto_rawDesc = "" +
 	"\awatched\x18\x03 \x01(\bR\awatched\"\x15\n" +
 	"\x13ListProjectsRequest\"H\n" +
 	"\x14ListProjectsResponse\x120\n" +
-	"\bprojects\x18\x01 \x03(\v2\x14.f10.v1.KnownProjectR\bprojects2[\n" +
+	"\bprojects\x18\x01 \x03(\v2\x14.f10.v1.KnownProjectR\bprojects\"\x82\x01\n" +
+	"\tDashboard\x12,\n" +
+	"\x05theme\x18\x01 \x01(\v2\x16.f10.v1.DashboardThemeR\x05theme\x12+\n" +
+	"\x05pages\x18\x02 \x03(\v2\x15.f10.v1.DashboardPageR\x05pages\x12\x1a\n" +
+	"\bproblems\x18\x03 \x03(\tR\bproblems\"\xfd\x02\n" +
+	"\x0eDashboardTheme\x12:\n" +
+	"\x06colors\x18\x01 \x03(\v2\".f10.v1.DashboardTheme.ColorsEntryR\x06colors\x124\n" +
+	"\x04dark\x18\x02 \x03(\v2 .f10.v1.DashboardTheme.DarkEntryR\x04dark\x127\n" +
+	"\x05fonts\x18\x03 \x03(\v2!.f10.v1.DashboardTheme.FontsEntryR\x05fonts\x12\x12\n" +
+	"\x04logo\x18\x04 \x01(\tR\x04logo\x1a9\n" +
+	"\vColorsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a7\n" +
+	"\tDarkEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a8\n" +
+	"\n" +
+	"FontsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"q\n" +
+	"\rDashboardPage\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06blocks\x18\x02 \x03(\tR\x06blocks\x12\x18\n" +
+	"\acatalog\x18\x03 \x03(\tR\acatalog\x12\x1a\n" +
+	"\btemplate\x18\x04 \x01(\tR\btemplate\"/\n" +
+	"\x13GetDashboardRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\"G\n" +
+	"\x14GetDashboardResponse\x12/\n" +
+	"\tdashboard\x18\x01 \x01(\v2\x11.f10.v1.DashboardR\tdashboard\"G\n" +
+	"\x17GetDashboardFileRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"k\n" +
+	"\x18GetDashboardFileResponse\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12!\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12\x18\n" +
+	"\acontent\x18\x03 \x01(\fR\acontent2\xfd\x01\n" +
 	"\x0eProjectService\x12I\n" +
-	"\fListProjects\x12\x1b.f10.v1.ListProjectsRequest\x1a\x1c.f10.v1.ListProjectsResponseB\x85\x01\n" +
+	"\fListProjects\x12\x1b.f10.v1.ListProjectsRequest\x1a\x1c.f10.v1.ListProjectsResponse\x12I\n" +
+	"\fGetDashboard\x12\x1b.f10.v1.GetDashboardRequest\x1a\x1c.f10.v1.GetDashboardResponse\x12U\n" +
+	"\x10GetDashboardFile\x12\x1f.f10.v1.GetDashboardFileRequest\x1a .f10.v1.GetDashboardFileResponseB\x85\x01\n" +
 	"\n" +
 	"com.f10.v1B\rProjectsProtoP\x01Z/github.com/amberpixels/f10/cli/gen/f10/v1;f10v1\xa2\x02\x03FXX\xaa\x02\x06F10.V1\xca\x02\x06F10\\V1\xe2\x02\x12F10\\V1\\GPBMetadata\xea\x02\aF10::V1b\x06proto3"
 
@@ -194,21 +644,41 @@ func file_f10_v1_projects_proto_rawDescGZIP() []byte {
 	return file_f10_v1_projects_proto_rawDescData
 }
 
-var file_f10_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_f10_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_f10_v1_projects_proto_goTypes = []any{
-	(*KnownProject)(nil),         // 0: f10.v1.KnownProject
-	(*ListProjectsRequest)(nil),  // 1: f10.v1.ListProjectsRequest
-	(*ListProjectsResponse)(nil), // 2: f10.v1.ListProjectsResponse
+	(*KnownProject)(nil),             // 0: f10.v1.KnownProject
+	(*ListProjectsRequest)(nil),      // 1: f10.v1.ListProjectsRequest
+	(*ListProjectsResponse)(nil),     // 2: f10.v1.ListProjectsResponse
+	(*Dashboard)(nil),                // 3: f10.v1.Dashboard
+	(*DashboardTheme)(nil),           // 4: f10.v1.DashboardTheme
+	(*DashboardPage)(nil),            // 5: f10.v1.DashboardPage
+	(*GetDashboardRequest)(nil),      // 6: f10.v1.GetDashboardRequest
+	(*GetDashboardResponse)(nil),     // 7: f10.v1.GetDashboardResponse
+	(*GetDashboardFileRequest)(nil),  // 8: f10.v1.GetDashboardFileRequest
+	(*GetDashboardFileResponse)(nil), // 9: f10.v1.GetDashboardFileResponse
+	nil,                              // 10: f10.v1.DashboardTheme.ColorsEntry
+	nil,                              // 11: f10.v1.DashboardTheme.DarkEntry
+	nil,                              // 12: f10.v1.DashboardTheme.FontsEntry
 }
 var file_f10_v1_projects_proto_depIdxs = []int32{
-	0, // 0: f10.v1.ListProjectsResponse.projects:type_name -> f10.v1.KnownProject
-	1, // 1: f10.v1.ProjectService.ListProjects:input_type -> f10.v1.ListProjectsRequest
-	2, // 2: f10.v1.ProjectService.ListProjects:output_type -> f10.v1.ListProjectsResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	0,  // 0: f10.v1.ListProjectsResponse.projects:type_name -> f10.v1.KnownProject
+	4,  // 1: f10.v1.Dashboard.theme:type_name -> f10.v1.DashboardTheme
+	5,  // 2: f10.v1.Dashboard.pages:type_name -> f10.v1.DashboardPage
+	10, // 3: f10.v1.DashboardTheme.colors:type_name -> f10.v1.DashboardTheme.ColorsEntry
+	11, // 4: f10.v1.DashboardTheme.dark:type_name -> f10.v1.DashboardTheme.DarkEntry
+	12, // 5: f10.v1.DashboardTheme.fonts:type_name -> f10.v1.DashboardTheme.FontsEntry
+	3,  // 6: f10.v1.GetDashboardResponse.dashboard:type_name -> f10.v1.Dashboard
+	1,  // 7: f10.v1.ProjectService.ListProjects:input_type -> f10.v1.ListProjectsRequest
+	6,  // 8: f10.v1.ProjectService.GetDashboard:input_type -> f10.v1.GetDashboardRequest
+	8,  // 9: f10.v1.ProjectService.GetDashboardFile:input_type -> f10.v1.GetDashboardFileRequest
+	2,  // 10: f10.v1.ProjectService.ListProjects:output_type -> f10.v1.ListProjectsResponse
+	7,  // 11: f10.v1.ProjectService.GetDashboard:output_type -> f10.v1.GetDashboardResponse
+	9,  // 12: f10.v1.ProjectService.GetDashboardFile:output_type -> f10.v1.GetDashboardFileResponse
+	10, // [10:13] is the sub-list for method output_type
+	7,  // [7:10] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_projects_proto_init() }
@@ -222,7 +692,7 @@ func file_f10_v1_projects_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_projects_proto_rawDesc), len(file_f10_v1_projects_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/dashboard"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/probe"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -174,6 +175,56 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 	e.resolveFlows(fm)
 	e.resolveAgents(fm)
 	e.resolvePaces(fm, pb.LocalOnly())
+	e.resolveDashboard(fm)
+}
+
+// resolveDashboard records the merged dashboard key, one fact per key a
+// layer set. Its values and files are read by the dashboard package when
+// the dashboard is served, so a wrong one never fails this load.
+func (e *Effective) resolveDashboard(fm *layered) {
+	e.Dashboard = fm.Dashboard
+	e.Dashboard.Theme.Logo = e.scalar(fm, "dashboard.theme.logo")
+
+	fact := func(key, value string) {
+		e.Facts = append(e.Facts, Fact{Key: key, Value: value, Origin: fm.originOf(key)})
+	}
+
+	for _, part := range []struct {
+		name string
+		m    map[string]string
+	}{
+		{"colors", fm.Dashboard.Theme.Colors},
+		{"dark", fm.Dashboard.Theme.Dark},
+		{"fonts", fm.Dashboard.Theme.Fonts},
+	} {
+		for _, k := range slices.Sorted(maps.Keys(part.m)) {
+			fact("dashboard.theme."+part.name+"."+k, part.m[k])
+		}
+	}
+
+	for _, name := range slices.Sorted(maps.Keys(fm.Dashboard.Pages)) {
+		page := fm.Dashboard.Pages[name]
+		if page.Blocks != nil {
+			fact("dashboard.pages."+name+".blocks", strings.Join(page.Blocks, ", "))
+		}
+
+		if page.Template != "" {
+			fact("dashboard.pages."+name+".template", page.Template)
+		}
+	}
+}
+
+// DashboardDirs are the dashboard directories, the winning layer's first:
+// one inside each instructions directory the project declares, so a file
+// follows the layers the frontmatter does.
+func DashboardDirs(lay *layout.Layout) []string {
+	var dirs []string
+
+	for _, layer := range slices.Backward(lay.ProjectLayers()) {
+		dirs = append(dirs, filepath.Join(layer.Dir, dashboard.Dir))
+	}
+
+	return dirs
 }
 
 func (e *Effective) resolveTracker(

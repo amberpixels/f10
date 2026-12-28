@@ -12,6 +12,8 @@
   --radius: 10px;
   color-scheme: light dark;
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* a project's theme sets --font-body, --font-heading and --font-mono */
+  font-family: var(--font-body, system-ui, -apple-system, "Segoe UI", sans-serif);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -47,6 +49,7 @@ a {
 h1,
 h2,
 h3 {
+  font-family: var(--font-heading, inherit);
   margin: 0;
   line-height: 1.2;
 }
@@ -63,7 +66,7 @@ h3 {
 
 code,
 pre {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
   font-size: 0.9em;
 }
 
@@ -190,6 +193,12 @@ label > select {
   font-size: 1.2rem;
   text-decoration: none;
   color: var(--text);
+}
+
+.brand img {
+  display: block;
+  height: 1.6rem;
+  max-width: 10rem;
 }
 
 .who {
@@ -533,6 +542,14 @@ pre.prose {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: #fff;
+}
+
+/* a project's template: as tall as its content, which the frame reports */
+.template {
+  display: block;
+  width: 100%;
+  min-height: 12rem;
+  border: 0;
 }
 
 .shot {

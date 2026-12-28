@@ -21,6 +21,7 @@ tools:
 # build the web client, the eval report page and the lab page into the Go tree
 build: tools
     npx vite build --config web/vite.config.ts --logLevel warn
+    npx vite build --config web/frame.vite.config.ts --logLevel warn
     npx vite build --config web/report.vite.config.ts --logLevel warn
     npx vite build --config web/lab.vite.config.ts --logLevel warn
 
@@ -32,6 +33,7 @@ lint: tools
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT
     npx vite build --config web/vite.config.ts --logLevel warn --outDir "$tmp/dist" --emptyOutDir
+    npx vite build --config web/frame.vite.config.ts --logLevel warn --outDir "$tmp/dist"
     npx vite build --config web/report.vite.config.ts --logLevel warn --outDir "$tmp/page" --emptyOutDir
     npx vite build --config web/lab.vite.config.ts --logLevel warn --outDir "$tmp/lab" --emptyOutDir
     for pair in "{{dist}} $tmp/dist" "{{page}} $tmp/page" "{{lab}} $tmp/lab"; do

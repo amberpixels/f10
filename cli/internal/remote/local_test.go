@@ -248,8 +248,11 @@ func TestTailnetRefusesTheDashboardProcedures(t *testing.T) {
 		t.Errorf("exchange on the tailnet with no token = %v, want Unauthenticated", err)
 	}
 
+	// the way into the local listener, not a project's dashboard reads,
+	// which any read token may call
 	for _, p := range Procedures(Token{Scopes: Scopes}) {
-		if strings.Contains(p, "Dashboard") {
+		if p == f10v1connect.DaemonServiceOpenDashboardProcedure ||
+			p == f10v1connect.DaemonServiceExchangeDashboardCodeProcedure {
 			t.Errorf("a full token's procedures list %s", p)
 		}
 	}

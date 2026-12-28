@@ -12,6 +12,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/dashboard"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/projectload"
@@ -74,14 +75,16 @@ type View struct {
 	Edition         string               `json:"edition,omitempty"`
 	UpkeepPaths     []string             `json:"upkeepPaths,omitempty"`
 	Verify          []facts.VerifyDecl   `json:"verify,omitempty"`
-	VerifyOrigin    facts.Origin         `json:"verifyOrigin,omitzero"`
-	Agents          []runplan.AgentEntry `json:"agents,omitempty"`  // the merged agents map, the user's file under the project's, each key with its origin
-	Paces           []paceEntry          `json:"paces,omitempty"`   // every pace's keys, built-ins under the user's under the project's, each with its origin
-	Pace            *paceEntry           `json:"pace,omitempty"`    // the default pace, when any layer names one
-	Ceiling         []paceEntry          `json:"ceiling,omitempty"` // the project's cap on every pace, a key per entry, except last
-	Facts           []facts.Fact         `json:"facts"`             // every typed value with its origin
-	Problems        []facts.Problem      `json:"problems,omitempty"`
-	Roots           []string             `json:"roots,omitempty"` // F10_ROOTS; empty means -C takes paths only
+	// Dashboard is the dashboard key as the layers merged it
+	Dashboard    dashboard.Decl       `json:"dashboard,omitzero"`
+	VerifyOrigin facts.Origin         `json:"verifyOrigin,omitzero"`
+	Agents       []runplan.AgentEntry `json:"agents,omitempty"`  // the merged agents map, the user's file under the project's, each key with its origin
+	Paces        []paceEntry          `json:"paces,omitempty"`   // every pace's keys, built-ins under the user's under the project's, each with its origin
+	Pace         *paceEntry           `json:"pace,omitempty"`    // the default pace, when any layer names one
+	Ceiling      []paceEntry          `json:"ceiling,omitempty"` // the project's cap on every pace, a key per entry, except last
+	Facts        []facts.Fact         `json:"facts"`             // every typed value with its origin
+	Problems     []facts.Problem      `json:"problems,omitempty"`
+	Roots        []string             `json:"roots,omitempty"` // F10_ROOTS; empty means -C takes paths only
 }
 
 // withAgents and withPaces list the merged agents map and every pace key,
@@ -226,6 +229,7 @@ func runConfig(ctx context.Context, cmd *cli.Command) error {
 		Edition:         eff.Edition,
 		UpkeepPaths:     eff.UpkeepPaths,
 		Verify:          eff.Verify,
+		Dashboard:       eff.Dashboard,
 		VerifyOrigin:    eff.VerifyOrigin,
 		Facts:           eff.Facts,
 		Problems:        eff.Problems,

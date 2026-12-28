@@ -8,6 +8,13 @@ service ProjectService {
   // ListProjects lists the projects the daemon watches or runs a batch in,
   // with the id every other request's project field takes.
   rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse);
+  // GetDashboard reads how a project wants its dashboard drawn: its theme,
+  // the blocks of each page, and a page's own template. A project that
+  // declares nothing gets the built-in look.
+  rpc GetDashboard(GetDashboardRequest) returns (GetDashboardResponse);
+  // GetDashboardFile reads one file of a project's dashboard directory: a
+  // font, a logo, a template or a file the template names.
+  rpc GetDashboardFile(GetDashboardFileRequest) returns (GetDashboardFileResponse);
 }
 
 // A KnownProject is a project the daemon watches or runs a batch in.
@@ -24,4 +31,60 @@ message ListProjectsRequest {}
 
 message ListProjectsResponse {
   repeated KnownProject projects = 1;
+}
+
+// A Dashboard is how a project's dashboard is drawn. A declared value that
+// is wrong is left out for the built-in one and named in problems.
+message Dashboard {
+  DashboardTheme theme = 1;
+  // pages is every page a project can shape, declared or not.
+  repeated DashboardPage pages = 2;
+  // problems are the declared values and files that were not used, each
+  // with its key, for whoever edits the project's instructions.
+  repeated string problems = 3;
+}
+
+message DashboardTheme {
+  // colors and dark are a colour token of the client's stylesheet, such as
+  // accent, to a CSS colour, for the light and the dark scheme.
+  map<string, string> colors = 1;
+  map<string, string> dark = 2;
+  // fonts is a role (body, heading, mono) to a font file's name.
+  map<string, string> fonts = 3;
+  // logo is an image file's name, empty for none.
+  string logo = 4;
+}
+
+message DashboardPage {
+  // name is home or day.
+  string name = 1;
+  // blocks are the blocks the page shows, in order.
+  repeated string blocks = 2;
+  // catalog is every block the page can show.
+  repeated string catalog = 3;
+  // template is the HTML file that replaces the page, empty for the
+  // built-in page.
+  string template = 4;
+}
+
+message GetDashboardRequest {
+  // project is a project id or the path of its main checkout.
+  string project = 1;
+}
+
+message GetDashboardResponse {
+  Dashboard dashboard = 1;
+}
+
+message GetDashboardFileRequest {
+  string project = 1;
+  // name is the file's path inside the dashboard directory, with forward
+  // slashes.
+  string name = 2;
+}
+
+message GetDashboardFileResponse {
+  string name = 1;
+  string content_type = 2;
+  bytes content = 3;
 }

@@ -498,6 +498,36 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "get_dashboard",
+		Procedure:   "/f10.v1.ProjectService/GetDashboard",
+		Description: "GetDashboard reads how a project wants its dashboard drawn: its theme, the blocks of each page, and a page's own template. A project that declares nothing gets the built-in look.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"description\":\"project is a project id or the path of its main checkout.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.GetDashboardRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewProjectServiceClient(hc, baseURL, opts...).GetDashboard(ctx, connect.NewRequest(req.(*v11.GetDashboardRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "get_dashboard_file",
+		Procedure:   "/f10.v1.ProjectService/GetDashboardFile",
+		Description: "GetDashboardFile reads one file of a project's dashboard directory: a font, a logo, a template or a file the template names.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"description\":\"name is the file's path inside the dashboard directory, with forward slashes.\",\"type\":\"string\"},\"project\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.GetDashboardFileRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewProjectServiceClient(hc, baseURL, opts...).GetDashboardFile(ctx, connect.NewRequest(req.(*v11.GetDashboardFileRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "get_run_status",
 		Procedure:   "/f10.v1.RunService/GetRunStatus",
 		Description: "GetRunStatus is where f10 runs stand: one task's, a project's, or every live run on the machine, with the question a stopped run waits on.",

@@ -1,0 +1,304 @@
+package dashboard
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"maps"
+	"math"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// MaxFile is the largest dashboard file served, since one call carries it whole.
+const MaxFile = 8 << 20
+
+// The kinds of file a dashboard holds, by extension, to the type each is
+// served as. Nothing else in the directory is served.
+var types = map[string]string{
+	".html":  "text/html; charset=utf-8",
+	".js":    "text/javascript; charset=utf-8",
+	".css":   "text/css; charset=utf-8",
+	".json":  "application/json",
+	".svg":   "image/svg+xml",
+	".png":   "image/png",
+	".jpg":   "image/jpeg",
+	".jpeg":  "image/jpeg",
+	".webp":  "image/webp",
+	".gif":   "image/gif",
+	".woff2": "font/woff2",
+	".woff":  "font/woff",
+	".ttf":   "font/ttf",
+	".otf":   "font/otf",
+}
+
+var (
+	fontExts  = []string{".woff2", ".woff", ".ttf", ".otf"}
+	imageExts = []string{".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif"}
+	htmlExts  = []string{".html"}
+)
+
+// A colour is written into a style by the client, so its grammar is closed:
+// a hex value, or rgb() or hsl() over numbers.
+var colorRE = regexp.MustCompile(
+	`^(#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(?:rgb|hsl)a?\([0-9.,%/ ]+(?:deg)?[0-9.,%/ ]*\))$`,
+)
+
+// A Page is one page as the client draws it.
+type Page struct {
+	Name     string
+	Blocks   []string // the blocks shown, in order
+	Catalog  []string // every block the page can show
+	Template string   // the HTML file that replaces the page, "" for the built-in one
+}
+
+// Resolved is a project's dashboard with every wrong value dropped for the
+// built-in default and named in Problems.
+type Resolved struct {
+	Colors   map[string]string
+	Dark     map[string]string
+	Fonts    map[string]string // a role to its file's name
+	Logo     string
+	Pages    []Page
+	Problems []string
+
+	dirs []string
+}
+
+// A File is a dashboard file found on disk. Path never leaves the daemon.
+type File struct {
+	Name string
+	Path string
+	Type string
+	Size int64
+}
+
+// Resolve reads d against the dashboard directories dirs, the winning
+// layer's first.
+func Resolve(d Decl, dirs []string) *Resolved {
+	r := &Resolved{Colors: map[string]string{}, Dark: map[string]string{}, Fonts: map[string]string{}, dirs: dirs}
+
+	colors := func(key string, src, dst map[string]string) {
+		for _, token := range slices.Sorted(maps.Keys(src)) {
+			value := strings.TrimSpace(src[token])
+			if !colorRE.MatchString(value) {
+				r.problem("dashboard.theme.%s.%s: %q is not a hex, rgb() or hsl() colour", key, token, src[token])
+
+				continue
+			}
+
+			dst[token] = value
+		}
+	}
+
+	colors("colors", d.Theme.Colors, r.Colors)
+	colors("dark", d.Theme.Dark, r.Dark)
+	r.contrast("colors", lightDefaults, r.Colors)
+	r.contrast("dark", darkDefaults, r.Dark)
+
+	for _, role := range slices.Sorted(maps.Keys(d.Theme.Fonts)) {
+		if name, ok := r.declared("dashboard.theme.fonts."+role, d.Theme.Fonts[role], fontExts, "a font"); ok {
+			r.Fonts[role] = name
+		}
+	}
+
+	if d.Theme.Logo != "" {
+		r.Logo, _ = r.declared("dashboard.theme.logo", d.Theme.Logo, imageExts, "an image")
+	}
+
+	for _, spec := range Pages {
+		decl := d.Pages[spec.Name]
+		page := Page{Name: spec.Name, Blocks: spec.Default, Catalog: spec.Blocks}
+
+		if decl.Blocks != nil {
+			page.Blocks = decl.Blocks
+		}
+
+		if decl.Template != "" && spec.Template {
+			page.Template, _ = r.declared(
+				"dashboard.pages."+spec.Name+".template",
+				decl.Template,
+				htmlExts,
+				"an HTML file",
+			)
+		}
+
+		r.Pages = append(r.Pages, page)
+	}
+
+	return r
+}
+
+// File finds a dashboard file by its name relative to the dashboard
+// directory, in the first layer that has it. Only a regular file inside
+// that directory, of a served kind and size, is found.
+func (r *Resolved) File(name string) (File, error) {
+	clean := path.Clean(strings.TrimSpace(name))
+
+	switch {
+	case strings.TrimSpace(name) == "":
+		return File{}, errors.New("no file is named")
+	case strings.Contains(name, `\`),
+		path.IsAbs(clean),
+		filepath.IsAbs(name),
+		clean == "..",
+		strings.HasPrefix(clean, "../"):
+		return File{}, fmt.Errorf("%s is not a path inside the %s directory", name, Dir)
+	}
+
+	ctype, ok := types[strings.ToLower(path.Ext(clean))]
+	if !ok {
+		return File{}, fmt.Errorf("%s is not a kind of file a dashboard serves", name)
+	}
+
+	for _, dir := range r.dirs {
+		full := filepath.Join(dir, filepath.FromSlash(clean))
+		if _, err := os.Lstat(full); err != nil {
+			continue
+		}
+
+		// a link may point out of the directory, so both ends are resolved
+		root, err := filepath.EvalSymlinks(dir)
+		if err != nil {
+			return File{}, fmt.Errorf("%s: %w", name, err)
+		}
+
+		target, err := filepath.EvalSymlinks(full)
+		if err != nil {
+			return File{}, fmt.Errorf("%s: %w", name, err)
+		}
+
+		if !strings.HasPrefix(target, root+string(filepath.Separator)) {
+			return File{}, fmt.Errorf("%s leads outside the %s directory", name, Dir)
+		}
+
+		fi, err := os.Stat(target)
+
+		switch {
+		case err != nil:
+			return File{}, fmt.Errorf("%s: %w", name, err)
+		case !fi.Mode().IsRegular():
+			return File{}, fmt.Errorf("%s is not a file", name)
+		case fi.Size() > MaxFile:
+			return File{}, fmt.Errorf("%s is %d bytes, over the %d a call carries", name, fi.Size(), MaxFile)
+		}
+
+		return File{Name: clean, Path: target, Type: ctype, Size: fi.Size()}, nil
+	}
+
+	return File{}, fmt.Errorf("%s: %w", name, fs.ErrNotExist)
+}
+
+func (r *Resolved) problem(format string, args ...any) {
+	r.Problems = append(r.Problems, fmt.Sprintf(format, args...))
+}
+
+// declared is the file a key names, when it is there and of the kind the
+// key takes; otherwise the key's problem is recorded.
+func (r *Resolved) declared(key, value string, exts []string, what string) (string, bool) {
+	f, err := r.File(value)
+
+	switch {
+	case err != nil:
+		r.problem("%s: %v", key, err)
+	case !slices.Contains(exts, strings.ToLower(path.Ext(f.Name))):
+		r.problem("%s: %s is not %s (%s)", key, value, what, strings.Join(exts, ", "))
+	default:
+		return f.Name, true
+	}
+
+	return "", false
+}
+
+// The stylesheet's own colours, which a declared one is read against.
+var (
+	lightDefaults = map[string]string{
+		"bg": "#f7f5f1", "surface": "#ffffff", "text": "#1d1a16", "muted": "#6b645b", "line": "#e2ddd5",
+		"accent": "#b86e0d", "accent-text": "#ffffff", "ok": "#2f7d3a", "bad": "#b3261e", "warn": "#9a6400",
+	}
+	darkDefaults = map[string]string{
+		"bg": "#16130f", "surface": "#211d18", "text": "#efe9e1", "muted": "#a49b8f", "line": "#3a342c",
+		"accent": "#f0a23a", "accent-text": "#16130f", "ok": "#6cc77a", "bad": "#ff8a80", "warn": "#f0c060",
+	}
+)
+
+// minContrast is the least a text colour may stand out from what it is drawn on.
+const minContrast = 3
+
+// contrast names each declared pair that is hard to read. The colours are
+// used as declared: the project decides, and is told.
+func (r *Resolved) contrast(key string, defaults, declared map[string]string) {
+	if len(declared) == 0 {
+		return
+	}
+
+	for _, pair := range [][2]string{{"text", "bg"}, {"text", "surface"}, {"accent-text", "accent"}} {
+		_, a := declared[pair[0]]
+		_, b := declared[pair[1]]
+
+		if !a && !b {
+			continue
+		}
+
+		get := func(token string) (float64, bool) {
+			if v, ok := declared[token]; ok {
+				return luminance(v)
+			}
+
+			return luminance(defaults[token])
+		}
+
+		fg, ok1 := get(pair[0])
+		bg, ok2 := get(pair[1])
+
+		// only hex values are measured
+		if !ok1 || !ok2 {
+			continue
+		}
+
+		ratio := (math.Max(fg, bg) + 0.05) / (math.Min(fg, bg) + 0.05)
+		if ratio < minContrast {
+			r.problem("dashboard.theme.%s: %s on %s has a contrast of %.1f, under %d, and is hard to read",
+				key, pair[0], pair[1], ratio, minContrast)
+		}
+	}
+}
+
+// luminance is a hex colour's relative luminance; false for any other form.
+func luminance(value string) (float64, bool) {
+	hex := strings.TrimPrefix(value, "#")
+	if len(hex) == len(value) {
+		return 0, false
+	}
+
+	if len(hex) == 3 || len(hex) == 4 {
+		var long strings.Builder
+		for _, c := range hex[:3] {
+			long.WriteRune(c)
+			long.WriteRune(c)
+		}
+
+		hex = long.String()
+	}
+
+	n, err := strconv.ParseUint(hex[:6], 16, 32)
+	if err != nil {
+		return 0, false
+	}
+
+	channel := func(v uint64) float64 {
+		c := float64(v&0xff) / 255
+		if c <= 0.03928 {
+			return c / 12.92
+		}
+
+		return math.Pow((c+0.055)/1.055, 2.4)
+	}
+
+	return 0.2126*channel(n>>16) + 0.7152*channel(n>>8) + 0.0722*channel(n), true
+}

@@ -60,6 +60,8 @@ func TestProceduresFollowTheScopes(t *testing.T) {
 
 	read := Procedures(Token{Scopes: []Scope{ScopeRead}})
 	if !slices.Contains(read, f10v1connect.ArtifactServiceGetArtifactProcedure) ||
+		!slices.Contains(read, f10v1connect.ProjectServiceGetDashboardProcedure) ||
+		!slices.Contains(read, f10v1connect.ProjectServiceGetDashboardFileProcedure) ||
 		!slices.Contains(read, f10v1connect.DaemonServiceHelloProcedure) ||
 		slices.Contains(read, f10v1connect.RunServiceForwardProcedure) {
 		t.Errorf("read procedures = %v", read)
