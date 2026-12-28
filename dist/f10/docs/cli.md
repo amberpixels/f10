@@ -162,7 +162,7 @@ f10 explain open <draft> [--wait]   # open a paced explain's draft in a Herdr sp
 f10 explain read <draft> [--session ID]   # show the draft a beat per Enter; a line typed asks a fork of the session, whose answer rewrites the unread beats; q, the end or Ctrl+C writes the record
 f10 demo show <script.md>   # what the script pane runs: draw the script, then redraw it when the file or the pane's width changes, until Ctrl+C or the pane closes; a missing file shows a waiting line
 f10 audit map <range | all> [--json]                    # churn, tasks and pain per area over a range, for /f10:audit to partition from, and the process proposals the regressions support
-f10 audit accept <range | all> --key <key> --file <path> --instruction <text>   # record an accepted process proposal on the ledger, with the rows behind it
+f10 audit accept <range | all> --key <key> --file <path> --instruction <text> [--report <file>]   # record an accepted process proposal on the ledger, with the rows behind it
 f10 audit changes [--json]                              # each recorded process change, with its regression rate before and after
 f10 start <id | id+id>[-suffix][@<base>...][:profile]... | <id>,<id>... | <id> -- <id> [--plan] [--flow <name> | --local] [--pace <name>] [--after <id> | --base <branch>] [--agent <profile> | --model <model>] [--parallel <n>] [--answer [<id>=]<text>] [--every 30s] [--foreground] [--follow] [--after-refresh] [--any-edition]   # each task in a worktree, a Herdr workspace and an agent, run through the flow as one batch, which the daemon prompts
 f10 start <id | parent> [<id>...] --discuss [note...] | <PR url | #n> [--plan] [--task <id>] [note...]   # one agent in one worktree, prompted once, that reads the tasks and waits
@@ -2530,12 +2530,15 @@ In `--json`, `proposals` holds each candidate: `key`, `kind`, `areas`, `threshol
 
 ### Accepting a proposal
 
-`f10 audit accept <range | all> --key <key> --file <path> --instruction <text>` records a proposal the user accepted as a `process_changed` row ([ledger.md](ledger.md#process-changes)).
+`f10 audit accept <range | all> --key <key> --file <path> --instruction <text> [--report <file>]` records a proposal the user accepted as a `process_changed` row ([ledger.md](ledger.md#process-changes)).
 `/f10:audit` runs it once the edit is in the instruction file.
 
 The command builds the map of the range again and records the candidate under `--key`, so the rows on the ledger are the rows the command counted, never a list its caller typed.
 `--file` is the instruction file the edit changed, and `--instruction` is the text the edit added, as written.
-`--report` names the audit report that holds the full diff.
+`--report` names the audit report that holds the full diff, by its file name.
+The audit settles that name before its first `accept` and writes the report under it.
+
+It exits non-zero when the row cannot be read back from the ledger after the write, so the line `recorded ...` always means a row exists.
 
 It refuses when the key is not a candidate over its threshold in the range, when the file cannot be read, and when the file does not hold the instruction text.
 The last check ties the row to an edit that was made.
@@ -2554,6 +2557,7 @@ A task's finish is its newest `task_finished` row that is not a won't-do, and an
 
 - **Before** is the tasks finished in the 90 days ahead of the change, and **after** is the tasks finished since.
 - For `flow-review`, `judge-guardrail` and `plan-test`, the tasks are those that changed a file in the change's areas.
+  A regression counts only when its origin task is one of them, so both numbers come from the same tasks.
   For `review-question` and `review-again`, which count across the project, they are all finished tasks.
   For `lighter-flow` they are the tasks whose primary area is the change's.
 - Both periods get the same 30 days for a bug to surface.
@@ -2562,6 +2566,8 @@ A task's finish is its newest `task_finished` row that is not a won't-do, and an
 
 Each period has two counts.
 The first is the regressions the change's own rule counts, the rule that made the candidate.
+That rule is the change's class narrowed to what its instruction speaks to, such as `missed` rows with one fault trigger, in the areas it names.
+The class alone is not counted, because an instruction about one trigger says nothing to the other misses, and their rise or fall would read as its doing.
 The second is every regression in the same scope whatever its class, `unclear` rows left out: faulty lines in the change's areas, or the whole project.
 For `flow-review` and `review-again` the first count falls by construction, because the edit itself keeps a later fault from being recorded under the reason the rule counts.
 Read the any-class count for those two.

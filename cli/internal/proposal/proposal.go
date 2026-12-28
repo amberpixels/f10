@@ -144,6 +144,7 @@ type Key struct {
 
 // Keys is the candidates f counts toward. Build groups by it and the
 // measure of an accepted change counts by it, so the two never differ.
+// A recorded change stores its key, so a key's spelling must not change.
 func Keys(f history.Found) []Key {
 	// a doubtful origin under a proposal would be a guess twice over
 	if f.GetConfidence() == regression.Unclear {

@@ -381,14 +381,15 @@ func offArea(file string, upkeep []string) bool {
 	return slices.ContainsFunc(upkeep, func(g string) bool { return standup.Glob(g, file) })
 }
 
-// primaryAreas is each task of the commits with its newest commit and the
-// directory holding most of its changed lines. A task counts toward one
+// primaryAreas is each task of the commits with its newest commit, every
+// directory it touched and the one holding most of its changed lines. A task counts toward one
 // area, because flow_by_area routes a whole task.
 func primaryAreas(commits []Commit, upkeep []string) []proposal.Task {
 	type sum struct {
-		id    string
-		at    time.Time
-		lines map[string]int
+		id      string
+		at      time.Time
+		lines   map[string]int
+		touched []string
 	}
 
 	tasks := map[string]*sum{}
@@ -411,6 +412,10 @@ func primaryAreas(commits []Commit, upkeep []string) []proposal.Task {
 		}
 
 		for _, f := range c.Files {
+			if dir := Area(f.Path); !slices.Contains(s.touched, dir) {
+				s.touched = append(s.touched, dir)
+			}
+
 			if !offArea(f.Path, upkeep) {
 				s.lines[Area(f.Path)] += f.Added + f.Deleted
 			}
@@ -421,7 +426,9 @@ func primaryAreas(commits []Commit, upkeep []string) []proposal.Task {
 
 	for _, k := range slices.Sorted(maps.Keys(tasks)) {
 		s := tasks[k]
-		task := proposal.Task{ID: s.id, At: s.at}
+		slices.Sort(s.touched)
+
+		task := proposal.Task{ID: s.id, At: s.at, Touched: s.touched}
 
 		for _, dir := range slices.Sorted(maps.Keys(s.lines)) {
 			if task.Area == "" || s.lines[dir] > s.lines[task.Area] {

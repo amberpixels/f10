@@ -65,20 +65,13 @@ func runAccept(ctx context.Context, cmd *cli.Command) error {
 	p := changed(m.Proposals[i], relative(ctx, t.Dir, path), text, cmd.String("report"))
 	place := ledger.Where(ctx, t.Dir)
 
-	recorded, err := ledger.ReadEvents(ctx, ledger.Path(ctx),
-		ledger.Filter{Project: place.Project, Kind: ledger.ProcessChanged})
-	if err != nil {
-		return err
-	}
-
 	// a step sent again must not double the row
-	for _, e := range recorded {
-		if old, err := ledger.Decode[*ledger.ProcessChangedPayload](e); err == nil && old.GetKey() == p.GetKey() &&
-			old.GetFile() == p.GetFile() && old.GetInstruction() == p.GetInstruction() {
-			_, err := fmt.Fprintln(cmd.Writer, acceptedLine(old)+", already recorded")
+	if old, err := recorded(ctx, place.Project, p); err != nil {
+		return err
+	} else if old != nil {
+		_, err := fmt.Fprintln(cmd.Writer, acceptedLine(old)+", already recorded")
 
-			return err
-		}
+		return err
 	}
 
 	e, err := ledger.NewEvent(ledger.ProcessChanged, p)
@@ -91,9 +84,43 @@ func runAccept(ctx context.Context, cmd *cli.Command) error {
 	e.Branch = gitx.CurrentBranch(ctx, t.Dir)
 	ledger.Record(ctx, e)
 
+	// Record drops a failed write, and this row is the command's whole
+	// result, so it is read back before the line says recorded
+	if got, err := recorded(ctx, place.Project, p); err != nil {
+		return err
+	} else if got == nil {
+		return fmt.Errorf("audit accept: %s was not written to the ledger at %s", key, ledger.Path(ctx))
+	}
+
 	_, err = fmt.Fprintln(cmd.Writer, acceptedLine(p))
 
 	return err
+}
+
+// recorded is the project's process_changed row for p's key, file and
+// instruction, nil when the ledger holds none.
+func recorded(
+	ctx context.Context,
+	project string,
+	p *ledger.ProcessChangedPayload,
+) (*ledger.ProcessChangedPayload, error) {
+	events, err := ledger.ReadEvents(
+		ctx,
+		ledger.Path(ctx),
+		ledger.Filter{Project: project, Kind: ledger.ProcessChanged},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, e := range events {
+		if old, err := ledger.Decode[*ledger.ProcessChangedPayload](e); err == nil && old.GetKey() == p.GetKey() &&
+			old.GetFile() == p.GetFile() && old.GetInstruction() == p.GetInstruction() {
+			return old, nil
+		}
+	}
+
+	return nil, nil //nolint:nilnil // none recorded is an answer, not an error
 }
 
 // changed is the process_changed payload for an accepted candidate.
@@ -183,19 +210,13 @@ func runChanges(ctx context.Context, cmd *cli.Command) error {
 }
 
 // measured reads what the changes are measured against: the project's
-// regressions and finishes, and git's tasks since the lookback ahead of the
-// oldest change, for the directories each touched.
+// regressions and finishes, and git's tasks for the directories each touched.
 func measured(
 	ctx context.Context,
 	t *target.Target,
 	project string,
 	changes []ledger.Event,
 ) ([]proposal.Measure, error) {
-	top, err := gitx.Toplevel(ctx, t.Dir)
-	if err != nil {
-		return nil, fmt.Errorf("audit changes needs a git repository: %w", err)
-	}
-
 	rest, err := ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{
 		Project: project, Kinds: []string{ledger.RegressionFound, ledger.TaskFinished},
 	})
@@ -203,22 +224,29 @@ func measured(
 		return nil, err
 	}
 
-	since := changes[0].At.Add(-proposal.Lookback)
+	var tasks []proposal.Task
 
-	commits, err := commitsOf(ctx, top, t.Effective.IDPrefix, "--since="+since.Format(time.RFC3339), "HEAD")
-	if err != nil {
-		return nil, err
-	}
+	// a project-wide change counts every finished task, so git is read only
+	// from the lookback ahead of the oldest change that counts by area
+	i := slices.IndexFunc(changes, func(e ledger.Event) bool {
+		p, err := ledger.Decode[*ledger.ProcessChangedPayload](e)
 
-	tasks := primaryAreas(commits, t.Effective.UpkeepPaths)
-
-	for _, task := range Build("", commits).Tasks {
-		if i := slices.IndexFunc(
-			tasks,
-			func(p proposal.Task) bool { return strings.EqualFold(p.ID, task.ID) },
-		); i >= 0 {
-			tasks[i].Touched = task.Areas
+		return err == nil && !p.GetProjectWide()
+	})
+	if i >= 0 {
+		top, err := gitx.Toplevel(ctx, t.Dir)
+		if err != nil {
+			return nil, fmt.Errorf("audit changes needs a git repository: %w", err)
 		}
+
+		since := changes[i].At.Add(-proposal.Lookback)
+
+		commits, err := commitsOf(ctx, top, t.Effective.IDPrefix, "--since="+since.Format(time.RFC3339), "HEAD")
+		if err != nil {
+			return nil, err
+		}
+
+		tasks = primaryAreas(commits, t.Effective.UpkeepPaths)
 	}
 
 	return proposal.Measured(

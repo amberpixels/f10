@@ -154,8 +154,11 @@ func Measured(in MeasureInput) []Measure {
 			origin := strings.ToUpper(f.GetOriginTask())
 
 			fin, ok := done[origin]
-			// both periods get the same MinAge for a bug to surface
-			if !ok || f.GetConfidence() == regression.Unclear || f.First.Sub(fin) > MinAge {
+			// both periods get the same MinAge for a bug to surface, and a
+			// regression counts only with its origin, so both numbers come
+			// from the same tasks
+			if !ok || f.GetConfidence() == regression.Unclear || f.First.Sub(fin) > MinAge ||
+				!m.counts(tasks[origin]) {
 				continue
 			}
 

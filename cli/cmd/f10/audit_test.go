@@ -558,3 +558,29 @@ func TestAuditChangesWithNoneRecorded(t *testing.T) {
 		t.Errorf("--json: %v\n%q", err, raw)
 	}
 }
+
+// A change in one area counts the finished tasks git shows touched it: the
+// repo's two tasks changed a file at the root, and DM-77 has no commit.
+func TestAuditChangesCountsAnAreasTasksFromGit(t *testing.T) {
+	repo := proposalRepo(t)
+	ago := func(days int) time.Time { return time.Now().Add(-time.Duration(days) * 24 * time.Hour) }
+
+	events := []ledger.Event{
+		testkit.StatEvent(ago(100), "s-audit", "", ledger.ProcessChanged, &ledger.ProcessChangedPayload{
+			Key: "flow-review:.", Proposal: "flow-review", Class: "unreviewed", Areas: []string{"."},
+			Bugs: []string{"DM-50"}, File: "project.md", Instruction: "route it",
+		}),
+	}
+
+	for _, task := range []string{"DM-90", "DM-91", "DM-77"} {
+		events = append(events, testkit.StatEvent(ago(60), "s-"+task, task, ledger.TaskFinished,
+			&ledger.TaskFinishedPayload{Args: []string{task}}))
+	}
+
+	seedRows(t, repo, events...)
+
+	out, err := runApp(t, "-C", repo, "audit", "changes").outErr()
+	if err != nil || !strings.Contains(out, "after: too early, 2 of 10 tasks counted, 0 younger than 30 days") {
+		t.Errorf("changes: %v\n%s", err, out)
+	}
+}

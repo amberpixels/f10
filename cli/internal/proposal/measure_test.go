@@ -144,6 +144,8 @@ func TestAPerAreaChangeCountsItsArea(t *testing.T) {
 	m := measure(t, tasks,
 		changed("flow-review:a", FlowReview, "a"),
 		finished("FT-10", 120), finished("FT-11", 120), finished("FT-12", 60), finished("FT-13", 60),
+		// FT-13 has no commit git knows, so neither it nor its regression counts
+		from(noReview("FT-53", "a/x.go"), "FT-13"),
 		from(noReview("FT-50", "a/x.go"), "FT-10"),
 		from(noReview("FT-51", "b/x.go"), "FT-11"),
 		from(missed("FT-52", "logic-flow", 50), "FT-12"),
