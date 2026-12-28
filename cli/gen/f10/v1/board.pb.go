@@ -258,7 +258,11 @@ type GetBoardResponse struct {
 	// client of the same release. Other clients read board.
 	View []byte `protobuf:"bytes,2,opt,name=view,proto3" json:"view,omitempty"`
 	// printed carries the warnings the read wrote to stderr.
-	Printed       *Printed `protobuf:"bytes,3,opt,name=printed,proto3" json:"printed,omitempty"`
+	Printed *Printed `protobuf:"bytes,3,opt,name=printed,proto3" json:"printed,omitempty"`
+	// saved is true when board came from the saved snapshot, so a full read
+	// would be newer. A saved read with nothing saved reads in full, and
+	// answers false.
+	Saved         bool `protobuf:"varint,4,opt,name=saved,proto3" json:"saved,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -312,6 +316,13 @@ func (x *GetBoardResponse) GetPrinted() *Printed {
 		return x.Printed
 	}
 	return nil
+}
+
+func (x *GetBoardResponse) GetSaved() bool {
+	if x != nil {
+		return x.Saved
+	}
+	return false
 }
 
 // A Board is one project's board.
@@ -1618,11 +1629,12 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x06groups\x18\b \x03(\tR\x06groups\x12\x10\n" +
 	"\x03all\x18\t \x01(\bR\x03all\x124\n" +
 	"\tfreshness\x18\n" +
-	" \x01(\x0e2\x16.f10.v1.BoardFreshnessR\tfreshness\"v\n" +
+	" \x01(\x0e2\x16.f10.v1.BoardFreshnessR\tfreshness\"\x8c\x01\n" +
 	"\x10GetBoardResponse\x12#\n" +
 	"\x05board\x18\x01 \x01(\v2\r.f10.v1.BoardR\x05board\x12\x12\n" +
 	"\x04view\x18\x02 \x01(\fR\x04view\x12)\n" +
-	"\aprinted\x18\x03 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"\xad\x02\n" +
+	"\aprinted\x18\x03 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\x12\x14\n" +
+	"\x05saved\x18\x04 \x01(\bR\x05saved\"\xad\x02\n" +
 	"\x05Board\x12=\n" +
 	"\fgenerated_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\vgeneratedAt\x12%\n" +
 	"\x04view\x18\x02 \x01(\x0e2\x11.f10.v1.BoardViewR\x04view\x12)\n" +

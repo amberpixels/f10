@@ -62,6 +62,10 @@ message GetBoardResponse {
   bytes view = 2;
   // printed carries the warnings the read wrote to stderr.
   Printed printed = 3;
+  // saved is true when board came from the saved snapshot, so a full read
+  // would be newer. A saved read with nothing saved reads in full, and
+  // answers false.
+  bool saved = 4;
 }
 
 // A Board is one project's board.

@@ -149,7 +149,7 @@ func TestSharedReadIsPerEdition(t *testing.T) {
 
 		// a saved read of the same edition opens its own file with no read
 		r, err := shared(ctx, key, at.Add(time.Hour), true, collect)
-		if err != nil || r.snap.Facts.Prefix != name || !r.snap.At.Equal(at) {
+		if err != nil || !r.saved || r.snap.Facts.Prefix != name || !r.snap.At.Equal(at) {
 			t.Errorf("%s: saved read = %+v, %v", name, r.snap, err)
 		}
 	}
@@ -181,7 +181,7 @@ func TestSavedReadWithNothingSavedReads(t *testing.T) {
 
 		return okFacts()
 	})
-	if err != nil || read != 1 || len(r.snap.Facts.Tasks) != 1 {
+	if err != nil || read != 1 || r.saved || len(r.snap.Facts.Tasks) != 1 {
 		t.Errorf("read %d times, got %+v, %v", read, r, err)
 	}
 }

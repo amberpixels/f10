@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/amberpixels/f10/cli/internal/forge"
@@ -13,9 +14,10 @@ import (
 )
 
 // collectHost reads the open and recently merged requests with what the
-// board needs beyond the list, in a query per batch of requests and never a
-// call per request. The list failing fails the source; a failed read on a
-// request, or the branch listing, is a note.
+// board needs beyond the list, on GitHub in a query per batch of requests
+// and never a call per request. On GitLab the commits, and a check
+// reviewer's jobs, are still a call per request. The list failing fails the
+// source; a failed read on a request, or the branch listing, is a note.
 func collectHost(ctx context.Context, in Inputs) ([]PR, []string, error) {
 	var (
 		pulls     []forge.PR
@@ -51,12 +53,14 @@ func collectHost(ctx context.Context, in Inputs) ([]PR, []string, error) {
 
 	out := make([]PR, len(pulls))
 
+	var unread []int
+
 	for i, p := range pulls {
 		out[i] = NewPR(p)
 		pr := &out[i]
 
-		if err := extra.commitErrs[p.Number]; err != nil {
-			notes = append(notes, fmt.Sprintf("%s: commits not read: %v", in.Host.Ref(p.Number), err))
+		if extra.commitErrs[p.Number] != nil {
+			unread = append(unread, p.Number)
 		}
 
 		pr.Commits = extra.commits[p.Number]
@@ -77,7 +81,9 @@ func collectHost(ctx context.Context, in Inputs) ([]PR, []string, error) {
 		}
 	}
 
-	return out, append(notes, reviewNotes(in, extra.open, extra.reviewErrs)...), nil
+	notes = append(notes, failedNotes(in, unread, extra.commitErrs, "commits not read")...)
+
+	return out, append(notes, failedNotes(in, extra.open, extra.reviewErrs, "remote review not read")...), nil
 }
 
 // hostExtra is what the host source reads per request, gathered while the
@@ -159,22 +165,27 @@ func (e *hostExtra) read(ctx context.Context, in Inputs, part []forge.PR, wg *sy
 	}
 }
 
-// reviewNotes is a note per request whose remote review was not read, or
-// one for all of them when one failure took the whole batch.
-func reviewNotes(in Inputs, open []int, errs map[int]error) []string {
-	var notes []string
+// failedNotes is a note per request of asked that errs holds, or one for
+// all of them when one failure took several: a failed batch names many
+// requests with one error.
+func failedNotes(in Inputs, asked []int, errs map[int]error, what string) []string {
+	var (
+		notes  []string
+		failed []string
+	)
 
-	same := len(errs) > 1 && len(errs) == len(open)
+	same := true
 
-	for _, n := range open {
+	for _, n := range asked {
 		if err := errs[n]; err != nil {
-			same = same && err.Error() == errs[open[0]].Error()
-			notes = append(notes, fmt.Sprintf("%s: remote review not read: %v", in.Host.Ref(n), err))
+			same = same && (len(notes) == 0 || strings.HasSuffix(notes[0], ": "+err.Error()))
+			failed = append(failed, in.Host.Ref(n))
+			notes = append(notes, fmt.Sprintf("%s: %s: %v", in.Host.Ref(n), what, err))
 		}
 	}
 
-	if same {
-		return []string{fmt.Sprintf("remote reviews not read: %v", errs[open[0]])}
+	if len(notes) > 1 && same {
+		return []string{fmt.Sprintf("%s: %s: %v", strings.Join(failed, ", "), what, errs[asked[0]])}
 	}
 
 	return notes

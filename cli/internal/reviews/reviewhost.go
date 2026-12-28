@@ -68,8 +68,9 @@ func NewReviewer(ctx context.Context, h hostops.Host, f facts.Review, number str
 }
 
 // NewReviewers is a reviewer per request, the reviews the declared arrival
-// kind reads already loaded, in a query per batch of requests and never a
-// call per request. A request that could not be read is in the errors only.
+// kind reads already loaded, in a query per batch of requests. A GitLab
+// check reviewer's jobs are still read per request. A request that could
+// not be read is in the errors only.
 func NewReviewers(
 	ctx context.Context, h hostops.Host, f facts.Review, numbers []int,
 ) (map[int]*Reviewer, map[int]error) {

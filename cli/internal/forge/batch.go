@@ -32,9 +32,10 @@ const (
 )
 
 // PullsCommits is PullCommits for many requests: one aliased GraphQL query
-// per commitsChunk on GitHub, a read per request on GitLab. A request with
-// more commits than a page holds is read alone. A request that failed is in
-// the errors and not in the commits.
+// per commitsChunk on GitHub, a read per request on GitLab. A query that
+// fails is read again in two halves. A request with more commits than a
+// page holds is read alone. A request that failed is in the errors and not
+// in the commits.
 func (h Host) PullsCommits(ctx context.Context, numbers []int) (map[int][]PRCommit, map[int]error) {
 	out, errs := map[int][]PRCommit{}, map[int]error{}
 
@@ -44,24 +45,35 @@ func (h Host) PullsCommits(ctx context.Context, numbers []int) (map[int][]PRComm
 	)
 
 	if h.glab() {
+		// GitLab's GraphQL gives a commit no parent count, so a batch would
+		// read a commit differently from PullCommits
 		alone = numbers
 	} else {
 		eachChunk(numbers, commitsChunk, func(chunk []int) {
-			found, cut, err := h.commitsOf(ctx, chunk)
-
-			mu.Lock()
-			defer mu.Unlock()
-
-			for _, n := range chunk {
-				switch {
-				case err != nil:
-					errs[n] = err
-				case slices.Contains(cut, n):
-					alone = append(alone, n)
-				default:
-					out[n] = found[n]
+			halved(chunk, func(part []int) error {
+				found, cut, err := h.commitsOf(ctx, part)
+				if err != nil {
+					return err
 				}
-			}
+
+				mu.Lock()
+				defer mu.Unlock()
+
+				for _, n := range part {
+					if slices.Contains(cut, n) {
+						alone = append(alone, n)
+					} else {
+						out[n] = found[n]
+					}
+				}
+
+				return nil
+			}, func(n int, err error) {
+				mu.Lock()
+				defer mu.Unlock()
+
+				errs[n] = err
+			})
 		})
 	}
 
@@ -173,6 +185,33 @@ func eachChunk(numbers []int, size int, run func(chunk []int)) {
 	wg.Wait()
 }
 
+// halved reads chunk, and after a failure reads each half of it once more,
+// so one failed query costs at most half the requests it named. failed gets
+// each request of a read that failed for good.
+func halved(chunk []int, read func(part []int) error, failed func(n int, err error)) {
+	err := read(chunk)
+	if err == nil {
+		return
+	}
+
+	parts := [][]int{chunk}
+	if len(chunk) > 1 {
+		parts = [][]int{chunk[:len(chunk)/2], chunk[len(chunk)/2:]}
+	}
+
+	for _, part := range parts {
+		if len(chunk) > 1 {
+			if err = read(part); err == nil {
+				continue
+			}
+		}
+
+		for _, n := range part {
+			failed(n, err)
+		}
+	}
+}
+
 // eachParallel runs run for each number, batchParallel at a time.
 func eachParallel(numbers []int, run func(n int)) {
 	sem := make(chan struct{}, batchParallel)
@@ -271,9 +310,10 @@ func (l *loadedReviews) fresh(h Host, viewer string, n Note) (map[string]bool, b
 }
 
 // OpenReviewsOf is OpenReviews for many requests, each with what need names
-// already loaded, a query per batch of them. A request whose lists a page
-// cut off, and every request of a GitLab batch that failed, is opened alone
-// as OpenReviews does. A request that failed is in the errors only.
+// already loaded, a query per batch of them. A batch that fails is read
+// again in two halves. A request whose lists a page cut off, and every
+// request of a GitLab batch that still failed, is opened alone as
+// OpenReviews does. A request that failed is in the errors only.
 func (h Host) OpenReviewsOf(ctx context.Context, numbers []int, need ReviewNeed) (map[int]*ReviewPR, map[int]error) {
 	out, errs := map[int]*ReviewPR{}, map[int]error{}
 
@@ -298,21 +338,34 @@ func (h Host) OpenReviewsOf(ctx context.Context, numbers []int, need ReviewNeed)
 	}
 
 	eachChunk(numbers, size, func(chunk []int) {
-		found, err := load(ctx, chunk, need)
-
-		mu.Lock()
-		defer mu.Unlock()
-
-		for _, n := range chunk {
-			switch p := found[n]; {
-			case err != nil && h.glab(), err == nil && p == nil:
-				alone = append(alone, n)
-			case err != nil:
-				errs[n] = err
-			default:
-				out[n] = p
+		halved(chunk, func(part []int) error {
+			found, err := load(ctx, part, need)
+			if err != nil {
+				return err
 			}
-		}
+
+			mu.Lock()
+			defer mu.Unlock()
+
+			for _, n := range part {
+				if p := found[n]; p != nil {
+					out[n] = p
+				} else {
+					alone = append(alone, n)
+				}
+			}
+
+			return nil
+		}, func(n int, err error) {
+			mu.Lock()
+			defer mu.Unlock()
+
+			if h.glab() {
+				alone = append(alone, n)
+			} else {
+				errs[n] = err
+			}
+		})
 	})
 
 	eachParallel(alone, func(n int) {

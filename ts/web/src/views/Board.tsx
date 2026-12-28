@@ -1,7 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
 
-import { timestampDate } from "@bufbuild/protobuf/wkt";
-
 import {
   BoardFreshness,
   BoardView,
@@ -27,27 +25,26 @@ export function NextLine({ next }: { next?: Next }) {
   return null;
 }
 
-/** FRESH_MS is how new a saved board must be to stand as the full read: a
- * project with nothing saved answers a saved read with a full one. */
-const FRESH_MS = 15_000;
-
-type GetBoard = (req: { project: string; view: BoardView; freshness?: BoardFreshness }) => Promise<{ board?: BoardMsg }>;
+type GetBoard = (req: {
+  project: string;
+  view: BoardView;
+  freshness?: BoardFreshness;
+}) => Promise<{ board?: BoardMsg; saved?: boolean }>;
 
 /** loadBoard shows the saved state board at once, then the full read in
- * its place. A failed refresh throws with the saved board still shown. The
- * changes view is never saved, so it is read once. */
+ * its place. A project with nothing saved answers the first call with a
+ * full read, which stands. A failed refresh throws with the saved board
+ * still shown. The changes view is never saved, so it is read once. */
 export async function loadBoard(
   get: GetBoard,
   project: string,
   view: BoardView,
   show: (board: BoardMsg | null, refreshing: boolean) => void,
-  now = () => Date.now(),
 ): Promise<void> {
   if (view === BoardView.STATE) {
-    const saved = (await get({ project, view, freshness: BoardFreshness.SAVED })).board ?? null;
-    const at = saved?.generatedAt ? timestampDate(saved.generatedAt).getTime() : 0;
-    if (now() - at < FRESH_MS) return show(saved, false);
-    show(saved, true);
+    const first = await get({ project, view, freshness: BoardFreshness.SAVED });
+    if (!first.saved) return show(first.board ?? null, false);
+    show(first.board ?? null, true);
   }
   show((await get({ project, view })).board ?? null, false);
 }

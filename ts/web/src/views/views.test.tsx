@@ -139,11 +139,9 @@ describe("NextLine", () => {
 });
 
 describe("loadBoard", () => {
-  const now = new Date("2026-12-28T12:00:00Z");
-  const boardAt = (at: string, key: string) =>
-    create(BoardSchema, { generatedAt: timestampFromDate(new Date(at)), rows: [{ key }] });
-  const saved = boardAt("2026-12-28T11:00:00Z", "saved");
-  const full = boardAt("2026-12-28T12:00:00Z", "full");
+  const boardOf = (key: string) => create(BoardSchema, { rows: [{ key }] });
+  const saved = boardOf("saved");
+  const full = boardOf("full");
 
   it("shows the saved board, then the full read in its place", async () => {
     const asked: (BoardFreshness | undefined)[] = [];
@@ -151,12 +149,11 @@ describe("loadBoard", () => {
     await loadBoard(
       async (req) => {
         asked.push(req.freshness);
-        return { board: req.freshness === BoardFreshness.SAVED ? saved : full };
+        return req.freshness === BoardFreshness.SAVED ? { board: saved, saved: true } : { board: full };
       },
       "p",
       BoardView.STATE,
       (b, refreshing) => shown.push([b?.rows[0]?.key, refreshing]),
-      () => now.getTime(),
     );
     expect(asked).toEqual([BoardFreshness.SAVED, undefined]);
     expect(shown).toEqual([
@@ -170,26 +167,27 @@ describe("loadBoard", () => {
     const load = loadBoard(
       async (req) => {
         if (req.freshness !== BoardFreshness.SAVED) throw new Error("host down");
-        return { board: saved };
+        return { board: saved, saved: true };
       },
       "p",
       BoardView.STATE,
       (b) => shown.push(b?.rows[0]?.key),
-      () => now.getTime(),
     );
     await expect(load).rejects.toThrow("host down");
     expect(shown).toEqual(["saved"]);
   });
 
-  it("reads once when the saved answer is a board just read", async () => {
-    const get = vi.fn(async () => ({ board: full }));
-    await loadBoard(get, "p", BoardView.STATE, () => {}, () => now.getTime());
+  it("reads once when nothing was saved, however long that read took", async () => {
+    const get = vi.fn(async () => ({ board: full, saved: false }));
+    const shown: [string | undefined, boolean][] = [];
+    await loadBoard(get, "p", BoardView.STATE, (b, refreshing) => shown.push([b?.rows[0]?.key, refreshing]));
     expect(get).toHaveBeenCalledTimes(1);
+    expect(shown).toEqual([["full", false]]);
   });
 
   it("reads the changes view once, with no saved board to ask for", async () => {
     const get = vi.fn(async () => ({ board: full }));
-    await loadBoard(get, "p", BoardView.CHANGES, () => {}, () => now.getTime());
+    await loadBoard(get, "p", BoardView.CHANGES, () => {});
     expect(get).toHaveBeenCalledWith({ project: "p", view: BoardView.CHANGES });
   });
 

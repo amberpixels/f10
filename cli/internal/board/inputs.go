@@ -44,7 +44,8 @@ func People(people []scope.Person) []lookaround.Person {
 //
 // A checkout's state view over its default window is kept as a snapshot.
 // With saved, such an entry answers from its snapshot without a read when
-// it has one, as of the time the snapshot was read.
+// it has one, as of the time the snapshot was read, and the second result
+// says so for that entry.
 func Collect(
 	ctx context.Context,
 	entries []scope.ScopeEntry,
@@ -53,8 +54,9 @@ func Collect(
 	span Span,
 	stateView, remote, saved bool,
 	people []lookaround.Person,
-) []lookaround.Board {
+) ([]lookaround.Board, []bool) {
 	found := make([]*lookaround.Facts, len(entries))
+	fromFile := make([]bool, len(entries))
 	asOf := make([]time.Time, len(entries))
 	failed := make([]error, len(entries))
 	sem := make(chan struct{}, scope.ScopeParallel)
@@ -91,7 +93,7 @@ func Collect(
 				// what is the caller's own is set on a copy
 				f := r.snap.Facts
 				f.People, f.Edition = people, edition.From(ctx)
-				found[i], asOf[i] = &f, r.snap.At
+				found[i], asOf[i], fromFile[i] = &f, r.snap.At, r.saved
 
 				return
 			}
@@ -146,7 +148,7 @@ func Collect(
 		}
 	}
 
-	return boards
+	return boards, fromFile
 }
 
 // A read is what one refresh of a project left: its snapshot, and the
@@ -154,6 +156,7 @@ func Collect(
 type read struct {
 	snap     boardsnap.Snapshot
 	warnings string
+	saved    bool // answered from the file, with no read
 }
 
 // refreshes holds the one read running per project, checkout and edition.
@@ -187,7 +190,7 @@ func shared(
 
 	if saved {
 		if snap, ok := boardsnap.Load(path); ok {
-			return read{snap: snap}, nil
+			return read{snap: snap, saved: true}, nil
 		}
 	}
 

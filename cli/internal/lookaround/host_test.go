@@ -141,8 +141,25 @@ func TestCollectHostNotesAFailedBatchOnce(t *testing.T) {
 	}
 
 	_, notes, err := collectHost(t.Context(), in)
-	if want := []string{"remote reviews not read: HTTP 502"}; err != nil || !reflect.DeepEqual(notes, want) {
+	if want := []string{
+		"#5, #6, #7, #8: remote review not read: HTTP 502",
+	}; err != nil ||
+		!reflect.DeepEqual(notes, want) {
 		t.Errorf("notes = %q, %v, want %q", notes, err, want)
+	}
+}
+
+// A failed commits batch is one note naming its requests.
+func TestCollectHostNotesFailedCommitsOnce(t *testing.T) {
+	answers := hostAnswers(openPulls)
+	answers["pullRequest(number:"] = "FAIL HTTP 502"
+	hostScript(t, answers)
+
+	in := Inputs{Prefix: "FT", Since: time.Date(2026, 10, 16, 0, 0, 0, 0, time.UTC), Host: &forge.Host{Name: "gh"}}
+
+	_, notes, err := collectHost(t.Context(), in)
+	if err != nil || len(notes) != 1 || !strings.HasPrefix(notes[0], "#7, #8: commits not read: ") {
+		t.Errorf("notes = %q, %v", notes, err)
 	}
 }
 

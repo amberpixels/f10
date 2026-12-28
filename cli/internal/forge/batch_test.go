@@ -1,6 +1,9 @@
 package forge
 
 import (
+	"errors"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -41,9 +44,18 @@ func TestPullsCommitsReadsThemInOneQuery(t *testing.T) {
 	}
 }
 
-// A failed query is an error for each request it named, and none read.
+// A query that fails again in both halves is an error for each request it
+// named, and none read.
 func TestPullsCommitsFailsPerRequest(t *testing.T) {
-	script(t, map[string]string{commitsQuery: "FAIL HTTP 502"})
+	const fields = "commits(first: 100) { totalCount nodes { commit " +
+		"{ oid message authoredDate author { email } parents { totalCount } } } }"
+
+	// the batch, then each half of it
+	script(t, map[string]string{
+		commitsQuery: "FAIL HTTP 502",
+		"gh " + strings.Join(pullsQuery([]int{4}, fields, ""), " "): "FAIL HTTP 502",
+		"gh " + strings.Join(pullsQuery([]int{7}, fields, ""), " "): "FAIL HTTP 502",
+	})
 
 	got, errs := Host{Name: "gh"}.PullsCommits(t.Context(), []int{4, 7})
 	if len(got) != 0 || errs[4] == nil || errs[7] == nil {
@@ -201,5 +213,46 @@ func TestBatchReadsALongRequestsOtherCommits(t *testing.T) {
 	notes, err := got[5].Comments(t.Context(), func(string) bool { return true })
 	if err != nil || len(notes) != 1 || notes[0].SHA != "c2" {
 		t.Errorf("notes = %+v, %v, want the comment on c2, a commit past the first page", notes, err)
+	}
+}
+
+// A batch that fails is read again in two halves, so one bad query costs at
+// most half of the requests it named.
+func TestHalvedRetriesAFailedBatchInHalves(t *testing.T) {
+	t.Parallel()
+
+	var (
+		reads  [][]int
+		failed []int
+	)
+
+	halved([]int{1, 2, 3, 4}, func(part []int) error {
+		reads = append(reads, part)
+
+		if slices.Contains(part, 4) {
+			return errors.New("HTTP 502")
+		}
+
+		return nil
+	}, func(n int, _ error) { failed = append(failed, n) })
+
+	if want := [][]int{{1, 2, 3, 4}, {1, 2}, {3, 4}}; !reflect.DeepEqual(reads, want) {
+		t.Errorf("reads = %v, want %v", reads, want)
+	}
+
+	if !reflect.DeepEqual(failed, []int{3, 4}) {
+		t.Errorf("failed = %v, want the half that failed again", failed)
+	}
+
+	failed = nil
+
+	halved(
+		[]int{9},
+		func([]int) error { return errors.New("HTTP 502") },
+		func(n int, _ error) { failed = append(failed, n) },
+	)
+
+	if !reflect.DeepEqual(failed, []int{9}) {
+		t.Errorf("a batch of one failed = %v", failed)
 	}
 }
