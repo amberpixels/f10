@@ -88,6 +88,7 @@ message Event {
     WatchReported watch_reported = 34;
     ParentDelivered parent_delivered = 35;
     BatchEnded batch_ended = 36;
+    ProcessChanged process_changed = 37;
   }
 }
 
@@ -332,6 +333,31 @@ message RegressionFound {
 message RegressionClaimed {
   string origin_task = 1;
   string text = 2;
+}
+
+// ProcessChanged is ledger kind process_changed: a process proposal the user
+// accepted, with the evidence it was accepted on. The row carries no task.
+message ProcessChanged {
+  // key and proposal are the candidate's key and kind, as audit map printed them.
+  string key = 1;
+  string proposal = 2;
+  // class is the regression class the kind counts, empty for lighter-flow.
+  string class = 3;
+  repeated string areas = 4;
+  // project_wide says the kind counts across the project, so areas only informs.
+  bool project_wide = 5;
+  int32 threshold = 6;
+  // rows are the ids of the regression_found rows behind it, bugs their
+  // tasks in the same order.
+  repeated string rows = 7;
+  repeated string bugs = 8;
+  // tasks are lighter-flow's evidence.
+  repeated string tasks = 9;
+  // file is the instruction file the edit changed, instruction the text it added.
+  string file = 10;
+  string instruction = 11;
+  // report is the audit report that holds the full diff.
+  string report = 12;
 }
 
 // ParentDelivered is ledger kind parent_delivered: a batch's or the

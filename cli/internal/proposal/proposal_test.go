@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/history"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/regression"
 )
@@ -233,5 +234,28 @@ func TestAreas(t *testing.T) {
 	got := Areas([]string{"cli/a/x.go:1-3", "cli/a/y.go:9", "docs/z.md:2", ""})
 	if !slices.Equal(got, []string{"cli/a", "docs"}) {
 		t.Errorf("Areas = %v", got)
+	}
+}
+
+// A process_changed row stores its key and is matched against these for as
+// long as the ledger lives, so a key keeps its spelling.
+func TestKeysKeepTheirSpelling(t *testing.T) {
+	for want, e := range map[string]ledger.Event{
+		"review-question:logic-flow": missed("FT-1", "logic-flow", 1),
+		"flow-review:a":              unreviewed("FT-1", regression.NoReviewStep, "a/x.go", ""),
+		"review-again":               unreviewed("FT-1", regression.ChangedAfterReview, "a/x.go", ""),
+		"judge-guardrail:a": found("FT-1", 1, &ledger.RegressionFoundPayload{
+			Class: regression.OutOfReach, FaultTrigger: "side-effect", Lines: []string{"a/x.go:1"},
+		}),
+		"plan-test:a:unit-test": found("FT-1", 1, &ledger.RegressionFoundPayload{
+			Class: regression.OutOfReach, FaultTrigger: "simple-path", Lines: []string{"a/x.go:1"},
+		}),
+	} {
+		p, _ := ledger.Decode[*ledger.RegressionFoundPayload](e)
+
+		ks := Keys(history.Found{RegressionFoundPayload: p})
+		if len(ks) != 1 || ks[0].Key != want {
+			t.Errorf("keys = %+v, want %s", ks, want)
+		}
 	}
 }

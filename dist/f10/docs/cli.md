@@ -162,6 +162,8 @@ f10 explain open <draft> [--wait]   # open a paced explain's draft in a Herdr sp
 f10 explain read <draft> [--session ID]   # show the draft a beat per Enter; a line typed asks a fork of the session, whose answer rewrites the unread beats; q, the end or Ctrl+C writes the record
 f10 demo show <script.md>   # what the script pane runs: draw the script, then redraw it when the file or the pane's width changes, until Ctrl+C or the pane closes; a missing file shows a waiting line
 f10 audit map <range | all> [--json]                    # churn, tasks and pain per area over a range, for /f10:audit to partition from, and the process proposals the regressions support
+f10 audit accept <range | all> --key <key> --file <path> --instruction <text> [--report <file>]   # record an accepted process proposal on the ledger, with the rows behind it
+f10 audit changes [--json]                              # each recorded process change, with its regression rate before and after
 f10 start <id | id+id>[-suffix][@<base>...][:profile]... | <id>,<id>... | <id> -- <id> [--plan] [--flow <name> | --local] [--pace <name>] [--after <id> | --base <branch>] [--agent <profile> | --model <model>] [--parallel <n>] [--answer [<id>=]<text>] [--every 30s] [--foreground] [--follow] [--after-refresh] [--any-edition]   # each task in a worktree, a Herdr workspace and an agent, run through the flow as one batch, which the daemon prompts
 f10 start <id | parent> [<id>...] --discuss [note...] | <PR url | #n> [--plan] [--task <id>] [note...]   # one agent in one worktree, prompted once, that reads the tasks and waits
 f10 start <parent | id | id+id>[:profile]... --propose [--flow | --local | --pace | --agent | --parallel] [--facts F] [--json | --hint]   # print a proposal of what to bundle, run in parallel and order; starts nothing
@@ -2524,7 +2526,82 @@ A generated mirror of the sources belongs in those globs.
 A row with no fault trigger makes no `review-question`, `judge-guardrail` or `plan-test`, and reasons `review-not-run`, `no-flow` and none make no candidate.
 So rows written before the fault pattern and the reason were recorded support no proposal.
 
-In `--json`, `proposals` holds each candidate: `key`, `kind`, `areas`, `threshold`, `line`, and its `rows` (`bug`, `origin`, `lines`, `class`, `fault_type`, `fault_trigger`, `reviewer_question`, `unreviewed_reason`, `note`, `at`, and `reason_stated` for a reason the debug step gave) or, for `lighter-flow`, its `tasks`.
+In `--json`, `proposals` holds each candidate: `key`, `kind`, `areas`, `threshold`, `line`, and its `rows` (`id`, `bug`, `origin`, `lines`, `class`, `fault_type`, `fault_trigger`, `reviewer_question`, `unreviewed_reason`, `note`, `at`, and `reason_stated` for a reason the debug step gave) or, for `lighter-flow`, its `tasks`.
+
+### Accepting a proposal
+
+`f10 audit accept <range | all> --key <key> --file <path> --instruction <text> [--report <file>]` records a proposal the user accepted as a `process_changed` row ([ledger.md](ledger.md#process-changes)).
+`/f10:audit` runs it once the edit is in the instruction file.
+
+The command builds the map of the range again and records the candidate under `--key`.
+So the rows on the ledger are the rows the command counted, never a list its caller typed.
+`--file` is the instruction file the edit changed, and `--instruction` is the text the edit added, as written.
+`--report` names the audit report that holds the full diff, by its file name.
+The audit settles that name before its first `accept` and writes the report under it.
+
+It exits non-zero when the row cannot be read back from the ledger after the write, so the line `recorded ...` always means a row exists.
+
+It refuses in three cases:
+
+- The key is not a candidate over its threshold in the range.
+- The file cannot be read.
+- The file does not hold the instruction text.
+
+The last check ties the row to an edit that was made.
+
+A key recorded before with the same file and text records nothing more, and the line says `already recorded`.
+
+It prints one line, such as `recorded review-question:logic-flow in .f10/instructions/review.md over 3 rows`.
+
+### Measuring the changes
+
+`f10 audit changes` lists each recorded change with the regressions of its kind per hundred finished tasks, before the change and after it.
+With none recorded it prints `No process change recorded.`
+
+A regression belongs to the period its origin task finished in, not to the day the bug was found.
+A bug found after the change in code shipped before it says nothing about the new instruction.
+A task's finish is its newest `task_finished` row that is not a won't-do, and an origin with no finish row is in neither period.
+
+- **Before** is the tasks finished in the 90 days ahead of the change, and **after** is the tasks finished since.
+- For `flow-review`, `judge-guardrail` and `plan-test`, the tasks are those that changed a file in the change's areas.
+  A regression counts only when its origin task is one of them, so both numbers come from the same tasks.
+  For `review-question` and `review-again`, which count across the project, they are all finished tasks.
+  For `lighter-flow` they are the tasks whose primary area is the change's.
+- Both periods get the same 30 days for a bug to surface.
+  A task counts once it is 30 days past its finish, and a regression counts when it was first found within 30 days of its origin's finish.
+  Without that the before period would always look worse, because its tasks have had longer for their bugs to be found.
+
+Each period has two counts.
+The first is the regressions the change's own rule counts, the rule that made the candidate.
+That rule is the change's class narrowed to what its instruction speaks to, such as `missed` rows with one fault trigger, in the areas it names.
+The class alone is not counted, because an instruction about one trigger says nothing to the other misses, and their rise or fall would read as its doing.
+The second is every regression in the same scope whatever its class, `unclear` rows left out: faulty lines in the change's areas, or the whole project.
+For `flow-review` and `review-again` the first count falls by construction, because the edit itself keeps a later fault from being recorded under the reason the rule counts.
+Read the any-class count for those two.
+
+With fewer than ten counted tasks after the change, the line says `too early` in place of a rate.
+That is because one bug in four tasks reads as 25 per hundred and means nothing.
+
+Two limits apply to every number here.
+
+- A change exists only because its rule reached its threshold in the lookback, so the before period was picked for being high.
+  The after count would therefore fall on average with no edit at all.
+- The before count can be lower than the bugs listed on the change's first line, because two kinds of bug are in neither period.
+  One is a bug found more than 30 days after its origin's finish.
+  The other is a bug whose origin finished more than 90 days before the change.
+
+```
+review-question:logic-flow  accepted 2027-01-10  .f10/instructions/review.md  (FT-901, FT-915, FT-922)
+  before 3 in 41 tasks (7.3 per 100), 5 of any class (12.2)  after 0 in 14 tasks (0.0 per 100), 1 of any class (7.1)
+flow-review:cli/internal/drive  accepted 2027-02-02  .f10/instructions/project.md  (FT-930, FT-934, FT-941)
+  before 2 in 12 tasks (16.7 per 100), 3 of any class (25.0)  after: too early, 4 of 10 tasks counted, 9 younger than 30 days
+```
+
+`--json` prints a list, empty for none.
+Each change holds `key`, `proposal`, `class`, `areas`, `project_wide`, `bugs`, `tasks`, `file`, `instruction`, `report`, `at` and `early`.
+`before` and `after` each hold `regressions`, `regressions_any`, `tasks`, `per_hundred` and `per_hundred_any`.
+The two rates are `null` with no task.
+`after` also holds `young`, the finished tasks not yet 30 days old.
 
 ## Edition
 

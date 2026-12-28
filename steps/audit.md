@@ -139,7 +139,14 @@ The regressions the ledger records say where the process let a fault through, an
 It counts the regressions found in the 90 days before now, or in the window when that reaches further back.
 Audits run days apart, so one kind of miss would otherwise be split over several.
 The main agent runs this section after merge and verify and before it writes the report.
-With no candidate, the report's section is `## Process proposals - none` and nothing else here runs.
+
+It opens with the changes accepted before, from `f10 audit changes`.
+Each recorded change prints two lines: what was accepted, then the regressions of its kind per hundred finished tasks before it and after it.
+The report's `## Process proposals` section opens with those lines under `Earlier changes`, copied as printed, and leaves the heading out when none is recorded.
+Draw no conclusion from the numbers and propose no revert, because the user reads them.
+
+With no candidate, the section holds the earlier changes and `- none` for this run, and the points below do not run.
+With neither, it is `## Process proposals - none`.
 
 1. **Draft** each candidate as the smallest edit to one instruction file, in the layer the project load names as the instructions source.
    Read the file first, and create it when the kind's file does not exist yet.
@@ -173,14 +180,22 @@ With no candidate, the report's section is `## Process proposals - none` and not
 3. **Ask** once, with `AskUserQuestion`, a question per proposal.
    Each question shows the diff, the count against its threshold and the bug ids, with accept and reject.
    More than four proposals go in order of their row count, four to a call.
-   A driven run asks nothing and applies nothing, and every proposal is `undecided` in the report.
+   A driven run asks nothing, applies nothing and records nothing, and every proposal is `undecided` in the report.
+   It still prints the earlier changes.
 4. **Apply** each accepted proposal by editing its one instruction file, and nothing else: no code, no task and no commit.
    After an edit to the frontmatter, run `f10 config`.
    An edit it refuses is undone, and the proposal is `failed`.
+   Once the edit is in the file, record it on the ledger with `f10 audit accept`.
+   Pass the same range the map took, the candidate's key, the file, and the text the edit added, as written.
+   Pass the report's file name as `--report`.
+   Settle that file name before the first call, and write the report under it.
+   The command counts the candidate's rows again, so the ledger holds the rows the user accepted on.
+   When it refuses or fails, the edit stays, and the outcome is `accepted, not recorded` with the command's message.
 5. **Record** each proposal in the report's `## Process proposals` section.
    A record holds the proposal's key, the target file, the diff, the rows (bug, origin task and lines) and its outcome.
    A `lighter-flow` proposal has no rows, so it records its task ids instead.
-   The outcome is one of `accepted`, `rejected`, `undecided`, `dropped` with its reason, or `failed`.
+   An accepted one also holds the line `f10 audit accept` printed.
+   The outcome is one of `accepted`, `accepted, not recorded`, `rejected`, `undecided`, `dropped` with its reason, or `failed`.
    The next audit reads the key and the rows or tasks from here, so it does not propose a rejected change twice.
 
 A proposal never becomes a task, and the capture below never names one.

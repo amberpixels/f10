@@ -29,7 +29,7 @@ argument-hint: "[since <ref | date> | all]"
 
 **Exit**
 - Stop at the report, or once the capture it offered has created the tasks.
-  An accepted process proposal has by then edited its instruction file.
+  An accepted process proposal has by then edited its instruction file and been recorded on the ledger.
 - Next: `/f10:start <task>` for one task, or `/f10:start <parent>` once a parent and its subtasks exist.
 
 <!-- edition: include conventions/core.md -->

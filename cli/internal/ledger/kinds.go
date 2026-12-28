@@ -34,6 +34,7 @@ type (
 	ClaimPayload             = f10v1.Claim
 	RegressionFoundPayload   = f10v1.RegressionFound
 	RegressionClaimedPayload = f10v1.RegressionClaimed
+	ProcessChangedPayload    = f10v1.ProcessChanged
 	WatchReportedPayload     = f10v1.WatchReported
 	ParentDeliveredPayload   = f10v1.ParentDelivered
 	BatchEndedPayload        = f10v1.BatchEnded
@@ -67,6 +68,7 @@ func init() {
 	register[*TaskSizedPayload](kinds, TaskSized)
 	register[*RegressionFoundPayload](kinds, RegressionFound)
 	register[*RegressionClaimedPayload](kinds, RegressionClaimed)
+	register[*ProcessChangedPayload](kinds, ProcessChanged)
 	register[*ClaimPayload](
 		kinds,
 		StateSet,

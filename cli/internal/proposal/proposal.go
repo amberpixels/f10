@@ -51,6 +51,8 @@ type Task struct {
 	ID   string
 	Area string
 	At   time.Time
+	// Touched is every directory the task changed a file in.
+	Touched []string
 }
 
 // Input is the project's regression_found rows and the lookback tasks'
@@ -64,6 +66,7 @@ type Input struct {
 
 // Row is one regression behind a candidate.
 type Row struct {
+	ID       string    `json:"id"` // the regression_found row's ledger id
 	Bug      string    `json:"bug"`
 	Origin   string    `json:"origin"`
 	Lines    []string  `json:"lines"`
@@ -109,29 +112,10 @@ func Build(in Input) []Candidate {
 	}
 
 	for _, f := range history.LatestRegressions(in.Events, in.Since) {
-		// a doubtful origin under a proposal would be a guess twice over
-		if f.GetConfidence() == regression.Unclear {
-			continue
-		}
+		r := row(f)
 
-		r, areas := row(f), Areas(f.GetLines())
-
-		switch f.GetClass() {
-		case regression.Missed:
-			if r.Trigger != "" {
-				add(ReviewQuestion, ReviewQuestion+":"+r.Trigger, areas, r)
-			}
-		case regression.Unreviewed:
-			switch r.Reason {
-			case regression.NoReviewStep:
-				for _, a := range areas {
-					add(FlowReview, FlowReview+":"+a, []string{a}, r)
-				}
-			case regression.ChangedAfterReview:
-				add(ReviewAgain, ReviewAgain, areas, r)
-			}
-		case regression.OutOfReach:
-			outOfReach(add, areas, r)
+		for _, k := range Keys(f) {
+			add(k.Kind, k.Key, k.Areas, r)
 		}
 	}
 
@@ -151,25 +135,83 @@ func Build(in Input) []Candidate {
 	return out
 }
 
-// outOfReach picks the kind by what would have exposed the fault: a judge
-// can weigh a review trigger before code exists, a test trigger needs a test.
-func outOfReach(add func(kind, key string, areas []string, r Row), areas []string, r Row) {
-	group := regression.TriggerGroupOf(r.Trigger)
-	if group == "" {
-		return
+// Key is one candidate a regression counts toward, with the areas it adds.
+type Key struct {
+	Kind  string
+	Key   string
+	Areas []string
+}
+
+// Keys is the candidates f counts toward. Build groups by it and the
+// measure of an accepted change counts by it, so the two never differ.
+// A recorded change stores its key, so a key's spelling must not change.
+func Keys(f history.Found) []Key {
+	// a doubtful origin under a proposal would be a guess twice over
+	if f.GetConfidence() == regression.Unclear {
+		return nil
 	}
 
-	for _, a := range areas {
-		if group == "review" {
-			add(JudgeGuardrail, JudgeGuardrail+":"+a, []string{a}, r)
-		} else {
-			add(PlanTest, PlanTest+":"+a+":"+group, []string{a}, r)
+	var (
+		out     []Key
+		areas   = Areas(f.GetLines())
+		trigger = f.GetFaultTrigger()
+	)
+
+	switch f.GetClass() {
+	case regression.Missed:
+		if trigger != "" {
+			out = append(out, Key{ReviewQuestion, ReviewQuestion + ":" + trigger, areas})
+		}
+	case regression.Unreviewed:
+		switch f.GetUnreviewedReason() {
+		case regression.NoReviewStep:
+			for _, a := range areas {
+				out = append(out, Key{FlowReview, FlowReview + ":" + a, []string{a}})
+			}
+		case regression.ChangedAfterReview:
+			out = append(out, Key{ReviewAgain, ReviewAgain, areas})
+		}
+	case regression.OutOfReach:
+		// a judge can weigh a review trigger before code exists, a test
+		// trigger needs a test
+		group := regression.TriggerGroupOf(trigger)
+
+		for _, a := range areas {
+			switch group {
+			case "":
+			case "review":
+				out = append(out, Key{JudgeGuardrail, JudgeGuardrail + ":" + a, []string{a}})
+			default:
+				out = append(out, Key{PlanTest, PlanTest + ":" + a + ":" + group, []string{a}})
+			}
 		}
 	}
+
+	return out
 }
+
+// Class is the regression class a kind counts, "" for lighter-flow, which
+// counts tasks.
+func Class(kind string) string {
+	switch kind {
+	case ReviewQuestion:
+		return regression.Missed
+	case FlowReview, ReviewAgain:
+		return regression.Unreviewed
+	case JudgeGuardrail, PlanTest:
+		return regression.OutOfReach
+	}
+
+	return ""
+}
+
+// ProjectWide reports a kind counted across the project, whose areas only
+// say where its rows were.
+func ProjectWide(kind string) bool { return kind == ReviewQuestion || kind == ReviewAgain }
 
 func row(f history.Found) Row {
 	return Row{
+		ID:       f.ID,
 		Bug:      f.Bug,
 		Origin:   f.GetOriginTask(),
 		Lines:    f.GetLines(),
