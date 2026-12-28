@@ -78,6 +78,8 @@ type daySources struct {
 	zone  string
 	saved func() (lookaround.Board, bool)
 	refs  func(ids []string) map[string]ledger.TaskRef
+	// remember keeps a task's title for refs to find, nil where nothing is kept
+	remember func(refs ...ledger.TaskRef)
 	// states reads the host. What it gave before failing is still used
 	states   func(numbers []int) (map[int]forge.PullState, error)
 	workdays func() (calendar.Workdays, error)
@@ -307,7 +309,8 @@ func (s *dayService) sources(
 
 			return board.Saved(ctx, t, time.Now(), board.People(cfg.People))
 		},
-		refs: func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, place.Project, ids) },
+		refs:     func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, place.Project, ids) },
+		remember: func(refs ...ledger.TaskRef) { ledger.RememberRefs(ctx, place.Project, refs...) },
 		states: func(numbers []int) (map[int]forge.PullState, error) {
 			return dayStates(ctx, t, numbers)
 		},

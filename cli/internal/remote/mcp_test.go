@@ -100,7 +100,7 @@ func TestListenerServesMCPByTokenScope(t *testing.T) {
 
 	want := []string{
 		"find_tasks", "follow", "get_agent_status", "get_artifact", "get_board", "get_daemon_status", "get_day",
-		"get_run_status", "get_task", "get_task_card", "list_agents", "list_artifacts", "list_asks",
+		"get_pick", "get_run_status", "get_task", "get_task_card", "list_agents", "list_artifacts", "list_asks",
 		"list_batches", "list_projects", "list_workspaces",
 	}
 	if !slices.Equal(names, want) {

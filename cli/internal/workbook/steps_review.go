@@ -186,8 +186,8 @@ func resolveStep(f Facts, a Args) []Action {
 	return out
 }
 
-func standupStep(_ Facts, _ Args) []Action {
-	return []Action{
+func standupStep(_ Facts, a Args) []Action {
+	out := []Action{
 		{
 			Text: "Build the report with the binary and only render it; its grouping, states and days come from the JSON.",
 			Run:  []Line{line(cli("standup").F("json", ""))},
@@ -200,6 +200,50 @@ func standupStep(_ Facts, _ Args) []Action {
 			},
 		},
 	}
+
+	// a driven run asks nothing, so it opens no pick
+	if a.Driven {
+		return out
+	}
+
+	const page = "the run has no --chat"
+
+	return append(out,
+		Action{
+			Text: "Ask what is next on the page: read each repo's board and standing Day, with -C <its checkout>, " +
+				"for the offer's reasons.",
+			When: page,
+			Run:  []Line{line(cli("day", "inputs").F("json", ""))},
+		},
+		Action{
+			Text: "Open the pick from the offer's file. `page: none`, or a refused offer, means the questionnaire, " +
+				"with the reason under the report; `answered: <id>` means an answer already stands, so wait on that id " +
+				"in the foreground and ask nothing.",
+			When: page,
+			Run:  []Line{line(cli("day", "pick", "open").A("<file>"))},
+		},
+		Action{
+			Text: "Print the link and the offer as a numbered list, start the wait in the background and end the turn. " +
+				"Its output is the answer; one whose way is chat is the answer this run already sent, so do nothing for it.",
+			When: "a pick was opened",
+			Run:  []Line{line(cli("day", "pick", "wait").A("<id>"))},
+		},
+		Action{
+			Text: "A reply in the chat that chooses: stop the background wait first, then send the choice. " +
+				"`won: false` means the page answered first, and its answer stands.",
+			When: "a pick is open and the person answered in the chat",
+			Run:  []Line{line(cli("day", "pick", "answer").A("<id>").A("<file>"))},
+		},
+		Action{
+			Text: "Once the report is delivered, write the Day of each repo that had a task ticked, as the dashboard " +
+				"step's points 1 to 8 say, with -C <its checkout>; then each Day's link.",
+			When: "a pick was answered, on the page or in the chat",
+			Run: []Line{
+				line(cli("day", "propose").A("<file>")),
+				line(cli("dashboard").F("day", "").F("link", "")),
+			},
+		},
+	)
 }
 
 func dashboardStep(_ Facts, a Args) []Action {

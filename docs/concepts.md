@@ -398,6 +398,11 @@ The page says how old each card's facts are meanwhile.
 A task put off moves to the next working day with its reason, its window and how ready it was.
 `f10 standup --json` carries it (`docs/cli.md`, **Day**).
 
+The **pick** is how a morning starts.
+`/f10:standup` offers the tasks close to done and the ones to start on one page of the dashboard, each with why, and waits.
+The person ticks tasks, edits the report's Next section filled from them and confirms, or answers in the chat instead, and the first answer wins.
+The standup then drafts the report and writes the Day, with each ticked task in it as the person's own choice (`docs/cli.md`, **The morning's pick**).
+
 ## Project binding
 
 ### Project instructions
