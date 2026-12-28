@@ -441,7 +441,7 @@ var Tools = []Tool{
 		Name:        "get_pick",
 		Procedure:   "/f10.v1.DayService/GetPick",
 		Description: "GetPick reads a pick, open or closed.",
-		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"id\":{\"description\":\"id is the pick to read; empty is the newest open one.\",\"type\":\"string\"},\"wait\":{\"description\":\"wait marks the read as the standup's own, which the page shows as a standup waiting.\",\"type\":\"boolean\"}},\"type\":\"object\"}",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"id\":{\"description\":\"id is the pick to read; empty is the newest open one.\",\"type\":\"string\"},\"wait\":{\"description\":\"wait marks the read as the standup's own, which the page shows as a standup waiting. It is honoured on the daemon's socket only.\",\"type\":\"boolean\"}},\"type\":\"object\"}",
 		NewRequest:  func() proto.Message { return &v11.GetPickRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).GetPick(ctx, connect.NewRequest(req.(*v11.GetPickRequest)))

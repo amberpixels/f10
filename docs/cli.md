@@ -2433,7 +2433,8 @@ The answer fills the report's Next section, and each ticked task goes into today
   - `answered: <id>` means this checkout's last pick was answered on the page today and no standup has read that answer. Nothing new is opened, and `f10 day pick wait <id>` prints the answer.
 - **`f10 day pick wait <id>`** blocks until the pick is answered or cancelled, reading it every two seconds, and prints how it closed as JSON: `id`, `state` (`answered` or `cancelled`), `way` (`page` or `chat`), `picked` (each a `project` and its `tasks`), `text` (the report as the person left it) and `failed` (each ticked task its Day did not take, with why).
   On a pick already closed it prints at once. It waits two minutes for a daemon that stopped, which covers a restart.
-  Its reads are what the page shows as a standup waiting.
+  Its reads are what the page shows as a standup waiting. Only a read over the daemon's socket counts as one, so a device that may only read a pick never marks an answer as taken.
+  After an answer from the page it reads once more, up to three seconds later, so `failed` is complete.
 - **`f10 day pick answer <id> <file | ->`** answers from the chat, with `picked` and `text` read as JSON, and prints the same JSON with `won`.
   `won: false` means the page answered first, and the JSON is the page's answer.
 - **`f10 day pick cancel <id>`** closes an open pick with no answer.
@@ -2441,7 +2442,8 @@ The answer fills the report's Next section, and each ticked task goes into today
   Continue shows the report with its Next section filled from the ticks, to edit, beside a rendered preview. Confirm sends the ticks and the text.
   Going back keeps an edit while the ticks stay the same, and the page says the text will be written again when they change.
   The page reads the pick again every five seconds while it is visible, because a pick writes no ledger row. An answer given in the chat then shows read-only.
-  When no standup has read the pick for twenty seconds, the page says nobody is waiting. An answer given then is kept for the next `/f10:standup`.
+  When no standup has read an open pick for twenty seconds, the page says nobody is waiting. An answer given then is kept for the next `/f10:standup`.
+  Once a standup has read the answer, the page says the standup has it, however long ago that was.
   The Day page links an open pick.
 - **Scopes.** Reading a pick needs `read`. Opening, answering and cancelling one need `day`.
 

@@ -289,7 +289,7 @@ message GetPickRequest {
   // id is the pick to read; empty is the newest open one.
   string id = 1;
   // wait marks the read as the standup's own, which the page shows as a
-  // standup waiting.
+  // standup waiting. It is honoured on the daemon's socket only.
   bool wait = 2;
   CallerContext caller = 3;
 }

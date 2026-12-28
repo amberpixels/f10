@@ -879,7 +879,7 @@ export type GetPickRequest = Message<"f10.v1.GetPickRequest"> & {
 
   /**
    * wait marks the read as the standup's own, which the page shows as a
-   * standup waiting.
+   * standup waiting. It is honoured on the daemon's socket only.
    *
    * @generated from field: bool wait = 2;
    */

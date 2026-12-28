@@ -126,6 +126,12 @@ describe("the pick's helpers", () => {
     );
   });
 
+  it("keep a dollar sign in a task's line as written", () => {
+    const line = "- escape $& and $$HOME and cost $' in titles (FT-1)";
+    const p = pick({ projects: [create(PickProjectSchema, { name: "w", tasks: [offered("FT-1", "One", { line })] })] });
+    expect(composeReport(p, new Set([tickKey("w", "FT-1")]))).toBe(`# Standup\n\nDone things.\n\n## Next\n${line}\n`);
+  });
+
   it("head each project's lines when the pick has several, and skip a project with none", () => {
     const two = pick({ projects: [widgets, gadgets] });
     expect(composeNext(two, new Set([tickKey("gadgets", "GA-1")]))).toBe(

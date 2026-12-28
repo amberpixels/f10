@@ -277,3 +277,56 @@ func TestUntaken(t *testing.T) {
 		t.Error("an answer a waiting read took is still owed")
 	}
 }
+
+// Once the standup has the page's answer its wait stops reading, and the
+// pick still reads as waited on: the answer was taken, not left.
+func TestAnAnswerTheStandupTookStaysWaitedOn(t *testing.T) {
+	dir := t.TempDir()
+	p := mustOpen(t, dir, "/w/shop", morning)
+
+	if _, err := Waited(dir, p.GetId(), morning.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+
+	answered := morning.Add(2 * time.Second)
+	if _, err := Claim(dir, p.GetId(), page(), answered); err != nil {
+		t.Fatal(err)
+	}
+
+	// before the wait's next read, the standup still counts as waiting
+	if got, _ := Get(dir, p.GetId(), answered.Add(time.Second)); !got.GetWaiting() {
+		t.Error("a second after the answer, with a wait running, nobody counts as waiting")
+	}
+
+	if _, err := Waited(dir, p.GetId(), answered.Add(2*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, _ := Get(dir, p.GetId(), answered.Add(time.Hour)); !got.GetWaiting() {
+		t.Error("an hour after the standup took the answer, the pick reads as nobody waiting")
+	}
+
+	// an answer nobody took reads as nobody waiting once the last read is old
+	left := mustOpen(t, dir, "/w/blog", morning)
+	if _, err := Claim(dir, left.GetId(), page(), morning.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, _ := Get(dir, left.GetId(), morning.Add(10*time.Minute)); got.GetWaiting() {
+		t.Error("an answer no standup read counts as waited on")
+	}
+
+	// the chat's answer is the standup's own
+	chat := mustOpen(t, dir, "/w/docs", morning)
+
+	a := page()
+	a.Way = f10v1.PickWay_PICK_WAY_CHAT
+
+	if _, err := Claim(dir, chat.GetId(), a, morning.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, _ := Get(dir, chat.GetId(), morning.Add(time.Hour)); !got.GetWaiting() {
+		t.Error("an answer given in the chat reads as nobody waiting")
+	}
+}

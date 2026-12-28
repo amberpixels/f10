@@ -47,7 +47,8 @@ export function composeNext(pick: Pick, ticks: Set<string>): string {
 
 /** composeReport is the report with its Next section filled from the ticks. */
 export function composeReport(pick: Pick, ticks: Set<string>): string {
-  return pick.report.replace(NEXT_MARKER, composeNext(pick, ticks));
+  // a function, because a replacement string reads "$&" and "$'" in a task's line as patterns
+  return pick.report.replace(NEXT_MARKER, () => composeNext(pick, ticks));
 }
 
 /** sameTicks reports two sets of ticks as one choice. */

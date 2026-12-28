@@ -13,6 +13,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/daypick"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -64,8 +65,10 @@ func (s *dayService) GetPick(
 		return connect.NewResponse(&f10v1.GetPickResponse{Pick: daypick.Newest(dir, now)}), nil
 	}
 
+	// a waiting read writes to the pick, so only the standup's own command
+	// makes one: a device that may only read never marks an answer as taken
 	get := daypick.Get
-	if m.GetWait() {
+	if m.GetWait() && daemon.IsLocal(req) {
 		get = daypick.Waited
 	}
 

@@ -208,7 +208,7 @@ func Untaken(dir, checkout, date string, now time.Time) *f10v1.Pick {
 		return nil
 	}
 
-	if w := out.GetWaitedAt(); w != nil && !w.AsTime().Before(a.GetAt().AsTime()) {
+	if taken(out) {
 		return nil
 	}
 
@@ -347,15 +347,29 @@ func closeAs(dir, id string, fn func(*f10v1.Pick)) (*f10v1.Pick, error) {
 	return p, nil
 }
 
-// seen sets what a reader at now is told beside the stored pick.
+// seen sets what a reader at now is told beside the stored pick: whether a
+// standup acts on its answer. For an answered pick that is whether the
+// standup has the answer, because its wait stops reading once it does.
 func seen(p *f10v1.Pick, now time.Time) *f10v1.Pick {
-	if w := p.GetWaitedAt(); w != nil {
+	w, a := p.GetWaitedAt(), p.GetAnswer()
+
+	switch {
+	case a != nil && (a.GetWay() == f10v1.PickWay_PICK_WAY_CHAT || taken(p)):
+		p.Waiting = true
+	case w != nil:
 		p.Waiting = now.Sub(w.AsTime()) < waitingFor
-	} else {
+	default:
 		p.Waiting = now.Sub(p.GetOpenedAt().AsTime()) < startingFor
 	}
 
 	return p
+}
+
+// taken reports an answer a waiting command read after it was given.
+func taken(p *f10v1.Pick) bool {
+	w, a := p.GetWaitedAt(), p.GetAnswer()
+
+	return w != nil && a != nil && !w.AsTime().Before(a.GetAt().AsTime())
 }
 
 const (

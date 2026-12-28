@@ -262,7 +262,7 @@ func pickWait(ctx context.Context, cmd *cli.Command) error {
 
 	id := cmd.Args().First()
 
-	p, err := Wait(ctx, func(ctx context.Context) (*f10v1.Pick, error) {
+	get := func(ctx context.Context) (*f10v1.Pick, error) {
 		// dialled each time, and the daemon started again where it stopped
 		if daemon.Supported {
 			_, _ = daemon.Ensure(ctx, daemon.RunDir(), buildinfo.Version())
@@ -279,12 +279,35 @@ func pickWait(ctx context.Context, cmd *cli.Command) error {
 		}
 
 		return res.Msg.GetPick(), nil
-	}, daypick.WaitEvery, waitDown)
+	}
+
+	p, err := Wait(ctx, get, daypick.WaitEvery, waitDown)
 	if err != nil {
 		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
 	}
 
+	// the page's answer is readable before the Day's refusals are written
+	// beside it, so an answer just given is read once more
+	if fresh := settleFor - time.Since(p.GetAnswer().GetAt().AsTime()); isPage(p) && fresh > 0 {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(fresh):
+		}
+
+		if again, err := get(ctx); err == nil {
+			p = again
+		}
+	}
+
 	return printOutcome(cmd.Writer, OutcomeOf(p))
+}
+
+// settleFor is how long after a page's answer its Day writes may still run.
+const settleFor = 3 * time.Second
+
+func isPage(p *f10v1.Pick) bool {
+	return p.GetState() == f10v1.PickState_PICK_STATE_ANSWERED && p.GetAnswer().GetWay() == f10v1.PickWay_PICK_WAY_PAGE
 }
 
 // ReadAnswer reads the chat's answer as JSON: picked and text.

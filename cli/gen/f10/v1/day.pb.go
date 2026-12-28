@@ -1750,7 +1750,7 @@ type GetPickRequest struct {
 	// id is the pick to read; empty is the newest open one.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// wait marks the read as the standup's own, which the page shows as a
-	// standup waiting.
+	// standup waiting. It is honoured on the daemon's socket only.
 	Wait          bool           `protobuf:"varint,2,opt,name=wait,proto3" json:"wait,omitempty"`
 	Caller        *CallerContext `protobuf:"bytes,3,opt,name=caller,proto3" json:"caller,omitempty"`
 	unknownFields protoimpl.UnknownFields
