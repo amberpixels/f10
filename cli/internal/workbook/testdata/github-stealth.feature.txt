@@ -478,7 +478,8 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 pr view
 3. Read the base the PR targets; a non-zero exit means the base is not on origin yet.
    $ f10 pr base --origin
-4. Draft the title (the task's title alone: the command adds the id and riders) and the body in a temp file outside the repo; stealth: never name f10, plans or .f10/ in anything that leaves the machine. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.
+4. Draft the title (with no id: the command adds the id and riders) and the body in a temp file outside the repo; stealth: never name f10, plans or .f10/ in anything that leaves the machine. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.
+   $ f10 pr diff
    $ f10 task ref <id>... --md
    $ f10 lore show ABC-1 --json
 5. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. stealth: never name f10, plans or .f10/ in anything that leaves the machine.
@@ -490,7 +491,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    when: no open PR
    $ git push -u origin <branch>
    $ f10 pr create --title "<title>" --body-file <file>
-8. Refresh: push first, never forcing; rewrite the body from scratch from the task, the plan and the diff, links fresh. Someone else's PR stops after the push.
+8. Refresh: push first, never forcing; rewrite the title and the body from scratch from the task, the plan and the diff, links fresh. Someone else's PR stops after the push.
    when: a PR is open
    $ git push
    $ f10 pr diff

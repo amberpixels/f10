@@ -487,7 +487,8 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 4. Driven, a base not on origin is a wait, not a failure.
    when: pr base --origin exits non-zero
    $ f10 state set ship blocked pr; f10 state wait <base-id>; f10 state note "waiting on <base-id>: its branch is not on origin yet" "rerun ship once <base-id> is pushed or finished; the daemon does it by itself"
-5. Draft the title (the task's title alone: the command adds the id and riders) and the body in a temp file outside the repo; visibility is public: plans and .f10/ paths may be named. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.
+5. Draft the title (with no id: the command adds the id and riders) and the body in a temp file outside the repo; visibility is public: plans and .f10/ paths may be named. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.
+   $ f10 pr diff
    $ f10 task ref <id>... --md
    $ f10 lore show ABC-1 --json
 6. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. visibility is public: plans and .f10/ paths may be named.
@@ -499,7 +500,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    when: no open PR
    $ git push -u origin <branch>
    $ f10 pr create --title "<title>" --body-file <file>
-9. Refresh: push first, never forcing; rewrite the body from scratch from the task, the plan and the diff, links fresh. Someone else's PR stops after the push.
+9. Refresh: push first, never forcing; rewrite the title and the body from scratch from the task, the plan and the diff, links fresh. Someone else's PR stops after the push.
    when: a PR is open
    $ git push
    $ f10 pr diff
