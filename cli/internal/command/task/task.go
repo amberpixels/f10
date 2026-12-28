@@ -148,7 +148,10 @@ func Command() *cli.Command {
 						Name:  "kind",
 						Usage: "feature, bug, refactor or spike: adds the kind's labels (tracker.kinds, else bug, refactor, spike)",
 					},
+					&cli.StringFlag{Name: "assignee", Usage: "who holds the task, in the tracker's own name for them"},
+					&cli.StringFlag{Name: "milestone", Usage: "the milestone, in the tracker's own name for it"},
 					&cli.StringFlag{Name: "parent", Usage: "the task id to link it under as a subtask"},
+					&cli.StringFlag{Name: "after", Usage: "the task id its body's After: line names"},
 					&cli.BoolFlag{
 						Name: "transient",
 						Usage: "keep stdin's text, as typed, as a task on this machine only: nothing reaches the tracker, " +
@@ -157,7 +160,7 @@ func Command() *cli.Command {
 					&cli.StringFlag{Name: "text", Usage: "with --transient: the text, in place of stdin"},
 					&cli.StringSliceFlag{
 						Name:  "set",
-						Usage: "`key=value` for a property the driver knows; repeat for several (host issues refuse it)",
+						Usage: "`key=value` for a property the tracker knows; repeat for several",
 					},
 				},
 				Action: runTaskCreate,
@@ -218,7 +221,7 @@ func Command() *cli.Command {
 			},
 			{
 				Name: "update",
-				Usage: "set the task's status, priority, labels, assignee, parent, After: line or a named property " +
+				Usage: "set the task's status, priority, labels, assignee, milestone, parent, After: line or a named property " +
 					"(exit 3: this tracker takes no updates here)",
 				ArgsUsage: "[task-id]",
 				Flags: []cli.Flag{
@@ -233,13 +236,14 @@ func Command() *cli.Command {
 						Usage: "feature, bug, refactor or spike: adds the kind's labels (tracker.kinds, else bug, refactor, spike)",
 					},
 					&cli.StringFlag{Name: "assignee", Usage: "who holds the task, in the tracker's own name for them"},
+					&cli.StringFlag{Name: "milestone", Usage: "the milestone, in the tracker's own name for it"},
 					&cli.StringFlag{
 						Name:  "parent",
 						Usage: "the task id to move it under as a subtask; \"\" takes it out from under its parent",
 					},
 					&cli.StringSliceFlag{
 						Name:  "set",
-						Usage: "`key=value` for a property the driver knows; repeat for several",
+						Usage: "`key=value` for a property the tracker knows; repeat for several",
 					},
 					&cli.StringFlag{
 						Name:  "after",

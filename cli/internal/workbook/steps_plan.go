@@ -34,7 +34,7 @@ func captureStep(f Facts, a Args) []Action {
 		},
 		{
 			Text: "A dropped --set is retried on the created task, never by creating again.",
-			When: "task create warned that a --set was dropped",
+			When: "task create passed on a driver's warning that a --set was dropped",
 			Run:  []Line{line(cli("task", "update").A("<id>").F("set", "<key>=<value>"))},
 		},
 		{

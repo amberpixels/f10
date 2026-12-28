@@ -34,15 +34,15 @@ func TestApplyKind(t *testing.T) {
 			t.Fatalf("%s: %v", tt.name, err)
 		}
 
-		if p.Status != tt.want.Status || !slices.Equal(p.Labels, tt.want.Labels) {
+		if p.Status != tt.want.Status || !slices.Equal(p.Labels, tt.want.Labels) || p.Kind != tt.kind {
 			t.Errorf("%s: got %+v, want %+v", tt.name, p, tt.want)
 		}
 	}
 
 	off := &facts.Effective{CreateStatus: "Todo", TrackerStatusOff: true}
 	p := hostops.Props{}
-	if _, err := ApplyKind(off, &p, "", true); err != nil || p.Status != "" {
-		t.Errorf("status off: got %q, want no status", p.Status)
+	if _, err := ApplyKind(off, &p, "", true); err != nil || p.Status != "" || p.Kind != "" {
+		t.Errorf("status off: got %q and kind %q, want neither", p.Status, p.Kind)
 	}
 
 	if _, err := ApplyKind(nil, &hostops.Props{}, "chore", true); err == nil {

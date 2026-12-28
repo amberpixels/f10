@@ -115,12 +115,12 @@ f10 task open [id]       # in the browser, no id the task list (--link writes th
                          # on a files tracker every task verb answers from the markdown files, and open opens the file (project-setup.md, Local file tracker)
 f10 task search <query>  # rows, not a picker
 f10 task children [id] [--json | --plain] [--open]   # the task's open subtasks, in After: order
-f10 task create [--kind k] [--status s] [--priority p] [--label l]... [--parent id] [--set k=v]... < task.md   # through the driver, else as a host issue, with the kind's labels and tracker.create's status and labels; prints the new id; the body's first bare mention of each task id is linked
+f10 task create [--kind k] [--status s] [--priority p] [--label l]... [--assignee a] [--milestone m] [--parent id] [--after id] [--set k=v]... < task.md   # through the driver, else as a host issue, with the kind's labels and tracker.create's status and labels; prints the new id; the body's first bare mention of each task id is linked
 f10 task create --transient [--text t] < idea.md   # keep the text as typed as a task on this machine only, FT-T12; the tracker is not called
 f10 task promote <transient id> [--as id | --clear] [< task.md]   # create the tracker task from the draft on stdin, else from the transient's text; its plan, verdicts and lore move to the new id
 f10 task comment [id] [--closed] < comment.md   # a comment on the task; prints its url when the tracker gives one; a closed task needs --closed; the first bare mention of each task id is linked
 f10 task rewrite [id] --preview | --approved <token> < text.md   # replace the task's text, the original kept in a callout on top; --preview prints the whole new text and a token and writes nothing, --approved writes that text; exit 3 where the tracker takes no rewrite
-f10 task update [id] [--status s] [--priority p] [--label l]... [--kind k] [--assignee a] [--parent id] [--after id | none] [--set k=v]...   # absolute values
+f10 task update [id] [--status s] [--priority p] [--label l]... [--kind k] [--assignee a] [--milestone m] [--parent id] [--after id | none] [--set k=v]...   # absolute values
 f10 task retitle [id | --all] [--dry-run]   # write tracker.title onto the host's issue titles
 f10 plan read [id]       # the plan saved for that task; a bundle planned member by member prints each member's plan in order, under a `=== plan <id>: <path> ===` line
 f10 plan open [id]       # in your editor (--link writes the path, a file:// link on a terminal)
@@ -3109,14 +3109,17 @@ Exit 3 means the tracker has no parent link: a driver that declines the verb on 
 `f10 task create` creates a task through the driver's `create` verb ([driver contract](driver-contract.md#creating-a-task)), else, on a tracker that is the host's issues, as a GitHub or GitLab issue.
 It reads the task as markdown on stdin, `# <title>` on the first line, and prints the new id in the project's id format.
 The body's `After: <id>` line reaches the driver as a link to the base task, `After: [<id>: <title>](<url>)`, titled as `f10 task ref` would; a base it cannot title stays bare.
-The flags `--status`, `--priority`, `--label`, `--parent` and `--set key=value` go to the driver.
+The flags `--status`, `--priority`, `--label`, `--assignee`, `--milestone`, `--parent` and `--set key=value` go to the driver.
 `--kind` adds the kind's labels, and the project's `tracker.create` adds its status and labels ([Kinds and new tasks](project-setup.md#kinds-and-new-tasks)).
 A default kind label the driver refuses as an option the tracker lacks is dropped with a warning, and the task is created with no kind.
 The body's `After:` line goes as `--after`.
+`--after <id>` writes that line into a body that has none.
+A body whose line names another task is refused before anything is created.
 `--priority` is one of `urgent`, `high`, `medium` or `low`.
 `--label` is repeatable, and so is `--set`, which sets a property the driver knows.
 An unset property passes no flag.
-On the host, `--status` takes only open, and `--priority` becomes the label `tracker.priority` maps to it. `--parent` links the new issue as a GitHub sub-issue. A link that fails is a warning, and the id still prints. An issue has no named properties, so `--set` there is refused before anything is created. GitLab nests tasks, not issues, under an issue, so there `--parent` always warns and the parent's body lists its subtasks.
+On the host, `--status` takes only open, and `--priority` becomes the label `tracker.priority` maps to it. `--parent` links the new issue as a GitHub sub-issue. A link that fails is a warning, and the id still prints. An issue has no field here for `--set`, `--milestone` or `--assignee` at create, so each is dropped with a warning on stderr and the issue is still created.
+Local task files write `--assignee` and a `--set` key into the frontmatter, and drop `--milestone` with the same warning. GitLab nests tasks, not issues, under an issue, so there `--parent` always warns and the parent's body lists its subtasks.
 It exits **3** when neither creates tasks here (no driver, or one declining `create`, on a tracker that is not the host's): the capture step then uses the project's Create adapter.
 A failed create is never retried, and its error says the task may exist already, unless the driver exited 4 to say it failed before writing ([driver contract](driver-contract.md#exit-codes)).
 On the host's issues, the new issue's title is then written through `tracker.title`, which defaults to `{id}: {title}` unless it is `none`.
@@ -3234,7 +3237,8 @@ It reads the tracker's state, which wins over the ledger because a reopen never 
 Where the tracker gives no state, as a driver does, or fails to answer, a standing finish in the ledger refuses the comment.
 With no standing finish, the comment goes through.
 `--closed` skips the check.
-`f10 task update` sets the task's `--status`, `--priority`, `--label` (repeatable, adds), `--assignee` (replaces) and `--set key=value` (a property the driver knows), through the driver's `update` verb, else the host's issues, where a status is one the repository names (GitHub's issue statuses), else `open` or `closed`, a priority is the label `tracker.priority` maps it to, and `--set` is refused ([driver contract](driver-contract.md#commenting-on-and-updating-a-task)).
+`f10 task update` sets the task's `--status`, `--priority`, `--label` (repeatable, adds), `--assignee` (replaces), `--milestone` and `--set key=value` (a property the tracker knows), through the driver's `update` verb, else the host's issues, where a status is one the repository names (GitHub's issue statuses), else `open` or `closed`, and a priority is the label `tracker.priority` maps it to ([driver contract](driver-contract.md#commenting-on-and-updating-a-task)).
+The host's issues drop `--set` and `--milestone` with a warning on stderr, and the rest of the update is still written.
 Both exit **3** on a tracker that is not the host's when no driver takes the verb, and a ship run then reports its shipment locally only.
 A failed comment is never retried, and its error says it may have posted.
 On the host's issues, unless `tracker.title` is `none`, an update also puts the prefix back on a title renamed by hand.
