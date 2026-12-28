@@ -435,9 +435,11 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 plan read ABC-1
    $ f10 pr diff [<PR>]
    $ f10 history <path>... --task ABC-1
-2. Write one line of your own that titles the diff, then read the PR and its comments. In a ship run after pr, `no open PR` or `no PR read` fails the step.
+2. Write one line of your own that titles the diff, then read the PR with its comments, and the change's intent and additions. In a ship run after pr, `no open PR` or `no PR read` fails the step.
    when: the subject is a change
    $ f10 pr view [<PR>] --comments
+   $ f10 lore change ABC-1
+   $ f10 lore show <change> --json
 3. Write the verdict file at /work/app/.f10/verdicts/ABC-1/<n>.md (the next n), its header lines in order: task, subject, verdict, reason, run, blind, decision. It stays under the storage root.
 4. With a task id, add the verdict to lore beside the file; a failure is one line in the report.
    $ f10 lore change ABC-1 && f10 lore add verdict --change <change> --outcome <verdict> --gate judge --commit <HEAD's sha> --judged <task|plan|change> -m <reason>
@@ -460,8 +462,6 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 state set ship running judge
 10. Ship, after pr: correct the PR's wording, each line only for the text that is wrong: the intent, the title with no id, the body with only the description's sentences changed; visibility is public: plans and .f10/ paths may be named. A failing lore add is one line in the report.
    when: a judge entry in a ship run after pr, verdict proceed or proceed with changes, on a PR whose mine: line says yes, whose title, description or intent the change contradicts; the title and body only where the PR adapter is the plain commands
-   $ f10 lore change ABC-1
-   $ f10 lore show <change> --json
    $ f10 lore add intent --change <change> --supersedes <the standing intent's id> -m "<what the change does, and why>"
    $ f10 pr edit --title "<title>"
    $ f10 pr edit --body-file <file>

@@ -194,10 +194,14 @@ func judgeStep(f Facts, a Args) []Action {
 			},
 		},
 		{
-			Text: "Write one line of your own that titles the diff, then read the PR and its comments. " +
-				"In a ship run after pr, `no open PR` or `no PR read` fails the step.",
+			Text: "Write one line of your own that titles the diff, then read the PR with its comments, " +
+				"and the change's intent and additions. In a ship run after pr, `no open PR` or `no PR read` fails the step.",
 			When: "the subject is a change",
-			Run:  []Line{line(cli("pr", "view").F("comments", "").A("[<PR>]"))},
+			Run: []Line{
+				line(cli("pr", "view").F("comments", "").A("[<PR>]")),
+				line(cli("lore", "change").A(id(a))),
+				line(cli("lore", "show").A("<change>").F("json", "")),
+			},
 		},
 		{
 			Text: "Write the verdict file at " + f.root(
@@ -254,8 +258,6 @@ func judgeStep(f Facts, a Args) []Action {
 			"whose title, description or intent the change contradicts; " +
 			"the title and body only where the PR adapter is the plain commands",
 		Run: []Line{
-			line(cli("lore", "change").A(id(a))),
-			line(cli("lore", "show").A("<change>").F("json", "")),
 			line(
 				cli("lore", "add").A("intent").
 					F("change", "<change>").
