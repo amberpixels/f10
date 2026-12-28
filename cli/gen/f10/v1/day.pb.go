@@ -76,6 +76,110 @@ func (DayTaskState) EnumDescriptor() ([]byte, []int) {
 	return file_f10_v1_day_proto_rawDescGZIP(), []int{0}
 }
 
+type PickState int32
+
+const (
+	PickState_PICK_STATE_UNSPECIFIED PickState = 0
+	PickState_PICK_STATE_OPEN        PickState = 1
+	PickState_PICK_STATE_ANSWERED    PickState = 2
+	PickState_PICK_STATE_CANCELLED   PickState = 3
+)
+
+// Enum value maps for PickState.
+var (
+	PickState_name = map[int32]string{
+		0: "PICK_STATE_UNSPECIFIED",
+		1: "PICK_STATE_OPEN",
+		2: "PICK_STATE_ANSWERED",
+		3: "PICK_STATE_CANCELLED",
+	}
+	PickState_value = map[string]int32{
+		"PICK_STATE_UNSPECIFIED": 0,
+		"PICK_STATE_OPEN":        1,
+		"PICK_STATE_ANSWERED":    2,
+		"PICK_STATE_CANCELLED":   3,
+	}
+)
+
+func (x PickState) Enum() *PickState {
+	p := new(PickState)
+	*p = x
+	return p
+}
+
+func (x PickState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PickState) Descriptor() protoreflect.EnumDescriptor {
+	return file_f10_v1_day_proto_enumTypes[1].Descriptor()
+}
+
+func (PickState) Type() protoreflect.EnumType {
+	return &file_f10_v1_day_proto_enumTypes[1]
+}
+
+func (x PickState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PickState.Descriptor instead.
+func (PickState) EnumDescriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{1}
+}
+
+// PickWay is the way in a pick was answered by.
+type PickWay int32
+
+const (
+	PickWay_PICK_WAY_UNSPECIFIED PickWay = 0
+	// the dashboard's page
+	PickWay_PICK_WAY_PAGE PickWay = 1
+	// the conversation of the standup that opened it
+	PickWay_PICK_WAY_CHAT PickWay = 2
+)
+
+// Enum value maps for PickWay.
+var (
+	PickWay_name = map[int32]string{
+		0: "PICK_WAY_UNSPECIFIED",
+		1: "PICK_WAY_PAGE",
+		2: "PICK_WAY_CHAT",
+	}
+	PickWay_value = map[string]int32{
+		"PICK_WAY_UNSPECIFIED": 0,
+		"PICK_WAY_PAGE":        1,
+		"PICK_WAY_CHAT":        2,
+	}
+)
+
+func (x PickWay) Enum() *PickWay {
+	p := new(PickWay)
+	*p = x
+	return p
+}
+
+func (x PickWay) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PickWay) Descriptor() protoreflect.EnumDescriptor {
+	return file_f10_v1_day_proto_enumTypes[2].Descriptor()
+}
+
+func (PickWay) Type() protoreflect.EnumType {
+	return &file_f10_v1_day_proto_enumTypes[2]
+}
+
+func (x PickWay) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PickWay.Descriptor instead.
+func (PickWay) EnumDescriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{2}
+}
+
 // A Day is a project's plan for one date.
 type Day struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1092,6 +1196,889 @@ func (x *MoveTaskResponse) GetTo() string {
 	return ""
 }
 
+// A Pick is the morning's question of one standup run: which of the tasks
+// it offers come next. Its answer fills the report's Next section and adds
+// the ticked tasks to the Day.
+type Pick struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	State    PickState              `protobuf:"varint,2,opt,name=state,proto3,enum=f10.v1.PickState" json:"state,omitempty"`
+	OpenedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=opened_at,json=openedAt,proto3" json:"opened_at,omitempty"`
+	// date is YYYY-MM-DD in zone, the Day the ticked tasks go to.
+	Date string `protobuf:"bytes,4,opt,name=date,proto3" json:"date,omitempty"`
+	Zone string `protobuf:"bytes,5,opt,name=zone,proto3" json:"zone,omitempty"`
+	// checkout is where the standup that opened it runs.
+	Checkout string         `protobuf:"bytes,6,opt,name=checkout,proto3" json:"checkout,omitempty"`
+	Projects []*PickProject `protobuf:"bytes,7,rep,name=projects,proto3" json:"projects,omitempty"`
+	// report is the standup's text as markdown. The line "<!-- next -->"
+	// marks where its Next section goes.
+	Report string `protobuf:"bytes,8,opt,name=report,proto3" json:"report,omitempty"`
+	// answer is set once the pick is answered.
+	Answer *PickAnswer `protobuf:"bytes,9,opt,name=answer,proto3" json:"answer,omitempty"`
+	// waited_at is when the standup's waiting command last read the pick,
+	// unset when none has.
+	WaitedAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=waited_at,json=waitedAt,proto3" json:"waited_at,omitempty"`
+	// waiting is true while a standup reads the pick often enough to act
+	// on its answer at once.
+	Waiting       bool `protobuf:"varint,11,opt,name=waiting,proto3" json:"waiting,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Pick) Reset() {
+	*x = Pick{}
+	mi := &file_f10_v1_day_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Pick) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Pick) ProtoMessage() {}
+
+func (x *Pick) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Pick.ProtoReflect.Descriptor instead.
+func (*Pick) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *Pick) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Pick) GetState() PickState {
+	if x != nil {
+		return x.State
+	}
+	return PickState_PICK_STATE_UNSPECIFIED
+}
+
+func (x *Pick) GetOpenedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.OpenedAt
+	}
+	return nil
+}
+
+func (x *Pick) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *Pick) GetZone() string {
+	if x != nil {
+		return x.Zone
+	}
+	return ""
+}
+
+func (x *Pick) GetCheckout() string {
+	if x != nil {
+		return x.Checkout
+	}
+	return ""
+}
+
+func (x *Pick) GetProjects() []*PickProject {
+	if x != nil {
+		return x.Projects
+	}
+	return nil
+}
+
+func (x *Pick) GetReport() string {
+	if x != nil {
+		return x.Report
+	}
+	return ""
+}
+
+func (x *Pick) GetAnswer() *PickAnswer {
+	if x != nil {
+		return x.Answer
+	}
+	return nil
+}
+
+func (x *Pick) GetWaitedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.WaitedAt
+	}
+	return nil
+}
+
+func (x *Pick) GetWaiting() bool {
+	if x != nil {
+		return x.Waiting
+	}
+	return false
+}
+
+// A PickProject is one tracker's tasks, as the standup names it.
+type PickProject struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// heading is the line the Next section opens this project's tasks
+	// with, used when the pick has several projects.
+	Heading       string      `protobuf:"bytes,2,opt,name=heading,proto3" json:"heading,omitempty"`
+	Tasks         []*PickTask `protobuf:"bytes,3,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PickProject) Reset() {
+	*x = PickProject{}
+	mi := &file_f10_v1_day_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PickProject) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PickProject) ProtoMessage() {}
+
+func (x *PickProject) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PickProject.ProtoReflect.Descriptor instead.
+func (*PickProject) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *PickProject) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PickProject) GetHeading() string {
+	if x != nil {
+		return x.Heading
+	}
+	return ""
+}
+
+func (x *PickProject) GetTasks() []*PickTask {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+type PickTask struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// task carries the title and url the offer gave, kept for a task no
+	// source on this machine knows.
+	Task *TaskRef `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
+	// pr is unset for a task with no request yet.
+	Pr *PrRef `protobuf:"bytes,2,opt,name=pr,proto3" json:"pr,omitempty"`
+	// checkout is the main checkout of the repo whose Day the task goes to.
+	Checkout string `protobuf:"bytes,3,opt,name=checkout,proto3" json:"checkout,omitempty"`
+	// section is near for a task close to done, start for one to start.
+	Section string `protobuf:"bytes,4,opt,name=section,proto3" json:"section,omitempty"`
+	// why is one line on why the task is offered.
+	Why string `protobuf:"bytes,5,opt,name=why,proto3" json:"why,omitempty"`
+	// line is the task's line of the Next section, as markdown.
+	Line string `protobuf:"bytes,6,opt,name=line,proto3" json:"line,omitempty"`
+	// ticked is how the task starts on the page.
+	Ticked bool `protobuf:"varint,7,opt,name=ticked,proto3" json:"ticked,omitempty"`
+	// fixed is a tick the person cannot clear here: a task put off to today.
+	Fixed         bool `protobuf:"varint,8,opt,name=fixed,proto3" json:"fixed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PickTask) Reset() {
+	*x = PickTask{}
+	mi := &file_f10_v1_day_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PickTask) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PickTask) ProtoMessage() {}
+
+func (x *PickTask) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PickTask.ProtoReflect.Descriptor instead.
+func (*PickTask) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *PickTask) GetTask() *TaskRef {
+	if x != nil {
+		return x.Task
+	}
+	return nil
+}
+
+func (x *PickTask) GetPr() *PrRef {
+	if x != nil {
+		return x.Pr
+	}
+	return nil
+}
+
+func (x *PickTask) GetCheckout() string {
+	if x != nil {
+		return x.Checkout
+	}
+	return ""
+}
+
+func (x *PickTask) GetSection() string {
+	if x != nil {
+		return x.Section
+	}
+	return ""
+}
+
+func (x *PickTask) GetWhy() string {
+	if x != nil {
+		return x.Why
+	}
+	return ""
+}
+
+func (x *PickTask) GetLine() string {
+	if x != nil {
+		return x.Line
+	}
+	return ""
+}
+
+func (x *PickTask) GetTicked() bool {
+	if x != nil {
+		return x.Ticked
+	}
+	return false
+}
+
+func (x *PickTask) GetFixed() bool {
+	if x != nil {
+		return x.Fixed
+	}
+	return false
+}
+
+type PickAnswer struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Picked []*PickChoice          `protobuf:"bytes,1,rep,name=picked,proto3" json:"picked,omitempty"`
+	// text is the report as the person left it.
+	Text string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	Way  PickWay                `protobuf:"varint,3,opt,name=way,proto3,enum=f10.v1.PickWay" json:"way,omitempty"`
+	At   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=at,proto3" json:"at,omitempty"`
+	// failed names each ticked task its Day did not take, with why.
+	Failed        []string `protobuf:"bytes,5,rep,name=failed,proto3" json:"failed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PickAnswer) Reset() {
+	*x = PickAnswer{}
+	mi := &file_f10_v1_day_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PickAnswer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PickAnswer) ProtoMessage() {}
+
+func (x *PickAnswer) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PickAnswer.ProtoReflect.Descriptor instead.
+func (*PickAnswer) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *PickAnswer) GetPicked() []*PickChoice {
+	if x != nil {
+		return x.Picked
+	}
+	return nil
+}
+
+func (x *PickAnswer) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *PickAnswer) GetWay() PickWay {
+	if x != nil {
+		return x.Way
+	}
+	return PickWay_PICK_WAY_UNSPECIFIED
+}
+
+func (x *PickAnswer) GetAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.At
+	}
+	return nil
+}
+
+func (x *PickAnswer) GetFailed() []string {
+	if x != nil {
+		return x.Failed
+	}
+	return nil
+}
+
+// A PickChoice is the tasks ticked in one project, in the offer's order.
+type PickChoice struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// project is the PickProject's name.
+	Project       string   `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Tasks         []string `protobuf:"bytes,2,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PickChoice) Reset() {
+	*x = PickChoice{}
+	mi := &file_f10_v1_day_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PickChoice) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PickChoice) ProtoMessage() {}
+
+func (x *PickChoice) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PickChoice.ProtoReflect.Descriptor instead.
+func (*PickChoice) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *PickChoice) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *PickChoice) GetTasks() []string {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+type OpenPickRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// pick is the offer: its projects, tasks and report. The server sets
+	// the rest.
+	Pick          *Pick          `protobuf:"bytes,1,opt,name=pick,proto3" json:"pick,omitempty"`
+	Caller        *CallerContext `protobuf:"bytes,2,opt,name=caller,proto3" json:"caller,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenPickRequest) Reset() {
+	*x = OpenPickRequest{}
+	mi := &file_f10_v1_day_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenPickRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenPickRequest) ProtoMessage() {}
+
+func (x *OpenPickRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenPickRequest.ProtoReflect.Descriptor instead.
+func (*OpenPickRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *OpenPickRequest) GetPick() *Pick {
+	if x != nil {
+		return x.Pick
+	}
+	return nil
+}
+
+func (x *OpenPickRequest) GetCaller() *CallerContext {
+	if x != nil {
+		return x.Caller
+	}
+	return nil
+}
+
+type OpenPickResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Pick  *Pick                  `protobuf:"bytes,1,opt,name=pick,proto3" json:"pick,omitempty"`
+	// answered is set in place of pick when the caller's checkout has a pick
+	// answered on the page today that no standup has read: that answer
+	// stands, and nothing new is opened.
+	Answered      *Pick `protobuf:"bytes,2,opt,name=answered,proto3" json:"answered,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenPickResponse) Reset() {
+	*x = OpenPickResponse{}
+	mi := &file_f10_v1_day_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenPickResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenPickResponse) ProtoMessage() {}
+
+func (x *OpenPickResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenPickResponse.ProtoReflect.Descriptor instead.
+func (*OpenPickResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *OpenPickResponse) GetPick() *Pick {
+	if x != nil {
+		return x.Pick
+	}
+	return nil
+}
+
+func (x *OpenPickResponse) GetAnswered() *Pick {
+	if x != nil {
+		return x.Answered
+	}
+	return nil
+}
+
+type GetPickRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// id is the pick to read; empty is the newest open one.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// wait marks the read as the standup's own, which the page shows as a
+	// standup waiting. It is honoured on the daemon's socket only.
+	Wait          bool           `protobuf:"varint,2,opt,name=wait,proto3" json:"wait,omitempty"`
+	Caller        *CallerContext `protobuf:"bytes,3,opt,name=caller,proto3" json:"caller,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPickRequest) Reset() {
+	*x = GetPickRequest{}
+	mi := &file_f10_v1_day_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPickRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPickRequest) ProtoMessage() {}
+
+func (x *GetPickRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPickRequest.ProtoReflect.Descriptor instead.
+func (*GetPickRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GetPickRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *GetPickRequest) GetWait() bool {
+	if x != nil {
+		return x.Wait
+	}
+	return false
+}
+
+func (x *GetPickRequest) GetCaller() *CallerContext {
+	if x != nil {
+		return x.Caller
+	}
+	return nil
+}
+
+type GetPickResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// pick is unset when id is empty and no pick is open.
+	Pick          *Pick `protobuf:"bytes,1,opt,name=pick,proto3" json:"pick,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPickResponse) Reset() {
+	*x = GetPickResponse{}
+	mi := &file_f10_v1_day_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPickResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPickResponse) ProtoMessage() {}
+
+func (x *GetPickResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPickResponse.ProtoReflect.Descriptor instead.
+func (*GetPickResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *GetPickResponse) GetPick() *Pick {
+	if x != nil {
+		return x.Pick
+	}
+	return nil
+}
+
+type AnswerPickRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Picked        []*PickChoice          `protobuf:"bytes,2,rep,name=picked,proto3" json:"picked,omitempty"`
+	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	Way           PickWay                `protobuf:"varint,4,opt,name=way,proto3,enum=f10.v1.PickWay" json:"way,omitempty"`
+	Caller        *CallerContext         `protobuf:"bytes,5,opt,name=caller,proto3" json:"caller,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerPickRequest) Reset() {
+	*x = AnswerPickRequest{}
+	mi := &file_f10_v1_day_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerPickRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerPickRequest) ProtoMessage() {}
+
+func (x *AnswerPickRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerPickRequest.ProtoReflect.Descriptor instead.
+func (*AnswerPickRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *AnswerPickRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AnswerPickRequest) GetPicked() []*PickChoice {
+	if x != nil {
+		return x.Picked
+	}
+	return nil
+}
+
+func (x *AnswerPickRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *AnswerPickRequest) GetWay() PickWay {
+	if x != nil {
+		return x.Way
+	}
+	return PickWay_PICK_WAY_UNSPECIFIED
+}
+
+func (x *AnswerPickRequest) GetCaller() *CallerContext {
+	if x != nil {
+		return x.Caller
+	}
+	return nil
+}
+
+type AnswerPickResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// pick is the pick as answered. won is false when another way in had
+	// answered it first: pick then carries that answer.
+	Pick          *Pick `protobuf:"bytes,1,opt,name=pick,proto3" json:"pick,omitempty"`
+	Won           bool  `protobuf:"varint,2,opt,name=won,proto3" json:"won,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerPickResponse) Reset() {
+	*x = AnswerPickResponse{}
+	mi := &file_f10_v1_day_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerPickResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerPickResponse) ProtoMessage() {}
+
+func (x *AnswerPickResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerPickResponse.ProtoReflect.Descriptor instead.
+func (*AnswerPickResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *AnswerPickResponse) GetPick() *Pick {
+	if x != nil {
+		return x.Pick
+	}
+	return nil
+}
+
+func (x *AnswerPickResponse) GetWon() bool {
+	if x != nil {
+		return x.Won
+	}
+	return false
+}
+
+type CancelPickRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Caller        *CallerContext         `protobuf:"bytes,2,opt,name=caller,proto3" json:"caller,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelPickRequest) Reset() {
+	*x = CancelPickRequest{}
+	mi := &file_f10_v1_day_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelPickRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelPickRequest) ProtoMessage() {}
+
+func (x *CancelPickRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelPickRequest.ProtoReflect.Descriptor instead.
+func (*CancelPickRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *CancelPickRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CancelPickRequest) GetCaller() *CallerContext {
+	if x != nil {
+		return x.Caller
+	}
+	return nil
+}
+
+type CancelPickResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pick          *Pick                  `protobuf:"bytes,1,opt,name=pick,proto3" json:"pick,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelPickResponse) Reset() {
+	*x = CancelPickResponse{}
+	mi := &file_f10_v1_day_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelPickResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelPickResponse) ProtoMessage() {}
+
+func (x *CancelPickResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelPickResponse.ProtoReflect.Descriptor instead.
+func (*CancelPickResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *CancelPickResponse) GetPick() *Pick {
+	if x != nil {
+		return x.Pick
+	}
+	return nil
+}
+
 var File_f10_v1_day_proto protoreflect.FileDescriptor
 
 const file_f10_v1_day_proto_rawDesc = "" +
@@ -1179,19 +2166,97 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\x04zone\x18\t \x01(\tR\x04zone\"A\n" +
 	"\x10MoveTaskResponse\x12\x1d\n" +
 	"\x03day\x18\x01 \x01(\v2\v.f10.v1.DayR\x03day\x12\x0e\n" +
-	"\x02to\x18\x02 \x01(\tR\x02to*\x82\x01\n" +
+	"\x02to\x18\x02 \x01(\tR\x02to\"\x84\x03\n" +
+	"\x04Pick\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12'\n" +
+	"\x05state\x18\x02 \x01(\x0e2\x11.f10.v1.PickStateR\x05state\x127\n" +
+	"\topened_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bopenedAt\x12\x12\n" +
+	"\x04date\x18\x04 \x01(\tR\x04date\x12\x12\n" +
+	"\x04zone\x18\x05 \x01(\tR\x04zone\x12\x1a\n" +
+	"\bcheckout\x18\x06 \x01(\tR\bcheckout\x12/\n" +
+	"\bprojects\x18\a \x03(\v2\x13.f10.v1.PickProjectR\bprojects\x12\x16\n" +
+	"\x06report\x18\b \x01(\tR\x06report\x12*\n" +
+	"\x06answer\x18\t \x01(\v2\x12.f10.v1.PickAnswerR\x06answer\x127\n" +
+	"\twaited_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\bwaitedAt\x12\x18\n" +
+	"\awaiting\x18\v \x01(\bR\awaiting\"c\n" +
+	"\vPickProject\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\aheading\x18\x02 \x01(\tR\aheading\x12&\n" +
+	"\x05tasks\x18\x03 \x03(\v2\x10.f10.v1.PickTaskR\x05tasks\"\xd8\x01\n" +
+	"\bPickTask\x12#\n" +
+	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x1d\n" +
+	"\x02pr\x18\x02 \x01(\v2\r.f10.v1.PrRefR\x02pr\x12\x1a\n" +
+	"\bcheckout\x18\x03 \x01(\tR\bcheckout\x12\x18\n" +
+	"\asection\x18\x04 \x01(\tR\asection\x12\x10\n" +
+	"\x03why\x18\x05 \x01(\tR\x03why\x12\x12\n" +
+	"\x04line\x18\x06 \x01(\tR\x04line\x12\x16\n" +
+	"\x06ticked\x18\a \x01(\bR\x06ticked\x12\x14\n" +
+	"\x05fixed\x18\b \x01(\bR\x05fixed\"\xb3\x01\n" +
+	"\n" +
+	"PickAnswer\x12*\n" +
+	"\x06picked\x18\x01 \x03(\v2\x12.f10.v1.PickChoiceR\x06picked\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12!\n" +
+	"\x03way\x18\x03 \x01(\x0e2\x0f.f10.v1.PickWayR\x03way\x12*\n" +
+	"\x02at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x16\n" +
+	"\x06failed\x18\x05 \x03(\tR\x06failed\"<\n" +
+	"\n" +
+	"PickChoice\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x14\n" +
+	"\x05tasks\x18\x02 \x03(\tR\x05tasks\"b\n" +
+	"\x0fOpenPickRequest\x12 \n" +
+	"\x04pick\x18\x01 \x01(\v2\f.f10.v1.PickR\x04pick\x12-\n" +
+	"\x06caller\x18\x02 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"^\n" +
+	"\x10OpenPickResponse\x12 \n" +
+	"\x04pick\x18\x01 \x01(\v2\f.f10.v1.PickR\x04pick\x12(\n" +
+	"\banswered\x18\x02 \x01(\v2\f.f10.v1.PickR\banswered\"c\n" +
+	"\x0eGetPickRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04wait\x18\x02 \x01(\bR\x04wait\x12-\n" +
+	"\x06caller\x18\x03 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"3\n" +
+	"\x0fGetPickResponse\x12 \n" +
+	"\x04pick\x18\x01 \x01(\v2\f.f10.v1.PickR\x04pick\"\xb5\x01\n" +
+	"\x11AnswerPickRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
+	"\x06picked\x18\x02 \x03(\v2\x12.f10.v1.PickChoiceR\x06picked\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x12!\n" +
+	"\x03way\x18\x04 \x01(\x0e2\x0f.f10.v1.PickWayR\x03way\x12-\n" +
+	"\x06caller\x18\x05 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"H\n" +
+	"\x12AnswerPickResponse\x12 \n" +
+	"\x04pick\x18\x01 \x01(\v2\f.f10.v1.PickR\x04pick\x12\x10\n" +
+	"\x03won\x18\x02 \x01(\bR\x03won\"R\n" +
+	"\x11CancelPickRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12-\n" +
+	"\x06caller\x18\x02 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"6\n" +
+	"\x12CancelPickResponse\x12 \n" +
+	"\x04pick\x18\x01 \x01(\v2\f.f10.v1.PickR\x04pick*\x82\x01\n" +
 	"\fDayTaskState\x12\x1e\n" +
 	"\x1aDAY_TASK_STATE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16DAY_TASK_STATE_PLANNED\x10\x01\x12\x1b\n" +
 	"\x17DAY_TASK_STATE_FINISHED\x10\x02\x12\x19\n" +
-	"\x15DAY_TASK_STATE_CLOSED\x10\x032\x85\x02\n" +
+	"\x15DAY_TASK_STATE_CLOSED\x10\x03*o\n" +
+	"\tPickState\x12\x1a\n" +
+	"\x16PICK_STATE_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fPICK_STATE_OPEN\x10\x01\x12\x17\n" +
+	"\x13PICK_STATE_ANSWERED\x10\x02\x12\x18\n" +
+	"\x14PICK_STATE_CANCELLED\x10\x03*I\n" +
+	"\aPickWay\x12\x18\n" +
+	"\x14PICK_WAY_UNSPECIFIED\x10\x00\x12\x11\n" +
+	"\rPICK_WAY_PAGE\x10\x01\x12\x11\n" +
+	"\rPICK_WAY_CHAT\x10\x022\x8a\x04\n" +
 	"\n" +
 	"DayService\x127\n" +
 	"\x06GetDay\x12\x15.f10.v1.GetDayRequest\x1a\x16.f10.v1.GetDayResponse\x12C\n" +
 	"\n" +
 	"ProposeDay\x12\x19.f10.v1.ProposeDayRequest\x1a\x1a.f10.v1.ProposeDayResponse\x12:\n" +
 	"\aEditDay\x12\x16.f10.v1.EditDayRequest\x1a\x17.f10.v1.EditDayResponse\x12=\n" +
-	"\bMoveTask\x12\x17.f10.v1.MoveTaskRequest\x1a\x18.f10.v1.MoveTaskResponseB\x80\x01\n" +
+	"\bMoveTask\x12\x17.f10.v1.MoveTaskRequest\x1a\x18.f10.v1.MoveTaskResponse\x12=\n" +
+	"\bOpenPick\x12\x17.f10.v1.OpenPickRequest\x1a\x18.f10.v1.OpenPickResponse\x12:\n" +
+	"\aGetPick\x12\x16.f10.v1.GetPickRequest\x1a\x17.f10.v1.GetPickResponse\x12C\n" +
+	"\n" +
+	"AnswerPick\x12\x19.f10.v1.AnswerPickRequest\x1a\x1a.f10.v1.AnswerPickResponse\x12C\n" +
+	"\n" +
+	"CancelPick\x12\x19.f10.v1.CancelPickRequest\x1a\x1a.f10.v1.CancelPickResponseB\x80\x01\n" +
 	"\n" +
 	"com.f10.v1B\bDayProtoP\x01Z/github.com/amberpixels/f10/cli/gen/f10/v1;f10v1\xa2\x02\x03FXX\xaa\x02\x06F10.V1\xca\x02\x06F10\\V1\xe2\x02\x12F10\\V1\\GPBMetadata\xea\x02\aF10::V1b\x06proto3"
 
@@ -1207,74 +2272,120 @@ func file_f10_v1_day_proto_rawDescGZIP() []byte {
 	return file_f10_v1_day_proto_rawDescData
 }
 
-var file_f10_v1_day_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_f10_v1_day_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_f10_v1_day_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_f10_v1_day_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_f10_v1_day_proto_goTypes = []any{
 	(DayTaskState)(0),             // 0: f10.v1.DayTaskState
-	(*Day)(nil),                   // 1: f10.v1.Day
-	(*DayTask)(nil),               // 2: f10.v1.DayTask
-	(*DayCarried)(nil),            // 3: f10.v1.DayCarried
-	(*DayOut)(nil),                // 4: f10.v1.DayOut
-	(*DayMoved)(nil),              // 5: f10.v1.DayMoved
-	(*GetDayRequest)(nil),         // 6: f10.v1.GetDayRequest
-	(*GetDayResponse)(nil),        // 7: f10.v1.GetDayResponse
-	(*ProposeDayRequest)(nil),     // 8: f10.v1.ProposeDayRequest
-	(*ProposeDayResponse)(nil),    // 9: f10.v1.ProposeDayResponse
-	(*EditDayRequest)(nil),        // 10: f10.v1.EditDayRequest
-	(*EditDayResponse)(nil),       // 11: f10.v1.EditDayResponse
-	(*MoveTaskRequest)(nil),       // 12: f10.v1.MoveTaskRequest
-	(*MoveTaskResponse)(nil),      // 13: f10.v1.MoveTaskResponse
-	(*DayGroup)(nil),              // 14: f10.v1.DayGroup
-	(*timestamppb.Timestamp)(nil), // 15: google.protobuf.Timestamp
-	(*TaskRef)(nil),               // 16: f10.v1.TaskRef
-	(*PrRef)(nil),                 // 17: f10.v1.PrRef
-	(*DayWindow)(nil),             // 18: f10.v1.DayWindow
-	(*Next)(nil),                  // 19: f10.v1.Next
-	(*CallerContext)(nil),         // 20: f10.v1.CallerContext
-	(*DayProposed)(nil),           // 21: f10.v1.DayProposed
-	(*DayEdited)(nil),             // 22: f10.v1.DayEdited
+	(PickState)(0),                // 1: f10.v1.PickState
+	(PickWay)(0),                  // 2: f10.v1.PickWay
+	(*Day)(nil),                   // 3: f10.v1.Day
+	(*DayTask)(nil),               // 4: f10.v1.DayTask
+	(*DayCarried)(nil),            // 5: f10.v1.DayCarried
+	(*DayOut)(nil),                // 6: f10.v1.DayOut
+	(*DayMoved)(nil),              // 7: f10.v1.DayMoved
+	(*GetDayRequest)(nil),         // 8: f10.v1.GetDayRequest
+	(*GetDayResponse)(nil),        // 9: f10.v1.GetDayResponse
+	(*ProposeDayRequest)(nil),     // 10: f10.v1.ProposeDayRequest
+	(*ProposeDayResponse)(nil),    // 11: f10.v1.ProposeDayResponse
+	(*EditDayRequest)(nil),        // 12: f10.v1.EditDayRequest
+	(*EditDayResponse)(nil),       // 13: f10.v1.EditDayResponse
+	(*MoveTaskRequest)(nil),       // 14: f10.v1.MoveTaskRequest
+	(*MoveTaskResponse)(nil),      // 15: f10.v1.MoveTaskResponse
+	(*Pick)(nil),                  // 16: f10.v1.Pick
+	(*PickProject)(nil),           // 17: f10.v1.PickProject
+	(*PickTask)(nil),              // 18: f10.v1.PickTask
+	(*PickAnswer)(nil),            // 19: f10.v1.PickAnswer
+	(*PickChoice)(nil),            // 20: f10.v1.PickChoice
+	(*OpenPickRequest)(nil),       // 21: f10.v1.OpenPickRequest
+	(*OpenPickResponse)(nil),      // 22: f10.v1.OpenPickResponse
+	(*GetPickRequest)(nil),        // 23: f10.v1.GetPickRequest
+	(*GetPickResponse)(nil),       // 24: f10.v1.GetPickResponse
+	(*AnswerPickRequest)(nil),     // 25: f10.v1.AnswerPickRequest
+	(*AnswerPickResponse)(nil),    // 26: f10.v1.AnswerPickResponse
+	(*CancelPickRequest)(nil),     // 27: f10.v1.CancelPickRequest
+	(*CancelPickResponse)(nil),    // 28: f10.v1.CancelPickResponse
+	(*DayGroup)(nil),              // 29: f10.v1.DayGroup
+	(*timestamppb.Timestamp)(nil), // 30: google.protobuf.Timestamp
+	(*TaskRef)(nil),               // 31: f10.v1.TaskRef
+	(*PrRef)(nil),                 // 32: f10.v1.PrRef
+	(*DayWindow)(nil),             // 33: f10.v1.DayWindow
+	(*Next)(nil),                  // 34: f10.v1.Next
+	(*CallerContext)(nil),         // 35: f10.v1.CallerContext
+	(*DayProposed)(nil),           // 36: f10.v1.DayProposed
+	(*DayEdited)(nil),             // 37: f10.v1.DayEdited
 }
 var file_f10_v1_day_proto_depIdxs = []int32{
-	14, // 0: f10.v1.Day.groups:type_name -> f10.v1.DayGroup
-	2,  // 1: f10.v1.Day.tasks:type_name -> f10.v1.DayTask
-	4,  // 2: f10.v1.Day.left_out:type_name -> f10.v1.DayOut
-	5,  // 3: f10.v1.Day.moved:type_name -> f10.v1.DayMoved
-	15, // 4: f10.v1.Day.checked_at:type_name -> google.protobuf.Timestamp
-	16, // 5: f10.v1.DayTask.task:type_name -> f10.v1.TaskRef
-	17, // 6: f10.v1.DayTask.pr:type_name -> f10.v1.PrRef
-	16, // 7: f10.v1.DayTask.after:type_name -> f10.v1.TaskRef
-	18, // 8: f10.v1.DayTask.window:type_name -> f10.v1.DayWindow
+	29, // 0: f10.v1.Day.groups:type_name -> f10.v1.DayGroup
+	4,  // 1: f10.v1.Day.tasks:type_name -> f10.v1.DayTask
+	6,  // 2: f10.v1.Day.left_out:type_name -> f10.v1.DayOut
+	7,  // 3: f10.v1.Day.moved:type_name -> f10.v1.DayMoved
+	30, // 4: f10.v1.Day.checked_at:type_name -> google.protobuf.Timestamp
+	31, // 5: f10.v1.DayTask.task:type_name -> f10.v1.TaskRef
+	32, // 6: f10.v1.DayTask.pr:type_name -> f10.v1.PrRef
+	31, // 7: f10.v1.DayTask.after:type_name -> f10.v1.TaskRef
+	33, // 8: f10.v1.DayTask.window:type_name -> f10.v1.DayWindow
 	0,  // 9: f10.v1.DayTask.state:type_name -> f10.v1.DayTaskState
-	15, // 10: f10.v1.DayTask.landed_at:type_name -> google.protobuf.Timestamp
-	3,  // 11: f10.v1.DayTask.carried:type_name -> f10.v1.DayCarried
-	19, // 12: f10.v1.DayTask.next:type_name -> f10.v1.Next
-	16, // 13: f10.v1.DayOut.task:type_name -> f10.v1.TaskRef
-	16, // 14: f10.v1.DayMoved.task:type_name -> f10.v1.TaskRef
-	18, // 15: f10.v1.DayMoved.window:type_name -> f10.v1.DayWindow
-	20, // 16: f10.v1.GetDayRequest.caller:type_name -> f10.v1.CallerContext
-	1,  // 17: f10.v1.GetDayResponse.day:type_name -> f10.v1.Day
-	21, // 18: f10.v1.ProposeDayRequest.proposal:type_name -> f10.v1.DayProposed
-	20, // 19: f10.v1.ProposeDayRequest.caller:type_name -> f10.v1.CallerContext
-	1,  // 20: f10.v1.ProposeDayResponse.day:type_name -> f10.v1.Day
-	22, // 21: f10.v1.EditDayRequest.edit:type_name -> f10.v1.DayEdited
-	20, // 22: f10.v1.EditDayRequest.caller:type_name -> f10.v1.CallerContext
-	1,  // 23: f10.v1.EditDayResponse.day:type_name -> f10.v1.Day
-	18, // 24: f10.v1.MoveTaskRequest.window:type_name -> f10.v1.DayWindow
-	20, // 25: f10.v1.MoveTaskRequest.caller:type_name -> f10.v1.CallerContext
-	1,  // 26: f10.v1.MoveTaskResponse.day:type_name -> f10.v1.Day
-	6,  // 27: f10.v1.DayService.GetDay:input_type -> f10.v1.GetDayRequest
-	8,  // 28: f10.v1.DayService.ProposeDay:input_type -> f10.v1.ProposeDayRequest
-	10, // 29: f10.v1.DayService.EditDay:input_type -> f10.v1.EditDayRequest
-	12, // 30: f10.v1.DayService.MoveTask:input_type -> f10.v1.MoveTaskRequest
-	7,  // 31: f10.v1.DayService.GetDay:output_type -> f10.v1.GetDayResponse
-	9,  // 32: f10.v1.DayService.ProposeDay:output_type -> f10.v1.ProposeDayResponse
-	11, // 33: f10.v1.DayService.EditDay:output_type -> f10.v1.EditDayResponse
-	13, // 34: f10.v1.DayService.MoveTask:output_type -> f10.v1.MoveTaskResponse
-	31, // [31:35] is the sub-list for method output_type
-	27, // [27:31] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	30, // 10: f10.v1.DayTask.landed_at:type_name -> google.protobuf.Timestamp
+	5,  // 11: f10.v1.DayTask.carried:type_name -> f10.v1.DayCarried
+	34, // 12: f10.v1.DayTask.next:type_name -> f10.v1.Next
+	31, // 13: f10.v1.DayOut.task:type_name -> f10.v1.TaskRef
+	31, // 14: f10.v1.DayMoved.task:type_name -> f10.v1.TaskRef
+	33, // 15: f10.v1.DayMoved.window:type_name -> f10.v1.DayWindow
+	35, // 16: f10.v1.GetDayRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 17: f10.v1.GetDayResponse.day:type_name -> f10.v1.Day
+	36, // 18: f10.v1.ProposeDayRequest.proposal:type_name -> f10.v1.DayProposed
+	35, // 19: f10.v1.ProposeDayRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 20: f10.v1.ProposeDayResponse.day:type_name -> f10.v1.Day
+	37, // 21: f10.v1.EditDayRequest.edit:type_name -> f10.v1.DayEdited
+	35, // 22: f10.v1.EditDayRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 23: f10.v1.EditDayResponse.day:type_name -> f10.v1.Day
+	33, // 24: f10.v1.MoveTaskRequest.window:type_name -> f10.v1.DayWindow
+	35, // 25: f10.v1.MoveTaskRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 26: f10.v1.MoveTaskResponse.day:type_name -> f10.v1.Day
+	1,  // 27: f10.v1.Pick.state:type_name -> f10.v1.PickState
+	30, // 28: f10.v1.Pick.opened_at:type_name -> google.protobuf.Timestamp
+	17, // 29: f10.v1.Pick.projects:type_name -> f10.v1.PickProject
+	19, // 30: f10.v1.Pick.answer:type_name -> f10.v1.PickAnswer
+	30, // 31: f10.v1.Pick.waited_at:type_name -> google.protobuf.Timestamp
+	18, // 32: f10.v1.PickProject.tasks:type_name -> f10.v1.PickTask
+	31, // 33: f10.v1.PickTask.task:type_name -> f10.v1.TaskRef
+	32, // 34: f10.v1.PickTask.pr:type_name -> f10.v1.PrRef
+	20, // 35: f10.v1.PickAnswer.picked:type_name -> f10.v1.PickChoice
+	2,  // 36: f10.v1.PickAnswer.way:type_name -> f10.v1.PickWay
+	30, // 37: f10.v1.PickAnswer.at:type_name -> google.protobuf.Timestamp
+	16, // 38: f10.v1.OpenPickRequest.pick:type_name -> f10.v1.Pick
+	35, // 39: f10.v1.OpenPickRequest.caller:type_name -> f10.v1.CallerContext
+	16, // 40: f10.v1.OpenPickResponse.pick:type_name -> f10.v1.Pick
+	16, // 41: f10.v1.OpenPickResponse.answered:type_name -> f10.v1.Pick
+	35, // 42: f10.v1.GetPickRequest.caller:type_name -> f10.v1.CallerContext
+	16, // 43: f10.v1.GetPickResponse.pick:type_name -> f10.v1.Pick
+	20, // 44: f10.v1.AnswerPickRequest.picked:type_name -> f10.v1.PickChoice
+	2,  // 45: f10.v1.AnswerPickRequest.way:type_name -> f10.v1.PickWay
+	35, // 46: f10.v1.AnswerPickRequest.caller:type_name -> f10.v1.CallerContext
+	16, // 47: f10.v1.AnswerPickResponse.pick:type_name -> f10.v1.Pick
+	35, // 48: f10.v1.CancelPickRequest.caller:type_name -> f10.v1.CallerContext
+	16, // 49: f10.v1.CancelPickResponse.pick:type_name -> f10.v1.Pick
+	8,  // 50: f10.v1.DayService.GetDay:input_type -> f10.v1.GetDayRequest
+	10, // 51: f10.v1.DayService.ProposeDay:input_type -> f10.v1.ProposeDayRequest
+	12, // 52: f10.v1.DayService.EditDay:input_type -> f10.v1.EditDayRequest
+	14, // 53: f10.v1.DayService.MoveTask:input_type -> f10.v1.MoveTaskRequest
+	21, // 54: f10.v1.DayService.OpenPick:input_type -> f10.v1.OpenPickRequest
+	23, // 55: f10.v1.DayService.GetPick:input_type -> f10.v1.GetPickRequest
+	25, // 56: f10.v1.DayService.AnswerPick:input_type -> f10.v1.AnswerPickRequest
+	27, // 57: f10.v1.DayService.CancelPick:input_type -> f10.v1.CancelPickRequest
+	9,  // 58: f10.v1.DayService.GetDay:output_type -> f10.v1.GetDayResponse
+	11, // 59: f10.v1.DayService.ProposeDay:output_type -> f10.v1.ProposeDayResponse
+	13, // 60: f10.v1.DayService.EditDay:output_type -> f10.v1.EditDayResponse
+	15, // 61: f10.v1.DayService.MoveTask:output_type -> f10.v1.MoveTaskResponse
+	22, // 62: f10.v1.DayService.OpenPick:output_type -> f10.v1.OpenPickResponse
+	24, // 63: f10.v1.DayService.GetPick:output_type -> f10.v1.GetPickResponse
+	26, // 64: f10.v1.DayService.AnswerPick:output_type -> f10.v1.AnswerPickResponse
+	28, // 65: f10.v1.DayService.CancelPick:output_type -> f10.v1.CancelPickResponse
+	58, // [58:66] is the sub-list for method output_type
+	50, // [50:58] is the sub-list for method input_type
+	50, // [50:50] is the sub-list for extension type_name
+	50, // [50:50] is the sub-list for extension extendee
+	0,  // [0:50] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_day_proto_init() }
@@ -1291,8 +2402,8 @@ func file_f10_v1_day_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_day_proto_rawDesc), len(file_f10_v1_day_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   13,
+			NumEnums:      3,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

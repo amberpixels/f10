@@ -72,6 +72,7 @@ func Command() *cli.Command {
 				},
 				Action: moveCmd,
 			},
+			pickCommand(),
 		},
 	}
 }
@@ -95,7 +96,10 @@ func dial(ctx context.Context, cmd *cli.Command) (*apiclient.Clients, *f10v1.Cal
 
 func show(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() > 0 {
-		return fmt.Errorf("day takes no argument: %q is not a subcommand (inputs, propose, move)", cmd.Args().First())
+		return fmt.Errorf(
+			"day takes no argument: %q is not a subcommand (inputs, propose, move, pick)",
+			cmd.Args().First(),
+		)
 	}
 
 	c, caller, err := dial(ctx, cmd)

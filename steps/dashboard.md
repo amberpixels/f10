@@ -34,6 +34,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    The reason says what it waits on, such as "checks red on the migration test" or "no review yet", never "not ready".
    A task with no request is left out, unless it is only waiting to be opened and the user's steering asks for it.
    A task the person removed is left out of the proposal too.
+   A task whose `yours` names `added` is in the Day by the person's choice, such as a tick in the morning's pick. It is never left out, with or without a request.
 4. **Group them.**
    A group is a short label for what the person does with its tasks, with one line of why.
    Use the standing Day's groups before coining one, and at most five in a Day.
@@ -42,6 +43,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    - `read closely`: mergeable, but the change is large or touches something that fails badly, and deserves a real read first.
    - `deploy alone`: must not share a deploy with another change, as the handoff says.
    - `waiting`: in the Day because it should land today, and something named still holds it.
+   - `start today`: a task the person added that has no request yet, because they picked it to start.
 5. **Order them**, in the order the person should work through them.
    - A carried task comes first, unless its time window says later.
      Keep its reason and window as given: the binary holds them, and a window you write for it is ignored.

@@ -41,6 +41,14 @@ const (
 	DayServiceEditDayProcedure = "/f10.v1.DayService/EditDay"
 	// DayServiceMoveTaskProcedure is the fully-qualified name of the DayService's MoveTask RPC.
 	DayServiceMoveTaskProcedure = "/f10.v1.DayService/MoveTask"
+	// DayServiceOpenPickProcedure is the fully-qualified name of the DayService's OpenPick RPC.
+	DayServiceOpenPickProcedure = "/f10.v1.DayService/OpenPick"
+	// DayServiceGetPickProcedure is the fully-qualified name of the DayService's GetPick RPC.
+	DayServiceGetPickProcedure = "/f10.v1.DayService/GetPick"
+	// DayServiceAnswerPickProcedure is the fully-qualified name of the DayService's AnswerPick RPC.
+	DayServiceAnswerPickProcedure = "/f10.v1.DayService/AnswerPick"
+	// DayServiceCancelPickProcedure is the fully-qualified name of the DayService's CancelPick RPC.
+	DayServiceCancelPickProcedure = "/f10.v1.DayService/CancelPick"
 )
 
 // DayServiceClient is a client for the f10.v1.DayService service.
@@ -56,6 +64,16 @@ type DayServiceClient interface {
 	EditDay(context.Context, *connect.Request[v1.EditDayRequest]) (*connect.Response[v1.EditDayResponse], error)
 	// MoveTask puts a task off to the next working day.
 	MoveTask(context.Context, *connect.Request[v1.MoveTaskRequest]) (*connect.Response[v1.MoveTaskResponse], error)
+	// OpenPick saves the morning's question of one standup run: the tasks
+	// it offers and its report. The first answer from any way in closes it.
+	OpenPick(context.Context, *connect.Request[v1.OpenPickRequest]) (*connect.Response[v1.OpenPickResponse], error)
+	// GetPick reads a pick, open or closed.
+	GetPick(context.Context, *connect.Request[v1.GetPickRequest]) (*connect.Response[v1.GetPickResponse], error)
+	// AnswerPick answers an open pick, and adds each ticked task to today's
+	// Day of its repo as the person's own choice.
+	AnswerPick(context.Context, *connect.Request[v1.AnswerPickRequest]) (*connect.Response[v1.AnswerPickResponse], error)
+	// CancelPick closes an open pick with no answer.
+	CancelPick(context.Context, *connect.Request[v1.CancelPickRequest]) (*connect.Response[v1.CancelPickResponse], error)
 }
 
 // NewDayServiceClient constructs a client for the f10.v1.DayService service. By default, it uses
@@ -93,6 +111,30 @@ func NewDayServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(dayServiceMethods.ByName("MoveTask")),
 			connect.WithClientOptions(opts...),
 		),
+		openPick: connect.NewClient[v1.OpenPickRequest, v1.OpenPickResponse](
+			httpClient,
+			baseURL+DayServiceOpenPickProcedure,
+			connect.WithSchema(dayServiceMethods.ByName("OpenPick")),
+			connect.WithClientOptions(opts...),
+		),
+		getPick: connect.NewClient[v1.GetPickRequest, v1.GetPickResponse](
+			httpClient,
+			baseURL+DayServiceGetPickProcedure,
+			connect.WithSchema(dayServiceMethods.ByName("GetPick")),
+			connect.WithClientOptions(opts...),
+		),
+		answerPick: connect.NewClient[v1.AnswerPickRequest, v1.AnswerPickResponse](
+			httpClient,
+			baseURL+DayServiceAnswerPickProcedure,
+			connect.WithSchema(dayServiceMethods.ByName("AnswerPick")),
+			connect.WithClientOptions(opts...),
+		),
+		cancelPick: connect.NewClient[v1.CancelPickRequest, v1.CancelPickResponse](
+			httpClient,
+			baseURL+DayServiceCancelPickProcedure,
+			connect.WithSchema(dayServiceMethods.ByName("CancelPick")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -102,6 +144,10 @@ type dayServiceClient struct {
 	proposeDay *connect.Client[v1.ProposeDayRequest, v1.ProposeDayResponse]
 	editDay    *connect.Client[v1.EditDayRequest, v1.EditDayResponse]
 	moveTask   *connect.Client[v1.MoveTaskRequest, v1.MoveTaskResponse]
+	openPick   *connect.Client[v1.OpenPickRequest, v1.OpenPickResponse]
+	getPick    *connect.Client[v1.GetPickRequest, v1.GetPickResponse]
+	answerPick *connect.Client[v1.AnswerPickRequest, v1.AnswerPickResponse]
+	cancelPick *connect.Client[v1.CancelPickRequest, v1.CancelPickResponse]
 }
 
 // GetDay calls f10.v1.DayService.GetDay.
@@ -124,6 +170,26 @@ func (c *dayServiceClient) MoveTask(ctx context.Context, req *connect.Request[v1
 	return c.moveTask.CallUnary(ctx, req)
 }
 
+// OpenPick calls f10.v1.DayService.OpenPick.
+func (c *dayServiceClient) OpenPick(ctx context.Context, req *connect.Request[v1.OpenPickRequest]) (*connect.Response[v1.OpenPickResponse], error) {
+	return c.openPick.CallUnary(ctx, req)
+}
+
+// GetPick calls f10.v1.DayService.GetPick.
+func (c *dayServiceClient) GetPick(ctx context.Context, req *connect.Request[v1.GetPickRequest]) (*connect.Response[v1.GetPickResponse], error) {
+	return c.getPick.CallUnary(ctx, req)
+}
+
+// AnswerPick calls f10.v1.DayService.AnswerPick.
+func (c *dayServiceClient) AnswerPick(ctx context.Context, req *connect.Request[v1.AnswerPickRequest]) (*connect.Response[v1.AnswerPickResponse], error) {
+	return c.answerPick.CallUnary(ctx, req)
+}
+
+// CancelPick calls f10.v1.DayService.CancelPick.
+func (c *dayServiceClient) CancelPick(ctx context.Context, req *connect.Request[v1.CancelPickRequest]) (*connect.Response[v1.CancelPickResponse], error) {
+	return c.cancelPick.CallUnary(ctx, req)
+}
+
 // DayServiceHandler is an implementation of the f10.v1.DayService service.
 type DayServiceHandler interface {
 	// GetDay reads the Day of a date. With check it first asks the host about
@@ -137,6 +203,16 @@ type DayServiceHandler interface {
 	EditDay(context.Context, *connect.Request[v1.EditDayRequest]) (*connect.Response[v1.EditDayResponse], error)
 	// MoveTask puts a task off to the next working day.
 	MoveTask(context.Context, *connect.Request[v1.MoveTaskRequest]) (*connect.Response[v1.MoveTaskResponse], error)
+	// OpenPick saves the morning's question of one standup run: the tasks
+	// it offers and its report. The first answer from any way in closes it.
+	OpenPick(context.Context, *connect.Request[v1.OpenPickRequest]) (*connect.Response[v1.OpenPickResponse], error)
+	// GetPick reads a pick, open or closed.
+	GetPick(context.Context, *connect.Request[v1.GetPickRequest]) (*connect.Response[v1.GetPickResponse], error)
+	// AnswerPick answers an open pick, and adds each ticked task to today's
+	// Day of its repo as the person's own choice.
+	AnswerPick(context.Context, *connect.Request[v1.AnswerPickRequest]) (*connect.Response[v1.AnswerPickResponse], error)
+	// CancelPick closes an open pick with no answer.
+	CancelPick(context.Context, *connect.Request[v1.CancelPickRequest]) (*connect.Response[v1.CancelPickResponse], error)
 }
 
 // NewDayServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -170,6 +246,30 @@ func NewDayServiceHandler(svc DayServiceHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(dayServiceMethods.ByName("MoveTask")),
 		connect.WithHandlerOptions(opts...),
 	)
+	dayServiceOpenPickHandler := connect.NewUnaryHandler(
+		DayServiceOpenPickProcedure,
+		svc.OpenPick,
+		connect.WithSchema(dayServiceMethods.ByName("OpenPick")),
+		connect.WithHandlerOptions(opts...),
+	)
+	dayServiceGetPickHandler := connect.NewUnaryHandler(
+		DayServiceGetPickProcedure,
+		svc.GetPick,
+		connect.WithSchema(dayServiceMethods.ByName("GetPick")),
+		connect.WithHandlerOptions(opts...),
+	)
+	dayServiceAnswerPickHandler := connect.NewUnaryHandler(
+		DayServiceAnswerPickProcedure,
+		svc.AnswerPick,
+		connect.WithSchema(dayServiceMethods.ByName("AnswerPick")),
+		connect.WithHandlerOptions(opts...),
+	)
+	dayServiceCancelPickHandler := connect.NewUnaryHandler(
+		DayServiceCancelPickProcedure,
+		svc.CancelPick,
+		connect.WithSchema(dayServiceMethods.ByName("CancelPick")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.DayService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case DayServiceGetDayProcedure:
@@ -180,6 +280,14 @@ func NewDayServiceHandler(svc DayServiceHandler, opts ...connect.HandlerOption) 
 			dayServiceEditDayHandler.ServeHTTP(w, r)
 		case DayServiceMoveTaskProcedure:
 			dayServiceMoveTaskHandler.ServeHTTP(w, r)
+		case DayServiceOpenPickProcedure:
+			dayServiceOpenPickHandler.ServeHTTP(w, r)
+		case DayServiceGetPickProcedure:
+			dayServiceGetPickHandler.ServeHTTP(w, r)
+		case DayServiceAnswerPickProcedure:
+			dayServiceAnswerPickHandler.ServeHTTP(w, r)
+		case DayServiceCancelPickProcedure:
+			dayServiceCancelPickHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -203,4 +311,20 @@ func (UnimplementedDayServiceHandler) EditDay(context.Context, *connect.Request[
 
 func (UnimplementedDayServiceHandler) MoveTask(context.Context, *connect.Request[v1.MoveTaskRequest]) (*connect.Response[v1.MoveTaskResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DayService.MoveTask is not implemented"))
+}
+
+func (UnimplementedDayServiceHandler) OpenPick(context.Context, *connect.Request[v1.OpenPickRequest]) (*connect.Response[v1.OpenPickResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DayService.OpenPick is not implemented"))
+}
+
+func (UnimplementedDayServiceHandler) GetPick(context.Context, *connect.Request[v1.GetPickRequest]) (*connect.Response[v1.GetPickResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DayService.GetPick is not implemented"))
+}
+
+func (UnimplementedDayServiceHandler) AnswerPick(context.Context, *connect.Request[v1.AnswerPickRequest]) (*connect.Response[v1.AnswerPickResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DayService.AnswerPick is not implemented"))
+}
+
+func (UnimplementedDayServiceHandler) CancelPick(context.Context, *connect.Request[v1.CancelPickRequest]) (*connect.Response[v1.CancelPickResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.DayService.CancelPick is not implemented"))
 }

@@ -879,3 +879,76 @@ pre.prose {
   display: flex;
   gap: 12px;
 }
+
+.pick-project h3 {
+  margin: 1rem 0 0;
+}
+
+.pick-section {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.pick-tasks {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.pick-task {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  align-items: start;
+  gap: 8px;
+}
+
+.pick-task input {
+  margin-top: 0.3rem;
+}
+
+.pick-task p {
+  margin: 0;
+}
+
+.pick-fixed {
+  text-align: center;
+  color: var(--muted);
+}
+
+.pick-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.pick-warn {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.pick-text {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.pick-text textarea {
+  width: 100%;
+}
+
+.pick-buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 0.75rem;
+}
+
+.pick-day {
+  margin-right: 12px;
+}

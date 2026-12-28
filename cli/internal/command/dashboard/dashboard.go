@@ -16,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
+	"github.com/amberpixels/f10/cli/internal/webui"
 )
 
 func Command() *cli.Command {
@@ -85,16 +86,14 @@ func home(ctx context.Context, cmd *cli.Command) string {
 // with day its Day, the code in its fragment: a fragment reaches no server
 // and no Referer.
 func Link(addr, main, code string, day bool) string {
-	u := url.URL{Scheme: "http", Host: addr, Path: "/", Fragment: "code=" + code}
-
-	if main != "" {
-		u.Path = "/project"
-		if day {
-			u.Path = "/day"
-		}
-
-		u.RawQuery = url.Values{"p": {main}}.Encode()
+	if main == "" {
+		return webui.Link(addr, "/", nil, code)
 	}
 
-	return u.String()
+	path := webui.ProjectPath
+	if day {
+		path = webui.DayPath
+	}
+
+	return webui.Link(addr, path, url.Values{"p": {main}}, code)
 }
