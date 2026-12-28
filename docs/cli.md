@@ -2707,19 +2707,25 @@ Every reader takes a task's newest row, so the new row stands in for the old one
 
 `f10 task regression --backfill`, with no task, lists the project's bug tasks whose newest row has no pattern and whose brief is on disk.
 Each gets its brief's path and the command to run, and nothing is written.
-The last line counts the tasks to backfill, the ones that already carry a pattern, and the unclassified ones: a task with no debug brief gets no new row and stays as it is.
+The last line counts the tasks to backfill, the ones that already carry a pattern, and the unclassified ones.
+An unclassified task has no debug brief, so it gets no new row and stays as it is.
 
 `f10 task regression 72 --backfill --type T ...` writes the row for one task.
 An agent reads the brief and passes the pattern, since a brief is prose and names none of its words.
-It takes `--type`, which it requires, `--qualifier`, `--trigger`, `--question` and `--unreviewed`, and refuses `--commit`, `--lines`, `--base`, `--found-by`, `--confidence`, `--repro`, `--class`, `--claimed` and `--text`, because the recorded facts are copied, not restated.
+It requires `--type`.
+It also takes `--qualifier`, `--trigger`, `--question` and `--unreviewed`.
+It refuses `--commit`, `--lines`, `--base`, `--found-by`, `--confidence`, `--repro`, `--class`, `--claimed` and `--text`, because the recorded facts are copied, not restated.
 It refuses a task with no row, a task with no brief, and a task whose newest row already has a pattern, so a second run writes nothing.
 
-The new row copies the old one's origin, commit, lines, class, confidence and outcome, and is recorded under the old row's project, checkout and branch.
+The new row copies the old one's origin, commit, lines, class, confidence and outcome.
+It is recorded under the old row's project, checkout and branch.
 Its `note` carries `pattern read from the debug brief`, so a count can tell a later reading of a brief from one the debug pass made with the bug in hand.
 `f10 standup` skips a row with that note, since it is no work done that day.
 
 For an `unreviewed` row the reason is worked out again from the same evidence as above.
-The old row did not store the revision its lines were numbered in, so they are read at the default branch as it stood when the bug's worktree was made: the time of the task's oldest ledger row in that checkout, else the row's own time.
+The old row did not store the revision its lines were numbered in.
+So they are read at the default branch as it stood when the bug's worktree was made.
+That moment is the time of the task's oldest ledger row in that checkout, else the row's own time.
 The reason is taken from the evidence only when all of these hold at that revision:
 
 - every range can be read

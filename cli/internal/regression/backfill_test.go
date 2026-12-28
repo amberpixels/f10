@@ -90,7 +90,7 @@ func TestBackfillCopiesTheRowAndAddsThePattern(t *testing.T) {
 }
 
 // The lines were numbered where the bug's worktree was cut, so a commit
-// between the cut and the row must not move them; a base whose line history
+// between the cut and the row must not move them. A base whose line history
 // lacks the commit gives no reason from the evidence.
 func TestBackfillPlacesTheLinesAtTheWorktreesCut(t *testing.T) {
 	t.Parallel()

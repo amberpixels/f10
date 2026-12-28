@@ -55,7 +55,7 @@ func latestFound(ctx context.Context, dir string) ([]found, error) {
 }
 
 // runBackfill adds what later versions record to a bug task's regression,
-// read from its debug brief; with no task it lists the project's work.
+// read from its debug brief. With no task it lists the project's work.
 func runBackfill(ctx context.Context, cmd *cli.Command, t *target.Target) error {
 	rows, err := latestFound(ctx, t.Dir)
 	if err != nil {

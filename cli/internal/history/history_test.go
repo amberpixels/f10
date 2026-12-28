@@ -209,9 +209,9 @@ func TestRegressionsOnThePathsOrFromANeighbor(t *testing.T) {
 	}
 }
 
-// A backfilled row restates an older finding: it is read in place of a row
-// in the window and never brings an older bug into it, where a second
-// finding on the same task still counts.
+// A backfilled row restates an older finding. It is read in place of a row
+// in the window and never brings an older bug into it. A second finding on
+// the same task still counts.
 func TestABackfilledRowNeverMovesABugIntoTheWindow(t *testing.T) {
 	at := window.Add(24 * time.Hour)
 	found := func(at time.Time, bug, fault, note string) ledger.Event {
