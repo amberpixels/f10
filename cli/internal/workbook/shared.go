@@ -210,7 +210,8 @@ func additionAction(a Args, origin, when string) Action {
 		Text: "Record each addition (docs/lore.md): work that changes what the software does or exposes and that neither " +
 			"the task nor the plan asked for, never a rename, a typo or a fix inside the planned work. " +
 			"One or two lines on what was added and why, written now and not at the end of the run. " +
-			"A failure is one line in the report.",
+			"When the unit's header says the flow's last pr entry has run, also supersede the intent, " +
+			"so it describes what ships. A failure is one line in the report.",
 		When: when,
 		Run: []Line{
 			and(
@@ -223,6 +224,8 @@ func additionAction(a Args, origin, when string) Action {
 					F("origin", origin).
 					F("m", `"<what was added, and why>"`),
 			),
+			line(cli("lore", "add").A("intent").F("change", "<change>").F("supersedes", "<the standing intent's id>").
+				F("m", `"<what the change does now, and why>"`)),
 		},
 	}
 }

@@ -410,9 +410,10 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 2. Read the lessons for every file the plan names, all in one call, before the first edit.
    $ f10 lore lessons <path>
 3. Run verify: `just lint` / `just test`. Fix whatever you broke.
-4. Record each addition (docs/lore.md): work that changes what the software does or exposes and that neither the task nor the plan asked for, never a rename, a typo or a fix inside the planned work. One or two lines on what was added and why, written now and not at the end of the run. A failure is one line in the report.
+4. Record each addition (docs/lore.md): work that changes what the software does or exposes and that neither the task nor the plan asked for, never a rename, a typo or a fix inside the planned work. One or two lines on what was added and why, written now and not at the end of the run. When the unit's header says the flow's last pr entry has run, also supersede the intent, so it describes what ships. A failure is one line in the report.
    when: verify is green and the work went beyond the plan's stages, by your own call or at the user's request
    $ f10 lore change ABC-1 && f10 lore add addition --change <change> --origin <implement|user> -m "<what was added, and why>"
+   $ f10 lore add intent --change <change> --supersedes <the standing intent's id> -m "<what the change does now, and why>"
 5. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
    $ f10 state set ship failed|partial <leaf>; f10 state note "<what failed>" "<next>"
 
@@ -437,9 +438,10 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 2. Write the verdict file at /work/app/.f10/verdicts/ABC-1/<n>.md (the next n), its header lines in order: task, subject, verdict, reason, run, blind, decision. It stays under the storage root.
 3. With a task id, add the verdict to lore beside the file; a failure is one line in the report.
    $ f10 lore change ABC-1 && f10 lore add verdict --change <change> --outcome <verdict> --gate judge --commit <HEAD's sha> --judged <task|plan|change> -m <reason>
-4. Record each addition (docs/lore.md): work that changes what the software does or exposes and that neither the task nor the plan asked for, never a rename, a typo or a fix inside the planned work. One or two lines on what was added and why, written now and not at the end of the run. A failure is one line in the report.
+4. Record each addition (docs/lore.md): work that changes what the software does or exposes and that neither the task nor the plan asked for, never a rename, a typo or a fix inside the planned work. One or two lines on what was added and why, written now and not at the end of the run. When the unit's header says the flow's last pr entry has run, also supersede the intent, so it describes what ships. A failure is one line in the report.
    when: a ship run folded or built a change that adds behavior the task did not ask for
    $ f10 lore change ABC-1 && f10 lore add addition --change <change> --origin judge -m "<what was added, and why>"
+   $ f10 lore add intent --change <change> --supersedes <the standing intent's id> -m "<what the change does now, and why>"
 5. Ship, before pr: stop ends blocked with a note; a driven rethink is one ask.
    when: a judge entry in a ship run before pr, verdict stop
    $ f10 state set ship blocked judge; f10 state note "stop: <the reason, one line>" "<the smallest thing that would change the verdict>"
@@ -557,9 +559,10 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 4. Settle each block's lore entry.
    $ f10 lore add finding --change <change> --supersedes <id> --status <fixed|wontfix|duplicate> --resolution <sha, or "working tree"> -m <what the fix changed>
 5. Run verify: `just lint` / `just test`. Fix whatever you broke.
-6. Record each addition (docs/lore.md): work that changes what the software does or exposes and that neither the task nor the plan asked for, never a rename, a typo or a fix inside the planned work. One or two lines on what was added and why, written now and not at the end of the run. A failure is one line in the report.
+6. Record each addition (docs/lore.md): work that changes what the software does or exposes and that neither the task nor the plan asked for, never a rename, a typo or a fix inside the planned work. One or two lines on what was added and why, written now and not at the end of the run. When the unit's header says the flow's last pr entry has run, also supersede the intent, so it describes what ships. A failure is one line in the report.
    when: verify is green and a fix changed code the task did not cover, or the user asked for more in the questionnaire
    $ f10 lore change ABC-1 && f10 lore add addition --change <change> --origin <review|user> -m "<what was added, and why>"
+   $ f10 lore add intent --change <change> --supersedes <the standing intent's id> -m "<what the change does now, and why>"
 7. Ask every ask verdict together, and, outside a driven or ship run with fixes for an open PR, commit and push, commit only, or leave uncommitted as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn. When the answer arrives, the second line is the first call, with the same leaf.
    when: an ask verdict waits, or fixes for an open PR outside a driven or ship run
    $ f10 state ask "1. <question> [<default> | <other>]" "<context>"; f10 state set ship blocked resolve

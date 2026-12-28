@@ -125,6 +125,7 @@ It is never saved up for the end of the run, because by then nobody knows who as
 A session with no step running has no step text to remind it.
 There the `UserPromptSubmit` hook adds one context line to a plain prompt, when the branch's task has an intent, naming the command.
 An addition written after the flow's last `pr` entry ran also supersedes the intent in the same turn, because no later step would bring it up to date.
+`flow next` says so in the header of each unit after that entry, and the hook's line says it for a session outside a flow.
 In a driven run, steering that asks for more work, and an answer that does, are `user` additions.
 
 ### Who writes what

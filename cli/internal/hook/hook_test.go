@@ -839,6 +839,29 @@ func TestPromptNoteReachesAPlainPromptOutsideAStep(t *testing.T) {
 			prompt: "also print it",
 		},
 		{name: "a running plan", run: &state.Run{Skill: "plan", Plan: "running"}, prompt: "also print it"},
+		{
+			name:   "a running resolve",
+			run:    &state.Run{Skill: "ship", Plan: "done", Ship: "running", Leaf: "review:local"},
+			prompt: "also print it",
+		},
+		{
+			name:   "a running judge",
+			run:    &state.Run{Skill: "ship", Plan: "done", Ship: "running", Leaf: "judge"},
+			prompt: "also print it",
+		},
+		// cleanup, pr and the other steps carry no rule on additions
+		{
+			name:   "a running cleanup",
+			run:    &state.Run{Skill: "ship", Plan: "done", Ship: "running", Leaf: "cleanup"},
+			prompt: "also print it",
+			want:   "the note",
+		},
+		{
+			name:   "a running pr",
+			run:    &state.Run{Skill: "ship", Plan: "done", Ship: "running", Leaf: "pr"},
+			prompt: "also print it",
+			want:   "the note",
+		},
 		{name: "a slash command", prompt: " /f10:ship FT-1"},
 		{
 			name: "an answered ask", prompt: "1. yes",

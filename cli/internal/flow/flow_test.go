@@ -70,6 +70,15 @@ func TestFlowPredicates(t *testing.T) {
 		t.Error("the last pr entry is the pr no other pr follows")
 	}
 
+	if two.PastLastPR(2) || two.PastLastPR(3) || !two.PastLastPR(4) || two.PastLastPR(9) {
+		t.Error("an entry is past the last pr once a pr came before it and none follows")
+	}
+
+	if Of([]string{"implement", "review:local", "commit"}).PastLastPR(1) ||
+		!Of([]string{"implement", "pr", "review:ci"}).PastLastPR(2) {
+		t.Error("a flow with no pr has no entry past it, and a review after the only pr is past it")
+	}
+
 	// a pace that drops the second pr leaves the first as the last
 	if !Of([]string{"implement", "pr", "finish"}).LastPR(1) || Of([]string{"implement", "commit"}).LastPR(1) {
 		t.Error("one pr is the last, and a flow with none has none")
