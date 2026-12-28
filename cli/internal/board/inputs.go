@@ -1,17 +1,23 @@
 package board
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"golang.org/x/sync/singleflight"
+
 	"github.com/amberpixels/f10/cli/internal/agents"
+	"github.com/amberpixels/f10/cli/internal/boardsnap"
+	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
@@ -35,28 +41,60 @@ func People(people []scope.Person) []lookaround.Person {
 // Collect derives one board per entry; one that could not be bound is
 // a board whose sources all failed, so the others still render. The feed's
 // span is chosen once every entry's facts are in: the day is the person's.
+//
+// A checkout's state view over its default window is kept as a snapshot.
+// With saved, such an entry answers from its snapshot without a read when
+// it has one, as of the time the snapshot was read.
 func Collect(
 	ctx context.Context,
 	entries []scope.ScopeEntry,
 	warn io.Writer,
 	now time.Time,
 	span Span,
-	stateView, remote bool,
+	stateView, remote, saved bool,
 	people []lookaround.Person,
 ) []lookaround.Board {
-	facts := make([]*lookaround.Facts, len(entries))
+	found := make([]*lookaround.Facts, len(entries))
+	asOf := make([]time.Time, len(entries))
+	failed := make([]error, len(entries))
 	sem := make(chan struct{}, scope.ScopeParallel)
 
-	var wg sync.WaitGroup
+	var (
+		wg     sync.WaitGroup
+		warnMu sync.Mutex
+	)
 
 	for i, e := range entries {
 		if e.Err != nil {
 			continue
 		}
 
+		asOf[i] = now
+
 		wg.Go(func() {
 			sem <- struct{}{}
 			defer func() { <-sem }()
+
+			if stateView && span.Default && !remote && e.Repo == nil {
+				r, err := snapshot(ctx, e.Target, now, span.From(), saved)
+				if err != nil {
+					failed[i] = err
+
+					return
+				}
+
+				warnMu.Lock()
+				_, _ = io.WriteString(warn, r.warnings)
+				warnMu.Unlock()
+
+				// the found are shared with every caller of the read, so
+				// what is the caller's own is set on a copy
+				f := r.snap.Facts
+				f.People, f.Edition = people, edition.From(ctx)
+				found[i], asOf[i] = &f, r.snap.At
+
+				return
+			}
 
 			var in lookaround.Inputs
 			if e.Repo != nil {
@@ -67,7 +105,7 @@ func Collect(
 
 			in.People, in.Feed = people, !stateView
 			f := lookaround.Collect(ctx, in)
-			facts[i] = &f
+			found[i] = &f
 		})
 	}
 
@@ -85,7 +123,7 @@ func Collect(
 	} else {
 		var all []lookaround.Facts
 
-		for _, f := range facts {
+		for _, f := range found {
 			if f != nil {
 				all = append(all, *f)
 			}
@@ -97,18 +135,89 @@ func Collect(
 	boards := make([]lookaround.Board, len(entries))
 
 	for i, e := range entries {
-		switch {
-		case e.Err != nil:
+		switch err := cmp.Or(e.Err, failed[i]); {
+		case err != nil:
 			p := lookaround.Project{ID: e.ID, Name: filepath.Base(e.Main), Checkout: e.Main}
-			boards[i] = lookaround.Unreachable(p, e.Err, now, w, view)
+			boards[i] = lookaround.Unreachable(p, err, now, w, view)
 		case stateView:
-			boards[i] = lookaround.Derive(*facts[i], now, w.Since)
+			boards[i] = lookaround.Derive(*found[i], asOf[i], w.Since)
 		default:
-			boards[i] = lookaround.DeriveFeed(*facts[i], now, w)
+			boards[i] = lookaround.DeriveFeed(*found[i], now, w)
 		}
 	}
 
 	return boards
+}
+
+// A read is what one refresh of a project left: its snapshot, and the
+// warnings it printed, which every caller sharing it gets.
+type read struct {
+	snap     boardsnap.Snapshot
+	warnings string
+}
+
+// refreshes holds the one read running per project, checkout and edition.
+var refreshes singleflight.Group
+
+// refreshTimeout ends a read no caller is left to cancel.
+const refreshTimeout = 2 * time.Minute
+
+// snapshot is the target's facts: the saved ones when saved asks for them
+// and a file holds them, else a read, shared with whoever asks for the same
+// project meanwhile. A source that fails in it keeps its last good data.
+func snapshot(ctx context.Context, t *target.Target, now, since time.Time, saved bool) (read, error) {
+	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
+	key := boardsnap.Key(ctx, ledger.Where(ctx, main).Project, main)
+
+	return shared(ctx, key, now, saved, func(ctx context.Context, warn io.Writer) lookaround.Facts {
+		return lookaround.Collect(ctx, inputs(ctx, t, warn, since, false))
+	})
+}
+
+// shared answers key's snapshot from its file, or from the one read of key
+// running at a time, which collect makes and every caller waits on.
+func shared(
+	ctx context.Context,
+	key string,
+	now time.Time,
+	saved bool,
+	collect func(ctx context.Context, warn io.Writer) lookaround.Facts,
+) (read, error) {
+	path := boardsnap.Path(key)
+
+	if saved {
+		if snap, ok := boardsnap.Load(path); ok {
+			return read{snap: snap}, nil
+		}
+	}
+
+	done := refreshes.DoChan(key, func() (any, error) {
+		// the first caller's edition and environment, without its cancel: a
+		// client that goes away must not end the read for the others
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), refreshTimeout)
+		defer cancel()
+
+		var warnings bytes.Buffer
+
+		f := collect(ctx, &warnings)
+		old, kept := boardsnap.Load(path)
+		snap := boardsnap.Merge(f, now, old, kept)
+
+		if err := snap.Save(path); err != nil {
+			fmt.Fprintf(&warnings, "%s: the board was not saved: %v\n", edition.From(ctx).CLI(), err)
+		}
+
+		return read{snap: snap, warnings: warnings.String()}, nil
+	})
+
+	select {
+	case res := <-done:
+		r, _ := res.Val.(read)
+
+		return r, res.Err
+	case <-ctx.Done():
+		return read{}, ctx.Err()
+	}
 }
 
 // inputs binds the collectors to the target. A checkout with no origin
@@ -155,20 +264,8 @@ func inputs(
 		in.Project.Host = h.Name
 
 		if t.Effective.Review.Remote() {
-			in.RemoteOpen = func(ctx context.Context, number int) (bool, error) {
-				rv, err := reviews.NewReviewer(ctx, h, t.Effective.Review, strconv.Itoa(number))
-				if err != nil {
-					return false, err
-				}
-
-				switch _, err := rv.Pick(ctx); {
-				case err == nil:
-					return true, nil
-				case errors.Is(err, reviews.ErrNoReview):
-					return false, nil
-				default:
-					return false, err
-				}
+			in.RemoteOpen = func(ctx context.Context, numbers []int) (map[int]bool, map[int]error) {
+				return remoteOpen(ctx, h, t.Effective.Review, numbers)
 			}
 		}
 	}
@@ -187,6 +284,45 @@ func inputs(
 	}
 
 	return in
+}
+
+// remoteOpen is which of the requests hold a review of the declared remote
+// reviewer that nobody handled, by the one rule `f10 review pick` reads.
+func remoteOpen(
+	ctx context.Context, h hostops.Host, f facts.Review, numbers []int,
+) (map[int]bool, map[int]error) {
+	reviewers, errs := reviews.NewReviewers(ctx, h, f, numbers)
+	open := make(map[int]bool, len(reviewers))
+	sem := make(chan struct{}, scope.ScopeParallel)
+
+	var (
+		mu sync.Mutex
+		wg sync.WaitGroup
+	)
+
+	// a request the batch could not load whole asks the host on each read
+	for n, rv := range reviewers {
+		wg.Go(func() {
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
+			_, err := rv.Pick(ctx)
+
+			mu.Lock()
+			defer mu.Unlock()
+
+			switch {
+			case err == nil:
+				open[n] = true
+			case !errors.Is(err, reviews.ErrNoReview):
+				errs[n] = err
+			}
+		})
+	}
+
+	wg.Wait()
+
+	return open, errs
 }
 
 // repoInputs binds the collectors to a repository with no checkout: its host

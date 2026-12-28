@@ -8,6 +8,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
 // A BoardModel is what a renderer draws. board.html builds the same model in
@@ -24,6 +25,9 @@ type boardNote struct {
 	Name   string `json:"name"`
 	Status string `json:"status"`
 	Error  string `json:"error,omitempty"`
+	// Stale says a failed source's rows come from an earlier read, and how
+	// long before this board that read ran
+	Stale string `json:"stale,omitempty"`
 }
 
 type BoardLine struct {
@@ -65,7 +69,12 @@ func BoardLines(b lookaround.Board) BoardModel {
 		case s.Skipped:
 			m.Notes = append(m.Notes, boardNote{Name: s.Name, Status: "skipped"})
 		case !s.OK:
-			m.Notes = append(m.Notes, boardNote{Name: s.Name, Status: "failed", Error: s.Error})
+			n := boardNote{Name: s.Name, Status: "failed", Error: s.Error}
+			if s.Stale && s.ReadAt != nil {
+				n.Stale = "showing what it read " + textx.Age(b.GeneratedAt, *s.ReadAt) + " earlier"
+			}
+
+			m.Notes = append(m.Notes, n)
 		}
 	}
 

@@ -14,6 +14,9 @@ import (
 type Span struct {
 	Named              *lookaround.Window
 	Today, LastWorkday lookaround.Window
+	// Default is the state view with no window named: the one read whose
+	// facts are saved, since any other covers another span
+	Default bool
 }
 
 // From is where collection starts: the named window's start, or the
@@ -40,7 +43,7 @@ func ResolveSpan(
 	arg = strings.TrimSpace(arg)
 
 	if state && arg == "" {
-		return Span{Named: &lookaround.Window{Since: now.Add(-StateWindow)}}, nil
+		return Span{Named: &lookaround.Window{Since: now.Add(-StateWindow)}, Default: true}, nil
 	}
 
 	// a broken standup.md is its own error, not a window misspelled

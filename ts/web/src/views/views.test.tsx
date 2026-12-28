@@ -7,13 +7,13 @@ import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { AgentSchema, AgentStatus, WorkspaceSchema } from "../../../gen/agents/v1/agents_pb";
 import { AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
-import { NextSchema } from "../../../gen/f10/v1/board_pb";
+import { BoardFreshness, BoardSchema, BoardView, NextSchema, SourceSchema } from "../../../gen/f10/v1/board_pb";
 import { PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
 import { startOfToday } from "../format";
 import { caller } from "../session";
 import { api, openAsks } from "../store";
 import { AgentCard, agentRows } from "./Agents";
-import { NextLine } from "./Board";
+import { loadBoard, NextLine, staleLine } from "./Board";
 import { AskForm, initialAnswers } from "./Inbox";
 import { startReply, taskList } from "./Start";
 import { groups, RunCard, runState } from "./Status";
@@ -135,6 +135,73 @@ describe("NextLine", () => {
     expect(root.textContent).toBe("Next: f10 start FT-820");
     const both = mount(<NextLine next={create(NextSchema, { command: "x", text: "start it" })} />);
     expect(both.textContent).toBe("Next: start it");
+  });
+});
+
+describe("loadBoard", () => {
+  const now = new Date("2026-12-28T12:00:00Z");
+  const boardAt = (at: string, key: string) =>
+    create(BoardSchema, { generatedAt: timestampFromDate(new Date(at)), rows: [{ key }] });
+  const saved = boardAt("2026-12-28T11:00:00Z", "saved");
+  const full = boardAt("2026-12-28T12:00:00Z", "full");
+
+  it("shows the saved board, then the full read in its place", async () => {
+    const asked: (BoardFreshness | undefined)[] = [];
+    const shown: [string | undefined, boolean][] = [];
+    await loadBoard(
+      async (req) => {
+        asked.push(req.freshness);
+        return { board: req.freshness === BoardFreshness.SAVED ? saved : full };
+      },
+      "p",
+      BoardView.STATE,
+      (b, refreshing) => shown.push([b?.rows[0]?.key, refreshing]),
+      () => now.getTime(),
+    );
+    expect(asked).toEqual([BoardFreshness.SAVED, undefined]);
+    expect(shown).toEqual([
+      ["saved", true],
+      ["full", false],
+    ]);
+  });
+
+  it("keeps the saved board when the refresh fails", async () => {
+    const shown: (string | undefined)[] = [];
+    const load = loadBoard(
+      async (req) => {
+        if (req.freshness !== BoardFreshness.SAVED) throw new Error("host down");
+        return { board: saved };
+      },
+      "p",
+      BoardView.STATE,
+      (b) => shown.push(b?.rows[0]?.key),
+      () => now.getTime(),
+    );
+    await expect(load).rejects.toThrow("host down");
+    expect(shown).toEqual(["saved"]);
+  });
+
+  it("reads once when the saved answer is a board just read", async () => {
+    const get = vi.fn(async () => ({ board: full }));
+    await loadBoard(get, "p", BoardView.STATE, () => {}, () => now.getTime());
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the changes view once, with no saved board to ask for", async () => {
+    const get = vi.fn(async () => ({ board: full }));
+    await loadBoard(get, "p", BoardView.CHANGES, () => {}, () => now.getTime());
+    expect(get).toHaveBeenCalledWith({ project: "p", view: BoardView.CHANGES });
+  });
+
+  it("says a failed source shows what it read earlier", () => {
+    const s = create(SourceSchema, {
+      name: "host",
+      error: "HTTP 502",
+      stale: true,
+      readAt: timestampFromDate(new Date(Date.now() - 5 * 60_000)),
+    });
+    expect(staleLine(s)).toBe("host failed: HTTP 502 · showing what it read 5m ago");
+    expect(staleLine(create(SourceSchema, { name: "host", error: "HTTP 502" }))).toBe("host failed: HTTP 502");
   });
 });
 

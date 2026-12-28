@@ -58,8 +58,6 @@ type Reviewer struct {
 }
 
 // NewReviewer reads the request number names, or the current branch's.
-//
-
 func NewReviewer(ctx context.Context, h hostops.Host, f facts.Review, number string) (*Reviewer, error) {
 	pull, err := h.OpenReviews(ctx, number)
 	if err != nil {
@@ -67,6 +65,26 @@ func NewReviewer(ctx context.Context, h hostops.Host, f facts.Review, number str
 	}
 
 	return &Reviewer{H: h, Facts: f, pull: pull}, nil
+}
+
+// NewReviewers is a reviewer per request, the reviews the declared arrival
+// kind reads already loaded, in a query per batch of requests and never a
+// call per request. A request that could not be read is in the errors only.
+func NewReviewers(
+	ctx context.Context, h hostops.Host, f facts.Review, numbers []int,
+) (map[int]*Reviewer, map[int]error) {
+	pulls, errs := h.OpenReviewsOf(ctx, numbers, forge.ReviewNeed{
+		Comments: f.Arrives == facts.ArrivesComment,
+		Inline:   f.Arrives == facts.ArrivesInline,
+		Check:    f.Arrives == facts.ArrivesCheck,
+	})
+
+	out := make(map[int]*Reviewer, len(pulls))
+	for n, pull := range pulls {
+		out[n] = &Reviewer{H: h, Facts: f, pull: pull}
+	}
+
+	return out, errs
 }
 
 // Candidates lists every review, newest update first. A settled one counts as

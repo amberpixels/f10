@@ -66,7 +66,10 @@ func (s *boardService) GetBoard(
 	}
 
 	o := output(c)
-	boards := board.Collect(ctx, entries, &o.Stderr, now, span, stateView, m.GetRemote(), board.People(cfg.People))
+	saved := m.GetFreshness() == f10v1.BoardFreshness_BOARD_FRESHNESS_SAVED
+	boards := board.Collect(
+		ctx, entries, &o.Stderr, now, span, stateView, m.GetRemote(), saved, board.People(cfg.People),
+	)
 
 	pb, err := boardOf(boards[0])
 	if err != nil {

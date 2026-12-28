@@ -1,6 +1,14 @@
 import { useEffect, useState } from "preact/hooks";
 
-import { BoardView, type Board as BoardMsg, type Next } from "../../../gen/f10/v1/board_pb";
+import { timestampDate } from "@bufbuild/protobuf/wkt";
+
+import {
+  BoardFreshness,
+  BoardView,
+  type Board as BoardMsg,
+  type Next,
+  type Source,
+} from "../../../gen/f10/v1/board_pb";
 import { message } from "../api";
 import { ago } from "../format";
 import { api, projects } from "../store";
@@ -19,12 +27,43 @@ export function NextLine({ next }: { next?: Next }) {
   return null;
 }
 
+/** FRESH_MS is how new a saved board must be to stand as the full read: a
+ * project with nothing saved answers a saved read with a full one. */
+const FRESH_MS = 15_000;
+
+type GetBoard = (req: { project: string; view: BoardView; freshness?: BoardFreshness }) => Promise<{ board?: BoardMsg }>;
+
+/** loadBoard shows the saved state board at once, then the full read in
+ * its place. A failed refresh throws with the saved board still shown. The
+ * changes view is never saved, so it is read once. */
+export async function loadBoard(
+  get: GetBoard,
+  project: string,
+  view: BoardView,
+  show: (board: BoardMsg | null, refreshing: boolean) => void,
+  now = () => Date.now(),
+): Promise<void> {
+  if (view === BoardView.STATE) {
+    const saved = (await get({ project, view, freshness: BoardFreshness.SAVED })).board ?? null;
+    const at = saved?.generatedAt ? timestampDate(saved.generatedAt).getTime() : 0;
+    if (now() - at < FRESH_MS) return show(saved, false);
+    show(saved, true);
+  }
+  show((await get({ project, view })).board ?? null, false);
+}
+
+/** staleLine says a failed source still shows what it read earlier. */
+export function staleLine(s: Source): string {
+  return `${s.name} failed: ${s.error}` + (s.stale && s.readAt ? ` · showing what it read ${ago(s.readAt)}` : "");
+}
+
 export function Board(props: { project: string }) {
   const [project, setProject] = useState(props.project || projects.value[0]?.id || "");
   const [view, setView] = useState(BoardView.STATE);
   const [board, setBoard] = useState<BoardMsg | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     if (!project.trim()) return;
@@ -32,15 +71,24 @@ export function Board(props: { project: string }) {
     setBusy(true);
     const t = setTimeout(async () => {
       try {
-        const res = await api.board.getBoard({ project, view });
-        if (!gone) {
-          setBoard(res.board ?? null);
-          setError("");
-        }
+        await loadBoard(
+          (req) => api.board.getBoard(req),
+          project,
+          view,
+          (b, more) => {
+            if (gone) return;
+            setBoard(b);
+            setRefreshing(more);
+            setError("");
+          },
+        );
       } catch (e) {
         if (!gone) setError(message(e));
       } finally {
-        if (!gone) setBusy(false);
+        if (!gone) {
+          setBusy(false);
+          setRefreshing(false);
+        }
       }
     }, 300);
     return () => {
@@ -48,6 +96,8 @@ export function Board(props: { project: string }) {
       clearTimeout(t);
     };
   }, [project, view]);
+
+  const failed = board?.sources.filter((s) => !s.ok && !s.skipped) ?? [];
 
   return (
     <Section
@@ -68,6 +118,17 @@ export function Board(props: { project: string }) {
       </div>
       {error && <p class="error">{error}</p>}
       {busy && !board && <p class="muted">Loading…</p>}
+      {board && view === BoardView.STATE && (
+        <p class="muted small">
+          As of {ago(board.generatedAt)}
+          {refreshing && " · refreshing…"}
+        </p>
+      )}
+      {failed.map((s) => (
+        <p key={s.name} class="error small">
+          {staleLine(s)}
+        </p>
+      ))}
       {board && view === BoardView.STATE && (
         <div class="table">
           {board.rows.length === 0 && <p class="muted">No open tasks.</p>}

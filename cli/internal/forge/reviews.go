@@ -27,6 +27,10 @@ type ReviewPR struct {
 
 	owner, repo string // gh GraphQL needs them spelled out
 	viewer      string // the login the CLI acts as, read once
+
+	// loaded is what a batch read already holds of the request; nil, or a
+	// kind it lacks, and every read calls the host
+	loaded *loadedReviews
 }
 
 // A ReviewCommit is one of the request's commits, by its commit date.
@@ -113,6 +117,10 @@ func (h Host) IsLogin(declared, login string) bool {
 // want accepts. Every page is read: the oldest come first, so a review past
 // the first page is the newest one.
 func (p *ReviewPR) Comments(ctx context.Context, want func(login string) bool) ([]Note, error) {
+	if l := p.loaded; l != nil && l.hasComments {
+		return wanted(l.comments, want), nil
+	}
+
 	type note struct {
 		ID        int64     `json:"id"`
 		Body      string    `json:"body"`
@@ -167,6 +175,14 @@ func (p *ReviewPR) Comments(ctx context.Context, want func(login string) bool) (
 // accepts, its line comments folded into the body. GitLab has no review
 // object, so its reviewer's resolvable discussions fold into one.
 func (p *ReviewPR) InlineReviews(ctx context.Context, want func(login string) bool) ([]Note, error) {
+	if l := p.loaded; l != nil && l.hasInline {
+		if p.h.glab() {
+			return p.foldDiscussions(l.discussions, want), nil
+		}
+
+		return wanted(l.inline, want), nil
+	}
+
 	if p.h.glab() {
 		return p.discussions(ctx, want)
 	}
@@ -245,8 +261,14 @@ func (p *ReviewPR) ThreadsResolved(ctx context.Context, n Note) (bool, error) {
 		return n.Concluded, nil
 	}
 
-	threads, err := p.reviewThreads(ctx)
-	if err != nil {
+	var (
+		threads []reviewThread
+		err     error
+	)
+
+	if l := p.loaded; l != nil && l.hasInline {
+		threads = l.threads
+	} else if threads, err = p.reviewThreads(ctx); err != nil {
 		return false, err
 	}
 
@@ -281,6 +303,10 @@ func (p *ReviewPR) ResolveThreads(ctx context.Context, threads []string) error {
 // Checks is every check run on the head named name, or on GitLab every job
 // of the head pipeline; a finished job's log is its body.
 func (p *ReviewPR) Checks(ctx context.Context, name string) ([]Note, error) {
+	if l := p.loaded; l != nil && l.hasChecks {
+		return wanted(l.checks, func(run string) bool { return strings.EqualFold(run, name) }), nil
+	}
+
 	if p.h.glab() {
 		return p.pipelineJobs(ctx, name)
 	}
@@ -394,6 +420,10 @@ func (p *ReviewPR) FreshReactions(ctx context.Context, n Note) (map[string]bool,
 	path, ok := p.reactionPath(n)
 	if !ok {
 		return nil, nil
+	}
+
+	if fresh, ok := p.loaded.fresh(p.h, viewer, n); ok {
+		return fresh, nil
 	}
 
 	// gh calls them reactions with a content, glab award emoji with a name
@@ -526,15 +556,16 @@ func (p *ReviewPR) mrPath(tail string) string {
 	return "projects/:fullpath/merge_requests/" + p.Number + "/" + tail
 }
 
-func (p *ReviewPR) foldReviewComments(ctx context.Context, review *Note) error {
-	type reviewComment struct {
-		ID        int64     `json:"id"`
-		Path      string    `json:"path"`
-		Line      int       `json:"line"`
-		Body      string    `json:"body"`
-		UpdatedAt time.Time `json:"updated_at"`
-	}
+// A reviewComment is one line comment of a review, as REST spells it.
+type reviewComment struct {
+	ID        int64     `json:"id"`
+	Path      string    `json:"path"`
+	Line      int       `json:"line"`
+	Body      string    `json:"body"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
 
+func (p *ReviewPR) foldReviewComments(ctx context.Context, review *Note) error {
 	comments, err := decodePages[reviewComment](
 		ctx, p.h, issuePath("pulls/"+p.Number+"/reviews/"+review.ID+"/comments?per_page=100"),
 	)
@@ -542,6 +573,18 @@ func (p *ReviewPR) foldReviewComments(ctx context.Context, review *Note) error {
 		return err
 	}
 
+	if foldComments(review, comments) {
+		// a lookup problem must not fail a pick: the error is kept for the
+		// thread ack to report, the only step that needs the ids
+		review.Threads, review.ThreadsErr = p.threadsOf(ctx, review.ID)
+	}
+
+	return nil
+}
+
+// foldComments folds a review's line comments into its body and reports
+// whether it has any, so both ways of reading a review make one text.
+func foldComments(review *Note, comments []reviewComment) bool {
 	var b strings.Builder
 
 	b.WriteString(review.Body)
@@ -560,13 +603,7 @@ func (p *ReviewPR) foldReviewComments(ctx context.Context, review *Note) error {
 
 	review.Body = strings.TrimSpace(b.String())
 
-	if len(comments) > 0 {
-		// a lookup problem must not fail a pick: the error is kept for the
-		// thread ack to report, the only step that needs the ids
-		review.Threads, review.ThreadsErr = p.threadsOf(ctx, review.ID)
-	}
-
-	return nil
+	return len(comments) > 0
 }
 
 func (p *ReviewPR) threadsOf(ctx context.Context, reviewID string) ([]string, error) {
@@ -654,36 +691,43 @@ func (p *ReviewPR) loadRepo(ctx context.Context) error {
 	return nil
 }
 
-// discussions folds the reviewer's resolvable discussions into one review:
-// GitLab has no review object grouping them, so "the latest review" is the
-// set still open.
-func (p *ReviewPR) discussions(ctx context.Context, want func(login string) bool) ([]Note, error) {
-	type discussion struct {
-		ID    string `json:"id"`
-		Notes []struct {
-			ID         int64     `json:"id"`
-			Body       string    `json:"body"`
-			System     bool      `json:"system"`
-			Resolvable bool      `json:"resolvable"`
-			Resolved   bool      `json:"resolved"`
-			CreatedAt  time.Time `json:"created_at"`
-			UpdatedAt  time.Time `json:"updated_at"`
-			Author     struct {
-				Username string `json:"username"`
-			} `json:"author"`
-			Position *struct {
-				NewPath string `json:"new_path"`
-				NewLine int    `json:"new_line"`
-				HeadSHA string `json:"head_sha"`
-			} `json:"position"`
-		} `json:"notes"`
-	}
+// A discussion is one GitLab thread with its notes, as REST spells it.
+type discussion struct {
+	ID    string           `json:"id"`
+	Notes []discussionNote `json:"notes"`
+}
 
+type discussionNote struct {
+	ID         int64     `json:"id"`
+	Body       string    `json:"body"`
+	System     bool      `json:"system"`
+	Resolvable bool      `json:"resolvable"`
+	Resolved   bool      `json:"resolved"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
+	Author     struct {
+		Username string `json:"username"`
+	} `json:"author"`
+	Position *struct {
+		NewPath string `json:"new_path"`
+		NewLine int    `json:"new_line"`
+		HeadSHA string `json:"head_sha"`
+	} `json:"position"`
+}
+
+func (p *ReviewPR) discussions(ctx context.Context, want func(login string) bool) ([]Note, error) {
 	discussions, err := decodePages[discussion](ctx, p.h, p.mrPath("discussions?per_page=100"))
 	if err != nil {
 		return nil, err
 	}
 
+	return p.foldDiscussions(discussions, want), nil
+}
+
+// foldDiscussions folds the reviewer's resolvable discussions into one review:
+// GitLab has no review object grouping them, so "the latest review" is the
+// set still open.
+func (p *ReviewPR) foldDiscussions(discussions []discussion, want func(login string) bool) []Note {
 	review := Note{URL: p.URL, Inline: true, Concluded: true}
 
 	var b strings.Builder
@@ -728,13 +772,13 @@ func (p *ReviewPR) discussions(ctx context.Context, want func(login string) bool
 	}
 
 	if len(review.Threads) == 0 {
-		return nil, nil
+		return nil
 	}
 
 	review.Body = strings.TrimSpace(b.String())
 	review.SHA = cmp.Or(review.SHA, p.ShaBefore(review.CreatedAt))
 
-	return []Note{review}, nil
+	return []Note{review}
 }
 
 func (p *ReviewPR) pipelineJobs(ctx context.Context, name string) ([]Note, error) {

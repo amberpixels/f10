@@ -87,3 +87,36 @@ func TestBoardOfMatchesTheMessage(t *testing.T) {
 		}
 	}
 }
+
+// A failed source showing what it read earlier keeps its mark and the time
+// of that data on the wire, and a saved board the time it was read.
+func TestBoardOfKeepsAStaleSource(t *testing.T) {
+	t.Parallel()
+
+	readAt := time.Date(2026, 12, 28, 9, 0, 0, 0, time.UTC)
+
+	got, err := boardOf(lookaround.Board{
+		View:        lookaround.ViewState,
+		GeneratedAt: readAt.Add(time.Hour),
+		Sources: []lookaround.Source{
+			{Name: lookaround.SourceHost, Error: "HTTP 502", Stale: true, ReadAt: &readAt},
+			{Name: lookaround.SourceTracker, OK: true},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	host, tracker := got.GetSources()[0], got.GetSources()[1]
+	if !host.GetStale() || !host.GetReadAt().AsTime().Equal(readAt) || host.GetError() != "HTTP 502" {
+		t.Errorf("the stale source lost a field: %+v", host)
+	}
+
+	if tracker.GetStale() || tracker.GetReadAt() != nil {
+		t.Errorf("a fresh source reads as stale: %+v", tracker)
+	}
+
+	if !got.GetGeneratedAt().AsTime().Equal(readAt.Add(time.Hour)) {
+		t.Errorf("generated_at = %v", got.GetGeneratedAt().AsTime())
+	}
+}

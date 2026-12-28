@@ -62,6 +62,16 @@ func htmlBoards(t *testing.T) map[string]lookaround.Board {
 	}
 	boards["empty"] = empty
 
+	// a failed source showing what it read 90 minutes before
+	stale := empty
+	readAt := stale.GeneratedAt.Add(-90 * time.Minute)
+	stale.Sources = []lookaround.Source{
+		{Name: lookaround.SourceHost, Error: "HTTP 502", Stale: true, ReadAt: &readAt},
+		{Name: lookaround.SourceTracker, OK: true},
+		{Name: lookaround.SourceLocal, Skipped: true},
+	}
+	boards["stale"] = stale
+
 	// the shapes no recorded board holds: a task with no title beside a
 	// request, a request naming no task, an agent at work, an address that
 	// is not a web address, a title with a quote, a sentence for next

@@ -5,11 +5,20 @@
   "host": "gh",
   "repo": "acme/widgets",
   "calls": {
-    "gh pr list --state all --search is:open --json number,title,state,isDraft,headRefName,baseRefName,headRefOid,url,author,assignees,reviewRequests,reviews,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup,createdAt,updatedAt,mergedAt,mergedBy,closedAt,body,mergeCommit --limit 1000 -R acme/widgets": {
+    "gh pr list --state all --search is:open --json number,title,state,isDraft,headRefName,baseRefName,headRefOid,url,author,assignees,reviewRequests,reviews,reviewDecision,createdAt,updatedAt,mergedAt,mergedBy,closedAt,body,mergeCommit --limit 1000 -R acme/widgets": {
       "stdout": "[{\"number\": 7, \"title\": \"FT-7: rate limit\", \"state\": \"OPEN\", \"headRefName\": \"FT-7/rate\", \"baseRefName\": \"main\", \"url\": \"https://github.com/acme/widgets/pull/7\", \"author\": {\"login\": \"ann\"}, \"updatedAt\": \"2026-10-20T10:00:00Z\", \"body\": \"Summary.\"}]"
     },
-    "gh pr list --state all --search is:merged merged:>=2026-10-16T12:00:00Z --json number,title,state,isDraft,headRefName,baseRefName,headRefOid,url,author,assignees,reviewRequests,reviews,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup,createdAt,updatedAt,mergedAt,mergedBy,closedAt,body,mergeCommit --limit 1000 -R acme/widgets": {
+    "gh pr list --state all --search is:open --json number,statusCheckRollup --limit 1000 -R acme/widgets": {
+      "stdout": "[]"
+    },
+    "gh pr list --state all --search is:open --json number,mergeable,mergeStateStatus --limit 1000 -R acme/widgets": {
+      "stdout": "[{\"number\": 7}]"
+    },
+    "gh pr list --state all --search is:merged merged:>=2026-10-16T12:00:00Z --json number,title,state,isDraft,headRefName,baseRefName,headRefOid,url,author,assignees,reviewRequests,reviews,reviewDecision,createdAt,updatedAt,mergedAt,mergedBy,closedAt,body,mergeCommit --limit 1000 -R acme/widgets": {
       "stdout": "[{\"number\": 6, \"title\": \"FT-6: login\", \"state\": \"MERGED\", \"headRefName\": \"FT-6/login\", \"baseRefName\": \"main\", \"url\": \"https://github.com/acme/widgets/pull/6\", \"author\": {\"login\": \"bob\"}, \"updatedAt\": \"2026-10-19T10:00:00Z\", \"mergedAt\": \"2026-10-19T10:00:00Z\", \"body\": \"\"}]"
+    },
+    "gh pr list --state all --search is:merged merged:>=2026-10-16T12:00:00Z --json number,statusCheckRollup --limit 1000 -R acme/widgets": {
+      "stdout": "[]"
     },
     "gh api --paginate repos/acme/widgets/branches?per_page=100": {
       "stdout": "[{\"name\":\"main\"}]"

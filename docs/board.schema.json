@@ -139,6 +139,13 @@
         },
         "took_ms": {
           "type": "integer"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "read_at": {
+          "type": "string",
+          "format": "date-time"
         }
       },
       "additionalProperties": false,

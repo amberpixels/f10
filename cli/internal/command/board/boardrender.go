@@ -79,7 +79,12 @@ func renderSources(w io.Writer, b lookaround.Board, project string) {
 		case lookaround.NoteLocalOnly:
 			fmt.Fprintln(w, lead+faint.Render(lookaround.NoteLocalOnly))
 		default:
-			fmt.Fprintln(w, lead+red.Render(n.Name+"  failed")+"  "+faint.Render(n.Error))
+			line := lead + red.Render(n.Name+"  failed") + "  " + faint.Render(n.Error)
+			if n.Stale != "" {
+				line += "  " + n.Stale
+			}
+
+			fmt.Fprintln(w, line)
 		}
 	}
 }

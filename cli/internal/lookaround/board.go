@@ -75,7 +75,8 @@ const (
 )
 
 // A Source is one collector's result: ok with its facts in, failed with
-// its error and nothing from it, or skipped on purpose.
+// its error, or skipped on purpose. A failed one contributes nothing, unless
+// it is stale: then the board shows what it last read.
 type Source struct {
 	Name    string   `json:"name"`
 	OK      bool     `json:"ok"`
@@ -83,6 +84,10 @@ type Source struct {
 	Error   string   `json:"error,omitempty"`
 	Notes   []string `json:"notes,omitempty"`
 	TookMS  int64    `json:"took_ms"`
+	// Stale marks a failed source whose rows come from an earlier read,
+	// and ReadAt is when that read ran
+	Stale  bool       `json:"stale,omitempty"`
+	ReadAt *time.Time `json:"read_at,omitempty"`
 }
 
 // The stages, in the order the board lists rows.

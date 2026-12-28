@@ -126,6 +126,15 @@ function localDate(iso) {
 
 // group() mirrors lookaround.StateGroup: a row held only by its base,
 // with no work of its own, is still next
+// textx.Age: seconds under a minute, then the largest whole unit that fits
+function age(now, then) {
+  var d = Math.max(Math.round((new Date(now) - new Date(then)) / 1000), 0);
+  if (d < 60) return d + "s";
+  if (d < 3600) return Math.floor(d / 60) + "m";
+  if (d < 86400) return Math.floor(d / 3600) + "h";
+  return Math.floor(d / 86400) + "d";
+}
+
 function group(r) {
   var w = r.where || {};
   if (r.stage === "next") return "next";
@@ -226,7 +235,11 @@ function model(board) {
     if (s.skipped && (s.notes || []).indexOf("local only") >= 0) m.notes.push({ name: s.name, status: "local only" });
     else if (s.skipped && (feed || localOnly)) return;
     else if (s.skipped) m.notes.push({ name: s.name, status: "skipped" });
-    else if (!s.ok) m.notes.push({ name: s.name, status: "failed", error: s.error || "" });
+    else if (!s.ok) {
+      var note = { name: s.name, status: "failed", error: s.error || "" };
+      if (s.stale && s.read_at) note.stale = "showing what it read " + age(board.generated_at, s.read_at) + " earlier";
+      m.notes.push(note);
+    }
   });
   if (feed) return feedModel(board, m);
   var rows = board.rows || [];
@@ -290,7 +303,8 @@ function render(board, m) {
   if (m.notes.length) {
     out += '<ul class="notes">' + m.notes.map(function (n) {
       return '<li class="' + esc(n.status) + '"><span class="name">' + esc(n.name) + '</span> <span class="status">' +
-        esc(n.status) + "</span>" + (n.error ? ' <span class="faint">' + esc(n.error) + "</span>" : "") + "</li>";
+        esc(n.status) + "</span>" + (n.error ? ' <span class="faint">' + esc(n.error) + "</span>" : "") +
+        (n.stale ? " " + esc(n.stale) : "") + "</li>";
     }).join("") + "</ul>";
   }
 
