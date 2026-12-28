@@ -114,15 +114,10 @@ func (s *runService) GetRunStatus(
 
 // noRunError gives a task with no run the not-found code, so a client tells
 // that normal state from a failure. A no-run answer the tracker's failure
-// stands behind stays a failure, and says why.
+// stands behind stays a failure, whose cause the reader warned about.
 func noRunError(err error) error {
-	unread, none := statusview.NoRun(err)
-
-	switch {
-	case !none:
+	if unread, none := statusview.NoRun(err); !none || unread != nil {
 		return err
-	case unread != nil:
-		return fmt.Errorf("%w (its subtasks were not read: %w)", err, unread)
 	}
 
 	return connect.NewError(connect.CodeNotFound, err)

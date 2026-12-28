@@ -9,6 +9,7 @@ import {
   type FindingsRound,
   type TaskCard,
 } from "../../../gen/f10/v1/artifacts_pb";
+import { PrintedSchema } from "../../../gen/f10/v1/caller_pb";
 import type { RunStatus, Subtask } from "../../../gen/f10/v1/runs_pb";
 import { message, P } from "../api";
 import { ago } from "../format";
@@ -236,14 +237,26 @@ export function ownRun(list: RunStatus[], task: string): RunStatus | null {
   return list.find(own) ?? null;
 }
 
-async function readRun(key: string, project: string, task: string): Promise<RunRead> {
+/** warned is what the daemon printed before a call failed, which names the cause its error leaves out. */
+function warned(e: unknown): string {
+  return ConnectError.from(e)
+    .findDetails(PrintedSchema)
+    .map((p) => p.stderr.trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
+async function readRun(key: string, project: string, task: string, was: RunRead | null): Promise<RunRead> {
   try {
     const res = await api.runs.getRunStatus({ project, task });
     return { key, status: ownRun(res.runs, task), subtasks: res.subtasks, error: "" };
   } catch (e) {
     // a task with no run is a normal state, which the daemon answers as not found
-    const none = ConnectError.from(e).code === Code.NotFound;
-    return { key, status: null, subtasks: [], error: none ? "" : message(e) };
+    if (ConnectError.from(e).code === Code.NotFound) return { key, status: null, subtasks: [], error: "" };
+    // a read that failed says nothing about the run, so the one on the page stays
+    const kept = was?.key === key ? was : null;
+    const error = [message(e), warned(e)].filter(Boolean).join(" · ");
+    return { key, status: kept?.status ?? null, subtasks: kept?.subtasks ?? [], error };
   }
 }
 
@@ -311,6 +324,7 @@ export function TaskView(props: { root: string; task: string }) {
   // The run status can take longer than the gap between two live events, so
   // an event never drops the read in flight: it asks for one more after it.
   const flight = useRef({ key: "", busy: false, again: false });
+  const last = useRef<RunRead | null>(null);
 
   useEffect(() => {
     if (!can(c, P.status)) return;
@@ -323,10 +337,11 @@ export function TaskView(props: { root: string; task: string }) {
     (async () => {
       do {
         f.again = false;
-        const next = await readRun(key, root, task);
+        const next = await readRun(key, root, task, last.current);
         // another task's page, or none, took the flight over
         if (flight.current !== f) return;
         rememberTitles(root, next.subtasks);
+        last.current = next;
         setRead(next);
       } while (f.again);
       f.busy = false;

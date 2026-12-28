@@ -25,6 +25,7 @@ import {
   WhereSchema,
   WhoSchema,
 } from "../../../gen/f10/v1/board_pb";
+import { PrintedSchema } from "../../../gen/f10/v1/caller_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import {
   GateSchema,
@@ -409,6 +410,42 @@ describe("a task's page", () => {
     expect(root.querySelector("h2")!.textContent).toContain("Sort the list by date");
     expect([...root.querySelectorAll("button")].some((b) => b.textContent === "Start")).toBe(true);
     expect(root.querySelector(".error")!.textContent).toContain("the tracker did not answer");
+  });
+
+  it("keeps the run on the page when a later read of it fails, and says what the daemon warned", async () => {
+    local();
+    const running = create(GetRunStatusResponseSchema, {
+      runs: [
+        create(RunStatusSchema, {
+          run: create(RunSchema, { task: "FT-70", skill: "ship", leaf: "implement" }),
+          gates: [create(GateSchema, { step: "implement", state: "running" })],
+        }),
+      ],
+    });
+    const failed = new ConnectError("FT-70 has no branch here: no run to read", Code.Unknown, undefined, [
+      { desc: PrintedSchema, value: { stderr: "warning: reading the subtasks: HTTP 502\n" } },
+    ]);
+    let asked = 0;
+    vi.spyOn(api.runs, "getRunStatus").mockImplementation(((req: { task?: string }) => {
+      if (req.task !== "FT-70") return Promise.resolve(create(GetRunStatusResponseSchema, {}));
+      return ++asked === 1 ? Promise.resolve(running) : Promise.reject(failed);
+    }) as never);
+    cardOf("FT-70", "Sort the list by date");
+
+    const root = mount(<TaskView root={P} task="FT-70" />);
+    await tick();
+    await tick();
+    expect(root.querySelector(".gates")).not.toBeNull();
+
+    runs.value = [];
+    await tick();
+    await tick();
+
+    expect(asked).toBe(2);
+    expect(root.querySelector(".gates")).not.toBeNull();
+    expect(root.querySelector(".error")!.textContent).toBe(
+      "FT-70 has no branch here: no run to read · warning: reading the subtasks: HTTP 502",
+    );
   });
 
   it("keeps the run when the card fails", async () => {

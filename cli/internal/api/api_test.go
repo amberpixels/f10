@@ -163,8 +163,8 @@ func TestNoRunErrorCodes(t *testing.T) {
 
 	unread := noRunError(statusview.SubtasksUnreadError{Err: none, Cause: errors.New("HTTP 502")})
 	if connect.CodeOf(unread) == connect.CodeNotFound ||
-		unread.Error() != "FT-1 has no branch here: no run to read (its subtasks were not read: HTTP 502)" {
-		t.Errorf("an unread parent = %v, want a failure naming the tracker's error", unread)
+		unread.Error() != "FT-1 has no branch here: no run to read" {
+		t.Errorf("an unread parent = %v, want a failure in the words status prints", unread)
 	}
 
 	other := errors.New("no such project")
