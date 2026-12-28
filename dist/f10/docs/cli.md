@@ -2515,9 +2515,10 @@ A row's areas are the directories of its faulty lines.
 | `review-again` | `unreviewed` rows of reason `changed-after-review`, across the project | 3 rows | the review entry moved in `flows` |
 | `judge-guardrail` | `out-of-reach` rows whose trigger is in the review group, per area | 3 rows | a line under Guardrails |
 | `plan-test` | `out-of-reach` rows whose trigger is in one test group, per area | 3 rows | a required test in the plan overlay |
-| `lighter-flow` | tasks whose primary area it is, each at least 30 days old with a review round, none with a regression at any time, and a median of no finding fixed | 10 tasks | a `flow_by_area` entry to a shorter flow |
+| `lighter-flow` | tasks whose primary area it is, each at least 30 days old with a review round, none with a regression at any time, no regression on the area's own lines, and a median of no finding fixed | 10 tasks | a `flow_by_area` entry to a shorter flow |
 
-A task's primary area is the directory holding most of its changed lines, with `dist/`, `docs/` and `testdata/` left out, because `flow_by_area` routes a whole task.
+A task's primary area is the directory holding most of its changed lines, because `flow_by_area` routes a whole task.
+Paths that say nothing about what a task is about do not count toward it: `testdata/`, the lockfiles, generated files and snapshots `f10 standup` treats as upkeep, and the project's own `standup.upkeep` globs, where a generated mirror of the sources belongs.
 A row with no fault trigger makes no `review-question`, `judge-guardrail` or `plan-test`, and reasons `review-not-run`, `no-flow` and none make no candidate.
 So rows written before the fault pattern and the reason were recorded support no proposal.
 

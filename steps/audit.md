@@ -135,7 +135,7 @@ Report the report's absolute path, and under it the count of bugs (verified and 
 
 The regressions the ledger records say where the process let a fault through, and a proposal is an edit to the project's instructions that answers a run of them.
 `f10 audit map` counts them, so a threshold is never the agent's call: its `proposals` block lists each **candidate** that reached its threshold, with the rows behind it.
-It counts the regressions found in the 90 days before HEAD, or in the window when that is longer, because audits run days apart and one kind of miss would otherwise be split over several.
+It counts the regressions found in the 90 days before now, or in the window when that reaches further back, because audits run days apart and one kind of miss would otherwise be split over several.
 The main agent runs this section after merge and verify and before it writes the report.
 With no candidate, the report's section is `## Process proposals - none` and nothing else here runs.
 
@@ -153,12 +153,13 @@ With no candidate, the report's section is `## Process proposals - none` and not
      Never move a judge that the flow runs last.
    - `judge-guardrail` (`out-of-reach` rows in one area that a reviewer's kind of thinking would have exposed): one line under `project.md → Guardrails`, naming the area and the harm the rows share.
    - `plan-test` (`out-of-reach` rows in one area that a kind of test would have exposed): one line in the plan overlay `plan.md`, saying a plan that touches the area includes a test of that kind.
-   - `lighter-flow` (an area whose tasks are many, at least 30 days old, mostly fixed nothing in review and never regressed): a `flow_by_area` entry that maps the area to a declared flow with fewer entries than `default`.
+   - `lighter-flow` (an area whose tasks are many, at least 30 days old, mostly fixed nothing in review and never regressed, and whose own lines no regression names): a `flow_by_area` entry that maps the area to a declared flow with fewer entries than `default`.
      Never pick a flow with `push`, or one that `untracked` lists.
      With no such flow declared, the edit adds one, and the proposal says so.
 2. **Drop** a candidate, with its reason, in these cases:
    - the file already holds the change;
    - an earlier report records the same key as rejected, with the same rows, so a rejected key is proposed again only when it has a new row;
+   - a `lighter-flow` candidate whose key an earlier report records as rejected, unless it now names at least ten tasks the rejected one did not, because its evidence is tasks and a list of them grows by itself as tasks age;
    - a `review-question` candidate whose reviewer questions share no concrete question, because unrelated bugs can share a broad trigger and a line generalised from them tells a reviewer nothing;
    - a `review-again` candidate left with fewer rows than its threshold once the rows that support no edit are set aside.
 3. **Ask** once, with `AskUserQuestion`: a question per proposal, showing the diff, the count against its threshold and the bug ids, with accept and reject.
@@ -168,8 +169,9 @@ With no candidate, the report's section is `## Process proposals - none` and not
    After an edit to the frontmatter, run `f10 config`.
    An edit it refuses is undone, and the proposal is `failed`.
 5. **Record** each proposal in the report's `## Process proposals` section: its key, the target file, the diff, the rows (bug, origin task and lines) and its outcome.
+   A `lighter-flow` proposal has no rows, so it records its task ids instead.
    The outcome is one of `accepted`, `rejected`, `undecided`, `dropped` with its reason, or `failed`.
-   The next audit reads the key and the rows from here, so it does not propose a rejected change twice.
+   The next audit reads the key and the rows or tasks from here, so it does not propose a rejected change twice.
 
 A proposal never becomes a task, and the capture below never names one.
 

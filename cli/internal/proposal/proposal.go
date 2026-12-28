@@ -216,6 +216,16 @@ func lighter(in Input) []Candidate {
 	facts := history.TaskFacts(in.Events, ids, time.Time{}) // a regression at any time counts
 	byArea := map[string][]Task{}
 
+	// an area whose own lines regressed is not clean, whatever task the
+	// fault came from and however old it is
+	faulty := map[string]bool{}
+
+	for _, f := range history.LatestRegressions(in.Events, time.Time{}) {
+		for _, a := range Areas(f.GetLines()) {
+			faulty[a] = true
+		}
+	}
+
 	for _, t := range in.Tasks {
 		if t.Area != "" {
 			byArea[t.Area] = append(byArea[t.Area], t)
@@ -228,7 +238,7 @@ func lighter(in Input) []Candidate {
 		var (
 			aged  []string
 			fixed []int
-			clean = true
+			clean = !faulty[area]
 		)
 
 		for _, t := range tasks {

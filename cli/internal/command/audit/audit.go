@@ -22,6 +22,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/pain"
 	"github.com/amberpixels/f10/cli/internal/proposal"
 	"github.com/amberpixels/f10/cli/internal/regression"
+	"github.com/amberpixels/f10/cli/internal/standup"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -116,7 +117,7 @@ func runMap(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	lookback := primaryAreas(back)
+	lookback := primaryAreas(back, t.Effective.UpkeepPaths)
 
 	// one read serves both: the range's tasks for pain, the lookback's for proposals
 	ids := make([]string, 0, len(m.Tasks)+len(lookback))
@@ -338,17 +339,21 @@ func areaTasks(tasks []Task) []pain.AreaTasks {
 	return out
 }
 
-// offArea reports a path every task touches whatever it is about, so it
-// never decides a task's primary area.
-func offArea(file string) bool {
-	return strings.HasPrefix(file, "dist/") || strings.HasPrefix(file, "docs/") ||
-		strings.Contains("/"+file, "/testdata/")
+// offArea reports a path that says nothing about what a task is about, so
+// it never decides a task's primary area: test data, a file nobody writes by
+// hand, and the globs the project declares as upkeep.
+func offArea(file string, upkeep []string) bool {
+	if strings.Contains("/"+file, "/testdata/") || standup.UpkeepPath(file) {
+		return true
+	}
+
+	return slices.ContainsFunc(upkeep, func(g string) bool { return standup.Glob(g, file) })
 }
 
 // primaryAreas is each task of the commits with the directory holding most
 // of its changed lines and its newest commit: flow_by_area routes a whole
 // task, so a task counts toward one area.
-func primaryAreas(commits []Commit) []proposal.Task {
+func primaryAreas(commits []Commit, upkeep []string) []proposal.Task {
 	type sum struct {
 		id    string
 		at    time.Time
@@ -375,7 +380,7 @@ func primaryAreas(commits []Commit) []proposal.Task {
 		}
 
 		for _, f := range c.Files {
-			if !offArea(f.Path) {
+			if !offArea(f.Path, upkeep) {
 				s.lines[Area(f.Path)] += f.Added + f.Deleted
 			}
 		}

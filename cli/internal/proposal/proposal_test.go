@@ -205,6 +205,15 @@ func TestLighterFlow(t *testing.T) {
 		t.Errorf("one regression: %s", keys(cs))
 	}
 
+	// faulty lines in the area disqualify it, whatever task they came from
+	faulty := lighterInput(10)
+	faulty.Events = append(faulty.Events, found("FT-98", 200,
+		&ledger.RegressionFoundPayload{OriginTask: "FT-0", Class: regression.Missed, Lines: []string{"a/x.go:3"}}))
+
+	if cs := Build(faulty); len(cs) != 0 {
+		t.Errorf("a regression on the area's lines: %s", keys(cs))
+	}
+
 	fixing := lighterInput(10)
 	for i := 1; i <= 5; i++ {
 		fixing.Events = append(fixing.Events, fix(fmt.Sprintf("FT-%d", i), "1"))

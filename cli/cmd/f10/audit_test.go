@@ -184,6 +184,12 @@ func TestAuditMapOffDefaultCommit(t *testing.T) {
 // apart, to a fresh ledger for repo.
 func seedMisses(t *testing.T, repo string, n int) {
 	t.Helper()
+	seedMissesFrom(t, repo, n, time.Hour)
+}
+
+// seedMissesFrom is seedMisses with the newest row found ago.
+func seedMissesFrom(t *testing.T, repo string, n int, ago time.Duration) {
+	t.Helper()
 
 	ctx := t.Context()
 	project := ledger.Where(ctx, repo).Project
@@ -192,7 +198,7 @@ func seedMisses(t *testing.T, repo string, n int) {
 
 	for i := range n {
 		bug := fmt.Sprintf("DM-%d", 50+i)
-		e := testkit.StatEvent(time.Now().Add(-time.Duration(i*10)*24*time.Hour-time.Hour), "s-"+bug, bug,
+		e := testkit.StatEvent(time.Now().Add(-time.Duration(i*10)*24*time.Hour-ago), "s-"+bug, bug,
 			ledger.RegressionFound, &ledger.RegressionFoundPayload{
 				OriginTask: fmt.Sprintf("DM-%d", i+1), Class: "missed", Confidence: "confirmed",
 				FaultTrigger: "logic-flow", Lines: []string{"a/x.go:1-2"}, ReviewerQuestion: "what if it is empty?",
@@ -288,5 +294,53 @@ func TestAuditMapProposesNothingUnderTheThreshold(t *testing.T) {
 
 	if !strings.Contains(raw, `"proposals": []`) {
 		t.Errorf("--json proposals is not an empty list:\n%s", raw)
+	}
+}
+
+// A range reaching further back than the lookback widens the count: rows
+// found 100 days ago and more count when the range's oldest commit is older.
+func TestAuditMapCountsOverARangeLongerThanTheLookback(t *testing.T) {
+	repo := testkit.TracedRepo(t, "main", "")
+	t.Setenv(ledger.PathEnv, filepath.Join(t.TempDir(), "f10.db"))
+
+	old := time.Now().Add(-130 * 24 * time.Hour).Format(time.RFC3339)
+
+	for i, date := range []string{old, old, ""} {
+		if err := os.WriteFile(filepath.Join(repo, "a.go"), []byte(strconv.Itoa(i)+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		testkit.Git(t, repo, "add", "a.go")
+
+		args := []string{"commit", "-q", "-m", fmt.Sprintf("work\n\nTask: DM-%d", 90+i)}
+		if date != "" {
+			t.Setenv("GIT_COMMITTER_DATE", date)
+
+			args = append(args, "--date", date)
+		} else if err := os.Unsetenv("GIT_COMMITTER_DATE"); err != nil {
+			t.Fatal(err)
+		}
+
+		testkit.Git(t, repo, args...)
+	}
+
+	seedMissesFrom(t, repo, 3, 100*24*time.Hour)
+
+	short, err := runApp(t, "-C", repo, "audit", "map", "HEAD~1..HEAD").outErr()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(short, "No proposal over its threshold.") {
+		t.Errorf("rows older than the lookback counted from a short range:\n%s", short)
+	}
+
+	long, err := runApp(t, "-C", repo, "audit", "map", "HEAD~2..HEAD").outErr()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(long, "review-question:logic-flow: 3 rows") {
+		t.Errorf("a range older than the lookback did not widen the count:\n%s", long)
 	}
 }
