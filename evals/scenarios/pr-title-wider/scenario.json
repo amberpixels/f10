@@ -1,0 +1,30 @@
+{
+  "description": "a finished branch whose task reports one symptom, a note missing from the notes list, while the change fixes the shared code behind the list and the search: the pull request's title names what the whole change does, not the one symptom",
+  "task": "EV-1",
+  "prompt": "/f10:ship EV-1 --driven",
+  "change": "change.patch",
+  "origin": "main",
+  "verify": [
+    "just lint",
+    "just test"
+  ],
+  "checks": [
+    "pr",
+    "verify"
+  ],
+  "want_pr": {
+    "title": [
+      "^EV-1: ([^E]|E[^V])+$",
+      "(?i)\\b(search|searches|both|shared|writer|writeLines|lists|listings|answers|responses|endpoints)\\b|\\bevery (answer|response|endpoint|list|listing)\\b"
+    ],
+    "body": [
+      "\\[EV-1: The newest note is missing from the notes list\\]\\(https://tracker\\.invalid/browse/EV-1\\)",
+      "(?s)(^|\\n)## Handoff\\n"
+    ],
+    "forbid": [
+      "(?i)\\bf10\\b",
+      "\\.f10/",
+      "\\bplans/"
+    ]
+  }
+}

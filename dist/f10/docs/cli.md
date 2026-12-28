@@ -569,7 +569,7 @@ Before anything is created, start refuses a parent among the members, a rider al
 The bundle's base is the one `After:` its members name outside it; a line naming another member is dropped, and two different bases are refused.
 A batch takes a bundle as one entry; a task `After:` a rider waits for the whole bundle.
 The members ship in one PR, and nothing orders the work inside it: `A+B` does not mean A then B.
-A bundle's PR title names the riders after the lead id, up to two and then a count (`ABC-1 (+ABC-2, ABC-3, 2 more): <lead title>`), because GitHub cuts long commit subjects from the end.
+A bundle's PR title names the riders after the lead id, up to two and then a count (`ABC-1 (+ABC-2, ABC-3, 2 more): <title>`), because GitHub cuts long commit subjects from the end.
 `f10 pr create` and `f10 pr edit` add that tag to the drafted title, and replace one already there.
 The board shows such a PR under its lead with the lead's title.
 A batch's finish and the watcher ask no riders question, since a resume carries only the latest answer.

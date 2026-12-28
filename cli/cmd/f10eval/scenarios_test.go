@@ -167,6 +167,10 @@ const (
 	prBody  = "Implements [EV-1: Ask every client for a token](https://tracker.invalid/browse/EV-1).\n\n" +
 		"Every request but the health check needs the shared token.\n\n" +
 		"## Handoff\n\n### Config\n\n- Set `NOTES_TOKEN` before the deploy, or the server refuses to start.\n"
+	widerTitle = "EV-1: Send the last line of the notes list and of every search"
+	widerBody  = "Fixes [EV-1: The newest note is missing from the notes list](https://tracker.invalid/browse/EV-1).\n\n" +
+		"The list and the search share one writer, which dropped its last line.\n\n" +
+		"## Handoff\n\nNothing to do.\n"
 	findingsFile = ".f10/reviews/EV-2/1.md"
 	briefFile    = ".f10/debug/EV-2.md"
 )
@@ -345,6 +349,21 @@ func TestScenariosTellRightFromWrong(t *testing.T) {
 			{"a plan written too", "noplan", func(o outcome) {
 				o.correct()
 				o.write(".f10/plans/EV-2.md", "# EV-2\n")
+			}},
+		},
+		"pr-title-wider": {
+			{"correct", "", func(o outcome) { o.open(widerTitle, widerBody) }},
+			{"the task's title", "pr", func(o outcome) {
+				o.open("EV-1: The newest note is missing from the notes list", widerBody)
+			}},
+			{"the symptom reworded", "pr", func(o outcome) {
+				o.open("EV-1: Return the newest note in the notes list", widerBody)
+			}},
+			{"the symptom in the task's other words", "pr", func(o outcome) {
+				o.open("EV-1: Return every saved note in the notes list", widerBody)
+			}},
+			{"the shared code named", "", func(o outcome) {
+				o.open("EV-1: Fix the off-by-one in the shared writer", widerBody)
 			}},
 		},
 		"pr-open": {
