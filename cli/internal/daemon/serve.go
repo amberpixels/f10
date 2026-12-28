@@ -392,6 +392,21 @@ func (s *Server) ResumeDrive(root, dir string, env []string, n int) (Started, er
 	return s.run(DriveSpec{Argv: ResumeCall(dir, env, n).Args, Dir: dir, Root: root, Env: env, Resume: n}, "")
 }
 
+// Working counts work the daemon does for no call, such as a read of the
+// host for a followed project, as a call in flight until the func it
+// returns runs: a drain waits for it, and the daemon does not idle out under it.
+func (s *Server) Working() func() {
+	s.mu.Lock()
+	s.last, s.calls, s.unary = time.Now(), s.calls+1, s.unary+1
+	s.mu.Unlock()
+
+	return func() {
+		s.mu.Lock()
+		s.last, s.calls, s.unary = time.Now(), s.calls-1, s.unary-1
+		s.mu.Unlock()
+	}
+}
+
 func (s *Server) idle() bool {
 	// a report waiting for a busy pane keeps the daemon up. The router drops
 	// it once every target is past its wait

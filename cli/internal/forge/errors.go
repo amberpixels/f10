@@ -20,6 +20,9 @@ var (
 	// ErrMissingLabel is the host refusing a label it does not have, which gh
 	// checks before it writes anything.
 	ErrMissingLabel = errors.New("the host has no such label")
+	// ErrRateLimited is the host refusing a call because too many were made:
+	// its primary limit, or a secondary one for calls made too fast.
+	ErrRateLimited = errors.New("rate limited by the host")
 )
 
 // An Error is a host CLI exiting non-zero. Its text is the CLI's own stderr,
@@ -57,6 +60,10 @@ func classify(stderr string) error {
 		}
 	}
 
+	if rateLimited.MatchString(stderr) {
+		return ErrRateLimited
+	}
+
 	if serverError.MatchString(stderr) {
 		return ErrTransient
 	}
@@ -83,4 +90,10 @@ func MissingLabel(err error) string {
 // serverError is gh's `HTTP 5xx` and glab's `5xx <reason>` status lines.
 var serverError = regexp.MustCompile(
 	`HTTP 5\d\d\b|\b5\d\d (Bad Gateway|Service Unavailable|Gateway Time-?out|Internal Server Error)`,
+)
+
+// rateLimited is both hosts' wording for a limit: GitHub's primary and
+// secondary ones, and the 429 either CLI prints.
+var rateLimited = regexp.MustCompile(
+	`(?i)rate limit exceeded|secondary rate limit|abuse detection|HTTP 429|\b429 Too Many Requests`,
 )

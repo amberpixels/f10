@@ -335,14 +335,7 @@ func (p pull) checks() string {
 	}
 
 	if n := p.HeadCommit.Nodes; len(n) > 0 && n[0].Commit.Rollup != nil {
-		switch strings.ToUpper(n[0].Commit.Rollup.State) {
-		case "SUCCESS":
-			return Green
-		case "FAILURE", "ERROR":
-			return Red
-		default:
-			return Pending
-		}
+		return rollupState(n[0].Commit.Rollup.State)
 	}
 
 	out := ""

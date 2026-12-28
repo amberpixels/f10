@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
 	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/day"
+	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx/gitxtest"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -57,7 +58,23 @@ func daySrc(t *testing.T, now time.Time, rows ...lookaround.Row) (daySources, *d
 		place: place,
 		now:   now,
 		zone:  "Europe/Kyiv",
-		saved: func() (lookaround.Board, bool) { return lookaround.Board{Rows: rows}, true },
+		// the saved board follows what the host was last read to say, as the
+		// recorded changes laid over the file make it
+		saved: func() (lookaround.Board, bool) {
+			out := make([]lookaround.Row, len(rows))
+
+			for i, r := range rows {
+				out[i] = r
+
+				if pr := r.Where.PR; pr != nil && len(host.asked) > 0 && host.states[pr.Number].Status != "" {
+					now := *pr
+					now.State = host.states[pr.Number].Status
+					out[i].Where.PR = &now
+				}
+			}
+
+			return lookaround.Board{Rows: out}, true
+		},
 		refs: func(ids []string) map[string]ledger.TaskRef {
 			out := map[string]ledger.TaskRef{}
 
@@ -80,13 +97,11 @@ func daySrc(t *testing.T, now time.Time, rows ...lookaround.Row) (daySources, *d
 				ledger.Filter{Project: place.Project, Kinds: day.Kinds})
 		},
 		record: func(events ...ledger.Event) { ledger.Record(t.Context(), events...) },
+		changes: func() ([]ledger.Event, error) {
+			return ledger.ReadEvents(t.Context(), ledger.Path(t.Context()),
+				ledger.Filter{Project: place.Project, Kinds: follow.Kinds})
+		},
 	}, host
-}
-
-func at(src daySources, now time.Time) daySources {
-	src.now = now
-
-	return src
 }
 
 func proposal(tasks ...string) *f10v1.DayProposed {
@@ -226,16 +241,16 @@ func TestDayCheckRecordsAMergeOnce(t *testing.T) {
 	host.states[11] = forge.PullState{Status: forge.Merged, MergedAt: merged, Title: "First", Additions: 9}
 	host.states[12] = forge.PullState{Status: forge.Open, Additions: 70, Deletions: 30}
 
-	s.check(src)
+	s.check(t.Context(), src)
 
 	// inside the interval the host is not asked again
-	s.check(at(src, monday.Add(dayCheckEvery/2)))
+	s.check(t.Context(), at(src, monday.Add(dayCheckEvery/2)))
 
 	if len(host.asked) != 1 || len(host.asked[0]) != 2 {
 		t.Fatalf("host asked %v, want one read of both requests", host.asked)
 	}
 
-	s.check(at(src, monday.Add(2*dayCheckEvery)))
+	s.check(t.Context(), at(src, monday.Add(2*dayCheckEvery)))
 
 	if len(host.asked) != 2 || len(host.asked[1]) != 1 || host.asked[1][0] != 12 {
 		t.Errorf("host asked %v, want the second read to ask about the open request alone", host.asked)
@@ -270,7 +285,7 @@ func TestDayCheckSurvivesAFailedHost(t *testing.T) {
 	}
 
 	host.err = errors.New("HTTP 502")
-	s.check(src)
+	s.check(t.Context(), src)
 
 	d := mustDay(t, s, src, "2026-12-28")
 	if d.GetCheckError() != "HTTP 502" || dayIDs(d) != "FT-1" ||
@@ -279,7 +294,7 @@ func TestDayCheckSurvivesAFailedHost(t *testing.T) {
 	}
 
 	host.err = nil
-	s.check(at(src, monday.Add(2*dayCheckEvery)))
+	s.check(t.Context(), at(src, monday.Add(2*dayCheckEvery)))
 
 	if d := mustDay(t, s, src, "2026-12-28"); d.GetCheckError() != "" {
 		t.Errorf("check error after a good read = %q", d.GetCheckError())
@@ -291,10 +306,14 @@ func TestDayCheckSurvivesAFailedHost(t *testing.T) {
 // still asked about, and a Day past the bound is not asked about at all.
 func TestDayCheckSettlesEarlierDays(t *testing.T) {
 	old := monday.AddDate(0, 0, -dayCheckDays-7)
-	src, host := daySrc(t, old, dayRow("FT-1", "First", 11), dayRow("FT-2", "Second", 12), dayRow("FT-9", "Old", 19))
+	src, host := daySrc(t, old, dayRow("FT-1", "First", 11), dayRow("FT-2", "Second", 12))
 	s := &dayService{}
 
-	if _, err := propose(src, proposal("FT-9")); err != nil {
+	// a task long off the board, whose request the old Day names
+	gone := proposal("FT-50")
+	gone.Tasks[0].Pr = 19
+
+	if _, err := propose(src, gone); err != nil {
 		t.Fatal(err)
 	}
 
@@ -308,7 +327,7 @@ func TestDayCheckSettlesEarlierDays(t *testing.T) {
 	host.states[12] = forge.PullState{Status: forge.Closed, ClosedAt: monday.Add(11 * time.Hour)}
 	host.states[19] = forge.PullState{Status: forge.Merged, MergedAt: monday}
 
-	s.check(tuesday)
+	s.check(t.Context(), tuesday)
 
 	if len(host.asked) != 1 || len(host.asked[0]) != 2 {
 		t.Fatalf("host asked %v, want Monday's two requests and not the old Day's", host.asked)
@@ -324,7 +343,7 @@ func TestDayCheckSettlesEarlierDays(t *testing.T) {
 	// the closed request is asked about again, since it can be reopened, and
 	// is not recorded as closed a second time
 	later := at(src, monday.AddDate(0, 0, 1).Add(2*dayCheckEvery))
-	s.check(later)
+	s.check(t.Context(), later)
 
 	if len(host.asked) != 2 || len(host.asked[1]) != 1 || host.asked[1][0] != 12 || landedRows(t, src) != 2 {
 		t.Errorf(
@@ -336,7 +355,7 @@ func TestDayCheckSettlesEarlierDays(t *testing.T) {
 
 	// reopened and merged, it finishes its task
 	host.states[12] = forge.PullState{Status: forge.Merged, MergedAt: monday.Add(30 * time.Hour)}
-	s.check(at(src, later.now.Add(2*dayCheckEvery)))
+	s.check(t.Context(), at(src, later.now.Add(2*dayCheckEvery)))
 
 	if two := mustDay(t, s, later, "2026-12-28").GetTasks()[1]; two.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_FINISHED {
 		t.Errorf("a reopened and merged request: %v", two)
@@ -446,7 +465,7 @@ func TestDayTaskTakesItsRequestFromTheBoard(t *testing.T) {
 	}
 	host.states[31] = forge.PullState{Status: forge.Merged, MergedAt: monday}
 
-	s.check(src)
+	s.check(t.Context(), src)
 
 	d := mustDay(t, s, src, "2026-12-28")
 	if one := d.GetTasks()[0]; one.GetPr().GetNumber() != 31 ||
@@ -500,7 +519,7 @@ func TestDayReadsWhileACheckRuns(t *testing.T) {
 		defer close(done)
 
 		for i := range 20 {
-			s.check(at(src, monday.Add(time.Duration(i)*2*dayCheckEvery)))
+			s.check(t.Context(), at(src, monday.Add(time.Duration(i)*2*dayCheckEvery)))
 		}
 	}()
 

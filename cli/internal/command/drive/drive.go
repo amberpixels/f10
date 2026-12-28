@@ -21,6 +21,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
+	"github.com/amberpixels/f10/cli/internal/boardsnap"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/drive"
@@ -29,9 +30,12 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/finish"
+	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
@@ -541,6 +545,33 @@ func runWatchToggle(ctx context.Context, cmd *cli.Command, on bool) error {
 	return nil
 }
 
+// recordRequests records what a pass read of its requests, measured against
+// the newest recorded change, else the saved board of this checkout.
+func recordRequests(main string, warn func(string)) func(context.Context, []follow.Standing) {
+	return func(ctx context.Context, read []follow.Standing) {
+		place := ledger.Where(ctx, main)
+
+		r := follow.Recorder{
+			Place: place,
+			Saved: func() (lookaround.Facts, bool) {
+				snap, ok := boardsnap.Load(boardsnap.Path(boardsnap.Key(ctx, place.Project, main)))
+
+				return snap.Facts, ok
+			},
+			Events: func() ([]ledger.Event, error) {
+				return ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{
+					Project: place.Project, Kinds: follow.Kinds, Since: time.Now().Add(-follow.Known),
+				})
+			},
+			Write: func(events ...ledger.Event) { ledger.Record(ctx, events...) },
+		}
+
+		if _, err := r.Requests(read); err != nil {
+			warn("the requests this pass read were not recorded: " + err.Error())
+		}
+	}
+}
+
 func runWatchPass(ctx context.Context, cmd *cli.Command, t *target.Target) error {
 	if t.Effective.Watch == "off" {
 		return cli.Exit("watch: off in this project", daemon.ExitNothingWatched)
@@ -572,6 +603,8 @@ func runWatchPass(ctx context.Context, cmd *cli.Command, t *target.Target) error
 			main,
 		),
 	}
+
+	in.Requests = recordRequests(main, in.Warn)
 
 	if h, err := hostops.HostOf(t); err == nil {
 		in.Checks = h.HeadChecks

@@ -261,6 +261,12 @@ func (InProcess) RunDrive(daemon.DriveSpec) (daemon.Started, error) {
 	return daemon.Started{}, errNoDaemon
 }
 
+// Working counts nothing: only a daemon drains.
+func (InProcess) Working() func() { return func() {} }
+
+// Nudge wakes nothing: only a daemon runs a watch pass.
+func (InProcess) Nudge(string, string, string, bool) {}
+
 // Unqueue drops nothing: only a daemon holds queued starts.
 func (InProcess) Unqueue(string, func([]string) bool) int { return 0 }
 

@@ -1,0 +1,255 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"testing"
+	"time"
+
+	"connectrpc.com/connect"
+
+	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/board"
+	"github.com/amberpixels/f10/cli/internal/boardsnap"
+	"github.com/amberpixels/f10/cli/internal/follow"
+	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/gitx/gitxtest"
+	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/seam"
+	"github.com/amberpixels/f10/cli/internal/target"
+)
+
+// followed is a checkout with a saved board holding one open request of
+// FT-1, a host that answers from states, and the services over one poller
+// on a clock the test moves.
+type followedProject struct {
+	dir     string
+	project string
+	target  *target.Target
+	sup     *fakeSup
+	days    *dayService
+	events  *eventService
+	now     time.Time
+	states  map[int]forge.PullState
+	asked   [][]int
+}
+
+func followedAt(t *testing.T) *followedProject {
+	t.Helper()
+
+	dir := t.TempDir()
+	gitxtest.Init(t, dir, "main").Commit("2026-12-28T10:00:00", "a.txt", "a", "first")
+
+	tg, err := target.At(t.Context(), dir, true, "board")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	main := cmp.Or(tg.Layout.MainRoot, tg.Layout.CheckoutRoot)
+
+	f := &followedProject{
+		dir: dir, project: ledger.Where(t.Context(), main).Project, target: tg, sup: &fakeSup{},
+		now:    time.Now(),
+		states: map[int]forge.PullState{11: {Status: forge.Open, HeadSHA: "a1", Checks: forge.Green}},
+	}
+	f.days = &dayService{sup: f.sup, poller: &follow.Poller{Now: func() time.Time { return f.now }}}
+	f.events = &eventService{days: f.days}
+
+	read := f.now.Add(-time.Hour)
+	snap := boardsnap.Snapshot{
+		Format: boardsnap.Format, At: read,
+		ReadAt: map[string]time.Time{lookaround.SourceHost: read, lookaround.SourceTracker: read},
+		Facts: lookaround.Facts{
+			Project: lookaround.Project{ID: f.project, Checkout: main},
+			Prefix:  "FT",
+			Tasks:   []lookaround.Task{{ID: "FT-1", Title: "First", Status: "open"}},
+			PRs: []lookaround.PR{lookaround.NewPR(forge.PR{
+				Number: 11, Title: "FT-1: First", Status: forge.Open, Head: "FT-1/first", HeadSHA: "a1",
+				Checks: forge.Green, CreatedAt: read, UpdatedAt: read,
+			})},
+			Sources: []lookaround.Source{
+				{Name: lookaround.SourceHost, OK: true},
+				{Name: lookaround.SourceTracker, OK: true},
+				{Name: lookaround.SourceLocal, OK: true, Skipped: true},
+			},
+		},
+	}
+
+	if err := snap.Save(boardsnap.Path(boardsnap.Key(t.Context(), f.project, main))); err != nil {
+		t.Fatal(err)
+	}
+
+	seam.Swap(t, &dayStates, func(_ context.Context, _ *target.Target, numbers []int) (map[int]forge.PullState, error) {
+		f.asked = append(f.asked, numbers)
+
+		return f.states, nil
+	})
+
+	return f
+}
+
+func (f *followedProject) follow(t *testing.T) *f10v1.FollowResponse {
+	t.Helper()
+
+	res, err := f.events.Follow(t.Context(), connect.NewRequest(&f10v1.FollowRequest{Project: f.dir}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return res.Msg
+}
+
+func (f *followedProject) row(t *testing.T) lookaround.Row {
+	t.Helper()
+
+	b, ok := board.Saved(t.Context(), f.target, f.now, nil)
+	if !ok {
+		t.Fatal("no saved board")
+	}
+
+	for _, r := range b.Rows {
+		if r.Task != nil && r.Task.ID == "FT-1" {
+			if b.GeneratedAt.Before(r.LastActivity) {
+				t.Errorf("the board is as of %v, before its row's activity at %v", b.GeneratedAt, r.LastActivity)
+			}
+
+			return r
+		}
+	}
+
+	t.Fatalf("FT-1 is not on the saved board: %+v", b.Rows)
+
+	return lookaround.Row{}
+}
+
+func (f *followedProject) changes(t *testing.T) []*f10v1.Event {
+	t.Helper()
+
+	events, err := ledger.ReadEvents(t.Context(), ledger.Path(t.Context()),
+		ledger.Filter{Project: f.project, Kind: ledger.RequestChanged})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out := make([]*f10v1.Event, 0, len(events))
+
+	for _, e := range events {
+		ev, err := EventOf(e)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		out = append(out, ev)
+	}
+
+	return out
+}
+
+// A request no Day lists, merged on the host while a page follows its
+// project, is recorded inside the minute. The saved board and the task card
+// then read merged with no host call of their own, and the watcher is woken
+// once.
+func TestFollowShowsAMergeWithNoReload(t *testing.T) {
+	f := followedAt(t)
+
+	res := f.follow(t)
+	if len(res.GetSources()) != 2 || res.GetSources()[0].GetName() != "host" ||
+		res.GetSources()[0].GetAnsweredAt() == nil || res.GetHoldSeconds() == 0 {
+		t.Fatalf("follow = %v", res)
+	}
+
+	if len(f.asked) != 1 || len(f.changes(t)) != 0 || f.row(t).Where.PR.State != forge.Open {
+		t.Fatalf("the first read asked %v and recorded %d", f.asked, len(f.changes(t)))
+	}
+
+	merged := f.now.Add(5 * time.Second)
+	f.states[11] = forge.PullState{Status: forge.Merged, MergedAt: merged, HeadSHA: "a1", Checks: forge.Green}
+
+	// a page repeats its call well inside the hold
+	start := f.now
+
+	for len(f.changes(t)) == 0 && f.now.Sub(start) < time.Minute {
+		f.now = f.now.Add(15 * time.Second)
+		f.follow(t)
+	}
+
+	if took := f.now.Sub(start); took > 30*time.Second {
+		t.Fatalf("the merge took %s to record", took)
+	}
+
+	rows := f.changes(t)
+	if len(rows) != 1 || rows[0].GetTask() != "FT-1" || rows[0].GetRequestChanged().GetState() != forge.Merged ||
+		len(rows[0].GetRequestChanged().GetChanged()) != 1 {
+		t.Fatalf("recorded %v", rows)
+	}
+
+	asked := len(f.asked)
+
+	if pr := f.row(t).Where.PR; pr.State != forge.Merged {
+		t.Errorf("the saved board's request = %+v", pr)
+	}
+
+	card := taskCard(f.target.Layout.StorageRoot, "FT-1", cardSources{
+		project: f.project,
+		saved:   func() (lookaround.Board, bool) { return board.Saved(t.Context(), f.target, f.now, nil) },
+		refs:    func([]string) map[string]ledger.TaskRef { return nil },
+		tracker: func(string) *f10v1.Task { return nil },
+	})
+	if card.GetPr().GetNumber() != 11 || card.GetPr().GetState() != forge.Merged {
+		t.Errorf("the card's request = %v", card.GetPr())
+	}
+
+	if len(f.asked) != asked {
+		t.Errorf("reading the board and the card asked the host: %v", f.asked[asked:])
+	}
+
+	for range 4 {
+		f.now = f.now.Add(15 * time.Second)
+		f.follow(t)
+	}
+
+	if n := len(f.changes(t)); n != 1 {
+		t.Errorf("the merge was recorded %d times", n)
+	}
+
+	if len(f.sup.nudges) != 1 || f.sup.nudges[0] != "request merged" {
+		t.Errorf("nudges = %v", f.sup.nudges)
+	}
+}
+
+// With no page open nothing asks the host or the tracker: reading the Day
+// and the saved board makes no call, and no loop runs.
+func TestNoPageOpenAsksNothing(t *testing.T) {
+	f := followedAt(t)
+
+	if _, err := f.days.GetDay(t.Context(), connect.NewRequest(&f10v1.GetDayRequest{Project: f.dir})); err != nil {
+		t.Fatal(err)
+	}
+
+	f.row(t)
+
+	f.now = f.now.Add(time.Hour)
+	f.days.poll().Pass(f.now)
+
+	if len(f.asked) != 0 || f.days.poll().Running() || f.days.poll().Following() != 0 {
+		t.Errorf("asked %v with no page open, loop running %v", f.asked, f.days.poll().Running())
+	}
+}
+
+// The Day's check goes through the same poller: it is spaced with a
+// followed page's reads, and a page reading the Day sees what a follow read.
+func TestDayCheckSharesThePollersRead(t *testing.T) {
+	f := followedAt(t)
+
+	f.follow(t)
+
+	res, err := f.days.GetDay(t.Context(), connect.NewRequest(&f10v1.GetDayRequest{Project: f.dir, Check: true}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(f.asked) != 1 || res.Msg.GetDay().GetCheckedAt() == nil {
+		t.Errorf("asked %v, day checked at %v", f.asked, res.Msg.GetDay().GetCheckedAt())
+	}
+}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
@@ -157,4 +158,45 @@ func TestWatchSendsAgainAfterARerunAndClearsOnGreen(t *testing.T) {
 	if v, _ := branchmeta.Get(t.Context(), "/code/repo", "FT-1", branchmeta.CI); v != "" {
 		t.Errorf("record after green = %q, want it cleared", v)
 	}
+}
+
+// A pass hands on the requests it read, each as where it stands, its head
+// and whether it is a draft. Its own checks read is not handed on, since it
+// counts only the required checks: a red head is recorded by the batched
+// read alone. A task the host did not answer for, or with no request, is
+// left out.
+func TestWatchHandsOnTheRequestsItRead(t *testing.T) {
+	in, _, _, _ := ciWatch(t, false)
+
+	var got []follow.Standing
+
+	in.Requests = func(_ context.Context, read []follow.Standing) { got = append(got, read...) }
+
+	merged := redTask()
+	merged.ID, merged.Pr = "FT-2", &forge.PR{Number: 12, Status: forge.Merged, HeadSHA: "m3rg", Checks: forge.Red}
+
+	unanswered := redTask()
+	unanswered.ID, unanswered.HostErr = "FT-3", context.DeadlineExceeded
+
+	none := redTask()
+	none.ID, none.Pr = "FT-4", nil
+
+	tasks := []WatchedTask{redTask(), merged, unanswered, none}
+
+	in.readRequests(t.Context(), tasks)
+	in.reconcile(t.Context(), tasks[:1], map[string]watchReport{})
+
+	if len(got) != 2 || got[0].PR != 9 || got[0].Task != "FT-1" || got[0].State != forge.Open ||
+		got[0].Head != "h3ad" || got[1].PR != 12 || got[1].State != forge.Merged {
+		t.Fatalf("handed on %+v", got)
+	}
+
+	for _, s := range got {
+		if s.Checks != "" {
+			t.Errorf("request %d was handed on with checks %q", s.PR, s.Checks)
+		}
+	}
+
+	in.Requests = nil
+	in.readRequests(t.Context(), tasks)
 }

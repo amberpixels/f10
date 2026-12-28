@@ -38,6 +38,8 @@ const (
 	// EventServiceWatchEventsProcedure is the fully-qualified name of the EventService's WatchEvents
 	// RPC.
 	EventServiceWatchEventsProcedure = "/f10.v1.EventService/WatchEvents"
+	// EventServiceFollowProcedure is the fully-qualified name of the EventService's Follow RPC.
+	EventServiceFollowProcedure = "/f10.v1.EventService/Follow"
 )
 
 // EventServiceClient is a client for the f10.v1.EventService service.
@@ -47,6 +49,11 @@ type EventServiceClient interface {
 	// The cursor follows insertion order, not ids: a row can land after rows
 	// with later ids, as a spooled row does, or one from another machine.
 	WatchEvents(context.Context, *connect.Request[v1.WatchEventsRequest]) (*connect.ServerStreamForClient[v1.WatchEventsResponse], error)
+	// Follow says a page showing project's tasks is open. The daemon reads the
+	// host and the tracker for a project only while such a call is recent, and
+	// records what changed as request_changed and task_status_changed rows. A
+	// page repeats it while it is visible.
+	Follow(context.Context, *connect.Request[v1.FollowRequest]) (*connect.Response[v1.FollowResponse], error)
 }
 
 // NewEventServiceClient constructs a client for the f10.v1.EventService service. By default, it
@@ -66,17 +73,29 @@ func NewEventServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(eventServiceMethods.ByName("WatchEvents")),
 			connect.WithClientOptions(opts...),
 		),
+		follow: connect.NewClient[v1.FollowRequest, v1.FollowResponse](
+			httpClient,
+			baseURL+EventServiceFollowProcedure,
+			connect.WithSchema(eventServiceMethods.ByName("Follow")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // eventServiceClient implements EventServiceClient.
 type eventServiceClient struct {
 	watchEvents *connect.Client[v1.WatchEventsRequest, v1.WatchEventsResponse]
+	follow      *connect.Client[v1.FollowRequest, v1.FollowResponse]
 }
 
 // WatchEvents calls f10.v1.EventService.WatchEvents.
 func (c *eventServiceClient) WatchEvents(ctx context.Context, req *connect.Request[v1.WatchEventsRequest]) (*connect.ServerStreamForClient[v1.WatchEventsResponse], error) {
 	return c.watchEvents.CallServerStream(ctx, req)
+}
+
+// Follow calls f10.v1.EventService.Follow.
+func (c *eventServiceClient) Follow(ctx context.Context, req *connect.Request[v1.FollowRequest]) (*connect.Response[v1.FollowResponse], error) {
+	return c.follow.CallUnary(ctx, req)
 }
 
 // EventServiceHandler is an implementation of the f10.v1.EventService service.
@@ -86,6 +105,11 @@ type EventServiceHandler interface {
 	// The cursor follows insertion order, not ids: a row can land after rows
 	// with later ids, as a spooled row does, or one from another machine.
 	WatchEvents(context.Context, *connect.Request[v1.WatchEventsRequest], *connect.ServerStream[v1.WatchEventsResponse]) error
+	// Follow says a page showing project's tasks is open. The daemon reads the
+	// host and the tracker for a project only while such a call is recent, and
+	// records what changed as request_changed and task_status_changed rows. A
+	// page repeats it while it is visible.
+	Follow(context.Context, *connect.Request[v1.FollowRequest]) (*connect.Response[v1.FollowResponse], error)
 }
 
 // NewEventServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -101,10 +125,18 @@ func NewEventServiceHandler(svc EventServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(eventServiceMethods.ByName("WatchEvents")),
 		connect.WithHandlerOptions(opts...),
 	)
+	eventServiceFollowHandler := connect.NewUnaryHandler(
+		EventServiceFollowProcedure,
+		svc.Follow,
+		connect.WithSchema(eventServiceMethods.ByName("Follow")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.EventService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case EventServiceWatchEventsProcedure:
 			eventServiceWatchEventsHandler.ServeHTTP(w, r)
+		case EventServiceFollowProcedure:
+			eventServiceFollowHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -116,4 +148,8 @@ type UnimplementedEventServiceHandler struct{}
 
 func (UnimplementedEventServiceHandler) WatchEvents(context.Context, *connect.Request[v1.WatchEventsRequest], *connect.ServerStream[v1.WatchEventsResponse]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.EventService.WatchEvents is not implemented"))
+}
+
+func (UnimplementedEventServiceHandler) Follow(context.Context, *connect.Request[v1.FollowRequest]) (*connect.Response[v1.FollowResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.EventService.Follow is not implemented"))
 }

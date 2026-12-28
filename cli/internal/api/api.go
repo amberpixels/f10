@@ -12,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agents/agentsrpc"
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/shell"
 )
 
@@ -25,6 +26,12 @@ type Supervisor interface {
 	ResumeDrive(root, dir string, env []string, n int) (daemon.Started, error)
 	// Unqueue drops the starts waiting for a refresh whose command line names accepts
 	Unqueue(root string, names func(argv []string) bool) int
+	// Nudge runs the watch pass of the project at root now, held to one per
+	// interval: a request there just merged, closed or turned red
+	Nudge(root, worktree, event string, pass bool)
+	// Working counts work done for no call as one in flight until the func
+	// it returns runs, so a drain waits for it
+	Working() func()
 	SessionEnv() []string
 	Remember(env []string)
 }
@@ -37,10 +44,13 @@ func Handler(sup Supervisor) http.Handler {
 	mux.Handle(f10v1connect.NewRunServiceHandler(&runService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewTaskServiceHandler(&taskService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewBoardServiceHandler(&boardService{sup: sup}, opts...))
-	mux.Handle(f10v1connect.NewEventServiceHandler(&eventService{}, opts...))
+	// one poller, so the Day's check and a followed page share a read
+	days := &dayService{sup: sup, poller: &follow.Poller{Work: sup.Working}}
+
+	mux.Handle(f10v1connect.NewEventServiceHandler(&eventService{days: days}, opts...))
 	mux.Handle(f10v1connect.NewArtifactServiceHandler(&artifactService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewProjectServiceHandler(&projectService{sup: sup}, opts...))
-	mux.Handle(f10v1connect.NewDayServiceHandler(&dayService{sup: sup}, opts...))
+	mux.Handle(f10v1connect.NewDayServiceHandler(days, opts...))
 
 	agentsrpc.Mount(mux, agentsrpc.Options{
 		Deliverer: deliverer(sup),

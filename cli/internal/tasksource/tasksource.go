@@ -87,6 +87,37 @@ func TasksFor(t *target.Target) taskSource {
 	return RoutedSource{Tracker: TrackerFor(t), transient: TransientSource(t), t: t}
 }
 
+// ErrNoChanges is a tracker that cannot list what changed since a time: a
+// driver without the `changes` verb on a tracker that is not the host's
+// issues, or tasks kept as files. Its whole list is read in its place.
+var ErrNoChanges = errors.New("the tracker cannot list changes")
+
+// changer is a source that can list the tasks changed since a time.
+type changer interface {
+	Changed(ctx context.Context, since time.Time) ([]hostops.Row, error)
+}
+
+func changedIn(ctx context.Context, src taskSource, since time.Time) ([]hostops.Row, error) {
+	c, ok := src.(changer)
+	if !ok {
+		return nil, ErrNoChanges
+	}
+
+	rows, err := c.Changed(ctx, since)
+	if declined(err) {
+		return nil, ErrNoChanges
+	}
+
+	return rows, err
+}
+
+// Changed is the tracker's tasks changed at or after since, closed ones
+// included, or ErrNoChanges. The transient tasks are left out: the tracker
+// never hears of them.
+func Changed(ctx context.Context, t *target.Target, since time.Time) ([]hostops.Row, error) {
+	return changedIn(ctx, TrackerFor(t), since)
+}
+
 // TrackerFor is the driver with the host's issues behind it, the host alone, or
 // a refusal; only a driver's exit 3 reaches the second. Built per call, so
 // a target whose facts change never answers from a stale choice.
@@ -169,6 +200,15 @@ func (s FallbackSource) List(ctx context.Context, limit int) ([]hostops.Row, err
 	rows, err := s.first.List(ctx, limit)
 	if declined(err) {
 		return s.Rest.List(ctx, limit)
+	}
+
+	return rows, err
+}
+
+func (s FallbackSource) Changed(ctx context.Context, since time.Time) ([]hostops.Row, error) {
+	rows, err := s.first.Changed(ctx, since)
+	if declined(err) {
+		return changedIn(ctx, s.Rest, since)
 	}
 
 	return rows, err
@@ -403,6 +443,12 @@ func (s driverSource) List(ctx context.Context, _ int) ([]hostops.Row, error) {
 	return s.rows(ctx, "list", trackerdriver.VerbList)
 }
 
+// Changed is the tasks changed since a time. A driver without the verb
+// declines it, and the host's issues answer in its place.
+func (s driverSource) Changed(ctx context.Context, since time.Time) ([]hostops.Row, error) {
+	return s.rows(ctx, "changes", trackerdriver.VerbChanges, since.UTC().Format(time.RFC3339))
+}
+
 func (s driverSource) Search(ctx context.Context, query string) ([]hostops.Row, error) {
 	return s.rows(ctx, "search", trackerdriver.VerbSearch, query)
 }
@@ -597,6 +643,10 @@ func (s HostSource) Index(ctx context.Context) (string, error) { return s.h.Issu
 
 func (s HostSource) List(ctx context.Context, limit int) ([]hostops.Row, error) {
 	return s.h.ListIssues(ctx, "", s.t.Effective.IDPrefix, s.t.Effective.PriorityLabels, limit)
+}
+
+func (s HostSource) Changed(ctx context.Context, since time.Time) ([]hostops.Row, error) {
+	return s.h.ChangedIssues(ctx, since, s.t.Effective.IDPrefix, s.t.Effective.PriorityLabels, hostops.IssuePage)
 }
 
 func (s HostSource) Search(ctx context.Context, query string) ([]hostops.Row, error) {

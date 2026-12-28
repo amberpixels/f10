@@ -114,3 +114,27 @@ func TestRunClassifiesMissingLabel(t *testing.T) {
 		t.Error("an error forge did not classify named a missing label")
 	}
 }
+
+// Both hosts' wording for a limit reads as ErrRateLimited: the primary one,
+// a secondary one and a bare 429.
+func TestRunClassifiesRateLimit(t *testing.T) {
+	for _, c := range []struct {
+		cli, stderr string
+		limited     bool
+	}{
+		{"gh", "GraphQL: API rate limit exceeded for user ID 1. (HTTP 403)", true},
+		{"gh", "gh: You have exceeded a secondary rate limit. Please wait a few minutes. (HTTP 403)", true},
+		{"gh", "gh: Too Many Requests (HTTP 429)", true},
+		{"glab", "GET https://gitlab.com/api/v4/projects/1: 429 Too Many Requests", true},
+		{"gh", "gh: Forbidden (HTTP 403)", false},
+		{"glab", "connection refused", false},
+	} {
+		script(t, map[string]string{c.cli + " pr view 9": "FAIL " + c.stderr})
+
+		_, err := Host{Name: c.cli}.run(context.Background(), "pr", "view", "9")
+
+		if got := errors.Is(err, ErrRateLimited); got != c.limited {
+			t.Errorf("%s %q: ErrRateLimited = %v, want %v", c.cli, c.stderr, got, c.limited)
+		}
+	}
+}

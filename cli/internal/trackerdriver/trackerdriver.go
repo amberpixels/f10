@@ -28,6 +28,9 @@ const (
 	VerbParent   = "parent"   // stdout: the parent's id, or nothing for a task with none
 	VerbIndex    = "index"    // stdout: one url, the task list; no argument
 	VerbList     = "list"     // stdout: JSON rows, the first page of open tasks; no argument
+	// VerbChanges takes a time as RFC 3339; stdout: JSON rows, the tasks
+	// changed at or after it, closed ones included; optional
+	VerbChanges = "changes"
 
 	// VerbCreate makes a task: stdin is the task as markdown, `# <title>`
 	// first; stdout is the new task's id.

@@ -61,6 +61,12 @@ func (*Server) WatchProject(string, string, []string) (string, error) { return "
 
 func (*Server) RunDrive(DriveSpec) (Started, error) { return Started{}, errUnsupported }
 
+// Working counts nothing where no daemon runs.
+func (*Server) Working() func() { return func() {} }
+
+// Nudge wakes nothing where no daemon runs.
+func (*Server) Nudge(string, string, string, bool) {}
+
 // Unqueue drops nothing where no daemon runs.
 func (*Server) Unqueue(string, func([]string) bool) int { return 0 }
 

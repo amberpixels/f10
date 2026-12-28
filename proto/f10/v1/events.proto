@@ -5,6 +5,7 @@ syntax = "proto3";
 package f10.v1;
 
 import "agents/v1/asks.proto";
+import "f10/v1/caller.proto";
 import "google/protobuf/timestamp.proto";
 
 // EventService streams the ledger, the log every f10 event lands in.
@@ -14,6 +15,39 @@ service EventService {
   // The cursor follows insertion order, not ids: a row can land after rows
   // with later ids, as a spooled row does, or one from another machine.
   rpc WatchEvents(WatchEventsRequest) returns (stream WatchEventsResponse);
+  // Follow says a page showing project's tasks is open. The daemon reads the
+  // host and the tracker for a project only while such a call is recent, and
+  // records what changed as request_changed and task_status_changed rows. A
+  // page repeats it while it is visible.
+  rpc Follow(FollowRequest) returns (FollowResponse);
+}
+
+message FollowRequest {
+  // project is the main checkout's path.
+  string project = 1;
+  CallerContext caller = 2;
+}
+
+message FollowResponse {
+  // sources is the host, then the tracker, as the daemon last read each.
+  repeated FollowedSource sources = 1;
+  // hold_seconds is how long the project stays followed after this call, so
+  // a client repeats it well inside that.
+  int32 hold_seconds = 2;
+}
+
+// A FollowedSource is how fresh one source's facts are for a followed
+// project.
+message FollowedSource {
+  // name is host or tracker.
+  string name = 1;
+  // answered_at is when the source last answered, unset when it never did.
+  google.protobuf.Timestamp answered_at = 2;
+  // error is why the last read failed, empty when it answered.
+  string error = 3;
+  // limited_until is set while the source's rate limit holds every read:
+  // when reading resumes, or the next try where the source names no time.
+  google.protobuf.Timestamp limited_until = 4;
 }
 
 message WatchEventsRequest {
@@ -93,6 +127,8 @@ message Event {
     DayEdited day_edited = 39;
     DayTaskMoved day_task_moved = 40;
     DayTaskLanded day_task_landed = 41;
+    RequestChanged request_changed = 42;
+    TaskStatusChanged task_status_changed = 43;
   }
 }
 
@@ -516,4 +552,48 @@ message DayTaskLanded {
   // state is merged or closed.
   string state = 4;
   google.protobuf.Timestamp at = 5;
+}
+
+// RequestChanged is ledger kind request_changed: a read of the host found a
+// request standing differently from what was last known. Every field but
+// changed is where it stands now; a fact the read did not ask for is empty.
+message RequestChanged {
+  int32 pr = 1;
+  // changed names the facts that moved: state, head, checks, review,
+  // mergeable, draft. Empty marks a baseline: the first read of a request
+  // nothing was known about.
+  repeated string changed = 2;
+  // state is open, merged or closed.
+  string state = 3;
+  // draft is yes or no.
+  string draft = 4;
+  string head = 5;
+  // checks is green, red or pending.
+  string checks = 6;
+  // mergeable is clean, conflicts, blocked or behind.
+  string mergeable = 7;
+  // decision is the host's review decision: approved, changes_requested or
+  // review_required.
+  string decision = 8;
+  // review_by, review_state and review_at are the latest review.
+  string review_by = 9;
+  string review_state = 10;
+  google.protobuf.Timestamp review_at = 11;
+  google.protobuf.Timestamp merged_at = 12;
+  google.protobuf.Timestamp closed_at = 13;
+  int32 additions = 14;
+  int32 deletions = 15;
+  string title = 16;
+  string url = 17;
+}
+
+// TaskStatusChanged is ledger kind task_status_changed: a read of the
+// tracker found a task in another status than was last known.
+message TaskStatusChanged {
+  string task = 1;
+  string status = 2;
+  // was is the status before, empty for a task first seen.
+  string was = 3;
+  string title = 4;
+  string url = 5;
 }

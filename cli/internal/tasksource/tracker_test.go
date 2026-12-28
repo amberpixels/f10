@@ -2,9 +2,11 @@ package tasksource_test
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/hostops"
@@ -217,5 +219,60 @@ func TestDriverReadUsesTheRecordedURL(t *testing.T) {
 	if called := f.Called("driver url") || f.Called("driver api-url"); err != nil ||
 		k.URL != "https://tracker.example.com/ft-7" || k.APIURL != "https://api.example.com/7" || called {
 		t.Errorf("ref = %+v, %v, url verbs called %v; want the recorded urls and no driver call", k, err, called)
+	}
+}
+
+// A driver with the `changes` verb lists what changed since a time, closed
+// tasks included, and is asked with that time.
+func TestChangedAsksTheDriver(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.DeclaredTracker(t, facts.TrackerNotion)
+	testkit.WriteDriver(t, tg.Layout.StorageRoot.Path())
+
+	since := time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC)
+
+	f.Script("driver changes 2026-12-28T10:00:00Z",
+		`[{"id":"FT-7","title":"Moved","status":"In Review","url":"https://example.test/7"},
+		  {"id":"FT-8","title":"Shipped","status":"Done"}]`)
+
+	rows, err := tasksource.Changed(t.Context(), tg, since)
+	if err != nil || len(rows) != 2 || rows[0].Status != "In Review" || rows[1].Status != "Done" {
+		t.Errorf("changed = %+v, %v", rows, err)
+	}
+}
+
+// A driver without the verb, on a tracker that is not the host's issues,
+// cannot list changes, which is an answer of its own and no failure of the
+// driver: the caller reads the whole list in its place.
+func TestChangedSaysWhenADriverCannot(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.DeclaredTracker(t, facts.TrackerNotion)
+	testkit.WriteDriver(t, tg.Layout.StorageRoot.Path())
+
+	f.Fail("driver changes 2026-12-28T10:00:00Z", shell.Result{Code: trackerdriver.ExitUnsupported})
+
+	_, err := tasksource.Changed(t.Context(), tg, time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC))
+	if !errors.Is(err, tasksource.ErrNoChanges) {
+		t.Errorf("err = %v, want ErrNoChanges", err)
+	}
+}
+
+// On the host's issues a declining driver falls back to the host, which
+// lists the issues changed since the time, closed ones included.
+func TestChangedFallsBackToTheHostsIssues(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.DeclaredTracker(t, facts.TrackerGitHub)
+	testkit.WriteDriver(t, tg.Layout.StorageRoot.Path())
+
+	f.Fail("driver changes 2026-12-28T10:00:00Z", shell.Result{Code: trackerdriver.ExitUnsupported})
+	f.Script(
+		"gh issue list --state all --search updated:>=2026-12-28T10:00:00Z sort:updated-desc "+
+			"--json number,title,state,url,labels,body,assignees,createdAt --limit 30",
+		`[{"number":7,"title":"closed since","state":"CLOSED","url":"https://github.com/o/r/issues/7","labels":[]}]`,
+	)
+
+	rows, err := tasksource.Changed(t.Context(), tg, time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC))
+	if err != nil || len(rows) != 1 || rows[0].ID != "FT-7" || !strings.EqualFold(rows[0].Status, "closed") {
+		t.Errorf("changed = %+v, %v", rows, err)
 	}
 }

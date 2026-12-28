@@ -97,6 +97,22 @@ Each payload names its date in `day`, as `YYYY-MM-DD` in the Day's zone.
 
 A window's `start` and `end` are instants, and `zone` is the IANA zone they were given in.
 
+## Changes on the host and the tracker
+
+Two kinds record what a read of the host or the tracker found moved. Both have the source `observed`.
+A row is written once per change, never once per read, so a request that stands still adds nothing however often it is read.
+- `request_changed` is a request standing differently from what was last known.
+  `changed` names the facts that moved: `state`, `head`, `checks`, `review`, `mergeable` and `draft`.
+  The other keys are where the request stands now: `state` is open, merged or closed, `checks` is green, red or pending, `mergeable` is clean, conflicts, blocked or behind, and `decision`, `review_by`, `review_state` and `review_at` are the review decision and the latest review.
+  A key the read did not ask for keeps the value last known.
+  The row's task is the task the request joins, empty for a request with none.
+  What was last known is the newest row for the request, else the saved board. A request neither knows gets a row with an empty `changed`, which is its baseline.
+  Two readers write it. The daemon's poller reads every fact, for the projects a dashboard page has open ([cli.md](cli.md#dashboard)). A watch pass writes `state`, `head` and `draft` for the requests it read.
+  `checks` is the head's rollup of every check, and only the poller writes it, because a watch pass counts the required checks alone.
+- `task_status_changed` is a task in another status than was last known.
+  `status` is the status now and `was` the one before, empty for a task first seen.
+  A task that left the tracker's list of open tasks is recorded as `closed` where the tracker cannot say what changed.
+
 ## Readers
 
 - `f10 history` and `f10 audit map` read the same kinds per task through one shared count, so a round or a fix counts the same in both.
@@ -107,6 +123,7 @@ A window's `start` and `end` are instants, and `zone` is the IANA zone they were
   It also reads `task_halted`, `plan_saved`, `plan_superseded`, `spike_saved`, `review_round_opened`, `finding_verdict`, `judge_verdict`, `regression_found` and the step windows.
 - `f10 day`, the API's `DayService` and the web client's Day page read the four `day_*` kinds, whatever their age.
   `f10 standup` reads `day_task_moved` and `day_task_landed` for the tasks put off and not landed since.
+- The saved board reads `request_changed` and `task_status_changed`: the rows recorded after its file was read are laid over it, so `f10 day`, a task card and the web client's home show a recorded change with no call to the host.
 - The API's `WatchEvents` streams every row in insertion order.
   Ask rows (`ask_raised`, `ask_answered`) have no project column, so the stream matches them to a project by their `main` label.
   `watch_reported` rows carry the project the watcher ran in.

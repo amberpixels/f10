@@ -44,6 +44,7 @@ export const P = {
   moveTask: proc(DayService, "moveTask"),
   projects: proc(ProjectService, "listProjects"),
   events: proc(EventService, "watchEvents"),
+  follow: proc(EventService, "follow"),
   listAgents: proc(AgentService, "listAgents"),
   listWorkspaces: proc(AgentService, "listWorkspaces"),
   sendText: proc(AgentService, "sendText"),

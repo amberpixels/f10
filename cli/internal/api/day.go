@@ -17,8 +17,10 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/board"
+	"github.com/amberpixels/f10/cli/internal/boardsnap"
 	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/day"
+	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -29,8 +31,8 @@ import (
 
 const (
 	// dayCheckEvery is how often the host is asked for one project, however
-	// many pages are open on its Day.
-	dayCheckEvery = 30 * time.Second
+	// many pages are open on it: the poller's interval.
+	dayCheckEvery = follow.RequestsEvery
 	// dayCheckDays is how far back a Day's unfinished requests stay asked
 	// about, so a check never grows with the history.
 	dayCheckDays = 14
@@ -63,17 +65,10 @@ var dayStates = func(ctx context.Context, t *target.Target, numbers []int) (map[
 type dayService struct {
 	sup Supervisor
 
-	mu     sync.Mutex
-	checks map[string]*dayCheck // by project id
-}
-
-// dayCheck is what the last host read of a project gave.
-type dayCheck struct {
-	at time.Time // when the read started, which spaces the reads
-	// answered is when the host last answered, zero while the first read runs
-	answered time.Time
-	err      string
-	states   map[int]forge.PullState
+	// poller reads the host for the Day and for every followed project, so
+	// requests have one read path. Handler shares one with the event service
+	once   sync.Once
+	poller *follow.Poller
 }
 
 // daySources is where a Day's facts come from besides its rows.
@@ -88,6 +83,17 @@ type daySources struct {
 	workdays func() (calendar.Workdays, error)
 	events   func() ([]ledger.Event, error)
 	record   func(events ...ledger.Event)
+
+	// key names the project to the poller: its saved board's key
+	key string
+	// facts is the saved board's file as read, with nothing laid over it,
+	// which is what a change is measured against. Nil is none saved
+	facts func() (lookaround.Facts, bool)
+	// changes is the project's request and tracker rows the poller compares with
+	changes func() ([]ledger.Event, error)
+	// bind adds what only a real target has: the tracker, the rate limit's
+	// reset and the watcher's nudge. Nil adds nothing
+	bind func(*follow.Project)
 }
 
 func (src daySources) today() string { return src.now.Format(time.DateOnly) }
@@ -173,7 +179,7 @@ func (s *dayService) GetDay(
 	}
 
 	if m.GetCheck() {
-		s.check(src)
+		s.check(ctx, src)
 	}
 
 	d, err := s.day(src, date)
@@ -253,6 +259,16 @@ func (s *dayService) MoveTask(
 	return connect.NewResponse(&f10v1.MoveTaskResponse{Day: d, To: to}), nil
 }
 
+func (s *dayService) poll() *follow.Poller {
+	s.once.Do(func() {
+		if s.poller == nil {
+			s.poller = &follow.Poller{}
+		}
+	})
+
+	return s.poller
+}
+
 func (s *dayService) sources(
 	ctx context.Context, req connect.AnyRequest, project string, caller *f10v1.CallerContext,
 ) (daySources, error) {
@@ -265,8 +281,21 @@ func (s *dayService) sources(
 
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
 	place := ledger.Where(ctx, main)
+	key := boardsnap.Key(ctx, place.Project, main)
 
 	return daySources{
+		key: key,
+		facts: func() (lookaround.Facts, bool) {
+			snap, ok := boardsnap.Load(boardsnap.Path(key))
+
+			return snap.Facts, ok
+		},
+		changes: func() ([]ledger.Event, error) {
+			return ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{
+				Project: place.Project, Kinds: follow.Kinds, Since: time.Now().Add(-follow.Known),
+			})
+		},
+		bind:  func(p *follow.Project) { s.bind(t, p) },
 		place: place,
 		now:   time.Now(),
 		zone:  day.LocalZone(),
@@ -604,52 +633,49 @@ func move(src daySources, m *f10v1.MoveTaskRequest) (string, string, error) {
 	})
 }
 
-// check asks the host about the requests today's Day and the recent saved
-// Days left unfinished, and records each one that merged or closed. It asks
-// for one project at most once in dayCheckEvery, and a failure only leaves
-// the Day as folded.
-func (s *dayService) check(src daySources) {
-	s.mu.Lock()
-
-	if s.checks == nil {
-		s.checks = map[string]*dayCheck{}
-	}
-
-	last := s.checks[src.place.Project]
-	if last != nil && src.now.Sub(last.at) < dayCheckEvery {
-		s.mu.Unlock()
-
-		return
-	}
-
-	// the slot is taken before the read, so pages opening together ask once
-	c := &dayCheck{at: src.now}
-	if last != nil {
-		c.states, c.answered, c.err = last.states, last.answered, last.err
-	}
-
-	s.checks[src.place.Project] = c
-	s.mu.Unlock()
-
-	states, err := settle(src)
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	// a page reading meanwhile holds a copy, so the slot is written only here
-	c.answered, c.err = src.now, ""
-	if err != nil {
-		c.err = err.Error()
-	}
-
-	if states != nil {
-		c.states = states
-	}
+// check reads the host once for the project when a read is due, through the
+// poller, which records what landed. A failure only leaves the Day as folded.
+func (s *dayService) check(ctx context.Context, src daySources) {
+	s.poll().Check(ctx, src.key, src.project(), src.now)
 }
 
-// settle reads the host once for every pending request, records what
-// landed, and returns what it read.
-func settle(src daySources) (map[int]forge.PullState, error) {
+// project binds the project to the poller: what to read, how, and the
+// Day's own record of what landed.
+func (src daySources) project() follow.Project {
+	p := follow.Project{
+		Recorder: follow.Recorder{Place: src.place, Saved: src.facts, Events: src.changes, Write: src.record},
+		Requests: func(_ context.Context, now time.Time) ([]follow.Target, []follow.Target, error) {
+			return at(src, now).targets()
+		},
+		States: func(_ context.Context, numbers []int) (map[int]forge.PullState, error) {
+			return src.states(numbers)
+		},
+		Landed: func(_ context.Context, now time.Time, states map[int]forge.PullState) error {
+			return at(src, now).landed(states)
+		},
+	}
+
+	if p.Recorder.Events == nil {
+		p.Recorder.Events = func() ([]ledger.Event, error) { return nil, nil }
+	}
+
+	if src.bind != nil {
+		src.bind(&p)
+	}
+
+	return p
+}
+
+// at is src read at another time.
+func at(src daySources, now time.Time) daySources {
+	src.now = now
+
+	return src
+}
+
+// pending is the tasks of today's Day and the recent saved Days the host has
+// not settled, each with the request the board found for it since.
+func (src daySources) pending() ([]day.Pending, error) {
 	log, err := src.log()
 	if err != nil {
 		return nil, err
@@ -658,8 +684,6 @@ func settle(src daySources) (map[int]forge.PullState, error) {
 	pending := log.Pending(src.today(), dayCheckDays)
 	rows := src.rows()
 
-	var numbers []int
-
 	for i := range pending {
 		p := &pending[i]
 
@@ -667,17 +691,50 @@ func settle(src daySources) (map[int]forge.PullState, error) {
 		if pr := rows[strings.ToUpper(p.Task)].Where.PR; p.PR == 0 && pr != nil {
 			p.PR = pr.Number
 		}
+	}
 
-		if p.PR > 0 && !slices.Contains(numbers, p.PR) {
-			numbers = append(numbers, p.PR)
+	return pending, nil
+}
+
+// targets is the requests to read: the Day's pending ones, and every other
+// open request on the saved board.
+func (src daySources) targets() ([]follow.Target, []follow.Target, error) {
+	pending, err := src.pending()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var days, onBoard []follow.Target
+
+	for _, p := range pending {
+		if p.PR > 0 {
+			days = append(days, follow.Target{PR: p.PR, Task: p.Task})
 		}
 	}
 
-	if len(numbers) == 0 {
-		return map[int]forge.PullState{}, nil
+	saved, _ := src.saved()
+
+	for _, r := range saved.Rows {
+		if pr := r.Where.PR; pr != nil && pr.State == forge.Open {
+			t := follow.Target{PR: pr.Number}
+			if r.Task != nil {
+				t.Task = r.Task.ID
+			}
+
+			onBoard = append(onBoard, t)
+		}
 	}
 
-	states, err := src.states(numbers)
+	return days, onBoard, nil
+}
+
+// landed records each pending task whose request the read found merged or
+// closed.
+func (src daySources) landed(states map[int]forge.PullState) error {
+	pending, err := src.pending()
+	if err != nil {
+		return err
+	}
 
 	for _, p := range pending {
 		st, ok := states[p.PR]
@@ -704,7 +761,7 @@ func settle(src daySources) (map[int]forge.PullState, error) {
 		}
 	}
 
-	return states, err
+	return err
 }
 
 // day is the Day of date as the API carries it: the fold, with each task's
@@ -720,14 +777,8 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 	d := log.Day(date)
 	rows := src.rows()
 
-	// a copy taken under the lock: a check may be filling the slot meanwhile
-	var check dayCheck
-
-	s.mu.Lock()
-	if c := s.checks[src.place.Project]; c != nil {
-		check = *c
-	}
-	s.mu.Unlock()
+	// what the poller last read: a copy, since a read may be running meanwhile
+	check := s.poll().StatusOf(src.key)
 
 	// every id the Day names, its title asked of the ledger where the board has none
 	var missing []string
@@ -776,10 +827,10 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 
 	out := &f10v1.Day{
 		Date: d.Date, Zone: cmp.Or(d.Zone, src.zone), Saved: d.Saved, Editable: date >= src.today(),
-		Next: d.Next, Earlier: d.Earlier, Later: d.Later, CheckError: check.err,
+		Next: d.Next, Earlier: d.Earlier, Later: d.Later, CheckError: check.Host.Error,
 	}
-	if !check.answered.IsZero() {
-		out.CheckedAt = timestamppb.New(check.answered)
+	if !check.Host.Answered.IsZero() {
+		out.CheckedAt = timestamppb.New(check.Host.Answered)
 	}
 
 	for _, g := range d.Groups {
@@ -787,7 +838,7 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 	}
 
 	for _, t := range d.Tasks {
-		out.Tasks = append(out.Tasks, dayTask(src, t, rows[strings.ToUpper(t.ID)], check.states, ref))
+		out.Tasks = append(out.Tasks, dayTask(src, t, rows[strings.ToUpper(t.ID)], check.States, ref))
 	}
 
 	for _, o := range d.LeftOut {
