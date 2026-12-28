@@ -1,7 +1,9 @@
 package finish
 
 import (
+	"cmp"
 	"context"
+	"fmt"
 
 	"github.com/amberpixels/f10/cli/internal/archive"
 	"github.com/amberpixels/f10/cli/internal/forge"
@@ -61,7 +63,12 @@ func (p *peeked) take(ctx context.Context, in FinishInput, d finishDecision, cho
 			return err
 		}
 
-		p.checks, p.head = hc, hc.SHA
+		// a confirmation names this head, so a preview that could not read one
+		// is refused: an empty head would confirm, and pin, nothing
+		p.checks, p.head = hc, cmp.Or(hc.SHA, d.pull.HeadSHA)
+		if p.head == "" {
+			return fmt.Errorf("the head commit of %s could not be read: look again in a moment", d.pull.URL)
+		}
 	}
 
 	return nil

@@ -224,6 +224,7 @@ func TestPreviewNeverWaits(t *testing.T) {
 func TestPreviewListsTheChoices(t *testing.T) {
 	fx := newFinishFixture(t)
 	fx.openPR()
+	fx.f.Script(checks9, headChecks(testGreen))
 	parentOf(t, fx, stack.ChildRow{ID: "GH-2", State: "closed"})
 	rec := &trackerRec{}
 	rec.wire(&fx.in)
@@ -285,4 +286,20 @@ func TestPreviewReturnsTheFinishsRefusal(t *testing.T) {
 	if _, err := preview(t.Context(), fx.in); !errors.Is(err, errOnlyAPerson) {
 		t.Errorf("err = %v, want the landing refusal", err)
 	}
+}
+
+// A merge preview always names a head, because the confirmation sends it
+// back: a head the host did not give is a refusal, not an empty value that
+// would confirm and pin nothing.
+func TestPreviewRefusesAHeadItCannotName(t *testing.T) {
+	fx := newFinishFixture(t)
+	fx.openPR()
+	fx.f.Script(checks9, testkit.NoChecks)
+
+	_, err := preview(t.Context(), fx.in)
+	if err == nil || !strings.Contains(err.Error(), "head commit of https://gh/pr/9 could not be read") {
+		t.Fatalf("err = %v, want the unread head refused", err)
+	}
+
+	assertUnchanged(t, fx)
 }
