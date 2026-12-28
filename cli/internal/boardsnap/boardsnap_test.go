@@ -50,7 +50,7 @@ func kept(f lookaround.Facts) [3]bool {
 }
 
 // A source that fails keeps what it last read, marked stale with the time
-// of that data and the error; with nothing saved it contributes nothing.
+// of that data and the error. With nothing saved it contributes nothing.
 func TestMergeKeepsAFailedSourcesLastData(t *testing.T) {
 	t.Parallel()
 

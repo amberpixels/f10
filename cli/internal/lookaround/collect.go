@@ -31,10 +31,10 @@ type Inputs struct {
 
 	Tasks func(ctx context.Context) ([]Task, error)
 
-	// RemoteOpen reports, for the open requests named, which the project's
-	// declared remote reviewer left a review on that nobody handled; nil
-	// declares none. A request's error is a note on the host source, the
-	// request kept without it.
+	// RemoteOpen reports which of the open requests named hold a review of
+	// the project's declared remote reviewer that nobody handled. nil
+	// declares no such reviewer. A request's error is a note on the host
+	// source, the request kept without it.
 	RemoteOpen func(ctx context.Context, numbers []int) (map[int]bool, map[int]error)
 
 	Local *LocalInputs

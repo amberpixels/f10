@@ -259,7 +259,7 @@ func TestBatchedReviewsOnGitLab(t *testing.T) {
 	for _, c := range []struct {
 		name    string
 		batch   string
-		confirm string // the award emoji read's answer; "" expects no such read
+		confirm string // the award emoji read's answer, or "" to expect no such read
 		open    bool
 	}{
 		{name: "no reaction", batch: glAnswer(""), open: true},

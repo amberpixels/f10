@@ -69,7 +69,7 @@ type PRCommit struct {
 	Message string // the whole message, trailers included
 	Email   string // the author's email, as the commit records it
 	At      time.Time
-	Parents int // more than one is a merge; 0 where the host's batch gives none
+	Parents int // more than one is a merge, and 0 where the host's batch gives none
 }
 
 // A Review is one review event on a PR: a submitted review, an approval or
@@ -452,9 +452,9 @@ func (h Host) pullDetail(ctx context.Context, p *PR, login string, since time.Ti
 	return nil
 }
 
-// The parts a board's list is read in on GitHub, joined by request number:
-// the checks and mergeability each cost about as much as every other field
-// together, so one list with all of them takes the sum.
+// The parts a board's list is read in on GitHub, joined by request number.
+// The checks and the mergeability each cost about as much as every other
+// field together, so one list with all of them takes the sum.
 const (
 	boardLightFields = "number,title,state,isDraft,headRefName,baseRefName,headRefOid,url,author,assignees," +
 		"reviewRequests,reviews,reviewDecision,createdAt,updatedAt,mergedAt,mergedBy,closedAt,body,mergeCommit"
@@ -470,11 +470,11 @@ func (h Host) PullsSince(ctx context.Context, since time.Time) ([]PR, error) {
 	return h.PullsSinceEarly(ctx, since, nil)
 }
 
-// PullsSinceEarly is PullsSince, and calls early with the open requests,
-// then with the merged ones, or the other way round, each as soon as its
-// plain fields are in: before the checks and mergeability, which take
-// longer. So what a caller reads per request can start beside them. early
-// runs on the read's goroutines, and a read that fails may have called it.
+// PullsSinceEarly is PullsSince, and calls early once with the open requests
+// and once with the merged ones, in either order. Each call comes as soon as
+// that list's plain fields are in, before its checks and mergeability, so a
+// caller's reads per request can start beside those. early runs on the
+// read's goroutines, and a read that fails may have called it.
 func (h Host) PullsSinceEarly(ctx context.Context, since time.Time, early func(part []PR)) ([]PR, error) {
 	stamp := since.UTC().Format(time.RFC3339)
 

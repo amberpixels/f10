@@ -28,8 +28,8 @@ type ReviewPR struct {
 	owner, repo string // gh GraphQL needs them spelled out
 	viewer      string // the login the CLI acts as, read once
 
-	// loaded is what a batch read already holds of the request; nil, or a
-	// kind it lacks, and every read calls the host
+	// loaded is what a batch read already holds of the request. A read of a
+	// kind it lacks, or any read when it is nil, calls the host
 	loaded *loadedReviews
 }
 

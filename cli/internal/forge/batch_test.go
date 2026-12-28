@@ -14,7 +14,7 @@ const commitsQuery = "gh api graphql -f query=query($owner: String!, $name: Stri
 	" } } -F owner={owner} -F name={repo}"
 
 // One query reads the commits of every request named, as PullCommits reads
-// one; a request with more commits than the page holds is read alone.
+// one. A request with more commits than the page holds is read alone.
 func TestPullsCommitsReadsThemInOneQuery(t *testing.T) {
 	script(t, map[string]string{
 		commitsQuery: `{"data":{"repository":{
@@ -148,8 +148,8 @@ const batchHead = `{"data":{"viewer":{"login":"eugene"},"repository":{"p5":{"num
 	`"commits":{"totalCount":1,"nodes":[{"commit":{"oid":"c3","committedDate":"2026-10-06T10:00:00Z"}}]},`
 
 // An inline review loaded by the batch folds its comments as the read per
-// request does, knows its threads, and answers its reactions and whether
-// they are resolved with no further call.
+// request does, and knows its threads. It answers its reactions, and whether
+// its threads are resolved, with no further call.
 func TestBatchLoadsAnInlineReview(t *testing.T) {
 	script(t, map[string]string{
 		"gh " + batchKey(t, ghInlineFields): batchHead + `"reviews":{"totalCount":1,"nodes":[{"fullDatabaseId":"900",

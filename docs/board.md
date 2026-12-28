@@ -202,17 +202,29 @@ A task with a row from a request in the window is not listed again here.
 
 Each collector fetches and interprets nothing, and fails on its own: a failed source carries its error and every other row still renders.
 The three run at the same time, and the board lists them in the same order whichever ends first.
-In the state view, the host collector reads every open request and every one merged since the window, the commits of a request nothing else names a task for (for the trailers' task), every branch the host has (for whether each merged head is still there), and the declared remote reviewer's unhandled review.
+In the state view, the host collector reads four things:
+- every open request, and every one merged since the window
+- the commits of a request nothing else names a task for, for the trailers' task
+- every branch the host has, for whether each merged head is still there
+- the declared remote reviewer's unhandled review
+
 No host call is made per request, but for a GitLab check reviewer's jobs.
-On GitHub each list is read in parts that run at once and are joined by request number: the plain fields, the checks, and for open requests the mergeability, which a merged request is not asked for.
-The commits and the reviews are read with one GraphQL query for every 10 to 50 requests, and those queries start as soon as a list's plain fields name its requests.
+On GitHub each list is read in parts that run at once and are joined by request number.
+The parts are the plain fields, the checks, and for open requests the mergeability, which a merged request is not asked for.
+The commits and the reviews are read with one GraphQL query for every 10 to 50 requests.
+Those queries start as soon as a list's plain fields name its requests.
 A request with more than 100 commits has the rest read in further pages.
 A request whose comments or reviews do not fit a page of that query is read alone, as before.
-On GitLab the two lists run at once, and the commits and the reviews are read with one GraphQL query for every 10 merge requests. A check reviewer's jobs are read per request, eight at a time, because a job's text is its log.
-A batch that fails is read once more in two halves; a GitLab batch that still fails reads its requests alone, and a GitHub one is a note naming its requests.
+On GitLab the two lists run at once, and the commits and the reviews are read with one GraphQL query for every 10 merge requests.
+A check reviewer's jobs are read per request, eight at a time, because a job's text is its log.
+A batch that fails is read once more in two halves.
+A GitLab batch that still fails reads its requests alone, and a GitHub one is a note naming its requests.
 
-**The saved board.** A checkout's state view over its default window is saved after every read, as the collectors' facts, in `cache/boards/` under the user's f10 dir (`~/.f10`, or `F10_USER_DIR`), one file per project, main checkout and edition, readable by the user alone.
-A source that fails in a later read keeps the data it last read: its entry stays `ok: false` with the error, and gains `stale: true` and `read_at`.
+**The saved board.** A checkout's state view over its default window is saved after every read, as the collectors' facts.
+It is saved in `cache/boards/` under the user's f10 dir (`~/.f10`, or `F10_USER_DIR`).
+There is one file per project, main checkout and edition, readable by the user alone.
+A source that fails in a later read keeps the data it last read.
+Its entry stays `ok: false` with the error, and gains `stale: true` and `read_at`.
 With nothing saved for it, it contributes nothing.
 So a reader looks at `stale` before acting on a row's next move.
 A named window, `--remote`, a repository with no checkout and the feed are read as before and save nothing.

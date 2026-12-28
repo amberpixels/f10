@@ -72,8 +72,8 @@ const openPulls = `[{"number":5,"state":"OPEN","headRefName":"FT-5/x","title":"F
 	{"number":8,"state":"OPEN","headRefName":"patch-2","title":"another"}]`
 
 // The host source reads the commits of the requests no task is named for
-// in one call, the remote reviews of the open ones in one, and a merged
-// request's branch off one listing.
+// in one call, and the remote reviews of the open ones in one. A merged
+// request's branch is read off one listing.
 func TestCollectHostBatchesItsReads(t *testing.T) {
 	calls := hostScript(t, hostAnswers(openPulls))
 

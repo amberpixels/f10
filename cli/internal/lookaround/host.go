@@ -14,10 +14,10 @@ import (
 )
 
 // collectHost reads the open and recently merged requests with what the
-// board needs beyond the list, in a query per batch of requests and never a
-// call per request, but for a GitLab check reviewer's jobs. The list failing
-// fails the source; a failed read on a request, or the branch listing, is a
-// note.
+// board needs beyond the list. It asks a query per batch of requests, and
+// makes a call per request only for a GitLab check reviewer's jobs. The list
+// failing fails the source. A failed read on a request, or on the branch
+// listing, is a note.
 func collectHost(ctx context.Context, in Inputs) ([]PR, []string, error) {
 	var (
 		pulls     []forge.PR
@@ -99,9 +99,9 @@ type hostExtra struct {
 	text       map[int]PR // an open request with its description's standing read
 }
 
-// read starts the reads for one list's requests on wg: the commits of the
-// ones nothing names a task for, the remote reviews of the open ones, and
-// each open one's description against this clone.
+// read starts the reads for one list's requests on wg. They are the commits
+// of the requests nothing names a task for, the remote reviews of the open
+// ones, and each open one's description against this clone.
 func (e *hostExtra) read(ctx context.Context, in Inputs, part []forge.PR, wg *sync.WaitGroup) {
 	var unnamed, open []int
 
@@ -165,9 +165,8 @@ func (e *hostExtra) read(ctx context.Context, in Inputs, part []forge.PR, wg *sy
 	}
 }
 
-// failedNotes is a note per request of asked that errs holds, or one for
-// all of them when one failure took several: a failed batch names many
-// requests with one error.
+// failedNotes is a note per request of asked that errs holds. A failed batch
+// names many requests with one error, so those share one note.
 func failedNotes(in Inputs, asked []int, errs map[int]error, what string) []string {
 	var (
 		notes  []string

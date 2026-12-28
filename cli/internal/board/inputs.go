@@ -43,9 +43,9 @@ func People(people []scope.Person) []lookaround.Person {
 // span is chosen once every entry's facts are in: the day is the person's.
 //
 // A checkout's state view over its default window is kept as a snapshot.
-// With saved, such an entry answers from its snapshot without a read when
-// it has one, as of the time the snapshot was read, and the second result
-// says so for that entry.
+// With saved, such an entry answers from its snapshot when it has one, with
+// no read. Its board is then as of the time the snapshot was read, and the
+// second result says so for that entry.
 func Collect(
 	ctx context.Context,
 	entries []scope.ScopeEntry,

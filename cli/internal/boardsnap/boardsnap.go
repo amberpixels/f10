@@ -1,7 +1,7 @@
-// Package boardsnap keeps the last board a project read as a file, so a
-// client shows it at once while a refresh runs, and a source that fails
-// keeps the data it last read. What is kept is the collectors' facts: the
-// rows are derived on each read, for the reader's own edition and people.
+// Package boardsnap keeps the last board a project read as a file. A client
+// shows it at once while a refresh runs, and a source that fails keeps the
+// data it last read. The file holds the collectors' facts, and the rows are
+// derived on each read, for the reader's own edition and people.
 package boardsnap
 
 import (
@@ -42,7 +42,7 @@ func Key(ctx context.Context, project, main string) string {
 	return hex.EncodeToString(sum[:8])
 }
 
-// Path is the file key names, under the user's f10 dir; "" with no home.
+// Path is the file key names, under the user's f10 dir, or "" with no home.
 func Path(key string) string {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -52,7 +52,7 @@ func Path(key string) string {
 	return filepath.Join(storage.UserDir(home), "cache", "boards", key+".json")
 }
 
-// Load reads the snapshot at path; ok is false for none, one that does not
+// Load reads the snapshot at path. ok is false for none, one that does not
 // parse, or one of another format.
 func Load(path string) (Snapshot, bool) {
 	data, err := os.ReadFile(path)

@@ -99,7 +99,7 @@ func (h Host) PullsCommits(ctx context.Context, numbers []int) (map[int][]PRComm
 	return out, errs
 }
 
-// commitsOf reads the commits of each request in one query; cut names the
+// commitsOf reads the commits of each request in one query. cut names the
 // requests whose list the page cut off.
 func (h Host) commitsOf(ctx context.Context, numbers []int) (map[int][]PRCommit, []int, error) {
 	const fields = "commits(first: 100) { totalCount nodes { commit " +
@@ -408,7 +408,7 @@ func reactionKey(n Note) string {
 	return "comment/" + n.ID
 }
 
-// fresh answers FreshReactions from what a batch loaded; ok is false when
+// fresh answers FreshReactions from what a batch loaded. ok is false when
 // the host must be asked. GitLab's reactions carry no time, so a note the
 // viewer reacted to is confirmed there, and one with none is settled here.
 func (l *loadedReviews) fresh(h Host, viewer string, n Note) (map[string]bool, bool) {
@@ -802,8 +802,8 @@ func (h Host) moreCommits(ctx context.Context, n int, c *ghCommits) error {
 	return nil
 }
 
-// reviewPR is the request as OpenReviews returns it, with its notes loaded;
-// nil when a page cut one of its lists off.
+// reviewPR is the request as OpenReviews returns it, with its notes loaded.
+// It is nil when a page cut one of its lists off.
 func (g ghPull) reviewPR(h Host, viewer string) *ReviewPR {
 	if g.Commits.TotalCount > len(g.Commits.Nodes) {
 		return nil
@@ -1072,7 +1072,7 @@ func (h Host) loadMergeRequests(ctx context.Context, numbers []int, need ReviewN
 }
 
 // reviewPR is the merge request as OpenReviews returns it, with its notes
-// loaded; nil when a page cut one of its lists off.
+// loaded. It is nil when a page cut one of its lists off.
 func (g glMergeRequest) reviewPR(h Host, viewer string) *ReviewPR {
 	if g.Commits.PageInfo.HasNextPage {
 		return nil
@@ -1147,7 +1147,7 @@ func (g glMergeRequest) reviewPR(h Host, viewer string) *ReviewPR {
 	return p
 }
 
-// discussionNote is the note as REST spells it; ok is false for an id that
+// discussionNote is the note as REST spells it. ok is false for an id that
 // is no number, which REST could not be asked about.
 func (n glNote) discussionNote() (discussionNote, bool) {
 	id, err := strconv.ParseInt(tailID(n.ID), 10, 64)
