@@ -84,6 +84,7 @@
   "watchCatchup": true,
   "watchCI": true,
   "reportBack": false,
+  "reports": "notify",
   "debug": false,
   "debugCostly": "ask",
   "paneCommands": "background",
@@ -237,6 +238,11 @@
     {
       "key": "report_back",
       "value": "off",
+      "origin": "declared (main, frontmatter)"
+    },
+    {
+      "key": "reports",
+      "value": "notify",
       "origin": "declared (main, frontmatter)"
     },
     {

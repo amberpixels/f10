@@ -2,17 +2,17 @@ package deliver
 
 import (
 	"context"
-	"path/filepath"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/launch"
 )
 
-// PaneSink prompts an idle agent pane: the batch's starting pane first, then
-// the first free agent on the project's main worktree. It never prompts a
-// pane mid-turn or one with a draft in its input box.
+// PaneSink prompts the batch's starting pane under reports: pane, and no
+// other pane ever. It never prompts a pane mid-turn or one with a draft in
+// its input box.
 type PaneSink struct {
 	// Host is the agent host as the daemon reaches it now. An error means it
 	// cannot be reached this pass.
@@ -20,7 +20,7 @@ type PaneSink struct {
 }
 
 // Route waits for the starting pane while it is listed and busy, up to
-// PaneWait past the event, then falls back to the main worktree's agents.
+// PaneWait past the event. A pane that is gone has no target.
 func (p PaneSink) Route(ctx context.Context, d *Delivery, now time.Time) (Route, error) {
 	expired := now.Sub(d.At) >= PaneWait
 
@@ -28,10 +28,7 @@ func (p PaneSink) Route(ctx context.Context, d *Delivery, now time.Time) (Route,
 	if err == nil {
 		var list []agentctl.AgentInfo
 		if list, err = h.Agents(ctx); err == nil {
-			var wss []agentctl.Workspace
-			if wss, err = h.Workspaces(ctx); err == nil {
-				return p.route(ctx, h, d, list, wss, expired), nil
-			}
+			return p.route(ctx, h, d, list, expired), nil
 		}
 	}
 
@@ -54,22 +51,16 @@ func (p PaneSink) Send(ctx context.Context, target string, d Delivery) error {
 	return h.Prompt(ctx, target, d.Text)
 }
 
-func (p PaneSink) route(
-	ctx context.Context, h Host, d *Delivery, list []agentctl.AgentInfo, wss []agentctl.Workspace, expired bool,
-) Route {
-	// a batch with no starting pane was followed in its own shell, or
-	// recorded before panes were: nobody asked for it to be reported
+func (p PaneSink) route(ctx context.Context, h Host, d *Delivery, list []agentctl.AgentInfo, expired bool) Route {
+	// read again here, so a delivery kept from before the setting changed,
+	// or from a release that always prompted, types nothing
 	rec, err := drivestore.Read(d.Root, d.Batch)
-	if err != nil || rec.Pane == "" {
+	if err != nil || rec.Pane == "" || rec.Reports != facts.ReportsPane {
 		return Route{}
 	}
 
-	pane := rec.Pane
-
-	usable := func(a agentctl.AgentInfo) bool { return d.Failed[a.Name] < maxFails }
-
 	for _, a := range list {
-		if a.Slot != pane || !usable(a) {
+		if a.Slot != rec.Pane || d.Failed[a.Name] >= maxFails {
 			continue
 		}
 
@@ -79,19 +70,6 @@ func (p PaneSink) route(
 
 		if !expired {
 			return Route{Wait: true}
-		}
-	}
-
-	// the main worktree's agents, in the host's workspace order
-	for _, ws := range wss {
-		if !samePath(ws.Path, d.Main) {
-			continue
-		}
-
-		for _, a := range list {
-			if a.Workspace == ws.ID && a.Slot != pane && usable(a) && free(ctx, h, a) {
-				return Route{Target: a.Name}
-			}
 		}
 	}
 
@@ -120,21 +98,4 @@ func free(ctx context.Context, h Host, a agentctl.AgentInfo) bool {
 	draft, box := launch.InputDraft(screen)
 
 	return box && draft == ""
-}
-
-// samePath compares two checkouts as the host and f10 may each spell them.
-func samePath(a, b string) bool {
-	if a == "" || b == "" {
-		return false
-	}
-
-	return clean(a) == clean(b)
-}
-
-func clean(p string) string {
-	if r, err := filepath.EvalSymlinks(p); err == nil {
-		p = r
-	}
-
-	return filepath.Clean(p)
 }

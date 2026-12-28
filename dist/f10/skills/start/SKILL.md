@@ -157,9 +157,10 @@ Print its output and end the turn there, because the daemon's first prompt comes
 **Every other start** runs the tasks through their flow, in the per-user f10 daemon.
 From an agent pane (`HERDR_PANE_ID` is set), run it in the foreground.
 It returns once the daemon has the batch, so this session holds no background shell and `/exit` stays clean.
-The daemon then reports the batch's end, each halt and each ask to this pane as a prompt.
-A prompt arrives only while the pane is idle with an empty input box.
-Closing this pane moves those reports to the first idle agent on the project's main worktree.
+Nothing is typed into this conversation afterwards.
+The batch's end and each halt show on the status line, a halt and an ask also notify the user, and `/f10:status` has the details.
+Only under `reports: pane` does the daemon also report the end, each halt and each ask to this pane as a prompt, while the pane is idle with an empty input box.
+No other pane ever gets that prompt, so closing this one leaves the status line, the inbox and the notification to carry it.
 With `--follow`, or from a session with no pane, the command follows the batch to its end instead and exits with the codes below.
 Run that one in the background (`run_in_background`), because a flow can take hours and a foreground call ends at its timeout.
 Its exit wakes this session.
@@ -169,7 +170,7 @@ Rerunning the same arguments picks up the batch already running.
 1. Run it with the arguments from **Parents**.
    With a comma in the arguments as typed, the command first prints the order it took, such as `B is stacked on A (the comma); A B runs them side by side`.
    Then comes `batch <n>`, the record it keeps, which rerunning the same arguments and `f10 resume <id>` pick up.
-   From a pane the command ends with a line saying that the daemon reports to this pane.
+   From a pane the command ends with a line saying where the batch reports: the status line, or this pane under `reports: pane`.
    A `handing over from f10 <old>: the batch starts on <new> in a few seconds` line instead means a newer f10 was installed while the daemon ran batches.
    The daemon is moving them to that release, and the start is queued there, so it needs nothing from anyone.
    Relay what it printed in one or two lines.
@@ -177,10 +178,10 @@ Rerunning the same arguments picks up the batch already running.
    Neither ask nor change the arguments, because a comma is also the deliberate way to stack.
    Then end the turn.
    A start that refused before the batch existed exits non-zero there: act on its code below.
-2. **A report arrives later** as a prompt whose first line is `f10 · batch <n> ended`, `halted <id>` or `asks <id>`, with its facts beneath as plain lines.
-   It is the daemon's, not the user's, so answer it on its own terms and return to the work in hand.
-   - `ended`: print the report rows once, in a fenced `yaml` block, and never again as plain text.
-     Every line beneath the rows is markdown, a finished task's `<id> handoff:` lines included: relay them verbatim beneath the block, outside the fence.
+2. **Under `reports: pane`, a report arrives later** as a prompt whose first line is `f10 · batch <n> ended`, `halted <id>` or `asks <id>`, with its facts beneath as plain lines.
+   It is the daemon's, not the user's, so answer it in one line and return to the work in hand.
+   Add no analysis of the task unless the user asks, because the user has `/f10:status` for the details.
+   - `ended`: say in one line that the batch ended and how, such as which tasks finished.
      The rows read as the exit codes below describe.
    - `halted`: say in one line which task halted and why, and that `f10 resume <id>` goes on once it is settled (point 5).
    - `asks`: say in one line which task asks.

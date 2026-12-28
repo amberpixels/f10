@@ -186,5 +186,10 @@ func HookStatusText(ctx context.Context, session, token string) (string, bool) {
 		return ui.Prefixed(err.Error()), false
 	}
 
-	return statusview.StatusText(ctx, dir, session, token)
+	text, pass := statusview.StatusText(ctx, dir, session, token)
+	if !pass {
+		statusview.UserRead(ctx, dir)
+	}
+
+	return text, pass
 }

@@ -97,7 +97,9 @@ type driveConfig struct {
 	Session  string // the session that typed the command, inherited through the daemon's environment
 	// Pane is the agent host pane that typed the command, "" outside one
 	Pane string
-	TTL  time.Duration
+	// Reports is the project's reports mode: status, notify or pane
+	Reports string
+	TTL     time.Duration
 	// InboxDir is the inbox an ask goes to and answers come from; "" keeps none
 	InboxDir string
 	// Dirs names an edition's state dir and inbox. Once the record is read,

@@ -1,7 +1,9 @@
 // Package deliver is the daemon's router from ledger events to the people
-// who should hear of them. A batch's end, a halted task and a batch's ask go
-// to the pane that started the batch. The drive only writes ledger rows, so
-// a new event or a new sink is added here alone.
+// who should hear of them. A batch's end and a halted task go to the status
+// line as a notice, and a halt to a notification. Only under reports: pane
+// are they, and a batch's ask, also typed into the pane that started the
+// batch. The drive only writes ledger rows, so a new event or a new carrier
+// is added here alone.
 package deliver
 
 import (
@@ -17,9 +19,12 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
+	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // Kinds are the ledger kinds the router reads: the three it delivers, and an
@@ -28,13 +33,12 @@ var Kinds = []string{ledger.BatchEnded, ledger.TaskHalted, ledger.AskRaised, led
 
 const (
 	// PaneWait is how long a busy starting pane holds a delivery before it
-	// falls back to the project's main worktree.
+	// is dropped. No other pane ever gets it.
 	PaneWait = 30 * time.Minute
-	// HaltGrace holds a halt back, so a batch end that follows at once
-	// folds it into one prompt.
+	// HaltGrace holds a halt's prompt back, so a batch end that follows at
+	// once folds it into one prompt. Its notification never waits.
 	HaltGrace = 30 * time.Second
-	// maxFails moves a delivery to the next target after this many prompt
-	// errors on one.
+	// maxFails drops a delivery after this many prompt errors on its pane.
 	maxFails      = 3
 	keepDelivered = 7 * 24 * time.Hour
 )
@@ -42,7 +46,6 @@ const (
 // A Host is what the pane sink needs of the agent host.
 type Host interface {
 	Agents(ctx context.Context) ([]agentctl.AgentInfo, error)
-	Workspaces(ctx context.Context) ([]agentctl.Workspace, error)
 	Prompt(ctx context.Context, name, text string) error
 }
 
@@ -83,8 +86,13 @@ type Router struct {
 	// batch records into its own edition's ledger
 	Ledgers func() []string
 	Sinks   []Sink
-	Now     func() time.Time
-	Log     func(format string, args ...any)
+	// Inbox is an edition's inbox dir, where its notices are written; nil
+	// is each edition's own
+	Inbox func(edition.Edition) string
+	// Tell notifies the user of one event; nil sends none
+	Tell func(ctx context.Context, ev asknotify.Event) error
+	Now  func() time.Time
+	Log  func(format string, args ...any)
 }
 
 // Pending reports deliveries waiting, so the daemon does not idle out on them.
@@ -113,6 +121,8 @@ func (r *Router) Pass(ctx context.Context) error {
 		return err
 	}
 
+	r.tell(ctx, &st)
+
 	for _, d := range slices.Clone(st.Pending) {
 		if d.Kind == ledger.TaskHalted && now.Sub(d.At) < HaltGrace {
 			continue
@@ -122,6 +132,29 @@ func (r *Router) Pass(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+// tell sends the notifications a read queued. Each is claimed by a save
+// before it goes out, so a daemon that dies mid-send never repeats it.
+func (r *Router) tell(ctx context.Context, st *state) {
+	for len(st.Notify) > 0 {
+		ev := st.Notify[0]
+		st.Notify = st.Notify[1:]
+
+		if err := save(r.Dir, *st); err != nil {
+			r.log("claiming the notification of %s %s: %v", ev.Task, ev.What, err)
+
+			return
+		}
+
+		if r.Tell == nil {
+			continue
+		}
+
+		if err := r.Tell(ctx, ev); err != nil {
+			r.log("notifying %s %s: %v", ev.Task, ev.What, err)
+		}
+	}
 }
 
 // try routes d through the first sink that has a target for it or waits
@@ -178,7 +211,8 @@ func (r *Router) try(ctx context.Context, st *state, d Delivery, now time.Time) 
 		return
 	}
 
-	// no sink has a target: the status line, the inbox and notify carry it
+	// no sink has a target: the status line, the inbox and the notification
+	// already carry it
 	r.log("no pane for %s of batch %d: dropped", d.Kind, d.Batch)
 	st.drop(d.Event)
 	st.Delivered[d.Event] = now
@@ -246,8 +280,10 @@ func (r *Router) readOne(ctx context.Context, st *state, path string, first bool
 	}
 }
 
-// take turns one ledger row into a pending delivery, or drops the ones it
-// settles: an answer drops its ask, a batch's end folds that batch's halts.
+// take shows one ledger row on the status line and queues its notification.
+// Under reports: pane it also becomes a pending prompt. It drops the
+// deliveries a row settles: an answer drops its ask, a batch's end folds
+// that batch's halts.
 func (r *Router) take(st *state, ed edition.Edition, e ledger.Event) {
 	if _, done := st.Delivered[e.ID]; done || st.has(e.ID) {
 		return
@@ -265,30 +301,148 @@ func (r *Router) take(st *state, ed edition.Edition, e ledger.Event) {
 
 		return
 	case ledger.BatchEnded:
-		d, ok := batchEnded(ed, e)
+		d, code, ok := batchEnded(ed, e)
 		if !ok {
 			return
 		}
 
+		rec := recordOf(d)
+		r.ended(st, ed, d, rec, code == ui.ExitHalted)
+
 		st.Pending = slices.DeleteFunc(st.Pending, func(p Delivery) bool {
 			return p.Kind == ledger.TaskHalted && p.Batch == d.Batch && p.Root == d.Root
 		})
-		st.Pending = append(st.Pending, d)
+		r.pend(st, d, rec)
 	case ledger.TaskHalted:
-		if d, ok := taskHalted(ed, e); ok {
-			st.Pending = append(st.Pending, d)
+		d, why, ok := taskHalted(ed, e)
+		if !ok {
+			return
 		}
+
+		if err := asks.NoticeHalt(r.inbox(ed), d.Root, d.Batch, d.Task, d.Task+" halted"); err != nil {
+			r.log("showing the halt of %s: %v", d.Task, err)
+		}
+
+		st.Notify = append(st.Notify, asknotify.Event{Task: d.Task, What: asknotify.Halted, Text: why})
+		st.HaltTold[batchKey(d)] = e.At
+		r.pend(st, d, recordOf(d))
 	case ledger.AskRaised:
+		// the inbox segment shows an ask and its raise notified it once
 		if d, ok := askRaised(ed, e); ok {
-			st.Pending = append(st.Pending, d)
+			r.pend(st, d, recordOf(d))
 		}
 	}
 }
 
-func batchEnded(ed edition.Edition, e ledger.Event) (Delivery, bool) {
+// ended shows a batch's end and queues its notification. A halted end
+// notifies unless a halt of this run of the batch already did, because the
+// drive writes no halt row for a halt the run itself reported, a lease
+// refusal or a task whose base halted. A clean end notifies under notify.
+func (r *Router) ended(st *state, ed edition.Edition, d Delivery, rec drivestore.Record, halted bool) {
+	end := endOf(d, rec, halted)
+
+	if err := asks.NoticeEnd(r.inbox(ed), d.Root, d.Batch, halted, end.text); err != nil {
+		r.log("showing the end of batch %d: %v", d.Batch, err)
+	}
+
+	key := batchKey(d)
+	at, told := st.HaltTold[key]
+	told = told && (rec.TakenAt == nil || !at.Before(*rec.TakenAt))
+
+	delete(st.HaltTold, key)
+
+	switch {
+	case halted && !told:
+		st.Notify = append(st.Notify, asknotify.Event{Task: end.task, What: asknotify.Halted, Text: end.why})
+	case !halted && rec.Reports == facts.ReportsNotify:
+		st.Notify = append(st.Notify, asknotify.Event{Task: end.task, What: asknotify.Ended, Text: end.text})
+	}
+}
+
+// pend keeps d for the pane sink under reports: pane, and marks it seen
+// otherwise, so a ledger read again shows and notifies nothing twice.
+func (r *Router) pend(st *state, d Delivery, rec drivestore.Record) {
+	if rec.Reports == facts.ReportsPane && rec.Pane != "" {
+		st.Pending = append(st.Pending, d)
+
+		return
+	}
+
+	st.Delivered[d.Event] = r.now()
+}
+
+// recordOf is d's batch record, zero when it does not read.
+func recordOf(d Delivery) drivestore.Record {
+	rec, err := drivestore.Read(d.Root, d.Batch)
+	if err != nil || rec == nil {
+		return drivestore.Record{}
+	}
+
+	return *rec
+}
+
+func batchKey(d Delivery) string { return d.Root + "#" + strconv.Itoa(d.Batch) }
+
+// An ending is a batch end as the user is told of it: the task it names,
+// the notice's text and, for a halted one, why.
+type ending struct{ task, text, why string }
+
+// endOf names the first halted task and how it ended, else the lead, with a
+// count of the batch's other tasks, or of its other halted ones.
+func endOf(d Delivery, rec drivestore.Record, halted bool) ending {
+	if len(rec.Tasks) == 0 {
+		task := "batch " + strconv.Itoa(d.Batch)
+		if halted {
+			return ending{task: task, text: task + " halted", why: "the batch ended halted"}
+		}
+
+		return ending{task: task, text: task + " done"}
+	}
+
+	end := ending{task: rec.Tasks[0].ID}
+	rest := len(rec.Tasks) - 1
+
+	switch {
+	case halted:
+		var stopped []drivestore.Task
+
+		for _, t := range rec.Tasks {
+			if t.Outcome != nil && t.Outcome.Code == ui.ExitHalted {
+				stopped = append(stopped, t)
+			}
+		}
+
+		end.why, rest = "the batch ended halted", 0
+		if len(stopped) > 0 {
+			end.task, end.why, rest = stopped[0].ID, stopped[0].Outcome.Row, len(stopped)-1
+		}
+
+		end.text = end.task + " halted"
+	case rec.PlanOnly:
+		end.text = end.task + " planned"
+	default:
+		end.text = end.task + " done"
+	}
+
+	if rest > 0 {
+		end.text += " +" + strconv.Itoa(rest)
+	}
+
+	return end
+}
+
+func (r *Router) inbox(ed edition.Edition) string {
+	if r.Inbox != nil {
+		return r.Inbox(ed)
+	}
+
+	return asks.DirOf(ed)
+}
+
+func batchEnded(ed edition.Edition, e ledger.Event) (Delivery, int, bool) {
 	p, err := ledger.Decode[*ledger.BatchEndedPayload](e)
 	if (err != nil && !errors.Is(err, ledger.ErrNewerVersion)) || p.GetBatch() == 0 || p.GetRoot() == "" {
-		return Delivery{}, false
+		return Delivery{}, 0, false
 	}
 
 	n := int(p.GetBatch())
@@ -301,14 +455,18 @@ func batchEnded(ed edition.Edition, e ledger.Event) (Delivery, bool) {
 	return Delivery{
 		Event: e.ID, Kind: e.Kind, Batch: n, Root: p.GetRoot(), Main: p.GetMain(), At: e.At,
 		Text: lines(asknotify.Marker(ed.CLI(), n, what), strings.TrimSpace(p.GetReport()),
-			"reply: the rows above in a yaml block, the lines beneath it as markdown"),
-	}, true
+			replyLine),
+	}, int(p.GetCode()), true
 }
 
-func taskHalted(ed edition.Edition, e ledger.Event) (Delivery, bool) {
+// replyLine closes every prompt: the receiving agent knows the task, so it
+// would otherwise answer with an analysis nobody asked for.
+const replyLine = "reply: one line saying what happened; add no analysis unless the user asks"
+
+func taskHalted(ed edition.Edition, e ledger.Event) (Delivery, string, bool) {
 	p, err := ledger.Decode[*ledger.TaskHaltedPayload](e)
 	if (err != nil && !errors.Is(err, ledger.ErrNewerVersion)) || p.GetBatch() == 0 || p.GetRoot() == "" {
-		return Delivery{}, false
+		return Delivery{}, "", false
 	}
 
 	n := int(p.GetBatch())
@@ -320,8 +478,9 @@ func taskHalted(ed edition.Edition, e ledger.Event) (Delivery, bool) {
 			"skill:  "+p.GetSkill(),
 			"reason: "+p.GetReason(),
 			"resume: "+ed.CLI()+" resume "+e.Task,
+			replyLine,
 		),
-	}, true
+	}, strings.Trim(p.GetSkill()+": "+p.GetReason(), ": "), true
 }
 
 // askRaised reads an ask's batch from its labels, else from the live batch
@@ -366,6 +525,7 @@ func askRaised(ed edition.Edition, e ledger.Event) (Delivery, bool) {
 			asknotify.Marker(ed.CLI(), n, "asks "+task),
 			body,
 			"answer: "+ed.SkillPrefix()+"inbox (a reply here does not reach "+cmp.Or(task, "the asking agent")+")",
+			replyLine,
 		),
 	}, true
 }

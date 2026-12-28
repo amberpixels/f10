@@ -30,6 +30,7 @@ watch: report
 watch_catchup: on
 watch_ci: on
 report_back: off
+reports: notify
 debug: off
 debug_costly: ask
 panes:

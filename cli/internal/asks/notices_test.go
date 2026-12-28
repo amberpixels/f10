@@ -1,0 +1,85 @@
+package asks_test
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/amberpixels/f10/cli/internal/asks"
+)
+
+func noticeNames(t *testing.T, dir string) []string {
+	t.Helper()
+
+	entries, _ := os.ReadDir(asks.NoticesDir(dir))
+
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+
+	return names
+}
+
+// A batch's end replaces its halts, the user's read clears clean ends
+// alone, and a batch taken up again loses every notice it had.
+func TestNoticesAreClearedByWhatSettlesThem(t *testing.T) {
+	t.Parallel()
+
+	dir, root, other := t.TempDir(), "/repo/.f10", "/other/.f10"
+	h, o := asks.ProjectHash(root), asks.ProjectHash(other)
+
+	must := func(err error) {
+		t.Helper()
+
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	must(asks.NoticeHalt(dir, root, 1, "ft-1", "FT-1 halted"))
+	must(asks.NoticeEnd(dir, root, 2, false, "FT-2 done"))
+	must(asks.NoticeEnd(dir, other, 1, false, "X-1 done"))
+
+	want := []string{h + ".1.halt.FT-1", h + ".2.done", o + ".1.done"}
+	slices.Sort(want)
+
+	if got := noticeNames(t, dir); !slices.Equal(got, want) {
+		t.Fatalf("notices = %q, want %q", got, want)
+	}
+
+	// a halted end stands in for the batch's halts, and a read keeps it
+	must(asks.NoticeEnd(dir, root, 1, true, "FT-1 halted"))
+	asks.ClearDoneNotices(dir, root)
+
+	want = []string{h + ".1.halt", o + ".1.done"}
+	slices.Sort(want)
+
+	if got := noticeNames(t, dir); !slices.Equal(got, want) {
+		t.Fatalf("after a read, notices = %q, want %q", got, want)
+	}
+
+	if text, _ := os.ReadFile(filepath.Join(asks.NoticesDir(dir), h+".1.halt")); string(text) != "FT-1 halted\n" {
+		t.Errorf("notice text = %q", text)
+	}
+
+	asks.ClearBatchNotices(dir, root, 1)
+
+	if got := noticeNames(t, dir); !slices.Equal(got, []string{o + ".1.done"}) {
+		t.Fatalf("after a resume, notices = %q", got)
+	}
+
+	asks.PruneNotices(dir, time.Now().Add(23*time.Hour))
+
+	if got := noticeNames(t, dir); len(got) != 1 {
+		t.Fatalf("a fresh notice was pruned: %q", got)
+	}
+
+	asks.PruneNotices(dir, time.Now().Add(25*time.Hour))
+
+	if got := noticeNames(t, dir); len(got) != 0 {
+		t.Fatalf("a day-old notice was kept: %q", got)
+	}
+}

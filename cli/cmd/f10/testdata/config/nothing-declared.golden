@@ -81,6 +81,7 @@
   "watchCatchup": false,
   "watchCI": false,
   "reportBack": true,
+  "reports": "status",
   "debug": true,
   "debugCostly": "skip",
   "paneCommands": "pane",
@@ -201,6 +202,11 @@
     {
       "key": "report_back",
       "value": "on",
+      "origin": "default"
+    },
+    {
+      "key": "reports",
+      "value": "status",
       "origin": "default"
     },
     {

@@ -898,6 +898,74 @@ func TestRenderShowsAsks(t *testing.T) {
 	}
 }
 
+// A batch's end and its halts show from the notice files under the inbox, a
+// halt before an end, scoped to the session's project like the asks.
+func TestRenderShowsBatchNotices(t *testing.T) {
+	t.Parallel()
+
+	if runtime.GOOS == "windows" {
+		t.Skip("bash script")
+	}
+
+	_, file, _, _ := runtime.Caller(0)
+	script := filepath.Join(filepath.Dir(file), "..", "..", "..", "bin", "f10-state.sh")
+	dir, inbox := t.TempDir(), t.TempDir()
+	notices := filepath.Join(inbox, "notices")
+
+	if err := os.MkdirAll(notices, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	write := func(name, text string) {
+		t.Helper()
+
+		if err := os.WriteFile(filepath.Join(notices, name), []byte(text+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	render := func(session string) string {
+		t.Helper()
+
+		cmd := exec.Command(script, "render", session)
+		cmd.Env = append(os.Environ(), dirEnv+"="+dir, "F10_RUN_DIR="+t.TempDir(), "NO_COLOR=1", "F10_INBOX_DIR="+inbox)
+
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("render: %v", err)
+		}
+
+		return string(out)
+	}
+
+	for session, hash := range map[string]string{"ours": "0a0a0a0a", "theirs": "0b0b0b0b", "quiet": "0c0c0c0c"} {
+		if err := os.WriteFile(ProjectPath(dir, session), []byte(hash+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	write("0a0a0a0a.3.done", "FT-12 planned")
+	write("0b0b0b0b.1.done", "X-1 done +2")
+
+	for session, want := range map[string]string{
+		"ours":   " 󱊴 ✓ FT-12 planned",
+		"theirs": " 󱊴 ✓ X-1 done +2",
+		"quiet":  " 󱊴",
+	} {
+		if got := render(session); got != want {
+			t.Errorf("render %s = %q, want %q", session, got, want)
+		}
+	}
+
+	write("0a0a0a0a.2.halt.FT-9", "FT-9 halted")
+	write("0a0a0a0a.4.halt", "FT-20 halted\x1b[31m")
+
+	// a batch's halted end comes first, and an escape in a notice is dropped
+	if got, want := render("ours"), " 󱊴 ✗ FT-20 halted31m +2"; got != want {
+		t.Errorf("render with halts = %q, want %q", got, want)
+	}
+}
+
 // The status line sees a /model switch that no hook payload carries, so the
 // renderer keeps <session>.model current for lore.
 // A pending daemon refresh shows from the run dir's refresh file, with or

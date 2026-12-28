@@ -810,7 +810,7 @@ func batchOf(root string, rec *drivestore.Record) *f10v1.Batch {
 	}
 
 	return &f10v1.Batch{
-		// a batch with a starting pane reports to it, followed or not
+		// a batch started from a pane has the status line, followed or not
 		Followed: running && (rec.Pane != "" || drive.BatchFollowed(root, rec.Number)),
 		Number:   int32(rec.Number), //nolint:gosec // a batch number
 		Args:     rec.Args,

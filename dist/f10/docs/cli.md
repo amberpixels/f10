@@ -1225,7 +1225,7 @@ The batch's process exits when every task is through, one needs a human, or noth
 That process is this binary rather than a Claude session: ordering, prompting and polling are deterministic, and a session polling an agent pays a round trip and a slice of context per check.
 It runs in the per-user [daemon](#daemon), not in the process that typed the command.
 Typed in an agent pane, one with `HERDR_PANE_ID`, the command returns once the daemon has numbered the batch.
-The daemon then reports the batch to that pane ([Delivery](#delivery)).
+It ends with a line saying where the batch reports: the status line, or that pane under `reports: pane` ([Delivery](#delivery)).
 A batch that refuses before it has a number prints why and exits with its code, as a followed one would.
 From a plain terminal, or with `--follow`, the typed command prints the batch's log as it grows and exits with the batch's exit code.
 Closing or clearing the session that ran it still leaves the batch running.
@@ -1552,7 +1552,7 @@ A branch still marked gets the catchup first.
 A task halted for another reason stays halted until its run changes.
 Settle it in that workspace, send steering through `--answer`, or hand it back with `/f10:resume` in its pane ([Resume](#resume)).
 
-`/f10:start` runs the command in the foreground and returns at `batch <n>`, so its session holds no background shell. The batch's end, its halts and its asks come back into that pane as the daemon delivers them ([Delivery](#delivery)). A delivered ask names `/f10:inbox`, because a reply typed in the starting pane never reaches the asking agent.
+`/f10:start` runs the command in the foreground and returns at `batch <n>`, so its session holds no background shell. The batch's end and its halts show on the status line, and a halt and an ask notify ([Delivery](#delivery)). Only under `reports: pane` do they also come back into that pane as prompts. A delivered ask names `/f10:inbox`, because a reply typed in the starting pane never reaches the asking agent.
 
 What a program reads is renamed with no alias, because the plugin's skills are its readers and ship with the binary:
 - the proposal's `--json` keys `proposal` and `levels`
@@ -1695,36 +1695,53 @@ So a dropped order that the body still states prints a line under the order bloc
 
 ## Delivery
 
-The daemon reports three events to the agent pane a batch was started from.
+The daemon tells the user of three events of a batch.
 They are the batch's end (`batch_ended`), a task it halted (`task_halted`) and the batch's ask (`ask_raised`).
 One router in the daemon reads those ledger rows every 15 seconds.
 It reads every edition's ledger, because a batch records into its own edition's.
-The batch only writes the rows, so a new event or a new target is added in one place.
+The batch only writes the rows, so a new event or a new carrier is added in one place.
 Per-task progress is never delivered.
 
-- **The target.** It is the pane that last started the batch without `--follow`, which the batch record keeps as `pane`.
-  A resume keeps the recorded pane.
-  A batch with no pane is never delivered, because it was followed in its own shell or started from a plain terminal.
-  While that pane is listed, a delivery waits for it to be idle with an empty input box.
-  It waits because a prompt typed into a draft would submit the draft with it.
-  A pane blocked on a questionnaire or a permission dialog counts as busy.
-  The delivery falls back once the pane is gone, or 30 minutes past the event while the pane stays busy.
-  It then goes to the first idle agent with an empty input box on the project's main worktree, in the host's workspace order.
-  With no such agent the delivery is dropped, and the status line, the inbox and the ask's `notify` command still carry it.
-- **Once.** A delivery is claimed in `deliveries.json` in the run dir before its prompt goes out.
-  So neither a fallback nor a daemon restart sends it twice.
-  A prompt that fails puts it back, and three failures on one pane move it to the next.
-  The router starts at each ledger's tail the first time, so history is never replayed.
-- **One prompt per event.** A halt waits 30 seconds, and a batch end that lands meanwhile folds it into the one report. An ask answered before it is delivered is dropped. An ask the Stop hook raised before its batch merged in is matched to the live batch holding its task.
-- **The prompt** opens with a marker line, `f10 · batch <n> ended`, `halted <id>` or `asks <id>`, which the ask hook reads as injected.
-  So it is never taken for the answer to the receiving pane's own ask.
-  The report's facts follow as plain `key: value` lines, then, for a batch end, one line asking the agent to reply with the rows in a `yaml` block.
-  A delivered report starts a turn in the receiving agent.
-- **The daemon stays up** past its idle time while a delivery waits.
-  A delivery past every target's wait is dropped, so this never holds the daemon forever.
-- `f10 status --batches` reads a running batch that has a pane as reporting to it, not as one nobody follows.
+Nothing is typed into a conversation unless the project's `reports` mode says so.
+A prompt starts a turn, and an idle pane with an empty input box is also how a pane looks while its user reads or thinks.
 
-The ask's `notify` command still runs once per ask from the hook that raises it, at once and with no daemon needed.
+- **The mode.** `reports: status | notify | pane`, `status` unless set.
+  Your own default goes in `~/.f10/inbox.md`'s frontmatter, beside `notify`, and a project's `reports:` in `project.md` wins over it ([project setup](project-setup.md)).
+  The batch keeps the mode on its record each time it is started or resumed, so a changed setting applies from the next resume.
+  - `status`: the status line carries a batch's end and its halts, and a halt also notifies.
+  - `notify`: a batch's end notifies too.
+  - `pane`: the daemon also types a prompt into the pane that started the batch. It is for a session that only waits for its batch.
+- **The status line.** Every daemon batch writes a notice per halt and one for its end, which the [status line](statusline.md) shows as `✗ FT-12 halted` or `✓ FT-12 planned`, with `+N` for the batch's other tasks.
+  A batch's end replaces its halts, and an end that carries the halt code stays a halt.
+  Your own status read in the main checkout clears the project's `✓` notices: `f10 status`, with or without `--plain` or a task id, and the hook's answer to `/f10:status`.
+  `--next`, `--follow`, `--batches` and `--json` never clear, and neither does a read in a task's worktree, because agents and scripts run those.
+  A halt stays until its batch is started or resumed again.
+  Anything left is dropped after a day, at the next session start.
+  An ask is already there as the inbox segment.
+- **The notification.** A halt notifies when its row is read, in every mode, and never waits for a pane.
+  A batch that ends with the halt code notifies unless one of its halts already did since the batch was last taken up.
+  It has to, because a halt the run itself reported, a refused lease and a task whose base halted write no `task_halted` row.
+  Any other end notifies under `notify` alone.
+  An ask is never notified here: the hook that raises it runs `notify` once, at once and with no daemon needed, so one ask never notifies twice.
+  All three go through the same notifier ([Inbox](#inbox)): your `notify` command, else Herdr's notification when the daemon reaches Herdr, else the desktop's.
+- **The prompt**, under `pane` only, goes to the pane that last started the batch without `--follow`, which the batch record keeps as `pane`.
+  A resume keeps the recorded pane.
+  A delivery waits for that pane to be idle with an empty input box, because a prompt typed into a draft would submit the draft with it.
+  A pane blocked on a questionnaire or a permission dialog counts as busy.
+  No other pane ever gets the prompt.
+  Once the pane is gone, or 30 minutes past the event while it stays busy, the delivery is dropped, and the status line, the inbox and the notification have already carried it.
+- **Once.** A prompt is claimed in `deliveries.json` in the run dir before it goes out, and so is a notification.
+  So a daemon restart sends neither twice.
+  A prompt that fails is put back, and three failures drop it.
+  The router starts at each ledger's tail the first time, so history is never replayed.
+- **One prompt per event.** A halt's prompt waits 30 seconds, and a batch end that lands meanwhile folds it into the one report. An ask answered before it is delivered is dropped. An ask the Stop hook raised before its batch merged in is matched to the live batch holding its task.
+- **The prompt's text** opens with a marker line, `f10 · batch <n> ended`, `halted <id>` or `asks <id>`, which the ask hook reads as injected.
+  So it is never taken for the answer to the receiving pane's own ask.
+  The report's facts follow as plain `key: value` lines.
+  The last line asks for one line saying what happened, with no analysis unless the user asks.
+- **The daemon stays up** past its idle time while a prompt waits.
+  A prompt past its pane's wait is dropped, so this never holds the daemon forever.
+- `f10 status --batches` reads a running batch started from a pane as shown on the status line, or as reporting to its pane under `pane`, not as one nobody follows.
 
 ## Daemon
 
@@ -1834,7 +1851,7 @@ A driven agent's ask (`f10 state ask`, `modes/driven.md`), and a batch's own fin
 - **Where.** `~/.claude/f10/inbox/`, or `~/.claude/<edition>/inbox/` for another edition (`F10_INBOX_DIR` overrides), beside the run state and outside every project: one YAML file per open ask, `<root hash>-<TASK>.yaml`, naming its task, url, storage root, main checkout, worktree, herdr pane, batch number (none for an agent no batch holds), skill, the ask's text, its context and its parsed questions. The context is the background given as `f10 state ask`'s second argument, plus any prose before question 1. A project is its storage root, shared by every worktree of a repo, and the root hash at the front of the file name names it. The first answer moves it to `answered/` with the answer, the way in (`pane`, `asks`, `skill`, `drive` for `--answer` on a start or a resume, `cancelled`) and the time, through a rename only one caller wins; a later one is told who answered and when. At each session start, answered asks older than a week are pruned, and so is an open ask whose worktree is gone.
 - **Raised.** `f10 state ask` records the ask in the run state. The `Stop` hook raises it when the agent's turn ends. The raise writes the inbox entry and sends the notification. Inside Herdr, it also shows the pane blocked. The raise waits for the turn's end because the agent prints the banner as its last message, so the user is never told before the question is on screen. A reply typed in the pane before that raise still answers the ask, because the prompt hook puts the ask in the inbox first, without notifying. The batch that sees the ask adds its number. The same text is one ask, so the user is told once.
 - **Shown.** `f10 state ask` prints the ask as a banner, and the asking agent prints it verbatim as its last message (`modes/driven.md`). It warns on stderr when a question lists its choices in its text, as "Options: 1) ... 2) ...", instead of in brackets. It still records the ask. `f10 inbox list` draws the same banner. The banner is plain text wrapped at 76 columns, so a code fence shows it as drawn. It draws an ask the way the inbox walk does. A header names the task, the step and the time asked. The context follows, one sentence per line. Each question comes next, with its options lettered and the default marked. A footer says what to type in the asking agent's pane. A reply typed there that picks options is stored as the options it names. The agent is then told those options as context on that prompt. A lone question takes a letter, a number or an option's text (`b`, `2`, `merge now`). Several questions take a numbered reply (`1. a 2. b`). In it, a free-text question takes its words, and a question with options that the reply leaves out takes its default. One letter per question (`b a`) works too, but only when every question has options. Any other reply is stored as typed. Inside Herdr, the `Stop` hook's raise reports the agent's pane blocked (`herdr pane report-agent --source f10:inbox`). The first answer from any way in releases the pane (`herdr pane release-agent`), which hands it back to Herdr's own detection.
-- **Told.** The status line shows the task id of the session project's first open ask and a count of the rest, after the F10 keycap: ` 󱊴 󰚇 FT-12 +2` (`docs/statusline.md`). The first ask is in file name order, and the segment shows with or without a run. The id links to its ask's file, and `+N` links to the inbox directory. So Ctrl+click opens the question without entering any conversation. Outside git it shows every project's. No session is told an ask in its conversation. The `SessionStart` hook (`f10 inbox hook`) only prunes the inbox and records the session's project for the status line. The desktop notification stays global, because it never enters an agent's context. And `notify` runs per new ask: `~/.f10/inbox.md` frontmatter, `notify: ntfy publish f10 "{task} asks: {question}" {url}`, run through `sh -c` for up to 10s, with `{task}`, `{question}` (the first question) and `{url}` standing for the shell variables `${F10_ASK_TASK}`, `${F10_ASK_QUESTION}` and `${F10_ASK_URL}`, so an agent's text is never run as shell; quote them as any variable; `notify: off` runs nothing, and absent it is a desktop notification (`osascript` on macOS, `notify-send` on Linux when installed).
+- **Told.** The status line shows the task id of the session project's first open ask and a count of the rest, after the F10 keycap: ` 󱊴 󰚇 FT-12 +2` (`docs/statusline.md`). The first ask is in file name order, and the segment shows with or without a run. The id links to its ask's file, and `+N` links to the inbox directory. So Ctrl+click opens the question without entering any conversation. Outside git it shows every project's. No session is told an ask in its conversation. The `SessionStart` hook (`f10 inbox hook`) only prunes the inbox and records the session's project for the status line. The desktop notification stays global, because it never enters an agent's context. And `notify` runs per new ask, and per halt and batch end the daemon notifies of ([Delivery](#delivery)): `~/.f10/inbox.md` frontmatter, `notify: ntfy publish f10 "{task} {event}: {question}" {url}`, run through `sh -c` for up to 10s, with `{task}`, `{event}` (`asks`, `halted` or `ended`), `{question}` (an ask's first question, a halt's reason, an end's one line) and `{url}` standing for the shell variables `${F10_ASK_TASK}`, `${F10_ASK_EVENT}`, `${F10_ASK_QUESTION}` and `${F10_ASK_URL}`, so an agent's text is never run as shell; quote them as any variable. A command that spells "asks" itself reads wrong for a halt, so use `{event}`. `notify: off` runs nothing, and absent it is Herdr's notification inside Herdr, else a desktop one (`osascript` on macOS, `notify-send` on Linux when installed). The same file holds your default `reports:` mode.
 - **Answered.** Typed in the agent's own pane, the prompt is the answer: the agent goes on, and its batch, if stopped, is resumed to follow the turn. `f10 inbox answer <task> 1=b 2=8080` answers questions by option letter, number or text; free text only for a question with no options, and every question not named takes its default (one with no default must be named). `<project>:<task>` picks between two projects' asks. `answer` finds an ask in any project. Bare `f10 inbox` in a terminal walks this project's open asks (`--all` every project's). Each ask shows a header with its task, step and age. Its context follows, dimmed and wrapped, with urls linked and shas shortened. Each question is bold, with its options lettered and the default marked. A letter, a number or the option's text answers a question. Enter takes the default, and `s` skips the ask. Under `NO_COLOR`, the same layout prints unstyled. Outside a terminal, bare `f10 inbox` is `f10 inbox list`. `/f10:inbox` asks them in one questionnaire and runs `f10 inbox answer --by skill`.
 - **Delivered.** An answer to a batch's task goes to its batch: a stopped batch is resumed through the daemon (from its main checkout, with the answering process's allowlisted environment), and a batch still running takes it as it stops. An answer to an agent no batch holds is sent to the agent, as `f10 forward` would; one that cannot be sent is printed to type in its pane.
 

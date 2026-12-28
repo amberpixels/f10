@@ -21,6 +21,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -223,9 +224,9 @@ func ThroughDaemon(
 
 			fmt.Fprintf(
 				w,
-				"batch %d runs in the "+edition.CLI()+" daemon, which reports its end, halts and asks to this pane: "+
-					"%s follows it\n",
+				"batch %d runs in the "+edition.CLI()+" daemon, %s: %s follows it\n",
 				n,
+				reportsLine(t.Effective.Reports),
 				startedLogsHint(t.Layout.StorageRoot.Path(), n, a),
 			)
 
@@ -618,4 +619,19 @@ func remoteLine(url, addr, httpsWhy string) string {
 	}
 
 	return line
+}
+
+// reportsLine says where a batch started from a pane reports, by the
+// project's reports mode. Only pane promises a prompt into the conversation.
+func reportsLine(mode string) string {
+	switch mode {
+	case facts.ReportsPane:
+		return "which reports its end, halts and asks to this pane"
+	case facts.ReportsNotify:
+		return "which shows its end and halts on the status line and notifies of both; " +
+			edition.CLI() + " status has the details"
+	default:
+		return "which shows its end and halts on the status line and notifies of a halt; " +
+			edition.CLI() + " status has the details"
+	}
 }
