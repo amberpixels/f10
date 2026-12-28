@@ -262,18 +262,25 @@ func pickWait(ctx context.Context, cmd *cli.Command) error {
 
 	id := cmd.Args().First()
 
+	down := false
+
 	get := func(ctx context.Context) (*f10v1.Pick, error) {
-		// dialled each time, and the daemon started again where it stopped
-		if daemon.Supported {
+		// only after a read failed: a daemon that answers needs no start,
+		// and a hello every two seconds would be one more call per read
+		if down && daemon.Supported {
 			_, _ = daemon.Ensure(ctx, daemon.RunDir(), buildinfo.Version())
 		}
 
 		c, caller, err := dial(ctx, cmd)
 		if err != nil {
+			down = true
+
 			return nil, err
 		}
 
 		res, err := c.Day.GetPick(ctx, connect.NewRequest(&f10v1.GetPickRequest{Id: id, Wait: true, Caller: caller}))
+		down = err != nil && connect.CodeOf(err) != connect.CodeNotFound
+
 		if err != nil {
 			return nil, err
 		}

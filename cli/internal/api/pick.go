@@ -16,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/daypick"
+	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 )
 
@@ -33,9 +34,15 @@ func (s *dayService) OpenPick(
 	ctx context.Context, req *connect.Request[f10v1.OpenPickRequest],
 ) (*connect.Response[f10v1.OpenPickResponse], error) {
 	m := req.Msg
-	_, c := withCaller(ctx, req, m.GetCaller())
+	cctx, c := withCaller(ctx, req, m.GetCaller())
 	dir, now := daypick.Dir(ctx), time.Now()
+
+	// the checkout's root, so a standup run from a directory inside it
+	// finds the pick it opened from the root
 	from := cmp.Or(c.GetCheckout(), c.GetCwd())
+	if root := layout.Locate(cctx, from).CheckoutRoot; from != "" && root != "" {
+		from = root
+	}
 
 	p, err := offered(s.pickSources(ctx, req, m.GetCaller()), m.GetPick(), from)
 	if err != nil {
