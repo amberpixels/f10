@@ -50,6 +50,26 @@ func Command() *cli.Command {
 				Flags:     []cli.Flag{ui.JSONFlag("emit the whole map as JSON, uncapped")},
 				Action:    runMap,
 			},
+			{
+				Name: "accept",
+				Usage: "record a process proposal the user accepted: the candidate audit map lists " +
+					"under --key for the range, with the instruction file the edit changed and the text it added",
+				ArgsUsage: "<range | all>",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "key", Usage: "the candidate's key, as audit map printed it"},
+					&cli.StringFlag{Name: "file", Usage: "the instruction file the edit changed"},
+					&cli.StringFlag{Name: "instruction", Usage: "the text the edit added, as written in --file"},
+					&cli.StringFlag{Name: "report", Usage: "the audit report's file name"},
+				},
+				Action: runAccept,
+			},
+			{
+				Name: "changes",
+				Usage: "each recorded process change with the regressions of its kind per hundred " +
+					"finished tasks, before it and after it",
+				Flags:  []cli.Flag{ui.JSONFlag("emit the changes and their counts as JSON")},
+				Action: runChanges,
+			},
 		},
 	}
 }
@@ -92,17 +112,32 @@ func runMap(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	top, err := gitx.Toplevel(ctx, t.Dir)
-	if err != nil {
-		return fmt.Errorf("audit map needs a git repository: %w", err)
-	}
-
-	commits, err := Commits(ctx, top, t.Effective.IDPrefix, cmd.Args().First())
+	m, err := mapOf(ctx, t, cmd.Args().First())
 	if err != nil {
 		return err
 	}
 
-	m := Build(cmd.Args().First(), commits)
+	if cmd.Bool("json") {
+		return ui.JSON(cmd.Writer, m)
+	}
+
+	return m.Write(cmd.Writer)
+}
+
+// mapOf is the whole map of rng. accept builds it too, so the candidate it
+// records is the one map printed.
+func mapOf(ctx context.Context, t *target.Target, rng string) (*Map, error) {
+	top, err := gitx.Toplevel(ctx, t.Dir)
+	if err != nil {
+		return nil, fmt.Errorf("audit map needs a git repository: %w", err)
+	}
+
+	commits, err := Commits(ctx, top, t.Effective.IDPrefix, rng)
+	if err != nil {
+		return nil, err
+	}
+
+	m := Build(rng, commits)
 
 	// proposals count over the lookback, or the range when it is longer
 	now := time.Now()
@@ -114,7 +149,7 @@ func runMap(ctx context.Context, cmd *cli.Command) error {
 
 	back, err := commitsOf(ctx, top, t.Effective.IDPrefix, "--since="+since.Format(time.RFC3339), "HEAD")
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	lookback := primaryAreas(back, t.Effective.UpkeepPaths)
@@ -133,18 +168,14 @@ func runMap(ctx context.Context, cmd *cli.Command) error {
 
 	events, err := history.ReadLedger(ctx, ledger.Path(ctx), ledger.Where(ctx, t.Dir).Project, ids)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	m.Ledger = slices.ContainsFunc(events, func(e ledger.Event) bool { return onTasks(e, m.Tasks) })
 	m.Pain = pain.Build(pain.Input{Areas: areaTasks(m.Tasks), Events: events, Since: oldest(commits)})
 	m.Proposals = proposal.Build(proposal.Input{Events: events, Tasks: lookback, Since: since, Now: now})
 
-	if cmd.Bool("json") {
-		return ui.JSON(cmd.Writer, m)
-	}
-
-	return m.Write(cmd.Writer)
+	return m, nil
 }
 
 // Commit is one commit of the range, with the task it maps to.

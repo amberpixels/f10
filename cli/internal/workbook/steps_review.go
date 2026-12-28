@@ -229,10 +229,22 @@ func auditStep(f Facts, _ Args) []Action {
 			},
 		},
 		{
+			Text: "Read the process changes accepted before, each with its regression rate before and after; " +
+				"the report's proposals section opens with them.",
+			Run: []Line{line(cli("audit", "changes"))},
+		},
+		{
 			Text: "Draft each proposal the map lists as an edit to one instruction file (review.md, plan.md or project.md), " +
-				"ask once, and apply only what was accepted; after a frontmatter edit, check it still parses.",
+				"ask once, and apply only what was accepted; after a frontmatter edit, check it still parses. " +
+				"Then record each accepted edit, with the range the map took.",
 			When: "the map's proposals block lists a candidate",
-			Run:  []Line{line(cli("config"))},
+			Run: []Line{
+				line(cli("config")),
+				line(
+					cli("audit", "accept").A("<range | all>").F("key", "<key>").F("file", "<path>").
+						F("instruction", "<the text added>").F("report", "<the report's file name>"),
+				),
+			},
 		},
 		{
 			Text: "Write the report to " + f.root("audits/<YYYY-MM-DD-HHMM>-<sha7>.md") +

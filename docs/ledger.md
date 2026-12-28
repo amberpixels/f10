@@ -36,6 +36,19 @@ The two can disagree, and both stand.
 `f10 history` ([cli.md](cli.md#history)) reads `regression_found` to count the bugs traced to the files it is asked about, or to the tasks that touched them.
 `f10 audit map` ([cli.md](cli.md#audit)) reads it for each area's regressions and lineages, and reads the fault trigger, the reviewer question and the unreviewed reason for its process proposals ([cli.md](cli.md#proposals)).
 
+## Process changes
+
+`process_changed` is a process proposal the user accepted, written by `f10 audit accept` ([cli.md](cli.md#accepting-a-proposal)).
+Its row carries no task.
+`key` and `proposal` are the candidate's key and kind as `f10 audit map` printed them.
+`class` is the regression class the kind counts, empty for `lighter-flow`, and `areas` are the candidate's areas.
+`project_wide` says the kind counts across the project, so `areas` only says where its rows were.
+`rows` holds the ids of the `regression_found` rows the candidate was counted from, and `bugs` their tasks in the same order.
+They are ids because a bug attributed again later gets a new row, and the old id still names the evidence the user accepted on.
+`tasks` is `lighter-flow`'s evidence.
+`file` is the instruction file the edit changed, `instruction` the text it added, and `report` the audit report that holds the diff.
+`f10 audit changes` ([cli.md](cli.md#measuring-the-changes)) reads these rows.
+
 ## Commits, pushes and artifact files
 
 The hook records these from the agent's tool calls, so it does not depend on how a call was written.
@@ -65,6 +78,7 @@ The hook records these from the agent's tool calls, so it does not depend on how
 
 - `f10 history` and `f10 audit map` read the same kinds per task through one shared count, so a round or a fix counts the same in both.
   The kinds are `task_sized`, `review_round_opened`, `finding_verdict`, `plan_superseded`, `task_halted`, `judge_verdict`, `regression_found` and the step windows.
+- `f10 audit changes` reads `process_changed`, `regression_found` and `task_finished` by kind, for the regression rate before and after each accepted change.
 - `f10 standup` reads the project's sessions active in the period ([cli.md](cli.md#standup)).
   It reads the `state_*` claims, which are asks, stops and the step a run is on.
   It also reads `task_halted`, `plan_saved`, `plan_superseded`, `spike_saved`, `review_round_opened`, `finding_verdict`, `judge_verdict`, `regression_found` and the step windows.

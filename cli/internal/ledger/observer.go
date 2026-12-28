@@ -32,6 +32,7 @@ const (
 
 	RegressionFound   = "regression_found"   // a bug task's cause traced to the task that shipped it
 	RegressionClaimed = "regression_claimed" // a task whose text names the task it regressed
+	ProcessChanged    = "process_changed"    // an accepted process proposal, with its evidence
 
 	AskRaised   = "ask_raised"   // an agent stopped on a question, from the inbox
 	AskAnswered = "ask_answered" // the first answer closed it

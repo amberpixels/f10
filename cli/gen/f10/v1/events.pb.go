@@ -214,6 +214,7 @@ type Event struct {
 	//	*Event_WatchReported
 	//	*Event_ParentDelivered
 	//	*Event_BatchEnded
+	//	*Event_ProcessChanged
 	Payload       isEvent_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -555,6 +556,15 @@ func (x *Event) GetBatchEnded() *BatchEnded {
 	return nil
 }
 
+func (x *Event) GetProcessChanged() *ProcessChanged {
+	if x != nil {
+		if x, ok := x.Payload.(*Event_ProcessChanged); ok {
+			return x.ProcessChanged
+		}
+	}
+	return nil
+}
+
 type isEvent_Payload interface {
 	isEvent_Payload()
 }
@@ -668,6 +678,10 @@ type Event_BatchEnded struct {
 	BatchEnded *BatchEnded `protobuf:"bytes,36,opt,name=batch_ended,json=batchEnded,proto3,oneof"`
 }
 
+type Event_ProcessChanged struct {
+	ProcessChanged *ProcessChanged `protobuf:"bytes,37,opt,name=process_changed,json=processChanged,proto3,oneof"`
+}
+
 func (*Event_RunStarted) isEvent_Payload() {}
 
 func (*Event_StepEntered) isEvent_Payload() {}
@@ -721,6 +735,8 @@ func (*Event_WatchReported) isEvent_Payload() {}
 func (*Event_ParentDelivered) isEvent_Payload() {}
 
 func (*Event_BatchEnded) isEvent_Payload() {}
+
+func (*Event_ProcessChanged) isEvent_Payload() {}
 
 // AgentProfile is the profile f10 started the agent with; an empty segment
 // was left to the agent's default.
@@ -2591,6 +2607,148 @@ func (x *RegressionClaimed) GetText() string {
 	return ""
 }
 
+// ProcessChanged is ledger kind process_changed: a process proposal the user
+// accepted, with the evidence it was accepted on. The row carries no task.
+type ProcessChanged struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// key and proposal are the candidate's key and kind, as audit map printed them.
+	Key      string `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Proposal string `protobuf:"bytes,2,opt,name=proposal,proto3" json:"proposal,omitempty"`
+	// class is the regression class the kind counts, empty for lighter-flow.
+	Class string   `protobuf:"bytes,3,opt,name=class,proto3" json:"class,omitempty"`
+	Areas []string `protobuf:"bytes,4,rep,name=areas,proto3" json:"areas,omitempty"`
+	// project_wide says the kind counts across the project, so areas only informs.
+	ProjectWide bool  `protobuf:"varint,5,opt,name=project_wide,json=projectWide,proto3" json:"project_wide,omitempty"`
+	Threshold   int32 `protobuf:"varint,6,opt,name=threshold,proto3" json:"threshold,omitempty"`
+	// rows are the ids of the regression_found rows behind it, bugs their
+	// tasks in the same order.
+	Rows []string `protobuf:"bytes,7,rep,name=rows,proto3" json:"rows,omitempty"`
+	Bugs []string `protobuf:"bytes,8,rep,name=bugs,proto3" json:"bugs,omitempty"`
+	// tasks are lighter-flow's evidence.
+	Tasks []string `protobuf:"bytes,9,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	// file is the instruction file the edit changed, instruction the text it added.
+	File        string `protobuf:"bytes,10,opt,name=file,proto3" json:"file,omitempty"`
+	Instruction string `protobuf:"bytes,11,opt,name=instruction,proto3" json:"instruction,omitempty"`
+	// report is the audit report that holds the full diff.
+	Report        string `protobuf:"bytes,12,opt,name=report,proto3" json:"report,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProcessChanged) Reset() {
+	*x = ProcessChanged{}
+	mi := &file_f10_v1_events_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProcessChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProcessChanged) ProtoMessage() {}
+
+func (x *ProcessChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_events_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProcessChanged.ProtoReflect.Descriptor instead.
+func (*ProcessChanged) Descriptor() ([]byte, []int) {
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ProcessChanged) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *ProcessChanged) GetProposal() string {
+	if x != nil {
+		return x.Proposal
+	}
+	return ""
+}
+
+func (x *ProcessChanged) GetClass() string {
+	if x != nil {
+		return x.Class
+	}
+	return ""
+}
+
+func (x *ProcessChanged) GetAreas() []string {
+	if x != nil {
+		return x.Areas
+	}
+	return nil
+}
+
+func (x *ProcessChanged) GetProjectWide() bool {
+	if x != nil {
+		return x.ProjectWide
+	}
+	return false
+}
+
+func (x *ProcessChanged) GetThreshold() int32 {
+	if x != nil {
+		return x.Threshold
+	}
+	return 0
+}
+
+func (x *ProcessChanged) GetRows() []string {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+func (x *ProcessChanged) GetBugs() []string {
+	if x != nil {
+		return x.Bugs
+	}
+	return nil
+}
+
+func (x *ProcessChanged) GetTasks() []string {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+func (x *ProcessChanged) GetFile() string {
+	if x != nil {
+		return x.File
+	}
+	return ""
+}
+
+func (x *ProcessChanged) GetInstruction() string {
+	if x != nil {
+		return x.Instruction
+	}
+	return ""
+}
+
+func (x *ProcessChanged) GetReport() string {
+	if x != nil {
+		return x.Report
+	}
+	return ""
+}
+
 // ParentDelivered is ledger kind parent_delivered: a batch's or the
 // watcher's finish of a parent's last open subtask, which left the parent
 // open, for the board to list it as ready to finish.
@@ -2607,7 +2765,7 @@ type ParentDelivered struct {
 
 func (x *ParentDelivered) Reset() {
 	*x = ParentDelivered{}
-	mi := &file_f10_v1_events_proto_msgTypes[28]
+	mi := &file_f10_v1_events_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2619,7 +2777,7 @@ func (x *ParentDelivered) String() string {
 func (*ParentDelivered) ProtoMessage() {}
 
 func (x *ParentDelivered) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_events_proto_msgTypes[28]
+	mi := &file_f10_v1_events_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2632,7 +2790,7 @@ func (x *ParentDelivered) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ParentDelivered.ProtoReflect.Descriptor instead.
 func (*ParentDelivered) Descriptor() ([]byte, []int) {
-	return file_f10_v1_events_proto_rawDescGZIP(), []int{28}
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ParentDelivered) GetParent() string {
@@ -2675,7 +2833,7 @@ type WatchReported struct {
 
 func (x *WatchReported) Reset() {
 	*x = WatchReported{}
-	mi := &file_f10_v1_events_proto_msgTypes[29]
+	mi := &file_f10_v1_events_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2687,7 +2845,7 @@ func (x *WatchReported) String() string {
 func (*WatchReported) ProtoMessage() {}
 
 func (x *WatchReported) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_events_proto_msgTypes[29]
+	mi := &file_f10_v1_events_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2700,7 +2858,7 @@ func (x *WatchReported) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchReported.ProtoReflect.Descriptor instead.
 func (*WatchReported) Descriptor() ([]byte, []int) {
-	return file_f10_v1_events_proto_rawDescGZIP(), []int{29}
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *WatchReported) GetReport() string {
@@ -2756,7 +2914,7 @@ type Claim struct {
 
 func (x *Claim) Reset() {
 	*x = Claim{}
-	mi := &file_f10_v1_events_proto_msgTypes[30]
+	mi := &file_f10_v1_events_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2768,7 +2926,7 @@ func (x *Claim) String() string {
 func (*Claim) ProtoMessage() {}
 
 func (x *Claim) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_events_proto_msgTypes[30]
+	mi := &file_f10_v1_events_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2781,7 +2939,7 @@ func (x *Claim) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Claim.ProtoReflect.Descriptor instead.
 func (*Claim) Descriptor() ([]byte, []int) {
-	return file_f10_v1_events_proto_rawDescGZIP(), []int{30}
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *Claim) GetArgs() []string {
@@ -2895,7 +3053,7 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x05kinds\x18\x05 \x03(\tR\x05kinds\"R\n" +
 	"\x13WatchEventsResponse\x12#\n" +
 	"\x05event\x18\x01 \x01(\v2\r.f10.v1.EventR\x05event\x12\x16\n" +
-	"\x06cursor\x18\x02 \x01(\tR\x06cursor\"\x89\x0e\n" +
+	"\x06cursor\x18\x02 \x01(\tR\x06cursor\"\xcc\x0e\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x18\n" +
@@ -2940,7 +3098,8 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x0ewatch_reported\x18\" \x01(\v2\x15.f10.v1.WatchReportedH\x00R\rwatchReported\x12D\n" +
 	"\x10parent_delivered\x18# \x01(\v2\x17.f10.v1.ParentDeliveredH\x00R\x0fparentDelivered\x125\n" +
 	"\vbatch_ended\x18$ \x01(\v2\x12.f10.v1.BatchEndedH\x00R\n" +
-	"batchEndedB\t\n" +
+	"batchEnded\x12A\n" +
+	"\x0fprocess_changed\x18% \x01(\v2\x16.f10.v1.ProcessChangedH\x00R\x0eprocessChangedB\t\n" +
 	"\apayload\"P\n" +
 	"\fAgentProfile\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x14\n" +
@@ -3108,7 +3267,21 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x11RegressionClaimed\x12\x1f\n" +
 	"\vorigin_task\x18\x01 \x01(\tR\n" +
 	"originTask\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\"U\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"\xb7\x02\n" +
+	"\x0eProcessChanged\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x1a\n" +
+	"\bproposal\x18\x02 \x01(\tR\bproposal\x12\x14\n" +
+	"\x05class\x18\x03 \x01(\tR\x05class\x12\x14\n" +
+	"\x05areas\x18\x04 \x03(\tR\x05areas\x12!\n" +
+	"\fproject_wide\x18\x05 \x01(\bR\vprojectWide\x12\x1c\n" +
+	"\tthreshold\x18\x06 \x01(\x05R\tthreshold\x12\x12\n" +
+	"\x04rows\x18\a \x03(\tR\x04rows\x12\x12\n" +
+	"\x04bugs\x18\b \x03(\tR\x04bugs\x12\x14\n" +
+	"\x05tasks\x18\t \x03(\tR\x05tasks\x12\x12\n" +
+	"\x04file\x18\n" +
+	" \x01(\tR\x04file\x12 \n" +
+	"\vinstruction\x18\v \x01(\tR\vinstruction\x12\x16\n" +
+	"\x06report\x18\f \x01(\tR\x06report\"U\n" +
 	"\x0fParentDelivered\x12\x16\n" +
 	"\x06parent\x18\x01 \x01(\tR\x06parent\x12\x1a\n" +
 	"\bsubtasks\x18\x02 \x03(\tR\bsubtasks\x12\x0e\n" +
@@ -3151,7 +3324,7 @@ func file_f10_v1_events_proto_rawDescGZIP() []byte {
 	return file_f10_v1_events_proto_rawDescData
 }
 
-var file_f10_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_f10_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_f10_v1_events_proto_goTypes = []any{
 	(*WatchEventsRequest)(nil),    // 0: f10.v1.WatchEventsRequest
 	(*WatchEventsResponse)(nil),   // 1: f10.v1.WatchEventsResponse
@@ -3181,18 +3354,19 @@ var file_f10_v1_events_proto_goTypes = []any{
 	(*TaskSized)(nil),             // 25: f10.v1.TaskSized
 	(*RegressionFound)(nil),       // 26: f10.v1.RegressionFound
 	(*RegressionClaimed)(nil),     // 27: f10.v1.RegressionClaimed
-	(*ParentDelivered)(nil),       // 28: f10.v1.ParentDelivered
-	(*WatchReported)(nil),         // 29: f10.v1.WatchReported
-	(*Claim)(nil),                 // 30: f10.v1.Claim
-	nil,                           // 31: f10.v1.Usage.ByModelEntry
-	nil,                           // 32: f10.v1.ReviewRoundOpened.CategoriesEntry
-	(*timestamppb.Timestamp)(nil), // 33: google.protobuf.Timestamp
-	(*v1.AskRaised)(nil),          // 34: agents.v1.AskRaised
-	(*v1.AskAnswered)(nil),        // 35: agents.v1.AskAnswered
+	(*ProcessChanged)(nil),        // 28: f10.v1.ProcessChanged
+	(*ParentDelivered)(nil),       // 29: f10.v1.ParentDelivered
+	(*WatchReported)(nil),         // 30: f10.v1.WatchReported
+	(*Claim)(nil),                 // 31: f10.v1.Claim
+	nil,                           // 32: f10.v1.Usage.ByModelEntry
+	nil,                           // 33: f10.v1.ReviewRoundOpened.CategoriesEntry
+	(*timestamppb.Timestamp)(nil), // 34: google.protobuf.Timestamp
+	(*v1.AskRaised)(nil),          // 35: agents.v1.AskRaised
+	(*v1.AskAnswered)(nil),        // 36: agents.v1.AskAnswered
 }
 var file_f10_v1_events_proto_depIdxs = []int32{
 	2,  // 0: f10.v1.WatchEventsResponse.event:type_name -> f10.v1.Event
-	33, // 1: f10.v1.Event.at:type_name -> google.protobuf.Timestamp
+	34, // 1: f10.v1.Event.at:type_name -> google.protobuf.Timestamp
 	6,  // 2: f10.v1.Event.run_started:type_name -> f10.v1.RunStarted
 	7,  // 3: f10.v1.Event.step_entered:type_name -> f10.v1.StepEntered
 	8,  // 4: f10.v1.Event.task_finished:type_name -> f10.v1.TaskFinished
@@ -3214,26 +3388,27 @@ var file_f10_v1_events_proto_depIdxs = []int32{
 	25, // 20: f10.v1.Event.task_sized:type_name -> f10.v1.TaskSized
 	26, // 21: f10.v1.Event.regression_found:type_name -> f10.v1.RegressionFound
 	27, // 22: f10.v1.Event.regression_claimed:type_name -> f10.v1.RegressionClaimed
-	30, // 23: f10.v1.Event.claim:type_name -> f10.v1.Claim
-	34, // 24: f10.v1.Event.ask_raised:type_name -> agents.v1.AskRaised
-	35, // 25: f10.v1.Event.ask_answered:type_name -> agents.v1.AskAnswered
-	29, // 26: f10.v1.Event.watch_reported:type_name -> f10.v1.WatchReported
-	28, // 27: f10.v1.Event.parent_delivered:type_name -> f10.v1.ParentDelivered
+	31, // 23: f10.v1.Event.claim:type_name -> f10.v1.Claim
+	35, // 24: f10.v1.Event.ask_raised:type_name -> agents.v1.AskRaised
+	36, // 25: f10.v1.Event.ask_answered:type_name -> agents.v1.AskAnswered
+	30, // 26: f10.v1.Event.watch_reported:type_name -> f10.v1.WatchReported
+	29, // 27: f10.v1.Event.parent_delivered:type_name -> f10.v1.ParentDelivered
 	24, // 28: f10.v1.Event.batch_ended:type_name -> f10.v1.BatchEnded
-	31, // 29: f10.v1.Usage.by_model:type_name -> f10.v1.Usage.ByModelEntry
-	4,  // 30: f10.v1.Usage.subagents:type_name -> f10.v1.Tokens
-	3,  // 31: f10.v1.RunStarted.profile:type_name -> f10.v1.AgentProfile
-	3,  // 32: f10.v1.SessionStopped.profile:type_name -> f10.v1.AgentProfile
-	5,  // 33: f10.v1.TurnUsed.usage:type_name -> f10.v1.Usage
-	32, // 34: f10.v1.ReviewRoundOpened.categories:type_name -> f10.v1.ReviewRoundOpened.CategoriesEntry
-	4,  // 35: f10.v1.Usage.ByModelEntry.value:type_name -> f10.v1.Tokens
-	0,  // 36: f10.v1.EventService.WatchEvents:input_type -> f10.v1.WatchEventsRequest
-	1,  // 37: f10.v1.EventService.WatchEvents:output_type -> f10.v1.WatchEventsResponse
-	37, // [37:38] is the sub-list for method output_type
-	36, // [36:37] is the sub-list for method input_type
-	36, // [36:36] is the sub-list for extension type_name
-	36, // [36:36] is the sub-list for extension extendee
-	0,  // [0:36] is the sub-list for field type_name
+	28, // 29: f10.v1.Event.process_changed:type_name -> f10.v1.ProcessChanged
+	32, // 30: f10.v1.Usage.by_model:type_name -> f10.v1.Usage.ByModelEntry
+	4,  // 31: f10.v1.Usage.subagents:type_name -> f10.v1.Tokens
+	3,  // 32: f10.v1.RunStarted.profile:type_name -> f10.v1.AgentProfile
+	3,  // 33: f10.v1.SessionStopped.profile:type_name -> f10.v1.AgentProfile
+	5,  // 34: f10.v1.TurnUsed.usage:type_name -> f10.v1.Usage
+	33, // 35: f10.v1.ReviewRoundOpened.categories:type_name -> f10.v1.ReviewRoundOpened.CategoriesEntry
+	4,  // 36: f10.v1.Usage.ByModelEntry.value:type_name -> f10.v1.Tokens
+	0,  // 37: f10.v1.EventService.WatchEvents:input_type -> f10.v1.WatchEventsRequest
+	1,  // 38: f10.v1.EventService.WatchEvents:output_type -> f10.v1.WatchEventsResponse
+	38, // [38:39] is the sub-list for method output_type
+	37, // [37:38] is the sub-list for method input_type
+	37, // [37:37] is the sub-list for extension type_name
+	37, // [37:37] is the sub-list for extension extendee
+	0,  // [0:37] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_events_proto_init() }
@@ -3269,6 +3444,7 @@ func file_f10_v1_events_proto_init() {
 		(*Event_WatchReported)(nil),
 		(*Event_ParentDelivered)(nil),
 		(*Event_BatchEnded)(nil),
+		(*Event_ProcessChanged)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -3276,7 +3452,7 @@ func file_f10_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_events_proto_rawDesc), len(file_f10_v1_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   33,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

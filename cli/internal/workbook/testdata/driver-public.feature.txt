@@ -204,10 +204,13 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 2. Map churn, tasks, pain and the process proposals over the range in one call; per task, its files, plan and lore.
    $ f10 audit map <range | all> --json
    $ f10 lore show <id>
-3. Draft each proposal the map lists as an edit to one instruction file (review.md, plan.md or project.md), ask once, and apply only what was accepted; after a frontmatter edit, check it still parses.
+3. Read the process changes accepted before, each with its regression rate before and after; the report's proposals section opens with them.
+   $ f10 audit changes
+4. Draft each proposal the map lists as an edit to one instruction file (review.md, plan.md or project.md), ask once, and apply only what was accepted; after a frontmatter edit, check it still parses. Then record each accepted edit, with the range the map took.
    when: the map's proposals block lists a candidate
    $ f10 config
-4. Write the report to /work/app/.f10/audits/<YYYY-MM-DD-HHMM>-<sha7>.md; an accepted proposal's instruction file is the one other write.
+   $ f10 audit accept <range | all> --key <key> --file <path> --instruction <the text added> --report <the report's file name>
+5. Write the report to /work/app/.f10/audits/<YYYY-MM-DD-HHMM>-<sha7>.md; an accepted proposal's instruction file is the one other write.
 
 f10 workbook · step brainstorm - an idea thought through before it becomes a task
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10

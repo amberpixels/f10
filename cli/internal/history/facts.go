@@ -50,6 +50,10 @@ type Found struct {
 
 	Bug string
 	At  time.Time
+	// ID is the row's ledger id, First when the bug was first attributed:
+	// a later attribution restates the finding, it does not find it again.
+	ID    string
+	First time.Time
 }
 
 // TaskFacts folds the events into each task's facts, keyed by the upper-cased
@@ -202,12 +206,16 @@ func LatestRegressions(events []ledger.Event, since time.Time) []Found {
 		}
 
 		// a backfill keeps the time the bug was found, not the time it was restated
-		at := e.At
+		at, first := e.At, e.At
 		if regression.Backfilled(p) {
 			at = latest[e.Task].At
 		}
 
-		latest[e.Task] = Found{Bug: e.Task, At: at, RegressionFoundPayload: p}
+		if prev, seen := latest[e.Task]; seen {
+			first = prev.First
+		}
+
+		latest[e.Task] = Found{Bug: e.Task, At: at, ID: e.ID, First: first, RegressionFoundPayload: p}
 	}
 
 	out := make([]Found, 0, len(order))

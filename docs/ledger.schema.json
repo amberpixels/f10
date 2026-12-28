@@ -474,6 +474,83 @@
       "required": [],
       "type": "object"
     },
+    "process_changed": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/process_changed.v1"
+        }
+      ]
+    },
+    "process_changed.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "areas": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "bugs": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "class": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "instruction": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "project_wide": {
+          "type": "boolean"
+        },
+        "proposal": {
+          "type": "string"
+        },
+        "report": {
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "tasks": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "threshold": {
+          "type": "integer"
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "pushed": {
       "oneOf": [
         {
