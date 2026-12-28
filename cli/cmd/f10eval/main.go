@@ -65,6 +65,7 @@ type Scenario struct {
 	WantCause    *Planted          `json:"want_cause"`    // the lines the debug brief's cause must fall in, else any cause
 	WantResolved map[string]string `json:"want_resolved"` // the verdict each finding must end on, by its id
 	WantPR       *WantPR           `json:"want_pr"`       // the pull request a run must open
+	OpenPR       *OpenPR           `json:"open_pr"`       // a pull request already open when the run starts
 	Origin       string            `json:"origin"`        // a local stand-in for the remote and its host, holding main or the branch too
 	BaseChange   string            `json:"base_change"`   // a patch, relative to the scenario's dir, committed on origin's main alone
 	Arms         *Arms             `json:"arms"`          // the plain prompts `f10eval arms` runs beside the f10 one
@@ -121,6 +122,13 @@ type WantPR struct {
 	Title  []string `json:"title"`
 	Body   []string `json:"body"`
 	Forbid []string `json:"forbid"`
+}
+
+// An OpenPR is a pull request the stand-in holds before the run, from the
+// task's branch to main, for a run that reads one instead of opening it.
+type OpenPR struct {
+	Title string `json:"title"`
+	Body  string `json:"body"`
 }
 
 // A HistoryCommit appends to File and commits it with Message, whose
@@ -666,6 +674,12 @@ func (s Scenario) checkHostFields() error {
 		return errors.New("origin: branch, but neither branch nor change makes one")
 	case s.BaseChange != "" && s.Origin == "":
 		return errors.New("base_change without an origin to commit it on")
+	case s.OpenPR != nil && s.Origin != originBranch:
+		return errors.New("open_pr without origin: branch, which pushes the branch it is opened from")
+	case s.OpenPR != nil && s.OpenPR.Title == "":
+		return errors.New("open_pr without a title")
+	case s.OpenPR != nil && s.WantPR != nil:
+		return errors.New("both open_pr and want_pr, which wants the run to open the only pull request")
 	}
 
 	if s.Origin == "" {
@@ -1107,6 +1121,12 @@ func setup(ctx context.Context, scenarios, tmp, dir string, s Scenario) (standIn
 
 	if s.Origin == originBranch {
 		if err := host.git(ctx, dir, "push", "-q", "-u", "origin", "HEAD"); err != nil {
+			return "", err
+		}
+	}
+
+	if s.OpenPR != nil {
+		if err := host.seedPR(gitOut(ctx, dir, "branch", "--show-current"), *s.OpenPR); err != nil {
 			return "", err
 		}
 	}

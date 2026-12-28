@@ -487,14 +487,20 @@ func TestHostFieldsAreChecked(t *testing.T) {
 	t.Parallel()
 
 	for want, s := range map[string]Scenario{
-		"needs an origin":     {Checks: []string{"unpushed"}},
-		"want_pr field":       {Checks: []string{"pr"}, Origin: originMain},
-		"want_resolved field": {Checks: []string{"resolved"}},
-		"without the brief":   {WantCause: &Planted{File: "a.go"}},
-		"neither main nor":    {Origin: "elsewhere"},
-		"makes one":           {Origin: originBranch},
-		"without an origin":   {BaseChange: "base.patch"},
-		"want_pr: error":      {Checks: []string{"pr"}, Origin: originMain, WantPR: &WantPR{Title: []string{"("}}},
+		"needs an origin":         {Checks: []string{"unpushed"}},
+		"want_pr field":           {Checks: []string{"pr"}, Origin: originMain},
+		"want_resolved field":     {Checks: []string{"resolved"}},
+		"without the brief":       {WantCause: &Planted{File: "a.go"}},
+		"neither main nor":        {Origin: "elsewhere"},
+		"makes one":               {Origin: originBranch},
+		"without an origin":       {BaseChange: "base.patch"},
+		"without origin: branch":  {OpenPR: &OpenPR{Title: "T"}, Origin: originMain},
+		"open_pr without a title": {OpenPR: &OpenPR{Body: "b"}, Origin: originBranch, Branch: "EV-1/x"},
+		"both open_pr and want_pr": {
+			OpenPR: &OpenPR{Title: "T"}, Origin: originBranch, Branch: "EV-1/x",
+			Checks: []string{"pr"}, WantPR: &WantPR{},
+		},
+		"want_pr: error": {Checks: []string{"pr"}, Origin: originMain, WantPR: &WantPR{Title: []string{"("}}},
 	} {
 		if err := s.checkFields(); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("err = %v, want one with %q", err, want)

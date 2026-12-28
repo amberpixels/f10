@@ -184,13 +184,23 @@ func debugStep(f Facts, a Args) []Action {
 func judgeStep(f Facts, a Args) []Action {
 	out := []Action{
 		{
-			Text: "Gather the subject: a task and its plan, or a PR's diff and comments; on a plan or a change, the history of its files in the same message.",
+			Text: "Gather the subject: a task and its plan, or a change's diff; on a plan or a change, the history of its files in the same message. " +
+				"A PR's title, body and comments are read by the next action, never here.",
 			Run: []Line{
 				line(cli("task", "read").A(id(a))),
 				line(cli("plan", "read").A(id(a))),
 				line(cli("pr", "diff").A("[<PR>]")),
-				line(cli("pr", "view").F("comments", "").A("[<PR>]")),
 				line(cli("history").F("task", id(a)).A("<path>...")),
+			},
+		},
+		{
+			Text: "Write one line of your own that titles the diff, then read the PR with its comments, " +
+				"and the change's intent and additions. In a ship run after pr, `no open PR` or `no PR read` fails the step.",
+			When: "the subject is a change",
+			Run: []Line{
+				line(cli("pr", "view").F("comments", "").A("[<PR>]")),
+				line(cli("lore", "change").A(id(a))),
+				line(cli("lore", "show").A("<change>").F("json", "")),
 			},
 		},
 		{
@@ -239,14 +249,33 @@ func judgeStep(f Facts, a Args) []Action {
 			"a judge entry in a ship run whose verdict the judge step's route says to ask about"),
 	}
 
+	out = append(out, Action{
+		Text: "Ship, after pr: correct the PR's wording, each line only for the text that is wrong: the intent, the title with no id, " +
+			"the body with only the description's sentences changed; " + stealthNote(
+			f,
+		) + ". A failing lore add is one line in the report.",
+		When: "a judge entry in a ship run after pr, verdict proceed or proceed with changes, on a PR whose mine: line says yes, " +
+			"whose title, description or intent the change contradicts; " +
+			"the title and body only where the PR adapter is the plain commands",
+		Run: []Line{
+			line(
+				cli("lore", "add").A("intent").
+					F("change", "<change>").
+					F("supersedes", "<the standing intent's id>").
+					F("m", `"<what the change does, and why>"`),
+			),
+			line(cli("pr", "edit").F("title", `"<title>"`)),
+			line(cli("pr", "edit").F("body-file", "<file>")),
+		},
+	})
+
 	if f.Traces {
 		out = append(out, Action{
-			Text: "Ship, after pr: read the PR, then leave the trace on its head: the judge status, a comment, then the state block; " + stealthNote(
+			Text: "Ship, after pr: leave the trace on the PR's head: the judge status, a comment, then the state block; " + stealthNote(
 				f,
 			) + ".",
 			When: "a judge entry in a ship run after pr",
 			Run: []Line{
-				line(cli("pr", "view")),
 				line(
 					cli(
 						"pr",
