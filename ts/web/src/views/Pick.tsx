@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { PickState, PickWay, type Pick, type PickProject, type PickTask } from "../../../gen/f10/v1/day_pb";
+import { PickState, PickWay, type Pick, type PickTask } from "../../../gen/f10/v1/day_pb";
 import { message, P } from "../api";
 import { ago } from "../format";
 import { renderMarkdown } from "../markdown";
@@ -21,7 +21,6 @@ const SECTIONS: [string, string][] = [
 type Answer = (picked: Choice[], text: string) => Promise<void>;
 
 function Offered(props: {
-  project: PickProject;
   task: PickTask;
   ticked: boolean;
   disabled: boolean;
@@ -107,8 +106,9 @@ function Closed({ pick }: { pick: Pick }) {
 }
 
 /**
- * PickBody is the pick's two steps: the tasks offered, to tick, then the
- * report with its Next section filled from the ticks, to edit and confirm.
+ * PickBody is the pick's two steps. The first lists the tasks offered, to
+ * tick. The second shows the report with its Next section filled from the
+ * ticks, to edit and confirm.
  * With no onAnswer it is read-only.
  */
 export function PickBody(props: { pick: Pick; onAnswer?: Answer }) {
@@ -174,7 +174,6 @@ export function PickBody(props: { pick: Pick; onAnswer?: Answer }) {
                       return (
                         <Offered
                           key={key}
-                          project={p}
                           task={t}
                           ticked={ticks.has(key)}
                           disabled={!props.onAnswer}

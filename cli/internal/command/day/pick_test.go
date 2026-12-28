@@ -309,7 +309,7 @@ func TestWaitReturnsOnAnAnswerAndOnACancel(t *testing.T) {
 	}
 }
 
-// A daemon that stops for a moment does not end the wait; one that stays
+// A daemon that stops for a moment does not end the wait. One that stays
 // down does, and a pick that is gone ends it at once.
 func TestWaitThroughADaemonRestart(t *testing.T) {
 	down := connect.NewError(connect.CodeUnavailable, errors.New("no daemon"))

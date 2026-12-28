@@ -2425,20 +2425,41 @@ The answer fills the report's Next section, and each ticked task goes into today
 - **`f10 day pick open <file | ->`** saves an offer read as JSON, prints `pick: <id>` and `link: <url>`, and opens the link. `--link` opens nothing.
   The offer has `report`, the standup's text as markdown with one line `<!-- next -->` where its Next section goes, and `projects`.
   Each project has a `name`, a `heading` line for its tasks in the Next section, and `tasks`.
-  Each task has `task` (its `id`, `title` and `url`), `checkout` (the main checkout of the repo whose Day it goes to), `section` (`near` for close to done, `start` for a candidate), `why` (one line) and `line` (its line of the Next section).
+  Each task has five fields:
+  - `task`: its `id`, `title` and `url`.
+  - `checkout`: the main checkout of the repo whose Day it goes to.
+  - `section`: `near` for close to done, `start` for a candidate.
+  - `why`: one line on why it is offered.
+  - `line`: its line of the Next section.
   The daemon adds each task's request from the saved board, ticks a task today's Day already holds, and fixes the tick of one put off to today.
   A task no source on this machine knows is taken by the title the offer gives, which the daemon remembers.
-  It refuses a malformed id, a task with no title, a task or a project named twice, an unknown section, a checkout that is no project and a report with no Next marker, each naming the entry.
-  - `page: none - <reason>`, with exit 0, means no page can open: the daemon serves none, no opener is on PATH, or the browser failed. Nothing is saved, and the standup asks in the chat.
+  It refuses an offer that is wrong in any of these ways, naming the entry:
+  - a malformed id, or a task with no title
+  - a task or a project named twice
+  - an unknown section
+  - a checkout that is no project
+  - a report with no Next marker
+
+  Two outcomes open no pick:
+  - `page: none - <reason>`, with exit 0, means no page can open. That happens when the daemon serves none, no opener is on PATH, or the browser failed. Nothing is saved, and the standup asks in the chat.
   - `answered: <id>` means this checkout's last pick was answered on the page today and no standup has read that answer. Nothing new is opened, and `f10 day pick wait <id>` prints the answer.
-- **`f10 day pick wait <id>`** blocks until the pick is answered or cancelled, reading it every two seconds, and prints how it closed as JSON: `id`, `state` (`answered` or `cancelled`), `way` (`page` or `chat`), `picked` (each a `project` and its `tasks`), `text` (the report as the person left it) and `failed` (each ticked task its Day did not take, with why).
+- **`f10 day pick wait <id>`** blocks until the pick is answered or cancelled, reading it every two seconds.
+  It then prints how the pick closed, as JSON:
+  - `id`: the pick's id.
+  - `state`: `answered` or `cancelled`.
+  - `way`: `page` or `chat`.
+  - `picked`: each a `project` and its `tasks`.
+  - `text`: the report as the person left it.
+  - `failed`: each ticked task its Day did not take, with why.
+
   On a pick already closed it prints at once. It waits two minutes for a daemon that stopped, which covers a restart.
   Its reads are what the page shows as a standup waiting. Only a read over the daemon's socket counts as one, so a device that may only read a pick never marks an answer as taken.
   After an answer from the page it reads once more, up to three seconds later, so `failed` is complete.
 - **`f10 day pick answer <id> <file | ->`** answers from the chat, with `picked` and `text` read as JSON, and prints the same JSON with `won`.
   `won: false` means the page answered first, and the JSON is the page's answer.
 - **`f10 day pick cancel <id>`** closes an open pick with no answer.
-- **The page** (`/pick?id=<id>`) lists each project's tasks close to done, then the ones to start, each by name with its request and its reason, and a checkbox. A task put off to today is ticked and cannot be cleared.
+- **The page** (`/pick?id=<id>`) lists each project's tasks close to done, then the ones to start.
+  Each task is named, with its request, its reason and a checkbox. A task put off to today is ticked and cannot be cleared.
   Continue shows the report with its Next section filled from the ticks, to edit, beside a rendered preview. Confirm sends the ticks and the text.
   Going back keeps an edit while the ticks stay the same, and the page says the text will be written again when they change.
   The page reads the pick again every five seconds while it is visible, because a pick writes no ledger row. An answer given in the chat then shows read-only.

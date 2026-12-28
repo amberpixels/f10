@@ -295,7 +295,9 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
      - `page: none - <reason>` means no page can open. Ask with the questionnaire, and repeat the reason in one line under the report.
      - A refusal that names an entry of the offer is fixed and sent once more. A second refusal means the questionnaire, with the refusal in one line under the report.
      - `answered: <id>` means an answer given on the page earlier today is still waiting for a standup. Run `f10 day pick wait <id>` in the foreground, take the answer it prints, and ask nothing.
-   - **Print the link, then the offer as a numbered list**, under each project's name: the tasks close to done, then the tasks to start, each with its reason, and the moved ones marked as already next.
+   - **Print the link, then the offer as a numbered list**, under each project's name.
+     The list has the tasks close to done, then the tasks to start, each with its reason.
+     The moved tasks are marked as already next.
      One line above the list says the answer can be given on the page or typed here.
      The list is what a reply in the chat chooses from, so it is printed even though the page shows the same.
    - **Wait**: run `f10 day pick wait <id>` in the background, and end the turn. Open no `AskUserQuestion`.
@@ -303,7 +305,10 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    - **When the turn resumes**, one of these happened:
      - **The wait printed an answer with `way: page`.** Its `text` is the report from here on. Print and deliver it as the person left it, and render nothing again.
      - **The person chose in the chat.** Stop the background wait first, so the answer does not start a second turn.
-       Then map the reply to the list's tasks, render the Next section with them, and write the answer to a file as JSON: `picked`, each a `project` and its `tasks` by id, and `text`, the whole report with its Next section filled.
+       Then map the reply to the list's tasks, and render the Next section with them.
+       Write the answer to a file as JSON with two fields.
+       `picked` holds one entry per project, each a `project` and its `tasks` by id.
+       `text` is the whole report with its Next section filled.
        Send it with `f10 day pick answer <id> <file>`.
        `won: true` means this answer stands. `won: false` means the page answered first: use the `text` and `picked` it prints, and say so in one line.
      - **The wait printed an answer with `way: chat`.** That is the answer this run sent. Do nothing for it.
@@ -334,7 +339,8 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
      The badge stays as it was, and the period is still marked, because the report was printed and read.
 9. **Write the Day**, only when a pick was answered, on the page or in the chat.
    For each repo that had a task ticked, run the dashboard step's points 1 to 8 (`steps/dashboard.md`) with `f10 -C <its checkout>`.
-   The ticked tasks are already in that Day as the person's own choice, so the proposal arranges them: a group, the order, a note where a handoff calls for one.
+   The ticked tasks are already in that Day as the person's own choice, so the proposal arranges them.
+   It gives each a group and a place in the order, and a note where a handoff calls for one.
    A ticked task with no request goes in the group `start today`.
    An offered task the person left unticked is left out with the reason "not picked this morning", unless the dashboard step's own rules put it in.
    Then print each Day's link, from `f10 -C <its checkout> dashboard --day --link`, under the report.
@@ -350,7 +356,8 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
     `--at` is the read time, so work done while answering point 5 falls into the next standup.
     `--since` and `--week` are look-backs, so they leave the stored standup alone.
 
-**Driven** (`modes/driven.md`): there is no pick and no questionnaire, nothing becomes an ask, and no Day is written.
+**Driven** (`modes/driven.md`): there is no pick and no questionnaire, and nothing becomes an ask.
+No Day is written.
 The Next section lists the moved tasks, then the carry-over tasks, and says assigned tasks were not offered.
 A driven run never marks, because nobody read the report.
 It never delivers either, because the adapter's permission dialog would stall a pane nobody watches.

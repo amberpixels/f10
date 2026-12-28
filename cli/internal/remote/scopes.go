@@ -19,7 +19,7 @@ const (
 	ScopeSteer  Scope = "steer"  // send text to an agent
 	ScopeStart  Scope = "start"  // start, drive or cancel one, create a task
 	ScopeFinish Scope = "finish" // finish a task, close its workspace
-	ScopeDay    Scope = "day"    // propose the Day, change it, put a task off, open and answer the morning's pick
+	ScopeDay    Scope = "day"    // change the Day, and open or answer the morning's pick
 )
 
 // Scopes is every scope, in the order help lists them.

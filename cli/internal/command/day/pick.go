@@ -187,7 +187,7 @@ type Picked struct {
 	Tasks   []string `json:"tasks"`
 }
 
-// OutcomeOf is p's outcome; p is closed.
+// OutcomeOf is the outcome of a closed pick.
 func OutcomeOf(p *f10v1.Pick) Outcome {
 	out := Outcome{ID: p.GetId(), State: "cancelled", Picked: []Picked{}}
 
@@ -225,7 +225,7 @@ const waitDown = 2 * time.Minute
 
 // Wait reads the pick through get every interval until it is no longer
 // open. A read that fails is tried again until down has passed with no
-// good read; a pick that is gone ends the wait at once.
+// good read. A pick that is gone ends the wait at once.
 func Wait(
 	ctx context.Context, get func(context.Context) (*f10v1.Pick, error), every, down time.Duration,
 ) (*f10v1.Pick, error) {

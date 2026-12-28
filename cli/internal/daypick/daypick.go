@@ -88,7 +88,7 @@ func Way(w f10v1.PickWay) string {
 func Dir(ctx context.Context) string { return DirOf(edition.From(ctx)) }
 
 // DirOf is e's picks: F10_PICKS_DIR for every edition, else beside the
-// inbox, outside every project, because a pick spans projects.
+// inbox. That is outside every project, because a pick spans projects.
 func DirOf(e edition.Edition) string {
 	if d := os.Getenv(dirEnv); d != "" {
 		return d
@@ -102,7 +102,7 @@ func DirOf(e edition.Edition) string {
 	return filepath.Join(e.StateHome(home), "picks")
 }
 
-// mu orders this process's writes; the renames below keep the first-answer
+// mu orders this process's writes. The renames below keep the first-answer
 // rule true for a second process and across a restart.
 var mu sync.Mutex
 
