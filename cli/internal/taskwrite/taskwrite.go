@@ -113,12 +113,13 @@ func Create(ctx context.Context, warn io.Writer, t *target.Target, n New) (ref.R
 			errors.New("task create reads the task as markdown, `# <title>` on its first line")
 	}
 
-	if err := RefuseTransient(t, "the task's text", doc); err != nil {
+	// before the guard, so a transient base is refused as one typed in the body is
+	doc, err := withAfter(ctx, t, doc, n.After)
+	if err != nil {
 		return ref.Ref{}, ledger.TaskRef{}, err
 	}
 
-	doc, err := withAfter(ctx, t, doc, n.After)
-	if err != nil {
+	if err := RefuseTransient(t, "the task's text", doc); err != nil {
 		return ref.Ref{}, ledger.TaskRef{}, err
 	}
 

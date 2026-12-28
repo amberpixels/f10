@@ -34,7 +34,7 @@ func TestTaskCreateNamedPropertiesThroughTheDriver(t *testing.T) {
 }
 
 // --after agreeing with the body changes nothing; one naming another task,
-// or none, is refused before the driver runs.
+// a transient task or none is refused before the driver runs.
 func TestTaskCreateAfterAgainstTheBody(t *testing.T) {
 	doc := "# A\n\nAfter: FT-1041\n"
 	repo := createRepo(t, "echo 1043\n")
@@ -48,16 +48,16 @@ func TestTaskCreateAfterAgainstTheBody(t *testing.T) {
 		t.Errorf("driver stdin = %q, want the body as given", got)
 	}
 
-	for name, tc := range map[string]struct{ doc, after, want string }{
-		"another task": {doc, "FT-7", "FT-1041"},
-		"none":         {"# A\n", "none", "no After: line to drop"},
+	for name, tc := range map[string]struct{ doc, after, want, why string }{
+		"another task": {doc, "FT-7", "FT-1041", "nothing was created"},
+		"none":         {"# A\n", "none", "no After: line to drop", "nothing was created"},
+		"a transient":  {"# A\n", "FT-T1", "FT-T1", "a task kept only on this machine"},
 	} {
 		repo := createRepo(t, "echo 1043\n")
 
 		_, _, err := runAppStdin(t, strings.NewReader(tc.doc), "-C", repo, "task", "create", "--after",
 			tc.after).streams()
-		if err == nil || !strings.Contains(err.Error(), tc.want) ||
-			!strings.Contains(err.Error(), "nothing was created") {
+		if err == nil || !strings.Contains(err.Error(), tc.want) || !strings.Contains(err.Error(), tc.why) {
 			t.Errorf("%s: err = %v, want a refusal naming %q", name, err, tc.want)
 		}
 
