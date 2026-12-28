@@ -370,9 +370,8 @@ func TestFollowFinishesATaskMergedBeforeItsDay(t *testing.T) {
 	}
 }
 
-// The tracker is read on the loop too, after the page's call ended: under a
-// live context, in the caller's environment, and its rows are compared with
-// what the ledger holds.
+// The loop reads the tracker too, after the page's call ended. That read
+// runs under a live context and in the caller's environment.
 func TestFollowReadsTheTrackerAfterItsCallEnded(t *testing.T) {
 	f := followedWith(t, "git@example.com:acme/app.git")
 
