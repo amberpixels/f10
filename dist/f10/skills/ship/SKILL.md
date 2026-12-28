@@ -177,7 +177,7 @@ A flow ending at `implement` anchors the base commit and the tree's lines, and t
 `<change>` here and below is what `f10 lore change` prints: the task id for the task's first PR, `<id>.<n>` for a later one.
 **Additions** (`docs/lore.md`) are written when their work is done, never here.
 The final report says `additions: none`, or the count with each one's origin.
-It repeats, in one line each, a task the last `pr` entry proposed for a large addition unrelated to the task (the **pr** step, point 10).
+It also repeats each task the last `pr` entry proposed for a large addition unrelated to the task, one line each (the **pr** step, point 10).
 **The intent** is brought up to date by the flow's last `pr` entry (the **pr** step, point 5).
 A flow with no `pr` entry does it here, by the same judgment.
 **Decisions**: each fork implement's hand-off noted becomes `f10 lore add decision --change <change> --anchor <path:line[-end][#symbol]> --chosen <option> --rejected 'option: reason' -m <why>`.
