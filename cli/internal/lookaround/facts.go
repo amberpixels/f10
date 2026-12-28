@@ -51,11 +51,11 @@ type PR struct {
 	Trailers   []trace.Parsed `json:"trailers,omitempty"`
 	HeadExists *bool          `json:"head_exists,omitempty"` // read for merged requests only
 	RemoteOpen bool           `json:"remote_open,omitempty"` // the declared remote reviewer left one unhandled
-	// Text says an open request's description is behind its head, as
-	// prtext words it ("2 commits behind"); "" for one that covers it
+	// Text says an open request's description is behind its head, in
+	// prtext's words, such as "2 commits behind". It is "" for one that covers it
 	Text string `json:"text,omitempty"`
-	// Behind counts the commits past the description, 0 where the clone
-	// could not count them: only a count is a reason to hold a merge
+	// Behind counts the commits past the description. It is 0 where the
+	// clone could not count them, since only a count holds a merge
 	Behind int `json:"behind,omitempty"`
 }
 

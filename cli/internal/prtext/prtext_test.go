@@ -15,7 +15,7 @@ type originFetch struct{}
 func (originFetch) Fetch(ctx context.Context, dir string) error { return gitx.Fetch(ctx, dir) }
 
 // describedRepo is a clone with main and a task branch pushed, the branch
-// one commit past main; it returns the clone and the branch's head.
+// one commit past main. It returns the clone and the branch's head.
 func describedRepo(t *testing.T) (gitxtest.Repo, string) {
 	t.Helper()
 
@@ -106,7 +106,7 @@ func TestNewerThanLeavesOutARebase(t *testing.T) {
 }
 
 // A base merge made on the host brings commits the local base ref lacks.
-// Before a fetch that cannot be told from new work; after it, it is nothing.
+// They came through the merge's other parent, so they never count.
 func TestNewerThanABaseMergeMadeElsewhere(t *testing.T) {
 	r, described := describedRepo(t)
 
@@ -126,9 +126,8 @@ func TestNewerThanABaseMergeMadeElsewhere(t *testing.T) {
 		t.Errorf("without a fetch: %d, %v; want cannot tell", n, known)
 	}
 
-	// the head alone, as a pull of the branch brings it, with main's ref left
-	// stale: the base's commit came through the merge's other parent, so it
-	// is not the branch's own, whatever the local base ref holds
+	// the head alone, as a pull of the branch brings it. Main's ref is left
+	// stale, and the base's commit still is not the branch's own
 	r.Git("fetch", "-q", "origin", tip)
 
 	if n, known := newer(t, r, tip, described, false); n != 0 || !known {

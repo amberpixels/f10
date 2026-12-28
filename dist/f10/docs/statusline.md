@@ -59,8 +59,10 @@ Nothing is typed into a conversation for either, unless the project sets `report
 The daemon writes one small file per notice under `notices` in the inbox directory, so the renderer never calls it.
 
 A PR whose description is behind its head adds the task's id and a count of the rest: ` 󰜘 FT-12 +1`.
-It means commits were pushed to FT-12's PR after its title and body were last written, so they describe an older head; merges of the base do not count.
-The watcher writes the list each pass ([cli](cli.md#daemon)), as `<project hash>.behind` in the state dir, one task id a line, and the renderer only reads it.
+It means commits were pushed to FT-12's PR after its title and body were last written, so they describe an older head.
+Merges of the base do not count.
+The watcher writes the list each pass ([cli](cli.md#daemon)), as `<project hash>.behind` in the state dir.
+The file holds one task id a line, and the renderer only reads it.
 So the part shows only while the daemon watches the project, and never for a task whose run is under way.
 A list a stopped watcher left is removed with the dead state at the next session start, once it is 15 minutes old.
 `f10 status` and `f10 board` say the same without the watcher.

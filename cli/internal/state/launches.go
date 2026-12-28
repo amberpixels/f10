@@ -111,8 +111,8 @@ func Launches(dir, session string) ([]Launch, error) {
 }
 
 // behindExt is a project's tasks whose PR text the head moved past, one id a
-// line, named by the project's hash: the watcher writes it each pass, and
-// the status line reads it without running git or asking the host.
+// line, in a file named by the project's hash. The watcher writes it each
+// pass, so the status line needs neither git nor the host.
 const behindExt = ".behind"
 
 // behindAge is a few watcher passes: a list older than that was left by a
@@ -124,8 +124,8 @@ func BehindPath(dir, projectHash string) string {
 	return filepath.Join(dir, unsafe.ReplaceAllString(projectHash, "_")+behindExt)
 }
 
-// WriteBehind rewrites the project's list, so its age is the last pass's;
-// no ids removes it.
+// WriteBehind rewrites the project's list, so its age is the last pass's.
+// No ids removes it.
 func WriteBehind(dir, projectHash string, ids []string) error {
 	path := BehindPath(dir, projectHash)
 

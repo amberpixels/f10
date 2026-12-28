@@ -164,11 +164,10 @@ func runPREdit(ctx context.Context, cmd *cli.Command) error {
 	return h.EditPull(ctx, strconv.Itoa(p.Number), title, body)
 }
 
-// StampedBody is the body an edit sends, its block's checksum taken from the
-// final title and body, since the id and the links were added after the step
-// drafted them. Text a person changed since it was written is refused unless
-// over says they agreed, or patch says the draft still holds their edits, in
-// which case it keeps reading as edited. "" sends no body.
+// StampedBody takes the block's checksum from the final title and body, since
+// the id and the links were added after the step drafted them. Text a person
+// changed is refused unless over says they agreed. patch says the draft still
+// holds their edits, so it is written and keeps reading as edited.
 func StampedBody(p forge.PR, title, body string, over, patch bool) (string, error) {
 	held, ok := trace.ParseState(p.Body)
 	if ok && held.Edited(p.Title, p.Body) && !over && !patch {

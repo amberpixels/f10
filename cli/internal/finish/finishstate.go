@@ -66,8 +66,8 @@ type finishFacts struct {
 	dependents    []string // local branches started --after this one, read for a won't-do
 	dependErr     error
 	trackerClosed bool // the tracker states the lead closed
-	// how an open request's title and body stand against its head, read for
-	// one about to merge; textErr is a read that failed, which never refuses
+	// how the title and body of a request about to merge stand against its
+	// head. textErr is a read that failed, which never refuses
 	text    prtext.Described
 	textErr error
 }

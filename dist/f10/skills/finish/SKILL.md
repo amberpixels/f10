@@ -47,7 +47,9 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
    - **The riders**, which the message names with `--close` and the ones the PR body closes: a multi-select of which riders the PR delivers.
      It has one option per rider, and the ones the body closes are recommended.
      The lead and the chosen riders close on merge, the rest stay open.
-   - **A description behind the head**, where the message says how many commits are newer than the PR's title and body and names `--ignore-text`: stop so the PR is refreshed first, which is the default because a squash writes that body into history, or merge it as described (`--ignore-text`).
+   - **A description behind the head**, where the message says how many commits are newer than the PR's title and body and names `--ignore-text`.
+     The default is to stop so the PR is refreshed first, because a squash writes that body into history.
+     The other option merges it as described (`--ignore-text`).
    - **Its own workspace**: finish and close this workspace (`--yes`), or stop.
      The message names the workspace, and a bare call inside the task's workspace asks it too.
      An already merged PR, or a `--wont-do`, asks it only when no workspace in the agent host shows the worktree, because a workspace otherwise closes without asking.

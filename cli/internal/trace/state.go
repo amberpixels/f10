@@ -20,8 +20,8 @@ const StateVersion = 1
 // State is the hidden block a PR body carries: where the task stands, as the
 // last step left it. Round, Open and Asks are a review's counts (findings
 // awaiting a verdict, questions waiting on a person). Head is the commit the
-// title and body describe and Text their checksum as last written, so a
-// reader tells a description the head moved past, or one a person edited.
+// title and body describe, and Text is their checksum as last written. A
+// reader tells by them a description the head moved past, or one a person edited.
 // The JSON key order is the struct's, which is the spec's.
 type State struct {
 	V      int      `json:"v"`
@@ -60,7 +60,7 @@ var (
 	ErrBadSum = errors.New("trace: a head and a text checksum are lowercase hex")
 )
 
-// headRe is a commit sha, short or full; textRe is what TextSum returns.
+// headRe is a commit sha, short or full. textRe is what TextSum returns.
 var (
 	headRe = regexp.MustCompile(`^[0-9a-f]{7,64}$`)
 	textRe = regexp.MustCompile(`^[0-9a-f]{12}$`)
@@ -104,9 +104,9 @@ func ParseState(body string) (State, bool) {
 	return s, true
 }
 
-// TextSum is the checksum of a title and body as a reader sees them: the
-// block left out, line ends and trailing space normalized, so the host
-// storing CRLF or a step rewriting the block never reads as an edit.
+// TextSum is the checksum of a title and body as a reader sees them. The
+// block is left out and line ends and trailing space are normalized, so the
+// host storing CRLF or a step rewriting the block never reads as an edit.
 func TextSum(title, body string) string {
 	sum := sha256.Sum256([]byte(normalText(title) + "\n\n" + normalText(StripState(body))))
 
@@ -128,7 +128,7 @@ func (s State) Edited(title, body string) bool {
 	return s.Text != "" && s.Text != TextSum(title, body)
 }
 
-// StampText sets the checksum in body's block to the text being written; a
+// StampText sets the checksum in body's block to the text being written. A
 // body with no block comes back as it is.
 func StampText(title, body string) (string, error) {
 	s, ok := ParseState(body)
@@ -141,9 +141,9 @@ func StampText(title, body string) (string, error) {
 	return PutState(body, s)
 }
 
-// Restamp is StampText for a write over the text the host holds: a text
-// that reads as edited there keeps its old checksum, so a write that only
-// patches it never passes a person's edit off as the last written text.
+// Restamp is StampText for a write over the text the host holds. A text that
+// reads as edited there keeps its old checksum. So a write that only patches
+// it never records a person's edit as the text last written.
 func Restamp(heldTitle, heldBody, title, body string) (string, error) {
 	held, ok := ParseState(heldBody)
 	if !ok || !held.Edited(heldTitle, heldBody) {

@@ -1,7 +1,7 @@
 // Package prtext says how an open request's title and body stand against its
-// head, from the record its state block keeps: the head they were written
-// for, and their checksum. The watcher, status, the board, pr view and finish
-// all read one request by it, so they agree.
+// head. It reads the record the state block keeps: the head they were written
+// for, and their checksum. Every reader of a request goes through it, so the
+// watcher, the status views and finish agree.
 package prtext
 
 import (
@@ -58,9 +58,9 @@ func (d Described) Line() string {
 }
 
 // Of reads p's block and counts what its head holds past the described one.
-// A nil fetch never reaches the network, so a commit or a base the clone
-// lacks reads as Moved; a pass or a finish gives its own. A request with no
-// block, or a block naming no head, is the zero value.
+// A nil fetch never reaches the network, so a commit the clone lacks reads
+// as Moved. A pass or a finish gives its own fetch. A request with no block,
+// or a block naming no head, is the zero value.
 func Of(ctx context.Context, dir string, p forge.PR, fetch Fetcher) (Described, error) {
 	s, ok := trace.ParseState(p.Body)
 	if !ok {
@@ -82,11 +82,11 @@ func Of(ctx context.Context, dir string, p forge.PR, fetch Fetcher) (Described, 
 	return d, nil
 }
 
-// NewerThan lists the commits head holds whose patch is neither in origin's
-// base nor in described's history, by patch id, so a merge of the base and a
-// rebase onto it list none. A fetch brings origin over first, since a merge
-// made on the host brings base commits the local base ref lacks, and each
-// would count. With a nil fetch, false means this clone cannot tell.
+// NewerThan lists the branch's own commits past described: those whose patch
+// neither origin's base nor described's history holds. A merge of the base
+// and a rebase onto it list none. A fetch brings origin over first, since a
+// rebase onto a base the clone lacks would count that base's commits.
+// With a nil fetch, false means this clone cannot tell.
 func NewerThan(ctx context.Context, dir, base, head, described string, fetch Fetcher) ([]gitx.Cherry, bool, error) {
 	if head == described || head == "" || described == "" {
 		return nil, true, nil

@@ -89,7 +89,8 @@ A reader counts the branch's own commits past `head`: those on its first-parent 
 So a merge of the base counts nothing, even after that base landed by squash, and neither does a rebase onto it.
 A title and body whose checksum is not `text` were changed by a person, and f10 never writes over them without a yes.
 A block with neither key says nothing about either, and a `head` or `text` that is not lowercase hex reads as absent.
-Both keys were added without a version bump: a reader ignores a key it does not know, and a `v` of 2 would make every older reader see no state at all.
+Both keys were added without a version bump, because a reader ignores a key it does not know.
+A `v` of 2 would make every older reader see no state at all.
 
 **Where it sits.**
 A body without a block gets one appended after a blank line.

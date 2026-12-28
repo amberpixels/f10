@@ -87,7 +87,7 @@ func (e ForeignPullError) Error() string {
 
 // A StaleTextError is a refusal: the open PR's head holds commits newer than
 // its title and body, which a squash would write into history as they are.
-// Nothing changed; refreshing the PR, or --ignore-text, answers it.
+// Nothing changed. Refreshing the PR, or --ignore-text, answers it.
 type StaleTextError struct {
 	URL    string
 	Line   string // how far behind, as prtext words it
@@ -245,7 +245,7 @@ type Flags struct {
 	// since automated finishes pass --yes
 	IgnoreChecks bool
 	// IgnoreText merges an open PR whose head holds commits newer than its
-	// title and body; --yes never implies it either
+	// title and body. --yes never implies it either
 	IgnoreText bool
 	// CloseParent and KeepParent answer whether finishing a parent's last open
 	// subtask closes the parent too

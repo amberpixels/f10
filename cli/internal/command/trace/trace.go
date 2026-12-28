@@ -249,8 +249,8 @@ func runTraceState(ctx context.Context, cmd *cli.Command) error {
 		u.Task, u.Riders = tasks[0], tasks[1:]
 	}
 
-	// the step pushes before it writes, so the local tip is the head the
-	// text covers; the host's own head can lag a push by a moment
+	// the local tip, since the step pushes before it writes and the host's
+	// own head can lag a push by a moment
 	if u.Step == describingStep {
 		if u.Head, err = gitx.Ref(ctx, t.Dir, "HEAD"); err != nil {
 			return err

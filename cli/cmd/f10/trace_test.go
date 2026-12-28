@@ -317,7 +317,7 @@ func headOf(t *testing.T, repo string) string {
 }
 
 // --text records the title and body the open PR holds as the text last
-// written, so a later edit by hand shows; only the pr step may pass it.
+// written, so a later edit by hand shows. Only the pr step may pass it.
 func TestTraceStateText(t *testing.T) {
 	const branch = "DM-7/thing"
 

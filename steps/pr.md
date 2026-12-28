@@ -141,7 +141,8 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
    The procedure says when it runs after opening and on a refresh with the plain commands, where the block and its counts come over from the old body.
    On a refresh with a skill adapter, there is no draft to run it on.
    The block is then an owned section, copied verbatim, and `f10 trace state --step pr` runs after the skill writes the body.
-   The block also records what the title and body were written for: `head`, the commit they describe, and `text`, their checksum.
+   The block also records what the title and body were written for.
+   `head` is the commit they describe, and `text` is their checksum.
    The watcher, the status views and finish read the two to say when the head holds commits newer than the description, and when a person edited it.
    Only this step writes `head`, because only it claims that the text covers the head.
    With the plain commands, `f10 pr edit` takes the checksum from the text it sends.

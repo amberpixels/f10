@@ -99,8 +99,8 @@ func behindList(t *testing.T, in *WatchInput, stateDir string) string {
 	return string(b)
 }
 
-// A head past the described one is told once, counted once, and again only
-// when the head moves; the status line's list names the task meanwhile.
+// A head past the described one is told and counted once, and again only
+// when the head moves. The status line's list names the task meanwhile.
 func TestWatchTellsADescriptionTheHeadMovedPastOnce(t *testing.T) {
 	in, out, f, stateDir := textWatch(t)
 	cherry(f, movedSHA, "+ aaa1 Fix the edge case\n+ bbb2 Rename it")
@@ -204,7 +204,7 @@ func TestWatchTextStepStaysQuiet(t *testing.T) {
 	}
 }
 
-// A run that was under way says nothing; once it stops, the head is told.
+// A run under way says nothing. Once it stops, the head is told.
 func TestWatchTellsOnceTheRunStops(t *testing.T) {
 	in, out, f, _ := textWatch(t)
 	cherry(f, movedSHA, "+ aaa1 Fix the edge case")

@@ -1012,9 +1012,9 @@ func TestRenderShowsAPendingRefresh(t *testing.T) {
 	}
 }
 
-// A project's stale PR descriptions show from the list the watcher writes:
-// the first task and a count of the rest, for the session's project alone,
-// and a hand-edited line shows nothing odd.
+// A project's stale PR descriptions show from the list the watcher writes,
+// as the first task and a count of the rest. Only the session's project
+// shows, and a hand-edited line shows nothing odd.
 func TestRenderShowsDescriptionsBehind(t *testing.T) {
 	t.Parallel()
 

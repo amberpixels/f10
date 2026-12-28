@@ -131,8 +131,7 @@ func withinDeadline(ctx context.Context) (context.Context, context.CancelFunc) {
 }
 
 // PRLine is the pr state row, `#128 open · description 2 commits behind ·
-// checks red (lint)`; "" when the
-// host was not asked.
+// checks red (lint)`. It is "" when the host was not asked.
 func (s *Shipment) PRLine() string {
 	if s.PRState == "" {
 		return ""
