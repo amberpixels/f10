@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"sync"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
@@ -30,10 +31,11 @@ type Inputs struct {
 
 	Tasks func(ctx context.Context) ([]Task, error)
 
-	// RemoteOpen reports whether the project's declared remote reviewer
-	// left a review on the request nobody handled; nil declares none. An
-	// error is a note on the host source, the request kept without it.
-	RemoteOpen func(ctx context.Context, number int) (bool, error)
+	// RemoteOpen reports which of the open requests named hold a review of
+	// the project's declared remote reviewer that nobody handled. nil
+	// declares no such reviewer. A request's error is a note on the host
+	// source, the request kept without it.
+	RemoteOpen func(ctx context.Context, numbers []int) (map[int]bool, map[int]error)
 
 	Local *LocalInputs
 
@@ -46,9 +48,10 @@ type Inputs struct {
 	Now func() time.Time
 }
 
-// Collect runs every collector and returns what each found, guarded: a
-// collector that errors marks its source failed and contributes nothing,
-// and every other one still runs.
+// Collect runs every collector at once and returns what each found, guarded:
+// a collector that errors marks its source failed and contributes nothing,
+// and every other one still runs. Each fills its own slot, so the sources
+// keep their order whichever finishes first.
 func Collect(ctx context.Context, in Inputs) Facts {
 	now := time.Now
 	if in.Now != nil {
@@ -58,27 +61,32 @@ func Collect(ctx context.Context, in Inputs) Facts {
 	f := Facts{
 		Project: in.Project, Prefix: in.Prefix, Tasks: []Task{}, PRs: []PR{}, People: in.People,
 		Edition: edition.From(ctx),
+		Sources: make([]Source, 3),
 	}
 
-	timed := func(name string, run func() ([]string, error)) {
-		start := now()
-		notes, err := run()
-		s := Source{Name: name, OK: err == nil, Notes: notes, TookMS: now().Sub(start).Milliseconds()}
+	var wg sync.WaitGroup
 
-		if err != nil {
-			s.Error = err.Error()
-		}
+	timed := func(slot int, name string, run func() ([]string, error)) {
+		wg.Go(func() {
+			start := now()
+			notes, err := run()
+			s := Source{Name: name, OK: err == nil, Notes: notes, TookMS: now().Sub(start).Milliseconds()}
 
-		f.Sources = append(f.Sources, s)
+			if err != nil {
+				s.Error = err.Error()
+			}
+
+			f.Sources[slot] = s
+		})
 	}
 
-	skip := func(name string) { f.Sources = append(f.Sources, Source{Name: name, OK: true, Skipped: true}) }
+	skip := func(slot int, name string) { f.Sources[slot] = Source{Name: name, OK: true, Skipped: true} }
 
 	switch {
 	case in.Project.LocalOnly:
-		f.Sources = append(f.Sources, Source{Name: SourceHost, OK: true, Skipped: true, Notes: []string{NoteLocalOnly}})
+		f.Sources[0] = Source{Name: SourceHost, OK: true, Skipped: true, Notes: []string{NoteLocalOnly}}
 	case in.Feed:
-		timed(SourceHost, func() ([]string, error) {
+		timed(0, SourceHost, func() ([]string, error) {
 			if in.Host == nil {
 				return nil, errors.New(cmp.Or(in.HostError, "no host CLI"))
 			}
@@ -91,7 +99,7 @@ func Collect(ctx context.Context, in Inputs) Facts {
 			return notes, err
 		})
 	default:
-		timed(SourceHost, func() ([]string, error) {
+		timed(0, SourceHost, func() ([]string, error) {
 			if in.Host == nil {
 				return nil, errors.New(cmp.Or(in.HostError, "no host CLI"))
 			}
@@ -106,9 +114,9 @@ func Collect(ctx context.Context, in Inputs) Facts {
 	}
 
 	if in.Project.LocalOnly && in.Tasks == nil {
-		skip(SourceTracker)
+		skip(1, SourceTracker)
 	} else {
-		timed(SourceTracker, func() ([]string, error) {
+		timed(1, SourceTracker, func() ([]string, error) {
 			if in.Tasks == nil {
 				return nil, errors.New("no tracker")
 			}
@@ -124,9 +132,9 @@ func Collect(ctx context.Context, in Inputs) Facts {
 
 	switch {
 	case in.Project.Remote || in.Local == nil:
-		skip(SourceLocal)
+		skip(2, SourceLocal)
 	case in.Feed && in.Project.LocalOnly:
-		timed(SourceLocal, func() ([]string, error) {
+		timed(2, SourceLocal, func() ([]string, error) {
 			tips, err := collectTips(ctx, in.Local.Main)
 			if err == nil {
 				f.Tips = tips
@@ -135,9 +143,9 @@ func Collect(ctx context.Context, in Inputs) Facts {
 			return nil, err
 		})
 	case in.Feed:
-		skip(SourceLocal)
+		skip(2, SourceLocal)
 	default:
-		timed(SourceLocal, func() ([]string, error) {
+		timed(2, SourceLocal, func() ([]string, error) {
 			l, notes, err := collectLocal(ctx, *in.Local, in.Prefix, now())
 			if err == nil {
 				f.Local = l
@@ -146,6 +154,8 @@ func Collect(ctx context.Context, in Inputs) Facts {
 			return notes, err
 		})
 	}
+
+	wg.Wait()
 
 	return f
 }

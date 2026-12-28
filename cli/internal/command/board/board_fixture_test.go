@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/boardsnap"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/calendar"
 	boardcmd "github.com/amberpixels/f10/cli/internal/command/board"
@@ -106,7 +107,10 @@ func readBoardFixture(t *testing.T, path string) boardFixture {
 	return fx
 }
 
-func runBoardFixture(t *testing.T, fx boardFixture) lookaround.Board {
+// through, when given, takes the state view's facts on their way to the rows.
+func runBoardFixture(
+	t *testing.T, fx boardFixture, through ...func(lookaround.Facts) lookaround.Facts,
+) lookaround.Board {
 	t.Helper()
 
 	root := filepath.Join(t.TempDir(), "widgets")
@@ -207,7 +211,12 @@ func runBoardFixture(t *testing.T, fx boardFixture) lookaround.Board {
 
 		board = lookaround.DeriveFeed(facts, fx.Now, w)
 	} else {
-		board = lookaround.Derive(lookaround.Collect(t.Context(), in), fx.Now, fx.Since)
+		facts := lookaround.Collect(t.Context(), in)
+		for _, fn := range through {
+			facts = fn(facts)
+		}
+
+		board = lookaround.Derive(facts, fx.Now, fx.Since)
 	}
 
 	// the temp root is the machine's, not the fixture's
@@ -314,6 +323,58 @@ func TestRecordBoardFixture(t *testing.T) {
 		0o644,
 	); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The facts a board is saved as give the same rows once read back from the
+// file: nothing the rows are derived from is lost on the way through JSON.
+func TestBoardFactsSurviveTheSavedFile(t *testing.T) {
+	paths, err := filepath.Glob("testdata/board/*.board.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, golden := range paths {
+		name := strings.TrimSuffix(filepath.Base(golden), ".board.json")
+
+		fx := readBoardFixture(t, filepath.Join("testdata", "board", name+".json"))
+		if fx.Feed {
+			continue
+		}
+
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "board.json")
+
+			got := runBoardFixture(t, fx, func(f lookaround.Facts) lookaround.Facts {
+				if err := boardsnap.Merge(f, fx.Now, boardsnap.Snapshot{}, false).Save(path); err != nil {
+					t.Fatal(err)
+				}
+
+				saved, ok := boardsnap.Load(path)
+				if !ok {
+					t.Fatal("the saved facts did not read back")
+				}
+
+				// the reader's own, which the file never holds
+				saved.Facts.Edition = f.Edition
+
+				return saved.Facts
+			})
+
+			raw, err := json.MarshalIndent(got, "", "  ")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want, err := os.ReadFile(golden)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if !bytes.Equal(append(raw, '\n'), want) {
+				t.Errorf("the board from saved facts differs from %s:\n%s", golden, raw)
+			}
+		})
 	}
 }
 

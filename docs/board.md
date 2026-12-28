@@ -40,11 +40,11 @@ The state view:
 | field | meaning |
 |---|---|
 | `version` | `3`, this version of the spec |
-| `generated_at` | when the board was derived |
+| `generated_at` | when the board was read: for a board answered from the saved snapshot, the time of the read it was saved from |
 | `view` | `feed` or `state` |
 | `project` | `id` is the normalised remote (`github.com/org/repo`); `name` the main checkout's basename; `host` `gh` or `glab`; `checkout` the main checkout, absent with `--remote`; `remote` true when the local collector was skipped; `local_only` true for a checkout with no origin remote |
 | `window` | `since`, the start of the feed's span or of the period the state's `done` rows cover; for the feed, `end` (exclusive; absent for a span from a time until now), `chosen` (the window named, `since <time>` for a time, or the default's pick: `today` or `last-workday`) and `fallback` (true when the default fell back because today has no activity yet) |
-| `sources` | one entry per collector, in order `host`, `tracker`, `local`: `ok`, `skipped` (on purpose), `error` (why it failed), `notes` (what it could not read, the rest kept; `local only` on a local-only checkout's skipped host), `took_ms` |
+| `sources` | one entry per collector, in order `host`, `tracker`, `local`: `ok`, `skipped` (on purpose), `error` (why it failed), `notes` (what it could not read, the rest kept; `local only` on a local-only checkout's skipped host), `took_ms`; a failed source showing what it read earlier also has `stale` true and `read_at`, the time of that data |
 | `rows` | the state's rows, by group (below) then stage order (below), `next` rows by priority then the tracker's order, the rest by last activity; empty in the feed |
 | `feed` | the feed's rows and quiet line (below); absent in the state |
 
@@ -61,7 +61,7 @@ With no map, or none claiming it, `person` is that identity as its source spelle
 | `task` | the tracker's row: `id`, `title`, `url`, `status`, `priority` (`urgent`, `high`, `medium`, `low`), `assignee` (the first, where the tracker gives one), `after` (the base its body names), `created` (when the tracker created it, where it says); absent for a request naming no task |
 | `stage`, `stage_from` | below |
 | `who` | `agent` and `agent_status` (the Herdr agent in the task's worktree: `idle`, `working`, `done`), `model` (the one `f10 start --model` recorded on the branch), `author` (the request's), `assignees` (the tracker's first, then the request's), `reviewers` (requested and not yet heard from), `committers` (the distinct author emails on the row's commits, where they were read), `person` (below) |
-| `where` | `pr` (`number`, `title`, `url`, `state` `open`, `merged` or `closed`, `draft`, `head`, `base`, `mergeable` `clean`, `conflicts`, `blocked` or `behind`, `checks` `green`, `red` or `pending`, `text` when the request's description is behind its head, such as `2 commits behind`, or `head moved` where this clone cannot count without a fetch), `branch`, `worktree`, `workspace`, `branch_left` (a merged row whose branch outlived its worktree) |
+| `where` | `pr` (`number`, `title`, `url`, `state` `open`, `merged` or `closed`, `draft`, `head`, `base`, `mergeable` `clean`, `conflicts`, `blocked` or `behind`, on an open request only, `checks` `green`, `red` or `pending`, `text` when the request's description is behind its head, such as `2 commits behind`, or `head moved` where this clone cannot count without a fetch), `branch`, `worktree`, `workspace`, `branch_left` (a merged row whose branch outlived its worktree) |
 | `review` | `step` (the step the state block names), `round`, `open` (findings awaiting a verdict), `asks` (questions waiting on a person), `approvals`, `changes_requested`, `remote_open` (the declared remote reviewer left one unhandled); absent with nothing to say |
 | `blocked_by` | the base task holding the row, when `stage` is `blocked` for that reason |
 | `last_activity` | the latest the sources saw: the request's update or merge, a run's report, a findings file's write |
@@ -201,7 +201,34 @@ A task with a row from a request in the window is not listed again here.
 ## Sources
 
 Each collector fetches and interprets nothing, and fails on its own: a failed source carries its error and every other row still renders.
-In the state view, the host collector reads every open request and every one merged since the window, the commits of a request nothing else names a task for (for the trailers' task), every branch the host has once a request merged in the window (for whether each merged head is still there), and the declared remote reviewer's unhandled review.
+The three run at the same time, and the board lists them in the same order whichever ends first.
+In the state view, the host collector reads four things:
+- every open request, and every one merged since the window
+- the commits of a request nothing else names a task for, for the trailers' task
+- every branch the host has, for whether each merged head is still there
+- the declared remote reviewer's unhandled review
+
+No host call is made per request, but for a GitLab check reviewer's jobs.
+On GitHub each list is read in parts that run at once and are joined by request number.
+The parts are the plain fields, the checks, and for open requests the mergeability, which a merged request is not asked for.
+The commits and the reviews are read with one GraphQL query for every 10 to 50 requests.
+Those queries start as soon as a list's plain fields name its requests.
+A request with more than 100 commits has the rest read in further pages.
+A request whose comments or reviews do not fit a page of that query is read alone, as before.
+On GitLab the two lists run at once, and the commits and the reviews are read with one GraphQL query for every 10 merge requests.
+A check reviewer's jobs are read per request, eight at a time, because a job's text is its log.
+A batch that fails is read once more in two halves.
+A GitLab batch that still fails reads its requests alone, and a GitHub one is a note naming its requests.
+
+**The saved board.** A checkout's state view over its default window is saved after every read, as the collectors' facts.
+It is saved in `cache/boards/` under the user's f10 dir (`~/.f10`, or `F10_USER_DIR`).
+There is one file per project, main checkout and edition, readable by the user alone.
+A source that fails in a later read keeps the data it last read.
+Its entry stays `ok: false` with the error, and gains `stale: true` and `read_at`.
+With nothing saved for it, it contributes nothing.
+So a reader looks at `stale` before acting on a row's next move.
+A named window, `--remote`, a repository with no checkout and the feed are read as before and save nothing.
+Two reads of one project asked for at the same time share one read, so `generated_at` may be a few seconds before the call.
 In the feed, on GitHub, it reads the requests updated since the window's start with their newest 100 timeline events since then in one paged query, the count of open requests nobody touched, and, for the tasks a request was opened, merged or closed for there, their other requests by title and head branch in one more; nothing per request.
 On GitLab, it lists the merge requests updated since the window's start and the open ones nobody touched, then reads each touched one's commits, notes and versions, eight at a time, and lists each task's other requests, one call per task opened, merged or closed there; the version whose head is among the request's commits while the previous one's is not is a force push, so only the latest rewrite counts.
 Its search for a task's earlier requests reads titles only.

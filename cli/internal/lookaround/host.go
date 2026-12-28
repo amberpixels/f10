@@ -3,7 +3,9 @@ package lookaround
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/amberpixels/f10/cli/internal/forge"
@@ -12,99 +14,184 @@ import (
 )
 
 // collectHost reads the open and recently merged requests with what the
-// board needs beyond the list. The list failing fails the source; a failed
-// read on one request, or the branch listing, is a note.
+// board needs beyond the list. It asks a query per batch of requests, and
+// makes a call per request only for a GitLab check reviewer's jobs. The list
+// failing fails the source. A failed read on a request, or on the branch
+// listing, is a note.
 func collectHost(ctx context.Context, in Inputs) ([]PR, []string, error) {
-	pulls, err := in.Host.PullsSince(ctx, in.Since)
+	var (
+		pulls     []forge.PR
+		branches  map[string]bool
+		err, bErr error
+		lists, wg sync.WaitGroup
+		extra     = hostExtra{commits: map[int][]forge.PRCommit{}, text: map[int]PR{}}
+	)
+
+	// the branches are asked for beside the lists, and dropped when nothing
+	// merged. What is read per request starts as soon as a list names its
+	// requests, while the list's checks and mergeability are still out
+	lists.Go(func() {
+		pulls, err = in.Host.PullsSinceEarly(ctx, in.Since, func(part []forge.PR) { extra.read(ctx, in, part, &wg) })
+	})
+	lists.Go(func() { branches, bErr = in.Host.Branches(ctx) })
+	lists.Wait()
+	wg.Wait()
+
 	if err != nil {
 		return nil, nil, err
 	}
 
-	var (
-		branches map[string]bool
-		notes    []string
-	)
+	var notes []string
 
-	if slices.ContainsFunc(pulls, func(p forge.PR) bool { return p.Status == forge.Merged && p.Head != "" }) {
-		if branches, err = in.Host.Branches(ctx); err != nil {
-			notes = append(notes, fmt.Sprintf("branches not listed: %v", err))
-		}
+	if !slices.ContainsFunc(pulls, func(p forge.PR) bool { return p.Status == forge.Merged && p.Head != "" }) {
+		branches = nil
+	} else if bErr != nil {
+		branches = nil
+
+		notes = append(notes, fmt.Sprintf("branches not listed: %v", bErr))
 	}
 
 	out := make([]PR, len(pulls))
-	perPull := make([][]string, len(pulls))
-	sem := make(chan struct{}, pullParallel)
 
-	var wg sync.WaitGroup
+	var unread []int
 
 	for i, p := range pulls {
-		wg.Go(func() {
-			sem <- struct{}{}
-			defer func() { <-sem }()
+		out[i] = NewPR(p)
+		pr := &out[i]
 
-			out[i], perPull[i] = readPull(ctx, in, p, branches)
-		})
-	}
-
-	wg.Wait()
-
-	for _, n := range perPull {
-		notes = append(notes, n...)
-	}
-
-	return out, notes, nil
-}
-
-// pullParallel bounds the host calls in flight for one project: each is a
-// gh or glab process, and serial calls cost a busy repo's board a call's
-// latency per merged request.
-const pullParallel = 8
-
-// readPull is one request with what the board reads beyond the list.
-// branches is every branch the host has, nil when it was not listed.
-func readPull(ctx context.Context, in Inputs, p forge.PR, branches map[string]bool) (PR, []string) {
-	pr := NewPR(p)
-
-	var notes []string
-
-	// the commits add only the trailers' task to the join, so they are
-	// read only for a request nothing else names a task for
-	if pr.Block == nil && ref.Members(in.Prefix, p.Head) == nil &&
-		ref.Match(in.Prefix, p.Head) == "" && ref.Match(in.Prefix, p.Title) == "" {
-		commits, err := in.Host.PullCommits(ctx, p.Number)
-		if err != nil {
-			notes = append(notes, fmt.Sprintf("%s: commits not read: %v", in.Host.Ref(p.Number), err))
+		if extra.commitErrs[p.Number] != nil {
+			unread = append(unread, p.Number)
 		}
 
-		pr.Commits = commits
+		pr.Commits = extra.commits[p.Number]
 
-		for _, c := range commits {
+		for _, c := range pr.Commits {
 			if t := trace.Parse(c.Message); !t.Zero() || len(t.Steps) > 0 {
 				pr.Trailers = append(pr.Trailers, t)
 			}
 		}
+
+		switch {
+		case p.Status == forge.Merged && p.Head != "" && branches != nil:
+			exists := branches[p.Head]
+			pr.HeadExists = &exists
+		case p.Status == forge.Open:
+			pr.RemoteOpen = extra.remote[p.Number]
+			pr.Text, pr.Behind = extra.text[p.Number].Text, extra.text[p.Number].Behind
+		}
 	}
 
-	switch {
-	case p.Status == forge.Merged && p.Head != "" && branches != nil:
-		exists := branches[p.Head]
-		pr.HeadExists = &exists
-	case p.Status == forge.Open && in.RemoteOpen != nil:
+	notes = append(notes, failedNotes(in, unread, extra.commitErrs, "commits not read")...)
 
-		open, err := in.RemoteOpen(ctx, p.Number)
-		if err != nil {
-			notes = append(notes, fmt.Sprintf("%s: remote review not read: %v", in.Host.Ref(p.Number), err))
+	return out, append(notes, failedNotes(in, extra.open, extra.reviewErrs, "remote review not read")...), nil
+}
+
+// hostExtra is what the host source reads per request, gathered while the
+// lists are still being read.
+type hostExtra struct {
+	mu sync.Mutex
+
+	commits    map[int][]forge.PRCommit
+	commitErrs map[int]error
+	open       []int // the open requests the remote reviews were asked for
+	remote     map[int]bool
+	reviewErrs map[int]error
+	text       map[int]PR // an open request with its description's standing read
+}
+
+// read starts the reads for one list's requests on wg. They are the commits
+// of the requests nothing names a task for, the remote reviews of the open
+// ones, and each open one's description against this clone.
+func (e *hostExtra) read(ctx context.Context, in Inputs, part []forge.PR, wg *sync.WaitGroup) {
+	var unnamed, open []int
+
+	sem := make(chan struct{}, pullParallel)
+
+	for _, p := range part {
+		pr := NewPR(p)
+
+		// the commits add only the trailers' task to the join, so they are
+		// read only for a request nothing else names a task for
+		if pr.Block == nil && ref.Members(in.Prefix, p.Head) == nil &&
+			ref.Match(in.Prefix, p.Head) == "" && ref.Match(in.Prefix, p.Title) == "" {
+			unnamed = append(unnamed, p.Number)
 		}
 
-		pr.RemoteOpen = open
+		if p.Status != forge.Open {
+			continue
+		}
+
+		open = append(open, p.Number)
+
+		wg.Go(func() {
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
+			pr.readLocalText(ctx, in)
+
+			e.mu.Lock()
+			defer e.mu.Unlock()
+
+			e.text[p.Number] = pr
+		})
 	}
 
-	if p.Status == forge.Open {
-		pr.readLocalText(ctx, in)
+	if len(unnamed) > 0 {
+		wg.Go(func() {
+			commits, errs := in.Host.PullsCommits(ctx, unnamed)
+
+			e.mu.Lock()
+			defer e.mu.Unlock()
+
+			maps.Copy(e.commits, commits)
+
+			if e.commitErrs == nil {
+				e.commitErrs = errs
+			} else {
+				maps.Copy(e.commitErrs, errs)
+			}
+		})
 	}
 
-	return pr, notes
+	if len(open) > 0 && in.RemoteOpen != nil {
+		wg.Go(func() {
+			remote, errs := in.RemoteOpen(ctx, open)
+
+			e.mu.Lock()
+			defer e.mu.Unlock()
+
+			e.open, e.remote, e.reviewErrs = open, remote, errs
+		})
+	}
 }
+
+// failedNotes is a note per request of asked that errs holds. A failed batch
+// names many requests with one error, so those share one note.
+func failedNotes(in Inputs, asked []int, errs map[int]error, what string) []string {
+	var (
+		notes  []string
+		failed []string
+	)
+
+	same := true
+
+	for _, n := range asked {
+		if err := errs[n]; err != nil {
+			same = same && (len(notes) == 0 || strings.HasSuffix(notes[0], ": "+err.Error()))
+			failed = append(failed, in.Host.Ref(n))
+			notes = append(notes, fmt.Sprintf("%s: %s: %v", in.Host.Ref(n), what, err))
+		}
+	}
+
+	if len(notes) > 1 && same {
+		return []string{fmt.Sprintf("%s: %s: %v", strings.Join(failed, ", "), what, errs[asked[0]])}
+	}
+
+	return notes
+}
+
+// pullParallel bounds the reads of this clone in flight for one project.
+const pullParallel = 8
 
 // readLocalText needs the checkout, so a board read with no local source
 // leaves the description's standing unsaid.

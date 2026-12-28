@@ -66,7 +66,10 @@ func (s *boardService) GetBoard(
 	}
 
 	o := output(c)
-	boards := board.Collect(ctx, entries, &o.Stderr, now, span, stateView, m.GetRemote(), board.People(cfg.People))
+	saved := m.GetFreshness() == f10v1.BoardFreshness_BOARD_FRESHNESS_SAVED
+	boards, fromFile := board.Collect(
+		ctx, entries, &o.Stderr, now, span, stateView, m.GetRemote(), saved, board.People(cfg.People),
+	)
 
 	pb, err := boardOf(boards[0])
 	if err != nil {
@@ -78,7 +81,9 @@ func (s *boardService) GetBoard(
 		return nil, err
 	}
 
-	return connect.NewResponse(&f10v1.GetBoardResponse{Board: pb, View: view, Printed: printedOf(o)}), nil
+	return connect.NewResponse(&f10v1.GetBoardResponse{
+		Board: pb, View: view, Printed: printedOf(o), Saved: fromFile[0],
+	}), nil
 }
 
 // boardSpan is the window a board reads: one named as f10 board names it,

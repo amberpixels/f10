@@ -74,6 +74,58 @@ func (BoardView) EnumDescriptor() ([]byte, []int) {
 	return file_f10_v1_board_proto_rawDescGZIP(), []int{0}
 }
 
+// BoardFreshness says how fresh a board must be.
+type BoardFreshness int32
+
+const (
+	// read every source now
+	BoardFreshness_BOARD_FRESHNESS_UNSPECIFIED BoardFreshness = 0
+	// the board as last read and saved, returned at once with the time of
+	// that read in generated_at; with none saved, a full read. Only a
+	// checkout's state view over its default window is saved, so any other
+	// board is read in full.
+	BoardFreshness_BOARD_FRESHNESS_SAVED BoardFreshness = 1
+)
+
+// Enum value maps for BoardFreshness.
+var (
+	BoardFreshness_name = map[int32]string{
+		0: "BOARD_FRESHNESS_UNSPECIFIED",
+		1: "BOARD_FRESHNESS_SAVED",
+	}
+	BoardFreshness_value = map[string]int32{
+		"BOARD_FRESHNESS_UNSPECIFIED": 0,
+		"BOARD_FRESHNESS_SAVED":       1,
+	}
+)
+
+func (x BoardFreshness) Enum() *BoardFreshness {
+	p := new(BoardFreshness)
+	*p = x
+	return p
+}
+
+func (x BoardFreshness) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (BoardFreshness) Descriptor() protoreflect.EnumDescriptor {
+	return file_f10_v1_board_proto_enumTypes[1].Descriptor()
+}
+
+func (BoardFreshness) Type() protoreflect.EnumType {
+	return &file_f10_v1_board_proto_enumTypes[1]
+}
+
+func (x BoardFreshness) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use BoardFreshness.Descriptor instead.
+func (BoardFreshness) EnumDescriptor() ([]byte, []int) {
+	return file_f10_v1_board_proto_rawDescGZIP(), []int{1}
+}
+
 type GetBoardRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
@@ -89,9 +141,12 @@ type GetBoardRequest struct {
 	Window string `protobuf:"bytes,6,opt,name=window,proto3" json:"window,omitempty"`
 	// checkouts, groups and all widen the board to several projects, as
 	// f10 board's -C, --group and --all do.
-	Checkouts     []string `protobuf:"bytes,7,rep,name=checkouts,proto3" json:"checkouts,omitempty"`
-	Groups        []string `protobuf:"bytes,8,rep,name=groups,proto3" json:"groups,omitempty"`
-	All           bool     `protobuf:"varint,9,opt,name=all,proto3" json:"all,omitempty"`
+	Checkouts []string `protobuf:"bytes,7,rep,name=checkouts,proto3" json:"checkouts,omitempty"`
+	Groups    []string `protobuf:"bytes,8,rep,name=groups,proto3" json:"groups,omitempty"`
+	All       bool     `protobuf:"varint,9,opt,name=all,proto3" json:"all,omitempty"`
+	// freshness lets a client draw the saved board first, then ask again
+	// for a full read to replace it.
+	Freshness     BoardFreshness `protobuf:"varint,10,opt,name=freshness,proto3,enum=f10.v1.BoardFreshness" json:"freshness,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -189,6 +244,13 @@ func (x *GetBoardRequest) GetAll() bool {
 	return false
 }
 
+func (x *GetBoardRequest) GetFreshness() BoardFreshness {
+	if x != nil {
+		return x.Freshness
+	}
+	return BoardFreshness_BOARD_FRESHNESS_UNSPECIFIED
+}
+
 type GetBoardResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Board *Board                 `protobuf:"bytes,1,opt,name=board,proto3" json:"board,omitempty"`
@@ -196,7 +258,11 @@ type GetBoardResponse struct {
 	// client of the same release. Other clients read board.
 	View []byte `protobuf:"bytes,2,opt,name=view,proto3" json:"view,omitempty"`
 	// printed carries the warnings the read wrote to stderr.
-	Printed       *Printed `protobuf:"bytes,3,opt,name=printed,proto3" json:"printed,omitempty"`
+	Printed *Printed `protobuf:"bytes,3,opt,name=printed,proto3" json:"printed,omitempty"`
+	// saved is true when board came from the saved snapshot, so a full read
+	// would be newer. A saved read with nothing saved reads in full, and
+	// answers false.
+	Saved         bool `protobuf:"varint,4,opt,name=saved,proto3" json:"saved,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -250,6 +316,13 @@ func (x *GetBoardResponse) GetPrinted() *Printed {
 		return x.Printed
 	}
 	return nil
+}
+
+func (x *GetBoardResponse) GetSaved() bool {
+	if x != nil {
+		return x.Saved
+	}
+	return false
 }
 
 // A Board is one project's board.
@@ -500,13 +573,17 @@ func (x *Window) GetFallback() bool {
 
 // A Source is one place the board read from, and how that went.
 type Source struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Ok            bool                   `protobuf:"varint,2,opt,name=ok,proto3" json:"ok,omitempty"`
-	Skipped       bool                   `protobuf:"varint,3,opt,name=skipped,proto3" json:"skipped,omitempty"`
-	Error         string                 `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
-	Notes         []string               `protobuf:"bytes,5,rep,name=notes,proto3" json:"notes,omitempty"`
-	TookMs        int32                  `protobuf:"varint,6,opt,name=took_ms,json=tookMs,proto3" json:"took_ms,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Name    string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Ok      bool                   `protobuf:"varint,2,opt,name=ok,proto3" json:"ok,omitempty"`
+	Skipped bool                   `protobuf:"varint,3,opt,name=skipped,proto3" json:"skipped,omitempty"`
+	Error   string                 `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
+	Notes   []string               `protobuf:"bytes,5,rep,name=notes,proto3" json:"notes,omitempty"`
+	TookMs  int32                  `protobuf:"varint,6,opt,name=took_ms,json=tookMs,proto3" json:"took_ms,omitempty"`
+	// stale marks a failed source whose rows come from an earlier read, and
+	// read_at is when that read ran.
+	Stale         bool                   `protobuf:"varint,7,opt,name=stale,proto3" json:"stale,omitempty"`
+	ReadAt        *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=read_at,json=readAt,proto3" json:"read_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -581,6 +658,20 @@ func (x *Source) GetTookMs() int32 {
 		return x.TookMs
 	}
 	return 0
+}
+
+func (x *Source) GetStale() bool {
+	if x != nil {
+		return x.Stale
+	}
+	return false
+}
+
+func (x *Source) GetReadAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ReadAt
+	}
+	return nil
 }
 
 // A BoardTask is a task as the board shows it.
@@ -1526,7 +1617,7 @@ var File_f10_v1_board_proto protoreflect.FileDescriptor
 
 const file_f10_v1_board_proto_rawDesc = "" +
 	"\n" +
-	"\x12f10/v1/board.proto\x12\x06f10.v1\x1a\x13f10/v1/caller.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xab\x02\n" +
+	"\x12f10/v1/board.proto\x12\x06f10.v1\x1a\x13f10/v1/caller.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe1\x02\n" +
 	"\x0fGetBoardRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12%\n" +
 	"\x04view\x18\x02 \x01(\x0e2\x11.f10.v1.BoardViewR\x04view\x120\n" +
@@ -1536,11 +1627,14 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x06window\x18\x06 \x01(\tR\x06window\x12\x1c\n" +
 	"\tcheckouts\x18\a \x03(\tR\tcheckouts\x12\x16\n" +
 	"\x06groups\x18\b \x03(\tR\x06groups\x12\x10\n" +
-	"\x03all\x18\t \x01(\bR\x03all\"v\n" +
+	"\x03all\x18\t \x01(\bR\x03all\x124\n" +
+	"\tfreshness\x18\n" +
+	" \x01(\x0e2\x16.f10.v1.BoardFreshnessR\tfreshness\"\x8c\x01\n" +
 	"\x10GetBoardResponse\x12#\n" +
 	"\x05board\x18\x01 \x01(\v2\r.f10.v1.BoardR\x05board\x12\x12\n" +
 	"\x04view\x18\x02 \x01(\fR\x04view\x12)\n" +
-	"\aprinted\x18\x03 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"\xad\x02\n" +
+	"\aprinted\x18\x03 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\x12\x14\n" +
+	"\x05saved\x18\x04 \x01(\bR\x05saved\"\xad\x02\n" +
 	"\x05Board\x12=\n" +
 	"\fgenerated_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\vgeneratedAt\x12%\n" +
 	"\x04view\x18\x02 \x01(\x0e2\x11.f10.v1.BoardViewR\x04view\x12)\n" +
@@ -1561,14 +1655,16 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12,\n" +
 	"\x03end\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x03end\x12\x16\n" +
 	"\x06chosen\x18\x03 \x01(\tR\x06chosen\x12\x1a\n" +
-	"\bfallback\x18\x04 \x01(\bR\bfallback\"\x8b\x01\n" +
+	"\bfallback\x18\x04 \x01(\bR\bfallback\"\xd6\x01\n" +
 	"\x06Source\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x0e\n" +
 	"\x02ok\x18\x02 \x01(\bR\x02ok\x12\x18\n" +
 	"\askipped\x18\x03 \x01(\bR\askipped\x12\x14\n" +
 	"\x05error\x18\x04 \x01(\tR\x05error\x12\x14\n" +
 	"\x05notes\x18\x05 \x03(\tR\x05notes\x12\x17\n" +
-	"\atook_ms\x18\x06 \x01(\x05R\x06tookMs\"\xca\x01\n" +
+	"\atook_ms\x18\x06 \x01(\x05R\x06tookMs\x12\x14\n" +
+	"\x05stale\x18\a \x01(\bR\x05stale\x123\n" +
+	"\aread_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x06readAt\"\xca\x01\n" +
 	"\tBoardTask\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x03ref\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12\x1a\n" +
@@ -1659,7 +1755,10 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\tBoardView\x12\x1a\n" +
 	"\x16BOARD_VIEW_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12BOARD_VIEW_CHANGES\x10\x01\x12\x14\n" +
-	"\x10BOARD_VIEW_STATE\x10\x022M\n" +
+	"\x10BOARD_VIEW_STATE\x10\x02*L\n" +
+	"\x0eBoardFreshness\x12\x1f\n" +
+	"\x1bBOARD_FRESHNESS_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15BOARD_FRESHNESS_SAVED\x10\x012M\n" +
 	"\fBoardService\x12=\n" +
 	"\bGetBoard\x12\x17.f10.v1.GetBoardRequest\x1a\x18.f10.v1.GetBoardResponseB\x82\x01\n" +
 	"\n" +
@@ -1678,71 +1777,74 @@ func file_f10_v1_board_proto_rawDescGZIP() []byte {
 	return file_f10_v1_board_proto_rawDescData
 }
 
-var file_f10_v1_board_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_f10_v1_board_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_f10_v1_board_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_f10_v1_board_proto_goTypes = []any{
 	(BoardView)(0),                // 0: f10.v1.BoardView
-	(*GetBoardRequest)(nil),       // 1: f10.v1.GetBoardRequest
-	(*GetBoardResponse)(nil),      // 2: f10.v1.GetBoardResponse
-	(*Board)(nil),                 // 3: f10.v1.Board
-	(*Project)(nil),               // 4: f10.v1.Project
-	(*Window)(nil),                // 5: f10.v1.Window
-	(*Source)(nil),                // 6: f10.v1.Source
-	(*BoardTask)(nil),             // 7: f10.v1.BoardTask
-	(*Who)(nil),                   // 8: f10.v1.Who
-	(*PrRef)(nil),                 // 9: f10.v1.PrRef
-	(*Where)(nil),                 // 10: f10.v1.Where
-	(*ReviewFacts)(nil),           // 11: f10.v1.ReviewFacts
-	(*Next)(nil),                  // 12: f10.v1.Next
-	(*Row)(nil),                   // 13: f10.v1.Row
-	(*RelatedPr)(nil),             // 14: f10.v1.RelatedPr
-	(*FeedRow)(nil),               // 15: f10.v1.FeedRow
-	(*Quiet)(nil),                 // 16: f10.v1.Quiet
-	(*Feed)(nil),                  // 17: f10.v1.Feed
-	(*timestamppb.Timestamp)(nil), // 18: google.protobuf.Timestamp
-	(*CallerContext)(nil),         // 19: f10.v1.CallerContext
-	(*Printed)(nil),               // 20: f10.v1.Printed
-	(*TaskRef)(nil),               // 21: f10.v1.TaskRef
+	(BoardFreshness)(0),           // 1: f10.v1.BoardFreshness
+	(*GetBoardRequest)(nil),       // 2: f10.v1.GetBoardRequest
+	(*GetBoardResponse)(nil),      // 3: f10.v1.GetBoardResponse
+	(*Board)(nil),                 // 4: f10.v1.Board
+	(*Project)(nil),               // 5: f10.v1.Project
+	(*Window)(nil),                // 6: f10.v1.Window
+	(*Source)(nil),                // 7: f10.v1.Source
+	(*BoardTask)(nil),             // 8: f10.v1.BoardTask
+	(*Who)(nil),                   // 9: f10.v1.Who
+	(*PrRef)(nil),                 // 10: f10.v1.PrRef
+	(*Where)(nil),                 // 11: f10.v1.Where
+	(*ReviewFacts)(nil),           // 12: f10.v1.ReviewFacts
+	(*Next)(nil),                  // 13: f10.v1.Next
+	(*Row)(nil),                   // 14: f10.v1.Row
+	(*RelatedPr)(nil),             // 15: f10.v1.RelatedPr
+	(*FeedRow)(nil),               // 16: f10.v1.FeedRow
+	(*Quiet)(nil),                 // 17: f10.v1.Quiet
+	(*Feed)(nil),                  // 18: f10.v1.Feed
+	(*timestamppb.Timestamp)(nil), // 19: google.protobuf.Timestamp
+	(*CallerContext)(nil),         // 20: f10.v1.CallerContext
+	(*Printed)(nil),               // 21: f10.v1.Printed
+	(*TaskRef)(nil),               // 22: f10.v1.TaskRef
 }
 var file_f10_v1_board_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.GetBoardRequest.view:type_name -> f10.v1.BoardView
-	18, // 1: f10.v1.GetBoardRequest.since:type_name -> google.protobuf.Timestamp
-	19, // 2: f10.v1.GetBoardRequest.caller:type_name -> f10.v1.CallerContext
-	3,  // 3: f10.v1.GetBoardResponse.board:type_name -> f10.v1.Board
-	20, // 4: f10.v1.GetBoardResponse.printed:type_name -> f10.v1.Printed
-	18, // 5: f10.v1.Board.generated_at:type_name -> google.protobuf.Timestamp
-	0,  // 6: f10.v1.Board.view:type_name -> f10.v1.BoardView
-	4,  // 7: f10.v1.Board.project:type_name -> f10.v1.Project
-	5,  // 8: f10.v1.Board.window:type_name -> f10.v1.Window
-	6,  // 9: f10.v1.Board.sources:type_name -> f10.v1.Source
-	13, // 10: f10.v1.Board.rows:type_name -> f10.v1.Row
-	17, // 11: f10.v1.Board.feed:type_name -> f10.v1.Feed
-	18, // 12: f10.v1.Window.since:type_name -> google.protobuf.Timestamp
-	18, // 13: f10.v1.Window.end:type_name -> google.protobuf.Timestamp
-	21, // 14: f10.v1.BoardTask.ref:type_name -> f10.v1.TaskRef
-	18, // 15: f10.v1.BoardTask.created:type_name -> google.protobuf.Timestamp
-	9,  // 16: f10.v1.Where.pr:type_name -> f10.v1.PrRef
-	7,  // 17: f10.v1.Row.task:type_name -> f10.v1.BoardTask
-	8,  // 18: f10.v1.Row.who:type_name -> f10.v1.Who
-	10, // 19: f10.v1.Row.where:type_name -> f10.v1.Where
-	11, // 20: f10.v1.Row.review:type_name -> f10.v1.ReviewFacts
-	18, // 21: f10.v1.Row.last_activity:type_name -> google.protobuf.Timestamp
-	12, // 22: f10.v1.Row.next:type_name -> f10.v1.Next
-	7,  // 23: f10.v1.FeedRow.task:type_name -> f10.v1.BoardTask
-	9,  // 24: f10.v1.FeedRow.pr:type_name -> f10.v1.PrRef
-	8,  // 25: f10.v1.FeedRow.who:type_name -> f10.v1.Who
-	14, // 26: f10.v1.FeedRow.related:type_name -> f10.v1.RelatedPr
-	18, // 27: f10.v1.FeedRow.at:type_name -> google.protobuf.Timestamp
-	18, // 28: f10.v1.Quiet.oldest:type_name -> google.protobuf.Timestamp
-	15, // 29: f10.v1.Feed.rows:type_name -> f10.v1.FeedRow
-	16, // 30: f10.v1.Feed.quiet:type_name -> f10.v1.Quiet
-	1,  // 31: f10.v1.BoardService.GetBoard:input_type -> f10.v1.GetBoardRequest
-	2,  // 32: f10.v1.BoardService.GetBoard:output_type -> f10.v1.GetBoardResponse
-	32, // [32:33] is the sub-list for method output_type
-	31, // [31:32] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	19, // 1: f10.v1.GetBoardRequest.since:type_name -> google.protobuf.Timestamp
+	20, // 2: f10.v1.GetBoardRequest.caller:type_name -> f10.v1.CallerContext
+	1,  // 3: f10.v1.GetBoardRequest.freshness:type_name -> f10.v1.BoardFreshness
+	4,  // 4: f10.v1.GetBoardResponse.board:type_name -> f10.v1.Board
+	21, // 5: f10.v1.GetBoardResponse.printed:type_name -> f10.v1.Printed
+	19, // 6: f10.v1.Board.generated_at:type_name -> google.protobuf.Timestamp
+	0,  // 7: f10.v1.Board.view:type_name -> f10.v1.BoardView
+	5,  // 8: f10.v1.Board.project:type_name -> f10.v1.Project
+	6,  // 9: f10.v1.Board.window:type_name -> f10.v1.Window
+	7,  // 10: f10.v1.Board.sources:type_name -> f10.v1.Source
+	14, // 11: f10.v1.Board.rows:type_name -> f10.v1.Row
+	18, // 12: f10.v1.Board.feed:type_name -> f10.v1.Feed
+	19, // 13: f10.v1.Window.since:type_name -> google.protobuf.Timestamp
+	19, // 14: f10.v1.Window.end:type_name -> google.protobuf.Timestamp
+	19, // 15: f10.v1.Source.read_at:type_name -> google.protobuf.Timestamp
+	22, // 16: f10.v1.BoardTask.ref:type_name -> f10.v1.TaskRef
+	19, // 17: f10.v1.BoardTask.created:type_name -> google.protobuf.Timestamp
+	10, // 18: f10.v1.Where.pr:type_name -> f10.v1.PrRef
+	8,  // 19: f10.v1.Row.task:type_name -> f10.v1.BoardTask
+	9,  // 20: f10.v1.Row.who:type_name -> f10.v1.Who
+	11, // 21: f10.v1.Row.where:type_name -> f10.v1.Where
+	12, // 22: f10.v1.Row.review:type_name -> f10.v1.ReviewFacts
+	19, // 23: f10.v1.Row.last_activity:type_name -> google.protobuf.Timestamp
+	13, // 24: f10.v1.Row.next:type_name -> f10.v1.Next
+	8,  // 25: f10.v1.FeedRow.task:type_name -> f10.v1.BoardTask
+	10, // 26: f10.v1.FeedRow.pr:type_name -> f10.v1.PrRef
+	9,  // 27: f10.v1.FeedRow.who:type_name -> f10.v1.Who
+	15, // 28: f10.v1.FeedRow.related:type_name -> f10.v1.RelatedPr
+	19, // 29: f10.v1.FeedRow.at:type_name -> google.protobuf.Timestamp
+	19, // 30: f10.v1.Quiet.oldest:type_name -> google.protobuf.Timestamp
+	16, // 31: f10.v1.Feed.rows:type_name -> f10.v1.FeedRow
+	17, // 32: f10.v1.Feed.quiet:type_name -> f10.v1.Quiet
+	2,  // 33: f10.v1.BoardService.GetBoard:input_type -> f10.v1.GetBoardRequest
+	3,  // 34: f10.v1.BoardService.GetBoard:output_type -> f10.v1.GetBoardResponse
+	34, // [34:35] is the sub-list for method output_type
+	33, // [33:34] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_board_proto_init() }
@@ -1757,7 +1859,7 @@ func file_f10_v1_board_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_board_proto_rawDesc), len(file_f10_v1_board_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,

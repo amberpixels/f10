@@ -135,20 +135,70 @@ func TestMergeableBehind(t *testing.T) {
 	}
 }
 
-// PullsSince is open requests unbounded and merged ones since the window.
+// PullsSince is open requests unbounded and merged ones since the window,
+// each list read in parts joined by number.
 func TestPullsSince(t *testing.T) {
 	since := time.Date(2026, 10, 16, 0, 0, 0, 0, time.UTC)
-	list := func(q string) string {
-		return "gh pr list --state all --search " + q + " --json " + BoardFields + " --limit 1000"
+	list := func(q, fields string) string {
+		return "gh pr list --state all --search " + q + " --json " + fields + " --limit 1000"
 	}
 
-	script(t, map[string]string{
-		list("is:open"): `[{"number":5,"state":"OPEN","headRefName":"FT-5/x"}]`,
-		list("is:merged merged:>=2026-10-16T00:00:00Z"): `[{"number":4,"state":"MERGED","mergedAt":"2026-10-20T00:00:00Z"}]`,
-	})
+	const merged = "is:merged merged:>=2026-10-16T00:00:00Z"
+
+	answers := func() map[string]string {
+		return map[string]string{
+			list("is:open", boardLightFields): `[{"number":5,"state":"OPEN","headRefName":"FT-5/x"},{"number":6,"state":"OPEN"}]`,
+			// 6 changed between the calls, so the other parts lack it
+			list("is:open", boardCheckFields): `[{"number":5,"statusCheckRollup":[{"conclusion":"FAILURE","status":"COMPLETED"}]}]`,
+			list("is:open", boardMergeFields): `[{"number":5,"mergeable":"CONFLICTING"}]`,
+			list(merged, boardLightFields):    `[{"number":4,"state":"MERGED","mergedAt":"2026-10-20T00:00:00Z"}]`,
+			list(merged, boardCheckFields):    `[{"number":4,"statusCheckRollup":[{"conclusion":"SUCCESS","status":"COMPLETED"}]}]`,
+		}
+	}
+
+	script(t, answers())
 
 	got, err := Host{Name: "gh"}.PullsSince(t.Context(), since)
-	if err != nil || len(got) != 2 || got[0].Number != 5 || got[1].Status != Merged {
+	if err != nil || len(got) != 3 {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+
+	if p := got[0]; p.Number != 5 || p.Head != "FT-5/x" || p.Checks != Red || p.Mergeable != Conflicts {
+		t.Errorf("the open request lost a part: %+v", p)
+	}
+
+	if p := got[1]; p.Number != 6 || p.Checks != "" || p.Mergeable != "" {
+		t.Errorf("a request missing from a part should keep the field empty: %+v", p)
+	}
+
+	if p := got[2]; p.Status != Merged || p.Checks != Green {
+		t.Errorf("the merged request lost a part: %+v", p)
+	}
+
+	for key := range answers() {
+		failing := answers()
+		failing[key] = "FAIL no network"
+
+		script(t, failing)
+
+		if _, err := (Host{Name: "gh"}).PullsSince(t.Context(), since); err == nil {
+			t.Errorf("a failed part should fail the read: %s", key)
+		}
+	}
+}
+
+// The two GitLab lists run at once and keep only what merged in the window.
+func TestPullsSinceGitLab(t *testing.T) {
+	since := time.Date(2026, 10, 16, 0, 0, 0, 0, time.UTC)
+
+	script(t, map[string]string{
+		"glab api --paginate projects/:fullpath/merge_requests?per_page=100&state=opened": `[{"iid":5,"state":"opened"}]`,
+		"glab api --paginate projects/:fullpath/merge_requests?per_page=100&state=merged&updated_after=2026-10-16T00%3A00%3A00Z": `[{"iid":4,"state":"merged","merged_at":"2026-10-20T00:00:00Z"},
+			{"iid":3,"state":"merged","merged_at":"2026-10-01T00:00:00Z"}]`,
+	})
+
+	got, err := Host{Name: "glab"}.PullsSince(t.Context(), since)
+	if err != nil || len(got) != 2 || got[0].Number != 5 || got[1].Number != 4 {
 		t.Fatalf("got %+v, %v", got, err)
 	}
 }

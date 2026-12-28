@@ -22,6 +22,17 @@ enum BoardView {
   BOARD_VIEW_STATE = 2;
 }
 
+// BoardFreshness says how fresh a board must be.
+enum BoardFreshness {
+  // read every source now
+  BOARD_FRESHNESS_UNSPECIFIED = 0;
+  // the board as last read and saved, returned at once with the time of
+  // that read in generated_at; with none saved, a full read. Only a
+  // checkout's state view over its default window is saved, so any other
+  // board is read in full.
+  BOARD_FRESHNESS_SAVED = 1;
+}
+
 message GetBoardRequest {
   string project = 1;
   BoardView view = 2;
@@ -39,6 +50,9 @@ message GetBoardRequest {
   repeated string checkouts = 7;
   repeated string groups = 8;
   bool all = 9;
+  // freshness lets a client draw the saved board first, then ask again
+  // for a full read to replace it.
+  BoardFreshness freshness = 10;
 }
 
 message GetBoardResponse {
@@ -48,6 +62,10 @@ message GetBoardResponse {
   bytes view = 2;
   // printed carries the warnings the read wrote to stderr.
   Printed printed = 3;
+  // saved is true when board came from the saved snapshot, so a full read
+  // would be newer. A saved read with nothing saved reads in full, and
+  // answers false.
+  bool saved = 4;
 }
 
 // A Board is one project's board.
@@ -86,6 +104,10 @@ message Source {
   string error = 4;
   repeated string notes = 5;
   int32 took_ms = 6;
+  // stale marks a failed source whose rows come from an earlier read, and
+  // read_at is when that read ran.
+  bool stale = 7;
+  google.protobuf.Timestamp read_at = 8;
 }
 
 // A BoardTask is a task as the board shows it.

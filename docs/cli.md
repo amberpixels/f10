@@ -1783,6 +1783,7 @@ The rest of `f10.v1` and `agents.v1` serve tasks, runs, the board, events and ag
 - **The CLI as a client.** `start`, `forward`, `status`, `inbox` (its list, `answer` and the terminal walk), `stop`, `status --batches`, `finish`, `board`, `task create` and `task read` parse their flags, call the API and print the reply. So a remote client gets what the terminal gets, from one implementation. `f10 start` runs its batches in the daemon, and a discussion or a pickup through the same API.
   Their output, `--json` shapes and exit codes are what they were in process, with one difference in timing. A write prints what the daemon wrote for it: its stdout, then its stderr. So the lines a command reports while it works, such as `f10 finish` waiting on checks, print once the call returns, not as they happen. A read renders the model the daemon read, with the command's own renderer. A refusal carries its exit code and what the command printed before it failed.
   Each call passes where it runs: its directory and `-C` checkout, its Claude session and its Herdr workspace. It also passes its environment, and whether its output is a terminal, for links. The daemon honors that only on the socket.
+  `GetBoard` takes a `freshness`. Unset, it reads every source, as `f10 board` does. `BOARD_FRESHNESS_SAVED` returns the board as last read and saved, at once, with the time of that read in `generated_at`, and reads in full when none is saved. The reply's `saved` says which it was. A client draws a saved board with its age, then asks again with `freshness` unset and replaces it. Two full reads of one project asked for at the same time share one read. Only a checkout's state view over its default window is saved (`docs/board.md`, **Sources**).
   When the daemon cannot start, the command fails with the daemon's error. Off unix, where no daemon runs, the commands serve the same API in their own process.
   `f10 finish` run from the task's own workspace closes that workspace itself, after it printed the report, because a close inside the daemon would end the command before it printed anything.
 - **Left in process.** The step plumbing that runs inside an agent's worktree stays local, because routing it through the daemon adds a failure point to every step. That plumbing is `trace`, `lore`, `pr create`, `pr edit`, `review round`, `task ref` and the like.
@@ -2292,7 +2293,11 @@ Checkouts of one repository are read once, from the first given; a repository na
   ---
   ```
 
-- With `--state` the host is asked once for the open requests and once for the merged ones, then once for every branch when a request merged in the window, once per open request for the declared remote reviewer's review, and once for the commits of a request nothing else names a task for.
+- With `--state` the host is asked for the open and the merged requests and for every branch.
+  It is also asked for the commits of the requests nothing else names a task for, and for the declared remote reviewer's reviews on the open ones.
+  The commits and the reviews take a query per batch of requests and never a call per request, but for a GitLab check reviewer's jobs (`docs/board.md`, **Sources**).
+  The host, the tracker and the checkout are read at the same time.
+- With `--state` and no window, a source that fails shows the rows it last read, and its line says how long ago that was: `host  failed  <error>  showing what it read 12m earlier`.
 - `--remote` reads the host and the tracker only: what a viewer without the checkout sees.
 - `--json` prints the Board JSON, the contract every renderer reads; `docs/board.md` is its spec, the stages and their rules included, and `docs/board.schema.json` its schema.
 - `--html` prints one static page: the Board JSON embedded, drawn by a renderer inlined in the page, so it opens from disk with no server and no network and can be attached or hosted as is.

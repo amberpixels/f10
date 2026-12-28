@@ -77,3 +77,21 @@ func TestRenderSummaryNarrowError(t *testing.T) {
 		}
 	}
 }
+
+// A failed source that still shows rows says how old they are.
+func TestBoardSaysHowOldAStaleSourceIs(t *testing.T) {
+	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
+	readAt := now.Add(-90 * time.Minute)
+
+	var buf bytes.Buffer
+
+	boardcmd.RenderBoard(&buf, lookaround.Board{
+		GeneratedAt: now, View: lookaround.ViewState,
+		Sources: []lookaround.Source{{Name: lookaround.SourceHost, Error: "HTTP 502", Stale: true, ReadAt: &readAt}},
+	}, 120)
+
+	if out := buf.String(); !strings.Contains(out, "HTTP 502") ||
+		!strings.Contains(out, "showing what it read 1h earlier") {
+		t.Errorf("the stale source's age is missing:\n%s", out)
+	}
+}

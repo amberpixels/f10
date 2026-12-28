@@ -22,14 +22,11 @@ import (
 // report silently missing the rest.
 const PRLimit = 1000
 
-// The gh field sets: a person's own requests, other people's, and what a
-// board wants to know about every request.
+// The gh field sets of a person's own requests and of other people's. A
+// board's are the three parts PullsSince joins.
 const (
 	OwnFields     = "number,title,state,isDraft,headRefName,baseRefName,url,author,createdAt,updatedAt,mergedAt,changedFiles,mergeCommit"
 	ForeignFields = "number,title,state,url,author,mergedAt,mergedBy"
-	BoardFields   = "number,title,state,isDraft,headRefName,baseRefName,headRefOid,url,author,assignees," +
-		"reviewRequests,reviews,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup," +
-		"createdAt,updatedAt,mergedAt,mergedBy,closedAt,body,mergeCommit"
 )
 
 // A PR is a pull or merge request as the host reported it.
@@ -72,7 +69,7 @@ type PRCommit struct {
 	Message string // the whole message, trailers included
 	Email   string // the author's email, as the commit records it
 	At      time.Time
-	Parents int // more than one is a merge
+	Parents int // more than one is a merge, and 0 where the host's batch gives none
 }
 
 // A Review is one review event on a PR: a submitted review, an approval or
@@ -455,36 +452,127 @@ func (h Host) pullDetail(ctx context.Context, p *PR, login string, since time.Ti
 	return nil
 }
 
+// The parts a board's list is read in on GitHub, joined by request number.
+// The checks and the mergeability each cost about as much as every other
+// field together, so one list with all of them takes the sum.
+const (
+	boardLightFields = "number,title,state,isDraft,headRefName,baseRefName,headRefOid,url,author,assignees," +
+		"reviewRequests,reviews,reviewDecision,createdAt,updatedAt,mergedAt,mergedBy,closedAt,body,mergeCommit"
+	boardCheckFields = "number,statusCheckRollup"
+	boardMergeFields = "number,mergeable,mergeStateStatus"
+)
+
 // PullsSince is what a board reads: every open request, and every one
-// merged since since, each with the board's fields and no commits.
+// merged since since, each with the board's fields and no commits. The lists
+// run at once. Mergeability is not asked of a merged request, which no
+// stage rule reads it for.
 func (h Host) PullsSince(ctx context.Context, since time.Time) ([]PR, error) {
+	return h.PullsSinceEarly(ctx, since, nil)
+}
+
+// PullsSinceEarly is PullsSince, and calls early once with the open requests
+// and once with the merged ones, in either order. Each call comes as soon as
+// that list's plain fields are in, before its checks and mergeability, so a
+// caller's reads per request can start beside those. early runs on the
+// read's goroutines, and a read that fails may have called it.
+func (h Host) PullsSinceEarly(ctx context.Context, since time.Time, early func(part []PR)) ([]PR, error) {
+	stamp := since.UTC().Format(time.RFC3339)
+
+	if early == nil {
+		early = func([]PR) {}
+	}
+
 	if h.glab() {
-		open, err := h.listMRs(ctx, url.Values{"state": {"opened"}, "per_page": {"100"}})
-		if err != nil {
-			return nil, err
-		}
+		var (
+			open, merged []PR
+			errs         [2]error
+			wg           sync.WaitGroup
+		)
 
-		merged, err := h.listMRs(ctx, url.Values{
-			"state": {"merged"}, "updated_after": {since.UTC().Format(time.RFC3339)}, "per_page": {"100"},
+		wg.Go(func() {
+			if open, errs[0] = h.listMRs(ctx, url.Values{"state": {"opened"}, "per_page": {"100"}}); errs[0] == nil {
+				early(open)
+			}
 		})
-		if err != nil {
+		wg.Go(func() {
+			merged, errs[1] = h.listMRs(ctx, url.Values{
+				"state": {"merged"}, "updated_after": {stamp}, "per_page": {"100"},
+			})
+			merged = slices.DeleteFunc(merged, func(p PR) bool { return p.MergedAt.Before(since) })
+
+			if errs[1] == nil {
+				early(merged)
+			}
+		})
+		wg.Wait()
+
+		if err := cmp.Or(errs[0], errs[1]); err != nil {
 			return nil, err
 		}
 
-		return append(open, slices.DeleteFunc(merged, func(p PR) bool { return p.MergedAt.Before(since) })...), nil
+		return append(open, merged...), nil
 	}
 
-	open, err := h.SearchPRs(ctx, "is:open", BoardFields)
-	if err != nil {
-		return nil, err
+	// the first part of each list decides which requests exist
+	parts := []struct{ query, fields string }{
+		{"is:open", boardLightFields},
+		{"is:open", boardCheckFields},
+		{"is:open", boardMergeFields},
+		{"is:merged merged:>=" + stamp, boardLightFields},
+		{"is:merged merged:>=" + stamp, boardCheckFields},
 	}
 
-	merged, err := h.SearchPRs(ctx, "is:merged merged:>="+since.UTC().Format(time.RFC3339), BoardFields)
-	if err != nil {
-		return nil, err
+	found := make([][]pull, len(parts))
+	errs := make([]error, len(parts))
+
+	var wg sync.WaitGroup
+
+	for i, p := range parts {
+		wg.Go(func() {
+			found[i], errs[i] = h.searchPulls(ctx, p.query, p.fields)
+
+			if errs[i] == nil && p.fields == boardLightFields {
+				early(joinPulls(found[i], nil, nil))
+			}
+		})
 	}
 
-	return append(open, merged...), nil
+	wg.Wait()
+
+	// a failed part fails the read: an empty checks field would read as no
+	// checks. The first in list order is reported, so the error is stable
+	for _, err := range errs {
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return append(joinPulls(found[0], found[1], found[2]), joinPulls(found[3], found[4], nil)...), nil
+}
+
+// joinPulls is light with each request's checks and mergeability from the
+// other parts. A request another part lacks, because it changed between the
+// calls, keeps that field empty.
+func joinPulls(light, checks, merge []pull) []PR {
+	byNumber := func(part []pull) map[int]pull {
+		m := make(map[int]pull, len(part))
+		for _, p := range part {
+			m[p.Number] = p
+		}
+
+		return m
+	}
+
+	c, m := byNumber(checks), byNumber(merge)
+	out := make([]PR, 0, len(light))
+
+	for _, p := range light {
+		p.StatusCheckRollup = c[p.Number].StatusCheckRollup
+		p.Mergeable, p.MergeStateStatus = m[p.Number].Mergeable, m[p.Number].MergeStateStatus
+		out = append(out, p.pr())
+	}
+
+	return out
 }
 
 // HeadFields are what the janitor and the watcher read of a branch's requests.
@@ -646,6 +734,20 @@ func (h Host) PullCommits(ctx context.Context, number int) ([]PRCommit, error) {
 
 // SearchPRs is one `gh pr list --search` with the fields named.
 func (h Host) SearchPRs(ctx context.Context, query, fields string) ([]PR, error) {
+	found, err := h.searchPulls(ctx, query, fields)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]PR, 0, len(found))
+	for _, p := range found {
+		out = append(out, p.pr())
+	}
+
+	return out, nil
+}
+
+func (h Host) searchPulls(ctx context.Context, query, fields string) ([]pull, error) {
 	var found []pull
 
 	err := h.decode(ctx, &found, "pr", "list", "--state", "all", "--search", query,
@@ -658,12 +760,7 @@ func (h Host) SearchPRs(ctx context.Context, query, fields string) ([]PR, error)
 		return nil, fmt.Errorf("gh found %d or more pull requests for %q: use a later --since", PRLimit, query)
 	}
 
-	out := make([]PR, 0, len(found))
-	for _, p := range found {
-		out = append(out, p.pr())
-	}
-
-	return out, nil
+	return found, nil
 }
 
 // foreignPulls merges the reviewed and merged lists into one entry per
