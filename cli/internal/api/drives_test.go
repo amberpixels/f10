@@ -17,6 +17,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/testkit"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // drivesProject is a checkout with n drive records, the newest holding the
@@ -235,5 +236,68 @@ func TestStopDropsAQueuedStart(t *testing.T) {
 	_, err = c.StopBatch(t.Context(), connect.NewRequest(&f10v1.StopBatchRequest{Project: dir, Task: "GH-7"}))
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Errorf("a second stop = %v, want NotFound", err)
+	}
+}
+
+// A resume of a task halted in a batch that still runs asks that batch for
+// it, through the record. A task halted on its base is pointed at the base,
+// and a task still working only follows.
+func TestResumeTakesAHaltedTaskBack(t *testing.T) {
+	sup := &fakeSup{}
+	srv := httptest.NewServer(Handler(sup))
+	t.Cleanup(srv.Close)
+
+	c := f10v1connect.NewRunServiceClient(srv.Client(), srv.URL)
+	dir := testkit.PrRepo(t)
+
+	tg, err := target.At(t.Context(), dir, true, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	root := tg.Layout.StorageRoot.Path()
+	rec := &drivestore.Record{Created: time.Now(), Args: []string{"GH-1", "GH-2", "GH-3"}, Tasks: []drivestore.Task{
+		{ID: "GH-1", Outcome: &drivestore.Outcome{Row: "halted at ship", Code: ui.ExitHalted}},
+		{ID: "GH-2", After: "GH-1", Outcome: &drivestore.Outcome{
+			Row: "halted: base GH-1 halted", Code: ui.ExitHalted, Base: "GH-1",
+		}},
+		{ID: "GH-3", Skill: "ship"},
+	}}
+
+	if err := drivestore.Create(root, rec); err != nil {
+		t.Fatal(err)
+	}
+
+	lease, err := drivestore.Acquire(root, drivestore.DriveKey(rec.Number), rec.Number)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(lease.Release)
+
+	for task, want := range map[string]string{
+		"GH-1": "batch 1 takes GH-1 back",
+		"GH-2": "GH-2 is halted on its base GH-1, and comes back with it: f10 resume GH-1",
+		"GH-3": "batch 1",
+	} {
+		res, err := c.Resume(t.Context(), connect.NewRequest(&f10v1.ResumeRequest{Project: dir, Task: task}))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got := res.Msg.GetPrinted().GetStdout(); !strings.Contains(got, want) {
+			t.Errorf("resume %s printed %q, want %q in it", task, got, want)
+		}
+	}
+
+	after, err := drivestore.Read(root, rec.Number)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for i, want := range []bool{true, false, false} {
+		if after.Tasks[i].Resume != want {
+			t.Errorf("%s: asked back = %v, want %v", after.Tasks[i].ID, after.Tasks[i].Resume, want)
+		}
 	}
 }

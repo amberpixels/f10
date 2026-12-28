@@ -183,6 +183,16 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 		in.StateDir, in.InboxDir = in.Dirs(in.edition())
 	}
 
+	// this process reads every task from its branch, so a resume asked of
+	// the one before it is already served
+	if slices.ContainsFunc(in.Rec.Tasks, func(t drivestore.Task) bool { return t.Resume }) {
+		in.save(func(rec *drivestore.Record) {
+			for i := range rec.Tasks {
+				rec.Tasks[i].Resume = false
+			}
+		})
+	}
+
 	// a batch running again has not ended; a task's halt stays until the
 	// batch sends that task something
 	asks.ClearEndNotices(in.InboxDir, in.Root, in.Rec.Number)
@@ -254,10 +264,7 @@ func (in *DriveInput) save(change func(*drivestore.Record)) {
 }
 
 func (in *DriveInput) saveTask(r *DriveRun, change func(*drivestore.Task)) {
-	ids := []string{
-		r.Task.Ref.Label() + worktree.SuffixOf(r.Task.Suffix),
-		r.Task.Ref.ID + worktree.SuffixOf(r.Task.Suffix),
-	}
+	ids := rowNames(r.Task)
 
 	in.save(func(rec *drivestore.Record) {
 		for _, id := range ids {

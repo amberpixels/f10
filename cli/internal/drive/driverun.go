@@ -219,6 +219,9 @@ type driveResult struct {
 	askAt time.Time
 	// Attempts are the failures a halt on the attempt rule counted
 	Attempts []attempt
+	// Base is the base whose halt ended this task, "" for a halt of its own:
+	// resuming that base brings this task back with it
+	Base string
 }
 
 // A DriveRun is one task on its way through the drive: pending until its

@@ -643,6 +643,7 @@ func baseHalted(r *DriveRun, skill string) driveResult {
 		Lines:  []string{fmt.Sprintf("%s halted before %s: %s", id, skill, reason)},
 		Skill:  skill,
 		Reason: reason,
+		Base:   base,
 	}
 }
 

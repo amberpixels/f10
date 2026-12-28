@@ -22,6 +22,8 @@ The task is the branch's, never typed, and the daemon reads where the branch sta
 2. **Relay its output verbatim** in a code fence, and end the turn at once.
    The daemon sends this agent its next prompt only once this turn ends, so run nothing after the command and ask nothing.
    A line that says a batch runs the task already, or waits on its ask, is a normal end: nothing changed.
+   So is a line that says the task is halted on its base, which names the base to resume.
+   A line that says a batch takes the task back means the running batch that halted it goes on with it, and with the tasks halted on it.
 3. A refusal is final (`modes/binary.md`): print the message verbatim and stop.
    That includes an undeclared flow, whose message lists the declared ones.
 4. Outside a task's own worktree, such as the main checkout, there is no task to hand back.
