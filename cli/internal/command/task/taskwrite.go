@@ -52,6 +52,8 @@ func readProps(cmd *cli.Command) (hostops.Props, error) {
 		p.Assignee = strings.TrimSpace(cmd.String("assignee"))
 	}
 
+	p.Milestone = strings.TrimSpace(cmd.String("milestone"))
+
 	if cmd.IsSet("set") {
 		for _, kv := range cmd.StringSlice("set") {
 			key, _, ok := strings.Cut(kv, "=")
@@ -178,8 +180,8 @@ func runTaskUpdate(ctx context.Context, cmd *cli.Command) error {
 	relink, reorder, kind := cmd.IsSet("parent"), cmd.IsSet("after"), strings.TrimSpace(cmd.String("kind"))
 	if p.Empty() && !relink && !reorder && kind == "" {
 		return errors.New(
-			"task update needs a property to set: --status, --priority, --label, --kind, --assignee, --parent, " +
-				"--after or --set",
+			"task update needs a property to set: --status, --priority, --label, --kind, --assignee, --milestone, " +
+				"--parent, --after or --set",
 		)
 	}
 

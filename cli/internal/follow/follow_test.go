@@ -366,7 +366,7 @@ type fakeHost struct {
 
 func (h *fakeHost) project(b *book, saved *lookaround.Facts, day, board []Target) Project {
 	return Project{
-		Recorder: b.recorder("p", saved),
+		Recorder: func(context.Context) Recorder { return b.recorder("p", saved) },
 		Requests: func(context.Context, time.Time) ([]Target, []Target, error) { return day, board, nil },
 		States: func(_ context.Context, numbers []int) (map[int]forge.PullState, error) {
 			h.reads = append(h.reads, numbers)
@@ -942,5 +942,80 @@ func TestPollerNeverWaitsOnAReadInFlight(t *testing.T) {
 
 	if st := p.StatusOf("p"); len(h.reads) != 1 || st.Host.Answered.IsZero() {
 		t.Errorf("after the read: %d reads, %+v", len(h.reads), st.Host)
+	}
+}
+
+// A caller that leaves mid-read kills the host command, which then fails
+// with no context error. That is no word on the host: the source shows no
+// error and is read again at once.
+func TestPollerCancelledReadIsNotAFailure(t *testing.T) {
+	c, b := &clock{at: t0}, &book{now: t0}
+	h := &fakeHost{states: map[int]forge.PullState{4: openState()}}
+	p := &Poller{Now: c.now}
+	proj := h.project(b, nil, nil, []Target{{PR: 4}})
+
+	ctx, leave := context.WithCancel(t.Context())
+
+	killed := proj
+	killed.States = func(context.Context, []int) (map[int]forge.PullState, error) {
+		leave()
+
+		return nil, errors.New("signal: killed")
+	}
+
+	if st := p.Follow(ctx, "p", killed); st.Host.Error != "" || !st.Host.Answered.IsZero() {
+		t.Fatalf("a cancelled read left %+v", st.Host)
+	}
+
+	if st := follow(t, p, proj); len(h.reads) != 1 || st.Host.Answered.IsZero() || st.Host.Error != "" {
+		t.Errorf("the next read: %d reads, %+v", len(h.reads), st.Host)
+	}
+}
+
+// The loop's reads outlive the call that followed the project: they run
+// under a context that is not done and carries the read's timeout.
+func TestPollerReadsOnAfterItsCallerLeft(t *testing.T) {
+	c, b := &clock{at: t0}, &book{now: t0}
+	h := &fakeHost{states: map[int]forge.PullState{4: openState()}}
+	p := &Poller{Now: c.now}
+	proj := h.project(b, nil, nil, []Target{{PR: 4}})
+
+	// what each read's context said while the read ran
+	var live, timed []bool
+
+	requests := proj.Requests
+	proj.Requests = func(ctx context.Context, now time.Time) ([]Target, []Target, error) {
+		_, deadline := ctx.Deadline()
+		live, timed = append(live, ctx.Err() == nil), append(timed, deadline)
+
+		return requests(ctx, now)
+	}
+
+	ctx, leave := context.WithCancel(t.Context())
+	p.Follow(ctx, "p", proj)
+	leave()
+
+	c.at = c.at.Add(RequestsEvery)
+	p.Pass(c.at)
+
+	if len(live) != 2 || !live[1] || !timed[1] {
+		t.Fatalf("the reads' contexts: live %v, with a deadline %v", live, timed)
+	}
+
+	st := p.StatusOf("p")
+	if st.Host.Error != "" || st.Tracker.Error != "" || st.Tracker.Answered.IsZero() || len(h.reads) != 2 {
+		t.Errorf("after the caller left: %d reads, host %+v, tracker %+v", len(h.reads), st.Host, st.Tracker)
+	}
+}
+
+// A read that timed out while its caller still waits is the source failing.
+func TestPollerTimedOutReadIsAFailure(t *testing.T) {
+	c, b := &clock{at: t0}, &book{now: t0}
+	h := &fakeHost{states: map[int]forge.PullState{4: openState()}, err: context.DeadlineExceeded}
+	p := &Poller{Now: c.now}
+
+	st := follow(t, p, h.project(b, nil, nil, []Target{{PR: 4}}))
+	if st.Host.Error == "" {
+		t.Errorf("a timed out read left %+v", st.Host)
 	}
 }

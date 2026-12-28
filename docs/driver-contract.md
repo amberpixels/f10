@@ -114,12 +114,14 @@ A tracker whose API takes a markdown string (Notion's `POST /v1/pages` with `mar
 The task's properties arrive as flags, and only the ones the caller set:
 
 ```
-<driver> create [--status <s>] [--priority <p>] [--label <l>]... [--parent <n>] [--after <n>] [--set <key>=<value>]...
+<driver> create [--status <s>] [--priority <p>] [--label <l>]... [--assignee <a>] [--milestone <m>] [--parent <n>] [--after <n>] [--set <key>=<value>]...
 ```
 
 - `--status` is the tracker's own word for a status, passed as given.
 - `--priority` is one of the contract's `urgent`, `high`, `medium`, `low`; f10 has already rejected any other value, so a driver maps it onto its tracker's own.
 - `--label` repeats, once per label.
+- `--assignee` is the tracker's own name for who holds the task, as for `update`.
+- `--milestone` is the tracker's own name for the milestone the task belongs to.
 - `--parent` is the task to link the new one under as a subtask, and `--after` the task it waits for, read from the body's `After:` line, which stays in the body.
   Both are numbers, as every other verb's argument is.
   f10 rewrites that line into a link to the base task before the body reaches you (`After: [FT-12: <title>](<url>)`), using your `read` and `url` for a base it has not read yet; a driver that reads the line itself takes the id from the link text.
@@ -127,6 +129,8 @@ The task's properties arrive as flags, and only the ones the caller set:
   Each one names a property the project's driver config knows, and the value to give it.
 
 A property the tracker has no field for is dropped with a warning on stderr; f10 shows a successful `create`'s stderr to the user.
+A flag the driver does not know is dropped the same way, on `create` and on `update` alike.
+The reason is that f10 adds a property's flag before every driver knows it, and the task must still be created or updated.
 Print the new task's id alone on stdout, the number or the prefixed id: f10 prints it back in the project's id format.
 Exit `4` when `create` fails before any write, because then no task exists and running it again is safe ([Exit codes](#exit-codes)).
 That covers a call you reject yourself, such as an option the property does not have, a missing title or a config error.
@@ -149,6 +153,7 @@ Print the comment's url if the tracker gives one; f10 prints it back.
 
 ```
 <driver> update <n> [--status <s>] [--priority <p>] [--label <l>]... [--assignee <a>] [--set <key>=<value>]...
+<driver> update <n> --milestone <m>
 <driver> update <n> --parent <m>
 <driver> update <n> --after <m>
 ```
@@ -159,6 +164,8 @@ Print the comment's url if the tracker gives one; f10 prints it back.
 - `--priority` is one of the contract's four levels; `--label` repeats and adds a label.
 - `--assignee` is the tracker's own name for who holds the task.
 - `--set` names a property the project's driver config knows (a Notion property, a Jira field) and the value to give it.
+- `--milestone` is the tracker's own name for the milestone.
+  It arrives in an update of its own, after the other flags' update, so a driver that fails on a flag it does not know fails the milestone alone.
 - `--parent` arrives in an update of its own, after the other flags' update, as a number like `create`'s.
   It links the task under that parent, moving it from a parent it already has, and `--parent ""` takes the task out from under its parent.
   A driver whose tracker has no parent link exits `3` on it, rather than dropping it with a warning.
@@ -172,6 +179,7 @@ Every value is absolute: running the same update twice leaves the task as once.
 A property the tracker has no field for is dropped with a warning on stderr, as for `create`.
 
 Where the tracker is the host's issues, a driver that declines either verb (or no driver) leaves it to the host: `gh issue comment` / `glab issue note`, labels and assignee through `issue edit` / `issue update`, and `--status` as close or reopen, the only two states an issue has.
+`--set` and `--milestone` there are dropped with a warning, as is `--assignee` on `create`, and the issue is still created or updated.
 `--parent` there is a GitHub sub-issue link.
 GitLab nests no issue under an issue, so `f10 task update --parent` exits 3.
 A priority there is the label `tracker.priority` maps the level to.

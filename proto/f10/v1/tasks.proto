@@ -65,6 +65,13 @@ message CreateTaskRequest {
   // kind is feature, bug, refactor or spike: the task gets the kind's labels
   // from tracker.kinds, else the built-in ones.
   string kind = 12;
+  // assignee is who holds the task, in the tracker's own name for them.
+  string assignee = 13;
+  // milestone is the tracker's own name for the milestone.
+  string milestone = 14;
+  // after is the id of the task this one builds on. It becomes the body's
+  // After: line, and a body naming another task there is refused.
+  string after = 15;
 }
 
 message CreateTaskResponse {

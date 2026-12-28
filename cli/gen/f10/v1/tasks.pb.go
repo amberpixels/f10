@@ -207,7 +207,14 @@ type CreateTaskRequest struct {
 	Check bool `protobuf:"varint,11,opt,name=check,proto3" json:"check,omitempty"`
 	// kind is feature, bug, refactor or spike: the task gets the kind's labels
 	// from tracker.kinds, else the built-in ones.
-	Kind          string `protobuf:"bytes,12,opt,name=kind,proto3" json:"kind,omitempty"`
+	Kind string `protobuf:"bytes,12,opt,name=kind,proto3" json:"kind,omitempty"`
+	// assignee is who holds the task, in the tracker's own name for them.
+	Assignee string `protobuf:"bytes,13,opt,name=assignee,proto3" json:"assignee,omitempty"`
+	// milestone is the tracker's own name for the milestone.
+	Milestone string `protobuf:"bytes,14,opt,name=milestone,proto3" json:"milestone,omitempty"`
+	// after is the id of the task this one builds on. It becomes the body's
+	// After: line, and a body naming another task there is refused.
+	After         string `protobuf:"bytes,15,opt,name=after,proto3" json:"after,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -322,6 +329,27 @@ func (x *CreateTaskRequest) GetCheck() bool {
 func (x *CreateTaskRequest) GetKind() string {
 	if x != nil {
 		return x.Kind
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetAssignee() string {
+	if x != nil {
+		return x.Assignee
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetMilestone() string {
+	if x != nil {
+		return x.Milestone
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetAfter() string {
+	if x != nil {
+		return x.After
 	}
 	return ""
 }
@@ -628,7 +656,7 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\acreated\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\acreated\x12\x1a\n" +
 	"\bmarkdown\x18\x04 \x01(\tR\bmarkdown\x12\x14\n" +
 	"\x05after\x18\x05 \x01(\tR\x05after\x12\x16\n" +
-	"\x06labels\x18\x06 \x03(\tR\x06labels\"\xba\x03\n" +
+	"\x06labels\x18\x06 \x03(\tR\x06labels\"\x8a\x04\n" +
 	"\x11CreateTaskRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
@@ -644,7 +672,10 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\x06caller\x18\n" +
 	" \x01(\v2\x15.f10.v1.CallerContextR\x06caller\x12\x14\n" +
 	"\x05check\x18\v \x01(\bR\x05check\x12\x12\n" +
-	"\x04kind\x18\f \x01(\tR\x04kind\x1a=\n" +
+	"\x04kind\x18\f \x01(\tR\x04kind\x12\x1a\n" +
+	"\bassignee\x18\r \x01(\tR\bassignee\x12\x1c\n" +
+	"\tmilestone\x18\x0e \x01(\tR\tmilestone\x12\x14\n" +
+	"\x05after\x18\x0f \x01(\tR\x05after\x1a=\n" +
 	"\x0fPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"d\n" +
