@@ -111,7 +111,7 @@ A row is written once per change, never once per read, so a request that stands 
   `checks` is the head's rollup of every check, and only the poller writes it and `draft`, because a watch pass counts the required checks alone and does not read the draft mark.
 - `task_status_changed` is a task in another status than was last known.
   `status` is the status now and `was` the one before, empty for a task first seen.
-  A task that left the tracker's list of open tasks is recorded as `closed` where the tracker cannot say what changed.
+  Where the tracker cannot say what changed, a task that left its list of open tasks is recorded as `closed` only when the tracker states that it is closed. Leaving the list is no proof, because the list is its first page.
 
 ## Readers
 

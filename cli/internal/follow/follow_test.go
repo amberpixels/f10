@@ -361,6 +361,7 @@ type fakeHost struct {
 	lists   int
 	nudges  []string
 	landed  int
+	closed  map[string]bool // what the tracker states of a task, absent for one it says nothing of
 }
 
 func (h *fakeHost) project(b *book, saved *lookaround.Facts, day, board []Target) Project {
@@ -391,6 +392,11 @@ func (h *fakeHost) project(b *book, saved *lookaround.Facts, day, board []Target
 			h.lists++
 
 			return h.tracker, nil
+		},
+		Closed: func(_ context.Context, id string) (bool, bool) {
+			closed, stated := h.closed[id]
+
+			return closed, stated
 		},
 		Nudge: func(event string) { h.nudges = append(h.nudges, event) },
 	}
@@ -664,12 +670,19 @@ func TestPollerDoublesAHoldWithNoReset(t *testing.T) {
 }
 
 // The tracker is asked what changed since its last answer. One that cannot
-// say is read whole, less often, and a task gone from its list is closed.
+// say is read whole, less often. A task gone from its list is closed only
+// where the tracker states so: one it states as open, or says nothing of,
+// only left the list's first page.
 func TestPollerReadsTheTracker(t *testing.T) {
 	c, b := &clock{at: t0}, &book{now: t0}
 	h := &fakeHost{tracker: []TaskStatus{{ID: "FT-1", Status: "In Progress"}}}
+	h.closed = map[string]bool{"FT-2": true, "FT-5": false}
 	saved := &lookaround.Facts{Tasks: []lookaround.Task{
-		{ID: "FT-1", Status: "Todo"}, {ID: "FT-2", Status: "Todo"}, {ID: "FT-3", Status: "Done"},
+		{ID: "FT-1", Status: "Todo"},
+		{ID: "FT-2", Status: "Todo"},
+		{ID: "FT-3", Status: "Done"},
+		{ID: "FT-5", Status: "Todo"},
+		{ID: "FT-6", Status: "Todo"},
 	}}
 	p := &Poller{Now: c.now}
 	proj := h.project(b, saved, nil, nil)
@@ -885,5 +898,49 @@ func TestSourceFailureEndsALimit(t *testing.T) {
 
 	if st := s.status("host"); !st.LimitedUntil.IsZero() || st.Error != "boom" {
 		t.Errorf("status = %+v", st)
+	}
+}
+
+// A caller that finds a read in flight leaves at once with what was last
+// read: pages opening together ask the host once, and none waits on it.
+func TestPollerNeverWaitsOnAReadInFlight(t *testing.T) {
+	c, b := &clock{at: t0}, &book{now: t0}
+	h := &fakeHost{states: map[int]forge.PullState{4: openState()}}
+	p := &Poller{Now: c.now}
+	proj := h.project(b, nil, nil, []Target{{PR: 4}})
+
+	started, release := make(chan struct{}), make(chan struct{})
+	slow := proj
+	slow.States = func(ctx context.Context, numbers []int) (map[int]forge.PullState, error) {
+		close(started)
+		<-release
+
+		return proj.States(ctx, numbers)
+	}
+
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		p.Follow(t.Context(), "p", slow)
+	}()
+
+	<-started
+
+	// the second page's call returns while the first read is still out
+	if st := p.Follow(t.Context(), "p", proj); !st.Host.Answered.IsZero() {
+		t.Errorf("status while the first read runs = %+v", st.Host)
+	}
+
+	if len(h.reads) != 0 {
+		t.Errorf("a second read was made beside the one in flight: %v", h.reads)
+	}
+
+	close(release)
+	<-done
+
+	if st := p.StatusOf("p"); len(h.reads) != 1 || st.Host.Answered.IsZero() {
+		t.Errorf("after the read: %d reads, %+v", len(h.reads), st.Host)
 	}
 }

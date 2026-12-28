@@ -118,6 +118,11 @@ func Changed(ctx context.Context, t *target.Target, since time.Time) ([]hostops.
 	return changedIn(ctx, TrackerFor(t), since)
 }
 
+// Info is what the tracker says about the task r beyond its branch.
+func Info(ctx context.Context, t *target.Target, r ref.Ref) (TaskInfo, error) {
+	return TrackerFor(t).Info(ctx, r)
+}
+
 // TrackerFor is the driver with the host's issues behind it, the host alone, or
 // a refusal; only a driver's exit 3 reaches the second. Built per call, so
 // a target whose facts change never answers from a stale choice.

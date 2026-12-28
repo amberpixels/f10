@@ -84,7 +84,8 @@ It may carry `created`, when the tracker created the task as an RFC 3339 time, w
 It includes closed tasks, because a task that closed is a change, and each row's `status` is what the task's status is now.
 The daemon calls it about once a minute for a project whose dashboard page is open, and never otherwise, so a status changed in the tracker shows on the page with no reload.
 Each call asks from two minutes before the last answer, so a change the tracker lists late is not lost, and a driver may return a task it returned before.
-It is optional. A driver that declines it gets its `list` read every five minutes in its place, which sees a status change among the first page of open tasks and reads a task that left that page as closed.
+It is optional. A driver that declines it gets its `list` read every five minutes in its place, which sees a status change among the first page of open tasks.
+A task that left that page is recorded as closed only where the tracker itself states so. A driver's `read` states no such thing, so with a driver alone a closed task shows as closed at the board's next full read.
 
 A `children` row is one subtask linked to the task as its parent.
 f10 drops rows whose `state` is `closed`, resolves `id` and `after` to the project's id format, and decides `finished` itself, so a driver returns every subtask it knows:

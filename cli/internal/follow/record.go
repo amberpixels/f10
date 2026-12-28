@@ -189,7 +189,7 @@ func (r Recorder) placed(e ledger.Event, task string) ledger.Event {
 }
 
 // Closed is the status recorded for a task that left the tracker's list of
-// open tasks, which the board reads as closed.
+// open tasks and that the tracker states as closed.
 const Closed = "closed"
 
 func upper(id string) string { return strings.ToUpper(id) }

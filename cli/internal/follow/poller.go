@@ -77,6 +77,12 @@ type Project struct {
 	Changed func(ctx context.Context, since time.Time) ([]TaskStatus, error)
 	List    func(ctx context.Context) ([]TaskStatus, error)
 
+	// Closed says whether the tracker states that a task is closed. The
+	// whole list names open tasks only, so one that left it was closed or
+	// only pushed off its first page, and this tells the two apart. Nil, or
+	// stated false, is a tracker that does not say: nothing is recorded then.
+	Closed func(ctx context.Context, id string) (closed, stated bool)
+
 	// Nudge wakes whoever acts on a request that merged, closed or turned
 	// red. Nil wakes nobody.
 	Nudge func(event string)
@@ -328,9 +334,13 @@ func (p *Poller) start() {
 }
 
 // read makes the project's reads that are due at now, one caller at a time:
-// the Day's requests, with the board's and the tracker where asked for.
+// the Day's requests, with the board's and the tracker where asked for. A
+// caller that finds a read in flight leaves at once with what was last
+// read, so pages opening together ask once and none waits on a slow host.
 func (p *Poller) read(f *followed, now time.Time, board, tracker bool) {
-	f.busy.Lock()
+	if !f.busy.TryLock() {
+		return
+	}
 	defer f.busy.Unlock()
 
 	p.mu.Lock()
@@ -536,9 +546,13 @@ func (p *Poller) readTracker(ctx context.Context, f *followed, proj Project, now
 	f.tracker.ok(now, every)
 }
 
+// goneMax bounds how many tasks gone from the list one read asks about.
+const goneMax = 10
+
 // listed is the tracker's whole list as statuses, with each task the saved
-// board holds open and the list no longer names read as closed: the list is
-// the open tasks, so one that left it was closed.
+// board holds open, the list no longer names and the tracker states as
+// closed. A task the tracker says nothing of is left as it was: the list is
+// its first page, so leaving it is no proof of a close.
 func (p *Poller) listed(ctx context.Context, proj Project) ([]TaskStatus, error) {
 	tasks, err := proj.List(ctx)
 	if err != nil {
@@ -550,8 +564,20 @@ func (p *Poller) listed(ctx context.Context, proj Project) ([]TaskStatus, error)
 		named[upper(t.ID)] = true
 	}
 
+	if proj.Closed == nil {
+		return tasks, nil
+	}
+
+	asked := 0
+
 	for _, t := range proj.Recorder.saved().Tasks {
-		if !named[upper(t.ID)] && t.Status != "" && !lookaround.ClosedStatus(t.Status) {
+		if named[upper(t.ID)] || t.Status == "" || lookaround.ClosedStatus(t.Status) || asked >= goneMax {
+			continue
+		}
+
+		asked++
+
+		if closed, stated := proj.Closed(ctx, t.ID); stated && closed {
 			tasks = append(tasks, TaskStatus{ID: t.ID, Status: Closed, Title: t.Title, URL: t.URL})
 		}
 	}

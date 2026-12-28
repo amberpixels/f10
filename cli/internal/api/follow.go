@@ -88,6 +88,17 @@ func (s *dayService) bind(t *target.Target, p *follow.Project) {
 
 			return trackerStatuses(rows), err
 		}
+
+		p.Closed = func(ctx context.Context, id string) (bool, bool) {
+			r, err := t.Reference(ctx, id)
+			if err != nil {
+				return false, false
+			}
+
+			info, err := tasksource.Info(ctx, t, r)
+
+			return info.Closed, err == nil && info.Stated
+		}
 	}
 
 	if root := t.Layout.StorageRoot; root != "" && s.sup != nil {
