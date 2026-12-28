@@ -185,7 +185,9 @@ With neither, it is `## Process proposals - none`.
 4. **Apply** each accepted proposal by editing its one instruction file, and nothing else: no code, no task and no commit.
    After an edit to the frontmatter, run `f10 config`.
    An edit it refuses is undone, and the proposal is `failed`.
-   Once the edit is in the file, record it on the ledger with `f10 audit accept`, passing the same range the map took, the candidate's key, the file and the text the edit added, as written, and the report's file name as `--report`.
+   Once the edit is in the file, record it on the ledger with `f10 audit accept`.
+   Pass the same range the map took, the candidate's key, the file, and the text the edit added, as written.
+   Pass the report's file name as `--report`.
    Settle that file name before the first call, and write the report under it.
    The command counts the candidate's rows again, so the ledger holds the rows the user accepted on.
    When it refuses or fails, the edit stays, and the outcome is `accepted, not recorded` with the command's message.

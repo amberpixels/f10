@@ -2533,15 +2533,22 @@ In `--json`, `proposals` holds each candidate: `key`, `kind`, `areas`, `threshol
 `f10 audit accept <range | all> --key <key> --file <path> --instruction <text> [--report <file>]` records a proposal the user accepted as a `process_changed` row ([ledger.md](ledger.md#process-changes)).
 `/f10:audit` runs it once the edit is in the instruction file.
 
-The command builds the map of the range again and records the candidate under `--key`, so the rows on the ledger are the rows the command counted, never a list its caller typed.
+The command builds the map of the range again and records the candidate under `--key`.
+So the rows on the ledger are the rows the command counted, never a list its caller typed.
 `--file` is the instruction file the edit changed, and `--instruction` is the text the edit added, as written.
 `--report` names the audit report that holds the full diff, by its file name.
 The audit settles that name before its first `accept` and writes the report under it.
 
 It exits non-zero when the row cannot be read back from the ledger after the write, so the line `recorded ...` always means a row exists.
 
-It refuses when the key is not a candidate over its threshold in the range, when the file cannot be read, and when the file does not hold the instruction text.
+It refuses in three cases:
+
+- The key is not a candidate over its threshold in the range.
+- The file cannot be read.
+- The file does not hold the instruction text.
+
 The last check ties the row to an edit that was made.
+
 A key recorded before with the same file and text records nothing more, and the line says `already recorded`.
 
 It prints one line, such as `recorded review-question:logic-flow in .f10/instructions/review.md over 3 rows`.
@@ -2572,11 +2579,16 @@ The second is every regression in the same scope whatever its class, `unclear` r
 For `flow-review` and `review-again` the first count falls by construction, because the edit itself keeps a later fault from being recorded under the reason the rule counts.
 Read the any-class count for those two.
 
-With fewer than ten counted tasks after the change, the line says `too early` in place of a rate, because one bug in four tasks reads as 25 per hundred and means nothing.
+With fewer than ten counted tasks after the change, the line says `too early` in place of a rate.
+That is because one bug in four tasks reads as 25 per hundred and means nothing.
 
 Two limits apply to every number here.
-A change exists only because its rule reached its threshold in the lookback, so the before period was picked for being high, and the after count would fall on average with no edit at all.
-The before count can also be lower than the bugs listed on the change's first line, because a bug found more than 30 days after its origin's finish, or whose origin finished more than 90 days before the change, is in neither period.
+
+- A change exists only because its rule reached its threshold in the lookback, so the before period was picked for being high.
+  The after count would therefore fall on average with no edit at all.
+- The before count can be lower than the bugs listed on the change's first line, because two kinds of bug are in neither period.
+  One is a bug found more than 30 days after its origin's finish.
+  The other is a bug whose origin finished more than 90 days before the change.
 
 ```
 review-question:logic-flow  accepted 2027-01-10  .f10/instructions/review.md  (FT-901, FT-915, FT-922)
@@ -2587,7 +2599,9 @@ flow-review:cli/internal/drive  accepted 2027-02-02  .f10/instructions/project.m
 
 `--json` prints a list, empty for none.
 Each change holds `key`, `proposal`, `class`, `areas`, `project_wide`, `bugs`, `tasks`, `file`, `instruction`, `report`, `at` and `early`.
-`before` and `after` each hold `regressions`, `regressions_any`, `tasks`, `per_hundred` and `per_hundred_any`, the rates `null` with no task, and `after` also holds `young`, the finished tasks not yet 30 days old.
+`before` and `after` each hold `regressions`, `regressions_any`, `tasks`, `per_hundred` and `per_hundred_any`.
+The two rates are `null` with no task.
+`after` also holds `young`, the finished tasks not yet 30 days old.
 
 ## Edition
 

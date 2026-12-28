@@ -457,8 +457,8 @@ func TestAuditAcceptRefusesWhatWasNotCountedOrNotWritten(t *testing.T) {
 	}
 }
 
-// changeLedger is a change accepted 100 days ago, one task finished before
-// it whose miss was found in time, and after tasks finished 60 days ago,
+// changeLedger is a change accepted 100 days ago. One task finished before
+// it, and its miss was found in time. The after tasks finished 60 days ago,
 // the first with a miss of its own.
 func changeLedger(t *testing.T, repo string, after int) {
 	t.Helper()

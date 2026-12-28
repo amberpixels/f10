@@ -27,9 +27,9 @@ type MeasureInput struct {
 // Period is one side of a change: the tasks finished in it that have had
 // MinAge to regress, and the regressions traced to them within MinAge.
 type Period struct {
-	// Regressions are those the change's own rule counts; Any is every
-	// regression in its scope, which is the count to read when the edit
-	// itself keeps the rule from matching again.
+	// Regressions are those the change's own rule counts. Any is every
+	// regression in its scope, the count to read when the edit itself
+	// keeps the rule from matching again.
 	Regressions   int      `json:"regressions"`
 	Any           int      `json:"regressions_any"`
 	Tasks         int      `json:"tasks"`
