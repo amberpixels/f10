@@ -32,9 +32,28 @@ type Options struct {
 	Version string
 }
 
+// ViaHeader marks a call a tool made, on either transport, with ViaMCP. The
+// API reads it where a person's own call may do what a tool's may not.
+const (
+	ViaHeader = "F10-Via"
+	ViaMCP    = "mcp"
+)
+
+// marked sets ViaHeader on every call. The server builds each request
+// itself, so no MCP client can leave the mark out.
+type marked struct{ next connect.HTTPClient }
+
+func (m marked) Do(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.Header.Set(ViaHeader, ViaMCP)
+
+	return m.next.Do(r)
+}
+
 // New is an MCP server offering the tools Allow admits.
 func New(o Options) *sdk.Server {
 	s := sdk.NewServer(&sdk.Implementation{Name: "f10", Version: o.Version}, nil)
+	o.HTTP = marked{next: o.HTTP}
 
 	for _, t := range mcptools.Tools {
 		if o.Allow == nil || !o.Allow(t.Procedure) {

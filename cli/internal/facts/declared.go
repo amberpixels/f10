@@ -68,6 +68,9 @@ type Declared struct {
 	Edition      string            `yaml:"edition,omitempty"` // the edition this repo is worked with, which another edition warns about
 	// Dashboard is how the project's dashboard looks and what its pages show
 	Dashboard dashboard.Decl `yaml:"dashboard,omitempty"`
+	// DashboardFinish lets a person's confirmed Finish in the dashboard merge
+	// where the ceiling turns finish off
+	DashboardFinish string `yaml:"dashboard_finish,omitempty"`
 }
 
 // TrackerDecl is the frontmatter's tracker key. Priority maps a contract
@@ -352,6 +355,14 @@ var scalarKeys = []scalarKey{
 	{
 		key:   "watch_ci",
 		field: func(d *Declared) *string { return &d.WatchCI },
+		vocab: []string{"on", "off"},
+		def:   "off",
+	},
+	// off unless declared: under a ceiling with finish off only a person
+	// merges, and the project says whether a dashboard click is that person
+	{
+		key:   "dashboard_finish",
+		field: func(d *Declared) *string { return &d.DashboardFinish },
 		vocab: []string{"on", "off"},
 		def:   "off",
 	},

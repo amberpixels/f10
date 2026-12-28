@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -14,9 +15,12 @@ import (
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/archive"
 	"github.com/amberpixels/f10/cli/internal/board"
+	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/findings"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
@@ -63,6 +67,13 @@ func (s *artifactService) GetTaskCard(
 
 			return taskOf(r, doc)
 		},
+		ed:          edition.From(ctx),
+		clickMerges: t.Effective.ClickMerges(),
+		stopped: func(id string) bool {
+			return slices.ContainsFunc(drivestore.Stopped(t.Layout.StorageRoot.Path()), func(l drivestore.Live) bool {
+				return l.Holds(id)
+			})
+		},
 	}
 
 	return connect.NewResponse(&f10v1.GetTaskCardResponse{Card: taskCard(t.Layout.StorageRoot, task, src)}), nil
@@ -76,6 +87,11 @@ type cardSources struct {
 	saved   func() (lookaround.Board, bool)
 	refs    func(ids []string) map[string]ledger.TaskRef
 	tracker func(id string) *f10v1.Task // nil for a task the tracker does not give
+	ed      edition.Edition             // names the commands a row's next move is matched against
+	// clickMerges is the project letting a person's Finish in the dashboard merge
+	clickMerges bool
+	// stopped reports a stopped batch that holds the task, nil for none
+	stopped func(id string) bool
 }
 
 // taskCard is everything root and src hold about task. A part that does
@@ -113,6 +129,8 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 		if r.Next.Command != "" || r.Next.Text != "" {
 			card.Next = &f10v1.Next{Command: r.Next.Command, Text: r.Next.Text}
 		}
+
+		card.Actions = cardActions(r, src)
 	}
 
 	// the ids whose title the board did not give, asked of the ledger at once
@@ -170,6 +188,46 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 	cardFiles(card, root, task, files)
 
 	return card
+}
+
+// cardActions is what the row's stage offers, read from its next move so the
+// card, the board and a command's next line share the one table. An ask and
+// a stopped batch come first, because they are what the task waits on.
+func cardActions(r lookaround.Row, src cardSources) []*f10v1.CardAction {
+	if r.Task == nil {
+		return nil
+	}
+
+	var out []*f10v1.CardAction
+
+	add := func(kind f10v1.CardActionKind, command string) {
+		out = append(out, &f10v1.CardAction{Kind: kind, Command: command})
+	}
+
+	if r.Stage == lookaround.StageAsksWaiting {
+		add(f10v1.CardActionKind_CARD_ACTION_KIND_ANSWER, "")
+	}
+
+	if src.stopped != nil && src.stopped(r.Task.ID) {
+		add(f10v1.CardActionKind_CARD_ACTION_KIND_RESUME, "")
+	}
+
+	switch r.Next.Command {
+	case "":
+	case nextaction.Finish.For(src.ed, r.Key):
+		// a merged request is only cleaned up, which merges nothing
+		if r.Stage == lookaround.StageMergedUnfinished || src.clickMerges {
+			add(f10v1.CardActionKind_CARD_ACTION_KIND_FINISH, "")
+		} else if r.Where.PR != nil {
+			add(f10v1.CardActionKind_CARD_ACTION_KIND_OPEN_PR, "")
+		}
+	case nextaction.Start.For(src.ed, r.Key):
+		add(f10v1.CardActionKind_CARD_ACTION_KIND_START, "")
+	case nextaction.Resolve.For(src.ed, r.Key):
+		add(f10v1.CardActionKind_CARD_ACTION_KIND_SETTLE, r.Next.Command)
+	}
+
+	return out
 }
 
 // cardRequests adds the requests of the task's finished review series. The

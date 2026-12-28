@@ -106,6 +106,9 @@ type Effective struct {
 	PaneDemoScript string               `json:"paneDemoScript"`        // panes.demo_script: pane, popup or chat, where f10 demo script shows the script
 	Edition        string               `json:"edition,omitempty"`     // edition: the edition this repo is worked with, "" for none
 	UpkeepPaths    []string             `json:"upkeepPaths,omitempty"` // standup.upkeep: globs on top of the defaults
+	// DashboardFinish is dashboard_finish: on. A person's confirmed Finish in
+	// the dashboard then merges where the ceiling turns finish off.
+	DashboardFinish bool `json:"dashboardFinish"`
 	// Verify is the frontmatter's verify list, which f10 config verify
 	// scopes to the diff; VerifyOrigin names its layer. Nil when undeclared,
 	// and the Verify field is the whole of verify.

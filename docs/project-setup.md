@@ -84,6 +84,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `watch_catchup` | `on` or `off`: with `on`, a pass under `watch: report` or `finish` also catches an undriven task's open PR up with its target when it needs it: the branch conflicts with the target, a catchup is already owed (a landed stacked base), or the host will not merge it while behind. Any other PR behind its target is left alone and told once per pushed head, so its CI is not restarted. A PR that needs a catchup is integrated by the watcher with an idle agent and a clean tree, the task's own agent settling any conflict and running verify as a driven catchup, and pushed a pass later once it ended clean, with a lease after a rebase; a task handed back with `f10 watch off` is never touched. A catchup that does not end clean leaves the branch as it was and is told once. Off by default: an unattended agent settling conflicts and force-pushing them is the riskiest thing the watcher does ([docs/cli.md](cli.md#watch)) | `off` |
 | `reports` | `status`, `notify` or `pane`: how a batch's end, halts and asks reach you. `status` shows an end and a halt on the status line and notifies of a halt, and types nothing into any conversation. `notify` also notifies of an end. `pane` also types a prompt into the pane that started the batch, and never into another one. Your own default goes in `~/.f10/inbox.md` (`reports: notify`), and the project's value wins over it ([docs/cli.md](cli.md#delivery)) | `status` |
 | `report_back` | `on` or `off`: a ship run posts its shipment on the task and moves it to its `shipped` status | `on` |
+| `dashboard_finish` | `on` or `off`: with `on`, a person's confirmed Finish on a task's card in the dashboard merges the PR in a project whose `ceiling` turns `finish` off. It changes nothing without that ceiling, and `f10 config` says so ([Paces](#paces), **Who merges under the ceiling**) | `off` |
 | `debug` | `on` or `off`: with `on`, a bug task goes to `/f10:debug` before it is planned: it triages how much reproduction the bug deserves, confirms the root cause from a reproduction or other evidence, records the task that introduced it, and saves a debug brief the plan is written from. `off` skips that pass, and the plan's reproduction is read from the code | `on` |
 | `debug_costly` | `ask`, `skip` or `reproduce`: what a driven run does with a bug that is costly to reproduce (an external service, production data, a race, a long setup). `skip` plans from a code-read diagnosis marked `Reproduction: skipped (costly)`, `reproduce` spends the cost, and `ask` stops the run with one ask. An interactive run always asks | `skip` |
 | `panes` | where f10 shows what an agent starts beside it. `commands` is `pane` or `background`: `background` makes every `f10 pane` verb exit 3, as on a host with no panes, so a demo starts its server in the background and a long verify runs in place. `demo_script` is `pane`, `popup` or `chat`: `popup` opens a hands-on demo's script over the agent (falling back to the side pane, then to chat), and `chat` makes `f10 demo script` exit 3, so the script is printed in chat | `pane` for both |
@@ -490,6 +491,31 @@ A name in `except:` that no layer declares is an error listing the paces.
 The ceiling is the project's alone, and `~/.f10/paces.md` refuses it.
 It layers main then the worktree, key by key.
 A later `except:` replaces the list whole.
+
+**Who merges under the ceiling.** `ceiling: { finish: off }` says that only a person merges here.
+The dashboard's Finish is a person's click, and the project decides whether that click counts as the person merging on the forge:
+
+```yaml
+ceiling: { finish: off }
+dashboard_finish: on
+```
+
+Without `dashboard_finish: on`, a task's card links to the PR in place of Finish, and no call from the dashboard, a device token or an MCP tool merges anything.
+A PR a person merged on the forge is still finished from the card, because that finish only cleans up.
+With it, the card offers Finish, and the merge needs a confirmation.
+The page shows what will merge and the head's checks, and the finish names the head that was shown.
+The daemon takes a call for that click when it arrives with a token, names the head a person confirmed and was not made by an MCP tool. These stay refused:
+
+- a flow's `finish` entry, which the ceiling skips under every pace it does not except
+- the MCP tools, over `f10 mcp` and over the tailnet's `/mcp` alike
+- a call with a device token that names no confirmed head
+
+`f10 finish` typed on this machine is outside the ceiling, as it always was, whether a person types it or an agent in its own session.
+The ceiling caps what a flow does unattended, and the dashboard's rule adds the calls that arrive with a token.
+The rule tells callers apart by how the call arrives, not by a secret only a person holds.
+A script that is handed a device token with the `finish` scope can read a preview and send the same confirmed call.
+So under `dashboard_finish: on`, give that scope only to devices a person finishes from.
+The `except:` list names paces, and a click runs under none, so it never lets the dashboard merge.
 
 `f10 flow` prints each flow under the run's pace.
 `f10 flow <name>` prints one flow an entry per line, skipped entries marked and each dial with its origin.

@@ -66,6 +66,7 @@ type View struct {
 	Watch           string               `json:"watch"`
 	WatchCatchup    bool                 `json:"watchCatchup"`
 	WatchCI         bool                 `json:"watchCI"`
+	DashboardFinish bool                 `json:"dashboardFinish"`
 	ReportBack      bool                 `json:"reportBack"`
 	Reports         string               `json:"reports"`
 	Debug           bool                 `json:"debug"`
@@ -220,6 +221,7 @@ func runConfig(ctx context.Context, cmd *cli.Command) error {
 		Watch:           eff.Watch,
 		WatchCatchup:    eff.WatchCatchup,
 		WatchCI:         eff.WatchCI,
+		DashboardFinish: eff.DashboardFinish,
 		ReportBack:      eff.ReportBack,
 		Reports:         eff.Reports,
 		Debug:           eff.Debug,

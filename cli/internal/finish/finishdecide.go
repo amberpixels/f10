@@ -142,7 +142,15 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 		choices = append(choices, c)
 	}
 
+	if in.peek != nil {
+		return d, in.peek.take(ctx, in, d, choices)
+	}
+
 	if err := choicesError(edition.From(ctx), in.Task.ID, choices); err != nil {
+		return d, err
+	}
+
+	if err := confirmTip(ctx, in, d); err != nil {
 		return d, err
 	}
 
@@ -153,6 +161,12 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 	}
 
 	return d, err
+}
+
+// wouldLand reports a decision that merges an open PR or lands a branch
+// never pushed, which is what a project where only a person merges refuses.
+func (d finishDecision) wouldLand() bool {
+	return d.kind == landingUnpushed || (d.kind == landingPull && d.pull.Status == forge.Open)
 }
 
 // refuseLiveBase stops a branch never pushed whose recorded base has not
@@ -199,6 +213,10 @@ func decideGone(ctx context.Context, in FinishInput, gone goneError) (finishDeci
 
 	if c := settleParent(ctx, in, &d); c != nil {
 		choices = append(choices, c)
+	}
+
+	if in.peek != nil {
+		return d, in.peek.take(ctx, in, d, choices)
 	}
 
 	return d, choicesError(edition.From(ctx), in.Task.ID, choices)

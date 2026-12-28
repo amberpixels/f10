@@ -27,7 +27,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/finish"
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/mcp"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/start"
@@ -630,14 +632,35 @@ func (s *runService) Finish(
 	default:
 	}
 
+	_, token := daemon.CallerOf(ctx)
+	// trimmed once, so a blank value neither counts as a confirmation nor pins nothing
+	confirm := strings.TrimSpace(m.GetConfirmHead())
+
 	// the daemon runs in no workspace, so it closes only a caller's own, and
 	// leaves that one to the caller
 	r := finish.Request{
 		Token: m.GetTask(), Close: m.GetClose(), Flags: f, WontDoOf: m.GetWontDoOf(),
 		Cwd: cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot), Caller: finish.CallerRemote,
+		ConfirmHead: confirm,
+		NoLanding: landingRefusal(edition.From(ctx), landingCall{
+			capped: t.Effective.FinishCapped(), declared: t.Effective.DashboardFinish,
+			token: token, mcp: req.Header().Get(mcp.ViaHeader) != "",
+			confirmed: confirmedCall(confirm, m.GetPreview()),
+		}),
 	}
 	if c != nil {
 		r.Cwd, r.Workspace = c.GetCwd(), c.GetWorkspaceId()
+	}
+
+	if m.GetPreview() {
+		p, err := finish.PreviewOf(ctx, t, r)
+		if err != nil {
+			return nil, err
+		}
+
+		return connect.NewResponse(&f10v1.FinishResponse{
+			Task: m.GetTask(), Pr: p.PR, Preview: finishPreviewOf(p),
+		}), nil
 	}
 
 	var fin finish.Finished
@@ -658,6 +681,64 @@ func (s *runService) Finish(
 		CloseWorkspaceId: fin.CloseWorkspace,
 		FocusWorkspaceId: fin.FocusWorkspace,
 	}), nil
+}
+
+// A landingCall is what decides whether a finish may land work where the
+// project's ceiling turns finish off.
+type landingCall struct {
+	capped    bool // ceiling: { finish: off }
+	declared  bool // dashboard_finish: on
+	token     bool // the call came through a token listener, not the unix socket
+	mcp       bool // a tool made it, on either transport
+	confirmed bool // it names the head a person confirmed, or only previews
+}
+
+// confirmedCall reports a call that names the head a person confirmed. A
+// preview is the look before the confirmation, so it asks for none.
+func confirmedCall(confirmHead string, preview bool) bool { return confirmHead != "" || preview }
+
+// landingRefusal is why a finish may not merge, nil when it may. Under a
+// ceiling with finish off only a person merges. The unix socket is the
+// person's own terminal and stays as it was. A token caller merges only
+// where the project counts a click in the dashboard as that person, the call
+// is no tool's, and it names the head the person confirmed.
+func landingRefusal(ed edition.Edition, c landingCall) error {
+	if !c.capped || (!c.token && !c.mcp) {
+		return nil
+	}
+
+	refuse := func(fix, why string) error {
+		return connect.NewError(connect.CodeFailedPrecondition, ui.Refuse(ui.ExitDeclined, fix,
+			"only a person merges in this project (ceiling: { finish: off }): %s", why))
+	}
+
+	switch {
+	case !c.declared:
+		return refuse("merge the PR on the forge, then finish the task again to clean up; "+
+			"or declare `dashboard_finish: on` in project.md to let a confirmed Finish in the dashboard merge",
+			"this finish would merge, and the project does not count the dashboard's Finish as that person")
+	case c.mcp:
+		return refuse("open the task's card in the dashboard ("+ed.CLI()+" dashboard) and finish it there",
+			"`dashboard_finish: on` covers a person's confirmed click in the dashboard, never a tool's call")
+	case !c.confirmed:
+		return refuse("open the task's card in the dashboard, look at what will merge and confirm it",
+			"this finish names no head a person confirmed")
+	}
+
+	return nil
+}
+
+func finishPreviewOf(p finish.Preview) *f10v1.FinishPreview {
+	out := &f10v1.FinishPreview{
+		Does: p.Does, Pr: p.PR, PrNumber: int32(p.Number), //nolint:gosec // a request number
+		Head: p.Head, Choices: p.Choices,
+	}
+
+	if p.Does == finish.DoesMerge {
+		out.Checks = headChecksOf(p.Checks)
+	}
+
+	return out
 }
 
 // Forward hands text to the agent working on a task, through the same core
@@ -1020,4 +1101,19 @@ func startsTask(argv []string, task string) bool {
 	}
 
 	return drivestore.HolderOf(tasks, strings.TrimSpace(task)) >= 0
+}
+
+func headChecksOf(hc forge.HeadChecks) *f10v1.HeadChecks {
+	checks := func(in []forge.Check) []*f10v1.Check {
+		out := make([]*f10v1.Check, 0, len(in))
+		for _, c := range in {
+			out = append(out, &f10v1.Check{Name: c.Name, Url: c.URL, Run: c.Run, Cancelled: c.Cancelled})
+		}
+
+		return out
+	}
+
+	return &f10v1.HeadChecks{
+		State: hc.State, Sha: hc.SHA, Required: hc.Required, Failed: checks(hc.Failed), Running: checks(hc.Running),
+	}
 }

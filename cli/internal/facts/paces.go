@@ -1030,3 +1030,12 @@ func (e *Effective) resolveCeiling(fm *layered) {
 		e.CeilingExceptOrigin = fm.originOf("ceiling.except")
 	}
 }
+
+// FinishCapped reports a ceiling that turns finish off, the project's way
+// of saying that only a person merges.
+func (e *Effective) FinishCapped() bool { return e.Ceiling.Steps[finishStep].Off }
+
+// ClickMerges reports whether a person's confirmed Finish in the dashboard
+// may merge. The ceiling's except list names paces, and a click runs under
+// none, so it never lifts the cap here.
+func (e *Effective) ClickMerges() bool { return !e.FinishCapped() || e.DashboardFinish }

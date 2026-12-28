@@ -92,13 +92,16 @@ type asksStub struct {
 	agentsv1connect.UnimplementedInboxServiceHandler
 
 	answered []*agentsv1.Answer
+	via      []string // each call's F10-Via header
 }
 
 const askID = "FT-1-ask"
 
 func (a *asksStub) ListAsks(
-	context.Context, *connect.Request[agentsv1.ListAsksRequest],
+	_ context.Context, req *connect.Request[agentsv1.ListAsksRequest],
 ) (*connect.Response[agentsv1.ListAsksResponse], error) {
+	a.via = append(a.via, req.Header().Get(mcp.ViaHeader))
+
 	res := &agentsv1.ListAsksResponse{}
 	if a.answered == nil {
 		res.Open = []*agentsv1.Ask{{Id: askID, Text: "1. Merge now? [yes | wait]"}}
@@ -221,6 +224,21 @@ func TestToolsAnswerAnOpenAsk(t *testing.T) {
 	)
 	if err != nil || !again.IsError || !strings.HasPrefix(text(again), "failed_precondition: ") {
 		t.Errorf("a second answer = %v %v, want a failed_precondition tool error", text(again), err)
+	}
+}
+
+// Every call a tool makes says it came through MCP. The API can then refuse
+// a tool what it allows a person, such as a merge where only a person merges.
+func TestToolCallsCarryTheMCPMark(t *testing.T) {
+	stub := &asksStub{}
+	cs := connectTo(t, stub, agentsv1connect.InboxServiceListAsksProcedure)
+
+	if res, err := cs.CallTool(t.Context(), &sdk.CallToolParams{Name: "list_asks"}); err != nil || res.IsError {
+		t.Fatalf("list_asks = %v %v", text(res), err)
+	}
+
+	if !slices.Equal(stub.via, []string{mcp.ViaMCP}) {
+		t.Errorf("the API saw %s %q, want %q", mcp.ViaHeader, stub.via, mcp.ViaMCP)
 	}
 }
 

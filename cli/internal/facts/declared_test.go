@@ -647,6 +647,65 @@ func TestWatchCatchup(t *testing.T) {
 	}
 }
 
+// dashboard_finish is off unless declared, takes only on or off, and decides
+// whether a person's click merges only where the ceiling turns finish off.
+func TestDashboardFinish(t *testing.T) {
+	t.Parallel()
+
+	none := buildWith(t, "", "")
+	if f := factFor(t, none, "dashboard_finish"); none.DashboardFinish || f.Origin.Kind != OriginDefault {
+		t.Errorf("undeclared = %v, %+v", none.DashboardFinish, f)
+	}
+
+	bad := buildWith(t, "---\ndashboard_finish: yes\n---\n", "")
+	if !strings.Contains(bad.Errors(), "dashboard_finish") {
+		t.Errorf("errors = %q", bad.Errors())
+	}
+
+	// the worktree's layer wins, as for every scalar
+	layered := buildWith(t, "---\nceiling: { finish: off }\ndashboard_finish: on\n---\n",
+		"---\ndashboard_finish: off\n---\n")
+	if layered.DashboardFinish || layered.ClickMerges() {
+		t.Errorf("the worktree's off lost: %v", layered.DashboardFinish)
+	}
+
+	for _, c := range []struct {
+		name, fm       string
+		capped, merges bool
+		warns          bool
+	}{
+		{"no ceiling, no key", "", false, true, false},
+		{"no ceiling, key on", "dashboard_finish: on\n", false, true, true},
+		{"ceiling, no key", "ceiling: { finish: off }\n", true, false, false},
+		{"ceiling, key off", "ceiling: { finish: off }\ndashboard_finish: off\n", true, false, false},
+		{"ceiling, key on", "ceiling: { finish: off }\ndashboard_finish: on\n", true, true, false},
+		// except names paces, and a click runs under none
+		{"ceiling with except", "ceiling: { finish: off, except: [ultra] }\n", true, false, false},
+		{"ceiling on another dial", "ceiling: { review: { rounds: 2 } }\n", false, true, false},
+	} {
+		fm := ""
+		if c.fm != "" {
+			fm = "---\n" + c.fm + "---\n"
+		}
+
+		eff := buildWith(t, fm, "")
+		if eff.Errors() != "" {
+			t.Errorf("%s: errors %q", c.name, eff.Errors())
+		}
+
+		if eff.FinishCapped() != c.capped || eff.ClickMerges() != c.merges {
+			t.Errorf("%s: capped %v, merges %v", c.name, eff.FinishCapped(), eff.ClickMerges())
+		}
+
+		warned := slices.ContainsFunc(eff.Problems, func(p Problem) bool {
+			return !p.Error && strings.Contains(p.Message, "dashboard_finish")
+		})
+		if warned != c.warns {
+			t.Errorf("%s: warned = %v, problems %+v", c.name, warned, eff.Problems)
+		}
+	}
+}
+
 // lore_gate warns unless declared and takes only warn or block.
 func TestLoreGate(t *testing.T) {
 	t.Parallel()

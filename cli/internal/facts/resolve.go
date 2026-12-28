@@ -143,6 +143,7 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 	e.Watch = e.scalar(fm, "watch")
 	e.WatchCatchup = e.scalar(fm, "watch_catchup") == "on"
 	e.WatchCI = e.scalar(fm, "watch_ci") == "on"
+	e.DashboardFinish = e.scalar(fm, "dashboard_finish") == "on"
 	e.Debug = e.scalar(fm, "debug") == "on"
 	e.DebugCostly = e.scalar(fm, "debug_costly")
 	e.PaneCommands = e.scalar(fm, "panes.commands")
@@ -176,6 +177,11 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 	e.resolveAgents(fm)
 	e.resolvePaces(fm, pb.LocalOnly())
 	e.resolveDashboard(fm)
+
+	if e.DashboardFinish && !e.FinishCapped() {
+		e.problem(false, "dashboard_finish: on changes nothing here: it lets a person's Finish in the dashboard "+
+			"merge under `ceiling: { finish: off }`, which this project does not declare")
+	}
 }
 
 // resolveDashboard records the merged dashboard key, one fact per key a
