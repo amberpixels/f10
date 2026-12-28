@@ -54,7 +54,7 @@ Otherwise it is `f10 status <task-id>` for the task this session's run records, 
 A batch's end and its halts add a notice: ` 󱊴 ✓ FT-12 planned` for a batch that ended clean, ` 󱊴 ✗ FT-12 halted` for a halt, and `+N` when more notices wait ([cli](cli.md#delivery)).
 A halt shows before an end, because it needs you.
 Nothing is typed into a conversation for either, unless the project sets `reports: pane`.
-`f10 status` or `/f10:status` in the main checkout gives the details and clears the `✓` notices, and a halt stays until its batch runs that task again.
+`f10 status` or `/f10:status` in the main checkout gives the details and clears the `✓` notices, and a halt stays until its batch runs that task again or the task is finished.
 The daemon writes one small file per notice under `notices` in the inbox directory, so the renderer never calls it.
 
 A daemon handover adds ` 󰚰 0.82.0 after 2` ([cli](cli.md#daemon)).

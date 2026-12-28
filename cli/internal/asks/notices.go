@@ -85,6 +85,12 @@ func ClearTaskNotice(dir, root string, batch int, task string) {
 	removeNotices(dir, noticePrefix(root, batch)+noticeHalt+"."+strings.ToUpper(task))
 }
 
+// ClearFinishedTask drops task's halts in every batch of the project at
+// root, once the task is finished: nothing is left for the user to act on.
+func ClearFinishedTask(dir, root, task string) {
+	removeNotices(dir, ProjectHash(root)+".*."+noticeHalt+"."+strings.ToUpper(task))
+}
+
 // ClearDoneNotices drops the clean ends of the project at root, once the
 // user read its status. Halts stay.
 func ClearDoneNotices(dir, root string) {

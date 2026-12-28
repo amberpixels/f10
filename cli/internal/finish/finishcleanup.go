@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/archive"
+	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/textx"
@@ -46,6 +47,9 @@ func archiveRiderPlans(in FinishInput, d finishDecision) ([]render.Fact, string)
 // the task's checkout place holds. The report goes out before anything
 // local does, and the workspace closes last.
 func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision, l landing, errs *cleanupErrs) error {
+	// a halt the user settled by finishing the task needs nobody any more
+	asks.ClearFinishedTask(asks.Dir(ctx), in.Storage.Path(), in.Task.ID)
+
 	in.step("archiving the plan")
 
 	a, err := archiveTask(in.Storage, in.Task.ID, l.end, planKept(in.Storage.Plan(in.Task.ID), d.others, time.Time{}),

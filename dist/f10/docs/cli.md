@@ -1716,7 +1716,7 @@ A prompt starts a turn, and an idle pane with an empty input box is also how a p
   A batch stopped with `f10 stop` shows as `✓ FT-12 stopped`, because the user stopped it.
   Your own status read in the main checkout clears the project's `✓` notices: `f10 status`, with or without `--plain` or a task id, and the hook's answer to `/f10:status`.
   `--next`, `--follow`, `--batches` and `--json` never clear, and neither does a read in a task's worktree, because agents and scripts run those.
-  A task's halt stays until the batch runs that task again, so a resume for another task's answer or a daemon handover leaves it showing.
+  A task's halt stays until the batch runs that task again or the task is finished, so a resume for another task's answer or a daemon handover leaves it showing.
   Anything left is dropped after a day, at the next session start.
   An ask is already there as the inbox segment.
 - **The notification.** A halt notifies when it happens, in every mode, and never waits for a pane or for the batch's end.

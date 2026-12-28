@@ -78,6 +78,19 @@ func TestNoticesAreClearedByWhatSettlesThem(t *testing.T) {
 		t.Fatalf("after a resume, notices = %q, want %q", got, want)
 	}
 
+	// finishing a task drops its halt whatever batch it halted in, and
+	// leaves another project's
+	must(asks.NoticeHalt(dir, other, 5, "FT-1", "FT-1 halted"))
+	asks.ClearFinishedTask(dir, root, "ft-1")
+
+	want = []string{o + ".1.done", o + ".5.halt.FT-1"}
+	slices.Sort(want)
+
+	if got := noticeNames(t, dir); !slices.Equal(got, want) {
+		t.Fatalf("after a finish, notices = %q, want %q", got, want)
+	}
+
+	asks.ClearFinishedTask(dir, other, "FT-1")
 	asks.ClearTaskNotice(dir, root, 1, "ft-1")
 
 	if got := noticeNames(t, dir); !slices.Equal(got, []string{o + ".1.done"}) {
