@@ -39,7 +39,7 @@ function clock(ts: Timestamp, zone: string): string {
   }
 }
 
-/** windowText is a window in its own zone, named: "before 07:00 Europe/Kyiv"; "" for none. */
+/** windowText is a window in its own zone, with the zone named, such as "before 07:00 Europe/Kyiv". It is "" for none. */
 export function windowText(w: DayWindow | undefined): string {
   if (!w || (!w.start && !w.end)) return "";
   const text = !w.start

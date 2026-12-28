@@ -22,7 +22,7 @@ func Named(t *f10v1.TaskRef) string {
 }
 
 // WindowText is a window in its own zone, such as "before 07:00
-// Europe/Kyiv"; "" for none.
+// Europe/Kyiv". It is "" for none.
 func WindowText(w *f10v1.DayWindow) string {
 	if w.GetStart() == nil && w.GetEnd() == nil {
 		return ""

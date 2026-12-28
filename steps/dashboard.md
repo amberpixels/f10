@@ -10,14 +10,16 @@ It is kept as a record of every change, so this step never edits a file.
 It writes a whole proposal, and `f10 day propose` saves it.
 
 **What the person changed stays.**
-The page lets the person reorder tasks, change a group or a note, add and remove tasks, and put a task off to the next working day with a reason and a time window.
+The page lets the person reorder tasks, change a group or a note, and add and remove tasks.
+It also lets them put a task off to the next working day with a reason and a time window.
 The binary keeps each of those over any proposal, so write the proposal whole every run, and never copy the person's changes into it or work around them.
 In the inputs, `yours` on a task names what the person set.
 Propose around it: a task the person moved first stays first in your reasoning, and a group they picked is the group you reason from.
 
 1. **Read the inputs** in one call: `f10 day inputs --json`.
    It reads the board fresh and prints:
-   - `rows`: every task on the board, with its stage, whose it is, its next move, what blocks it, and its request with checks, mergeability and review counts.
+   - `rows`: every task on the board, with its stage, whose it is, its next move and what blocks it.
+     A row's `pr` is its request, with checks, mergeability and review counts.
      A row's `handoff` is the path of the file that says what the change leaves for whoever ships it.
    - `day`: the standing Day for today.
      Its tasks with `carried` were put off from an earlier day, and carry the reason, the time window and how ready they were.
@@ -44,26 +46,34 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    - A carried task comes first, unless its time window says later.
      Keep its reason and window as given: the binary holds them, and a window you write for it is ignored.
    - `after` names the tasks that must land before one, and only where one change really depends on another landing.
-     That is a stacked branch (the row's `after`, or a request whose `base` is another task's branch), a migration another change reads, or an order the handoff states.
+     That is a stacked branch, a migration another change reads, or an order the handoff states.
+     A branch is stacked when the row has an `after`, or when its request's `base` is another task's branch.
      Never use `after` for a preference.
    - Among the rest, small and safe first, so a problem with a risky change does not hold everything behind it.
-6. **Write a note** for a task only when it carries something the person must know before merging it: a risk, a step to run by hand, a blocker, in one line.
+6. **Write a note** for a task only when it carries something the person must know before merging it.
+   That is a risk, a step to run by hand or a blocker, in one line.
    Name other tasks by title, and add the id in brackets.
    Most tasks need no note.
 7. **A time window** goes on a task only when the handoff or the user's steering gives a time, such as "before users start at 07:00".
    Write its `start` and `end` as RFC 3339 times, and its `zone` as an IANA name, such as `Europe/Kyiv`.
    Never guess a window.
 8. **Save the proposal** from a file in the session's scratch directory: `f10 day propose <file>`.
-   Its JSON holds `groups` (each a `name` and a `reason`), `tasks` in order (each a `task`, a `group`, and where they apply a `note`, `after` and `window`), and `left_out` (each a `task` and a `reason`).
+   Its JSON holds three keys.
+   Each entry of `groups` has a `name` and a `reason`.
+   `tasks` is in order, and each entry has a `task` and a `group`.
+   Where they apply, an entry also has a `note`, `after` and `window`.
+   Each entry of `left_out` has a `task` and a `reason`.
    The binary adds each task's request and the size of its change.
    It refuses a task the project does not know, naming the entry, and prints the Day as saved.
    That print is the Day after the person's changes were applied, so it can differ from the proposal.
 9. **Open the page**: `f10 dashboard --day`.
    It prints the link and opens it.
-10. **Report** the printed Day in a fenced block, then one line per thing the person should know that the block does not say, such as a carried task whose window closes soon.
+10. **Report** the printed Day in a fenced block.
+    Then add one line per thing the person should know that the block does not say, such as a carried task whose window closes soon.
     Then the link.
 
-**Driven** (`modes/driven.md`): nothing is asked, the Day is proposed on the defaults above, and the page is not opened.
+**Driven** (`modes/driven.md`): nothing is asked, and the Day is proposed on the defaults above.
+The page is not opened.
 Run `f10 dashboard --day --link` instead, and put the link in the report.
 
 **On failure:** when `f10 day inputs` or `f10 day propose` fails, report its stderr verbatim in the core's failure block.

@@ -35,8 +35,8 @@ type Ledger struct {
 	Checkouts  []string // the main checkout and its worktrees today
 	Drives     []*drivestore.Record
 	Until      time.Time // the read time, the period's end
-	// Days is every day_* row of the project, whatever the period: a task put
-	// off last week and still open belongs in this report's next
+	// Days is every day_* row of the project, whatever the period. A task
+	// put off last week and still open belongs in this report's next
 	Days []ledger.Event
 }
 

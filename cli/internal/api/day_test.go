@@ -518,9 +518,9 @@ func TestDayReadsWhileACheckRuns(t *testing.T) {
 	}
 }
 
-// The service over the wire, for a project named by its checkout's path, as
-// a browser calls it: a proposal, a change and a move are read back, and a
-// read with a check asks the host through the project's own target.
+// The service is called over the wire as a browser calls it, for a project
+// named by its checkout's path. A proposal, a change and a move are read
+// back. A read with a check asks the host through the project's own target.
 func TestDayServiceOverTheWire(t *testing.T) {
 	dir := t.TempDir()
 	gitxtest.Init(t, dir, "main").Commit("2026-12-28T10:00:00", "a.txt", "a", "first")

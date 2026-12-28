@@ -1,6 +1,6 @@
-// Package day is the f10 day command: it prints a project's Day, the plan
-// for one date, hands a proposal to the daemon, and puts a task off to the
-// next working day.
+// Package day is the f10 day command. It prints a project's Day, which is
+// its plan for one date. It also hands a proposal to the daemon and puts a
+// task off to the next working day.
 package day
 
 import (

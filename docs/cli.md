@@ -2355,40 +2355,62 @@ It needs no Tailscale and no device token.
 
 ## Day
 
-The **Day** is a project's plan for one date: its tasks in order, each in a group, with what must land before it, what was left out and what was put off.
+The **Day** is a project's plan for one date.
+It holds the tasks in order, each in a group, with what must land before it.
+It also holds what was left out and what was put off.
 `/f10:dashboard` proposes it from the board, the requests and the handoffs, and the page lets a person change it.
 
-- **Where it is kept.** Nothing stores a Day whole. It is folded from the ledger's `day_*` rows ([ledger.md](ledger.md)), so every change stays on record, a past date reads as it stood, and every browser reads the same Day.
+- **Where it is kept.** Nothing stores a Day whole. It is folded from the ledger's `day_*` rows ([ledger.md](ledger.md)), so every change stays on record.
+  A past date then reads as it stood, and every browser reads the same Day.
   The ledger is this machine's, so the Day is too: another device reads it through this machine's daemon.
 - **What a person changed stays.** A proposal and a person's change are different rows.
-  A group, a note, a time window or a "must land before" list a person set is kept under every later proposal, a task they removed stays out, and one they added stays in.
+  A group, a note, a time window or a "must land before" list a person set is kept under every later proposal.
+  A task they removed stays out, and one they added stays in.
   Once a person reordered the Day their order holds, and a task a later proposal brings goes after the last task it must follow, else to the end.
 - **`f10 day`** prints the Day of today, or of `--date`. `--json` prints it as the API's `Day` message.
   Each task is named title first and id second.
-- **`f10 day inputs --json`** prints what a proposal is made from, in one call: `rows`, the state board's tasks with their requests, checks, review counts and the path of each one's handoff file where one exists, and `day`, the standing Day, where `yours` on a task names what the person set.
+- **`f10 day inputs --json`** prints what a proposal is made from, in one call.
+  `rows` are the state board's tasks with their requests, checks and review counts.
+  A row also has the path of its handoff file where one exists.
+  `day` is the standing Day, where `yours` on a task names what the person set.
   It reads the board fresh.
-- **`f10 day propose <file | ->`** saves a proposal read as JSON: `groups` (each a `name` and a `reason`), `tasks` in order (each a `task`, a `group`, and where they apply a `note`, `after` and a `window` with `start`, `end` and `zone`), and `left_out` (each a `task` and a `reason`).
+- **`f10 day propose <file | ->`** saves a proposal read as JSON, with three keys.
+  Each entry of `groups` has a `name` and a `reason`.
+  `tasks` is in order, and each entry has a `task` and a `group`.
+  Where they apply, an entry also has a `note`, `after` and a `window` with `start`, `end` and `zone`.
+  Each entry of `left_out` has a `task` and a `reason`.
   The daemon adds each task's request and the size of its change.
-  It refuses a key it does not know, a task the project does not know, a task named twice, a window that ends before it starts, a zone that is no IANA name and a date before today, each naming the entry.
+  It refuses a key it does not know, a task the project does not know and a task named twice.
+  It also refuses a window that ends before it starts, a zone that is no IANA name and a date before today.
+  Each refusal names the entry.
 - **Merged comes from the host.** A read with a check asks the host about the Day's unfinished requests only, in one query, and records each one that merged or closed unmerged.
-  The same query settles the requests the saved Days of the last 14 days left unfinished, so a request merged after its day's last check finishes its task in that past Day.
+  The same query settles the requests the saved Days of the last 14 days left unfinished.
+  So a request merged after its day's last check finishes its task in that past Day.
   A request closed unmerged is shown as closed and stays asked about, because it can be reopened and merged.
   The daemon asks for one project at most once in 30 seconds, however many pages are open.
   A task proposed before it had a request takes the one the board found since.
   A host that fails leaves the Day as it was and names the failure.
 - **`f10 day move <task>`** puts a task off to the next working day, by the `workdays` in `~/.f10/standup.md`.
   `--reason` says why. `--before 07:00` or `--window 06:00-07:00` is when it should land on that day, in `--zone`, an IANA name, else this machine's zone.
-  The task leaves its Day, listed there as moved, and is in the next working day's Day with its reason, its window and how ready it was: the board's stage and next move at that moment.
+  The task leaves its Day and is listed there as moved.
+  It is in the next working day's Day with its reason, its window and how ready it was.
+  How ready it was is the board's stage and next move at that moment.
   A group, a note or a "must land before" list the person set on it that day goes with it.
   It is there by the move alone. A proposal for that date can neither leave it out nor rewrite its reason and window, and only the person can.
   If nobody saves a Day on the date it moved to, it is carried into the first later date that is read.
 - **A past Day** takes no change, and still takes the host's word that a request landed.
-- **The page** (`/day`) opens with a timeline: a circle per task in order, its area following the lines changed, its colour its group, an arc from each task to one it waits on, finished tasks filled and the next one ringed.
+- **The page** (`/day`) opens with a timeline, a circle per task in order.
+  A circle's area follows the lines changed, and its colour is its group.
+  An arc joins a task to one it waits on.
+  A finished task is filled and the next one is ringed.
   Three groups have a colour of their own and any further group shares a neutral one. Every group is named in the legend and on its cards.
   Cards follow in the same order, then the tasks put off and the tasks left out, each by name with its reason.
-  A caller with the `day` scope can move a task up or down, change its group or note, add or remove a task, and move one to tomorrow with a reason and a window.
+  A caller with the `day` scope can move a task up or down, change its group or note, and add or remove a task.
+  Such a caller can also move a task to tomorrow with a reason and a window.
   A card warns from an hour before its window closes, and says so once it has.
-  The page asks the host on opening and every minute while it is visible, and reads the Day again when the event stream brings a `day_*` row, so a merge on the host and a change on another device show with no click.
+  The page asks the host on opening and every minute while it is visible.
+  It reads the Day again when the event stream brings a `day_*` row.
+  So a merge on the host and a change on another device both show with no click.
 - **A device token** made before the `day` scope existed reads the Day and cannot change it. `f10 remote token add <name> --scope read,day` makes one that can.
 
 ## Atlas

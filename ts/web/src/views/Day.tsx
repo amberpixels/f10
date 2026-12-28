@@ -42,10 +42,10 @@ const TOP = 46;
 const BASE = 84;
 
 /**
- * Timeline draws the Day in order: a circle per task sized by its change
- * and coloured by its group, an arc from each task to one it waits on, the
- * finished tasks filled, and the next one ringed. The number under a circle
- * is the task's place in the list below, which is where its name is.
+ * Timeline draws the Day in order, a circle per task. A circle is sized by
+ * the task's change and coloured by its group. An arc joins a task to one it
+ * waits on. A finished task is filled and the next one is ringed. The number
+ * under a circle is the task's place in the list below, where its name is.
  */
 export function Timeline({ day }: { day: Day }) {
   const tasks = day.tasks;
@@ -402,7 +402,7 @@ export function DayView(props: { project: string; date: string }) {
   };
 
   // read with a host check on opening and at an interval while the page is
-  // visible; a Day row from the stream reads again with no check
+  // visible. A Day row from the stream reads again with no check
   useEffect(() => {
     if (!project.trim()) return;
     let gone = false;

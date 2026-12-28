@@ -83,7 +83,7 @@ type daySources struct {
 	zone  string
 	saved func() (lookaround.Board, bool)
 	refs  func(ids []string) map[string]ledger.TaskRef
-	// states reads the host; what it gave before failing is still used
+	// states reads the host. What it gave before failing is still used
 	states   func(numbers []int) (map[int]forge.PullState, error)
 	workdays func() (calendar.Workdays, error)
 	events   func() ([]ledger.Event, error)
@@ -513,8 +513,8 @@ func edit(src daySources, in *f10v1.DayEdited) (string, error) {
 	return date, src.write(ledger.DayEdited, ledger.Observed, e.GetTask(), e)
 }
 
-// clockWindow is a window given as times of day, read on date in zone; nil
-// when neither is given.
+// clockWindow is a window given as times of day, read on date in zone. It
+// is nil when neither time is given.
 func clockWindow(start, end, zone, date string) (*f10v1.DayWindow, error) {
 	if start == "" && end == "" {
 		return nil, nil //nolint:nilnil // no window asked for

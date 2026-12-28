@@ -79,13 +79,20 @@ The hook records these from the agent's tool calls, so it does not depend on how
 Four kinds are a project's **Day**, its plan for one date ([cli.md](cli.md#day)).
 No row holds a Day whole: `f10 day` and the API fold these rows on every read, so a past date reads as it stood.
 Each payload names its date in `day`, as `YYYY-MM-DD` in the Day's zone.
-- `day_proposed`, source `claimed`: a whole proposal, with its groups in order, its tasks in order and the tasks left out.
+- `day_proposed` has the source `claimed`.
+  It is a whole proposal: its groups in order, its tasks in order and the tasks left out.
   A task's `pr`, `additions` and `deletions` are its request and the size of its change when the proposal was saved.
-- `day_edited`, source `observed`: one change a person made, in one of its keys: `order`, `group`, `note`, `after`, `window`, `added` or `removed`.
+- `day_edited` has the source `observed`.
+  It is one change a person made, held in one of its keys.
+  The keys are `order`, `group`, `note`, `after`, `window`, `added` and `removed`.
   Its row's task is the task changed, empty for an order.
   A person's change wins over every proposal, earlier or later.
-- `day_task_moved`, source `observed`: a task put off from `day` to the working day `to`, with the reason, the window, and how ready it was in `stage` and `next`.
-- `day_task_landed`, source `observed`: the host's word that the request of a task in the Day `day` merged or closed, in `state`, at the host's time `at`.
+- `day_task_moved` has the source `observed`.
+  It is a task put off from `day` to the working day `to`, with the reason and the window.
+  `stage` and `next` say how ready it was.
+- `day_task_landed` has the source `observed`.
+  It is the host's word that the request of a task in the Day `day` merged or closed.
+  `state` says which, and `at` is the host's time of that merge or close.
   It is written once per task and Day, and can be written days after `day`, when a request landed after that day's last check.
 
 A window's `start` and `end` are instants, and `zone` is the IANA zone they were given in.

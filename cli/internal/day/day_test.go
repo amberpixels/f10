@@ -212,7 +212,7 @@ func TestALaterProposalKeepsWhatThePersonChanged(t *testing.T) {
 		t.Errorf("FT-2 = %+v, want the new proposal's note", find(t, d, "FT-2"))
 	}
 
-	// FT-3 stays out though the proposal names it again; FT-8 stays in
+	// FT-3 stays out though the proposal names it again, and FT-8 stays in
 	if ids(d.Tasks) != "FT-1 FT-2 FT-8" || len(d.LeftOut) != 1 || d.LeftOut[0].Task != "FT-3" {
 		t.Errorf("tasks = %s, left out = %+v", ids(d.Tasks), d.LeftOut)
 	}

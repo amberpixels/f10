@@ -1,7 +1,7 @@
-// Package day folds a project's day_* ledger rows into the Day of a date:
-// the plan for that date, with its groups, its tasks in order, what was left
-// out and what was put off. Nothing stores a Day whole, so every reader
-// folds the same rows and every change stays on record.
+// Package day folds a project's day_* ledger rows into the Day of a date,
+// which is the plan for that date. A Day holds its groups, its tasks in
+// order, what was left out and what was put off. Nothing stores a Day whole,
+// so every reader folds the same rows and every change stays on record.
 package day
 
 import (
@@ -70,7 +70,7 @@ type Carried struct {
 	Next   string
 }
 
-// An Out is a task left out of the Day; Yours marks one a person removed.
+// An Out is a task left out of the Day. Yours marks one a person removed.
 type Out struct {
 	Task   string
 	Reason string
@@ -687,8 +687,8 @@ func (l Log) MovedOpen() []Moved {
 
 // carriedInto is the moves that carry a task into date, oldest first. A
 // task is carried into the first saved Day at or after the date its newest
-// earlier move names, and until one is saved into whichever of those dates
-// is read. One whose request was settled in a Day before date is not.
+// earlier move names. Until one is saved, it is carried into whichever of
+// those dates is read. One whose request merged in an earlier Day is not.
 func (l Log) carriedInto(date string) []*ledger.DayTaskMovedPayload {
 	newest := map[string]int{}
 
@@ -742,7 +742,7 @@ func (l Log) carriedInto(date string) []*ledger.DayTaskMovedPayload {
 }
 
 // lastItem is task as the newest proposal or addition that names it placed
-// it, so a carried task keeps its group, note and request; a copy.
+// it, so a carried task keeps its group, note and request. It is a copy.
 func (l Log) lastItem(task string) *f10v1.DayItem {
 	k := key(task)
 	out := &f10v1.DayItem{Task: task}
@@ -801,8 +801,8 @@ func (l Log) spelt(k string) string {
 }
 
 // setOn is the group, note and "must land before" list a person set on task
-// k in the Day of date, each nil when they set none, and the row of the
-// last time they added it, by its place in the log.
+// k in the Day of date, each nil when they set none. It also holds the row
+// of the last time they added the task, by its place in the log.
 func (l Log) setOn(date, k string) person {
 	var p person
 

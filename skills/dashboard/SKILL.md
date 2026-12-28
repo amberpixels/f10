@@ -12,7 +12,8 @@ argument-hint: "[<steering>]"
 - `--dry-run`: print `f10 config` and this run's procedure without running any of it, and stop (`conventions/core.md`).
   It reports which steps the rest of the argument would run.
 - `--driven`: follow `modes/driven.md`; everything below still runs.
-- `-C <checkout>`: another project's Day, by path, or by name once `F10_ROOTS` is set; passed to every `f10` call of the run.
+- `-C <checkout>`: another project's Day, by path, or by name once `F10_ROOTS` is set.
+  It is passed to every `f10` call of the run.
 - Any other text is steering for the proposal, in the user's words, such as "nothing touching billing today" or "FT-12 first".
   It wins over the step's own defaults, and never over a change the person made on the page.
 - No argument: today's Day for this checkout's project.

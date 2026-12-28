@@ -7,7 +7,8 @@ import (
 )
 
 // LocalZone is the IANA name of the machine's zone, which time.Local never
-// gives: TZ when it names one, else what /etc/localtime links to, else UTC.
+// gives. It is TZ when that names a zone, else what /etc/localtime links
+// to, else UTC.
 func LocalZone() string {
 	if tz := strings.TrimPrefix(os.Getenv("TZ"), ":"); tz != "" {
 		if _, err := time.LoadLocation(tz); err == nil && tz != "Local" {

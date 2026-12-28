@@ -378,11 +378,14 @@ A card leaves out a part that does not exist, and still finds the files of a fin
 
 ### The Day
 
-The **Day** is a project's plan for one date: the tasks to land, in order, each in a group such as "merge now" or "read closely", with what must land before it and an optional time window.
-`/f10:dashboard` proposes it and the page shows it as a timeline with a card per task.
-It is folded from a record of every change, so what a person changed outlasts any later proposal and a past date reads as it stood.
+The **Day** is a project's plan for one date: the tasks to land, in order.
+Each task is in a group such as "merge now" or "read closely".
+A task names what must land before it, and it can have a time window.
+`/f10:dashboard` proposes the Day and the page shows it as a timeline with a card per task.
+The Day is folded from a record of every change, so what a person changed outlasts any later proposal and a past date reads as it stood.
 A task finishes when the host says its request merged, never by a click.
-A task put off moves to the next working day with its reason, its window and how ready it was, and `f10 standup --json` carries it (`docs/cli.md`, **Day**).
+A task put off moves to the next working day with its reason, its window and how ready it was.
+`f10 standup --json` carries it (`docs/cli.md`, **Day**).
 
 ## Project binding
 
