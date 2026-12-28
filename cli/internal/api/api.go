@@ -40,6 +40,7 @@ func Handler(sup Supervisor) http.Handler {
 	mux.Handle(f10v1connect.NewEventServiceHandler(&eventService{}, opts...))
 	mux.Handle(f10v1connect.NewArtifactServiceHandler(&artifactService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewProjectServiceHandler(&projectService{sup: sup}, opts...))
+	mux.Handle(f10v1connect.NewDayServiceHandler(&dayService{sup: sup}, opts...))
 
 	agentsrpc.Mount(mux, agentsrpc.Options{
 		Deliverer: deliverer(sup),

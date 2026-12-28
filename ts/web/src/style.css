@@ -652,3 +652,230 @@ pre.prose {
 .settled-ask {
   font-weight: 600;
 }
+
+/* the Day: a timeline of the date's tasks, then a card per task in order.
+   The three group colours are validated as a set on each mode's surface;
+   a group past the third shares the neutral one, and every group is named
+   in the legend and on its cards, so colour never stands alone */
+.day-timeline {
+  --g0: #257de0;
+  --g1: #f47230;
+  --g2: #00b894;
+  --gx: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  margin-bottom: 0.75rem;
+  overflow-x: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  .day-timeline {
+    --g0: #338ced;
+    --g1: #e76624;
+    --g2: #00a888;
+  }
+}
+
+.day-timeline svg {
+  display: block;
+}
+
+.day-rail {
+  stroke: var(--line);
+  stroke-width: 2;
+}
+
+.day-rail.done {
+  stroke: var(--text);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.day-arc {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.day-hit {
+  fill: transparent;
+}
+
+.day-dot {
+  stroke-width: 2;
+}
+
+.day-dot.g0 {
+  --g: var(--g0);
+}
+
+.day-dot.g1 {
+  --g: var(--g1);
+}
+
+.day-dot.g2 {
+  --g: var(--g2);
+}
+
+.day-dot.gx {
+  --g: var(--gx);
+}
+
+.day-dot.planned {
+  fill: var(--surface);
+  stroke: var(--g);
+}
+
+.day-dot.finished {
+  fill: var(--g);
+  stroke: var(--surface);
+}
+
+.day-dot.closed {
+  fill: var(--surface);
+  stroke: var(--muted);
+  stroke-dasharray: 3 3;
+}
+
+.day-next {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.day-timeline a:hover .day-dot,
+.day-timeline a:focus-visible .day-dot {
+  stroke-width: 4;
+}
+
+.day-ord {
+  fill: var(--muted);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.day-ord.strong {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.day-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.day-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  background: var(--gx, var(--muted));
+}
+
+.day-swatch.g0 {
+  background: var(--g0, #257de0);
+}
+
+.day-swatch.g1 {
+  background: var(--g1, #f47230);
+}
+
+.day-swatch.g2 {
+  background: var(--g2, #00b894);
+}
+
+@media (prefers-color-scheme: dark) {
+  .day-swatch.g0 {
+    background: var(--g0, #338ced);
+  }
+
+  .day-swatch.g1 {
+    background: var(--g1, #e76624);
+  }
+
+  .day-swatch.g2 {
+    background: var(--g2, #00a888);
+  }
+}
+
+.day-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.day-card {
+  scroll-margin-top: 4rem;
+}
+
+.day-card:target {
+  border-color: var(--accent);
+}
+
+.day-ordinal {
+  min-width: 1.6em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-next-tag {
+  color: var(--text);
+  border-color: var(--text);
+  font-weight: 600;
+}
+
+.day-warn {
+  color: var(--warn);
+}
+
+.day-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+
+.day-controls .inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.day-controls .grow {
+  flex: 1 1 12rem;
+}
+
+.day-controls .grow input {
+  flex: 1;
+  min-width: 0;
+}
+
+.day-form form {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.day-add {
+  margin-top: 0.75rem;
+}
+
+.day-nav {
+  display: flex;
+  gap: 12px;
+}

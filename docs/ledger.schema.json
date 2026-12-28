@@ -213,6 +213,171 @@
       "required": [],
       "type": "object"
     },
+    "day_edited": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/day_edited.v1"
+        }
+      ]
+    },
+    "day_edited.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "added": {
+          "$ref": "#/$defs/f10.v1.DayItem"
+        },
+        "after": {
+          "$ref": "#/$defs/f10.v1.DayAfter"
+        },
+        "day": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "order": {
+          "$ref": "#/$defs/f10.v1.DayOrder"
+        },
+        "removed": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        },
+        "window": {
+          "$ref": "#/$defs/f10.v1.DayWindow"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "day_proposed": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/day_proposed.v1"
+        }
+      ]
+    },
+    "day_proposed.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "day": {
+          "type": "string"
+        },
+        "groups": {
+          "items": {
+            "$ref": "#/$defs/f10.v1.DayGroup"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "left_out": {
+          "items": {
+            "$ref": "#/$defs/f10.v1.DayLeftOut"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/$defs/f10.v1.DayItem"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "v": {
+          "const": 1
+        },
+        "zone": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "day_task_landed": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/day_task_landed.v1"
+        }
+      ]
+    },
+    "day_task_landed.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "day": {
+          "type": "string"
+        },
+        "pr": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "day_task_moved": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/day_task_moved.v1"
+        }
+      ]
+    },
+    "day_task_moved.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "day": {
+          "type": "string"
+        },
+        "next": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        },
+        "window": {
+          "$ref": "#/$defs/f10.v1.DayWindow"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "f10.v1.AgentProfile": {
       "additionalProperties": false,
       "properties": {
@@ -223,6 +388,119 @@
           "type": "string"
         },
         "model": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "f10.v1.DayAfter": {
+      "additionalProperties": false,
+      "properties": {
+        "tasks": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "f10.v1.DayGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "f10.v1.DayItem": {
+      "additionalProperties": false,
+      "properties": {
+        "additions": {
+          "type": "integer"
+        },
+        "after": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "deletions": {
+          "type": "integer"
+        },
+        "group": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "pr": {
+          "type": "integer"
+        },
+        "task": {
+          "type": "string"
+        },
+        "window": {
+          "$ref": "#/$defs/f10.v1.DayWindow"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "f10.v1.DayLeftOut": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "f10.v1.DayOrder": {
+      "additionalProperties": false,
+      "properties": {
+        "tasks": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "f10.v1.DayWindow": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "start": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "zone": {
           "type": "string"
         }
       },

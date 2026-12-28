@@ -48,6 +48,13 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 workbook step:cleanup
 2. Stop at the report, and offer the next skill in one line: /f10:review. A chained `&& /f10:...` runs instead of being offered.
 
+f10 workbook · skill dashboard - the Day proposed, saved and opened as a page
+facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
+
+1. Run the dashboard procedure.
+   $ f10 workbook step:dashboard
+2. Stop at the report.
+
 f10 workbook · skill debug - a report or a bug task traced to its cause, saved as a debug brief
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
 
@@ -345,6 +352,16 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 commit --step implement -m "<subject>" -m "[<body>]"
 3. Report the branch and each commit's sha; nothing is pushed.
    $ f10 task report ABC-1 --branch --commit <sha>
+
+f10 workbook · step dashboard - the Day proposed from the board, saved and opened
+facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
+
+1. Read what a proposal is made from: the board's rows with their requests and handoffs, and the standing Day.
+   $ f10 day inputs --json
+2. Save the whole proposal from a file; the binary keeps what the person changed and prints the Day as saved.
+   $ f10 day propose <file>
+3. Open the Day's page; a driven run prints the link and opens nothing.
+   $ f10 dashboard --day --link
 
 f10 workbook · step debug - a report traced to its cause, then attributed
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10

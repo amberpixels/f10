@@ -9,6 +9,7 @@ import { Agents } from "./views/Agents";
 import { ArtifactView } from "./views/Artifact";
 import { Board } from "./views/Board";
 import { Capture } from "./views/Capture";
+import { DayView } from "./views/Day";
 import { DemoView } from "./views/Demo";
 import { Home } from "./views/Home";
 import { Inbox } from "./views/Inbox";
@@ -23,6 +24,7 @@ function tabs(): Tab[] {
   const c = caller.value;
   return [
     { path: "/project", label: "Home", show: can(c, P.board) },
+    { path: "/day", label: "Day", show: can(c, P.day) },
     { path: "/runs", label: "Runs", show: can(c, P.status) },
     { path: "/agents", label: "Agents", show: can(c, P.listAgents) && can(c, P.listWorkspaces) },
     { path: "/inbox", label: "Inbox", show: can(c, P.listAsks), badge: openAsks.value?.length },
@@ -46,6 +48,8 @@ function Page() {
   switch (path === "/" ? landing() : path) {
     case "/project":
       return <Home project={proj} />;
+    case "/day":
+      return <DayView project={proj} date={get("d")} />;
     case "/inbox":
       return <Inbox />;
     case "/agents":

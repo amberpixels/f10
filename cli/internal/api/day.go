@@ -1,0 +1,876 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/board"
+	"github.com/amberpixels/f10/cli/internal/calendar"
+	"github.com/amberpixels/f10/cli/internal/day"
+	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/scope"
+	"github.com/amberpixels/f10/cli/internal/target"
+)
+
+const (
+	// dayCheckEvery is how often the host is asked for one project, however
+	// many pages are open on its Day.
+	dayCheckEvery = 30 * time.Second
+	// dayCheckDays is how far back a Day's unfinished requests stay asked
+	// about, so a check never grows with the history.
+	dayCheckDays = 14
+)
+
+// dayStates reads where requests stand from the project's host, the way the
+// board reaches it. A test swaps it.
+var dayStates = func(ctx context.Context, t *target.Target, numbers []int) (map[int]forge.PullState, error) {
+	h, err := hostops.HostOf(t)
+	if err != nil {
+		return nil, err
+	}
+
+	host := h.Host
+	host.RetryTransient = true
+
+	states, errs := host.PullsState(ctx, numbers)
+
+	var failed []error
+
+	for _, n := range numbers {
+		if err := errs[n]; err != nil && !errors.Is(err, forge.ErrNotFound) {
+			failed = append(failed, err)
+		}
+	}
+
+	return states, errors.Join(failed...)
+}
+
+type dayService struct {
+	sup Supervisor
+
+	mu     sync.Mutex
+	checks map[string]*dayCheck // by project id
+}
+
+// dayCheck is what the last host read of a project gave.
+type dayCheck struct {
+	at time.Time // when the read started, which spaces the reads
+	// answered is when the host last answered, zero while the first read runs
+	answered time.Time
+	err      string
+	states   map[int]forge.PullState
+}
+
+// daySources is where a Day's facts come from besides its rows.
+type daySources struct {
+	place ledger.Place
+	now   time.Time
+	zone  string
+	saved func() (lookaround.Board, bool)
+	refs  func(ids []string) map[string]ledger.TaskRef
+	// states reads the host. What it gave before failing is still used
+	states   func(numbers []int) (map[int]forge.PullState, error)
+	workdays func() (calendar.Workdays, error)
+	events   func() ([]ledger.Event, error)
+	record   func(events ...ledger.Event)
+}
+
+func (src daySources) today() string { return src.now.Format(time.DateOnly) }
+
+func (src daySources) log() (day.Log, error) {
+	events, err := src.events()
+	if err != nil {
+		return day.Log{}, err
+	}
+
+	return day.Read(events), nil
+}
+
+// write records one row of the Day, about task when it names one.
+func (src daySources) write(kind, source, task string, payload proto.Message) error {
+	e, err := ledger.NewEvent(kind, payload)
+	if err != nil {
+		return err
+	}
+
+	e.Project, e.ProjectLocal, e.Checkout = src.place.Project, src.place.ProjectLocal, src.place.Checkout
+	e.Task, e.Source = task, source
+
+	src.record(e)
+
+	return nil
+}
+
+// rows is the saved board's rows by task id, upper case.
+func (src daySources) rows() map[string]lookaround.Row {
+	saved, _ := src.saved()
+	out := map[string]lookaround.Row{}
+
+	for _, r := range saved.Rows {
+		if r.Task != nil {
+			out[strings.ToUpper(r.Task.ID)] = r
+		}
+	}
+
+	return out
+}
+
+// dateOf is the date a request names, today when it names none.
+func (src daySources) dateOf(date string) (string, error) {
+	if date == "" {
+		return src.today(), nil
+	}
+
+	if !day.ValidDate(date) {
+		return "", invalid("date " + strconv.Quote(date) + " is not a date like 2026-12-28")
+	}
+
+	return date, nil
+}
+
+// openDate is dateOf for a write: a Day before today takes no change.
+func (src daySources) openDate(date string) (string, error) {
+	date, err := src.dateOf(date)
+	if err != nil {
+		return "", err
+	}
+
+	if date < src.today() {
+		return "", invalid("the Day of " + date + " is past, and a past Day takes no change")
+	}
+
+	return date, nil
+}
+
+func (s *dayService) GetDay(
+	ctx context.Context, req *connect.Request[f10v1.GetDayRequest],
+) (*connect.Response[f10v1.GetDayResponse], error) {
+	m := req.Msg
+
+	src, err := s.sources(ctx, req, m.GetProject(), m.GetCaller())
+	if err != nil {
+		return nil, err
+	}
+
+	date, err := src.dateOf(m.GetDate())
+	if err != nil {
+		return nil, err
+	}
+
+	if m.GetCheck() {
+		s.check(src)
+	}
+
+	d, err := s.day(src, date)
+	if err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(&f10v1.GetDayResponse{Day: d}), nil
+}
+
+func (s *dayService) ProposeDay(
+	ctx context.Context, req *connect.Request[f10v1.ProposeDayRequest],
+) (*connect.Response[f10v1.ProposeDayResponse], error) {
+	m := req.Msg
+
+	src, err := s.sources(ctx, req, m.GetProject(), m.GetCaller())
+	if err != nil {
+		return nil, err
+	}
+
+	date, err := propose(src, m.GetProposal())
+	if err != nil {
+		return nil, err
+	}
+
+	d, err := s.day(src, date)
+	if err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(&f10v1.ProposeDayResponse{Day: d}), nil
+}
+
+func (s *dayService) EditDay(
+	ctx context.Context, req *connect.Request[f10v1.EditDayRequest],
+) (*connect.Response[f10v1.EditDayResponse], error) {
+	m := req.Msg
+
+	src, err := s.sources(ctx, req, m.GetProject(), m.GetCaller())
+	if err != nil {
+		return nil, err
+	}
+
+	date, err := edit(src, m.GetEdit())
+	if err != nil {
+		return nil, err
+	}
+
+	d, err := s.day(src, date)
+	if err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(&f10v1.EditDayResponse{Day: d}), nil
+}
+
+func (s *dayService) MoveTask(
+	ctx context.Context, req *connect.Request[f10v1.MoveTaskRequest],
+) (*connect.Response[f10v1.MoveTaskResponse], error) {
+	m := req.Msg
+
+	src, err := s.sources(ctx, req, m.GetProject(), m.GetCaller())
+	if err != nil {
+		return nil, err
+	}
+
+	date, to, err := move(src, m)
+	if err != nil {
+		return nil, err
+	}
+
+	d, err := s.day(src, date)
+	if err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(&f10v1.MoveTaskResponse{Day: d, To: to}), nil
+}
+
+func (s *dayService) sources(
+	ctx context.Context, req connect.AnyRequest, project string, caller *f10v1.CallerContext,
+) (daySources, error) {
+	ctx, c := withCaller(ctx, req, caller)
+
+	t, err := callerTarget(ctx, s.sup, project, c, "day")
+	if err != nil {
+		return daySources{}, err
+	}
+
+	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
+	place := ledger.Where(ctx, main)
+
+	return daySources{
+		place: place,
+		now:   time.Now(),
+		zone:  day.LocalZone(),
+		saved: func() (lookaround.Board, bool) {
+			cfg, _, err := scope.ReadBoardConfig()
+			if err != nil {
+				return lookaround.Board{}, false
+			}
+
+			return board.Saved(ctx, t, time.Now(), board.People(cfg.People))
+		},
+		refs: func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, place.Project, ids) },
+		states: func(numbers []int) (map[int]forge.PullState, error) {
+			return dayStates(ctx, t, numbers)
+		},
+		workdays: scope.ReadWorkdays,
+		events: func() ([]ledger.Event, error) {
+			return ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{Project: place.Project, Kinds: day.Kinds})
+		},
+		record: func(events ...ledger.Event) { ledger.Record(ctx, events...) },
+	}, nil
+}
+
+// unknown is the ids of tasks the project does not know: neither on the saved
+// board nor among the tasks the ledger has seen.
+func (src daySources) unknown(rows map[string]lookaround.Row, ids []string) []string {
+	var ask []string
+
+	for _, id := range ids {
+		if _, ok := rows[strings.ToUpper(id)]; !ok {
+			ask = append(ask, id)
+		}
+	}
+
+	if len(ask) == 0 {
+		return nil
+	}
+
+	seen := map[string]bool{}
+	for id := range src.refs(ask) {
+		seen[strings.ToUpper(id)] = true
+	}
+
+	var out []string
+
+	for _, id := range ask {
+		if !seen[strings.ToUpper(id)] {
+			out = append(out, id)
+		}
+	}
+
+	return out
+}
+
+// validWindow checks a window and names the zone of one that names none.
+// nil and a window with neither end are both no window.
+func validWindow(w *f10v1.DayWindow, zone string) error {
+	if w.GetStart() == nil && w.GetEnd() == nil {
+		return nil
+	}
+
+	if w.GetZone() == "" {
+		w.Zone = zone
+	}
+
+	if _, err := time.LoadLocation(w.GetZone()); err != nil || w.GetZone() == "Local" {
+		return invalid("zone " + strconv.Quote(w.GetZone()) + " is not a zone like Europe/Kyiv")
+	}
+
+	if w.GetStart() != nil && w.GetEnd() != nil && !w.GetEnd().AsTime().After(w.GetStart().AsTime()) {
+		return invalid("a window ends after it starts")
+	}
+
+	return nil
+}
+
+// fill gives a placed task its request, from the saved board.
+func fill(it *f10v1.DayItem, rows map[string]lookaround.Row) {
+	if it.GetPr() == 0 {
+		if pr := rows[strings.ToUpper(it.GetTask())].Where.PR; pr != nil {
+			it.Pr = int32(pr.Number) //nolint:gosec // a request number
+		}
+	}
+}
+
+// sized gives each placed task the size of its change, read from the host.
+func sized(src daySources, items []*f10v1.DayItem) {
+	var numbers []int
+
+	for _, it := range items {
+		if it.GetPr() > 0 {
+			numbers = append(numbers, int(it.GetPr()))
+		}
+	}
+
+	if len(numbers) == 0 {
+		return
+	}
+
+	// a host that fails leaves the sizes out: the proposal is still saved
+	states, _ := src.states(numbers)
+
+	for _, it := range items {
+		if st, ok := states[int(it.GetPr())]; ok {
+			it.Additions, it.Deletions = int32(st.Additions), int32(st.Deletions) //nolint:gosec // line counts
+		}
+	}
+}
+
+// propose saves a proposal and returns its date.
+func propose(src daySources, in *f10v1.DayProposed) (string, error) {
+	if in == nil {
+		return "", invalid("a proposal is needed")
+	}
+
+	p, _ := proto.Clone(in).(*f10v1.DayProposed)
+
+	date, err := src.openDate(p.GetDay())
+	if err != nil {
+		return "", err
+	}
+
+	p.Day, p.Zone = date, cmp.Or(p.GetZone(), src.zone)
+	if _, err := time.LoadLocation(p.GetZone()); err != nil || p.GetZone() == "Local" {
+		return "", invalid("zone " + strconv.Quote(p.GetZone()) + " is not a zone like Europe/Kyiv")
+	}
+
+	var ids []string
+
+	for i, it := range p.GetTasks() {
+		if !artifactTask.MatchString(it.GetTask()) {
+			return "", invalid(fmt.Sprintf("tasks[%d]: %q is not a task id", i, it.GetTask()))
+		}
+
+		if slices.ContainsFunc(ids, func(id string) bool { return strings.EqualFold(id, it.GetTask()) }) {
+			return "", invalid(fmt.Sprintf("tasks[%d]: %s is in the proposal twice", i, it.GetTask()))
+		}
+
+		if err := validWindow(it.GetWindow(), p.GetZone()); err != nil {
+			return "", fmt.Errorf("tasks[%d] %s: %w", i, it.GetTask(), err)
+		}
+
+		ids = append(ids, it.GetTask())
+	}
+
+	for i, o := range p.GetLeftOut() {
+		if !artifactTask.MatchString(o.GetTask()) {
+			return "", invalid(fmt.Sprintf("left_out[%d]: %q is not a task id", i, o.GetTask()))
+		}
+	}
+
+	rows := src.rows()
+	if unknown := src.unknown(rows, ids); len(unknown) > 0 {
+		return "", invalid("the project knows no task " + strings.Join(unknown, ", "))
+	}
+
+	for _, it := range p.GetTasks() {
+		fill(it, rows)
+	}
+
+	sized(src, p.GetTasks())
+
+	return date, src.write(ledger.DayProposed, ledger.Claimed, "", p)
+}
+
+// edit saves one change a person made and returns its date.
+//
+//nolint:cyclop // one case per kind of change, each with its own refusal
+func edit(src daySources, in *f10v1.DayEdited) (string, error) {
+	if in == nil || in.GetChange() == nil {
+		return "", invalid("a change is needed")
+	}
+
+	e, _ := proto.Clone(in).(*f10v1.DayEdited)
+
+	date, err := src.openDate(e.GetDay())
+	if err != nil {
+		return "", err
+	}
+
+	e.Day = date
+
+	log, err := src.log()
+	if err != nil {
+		return "", err
+	}
+
+	d := log.Day(date)
+	inDay := func() error {
+		if !slices.ContainsFunc(d.Tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, e.GetTask()) }) {
+			return invalid("task " + strconv.Quote(e.GetTask()) + " is not in the Day of " + date)
+		}
+
+		return nil
+	}
+
+	switch c := e.GetChange().(type) {
+	case *f10v1.DayEdited_Order:
+		if len(c.Order.GetTasks()) == 0 {
+			return "", invalid("an order names its tasks")
+		}
+
+		e.Task = ""
+	case *f10v1.DayEdited_Window:
+		if err := validWindow(c.Window, cmp.Or(d.Zone, src.zone)); err != nil {
+			return "", err
+		}
+
+		if c.Window == nil {
+			c.Window = &f10v1.DayWindow{}
+		}
+
+		if err := inDay(); err != nil {
+			return "", err
+		}
+	case *f10v1.DayEdited_Added:
+		if c.Added == nil {
+			c.Added = &f10v1.DayItem{}
+		}
+
+		task := cmp.Or(e.GetTask(), c.Added.GetTask())
+		if !artifactTask.MatchString(task) {
+			return "", invalid("task " + strconv.Quote(task) + " is not a task id")
+		}
+
+		rows := src.rows()
+		if unknown := src.unknown(rows, []string{task}); len(unknown) > 0 {
+			return "", invalid("the project knows no task " + task)
+		}
+
+		if err := validWindow(c.Added.GetWindow(), cmp.Or(d.Zone, src.zone)); err != nil {
+			return "", err
+		}
+
+		e.Task, c.Added.Task = task, task
+		fill(c.Added, rows)
+		sized(src, []*f10v1.DayItem{c.Added})
+	default:
+		if err := inDay(); err != nil {
+			return "", err
+		}
+	}
+
+	return date, src.write(ledger.DayEdited, ledger.Observed, e.GetTask(), e)
+}
+
+// clockWindow is a window given as times of day, read on date in zone. It
+// is nil when neither time is given.
+func clockWindow(start, end, zone, date string) (*f10v1.DayWindow, error) {
+	if start == "" && end == "" {
+		return nil, nil //nolint:nilnil // no window asked for
+	}
+
+	loc, err := time.LoadLocation(zone)
+	if err != nil || zone == "Local" {
+		return nil, invalid("zone " + strconv.Quote(zone) + " is not a zone like Europe/Kyiv")
+	}
+
+	w := &f10v1.DayWindow{Zone: zone}
+
+	for _, c := range []struct {
+		clock string
+		into  **timestamppb.Timestamp
+	}{{start, &w.Start}, {end, &w.End}} {
+		if c.clock == "" {
+			continue
+		}
+
+		t, err := time.ParseInLocation(time.DateOnly+" 15:04", date+" "+c.clock, loc)
+		if err != nil {
+			return nil, invalid(strconv.Quote(c.clock) + " is not a time like 07:00")
+		}
+
+		*c.into = timestamppb.New(t)
+	}
+
+	return w, nil
+}
+
+// move puts a task off to the next working day, and returns the date it
+// left and the date it goes to.
+func move(src daySources, m *f10v1.MoveTaskRequest) (string, string, error) {
+	date, err := src.openDate(m.GetDate())
+	if err != nil {
+		return "", "", err
+	}
+
+	log, err := src.log()
+	if err != nil {
+		return "", "", err
+	}
+
+	d := log.Day(date)
+
+	at := slices.IndexFunc(d.Tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, m.GetTask()) })
+	if at < 0 {
+		return "", "", invalid("task " + strconv.Quote(m.GetTask()) + " is not in the Day of " + date)
+	}
+
+	if d.Tasks[at].State == day.Finished {
+		return "", "", invalid(
+			"task " + d.Tasks[at].ID + " is finished: its request merged, so there is nothing to put off",
+		)
+	}
+
+	workdays, err := src.workdays()
+	if err != nil {
+		return "", "", err
+	}
+
+	from, _ := time.ParseInLocation(time.DateOnly, date, src.now.Location())
+	to := calendar.NextWorkday(from, workdays).Format(time.DateOnly)
+
+	w, _ := proto.Clone(m.GetWindow()).(*f10v1.DayWindow)
+	if w == nil {
+		if w, err = clockWindow(
+			m.GetStartClock(),
+			m.GetEndClock(),
+			cmp.Or(m.GetZone(), d.Zone, src.zone),
+			to,
+		); err != nil {
+			return "", "", err
+		}
+	}
+
+	if err := validWindow(w, cmp.Or(d.Zone, src.zone)); err != nil {
+		return "", "", err
+	}
+	task := d.Tasks[at].ID
+	row := src.rows()[strings.ToUpper(task)]
+
+	return date, to, src.write(ledger.DayTaskMoved, ledger.Observed, task, &f10v1.DayTaskMoved{
+		Day: date, Task: task, To: to, Reason: strings.TrimSpace(m.GetReason()), Window: w,
+		Stage: row.Stage, Next: cmp.Or(row.Next.Text, row.Next.Command),
+	})
+}
+
+// check asks the host about the requests today's Day and the recent saved
+// Days left unfinished, and records each one that merged or closed. It asks
+// for one project at most once in dayCheckEvery, and a failure only leaves
+// the Day as folded.
+func (s *dayService) check(src daySources) {
+	s.mu.Lock()
+
+	if s.checks == nil {
+		s.checks = map[string]*dayCheck{}
+	}
+
+	last := s.checks[src.place.Project]
+	if last != nil && src.now.Sub(last.at) < dayCheckEvery {
+		s.mu.Unlock()
+
+		return
+	}
+
+	// the slot is taken before the read, so pages opening together ask once
+	c := &dayCheck{at: src.now}
+	if last != nil {
+		c.states, c.answered, c.err = last.states, last.answered, last.err
+	}
+
+	s.checks[src.place.Project] = c
+	s.mu.Unlock()
+
+	states, err := settle(src)
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	// a page reading meanwhile holds a copy, so the slot is written only here
+	c.answered, c.err = src.now, ""
+	if err != nil {
+		c.err = err.Error()
+	}
+
+	if states != nil {
+		c.states = states
+	}
+}
+
+// settle reads the host once for every pending request, records what
+// landed, and returns what it read.
+func settle(src daySources) (map[int]forge.PullState, error) {
+	log, err := src.log()
+	if err != nil {
+		return nil, err
+	}
+
+	pending := log.Pending(src.today(), dayCheckDays)
+	rows := src.rows()
+
+	var numbers []int
+
+	for i := range pending {
+		p := &pending[i]
+
+		// a task proposed with no request takes the one the board found since
+		if pr := rows[strings.ToUpper(p.Task)].Where.PR; p.PR == 0 && pr != nil {
+			p.PR = pr.Number
+		}
+
+		if p.PR > 0 && !slices.Contains(numbers, p.PR) {
+			numbers = append(numbers, p.PR)
+		}
+	}
+
+	if len(numbers) == 0 {
+		return map[int]forge.PullState{}, nil
+	}
+
+	states, err := src.states(numbers)
+
+	for _, p := range pending {
+		st, ok := states[p.PR]
+		if !ok || st.Status != forge.Merged && st.Status != forge.Closed {
+			continue
+		}
+
+		// a request already recorded as closed is asked about again, since it
+		// can be reopened and merged, and is not recorded as closed twice
+		if st.Status == forge.Closed && p.State == day.Closed {
+			continue
+		}
+
+		landed := &f10v1.DayTaskLanded{
+			Day: p.Day, Task: p.Task, Pr: int32(p.PR), State: day.Merged, //nolint:gosec // a request number
+			At: timestamppb.New(st.MergedAt),
+		}
+		if st.Status == forge.Closed {
+			landed.State, landed.At = day.ClosedLanded, timestamppb.New(st.ClosedAt)
+		}
+
+		if werr := src.write(ledger.DayTaskLanded, ledger.Observed, p.Task, landed); werr != nil {
+			err = errors.Join(err, werr)
+		}
+	}
+
+	return states, err
+}
+
+// day is the Day of date as the API carries it: the fold, with each task's
+// title, request and board state beside it.
+//
+//nolint:funlen // one message, built field by field
+func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
+	log, err := src.log()
+	if err != nil {
+		return nil, err
+	}
+
+	d := log.Day(date)
+	rows := src.rows()
+
+	// a copy taken under the lock: a check may be filling the slot meanwhile
+	var check dayCheck
+
+	s.mu.Lock()
+	if c := s.checks[src.place.Project]; c != nil {
+		check = *c
+	}
+	s.mu.Unlock()
+
+	// every id the Day names, its title asked of the ledger where the board has none
+	var missing []string
+
+	want := func(id string) {
+		if rows[strings.ToUpper(id)].Task == nil || rows[strings.ToUpper(id)].Task.Title == "" {
+			missing = append(missing, id)
+		}
+	}
+
+	for _, t := range d.Tasks {
+		want(t.ID)
+
+		for _, a := range t.After {
+			want(a)
+		}
+	}
+
+	for _, o := range d.LeftOut {
+		want(o.Task)
+	}
+
+	for _, m := range d.Moved {
+		want(m.Task)
+	}
+
+	refs := map[string]ledger.TaskRef{}
+
+	if len(missing) > 0 {
+		for id, r := range src.refs(missing) {
+			refs[strings.ToUpper(id)] = r
+		}
+	}
+
+	ref := func(id string) *f10v1.TaskRef {
+		if r := rows[strings.ToUpper(id)]; r.Task != nil && r.Task.Title != "" {
+			return boardTaskOf(r.Task).GetRef()
+		}
+
+		if r, ok := refs[strings.ToUpper(id)]; ok {
+			return &f10v1.TaskRef{Id: r.ID, Title: r.Title, Url: r.URL, ApiUrl: r.APIURL}
+		}
+
+		return &f10v1.TaskRef{Id: id}
+	}
+
+	out := &f10v1.Day{
+		Date: d.Date, Zone: cmp.Or(d.Zone, src.zone), Saved: d.Saved, Editable: date >= src.today(),
+		Next: d.Next, Earlier: d.Earlier, Later: d.Later, CheckError: check.err,
+	}
+	if !check.answered.IsZero() {
+		out.CheckedAt = timestamppb.New(check.answered)
+	}
+
+	for _, g := range d.Groups {
+		out.Groups = append(out.Groups, &f10v1.DayGroup{Name: g.Name, Reason: g.Reason})
+	}
+
+	for _, t := range d.Tasks {
+		out.Tasks = append(out.Tasks, dayTask(src, t, rows[strings.ToUpper(t.ID)], check.states, ref))
+	}
+
+	for _, o := range d.LeftOut {
+		out.LeftOut = append(out.LeftOut, &f10v1.DayOut{Task: ref(o.Task), Reason: o.Reason, Yours: o.Yours})
+	}
+
+	for _, m := range d.Moved {
+		out.Moved = append(out.Moved, &f10v1.DayMoved{
+			Task: ref(m.Task), To: m.To, Reason: m.Reason, Window: m.Window, Stage: m.Stage, Next: m.Next,
+		})
+	}
+
+	return out, nil
+}
+
+//
+//nolint:lostfield // the request is the board's own ref where the board holds it, converted by prRefOf
+func dayTask(
+	src daySources, t day.Task, row lookaround.Row, states map[int]forge.PullState, ref func(string) *f10v1.TaskRef,
+) *f10v1.DayTask {
+	out := &f10v1.DayTask{
+		Task: ref(t.ID), Group: t.Group, Note: t.Note, Window: t.Window, Yours: t.Yours,
+		Additions: int32(t.Additions), Deletions: int32(t.Deletions), //nolint:gosec // line counts
+		State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED, Stage: row.Stage,
+	}
+
+	for _, a := range t.After {
+		out.After = append(out.After, ref(a))
+	}
+
+	if row.Next.Command != "" || row.Next.Text != "" {
+		out.Next = &f10v1.Next{Command: row.Next.Command, Text: row.Next.Text}
+	}
+
+	if c := t.Carried; c != nil {
+		out.Carried = &f10v1.DayCarried{From: c.From, Reason: c.Reason, Stage: c.Stage, Next: c.Next}
+	}
+
+	number := t.PR
+	if pr := row.Where.PR; number == 0 && pr != nil {
+		number = pr.Number
+	}
+
+	st, read := states[number]
+
+	switch pr := row.Where.PR; {
+	case number == 0:
+	case pr != nil && pr.Number == number:
+		out.Pr = prRefOf(pr)
+	case read:
+		out.Pr = &f10v1.PrRef{Number: prNumber(number), Title: st.Title, Url: st.URL, State: st.Status}
+	default:
+		out.Pr = &f10v1.PrRef{Number: prNumber(number), Url: requestURL(src.place.Project, number)}
+	}
+
+	// the size as last read, which a push since the proposal may have moved
+	if read {
+		out.Additions, out.Deletions = int32(st.Additions), int32(st.Deletions) //nolint:gosec // line counts
+	}
+
+	switch t.State {
+	case day.Finished:
+		out.State = f10v1.DayTaskState_DAY_TASK_STATE_FINISHED
+	case day.Closed:
+		out.State = f10v1.DayTaskState_DAY_TASK_STATE_CLOSED
+	}
+
+	if out.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_PLANNED {
+		out.LandedAt = timestamppb.New(t.LandedAt)
+
+		// the saved board can be older than the host's word that it landed
+		if out.GetPr() != nil {
+			out.Pr.State = forge.Merged
+			if t.State == day.Closed {
+				out.Pr.State = forge.Closed
+			}
+		}
+	}
+
+	return out
+}
+
+// prNumber is a request's number as the messages carry it.
+func prNumber(n int) int32 {
+	return int32(n) //nolint:gosec // a request number
+}

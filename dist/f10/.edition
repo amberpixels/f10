@@ -8,6 +8,7 @@ skills:
     - catchup
     - ci
     - cleanup
+    - dashboard
     - debug
     - demo
     - explain
@@ -24,4 +25,4 @@ skills:
     - standup
     - start
     - status
-commands: 146830dff5ed4448
+commands: 67c58e8eb62e7e71

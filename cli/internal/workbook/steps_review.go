@@ -1,7 +1,7 @@
 package workbook
 
 // The steps that review a change and settle what the review found, plus the
-// standalone readers: standup, explain and audit.
+// standalone readers: standup, dashboard, explain and audit.
 
 const (
 	sReview     = "steps/review.md"
@@ -19,6 +19,7 @@ func init() {
 	step("review-ci", "the remote review on the PR read into a findings file", reviewCIStep)
 	step("resolve", "a verdict per finding, fixes made and verified", resolveStep)
 	step("standup", "the status report since the last standup", standupStep)
+	step("dashboard", "the Day proposed from the board, saved and opened", dashboardStep)
 	step("explain", "a change or a concept explained to a peer", explainStep)
 	step("audit", "a big-picture review of what shipped over a window", auditStep)
 }
@@ -197,6 +198,28 @@ func standupStep(_ Facts, _ Args) []Action {
 				line(cli("task", "open").F("link", "").A("<id>")),
 				line(cli("task", "read").F("no-images", "").A("<id>")),
 			},
+		},
+	}
+}
+
+func dashboardStep(_ Facts, a Args) []Action {
+	open := cli("dashboard").F("day", "")
+	if a.Driven {
+		open = open.F("link", "")
+	}
+
+	return []Action{
+		{
+			Text: "Read what a proposal is made from: the board's rows with their requests and handoffs, and the standing Day.",
+			Run:  []Line{line(cli("day", "inputs").F("json", ""))},
+		},
+		{
+			Text: "Save the whole proposal from a file; the binary keeps what the person changed and prints the Day as saved.",
+			Run:  []Line{line(cli("day", "propose").A("<file>"))},
+		},
+		{
+			Text: "Open the Day's page; a driven run prints the link and opens nothing.",
+			Run:  []Line{line(open)},
 		},
 	}
 }

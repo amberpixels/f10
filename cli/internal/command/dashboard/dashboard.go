@@ -28,6 +28,7 @@ func Command() *cli.Command {
 			"signs in again.",
 		Flags: []cli.Flag{
 			&cli.BoolFlag{Name: "link", Usage: "print the link and open nothing"},
+			&cli.BoolFlag{Name: "day", Usage: "open at today's Day, the plan for the date, instead of the home"},
 		},
 		Action: run,
 	}
@@ -50,7 +51,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 			cmp.Or(d.Reason, "no reason given"), edition.CLI())
 	}
 
-	link := Link(d.Addr, home(ctx, cmd), d.Code)
+	link := Link(d.Addr, home(ctx, cmd), d.Code, cmd.Bool("day"))
 
 	if _, err := fmt.Fprintln(cmd.Writer, link); err != nil {
 		return err
@@ -80,13 +81,18 @@ func home(ctx context.Context, cmd *cli.Command) string {
 	return cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
 }
 
-// Link is the page's address for a project's main checkout, the code in its
-// fragment: a fragment reaches no server and no Referer.
-func Link(addr, main, code string) string {
+// Link is the page's address for a project's main checkout, its home or
+// with day its Day, the code in its fragment: a fragment reaches no server
+// and no Referer.
+func Link(addr, main, code string, day bool) string {
 	u := url.URL{Scheme: "http", Host: addr, Path: "/", Fragment: "code=" + code}
 
 	if main != "" {
 		u.Path = "/project"
+		if day {
+			u.Path = "/day"
+		}
+
 		u.RawQuery = url.Values{"p": {main}}.Encode()
 	}
 

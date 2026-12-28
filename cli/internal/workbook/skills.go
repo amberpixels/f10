@@ -33,6 +33,7 @@ func init() {
 	skill("audit", "review what shipped over a window", stepsSkill("", "audit"))
 	skill("brainstorm", "think an idea through before it becomes a task", stepsSkill("", "brainstorm"))
 	skill("standup", "a status report since the last standup", standupSkill)
+	skill("dashboard", "the Day proposed, saved and opened as a page", stepsSkill("", "dashboard"))
 	skill("start", "start tasks, each in its own worktree and agent", startSkill)
 	skill(
 		"finish",

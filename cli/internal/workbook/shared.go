@@ -34,6 +34,7 @@ var StepCarriers = map[string][]string{
 	"review-ci":       {"resolve", "review", "ship"},
 	"review-host":     {"resolve", "review", "ship"},
 	"standup":         {"standup"},
+	"dashboard":       {"dashboard"},
 }
 
 // The source files anchors point into, named once.

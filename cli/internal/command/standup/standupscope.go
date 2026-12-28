@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -80,8 +81,15 @@ func readLedger(ctx context.Context, t *target.Target, main string, since time.T
 		return nil, fmt.Errorf("ledger: %w", err)
 	}
 
+	// the Day's rows are read whole: a task put off before the period can still be due
+	days, err := ledger.ReadEvents(ctx, path, ledger.Filter{Project: ledger.Where(ctx, main).Project, Kinds: day.Kinds})
+	if err != nil {
+		return nil, fmt.Errorf("ledger: %w", err)
+	}
+
 	l := &standup.Ledger{
 		Events:     events,
+		Days:       days,
 		Checkouts:  []string{main, t.Layout.CheckoutRoot},
 		WorktreeOf: func(branch string) string { return worktree.SiblingPath(main, branch) },
 		Until:      time.Now(),

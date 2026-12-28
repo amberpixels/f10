@@ -204,6 +204,7 @@ type Report struct {
 	Other    Other
 	Reviewed []ReviewedPR
 	Drives   []Drive
+	Moved    []Moved
 	Warnings []string
 }
 
@@ -383,6 +384,7 @@ func Group(in Input) Report {
 
 	if in.Ledger != nil {
 		rep.Drives = DriveSummaries(in.Repo, in.Ledger.Drives, since, in.Ledger.Until, active, shipped)
+		rep.Moved = movedTasks(in.Ledger.Days, tasks, since, in.Ledger.Until)
 	}
 
 	slices.SortFunc(rep.Tasks, func(a, b Task) int { return compareIDs(a.ID, b.ID) })

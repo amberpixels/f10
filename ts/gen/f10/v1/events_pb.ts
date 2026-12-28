@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/events.proto.
  */
 export const file_f10_v1_events: GenFile = /*@__PURE__*/
-  fileDesc("ChNmMTAvdjEvZXZlbnRzLnByb3RvEgZmMTAudjEiXwoSV2F0Y2hFdmVudHNSZXF1ZXN0Eg0KBWFmdGVyGAEgASgJEg8KB3Byb2plY3QYAiABKAkSDAoEdGFzaxgDIAEoCRIMCgR0YWlsGAQgASgIEg0KBWtpbmRzGAUgAygJIkMKE1dhdGNoRXZlbnRzUmVzcG9uc2USHAoFZXZlbnQYASABKAsyDS5mMTAudjEuRXZlbnQSDgoGY3Vyc29yGAIgASgJIqILCgVFdmVudBIKCgJpZBgBIAEoCRIMCgRraW5kGAIgASgJEg8KB3Byb2plY3QYAyABKAkSDAoEdGFzaxgEIAEoCRImCgJhdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHc2Vzc2lvbhgGIAEoCRIQCghjaGVja291dBgHIAEoCRIOCgZicmFuY2gYCCABKAkSKQoLcnVuX3N0YXJ0ZWQYCiABKAsyEi5mMTAudjEuUnVuU3RhcnRlZEgAEisKDHN0ZXBfZW50ZXJlZBgLIAEoCzITLmYxMC52MS5TdGVwRW50ZXJlZEgAEi0KDXRhc2tfZmluaXNoZWQYDCABKAsyFC5mMTAudjEuVGFza0ZpbmlzaGVkSAASMQoPc2Vzc2lvbl9zdG9wcGVkGA0gASgLMhYuZjEwLnYxLlNlc3Npb25TdG9wcGVkSAASJQoJdHVybl91c2VkGA4gASgLMhAuZjEwLnYxLlR1cm5Vc2VkSAASLQoNdGFza19jYXB0dXJlZBgPIAEoCzIULmYxMC52MS5UYXNrQ2FwdHVyZWRIABIlCglwcl9vcGVuZWQYECABKAsyEC5mMTAudjEuUHJPcGVuZWRIABImCgljb21taXR0ZWQYESABKAsyES5mMTAudjEuQ29tbWl0dGVkSAASIAoGcHVzaGVkGBIgASgLMg4uZjEwLnYxLlB1c2hlZEgAEisKDHdhaXRfc3RhcnRlZBgTIAEoCzITLmYxMC52MS5XYWl0U3RhcnRlZEgAEicKCndhaXRfZW5kZWQYFCABKAsyES5mMTAudjEuV2FpdEVuZGVkSAASJwoKcGxhbl9zYXZlZBgVIAEoCzIRLmYxMC52MS5QbGFuU2F2ZWRIABIxCg9wbGFuX3N1cGVyc2VkZWQYFiABKAsyFi5mMTAudjEuUGxhblN1cGVyc2VkZWRIABIpCgtzcGlrZV9zYXZlZBgXIAEoCzISLmYxMC52MS5TcGlrZVNhdmVkSAASOAoTcmV2aWV3X3JvdW5kX29wZW5lZBgYIAEoCzIZLmYxMC52MS5SZXZpZXdSb3VuZE9wZW5lZEgAEjEKD2ZpbmRpbmdfdmVyZGljdBgZIAEoCzIWLmYxMC52MS5GaW5kaW5nVmVyZGljdEgAEi0KDWp1ZGdlX3ZlcmRpY3QYGiABKAsyFC5mMTAudjEuSnVkZ2VWZXJkaWN0SAASKQoLdGFza19oYWx0ZWQYGyABKAsyEi5mMTAudjEuVGFza0hhbHRlZEgAEicKCnRhc2tfc2l6ZWQYHCABKAsyES5mMTAudjEuVGFza1NpemVkSAASMwoQcmVncmVzc2lvbl9mb3VuZBgdIAEoCzIXLmYxMC52MS5SZWdyZXNzaW9uRm91bmRIABI3ChJyZWdyZXNzaW9uX2NsYWltZWQYHiABKAsyGS5mMTAudjEuUmVncmVzc2lvbkNsYWltZWRIABIeCgVjbGFpbRgfIAEoCzINLmYxMC52MS5DbGFpbUgAEioKCmFza19yYWlzZWQYICABKAsyFC5hZ2VudHMudjEuQXNrUmFpc2VkSAASLgoMYXNrX2Fuc3dlcmVkGCEgASgLMhYuYWdlbnRzLnYxLkFza0Fuc3dlcmVkSAASLwoOd2F0Y2hfcmVwb3J0ZWQYIiABKAsyFS5mMTAudjEuV2F0Y2hSZXBvcnRlZEgAEjMKEHBhcmVudF9kZWxpdmVyZWQYIyABKAsyFy5mMTAudjEuUGFyZW50RGVsaXZlcmVkSAASKQoLYmF0Y2hfZW5kZWQYJCABKAsyEi5mMTAudjEuQmF0Y2hFbmRlZEgAEjEKD3Byb2Nlc3NfY2hhbmdlZBglIAEoCzIWLmYxMC52MS5Qcm9jZXNzQ2hhbmdlZEgAQgkKB3BheWxvYWQiOwoMQWdlbnRQcm9maWxlEgwKBGtpbmQYASABKAkSDQoFbW9kZWwYAiABKAkSDgoGZWZmb3J0GAMgASgJIlAKBlRva2VucxINCgVpbnB1dBgBIAEoBRIOCgZvdXRwdXQYAiABKAUSEwoLY2FjaGVfd3JpdGUYAyABKAUSEgoKY2FjaGVfcmVhZBgEIAEoBSLxAQoFVXNhZ2USDQoFaW5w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ZGVkEg0KBWJhdGNoGAEgASgFEgwKBGNvZGUYAiABKAUSDgoGcmVwb3J0GAMgASgJEgwKBHJvb3QYBCABKAkSDAoEbWFpbhgFIAEoCSJJCglUYXNrU2l6ZWQSDQoFbGluZXMYASABKAUSEAoIbWRfbGluZXMYAiABKAUSDQoFZmlsZXMYAyABKAUSDAoEYmFzZRgEIAEoCSLBAgoPUmVncmVzc2lvbkZvdW5kEhMKC29yaWdpbl90YXNrGAEgASgJEg4KBm9yaWdpbhgCIAEoCRIOCgZjb21taXQYAyABKAkSDQoFbGluZXMYBCADKAkSEAoIZm91bmRfYnkYBSABKAkSEgoKY29uZmlkZW5jZRgGIAEoCRINCgVjbGFzcxgHIAEoCRINCgVyb3VuZBgIIAEoCRIPCgdmaW5kaW5nGAkgASgJEg0KBXJlcHJvGAogASgJEgwKBG5vdGUYCyABKAkSEgoKZmF1bHRfdHlwZRgMIAEoCRIXCg9mYXVsdF9xdWFsaWZpZXIYDSABKAkSFQoNZmF1bHRfdHJpZ2dlchgOIAEoCRIZChFyZXZpZXdlcl9xdWVzdGlvbhgPIAEoCRIZChF1bnJldmlld2VkX3JlYXNvbhgQIAEoCSI2ChFSZWdyZXNzaW9uQ2xhaW1lZBITCgtvcmlnaW5fdGFzaxgBIAEoCRIMCgR0ZXh0GAIgASgJItQBCg5Qcm9jZXNzQ2hhbmdlZBILCgNrZXkYASABKAkSEAoIcHJvcG9zYWwYAiABKAkSDQoFY2xhc3MYAyABKAkSDQoFYXJlYXMYBCADKAkSFAoMcHJvamVjdF93aWRlGAUgASgIEhEKCXRocmVzaG9sZBgGIAEoBRIMCgRyb3dzGAcgAygJEgwKBGJ1Z3MYCCADKAkSDQoFdGFza3MYCSADKAkSDAoEZmlsZRgKIAEoCRITCgtpbnN0cnVjdGlvbhgLIAEoCRIOCgZyZXBvcnQYDCABKAkiPwoPUGFyZW50RGVsaXZlcmVkEg4KBnBhcmVudBgBIAEoCRIQCghzdWJ0YXNrcxgCIAMoCRIKCgJieRgDIAEoCSJICg1XYXRjaFJlcG9ydGVkEg4KBnJlcG9ydBgBIAEoCRIMCgR0ZXh0GAIgASgJEgwKBG5leHQYAyABKAkSCwoDYXNrGAQgASgJItIBCgVDbGFpbRIMCgRhcmdzGAEgAygJEg8KB2NhcHR1cmUYAiABKAkSDAoEcGxhbhgDIAEoCRIMCgRzaGlwGAQgASgJEgwKBGxlYWYYBSABKAkSDQoFZmluYWwYBiABKAkSDAoEbm90ZRgHIAEoCRIMCgRuZXh0GAggASgJEgsKA2FzaxgJIAEoCRIMCgR3YWl0GAogASgJEgwKBGRvbmUYCyABKAkSEAoIcGlwZWxpbmUYDCADKAkSDgoGbGFiZWxzGA0gAygJEgoKAmF0GA4gASgFMlgKDEV2ZW50U2VydmljZRJICgtXYXRjaEV2ZW50cxIaLmYxMC52MS5XYXRjaEV2ZW50c1JlcXVlc3QaGy5mMTAudjEuV2F0Y2hFdmVudHNSZXNwb25zZTABQoMBCgpjb20uZjEwLnYxQgtFdmVudHNQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_agents_v1_asks, file_google_protobuf_timestamp]);
+  fileDesc("ChNmMTAvdjEvZXZlbnRzLnByb3RvEgZmMTAudjEiXwoSV2F0Y2hFdmVudHNSZXF1ZXN0Eg0KBWFmdGVyGAEgASgJEg8KB3Byb2plY3QYAiABKAkSDAoEdGFzaxgDIAEoCRIMCgR0YWlsGAQgASgIEg0KBWtpbmRzGAUgAygJIkMKE1dhdGNoRXZlbnRzUmVzcG9uc2USHAoFZXZlbnQYASABKAsyDS5mMTAudjEuRXZlbnQSDgoGY3Vyc29yGAIgASgJItoMCgVFdmVudBIKCgJpZBgBIAEoCRIMCgRraW5kGAIgASgJEg8KB3Byb2plY3QYAyABKAkSDAoEdGFzaxgEIAEoCRImCgJhdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHc2Vzc2lvbhgGIAEoCRIQCghjaGVja291dBgHIAEoCRIOCgZicmFuY2gYCCABKAkSKQoLcnVuX3N0YXJ0ZWQYCiABKAsyEi5mMTAudjEuUnVuU3RhcnRlZEgAEisKDHN0ZXBfZW50ZXJlZBgLIAEoCzITLmYxMC52MS5TdGVwRW50ZXJlZEgAEi0KDXRhc2tfZmluaXNoZWQYDCABKAsyFC5mMTAudjEuVGFza0ZpbmlzaGVkSAASMQoPc2Vzc2lvbl9zdG9wcGVkGA0gASgLMhYuZjEwLnYxLlNlc3Npb25TdG9wcGVkSAASJQoJdHVybl91c2VkGA4gASgLMhAuZjEwLnYxLlR1cm5Vc2VkSAASLQoNdGFza19jYXB0dXJlZBgPIAEoCzIULmYxMC52MS5UYXNrQ2FwdHVyZWRIABIlCglwcl9vcGVuZWQYECABKAsyEC5mMTAudjEuUHJPcGVuZWRIABImCgljb21taXR0ZWQYESABKAsyES5mMTAudjEuQ29tbWl0dGVkSAASIAoGcHVzaGVkGBIgASgLMg4uZjEwLnYxLlB1c2hlZEgAEisKDHdhaXRfc3RhcnRlZBgTIAEoCzITLmYxMC52MS5XYWl0U3RhcnRlZEgAEicKCndhaXRfZW5kZWQYFCABKAsyES5mMTAudjEuV2FpdEVuZGVkSAASJwoKcGxhbl9zYXZlZBgVIAEoCzIRLmYxMC52MS5QbGFuU2F2ZWRIABIxCg9wbGFuX3N1cGVyc2VkZWQYFiABKAsyFi5mMTAudjEuUGxhblN1cGVyc2VkZWRIABIpCgtzcGlrZV9zYXZlZBgXIAEoCzISLmYxMC52MS5TcGlrZVNhdmVkSAASOAoTcmV2aWV3X3JvdW5kX29wZW5lZBgYIAEoCzIZLmYxMC52MS5SZXZpZXdSb3VuZE9wZW5lZEgAEjEKD2ZpbmRpbmdfdmVyZGljdBgZIAEoCzIWLmYxMC52MS5GaW5kaW5nVmVyZGljdEgAEi0KDWp1ZGdlX3ZlcmRpY3QYGiABKAsyFC5mMTAudjEuSnVkZ2VWZXJkaWN0SAASKQoLdGFza19oYWx0ZWQYGyABKAsyEi5mMTAudjEuVGFza0hhbHRlZEgAEicKCnRhc2tfc2l6ZWQYHCABKAsyES5mMTAudjEuVGFza1NpemVkSAASMwoQcmVncmVzc2lvbl9mb3VuZBgdIAEoCzIXLmYxMC52MS5SZWdyZXNzaW9uRm91bmRIABI3ChJyZWdyZXNzaW9uX2NsYWltZWQYHiABKAsyGS5mMTAudjEuUmVncmVzc2lvbkNsYWltZWRIABIeCgVjbGFpbRgfIAEoCzINLmYxMC52MS5DbGFpbUgAEioKCmFza19yYWlzZWQYICABKAsyFC5hZ2VudHMudjEuQXNrUmFpc2VkSAASLgoMYXNrX2Fuc3dlcmVkGCEgASgLMhYuYWdlbnRzLnYxLkFza0Fuc3dlcmVkSAASLwoOd2F0Y2hfcmVwb3J0ZWQYIiABKAsyFS5mMTAudjEuV2F0Y2hSZXBvcnRlZEgAEjMKEHBhcmVudF9kZWxpdmVyZWQYIyABKAsyFy5mMTAudjEuUGFyZW50RGVsaXZlcmVkSAASKQoLYmF0Y2hfZW5kZWQYJCABKAsyEi5mMTAudjEuQmF0Y2hFbmRlZEgAEjEKD3Byb2Nlc3NfY2hhbmdlZBglIAEoCzIWLmYxMC52MS5Qcm9jZXNzQ2hhbmdlZEgAEisKDGRheV9wcm9wb3NlZBgmIAEoCzITLmYxMC52MS5EYXlQcm9wb3NlZEgAEicKCmRheV9lZGl0ZWQYJyABKAsyES5mMTAudjEuRGF5RWRpdGVkSAASLgoOZGF5X3Rhc2tfbW92ZWQYKCABKAsyFC5mMTAudjEuRGF5VGFza01vdmVkSAASMAoPZGF5X3Rhc2tfbGFuZGVkGCkgASgLMhUuZjEwLnYxLkRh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a3MYASADKAkiGQoIRGF5QWZ0ZXISDQoFdGFza3MYASADKAki8QEKCURheUVkaXRlZBILCgNkYXkYASABKAkSDAoEdGFzaxgCIAEoCRIhCgVvcmRlchgDIAEoCzIQLmYxMC52MS5EYXlPcmRlckgAEg8KBWdyb3VwGAQgASgJSAASDgoEbm90ZRgFIAEoCUgAEiEKBWFmdGVyGAYgASgLMhAuZjEwLnYxLkRheUFmdGVySAASIwoGd2luZG93GAcgASgLMhEuZjEwLnYxLkRheVdpbmRvd0gAEiAKBWFkZGVkGAggASgLMg8uZjEwLnYxLkRheUl0ZW1IABIRCgdyZW1vdmVkGAkgASgJSABCCAoGY2hhbmdlIoUBCgxEYXlUYXNrTW92ZWQSCwoDZGF5GAEgASgJEgwKBHRhc2sYAiABKAkSCgoCdG8YAyABKAkSDgoGcmVhc29uGAQgASgJEiEKBndpbmRvdxgFIAEoCzIRLmYxMC52MS5EYXlXaW5kb3cSDQoFc3RhZ2UYBiABKAkSDAoEbmV4dBgHIAEoCSJtCg1EYXlUYXNrTGFuZGVkEgsKA2RheRgBIAEoCRIMCgR0YXNrGAIgASgJEgoKAnByGAMgASgFEg0KBXN0YXRlGAQgASgJEiYKAmF0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcDJYCgxFdmVudFNlcnZpY2USSAoLV2F0Y2hFdmVudHMSGi5mMTAudjEuV2F0Y2hFdmVudHNSZXF1ZXN0GhsuZjEwLnYxLldhdGNoRXZlbnRzUmVzcG9uc2UwAUKDAQoKY29tLmYxMC52MUILRXZlbnRzUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM", [file_agents_v1_asks, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message f10.v1.WatchEventsRequest
@@ -326,6 +326,30 @@ export type Event = Message<"f10.v1.Event"> & {
      */
     value: ProcessChanged;
     case: "processChanged";
+  } | {
+    /**
+     * @generated from field: f10.v1.DayProposed day_proposed = 38;
+     */
+    value: DayProposed;
+    case: "dayProposed";
+  } | {
+    /**
+     * @generated from field: f10.v1.DayEdited day_edited = 39;
+     */
+    value: DayEdited;
+    case: "dayEdited";
+  } | {
+    /**
+     * @generated from field: f10.v1.DayTaskMoved day_task_moved = 40;
+     */
+    value: DayTaskMoved;
+    case: "dayTaskMoved";
+  } | {
+    /**
+     * @generated from field: f10.v1.DayTaskLanded day_task_landed = 41;
+     */
+    value: DayTaskLanded;
+    case: "dayTaskLanded";
   } | { case: undefined; value?: undefined };
 };
 
@@ -1548,6 +1572,404 @@ export type Claim = Message<"f10.v1.Claim"> & {
  */
 export const ClaimSchema: GenMessage<Claim> = /*@__PURE__*/
   messageDesc(file_f10_v1_events, 31);
+
+/**
+ * A DayWindow is when a task should land. Either end may be unset. zone is
+ * the IANA name the times were given in, so a reader elsewhere prints them
+ * as they were meant.
+ *
+ * @generated from message f10.v1.DayWindow
+ */
+export type DayWindow = Message<"f10.v1.DayWindow"> & {
+  /**
+   * @generated from field: google.protobuf.Timestamp start = 1;
+   */
+  start?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp end = 2;
+   */
+  end?: Timestamp | undefined;
+
+  /**
+   * @generated from field: string zone = 3;
+   */
+  zone: string;
+};
+
+/**
+ * Describes the message f10.v1.DayWindow.
+ * Use `create(DayWindowSchema)` to create a new message.
+ */
+export const DayWindowSchema: GenMessage<DayWindow> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 32);
+
+/**
+ * A DayGroup is a short label tasks share, such as "merge now", with one
+ * line of why.
+ *
+ * @generated from message f10.v1.DayGroup
+ */
+export type DayGroup = Message<"f10.v1.DayGroup"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string reason = 2;
+   */
+  reason: string;
+};
+
+/**
+ * Describes the message f10.v1.DayGroup.
+ * Use `create(DayGroupSchema)` to create a new message.
+ */
+export const DayGroupSchema: GenMessage<DayGroup> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 33);
+
+/**
+ * A DayItem is one task as a proposal or a person places it.
+ *
+ * @generated from message f10.v1.DayItem
+ */
+export type DayItem = Message<"f10.v1.DayItem"> & {
+  /**
+   * @generated from field: string task = 1;
+   */
+  task: string;
+
+  /**
+   * @generated from field: string group = 2;
+   */
+  group: string;
+
+  /**
+   * note is a risk, an order or a blocker, in one line.
+   *
+   * @generated from field: string note = 3;
+   */
+  note: string;
+
+  /**
+   * after are the tasks that must land before this one.
+   *
+   * @generated from field: repeated string after = 4;
+   */
+  after: string[];
+
+  /**
+   * @generated from field: f10.v1.DayWindow window = 5;
+   */
+  window?: DayWindow | undefined;
+
+  /**
+   * pr is the task's request, 0 with none yet; additions and deletions are
+   * the size of its change when the proposal was saved.
+   *
+   * @generated from field: int32 pr = 6;
+   */
+  pr: number;
+
+  /**
+   * @generated from field: int32 additions = 7;
+   */
+  additions: number;
+
+  /**
+   * @generated from field: int32 deletions = 8;
+   */
+  deletions: number;
+};
+
+/**
+ * Describes the message f10.v1.DayItem.
+ * Use `create(DayItemSchema)` to create a new message.
+ */
+export const DayItemSchema: GenMessage<DayItem> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 34);
+
+/**
+ * A DayLeftOut is a task kept out of the Day, and why.
+ *
+ * @generated from message f10.v1.DayLeftOut
+ */
+export type DayLeftOut = Message<"f10.v1.DayLeftOut"> & {
+  /**
+   * @generated from field: string task = 1;
+   */
+  task: string;
+
+  /**
+   * @generated from field: string reason = 2;
+   */
+  reason: string;
+};
+
+/**
+ * Describes the message f10.v1.DayLeftOut.
+ * Use `create(DayLeftOutSchema)` to create a new message.
+ */
+export const DayLeftOutSchema: GenMessage<DayLeftOut> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 35);
+
+/**
+ * DayProposed is ledger kind day_proposed: a whole Day as an agent proposed
+ * it, its groups and tasks in order.
+ *
+ * @generated from message f10.v1.DayProposed
+ */
+export type DayProposed = Message<"f10.v1.DayProposed"> & {
+  /**
+   * @generated from field: string day = 1;
+   */
+  day: string;
+
+  /**
+   * zone is the IANA zone the date is in.
+   *
+   * @generated from field: string zone = 2;
+   */
+  zone: string;
+
+  /**
+   * @generated from field: repeated f10.v1.DayGroup groups = 3;
+   */
+  groups: DayGroup[];
+
+  /**
+   * @generated from field: repeated f10.v1.DayItem tasks = 4;
+   */
+  tasks: DayItem[];
+
+  /**
+   * @generated from field: repeated f10.v1.DayLeftOut left_out = 5;
+   */
+  leftOut: DayLeftOut[];
+};
+
+/**
+ * Describes the message f10.v1.DayProposed.
+ * Use `create(DayProposedSchema)` to create a new message.
+ */
+export const DayProposedSchema: GenMessage<DayProposed> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 36);
+
+/**
+ * A DayOrder is the Day's tasks in the order a person put them.
+ *
+ * @generated from message f10.v1.DayOrder
+ */
+export type DayOrder = Message<"f10.v1.DayOrder"> & {
+  /**
+   * @generated from field: repeated string tasks = 1;
+   */
+  tasks: string[];
+};
+
+/**
+ * Describes the message f10.v1.DayOrder.
+ * Use `create(DayOrderSchema)` to create a new message.
+ */
+export const DayOrderSchema: GenMessage<DayOrder> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 37);
+
+/**
+ * A DayAfter is the tasks a person says must land before one.
+ *
+ * @generated from message f10.v1.DayAfter
+ */
+export type DayAfter = Message<"f10.v1.DayAfter"> & {
+  /**
+   * @generated from field: repeated string tasks = 1;
+   */
+  tasks: string[];
+};
+
+/**
+ * Describes the message f10.v1.DayAfter.
+ * Use `create(DayAfterSchema)` to create a new message.
+ */
+export const DayAfterSchema: GenMessage<DayAfter> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 38);
+
+/**
+ * DayEdited is ledger kind day_edited: one change a person made. It wins
+ * over every proposal, earlier or later.
+ *
+ * @generated from message f10.v1.DayEdited
+ */
+export type DayEdited = Message<"f10.v1.DayEdited"> & {
+  /**
+   * @generated from field: string day = 1;
+   */
+  day: string;
+
+  /**
+   * task is the task changed, empty for order.
+   *
+   * @generated from field: string task = 2;
+   */
+  task: string;
+
+  /**
+   * @generated from oneof f10.v1.DayEdited.change
+   */
+  change: {
+    /**
+     * @generated from field: f10.v1.DayOrder order = 3;
+     */
+    value: DayOrder;
+    case: "order";
+  } | {
+    /**
+     * @generated from field: string group = 4;
+     */
+    value: string;
+    case: "group";
+  } | {
+    /**
+     * @generated from field: string note = 5;
+     */
+    value: string;
+    case: "note";
+  } | {
+    /**
+     * @generated from field: f10.v1.DayAfter after = 6;
+     */
+    value: DayAfter;
+    case: "after";
+  } | {
+    /**
+     * window with no end and no start clears the task's window.
+     *
+     * @generated from field: f10.v1.DayWindow window = 7;
+     */
+    value: DayWindow;
+    case: "window";
+  } | {
+    /**
+     * added puts a task in the Day, or back in it.
+     *
+     * @generated from field: f10.v1.DayItem added = 8;
+     */
+    value: DayItem;
+    case: "added";
+  } | {
+    /**
+     * removed takes the task out, with the person's reason.
+     *
+     * @generated from field: string removed = 9;
+     */
+    value: string;
+    case: "removed";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message f10.v1.DayEdited.
+ * Use `create(DayEditedSchema)` to create a new message.
+ */
+export const DayEditedSchema: GenMessage<DayEdited> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 39);
+
+/**
+ * DayTaskMoved is ledger kind day_task_moved: a task put off from day to
+ * the working day to.
+ *
+ * @generated from message f10.v1.DayTaskMoved
+ */
+export type DayTaskMoved = Message<"f10.v1.DayTaskMoved"> & {
+  /**
+   * @generated from field: string day = 1;
+   */
+  day: string;
+
+  /**
+   * @generated from field: string task = 2;
+   */
+  task: string;
+
+  /**
+   * @generated from field: string to = 3;
+   */
+  to: string;
+
+  /**
+   * @generated from field: string reason = 4;
+   */
+  reason: string;
+
+  /**
+   * window is when it should land on the day it moves to.
+   *
+   * @generated from field: f10.v1.DayWindow window = 5;
+   */
+  window?: DayWindow | undefined;
+
+  /**
+   * stage and next are how ready the task was: the board's word for where
+   * it stood and its next move, when it was moved.
+   *
+   * @generated from field: string stage = 6;
+   */
+  stage: string;
+
+  /**
+   * @generated from field: string next = 7;
+   */
+  next: string;
+};
+
+/**
+ * Describes the message f10.v1.DayTaskMoved.
+ * Use `create(DayTaskMovedSchema)` to create a new message.
+ */
+export const DayTaskMovedSchema: GenMessage<DayTaskMoved> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 40);
+
+/**
+ * DayTaskLanded is ledger kind day_task_landed: the host's word that the
+ * request of a task in the Day day merged, or closed unmerged.
+ *
+ * @generated from message f10.v1.DayTaskLanded
+ */
+export type DayTaskLanded = Message<"f10.v1.DayTaskLanded"> & {
+  /**
+   * @generated from field: string day = 1;
+   */
+  day: string;
+
+  /**
+   * @generated from field: string task = 2;
+   */
+  task: string;
+
+  /**
+   * @generated from field: int32 pr = 3;
+   */
+  pr: number;
+
+  /**
+   * state is merged or closed.
+   *
+   * @generated from field: string state = 4;
+   */
+  state: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp at = 5;
+   */
+  at?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message f10.v1.DayTaskLanded.
+ * Use `create(DayTaskLandedSchema)` to create a new message.
+ */
+export const DayTaskLandedSchema: GenMessage<DayTaskLanded> = /*@__PURE__*/
+  messageDesc(file_f10_v1_events, 41);
 
 /**
  * EventService streams the ledger, the log every f10 event lands in.

@@ -89,6 +89,10 @@ message Event {
     ParentDelivered parent_delivered = 35;
     BatchEnded batch_ended = 36;
     ProcessChanged process_changed = 37;
+    DayProposed day_proposed = 38;
+    DayEdited day_edited = 39;
+    DayTaskMoved day_task_moved = 40;
+    DayTaskLanded day_task_landed = 41;
   }
 }
 
@@ -403,4 +407,113 @@ message Claim {
   repeated string labels = 13;
   // at is leaf's place in pipeline, counted from 1.
   int32 at = 14;
+}
+
+// The day_* kinds are the Day: a project's plan for one date. The Day is
+// never stored whole: it is folded from these rows, so every change is kept.
+// Each payload names its date in day, as YYYY-MM-DD in the Day's zone.
+
+// A DayWindow is when a task should land. Either end may be unset. zone is
+// the IANA name the times were given in, so a reader elsewhere prints them
+// as they were meant.
+message DayWindow {
+  google.protobuf.Timestamp start = 1;
+  google.protobuf.Timestamp end = 2;
+  string zone = 3;
+}
+
+// A DayGroup is a short label tasks share, such as "merge now", with one
+// line of why.
+message DayGroup {
+  string name = 1;
+  string reason = 2;
+}
+
+// A DayItem is one task as a proposal or a person places it.
+message DayItem {
+  string task = 1;
+  string group = 2;
+  // note is a risk, an order or a blocker, in one line.
+  string note = 3;
+  // after are the tasks that must land before this one.
+  repeated string after = 4;
+  DayWindow window = 5;
+  // pr is the task's request, 0 with none yet; additions and deletions are
+  // the size of its change when the proposal was saved.
+  int32 pr = 6;
+  int32 additions = 7;
+  int32 deletions = 8;
+}
+
+// A DayLeftOut is a task kept out of the Day, and why.
+message DayLeftOut {
+  string task = 1;
+  string reason = 2;
+}
+
+// DayProposed is ledger kind day_proposed: a whole Day as an agent proposed
+// it, its groups and tasks in order.
+message DayProposed {
+  string day = 1;
+  // zone is the IANA zone the date is in.
+  string zone = 2;
+  repeated DayGroup groups = 3;
+  repeated DayItem tasks = 4;
+  repeated DayLeftOut left_out = 5;
+}
+
+// A DayOrder is the Day's tasks in the order a person put them.
+message DayOrder {
+  repeated string tasks = 1;
+}
+
+// A DayAfter is the tasks a person says must land before one.
+message DayAfter {
+  repeated string tasks = 1;
+}
+
+// DayEdited is ledger kind day_edited: one change a person made. It wins
+// over every proposal, earlier or later.
+message DayEdited {
+  string day = 1;
+  // task is the task changed, empty for order.
+  string task = 2;
+  oneof change {
+    DayOrder order = 3;
+    string group = 4;
+    string note = 5;
+    DayAfter after = 6;
+    // window with no end and no start clears the task's window.
+    DayWindow window = 7;
+    // added puts a task in the Day, or back in it.
+    DayItem added = 8;
+    // removed takes the task out, with the person's reason.
+    string removed = 9;
+  }
+}
+
+// DayTaskMoved is ledger kind day_task_moved: a task put off from day to
+// the working day to.
+message DayTaskMoved {
+  string day = 1;
+  string task = 2;
+  string to = 3;
+  string reason = 4;
+  // window is when it should land on the day it moves to.
+  DayWindow window = 5;
+  // stage and next are how ready the task was: the board's word for where
+  // it stood and its next move, when it was moved.
+  string stage = 6;
+  string next = 7;
+}
+
+// DayTaskLanded is ledger kind day_task_landed: the host's word that the
+// request of a task in the Day day merged, or closed unmerged.
+message DayTaskLanded {
+  string day = 1;
+  string task = 2;
+  int32 pr = 3;
+  // state is merged or closed.
+  string state = 4;
+  google.protobuf.Timestamp at = 5;
 }

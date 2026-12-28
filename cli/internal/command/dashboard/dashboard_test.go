@@ -8,13 +8,20 @@ func TestLink(t *testing.T) {
 	t.Parallel()
 
 	for _, c := range []struct {
-		name, main, want string
+		name, main string
+		day        bool
+		want       string
 	}{
-		{"a checkout", "/code/widgets", "http://127.0.0.1:7411/project?p=%2Fcode%2Fwidgets#code=abc"},
-		{"a path with a space", "/my code/widgets", "http://127.0.0.1:7411/project?p=%2Fmy+code%2Fwidgets#code=abc"},
-		{"no project", "", "http://127.0.0.1:7411/#code=abc"},
+		{"a checkout", "/code/widgets", false, "http://127.0.0.1:7411/project?p=%2Fcode%2Fwidgets#code=abc"},
+		{
+			"a path with a space", "/my code/widgets", false,
+			"http://127.0.0.1:7411/project?p=%2Fmy+code%2Fwidgets#code=abc",
+		},
+		{"no project", "", false, "http://127.0.0.1:7411/#code=abc"},
+		{"the Day", "/code/widgets", true, "http://127.0.0.1:7411/day?p=%2Fcode%2Fwidgets#code=abc"},
+		{"the Day, no project", "", true, "http://127.0.0.1:7411/#code=abc"},
 	} {
-		if got := Link("127.0.0.1:7411", c.main, "abc"); got != c.want {
+		if got := Link("127.0.0.1:7411", c.main, "abc", c.day); got != c.want {
 			t.Errorf("%s: link = %s, want %s", c.name, got, c.want)
 		}
 	}
