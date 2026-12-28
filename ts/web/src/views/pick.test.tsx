@@ -59,7 +59,7 @@ const widgets = create(PickProjectSchema, {
       pr: create(PrRefSchema, { number: 31, title: "Request for the board", url: "https://example.com/pull/31" }),
     }),
     offered("FT-3", "A home page per project", { section: "start" }),
-    offered("FT-2", "Four small fixes"),
+    offered("FT-2", "Three quick repairs"),
   ],
 });
 
@@ -74,7 +74,7 @@ const pick = (o: MessageInitShape<typeof PickSchema> = {}): Pick =>
     id: "p1",
     state: PickState.OPEN,
     date: "2026-12-28",
-    zone: "Europe/Kyiv",
+    zone: "Europe/Berlin",
     report: "# Standup\n\nDone things.\n\n## Next\n<!-- next -->\n",
     projects: [widgets],
     waiting: true,
@@ -120,9 +120,9 @@ describe("the pick's helpers", () => {
     const one = pick();
     const ticks = new Set([tickKey("widgets", "FT-2"), tickKey("widgets", "FT-1")]);
     // a fixed task is in whatever the ticks say, and one project needs no heading
-    expect(composeNext(one, ticks)).toBe("- Put off on Friday (FT-9)\n- Load the board at once (FT-1)\n- Four small fixes (FT-2)");
+    expect(composeNext(one, ticks)).toBe("- Put off on Friday (FT-9)\n- Load the board at once (FT-1)\n- Three quick repairs (FT-2)");
     expect(composeReport(one, ticks)).toBe(
-      "# Standup\n\nDone things.\n\n## Next\n- Put off on Friday (FT-9)\n- Load the board at once (FT-1)\n- Four small fixes (FT-2)\n",
+      "# Standup\n\nDone things.\n\n## Next\n- Put off on Friday (FT-9)\n- Load the board at once (FT-1)\n- Three quick repairs (FT-2)\n",
     );
   });
 
@@ -158,7 +158,7 @@ describe("the pick's first step", () => {
       "FT-3",
       "GA-1",
     ]);
-    expect(root.textContent).toContain("why Four small fixes is offered");
+    expect(root.textContent).toContain("why Three quick repairs is offered");
     // a task opens its card in its own repo, and its request is named beside it
     const first = root.querySelectorAll(".pick-task")[1];
     expect(first.querySelector("a")!.getAttribute("href")).toBe(`/task?p=${encodeURIComponent("/code/widgets")}&t=FT-1`);
@@ -201,13 +201,13 @@ describe("the pick's second step", () => {
         }}
       />,
     );
-    set(box(root, "Four small fixes"), true);
+    set(box(root, "Three quick repairs"), true);
     await tick();
     button(root, "Continue").click();
     await tick();
 
     const area = root.querySelector("textarea")!;
-    expect(area.value).toBe("# Standup\n\nDone things.\n\n## Next\n- Put off on Friday (FT-9)\n- Four small fixes (FT-2)\n");
+    expect(area.value).toBe("# Standup\n\nDone things.\n\n## Next\n- Put off on Friday (FT-9)\n- Three quick repairs (FT-2)\n");
     expect(root.querySelector(".prose")!.querySelectorAll("li").length).toBe(2);
 
     type(area, `${area.value}- and the release notes\n`);
@@ -219,7 +219,7 @@ describe("the pick's second step", () => {
     expect(sent).toEqual([
       {
         picked: [{ project: "widgets", tasks: ["FT-9", "FT-2"] }],
-        text: "# Standup\n\nDone things.\n\n## Next\n- Put off on Friday (FT-9)\n- Four small fixes (FT-2)\n- and the release notes\n",
+        text: "# Standup\n\nDone things.\n\n## Next\n- Put off on Friday (FT-9)\n- Three quick repairs (FT-2)\n- and the release notes\n",
       },
     ]);
   });
@@ -273,7 +273,7 @@ const answered = (way: PickWay, o: MessageInitShape<typeof PickSchema> = {}) =>
     state: PickState.ANSWERED,
     answer: create(PickAnswerSchema, {
       way,
-      text: "# Standup\n\n## Next\n- Four small fixes",
+      text: "# Standup\n\n## Next\n- Three quick repairs",
       at: timestampFromDate(new Date()),
       picked: [create(PickChoiceSchema, { project: "widgets", tasks: ["FT-2"] })],
     }),
@@ -286,7 +286,7 @@ describe("a pick that is no longer open", () => {
     expect(root.textContent).toContain("Answered in the chat");
     expect(root.querySelector("textarea")).toBeNull();
     expect(root.querySelector("input")).toBeNull();
-    expect(root.querySelector(".prose li")!.textContent).toBe("Four small fixes");
+    expect(root.querySelector(".prose li")!.textContent).toBe("Three quick repairs");
     expect(root.querySelector(".pick-warn")).toBeNull();
   });
 
@@ -336,7 +336,7 @@ describe("the pick's page", () => {
     await settle();
     expect(root.querySelector("h2, h1")?.textContent ?? root.textContent).toContain("Start the day · 2026-12-28");
 
-    set(box(root, "Four small fixes"), true);
+    set(box(root, "Three quick repairs"), true);
     await tick();
     button(root, "Continue").click();
     await tick();

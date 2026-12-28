@@ -14,10 +14,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
-func kyiv(t *testing.T, hour int) *timestamppb.Timestamp {
+func berlin(t *testing.T, hour int) *timestamppb.Timestamp {
 	t.Helper()
 
-	loc, err := time.LoadLocation("Europe/Kyiv")
+	loc, err := time.LoadLocation("Europe/Berlin")
 	if err != nil {
 		t.Skip("no zone data on this machine")
 	}
@@ -31,7 +31,7 @@ func TestRender(t *testing.T) {
 	t.Parallel()
 
 	d := &f10v1.Day{
-		Date: "2026-12-29", Zone: "Europe/Kyiv", Saved: true, Next: "FT-2",
+		Date: "2026-12-29", Zone: "Europe/Berlin", Saved: true, Next: "FT-2",
 		Groups: []*f10v1.DayGroup{{Name: "merge now", Reason: "green and reviewed"}, {Name: "waiting"}},
 		Tasks: []*f10v1.DayTask{
 			{
@@ -45,14 +45,14 @@ func TestRender(t *testing.T) {
 				Group: "merge now", State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED,
 				Note:    "touches billing",
 				After:   []*f10v1.TaskRef{{Id: "FT-1", Title: "First"}},
-				Window:  &f10v1.DayWindow{End: kyiv(t, 7), Zone: "Europe/Kyiv"},
+				Window:  &f10v1.DayWindow{End: berlin(t, 7), Zone: "Europe/Berlin"},
 				Carried: &f10v1.DayCarried{From: "2026-12-28", Reason: "users are on", Stage: "ready", Next: "merge"},
 			},
 			{Task: &f10v1.TaskRef{Id: "FT-3"}, Group: "waiting", State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED},
 		},
 		Moved: []*f10v1.DayMoved{{
 			Task: &f10v1.TaskRef{Id: "FT-4", Title: "Fourth"}, To: "2026-12-30", Reason: "deploy alone",
-			Window: &f10v1.DayWindow{Start: kyiv(t, 6), End: kyiv(t, 7), Zone: "Europe/Kyiv"},
+			Window: &f10v1.DayWindow{Start: berlin(t, 6), End: berlin(t, 7), Zone: "Europe/Berlin"},
 		}},
 		LeftOut: []*f10v1.DayOut{{Task: &f10v1.TaskRef{Id: "FT-5", Title: "Fifth"}, Reason: "not reviewed yet"}},
 	}
@@ -61,17 +61,17 @@ func TestRender(t *testing.T) {
 
 	Render(&buf, d)
 
-	want := `the Day · 2026-12-29 · Europe/Kyiv
+	want := `the Day · 2026-12-29 · Europe/Berlin
  1. First (FT-1, PR #11)  [finished · merge now]
  2. Second (FT-2, PR #12)  [next · merge now]
     moved from 2026-12-28: users are on
     then: ready, merge
-    window: before 07:00 Europe/Kyiv
+    window: before 07:00 Europe/Berlin
     note: touches billing
     after: First (FT-1)
  3. FT-3  [waiting]
 moved
-    Fourth (FT-4) to 2026-12-30: deploy alone, 06:00-07:00 Europe/Kyiv
+    Fourth (FT-4) to 2026-12-30: deploy alone, 06:00-07:00 Europe/Berlin
 left out
     Fifth (FT-5): not reviewed yet
 merge now: green and reviewed
@@ -93,17 +93,17 @@ func TestWindowReadsTimesOnTheDayInItsZone(t *testing.T) {
 
 	day := time.Date(2026, 12, 29, 0, 0, 0, 0, time.UTC)
 
-	w, err := Window("07:00", "", "Europe/Kyiv", day)
+	w, err := Window("07:00", "", "Europe/Berlin", day)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if w.GetStart() != nil || !w.GetEnd().AsTime().Equal(kyiv(t, 7).AsTime()) || w.GetZone() != "Europe/Kyiv" {
+	if w.GetStart() != nil || !w.GetEnd().AsTime().Equal(berlin(t, 7).AsTime()) || w.GetZone() != "Europe/Berlin" {
 		t.Errorf("--before = %v", w)
 	}
 
-	w, err = Window("", "06:00-07:30", "Europe/Kyiv", day)
-	if err != nil || !w.GetStart().AsTime().Equal(kyiv(t, 6).AsTime()) ||
+	w, err = Window("", "06:00-07:30", "Europe/Berlin", day)
+	if err != nil || !w.GetStart().AsTime().Equal(berlin(t, 6).AsTime()) ||
 		w.GetEnd().AsTime().Sub(w.GetStart().AsTime()) != 90*time.Minute {
 		t.Errorf("--window = %v, %v", w, err)
 	}
@@ -113,12 +113,12 @@ func TestWindowReadsTimesOnTheDayInItsZone(t *testing.T) {
 	}
 
 	for name, c := range map[string][3]string{
-		"an end before its start": {"", "07:00-06:00", "Europe/Kyiv"},
+		"an end before its start": {"", "07:00-06:00", "Europe/Berlin"},
 		"both flags":              {"07:00", "06:00-07:00", ""},
 		"a time that is none":     {"7am", "", ""},
 		"one time as a window":    {"", "07:00", ""},
 		"an unknown zone":         {"07:00", "", "Mars/Olympus"},
-		"a zone with no time":     {"", "", "Europe/Kyiv"},
+		"a zone with no time":     {"", "", "Europe/Berlin"},
 	} {
 		if _, err := Window(c[0], c[1], c[2], day); err == nil {
 			t.Errorf("%s was read", name)
@@ -132,7 +132,7 @@ func TestReadProposal(t *testing.T) {
 	p, err := ReadProposal([]byte(`{
 	  "groups": [{"name": "merge now", "reason": "green"}],
 	  "tasks": [{"task": "FT-1", "group": "merge now", "after": ["FT-2"],
-	    "window": {"end": "2026-12-29T07:00:00+02:00", "zone": "Europe/Kyiv"}}],
+	    "window": {"end": "2026-12-29T07:00:00+02:00", "zone": "Europe/Berlin"}}],
 	  "left_out": [{"task": "FT-3", "reason": "not reviewed yet"}]
 	}`))
 	if err != nil {

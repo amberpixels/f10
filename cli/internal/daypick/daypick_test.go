@@ -14,7 +14,7 @@ var morning = time.Date(2026, 12, 28, 9, 0, 0, 0, time.UTC)
 
 func offer(checkout string) *f10v1.Pick {
 	return &f10v1.Pick{
-		Checkout: checkout, Date: "2026-12-28", Zone: "Europe/Kyiv",
+		Checkout: checkout, Date: "2026-12-28", Zone: "Europe/Berlin",
 		Report: "# Standup\n\n" + NextMarker + "\n",
 		Projects: []*f10v1.PickProject{{Name: "shop", Tasks: []*f10v1.PickTask{
 			{Task: &f10v1.TaskRef{Id: "AB-1", Title: "First"}, Checkout: checkout, Section: Near},

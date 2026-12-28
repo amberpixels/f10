@@ -57,7 +57,7 @@ func daySrc(t *testing.T, now time.Time, rows ...lookaround.Row) (daySources, *d
 	return daySources{
 		place: place,
 		now:   now,
-		zone:  "Europe/Kyiv",
+		zone:  "Europe/Berlin",
 		// the saved board follows what the host was last read to say, as the
 		// recorded changes laid over the file make it
 		saved: func() (lookaround.Board, bool) {
@@ -219,7 +219,7 @@ func TestDayWritesAreReadBackAfterARestart(t *testing.T) {
 
 		one := next.GetTasks()[0]
 		if c := one.GetCarried(); c.GetFrom() != "2026-12-28" || c.GetReason() != "users are on" ||
-			c.GetStage() != "in review" || one.GetWindow().GetZone() != "Europe/Kyiv" ||
+			c.GetStage() != "in review" || one.GetWindow().GetZone() != "Europe/Berlin" ||
 			!one.GetWindow().GetEnd().AsTime().Equal(end.AsTime()) || one.GetAdditions() != 40 {
 			t.Errorf("%s service: carried = %v", name, one)
 		}
@@ -490,14 +490,14 @@ func TestMoveReadsClockTimesOnTheTargetDay(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	loc, err := time.LoadLocation("Europe/Kyiv")
+	loc, err := time.LoadLocation("Europe/Berlin")
 	if err != nil {
 		t.Skip("no zone data on this machine")
 	}
 
 	w := mustDay(t, s, src, "2026-12-28").GetMoved()[0].GetWindow()
 	if !w.GetStart().AsTime().Equal(time.Date(2026, 12, 29, 6, 0, 0, 0, loc)) ||
-		!w.GetEnd().AsTime().Equal(time.Date(2026, 12, 29, 7, 0, 0, 0, loc)) || w.GetZone() != "Europe/Kyiv" {
+		!w.GetEnd().AsTime().Equal(time.Date(2026, 12, 29, 7, 0, 0, 0, loc)) || w.GetZone() != "Europe/Berlin" {
 		t.Errorf("window = %v", w)
 	}
 }

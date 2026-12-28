@@ -209,7 +209,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    Name other tasks by title, and add the id in brackets.
    Most tasks need no note.
 7. **A time window** goes on a task only when the handoff or the user's steering gives a time, such as "before users start at 07:00".
-   Write its `start` and `end` as RFC 3339 times, and its `zone` as an IANA name, such as `Europe/Kyiv`.
+   Write its `start` and `end` as RFC 3339 times, and its `zone` as an IANA name, such as `Europe/Berlin`.
    Never guess a window.
 8. **Save the proposal** from a file in the session's scratch directory: `f10 day propose <file>`.
    Its JSON holds three keys.

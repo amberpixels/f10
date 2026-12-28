@@ -80,7 +80,7 @@ const task = (id: string, title: string, o: MessageInitShape<typeof DayTaskSchem
 const day = (o: MessageInitShape<typeof DaySchema> = {}): Day =>
   create(DaySchema, {
     date: "2026-12-29",
-    zone: "Europe/Kyiv",
+    zone: "Europe/Berlin",
     saved: true,
     editable: true,
     next: "FT-2",
@@ -92,13 +92,13 @@ const day = (o: MessageInitShape<typeof DaySchema> = {}): Day =>
         additions: 40,
         deletions: 2,
       }),
-      task("FT-2", "Four small fixes", {
+      task("FT-2", "Three quick repairs", {
         note: "touches billing",
         after: [ref("FT-1", "Load the board at once")],
-        window: create(DayWindowSchema, { end: timestampFromDate(seven), zone: "Europe/Kyiv" }),
+        window: create(DayWindowSchema, { end: timestampFromDate(seven), zone: "Europe/Berlin" }),
         pr: create(PrRefSchema, {
           number: 32,
-          title: "Fix four things",
+          title: "Repair three things",
           url: "https://example.com/pull/32",
           state: "open",
           checks: "green",
@@ -194,7 +194,7 @@ describe("the Day's data for a template", () => {
       version: 1,
       project: P,
       date: "2026-12-29",
-      zone: "Europe/Kyiv",
+      zone: "Europe/Berlin",
       saved: true,
       editable: true,
       groups: [
@@ -222,13 +222,13 @@ describe("the Day's data for a template", () => {
         },
         {
           id: "FT-2",
-          title: "Four small fixes",
+          title: "Three quick repairs",
           url: "",
-          pr: { number: 32, title: "Fix four things", url: "https://example.com/pull/32", state: "open", checks: "green" },
+          pr: { number: 32, title: "Repair three things", url: "https://example.com/pull/32", state: "open", checks: "green" },
           group: "merge now",
           note: "touches billing",
           after: [{ id: "FT-1", title: "Load the board at once" }],
-          window: { start: null, end: "2026-12-29T05:00:00.000Z", zone: "Europe/Kyiv" },
+          window: { start: null, end: "2026-12-29T05:00:00.000Z", zone: "Europe/Berlin" },
           additions: 0,
           deletions: 0,
           state: "planned",
@@ -302,8 +302,8 @@ describe("a template's actions", () => {
       from: "",
       before: "07:00",
     });
-    const w = dayCall("window", { task: "FT-2", end: "2026-12-29T05:00:00Z", zone: "Europe/Kyiv" });
-    expect(w).toMatchObject({ kind: "edit", task: "FT-2", change: { case: "window", value: { start: undefined, zone: "Europe/Kyiv" } } });
+    const w = dayCall("window", { task: "FT-2", end: "2026-12-29T05:00:00Z", zone: "Europe/Berlin" });
+    expect(w).toMatchObject({ kind: "edit", task: "FT-2", change: { case: "window", value: { start: undefined, zone: "Europe/Berlin" } } });
     // no start and no end clears the window
     expect(dayCall("window", { task: "FT-2" })).toMatchObject({ change: { case: "window", value: { start: undefined, end: undefined } } });
   });

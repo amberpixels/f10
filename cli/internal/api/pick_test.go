@@ -140,7 +140,7 @@ func TestOpenPickFillsTitlesRequestsAndTicks(t *testing.T) {
 		t.Errorf("a task put off to today: ticked %v, fixed %v", got.GetTicked(), got.GetFixed())
 	}
 
-	if p.GetDate() != "2026-12-28" || p.GetZone() != "Europe/Kyiv" || p.GetCheckout() != "/w/session" {
+	if p.GetDate() != "2026-12-28" || p.GetZone() != "Europe/Berlin" || p.GetCheckout() != "/w/session" {
 		t.Errorf("pick is for %s %s from %s", p.GetDate(), p.GetZone(), p.GetCheckout())
 	}
 }

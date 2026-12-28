@@ -252,7 +252,9 @@ func TestTaskCardOfAFinishedTask(t *testing.T) {
 			t.Errorf("refs asked for %v, want the task alone", ids)
 		}
 
-		return map[string]ledger.TaskRef{"FT-9": {ID: "FT-9", Title: "Four small fixes", URL: "https://example.com/9"}}
+		return map[string]ledger.TaskRef{
+			"FT-9": {ID: "FT-9", Title: "Three quick repairs", URL: "https://example.com/9"},
+		}
 	}
 	src.tracker = func(string) *f10v1.Task {
 		t.Error("the tracker was asked, though the ledger knows the title")
@@ -262,7 +264,7 @@ func TestTaskCardOfAFinishedTask(t *testing.T) {
 
 	card := taskCard(root, "FT-9", src)
 
-	if card.GetTask().GetTitle() != "Four small fixes" || card.GetTask().GetUrl() != "https://example.com/9" {
+	if card.GetTask().GetTitle() != "Three quick repairs" || card.GetTask().GetUrl() != "https://example.com/9" {
 		t.Errorf("task = %v", card.GetTask())
 	}
 
@@ -317,9 +319,9 @@ func TestTaskCardFromTheSavedBoard(t *testing.T) {
 		return lookaround.Board{Rows: []lookaround.Row{
 			{
 				Key: "FT-9", Stage: "in review",
-				Task: &lookaround.Task{ID: "FT-9", Title: "Four small fixes", After: "FT-8"},
+				Task: &lookaround.Task{ID: "FT-9", Title: "Three quick repairs", After: "FT-8"},
 				Where: lookaround.Where{
-					PR: &lookaround.PRRef{Number: 34, Title: "Fix four things", State: "open", Checks: "green"},
+					PR: &lookaround.PRRef{Number: 34, Title: "Repair three things", State: "open", Checks: "green"},
 				},
 				Review:    &lookaround.ReviewFacts{Approvals: 1},
 				BlockedBy: []string{"FT-8", "FT-7"},
@@ -343,11 +345,11 @@ func TestTaskCardFromTheSavedBoard(t *testing.T) {
 
 	card := taskCard(root, "FT-9", src)
 
-	if card.GetTask().GetTitle() != "Four small fixes" || card.GetStage() != "in review" {
+	if card.GetTask().GetTitle() != "Three quick repairs" || card.GetStage() != "in review" {
 		t.Errorf("task = %v, stage = %q", card.GetTask(), card.GetStage())
 	}
 
-	if pr := card.GetPr(); pr.GetTitle() != "Fix four things" || pr.GetChecks() != "green" {
+	if pr := card.GetPr(); pr.GetTitle() != "Repair three things" || pr.GetChecks() != "green" {
 		t.Errorf("pr = %v", pr)
 	}
 

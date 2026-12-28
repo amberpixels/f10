@@ -2222,7 +2222,7 @@ A breaking change bumps `schema`.
   "batches": [{"repo": "svc-a", "number": 12, "tasks": 5, "shipped": 4, "needs_you": 1}],
   "moved": [
     {"id": "FT-12", "title": "...", "from": "2026-10-15", "to": "2026-10-16", "reason": "users are on",
-     "window": {"end": "2026-10-16T04:00:00Z", "zone": "Europe/Kyiv"},
+     "window": {"end": "2026-10-16T04:00:00Z", "zone": "Europe/Berlin"},
      "stage": "ready to merge", "next": "f10 finish FT-12", "at": "..."}
   ]
   }

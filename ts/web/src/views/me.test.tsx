@@ -82,7 +82,7 @@ const gamma = create(ProjectDaySchema, {
 const answer = (o: MessageInitShape<typeof ListDaysResponseSchema> = {}) =>
   create(ListDaysResponseSchema, {
     date: "2026-12-28",
-    zone: "Europe/Kyiv",
+    zone: "Europe/Berlin",
     projects: [beta, alpha, gamma],
     links: [
       create(ProjectLinkSchema, { from: beta.id, to: alpha.id, relation: "depends" }),

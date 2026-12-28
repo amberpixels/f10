@@ -65,7 +65,7 @@ const row = (id: string, title: string, o: { mine?: boolean; stage?: string; per
 const board = create(BoardSchema, {
   rows: [
     row("FT-1", "Load the board at once", { person: "ben", pr: 31 }),
-    row("FT-2", "Four small fixes", { mine: true, stage: "in review", person: "ana", pr: 34 }),
+    row("FT-2", "Three quick repairs", { mine: true, stage: "in review", person: "ana", pr: 34 }),
     row("FT-3", "A home page per project", { mine: true, person: "ana" }),
     row("FT-4", "Tidy the picker", { person: "ben" }),
   ],
@@ -82,9 +82,9 @@ const file = (kind: ArtifactKind, name: string, title: string, o: { archived?: b
   create(ArtifactSchema, { kind, name, title, archived: o.archived ?? false, series: o.series ?? "", modified: timestampFromDate(new Date()) });
 
 const fullCard = create(TaskCardSchema, {
-  task: ref("FT-2", "Four small fixes"),
+  task: ref("FT-2", "Three quick repairs"),
   stage: "in review",
-  pr: create(PrRefSchema, { number: 34, title: "Fix four things", url: "https://example.com/pull/34", state: "open", checks: "green" }),
+  pr: create(PrRefSchema, { number: 34, title: "Repair three things", url: "https://example.com/pull/34", state: "open", checks: "green" }),
   review: create(ReviewFactsSchema, { approvals: 1, open: 2 }),
   earlierPrs: [create(PrRefSchema, { number: 30, title: "The first try", url: "https://example.com/pull/30" })],
   demo: create(DemoSchema, { report: file(ArtifactKind.DEMO, "report.html", "Demo report"), url: "https://example.com/demo" }),
@@ -131,14 +131,14 @@ afterEach(() => {
 
 describe("TaskLink and PrLink", () => {
   it("draw the name first and the id or number second", () => {
-    const t = mount(<TaskLink task={ref("FT-12", "Four small fixes")} project={P} />);
-    expect(t.textContent).toBe("Four small fixesFT-12");
+    const t = mount(<TaskLink task={ref("FT-12", "Three quick repairs")} project={P} />);
+    expect(t.textContent).toBe("Three quick repairsFT-12");
     expect(t.querySelector("a")!.getAttribute("href")).toBe(`/task?p=${encodeURIComponent(P)}&t=FT-12`);
-    expect(t.querySelector(".ref-name")!.textContent).toBe("Four small fixes");
+    expect(t.querySelector(".ref-name")!.textContent).toBe("Three quick repairs");
     expect(t.querySelector(".ref-id")!.textContent).toBe("FT-12");
 
-    const pr = mount(<PrLink pr={{ number: 34, title: "Fix four things", url: "https://example.com/pull/34" }} project={P} />);
-    expect(pr.textContent).toBe("Fix four thingsPR #34");
+    const pr = mount(<PrLink pr={{ number: 34, title: "Repair three things", url: "https://example.com/pull/34" }} project={P} />);
+    expect(pr.textContent).toBe("Repair three thingsPR #34");
     expect(pr.querySelector("a")!.target).toBe("_blank");
   });
 
@@ -177,7 +177,7 @@ describe("Home", () => {
   });
 
   it("filters by title, id, stage and person", () => {
-    expect(board.rows.filter((r) => matches(r, "FIXES")).map((r) => r.key)).toEqual(["FT-2"]);
+    expect(board.rows.filter((r) => matches(r, "REPAIRS")).map((r) => r.key)).toEqual(["FT-2"]);
     expect(board.rows.filter((r) => matches(r, "ft-4")).map((r) => r.key)).toEqual(["FT-4"]);
     expect(board.rows.filter((r) => matches(r, "in review")).map((r) => r.key)).toEqual(["FT-2"]);
     expect(board.rows.filter((r) => matches(r, "ben")).map((r) => r.key)).toEqual(["FT-1", "FT-4"]);
@@ -195,7 +195,7 @@ describe("Home", () => {
   });
 
   it("lists a finished task the board does not hold, and not one it does", () => {
-    const found = [ref("FT-90", "Shipped last month"), ref("FT-2", "Four small fixes")];
+    const found = [ref("FT-90", "Shipped last month"), ref("FT-2", "Three quick repairs")];
     const root = mount(<HomeList board={board} project={P} query="f" found={found} />);
     const heads = [...root.querySelectorAll("h3")].map((h) => h.textContent);
     expect(heads).toContain("Finished or not on the board");
@@ -261,9 +261,9 @@ describe("no bare number", () => {
   it("is shown by any page while the title is known", () => {
     const status = create(RunStatusSchema, {
       run: create(RunSchema, { task: "FT-2", root: "/c/widgets.FT-2-x" }),
-      shipment: create(ShipmentSchema, { task: "FT-2", title: "Four small fixes", pr: "https://example.com/acme/widgets/pull/34" }),
+      shipment: create(ShipmentSchema, { task: "FT-2", title: "Three quick repairs", pr: "https://example.com/acme/widgets/pull/34" }),
     });
-    rememberTitles(P, [], [{ number: 34, title: "Fix four things" }]);
+    rememberTitles(P, [], [{ number: 34, title: "Repair three things" }]);
     caller.value = create(CallerSchema, { local: true });
 
     const pages = [
@@ -306,7 +306,7 @@ describe("the demo page", () => {
   it("shows the report in a sandboxed frame, with the way back and on", async () => {
     homeOrder.value = { project: P, ids: ["FT-2", "FT-3"] };
     vi.spyOn(api.artifacts, "getTaskCard").mockImplementation((async (req: { task: string }) => ({
-      card: req.task === "FT-2" ? demoCard("FT-2", "Four small fixes", true) : demoCard("FT-3", "A home page per project", true),
+      card: req.task === "FT-2" ? demoCard("FT-2", "Three quick repairs", true) : demoCard("FT-3", "A home page per project", true),
     })) as never);
     vi.spyOn(api.artifacts, "getArtifact").mockResolvedValue({
       content: new TextEncoder().encode("<p>what it does</p><script>alert(1)</script>"),
@@ -325,7 +325,7 @@ describe("the demo page", () => {
 
     const links = [...root.querySelectorAll("nav a")];
     expect(links[0].getAttribute("href")).toContain("/task?");
-    expect(links[0].textContent).toBe("Four small fixesFT-2");
+    expect(links[0].textContent).toBe("Three quick repairsFT-2");
     expect(links[1].getAttribute("href")).toContain("/demo?");
     expect(links[1].textContent).toBe("Next: A home page per projectFT-3");
   });
@@ -334,7 +334,7 @@ describe("the demo page", () => {
     caller.value = create(CallerSchema, { local: true });
     const getBoard = vi.spyOn(api.board, "getBoard").mockResolvedValue({ board, saved: true } as never);
     vi.spyOn(api.artifacts, "getTaskCard").mockImplementation((async (req: { task: string }) => ({
-      card: demoCard(req.task, req.task === "FT-2" ? "Four small fixes" : "A home page per project", false),
+      card: demoCard(req.task, req.task === "FT-2" ? "Three quick repairs" : "A home page per project", false),
     })) as never);
 
     const root = mount(<DemoView root={P} task="FT-2" />);
@@ -351,7 +351,7 @@ describe("the demo page", () => {
 
   it("leaves the next link out with no order, and links a published-only report", async () => {
     vi.spyOn(api.artifacts, "getTaskCard").mockResolvedValue({
-      card: create(TaskCardSchema, { task: ref("FT-2", "Four small fixes"), demo: create(DemoSchema, { url: "https://example.com/demo" }) }),
+      card: create(TaskCardSchema, { task: ref("FT-2", "Three quick repairs"), demo: create(DemoSchema, { url: "https://example.com/demo" }) }),
     } as never);
 
     const root = mount(<DemoView root={P} task="FT-2" />);

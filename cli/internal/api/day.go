@@ -383,7 +383,7 @@ func validWindow(w *f10v1.DayWindow, zone string) error {
 	}
 
 	if _, err := time.LoadLocation(w.GetZone()); err != nil || w.GetZone() == "Local" {
-		return invalid("zone " + strconv.Quote(w.GetZone()) + " is not a zone like Europe/Kyiv")
+		return invalid("zone " + strconv.Quote(w.GetZone()) + " is not a zone like Europe/Berlin")
 	}
 
 	if w.GetStart() != nil && w.GetEnd() != nil && !w.GetEnd().AsTime().After(w.GetStart().AsTime()) {
@@ -441,7 +441,7 @@ func propose(src daySources, in *f10v1.DayProposed) (string, error) {
 
 	p.Day, p.Zone = date, cmp.Or(p.GetZone(), src.zone)
 	if _, err := time.LoadLocation(p.GetZone()); err != nil || p.GetZone() == "Local" {
-		return "", invalid("zone " + strconv.Quote(p.GetZone()) + " is not a zone like Europe/Kyiv")
+		return "", invalid("zone " + strconv.Quote(p.GetZone()) + " is not a zone like Europe/Berlin")
 	}
 
 	var ids []string
@@ -572,7 +572,7 @@ func clockWindow(start, end, zone, date string) (*f10v1.DayWindow, error) {
 
 	loc, err := time.LoadLocation(zone)
 	if err != nil || zone == "Local" {
-		return nil, invalid("zone " + strconv.Quote(zone) + " is not a zone like Europe/Kyiv")
+		return nil, invalid("zone " + strconv.Quote(zone) + " is not a zone like Europe/Berlin")
 	}
 
 	w := &f10v1.DayWindow{Zone: zone}

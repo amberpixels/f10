@@ -25,7 +25,7 @@ func item(task, group string, after ...string) *f10v1.DayItem {
 
 func proposed(day string, items ...*f10v1.DayItem) ledger.Event {
 	return ledger.MustEvent(ledger.DayProposed, &ledger.DayProposedPayload{
-		Day: day, Zone: "Europe/Kyiv", Tasks: items,
+		Day: day, Zone: "Europe/Berlin", Tasks: items,
 		Groups: []*f10v1.DayGroup{{Name: "merge now", Reason: "green and reviewed"}},
 	})
 }
@@ -71,7 +71,7 @@ func removed(day, task, reason string) ledger.Event {
 func before(hour int) *f10v1.DayWindow {
 	return &f10v1.DayWindow{
 		End:  timestamppb.New(time.Date(2026, 12, 29, hour, 0, 0, 0, time.UTC)),
-		Zone: "Europe/Kyiv",
+		Zone: "Europe/Berlin",
 	}
 }
 
@@ -121,7 +121,7 @@ func TestAProposalAloneIsTheDay(t *testing.T) {
 		leftOut(proposed(mon, item("FT-1", "merge now"), item("FT-2", "waiting", "FT-1")), "FT-9", "not reviewed yet"),
 	}).Day(mon)
 
-	if !d.Saved || d.Zone != "Europe/Kyiv" || ids(d.Tasks) != "FT-1 FT-2" || d.Next != "FT-1" {
+	if !d.Saved || d.Zone != "Europe/Berlin" || ids(d.Tasks) != "FT-1 FT-2" || d.Next != "FT-1" {
 		t.Errorf("day = %+v", d)
 	}
 
@@ -166,7 +166,7 @@ func TestEachEditChangesItsField(t *testing.T) {
 	}
 
 	two := find(t, d, "FT-2")
-	if !slices.Equal(two.After, []string{"FT-3"}) || two.Window.GetZone() != "Europe/Kyiv" ||
+	if !slices.Equal(two.After, []string{"FT-3"}) || two.Window.GetZone() != "Europe/Berlin" ||
 		!slices.Equal(two.Yours, []string{"after", "window"}) {
 		t.Errorf("FT-2 = %+v", two)
 	}

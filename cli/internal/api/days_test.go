@@ -42,7 +42,7 @@ func newDaysWorld(t *testing.T) *daysWorld {
 
 	w.in = daysInputs{
 		now:  monday,
-		zone: "Europe/Kyiv",
+		zone: "Europe/Berlin",
 		events: func() ([]ledger.Event, error) {
 			all, err := ledger.ReadEvents(t.Context(), ledger.Path(t.Context()), ledger.Filter{Kinds: day.Kinds})
 
