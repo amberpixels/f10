@@ -174,6 +174,18 @@ func (f Flow) LastPR(i int) bool {
 	return !slices.ContainsFunc(f[i+1:], func(e Entry) bool { return e.Step == "pr" })
 }
 
+// PastLastPR reports that entry i comes after the flow's last pr entry, so
+// no later entry brings the intent up to date.
+func (f Flow) PastLastPR(i int) bool {
+	if i < 0 || i >= len(f) {
+		return false
+	}
+
+	isPR := func(e Entry) bool { return e.Step == "pr" }
+
+	return slices.ContainsFunc(f[:i], isPR) && !slices.ContainsFunc(f[i:], isPR)
+}
+
 // Delivered is the last delivering entry's step, "" with none.
 func (f Flow) Delivered() string {
 	last := ""

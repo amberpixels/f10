@@ -19,6 +19,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/transcript"
@@ -335,8 +336,9 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 }
 
 // noted reports a prompt that gets Env.PromptNote's line: a plain one, typed
-// while no phase of the session's run is running, since a running step's own
-// text already carries the rule. It reads the run without the session lock.
+// outside the steps whose own procedure carries the rule (implement, a
+// review's resolve, judge) and outside planning, where a request is still the
+// plan's. It reads the run without the session lock.
 func noted(env *Env, sid string, p Payload) bool {
 	if env.PromptNote == nil || p.Cwd == "" || strings.HasPrefix(strings.TrimSpace(p.Prompt), "/") {
 		return false
@@ -347,7 +349,11 @@ func noted(env *Env, sid string, p Payload) bool {
 		return true
 	}
 
-	return !slices.ContainsFunc(state.Phases, func(phase string) bool { return r.Status(phase) == "running" })
+	if r.Capture == "running" || r.Plan == "running" {
+		return false
+	}
+
+	return r.Ship != "running" || !slices.Contains([]string{"implement", "review", "judge"}, flow.Parse(r.Leaf).Step)
 }
 
 // nudge hands a run's move to Env.Nudge, with the cwd's storage root.
