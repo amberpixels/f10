@@ -33,7 +33,7 @@ func TestTaskCreateNamedPropertiesThroughTheDriver(t *testing.T) {
 	}
 }
 
-// --after agreeing with the body changes nothing; one naming another task,
+// --after agreeing with the body changes nothing. One naming another task,
 // a transient task or none is refused before the driver runs.
 func TestTaskCreateAfterAgainstTheBody(t *testing.T) {
 	doc := "# A\n\nAfter: FT-1041\n"
@@ -146,7 +146,7 @@ func TestTaskCreateDropsPropertiesOnHostIssues(t *testing.T) {
 }
 
 // An update of the host's issues drops --set and the milestone with the
-// same warning; one that sets nothing else writes nothing and still exits 0.
+// same warning. One that sets nothing else writes nothing and still exits 0.
 func TestTaskUpdateDropsPropertiesOnHostIssues(t *testing.T) {
 	repo, calls := hostRepo(t, "")
 

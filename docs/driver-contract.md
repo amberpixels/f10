@@ -129,7 +129,8 @@ The task's properties arrive as flags, and only the ones the caller set:
   Each one names a property the project's driver config knows, and the value to give it.
 
 A property the tracker has no field for is dropped with a warning on stderr; f10 shows a successful `create`'s stderr to the user.
-A flag the driver does not know is dropped the same way, with the warning, on `create` and on `update` alike: f10 adds a property's flag before every driver knows it, and the task must still be created or updated.
+A flag the driver does not know is dropped the same way, on `create` and on `update` alike.
+The reason is that f10 adds a property's flag before every driver knows it, and the task must still be created or updated.
 Print the new task's id alone on stdout, the number or the prefixed id: f10 prints it back in the project's id format.
 Exit `4` when `create` fails before any write, because then no task exists and running it again is safe ([Exit codes](#exit-codes)).
 That covers a call you reject yourself, such as an option the property does not have, a missing title or a config error.

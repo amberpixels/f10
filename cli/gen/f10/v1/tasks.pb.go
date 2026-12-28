@@ -212,7 +212,7 @@ type CreateTaskRequest struct {
 	Assignee string `protobuf:"bytes,13,opt,name=assignee,proto3" json:"assignee,omitempty"`
 	// milestone is the tracker's own name for the milestone.
 	Milestone string `protobuf:"bytes,14,opt,name=milestone,proto3" json:"milestone,omitempty"`
-	// after is the id of the task this one builds on; it becomes the body's
+	// after is the id of the task this one builds on. It becomes the body's
 	// After: line, and a body naming another task there is refused.
 	After         string `protobuf:"bytes,15,opt,name=after,proto3" json:"after,omitempty"`
 	unknownFields protoimpl.UnknownFields

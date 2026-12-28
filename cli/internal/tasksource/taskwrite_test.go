@@ -136,7 +136,7 @@ func TestHostCreateLinkFailureWarns(t *testing.T) {
 }
 
 // A closed status or an unmapped priority is refused before anything is
-// created; a create printing no issue url may still have
+// created. A create printing no issue url may still have
 // made one.
 func TestHostCreateRefusals(t *testing.T) {
 	f := testkit.NewFakes(t)

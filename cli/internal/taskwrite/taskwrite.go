@@ -32,7 +32,7 @@ type New struct {
 	Doc    string
 	Props  hostops.Props
 	Parent string
-	// After is the task --after names; the body's After: line carries it.
+	// After is the task --after names, carried by the body's After: line.
 	After string
 	// KindFallback are the built-in kind labels among Props.Labels, which the
 	// project never chose, so a tracker that refuses one creates without it.

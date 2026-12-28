@@ -21,7 +21,7 @@ func (p Props) Empty() bool {
 }
 
 // WarnDropped words a property the tracker has no field for alike on every
-// tracker; still says what became of the task.
+// tracker. The still argument says what became of the task.
 func WarnDropped(w io.Writer, tracker, flag, value, still string) {
 	ui.Warnf(w, "%s has no field for %s %s, so it was dropped; %s", tracker, flag, value, still)
 }

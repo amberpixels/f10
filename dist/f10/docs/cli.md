@@ -3113,7 +3113,8 @@ The flags `--status`, `--priority`, `--label`, `--assignee`, `--milestone`, `--p
 `--kind` adds the kind's labels, and the project's `tracker.create` adds its status and labels ([Kinds and new tasks](project-setup.md#kinds-and-new-tasks)).
 A default kind label the driver refuses as an option the tracker lacks is dropped with a warning, and the task is created with no kind.
 The body's `After:` line goes as `--after`.
-`--after <id>` writes that line into a body that has none; a body whose line names another task is refused before anything is created.
+`--after <id>` writes that line into a body that has none.
+A body whose line names another task is refused before anything is created.
 `--priority` is one of `urgent`, `high`, `medium` or `low`.
 `--label` is repeatable, and so is `--set`, which sets a property the driver knows.
 An unset property passes no flag.
@@ -3236,7 +3237,8 @@ It reads the tracker's state, which wins over the ledger because a reopen never 
 Where the tracker gives no state, as a driver does, or fails to answer, a standing finish in the ledger refuses the comment.
 With no standing finish, the comment goes through.
 `--closed` skips the check.
-`f10 task update` sets the task's `--status`, `--priority`, `--label` (repeatable, adds), `--assignee` (replaces), `--milestone` and `--set key=value` (a property the tracker knows), through the driver's `update` verb, else the host's issues, where a status is one the repository names (GitHub's issue statuses), else `open` or `closed`, a priority is the label `tracker.priority` maps it to, and `--set` and `--milestone` are dropped with a warning on stderr, the rest of the update still written ([driver contract](driver-contract.md#commenting-on-and-updating-a-task)).
+`f10 task update` sets the task's `--status`, `--priority`, `--label` (repeatable, adds), `--assignee` (replaces), `--milestone` and `--set key=value` (a property the tracker knows), through the driver's `update` verb, else the host's issues, where a status is one the repository names (GitHub's issue statuses), else `open` or `closed`, and a priority is the label `tracker.priority` maps it to ([driver contract](driver-contract.md#commenting-on-and-updating-a-task)).
+The host's issues drop `--set` and `--milestone` with a warning on stderr, and the rest of the update is still written.
 Both exit **3** on a tracker that is not the host's when no driver takes the verb, and a ship run then reports its shipment locally only.
 A failed comment is never retried, and its error says it may have posted.
 On the host's issues, unless `tracker.title` is `none`, an update also puts the prefix back on a title renamed by hand.

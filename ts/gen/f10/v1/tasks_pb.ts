@@ -202,7 +202,7 @@ export type CreateTaskRequest = Message<"f10.v1.CreateTaskRequest"> & {
   milestone: string;
 
   /**
-   * after is the id of the task this one builds on; it becomes the body's
+   * after is the id of the task this one builds on. It becomes the body's
    * After: line, and a body naming another task there is refused.
    *
    * @generated from field: string after = 15;

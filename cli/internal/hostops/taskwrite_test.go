@@ -98,7 +98,7 @@ func TestHostUpdate(t *testing.T) {
 	}
 }
 
-// A milestone reaches a driver as a flag and counts as a write; the kind is
+// A milestone reaches a driver as a flag and counts as a write. The kind is
 // neither, since it rides beside the labels it became.
 func TestPropsMilestoneAndKind(t *testing.T) {
 	t.Parallel()
