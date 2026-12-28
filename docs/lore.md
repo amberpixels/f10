@@ -127,6 +127,8 @@ A session with no step running has no step text to remind it.
 There the `UserPromptSubmit` hook adds one context line to a plain prompt, when the branch's task has an intent, naming the command.
 An addition written after the flow's last `pr` entry ran also supersedes the intent in the same turn, because no later step would bring it up to date.
 `flow next` says so in the header of each unit after that entry, and the hook's line says it for a session outside a flow.
+The PR body is not redrawn then.
+Its additions section is as fresh as the last `pr` entry that ran, and gains the line when a `pr` entry next refreshes the PR.
 In a driven run, steering that asks for more work, and an answer that does, are `user` additions.
 
 ### Who writes what
@@ -159,6 +161,7 @@ The same line counts the additions when the change has any.
   A plan that departs from one writes a `decision` naming its id.
 - The **judge** step reads the same brief over a plan's files or a diff's, and weighs a decision's rejected options against the subject.
 - The **pr** step reads the additions at the flow's last `pr` entry, and rewrites the intent so it describes what ships.
+  Every `pr` entry also renders them into the PR body, as a section with one line per addition: what it does and where it came from.
 - `f10 finish` runs `check` right before a merge, under `project.md`'s `lore_gate`: `warn` notes the reasons, `block` refuses.
 - `f10 status` reads lore first and the review and verdict files for runs from before lore; lore is the one meant to last.
 
