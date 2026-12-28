@@ -169,6 +169,23 @@ func (h Host) ListIssues(
 		return nil, err
 	}
 
+	return issueRows(h, found, prefix, priorities), nil
+}
+
+// ChangedIssues is the issues changed since a time, closed ones included,
+// in ListIssues' rows.
+func (h Host) ChangedIssues(
+	ctx context.Context, since time.Time, prefix string, priorities map[string]string, limit int,
+) ([]Row, error) {
+	found, err := h.IssuesSince(ctx, since, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	return issueRows(h, found, prefix, priorities), nil
+}
+
+func issueRows(h Host, found []forge.Issue, prefix string, priorities map[string]string) []Row {
 	rows := make([]Row, 0, len(found))
 	for _, iss := range found {
 		id := iss.Number
@@ -193,7 +210,7 @@ func (h Host) ListIssues(
 		rows = append(rows, r)
 	}
 
-	return rows, nil
+	return rows
 }
 
 // MergeMethod is the declared method, else the one the repo allows; a

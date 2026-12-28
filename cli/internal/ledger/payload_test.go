@@ -287,6 +287,7 @@ var bornTyped = map[string]bool{
 var bornProto = map[string]bool{
 	WatchReported: true, ParentDelivered: true, StateUnit: true, BatchEnded: true, ProcessChanged: true,
 	DayProposed: true, DayEdited: true, DayTaskMoved: true, DayTaskLanded: true,
+	RequestChanged: true, TaskStatusChanged: true,
 }
 
 // A kind bumped to a new message reads its v1 rows through the upcaster; a

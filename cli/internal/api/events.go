@@ -22,13 +22,15 @@ import (
 // A variable so tests need not wait.
 var EventPoll = 250 * time.Millisecond
 
-type eventService struct{}
+// eventService streams the ledger, and marks the projects a page follows
+// on the Day service's poller.
+type eventService struct{ days *dayService }
 
 // WatchEvents streams the ledger's rows inserted after the request's
 // cursor, then every row as it lands, until the client goes. Started at the
 // tail, its first response has no event and says where the tail is, so a
 // client that drops before any event can still resume.
-func (eventService) WatchEvents(
+func (*eventService) WatchEvents(
 	ctx context.Context,
 	req *connect.Request[f10v1.WatchEventsRequest],
 	stream *connect.ServerStream[f10v1.WatchEventsResponse],

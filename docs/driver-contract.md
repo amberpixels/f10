@@ -20,8 +20,8 @@ A file that is missing, is a directory, or has no execute bit is simply "no driv
 <driver> <verb> [argument]
 ```
 
-Eleven verbs, each writing its answer to stdout.
-Eight are **read verbs**:
+Thirteen verbs, each writing its answer to stdout.
+Ten are **read verbs**:
 
 | verb | argument | stdout |
 |---|---|---|
@@ -34,6 +34,7 @@ Eight are **read verbs**:
 | `parent` | task number | the id of the task's parent alone on a line, or nothing for none |
 | `index` | none | one url, the task list, alone on a line |
 | `list` | none | a JSON array of task rows, the first page of open tasks |
+| `changes` | a time, as RFC 3339 | a JSON array of task rows, the tasks changed at or after that time |
 
 Three are **write verbs**:
 
@@ -78,6 +79,14 @@ A value outside the vocabulary is dropped with a warning on stderr, never an err
 A `list` row may also carry `after` (the id of the task it waits for) or a `body` with an `After:` line, as a `children` row does: `f10 board` reads the dependency from it, and a row with neither has no base.
 It may carry `assignee`, the tracker's name for who holds the task, which `f10 board` groups by.
 It may carry `created`, when the tracker created the task as an RFC 3339 time, which puts the task under `new tasks` in `f10 board`'s feed for the window it falls in; a row without it never shows there.
+
+`changes` takes one argument, a time such as `2026-12-28T10:00:00Z`, and lists the tasks changed at or after it in `search`'s row shape.
+It includes closed tasks, because a task that closed is a change, and each row's `status` is what the task's status is now.
+The daemon calls it about once a minute for a project whose dashboard page is open, and never otherwise.
+A status changed in the tracker then shows on the page with no reload.
+Each call asks from two minutes before the last answer, so a change the tracker lists late is not lost, and a driver may return a task it returned before.
+It is optional. A driver that declines it gets its `list` read every five minutes in its place, which sees a status change among the first page of open tasks.
+A task that left that page is recorded as closed only where the tracker itself states so. A driver's `read` states no such thing, so with a driver alone a closed task shows as closed at the board's next full read.
 
 A `children` row is one subtask linked to the task as its parent.
 f10 drops rows whose `state` is `closed`, resolves `id` and `after` to the project's id format, and decides `finished` itself, so a driver returns every subtask it knows:
@@ -180,6 +189,7 @@ Code `3` is a normal answer, not an error.
 A driver may implement `read` without `search`, and f10 falls back to the host's issues rather than failing; a driver without `branch` gets the default `<ID>/<slug>` branch name.
 On a tracker that is not the host's issues (Notion, Jira), a declined `read`, `url`, `index`, `list` or `search` has no fallback: f10 fails, naming your driver, the verb and the command that needs it.
 A declined `branch` there names the branch by the bare id, and a declined `children` or `parent` reads as no parent link.
+A declined `changes` is never a failure: on the host's issues f10 asks the host what changed, and elsewhere it reads `list` in its place, less often.
 A declined `create` falls back to the host's issues where the tracker is the host's; elsewhere `f10 task create` exits 3, and the capture step creates the task through the Create adapter in `project.md`, as it does for a project with no driver.
 A declined `comment` or `update` falls back to the host's issues where the tracker is the host's; elsewhere `f10 task comment` and `f10 task update` exit 3, and a ship run puts its shipment in the final report alone.
 Code `4` tells f10 that a failed `create` made no task.

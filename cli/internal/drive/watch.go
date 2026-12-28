@@ -23,6 +23,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/finish"
+	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
@@ -93,7 +94,11 @@ type WatchInput struct {
 	Out    reporter
 	// Record puts a report in the ledger once it is told; nil records none
 	Record func(watchReport)
-	Warn   func(string) // a line for the pass's output that is no report; nil drops it
+	// Requests is given the state and head of each request this pass read,
+	// so a page following the project hears of a merge the pass saw first.
+	// Nil records none
+	Requests func(ctx context.Context, read []follow.Standing)
+	Warn     func(string) // a line for the pass's output that is no report; nil drops it
 	// Catchup is watch_catchup: on; prompt is nil with no backend to reach
 	// an agent
 	Catchup bool
@@ -892,6 +897,25 @@ func (l LineReporter) Report(r watchReport) {
 	fmt.Fprintln(l.Out, line)
 }
 
+// readRequests hands the requests the pass read to Requests.
+func (in WatchInput) readRequests(ctx context.Context, tasks []WatchedTask) {
+	if in.Requests == nil {
+		return
+	}
+
+	var read []follow.Standing
+
+	for _, t := range tasks {
+		if t.Pr != nil && t.HostErr == nil {
+			read = append(read, follow.OfRequest(t.ID, *t.Pr))
+		}
+	}
+
+	if len(read) > 0 {
+		in.Requests(ctx, read)
+	}
+}
+
 // WatchPass reports false once the project has no task worktree and no
 // local task branch, so the daemon drops it.
 func WatchPass(ctx context.Context, in WatchInput) (bool, error) {
@@ -906,6 +930,7 @@ func WatchPass(ctx context.Context, in WatchInput) (bool, error) {
 	}
 
 	adoptLegacy(store, tasks)
+	in.readRequests(ctx, tasks)
 
 	if in.Catchup {
 		in.readTargets(ctx, tasks, store)

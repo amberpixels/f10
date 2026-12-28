@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 
-import { BoardView, type Board as BoardMsg, type Row } from "../../../gen/f10/v1/board_pb";
+import { BoardFreshness, BoardView, type Board as BoardMsg, type Row } from "../../../gen/f10/v1/board_pb";
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message, P } from "../api";
 import { ago } from "../format";
 import { caller, can } from "../session";
-import { api, homeOrder, projects, rememberTitles, setProject } from "../store";
+import { api, boardChanged, homeOrder, projects, rememberTitles, setProject } from "../store";
 import { loadBoard, NextLine, staleLine } from "./Board";
-import { PrLink, ProjectPicker, Section, TaskLink, TaskList, usePickedProject } from "./common";
+import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, TaskList, useFollow, usePickedProject } from "./common";
 
 /** How many of the other people's rows show before the rest fold away. */
 export const OTHERS_SHOWN = 12;
@@ -54,12 +54,15 @@ export function RowCard({ row, project }: { row: Row; project: string }) {
       <div class="run-head">
         {ref ? <TaskLink task={ref} project={project} /> : pr ? <PrLink pr={pr} project={project} /> : <strong>{row.key}</strong>}
         <span class="tag">{row.stage}</span>
+        {ref && <StaleTag source="tracker" />}
+        {!ref && pr && <StaleTag source="host" />}
         <span class="muted small">{ago(row.lastActivity)}</span>
       </div>
       {ref && pr && (
         <div class="small">
           <PrLink pr={pr} project={project} />
           {pr.checks && <span class={`tag checks-${pr.checks}`}>checks {pr.checks}</span>}
+          <StaleTag source="host" />
         </div>
       )}
       {row.blockedBy.length > 0 && (
@@ -179,6 +182,30 @@ export function Home(props: { project: string }) {
     };
   }, [project]);
 
+  useFollow(project);
+
+  // a change the daemon recorded is already laid over the saved board, so
+  // reading that again shows it, with no call to the host
+  useEffect(() => {
+    if (!project.trim()) return;
+    let gone = false;
+    const stop = boardChanged.subscribe(async () => {
+      if (!boardChanged.peek()) return;
+      try {
+        const res = await api.board.getBoard({ project, view: BoardView.STATE, freshness: BoardFreshness.SAVED });
+        if (gone || !res.board) return;
+        remember(project, res.board);
+        setBoard(res.board);
+      } catch {
+        // the board drawn stays, and the next change reads again
+      }
+    });
+    return () => {
+      gone = true;
+      stop();
+    };
+  }, [project]);
+
   // the order a demo's next link follows: the user's rows, then the others'
   const order = useMemo(() => orderOf(board?.rows ?? []), [board]);
   useEffect(() => {
@@ -239,6 +266,7 @@ export function Home(props: { project: string }) {
           {staleLine(s)}
         </p>
       ))}
+      <SourceNotice />
       {board && <HomeList board={board} project={project} query={query} found={found} />}
     </Section>
   );
