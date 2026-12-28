@@ -14,10 +14,10 @@ import (
 )
 
 // collectHost reads the open and recently merged requests with what the
-// board needs beyond the list, on GitHub in a query per batch of requests
-// and never a call per request. On GitLab the commits, and a check
-// reviewer's jobs, are still a call per request. The list failing fails the
-// source; a failed read on a request, or the branch listing, is a note.
+// board needs beyond the list, in a query per batch of requests and never a
+// call per request, but for a GitLab check reviewer's jobs. The list failing
+// fails the source; a failed read on a request, or the branch listing, is a
+// note.
 func collectHost(ctx context.Context, in Inputs) ([]PR, []string, error) {
 	var (
 		pulls     []forge.PR

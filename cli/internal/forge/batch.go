@@ -31,11 +31,12 @@ const (
 	gitlabChunk  = 10
 )
 
-// PullsCommits is PullCommits for many requests: one aliased GraphQL query
-// per commitsChunk on GitHub, a read per request on GitLab. A query that
-// fails is read again in two halves. A request with more commits than a
-// page holds is read alone. A request that failed is in the errors and not
-// in the commits.
+// PullsCommits is PullCommits for many requests: one GraphQL query per
+// commitsChunk on GitHub and per gitlabChunk on GitLab. A query that fails
+// is read again in two halves. A request with more commits than a page
+// holds, and every request of a GitLab query that still failed, is read
+// alone. A request that failed is in the errors and not in the commits.
+// GitLab's GraphQL gives a commit no parents, so Parents is 0 from its batch.
 func (h Host) PullsCommits(ctx context.Context, numbers []int) (map[int][]PRCommit, map[int]error) {
 	out, errs := map[int][]PRCommit{}, map[int]error{}
 
@@ -44,38 +45,43 @@ func (h Host) PullsCommits(ctx context.Context, numbers []int) (map[int][]PRComm
 		alone []int
 	)
 
+	read, size := h.commitsOf, commitsChunk
 	if h.glab() {
-		// GitLab's GraphQL gives a commit no parent count, so a batch would
-		// read a commit differently from PullCommits
-		alone = numbers
-	} else {
-		eachChunk(numbers, commitsChunk, func(chunk []int) {
-			halved(chunk, func(part []int) error {
-				found, cut, err := h.commitsOf(ctx, part)
-				if err != nil {
-					return err
-				}
-
-				mu.Lock()
-				defer mu.Unlock()
-
-				for _, n := range part {
-					if slices.Contains(cut, n) {
-						alone = append(alone, n)
-					} else {
-						out[n] = found[n]
-					}
-				}
-
-				return nil
-			}, func(n int, err error) {
-				mu.Lock()
-				defer mu.Unlock()
-
-				errs[n] = err
-			})
-		})
+		read, size = h.mergeRequestCommits, gitlabChunk
 	}
+
+	eachChunk(numbers, size, func(chunk []int) {
+		halved(chunk, func(part []int) error {
+			found, cut, err := read(ctx, part)
+			if err != nil {
+				return err
+			}
+
+			mu.Lock()
+			defer mu.Unlock()
+
+			for _, n := range part {
+				if slices.Contains(cut, n) {
+					alone = append(alone, n)
+				} else {
+					out[n] = found[n]
+				}
+			}
+
+			return nil
+		}, func(n int, err error) {
+			mu.Lock()
+			defer mu.Unlock()
+
+			// GitLab's batch is newer than its read per request, which
+			// stands in for it
+			if h.glab() {
+				alone = append(alone, n)
+			} else {
+				errs[n] = err
+			}
+		})
+	})
 
 	eachParallel(alone, func(n int) {
 		commits, err := h.PullCommits(ctx, n)
@@ -154,6 +160,126 @@ func (h Host) commitsOf(ctx context.Context, numbers []int) (map[int][]PRCommit,
 	}
 
 	return out, cut, nil
+}
+
+// mergeRequestCommits is commitsOf on GitLab.
+func (h Host) mergeRequestCommits(ctx context.Context, numbers []int) (map[int][]PRCommit, []int, error) {
+	const fields = "iid commits(first: 100) { pageInfo { hasNextPage } " +
+		"nodes { sha title message authoredDate authorEmail } }"
+
+	var nodes []struct {
+		IID     string `json:"iid"`
+		Commits struct {
+			PageInfo glPage `json:"pageInfo"`
+			Nodes    []struct {
+				SHA          string    `json:"sha"`
+				Title        string    `json:"title"`
+				Message      string    `json:"message"`
+				AuthoredDate time.Time `json:"authoredDate"`
+				AuthorEmail  string    `json:"authorEmail"`
+			} `json:"nodes"`
+		} `json:"commits"`
+	}
+
+	if _, err := h.mergeRequestsQuery(ctx, numbers, fields, &nodes); err != nil {
+		return nil, nil, err
+	}
+
+	out := map[int][]PRCommit{}
+
+	for _, mr := range nodes {
+		n, err := strconv.Atoi(mr.IID)
+		if err != nil {
+			return nil, nil, fmt.Errorf("glab graphql: merge request iid %q", mr.IID)
+		}
+
+		if mr.Commits.PageInfo.HasNextPage {
+			continue
+		}
+
+		commits := make([]PRCommit, 0, len(mr.Commits.Nodes))
+
+		for _, c := range mr.Commits.Nodes {
+			message := cmp.Or(c.Message, c.Title)
+			commits = append(commits, PRCommit{
+				SHA:     c.SHA,
+				Subject: textx.FirstLine(message),
+				Message: message,
+				Email:   c.AuthorEmail,
+				At:      c.AuthoredDate,
+			})
+		}
+
+		out[n] = commits
+	}
+
+	// one the answer lacks, or whose page was cut, is read alone
+	var cut []int
+
+	for _, n := range numbers {
+		if _, ok := out[n]; !ok {
+			cut = append(cut, n)
+		}
+	}
+
+	return out, cut, nil
+}
+
+// mergeRequestsQuery reads fields of the merge requests numbers names into
+// nodes, and returns the signed-in user. A GraphQL error arrives in a 200,
+// so it is read here and fails the query.
+func (h Host) mergeRequestsQuery(ctx context.Context, numbers []int, fields string, nodes any) (string, error) {
+	path, err := h.projectPath(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	iids := make([]string, 0, len(numbers))
+	for _, n := range numbers {
+		iids = append(iids, strconv.Itoa(n))
+	}
+
+	list, err := json.Marshal(iids)
+	if err != nil {
+		return "", err
+	}
+
+	query := "query($path: ID!) { currentUser { username } project(fullPath: $path) { mergeRequests(iids: " +
+		string(list) + ", first: " + strconv.Itoa(len(iids)) + ") { nodes { " + fields + " } } } }"
+
+	var payload struct {
+		Errors []struct {
+			Message string `json:"message"`
+		} `json:"errors"`
+		Data struct {
+			CurrentUser struct {
+				Username string `json:"username"`
+			} `json:"currentUser"`
+			Project *struct {
+				MergeRequests struct {
+					Nodes json.RawMessage `json:"nodes"`
+				} `json:"mergeRequests"`
+			} `json:"project"`
+		} `json:"data"`
+	}
+
+	if err := h.decode(ctx, &payload, "api", "graphql", "-f", "query="+query, "-f", "path="+path); err != nil {
+		return "", err
+	}
+
+	if len(payload.Errors) > 0 {
+		return "", errors.New("glab graphql: " + payload.Errors[0].Message)
+	}
+
+	if payload.Data.Project == nil {
+		return "", errors.New("glab graphql: no project " + path)
+	}
+
+	if err := json.Unmarshal(payload.Data.Project.MergeRequests.Nodes, nodes); err != nil {
+		return "", fmt.Errorf("parsing glab output: %w", err)
+	}
+
+	return payload.Data.CurrentUser.Username, nil
 }
 
 func pullAlias(n int) string { return "p" + strconv.Itoa(n) }
@@ -911,14 +1037,8 @@ type glMergeRequest struct {
 }
 
 // loadMergeRequests is loadPulls on GitLab: one query for the merge requests
-// numbers names, kept few enough for its complexity limit. A GraphQL error
-// arrives in a 200, so it is read here and fails the batch.
+// numbers names, kept few enough for its complexity limit.
 func (h Host) loadMergeRequests(ctx context.Context, numbers []int, need ReviewNeed) (map[int]*ReviewPR, error) {
-	path, err := h.projectPath(ctx)
-	if err != nil {
-		return nil, err
-	}
-
 	fields := "iid webUrl diffHeadSha commits(first: 100) { pageInfo { hasNextPage } nodes { sha committedDate } }"
 
 	switch {
@@ -928,56 +1048,22 @@ func (h Host) loadMergeRequests(ctx context.Context, numbers []int, need ReviewN
 		fields += glInlineFields
 	}
 
-	iids := make([]string, 0, len(numbers))
-	for _, n := range numbers {
-		iids = append(iids, strconv.Itoa(n))
-	}
+	var nodes []glMergeRequest
 
-	list, err := json.Marshal(iids)
+	viewer, err := h.mergeRequestsQuery(ctx, numbers, fields, &nodes)
 	if err != nil {
 		return nil, err
 	}
 
-	query := "query($path: ID!) { currentUser { username } project(fullPath: $path) { mergeRequests(iids: " +
-		string(list) + ", first: " + strconv.Itoa(len(iids)) + ") { nodes { " + fields + " } } } }"
-
-	var payload struct {
-		Errors []struct {
-			Message string `json:"message"`
-		} `json:"errors"`
-		Data struct {
-			CurrentUser struct {
-				Username string `json:"username"`
-			} `json:"currentUser"`
-			Project *struct {
-				MergeRequests struct {
-					Nodes []glMergeRequest `json:"nodes"`
-				} `json:"mergeRequests"`
-			} `json:"project"`
-		} `json:"data"`
-	}
-
-	if err := h.decode(ctx, &payload, "api", "graphql", "-f", "query="+query, "-f", "path="+path); err != nil {
-		return nil, err
-	}
-
-	if len(payload.Errors) > 0 {
-		return nil, errors.New("glab graphql: " + payload.Errors[0].Message)
-	}
-
-	if payload.Data.Project == nil {
-		return nil, errors.New("glab graphql: no project " + path)
-	}
-
 	out := map[int]*ReviewPR{}
 
-	for _, mr := range payload.Data.Project.MergeRequests.Nodes {
+	for _, mr := range nodes {
 		n, err := strconv.Atoi(mr.IID)
 		if err != nil {
 			return nil, fmt.Errorf("glab graphql: merge request iid %q", mr.IID)
 		}
 
-		if p := mr.reviewPR(h, payload.Data.CurrentUser.Username); p != nil {
+		if p := mr.reviewPR(h, viewer); p != nil {
 			out[n] = p
 		}
 	}

@@ -2293,7 +2293,7 @@ Checkouts of one repository are read once, from the first given; a repository na
   ---
   ```
 
-- With `--state` the host is asked for the open and the merged requests, for every branch, for the commits of the requests nothing else names a task for, and for the declared remote reviewer's reviews on the open ones, on GitHub in a query per batch of requests and never a call per request; on GitLab the commits, and a check reviewer's jobs, are still read per request (`docs/board.md`, **Sources**).
+- With `--state` the host is asked for the open and the merged requests, for every branch, for the commits of the requests nothing else names a task for, and for the declared remote reviewer's reviews on the open ones, in a query per batch of requests and never a call per request, but for a GitLab check reviewer's jobs (`docs/board.md`, **Sources**).
   The host, the tracker and the checkout are read at the same time.
 - With `--state` and no window, a source that fails shows the rows it last read, and its line says how long ago that was: `host  failed  <error>  showing what it read 12m earlier`.
 - `--remote` reads the host and the tracker only: what a viewer without the checkout sees.

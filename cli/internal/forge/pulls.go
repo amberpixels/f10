@@ -69,7 +69,7 @@ type PRCommit struct {
 	Message string // the whole message, trailers included
 	Email   string // the author's email, as the commit records it
 	At      time.Time
-	Parents int // more than one is a merge
+	Parents int // more than one is a merge; 0 where the host's batch gives none
 }
 
 // A Review is one review event on a PR: a submitted review, an approval or

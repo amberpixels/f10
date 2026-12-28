@@ -68,16 +68,52 @@ func TestPullsCommitsFailsPerRequest(t *testing.T) {
 	}
 }
 
-// GitLab has no such query, so each request is read alone.
+const glCommitsQuery = "glab api graphql -f query=query($path: ID!) { currentUser { username } project(fullPath: $path) " +
+	`{ mergeRequests(iids: ["4","7","8"], first: 3) { nodes { iid commits(first: 100) { pageInfo { hasNextPage } ` +
+	"nodes { sha title message authoredDate authorEmail } } } } } } -f path=o/r"
+
+// GitLab's commits come from one query too. A merge request whose page was
+// cut, or that the answer lacks, is read alone.
 func TestPullsCommitsOnGitLab(t *testing.T) {
 	script(t, map[string]string{
-		"glab api --paginate projects/:fullpath/merge_requests/4/commits?per_page=100": `[{"id":"a1","title":"Fix it",
-		  "message":"Fix it\n","author_email":"a@example.com","authored_date":"2026-10-19T10:00:00Z","parent_ids":["p"]}]`,
-		"glab api --paginate projects/:fullpath/merge_requests/7/commits?per_page=100": "FAIL 502",
+		"glab repo view -F json": `{"path_with_namespace":"o/r"}`,
+		glCommitsQuery: `{"data":{"currentUser":{"username":"eugene"},"project":{"mergeRequests":{"nodes":[
+		  {"iid":"4","commits":{"pageInfo":{"hasNextPage":false},"nodes":[{"sha":"a1","title":"Fix it",
+		    "message":"Fix it\n\nTask: FT-4","authoredDate":"2026-10-19T10:00:00Z","authorEmail":"a@example.com"}]}},
+		  {"iid":"7","commits":{"pageInfo":{"hasNextPage":true},"nodes":[]}}]}}}}`,
+		"glab api --paginate projects/:fullpath/merge_requests/7/commits?per_page=100": `[{"id":"b1","title":"Alone",
+		  "message":"Alone\n","author_email":"b@example.com","authored_date":"2026-10-19T10:00:00Z","parent_ids":["p"]}]`,
+		"glab api --paginate projects/:fullpath/merge_requests/8/commits?per_page=100": "FAIL 502",
 	})
 
-	got, errs := Host{Name: "glab"}.PullsCommits(t.Context(), []int{4, 7})
-	if len(got[4]) != 1 || got[4][0].SHA != "a1" || errs[7] == nil || len(errs) != 1 {
+	got, errs := Host{Name: "glab"}.PullsCommits(t.Context(), []int{4, 7, 8})
+
+	if c := got[4]; len(c) != 1 || c[0].SHA != "a1" || c[0].Subject != "Fix it" ||
+		!strings.Contains(c[0].Message, "Task: FT-4") || c[0].Email != "a@example.com" || c[0].At.IsZero() {
+		t.Errorf("request 4 = %+v", c)
+	}
+
+	if len(got[7]) != 1 || got[7][0].SHA != "b1" || errs[8] == nil || len(errs) != 1 {
+		t.Errorf("got %+v, errs %v, want 7 read alone and 8 failed alone", got, errs)
+	}
+}
+
+// A GitLab query that fails, by an exit or by an error inside a 200, reads
+// its merge requests alone.
+func TestPullsCommitsOnGitLabFallBackWhenTheBatchFails(t *testing.T) {
+	const batch = "glab api graphql -f query=query($path: ID!) { currentUser { username } project(fullPath: $path) " +
+		`{ mergeRequests(iids: ["4"], first: 1) { nodes { iid commits(first: 100) { pageInfo { hasNextPage } ` +
+		"nodes { sha title message authoredDate authorEmail } } } } } } -f path=o/r"
+
+	script(t, map[string]string{
+		"glab repo view -F json": `{"path_with_namespace":"o/r"}`,
+		batch:                    `{"errors":[{"message":"Query has complexity of 300, which exceeds max complexity of 250"}]}`,
+		"glab api --paginate projects/:fullpath/merge_requests/4/commits?per_page=100": `[{"id":"a1","title":"Fix it",
+		  "message":"Fix it\n","author_email":"a@example.com","authored_date":"2026-10-19T10:00:00Z","parent_ids":["p"]}]`,
+	})
+
+	got, errs := Host{Name: "glab"}.PullsCommits(t.Context(), []int{4})
+	if len(errs) != 0 || len(got[4]) != 1 || got[4][0].Parents != 1 {
 		t.Errorf("got %+v, errs %v", got, errs)
 	}
 }
