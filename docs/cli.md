@@ -2356,12 +2356,15 @@ It needs no Tailscale and no device token.
   It reads every open request on the board, and the Day's, in one batch every twenty seconds, and asks the tracker what changed every minute.
   A tracker that cannot say is read whole every five minutes.
   On GitLab, whose query names ten requests, a board with more open requests than that is read every three minutes outside the Day.
-  What moved is recorded as `request_changed` and `task_status_changed` rows ([ledger.md](ledger.md)), which the page follows, so a card shows a merge, red checks, a review or a new status with no reload.
+  What moved is recorded as `request_changed` and `task_status_changed` rows ([ledger.md](ledger.md)).
+  The page follows those rows, so a card shows a merge, red checks, a review or a new status with no reload.
   A request that merged, closed or turned red also starts the project's watch pass at once, where the project is watched.
   With no page open the daemon makes none of these reads, and a hidden tab stops counting as open within 75 seconds.
 - **When a source fails.** A failed read is tried again after twice the wait each time, up to five minutes, and goes back to normal at the first answer.
-  A rate limit holds every read of the host until the time the host says it resets, and with no such time, for a wait that doubles up to fifteen minutes.
-  The page says so once at its top, with when reading resumes, and each card whose request or status came from that source says how long ago it was read.
+  A rate limit holds every read of the host until the time the host says it resets.
+  Where the host names no such time, the wait doubles up to fifteen minutes.
+  The page says so once at its top, with when reading resumes.
+  Each card whose request or status came from that source says how long ago it was read.
 
 ## Day
 
@@ -2398,7 +2401,8 @@ It also holds what was left out and what was put off.
   So a request merged after its day's last check finishes its task in that past Day.
   A request closed unmerged is shown as closed and stays asked about, because it can be reopened and merged.
   The daemon asks for one project at most once in 20 seconds, however many pages are open.
-  An open page needs no check of its own after the first: the daemon reads the host for it (**Dashboard**, above), and the same read records what landed.
+  An open page needs no check of its own after the first, because the daemon reads the host for it (**Dashboard**, above).
+  The same read records what landed.
   A check asks about the Day's requests alone, so `f10 day` with no page open never reads the rest of the board.
   A task proposed before it had a request takes the one the board found since.
   A host that fails leaves the Day as it was and names the failure.

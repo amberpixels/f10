@@ -32,8 +32,8 @@ const (
 type Standing struct {
 	PR   int
 	Task string // the task the request joins, "" for none
-	// Whole marks a read that asked for every fact, so its empty checks or
-	// review decision mean the request has none, not that nobody asked
+	// Whole marks a read that asked for every fact. Its empty checks or
+	// review decision then mean the request has none
 	Whole bool
 
 	State     string // forge.Open, Merged or Closed
@@ -74,11 +74,9 @@ func OfState(n int, task string, s forge.PullState) Standing {
 	}
 }
 
-// OfRequest is the standing a read of one request gave a caller that acts
-// on its own reading of it, as the watcher does: where it stands and its
-// head. The checks and the draft mark have one writer, the batched read:
-// the watcher counts only the required checks and does not ask for the
-// draft mark, so recording either would turn one request back and forth.
+// OfRequest is the watcher's read of one request: its state and its head.
+// The checks and the draft mark are left to the batched read. The watcher
+// counts only the required checks and does not ask for the draft mark.
 func OfRequest(task string, p forge.PR) Standing {
 	return Standing{
 		PR: p.Number, Task: task, State: p.Status, Head: p.HeadSHA,

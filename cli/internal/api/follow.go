@@ -52,7 +52,7 @@ func followedSource(s follow.Source) *f10v1.FollowedSource {
 }
 
 // trackerStatuses reads tracker rows as the statuses the poller compares.
-var trackerStatuses = func(rows []hostops.Row) []follow.TaskStatus {
+func trackerStatuses(rows []hostops.Row) []follow.TaskStatus {
 	out := make([]follow.TaskStatus, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, follow.TaskStatus{ID: r.ID, Status: r.Status, Title: r.Title, URL: r.URL})

@@ -20,9 +20,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
-// followed is a checkout with a saved board holding one open request of
-// FT-1, a host that answers from states, and the services over one poller
-// on a clock the test moves.
+// followedProject is a checkout whose saved board holds one open request of
+// FT-1. Its host answers from states, and its poller runs on now.
 type followedProject struct {
 	dir     string
 	project string

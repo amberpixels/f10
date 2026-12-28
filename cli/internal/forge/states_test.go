@@ -74,8 +74,8 @@ func TestPullsStateOnGitLab(t *testing.T) {
 	}
 }
 
-// The batch also reads what a page follows: the head, its checks, whether
-// it merges clean, the review decision and the latest review.
+// The batch also reads what a page follows of a request. That is its head
+// and checks, whether it merges clean, and its reviews.
 func TestPullsStateReadsTheStanding(t *testing.T) {
 	script(t, map[string]string{
 		"gh " + strings.Join(pullsQuery([]int{4}, stateFields, ""), " "): `{"data":{"repository":{

@@ -71,16 +71,15 @@ type Project struct {
 	// Landed is told every read, for the Day's own record of what landed.
 	Landed func(ctx context.Context, now time.Time, states map[int]forge.PullState) error
 
-	// Changed lists the tasks the tracker changed since a time, or
-	// ErrNoChanges; List is every task it lists, read in its place. Both
-	// nil is a project with no tracker to read.
+	// Changed lists the tasks the tracker changed since a time, or is
+	// ErrNoChanges. List is every task it lists, read in its place. With
+	// both nil the project has no tracker to read.
 	Changed func(ctx context.Context, since time.Time) ([]TaskStatus, error)
 	List    func(ctx context.Context) ([]TaskStatus, error)
 
-	// Closed says whether the tracker states that a task is closed. The
-	// whole list names open tasks only, so one that left it was closed or
-	// only pushed off its first page, and this tells the two apart. Nil, or
-	// stated false, is a tracker that does not say: nothing is recorded then.
+	// Closed says whether the tracker states that a task is closed. A task
+	// gone from List was closed or only pushed off its first page, and this
+	// tells the two apart. Nil, or stated false, records nothing.
 	Closed func(ctx context.Context, id string) (closed, stated bool)
 
 	// Nudge wakes whoever acts on a request that merged, closed or turned
@@ -160,8 +159,8 @@ type followed struct {
 // A Poller reads the host and the tracker for the projects a page follows,
 // and for no other. Its loop runs only while a project is followed.
 type Poller struct {
-	// Now is the clock and Tick how often the loop looks for a read that is
-	// due; zero values are time.Now and a second.
+	// Now is the clock, time.Now when nil. Tick is how often the loop looks
+	// for a read that is due, a second when zero.
 	Now  func() time.Time
 	Tick time.Duration
 	// Work marks a read as work in flight until the func it returns runs,
@@ -186,10 +185,9 @@ func (p *Poller) Follow(ctx context.Context, key string, proj Project) Status {
 	return p.statusOf(f)
 }
 
-// Check reads the Day's requests of the project at key once, when a read is
-// due at now, without following it: a read someone asked for, such as
-// `f10 day`'s. The board's other requests are left to a followed project, so
-// a check with no page open asks about the Day alone.
+// Check reads the Day's requests once, when a read is due at now, and
+// follows nothing. The board's other requests are left to a followed
+// project, so `f10 day` with no page open asks about the Day alone.
 func (p *Poller) Check(ctx context.Context, key string, proj Project, now time.Time) Status {
 	f := p.bound(ctx, key, proj, time.Time{})
 
@@ -333,10 +331,9 @@ func (p *Poller) start() {
 	}()
 }
 
-// read makes the project's reads that are due at now, one caller at a time:
-// the Day's requests, with the board's and the tracker where asked for. A
-// caller that finds a read in flight leaves at once with what was last
-// read, so pages opening together ask once and none waits on a slow host.
+// read makes the project's reads that are due at now. A caller that finds
+// a read in flight leaves at once, so pages opening together ask once and
+// none waits on a slow host.
 func (p *Poller) read(f *followed, now time.Time, board, tracker bool) {
 	if !f.busy.TryLock() {
 		return
@@ -549,10 +546,9 @@ func (p *Poller) readTracker(ctx context.Context, f *followed, proj Project, now
 // goneMax bounds how many tasks gone from the list one read asks about.
 const goneMax = 10
 
-// listed is the tracker's whole list as statuses, with each task the saved
-// board holds open, the list no longer names and the tracker states as
-// closed. A task the tracker says nothing of is left as it was: the list is
-// its first page, so leaving it is no proof of a close.
+// listed is the tracker's whole list as statuses. A task gone from it is
+// added as closed only when the tracker states so. Leaving the list proves
+// no close, because the list is its first page.
 func (p *Poller) listed(ctx context.Context, proj Project) ([]TaskStatus, error) {
 	tasks, err := proj.List(ctx)
 	if err != nil {

@@ -387,10 +387,14 @@ A task finishes when the host says its request merged, never by a click.
 
 While a page of the web client is open and visible, the daemon keeps what it shows current.
 It reads the project's open requests in one batch every twenty seconds, and asks the tracker what changed every minute.
-What moved is recorded: a request merged, closed or pushed to, checks turned red or green, a review, a conflict, a tracker status.
-The page hears of it through the event stream and reads the saved board again, which has the recorded changes laid over it, so a merge shows within a minute with no reload.
+What moved is recorded.
+For a request that is a merge, a close or a push, checks turned red or green, a review, or a conflict.
+For a task it is a new tracker status.
+The page hears of it through the event stream and reads the saved board again.
+The saved board has the recorded changes laid over it, so a merge shows within a minute with no reload.
 With no page open, or with the page hidden for over a minute, the daemon makes none of these reads.
-A source that fails is read less and less often until it answers, a rate limit holds the reads until the host says it resets, and the page says how old each card's facts are meanwhile.
+A source that fails is read less and less often until it answers, and a rate limit holds the reads until the host says it resets.
+The page says how old each card's facts are meanwhile.
 A task put off moves to the next working day with its reason, its window and how ready it was.
 `f10 standup --json` carries it (`docs/cli.md`, **Day**).
 

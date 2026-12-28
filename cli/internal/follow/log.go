@@ -78,11 +78,9 @@ func Read(events []ledger.Event) Log {
 	return l
 }
 
-// Overlay lays the log over a board's facts: on each request the row
-// recorded after the host source was read, and on each task the row after
-// the tracker's. It returns the time of the newest row applied, zero for
-// none, which the board is then as of. A request or a task the facts do not
-// hold is left out: a full read brings it.
+// Overlay lays over a board's facts each row recorded after its source was
+// read. It returns the time of the newest row applied, which the board is
+// then as of. A request or a task the facts do not hold is left out.
 func (l Log) Overlay(f *lookaround.Facts, hostAt, trackerAt time.Time) time.Time {
 	var newest time.Time
 

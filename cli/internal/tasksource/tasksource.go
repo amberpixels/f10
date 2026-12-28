@@ -87,9 +87,9 @@ func TasksFor(t *target.Target) taskSource {
 	return RoutedSource{Tracker: TrackerFor(t), transient: TransientSource(t), t: t}
 }
 
-// ErrNoChanges is a tracker that cannot list what changed since a time: a
-// driver without the `changes` verb on a tracker that is not the host's
-// issues, or tasks kept as files. Its whole list is read in its place.
+// ErrNoChanges is a tracker that cannot list what changed since a time.
+// That is tasks kept as files, or a driver without the `changes` verb on a
+// tracker other than the host's issues. Its whole list is read instead.
 var ErrNoChanges = errors.New("the tracker cannot list changes")
 
 // changer is a source that can list the tasks changed since a time.

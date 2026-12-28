@@ -37,12 +37,11 @@ func (c Change) Moved(fact string) bool {
 	return slices.Contains(c.Changed, fact)
 }
 
-// Requests writes one request_changed row for each standing with a fact
-// that moved since it was last known, by the newest row, else by the saved
-// board. A request neither knows gets a row with nothing in changed, which
-// is its baseline: without it the next read would again have nothing to
-// compare with. It returns the rows written. When the rows cannot be read,
-// nothing is written, since a blind write could record one change twice.
+// Requests writes a row for each standing with a fact that moved since the
+// newest row, else since the saved board. A request neither knows gets a
+// baseline row with nothing in changed, so the next read has something to
+// compare with. With the rows unreadable it writes nothing, because a
+// blind write could record one change twice.
 func (r Recorder) Requests(standings []Standing) ([]Change, error) {
 	if len(standings) == 0 {
 		return nil, nil

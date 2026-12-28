@@ -173,10 +173,9 @@ func Saved(ctx context.Context, t *target.Target, now time.Time, people []lookar
 	return lookaround.Derive(f, at, now.Add(-StateWindow)), true
 }
 
-// overlaid is a snapshot's facts with the changes recorded since each
-// source was read laid over them, and the time the board is then as of: the
-// snapshot's, or the newest change's, since a recorded merge is later than
-// the file and must not read as one from the future. No host is asked.
+// overlaid lays the changes recorded since each source was read over a
+// snapshot's facts, with no host call. The board is then as of the newest
+// change, because a recorded merge is later than the file.
 func overlaid(ctx context.Context, project string, snap boardsnap.Snapshot) (lookaround.Facts, time.Time) {
 	f := snap.Facts
 	hostAt, trackerAt := snap.ReadAt[lookaround.SourceHost], snap.ReadAt[lookaround.SourceTracker]

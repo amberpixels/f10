@@ -241,9 +241,9 @@ func TestChangedAsksTheDriver(t *testing.T) {
 	}
 }
 
-// A driver without the verb, on a tracker that is not the host's issues,
-// cannot list changes, which is an answer of its own and no failure of the
-// driver: the caller reads the whole list in its place.
+// A driver without the verb, off the host's issues, cannot list changes.
+// That is an answer of its own and no failure of the driver. The caller
+// reads the whole list in its place.
 func TestChangedSaysWhenADriverCannot(t *testing.T) {
 	f := testkit.NewFakes(t)
 	tg := testkit.DeclaredTracker(t, facts.TrackerNotion)
