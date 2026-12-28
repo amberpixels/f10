@@ -22,6 +22,16 @@ service DayService {
   rpc EditDay(EditDayRequest) returns (EditDayResponse);
   // MoveTask puts a task off to the next working day.
   rpc MoveTask(MoveTaskRequest) returns (MoveTaskResponse);
+  // OpenPick saves the morning's question of one standup run: the tasks
+  // it offers and its report. The first answer from any way in closes it.
+  rpc OpenPick(OpenPickRequest) returns (OpenPickResponse);
+  // GetPick reads a pick, open or closed.
+  rpc GetPick(GetPickRequest) returns (GetPickResponse);
+  // AnswerPick answers an open pick, and adds each ticked task to today's
+  // Day of its repo as the person's own choice.
+  rpc AnswerPick(AnswerPickRequest) returns (AnswerPickResponse);
+  // CancelPick closes an open pick with no answer.
+  rpc CancelPick(CancelPickRequest) returns (CancelPickResponse);
 }
 
 enum DayTaskState {
@@ -170,4 +180,145 @@ message MoveTaskResponse {
   Day day = 1;
   // to is the working day the task moved to.
   string to = 2;
+}
+
+enum PickState {
+  PICK_STATE_UNSPECIFIED = 0;
+  PICK_STATE_OPEN = 1;
+  PICK_STATE_ANSWERED = 2;
+  PICK_STATE_CANCELLED = 3;
+}
+
+// PickWay is the way in a pick was answered by.
+enum PickWay {
+  PICK_WAY_UNSPECIFIED = 0;
+  // the dashboard's page
+  PICK_WAY_PAGE = 1;
+  // the conversation of the standup that opened it
+  PICK_WAY_CHAT = 2;
+}
+
+// A Pick is the morning's question of one standup run: which of the tasks
+// it offers come next. Its answer fills the report's Next section and adds
+// the ticked tasks to the Day.
+message Pick {
+  string id = 1;
+  PickState state = 2;
+  google.protobuf.Timestamp opened_at = 3;
+  // date is YYYY-MM-DD in zone, the Day the ticked tasks go to.
+  string date = 4;
+  string zone = 5;
+  // checkout is where the standup that opened it runs.
+  string checkout = 6;
+  repeated PickProject projects = 7;
+  // report is the standup's text as markdown. The line "<!-- next -->"
+  // marks where its Next section goes.
+  string report = 8;
+  // answer is set once the pick is answered.
+  PickAnswer answer = 9;
+  // waited_at is when the standup's waiting command last read the pick,
+  // unset when none has.
+  google.protobuf.Timestamp waited_at = 10;
+  // waiting is true while a standup reads the pick often enough to act
+  // on its answer at once.
+  bool waiting = 11;
+}
+
+// A PickProject is one tracker's tasks, as the standup names it.
+message PickProject {
+  string name = 1;
+  // heading is the line the Next section opens this project's tasks
+  // with, used when the pick has several projects.
+  string heading = 2;
+  repeated PickTask tasks = 3;
+}
+
+message PickTask {
+  // task carries the title and url the offer gave, kept for a task no
+  // source on this machine knows.
+  TaskRef task = 1;
+  // pr is unset for a task with no request yet.
+  PrRef pr = 2;
+  // checkout is the main checkout of the repo whose Day the task goes to.
+  string checkout = 3;
+  // section is near for a task close to done, start for one to start.
+  string section = 4;
+  // why is one line on why the task is offered.
+  string why = 5;
+  // line is the task's line of the Next section, as markdown.
+  string line = 6;
+  // ticked is how the task starts on the page.
+  bool ticked = 7;
+  // fixed is a tick the person cannot clear here: a task put off to today.
+  bool fixed = 8;
+}
+
+message PickAnswer {
+  repeated PickChoice picked = 1;
+  // text is the report as the person left it.
+  string text = 2;
+  PickWay way = 3;
+  google.protobuf.Timestamp at = 4;
+  // failed names each ticked task its Day did not take, with why.
+  repeated string failed = 5;
+}
+
+// A PickChoice is the tasks ticked in one project, in the offer's order.
+message PickChoice {
+  // project is the PickProject's name.
+  string project = 1;
+  repeated string tasks = 2;
+}
+
+message OpenPickRequest {
+  // pick is the offer: its projects, tasks and report. The server sets
+  // the rest.
+  Pick pick = 1;
+  CallerContext caller = 2;
+}
+
+message OpenPickResponse {
+  Pick pick = 1;
+  // answered is set in place of pick when the caller's checkout has a pick
+  // answered on the page today that no standup has read: that answer
+  // stands, and nothing new is opened.
+  Pick answered = 2;
+}
+
+message GetPickRequest {
+  // id is the pick to read; empty is the newest open one.
+  string id = 1;
+  // wait marks the read as the standup's own, which the page shows as a
+  // standup waiting.
+  bool wait = 2;
+  CallerContext caller = 3;
+}
+
+message GetPickResponse {
+  // pick is unset when id is empty and no pick is open.
+  Pick pick = 1;
+}
+
+message AnswerPickRequest {
+  string id = 1;
+  repeated PickChoice picked = 2;
+  string text = 3;
+  PickWay way = 4;
+  CallerContext caller = 5;
+}
+
+message AnswerPickResponse {
+  // pick is the pick as answered. won is false when another way in had
+  // answered it first: pick then carries that answer.
+  Pick pick = 1;
+  bool won = 2;
+}
+
+message CancelPickRequest {
+  string id = 1;
+  CallerContext caller = 2;
+}
+
+message CancelPickResponse {
+  Pick pick = 1;
 }

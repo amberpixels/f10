@@ -14,6 +14,7 @@ import { DemoView } from "./views/Demo";
 import { Home } from "./views/Home";
 import { Inbox } from "./views/Inbox";
 import { Login } from "./views/Login";
+import { PickView } from "./views/Pick";
 import { Start } from "./views/Start";
 import { Status } from "./views/Status";
 import { TaskView } from "./views/Task";
@@ -50,6 +51,8 @@ function Page() {
       return <Home project={proj} />;
     case "/day":
       return <DayView project={proj} date={get("d")} />;
+    case "/pick":
+      return <PickView id={get("id")} />;
     case "/inbox":
       return <Inbox />;
     case "/agents":

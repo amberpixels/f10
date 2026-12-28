@@ -12,6 +12,7 @@ import { caller, can } from "../session";
 import { api, dayChanged, project as current, projects, rememberTitles, setProject } from "../store";
 import { NextLine } from "./Board";
 import { PrLink, ProjectPicker, Section, TaskLink, TaskList } from "./common";
+import { PickLine } from "./Pick";
 
 type Change = MessageInitShape<typeof DayEditedSchema>["change"];
 
@@ -504,6 +505,7 @@ export function DayView(props: { project: string; date: string }) {
           <ProjectPicker projects={projects.value} value={project} onChange={setProject} />
         </div>
       )}
+      {!props.date && <PickLine />}
       {!project.trim() && <p class="muted">Pick a project to see its Day.</p>}
       {error && <p class="error">{error}</p>}
       {!day && !error && project.trim() && <p class="muted">Loading…</p>}

@@ -423,6 +423,66 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "open_pick",
+		Procedure:   "/f10.v1.DayService/OpenPick",
+		Description: "OpenPick saves the morning's question of one standup run: the tasks it offers and its report. The first answer from any way in closes it.",
+		InputSchema: "{\"$defs\":{\"f10.v1.Pick\":{\"additionalProperties\":false,\"description\":\"A Pick is the morning's question of one standup run: which of the tasks it offers come next. Its answer fills the report's Next section and adds the ticked tasks to the Day.\",\"properties\":{\"answer\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.PickAnswer\"}],\"description\":\"answer is set once the pick is answered.\"},\"checkout\":{\"description\":\"checkout is where the standup that opened it runs.\",\"type\":\"string\"},\"date\":{\"description\":\"date is YYYY-MM-DD in zone, the Day the ticked tasks go to.\",\"type\":\"string\"},\"id\":{\"type\":\"string\"},\"opened_at\":{\"format\":\"date-time\",\"type\":\"string\"},\"projects\":{\"items\":{\"$ref\":\"#/$defs/f10.v1.PickProject\"},\"type\":\"array\"},\"report\":{\"description\":\"report is the standup's text as markdown. The line \\\"\\u003c!-- next --\\u003e\\\" marks where its Next section goes.\",\"type\":\"string\"},\"state\":{\"enum\":[\"PICK_STATE_UNSPECIFIED\",\"PICK_STATE_OPEN\",\"PICK_STATE_ANSWERED\",\"PICK_STATE_CANCELLED\"],\"type\":\"string\"},\"waited_at\":{\"description\":\"waited_at is when the standup's waiting command last read the pick, unset when none has.\",\"format\":\"date-time\",\"type\":\"string\"},\"waiting\":{\"description\":\"waiting is true while a standup reads the pick often enough to act on its answer at once.\",\"type\":\"boolean\"},\"zone\":{\"type\":\"string\"}},\"type\":\"object\"},\"f10.v1.PickAnswer\":{\"additionalProperties\":false,\"properties\":{\"at\":{\"format\":\"date-time\",\"type\":\"string\"},\"failed\":{\"description\":\"failed names each ticked task its Day did not take, with why.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"picked\":{\"items\":{\"$ref\":\"#/$defs/f10.v1.PickChoice\"},\"type\":\"array\"},\"text\":{\"description\":\"text is the report as the person left it.\",\"type\":\"string\"},\"way\":{\"description\":\"PICK_WAY_PAGE: the dashboard's page; PICK_WAY_CHAT: the conversation of the standup that opened it\",\"enum\":[\"PICK_WAY_UNSPECIFIED\",\"PICK_WAY_PAGE\",\"PICK_WAY_CHAT\"],\"type\":\"string\"}},\"type\":\"object\"},\"f10.v1.PickChoice\":{\"additionalProperties\":false,\"description\":\"A PickChoice is the tasks ticked in one project, in the offer's order.\",\"properties\":{\"project\":{\"description\":\"project is the PickProject's name.\",\"type\":\"string\"},\"tasks\":{\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"},\"f10.v1.PickProject\":{\"additionalProperties\":false,\"description\":\"A PickProject is one tracker's tasks, as the standup names it.\",\"properties\":{\"heading\":{\"description\":\"heading is the line the Next section opens this project's tasks with, used when the pick has several projects.\",\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"tasks\":{\"items\":{\"$ref\":\"#/$defs/f10.v1.PickTask\"},\"type\":\"array\"}},\"type\":\"object\"},\"f10.v1.PickTask\":{\"additionalProperties\":false,\"properties\":{\"checkout\":{\"description\":\"checkout is the main checkout of the repo whose Day the task goes to.\",\"type\":\"string\"},\"fixed\":{\"description\":\"fixed is a tick the person cannot clear here: a task put off to today.\",\"type\":\"boolean\"},\"line\":{\"description\":\"line is the task's line of the Next section, as markdown.\",\"type\":\"string\"},\"pr\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.PrRef\"}],\"description\":\"pr is unset for a task with no request yet.\"},\"section\":{\"description\":\"section is near for a task close to done, start for one to start.\",\"type\":\"string\"},\"task\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.TaskRef\"}],\"description\":\"task carries the title and url the offer gave, kept for a task no source on this machine knows.\"},\"ticked\":{\"description\":\"ticked is how the task starts on the page.\",\"type\":\"boolean\"},\"why\":{\"description\":\"why is one line on why the task is offered.\",\"type\":\"string\"}},\"type\":\"object\"},\"f10.v1.PrRef\":{\"additionalProperties\":false,\"properties\":{\"base\":{\"type\":\"string\"},\"checks\":{\"type\":\"string\"},\"draft\":{\"type\":\"boolean\"},\"head\":{\"type\":\"string\"},\"mergeable\":{\"type\":\"string\"},\"number\":{\"type\":\"integer\"},\"state\":{\"type\":\"string\"},\"text\":{\"description\":\"text says the request's description is behind its head, such as \\\"2 commits behind\\\"; empty when it covers the head.\",\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"url\":{\"type\":\"string\"}},\"type\":\"object\"},\"f10.v1.TaskRef\":{\"additionalProperties\":false,\"description\":\"A TaskRef names a task: its id, its title as the tracker holds it, and where it opens.\",\"properties\":{\"api_url\":{\"description\":\"api_url is the address the tracker's API takes for the task, where it differs from url; empty when the tracker's driver gives none.\",\"type\":\"string\"},\"id\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"url\":{\"type\":\"string\"}},\"type\":\"object\"}},\"additionalProperties\":false,\"properties\":{\"pick\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.Pick\"}],\"description\":\"pick is the offer: its projects, tasks and report. The server sets the rest.\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.OpenPickRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).OpenPick(ctx, connect.NewRequest(req.(*v11.OpenPickRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "get_pick",
+		Procedure:   "/f10.v1.DayService/GetPick",
+		Description: "GetPick reads a pick, open or closed.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"id\":{\"description\":\"id is the pick to read; empty is the newest open one.\",\"type\":\"string\"},\"wait\":{\"description\":\"wait marks the read as the standup's own, which the page shows as a standup waiting.\",\"type\":\"boolean\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.GetPickRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).GetPick(ctx, connect.NewRequest(req.(*v11.GetPickRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "answer_pick",
+		Procedure:   "/f10.v1.DayService/AnswerPick",
+		Description: "AnswerPick answers an open pick, and adds each ticked task to today's Day of its repo as the person's own choice.",
+		InputSchema: "{\"$defs\":{\"f10.v1.PickChoice\":{\"additionalProperties\":false,\"description\":\"A PickChoice is the tasks ticked in one project, in the offer's order.\",\"properties\":{\"project\":{\"description\":\"project is the PickProject's name.\",\"type\":\"string\"},\"tasks\":{\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"type\":\"object\"}},\"additionalProperties\":false,\"properties\":{\"id\":{\"type\":\"string\"},\"picked\":{\"items\":{\"$ref\":\"#/$defs/f10.v1.PickChoice\"},\"type\":\"array\"},\"text\":{\"type\":\"string\"},\"way\":{\"description\":\"PICK_WAY_PAGE: the dashboard's page; PICK_WAY_CHAT: the conversation of the standup that opened it\",\"enum\":[\"PICK_WAY_UNSPECIFIED\",\"PICK_WAY_PAGE\",\"PICK_WAY_CHAT\"],\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.AnswerPickRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).AnswerPick(ctx, connect.NewRequest(req.(*v11.AnswerPickRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "cancel_pick",
+		Procedure:   "/f10.v1.DayService/CancelPick",
+		Description: "CancelPick closes an open pick with no answer.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"id\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.CancelPickRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).CancelPick(ctx, connect.NewRequest(req.(*v11.CancelPickRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "list_projects",
 		Procedure:   "/f10.v1.ProjectService/ListProjects",
 		Description: "ListProjects lists the projects the daemon watches or runs a batch in, with the id every other request's project field takes.",

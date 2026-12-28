@@ -42,6 +42,8 @@ export const P = {
   day: proc(DayService, "getDay"),
   editDay: proc(DayService, "editDay"),
   moveTask: proc(DayService, "moveTask"),
+  pick: proc(DayService, "getPick"),
+  answerPick: proc(DayService, "answerPick"),
   projects: proc(ProjectService, "listProjects"),
   events: proc(EventService, "watchEvents"),
   listAgents: proc(AgentService, "listAgents"),

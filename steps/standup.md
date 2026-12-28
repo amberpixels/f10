@@ -93,8 +93,10 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    - **An empty period**, one with no `days`, gets one line saying nothing was recorded since `since`.
    - **The ledger line**: when `ledger.contributed` is true, one line under the report says the plan, review and blocked details come from this machine only.
    - **Warnings**: each entry in `warnings` is one line under the report, as given, because it names a PR whose commits the host did not return and the report is missing them.
-5. **Ask what is next**, in one `AskUserQuestion` with `multiSelect`.
-   It offers:
+5. **Ask what is next**, once, in one of two ways.
+   **The page** (point 6) is the way a run asks unless it is driven or has `--chat`.
+   **The questionnaire** is the other way, and the rest of this point describes it: one `AskUserQuestion` with `multiSelect`.
+   Both ways offer the same tasks:
    - the carry-over, which is the tasks whose `state` is neither `shipped` nor `closed`, minus the moved tasks below
    - the open tasks assigned to the user, per project, minus the carry-over
    - free text, through Other
@@ -114,9 +116,48 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    Write those in plain words, such as "ready, only the merge is left, merge before 07:00 Europe/Kyiv".
    Print a window's times in its own `zone`, and name the zone.
    A moved task with an empty `title` gets its title as point 3 resolves one.
-6. **Print** the whole report as one fenced `markdown` block, so it copies with its links intact.
+6. **The page** asks the same question in the browser, and its answer also writes the Day (`steps/dashboard.md`).
+   The question it opens is a **pick**: the tasks offered, the report, and one answer.
+   The page and the chat can both answer it, and the first answer wins.
+   - **Read each repo's board** in the same call as the assigned tasks: `f10 -C <checkout> day inputs --json` for every `repos[].checkout` of every project.
+     Its `rows` give each task's stage, next move and request, and its `day` gives today's standing Day.
+   - **Write the offer** to a file in the session's scratch directory, as JSON with `report` and `projects`.
+     `report` is the whole report of point 4 as markdown, with one line `<!-- next -->` where the Next section's lines go, under its heading.
+     Each of `projects` has the project's `name`, a `heading` line for its tasks in the Next section, and its `tasks` in the order to show them.
+     Each task has:
+     - `task`: its `id`, its `title` and its tracker `url`, as point 3 resolved them.
+     - `checkout`: the checkout of the repo whose Day the task goes to. That is the repo its request is in, and for a task with no request the project's first `repos[].checkout`.
+     - `section`: `near` for a task close to done, which has an open request, a saved plan or a run in progress, or was put off to today. `start` for a candidate to start.
+     - `why`: one line on why it is offered, in the board's words, such as "its request is green and reviewed" or "assigned to you, not started".
+     - `line`: the task's line of the Next section, as point 4 would render it, link included.
+     The tasks are the moved tasks, then the carry-over, then the assigned tasks.
+     A moved task is offered here, where the questionnaire leaves it out, because the page shows it as already next, with a tick the person cannot clear.
+     Its `why` and its `line` carry how ready it was, its reason and its window.
+   - **Open the pick**: `f10 day pick open <file>`.
+     It prints `pick: <id>` and `link: <url>`, and opens the link in the browser.
+     Three other outcomes each change the way:
+     - `page: none - <reason>` means no page can open. Ask with the questionnaire, and repeat the reason in one line under the report.
+     - A refusal that names an entry of the offer is fixed and sent once more. A second refusal means the questionnaire, with the refusal in one line under the report.
+     - `answered: <id>` means an answer given on the page earlier today is still waiting for a standup. Run `f10 day pick wait <id>` in the foreground, take the answer it prints, and ask nothing.
+   - **Print the link, then the offer as a numbered list**, under each project's name: the tasks close to done, then the tasks to start, each with its reason, and the moved ones marked as already next.
+     One line above the list says the answer can be given on the page or typed here.
+     The list is what a reply in the chat chooses from, so it is printed even though the page shows the same.
+   - **Wait**: run `f10 day pick wait <id>` in the background, and end the turn. Open no `AskUserQuestion`.
+     A harness that cannot run a command in the background cannot wait this way: run `f10 day pick cancel <id>` and ask with the questionnaire.
+   - **When the turn resumes**, one of these happened:
+     - **The wait printed an answer with `way: page`.** Its `text` is the report from here on. Print and deliver it as the person left it, and render nothing again.
+     - **The person chose in the chat.** Stop the background wait first, so the answer does not start a second turn.
+       Then map the reply to the list's tasks, render the Next section with them, and write the answer to a file as JSON: `picked`, each a `project` and its `tasks` by id, and `text`, the whole report with its Next section filled.
+       Send it with `f10 day pick answer <id> <file>`.
+       `won: true` means this answer stands. `won: false` means the page answered first: use the `text` and `picked` it prints, and say so in one line.
+     - **The wait printed an answer with `way: chat`.** That is the answer this run sent. Do nothing for it.
+     - **The wait printed `state: cancelled`**, or failed. Ask with the questionnaire.
+     - **The person wrote something that is no choice**, such as a correction to the report. Do what was asked, and leave the pick open.
+       When the report itself changed, cancel the pick and open a new one from the new report.
+   - **A `failed` entry in the answer** names a ticked task its Day did not take. Repeat each in one line under the report.
+7. **Print** the whole report as one fenced `markdown` block, so it copies with its links intact.
    Print it this way even where a Deliver adapter is named.
-7. **Deliver**, only where **Which instructions apply** picks an adapter.
+8. **Deliver**, only where **Which instructions apply** picks an adapter.
    Deliver a draft of the same report, Next section included, in the markup the adapter takes, such as HTML links for mail.
    - **Draft, never send.**
      Call only the adapter's operation that creates a draft, never its send.
@@ -135,16 +176,25 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
      Point at the printed report as the text to send.
      Retry and substitution follow the core's failure points 2 and 3, so a failed Gmail adapter is never retried through another mail tool.
      The badge stays as it was, and the period is still marked, because the report was printed and read.
-8. **Mark** the period as reported, only for the default period, where `period` is `last_standup` or `last_working_day`:
+9. **Write the Day**, only when a pick was answered, on the page or in the chat.
+   For each repo that had a task ticked, run the dashboard step's points 1 to 8 (`steps/dashboard.md`) with `f10 -C <its checkout>`.
+   The ticked tasks are already in that Day as the person's own choice, so the proposal arranges them: a group, the order, a note where a handoff calls for one.
+   A ticked task with no request goes in the group `start today`.
+   An offered task the person left unticked is left out with the reason "not picked this morning", unless the dashboard step's own rules put it in.
+   Then print each Day's link, from `f10 -C <its checkout> dashboard --day --link`, under the report.
+   A Day that fails to save does not fail the run, because the report is already printed and delivered.
+   Name the failure under the report, with the command to run again.
+   A run that asked with the questionnaire writes no Day.
+10. **Mark** the period as reported, only for the default period, where `period` is `last_standup` or `last_working_day`:
 
-   ```
-   f10 standup mark --since <the JSON's since> --at <the read time>
-   ```
+    ```
+    f10 standup mark --since <the JSON's since> --at <the read time>
+    ```
 
-   `--at` is the read time, so work done while answering point 5 falls into the next standup.
-   `--since` and `--week` are look-backs, so they leave the stored standup alone.
+    `--at` is the read time, so work done while answering point 5 falls into the next standup.
+    `--since` and `--week` are look-backs, so they leave the stored standup alone.
 
-**Driven** (`modes/driven.md`): there is no questionnaire, and nothing becomes an ask.
+**Driven** (`modes/driven.md`): there is no pick and no questionnaire, nothing becomes an ask, and no Day is written.
 The Next section lists the moved tasks, then the carry-over tasks, and says assigned tasks were not offered.
 A driven run never marks, because nobody read the report.
 It never delivers either, because the adapter's permission dialog would stall a pane nobody watches.
@@ -152,6 +202,6 @@ One line under the report names the adapter that was not called.
 
 **On failure:** when `f10 standup` fails, report its stderr verbatim in the core's failure block, and do not mark.
 It fails, for example, when the plugin's `f10` has no binary (it says so in one line), when git has no `user.email`, when a host CLI is not logged in, or when `~/.f10/standup.json` is unreadable.
-A Deliver adapter that fails is point 7's fallback, not a run failure.
+A Deliver adapter that fails is point 8's fallback, not a run failure.
 A `mark` that fails after the report printed leaves the report valid.
 Say so, with its stderr, and say that the next standup starts where this one did.

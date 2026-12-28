@@ -20,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/day.proto.
  */
 export const file_f10_v1_day: GenFile = /*@__PURE__*/
-  fileDesc("ChBmMTAvdjEvZGF5LnByb3RvEgZmMTAudjEiugIKA0RheRIMCgRkYXRlGAEgASgJEgwKBHpvbmUYAiABKAkSDQoFc2F2ZWQYAyABKAgSEAoIZWRpdGFibGUYBCABKAgSIAoGZ3JvdXBzGAUgAygLMhAuZjEwLnYxLkRheUdyb3VwEh4KBXRhc2tzGAYgAygLMg8uZjEwLnYxLkRheVRhc2sSIAoIbGVmdF9vdXQYByADKAsyDi5mMTAudjEuRGF5T3V0Eh8KBW1vdmVkGAggAygLMhAuZjEwLnYxLkRheU1vdmVkEgwKBG5leHQYCSABKAkSLgoKY2hlY2tlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLY2hlY2tfZXJyb3IYCyABKAkSDwoHZWFybGllchgMIAEoCRINCgVsYXRlchgNIAEoCSL8AgoHRGF5VGFzaxIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSGQoCcHIYAiABKAsyDS5mMTAudjEuUHJSZWYSDQoFZ3JvdXAYAyABKAkSDAoEbm90ZRgEIAEoCRIeCgVhZnRlchgFIAMoCzIPLmYxMC52MS5UYXNrUmVmEiEKBndpbmRvdxgGIAEoCzIRLmYxMC52MS5EYXlXaW5kb3cSEQoJYWRkaXRpb25zGAcgASgFEhEKCWRlbGV0aW9ucxgIIAEoBRIjCgVzdGF0ZRgJIAEoDjIULmYxMC52MS5EYXlUYXNrU3RhdGUSLQoJbGFuZGVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIjCgdjYXJyaWVkGAsgASgLMhIuZjEwLnYxLkRheUNhcnJpZWQSDQoFeW91cnMYDCADKAkSDQoFc3RhZ2UYDSABKAkSGgoEbmV4dBgOIAEoCzIMLmYxMC52MS5OZXh0IkcKCkRheUNhcnJpZWQSDAoEZnJvbRgBIAEoCRIOCgZyZWFzb24YAiABKAkSDQoFc3RhZ2UYAyABKAkSDAoEbmV4dBgEIAEoCSJGCgZEYXlPdXQSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEg4KBnJlYXNvbhgCIAEoCRINCgV5b3VycxgDIAEoCCKFAQoIRGF5TW92ZWQSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEgoKAnRvGAIgASgJEg4KBnJlYXNvbhgDIAEoCRIhCgZ3aW5kb3cYBCABKAsyES5mMTAudjEuRGF5V2luZG93Eg0KBXN0YWdlGAUgASgJEgwKBG5leHQYBiABKAkiZAoNR2V0RGF5UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBGRhdGUYAiABKAkSDQoFY2hlY2sYAyABKAgSJQoGY2FsbGVyGAQgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiKgoOR2V0RGF5UmVzcG9uc2USGAoDZGF5GAEgASgLMgsuZjEwLnYxLkRheSJyChFQcm9wb3NlRGF5UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEiUKCHByb3Bvc2FsGAIgASgLMhMuZjEwLnYxLkRheVByb3Bvc2VkEiUKBmNhbGxlchgDIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ii4KElByb3Bvc2VEYXlSZXNwb25zZRIYCgNkYXkYASABKAsyCy5mMTAudjEuRGF5ImkKDkVkaXREYXlSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSHwoEZWRpdBgCIAEoCzIRLmYxMC52MS5EYXlFZGl0ZWQSJQoGY2FsbGVyGAMgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiKwoPRWRpdERheVJlc3BvbnNlEhgKA2RheRgBIAEoCzILLmYxMC52MS5EYXkizgEKD01vdmVUYXNrUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBGRhdGUYAiABKAkSDAoEdGFzaxgDIAEoCRIOCgZyZWFzb24YBCABKAkSIQoGd2luZG93GAUgASgLMhEuZjEwLnYxLkRheVdpbmRvdxIlCgZjYWxsZXIYBiABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dBITCgtzdGFydF9jbG9jaxgHIAEoCRIRCgllbmRfY2xvY2sYCCABKAkSDAoEem9uZRgJIAEoCSI4ChBNb3ZlVGFza1Jlc3BvbnNlEhgKA2RheRgBIAEoCzILLmYxMC52MS5EYXkSCgoCdG8YAiABKAkqggEKDERheVRhc2tTdGF0ZRIeChpEQVlfVEFTS19TVEFURV9VTlNQRUNJRklFRBAAEhoKFkRBWV9UQVNLX1NUQVRFX1BMQU5ORUQQARIbChdEQVlfVEFTS19TVEFURV9GSU5JU0hFRBACEhkKFURBWV9UQVNLX1NUQVRFX0NMT1NFRBADMoUCCgpEYXlTZXJ2aWNlEjcKBkdldERheRIVLmYxMC52MS5HZXREYXlSZXF1ZXN0GhYuZjEwLnYxLkdldERheVJlc3BvbnNlEkMKClByb3Bvc2VEYXkSGS5mMTAudjEuUHJvcG9zZURheVJlcXVlc3QaGi5mMTAudjEuUHJvcG9zZURheVJlc3BvbnNlEjoKB0VkaXREYXkSFi5mMTAudjEuRWRpdERheVJlcXVlc3QaFy5mMTAudjEuRWRpdERheVJlc3BvbnNlEj0KCE1vdmVUYXNrEhcuZjEwLnYxLk1vdmVUYXNrUmVxdWVzdBoYLmYxMC52MS5Nb3ZlVGFza1Jlc3BvbnNlQoABCgpjb20uZjEwLnYxQghEYXlQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_f10_v1_board, file_f10_v1_caller, file_f10_v1_events, file_f10_v1_tasks, file_google_protobuf_timestamp]);
+  fileDesc("ChBmMTAvdjEvZGF5LnByb3RvEgZmMTAudjEiugIKA0RheRIMCgRkYXRlGAEgASgJEgwKBHpvbmUYAiABKAkSDQoFc2F2ZWQYAyABKAgSEAoIZWRpdGFibGUYBCABKAgSIAoGZ3JvdXBzGAUgAygLMhAuZjEwLnYxLkRheUdyb3VwEh4KBXRhc2tzGAYgAygLMg8uZjEwLnYxLkRheVRhc2sSIAoIbGVmdF9vdXQYByADKAsyDi5mMTAudjEuRGF5T3V0Eh8KBW1vdmVkGAggAygLMhAuZjEwLnYxLkRheU1vdmVkEgwKBG5leHQYCSABKAkSLgoKY2hlY2tlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLY2hlY2tfZXJyb3IYCyABKAkSDwoHZWFybGllchgMIAEoCRINCgVsYXRlchgNIAEoCSL8AgoHRGF5VGFzaxIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSGQoCcHIYAiABKAsyDS5mMTAudjEuUHJSZWYSDQoFZ3JvdXAYAyABKAkSDAoEbm90ZRgEIAEoCRIeCgVhZnRlchgFIAMoCzIPLmYxMC52MS5UYXNrUmVmEiEKBndpbmRvdxgGIAEoCzIRLmYxMC52MS5EYXlXaW5kb3cSEQoJYWRkaXRpb25zGAcgASgFEhEKCWRlbGV0aW9ucxgIIAEoBRIjCgVzdGF0ZRgJIAEoDjIULmYxMC52MS5EYXlUYXNrU3RhdGUSLQoJbGFuZGVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIjCgdjYXJyaWVkGAsgASgLMhIuZjEwLnYxLkRheUNhcnJpZWQSDQoFeW91cnMYDCADKAkSDQoFc3RhZ2UYDSABKAkSGgoEbmV4dBgOIAEoCzIMLmYxMC52MS5OZXh0IkcKCkRheUNhcnJpZWQSDAoEZnJvbRgBIAEoCRIOCgZyZWFzb24YAiABKAkSDQoFc3RhZ2UYAyABKAkSDAoEbmV4dBgEIAEoCSJGCgZEYXlPdXQSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEg4KBnJlYXNvbhgCIAEoCRINCgV5b3VycxgDIAEoCCKFAQoIRGF5TW92ZWQSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEgoKAnRvGAIgASgJEg4KBnJlYXNvbhgDIAEoCRIhCgZ3aW5kb3cYBCABKAsyES5mMTAudjEuRGF5V2luZG93Eg0KBXN0YWdlGAUgASgJEgwKBG5leHQYBiABKAkiZAoNR2V0RGF5UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBGRhdGUYAiABKAkSDQoFY2hlY2sYAyABKAgSJQoGY2FsbGVyGAQgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiKgoOR2V0RGF5UmVzcG9uc2USGAoDZGF5GAEgASgLMgsuZjEwLnYxLkRheSJyChFQcm9wb3NlRGF5UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEiUKCHByb3Bvc2FsGAIgASgLMhMuZjEwLnYxLkRheVByb3Bvc2VkEiUKBmNhbGxlchgDIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ii4KElByb3Bvc2VEYXlSZXNwb25zZRIYCgNkYXkYASABKAsyCy5mMTAudjEuRGF5ImkKDkVkaXREYXlSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSHwoEZWRpdBgCIAEoCzIRLmYxMC52MS5EYXlFZGl0ZWQSJQoGY2FsbGVyGAMgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiKwoPRWRpdERheVJlc3BvbnNlEhgKA2RheRgBIAEoCzILLmYxMC52MS5EYXkizgEKD01vdmVUYXNrUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBGRhdGUYAiABKAkSDAoEdGFzaxgDIAEoCRIOCgZyZWFzb24YBCABKAkSIQoGd2luZG93GAUgASgLMhEuZjEwLnYxLkRheVdpbmRvdxIlCgZjYWxsZXIYBiABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dBITCgtzdGFydF9jbG9jaxgHIAEoCRIRCgllbmRfY2xvY2sYCCABKAkSDAoEem9uZRgJIAEoCSI4ChBNb3ZlVGFza1Jlc3BvbnNlEhgKA2RheRgBIAEoCzILLmYxMC52MS5EYXkSCgoCdG8YAiABKAkirAIKBFBpY2sSCgoCaWQYASABKAkSIAoFc3RhdGUYAiABKA4yES5mMTAudjEuUGlja1N0YXRlEi0KCW9wZW5lZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEZGF0ZRgEIAEoCRIMCgR6b25lGAUgASgJEhAKCGNoZWNrb3V0GAYgASgJEiUKCHByb2plY3RzGAcgAygLMhMuZjEwLnYxLlBpY2tQcm9qZWN0Eg4KBnJlcG9ydBgIIAEoCRIiCgZhbnN3ZXIYCSABKAsyEi5mMTAudjEuUGlja0Fuc3dlchItCgl3YWl0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB3dhaXRpbmcYCyABKAgiTQoLUGlja1Byb2plY3QSDAoEbmFtZRgBIAEoCRIPCgdoZWFkaW5nGAIgASgJEh8KBXRhc2tzGAMgAygLMhAuZjEwLnYxLlBpY2tUYXNrIqEBCghQaWNrVGFzaxIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSGQoCcHIYAiABKAsyDS5mMTAudjEuUHJSZWYSEAoIY2hlY2tvdXQYAyABKAkSDwoHc2VjdGlvbhgEIAEoCRILCgN3aHkYBSABKAkSDAoEbGluZRgGIAEoCRIOCgZ0aWNrZWQYByABKAgSDQoFZml4ZWQYCCABKAgilAEKClBpY2tBbnN3ZXISIgoGcGlja2VkGAEgAygLMhIuZjEwLnYxLlBpY2tDaG9pY2USDAoEdGV4dBgCIAEoCRIcCgN3YXkYAyABKA4yDy5mMTAudjEuUGlja1dheRImCgJhdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGZmFpbGVkGAUgAygJIiwKClBpY2tDaG9pY2USDwoHcHJvamVjdBgBIAEoCRINCgV0YXNrcxgCIAMoCSJUCg9PcGVuUGlja1JlcXVlc3QSGgoEcGljaxgBIAEoCzIMLmYxMC52MS5QaWNrEiUKBmNhbGxlchgCIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ik4KEE9wZW5QaWNrUmVzcG9uc2USGgoEcGljaxgBIAEoCzIMLmYxMC52MS5QaWNrEh4KCGFuc3dlcmVkGAIgASgLMgwuZjEwLnYxLlBpY2siUQoOR2V0UGlja1JlcXVlc3QSCgoCaWQYASABKAkSDAoEd2FpdBgCIAEoCBIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCItCg9HZXRQaWNrUmVzcG9uc2USGgoEcGljaxgBIAEoCzIMLmYxMC52MS5QaWNrIpYBChFBbnN3ZXJQaWNrUmVxdWVzdBIKCgJpZBgBIAEoCRIiCgZwaWNrZWQYAiADKAsyEi5mMTAudjEuUGlja0Nob2ljZRIMCgR0ZXh0GAMgASgJEhwKA3dheRgEIAEoDjIPLmYxMC52MS5QaWNrV2F5EiUKBmNhbGxlchgFIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ij0KEkFuc3dlclBpY2tSZXNwb25zZRIaCgRwaWNrGAEgASgLMgwuZjEwLnYxLlBpY2sSCwoDd29uGAIgASgIIkYKEUNhbmNlbFBpY2tSZXF1ZXN0EgoKAmlkGAEgASgJEiUKBmNhbGxlchgCIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0IjAKEkNhbmNlbFBpY2tSZXNwb25zZRIaCgRwaWNrGAEgASgLMgwuZjEwLnYxLlBpY2sqggEKDERheVRhc2tTdGF0ZRIeChpEQVlfVEFTS19TVEFURV9VTlNQRUNJRklFRBAAEhoKFkRBWV9UQVNLX1NUQVRFX1BMQU5ORUQQARIbChdEQVlfVEFTS19TVEFURV9GSU5JU0hFRBACEhkKFURBWV9UQVNLX1NUQVRFX0NMT1NFRBADKm8KCVBpY2tTdGF0ZRIaChZQSUNLX1NUQVRFX1VOU1BFQ0lGSUVEEAASEwoPUElDS19TVEFURV9PUEVOEAESFwoTUElDS19TVEFURV9BTlNXRVJFRBACEhgKFFBJQ0tfU1RBVEVfQ0FOQ0VMTEVEEAMqSQoHUGlja1dheRIYChRQSUNLX1dBWV9VTlNQRUNJRklFRBAAEhEKDVBJQ0tfV0FZX1BBR0UQARIRCg1QSUNLX1dBWV9DSEFUEAIyigQKCkRheVNlcnZpY2USNwoGR2V0RGF5EhUuZjEwLnYxLkdldERheVJlcXVlc3QaFi5mMTAudjEuR2V0RGF5UmVzcG9uc2USQwoKUHJvcG9zZURheRIZLmYxMC52MS5Qcm9wb3NlRGF5UmVxdWVzdBoaLmYxMC52MS5Qcm9wb3NlRGF5UmVzcG9uc2USOgoHRWRpdERheRIWLmYxMC52MS5FZGl0RGF5UmVxdWVzdBoXLmYxMC52MS5FZGl0RGF5UmVzcG9uc2USPQoITW92ZVRhc2sSFy5mMTAudjEuTW92ZVRhc2tSZXF1ZXN0GhguZjEwLnYxLk1vdmVUYXNrUmVzcG9uc2USPQoIT3BlblBpY2sSFy5mMTAudjEuT3BlblBpY2tSZXF1ZXN0GhguZjEwLnYxLk9wZW5QaWNrUmVzcG9uc2USOgoHR2V0UGljaxIWLmYxMC52MS5HZXRQaWNrUmVxdWVzdBoXLmYxMC52MS5HZXRQaWNrUmVzcG9uc2USQwoKQW5zd2VyUGljaxIZLmYxMC52MS5BbnN3ZXJQaWNrUmVxdWVzdBoaLmYxMC52MS5BbnN3ZXJQaWNrUmVzcG9uc2USQwoKQ2FuY2VsUGljaxIZLmYxMC52MS5DYW5jZWxQaWNrUmVxdWVzdBoaLmYxMC52MS5DYW5jZWxQaWNrUmVzcG9uc2VCgAEKCmNvbS5mMTAudjFCCERheVByb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_board, file_f10_v1_caller, file_f10_v1_events, file_f10_v1_tasks, file_google_protobuf_timestamp]);
 
 /**
  * A Day is a project's plan for one date.
@@ -562,6 +562,463 @@ export const MoveTaskResponseSchema: GenMessage<MoveTaskResponse> = /*@__PURE__*
   messageDesc(file_f10_v1_day, 12);
 
 /**
+ * A Pick is the morning's question of one standup run: which of the tasks
+ * it offers come next. Its answer fills the report's Next section and adds
+ * the ticked tasks to the Day.
+ *
+ * @generated from message f10.v1.Pick
+ */
+export type Pick = Message<"f10.v1.Pick"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: f10.v1.PickState state = 2;
+   */
+  state: PickState;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp opened_at = 3;
+   */
+  openedAt?: Timestamp | undefined;
+
+  /**
+   * date is YYYY-MM-DD in zone, the Day the ticked tasks go to.
+   *
+   * @generated from field: string date = 4;
+   */
+  date: string;
+
+  /**
+   * @generated from field: string zone = 5;
+   */
+  zone: string;
+
+  /**
+   * checkout is where the standup that opened it runs.
+   *
+   * @generated from field: string checkout = 6;
+   */
+  checkout: string;
+
+  /**
+   * @generated from field: repeated f10.v1.PickProject projects = 7;
+   */
+  projects: PickProject[];
+
+  /**
+   * report is the standup's text as markdown. The line "<!-- next -->"
+   * marks where its Next section goes.
+   *
+   * @generated from field: string report = 8;
+   */
+  report: string;
+
+  /**
+   * answer is set once the pick is answered.
+   *
+   * @generated from field: f10.v1.PickAnswer answer = 9;
+   */
+  answer?: PickAnswer | undefined;
+
+  /**
+   * waited_at is when the standup's waiting command last read the pick,
+   * unset when none has.
+   *
+   * @generated from field: google.protobuf.Timestamp waited_at = 10;
+   */
+  waitedAt?: Timestamp | undefined;
+
+  /**
+   * waiting is true while a standup reads the pick often enough to act
+   * on its answer at once.
+   *
+   * @generated from field: bool waiting = 11;
+   */
+  waiting: boolean;
+};
+
+/**
+ * Describes the message f10.v1.Pick.
+ * Use `create(PickSchema)` to create a new message.
+ */
+export const PickSchema: GenMessage<Pick> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 13);
+
+/**
+ * A PickProject is one tracker's tasks, as the standup names it.
+ *
+ * @generated from message f10.v1.PickProject
+ */
+export type PickProject = Message<"f10.v1.PickProject"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * heading is the line the Next section opens this project's tasks
+   * with, used when the pick has several projects.
+   *
+   * @generated from field: string heading = 2;
+   */
+  heading: string;
+
+  /**
+   * @generated from field: repeated f10.v1.PickTask tasks = 3;
+   */
+  tasks: PickTask[];
+};
+
+/**
+ * Describes the message f10.v1.PickProject.
+ * Use `create(PickProjectSchema)` to create a new message.
+ */
+export const PickProjectSchema: GenMessage<PickProject> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 14);
+
+/**
+ * @generated from message f10.v1.PickTask
+ */
+export type PickTask = Message<"f10.v1.PickTask"> & {
+  /**
+   * task carries the title and url the offer gave, kept for a task no
+   * source on this machine knows.
+   *
+   * @generated from field: f10.v1.TaskRef task = 1;
+   */
+  task?: TaskRef | undefined;
+
+  /**
+   * pr is unset for a task with no request yet.
+   *
+   * @generated from field: f10.v1.PrRef pr = 2;
+   */
+  pr?: PrRef | undefined;
+
+  /**
+   * checkout is the main checkout of the repo whose Day the task goes to.
+   *
+   * @generated from field: string checkout = 3;
+   */
+  checkout: string;
+
+  /**
+   * section is near for a task close to done, start for one to start.
+   *
+   * @generated from field: string section = 4;
+   */
+  section: string;
+
+  /**
+   * why is one line on why the task is offered.
+   *
+   * @generated from field: string why = 5;
+   */
+  why: string;
+
+  /**
+   * line is the task's line of the Next section, as markdown.
+   *
+   * @generated from field: string line = 6;
+   */
+  line: string;
+
+  /**
+   * ticked is how the task starts on the page.
+   *
+   * @generated from field: bool ticked = 7;
+   */
+  ticked: boolean;
+
+  /**
+   * fixed is a tick the person cannot clear here: a task put off to today.
+   *
+   * @generated from field: bool fixed = 8;
+   */
+  fixed: boolean;
+};
+
+/**
+ * Describes the message f10.v1.PickTask.
+ * Use `create(PickTaskSchema)` to create a new message.
+ */
+export const PickTaskSchema: GenMessage<PickTask> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 15);
+
+/**
+ * @generated from message f10.v1.PickAnswer
+ */
+export type PickAnswer = Message<"f10.v1.PickAnswer"> & {
+  /**
+   * @generated from field: repeated f10.v1.PickChoice picked = 1;
+   */
+  picked: PickChoice[];
+
+  /**
+   * text is the report as the person left it.
+   *
+   * @generated from field: string text = 2;
+   */
+  text: string;
+
+  /**
+   * @generated from field: f10.v1.PickWay way = 3;
+   */
+  way: PickWay;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp at = 4;
+   */
+  at?: Timestamp | undefined;
+
+  /**
+   * failed names each ticked task its Day did not take, with why.
+   *
+   * @generated from field: repeated string failed = 5;
+   */
+  failed: string[];
+};
+
+/**
+ * Describes the message f10.v1.PickAnswer.
+ * Use `create(PickAnswerSchema)` to create a new message.
+ */
+export const PickAnswerSchema: GenMessage<PickAnswer> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 16);
+
+/**
+ * A PickChoice is the tasks ticked in one project, in the offer's order.
+ *
+ * @generated from message f10.v1.PickChoice
+ */
+export type PickChoice = Message<"f10.v1.PickChoice"> & {
+  /**
+   * project is the PickProject's name.
+   *
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from field: repeated string tasks = 2;
+   */
+  tasks: string[];
+};
+
+/**
+ * Describes the message f10.v1.PickChoice.
+ * Use `create(PickChoiceSchema)` to create a new message.
+ */
+export const PickChoiceSchema: GenMessage<PickChoice> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 17);
+
+/**
+ * @generated from message f10.v1.OpenPickRequest
+ */
+export type OpenPickRequest = Message<"f10.v1.OpenPickRequest"> & {
+  /**
+   * pick is the offer: its projects, tasks and report. The server sets
+   * the rest.
+   *
+   * @generated from field: f10.v1.Pick pick = 1;
+   */
+  pick?: Pick | undefined;
+
+  /**
+   * @generated from field: f10.v1.CallerContext caller = 2;
+   */
+  caller?: CallerContext | undefined;
+};
+
+/**
+ * Describes the message f10.v1.OpenPickRequest.
+ * Use `create(OpenPickRequestSchema)` to create a new message.
+ */
+export const OpenPickRequestSchema: GenMessage<OpenPickRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 18);
+
+/**
+ * @generated from message f10.v1.OpenPickResponse
+ */
+export type OpenPickResponse = Message<"f10.v1.OpenPickResponse"> & {
+  /**
+   * @generated from field: f10.v1.Pick pick = 1;
+   */
+  pick?: Pick | undefined;
+
+  /**
+   * answered is set in place of pick when the caller's checkout has a pick
+   * answered on the page today that no standup has read: that answer
+   * stands, and nothing new is opened.
+   *
+   * @generated from field: f10.v1.Pick answered = 2;
+   */
+  answered?: Pick | undefined;
+};
+
+/**
+ * Describes the message f10.v1.OpenPickResponse.
+ * Use `create(OpenPickResponseSchema)` to create a new message.
+ */
+export const OpenPickResponseSchema: GenMessage<OpenPickResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 19);
+
+/**
+ * @generated from message f10.v1.GetPickRequest
+ */
+export type GetPickRequest = Message<"f10.v1.GetPickRequest"> & {
+  /**
+   * id is the pick to read; empty is the newest open one.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * wait marks the read as the standup's own, which the page shows as a
+   * standup waiting.
+   *
+   * @generated from field: bool wait = 2;
+   */
+  wait: boolean;
+
+  /**
+   * @generated from field: f10.v1.CallerContext caller = 3;
+   */
+  caller?: CallerContext | undefined;
+};
+
+/**
+ * Describes the message f10.v1.GetPickRequest.
+ * Use `create(GetPickRequestSchema)` to create a new message.
+ */
+export const GetPickRequestSchema: GenMessage<GetPickRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 20);
+
+/**
+ * @generated from message f10.v1.GetPickResponse
+ */
+export type GetPickResponse = Message<"f10.v1.GetPickResponse"> & {
+  /**
+   * pick is unset when id is empty and no pick is open.
+   *
+   * @generated from field: f10.v1.Pick pick = 1;
+   */
+  pick?: Pick | undefined;
+};
+
+/**
+ * Describes the message f10.v1.GetPickResponse.
+ * Use `create(GetPickResponseSchema)` to create a new message.
+ */
+export const GetPickResponseSchema: GenMessage<GetPickResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 21);
+
+/**
+ * @generated from message f10.v1.AnswerPickRequest
+ */
+export type AnswerPickRequest = Message<"f10.v1.AnswerPickRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: repeated f10.v1.PickChoice picked = 2;
+   */
+  picked: PickChoice[];
+
+  /**
+   * @generated from field: string text = 3;
+   */
+  text: string;
+
+  /**
+   * @generated from field: f10.v1.PickWay way = 4;
+   */
+  way: PickWay;
+
+  /**
+   * @generated from field: f10.v1.CallerContext caller = 5;
+   */
+  caller?: CallerContext | undefined;
+};
+
+/**
+ * Describes the message f10.v1.AnswerPickRequest.
+ * Use `create(AnswerPickRequestSchema)` to create a new message.
+ */
+export const AnswerPickRequestSchema: GenMessage<AnswerPickRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 22);
+
+/**
+ * @generated from message f10.v1.AnswerPickResponse
+ */
+export type AnswerPickResponse = Message<"f10.v1.AnswerPickResponse"> & {
+  /**
+   * pick is the pick as answered. won is false when another way in had
+   * answered it first: pick then carries that answer.
+   *
+   * @generated from field: f10.v1.Pick pick = 1;
+   */
+  pick?: Pick | undefined;
+
+  /**
+   * @generated from field: bool won = 2;
+   */
+  won: boolean;
+};
+
+/**
+ * Describes the message f10.v1.AnswerPickResponse.
+ * Use `create(AnswerPickResponseSchema)` to create a new message.
+ */
+export const AnswerPickResponseSchema: GenMessage<AnswerPickResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 23);
+
+/**
+ * @generated from message f10.v1.CancelPickRequest
+ */
+export type CancelPickRequest = Message<"f10.v1.CancelPickRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: f10.v1.CallerContext caller = 2;
+   */
+  caller?: CallerContext | undefined;
+};
+
+/**
+ * Describes the message f10.v1.CancelPickRequest.
+ * Use `create(CancelPickRequestSchema)` to create a new message.
+ */
+export const CancelPickRequestSchema: GenMessage<CancelPickRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 24);
+
+/**
+ * @generated from message f10.v1.CancelPickResponse
+ */
+export type CancelPickResponse = Message<"f10.v1.CancelPickResponse"> & {
+  /**
+   * @generated from field: f10.v1.Pick pick = 1;
+   */
+  pick?: Pick | undefined;
+};
+
+/**
+ * Describes the message f10.v1.CancelPickResponse.
+ * Use `create(CancelPickResponseSchema)` to create a new message.
+ */
+export const CancelPickResponseSchema: GenMessage<CancelPickResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 25);
+
+/**
  * @generated from enum f10.v1.DayTaskState
  */
 export enum DayTaskState {
@@ -595,6 +1052,69 @@ export enum DayTaskState {
  */
 export const DayTaskStateSchema: GenEnum<DayTaskState> = /*@__PURE__*/
   enumDesc(file_f10_v1_day, 0);
+
+/**
+ * @generated from enum f10.v1.PickState
+ */
+export enum PickState {
+  /**
+   * @generated from enum value: PICK_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PICK_STATE_OPEN = 1;
+   */
+  OPEN = 1,
+
+  /**
+   * @generated from enum value: PICK_STATE_ANSWERED = 2;
+   */
+  ANSWERED = 2,
+
+  /**
+   * @generated from enum value: PICK_STATE_CANCELLED = 3;
+   */
+  CANCELLED = 3,
+}
+
+/**
+ * Describes the enum f10.v1.PickState.
+ */
+export const PickStateSchema: GenEnum<PickState> = /*@__PURE__*/
+  enumDesc(file_f10_v1_day, 1);
+
+/**
+ * PickWay is the way in a pick was answered by.
+ *
+ * @generated from enum f10.v1.PickWay
+ */
+export enum PickWay {
+  /**
+   * @generated from enum value: PICK_WAY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * the dashboard's page
+   *
+   * @generated from enum value: PICK_WAY_PAGE = 1;
+   */
+  PAGE = 1,
+
+  /**
+   * the conversation of the standup that opened it
+   *
+   * @generated from enum value: PICK_WAY_CHAT = 2;
+   */
+  CHAT = 2,
+}
+
+/**
+ * Describes the enum f10.v1.PickWay.
+ */
+export const PickWaySchema: GenEnum<PickWay> = /*@__PURE__*/
+  enumDesc(file_f10_v1_day, 2);
 
 /**
  * DayService is the Day: a project's plan for one date, folded from the
@@ -645,6 +1165,48 @@ export const DayService: GenService<{
     methodKind: "unary";
     input: typeof MoveTaskRequestSchema;
     output: typeof MoveTaskResponseSchema;
+  },
+  /**
+   * OpenPick saves the morning's question of one standup run: the tasks
+   * it offers and its report. The first answer from any way in closes it.
+   *
+   * @generated from rpc f10.v1.DayService.OpenPick
+   */
+  openPick: {
+    methodKind: "unary";
+    input: typeof OpenPickRequestSchema;
+    output: typeof OpenPickResponseSchema;
+  },
+  /**
+   * GetPick reads a pick, open or closed.
+   *
+   * @generated from rpc f10.v1.DayService.GetPick
+   */
+  getPick: {
+    methodKind: "unary";
+    input: typeof GetPickRequestSchema;
+    output: typeof GetPickResponseSchema;
+  },
+  /**
+   * AnswerPick answers an open pick, and adds each ticked task to today's
+   * Day of its repo as the person's own choice.
+   *
+   * @generated from rpc f10.v1.DayService.AnswerPick
+   */
+  answerPick: {
+    methodKind: "unary";
+    input: typeof AnswerPickRequestSchema;
+    output: typeof AnswerPickResponseSchema;
+  },
+  /**
+   * CancelPick closes an open pick with no answer.
+   *
+   * @generated from rpc f10.v1.DayService.CancelPick
+   */
+  cancelPick: {
+    methodKind: "unary";
+    input: typeof CancelPickRequestSchema;
+    output: typeof CancelPickResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_f10_v1_day, 0);

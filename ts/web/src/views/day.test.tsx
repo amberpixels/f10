@@ -283,6 +283,7 @@ describe("changing the Day", () => {
 
   it("draws a reorder at once and puts it back when it is refused", async () => {
     caller.value = create(CallerSchema, { local: true });
+    vi.spyOn(api.day, "getPick").mockResolvedValue({} as never);
     vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day() } as never);
     const editDay = vi.spyOn(api.day, "editDay").mockRejectedValue(new Error("the Day of 2026-12-29 is past"));
 
@@ -302,6 +303,7 @@ describe("changing the Day", () => {
 
   it("hides every control from a device that may only read", async () => {
     caller.value = create(CallerSchema, { procedures: [procs.day] });
+    vi.spyOn(api.day, "getPick").mockResolvedValue({} as never);
     vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day() } as never);
 
     const root = mount(<DayView project={P} date="" />);
@@ -316,6 +318,7 @@ describe("changing the Day", () => {
 describe("a Day that changed elsewhere", () => {
   it("is read with a host check on opening, and again with none when a Day row arrives", async () => {
     caller.value = create(CallerSchema, { local: true });
+    vi.spyOn(api.day, "getPick").mockResolvedValue({} as never);
     const getDay = vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day() } as never);
 
     mount(<DayView project={P} date="2026-12-29" />);
