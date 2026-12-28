@@ -6,7 +6,8 @@ A spike is the exception: its output is its spike report, its code stays uncommi
 Its commands are in the procedure (`f10 workbook step:implement`), which the skill prints or names.
 The procedure takes `--kind` for a bug, refactor or spike.
 
-The step ends with a **hand-off**, a few lines in chat for the steps after it: what changed, what proves it, and the decisions and lessons the ship skill records.
+The step ends with a **hand-off**, a few lines in chat for the steps after it.
+It says what changed, what proves it, the additions it wrote, and the decisions and lessons the ship skill records.
 
 0. **Check the plan's gaps first.**
    Before writing any code, offer to fill the plan's open gaps in one `AskUserQuestion`, a question per gap with its default first, or to proceed on the defaults.
@@ -59,6 +60,12 @@ The step ends with a **hand-off**, a few lines in chat for the steps after it: w
    Read the failure with `f10 pane read verify`, and when it looks cut, rerun the failing command in place to read it whole.
    Skip verify only when the tree has not moved, which means this session already ran the same commands green and nothing has touched the working tree since.
    In that case, say so and move on.
+   **Additions** (`docs/lore.md`) are written here, once verify is green and only when the run has a task id.
+   An addition is work that changes what the software does or exposes and that neither the task nor the plan asked for.
+   A rename, a typo or a fix inside the planned work is never one.
+   A repair or an extension of yours beyond the plan's stages is `--origin implement`, and a request the user made during the step is `--origin user`.
+   Implement writes them itself, where it leaves decisions to the ship skill, because an addition needs no anchor.
+   A spike writes none.
 3. **Note the decisions** (`docs/lore.md`).
    Do this once verify is green, and only when the run has a task id.
    A decision is a fork the plan's stages left open, where another competent engineer could have gone the other way and the choice shapes code someone will edit.
@@ -79,6 +86,7 @@ The step ends with a **hand-off**, a few lines in chat for the steps after it: w
    Write what changed in a few lines, then go on to the next pipeline step.
    A bug or a refactor names its proof in one line: the test, red before and green after, or the manual check and its result.
    A spike names its report's path and its answer in one line.
+   The additions follow, one per line with its origin, or `additions: none`.
    The decisions from point 3 follow, one per line, or `decisions: none`.
    The lessons take one line: `lessons: none`, or the number of lessons read and each override, by lesson id and path.
 

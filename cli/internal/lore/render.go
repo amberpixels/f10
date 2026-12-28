@@ -203,6 +203,7 @@ func renderEntry(w io.Writer, e Entry, extra ...[2]string) error {
 	field("gate", e.Gate)
 	field("commit", e.Commit)
 	field("judged", e.Judged)
+	field("origin", e.Origin)
 	field("chosen", e.Chosen)
 
 	for _, r := range e.Rejected {

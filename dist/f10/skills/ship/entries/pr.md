@@ -39,6 +39,18 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
    `<base-id>` is the branch's `f10-after` config, the base task's id.
 5. **Draft the title and body.**
    Opening and refreshing draft them the same way.
+   - **The intent comes first on the flow's last `pr` entry**, which the unit's header names.
+     The intent (`docs/lore.md`) was written when the plan was saved, so it can describe less than what ships.
+     Read the change's intent and its `addition` entries.
+     Supersede the intent when the change has additions, or when a judge's revision or an answered gap changed what the change does.
+     The new intent is two to four sentences in the domain's words, as the plan step writes it.
+     It describes the task's work and the additions as one change, and names no origin and no step.
+     When the intent still describes what ships, write nothing.
+     Work in the diff that neither the plan nor an addition explains goes into the intent only.
+     Write no addition for it, because nobody knows any more who asked for it, and a guessed origin is worse than none.
+     A failing `lore add` is one line in the report, never a failed step.
+     Read the change `f10 lore change` prints, never the bare task id, because a task's second PR would read the first PR's intent.
+   - The description of the change follows the change's intent, beside the task, the plan and the diff.
    - The first mention of every task id in the PR text is a link carrying its title, the PR's own task included.
      A skill adapter sends the body itself, so run `f10 refs link <file>` on the draft before passing it to the skill.
    - **The title names what the whole change does**, read from the diff and not from the task's wording.

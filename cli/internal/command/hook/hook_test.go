@@ -12,8 +12,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/lore"
 	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -94,5 +96,76 @@ func TestRaiseRunAskKeepsThePane(t *testing.T) {
 	open, err := asks.Open(inbox)
 	if err != nil || len(open) != 1 || open[0].Pane != "w1:p2" || open[0].Task != "FT-12" {
 		t.Fatalf("inbox = %+v, %v; want one ask for FT-12 from pane w1:p2", open, err)
+	}
+}
+
+// The note names the branch's task and its change once that change has an
+// intent, and is empty wherever one of them is missing.
+func TestAdditionNoteNeedsATaskWithAnIntent(t *testing.T) {
+	if got := AdditionNote(t.Context(), t.TempDir()); got != "" {
+		t.Errorf("outside a repo: %q", got)
+	}
+
+	dir := t.TempDir()
+	testkit.InitRepo(t, dir, "FT-12/thing").Git("commit", "-q", "--allow-empty", "-m", "init")
+
+	// the id format is what lets a branch name its task
+	instructions := filepath.Join(dir, ".f10", "instructions")
+	if err := os.MkdirAll(instructions, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(
+		filepath.Join(instructions, "project.md"),
+		[]byte("---\ntracker:\n  kind: github\n  id: FT-###\n---\n"),
+		0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := AdditionNote(t.Context(), dir); got != "" {
+		t.Errorf("a task with no intent: %q", got)
+	}
+
+	tg, err := target.At(t.Context(), dir, true, "hook")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	store := &lore.Store{Root: tg.LoreRoot()}
+	add := func(e lore.Entry) {
+		t.Helper()
+
+		e.Change, e.Human, e.Body = "FT-12", "dev@example.com", "why"
+		if _, err := store.Add(t.Context(), e); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// entries with no intent among them are not a recorded intent
+	add(lore.Entry{Kind: lore.KindAddition, Origin: "user"})
+
+	if got := AdditionNote(t.Context(), dir); got != "" {
+		t.Errorf("a change with no intent: %q", got)
+	}
+
+	add(lore.Entry{Kind: lore.KindIntent})
+
+	got := AdditionNote(t.Context(), dir)
+	for _, want := range []string{"FT-12 has a recorded intent", "lore add addition --change FT-12 --origin user"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the note lacks %q: %q", want, got)
+		}
+	}
+
+	if strings.Contains(got, "\n") {
+		t.Errorf("the note is more than one line: %q", got)
+	}
+
+	// a branch that names no task has no note
+	testkit.Git(t, dir, "checkout", "-q", "-b", "scratch")
+
+	if got := AdditionNote(t.Context(), dir); got != "" {
+		t.Errorf("a branch with no task: %q", got)
 	}
 }

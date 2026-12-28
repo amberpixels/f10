@@ -44,7 +44,15 @@ func implementStep(f Facts, a Args) []Action {
 		})
 	}
 
-	return append(out, verifyAction(f), failAction("ship"))
+	out = append(out, verifyAction(f))
+
+	// a spike's report holds what it did, so it records no addition
+	if a.Kind != KindSpike {
+		out = append(out, additionAction(a, "<implement|user>",
+			"verify is green and the work went beyond the plan's stages, by your own call or at the user's request"))
+	}
+
+	return append(out, failAction("ship"))
 }
 
 func catchupStep(f Facts, a Args) []Action {
@@ -266,6 +274,24 @@ func prStep(f Facts, a Args) []Action {
 
 	out = append(out,
 		Action{
+			Text: "Bring the intent up to date: read the change's intent and additions, and when the intent no longer describes " +
+				"what ships, supersede it. Nothing to add writes nothing; a failure is one line in the report.",
+			When: "the unit's header names this as the flow's last pr entry",
+			Run: []Line{
+				line(cli("lore", "change").A(id(a))),
+				line(cli("lore", "show").A("<change>").F("json", "")),
+				line(
+					cli(
+						"lore",
+						"add",
+					).A("intent").
+						F("change", "<change>").
+						F("supersedes", "<the standing intent's id>").
+						F("m", `"<what the change does now, and why>"`),
+				),
+			},
+		},
+		Action{
 			Text: "Opening: read the whole change, which the title names; a refresh reads it after its push.",
 			When: "no open PR",
 			Run:  []Line{line(cli("pr", "diff"))},
@@ -273,7 +299,7 @@ func prStep(f Facts, a Args) []Action {
 		Action{
 			Text: "Draft the title (with no id: the command adds the id and riders) and the body in a temp file outside the repo; " + stealthNote(
 				f,
-			) + ". The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.",
+			) + ". The description of the change follows the intent. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.",
 			Run: []Line{
 				line(cli("task", "ref").A("<id>...").F("md", "")),
 				line(cli("lore", "show").A(id(a)).F("json", "")),
@@ -293,7 +319,7 @@ func prStep(f Facts, a Args) []Action {
 			},
 		},
 		Action{
-			Text: "Refresh: push first, never forcing; rewrite the title and the body from scratch from the task, the plan and the diff, links fresh. Someone else's PR stops after the push.",
+			Text: "Refresh: push first, never forcing; rewrite the title and the body from scratch from the task, the plan, the intent and the diff, links fresh. Someone else's PR stops after the push.",
 			When: "a PR is open",
 			Run: []Line{
 				line(shell("git push")),

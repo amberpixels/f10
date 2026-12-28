@@ -797,3 +797,121 @@ func TestACatchupTurnLeavesTheShipAlone(t *testing.T) {
 		t.Errorf("ship's turn recorded as %q", r.Turn)
 	}
 }
+
+// A plain prompt gets the note on recording work beyond the task, except
+// during planning and the steps whose own procedure carries the rule.
+func TestPromptNoteReachesAPlainPromptOutsideAStep(t *testing.T) {
+	cwd := t.TempDir()
+	prompt := func(text string) []byte {
+		raw, err := json.Marshal(map[string]string{
+			"hook_event_name": "UserPromptSubmit", "session_id": "s1", "cwd": cwd, "prompt": text,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return raw
+	}
+
+	cases := []struct {
+		name   string
+		run    *state.Run // the session's run, nil for none
+		prompt string
+		typed  func(context.Context, string, string) (string, func())
+		want   string
+	}{
+		{name: "no run", prompt: "also print the limit", want: "the note"},
+		{
+			name:   "a finished run",
+			run:    &state.Run{Skill: "ship", Plan: "done", Ship: "done"},
+			prompt: "one more thing",
+			want:   "the note",
+		},
+		{
+			name:   "a stopped run",
+			run:    &state.Run{Skill: "ship", Plan: "done", Ship: "failed", Leaf: "pr"},
+			prompt: "try again",
+			want:   "the note",
+		},
+		{
+			name:   "a running step",
+			run:    &state.Run{Skill: "ship", Plan: "done", Ship: "running", Leaf: "implement"},
+			prompt: "also print it",
+		},
+		{name: "a running plan", run: &state.Run{Skill: "plan", Plan: "running"}, prompt: "also print it"},
+		{
+			name:   "a running resolve",
+			run:    &state.Run{Skill: "ship", Plan: "done", Ship: "running", Leaf: "review:local"},
+			prompt: "also print it",
+		},
+		{
+			name:   "a running judge",
+			run:    &state.Run{Skill: "ship", Plan: "done", Ship: "running", Leaf: "judge"},
+			prompt: "also print it",
+		},
+		// cleanup, pr and the other steps carry no rule on additions
+		{
+			name:   "a running cleanup",
+			run:    &state.Run{Skill: "ship", Plan: "done", Ship: "running", Leaf: "cleanup"},
+			prompt: "also print it",
+			want:   "the note",
+		},
+		{
+			name:   "a running pr",
+			run:    &state.Run{Skill: "ship", Plan: "done", Ship: "running", Leaf: "pr"},
+			prompt: "also print it",
+			want:   "the note",
+		},
+		{name: "a slash command", prompt: " /f10:ship FT-1"},
+		{
+			name: "an answered ask", prompt: "1. yes",
+			typed: func(context.Context, string, string) (string, func()) { return "", func() {} },
+		},
+		{
+			name: "an answer's own line wins", prompt: "1. yes", want: "this reply answers",
+			typed: func(context.Context, string, string) (string, func()) { return "this reply answers", func() {} },
+		},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			env := testEnv(t)
+			env.PromptTyped = c.typed
+			env.PromptNote = func(_ context.Context, dir string) string {
+				if dir != cwd {
+					t.Errorf("the note was asked for %q, want the prompt's cwd", dir)
+				}
+
+				return "the note"
+			}
+
+			if c.run != nil {
+				startState(t, env, c.run)
+			}
+
+			var out struct {
+				Specific struct {
+					Context string `json:"additionalContext"`
+				} `json:"hookSpecificOutput"`
+			}
+
+			if raw := Dispatch(t.Context(), prompt(c.prompt), env); raw != nil {
+				if err := json.Unmarshal(raw, &out); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			if out.Specific.Context != c.want {
+				t.Errorf("context %q, want %q", out.Specific.Context, c.want)
+			}
+		})
+	}
+
+	// a cwd with no task has no note, and the hook then prints nothing
+	env := testEnv(t)
+	env.PromptNote = func(context.Context, string) string { return "" }
+
+	if raw := Dispatch(t.Context(), prompt("hello"), env); raw != nil {
+		t.Errorf("an empty note printed %s", raw)
+	}
+}

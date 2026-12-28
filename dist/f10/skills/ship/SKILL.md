@@ -175,6 +175,10 @@ After the last unit, `f10 state set ship done` follows the report back.
 **Lore** (`docs/lore.md`), after the flow's last entry and before the report back, when the run has a task id and is not a spike (a spike's knowledge is its report): the change's decisions and lessons, written now because every anchor names HEAD, the pushed commit after the last `pr` or the committed one after `commit`, so cleanup and the commit no longer move its lines.
 A flow ending at `implement` anchors the base commit and the tree's lines, and the report says so.
 `<change>` here and below is what `f10 lore change` prints: the task id for the task's first PR, `<id>.<n>` for a later one.
+**Additions** (`docs/lore.md`) are written when their work is done, never here.
+The final report says `additions: none`, or the count with each one's origin.
+**The intent** is brought up to date by the flow's last `pr` entry (the **pr** step, point 5).
+A flow with no `pr` entry does it here, by the same judgment.
 **Decisions**: each fork implement's hand-off noted becomes `f10 lore add decision --change <change> --anchor <path:line[-end][#symbol]> --chosen <option> --rejected 'option: reason' -m <why>`.
 Pass `--rejected` once per option, and anchor to the code as it is now committed.
 The final report says `decisions: none`, or the count.
@@ -219,7 +223,7 @@ A driven run reports back too; nothing is asked.
   A red read runs the **ci** step (`f10 flow next --show ci`) with its push first, then reads once more for the row.
   After the facts block comes review status ("stopped at PR" is a normal end), then deploy status.
   Then comes a bug's or refactor's proof, or a spike's answer (implement's line) and its close.
-  Then come what changed, the decisions and lessons lines, and a one-line reminder of gaps left on their defaults.
+  Then come what changed, the additions, decisions and lessons lines, and a one-line reminder of gaps left on their defaults.
   A driven ship that f10 finishes ends with the `Next:` line `f10 status --next` prints (`modes/driven.md`).
 
 

@@ -26,6 +26,9 @@ The package imports nothing else from f10, so it can be copied out as a standalo
   - `finding`: something a reviewer challenged: where, how severe, and how it was settled.
   - `verdict`: a gate's judgment on the change at a given commit.
   - `lesson`: lasting knowledge anchored to code, which outlives the change.
+  - `addition`: work the change did beyond its task, written when it happens.
+    It says what was added, who it came from and why.
+    [What counts as an addition](#what-counts-as-an-addition) gives its lower limit.
 - **Anchor**: where an entry points in the code: `path:line[-end]@commit`, plus an optional symbol.
 - **Trailer**: `Change: <id>` on a commit, the link from code to its change.
   f10's `Task: <id>` trailer is accepted as an alias.
@@ -68,7 +71,7 @@ Common fields:
 
 | field | value | |
 |---|---|---|
-| `kind` | `intent`, `decision`, `finding`, `verdict` or `lesson`; matches the filename | required |
+| `kind` | `intent`, `decision`, `finding`, `verdict`, `lesson` or `addition`; matches the filename | required |
 | `change` | the change id; matches the directory | required |
 | `human` | the accountable person's email | required |
 | `agent` | `model`, `via`, `session`, each optional | optional |
@@ -85,8 +88,46 @@ Fields per kind; a kind's field on another kind is an error:
 | `finding` | `severity`: `blocker`, `major`, `minor` or `nit`; `status`: `open`, `fixed`, `wontfix` or `duplicate`; `resolution`, a sha or a reason, required unless the status is `open`; `source`, optional: `local` or `remote`, the review it came from |
 | `verdict` | `outcome`: `proceed`, `proceed with changes`, `rethink` or `stop`; `gate`: `judge`, `review` or `human`; `commit`, the sha judged; all required; `judged`, optional: `task`, `plan` or `change`, what it judged |
 | `lesson` | at least one anchor; `retired: true` only with `supersedes` |
+| `addition` | `origin`, required: `user`, `review`, `judge` or `implement`, who the work came from |
 
 The `verdict` outcomes are the four a judge's verdict file holds (`cli/internal/verdict`), spelled the same.
+
+### What counts as an addition
+
+An addition is work that meets both tests:
+
+1. It changes what the software does or exposes.
+   That is behavior a user, a caller or an operator can observe, or a command, flag, field, setting, file format or dependency added or removed.
+2. Neither the task nor the plan asks for it, read as they stood when the standing intent was written.
+   A judge's change or a user's request that is later folded into the plan still counts, because the intent was written before it.
+
+One question settles a doubtful case: would the PR description need a sentence that the task does not explain?
+
+These are never additions:
+
+- a rename, a typo, formatting or a comment
+- moved code with no behavior change
+- a test or a doc for work the task asked for
+- a fix to a defect inside the work the task asked for.
+  A review finding fixed there is recorded by its `finding` entry.
+- an answered plan gap, because it picks among options the plan already laid out
+
+The `origin` says who the work came from:
+
+- `user`: a request made after the plan was saved, in a prompt or in the answer to a question.
+- `review`: a fix that changes code the task did not cover. Its body names the finding's lore id.
+- `judge`: a change from a verdict that adds behavior the task did not ask for.
+- `implement`: the implementer's own repair or extension beside the planned work.
+
+The body is one or two lines: what was added, and why.
+An addition is written once its work is verified, in the same turn, so it needs no anchor.
+It is never saved up for the end of the run, because by then nobody knows who asked.
+
+A session with no step running has no step text to remind it.
+There the `UserPromptSubmit` hook adds one context line to a plain prompt, when the branch's task has an intent, naming the command.
+An addition written after the flow's last `pr` entry ran also supersedes the intent in the same turn, because no later step would bring it up to date.
+`flow next` says so in the header of each unit after that entry, and the hook's line says it for a session outside a flow.
+In a driven run, steering that asks for more work, and an answer that does, are `user` additions.
 
 ### Who writes what
 
@@ -95,13 +136,15 @@ A failing `lore add` is one line in the step's report, never a failed step.
 
 | kind | written by | |
 |---|---|---|
-| `intent` | the plan step, once the plan file is saved; a planless ship from its inline plan | a replan supersedes it; a judge's revision of the plan in place does not |
+| `intent` | the plan step, once the plan file is saved; a planless ship from its inline plan | a replan supersedes it; a judge's revision of the plan in place does not. The flow's last `pr` entry supersedes it when it no longer describes what ships, and so does an addition written after that entry ran |
 | `decision` | the ship skill at its flow's end, from the forks implement's hand-off noted; the catchup step, once a conflict settled by taking one side or by a named reconciliation is concluded | anchored to the committed code, so the lines no longer move |
 | `finding` | the review step, one per finding (`source`); the resolve step, a superseding one per verdict | beside `reviews/<task>/<round>.md` |
 | `verdict` | the judge step (`judged`) | beside `verdicts/<key>/<n>.md` |
 | `lesson` | the ship skill, after its flow's last entry, from the findings, their outcomes and the run; most changes leave none | a later change that proves one wrong supersedes or retires it inside the change that wrote it |
+| `addition` | whoever does the work, when it is verified: the implement, resolve and judge steps, each through a line of its procedure, and a session with no step running | most changes have none |
 
 Decisions and lessons come from a ship run: a change that reaches `f10 finish` another way (a PR picked up, a branch shipped by hand, a ship run that died before its end) has none, and finish's report says so in one line counting the change's intent, decisions and lessons.
+The same line counts the additions when the change has any.
 
 ### Who reads what
 
@@ -115,6 +158,7 @@ Decisions and lessons come from a ship run: a change that reaches `f10 finish` a
   Its `## History` section says what it did with each.
   A plan that departs from one writes a `decision` naming its id.
 - The **judge** step reads the same brief over a plan's files or a diff's, and weighs a decision's rejected options against the subject.
+- The **pr** step reads the additions at the flow's last `pr` entry, and rewrites the intent so it describes what ships.
 - `f10 finish` runs `check` right before a merge, under `project.md`'s `lore_gate`: `warn` notes the reasons, `block` refuses.
 - `f10 status` reads lore first and the review and verdict files for runs from before lore; lore is the one meant to last.
 
@@ -134,7 +178,7 @@ f10 lore validate [<change>]
 Every verb takes `--root <dir>`.
 
 - **`add`** validates and writes one entry and prints its id.
-  Kind flags: `--chosen`, `--rejected 'option: reason'` (repeatable) for a decision; `--severity`, `--status`, `--resolution`, `--source` for a finding; `--outcome`, `--gate`, `--commit`, `--judged` for a verdict; `--retired` for a lesson.
+  Kind flags: `--chosen`, `--rejected 'option: reason'` (repeatable) for a decision; `--severity`, `--status`, `--resolution`, `--source` for a finding; `--outcome`, `--gate`, `--commit`, `--judged` for a verdict; `--retired` for a lesson; `--origin` for an addition.
   A repeatable flag takes one value per occurrence, commas included: `--rejected 'fixed window: edge bursts, twice the limit'` is one option, and several anchors are several `--anchor` flags.
   An anchor without `@commit` takes `HEAD`'s, and fails before the first commit.
   `human` is `git config user.email`.
@@ -152,7 +196,7 @@ Every verb takes `--root <dir>`.
   A bare task id prints each of its PRs' changes, newest first.
   With a bare task id, `--json` flattens them into one array in that order.
   `show <id>.<n>` prints that one change.
-- **`why`** blames the line, reads the commit's `Change:` trailers (else its `Task:` trailers), loads each change, and prints the intent, the latest verdict, and the effective decisions, findings and lessons with an anchor on the same path that covers the line, or that share a symbol with such an anchor.
+- **`why`** blames the line, reads the commit's `Change:` trailers (else its `Task:` trailers), loads each change, and prints the intent, the latest verdict, and the effective decisions, findings, lessons and additions with an anchor on the same path that covers the line, or that share a symbol with such an anchor.
   A commit with no trailer, or whose changes hold no entries, falls back to every change's entries with an anchor on the same path whose `commit` is the blamed one, or with an anchor on the line whose `commit` is an ancestor of it (an anchor written before its code was committed); the output says the link came from an anchor, a weaker one than a trailer.
   `why` and `lessons` skip a file that does not parse; `validate` reports it.
   Nothing found: `no record`, exit 0.
@@ -192,7 +236,7 @@ Every verb takes `--root <dir>`.
 
 ## Example
 
-One change, `FT-1`, rate limiting a public API, with all five kinds: an intent, a decision, a finding settled by a superseding entry, a verdict, and a lesson corrected by a superseding one.
+One change, `FT-1`, rate limiting a public API, with all six kinds: an intent, a decision, a finding settled by a superseding entry, an addition, a verdict, and a lesson corrected by a superseding one.
 `f10 lore validate FT-1` passes on it; a test lifts these files out of this document and checks that.
 
 `FT-1/01M5C8KYM0248H248H248H248H-intent.md`
@@ -280,6 +324,21 @@ resolution: 9f8e7d6
 Buckets idle for ten minutes are dropped by a sweep on each refill tick.
 ```
 
+`FT-1/01M5FPG000248H248H248H248H-addition.md`
+
+```markdown
+---
+kind: addition
+change: FT-1
+human: dev@example.com
+at: 2026-10-21T17:00:00Z
+origin: user
+---
+
+The limit is also returned in an X-RateLimit-Limit header.
+Asked for while the 429 response was discussed, so clients can back off before they hit it.
+```
+
 `FT-1/01M5HM93W0248H248H248H248H-verdict.md`
 
 ```markdown
@@ -341,5 +400,5 @@ Limits are per process.
 Running N replicas multiplies every key's effective limit by N; move the buckets to a shared store before scaling out.
 ```
 
-`f10 lore show FT-1` prints five entries: the intent, the decision, the fixed finding, the verdict and the corrected lesson.
+`f10 lore show FT-1` prints six entries: the intent, the decision, the fixed finding, the addition, the verdict and the corrected lesson.
 `f10 lore check FT-1` passes: the intent exists, the verdict is `proceed with changes`, and the major finding is fixed.

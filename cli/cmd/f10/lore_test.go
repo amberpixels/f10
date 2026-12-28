@@ -294,12 +294,19 @@ func TestLoreStepCommands(t *testing.T) {
 	must("add", "verdict", "--change", "FT-1", "--outcome", "proceed", "--gate", "judge",
 		"--commit", head, "--judged", "change", "-m", "sound")
 
+	// an addition names who it came from, and needs no anchor
+	must("add", "addition", "--change", "FT-1", "--origin", "user", "-m", "Also print the limit")
+
+	if out, err := runLore(t, "add", "addition", "--change", "FT-1", "-m", "no origin"); err == nil {
+		t.Errorf("an addition with no origin was written: %s", out)
+	}
+
 	if out := must("validate", "FT-1"); !strings.Contains(out, "valid") {
 		t.Errorf("validate = %q", out)
 	}
 
 	show := must("show", "FT-1")
-	for _, want := range []string{"severity: major", "source: local", "severity: minor", "source: remote", "a.go:2@", "judged: change"} {
+	for _, want := range []string{"severity: major", "source: local", "severity: minor", "source: remote", "a.go:2@", "judged: change", "origin: user"} {
 		if !strings.Contains(show, want) {
 			t.Errorf("show lacks %q, the settle did not inherit it:\n%s", want, show)
 		}

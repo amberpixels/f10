@@ -21,8 +21,8 @@ func TestDocExampleValidates(t *testing.T) {
 	root := t.TempDir()
 	files := docEntries(t, string(doc))
 
-	if len(files) != 7 {
-		t.Fatalf("the doc's example holds %d entries, want 7", len(files))
+	if len(files) != 8 {
+		t.Fatalf("the doc's example holds %d entries, want 8", len(files))
 	}
 
 	for name, body := range files {
@@ -57,7 +57,17 @@ func TestDocExampleValidates(t *testing.T) {
 		kinds = append(kinds, e.Kind)
 	}
 
-	if want := []Kind{KindIntent, KindDecision, KindFinding, KindVerdict, KindLesson}; !slices.Equal(kinds, want) {
+	if want := []Kind{
+		KindIntent,
+		KindDecision,
+		KindFinding,
+		KindAddition,
+		KindVerdict,
+		KindLesson,
+	}; !slices.Equal(
+		kinds,
+		want,
+	) {
 		t.Errorf("effective kinds %v, want %v", kinds, want)
 	}
 

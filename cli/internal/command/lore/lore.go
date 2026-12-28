@@ -45,7 +45,7 @@ func Command() *cli.Command {
 				Hidden:    true,
 				Category:  command.Plumbing,
 				Usage:     "write one entry and print its id",
-				ArgsUsage: "<intent|decision|finding|verdict|lesson>",
+				ArgsUsage: "<intent|decision|finding|verdict|lesson|addition>",
 				// a rejected option's reason is prose, and prose has commas:
 				// repeating the flag is the only way to pass several
 				DisableSliceFlagSeparator: true,
@@ -70,6 +70,10 @@ func Command() *cli.Command {
 					&cli.StringFlag{Name: "commit", Usage: "a verdict: the `SHA` judged"},
 					&cli.StringFlag{Name: "judged", Usage: "a verdict: task, plan or change, what it judged"},
 					&cli.BoolFlag{Name: "retired", Usage: "a lesson superseding another: retire it"},
+					&cli.StringFlag{
+						Name:  "origin",
+						Usage: "an addition: user, review, judge or implement, who it came from",
+					},
 					&cli.StringFlag{Name: "message", Aliases: []string{"m"}, Usage: "the body `TEXT`"},
 					&cli.StringFlag{Name: "file", Aliases: []string{"F"}, Usage: "read the body from `FILE`"},
 					&cli.StringFlag{
@@ -238,6 +242,7 @@ func runLoreAdd(ctx context.Context, cmd *cli.Command) error {
 		Commit:     cmd.String("commit"),
 		Judged:     cmd.String("judged"),
 		Retired:    cmd.Bool("retired"),
+		Origin:     cmd.String("origin"),
 		Agent:      loreAgent(ctx, cmd),
 		Body:       body,
 	}

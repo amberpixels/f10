@@ -24,11 +24,13 @@ const (
 	KindFinding  Kind = "finding"
 	KindVerdict  Kind = "verdict"
 	KindLesson   Kind = "lesson"
+	// KindAddition is work the change did beyond its task, written when it happens.
+	KindAddition Kind = "addition"
 )
 
 // The vocabularies the enumerated fields accept.
 var (
-	Kinds      = []Kind{KindIntent, KindDecision, KindFinding, KindVerdict, KindLesson}
+	Kinds      = []Kind{KindIntent, KindDecision, KindFinding, KindVerdict, KindLesson, KindAddition}
 	Severities = []string{"blocker", "major", "minor", "nit"}
 	Statuses   = []string{"open", "fixed", "wontfix", "duplicate"}
 	// Outcomes are a judge's four verdicts, spelled as its verdict files spell them.
@@ -38,6 +40,9 @@ var (
 	Sources = []string{"local", "remote"}
 	// Judged is what a verdict judged: the task itself, its plan, or the change.
 	Judged = []string{"task", "plan", "change"}
+	// Origins are who an addition came from. It is not a finding's source,
+	// which names a review, local or remote.
+	Origins = []string{"user", "review", "judge", "implement"}
 )
 
 // Agent is who did the work when it was not the human alone.
@@ -114,6 +119,8 @@ type Entry struct {
 	Judged  string `json:"judged,omitempty"  yaml:"judged,omitempty"`
 
 	Retired bool `json:"retired,omitempty" yaml:"retired,omitempty"`
+
+	Origin string `json:"origin,omitempty" yaml:"origin,omitempty"`
 
 	Body string `json:"body" yaml:"-"`
 
