@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
@@ -70,7 +71,14 @@ func put(t *testing.T, dir string, files map[string]string) {
 			t.Fatal(err)
 		}
 
-		if err := os.WriteFile(path, []byte(body), 0o700); err != nil {
+		// A parallel test that forks while the file is open for writing hands
+		// the descriptor to its child, and running the script then fails as
+		// "text file busy". The fork lock keeps a fork out of the write.
+		syscall.ForkLock.RLock()
+		err := os.WriteFile(path, []byte(body), 0o700)
+		syscall.ForkLock.RUnlock()
+
+		if err != nil {
 			t.Fatal(err)
 		}
 	}
