@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
@@ -97,6 +98,10 @@ type driveConfig struct {
 	Session  string // the session that typed the command, inherited through the daemon's environment
 	// Pane is the agent host pane that typed the command, "" outside one
 	Pane string
+	// Reports is the project's reports mode: status, notify or pane
+	Reports string
+	// Tell notifies the user of a halt no ledger row carries; nil sends none
+	Tell func(ctx context.Context, ev asknotify.Event) error
 	TTL  time.Duration
 	// InboxDir is the inbox an ask goes to and answers come from; "" keeps none
 	InboxDir string

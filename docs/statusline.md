@@ -1,8 +1,9 @@
 # The status line
 
-f10's segment in Claude Code's [status line](https://code.claude.com/docs/en/statusline) shows three things.
+f10's segment in Claude Code's [status line](https://code.claude.com/docs/en/statusline) shows four things.
 An F10 keycap says f10 is on for the session's project.
 The inbox part says a driven agent is waiting on you.
+The notice part says a batch ended or a task halted.
 The refresh part says the daemon is handing its batches over to a newer f10.
 Where a run is lives in `f10 status`, because a run now passes through more steps than a glyph per phase can say.
 
@@ -20,7 +21,7 @@ f10=$(printf '%s' "$input" | "$HOME/.claude/f10/statusline" 2>/dev/null)
 printf '%s@%s%s %s' "$user" "$host" "$f10" "$dir"
 ```
 
-The segment brings its own leading space and is empty outside an f10 project with no open asks and no pending refresh, so it concatenates unconditionally.
+The segment brings its own leading space and is empty outside an f10 project with no open asks, no batch notices and no pending refresh, so it concatenates unconditionally.
 Set `"refreshInterval": 2` on `statusLine` in `~/.claude/settings.json` as well: without it the line re-renders only when an assistant message arrives, and a new ask waits unseen until then.
 
 ```bash
@@ -50,6 +51,12 @@ For a finished task, its worktree gone, it prints the same block from what `f10 
 Bare `f10 status` in a checkout whose branch names no task prints a `launched here` tree, a row per live task this session started.
 Otherwise it is `f10 status <task-id>` for the task this session's run records, else the one the branch or worktree name carries; with neither, it prints the session's run, or this repo's live runs.
 
+A batch's end and its halts add a notice: ` 󱊴 ✓ FT-12 planned` for a batch that ended clean, ` 󱊴 ✗ FT-12 halted` for a halt, and `+N` when more notices wait ([cli](cli.md#delivery)).
+A halt shows before an end, because it needs you.
+Nothing is typed into a conversation for either, unless the project sets `reports: pane`.
+`f10 status` or `/f10:status` in the main checkout gives the details and clears the `✓` notices, and a halt stays until its batch runs that task again or the task is finished.
+The daemon writes one small file per notice under `notices` in the inbox directory, so the renderer never calls it.
+
 A daemon handover adds ` 󰚰 0.82.0 after 2` ([cli](cli.md#daemon)).
 It means f10 0.82.0 is installed, and the daemon is moving its 2 batches to it, each at its next tick.
 It shows in every session, with or without a project, until the daemon exits, which takes seconds.
@@ -65,7 +72,7 @@ Its icon is md-update (U+F06B0).
 | `F10_STATUS_GLYPHS` | replace the four icons in `f10 status` trees: open PR, merged PR, review and judge ([cli](cli.md#status)) |
 | `F10_STATE_DIR` | where state files live, default `~/.claude/f10/state`, or `~/.claude/<edition>/state` |
 | `F10_STATE_TTL` | seconds before a run reads as stale to `f10 status` and the daemon, default one day |
-| `F10_INBOX_DIR` | where open asks are counted from, default `~/.claude/f10/inbox`, or `~/.claude/<edition>/inbox` |
+| `F10_INBOX_DIR` | where open asks are counted from, and batch notices read from its `notices`, default `~/.claude/f10/inbox`, or `~/.claude/<edition>/inbox` |
 | `F10_RUN_DIR` | the daemon's run dir, where a pending refresh is read from; default `$XDG_RUNTIME_DIR/f10`, else `run` in `F10_USER_DIR` or `~/.f10` |
 
 State is one small file per session, outside every repo, so stealth mode keeps nothing f10-shaped inside a project.

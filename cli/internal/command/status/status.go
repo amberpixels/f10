@@ -3,6 +3,7 @@
 package status
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -120,6 +121,11 @@ func runStatus(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	// --json serves scripts and API clients, which is no user reading
+	if !cmd.Bool("json") {
+		statusview.UserRead(ctx, cmp.Or(caller.GetCheckout(), caller.GetCwd()))
+	}
+
 	// The daemon finishes its batches on its own release first. Under --json
 	// the line goes to stderr, so stdout stays the report.
 	if r := apiclient.Daemon().Refresh; r != nil {
@@ -226,8 +232,8 @@ type batchJSON struct {
 	// Tasks are the batch's tasks as typed. Any of them names the batch to
 	// stop, resume and daemon logs, which take no number.
 	Tasks []string `json:"tasks"`
-	// Followed marks a running batch some client follows, or whose starting
-	// pane the daemon reports to. A running batch without it reports to
-	// nobody until status --follow picks it up.
+	// Followed marks a running batch some client follows, or one started
+	// from a pane, whose end and halts the status line carries. A running
+	// batch without it reports to nobody until status --follow picks it up.
 	Followed bool `json:"followed"`
 }

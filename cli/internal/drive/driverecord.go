@@ -12,10 +12,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
@@ -166,6 +168,12 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 		}
 	}
 
+	// the mode is read at every take-up, so a changed setting applies from
+	// the next resume
+	if in.Reports != in.Rec.Reports {
+		in.save(func(rec *drivestore.Record) { rec.Reports = in.Reports })
+	}
+
 	// a drive process serves this one batch, so it runs as the batch's
 	// edition, whichever client resumed it
 	edition.SetProcess(in.edition())
@@ -174,6 +182,10 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 	if in.Dirs != nil {
 		in.StateDir, in.InboxDir = in.Dirs(in.edition())
 	}
+
+	// a batch running again has not ended; a task's halt stays until the
+	// batch sends that task something
+	asks.ClearEndNotices(in.InboxDir, in.Root, in.Rec.Number)
 
 	// the drive keeps the cap it started with, unless this run passes one
 	in.Parallel = cmp.Or(in.Args.Parallel, in.Rec.Parallel, in.DefaultParallel)
@@ -426,8 +438,10 @@ func DriveList(
 			status = "cancelled, stopping (pid " + strconv.Itoa(holder.PID) + ")"
 		case rec.Cancelled != nil:
 			status = "cancelled"
-		case running && rec.Pane != "" && !BatchFollowed(root, rec.Number):
+		case running && rec.Pane != "" && rec.Reports == facts.ReportsPane && !BatchFollowed(root, rec.Number):
 			status = "running (pid " + strconv.Itoa(holder.PID) + "), reports to pane " + rec.Pane
+		case running && rec.Pane != "" && !BatchFollowed(root, rec.Number):
+			status = "running (pid " + strconv.Itoa(holder.PID) + "), shown on the status line"
 		case running && !BatchFollowed(root, rec.Number):
 			status = "running (pid " + strconv.Itoa(holder.PID) + "), not followed: " +
 				nextaction.Follow.For(edition.Process(), "") + " follows it"

@@ -11,9 +11,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agenthost"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
@@ -21,9 +23,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/state"
 )
-
-// inboxConfigFile is the user's inbox settings in ~/.f10; f10 only reads it.
-const inboxConfigFile = "inbox.md"
 
 // notifyTimeout bounds a notify command: a hung notifier never holds an
 // agent's ask or a drive's tick for long.
@@ -74,39 +73,73 @@ func RaiseAsk(
 	return raised
 }
 
-// inboxConfig is ~/.f10/inbox.md's frontmatter.
-type inboxConfig struct {
-	// Notify runs per new ask through sh, {task}, {question} and {url}
-	// standing for shell variables; "off" runs nothing, empty the desktop
-	// default
-	Notify string `yaml:"notify"`
-}
-
 // NotifySetting is the notify value ~/.f10/inbox.md holds, "" when unset.
 func NotifySetting() (string, error) {
-	var cfg inboxConfig
-	if _, err := scope.ReadUserConfig(inboxConfigFile, &cfg); err != nil {
+	var cfg facts.UserInbox
+	if _, err := scope.ReadUserConfig(facts.UserInboxFile, &cfg); err != nil {
 		return "", err
 	}
 
 	return cfg.Notify, nil
 }
 
-// Notify tells the user of a new ask by the command ~/.f10/inbox.md names, else
-// the desktop's own notification.
+// What happened to a task, as a notification names it.
+const (
+	Asks   = "asks"
+	Halted = "halted"
+	Ended  = "ended"
+)
+
+// An Event is one thing the user is told of outside every conversation.
+type Event struct {
+	Task string `json:"task"`
+	What string `json:"what"` // Asks, Halted or Ended
+	Text string `json:"text"` // an ask's first question, a halt's reason, an end's one line
+	URL  string `json:"url,omitempty"`
+}
+
+// EventOf is the notification of a's ask.
+func EventOf(a asks.Ask) Event {
+	text := a.Text
+	if len(a.Questions) > 0 {
+		text = a.Questions[0].Text
+	}
+
+	return Event{Task: a.Task, What: Asks, Text: text, URL: a.URL}
+}
+
+// Notify tells the user of a new ask, from a process inside the agent host
+// or outside any.
 func Notify(ctx context.Context, a asks.Ask) error {
+	return Tell(ctx, EventOf(a), agenthost.New("", nil))
+}
+
+// Tell notifies the user of ev by the command ~/.f10/inbox.md names. With
+// none it is the agent host's notification when host is reachable, else the
+// desktop's, so one event never gets both.
+func Tell(ctx context.Context, ev Event, host agentctl.Backend) error {
 	setting, err := NotifySetting()
 	if err != nil {
 		return err
 	}
 
-	argv, env := NotifyArgv(setting, a, runtime.GOOS, shell.LookPath)
+	ctx, cancel := context.WithTimeout(ctx, notifyTimeout)
+	defer cancel()
+
+	// a host that looks reachable may be gone, as the daemon outlives the
+	// session it reaches the host through: the desktop then carries it
+	if strings.TrimSpace(setting) == "" && host != nil {
+		if n, ok := host.(agentctl.Notifier); ok && host.Available() == nil {
+			if n.Notify(ctx, title(ev), ev.Text) == nil {
+				return nil
+			}
+		}
+	}
+
+	argv, env := NotifyArgv(setting, ev, runtime.GOOS, shell.LookPath)
 	if len(argv) == 0 {
 		return nil
 	}
-
-	ctx, cancel := context.WithTimeout(ctx, notifyTimeout)
-	defer cancel()
 
 	// env sets the variables for the command alone, never as shell text
 	if len(env) > 0 {
@@ -125,15 +158,14 @@ func Notify(ctx context.Context, a asks.Ask) error {
 	return nil
 }
 
-// NotifyArgv is the command run for a, and its environment. A placeholder
+func title(ev Event) string {
+	return edition.CLI() + " · " + strings.TrimSpace(ev.Task+" "+ev.What)
+}
+
+// NotifyArgv is the command run for ev, and its environment. A placeholder
 // becomes a shell variable, never the agent's text, so a question holding
 // `$(...)` or a backtick is printed, not run, however the template quotes it.
-func NotifyArgv(notify string, a asks.Ask, goos string, look func(string) (string, error)) ([]string, []string) {
-	question := a.Text
-	if len(a.Questions) > 0 {
-		question = a.Questions[0].Text
-	}
-
+func NotifyArgv(notify string, ev Event, goos string, look func(string) (string, error)) ([]string, []string) {
 	switch strings.TrimSpace(notify) {
 	case "off":
 		return nil, nil
@@ -142,25 +174,27 @@ func NotifyArgv(notify string, a asks.Ask, goos string, look func(string) (strin
 		cmd := strings.NewReplacer(
 			"{task}", "${F10_ASK_TASK}",
 			"{question}", "${F10_ASK_QUESTION}",
+			"{event}", "${F10_ASK_EVENT}",
 			"{url}", "${F10_ASK_URL}",
 		).Replace(notify)
 
 		return []string{"sh", "-c", cmd},
-			[]string{"F10_ASK_TASK=" + a.Task, "F10_ASK_QUESTION=" + question, "F10_ASK_URL=" + a.URL}
+			[]string{
+				"F10_ASK_TASK=" + ev.Task, "F10_ASK_QUESTION=" + ev.Text,
+				"F10_ASK_EVENT=" + ev.What, "F10_ASK_URL=" + ev.URL,
+			}
 	}
-
-	title := edition.CLI() + " · " + a.Task + " asks"
 
 	switch goos {
 	case "darwin":
 		return []string{
 			"osascript",
 			"-e",
-			"display notification " + appleQuote(question) + " with title " + appleQuote(title),
+			"display notification " + appleQuote(ev.Text) + " with title " + appleQuote(title(ev)),
 		}, nil
 	case "linux":
 		if _, err := look("notify-send"); err == nil {
-			return []string{"notify-send", title, question}, nil
+			return []string{"notify-send", title(ev), ev.Text}, nil
 		}
 	}
 

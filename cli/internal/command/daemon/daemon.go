@@ -21,6 +21,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/api"
+	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/deliver"
@@ -122,7 +123,11 @@ func runDaemon(ctx context.Context, cmd *cli.Command) error {
 		Dir:     s.Dir,
 		Ledgers: func() []string { return ledgers(ctx) },
 		Sinks:   []deliver.Sink{deliver.PaneSink{Host: paneHost}},
-		Log:     logger.Printf,
+		// under the newest local session, as the pane sink's calls are
+		Tell: func(ctx context.Context, ev asknotify.Event) error {
+			return asknotify.Tell(ctx, ev, agents.Agents(""))
+		},
+		Log: logger.Printf,
 	}
 
 	err := s.Serve(ctx)

@@ -114,6 +114,45 @@ func TestUserFileRefused(t *testing.T) {
 	}
 }
 
+// The reports mode is status unless set, the user's inbox.md sets it for
+// every project, and a project's own value wins over the user's.
+func TestReportsModeLayers(t *testing.T) {
+	t.Parallel()
+
+	flows := "flows:\n  default: plan implement pr\n"
+
+	for name, tc := range map[string]struct {
+		project string
+		user    map[string]string
+		want    string
+	}{
+		"nothing set":       {"", nil, ReportsStatus},
+		"the user's":        {"", map[string]string{UserInboxFile: "notify: off\nreports: notify\n"}, ReportsNotify},
+		"the project's":     {"reports: pane\n", nil, ReportsPane},
+		"project over user": {"reports: status\n", map[string]string{UserInboxFile: "reports: pane\n"}, ReportsStatus},
+		"notify alone":      {"", map[string]string{UserInboxFile: "notify: off\n"}, ReportsStatus},
+	} {
+		eff, _ := buildWithUser(t, "---\n"+flows+tc.project+"---\n", tc.user)
+		if eff.Errors() != "" {
+			t.Fatalf("%s: errors: %s", name, eff.Errors())
+		}
+
+		if eff.Reports != tc.want {
+			t.Errorf("%s: reports = %q, want %q", name, eff.Reports, tc.want)
+		}
+	}
+
+	eff, dir := buildWithUser(t, "---\n"+flows+"---\n", map[string]string{UserInboxFile: "reports: chat\n"})
+	if !strings.Contains(eff.Errors(), filepath.Join(dir, UserInboxFile)) || eff.Reports != ReportsStatus {
+		t.Errorf("a bad user value: errors %q, reports %q", eff.Errors(), eff.Reports)
+	}
+
+	bad, _ := buildWithUser(t, "---\n"+flows+"reports: chat\n---\n", nil)
+	if !strings.Contains(bad.Errors(), "reports") {
+		t.Errorf("a bad project value: errors %q", bad.Errors())
+	}
+}
+
 // A pace that breaks a flow is reported once, after every layer merged.
 func TestPaceProblemReportedOnce(t *testing.T) {
 	t.Parallel()

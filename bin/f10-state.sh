@@ -11,7 +11,7 @@
 # verb prints the usage and exits 2.
 #
 # Usage:
-#   f10-state.sh render [<session id>]  the status-line segment: the f10 marker, the open asks and a pending daemon refresh, from the status-line JSON on stdin
+#   f10-state.sh render [<session id>]  the status-line segment: the f10 marker, the open asks, the batch notices and a pending daemon refresh, from the status-line JSON on stdin
 #   f10-state.sh doctor                 is any of this actually wired up?
 #
 # A fixed path, not ${CLAUDE_PLUGIN_DATA}: the renderer runs from the user's `statusLine` command,
@@ -109,6 +109,44 @@ asks_segment() {
   fi
 }
 
+# This project's batch notices as ` ✗ FT-12 halted +1` or ` ✓ FT-12 planned`, or nothing. The
+# daemon writes one file per halt and per batch end under the inbox's `notices`, named
+# `<project hash>.<batch>.<halt|done>[.<task>]`, with the text as its one line. A halt shows
+# before an end, because it needs the user.
+notices_segment() {
+  _notices=""
+  local n=0 f first="" kind hash="" glob="*" text=""
+  if [ -n "$sid" ] && [ -f "$state_dir/$sid.project" ]; then
+    read -r hash <"$state_dir/$sid.project"
+    case "$hash" in '' | *[!0-9a-f]*) hash="" ;; esac # a hand-edited file must not widen the glob
+    [ -n "$hash" ] && glob="$hash"
+  fi
+  # $glob is a pattern or a checked hex hash, and $kind one of two words
+  # shellcheck disable=SC2231
+  for kind in 'halt' 'done'; do
+    for f in "$inbox_dir/notices"/$glob.*."$kind" "$inbox_dir/notices"/$glob.*."$kind".*; do
+      [ -e "$f" ] || continue
+      n=$((n + 1))
+      [ -n "$first" ] || first="$f"
+    done
+  done
+  [ "$n" -gt 0 ] || return 0
+
+  read -r text <"$first" 2>/dev/null || [ -n "$text" ] || return 0
+  text="${text//[^A-Za-z0-9 ._+#:-]/}" # one line of ids and words; nothing a terminal would act on
+  [ -n "$text" ] || return 0
+
+  local mark="✓" color=$'\033[32m'
+  case "${first##*/}" in *.halt | *.halt.*) mark="✗" color=$'\033[1;31m' ;; esac
+  text="$mark $text"
+  [ "$n" -gt 1 ] && text="$text +$((n - 1))"
+
+  _notices=" $text"
+  if [ -z "${NO_COLOR:-}" ] && [ "${F10_STATE_COLOR:-1}" != "0" ]; then
+    _notices=" $color$text"$'\033[0m'
+  fi
+}
+
 # A pending daemon refresh as ` 󰚰 0.82.0 after 2`, or nothing: the daemon writes
 # `<version> <batches>` to the run dir's `refresh` while a newer f10 waits for its batches to
 # end. The run dir resolves as `daemon.RunDir` does. The icon is md-update (U+F06B0, Nerd Fonts).
@@ -158,6 +196,7 @@ render() {
   # the session first: it names the project whose asks show
   find_sid "$want"
   asks_segment
+  notices_segment
   refresh_segment
   remember_model "$model"
 
@@ -167,7 +206,7 @@ render() {
   # Another edition has no keycap of its own, so it shows its name.
   local label="" mark="󱊴"
   [ "$ed" = f10 ] || mark="$ed"
-  if [ -f "$state_dir/$sid.project" ] || [ -n "$_asks" ]; then
+  if [ -f "$state_dir/$sid.project" ] || [ -n "$_asks" ] || [ -n "$_notices" ]; then
     label=" $mark"
     if [ -z "${NO_COLOR:-}" ] && [ "${F10_STATE_COLOR:-1}" != "0" ]; then
       label=" "$'\033[2m'"$mark"$'\033[0m'
@@ -175,7 +214,7 @@ render() {
   fi
 
   # Leading space, so a status-line script can append the result unconditionally.
-  printf '%s%s%s' "$label" "$_asks" "$_refresh"
+  printf '%s%s%s%s' "$label" "$_asks" "$_notices" "$_refresh"
 }
 
 cmd_doctor() {
@@ -187,6 +226,7 @@ cmd_doctor() {
   printf 'state dir   %s\n' "$state_dir"
   printf 'session     %s (from %s)\n' "${sid:--}" "$sid_src"
   printf 'state file  %s\n' "${file:--}"
+  printf 'notices     %s\n' "$inbox_dir/notices"
   if [ -n "$file" ] && [ -f "$file" ]; then
     printf 'exists      yes\n'
   else
@@ -208,7 +248,7 @@ cmd_doctor() {
   if [ -n "$seg" ]; then
     printf '[%s ]\n' "$seg"
   else
-    echo "(nothing - no project record and no open asks for this session)"
+    echo "(nothing - no project record, no open asks and no batch notices for this session)"
   fi
   echo
   echo "--- status line ---"

@@ -177,6 +177,12 @@ func (b Backend) Prompt(ctx context.Context, name, text string) error {
 	return Prompt(ctx, b.Dir, name, text)
 }
 
+var _ agentctl.Notifier = Backend{}
+
+func (b Backend) Notify(ctx context.Context, title, body string) error {
+	return Notify(b.scope(ctx), b.Dir, title, body)
+}
+
 func (b Backend) Screen(ctx context.Context, name string) (string, error) {
 	ctx = b.scope(ctx)
 

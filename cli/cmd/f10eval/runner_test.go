@@ -188,7 +188,8 @@ func TestSandboxSilencesTheNotifier(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if argv, _ := asknotify.NotifyArgv(setting, asks.Ask{Task: "EV-3", Text: "q"}, "darwin", nil); argv != nil {
+	ev := asknotify.EventOf(asks.Ask{Task: "EV-3", Text: "q"})
+	if argv, _ := asknotify.NotifyArgv(setting, ev, "darwin", nil); argv != nil {
 		t.Errorf("notify %q runs %q", setting, argv)
 	}
 }

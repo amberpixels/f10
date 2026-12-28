@@ -160,7 +160,7 @@ func Drive(ctx context.Context, w io.Writer, in *DriveInput) (err error) {
 		if in.Rec != nil && in.Rec.Cancelled != nil {
 			for _, r := range runs {
 				if r.End == nil {
-					in.end(ctx, r, driveResult{Row: "cancelled", Code: ui.ExitHalted, Drives: true})
+					in.end(ctx, r, driveResult{Row: rowCancelled, Code: ui.ExitHalted, Drives: true})
 				}
 			}
 

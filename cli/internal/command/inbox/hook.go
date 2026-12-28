@@ -109,6 +109,7 @@ func runInboxHook(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	asks.Prune(asks.Dir(ctx), time.Now())
+	asks.PruneNotices(asks.Dir(ctx), time.Now())
 
 	root := ""
 	if p.Cwd != "" {
