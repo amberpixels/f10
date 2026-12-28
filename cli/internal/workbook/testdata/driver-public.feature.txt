@@ -201,10 +201,13 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 1. Find the window: the newest report's head under /work/app/.f10/audits/, else the last tag; check it is an ancestor.
    $ git describe --tags --abbrev=0
    $ git merge-base --is-ancestor <head> HEAD
-2. Map churn, tasks and pain over the range in one call; per task, its files, plan and lore.
+2. Map churn, tasks, pain and the process proposals over the range in one call; per task, its files, plan and lore.
    $ f10 audit map <range | all> --json
    $ f10 lore show <id>
-3. Write the report to /work/app/.f10/audits/<YYYY-MM-DD-HHMM>-<sha7>.md, and nothing else.
+3. Draft each proposal the map lists as an edit to one instruction file (review.md, plan.md or project.md), ask once, and apply only what was accepted; after a frontmatter edit, check it still parses.
+   when: the map's proposals block lists a candidate
+   $ f10 config
+4. Write the report to /work/app/.f10/audits/<YYYY-MM-DD-HHMM>-<sha7>.md; an accepted proposal's instruction file is the one other write.
 
 f10 workbook · step brainstorm - an idea thought through before it becomes a task
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10

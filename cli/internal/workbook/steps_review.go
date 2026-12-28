@@ -222,14 +222,21 @@ func auditStep(f Facts, _ Args) []Action {
 			},
 		},
 		{
-			Text: "Map churn, tasks and pain over the range in one call; per task, its files, plan and lore.",
+			Text: "Map churn, tasks, pain and the process proposals over the range in one call; per task, its files, plan and lore.",
 			Run: []Line{
 				line(cli("audit", "map").A("<range | all>").F("json", "")),
 				line(cli("lore", "show").A("<id>")),
 			},
 		},
 		{
-			Text:     "Write the report to " + f.root("audits/<YYYY-MM-DD-HHMM>-<sha7>.md") + ", and nothing else.",
+			Text: "Draft each proposal the map lists as an edit to one instruction file (review.md, plan.md or project.md), " +
+				"ask once, and apply only what was accepted; after a frontmatter edit, check it still parses.",
+			When: "the map's proposals block lists a candidate",
+			Run:  []Line{line(cli("config"))},
+		},
+		{
+			Text: "Write the report to " + f.root("audits/<YYYY-MM-DD-HHMM>-<sha7>.md") +
+				"; an accepted proposal's instruction file is the one other write.",
 			Replaces: at(sAudit, "Output: the **audit report** at `<storage root>/audits/<YYYY-MM-DD-HHMM>-<sha7>.md`"),
 		},
 	}

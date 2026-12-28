@@ -69,7 +69,8 @@ A step that declines correctly, such as a judge's stop or a gap left on its defa
 
 Role: a **senior software architect** auditing a codebase they did not write.
 Input: an optional window, one of `since <ref>`, `since <date>` or `all`.
-Output: the **audit report** at `<storage root>/audits/<YYYY-MM-DD-HHMM>-<sha7>.md`, and nothing else.
+Output: the **audit report** at `<storage root>/audits/<YYYY-MM-DD-HHMM>-<sha7>.md`.
+The one other thing a run may write is an instruction file, for a process proposal the user accepted (**Process proposals**).
 The name is the local time the audit ran and HEAD's short sha, so a plain name sort is time order.
 Context: `project.md → Review`, for its **Never flag** list, and the project's guardrails.
 Its commands are in the procedure (`f10 workbook step:audit`), which the skill prints or names.
@@ -83,7 +84,8 @@ It reads the ledger's record of past runs too, through `f10 audit map`, because 
 **Process metrics say where to look, and are never findings.**
 "Review rounds are high in `cli/internal/stack/`" is not a finding.
 "The base-resolution logic exists in three copies, which is why every change there draws catchup findings" is one, because it has a `file:line`, a design and a fix.
-Judging the process itself is not the audit's job.
+A reviewer never raises a finding about the process.
+The one place the audit speaks about the process is its **process proposals**, which rest on counted regressions and never on a reviewer's impression.
 
 1. **The window.**
    - `since <ref>`: the range is `<ref>..HEAD`.
@@ -100,7 +102,7 @@ Judging the process itself is not the audit's job.
 2. **The map**, built by the main agent in a few calls.
    - File and line counts per package or directory, from `git ls-files`.
    - The import graph, where the stack prints one.
-   - `f10 audit map` gives the churn per area, the task map (each task with its commits and areas, and the commits naming no task in an upkeep bucket) and the pain map.
+   - `f10 audit map` gives the churn per area, the task map (each task with its commits and areas, and the commits naming no task in an upkeep bucket), the pain map and the proposals.
      A pain line is an area that was costlier to change than the project, by review rounds, halts, replans, findings fixed again and again, later regressions and implement time.
    - For each task, one call gathers its files (`git show --stat` over its commits), its plan and its lore.
      The plan is `<storage root>/plans/<id>.md`, else the newest of `plans/archive/<id>.md` and `<id>.<N>.md`.
@@ -189,11 +191,66 @@ Judging the process itself is not the audit's job.
    - `## Dropped at merge`: one line per finding point 6 dropped, with its id and the reason.
      The reason is one of no `file:line`, a metric only, or settled at HEAD.
    - `## Not recommended`: changes a reader might expect that the audit advises against, each with its reason.
+   - `## Process proposals`: one block per proposal, as **Process proposals** below says.
    - `## Probes`: one line per probe, run or missing.
 
    A section with nothing in it is written as its heading with `- none` (`## Bugs - none`).
 
 Report the report's absolute path, and under it the count of bugs (verified and reported), clusters and phases.
+Under the same path, also report the count of proposals made and accepted.
+
+## Process proposals
+
+The regressions the ledger records say where the process let a fault through, and a proposal is an edit to the project's instructions that answers a run of them.
+`f10 audit map` counts them, so a threshold is never the agent's call: its `proposals` block lists each **candidate** that reached its threshold, with the rows behind it.
+It counts the regressions found in the 90 days before now, or in the window when that reaches further back.
+Audits run days apart, so one kind of miss would otherwise be split over several.
+The main agent runs this section after merge and verify and before it writes the report.
+With no candidate, the report's section is `## Process proposals - none` and nothing else here runs.
+
+1. **Draft** each candidate as the smallest edit to one instruction file, in the layer the project load names as the instructions source.
+   Read the file first, and create it when the kind's file does not exist yet.
+   - `review-question` (`missed` rows sharing a fault trigger): one line in the review overlay `review.md`, under a heading for the questions a reviewer asks of every diff.
+     Write it from the rows' reviewer questions, as the one question that would have caught them all, never as one row's wording copied.
+     `project.md → Review` is not the place, because each of its four parts has a fixed meaning.
+   - `flow-review` (`unreviewed` rows in one area whose flow had no review entry): a `flow_by_area` entry in `project.md` that maps the area to a declared flow with a review entry.
+     Name the area in plain words with its path, and reuse the project's own words where Roles or the map already names it.
+   - `review-again` (`unreviewed` rows whose lines changed after the reviewed commit): an edit to `flows` in `project.md` that puts the review entry after the entry that committed those lines.
+     First find which step committed them.
+     The commit on the default branch may be a squash that keeps only `Task:`, so read the origin PR's own commits through the host, whose `Step:` trailers survive it.
+     A row whose step is unknown supports no edit.
+     Neither does a row whose lines came from the review's own fix, because no order of the flow reaches a fix the review made.
+     Never move a judge that the flow runs last.
+   - `judge-guardrail` (`out-of-reach` rows in one area that a reviewer's kind of thinking would have exposed): one line under `project.md → Guardrails`, naming the area and the harm the rows share.
+   - `plan-test` (`out-of-reach` rows in one area that a kind of test would have exposed): one line in the plan overlay `plan.md`.
+     It says a plan that touches the area includes a test of that kind.
+   - `lighter-flow` (an area whose tasks never regressed and whose own lines no regression names): a `flow_by_area` entry that maps the area to a declared flow with fewer entries than `default`.
+     The tasks counted are many, at least 30 days old, and mostly fixed nothing in review.
+     Never pick a flow with `push`, or one that `untracked` lists.
+     With no such flow declared, the edit adds one, and the proposal says so.
+2. **Drop** a candidate, with its reason, in these cases:
+   - The file already holds the change.
+   - An earlier report records the same key as rejected, with the same rows.
+     A rejected key is proposed again only when it has a new row.
+   - An earlier report records a `lighter-flow` candidate's key as rejected.
+     It is proposed again only once it names at least ten tasks the rejected one did not, because its evidence is tasks, and a list of them grows by itself as tasks age.
+   - A `review-question` candidate's reviewer questions share no concrete question.
+     It is dropped because unrelated bugs can share a broad trigger, and a line generalised from them tells a reviewer nothing.
+   - A `review-again` candidate is left with fewer rows than its threshold once the rows that support no edit are set aside.
+3. **Ask** once, with `AskUserQuestion`, a question per proposal.
+   Each question shows the diff, the count against its threshold and the bug ids, with accept and reject.
+   More than four proposals go in order of their row count, four to a call.
+   A driven run asks nothing and applies nothing, and every proposal is `undecided` in the report.
+4. **Apply** each accepted proposal by editing its one instruction file, and nothing else: no code, no task and no commit.
+   After an edit to the frontmatter, run `f10 config`.
+   An edit it refuses is undone, and the proposal is `failed`.
+5. **Record** each proposal in the report's `## Process proposals` section.
+   A record holds the proposal's key, the target file, the diff, the rows (bug, origin task and lines) and its outcome.
+   A `lighter-flow` proposal has no rows, so it records its task ids instead.
+   The outcome is one of `accepted`, `rejected`, `undecided`, `dropped` with its reason, or `failed`.
+   The next audit reads the key and the rows or tasks from here, so it does not propose a rejected change twice.
+
+A proposal never becomes a task, and the capture below never names one.
 
 ## Capture
 

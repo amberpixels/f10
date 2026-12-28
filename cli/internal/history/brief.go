@@ -144,7 +144,7 @@ func Build(in Input) *Brief {
 func regressions(events []ledger.Event, paths []string, since time.Time, live map[string]*Facts) []Regression {
 	out := []Regression{}
 
-	for _, f := range latestRegressions(events, since) {
+	for _, f := range LatestRegressions(events, since) {
 		if live[strings.ToUpper(f.OriginTask)] == nil && !onPaths(f.Lines, paths) {
 			continue
 		}

@@ -161,7 +161,7 @@ f10 history <path>... [--since 180d] [--task <id>] [--json]   # what the tasks t
 f10 explain open <draft> [--wait]   # open a paced explain's draft in a Herdr split beside the agent's pane (45% wide, F10_EXPLAIN_WIDTH sets 20-80), running explain read; --wait blocks until the reader exits and prints `record: <path>` (exit 1: it closed without a record); exit 3 outside Herdr or when Herdr refuses, so the skill reads in chat
 f10 explain read <draft> [--session ID]   # show the draft a beat per Enter; a line typed asks a fork of the session, whose answer rewrites the unread beats; q, the end or Ctrl+C writes the record
 f10 demo show <script.md>   # what the script pane runs: draw the script, then redraw it when the file or the pane's width changes, until Ctrl+C or the pane closes; a missing file shows a waiting line
-f10 audit map <range | all> [--json]                    # churn, tasks and pain per area over a range, for /f10:audit to partition from
+f10 audit map <range | all> [--json]                    # churn, tasks and pain per area over a range, for /f10:audit to partition from, and the process proposals the regressions support
 f10 start <id | id+id>[-suffix][@<base>...][:profile]... | <id>,<id>... | <id> -- <id> [--plan] [--flow <name> | --local] [--pace <name>] [--after <id> | --base <branch>] [--agent <profile> | --model <model>] [--parallel <n>] [--answer [<id>=]<text>] [--every 30s] [--foreground] [--follow] [--after-refresh] [--any-edition]   # each task in a worktree, a Herdr workspace and an agent, run through the flow as one batch, which the daemon prompts
 f10 start <id | parent> [<id>...] --discuss [note...] | <PR url | #n> [--plan] [--task <id>] [note...]   # one agent in one worktree, prompted once, that reads the tasks and waits
 f10 start <parent | id | id+id>[:profile]... --propose [--flow | --local | --pace | --agent | --parallel] [--facts F] [--json | --hint]   # print a proposal of what to bundle, run in parallel and order; starts nothing
@@ -2455,6 +2455,7 @@ A value never recorded is absent, never `0`.
 ## Audit
 
 `f10 audit map <range | all>` is the map the `/f10:audit` skill partitions its reviewers from: churn, tasks and pain per area over a range.
+It also lists the process proposals the recorded regressions support, which the skill words as edits to the instruction files ([Proposals](#proposals)).
 `all` is the newest 300 commits, because the full history would crowd out the code.
 
 1. **Areas** are each changed file's parent directory, repo-relative.
@@ -2474,11 +2475,12 @@ A value never recorded is absent, never `0`.
    Medians need at least 3 tasks recording them, in the area and in the project.
    Halts, replans and regressions are compared per task.
    An area is listed only when it is over the project on at least one signal, with only the signals that put it there.
-   The ledger reads are the scoped ones: the sessions of the range's tasks and the project's `regression_found` rows.
+   The ledger reads are the scoped ones: the sessions of the range's tasks and of the proposals' lookback, and the project's `regression_found` rows.
 
 The text is one block per part, and the pain block holds one line per area, each citing task ids.
 With no ledger rows for the range it is `No ledger history for this range.`
 With rows and no area over the project, it is `No area over the project median.`
+The `proposals` block follows, one line per candidate, or `No proposal over its threshold.`
 
 `--json` prints the whole map:
 
@@ -2492,6 +2494,37 @@ With rows and no area over the project, it is `No area over the project median.`
 | `pain.areas` | per listed area: `dir`, `tasks`, and the signals over the project: `median_rounds` with `max_rounds`, `halts` (`task`, `reason`), `superseded` (a task per plan), `recurring` (`category`, `tasks`), `regressions` (`bug`, `origin`, `class`), `implement_minutes_per_100_lines`; then its text `line` |
 | `pain.lineages` | per task of the range with bugs traced to it: `origin`, `bugs`, `classes` |
 | `ledger` | whether the ledger held rows for the range's tasks |
+| `proposals` | each candidate over its threshold, an empty list for none ([Proposals](#proposals)) |
+
+
+### Proposals
+
+A proposal is a change to how the project works that a run of regressions supports.
+The command counts, so no threshold is an agent's judgment, and `/f10:audit` words each candidate as an edit to one instruction file that the user accepts or rejects.
+Nothing is applied by the command.
+
+A regression counts when it was found in the 90 days before now, or in the range when that reaches further back, whatever the age of its origin task.
+The lookback is wider than the range because audits run days apart, and three misses of one kind would otherwise be split over three audits.
+A bug attributed more than once counts by its newest row, and a row of `unclear` confidence does not count.
+A row's areas are the directories of its faulty lines.
+
+| kind | counts | threshold | the edit it leads to |
+|---|---|---|---|
+| `review-question` | `missed` rows with the same fault trigger, across the project | 3 rows | a question in the review overlay, from the rows' reviewer questions |
+| `flow-review` | `unreviewed` rows of reason `no-review-step`, per area | 3 rows | a `flow_by_area` entry to a flow with a review |
+| `review-again` | `unreviewed` rows of reason `changed-after-review`, across the project | 3 rows | the review entry moved in `flows` |
+| `judge-guardrail` | `out-of-reach` rows whose trigger is in the review group, per area | 3 rows | a line under Guardrails |
+| `plan-test` | `out-of-reach` rows whose trigger is in one test group, per area | 3 rows | a required test in the plan overlay |
+| `lighter-flow` | tasks whose primary area it is, each at least 30 days old with a review round, none with a regression at any time, no regression on the area's own lines, and a median of no finding fixed | 10 tasks | a `flow_by_area` entry to a shorter flow |
+
+A task's primary area is the directory holding most of its changed lines, because `flow_by_area` routes a whole task.
+Paths that say nothing about what a task is about do not count toward it.
+They are `testdata/`, the paths `f10 standup` treats as upkeep (lockfiles, generated files and snapshots), and the project's own `standup.upkeep` globs.
+A generated mirror of the sources belongs in those globs.
+A row with no fault trigger makes no `review-question`, `judge-guardrail` or `plan-test`, and reasons `review-not-run`, `no-flow` and none make no candidate.
+So rows written before the fault pattern and the reason were recorded support no proposal.
+
+In `--json`, `proposals` holds each candidate: `key`, `kind`, `areas`, `threshold`, `line`, and its `rows` (`bug`, `origin`, `lines`, `class`, `fault_type`, `fault_trigger`, `reviewer_question`, `unreviewed_reason`, `note`, `at`, and `reason_stated` for a reason the debug step gave) or, for `lighter-flow`, its `tasks`.
 
 ## Edition
 

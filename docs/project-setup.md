@@ -88,7 +88,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `panes` | where f10 shows what an agent starts beside it. `commands` is `pane` or `background`: `background` makes every `f10 pane` verb exit 3, as on a host with no panes, so a demo starts its server in the background and a long verify runs in place. `demo_script` is `pane`, `popup` or `chat`: `popup` opens a hands-on demo's script over the agent (falling back to the side pane, then to chat), and `chat` makes `f10 demo script` exit 3, so the script is printed in chat | `pane` for both |
 | `edition` | the name of the [edition](editions.md#a-repos-edition) this repo is worked with, such as `acme`. A skill or `f10 start` under any other edition stops and asks first, and the user's go-ahead (`--any-edition`) runs it anyway. `f10 init` under a custom edition writes it | none: no edition claims the repo |
 | `review` | a remote review's four facts: `reviewer`, `arrives`, `trigger`, `done`, and an optional `settled` | from a Claude Code review workflow, else none |
-| `standup` | `upkeep`: path globs that, alone in a commit, make it upkeep for `f10 standup` (schema dumps, a project's own codegen output); they add to the built-in lockfiles, generated files and snapshots | none |
+| `standup` | `upkeep`: path globs that, alone in a commit, make it upkeep for `f10 standup` (schema dumps, a project's own codegen output); they add to the built-in lockfiles, generated files and snapshots, and `f10 audit map` leaves the same paths out when it picks a task's primary area | none |
 | `verify` | a list of verify commands, each a `run` and optional `paths`, so a diff runs only the commands whose paths it touches ([Verify by path](#verify-by-path)) | none: the Verify heading, run whole |
 | `agents` | a map from `default`, a step some flow names, or `step.kind` (`plan.bug`) to the agent profile it runs on, `kind:model:effort` or a part of it ([Agents](#agents)) | none: every step on the kind's own default |
 
@@ -151,6 +151,10 @@ The heading is printed with or without a `verify` list, so the line works under 
 A file `.f10/instructions/<step>.md` extends the generic step of that name.
 A name with no generic step, `e2e` say, *is* the step: the overlay is its whole definition.
 That is how a flow gets project-specific steps.
+
+`/f10:audit` may propose lines for these files from the regressions the ledger records.
+A proposal is a question in `review.md`, a required test in `plan.md`, or a guardrail or a flow change in `project.md`.
+It shows each as a diff with the bugs behind it and applies none without your yes ([cli.md](cli.md#proposals)).
 
 `ci.md` is the overlay the `ci` step reads when it triages a red PR.
 It lists jobs known to flake, which are always rerun and never fixed.
