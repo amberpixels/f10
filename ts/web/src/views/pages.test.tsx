@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ArtifactKind,
   ArtifactSchema,
+  CardActionKind,
+  CardActionSchema,
   CardFindingSchema,
   CardVerdictSchema,
   DemoSchema,
@@ -23,11 +26,18 @@ import {
   WhoSchema,
 } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
-import { RunSchema, RunStatusSchema, ShipmentSchema } from "../../../gen/f10/v1/runs_pb";
+import {
+  GateSchema,
+  GetRunStatusResponseSchema,
+  RunSchema,
+  RunStatusSchema,
+  ShipmentSchema,
+  SubtaskSchema,
+} from "../../../gen/f10/v1/runs_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { landing, signIn } from "../app";
 import { caller, forgetToken, loopback, takeCode, token } from "../session";
-import { api, homeOrder, nextTask, rememberTitles, setProject } from "../store";
+import { api, homeOrder, nextTask, rememberTitles, runs, setProject } from "../store";
 import { askTitle } from "../notify";
 import { PrLink, prNumber, TaskLink, usePickedProject } from "./common";
 import { Started, startReply } from "./Start";
@@ -35,7 +45,7 @@ import { DemoView, nextHref } from "./Demo";
 import { entries, HomeList, matches, orderOf, split } from "./Home";
 import { Login } from "./Login";
 import { RunCard } from "./Status";
-import { CardBody, seriesOf, settled } from "./Task";
+import { CardBody, seriesOf, settled, TaskView } from "./Task";
 
 const P = "github.com/acme/widgets";
 
@@ -127,6 +137,7 @@ afterEach(() => {
   homeOrder.value = { project: "", ids: [] };
   setProject("");
   history.replaceState(null, "", "/");
+  runs.value = null;
 });
 
 describe("TaskLink and PrLink", () => {
@@ -327,6 +338,155 @@ describe("the task card", () => {
     );
     expect([...one.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Plan"]);
     expect(one.querySelector("a")!.getAttribute("href")).toBe(`/artifact?p=${encodeURIComponent(P)}&t=FT-5&k=plan&n=FT-5`);
+  });
+});
+
+describe("a task's page", () => {
+  const local = () => (caller.value = create(CallerSchema, { local: true }));
+  const cardOf = (id: string, title: string, start = false) =>
+    vi.spyOn(api.artifacts, "getTaskCard").mockResolvedValue({
+      card: create(TaskCardSchema, {
+        task: ref(id, title),
+        stage: "ready",
+        actions: start ? [create(CardActionSchema, { kind: CardActionKind.START })] : [],
+      }),
+    } as never);
+  const subtasks = create(GetRunStatusResponseSchema, {
+    // a reply about another task is never drawn as this task's run
+    runs: [
+      create(RunStatusSchema, {
+        shipment: create(ShipmentSchema, { task: "FT-8", title: "The first subtask", pr: "https://example.com/pull/22" }),
+        gates: [create(GateSchema, { step: "implement", state: "done" })],
+      }),
+    ],
+    subtasks: [
+      create(SubtaskSchema, { id: "FT-8", title: "The first subtask", stage: "shipped", pr: "https://example.com/pull/22", prState: "merged" }),
+      create(SubtaskSchema, { id: "FT-9", title: "The second subtask", stage: "building", step: "implement" }),
+    ],
+  });
+
+  it("shows the card of a task that was never started, with no error", async () => {
+    local();
+    vi.spyOn(api.runs, "getRunStatus").mockRejectedValue(
+      new ConnectError("FT-7 has no branch here: no run to read", Code.NotFound),
+    );
+    cardOf("FT-7", "Sort the list by date", true);
+
+    const root = mount(<TaskView root={P} task="FT-7" />);
+    await tick();
+    await tick();
+
+    expect(root.querySelector("h2")!.textContent).toContain("Sort the list by date");
+    expect(root.querySelector('a[href="https://example.com/FT-7"]')).not.toBeNull();
+    expect([...root.querySelectorAll("button")].some((b) => b.textContent === "Start")).toBe(true);
+    expect(root.querySelector(".error")).toBeNull();
+    expect(root.textContent).not.toContain("no run to read");
+  });
+
+  it("draws the card while the run status is still being read", async () => {
+    local();
+    vi.spyOn(api.runs, "getRunStatus").mockReturnValue(new Promise(() => {}) as never);
+    cardOf("FT-7", "Sort the list by date", true);
+
+    const root = mount(<TaskView root={P} task="FT-7" />);
+    await tick();
+    await tick();
+
+    expect(root.querySelector("h2")!.textContent).toContain("Sort the list by date");
+    expect(root.querySelector('a[href="https://example.com/FT-7"]')).not.toBeNull();
+    expect(root.textContent).toContain("Reading its run");
+  });
+
+  it("keeps the card when the run status fails, with the error where the run would be", async () => {
+    local();
+    vi.spyOn(api.runs, "getRunStatus").mockRejectedValue(new ConnectError("the tracker did not answer", Code.Unavailable));
+    cardOf("FT-7", "Sort the list by date", true);
+
+    const root = mount(<TaskView root={P} task="FT-7" />);
+    await tick();
+    await tick();
+
+    expect(root.querySelector("h2")!.textContent).toContain("Sort the list by date");
+    expect([...root.querySelectorAll("button")].some((b) => b.textContent === "Start")).toBe(true);
+    expect(root.querySelector(".error")!.textContent).toContain("the tracker did not answer");
+  });
+
+  it("keeps the run when the card fails", async () => {
+    local();
+    vi.spyOn(api.runs, "getRunStatus").mockResolvedValue(
+      create(GetRunStatusResponseSchema, {
+        runs: [
+          create(RunStatusSchema, {
+            run: create(RunSchema, { task: "ft-7", skill: "ship", leaf: "implement" }),
+            gates: [create(GateSchema, { step: "implement", state: "running" })],
+          }),
+        ],
+      }),
+    );
+    vi.spyOn(api.artifacts, "getTaskCard").mockRejectedValue(new Error("the card was not read"));
+
+    const root = mount(<TaskView root={P} task="FT-7" />);
+    await tick();
+    await tick();
+
+    expect(root.querySelector(".error")!.textContent).toContain("the card was not read");
+    expect(root.querySelector(".gates")).not.toBeNull();
+  });
+
+  it("lists a parent's subtasks and shows no subtask's pull request or flow as its own", async () => {
+    local();
+    vi.spyOn(api.runs, "getRunStatus").mockResolvedValue(subtasks);
+    cardOf("FT-6", "A parent of two");
+
+    const root = mount(<TaskView root={P} task="FT-6" />);
+    await tick();
+    await tick();
+
+    expect(root.querySelector("h2")!.textContent).toContain("A parent of two");
+    expect(root.querySelector(".gates")).toBeNull();
+    expect(root.querySelector(".checks")).toBeNull();
+
+    const items = [...root.querySelectorAll(".subtasks li")];
+    expect(items.map((li) => li.querySelector(".ref-name")!.textContent)).toEqual(["The first subtask", "The second subtask"]);
+    expect(items[0].querySelector('a[href^="/task?"]')!.getAttribute("href")).toContain("t=FT-8");
+    expect(items[0].textContent).toContain("shipped");
+    expect(items[0].querySelector('a[href="https://example.com/pull/22"]')).not.toBeNull();
+    expect(items[1].textContent).toContain("building · implement");
+    // the subtask's request is on its own line only
+    expect(root.querySelectorAll('a[href="https://example.com/pull/22"]').length).toBe(1);
+  });
+
+  it("keeps a slow run status through a live event, and reads once more after it", async () => {
+    local();
+    let answer!: (v: unknown) => void;
+    let asked = 0;
+    // the store, and the pages earlier tests left mounted, read through the same call
+    vi.spyOn(api.runs, "getRunStatus").mockImplementation(((req: { task?: string }) => {
+      if (req.task !== "FT-60") return Promise.resolve(create(GetRunStatusResponseSchema, {}));
+      asked++;
+      return asked === 1 ? new Promise((r) => (answer = r)) : Promise.resolve(subtasks);
+    }) as never);
+    cardOf("FT-60", "A parent of two");
+
+    const root = mount(<TaskView root={P} task="FT-60" />);
+    await tick();
+    runs.value = [];
+    await tick();
+    runs.value = [];
+    await tick();
+    expect(asked).toBe(1);
+    expect(root.querySelector(".subtasks")).toBeNull();
+
+    answer(subtasks);
+    await tick();
+    await tick();
+
+    expect(root.querySelectorAll(".subtasks li").length).toBe(2);
+    // the ticks during the read ask for one more, and nothing reads on after it
+    const was = asked;
+    expect(was).toBeGreaterThan(1);
+    for (let i = 0; i < 5; i++) await tick();
+    expect(asked).toBe(was);
   });
 });
 

@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/runs.proto.
  */
 export const file_f10_v1_runs: GenFile = /*@__PURE__*/
-  fileDesc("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KAUSDAoEaGVhZBgEIAEoCRIiCgZjaGVja3MYBSABKAsyEi5mMTAudjEuSGVhZENoZWNrcxIPCgdjaG9pY2VzGAYgAygJIogCCg5GaW5pc2hSZXNwb25zZRIMCgR0YXNrGAEgASgJEgoKAnByGAIgASgJEg4KBmNvbW1pdBgDIAEoCRIYChByZW1vdmVkX3dvcmt0cmVlGAQgASgIEhYKDnJlbW92ZWRfYnJhbmNoGAUgASgIEhgKEGNsb3NlZF93b3Jrc3BhY2UYBiABKAgSIAoHcHJpbnRlZBgHIAEoCzIPLmYxMC52MS5QcmludGVkEhoKEmNsb3NlX3dvcmtzcGFjZV9pZBgIIAEoCRIaChJmb2N1c193b3Jrc3BhY2VfaWQYCSABKAkSJgoHcHJldmlldxgKIAEoCzIVLmYxMC52MS5GaW5pc2hQcmV2aWV3ImQKDkZvcndhcmRSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEdGFzaxgCIAEoCRIMCgR0ZXh0GAMgASgJEiUKBmNhbGxlchgEIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0ImIKD0ZvcndhcmRSZXNwb25zZRIRCgl3b3Jrc3BhY2UYASABKAkSDAoEc2VudBgCIAEoCRIMCgRub3RlGAMgASgJEiAKB3ByaW50ZWQYBCABKAsyDy5mMTAudjEuUHJpbnRlZCJYChFMaXN0RHJpdmVzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgsKA2FsbBgCIAEoCBIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCJnCgtEcml2ZVJlY29yZBIOCgZudW1iZXIYASABKAUSDAoEYXJncxgCIAMoCRINCgVzdGF0ZRgDIAEoCRIrCgdzdGFydGVkGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJbChJMaXN0RHJpdmVzUmVzcG9uc2USIwoGZHJpdmVzGAEgAygLMhMuZjEwLnYxLkRyaXZlUmVjb3JkEiAKB3ByaW50ZWQYAiABKAsyDy5mMTAudjEuUHJpbnRlZCJpChJDYW5jZWxEcml2ZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRINCgVkcml2ZRgCIAEoBRIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dBIMCgR0YXNrGAQgASgJIjcKE0NhbmNlbERyaXZlUmVzcG9uc2USIAoHcHJpbnRlZBgBIAEoCzIPLmYxMC52MS5QcmludGVkIlkKEkxpc3RCYXRjaGVzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgsKA2FsbBgCIAEoCBIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCKCAQoFQmF0Y2gSDgoGbnVtYmVyGAEgASgFEgwKBGFyZ3MYAiADKAkSDQoFc3RhdGUYAyABKAkSKwoHc3RhcnRlZBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFdGFza3MYBSADKAkSEAoIZm9sbG93ZWQYBiABKAgiVwoTTGlzdEJhdGNoZXNSZXNwb25zZRIeCgdiYXRjaGVzGAEgAygLMg0uZjEwLnYxLkJhdGNoEiAKB3ByaW50ZWQYAiABKAsyDy5mMTAudjEuUHJpbnRlZCJYChBTdG9wQmF0Y2hSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEdGFzaxgCIAEoCRIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCI1ChFTdG9wQmF0Y2hSZXNwb25zZRIgCgdwcmludGVkGAEgASgLMg8uZjEwLnYxLlByaW50ZWQq9gEKC1BoYXNlU3RhdHVzEhwKGFBIQVNFX1NUQVRVU19VTlNQRUNJRklFRBAAEhgKFFBIQVNFX1NUQVRVU19SVU5OSU5HEAESFQoRUEhBU0VfU1RBVFVTX0RPTkUQAhIXChNQSEFTRV9TVEFUVVNfRkFJTEVEEAMSGAoUUEhBU0VfU1RBVFVTX1BBUlRJQUwQBBIWChJQSEFTRV9TVEFUVVNfUFJJT1IQBRIYChRQSEFTRV9TVEFUVVNfQkxPQ0tFRBAGEhgKFFBIQVNFX1NUQVRVU19TS0lQUEVEEAcSGQoVUEhBU0VfU1RBVFVTX1VQQ09NSU5HEAgqaQoJU3RhcnRNb2RlEhoKFlNUQVJUX01PREVfVU5TUEVDSUZJRUQQABITCg9TVEFSVF9NT0RFX1NISVAQARITCg9TVEFSVF9NT0RFX1BMQU4QAhIWChJTVEFSVF9NT0RFX0RJU0NVU1MQAyqAAQoJTWVyZ2VNb2RlEhoKFk1FUkdFX01PREVfVU5TUEVDSUZJRUQQABIRCg1NRVJHRV9NT0RFX1BSEAESFAoQTUVSR0VfTU9ERV9GT1JDRRACEhgKEE1FUkdFX01PREVfTE9DQUwQAxoCCAESFAoQTUVSR0VfTU9ERV9DTE9TRRAEKlYKClBhcmVudE1vZGUSGwoXUEFSRU5UX01PREVfVU5TUEVDSUZJRUQQABIVChFQQVJFTlRfTU9ERV9DTE9TRRABEhQKEFBBUkVOVF9NT0RFX0tFRVAQAjLcBQoKUnVuU2VydmljZRJJCgxHZXRSdW5TdGF0dXMSGy5mMTAudjEuR2V0UnVuU3RhdHVzUmVxdWVzdBocLmYxMC52MS5HZXRSdW5TdGF0dXNSZXNwb25zZRI0CgVTdGFydBIULmYxMC52MS5TdGFydFJlcXVlc3QaFS5mMTAudjEuU3RhcnRSZXNwb25zZRI5CgVEcml2ZRIULmYxMC52MS5Ecml2ZVJlcXVlc3QaFS5mMTAudjEuRHJpdmVSZXNwb25zZSIDiAIBEkMKClN0YXJ0QmF0Y2gSGS5mMTAudjEuU3RhcnRCYXRjaFJlcXVlc3QaGi5mMTAudjEuU3RhcnRCYXRjaFJlc3BvbnNlEjcKBlJlc3VtZRIVLmYxMC52MS5SZXN1bWVSZXF1ZXN0GhYuZjEwLnYxLlJlc3VtZVJlc3BvbnNlEjcKBkZpbmlzaBIVLmYxMC52MS5GaW5pc2hSZXF1ZXN0GhYuZjEwLnYxLkZpbmlzaFJlc3BvbnNlEjoKB0ZvcndhcmQSFi5mMTAudjEuRm9yd2FyZFJlcXVlc3QaFy5mMTAudjEuRm9yd2FyZFJlc3BvbnNlEkgKCkxpc3REcml2ZXMSGS5mMTAudjEuTGlzdERyaXZlc1JlcXVlc3QaGi5mMTAudjEuTGlzdERyaXZlc1Jlc3BvbnNlIgOIAgESSwoLQ2FuY2VsRHJpdmUSGi5mMTAudjEuQ2FuY2VsRHJpdmVSZXF1ZXN0GhsuZjEwLnYxLkNhbmNlbERyaXZlUmVzcG9uc2UiA4gCARJGCgtMaXN0QmF0Y2hlcxIaLmYxMC52MS5MaXN0QmF0Y2hlc1JlcXVlc3QaGy5mMTAudjEuTGlzdEJhdGNoZXNSZXNwb25zZRJACglTdG9wQmF0Y2gSGC5mMTAudjEuU3RvcEJhdGNoUmVxdWVzdBoZLmYxMC52MS5TdG9wQmF0Y2hSZXNwb25zZUKBAQoKY29tLmYxMC52MUIJUnVuc1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_caller, file_google_protobuf_duration, file_google_protobuf_timestamp]);
+  fileDesc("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GA0gASgJEhIKCndvbnRfZG9fb2YYDiABKAkSEwoLaWdub3JlX3RleHQYDyABKAgSDwoHcHJldmlldxgQIAEoCBIUCgxjb25maXJtX2hlYWQYESABKAkifwoNRmluaXNoUHJldmlldxIMCgRkb2VzGAEgASgJEgoKAnByGAIgASgJEhEKCXByX251bWJlchgDIAEoBRIMCgRoZWFkGAQgASgJEiIKBmNoZWNrcxgFIAEoCzISLmYxMC52MS5IZWFkQ2hlY2tzEg8KB2Nob2ljZXMYBiADKAkiiAIKDkZpbmlzaFJlc3BvbnNlEgwKBHRhc2sYASABKAkSCgoCcHIYAiABKAkSDgoGY29tbWl0GAMgASgJEhgKEHJlbW92ZWRfd29ya3RyZWUYBCABKAgSFgoOcmVtb3ZlZF9icmFuY2gYBSABKAgSGAoQY2xvc2VkX3dvcmtzcGFjZRgGIAEoCBIgCgdwcmludGVkGAcgASgLMg8uZjEwLnYxLlByaW50ZWQSGgoSY2xvc2Vfd29ya3NwYWNlX2lkGAggASgJEhoKEmZvY3VzX3dvcmtzcGFjZV9pZBgJIAEoCRImCgdwcmV2aWV3GAogASgLMhUuZjEwLnYxLkZpbmlzaFByZXZpZXciZAoORm9yd2FyZFJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEgwKBHRleHQYAyABKAkSJQoGY2FsbGVyGAQgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiYgoPRm9yd2FyZFJlc3BvbnNlEhEKCXdvcmtzcGFjZRgBIAEoCRIMCgRzZW50GAIgASgJEgwKBG5vdGUYAyABKAkSIAoHcHJpbnRlZBgEIAEoCzIPLmYxMC52MS5QcmludGVkIlgKEUxpc3REcml2ZXNSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSCwoDYWxsGAIgASgIEiUKBmNhbGxlchgDIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0ImcKC0RyaXZlUmVjb3JkEg4KBm51bWJlchgBIAEoBRIMCgRhcmdzGAIgAygJEg0KBXN0YXRlGAMgASgJEisKB3N0YXJ0ZWQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIlsKEkxpc3REcml2ZXNSZXNwb25zZRIjCgZkcml2ZXMYASADKAsyEy5mMTAudjEuRHJpdmVSZWNvcmQSIAoHcHJpbnRlZBgCIAEoCzIPLmYxMC52MS5QcmludGVkImkKEkNhbmNlbERyaXZlUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEg0KBWRyaXZlGAIgASgFEiUKBmNhbGxlchgDIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0EgwKBHRhc2sYBCABKAkiNwoTQ2FuY2VsRHJpdmVSZXNwb25zZRIgCgdwcmludGVkGAEgASgLMg8uZjEwLnYxLlByaW50ZWQiWQoSTGlzdEJhdGNoZXNSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSCwoDYWxsGAIgASgIEiUKBmNhbGxlchgDIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0IoIBCgVCYXRjaBIOCgZudW1iZXIYASABKAUSDAoEYXJncxgCIAMoCRINCgVzdGF0ZRgDIAEoCRIrCgdzdGFydGVkGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBINCgV0YXNrcxgFIAMoCRIQCghmb2xsb3dlZBgGIAEoCCJXChNMaXN0QmF0Y2hlc1Jlc3BvbnNlEh4KB2JhdGNoZXMYASADKAsyDS5mMTAudjEuQmF0Y2gSIAoHcHJpbnRlZBgCIAEoCzIPLmYxMC52MS5QcmludGVkIlgKEFN0b3BCYXRjaFJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEiUKBmNhbGxlchgDIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0IjUKEVN0b3BCYXRjaFJlc3BvbnNlEiAKB3ByaW50ZWQYASABKAsyDy5mMTAudjEuUHJpbnRlZCr2AQoLUGhhc2VTdGF0dXMSHAoYUEhBU0VfU1RBVFVTX1VOU1BFQ0lGSUVEEAASGAoUUEhBU0VfU1RBVFVTX1JVTk5JTkcQARIVChFQSEFTRV9TVEFUVVNfRE9ORRACEhcKE1BIQVNFX1NUQVRVU19GQUlMRUQQAxIYChRQSEFTRV9TVEFUVVNfUEFSVElBTBAEEhYKElBIQVNFX1NUQVRVU19QUklPUhAFEhgKFFBIQVNFX1NUQVRVU19CTE9DS0VEEAYSGAoUUEhBU0VfU1RBVFVTX1NLSVBQRUQQBxIZChVQSEFTRV9TVEFUVVNfVVBDT01JTkcQCCppCglTdGFydE1vZGUSGgoWU1RBUlRfTU9ERV9VTlNQRUNJRklFRBAAEhMKD1NUQVJUX01PREVfU0hJUBABEhMKD1NUQVJUX01PREVfUExBThACEhYKElNUQVJUX01PREVfRElTQ1VTUxADKoABCglNZXJnZU1vZGUSGgoWTUVSR0VfTU9ERV9VTlNQRUNJRklFRBAAEhEKDU1FUkdFX01PREVfUFIQARIUChBNRVJHRV9NT0RFX0ZPUkNFEAISGAoQTUVSR0VfTU9ERV9MT0NBTBADGgIIARIUChBNRVJHRV9NT0RFX0NMT1NFEAQqVgoKUGFyZW50TW9kZRIbChdQQVJFTlRfTU9ERV9VTlNQRUNJRklFRBAAEhUKEVBBUkVOVF9NT0RFX0NMT1NFEAESFAoQUEFSRU5UX01PREVfS0VFUBACMtwFCgpSdW5TZXJ2aWNlEkkKDEdldFJ1blN0YXR1cxIbLmYxMC52MS5HZXRSdW5TdGF0dXNSZXF1ZXN0GhwuZjEwLnYxLkdldFJ1blN0YXR1c1Jlc3BvbnNlEjQKBVN0YXJ0EhQuZjEwLnYxLlN0YXJ0UmVxdWVzdBoVLmYxMC52MS5TdGFydFJlc3BvbnNlEjkKBURyaXZlEhQuZjEwLnYxLkRyaXZlUmVxdWVzdBoVLmYxMC52MS5Ecml2ZVJlc3BvbnNlIgOIAgESQwoKU3RhcnRCYXRjaBIZLmYxMC52MS5TdGFydEJhdGNoUmVxdWVzdBoaLmYxMC52MS5TdGFydEJhdGNoUmVzcG9uc2USNwoGUmVzdW1lEhUuZjEwLnYxLlJlc3VtZVJlcXVlc3QaFi5mMTAudjEuUmVzdW1lUmVzcG9uc2USNwoGRmluaXNoEhUuZjEwLnYxLkZpbmlzaFJlcXVlc3QaFi5mMTAudjEuRmluaXNoUmVzcG9uc2USOgoHRm9yd2FyZBIWLmYxMC52MS5Gb3J3YXJkUmVxdWVzdBoXLmYxMC52MS5Gb3J3YXJkUmVzcG9uc2USSAoKTGlzdERyaXZlcxIZLmYxMC52MS5MaXN0RHJpdmVzUmVxdWVzdBoaLmYxMC52MS5MaXN0RHJpdmVzUmVzcG9uc2UiA4gCARJLCgtDYW5jZWxEcml2ZRIaLmYxMC52MS5DYW5jZWxEcml2ZVJlcXVlc3QaGy5mMTAudjEuQ2FuY2VsRHJpdmVSZXNwb25zZSIDiAIBEkYKC0xpc3RCYXRjaGVzEhouZjEwLnYxLkxpc3RCYXRjaGVzUmVxdWVzdBobLmYxMC52MS5MaXN0QmF0Y2hlc1Jlc3BvbnNlEkAKCVN0b3BCYXRjaBIYLmYxMC52MS5TdG9wQmF0Y2hSZXF1ZXN0GhkuZjEwLnYxLlN0b3BCYXRjaFJlc3BvbnNlQoEBCgpjb20uZjEwLnYxQglSdW5zUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM", [file_f10_v1_caller, file_google_protobuf_duration, file_google_protobuf_timestamp]);
 
 /**
  * A Run is one session's run: its three phases and the ship pipeline.
@@ -604,6 +604,15 @@ export type GetRunStatusResponse = Message<"f10.v1.GetRunStatusResponse"> & {
    * @generated from field: f10.v1.Printed printed = 3;
    */
   printed?: Printed | undefined;
+
+  /**
+   * subtasks is a parent's subtasks, in the tracker's order, when task names
+   * a parent with no run of its own. runs is then empty, because a subtask's
+   * row is no run of the parent.
+   *
+   * @generated from field: repeated f10.v1.Subtask subtasks = 4;
+   */
+  subtasks: Subtask[];
 };
 
 /**
@@ -612,6 +621,62 @@ export type GetRunStatusResponse = Message<"f10.v1.GetRunStatusResponse"> & {
  */
 export const GetRunStatusResponseSchema: GenMessage<GetRunStatusResponse> = /*@__PURE__*/
   messageDesc(file_f10_v1_runs, 11);
+
+/**
+ * A Subtask is one of a parent's subtasks and where it stands.
+ *
+ * @generated from message f10.v1.Subtask
+ */
+export type Subtask = Message<"f10.v1.Subtask"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * url is the task's address in the tracker.
+   *
+   * @generated from field: string url = 3;
+   */
+  url: string;
+
+  /**
+   * stage is where the task stands, in f10 status's words, and step what it
+   * is at within the stage; step is empty where the stage says it all.
+   *
+   * @generated from field: string stage = 4;
+   */
+  stage: string;
+
+  /**
+   * @generated from field: string step = 5;
+   */
+  step: string;
+
+  /**
+   * pr is the address of the task's PR or MR, empty with none.
+   *
+   * @generated from field: string pr = 6;
+   */
+  pr: string;
+
+  /**
+   * @generated from field: string pr_state = 7;
+   */
+  prState: string;
+};
+
+/**
+ * Describes the message f10.v1.Subtask.
+ * Use `create(SubtaskSchema)` to create a new message.
+ */
+export const SubtaskSchema: GenMessage<Subtask> = /*@__PURE__*/
+  messageDesc(file_f10_v1_runs, 12);
 
 /**
  * @generated from message f10.v1.StartRequest
@@ -739,7 +804,7 @@ export type StartRequest = Message<"f10.v1.StartRequest"> & {
  * Use `create(StartRequestSchema)` to create a new message.
  */
 export const StartRequestSchema: GenMessage<StartRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 12);
+  messageDesc(file_f10_v1_runs, 13);
 
 /**
  * @generated from message f10.v1.StartResponse
@@ -818,7 +883,7 @@ export type StartResponse = Message<"f10.v1.StartResponse"> & {
  * Use `create(StartResponseSchema)` to create a new message.
  */
 export const StartResponseSchema: GenMessage<StartResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 13);
+  messageDesc(file_f10_v1_runs, 14);
 
 /**
  * A DriveTask is one task of DriveRequest's field form, with its own agent
@@ -843,7 +908,7 @@ export type DriveTask = Message<"f10.v1.DriveTask"> & {
  * Use `create(DriveTaskSchema)` to create a new message.
  */
 export const DriveTaskSchema: GenMessage<DriveTask> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 14);
+  messageDesc(file_f10_v1_runs, 15);
 
 /**
  * DriveRequest is the old form of StartBatchRequest. Its field form (args
@@ -957,7 +1022,7 @@ export type DriveRequest = Message<"f10.v1.DriveRequest"> & {
  * Use `create(DriveRequestSchema)` to create a new message.
  */
 export const DriveRequestSchema: GenMessage<DriveRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 15);
+  messageDesc(file_f10_v1_runs, 16);
 
 /**
  * DriveResponse is the old form of StartBatchResponse.
@@ -993,7 +1058,7 @@ export type DriveResponse = Message<"f10.v1.DriveResponse"> & {
  * Use `create(DriveResponseSchema)` to create a new message.
  */
 export const DriveResponseSchema: GenMessage<DriveResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 16);
+  messageDesc(file_f10_v1_runs, 17);
 
 /**
  * StartBatchRequest starts a batch from a command line, or picks up the
@@ -1054,7 +1119,7 @@ export type StartBatchRequest = Message<"f10.v1.StartBatchRequest"> & {
  * Use `create(StartBatchRequestSchema)` to create a new message.
  */
 export const StartBatchRequestSchema: GenMessage<StartBatchRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 17);
+  messageDesc(file_f10_v1_runs, 18);
 
 /**
  * @generated from message f10.v1.StartBatchResponse
@@ -1096,7 +1161,7 @@ export type StartBatchResponse = Message<"f10.v1.StartBatchResponse"> & {
  * Use `create(StartBatchResponseSchema)` to create a new message.
  */
 export const StartBatchResponseSchema: GenMessage<StartBatchResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 18);
+  messageDesc(file_f10_v1_runs, 19);
 
 /**
  * ResumeRequest names a stopped batch by one of its tasks. With no task, the
@@ -1150,7 +1215,7 @@ export type ResumeRequest = Message<"f10.v1.ResumeRequest"> & {
  * Use `create(ResumeRequestSchema)` to create a new message.
  */
 export const ResumeRequestSchema: GenMessage<ResumeRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 19);
+  messageDesc(file_f10_v1_runs, 20);
 
 /**
  * @generated from message f10.v1.ResumeResponse
@@ -1191,7 +1256,7 @@ export type ResumeResponse = Message<"f10.v1.ResumeResponse"> & {
  * Use `create(ResumeResponseSchema)` to create a new message.
  */
 export const ResumeResponseSchema: GenMessage<ResumeResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 20);
+  messageDesc(file_f10_v1_runs, 21);
 
 /**
  * @generated from message f10.v1.FinishRequest
@@ -1326,7 +1391,7 @@ export type FinishRequest = Message<"f10.v1.FinishRequest"> & {
  * Use `create(FinishRequestSchema)` to create a new message.
  */
 export const FinishRequestSchema: GenMessage<FinishRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 21);
+  messageDesc(file_f10_v1_runs, 22);
 
 /**
  * A FinishPreview is what a finish would do now.
@@ -1386,7 +1451,7 @@ export type FinishPreview = Message<"f10.v1.FinishPreview"> & {
  * Use `create(FinishPreviewSchema)` to create a new message.
  */
 export const FinishPreviewSchema: GenMessage<FinishPreview> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 22);
+  messageDesc(file_f10_v1_runs, 23);
 
 /**
  * @generated from message f10.v1.FinishResponse
@@ -1459,7 +1524,7 @@ export type FinishResponse = Message<"f10.v1.FinishResponse"> & {
  * Use `create(FinishResponseSchema)` to create a new message.
  */
 export const FinishResponseSchema: GenMessage<FinishResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 23);
+  messageDesc(file_f10_v1_runs, 24);
 
 /**
  * @generated from message f10.v1.ForwardRequest
@@ -1495,7 +1560,7 @@ export type ForwardRequest = Message<"f10.v1.ForwardRequest"> & {
  * Use `create(ForwardRequestSchema)` to create a new message.
  */
 export const ForwardRequestSchema: GenMessage<ForwardRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 24);
+  messageDesc(file_f10_v1_runs, 25);
 
 /**
  * @generated from message f10.v1.ForwardResponse
@@ -1535,7 +1600,7 @@ export type ForwardResponse = Message<"f10.v1.ForwardResponse"> & {
  * Use `create(ForwardResponseSchema)` to create a new message.
  */
 export const ForwardResponseSchema: GenMessage<ForwardResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 25);
+  messageDesc(file_f10_v1_runs, 26);
 
 /**
  * ListDrivesRequest is the old form of ListBatchesRequest.
@@ -1566,7 +1631,7 @@ export type ListDrivesRequest = Message<"f10.v1.ListDrivesRequest"> & {
  * Use `create(ListDrivesRequestSchema)` to create a new message.
  */
 export const ListDrivesRequestSchema: GenMessage<ListDrivesRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 26);
+  messageDesc(file_f10_v1_runs, 27);
 
 /**
  * A DriveRecord is the old form of Batch.
@@ -1604,7 +1669,7 @@ export type DriveRecord = Message<"f10.v1.DriveRecord"> & {
  * Use `create(DriveRecordSchema)` to create a new message.
  */
 export const DriveRecordSchema: GenMessage<DriveRecord> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 27);
+  messageDesc(file_f10_v1_runs, 28);
 
 /**
  * ListDrivesResponse is the old form of ListBatchesResponse.
@@ -1630,7 +1695,7 @@ export type ListDrivesResponse = Message<"f10.v1.ListDrivesResponse"> & {
  * Use `create(ListDrivesResponseSchema)` to create a new message.
  */
 export const ListDrivesResponseSchema: GenMessage<ListDrivesResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 28);
+  messageDesc(file_f10_v1_runs, 29);
 
 /**
  * CancelDriveRequest is the old form of StopBatchRequest.
@@ -1667,7 +1732,7 @@ export type CancelDriveRequest = Message<"f10.v1.CancelDriveRequest"> & {
  * Use `create(CancelDriveRequestSchema)` to create a new message.
  */
 export const CancelDriveRequestSchema: GenMessage<CancelDriveRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 29);
+  messageDesc(file_f10_v1_runs, 30);
 
 /**
  * CancelDriveResponse is the old form of StopBatchResponse.
@@ -1688,7 +1753,7 @@ export type CancelDriveResponse = Message<"f10.v1.CancelDriveResponse"> & {
  * Use `create(CancelDriveResponseSchema)` to create a new message.
  */
 export const CancelDriveResponseSchema: GenMessage<CancelDriveResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 30);
+  messageDesc(file_f10_v1_runs, 31);
 
 /**
  * @generated from message f10.v1.ListBatchesRequest
@@ -1717,7 +1782,7 @@ export type ListBatchesRequest = Message<"f10.v1.ListBatchesRequest"> & {
  * Use `create(ListBatchesRequestSchema)` to create a new message.
  */
 export const ListBatchesRequestSchema: GenMessage<ListBatchesRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 31);
+  messageDesc(file_f10_v1_runs, 32);
 
 /**
  * A Batch is the tasks one f10 start started, kept as a record so it can be
@@ -1773,7 +1838,7 @@ export type Batch = Message<"f10.v1.Batch"> & {
  * Use `create(BatchSchema)` to create a new message.
  */
 export const BatchSchema: GenMessage<Batch> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 32);
+  messageDesc(file_f10_v1_runs, 33);
 
 /**
  * @generated from message f10.v1.ListBatchesResponse
@@ -1797,7 +1862,7 @@ export type ListBatchesResponse = Message<"f10.v1.ListBatchesResponse"> & {
  * Use `create(ListBatchesResponseSchema)` to create a new message.
  */
 export const ListBatchesResponseSchema: GenMessage<ListBatchesResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 33);
+  messageDesc(file_f10_v1_runs, 34);
 
 /**
  * @generated from message f10.v1.StopBatchRequest
@@ -1826,7 +1891,7 @@ export type StopBatchRequest = Message<"f10.v1.StopBatchRequest"> & {
  * Use `create(StopBatchRequestSchema)` to create a new message.
  */
 export const StopBatchRequestSchema: GenMessage<StopBatchRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 34);
+  messageDesc(file_f10_v1_runs, 35);
 
 /**
  * @generated from message f10.v1.StopBatchResponse
@@ -1845,7 +1910,7 @@ export type StopBatchResponse = Message<"f10.v1.StopBatchResponse"> & {
  * Use `create(StopBatchResponseSchema)` to create a new message.
  */
 export const StopBatchResponseSchema: GenMessage<StopBatchResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_runs, 35);
+  messageDesc(file_f10_v1_runs, 36);
 
 /**
  * PhaseStatus is where one phase of a run stands.

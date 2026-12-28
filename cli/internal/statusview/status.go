@@ -167,9 +167,31 @@ type taskStatusInput struct {
 	agent   string        // the profile the branch records, as typed; "" for the kind's default
 }
 
-// errNoRunToRead is a task with no branch, or a branch checked out
+// ErrNoRunToRead is a task with no branch, or a branch checked out
 // nowhere: no run to read, though a finished one still reports.
-var errNoRunToRead = errors.New("no run to read")
+var ErrNoRunToRead = errors.New("no run to read")
+
+// SubtasksUnreadError is a no-run answer given while the tracker did not say
+// whether the task is a parent, so it may be a parent's and not a clean one.
+// It reads as Err, because the reader already warned about the cause.
+type SubtasksUnreadError struct{ Err, Cause error }
+
+func (e SubtasksUnreadError) Error() string { return e.Err.Error() }
+func (e SubtasksUnreadError) Unwrap() error { return e.Err }
+
+// NoRun reports whether err is a task with no run to read, and gives why
+// its subtasks were not read, nil when the tracker answered.
+func NoRun(err error) (error, bool) {
+	if !errors.Is(err, ErrNoRunToRead) {
+		return nil, false
+	}
+
+	if e, is := errors.AsType[SubtasksUnreadError](err); is {
+		return e.Cause, true
+	}
+
+	return nil, true
+}
 
 // taskStatusFor resolves the task to its checkout.
 func taskStatusFor(ctx context.Context, t *target.Target, r ref.Ref, suffix string) (taskStatusInput, error) {
@@ -184,9 +206,9 @@ func taskStatusFor(ctx context.Context, t *target.Target, r ref.Ref, suffix stri
 	case err != nil:
 		return taskStatusInput{}, err
 	case name == "":
-		return taskStatusInput{}, fmt.Errorf("%s has no branch here: %w", r.ID, errNoRunToRead)
+		return taskStatusInput{}, fmt.Errorf("%s has no branch here: %w", r.ID, ErrNoRunToRead)
 	case path == "":
-		return taskStatusInput{}, fmt.Errorf("branch %s is checked out nowhere: %w", name, errNoRunToRead)
+		return taskStatusInput{}, fmt.Errorf("branch %s is checked out nowhere: %w", name, ErrNoRunToRead)
 	}
 
 	in := taskStatusInput{

@@ -3,6 +3,8 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http/httptest"
 	"path/filepath"
 	"slices"
@@ -22,6 +24,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/seam"
+	"github.com/amberpixels/f10/cli/internal/statusview"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
@@ -143,6 +146,59 @@ func TestRunStatusesReadEveryShape(t *testing.T) {
 	rows := `[{"id":"FT-3","title":"Rows","depth":0,"stage":"pr","pr":"https://x/3"}]`
 	if got, err = runStatuses([]byte(rows)); err != nil || got[0].GetShipment().GetTask() != "FT-3" {
 		t.Errorf("rows = %v, %v", got, err)
+	}
+}
+
+// A task with no run is not found, which a client reads as a normal state;
+// one whose subtasks the tracker did not give stays a failure that says why.
+func TestNoRunErrorCodes(t *testing.T) {
+	t.Parallel()
+
+	none := fmt.Errorf("FT-1 has no branch here: %w", statusview.ErrNoRunToRead)
+
+	if err := noRunError(none); connect.CodeOf(err) != connect.CodeNotFound ||
+		!strings.Contains(err.Error(), "FT-1 has no branch here: no run to read") {
+		t.Errorf("a clean no-run = %v, want NotFound with its sentence", err)
+	}
+
+	unread := noRunError(statusview.SubtasksUnreadError{Err: none, Cause: errors.New("HTTP 502")})
+	if connect.CodeOf(unread) == connect.CodeNotFound ||
+		unread.Error() != "FT-1 has no branch here: no run to read (its subtasks were not read: HTTP 502)" {
+		t.Errorf("an unread parent = %v, want a failure naming the tracker's error", unread)
+	}
+
+	other := errors.New("no such project")
+	if err := noRunError(other); !errors.Is(err, other) || connect.CodeOf(err) == connect.CodeNotFound {
+		t.Errorf("another error = %v, want it as it came", err)
+	}
+}
+
+// A parent asked about by task gives its subtasks in order; a finished
+// task's one row, and what a session launched, stay runs.
+func TestSubtasksOfAParentOnly(t *testing.T) {
+	t.Parallel()
+
+	rows := []statusview.TaskRow{
+		{ID: "FT-2", Title: "First", URL: "https://x/2", Stage: "shipped", PR: "https://x/pull/7", PRState: "merged"},
+		{ID: "FT-3", Title: "Second", Stage: "building", Step: "implement"},
+	}
+	parent := statusview.Report{Kind: statusview.ReportRows, Rows: rows, Parent: "FT-1"}
+	byTask := &f10v1.GetRunStatusRequest{Task: "FT-1"}
+
+	got := subtasksOf(byTask, parent)
+	if len(got) != 2 || got[0].GetId() != "FT-2" || got[0].GetTitle() != "First" || got[0].GetUrl() != "https://x/2" ||
+		got[0].GetStage() != "shipped" || got[0].GetPr() != "https://x/pull/7" || got[0].GetPrState() != "merged" ||
+		got[1].GetId() != "FT-3" || got[1].GetStep() != "implement" {
+		t.Errorf("subtasks = %v", got)
+	}
+
+	if got := subtasksOf(&f10v1.GetRunStatusRequest{}, parent); got != nil {
+		t.Errorf("a session's launches = %v, want no subtasks", got)
+	}
+
+	finished := statusview.Report{Kind: statusview.ReportFinished}
+	if got := subtasksOf(byTask, finished); got != nil {
+		t.Errorf("a finished task = %v, want no subtasks", got)
 	}
 }
 

@@ -82,7 +82,7 @@ func (s *runService) GetRunStatus(
 
 	rep, err := s.statusReport(ctx, m, c, &o.Stderr)
 	if err != nil {
-		return nil, o.Wrap(err)
+		return nil, o.Wrap(noRunError(err))
 	}
 
 	view, err := json.Marshal(rep)
@@ -92,8 +92,11 @@ func (s *runService) GetRunStatus(
 
 	var runs []*f10v1.RunStatus
 
+	// a parent's rows are its subtasks, and no run of the task asked about
+	subtasks := subtasksOf(m, rep)
+
 	// a sentence alone carries no run
-	if rep.Kind != statusview.ReportLine {
+	if rep.Kind != statusview.ReportLine && subtasks == nil {
 		var buf bytes.Buffer
 		if err := statusview.Render(statusview.StatusView{Out: &buf, Warn: io.Discard, JSON: true}, rep); err != nil {
 			return nil, err
@@ -104,7 +107,43 @@ func (s *runService) GetRunStatus(
 		}
 	}
 
-	return connect.NewResponse(&f10v1.GetRunStatusResponse{Runs: runs, View: view, Printed: printedOf(o)}), nil
+	return connect.NewResponse(&f10v1.GetRunStatusResponse{
+		Runs: runs, View: view, Printed: printedOf(o), Subtasks: subtasks,
+	}), nil
+}
+
+// noRunError gives a task with no run the not-found code, so a client tells
+// that normal state from a failure. A no-run answer the tracker's failure
+// stands behind stays a failure, and says why.
+func noRunError(err error) error {
+	unread, none := statusview.NoRun(err)
+
+	switch {
+	case !none:
+		return err
+	case unread != nil:
+		return fmt.Errorf("%w (its subtasks were not read: %w)", err, unread)
+	}
+
+	return connect.NewError(connect.CodeNotFound, err)
+}
+
+// subtasksOf is the rows of a parent asked about by task, nil for any
+// other report: what a session launched is rows too, and those are runs.
+func subtasksOf(m *f10v1.GetRunStatusRequest, rep statusview.Report) []*f10v1.Subtask {
+	if m.GetTask() == "" || rep.Kind != statusview.ReportRows {
+		return nil
+	}
+
+	out := make([]*f10v1.Subtask, 0, len(rep.Rows))
+
+	for _, r := range rep.Rows {
+		out = append(out, &f10v1.Subtask{
+			Id: r.ID, Title: r.Title, Url: r.URL, Stage: r.Stage, Step: r.Step, Pr: r.PR, PrState: r.PRState,
+		})
+	}
+
+	return out
 }
 
 func (s *runService) Start(
