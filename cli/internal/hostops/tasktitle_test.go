@@ -1,6 +1,7 @@
 package hostops_test
 
 import (
+	"io"
 	"strings"
 	"testing"
 
@@ -69,7 +70,7 @@ func TestHostUpdateRestoresThePrefix(t *testing.T) {
 	f.Script("gh issue edit 7 --title FT-7: Renamed by hand --add-label shipped", "")
 
 	if err := testkit.TitledHost().
-		Update(t.Context(), "7", hostops.Props{Labels: []string{"shipped"}}, nil); err != nil ||
+		Update(t.Context(), io.Discard, "7", hostops.Props{Labels: []string{"shipped"}}, nil); err != nil ||
 		!f.Called("gh issue edit 7 --title FT-7: Renamed by hand --add-label shipped") {
 		t.Errorf("update: %v, calls %v", err, f.Calls)
 	}
@@ -78,7 +79,8 @@ func TestHostUpdateRestoresThePrefix(t *testing.T) {
 		`{"url":"https://github.com/o/r/issues/8","title":"FT-8: Fine"}`)
 	f.Script("gh issue close 8", "")
 
-	if err := testkit.TitledHost().Update(t.Context(), "8", hostops.Props{Status: "closed"}, nil); err != nil ||
+	if err := testkit.TitledHost().
+		Update(t.Context(), io.Discard, "8", hostops.Props{Status: "closed"}, nil); err != nil ||
 		f.Called("gh issue edit 8") {
 		t.Errorf("update of a prefixed title edited it: %v, calls %v", err, f.Calls)
 	}

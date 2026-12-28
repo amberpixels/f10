@@ -32,6 +32,8 @@ type New struct {
 	Doc    string
 	Props  hostops.Props
 	Parent string
+	// After is the task --after names; the body's After: line carries it.
+	After string
 	// KindFallback are the built-in kind labels among Props.Labels, which the
 	// project never chose, so a tracker that refuses one creates without it.
 	KindFallback []string
@@ -40,8 +42,9 @@ type New struct {
 // ApplyKind adds the labels a task of kind gets, so no caller repeats the
 // project's labelling rules. With created it adds tracker.create's status
 // and labels too. An explicit status wins, and no label is doubled.
-// An empty kind adds no kind labels. It returns the built-in kind labels it
-// added, the ones tracker.kinds did not declare.
+// An empty kind adds no kind labels. The kind's word is kept in p.Kind too.
+// It returns the built-in kind labels it added, the ones tracker.kinds did
+// not declare.
 func ApplyKind(e *facts.Effective, p *hostops.Props, kind string, created bool) ([]string, error) {
 	if e == nil {
 		e = &facts.Effective{}
@@ -59,6 +62,8 @@ func ApplyKind(e *facts.Effective, p *hostops.Props, kind string, created bool) 
 		if !declared {
 			fallback = labels
 		}
+
+		p.Kind = strings.ToLower(strings.TrimSpace(kind))
 	}
 
 	if created {
@@ -112,6 +117,11 @@ func Create(ctx context.Context, warn io.Writer, t *target.Target, n New) (ref.R
 		return ref.Ref{}, ledger.TaskRef{}, err
 	}
 
+	doc, err := withAfter(ctx, t, doc, n.After)
+	if err != nil {
+		return ref.Ref{}, ledger.TaskRef{}, err
+	}
+
 	doc = LinkBodyAfter(ctx, t, doc, warn)
 
 	// the title line renders nothing, so only the body below it is linked
@@ -145,6 +155,8 @@ func Create(ctx context.Context, warn io.Writer, t *target.Target, n New) (ref.R
 		nt.Props.Labels = slices.DeleteFunc(slices.Clone(nt.Props.Labels), func(l string) bool {
 			return slices.Contains(n.KindFallback, l)
 		})
+		// the warning below says the task has no kind, so none is carried
+		nt.Props.Kind = ""
 
 		// the refusal wrote nothing, so a second create cannot make the task twice
 		if r, url, err = tasksource.TasksFor(t).Create(ctx, warn, nt); err == nil {
@@ -165,6 +177,35 @@ func Create(ctx context.Context, warn io.Writer, t *target.Target, n New) (ref.R
 	stack.RememberRefsFor(ctx, t, k)
 
 	return r, k, nil
+}
+
+// withAfter writes --after into the body's After: line, where every tracker
+// and every reader looks. A body that names another task is refused, since
+// one of the two would be silently lost.
+func withAfter(ctx context.Context, t *target.Target, doc, after string) (string, error) {
+	if after = strings.TrimSpace(after); after == "" {
+		return doc, nil
+	}
+
+	if strings.EqualFold(after, "none") {
+		return "", errors.New("--after none: a new task has no After: line to drop; nothing was created")
+	}
+
+	base, err := t.Reference(ctx, after)
+	if err != nil {
+		return "", fmt.Errorf("--after %s: %w", after, err)
+	}
+
+	named := hostops.AfterIn(doc)
+	if named == "" {
+		return hostops.WithAfter(doc, base.ID), nil
+	}
+
+	if in, err := t.Reference(ctx, named); err != nil || in.Number != base.Number {
+		return "", fmt.Errorf("--after %s, but the body's After: line names %s; nothing was created", base.ID, named)
+	}
+
+	return doc, nil
 }
 
 // Read is the task's text as f10 renders it, feeding the ledger's task

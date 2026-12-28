@@ -135,14 +135,14 @@ func TestHostCreateLinkFailureWarns(t *testing.T) {
 	}
 }
 
-// A closed status, an unmapped priority or a --set property is refused
-// before anything is created; a create printing no issue url may still have
+// A closed status or an unmapped priority is refused before anything is
+// created; a create printing no issue url may still have
 // made one.
 func TestHostCreateRefusals(t *testing.T) {
 	f := testkit.NewFakes(t)
 	tg := testkit.ChildTarget(t, "gh")
 
-	for _, p := range []hostops.Props{{Status: "closed"}, {Priority: "urgent"}, {Set: []string{"Kind=Bug"}}} {
+	for _, p := range []hostops.Props{{Status: "closed"}, {Priority: "urgent"}} {
 		if _, _, err := tasksource.TasksFor(tg).
 			Create(t.Context(), &bytes.Buffer{}, tasksource.NewTask{Doc: "# A\n", Props: p}); err == nil {
 			t.Errorf("%+v: no error", p)

@@ -1,7 +1,9 @@
 package hostops_test
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 
@@ -62,7 +64,7 @@ func TestHostUpdate(t *testing.T) {
 
 	priorities := map[string]string{"p1": "high", "p2": "medium"}
 
-	err := hostops.NewHost("gh", "").Update(t.Context(), "7",
+	err := hostops.NewHost("gh", "").Update(t.Context(), io.Discard, "7",
 		hostops.Props{Status: "Closed", Priority: "high", Labels: []string{"shipped"}, Assignee: "ann"}, priorities)
 	if err != nil || !f.Called("gh issue close 7") {
 		t.Errorf("gh update: %v", err)
@@ -71,7 +73,7 @@ func TestHostUpdate(t *testing.T) {
 	if err := hostops.NewHost(
 		"glab",
 		"",
-	).Update(t.Context(), "7", hostops.Props{Status: "open", Priority: "high"}, priorities); err != nil ||
+	).Update(t.Context(), io.Discard, "7", hostops.Props{Status: "open", Priority: "high"}, priorities); err != nil ||
 		!f.Called("glab issue reopen 7") {
 		t.Errorf("glab update: %v", err)
 	}
@@ -81,18 +83,52 @@ func TestHostUpdate(t *testing.T) {
 	f.Script("gh issue edit 7 --add-assignee @me --remove-assignee bob", "")
 
 	if err := hostops.NewHost("gh", "").
-		Update(t.Context(), "7", hostops.Props{Assignee: "@me"}, priorities); err != nil ||
+		Update(t.Context(), io.Discard, "7", hostops.Props{Assignee: "@me"}, priorities); err != nil ||
 		!f.Called("gh issue edit 7 --add-assignee @me --remove-assignee bob") {
 		t.Errorf("gh update @me: %v", err)
 	}
 
 	for _, p := range []hostops.Props{
 		{Status: "In progress"},
-		{Set: []string{"Sprint=7"}},
 		{Priority: "urgent"},
 	} {
-		if err := hostops.NewHost("gh", "").Update(t.Context(), "7", p, priorities); err == nil {
+		if err := hostops.NewHost("gh", "").Update(t.Context(), io.Discard, "7", p, priorities); err == nil {
 			t.Errorf("%+v: accepted", p)
+		}
+	}
+}
+
+// A milestone reaches a driver as a flag and counts as a write; the kind is
+// neither, since it rides beside the labels it became.
+func TestPropsMilestoneAndKind(t *testing.T) {
+	t.Parallel()
+
+	p := hostops.Props{Milestone: "v2", Kind: "bug"}
+	if got := strings.Join(p.Args(), " "); p.Empty() || got != "--milestone v2" {
+		t.Errorf("Args = %q, Empty = %v; want the milestone alone", got, p.Empty())
+	}
+
+	if !(hostops.Props{Kind: "bug"}).Empty() {
+		t.Error("a kind alone counted as a write")
+	}
+}
+
+// An issue has no field for --set or a milestone: each is dropped with one
+// warning, and an update of nothing else calls the host for nothing.
+func TestHostUpdateDrops(t *testing.T) {
+	f := testkit.NewFakes(t)
+
+	var warn bytes.Buffer
+
+	err := hostops.NewHost("gh", "").Update(t.Context(), &warn, "7",
+		hostops.Props{Set: []string{"Sprint=7", "Team=web"}, Milestone: "v2"}, nil)
+	if err != nil || strings.Count(warn.String(), "\n") != 3 || f.Called("gh") {
+		t.Errorf("update = %v, warn %q, calls %q; want three warnings and no call", err, warn.String(), f.Calls)
+	}
+
+	for _, want := range []string{"--set Sprint=7", "--set Team=web", "--milestone v2"} {
+		if !strings.Contains(warn.String(), "has no field for "+want+", so it was dropped") {
+			t.Errorf("warn = %q, want %s", warn.String(), want)
 		}
 	}
 }
@@ -187,12 +223,12 @@ func TestHostUpdateNativeStatus(t *testing.T) {
 	f.ScriptIssueStatus("7", "IS_review", "OPEN")
 
 	h := hostops.NewHost("gh", t.TempDir())
-	if err := h.Update(t.Context(), "7", hostops.Props{Status: "in review"}, nil); err != nil ||
+	if err := h.Update(t.Context(), io.Discard, "7", hostops.Props{Status: "in review"}, nil); err != nil ||
 		!f.Called(testkit.SetIssueStatusCall("7")) {
 		t.Errorf("in review: %v", err)
 	}
 
-	err := h.Update(t.Context(), "8", hostops.Props{Status: "Shipping"}, nil)
+	err := h.Update(t.Context(), io.Discard, "8", hostops.Props{Status: "Shipping"}, nil)
 	if err == nil || !strings.Contains(err.Error(), "In review, Done, Not planned") || f.Called("gh issue view 8") {
 		t.Errorf("unknown name: %v", err)
 	}
@@ -212,7 +248,7 @@ func TestHostUpdateDonePrefersTheStatus(t *testing.T) {
 		`{"url":"https://github.com/o/r/issues/7"}`)
 	f.ScriptIssueStatus("7", "IS_done", "CLOSED")
 
-	err := hostops.NewHost("gh", t.TempDir()).Update(t.Context(), "7", hostops.Props{Status: "Done"}, nil)
+	err := hostops.NewHost("gh", t.TempDir()).Update(t.Context(), io.Discard, "7", hostops.Props{Status: "Done"}, nil)
 	if err != nil || !f.Called(testkit.SetIssueStatusCall("7")) || f.Called("gh issue close 7") {
 		t.Errorf("Done: %v", err)
 	}
@@ -230,12 +266,12 @@ func TestHostUpdateStatusAloneReadsNothing(t *testing.T) {
 
 	h := hostops.NewHost("gh", t.TempDir())
 
-	if err := h.Update(t.Context(), "7", hostops.Props{Status: "In progress"}, nil); err != nil ||
+	if err := h.Update(t.Context(), io.Discard, "7", hostops.Props{Status: "In progress"}, nil); err != nil ||
 		!f.Called(testkit.SetIssueStatusCall("7")) {
 		t.Errorf("in progress: %v", err)
 	}
 
-	if err := h.Update(t.Context(), "8", hostops.Props{Status: "closed"}, nil); err != nil {
+	if err := h.Update(t.Context(), io.Discard, "8", hostops.Props{Status: "closed"}, nil); err != nil {
 		t.Errorf("closed: %v", err)
 	}
 
@@ -251,12 +287,12 @@ func TestHostUpdateNotPlanned(t *testing.T) {
 	f.Script(`gh issue close 7 --reason not planned`, "")
 	f.Script("glab issue close 7", "")
 
-	err := hostops.NewHost("gh", "").Update(t.Context(), "7", hostops.Props{Status: "not planned"}, nil)
+	err := hostops.NewHost("gh", "").Update(t.Context(), io.Discard, "7", hostops.Props{Status: "not planned"}, nil)
 	if err != nil || !f.Called(`gh issue close 7 --reason not planned`) {
 		t.Errorf("gh: %v, calls %v", err, f.Calls)
 	}
 
-	err = hostops.NewHost("glab", "").Update(t.Context(), "7", hostops.Props{Status: "not planned"}, nil)
+	err = hostops.NewHost("glab", "").Update(t.Context(), io.Discard, "7", hostops.Props{Status: "not planned"}, nil)
 	if err != nil || !f.Called("glab issue close 7") {
 		t.Errorf("glab: %v, calls %v", err, f.Calls)
 	}

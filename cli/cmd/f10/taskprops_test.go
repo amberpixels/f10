@@ -1,0 +1,245 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/amberpixels/f10/cli/internal/testkit"
+)
+
+// Create passes the assignee and the milestone to the driver, and writes
+// --after into the body's After: line, where the driver's flag comes from.
+func TestTaskCreateNamedPropertiesThroughTheDriver(t *testing.T) {
+	repo := createRepo(t, "echo 1043\n")
+
+	_, _, err := runAppStdin(t, strings.NewReader("# Add the index\n\nbody\n"), "-C", repo, "task", "create",
+		"--assignee", "ann", "--milestone", "v2", "--after", "FT-1041").streams()
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	storage := filepath.Join(repo, ".f10")
+
+	if got, want := readFile(t, filepath.Join(storage, "args")),
+		"create --assignee ann --milestone v2 --after 1041\n"; got != want {
+		t.Errorf("driver args = %q, want %q", got, want)
+	}
+
+	if got, want := readFile(t, filepath.Join(storage, "stdin")),
+		"# Add the index\n\nbody\n\nAfter: FT-1041\n"; got != want {
+		t.Errorf("driver stdin = %q, want %q", got, want)
+	}
+}
+
+// --after agreeing with the body changes nothing; one naming another task,
+// or none, is refused before the driver runs.
+func TestTaskCreateAfterAgainstTheBody(t *testing.T) {
+	doc := "# A\n\nAfter: FT-1041\n"
+	repo := createRepo(t, "echo 1043\n")
+
+	if _, _, err := runAppStdin(t, strings.NewReader(doc), "-C", repo, "task", "create", "--after",
+		"1041").streams(); err != nil {
+		t.Fatalf("the same task: %v", err)
+	}
+
+	if got := readFile(t, filepath.Join(repo, ".f10", "stdin")); got != doc {
+		t.Errorf("driver stdin = %q, want the body as given", got)
+	}
+
+	for name, tc := range map[string]struct{ doc, after, want string }{
+		"another task": {doc, "FT-7", "FT-1041"},
+		"none":         {"# A\n", "none", "no After: line to drop"},
+	} {
+		repo := createRepo(t, "echo 1043\n")
+
+		_, _, err := runAppStdin(t, strings.NewReader(tc.doc), "-C", repo, "task", "create", "--after",
+			tc.after).streams()
+		if err == nil || !strings.Contains(err.Error(), tc.want) ||
+			!strings.Contains(err.Error(), "nothing was created") {
+			t.Errorf("%s: err = %v, want a refusal naming %q", name, err, tc.want)
+		}
+
+		if _, statErr := os.Stat(filepath.Join(repo, ".f10", "args")); statErr == nil {
+			t.Errorf("%s: the driver ran", name)
+		}
+	}
+}
+
+// The milestone goes to the driver in an update of its own, after the other
+// properties, so a driver that predates the flag refuses only the milestone.
+func TestTaskUpdateMilestoneThroughTheDriver(t *testing.T) {
+	log := "echo \"$@\" >> \"$here/log\"\n"
+
+	for name, tc := range map[string]struct {
+		args []string
+		want string
+	}{
+		"with a status": {
+			[]string{"--status", "Done", "--milestone", "v2"},
+			"update 12 --status Done\nupdate 12 --milestone v2\n",
+		},
+		"alone": {[]string{"--milestone", "v2"}, "update 12 --milestone v2\n"},
+	} {
+		repo := createRepo(t, log)
+
+		_, _, err := runAppStdin(t, strings.NewReader(""),
+			append([]string{"-C", repo, "task", "update", "FT-12"}, tc.args...)...).streams()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+
+		if got := readFile(t, filepath.Join(repo, ".f10", "log")); got != tc.want {
+			t.Errorf("%s: driver calls = %q, want %q", name, got, tc.want)
+		}
+	}
+
+	strict := "case \"$*\" in *--milestone*) echo 'flag provided but not defined: -milestone' >&2; exit 1 ;; esac\n"
+
+	_, _, err := runAppStdin(t, strings.NewReader(""), "-C", createRepo(t, log+strict), "task", "update", "FT-12",
+		"--status", "Done", "--milestone", "v2").streams()
+	if err == nil || !strings.Contains(err.Error(), "-milestone") ||
+		!strings.Contains(err.Error(), "the other properties were written, the milestone was not") {
+		t.Errorf("strict driver: err = %v, want its error and that the status landed", err)
+	}
+}
+
+// A kind that maps to no label is no write, so the driver never runs with
+// an update that sets nothing.
+func TestTaskUpdateKindWithNoLabelsCallsNoSource(t *testing.T) {
+	repo := createRepo(t, "echo ok\n")
+
+	if _, _, err := runAppStdin(t, strings.NewReader(""), "-C", repo, "task", "update", "FT-12", "--kind",
+		"feature").streams(); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+
+	if _, err := os.Stat(filepath.Join(repo, ".f10", "args")); err == nil {
+		t.Error("the driver ran for a kind with no labels")
+	}
+}
+
+// The host's issues have no field for --set, a milestone or an assignee at
+// create: each is dropped with a warning and the issue is still created.
+func TestTaskCreateDropsPropertiesOnHostIssues(t *testing.T) {
+	for name, script := range map[string]string{"no driver": "", "declined": "exit 3\n"} {
+		repo, calls := hostRepo(t, script)
+
+		out, warn, err := runAppStdin(t, strings.NewReader("# Add it\n\nbody\n"), "-C", repo, "task", "create",
+			"--set", "Sprint=7", "--milestone", "v2", "--assignee", "ann").streams()
+		if err != nil || out != "FT-12\n" {
+			t.Fatalf("%s: create = %q, %v; want the id", name, out, err)
+		}
+
+		for _, want := range []string{"--set Sprint=7", "--milestone v2", "--assignee ann"} {
+			if !strings.Contains(warn,
+				"a GitHub issue has no field for "+want+", so it was dropped; FT-12 was still created") {
+				t.Errorf("%s: stderr = %q, want the drop of %s", name, warn, want)
+			}
+		}
+
+		if got := readFile(t, calls); !strings.Contains(got, "issue create --title Add it --body body\n") {
+			t.Errorf("%s: gh calls = %q, want the issue created without the dropped properties", name, got)
+		}
+	}
+}
+
+// An update of the host's issues drops --set and the milestone with the
+// same warning; one that sets nothing else writes nothing and still exits 0.
+func TestTaskUpdateDropsPropertiesOnHostIssues(t *testing.T) {
+	repo, calls := hostRepo(t, "")
+
+	_, warn, err := runAppStdin(t, strings.NewReader(""), "-C", repo, "task", "update", "FT-12", "--set",
+		"Sprint=7", "--milestone", "v2").streams()
+	if err != nil {
+		t.Fatalf("only dropped: %v", err)
+	}
+
+	for _, want := range []string{"--set Sprint=7", "--milestone v2"} {
+		if !strings.Contains(warn, "no field for "+want+", so it was dropped; the update set nothing else") {
+			t.Errorf("stderr = %q, want the drop of %s", warn, want)
+		}
+	}
+
+	if got, _ := os.ReadFile(calls); strings.Contains(string(got), "issue ") {
+		t.Errorf("gh calls = %q, want no issue read or written", got)
+	}
+
+	_, warn, err = runAppStdin(t, strings.NewReader(""), "-C", repo, "task", "update", "FT-12", "--status",
+		"closed", "--milestone", "v2").streams()
+	if err != nil || !strings.Contains(warn, "--milestone v2, so it was dropped; the task was still updated") {
+		t.Errorf("with a status: %v, stderr %q", err, warn)
+	}
+
+	// a status alone neither reads nor renames the issue, the drop aside
+	if got := readFile(t, calls); !strings.Contains(got, "issue close 12") || strings.Contains(got, "issue view") {
+		t.Errorf("gh calls = %q, want the close and no read", got)
+	}
+}
+
+// Local files write the assignee and a --set key, and drop the milestone
+// with the warning, on create and on update.
+func TestTaskPropertiesOnLocalFiles(t *testing.T) {
+	testkit.IsolateEnv(t)
+
+	repo := filepath.Join(testkit.Canonical(t, t.TempDir()), "winkle")
+	if err := os.MkdirAll(repo, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	testkit.Git(t, repo, "init", "-q")
+
+	run := func(stdin string, args ...string) string {
+		t.Helper()
+
+		_, warn, err := runAppStdin(t, strings.NewReader(stdin),
+			append([]string{"-C", repo, "task"}, args...)...).streams()
+		if err != nil {
+			t.Fatalf("task %s: %v\n%s", strings.Join(args, " "), err, warn)
+		}
+
+		return warn
+	}
+
+	run("# Base\n", "create")
+
+	warn := run("# Read files\n", "create", "--assignee", "ann", "--milestone", "v2", "--set", "Sprint=7", "--after",
+		"WIN-1")
+	if !strings.Contains(warn, "a local task file has no field for --milestone v2, so it was dropped; "+
+		"WIN-2 was still created") {
+		t.Errorf("create stderr = %q, want the milestone's drop", warn)
+	}
+
+	path := filepath.Join(repo, ".f10", "tasks", "002-read-files.md")
+
+	file := readFile(t, path)
+	for _, want := range []string{"assignee: ann", "Sprint: 7", "After: WIN-1"} {
+		if !strings.Contains(file, want) {
+			t.Errorf("task file = %q, want %q", file, want)
+		}
+	}
+
+	if strings.Contains(file, "v2") {
+		t.Errorf("task file = %q, want no milestone", file)
+	}
+
+	if warn := run(
+		"",
+		"update",
+		"WIN-2",
+		"--milestone",
+		"v3",
+	); !strings.Contains(
+		warn,
+		"the update set nothing else",
+	) ||
+		readFile(t, path) != file {
+		t.Errorf("update stderr = %q, want the drop and the file untouched", warn)
+	}
+
+	if warn := run("", "update", "WIN-2", "--milestone", "v3", "--assignee", "bob"); !strings.Contains(warn,
+		"the task was still updated") || !strings.Contains(readFile(t, path), "assignee: bob") {
+		t.Errorf("update stderr = %q, want the drop and the assignee written", warn)
+	}
+}

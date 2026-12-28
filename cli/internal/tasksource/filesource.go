@@ -72,6 +72,7 @@ const CommentsHead = "## Comments"
 
 const (
 	filesOpen     = "open"
+	filesTracker  = "a local task file"
 	parentKey     = "Parent"
 	filesLockWait = 10 * time.Second
 	filesSlugMax  = 40
@@ -321,8 +322,23 @@ func (s FilesSource) Comment(_ context.Context, _ io.Writer, r ref.Ref, body str
 	return f.url(), err
 }
 
-func (s FilesSource) Update(_ context.Context, _ io.Writer, r ref.Ref, p hostops.Props) error {
+func (s FilesSource) Update(_ context.Context, warnTo io.Writer, r ref.Ref, p hostops.Props) error {
+	milestone := p.Milestone
+	p.Milestone = ""
+
+	if p.Empty() {
+		if milestone != "" {
+			hostops.WarnDropped(warnTo, filesTracker, "--milestone", milestone,
+				"the update set nothing else, so nothing was written")
+		}
+
+		return nil
+	}
+
 	_, err := s.edit(r, func(f *taskFile) error { return f.apply(p) })
+	if err == nil && milestone != "" {
+		hostops.WarnDropped(warnTo, filesTracker, "--milestone", milestone, "the task was still updated")
+	}
 
 	return err
 }
@@ -381,7 +397,7 @@ func (s FilesSource) SetBody(_ context.Context, r ref.Ref, was, body string) err
 
 // Create takes the next number under the lock. The file name pads it to the
 // widest existing name, at least three digits. The id is never padded.
-func (s FilesSource) Create(ctx context.Context, _ io.Writer, nt NewTask) (ref.Ref, string, error) {
+func (s FilesSource) Create(ctx context.Context, warnTo io.Writer, nt NewTask) (ref.Ref, string, error) {
 	title := hostops.TaskTitle(nt.Doc)
 	if title == "" {
 		return ref.Ref{}, "", errors.New("a task starts with `# <title>`; nothing was created")
@@ -457,6 +473,10 @@ func (s FilesSource) Create(ctx context.Context, _ io.Writer, nt NewTask) (ref.R
 	}
 
 	id := s.idOf(f.number)
+
+	if nt.Props.Milestone != "" {
+		hostops.WarnDropped(warnTo, filesTracker, "--milestone", nt.Props.Milestone, id+" was still created")
+	}
 
 	return ref.Ref{ID: id, Number: s.numberOf(f.number), Origin: ref.OriginExplicit}, "", nil
 }
