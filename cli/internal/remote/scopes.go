@@ -39,6 +39,8 @@ var procedures = map[string]Scope{
 	f10v1connect.EventServiceWatchEventsProcedure:       ScopeRead,
 	f10v1connect.ArtifactServiceListArtifactsProcedure:  ScopeRead,
 	f10v1connect.ArtifactServiceGetArtifactProcedure:    ScopeRead,
+	f10v1connect.ArtifactServiceGetTaskCardProcedure:    ScopeRead,
+	f10v1connect.TaskServiceFindTasksProcedure:          ScopeRead,
 	f10v1connect.ProjectServiceListProjectsProcedure:    ScopeRead,
 	f10v1connect.RunServiceListDrivesProcedure:          ScopeRead,
 	f10v1connect.RunServiceListBatchesProcedure:         ScopeRead,
@@ -62,12 +64,20 @@ var procedures = map[string]Scope{
 
 // socketOnly are the procedures no token reaches. Stopping the daemon ends
 // every drive on the machine, a watch registers local paths, a nudge comes
-// only from an agent's own hooks, and a certificate retry runs tailscale.
+// only from an agent's own hooks, a certificate retry runs tailscale, and
+// opening the dashboard hands out the way into the local listener.
 var socketOnly = map[string]bool{
+	f10v1connect.DaemonServiceOpenDashboardProcedure:    true,
 	f10v1connect.DaemonServiceStopDaemonProcedure:       true,
 	f10v1connect.DaemonServiceWatchProjectProcedure:     true,
 	f10v1connect.DaemonServiceNudgeProcedure:            true,
 	f10v1connect.DaemonServiceRetryCertificateProcedure: true,
+}
+
+// loopbackOnly are the procedures that take no token and answer only on the
+// local listener: the code exchange is how a browser there gets its token.
+var loopbackOnly = map[string]bool{
+	f10v1connect.DaemonServiceExchangeDashboardCodeProcedure: true,
 }
 
 // Procedures is every procedure tok may call on the tailnet, sorted, so a

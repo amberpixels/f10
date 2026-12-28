@@ -21,6 +21,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/lab"
 	"github.com/amberpixels/f10/cli/internal/labui"
+	"github.com/amberpixels/f10/cli/internal/remote"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -160,25 +161,5 @@ func Handler(src lab.Source, port int) http.Handler {
 	mux.Handle("/api/", lab.Handler(src))
 	mux.Handle("/", labui.Handler())
 
-	return localOnly(mux, port)
-}
-
-// localOnly refuses a request named for any host but this listener. The API
-// returns file contents, and a page on another site that rebinds its name to
-// 127.0.0.1 would otherwise read them.
-func localOnly(next http.Handler, port int) http.Handler {
-	allowed := map[string]bool{
-		net.JoinHostPort("127.0.0.1", strconv.Itoa(port)): true,
-		net.JoinHostPort("localhost", strconv.Itoa(port)): true,
-	}
-
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !allowed[r.Host] {
-			http.Error(w, "lab answers only on 127.0.0.1 and localhost", http.StatusForbidden)
-
-			return
-		}
-
-		next.ServeHTTP(w, r)
-	})
+	return remote.LocalOnly(mux, port, "lab")
 }

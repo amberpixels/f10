@@ -4,11 +4,13 @@ package daemon
 
 import (
 	"context"
+	"errors"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // daemonService serves DaemonService over the server itself, which the
@@ -110,6 +112,39 @@ func (d *daemonService) RetryCertificate(
 	_ *connect.Request[f10v1.RetryCertificateRequest],
 ) (*connect.Response[f10v1.RetryCertificateResponse], error) {
 	return connect.NewResponse(&f10v1.RetryCertificateResponse{Remote: remoteMsg(d.sup.retryRemoteTLS())}), nil
+}
+
+func (d *daemonService) OpenDashboard(
+	_ context.Context,
+	req *connect.Request[f10v1.OpenDashboardRequest],
+) (*connect.Response[f10v1.OpenDashboardResponse], error) {
+	// the way into the local listener is handed out on the socket alone
+	if !IsLocal(req) {
+		return nil, connect.NewError(connect.CodePermissionDenied,
+			errors.New("the dashboard is opened only on the daemon's unix socket"))
+	}
+
+	addr, code, reason := d.sup.openDashboard()
+
+	return connect.NewResponse(&f10v1.OpenDashboardResponse{Addr: addr, Code: code, Reason: reason}), nil
+}
+
+func (d *daemonService) ExchangeDashboardCode(
+	ctx context.Context,
+	req *connect.Request[f10v1.ExchangeDashboardCodeRequest],
+) (*connect.Response[f10v1.ExchangeDashboardCodeResponse], error) {
+	if !fromLoopback(ctx) || d.sup.Local == nil {
+		return nil, connect.NewError(connect.CodePermissionDenied,
+			errors.New("a dashboard code is exchanged only on the daemon's local listener"))
+	}
+
+	token, ok := d.sup.Local.Exchange(req.Msg.GetCode())
+	if !ok {
+		return nil, connect.NewError(connect.CodeUnauthenticated,
+			errors.New("this link was used already or is older than a minute: run "+edition.CLI()+" dashboard again"))
+	}
+
+	return connect.NewResponse(&f10v1.ExchangeDashboardCodeResponse{Token: token}), nil
 }
 
 func (d *daemonService) StopDaemon(

@@ -7,7 +7,7 @@ import type { KnownProject } from "../../gen/f10/v1/projects_pb";
 import type { RunStatus } from "../../gen/f10/v1/runs_pb";
 import type { Event } from "../../gen/f10/v1/events_pb";
 import { clients, message, P, type Clients } from "./api";
-import { startOfToday } from "./format";
+import { projectLabel, startOfToday } from "./format";
 import { debounced, runLive, type LiveState } from "./live";
 import { notifyAsk } from "./notify";
 import { caller, can, forgetToken, token } from "./session";
@@ -27,10 +27,84 @@ export const agentsError = signal("");
 /** agentsShown is set while the Agents screen is open, the only reader of agents. */
 export const agentsShown = signal(false);
 
+/** The project the home and the changes page show, kept across visits. */
+const PROJECT_KEY = "f10.project";
+
+function storedProject(): string {
+  try {
+    return localStorage.getItem(PROJECT_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export const project = signal(storedProject());
+
+export function setProject(id: string) {
+  project.value = id;
+  try {
+    localStorage.setItem(PROJECT_KEY, id);
+  } catch {
+    // kept for this visit only
+  }
+}
+
+/**
+ * The titles a board or a card brought, so a page that holds an id alone,
+ * such as a run or an ask, still draws the name. Keyed by the project's
+ * directory name, which a project id and a worktree's path both end in.
+ */
+const titles = signal(new Map<string, string>());
+
+const titleKey = (proj: string, kind: string, id: string | number) =>
+  `${projectLabel(proj)}|${kind}|${String(id).toUpperCase()}`;
+
+export function rememberTitles(
+  proj: string,
+  tasks: { id?: string; title?: string }[],
+  prs: { number?: number; title?: string }[] = [],
+) {
+  const next = new Map(titles.value);
+  let changed = false;
+  const put = (kind: string, id: string | number | undefined, title: string | undefined) => {
+    if (!id || !title) return;
+    const k = titleKey(proj, kind, id);
+    if (next.get(k) === title) return;
+    next.set(k, title);
+    changed = true;
+  };
+  for (const t of tasks) put("task", t.id, t.title);
+  for (const p of prs) put("pr", p.number, p.title);
+  if (changed) titles.value = next;
+}
+
+export function taskTitle(proj: string, id: string): string {
+  return titles.value.get(titleKey(proj, "task", id)) ?? "";
+}
+
+export function prTitle(proj: string, n: number): string {
+  return n ? (titles.value.get(titleKey(proj, "pr", n)) ?? "") : "";
+}
+
+/** The home's rows in the order it last drew them, which a demo's next link follows. */
+export const homeOrder = signal<{ project: string; ids: string[] }>({ project: "", ids: [] });
+
+/** nextTask is the task after id in the home's order, "" at its end or with no order. */
+export function nextTask(proj: string, id: string): string {
+  const o = homeOrder.value;
+  if (projectLabel(o.project) !== projectLabel(proj)) return "";
+  const i = o.ids.findIndex((x) => x.toUpperCase() === id.toUpperCase());
+  return i >= 0 ? (o.ids[i + 1] ?? "") : "";
+}
+
 export async function refreshRuns() {
   if (!can(caller.value, P.status)) return;
   try {
-    runs.value = (await api.runs.getRunStatus({ all: true })).runs;
+    const list = (await api.runs.getRunStatus({ all: true })).runs;
+    for (const s of list) {
+      if (s.shipment?.task) rememberTitles(s.run?.root ?? "", [{ id: s.shipment.task, title: s.shipment.title }]);
+    }
+    runs.value = list;
     runsError.value = "";
   } catch (e) {
     runsError.value = message(e);

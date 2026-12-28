@@ -111,6 +111,7 @@ func runDaemon(ctx context.Context, cmd *cli.Command) error {
 			Certs:   &remote.Certs{Dir: filepath.Join(dir, "tls")},
 			Version: buildinfo.Version(),
 		}
+		s.Local = &remote.Local{Dir: dir, App: webui.Handler()}
 	} else {
 		logger.Printf("no tailnet listener: %v", err)
 	}

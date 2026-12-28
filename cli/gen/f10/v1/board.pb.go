@@ -1200,17 +1200,20 @@ func (x *Next) GetText() string {
 
 // A Row is one task on a state board.
 type Row struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
-	Task          *BoardTask             `protobuf:"bytes,2,opt,name=task,proto3" json:"task,omitempty"`
-	Stage         string                 `protobuf:"bytes,3,opt,name=stage,proto3" json:"stage,omitempty"`
-	StageFrom     string                 `protobuf:"bytes,4,opt,name=stage_from,json=stageFrom,proto3" json:"stage_from,omitempty"`
-	Who           *Who                   `protobuf:"bytes,5,opt,name=who,proto3" json:"who,omitempty"`
-	Where         *Where                 `protobuf:"bytes,6,opt,name=where,proto3" json:"where,omitempty"`
-	Review        *ReviewFacts           `protobuf:"bytes,7,opt,name=review,proto3" json:"review,omitempty"`
-	BlockedBy     []string               `protobuf:"bytes,8,rep,name=blocked_by,json=blockedBy,proto3" json:"blocked_by,omitempty"`
-	LastActivity  *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=last_activity,json=lastActivity,proto3" json:"last_activity,omitempty"`
-	Next          *Next                  `protobuf:"bytes,10,opt,name=next,proto3" json:"next,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Key          string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Task         *BoardTask             `protobuf:"bytes,2,opt,name=task,proto3" json:"task,omitempty"`
+	Stage        string                 `protobuf:"bytes,3,opt,name=stage,proto3" json:"stage,omitempty"`
+	StageFrom    string                 `protobuf:"bytes,4,opt,name=stage_from,json=stageFrom,proto3" json:"stage_from,omitempty"`
+	Who          *Who                   `protobuf:"bytes,5,opt,name=who,proto3" json:"who,omitempty"`
+	Where        *Where                 `protobuf:"bytes,6,opt,name=where,proto3" json:"where,omitempty"`
+	Review       *ReviewFacts           `protobuf:"bytes,7,opt,name=review,proto3" json:"review,omitempty"`
+	BlockedBy    []string               `protobuf:"bytes,8,rep,name=blocked_by,json=blockedBy,proto3" json:"blocked_by,omitempty"`
+	LastActivity *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=last_activity,json=lastActivity,proto3" json:"last_activity,omitempty"`
+	Next         *Next                  `protobuf:"bytes,10,opt,name=next,proto3" json:"next,omitempty"`
+	// mine marks a row of the machine's user: the person the row groups
+	// under is the one their git email and host login resolve to.
+	Mine          bool `protobuf:"varint,11,opt,name=mine,proto3" json:"mine,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1313,6 +1316,13 @@ func (x *Row) GetNext() *Next {
 		return x.Next
 	}
 	return nil
+}
+
+func (x *Row) GetMine() bool {
+	if x != nil {
+		return x.Mine
+	}
+	return false
 }
 
 type RelatedPr struct {
@@ -1713,7 +1723,7 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"remoteOpen\"4\n" +
 	"\x04Next\x12\x18\n" +
 	"\acommand\x18\x01 \x01(\tR\acommand\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\"\xe6\x02\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"\xfa\x02\n" +
 	"\x03Row\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12%\n" +
 	"\x04task\x18\x02 \x01(\v2\x11.f10.v1.BoardTaskR\x04task\x12\x14\n" +
@@ -1727,7 +1737,8 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"blocked_by\x18\b \x03(\tR\tblockedBy\x12?\n" +
 	"\rlast_activity\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\flastActivity\x12 \n" +
 	"\x04next\x18\n" +
-	" \x01(\v2\f.f10.v1.NextR\x04next\"g\n" +
+	" \x01(\v2\f.f10.v1.NextR\x04next\x12\x12\n" +
+	"\x04mine\x18\v \x01(\bR\x04mine\"g\n" +
 	"\tRelatedPr\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x14\n" +

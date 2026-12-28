@@ -26,6 +26,15 @@ service DaemonService {
   // RetryCertificate fetches the tailnet listener's HTTPS certificate now,
   // past the hourly retry, and rebinds the listener when one lands.
   rpc RetryCertificate(RetryCertificateRequest) returns (RetryCertificateResponse);
+  // OpenDashboard binds the loopback listener the web client is served on
+  // for this machine's user, when it is not bound yet, and returns its
+  // address with a code the browser exchanges for a session. It answers on
+  // the unix socket only.
+  rpc OpenDashboard(OpenDashboardRequest) returns (OpenDashboardResponse);
+  // ExchangeDashboardCode gives the loopback listener's session token for a
+  // code OpenDashboard issued. A code works once and for a minute. It
+  // answers on the loopback listener only, and takes no token.
+  rpc ExchangeDashboardCode(ExchangeDashboardCodeRequest) returns (ExchangeDashboardCodeResponse);
 }
 
 message HelloRequest {
@@ -195,4 +204,26 @@ message RetryCertificateResponse {
   // remote is the listener after the retry: url names https:// once the
   // certificate landed, else https_reason says why it did not.
   RemoteListener remote = 1;
+}
+
+message OpenDashboardRequest {}
+
+message OpenDashboardResponse {
+  // addr is the listener's address, such as 127.0.0.1:7411; empty when it
+  // could not be bound.
+  string addr = 1;
+  // code is what the browser exchanges for the session token.
+  string code = 2;
+  // reason says why no listener is bound.
+  string reason = 3;
+}
+
+message ExchangeDashboardCodeRequest {
+  string code = 1;
+}
+
+message ExchangeDashboardCodeResponse {
+  // token is the loopback listener's session token, which lives until the
+  // daemon stops.
+  string token = 1;
 }

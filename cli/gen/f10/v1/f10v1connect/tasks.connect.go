@@ -37,6 +37,8 @@ const (
 	TaskServiceCreateTaskProcedure = "/f10.v1.TaskService/CreateTask"
 	// TaskServiceGetTaskProcedure is the fully-qualified name of the TaskService's GetTask RPC.
 	TaskServiceGetTaskProcedure = "/f10.v1.TaskService/GetTask"
+	// TaskServiceFindTasksProcedure is the fully-qualified name of the TaskService's FindTasks RPC.
+	TaskServiceFindTasksProcedure = "/f10.v1.TaskService/FindTasks"
 )
 
 // TaskServiceClient is a client for the f10.v1.TaskService service.
@@ -45,6 +47,9 @@ type TaskServiceClient interface {
 	CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.CreateTaskResponse], error)
 	// GetTask reads a task from a project's tracker, comments included.
 	GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.GetTaskResponse], error)
+	// FindTasks lists the tasks this machine has read whose id or title
+	// contains the query, from the ledger alone: no tracker call.
+	FindTasks(context.Context, *connect.Request[v1.FindTasksRequest]) (*connect.Response[v1.FindTasksResponse], error)
 }
 
 // NewTaskServiceClient constructs a client for the f10.v1.TaskService service. By default, it uses
@@ -70,6 +75,12 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(taskServiceMethods.ByName("GetTask")),
 			connect.WithClientOptions(opts...),
 		),
+		findTasks: connect.NewClient[v1.FindTasksRequest, v1.FindTasksResponse](
+			httpClient,
+			baseURL+TaskServiceFindTasksProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("FindTasks")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -77,6 +88,7 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 type taskServiceClient struct {
 	createTask *connect.Client[v1.CreateTaskRequest, v1.CreateTaskResponse]
 	getTask    *connect.Client[v1.GetTaskRequest, v1.GetTaskResponse]
+	findTasks  *connect.Client[v1.FindTasksRequest, v1.FindTasksResponse]
 }
 
 // CreateTask calls f10.v1.TaskService.CreateTask.
@@ -89,12 +101,20 @@ func (c *taskServiceClient) GetTask(ctx context.Context, req *connect.Request[v1
 	return c.getTask.CallUnary(ctx, req)
 }
 
+// FindTasks calls f10.v1.TaskService.FindTasks.
+func (c *taskServiceClient) FindTasks(ctx context.Context, req *connect.Request[v1.FindTasksRequest]) (*connect.Response[v1.FindTasksResponse], error) {
+	return c.findTasks.CallUnary(ctx, req)
+}
+
 // TaskServiceHandler is an implementation of the f10.v1.TaskService service.
 type TaskServiceHandler interface {
 	// CreateTask creates a task in a project's tracker and returns its id.
 	CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.CreateTaskResponse], error)
 	// GetTask reads a task from a project's tracker, comments included.
 	GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.GetTaskResponse], error)
+	// FindTasks lists the tasks this machine has read whose id or title
+	// contains the query, from the ledger alone: no tracker call.
+	FindTasks(context.Context, *connect.Request[v1.FindTasksRequest]) (*connect.Response[v1.FindTasksResponse], error)
 }
 
 // NewTaskServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -116,12 +136,20 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(taskServiceMethods.ByName("GetTask")),
 		connect.WithHandlerOptions(opts...),
 	)
+	taskServiceFindTasksHandler := connect.NewUnaryHandler(
+		TaskServiceFindTasksProcedure,
+		svc.FindTasks,
+		connect.WithSchema(taskServiceMethods.ByName("FindTasks")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.TaskService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TaskServiceCreateTaskProcedure:
 			taskServiceCreateTaskHandler.ServeHTTP(w, r)
 		case TaskServiceGetTaskProcedure:
 			taskServiceGetTaskHandler.ServeHTTP(w, r)
+		case TaskServiceFindTasksProcedure:
+			taskServiceFindTasksHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -137,4 +165,8 @@ func (UnimplementedTaskServiceHandler) CreateTask(context.Context, *connect.Requ
 
 func (UnimplementedTaskServiceHandler) GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.GetTaskResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.TaskService.GetTask is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) FindTasks(context.Context, *connect.Request[v1.FindTasksRequest]) (*connect.Response[v1.FindTasksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.TaskService.FindTasks is not implemented"))
 }

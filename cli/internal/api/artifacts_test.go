@@ -5,10 +5,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
@@ -96,6 +99,294 @@ func TestArtifactsRefuseAPathAsTask(t *testing.T) {
 
 	for _, task := range []string{"../plans", "", "a/b", ".hidden"} {
 		if _, err := s.files(t.Context(), "/nowhere", task); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("task %q = %v, want InvalidArgument", task, err)
+		}
+	}
+}
+
+// findingsFile is a round's findings as review and resolve leave them.
+const findingsFile = `task: FT-9
+round: 1
+reviewed: ea1850bf
+pr: #34
+reviewer: local
+verdict: findings
+
+## Findings
+
+### 1.1 The flag is read twice
+summary: the flag is parsed in two places
+where: cmd/run.go:12
+category: correctness and logic
+severity: major
+confidence: confirmed
+verdict: fix
+reason: one parse, passed down
+
+### 1.2 A test name is vague
+where: cmd/run_test.go:3
+category: tests and docs
+verdict: skip
+reason: the name matches its neighbours
+`
+
+func names(files []artifactFile) string {
+	var got []string
+	for _, f := range files {
+		got = append(got, kindWord(f.GetKind())+":"+f.GetName())
+	}
+
+	return strings.Join(got, " ")
+}
+
+// A finished task's files are found where finish and a re-plan moved them,
+// by their archive names, and no other task's files come with them.
+func TestArtifactsListArchived(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	root := storage.Root(dir)
+	reviews := storage.ArchiveOf(root.Reviews(""))
+
+	write(t, filepath.Join(root.Archive(), "FT-9.md"), "# the plan as shipped")
+	write(t, filepath.Join(root.Archive(), "FT-9.1.md"), "# the plan a re-plan replaced")
+	write(t, filepath.Join(reviews, "FT-9.1", "1.md"), findingsFile)
+	write(t, filepath.Join(reviews, "FT-9.1", "closed"), "pr: 34\nhead: abc\nclosed: 2026-12-01T10:00:00Z\n")
+	write(t, filepath.Join(reviews, "FT-9.2", "1.md"), findingsFile)
+	write(t, filepath.Join(reviews, "FT-9.2", "2.md"), "not a findings file")
+	write(t, filepath.Join(reviews, "FT-9.2", "closed"), "pr: 41\nhead: def\nclosed: 2026-12-05T10:00:00Z\n")
+	write(t, filepath.Join(storage.ArchiveOf(root.Handoffs()), "FT-9.md"), "---\nhead: abc\n---\nrun the job")
+	write(t, filepath.Join(root.Verdicts("FT-9"), "1.md"),
+		"task: FT-9\nsubject: plan FT-9\nverdict: proceed with changes\nreason: one change\ndecision: folded\n")
+
+	// another task's files, and names that only look like this task's
+	write(t, filepath.Join(root.Archive(), "FT-90.md"), "another task")
+	write(t, filepath.Join(root.Archive(), "FT-9.x.md"), "not an archive number")
+	write(t, filepath.Join(reviews, "FT-90.1", "1.md"), findingsFile)
+
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(filepath.Join(root.Archive(), "FT-9.1.md"), old, old); err != nil {
+		t.Fatal(err)
+	}
+
+	files := listArtifacts(root, "FT-9")
+
+	want := "verdict:1 plan:FT-9 plan:FT-9.1 handoff:FT-9 findings:FT-9.2/1 findings:FT-9.2/2 findings:FT-9.1/1"
+	if got := names(files); got != want {
+		t.Fatalf("listed\n  %s\nwant\n  %s", got, want)
+	}
+
+	for _, f := range files {
+		if f.GetKind() != f10v1.ArtifactKind_ARTIFACT_KIND_VERDICT && !f.GetArchived() {
+			t.Errorf("%s is not marked archived", f.GetName())
+		}
+	}
+
+	if f, err := pick(files, f10v1.ArtifactKind_ARTIFACT_KIND_FINDINGS, "FT-9.2/1"); err != nil ||
+		f.GetSeries() != "FT-9.2" {
+		t.Errorf("pick an archived round = %v, %v", f.Artifact, err)
+	}
+
+	for _, name := range []string{"FT-90.1/1", "FT-9.2/../../FT-90.1/1", "../FT-9.md", "FT-90"} {
+		for _, kind := range []f10v1.ArtifactKind{
+			f10v1.ArtifactKind_ARTIFACT_KIND_FINDINGS, f10v1.ArtifactKind_ARTIFACT_KIND_PLAN,
+		} {
+			if _, err := pick(files, kind, name); connect.CodeOf(err) != connect.CodeNotFound {
+				t.Errorf("pick %s %q = %v, want NotFound", kindWord(kind), name, err)
+			}
+		}
+	}
+}
+
+func noSources(t *testing.T) cardSources {
+	t.Helper()
+
+	return cardSources{
+		project: "github.com/acme/widgets",
+		saved:   func() (lookaround.Board, bool) { return lookaround.Board{}, false },
+		refs:    func([]string) map[string]ledger.TaskRef { return nil },
+		tracker: func(string) *f10v1.Task { return nil },
+	}
+}
+
+// A finished task's card finds its plan, findings with how each was
+// settled, handoff, verdict and request, with no board row to lean on.
+func TestTaskCardOfAFinishedTask(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	root := storage.Root(dir)
+	reviews := storage.ArchiveOf(root.Reviews(""))
+
+	write(t, filepath.Join(root.Archive(), "FT-9.md"), "# plan")
+	write(t, filepath.Join(reviews, "FT-9.1", "1.md"), findingsFile)
+	write(t, filepath.Join(reviews, "FT-9.1", "closed"), "pr: 34\nhead: abc\nclosed: 2026-12-01T10:00:00Z\n")
+	write(t, filepath.Join(reviews, "FT-9.2", "1.md"), "not a findings file")
+	write(t, filepath.Join(reviews, "FT-9.2", "closed"), "pr: 41\nhead: def\nclosed: 2026-12-05T10:00:00Z\n")
+	write(t, filepath.Join(storage.ArchiveOf(root.Handoffs()), "FT-9.md"), "---\nhead: abc\n---\nrun the job")
+	write(t, filepath.Join(root.Verdicts("FT-9"), "1.md"),
+		"task: FT-9\nsubject: plan FT-9\nverdict: proceed with changes\nreason: one change\ndecision: folded\n")
+	write(t, filepath.Join(root.Demo("FT-9"), storage.DemoURL), "https://example.com/demo/9\n")
+
+	src := noSources(t)
+	src.refs = func(ids []string) map[string]ledger.TaskRef {
+		if strings.Join(ids, ",") != "FT-9" {
+			t.Errorf("refs asked for %v, want the task alone", ids)
+		}
+
+		return map[string]ledger.TaskRef{"FT-9": {ID: "FT-9", Title: "Four small fixes", URL: "https://example.com/9"}}
+	}
+	src.tracker = func(string) *f10v1.Task {
+		t.Error("the tracker was asked, though the ledger knows the title")
+
+		return nil
+	}
+
+	card := taskCard(root, "FT-9", src)
+
+	if card.GetTask().GetTitle() != "Four small fixes" || card.GetTask().GetUrl() != "https://example.com/9" {
+		t.Errorf("task = %v", card.GetTask())
+	}
+
+	if card.GetPr().GetNumber() != 41 || card.GetPr().GetUrl() != "https://github.com/acme/widgets/pull/41" {
+		t.Errorf("pr = %v, want the newest series' request", card.GetPr())
+	}
+
+	if len(card.GetEarlierPrs()) != 1 || card.GetEarlierPrs()[0].GetNumber() != 34 {
+		t.Errorf("earlier prs = %v, want #34", card.GetEarlierPrs())
+	}
+
+	if !card.GetPlan().GetArchived() || !card.GetHandoff().GetArchived() {
+		t.Errorf("plan = %v, handoff = %v, want both archived", card.GetPlan(), card.GetHandoff())
+	}
+
+	if d := card.GetDemo(); d.GetReport() != nil || d.GetUrl() != "https://example.com/demo/9" {
+		t.Errorf("demo = %v, want the published url alone", d)
+	}
+
+	if v := card.GetVerdicts(); len(v) != 1 || v[0].GetVerdict() != "proceed with changes" ||
+		v[0].GetJudged() != "plan" || v[0].GetDone() != "folded into plan" {
+		t.Errorf("verdicts = %v", v)
+	}
+
+	rounds := card.GetRounds()
+	if len(rounds) != 2 {
+		t.Fatalf("rounds = %d, want 2", len(rounds))
+	}
+
+	// a file that does not parse is still listed, with nothing under it
+	if rounds[0].GetFile().GetSeries() != "FT-9.2" || len(rounds[0].GetFindings()) != 0 {
+		t.Errorf("the unparsable round = %v", rounds[0])
+	}
+
+	fs := rounds[1].GetFindings()
+	if len(fs) != 2 || fs[0].GetVerdict() != "fix" || fs[0].GetReason() != "one parse, passed down" ||
+		fs[0].GetSeverity() != "major" || fs[1].GetVerdict() != "skip" {
+		t.Errorf("findings = %v", fs)
+	}
+}
+
+// A task on the saved board takes its title, request, review state and
+// what it waits on from the board, and asks the tracker nothing.
+func TestTaskCardFromTheSavedBoard(t *testing.T) {
+	t.Parallel()
+
+	root := storage.Root(t.TempDir())
+	write(t, root.Plan("FT-9"), "# plan")
+
+	src := noSources(t)
+	src.saved = func() (lookaround.Board, bool) {
+		return lookaround.Board{Rows: []lookaround.Row{
+			{
+				Key: "FT-9", Stage: "in review",
+				Task: &lookaround.Task{ID: "FT-9", Title: "Four small fixes", After: "FT-8"},
+				Where: lookaround.Where{
+					PR: &lookaround.PRRef{Number: 34, Title: "Fix four things", State: "open", Checks: "green"},
+				},
+				Review:    &lookaround.ReviewFacts{Approvals: 1},
+				BlockedBy: []string{"FT-8", "FT-7"},
+				Next:      lookaround.Next{Text: "merge it"},
+			},
+			{Key: "FT-8", Task: &lookaround.Task{ID: "FT-8", Title: "Load the board at once"}},
+		}}, true
+	}
+	src.refs = func(ids []string) map[string]ledger.TaskRef {
+		if strings.Join(ids, ",") != "FT-7" {
+			t.Errorf("refs asked for %v, want only the id the board has no title for", ids)
+		}
+
+		return map[string]ledger.TaskRef{"FT-7": {ID: "FT-7", Title: "An older task"}}
+	}
+	src.tracker = func(string) *f10v1.Task {
+		t.Error("the tracker was asked for a task the saved board holds")
+
+		return nil
+	}
+
+	card := taskCard(root, "FT-9", src)
+
+	if card.GetTask().GetTitle() != "Four small fixes" || card.GetStage() != "in review" {
+		t.Errorf("task = %v, stage = %q", card.GetTask(), card.GetStage())
+	}
+
+	if pr := card.GetPr(); pr.GetTitle() != "Fix four things" || pr.GetChecks() != "green" {
+		t.Errorf("pr = %v", pr)
+	}
+
+	if card.GetReview().GetApprovals() != 1 || card.GetNext().GetText() != "merge it" {
+		t.Errorf("review = %v, next = %v", card.GetReview(), card.GetNext())
+	}
+
+	if card.GetAfter().GetTitle() != "Load the board at once" {
+		t.Errorf("after = %v", card.GetAfter())
+	}
+
+	if b := card.GetBlockedBy(); len(b) != 2 || b[0].GetTitle() != "Load the board at once" ||
+		b[1].GetTitle() != "An older task" {
+		t.Errorf("blocked by = %v", b)
+	}
+
+	if card.GetPlan().GetArchived() || card.GetDemo() != nil || card.GetHandoff() != nil ||
+		len(card.GetVerdicts())+len(card.GetRounds()) != 0 {
+		t.Errorf("card = %v, want the live plan and no other part", card)
+	}
+}
+
+// A task nothing here knows asks the tracker once, and a task with no file
+// at all has a card with no part.
+func TestTaskCardOfAnUnknownTask(t *testing.T) {
+	t.Parallel()
+
+	asked := 0
+	src := noSources(t)
+	src.tracker = func(id string) *f10v1.Task {
+		asked++
+
+		return &f10v1.Task{Ref: &f10v1.TaskRef{Id: id, Title: "From the tracker"}, After: "FT-1"}
+	}
+
+	card := taskCard(storage.Root(t.TempDir()), "FT-9", src)
+
+	if asked != 1 || card.GetTask().GetTitle() != "From the tracker" || card.GetAfter().GetId() != "FT-1" {
+		t.Errorf("asked %d times, task = %v, after = %v", asked, card.GetTask(), card.GetAfter())
+	}
+
+	if card.GetPr() != nil || card.GetPlan() != nil || card.GetDemo() != nil || card.GetHandoff() != nil ||
+		len(card.GetVerdicts())+len(card.GetRounds())+len(card.GetBlockedBy()) != 0 {
+		t.Errorf("card = %v, want no part", card)
+	}
+}
+
+func TestGetTaskCardRefusesAPathAsTask(t *testing.T) {
+	t.Parallel()
+
+	s := &artifactService{sup: &fakeSup{}}
+
+	for _, task := range []string{"../plans", "", "a/b"} {
+		req := connect.NewRequest(&f10v1.GetTaskCardRequest{Project: "/nowhere", Task: task})
+
+		_, err := s.GetTaskCard(t.Context(), req)
+		if connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Errorf("task %q = %v, want InvalidArgument", task, err)
 		}
 	}

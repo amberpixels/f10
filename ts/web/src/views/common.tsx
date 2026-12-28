@@ -3,6 +3,82 @@ import type { ComponentChildren } from "preact";
 import type { KnownProject } from "../../../gen/f10/v1/projects_pb";
 import { PhaseStatus, type RunStatus } from "../../../gen/f10/v1/runs_pb";
 import { phaseWord } from "../format";
+import { href } from "../router";
+import { prTitle, taskTitle } from "../store";
+
+/** What TaskLink needs of a task: the proto's TaskRef, or an id alone. */
+export type TaskLike = { id: string; title?: string; url?: string };
+
+/** What PrLink needs of a request: the proto's PrRef, or its address alone. */
+export type PrLike = { number?: number; title?: string; url?: string };
+
+/**
+ * TaskName draws a task name first and id second. It and PrName are the
+ * only code that prints a task id or a request number, so no page shows one
+ * bare while its title is known: a title the caller lacks is looked up
+ * among the ones a board or a card already brought.
+ */
+export function TaskName({ task, project }: { task: TaskLike; project: string }) {
+  const title = task.title || taskTitle(project, task.id);
+  return (
+    <span class="ref" data-ref="task">
+      {title && <span class="ref-name">{title}</span>}
+      <span class={title ? "ref-id" : "ref-name"}>{task.id}</span>
+    </span>
+  );
+}
+
+/** TaskLink is a task by name, opening its card. */
+export function TaskLink({ task, project }: { task: TaskLike; project: string }) {
+  return (
+    <a class="ref-link" href={href("/task", { p: project, t: task.id })}>
+      <TaskName task={task} project={project} />
+    </a>
+  );
+}
+
+/** prNumber is a request's number, read off its address when it has no other. */
+export function prNumber(pr: PrLike): number {
+  if (pr.number) return pr.number;
+  const m = /\/(?:pull|merge_requests)\/(\d+)/.exec(pr.url ?? "");
+  return m ? Number(m[1]) : 0;
+}
+
+export function PrName({ pr, project }: { pr: PrLike; project: string }) {
+  const n = prNumber(pr);
+  const title = pr.title || prTitle(project, n);
+  const label = n ? `PR #${n}` : "PR";
+  return (
+    <span class="ref" data-ref="pr">
+      {title && <span class="ref-name">{title}</span>}
+      <span class={title ? "ref-id" : "ref-name"}>{label}</span>
+    </span>
+  );
+}
+
+/** PrLink is a request by name, opening on its host; plain text with no address. */
+export function PrLink({ pr, project }: { pr: PrLike; project: string }) {
+  if (!pr.url) return <PrName pr={pr} project={project} />;
+  return (
+    <a class="ref-link" href={pr.url} target="_blank" rel="noopener noreferrer">
+      <PrName pr={pr} project={project} />
+    </a>
+  );
+}
+
+/** TaskList draws several tasks as one line, each name first. */
+export function TaskList({ tasks, project }: { tasks: TaskLike[]; project: string }) {
+  return (
+    <>
+      {tasks.map((t, i) => (
+        <span key={t.id}>
+          {i > 0 && ", "}
+          <TaskLink task={t} project={project} />
+        </span>
+      ))}
+    </>
+  );
+}
 
 export function Phases({ status }: { status: RunStatus }) {
   const r = status.run;
@@ -43,9 +119,7 @@ export function Checks({ status }: { status: RunStatus }) {
   const c = s.checks;
   return (
     <div class="checks">
-      <a href={s.pr} target="_blank" rel="noopener noreferrer">
-        {s.pr.replace(/^https?:\/\/[^/]+\//, "")}
-      </a>
+      <PrLink pr={{ url: s.pr }} project={status.run?.root ?? ""} />
       {s.prState && <span class="tag">{s.prState.toLowerCase()}</span>}
       {c?.state && <span class={`tag checks-${c.state}`}>checks {c.state}</span>}
       {c?.failed.map((f) => (

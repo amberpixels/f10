@@ -11,12 +11,16 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/archive"
+	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
@@ -112,7 +116,8 @@ func (s *artifactService) files(ctx context.Context, project, task string) ([]ar
 }
 
 // listArtifacts is every file root keeps for task, in a fixed order: plan,
-// spike report, handoff, verdicts, findings rounds, then the demo's files.
+// spike report, handoff, verdicts, findings rounds, the demo's files, then
+// what finish or a re-plan archived.
 func listArtifacts(root storage.Root, task string) []artifactFile {
 	if root == "" {
 		return nil
@@ -120,34 +125,34 @@ func listArtifacts(root storage.Root, task string) []artifactFile {
 
 	var out []artifactFile
 
-	add := func(kind f10v1.ArtifactKind, name, title, path string) {
+	add := func(a *f10v1.Artifact, path string) {
 		fi, err := os.Lstat(path)
 		if err != nil || !fi.Mode().IsRegular() {
 			return
 		}
 
-		out = append(out, artifactFile{path: path, Artifact: &f10v1.Artifact{
-			Kind:        kind,
-			Name:        name,
-			Title:       title,
-			Size:        int32(min(fi.Size(), 1<<31-1)), //nolint:gosec // clamped
-			Modified:    timestamppb.New(fi.ModTime()),
-			ContentType: contentType(path),
-		}})
+		a.Size = int32(min(fi.Size(), 1<<31-1)) //nolint:gosec // clamped
+		a.Modified = timestamppb.New(fi.ModTime())
+		a.ContentType = contentType(path)
+		out = append(out, artifactFile{path: path, Artifact: a})
 	}
 
-	add(f10v1.ArtifactKind_ARTIFACT_KIND_PLAN, task, "Plan", root.Plan(task))
-	add(f10v1.ArtifactKind_ARTIFACT_KIND_SPIKE, task, "Spike report", filepath.Join(root.Spikes(), task+".md"))
-	add(f10v1.ArtifactKind_ARTIFACT_KIND_HANDOFF, task, "Handoff", filepath.Join(root.Handoffs(), task+".md"))
+	live := func(kind f10v1.ArtifactKind, name, title, path string) {
+		add(&f10v1.Artifact{Kind: kind, Name: name, Title: title}, path)
+	}
+
+	live(f10v1.ArtifactKind_ARTIFACT_KIND_PLAN, task, "Plan", root.Plan(task))
+	live(f10v1.ArtifactKind_ARTIFACT_KIND_SPIKE, task, "Spike report", root.Spike(task))
+	live(f10v1.ArtifactKind_ARTIFACT_KIND_HANDOFF, task, "Handoff", archive.TaskHandoff(root, task))
 
 	for _, p := range storage.Numbered(root.Verdicts(task)) {
 		n := strings.TrimSuffix(filepath.Base(p), ".md")
-		add(f10v1.ArtifactKind_ARTIFACT_KIND_VERDICT, n, cmp.Or(headerValue(p, "subject"), "Verdict "+n), p)
+		live(f10v1.ArtifactKind_ARTIFACT_KIND_VERDICT, n, cmp.Or(headerValue(p, "subject"), "Verdict "+n), p)
 	}
 
 	for _, p := range storage.Numbered(root.Reviews(task)) {
 		n := strings.TrimSuffix(filepath.Base(p), ".md")
-		add(f10v1.ArtifactKind_ARTIFACT_KIND_FINDINGS, n, "Review round "+n, p)
+		live(f10v1.ArtifactKind_ARTIFACT_KIND_FINDINGS, n, "Review round "+n, p)
 	}
 
 	demo := root.Demo(task)
@@ -172,12 +177,61 @@ func listArtifacts(root storage.Root, task string) []artifactFile {
 			title = "Demo report (published url)"
 		}
 
-		add(f10v1.ArtifactKind_ARTIFACT_KIND_DEMO, name, title, p)
+		live(f10v1.ArtifactKind_ARTIFACT_KIND_DEMO, name, title, p)
 
 		return nil
 	})
 
+	archived := func(kind f10v1.ArtifactKind, name, title, series, path string) {
+		add(&f10v1.Artifact{Kind: kind, Name: name, Title: title, Archived: true, Series: series}, path)
+	}
+
+	// newest first, by the file's time: a re-plan takes the lowest free name
+	for _, p := range archivedFiles(root.Archive(), task) {
+		name := strings.TrimSuffix(filepath.Base(p), ".md")
+		archived(f10v1.ArtifactKind_ARTIFACT_KIND_PLAN, name, "Plan (archived)", "", p)
+	}
+
+	for _, p := range archivedFiles(storage.ArchiveOf(root.Handoffs()), task) {
+		name := strings.TrimSuffix(filepath.Base(p), ".md")
+		archived(f10v1.ArtifactKind_ARTIFACT_KIND_HANDOFF, name, "Handoff (archived)", "", p)
+	}
+
+	reviews := storage.ArchiveOf(root.Reviews(""))
+	numbers := archive.SeriesNumbers(reviews, task)
+	slices.Reverse(numbers)
+
+	for _, n := range numbers {
+		series := task + "." + strconv.Itoa(n)
+
+		for _, p := range storage.Numbered(filepath.Join(reviews, series)) {
+			round := strings.TrimSuffix(filepath.Base(p), ".md")
+			archived(f10v1.ArtifactKind_ARTIFACT_KIND_FINDINGS, series+"/"+round, "Review round "+round, series, p)
+		}
+	}
+
 	return out
+}
+
+// archivedFiles is `<id>.md` and every `<id>.<n>.md` in an archive dir,
+// the one written last first. The n must be a number, so FT-1 never lists
+// FT-1.5's files for a tracker whose ids carry a dot.
+func archivedFiles(dir, id string) []string {
+	paths, _ := filepath.Glob(filepath.Join(dir, id+".*.md"))
+	paths = slices.DeleteFunc(paths, func(p string) bool {
+		mid := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(p), id+"."), ".md")
+		n, err := strconv.Atoi(mid)
+
+		return err != nil || n <= 0
+	})
+
+	if one := filepath.Join(dir, id+".md"); fsx.Exists(one) {
+		paths = append(paths, one)
+	}
+
+	slices.SortStableFunc(paths, func(a, b string) int { return archive.ModTime(b).Compare(archive.ModTime(a)) })
+
+	return paths
 }
 
 // headerValue is a `key: value` line from the header a verdict file opens

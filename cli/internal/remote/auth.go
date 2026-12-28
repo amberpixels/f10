@@ -15,11 +15,15 @@ import (
 // Auth refuses every remote call that does not carry a valid token with the
 // scope its procedure needs, before any handler runs. It writes Connect
 // errors, so a Connect client reads the refusal as one.
-func Auth(store *Store, next http.Handler) http.Handler {
+func Auth(store *Store, next http.Handler) http.Handler { return authWith(store.Verify, next) }
+
+// authWith is Auth over whatever says which token a secret is, so the local
+// listener's session goes through the same check as a saved token.
+func authWith(verify func(secret string) (Token, bool), next http.Handler) http.Handler {
 	ew := connect.NewErrorWriter()
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		tok, err := allowed(store, r)
+		tok, err := allowed(verify, r)
 		if err != nil {
 			_ = ew.Write(w, r, err)
 
@@ -40,7 +44,7 @@ func Auth(store *Store, next http.Handler) http.Handler {
 }
 
 // authenticate is the valid token r carries.
-func authenticate(store *Store, r *http.Request) (Token, error) {
+func authenticate(verify func(secret string) (Token, bool), r *http.Request) (Token, error) {
 	secret, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !ok || strings.TrimSpace(secret) == "" {
 		return Token{}, connect.NewError(
@@ -51,7 +55,7 @@ func authenticate(store *Store, r *http.Request) (Token, error) {
 		)
 	}
 
-	tok, ok := store.Verify(strings.TrimSpace(secret))
+	tok, ok := verify(strings.TrimSpace(secret))
 	if !ok {
 		return Token{}, connect.NewError(
 			connect.CodeUnauthenticated,
@@ -62,8 +66,8 @@ func authenticate(store *Store, r *http.Request) (Token, error) {
 	return tok, nil
 }
 
-func allowed(store *Store, r *http.Request) (Token, error) {
-	tok, err := authenticate(store, r)
+func allowed(verify func(secret string) (Token, bool), r *http.Request) (Token, error) {
+	tok, err := authenticate(verify, r)
 	if err != nil {
 		return Token{}, err
 	}
@@ -72,6 +76,11 @@ func allowed(store *Store, r *http.Request) (Token, error) {
 	if socketOnly[proc] {
 		return Token{}, connect.NewError(connect.CodePermissionDenied,
 			fmt.Errorf("%s is served only on the daemon's unix socket", proc))
+	}
+
+	if loopbackOnly[proc] {
+		return Token{}, connect.NewError(connect.CodePermissionDenied,
+			fmt.Errorf("%s is served only on the daemon's local listener, with no token", proc))
 	}
 
 	scope, ok := procedures[proc]

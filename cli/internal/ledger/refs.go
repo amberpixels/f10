@@ -3,6 +3,8 @@ package ledger
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/amberpixels/r3"
@@ -145,6 +147,55 @@ func LookupRefs(ctx context.Context, project string, ids []string) map[string]Ta
 	defer l.Close()
 
 	refs, err := l.Refs(ctx, project, ids)
+	if err != nil {
+		return nil
+	}
+
+	return refs
+}
+
+// FindRefs is the rows project holds whose id or title contains query, case
+// ignored, the one seen most recently first, at most limit. Filtered here
+// and not in SQL, since a project's rows are few.
+func (l *Ledger) FindRefs(ctx context.Context, project, query string, limit int) ([]TaskRef, error) {
+	rows, _, err := l.refs().List(ctx, r3.Query{
+		Filters:    r3.Filters{r3.Eq("project", project)},
+		Pagination: r3.Unpaginated(),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("ledger: %w", err)
+	}
+
+	query = strings.ToLower(strings.TrimSpace(query))
+
+	var out []TaskRef
+
+	for _, r := range rows {
+		if strings.Contains(strings.ToLower(r.ID), query) || strings.Contains(strings.ToLower(r.Title), query) {
+			out = append(out, r)
+		}
+	}
+
+	slices.SortStableFunc(out, func(a, b TaskRef) int { return b.SeenAt.Compare(a.SeenAt) })
+
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+
+	return out, nil
+}
+
+// SearchRefs is FindRefs on the ledger at Path, read without a write; a
+// missing database knows none.
+func SearchRefs(ctx context.Context, project, query string, limit int) []TaskRef {
+	l, err := OpenRead(ctx, Path(ctx))
+	if err != nil {
+		return nil
+	}
+
+	defer l.Close()
+
+	refs, err := l.FindRefs(ctx, project, query, limit)
 	if err != nil {
 		return nil
 	}

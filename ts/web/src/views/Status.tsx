@@ -7,7 +7,7 @@ import { ago, projectLabel } from "../format";
 import { href } from "../router";
 import { caller, can } from "../session";
 import { openAsks, runs, runsError } from "../store";
-import { Checks, Phases, Section, Stopped } from "./common";
+import { Checks, Phases, Section, Stopped, TaskLink } from "./common";
 import { AskForm, sendAnswer } from "./Inbox";
 
 export type RunState = "waiting" | "running" | "stopped" | "done";
@@ -86,17 +86,20 @@ export function RunCard({ status }: { status: RunStatus }) {
   const ask = r?.ask ? runAsk(openAsks.value, r.root, task) : undefined;
   const canAnswer = can(caller.value, P.answerAsk);
   // a run with no task is listed only for its ask, which the inbox answers
-  const to = task ? href("/task", { root: r?.root, t: task }) : "/inbox";
+  const root = r?.root ?? "";
   return (
     <div class={`card run ${r?.ask ? "has-ask" : ""}`}>
       <div class="run-head">
-        <a class="run-link" href={to}>
-          <strong>{task || r?.skill || "run"}</strong>
-        </a>
+        {task ? (
+          <TaskLink task={{ id: task, title }} project={root} />
+        ) : (
+          <a class="run-link" href="/inbox">
+            <strong>{r?.skill || "run"}</strong>
+          </a>
+        )}
         <Phases status={status} />
         <span class="muted small">{ago(r?.updated)}</span>
       </div>
-      {title && <div class="run-title">{title}</div>}
       {r?.leaf && (
         <div class="muted small">
           at {r.leaf}

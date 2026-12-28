@@ -9,8 +9,8 @@ import {
 } from "../../../gen/f10/v1/board_pb";
 import { message } from "../api";
 import { ago } from "../format";
-import { api, projects } from "../store";
-import { ProjectPicker, Section } from "./common";
+import { api, project as current, projects, rememberTitles, setProject } from "../store";
+import { PrLink, ProjectPicker, Section, TaskLink } from "./common";
 
 /** NextLine is a row's next move: its sentence, else the command a row
  * such as a task not started yet carries alone. */
@@ -54,13 +54,13 @@ export function staleLine(s: Source): string {
   return `${s.name} failed: ${s.error}` + (s.stale && s.readAt ? ` · showing what it read ${ago(s.readAt)}` : "");
 }
 
+/** Board is what changed in a project over the window. Where every task
+ * stands is the home, which reads the same saved board. */
 export function Board(props: { project: string }) {
-  const [project, setProject] = useState(props.project || projects.value[0]?.id || "");
-  const [view, setView] = useState(BoardView.STATE);
+  const project = props.project || current.value || projects.value[0]?.id || "";
   const [board, setBoard] = useState<BoardMsg | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     if (!project.trim()) return;
@@ -71,94 +71,65 @@ export function Board(props: { project: string }) {
         await loadBoard(
           (req) => api.board.getBoard(req),
           project,
-          view,
-          (b, more) => {
+          BoardView.CHANGES,
+          (b) => {
             if (gone) return;
+            rememberTitles(
+              project,
+              (b?.feed?.rows ?? []).flatMap((r) => (r.task?.ref ? [r.task.ref] : [])),
+              (b?.feed?.rows ?? []).flatMap((r) => (r.pr ? [r.pr] : [])),
+            );
             setBoard(b);
-            setRefreshing(more);
             setError("");
           },
         );
       } catch (e) {
         if (!gone) setError(message(e));
       } finally {
-        if (!gone) {
-          setBusy(false);
-          setRefreshing(false);
-        }
+        if (!gone) setBusy(false);
       }
     }, 300);
     return () => {
       gone = true;
       clearTimeout(t);
     };
-  }, [project, view]);
+  }, [project]);
 
   const failed = board?.sources.filter((s) => !s.ok && !s.skipped) ?? [];
 
   return (
-    <Section
-      title="Board"
-      aside={
-        <div class="toggle">
-          <button class={view === BoardView.STATE ? "on" : ""} onClick={() => setView(BoardView.STATE)}>
-            State
-          </button>
-          <button class={view === BoardView.CHANGES ? "on" : ""} onClick={() => setView(BoardView.CHANGES)}>
-            Changes
-          </button>
-        </div>
-      }
-    >
+    <Section title="Changes">
       <div class="card form">
         <ProjectPicker projects={projects.value} value={project} onChange={setProject} />
       </div>
       {error && <p class="error">{error}</p>}
       {busy && !board && <p class="muted">Loading…</p>}
-      {board && view === BoardView.STATE && (
-        <p class="muted small">
-          As of {ago(board.generatedAt)}
-          {refreshing && " · refreshing…"}
-        </p>
-      )}
       {failed.map((s) => (
         <p key={s.name} class="error small">
           {staleLine(s)}
         </p>
       ))}
-      {board && view === BoardView.STATE && (
-        <div class="table">
-          {board.rows.length === 0 && <p class="muted">No open tasks.</p>}
-          {board.rows.map((r) => (
-            <div key={r.key} class="card row-card">
-              <div class="run-head">
-                <strong>{r.task?.ref?.id}</strong>
-                <span class="tag">{r.stage}</span>
-                <span class="muted small">{ago(r.lastActivity)}</span>
-              </div>
-              <div class="run-title">{r.task?.ref?.title}</div>
-              {r.where?.pr && (
-                <a href={r.where.pr.url} target="_blank" rel="noopener noreferrer">
-                  #{r.where.pr.number} {r.where.pr.checks && `· checks ${r.where.pr.checks}`}
-                </a>
-              )}
-              {r.blockedBy.length > 0 && <p class="muted small">blocked by {r.blockedBy.join(", ")}</p>}
-              <NextLine next={r.next} />
-            </div>
-          ))}
-        </div>
-      )}
-      {board && view === BoardView.CHANGES && (
+      {board && (
         <div class="table">
           {(board.feed?.rows.length ?? 0) === 0 && <p class="muted">Nothing changed in this window.</p>}
           {board.feed?.rows.map((r) => (
             <div key={r.key} class="card row-card">
               <div class="run-head">
-                <strong>{r.task?.ref?.id ?? (r.pr ? `#${r.pr.number}` : r.key)}</strong>
+                {r.task?.ref ? (
+                  <TaskLink task={r.task.ref} project={project} />
+                ) : r.pr ? (
+                  <PrLink pr={r.pr} project={project} />
+                ) : (
+                  <strong>{r.key}</strong>
+                )}
                 <span class="tag">{r.group}</span>
                 <span class="muted small">{ago(r.at)}</span>
               </div>
-              <div class="run-title">{r.task?.ref?.title ?? r.pr?.title}</div>
+              {r.task?.ref && r.pr && (
+                <div class="small">
+                  <PrLink pr={r.pr} project={project} />
+                </div>
+              )}
               {r.summary && <p class="small">{r.summary}</p>}
             </div>
           ))}

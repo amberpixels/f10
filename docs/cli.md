@@ -155,6 +155,7 @@ f10 status [id] [--all] [--json | --plain] | --batches [--all] [--json] | --foll
 f10 standup [--since <time> | --week] [-C <checkout>]... [--group <name>]... [--all] [--json]   # your commits and PRs since your last standup, grouped by project and task
 f10 standup mark --since <time> [--at <time>]      # record a standup as reported: the next one starts where it ended
 f10 board [<window> | --since <window>] [--state] [--remote] [-C <checkout>]... [--group <name>]... [--all] [--detail] [--by person] [--json | --html] [--out <path>]   # what changed today (else the last working day); --state: where every task stands; one project or several
+f10 dashboard [-C <checkout>] [--link]   # open the project's home in the browser, signed in: its tasks, each opening a card with its plan, verdicts, findings, demo and PR; --link prints the link and opens nothing
 f10 atlas [-C <checkout>]... [--group <name>]... [--all] [--json] [--out <path>]   # your public projects: what ~/.f10/atlas.md declares and what their git history says
 f10 stats [--since 30d] [<id>]   # active minutes per task by step group, with size and density; a median row; an id adds its steps
 f10 history <path>... [--since 180d] [--task <id>] [--json]   # what the tasks that touched these files went through, in at most 15 lines
@@ -1784,6 +1785,8 @@ The rest of `f10.v1` and `agents.v1` serve tasks, runs, the board, events and ag
   Their output, `--json` shapes and exit codes are what they were in process, with one difference in timing. A write prints what the daemon wrote for it: its stdout, then its stderr. So the lines a command reports while it works, such as `f10 finish` waiting on checks, print once the call returns, not as they happen. A read renders the model the daemon read, with the command's own renderer. A refusal carries its exit code and what the command printed before it failed.
   Each call passes where it runs: its directory and `-C` checkout, its Claude session and its Herdr workspace. It also passes its environment, and whether its output is a terminal, for links. The daemon honors that only on the socket.
   `GetBoard` takes a `freshness`. Unset, it reads every source, as `f10 board` does. `BOARD_FRESHNESS_SAVED` returns the board as last read and saved, at once, with the time of that read in `generated_at`, and reads in full when none is saved. The reply's `saved` says which it was. A client draws a saved board with its age, then asks again with `freshness` unset and replaces it. Two full reads of one project asked for at the same time share one read. Only a checkout's state view over its default window is saved (`docs/board.md`, **Sources**).
+  A state board's rows carry `mine`, true for a row of this machine's user. The user is the person their git `user.email` in the main checkout and their host login resolve to, through the same `people` map that groups the rows, so a row is never marked for one person and grouped under another. The login is read beside the board's sources and saved with them. The Board JSON does not carry the mark.
+  `GetTaskCard` returns everything about one task in one call, each part absent when it does not exist: its ref, its PR with checks and review state, the PRs of its earlier review series, its demo (a local page, a published url, or both), its plan, its verdicts with what the run did with each, its findings by round with the verdict and reason resolve gave each, its handoff, and the tasks it waits on with their titles. It reads the saved board first, then the ledger's task refs, and asks the tracker only for a task neither knows. `ListArtifacts` also lists what finish and a re-plan archived, marked `archived`, under their archive names (`FT-12.1` for a plan, `FT-12.1/2` for round 2 of a findings series). `FindTasks` lists the tasks this machine has read whose id or title contains a query, from the ledger alone.
   When the daemon cannot start, the command fails with the daemon's error. Off unix, where no daemon runs, the commands serve the same API in their own process.
   `f10 finish` run from the task's own workspace closes that workspace itself, after it printed the report, because a close inside the daemon would end the command before it printed anything.
 - **Left in process.** The step plumbing that runs inside an agent's worktree stays local, because routing it through the daemon adds a failure point to every step. That plumbing is `trace`, `lore`, `pr create`, `pr edit`, `review round`, `task ref` and the like.
@@ -1811,12 +1814,13 @@ Then it prints each watched project: the pass running now and since when, else i
   | scope | methods |
   |---|---|
   | any token | `Hello` |
-  | `read` | `GetDaemonStatus`, `GetTask`, `GetRunStatus`, `GetBoard`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `ListProjects`, `ListBatches` |
+  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `ListProjects`, `ListBatches` |
   | `answer` | `AnswerAsk` |
   | `steer` | `SendText`, `Forward` |
   | `start` | `Start`, `StartBatch`, `Resume`, `StopBatch`, `CreateTask` |
   | `finish` | `Finish`, `CloseWorkspace` |
-  | socket only | `StopDaemon`, `WatchProject` |
+  | socket only | `StopDaemon`, `WatchProject`, `Nudge`, `RetryCertificate`, `OpenDashboard` |
+  | local listener only, no token | `ExchangeDashboardCode` |
 
   `Drive`, `ListDrives` and `CancelDrive` are the old names of `StartBatch`, `ListBatches` and `StopBatch`.
   They stay in the schema under the same scopes, marked deprecated, and answer `unimplemented`.
@@ -1829,11 +1833,17 @@ Then it prints each watched project: the pass running now and since when, else i
   You sign in once with a device token, and the browser keeps it. A refused token signs the page out.
   Once the certificate is in place, the `http://` address redirects to the `https://` one. The browser keeps the token per address, so you sign in once more there.
   The app has these screens:
-  - **Runs**: the live runs that hold a task, or that ask you something, grouped by project. A run shows its PR's checks and, if it stopped, why. In a project, runs waiting on you come first, then running ones, then stopped ones. Finished runs fold into a "done" row, opened with a tap. Projects with live runs come first, the most recently updated first.
+  - **Home** (`/project`): the project's tasks from the saved board, drawn at once and then refreshed. Your own tasks come first, then everyone else's, folded past the first dozen. A search filters by title, id, stage and person, and also lists tasks the board no longer holds (`FindTasks`). The page opens on the home of the project last picked.
+  - **A task** (`/task`): its card, read with `GetTaskCard`. It shows the tracker link, the PR with its checks and review state, the demo report, the plan, the verdicts, the findings of each review round with how each was settled, the handoff and the tasks it depends on. A part that does not exist is left out, and a finished task's archived files are found. While a run holds the task, the card also shows its flow and a box that sends a command or a note to its agent, as `f10 forward` does (`Forward`). The files are read through `GetArtifact`, by kind and name, never by path.
+  - **A demo report** (`/demo`): the report inside the page, in a frame that runs no script and shares nothing with the page around it. Above it are a link back to the task and one on to the next task in the home's order, to its demo when it has one. A report that was only published opens on its own site.
+  - **Runs** (`/runs`): the live runs that hold a task, or that ask you something, grouped by project. A run shows its PR's checks and, if it stopped, why. In a project, runs waiting on you come first, then running ones, then stopped ones. Finished runs fold into a "done" row, opened with a tap. Projects with live runs come first, the most recently updated first.
   - **Agents** (`/agents`): every agent the agent host reports, grouped by project. Each shows its workspace, the task it holds, and its status: working, idle, or blocked on an ask. The agent in a project's main checkout is marked as the main session. With the `steer` scope, each agent has a box that sends it a prompt (`SendText`).
   - **Inbox** (`/inbox`): the open asks, each answered in place by tapping an option. Below them come the asks answered since midnight.
-  - **A task**: its flow and a box that sends a command or a note to its agent, as `f10 forward` does (`Forward`). It also shows the plan, the spike report and the handoff. It shows the verdicts, the findings and the demo report. The files are read through `ListArtifacts` and `GetArtifact`, by kind and name, never by path.
-  - **Board**, **Start** (start one task or several, a range, a plan-only run or a discussion) and **Capture** (create a task).
+  - **Changes** (`/board`): what changed in the project over the window, each row opening its task's card.
+  - **Start** (start one task or several, a range, a plan-only run or a discussion) and **Capture** (create a task).
+
+  Every page draws a task or a PR name first and number second, through one pair of components, so none shows a bare number while its title is known. A page that holds an id alone, such as a run, takes the title from a board or a card already read.
+  On this machine, `f10 dashboard` opens the same app on `127.0.0.1` with no device token (**Dashboard** below).
 
   A screen or button that the token's scopes do not allow is hidden.
   Live updates come from `WatchEvents`.
@@ -2312,6 +2322,27 @@ On a repository nothing ever traced, read with `--remote`, every in-progress row
 The next action is a command where one exists (`f10 finish FT-71`, `/f10:resolve FT-71`), else a sentence.
 Rows draw under `in progress`, `next` and `done`; a task waiting only on its unmerged base, with nothing of its own started, stays under `next`, after the tasks that can start now.
 Inside a session, `/f10:board` runs the command with the same flags and prints its output; with `--state` it offers the rows whose next action is a command: the in-progress ones one per line, the `next` group as one line for its first task (`f10 start <id> and <N> more`), running none.
+
+## Dashboard
+
+`f10 dashboard` opens the web client in the browser at the project's home, signed in as this machine's user.
+It needs no Tailscale and no device token.
+
+- **The listener.** The daemon serves the page on `127.0.0.1`, port 7411 by default, or `local_port` in `remote/config.json`.
+  It binds on the first `f10 dashboard` and stays up until the daemon stops, whether `f10 remote` is on or off, so a machine that never runs the command has no such listener.
+  When the port is taken, the daemon binds a free one, and the command prints the address it got.
+  When no port can be bound, the daemon keeps running and the command prints the reason and exits 1.
+  The listener answers only a request named for `127.0.0.1` or `localhost` on its own port, so a page on another site that points a name at this machine reads nothing.
+- **The link.** The command prints `http://127.0.0.1:<port>/project?p=<main checkout>#code=<code>` and opens it. `--link` prints it and opens nothing.
+  In a worktree the link names the project's main checkout, and outside a project it opens the page's own landing.
+  The code works once and for a minute. The page removes it from the address, exchanges it for the listener's token and keeps that token as it keeps a device token.
+  So what a process list, a terminal's scrollback or the browser's history holds is a spent code, never the token.
+- **The session.** The token carries every scope, because its holder is the machine's user, and it lives only in the daemon's memory.
+  A daemon restart ends it, which every f10 update causes. The page then says to run `f10 dashboard`, which signs the same tab's address in again.
+  A device token from `f10 remote token add` works on this listener too, with its own scopes.
+- **The pages.** The home lists the project's tasks from the saved board and refreshes it, your own first, with a search over titles, ids, stages and people.
+  The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
+  Each task opens its card (**Remote**, **The web client**).
 
 ## Atlas
 

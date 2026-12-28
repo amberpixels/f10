@@ -4,6 +4,10 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { Next, PrRef, ReviewFacts } from "./board_pb";
+import { file_f10_v1_board } from "./board_pb";
+import type { TaskRef } from "./tasks_pb";
+import { file_f10_v1_tasks } from "./tasks_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
@@ -12,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/artifacts.proto.
  */
 export const file_f10_v1_artifacts: GenFile = /*@__PURE__*/
-  fileDesc("ChZmMTAvdjEvYXJ0aWZhY3RzLnByb3RvEgZmMTAudjEinQEKCEFydGlmYWN0EiIKBGtpbmQYASABKA4yFC5mMTAudjEuQXJ0aWZhY3RLaW5kEgwKBG5hbWUYAiABKAkSDQoFdGl0bGUYAyABKAkSDAoEc2l6ZRgEIAEoBRIsCghtb2RpZmllZBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoMY29udGVudF90eXBlGAYgASgJIjUKFExpc3RBcnRpZmFjdHNSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEdGFzaxgCIAEoCSI8ChVMaXN0QXJ0aWZhY3RzUmVzcG9uc2USIwoJYXJ0aWZhY3RzGAEgAygLMhAuZjEwLnYxLkFydGlmYWN0ImUKEkdldEFydGlmYWN0UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBHRhc2sYAiABKAkSIgoEa2luZBgDIAEoDjIULmYxMC52MS5BcnRpZmFjdEtpbmQSDAoEbmFtZRgEIAEoCSJKChNHZXRBcnRpZmFjdFJlc3BvbnNlEiIKCGFydGlmYWN0GAEgASgLMhAuZjEwLnYxLkFydGlmYWN0Eg8KB2NvbnRlbnQYAiABKAwqyAEKDEFydGlmYWN0S2luZBIdChlBUlRJRkFDVF9LSU5EX1VOU1BFQ0lGSUVEEAASFgoSQVJUSUZBQ1RfS0lORF9QTEFOEAESFwoTQVJUSUZBQ1RfS0lORF9TUElLRRACEhkKFUFSVElGQUNUX0tJTkRfSEFORE9GRhADEhYKEkFSVElGQUNUX0tJTkRfREVNTxAEEhkKFUFSVElGQUNUX0tJTkRfVkVSRElDVBAFEhoKFkFSVElGQUNUX0tJTkRfRklORElOR1MQBjKnAQoPQXJ0aWZhY3RTZXJ2aWNlEkwKDUxpc3RBcnRpZmFjdHMSHC5mMTAudjEuTGlzdEFydGlmYWN0c1JlcXVlc3QaHS5mMTAudjEuTGlzdEFydGlmYWN0c1Jlc3BvbnNlEkYKC0dldEFydGlmYWN0EhouZjEwLnYxLkdldEFydGlmYWN0UmVxdWVzdBobLmYxMC52MS5HZXRBcnRpZmFjdFJlc3BvbnNlQoYBCgpjb20uZjEwLnYxQg5BcnRpZmFjdHNQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChZmMTAvdjEvYXJ0aWZhY3RzLnByb3RvEgZmMTAudjEivwEKCEFydGlmYWN0EiIKBGtpbmQYASABKA4yFC5mMTAudjEuQXJ0aWZhY3RLaW5kEgwKBG5hbWUYAiABKAkSDQoFdGl0bGUYAyABKAkSDAoEc2l6ZRgEIAEoBRIsCghtb2RpZmllZBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoMY29udGVudF90eXBlGAYgASgJEhAKCGFyY2hpdmVkGAcgASgIEg4KBnNlcmllcxgIIAEoCSI1ChRMaXN0QXJ0aWZhY3RzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBHRhc2sYAiABKAkiPAoVTGlzdEFydGlmYWN0c1Jlc3BvbnNlEiMKCWFydGlmYWN0cxgBIAMoCzIQLmYxMC52MS5BcnRpZmFjdCJlChJHZXRBcnRpZmFjdFJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEiIKBGtpbmQYAyABKA4yFC5mMTAudjEuQXJ0aWZhY3RLaW5kEgwKBG5hbWUYBCABKAkiSgoTR2V0QXJ0aWZhY3RSZXNwb25zZRIiCghhcnRpZmFjdBgBIAEoCzIQLmYxMC52MS5BcnRpZmFjdBIPCgdjb250ZW50GAIgASgMIjMKEkdldFRhc2tDYXJkUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBHRhc2sYAiABKAkiNQoTR2V0VGFza0NhcmRSZXNwb25zZRIeCgRjYXJkGAEgASgLMhAuZjEwLnYxLlRhc2tDYXJkIvQDCghUYXNrQ2FyZBIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSDQoFc3RhZ2UYAiABKAkSGQoCcHIYAyABKAsyDS5mMTAudjEuUHJSZWYSIwoGcmV2aWV3GAQgASgLMhMuZjEwLnYxLlJldmlld0ZhY3RzEiIKC2VhcmxpZXJfcHJzGAUgAygLMg0uZjEwLnYxLlByUmVmEhoKBGRlbW8YBiABKAsyDC5mMTAudjEuRGVtbxIeCgRwbGFuGAcgASgLMhAuZjEwLnYxLkFydGlmYWN0EicKDWVhcmxpZXJfcGxhbnMYCCADKAsyEC5mMTAudjEuQXJ0aWZhY3QSHwoFc3Bpa2UYCSABKAsyEC5mMTAudjEuQXJ0aWZhY3QSIQoHaGFuZG9mZhgKIAEoCzIQLmYxMC52MS5BcnRpZmFjdBIlCgh2ZXJkaWN0cxgLIAMoCzITLmYxMC52MS5DYXJkVmVyZGljdBIlCgZyb3VuZHMYDCADKAsyFS5mMTAudjEuRmluZGluZ3NSb3VuZBIeCgVhZnRlchgNIAEoCzIPLmYxMC52MS5UYXNrUmVmEiMKCmJsb2NrZWRfYnkYDiADKAsyDy5mMTAudjEuVGFza1JlZhIaCgRuZXh0GA8gASgLMgwuZjEwLnYxLk5leHQiNQoERGVtbxIgCgZyZXBvcnQYASABKAsyEC5mMTAudjEuQXJ0aWZhY3QSCwoDdXJsGAIgASgJImwKC0NhcmRWZXJkaWN0Eh4KBGZpbGUYASABKAsyEC5mMTAudjEuQXJ0aWZhY3QSDgoGanVkZ2VkGAIgASgJEg8KB3ZlcmRpY3QYAyABKAkSDgoGcmVhc29uGAQgASgJEgwKBGRvbmUYBSABKAkiiAEKDUZpbmRpbmdzUm91bmQSHgoEZmlsZRgBIAEoCzIQLmYxMC52MS5BcnRpZmFjdBINCgVyb3VuZBgCIAEoBRIQCghyZXZpZXdlchgDIAEoCRIPCgd2ZXJkaWN0GAQgASgJEiUKCGZpbmRpbmdzGAUgAygLMhMuZjEwLnYxLkNhcmRGaW5kaW5nInwKC0NhcmRGaW5kaW5nEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEhAKCHNldmVyaXR5GAMgASgJEhAKCGNhdGVnb3J5GAQgASgJEg8KB3ZlcmRpY3QYBSABKAkSDgoGcmVhc29uGAYgASgJEg0KBXdoZXJlGAcgASgJKsgBCgxBcnRpZmFjdEtpbmQSHQoZQVJUSUZBQ1RfS0lORF9VTlNQRUNJRklFRBAAEhYKEkFSVElGQUNUX0tJTkRfUExBThABEhcKE0FSVElGQUNUX0tJTkRfU1BJS0UQAhIZChVBUlRJRkFDVF9LSU5EX0hBTkRPRkYQAxIWChJBUlRJRkFDVF9LSU5EX0RFTU8QBBIZChVBUlRJRkFDVF9LSU5EX1ZFUkRJQ1QQBRIaChZBUlRJRkFDVF9LSU5EX0ZJTkRJTkdTEAYy7wEKD0FydGlmYWN0U2VydmljZRJMCg1MaXN0QXJ0aWZhY3RzEhwuZjEwLnYxLkxpc3RBcnRpZmFjdHNSZXF1ZXN0Gh0uZjEwLnYxLkxpc3RBcnRpZmFjdHNSZXNwb25zZRJGCgtHZXRBcnRpZmFjdBIaLmYxMC52MS5HZXRBcnRpZmFjdFJlcXVlc3QaGy5mMTAudjEuR2V0QXJ0aWZhY3RSZXNwb25zZRJGCgtHZXRUYXNrQ2FyZBIaLmYxMC52MS5HZXRUYXNrQ2FyZFJlcXVlc3QaGy5mMTAudjEuR2V0VGFza0NhcmRSZXNwb25zZUKGAQoKY29tLmYxMC52MUIOQXJ0aWZhY3RzUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM", [file_f10_v1_board, file_f10_v1_tasks, file_google_protobuf_timestamp]);
 
 /**
  * An Artifact is one file of a task.
@@ -55,6 +59,23 @@ export type Artifact = Message<"f10.v1.Artifact"> & {
    * @generated from field: string content_type = 6;
    */
   contentType: string;
+
+  /**
+   * archived marks a file finish or a re-plan moved to the archive. Its
+   * name is then its archive name: FT-12.1 for a plan, FT-12.1/2 for
+   * round 2 of a findings series.
+   *
+   * @generated from field: bool archived = 7;
+   */
+  archived: boolean;
+
+  /**
+   * series is the archived findings series a round belongs to, such as
+   * FT-12.1; empty for the open series.
+   *
+   * @generated from field: string series = 8;
+   */
+  series: string;
 };
 
 /**
@@ -160,6 +181,318 @@ export const GetArtifactResponseSchema: GenMessage<GetArtifactResponse> = /*@__P
   messageDesc(file_f10_v1_artifacts, 4);
 
 /**
+ * @generated from message f10.v1.GetTaskCardRequest
+ */
+export type GetTaskCardRequest = Message<"f10.v1.GetTaskCardRequest"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string task = 2;
+   */
+  task: string;
+};
+
+/**
+ * Describes the message f10.v1.GetTaskCardRequest.
+ * Use `create(GetTaskCardRequestSchema)` to create a new message.
+ */
+export const GetTaskCardRequestSchema: GenMessage<GetTaskCardRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_artifacts, 5);
+
+/**
+ * @generated from message f10.v1.GetTaskCardResponse
+ */
+export type GetTaskCardResponse = Message<"f10.v1.GetTaskCardResponse"> & {
+  /**
+   * @generated from field: f10.v1.TaskCard card = 1;
+   */
+  card?: TaskCard | undefined;
+};
+
+/**
+ * Describes the message f10.v1.GetTaskCardResponse.
+ * Use `create(GetTaskCardResponseSchema)` to create a new message.
+ */
+export const GetTaskCardResponseSchema: GenMessage<GetTaskCardResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_artifacts, 6);
+
+/**
+ * A TaskCard is one task with everything that hangs on it.
+ *
+ * @generated from message f10.v1.TaskCard
+ */
+export type TaskCard = Message<"f10.v1.TaskCard"> & {
+  /**
+   * task has the id alone when no source on this machine knows the title.
+   *
+   * @generated from field: f10.v1.TaskRef task = 1;
+   */
+  task?: TaskRef | undefined;
+
+  /**
+   * stage is the board's word for where the task stands, empty for a task
+   * the saved board does not hold.
+   *
+   * @generated from field: string stage = 2;
+   */
+  stage: string;
+
+  /**
+   * pr is the task's request, with its title, state and checks where the
+   * saved board holds them, else its number alone.
+   *
+   * @generated from field: f10.v1.PrRef pr = 3;
+   */
+  pr?: PrRef | undefined;
+
+  /**
+   * @generated from field: f10.v1.ReviewFacts review = 4;
+   */
+  review?: ReviewFacts | undefined;
+
+  /**
+   * earlier_prs are the requests of the task's finished review series.
+   *
+   * @generated from field: repeated f10.v1.PrRef earlier_prs = 5;
+   */
+  earlierPrs: PrRef[];
+
+  /**
+   * @generated from field: f10.v1.Demo demo = 6;
+   */
+  demo?: Demo | undefined;
+
+  /**
+   * @generated from field: f10.v1.Artifact plan = 7;
+   */
+  plan?: Artifact | undefined;
+
+  /**
+   * earlier_plans are the plans a re-plan or a finish archived, when a
+   * newer one stands in plan.
+   *
+   * @generated from field: repeated f10.v1.Artifact earlier_plans = 8;
+   */
+  earlierPlans: Artifact[];
+
+  /**
+   * @generated from field: f10.v1.Artifact spike = 9;
+   */
+  spike?: Artifact | undefined;
+
+  /**
+   * @generated from field: f10.v1.Artifact handoff = 10;
+   */
+  handoff?: Artifact | undefined;
+
+  /**
+   * @generated from field: repeated f10.v1.CardVerdict verdicts = 11;
+   */
+  verdicts: CardVerdict[];
+
+  /**
+   * rounds are the findings files, the open series first, then the
+   * archived ones, newest first.
+   *
+   * @generated from field: repeated f10.v1.FindingsRound rounds = 12;
+   */
+  rounds: FindingsRound[];
+
+  /**
+   * after is the task this one builds on.
+   *
+   * @generated from field: f10.v1.TaskRef after = 13;
+   */
+  after?: TaskRef | undefined;
+
+  /**
+   * @generated from field: repeated f10.v1.TaskRef blocked_by = 14;
+   */
+  blockedBy: TaskRef[];
+
+  /**
+   * @generated from field: f10.v1.Next next = 15;
+   */
+  next?: Next | undefined;
+};
+
+/**
+ * Describes the message f10.v1.TaskCard.
+ * Use `create(TaskCardSchema)` to create a new message.
+ */
+export const TaskCardSchema: GenMessage<TaskCard> = /*@__PURE__*/
+  messageDesc(file_f10_v1_artifacts, 7);
+
+/**
+ * A Demo is a task's demo report: a local page, a published one, or both.
+ *
+ * @generated from message f10.v1.Demo
+ */
+export type Demo = Message<"f10.v1.Demo"> & {
+  /**
+   * report is the local page, absent for a demo that was only published.
+   *
+   * @generated from field: f10.v1.Artifact report = 1;
+   */
+  report?: Artifact | undefined;
+
+  /**
+   * url is where the report was published, empty for none.
+   *
+   * @generated from field: string url = 2;
+   */
+  url: string;
+};
+
+/**
+ * Describes the message f10.v1.Demo.
+ * Use `create(DemoSchema)` to create a new message.
+ */
+export const DemoSchema: GenMessage<Demo> = /*@__PURE__*/
+  messageDesc(file_f10_v1_artifacts, 8);
+
+/**
+ * A CardVerdict is one judge verdict on the task.
+ *
+ * @generated from message f10.v1.CardVerdict
+ */
+export type CardVerdict = Message<"f10.v1.CardVerdict"> & {
+  /**
+   * @generated from field: f10.v1.Artifact file = 1;
+   */
+  file?: Artifact | undefined;
+
+  /**
+   * judged is task, plan or change.
+   *
+   * @generated from field: string judged = 2;
+   */
+  judged: string;
+
+  /**
+   * verdict is proceed, proceed with changes, rethink or stop.
+   *
+   * @generated from field: string verdict = 3;
+   */
+  verdict: string;
+
+  /**
+   * @generated from field: string reason = 4;
+   */
+  reason: string;
+
+  /**
+   * done is what the run did with the verdict, such as "folded into plan".
+   *
+   * @generated from field: string done = 5;
+   */
+  done: string;
+};
+
+/**
+ * Describes the message f10.v1.CardVerdict.
+ * Use `create(CardVerdictSchema)` to create a new message.
+ */
+export const CardVerdictSchema: GenMessage<CardVerdict> = /*@__PURE__*/
+  messageDesc(file_f10_v1_artifacts, 9);
+
+/**
+ * A FindingsRound is one review round's findings file.
+ *
+ * @generated from message f10.v1.FindingsRound
+ */
+export type FindingsRound = Message<"f10.v1.FindingsRound"> & {
+  /**
+   * @generated from field: f10.v1.Artifact file = 1;
+   */
+  file?: Artifact | undefined;
+
+  /**
+   * @generated from field: int32 round = 2;
+   */
+  round: number;
+
+  /**
+   * @generated from field: string reviewer = 3;
+   */
+  reviewer: string;
+
+  /**
+   * verdict is clean or findings, empty for a file that does not parse.
+   *
+   * @generated from field: string verdict = 4;
+   */
+  verdict: string;
+
+  /**
+   * @generated from field: repeated f10.v1.CardFinding findings = 5;
+   */
+  findings: CardFinding[];
+};
+
+/**
+ * Describes the message f10.v1.FindingsRound.
+ * Use `create(FindingsRoundSchema)` to create a new message.
+ */
+export const FindingsRoundSchema: GenMessage<FindingsRound> = /*@__PURE__*/
+  messageDesc(file_f10_v1_artifacts, 10);
+
+/**
+ * A CardFinding is one finding and how it was settled.
+ *
+ * @generated from message f10.v1.CardFinding
+ */
+export type CardFinding = Message<"f10.v1.CardFinding"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string severity = 3;
+   */
+  severity: string;
+
+  /**
+   * @generated from field: string category = 4;
+   */
+  category: string;
+
+  /**
+   * verdict is how resolve settled it: fix, skip or ask, as written; empty
+   * while it is open.
+   *
+   * @generated from field: string verdict = 5;
+   */
+  verdict: string;
+
+  /**
+   * @generated from field: string reason = 6;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: string where = 7;
+   */
+  where: string;
+};
+
+/**
+ * Describes the message f10.v1.CardFinding.
+ * Use `create(CardFindingSchema)` to create a new message.
+ */
+export const CardFindingSchema: GenMessage<CardFinding> = /*@__PURE__*/
+  messageDesc(file_f10_v1_artifacts, 11);
+
+/**
  * ArtifactKind is what an artifact is to its task.
  *
  * @generated from enum f10.v1.ArtifactKind
@@ -241,6 +574,19 @@ export const ArtifactService: GenService<{
     methodKind: "unary";
     input: typeof GetArtifactRequestSchema;
     output: typeof GetArtifactResponseSchema;
+  },
+  /**
+   * GetTaskCard is everything f10 knows about one task, each part absent
+   * when it does not exist: its tracker ref, PR, demo, plan, verdicts,
+   * findings with how each was settled, handoff and what it depends on. A
+   * finished task's archived files are found too.
+   *
+   * @generated from rpc f10.v1.ArtifactService.GetTaskCard
+   */
+  getTaskCard: {
+    methodKind: "unary";
+    input: typeof GetTaskCardRequestSchema;
+    output: typeof GetTaskCardResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_f10_v1_artifacts, 0);

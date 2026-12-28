@@ -39,6 +39,9 @@ const (
 	// ArtifactServiceGetArtifactProcedure is the fully-qualified name of the ArtifactService's
 	// GetArtifact RPC.
 	ArtifactServiceGetArtifactProcedure = "/f10.v1.ArtifactService/GetArtifact"
+	// ArtifactServiceGetTaskCardProcedure is the fully-qualified name of the ArtifactService's
+	// GetTaskCard RPC.
+	ArtifactServiceGetTaskCardProcedure = "/f10.v1.ArtifactService/GetTaskCard"
 )
 
 // ArtifactServiceClient is a client for the f10.v1.ArtifactService service.
@@ -49,6 +52,11 @@ type ArtifactServiceClient interface {
 	// GetArtifact reads one of a task's files, by the kind and name
 	// ListArtifacts gave it.
 	GetArtifact(context.Context, *connect.Request[v1.GetArtifactRequest]) (*connect.Response[v1.GetArtifactResponse], error)
+	// GetTaskCard is everything f10 knows about one task, each part absent
+	// when it does not exist: its tracker ref, PR, demo, plan, verdicts,
+	// findings with how each was settled, handoff and what it depends on. A
+	// finished task's archived files are found too.
+	GetTaskCard(context.Context, *connect.Request[v1.GetTaskCardRequest]) (*connect.Response[v1.GetTaskCardResponse], error)
 }
 
 // NewArtifactServiceClient constructs a client for the f10.v1.ArtifactService service. By default,
@@ -74,6 +82,12 @@ func NewArtifactServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(artifactServiceMethods.ByName("GetArtifact")),
 			connect.WithClientOptions(opts...),
 		),
+		getTaskCard: connect.NewClient[v1.GetTaskCardRequest, v1.GetTaskCardResponse](
+			httpClient,
+			baseURL+ArtifactServiceGetTaskCardProcedure,
+			connect.WithSchema(artifactServiceMethods.ByName("GetTaskCard")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -81,6 +95,7 @@ func NewArtifactServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 type artifactServiceClient struct {
 	listArtifacts *connect.Client[v1.ListArtifactsRequest, v1.ListArtifactsResponse]
 	getArtifact   *connect.Client[v1.GetArtifactRequest, v1.GetArtifactResponse]
+	getTaskCard   *connect.Client[v1.GetTaskCardRequest, v1.GetTaskCardResponse]
 }
 
 // ListArtifacts calls f10.v1.ArtifactService.ListArtifacts.
@@ -93,6 +108,11 @@ func (c *artifactServiceClient) GetArtifact(ctx context.Context, req *connect.Re
 	return c.getArtifact.CallUnary(ctx, req)
 }
 
+// GetTaskCard calls f10.v1.ArtifactService.GetTaskCard.
+func (c *artifactServiceClient) GetTaskCard(ctx context.Context, req *connect.Request[v1.GetTaskCardRequest]) (*connect.Response[v1.GetTaskCardResponse], error) {
+	return c.getTaskCard.CallUnary(ctx, req)
+}
+
 // ArtifactServiceHandler is an implementation of the f10.v1.ArtifactService service.
 type ArtifactServiceHandler interface {
 	// ListArtifacts lists a task's files: its plan, spike report, handoff,
@@ -101,6 +121,11 @@ type ArtifactServiceHandler interface {
 	// GetArtifact reads one of a task's files, by the kind and name
 	// ListArtifacts gave it.
 	GetArtifact(context.Context, *connect.Request[v1.GetArtifactRequest]) (*connect.Response[v1.GetArtifactResponse], error)
+	// GetTaskCard is everything f10 knows about one task, each part absent
+	// when it does not exist: its tracker ref, PR, demo, plan, verdicts,
+	// findings with how each was settled, handoff and what it depends on. A
+	// finished task's archived files are found too.
+	GetTaskCard(context.Context, *connect.Request[v1.GetTaskCardRequest]) (*connect.Response[v1.GetTaskCardResponse], error)
 }
 
 // NewArtifactServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -122,12 +147,20 @@ func NewArtifactServiceHandler(svc ArtifactServiceHandler, opts ...connect.Handl
 		connect.WithSchema(artifactServiceMethods.ByName("GetArtifact")),
 		connect.WithHandlerOptions(opts...),
 	)
+	artifactServiceGetTaskCardHandler := connect.NewUnaryHandler(
+		ArtifactServiceGetTaskCardProcedure,
+		svc.GetTaskCard,
+		connect.WithSchema(artifactServiceMethods.ByName("GetTaskCard")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.ArtifactService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ArtifactServiceListArtifactsProcedure:
 			artifactServiceListArtifactsHandler.ServeHTTP(w, r)
 		case ArtifactServiceGetArtifactProcedure:
 			artifactServiceGetArtifactHandler.ServeHTTP(w, r)
+		case ArtifactServiceGetTaskCardProcedure:
+			artifactServiceGetTaskCardHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -143,4 +176,8 @@ func (UnimplementedArtifactServiceHandler) ListArtifacts(context.Context, *conne
 
 func (UnimplementedArtifactServiceHandler) GetArtifact(context.Context, *connect.Request[v1.GetArtifactRequest]) (*connect.Response[v1.GetArtifactResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ArtifactService.GetArtifact is not implemented"))
+}
+
+func (UnimplementedArtifactServiceHandler) GetTaskCard(context.Context, *connect.Request[v1.GetTaskCardRequest]) (*connect.Response[v1.GetTaskCardResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ArtifactService.GetTaskCard is not implemented"))
 }

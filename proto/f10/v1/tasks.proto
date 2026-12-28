@@ -11,6 +11,9 @@ service TaskService {
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
   // GetTask reads a task from a project's tracker, comments included.
   rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
+  // FindTasks lists the tasks this machine has read whose id or title
+  // contains the query, from the ledger alone: no tracker call.
+  rpc FindTasks(FindTasksRequest) returns (FindTasksResponse);
 }
 
 // A TaskRef names a task: its id, its title as the tracker holds it, and
@@ -86,4 +89,17 @@ message GetTaskResponse {
   // joined, and the images saved locally unless skip_images is set or
   // the caller's output is a terminal.
   string document = 2;
+}
+
+message FindTasksRequest {
+  string project = 1;
+  // query is matched against the id and the title, case ignored.
+  string query = 2;
+  // limit caps the reply; 0 means 20, and 50 is the most.
+  int32 limit = 3;
+}
+
+message FindTasksResponse {
+  // tasks are the matches, the one read most recently first.
+  repeated TaskRef tasks = 1;
 }

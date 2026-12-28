@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package f10.v1;
 
+import "f10/v1/board.proto";
+import "f10/v1/tasks.proto";
 import "google/protobuf/timestamp.proto";
 
 // ArtifactService reads the files f10 keeps for a task under the project's
@@ -15,6 +17,11 @@ service ArtifactService {
   // GetArtifact reads one of a task's files, by the kind and name
   // ListArtifacts gave it.
   rpc GetArtifact(GetArtifactRequest) returns (GetArtifactResponse);
+  // GetTaskCard is everything f10 knows about one task, each part absent
+  // when it does not exist: its tracker ref, PR, demo, plan, verdicts,
+  // findings with how each was settled, handoff and what it depends on. A
+  // finished task's archived files are found too.
+  rpc GetTaskCard(GetTaskCardRequest) returns (GetTaskCardResponse);
 }
 
 // ArtifactKind is what an artifact is to its task.
@@ -42,6 +49,13 @@ message Artifact {
   int32 size = 4;
   google.protobuf.Timestamp modified = 5;
   string content_type = 6;
+  // archived marks a file finish or a re-plan moved to the archive. Its
+  // name is then its archive name: FT-12.1 for a plan, FT-12.1/2 for
+  // round 2 of a findings series.
+  bool archived = 7;
+  // series is the archived findings series a round belongs to, such as
+  // FT-12.1; empty for the open series.
+  string series = 8;
 }
 
 message ListArtifactsRequest {
@@ -64,4 +78,86 @@ message GetArtifactRequest {
 message GetArtifactResponse {
   Artifact artifact = 1;
   bytes content = 2;
+}
+
+message GetTaskCardRequest {
+  string project = 1;
+  string task = 2;
+}
+
+message GetTaskCardResponse {
+  TaskCard card = 1;
+}
+
+// A TaskCard is one task with everything that hangs on it.
+message TaskCard {
+  // task has the id alone when no source on this machine knows the title.
+  TaskRef task = 1;
+  // stage is the board's word for where the task stands, empty for a task
+  // the saved board does not hold.
+  string stage = 2;
+  // pr is the task's request, with its title, state and checks where the
+  // saved board holds them, else its number alone.
+  PrRef pr = 3;
+  ReviewFacts review = 4;
+  // earlier_prs are the requests of the task's finished review series.
+  repeated PrRef earlier_prs = 5;
+  Demo demo = 6;
+  Artifact plan = 7;
+  // earlier_plans are the plans a re-plan or a finish archived, when a
+  // newer one stands in plan.
+  repeated Artifact earlier_plans = 8;
+  Artifact spike = 9;
+  Artifact handoff = 10;
+  repeated CardVerdict verdicts = 11;
+  // rounds are the findings files, the open series first, then the
+  // archived ones, newest first.
+  repeated FindingsRound rounds = 12;
+  // after is the task this one builds on.
+  TaskRef after = 13;
+  repeated TaskRef blocked_by = 14;
+  Next next = 15;
+}
+
+// A Demo is a task's demo report: a local page, a published one, or both.
+message Demo {
+  // report is the local page, absent for a demo that was only published.
+  Artifact report = 1;
+  // url is where the report was published, empty for none.
+  string url = 2;
+}
+
+// A CardVerdict is one judge verdict on the task.
+message CardVerdict {
+  Artifact file = 1;
+  // judged is task, plan or change.
+  string judged = 2;
+  // verdict is proceed, proceed with changes, rethink or stop.
+  string verdict = 3;
+  string reason = 4;
+  // done is what the run did with the verdict, such as "folded into plan".
+  string done = 5;
+}
+
+// A FindingsRound is one review round's findings file.
+message FindingsRound {
+  Artifact file = 1;
+  int32 round = 2;
+  string reviewer = 3;
+  // verdict is clean or findings, empty for a file that does not parse.
+  string verdict = 4;
+  repeated CardFinding findings = 5;
+}
+
+// A CardFinding is one finding and how it was settled.
+message CardFinding {
+  string id = 1;
+  string title = 2;
+  string severity = 3;
+  string category = 4;
+  // verdict is how resolve settled it: fix, skip or ask, as written; empty
+  // while it is open.
+  string verdict = 5;
+  string reason = 6;
+  string where = 7;
 }

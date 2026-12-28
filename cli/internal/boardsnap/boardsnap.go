@@ -92,6 +92,11 @@ func Merge(fresh lookaround.Facts, at time.Time, old Snapshot, kept bool) Snapsh
 	s := Snapshot{Format: Format, At: at, ReadAt: map[string]time.Time{}, Facts: fresh}
 	s.Facts.Sources = append([]lookaround.Source(nil), fresh.Sources...)
 
+	// the login outlives a read that could not ask for it
+	if s.Facts.Viewer == "" && kept {
+		s.Facts.Viewer = old.Facts.Viewer
+	}
+
 	for i, src := range s.Facts.Sources {
 		switch readAt, had := old.ReadAt[src.Name]; {
 		case src.Skipped:

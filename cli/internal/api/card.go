@@ -1,0 +1,325 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"connectrpc.com/connect"
+
+	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/archive"
+	"github.com/amberpixels/f10/cli/internal/board"
+	"github.com/amberpixels/f10/cli/internal/findings"
+	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/scope"
+	"github.com/amberpixels/f10/cli/internal/storage"
+	"github.com/amberpixels/f10/cli/internal/taskwrite"
+)
+
+func (s *artifactService) GetTaskCard(
+	ctx context.Context,
+	req *connect.Request[f10v1.GetTaskCardRequest],
+) (*connect.Response[f10v1.GetTaskCardResponse], error) {
+	task := req.Msg.GetTask()
+	if !artifactTask.MatchString(task) {
+		return nil, invalid("task " + strconv.Quote(task) + " is not a task id")
+	}
+
+	t, err := projectTarget(ctx, s.sup, req.Msg.GetProject(), "artifacts")
+	if err != nil {
+		return nil, err
+	}
+
+	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
+	project := ledger.Where(ctx, main).Project
+
+	src := cardSources{
+		project: project,
+		saved: func() (lookaround.Board, bool) {
+			cfg, _, err := scope.ReadBoardConfig()
+			if err != nil {
+				return lookaround.Board{}, false
+			}
+
+			return board.Saved(ctx, t, time.Now(), board.People(cfg.People))
+		},
+		refs: func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, project, ids) },
+		tracker: func(id string) *f10v1.Task {
+			r, err := t.Reference(ctx, id)
+			if err != nil {
+				return nil
+			}
+
+			doc, err := taskwrite.Read(ctx, t, r)
+			if err != nil {
+				return nil
+			}
+
+			return taskOf(r, doc)
+		},
+	}
+
+	return connect.NewResponse(&f10v1.GetTaskCardResponse{Card: taskCard(t.Layout.StorageRoot, task, src)}), nil
+}
+
+// cardSources is where a card's facts come from besides the storage root,
+// in the order they are asked: the saved board, the ledger's refs, and the
+// tracker, which is the only one that leaves the machine.
+type cardSources struct {
+	project string // the project id, which a request's address is built on
+	saved   func() (lookaround.Board, bool)
+	refs    func(ids []string) map[string]ledger.TaskRef
+	tracker func(id string) *f10v1.Task // nil for a task the tracker does not give
+}
+
+// taskCard is everything root and src hold about task. A part that does
+// not exist stays nil, so the client draws no section for it.
+func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
+	files := listArtifacts(root, task)
+	card := &f10v1.TaskCard{Task: &f10v1.TaskRef{Id: task}}
+
+	saved, _ := src.saved()
+	titles := map[string]*f10v1.TaskRef{}
+	after := ""
+
+	var blocked []string
+
+	for _, r := range saved.Rows {
+		if r.Task == nil {
+			continue
+		}
+
+		titles[strings.ToLower(r.Task.ID)] = boardTaskOf(r.Task).GetRef()
+
+		if !strings.EqualFold(r.Task.ID, task) {
+			continue
+		}
+
+		card.Stage, after, blocked = r.Stage, r.Task.After, r.BlockedBy
+		card.Pr = prRefOf(r.Where.PR)
+		card.Review = reviewOf(r.Review)
+
+		if r.Next.Command != "" || r.Next.Text != "" {
+			card.Next = &f10v1.Next{Command: r.Next.Command, Text: r.Next.Text}
+		}
+	}
+
+	// the ids whose title the board did not give, asked of the ledger at once
+	want := []string{task}
+	if after != "" {
+		want = append(want, after)
+	}
+
+	want = append(want, blocked...)
+
+	var missing []string
+
+	for _, id := range want {
+		if titles[strings.ToLower(id)].GetTitle() == "" {
+			missing = append(missing, id)
+		}
+	}
+
+	if len(missing) > 0 {
+		for id, r := range src.refs(missing) {
+			titles[strings.ToLower(id)] = &f10v1.TaskRef{Id: r.ID, Title: r.Title, Url: r.URL, ApiUrl: r.APIURL}
+		}
+	}
+
+	ref := func(id string) *f10v1.TaskRef {
+		if r := titles[strings.ToLower(id)]; r != nil {
+			return r
+		}
+
+		return &f10v1.TaskRef{Id: id}
+	}
+
+	card.Task = ref(task)
+
+	// the tracker only when nothing here knows the title
+	if card.GetTask().GetTitle() == "" && src.tracker != nil {
+		if tr := src.tracker(task); tr != nil {
+			card.Task = tr.GetRef()
+
+			if after == "" {
+				after = tr.GetAfter()
+			}
+		}
+	}
+
+	if after != "" {
+		card.After = ref(after)
+	}
+
+	for _, id := range blocked {
+		card.BlockedBy = append(card.BlockedBy, ref(id))
+	}
+
+	cardRequests(card, root, task, saved, src.project)
+	cardFiles(card, root, task, files)
+
+	return card
+}
+
+// cardRequests adds the requests of the task's finished review series. The
+// newest stands as the task's request when the board holds none for it,
+// which is a finished task's case.
+func cardRequests(card *f10v1.TaskCard, root storage.Root, task string, saved lookaround.Board, project string) {
+	known := map[int]*f10v1.PrRef{}
+
+	for _, r := range saved.Rows {
+		if pr := r.Where.PR; pr != nil {
+			known[pr.Number] = prRefOf(pr)
+		}
+	}
+
+	var earlier []*f10v1.PrRef
+
+	for _, dir := range archive.ClosedPRs(root.Reviews(task)) {
+		n := archive.ReadSeriesEnd(dir).PR
+		if n <= 0 || n == int(card.GetPr().GetNumber()) {
+			continue
+		}
+
+		pr := known[n]
+		if pr == nil {
+			pr = &f10v1.PrRef{Number: int32(n), Url: requestURL(project, n)} //nolint:gosec // a request number
+		}
+
+		earlier = append(earlier, pr)
+	}
+
+	if card.GetPr() == nil && len(earlier) > 0 {
+		card.Pr, earlier = earlier[len(earlier)-1], earlier[:len(earlier)-1]
+	}
+
+	card.EarlierPrs = earlier
+}
+
+// requestURL is where request n of project opens, built from the project
+// id for the two hosts f10 knows; "" for any other, so no dead link shows.
+func requestURL(project string, n int) string {
+	switch {
+	case strings.HasPrefix(project, "github.com/"):
+		return "https://" + project + "/pull/" + strconv.Itoa(n)
+	case strings.HasPrefix(project, "gitlab.com/"):
+		return "https://" + project + "/-/merge_requests/" + strconv.Itoa(n)
+	}
+
+	return ""
+}
+
+// cardFiles sorts the task's listed files into the card's parts.
+func cardFiles(card *f10v1.TaskCard, root storage.Root, task string, files []artifactFile) {
+	verdicts := map[string]archive.VerdictFile{}
+	for _, v := range archive.JudgeFiles(string(root), task) {
+		verdicts[v.Path] = v
+	}
+
+	var demo f10v1.Demo
+
+	for _, f := range files {
+		switch f.GetKind() {
+		case f10v1.ArtifactKind_ARTIFACT_KIND_PLAN:
+			if card.GetPlan() == nil {
+				card.Plan = f.Artifact
+			} else {
+				card.EarlierPlans = append(card.EarlierPlans, f.Artifact)
+			}
+		case f10v1.ArtifactKind_ARTIFACT_KIND_SPIKE:
+			if card.GetSpike() == nil {
+				card.Spike = f.Artifact
+			}
+		case f10v1.ArtifactKind_ARTIFACT_KIND_HANDOFF:
+			if card.GetHandoff() == nil {
+				card.Handoff = f.Artifact
+			}
+		case f10v1.ArtifactKind_ARTIFACT_KIND_VERDICT:
+			v := &f10v1.CardVerdict{File: f.Artifact}
+
+			if parsed, ok := verdicts[f.path]; ok {
+				v.Judged, v.Verdict, v.Reason = parsed.Judged, parsed.Outcome.Verdict, parsed.Outcome.Reason
+				v.Done = parsed.Outcome.Done()
+			}
+
+			card.Verdicts = append(card.Verdicts, v)
+		case f10v1.ArtifactKind_ARTIFACT_KIND_FINDINGS:
+			card.Rounds = append(card.Rounds, findingsRound(f))
+		case f10v1.ArtifactKind_ARTIFACT_KIND_DEMO:
+			if f.GetName() == storage.DemoHTML {
+				demo.Report = f.Artifact
+			}
+		case f10v1.ArtifactKind_ARTIFACT_KIND_UNSPECIFIED:
+		}
+	}
+
+	demo.Url = root.DemoPublished(task)
+
+	if demo.GetReport() != nil || demo.GetUrl() != "" {
+		card.Demo = &demo
+	}
+}
+
+// findingsRound is one findings file with its findings; a file that does
+// not parse is the file alone, so one bad file never empties the card.
+func findingsRound(f artifactFile) *f10v1.FindingsRound {
+	out := &f10v1.FindingsRound{File: f.Artifact}
+
+	name := f.GetName()
+	if i := strings.LastIndex(name, "/"); i >= 0 {
+		name = name[i+1:]
+	}
+
+	n, _ := strconv.Atoi(name)
+	out.Round = int32(n) //nolint:gosec // a round number
+
+	raw, err := os.ReadFile(f.path)
+	if err != nil {
+		return out
+	}
+
+	parsed, err := findings.Parse(string(raw))
+	if err != nil {
+		return out
+	}
+
+	out.Reviewer, out.Verdict = parsed.Reviewer, parsed.Verdict
+
+	for _, fd := range parsed.Findings {
+		out.Findings = append(out.Findings, &f10v1.CardFinding{
+			Id: fd.ID, Title: fd.Title, Severity: fd.Severity, Category: fd.Category,
+			Verdict: fd.Verdict, Reason: fd.Reason, Where: fd.Where,
+		})
+	}
+
+	return out
+}
+
+func prRefOf(pr *lookaround.PRRef) *f10v1.PrRef {
+	if pr == nil {
+		return nil
+	}
+
+	return &f10v1.PrRef{
+		Number: int32(pr.Number), //nolint:gosec // a request number
+		Title:  pr.Title, Url: pr.URL, State: pr.State, Draft: pr.Draft,
+		Head: pr.Head, Base: pr.Base, Mergeable: pr.Mergeable, Checks: pr.Checks, Text: pr.Text,
+	}
+}
+
+func reviewOf(r *lookaround.ReviewFacts) *f10v1.ReviewFacts {
+	if r == nil {
+		return nil
+	}
+
+	return &f10v1.ReviewFacts{
+		Step: r.Step, Round: int32(r.Round), Open: int32(r.Open), Asks: int32(r.Asks), //nolint:gosec // small counts
+		Approvals: int32(r.Approvals), ChangesRequested: int32(r.ChangesRequested), //nolint:gosec // small counts
+		RemoteOpen: r.RemoteOpen,
+	}
+}

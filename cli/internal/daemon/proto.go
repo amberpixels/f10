@@ -294,6 +294,17 @@ type RemoteListener interface {
 	Handler(h http.Handler) http.Handler
 }
 
+// A LocalListener is the daemon's listener on 127.0.0.1, which f10 dashboard
+// opens the web client on: the port to try, the check in front of the API
+// for a listener bound on port, and the one-time codes a browser signs in
+// with. The daemon command builds it, so this package knows nothing of tokens.
+type LocalListener interface {
+	Port() int
+	Handler(api http.Handler, port int) http.Handler
+	Code() (string, error)
+	Exchange(code string) (token string, ok bool)
+}
+
 // A RemoteTLS listener serves HTTPS once it holds a certificate, because a
 // browser installs a web app and shows notifications only over HTTPS.
 type RemoteTLS interface {

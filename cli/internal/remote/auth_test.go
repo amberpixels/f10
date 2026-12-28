@@ -37,8 +37,8 @@ func TestEveryProcedureHasAScope(t *testing.T) {
 					seen[proc] = true
 
 					_, scoped := procedures[proc]
-					if !scoped && !socketOnly[proc] {
-						t.Errorf("%s has no scope and is not socket only", proc)
+					if !scoped && !socketOnly[proc] && !loopbackOnly[proc] {
+						t.Errorf("%s has no scope and is neither socket only nor loopback only", proc)
 					}
 				}
 			}

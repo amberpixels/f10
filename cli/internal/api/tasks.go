@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 )
@@ -125,6 +127,43 @@ func (s *taskService) GetTask(
 	}
 
 	return connect.NewResponse(&f10v1.GetTaskResponse{Task: taskOf(r, doc), Document: doc}), nil
+}
+
+// The most FindTasks returns, and what it returns when the request names no limit.
+const (
+	findTasksMax     = 50
+	findTasksDefault = 20
+)
+
+func (s *taskService) FindTasks(
+	ctx context.Context,
+	req *connect.Request[f10v1.FindTasksRequest],
+) (*connect.Response[f10v1.FindTasksResponse], error) {
+	m := req.Msg
+
+	t, err := projectTarget(ctx, s.sup, m.GetProject(), "task")
+	if err != nil {
+		return nil, err
+	}
+
+	if strings.TrimSpace(m.GetQuery()) == "" {
+		return connect.NewResponse(&f10v1.FindTasksResponse{}), nil
+	}
+
+	limit := int(m.GetLimit())
+	if limit <= 0 {
+		limit = findTasksDefault
+	}
+
+	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
+	found := ledger.SearchRefs(ctx, ledger.Where(ctx, main).Project, m.GetQuery(), min(limit, findTasksMax))
+
+	out := make([]*f10v1.TaskRef, len(found))
+	for i, r := range found {
+		out[i] = &f10v1.TaskRef{Id: r.ID, Title: r.Title, Url: r.URL, ApiUrl: r.APIURL}
+	}
+
+	return connect.NewResponse(&f10v1.FindTasksResponse{Tasks: out}), nil
 }
 
 // taskOf is the task as read: its ref, and the meta lines task read prints

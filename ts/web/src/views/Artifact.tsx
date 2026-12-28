@@ -2,11 +2,10 @@ import { useEffect, useState } from "preact/hooks";
 
 import { ArtifactKind } from "../../../gen/f10/v1/artifacts_pb";
 import { message } from "../api";
-import { inlineImages } from "../demo";
+import { reportHTML } from "../demo";
 import { renderMarkdown } from "../markdown";
-import { href } from "../router";
 import { api } from "../store";
-import { Section } from "./common";
+import { Section, TaskLink } from "./common";
 
 type Shown =
   | { kind: "markdown"; html: string }
@@ -14,20 +13,15 @@ type Shown =
   | { kind: "image"; url: string }
   | { kind: "text"; text: string };
 
-// what one report inlines, so a long report cannot exhaust a phone's tab
-const maxInlined = 24 << 20;
-
-export function dataURL(bytes: Uint8Array, type: string): string {
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return `data:${type};base64,${btoa(bin)}`;
-}
-
-function kindOf(word: string): ArtifactKind {
+export function kindOf(word: string): ArtifactKind {
   const k = ArtifactKind[word.toUpperCase() as keyof typeof ArtifactKind];
   return typeof k === "number" ? k : ArtifactKind.UNSPECIFIED;
+}
+
+/** ReportFrame shows a demo report with no scripts and no same-origin
+ * access: the report is a document to read, apart from the page around it. */
+export function ReportFrame({ html, title }: { html: string; title: string }) {
+  return <iframe class="report" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc={html} title={title} />;
 }
 
 export function ArtifactView(props: { root: string; task: string; kind: string; name: string }) {
@@ -55,19 +49,9 @@ export function ArtifactView(props: { root: string; task: string; kind: string; 
         if (type.startsWith("text/markdown")) {
           out = { kind: "markdown", html: renderMarkdown(text()) };
         } else if (type.startsWith("text/html")) {
-          const base = name.includes("/") ? name.slice(0, name.lastIndexOf("/") + 1) : "";
-          let inlined = 0;
-          const html = await inlineImages(text(), async (src) => {
-            if (inlined >= maxInlined) return null;
-            try {
-              const img = await api.artifacts.getArtifact({ project: root, task, kind: kindOf(kind), name: base + src });
-              inlined += img.content.length;
-              if (inlined > maxInlined) return null;
-              // a data URL, since the sandboxed frame has no origin a blob URL would resolve in
-              return dataURL(img.content, img.artifact?.contentType ?? "application/octet-stream");
-            } catch {
-              return null;
-            }
+          const html = await reportHTML(text(), name, async (n) => {
+            const img = await api.artifacts.getArtifact({ project: root, task, kind: kindOf(kind), name: n });
+            return { content: img.content, type: img.artifact?.contentType ?? "" };
           });
           out = { kind: "report", html };
         } else if (type.startsWith("image/")) {
@@ -88,13 +72,12 @@ export function ArtifactView(props: { root: string; task: string; kind: string; 
   }, [root, task, kind, name]);
 
   return (
-    <Section title={title} aside={<a href={href("/task", { root, t: task })}>{task}</a>}>
+    <Section title={title} aside={<TaskLink task={{ id: task }} project={root} />}>
       {error && <p class="error">{error}</p>}
       {!shown && !error && <p class="muted">Loading…</p>}
       {shown?.kind === "markdown" && <article class="prose" dangerouslySetInnerHTML={{ __html: shown.html }} />}
       {shown?.kind === "report" && (
-        // no scripts and no same-origin access: the report is a document to read
-        <iframe class="report" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc={shown.html} title={title} />
+        <ReportFrame html={shown.html} title={title} />
       )}
       {shown?.kind === "image" && <img class="shot" src={shown.url} alt={name} />}
       {shown?.kind === "text" && <pre class="prose">{shown.text}</pre>}

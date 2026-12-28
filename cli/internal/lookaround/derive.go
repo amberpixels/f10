@@ -28,6 +28,8 @@ func Derive(f Facts, now, since time.Time) Board {
 		Window:      Window{Since: since},
 		Sources:     f.Sources,
 		Rows:        []Row{},
+		People:      f.People,
+		Viewer:      f.Viewer,
 	}
 
 	if b.Sources == nil {
@@ -436,6 +438,29 @@ func personOf(people []Person, assignee, author string, committers []string) str
 	}
 
 	return cmp.Or(assignee, author, committer)
+}
+
+// Own reports whether a row grouped under person is the user's, who commits
+// as email and is signed in to the host as login. The user is resolved
+// through personOf, as the row was, so the two never disagree; with no
+// people map a row groups under a login or an email, so both are tried.
+func Own(people []Person, person, email, login string) bool {
+	if person == "" {
+		return false
+	}
+
+	var committers []string
+	if email != "" {
+		committers = []string{email}
+	}
+
+	for _, me := range []string{personOf(people, login, login, committers), personOf(people, "", "", committers)} {
+		if me != "" && strings.EqualFold(me, person) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // rank orders a task's candidate branches: a worktree first, then a

@@ -103,7 +103,7 @@ func (l *Listener) Handler(h http.Handler) http.Handler {
 			return
 		}
 
-		tok, err := authenticate(store, r)
+		tok, err := authenticate(store.Verify, r)
 		if err != nil {
 			_ = ew.Write(w, r, err)
 

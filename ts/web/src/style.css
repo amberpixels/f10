@@ -610,3 +610,45 @@ pre.prose {
   color: var(--warn);
   border-color: var(--warn);
 }
+
+/* a task or a request: its name first, its id or number after, muted */
+.ref-link {
+  text-decoration: none;
+}
+
+.ref-link:hover .ref-name {
+  text-decoration: underline;
+}
+
+.ref-name {
+  font-weight: 600;
+}
+
+.ref-id {
+  margin-left: 0.4em;
+  color: var(--muted);
+  font-size: 0.85em;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.between {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.round {
+  margin-bottom: 0.75rem;
+}
+
+.findings li {
+  padding-left: 0;
+}
+
+.settled-open,
+.settled-ask {
+  font-weight: 600;
+}
