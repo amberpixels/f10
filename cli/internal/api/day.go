@@ -69,9 +69,11 @@ type dayService struct {
 
 // dayCheck is what the last host read of a project gave.
 type dayCheck struct {
-	at     time.Time
-	err    string
-	states map[int]forge.PullState
+	at time.Time // when the read started, which spaces the reads
+	// answered is when the host last answered, zero while the first read runs
+	answered time.Time
+	err      string
+	states   map[int]forge.PullState
 }
 
 // daySources is where a Day's facts come from besides its rows.
@@ -617,7 +619,7 @@ func (s *dayService) check(src daySources) {
 	// the slot is taken before the read, so pages opening together ask once
 	c := &dayCheck{at: src.now}
 	if last != nil {
-		c.states = last.states
+		c.states, c.answered, c.err = last.states, last.answered, last.err
 	}
 
 	s.checks[src.place.Project] = c
@@ -628,6 +630,8 @@ func (s *dayService) check(src daySources) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	// a page reading meanwhile holds a copy, so the slot is written only here
+	c.answered, c.err = src.now, ""
 	if err != nil {
 		c.err = err.Error()
 	}
@@ -675,6 +679,12 @@ func settle(src daySources) (map[int]forge.PullState, error) {
 			continue
 		}
 
+		// a request already recorded as closed is asked about again, since it
+		// can be reopened and merged, and is not recorded as closed twice
+		if st.Status == forge.Closed && p.State == day.Closed {
+			continue
+		}
+
 		landed := &f10v1.DayTaskLanded{
 			Day: p.Day, Task: p.Task, Pr: int32(p.PR), State: day.Merged, //nolint:gosec // a request number
 			At: timestamppb.New(st.MergedAt),
@@ -704,13 +714,14 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 	d := log.Day(date)
 	rows := src.rows()
 
-	s.mu.Lock()
-	check := s.checks[src.place.Project]
-	s.mu.Unlock()
+	// a copy taken under the lock: a check may be filling the slot meanwhile
+	var check dayCheck
 
-	if check == nil {
-		check = &dayCheck{}
+	s.mu.Lock()
+	if c := s.checks[src.place.Project]; c != nil {
+		check = *c
 	}
+	s.mu.Unlock()
 
 	// every id the Day names, its title asked of the ledger where the board has none
 	var missing []string
@@ -761,8 +772,8 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 		Date: d.Date, Zone: cmp.Or(d.Zone, src.zone), Saved: d.Saved, Editable: date >= src.today(),
 		Next: d.Next, Earlier: d.Earlier, Later: d.Later, CheckError: check.err,
 	}
-	if !check.at.IsZero() {
-		out.CheckedAt = timestamppb.New(check.at)
+	if !check.answered.IsZero() {
+		out.CheckedAt = timestamppb.New(check.answered)
 	}
 
 	for _, g := range d.Groups {

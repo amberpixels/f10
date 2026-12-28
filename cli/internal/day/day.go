@@ -107,11 +107,13 @@ type Day struct {
 	Later   string
 }
 
-// A Pending is a task whose request the host has not settled yet.
+// A Pending is a task whose request the host may still merge: a planned
+// one, or one whose request closed unmerged, which can be reopened.
 type Pending struct {
-	Day  string
-	Task string
-	PR   int
+	Day   string
+	Task  string
+	PR    int
+	State string
 }
 
 type row struct {
@@ -358,6 +360,23 @@ func (l Log) Day(date string) Day {
 		t := taskOf(d.Tasks, k)
 		t.Carried = &Carried{From: m.GetDay(), Reason: m.GetReason(), Stage: m.GetStage(), Next: m.GetNext()}
 
+		// what the person set on it the day it left is still theirs here
+		was := l.setOn(m.GetDay(), k)
+		if was.group != nil {
+			t.Group = *was.group
+			t.Yours = append(t.Yours, YoursGroup)
+		}
+
+		if was.note != nil {
+			t.Note = *was.note
+			t.Yours = append(t.Yours, YoursNote)
+		}
+
+		if was.after != nil {
+			t.After = *was.after
+			t.Yours = append(t.Yours, YoursAfter)
+		}
+
 		if w := window(m.GetWindow()); w != nil {
 			t.Window = w
 			t.Yours = append(t.Yours, YoursWindow)
@@ -378,24 +397,22 @@ func (l Log) Day(date string) Day {
 
 		if p.group != nil {
 			t.Group = *p.group
-			t.Yours = append(t.Yours, YoursGroup)
+			t.Yours = mark(t.Yours, YoursGroup)
 		}
 
 		if p.note != nil {
 			t.Note = *p.note
-			t.Yours = append(t.Yours, YoursNote)
+			t.Yours = mark(t.Yours, YoursNote)
 		}
 
 		if p.after != nil {
 			t.After = *p.after
-			t.Yours = append(t.Yours, YoursAfter)
+			t.Yours = mark(t.Yours, YoursAfter)
 		}
 
 		if p.window != nil {
 			t.Window = window(p.window)
-			if !slices.Contains(t.Yours, YoursWindow) {
-				t.Yours = append(t.Yours, YoursWindow)
-			}
+			t.Yours = mark(t.Yours, YoursWindow)
 		}
 
 		slices.Sort(t.Yours)
@@ -481,6 +498,15 @@ func (l Log) Day(date string) Day {
 	return d
 }
 
+// mark adds field to the fields a person set, once.
+func mark(yours []string, field string) []string {
+	if slices.Contains(yours, field) {
+		return yours
+	}
+
+	return append(yours, field)
+}
+
 func cmpTask(a, b string) string {
 	if a != "" {
 		return a
@@ -515,6 +541,12 @@ func taskOf(tasks []Task, k string) *Task {
 	}
 
 	return nil
+}
+
+// merged reports a row saying the request of task k merged. A request closed
+// unmerged settles nothing: it can be reopened and merged after.
+func merged(r row, k string) bool {
+	return r.landed != nil && key(r.landed.GetTask()) == k && r.landed.GetState() == Merged
 }
 
 // ordered is tasks in the person's order. A task the order does not name
@@ -583,7 +615,7 @@ func next(tasks []Task) string {
 	return ""
 }
 
-// Pending is the tasks the host has not settled: every planned task of
+// Pending is the tasks the host has not settled: every unfinished task of
 // today, and those of the saved Days in the days before it. A request stays
 // asked about only that long, so the read never grows with the history.
 func (l Log) Pending(today string, days int) []Pending {
@@ -605,8 +637,8 @@ func (l Log) Pending(today string, days int) []Pending {
 
 	for _, date := range append(dates, today) {
 		for _, task := range l.Day(date).Tasks {
-			if task.State == Planned && (task.PR > 0 || date == today) {
-				out = append(out, Pending{Day: date, Task: task.ID, PR: task.PR})
+			if task.State != Finished && (task.PR > 0 || date == today) {
+				out = append(out, Pending{Day: date, Task: task.ID, PR: task.PR, State: task.State})
 			}
 		}
 	}
@@ -633,7 +665,7 @@ func (l Log) MovedOpen() []Moved {
 		for _, r := range l.rows[i+1:] {
 			back := r.edited.GetAdded() != nil && r.day() == l.rows[i].day() &&
 				key(cmpTask(r.edited.GetTask(), r.edited.GetAdded().GetTask())) == k
-			if back || r.landed != nil && key(r.landed.GetTask()) == k {
+			if back || merged(r, k) {
 				open = false
 			}
 		}
@@ -684,7 +716,7 @@ func (l Log) carriedInto(date string) []*ledger.DayTaskMovedPayload {
 		settled := false
 
 		for _, r := range l.rows[i+1:] {
-			if r.landed != nil && key(r.landed.GetTask()) == k && r.day() < date {
+			if merged(r, k) && r.day() < date {
 				settled = true
 			}
 		}
@@ -761,4 +793,28 @@ func (l Log) spelt(k string) string {
 	}
 
 	return k
+}
+
+// setOn is the group, note and "must land before" list a person set on task
+// k in the Day of date, each nil when they set none.
+func (l Log) setOn(date, k string) person {
+	var p person
+
+	for _, r := range l.rows {
+		if r.edited == nil || r.day() != date || key(r.edited.GetTask()) != k {
+			continue
+		}
+
+		switch c := r.edited.GetChange().(type) {
+		case *f10v1.DayEdited_Group:
+			p.group = &c.Group
+		case *f10v1.DayEdited_Note:
+			p.note = &c.Note
+		case *f10v1.DayEdited_After:
+			after := c.After.GetTasks()
+			p.after = &after
+		}
+	}
+
+	return p
 }

@@ -281,8 +281,8 @@ func TestDayCheckSurvivesAFailedHost(t *testing.T) {
 }
 
 // A request merged after its day's last check finishes its task in that
-// past Day at the next day's check. One closed unmerged is recorded and not
-// asked about again, and a Day past the bound is not asked about at all.
+// past Day at the next day's check. One closed unmerged is recorded once and
+// still asked about, and a Day past the bound is not asked about at all.
 func TestDayCheckSettlesEarlierDays(t *testing.T) {
 	old := monday.AddDate(0, 0, -dayCheckDays-7)
 	src, host := daySrc(t, old, dayRow("FT-1", "First", 11), dayRow("FT-2", "Second", 12), dayRow("FT-9", "Old", 19))
@@ -315,10 +315,25 @@ func TestDayCheckSettlesEarlierDays(t *testing.T) {
 		t.Errorf("monday, read on tuesday = %v", d.GetTasks())
 	}
 
-	s.check(at(src, monday.AddDate(0, 0, 1).Add(2*dayCheckEvery)))
+	// the closed request is asked about again, since it can be reopened, and
+	// is not recorded as closed a second time
+	later := at(src, monday.AddDate(0, 0, 1).Add(2*dayCheckEvery))
+	s.check(later)
 
-	if len(host.asked) != 1 || landedRows(t, src) != 2 {
-		t.Errorf("host asked %v with %d landed rows, want nothing left to ask", host.asked, landedRows(t, src))
+	if len(host.asked) != 2 || len(host.asked[1]) != 1 || host.asked[1][0] != 12 || landedRows(t, src) != 2 {
+		t.Errorf(
+			"host asked %v with %d landed rows, want the closed request asked alone",
+			host.asked,
+			landedRows(t, src),
+		)
+	}
+
+	// reopened and merged, it finishes its task
+	host.states[12] = forge.PullState{Status: forge.Merged, MergedAt: monday.Add(30 * time.Hour)}
+	s.check(at(src, later.now.Add(2*dayCheckEvery)))
+
+	if two := mustDay(t, s, later, "2026-12-28").GetTasks()[1]; two.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_FINISHED {
+		t.Errorf("a reopened and merged request: %v", two)
 	}
 }
 
@@ -450,5 +465,40 @@ func TestMoveReadsClockTimesOnTheTargetDay(t *testing.T) {
 	if !w.GetStart().AsTime().Equal(time.Date(2026, 12, 29, 6, 0, 0, 0, loc)) ||
 		!w.GetEnd().AsTime().Equal(time.Date(2026, 12, 29, 7, 0, 0, 0, loc)) || w.GetZone() != "Europe/Kyiv" {
 		t.Errorf("window = %v", w)
+	}
+}
+
+// A Day read while a check of the same project runs shares no memory with it.
+func TestDayReadsWhileACheckRuns(t *testing.T) {
+	src, host := daySrc(t, monday, dayRow("FT-1", "First", 11))
+	s := &dayService{}
+
+	if _, err := propose(src, proposal("FT-1")); err != nil {
+		t.Fatal(err)
+	}
+
+	host.states[11] = forge.PullState{Status: forge.Open, Additions: 3}
+
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		for i := range 20 {
+			s.check(at(src, monday.Add(time.Duration(i)*2*dayCheckEvery)))
+		}
+	}()
+
+	for range 20 {
+		if _, err := s.day(src, "2026-12-28"); err != nil {
+			t.Error(err)
+		}
+	}
+
+	<-done
+
+	// the time shown is when the host answered, never a read still running
+	if d := mustDay(t, s, src, "2026-12-28"); d.GetCheckedAt() == nil || d.GetTasks()[0].GetAdditions() != 3 {
+		t.Errorf("day = %v", d)
 	}
 }

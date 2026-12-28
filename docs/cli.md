@@ -2372,12 +2372,14 @@ The **Day** is a project's plan for one date: its tasks in order, each in a grou
   It refuses a key it does not know, a task the project does not know, a task named twice, a window that ends before it starts, a zone that is no IANA name and a date before today, each naming the entry.
 - **Merged comes from the host.** A read with a check asks the host about the Day's unfinished requests only, in one query, and records each one that merged or closed unmerged.
   The same query settles the requests the saved Days of the last 14 days left unfinished, so a request merged after its day's last check finishes its task in that past Day.
+  A request closed unmerged is shown as closed and stays asked about, because it can be reopened and merged.
   The daemon asks for one project at most once in 30 seconds, however many pages are open.
   A task proposed before it had a request takes the one the board found since.
   A host that fails leaves the Day as it was and names the failure.
 - **`f10 day move <task>`** puts a task off to the next working day, by the `workdays` in `~/.f10/standup.md`.
   `--reason` says why. `--before 07:00` or `--window 06:00-07:00` is when it should land on that day, in `--zone`, an IANA name, else this machine's zone.
   The task leaves its Day, listed there as moved, and is in the next working day's Day with its reason, its window and how ready it was: the board's stage and next move at that moment.
+  A group, a note or a "must land before" list the person set on it that day goes with it.
   It is there by the move alone. A proposal for that date can neither leave it out nor rewrite its reason and window, and only the person can.
   If nobody saves a Day on the date it moved to, it is carried into the first later date that is read.
 - **A past Day** takes no change, and still takes the host's word that a request landed.

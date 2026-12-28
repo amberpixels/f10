@@ -430,7 +430,7 @@ func TestPendingIsTodayAndTheRecentSavedDays(t *testing.T) {
 	})
 
 	got := l.Pending(wed, 7)
-	want := []Pending{{mon, "FT-1", 104}, {wed, "FT-3", 104}, {wed, "FT-5", 0}}
+	want := []Pending{{mon, "FT-1", 104, Planned}, {wed, "FT-3", 104, Planned}, {wed, "FT-5", 0, Planned}}
 
 	if !slices.Equal(got, want) {
 		t.Errorf("pending = %+v, want %+v", got, want)
@@ -455,5 +455,70 @@ func TestMovedOpenIsWhatWasPutOffAndNotSettled(t *testing.T) {
 	if len(got) != 2 || got[0].Task != "FT-1" || got[0].From != mon || got[0].Window == nil ||
 		got[1].Task != "FT-3" || got[1].Reason != "second" || got[1].To != wed {
 		t.Errorf("moved = %+v", got)
+	}
+}
+
+// A request closed unmerged can be reopened: its task stays asked about,
+// a later merge finishes it, and the close settles no move.
+func TestAClosedRequestIsNotSettled(t *testing.T) {
+	t.Parallel()
+
+	rows := []ledger.Event{
+		proposed(mon, item("FT-1", "merge now"), item("FT-2", "merge now")),
+		landed(mon, "FT-1", ClosedLanded),
+		moved(mon, "FT-2", tue, "later", nil),
+		landed(mon, "FT-2", ClosedLanded),
+	}
+	l := Read(rows)
+
+	if got := l.Pending(mon, 7); len(got) != 1 || got[0].Task != "FT-1" || got[0].State != Closed {
+		t.Errorf("pending = %+v, want the closed task still asked about", got)
+	}
+
+	if two := find(t, l.Day(tue), "FT-2"); two.Carried == nil {
+		t.Errorf("tuesday = %+v, want the task carried though its request was closed", two)
+	}
+
+	if open := l.MovedOpen(); len(open) != 1 || open[0].Task != "FT-2" {
+		t.Errorf("moved open = %+v", open)
+	}
+
+	merged := Read(append(slices.Clone(rows), landed(mon, "FT-1", Merged)))
+	if one := find(t, merged.Day(mon), "FT-1"); one.State != Finished {
+		t.Errorf("FT-1 after the merge = %+v", one)
+	}
+}
+
+// What the person set on a task the day it left goes with it.
+func TestACarriedTaskKeepsWhatThePersonSetOnIt(t *testing.T) {
+	t.Parallel()
+
+	rows := []ledger.Event{
+		proposed(mon, item("FT-1", "merge now"), item("FT-2", "merge now")),
+		note(mon, "FT-2", "run the backfill first"),
+		group(mon, "FT-2", "deploy alone"),
+		moved(mon, "FT-2", tue, "", nil),
+	}
+
+	for name, l := range map[string]Log{
+		"no Day saved":        Read(rows),
+		"a proposal lists it": Read(append(slices.Clone(rows), proposed(tue, item("FT-2", "merge now")))),
+	} {
+		two := find(t, l.Day(tue), "FT-2")
+		if two.Note != "run the backfill first" || two.Group != "deploy alone" ||
+			!slices.Equal(two.Yours, []string{"group", "note"}) {
+			t.Errorf("%s: FT-2 = %+v", name, two)
+		}
+	}
+
+	// a note written on the new day wins over the one it came with
+	again := Read(append(slices.Clone(rows), note(tue, "FT-2", "backfill ran")))
+	if two := find(
+		t,
+		again.Day(tue),
+		"FT-2",
+	); two.Note != "backfill ran" ||
+		!slices.Equal(two.Yours, []string{"group", "note"}) {
+		t.Errorf("a new note: FT-2 = %+v", two)
 	}
 }
