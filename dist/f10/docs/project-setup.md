@@ -152,7 +152,8 @@ A file `.f10/instructions/<step>.md` extends the generic step of that name.
 A name with no generic step, `e2e` say, *is* the step: the overlay is its whole definition.
 That is how a flow gets project-specific steps.
 
-`/f10:audit` may propose lines for these files from the regressions the ledger records: a question in `review.md`, a required test in `plan.md`, or a guardrail or a flow change in `project.md`.
+`/f10:audit` may propose lines for these files from the regressions the ledger records.
+A proposal is a question in `review.md`, a required test in `plan.md`, or a guardrail or a flow change in `project.md`.
 It shows each as a diff with the bugs behind it and applies none without your yes ([cli.md](cli.md#proposals)).
 
 `ci.md` is the overlay the `ci` step reads when it triages a red PR.

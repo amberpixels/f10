@@ -1,7 +1,7 @@
 // Package proposal counts the regressions behind a change to how a project
 // works: the candidates over their threshold, each with the rows a user can
-// check. Audit words each one as an edit to an instruction file; nothing
-// here writes anything.
+// check. Audit words each one as an edit to an instruction file, and
+// nothing here writes anything.
 package proposal
 
 import (

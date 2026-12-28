@@ -2518,7 +2518,9 @@ A row's areas are the directories of its faulty lines.
 | `lighter-flow` | tasks whose primary area it is, each at least 30 days old with a review round, none with a regression at any time, no regression on the area's own lines, and a median of no finding fixed | 10 tasks | a `flow_by_area` entry to a shorter flow |
 
 A task's primary area is the directory holding most of its changed lines, because `flow_by_area` routes a whole task.
-Paths that say nothing about what a task is about do not count toward it: `testdata/`, the lockfiles, generated files and snapshots `f10 standup` treats as upkeep, and the project's own `standup.upkeep` globs, where a generated mirror of the sources belongs.
+Paths that say nothing about what a task is about do not count toward it.
+They are `testdata/`, the paths `f10 standup` treats as upkeep (lockfiles, generated files and snapshots), and the project's own `standup.upkeep` globs.
+A generated mirror of the sources belongs in those globs.
 A row with no fault trigger makes no `review-question`, `judge-guardrail` or `plan-test`, and reasons `review-not-run`, `no-flow` and none make no candidate.
 So rows written before the fault pattern and the reason were recorded support no proposal.
 

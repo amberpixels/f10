@@ -340,8 +340,8 @@ func areaTasks(tasks []Task) []pain.AreaTasks {
 }
 
 // offArea reports a path that says nothing about what a task is about, so
-// it never decides a task's primary area: test data, a file nobody writes by
-// hand, and the globs the project declares as upkeep.
+// it never decides a task's primary area. Those are test data, files nobody
+// writes by hand, and the globs the project declares as upkeep.
 func offArea(file string, upkeep []string) bool {
 	if strings.Contains("/"+file, "/testdata/") || standup.UpkeepPath(file) {
 		return true
@@ -350,9 +350,9 @@ func offArea(file string, upkeep []string) bool {
 	return slices.ContainsFunc(upkeep, func(g string) bool { return standup.Glob(g, file) })
 }
 
-// primaryAreas is each task of the commits with the directory holding most
-// of its changed lines and its newest commit: flow_by_area routes a whole
-// task, so a task counts toward one area.
+// primaryAreas is each task of the commits with its newest commit and the
+// directory holding most of its changed lines. A task counts toward one
+// area, because flow_by_area routes a whole task.
 func primaryAreas(commits []Commit, upkeep []string) []proposal.Task {
 	type sum struct {
 		id    string
