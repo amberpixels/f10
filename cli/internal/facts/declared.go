@@ -53,6 +53,7 @@ type Declared struct {
 	WatchCatchup string            `yaml:"watch_catchup,omitempty"` // the watcher also catches an undriven open PR up with its target
 	WatchCI      string            `yaml:"watch_ci,omitempty"`      // the watcher also sends a red undriven PR to its agent to triage
 	ReportBack   string            `yaml:"report_back,omitempty"`
+	Reports      string            `yaml:"reports,omitempty"`      // how a batch's end and halts reach the user
 	Debug        string            `yaml:"debug,omitempty"`        // fetch runs the debug step on a bug task before it is planned
 	DebugCostly  string            `yaml:"debug_costly,omitempty"` // what a driven run does with a bug that is costly to reproduce
 	Review       ReviewDecl        `yaml:"review,omitempty"`
@@ -350,6 +351,13 @@ var scalarKeys = []scalarKey{
 		field: func(d *Declared) *string { return &d.WatchCI },
 		vocab: []string{"on", "off"},
 		def:   "off",
+	},
+	// status unless declared: a prompt typed into a pane starts a turn there
+	{
+		key:   "reports",
+		field: func(d *Declared) *string { return &d.Reports },
+		vocab: ReportModes,
+		def:   ReportsStatus,
 	},
 	{
 		key:   "report_back",

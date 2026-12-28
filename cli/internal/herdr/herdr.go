@@ -211,6 +211,23 @@ func Prompt(ctx context.Context, dir, name, text string) error {
 	return err
 }
 
+// Notify shows a Herdr notification. Its output is not read, because the
+// command's answer shape is not part of what f10 depends on.
+func Notify(ctx context.Context, dir, title, body string) error {
+	res, err := shell.Capture(ctx, dir, "herdr", "notification", "show", title, "--body", body)
+	if err != nil {
+		return fmt.Errorf("running herdr notification: %w", err)
+	}
+
+	if res.Code != 0 {
+		why := cmp.Or(strings.TrimSpace(res.Stderr), fmt.Sprintf("exit %d", res.Code))
+
+		return fmt.Errorf("herdr notification show: %s", why)
+	}
+
+	return nil
+}
+
 // AskSource is the source f10 reports a pane's ask under, so a release
 // drops only the state f10 set.
 const AskSource = "f10:inbox"

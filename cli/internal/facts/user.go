@@ -23,7 +23,28 @@ import (
 const (
 	UserAgentsFile = "agents.md" // the user's default agent profiles; f10 only reads it
 	UserPacesFile  = "paces.md"  // the user's paces and default pace; f10 only reads it
+	UserInboxFile  = "inbox.md"  // how f10 reaches the user: the notify command and the reports mode
 )
+
+// The reports modes: where a batch's end and halts go beyond the status line.
+const (
+	ReportsStatus = "status" // the status line alone, with a notification for a halt
+	ReportsNotify = "notify" // a notification for a batch's end too
+	ReportsPane   = "pane"   // a prompt typed into the pane that started the batch
+)
+
+// ReportModes is the reports key's vocabulary.
+var ReportModes = []string{ReportsStatus, ReportsNotify, ReportsPane}
+
+// UserInbox is ~/.f10/inbox.md's frontmatter. It is decoded with unknown
+// keys refused, so every reader of the file shares this one struct.
+type UserInbox struct {
+	// Notify runs per event through sh, {task}, {question}, {event} and
+	// {url} standing for shell variables; "off" runs nothing, empty the
+	// default notifier
+	Notify  string `yaml:"notify"`
+	Reports string `yaml:"reports"`
+}
 
 type userAgents struct {
 	Agents map[string]string `yaml:"agents"`
@@ -68,6 +89,17 @@ func (l *layered) mergeUser(dir string) []Problem {
 			fail(path, "%s: %s", path, strings.Join(bad, "; "))
 		} else {
 			l.mergeUserLayer(Declared{Paces: paces.Paces, Pace: paces.Pace}, path)
+		}
+	}
+
+	var inbox UserInbox
+	if path, ok, err := ReadUserFile(dir, UserInboxFile, &inbox); err != nil {
+		fail(path, "%v", err)
+	} else if ok && inbox.Reports != "" {
+		if !slices.Contains(ReportModes, inbox.Reports) {
+			fail(path, "%s: reports: %q is not one of %s", path, inbox.Reports, strings.Join(ReportModes, ", "))
+		} else {
+			l.mergeUserLayer(Declared{Reports: inbox.Reports}, path)
 		}
 	}
 

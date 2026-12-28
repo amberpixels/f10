@@ -4,10 +4,12 @@ package main
 
 import (
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/testkit"
@@ -181,5 +183,48 @@ func TestStatusNext(t *testing.T) {
 		if err != nil || !strings.Contains(out, want) || strings.Contains(out, "nothing to do here") {
 			t.Errorf("%s: %q, %v; want %q", id, out, err, want)
 		}
+	}
+}
+
+// Only the user's own status read clears a finished batch from the status
+// line: --next, --batches and --json are what agents and scripts run, and a
+// halt stays until its batch is taken up again.
+func TestStatusReadClearsFinishedNoticesOnly(t *testing.T) {
+	dir, root := recordedDrives(t)
+	inbox := asks.Dir(t.Context())
+
+	if err := asks.NoticeEnd(inbox, root, 1, false, "GH-1 done"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := asks.NoticeEnd(inbox, root, 2, true, "GH-2 halted"); err != nil {
+		t.Fatal(err)
+	}
+
+	left := func() int {
+		entries, _ := os.ReadDir(asks.NoticesDir(inbox))
+
+		return len(entries)
+	}
+
+	for _, args := range [][]string{
+		{"status", "--next", "GH-1"}, {"status", "--batches"}, {"status", "--json"},
+	} {
+		if _, _, err := runApp(t, append([]string{"-C", dir}, args...)...).streams(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+
+		if left() != 2 {
+			t.Fatalf("%v cleared a notice: %d left", args, left())
+		}
+	}
+
+	if _, _, err := runApp(t, "-C", dir, "status").streams(); err != nil {
+		t.Fatal(err)
+	}
+
+	names, _ := os.ReadDir(asks.NoticesDir(inbox))
+	if len(names) != 1 || !strings.HasSuffix(names[0].Name(), ".2.halt") {
+		t.Errorf("after the user's read, %d notices left: %v", len(names), names)
 	}
 }

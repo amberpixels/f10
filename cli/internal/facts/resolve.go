@@ -138,6 +138,7 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 	e.Edition = e.scalar(fm, "edition")
 
 	e.ReportBack = e.scalar(fm, "report_back") != "off"
+	e.Reports = e.scalar(fm, "reports")
 	e.Watch = e.scalar(fm, "watch")
 	e.WatchCatchup = e.scalar(fm, "watch_catchup") == "on"
 	e.WatchCI = e.scalar(fm, "watch_ci") == "on"

@@ -3,6 +3,7 @@ package deliver_test
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -10,11 +11,14 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
+	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/deliver"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/testenv"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 func TestMain(m *testing.M) { testenv.Main(m) }
@@ -76,14 +80,22 @@ type fixture struct {
 	h          *host
 	r          *deliver.Router
 	now        time.Time
+	inbox      string
+	told       []string // "<task> <what>: <text>"
 }
 
-// setup makes batch 1 started from pane w1:p1, a second agent on the main
-// worktree, and a router whose first pass has set its cursor.
+// setup makes batch 1 started from pane w1:p1 under reports: pane, a second
+// agent on the main worktree, and a router whose first pass has set its cursor.
 func setup(t *testing.T) *fixture {
 	t.Helper()
 
-	f := &fixture{root: t.TempDir(), main: t.TempDir(), now: time.Now()}
+	return setupMode(t, facts.ReportsPane)
+}
+
+func setupMode(t *testing.T, mode string) *fixture {
+	t.Helper()
+
+	f := &fixture{root: t.TempDir(), main: t.TempDir(), now: time.Now(), inbox: t.TempDir()}
 	f.h = &host{
 		agents: []agentctl.AgentInfo{
 			{Name: "w1:p1", Slot: "w1:p1", Workspace: "w1", Status: agentctl.StatusIdle},
@@ -98,7 +110,7 @@ func setup(t *testing.T) *fixture {
 		drafts: map[string]bool{},
 	}
 
-	rec := &drivestore.Record{Created: f.now, Pane: "w1:p1", Tasks: []drivestore.Task{{ID: "T-1"}}}
+	rec := &drivestore.Record{Created: f.now, Pane: "w1:p1", Reports: mode, Tasks: []drivestore.Task{{ID: "T-1"}}}
 	if err := drivestore.Create(f.root, rec); err != nil {
 		t.Fatal(err)
 	}
@@ -108,6 +120,12 @@ func setup(t *testing.T) *fixture {
 		Ledgers: func() []string { return []string{ledger.Path(t.Context())} },
 		Sinks:   []deliver.Sink{deliver.PaneSink{Host: func() (deliver.Host, error) { return f.h, nil }}},
 		Now:     func() time.Time { return f.now },
+		Inbox:   func(edition.Edition) string { return f.inbox },
+		Tell: func(_ context.Context, ev asknotify.Event) error {
+			f.told = append(f.told, ev.Task+" "+ev.What+": "+ev.Text)
+
+			return nil
+		},
 	}
 
 	f.pass(t)
@@ -140,6 +158,63 @@ func (f *fixture) end(t *testing.T) {
 	f.record(t, ledger.BatchEnded, "", &ledger.BatchEndedPayload{
 		Batch: 1, Report: "T-1  finished", Root: f.root, Main: f.main,
 	})
+}
+
+// endHalted ends batch 1 with the halt code, T-1 halted in its record.
+func (f *fixture) endHalted(t *testing.T) {
+	t.Helper()
+
+	if _, err := drivestore.Update(f.root, 1, func(r *drivestore.Record) {
+		r.Tasks[0].Outcome = &drivestore.Outcome{Row: "halted at ship", Code: ui.ExitHalted}
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	f.record(t, ledger.BatchEnded, "", &ledger.BatchEndedPayload{
+		Batch: 1, Code: ui.ExitHalted, Report: "T-1  halted at ship", Root: f.root, Main: f.main,
+	})
+}
+
+func (f *fixture) halt(t *testing.T) {
+	t.Helper()
+	f.record(t, ledger.TaskHalted, "T-1", &ledger.TaskHaltedPayload{
+		Skill: "ship", Reason: "red", Batch: 1, Root: f.root, Main: f.main,
+	})
+}
+
+func (f *fixture) ask(t *testing.T) {
+	t.Helper()
+	f.record(t, ledger.AskRaised, "T-1", &ledger.AskRaisedPayload{Ask: &ledger.Ask{
+		Id: "ask-1", Text: "merge now?",
+		Labels: map[string]string{"root": f.root, "task": "T-1", "main": f.main, "batch": "1"},
+	}})
+}
+
+func (f *fixture) wantTold(t *testing.T, told ...string) {
+	t.Helper()
+
+	if strings.Join(f.told, "\n") != strings.Join(told, "\n") {
+		t.Fatalf("notified %q, want %q", f.told, told)
+	}
+}
+
+// wantNotices checks the notice files of batch 1, as "<kind>[.<task>]: <text>".
+func (f *fixture) wantNotices(t *testing.T, want ...string) {
+	t.Helper()
+
+	entries, _ := os.ReadDir(asks.NoticesDir(f.inbox))
+
+	var got []string
+
+	for _, e := range entries {
+		text, _ := os.ReadFile(filepath.Join(asks.NoticesDir(f.inbox), e.Name()))
+		_, kind, _ := strings.Cut(e.Name(), ".1.")
+		got = append(got, kind+": "+strings.TrimSpace(string(text)))
+	}
+
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("notices = %q, want %q", got, want)
+	}
 }
 
 func (f *fixture) want(t *testing.T, prompts ...string) {
@@ -191,7 +266,9 @@ func TestDraftHoldsLikeABusyPane(t *testing.T) {
 	f.want(t, "w1:p1: f10 · batch 1 ended")
 }
 
-func TestBusyPastTheWaitFallsBackToTheMainWorktree(t *testing.T) {
+// No other pane ever gets a prompt: a starting pane busy for the whole wait,
+// or gone, drops it, with an idle agent on the main worktree left alone.
+func TestBusyPastTheWaitPromptsNobodyElse(t *testing.T) {
 	f := setup(t)
 	f.h.starting(agentctl.StatusWorking)
 	f.end(t)
@@ -201,29 +278,146 @@ func TestBusyPastTheWaitFallsBackToTheMainWorktree(t *testing.T) {
 	f.pass(t)
 	f.pass(t)
 
-	// the task's own agent is on its worktree, never the main one
-	f.want(t, "w2:p1: f10 · batch 1 ended")
+	f.want(t)
+
+	if f.r.Pending() {
+		t.Error("an end past its pane's wait still pending")
+	}
 }
 
-func TestClosedPaneFallsBackAtOnce(t *testing.T) {
+func TestClosedPanePromptsNobodyElse(t *testing.T) {
 	f := setup(t)
 	f.h.agents = f.h.agents[1:]
 	f.end(t)
+	f.halt(t)
+	f.pass(t)
+	f.now = f.now.Add(deliver.HaltGrace)
 	f.pass(t)
 
-	f.want(t, "w2:p1: f10 · batch 1 ended")
-}
-
-func TestNoPaneAtAllDropsIt(t *testing.T) {
-	f := setup(t)
-	f.h.agents = f.h.agents[2:]
-	f.end(t)
-	f.pass(t)
 	f.want(t)
+	f.wantTold(t, "T-1 halted: ship: red")
 
 	if f.r.Pending() {
 		t.Error("an end no pane can take still pending")
 	}
+}
+
+// With no setting nothing is typed into any pane, the idle starting one
+// included: an end shows as a notice, a halt as a notice and a notification.
+func TestStatusModeTypesNothing(t *testing.T) {
+	f := setupMode(t, "")
+	f.ask(t)
+	f.halt(t)
+	f.pass(t)
+	f.now = f.now.Add(deliver.HaltGrace)
+	f.pass(t)
+
+	f.want(t)
+	f.wantTold(t, "T-1 halted: ship: red")
+	f.wantNotices(t, "halt.T-1: T-1 halted")
+
+	f.end(t)
+	f.pass(t)
+	f.pass(t)
+
+	f.want(t)
+	f.wantTold(t, "T-1 halted: ship: red")
+	f.wantNotices(t, "done: T-1 done")
+
+	if f.r.Pending() {
+		t.Error("a status batch left a delivery pending")
+	}
+}
+
+func TestNotifyModeNotifiesAnEndOnce(t *testing.T) {
+	f := setupMode(t, facts.ReportsNotify)
+	f.end(t)
+	f.pass(t)
+	f.pass(t)
+
+	f.want(t)
+	f.wantTold(t, "T-1 ended: T-1 done")
+}
+
+// A halt notifies when it happens, from its row here or from the drive for
+// a halt that writes none, so a halted end never notifies, in any mode.
+func TestAHaltedEndNeverNotifies(t *testing.T) {
+	for _, mode := range []string{"", facts.ReportsNotify, facts.ReportsPane} {
+		f := setupMode(t, mode)
+		f.endHalted(t)
+		f.pass(t)
+		f.pass(t)
+
+		f.wantTold(t)
+		f.wantNotices(t, "halt: T-1 halted")
+	}
+}
+
+// A task's halt already on the status line is not counted again by its
+// batch's halted end.
+func TestAHaltedEndKeepsItsTasksHalts(t *testing.T) {
+	f := setupMode(t, facts.ReportsNotify)
+	f.halt(t)
+	f.pass(t)
+	f.endHalted(t)
+	f.pass(t)
+
+	f.wantTold(t, "T-1 halted: ship: red")
+	f.wantNotices(t, "halt.T-1: T-1 halted")
+}
+
+// A batch the user stopped ends with the halt code, but it is no halt: it
+// shows as finished, which a status read clears, and notifies nobody.
+func TestAStoppedBatchIsNoHalt(t *testing.T) {
+	f := setupMode(t, facts.ReportsNotify)
+	now := f.now
+
+	if _, err := drivestore.Update(f.root, 1, func(r *drivestore.Record) { r.Cancelled = &now }); err != nil {
+		t.Fatal(err)
+	}
+
+	f.endHalted(t)
+	f.pass(t)
+
+	f.wantTold(t)
+	f.wantNotices(t, "done: T-1 stopped")
+}
+
+// Under pane a busy starting pane holds the prompt, never the notification.
+func TestPaneModeNotifiesAHaltAtOnce(t *testing.T) {
+	f := setup(t)
+	f.h.starting(agentctl.StatusWorking)
+	f.halt(t)
+	f.pass(t)
+
+	f.want(t)
+	f.wantTold(t, "T-1 halted: ship: red")
+}
+
+func TestAnAskNeverNotifiesFromTheRouter(t *testing.T) {
+	for _, mode := range []string{"", facts.ReportsNotify, facts.ReportsPane} {
+		f := setupMode(t, mode)
+		f.ask(t)
+		f.pass(t)
+		f.wantTold(t)
+	}
+}
+
+// A delivery kept from a release that always prompted types nothing once
+// the batch's mode is not pane.
+func TestAKeptDeliveryIsDroppedOnceTheModeIsNotPane(t *testing.T) {
+	f := setup(t)
+	f.h.starting(agentctl.StatusWorking)
+	f.end(t)
+	f.pass(t)
+
+	if _, err := drivestore.Update(f.root, 1, func(r *drivestore.Record) { r.Reports = "" }); err != nil {
+		t.Fatal(err)
+	}
+
+	f.h.starting(agentctl.StatusIdle)
+	f.pass(t)
+	f.want(t)
 }
 
 func TestHaltFoldsIntoItsBatchEnd(t *testing.T) {
@@ -296,7 +490,7 @@ func TestARestartMidSendNeverSendsTwice(t *testing.T) {
 	f.want(t, "w1:p1: f10 · batch 1 ended")
 }
 
-func TestAFailedSendWaitsThenMovesOn(t *testing.T) {
+func TestAFailedSendIsDroppedAfterThreeTries(t *testing.T) {
 	f := setup(t)
 	f.h.fail = errors.New("pane gone")
 	f.end(t)
@@ -308,7 +502,8 @@ func TestAFailedSendWaitsThenMovesOn(t *testing.T) {
 	f.h.fail = nil
 	f.pass(t)
 
-	f.want(t, "w2:p1: f10 · batch 1 ended")
+	// three failures on the starting pane drop it, and no other pane gets it
+	f.want(t)
 }
 
 // Every kind of delivery is read as injected, so it never answers the

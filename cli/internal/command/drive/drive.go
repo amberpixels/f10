@@ -253,6 +253,7 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 		StateDir:        state.Dir(ctx),
 		Session:         state.Session(),
 		Pane:            os.Getenv(daemon.ReportPaneEnv),
+		Reports:         t.Effective.Reports,
 		TTL:             state.TTL(),
 		InboxDir:        asks.Dir(ctx),
 		Dirs:            func(e edition.Edition) (string, string) { return state.DirOf(e), asks.DirOf(e) },
@@ -270,6 +271,9 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 		},
 		Now:    time.Now,
 		Notify: asknotify.Notify,
+		Tell: func(ctx context.Context, ev asknotify.Event) error {
+			return asknotify.Tell(ctx, ev, agenthost.New("", nil))
+		},
 	}
 	in.Sleep = in.Wake
 	in.Nudged = nudged

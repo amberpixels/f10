@@ -120,6 +120,12 @@ type DraftReader interface {
 	ScreenANSI(ctx context.Context, name string) (string, error)
 }
 
+// A Notifier shows the user a notification of the host's own, outside every
+// agent's conversation.
+type Notifier interface {
+	Notify(ctx context.Context, title, body string) error
+}
+
 // A Renamer renames a live agent and a workspace's label, so a discussion's
 // agent can take the name of the task it hands over to.
 type Renamer interface {

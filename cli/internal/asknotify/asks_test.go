@@ -15,7 +15,8 @@ import (
 )
 
 func TestNotifyArgv(t *testing.T) {
-	a := asks.Ask{Task: "FT-1", URL: "https://x/1", Questions: asks.Parse("1. It's ready? [yes | no]")}
+	ask := asks.Ask{Task: "FT-1", URL: "https://x/1", Questions: asks.Parse("1. It's ready? [yes | no]")}
+	a := asknotify.EventOf(ask)
 	none := func(string) (string, error) { return "", errors.New("absent") }
 	found := func(string) (string, error) { return "/usr/bin/notify-send", nil }
 
@@ -36,6 +37,33 @@ func TestNotifyArgv(t *testing.T) {
 	}
 }
 
+// A halt and an end reach a custom command through {event}, and the default
+// notifier's title names what happened.
+func TestNotifyArgvEvents(t *testing.T) {
+	halt := asknotify.Event{Task: "FT-2", What: asknotify.Halted, Text: "verify stayed red"}
+
+	argv, env := asknotify.NotifyArgv(`printf '%s' "{task} {event}: {question}"`, halt, "linux", nil)
+
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Env = append(os.Environ(), env...)
+
+	if out, err := cmd.Output(); err != nil || string(out) != "FT-2 halted: verify stayed red" {
+		t.Errorf("template printed %q, %v", out, err)
+	}
+
+	none := func(string) (string, error) { return "", errors.New("absent") }
+
+	got, _ := asknotify.NotifyArgv("", halt, "darwin", none)
+	if len(got) != 3 || !strings.Contains(got[2], "FT-2 halted") || !strings.Contains(got[2], "verify stayed red") {
+		t.Errorf("darwin halt = %q", got)
+	}
+
+	end := asknotify.Event{Task: "FT-2", What: asknotify.Ended}
+	if got, _ := asknotify.NotifyArgv("off", end, "darwin", none); got != nil {
+		t.Errorf("off = %q", got)
+	}
+}
+
 // An agent's question reaches the notify command as text, never as shell,
 // whether the template quotes the placeholder or not.
 func TestNotifyTemplateRunsNoQuestion(t *testing.T) {
@@ -47,7 +75,7 @@ func TestNotifyTemplateRunsNoQuestion(t *testing.T) {
 		`printf '%s\n' {question}`,
 	} {
 		dir := t.TempDir()
-		argv, env := asknotify.NotifyArgv(tmpl, a, "linux", nil)
+		argv, env := asknotify.NotifyArgv(tmpl, asknotify.EventOf(a), "linux", nil)
 
 		cmd := exec.Command(argv[0], argv[1:]...)
 		cmd.Dir, cmd.Env = dir, append(os.Environ(), env...)

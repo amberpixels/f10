@@ -201,7 +201,7 @@ type DriveArgs struct {
 	// line written for the older behavior still parses. The client's alone.
 	AfterRefresh bool
 	// Follow is --follow: follow the batch to its end even from an agent
-	// pane, which the daemon otherwise reports to. The client's alone.
+	// pane, where the start otherwise returns at once. The client's alone.
 	Follow bool
 }
 

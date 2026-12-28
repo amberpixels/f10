@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"slices"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/asknotify"
 )
 
 // state is deliveries.json. It holds where the router is in each ledger and
@@ -19,6 +21,8 @@ type state struct {
 	Cursors   map[string]string    `json:"cursors"`
 	Pending   []Delivery           `json:"pending,omitempty"`
 	Delivered map[string]time.Time `json:"delivered,omitempty"`
+	// Notify are the notifications read and not yet sent
+	Notify []asknotify.Event `json:"notify,omitempty"`
 }
 
 // Path is the router's state file in the daemon dir.

@@ -37,9 +37,12 @@ type Record struct {
 	Cancelled *time.Time `yaml:"cancelled,omitempty"`
 	Session   string     `yaml:"session,omitempty"` // the session that created it, "" from a plain terminal
 	// Pane is the agent host pane that last started the batch without
-	// following it. The daemon reports the batch's end, halts and asks there.
-	// It is "" for a batch nobody asked to be reported.
+	// following it. Under reports: pane the daemon prompts it with the
+	// batch's end, halts and asks. It is "" for a batch started elsewhere.
 	Pane string `yaml:"pane,omitempty"`
+	// Reports is the project's reports mode as the drive last read it, since
+	// the daemon's router resolves no project settings. "" reads as status.
+	Reports string `yaml:"reports,omitempty"`
 	// Parallel is the cap on tasks running a skill at once, as the drive
 	// took it; a rerun or a resume keeps it unless it passes --parallel
 	Parallel int `yaml:"parallel,omitempty"`
