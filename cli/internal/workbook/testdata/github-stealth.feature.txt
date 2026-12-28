@@ -154,7 +154,7 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 flow next --start default --task ABC-1
 3. After each unit's work, ask for the next one until it prints `flow: done`. It moves the badge, reads the checks once a pr entry ran and runs the catchup guard's check, and refuses to move on from a stopped ship.
    $ f10 flow next
-4. Lore after the last entry: each decision the hand-off noted, then lessons (read the standing ones first). A failure is one line in the report.
+4. Lore after the last entry: each decision the hand-off noted, then lessons (read the standing ones first). A flow with no pr entry brings the intent up to date here. A failure is one line in the report.
    $ f10 lore change ABC-1
    $ f10 lore add decision --change <change> --anchor <path:line[-end][#symbol]> --chosen <option> --rejected 'option: reason' -m <why>
    $ f10 lore lessons <path>
@@ -407,7 +407,10 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 2. Read the lessons for every file the plan names, all in one call, before the first edit.
    $ f10 lore lessons <path>
 3. Run verify: `just lint` / `just test`. Fix whatever you broke.
-4. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
+4. Record each addition (docs/lore.md): work that changes what the software does or exposes and that neither the task nor the plan asked for, never a rename, a typo or a fix inside the planned work. One or two lines on what was added and why, written now and not at the end of the run. A failure is one line in the report.
+   when: verify is green and the work went beyond the plan's stages, by your own call or at the user's request
+   $ f10 lore change ABC-1 && f10 lore add addition --change <change> --origin <implement|user> -m "<what was added, and why>"
+5. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
    $ f10 state set ship failed|partial <leaf>; f10 state note "<what failed>" "<next>"
 
 f10 workbook · step investigate - what a fetched task needs, before it is planned
@@ -431,18 +434,21 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 2. Write the verdict file at /work/app/.f10/verdicts/ABC-1/<n>.md (the next n), its header lines in order: task, subject, verdict, reason, run, blind, decision. It stays under the storage root.
 3. With a task id, add the verdict to lore beside the file; a failure is one line in the report.
    $ f10 lore change ABC-1 && f10 lore add verdict --change <change> --outcome <verdict> --gate judge --commit <HEAD's sha> --judged <task|plan|change> -m <reason>
-4. Ship, before pr: stop ends blocked with a note; a driven rethink is one ask.
+4. Record each addition (docs/lore.md): work that changes what the software does or exposes and that neither the task nor the plan asked for, never a rename, a typo or a fix inside the planned work. One or two lines on what was added and why, written now and not at the end of the run. A failure is one line in the report.
+   when: a ship run folded or built a change that adds behavior the task did not ask for
+   $ f10 lore change ABC-1 && f10 lore add addition --change <change> --origin judge -m "<what was added, and why>"
+5. Ship, before pr: stop ends blocked with a note; a driven rethink is one ask.
    when: a judge entry in a ship run before pr, verdict stop
    $ f10 state set ship blocked judge; f10 state note "stop: <the reason, one line>" "<the smallest thing that would change the verdict>"
-5. Before planning, proceed: open the plan phase again, and a skill chained after this one runs.
+6. Before planning, proceed: open the plan phase again, and a skill chained after this one runs.
    when: the task facts carry a `before planning:` line, verdict proceed
    $ f10 state set plan running
-6. Before planning, any other verdict stops the run blocked, driven or not, with no ask and no chained skill.
+7. Before planning, any other verdict stops the run blocked, driven or not, with no ask and no chained skill.
    when: the task facts carry a `before planning:` line, verdict not proceed
    $ f10 state set plan blocked judge; f10 state note "stale task: <verdict> - <reason>" "<verdict file>; <the chained skill with anyway added> to go on, or close the task"
-7. Ask the verdict's changes or objections, the judge's answer first and block the run among the options in one AskUserQuestion, the default first and recommended.
+8. Ask the verdict's changes or objections, the judge's answer first and block the run among the options in one AskUserQuestion, the default first and recommended.
    when: a judge entry in a ship run whose verdict the judge step's route says to ask about
-8. Ship, after pr: read the PR, then leave the trace on its head: the judge status, a comment, then the state block; stealth: never name f10, plans or .f10/ in anything that leaves the machine.
+9. Ship, after pr: read the PR, then leave the trace on its head: the judge status, a comment, then the state block; stealth: never name f10, plans or .f10/ in anything that leaves the machine.
    when: a judge entry in a ship run after pr
    $ f10 pr view
    $ f10 pr status --name judge --state <success|failure> --sha <pushed sha> -m '<text>'
@@ -478,29 +484,34 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 pr view
 3. Read the base the PR targets; a non-zero exit means the base is not on origin yet.
    $ f10 pr base --origin
-4. Draft the title (the task's title alone: the command adds the id and riders) and the body in a temp file outside the repo; stealth: never name f10, plans or .f10/ in anything that leaves the machine. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.
+4. Bring the intent up to date: read the change's intent and additions, and when the intent no longer describes what ships, supersede it. Nothing to add writes nothing; a failure is one line in the report.
+   when: the unit's header names this as the flow's last pr entry
+   $ f10 lore change ABC-1
+   $ f10 lore show <change> --json
+   $ f10 lore add intent --change <change> --supersedes <the standing intent's id> -m "<what the change does now, and why>"
+5. Draft the title (the task's title alone: the command adds the id and riders) and the body in a temp file outside the repo; stealth: never name f10, plans or .f10/ in anything that leaves the machine. The description of the change follows the intent. The body ends with ## Handoff, then ## Catchup from lore when it has entries, then the closing keyword lines.
    $ f10 task ref <id>... --md
    $ f10 lore show ABC-1 --json
-5. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. stealth: never name f10, plans or .f10/ in anything that leaves the machine.
+6. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. stealth: never name f10, plans or .f10/ in anything that leaves the machine.
    when: the tree holds uncommitted work
    $ f10 commit --step implement -m "<subject>" -m "[<body>]"
-6. Run the handoff procedure after the commit and before the push, and put its body under ## Handoff.
+7. Run the handoff procedure after the commit and before the push, and put its body under ## Handoff.
    $ f10 workbook handoff
-7. Open: push, then create; it prints the url, or an open PR's url instead of a second one.
+8. Open: push, then create; it prints the url, or an open PR's url instead of a second one.
    when: no open PR
    $ git push -u origin <branch>
    $ f10 pr create --title "<title>" --body-file <file>
-8. Refresh: push first, never forcing; rewrite the body from scratch from the task, the plan and the diff, links fresh. Someone else's PR stops after the push.
+9. Refresh: push first, never forcing; rewrite the body from scratch from the task, the plan, the intent and the diff, links fresh. Someone else's PR stops after the push.
    when: a PR is open
    $ git push
    $ f10 pr diff
    $ f10 task ref <id>... --fresh --md
    $ f10 pr edit --title "<title>" --body-file <file>
-9. Write the hidden state block: after opening, on the open PR; on a refresh, on the draft before the edit. A non-zero exit marks the run partial.
+10. Write the hidden state block: after opening, on the open PR; on a refresh, on the draft before the edit. A non-zero exit marks the run partial.
    $ f10 trace state --step pr
    $ f10 trace state --step pr --body-file <file>
-10. Never merge. Report the branch, pr and handoff rows, and whether the PR was opened, refreshed or only pushed to.
-11. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
+11. Never merge. Report the branch, pr and handoff rows, and whether the PR was opened, refreshed or only pushed to.
+12. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
    $ f10 state set ship failed|partial <leaf>; f10 state note "<what failed>" "<next>"
 
 f10 workbook · step propose - the bundles and order for a set of tasks
@@ -538,20 +549,23 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 4. Settle each block's lore entry.
    $ f10 lore add finding --change <change> --supersedes <id> --status <fixed|wontfix|duplicate> --resolution <sha, or "working tree"> -m <what the fix changed>
 5. Run verify: `just lint` / `just test`. Fix whatever you broke.
-6. Ask every ask verdict together, and, outside a driven or ship run with fixes for an open PR, commit and push, commit only, or leave uncommitted in one AskUserQuestion, the default first and recommended.
+6. Record each addition (docs/lore.md): work that changes what the software does or exposes and that neither the task nor the plan asked for, never a rename, a typo or a fix inside the planned work. One or two lines on what was added and why, written now and not at the end of the run. A failure is one line in the report.
+   when: verify is green and a fix changed code the task did not cover, or the user asked for more in the questionnaire
+   $ f10 lore change ABC-1 && f10 lore add addition --change <change> --origin <review|user> -m "<what was added, and why>"
+7. Ask every ask verdict together, and, outside a driven or ship run with fixes for an open PR, commit and push, commit only, or leave uncommitted in one AskUserQuestion, the default first and recommended.
    when: an ask verdict waits, or fixes for an open PR outside a driven or ship run
-7. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. stealth: never name f10, plans or .f10/ in anything that leaves the machine.
+8. Commit in the repo's style, small and conventional, with no AI attribution lines; the command adds the trailers. stealth: never name f10, plans or .f10/ in anything that leaves the machine.
    when: a fix changed code, the branch has an open PR, and the run is driven or a ship run, or the user chose to commit
    $ f10 commit --step resolve --round <n> --fixed <n> --skipped <n> -m "<subject>" -m "[<body>]"
-8. Push the fix commit to the PR's branch, never forcing, so the PR carries the fixes.
+9. Push the fix commit to the PR's branch, never forcing, so the PR carries the fixes.
    when: a fix commit was made for an open PR, and the run is driven or a ship run, or the user chose commit and push
    $ git push origin <branch>
-9. Leave the trace: the local review status on the pushed sha, a comment when the entry found anything and no ask waits, then the state block; stealth: never name f10, plans or .f10/ in anything that leaves the machine.
+10. Leave the trace: the local review status on the pushed sha, a comment when the entry found anything and no ask waits, then the state block; stealth: never name f10, plans or .f10/ in anything that leaves the machine.
    when: the branch has an open PR
    $ f10 pr status --name 'review (local)' --state <success|failure> --sha <sha> -m '<counts>'
    $ f10 pr comment
    $ f10 trace state --step resolve --round <n> --open <n> --asks <n>
-10. With ci: mark the CI review settled with pick's id and revision.
+11. With ci: mark the CI review settled with pick's id and revision.
    when: the argument says ci
    $ f10 review settle --id <id> --revision <revision>
 

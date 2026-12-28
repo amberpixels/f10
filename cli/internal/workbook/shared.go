@@ -202,3 +202,27 @@ func lessonsAction() Action {
 		Run:  []Line{line(cli("lore", "lessons").A("<path>"))},
 	}
 }
+
+// additionAction records work beyond the task when it happens: origin is
+// who a step's own additions come from, and when is the step's case.
+func additionAction(a Args, origin, when string) Action {
+	return Action{
+		Text: "Record each addition (docs/lore.md): work that changes what the software does or exposes and that neither " +
+			"the task nor the plan asked for, never a rename, a typo or a fix inside the planned work. " +
+			"One or two lines on what was added and why, written now and not at the end of the run. " +
+			"A failure is one line in the report.",
+		When: when,
+		Run: []Line{
+			and(
+				cli("lore", "change").A(id(a)),
+				cli(
+					"lore",
+					"add",
+				).A("addition").
+					F("change", "<change>").
+					F("origin", origin).
+					F("m", `"<what was added, and why>"`),
+			),
+		},
+	}
+}

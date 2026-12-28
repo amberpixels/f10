@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
+	"github.com/amberpixels/f10/cli/internal/archive"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/daemon"
@@ -23,6 +25,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/hook"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/lore"
 	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -35,6 +38,37 @@ import (
 // AnswerLine is the context line a prompt gets when it answers an ask by
 // picking options. The driven mode's prose matches it by the edition's name.
 func AnswerLine(answer string) string { return ui.Prefixed("this reply answers your ask: " + answer) }
+
+// AdditionNote is the context line a plain prompt gets in the worktree of a
+// task whose change has an intent, while no step runs: how to record work
+// the prompt adds beyond the task. It reads files and git alone, and is ""
+// when anything is missing, because a hook never fails a prompt.
+func AdditionNote(ctx context.Context, cwd string) string {
+	t, err := target.At(ctx, cwd, true, "hook")
+	if err != nil {
+		return ""
+	}
+
+	r, err := t.BranchReference(ctx, "")
+	if err != nil {
+		return ""
+	}
+
+	id := r.Head().ID
+	change := archive.ChangeOf(t.Layout.StorageRoot.Reviews(id))
+
+	entries, err := (&lore.Store{Root: t.LoreRoot()}).Effective(change)
+	if err != nil || !slices.ContainsFunc(entries, func(e lore.Entry) bool { return e.Kind == lore.KindIntent }) {
+		return ""
+	}
+
+	return ui.Prefixed(
+		id + ` has a recorded intent. If this prompt asks for work beyond the task, record it once the work is verified: ` +
+			edition.CLI() + ` lore add addition --change ` + change + ` --origin user -m "<what was added, and why>". ` +
+			`With the PR already open, also supersede the intent, so it describes what ships. ` +
+			`A rename, a typo or a fix inside the planned work is not an addition.`,
+	)
+}
 
 // Command is the hook noun: what hooks/hooks.json runs; hidden, since nobody types it.
 func Command() *cli.Command {
@@ -106,8 +140,9 @@ func runHook(ctx context.Context, cmd *cli.Command) error {
 				}
 			}
 		},
-		Profile:  hookProfile,
-		RaiseAsk: raiseRunAsk,
+		PromptNote: AdditionNote,
+		Profile:    hookProfile,
+		RaiseAsk:   raiseRunAsk,
 		Nudge: func(ctx context.Context, root, cwd, event string, pass bool) {
 			_ = daemon.Nudge(ctx, daemon.RunDir(), root, cwd, event, pass)
 		},

@@ -134,6 +134,11 @@ func resolveStep(f Facts, a Args) []Action {
 				F("resolution", "<sha, or \"working tree\">").F("m", "<what the fix changed>"))},
 		},
 		verifyAction(f),
+		additionAction(
+			a,
+			"<review|user>",
+			"verify is green and a fix changed code the task did not cover, or the user asked for more in the questionnaire",
+		),
 		// the questionnaire comes before landing, because an interactive run
 		// asks there whether to commit and push, commit only, or leave the fixes
 		withWhen(askAction(a, "ship", "resolve", "every ask verdict together, and, outside a driven or ship run "+

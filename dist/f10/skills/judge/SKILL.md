@@ -395,6 +395,7 @@ With uncommitted work in the tree, the guard is skipped, and the verdict is on t
   On **continue**, the ship skill folds the answers into the plan file (stages, Consequences and Gaps).
   Then the two judges differ:
   - The plan judge runs the next step, and `implement` builds the revised plan (`decision: folded`).
+    A folded change that adds behavior the task did not ask for is an addition (`docs/lore.md`), which the ship skill writes with `--origin judge` when it folds the change in.
   - The change judge builds the changes first, through **Building the changes** below, and then runs the next step (`decision: built`).
     An agreed rethink's refactor is built the same way (`decision: refactor as agreed`).
   On **block**, end as **stop** does, with this verdict in the note (`decision: block`).
@@ -425,6 +426,8 @@ It works the same before or after `pr`:
    With `traces: on`, the commit body names each change in plain words for a reader of the PR.
    When the tree held implement's uncommitted work, leave the changes in the tree, because a commit would sweep that work into a judge commit.
    The next committing entry then carries both, and a flow with none leaves them uncommitted, as implement would.
+5. A change that adds behavior the task did not ask for is an addition (`docs/lore.md`), written with `--origin judge` once verify is green.
+   A change that corrects how the task's own work is done is not one.
 
 Before `pr` the route ends there: it pushes nothing, sets no status and posts no comment.
 

@@ -292,6 +292,29 @@ func TestFlowNextRunsTheGuardAndChecks(t *testing.T) {
 	}
 }
 
+// Only the flow's last pr entry is told to bring the intent up to date.
+func TestFlowNextNamesTheLastPREntry(t *testing.T) {
+	f := newNextFixture(t, "  default: implement pr cleanup pr\n")
+
+	f.must("--start", "default", "--task", "FT-4")
+
+	if out := f.must(); !strings.HasPrefix(out, "=== f10 flow next: pr ===") ||
+		strings.Contains(out, flownext.LastPRNote) {
+		t.Fatalf("the first of two pr entries is named the last:\n%s", out)
+	}
+
+	f.must() // cleanup
+
+	if out := f.must(); !strings.HasPrefix(out, "=== f10 flow next: pr ===") ||
+		!strings.Contains(out, flownext.LastPRNote) {
+		t.Fatalf("the last pr entry is not named:\n%s", out)
+	}
+
+	if out := f.must("--again"); !strings.Contains(out, flownext.LastPRNote) {
+		t.Fatalf("a reread drops the last pr line:\n%s", out)
+	}
+}
+
 // Every change judge is guarded, a pre-pr one included, and a dirty tree
 // skips the guard in one line.
 func TestFlowNextGuardsEveryChangeJudge(t *testing.T) {

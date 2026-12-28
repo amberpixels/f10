@@ -94,6 +94,10 @@ func kindFields(e Entry, add func(string, ...any)) {
 	own(KindVerdict, "judged", e.Judged != "")
 	own(KindLesson, "retired", e.Retired)
 
+	if e.Origin != "" && e.Kind != KindAddition {
+		add("origin is only for an addition")
+	}
+
 	switch e.Kind {
 	case KindDecision:
 		if strings.TrimSpace(e.Chosen) == "" {
@@ -135,6 +139,8 @@ func kindFields(e Entry, add func(string, ...any)) {
 		if e.Retired && e.Supersedes == "" {
 			add("retired is only allowed on an entry that supersedes another")
 		}
+	case KindAddition:
+		oneOf(add, "origin", e.Origin, Origins)
 	case KindIntent:
 	}
 }

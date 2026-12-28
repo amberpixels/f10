@@ -77,6 +77,10 @@ type nextEnv struct {
 	dir  string // the checkout root, where the reads run
 }
 
+// LastPRNote is the header line of the flow's last pr entry; the pr step's
+// procedure names it as the condition of its intent refresh.
+const LastPRNote = "pr: the flow's last pr entry, so the intent is brought up to date before the draft"
+
 // A shown unit is one unit as printed.
 type shownUnit struct {
 	Entry  flow.Entry
@@ -85,6 +89,7 @@ type shownUnit struct {
 	Unit   string
 	Notes  []string // what the reads printed, and why the unit runs
 	Judge  string   // "plan judge" or "change judge" for a judge entry
+	LastPR bool     // the flow's last pr entry, which brings the intent up to date
 	Reread bool
 }
 
@@ -440,6 +445,8 @@ func (env nextEnv) shown(entries flow.Flow, i int, u string, notes []string) sho
 		}
 	}
 
+	s.LastPR = entries.LastPR(i)
+
 	return s
 }
 
@@ -526,6 +533,10 @@ func (env nextEnv) print(run *state.Run, u string, s shownUnit) error {
 
 	if s.Judge != "" && u == UnitStep {
 		fmt.Fprintf(&head, "judge: %s\n", s.Judge)
+	}
+
+	if s.LastPR && u == UnitStep {
+		fmt.Fprintln(&head, LastPRNote)
 	}
 
 	for _, n := range s.Notes {

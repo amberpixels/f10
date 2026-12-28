@@ -71,6 +71,30 @@ func TestMarshalParseRoundTrip(t *testing.T) {
 	}
 }
 
+func TestAdditionRoundTrip(t *testing.T) {
+	e := addition("2026-10-21T17:00:00Z", "user")
+	e.ID = "01M5FPG000248H248H248H248H"
+
+	data, err := Marshal(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(data), "origin: user\n") {
+		t.Errorf("the file lacks its origin:\n%s", data)
+	}
+
+	got, err := Parse(e.FileName(), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got.file = ""
+	if !reflect.DeepEqual(got, e) {
+		t.Errorf("round trip:\n got  %+v\n want %+v", got, e)
+	}
+}
+
 func TestParseRejects(t *testing.T) {
 	const good = "---\nkind: intent\nchange: FT-1\nhuman: a@b.c\nat: 2026-10-20T09:00:00Z\n---\n\nbody\n"
 

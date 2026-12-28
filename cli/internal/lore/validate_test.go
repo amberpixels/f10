@@ -147,6 +147,21 @@ func TestValidate(t *testing.T) {
 		},
 		{"retired decision", with(decision, func(e *Entry) { e.Retired = true }), "retired is only for a lesson"},
 
+		{"addition", addition("2026-10-20T09:00:00Z", "user"), ""},
+		{"anchored addition", addition("2026-10-20T09:00:00Z", "review", anchor), ""},
+		{"addition without origin", addition("2026-10-20T09:00:00Z", ""), "origin \"\" is not one of"},
+		{"bad origin", addition("2026-10-20T09:00:00Z", "reviewer"), "origin \"reviewer\""},
+		{
+			"decision with origin",
+			with(decision, func(e *Entry) { e.Origin = "user" }),
+			"origin is only for an addition",
+		},
+		{
+			"addition with chosen",
+			with(addition("2026-10-20T09:00:00Z", "judge"), func(e *Entry) { e.Chosen = "a" }),
+			"chosen is only for a decision",
+		},
+
 		{
 			"anchor without commit",
 			lesson("FT-1", "2026-10-20T09:00:00Z", anchorAt("a.go", 1, 0, "", "")),

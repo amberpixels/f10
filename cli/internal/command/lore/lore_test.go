@@ -47,4 +47,10 @@ func TestLoreNote(t *testing.T) {
 	if got, want := lore.Note(store, "FT-9"), "lore: intent, 2 decisions, 1 lesson"; got != want {
 		t.Errorf("all kinds: %q, want %q", got, want)
 	}
+
+	add(lore.Entry{Kind: lore.KindAddition, Origin: "user"})
+
+	if got, want := lore.Note(store, "FT-9"), "lore: intent, 1 addition, 2 decisions, 1 lesson"; got != want {
+		t.Errorf("with an addition: %q, want %q", got, want)
+	}
 }

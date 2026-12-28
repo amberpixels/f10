@@ -164,6 +164,16 @@ func (f Flow) PublishedBefore(i int) bool {
 	return slices.ContainsFunc(f[:min(i, len(f))], func(e Entry) bool { return e.Step == "pr" || e.Step == "push" })
 }
 
+// LastPR reports that entry i is the flow's last pr entry, the one whose
+// description is what the PR merges with.
+func (f Flow) LastPR(i int) bool {
+	if i < 0 || i >= len(f) || f[i].Step != "pr" {
+		return false
+	}
+
+	return !slices.ContainsFunc(f[i+1:], func(e Entry) bool { return e.Step == "pr" })
+}
+
 // Delivered is the last delivering entry's step, "" with none.
 func (f Flow) Delivered() string {
 	last := ""

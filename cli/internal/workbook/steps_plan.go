@@ -206,6 +206,7 @@ func judgeStep(f Facts, a Args) []Action {
 					F("commit", "<HEAD's sha>").F("judged", "<task|plan|change>").F("m", "<reason>"),
 			)},
 		},
+		additionAction(a, "judge", "a ship run folded or built a change that adds behavior the task did not ask for"),
 		{
 			Text: "Ship, before pr: stop ends blocked with a note; a driven rethink is one ask.",
 			When: "a judge entry in a ship run before pr, verdict stop",

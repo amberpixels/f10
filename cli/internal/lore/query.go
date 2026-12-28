@@ -163,14 +163,14 @@ func onLine(entries []Entry, path string, line int) []Entry {
 	})
 }
 
-// filterEntries keeps the decisions, findings and live lessons with an
-// anchor match accepts.
+// filterEntries keeps the decisions, findings, additions and live lessons
+// with an anchor match accepts.
 func filterEntries(entries []Entry, match func(Anchor) bool) []Entry {
 	var out []Entry
 
 	for _, e := range entries {
 		switch e.Kind {
-		case KindDecision, KindFinding:
+		case KindDecision, KindFinding, KindAddition:
 		case KindLesson:
 			if e.Retired {
 				continue
@@ -205,7 +205,7 @@ func recordFor(change string, entries, matched []Entry) Record {
 			if r.Verdict == nil || later(e, *r.Verdict) {
 				r.Verdict = &e
 			}
-		case KindDecision, KindFinding, KindLesson:
+		case KindDecision, KindFinding, KindLesson, KindAddition:
 		}
 	}
 

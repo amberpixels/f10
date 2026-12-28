@@ -65,6 +65,16 @@ func TestFlowPredicates(t *testing.T) {
 		t.Error("published is a pr or push before the entry")
 	}
 
+	two := Of([]string{"implement", "pr", "review:local", "pr[pr-final]", "finish"})
+	if two.LastPR(1) || !two.LastPR(3) || two.LastPR(4) || two.LastPR(9) || two.LastPR(-1) {
+		t.Error("the last pr entry is the pr no other pr follows")
+	}
+
+	// a pace that drops the second pr leaves the first as the last
+	if !Of([]string{"implement", "pr", "finish"}).LastPR(1) || Of([]string{"implement", "commit"}).LastPR(1) {
+		t.Error("one pr is the last, and a flow with none has none")
+	}
+
 	if f.Delivered() != "pr" || Of([]string{"implement", "pr", "deploy:prod"}).Delivered() != "deploy" {
 		t.Error("delivered is the last delivering entry")
 	}

@@ -140,6 +140,13 @@ func lesson(change, when string, anchors ...Anchor) Entry {
 	}
 }
 
+func addition(when, origin string, anchors ...Anchor) Entry {
+	return Entry{
+		Kind: KindAddition, Change: "FT-1", Human: "dev@example.com", At: at(when),
+		Origin: origin, Anchors: anchors, Body: "added by " + origin,
+	}
+}
+
 func anchorAt(path string, line, end int, commit, symbol string) Anchor {
 	return Anchor{Path: path, Line: line, EndLine: end, Commit: commit, Symbol: symbol}
 }

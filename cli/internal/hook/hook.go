@@ -73,6 +73,10 @@ type Env struct {
 	// the pane, called once the run is off its ask, because a drive reads
 	// the run as soon as the pane frees.
 	PromptTyped func(ctx context.Context, cwd, prompt string) (text string, release func())
+	// PromptNote is the context line a plain prompt gets when no step runs
+	// in the session: how to record work the prompt adds beyond the cwd's
+	// task. It is empty when the cwd has no task with an intent.
+	PromptNote func(ctx context.Context, cwd string) string
 	// StatusText is what `f10 status [token]` prints for a session, and
 	// whether the model must take the turn: a question to relay, or a token
 	// that names no task.
@@ -161,16 +165,26 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 			_ = state.MarkPrompt(env.StateDir, sid, state.RootOf(ctx, p.Cwd), env.now())
 		}
 
+		answers := false
+
 		if env.PromptTyped != nil && p.Cwd != "" {
 			raiseQuietly(ctx, env, sid, p.Cwd)
 
 			text, release := env.PromptTyped(ctx, p.Cwd, p.Prompt)
 			if release != nil {
+				answers = true
+
 				answered(ctx, env, sid)
 				release()
 			}
 
 			if text != "" {
+				return promptContext(p.Event, text)
+			}
+		}
+
+		if !answers && noted(env, sid, p) {
+			if text := env.PromptNote(ctx, p.Cwd); text != "" {
 				return promptContext(p.Event, text)
 			}
 		}
@@ -318,6 +332,22 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 	}
 
 	return nil
+}
+
+// noted reports a prompt that gets Env.PromptNote's line: a plain one, typed
+// while no phase of the session's run is running, since a running step's own
+// text already carries the rule. It reads the run without the session lock.
+func noted(env *Env, sid string, p Payload) bool {
+	if env.PromptNote == nil || p.Cwd == "" || strings.HasPrefix(strings.TrimSpace(p.Prompt), "/") {
+		return false
+	}
+
+	r, err := state.Load(state.Path(env.StateDir, sid))
+	if sid == "" || err != nil {
+		return true
+	}
+
+	return !slices.ContainsFunc(state.Phases, func(phase string) bool { return r.Status(phase) == "running" })
 }
 
 // nudge hands a run's move to Env.Nudge, with the cwd's storage root.

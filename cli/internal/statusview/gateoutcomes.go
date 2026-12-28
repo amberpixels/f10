@@ -202,7 +202,7 @@ func loreOutcomes(entries []lore.Entry) outcomes {
 			case !e.At.Before(change):
 				o.ChangeJudge, change = j, e.At
 			}
-		case lore.KindIntent, lore.KindDecision, lore.KindLesson:
+		case lore.KindIntent, lore.KindDecision, lore.KindLesson, lore.KindAddition:
 		}
 	}
 

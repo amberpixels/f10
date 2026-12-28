@@ -296,7 +296,8 @@ func shipSkill(f Facts, a Args) []Action {
 			Replaces: at(sShip, "Do the unit's work as its text says, then run `f10 flow next`"),
 		},
 		{
-			Text: "Lore after the last entry: each decision the hand-off noted, then lessons (read the standing ones first). A failure is one line in the report.",
+			Text: "Lore after the last entry: each decision the hand-off noted, then lessons (read the standing ones first). " +
+				"A flow with no pr entry brings the intent up to date here. A failure is one line in the report.",
 			Run: []Line{
 				line(cli("lore", "change").A(id(a))),
 				line(cli("lore", "add").A("decision").F("change", "<change>").F("anchor", "<path:line[-end][#symbol]>").

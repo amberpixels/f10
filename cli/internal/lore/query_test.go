@@ -193,6 +193,53 @@ func TestWhyRecordHasIntentAndLatestVerdict(t *testing.T) {
 	}
 }
 
+// An addition shows on a line as a decision does, by an anchor that covers
+// it; one with no anchor shows in the change's listing only.
+func TestWhyShowsAnAnchoredAddition(t *testing.T) {
+	fx := newWhyFixture(t)
+
+	anchored := fx.store.mustAdd(
+		t,
+		addition("2026-10-20T14:00:00Z", "review", anchorAt("api/limit.go", 15, 0, fx.limit[:7], "")),
+	)
+	loose := fx.store.mustAdd(t, addition("2026-10-20T15:00:00Z", "user"))
+
+	res, err := fx.store.Why(t.Context(), "api/limit.go", 15, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got []string
+
+	for _, r := range res.Records {
+		for _, e := range r.Entries {
+			if e.Kind == KindAddition {
+				got = append(got, e.ID)
+			}
+		}
+	}
+
+	if !slices.Equal(got, []string{anchored}) {
+		t.Errorf("why shows additions %q, want the anchored one %q alone", got, anchored)
+	}
+
+	entries, err := fx.store.Effective("FT-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var b bytes.Buffer
+	if err := RenderShow(&b, "FT-1", entries); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{loose, "origin: user", "origin: review"} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("show lacks %q:\n%s", want, b.String())
+		}
+	}
+}
+
 func TestLessonsSkipRetiredAndOtherPaths(t *testing.T) {
 	fx := newWhyFixture(t)
 

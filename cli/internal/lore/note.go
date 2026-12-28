@@ -29,6 +29,11 @@ func Note(store *Store, change string) string {
 		parts[0] = "intent"
 	}
 
+	// most changes add nothing beyond their task, so a zero is not named
+	if n := count[KindAddition]; n > 0 {
+		parts = append(parts, strconv.Itoa(n)+" "+plural(n, "addition", "additions"))
+	}
+
 	for _, k := range []struct {
 		kind      Kind
 		one, many string
