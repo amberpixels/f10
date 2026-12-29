@@ -5,6 +5,7 @@ import (
 	"context"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -47,6 +48,24 @@ func shortRunDir(t *testing.T) string {
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 
 	return dir
+}
+
+// heldBatch is waitsForDrain, except that a drain waits for release. A client
+// keeps a stopping daemon only while a batch still runs there, so a batch that
+// drained at once would race the test's next call. The wait also ends with the
+// run dir, so a test that fails first leaves no shell behind.
+func heldBatch(t *testing.T, dir string) (string, func()) {
+	t.Helper()
+
+	released := filepath.Join(dir, "released")
+	script := `trap 'while [ -d "` + dir + `" ] && [ ! -e "` + released + `" ]; do sleep 0.05; done; exit 6' USR1; ` +
+		`echo 5 > "$F10_BATCH_FILE"; echo batch 5; while :; do sleep 0.05; done`
+
+	return script, func() {
+		if err := os.WriteFile(released, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 type syncBuffer struct {
@@ -209,6 +228,7 @@ func TestFollowDriveStopsWithAStop(t *testing.T) {
 // follower follows it into the next daemon, which resumes it.
 func TestFollowDriveFollowsItsBatchThroughAHandover(t *testing.T) {
 	dir := shortRunDir(t)
+	batch, release := heldBatch(t, dir)
 
 	var spawns atomic.Int32
 
@@ -219,7 +239,7 @@ func TestFollowDriveFollowsItsBatchThroughAHandover(t *testing.T) {
 
 	done := make(chan error, 1)
 
-	go func() { done <- followDrive(t.Context(), &out, dir, "0.1.0", "/r", runReq(waitsForDrain), counted) }()
+	go func() { done <- followDrive(t.Context(), &out, dir, "0.1.0", "/r", runReq(batch), counted) }()
 
 	awaitDrive(t, dir, 5)
 
@@ -231,6 +251,8 @@ func TestFollowDriveFollowsItsBatchThroughAHandover(t *testing.T) {
 	if err != nil || rep.Version != "0.1.0" || !rep.Stopping || rep.Refresh == nil || rep.Refresh.Version != "0.2.0" {
 		t.Fatalf("newer client = %+v, %v; want the handing-over daemon kept", rep, err)
 	}
+
+	release()
 
 	select {
 	case err := <-done:
@@ -250,13 +272,14 @@ func TestFollowDriveFollowsItsBatchThroughAHandover(t *testing.T) {
 // the follower waits for the next daemon, which starts it, and follows it.
 func TestFollowDriveFollowsAStartQueuedInAHandover(t *testing.T) {
 	dir := shortRunDir(t)
+	batch, release := heldBatch(t, dir)
 
 	spawn := serving(t.Context(), dir)
 	if _, err := (&daemon.Ensurer{Dir: dir, Version: "0.1.0", Spawn: spawn}).Ensure(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := daemon.RunDrive(t.Context(), dir, runReq(waitsForDrain)); err != nil {
+	if _, err := daemon.RunDrive(t.Context(), dir, runReq(batch)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -271,14 +294,36 @@ func TestFollowDriveFollowsAStartQueuedInAHandover(t *testing.T) {
 
 	later := runReq(`echo 7 > "$F10_BATCH_FILE"; echo later`)
 
-	err := followDrive(t.Context(), &out, dir, "0.1.0", "/r", later, servingAt(t.Context(), dir, "0.2.0"))
-	if err != nil {
-		t.Fatalf("err = %v\n%s", err, out.String())
+	done := make(chan error, 1)
+
+	go func() {
+		done <- followDrive(t.Context(), &out, dir, "0.1.0", "/r", later, servingAt(t.Context(), dir, "0.2.0"))
+	}()
+
+	// the follower prints this once the old daemon has queued its start
+	const handing = "handing over from f10 0.1.0: the batch starts on 0.2.0"
+
+	for deadline := time.Now().Add(5 * time.Second); !strings.Contains(out.String(), handing); {
+		if time.Now().After(deadline) {
+			t.Fatalf("the start was never queued: %q", out.String())
+		}
+
+		time.Sleep(10 * time.Millisecond)
 	}
 
-	if got := out.String(); !strings.Contains(got, "handing over from f10 0.1.0: the batch starts on 0.2.0") ||
-		!strings.Contains(got, "later\n") {
-		t.Errorf("output = %q, want the handover line and the batch run by the next daemon", got)
+	release()
+
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("err = %v\n%s", err, out.String())
+		}
+	case <-time.After(15 * time.Second):
+		t.Fatalf("the follower did not follow its start into the next daemon: %q", out.String())
+	}
+
+	if got := out.String(); !strings.Contains(got, "later\n") {
+		t.Errorf("output = %q, want the batch run by the next daemon", got)
 	}
 }
 
