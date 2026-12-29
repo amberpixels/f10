@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { signal } from "@preact/signals";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AgentSchema, WorkspaceSchema } from "../../../gen/agents/v1/agents_pb";
@@ -18,7 +19,7 @@ import { caller, token } from "../session";
 import { agents, api, openAsks, project, projects, projectsRead, servers, setProject, workspaces } from "../store";
 import { leaving } from "../unsent";
 import { readLine } from "./KeyBar";
-import { allKeysOpen, keyOf, keysNow } from "./keys";
+import { allKeysOpen, keyOf, keysNow, useKeys } from "./keys";
 import { switcherOpen } from "./ProjectSwitcher";
 
 const A = "github.com/acme/widgets";
@@ -34,7 +35,7 @@ const ask = (id: string, main: string) =>
   });
 const service = (service: string, state: ServiceState) => create(ServiceRunSchema, { service, state });
 
-/** answers is what the daemon says; a test changes it before it mounts. */
+/** answers is what the daemon says. A test changes it before it mounts. */
 let answers: { projects: string[] | Error; asks: ReturnType<typeof ask>[]; services: Record<string, ServiceState[] | Error> };
 
 function daemon() {
@@ -468,6 +469,27 @@ describe("the keys", () => {
     expect(key("\u0442", "KeyN")).toBe("N");
     expect(key("n", "KeyK")).toBe("N");
     expect(key("Enter", "Enter")).toBe("ENTER");
+  });
+
+  it("take a page's own first, and drop them when the page goes", async () => {
+    await open();
+    const run = vi.fn();
+    const Merge = ({ label }: { label: string }) => {
+      useKeys([{ key: "M", label, run: () => run(label) }]);
+      return null;
+    };
+    const Page = () => (pageUp.value ? <Merge label={pageUp.value} /> : null);
+    const pageUp = signal("Merge");
+    mount(<Page />);
+    pageUp.value = "Merge the next one";
+    await settled();
+    expect(byText("MMerge the next one")).toBe(document.querySelector(".f-keys button"));
+    await press_({ key: "m", code: "KeyM" });
+    expect(run.mock.calls).toEqual([["Merge the next one"]]);
+
+    pageUp.value = "";
+    await settled();
+    expect(keysNow().map((k) => k.key)).not.toContain("M");
   });
 
   it("say when each source last answered", () => {

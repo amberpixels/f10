@@ -74,7 +74,7 @@ export function setProject(named: string) {
 
 /**
  * keepProject remembers the project a tab moved to, for the next new tab. A
- * read calls it, so a mistyped address is not kept, and only the first one
+ * read calls it, so a mistyped address is not kept. Only the first read
  * counts, or a tab in the background would take the place of the one opened last.
  */
 export function keepProject(id: string) {
