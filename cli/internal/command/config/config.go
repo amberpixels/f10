@@ -46,6 +46,7 @@ type View struct {
 	StatusOff       bool                 `json:"trackerStatusOff,omitempty"` // tracker.status: off, so f10 writes no status
 	TrackerKinds    map[string][]string  `json:"trackerKinds,omitempty"`     // each kind to the labels its new tasks get, from tracker.kinds
 	Candidates      facts.Candidates     `json:"candidates,omitzero"`        // the statuses the day's candidates come from, from candidates
+	Services        []facts.Service      `json:"services,omitempty"`         // the declared services, settled, from services
 	CreateStatus    string               `json:"createStatus,omitempty"`     // tracker.create's status for every new task
 	CreateLabels    []string             `json:"createLabels,omitempty"`     // tracker.create's labels for every new task
 	TitleTemplate   string               `json:"titleTemplate,omitempty"`    // tracker.title, the template task titles are written through
@@ -202,6 +203,7 @@ func runConfig(ctx context.Context, cmd *cli.Command) error {
 		StatusOff:       eff.TrackerStatusOff,
 		TrackerKinds:    eff.TrackerKinds,
 		Candidates:      eff.Candidates,
+		Services:        eff.Services,
 		CreateStatus:    eff.CreateStatus,
 		CreateLabels:    eff.CreateLabels,
 		TasksDir:        eff.TasksDir,

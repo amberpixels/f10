@@ -1335,6 +1335,44 @@
       ],
       "type": "object"
     },
+    "service_changed": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/service_changed.v1"
+        }
+      ]
+    },
+    "service_changed.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "type": "string"
+        },
+        "code": {
+          "type": "integer"
+        },
+        "port": {
+          "type": "integer"
+        },
+        "run": {
+          "type": "string"
+        },
+        "service": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "session_stopped": {
       "oneOf": [
         {

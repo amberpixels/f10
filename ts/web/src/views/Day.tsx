@@ -16,6 +16,7 @@ import { NextLine } from "./Board";
 import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, TaskList, useFollow } from "./common";
 import { Refused, useAction } from "./Actions";
 import { PickLine } from "./Pick";
+import { ServerChips } from "./Servers";
 import { Bar } from "./Bar";
 import { bundleActions, Members, type BundleActions } from "./Bundle";
 
@@ -366,6 +367,7 @@ function TaskCard(props: { day: Day; task: DayTask; index: number; project: stri
           {size && <span class="muted"> {size} lines</span>}
         </div>
       )}
+      {planned(task) && <ServerChips task={id(task)} />}
       {c && (
         <p class="small day-carried">
           Moved from {c.from}

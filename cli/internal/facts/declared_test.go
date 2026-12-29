@@ -1047,3 +1047,129 @@ func TestCandidatesKey(t *testing.T) {
 		t.Error("an unknown subkey was taken")
 	}
 }
+
+// services declares the commands a task's work needs running, each with
+// how its port is chosen and how it is known to be ready.
+func TestServicesKey(t *testing.T) {
+	t.Parallel()
+
+	eff := buildWith(t, "---\nservices:\n"+
+		"  web:\n    command: bin/dev -p $PORT\n    port: task\n    ready: http /up\n    env: {RAILS_ENV: development}\n"+
+		"  api:\n    command: go run ./cmd/api\n    port: task\n    port_base: 4000\n    dir: api\n"+
+		"  worker:\n    command: bin/worker\n    scope: shared\n"+
+		"  renderer:\n    command: bin/render\n    port: 9100\n    scope: shared\n    ready: log listening on\n"+
+		"  docs:\n    command: mkdocs serve\n    port: free\n"+
+		"---\n# demo\n", "")
+
+	if len(eff.Problems) > 0 {
+		t.Fatalf("problems: %+v", eff.Problems)
+	}
+
+	want := []Service{
+		{Name: "api", Command: "go run ./cmd/api", PortKind: PortTask, Port: 4000, ReadyKind: ReadyPort, Dir: "api"},
+		{Name: "docs", Command: "mkdocs serve", PortKind: PortFree, ReadyKind: ReadyPort},
+		{
+			Name: "renderer", Command: "bin/render", PortKind: PortFixed, Port: 9100,
+			ReadyKind: ReadyLog, ReadyArg: "listening on", Shared: true,
+		},
+		{
+			Name: "web", Command: "bin/dev -p $PORT", PortKind: PortTask, Port: DefaultPortBase,
+			ReadyKind: ReadyHTTP, ReadyArg: "/up", Env: map[string]string{"RAILS_ENV": "development"},
+		},
+		{Name: "worker", Command: "bin/worker", Shared: true},
+	}
+	if !reflect.DeepEqual(eff.Services, want) {
+		t.Errorf("services =\n%+v\nwant\n%+v", eff.Services, want)
+	}
+
+	if !slices.ContainsFunc(eff.Facts, func(f Fact) bool {
+		return f.Key == "services.web" && f.Value == "bin/dev -p $PORT; port: task from 3000; ready: http /up" &&
+			f.Origin.String() == "declared (main, frontmatter)"
+	}) {
+		t.Errorf("no attributed services.web fact in %+v", eff.Facts)
+	}
+
+	web, _ := eff.ServiceNamed("web")
+	if port, ok := web.PortFor(967); !ok || port != 3967 {
+		t.Errorf("web's port for task 967 = %d, %v", port, ok)
+	}
+
+	if port, ok := web.PortFor(1967); !ok || port != 3967 {
+		t.Errorf("web's port for task 1967 = %d, %v; want it to wrap", port, ok)
+	}
+
+	if _, ok := web.PortFor(0); ok {
+		t.Error("a task with no number got a port ahead of its start")
+	}
+
+	if bare := buildWith(t, "---\nstorage: in-repo\n---\n# demo\n", ""); bare.Services != nil {
+		t.Errorf("undeclared = %+v", bare.Services)
+	}
+}
+
+// A worktree's layer replaces a service of the same name whole, and keeps
+// main's others.
+func TestServicesLayerReplacesAServiceWhole(t *testing.T) {
+	t.Parallel()
+
+	eff := buildWith(
+		t,
+		"---\nservices:\n  web: {command: bin/dev, port: task, ready: http /up}\n  worker: {command: bin/worker}\n---\n# demo\n",
+		"---\nservices:\n  web: {command: bin/dev --new, port: 5000}\n---\n# demo\n",
+	)
+
+	if len(eff.Problems) > 0 {
+		t.Fatalf("problems: %+v", eff.Problems)
+	}
+
+	web, _ := eff.ServiceNamed("web")
+	if web.Command != "bin/dev --new" || web.PortKind != PortFixed || web.ReadyKind != ReadyPort {
+		t.Errorf("web = %+v; want the worktree's alone", web)
+	}
+
+	if _, ok := eff.ServiceNamed("worker"); !ok {
+		t.Error("main's worker was lost")
+	}
+}
+
+func TestServicesRefusals(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct{ block, want string }{
+		"no command":     {"services:\n  web: {port: task}\n", "services.web: command: is missing"},
+		"a bad name":     {"services:\n  Web: {command: x}\n", "services.Web: the name takes"},
+		"a bad port":     {"services:\n  web: {command: x, port: any}\n", `services.web: port: "any" is not`},
+		"a bad scope":    {"services:\n  web: {command: x, scope: all}\n", `services.web: scope: "all"`},
+		"a bad ready":    {"services:\n  web: {command: x, port: free, ready: soon}\n", `services.web: ready: "soon"`},
+		"a pattern":      {"services:\n  web: {command: x, ready: 'log ('}\n", "services.web: ready: the pattern does not compile"},
+		"shared task":    {"services:\n  web: {command: x, port: task, scope: shared}\n", "services.web: port: task needs a task"},
+		"ready, no port": {"services:\n  web: {command: x, ready: port}\n", "services.web: ready: port needs a port"},
+		"a stray base":   {"services:\n  web: {command: x, port: free, port_base: 4000}\n", "services.web: port_base: only"},
+		"a dir outside":  {"services:\n  web: {command: x, dir: ../other}\n", `services.web: dir: "../other" leaves the checkout`},
+		"an env name":    {"services:\n  web: {command: x, env: {'A B': c}}\n", `services.web: env: "A B"`},
+		"one fixed port": {
+			"services:\n  a: {command: x, port: 3000}\n  b: {command: y, port: 3000}\n",
+			"services: a and b both take port 3000",
+		},
+		"one task base": {
+			"services:\n  a: {command: x, port: task}\n  b: {command: y, port: task, port_base: 3500}\n",
+			"services: a and b would take the same port in every task: give each a port_base 1000 apart",
+		},
+	} {
+		var got string
+
+		if d, err := decodeDeclared([]byte(tc.block)); err != nil {
+			got = err.Error()
+		} else {
+			got = strings.Join(d.check(), "\n")
+		}
+
+		if !strings.Contains(got, tc.want) {
+			t.Errorf("%s: %q; want it to hold %q", name, got, tc.want)
+		}
+	}
+
+	if _, err := decodeDeclared([]byte("services:\n  web: {command: x, ports: 1}\n")); err == nil {
+		t.Error("an unknown subkey was taken")
+	}
+}

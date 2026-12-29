@@ -179,3 +179,7 @@ func exists(path string) bool {
 
 	return err == nil
 }
+
+// Services holds the runs of the project's declared services: their specs,
+// states, locks and logs.
+func (r Root) Services() string { return r.statePath("services") }

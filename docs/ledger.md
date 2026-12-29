@@ -128,6 +128,11 @@ A row is written once per change, never once per read, so a request that stands 
   `hidden` is false for a task brought back.
   `priority`, `status` and `rule` are what was true of the task when it was hidden: its tracker priority and status, and the rule that admitted it to the pool.
   The task comes back by itself once one of them differs. Nothing is written to the tracker.
+- `service_changed` is one of the project's declared services reaching a state, with the source `observed`.
+  `state` is `starting`, `ready`, `exited` or `stopped`, and `code` is the command's exit code for `exited`.
+  `task` is empty for a shared service, `port` is 0 for one that listens on none, `by` is who asked for the start, and `run` names the run.
+  The process that runs the service writes the row, so a service that ends while no daemon runs is still recorded.
+  A server started outside f10 writes none.
 
 ## Readers
 
@@ -140,6 +145,7 @@ A row is written once per change, never once per read, so a request that stands 
 - `f10 day`, the API's `DayService` and the web client's Day page read the four `day_*` kinds, whatever their age.
   `f10 standup` reads `day_task_moved` and `day_task_landed` for the tasks put off and not landed since.
 - The pool of candidates reads `candidate_marked`, the newest row for each task, whatever its age.
+- The web client's Servers page reads `service_changed` from the event stream as the sign to list the services again. Where a service stands is read from its own record, never folded from these rows.
 - The saved board reads `request_changed` and `task_status_changed`.
 - The board and `f10 finish` read `task_signoff`, whatever its age: a sign-off stands until someone changes it.
   The rows recorded after the board's file was read are laid over that file.

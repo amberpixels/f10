@@ -147,6 +147,7 @@ CI does not read the list, so keep CI running every check.
 **A long command.**
 A line in the Verify heading can call a command long, such as "`just e2e` is long".
 Implement then runs that command in a pane beside the agent (`f10 pane run`), where the user watches it, and every other command in place.
+A dev server is not a long command: it is a service, declared under [`services`](#services).
 With `panes.commands: background` in the frontmatter, that command runs in place too.
 The heading is printed with or without a `verify` list, so the line works under both.
 
@@ -838,6 +839,40 @@ The statuses are read on each full read of the board and kept with it, so the pa
 A driver reads them through its `in-status` verb ([driver-contract.md](driver-contract.md)).
 A driver without the verb gives the first page of its list.
 `f10 config` shows `candidates.backlog`, `candidates.deeper` and `candidates.limit` with their origin.
+
+## Services
+
+A **service** is a command the project runs while a task is worked on: its web app, a worker, a renderer.
+`services` declares them, and `f10 service` and the dashboard's Servers page start, stop and list them ([cli.md](cli.md#services)).
+
+```yaml
+services:
+  web:
+    command: bin/dev -p $PORT   # one shell line; it reads its port as $PORT
+    port: task                  # task, free, a number, or no port at all
+    port_base: 3000             # a task's port is this plus its number
+    ready: http /up             # port, `http <path>` or `log <pattern>`
+    env: { RAILS_ENV: development }
+  admin:
+    command: npm run dev -- --port $PORT
+    port: task
+    port_base: 4000
+    dir: admin                  # a folder inside the checkout to run in
+  worker:
+    command: bin/worker
+    scope: shared               # one for the project, run in the main checkout
+```
+
+- **`command`** is one shell line, run with `sh -c` under the environment your interactive login shell gives.
+- **`port`** says how the port is chosen. `task` is the service's `port_base` plus the task's number, so task 967 with a base of 3000 runs on 3967, and a number past 999 wraps. A task with no tracker number takes a free port. `free` asks the system for one at each start. A number is fixed. With no `port` the service listens on none.
+- **`port_base`** is 3000 when a `port: task` service names none. Two such services need bases a thousand apart, or both would ask for one port in every task, and that is refused.
+- **`ready`** says when the service is ready. `port` is the default for a service with a port. `http <path>` asks that path and takes any answer below 500. `log <pattern>` waits for a log line the pattern matches. A service with no port and no `ready` is ready once it runs.
+- **`scope`** is `task`, the default, or `shared`. A task's service runs in the task's worktree, one per task. A shared one runs once in the main checkout, takes no `port: task`, and is not stopped when a task finishes.
+- **`dir`** and **`env`** are the folder to run in, inside the checkout, and extra variables.
+
+A worktree's own `project.md` replaces a service of the same name whole and keeps main's others, so a branch can try a changed command.
+A project that declares no service is as it was: no command, page or step changes for it.
+`f10 config` shows each as `services.<name>` with its origin.
 
 ## Local file tracker
 

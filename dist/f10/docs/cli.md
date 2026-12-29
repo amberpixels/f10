@@ -126,10 +126,14 @@ f10 plan read [id]       # the plan saved for that task; a bundle planned member
 f10 plan open [id]       # in your editor (--link writes the path, a file:// link on a terminal)
 f10 spike save [id] < report.md   # write the spike report to <storage root>/spikes/<ID>.md (a bundle's lead), creating spikes/ on first use; prints the path
 f10 demo open [id]       # the demo report, in the browser: the local page, else the published url in report.url (--link writes it)
-f10 pane run --label L [--below] [--replace] -- <cmd...>   # run a long command (a dev server, a test run) in a Herdr split beside the agent's pane, named L, where the user sees it; the argv runs as given, so a pipeline goes through sh -c; a label still running refuses without --replace; exit 3 outside Herdr, with no agent pane to split, or under `panes.commands: background` (so do wait, read, close and list), so the caller runs it in place
+f10 pane run --label L [--below] [--replace] -- <cmd...>   # run a long command (a test run, or a dev server in a project that declares no services) in a Herdr split beside the agent's pane, named L, where the user sees it; the argv runs as given, so a pipeline goes through sh -c; a label still running refuses without --replace; exit 3 outside Herdr, with no agent pane to split, or under `panes.commands: background` (so do wait, read, close and list), so the caller runs it in place
 f10 pane wait L [--until RE] [--timeout 9m]   # exit with the command's code after `L: exit N`; --until returns 0 once its output matches RE (never the typed line), or the exit code if it ends first; exit 124 with `L: still running` at the timeout, so wait again; a command whose own code is 124 prints `L: exit 124` instead, so read the line, not the code
 f10 pane read L [--lines 200]   # the pane's recent output, from its scrollback: a long log is cut to it, and a closed pane has none
 f10 pane close L | f10 pane list   # close the pane and forget the label; the labels beside this agent with running, exit N or gone
+f10 service start [name...] [--task ID] [--wait] [--timeout 2m] [--no-pane]   # start the project's declared services for the task: the named ones, else every service of the task and every shared one; one that already runs is answered as it is, so a person, an agent and the dashboard get the same entry; --wait returns once each is ready, or refuses with its state and its log's end; a port something else holds is refused with what holds it
+f10 service stop [name...] [--task ID] | f10 service restart [name...] [--task ID] [--wait]   # stop the task's running services, or the named ones (a shared one only by name); restart starts each again on the port it had
+f10 service list [--task ID] [--json]   # every task's services with state, port and address, the shared ones, and the servers started outside, found by their listening port and folder
+f10 service logs <name> [--task ID] [-f] [--lines 200] | f10 service show <name>   # print a service's log, -f through a restart too; show follows it in a pane beside the agent, where closing the pane stops nothing (exit 3: no pane here)
 f10 demo script [id]     # a hands-on demo's script.md in a Herdr split beside the agent's pane (40% wide), or over it as the plugin's popup under `panes.demo_script: popup` (a refused popup falls back to the split), redrawn within a second of each edit; a second call beside the same agent reuses the open pane; exit 3 outside Herdr, with no agent pane to split, when Herdr or the herdr-f10 plugin refuses, or under `panes.demo_script: chat`, so the step keeps the script in chat
 f10 pr open [n | id]     # the PR or MR: a number is one, a task id its open one, else its last; none, their list; gh or glab decided by the remote (--link, --print as for task)
 f10 pr base [PR | id] [--origin]      # the base: the open PR's target, else the recorded stacked base, else the default branch
@@ -1859,12 +1863,13 @@ Then it prints each watched project: the pass running now and since when, else i
   | scope | methods |
   |---|---|
   | any token | `Hello` |
-  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetDay`, `ListDays`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `ListProjects`, `GetDashboard`, `GetDashboardFile`, `ListBatches` |
+  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetDay`, `ListDays`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `ListProjects`, `GetDashboard`, `GetDashboardFile`, `ListBatches`, `ListServices` |
   | `answer` | `AnswerAsk` |
   | `steer` | `SendText`, `Forward` |
   | `start` | `Start`, `StartBatch`, `Resume`, `StopBatch`, `CreateTask` |
   | `finish` | `Finish`, `CloseWorkspace` |
   | `day` | `ProposeDay`, `EditDay`, `MoveTask` |
+  | `servers` | `StartService`, `StopService`, `RestartService`, `WatchServiceLogs` |
   | socket only | `StopDaemon`, `WatchProject`, `Nudge`, `RetryCertificate`, `OpenDashboard` |
   | local listener only, no token | `ExchangeDashboardCode` |
 
@@ -2633,6 +2638,26 @@ The PR's state block carries it to other machines.
   A sign-off belongs to the task, so it stays when the task moves to another bundle, and a task shipped alone can carry one.
   It is kept in this machine's ledger ([ledger.md](ledger.md)), so another machine's board does not see it.
 - **Scopes.** Changing a bundle or a sign-off needs `day`.
+
+## Services
+
+A **service** is a command a project runs while a task is worked on, such as its web app, a worker or a renderer.
+The project declares its services in `project.md` ([project-setup.md](project-setup.md#services)), and `f10 service` starts, stops, lists and reads them.
+Every start goes through the daemon, so a server started by a person, by an agent and from the dashboard is one entry with one address and one log.
+
+- **The task** is the branch's, or the one `--task` names. In the main checkout with no task, a start runs the shared services alone, and a service that runs once per task is refused until `--task` names one.
+- **The port** is the one the service declares: a fixed number, a free one, or `task`, which is the service's `port_base` plus the task's number. A second task's server therefore runs beside the first on a port that can be guessed. The command reads it as `$PORT`, and the port of each other service that is up as `PORT_<NAME>`.
+- **A taken port** refuses the start with what holds it: the command, its pid, its folder, and the task when that folder is a task's worktree.
+- **The command's environment** is the one your interactive login shell gives, read once per start, so a tool your shell's rc file puts on `PATH` is found. It is not the environment of whoever asked for the start. A variable the service needs is declared under its `env`.
+- **Ready** is the service's `ready` check: its port answering, an http path answering below 500, or a log line matching a pattern. `--wait` returns once it passes.
+- **The log** is a file, at most 10 MB with one earlier file kept. The service has no terminal, so a tool colours its output only when a variable tells it to.
+- **A pane is a view.** Beside an agent, a start opens a pane that follows each new service's log, unless `--no-pane` or `panes.commands: background` says otherwise. Closing the pane stops nothing, and `f10 service show <name>` opens one for a service already up.
+- **A daemon restart or upgrade** stops no service. Each one runs under a small process of its own that the daemon only starts, and the next daemon reads the same records. Under the installed systemd service that process starts in a scope of its own (`systemd-run --user --scope`), because the unit's stop kills everything left in the unit. After a reboot every service reads as `gone`, and none is started again.
+- **A server started outside** f10 is listed too. It is found by its listening port and its process's folder, which must be inside one of the project's checkouts. It has an address and no log, and f10 never stops it.
+- **Finishing a task** stops its services before the worktree goes, and names a server started outside that still listens from it. A shared service is never stopped by a finish.
+- **From another device**, listing is under the `read` scope. Starting, stopping and reading a log need the `servers` scope, which no token made before it carries: `f10 remote token add <name> --scope read,servers` makes one.
+
+The states are `not started`, `starting`, `ready`, `exited` with the command's code, `stopped`, and `gone` for a service whose process vanished with no last word.
 
 ## Atlas
 

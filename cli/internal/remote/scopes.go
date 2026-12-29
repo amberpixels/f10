@@ -20,10 +20,13 @@ const (
 	ScopeStart  Scope = "start"  // start, drive or cancel one, create a task
 	ScopeFinish Scope = "finish" // finish a task, close its workspace
 	ScopeDay    Scope = "day"    // change the Day, a bundle or a sign-off, and open or answer the morning's pick
+	// ScopeServers runs a project's declared services on this machine and
+	// reads their logs, which may hold secrets, so no other scope implies it
+	ScopeServers Scope = "servers"
 )
 
 // Scopes is every scope, in the order help lists them.
-var Scopes = []Scope{ScopeRead, ScopeAnswer, ScopeSteer, ScopeStart, ScopeFinish, ScopeDay}
+var Scopes = []Scope{ScopeRead, ScopeAnswer, ScopeSteer, ScopeStart, ScopeFinish, ScopeDay, ScopeServers}
 
 // anyToken is a procedure every valid token may call.
 const anyToken Scope = ""
@@ -81,6 +84,12 @@ var procedures = map[string]Scope{
 	// a bundle and its sign-offs are part of what the Day shows
 	f10v1connect.BundleServiceEditBundleProcedure: ScopeDay,
 	f10v1connect.BundleServiceSignOffProcedure:    ScopeDay,
+	// which servers are up is on the board's level; what they log is not
+	f10v1connect.ServiceServiceListServicesProcedure:     ScopeRead,
+	f10v1connect.ServiceServiceStartServiceProcedure:     ScopeServers,
+	f10v1connect.ServiceServiceStopServiceProcedure:      ScopeServers,
+	f10v1connect.ServiceServiceRestartServiceProcedure:   ScopeServers,
+	f10v1connect.ServiceServiceWatchServiceLogsProcedure: ScopeServers,
 }
 
 // socketOnly are the procedures no token reaches. Stopping the daemon ends

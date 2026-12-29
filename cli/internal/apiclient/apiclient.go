@@ -42,8 +42,10 @@ type Clients struct {
 	Board  f10v1connect.BoardServiceClient
 	Day    f10v1connect.DayServiceClient
 	Bundle f10v1connect.BundleServiceClient
-	Agents agentsv1connect.AgentServiceClient
-	Inbox  agentsv1connect.InboxServiceClient
+	// Services runs and lists the project's declared services
+	Services f10v1connect.ServiceServiceClient
+	Agents   agentsv1connect.AgentServiceClient
+	Inbox    agentsv1connect.InboxServiceClient
 
 	// inProcess: the handlers run here, in this process's environment, so
 	// a caller passes none
@@ -102,6 +104,7 @@ func over(c *http.Client, base string, local bool) *Clients {
 		Board:     f10v1connect.NewBoardServiceClient(hc, base),
 		Day:       f10v1connect.NewDayServiceClient(hc, base),
 		Bundle:    f10v1connect.NewBundleServiceClient(hc, base),
+		Services:  f10v1connect.NewServiceServiceClient(hc, base),
 		Agents:    agentsv1connect.NewAgentServiceClient(hc, base),
 		Inbox:     agentsv1connect.NewInboxServiceClient(hc, base),
 		inProcess: local,

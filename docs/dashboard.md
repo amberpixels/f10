@@ -304,6 +304,20 @@ Each may be up to 8 MiB, and a template's files up to 24 MiB in all.
 - **A file is missing, a script throws, or the frame draws nothing within a few seconds**: the error's own text is shown, with a link to the built-in page. An inline script or a module script is named the same way.
 - **Always**: while a template is on, the page's header has a "Built-in page" link. It is an address of its own (`/day?...&builtin=1`), so it can be bookmarked and survives a reload.
 
+## The Servers page
+
+A project that declares services gets a **Servers** tab ([project-setup.md](project-setup.md#services)).
+The page lists each task's services with their state, port and address, then the shared ones, then the servers started outside f10.
+Each service has Start, Stop and Restart, and choosing one opens its log beside the list, which follows the newest line until you scroll up.
+A server started outside has its address, its pid and its folder, and no log and no action.
+A task's own page shows its services with the same actions, and a card of Today shows a chip per server that is up.
+
+The page reads the list when a service changes state, and every five seconds while it is visible, which is how a server started outside appears.
+An address uses the host the page was loaded from, so on another device it names this machine. A server that listens on loopback alone does not answer there.
+The theme applies to the page, and it is not shaped by a layout or a template.
+
+Listing is `ServiceService.ListServices` under the `read` scope. The actions and the log are under `servers`, and the page hides the ones a token cannot call ([the CLI reference](cli.md#remote)).
+
 ## Reading it over the API
 
 `GetDashboard` returns a project's theme, its pages with their blocks and template, and the problems.

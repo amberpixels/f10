@@ -5,7 +5,7 @@ import { enableNotifications, notifyState } from "./notify";
 import { onLink, route } from "./router";
 import { caller, can, forgetToken, keepToken, takeCode, token } from "./session";
 import { logo, Theme } from "./custom/theme";
-import { api, bind, live, openAsks, project, start } from "./store";
+import { api, bind, hasServers, live, openAsks, project, start } from "./store";
 import { projectLabel } from "./format";
 import { Agents } from "./views/Agents";
 import { ArtifactView } from "./views/Artifact";
@@ -17,6 +17,7 @@ import { CandidatesView } from "./views/Candidates";
 import { boundAsks, Inbox } from "./views/Inbox";
 import { Login } from "./views/Login";
 import { PickView } from "./views/Pick";
+import { ServersView } from "./views/Servers";
 import { Start } from "./views/Start";
 import { TaskView } from "./views/Task";
 
@@ -29,6 +30,8 @@ function tabs(): Tab[] {
     { path: "/project", label: "Candidates", show: can(c, P.candidates) },
     { path: "/day", label: "Today", show: can(c, P.day) },
     { path: "/agents", label: "Agents", show: can(c, P.listAgents) && can(c, P.listWorkspaces) },
+    // only for a project with services, so every other project's tabs are as they were
+    { path: "/servers", label: "Servers", show: can(c, P.listServices) && hasServers() },
     { path: "/inbox", label: "Inbox", show: can(c, P.listAsks), badge: boundAsks(openAsks.value)?.length },
     { path: "/board", label: "Changes", show: can(c, P.board) },
     { path: "/start", label: "Start", show: can(c, P.start) },
@@ -67,7 +70,7 @@ export function placeOf(path: string): string {
   return PAGES.includes(path) ? path : landing();
 }
 
-const PAGES = ["/project", "/candidates", "/day", "/pick", "/inbox", "/agents", "/board", "/start", "/capture", "/task", "/demo", "/artifact"];
+const PAGES = ["/project", "/candidates", "/day", "/pick", "/inbox", "/agents", "/servers", "/board", "/start", "/capture", "/task", "/demo", "/artifact"];
 
 function Page() {
   const { path, q } = route.value;
@@ -86,6 +89,8 @@ function Page() {
       return <Inbox />;
     case "/agents":
       return <Agents />;
+    case "/servers":
+      return <ServersView project={proj} />;
     case "/board":
       return <Board project={proj} />;
     case "/start":

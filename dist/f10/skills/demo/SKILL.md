@@ -137,7 +137,7 @@ A static report also carries the script and the live url.
    Look first, in a few targeted `Read` and `Grep` calls sent in one message, for these facts:
 
    - **What drives the app**: a Playwright, Cypress, Selenium or Capybara config, an e2e suite and its command, a browser MCP server this session has, or a project skill that drives the app.
-   - **How to launch it**: the dev-server recipe in the `justfile`, `Makefile`, `package.json` scripts or `Procfile`, and its port.
+   - **How to launch it**: the services `project.md` declares, which need no launch command in the overlay; else the dev-server recipe in the `justfile`, `Makefile`, `package.json` scripts or `Procfile`, and its port.
    - **How to create what a script needs**, when no existing record fits: the test suite's console, runner or factory, the app's own forms, or a seed task.
    - **How to authenticate**: the test user, the dev-login route, or the header or marker the project's CLAUDE.md documents.
 
@@ -153,7 +153,19 @@ A static report also carries the script and the live url.
    Created records stay.
    The report names each one with its id, and removing them is the user's call.
 6. **Execute, or hand over.**
-   When the executor is not a skill that launches the app itself, launch the overlay's app beside the agent, where the user sees it.
+   When the executor is not a skill that launches the app itself, launch the app where the user sees it.
+
+   **A project that declares services** (`f10 service list` names them) launches the app through them, never by a command of its own.
+   Run `f10 service start --wait`, which starts the task's services and the shared ones, and answers each one's address.
+   A service that already runs is answered as it is, so the person, the dashboard and the demo share one server.
+   A refusal names what is wrong: a port something else holds, with what holds it, or a service that ended before it was ready, with its log's last lines.
+   Read more of a log with `f10 service logs <name>`.
+   Build the script's urls on the addresses the start printed, because a task's port follows its number.
+   Static: run the script, capture evidence as you go, and note anything that behaved unlike the script.
+   Then stop the services this run started with `f10 service stop`, and leave one that was already up.
+   Hands-on: seed the state and leave the services running, and the report names each one's address.
+
+   **A project that declares none** launches the overlay's app beside the agent.
    Run `f10 pane run --label server -- <launch command>`, then `f10 pane wait server --until <its ready line, else its port>`.
    A `server: still running` line means wait again, and a `server: exit N` line means the app stopped: read why with `f10 pane read server`.
    Exit 3 from `run` means no pane here: start the app in the background as before, and wait on its port.

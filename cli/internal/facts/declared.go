@@ -73,6 +73,9 @@ type Declared struct {
 	DashboardFinish string `yaml:"dashboard_finish,omitempty"`
 	// Candidates names the tracker statuses the day's candidates come from
 	Candidates CandidatesDecl `yaml:"candidates,omitempty"`
+	// Services are the commands the project runs while a task is worked on,
+	// by name
+	Services map[string]ServiceDecl `yaml:"services,omitempty"`
 }
 
 // CandidatesDecl is the frontmatter's candidates key. Backlog names the
@@ -605,6 +608,8 @@ func (d Declared) check() []string {
 		bad = append(bad, "candidates.limit: a number of tasks, 1 or more")
 	}
 
+	bad = append(bad, checkServices(d.Services)...)
+
 	slices.Sort(bad)
 
 	return bad
@@ -761,6 +766,17 @@ func (l *layered) merge(d Declared, label string) {
 	}
 
 	dashboard.Merge(&l.Dashboard, d.Dashboard, func(key string) { l.origin[key] = label })
+
+	// a later layer replaces a service of the same name whole: half of one
+	// layer's command under another's port is nobody's declaration
+	for name, s := range d.Services {
+		if l.Services == nil {
+			l.Services = map[string]ServiceDecl{}
+		}
+
+		l.Services[name] = s
+		l.origin["services."+name] = label
+	}
 
 	// the agents map merges key by key: a worktree tuning one step keeps
 	// main's others, and each key remembers the layer that set it

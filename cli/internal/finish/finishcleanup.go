@@ -82,6 +82,15 @@ func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision,
 	riders, note := archiveRiderPlans(in, d)
 	rows, notes = append(rows, riders...), textx.AppendNote(notes, note)
 
+	// the main checkout stays, so only what ran for the task is stopped there
+	checkout := ""
+	if d.place == inWorktree {
+		checkout = d.path
+	}
+
+	stopped, stopNotes := StopServices(ctx, in, checkout)
+	rows, notes = append(rows, stopped...), append(notes, stopNotes...)
+
 	if a.handoff != "" && l.hand != nil {
 		rows = append(rows, render.Fact{Label: "handoff", Value: a.handoff, Path: true})
 	}

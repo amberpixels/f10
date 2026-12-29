@@ -128,6 +128,10 @@ type Effective struct {
 	// tracker's defaults where the pool is built.
 	Candidates Candidates `json:"candidates,omitzero"`
 
+	// Services are the declared services, by name; nil when the project
+	// declares none.
+	Services []Service `json:"services,omitempty"`
+
 	// Dashboard is the dashboard key as the layers merged it. Its values
 	// and files are checked where the dashboard is served.
 	Dashboard dashboard.Decl `json:"dashboard,omitzero"`

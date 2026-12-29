@@ -131,6 +131,7 @@ message Event {
     TaskStatusChanged task_status_changed = 43;
     CandidateMarked candidate_marked = 44;
     TaskSignoff task_signoff = 45;
+    ServiceChanged service_changed = 46;
   }
 }
 
@@ -643,4 +644,21 @@ message TaskSignoff {
   }
   // by is who recorded the row.
   string by = 4;
+}
+
+// ServiceChanged is ledger kind service_changed: a service of the project
+// reached a state, as its wrapper wrote it.
+message ServiceChanged {
+  string service = 1;
+  // task is empty for a shared service.
+  string task = 2;
+  // state is starting, ready, exited or stopped.
+  string state = 3;
+  int32 port = 4;
+  // by is who asked for the start, in a word.
+  string by = 5;
+  // code is the command's exit code, for exited.
+  int32 code = 6;
+  // run names the run.
+  string run = 7;
 }

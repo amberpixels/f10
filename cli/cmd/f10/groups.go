@@ -20,6 +20,7 @@ var groupOf = map[string]string{
 	"spike":     command.Workflow,
 	"demo":      command.Workflow,
 	"pane":      command.Workflow,
+	"service":   command.Workflow,
 	"pr":        command.Workflow,
 	"refs":      command.Workflow,
 	"review":    command.Workflow,
