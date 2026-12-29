@@ -1,12 +1,17 @@
 package board
 
 import (
+	"io"
 	"slices"
 	"testing"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/probe"
+	"github.com/amberpixels/f10/cli/internal/target"
 )
 
 // With no people map, the tracker name on a row whose request the reader
@@ -14,7 +19,7 @@ import (
 func TestOwnedKnowsTheReaderByTheirRequests(t *testing.T) {
 	now := time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)
 	f := lookaround.Facts{
-		Prefix: "FT", Viewer: "ana-l", OwnTracker: true,
+		Prefix: "FT", Viewer: "ana-l", Assignees: lookaround.AssigneeNames,
 		Tasks: []lookaround.Task{
 			{ID: "FT-1", Title: "one", Assignee: "Ana Lima"},
 			{ID: "FT-2", Title: "two", Assignee: "Ana Lima"},
@@ -46,7 +51,7 @@ func TestOwnedKnowsTheReaderByTheirRequests(t *testing.T) {
 func TestThePoolKnowsTheReadersName(t *testing.T) {
 	now := time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)
 	f := lookaround.Facts{
-		Prefix: "FT", Viewer: "ana-l", OwnTracker: true,
+		Prefix: "FT", Viewer: "ana-l", Assignees: lookaround.AssigneeNames,
 		Tasks: []lookaround.Task{{ID: "FT-1", Title: "one", Assignee: "Ana Lima"}},
 		PRs: []lookaround.PR{
 			{Number: 11, Title: "FT-1: one", Status: forge.Open, Author: "ana-l", Head: "FT-1/one"},
@@ -90,8 +95,26 @@ func TestThePoolKnowsTheReadersName(t *testing.T) {
 	}
 
 	// a tracker of logins needs no name
-	f.OwnTracker = false
+	f.Assignees = lookaround.AssigneeLogins
 	if p := poolFor(f, now, now, nil, "ana@x.example"); p.Unnamed != nil {
 		t.Errorf("host issues: %+v", p)
+	}
+}
+
+// A tracker kept as files names people in free text, as a driver's does,
+// and the host's issues name a login.
+func TestInputsSayWhatAnAssigneeIs(t *testing.T) {
+	for kind, want := range map[facts.TrackerKind]string{
+		facts.TrackerFiles: lookaround.AssigneeNames, facts.TrackerGitHub: lookaround.AssigneeLogins,
+	} {
+		dir := t.TempDir()
+		tg := &target.Target{
+			Dir: dir, Layout: &layout.Layout{MainRoot: dir, CheckoutRoot: dir},
+			Effective: &facts.Effective{TrackerKind: kind}, Probes: &probe.Probes{},
+		}
+
+		if got := inputs(t.Context(), tg, io.Discard, time.Time{}, false).Assignees; got != want {
+			t.Errorf("%s: assignees = %q, want %q", kind, got, want)
+		}
 	}
 }

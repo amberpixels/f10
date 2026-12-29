@@ -100,6 +100,7 @@ func Collect(
 				// what is the caller's own is set on a copy
 				f, at := overlaid(ctx, r.project, r.snap)
 				f.People, f.Edition = people, edition.From(ctx)
+				f.Email = readerEmail(ctx, f)
 				found[i], asOf[i], fromFile[i] = &f, at, r.saved
 
 				return
@@ -114,6 +115,7 @@ func Collect(
 
 			in.People, in.Feed = people, !stateView
 			f := lookaround.Collect(ctx, in)
+			f.Email = readerEmail(ctx, f)
 			found[i] = &f
 		})
 	}
@@ -181,6 +183,7 @@ func SavedOf(
 
 	f, at := overlaid(ctx, project, snap)
 	f.People, f.Edition = people, edition.From(ctx)
+	f.Email = readerEmail(ctx, f)
 
 	return lookaround.Derive(f, at, now.Add(-StateWindow)), true
 }
@@ -232,7 +235,7 @@ func SavedPoolOf(ctx context.Context, project, main string, people []lookaround.
 func poolFor(
 	f lookaround.Facts, readAt, now time.Time, people []lookaround.Person, email string,
 ) SavedPool {
-	f.People = people
+	f.People, f.Email = people, email
 	me := lookaround.Derive(f, now, now.Add(-StateWindow)).Reader
 
 	out := SavedPool{
@@ -244,7 +247,8 @@ func poolFor(
 		Known: email != "" || f.Viewer != "",
 	}
 
-	if out.Known && f.OwnTracker && me.Name == "" && lookaround.TrackerName(people, email, f.Viewer) == "" {
+	if out.Known && f.Assignees == lookaround.AssigneeNames && me.Name == "" &&
+		lookaround.TrackerName(people, email, f.Viewer) == "" {
 		out.Unnamed = &Unnamed{
 			Email: email, Login: f.Viewer, Entry: lookaround.MappedName(people, email, f.Viewer),
 		}
@@ -334,6 +338,21 @@ func liveBundles(ctx context.Context, project string, f *lookaround.Facts) {
 
 		local.Branches[r.Branch] = b
 	}
+}
+
+// readerEmail is the reader's git email where only it can find their entry
+// in the people map, one that names emails and no host login. It is "" with
+// no such entry, so most reads run no git for it.
+func readerEmail(ctx context.Context, f lookaround.Facts) string {
+	if f.Project.Checkout == "" || !slices.ContainsFunc(f.People, func(p lookaround.Person) bool {
+		return p.Host == "" && len(p.Emails) > 0
+	}) {
+		return ""
+	}
+
+	email, _ := gitx.Config(ctx, f.Project.Checkout, "user.email")
+
+	return email
 }
 
 // Mine marks the board's rows that are the user's own, by index: the user
@@ -461,7 +480,11 @@ func inputs(
 		Prefix:  t.Effective.IDPrefix,
 		Since:   since,
 
-		OwnTracker: t.Driver() != nil,
+		Assignees: lookaround.AssigneeLogins,
+	}
+
+	if t.Driver() != nil || t.Files() {
+		in.Assignees = lookaround.AssigneeNames
 	}
 
 	if !remote {

@@ -30,7 +30,7 @@ func TestReaderIsLearnedFromTheirRequests(t *testing.T) {
 		tasks        []Task
 		prs          []PR
 		people       []Person
-		hostIssues   bool
+		assignees    string
 		wantName     string
 		own, theirs  string
 		wantUnsettle bool
@@ -56,16 +56,31 @@ func TestReaderIsLearnedFromTheirRequests(t *testing.T) {
 			wantName: "A. Lima", own: "FT-1", theirs: "FT-2 FT-3",
 		},
 		{
+			name: "an entry that names the reader by email alone", tasks: tasks, prs: prs,
+			people:   []Person{{Name: "Ana", Tracker: "Ana Lima", Emails: []string{"ana@x.example"}}},
+			wantName: "Ana Lima", own: "FT-1 FT-2", theirs: "FT-3",
+		},
+		{
+			// facts saved before the tracker's kind was kept settle nothing by the login
+			name: "an older saved board", tasks: tasks, prs: prs[1:], assignees: "", theirs: "FT-3", wantUnsettle: true,
+		},
+		{
 			name: "the map gives the name to its owner", tasks: tasks, prs: prs,
 			people: []Person{{Name: "Zed", Tracker: "Ana Lima"}}, theirs: "FT-1 FT-2 FT-3", wantUnsettle: true,
 		},
 		{
 			name: "a tracker of logins teaches no name", tasks: []Task{task("FT-1", "benk"), task("FT-2", "benk"), task("FT-3", "ana-l")},
-			prs: prs[:1], hostIssues: true, own: "FT-1 FT-3", theirs: "FT-2",
+			prs: prs[:1], assignees: AssigneeLogins, own: "FT-1 FT-3", theirs: "FT-2",
 		},
 	} {
 		b := Derive(Facts{
-			Prefix: "FT", Viewer: "ana-l", OwnTracker: !c.hostIssues, Tasks: c.tasks, PRs: c.prs, People: c.people,
+			Prefix:    "FT",
+			Viewer:    "ana-l",
+			Email:     "ana@x.example",
+			Assignees: c.assignees,
+			Tasks:     c.tasks,
+			PRs:       c.prs,
+			People:    c.people,
 		}, now, now.Add(-time.Hour))
 
 		var own, theirs []string

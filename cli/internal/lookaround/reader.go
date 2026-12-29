@@ -21,13 +21,14 @@ type Reader struct {
 // each that is known to be somebody else's.
 func reader(f Facts, rows []*row) Reader {
 	names := authoredUnder(f, rows)
-	out := Reader{Name: TrackerName(f.People, "", f.Viewer)}
+	me := mapped(f.People, f.Email, f.Viewer)
+	out := Reader{Name: TrackerName(f.People, f.Email, f.Viewer)}
 
-	if out.Name == "" && f.OwnTracker {
+	if out.Name == "" && f.Assignees != AssigneeLogins {
 		out.Name = learned(f, rows, names)
 	}
 
-	out.Settled = f.Viewer != "" && (out.Name != "" || !f.OwnTracker)
+	out.Settled = out.Name != "" || f.Viewer != "" && f.Assignees == AssigneeLogins
 
 	for _, r := range rows {
 		assignee := ""
@@ -35,10 +36,11 @@ func reader(f Facts, rows []*row) Reader {
 			assignee = r.Task.Assignee
 		}
 
-		author, claimed := r.Who.Author, claimedBy(f.People, assignee) != ""
+		claimant := claimedBy(f.People, assignee)
+		author, claimed := r.Who.Author, claimant != nil && claimant != me
 		wrote := f.Viewer != "" && forge.SameLogin(f.Viewer, author)
 
-		r.Own = Own(f.People, r.Who.Person, "", f.Viewer) || out.Is(assignee) || wrote && !claimed
+		r.Own = Own(f.People, r.Who.Person, f.Email, f.Viewer) || out.Is(assignee) || wrote && !claimed
 
 		if r.Own || r.Who.Person == "" {
 			continue
@@ -90,15 +92,15 @@ func mapped(people []Person, email, login string) *Person {
 	return nil
 }
 
-// claimedBy is the person of the map who goes by assignee, "" with none.
-func claimedBy(people []Person, assignee string) string {
-	for _, p := range people {
+// claimedBy is the person of the map who goes by assignee, nil with none.
+func claimedBy(people []Person, assignee string) *Person {
+	for i, p := range people {
 		if assignee != "" && (strings.EqualFold(p.Tracker, assignee) || forge.SameLogin(p.Host, assignee)) {
-			return p.Name
+			return &people[i]
 		}
 	}
 
-	return ""
+	return nil
 }
 
 // authoredUnder is the assignees of the tasks whose own request the reader
@@ -127,7 +129,12 @@ func authoredUnder(f Facts, rows []*row) []string {
 // teammate's whole backlog.
 func learned(f Facts, rows []*row, names []string) string {
 	left := slices.DeleteFunc(slices.Clone(names), func(name string) bool {
-		return claimedBy(f.People, name) != "" || slices.ContainsFunc(rows, func(r *row) bool {
+		return claimedBy(f.People, name) != nil || slices.ContainsFunc(rows, func(r *row) bool {
+			// a name that is some author's login is no tracker name
+			if r.Who.Author != "" && forge.SameLogin(r.Who.Author, name) {
+				return true
+			}
+
 			return r.Lead == "" && r.Task != nil && strings.EqualFold(r.Task.Assignee, name) &&
 				r.Who.Author != "" && !forge.SameLogin(f.Viewer, r.Who.Author)
 		})
