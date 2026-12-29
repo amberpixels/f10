@@ -433,10 +433,12 @@ func TestAPlainDaemonAwaitsTheLease(t *testing.T) {
 	case <-time.After(300 * time.Millisecond):
 	}
 
-	// an older service must keep standing by for as long as it waits
-	if raw, _ := os.ReadFile(newestPath(dir)); string(raw) != "0.2.0\n" {
-		t.Errorf("newest = %q while awaiting the lease, want 0.2.0", raw)
-	}
+	// an older service must keep standing by for as long as it waits. The
+	// daemon writes the file anew on each try, so one read can find it empty
+	waitFor(t, "newest to be 0.2.0 while awaiting the lease", func() bool {
+		raw, _ := os.ReadFile(newestPath(dir))
+		return string(raw) == "0.2.0\n"
+	})
 
 	old.Stop(true, false)
 
