@@ -56,7 +56,10 @@
       "progress": {
         "step": "planned",
         "mover": "blocked",
-        "move": "waiting on FT-1"
+        "move": "waiting on FT-1",
+        "holds": [
+          "base"
+        ]
       }
     },
     {
@@ -129,7 +132,10 @@
       "progress": {
         "step": "idea",
         "mover": "blocked",
-        "move": "waiting on FT-1"
+        "move": "waiting on FT-1",
+        "holds": [
+          "base"
+        ]
       }
     }
   ]

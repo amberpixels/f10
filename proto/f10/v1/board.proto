@@ -77,6 +77,9 @@ message Board {
   repeated Source sources = 5;
   repeated Row rows = 6;
   Feed feed = 7;
+  // reader_known says the board could tell its reader, by a host login or a
+  // git email, so a row not marked mine is someone else's or nobody's.
+  bool reader_known = 8;
 }
 
 message Project {
@@ -205,6 +208,12 @@ message Progress {
   string left = 10;
   // declared says the task's open request is declared a part of it.
   bool declared = 11;
+  // holds are the facts that keep the current part from merging, in the
+  // order a move names them: findings, changes-requested, conflict, behind,
+  // checks-red and description, which an agent settles; checks-running,
+  // which passes by itself; review, base, merge-rules and verdict, which
+  // wait for another person or a date.
+  repeated string holds = 12;
 }
 
 // A Row is one task on a state board.

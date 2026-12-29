@@ -59,7 +59,7 @@ func TestGetDashboardUndeclared(t *testing.T) {
 		pages = append(pages, p.GetName()+":"+strings.Join(p.GetBlocks(), ",")+":"+p.GetTemplate())
 	}
 
-	if strings.Join(pages, " ") != "home:mine,others: day:timeline,cards,moved,left_out:" {
+	if strings.Join(pages, " ") != "home:mine,others: day:timeline,cards,moved,candidates:" {
 		t.Errorf("pages = %v", pages)
 	}
 }

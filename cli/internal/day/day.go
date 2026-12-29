@@ -36,6 +36,7 @@ const (
 	YoursAfter  = "after"
 	YoursWindow = "window"
 	YoursAdded  = "added"
+	YoursMust   = "must"
 )
 
 // A Group is a short label tasks share, with one line of why.
@@ -62,6 +63,15 @@ type Task struct {
 	Carried *Carried
 	// Yours names the fields a person set, which no proposal overwrites
 	Yours []string
+	// Must is the person's word that the task is for this date, and Alone
+	// marks a change that deploys by itself
+	Must  bool
+	Alone bool
+	// NoteWhile are the holds the note is about, none for a timeless one
+	NoteWhile []string
+	// MustToday and NoteOutdated are set by Arrange, with a facts group
+	MustToday    bool
+	NoteOutdated bool
 }
 
 // Carried is where a carried task came from and how ready it was then.
@@ -102,6 +112,8 @@ type Day struct {
 	Tasks   []Task
 	LeftOut []Out
 	Moved   []Moved
+	// HandOrder says a person's order stands
+	HandOrder bool
 	// Next is the first planned task nothing in the Day holds back
 	Next string
 	// Earlier and Later are the nearest saved Days around this one
@@ -202,6 +214,7 @@ func (l Log) Saved() []string {
 // person is what a person set on one task of a Day, by the row that set it.
 type person struct {
 	group, note *string
+	must        *bool
 	after       *[]string
 	window      *f10v1.DayWindow
 	windowAt    int
@@ -253,7 +266,10 @@ func (l Log) Day(date string) Day {
 
 			switch c := e.GetChange().(type) {
 			case *f10v1.DayEdited_Order:
+				// an order that names no task gives the order back to the facts
 				order = c.Order.GetTasks()
+			case *f10v1.DayEdited_Must:
+				who(e.GetTask()).must = &c.Must
 			case *f10v1.DayEdited_Group:
 				who(e.GetTask()).group = &c.Group
 			case *f10v1.DayEdited_Note:
@@ -304,6 +320,7 @@ func (l Log) Day(date string) Day {
 			ID: it.GetTask(), Label: it.GetLabel(), Group: it.GetGroup(), Note: it.GetNote(), After: it.GetAfter(),
 			Window: window(it.GetWindow()), PR: int(it.GetPr()),
 			Additions: int(it.GetAdditions()), Deletions: int(it.GetDeletions()), State: Planned,
+			Must: it.GetMust(), Alone: it.GetAlone(), NoteWhile: it.GetNoteWhile(),
 		}
 
 		have[key(t.ID)] = true
@@ -407,6 +424,11 @@ func (l Log) Day(date string) Day {
 			t.Yours = mark(t.Yours, YoursNote)
 		}
 
+		if p.must != nil {
+			t.Must = *p.must
+			t.Yours = mark(t.Yours, YoursMust)
+		}
+
 		if p.after != nil {
 			t.After = *p.after
 			t.Yours = mark(t.Yours, YoursAfter)
@@ -420,8 +442,8 @@ func (l Log) Day(date string) Day {
 		slices.Sort(t.Yours)
 	}
 
-	if order != nil {
-		d.Tasks = ordered(d.Tasks, order)
+	if len(order) > 0 {
+		d.Tasks, d.HandOrder = ordered(d.Tasks, order), true
 	}
 
 	for i := range d.Tasks {
@@ -446,20 +468,8 @@ func (l Log) Day(date string) Day {
 
 	d.Next = next(d.Tasks)
 
-	// left out: the proposal's, then what the person removed
-	out := map[string]bool{}
-
-	for _, o := range prop.GetLeftOut() {
-		k := key(o.GetTask())
-		if k == "" || have[k] || out[k] || gone(k) || people[k].out() {
-			continue
-		}
-
-		out[k] = true
-
-		d.LeftOut = append(d.LeftOut, Out{Task: o.GetTask(), Reason: o.GetReason()})
-	}
-
+	// left out is what the person removed. A proposal's own list is not
+	// read, because the candidates stand in its place
 	var removed []string
 
 	for k, p := range people {
@@ -594,13 +604,19 @@ func ordered(tasks []Task, order []string) []Task {
 // are all finished. A task outside the Day never holds one back, and tasks
 // that wait on each other in a circle are never next.
 func next(tasks []Task) string {
+	return nextWhere(tasks, func(Task) bool { return true })
+}
+
+// nextWhere is next among the tasks ok takes. What holds a task back is
+// still read from every task, so one ok refuses holds the tasks behind it.
+func nextWhere(tasks []Task, ok func(Task) bool) string {
 	state := map[string]string{}
 	for _, t := range tasks {
 		state[key(t.ID)] = t.State
 	}
 
 	for _, t := range tasks {
-		if t.State != Planned {
+		if t.State != Planned || !ok(t) {
 			continue
 		}
 
@@ -764,6 +780,7 @@ func (l Log) lastItem(task string) *f10v1.DayItem {
 				out = &f10v1.DayItem{
 					Task: it.GetTask(), Label: it.GetLabel(), Group: it.GetGroup(), Note: it.GetNote(),
 					After: it.GetAfter(), Pr: it.GetPr(), Additions: it.GetAdditions(), Deletions: it.GetDeletions(),
+					Alone: it.GetAlone(), NoteWhile: it.GetNoteWhile(),
 				}
 			}
 		}

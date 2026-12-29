@@ -1,5 +1,6 @@
 import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
 
+import type { Progress } from "../../../gen/f10/v1/board_pb";
 import { DayTaskState, type Day } from "../../../gen/f10/v1/day_pb";
 import type { DayWindow } from "../../../gen/f10/v1/events_pb";
 
@@ -29,8 +30,15 @@ export type DayTaskV1 = TaskRefV1 & {
   state: "planned" | "finished" | "closed";
   landedAt: string | null;
   carried: { from: string; reason: string; stage: string; next: string } | null;
-  /** yours names what a person set: group, note, after, window, added. */
+  /** yours names what a person set: group, note, after, window, added, must. */
   yours: string[];
+  /** must says the task is to be done on this date, and alone that its change deploys by itself. */
+  must: boolean;
+  alone: boolean;
+  /** noteOutdated says every fact the note was about has cleared. */
+  noteOutdated: boolean;
+  /** takenOver marks a teammate's task the reader started on this machine. */
+  takenOver: boolean;
   stage: string;
   next: string;
   /** progress is the task's bar, null for a task the board does not hold. It was added to version 1: a template that ignores it reads as before. */
@@ -54,6 +62,8 @@ export type ProgressV1 = {
   parts: { number: number; url: string }[];
   /** left is what a declared part leaves of the task. */
   left: string;
+  /** holds are the facts that keep the task from merging, such as conflict or review. */
+  holds: string[];
 };
 
 export type DayDataV1 = {
@@ -65,7 +75,13 @@ export type DayDataV1 = {
   editable: boolean;
   groups: { name: string; reason: string }[];
   tasks: DayTaskV1[];
+  /** leftOut holds only what the person removed. */
   leftOut: (TaskRefV1 & { reason: string; yours: boolean })[];
+  /** candidates are the reader's tasks that could join the Day, closest to done first, and candidatesMore the count not listed. */
+  candidates: (TaskRefV1 & { removed: boolean; reason: string; progress: ProgressV1 | null })[];
+  candidatesMore: number;
+  /** handOrder says the person's order stands, so no fact moves a task. */
+  handOrder: boolean;
   moved: (TaskRefV1 & { to: string; reason: string; window: WindowV1 | null; stage: string; next: string })[];
   /** next is the id of the first unfinished task nothing holds back, "" with none. */
   next: string;
@@ -84,6 +100,22 @@ const windowOf = (w: DayWindow | undefined): WindowV1 | null =>
 
 const stateOf = (s: DayTaskState): DayTaskV1["state"] =>
   s === DayTaskState.FINISHED ? "finished" : s === DayTaskState.CLOSED ? "closed" : "planned";
+
+const progressOf = (p: Progress | undefined): ProgressV1 | null =>
+  p
+    ? {
+        step: p.step,
+        round: p.round,
+        mover: p.mover,
+        who: p.who,
+        you: p.viewer,
+        move: p.move,
+        part: p.part,
+        parts: p.parts.map((x) => ({ number: x.number, url: x.url })),
+        left: p.left,
+        holds: [...p.holds],
+      }
+    : null;
 
 /** dayData is day as version 1 of a template's data. */
 export function dayData(project: string, day: Day, actions: string[]): DayDataV1 {
@@ -112,21 +144,22 @@ export function dayData(project: string, day: Day, actions: string[]): DayDataV1
       yours: [...t.yours],
       stage: t.stage,
       next: t.next?.text ?? "",
-      progress: t.progress
-        ? {
-            step: t.progress.step,
-            round: t.progress.round,
-            mover: t.progress.mover,
-            who: t.progress.who,
-            you: t.progress.viewer,
-            move: t.progress.move,
-            part: t.progress.part,
-            parts: t.progress.parts.map((p) => ({ number: p.number, url: p.url })),
-            left: t.progress.left,
-          }
-        : null,
+      must: t.must,
+      alone: t.alone,
+      noteOutdated: t.noteOutdated,
+      takenOver: t.takenOver,
+      progress: progressOf(t.progress),
     })),
     leftOut: day.leftOut.map((o) => ({ id: o.task?.id ?? "", title: o.task?.title ?? "", reason: o.reason, yours: o.yours })),
+    candidates: day.candidates.map((c) => ({
+      id: c.task?.id ?? "",
+      title: c.task?.title ?? "",
+      removed: c.removed,
+      reason: c.reason,
+      progress: progressOf(c.progress),
+    })),
+    candidatesMore: day.candidatesMore,
+    handOrder: day.handOrder,
     moved: day.moved.map((m) => ({
       id: m.task?.id ?? "",
       title: m.task?.title ?? "",

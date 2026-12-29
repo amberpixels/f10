@@ -69,7 +69,10 @@
         "step": "reviewed",
         "mover": "person",
         "who": "ann",
-        "move": "settle 3 open findings"
+        "move": "settle 3 open findings",
+        "holds": [
+          "findings"
+        ]
       }
     }
   ]

@@ -742,7 +742,8 @@ pre.prose {
   border-radius: var(--radius);
   padding: 8px 12px;
   margin-bottom: 0.75rem;
-  overflow-x: auto;
+  /* the track fits its box at any width, so nothing here scrolls sideways */
+  overflow: hidden;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -757,10 +758,49 @@ pre.prose {
   display: block;
 }
 
-/* a column per task, sharing the box's width between a floor and a ceiling */
+/* a column per task, sharing the box's width up to a ceiling: with no floor,
+   twelve columns fit a phone */
 .day-track {
   display: grid;
-  grid-template-columns: repeat(var(--n), minmax(6.5rem, 13rem));
+  grid-template-columns: repeat(var(--n), minmax(0, 13rem));
+}
+
+.day-track.dense .day-col {
+  padding: 0 1px 4px;
+}
+
+/* a crowded track on a narrow screen keeps each task's place and drops its name */
+@media (max-width: 900px) {
+  .day-track.dense .day-label {
+    display: none;
+  }
+}
+
+.day-more .day-name,
+.day-done .day-name {
+  font-weight: 600;
+}
+
+.day-finished {
+  margin: 0.5rem 0;
+}
+
+.day-finished > summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.day-finished .day-cards {
+  list-style: none;
+  padding: 0;
+}
+
+.day-must {
+  font-weight: 600;
+}
+
+.day-candidate button.link {
+  margin-left: 0.5rem;
 }
 
 .day-band {

@@ -154,6 +154,7 @@ The stage stays beside it, because it orders and groups the board.
 | `part`, `parts` | the current part's number where the task has earlier parts, and those: `number`, `url`, `merged_at`, oldest first |
 | `left` | what a declared part leaves of the task, where it said |
 | `declared` | true where the task's open request is declared a part |
+| `holds` | the facts that keep the current part from merging ([Holds](#holds), below); absent with none |
 
 **The step** is read from the row's place, never from an ask or a block over it, so a blocked task is still Built or Reviewed:
 
@@ -207,6 +208,28 @@ A request waiting on a review is the reader's own move where they are among its 
 It is then `person` with `who` the reader, `viewer` true and the move `review it`.
 Where only others are asked, it is `blocked` with `waiting on a review by <logins>`.
 Otherwise the move is the row's person's.
+
+### Holds
+
+`holds` lists what keeps the current part from merging, read from the row's facts alone.
+So a row an agent is working on and one not yet reviewed have theirs too, though the move line names something else.
+They are in the order a move names them, and a reviewed part's move is the first of them that has one.
+
+| hold | when | who clears it |
+|---|---|---|
+| `base` | the row waits on another task (`blocked_by`) | another person or a date |
+| `verdict` | a judge's verdict other than rethink blocks it | another person |
+| `findings` | open findings, or the remote review unhandled | an agent settles it |
+| `changes-requested` | a reviewer asked for changes | an agent settles it |
+| `review` | reviewers are requested who are not the reader, and no local round stands in for them | another person |
+| `conflict`, `behind` | the request conflicts with its base, or is behind it | an agent settles it |
+| `checks-red` | the checks failed | an agent settles it |
+| `checks-running` | the checks are still running | it passes by itself |
+| `merge-rules` | the host's merge rules are unmet with nothing above to explain it | another person |
+| `description` | the request's text is behind its head | an agent settles it |
+
+The Day orders its tasks by these ([cli.md](cli.md#day)): a part that waits for another person or a date is waiting, and one an agent can settle is not.
+The field is an optional addition, so the board's version does not move for it.
 
 A board answered from the saved snapshot holds run facts as old as its last full read.
 So the API lays each task's live run over the row's progress before it answers the board, the Day or the task card.

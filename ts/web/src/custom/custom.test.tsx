@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BoardSchema, BoardTaskSchema, PrRefSchema, RowSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
-import { DayMovedSchema, DayOutSchema, DaySchema, DayTaskSchema, DayTaskState, type Day } from "../../../gen/f10/v1/day_pb";
+import { DayCandidateSchema, DayMovedSchema, DayOutSchema, DaySchema, DayTaskSchema, DayTaskState, type Day } from "../../../gen/f10/v1/day_pb";
 import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
 import {
   DashboardPageSchema,
@@ -125,7 +125,7 @@ const dash = (
     theme: create(DashboardThemeSchema, o.theme ?? {}),
     pages: [
       create(DashboardPageSchema, { name: "home", blocks: o.home ?? ["mine", "others"] }),
-      create(DashboardPageSchema, { name: "day", blocks: o.day ?? ["timeline", "cards", "moved", "left_out"], template: o.template ?? "" }),
+      create(DashboardPageSchema, { name: "day", blocks: o.day ?? ["timeline", "cards", "moved", "candidates"], template: o.template ?? "" }),
     ],
     problems: o.problems ?? [],
   });
@@ -218,6 +218,10 @@ describe("the Day's data for a template", () => {
           yours: [],
           stage: "",
           next: "",
+          must: false,
+          alone: false,
+          noteOutdated: false,
+          takenOver: false,
           progress: null,
         },
         {
@@ -237,6 +241,10 @@ describe("the Day's data for a template", () => {
           yours: ["note"],
           stage: "in review",
           next: "",
+          must: false,
+          alone: false,
+          noteOutdated: false,
+          takenOver: false,
           progress: null,
         },
         {
@@ -256,10 +264,17 @@ describe("the Day's data for a template", () => {
           yours: [],
           stage: "",
           next: "",
+          must: false,
+          alone: false,
+          noteOutdated: false,
+          takenOver: false,
           progress: null,
         },
       ],
       leftOut: [{ id: "FT-6", title: "Rename the flag", reason: "checks red", yours: false }],
+      candidates: [],
+      candidatesMore: 0,
+      handOrder: false,
       moved: [{ id: "FT-5", title: "Split the store", to: "2026-12-30", reason: "deploy alone", window: null, stage: "", next: "" }],
       next: "FT-2",
       checkedAt: null,
@@ -718,13 +733,15 @@ describe("the Day page with a template", () => {
 
 describe("a project's layout", () => {
   it("draws the Day's blocks in the declared order and leaves out the rest", () => {
-    const all = mount(<DayBody day={day()} project={P} now={seven.getTime()} />);
+    const d = day({ candidates: [create(DayCandidateSchema, { task: ref("FT-8", "Rename the flag") })] });
+    const all = mount(<DayBody day={d} project={P} now={seven.getTime()} />);
     expect(all.querySelector(".day-timeline")).not.toBeNull();
-    expect([...all.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["cards", "moved", "left_out"]);
+    expect([...all.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["cards", "moved", "candidates"]);
 
-    const some = mount(<DayBody day={day()} project={P} now={seven.getTime()} blocks={["left_out", "cards"]} />);
+    // left_out is the candidates' old name: a layout that still uses it draws them, once
+    const some = mount(<DayBody day={d} project={P} now={seven.getTime()} blocks={["left_out", "cards", "candidates"]} />);
     expect(some.querySelector(".day-timeline")).toBeNull();
-    expect([...some.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["left_out", "cards"]);
+    expect([...some.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["candidates", "cards"]);
     expect(some.textContent).not.toContain("Split the store");
   });
 

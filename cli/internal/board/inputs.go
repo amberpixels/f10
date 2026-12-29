@@ -223,6 +223,14 @@ func overlaid(ctx context.Context, project string, snap boardsnap.Snapshot) (loo
 // commits as the main checkout's git email and is signed in as the board's
 // viewer. With neither known, no row is marked.
 func Mine(ctx context.Context, b lookaround.Board) []bool {
+	out, _ := Owned(ctx, b)
+
+	return out
+}
+
+// Owned is Mine, and whether the user is known at all: with neither a git
+// email nor a viewer, no row can be told from a teammate's.
+func Owned(ctx context.Context, b lookaround.Board) ([]bool, bool) {
 	out := make([]bool, len(b.Rows))
 
 	email := ""
@@ -231,14 +239,14 @@ func Mine(ctx context.Context, b lookaround.Board) []bool {
 	}
 
 	if email == "" && b.Viewer == "" {
-		return out
+		return out, false
 	}
 
 	for i, r := range b.Rows {
 		out[i] = lookaround.Own(b.People, r.Who.Person, email, b.Viewer)
 	}
 
-	return out
+	return out, true
 }
 
 // A read is what one refresh of a project left: its snapshot, and the

@@ -130,7 +130,8 @@ func TestAProposalAloneIsTheDay(t *testing.T) {
 		t.Errorf("groups = %+v", d.Groups)
 	}
 
-	if len(d.LeftOut) != 1 || d.LeftOut[0].Task != "FT-9" || d.LeftOut[0].Yours {
+	// a proposal's own left-out list is no longer part of the Day
+	if len(d.LeftOut) != 0 {
 		t.Errorf("left out = %+v", d.LeftOut)
 	}
 

@@ -71,7 +71,10 @@
       "progress": {
         "step": "ready",
         "mover": "blocked",
-        "move": "waiting on FT-7"
+        "move": "waiting on FT-7",
+        "holds": [
+          "base"
+        ]
       }
     },
     {
@@ -153,7 +156,10 @@
         "step": "reviewed",
         "mover": "person",
         "who": "ann",
-        "move": "settle 2 open findings"
+        "move": "settle 2 open findings",
+        "holds": [
+          "findings"
+        ]
       }
     }
   ]

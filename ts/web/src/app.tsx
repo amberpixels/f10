@@ -5,7 +5,7 @@ import { enableNotifications, notifyState } from "./notify";
 import { onLink, route } from "./router";
 import { caller, can, forgetToken, keepToken, takeCode, token } from "./session";
 import { logo, Theme } from "./custom/theme";
-import { api, live, openAsks, project, start } from "./store";
+import { api, bind, live, openAsks, project, start } from "./store";
 import { projectLabel } from "./format";
 import { Agents } from "./views/Agents";
 import { ArtifactView } from "./views/Artifact";
@@ -14,9 +14,8 @@ import { Capture } from "./views/Capture";
 import { DayView } from "./views/Day";
 import { DemoView } from "./views/Demo";
 import { Home } from "./views/Home";
-import { Inbox } from "./views/Inbox";
+import { boundAsks, Inbox } from "./views/Inbox";
 import { Login } from "./views/Login";
-import { Me } from "./views/Me";
 import { PickView } from "./views/Pick";
 import { Start } from "./views/Start";
 import { TaskView } from "./views/Task";
@@ -26,11 +25,10 @@ export type Tab = { path: string; label: string; show: boolean; badge?: number }
 function tabs(): Tab[] {
   const c = caller.value;
   return [
-    { path: "/me", label: "My day", show: can(c, P.days) },
     { path: "/project", label: "Home", show: can(c, P.board) },
-    { path: "/day", label: "Day", show: can(c, P.day) },
+    { path: "/day", label: "Today", show: can(c, P.day) },
     { path: "/agents", label: "Agents", show: can(c, P.listAgents) && can(c, P.listWorkspaces) },
-    { path: "/inbox", label: "Inbox", show: can(c, P.listAsks), badge: openAsks.value?.length },
+    { path: "/inbox", label: "Inbox", show: can(c, P.listAsks), badge: boundAsks(openAsks.value)?.length },
     { path: "/board", label: "Changes", show: can(c, P.board) },
     { path: "/start", label: "Start", show: can(c, P.start) },
     { path: "/capture", label: "Capture", show: can(c, P.createTask) },
@@ -38,7 +36,7 @@ function tabs(): Tab[] {
 }
 
 /** barFirst is the pages a phone's bottom bar keeps, most used first. */
-const barFirst = ["/me", "/day", "/project", "/inbox"];
+const barFirst = ["/day", "/project", "/inbox", "/agents"];
 
 /**
  * barOf splits the tabs for a phone's bottom bar, which fits five entries:
@@ -55,20 +53,20 @@ export function barOf(all: Tab[]): { bar: Tab[]; more: Tab[] } {
 }
 
 /** landing is the page `/` shows: the home of the project last opened, else
- * the reader's own day or the inbox, which need no project picked. */
+ * the inbox, which needs no project picked. */
 export function landing(): string {
   const c = caller.value;
   if (project.value && can(c, P.board)) return "/project";
-  return can(c, P.days) ? "/me" : "/inbox";
+  return "/inbox";
 }
 
-/** placeOf is the page a path shows. `/` and a path no page has, the old
- * Runs page's among them, show the landing page. */
+/** placeOf is the page a path shows. `/` and a path no page has, such as the
+ * old Runs page's and the old page of every project's Day, show the landing page. */
 export function placeOf(path: string): string {
   return PAGES.includes(path) ? path : landing();
 }
 
-const PAGES = ["/project", "/me", "/day", "/pick", "/inbox", "/agents", "/board", "/start", "/capture", "/task", "/demo", "/artifact"];
+const PAGES = ["/project", "/day", "/pick", "/inbox", "/agents", "/board", "/start", "/capture", "/task", "/demo", "/artifact"];
 
 function Page() {
   const { path, q } = route.value;
@@ -78,8 +76,6 @@ function Page() {
   switch (placeOf(path)) {
     case "/project":
       return <Home project={proj} />;
-    case "/me":
-      return <Me groups={q.getAll("g")} />;
     case "/day":
       return <DayView project={proj} date={get("d")} builtin={get("builtin") === "1"} />;
     case "/pick":
@@ -215,7 +211,13 @@ export async function signIn(code: string): Promise<void> {
 export function App() {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [code] = useState(takeCode);
+  // a link that signs in and names a project is the dashboard command's: the tab is that project's
+  const [code] = useState(() => {
+    const taken = takeCode();
+    const named = new URLSearchParams(location.search).get("p");
+    if (taken && named) bind(named);
+    return taken;
+  });
   const [exchanging, setExchanging] = useState(!!code);
 
   useEffect(() => {

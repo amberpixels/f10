@@ -69,7 +69,10 @@
         "guessed": true,
         "mover": "person",
         "who": "ann",
-        "move": "settle the conflicts with the base"
+        "move": "settle the conflicts with the base",
+        "holds": [
+          "conflict"
+        ]
       }
     }
   ]

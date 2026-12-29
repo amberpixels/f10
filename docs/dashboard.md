@@ -106,7 +106,7 @@ Agents and Inbox span projects and keep the built-in look.
 | page | blocks | shown when nothing is declared |
 |---|---|---|
 | `home` | `mine`, `others` | `mine`, `others` |
-| `day` | `timeline`, `cards`, `moved`, `left_out` | `timeline`, `cards`, `moved`, `left_out` |
+| `day` | `timeline`, `cards`, `moved`, `candidates` | `timeline`, `cards`, `moved`, `candidates` |
 
 - `mine` and `others` are the board's open rows, yours and everyone else's.
   Rows that share a request are one row that names its tasks.
@@ -114,7 +114,9 @@ Agents and Inbox span projects and keep the built-in look.
 - `timeline` is the Day's circles, each with its place and its short name under it and its group named above it.
   The short name is the label the proposal gave the task, else its title cut to two lines.
   `cards` is its tasks in order with the form that adds one, and each card's editing is folded until it is opened.
-- `moved` and `left_out` are the tasks put off and the tasks left out.
+  The finished tasks are folded under their count.
+- `moved` is the tasks put off, and `candidates` the reader's tasks that could join the Day.
+  `left_out` is the candidates' older name: a layout that names it still loads and draws the candidates.
 - `runs` is gone with the Runs page: each row and card now draws the task's bar, which says what an agent is doing on it.
   A layout that still names `runs` loads, draws its other blocks, and is told so in one line on the home.
   A page whose list named only `runs` shows its default blocks.
@@ -215,7 +217,10 @@ editable   false for a date before today
 next       the id of the first unfinished task nothing holds back, or ""
 groups     [{ name, reason }]
 tasks      [task], in the Day's order
-leftOut    [{ id, title, reason, yours }]
+leftOut    [{ id, title, reason, yours }], only what the person removed
+candidates [{ id, title, removed, reason, progress }], the reader's tasks that could join the Day
+candidatesMore  how many more candidates are not listed
+handOrder  true while the person's own order stands, so no fact moves a task
 moved      [{ id, title, to, reason, window, stage, next }]
 checkedAt  when the host was last asked, an ISO time or null
 checkError why the last ask failed, or ""
@@ -236,7 +241,11 @@ additions, deletions
 state      "planned", "finished" or "closed"
 landedAt   an ISO time or null
 carried    { from, reason, stage, next } or null, for a task put off from an earlier Day
-yours      what a person set, which no proposal overwrites: group, note, after, window, added
+yours      what a person set, which no proposal overwrites: group, note, after, window, added, must
+must       true for a task that must be done on this date
+alone      true for a change that deploys by itself
+noteOutdated  true once every fact the note was about has cleared
+takenOver  true for a teammate's task the reader started on this machine
 stage      the board's word for where the task stands, or ""
 next       the board's next move for it, or ""
 progress   the task's bar, or null for a task the board does not hold
@@ -254,9 +263,12 @@ move       a short line on what the move is
 part       the current part's number, 0 for a task with one request
 parts      [{ number, url }], the task's merged requests before it
 left       what a declared part leaves of the task, or ""
+holds      the facts that keep the task from merging, such as "conflict" or "review"
 ```
 
 `progress` was added to version 1, since a template that does not read it draws as before.
+So were `candidates`, `candidatesMore`, `handOrder`, a task's `must`, `alone`, `noteOutdated` and `takenOver`, and `progress.holds`.
+`tasks` is in the order the daemon gives it, from the board's facts, and `group` can be one the facts chose ([cli.md](cli.md#day)).
 A carried or moved task's `stage` is the step it stood in then, or the board's stage word in a record made before the steps.
 
 The shape is versioned apart from the API.

@@ -21,11 +21,13 @@ import (
 	"github.com/amberpixels/f10/cli/internal/boardsnap"
 	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/day"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/state"
@@ -72,9 +74,6 @@ type dayService struct {
 	// requests have one read path. Handler shares one with the event service
 	once   sync.Once
 	poller *follow.Poller
-
-	// places is the place of each main checkout ListDays asked git for
-	places sync.Map
 }
 
 // daySources is where a Day's facts come from besides its rows.
@@ -88,7 +87,12 @@ type daySources struct {
 	// with no worktree
 	live     func() []*state.Run
 	checkout string
-	refs     func(ids []string) map[string]ledger.TaskRef
+	// own is the saved board's rows that are the reader's, by key in upper
+	// case, and whether the reader is known. Nil is a reader not known
+	own func() (map[string]bool, bool)
+	// ed names the commands a settle forwards
+	ed   edition.Edition
+	refs func(ids []string) map[string]ledger.TaskRef
 	// remember keeps a task's title for refs to find, nil where nothing is kept
 	remember func(refs ...ledger.TaskRef)
 	// states reads the host. What it gave before failing is still used
@@ -330,6 +334,15 @@ func (s *dayService) sources(
 func (s *dayService) sourcesOf(ctx context.Context, place ledger.Place, main string, t *target.Target) daySources {
 	key := boardsnap.Key(ctx, place.Project, main)
 
+	saved := func() (lookaround.Board, bool) {
+		cfg, _, err := scope.ReadBoardConfig()
+		if err != nil {
+			return lookaround.Board{}, false
+		}
+
+		return board.SavedOf(ctx, place.Project, main, time.Now(), board.People(cfg.People))
+	}
+
 	src := daySources{
 		key: key,
 		facts: func() (lookaround.Facts, bool) {
@@ -347,13 +360,18 @@ func (s *dayService) sourcesOf(ctx context.Context, place ledger.Place, main str
 		zone:     day.LocalZone(),
 		live:     func() []*state.Run { return liveRuns(ctx) },
 		checkout: main,
-		saved: func() (lookaround.Board, bool) {
-			cfg, _, err := scope.ReadBoardConfig()
-			if err != nil {
-				return lookaround.Board{}, false
+		ed:       edition.From(ctx),
+		saved:    saved,
+		own: func() (map[string]bool, bool) {
+			b, _ := saved()
+			mine, known := board.Owned(ctx, b)
+			out := map[string]bool{}
+
+			for i, r := range b.Rows {
+				out[strings.ToUpper(r.Key)] = mine[i]
 			}
 
-			return board.SavedOf(ctx, place.Project, main, time.Now(), board.People(cfg.People))
+			return out, known
 		},
 		refs:     func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, place.Project, ids) },
 		remember: func(refs ...ledger.TaskRef) { ledger.RememberRefs(ctx, place.Project, refs...) },
@@ -481,6 +499,63 @@ func sized(src daySources, items []*f10v1.DayItem) {
 	}
 }
 
+// whose says whether row is the reader's own, and whether it is a
+// teammate's the reader took over by starting it on this machine. With the
+// reader not known every row counts as theirs, so such a machine still
+// gets a Day.
+func (src daySources) whose() func(row lookaround.Row) (mine, taken bool) {
+	own, known := map[string]bool{}, false
+	if src.own != nil {
+		own, known = src.own()
+	}
+
+	return func(row lookaround.Row) (bool, bool) {
+		// a row nobody is named on is nobody else's: an unassigned task with no branch yet
+		if !known || own[strings.ToUpper(row.Key)] || row.Who.Person == "" {
+			return true, false
+		}
+
+		return false, row.Where.Worktree != ""
+	}
+}
+
+// theirs refuses a proposal that places a teammate's task: one the board
+// holds that is neither the reader's nor taken over, unless the person
+// added it to the Day themselves.
+func (src daySources) theirs(rows map[string]lookaround.Row, date string, items []*f10v1.DayItem) error {
+	log, err := src.log()
+	if err != nil {
+		return err
+	}
+
+	added := map[string]bool{}
+
+	for _, t := range log.Day(date).Tasks {
+		if slices.Contains(t.Yours, day.YoursAdded) {
+			added[strings.ToUpper(t.ID)] = true
+		}
+	}
+
+	whose := src.whose()
+
+	for i, it := range items {
+		row, held := rows[strings.ToUpper(it.GetTask())]
+		if !held || added[strings.ToUpper(it.GetTask())] {
+			continue
+		}
+
+		if mine, taken := whose(row); !mine && !taken {
+			return invalid(fmt.Sprintf(
+				"tasks[%d]: %s is %s's, and a teammate's task gets into the Day only by the person's word\n"+
+					"fix: leave it out of the proposal",
+				i, it.GetTask(), row.Who.Person,
+			))
+		}
+	}
+
+	return nil
+}
+
 // propose saves a proposal and returns its date.
 func propose(src daySources, in *f10v1.DayProposed) (string, error) {
 	if in == nil {
@@ -519,6 +594,15 @@ func propose(src daySources, in *f10v1.DayProposed) (string, error) {
 			return "", fmt.Errorf("tasks[%d] %s: %w", i, it.GetTask(), err)
 		}
 
+		for _, h := range it.GetNoteWhile() {
+			if !slices.Contains(lookaround.Holds, h) {
+				return "", invalid(fmt.Sprintf(
+					"tasks[%d] %s: note_while %q is not one of %s",
+					i, it.GetTask(), h, strings.Join(lookaround.Holds, ", "),
+				))
+			}
+		}
+
 		if j := slices.IndexFunc(p.GetTasks()[:i], func(o *f10v1.DayItem) bool {
 			return it.GetLabel() != "" && strings.EqualFold(o.GetLabel(), it.GetLabel())
 		}); j >= 0 {
@@ -540,6 +624,10 @@ func propose(src daySources, in *f10v1.DayProposed) (string, error) {
 	rows := src.rows()
 	if unknown := src.unknown(rows, ids); len(unknown) > 0 {
 		return "", invalid("the project knows no task " + strings.Join(unknown, ", "))
+	}
+
+	if err := src.theirs(rows, date, p.GetTasks()); err != nil {
+		return "", err
 	}
 
 	for _, it := range p.GetTasks() {
@@ -584,8 +672,9 @@ func edit(src daySources, in *f10v1.DayEdited) (string, error) {
 
 	switch c := e.GetChange().(type) {
 	case *f10v1.DayEdited_Order:
-		if len(c.Order.GetTasks()) == 0 {
-			return "", invalid("an order names its tasks")
+		// an order that names no task gives the order back to the facts
+		if c.Order == nil {
+			c.Order = &f10v1.DayOrder{}
 		}
 
 		e.Task = ""
@@ -884,6 +973,14 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 	// what the poller last read: a copy, since a read may be running meanwhile
 	check := s.poll().StatusOf(src.key)
 
+	runs := src.liveRuns()
+	facts := src.factsOf(d, rows, check.States, runs)
+
+	// a past Day reads as its rows left it: its tasks are settled
+	if date >= src.today() {
+		day.Arrange(&d, facts, src.now)
+	}
+
 	// every id the Day names, its title asked of the ledger where the board has none
 	var missing []string
 
@@ -931,7 +1028,7 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 
 	out := &f10v1.Day{
 		Date: d.Date, Zone: cmp.Or(d.Zone, src.zone), Saved: d.Saved, Editable: date >= src.today(),
-		Next: d.Next, Earlier: d.Earlier, Later: d.Later, CheckError: check.Host.Error,
+		Next: d.Next, Earlier: d.Earlier, Later: d.Later, CheckError: check.Host.Error, HandOrder: d.HandOrder,
 	}
 	if !check.Host.Answered.IsZero() {
 		out.CheckedAt = timestamppb.New(check.Host.Answered)
@@ -941,10 +1038,21 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 		out.Groups = append(out.Groups, &f10v1.DayGroup{Name: g.Name, Reason: g.Reason})
 	}
 
-	runs := src.liveRuns()
+	whose := src.whose()
 
 	for _, t := range d.Tasks {
-		out.Tasks = append(out.Tasks, dayTask(src, t, rows[strings.ToUpper(t.ID)], check.States, ref, runs))
+		row, held := rows[strings.ToUpper(t.ID)]
+		task := dayTask(src, t, row, check.States, ref, runs)
+
+		if held {
+			_, task.TakenOver = whose(row)
+		}
+
+		out.Tasks = append(out.Tasks, task)
+	}
+
+	if date >= src.today() {
+		out.Candidates, out.CandidatesMore = src.candidates(d, rows, facts, ref, runs)
 	}
 
 	for _, o := range d.LeftOut {
@@ -968,6 +1076,7 @@ func dayTask(
 ) *f10v1.DayTask {
 	out := &f10v1.DayTask{
 		Task: ref(t.ID), Label: t.Label, Group: t.Group, Note: t.Note, Window: t.Window, Yours: t.Yours,
+		Must: t.MustToday, Alone: t.Alone, NoteOutdated: t.NoteOutdated,
 		Additions: int32(t.Additions), Deletions: int32(t.Deletions), //nolint:gosec // line counts
 		State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED, Stage: row.Stage,
 	}
@@ -1020,6 +1129,10 @@ func dayTask(
 		out.Progress = landedProgress(out.GetProgress(), row.Where.PR == nil || row.Where.PR.State != forge.Open)
 	case t.State == day.Closed:
 		out.State = f10v1.DayTaskState_DAY_TASK_STATE_CLOSED
+	}
+
+	if out.GetState() == f10v1.DayTaskState_DAY_TASK_STATE_PLANNED {
+		out.Settle = settleOf(src.ed, row, out.GetProgress())
 	}
 
 	if out.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_PLANNED {
@@ -1093,4 +1206,149 @@ func stepText(p *f10v1.Progress) string {
 	}
 
 	return out
+}
+
+// candidatesMax is how many candidates a Day lists before it only counts them.
+const candidatesMax = 8
+
+// factsOf is what the board knows of each task the order reads: the Day's
+// tasks and every other row, by the fold's key. A change's size is the
+// host's last word where the poller has one.
+func (src daySources) factsOf(
+	d day.Day, rows map[string]lookaround.Row, states map[int]forge.PullState, runs []*state.Run,
+) map[string]day.Fact {
+	out := map[string]day.Fact{}
+
+	size := func(row lookaround.Row, fallback int) int {
+		if pr := row.Where.PR; pr != nil {
+			if st, ok := states[pr.Number]; ok {
+				return st.Additions + st.Deletions
+			}
+		}
+
+		return fallback
+	}
+
+	for k, row := range rows {
+		p := progressOf(row, runs, src.place.Project, src.checkout)
+		if p == nil {
+			continue
+		}
+
+		out[day.Key(k)] = day.Fact{Known: true, Step: p.GetStep(), Holds: p.GetHolds(), Size: size(row, 0)}
+	}
+
+	for _, t := range d.Tasks {
+		f, ok := out[day.Key(t.ID)]
+		if !ok {
+			continue
+		}
+
+		// a later part's request is the row's, and the Day's size is the old one's
+		if st, read := states[t.PR]; read && f.Size == 0 {
+			f.Size = st.Additions + st.Deletions
+		} else if f.Size == 0 {
+			f.Size = t.Additions + t.Deletions
+		}
+
+		out[day.Key(t.ID)] = f
+	}
+
+	return out
+}
+
+// candidates is the reader's tasks that could join the Day and are not in
+// it. Each is past the idea, not done and not put off from the Day. They
+// come closest to done first, at most candidatesMax, with the count of the
+// rest. A task the person removed follows them, whatever its step.
+func (src daySources) candidates(
+	d day.Day, rows map[string]lookaround.Row, facts map[string]day.Fact,
+	ref func(string) *f10v1.TaskRef, runs []*state.Run,
+) ([]*f10v1.DayCandidate, int32) {
+	skip := map[string]bool{}
+
+	for _, t := range d.Tasks {
+		skip[strings.ToUpper(t.ID)] = true
+	}
+
+	for _, m := range d.Moved {
+		skip[strings.ToUpper(m.Task)] = true
+	}
+
+	for _, o := range d.LeftOut {
+		skip[strings.ToUpper(o.Task)] = true
+	}
+
+	whose := src.whose()
+
+	var ids []string
+
+	for k, row := range rows {
+		f := facts[day.Key(k)]
+		if skip[k] || row.Task == nil || !f.Known || f.Step == lookaround.StepIdea || f.Step == lookaround.StepDone {
+			continue
+		}
+
+		if mine, taken := whose(row); mine || taken {
+			ids = append(ids, row.Task.ID)
+		}
+	}
+
+	// the map gave them in no order: by id first, so equal facts list the same way twice
+	slices.Sort(ids)
+	ids = day.ByFacts(ids, facts, d.Date, src.now)
+
+	more := 0
+	if len(ids) > candidatesMax {
+		ids, more = ids[:candidatesMax], len(ids)-candidatesMax
+	}
+
+	var out []*f10v1.DayCandidate
+
+	add := func(id string, removed bool, reason string) {
+		row := rows[strings.ToUpper(id)]
+		c := &f10v1.DayCandidate{
+			Task: ref(id), Removed: removed, Reason: reason,
+			Progress: progressOf(row, runs, src.place.Project, src.checkout),
+		}
+
+		if pr := row.Where.PR; pr != nil {
+			c.Pr = prRefOf(pr)
+		}
+
+		out = append(out, c)
+	}
+
+	for _, id := range ids {
+		add(id, false, "")
+	}
+
+	for _, o := range d.LeftOut {
+		if o.Yours {
+			add(o.Task, true, o.Reason)
+		}
+	}
+
+	return out, int32(more)
+}
+
+// settleOf is the command that has the task's agent settle the first thing
+// it can, empty with nothing to settle or no worktree to send it to.
+func settleOf(ed edition.Edition, row lookaround.Row, p *f10v1.Progress) string {
+	if row.Where.Worktree == "" || !taskKey(row.Key) || p.GetMover() == lookaround.MoverAgent {
+		return ""
+	}
+
+	for _, h := range p.GetHolds() {
+		switch h {
+		case lookaround.HoldFindings, lookaround.HoldChangesRequested:
+			return nextaction.Resolve.For(ed, row.Key)
+		case lookaround.HoldConflict, lookaround.HoldBehind:
+			return nextaction.Catchup.For(ed, row.Key)
+		case lookaround.HoldChecksRed:
+			return nextaction.CI.For(ed, row.Key)
+		}
+	}
+
+	return ""
 }

@@ -200,7 +200,7 @@ func TestAGoneBlockIsKnownAndNotDrawn(t *testing.T) {
 		t.Errorf("home = %+v", home)
 	}
 
-	if day := r.Pages[1]; !slices.Equal(day.Blocks, []string{"timeline", "cards", "moved", "left_out"}) {
+	if day := r.Pages[1]; !slices.Equal(day.Blocks, []string{"timeline", "cards", "moved", "candidates"}) {
 		t.Errorf("a day naming only the gone block = %+v, want its default blocks", day)
 	}
 

@@ -40,6 +40,38 @@ function storedProject(): string {
 
 export const project = signal(storedProject());
 
+/**
+ * The project this tab was opened for by a link that names one, as the
+ * dashboard command's does. While it is set the pages offer no other
+ * project. It lives in the tab's own storage, apart from the project last
+ * opened, so a later session with no project in its link is not bound.
+ */
+const BOUND_KEY = "f10.bound";
+
+function storedBound(): string {
+  try {
+    return sessionStorage.getItem(BOUND_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export const bound = signal(storedBound());
+
+export function bind(id: string) {
+  bound.value = id;
+  try {
+    sessionStorage.setItem(BOUND_KEY, id);
+  } catch {
+    // bound for this visit only
+  }
+}
+
+/** inBound reports a checkout, a worktree or a project id of the tab's project, and anything in a tab bound to none. */
+export function inBound(root: string): boolean {
+  return !bound.value || projectLabel(root) === projectLabel(bound.value);
+}
+
 export function setProject(id: string) {
   project.value = id;
   try {
@@ -212,7 +244,8 @@ export function onEvent(e: Event) {
     if (e.payload.case === "askRaised" && e.payload.value.ask) {
       const ask = e.payload.value.ask;
       const where = ask.labels.main || ask.labels.worktree || ask.labels.project || "";
-      void notifyAsk(ask, taskTitle(where, ask.labels.task ?? ""));
+      // a tab opened for one project says nothing of another's ask, which its inbox does not list
+      if (inBound(where)) void notifyAsk(ask, taskTitle(where, ask.labels.task ?? ""));
     }
   }
   if (e.kind.startsWith("day_")) later("day");

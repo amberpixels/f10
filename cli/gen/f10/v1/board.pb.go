@@ -327,14 +327,17 @@ func (x *GetBoardResponse) GetSaved() bool {
 
 // A Board is one project's board.
 type Board struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	GeneratedAt   *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=generated_at,json=generatedAt,proto3" json:"generated_at,omitempty"`
-	View          BoardView              `protobuf:"varint,2,opt,name=view,proto3,enum=f10.v1.BoardView" json:"view,omitempty"`
-	Project       *Project               `protobuf:"bytes,3,opt,name=project,proto3" json:"project,omitempty"`
-	Window        *Window                `protobuf:"bytes,4,opt,name=window,proto3" json:"window,omitempty"`
-	Sources       []*Source              `protobuf:"bytes,5,rep,name=sources,proto3" json:"sources,omitempty"`
-	Rows          []*Row                 `protobuf:"bytes,6,rep,name=rows,proto3" json:"rows,omitempty"`
-	Feed          *Feed                  `protobuf:"bytes,7,opt,name=feed,proto3" json:"feed,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	GeneratedAt *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=generated_at,json=generatedAt,proto3" json:"generated_at,omitempty"`
+	View        BoardView              `protobuf:"varint,2,opt,name=view,proto3,enum=f10.v1.BoardView" json:"view,omitempty"`
+	Project     *Project               `protobuf:"bytes,3,opt,name=project,proto3" json:"project,omitempty"`
+	Window      *Window                `protobuf:"bytes,4,opt,name=window,proto3" json:"window,omitempty"`
+	Sources     []*Source              `protobuf:"bytes,5,rep,name=sources,proto3" json:"sources,omitempty"`
+	Rows        []*Row                 `protobuf:"bytes,6,rep,name=rows,proto3" json:"rows,omitempty"`
+	Feed        *Feed                  `protobuf:"bytes,7,opt,name=feed,proto3" json:"feed,omitempty"`
+	// reader_known says the board could tell its reader, by a host login or a
+	// git email, so a row not marked mine is someone else's or nobody's.
+	ReaderKnown   bool `protobuf:"varint,8,opt,name=reader_known,json=readerKnown,proto3" json:"reader_known,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -416,6 +419,13 @@ func (x *Board) GetFeed() *Feed {
 		return x.Feed
 	}
 	return nil
+}
+
+func (x *Board) GetReaderKnown() bool {
+	if x != nil {
+		return x.ReaderKnown
+	}
+	return false
 }
 
 type Project struct {
@@ -1287,7 +1297,13 @@ type Progress struct {
 	// left is what a declared part leaves of the task, where it said.
 	Left string `protobuf:"bytes,10,opt,name=left,proto3" json:"left,omitempty"`
 	// declared says the task's open request is declared a part of it.
-	Declared      bool `protobuf:"varint,11,opt,name=declared,proto3" json:"declared,omitempty"`
+	Declared bool `protobuf:"varint,11,opt,name=declared,proto3" json:"declared,omitempty"`
+	// holds are the facts that keep the current part from merging, in the
+	// order a move names them: findings, changes-requested, conflict, behind,
+	// checks-red and description, which an agent settles; checks-running,
+	// which passes by itself; review, base, merge-rules and verdict, which
+	// wait for another person or a date.
+	Holds         []string `protobuf:"bytes,12,rep,name=holds,proto3" json:"holds,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1397,6 +1413,13 @@ func (x *Progress) GetDeclared() bool {
 		return x.Declared
 	}
 	return false
+}
+
+func (x *Progress) GetHolds() []string {
+	if x != nil {
+		return x.Holds
+	}
+	return nil
 }
 
 // A Row is one task on a state board.
@@ -1854,7 +1877,7 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x05board\x18\x01 \x01(\v2\r.f10.v1.BoardR\x05board\x12\x12\n" +
 	"\x04view\x18\x02 \x01(\fR\x04view\x12)\n" +
 	"\aprinted\x18\x03 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\x12\x14\n" +
-	"\x05saved\x18\x04 \x01(\bR\x05saved\"\xad\x02\n" +
+	"\x05saved\x18\x04 \x01(\bR\x05saved\"\xd0\x02\n" +
 	"\x05Board\x12=\n" +
 	"\fgenerated_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\vgeneratedAt\x12%\n" +
 	"\x04view\x18\x02 \x01(\x0e2\x11.f10.v1.BoardViewR\x04view\x12)\n" +
@@ -1862,7 +1885,8 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x06window\x18\x04 \x01(\v2\x0e.f10.v1.WindowR\x06window\x12(\n" +
 	"\asources\x18\x05 \x03(\v2\x0e.f10.v1.SourceR\asources\x12\x1f\n" +
 	"\x04rows\x18\x06 \x03(\v2\v.f10.v1.RowR\x04rows\x12 \n" +
-	"\x04feed\x18\a \x01(\v2\f.f10.v1.FeedR\x04feed\"\x94\x01\n" +
+	"\x04feed\x18\a \x01(\v2\f.f10.v1.FeedR\x04feed\x12!\n" +
+	"\freader_known\x18\b \x01(\bR\vreaderKnown\"\x94\x01\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -1937,7 +1961,7 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x04Part\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x127\n" +
-	"\tmerged_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmergedAt\"\x8a\x02\n" +
+	"\tmerged_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmergedAt\"\xa0\x02\n" +
 	"\bProgress\x12\x12\n" +
 	"\x04step\x18\x01 \x01(\tR\x04step\x12\x18\n" +
 	"\aguessed\x18\x02 \x01(\bR\aguessed\x12\x14\n" +
@@ -1950,7 +1974,8 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x05parts\x18\t \x03(\v2\f.f10.v1.PartR\x05parts\x12\x12\n" +
 	"\x04left\x18\n" +
 	" \x01(\tR\x04left\x12\x1a\n" +
-	"\bdeclared\x18\v \x01(\bR\bdeclared\"\xa8\x03\n" +
+	"\bdeclared\x18\v \x01(\bR\bdeclared\x12\x14\n" +
+	"\x05holds\x18\f \x03(\tR\x05holds\"\xa8\x03\n" +
 	"\x03Row\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12%\n" +
 	"\x04task\x18\x02 \x01(\v2\x11.f10.v1.BoardTaskR\x04task\x12\x14\n" +

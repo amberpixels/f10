@@ -184,10 +184,10 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
 9. **Write the Day**, only when a pick was answered, on the page or in the chat.
    For each repo that had a task ticked, run the dashboard step's points 1 to 8 (`steps/dashboard.md`) with `f10 -C <its checkout>`.
    The ticked tasks are already in that Day as the person's own choice, so the proposal arranges them.
-   It gives each a group and a place in the order, and a note where a handoff calls for one.
+   It says what must land before what, and gives a note where a handoff calls for one. The binary orders them.
    A ticked task with no request goes in the group `start today`.
-   An offered task the person left unticked is left out with the reason "not picked this morning", unless the dashboard step's own rules put it in.
-   Then print each Day's link, from `f10 -C <its checkout> dashboard --day --link`, under the report.
+   An offered task the person left unticked is not proposed, unless the dashboard step's own rules put it in.
+   Then print each Day's link, from `f10 -C <its checkout> dashboard --today --link`, under the report.
    A Day that fails to save does not fail the run, because the report is already printed and delivered.
    Name the failure under the report, with the command to run again.
    A run that asked with the questionnaire writes no Day.

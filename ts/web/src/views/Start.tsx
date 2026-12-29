@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import { StartMode } from "../../../gen/f10/v1/runs_pb";
 import { message, P } from "../api";
 import { caller, can } from "../session";
-import { api, projects, refreshRuns } from "../store";
+import { api, bound, projects, refreshRuns } from "../store";
 import { ProjectPicker, Section, TaskLink } from "./common";
 
 export function useForm() {
@@ -59,7 +59,7 @@ export function Started(props: { task: string; branch: string; project: string }
 // the agents run. A flow start runs as a batch, which opens its tasks after
 // the call. A discussion opens one agent.
 function StartForm() {
-  const [project, setProject] = useState(projects.value[0]?.id ?? "");
+  const [project, setProject] = useState(bound.value || (projects.value[0]?.id ?? ""));
   const [tasks, setTasks] = useState("");
   const [mode, setMode] = useState(StartMode.SHIP);
   const [flow, setFlow] = useState("");

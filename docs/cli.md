@@ -156,8 +156,8 @@ f10 status [id] [--all] [--json | --plain] | --batches [--all] [--json] | --foll
 f10 standup [--since <time> | --week] [-C <checkout>]... [--group <name>]... [--all] [--json]   # your commits and PRs since your last standup, grouped by project and task
 f10 standup mark --since <time> [--at <time>]      # record a standup as reported: the next one starts where it ended
 f10 board [<window> | --since <window>] [--state] [--remote] [-C <checkout>]... [--group <name>]... [--all] [--detail] [--by person] [--json | --html] [--out <path>]   # what changed today (else the last working day); --state: where every task stands; one project or several
-f10 dashboard [-C <checkout>] [--link] [--day | --all | --group <name>]   # open the project's home in the browser, signed in: its tasks, each opening a card with its plan, verdicts, findings, demo and PR; --day opens at today's Day instead; --all opens every project's Day on one page, and --group narrows it to a group of ~/.f10/board.md; --link prints the link and opens nothing
-f10 day [--date <date>] [--json] | inputs --json | propose <file | -> | move <task> [--date <date>] [--reason <text>] [--before <time> | --window <from>-<to>] [--zone <name>]   # the Day: the project's plan for a date, its tasks in order with what was left out and put off, each task with its bar on a line of its own, such as `[■■■■□□] Reviewed · review 2 · ana: settle 1 open finding` (a blocked step is `▣`, and the line says `blocked:`), and its merged parts under it; inputs: what a proposal is made from, each row with its step, mover, move and part; propose: save a proposal, keeping what a person changed; move: put a task off to the next working day
+f10 dashboard [-C <checkout>] [--link] [--today]   # open the project's home in the browser, signed in: its tasks, each opening a card with its plan, verdicts, findings, demo and PR; --today (or --day) opens at Today, the project's plan for the date, instead; --link prints the link and opens nothing
+f10 day [--date <date>] [--json] | inputs --json | propose <file | -> | add <task> | move <task> [--date <date>] [--reason <text>] [--before <time> | --window <from>-<to>] [--zone <name>]   # the Day: the project's plan for a date, its open tasks ordered by what is closest to done, with the count of the finished ones, what was put off and the candidates to add, each task with its bar on a line of its own, such as `[■■■■□□] Reviewed · review 2 · ana: settle 1 open finding` (a blocked step is `▣`, and the line says `blocked:`), and its merged parts under it; inputs: what a proposal is made from, your own rows and the ones you took over, each with its step, mover, move, part and holds; add: put a task in today's Day as your own choice; propose: save a proposal, keeping what a person changed; move: put a task off to the next working day
 f10 atlas [-C <checkout>]... [--group <name>]... [--all] [--json] [--out <path>]   # your public projects: what ~/.f10/atlas.md declares and what their git history says
 f10 stats [--since 30d] [<id>]   # active minutes per task by step group, with size and density; a median row; an id adds its steps
 f10 history <path>... [--since 180d] [--task <id>] [--json]   # what the tasks that touched these files went through, in at most 15 lines
@@ -2388,19 +2388,13 @@ It needs no Tailscale and no device token.
 - **The pages.** The home lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
   The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
   Each task opens its card (**Remote**, **The web client**).
-  The Day tab is the project's plan for a date (**Day** below), and `f10 dashboard --day` opens the page there.
+  The Today tab is the project's plan for the date (**Day** below), and `f10 dashboard --today` opens the page there. `--day` is its older name and still works.
+- **One project.** A link from `f10 dashboard` names its project, and the tab it opens is that project's for as long as it stays open.
+  Such a tab draws no project picker, and its Inbox and Agents pages list that project's asks and agents alone.
+  A session whose link names no project, such as a phone on a device token, keeps the pickers, which are its only way to a project.
+  The page of every project's Day, with `--all` and `--group`, is gone. Its API call, `ListDays`, stays in the API and answers `unimplemented`.
 - **The project's own look.** A project can set the dashboard's colours, fonts and logo, and choose the blocks of its home and its Day.
   It can also replace the Day with a page of its own ([a project's own dashboard](dashboard.md)).
-- **My day.** The My day tab is every project's Day on one page, and `f10 dashboard --all` opens the page there.
-  A project is on it for one of three reasons. Its Day for today is saved or holds a task. A task was moved off today. One of its agents waits for an answer.
-  Each project is a row. It shows how much is done, a small timeline and the next task. It also shows what was moved to the next day and the agents waiting.
-  Projects with an agent waiting come first.
-  The name opens the project's home and the timeline opens its Day.
-  The page covers the checkouts under `F10_ROOTS` and the ones the daemon watches, and every project the ledger knows when `F10_ROOTS` is unset. `--group <name>`, repeatable, or the page's own picker narrows it to a group of `~/.f10/board.md`.
-  Each project's role and its links to the other projects on the page come from `~/.f10/atlas.md` and the projects' manifests ([atlas.md](atlas.md)).
-  The page stores nothing: each row is the project's own Day, so a change to a Day shows here as it does on the project's page.
-  It reads saved data only and never asks the host, so it opens at once however many projects there are. A row with an unfinished request therefore says how old its last host read is, and that line opens the project's Day, which does the read.
-  `--day` names one project's Day, so it is refused with `--all` or `--group`.
 - **A page stays current while it is open.** A visible page tells the daemon so about every twenty seconds, and the daemon reads the host and the tracker for that project only while it does.
   It reads every open request on the board, and the Day's, in one batch every twenty seconds, and asks the tracker what changed every minute.
   A tracker that cannot say is read whole every five minutes.
@@ -2417,10 +2411,31 @@ It needs no Tailscale and no device token.
 
 ## Day
 
-The **Day** is a project's plan for one date.
+The **Day** is a project's plan for one date, and the page of today's is called **Today**.
 It holds the tasks in order, each in a group, with what must land before it.
-It also holds what was left out and what was put off.
+It also holds what was put off, and lists the candidates to add.
 `/f10:dashboard` proposes it from the board, the requests and the handoffs, and the page lets a person change it.
+
+- **Whose work.** A Day holds the person's own tasks and the teammates' ones they took over by starting them on this machine.
+  A proposal that places any other teammate's task is refused, naming the entry, unless the person added that task themselves, on the page or with `f10 day add`.
+  A task nobody is named on, with no assignee, no request and no commit, is nobody else's and counts as the reader's.
+  A board that cannot tell who its reader is, with no host login and no git email, counts every row as theirs.
+- **The order comes from the facts.** For today and later dates the daemon orders the open tasks on every read, from the board as it stands:
+  1. What must be done today comes first. A task must be done today because the person said so, or because its window has no start and closes on the date. Among such windows, the one that closes earlier leads.
+  2. A task that does not wait comes before one that waits for another person or for a date.
+  3. Then the least work left, by the task's step. Inside a step, a task nothing holds comes before one whose checks still run, and that one before a task an agent can settle.
+  4. Then the smaller change.
+  5. Then the proposal's own order.
+
+  A conflict, a red check, an open finding and changes a reviewer asked for are things an agent settles. So each of them moves a task behind the clean ones of its own step and never further. The card offers to send the task's agent the command that settles it.
+  Waiting is a requested review, a base, the host's merge rules or a judge's verdict. [board.md](board.md) lists them under `holds`.
+  Three things hold over that order. A task never comes before one it must land after, a pinned one included, and a task that must land first is as urgent as what waits on it. The task marked next is never one that another unfinished task of the Day must land before. A task with a window that has a start time, and one marked as deploying alone, keep the place the proposal gave them. A person's own order holds against every fact, until they give it back with "Order by what is closest to done".
+  So a task whose branch was caught up and turned green moves up on an open page with no new proposal.
+- **The groups.** `merge now`, `settle first` and `waiting` are read from the same facts on every read, and a proposal that names one of them is read as having given no group.
+  A task's group is the one the person chose. With none, it is `waiting` where the facts say so, and otherwise the proposal's own. With none of those, it is `merge now`, `settle first` or `in progress`.
+  A task the board does not hold keeps its group as written.
+- **A note that is no longer true.** A proposal can say which holds a note is about (`note_while`). Once none of them holds, the page folds the note away as no longer true and `f10 day` leaves it out. A note with no `note_while`, and one the person wrote, always shows.
+- **Candidates.** Under the Day are the person's tasks that could join it. Each is past the idea, not done and not put off from the Day. They come closest to done first, eight at most, with the count of the rest. A task the person removed follows them. A proposal's own list of what it left out is no longer shown.
 
 - **Where it is kept.** Nothing stores a Day whole. It is folded from the ledger's `day_*` rows ([ledger.md](ledger.md)), so every change stays on record.
   A past date then reads as it stood, and every browser reads the same Day.
@@ -2428,21 +2443,25 @@ It also holds what was left out and what was put off.
 - **What a person changed stays.** A proposal and a person's change are different rows.
   A group, a note, a time window or a "must land before" list a person set is kept under every later proposal.
   A task they removed stays out, and one they added stays in.
+  A mark that a task must be done today is theirs too.
   Once a person reordered the Day their order holds, and a task a later proposal brings goes after the last task it must follow, else to the end.
 - **`f10 day`** prints the Day of today, or of `--date`. `--json` prints it as the API's `Day` message.
   Each task is named title first and id second.
+  The finished tasks are one line with their count, and the open ones are numbered from 1.
+- **`f10 day add <task>`** puts a task in today's Day as the person's own choice, as the page's "Add a task" does. No proposal takes it out.
 - **`f10 day inputs --json`** prints what a proposal is made from, in one call.
-  `rows` are the state board's tasks with their requests, checks and review counts.
+  `rows` are the person's own tasks on the state board and the ones they took over, marked `taken_over`.
+  Each has its request, checks and review counts, and the `holds` that keep it from merging.
   A row also has the path of its handoff file where one exists.
   `day` is the standing Day, where `yours` on a task names what the person set.
   It reads the board fresh.
-- **`f10 day propose <file | ->`** saves a proposal read as JSON, with three keys.
+- **`f10 day propose <file | ->`** saves a proposal read as JSON, with two keys.
   Each entry of `groups` has a `name` and a `reason`.
-  `tasks` is in order, and each entry has a `task`, a `group` and a `label`, the short name the page prints under the task's circle.
-  Where they apply, an entry also has a `note`, `after` and a `window` with `start`, `end` and `zone`.
-  Each entry of `left_out` has a `task` and a `reason`.
+  Each entry of `tasks` has a `task` and a `label`, the short name the page prints under the task's circle.
+  Where they apply, an entry also has a `group`, a `note` with its `note_while`, `after`, a `window` with `start`, `end` and `zone`, `must` and `alone`.
+  A `left_out` key is still read and no longer shown.
   The daemon adds each task's request and the size of its change.
-  It refuses a key it does not know, a task the project does not know and a task named twice.
+  It refuses a key it does not know, a task the project does not know, a teammate's task the person did not add, a `note_while` word that is no hold, and a task named twice.
   It also refuses a window that ends before it starts, a zone that is no IANA name and a date before today.
   A label is refused when it is longer than 40 characters, holds a line break or is the label of another task in the proposal.
   Each refusal names the entry.
@@ -2466,12 +2485,14 @@ It also holds what was left out and what was put off.
   If nobody saves a Day on the date it moved to, it is carried into the first later date that is read.
 - **A past Day** takes no change, and still takes the host's word that a request landed.
 - **The page** (`/day`) opens with a timeline, a circle per task in order.
+  The timeline never scrolls sideways. Up to twelve tasks get a column each at any width. Past that the finished ones become one mark with their count, and when the open ones still do not fit, the last column says how many more there are. The groups' reasons are listed under it.
   A circle's area follows the lines changed, and its colour is its group.
   An arc joins a task to one it waits on.
   A finished task is filled and the next one is ringed.
   Three groups have a colour of their own and any further group shares a neutral one. Every group is named in the legend and on its cards.
-  Cards follow in the same order, then the tasks put off and the tasks left out, each by name with its reason.
+  Cards follow in the same order, the open ones in front and the finished ones folded under their count. Then come the tasks put off and the candidates.
   A caller with the `day` scope can move a task up or down, change its group or note, and add or remove a task.
+  Such a caller can also mark a task as one that must be done today.
   Such a caller can also move a task to tomorrow with a reason and a window.
   A card warns from an hour before its window closes, and says so once it has.
   The page asks the host on opening and every minute while it is visible.

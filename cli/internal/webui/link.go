@@ -7,8 +7,6 @@ const (
 	ProjectPath = "/project"
 	DayPath     = "/day"
 	PickPath    = "/pick"
-	// MePath is every project's Day on one page.
-	MePath = "/me"
 )
 
 // Link is the address of one of the app's pages on addr, with the sign-in

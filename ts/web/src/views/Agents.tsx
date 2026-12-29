@@ -7,7 +7,7 @@ import type { RunStatus } from "../../../gen/f10/v1/runs_pb";
 import { P } from "../api";
 import { projectLabel } from "../format";
 import { caller, can } from "../session";
-import { agents, agentsError, agentsShown, api, openAsks, refreshAgents, runs, workspaces } from "../store";
+import { agents, agentsError, agentsShown, api, bound, openAsks, refreshAgents, runs, workspaces } from "../store";
 import { Section, TaskLink } from "./common";
 import { useForm } from "./Start";
 import { runState, taskOf } from "./runs";
@@ -145,7 +145,9 @@ export function Agents() {
   }, []);
   const list = agents.value;
   const canSend = can(caller.value, P.sendText);
-  const shown = list && agentRows(list, workspaces.value, runs.value ?? [], openAsks.value ?? []);
+  const every = list && agentRows(list, workspaces.value, runs.value ?? [], openAsks.value ?? []);
+  // a tab opened for one project lists that project's agents alone
+  const shown = every && (bound.value ? every.filter((g) => g.project === projectLabel(bound.value)) : every);
   return (
     <Section title="Agents">
       {agentsError.value && <p class="error">{agentsError.value}</p>}

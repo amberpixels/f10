@@ -607,6 +607,12 @@
         },
         "declared": {
           "type": "boolean"
+        },
+        "holds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false,

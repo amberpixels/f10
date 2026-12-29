@@ -3453,7 +3453,16 @@ type DayItem struct {
 	Deletions int32 `protobuf:"varint,8,opt,name=deletions,proto3" json:"deletions,omitempty"`
 	// label is a short name for the timeline, which a proposal writes; empty
 	// with none, where the title is cut instead.
-	Label         string `protobuf:"bytes,9,opt,name=label,proto3" json:"label,omitempty"`
+	Label string `protobuf:"bytes,9,opt,name=label,proto3" json:"label,omitempty"`
+	// must says the person asked for the task to be done on this date.
+	Must bool `protobuf:"varint,10,opt,name=must,proto3" json:"must,omitempty"`
+	// alone marks a change that must not share a deploy with another, which
+	// keeps the place the proposal gave it.
+	Alone bool `protobuf:"varint,11,opt,name=alone,proto3" json:"alone,omitempty"`
+	// note_while are the holds the note is about, in Progress.holds' words.
+	// A note with none is timeless. One whose every hold has cleared is
+	// outdated.
+	NoteWhile     []string `protobuf:"bytes,12,rep,name=note_while,json=noteWhile,proto3" json:"note_while,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3549,6 +3558,27 @@ func (x *DayItem) GetLabel() string {
 		return x.Label
 	}
 	return ""
+}
+
+func (x *DayItem) GetMust() bool {
+	if x != nil {
+		return x.Must
+	}
+	return false
+}
+
+func (x *DayItem) GetAlone() bool {
+	if x != nil {
+		return x.Alone
+	}
+	return false
+}
+
+func (x *DayItem) GetNoteWhile() []string {
+	if x != nil {
+		return x.NoteWhile
+	}
+	return nil
 }
 
 // A DayLeftOut is a task kept out of the Day, and why.
@@ -3683,7 +3713,8 @@ func (x *DayProposed) GetLeftOut() []*DayLeftOut {
 	return nil
 }
 
-// A DayOrder is the Day's tasks in the order a person put them.
+// A DayOrder is the Day's tasks in the order a person put them. One that
+// names no task gives the order back to the facts.
 type DayOrder struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Tasks         []string               `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
@@ -3789,6 +3820,7 @@ type DayEdited struct {
 	//	*DayEdited_Window
 	//	*DayEdited_Added
 	//	*DayEdited_Removed
+	//	*DayEdited_Must
 	Change        isDayEdited_Change `protobuf_oneof:"change"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3908,6 +3940,15 @@ func (x *DayEdited) GetRemoved() string {
 	return ""
 }
 
+func (x *DayEdited) GetMust() bool {
+	if x != nil {
+		if x, ok := x.Change.(*DayEdited_Must); ok {
+			return x.Must
+		}
+	}
+	return false
+}
+
 type isDayEdited_Change interface {
 	isDayEdited_Change()
 }
@@ -3943,6 +3984,11 @@ type DayEdited_Removed struct {
 	Removed string `protobuf:"bytes,9,opt,name=removed,proto3,oneof"`
 }
 
+type DayEdited_Must struct {
+	// must sets or clears the person's word that the task is for this date.
+	Must bool `protobuf:"varint,10,opt,name=must,proto3,oneof"`
+}
+
 func (*DayEdited_Order) isDayEdited_Change() {}
 
 func (*DayEdited_Group) isDayEdited_Change() {}
@@ -3956,6 +4002,8 @@ func (*DayEdited_Window) isDayEdited_Change() {}
 func (*DayEdited_Added) isDayEdited_Change() {}
 
 func (*DayEdited_Removed) isDayEdited_Change() {}
+
+func (*DayEdited_Must) isDayEdited_Change() {}
 
 // DayTaskMoved is ledger kind day_task_moved: a task put off from day to
 // the working day to.
@@ -4689,7 +4737,7 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x04zone\x18\x03 \x01(\tR\x04zone\"6\n" +
 	"\bDayGroup\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
-	"\x06reason\x18\x02 \x01(\tR\x06reason\"\xea\x01\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"\xb3\x02\n" +
 	"\aDayItem\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x14\n" +
 	"\x05group\x18\x02 \x01(\tR\x05group\x12\x12\n" +
@@ -4699,7 +4747,12 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x02pr\x18\x06 \x01(\x05R\x02pr\x12\x1c\n" +
 	"\tadditions\x18\a \x01(\x05R\tadditions\x12\x1c\n" +
 	"\tdeletions\x18\b \x01(\x05R\tdeletions\x12\x14\n" +
-	"\x05label\x18\t \x01(\tR\x05label\"8\n" +
+	"\x05label\x18\t \x01(\tR\x05label\x12\x12\n" +
+	"\x04must\x18\n" +
+	" \x01(\bR\x04must\x12\x14\n" +
+	"\x05alone\x18\v \x01(\bR\x05alone\x12\x1d\n" +
+	"\n" +
+	"note_while\x18\f \x03(\tR\tnoteWhile\"8\n" +
 	"\n" +
 	"DayLeftOut\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x16\n" +
@@ -4713,7 +4766,7 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\bDayOrder\x12\x14\n" +
 	"\x05tasks\x18\x01 \x03(\tR\x05tasks\" \n" +
 	"\bDayAfter\x12\x14\n" +
-	"\x05tasks\x18\x01 \x03(\tR\x05tasks\"\xaf\x02\n" +
+	"\x05tasks\x18\x01 \x03(\tR\x05tasks\"\xc5\x02\n" +
 	"\tDayEdited\x12\x10\n" +
 	"\x03day\x18\x01 \x01(\tR\x03day\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12(\n" +
@@ -4723,7 +4776,9 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x05after\x18\x06 \x01(\v2\x10.f10.v1.DayAfterH\x00R\x05after\x12+\n" +
 	"\x06window\x18\a \x01(\v2\x11.f10.v1.DayWindowH\x00R\x06window\x12'\n" +
 	"\x05added\x18\b \x01(\v2\x0f.f10.v1.DayItemH\x00R\x05added\x12\x1a\n" +
-	"\aremoved\x18\t \x01(\tH\x00R\aremovedB\b\n" +
+	"\aremoved\x18\t \x01(\tH\x00R\aremoved\x12\x14\n" +
+	"\x04must\x18\n" +
+	" \x01(\bH\x00R\x04mustB\b\n" +
 	"\x06change\"\xb1\x01\n" +
 	"\fDayTaskMoved\x12\x10\n" +
 	"\x03day\x18\x01 \x01(\tR\x03day\x12\x12\n" +
@@ -4962,6 +5017,7 @@ func file_f10_v1_events_proto_init() {
 		(*DayEdited_Window)(nil),
 		(*DayEdited_Added)(nil),
 		(*DayEdited_Removed)(nil),
+		(*DayEdited_Must)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
