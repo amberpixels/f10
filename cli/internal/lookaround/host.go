@@ -17,8 +17,8 @@ import (
 // board needs beyond the list. It asks a query per batch of requests, and
 // makes a call per request only for a GitLab check reviewer's jobs. The list
 // failing fails the source. A failed read on a request, or on the branch
-// listing, is a note. def is the default branch where the checkout said, and
-// the host is asked for it otherwise; the name comes back with the requests.
+// listing, is a note. def is the default branch where the checkout said.
+// The host is asked for it otherwise, and the name comes back with the requests.
 func collectHost(ctx context.Context, in Inputs, def string) ([]PR, string, []string, error) {
 	var (
 		pulls     []forge.PR
@@ -35,7 +35,7 @@ func collectHost(ctx context.Context, in Inputs, def string) ([]PR, string, []st
 	// for weeks, and the lists below reach back only to the window
 	lists.Go(func() {
 		if def == "" {
-			// no checkout said, so the host does; a failed read absorbs nothing
+			// no checkout said, so the host does, and a failed read absorbs nothing
 			def, _ = in.Host.DefaultBranchName(ctx)
 		}
 

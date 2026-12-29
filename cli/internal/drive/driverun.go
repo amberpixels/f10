@@ -129,8 +129,8 @@ type driveDeps struct {
 	Started func(context.Context, ref.Ref) error // nil when tracker.status declares no started word
 	Landed  start.LandedLookup                   // nil with no host, which keeps a new branch's name as given
 	Finish  func(ctx context.Context, w io.Writer, req DriveFinish) error
-	// SignOffsOwed reads the sign-offs still owed among the tasks named;
-	// nil reads the ledger
+	// SignOffsOwed reads the sign-offs still owed among the tasks named,
+	// from the ledger when nil
 	SignOffsOwed func(ctx context.Context, tasks []string) []finish.OwedSignOff
 	// Checks reads the checks on branch's open request, with its url; ""
 	// for a branch with none open. nil when the host cannot be reached

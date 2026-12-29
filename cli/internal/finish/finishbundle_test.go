@@ -56,8 +56,8 @@ func TestFinishRecordsEveryClosedMember(t *testing.T) {
 	}
 }
 
-// A sign-off somebody still owes refuses the merge, naming the task and the
-// person, before anything changes; --ignore-signoffs is a person's override.
+// A sign-off somebody still owes refuses the merge before anything changes,
+// naming the task and the person. --ignore-signoffs is a person's override.
 func TestFinishRefusesASignOffOwed(t *testing.T) {
 	owed := func(_ context.Context, _ string, ids []string) []OwedSignOff {
 		if !slices.Contains(ids, "GH-2") {
@@ -121,10 +121,9 @@ func TestFinishRefusesASignOffOwed(t *testing.T) {
 	})
 }
 
-// A task whose own request merged into a branch that has not landed is not
-// finished: its finish cleans up, leaves the tracker and the ledger alone,
-// and records the task in that branch's bundle. Once that branch landed, the
-// same request closes its task as before.
+// A task whose own request merged into a task's branch that has not landed
+// is not finished. Its finish cleans up and records it in that bundle, with
+// the tracker and the ledger left alone. Any other base closes it as before.
 func TestFinishOfAnAbsorbedTask(t *testing.T) {
 	type absorbedCase struct {
 		branch   string // the branch the request merged into

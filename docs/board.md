@@ -114,7 +114,8 @@ The stage is the ask or the stop, and the place is what [Progress](#progress) re
 2. **Asks**: a live run holding an ask (`local`); the state block's `asks` above zero (`trace`).
 3. **Stopped**: a live run failed or blocked (`local`); the latest verdict file says rethink or stop, no run is live, and the task is still open or has a request (`local`).
 4. **Ready**: an open request, not a draft, mergeable, checks not red, and the state block says a review round ran with nothing open (`trace`), or, with no block, the host's review decision is approved (`guessed`).
-   A request that reads so while somebody still has to accept a task it delivers is `in-review` (`local`), so no finish is offered ([Bundles](#bundles), below).
+   A request that reads so is `in-review` (`local`) while somebody still has to accept a task it delivers.
+   No finish is then offered ([Bundles](#bundles), below).
 5. **In review**: a live ship run at `review`, `resolve` or a `judge` after `implement` (`local`), but `planned` at a `judge` before `implement`, the plan judge (`local`); the latest findings file has open findings and the request is open (`local`); the block's step is one of those with `open` above zero (`trace`); a review submitted, a reviewer requested, changes requested, or the declared remote reviewer's review unhandled (`guessed`).
 6. **Open**: an open request, not a draft: `trace` with a state block, `guessed` without.
 7. **Implementing**: a live run in `ship` (`local`); a draft request (`guessed`); a worktree with commits past the default branch, for a task the tracker lists as open (`local`).
@@ -250,7 +251,9 @@ The **current part** is the open request, else work in flight after a merged one
 Every rule above reads the current part alone, so a small follow-up to a large merged request is as far as the follow-up is.
 `part` is its number and `parts` the merged ones before it.
 
-**A merged request means the task is done.** There are three exceptions, the third being a request merged into another task's branch ([Bundles](#bundles), below), which is never a part by itself:
+**A merged request means the task is done.** There are three exceptions.
+A request merged into another task's branch is one, and it is never a part by itself ([Bundles](#bundles), below).
+A declared part and a follow-up are the others:
 
 - **A declared part.** A request says in its state block that it delivers part of its task: `part`, with `left` for the line on what the task still owes.
   On a host that closes issues by keyword, a `Part of #<n>` body with no closing keyword says the same.
@@ -265,30 +268,38 @@ Every rule above reads the current part alone, so a small follow-up to a large m
 A **bundle** is the tasks one request delivers: a lead and its members.
 The members come from three places and are never read from the request's text:
 
-- the riders the branch's record lists, which `f10 start A+B` and `f10 bundle add` write;
-- the riders the request's state block lists, which is how the record reaches another machine;
-- the tasks of the requests **merged into the bundle's branch**, read from the host whatever their age.
+- The riders the branch's record lists, which `f10 start A+B` and `f10 bundle add` write.
+- The riders the request's state block lists, which is how the record reaches another machine.
+- The tasks of the requests **merged into the bundle's branch**, read from the host whatever their age.
 
-Every member keeps a row of its own. A member's row carries `in`, its lead's id, and the lead's row carries `bundle`, the members in that order, the lead first, each once.
+Every member keeps a row of its own.
+A member's row carries `in`, its lead's id.
+The lead's row carries `bundle`, which lists the members in that order with the lead first, each once.
 
 **Absorbed.** A request is absorbed when it merged into a base that is not the default branch and that base has not landed.
-The base has not landed while it is a task's branch with an open request, or a task's branch on this machine with no merged request of its own whose task is not finished.
+A base that has not landed is one of two things.
+It is a task's branch with an open request.
+Or it is the branch, on this machine, of a task that is not finished and has no merged request of its own.
 A task's branch is one whose name spells a task id or whose record links one.
 A request merged into any other branch, such as a release branch, landed as before, whether that branch has an open request of its own or not.
-The task of an absorbed request is read from its head branch, its state block or a title that opens with the id, and never from an id its title only mentions.
+The task of an absorbed request is read from its head branch, its state block or a title that opens with the id.
+An id that request's title only mentions names no task.
 The board, `f10 finish` and the janitor ask the same test, so they agree on when a merged request is done.
 With no default branch known, nothing is absorbed.
 
 **A member's own bar** is `bundle.members[].progress`:
 
-- one whose own request merged into the branch is `reviewed` while its sign-off is owed, and `ready` otherwise;
-- the lead, and a member built in the branch, take the shared request's step, with `ready` lowered to `reviewed` while their own sign-off is owed;
-- every member is `done` once the bundle's request merged. A rider that request left open under `Part of` is a task of its own again.
+- One whose own request merged into the branch is `reviewed` while its sign-off is owed, and `ready` otherwise.
+- The lead and a member built in the branch take the shared request's step.
+  While their own sign-off is owed, `ready` is lowered to `reviewed`.
+- Every member is `done` once the bundle's request merged. A rider that request left open under `Part of` is a task of its own again.
 
 A member with nothing of its own to do has no mover, and its move is `ships with <lead>`.
 
 **The bundle's bar** is the lead row's `progress`: its least advanced member's step.
-A member whose own request is still open, into the bundle's branch or elsewhere, reads that request on its own bar and holds the bundle (`member`): the lead is no further than that member, and its move is `waiting for the open request of FT-4`.
+A member whose own request is still open reads that request on its own bar, and holds the bundle (`member`).
+That holds whether the request goes into the bundle's branch or elsewhere.
+The lead is then no further than that member, and its move is `waiting for the open request of FT-4`.
 So a bundle is `ready` only when every sign-off is given, the request is green and clean, and what must land first has landed.
 
 **A sign-off** is one person's acceptance of a task: `who` has to give it, `given` says they did, and `viewer` says the person asked is the board's reader.

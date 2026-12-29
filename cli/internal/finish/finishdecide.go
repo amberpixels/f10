@@ -121,7 +121,7 @@ type finishDecision struct {
 	landedAt string
 	others   []string // the task's other local branches (planKept)
 	// task is the task with every member the host knows, the zero Ref where
-	// no sync ran; members are the absorbed members' own requests
+	// no sync ran. members are the absorbed members' own requests
 	task     ref.Ref
 	members  map[string]forge.PR
 	added    []string // the members the branch's record still lacks

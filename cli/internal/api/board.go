@@ -249,9 +249,9 @@ func boardWith(b lookaround.Board, opts protojson.UnmarshalOptions) (*f10v1.Boar
 	return &out, nil
 }
 
-// dropTasks takes the task out of each row of a JSON row list, and out of
-// each member of a row's bundle, with the member's key: the message names a
-// member by its task's ref.
+// dropTasks takes the task out of each row of a JSON row list.
+// A bundle's member loses its task and its key too, because the message
+// names a member by its task's ref.
 func dropTasks(rows any) {
 	list, _ := rows.([]any)
 	for _, r := range list {

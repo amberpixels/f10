@@ -262,10 +262,9 @@ func overlaid(ctx context.Context, project string, snap boardsnap.Snapshot) (loo
 	return f, snap.At
 }
 
-// liveBundles lays what a person changed since the snapshot over its local
-// facts: who has to accept each task and whether they did, from the ledger,
-// and each branch's bundle, from its record. Neither waits for a full read,
-// because a tick on a card must show on the next read of the page.
+// liveBundles lays the sign-offs and each branch's bundle over the
+// snapshot's local facts, from the ledger and the branch records. Neither
+// waits for a full read, because a tick on a card must show on the next read.
 func liveBundles(ctx context.Context, project string, f *lookaround.Facts) {
 	if f.Local == nil || project == "" {
 		return

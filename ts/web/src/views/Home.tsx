@@ -43,9 +43,9 @@ function leads(r: Row): boolean {
 }
 
 /**
- * bundleKey is what joins a row to the rows it ships with: its bundle's
- * lead where the board names one, which also holds a member whose own
- * request merged into the bundle's branch, else the request it shares.
+ * bundleKey is what joins a row to the rows it ships with. That is its
+ * bundle's lead where the board names one, which also holds a member whose
+ * own request merged into the bundle's branch. Else it is the shared request.
  */
 function bundleKey(r: Row): string {
   const lead = r.in || (r.bundle ? r.key : "");

@@ -203,7 +203,7 @@ type Bundle struct {
 type Member struct {
 	Key  string `json:"key"`
 	Task *Task  `json:"task,omitempty"`
-	// PR is the member's own request, merged into the bundle's branch;
+	// PR is the member's own request, merged into the bundle's branch,
 	// nil for a member built in that branch
 	PR *PRRef `json:"pr,omitempty"`
 	// Progress is nil for a member the board holds nothing else about

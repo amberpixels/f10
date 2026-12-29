@@ -88,9 +88,9 @@ func basesOf(f Facts) bundle.Bases {
 	return b
 }
 
-// absorb gives each task of an absorbed request the lead of the bundle its
-// base branch belongs to: the open request on that branch, else the bundle
-// that absorbed the branch itself, else the branch's own record.
+// absorb gives each task of an absorbed request the lead of its base
+// branch's bundle. The open request on that branch names it, else the
+// bundle that absorbed the branch itself, else the branch's own record.
 func absorb(f Facts, absorbed []PR, find func(string) *row) {
 	var leadOf func(branch string, depth int) string
 
@@ -163,10 +163,9 @@ func isViewer(f Facts, who string) bool {
 	return viewer != "" && strings.EqualFold(personOf(f.People, who, who, []string{who}), viewer)
 }
 
-// link joins each bundle's rows under its lead, in the order the task
-// lists the sources: the branch record's riders, the state block's, then
-// the tasks of the requests merged into the branch. It also reads each row's
-// sign-off, and what its bar waits for.
+// link joins each bundle's rows under its lead: the branch record's riders,
+// then the state block's, then the tasks merged into the branch. It also
+// reads each row's sign-off, and what its bar waits for.
 func link(f Facts, rows []*row) {
 	index := map[string]*row{}
 	for _, r := range rows {

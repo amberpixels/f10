@@ -91,8 +91,7 @@ func progressMsg(p lookaround.Progress, project string) *f10v1.Progress {
 }
 
 // bundleOf is a lead row's bundle as the messages carry it, nil for a row
-// with none: each member's task, own request, bar and sign-off. ref names a
-// member's task with the title the caller knows.
+// with none. ref names a member's task with the title the caller knows.
 func bundleOf(r lookaround.Row, project string, ref func(lookaround.Member) *f10v1.TaskRef) *f10v1.Bundle {
 	if r.Bundle == nil {
 		return nil

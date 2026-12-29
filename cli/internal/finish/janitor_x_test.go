@@ -600,10 +600,8 @@ func TestJanitorRecordsNoCloseWithoutAMerge(t *testing.T) {
 }
 
 // The sweep takes finish's landing decision. A request merged into a branch
-// that has not landed is not finished, so it gets no row. A bundle merged on
-// the host gets a row for every member its merge closed: the lead, a rider
-// under a closing line, and a member merged into the branch whose own request
-// closes it. A rider under Part of gets none.
+// that has not landed gets no row. A bundle merged on the host gets a row
+// for every member its merge closed, and none for a rider under Part of.
 func TestJanitorRecordsABundleAsFinishDoes(t *testing.T) {
 	const fields = "number,title,state,headRefName,baseRefName,url,author,createdAt,updatedAt,mergedAt,body"
 

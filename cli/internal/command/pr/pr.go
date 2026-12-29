@@ -411,10 +411,9 @@ func DescribedLines(ctx context.Context, warn io.Writer, dir string, p forge.PR)
 	return "described: " + described + "\ntext: " + text + "\n"
 }
 
-// syncBundle adds the tasks of the requests merged into this branch to
-// its bundle, before the request's text is read or written: the title, the
-// body and the state block then name every task the request delivers. It
-// never fails the command: a host that does not answer is one warning.
+// syncBundle adds the tasks of the requests merged into this branch to its
+// bundle, so the request's text names every task it delivers. It never
+// fails the command: a host that does not answer is one warning.
 func syncBundle(ctx context.Context, cmd *cli.Command, t *target.Target) {
 	h, err := hostops.HostOf(t)
 	if err != nil || t.Effective == nil {

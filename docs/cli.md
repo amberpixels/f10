@@ -2474,11 +2474,14 @@ It also holds what was put off, and lists the candidates to add.
 - **Not a candidate.** A person can mark a task as not a candidate. It leaves the pool and is listed apart, where it can be brought back. It comes back by itself when its priority or its status changes, or when a request opens for it. The mark is a row in this machine's ledger: nothing is written to the tracker, and a teammate never sees it.
   A proposal that places a hidden task is refused, naming the entry, unless the person added the task to the Day themselves.
 
-- **A bundle is one task.** A PR that delivers several tasks is one task of the Day, named by its lead: one circle on the timeline and one card, which opens to its members ([board.md](board.md#bundles)).
+- **A bundle is one task.** A PR that delivers several tasks is one task of the Day, named by its lead.
+  It is one circle on the timeline and one card, which opens to its members ([board.md](board.md#bundles)).
   Each member has its own bar and its own sign-off, and the card's line counts them, such as `11 tasks: 9 accepted, 2 waiting`.
   A bundle is as far as its least advanced member, so with a sign-off missing it is in `waiting` and its move names the task and the person.
   The card records a sign-off with a tick, names who has to accept a task, and adds a task to the bundle.
-  A proposal names a bundle by its lead. One that names a member, or several, reads the same: the lead's own entry stands for the bundle, else the first member's, with its note, window and what it lands after.
+  A proposal names a bundle by its lead. One that names a member, or several, reads the same.
+  The lead's own entry stands for the bundle, else the first member's.
+  That entry keeps its note, its window and what it lands after.
   Nothing is rewritten for it, because a task proposed alone can join a bundle a day later, and a past Day reads as it stood.
   A change made on the page names the lead and goes to the entry that stands for it.
   When the bundle's PR merges, the task is finished and every member under it is done. A member's own PR, merged into the bundle's branch, lands nothing.
@@ -2609,7 +2612,8 @@ The answer fills the report's Next section, and each ticked task goes into today
 
 `f10 bundle` prints the tasks one PR delivers and changes who they are and who has to accept them.
 A bundle is a lead and its members ([concepts.md](concepts.md#start-vocabulary), [board.md](board.md#bundles)).
-The list is the branch's own record, `branch.<name>.f10-tasks`, which the PR's title and body, every task lookup and finish read, so no second list can disagree with it.
+The list is the branch's own record, `branch.<name>.f10-tasks`.
+The PR's title and body, every task lookup and finish read it, so no second list can disagree with it.
 The PR's state block carries it to other machines.
 
 - **`f10 bundle`** prints a line per member: its id, how far it is by itself, its sign-off and its title.

@@ -15,9 +15,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ledger"
 )
 
-// The bundle's two calls over the wire, on a real checkout: a task is
-// added to a lead's bundle and taken out, each once, and a sign-off is
-// named, given and withdrawn in the ledger.
+// The bundle's two calls run over the wire, on a real checkout.
+// A task joins a lead's bundle once and leaves it.
+// A sign-off is named, given and withdrawn in the ledger.
 func TestBundleServiceOverTheWire(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "widgets")
 	repo := gitxtest.Init(t, dir, "main")

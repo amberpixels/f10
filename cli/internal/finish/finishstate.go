@@ -78,7 +78,7 @@ type finishFacts struct {
 	added    []string
 	syncNote string
 	// absorbed is the branch that ships a task whose own request merged
-	// into it, "" for work that landed; absorbedErr is the read that failed
+	// into it, "" for work that landed. absorbedErr is the read that failed
 	absorbed    string
 	absorbedErr error
 	// owed are the sign-offs a landing would still wait for

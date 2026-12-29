@@ -15,9 +15,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 )
 
-// bundleRows is a saved board holding one bundle: FT-1 leads, FT-2 was
-// built in its branch, and FT-3 came in as request 31, merged into that
-// branch. owed names who still has to accept FT-3, "" for nobody.
+// bundleRows is a saved board holding one bundle, which FT-1 leads.
+// FT-2 was built in its branch, and FT-3 came in as request 31.
+// owed names who still has to accept FT-3, "" for nobody.
 func bundleRows(owed string) []lookaround.Row {
 	lead, rider, absorbed := dayRow("FT-1", "Lead", 11), dayRow("FT-2", "Rider", 11), dayRow("FT-3", "Absorbed", 31)
 	rider.In, absorbed.In = "FT-1", "FT-1"

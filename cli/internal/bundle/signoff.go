@@ -25,9 +25,8 @@ func (s *SignOff) Owed() bool { return s != nil && s.Who != "" && !s.Given }
 func Key(task string) string { return strings.ToUpper(strings.TrimSpace(task)) }
 
 // SignOffs folds task_signoff rows, oldest first, into each task's
-// sign-off, by Key. The last row of each sort wins: naming nobody drops the
-// sign-off, naming another person leaves it owed again, and a word on a
-// task nobody has to accept is not kept.
+// sign-off, by Key. The last row of each sort wins. Naming another person
+// leaves it owed again, and a word on a task nobody has to accept is dropped.
 func SignOffs(events []ledger.Event) map[string]SignOff {
 	out := map[string]SignOff{}
 

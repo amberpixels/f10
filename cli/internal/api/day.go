@@ -1441,9 +1441,9 @@ func foldBundles(d *day.Day, rows map[string]lookaround.Row) {
 	d.Tasks = tasks
 }
 
-// standIn answers the id of the Day's entry that stands for a task: the
-// task's own, else, for a bundle's lead the Day names only through its
-// members, the first of those members. Any other id comes back as given.
+// standIn answers the id of the Day's entry that stands for a task.
+// That is the task's own entry. For a lead the Day names only through its
+// members, it is the first of those members.
 func standIn(d day.Day, rows map[string]lookaround.Row) func(string) string {
 	return func(id string) string {
 		in := func(want string) bool {

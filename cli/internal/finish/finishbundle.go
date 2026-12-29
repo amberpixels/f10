@@ -18,19 +18,17 @@ import (
 )
 
 // A bundle at finish. Its members are read again from the host before the
-// riders question, so a task whose request merged into the branch closes
-// with it. A sign-off somebody still owes refuses the merge. A task whose own
-// request merged into a branch that has not landed is not finished: it joins
-// that branch's bundle, and the bundle's merge finishes it.
+// riders question, and a sign-off still owed refuses the merge. A task
+// absorbed by another branch is not finished: that branch's merge finishes it.
 
 // An OwedSignOff is one task somebody still has to accept.
 type OwedSignOff struct {
 	Task, Who string
 }
 
-// A SignOffError is a refusal: a task this finish would land still waits
-// for a person's acceptance. Nothing changed. The sign-off, or
-// --ignore-signoffs, answers it; a drive holds the task until then.
+// A SignOffError is a refusal with nothing changed: a task this finish
+// would land still waits for a person's acceptance. The sign-off or
+// --ignore-signoffs answers it, and a drive holds the task until then.
 type SignOffError struct {
 	Task string
 	Owed []OwedSignOff
@@ -62,8 +60,8 @@ func (e SignOffError) Note() string {
 }
 
 // owedSignOffs reads the sign-offs still owed among ids, in their order,
-// from the ledger of dir's project; a test swaps it. A failed read owes
-// nothing, since a ledger that cannot be read must not hold a merge.
+// and a test swaps it. A failed read owes nothing, since a ledger that
+// cannot be read must not hold a merge.
 var owedSignOffs = func(ctx context.Context, dir string, ids []string) []OwedSignOff {
 	events, err := ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{Kind: ledger.TaskSignoff, Tasks: ids})
 	if err != nil || len(events) == 0 {
@@ -167,9 +165,8 @@ func recordMembers(ctx context.Context, in FinishInput, d finishDecision) string
 	return ""
 }
 
-// absorbedInto is the branch that ships p's work: the one p merged into,
-// when it is not the default branch and has not landed, followed through a
-// branch that itself merged into another. It is "" for a request that landed.
+// absorbedInto is the task's branch that ships p's work, "" for a request
+// that landed. A base that itself merged into another branch is followed.
 func absorbedInto(ctx context.Context, h hostops.Host, main, prefix, def string, p forge.PR) (string, error) {
 	base := p.Base
 
@@ -241,10 +238,9 @@ func joinBase(ctx context.Context, main, prefix, base string, ids []string) stri
 	return owner
 }
 
-// closedByMerge is the tasks a merged request of a bundle closes: the lead,
-// each rider its body closes, and each member merged into the branch whose
-// own request closes it where the body names it in no line. A body with no
-// closing line at all, as on a tracker that is not the host, closes the lead.
+// closedByMerge is the tasks a bundle's merged request closes: the lead
+// and each rider its body closes. A member the body names in no line
+// follows its own merged request.
 func closedByMerge(members []string, body string, own map[string]forge.PR) []string {
 	refs := ref.Ref{ID: members[0], Bundle: members}.MemberRefs()
 	out := []string{members[0]}
@@ -272,9 +268,9 @@ func absorbedNote(in FinishInput, d finishDecision) string {
 	)
 }
 
-// absentLines is the closing line of each member the merge closes that the
-// body names in no line, so a task absorbed after the description was last
-// written still closes with the bundle.
+// absentLines adds a closing line for each closing member the body names
+// nowhere. A task absorbed after the description was last written then
+// still closes with the bundle.
 func absentLines(body string, closing []ref.Ref) string {
 	var lines []string
 

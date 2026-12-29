@@ -1,6 +1,6 @@
 // Package bundle is the tasks one request delivers and who has to accept
 // each of them. The list lives in the branch's record, which finish, the
-// request's text and every task lookup read; the sign-offs are ledger rows.
+// request's text and every task lookup read. The sign-offs are ledger rows.
 package bundle
 
 import (
@@ -31,9 +31,9 @@ func Join(ids []string, more ...string) []string {
 	return ids
 }
 
-// Named is the tasks a request names, lead first: by its head branch, else
-// its title, else its state block. A block naming the same lead adds its
-// riders, since the branch and the title spell the lead alone.
+// Named is the tasks a request names, lead first. Its head branch names
+// them, else its title, else its state block. A block naming the same lead
+// adds its riders, since the branch and the title spell the lead alone.
 func Named(prefix, head, title string, block *trace.State) []string {
 	members := ref.Members(prefix, head)
 
@@ -60,8 +60,8 @@ func Named(prefix, head, title string, block *trace.State) []string {
 	return members
 }
 
-// Of is the bundle the record holds, lead first: the linked task, else the
-// one its name spells, then the riders. It is nil for a branch naming no task.
+// Of is the bundle the record holds, lead first, nil for a branch naming
+// no task. The lead is the linked task, else the one the name spells.
 func Of(prefix string, rec branchmeta.Record) []string {
 	lead := rec.Task
 	if lead == "" {
@@ -153,9 +153,8 @@ func Add(ctx context.Context, dir, prefix, branch, id string) ([]string, error) 
 }
 
 // Remove takes id out of branch's bundle and returns the bundle. The lead
-// names the bundle and stays, and so does a member whose own request merged
-// into the branch (absorbed), since its code is in the branch whatever the
-// list says.
+// stays, because it names the bundle. An absorbed member stays too, since
+// its code is in the branch whatever the list says.
 func Remove(ctx context.Context, dir, prefix, branch, id string, absorbed []string) ([]string, error) {
 	members, err := Members(ctx, dir, prefix, branch)
 	if err != nil {

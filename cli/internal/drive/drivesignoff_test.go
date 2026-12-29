@@ -11,10 +11,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
-// A finish refused on a sign-off holds the task waiting with no budget,
-// since no host poll ends this wait: days later it still waits, and finish
-// is not run again until the sign-off is given. Its status row names the
-// task and the person.
+// A finish refused on a sign-off holds the task with no budget, since no
+// host poll ends this wait. Days later it still waits, and finish runs
+// again only once the sign-off is given.
 func TestDriveHoldsAFinishOnASignOff(t *testing.T) {
 	now := time.Date(2026, 12, 29, 10, 0, 0, 0, time.UTC)
 	owed := []finish.OwedSignOff{{Task: "GH-2", Who: "Ann"}}

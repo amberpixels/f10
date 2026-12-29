@@ -9,20 +9,17 @@ import (
 	"github.com/amberpixels/f10/cli/internal/trace"
 )
 
-// Bases is what is known of the branches a request can merge into, by
-// name. Open are the heads of open requests, Live the task branches that
-// exist with no request yet, and Landed the heads of merged requests that
-// are not themselves absorbed.
+// Bases is what is known of the task branches a request can merge into, by
+// name. Open ones hold an open request, and Live ones exist with none yet.
+// Landed are the heads of merged requests that are not themselves absorbed.
 type Bases struct {
 	Default            string
 	Open, Live, Landed map[string]bool
 }
 
-// Absorbed reports a request merged into a base that is not the default
-// branch and has not landed: its work ships with that base's request. The
-// board, finish and the janitor all ask here, so they agree on when a merged
-// request is done. With no default branch known nothing is absorbed, and a
-// base that is no task's branch, such as a release branch, absorbs nothing.
+// Absorbed reports a request merged into a task's branch that has not
+// landed, so its work ships with that branch's request. The board, finish
+// and the janitor all ask here, so they agree on when a merged request is done.
 func (b Bases) Absorbed(p forge.PR) bool {
 	if p.Status != forge.Merged || b.Default == "" || p.Base == "" || p.Base == b.Default {
 		return false
@@ -31,9 +28,8 @@ func (b Bases) Absorbed(p forge.PR) bool {
 	return b.Open[p.Base] || b.Live[p.Base] && !b.Landed[p.Base]
 }
 
-// Into is the requests merged into branch, and into the branches merged
-// into it, each once: what the bundle on branch absorbed. merged is every
-// request merged into a base that is not the default branch.
+// Into is what the bundle on branch absorbed: the requests merged into it,
+// and into the branches merged into it, each once.
 func Into(branch string, merged []forge.PR) []forge.PR {
 	var out []forge.PR
 
@@ -63,11 +59,9 @@ func Owns(prefix, branch string) bool {
 	return ref.Members(prefix, branch) != nil || ref.Match(prefix, branch) != ""
 }
 
-// Delivers is the tasks a request delivers, lead first, read only from
-// where a task is declared: its head branch, its state block, or a title
-// that opens with the id as the title template writes it. An id a title
-// merely mentions names no task, since a bundle's members are never guessed
-// from a request's text.
+// Delivers is the tasks a request declares, lead first. Its head branch, its
+// state block or a title that opens with the id declares one. An id a title
+// only mentions does not, since members are never guessed from a request's text.
 func Delivers(prefix string, p forge.PR) []string {
 	var block *trace.State
 	if s, ok := trace.ParseState(p.Body); ok {
