@@ -23,7 +23,7 @@ func captureStep(f Facts, a Args) []Action {
 	out := []Action{
 		refsAction(),
 		{
-			Text: "A transient id (`<prefix>-T<n>`): read it, and the plan saved under that id, then draft from them as below. Pipe the draft to task promote in place of task create: it creates the tracker task, renames the plan, verdicts and lore to the new id, and prints that id. A split promotes the transient to the parent, then creates each subtask with --parent. Promote takes no property flags, so set the properties the draft settles on the new id in one update, each flag only when its value is settled. An update the tracker refuses for the kind's label is run once more without --kind, and the report names the missing kind. A driver that refuses --milestone there has written the other properties: that is the milestone's drop, one line in the report. Neither is a failed step or a reason to promote or create again.",
+			Text: "A transient id (`<prefix>-T<n>`): read it, and the plan saved under that id, then draft from them as below. Pipe the draft to task promote in place of task create: it creates the tracker task, renames the plan, verdicts and lore to the new id, and prints that id. A split promotes the transient to the parent, then creates each subtask with --parent. Promote takes no property flags, so set the properties the draft settles on the new id in one update, each flag only when its value is settled, and skip the update when the draft settles none. An update the tracker refuses for the kind's label is run once more without --kind, and the report names the missing kind. A driver that refuses --milestone there has written the other properties: that is the milestone's drop, one line in the report. Neither is a failed step or a reason to promote or create again.",
 			When: "the argument is a transient task's id",
 			Run: []Line{
 				line(cli("task", "read").A("<transient-id>")),
@@ -37,7 +37,7 @@ func captureStep(f Facts, a Args) []Action {
 			Run:  []Line{line(create), line(cli("task", "open").A("<id>").F("link", ""))},
 		},
 		{
-			Text: "A dropped --assignee and a --set a driver dropped are each retried on the created task, never by creating again. A dropped --milestone is not retried: the report names it in one line.",
+			Text: "A dropped --assignee and a --set a driver dropped are each retried on the created task, never by creating again. A dropped --milestone is not retried: the report names it in one line. A retry the tracker refuses is that property's drop, named in the report the same way, never a failed step.",
 			When: "task create passed on a warning that --assignee was dropped, or on a driver's warning that a --set was dropped",
 			Run: []Line{
 				line(cli("task", "update").A("<id>").F("assignee", "<assignee>")),

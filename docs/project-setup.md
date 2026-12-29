@@ -861,3 +861,5 @@ Capture sets one when the description states it, or when the capture overlay giv
 
 A tracker with no place for one drops it with a warning and still creates the task.
 Where the tracker's update takes a dropped assignee, as on GitHub and GitLab, capture sets it on the created task with `f10 task update`.
+A milestone is set only through a driver that takes `--milestone`.
+GitHub and GitLab issues and local task files drop it today, on create and on update, so there capture's report names the milestone it could not set.
