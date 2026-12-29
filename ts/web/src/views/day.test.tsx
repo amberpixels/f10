@@ -136,17 +136,21 @@ describe("the Day's helpers", () => {
 });
 
 describe("the Day's timeline", () => {
-  it("draws a column per task in order, the finished filled and the next ringed", () => {
-    const root = mount(<Timeline day={day()} />);
+  it("draws the finished tasks as one filled mark, then a column per open task in order, the next ringed", () => {
+    const d = day();
+    d.tasks[3].additions = 5000;
+    const root = mount(<Timeline day={d} />);
     const cols = [...root.querySelectorAll(".day-col")];
     const dots = cols.map((c) => c.querySelector(".day-dot")!);
 
-    expect(cols.map((c) => c.getAttribute("data-task"))).toEqual(["FT-1", "FT-2", "FT-3", "FT-4"]);
+    expect(cols.map((c) => c.getAttribute("data-task"))).toEqual([null, "FT-2", "FT-3", "FT-4"]);
+    expect(cols[0].textContent).toBe("1 finished");
     expect(cols.map((c) => (c as HTMLElement).style.gridColumn)).toEqual(["1", "2", "3", "4"]);
-    expect(dots.map((d) => d.getAttribute("data-state"))).toEqual(["finished", "planned", "planned", "closed"]);
+    expect(dots.map((d) => d.getAttribute("data-state"))).toEqual([null, "planned", "planned", "closed"]);
+    expect(dots[0].classList.contains("finished")).toBe(true);
 
     const rs = dots.map((d) => Number(d.getAttribute("r")));
-    expect(rs[0]).toBe(R_MAX);
+    expect(rs[3]).toBe(R_MAX);
     expect(rs[1]).toBeGreaterThanOrEqual(R_MIN);
     expect(rs[2]).toBeGreaterThan(rs[1]);
 
@@ -155,11 +159,9 @@ describe("the Day's timeline", () => {
     expect(cols[1].querySelector(".day-next")).not.toBeNull();
     expect(cols[1].textContent).toContain("next");
 
-    // a line per "must land before" inside the Day, none for a task outside it
-    expect([...root.querySelectorAll(".day-arc")].map((a) => a.getAttribute("data-arc"))).toEqual(["0-1", "1-2"]);
+    // a line per "must land before" among the open tasks, none for one that landed or is outside the Day
+    expect([...root.querySelectorAll(".day-arc")].map((a) => a.getAttribute("data-arc"))).toEqual(["1-2"]);
 
-    // the finished part runs to the last finished task
-    expect(root.querySelector(".day-rail.done")!.getAttribute("data-through")).toBe("0");
     // the lines stretch over the columns, a unit per column
     expect(root.querySelector(".day-lines")!.getAttribute("viewBox")).toBe("0 0 4 88");
   });
@@ -171,7 +173,7 @@ describe("the Day's timeline", () => {
     const cols = [...mount(<Timeline day={d} />).querySelectorAll(".day-col")];
 
     expect(cols.map((c) => c.querySelector(".day-name")!.textContent)).toEqual([
-      "✓Load the board at once",
+      "1 finished",
       "1quick repairs",
       "2A home page per project",
       "3FT-4",
@@ -190,19 +192,54 @@ describe("the Day's timeline", () => {
 
     const bands = [...mount(<Timeline day={day()} />).querySelectorAll(".day-band")];
     expect(bands.map((b) => [b.textContent, b.getAttribute("data-band")])).toEqual([
-      ["merge now", "0-1"],
+      ["merge now", "1-1"],
       ["waiting", "2-2"],
       ["read closely", "3-3"],
     ]);
     expect(bands[0].classList.contains("g0")).toBe(true);
-    expect((bands[0] as HTMLElement).style.gridColumn).toBe("1 / span 2");
+    expect((bands[0] as HTMLElement).style.gridColumn).toBe("2 / span 1");
     expect(bands[0].getAttribute("title")).toBe("merge now: green and reviewed");
+  });
+
+  it("gives nine finished tasks one mark that opens their cards, and names each group once", () => {
+    const groups = ["merge now", "read closely"];
+    const d = day({
+      tasks: [
+        ...Array.from({ length: 9 }, (_, i) => task(`FT-${900 + i}`, `Done ${i}`, { state: DayTaskState.FINISHED, group: groups[i % 2] })),
+        // a hand order splits "merge now"
+        task("FT-2", "One", { group: "merge now" }),
+        task("FT-3", "Two", { group: "waiting" }),
+        task("FT-4", "Three", { group: "merge now" }),
+      ],
+    });
+    const root = mount(<DayBody day={d} project={P} now={0} />);
+    const cols = [...root.querySelectorAll(".day-col")] as HTMLElement[];
+
+    expect(cols.length).toBe(4);
+    expect([...root.querySelectorAll(".day-band")].map((b) => b.textContent)).toEqual(["merge now", "waiting", ""]);
+
+    const fold = root.querySelector("#day-finished") as HTMLDetailsElement;
+    expect(fold.open).toBe(false);
+    cols[0].click();
+    expect(fold.open).toBe(true);
+  });
+
+  it("says once which planned tasks are a teammate's", () => {
+    const teammates = [
+      { task: ref("FT-8", "Rework the queue"), who: "Ben Kay" },
+      { task: ref("FT-9", "Tidy the logs"), who: "Cat Moe" },
+    ];
+    const line = mount(<DayBody day={day({ teammates })} project={P} now={0} />).querySelectorAll("[data-teammates]");
+    expect(line.length).toBe(1);
+    expect(line[0].textContent).toContain("Rework the queue");
+    expect(line[0].textContent).toContain("Cat Moe");
+    expect(mount(<DayBody day={day()} project={P} now={0} />).querySelector("[data-teammates]")).toBeNull();
   });
 
   it("gives three groups a colour and names every group", () => {
     const root = mount(<Timeline day={day()} />);
     const dots = [...root.querySelectorAll(".day-dot")];
-    expect(dots[0].classList.contains("g0")).toBe(true);
+    expect(dots[1].classList.contains("g0")).toBe(true);
     expect(dots[3].classList.contains("g1")).toBe(true);
     // the fourth group shares the neutral colour
     expect(dots[2].classList.contains("gx")).toBe(true);

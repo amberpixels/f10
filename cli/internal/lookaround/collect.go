@@ -37,6 +37,9 @@ type Inputs struct {
 
 	Tasks func(ctx context.Context) ([]Task, error)
 
+	// OwnTracker is Facts.OwnTracker.
+	OwnTracker bool
+
 	// Pool reads the tracker's open tasks past the list's first page, for
 	// the candidates. nil reads none. Its failure is a note on the tracker
 	// source, and the list still counts.
@@ -73,8 +76,9 @@ func Collect(ctx context.Context, in Inputs) Facts {
 
 	f := Facts{
 		Project: in.Project, Prefix: in.Prefix, Tasks: []Task{}, PRs: []PR{}, People: in.People,
-		Edition: edition.From(ctx),
-		Sources: make([]Source, 3),
+		OwnTracker: in.OwnTracker,
+		Edition:    edition.From(ctx),
+		Sources:    make([]Source, 3),
 	}
 
 	var wg sync.WaitGroup

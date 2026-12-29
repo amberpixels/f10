@@ -20,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/day.proto.
  */
 export const file_f10_v1_day: GenFile = /*@__PURE__*/
-  fileDesc("ChBmMTAvdjEvZGF5LnByb3RvEgZmMTAudjEikQMKA0RheRIMCgRkYXRlGAEgASgJEgwKBHpvbmUYAiABKAkSDQoFc2F2ZWQYAyABKAgSEAoIZWRpdGFibGUYBCABKAgSIAoGZ3JvdXBzGAUgAygLMhAuZjEwLnYxLkRheUdyb3VwEh4KBXRhc2tzGAYgAygLMg8uZjEwLnYxLkRheVRhc2sSIAoIbGVmdF9vdXQYByADKAsyDi5mMTAudjEuRGF5T3V0Eh8KBW1vdmVkGAggAygLMhAuZjEwLnYxLkRheU1vdmVkEgwKBG5leHQYCSABKAkSLgoKY2hlY2tlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLY2hlY2tfZXJyb3IYCyABKAkSDwoHZWFybGllchgMIAEoCRINCgVsYXRlchgNIAEoCRIoCgpjYW5kaWRhdGVzGA4gAygLMhQuZjEwLnYxLkRheUNhbmRpZGF0ZRIXCg9jYW5kaWRhdGVzX21vcmUYDyABKAUSEgoKaGFuZF9vcmRlchgQIAEoCCLiAQoMRGF5Q2FuZGlkYXRlEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIZCgJwchgCIAEoCzINLmYxMC52MS5QclJlZhIiCghwcm9ncmVzcxgDIAEoCzIQLmYxMC52MS5Qcm9ncmVzcxIPCgdyZW1vdmVkGAQgASgIEg4KBnJlYXNvbhgFIAEoCRIhCgN3aHkYBiABKAsyFC5mMTAudjEuQ2FuZGlkYXRlV2h5EhAKCHByaW9yaXR5GAcgASgJEg4KBnN0YXR1cxgIIAEoCRIOCgZoaWRkZW4YCSABKAgiTAoMQ2FuZGlkYXRlV2h5EgwKBHJ1bGUYASABKAkSDAoEdGV4dBgCIAEoCRIgCgdyZWxhdGVkGAMgASgLMg8uZjEwLnYxLlRhc2tSZWYiawoUR2V0Q2FuZGlkYXRlc1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRkYXRlGAIgASgJEg0KBXF1ZXJ5GAMgASgJEiUKBmNhbGxlchgEIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ir8BChVHZXRDYW5kaWRhdGVzUmVzcG9uc2USDAoEZGF0ZRgBIAEoCRIoCgpjYW5kaWRhdGVzGAIgAygLMhQuZjEwLnYxLkRheUNhbmRpZGF0ZRIMCgRtb3JlGAMgASgFEiQKBmhpZGRlbhgEIAMoCzIULmYxMC52MS5EYXlDYW5kaWRhdGUSKwoHcmVhZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFbm90ZXMYBiADKAkibAoUTWFya0NhbmRpZGF0ZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEg4KBmhpZGRlbhgDIAEoCBIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIXChVNYXJrQ2FuZGlkYXRlUmVzcG9uc2UirgQKB0RheVRhc2sSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEhkKAnByGAIgASgLMg0uZjEwLnYxLlByUmVmEg0KBWdyb3VwGAMgASgJEgwKBG5vdGUYBCABKAkSHgoFYWZ0ZXIYBSADKAsyDy5mMTAudjEuVGFza1JlZhIhCgZ3aW5kb3cYBiABKAsyES5mMTAudjEuRGF5V2luZG93EhEKCWFkZGl0aW9ucxgHIAEoBRIRCglkZWxldGlvbnMYCCABKAUSIwoFc3RhdGUYCSABKA4yFC5mMTAudjEuRGF5VGFza1N0YXRlEi0KCWxhbmRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASIwoHY2FycmllZBgLIAEoCzISLmYxMC52MS5EYXlDYXJyaWVkEg0KBXlvdXJzGAwgAygJEg0KBXN0YWdlGA0gASgJEhoKBG5leHQYDiABKAsyDC5mMTAudjEuTmV4dBINCgVsYWJlbBgPIAEoCRIiCghwcm9ncmVzcxgQIAEoCzIQLmYxMC52MS5Qcm9ncmVzcxIMCgRtdXN0GBEgASgIEg0KBWFsb25lGBIgASgIEhUKDW5vdGVfb3V0ZGF0ZWQYEyABKAgSEgoKdGFrZW5fb3ZlchgUIAEoCBIOCgZzZXR0bGUYFSABKAkSJQoHbWVtYmVycxgWIAMoCzIULmYxMC52MS5CdW5kbGVNZW1iZXIiRwoKRGF5Q2FycmllZBIMCgRmcm9tGAEgASgJEg4KBnJlYXNvbhgCIAEoCRINCgVzdGFnZRgDIAEoCRIMCgRuZXh0GAQgASgJIkYKBkRheU91dBIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSDgoGcmVhc29uGAIgASgJEg0KBXlvdXJzGAMgASgIIoUBCghEYXlNb3ZlZBIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSCgoCdG8YAiABKAkSDgoGcmVhc29uGAMgASgJEiEKBndpbmRvdxgEIAEoCzIRLmYxMC52MS5EYXlXaW5kb3cSDQoFc3RhZ2UYBSABKAkSDAoEbmV4dBgGIAEoCSJkCg1HZXREYXlSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEZGF0ZRgCIAEoCRINCgVjaGVjaxgDIAEoCBIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIqCg5HZXREYXlSZXNwb25zZRIYCgNkYXkYASABKAsyCy5mMTAudjEuRGF5InIKEVByb3Bvc2VEYXlSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSJQoIcHJvcG9zYWwYAiABKAsyEy5mMTAudjEuRGF5UHJvcG9zZWQSJQoGY2FsbGVyGAMgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiLgoSUHJvcG9zZURheVJlc3BvbnNlEhgKA2RheRgBIAEoCzILLmYxMC52MS5EYXkiaQoORWRpdERheVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIfCgRlZGl0GAIgASgLMhEuZjEwLnYxLkRheUVkaXRlZBIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIrCg9FZGl0RGF5UmVzcG9uc2USGAoDZGF5GAEgASgLMgsuZjEwLnYxLkRheSLaAQoPTW92ZVRhc2tSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEZGF0ZRgCIAEoCRIMCgR0YXNrGAMgASgJEg4KBnJlYXNvbhgEIAEoCRIhCgZ3aW5kb3cYBSABKAsyES5mMTAudjEuRGF5V2luZG93EiUKBmNhbGxlchgGIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0EhMKC3N0YXJ0X2Nsb2NrGAcgASgJEhEKCWVuZF9jbG9jaxgIIAEoCRIMCgR6b25lGAkgASgJEgoKAnRvGAogASgJIjgKEE1vdmVUYXNrUmVzcG9uc2USGAoDZGF5GAEgASgLMgsuZjEwLnYxLkRheRIKCgJ0bxgCIAEoCSKsAgoEUGljaxIKCgJpZBgBIAEoCRIgCgVzdGF0ZRgCIAEoDjIRLmYxMC52MS5QaWNrU3RhdGUSLQoJb3BlbmVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIMCgRkYXRlGAQgASgJEgwKBHpvbmUYBSABKAkSEAoIY2hlY2tvdXQYBiABKAkSJQoIcHJvamVjdHMYByADKAsyEy5mMTAudjEuUGlja1Byb2plY3QSDgoGcmVwb3J0GAggASgJEiIKBmFuc3dlchgJIAEoCzISLmYxMC52MS5QaWNrQW5zd2VyEi0KCXdhaXRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHd2FpdGluZxgLIAEoCCJNCgtQaWNrUHJvamVjdBIMCgRuYW1lGAEgASgJEg8KB2hlYWRpbmcYAiABKAkSHwoFdGFza3MYAyADKAsyEC5mMTAudjEuUGlja1Rhc2sioQEKCFBpY2tUYXNrEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIZCgJwchgCIAEoCzINLmYxMC52MS5QclJlZhIQCghjaGVja291dBgDIAEoCRIPCgdzZWN0aW9uGAQgASgJEgsKA3doeRgFIAEoCRIMCgRsaW5lGAYgASgJEg4KBnRpY2tlZBgHIAEoCBINCgVmaXhlZBgIIAEoCCKUAQoKUGlja0Fuc3dlchIiCgZwaWNrZWQYASADKAsyEi5mMTAudjEuUGlja0Nob2ljZRIMCgR0ZXh0GAIgASgJEhwKA3dheRgDIAEoDjIPLmYxMC52MS5QaWNrV2F5EiYKAmF0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIOCgZmYWlsZWQYBSADKAkiLAoKUGlja0Nob2ljZRIPCgdwcm9qZWN0GAEgASgJEg0KBXRhc2tzGAIgAygJIlQKD09wZW5QaWNrUmVxdWVzdBIaCgRwaWNrGAEgASgLMgwuZjEwLnYxLlBpY2sSJQoGY2FsbGVyGAIgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiTgoQT3BlblBpY2tSZXNwb25zZRIaCgRwaWNrGAEgASgLMgwuZjEwLnYxLlBpY2sSHgoIYW5zd2VyZWQYAiABKAsyDC5mMTAudjEuUGljayJRCg5HZXRQaWNrUmVxdWVzdBIKCgJpZBgBIAEoCRIMCgR3YWl0GAIgASgIEiUKBmNhbGxlchgDIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ii0KD0dldFBpY2tSZXNwb25zZRIaCgRwaWNrGAEgASgLMgwuZjEwLnYxLlBpY2silgEKEUFuc3dlclBpY2tSZXF1ZXN0EgoKAmlkGAEgASgJEiIKBnBpY2tlZBgCIAMoCzISLmYxMC52MS5QaWNrQ2hvaWNlEgwKBHRleHQYAyABKAkSHAoDd2F5GAQgASgOMg8uZjEwLnYxLlBpY2tXYXkSJQoGY2FsbGVyGAUgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiPQoSQW5zd2VyUGlja1Jlc3BvbnNlEhoKBHBpY2sYASABKAsyDC5mMTAudjEuUGljaxILCgN3b24YAiABKAgiRgoRQ2FuY2VsUGlja1JlcXVlc3QSCgoCaWQYASABKAkSJQoGY2FsbGVyGAIgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiMAoSQ2FuY2VsUGlja1Jlc3BvbnNlEhoKBHBpY2sYASABKAsyDC5mMTAudjEuUGljayJICg9MaXN0RGF5c1JlcXVlc3QSDgoGZ3JvdXBzGAEgAygJEiUKBmNhbGxlchgCIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0IpcBChBMaXN0RGF5c1Jlc3BvbnNlEgwKBGRhdGUYASABKAkSDAoEem9uZRgCIAEoCRIkCghwcm9qZWN0cxgDIAMoCzISLmYxMC52MS5Qcm9qZWN0RGF5EiIKBWxpbmtzGAQgAygLMhMuZjEwLnYxLlByb2plY3RMaW5rEg4KBmdyb3VwcxgFIAMoCRINCgVub3RlcxgGIAMoCSKdAQoKUHJvamVjdERheRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCGNoZWNrb3V0GAMgASgJEhgKA2RheRgEIAEoCzILLmYxMC52MS5EYXkSHAoEYXNrcxgFIAMoCzIOLmYxMC52MS5EYXlBc2sSDAoEcm9sZRgGIAEoCRIOCgZzdGF0dXMYByABKAkSDQoFZXJyb3IYCCABKAkiMAoGRGF5QXNrEgoKAmlkGAEgASgJEgwKBHRhc2sYAiABKAkSDAoEdGV4dBgDIAEoCSI5CgtQcm9qZWN0TGluaxIMCgRmcm9tGAEgASgJEgoKAnRvGAIgASgJEhAKCHJlbGF0aW9uGAMgASgJKoIBCgxEYXlUYXNrU3RhdGUSHgoaREFZX1RBU0tfU1RBVEVfVU5TUEVDSUZJRUQQABIaChZEQVlfVEFTS19TVEFURV9QTEFOTkVEEAESGwoXREFZX1RBU0tfU1RBVEVfRklOSVNIRUQQAhIZChVEQVlfVEFTS19TVEFURV9DTE9TRUQQAypvCglQaWNrU3RhdGUSGgoWUElDS19TVEFURV9VTlNQRUNJRklFRBAAEhMKD1BJQ0tfU1RBVEVfT1BFThABEhcKE1BJQ0tfU1RBVEVfQU5TV0VSRUQQAhIYChRQSUNLX1NUQVRFX0NBTkNFTExFRBADKkkKB1BpY2tXYXkSGAoUUElDS19XQVlfVU5TUEVDSUZJRUQQABIRCg1QSUNLX1dBWV9QQUdFEAESEQoNUElDS19XQVlfQ0hBVBACMuoFCgpEYXlTZXJ2aWNlEjcKBkdldERheRIVLmYxMC52MS5HZXREYXlSZXF1ZXN0GhYuZjEwLnYxLkdldERheVJlc3BvbnNlEkMKClByb3Bvc2VEYXkSGS5mMTAudjEuUHJvcG9zZURheVJlcXVlc3QaGi5mMTAudjEuUHJvcG9zZURheVJlc3BvbnNlEjoKB0VkaXREYXkSFi5mMTAudjEuRWRpdERheVJlcXVlc3QaFy5mMTAudjEuRWRpdERheVJlc3BvbnNlEj0KCE1vdmVUYXNrEhcuZjEwLnYxLk1vdmVUYXNrUmVxdWVzdBoYLmYxMC52MS5Nb3ZlVGFza1Jlc3BvbnNlEj0KCE9wZW5QaWNrEhcuZjEwLnYxLk9wZW5QaWNrUmVxdWVzdBoYLmYxMC52MS5PcGVuUGlja1Jlc3BvbnNlEjoKB0dldFBpY2sSFi5mMTAudjEuR2V0UGlja1JlcXVlc3QaFy5mMTAudjEuR2V0UGlja1Jlc3BvbnNlEkMKCkFuc3dlclBpY2sSGS5mMTAudjEuQW5zd2VyUGlja1JlcXVlc3QaGi5mMTAudjEuQW5zd2VyUGlja1Jlc3BvbnNlEkMKCkNhbmNlbFBpY2sSGS5mMTAudjEuQ2FuY2VsUGlja1JlcXVlc3QaGi5mMTAudjEuQ2FuY2VsUGlja1Jlc3BvbnNlEkwKDUdldENhbmRpZGF0ZXMSHC5mMTAudjEuR2V0Q2FuZGlkYXRlc1JlcXVlc3QaHS5mMTAudjEuR2V0Q2FuZGlkYXRlc1Jlc3BvbnNlEkwKDU1hcmtDYW5kaWRhdGUSHC5mMTAudjEuTWFya0NhbmRpZGF0ZVJlcXVlc3QaHS5mMTAudjEuTWFya0NhbmRpZGF0ZVJlc3BvbnNlEkIKCExpc3REYXlzEhcuZjEwLnYxLkxpc3REYXlzUmVxdWVzdBoYLmYxMC52MS5MaXN0RGF5c1Jlc3BvbnNlIgOIAgFCgAEKCmNvbS5mMTAudjFCCERheVByb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_board, file_f10_v1_caller, file_f10_v1_events, file_f10_v1_tasks, file_google_protobuf_timestamp]);
+  fileDesc("ChBmMTAvdjEvZGF5LnByb3RvEgZmMTAudjEiuQMKA0RheRIMCgRkYXRlGAEgASgJEgwKBHpvbmUYAiABKAkSDQoFc2F2ZWQYAyABKAgSEAoIZWRpdGFibGUYBCABKAgSIAoGZ3JvdXBzGAUgAygLMhAuZjEwLnYxLkRheUdyb3VwEh4KBXRhc2tzGAYgAygLMg8uZjEwLnYxLkRheVRhc2sSIAoIbGVmdF9vdXQYByADKAsyDi5mMTAudjEuRGF5T3V0Eh8KBW1vdmVkGAggAygLMhAuZjEwLnYxLkRheU1vdmVkEgwKBG5leHQYCSABKAkSLgoKY2hlY2tlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLY2hlY2tfZXJyb3IYCyABKAkSDwoHZWFybGllchgMIAEoCRINCgVsYXRlchgNIAEoCRIoCgpjYW5kaWRhdGVzGA4gAygLMhQuZjEwLnYxLkRheUNhbmRpZGF0ZRIXCg9jYW5kaWRhdGVzX21vcmUYDyABKAUSEgoKaGFuZF9vcmRlchgQIAEoCBImCgl0ZWFtbWF0ZXMYESADKAsyEy5mMTAudjEuRGF5VGVhbW1hdGUiOQoLRGF5VGVhbW1hdGUSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEgsKA3dobxgCIAEoCSLiAQoMRGF5Q2FuZGlkYXRlEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIZCgJwchgCIAEoCzINLmYxMC52MS5QclJlZhIiCghwcm9ncmVzcxgDIAEoCzIQLmYxMC52MS5Qcm9ncmVzcxIPCgdyZW1vdmVkGAQgASgIEg4KBnJlYXNvbhgFIAEoCRIhCgN3aHkYBiABKAsyFC5mMTAudjEuQ2FuZGlkYXRlV2h5EhAKCHByaW9yaXR5GAcgASgJEg4KBnN0YXR1cxgIIAEoCRIOCgZoaWRkZW4YCSABKAgiTAoMQ2FuZGlkYXRlV2h5EgwKBHJ1bGUYASABKAkSDAoEdGV4dBgCIAEoCRIgCgdyZWxhdGVkGAMgASgLMg8uZjEwLnYxLlRhc2tSZWYiawoUR2V0Q2FuZGlkYXRlc1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRkYXRlGAIgASgJEg0KBXF1ZXJ5GAMgASgJEiUKBmNhbGxlchgEIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ir8BChVHZXRDYW5kaWRhdGVzUmVzcG9uc2USDAoEZGF0ZRgBIAEoCRIoCgpjYW5kaWRhdGVzGAIgAygLMhQuZjEwLnYxLkRheUNhbmRpZGF0ZRIMCgRtb3JlGAMgASgFEiQKBmhpZGRlbhgEIAMoCzIULmYxMC52MS5EYXlDYW5kaWRhdGUSKwoHcmVhZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFbm90ZXMYBiADKAkibAoUTWFya0NhbmRpZGF0ZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEg4KBmhpZGRlbhgDIAEoCBIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIXChVNYXJrQ2FuZGlkYXRlUmVzcG9uc2UirgQKB0RheVRhc2sSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEhkKAnByGAIgASgLMg0uZjEwLnYxLlByUmVmEg0KBWdyb3VwGAMgASgJEgwKBG5vdGUYBCABKAkSHgoFYWZ0ZXIYBSADKAsyDy5mMTAudjEuVGFza1JlZhIhCgZ3aW5kb3cYBiABKAsyES5mMTAudjEuRGF5V2luZG93EhEKCWFkZGl0aW9ucxgHIAEoBRIRCglkZWxldGlvbnMYCCABKAUSIwoFc3RhdGUYCSABKA4yFC5mMTAudjEuRGF5VGFza1N0YXRlEi0KCWxhbmRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASIwoHY2FycmllZBgLIAEoCzISLmYxMC52MS5EYXlDYXJyaWVkEg0KBXlvdXJzGAwgAygJEg0KBXN0YWdlGA0gASgJEhoKBG5leHQYDiABKAsyDC5mMTAudjEuTmV4dBINCgVsYWJlbBgPIAEoCRIiCghwcm9ncmVzcxgQIAEoCzIQLmYxMC52MS5Qcm9ncmVzcxIMCgRtdXN0GBEgASgIEg0KBWFsb25lGBIgASgIEhUKDW5vdGVfb3V0ZGF0ZWQYEyABKAgSEgoKdGFrZW5fb3ZlchgUIAEoCBIOCgZzZXR0bGUYFSABKAkSJQoHbWVtYmVycxgWIAMoCzIULmYxMC52MS5CdW5kbGVNZW1iZXIiRwoKRGF5Q2FycmllZBIMCgRmcm9tGAEgASgJEg4KBnJlYXNvbhgCIAEoCRINCgVzdGFnZRgDIAEoCRIMCgRuZXh0GAQgASgJIkYKBkRheU91dBIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSDgoGcmVhc29uGAIgASgJEg0KBXlvdXJzGAMgASgIIoUBCghEYXlNb3ZlZBIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSCgoCdG8YAiABKAkSDgoGcmVhc29uGAMgASgJEiEKBndpbmRvdxgEIAEoCzIRLmYxMC52MS5EYXlXaW5kb3cSDQoFc3RhZ2UYBSABKAkSDAoEbmV4dBgGIAEoCSJkCg1HZXREYXlSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEZGF0ZRgCIAEoCRINCgVjaGVjaxgDIAEoCBIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIqCg5HZXREYXlSZXNwb25zZRIYCgNkYXkYASABKAsyCy5mMTAudjEuRGF5InIKEVByb3Bvc2VEYXlSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSJQoIcHJvcG9zYWwYAiABKAsyEy5mMTAudjEuRGF5UHJvcG9zZWQSJQoGY2FsbGVyGAMgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiLgoSUHJvcG9zZURheVJlc3BvbnNlEhgKA2RheRgBIAEoCzILLmYxMC52MS5EYXkiaQoORWRpdERheVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIfCgRlZGl0GAIgASgLMhEuZjEwLnYxLkRheUVkaXRlZBIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIrCg9FZGl0RGF5UmVzcG9uc2USGAoDZGF5GAEgASgLMgsuZjEwLnYxLkRheSLaAQoPTW92ZVRhc2tSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEZGF0ZRgCIAEoCRIMCgR0YXNrGAMgASgJEg4KBnJlYXNvbhgEIAEoCRIhCgZ3aW5kb3cYBSABKAsyES5mMTAudjEuRGF5V2luZG93EiUKBmNhbGxlchgGIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0EhMKC3N0YXJ0X2Nsb2NrGAcgASgJEhEKCWVuZF9jbG9jaxgIIAEoCRIMCgR6b25lGAkgASgJEgoKAnRvGAogASgJIjgKEE1vdmVUYXNrUmVzcG9uc2USGAoDZGF5GAEgASgLMgsuZjEwLnYxLkRheRIKCgJ0bxgCIAEoCSKsAgoEUGljaxIKCgJpZBgBIAEoCRIgCgVzdGF0ZRgCIAEoDjIRLmYxMC52MS5QaWNrU3RhdGUSLQoJb3BlbmVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIMCgRkYXRlGAQgASgJEgwKBHpvbmUYBSABKAkSEAoIY2hlY2tvdXQYBiABKAkSJQoIcHJvamVjdHMYByADKAsyEy5mMTAudjEuUGlja1Byb2plY3QSDgoGcmVwb3J0GAggASgJEiIKBmFuc3dlchgJIAEoCzISLmYxMC52MS5QaWNrQW5zd2VyEi0KCXdhaXRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHd2FpdGluZxgLIAEoCCJNCgtQaWNrUHJvamVjdBIMCgRuYW1lGAEgASgJEg8KB2hlYWRpbmcYAiABKAkSHwoFdGFza3MYAyADKAsyEC5mMTAudjEuUGlja1Rhc2sioQEKCFBpY2tUYXNrEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIZCgJwchgCIAEoCzINLmYxMC52MS5QclJlZhIQCghjaGVja291dBgDIAEoCRIPCgdzZWN0aW9uGAQgASgJEgsKA3doeRgFIAEoCRIMCgRsaW5lGAYgASgJEg4KBnRpY2tlZBgHIAEoCBINCgVmaXhlZBgIIAEoCCKUAQoKUGlja0Fuc3dlchIiCgZwaWNrZWQYASADKAsyEi5mMTAudjEuUGlja0Nob2ljZRIMCgR0ZXh0GAIgASgJEhwKA3dheRgDIAEoDjIPLmYxMC52MS5QaWNrV2F5EiYKAmF0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIOCgZmYWlsZWQYBSADKAkiLAoKUGlja0Nob2ljZRIPCgdwcm9qZWN0GAEgASgJEg0KBXRhc2tzGAIgAygJIlQKD09wZW5QaWNrUmVxdWVzdBIaCgRwaWNrGAEgASgLMgwuZjEwLnYxLlBpY2sSJQoGY2FsbGVyGAIgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiTgoQT3BlblBpY2tSZXNwb25zZRIaCgRwaWNrGAEgASgLMgwuZjEwLnYxLlBpY2sSHgoIYW5zd2VyZWQYAiABKAsyDC5mMTAudjEuUGljayJRCg5HZXRQaWNrUmVxdWVzdBIKCgJpZBgBIAEoCRIMCgR3YWl0GAIgASgIEiUKBmNhbGxlchgDIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ii0KD0dldFBpY2tSZXNwb25zZRIaCgRwaWNrGAEgASgLMgwuZjEwLnYxLlBpY2silgEKEUFuc3dlclBpY2tSZXF1ZXN0EgoKAmlkGAEgASgJEiIKBnBpY2tlZBgCIAMoCzISLmYxMC52MS5QaWNrQ2hvaWNlEgwKBHRleHQYAyABKAkSHAoDd2F5GAQgASgOMg8uZjEwLnYxLlBpY2tXYXkSJQoGY2FsbGVyGAUgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiPQoSQW5zd2VyUGlja1Jlc3BvbnNlEhoKBHBpY2sYASABKAsyDC5mMTAudjEuUGljaxILCgN3b24YAiABKAgiRgoRQ2FuY2VsUGlja1JlcXVlc3QSCgoCaWQYASABKAkSJQoGY2FsbGVyGAIgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiMAoSQ2FuY2VsUGlja1Jlc3BvbnNlEhoKBHBpY2sYASABKAsyDC5mMTAudjEuUGljayJICg9MaXN0RGF5c1JlcXVlc3QSDgoGZ3JvdXBzGAEgAygJEiUKBmNhbGxlchgCIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0IpcBChBMaXN0RGF5c1Jlc3BvbnNlEgwKBGRhdGUYASABKAkSDAoEem9uZRgCIAEoCRIkCghwcm9qZWN0cxgDIAMoCzISLmYxMC52MS5Qcm9qZWN0RGF5EiIKBWxpbmtzGAQgAygLMhMuZjEwLnYxLlByb2plY3RMaW5rEg4KBmdyb3VwcxgFIAMoCRINCgVub3RlcxgGIAMoCSKdAQoKUHJvamVjdERheRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCGNoZWNrb3V0GAMgASgJEhgKA2RheRgEIAEoCzILLmYxMC52MS5EYXkSHAoEYXNrcxgFIAMoCzIOLmYxMC52MS5EYXlBc2sSDAoEcm9sZRgGIAEoCRIOCgZzdGF0dXMYByABKAkSDQoFZXJyb3IYCCABKAkiMAoGRGF5QXNrEgoKAmlkGAEgASgJEgwKBHRhc2sYAiABKAkSDAoEdGV4dBgDIAEoCSI5CgtQcm9qZWN0TGluaxIMCgRmcm9tGAEgASgJEgoKAnRvGAIgASgJEhAKCHJlbGF0aW9uGAMgASgJKoIBCgxEYXlUYXNrU3RhdGUSHgoaREFZX1RBU0tfU1RBVEVfVU5TUEVDSUZJRUQQABIaChZEQVlfVEFTS19TVEFURV9QTEFOTkVEEAESGwoXREFZX1RBU0tfU1RBVEVfRklOSVNIRUQQAhIZChVEQVlfVEFTS19TVEFURV9DTE9TRUQQAypvCglQaWNrU3RhdGUSGgoWUElDS19TVEFURV9VTlNQRUNJRklFRBAAEhMKD1BJQ0tfU1RBVEVfT1BFThABEhcKE1BJQ0tfU1RBVEVfQU5TV0VSRUQQAhIYChRQSUNLX1NUQVRFX0NBTkNFTExFRBADKkkKB1BpY2tXYXkSGAoUUElDS19XQVlfVU5TUEVDSUZJRUQQABIRCg1QSUNLX1dBWV9QQUdFEAESEQoNUElDS19XQVlfQ0hBVBACMuoFCgpEYXlTZXJ2aWNlEjcKBkdldERheRIVLmYxMC52MS5HZXREYXlSZXF1ZXN0GhYuZjEwLnYxLkdldERheVJlc3BvbnNlEkMKClByb3Bvc2VEYXkSGS5mMTAudjEuUHJvcG9zZURheVJlcXVlc3QaGi5mMTAudjEuUHJvcG9zZURheVJlc3BvbnNlEjoKB0VkaXREYXkSFi5mMTAudjEuRWRpdERheVJlcXVlc3QaFy5mMTAudjEuRWRpdERheVJlc3BvbnNlEj0KCE1vdmVUYXNrEhcuZjEwLnYxLk1vdmVUYXNrUmVxdWVzdBoYLmYxMC52MS5Nb3ZlVGFza1Jlc3BvbnNlEj0KCE9wZW5QaWNrEhcuZjEwLnYxLk9wZW5QaWNrUmVxdWVzdBoYLmYxMC52MS5PcGVuUGlja1Jlc3BvbnNlEjoKB0dldFBpY2sSFi5mMTAudjEuR2V0UGlja1JlcXVlc3QaFy5mMTAudjEuR2V0UGlja1Jlc3BvbnNlEkMKCkFuc3dlclBpY2sSGS5mMTAudjEuQW5zd2VyUGlja1JlcXVlc3QaGi5mMTAudjEuQW5zd2VyUGlja1Jlc3BvbnNlEkMKCkNhbmNlbFBpY2sSGS5mMTAudjEuQ2FuY2VsUGlja1JlcXVlc3QaGi5mMTAudjEuQ2FuY2VsUGlja1Jlc3BvbnNlEkwKDUdldENhbmRpZGF0ZXMSHC5mMTAudjEuR2V0Q2FuZGlkYXRlc1JlcXVlc3QaHS5mMTAudjEuR2V0Q2FuZGlkYXRlc1Jlc3BvbnNlEkwKDU1hcmtDYW5kaWRhdGUSHC5mMTAudjEuTWFya0NhbmRpZGF0ZVJlcXVlc3QaHS5mMTAudjEuTWFya0NhbmRpZGF0ZVJlc3BvbnNlEkIKCExpc3REYXlzEhcuZjEwLnYxLkxpc3REYXlzUmVxdWVzdBoYLmYxMC52MS5MaXN0RGF5c1Jlc3BvbnNlIgOIAgFCgAEKCmNvbS5mMTAudjFCCERheVByb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_board, file_f10_v1_caller, file_f10_v1_events, file_f10_v1_tasks, file_google_protobuf_timestamp]);
 
 /**
  * A Day is a project's plan for one date.
@@ -130,6 +130,14 @@ export type Day = Message<"f10.v1.Day"> & {
    * @generated from field: bool hand_order = 16;
    */
   handOrder: boolean;
+
+  /**
+   * teammates are the tasks an earlier proposal placed that are somebody
+   * else's: they are not among tasks, because the open Day is the reader's.
+   *
+   * @generated from field: repeated f10.v1.DayTeammate teammates = 17;
+   */
+  teammates: DayTeammate[];
 };
 
 /**
@@ -138,6 +146,30 @@ export type Day = Message<"f10.v1.Day"> & {
  */
 export const DaySchema: GenMessage<Day> = /*@__PURE__*/
   messageDesc(file_f10_v1_day, 0);
+
+/**
+ * A DayTeammate is a teammate's task left out of the open Day, and whose it is.
+ *
+ * @generated from message f10.v1.DayTeammate
+ */
+export type DayTeammate = Message<"f10.v1.DayTeammate"> & {
+  /**
+   * @generated from field: f10.v1.TaskRef task = 1;
+   */
+  task?: TaskRef | undefined;
+
+  /**
+   * @generated from field: string who = 2;
+   */
+  who: string;
+};
+
+/**
+ * Describes the message f10.v1.DayTeammate.
+ * Use `create(DayTeammateSchema)` to create a new message.
+ */
+export const DayTeammateSchema: GenMessage<DayTeammate> = /*@__PURE__*/
+  messageDesc(file_f10_v1_day, 1);
 
 /**
  * A DayCandidate is a task that is not in the Day and could be: the
@@ -207,7 +239,7 @@ export type DayCandidate = Message<"f10.v1.DayCandidate"> & {
  * Use `create(DayCandidateSchema)` to create a new message.
  */
 export const DayCandidateSchema: GenMessage<DayCandidate> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 1);
+  messageDesc(file_f10_v1_day, 2);
 
 /**
  * A CandidateWhy is the reason a task is in the pool.
@@ -244,7 +276,7 @@ export type CandidateWhy = Message<"f10.v1.CandidateWhy"> & {
  * Use `create(CandidateWhySchema)` to create a new message.
  */
 export const CandidateWhySchema: GenMessage<CandidateWhy> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 2);
+  messageDesc(file_f10_v1_day, 3);
 
 /**
  * @generated from message f10.v1.GetCandidatesRequest
@@ -284,7 +316,7 @@ export type GetCandidatesRequest = Message<"f10.v1.GetCandidatesRequest"> & {
  * Use `create(GetCandidatesRequestSchema)` to create a new message.
  */
 export const GetCandidatesRequestSchema: GenMessage<GetCandidatesRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 3);
+  messageDesc(file_f10_v1_day, 4);
 
 /**
  * @generated from message f10.v1.GetCandidatesResponse
@@ -338,7 +370,7 @@ export type GetCandidatesResponse = Message<"f10.v1.GetCandidatesResponse"> & {
  * Use `create(GetCandidatesResponseSchema)` to create a new message.
  */
 export const GetCandidatesResponseSchema: GenMessage<GetCandidatesResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 4);
+  messageDesc(file_f10_v1_day, 5);
 
 /**
  * @generated from message f10.v1.MarkCandidateRequest
@@ -372,7 +404,7 @@ export type MarkCandidateRequest = Message<"f10.v1.MarkCandidateRequest"> & {
  * Use `create(MarkCandidateRequestSchema)` to create a new message.
  */
 export const MarkCandidateRequestSchema: GenMessage<MarkCandidateRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 5);
+  messageDesc(file_f10_v1_day, 6);
 
 /**
  * @generated from message f10.v1.MarkCandidateResponse
@@ -385,7 +417,7 @@ export type MarkCandidateResponse = Message<"f10.v1.MarkCandidateResponse"> & {
  * Use `create(MarkCandidateResponseSchema)` to create a new message.
  */
 export const MarkCandidateResponseSchema: GenMessage<MarkCandidateResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 6);
+  messageDesc(file_f10_v1_day, 7);
 
 /**
  * @generated from message f10.v1.DayTask
@@ -540,7 +572,7 @@ export type DayTask = Message<"f10.v1.DayTask"> & {
  * Use `create(DayTaskSchema)` to create a new message.
  */
 export const DayTaskSchema: GenMessage<DayTask> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 7);
+  messageDesc(file_f10_v1_day, 8);
 
 /**
  * DayCarried is where a carried task came from and how ready it was then.
@@ -576,7 +608,7 @@ export type DayCarried = Message<"f10.v1.DayCarried"> & {
  * Use `create(DayCarriedSchema)` to create a new message.
  */
 export const DayCarriedSchema: GenMessage<DayCarried> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 8);
+  messageDesc(file_f10_v1_day, 9);
 
 /**
  * A DayOut is a task left out of the Day, and why.
@@ -607,7 +639,7 @@ export type DayOut = Message<"f10.v1.DayOut"> & {
  * Use `create(DayOutSchema)` to create a new message.
  */
 export const DayOutSchema: GenMessage<DayOut> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 9);
+  messageDesc(file_f10_v1_day, 10);
 
 /**
  * A DayMoved is a task put off from this Day.
@@ -651,7 +683,7 @@ export type DayMoved = Message<"f10.v1.DayMoved"> & {
  * Use `create(DayMovedSchema)` to create a new message.
  */
 export const DayMovedSchema: GenMessage<DayMoved> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 10);
+  messageDesc(file_f10_v1_day, 11);
 
 /**
  * @generated from message f10.v1.GetDayRequest
@@ -689,7 +721,7 @@ export type GetDayRequest = Message<"f10.v1.GetDayRequest"> & {
  * Use `create(GetDayRequestSchema)` to create a new message.
  */
 export const GetDayRequestSchema: GenMessage<GetDayRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 11);
+  messageDesc(file_f10_v1_day, 12);
 
 /**
  * @generated from message f10.v1.GetDayResponse
@@ -706,7 +738,7 @@ export type GetDayResponse = Message<"f10.v1.GetDayResponse"> & {
  * Use `create(GetDayResponseSchema)` to create a new message.
  */
 export const GetDayResponseSchema: GenMessage<GetDayResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 12);
+  messageDesc(file_f10_v1_day, 13);
 
 /**
  * @generated from message f10.v1.ProposeDayRequest
@@ -736,7 +768,7 @@ export type ProposeDayRequest = Message<"f10.v1.ProposeDayRequest"> & {
  * Use `create(ProposeDayRequestSchema)` to create a new message.
  */
 export const ProposeDayRequestSchema: GenMessage<ProposeDayRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 13);
+  messageDesc(file_f10_v1_day, 14);
 
 /**
  * @generated from message f10.v1.ProposeDayResponse
@@ -753,7 +785,7 @@ export type ProposeDayResponse = Message<"f10.v1.ProposeDayResponse"> & {
  * Use `create(ProposeDayResponseSchema)` to create a new message.
  */
 export const ProposeDayResponseSchema: GenMessage<ProposeDayResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 14);
+  messageDesc(file_f10_v1_day, 15);
 
 /**
  * @generated from message f10.v1.EditDayRequest
@@ -782,7 +814,7 @@ export type EditDayRequest = Message<"f10.v1.EditDayRequest"> & {
  * Use `create(EditDayRequestSchema)` to create a new message.
  */
 export const EditDayRequestSchema: GenMessage<EditDayRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 15);
+  messageDesc(file_f10_v1_day, 16);
 
 /**
  * @generated from message f10.v1.EditDayResponse
@@ -799,7 +831,7 @@ export type EditDayResponse = Message<"f10.v1.EditDayResponse"> & {
  * Use `create(EditDayResponseSchema)` to create a new message.
  */
 export const EditDayResponseSchema: GenMessage<EditDayResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 16);
+  messageDesc(file_f10_v1_day, 17);
 
 /**
  * @generated from message f10.v1.MoveTaskRequest
@@ -873,7 +905,7 @@ export type MoveTaskRequest = Message<"f10.v1.MoveTaskRequest"> & {
  * Use `create(MoveTaskRequestSchema)` to create a new message.
  */
 export const MoveTaskRequestSchema: GenMessage<MoveTaskRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 17);
+  messageDesc(file_f10_v1_day, 18);
 
 /**
  * @generated from message f10.v1.MoveTaskResponse
@@ -897,7 +929,7 @@ export type MoveTaskResponse = Message<"f10.v1.MoveTaskResponse"> & {
  * Use `create(MoveTaskResponseSchema)` to create a new message.
  */
 export const MoveTaskResponseSchema: GenMessage<MoveTaskResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 18);
+  messageDesc(file_f10_v1_day, 19);
 
 /**
  * A Pick is the morning's question of one standup run: which of the tasks
@@ -983,7 +1015,7 @@ export type Pick = Message<"f10.v1.Pick"> & {
  * Use `create(PickSchema)` to create a new message.
  */
 export const PickSchema: GenMessage<Pick> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 19);
+  messageDesc(file_f10_v1_day, 20);
 
 /**
  * A PickProject is one tracker's tasks, as the standup names it.
@@ -1015,7 +1047,7 @@ export type PickProject = Message<"f10.v1.PickProject"> & {
  * Use `create(PickProjectSchema)` to create a new message.
  */
 export const PickProjectSchema: GenMessage<PickProject> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 20);
+  messageDesc(file_f10_v1_day, 21);
 
 /**
  * @generated from message f10.v1.PickTask
@@ -1084,7 +1116,7 @@ export type PickTask = Message<"f10.v1.PickTask"> & {
  * Use `create(PickTaskSchema)` to create a new message.
  */
 export const PickTaskSchema: GenMessage<PickTask> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 21);
+  messageDesc(file_f10_v1_day, 22);
 
 /**
  * @generated from message f10.v1.PickAnswer
@@ -1125,7 +1157,7 @@ export type PickAnswer = Message<"f10.v1.PickAnswer"> & {
  * Use `create(PickAnswerSchema)` to create a new message.
  */
 export const PickAnswerSchema: GenMessage<PickAnswer> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 22);
+  messageDesc(file_f10_v1_day, 23);
 
 /**
  * A PickChoice is the tasks ticked in one project, in the offer's order.
@@ -1151,7 +1183,7 @@ export type PickChoice = Message<"f10.v1.PickChoice"> & {
  * Use `create(PickChoiceSchema)` to create a new message.
  */
 export const PickChoiceSchema: GenMessage<PickChoice> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 23);
+  messageDesc(file_f10_v1_day, 24);
 
 /**
  * @generated from message f10.v1.OpenPickRequest
@@ -1176,7 +1208,7 @@ export type OpenPickRequest = Message<"f10.v1.OpenPickRequest"> & {
  * Use `create(OpenPickRequestSchema)` to create a new message.
  */
 export const OpenPickRequestSchema: GenMessage<OpenPickRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 24);
+  messageDesc(file_f10_v1_day, 25);
 
 /**
  * @generated from message f10.v1.OpenPickResponse
@@ -1202,7 +1234,7 @@ export type OpenPickResponse = Message<"f10.v1.OpenPickResponse"> & {
  * Use `create(OpenPickResponseSchema)` to create a new message.
  */
 export const OpenPickResponseSchema: GenMessage<OpenPickResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 25);
+  messageDesc(file_f10_v1_day, 26);
 
 /**
  * @generated from message f10.v1.GetPickRequest
@@ -1234,7 +1266,7 @@ export type GetPickRequest = Message<"f10.v1.GetPickRequest"> & {
  * Use `create(GetPickRequestSchema)` to create a new message.
  */
 export const GetPickRequestSchema: GenMessage<GetPickRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 26);
+  messageDesc(file_f10_v1_day, 27);
 
 /**
  * @generated from message f10.v1.GetPickResponse
@@ -1253,7 +1285,7 @@ export type GetPickResponse = Message<"f10.v1.GetPickResponse"> & {
  * Use `create(GetPickResponseSchema)` to create a new message.
  */
 export const GetPickResponseSchema: GenMessage<GetPickResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 27);
+  messageDesc(file_f10_v1_day, 28);
 
 /**
  * @generated from message f10.v1.AnswerPickRequest
@@ -1290,7 +1322,7 @@ export type AnswerPickRequest = Message<"f10.v1.AnswerPickRequest"> & {
  * Use `create(AnswerPickRequestSchema)` to create a new message.
  */
 export const AnswerPickRequestSchema: GenMessage<AnswerPickRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 28);
+  messageDesc(file_f10_v1_day, 29);
 
 /**
  * @generated from message f10.v1.AnswerPickResponse
@@ -1315,7 +1347,7 @@ export type AnswerPickResponse = Message<"f10.v1.AnswerPickResponse"> & {
  * Use `create(AnswerPickResponseSchema)` to create a new message.
  */
 export const AnswerPickResponseSchema: GenMessage<AnswerPickResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 29);
+  messageDesc(file_f10_v1_day, 30);
 
 /**
  * @generated from message f10.v1.CancelPickRequest
@@ -1337,7 +1369,7 @@ export type CancelPickRequest = Message<"f10.v1.CancelPickRequest"> & {
  * Use `create(CancelPickRequestSchema)` to create a new message.
  */
 export const CancelPickRequestSchema: GenMessage<CancelPickRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 30);
+  messageDesc(file_f10_v1_day, 31);
 
 /**
  * @generated from message f10.v1.CancelPickResponse
@@ -1354,7 +1386,7 @@ export type CancelPickResponse = Message<"f10.v1.CancelPickResponse"> & {
  * Use `create(CancelPickResponseSchema)` to create a new message.
  */
 export const CancelPickResponseSchema: GenMessage<CancelPickResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 31);
+  messageDesc(file_f10_v1_day, 32);
 
 /**
  * @generated from message f10.v1.ListDaysRequest
@@ -1379,7 +1411,7 @@ export type ListDaysRequest = Message<"f10.v1.ListDaysRequest"> & {
  * Use `create(ListDaysRequestSchema)` to create a new message.
  */
 export const ListDaysRequestSchema: GenMessage<ListDaysRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 32);
+  messageDesc(file_f10_v1_day, 33);
 
 /**
  * @generated from message f10.v1.ListDaysResponse
@@ -1431,7 +1463,7 @@ export type ListDaysResponse = Message<"f10.v1.ListDaysResponse"> & {
  * Use `create(ListDaysResponseSchema)` to create a new message.
  */
 export const ListDaysResponseSchema: GenMessage<ListDaysResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 33);
+  messageDesc(file_f10_v1_day, 34);
 
 /**
  * A ProjectDay is one project's Day beside what waits in it.
@@ -1494,7 +1526,7 @@ export type ProjectDay = Message<"f10.v1.ProjectDay"> & {
  * Use `create(ProjectDaySchema)` to create a new message.
  */
 export const ProjectDaySchema: GenMessage<ProjectDay> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 34);
+  messageDesc(file_f10_v1_day, 35);
 
 /**
  * A DayAsk is an agent's open question.
@@ -1525,7 +1557,7 @@ export type DayAsk = Message<"f10.v1.DayAsk"> & {
  * Use `create(DayAskSchema)` to create a new message.
  */
 export const DayAskSchema: GenMessage<DayAsk> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 35);
+  messageDesc(file_f10_v1_day, 36);
 
 /**
  * A ProjectLink joins two projects by their ids.
@@ -1556,7 +1588,7 @@ export type ProjectLink = Message<"f10.v1.ProjectLink"> & {
  * Use `create(ProjectLinkSchema)` to create a new message.
  */
 export const ProjectLinkSchema: GenMessage<ProjectLink> = /*@__PURE__*/
-  messageDesc(file_f10_v1_day, 36);
+  messageDesc(file_f10_v1_day, 37);
 
 /**
  * @generated from enum f10.v1.DayTaskState

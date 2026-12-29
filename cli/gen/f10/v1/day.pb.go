@@ -212,7 +212,10 @@ type Day struct {
 	CandidatesMore int32           `protobuf:"varint,15,opt,name=candidates_more,json=candidatesMore,proto3" json:"candidates_more,omitempty"`
 	// hand_order says a person's order stands, so no fact moves the tasks
 	// it names until they give the order back.
-	HandOrder     bool `protobuf:"varint,16,opt,name=hand_order,json=handOrder,proto3" json:"hand_order,omitempty"`
+	HandOrder bool `protobuf:"varint,16,opt,name=hand_order,json=handOrder,proto3" json:"hand_order,omitempty"`
+	// teammates are the tasks an earlier proposal placed that are somebody
+	// else's: they are not among tasks, because the open Day is the reader's.
+	Teammates     []*DayTeammate `protobuf:"bytes,17,rep,name=teammates,proto3" json:"teammates,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -359,6 +362,66 @@ func (x *Day) GetHandOrder() bool {
 	return false
 }
 
+func (x *Day) GetTeammates() []*DayTeammate {
+	if x != nil {
+		return x.Teammates
+	}
+	return nil
+}
+
+// A DayTeammate is a teammate's task left out of the open Day, and whose it is.
+type DayTeammate struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Task          *TaskRef               `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
+	Who           string                 `protobuf:"bytes,2,opt,name=who,proto3" json:"who,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DayTeammate) Reset() {
+	*x = DayTeammate{}
+	mi := &file_f10_v1_day_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DayTeammate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DayTeammate) ProtoMessage() {}
+
+func (x *DayTeammate) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_day_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DayTeammate.ProtoReflect.Descriptor instead.
+func (*DayTeammate) Descriptor() ([]byte, []int) {
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *DayTeammate) GetTask() *TaskRef {
+	if x != nil {
+		return x.Task
+	}
+	return nil
+}
+
+func (x *DayTeammate) GetWho() string {
+	if x != nil {
+		return x.Who
+	}
+	return ""
+}
+
 // A DayCandidate is a task that is not in the Day and could be: the
 // reader's open request or started work, a task of the tracker's backlog,
 // one of the deeper backlog tied to open work, or one the person removed.
@@ -384,7 +447,7 @@ type DayCandidate struct {
 
 func (x *DayCandidate) Reset() {
 	*x = DayCandidate{}
-	mi := &file_f10_v1_day_proto_msgTypes[1]
+	mi := &file_f10_v1_day_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -396,7 +459,7 @@ func (x *DayCandidate) String() string {
 func (*DayCandidate) ProtoMessage() {}
 
 func (x *DayCandidate) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[1]
+	mi := &file_f10_v1_day_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -409,7 +472,7 @@ func (x *DayCandidate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DayCandidate.ProtoReflect.Descriptor instead.
 func (*DayCandidate) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{1}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *DayCandidate) GetTask() *TaskRef {
@@ -492,7 +555,7 @@ type CandidateWhy struct {
 
 func (x *CandidateWhy) Reset() {
 	*x = CandidateWhy{}
-	mi := &file_f10_v1_day_proto_msgTypes[2]
+	mi := &file_f10_v1_day_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -504,7 +567,7 @@ func (x *CandidateWhy) String() string {
 func (*CandidateWhy) ProtoMessage() {}
 
 func (x *CandidateWhy) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[2]
+	mi := &file_f10_v1_day_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -517,7 +580,7 @@ func (x *CandidateWhy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CandidateWhy.ProtoReflect.Descriptor instead.
 func (*CandidateWhy) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{2}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CandidateWhy) GetRule() string {
@@ -558,7 +621,7 @@ type GetCandidatesRequest struct {
 
 func (x *GetCandidatesRequest) Reset() {
 	*x = GetCandidatesRequest{}
-	mi := &file_f10_v1_day_proto_msgTypes[3]
+	mi := &file_f10_v1_day_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -570,7 +633,7 @@ func (x *GetCandidatesRequest) String() string {
 func (*GetCandidatesRequest) ProtoMessage() {}
 
 func (x *GetCandidatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[3]
+	mi := &file_f10_v1_day_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -583,7 +646,7 @@ func (x *GetCandidatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCandidatesRequest.ProtoReflect.Descriptor instead.
 func (*GetCandidatesRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{3}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetCandidatesRequest) GetProject() string {
@@ -635,7 +698,7 @@ type GetCandidatesResponse struct {
 
 func (x *GetCandidatesResponse) Reset() {
 	*x = GetCandidatesResponse{}
-	mi := &file_f10_v1_day_proto_msgTypes[4]
+	mi := &file_f10_v1_day_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -647,7 +710,7 @@ func (x *GetCandidatesResponse) String() string {
 func (*GetCandidatesResponse) ProtoMessage() {}
 
 func (x *GetCandidatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[4]
+	mi := &file_f10_v1_day_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -660,7 +723,7 @@ func (x *GetCandidatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCandidatesResponse.ProtoReflect.Descriptor instead.
 func (*GetCandidatesResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{4}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetCandidatesResponse) GetDate() string {
@@ -718,7 +781,7 @@ type MarkCandidateRequest struct {
 
 func (x *MarkCandidateRequest) Reset() {
 	*x = MarkCandidateRequest{}
-	mi := &file_f10_v1_day_proto_msgTypes[5]
+	mi := &file_f10_v1_day_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -730,7 +793,7 @@ func (x *MarkCandidateRequest) String() string {
 func (*MarkCandidateRequest) ProtoMessage() {}
 
 func (x *MarkCandidateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[5]
+	mi := &file_f10_v1_day_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -743,7 +806,7 @@ func (x *MarkCandidateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkCandidateRequest.ProtoReflect.Descriptor instead.
 func (*MarkCandidateRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{5}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *MarkCandidateRequest) GetProject() string {
@@ -782,7 +845,7 @@ type MarkCandidateResponse struct {
 
 func (x *MarkCandidateResponse) Reset() {
 	*x = MarkCandidateResponse{}
-	mi := &file_f10_v1_day_proto_msgTypes[6]
+	mi := &file_f10_v1_day_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -794,7 +857,7 @@ func (x *MarkCandidateResponse) String() string {
 func (*MarkCandidateResponse) ProtoMessage() {}
 
 func (x *MarkCandidateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[6]
+	mi := &file_f10_v1_day_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -807,7 +870,7 @@ func (x *MarkCandidateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkCandidateResponse.ProtoReflect.Descriptor instead.
 func (*MarkCandidateResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{6}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{7}
 }
 
 type DayTask struct {
@@ -860,7 +923,7 @@ type DayTask struct {
 
 func (x *DayTask) Reset() {
 	*x = DayTask{}
-	mi := &file_f10_v1_day_proto_msgTypes[7]
+	mi := &file_f10_v1_day_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -872,7 +935,7 @@ func (x *DayTask) String() string {
 func (*DayTask) ProtoMessage() {}
 
 func (x *DayTask) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[7]
+	mi := &file_f10_v1_day_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -885,7 +948,7 @@ func (x *DayTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DayTask.ProtoReflect.Descriptor instead.
 func (*DayTask) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{7}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *DayTask) GetTask() *TaskRef {
@@ -1057,7 +1120,7 @@ type DayCarried struct {
 
 func (x *DayCarried) Reset() {
 	*x = DayCarried{}
-	mi := &file_f10_v1_day_proto_msgTypes[8]
+	mi := &file_f10_v1_day_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1069,7 +1132,7 @@ func (x *DayCarried) String() string {
 func (*DayCarried) ProtoMessage() {}
 
 func (x *DayCarried) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[8]
+	mi := &file_f10_v1_day_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1082,7 +1145,7 @@ func (x *DayCarried) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DayCarried.ProtoReflect.Descriptor instead.
 func (*DayCarried) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{8}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DayCarried) GetFrom() string {
@@ -1126,7 +1189,7 @@ type DayOut struct {
 
 func (x *DayOut) Reset() {
 	*x = DayOut{}
-	mi := &file_f10_v1_day_proto_msgTypes[9]
+	mi := &file_f10_v1_day_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1138,7 +1201,7 @@ func (x *DayOut) String() string {
 func (*DayOut) ProtoMessage() {}
 
 func (x *DayOut) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[9]
+	mi := &file_f10_v1_day_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1151,7 +1214,7 @@ func (x *DayOut) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DayOut.ProtoReflect.Descriptor instead.
 func (*DayOut) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{9}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DayOut) GetTask() *TaskRef {
@@ -1190,7 +1253,7 @@ type DayMoved struct {
 
 func (x *DayMoved) Reset() {
 	*x = DayMoved{}
-	mi := &file_f10_v1_day_proto_msgTypes[10]
+	mi := &file_f10_v1_day_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1202,7 +1265,7 @@ func (x *DayMoved) String() string {
 func (*DayMoved) ProtoMessage() {}
 
 func (x *DayMoved) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[10]
+	mi := &file_f10_v1_day_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1215,7 +1278,7 @@ func (x *DayMoved) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DayMoved.ProtoReflect.Descriptor instead.
 func (*DayMoved) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{10}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *DayMoved) GetTask() *TaskRef {
@@ -1275,7 +1338,7 @@ type GetDayRequest struct {
 
 func (x *GetDayRequest) Reset() {
 	*x = GetDayRequest{}
-	mi := &file_f10_v1_day_proto_msgTypes[11]
+	mi := &file_f10_v1_day_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1287,7 +1350,7 @@ func (x *GetDayRequest) String() string {
 func (*GetDayRequest) ProtoMessage() {}
 
 func (x *GetDayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[11]
+	mi := &file_f10_v1_day_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1300,7 +1363,7 @@ func (x *GetDayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDayRequest.ProtoReflect.Descriptor instead.
 func (*GetDayRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{11}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetDayRequest) GetProject() string {
@@ -1340,7 +1403,7 @@ type GetDayResponse struct {
 
 func (x *GetDayResponse) Reset() {
 	*x = GetDayResponse{}
-	mi := &file_f10_v1_day_proto_msgTypes[12]
+	mi := &file_f10_v1_day_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1352,7 +1415,7 @@ func (x *GetDayResponse) String() string {
 func (*GetDayResponse) ProtoMessage() {}
 
 func (x *GetDayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[12]
+	mi := &file_f10_v1_day_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1365,7 +1428,7 @@ func (x *GetDayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDayResponse.ProtoReflect.Descriptor instead.
 func (*GetDayResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{12}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetDayResponse) GetDay() *Day {
@@ -1388,7 +1451,7 @@ type ProposeDayRequest struct {
 
 func (x *ProposeDayRequest) Reset() {
 	*x = ProposeDayRequest{}
-	mi := &file_f10_v1_day_proto_msgTypes[13]
+	mi := &file_f10_v1_day_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1400,7 +1463,7 @@ func (x *ProposeDayRequest) String() string {
 func (*ProposeDayRequest) ProtoMessage() {}
 
 func (x *ProposeDayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[13]
+	mi := &file_f10_v1_day_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1413,7 +1476,7 @@ func (x *ProposeDayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposeDayRequest.ProtoReflect.Descriptor instead.
 func (*ProposeDayRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{13}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ProposeDayRequest) GetProject() string {
@@ -1446,7 +1509,7 @@ type ProposeDayResponse struct {
 
 func (x *ProposeDayResponse) Reset() {
 	*x = ProposeDayResponse{}
-	mi := &file_f10_v1_day_proto_msgTypes[14]
+	mi := &file_f10_v1_day_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1458,7 +1521,7 @@ func (x *ProposeDayResponse) String() string {
 func (*ProposeDayResponse) ProtoMessage() {}
 
 func (x *ProposeDayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[14]
+	mi := &file_f10_v1_day_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1471,7 +1534,7 @@ func (x *ProposeDayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposeDayResponse.ProtoReflect.Descriptor instead.
 func (*ProposeDayResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{14}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ProposeDayResponse) GetDay() *Day {
@@ -1493,7 +1556,7 @@ type EditDayRequest struct {
 
 func (x *EditDayRequest) Reset() {
 	*x = EditDayRequest{}
-	mi := &file_f10_v1_day_proto_msgTypes[15]
+	mi := &file_f10_v1_day_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1505,7 +1568,7 @@ func (x *EditDayRequest) String() string {
 func (*EditDayRequest) ProtoMessage() {}
 
 func (x *EditDayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[15]
+	mi := &file_f10_v1_day_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1518,7 +1581,7 @@ func (x *EditDayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EditDayRequest.ProtoReflect.Descriptor instead.
 func (*EditDayRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{15}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *EditDayRequest) GetProject() string {
@@ -1551,7 +1614,7 @@ type EditDayResponse struct {
 
 func (x *EditDayResponse) Reset() {
 	*x = EditDayResponse{}
-	mi := &file_f10_v1_day_proto_msgTypes[16]
+	mi := &file_f10_v1_day_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1563,7 +1626,7 @@ func (x *EditDayResponse) String() string {
 func (*EditDayResponse) ProtoMessage() {}
 
 func (x *EditDayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[16]
+	mi := &file_f10_v1_day_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1576,7 +1639,7 @@ func (x *EditDayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EditDayResponse.ProtoReflect.Descriptor instead.
 func (*EditDayResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{16}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *EditDayResponse) GetDay() *Day {
@@ -1612,7 +1675,7 @@ type MoveTaskRequest struct {
 
 func (x *MoveTaskRequest) Reset() {
 	*x = MoveTaskRequest{}
-	mi := &file_f10_v1_day_proto_msgTypes[17]
+	mi := &file_f10_v1_day_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1624,7 +1687,7 @@ func (x *MoveTaskRequest) String() string {
 func (*MoveTaskRequest) ProtoMessage() {}
 
 func (x *MoveTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[17]
+	mi := &file_f10_v1_day_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1637,7 +1700,7 @@ func (x *MoveTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveTaskRequest.ProtoReflect.Descriptor instead.
 func (*MoveTaskRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{17}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *MoveTaskRequest) GetProject() string {
@@ -1721,7 +1784,7 @@ type MoveTaskResponse struct {
 
 func (x *MoveTaskResponse) Reset() {
 	*x = MoveTaskResponse{}
-	mi := &file_f10_v1_day_proto_msgTypes[18]
+	mi := &file_f10_v1_day_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1733,7 +1796,7 @@ func (x *MoveTaskResponse) String() string {
 func (*MoveTaskResponse) ProtoMessage() {}
 
 func (x *MoveTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[18]
+	mi := &file_f10_v1_day_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1746,7 +1809,7 @@ func (x *MoveTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveTaskResponse.ProtoReflect.Descriptor instead.
 func (*MoveTaskResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{18}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *MoveTaskResponse) GetDay() *Day {
@@ -1794,7 +1857,7 @@ type Pick struct {
 
 func (x *Pick) Reset() {
 	*x = Pick{}
-	mi := &file_f10_v1_day_proto_msgTypes[19]
+	mi := &file_f10_v1_day_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1806,7 +1869,7 @@ func (x *Pick) String() string {
 func (*Pick) ProtoMessage() {}
 
 func (x *Pick) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[19]
+	mi := &file_f10_v1_day_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1819,7 +1882,7 @@ func (x *Pick) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Pick.ProtoReflect.Descriptor instead.
 func (*Pick) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{19}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Pick) GetId() string {
@@ -1913,7 +1976,7 @@ type PickProject struct {
 
 func (x *PickProject) Reset() {
 	*x = PickProject{}
-	mi := &file_f10_v1_day_proto_msgTypes[20]
+	mi := &file_f10_v1_day_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1925,7 +1988,7 @@ func (x *PickProject) String() string {
 func (*PickProject) ProtoMessage() {}
 
 func (x *PickProject) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[20]
+	mi := &file_f10_v1_day_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1938,7 +2001,7 @@ func (x *PickProject) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PickProject.ProtoReflect.Descriptor instead.
 func (*PickProject) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{20}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *PickProject) GetName() string {
@@ -1987,7 +2050,7 @@ type PickTask struct {
 
 func (x *PickTask) Reset() {
 	*x = PickTask{}
-	mi := &file_f10_v1_day_proto_msgTypes[21]
+	mi := &file_f10_v1_day_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1999,7 +2062,7 @@ func (x *PickTask) String() string {
 func (*PickTask) ProtoMessage() {}
 
 func (x *PickTask) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[21]
+	mi := &file_f10_v1_day_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2012,7 +2075,7 @@ func (x *PickTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PickTask.ProtoReflect.Descriptor instead.
 func (*PickTask) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{21}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *PickTask) GetTask() *TaskRef {
@@ -2086,7 +2149,7 @@ type PickAnswer struct {
 
 func (x *PickAnswer) Reset() {
 	*x = PickAnswer{}
-	mi := &file_f10_v1_day_proto_msgTypes[22]
+	mi := &file_f10_v1_day_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2098,7 +2161,7 @@ func (x *PickAnswer) String() string {
 func (*PickAnswer) ProtoMessage() {}
 
 func (x *PickAnswer) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[22]
+	mi := &file_f10_v1_day_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2111,7 +2174,7 @@ func (x *PickAnswer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PickAnswer.ProtoReflect.Descriptor instead.
 func (*PickAnswer) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{22}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *PickAnswer) GetPicked() []*PickChoice {
@@ -2161,7 +2224,7 @@ type PickChoice struct {
 
 func (x *PickChoice) Reset() {
 	*x = PickChoice{}
-	mi := &file_f10_v1_day_proto_msgTypes[23]
+	mi := &file_f10_v1_day_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2173,7 +2236,7 @@ func (x *PickChoice) String() string {
 func (*PickChoice) ProtoMessage() {}
 
 func (x *PickChoice) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[23]
+	mi := &file_f10_v1_day_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2186,7 +2249,7 @@ func (x *PickChoice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PickChoice.ProtoReflect.Descriptor instead.
 func (*PickChoice) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{23}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *PickChoice) GetProject() string {
@@ -2215,7 +2278,7 @@ type OpenPickRequest struct {
 
 func (x *OpenPickRequest) Reset() {
 	*x = OpenPickRequest{}
-	mi := &file_f10_v1_day_proto_msgTypes[24]
+	mi := &file_f10_v1_day_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2227,7 +2290,7 @@ func (x *OpenPickRequest) String() string {
 func (*OpenPickRequest) ProtoMessage() {}
 
 func (x *OpenPickRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[24]
+	mi := &file_f10_v1_day_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2240,7 +2303,7 @@ func (x *OpenPickRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenPickRequest.ProtoReflect.Descriptor instead.
 func (*OpenPickRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{24}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *OpenPickRequest) GetPick() *Pick {
@@ -2270,7 +2333,7 @@ type OpenPickResponse struct {
 
 func (x *OpenPickResponse) Reset() {
 	*x = OpenPickResponse{}
-	mi := &file_f10_v1_day_proto_msgTypes[25]
+	mi := &file_f10_v1_day_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2282,7 +2345,7 @@ func (x *OpenPickResponse) String() string {
 func (*OpenPickResponse) ProtoMessage() {}
 
 func (x *OpenPickResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[25]
+	mi := &file_f10_v1_day_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2295,7 +2358,7 @@ func (x *OpenPickResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenPickResponse.ProtoReflect.Descriptor instead.
 func (*OpenPickResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{25}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *OpenPickResponse) GetPick() *Pick {
@@ -2326,7 +2389,7 @@ type GetPickRequest struct {
 
 func (x *GetPickRequest) Reset() {
 	*x = GetPickRequest{}
-	mi := &file_f10_v1_day_proto_msgTypes[26]
+	mi := &file_f10_v1_day_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2338,7 +2401,7 @@ func (x *GetPickRequest) String() string {
 func (*GetPickRequest) ProtoMessage() {}
 
 func (x *GetPickRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[26]
+	mi := &file_f10_v1_day_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2351,7 +2414,7 @@ func (x *GetPickRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPickRequest.ProtoReflect.Descriptor instead.
 func (*GetPickRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{26}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetPickRequest) GetId() string {
@@ -2385,7 +2448,7 @@ type GetPickResponse struct {
 
 func (x *GetPickResponse) Reset() {
 	*x = GetPickResponse{}
-	mi := &file_f10_v1_day_proto_msgTypes[27]
+	mi := &file_f10_v1_day_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2397,7 +2460,7 @@ func (x *GetPickResponse) String() string {
 func (*GetPickResponse) ProtoMessage() {}
 
 func (x *GetPickResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[27]
+	mi := &file_f10_v1_day_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2410,7 +2473,7 @@ func (x *GetPickResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPickResponse.ProtoReflect.Descriptor instead.
 func (*GetPickResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{27}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetPickResponse) GetPick() *Pick {
@@ -2433,7 +2496,7 @@ type AnswerPickRequest struct {
 
 func (x *AnswerPickRequest) Reset() {
 	*x = AnswerPickRequest{}
-	mi := &file_f10_v1_day_proto_msgTypes[28]
+	mi := &file_f10_v1_day_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2445,7 +2508,7 @@ func (x *AnswerPickRequest) String() string {
 func (*AnswerPickRequest) ProtoMessage() {}
 
 func (x *AnswerPickRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[28]
+	mi := &file_f10_v1_day_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2458,7 +2521,7 @@ func (x *AnswerPickRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerPickRequest.ProtoReflect.Descriptor instead.
 func (*AnswerPickRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{28}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *AnswerPickRequest) GetId() string {
@@ -2508,7 +2571,7 @@ type AnswerPickResponse struct {
 
 func (x *AnswerPickResponse) Reset() {
 	*x = AnswerPickResponse{}
-	mi := &file_f10_v1_day_proto_msgTypes[29]
+	mi := &file_f10_v1_day_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2520,7 +2583,7 @@ func (x *AnswerPickResponse) String() string {
 func (*AnswerPickResponse) ProtoMessage() {}
 
 func (x *AnswerPickResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[29]
+	mi := &file_f10_v1_day_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2533,7 +2596,7 @@ func (x *AnswerPickResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerPickResponse.ProtoReflect.Descriptor instead.
 func (*AnswerPickResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{29}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *AnswerPickResponse) GetPick() *Pick {
@@ -2560,7 +2623,7 @@ type CancelPickRequest struct {
 
 func (x *CancelPickRequest) Reset() {
 	*x = CancelPickRequest{}
-	mi := &file_f10_v1_day_proto_msgTypes[30]
+	mi := &file_f10_v1_day_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2572,7 +2635,7 @@ func (x *CancelPickRequest) String() string {
 func (*CancelPickRequest) ProtoMessage() {}
 
 func (x *CancelPickRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[30]
+	mi := &file_f10_v1_day_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2585,7 +2648,7 @@ func (x *CancelPickRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelPickRequest.ProtoReflect.Descriptor instead.
 func (*CancelPickRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{30}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *CancelPickRequest) GetId() string {
@@ -2611,7 +2674,7 @@ type CancelPickResponse struct {
 
 func (x *CancelPickResponse) Reset() {
 	*x = CancelPickResponse{}
-	mi := &file_f10_v1_day_proto_msgTypes[31]
+	mi := &file_f10_v1_day_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2623,7 +2686,7 @@ func (x *CancelPickResponse) String() string {
 func (*CancelPickResponse) ProtoMessage() {}
 
 func (x *CancelPickResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[31]
+	mi := &file_f10_v1_day_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2636,7 +2699,7 @@ func (x *CancelPickResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelPickResponse.ProtoReflect.Descriptor instead.
 func (*CancelPickResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{31}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *CancelPickResponse) GetPick() *Pick {
@@ -2658,7 +2721,7 @@ type ListDaysRequest struct {
 
 func (x *ListDaysRequest) Reset() {
 	*x = ListDaysRequest{}
-	mi := &file_f10_v1_day_proto_msgTypes[32]
+	mi := &file_f10_v1_day_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2670,7 +2733,7 @@ func (x *ListDaysRequest) String() string {
 func (*ListDaysRequest) ProtoMessage() {}
 
 func (x *ListDaysRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[32]
+	mi := &file_f10_v1_day_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2683,7 +2746,7 @@ func (x *ListDaysRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDaysRequest.ProtoReflect.Descriptor instead.
 func (*ListDaysRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{32}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ListDaysRequest) GetGroups() []string {
@@ -2719,7 +2782,7 @@ type ListDaysResponse struct {
 
 func (x *ListDaysResponse) Reset() {
 	*x = ListDaysResponse{}
-	mi := &file_f10_v1_day_proto_msgTypes[33]
+	mi := &file_f10_v1_day_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2731,7 +2794,7 @@ func (x *ListDaysResponse) String() string {
 func (*ListDaysResponse) ProtoMessage() {}
 
 func (x *ListDaysResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[33]
+	mi := &file_f10_v1_day_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2744,7 +2807,7 @@ func (x *ListDaysResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDaysResponse.ProtoReflect.Descriptor instead.
 func (*ListDaysResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{33}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ListDaysResponse) GetDate() string {
@@ -2811,7 +2874,7 @@ type ProjectDay struct {
 
 func (x *ProjectDay) Reset() {
 	*x = ProjectDay{}
-	mi := &file_f10_v1_day_proto_msgTypes[34]
+	mi := &file_f10_v1_day_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2823,7 +2886,7 @@ func (x *ProjectDay) String() string {
 func (*ProjectDay) ProtoMessage() {}
 
 func (x *ProjectDay) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[34]
+	mi := &file_f10_v1_day_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2836,7 +2899,7 @@ func (x *ProjectDay) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectDay.ProtoReflect.Descriptor instead.
 func (*ProjectDay) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{34}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ProjectDay) GetId() string {
@@ -2908,7 +2971,7 @@ type DayAsk struct {
 
 func (x *DayAsk) Reset() {
 	*x = DayAsk{}
-	mi := &file_f10_v1_day_proto_msgTypes[35]
+	mi := &file_f10_v1_day_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2920,7 +2983,7 @@ func (x *DayAsk) String() string {
 func (*DayAsk) ProtoMessage() {}
 
 func (x *DayAsk) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[35]
+	mi := &file_f10_v1_day_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2933,7 +2996,7 @@ func (x *DayAsk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DayAsk.ProtoReflect.Descriptor instead.
 func (*DayAsk) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{35}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *DayAsk) GetId() string {
@@ -2970,7 +3033,7 @@ type ProjectLink struct {
 
 func (x *ProjectLink) Reset() {
 	*x = ProjectLink{}
-	mi := &file_f10_v1_day_proto_msgTypes[36]
+	mi := &file_f10_v1_day_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2982,7 +3045,7 @@ func (x *ProjectLink) String() string {
 func (*ProjectLink) ProtoMessage() {}
 
 func (x *ProjectLink) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_day_proto_msgTypes[36]
+	mi := &file_f10_v1_day_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2995,7 +3058,7 @@ func (x *ProjectLink) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectLink.ProtoReflect.Descriptor instead.
 func (*ProjectLink) Descriptor() ([]byte, []int) {
-	return file_f10_v1_day_proto_rawDescGZIP(), []int{36}
+	return file_f10_v1_day_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ProjectLink) GetFrom() string {
@@ -3023,7 +3086,7 @@ var File_f10_v1_day_proto protoreflect.FileDescriptor
 
 const file_f10_v1_day_proto_rawDesc = "" +
 	"\n" +
-	"\x10f10/v1/day.proto\x12\x06f10.v1\x1a\x12f10/v1/board.proto\x1a\x13f10/v1/caller.proto\x1a\x13f10/v1/events.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa1\x04\n" +
+	"\x10f10/v1/day.proto\x12\x06f10.v1\x1a\x12f10/v1/board.proto\x1a\x13f10/v1/caller.proto\x1a\x13f10/v1/events.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd4\x04\n" +
 	"\x03Day\x12\x12\n" +
 	"\x04date\x18\x01 \x01(\tR\x04date\x12\x12\n" +
 	"\x04zone\x18\x02 \x01(\tR\x04zone\x12\x14\n" +
@@ -3046,7 +3109,11 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"candidates\x12'\n" +
 	"\x0fcandidates_more\x18\x0f \x01(\x05R\x0ecandidatesMore\x12\x1d\n" +
 	"\n" +
-	"hand_order\x18\x10 \x01(\bR\thandOrder\"\xa6\x02\n" +
+	"hand_order\x18\x10 \x01(\bR\thandOrder\x121\n" +
+	"\tteammates\x18\x11 \x03(\v2\x13.f10.v1.DayTeammateR\tteammates\"D\n" +
+	"\vDayTeammate\x12#\n" +
+	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x10\n" +
+	"\x03who\x18\x02 \x01(\tR\x03who\"\xa6\x02\n" +
 	"\fDayCandidate\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x1d\n" +
 	"\x02pr\x18\x02 \x01(\v2\r.f10.v1.PrRefR\x02pr\x12,\n" +
@@ -3295,156 +3362,159 @@ func file_f10_v1_day_proto_rawDescGZIP() []byte {
 }
 
 var file_f10_v1_day_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_f10_v1_day_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
+var file_f10_v1_day_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
 var file_f10_v1_day_proto_goTypes = []any{
 	(DayTaskState)(0),             // 0: f10.v1.DayTaskState
 	(PickState)(0),                // 1: f10.v1.PickState
 	(PickWay)(0),                  // 2: f10.v1.PickWay
 	(*Day)(nil),                   // 3: f10.v1.Day
-	(*DayCandidate)(nil),          // 4: f10.v1.DayCandidate
-	(*CandidateWhy)(nil),          // 5: f10.v1.CandidateWhy
-	(*GetCandidatesRequest)(nil),  // 6: f10.v1.GetCandidatesRequest
-	(*GetCandidatesResponse)(nil), // 7: f10.v1.GetCandidatesResponse
-	(*MarkCandidateRequest)(nil),  // 8: f10.v1.MarkCandidateRequest
-	(*MarkCandidateResponse)(nil), // 9: f10.v1.MarkCandidateResponse
-	(*DayTask)(nil),               // 10: f10.v1.DayTask
-	(*DayCarried)(nil),            // 11: f10.v1.DayCarried
-	(*DayOut)(nil),                // 12: f10.v1.DayOut
-	(*DayMoved)(nil),              // 13: f10.v1.DayMoved
-	(*GetDayRequest)(nil),         // 14: f10.v1.GetDayRequest
-	(*GetDayResponse)(nil),        // 15: f10.v1.GetDayResponse
-	(*ProposeDayRequest)(nil),     // 16: f10.v1.ProposeDayRequest
-	(*ProposeDayResponse)(nil),    // 17: f10.v1.ProposeDayResponse
-	(*EditDayRequest)(nil),        // 18: f10.v1.EditDayRequest
-	(*EditDayResponse)(nil),       // 19: f10.v1.EditDayResponse
-	(*MoveTaskRequest)(nil),       // 20: f10.v1.MoveTaskRequest
-	(*MoveTaskResponse)(nil),      // 21: f10.v1.MoveTaskResponse
-	(*Pick)(nil),                  // 22: f10.v1.Pick
-	(*PickProject)(nil),           // 23: f10.v1.PickProject
-	(*PickTask)(nil),              // 24: f10.v1.PickTask
-	(*PickAnswer)(nil),            // 25: f10.v1.PickAnswer
-	(*PickChoice)(nil),            // 26: f10.v1.PickChoice
-	(*OpenPickRequest)(nil),       // 27: f10.v1.OpenPickRequest
-	(*OpenPickResponse)(nil),      // 28: f10.v1.OpenPickResponse
-	(*GetPickRequest)(nil),        // 29: f10.v1.GetPickRequest
-	(*GetPickResponse)(nil),       // 30: f10.v1.GetPickResponse
-	(*AnswerPickRequest)(nil),     // 31: f10.v1.AnswerPickRequest
-	(*AnswerPickResponse)(nil),    // 32: f10.v1.AnswerPickResponse
-	(*CancelPickRequest)(nil),     // 33: f10.v1.CancelPickRequest
-	(*CancelPickResponse)(nil),    // 34: f10.v1.CancelPickResponse
-	(*ListDaysRequest)(nil),       // 35: f10.v1.ListDaysRequest
-	(*ListDaysResponse)(nil),      // 36: f10.v1.ListDaysResponse
-	(*ProjectDay)(nil),            // 37: f10.v1.ProjectDay
-	(*DayAsk)(nil),                // 38: f10.v1.DayAsk
-	(*ProjectLink)(nil),           // 39: f10.v1.ProjectLink
-	(*DayGroup)(nil),              // 40: f10.v1.DayGroup
-	(*timestamppb.Timestamp)(nil), // 41: google.protobuf.Timestamp
-	(*TaskRef)(nil),               // 42: f10.v1.TaskRef
-	(*PrRef)(nil),                 // 43: f10.v1.PrRef
-	(*Progress)(nil),              // 44: f10.v1.Progress
-	(*CallerContext)(nil),         // 45: f10.v1.CallerContext
-	(*DayWindow)(nil),             // 46: f10.v1.DayWindow
-	(*Next)(nil),                  // 47: f10.v1.Next
-	(*BundleMember)(nil),          // 48: f10.v1.BundleMember
-	(*DayProposed)(nil),           // 49: f10.v1.DayProposed
-	(*DayEdited)(nil),             // 50: f10.v1.DayEdited
+	(*DayTeammate)(nil),           // 4: f10.v1.DayTeammate
+	(*DayCandidate)(nil),          // 5: f10.v1.DayCandidate
+	(*CandidateWhy)(nil),          // 6: f10.v1.CandidateWhy
+	(*GetCandidatesRequest)(nil),  // 7: f10.v1.GetCandidatesRequest
+	(*GetCandidatesResponse)(nil), // 8: f10.v1.GetCandidatesResponse
+	(*MarkCandidateRequest)(nil),  // 9: f10.v1.MarkCandidateRequest
+	(*MarkCandidateResponse)(nil), // 10: f10.v1.MarkCandidateResponse
+	(*DayTask)(nil),               // 11: f10.v1.DayTask
+	(*DayCarried)(nil),            // 12: f10.v1.DayCarried
+	(*DayOut)(nil),                // 13: f10.v1.DayOut
+	(*DayMoved)(nil),              // 14: f10.v1.DayMoved
+	(*GetDayRequest)(nil),         // 15: f10.v1.GetDayRequest
+	(*GetDayResponse)(nil),        // 16: f10.v1.GetDayResponse
+	(*ProposeDayRequest)(nil),     // 17: f10.v1.ProposeDayRequest
+	(*ProposeDayResponse)(nil),    // 18: f10.v1.ProposeDayResponse
+	(*EditDayRequest)(nil),        // 19: f10.v1.EditDayRequest
+	(*EditDayResponse)(nil),       // 20: f10.v1.EditDayResponse
+	(*MoveTaskRequest)(nil),       // 21: f10.v1.MoveTaskRequest
+	(*MoveTaskResponse)(nil),      // 22: f10.v1.MoveTaskResponse
+	(*Pick)(nil),                  // 23: f10.v1.Pick
+	(*PickProject)(nil),           // 24: f10.v1.PickProject
+	(*PickTask)(nil),              // 25: f10.v1.PickTask
+	(*PickAnswer)(nil),            // 26: f10.v1.PickAnswer
+	(*PickChoice)(nil),            // 27: f10.v1.PickChoice
+	(*OpenPickRequest)(nil),       // 28: f10.v1.OpenPickRequest
+	(*OpenPickResponse)(nil),      // 29: f10.v1.OpenPickResponse
+	(*GetPickRequest)(nil),        // 30: f10.v1.GetPickRequest
+	(*GetPickResponse)(nil),       // 31: f10.v1.GetPickResponse
+	(*AnswerPickRequest)(nil),     // 32: f10.v1.AnswerPickRequest
+	(*AnswerPickResponse)(nil),    // 33: f10.v1.AnswerPickResponse
+	(*CancelPickRequest)(nil),     // 34: f10.v1.CancelPickRequest
+	(*CancelPickResponse)(nil),    // 35: f10.v1.CancelPickResponse
+	(*ListDaysRequest)(nil),       // 36: f10.v1.ListDaysRequest
+	(*ListDaysResponse)(nil),      // 37: f10.v1.ListDaysResponse
+	(*ProjectDay)(nil),            // 38: f10.v1.ProjectDay
+	(*DayAsk)(nil),                // 39: f10.v1.DayAsk
+	(*ProjectLink)(nil),           // 40: f10.v1.ProjectLink
+	(*DayGroup)(nil),              // 41: f10.v1.DayGroup
+	(*timestamppb.Timestamp)(nil), // 42: google.protobuf.Timestamp
+	(*TaskRef)(nil),               // 43: f10.v1.TaskRef
+	(*PrRef)(nil),                 // 44: f10.v1.PrRef
+	(*Progress)(nil),              // 45: f10.v1.Progress
+	(*CallerContext)(nil),         // 46: f10.v1.CallerContext
+	(*DayWindow)(nil),             // 47: f10.v1.DayWindow
+	(*Next)(nil),                  // 48: f10.v1.Next
+	(*BundleMember)(nil),          // 49: f10.v1.BundleMember
+	(*DayProposed)(nil),           // 50: f10.v1.DayProposed
+	(*DayEdited)(nil),             // 51: f10.v1.DayEdited
 }
 var file_f10_v1_day_proto_depIdxs = []int32{
-	40, // 0: f10.v1.Day.groups:type_name -> f10.v1.DayGroup
-	10, // 1: f10.v1.Day.tasks:type_name -> f10.v1.DayTask
-	12, // 2: f10.v1.Day.left_out:type_name -> f10.v1.DayOut
-	13, // 3: f10.v1.Day.moved:type_name -> f10.v1.DayMoved
-	41, // 4: f10.v1.Day.checked_at:type_name -> google.protobuf.Timestamp
-	4,  // 5: f10.v1.Day.candidates:type_name -> f10.v1.DayCandidate
-	42, // 6: f10.v1.DayCandidate.task:type_name -> f10.v1.TaskRef
-	43, // 7: f10.v1.DayCandidate.pr:type_name -> f10.v1.PrRef
-	44, // 8: f10.v1.DayCandidate.progress:type_name -> f10.v1.Progress
-	5,  // 9: f10.v1.DayCandidate.why:type_name -> f10.v1.CandidateWhy
-	42, // 10: f10.v1.CandidateWhy.related:type_name -> f10.v1.TaskRef
-	45, // 11: f10.v1.GetCandidatesRequest.caller:type_name -> f10.v1.CallerContext
-	4,  // 12: f10.v1.GetCandidatesResponse.candidates:type_name -> f10.v1.DayCandidate
-	4,  // 13: f10.v1.GetCandidatesResponse.hidden:type_name -> f10.v1.DayCandidate
-	41, // 14: f10.v1.GetCandidatesResponse.read_at:type_name -> google.protobuf.Timestamp
-	45, // 15: f10.v1.MarkCandidateRequest.caller:type_name -> f10.v1.CallerContext
-	42, // 16: f10.v1.DayTask.task:type_name -> f10.v1.TaskRef
-	43, // 17: f10.v1.DayTask.pr:type_name -> f10.v1.PrRef
-	42, // 18: f10.v1.DayTask.after:type_name -> f10.v1.TaskRef
-	46, // 19: f10.v1.DayTask.window:type_name -> f10.v1.DayWindow
-	0,  // 20: f10.v1.DayTask.state:type_name -> f10.v1.DayTaskState
-	41, // 21: f10.v1.DayTask.landed_at:type_name -> google.protobuf.Timestamp
-	11, // 22: f10.v1.DayTask.carried:type_name -> f10.v1.DayCarried
-	47, // 23: f10.v1.DayTask.next:type_name -> f10.v1.Next
-	44, // 24: f10.v1.DayTask.progress:type_name -> f10.v1.Progress
-	48, // 25: f10.v1.DayTask.members:type_name -> f10.v1.BundleMember
-	42, // 26: f10.v1.DayOut.task:type_name -> f10.v1.TaskRef
-	42, // 27: f10.v1.DayMoved.task:type_name -> f10.v1.TaskRef
-	46, // 28: f10.v1.DayMoved.window:type_name -> f10.v1.DayWindow
-	45, // 29: f10.v1.GetDayRequest.caller:type_name -> f10.v1.CallerContext
-	3,  // 30: f10.v1.GetDayResponse.day:type_name -> f10.v1.Day
-	49, // 31: f10.v1.ProposeDayRequest.proposal:type_name -> f10.v1.DayProposed
-	45, // 32: f10.v1.ProposeDayRequest.caller:type_name -> f10.v1.CallerContext
-	3,  // 33: f10.v1.ProposeDayResponse.day:type_name -> f10.v1.Day
-	50, // 34: f10.v1.EditDayRequest.edit:type_name -> f10.v1.DayEdited
-	45, // 35: f10.v1.EditDayRequest.caller:type_name -> f10.v1.CallerContext
-	3,  // 36: f10.v1.EditDayResponse.day:type_name -> f10.v1.Day
-	46, // 37: f10.v1.MoveTaskRequest.window:type_name -> f10.v1.DayWindow
-	45, // 38: f10.v1.MoveTaskRequest.caller:type_name -> f10.v1.CallerContext
-	3,  // 39: f10.v1.MoveTaskResponse.day:type_name -> f10.v1.Day
-	1,  // 40: f10.v1.Pick.state:type_name -> f10.v1.PickState
-	41, // 41: f10.v1.Pick.opened_at:type_name -> google.protobuf.Timestamp
-	23, // 42: f10.v1.Pick.projects:type_name -> f10.v1.PickProject
-	25, // 43: f10.v1.Pick.answer:type_name -> f10.v1.PickAnswer
-	41, // 44: f10.v1.Pick.waited_at:type_name -> google.protobuf.Timestamp
-	24, // 45: f10.v1.PickProject.tasks:type_name -> f10.v1.PickTask
-	42, // 46: f10.v1.PickTask.task:type_name -> f10.v1.TaskRef
-	43, // 47: f10.v1.PickTask.pr:type_name -> f10.v1.PrRef
-	26, // 48: f10.v1.PickAnswer.picked:type_name -> f10.v1.PickChoice
-	2,  // 49: f10.v1.PickAnswer.way:type_name -> f10.v1.PickWay
-	41, // 50: f10.v1.PickAnswer.at:type_name -> google.protobuf.Timestamp
-	22, // 51: f10.v1.OpenPickRequest.pick:type_name -> f10.v1.Pick
-	45, // 52: f10.v1.OpenPickRequest.caller:type_name -> f10.v1.CallerContext
-	22, // 53: f10.v1.OpenPickResponse.pick:type_name -> f10.v1.Pick
-	22, // 54: f10.v1.OpenPickResponse.answered:type_name -> f10.v1.Pick
-	45, // 55: f10.v1.GetPickRequest.caller:type_name -> f10.v1.CallerContext
-	22, // 56: f10.v1.GetPickResponse.pick:type_name -> f10.v1.Pick
-	26, // 57: f10.v1.AnswerPickRequest.picked:type_name -> f10.v1.PickChoice
-	2,  // 58: f10.v1.AnswerPickRequest.way:type_name -> f10.v1.PickWay
-	45, // 59: f10.v1.AnswerPickRequest.caller:type_name -> f10.v1.CallerContext
-	22, // 60: f10.v1.AnswerPickResponse.pick:type_name -> f10.v1.Pick
-	45, // 61: f10.v1.CancelPickRequest.caller:type_name -> f10.v1.CallerContext
-	22, // 62: f10.v1.CancelPickResponse.pick:type_name -> f10.v1.Pick
-	45, // 63: f10.v1.ListDaysRequest.caller:type_name -> f10.v1.CallerContext
-	37, // 64: f10.v1.ListDaysResponse.projects:type_name -> f10.v1.ProjectDay
-	39, // 65: f10.v1.ListDaysResponse.links:type_name -> f10.v1.ProjectLink
-	3,  // 66: f10.v1.ProjectDay.day:type_name -> f10.v1.Day
-	38, // 67: f10.v1.ProjectDay.asks:type_name -> f10.v1.DayAsk
-	14, // 68: f10.v1.DayService.GetDay:input_type -> f10.v1.GetDayRequest
-	16, // 69: f10.v1.DayService.ProposeDay:input_type -> f10.v1.ProposeDayRequest
-	18, // 70: f10.v1.DayService.EditDay:input_type -> f10.v1.EditDayRequest
-	20, // 71: f10.v1.DayService.MoveTask:input_type -> f10.v1.MoveTaskRequest
-	27, // 72: f10.v1.DayService.OpenPick:input_type -> f10.v1.OpenPickRequest
-	29, // 73: f10.v1.DayService.GetPick:input_type -> f10.v1.GetPickRequest
-	31, // 74: f10.v1.DayService.AnswerPick:input_type -> f10.v1.AnswerPickRequest
-	33, // 75: f10.v1.DayService.CancelPick:input_type -> f10.v1.CancelPickRequest
-	6,  // 76: f10.v1.DayService.GetCandidates:input_type -> f10.v1.GetCandidatesRequest
-	8,  // 77: f10.v1.DayService.MarkCandidate:input_type -> f10.v1.MarkCandidateRequest
-	35, // 78: f10.v1.DayService.ListDays:input_type -> f10.v1.ListDaysRequest
-	15, // 79: f10.v1.DayService.GetDay:output_type -> f10.v1.GetDayResponse
-	17, // 80: f10.v1.DayService.ProposeDay:output_type -> f10.v1.ProposeDayResponse
-	19, // 81: f10.v1.DayService.EditDay:output_type -> f10.v1.EditDayResponse
-	21, // 82: f10.v1.DayService.MoveTask:output_type -> f10.v1.MoveTaskResponse
-	28, // 83: f10.v1.DayService.OpenPick:output_type -> f10.v1.OpenPickResponse
-	30, // 84: f10.v1.DayService.GetPick:output_type -> f10.v1.GetPickResponse
-	32, // 85: f10.v1.DayService.AnswerPick:output_type -> f10.v1.AnswerPickResponse
-	34, // 86: f10.v1.DayService.CancelPick:output_type -> f10.v1.CancelPickResponse
-	7,  // 87: f10.v1.DayService.GetCandidates:output_type -> f10.v1.GetCandidatesResponse
-	9,  // 88: f10.v1.DayService.MarkCandidate:output_type -> f10.v1.MarkCandidateResponse
-	36, // 89: f10.v1.DayService.ListDays:output_type -> f10.v1.ListDaysResponse
-	79, // [79:90] is the sub-list for method output_type
-	68, // [68:79] is the sub-list for method input_type
-	68, // [68:68] is the sub-list for extension type_name
-	68, // [68:68] is the sub-list for extension extendee
-	0,  // [0:68] is the sub-list for field type_name
+	41, // 0: f10.v1.Day.groups:type_name -> f10.v1.DayGroup
+	11, // 1: f10.v1.Day.tasks:type_name -> f10.v1.DayTask
+	13, // 2: f10.v1.Day.left_out:type_name -> f10.v1.DayOut
+	14, // 3: f10.v1.Day.moved:type_name -> f10.v1.DayMoved
+	42, // 4: f10.v1.Day.checked_at:type_name -> google.protobuf.Timestamp
+	5,  // 5: f10.v1.Day.candidates:type_name -> f10.v1.DayCandidate
+	4,  // 6: f10.v1.Day.teammates:type_name -> f10.v1.DayTeammate
+	43, // 7: f10.v1.DayTeammate.task:type_name -> f10.v1.TaskRef
+	43, // 8: f10.v1.DayCandidate.task:type_name -> f10.v1.TaskRef
+	44, // 9: f10.v1.DayCandidate.pr:type_name -> f10.v1.PrRef
+	45, // 10: f10.v1.DayCandidate.progress:type_name -> f10.v1.Progress
+	6,  // 11: f10.v1.DayCandidate.why:type_name -> f10.v1.CandidateWhy
+	43, // 12: f10.v1.CandidateWhy.related:type_name -> f10.v1.TaskRef
+	46, // 13: f10.v1.GetCandidatesRequest.caller:type_name -> f10.v1.CallerContext
+	5,  // 14: f10.v1.GetCandidatesResponse.candidates:type_name -> f10.v1.DayCandidate
+	5,  // 15: f10.v1.GetCandidatesResponse.hidden:type_name -> f10.v1.DayCandidate
+	42, // 16: f10.v1.GetCandidatesResponse.read_at:type_name -> google.protobuf.Timestamp
+	46, // 17: f10.v1.MarkCandidateRequest.caller:type_name -> f10.v1.CallerContext
+	43, // 18: f10.v1.DayTask.task:type_name -> f10.v1.TaskRef
+	44, // 19: f10.v1.DayTask.pr:type_name -> f10.v1.PrRef
+	43, // 20: f10.v1.DayTask.after:type_name -> f10.v1.TaskRef
+	47, // 21: f10.v1.DayTask.window:type_name -> f10.v1.DayWindow
+	0,  // 22: f10.v1.DayTask.state:type_name -> f10.v1.DayTaskState
+	42, // 23: f10.v1.DayTask.landed_at:type_name -> google.protobuf.Timestamp
+	12, // 24: f10.v1.DayTask.carried:type_name -> f10.v1.DayCarried
+	48, // 25: f10.v1.DayTask.next:type_name -> f10.v1.Next
+	45, // 26: f10.v1.DayTask.progress:type_name -> f10.v1.Progress
+	49, // 27: f10.v1.DayTask.members:type_name -> f10.v1.BundleMember
+	43, // 28: f10.v1.DayOut.task:type_name -> f10.v1.TaskRef
+	43, // 29: f10.v1.DayMoved.task:type_name -> f10.v1.TaskRef
+	47, // 30: f10.v1.DayMoved.window:type_name -> f10.v1.DayWindow
+	46, // 31: f10.v1.GetDayRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 32: f10.v1.GetDayResponse.day:type_name -> f10.v1.Day
+	50, // 33: f10.v1.ProposeDayRequest.proposal:type_name -> f10.v1.DayProposed
+	46, // 34: f10.v1.ProposeDayRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 35: f10.v1.ProposeDayResponse.day:type_name -> f10.v1.Day
+	51, // 36: f10.v1.EditDayRequest.edit:type_name -> f10.v1.DayEdited
+	46, // 37: f10.v1.EditDayRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 38: f10.v1.EditDayResponse.day:type_name -> f10.v1.Day
+	47, // 39: f10.v1.MoveTaskRequest.window:type_name -> f10.v1.DayWindow
+	46, // 40: f10.v1.MoveTaskRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 41: f10.v1.MoveTaskResponse.day:type_name -> f10.v1.Day
+	1,  // 42: f10.v1.Pick.state:type_name -> f10.v1.PickState
+	42, // 43: f10.v1.Pick.opened_at:type_name -> google.protobuf.Timestamp
+	24, // 44: f10.v1.Pick.projects:type_name -> f10.v1.PickProject
+	26, // 45: f10.v1.Pick.answer:type_name -> f10.v1.PickAnswer
+	42, // 46: f10.v1.Pick.waited_at:type_name -> google.protobuf.Timestamp
+	25, // 47: f10.v1.PickProject.tasks:type_name -> f10.v1.PickTask
+	43, // 48: f10.v1.PickTask.task:type_name -> f10.v1.TaskRef
+	44, // 49: f10.v1.PickTask.pr:type_name -> f10.v1.PrRef
+	27, // 50: f10.v1.PickAnswer.picked:type_name -> f10.v1.PickChoice
+	2,  // 51: f10.v1.PickAnswer.way:type_name -> f10.v1.PickWay
+	42, // 52: f10.v1.PickAnswer.at:type_name -> google.protobuf.Timestamp
+	23, // 53: f10.v1.OpenPickRequest.pick:type_name -> f10.v1.Pick
+	46, // 54: f10.v1.OpenPickRequest.caller:type_name -> f10.v1.CallerContext
+	23, // 55: f10.v1.OpenPickResponse.pick:type_name -> f10.v1.Pick
+	23, // 56: f10.v1.OpenPickResponse.answered:type_name -> f10.v1.Pick
+	46, // 57: f10.v1.GetPickRequest.caller:type_name -> f10.v1.CallerContext
+	23, // 58: f10.v1.GetPickResponse.pick:type_name -> f10.v1.Pick
+	27, // 59: f10.v1.AnswerPickRequest.picked:type_name -> f10.v1.PickChoice
+	2,  // 60: f10.v1.AnswerPickRequest.way:type_name -> f10.v1.PickWay
+	46, // 61: f10.v1.AnswerPickRequest.caller:type_name -> f10.v1.CallerContext
+	23, // 62: f10.v1.AnswerPickResponse.pick:type_name -> f10.v1.Pick
+	46, // 63: f10.v1.CancelPickRequest.caller:type_name -> f10.v1.CallerContext
+	23, // 64: f10.v1.CancelPickResponse.pick:type_name -> f10.v1.Pick
+	46, // 65: f10.v1.ListDaysRequest.caller:type_name -> f10.v1.CallerContext
+	38, // 66: f10.v1.ListDaysResponse.projects:type_name -> f10.v1.ProjectDay
+	40, // 67: f10.v1.ListDaysResponse.links:type_name -> f10.v1.ProjectLink
+	3,  // 68: f10.v1.ProjectDay.day:type_name -> f10.v1.Day
+	39, // 69: f10.v1.ProjectDay.asks:type_name -> f10.v1.DayAsk
+	15, // 70: f10.v1.DayService.GetDay:input_type -> f10.v1.GetDayRequest
+	17, // 71: f10.v1.DayService.ProposeDay:input_type -> f10.v1.ProposeDayRequest
+	19, // 72: f10.v1.DayService.EditDay:input_type -> f10.v1.EditDayRequest
+	21, // 73: f10.v1.DayService.MoveTask:input_type -> f10.v1.MoveTaskRequest
+	28, // 74: f10.v1.DayService.OpenPick:input_type -> f10.v1.OpenPickRequest
+	30, // 75: f10.v1.DayService.GetPick:input_type -> f10.v1.GetPickRequest
+	32, // 76: f10.v1.DayService.AnswerPick:input_type -> f10.v1.AnswerPickRequest
+	34, // 77: f10.v1.DayService.CancelPick:input_type -> f10.v1.CancelPickRequest
+	7,  // 78: f10.v1.DayService.GetCandidates:input_type -> f10.v1.GetCandidatesRequest
+	9,  // 79: f10.v1.DayService.MarkCandidate:input_type -> f10.v1.MarkCandidateRequest
+	36, // 80: f10.v1.DayService.ListDays:input_type -> f10.v1.ListDaysRequest
+	16, // 81: f10.v1.DayService.GetDay:output_type -> f10.v1.GetDayResponse
+	18, // 82: f10.v1.DayService.ProposeDay:output_type -> f10.v1.ProposeDayResponse
+	20, // 83: f10.v1.DayService.EditDay:output_type -> f10.v1.EditDayResponse
+	22, // 84: f10.v1.DayService.MoveTask:output_type -> f10.v1.MoveTaskResponse
+	29, // 85: f10.v1.DayService.OpenPick:output_type -> f10.v1.OpenPickResponse
+	31, // 86: f10.v1.DayService.GetPick:output_type -> f10.v1.GetPickResponse
+	33, // 87: f10.v1.DayService.AnswerPick:output_type -> f10.v1.AnswerPickResponse
+	35, // 88: f10.v1.DayService.CancelPick:output_type -> f10.v1.CancelPickResponse
+	8,  // 89: f10.v1.DayService.GetCandidates:output_type -> f10.v1.GetCandidatesResponse
+	10, // 90: f10.v1.DayService.MarkCandidate:output_type -> f10.v1.MarkCandidateResponse
+	37, // 91: f10.v1.DayService.ListDays:output_type -> f10.v1.ListDaysResponse
+	81, // [81:92] is the sub-list for method output_type
+	70, // [70:81] is the sub-list for method input_type
+	70, // [70:70] is the sub-list for extension type_name
+	70, // [70:70] is the sub-list for extension extendee
+	0,  // [0:70] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_day_proto_init() }
@@ -3462,7 +3532,7 @@ func file_f10_v1_day_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_day_proto_rawDesc), len(file_f10_v1_day_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   37,
+			NumMessages:   38,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

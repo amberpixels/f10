@@ -39,7 +39,8 @@ func Derive(f Facts, now, since time.Time) Board {
 	}
 
 	rows := gather(f, since)
-	link(f, rows)
+	b.Reader = reader(f, rows)
+	link(f, b.Reader, rows)
 
 	for _, r := range rows {
 		r.stage(f.Local != nil, since)

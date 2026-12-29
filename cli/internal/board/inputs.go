@@ -194,6 +194,16 @@ type SavedPool struct {
 	// where the reader is not known, and every task then counts as theirs
 	Own   func(assignee string) bool
 	Known bool
+	// Unnamed is who the reader is known as where nothing says which tracker
+	// name is theirs, nil otherwise
+	Unnamed *Unnamed
+}
+
+// Unnamed is a reader whose tracker name is not known, by what is.
+type Unnamed struct {
+	Email, Login string
+	// Entry is the name of their entry in the people map, "" with none
+	Entry string
 }
 
 // SavedPoolOf is the pool of the project's saved board, with the status
@@ -212,14 +222,35 @@ func SavedPoolOf(ctx context.Context, project, main string, people []lookaround.
 		email, _ = gitx.Config(ctx, main, "user.email")
 	}
 
-	return SavedPool{
+	return poolFor(f, snap.ReadAt[lookaround.SourceTracker], time.Now(), people, email), true
+}
+
+// poolFor is the pool of f as the reader who commits as email sees it. The
+// rows say which tracker name is theirs, since the pool has assignees alone.
+//
+//nolint:lostfield // reads the pool out of the facts: nothing is converted field by field
+func poolFor(
+	f lookaround.Facts, readAt, now time.Time, people []lookaround.Person, email string,
+) SavedPool {
+	f.People = people
+	me := lookaround.Derive(f, now, now.Add(-StateWindow)).Reader
+
+	out := SavedPool{
 		Tasks:  f.Pool,
-		ReadAt: snap.ReadAt[lookaround.SourceTracker],
+		ReadAt: readAt,
 		Own: func(assignee string) bool {
-			return lookaround.OwnAssignee(people, assignee, email, f.Viewer)
+			return me.Is(assignee) || lookaround.OwnAssignee(people, assignee, email, f.Viewer)
 		},
 		Known: email != "" || f.Viewer != "",
-	}, true
+	}
+
+	if out.Known && f.OwnTracker && me.Name == "" && lookaround.TrackerName(people, email, f.Viewer) == "" {
+		out.Unnamed = &Unnamed{
+			Email: email, Login: f.Viewer, Entry: lookaround.MappedName(people, email, f.Viewer),
+		}
+	}
+
+	return out
 }
 
 // overlaid lays the changes recorded since each source was read over a
@@ -329,7 +360,7 @@ func Owned(ctx context.Context, b lookaround.Board) ([]bool, bool) {
 	}
 
 	for i, r := range b.Rows {
-		out[i] = lookaround.Own(b.People, r.Who.Person, email, b.Viewer)
+		out[i] = r.Own || lookaround.Own(b.People, r.Who.Person, email, b.Viewer)
 	}
 
 	return out, true
@@ -429,6 +460,8 @@ func inputs(
 		Project: lookaround.Project{ID: place.Project, Name: t.Layout.Project, Remote: remote},
 		Prefix:  t.Effective.IDPrefix,
 		Since:   since,
+
+		OwnTracker: t.Driver() != nil,
 	}
 
 	if !remote {

@@ -82,9 +82,9 @@ func (r *row) progress() *Progress {
 	p.Holds = r.holds(p.Step)
 	r.move(p, behind)
 
-	// the reader's own row is their move too, where the people map or the
-	// host login names them as its person
-	if p.Mover == MoverPerson && p.Who != "" && (p.Who == r.viewer || forge.SameLogin(p.Who, r.viewerLogin)) {
+	// a move that names the reader, or the person of a row that is theirs
+	if p.Mover == MoverPerson && p.Who != "" &&
+		(p.Who == r.viewer || forge.SameLogin(p.Who, r.viewerLogin) || r.Own && p.Who == r.Who.Person) {
 		p.Viewer = true
 	}
 

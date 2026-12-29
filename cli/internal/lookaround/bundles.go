@@ -145,8 +145,9 @@ func absorb(f Facts, absorbed []PR, find func(string) *row) {
 }
 
 // isViewer reports who naming the board's reader, by the name the people
-// map gives them, their host login, or an identity the map joins to them.
-func isViewer(f Facts, who string) bool {
+// map gives them, their host login, their tracker name, or an identity the
+// map joins to them.
+func isViewer(f Facts, me Reader, who string) bool {
 	if who == "" {
 		return false
 	}
@@ -156,7 +157,7 @@ func isViewer(f Facts, who string) bool {
 	switch {
 	case viewer != "" && strings.EqualFold(who, viewer):
 		return true
-	case forge.SameLogin(who, f.Viewer):
+	case forge.SameLogin(who, f.Viewer), me.Is(who):
 		return true
 	}
 
@@ -166,7 +167,7 @@ func isViewer(f Facts, who string) bool {
 // link joins each bundle's rows under its lead: the branch record's riders,
 // then the state block's, then the tasks merged into the branch. It also
 // reads each row's sign-off, and what its bar waits for.
-func link(f Facts, rows []*row) {
+func link(f Facts, me Reader, rows []*row) {
 	index := map[string]*row{}
 	for _, r := range rows {
 		index[strings.ToUpper(r.Key)] = r
@@ -182,7 +183,7 @@ func link(f Facts, rows []*row) {
 		}
 
 		if s, ok := f.Local.SignOffs[bundle.Key(r.Key)]; ok {
-			r.signOff = &SignOff{Who: s.Who, Given: s.Given, By: s.By, At: s.At, Viewer: isViewer(f, s.Who)}
+			r.signOff = &SignOff{Who: s.Who, Given: s.Given, By: s.By, At: s.At, Viewer: isViewer(f, me, s.Who)}
 			r.SignOff = r.signOff
 		}
 	}

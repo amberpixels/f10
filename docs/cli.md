@@ -1834,7 +1834,7 @@ The rest of `f10.v1` and `agents.v1` serve tasks, runs, the board, events and ag
   Their output, `--json` shapes and exit codes are what they were in process, with one difference in timing. A write prints what the daemon wrote for it: its stdout, then its stderr. So the lines a command reports while it works, such as `f10 finish` waiting on checks, print once the call returns, not as they happen. A read renders the model the daemon read, with the command's own renderer. A refusal carries its exit code and what the command printed before it failed.
   Each call passes where it runs: its directory and `-C` checkout, its Claude session and its Herdr workspace. It also passes its environment, and whether its output is a terminal, for links. The daemon honors that only on the socket.
   `GetBoard` takes a `freshness`. Unset, it reads every source, as `f10 board` does. `BOARD_FRESHNESS_SAVED` returns the board as last read and saved, at once, with the time of that read in `generated_at`, and reads in full when none is saved. The reply's `saved` says which it was. A client draws a saved board with its age, then asks again with `freshness` unset and replaces it. Two full reads of one project asked for at the same time share one read. Only a checkout's state view over its default window is saved (`docs/board.md`, **Sources**).
-  A state board's rows carry `mine`, true for a row of this machine's user. The user is the person their git `user.email` in the main checkout and their host login resolve to. Both resolve through the same `people` map that groups the rows, so a row is never marked for one person and grouped under another. The login is read beside the board's sources and saved with them. The Board JSON does not carry the mark.
+  A state board's rows carry `mine`, true for a row of this machine's user. The user is the person their git `user.email` in the main checkout and their host login resolve to. Both resolve through the same `people` map that groups the rows, so a row the map claims is never marked for one person and grouped under another. A row whose request the login authored is theirs too, and so is each row under their tracker name, which is learned as **Your tracker name** says. The login is read beside the board's sources and saved with them. The Board JSON does not carry the mark.
   `GetTaskCard` returns everything about one task in one call, each part absent when it does not exist. It returns the task's ref, its PR with checks and review state, and the PRs of its earlier review series. It returns its demo, which is a local page, a published url or both. It returns its plan, its verdicts with what the run did with each, and its findings by round with the verdict and reason resolve gave each. It returns its handoff. It returns the tasks it waits on, each with its title. It reads the saved board first, then the ledger's task refs, and asks the tracker only for a task neither knows. `ListArtifacts` also lists what finish and a re-plan archived, marked `archived`. An archived file has a name the live one cannot have: `archive/FT-12` or `archive/FT-12.1` for a plan or a handoff, and `FT-12.1/2` for round 2 of a findings series. The card's `board_at` is when the saved board behind its stage, PR and review state was read. `FindTasks` lists the tasks this machine has read whose id or title contains a query, from the ledger alone.
   When the daemon cannot start, the command fails with the daemon's error. Off unix, where no daemon runs, the commands serve the same API in their own process.
   `f10 finish` run from the task's own workspace closes that workspace itself, after it printed the report, because a close inside the daemon would end the command before it printed anything.
@@ -2368,6 +2368,11 @@ Checkouts of one repository are read once, from the first given; a repository na
   A row's `who.person` is the tracker assignee's person, else the request author's, else the first committer's; without a map, or with none matching, it is that identity as the source spelled it, so a tracker name and a host login stay two names until the map joins them.
   Where the tracker is the host's issues the assignee is a login, which `host` claims as well, so `tracker` is for a tracker of its own.
 
+  **Your tracker name** is learned where the map does not give it, so your own work is known with no map. It is the assignee of the tasks whose requests your host login authored, those open or merged in the last week.
+  A name another login authored a request under too is left out, and so is one the map gives to somebody else. With two names left none is taken, because a wrong one would make a teammate's whole backlog yours.
+  Where nothing gives the name, the Candidates page and `f10 day candidates` say so, with the entry to write.
+  When your only request is on a teammate's task and they have none of their own, their name can be taken for yours. An entry that gives the name to them (`{name: ben, tracker: Ben Kay}`) corrects it.
+
   ```yaml
   ---
   groups:
@@ -2448,6 +2453,7 @@ It also holds what was put off, and lists the candidates to add.
 
 - **Whose work.** A Day holds the person's own tasks and the teammates' ones they took over by starting them on this machine.
   A proposal that places any other teammate's task is refused, naming the entry, unless the person added that task themselves, on the page or with `f10 day add`.
+  A teammate's task that an earlier proposal placed leaves the open Day on the next read, and one line on the page and in `f10 day` names it and whose it is. It stays when you added it, put it off to that date, or have a task in its bundle, when it is finished, and when the board cannot tell that it is somebody else's.
   A task nobody is named on, with no assignee, no request and no commit, is nobody else's and counts as the reader's.
   A board that cannot tell who its reader is, with no host login and no git email, counts every row as theirs.
 - **The order comes from the facts.** For today and later dates the daemon orders the open tasks on every read, from the board as it stands:
@@ -2542,11 +2548,13 @@ It also holds what was put off, and lists the candidates to add.
   It is there by the move alone. A proposal for that date can neither leave it out nor rewrite its reason and window, and only the person can.
   If nobody saves a Day on the date it moved to, it is carried into the first later date that is read.
 - **A past Day** takes no change, and still takes the host's word that a request landed.
-- **The page** (`/day`) opens with a timeline, a circle per task in order.
-  The timeline never scrolls sideways. Up to twelve tasks get a column each at any width. Past that the finished ones become one mark with their count, and when the open ones still do not fit, the last column says how many more there are. The groups' reasons are listed under it.
+- **The page** (`/day`) opens with a timeline, a circle per open task in order.
+  The finished tasks are one filled mark at its start with their count, and a click on it opens their cards.
+  The timeline never scrolls sideways. It holds up to twelve columns at any width, and when the open tasks do not fit, the last one says how many more there are.
+  Each group is named once above its first tasks, and listed with its reason under the timeline. On a phone, and past eight columns, the line above the tasks has only the group's colour. A phone shows each task's place without its name, which the cards carry.
   A circle's area follows the lines changed, and its colour is its group.
   An arc joins a task to one it waits on.
-  A finished task is filled and the next one is ringed.
+  The next task is ringed.
   Three groups have a colour of their own and any further group shares a neutral one. Every group is named in the legend and on its cards.
   Cards follow in the same order, the open ones in front and the finished ones folded under their count. Then come the tasks put off and the candidates.
   A caller with the `day` scope can move a task up or down, change its group or note, and add or remove a task.

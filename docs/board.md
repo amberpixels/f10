@@ -53,7 +53,7 @@ The state view:
 **Several projects** (`f10 board --all`, `--group`, more than one `-C`) print a JSON array of these documents, one per project in scope order; a project nothing could read is a document with every source failed and no rows.
 
 **People.** `who.person` is the one name a row groups under: the tracker assignee, else the request's author, else the first committer, each mapped through the user's people map (`~/.f10/board.md`, `docs/cli.md`) where one person claims that identity.
-With no map, or none claiming it, `person` is that identity as its source spelled it, in the same order: a tracker name on a task-only row, a host login on a request's row, an email on a row with only commits, so one person can sit under two headings until the map joins them.
+With no map, or none claiming it, `person` is that identity as its source spelled it, in the same order: a tracker name on a task-only row, a host login on a request's row, an email on a row with only commits, so one person can sit under two headings until the map joins them. Your own rows are known without it ([cli.md](cli.md), **Your tracker name**), and this grouping does not change.
 
 | field | meaning |
 |---|---|

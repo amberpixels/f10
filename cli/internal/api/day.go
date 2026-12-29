@@ -551,20 +551,78 @@ func (src daySources) whose() func(row lookaround.Row) (mine, taken bool) {
 	}
 }
 
+// askedFor reports a task the person put in the Day themselves: they added
+// it, or put it off to this date.
+func askedFor(t day.Task) bool {
+	return t.Carried != nil || slices.Contains(t.Yours, day.YoursAdded)
+}
+
+// openDay is the Day of date without the teammates' open tasks an earlier
+// proposal placed, and those tasks' rows. Every reader of today's Day takes
+// it from here, so the page, the candidates and the picker agree. A past
+// Day reads as it stood.
+func (src daySources) openDay(log day.Log, date string, rows map[string]lookaround.Row) (day.Day, []lookaround.Row) {
+	d := log.Day(date)
+	if date < src.today() {
+		return d, nil
+	}
+
+	whose := src.whose()
+
+	ours := func(row lookaround.Row) bool {
+		mine, taken := whose(row)
+
+		return mine || taken || !row.Theirs
+	}
+
+	var left []lookaround.Row
+
+	d.Tasks = slices.DeleteFunc(d.Tasks, func(t day.Task) bool {
+		row, held := rows[strings.ToUpper(t.ID)]
+		// a finished task stays: one taken over has lost its worktree by then
+		done := t.State == day.Finished || row.Stage == lookaround.StageDone ||
+			row.Progress != nil && row.Progress.Step == lookaround.StepDone
+
+		if !held || done || askedFor(t) || ours(row) {
+			return false
+		}
+
+		// one request lands a bundle, so any member of the reader's keeps it
+		lead := row
+		if row.In != "" {
+			lead = rows[strings.ToUpper(row.In)]
+		}
+
+		if b := lead.Bundle; b != nil && slices.ContainsFunc(b.Members, func(m lookaround.Member) bool {
+			member, held := rows[strings.ToUpper(m.Key)]
+
+			return held && ours(member)
+		}) {
+			return false
+		}
+
+		left = append(left, row)
+
+		return true
+	})
+
+	return d, left
+}
+
 // theirs refuses a proposal that places a teammate's task: one the board
 // holds that is neither the reader's nor taken over, unless the person
-// added it to the Day themselves.
+// put it in the Day themselves.
 func (src daySources) theirs(rows map[string]lookaround.Row, date string, items []*f10v1.DayItem) error {
 	log, err := src.log()
 	if err != nil {
 		return err
 	}
 
-	added := map[string]bool{}
+	asked := map[string]bool{}
 
 	for _, t := range log.Day(date).Tasks {
-		if slices.Contains(t.Yours, day.YoursAdded) {
-			added[strings.ToUpper(t.ID)] = true
+		if askedFor(t) {
+			asked[strings.ToUpper(t.ID)] = true
 		}
 	}
 
@@ -572,7 +630,7 @@ func (src daySources) theirs(rows map[string]lookaround.Row, date string, items 
 
 	for i, it := range items {
 		row, held := rows[strings.ToUpper(it.GetTask())]
-		if !held || added[strings.ToUpper(it.GetTask())] {
+		if !held || asked[strings.ToUpper(it.GetTask())] {
 			continue
 		}
 
@@ -1044,8 +1102,8 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 		return nil, err
 	}
 
-	d := log.Day(date)
 	rows := src.rows()
+	d, left := src.openDay(log, date, rows)
 
 	// a past Day reads as it stood, so only today's and later ones fold
 	if date >= src.today() {
@@ -1092,6 +1150,10 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 
 	for _, m := range d.Moved {
 		want(m.Task)
+	}
+
+	for _, r := range left {
+		want(r.Key)
 	}
 
 	refs := map[string]ledger.TaskRef{}
@@ -1145,6 +1207,10 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 
 	for _, o := range d.LeftOut {
 		out.LeftOut = append(out.LeftOut, &f10v1.DayOut{Task: ref(o.Task), Reason: o.Reason, Yours: o.Yours})
+	}
+
+	for _, r := range left {
+		out.Teammates = append(out.Teammates, &f10v1.DayTeammate{Task: ref(r.Key), Who: r.Who.Person})
 	}
 
 	for _, m := range d.Moved {

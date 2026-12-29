@@ -113,7 +113,7 @@ Agents and Inbox span projects and keep the built-in look.
   `mine` and `others` are the board's open rows, yours and everyone else's.
   Rows that share a request are one row that names its tasks.
   Finished rows follow the blocks in one fold, yours first, whatever the layout declares.
-- `timeline` is the Day's circles, each with its place and its short name under it and its group named above it.
+- `timeline` is the Day's open tasks as circles, each with its place and its short name under it and its group named above it. The finished ones are one mark with their count.
   The short name is the label the proposal gave the task, else its title cut to two lines.
   `cards` is its tasks in order with the form that adds one, and each card's editing is folded until it is opened.
   The finished tasks are folded under their count.

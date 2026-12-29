@@ -34,6 +34,9 @@ type Facts struct {
 	// rows are the user's own. It is "" where the host was not asked or did
 	// not say
 	Viewer string
+	// OwnTracker says the tasks come from a tracker apart from the host, so an
+	// assignee is a name and not a login
+	OwnTracker bool `json:",omitempty"`
 
 	// the feed's: what the host did in the window, each started task's
 	// other requests by id, and a local-only checkout's branch tips

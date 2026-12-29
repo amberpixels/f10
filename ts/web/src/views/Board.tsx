@@ -9,7 +9,7 @@ import {
 } from "../../../gen/f10/v1/board_pb";
 import { message } from "../api";
 import { ago } from "../format";
-import { api, projects, rememberTitles, setProject } from "../store";
+import { api, bound, projects, rememberTitles, setProject } from "../store";
 import { PrLink, ProjectPicker, Section, TaskLink, usePickedProject } from "./common";
 
 /** NextLine is a row's next move: its sentence, else the command a row
@@ -100,9 +100,11 @@ export function Board(props: { project: string }) {
 
   return (
     <Section title="Changes">
-      <div class="card form">
-        <ProjectPicker projects={projects.value} value={project} onChange={pick} />
-      </div>
+      {!bound.value && (
+        <div class="card form">
+          <ProjectPicker projects={projects.value} value={project} onChange={pick} />
+        </div>
+      )}
       {error && <p class="error">{error}</p>}
       {busy && !board && <p class="muted">Loading…</p>}
       {failed.map((s) => (

@@ -61,7 +61,15 @@ func progressOf(r lookaround.Row, runs []*state.Run, project, checkout string) *
 		return nil
 	}
 
-	return progressMsg(r.Progress.WithRun(liveRunOf(runs, r, checkout)), project)
+	run := liveRunOf(runs, r, checkout)
+	p := r.Progress.WithRun(run)
+
+	// a question asked on the reader's own row is theirs to answer
+	if run != nil && run.Ask != "" && p.Mover == lookaround.MoverPerson && r.Own {
+		p.Viewer = true
+	}
+
+	return progressMsg(p, project)
 }
 
 // progressMsg is a progress as the messages carry it, each part given its

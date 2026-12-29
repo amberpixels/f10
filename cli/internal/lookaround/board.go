@@ -33,6 +33,8 @@ type Board struct {
 	// which rows are the user's, which is the reader's fact and not the board's
 	People []Person `json:"-"`
 	Viewer string   `json:"-"`
+	// Reader is what the rows and the people map settle about them
+	Reader Reader `json:"-"`
 }
 
 // Project names the project the board is about.
@@ -192,6 +194,11 @@ type Row struct {
 	Bundle *Bundle `json:"bundle,omitempty"`
 	// SignOff is the row's own, nil for a task nobody has to accept
 	SignOff *SignOff `json:"sign_off,omitempty"`
+
+	// Own marks the reader's row and Theirs one known to be somebody else's.
+	// Neither is set where the board cannot tell. Off the JSON, as Viewer is
+	Own    bool `json:"-"`
+	Theirs bool `json:"-"`
 }
 
 // A Bundle is the tasks one request delivers, the lead first, each once.
