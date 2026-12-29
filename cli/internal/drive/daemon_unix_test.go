@@ -50,10 +50,9 @@ func shortRunDir(t *testing.T) string {
 	return dir
 }
 
-// heldBatch is waitsForDrain, except that a drain waits for release. A client
-// keeps a stopping daemon only while a batch still runs there, so a batch that
-// drained at once would race the test's next call. The wait also ends with the
-// run dir, so a test that fails first leaves no shell behind.
+// heldBatch is waitsForDrain, except that it drains only after release. A client
+// keeps a stopping daemon only while a batch runs there, so one that drained at
+// once would race the next call. A removed dir also ends it, so no shell is left.
 func heldBatch(t *testing.T, dir string) (string, func()) {
 	t.Helper()
 
