@@ -26,6 +26,12 @@ func WarnDropped(w io.Writer, tracker, flag, value, still string) {
 	ui.Warnf(w, "%s has no field for %s %s, so it was dropped; %s", tracker, flag, value, still)
 }
 
+// warnUnconfirmed says a property was sent but could not be read back, since
+// GitLab reports no error for one its tier does not store.
+func warnUnconfirmed(w io.Writer, value string, err error) {
+	ui.Warnf(w, "--set %s was sent, but reading the issue back failed, so it is not confirmed: %v", value, err)
+}
+
 // Args is the props as the tracker driver's flags.
 func (p Props) Args() []string {
 	var args []string

@@ -852,7 +852,8 @@ An older one drops the property with a warning, and capture sets it with `f10 ta
 
 On GitHub issues with no driver, each property lands in the repository's issue Field of the same name, and a select takes an option's name.
 A key that names no field is dropped with a warning on stderr and the issue is still created, and a value that is not an option creates nothing.
-GitLab issues have no such fields, so `f10 task create --set` there drops each one with the warning.
+Issues on GitLab take five keys, which [`f10 task create`](cli.md#create) describes: `weight`, `due_date`, `estimate`, `epic` and `confidential`.
+Any other key is dropped the same way.
 
 The assignee and the milestone are flags of their own (`--assignee`, `--milestone`), so they need no Properties entry.
 Capture sets one when the description states it, or when the capture overlay gives the rule that chooses it:
@@ -863,6 +864,7 @@ Capture sets one when the description states it, or when the capture overlay giv
 ```
 
 A tracker with no place for one drops it with a warning and still creates the task.
-Where the tracker's update takes a dropped assignee, as on GitHub and GitLab, capture sets it on the created task with `f10 task update`.
-A milestone is set only through a driver that takes `--milestone`.
-GitHub and GitLab issues and local task files drop it today, on create and on update, so there capture's report names the milestone it could not set.
+Where the tracker's update takes a dropped assignee, as on GitHub, capture sets it on the created task with `f10 task update`.
+A milestone is set through a driver that takes `--milestone`, or on a GitLab issue.
+GitHub issues and local task files drop it today, on create and on update, so there capture's report names the milestone it could not set.
+GitLab issues take the assignee and the milestone, on create and on update.

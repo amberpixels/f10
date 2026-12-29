@@ -741,9 +741,37 @@ func (s HostSource) Relink(ctx context.Context, _ io.Writer, r ref.Ref, parent, 
 	return err
 }
 
-func (s HostSource) SetAfter(ctx context.Context, _ io.Writer, r, base ref.Ref) error {
-	return s.h.SetAfter(ctx, r.Number, base.ID)
+// SetAfter also moves a GitLab issue's link from the base the line named to
+// base. The line is what every reader follows, so a link that fails is a
+// warning, and a base that is no issue of this project gets no link.
+func (s HostSource) SetAfter(ctx context.Context, warnTo io.Writer, r, base ref.Ref) error {
+	was, err := s.h.SetAfter(ctx, r.Number, base.ID)
+	if err != nil || !s.h.GitLab() || was == base.ID {
+		return err
+	}
+
+	if was != "" {
+		// a hand-typed line may name no task at all, which unlinks nothing
+		if former, err := s.t.Reference(ctx, was); err == nil && linkable(former) {
+			if err := s.h.UnlinkIssue(ctx, r.Number, former.Number); err != nil {
+				// a warning on stderr, so the ids stay plain
+				ui.Warnf(warnTo, "%s is still linked to %s: %v; remove the link by hand",
+					r.ID, former.ID, err)
+			}
+		}
+	}
+
+	if linkable(base) {
+		if err := s.h.LinkIssue(ctx, r.Number, base.Number); err != nil {
+			ui.Warnf(warnTo, "%s was not linked to %s: %v; its After: line names %s",
+				r.ID, base.ID, err, base.ID)
+		}
+	}
+
+	return nil
 }
+
+func linkable(r ref.Ref) bool { return !r.Transient() && hostops.Linkable(r.Number) }
 
 func (s HostSource) Body(ctx context.Context, r ref.Ref) (TaskBody, error) {
 	iss, err := s.h.Issue(ctx, r.Number)
