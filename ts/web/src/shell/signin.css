@@ -31,6 +31,11 @@
   font: var(--text-title-page);
 }
 
+/* focused to be read out, and no control to ring */
+.f-signin h1:focus {
+  outline: none;
+}
+
 .f-signin p {
   margin: 0;
 }

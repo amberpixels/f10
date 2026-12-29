@@ -81,7 +81,7 @@
   gap: 6px;
 }
 
-.f-report h3 {
+.f-report > .preview > h3 {
   margin: 0;
   color: var(--text);
   font: var(--text-small);

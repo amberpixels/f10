@@ -12,7 +12,7 @@ import { Leaving } from "./shell/Leaving";
 import { isOfOne, landing, pageHref, placeOf } from "./shell/pages";
 import { PageTabs } from "./shell/PageTabs";
 import "./shell/shell.css";
-import { SignIn, Waiting } from "./shell/SignIn";
+import { SignIn } from "./shell/SignIn";
 import { TabBar } from "./shell/TabBar";
 import { TypedProject } from "./shell/TypedProject";
 import { api, bind, hasServers, project, projectsRead, serversOf, start } from "./store";
@@ -171,15 +171,17 @@ export function App() {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (caller.value) {
-      setNote("");
-      setFailed("");
-      return;
-    }
-    if (!link && !token.value) return;
+    // a pasted token signs in without this effect
+    if (caller.value) setNote("");
+    if (caller.value || (!link && !token.value)) return;
     setBusy(true);
     (link ? link.signIn() : askWho())
-      .then(() => setLink(null))
+      .then(() => {
+        // a later sign-out has its own reason
+        setNote("");
+        setFailed("");
+        setLink(null);
+      })
       .catch((e) => {
         if (!link && unauthenticated(e)) return setFailed("");
         if (!link || !refusedForGood(e)) return setFailed(message(e));
@@ -191,7 +193,7 @@ export function App() {
       .finally(() => setBusy(false));
   }, [link, token.value, attempt]);
 
-  if (!link && !token.value) return <SignIn note={note} />;
-  if (!caller.value) return <Waiting link={!!link} failed={failed} busy={busy} onRetry={() => setAttempt(attempt + 1)} />;
-  return <Shell />;
+  if (caller.value) return <Shell />;
+  const trying = (link || token.value) && { link: !!link, failed, busy, onRetry: () => setAttempt(attempt + 1) };
+  return <SignIn attempt={trying || undefined} note={note} />;
 }

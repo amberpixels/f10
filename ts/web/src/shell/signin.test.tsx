@@ -187,6 +187,24 @@ describe("a dashboard link", () => {
     const root = await open("/#code=old", "f10_kept");
     expect(root.querySelector(".f-shell")).not.toBeNull();
     expect(token.value).toBe("f10_kept");
+
+    // the link's reason is over, so the session's end gives its own
+    dropToken();
+    await settled();
+    expect(root.querySelector(".f-notice")!.textContent).toContain("session has ended");
+  });
+
+  it("keeps one panel, and moves the focus to its title when a retry ends in a refusal", async () => {
+    exchange().mockRejectedValueOnce(silent()).mockRejectedValue(refused("this link was used already"));
+    const root = await open("/#code=old");
+    const panel = root.querySelector(".f-signin");
+    const again = button(root, "Try again")!;
+    again.focus();
+    again.click();
+    await settled();
+    expect(title(root)).toBe("Sign in");
+    expect(root.querySelector(".f-signin")).toBe(panel);
+    expect(document.activeElement).toBe(root.querySelector("h1"));
   });
 
   it("says why a refused code did not sign in, with nothing stored", async () => {

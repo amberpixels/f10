@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 
 import { message, unauthenticated } from "../api";
 import { Button } from "../kit/Button";
@@ -14,14 +14,26 @@ import "./signin.css";
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** Panel is the one panel of every state before the app opens. Its title is announced as it changes. */
+/**
+ * Panel is the one panel of every state before the app opens. A new title
+ * takes the focus when nothing holds it, which is where a pressed button that
+ * went with its state leaves it, so a screen reader hears the change.
+ */
 function Panel(props: { title: string; children: ComponentChildren }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  const said = useRef(props.title);
+  useEffect(() => {
+    if (said.current !== props.title && document.activeElement === document.body) title.current?.focus();
+    said.current = props.title;
+  }, [props.title]);
   return (
     <main class="f-signin">
       <div class="box">
         <Brand />
         <div aria-live="polite">
-          <h1>{props.title}</h1>
+          <h1 ref={title} tabIndex={-1}>
+            {props.title}
+          </h1>
         </div>
         {props.children}
       </div>
@@ -29,36 +41,39 @@ function Panel(props: { title: string; children: ComponentChildren }) {
   );
 }
 
-/** Waiting is a sign-in under way, or one that got no answer. The button stays through a retry, so it keeps the focus. */
-export function Waiting(props: { link: boolean; failed: string; busy: boolean; onRetry: () => void }) {
-  if (!props.failed) {
-    return props.link ? (
-      <Panel title="Signing in">
-        <p class="f-muted">Checking the link that opened this page.</p>
-      </Panel>
-    ) : (
-      <Panel title="Connecting">
-        <p class="f-muted">Asking f10 whether you are still signed in.</p>
+/** A sign-in under way, or one that got no answer. link says it is a dashboard link's, not the stored token's. */
+export type Attempt = { link: boolean; failed: string; busy: boolean; onRetry: () => void };
+
+/**
+ * SignIn is every state before the app opens: the attempt while there is
+ * one, else a device token's form, or on f10's own machine the command that
+ * signs in. note is why a link did not.
+ */
+export function SignIn(props: { attempt?: Attempt; note?: string; local?: boolean }) {
+  const { attempt: a, note } = props;
+  if (a?.failed) {
+    return (
+      <Panel title="f10 did not answer">
+        <Notice tone="bad" fix="Check that its daemon runs, then try again.">
+          {sentence(a.failed)}.
+        </Notice>
+        {/* it stays through a retry, so it keeps the focus */}
+        <Button kind="primary" size="large" busy={a.busy} busyLabel="Trying again" onClick={a.onRetry}>
+          Try again
+        </Button>
       </Panel>
     );
   }
-  return (
-    <Panel title="f10 did not answer">
-      <Notice tone="bad" fix="Check that its daemon runs, then try again.">
-        {sentence(props.failed)}.
-      </Notice>
-      <Button kind="primary" size="large" busy={props.busy} busyLabel="Trying again" onClick={props.onRetry}>
-        Try again
-      </Button>
-    </Panel>
-  );
-}
-
-/** SignIn asks for a device token, or on f10's own machine names the command that signs in. note is why a link did not. */
-export function SignIn(props: { note?: string; local?: boolean }) {
+  if (a) {
+    return (
+      <Panel title={a.link ? "Signing in" : "Connecting"}>
+        <p class="f-muted">{a.link ? "Checking the link that opened this page." : "Asking f10 whether you are still signed in."}</p>
+      </Panel>
+    );
+  }
   const local = props.local ?? loopback();
   const ended = local ? "Your session has ended." : "You were signed out: f10 no longer takes this device's token.";
-  const why = props.note ? `${sentence(props.note)}.` : dropped.value && ended;
+  const why = note ? `${sentence(note)}.` : dropped.value && ended;
   return (
     <Panel title="Sign in">
       {why && <Notice tone="warn">{why}</Notice>}
