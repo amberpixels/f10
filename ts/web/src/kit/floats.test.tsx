@@ -200,6 +200,42 @@ describe("DateField", () => {
     expect(committed).toEqual([]);
   });
 
+  it("commits min when it is picked over an older saved day", async () => {
+    const el = await field("2020-05-05");
+    q<HTMLButtonElement>('button[aria-label="Pick a day for Day"]').click();
+    await settled(120);
+    expect(q("[data-selected]")).toBeNull();
+    q('[data-part=table-cell-trigger][data-value="2026-12-30"]').click();
+    await settled();
+    expect(committed).toEqual(["2026-12-30"]);
+    expect(el.value).toBe("2026-12-30");
+    expect(document.activeElement).toBe(el);
+  });
+
+  it("shows the saved day and what is typed, whatever min and the value do meanwhile", async () => {
+    const onCommit = vi.fn();
+    let set = (_: { value: string; min: string }) => {};
+    const Live = () => {
+      const [p, to] = useState({ value: "2027-02-01", min: "2026-12-30" });
+      set = to;
+      return <DateField label="Day" {...p} onCommit={onCommit} />;
+    };
+    mount(<Live />);
+    await settled();
+    const el = q<HTMLInputElement>("input");
+    set({ value: "2027-02-01", min: "2027-03-01" });
+    await settled();
+    expect(el.value).toBe("2027-02-01");
+    el.focus();
+    el.blur();
+    await settled();
+    expect(onCommit).not.toHaveBeenCalled();
+    await type(el, "2027-05-0");
+    set({ value: "2027-04-09", min: "2027-03-01" });
+    await settled();
+    expect(el.value).toBe("2027-05-0");
+  });
+
   it("moves the calendar by week and month", async () => {
     await field();
     q<HTMLButtonElement>('button[aria-label="Pick a day for Day"]').click();

@@ -1,7 +1,7 @@
 import * as picker from "@zag-js/date-picker";
 import { normalizeProps, useMachine } from "@zag-js/preact";
 import type { ComponentChildren, JSX } from "preact";
-import { useId, useState } from "preact/hooks";
+import { useId, useRef, useState } from "preact/hooks";
 
 import { IconButton } from "./Button";
 import "./datefield.css";
@@ -34,6 +34,7 @@ export function DateField(props: {
   onCommit: (value: string) => void;
 }) {
   const id = useId();
+  const box = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<string>();
   const { value } = props;
   const day = parse(value);
@@ -48,11 +49,13 @@ export function DateField(props: {
     timeZone: props.zone || Intl.DateTimeFormat().resolvedOptions().timeZone,
     disabled: props.disabled,
     min,
-    value: day ? [day] : [],
+    // Zag would raise a saved day before min, show min as chosen, and then hear no change when it is picked
+    value: day && !(min && day.compare(min) < 0) ? [day] : [],
     format: (d) => d.toString(),
     positioning: { strategy: "fixed", placement: "bottom-start", gutter: 4 },
     onValueChange: ({ valueAsString }) => {
       setDraft(undefined);
+      box.current?.focus();
       if (valueAsString[0] && valueAsString[0] !== value) props.onCommit(valueAsString[0]);
     },
   });
@@ -72,7 +75,7 @@ export function DateField(props: {
 
   // The input is ours, not getInputProps: Zag takes the characters allowed from
   // the locale, which drops the hyphens here, and reports an emptied field at once.
-  // The two data attributes are how it finds the input, to give it the focus back after a pick.
+  // Zag must not find it either: it would write a day of its own over the value and the typing.
   const input: JSX.IntrinsicElements["input"] = {
     id: `${id}-in`,
     name: props.name,
@@ -91,8 +94,7 @@ export function DateField(props: {
         <input
           {...input}
           type="text"
-          data-scope="date-picker"
-          data-part="input"
+          ref={box}
           inputmode="numeric"
           autocomplete="off"
           placeholder="YYYY-MM-DD"
