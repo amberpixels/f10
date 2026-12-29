@@ -94,3 +94,17 @@ export function moved(ids: string[], i: number, step: number): string[] {
   [out[i], out[j]] = [out[j], out[i]];
   return out;
 }
+
+const noon = (date: string) => new Date(`${date}T12:00:00Z`);
+
+function written(date: string, opts: Intl.DateTimeFormatOptions): string {
+  const d = noon(date);
+  if (Number.isNaN(d.getTime())) return date;
+  return new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: "UTC" }).format(d);
+}
+
+/** longDate is a YYYY-MM-DD as "Tuesday, 29 December", with its year when it is not the year of today. */
+export function longDate(date: string, today = date): string {
+  const text = `${written(date, { weekday: "long" })}, ${written(date, { day: "numeric", month: "long" })}`;
+  return date.slice(0, 4) === today.slice(0, 4) ? text : `${text} ${date.slice(0, 4)}`;
+}

@@ -25,16 +25,28 @@ function write(value: string | null) {
 export const token = signal<string | null>(read());
 export const caller = signal<Caller | null>(null);
 
+/** Set while nobody is signed in because the daemon refused the token this page held. */
+export const dropped = signal(false);
+
 export function keepToken(t: string, c: Caller) {
+  dropped.value = false;
   write(t);
   token.value = t;
   caller.value = c;
 }
 
 export function forgetToken() {
+  dropped.value = false;
   write(null);
   token.value = null;
   caller.value = null;
+}
+
+/** dropToken forgets a token the daemon refused. A call that was under way when the person signed out says nothing. */
+export function dropToken() {
+  if (!token.value) return;
+  forgetToken();
+  dropped.value = true;
 }
 
 /**

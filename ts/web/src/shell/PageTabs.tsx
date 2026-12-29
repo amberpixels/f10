@@ -6,6 +6,7 @@ import { Icon } from "../kit/Icon";
 import { route } from "../router";
 import { caller, can } from "../session";
 import { project } from "../store";
+import { Brand } from "./Brand";
 import { countOf } from "./counts";
 import { LiveState } from "./LiveState";
 import { landing, pageHref, type Tab, tabOf, tabs } from "./pages";
@@ -29,7 +30,7 @@ export function PageTabs() {
   return (
     <header class="f-frame f-pages">
       <a href={pageHref(landing())} class="home" aria-label="f10, home">
-        {logo.value ? <img src={logo.value} alt={projectLabel(project.value)} /> : <span class="f-brand">F10</span>}
+        {logo.value ? <img src={logo.value} alt={projectLabel(project.value)} /> : <Brand />}
       </a>
       <ProjectSwitcher />
       <nav aria-label="Pages">

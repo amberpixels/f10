@@ -76,7 +76,8 @@ export const P = {
  */
 export function bearer(token: () => string | null, refused: () => void): Interceptor {
   return (next) => async (req) => {
-    const own = req.header.has("Authorization");
+    // a dashboard link's code is refused on its own account too
+    const own = req.header.has("Authorization") || req.method === DaemonService.method.exchangeDashboardCode;
     const t = token();
     if (t && !own) req.header.set("Authorization", `Bearer ${t}`);
     try {
@@ -128,6 +129,20 @@ export function clients(token: () => string | null, refused: () => void): Client
       interceptors: [bearer(token, refused)],
     }),
   );
+}
+
+/** unauthenticated says the daemon answered and refused the token or the code, so sending it again cannot help. */
+export function unauthenticated(e: unknown): boolean {
+  return ConnectError.from(e).code === Code.Unauthenticated;
+}
+
+/** refusedForGood says the daemon answered no, where any other failure may pass. */
+export function refusedForGood(e: unknown): boolean {
+  return unauthenticated(e) || ConnectError.from(e).code === Code.PermissionDenied;
+}
+
+export function notFound(e: unknown): boolean {
+  return ConnectError.from(e).code === Code.NotFound;
 }
 
 /** message is an error as one line for the screen. */

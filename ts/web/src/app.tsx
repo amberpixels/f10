@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { message } from "./api";
+import { message, refusedForGood, unauthenticated } from "./api";
 import { Theme } from "./custom/theme";
 import { EmptyState } from "./kit/EmptyState";
 import { onLink, projectIn, rename, route } from "./router";
@@ -12,6 +12,7 @@ import { Leaving } from "./shell/Leaving";
 import { isOfOne, landing, pageHref, placeOf } from "./shell/pages";
 import { PageTabs } from "./shell/PageTabs";
 import "./shell/shell.css";
+import { SignIn, Waiting } from "./shell/SignIn";
 import { TabBar } from "./shell/TabBar";
 import { TypedProject } from "./shell/TypedProject";
 import { api, bind, hasServers, project, projectsRead, serversOf, start } from "./store";
@@ -23,7 +24,6 @@ import { DayView } from "./views/Day";
 import { DemoView } from "./views/Demo";
 import { CandidatesView } from "./views/Candidates";
 import { Inbox } from "./views/Inbox";
-import { Login } from "./views/Login";
 import { PickView } from "./views/Pick";
 import { ServersView } from "./views/Servers";
 import { Start } from "./views/Start";
@@ -134,73 +134,64 @@ export function Shell() {
 }
 
 /**
- * signIn exchanges the address's one-time code for the local listener's
- * token and keeps it once the daemon accepts it. A code the daemon refuses
- * leaves the session as it was, so a stored token still stands.
+ * linkSignIn signs in with a dashboard link's one-time code, and may be
+ * called again after a failure. The daemon spends the code on the first
+ * exchange, so the token it gave is held here until the daemon says whose it
+ * is, and only then kept.
  */
-export async function signIn(code: string): Promise<void> {
-  const { token: t } = await api.daemon.exchangeDashboardCode({ code });
-  if (!t) throw new Error("the daemon gave no session for this link");
-  const res = await api.daemon.hello({}, { headers: { Authorization: `Bearer ${t}` } });
+export function linkSignIn(code: string): () => Promise<void> {
+  let given = "";
+  return async () => {
+    if (!given) given = (await api.daemon.exchangeDashboardCode({ code })).token;
+    if (!given) throw new Error("the daemon gave no session for this link");
+    const res = await api.daemon.hello({}, { headers: { Authorization: `Bearer ${given}` } });
+    if (!res.caller) throw new Error("the daemon did not say who this session is");
+    keepToken(given, res.caller);
+  };
+}
+
+/** askWho asks who the stored token is. A refused one is dropped on the way. */
+async function askWho(): Promise<void> {
+  const res = await api.daemon.hello({});
   if (!res.caller) throw new Error("the daemon did not say who this session is");
-  keepToken(t, res.caller);
+  caller.value = res.caller;
 }
 
 /** App takes a code from the address, else asks who the stored token is, before anything else loads. */
 export function App() {
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
   // a link that signs in and names a project is the dashboard command's, and the tab is notified of that project alone
-  const [code] = useState(() => {
-    const taken = takeCode();
-    if (taken && projectIn(new URLSearchParams(location.search))) bind();
-    return taken;
+  const [link, setLink] = useState(() => {
+    const code = takeCode();
+    if (code && projectIn(new URLSearchParams(location.search))) bind();
+    return code ? { signIn: linkSignIn(code) } : null;
   });
-  const [exchanging, setExchanging] = useState(!!code);
+  const [note, setNote] = useState("");
+  const [failed, setFailed] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!code) return;
-    signIn(code)
+    if (caller.value) {
+      setNote("");
+      setFailed("");
+      return;
+    }
+    if (!link && !token.value) return;
+    setBusy(true);
+    (link ? link.signIn() : askWho())
+      .then(() => setLink(null))
       .catch((e) => {
+        if (!link && unauthenticated(e)) return setFailed("");
+        if (!link || !refusedForGood(e)) return setFailed(message(e));
         // a spent or expired code: the stored token, if any, is asked next
-        if (!token.value) setError(message(e));
+        setNote(message(e));
+        setFailed("");
+        setLink(null);
       })
-      .finally(() => setExchanging(false));
-  }, [code]);
+      .finally(() => setBusy(false));
+  }, [link, token.value, attempt]);
 
-  useEffect(() => {
-    if (exchanging || !token.value || caller.value) return;
-    setError("");
-    api.daemon
-      .hello({})
-      .then((res) => {
-        caller.value = res.caller ?? null;
-      })
-      .catch((e) => {
-        // a refused token signs out through the interceptor; anything else keeps it
-        setError(message(e));
-      });
-  }, [token.value, attempt, exchanging]);
-
-  if (exchanging) {
-    return (
-      <main class="login">
-        <div class="card">
-          <p class="muted">Signing in…</p>
-        </div>
-      </main>
-    );
-  }
-  if (!token.value) return <Login note={error} />;
-  if (!caller.value) {
-    return (
-      <main class="login">
-        <div class="card">
-          <p class="muted">{error ? `The daemon did not answer: ${error}` : "Connecting…"}</p>
-          {error && <button onClick={() => setAttempt(attempt + 1)}>Try again</button>}
-        </div>
-      </main>
-    );
-  }
+  if (!link && !token.value) return <SignIn note={note} />;
+  if (!caller.value) return <Waiting link={!!link} failed={failed} busy={busy} onRetry={() => setAttempt(attempt + 1)} />;
   return <Shell />;
 }

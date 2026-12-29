@@ -10,6 +10,7 @@ interface Native {
   placeholder?: string;
   disabled?: boolean;
   required?: boolean;
+  autocomplete?: "current-password";
   min?: string;
   max?: string;
   inputMode?: "text" | "numeric" | "decimal";
