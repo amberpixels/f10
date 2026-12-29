@@ -205,8 +205,8 @@ func TestTaskUpdateDropsPropertiesOnHostIssues(t *testing.T) {
 	}
 }
 
-// Local files write the assignee, the milestone, the kind and a --set key,
-// on create and on update, and warn about none of them.
+// Local files write the assignee, the milestone, the kind and a --set key.
+// Create and update both do, and neither warns.
 func TestTaskPropertiesOnLocalFiles(t *testing.T) {
 	testkit.IsolateEnv(t)
 
