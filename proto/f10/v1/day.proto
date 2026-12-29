@@ -96,6 +96,8 @@ message DayTask {
   // one the saved board does not hold.
   string stage = 13;
   Next next = 14;
+  // label is the short name the proposal gave the task, empty with none.
+  string label = 15;
 }
 
 // DayCarried is where a carried task came from and how ready it was then.

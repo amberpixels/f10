@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -12,6 +13,7 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/board"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/scope"
 )
@@ -123,7 +125,47 @@ func boardMessage(ctx context.Context, b lookaround.Board) (*f10v1.Board, error)
 		pb.Rows[i].Mine = own
 	}
 
+	named(pb, func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, b.Project.ID, ids) })
+
 	return pb, nil
+}
+
+// named gives each row keyed by a task and holding none a task ref: the id,
+// with the title and address lookup knows. The tracker lists open tasks
+// only, so a finished row has no task of its own.
+func named(pb *f10v1.Board, lookup func(ids []string) map[string]ledger.TaskRef) {
+	var ids []string
+
+	for _, r := range pb.GetRows() {
+		if r.GetTask() == nil && taskKey(r.GetKey()) {
+			ids = append(ids, r.GetKey())
+		}
+	}
+
+	if len(ids) == 0 {
+		return
+	}
+
+	refs := map[string]ledger.TaskRef{}
+	for id, ref := range lookup(ids) {
+		refs[strings.ToUpper(id)] = ref
+	}
+
+	for _, r := range pb.GetRows() {
+		if r.GetTask() != nil || !taskKey(r.GetKey()) {
+			continue
+		}
+
+		ref := refs[strings.ToUpper(r.GetKey())]
+		r.Task = &f10v1.BoardTask{
+			Ref: &f10v1.TaskRef{Id: r.GetKey(), Title: ref.Title, Url: ref.URL, ApiUrl: ref.APIURL},
+		}
+	}
+}
+
+// taskKey reports a row keyed by a task id, not by its request (#12, !12).
+func taskKey(key string) bool {
+	return key != "" && !strings.HasPrefix(key, "#") && !strings.HasPrefix(key, "!")
 }
 
 // boardOf is the board as f10 board --json prints it, which the Board

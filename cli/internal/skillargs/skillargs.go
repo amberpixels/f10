@@ -5,6 +5,7 @@
 package skillargs
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
@@ -101,3 +102,21 @@ func (a Args) PlanFile() bool { return strings.HasSuffix(a.Subject, ".md") }
 // FreeText is an argument that is a description, a single word included,
 // which capture makes a task.
 func (a Args) FreeText() bool { return len(a.Words) > 0 && !a.PlanFile() && a.TaskIDs() == nil }
+
+// skillCommand is a typed skill of any edition: `/f10:ship`, `/acme:ship`.
+var skillCommand = regexp.MustCompile(`^/[a-z][a-z0-9-]*:[a-z]`)
+
+// DrivenMarker tells a skill the run is driven from another session: no
+// interactive question, every ask through run state (modes/driven.md).
+const DrivenMarker = "--driven"
+
+// SkillCommand reports text as a skill command of any edition.
+func SkillCommand(text string) bool { return skillCommand.MatchString(text) }
+
+// DrivenCommand reports a skill command sent from outside its session. The
+// marker is read as a word anywhere, since a sender may add a clause after it.
+func DrivenCommand(text string) bool {
+	text = strings.TrimSpace(text)
+
+	return SkillCommand(text) && slices.Contains(strings.Fields(text), DrivenMarker)
+}

@@ -131,3 +131,10 @@ func (b *answerBook) takeKeyed(task string) (string, bool) {
 
 	return a.Text, ok
 }
+
+// heard reports a heard answer for task still in the book.
+func (b *answerBook) heard(task string) bool {
+	a, ok := b.byTask[task]
+
+	return ok && a.From == heardInbox
+}

@@ -165,6 +165,12 @@ func (in *DriveInput) poll(
 		r.Skill, skill = "catchup", "catchup"
 	}
 
+	// before the stops below: an ask clears neither a guard's stop nor a
+	// wait, so a catchup that asks under one would read as held
+	if askedSince(run, skill, since) {
+		return endWith(in.verdict(r.Task, skill, run))
+	}
+
 	if recent && drivectl.StoppedRun(run) {
 		switch {
 		case skill == "ship" && run.Wait != "":

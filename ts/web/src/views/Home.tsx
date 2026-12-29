@@ -10,7 +10,7 @@ import { ago } from "../format";
 import { caller, can } from "../session";
 import { api, boardChanged, homeOrder, projects, rememberTitles, setProject } from "../store";
 import { loadBoard, NextLine, staleLine } from "./Board";
-import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, TaskList, useFollow, usePickedProject } from "./common";
+import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, TaskList, type TaskLike, useFollow, usePickedProject } from "./common";
 import { ProjectRuns } from "./Status";
 
 /** How many of the other people's rows show before the rest fold away. */
@@ -28,16 +28,64 @@ export function matches(r: Row, query: string): boolean {
   return hay.some((s) => s?.toLowerCase().includes(q));
 }
 
-/** split is the board's rows the search keeps, the user's own apart from the rest, each in board order. */
-export function split(rows: Row[], query: string): { mine: Row[]; others: Row[] } {
-  const kept = rows.filter((r) => matches(r, query));
-  return { mine: kept.filter((r) => r.mine), others: kept.filter((r) => !r.mine) };
+/** An Entry is one line of the home: the rows that share a request, or one row with none. */
+export type Entry = { lead: Row; riders: Row[]; mine: boolean; done: boolean };
+
+/** rowsOf is an entry's rows, its lead first. */
+export const rowsOf = (e: Entry): Row[] => [e.lead, ...e.riders];
+
+/** leads says whether row is the task its request's branch is named after. */
+function leads(r: Row): boolean {
+  const head = r.where?.pr?.head.toUpperCase() ?? "";
+  const key = r.key.toUpperCase();
+  return key !== "" && head.startsWith(key) && !/\d/.test(head.charAt(key.length));
 }
 
-/** orderOf is the tasks in the order the home lists them: the user's own, then the others'. */
+/**
+ * entries joins the rows that share a request, so a bundle is one line that
+ * names its tasks, in the place of its first row. The stage and the next
+ * move shown are its lead's. It is the user's when any of its rows is.
+ */
+export function entries(rows: Row[]): Entry[] {
+  const groups: Row[][] = [];
+  const by = new Map<number, Row[]>();
+  for (const r of rows) {
+    const n = r.where?.pr?.number ?? 0;
+    const group = n ? by.get(n) : undefined;
+    if (group) {
+      group.push(r);
+      continue;
+    }
+    const own = [r];
+    if (n) by.set(n, own);
+    groups.push(own);
+  }
+  return groups.map((all) => {
+    const lead = all.find(leads) ?? all[0];
+    return { lead, riders: all.filter((r) => r !== lead), mine: all.some((r) => r.mine), done: lead.stage === "done" };
+  });
+}
+
+/**
+ * split is the board's entries the search keeps, in three lists that each
+ * keep board order. The open ones are the user's and the others'. The
+ * finished ones are one list with the user's first.
+ */
+export function split(rows: Row[], query: string): { mine: Entry[]; others: Entry[]; finished: Entry[] } {
+  const kept = entries(rows).filter((e) => rowsOf(e).some((r) => matches(r, query)));
+  const open = kept.filter((e) => !e.done);
+  const done = kept.filter((e) => e.done);
+  return {
+    mine: open.filter((e) => e.mine),
+    others: open.filter((e) => !e.mine),
+    finished: [...done.filter((e) => e.mine), ...done.filter((e) => !e.mine)],
+  };
+}
+
+/** orderOf is the tasks in the order the home lists them: the user's open ones, the others', then the finished. */
 export function orderOf(rows: Row[]): string[] {
-  const { mine, others } = split(rows, "");
-  return [...mine, ...others].flatMap((r) => (r.task?.ref?.id ? [r.task.ref.id] : []));
+  const { mine, others, finished } = split(rows, "");
+  return [...mine, ...others, ...finished].flatMap(rowsOf).flatMap((r) => (r.task?.ref?.id ? [r.task.ref.id] : []));
 }
 
 /** remember keeps a board's titles for the pages that hold an id alone. */
@@ -50,19 +98,30 @@ export function remember(proj: string, b: BoardMsg | null) {
   );
 }
 
-export function RowCard({ row, project }: { row: Row; project: string }) {
-  const ref = row.task?.ref;
+/** taskOf is the task a row is of, by its id alone where the board gave no more, undefined for a request's row. */
+function taskOf(r: Row): TaskLike | undefined {
+  if (r.task?.ref) return r.task.ref;
+  return r.key && !/^[#!]/.test(r.key) ? { id: r.key } : undefined;
+}
+
+/** RowCard is one line of the home: row, with the riders that share its request named beside it. */
+export function RowCard({ row, riders, project }: { row: Row; riders?: Row[]; project: string }) {
+  const tasks = [row, ...(riders ?? [])].flatMap((r) => taskOf(r) ?? []);
   const pr = row.where?.pr;
+  const named = tasks.length > 0;
+  const open = row.stage !== "done";
   return (
     <div class="card row-card">
       <div class="run-head">
-        {ref ? <TaskLink task={ref} project={project} /> : pr ? <PrLink pr={pr} project={project} /> : <strong>{row.key}</strong>}
+        {/* each name is its own item of the row, so a long bundle wraps between names */}
+        {named ? tasks.map((t) => <TaskLink key={t.id} task={t} project={project} />) : pr ? <PrLink pr={pr} project={project} /> : <strong>{row.key}</strong>}
         <span class="tag">{row.stage}</span>
-        {ref && <StaleTag source="tracker" />}
-        {!ref && pr && <StaleTag source="host" />}
+        {/* a finished row's name is the ledger's, so the tracker's age says nothing of it */}
+        {named && open && <StaleTag source="tracker" />}
+        {!named && pr && <StaleTag source="host" />}
         <span class="muted small">{ago(row.lastActivity)}</span>
       </div>
-      {ref && pr && (
+      {named && pr && (
         <div class="small">
           <PrLink pr={pr} project={project} />
           {pr.checks && <span class={`tag checks-${pr.checks}`}>checks {pr.checks}</span>}
@@ -79,18 +138,21 @@ export function RowCard({ row, project }: { row: Row; project: string }) {
   );
 }
 
-export function Rows({ rows, project }: { rows: Row[]; project: string }) {
+export function Rows({ rows, project }: { rows: Entry[]; project: string }) {
   return (
     <div class="table">
-      {rows.map((r) => (
-        <RowCard key={r.key} row={r} project={project} />
+      {rows.map((e) => (
+        <RowCard key={e.lead.key} row={e.lead} riders={e.riders} project={project} />
       ))}
     </div>
   );
 }
 
-/** HomeList is the home below its controls: the user's rows, then the
- * others', then the tasks the ledger knows that the board does not hold. */
+/**
+ * HomeList is the home below its controls. The user's open rows come first,
+ * then the others', then the finished ones in a fold. Last are the tasks the
+ * ledger knows that the board does not hold.
+ */
 /** The home's blocks as built in, and every block it can draw. */
 export const HOME_BLOCKS = ["mine", "others"];
 export const HOME_KNOWN = ["mine", "others", "runs"];
@@ -98,7 +160,7 @@ export const HOME_KNOWN = ["mine", "others", "runs"];
 export function HomeList(props: { board: BoardMsg; project: string; query: string; found: TaskRef[]; blocks?: string[] }) {
   const { board, project, query, found } = props;
   const blocks = props.blocks ?? HOME_BLOCKS;
-  const { mine, others } = split(board.rows, query);
+  const { mine, others, finished } = split(board.rows, query);
   const onBoard = new Set(board.rows.map((r) => r.task?.ref?.id.toUpperCase()));
   const off = found.filter((t) => !onBoard.has(t.id.toUpperCase()));
   const marked = board.rows.some((r) => r.mine);
@@ -132,6 +194,12 @@ export function HomeList(props: { board: BoardMsg; project: string; query: strin
     <>
       {board.rows.length === 0 && <p class="muted">No open tasks.</p>}
       {blocks.map((b) => parts[b])}
+      {finished.length > 0 && (
+        <details class="done-fold" data-block="finished" open={!!query.trim()}>
+          <summary>{finished.length} finished</summary>
+          <Rows rows={finished} project={project} />
+        </details>
+      )}
       {off.length > 0 && (
         <div class="group">
           <h3>Finished or not on the board</h3>
@@ -144,7 +212,7 @@ export function HomeList(props: { board: BoardMsg; project: string; query: strin
           </ul>
         </div>
       )}
-      {query.trim() && mine.length + others.length + off.length === 0 && <p class="muted">Nothing matches.</p>}
+      {query.trim() && mine.length + others.length + finished.length + off.length === 0 && <p class="muted">Nothing matches.</p>}
     </>
   );
 }
@@ -219,7 +287,7 @@ export function Home(props: { project: string }) {
     };
   }, [project]);
 
-  // the order a demo's next link follows: the user's rows, then the others'
+  // the order a demo's next link follows, which is the home's own
   const order = useMemo(() => orderOf(board?.rows ?? []), [board]);
   useEffect(() => {
     if (board) homeOrder.value = { project, ids: order };

@@ -444,6 +444,9 @@
         "group": {
           "type": "string"
         },
+        "label": {
+          "type": "string"
+        },
         "note": {
           "type": "string"
         },

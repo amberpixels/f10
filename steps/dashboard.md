@@ -56,21 +56,25 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    That is a risk, a step to run by hand or a blocker, in one line.
    Name other tasks by title, and add the id in brackets.
    Most tasks need no note.
-7. **A time window** goes on a task only when the handoff or the user's steering gives a time, such as "before users start at 07:00".
+7. **Write a label** for every task: two to four words that name the thing changed, such as "theme and layout".
+   The page prints it under the task's circle, where the title does not fit.
+   It tells the task apart from the others in the Day, so no two tasks share one, and it never holds the id.
+   The binary refuses a label over 40 characters and a label two tasks share.
+8. **A time window** goes on a task only when the handoff or the user's steering gives a time, such as "before users start at 07:00".
    Write its `start` and `end` as RFC 3339 times, and its `zone` as an IANA name, such as `Europe/Berlin`.
    Never guess a window.
-8. **Save the proposal** from a file in the session's scratch directory: `f10 day propose <file>`.
+9. **Save the proposal** from a file in the session's scratch directory: `f10 day propose <file>`.
    Its JSON holds three keys.
    Each entry of `groups` has a `name` and a `reason`.
-   `tasks` is in order, and each entry has a `task` and a `group`.
+   `tasks` is in order, and each entry has a `task`, a `group` and a `label`.
    Where they apply, an entry also has a `note`, `after` and `window`.
    Each entry of `left_out` has a `task` and a `reason`.
    The binary adds each task's request and the size of its change.
    It refuses a task the project does not know, naming the entry, and prints the Day as saved.
    That print is the Day after the person's changes were applied, so it can differ from the proposal.
-9. **Open the page**: `f10 dashboard --day`.
+10. **Open the page**: `f10 dashboard --day`.
    It prints the link and opens it.
-10. **Report** the printed Day in a fenced block.
+11. **Report** the printed Day in a fenced block.
     Then add one line per thing the person should know that the block does not say, such as a carried task whose window closes soon.
     Then the link.
 

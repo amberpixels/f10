@@ -86,7 +86,7 @@ Never reorder it, summarise it, or turn it into a table, because the binary alre
 4. The exit code is the highest any batch exited with, and the lines under each report say which task and why:
    - **0**: every task went through its flow.
    - **4**: a batch was stopped (`f10 stop`) while it waited on its asks.
-   - **5**: a task halted. The user settles it in that task's workspace, then runs `/f10:resume` in its pane or `f10 resume <id>`.
+   - **5**: a task halted. The user settles it in that task's workspace, then runs `/f10:resume` in its pane or `f10 resume <id>`, which also works while the batch's other tasks still run.
    - **6** or **8**: a batch stopped with the f10 daemon, and the line under it names the `f10 resume <id>` that goes on with it.
    - **130**: the following was interrupted, and each batch still running says so.
    Print those lines verbatim and stop.
@@ -150,8 +150,9 @@ An answer arrives as your next prompt, numbered the way the ask was.
 A context line such as `f10: this reply answers your ask: 1. merge now` names the options chosen, and that line is the answer.
 A prompt that arrives while no ask is recorded is steering, not an answer.
 
-When the answer arrives, run `f10 state set <phase> running [<leaf>]`, which clears the ask.
-In a ship run the leaf is the same flow entry the stop named, and the procedure prints that call beside the ask.
+When the answer arrives, run the call the procedure prints beside the ask, `f10 state set <phase> running [<leaf>]`, which clears it.
+In ship the leaf is the stop's flow entry.
+An ask printed alone needs none.
 Then mark each answered gap **Resolved** in the plan file and fold it into the stages.
 Then resume from the step that stopped.
 

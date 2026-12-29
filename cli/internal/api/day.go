@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
@@ -422,6 +423,23 @@ func validWindow(w *f10v1.DayWindow, zone string) error {
 	return nil
 }
 
+// labelMax is the longest label a proposal may give a task: two short lines
+// under a circle.
+const labelMax = 40
+
+// validLabel checks a task's short name. Empty is none.
+func validLabel(label string) error {
+	if utf8.RuneCountInString(label) > labelMax {
+		return invalid(fmt.Sprintf("label %q is longer than %d characters", label, labelMax))
+	}
+
+	if strings.ContainsAny(label, "\r\n") {
+		return invalid(fmt.Sprintf("label %q holds a line break", label))
+	}
+
+	return nil
+}
+
 // fill gives a placed task its request, from the saved board.
 func fill(it *f10v1.DayItem, rows map[string]lookaround.Row) {
 	if it.GetPr() == 0 {
@@ -486,6 +504,20 @@ func propose(src daySources, in *f10v1.DayProposed) (string, error) {
 
 		if err := validWindow(it.GetWindow(), p.GetZone()); err != nil {
 			return "", fmt.Errorf("tasks[%d] %s: %w", i, it.GetTask(), err)
+		}
+
+		it.Label = strings.TrimSpace(it.GetLabel())
+		if err := validLabel(it.GetLabel()); err != nil {
+			return "", fmt.Errorf("tasks[%d] %s: %w", i, it.GetTask(), err)
+		}
+
+		if j := slices.IndexFunc(p.GetTasks()[:i], func(o *f10v1.DayItem) bool {
+			return it.GetLabel() != "" && strings.EqualFold(o.GetLabel(), it.GetLabel())
+		}); j >= 0 {
+			return "", invalid(fmt.Sprintf(
+				"tasks[%d] %s: its label %q is also the label of tasks[%d] %s",
+				i, it.GetTask(), it.GetLabel(), j, p.GetTasks()[j].GetTask(),
+			))
 		}
 
 		ids = append(ids, it.GetTask())
@@ -580,7 +612,8 @@ func edit(src daySources, in *f10v1.DayEdited) (string, error) {
 			return "", err
 		}
 
-		e.Task, c.Added.Task = task, task
+		// a label is a proposal's, which checks it against the Day's other labels
+		e.Task, c.Added.Task, c.Added.Label = task, task, ""
 		fill(c.Added, rows)
 		sized(src, []*f10v1.DayItem{c.Added})
 	default:
@@ -916,7 +949,7 @@ func dayTask(
 	src daySources, t day.Task, row lookaround.Row, states map[int]forge.PullState, ref func(string) *f10v1.TaskRef,
 ) *f10v1.DayTask {
 	out := &f10v1.DayTask{
-		Task: ref(t.ID), Group: t.Group, Note: t.Note, Window: t.Window, Yours: t.Yours,
+		Task: ref(t.ID), Label: t.Label, Group: t.Group, Note: t.Note, Window: t.Window, Yours: t.Yours,
 		Additions: int32(t.Additions), Deletions: int32(t.Deletions), //nolint:gosec // line counts
 		State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED, Stage: row.Stage,
 	}

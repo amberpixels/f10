@@ -479,6 +479,9 @@ message DayItem {
   int32 pr = 6;
   int32 additions = 7;
   int32 deletions = 8;
+  // label is a short name for the timeline, which a proposal writes; empty
+  // with none, where the title is cut instead.
+  string label = 9;
 }
 
 // A DayLeftOut is a task kept out of the Day, and why.

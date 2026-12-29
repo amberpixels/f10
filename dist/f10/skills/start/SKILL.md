@@ -210,6 +210,7 @@ Rerunning the same arguments picks up the batch already running.
    Print the report block and those lines verbatim, and stop.
    A row `owned by batch <n> (pid …)` is a task another batch holds: name that batch; `f10 status --batches` shows it and `f10 stop <id>` stops it.
    The user settles a halt in that workspace, then runs `/f10:resume` in its pane, `f10 resume <id>`, or the same command again, and each one resumes where the task stands.
+   While the batch's other tasks still run, the first two put the halted task back into that batch, with the tasks halted on it, and nothing else waits.
    The daemon reads each task's state from git, its PR and its files.
    So a turn typed by hand, a turn shorter than a poll, or an agent that never reported does not halt it.
    A failed or partial turn is sent again.
@@ -335,8 +336,9 @@ An answer arrives as your next prompt, numbered the way the ask was.
 A context line such as `f10: this reply answers your ask: 1. merge now` names the options chosen, and that line is the answer.
 A prompt that arrives while no ask is recorded is steering, not an answer.
 
-When the answer arrives, run `f10 state set <phase> running [<leaf>]`, which clears the ask.
-In a ship run the leaf is the same flow entry the stop named, and the procedure prints that call beside the ask.
+When the answer arrives, run the call the procedure prints beside the ask, `f10 state set <phase> running [<leaf>]`, which clears it.
+In ship the leaf is the stop's flow entry.
+An ask printed alone needs none.
 Then mark each answered gap **Resolved** in the plan file and fold it into the stages.
 Then resume from the step that stopped.
 

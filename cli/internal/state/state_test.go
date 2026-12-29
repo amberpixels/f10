@@ -552,6 +552,27 @@ func TestDoneSignalRoundTripsAndRetires(t *testing.T) {
 	}
 }
 
+// A step with no phase asks without stopping one, so its done signal
+// settles the ask. An ask a stopped phase holds is that phase's, and stays.
+func TestDoneSignalSettlesAnAskThatStoppedNoPhase(t *testing.T) {
+	t.Parallel()
+
+	r := Fresh("s")
+	r.Ship = "done"
+	_ = r.SetAsk("1. CI is red: [leave it red | fix it]", "the log", time.Unix(1_800_000_000, 0))
+
+	if err := r.SetDone("ci", time.Unix(1_800_000_100, 0)); err != nil || r.Ask != "" || r.AskContext != "" {
+		t.Errorf("done ci = %v, ask %q context %q; want the ask settled", err, r.Ask, r.AskContext)
+	}
+
+	r.Ship, r.Leaf = "blocked", "judge"
+	_ = r.SetAsk("1. Rethink: [proceed | stop]", "", time.Unix(1_800_000_200, 0))
+
+	if err := r.SetDone("catchup", time.Unix(1_800_000_300, 0)); err != nil || r.Ask == "" {
+		t.Errorf("done catchup = %v, ask %q; want the blocked ship's ask kept", err, r.Ask)
+	}
+}
+
 // The guard's stop kind round-trips whichever side of the failing set it is
 // written on, survives a restored stop, and is retired by a phase running
 // again; an unknown kind is refused.

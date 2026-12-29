@@ -143,8 +143,9 @@ An answer arrives as your next prompt, numbered the way the ask was.
 A context line such as `f10: this reply answers your ask: 1. merge now` names the options chosen, and that line is the answer.
 A prompt that arrives while no ask is recorded is steering, not an answer.
 
-When the answer arrives, run `f10 state set <phase> running [<leaf>]`, which clears the ask.
-In a ship run the leaf is the same flow entry the stop named, and the procedure prints that call beside the ask.
+When the answer arrives, run the call the procedure prints beside the ask, `f10 state set <phase> running [<leaf>]`, which clears it.
+In ship the leaf is the stop's flow entry.
+An ask printed alone needs none.
 Then mark each answered gap **Resolved** in the plan file and fold it into the stages.
 Then resume from the step that stopped.
 

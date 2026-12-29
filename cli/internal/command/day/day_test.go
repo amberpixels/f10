@@ -180,10 +180,11 @@ func TestRows(t *testing.T) {
 		},
 		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-2"}}, Stage: "next"},
 		{Key: "#9"},
+		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-3", Title: "Shipped"}}, Stage: "done"},
 	}}, root)
 
 	if len(rows) != 2 {
-		t.Fatalf("rows = %+v, want the two with a task", rows)
+		t.Fatalf("rows = %+v, want the two open ones with a task", rows)
 	}
 
 	if one := rows[0]; one.Handoff != handoff || one.PR.Number != 11 || one.PR.Approvals != 1 || !one.Mine ||

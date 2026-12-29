@@ -108,8 +108,12 @@ Runs, Agents and Inbox span projects and keep the built-in look.
 | `home` | `mine`, `others`, `runs` | `mine`, `others` |
 | `day` | `timeline`, `cards`, `moved`, `left_out`, `runs` | `timeline`, `cards`, `moved`, `left_out` |
 
-- `mine` and `others` are the board's rows, yours and everyone else's.
-- `timeline` is the Day's circles, and `cards` its tasks in order with the form that adds one.
+- `mine` and `others` are the board's open rows, yours and everyone else's.
+  Rows that share a request are one row that names its tasks.
+  Finished rows follow the blocks in one fold, yours first, whatever the layout declares.
+- `timeline` is the Day's circles, each with its place and its short name under it and its group named above it.
+  The short name is the label the proposal gave the task, else its title cut to two lines.
+  `cards` is its tasks in order with the form that adds one, and each card's editing is folded until it is opened.
 - `moved` and `left_out` are the tasks put off and the tasks left out.
 - `runs` is the project's runs, as the Runs page lists them.
 
@@ -237,6 +241,7 @@ next       the board's next move for it, or ""
 
 The shape is versioned apart from the API.
 A field is added only in a new version, and a template keeps getting the version it declared for as long as the dashboard can produce it.
+So version 1 has no `label`: a template names a task by its `title`, and the proposal's short names are the built-in timeline's alone.
 
 ### What a template cannot do
 

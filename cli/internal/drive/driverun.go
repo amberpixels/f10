@@ -219,6 +219,9 @@ type driveResult struct {
 	askAt time.Time
 	// Attempts are the failures a halt on the attempt rule counted
 	Attempts []attempt
+	// Base is the base whose halt ended this task, "" for a halt of its own:
+	// resuming that base brings this task back with it
+	Base string
 }
 
 // A DriveRun is one task on its way through the drive: pending until its
@@ -240,6 +243,9 @@ type DriveRun struct {
 	Finishes  bool             // drive ends the task with finish: the flow's finish entry, or a spike closes
 	Pos       int              // the index in its skills of the skill in flight, or the next one
 	End       *driveResult
+	// backOn is the branch of a run taken back and not opened again yet,
+	// so a batch that leaves it there still clears a hand-back mark
+	backOn string
 	// freshAt is when this drive opened the task to start its agent: run
 	// state older than it was written by an agent that is gone, and is not read
 	freshAt time.Time

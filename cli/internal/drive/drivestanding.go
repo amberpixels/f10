@@ -54,11 +54,21 @@ func unreported(run *state.Run, skill string, since time.Time) bool {
 		return phaseRunning(run, skill)
 	}
 
+	if askedSince(run, skill, since) {
+		return false
+	}
+
 	return run == nil || run.Done != skill || !run.DoneAt.After(since)
 }
 
+// askedSince reports a phaseless turn that ended on a question: its ask
+// stops no phase, so only the ask's time ties it to the prompt at since.
+func askedSince(run *state.Run, skill string, since time.Time) bool {
+	return phaseless(skill) && run != nil && run.Ask != "" && !run.AskAt.Before(since)
+}
+
 // phaseless reports a turn with no phase of its own, catchup or a ci
-// triage, which ends on its done signal.
+// triage, which ends on its done signal or on an ask.
 func phaseless(skill string) bool {
 	return skill == "catchup" || skill == "ci"
 }

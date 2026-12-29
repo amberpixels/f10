@@ -89,6 +89,9 @@ type Task struct {
 	// Resent says the skill in flight went again after a turn that ended
 	// without its report, and how many such attempts the task has made
 	Resent string `yaml:"resent,omitempty"`
+	// Resume asks the running batch to take this halted task back. A resume
+	// writes it and the batch clears it as it takes it
+	Resume bool `yaml:"resume,omitempty"`
 }
 
 // A Guard is where ship's catchup guard stopped: the pipeline entry and its
@@ -114,6 +117,9 @@ const (
 type Outcome struct {
 	Row  string `yaml:"row"`
 	Code int    `yaml:"code"`
+	// Base is the base whose halt ended the task, "" for a halt of its own:
+	// both carry the halted code, and only the base's halt can be resumed
+	Base string `yaml:"base,omitempty"`
 }
 
 // An Answer is one taken: by which task, at which skill, when.

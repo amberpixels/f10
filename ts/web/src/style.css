@@ -705,6 +705,96 @@ pre.prose {
   display: block;
 }
 
+/* a column per task, sharing the box's width between a floor and a ceiling */
+.day-track {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(6.5rem, 13rem));
+}
+
+.day-band {
+  grid-row: 1;
+  align-self: end;
+  margin: 0 6px;
+  padding-bottom: 2px;
+  border-bottom: 3px solid var(--g);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.day-band.g0 {
+  --g: var(--g0);
+}
+
+.day-band.g1 {
+  --g: var(--g1);
+}
+
+.day-band.g2 {
+  --g: var(--g2);
+}
+
+.day-band.gx {
+  --g: var(--gx);
+}
+
+/* stretched over the columns, so its strokes must not stretch with it */
+.day-lines {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  align-self: start;
+  width: 100%;
+  pointer-events: none;
+}
+
+.day-lines * {
+  vector-effect: non-scaling-stroke;
+}
+
+.day-col {
+  grid-row: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 6px 4px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.day-mark {
+  flex: none;
+}
+
+.day-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+.day-name .day-ordinal {
+  min-width: 0;
+  margin-right: 0.35em;
+}
+
+.day-col:hover .day-name,
+.day-col:focus-visible .day-name {
+  text-decoration: underline;
+}
+
+.day-next-word {
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .day-rail {
   stroke: var(--line);
   stroke-width: 2;
@@ -720,10 +810,6 @@ pre.prose {
   fill: none;
   stroke: var(--muted);
   stroke-width: 1.5;
-}
-
-.day-hit {
-  fill: transparent;
 }
 
 .day-dot {
@@ -771,17 +857,6 @@ pre.prose {
 .day-timeline a:hover .day-dot,
 .day-timeline a:focus-visible .day-dot {
   stroke-width: 4;
-}
-
-.day-ord {
-  fill: var(--muted);
-  font-size: 11px;
-  text-anchor: middle;
-}
-
-.day-ord.strong {
-  fill: var(--text);
-  font-weight: 600;
 }
 
 .day-legend {
@@ -859,6 +934,16 @@ pre.prose {
 
 .day-warn {
   color: var(--warn);
+}
+
+.day-edit {
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+
+.day-edit > summary {
+  cursor: pointer;
+  color: var(--muted);
 }
 
 .day-controls {

@@ -2,7 +2,7 @@ f10 workbook · skill audit - review what shipped over a window
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the audit procedure.
-   $ f10 workbook step:audit
+   $ f10 workbook step:audit --task ABC-1 --driven
 2. Stop at the report, and offer the next skill in one line: /f10:start <task> for one task; /f10:start <parent> once a parent and its subtasks exist. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill board - what changed today, or where every task stands
@@ -17,63 +17,63 @@ f10 workbook · skill brainstorm - think an idea through before it becomes a tas
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the brainstorm procedure.
-   $ f10 workbook step:brainstorm
+   $ f10 workbook step:brainstorm --task ABC-1 --driven
 2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1 once a shape is settled; /f10:capture ABC-1 when the task is a transient one. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill capture - turn a description into a tracker task
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the capture procedure.
-   $ f10 state set capture running; f10 workbook step:capture
+   $ f10 state set capture running; f10 workbook step:capture --task ABC-1 --driven
 2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill catchup - bring the branch up to date with its base
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the catchup procedure.
-   $ f10 workbook step:catchup
+   $ f10 workbook step:catchup --task ABC-1 --driven
 2. Stop at the report, and offer the next skill in one line: /f10:ship ABC-1 when the run came from ship's failure report. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill ci - triage a red CI run on the task's PR
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the ci procedure.
-   $ f10 workbook step:ci
+   $ f10 workbook step:ci --task ABC-1 --driven
 2. Stop at the report.
 
 f10 workbook · skill cleanup - tighten a change before review
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the cleanup procedure.
-   $ f10 workbook step:cleanup
+   $ f10 workbook step:cleanup --task ABC-1 --driven
 2. Stop at the report, and offer the next skill in one line: /f10:review. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill dashboard - the Day proposed, saved and opened as a page
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the dashboard procedure.
-   $ f10 workbook step:dashboard
+   $ f10 workbook step:dashboard --task ABC-1 --driven
 2. Stop at the report.
 
 f10 workbook · skill debug - a report or a bug task traced to its cause, saved as a debug brief
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the debug procedure.
-   $ f10 workbook step:debug
+   $ f10 workbook step:debug --task ABC-1 --driven
 2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1 for a task, once its brief is saved; /f10:capture <the brief's path> && /f10:plan for each brief of a raw report; none after a `not a bug` brief. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill demo - see what a change does before merging it
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the demo procedure.
-   $ f10 workbook step:demo
+   $ f10 workbook step:demo --task ABC-1 --driven
 2. Stop at the report.
 
 f10 workbook · skill explain - explain a change or a concept to a peer
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the explain procedure.
-   $ f10 workbook step:explain
+   $ f10 workbook step:explain --task ABC-1 --driven
 2. Stop at the report, and offer the next skill in one line: /f10:judge for a doubt about the shape; /f10:review for a bug worth confirming; /f10:demo for a thing worth seeing run. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill finish - close a task: merge, archive, clean up
@@ -88,7 +88,7 @@ f10 workbook · skill handoff - what a change leaves for whoever ships it
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the handoff procedure.
-   $ f10 workbook step:handoff
+   $ f10 workbook step:handoff --task ABC-1 --driven
 2. Stop at the report, and offer the next skill in one line: /f10:finish ABC-1. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill inbox - the questions driven agents wait on, answered
@@ -103,7 +103,7 @@ f10 workbook · skill judge - a verdict on an idea, task, plan or PR
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the judge procedure.
-   $ f10 workbook step:judge
+   $ f10 workbook step:judge --task ABC-1 --driven
 2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1 or /f10:capture ABC-1 on the idea's transient id after proceed on a raw idea; /f10:plan after rethink on a task. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill plan - investigate and plan a task, then stop
@@ -116,9 +116,9 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    when: the preamble printed no task facts for the task
    $ f10 preamble --facts plan -- ABC-1
 3. Investigate it, from the task and the task facts the preamble printed.
-   $ f10 workbook investigate
+   $ f10 workbook investigate --task ABC-1 --driven
 4. Write the plan.
-   $ f10 workbook step:plan
+   $ f10 workbook step:plan --task ABC-1 --driven
 5. Driven: every gap stays on its default and the report lists it.
 6. Stop at the report, and offer the next skill in one line: /f10:ship ABC-1. A chained `&& /f10:...` runs instead of being offered.
 
@@ -134,7 +134,7 @@ f10 workbook · skill resolve - settle a review's findings
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the resolve procedure.
-   $ f10 workbook step:resolve
+   $ f10 workbook step:resolve --task ABC-1 --driven
 2. Stop at the report, and offer the next skill in one line: /f10:finish ABC-1 when nothing is left to settle and a PR is open; /f10:review only when the review step's Rounds calls for round two. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill resume - hand the task in this pane back to the daemon
@@ -149,7 +149,7 @@ f10 workbook · skill review - a blind local review into a findings file
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the review procedure.
-   $ f10 workbook step:review
+   $ f10 workbook step:review --task ABC-1 --driven
 2. Stop at the report, and offer the next skill in one line: /f10:resolve ABC-1. A chained `&& /f10:...` runs instead of being offered.
 
 f10 workbook · skill ship - take a task through the project's flow
@@ -175,7 +175,7 @@ f10 workbook · skill standup - a status report since the last standup
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
 1. Run the standup procedure.
-   $ f10 workbook step:standup
+   $ f10 workbook step:standup --task ABC-1 --driven
 2. Once delivered, mark the period reported.
    $ f10 standup mark --since <since>
 3. Stop at the report.
@@ -188,7 +188,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 task search <query>
 2. --propose runs the propose procedure in this session and starts nothing.
    when: the argument has --propose
-   $ f10 workbook propose
+   $ f10 workbook propose --task ABC-1 --driven
 3. Everything else goes to start verbatim; resuming a stopped batch is resume with any task of it.
    $ f10 start <the arguments as typed>
    $ f10 resume <task-id>
@@ -326,9 +326,13 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 5. Leaving it red is recorded, so no later read of this head asks again.
    $ f10 pr checks --record left
 6. Ask when the triage table says to as one driven ask: numbered questions, options in brackets with the default first; stop blocked in the same call; print the banner it prints, verbatim, in a code fence, and end the turn. When the answer arrives, the second line is the first call, with the same leaf.
+   when: ci runs inside a ship run
    $ f10 state ask "1. <question> [<default> | <other>]" "<context>"; f10 state set ship blocked ci
    $ f10 state set ship running ci
-7. Sent on its own, end with the signal.
+7. Ask when the triage table says to as one driven ask: numbered questions, options in brackets with the default first; no badge, because ship is done and the ask alone ends the turn; print the banner it prints, verbatim, in a code fence, and end the turn. The answer needs no call: go on from the point it names, and the signal below settles the ask.
+   when: ci runs outside a ship run
+   $ f10 state ask "1. <question> [<default> | <other>]" "<context>"
+8. Sent on its own, end with the signal.
    when: ci runs outside a ship run
    $ f10 state done ci
 
@@ -537,7 +541,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    when: the tree holds uncommitted work
    $ f10 commit --step implement -m "<subject>" -m "[<body>]"
 10. Run the handoff procedure after the commit and before the push, and put its body under ## Handoff.
-   $ f10 workbook handoff
+   $ f10 workbook handoff --task ABC-1 --driven
 11. Open: push, then create; it prints the url, or an open PR's url instead of a second one.
    when: no open PR
    $ git push -u origin <branch>

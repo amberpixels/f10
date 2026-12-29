@@ -46,7 +46,9 @@ type Group struct {
 
 // A Task is one task of a Day.
 type Task struct {
-	ID        string
+	ID string
+	// Label is the proposal's short name for the timeline, empty with none
+	Label     string
 	Group     string
 	Note      string
 	After     []string
@@ -299,7 +301,7 @@ func (l Log) Day(date string) Day {
 
 	add := func(it *f10v1.DayItem, front bool) {
 		t := Task{
-			ID: it.GetTask(), Group: it.GetGroup(), Note: it.GetNote(), After: it.GetAfter(),
+			ID: it.GetTask(), Label: it.GetLabel(), Group: it.GetGroup(), Note: it.GetNote(), After: it.GetAfter(),
 			Window: window(it.GetWindow()), PR: int(it.GetPr()),
 			Additions: int(it.GetAdditions()), Deletions: int(it.GetDeletions()), State: Planned,
 		}
@@ -760,8 +762,8 @@ func (l Log) lastItem(task string) *f10v1.DayItem {
 		for _, it := range items {
 			if key(it.GetTask()) == k {
 				out = &f10v1.DayItem{
-					Task: it.GetTask(), Group: it.GetGroup(), Note: it.GetNote(), After: it.GetAfter(),
-					Pr: it.GetPr(), Additions: it.GetAdditions(), Deletions: it.GetDeletions(),
+					Task: it.GetTask(), Label: it.GetLabel(), Group: it.GetGroup(), Note: it.GetNote(),
+					After: it.GetAfter(), Pr: it.GetPr(), Additions: it.GetAdditions(), Deletions: it.GetDeletions(),
 				}
 			}
 		}
