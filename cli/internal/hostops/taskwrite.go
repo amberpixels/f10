@@ -1,16 +1,29 @@
 package hostops
 
 import (
+	"io"
 	"slices"
+
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 type Props struct {
-	Status, Priority, Assignee string
-	Labels, Set                []string
+	Status, Priority, Assignee, Milestone string
+	Labels, Set                           []string
+	// Kind rides beside the labels it became, for a tracker with a field for
+	// it. It is no write of its own, so Empty and Args leave it out.
+	Kind string
 }
 
 func (p Props) Empty() bool {
-	return p.Status == "" && p.Priority == "" && p.Assignee == "" && p.Labels == nil && p.Set == nil
+	return p.Status == "" && p.Priority == "" && p.Assignee == "" && p.Milestone == "" &&
+		p.Labels == nil && p.Set == nil
+}
+
+// WarnDropped words a property the tracker has no field for alike on every
+// tracker. The still argument says what became of the task.
+func WarnDropped(w io.Writer, tracker, flag, value, still string) {
+	ui.Warnf(w, "%s has no field for %s %s, so it was dropped; %s", tracker, flag, value, still)
 }
 
 // Args is the props as the tracker driver's flags.
@@ -31,6 +44,10 @@ func (p Props) Args() []string {
 
 	if p.Assignee != "" {
 		args = append(args, "--assignee", p.Assignee)
+	}
+
+	if p.Milestone != "" {
+		args = append(args, "--milestone", p.Milestone)
 	}
 
 	for _, kv := range p.Set {

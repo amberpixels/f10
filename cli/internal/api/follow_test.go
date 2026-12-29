@@ -3,6 +3,8 @@ package api
 import (
 	"cmp"
 	"context"
+	"os"
+	"slices"
 	"testing"
 	"time"
 
@@ -14,9 +16,11 @@ import (
 	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx/gitxtest"
+	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/seam"
+	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
@@ -37,8 +41,21 @@ type followedProject struct {
 func followedAt(t *testing.T) *followedProject {
 	t.Helper()
 
+	return followedWith(t, "")
+}
+
+// followedWith is followedAt in a checkout with remote as its origin, which
+// gives the project a tracker to read. "" is none.
+func followedWith(t *testing.T, remote string) *followedProject {
+	t.Helper()
+
 	dir := t.TempDir()
-	gitxtest.Init(t, dir, "main").Commit("2026-12-28T10:00:00", "a.txt", "a", "first")
+	repo := gitxtest.Init(t, dir, "main")
+	repo.Commit("2026-12-28T10:00:00", "a.txt", "a", "first")
+
+	if remote != "" {
+		repo.Git("remote", "add", "origin", remote)
+	}
 
 	tg, err := target.At(t.Context(), dir, true, "board")
 	if err != nil {
@@ -250,5 +267,146 @@ func TestDayCheckSharesThePollersRead(t *testing.T) {
 
 	if len(f.asked) != 1 || res.Msg.GetDay().GetCheckedAt() == nil {
 		t.Errorf("asked %v, day checked at %v", f.asked, res.Msg.GetDay().GetCheckedAt())
+	}
+}
+
+// endedFollow follows the project through a call whose context the server
+// cancels when it returns, with a ledger on disk as any used machine has.
+func (f *followedProject) endedFollow(t *testing.T, caller *f10v1.CallerContext) {
+	t.Helper()
+
+	ctx, end := context.WithCancel(t.Context())
+	defer end()
+
+	req := connect.NewRequest(&f10v1.FollowRequest{Project: f.dir, Caller: caller})
+	if _, err := f.events.Follow(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+
+	// a missing ledger reads as empty before it looks at its context
+	ledger.Record(t.Context(), ledger.Event{Kind: ledger.RequestChanged, Project: "another"})
+	f.changes(t)
+}
+
+func (f *followedProject) status() follow.Status {
+	return f.days.poll().StatusOf(boardsnap.Key(context.Background(), f.project, f.target.Layout.CheckoutRoot))
+}
+
+// The server cancels a call's context when the call ends. The reads the
+// poller makes after that still answer.
+func TestFollowReadsAfterItsCallEnded(t *testing.T) {
+	f := followedAt(t)
+	f.endedFollow(t, nil)
+
+	f.states[11] = forge.PullState{Status: forge.Merged, MergedAt: f.now, HeadSHA: "a1", Checks: forge.Green}
+
+	for range 2 {
+		f.now = f.now.Add(25 * time.Second)
+		f.days.poll().Pass(f.now)
+	}
+
+	if st := f.status(); st.Host.Error != "" || st.Tracker.Error != "" {
+		t.Fatalf("host %q, tracker %q", st.Host.Error, st.Tracker.Error)
+	}
+
+	if n := len(f.changes(t)); n != 1 {
+		t.Errorf("the merge was recorded %d times", n)
+	}
+}
+
+// A read made after the call ended still asks the host in the caller's
+// environment, not the daemon's.
+func TestFollowReadsInTheCallersEnvironmentAfterItsCallEnded(t *testing.T) {
+	f := followedAt(t)
+
+	var envs [][]string
+
+	seam.Swap(t, &dayStates, func(ctx context.Context, _ *target.Target, _ []int) (map[int]forge.PullState, error) {
+		envs = append(envs, shell.EnvOf(ctx))
+
+		return f.states, nil
+	})
+
+	env := append(os.Environ(), "FOLLOWED_BY=a-page")
+	f.endedFollow(t, &f10v1.CallerContext{Env: env})
+
+	f.now = f.now.Add(25 * time.Second)
+	f.days.poll().Pass(f.now)
+
+	if len(envs) != 2 || !slices.Contains(envs[1], "FOLLOWED_BY=a-page") {
+		t.Errorf("the host was asked %d times, the last without the caller's environment", len(envs))
+	}
+}
+
+// A task whose request merged before it was put in the Day is finished
+// once the host is read, with the page's call long ended.
+func TestFollowFinishesATaskMergedBeforeItsDay(t *testing.T) {
+	f := followedAt(t)
+	f.states[11] = forge.PullState{
+		Status: forge.Merged, MergedAt: f.now.Add(-time.Hour), HeadSHA: "a1", Checks: forge.Green,
+	}
+	f.endedFollow(t, nil)
+
+	_, err := f.days.EditDay(t.Context(), connect.NewRequest(&f10v1.EditDayRequest{
+		Project: f.dir,
+		Edit:    &f10v1.DayEdited{Task: "FT-1", Change: &f10v1.DayEdited_Added{Added: &f10v1.DayItem{}}},
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f.now = f.now.Add(25 * time.Second)
+	f.days.poll().Pass(f.now)
+
+	res, err := f.days.GetDay(t.Context(), connect.NewRequest(&f10v1.GetDayRequest{Project: f.dir}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tasks := res.Msg.GetDay().GetTasks()
+	if len(tasks) != 1 || tasks[0].GetState() != f10v1.DayTaskState_DAY_TASK_STATE_FINISHED ||
+		res.Msg.GetDay().GetCheckError() != "" {
+		t.Errorf("the Day = %v", res.Msg.GetDay())
+	}
+}
+
+// The loop reads the tracker too, after the page's call ended. That read
+// runs under a live context and in the caller's environment.
+func TestFollowReadsTheTrackerAfterItsCallEnded(t *testing.T) {
+	f := followedWith(t, "git@example.com:acme/app.git")
+
+	var (
+		live []bool
+		envs [][]string
+	)
+
+	seam.Swap(t, &trackerChanged, func(ctx context.Context, _ *target.Target, _ time.Time) ([]hostops.Row, error) {
+		live, envs = append(live, ctx.Err() == nil), append(envs, shell.EnvOf(ctx))
+
+		return []hostops.Row{{ID: "FT-1", Title: "First", Status: "closed"}}, nil
+	})
+
+	caller := &f10v1.CallerContext{Env: append(os.Environ(), "FOLLOWED_BY=a-page")}
+	f.endedFollow(t, caller)
+
+	// the first tracker read only marks where to ask from, and the page
+	// repeats its call inside the hold
+	for range 4 {
+		f.now = f.now.Add(25 * time.Second)
+		f.days.poll().Pass(f.now)
+		f.endedFollow(t, caller)
+	}
+
+	st := f.status()
+	if st.Tracker.Error != "" || st.Tracker.Answered.IsZero() || st.Host.Error != "" {
+		t.Fatalf("host %+v, tracker %+v", st.Host, st.Tracker)
+	}
+
+	if len(live) == 0 || slices.Contains(live, false) {
+		t.Fatalf("the tracker's reads ran under live contexts: %v", live)
+	}
+
+	if !slices.Contains(envs[0], "FOLLOWED_BY=a-page") {
+		t.Error("the tracker was asked without the caller's environment")
 	}
 }

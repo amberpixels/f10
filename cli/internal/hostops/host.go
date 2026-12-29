@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 	"strconv"
 	"strings"
@@ -305,16 +306,43 @@ func (h Host) OpenPull(ctx context.Context, n forge.NewPull) (string, error) {
 	return p.URL, nil
 }
 
-// Update: an issue has no custom properties, so `--set` is refused.
+// Tracker names the host's issues in a dropped property's warning.
+func (h Host) Tracker() string {
+	if h.Name == "glab" {
+		return "a GitLab issue"
+	}
+
+	return "a GitHub issue"
+}
+
+// Update: an issue has no field here for `--set` or a milestone, so each is
+// dropped with a warning, and an update of nothing else writes nothing.
 // `--status` takes a GitHub repository's issue status name, looked up before
 // anything is written, else open or closed. The labels of every other
 // priority level come off, so the issue carries one. An assignee replaces
 // the issue's, as glab's flag does. A title renamed by hand gets its prefix
 // back. An update that carries a status alone is the exception: the status
 // moments write nothing else, so they neither read the issue nor rename it.
-func (h Host) Update(ctx context.Context, number string, p Props, priorities map[string]string) error {
-	if len(p.Set) > 0 {
-		return fmt.Errorf("%s issues have no custom properties for --set %s", h.Name, strings.Join(p.Set, ", "))
+func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props, priorities map[string]string) error {
+	dropped := p
+	p.Set, p.Milestone = nil, ""
+
+	still := "the task was still updated"
+	if p.Empty() {
+		still = "the update set nothing else, so nothing was written"
+	}
+
+	for _, kv := range dropped.Set {
+		WarnDropped(warn, h.Tracker(), "--set", kv, still)
+	}
+
+	if dropped.Milestone != "" {
+		WarnDropped(warn, h.Tracker(), "--milestone", dropped.Milestone, still)
+	}
+
+	// the drops come out first, so a status left alone still reads nothing
+	if p.Empty() {
+		return nil
 	}
 
 	state := ""

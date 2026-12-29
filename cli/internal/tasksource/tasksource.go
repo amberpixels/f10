@@ -498,14 +498,32 @@ func (s driverSource) Comment(ctx context.Context, warnTo io.Writer, r ref.Ref, 
 	return strings.TrimSpace(out), err
 }
 
+// Update sends the milestone in an update of its own, after the others: a
+// driver that predates the flag then refuses only the milestone.
 func (s driverSource) Update(ctx context.Context, warnTo io.Writer, r ref.Ref, p hostops.Props) error {
-	if _, err := s.write(
-		ctx,
-		warnTo,
-		"",
-		trackerdriver.VerbUpdate,
-		append([]string{r.Number}, p.Args()...)...); err != nil {
-		return err
+	milestone := p.Milestone
+	p.Milestone = ""
+
+	if !p.Empty() {
+		if _, err := s.write(
+			ctx,
+			warnTo,
+			"",
+			trackerdriver.VerbUpdate,
+			append([]string{r.Number}, p.Args()...)...); err != nil {
+			return err
+		}
+	}
+
+	if milestone != "" {
+		_, err := s.write(ctx, warnTo, "", trackerdriver.VerbUpdate, r.Number, "--milestone", milestone)
+		if err != nil && !p.Empty() {
+			return fmt.Errorf("%w\nthe other properties were written, the milestone was not", err)
+		}
+
+		if err != nil {
+			return err
+		}
 	}
 
 	hostops.RetitleAfter(ctx, warnTo, s.t, r, "updated")
@@ -708,8 +726,8 @@ func (s HostSource) Comment(ctx context.Context, _ io.Writer, r ref.Ref, body st
 	return url, nil
 }
 
-func (s HostSource) Update(ctx context.Context, _ io.Writer, r ref.Ref, p hostops.Props) error {
-	return s.h.Update(ctx, r.Number, p, s.t.Effective.PriorityLabels)
+func (s HostSource) Update(ctx context.Context, warnTo io.Writer, r ref.Ref, p hostops.Props) error {
+	return s.h.Update(ctx, warnTo, r.Number, p, s.t.Effective.PriorityLabels)
 }
 
 func (s HostSource) Relink(ctx context.Context, _ io.Writer, r ref.Ref, parent, unwritten string) error {

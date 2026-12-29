@@ -59,7 +59,10 @@ func (s *taskService) CreateTask(
 		}
 	}
 
-	p := hostops.Props{Status: m.GetStatus(), Priority: m.GetPriority(), Labels: m.GetLabels()}
+	p := hostops.Props{
+		Status: m.GetStatus(), Priority: m.GetPriority(), Labels: m.GetLabels(),
+		Assignee: m.GetAssignee(), Milestone: m.GetMilestone(),
+	}
 	fallback, err := taskwrite.ApplyKind(t.Effective, &p, m.GetKind(), true)
 	if err != nil {
 		return nil, invalid(err.Error())
@@ -75,6 +78,7 @@ func (s *taskService) CreateTask(
 		Doc:          doc,
 		Props:        p,
 		Parent:       m.GetParent(),
+		After:        m.GetAfter(),
 		KindFallback: fallback,
 	})
 	if err != nil {

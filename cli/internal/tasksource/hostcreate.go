@@ -22,8 +22,8 @@ const MayPosted = "the comment may have been posted: check the task before runni
 // hostCreate makes the task an issue on the host. The status and the parent
 // link are second writes, since each needs the new number. The issue exists
 // by then, so a failed one is a warning and never a reason to create it
-// again. An issue has no named properties, so --set is refused before
-// anything is written.
+// again. An issue has no field here for --set, a milestone or an assignee at
+// create, so each is dropped with a warning once the issue exists.
 func hostCreate(
 	ctx context.Context,
 	warnTo io.Writer,
@@ -32,13 +32,6 @@ func hostCreate(
 	nt NewTask,
 ) (ref.Ref, string, error) {
 	p := nt.Props
-
-	if len(p.Set) > 0 {
-		return ref.Ref{}, "", fmt.Errorf(
-			"issues on the host have no custom properties for --set %s; nothing was created",
-			strings.Join(p.Set, ", "),
-		)
-	}
 
 	status, unset, err := createStatus(ctx, h, p.Status)
 	if err != nil {
@@ -72,6 +65,18 @@ func hostCreate(
 	r, err := t.Reference(ctx, number)
 	if err != nil {
 		return ref.Ref{}, "", fmt.Errorf("%s: %w\n%s", url, err, MayExist)
+	}
+
+	still, tracker := r.ID+" was still created", h.Tracker()
+
+	for _, kv := range p.Set {
+		hostops.WarnDropped(warnTo, tracker, "--set", kv, still)
+	}
+
+	for _, d := range [][2]string{{"--milestone", p.Milestone}, {"--assignee", p.Assignee}} {
+		if d[1] != "" {
+			hostops.WarnDropped(warnTo, tracker, d[0], d[1], still)
+		}
 	}
 
 	if status != nil {
