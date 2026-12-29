@@ -1855,18 +1855,22 @@ func (x *RelatedPr) GetRelation() string {
 
 // A FeedRow is one change on a changes board.
 type FeedRow struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Group         string                 `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
-	Key           string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
-	Task          *BoardTask             `protobuf:"bytes,3,opt,name=task,proto3" json:"task,omitempty"`
-	Pr            *PrRef                 `protobuf:"bytes,4,opt,name=pr,proto3" json:"pr,omitempty"`
-	From          string                 `protobuf:"bytes,5,opt,name=from,proto3" json:"from,omitempty"`
-	Who           *Who                   `protobuf:"bytes,6,opt,name=who,proto3" json:"who,omitempty"`
-	Owes          string                 `protobuf:"bytes,7,opt,name=owes,proto3" json:"owes,omitempty"`
-	Abandoned     bool                   `protobuf:"varint,8,opt,name=abandoned,proto3" json:"abandoned,omitempty"`
-	Related       []*RelatedPr           `protobuf:"bytes,9,rep,name=related,proto3" json:"related,omitempty"`
-	Summary       string                 `protobuf:"bytes,10,opt,name=summary,proto3" json:"summary,omitempty"`
-	At            *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=at,proto3" json:"at,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Group     string                 `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
+	Key       string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	Task      *BoardTask             `protobuf:"bytes,3,opt,name=task,proto3" json:"task,omitempty"`
+	Pr        *PrRef                 `protobuf:"bytes,4,opt,name=pr,proto3" json:"pr,omitempty"`
+	From      string                 `protobuf:"bytes,5,opt,name=from,proto3" json:"from,omitempty"`
+	Who       *Who                   `protobuf:"bytes,6,opt,name=who,proto3" json:"who,omitempty"`
+	Owes      string                 `protobuf:"bytes,7,opt,name=owes,proto3" json:"owes,omitempty"`
+	Abandoned bool                   `protobuf:"varint,8,opt,name=abandoned,proto3" json:"abandoned,omitempty"`
+	Related   []*RelatedPr           `protobuf:"bytes,9,rep,name=related,proto3" json:"related,omitempty"`
+	Summary   string                 `protobuf:"bytes,10,opt,name=summary,proto3" json:"summary,omitempty"`
+	At        *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=at,proto3" json:"at,omitempty"`
+	// mine marks a change of the machine's user, by the rule the Day uses:
+	// their own task or request, one nobody is named on, or one of a
+	// teammate's they took over here. reader_known says whether to trust it.
+	Mine          bool `protobuf:"varint,12,opt,name=mine,proto3" json:"mine,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1976,6 +1980,13 @@ func (x *FeedRow) GetAt() *timestamppb.Timestamp {
 		return x.At
 	}
 	return nil
+}
+
+func (x *FeedRow) GetMine() bool {
+	if x != nil {
+		return x.Mine
+	}
+	return false
 }
 
 // Quiet counts the tasks with no change in the window.
@@ -2239,7 +2250,7 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x14\n" +
 	"\x05state\x18\x03 \x01(\tR\x05state\x12\x1a\n" +
-	"\brelation\x18\x04 \x01(\tR\brelation\"\xcf\x02\n" +
+	"\brelation\x18\x04 \x01(\tR\brelation\"\xe3\x02\n" +
 	"\aFeedRow\x12\x14\n" +
 	"\x05group\x18\x01 \x01(\tR\x05group\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12%\n" +
@@ -2252,7 +2263,8 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\arelated\x18\t \x03(\v2\x11.f10.v1.RelatedPrR\arelated\x12\x18\n" +
 	"\asummary\x18\n" +
 	" \x01(\tR\asummary\x12*\n" +
-	"\x02at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"Q\n" +
+	"\x02at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x12\n" +
+	"\x04mine\x18\f \x01(\bR\x04mine\"Q\n" +
 	"\x05Quiet\x12\x14\n" +
 	"\x05count\x18\x01 \x01(\x05R\x05count\x122\n" +
 	"\x06oldest\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x06oldest\"P\n" +

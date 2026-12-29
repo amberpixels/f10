@@ -44,10 +44,12 @@ func parseLsofListeners(out string) []Listener {
 	return ls
 }
 
-// parseLsofDirs reads `lsof -d cwd -Fpn`: each process's working folder.
-func parseLsofDirs(out string) map[int]string {
-	dirs := map[int]string{}
-	pid := 0
+// parseLsofFiles reads `lsof -d cwd,txt -Fpfn`: each process's working
+// folder, and the file it runs, which is the first of its txt files. The
+// libraries it loaded follow.
+func parseLsofFiles(out string) (map[int]string, map[int]string) {
+	dirs, exes := map[int]string{}, map[int]string{}
+	pid, fd := 0, ""
 
 	for line := range strings.SplitSeq(out, "\n") {
 		if len(line) < 2 {
@@ -57,20 +59,45 @@ func parseLsofDirs(out string) map[int]string {
 		switch line[0] {
 		case 'p':
 			pid, _ = strconv.Atoi(line[1:])
+		case 'f':
+			fd = line[1:]
 		case 'n':
-			if pid != 0 {
+			switch {
+			case pid == 0:
+			case fd == "cwd":
 				dirs[pid] = line[1:]
+			case fd == "txt" && exes[pid] == "":
+				exes[pid] = line[1:]
 			}
 		}
 	}
 
-	return dirs
+	return dirs, exes
 }
 
-func fillDirs(ls []Listener, dirs map[int]string) {
+func fillFiles(ls []Listener, dirs, exes map[int]string) {
 	for i := range ls {
-		ls[i].Dir = dirs[ls[i].PID]
+		ls[i].Dir, ls[i].Exe = dirs[ls[i].PID], exes[ls[i].PID]
 	}
+}
+
+// parseArgs reads `ps -o pid=,args=`: each process's first words. ps joins
+// them with spaces, so a path that holds one is cut there.
+func parseArgs(out string) map[int][]string {
+	args := map[int][]string{}
+
+	for line := range strings.SplitSeq(out, "\n") {
+		f := strings.Fields(line)
+		if len(f) < 2 {
+			continue
+		}
+
+		if pid, err := strconv.Atoi(f[0]); err == nil {
+			args[pid] = firstArgs(f[1:])
+		}
+	}
+
+	return args
 }
 
 // ssUsers is one process in the users:(("name",pid=1,fd=2),...) column.

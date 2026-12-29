@@ -15,6 +15,11 @@ type Listener struct {
 	Port    int
 	PID     int
 	Command string
+	// Exe is the file the process runs and Args its first words, the only
+	// ones kept, since a later one may hold a secret. Command alone can be a
+	// version, or a title the process gave itself.
+	Exe  string
+	Args []string
 	// Dir is the process's working folder, "" when it could not be read.
 	Dir string
 	// PGID is the process's group, and Parents its ancestors, nearest first.
@@ -108,16 +113,20 @@ type Outside struct {
 	Checkout Checkout
 }
 
-// Outsiders are the listeners inside one of checkouts that no run owns.
-// The process asking is left out: a daemon started from a checkout listens too.
-func Outsiders(listeners []Listener, runs []Run, checkouts []Checkout) []Outside {
+// Outsiders are the listeners inside one of checkouts that no run owns, a
+// server and its workers on one port as one. The process asking is left out:
+// a daemon started from a checkout listens too. So is each that isAgent
+// reports as a coding agent, while a server the agent started stays.
+func Outsiders(
+	listeners []Listener, runs []Run, checkouts []Checkout, isAgent func(exe string, args []string) bool,
+) []Outside {
 	var out []Outside
 
 	self := os.Getpid()
 
 next:
 	for _, l := range listeners {
-		if l.PID == self {
+		if l.PID == self || isAgent(l.Exe, l.Args) {
 			continue
 		}
 
@@ -135,8 +144,18 @@ next:
 		out = append(out, Outside{Listener: l, Checkout: c})
 	}
 
-	return out
+	return slices.DeleteFunc(slices.Clone(out), func(o Outside) bool {
+		return slices.ContainsFunc(out, func(parent Outside) bool {
+			return parent.Port == o.Port && slices.Contains(o.Parents, parent.PID)
+		})
+	})
 }
+
+// argsKept is how many of a process's words a listener keeps: the program
+// and the script it runs.
+const argsKept = 2
+
+func firstArgs(words []string) []string { return words[:min(len(words), argsKept)] }
 
 // procs is each process's parent and group, as `ps` prints them.
 type procs map[int][2]int

@@ -23,6 +23,14 @@ func TestPoolStatuses(t *testing.T) {
 	}{
 		{"declared", facts.Candidates{Backlog: []string{"Ready"}, Deeper: []string{"Icebox"}}, plain, "Ready|Icebox"},
 		{"a tracker with statuses", facts.Candidates{}, named, "Todo|To do|Ready|Up next|Next|Backlog|Later|Icebox"},
+		{
+			"one list declared, a tracker with statuses",
+			facts.Candidates{Deeper: []string{"Later"}},
+			named,
+			"Todo|To do|Ready|Up next|Next|Later",
+		},
+		{"one list declared, open or closed", facts.Candidates{Deeper: []string{"Later"}}, plain, ""},
+		{"one list off", facts.Candidates{Backlog: []string{"Ready"}, Deeper: []string{}}, named, "Ready"},
 		{"open or closed", facts.Candidates{}, plain, ""},
 		{"nothing listed", facts.Candidates{}, nil, ""},
 	}

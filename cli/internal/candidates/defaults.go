@@ -12,11 +12,11 @@ import (
 // names no limit.
 const DefaultLimit = 50
 
-// The status words a tracker with named statuses is read by when the
-// project names none.
+// The status words a tracker with named statuses is read by for a list the
+// project does not name.
 var (
-	DefaultBacklog = []string{"Todo", "To do", "Ready", "Up next", "Next"}
-	DefaultDeeper  = []string{"Backlog", "Later", "Icebox"}
+	DefaultBacklog = facts.DefaultBacklog
+	DefaultDeeper  = facts.DefaultDeeper
 )
 
 // The GitHub issue status categories the defaults read there, so a renamed
@@ -34,10 +34,11 @@ type Config struct {
 	Backlog []string
 	Deeper  []string
 	Limit   int
-	// ByAssignee is a tracker whose tasks are only open or closed: the
-	// backlog is then the reader's open tasks, and the deeper backlog the
-	// open ones nobody holds
-	ByAssignee bool
+	// BacklogMine and DeeperUnassigned are the defaults of a tracker whose
+	// tasks are only open or closed: the backlog is then the reader's open
+	// tasks, and the deeper backlog the open ones nobody holds
+	BacklogMine      bool
+	DeeperUnassigned bool
 	// Notes say, a line each, what the config names that the tracker's
 	// tasks never carry
 	Notes []string
@@ -61,7 +62,8 @@ func Named(statuses []string) bool {
 
 // Settle is the config for a tracker whose tasks carry statuses. byCategory
 // maps a GitHub issue status's name to its category's key, nil for any
-// other tracker. What the project declared wins, each list by itself.
+// other tracker. What the project declared wins, each list by itself: one
+// it does not name keeps the tracker's default, and an empty one is off.
 func Settle(declared Declared, statuses []string, byCategory map[string]string) Config {
 	c := Config{Backlog: declared.Backlog, Deeper: declared.Deeper, Limit: declared.Limit}
 	if c.Limit <= 0 {
@@ -76,27 +78,56 @@ func Settle(declared Declared, statuses []string, byCategory map[string]string) 
 		}
 	}
 
-	if len(c.Backlog) > 0 || len(c.Deeper) > 0 {
-		return c
-	}
-
 	switch {
 	case len(byCategory) > 0:
+		var planned, later []string
+
 		for _, name := range slices.Sorted(maps.Keys(byCategory)) {
 			switch byCategory[name] {
 			case CategoryPlanned:
-				c.Backlog = append(c.Backlog, name)
+				planned = append(planned, name)
 			case CategoryBacklog:
-				c.Deeper = append(c.Deeper, name)
+				later = append(later, name)
 			}
 		}
+
+		c.Backlog, c.Deeper = filled(declared, planned, later)
 	case named:
-		c.Backlog, c.Deeper = DefaultBacklog, DefaultDeeper
+		c.Backlog, c.Deeper = Words(declared)
 	default:
-		c.ByAssignee = true
+		c.BacklogMine, c.DeeperUnassigned = declared.Backlog == nil, declared.Deeper == nil
 	}
 
 	return c
+}
+
+// Words is the statuses a tracker with named statuses is read by: the
+// project's own, and the default words for a list it does not name. The
+// backlog's come first, then the deeper backlog's.
+func Words(declared Declared) ([]string, []string) {
+	return filled(declared, DefaultBacklog, DefaultDeeper)
+}
+
+// filled gives each list the project does not name its default, without the
+// statuses the project put in the other list.
+func filled(declared Declared, backlog, deeper []string) ([]string, []string) {
+	without := func(list, taken []string) []string {
+		return slices.DeleteFunc(slices.Clone(list), func(s string) bool { return has(taken, s) })
+	}
+
+	if declared.Backlog != nil {
+		backlog = declared.Backlog
+	} else {
+		backlog = without(backlog, declared.Deeper)
+	}
+
+	if declared.Deeper != nil {
+		deeper = declared.Deeper
+	} else {
+		deeper = without(deeper, declared.Backlog)
+	}
+
+	return backlog, deeper
 }
 
 func has(list []string, word string) bool {

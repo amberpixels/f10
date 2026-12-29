@@ -204,7 +204,7 @@ func backlog(b *build) []Candidate {
 			continue
 		}
 
-		if c.ByAssignee && t.Mine || !c.ByAssignee && has(c.Backlog, t.Status) {
+		if c.BacklogMine && t.Mine || has(c.Backlog, t.Status) {
 			out = append(out, Candidate{ID: t.ID, Why: "backlog", Priority: t.Priority, Status: t.Status})
 		}
 	}
@@ -241,7 +241,7 @@ func related(b *build) []Candidate {
 			continue
 		}
 
-		if c.ByAssignee && !t.Unassigned || !c.ByAssignee && !has(c.Deeper, t.Status) {
+		if (!c.DeeperUnassigned || !t.Unassigned) && !has(c.Deeper, t.Status) {
 			continue
 		}
 

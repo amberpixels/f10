@@ -27,6 +27,8 @@ func DeriveFeed(f Facts, now time.Time, w Window) Board {
 		Sources:     f.Sources,
 		Rows:        []Row{},
 		Feed:        &Feed{Rows: []FeedRow{}},
+		People:      f.People,
+		Viewer:      f.Viewer,
 	}
 
 	if b.Sources == nil {

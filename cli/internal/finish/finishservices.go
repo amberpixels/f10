@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/services"
 )
@@ -87,7 +88,7 @@ func outsideNotes(ctx context.Context, checkout string) []string {
 
 	var notes []string
 
-	for _, o := range services.Outsiders(ls, nil, []services.Checkout{{Path: checkout}}) {
+	for _, o := range services.Outsiders(ls, nil, []services.Checkout{{Path: checkout}}, agentctl.IsAgent) {
 		notes = append(notes, fmt.Sprintf(
 			"a server started outside still listens on port %d from %s (%s, pid %d): it is left running",
 			o.Port, o.Dir, o.Command, o.PID))

@@ -707,6 +707,66 @@ pre.prose {
   white-space: nowrap;
 }
 
+/* an entry is one line: the names give way first, and a phone may wrap it */
+.change-list {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+}
+
+.change-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.change-what,
+.change-who,
+.change-when {
+  flex: none;
+  white-space: nowrap;
+}
+
+.change-what {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.change-when {
+  margin-left: auto;
+}
+
+.change-row .ref-link,
+.change-row .ref {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.change-row .ref-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .change-row {
+    flex-wrap: wrap;
+  }
+
+  .change-what {
+    max-width: 100%;
+  }
+
+  .change-what,
+  .change-row .ref-name {
+    white-space: normal;
+  }
+}
+
 .between {
   display: flex;
   flex-wrap: wrap;

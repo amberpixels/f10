@@ -1043,6 +1043,33 @@ func TestCandidatesKey(t *testing.T) {
 		t.Errorf("undeclared = %+v", bare.Candidates)
 	}
 
+	// a list left out shows the default that still applies, and an empty one is off
+	one := buildWith(t, "---\ntracker:\n  kind: notion\ncandidates:\n  deeper: Later\n---\n# demo\n", "")
+	off := buildWith(t, "---\ncandidates:\n  deeper: []\n---\n# demo\n", "")
+
+	if one.Candidates.Backlog != nil || off.Candidates.Deeper == nil {
+		t.Errorf("left out = %+v, empty = %+v", one.Candidates, off.Candidates)
+	}
+
+	shown := func(eff *Effective, key string) string {
+		for _, f := range eff.Facts {
+			if f.Key == key {
+				return f.Value + " | " + f.Origin.String()
+			}
+		}
+
+		return ""
+	}
+
+	if got := shown(one, "candidates.backlog"); !strings.HasPrefix(got, "Todo, To do, Ready, Up next, Next") ||
+		!strings.HasSuffix(got, " | default") {
+		t.Errorf("the default beside the named status = %q", got)
+	}
+
+	if got := shown(off, "candidates.deeper"); !strings.HasPrefix(got, "off") {
+		t.Errorf("an empty list = %q", got)
+	}
+
 	if _, err := decodeDeclared([]byte("candidates:\n  backlogs: Todo\n")); err == nil {
 		t.Error("an unknown subkey was taken")
 	}

@@ -128,6 +128,13 @@ func boardMessage(ctx context.Context, b lookaround.Board) (*f10v1.Board, error)
 		pb.Rows[i].Mine = own
 	}
 
+	if b.Feed != nil {
+		changes, _ := board.OwnChanges(ctx, b)
+		for i, own := range changes {
+			pb.Feed.Rows[i].Mine = own
+		}
+	}
+
 	// the one conversion the Day and the card make too, live run included
 	runs := liveRuns(ctx)
 	for i, r := range b.Rows {

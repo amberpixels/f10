@@ -828,7 +828,10 @@ candidates:
 - **`deeper`** holds the tasks further back. One is a candidate only when it is tied to open work, which is your requests, your started tasks and what is in Today. It is tied when its `After:` line names such a task, when it is a subtask of one, or when its text names one, which reads as a follow-up.
 - **`limit`** is how many candidates the page lists before it counts the rest. A search reaches the ones past it.
 
-A project that names no status gets a default for its tracker:
+A list the project does not name gets the default of its tracker, whether or not the other one is named.
+A status named for one list is left out of the other's default.
+An empty list (`deeper: []`) turns that one off.
+The defaults are:
 
 - **GitHub issues with issue statuses**: `backlog` is every status in the `planned` category, and `deeper` every status in the `backlog` category. A renamed status keeps its place.
 - **A driver's tracker with statuses of its own** (Notion, Jira): `backlog` is `Todo`, `To do`, `Ready`, `Up next` or `Next`. `deeper` is `Backlog`, `Later` or `Icebox`. Case is ignored.
@@ -839,6 +842,7 @@ The statuses are read on each full read of the board and kept with it, so the pa
 A driver reads them through its `in-status` verb ([driver-contract.md](driver-contract.md)).
 A driver without the verb gives the first page of its list.
 `f10 config` shows `candidates.backlog`, `candidates.deeper` and `candidates.limit` with their origin.
+For a list left out beside a named one, it shows the default that applies.
 
 ## Services
 

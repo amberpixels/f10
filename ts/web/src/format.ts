@@ -32,6 +32,20 @@ export function projectLabel(root: string): string {
   return base.split(".")[0] || base;
 }
 
+/** wordsOf is a title's words, without the ids and the commit type it opens with. */
+function wordsOf(title: string): string[] {
+  const bare = title
+    .replace(/^[\s[(]*(?:[A-Za-z][A-Za-z0-9]*-\d+[\s+,&\])]*)+[:-]?\s*/, "")
+    .replace(/^[a-z]+(?:\([^)]*\))?!?:\s+/, "");
+  return bare.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+}
+
+/** addsToName reports a request's title that says something its task's name does not. */
+export function addsToName(title: string, name: string): boolean {
+  const said = new Set(wordsOf(name));
+  return wordsOf(title).some((w) => !said.has(w));
+}
+
 /** startOfToday is local midnight, where "today" begins on the device. */
 export function startOfToday(now = new Date()): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());

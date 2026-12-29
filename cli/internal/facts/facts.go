@@ -798,9 +798,18 @@ func rolesLines(value string) string {
 	return regexp.MustCompile(`\.\s+([A-Z])`).ReplaceAllString(unwrapped, ".\n$1")
 }
 
-// Candidates is what the project declared about the day's candidates.
+// Candidates is what the project declared about the day's candidates. A nil
+// list is one it does not name, which keeps the tracker's default, and an
+// empty one is off, so the JSON keeps the two apart.
 type Candidates struct {
-	Backlog []string `json:"backlog,omitempty"`
-	Deeper  []string `json:"deeper,omitempty"`
+	Backlog []string `json:"backlog,omitzero"`
+	Deeper  []string `json:"deeper,omitzero"`
 	Limit   int      `json:"limit,omitempty"`
 }
+
+// The status words a tracker with statuses of its own is read by for a
+// candidates list the project does not name.
+var (
+	DefaultBacklog = []string{"Todo", "To do", "Ready", "Up next", "Next"}
+	DefaultDeeper  = []string{"Backlog", "Later", "Icebox"}
+)

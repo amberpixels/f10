@@ -377,6 +377,10 @@ func TestAChildInItsOwnSessionIsTheRunsListener(t *testing.T) {
 		t.Skip("the listener read did not show the port")
 	}
 
+	if filepath.Base(mine.Exe) != filepath.Base(os.Args[0]) || len(mine.Args) == 0 {
+		t.Errorf("the listener's program = %q %q", mine.Exe, mine.Args)
+	}
+
 	if mine.PGID == run.State.PGID {
 		t.Fatal("the child did not leave the command's group")
 	}
@@ -385,7 +389,7 @@ func TestAChildInItsOwnSessionIsTheRunsListener(t *testing.T) {
 		t.Errorf("the run does not own %+v", *mine)
 	}
 
-	if out := Outsiders(ls, []Run{run}, []Checkout{{Path: checkout, Task: "FT-1"}}); len(out) != 0 {
+	if out := Outsiders(ls, []Run{run}, []Checkout{{Path: checkout, Task: "FT-1"}}, noAgent); len(out) != 0 {
 		t.Errorf("listed as started outside: %+v", out)
 	}
 

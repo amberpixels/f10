@@ -385,6 +385,81 @@ func Owned(ctx context.Context, b lookaround.Board) ([]bool, bool) {
 	return out, true
 }
 
+// OwnChanges marks the changes board's rows that are the reader's, by index,
+// by the rule the Day and the candidates use: their own, one nobody is named
+// on, and a teammate's they took over. It reports whether the reader is
+// known. The feed holds neither a learned tracker name nor a worktree, so
+// both come from the project's saved state board.
+func OwnChanges(ctx context.Context, b lookaround.Board) ([]bool, bool) {
+	_, known := Owned(ctx, b)
+	if b.Feed == nil {
+		return nil, known
+	}
+
+	saved, own, here := lookaround.Board{}, []bool{}, map[string]bool{}
+	email, main := "", b.Project.Checkout
+
+	if main != "" {
+		email, _ = gitx.Config(ctx, main, "user.email")
+		saved, _ = SavedOf(ctx, b.Project.ID, main, time.Now(), b.People)
+		own, _ = Owned(ctx, saved)
+		here = finishedHere(ctx, b.Project.ID, b.Window.Since)
+	}
+
+	return changesOf(b, saved, own, here, email), known
+}
+
+// changesOf is OwnChanges over what it read: own are saved's rows that are
+// the reader's, and here the tasks finished on this machine.
+func changesOf(b, saved lookaround.Board, own []bool, here map[string]bool, email string) []bool {
+	rows := make(map[string]int, len(saved.Rows))
+	for i, r := range saved.Rows {
+		rows[strings.ToUpper(r.Key)] = i
+	}
+
+	out := make([]bool, len(b.Feed.Rows))
+
+	for i, r := range b.Feed.Rows {
+		key := strings.ToUpper(r.Key)
+		at, held := rows[key]
+
+		var row lookaround.Row
+		if held {
+			row = saved.Rows[at]
+		}
+
+		// a finish removes the worktree, so the ledger says the task was here
+		taken := here[key] || row.Where.Worktree != ""
+		if lead, ok := rows[strings.ToUpper(row.In)]; ok && row.In != "" {
+			taken = taken || saved.Rows[lead].Where.Worktree != ""
+		}
+
+		nobodys := r.Who.Person == "" && row.Who.Person == ""
+		out[i] = held && own[at] || taken || nobodys || saved.Reader.Owns(b.People, r.Who, r.Task, email, b.Viewer)
+	}
+
+	return out
+}
+
+// finishedHere is the tasks finished on this machine since a time, by id in
+// upper case. A failed read is none.
+func finishedHere(ctx context.Context, project string, since time.Time) map[string]bool {
+	out := map[string]bool{}
+
+	events, err := ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{
+		Project: project, Kind: ledger.TaskFinished, Since: since,
+	})
+	if err != nil {
+		return out
+	}
+
+	for _, e := range events {
+		out[strings.ToUpper(e.FinishedTask())] = true
+	}
+
+	return out
+}
+
 // A read is what one refresh of a project left: its snapshot, and the
 // warnings it printed, which every caller sharing it gets.
 type read struct {
@@ -608,12 +683,13 @@ func repoInputs(r scope.RepoRef, warn io.Writer, since time.Time) lookaround.Inp
 // PoolPage is how many open tasks the pool's read lists.
 const PoolPage = 1000
 
-// poolStatuses is the statuses the pool's read asks for, the project's own
-// first. With none named, a tracker whose listed tasks carry statuses is
-// asked for the default words. Any other is asked for every open task.
+// poolStatuses is the statuses the pool's read asks for: the project's own
+// when it names both lists. For a list it leaves out, a tracker whose listed
+// tasks carry statuses is asked for the default words. Any other is asked
+// for every open task, because that list's default is no status by name.
 func poolStatuses(declared facts.Candidates, listed []lookaround.Task) []string {
-	if named := slices.Concat(declared.Backlog, declared.Deeper); len(named) > 0 {
-		return named
+	if declared.Backlog != nil && declared.Deeper != nil {
+		return slices.Concat(declared.Backlog, declared.Deeper)
 	}
 
 	statuses := make([]string, len(listed))
@@ -622,7 +698,7 @@ func poolStatuses(declared facts.Candidates, listed []lookaround.Task) []string 
 	}
 
 	if candidates.Named(statuses) {
-		return slices.Concat(candidates.DefaultBacklog, candidates.DefaultDeeper)
+		return slices.Concat(candidates.Words(declared))
 	}
 
 	return nil

@@ -81,7 +81,7 @@ func TestEachRuleAdmitsItsTasks(t *testing.T) {
 
 func TestATrackerWithoutStatusesGoesByAssignee(t *testing.T) {
 	p := Build(Input{
-		Config: Config{ByAssignee: true},
+		Config: Config{BacklogMine: true, DeeperUnassigned: true},
 		Rows:   []Row{{ID: "A-1", Mine: true, Request: true}},
 		Pool: []Task{
 			{ID: "A-2", Status: "OPEN", Mine: true},
@@ -171,6 +171,9 @@ func TestThePoolIsOrderedCappedAndSearched(t *testing.T) {
 func TestSettleTakesTheDeclaredStatusesElseTheTrackersDefault(t *testing.T) {
 	github := map[string]string{"Draft": "backlog", "Later": "backlog", "Next up": "planned", "Doing": "started"}
 
+	words, deeper := strings.Join(DefaultBacklog, " "), strings.Join(DefaultDeeper, " ")
+	none := []string{}
+
 	cases := []struct {
 		name       string
 		declared   Declared
@@ -178,44 +181,57 @@ func TestSettleTakesTheDeclaredStatusesElseTheTrackersDefault(t *testing.T) {
 		byCategory map[string]string
 		backlog    string
 		deeper     string
-		byAssignee bool
+		mine       bool
+		unassigned bool
 		notes      int
 	}{
 		{
-			"declared",
-			Declared{Backlog: []string{"Ready"}, Limit: 20},
-			[]string{"Ready", "Doing"},
-			nil,
-			"Ready",
-			"",
-			false,
-			0,
+			name: "both declared", declared: Declared{Backlog: []string{"Ready"}, Deeper: []string{"Doing"}, Limit: 20},
+			statuses: []string{"Ready", "Doing"}, backlog: "Ready", deeper: "Doing",
 		},
 		{
-			"declared, never seen",
-			Declared{Backlog: []string{"Selected"}},
-			[]string{"Ready"},
-			nil,
-			"Selected",
-			"",
-			false,
-			1,
+			name: "declared, never seen", declared: Declared{Backlog: []string{"Selected"}, Deeper: none},
+			statuses: []string{"Ready"}, backlog: "Selected", notes: 1,
 		},
-		{"github, by category", Declared{}, []string{"Next up", "Draft"}, github, "Next up", "Draft Later", false, 0},
 		{
-			"a driver's words",
-			Declared{},
-			[]string{"To Do", "Blocked"},
-			nil, strings.Join(DefaultBacklog, " "),
-			strings.Join(DefaultDeeper, " "), false, 0,
+			name: "deeper alone keeps the backlog's words", declared: Declared{Deeper: []string{"Later"}},
+			statuses: []string{"To Do", "Later"}, backlog: words, deeper: "Later",
 		},
-		{"open or closed", Declared{}, []string{"OPEN", "opened", ""}, nil, "", "", true, 0},
+		{
+			name:     "a status named for one list leaves the other's default",
+			declared: Declared{Deeper: []string{"next"}},
+			statuses: []string{"Next"},
+			backlog:  "Todo To do Ready Up next",
+			deeper:   "next",
+		},
+		{
+			name: "backlog alone keeps the deeper category", declared: Declared{Backlog: []string{"Doing"}},
+			statuses: []string{"Doing", "Draft"}, byCategory: github, backlog: "Doing", deeper: "Draft Later",
+		},
+		{
+			name: "an empty list is off", declared: Declared{Deeper: none},
+			statuses: []string{"To Do"}, backlog: words,
+		},
+		{
+			name: "deeper alone where tasks are open or closed", declared: Declared{Deeper: []string{"Later"}},
+			statuses: []string{"OPEN"}, deeper: "Later", mine: true,
+		},
+		{
+			name: "an empty list where tasks are open or closed", declared: Declared{Backlog: none},
+			statuses: []string{"OPEN"}, unassigned: true,
+		},
+		{
+			name: "github, by category", statuses: []string{"Next up", "Draft"}, byCategory: github,
+			backlog: "Next up", deeper: "Draft Later",
+		},
+		{name: "a driver's words", statuses: []string{"To Do", "Blocked"}, backlog: words, deeper: deeper},
+		{name: "open or closed", statuses: []string{"OPEN", "opened", ""}, mine: true, unassigned: true},
 	}
 
 	for _, c := range cases {
 		got := Settle(c.declared, c.statuses, c.byCategory)
 		if strings.Join(got.Backlog, " ") != c.backlog || strings.Join(got.Deeper, " ") != c.deeper ||
-			got.ByAssignee != c.byAssignee || len(got.Notes) != c.notes {
+			got.BacklogMine != c.mine || got.DeeperUnassigned != c.unassigned || len(got.Notes) != c.notes {
 			t.Errorf("%s: %+v", c.name, got)
 		}
 	}
