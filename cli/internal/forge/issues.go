@@ -23,6 +23,8 @@ type Issue struct {
 	Labels    []string
 	Assignees []string
 	CreatedAt time.Time
+	Weight    int            // GitLab's, 0 where the tier keeps none
+	Epic      bool           // the issue sits in a GitLab epic
 	Comments  []IssueComment // read only by IssueWithComments
 	Pull      bool           // the number names a pull or merge request
 }
@@ -67,6 +69,9 @@ type issue struct {
 	CreatedAt   time.Time `json:"createdAt"`
 	CreatedAtGL time.Time `json:"created_at"`
 	Assignees   []user    `json:"assignees"`
+	Weight      int       `json:"weight"`
+	EpicIID     int       `json:"epic_iid"`
+	Epic        *struct{} `json:"epic"`
 
 	Comments []struct {
 		Body   string `json:"body"`
@@ -109,6 +114,8 @@ func (i issue) issue() Issue {
 		Body:      cmp.Or(i.Body, i.Description),
 		Labels:    i.Labels,
 		CreatedAt: cmp.Or(i.CreatedAt, i.CreatedAtGL),
+		Weight:    i.Weight,
+		Epic:      i.Epic != nil || i.EpicIID != 0,
 		Pull:      pullPathRe.MatchString(i.URL) || pullPathRe.MatchString(i.WebURL),
 	}
 
@@ -311,10 +318,55 @@ type IssueEdit struct {
 	Assignee string
 	Current  []string
 	Body     *string // the whole body, nil to leave it
+	Fields   GitLabFields
 }
 
 func (e IssueEdit) empty() bool {
-	return e.Title == "" && len(e.AddLabels) == 0 && len(e.RemoveLabels) == 0 && e.Assignee == "" && e.Body == nil
+	return e.Title == "" && len(e.AddLabels) == 0 && len(e.RemoveLabels) == 0 && e.Assignee == "" &&
+		e.Body == nil && e.Fields.Empty()
+}
+
+// GitLabFields are the properties only glab has a flag for, each in glab's
+// own form, and gh ignores them. Epic is written at create alone, since
+// glab's update has no flag for it.
+type GitLabFields struct {
+	Milestone, Weight, DueDate, Estimate, Epic string
+	Confidential                               *bool // false makes an issue public, on update alone
+}
+
+func (f GitLabFields) Empty() bool { return f == GitLabFields{} }
+
+// args spells the fields as glab's flags. The two verbs name the estimate
+// differently, and only update can make an issue public again.
+func (f GitLabFields) args(create bool) []string {
+	var args []string
+
+	estimate := "--estimate"
+	if create {
+		estimate = "--time-estimate"
+	}
+
+	for _, kv := range [][2]string{
+		{"--milestone", f.Milestone}, {"--weight", f.Weight}, {"--due-date", f.DueDate}, {estimate, f.Estimate},
+	} {
+		if kv[1] != "" {
+			args = append(args, kv[0], kv[1])
+		}
+	}
+
+	if create && f.Epic != "" {
+		args = append(args, "--epic", f.Epic)
+	}
+
+	switch {
+	case f.Confidential == nil:
+	case *f.Confidential:
+		args = append(args, "--confidential")
+	case !create:
+		args = append(args, "--public")
+	}
+
+	return args
 }
 
 // EditIssue writes e; an empty edit writes nothing.
@@ -372,7 +424,7 @@ func (h Host) editIssueArgs(number string, e IssueEdit, unassign []string) []str
 			args = append(args, "--description", *e.Body)
 		}
 
-		return args
+		return append(args, e.Fields.args(false)...)
 	}
 
 	args := []string{"issue", "edit", number}
@@ -444,16 +496,32 @@ var pullPathRe = regexp.MustCompile(`/` + PullPath + `\d`)
 
 var issueNumberRe = regexp.MustCompile(`/` + IssuePath + `(\d+)\b`)
 
+// A NewIssue is an issue to create. Assignee and Fields reach glab alone.
+type NewIssue struct {
+	Title, Body string
+	Labels      []string
+	Assignee    string
+	Fields      GitLabFields
+}
+
 // CreateIssue returns the new issue's url and number, read from the url the
 // CLI prints: a list query afterwards could find another create's issue.
-func (h Host) CreateIssue(ctx context.Context, title, body string, labels []string) (string, string, error) {
+func (h Host) CreateIssue(ctx context.Context, n NewIssue) (string, string, error) {
 	args := h.pick(
-		[]string{"issue", "create", "--title", title, "--body", body},
-		[]string{"issue", "create", "--title", title, "--description", body, "--no-editor", "--yes"},
+		[]string{"issue", "create", "--title", n.Title, "--body", n.Body},
+		[]string{"issue", "create", "--title", n.Title, "--description", n.Body, "--no-editor", "--yes"},
 	)
 
-	for _, l := range labels {
+	for _, l := range n.Labels {
 		args = append(args, "--label", l)
+	}
+
+	if h.glab() {
+		if n.Assignee != "" {
+			args = append(args, "--assignee", n.Assignee)
+		}
+
+		args = append(args, n.Fields.args(true)...)
 	}
 
 	out, err := h.run(ctx, args...)
@@ -469,6 +537,74 @@ func (h Host) CreateIssue(ctx context.Context, title, body string, labels []stri
 	}
 
 	return "", "", fmt.Errorf("%s issue create printed no issue url: %q", h.Name, out)
+}
+
+// LinkIssue relates number to target, another issue of the same GitLab
+// project. A pair already related, in either direction, is left as it is.
+func (h Host) LinkIssue(ctx context.Context, number, target string) error {
+	if !h.glab() {
+		return ErrUnsupported
+	}
+
+	path, err := h.projectPath(ctx)
+	if err != nil {
+		return err
+	}
+
+	_, err = h.run(ctx, "api", "-X", "POST", "projects/:fullpath/issues/"+number+"/links",
+		"-f", "target_project_id="+path, "-f", "target_issue_iid="+target, "-f", "link_type="+linkRelates)
+	if err != nil && strings.Contains(err.Error(), "already assigned") {
+		return nil
+	}
+
+	return err
+}
+
+// linkRelates is the one issue link type every GitLab tier has.
+const linkRelates = "relates_to"
+
+// UnlinkIssue removes the relates_to link between number and target, and
+// does nothing for a pair with none or with a link of another type. The
+// list holds other projects' issues too, whose iid may equal target's.
+func (h Host) UnlinkIssue(ctx context.Context, number, target string) error {
+	if !h.glab() {
+		return ErrUnsupported
+	}
+
+	var links []struct {
+		IID  int    `json:"iid"`
+		ID   int64  `json:"issue_link_id"`
+		Type string `json:"link_type"`
+		Refs struct {
+			Full string `json:"full"`
+		} `json:"references"`
+	}
+
+	if err := h.decode(ctx, &links, "api", "projects/:fullpath/issues/"+number+"/links"); err != nil {
+		return err
+	}
+
+	path, err := h.projectPath(ctx)
+	if err != nil {
+		return err
+	}
+
+	for _, l := range links {
+		if strconv.Itoa(l.IID) != target || l.Type != linkRelates {
+			continue
+		}
+
+		if full := l.Refs.Full; full != "" && full != path+"#"+target {
+			continue
+		}
+
+		_, err := h.run(ctx, "api", "-X", "DELETE",
+			"projects/:fullpath/issues/"+number+"/links/"+strconv.FormatInt(l.ID, 10))
+
+		return err
+	}
+
+	return nil
 }
 
 // A Child is one issue linked under another.

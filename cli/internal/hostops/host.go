@@ -40,20 +40,23 @@ func (h Host) Relink(ctx context.Context, parent, child string) error {
 	return h.Unlink(ctx, child)
 }
 
-// SetAfter rewrites the issue body's After: line to name id, "" to drop it.
-// A body that already says so is left alone.
-func (h Host) SetAfter(ctx context.Context, number, id string) error {
+// SetAfter rewrites the issue body's After: line to name id, "" to drop it,
+// and returns the id the line named before. A body that already says so is
+// left alone.
+func (h Host) SetAfter(ctx context.Context, number, id string) (string, error) {
 	iss, err := h.Item(ctx, number)
 	if err != nil {
-		return err
+		return "", err
 	}
+
+	was := AfterIn(iss.Body)
 
 	body := WithAfter(iss.Body, id)
 	if body == iss.Body {
-		return nil
+		return was, nil
 	}
 
-	return h.EditIssue(ctx, number, forge.IssueEdit{Body: &body})
+	return was, h.EditIssue(ctx, number, forge.IssueEdit{Body: &body})
 }
 
 func (h Host) In(dir string) Host {
@@ -332,9 +335,11 @@ func (h Host) Tracker() string {
 }
 
 // Update: on GitHub a `--set` key names an issue field, which is resolved
-// before anything is written and written last. A key that names none is
-// dropped with a warning, as a milestone is. An update of nothing else
-// writes nothing.
+// before anything is written and written last. On GitLab the keys
+// GitLabFields maps go in the issue's one update. A key that names no field
+// is dropped with a warning, as a milestone is on GitHub. So is an epic on
+// GitLab, with a warning that names glab's update, which has no flag for
+// it. An update of nothing else writes nothing.
 // `--status` takes a GitHub repository's issue status name, looked up before
 // anything is written, else open or closed. The labels of every other
 // priority level come off, so the issue carries one. An assignee replaces
@@ -343,16 +348,24 @@ func (h Host) Tracker() string {
 // the status moments write nothing else, so they neither read the issue nor
 // rename it.
 func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props, priorities map[string]string) error {
+	gl, set, err := h.GitLabFields(p)
+	if err != nil {
+		return err
+	}
+
+	epic := gl.Epic
+	gl.Epic = ""
+
 	var fields FieldWrites
 
 	// read only for --set, so a status left alone still reads nothing
-	if len(p.Set) > 0 {
+	if len(set) > 0 {
 		list, err := h.Fields(ctx)
 		if err != nil {
 			return err
 		}
 
-		if fields, err = ResolveFields(p.Set, list, false); err != nil {
+		if fields, err = ResolveFields(set, list, false); err != nil {
 			return err
 		}
 	}
@@ -361,16 +374,21 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 	p.Set, p.Milestone = nil, ""
 
 	// settled once the pairs are resolved: a known key is a write
-	nothing := p.Empty() && len(fields.Writes) == 0
+	nothing := p.Empty() && len(fields.Writes) == 0 && gl.Empty()
 
 	still := "the task was still updated"
 	if nothing {
 		still = "the update set nothing else, so nothing was written"
 	}
 
+	// GitLab has the field, so the warning names what lacks it
+	if epic != "" {
+		WarnDropped(warn, "glab's issue update", "--set", "epic="+epic, still)
+	}
+
 	h.WarnFieldDrops(warn, fields, still)
 
-	if milestone != "" {
+	if milestone != "" && !h.GitLab() {
 		WarnDropped(warn, h.Tracker(), "--milestone", milestone, still)
 	}
 
@@ -401,7 +419,7 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 		}
 	}
 
-	if len(p.Labels) == 0 && p.Priority == "" && p.Assignee == "" {
+	if len(p.Labels) == 0 && p.Priority == "" && p.Assignee == "" && gl.Empty() {
 		if err := h.setStatus(ctx, number, native, state); err != nil {
 			return err
 		}
@@ -435,10 +453,13 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 
 	edit := forge.IssueEdit{
 		Title: title, AddLabels: add, RemoveLabels: remove, Assignee: p.Assignee, Current: iss.Assignees,
+		Fields: gl,
 	}
 	if err := h.EditIssue(ctx, number, edit); err != nil {
 		return err
 	}
+
+	h.WarnUntaken(ctx, warn, number, gl, still)
 
 	if err := h.setStatus(ctx, number, native, state); err != nil {
 		return err
