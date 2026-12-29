@@ -8,10 +8,12 @@ import type { RunStatus } from "../../gen/f10/v1/runs_pb";
 import type { ListServicesResponse } from "../../gen/f10/v1/services_pb";
 import type { Event, FollowedSource } from "../../gen/f10/v1/events_pb";
 import { clients, message, P, type Clients } from "./api";
-import { projectLabel, startOfToday } from "./format";
+import { mainOf, projectLabel, projectOf, sameProject, startOfToday } from "./format";
 import { debounced, runLive, type LiveState } from "./live";
 import { notifyAsk } from "./notify";
+import { href, projectIn, route } from "./router";
 import { caller, can, forgetToken, token } from "./session";
+import { leave } from "./unsent";
 
 export const api: Clients = clients(() => token.value, forgetToken);
 
@@ -25,52 +27,102 @@ export const live = signal<LiveState>("connecting");
 export const agents = signal<Agent[] | null>(null);
 export const workspaces = signal<Workspace[]>([]);
 export const agentsError = signal("");
-/** agentsShown is set while the Agents screen is open, the only reader of agents. */
-export const agentsShown = signal(false);
+/** projectsRead says how the list of projects was read: a session that may not list them has "failed". */
+export const projectsRead = signal<"loading" | "ok" | "failed">("loading");
 
-/** The project the home and the changes page show, kept across visits. */
-const PROJECT_KEY = "f10.project";
-
-function storedProject(): string {
-  try {
-    return localStorage.getItem(PROJECT_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-export const project = signal(storedProject());
-
-/**
- * The project this tab was opened for by a link that names one, as the
- * dashboard command's does. While it is set the pages offer no other
- * project. It lives in the tab's own storage, apart from the project last
- * opened, so a later session with no project in its link is not bound.
- */
+/** The project last opened in any tab, which a new tab starts on. */
+const LAST_KEY = "f10.project";
+/** This tab's own project, in the tab's own storage, so two tabs can hold two. */
+const TAB_KEY = "f10.tab.project";
+/** Set in a tab that `f10 dashboard` opened, which is notified of its own project alone. */
 const BOUND_KEY = "f10.bound";
 
-function storedBound(): string {
+function stored(storage: () => Storage, key: string): string {
   try {
-    return sessionStorage.getItem(BOUND_KEY) ?? "";
+    return storage().getItem(key) ?? "";
   } catch {
     return "";
   }
 }
 
-export const bound = signal(storedBound());
-
-export function bind(id: string) {
-  bound.value = id;
+function store(storage: () => Storage, key: string, value: string) {
   try {
-    sessionStorage.setItem(BOUND_KEY, id);
+    storage().setItem(key, value);
   } catch {
-    // bound for this visit only
+    // kept for this visit only
   }
 }
 
-/** inBound reports a checkout, a worktree or a project id of the tab's project, and anything in a tab bound to none. */
-export function inBound(root: string): boolean {
-  return !bound.value || projectLabel(root) === projectLabel(bound.value);
+const tab = () => sessionStorage;
+const browser = () => localStorage;
+
+/** The one project every page of this tab is about: the address's, else the tab's, else the one last opened. */
+export const project = signal(
+  projectOf(projectIn(route.peek().q) || stored(tab, TAB_KEY) || stored(browser, LAST_KEY)),
+);
+
+/** The project this tab moved to and has not read yet. */
+let unread = project.peek();
+
+/** setProject moves the tab to a project. */
+export function setProject(named: string) {
+  const id = projectOf(named);
+  unread = id;
+  project.value = id;
+  store(tab, TAB_KEY, id);
+}
+
+/**
+ * keepProject remembers the project a tab moved to, for the next new tab. A
+ * read calls it, so a mistyped address is not kept. Only the first read
+ * counts, or a tab in the background would take the place of the one opened last.
+ */
+export function keepProject(id: string) {
+  if (id !== unread) return;
+  unread = "";
+  store(browser, LAST_KEY, id);
+}
+
+// Before any page draws. The same project under its other name, such as the
+// path in an ask's link, moves nothing: the page would start over for it.
+route.subscribe(({ q }) => {
+  const named = projectIn(q);
+  const now = project.peek();
+  if (named && !sameProject(named, now)) setProject(named);
+  else if (now) store(tab, TAB_KEY, now);
+});
+
+export const bound = signal(stored(tab, BOUND_KEY) !== "");
+
+/** bind marks the tab as one that `f10 dashboard` opened. */
+export function bind(on = true) {
+  bound.value = on;
+  store(tab, BOUND_KEY, on ? "1" : "");
+}
+
+/** listedAs is the listed project a checkout or an id belongs to. */
+export function listedAs(root: string): KnownProject | undefined {
+  return projects.value.find((p) => p.id === root) ?? projects.value.find((p) => sameProject(p.id, root));
+}
+
+/**
+ * ours says whether this tab shows what belongs to root. Something of no
+ * listed project shows in every tab: a checkout named apart from its repo
+ * matches nothing, and an ask nobody sees leaves its agent waiting.
+ */
+export function ours(root: string): boolean {
+  if (sameProject(root, project.value)) return true;
+  return projectsRead.value !== "loading" && !listedAs(root);
+}
+
+/** askProject is the checkout an ask's task lives in, which its card is read from. */
+export function askProject(ask: Ask): string {
+  return ask.labels.main || ask.labels.worktree || ask.labels.project || "";
+}
+
+/** ourAsks is the asks this tab's inbox lists, which its count counts. */
+export function ourAsks(asks: Ask[] | null): Ask[] | null {
+  return asks && asks.filter((a) => ours(askProject(a)));
 }
 
 /**
@@ -89,7 +141,9 @@ export async function refreshServers(proj = project.value) {
   const mine = ++serversAsked;
   try {
     const res = await api.services.listServices({ project: proj });
-    if (mine === serversAsked) servers.value = { project: proj, res, error: "" };
+    if (mine !== serversAsked) return;
+    servers.value = { project: proj, res, error: "" };
+    keepProject(proj);
   } catch (e) {
     // a list already shown stays: one failed read must not blank the page
     const was = servers.value?.project === proj ? (servers.value?.res ?? null) : null;
@@ -97,9 +151,14 @@ export async function refreshServers(proj = project.value) {
   }
 }
 
-/** hasServers says the project last read declares a service or ran one, which is when the tab is worth showing. */
+/** serversOf is the tab's project's services, null until they are read. */
+export function serversOf(): ListServicesResponse | null {
+  return servers.value?.project === project.value ? servers.value.res : null;
+}
+
+/** hasServers says the project declares a service or ran one, which is when the tab is worth showing. */
 export function hasServers(): boolean {
-  const res = servers.value?.res;
+  const res = serversOf();
   return !!res && (res.declared.length > 0 || res.runs.length > 0 || res.shared.length > 0);
 }
 
@@ -120,15 +179,6 @@ export function setEveryone(on: boolean) {
   everyone.value = on;
   try {
     localStorage.setItem(EVERYONE_KEY, on ? "1" : "0");
-  } catch {
-    // kept for this visit only
-  }
-}
-
-export function setProject(id: string) {
-  project.value = id;
-  try {
-    localStorage.setItem(PROJECT_KEY, id);
   } catch {
     // kept for this visit only
   }
@@ -222,11 +272,17 @@ export async function refreshAgents() {
 }
 
 export async function refreshProjects() {
-  if (!can(caller.value, P.projects)) return;
+  if (!can(caller.value, P.projects)) {
+    projectsRead.value = "failed";
+    return;
+  }
   try {
     projects.value = (await api.projects.listProjects({})).projects;
+    projectsRead.value = "ok";
+    if (!project.value && projects.value[0]) setProject(projects.value[0].id);
   } catch {
-    // the pickers fall back to a typed project id
+    // the switcher takes a typed project instead
+    projectsRead.value = "failed";
   }
 }
 
@@ -243,30 +299,23 @@ export const boardChanged = signal(0);
 /** The kinds that count for boardChanged. */
 const BOARD_KINDS = new Set(["request_changed", "task_status_changed", "watch_reported", "task_signoff"]);
 
-/**
- * following is the project of the page now up, when that page shows tasks:
- * the home, the Day or a task. The daemon reads the host and the tracker
- * for it only while the page keeps saying so.
- */
-export const following = signal("");
-
-/** How fresh the daemon's reads of the followed project are, host then tracker. */
+/** How fresh the daemon's reads of the tab's project are, host then tracker. */
 export const sources = signal<FollowedSource[]>([]);
 
 /** How often a visible page says it is open: well inside the daemon's hold. */
 export const FOLLOW_MS = 20_000;
 
 /**
- * follow tells the daemon the page is open on the followed project, and
- * keeps what it says of its sources. A hidden page says nothing, so the
+ * follow tells the daemon a page is open on the tab's project, so it reads
+ * the host and the tracker for it, and keeps what it says of them. A hidden page says nothing, so the
  * daemon stops reading for it.
  */
 export async function follow() {
-  const proj = following.value;
+  const proj = project.value;
   if (!proj.trim() || document.visibilityState !== "visible" || !can(caller.value, P.follow)) return;
   try {
     const res = await api.events.follow({ project: proj });
-    if (following.value === proj) sources.value = res.sources;
+    if (project.value === proj) sources.value = res.sources;
   } catch {
     // the next call tries again, and the page shows what it last read
   }
@@ -277,7 +326,7 @@ export function failing(s: FollowedSource | undefined): boolean {
   return !!s && (s.error !== "" || !!s.limitedUntil);
 }
 
-/** sourceOf is the followed project's source of that name, undefined before the daemon answered. */
+/** sourceOf is the project's source of that name, undefined before the daemon answered. */
 export function sourceOf(name: "host" | "tracker"): FollowedSource | undefined {
   return sources.value.find((s) => s.name === name);
 }
@@ -294,15 +343,20 @@ const later = debounced(1000, (key) => {
   else void refreshRuns();
 });
 
+/** inboxOf is the inbox that lists an ask of root, by the name its tab goes by. */
+export function inboxOf(root: string): string {
+  return href("/inbox", { p: ours(root) ? project.value : (listedAs(root)?.id ?? mainOf(root)) });
+}
+
 /** onEvent refetches what an event changed, rather than folding it in. */
 export function onEvent(e: Event) {
   if (e.kind.startsWith("ask_")) {
     later("asks");
     if (e.payload.case === "askRaised" && e.payload.value.ask) {
       const ask = e.payload.value.ask;
-      const where = ask.labels.main || ask.labels.worktree || ask.labels.project || "";
+      const where = askProject(ask);
       // a tab opened for one project says nothing of another's ask, which its inbox does not list
-      if (inBound(where)) void notifyAsk(ask, taskTitle(where, ask.labels.task ?? ""));
+      if (!bound.value || ours(where)) void notifyAsk(ask, inboxOf(where), taskTitle(where, ask.labels.task ?? ""));
     }
   }
   // a hidden or returned candidate changes the pool the Day's pages draw
@@ -312,13 +366,13 @@ export function onEvent(e: Event) {
   later("runs");
   // an agent's runs and asks move with these events, but its idle or
   // working status raises none, so the Agents screen also polls
-  if (agentsShown.value) later("agents");
+  later("agents");
 }
 
 function reload() {
   void refreshRuns();
   void refreshAsks();
-  if (agentsShown.value) void refreshAgents();
+  void refreshAgents();
 }
 
 /** start loads every list and follows the event stream until stop. */
@@ -326,6 +380,7 @@ export function start(): () => void {
   const ctl = new AbortController();
   void refreshRuns();
   void refreshAsks();
+  void refreshAgents();
   void refreshProjects();
   if (can(caller.value, P.events)) {
     void runLive(
@@ -348,8 +403,15 @@ export function start(): () => void {
     void follow();
   };
   document.addEventListener("visibilitychange", onVisible);
-  // said at once when the page or its project changes, then at the interval
-  const unfollow = following.subscribe((proj) => {
+  // the service worker sends a tapped notification's address, which a reload would answer by losing what was typed
+  const onTap = (e: MessageEvent) => {
+    const to = (e.data as { open?: unknown } | null)?.open;
+    if (typeof to === "string" && to.startsWith("/")) leave(to);
+  };
+  const worker = "serviceWorker" in navigator ? navigator.serviceWorker : undefined;
+  worker?.addEventListener("message", onTap);
+  // said at once when the project changes, then at the interval
+  const unfollow = project.subscribe((proj) => {
     sources.value = [];
     if (proj) void follow();
   });
@@ -362,5 +424,6 @@ export function start(): () => void {
     unserve();
     clearInterval(beat);
     document.removeEventListener("visibilitychange", onVisible);
+    worker?.removeEventListener("message", onTap);
   };
 }

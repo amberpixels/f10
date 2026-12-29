@@ -3,8 +3,9 @@ import { useState } from "preact/hooks";
 import { StartMode } from "../../../gen/f10/v1/runs_pb";
 import { message, P } from "../api";
 import { caller, can } from "../session";
-import { api, bound, projects, refreshRuns } from "../store";
-import { ProjectPicker, Section, TaskLink } from "./common";
+import { api, refreshRuns } from "../store";
+import { useUnsent } from "../unsent";
+import { Section, TaskLink } from "./common";
 
 export function useForm() {
   const [busy, setBusy] = useState(false);
@@ -23,7 +24,7 @@ export function useForm() {
       setBusy(false);
     }
   }
-  return { busy, error, done, run };
+  return { busy, error, done, run, clear: () => setDone("") };
 }
 
 const field = (set: (v: string) => void) => (e: Event) => set((e.target as HTMLInputElement).value);
@@ -58,8 +59,7 @@ export function Started(props: { task: string; branch: string; project: string }
 // StartForm is f10 start's: one id or several, an order with , and @, a range with --, and how far
 // the agents run. A flow start runs as a batch, which opens its tasks after
 // the call. A discussion opens one agent.
-function StartForm() {
-  const [project, setProject] = useState(bound.value || (projects.value[0]?.id ?? ""));
+function StartForm({ project }: { project: string }) {
   const [tasks, setTasks] = useState("");
   const [mode, setMode] = useState(StartMode.SHIP);
   const [flow, setFlow] = useState("");
@@ -67,6 +67,8 @@ function StartForm() {
   const [parallel, setParallel] = useState("");
   const [started, setStarted] = useState<{ task: string; branch: string; project: string } | null>(null);
   const f = useForm();
+  // the ids stay in the field after a start, and are not unsent then
+  useUnsent(!!tasks.trim() && !f.done && !started);
 
   return (
     <form
@@ -92,10 +94,16 @@ function StartForm() {
       }}
     >
       <h3>Start tasks</h3>
-      <ProjectPicker projects={projects.value} value={project} onChange={setProject} />
       <label>
         Task ids
-        <input value={tasks} onInput={field(setTasks)} placeholder="FT-1 FT-2, FT-1,FT-2 to stack, or FT-1 -- FT-2 for a range" required />
+        <input
+          value={tasks}
+          onInput={(e) => {
+            f.clear();
+            setStarted(null);
+            setTasks((e.target as HTMLInputElement).value);
+          }}
+           placeholder="FT-1 FT-2, FT-1,FT-2 to stack, or FT-1 -- FT-2 for a range" required />
       </label>
       <label>
         Mode
@@ -129,14 +137,15 @@ function StartForm() {
   );
 }
 
-export function Start() {
+export function Start({ project }: { project: string }) {
   const c = caller.value;
-  return <Section title="Start">{can(c, P.start) && <StartForm />}</Section>;
+  return <Section title="Start">{can(c, P.start) && <StartForm project={project} />}</Section>;
 }
 
 export function Forward(props: { root: string; task: string }) {
   const [text, setText] = useState("");
   const f = useForm();
+  useUnsent(!!text.trim());
   return (
     <form
       class="card form"

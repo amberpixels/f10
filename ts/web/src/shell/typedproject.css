@@ -1,0 +1,11 @@
+.f-typed {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  max-width: 420px;
+  text-align: left;
+}
+
+.f-typed > .f-field {
+  width: 100%;
+}

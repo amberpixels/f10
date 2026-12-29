@@ -1,83 +1,118 @@
 import { create } from "@bufbuild/protobuf";
-import { render } from "preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AskSchema } from "../../../gen/agents/v1/asks_pb";
 import { EventSchema } from "../../../gen/f10/v1/events_pb";
 import { KnownProjectSchema } from "../../../gen/f10/v1/projects_pb";
 import { notifyAsk } from "../notify";
-import { bind, bound, inBound, onEvent } from "../store";
-import { Board } from "./Board";
-import { ProjectPicker } from "./common";
-import { boundAsks } from "./Inbox";
-import { ServersView } from "./Servers";
+import { navigate, rename } from "../router";
+import { bind, inboxOf, keepProject, onEvent, ourAsks, project, projects, projectsRead, setProject } from "../store";
 
 vi.mock("../notify", async (orig) => ({ ...(await orig<typeof import("../notify")>()), notifyAsk: vi.fn(async () => {}) }));
 
-const P = "/code/widgets";
+const ID = "github.com/acme/widgets";
+const OTHER = "github.com/acme/gadgets";
+const HERE = "/code/widgets";
 
-function mount(node: preact.ComponentChild): HTMLElement {
-  const root = document.createElement("div");
-  document.body.append(root);
-  render(node, root);
-  return root;
-}
+const ask = (id: string, main: string) => create(AskSchema, { id, labels: { main, task: "FT-1" } });
 
-const picker = () => (
-  <ProjectPicker projects={[create(KnownProjectSchema, { id: "github.com/acme/gadgets", name: "gadgets" })]} value={P} onChange={() => {}} />
-);
-
-const ask = (id: string, labels: Record<string, string>) => create(AskSchema, { id, labels });
-
-afterEach(() => {
-  document.body.innerHTML = "";
-  bind("");
+beforeEach(() => {
+  projects.value = [ID, OTHER].map((id) => create(KnownProjectSchema, { id, name: id.split("/").pop() }));
+  projectsRead.value = "ok";
+  setProject(ID);
 });
 
-describe("a tab opened for one project", () => {
-  it("offers no other project, and a tab bound to none still does", () => {
-    expect(mount(picker()).querySelector("input")).not.toBeNull();
+afterEach(() => {
+  vi.mocked(notifyAsk).mockClear();
+  projects.value = [];
+  projectsRead.value = "loading";
+  bind(false);
+  rename("/");
+  setProject("");
+  localStorage.clear();
+});
 
-    bind(P);
-    expect(bound.value).toBe(P);
-    expect(mount(picker()).textContent).toBe("");
-    // the binding is the tab's own, apart from the project last opened
-    expect(sessionStorage.getItem("f10.bound")).toBe(P);
-    expect(localStorage.getItem("f10.bound")).toBeNull();
+describe("the project a tab holds", () => {
+  it("is moved by an address that names another, in the tab's own storage", () => {
+    navigate(`/inbox?p=${encodeURIComponent(OTHER)}`);
+    expect(project.value).toBe(OTHER);
+    expect(sessionStorage.getItem("f10.tab.project")).toBe(OTHER);
+    // a mistyped one would open every later tab
+    expect(localStorage.getItem("f10.project")).toBeNull();
+
+    navigate(`/day?root=${encodeURIComponent("/code/widgets.FT-2-slug")}`);
+    expect(project.value).toBe(HERE);
+    navigate("/day");
+    expect(project.value).toBe(HERE);
   });
 
-  it("draws no empty card where the picker would be", () => {
-    const empty = (root: HTMLElement) => [...root.querySelectorAll(".card")].filter((c) => !c.textContent && !c.children.length);
-
-    expect(mount(<ServersView project={P} />).querySelector(".card input")).not.toBeNull();
-    bind(P);
-    for (const page of [<ServersView project={P} />, <Board project={P} />]) expect(empty(mount(page))).toEqual([]);
+  it("stays as it is for the same project under its other name", () => {
+    navigate(`/task?p=${encodeURIComponent(HERE)}&t=FT-1`);
+    expect(project.value).toBe(ID);
   });
 
-  it("lists its own project's asks alone, from the main checkout or a worktree of it", () => {
-    const asks = [
-      ask("a", { main: P, task: "FT-1" }),
-      ask("b", { worktree: "/code/widgets.FT-2-slug", task: "FT-2" }),
-      ask("c", { main: "/code/gadgets", task: "GA-1" }),
-    ];
+  it("starts at the address, then the tab's, then the one last opened", async () => {
+    const first = async () => {
+      vi.resetModules();
+      return (await import("../store")).project.value;
+    };
+    localStorage.setItem("f10.project", "last");
+    sessionStorage.removeItem("f10.tab.project");
+    history.replaceState(null, "", "/");
+    expect(await first()).toBe("last");
 
-    expect(boundAsks(asks)!.map((a) => a.id)).toEqual(["a", "b", "c"]);
-    expect(boundAsks(null)).toBeNull();
+    // another tab opening another project changes nothing here
+    localStorage.setItem("f10.project", "elsewhere");
+    expect(await first()).toBe("last");
 
-    bind(P);
-    expect(boundAsks(asks)!.map((a) => a.id)).toEqual(["a", "b"]);
-    expect(inBound("/code/gadgets")).toBe(false);
+    history.replaceState(null, "", "/day?p=named");
+    expect(await first()).toBe("named");
   });
 
-  it("is not notified of another project's ask", () => {
-    const raised = (id: string, main: string) =>
-      create(EventSchema, { kind: "ask_raised", payload: { case: "askRaised", value: { ask: ask(id, { main, task: "FT-1" }) } } });
+  it("is a worktree's main checkout, on a first load too", async () => {
+    vi.resetModules();
+    history.replaceState(null, "", `/task?p=${encodeURIComponent("/code/widgets.FT-2-x")}&t=FT-2`);
+    expect((await import("../store")).project.value).toBe(HERE);
+    expect(sessionStorage.getItem("f10.tab.project")).toBe(HERE);
+  });
 
-    bind(P);
-    onEvent(raised("a", "/code/gadgets"));
-    expect(notifyAsk).not.toHaveBeenCalled();
+  it("is remembered once by the tab that moved to it, not by a tab in the background", () => {
+    keepProject(ID);
+    expect(localStorage.getItem("f10.project")).toBe(ID);
+    // another tab opens another project, and this one reads on
+    localStorage.setItem("f10.project", OTHER);
+    keepProject(ID);
+    expect(localStorage.getItem("f10.project")).toBe(OTHER);
+  });
+});
 
-    onEvent(raised("b", P));
-    expect(vi.mocked(notifyAsk).mock.calls.map((c) => c[0].id)).toEqual(["b"]);
+describe("the asks of a tab", () => {
+  it("are its project's, and those no listed project claims", () => {
+    const asks = [ask("a", HERE), ask("b", "/code/widgets.FT-2-slug"), ask("c", "/code/gadgets"), ask("d", "/code/renamed"), ask("e", "")];
+    expect(ourAsks(asks)!.map((a) => a.id)).toEqual(["a", "b", "d", "e"]);
+    expect(ourAsks(null)).toBeNull();
+
+    // until the list is read, nothing says whose the others are
+    projectsRead.value = "loading";
+    expect(ourAsks(asks)!.map((a) => a.id)).toEqual(["a", "b"]);
+  });
+
+  it("notify a tab the dashboard command opened of its own project alone, and any other tab of all", () => {
+    const raise = (id: string, main: string) =>
+      onEvent(create(EventSchema, { kind: "ask_raised", payload: { case: "askRaised", value: { ask: ask(id, main) } } }));
+    const told = () => vi.mocked(notifyAsk).mock.calls.map((c) => [c[0].id, c[1]]);
+
+    raise("a", "/code/gadgets");
+    expect(told()).toEqual([["a", `/inbox?p=${encodeURIComponent(OTHER)}`]]);
+
+    bind();
+    raise("b", "/code/gadgets");
+    raise("c", HERE);
+    expect(told().slice(1)).toEqual([["c", `/inbox?p=${encodeURIComponent(ID)}`]]);
+  });
+
+  it("open in the inbox that lists them", () => {
+    expect(inboxOf("/code/renamed")).toBe(`/inbox?p=${encodeURIComponent(ID)}`);
+    expect(inboxOf("/code/gadgets.FT-9-x")).toBe(`/inbox?p=${encodeURIComponent(OTHER)}`);
   });
 });

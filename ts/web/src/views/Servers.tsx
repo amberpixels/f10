@@ -7,8 +7,8 @@ import { ago } from "../format";
 import { href } from "../router";
 import { addressOf, appendLog, groupRuns, stateClass, stateWord, up } from "../servers";
 import { caller, can } from "../session";
-import { api, bound, projects, refreshServers, servers, serversChanged, setProject } from "../store";
-import { ProjectPicker, Section, TaskLink, usePickedProject } from "./common";
+import { api, refreshServers, servers, serversChanged, serversOf } from "../store";
+import { Section, TaskLink } from "./common";
 
 /** A Picked names the service whose log is open: its task's id, empty for a shared one, and its name. */
 export type Picked = { task: string; service: string };
@@ -251,8 +251,7 @@ export function ServersBody(props: {
 // a server started outside raises no event, so the page also reads on a timer
 const POLL_MS = 5000;
 
-export function ServersView(props: { project: string }) {
-  const [project, pick] = usePickedProject(props.project);
+export function ServersView({ project }: { project: string }) {
   const [picked, setPicked] = useState<Picked | null>(null);
   const got = servers.value;
   const res = got && got.project === project ? got.res : null;
@@ -275,26 +274,8 @@ export function ServersView(props: { project: string }) {
     };
   }, [project]);
 
-  // kept for the next visit only once it read as a project
-  useEffect(() => {
-    if (res && project.trim()) setProject(project);
-  }, [res !== null, project]);
-
   return (
     <Section title="Servers" aside={<a href={href("/day", { p: project })}>Today →</a>}>
-      {!bound.value && (
-        <div class="card form">
-          <ProjectPicker
-            projects={projects.value}
-            value={project}
-            onChange={(v) => {
-              setPicked(null);
-              pick(v);
-            }}
-          />
-        </div>
-      )}
-      {!project.trim() && <p class="muted">Pick a project to see its servers.</p>}
       {error && <p class="error">{error}</p>}
       {!res && !error && project.trim() && <p class="muted">Loading…</p>}
       {res && res.declared.length === 0 && res.runs.length === 0 && res.shared.length === 0 && (
@@ -345,7 +326,7 @@ export function CardServices(props: {
 
 /** ServerChips are a task's running servers in one line, for a card with little room. */
 export function ServerChips({ task }: { task: string }) {
-  const res = servers.value?.res;
+  const res = serversOf();
   if (!res || !task) return null;
   const mine = res.runs.filter((r) => (r.task?.id ?? "").toLowerCase() === task.toLowerCase() && up(r));
   const outside = res.outside.filter((o) => (o.task?.id ?? "").toLowerCase() === task.toLowerCase());

@@ -10,7 +10,7 @@ import { EventSchema, FollowedSourceSchema } from "../../../gen/f10/v1/events_pb
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { clockTime } from "../format";
 import { caller, forgetToken } from "../session";
-import { api, boardChanged, follow, FOLLOW_MS, following, onEvent, setProject, sources, start } from "../store";
+import { api, boardChanged, follow, FOLLOW_MS, onEvent, setProject, sources, start } from "../store";
 import { SourceNotice, sourceLine } from "./common";
 import { DayView } from "./Day";
 import { Home, RowCard } from "./Home";
@@ -59,7 +59,6 @@ afterEach(() => {
   vi.useRealTimers();
   document.body.innerHTML = "";
   forgetToken();
-  following.value = "";
   sources.value = [];
   setProject("");
   visibility("visible");
@@ -73,7 +72,7 @@ describe("a page saying it is open", () => {
     await follow();
     expect(call).not.toHaveBeenCalled();
 
-    following.value = P;
+    setProject(P);
     await follow();
     expect(call.mock.calls.map((c) => c[0])).toEqual([{ project: P }]);
     expect(sources.value.map((s) => s.name)).toEqual(["host", "tracker"]);
@@ -87,7 +86,7 @@ describe("a page saying it is open", () => {
     caller.value = create(CallerSchema, { procedures: [] });
     const call = vi.spyOn(api.events, "follow").mockResolvedValue({ sources: [] } as never);
 
-    following.value = P;
+    setProject(P);
     await follow();
     expect(call).not.toHaveBeenCalled();
   });
@@ -107,7 +106,7 @@ describe("a page saying it is open", () => {
     await vi.advanceTimersByTimeAsync(3 * FOLLOW_MS);
     expect(call).not.toHaveBeenCalled();
 
-    following.value = P;
+    setProject(P);
     await vi.advanceTimersByTimeAsync(0);
     expect(call).toHaveBeenCalledTimes(1);
 
@@ -155,7 +154,6 @@ describe("a change the daemon recorded", () => {
     const root = mount(<Home project={P} />);
     await wait(350);
     await tick();
-    expect(following.value).toBe(P);
     expect(root.querySelector(".row-card .tag")!.textContent).toBe("in review");
 
     const opened = getBoard.mock.calls.length;

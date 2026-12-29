@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { inlineImages, isRelative, normalize } from "./demo";
 import { renderMarkdown } from "./markdown";
-import { projectLabel } from "./format";
+import { mainOf, projectLabel, sameProject } from "./format";
 
 describe("renderMarkdown", () => {
   it("escapes raw HTML", () => {
@@ -65,5 +65,31 @@ describe("projectLabel", () => {
   it("names a worktree by its main checkout", () => {
     expect(projectLabel("/code/f10.FT-536-build-a-client")).toBe("f10");
     expect(projectLabel("/code/widgets")).toBe("widgets");
+  });
+});
+
+describe("sameProject", () => {
+  it.each([
+    ["github.com/acme/widgets", "github.com/acme/widgets", true],
+    ["github.com/acme/widgets", "github.com/north/widgets", false],
+    ["/code/widgets", "/code/widgets.FT-2-slug", true],
+    ["/code/widgets", "/code/widgets.FT-2+FT-3-slug", true],
+    ["/code/widgets", "/old/widgets", false],
+    ["/code/widgets", "/code/widgets/", true],
+    ["/code/socket.io", "/code/socket.io-client", false],
+    ["github.com/acme/widgets", "/code/widgets", true],
+    ["github.com/acme/widgets", "/code/widgets.FT-2-slug", true],
+    ["github.com/acme/widgets", "/code/gadgets", false],
+    ["widgets", "github.com/acme/widgets", true],
+    ["", "", false],
+    ["", "/code/widgets", false],
+  ])("%s and %s: %s", (a, b, same) => {
+    expect(sameProject(a, b)).toBe(same);
+    expect(sameProject(b, a)).toBe(same);
+  });
+
+  it("finds a worktree's main checkout, and leaves a dot in a name alone", () => {
+    expect(mainOf("/code/socket.io.FT-2-slug")).toBe("/code/socket.io");
+    expect(mainOf("/code/socket.io")).toBe("/code/socket.io");
   });
 });

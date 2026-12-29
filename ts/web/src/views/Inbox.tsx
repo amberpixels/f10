@@ -4,7 +4,8 @@ import { AnswerSource, type Ask } from "../../../gen/agents/v1/asks_pb";
 import { message, P } from "../api";
 import { ago } from "../format";
 import { caller, can } from "../session";
-import { answeredAsks, api, asksError, bound, inBound, openAsks, refreshAsks, refreshRuns } from "../store";
+import { answeredAsks, api, askProject, asksError, openAsks, ourAsks, refreshAsks, refreshRuns } from "../store";
+import { useUnsent } from "../unsent";
 import { Section, TaskLink } from "./common";
 
 /** initialAnswers preselects each question's default, its first option. */
@@ -12,11 +13,6 @@ export function initialAnswers(ask: Ask): Record<number, string> {
   const out: Record<number, string> = {};
   for (const q of ask.questions) out[q.n] = q.options[0] ?? "";
   return out;
-}
-
-/** askProject is the checkout an ask's task lives in, which its card is read from. */
-export function askProject(ask: Ask): string {
-  return ask.labels.main || ask.labels.worktree || ask.labels.project || "";
 }
 
 /** AskTask names the task an ask is about, else the agent that raised it. */
@@ -34,6 +30,8 @@ export function AskForm(props: {
   const [values, setValues] = useState(() => initialAnswers(ask));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const defaults = initialAnswers(ask);
+  useUnsent(ask.questions.some((q) => values[q.n] !== defaults[q.n]));
 
   async function submit(e: Event) {
     e.preventDefault();
@@ -112,14 +110,9 @@ export async function sendAnswer(id: string, answers: { n: number; value: string
   return res.delivered;
 }
 
-/** boundAsks is the asks of the tab's project, and every ask in a tab bound to none. */
-export function boundAsks(asks: Ask[] | null): Ask[] | null {
-  return asks && bound.value ? asks.filter((a) => inBound(askProject(a))) : asks;
-}
-
 export function Inbox() {
-  const open = boundAsks(openAsks.value);
-  const answered = boundAsks(answeredAsks.value) ?? [];
+  const open = ourAsks(openAsks.value);
+  const answered = ourAsks(answeredAsks.value) ?? [];
   const canAnswer = can(caller.value, P.answerAsk);
   return (
     <>

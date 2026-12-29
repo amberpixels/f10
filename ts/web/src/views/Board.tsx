@@ -10,8 +10,8 @@ import {
 } from "../../../gen/f10/v1/board_pb";
 import { message } from "../api";
 import { addsToName, ago } from "../format";
-import { api, bound, everyone, projects, rememberTitles, setEveryone, setProject, taskTitle } from "../store";
-import { PrLink, ProjectPicker, Section, TaskLink, usePickedProject } from "./common";
+import { api, everyone, rememberTitles, setEveryone, taskTitle } from "../store";
+import { PrLink, Section, TaskLink } from "./common";
 
 /** NextLine is a row's next move: its sentence, else the command a row
  * such as a task not started yet carries alone. */
@@ -120,8 +120,7 @@ export function Changes({ board, project }: { board: BoardMsg; project: string }
 
 /** Board is what changed in a project over the window. Where every task
  * stands is the home, which reads the same saved board. */
-export function Board(props: { project: string }) {
-  const [project, pick] = usePickedProject(props.project);
+export function Board({ project }: { project: string }) {
   const [board, setBoard] = useState<BoardMsg | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -143,7 +142,6 @@ export function Board(props: { project: string }) {
               (b?.feed?.rows ?? []).flatMap((r) => (r.task?.ref ? [r.task.ref] : [])),
               (b?.feed?.rows ?? []).flatMap((r) => (r.pr ? [r.pr] : [])),
             );
-            if (b) setProject(project);
             setBoard(b);
             setError("");
           },
@@ -164,11 +162,6 @@ export function Board(props: { project: string }) {
 
   return (
     <Section title="Changes">
-      {!bound.value && (
-        <div class="card form">
-          <ProjectPicker projects={projects.value} value={project} onChange={pick} />
-        </div>
-      )}
       {error && <p class="error">{error}</p>}
       {busy && !board && <p class="muted">Loading…</p>}
       {failed.map((s) => (

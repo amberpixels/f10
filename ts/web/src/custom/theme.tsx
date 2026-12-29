@@ -4,7 +4,7 @@ import { useEffect } from "preact/hooks";
 import type { DashboardTheme } from "../../../gen/f10/v1/projects_pb";
 import { route } from "../router";
 import { scheme } from "../scheme";
-import { following, project as current } from "../store";
+import { project } from "../store";
 import { contrast, mix } from "./contrast";
 import { dashboardOf, fileReader, loadDashboard, type ReadFile } from "./dashboard";
 
@@ -45,22 +45,8 @@ export const drawn = signal(0);
 /** The places a project's font goes, each a custom property the stylesheet reads. */
 export const FONT_ROLES = ["body", "heading", "mono"];
 
-/** The pages that belong to one project, which take its theme. The others span projects and keep the built-in look. */
-const PROJECT_PAGES = ["/project", "/day", "/board", "/task", "/demo", "/artifact"];
-
 /** The project's logo as an address of this page's own, "" for none. */
 export const logo = signal("");
-
-/**
- * themedProject is the project whose theme the open page takes, "" for a
- * page with none. It is the one the page says it shows, else the address's,
- * else the stored pick.
- */
-export function themedProject(path: string, q: URLSearchParams, picked: string, landing: string, shown = ""): string {
-  const here = path === "/" ? landing : path;
-  if (!PROJECT_PAGES.includes(here)) return "";
-  return shown || q.get("p") || q.get("root") || picked;
-}
 
 /**
  * fillIn is the colours a project's set leaves out and the built-in ones
@@ -75,6 +61,12 @@ export function fillIn(set: Record<string, string>, builtin: (token: string) => 
     const white = contrast("#ffffff", set.accent);
     // an accent that cannot be measured keeps white in light, which such themes were written against
     if (own === undefined || white === undefined ? !dark : white > own) out["accent-text"] = "#ffffff";
+  }
+
+  if (set.frame && !set["frame-text"]) {
+    // the built-in accent-text is dark in both schemes, for a pale band
+    const reads = (t: string) => contrast(builtin(t), set.frame) ?? 0;
+    if (reads("accent-text") > reads("frame-text")) out["frame-text"] = builtin("accent-text");
   }
 
   if (!set.bg && !set.surface && !set.text) return out;
@@ -146,14 +138,10 @@ export async function loadFonts(el: HTMLElement, fonts: Record<string, string>, 
   };
 }
 
-/**
- * Theme applies the open project's theme to the page and takes it off on a
- * page with no project. It draws nothing.
- */
-export function Theme({ landing }: { landing: string }) {
-  const { path, q } = route.value;
-  // the page says which project it shows: the address may name none, and a pick is stored late
-  const proj = themedProject(path, q, current.value, landing, following.value);
+/** Theme applies the tab's project's theme to every page. It draws nothing. */
+export function Theme() {
+  const { path } = route.value;
+  const proj = project.value;
   const theme = proj ? dashboardOf(proj)?.theme : undefined;
   const dark = scheme.value === "dark";
 

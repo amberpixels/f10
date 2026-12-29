@@ -1,0 +1,73 @@
+.f-tabs {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .f-tabs {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.f-tabs > nav {
+  display: flex;
+  flex: 3;
+}
+
+.f-tabs > nav > a,
+.f-tabs > button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 56px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--frame-text);
+  font: var(--text-small);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.f-tabs > nav > a[aria-current],
+.f-tabs > button.on {
+  box-shadow: inset 0 4px 0 var(--frame-text);
+}
+
+.f-popover.f-more {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.f-popover.f-more[hidden] {
+  display: none;
+}
+
+.f-more nav {
+  display: grid;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--space-2);
+}
+
+.f-more nav > a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-m);
+  color: var(--text);
+  font: var(--text-row-title);
+  text-decoration: none;
+}
+
+.f-more nav > a[aria-current] {
+  background: var(--raised);
+}

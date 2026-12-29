@@ -42,7 +42,7 @@ dashboard:
 | `theme.colors` | a colour token to a colour, for the light scheme |
 | `theme.dark` | the same, for the dark scheme |
 | `theme.fonts` | `body`, `heading` or `mono` to a font file (`.woff2`, `.woff`, `.ttf`, `.otf`) |
-| `theme.logo` | an image file (`.svg`, `.png`, `.jpg`, `.webp`, `.gif`), drawn in place of the name in the header |
+| `theme.logo` | an image file (`.svg`, `.png`, `.jpg`, `.webp`, `.gif`), drawn in place of the F10 key at the start of the band |
 | `pages.<page>.blocks` | the blocks the page shows, in order |
 | `pages.<page>.template` | the HTML file that replaces the page; the Day only |
 
@@ -83,7 +83,7 @@ The colour tokens are the ones the client draws everything from:
 
 | token | where it is used |
 |---|---|
-| `frame`, `frame-text` | the band around the pages, and the text on it |
+| `frame`, `frame-text` | the band of page tabs and the key bar, and the text on them |
 | `bg` | the page |
 | `surface` | cards, forms and inputs, and the text on a filled `ok`, `warn`, `bad` or `agent` |
 | `stripe` | every second row of a list |
@@ -99,12 +99,13 @@ The colour tokens are the ones the client draws everything from:
 | `merged` | a merged request |
 | `focus` | the ring around the control that has the keyboard |
 
-`frame`, `frame-text`, `stripe` and `merged` can be set and a template can use them, but no built-in page draws them yet.
+`stripe` and `merged` can be set and a template can use them, but no built-in page draws them yet.
 
 `colors` applies under the light scheme and `dark` under the dark one.
 A token a scheme does not set keeps the built-in colour, unless that would not read beside the ones it sets:
 
 - An `accent` with no `accent-text` gets white or the built-in dark text, whichever reads better.
+- A `frame` with no `frame-text` gets the built-in light or dark text, whichever reads better.
 - A scheme that sets `bg`, `surface` or `text` gets a `stripe`, a `raised`, a `line` and a `line-strong` mixed from its own `text` and `surface`.
 - In such a scheme, `muted`, `agent`, `ok`, `warn`, `bad`, `merged` and `focus` keep the built-in colour where it reads on that ground.
   Where it does not, they are mixed with the scheme's `text`.
@@ -112,8 +113,8 @@ A token a scheme does not set keeps the built-in colour, unless that would not r
 A font is one file per role.
 A variable font covers every weight, and a single-weight file gets a bold the browser draws.
 
-The theme applies to the pages of one project: its home, its Day, its changes and its task cards.
-Agents and Inbox span projects and keep the built-in look.
+Every page of the dashboard is about the project its browser tab holds, so the theme applies to all of them, Agents and Inbox included.
+It changes when the project switcher picks another project.
 
 ## Layout
 
@@ -160,7 +161,7 @@ It names its scripts, stylesheets and images by paths relative to itself, and sa
 ```
 
 The dashboard reads the file and everything it names, including what a stylesheet names with `url()`, and draws them inside a frame on the Day page.
-The page's header, its date links and its project picker stay built in.
+The band around the page and its date links stay built in.
 
 Scripts run in the order the file lists them, after the body is in place.
 Every colour token is set on the template's root element, as the page around it draws them, so a stylesheet can use `var(--accent)`.
@@ -333,7 +334,7 @@ A task's own page shows its services with the same actions, and a card of Today 
 
 The page reads the list when a service changes state, and every five seconds while it is visible, which is how a server started outside appears.
 An address uses the host the page was loaded from, so on another device it names this machine. A server that listens on loopback alone does not answer there.
-The theme applies to the page, and it is not shaped by a layout or a template.
+The page is not shaped by a layout or a template.
 
 Listing is `ServiceService.ListServices` under the `read` scope. The actions and the log are under `servers`, and the page hides the ones a token cannot call ([the CLI reference](cli.md#remote)).
 
