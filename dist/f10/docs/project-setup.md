@@ -70,6 +70,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `catchup` | `rebase`, `merge` or `off`: how a branch is brought up to date with its base; `off` stops ship integrating before implement, `pr` and a change judge (it still asks about a base with no code), and leaves `/f10:catchup` and the daemon running | `rebase` |
 | `catchup_stacked` | `merge` or `rebase`: how a branch is brought up to date with a base that is another task's branch, the stacked PR's target. `rebase` replays that base's old commits into the branch if the base later rebases or squash-merges; `merge` never does. Once the base is rewritten, a branch holding its recorded tip catches up by `onto` instead, whichever is declared | `merge` |
 | `traces` | `on` or `off`: what f10 leaves on the host. `Task:`, `Step:` and `Review:` trailers on every commit a step makes, `Task:` on the squash commit `f10 finish` lands, a hidden state block in the PR body rewritten by each step after the PR, and a local review's or a judge's commit status and PR comment after the PR; off, nothing, and `f10 pr status` declines | `off` |
+| `candidates` | `backlog` and `deeper`, each a tracker status or a list of them, and `limit`, how many candidates the pool lists ([Candidates](#candidates)) | the tracker's own backlog statuses, and 50 |
 | `stale_after` | a number of days or weeks (`10d`, `3w`): a task created longer ago than this goes to `/f10:judge` before it is planned, from the created date the tracker shows; anything but proceed stops the run blocked, and `anyway` in the steering overrides it | off |
 | `bundle_max_lines` | a positive number of changed lines: the most a bundle `f10 start --propose` proposes may hold, because review quality falls as a diff grows and a bad rider holds the whole PR ([docs/cli.md](cli.md#proposal)) | `300` |
 | `driver_timeout` | a positive Go duration (`45s`, `2m`): how long f10 waits on one verb of the project's [driver](driver-contract.md) before it kills the driver and fails the command with `no answer within <limit>` | `30s` |
@@ -806,6 +807,37 @@ A linked worktree reads main's instructions first and its own on top.
 A worktree with none gets main's alone.
 `layering: replaces` in the worktree's own frontmatter shuts main's out, for a branch on a different stack.
 Plans always land in the worktree that ran.
+
+## Candidates
+
+The **candidates** are the tasks that could be done today, which the dashboard's Candidates page lists and Today is picked from.
+They come from four places.
+The first two are your open requests and the work you started.
+The other two are the backlog, and the deeper backlog's tasks that are tied to open work.
+`candidates` names the tracker statuses the last two are read from:
+
+```yaml
+candidates:
+  backlog: Todo              # a status, or a list of them
+  deeper: [Backlog, Later]   # counted only when tied to open work
+  limit: 50                  # how many the pool lists
+```
+
+- **`backlog`** holds the tasks that are ready to pick. A task in one of these statuses is a candidate when it is yours or nobody's. A teammate's task is left out, and is found by the page's search.
+- **`deeper`** holds the tasks further back. One is a candidate only when it is tied to open work, which is your requests, your started tasks and what is in Today. It is tied when its `After:` line names such a task, when it is a subtask of one, or when its text names one, which reads as a follow-up.
+- **`limit`** is how many candidates the page lists before it counts the rest. A search reaches the ones past it.
+
+A project that names no status gets a default for its tracker:
+
+- **GitHub issues with issue statuses**: `backlog` is every status in the `planned` category, and `deeper` every status in the `backlog` category. A renamed status keeps its place.
+- **A driver's tracker with statuses of its own** (Notion, Jira): `backlog` is `Todo`, `To do`, `Ready`, `Up next` or `Next`. `deeper` is `Backlog`, `Later` or `Icebox`. Case is ignored.
+- **A tracker whose tasks are only open or closed** (GitHub or GitLab issues with no statuses, task files): `backlog` is the open tasks assigned to you, and `deeper` the open tasks assigned to nobody. That holds whether or not the board lists the task.
+
+A status no open task is in is named in one line on the page, and stops nothing, because the tracker may gain it later.
+The statuses are read on each full read of the board and kept with it, so the page opens from saved data.
+A driver reads them through its `in-status` verb ([driver-contract.md](driver-contract.md)).
+A driver without the verb gives the first page of its list.
+`f10 config` shows `candidates.backlog`, `candidates.deeper` and `candidates.limit` with their origin.
 
 ## Local file tracker
 

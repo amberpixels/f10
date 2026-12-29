@@ -20,7 +20,7 @@ service DayService {
   rpc ProposeDay(ProposeDayRequest) returns (ProposeDayResponse);
   // EditDay saves one change a person made.
   rpc EditDay(EditDayRequest) returns (EditDayResponse);
-  // MoveTask puts a task off to the next working day.
+  // MoveTask puts a task off to the next working day, or to a later date.
   rpc MoveTask(MoveTaskRequest) returns (MoveTaskResponse);
   // OpenPick saves the morning's question of one standup run: the tasks
   // it offers and its report. The first answer from any way in closes it.
@@ -32,6 +32,12 @@ service DayService {
   rpc AnswerPick(AnswerPickRequest) returns (AnswerPickResponse);
   // CancelPick closes an open pick with no answer.
   rpc CancelPick(CancelPickRequest) returns (CancelPickResponse);
+  // GetCandidates reads the pool of tasks that could join the Day of a
+  // date, from saved data alone: no host and no tracker is asked.
+  rpc GetCandidates(GetCandidatesRequest) returns (GetCandidatesResponse);
+  // MarkCandidate hides a task from the pool, or brings it back. Nothing is
+  // written to the tracker.
+  rpc MarkCandidate(MarkCandidateRequest) returns (MarkCandidateResponse);
   // ListDays read today's Day of every project. Deprecated: the page across
   // projects is gone, and the call answers unimplemented. It stays because
   // nothing leaves v1.
@@ -74,8 +80,8 @@ message Day {
   // earlier and later are the nearest saved Days around this one.
   string earlier = 12;
   string later = 13;
-  // candidates are the reader's tasks that could join the Day, in the
-  // Day's own order, and candidates_more counts the ones not listed.
+  // candidates are the head of the pool GetCandidates reads, in its order,
+  // and candidates_more counts the ones not listed.
   repeated DayCandidate candidates = 14;
   int32 candidates_more = 15;
   // hand_order says a person's order stands, so no fact moves the tasks
@@ -83,8 +89,9 @@ message Day {
   bool hand_order = 16;
 }
 
-// A DayCandidate is a task of the reader's that is not in the Day and
-// could be: it has a plan, a branch or a request, or the person removed it.
+// A DayCandidate is a task that is not in the Day and could be: the
+// reader's open request or started work, a task of the tracker's backlog,
+// one of the deeper backlog tied to open work, or one the person removed.
 message DayCandidate {
   TaskRef task = 1;
   PrRef pr = 2;
@@ -92,7 +99,65 @@ message DayCandidate {
   // removed marks a task the person took out of the Day, with their reason.
   bool removed = 4;
   string reason = 5;
+  // why says why the task is in the pool.
+  CandidateWhy why = 6;
+  // priority is urgent, high, medium or low, empty with none, and status
+  // the tracker's own word.
+  string priority = 7;
+  string status = 8;
+  // hidden marks a task the person said is not a candidate.
+  bool hidden = 9;
 }
+
+// A CandidateWhy is the reason a task is in the pool.
+message CandidateWhy {
+  // rule is the rule that admitted it: open request, started, backlog,
+  // related or removed.
+  string rule = 1;
+  // text is the reason as a person reads it, such as "open PR" or
+  // "follow-up of Three quick repairs".
+  string text = 2;
+  // related is the open task a related one is tied to, unset otherwise.
+  TaskRef related = 3;
+}
+
+message GetCandidatesRequest {
+  // project is the main checkout's path.
+  string project = 1;
+  // date is the Day the pool is for, YYYY-MM-DD; empty is today.
+  string date = 2;
+  // query narrows the answer to the tasks it matches by id, title, status,
+  // priority or reason. It also reaches the tasks past the pool's limit
+  // and the hidden ones.
+  string query = 3;
+  CallerContext caller = 4;
+}
+
+message GetCandidatesResponse {
+  // date is the Day answered for.
+  string date = 1;
+  // candidates are closest to done first. With no query they are the
+  // pool's first tasks, and more counts the rest.
+  repeated DayCandidate candidates = 2;
+  int32 more = 3;
+  // hidden are the tasks the person hid, listed whatever the query.
+  repeated DayCandidate hidden = 4;
+  // read_at is when the tracker was last read for the pool, unset when never.
+  google.protobuf.Timestamp read_at = 5;
+  // notes say, a line each, what the project's candidates config names that
+  // the tracker's tasks do not carry.
+  repeated string notes = 6;
+}
+
+message MarkCandidateRequest {
+  string project = 1;
+  string task = 2;
+  // hidden hides the task; false brings it back.
+  bool hidden = 3;
+  CallerContext caller = 4;
+}
+
+message MarkCandidateResponse {}
 
 message DayTask {
   // task has the id alone when no source on this machine knows the title.
@@ -216,6 +281,9 @@ message MoveTaskRequest {
   string start_clock = 7;
   string end_clock = 8;
   string zone = 9;
+  // to is the day the task moves to, YYYY-MM-DD and after date; empty is
+  // the next working day.
+  string to = 10;
 }
 
 message MoveTaskResponse {

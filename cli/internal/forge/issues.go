@@ -23,11 +23,18 @@ type Issue struct {
 	Labels    []string
 	Assignees []string
 	Type      string // the GitHub issue type's name, "" for none or a gh that reads none
-	CreatedAt time.Time
-	Weight    int            // GitLab's, 0 where the tier keeps none
-	Epic      bool           // the issue sits in a GitLab epic
-	Comments  []IssueComment // read only by IssueWithComments
-	Pull      bool           // the number names a pull or merge request
+	// Status is the GitHub issue status's name, StatusKey its category's key
+	// and StatusOpen whether that category is open. All three are empty where
+	// the read asks for no status. Parent is the issue it is nested under
+	Status     string
+	StatusKey  string
+	StatusOpen bool
+	Parent     string
+	CreatedAt  time.Time
+	Weight     int            // GitLab's, 0 where the tier keeps none
+	Epic       bool           // the issue sits in a GitLab epic
+	Comments   []IssueComment // read only by IssueWithComments
+	Pull       bool           // the number names a pull or merge request
 }
 
 // An IssueComment is one comment on an issue, by its author's login.

@@ -97,6 +97,11 @@ func Merge(fresh lookaround.Facts, at time.Time, old Snapshot, kept bool) Snapsh
 		s.Facts.Viewer = old.Facts.Viewer
 	}
 
+	// a pool this read did not answer is the one last saved
+	if !fresh.PoolRead && kept {
+		s.Facts.Pool = old.Facts.Pool
+	}
+
 	for i, src := range s.Facts.Sources {
 		switch readAt, had := old.ReadAt[src.Name]; {
 		case src.Skipped:

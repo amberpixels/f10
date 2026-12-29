@@ -129,6 +129,7 @@ message Event {
     DayTaskLanded day_task_landed = 41;
     RequestChanged request_changed = 42;
     TaskStatusChanged task_status_changed = 43;
+    CandidateMarked candidate_marked = 44;
   }
 }
 
@@ -611,4 +612,19 @@ message TaskStatusChanged {
   string was = 3;
   string title = 4;
   string url = 5;
+}
+
+// CandidateMarked is ledger kind candidate_marked: a person's word that a
+// task is not a candidate for the Day, or is one again. It is kept on this
+// machine and never written to the tracker.
+message CandidateMarked {
+  string task = 1;
+  // hidden is false for a task brought back.
+  bool hidden = 2;
+  // priority, status and rule are what was true of the task when it was
+  // hidden: its tracker priority and status, and the rule that admitted it.
+  // The task comes back by itself once one of them changes.
+  string priority = 3;
+  string status = 4;
+  string rule = 5;
 }

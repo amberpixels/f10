@@ -1,0 +1,50 @@
+package board
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/lookaround"
+)
+
+// What the pool's read asks for: the statuses the project names, else the
+// default words on a tracker with statuses of its own, else every open task.
+func TestPoolStatuses(t *testing.T) {
+	named := []lookaround.Task{{Status: "To Do"}, {Status: "Blocked"}}
+	plain := []lookaround.Task{{Status: "OPEN"}, {Status: "opened"}, {}}
+
+	cases := []struct {
+		name     string
+		declared facts.Candidates
+		listed   []lookaround.Task
+		want     string
+	}{
+		{"declared", facts.Candidates{Backlog: []string{"Ready"}, Deeper: []string{"Icebox"}}, plain, "Ready|Icebox"},
+		{"a tracker with statuses", facts.Candidates{}, named, "Todo|To do|Ready|Up next|Next|Backlog|Later|Icebox"},
+		{"open or closed", facts.Candidates{}, plain, ""},
+		{"nothing listed", facts.Candidates{}, nil, ""},
+	}
+
+	for _, c := range cases {
+		if got := strings.Join(poolStatuses(c.declared, c.listed), "|"); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+func TestPoolTasksCarryTheirLinks(t *testing.T) {
+	got := PoolTasks([]hostops.Row{
+		{
+			ID: "FT-7", Title: "Add the index", Status: "Todo", StatusKey: "planned", After: "5", Parent: "FT-3",
+			Mentions: []string{"FT-9"},
+		},
+	}, "FT")
+
+	one := got[0]
+	if one.ID != "FT-7" || one.After != "FT-5" || one.Parent != "FT-3" || one.Mentions[0] != "FT-9" ||
+		one.Category != "planned" {
+		t.Errorf("task = %+v", one)
+	}
+}

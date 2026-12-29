@@ -21,7 +21,7 @@ A file that is missing, is a directory, or has no execute bit is simply "no driv
 ```
 
 Thirteen verbs, each writing its answer to stdout.
-Ten are **read verbs**:
+Eleven are **read verbs**:
 
 | verb | argument | stdout |
 |---|---|---|
@@ -35,6 +35,7 @@ Ten are **read verbs**:
 | `index` | none | one url, the task list, alone on a line |
 | `list` | none | a JSON array of task rows, the first page of open tasks |
 | `changes` | a time, as RFC 3339 | a JSON array of task rows, the tasks changed at or after that time |
+| `in-status` | one or more status words | a JSON array of task rows, every open task in one of those statuses |
 
 Three are **write verbs**:
 
@@ -87,6 +88,17 @@ A status changed in the tracker then shows on the page with no reload.
 Each call asks from two minutes before the last answer, so a change the tracker lists late is not lost, and a driver may return a task it returned before.
 It is optional. A driver that declines it gets its `list` read every five minutes in its place, which sees a status change among the first page of open tasks.
 A task that left that page is recorded as closed only where the tracker itself states so. A driver's `read` states no such thing, so with a driver alone a closed task shows as closed at the board's next full read.
+
+`in-status` takes the statuses as arguments, each the tracker's own word such as `Todo`, and lists every open task in one of them in `search`'s row shape.
+It is how f10 reads a backlog past the first page that `list` gives, for the tasks that could be done today ([project-setup.md](project-setup.md#candidates)).
+f10 calls it on each full read of the board, with the statuses `candidates` names, or with its default words when the project names none.
+Match the words without regard to case, and return every page, because f10 asks once.
+It is optional. A driver that declines it gets its `list` rows filtered by status in its place, which is the first page of open tasks only.
+
+An `in-status` row, and a `list` row, may carry two more fields that say why a task counts as tied to open work.
+`"parent"` is the id of the task it is a subtask of.
+`"mentions"` is a list of the ids of the tasks its text names. A row without it has them read from its `body`, where an id in the project's format counts, outside the `After:` line.
+A row with neither field is never a subtask or a follow-up.
 
 A `children` row is one subtask linked to the task as its parent.
 f10 drops rows whose `state` is `closed`, resolves `id` and `after` to the project's id format, and decides `finished` itself, so a driver returns every subtask it knows:

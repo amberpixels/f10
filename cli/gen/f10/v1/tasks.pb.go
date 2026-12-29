@@ -539,7 +539,10 @@ type FindTasksRequest struct {
 	// query is matched against the id and the title, case ignored.
 	Query string `protobuf:"bytes,2,opt,name=query,proto3" json:"query,omitempty"`
 	// limit caps the reply; 0 means 20, and 50 is the most.
-	Limit         int32 `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	Limit int32 `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	// tracker also asks the tracker's own search, after the tasks this
+	// machine has seen. It is slower, so a client sets it on a deliberate search.
+	Tracker       bool `protobuf:"varint,4,opt,name=tracker,proto3" json:"tracker,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -593,6 +596,13 @@ func (x *FindTasksRequest) GetLimit() int32 {
 		return x.Limit
 	}
 	return 0
+}
+
+func (x *FindTasksRequest) GetTracker() bool {
+	if x != nil {
+		return x.Tracker
+	}
+	return false
 }
 
 type FindTasksResponse struct {
@@ -690,11 +700,12 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"O\n" +
 	"\x0fGetTaskResponse\x12 \n" +
 	"\x04task\x18\x01 \x01(\v2\f.f10.v1.TaskR\x04task\x12\x1a\n" +
-	"\bdocument\x18\x02 \x01(\tR\bdocument\"X\n" +
+	"\bdocument\x18\x02 \x01(\tR\bdocument\"r\n" +
 	"\x10FindTasksRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x14\n" +
 	"\x05query\x18\x02 \x01(\tR\x05query\x12\x14\n" +
-	"\x05limit\x18\x03 \x01(\x05R\x05limit\":\n" +
+	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12\x18\n" +
+	"\atracker\x18\x04 \x01(\bR\atracker\":\n" +
 	"\x11FindTasksResponse\x12%\n" +
 	"\x05tasks\x18\x01 \x03(\v2\x0f.f10.v1.TaskRefR\x05tasks2\xd0\x01\n" +
 	"\vTaskService\x12C\n" +

@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -70,6 +71,7 @@ func Command() *cli.Command {
 						Usage: "the `FROM-TO` it should land in on that day, as HH:MM-HH:MM",
 					},
 					&cli.StringFlag{Name: "zone", Usage: "the IANA `ZONE` the times are in (default: this machine's)"},
+					&cli.StringFlag{Name: "to", Usage: "the `DATE` it moves to (default: the next working day)"},
 				},
 				Action: moveCmd,
 			},
@@ -77,7 +79,33 @@ func Command() *cli.Command {
 				Name:      "add",
 				Usage:     "put a task in today's Day as the person's own choice, which no proposal takes out",
 				ArgsUsage: "<task>",
-				Action:    addCmd,
+				Flags: []cli.Flag{
+					&cli.BoolFlag{Name: "must", Usage: "mark it as one that must be done today"},
+				},
+				Action: addCmd,
+			},
+			{
+				Name:      "candidates",
+				Usage:     "the tasks that could join the Day, closest to done first, each with why it is there",
+				ArgsUsage: "[<query>]",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "date", Usage: "the `DATE` of the Day (default: today)"},
+					&cli.BoolFlag{Name: "hidden", Usage: "also list the tasks marked as not candidates"},
+					&cli.BoolFlag{Name: "json", Usage: "print JSON"},
+				},
+				Action: candidatesCmd,
+			},
+			{
+				Name:      "hide",
+				Usage:     "mark a task as not a candidate; it comes back when its priority or status changes",
+				ArgsUsage: "<task>",
+				Action:    func(ctx context.Context, cmd *cli.Command) error { return markCmd(ctx, cmd, true) },
+			},
+			{
+				Name:      "unhide",
+				Usage:     "bring a hidden task back among the candidates",
+				ArgsUsage: "<task>",
+				Action:    func(ctx context.Context, cmd *cli.Command) error { return markCmd(ctx, cmd, false) },
 			},
 			pickCommand(),
 		},
@@ -104,7 +132,7 @@ func dial(ctx context.Context, cmd *cli.Command) (*apiclient.Clients, *f10v1.Cal
 func show(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() > 0 {
 		return fmt.Errorf(
-			"day takes no argument: %q is not a subcommand (inputs, propose, move, add, pick)",
+			"day takes no argument: %q is not a subcommand (inputs, propose, move, add, candidates, hide, unhide, pick)",
 			cmd.Args().First(),
 		)
 	}
@@ -166,6 +194,9 @@ type InputRow struct {
 	Holds []string `json:"holds,omitempty"`
 	// TakenOver marks a teammate's task started on this machine
 	TakenOver bool `json:"taken_over,omitempty"`
+	// NotCandidate marks a task the person said is not a candidate: it is
+	// never proposed, and the daemon refuses it in a proposal
+	NotCandidate bool `json:"not_candidate,omitempty"`
 }
 
 // An InputPR is a row's request.
@@ -280,6 +311,11 @@ func inputs(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	pool, err := c.Day.GetCandidates(ctx, connect.NewRequest(&f10v1.GetCandidatesRequest{Caller: caller}))
+	if err != nil {
+		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
+	}
+
 	out, err := json.MarshalIndent(struct {
 		Date string `json:"date"`
 		Zone string `json:"zone"`
@@ -287,9 +323,15 @@ func inputs(ctx context.Context, cmd *cli.Command) error {
 		// task names what the person set
 		Day  json.RawMessage `json:"day"`
 		Rows []InputRow      `json:"rows"`
+		// Candidates is the pool the page shows, closest to done first: the
+		// rows that could land, the tracker's backlog and what is tied to
+		// open work. CandidatesMore counts the ones past the pool's limit
+		Candidates     []InputCandidate `json:"candidates"`
+		CandidatesMore int32            `json:"candidates_more,omitempty"`
 	}{
 		Date: res.Msg.GetDay().GetDate(), Zone: res.Msg.GetDay().GetZone(), Day: standing,
-		Rows: Rows(board.Msg.GetBoard(), t.Layout.StorageRoot),
+		Rows:       MarkHidden(Rows(board.Msg.GetBoard(), t.Layout.StorageRoot), pool.Msg),
+		Candidates: Candidates(pool.Msg), CandidatesMore: pool.Msg.GetMore(),
 	}, "", "  ")
 	if err != nil {
 		return err
@@ -369,7 +411,9 @@ func addCmd(ctx context.Context, cmd *cli.Command) error {
 	task := cmd.Args().First()
 
 	res, err := c.Day.EditDay(ctx, connect.NewRequest(&f10v1.EditDayRequest{
-		Edit:   &f10v1.DayEdited{Task: task, Change: &f10v1.DayEdited_Added{Added: &f10v1.DayItem{Task: task}}},
+		Edit: &f10v1.DayEdited{
+			Task: task, Change: &f10v1.DayEdited_Added{Added: &f10v1.DayItem{Task: task, Must: cmd.Bool("must")}},
+		},
 		Caller: caller,
 	}))
 	if err != nil {
@@ -450,7 +494,16 @@ func Window(before, window, zone string, day time.Time) (*f10v1.DayWindow, error
 func moveCmd(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() != 1 {
 		return fmt.Errorf("day move takes one task\nusage: %s day move <task> [--reason <text>] "+
-			"[--before <time> | --window <from>-<to>] [--zone <name>]", edition.CLI())
+			"[--to <date>] [--before <time> | --window <from>-<to>] [--zone <name>]", edition.CLI())
+	}
+
+	var to time.Time
+
+	if date := cmd.String("to"); date != "" {
+		var err error
+		if to, err = time.ParseInLocation(time.DateOnly, date, time.Local); err != nil {
+			return fmt.Errorf("--to %q is not a date like 2026-12-28", date)
+		}
 	}
 
 	from := time.Now()
@@ -469,12 +522,11 @@ func moveCmd(ctx context.Context, cmd *cli.Command) error {
 
 	// the times are read on the day the task moves to, which the daemon
 	// works out by the same rule
-	w, err := Window(
-		cmd.String("before"),
-		cmd.String("window"),
-		cmd.String("zone"),
-		calendar.NextWorkday(from, workdays),
-	)
+	if to.IsZero() {
+		to = calendar.NextWorkday(from, workdays)
+	}
+
+	w, err := Window(cmd.String("before"), cmd.String("window"), cmd.String("zone"), to)
 	if err != nil {
 		return err
 	}
@@ -486,6 +538,7 @@ func moveCmd(ctx context.Context, cmd *cli.Command) error {
 
 	res, err := c.Day.MoveTask(ctx, connect.NewRequest(&f10v1.MoveTaskRequest{
 		Date: cmd.String("date"), Task: cmd.Args().First(), Reason: cmd.String("reason"), Window: w, Caller: caller,
+		To: cmd.String("to"),
 	}))
 	if err != nil {
 		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
@@ -495,4 +548,119 @@ func moveCmd(ctx context.Context, cmd *cli.Command) error {
 	Render(cmd.Writer, res.Msg.GetDay())
 
 	return nil
+}
+
+func candidatesCmd(ctx context.Context, cmd *cli.Command) error {
+	if cmd.Args().Len() > 1 {
+		return fmt.Errorf("day candidates takes one query at most\nusage: %s day candidates [<query>] [--hidden]",
+			edition.CLI())
+	}
+
+	c, caller, err := dial(ctx, cmd)
+	if err != nil {
+		return err
+	}
+
+	res, err := c.Day.GetCandidates(ctx, connect.NewRequest(&f10v1.GetCandidatesRequest{
+		Date: cmd.String("date"), Query: cmd.Args().First(), Caller: caller,
+	}))
+	if err != nil {
+		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
+	}
+
+	if cmd.Bool("json") {
+		out, err := jsonOut.Marshal(res.Msg)
+		if err != nil {
+			return err
+		}
+
+		_, err = fmt.Fprintln(cmd.Writer, string(out))
+
+		return err
+	}
+
+	RenderCandidates(cmd.Writer, res.Msg, cmd.Bool("hidden"))
+
+	return nil
+}
+
+func markCmd(ctx context.Context, cmd *cli.Command, hidden bool) error {
+	verb := "unhide"
+	if hidden {
+		verb = "hide"
+	}
+
+	if cmd.Args().Len() != 1 {
+		return fmt.Errorf("day %s takes one task\nusage: %s day %s <task>", verb, edition.CLI(), verb)
+	}
+
+	c, caller, err := dial(ctx, cmd)
+	if err != nil {
+		return err
+	}
+
+	task := cmd.Args().First()
+
+	if _, err := c.Day.MarkCandidate(ctx, connect.NewRequest(&f10v1.MarkCandidateRequest{
+		Task: task, Hidden: hidden, Caller: caller,
+	})); err != nil {
+		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
+	}
+
+	if hidden {
+		fmt.Fprintf(cmd.Writer, "%s is not a candidate; it comes back when its priority or status changes\n", task)
+	} else {
+		fmt.Fprintf(cmd.Writer, "%s is back among the candidates\n", task)
+	}
+
+	return nil
+}
+
+// An InputCandidate is one task of the pool, as a proposal reads it.
+type InputCandidate struct {
+	Task  string `json:"task"`
+	Title string `json:"title,omitempty"`
+	// Why is the reason it is in the pool, and Related the open task a
+	// related one is tied to. Rule is the rule that admitted it: open
+	// request, started, backlog, related or removed
+	Why      string `json:"why"`
+	Rule     string `json:"rule"`
+	Related  string `json:"related,omitempty"`
+	Priority string `json:"priority,omitempty"`
+	Status   string `json:"status,omitempty"`
+	Step     string `json:"step,omitempty"`
+	PR       int32  `json:"pr,omitempty"`
+	// Removed marks a task the person took out of the Day
+	Removed bool `json:"removed,omitempty"`
+}
+
+// Candidates is the pool as a proposal reads it: no hidden task is in it.
+func Candidates(res *f10v1.GetCandidatesResponse) []InputCandidate {
+	out := []InputCandidate{}
+
+	for _, c := range res.GetCandidates() {
+		if c.GetHidden() {
+			continue
+		}
+
+		out = append(out, InputCandidate{
+			Task: c.GetTask().GetId(), Title: c.GetTask().GetTitle(), Why: c.GetWhy().GetText(),
+			Rule: c.GetWhy().GetRule(), Related: c.GetWhy().GetRelated().GetId(), Priority: c.GetPriority(),
+			Status: c.GetStatus(), Step: c.GetProgress().GetStep(), PR: c.GetPr().GetNumber(), Removed: c.GetRemoved(),
+		})
+	}
+
+	return out
+}
+
+// MarkHidden marks the rows the person said are not candidates, so a
+// proposal made from the rows leaves them out as one made from the pool does.
+func MarkHidden(rows []InputRow, res *f10v1.GetCandidatesResponse) []InputRow {
+	for i, r := range rows {
+		rows[i].NotCandidate = slices.ContainsFunc(res.GetHidden(), func(c *f10v1.DayCandidate) bool {
+			return strings.EqualFold(c.GetTask().GetId(), r.Task)
+		})
+	}
+
+	return rows
 }

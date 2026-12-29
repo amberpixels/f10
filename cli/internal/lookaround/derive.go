@@ -499,6 +499,12 @@ func Own(people []Person, person, email, login string) bool {
 	return false
 }
 
+// OwnAssignee reports whether a tracker task assigned to assignee is the
+// user's, resolved as Own resolves a row's person.
+func OwnAssignee(people []Person, assignee, email, login string) bool {
+	return Own(people, personOf(people, assignee, "", nil), email, login)
+}
+
 // rank orders a task's candidate branches: a worktree first, then a
 // config link, so the one being worked on wins.
 func rank(worktree, linked bool) int {
@@ -822,14 +828,7 @@ func blockInReview(r *row) bool {
 // ClosedStatus reports a tracker status the board reads as closed.
 func ClosedStatus(status string) bool { return closed(status) }
 
-func closed(status string) bool {
-	switch strings.ToLower(strings.TrimSpace(status)) {
-	case "closed", "done", "merged", "resolved", "completed", "cancelled", "canceled":
-		return true
-	default:
-		return false
-	}
-}
+func closed(status string) bool { return forge.ClosedWord(status) }
 
 // settleBases applies the base rule in dependency order: a row whose base
 // row is not merged is blocked, unless a run is working on it or it is

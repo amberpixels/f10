@@ -19,8 +19,13 @@ type Facts struct {
 	Tasks   []Task
 	PRs     []PR
 	Local   *Local // nil when the local collector was skipped or failed
-	People  []Person
-	Sources []Source
+	// Pool is the tracker's open tasks beyond the list: the backlog the
+	// candidates are drawn from. No row is derived from it. PoolRead says
+	// this read answered it, so a failed one keeps what was saved
+	Pool     []PoolTask `json:",omitempty"`
+	PoolRead bool       `json:",omitempty"`
+	People   []Person
+	Sources  []Source
 	// Viewer is the host login the CLI is signed in as, which tells which
 	// rows are the user's own. It is "" where the host was not asked or did
 	// not say
@@ -35,6 +40,17 @@ type Facts struct {
 	// Edition names the skills and the CLI in each row's next command: the
 	// caller's, which a board built in the daemon cannot take from its own
 	Edition edition.Edition `json:"-"`
+}
+
+// A PoolTask is a tracker task of the pool, with the links a candidate's
+// reason reads: the task it is a subtask of, and the tasks its body names.
+type PoolTask struct {
+	Task
+
+	Parent   string   `json:"parent,omitempty"`
+	Mentions []string `json:"mentions,omitempty"`
+	// Category is the category of a GitHub issue status, empty elsewhere
+	Category string `json:"category,omitempty"`
 }
 
 // A Person joins the identities one person has across the sources: the

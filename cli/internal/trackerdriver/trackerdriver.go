@@ -29,6 +29,9 @@ const (
 	VerbIndex    = "index"    // stdout: one url, the task list; no argument
 	VerbList     = "list"     // stdout: JSON rows, the first page of open tasks; no argument
 	VerbChanges  = "changes"  // stdout: JSON rows, the tasks changed since the RFC 3339 time given; optional
+	// VerbInStatus lists every open task in one of the statuses given as
+	// arguments, as JSON rows; optional
+	VerbInStatus = "in-status"
 
 	// VerbCreate makes a task: stdin is the task as markdown, `# <title>`
 	// first; stdout is the new task's id.

@@ -187,6 +187,38 @@
       "required": [],
       "type": "object"
     },
+    "candidate_marked": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/candidate_marked.v1"
+        }
+      ]
+    },
+    "candidate_marked.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "hidden": {
+          "type": "boolean"
+        },
+        "priority": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "committed": {
       "oneOf": [
         {

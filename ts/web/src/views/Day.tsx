@@ -42,7 +42,8 @@ export type DayActions = {
   note: (task: string, text: string) => void;
   remove: (task: string, reason: string) => void;
   add: (task: string) => void;
-  move: (task: string, reason: string, from: string, before: string) => void;
+  /** move puts the task off to the date to, the next working day when it is empty. */
+  move: (task: string, reason: string, from: string, before: string, to?: string) => void;
   /** must sets or clears the person's word that the task is for this date. */
   must: (task: string, on: boolean) => void;
   /** resetOrder gives a hand order back to the facts. */
@@ -267,14 +268,19 @@ function Controls(props: { day: Day; task: DayTask; index: number; actions: DayA
         />
       </label>
       <details class="day-form">
-        <summary>Move to tomorrow</summary>
+        <summary>Move</summary>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.target as HTMLFormElement);
-            actions.move(id(task), String(f.get("reason") ?? ""), String(f.get("from") ?? ""), String(f.get("before") ?? ""));
+            const text = (k: string) => String(f.get(k) ?? "");
+            actions.move(id(task), text("reason"), text("from"), text("before"), text("to"));
           }}
         >
+          <label>
+            To a later date, or leave empty for the next working day
+            <input name="to" type="date" min={dayAfter(day.date)} />
+          </label>
           <label>
             Reason, if any
             <input name="reason" />
@@ -287,12 +293,12 @@ function Controls(props: { day: Day; task: DayTask; index: number; actions: DayA
             Must land by
             <input name="before" type="time" />
           </label>
-          <p class="muted small">Times are in {day.zone}, on the next working day.</p>
+          <p class="muted small">Times are in {day.zone}, on the day it moves to.</p>
           <button type="submit">Move it</button>
         </form>
       </details>
       <details class="day-form">
-        <summary>Remove</summary>
+        <summary>Back to candidates</summary>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -303,7 +309,7 @@ function Controls(props: { day: Day; task: DayTask; index: number; actions: DayA
             Reason, if any
             <input name="reason" />
           </label>
-          <button type="submit">Remove from the Day</button>
+          <button type="submit">Send it back</button>
         </form>
       </details>
       </div>
@@ -390,9 +396,17 @@ function TaskCard(props: { day: Day; task: DayTask; index: number; project: stri
   );
 }
 
+/** dayAfter is the date after date, as YYYY-MM-DD: the first day a task can move to. */
+export function dayAfter(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return "";
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 /**
- * Candidates lists the reader's tasks that could join the Day, closest to
- * done first, each with its bar, then the ones the person took out.
+ * Candidates lists the head of the pool: the tasks that could join the
+ * Day, closest to done first, each with its bar and why it is there.
  */
 function Candidates({ day, project, actions }: { day: Day; project: string; actions?: DayActions }) {
   if (day.candidates.length === 0) return null;
@@ -406,6 +420,7 @@ function Candidates({ day, project, actions }: { day: Day; project: string; acti
         </span>
       )}
       {c.removed && <span class="muted small"> removed by you{c.reason && `: ${c.reason}`}</span>}
+      {!c.removed && c.why?.text && <span class="muted small"> {c.why.text}</span>}
       {actions && c.task && (
         <button class="link" onClick={() => actions.add(c.task!.id)}>
           Add to today
@@ -420,7 +435,7 @@ function Candidates({ day, project, actions }: { day: Day; project: string; acti
       <ul class="list">{day.candidates.map(row)}</ul>
       {day.candidatesMore > 0 && (
         <p class="muted small">
-          and <a href={href("/project", { p: project })}>{day.candidatesMore} more</a> on the home
+          and <a href={href("/candidates", { p: project })}>{day.candidatesMore} more</a> among the candidates
         </p>
       )}
     </div>
@@ -652,7 +667,15 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
     ? async (call: DayCall) => {
         const res =
           call.kind === "move"
-            ? await api.day.moveTask({ project, date, task: call.task, reason: call.reason, startClock: call.from, endClock: call.before })
+            ? await api.day.moveTask({
+                project,
+                date,
+                task: call.task,
+                reason: call.reason,
+                startClock: call.from,
+                endClock: call.before,
+                to: call.to ?? "",
+              })
             : await edit(call.task, call.change);
         keep(res.day);
       }
@@ -684,8 +707,8 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
           note: (task, text) => run(() => edit(task, { case: "note", value: text })),
           remove: (task, reason) => run(() => edit(task, { case: "removed", value: reason })),
           add: (task) => run(() => edit(task, { case: "added", value: { task } })),
-          move: (task, reason, from, before) =>
-            run(() => api.day.moveTask({ project, date, task, reason, startClock: from, endClock: before })),
+          move: (task, reason, from, before, to) =>
+            run(() => api.day.moveTask({ project, date, task, reason, startClock: from, endClock: before, to: to ?? "" })),
         }
       : undefined;
 

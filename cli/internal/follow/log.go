@@ -119,8 +119,41 @@ func (l Log) Overlay(f *lookaround.Facts, hostAt, trackerAt time.Time) time.Time
 		applied(st.At)
 	}
 
+	pool := slices.Clone(f.Pool)
+
+	held := map[string]bool{}
+
+	for i := range pool {
+		held[strings.ToUpper(pool[i].ID)] = true
+
+		st, ok := l.Tasks[strings.ToUpper(pool[i].ID)]
+		if !ok || !st.At.After(trackerAt) || st.Status == "" {
+			continue
+		}
+
+		pool[i].Status = st.Status
+		applied(st.At)
+	}
+
+	// a listed task whose status changed since the read joins the pool as the
+	// list holds it, so a move into the backlog shows with no reload. A task
+	// the list does not hold waits for the next read, because a status row
+	// does not say whose it is
+	if f.PoolRead {
+		for _, t := range tasks {
+			k := strings.ToUpper(t.ID)
+
+			st, ok := l.Tasks[k]
+			if !ok || held[k] || !st.At.After(trackerAt) || st.Status == "" || lookaround.ClosedStatus(st.Status) {
+				continue
+			}
+
+			pool = append(pool, lookaround.PoolTask{Task: t})
+		}
+	}
+
 	// copies, because the facts are shared with every reader of the file
-	f.PRs, f.Tasks = prs, tasks
+	f.PRs, f.Tasks, f.Pool = prs, tasks, pool
 
 	return newest
 }

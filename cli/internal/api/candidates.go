@@ -1,0 +1,364 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+	"time"
+
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/candidates"
+	"github.com/amberpixels/f10/cli/internal/day"
+	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/state"
+)
+
+// poolView is the pool of one Day beside what its candidates are drawn as.
+type poolView struct {
+	pool   candidates.Pool
+	rows   map[string]lookaround.Row
+	tasks  map[string]lookaround.PoolTask // by id, upper case
+	readAt time.Time
+	notes  []string
+}
+
+// poolOf builds the Day's pool from the saved board, the saved pool and
+// the person's marks. Nothing in it asks the host or the tracker.
+//
+//nolint:funlen // one input, gathered field by field
+func (src daySources) poolOf(d day.Day, rows map[string]lookaround.Row, facts map[string]day.Fact) poolView {
+	v := poolView{rows: rows, tasks: map[string]lookaround.PoolTask{}}
+
+	own, known := func(string) bool { return true }, false
+
+	var pool []lookaround.PoolTask
+
+	if src.pool != nil {
+		if saved, ok := src.pool(); ok {
+			pool, v.readAt = saved.Tasks, saved.ReadAt
+			if saved.Known {
+				own, known = saved.Own, true
+			}
+		}
+	}
+
+	in := candidates.Input{Removed: map[string]string{}}
+	whose := src.whose()
+	order := maps.Clone(facts)
+
+	if order == nil {
+		order = map[string]day.Fact{}
+	}
+
+	for _, k := range slices.Sorted(maps.Keys(rows)) {
+		row := rows[k]
+		if row.Task == nil {
+			continue
+		}
+
+		f := facts[day.Key(k)]
+		if f.Known && f.Step == lookaround.StepDone {
+			in.Out = append(in.Out, row.Task.ID)
+
+			continue
+		}
+
+		mine, taken := whose(row)
+		pr := row.Where.PR
+
+		in.Rows = append(in.Rows, candidates.Row{
+			ID: row.Task.ID, Mine: mine, Taken: taken,
+			Started:  f.Known && f.Step != lookaround.StepIdea,
+			Request:  pr != nil && pr.State == forge.Open,
+			Priority: row.Task.Priority, Status: row.Task.Status,
+		})
+	}
+
+	statuses := make([]string, 0, len(pool))
+	byCategory := map[string]string{}
+
+	for _, t := range pool {
+		k := strings.ToUpper(t.ID)
+		v.tasks[k] = t
+
+		statuses = append(statuses, t.Status)
+
+		if t.Category != "" {
+			byCategory[t.Status] = t.Category
+		}
+
+		if _, ok := order[day.Key(t.ID)]; !ok {
+			order[day.Key(t.ID)] = day.Fact{Known: true, Step: lookaround.StepIdea}
+		}
+
+		task := candidates.Task{
+			ID: t.ID, Status: t.Status, Priority: t.Priority, After: t.After, Parent: t.Parent, Mentions: t.Mentions,
+			Unassigned: t.Assignee == "", Mine: t.Assignee != "" && (!known || own(t.Assignee)),
+		}
+
+		// a row can only take a task away: a teammate's branch on it makes it
+		// theirs, and a row nobody is named on says nothing of the assignee
+		if row, held := rows[k]; held && row.Who.Person != "" {
+			if mine, taken := whose(row); !mine && !taken {
+				task.Mine, task.Unassigned = false, false
+			}
+		}
+
+		in.Pool = append(in.Pool, task)
+	}
+
+	in.Config = candidates.Settle(src.declared, statuses, byCategory)
+	v.notes = in.Config.Notes
+
+	for _, t := range d.Tasks {
+		in.Out = append(in.Out, t.ID)
+
+		if t.State == day.Planned {
+			in.Planned = append(in.Planned, t.ID)
+		}
+	}
+
+	for _, m := range d.Moved {
+		in.Out = append(in.Out, m.Task)
+	}
+
+	for _, o := range d.LeftOut {
+		if o.Yours {
+			in.Removed[o.Task] = o.Reason
+		}
+	}
+
+	if src.marks != nil {
+		in.Marks = marksOf(src.marks())
+	}
+
+	in.Order = func(ids []string) []string { return day.ByFacts(ids, order, d.Date, src.now) }
+	in.Title = v.title
+	v.pool = candidates.Build(in)
+
+	return v
+}
+
+// marksOf decodes the person's marks, oldest first. A row that does not
+// decode is skipped.
+func marksOf(events []ledger.Event, _ error) []candidates.Mark {
+	var out []candidates.Mark
+
+	for _, e := range events {
+		p, err := ledger.Decode[*ledger.CandidateMarkedPayload](e)
+		if err != nil || p.GetTask() == "" {
+			continue
+		}
+
+		out = append(out, candidates.Mark{
+			Task: p.GetTask(), Hidden: p.GetHidden(), Priority: p.GetPriority(), Status: p.GetStatus(),
+			Rule: p.GetRule(), At: e.At,
+		})
+	}
+
+	return out
+}
+
+// title is the task's title as the board or the pool holds it, "" with none.
+func (v poolView) title(id string) string {
+	k := strings.ToUpper(id)
+	if r := v.rows[k]; r.Task != nil && r.Task.Title != "" {
+		return r.Task.Title
+	}
+
+	return v.tasks[k].Title
+}
+
+// ref is the task's ref from the board, else the pool, else other.
+func (v poolView) ref(id string, other func(string) *f10v1.TaskRef) *f10v1.TaskRef {
+	k := strings.ToUpper(id)
+	if r := v.rows[k]; r.Task != nil && r.Task.Title != "" {
+		return boardTaskOf(r.Task).GetRef()
+	}
+
+	if t, ok := v.tasks[k]; ok {
+		return &f10v1.TaskRef{Id: t.ID, Title: t.Title, Url: t.URL, ApiUrl: t.APIURL}
+	}
+
+	if other != nil {
+		return other(id)
+	}
+
+	return &f10v1.TaskRef{Id: id}
+}
+
+// message is one candidate as the API gives it.
+func (src daySources) message(
+	v poolView, c candidates.Candidate, other func(string) *f10v1.TaskRef, runs []*state.Run,
+) *f10v1.DayCandidate {
+	row := v.rows[strings.ToUpper(c.ID)]
+	out := &f10v1.DayCandidate{
+		Task: v.ref(c.ID, other), Removed: c.Removed, Reason: c.Reason, Hidden: c.Hidden,
+		Priority: c.Priority, Status: c.Status,
+		Why:      &f10v1.CandidateWhy{Rule: c.Rule, Text: c.Why},
+		Progress: progressOf(row, runs, src.place.Project, src.checkout),
+	}
+
+	if c.Related != "" {
+		out.Why.Related = v.ref(c.Related, other)
+	}
+
+	if pr := row.Where.PR; pr != nil {
+		out.Pr = prRefOf(pr)
+	}
+
+	return out
+}
+
+// candidatesMax is how many candidates a Day lists before it only counts them.
+const candidatesMax = 8
+
+// candidates is the head of the Day's pool, at most candidatesMax, with the
+// count of the rest: the same list GetCandidates reads.
+func (src daySources) candidates(
+	d day.Day, rows map[string]lookaround.Row, facts map[string]day.Fact,
+	ref func(string) *f10v1.TaskRef, runs []*state.Run,
+) ([]*f10v1.DayCandidate, int32) {
+	v := src.poolOf(d, rows, facts)
+
+	head := v.pool.All
+	if len(head) > candidatesMax {
+		head = head[:candidatesMax]
+	}
+
+	out := make([]*f10v1.DayCandidate, 0, len(head))
+	for _, c := range head {
+		out = append(out, src.message(v, c, ref, runs))
+	}
+
+	return out, int32(len(v.pool.All) - len(head)) //nolint:gosec // a count of tasks
+}
+
+// todayPool is the pool of the Day of date with what draws it.
+func (s *dayService) todayPool(src daySources, date string) (poolView, []*state.Run, error) {
+	log, err := src.log()
+	if err != nil {
+		return poolView{}, nil, err
+	}
+
+	d := log.Day(date)
+	rows := src.rows()
+	runs := src.liveRuns()
+	facts := src.factsOf(d, rows, s.poll().StatusOf(src.key).States, runs)
+
+	return src.poolOf(d, rows, facts), runs, nil
+}
+
+func (s *dayService) GetCandidates(
+	ctx context.Context, req *connect.Request[f10v1.GetCandidatesRequest],
+) (*connect.Response[f10v1.GetCandidatesResponse], error) {
+	m := req.Msg
+
+	src, err := s.sources(ctx, req, m.GetProject(), m.GetCaller())
+	if err != nil {
+		return nil, err
+	}
+
+	date, err := src.dateOf(m.GetDate())
+	if err != nil {
+		return nil, err
+	}
+
+	v, runs, err := s.todayPool(src, date)
+	if err != nil {
+		return nil, err
+	}
+
+	out := &f10v1.GetCandidatesResponse{Date: date, Notes: v.notes}
+	if !v.readAt.IsZero() {
+		out.ReadAt = timestamppb.New(v.readAt)
+	}
+
+	listed := v.pool.Listed
+	if strings.TrimSpace(m.GetQuery()) != "" {
+		listed = v.pool.Find(m.GetQuery(), v.title)
+	} else {
+		out.More = int32(v.pool.More) //nolint:gosec // a count of tasks
+	}
+
+	for _, c := range listed {
+		out.Candidates = append(out.Candidates, src.message(v, c, nil, runs))
+	}
+
+	for _, c := range v.pool.Hidden {
+		out.Hidden = append(out.Hidden, src.message(v, c, nil, runs))
+	}
+
+	return connect.NewResponse(out), nil
+}
+
+func (s *dayService) MarkCandidate(
+	ctx context.Context, req *connect.Request[f10v1.MarkCandidateRequest],
+) (*connect.Response[f10v1.MarkCandidateResponse], error) {
+	m := req.Msg
+
+	src, err := s.sources(ctx, req, m.GetProject(), m.GetCaller())
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.mark(src, m.GetTask(), m.GetHidden()); err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(&f10v1.MarkCandidateResponse{}), nil
+}
+
+// mark records the person's word that task is hidden from the pool, or is
+// back in it, with what is true of the task now.
+func (s *dayService) mark(src daySources, task string, hidden bool) error {
+	v, _, err := s.todayPool(src, src.today())
+	if err != nil {
+		return err
+	}
+
+	c, held := v.pool.Holds(task)
+	if !held {
+		return invalid("task " + cmp.Or(strings.TrimSpace(task), `""`) + " is not among the candidates")
+	}
+
+	return src.write(ledger.CandidateMarked, ledger.Observed, c.ID, &f10v1.CandidateMarked{
+		Task: c.ID, Hidden: hidden, Priority: c.Priority, Status: c.Status, Rule: c.Rule,
+	})
+}
+
+// hidden refuses a proposal that places a task the person marked as not a
+// candidate, unless they added it to the Day themselves since. So a hidden
+// task stays out of the Day whatever the proposal was made from.
+func (src daySources) hidden(rows map[string]lookaround.Row, date string, items []*f10v1.DayItem) error {
+	log, err := src.log()
+	if err != nil {
+		return err
+	}
+
+	d := log.Day(date)
+	v := src.poolOf(d, rows, src.factsOf(d, rows, nil, nil))
+
+	for i, it := range items {
+		c, held := v.pool.Holds(it.GetTask())
+		if !held || !c.Hidden {
+			continue
+		}
+
+		return invalid(fmt.Sprintf(
+			"tasks[%d]: %s is marked as not a candidate, and such a task gets into the Day only by the person's word\n"+
+				"fix: leave it out, or bring it back with `%s day unhide %s` when they asked for it",
+			i, it.GetTask(), src.ed.CLI(), it.GetTask(),
+		))
+	}
+
+	return nil
+}

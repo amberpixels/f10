@@ -71,7 +71,20 @@ type Declared struct {
 	// DashboardFinish lets a person's confirmed Finish in the dashboard merge
 	// where the ceiling turns finish off
 	DashboardFinish string `yaml:"dashboard_finish,omitempty"`
+	// Candidates names the tracker statuses the day's candidates come from
+	Candidates CandidatesDecl `yaml:"candidates,omitempty"`
 }
+
+// CandidatesDecl is the frontmatter's candidates key. Backlog names the
+// statuses whose tasks are the backlog, and Deeper the ones whose tasks
+// count only when tied to open work. Limit is how many the pool lists.
+type CandidatesDecl struct {
+	Backlog Labels `yaml:"backlog,omitempty"`
+	Deeper  Labels `yaml:"deeper,omitempty"`
+	Limit   int    `yaml:"limit,omitempty"`
+}
+
+func (c CandidatesDecl) empty() bool { return c.Backlog == nil && c.Deeper == nil && c.Limit == 0 }
 
 // TrackerDecl is the frontmatter's tracker key. Priority maps a contract
 // level to host labels, since issues have no priority field of their own.
@@ -588,6 +601,10 @@ func (d Declared) check() []string {
 
 	bad = append(bad, d.Dashboard.Check()...)
 
+	if d.Candidates.Limit < 0 {
+		bad = append(bad, "candidates.limit: a number of tasks, 1 or more")
+	}
+
 	slices.Sort(bad)
 
 	return bad
@@ -711,6 +728,7 @@ func (l *layered) merge(d Declared, label string) {
 	set("review", d.Review != ReviewDecl{}, func() { l.Review = d.Review })
 	set("standup", d.Standup.Upkeep != nil, func() { l.Standup = d.Standup })
 	set("verify", d.Verify != nil, func() { l.Verify = d.Verify })
+	set("candidates", !d.Candidates.empty(), func() { l.Candidates = d.Candidates })
 
 	// paces merge per pace and per key, as agents do: a worktree tuning
 	// fast's review keeps main's fast judge

@@ -55,7 +55,7 @@ An unknown key, colour token, font role, page or block is an error there, like a
 It stops f10's commands in the project until it is fixed.
 
 A **value or a file** that is wrong never stops anything.
-The key falls back to the built-in default, and the problem is listed in one line on the home, for whoever opened the dashboard with `f10 dashboard` on this machine.
+The key falls back to the built-in default, and the problem is listed in one line on the Candidates page, for whoever opened the dashboard with `f10 dashboard` on this machine.
 That covers:
 
 - a colour that is not a hex value, `rgb()` or `hsl()`. The value is written into a style, so nothing else is taken.
@@ -108,17 +108,19 @@ Agents and Inbox span projects and keep the built-in look.
 | `home` | `mine`, `others` | `mine`, `others` |
 | `day` | `timeline`, `cards`, `moved`, `candidates` | `timeline`, `cards`, `moved`, `candidates` |
 
-- `mine` and `others` are the board's open rows, yours and everyone else's.
+- The home's place in the app is taken by the Candidates page, which lists the tasks that could be done today ([cli.md](cli.md#day)).
+  The home's blocks are drawn under "Everything on the board" at that page's end.
+  `mine` and `others` are the board's open rows, yours and everyone else's.
   Rows that share a request are one row that names its tasks.
   Finished rows follow the blocks in one fold, yours first, whatever the layout declares.
 - `timeline` is the Day's circles, each with its place and its short name under it and its group named above it.
   The short name is the label the proposal gave the task, else its title cut to two lines.
   `cards` is its tasks in order with the form that adds one, and each card's editing is folded until it is opened.
   The finished tasks are folded under their count.
-- `moved` is the tasks put off, and `candidates` the reader's tasks that could join the Day.
+- `moved` is the tasks put off, and `candidates` the first tasks of the pool that could join the Day, each with why it is there.
   `left_out` is the candidates' older name: a layout that names it still loads and draws the candidates.
 - `runs` is gone with the Runs page: each row and card now draws the task's bar, which says what an agent is doing on it.
-  A layout that still names `runs` loads, draws its other blocks, and is told so in one line on the home.
+  A layout that still names `runs` loads, draws its other blocks, and is told so in one line on the Candidates page.
   A page whose list named only `runs` shows its default blocks.
 
 A block that is not listed is not drawn.
@@ -218,7 +220,7 @@ next       the id of the first unfinished task nothing holds back, or ""
 groups     [{ name, reason }]
 tasks      [task], in the Day's order
 leftOut    [{ id, title, reason, yours }], only what the person removed
-candidates [{ id, title, removed, reason, progress }], the reader's tasks that could join the Day
+candidates [{ id, title, removed, reason, progress, why, priority, status }], the first tasks of the pool that could join the Day
 candidatesMore  how many more candidates are not listed
 handOrder  true while the person's own order stands, so no fact moves a task
 moved      [{ id, title, to, reason, window, stage, next }]
@@ -268,6 +270,8 @@ holds      the facts that keep the task from merging, such as "conflict" or "rev
 
 `progress` was added to version 1, since a template that does not read it draws as before.
 So were `candidates`, `candidatesMore`, `handOrder`, a task's `must`, `alone`, `noteOutdated` and `takenOver`, and `progress.holds`.
+A candidate's `why`, `priority` and `status` were added the same way.
+`why` is the reason it is in the pool, such as "open PR", "backlog" or "follow-up of Three quick repairs".
 `tasks` is in the order the daemon gives it, from the board's facts, and `group` can be one the facts chose ([cli.md](cli.md#day)).
 A carried or moved task's `stage` is the step it stood in then, or the board's stage word in a record made before the steps.
 

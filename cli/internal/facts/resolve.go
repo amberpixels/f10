@@ -6,6 +6,7 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/dashboard"
@@ -177,11 +178,39 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 	e.resolveAgents(fm)
 	e.resolvePaces(fm, pb.LocalOnly())
 	e.resolveDashboard(fm)
+	e.resolveCandidates(fm)
 
 	if e.DashboardFinish && !e.FinishCapped() {
 		e.problem(false, "dashboard_finish: on changes nothing here: it lets a person's Finish in the dashboard "+
 			"merge under `ceiling: { finish: off }`, which this project does not declare")
 	}
+}
+
+// resolveCandidates records the candidates key, one fact per subkey a layer
+// declared.
+func (e *Effective) resolveCandidates(fm *layered) {
+	c := fm.Candidates
+	e.Candidates = Candidates{Backlog: c.Backlog, Deeper: c.Deeper, Limit: c.Limit}
+
+	for _, f := range []struct{ key, value string }{
+		{"candidates.backlog", strings.Join(c.Backlog, ", ")},
+		{"candidates.deeper", strings.Join(c.Deeper, ", ")},
+		{"candidates.limit", limitShown(c.Limit)},
+	} {
+		if f.value != "" {
+			e.Facts = append(e.Facts, Fact{
+				Key: f.key, Value: f.value, Origin: DeclaredFrontmatter(fm.origin["candidates"]),
+			})
+		}
+	}
+}
+
+func limitShown(n int) string {
+	if n <= 0 {
+		return ""
+	}
+
+	return strconv.Itoa(n)
 }
 
 // resolveDashboard records the merged dashboard key, one fact per key a

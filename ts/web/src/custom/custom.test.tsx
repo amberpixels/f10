@@ -710,6 +710,7 @@ describe("the Day page with a template", () => {
       reason: "users are on",
       startClock: "",
       endClock: "07:00",
+      to: "",
     });
     expect(frame.of("result")).toEqual([{ kind: "result", id: 1, ok: true, error: undefined }]);
     // the Day the call returned is the Day the template now has

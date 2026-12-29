@@ -49,6 +49,13 @@ type Row struct {
 	Body     string    `json:"body,omitempty"`     // read for its After: line; never printed
 	Assignee string    `json:"assignee,omitempty"` // the tracker's assignee, where the source gives one
 	Created  time.Time `json:"created,omitzero"`
+	// Parent is the task it is a subtask of, and Mentions the tasks its body
+	// names outside its After: line, where the source gives them
+	Parent   string   `json:"parent,omitempty"`
+	Mentions []string `json:"mentions,omitempty"`
+	// StatusKey is the category of a GitHub issue status, such as planned
+	// or backlog, which holds whatever the status is renamed to
+	StatusKey string `json:"status_key,omitempty"`
 }
 
 // StripTitles is for driver rows; the host's come stripped from ListIssues.

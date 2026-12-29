@@ -290,3 +290,63 @@ func TestRenderDrawsTheBar(t *testing.T) {
 		}
 	}
 }
+
+// The pool prints each candidate with why it is there, and the hidden ones
+// only when asked for.
+func TestRenderCandidates(t *testing.T) {
+	t.Parallel()
+
+	res := &f10v1.GetCandidatesResponse{
+		Date:  "2026-12-29",
+		Notes: []string{"no open task is in the status Selected"},
+		Candidates: []*f10v1.DayCandidate{
+			{
+				Task:     &f10v1.TaskRef{Id: "FT-5", Title: "Fifth"},
+				Progress: &f10v1.Progress{Step: "built", Mover: "agent", Move: "at review"},
+				Why:      &f10v1.CandidateWhy{Rule: "open request", Text: "open PR"},
+			},
+			{
+				Task: &f10v1.TaskRef{Id: "FT-8", Title: "Eighth"}, Priority: "high",
+				Why: &f10v1.CandidateWhy{Rule: "related", Text: "follow-up of Three quick repairs"},
+			},
+			{Task: &f10v1.TaskRef{Id: "FT-6", Title: "Sixth"}, Removed: true, Reason: "not today"},
+		},
+		More:   3,
+		Hidden: []*f10v1.DayCandidate{{Task: &f10v1.TaskRef{Id: "FT-9"}, Why: &f10v1.CandidateWhy{Text: "backlog"}}},
+	}
+
+	var buf bytes.Buffer
+
+	RenderCandidates(&buf, res, false)
+
+	want := `candidates · 2026-12-29
+note  no open task is in the status Selected
+    Fifth (FT-5)  [■■■□□□] Built · agent: at review  (open PR)
+    Eighth (FT-8)  (follow-up of Three quick repairs, high)
+    Sixth (FT-6): removed by you, not today
+    and 3 more
+1 hidden: --hidden lists them
+`
+	if got := buf.String(); got != want {
+		t.Errorf("rendered:\n%s\nwant:\n%s", got, want)
+	}
+
+	buf.Reset()
+	RenderCandidates(&buf, res, true)
+
+	if got := buf.String(); !strings.Contains(got, "not candidates\n    FT-9  (backlog)\n") {
+		t.Errorf("with the hidden ones:\n%s", got)
+	}
+
+	rows := MarkHidden([]InputRow{{Task: "ft-9"}, {Task: "FT-5"}}, res)
+	if !rows[0].NotCandidate || rows[1].NotCandidate {
+		t.Errorf("rows = %+v", rows)
+	}
+
+	if got := Candidates(
+		res,
+	); len(got) != 3 || got[1].Why != "follow-up of Three quick repairs" ||
+		got[1].Rule != "related" {
+		t.Errorf("as a proposal reads them = %+v", got)
+	}
+}

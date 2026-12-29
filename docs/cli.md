@@ -157,7 +157,7 @@ f10 standup [--since <time> | --week] [-C <checkout>]... [--group <name>]... [--
 f10 standup mark --since <time> [--at <time>]      # record a standup as reported: the next one starts where it ended
 f10 board [<window> | --since <window>] [--state] [--remote] [-C <checkout>]... [--group <name>]... [--all] [--detail] [--by person] [--json | --html] [--out <path>]   # what changed today (else the last working day); --state: where every task stands; one project or several
 f10 dashboard [-C <checkout>] [--link] [--today]   # open the project's home in the browser, signed in: its tasks, each opening a card with its plan, verdicts, findings, demo and PR; --today (or --day) opens at Today, the project's plan for the date, instead; --link prints the link and opens nothing
-f10 day [--date <date>] [--json] | inputs --json | propose <file | -> | add <task> | move <task> [--date <date>] [--reason <text>] [--before <time> | --window <from>-<to>] [--zone <name>]   # the Day: the project's plan for a date, its open tasks ordered by what is closest to done, with the count of the finished ones, what was put off and the candidates to add, each task with its bar on a line of its own, such as `[■■■■□□] Reviewed · review 2 · ana: settle 1 open finding` (a blocked step is `▣`, and the line says `blocked:`), and its merged parts under it; inputs: what a proposal is made from, your own rows and the ones you took over, each with its step, mover, move, part and holds; add: put a task in today's Day as your own choice; propose: save a proposal, keeping what a person changed; move: put a task off to the next working day
+f10 day [--date <date>] [--json] | inputs --json | propose <file | -> | add <task> [--must] | candidates [<query>] [--hidden] [--json] | hide <task> | unhide <task> | move <task> [--date <date>] [--to <date>] [--reason <text>] [--before <time> | --window <from>-<to>] [--zone <name>]   # the Day: the project's plan for a date, its open tasks ordered by what is closest to done, with the count of the finished ones, what was put off and the candidates to add, each task with its bar on a line of its own, such as `[■■■■□□] Reviewed · review 2 · ana: settle 1 open finding` (a blocked step is `▣`, and the line says `blocked:`), and its merged parts under it; inputs: what a proposal is made from, your own rows and the ones you took over, each with its step, mover, move, part and holds; add: put a task in today's Day as your own choice; candidates: the tasks that could join the Day, each with why it is there; hide and unhide: mark a task as not a candidate, or bring it back; propose: save a proposal, keeping what a person changed; move: put a task off to the next working day, or to a later date
 f10 atlas [-C <checkout>]... [--group <name>]... [--all] [--json] [--out <path>]   # your public projects: what ~/.f10/atlas.md declares and what their git history says
 f10 stats [--since 30d] [<id>]   # active minutes per task by step group, with size and density; a median row; an id adds its steps
 f10 history <path>... [--since 180d] [--task <id>] [--json]   # what the tasks that touched these files went through, in at most 15 lines
@@ -1859,7 +1859,8 @@ Then it prints each watched project: the pass running now and since when, else i
   You sign in once with a device token, and the browser keeps it. A refused token signs the page out.
   Once the certificate is in place, the `http://` address redirects to the `https://` one. The browser keeps the token per address, so you sign in once more there.
   The app has these screens:
-  - **Home** (`/project`): the project's tasks from the saved board, drawn at once and then refreshed. Your own tasks come first, then everyone else's, folded past the first dozen. A search filters by title, id, stage and person. It also lists tasks the board no longer holds (`FindTasks`). The page opens on the home of the project last picked.
+  - **Candidates** (`/project`, also `/candidates`): the tasks that could be done today, read from saved data (`GetCandidates`). Each says why it is there, and has three buttons. One adds it to Today, one adds it as a task that must be done today, and one marks it as not a candidate. A search filters the pool as you type. "Search the tracker too" asks the tracker for a task this machine has never seen (`FindTasks` with `tracker`). The tasks marked as not candidates sit in a fold, each with "Bring back". The page opens on the candidates of the project last picked.
+    "Everything on the board" at its end is what the home showed. That is your own tasks, then everyone else's folded past the first dozen, then the finished ones. It reads the board only once opened.
   - **A task** (`/task`): its card, read with `GetTaskCard`. It shows the tracker link, the PR with its checks and review state, the demo report and the plan. It also shows the verdicts, the findings of each review round with how each was settled, the handoff and the tasks it depends on. A part that does not exist is left out, and a finished task's archived files are found. While a run holds the task, the card also shows that run's own read of the PR's checks, with each failed check. While a run holds it, the card also shows the run's flow and a box that sends a command or a note to its agent, as `f10 forward` does (`Forward`). The files are read through `GetArtifact`, by kind and name, never by path.
     The card also offers what the task's stage calls for, under **Actions**. The daemon names the actions in the card (`TaskCard.actions`), from the same next move the board prints, and the page hides the ones the token's scopes do not reach.
     - **Finish**, on a task that is ready or whose PR merged. The page first asks the daemon what the finish would do now (`Finish` with `preview`), which changes nothing. It shows that outcome, the PR's head and its checks as just read, the tasks that must land first and a link to the handoff. **Confirm** then sends the finish with the head that was shown (`confirm_head`). A head pushed since is refused, and so is one whose checks failed or still run, with nothing changed. A finish that would ask something, such as which riders to close, is shown with its question and is finished from a terminal.
@@ -2435,7 +2436,19 @@ It also holds what was put off, and lists the candidates to add.
   A task's group is the one the person chose. With none, it is `waiting` where the facts say so, and otherwise the proposal's own. With none of those, it is `merge now`, `settle first` or `in progress`.
   A task the board does not hold keeps its group as written.
 - **A note that is no longer true.** A proposal can say which holds a note is about (`note_while`). Once none of them holds, the page folds the note away as no longer true and `f10 day` leaves it out. A note with no `note_while`, and one the person wrote, always shows.
-- **Candidates.** Under the Day are the person's tasks that could join it. Each is past the idea, not done and not put off from the Day. They come closest to done first, eight at most, with the count of the rest. A task the person removed follows them. A proposal's own list of what it left out is no longer shown.
+- **Candidates.** The candidates are the pool of tasks that could join the Day, and the Day is picked from them. They come from four places, and each one says which:
+  - `open PR`: your own open requests, and the ones you took over.
+  - `in progress`: a task of yours past the idea with no request yet.
+  - `backlog`: a task in a tracker status the project names as its backlog, when it is yours or nobody's.
+  - `waits for`, `subtask of` or `follow-up of` a task: a task in a deeper backlog status that is tied to open work.
+
+  A task in the Day, one put off from it, a finished one and a teammate's are left out. A task you sent back from the Day is among them again, marked as removed.
+  They come closest to done first, and among equal steps the higher priority leads. The pool lists 50 by default, with the count of the rest, and the Day shows its first eight.
+  `candidates` in `project.md` names the statuses, and a project that names none gets its tracker's default ([project-setup.md](project-setup.md#candidates)).
+  The tracker's backlog is read with the board and kept with it, so the pool is built from saved data with no call to the host or the tracker.
+  The page draws that saved pool at once. When the tracker was last read more than ten minutes ago, or never, it then asks for one full read of the board and draws the pool again. "Read the tracker again" asks for one by hand.
+- **Not a candidate.** A person can mark a task as not a candidate. It leaves the pool and is listed apart, where it can be brought back. It comes back by itself when its priority or its status changes, or when a request opens for it. The mark is a row in this machine's ledger: nothing is written to the tracker, and a teammate never sees it.
+  A proposal that places a hidden task is refused, naming the entry, unless the person added the task to the Day themselves.
 
 - **Where it is kept.** Nothing stores a Day whole. It is folded from the ledger's `day_*` rows ([ledger.md](ledger.md)), so every change stays on record.
   A past date then reads as it stood, and every browser reads the same Day.
@@ -2448,12 +2461,16 @@ It also holds what was put off, and lists the candidates to add.
 - **`f10 day`** prints the Day of today, or of `--date`. `--json` prints it as the API's `Day` message.
   Each task is named title first and id second.
   The finished tasks are one line with their count, and the open ones are numbered from 1.
-- **`f10 day add <task>`** puts a task in today's Day as the person's own choice, as the page's "Add a task" does. No proposal takes it out.
+- **`f10 day add <task>`** puts a task in today's Day as the person's own choice, as the page's "Add to Today" does. No proposal takes it out. `--must` also marks it as one that must be done today.
+- **`f10 day candidates [<query>]`** prints the pool, each task with its bar and why it is there. A query narrows it by id, title, status, priority or reason. It also reaches the tasks past the pool's limit and the hidden ones. `--hidden` lists the tasks marked as not candidates, and `--json` prints the API's answer.
+- **`f10 day hide <task>`** marks a candidate as not a candidate, and **`f10 day unhide <task>`** brings it back.
 - **`f10 day inputs --json`** prints what a proposal is made from, in one call.
   `rows` are the person's own tasks on the state board and the ones they took over, marked `taken_over`.
+  A row the person marked as not a candidate carries `not_candidate`.
   Each has its request, checks and review counts, and the `holds` that keep it from merging.
   A row also has the path of its handoff file where one exists.
   `day` is the standing Day, where `yours` on a task names what the person set.
+  `candidates` is the pool the page shows. Each task has its `why`, its `rule` and its tracker `priority` and `status`. A related one also has the `related` task. No hidden task is in it, and `candidates_more` counts the ones past the pool's limit.
   It reads the board fresh.
 - **`f10 day propose <file | ->`** saves a proposal read as JSON, with two keys.
   Each entry of `groups` has a `name` and a `reason`.
@@ -2461,7 +2478,7 @@ It also holds what was put off, and lists the candidates to add.
   Where they apply, an entry also has a `group`, a `note` with its `note_while`, `after`, a `window` with `start`, `end` and `zone`, `must` and `alone`.
   A `left_out` key is still read and no longer shown.
   The daemon adds each task's request and the size of its change.
-  It refuses a key it does not know, a task the project does not know, a teammate's task the person did not add, a `note_while` word that is no hold, and a task named twice.
+  It refuses a key it does not know, a task the project does not know, a teammate's task the person did not add, a task marked as not a candidate, a `note_while` word that is no hold, and a task named twice.
   It also refuses a window that ends before it starts, a zone that is no IANA name and a date before today.
   A label is refused when it is longer than 40 characters, holds a line break or is the label of another task in the proposal.
   Each refusal names the entry.
@@ -2475,7 +2492,7 @@ It also holds what was put off, and lists the candidates to add.
   A check asks about the Day's requests alone, so `f10 day` with no page open never reads the rest of the board.
   A task proposed before it had a request takes the one the board found since.
   A host that fails leaves the Day as it was and names the failure.
-- **`f10 day move <task>`** puts a task off to the next working day, by the `workdays` in `~/.f10/standup.md`.
+- **`f10 day move <task>`** puts a task off to the next working day, by the `workdays` in `~/.f10/standup.md`, or to the later date `--to` names.
   `--reason` says why. `--before 07:00` or `--window 06:00-07:00` is when it should land on that day, in `--zone`, an IANA name, else this machine's zone.
   The task leaves its Day and is listed there as moved.
   It is in the next working day's Day with its reason, its window and how ready it was.

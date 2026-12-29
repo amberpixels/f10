@@ -17,6 +17,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/stack"
+	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 )
 
@@ -161,6 +163,24 @@ func (s *taskService) FindTasks(
 
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
 	found := ledger.SearchRefs(ctx, ledger.Where(ctx, main).Project, m.GetQuery(), min(limit, findTasksMax))
+
+	// the tracker's own search, for a task this machine has never seen
+	if m.GetTracker() {
+		rows, err := tasksource.TasksFor(t).Search(ctx, m.GetQuery())
+		if err != nil {
+			return nil, err
+		}
+
+		refs := hostops.RowRefs(rows)
+		stack.RememberRefsFor(ctx, t, refs...)
+
+		for _, r := range refs {
+			known := slices.ContainsFunc(found, func(f ledger.TaskRef) bool { return strings.EqualFold(f.ID, r.ID) })
+			if !known && len(found) < findTasksMax {
+				found = append(found, r)
+			}
+		}
+	}
 
 	out := make([]*f10v1.TaskRef, len(found))
 	for i, r := range found {

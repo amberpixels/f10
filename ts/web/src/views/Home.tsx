@@ -221,7 +221,12 @@ export function HomeList(props: { board: BoardMsg; project: string; query: strin
   );
 }
 
-export function Home(props: { project: string }) {
+/**
+ * Home is the board's rows: the user's, everyone else's and the finished
+ * ones. Embedded, it is drawn inside the Candidates page, with no title and
+ * no project picker of its own.
+ */
+export function Home(props: { project: string; embedded?: boolean }) {
   const [project, pick] = usePickedProject(props.project);
   const [board, setBoard] = useState<BoardMsg | null>(null);
   const [error, setError] = useState("");
@@ -323,10 +328,10 @@ export function Home(props: { project: string }) {
 
   const failed = board?.sources.filter((s) => !s.ok && !s.skipped) ?? [];
 
-  return (
-    <Section title="Home">
+  const body = (
+    <>
       <div class="card form">
-        <ProjectPicker projects={projects.value} value={project} onChange={pick} />
+        {!props.embedded && <ProjectPicker projects={projects.value} value={project} onChange={pick} />}
         <label>
           Search
           <input
@@ -353,6 +358,7 @@ export function Home(props: { project: string }) {
       ))}
       <SourceNotice />
       {c?.local &&
+        !props.embedded &&
         problems(project).map((p) => (
           <p key={p} class="muted small" data-problem>
             Dashboard: {p}
@@ -361,6 +367,7 @@ export function Home(props: { project: string }) {
       {board && (
         <HomeList board={board} project={project} query={query} found={found} blocks={blocksOf(project, "home", HOME_BLOCKS, HOME_KNOWN)} />
       )}
-    </Section>
+    </>
   );
+  return props.embedded ? body : <Section title="Home">{body}</Section>;
 }

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/boardsnap"
+	"github.com/amberpixels/f10/cli/internal/candidates"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/follow"
@@ -178,6 +180,43 @@ func SavedOf(
 	f.People, f.Edition = people, edition.From(ctx)
 
 	return lookaround.Derive(f, at, now.Add(-StateWindow)), true
+}
+
+// A SavedPool is the pool of a project's saved board, with who reads it.
+type SavedPool struct {
+	Tasks []lookaround.PoolTask
+	// ReadAt is when the tracker was last read for it, zero when never
+	ReadAt time.Time
+	// Own reports a tracker assignee who is the reader. Known is false
+	// where the reader is not known, and every task then counts as theirs
+	Own   func(assignee string) bool
+	Known bool
+}
+
+// SavedPoolOf is the pool of the project's saved board, with the status
+// changes recorded since laid over it and no read at all. ok is false with
+// no board saved.
+func SavedPoolOf(ctx context.Context, project, main string, people []lookaround.Person) (SavedPool, bool) {
+	snap, ok := boardsnap.Load(boardsnap.Path(boardsnap.Key(ctx, project, main)))
+	if !ok {
+		return SavedPool{}, false
+	}
+
+	f, _ := overlaid(ctx, project, snap)
+
+	email := ""
+	if main != "" {
+		email, _ = gitx.Config(ctx, main, "user.email")
+	}
+
+	return SavedPool{
+		Tasks:  f.Pool,
+		ReadAt: snap.ReadAt[lookaround.SourceTracker],
+		Own: func(assignee string) bool {
+			return lookaround.OwnAssignee(people, assignee, email, f.Viewer)
+		},
+		Known: email != "" || f.Viewer != "",
+	}, true
 }
 
 // overlaid lays the changes recorded since each source was read over a
@@ -358,11 +397,20 @@ func inputs(
 		return Tasks(hostops.SettlePriorities(rows, warn), t.Effective.IDPrefix), nil
 	}
 
+	in.Pool = func(ctx context.Context, listed []lookaround.Task) ([]lookaround.PoolTask, error) {
+		rows, err := stack.PoolRows(ctx, t, poolStatuses(t.Effective.Candidates, listed), PoolPage)
+		if err != nil {
+			return nil, err
+		}
+
+		return PoolTasks(hostops.SettlePriorities(rows, warn), t.Effective.IDPrefix), nil
+	}
+
 	if t.Probes.RemoteURL == "" {
 		in.Project.LocalOnly = true
 
 		if t.Driver() == nil {
-			in.Tasks = nil
+			in.Tasks, in.Pool = nil, nil
 		}
 	} else if h, err := hostops.HostOf(t); err != nil {
 		in.HostError = err.Error()
@@ -452,6 +500,41 @@ func repoInputs(r scope.RepoRef, warn io.Writer, since time.Time) lookaround.Inp
 			return Tasks(hostops.SettlePriorities(rows, warn), r.Prefix), nil
 		},
 	}
+}
+
+// PoolPage is how many open tasks the pool's read lists.
+const PoolPage = 1000
+
+// poolStatuses is the statuses the pool's read asks for, the project's own
+// first. With none named, a tracker whose listed tasks carry statuses is
+// asked for the default words. Any other is asked for every open task.
+func poolStatuses(declared facts.Candidates, listed []lookaround.Task) []string {
+	if named := slices.Concat(declared.Backlog, declared.Deeper); len(named) > 0 {
+		return named
+	}
+
+	statuses := make([]string, len(listed))
+	for i, t := range listed {
+		statuses[i] = t.Status
+	}
+
+	if candidates.Named(statuses) {
+		return slices.Concat(candidates.DefaultBacklog, candidates.DefaultDeeper)
+	}
+
+	return nil
+}
+
+// PoolTasks is the pool's rows in the board's shape, as Tasks reads them.
+func PoolTasks(rows []hostops.Row, prefix string) []lookaround.PoolTask {
+	tasks := Tasks(rows, prefix)
+	out := make([]lookaround.PoolTask, len(rows))
+
+	for i, r := range rows {
+		out[i] = lookaround.PoolTask{Task: tasks[i], Parent: r.Parent, Mentions: r.Mentions, Category: r.StatusKey}
+	}
+
+	return out
 }
 
 // Tasks is tracker rows in the board's shape, the base in the project's

@@ -1019,3 +1019,47 @@ func TestPollerTimedOutReadIsAFailure(t *testing.T) {
 		t.Errorf("a timed out read left %+v", st.Host)
 	}
 }
+
+// A status recorded after the read moves a pool task's status. A listed
+// task that changed joins the pool with its assignee, and one the list
+// does not hold waits for the next read.
+func TestOverlayKeepsThePoolLive(t *testing.T) {
+	read := t0
+	b := &book{now: read.Add(time.Minute)}
+	saved := &lookaround.Facts{
+		PoolRead: true,
+		Tasks:    []lookaround.Task{{ID: "FT-2", Title: "Listed", Status: "In progress", Assignee: "ana"}},
+		Pool:     []lookaround.PoolTask{{ID: "FT-1", Status: "Backlog", Parent: "FT-9"}},
+	}
+	r := b.recorder("p", saved)
+
+	_, _ = r.Tasks([]TaskStatus{
+		{ID: "FT-1", Status: "Todo"},
+		{ID: "FT-2", Status: "Todo"},
+		{ID: "FT-3", Status: "Done"},
+		{ID: "FT-4", Status: "Todo", Title: "Never listed"},
+	})
+
+	f := *saved
+	Read(b.events).Overlay(&f, read, read)
+
+	if len(f.Pool) != 2 || f.Pool[0].Status != "Todo" || f.Pool[0].Parent != "FT-9" {
+		t.Fatalf("pool = %+v", f.Pool)
+	}
+
+	if two := f.Pool[1]; two.ID != "FT-2" || two.Title != "Listed" || two.Status != "Todo" || two.Assignee != "ana" {
+		t.Errorf("the listed task = %+v", two)
+	}
+
+	if saved.Pool[0].Status != "Backlog" || len(saved.Pool) != 1 {
+		t.Error("the overlay wrote into the shared facts")
+	}
+
+	// a board with no pool read gains none
+	bare := lookaround.Facts{}
+	Read(b.events).Overlay(&bare, read, read)
+
+	if len(bare.Pool) != 0 {
+		t.Errorf("a pool appeared: %+v", bare.Pool)
+	}
+}

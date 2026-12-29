@@ -13,7 +13,7 @@ import { Board } from "./views/Board";
 import { Capture } from "./views/Capture";
 import { DayView } from "./views/Day";
 import { DemoView } from "./views/Demo";
-import { Home } from "./views/Home";
+import { CandidatesView } from "./views/Candidates";
 import { boundAsks, Inbox } from "./views/Inbox";
 import { Login } from "./views/Login";
 import { PickView } from "./views/Pick";
@@ -25,7 +25,8 @@ export type Tab = { path: string; label: string; show: boolean; badge?: number }
 function tabs(): Tab[] {
   const c = caller.value;
   return [
-    { path: "/project", label: "Home", show: can(c, P.board) },
+    // the pool took the home's place and its address, so a saved link still opens
+    { path: "/project", label: "Candidates", show: can(c, P.candidates) },
     { path: "/day", label: "Today", show: can(c, P.day) },
     { path: "/agents", label: "Agents", show: can(c, P.listAgents) && can(c, P.listWorkspaces) },
     { path: "/inbox", label: "Inbox", show: can(c, P.listAsks), badge: boundAsks(openAsks.value)?.length },
@@ -56,7 +57,7 @@ export function barOf(all: Tab[]): { bar: Tab[]; more: Tab[] } {
  * the inbox, which needs no project picked. */
 export function landing(): string {
   const c = caller.value;
-  if (project.value && can(c, P.board)) return "/project";
+  if (project.value && can(c, P.candidates)) return "/project";
   return "/inbox";
 }
 
@@ -66,7 +67,7 @@ export function placeOf(path: string): string {
   return PAGES.includes(path) ? path : landing();
 }
 
-const PAGES = ["/project", "/day", "/pick", "/inbox", "/agents", "/board", "/start", "/capture", "/task", "/demo", "/artifact"];
+const PAGES = ["/project", "/candidates", "/day", "/pick", "/inbox", "/agents", "/board", "/start", "/capture", "/task", "/demo", "/artifact"];
 
 function Page() {
   const { path, q } = route.value;
@@ -75,7 +76,8 @@ function Page() {
   const proj = get("p") || get("root");
   switch (placeOf(path)) {
     case "/project":
-      return <Home project={proj} />;
+    case "/candidates":
+      return <CandidatesView project={proj} />;
     case "/day":
       return <DayView project={proj} date={get("d")} builtin={get("builtin") === "1"} />;
     case "/pick":
