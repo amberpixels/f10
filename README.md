@@ -167,9 +167,9 @@ Each term has a section in [docs/concepts.md](docs/concepts.md).
 ## Status line
 
 f10 adds a segment to Claude Code's [status line](https://code.claude.com/docs/en/statusline).
-It shows an F10 keycap when f10 is on for the session's project, and the open asks that driven agents are waiting on.
+It shows an F10 keycap when f10 is on for the session's project, the open asks that driven agents are waiting on, and how many tasks finished or stopped.
 
-<img src="statusline.svg" alt="e@host, an F10 keycap, an inbox icon with FT-12 +2, then main [Opus] - f10 is on, and three asks wait" width="472">
+<img src="statusline.svg" alt="e@host, an F10 keycap, an inbox icon with FT-12 +2, a check mark with 3 tasks done, then main [Opus] - f10 is on, three asks wait, and three tasks finished" width="650">
 
 A plugin cannot ship a status line, so you add one line to yours.
 [docs/statusline.md](docs/statusline.md) has the wiring, what the segment shows and `f10 status`.

@@ -11,8 +11,9 @@ import (
 )
 
 // A notice is a batch's end or a halt, shown on the status line. It is one
-// file under the inbox, named <project hash>.<batch>.<kind>[.<task>], whose
-// one line is the text. The status line globs the names and reads the first.
+// file under the inbox, named <project hash>.<batch>.<kind>[.<task>]. Its one
+// line is a name, a word and an optional +N for the batch's other tasks, and
+// the status line adds up every waiting file, so the line keeps that shape.
 const (
 	noticesDir = "notices"
 	noticeDone = "done" // a batch that ended clean; the user's status read clears it

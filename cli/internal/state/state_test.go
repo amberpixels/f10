@@ -970,7 +970,7 @@ func TestRenderShowsBatchNotices(t *testing.T) {
 
 	for session, want := range map[string]string{
 		"ours":   " 󱊴 ✓ FT-12 planned",
-		"theirs": " 󱊴 ✓ X-1 done +2",
+		"theirs": " 󱊴 ✓ 3 tasks done",
 		"quiet":  " 󱊴",
 	} {
 		if got := render(session); got != want {
@@ -981,9 +981,87 @@ func TestRenderShowsBatchNotices(t *testing.T) {
 	write("0a0a0a0a.2.halt.FT-9", "FT-9 halted")
 	write("0a0a0a0a.4.halt", "FT-20 halted\x1b[31m")
 
-	// a batch's halted end comes first, and an escape in a notice is dropped
-	if got, want := render("ours"), " 󱊴 ✗ FT-20 halted31m +2"; got != want {
+	if got, want := render("ours"), " 󱊴 ✗ 2 tasks stopped ✓ FT-12 planned"; got != want {
 		t.Errorf("render with halts = %q, want %q", got, want)
+	}
+
+	// a session with no project recorded shows every project's
+	if got, want := render("none"), " 󱊴 ✗ 2 tasks stopped ✓ 3 tasks done, FT-12 planned"; got != want {
+		t.Errorf("render with no project = %q, want %q", got, want)
+	}
+}
+
+// The waiting notices read as one number of tasks per outcome, from the lines
+// the daemon writes, an older one's included.
+func TestRenderCountsNoticeTasks(t *testing.T) {
+	t.Parallel()
+
+	if runtime.GOOS == "windows" {
+		t.Skip("bash script")
+	}
+
+	_, file, _, _ := runtime.Caller(0)
+	script := filepath.Join(filepath.Dir(file), "..", "..", "..", "bin", "f10-state.sh")
+
+	for name, c := range map[string]struct {
+		notices map[string]string
+		want    string
+	}{
+		"several batches":  {map[string]string{"1.done": "FT-965 done +2", "2.done": "FT-970 done"}, "✓ 4 tasks done"},
+		"one task":         {map[string]string{"1.done": "FT-965 done"}, "✓ FT-965 done"},
+		"one halt":         {map[string]string{"1.halt.FT-966": "FT-966 halted"}, "✗ FT-966 stopped"},
+		"a batch's halts":  {map[string]string{"1.halt": "FT-966 halted +1"}, "✗ 2 tasks stopped"},
+		"planned":          {map[string]string{"1.done": "FT-1 planned +2"}, "✓ 3 tasks planned"},
+		"done and planned": {map[string]string{"1.done": "FT-1 done +2", "2.done": "FT-5 planned +1"}, "✓ 3 tasks done, 2 tasks planned"},
+		"a halt and an end": {
+			map[string]string{"1.halt.FT-966": "FT-966 halted", "2.done": "FT-1 done +2"},
+			"✗ FT-966 stopped ✓ 3 tasks done",
+		},
+		"stopped by the user": {map[string]string{"1.done": "FT-12 stopped"}, "✓ FT-12 cancelled"},
+		"two stopped batches": {
+			map[string]string{"1.done": "FT-12 stopped +2", "2.done": "FT-20 stopped +2"}, "✓ 6 tasks cancelled",
+		},
+		"a bundle": {map[string]string{"1.done": "FT-1+FT-2 done"}, "✓ 2 tasks done"},
+		"one task halted in two batches": {
+			map[string]string{"1.halt.FT-9": "FT-9 halted", "2.halt": "FT-9 halted"}, "✗ FT-9 stopped",
+		},
+		"one task done in two batches": {
+			map[string]string{"1.done": "FT-9 done +1", "2.done": "FT-9 done"}, "✓ 2 tasks done",
+		},
+		"a batch with no record": {map[string]string{"7.done": "batch 7 done"}, "✓ batch 7 done"},
+		"an escape":              {map[string]string{"1.halt": "FT-20 halted\x1b[31m"}, "✗ FT-20 stopped"},
+		"a malformed count":      {map[string]string{"1.done": "FT-1 done +08x"}, "✓ FT-1 done"},
+		"an empty line":          {map[string]string{"1.done": ""}, "✓ 1 task done"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			inbox := t.TempDir()
+			notices := filepath.Join(inbox, "notices")
+
+			if err := os.MkdirAll(notices, 0o700); err != nil {
+				t.Fatal(err)
+			}
+
+			for file, text := range c.notices {
+				if err := os.WriteFile(filepath.Join(notices, "0a0a0a0a."+file), []byte(text+"\n"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			cmd := exec.Command(script, "render", "none")
+			cmd.Env = append(os.Environ(), dirEnv+"="+t.TempDir(), "F10_RUN_DIR="+t.TempDir(), "NO_COLOR=1",
+				"F10_INBOX_DIR="+inbox)
+
+			out, err := cmd.CombinedOutput()
+			if err != nil {
+				t.Fatalf("render: %v", err)
+			}
+
+			if got, want := string(out), " 󱊴 "+c.want; got != want {
+				t.Errorf("render = %q, want %q", got, want)
+			}
+		})
 	}
 }
 

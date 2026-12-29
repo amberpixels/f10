@@ -24,6 +24,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
@@ -340,7 +341,7 @@ func (r *Router) take(st *state, ed edition.Edition, e ledger.Event) {
 func (r *Router) ended(st *state, ed edition.Edition, d Delivery, rec drivestore.Record, halted bool) {
 	end := endOf(d, rec, halted)
 	if rec.Cancelled != nil {
-		halted, end.text = false, end.task+" stopped"
+		halted = false
 	}
 
 	if err := asks.NoticeEnd(r.inbox(ed), d.Root, d.Batch, halted, end.text); err != nil {
@@ -379,7 +380,8 @@ func recordOf(d Delivery) drivestore.Record {
 type ending struct{ task, text string }
 
 // endOf names the first halted task and how it ended, else the lead, with a
-// count of the batch's other tasks, or of its other halted ones.
+// count of the batch's other tasks, or of its other halted ones. A stop by
+// the user ends every open task with the halt code, so those are its count.
 func endOf(d Delivery, rec drivestore.Record, halted bool) ending {
 	if len(rec.Tasks) == 0 {
 		task := "batch " + strconv.Itoa(d.Batch)
@@ -391,10 +393,10 @@ func endOf(d Delivery, rec drivestore.Record, halted bool) ending {
 	}
 
 	end := ending{task: rec.Tasks[0].ID}
-	rest := len(rec.Tasks) - 1
+	rest := countTasks(rec.Tasks[1:])
 
 	switch {
-	case halted:
+	case halted || rec.Cancelled != nil:
 		var stopped []drivestore.Task
 
 		for _, t := range rec.Tasks {
@@ -405,10 +407,13 @@ func endOf(d Delivery, rec drivestore.Record, halted bool) ending {
 
 		rest = 0
 		if len(stopped) > 0 {
-			end.task, rest = stopped[0].ID, len(stopped)-1
+			end.task, rest = stopped[0].ID, countTasks(stopped[1:])
 		}
 
 		end.text = end.task + " halted"
+		if rec.Cancelled != nil {
+			end.text = end.task + " stopped"
+		}
 	case rec.PlanOnly:
 		end.text = end.task + " planned"
 	default:
@@ -420,6 +425,16 @@ func endOf(d Delivery, rec drivestore.Record, halted bool) ending {
 	}
 
 	return end
+}
+
+// countTasks counts a bundle's entry as every task in it.
+func countTasks(entries []drivestore.Task) int {
+	n := 0
+	for _, t := range entries {
+		n += 1 + strings.Count(t.ID, ref.Separator)
+	}
+
+	return n
 }
 
 func (r *Router) inbox(ed edition.Edition) string {

@@ -383,6 +383,65 @@ func TestAStoppedBatchIsNoHalt(t *testing.T) {
 	f.wantNotices(t, "done: T-1 stopped")
 }
 
+// A notice counts tasks, so a bundle's entry counts as each task in it, and
+// a batch the user stopped counts the tasks the stop ended.
+func TestAnEndCountsTasks(t *testing.T) {
+	halted := &drivestore.Outcome{Row: "halted at ship", Code: ui.ExitHalted}
+	cancelled := &drivestore.Outcome{Row: "cancelled", Code: ui.ExitHalted}
+	finished := &drivestore.Outcome{Row: "finished"}
+
+	for name, c := range map[string]struct {
+		tasks []drivestore.Task
+		stop  bool
+		want  string
+	}{
+		"a bundle among the others": {
+			tasks: []drivestore.Task{{ID: "T-1"}, {ID: "T-2+T-3"}, {ID: "T-4"}}, want: "done: T-1 done +3",
+		},
+		"a bundle leading": {
+			tasks: []drivestore.Task{{ID: "T-1+T-2"}, {ID: "T-3"}}, want: "done: T-1+T-2 done +1",
+		},
+		"halted": {
+			tasks: []drivestore.Task{
+				{ID: "T-1", Outcome: finished}, {ID: "T-2", Outcome: halted}, {ID: "T-3+T-4", Outcome: halted},
+			},
+			want: "halt: T-2 halted +2",
+		},
+		"stopped by the user": {
+			tasks: []drivestore.Task{
+				{ID: "T-1", Outcome: finished}, {ID: "T-2", Outcome: cancelled}, {ID: "T-3+T-4", Outcome: cancelled},
+			},
+			stop: true, want: "done: T-2 stopped +2",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := setupMode(t, "")
+
+			if _, err := drivestore.Update(f.root, 1, func(r *drivestore.Record) {
+				r.Tasks = c.tasks
+				if c.stop {
+					r.Cancelled = &f.now
+				}
+			}); err != nil {
+				t.Fatal(err)
+			}
+
+			code := 0
+			for _, task := range c.tasks {
+				if task.Outcome != nil {
+					code = max(code, task.Outcome.Code)
+				}
+			}
+
+			f.record(t, ledger.BatchEnded, "", &ledger.BatchEndedPayload{
+				Batch: 1, Code: int32(code), Root: f.root, Main: f.main,
+			})
+			f.pass(t)
+			f.wantNotices(t, c.want)
+		})
+	}
+}
+
 // Under pane a busy starting pane holds the prompt, never the notification.
 func TestPaneModeNotifiesAHaltAtOnce(t *testing.T) {
 	f := setup(t)
