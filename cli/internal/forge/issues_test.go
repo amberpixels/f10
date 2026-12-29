@@ -171,7 +171,9 @@ func TestLinkIssue(t *testing.T) {
 		fmt.Sprintf(post, "4"):   `{}`,
 		fmt.Sprintf(post, "5"):   "FAIL glab: Issue(s) already assigned (HTTP 409)",
 		fmt.Sprintf(post, "6"):   "FAIL glab: 404 Not found (HTTP 404)",
-		"glab api projects/:fullpath/issues/8/links": `[{"iid":4,"issue_link_id":77,"link_type":"relates_to"},` +
+		"glab api projects/:fullpath/issues/8/links": `[` +
+			`{"iid":4,"issue_link_id":76,"link_type":"relates_to","references":{"full":"other/p#4"}},` +
+			`{"iid":4,"issue_link_id":77,"link_type":"relates_to","references":{"full":"g/p#4"}},` +
 			`{"iid":5,"issue_link_id":78,"link_type":"blocks"}]`,
 		"glab api -X DELETE projects/:fullpath/issues/8/links/77": `{}`,
 	})
@@ -184,7 +186,8 @@ func TestLinkIssue(t *testing.T) {
 		}
 	}
 
-	// 5 is linked as blocks and 9 not at all: neither is this link to remove
+	// 5 is linked as blocks and 9 not at all: neither is this link to remove,
+	// and neither is another project's issue 4, whose DELETE is unscripted
 	for _, target := range []string{"4", "5", "9"} {
 		if err := gl.UnlinkIssue(t.Context(), "8", target); err != nil {
 			t.Errorf("unlink from %s: %v", target, err)

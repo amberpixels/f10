@@ -9,6 +9,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -322,10 +323,12 @@ func TestHostUpdateGitLabFields(t *testing.T) {
 		t.Fatalf("update = %v, calls %q", err, f.Calls)
 	}
 
-	for _, want := range []string{"--set epic=42", "--set Sprint=7"} {
-		if !strings.Contains(warn.String(),
-			"a GitLab issue has no field for "+want+", so it was dropped; the task was still updated") {
-			t.Errorf("warn = %q, want the drop of %s", warn.String(), want)
+	for _, want := range []string{
+		"glab's issue update has no field for --set epic=42",
+		"a GitLab issue has no field for --set Sprint=7",
+	} {
+		if !strings.Contains(warn.String(), want+", so it was dropped; the task was still updated") {
+			t.Errorf("warn = %q, want %q", warn.String(), want)
 		}
 	}
 
@@ -390,6 +393,24 @@ func TestHostUpdateWarnsAboutAWeightTheTierDropped(t *testing.T) {
 		if err != nil || strings.Contains(warn.String(), want) != tc.warns || (!tc.warns && warn.Len() > 0) {
 			t.Errorf("%s read as %s: err %v, warn %q", tc.set, tc.read, err, warn.String())
 		}
+	}
+}
+
+// A read back that fails says so: the weight was sent, and whether the tier
+// stored it is unknown.
+func TestHostUpdateWarnsWhenTheReadBackFails(t *testing.T) {
+	f := testkit.NewFakes(t)
+
+	f.Script("glab issue update 7 --weight 3", "")
+	f.Answers["glab issue view 7 -F json"] = []shell.Result{
+		{Stdout: `{"iid":7}`}, {Code: 1, Stderr: "502 Bad Gateway"},
+	}
+
+	var warn bytes.Buffer
+
+	err := hostops.NewHost("glab", "").Update(t.Context(), &warn, "7", hostops.Props{Set: []string{"weight=3"}}, nil)
+	if err != nil || !strings.Contains(warn.String(), "--set weight=3 was sent, but reading the issue back failed") {
+		t.Errorf("update = %v, warn %q", err, warn.String())
 	}
 }
 

@@ -85,7 +85,8 @@ const tierTracker = "this GitLab project's tier"
 
 // WarnUntaken reads the issue back after a write that set a weight or an
 // epic: GitLab accepts both on a tier without them and stores neither. A
-// weight of 0 reads the same either way, so it is never warned about.
+// weight of 0 reads the same either way, so it is never warned about. A
+// read that fails is warned about too: the drop would otherwise go unseen.
 func (h Host) WarnUntaken(ctx context.Context, warn io.Writer, number string, f forge.GitLabFields, still string) {
 	weighed := f.Weight != "" && f.Weight != "0"
 	if !weighed && f.Epic == "" {
@@ -94,6 +95,14 @@ func (h Host) WarnUntaken(ctx context.Context, warn io.Writer, number string, f 
 
 	iss, err := h.Issue(ctx, number)
 	if err != nil {
+		if weighed {
+			warnUnconfirmed(warn, "weight="+f.Weight, err)
+		}
+
+		if f.Epic != "" {
+			warnUnconfirmed(warn, "epic="+f.Epic, err)
+		}
+
 		return
 	}
 

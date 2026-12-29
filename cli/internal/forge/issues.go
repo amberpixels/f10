@@ -564,7 +564,8 @@ func (h Host) LinkIssue(ctx context.Context, number, target string) error {
 const linkRelates = "relates_to"
 
 // UnlinkIssue removes the relates_to link between number and target, and
-// does nothing for a pair with none or with a link of another type.
+// does nothing for a pair with none or with a link of another type. The
+// list holds other projects' issues too, whose iid may equal target's.
 func (h Host) UnlinkIssue(ctx context.Context, number, target string) error {
 	if !h.glab() {
 		return ErrUnsupported
@@ -574,14 +575,26 @@ func (h Host) UnlinkIssue(ctx context.Context, number, target string) error {
 		IID  int    `json:"iid"`
 		ID   int64  `json:"issue_link_id"`
 		Type string `json:"link_type"`
+		Refs struct {
+			Full string `json:"full"`
+		} `json:"references"`
 	}
 
 	if err := h.decode(ctx, &links, "api", "projects/:fullpath/issues/"+number+"/links"); err != nil {
 		return err
 	}
 
+	path, err := h.projectPath(ctx)
+	if err != nil {
+		return err
+	}
+
 	for _, l := range links {
 		if strconv.Itoa(l.IID) != target || l.Type != linkRelates {
+			continue
+		}
+
+		if full := l.Refs.Full; full != "" && full != path+"#"+target {
 			continue
 		}
 

@@ -337,9 +337,9 @@ func (h Host) Tracker() string {
 // Update: on GitHub a `--set` key names an issue field, which is resolved
 // before anything is written and written last. On GitLab the keys
 // GitLabFields maps go in the issue's one update. A key that names no field
-// is dropped with a warning, as a milestone is on GitHub and an epic on
-// GitLab, where glab's update has no flag for it. An update of nothing else
-// writes nothing.
+// is dropped with a warning, as a milestone is on GitHub. So is an epic on
+// GitLab, with a warning that names glab's update, which has no flag for
+// it. An update of nothing else writes nothing.
 // `--status` takes a GitHub repository's issue status name, looked up before
 // anything is written, else open or closed. The labels of every other
 // priority level come off, so the issue carries one. An assignee replaces
@@ -353,10 +353,8 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 		return err
 	}
 
-	// glab's update has no flag for an epic
-	if gl.Epic != "" {
-		set, gl.Epic = append(set, "epic="+gl.Epic), ""
-	}
+	epic := gl.Epic
+	gl.Epic = ""
 
 	var fields FieldWrites
 
@@ -381,6 +379,11 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 	still := "the task was still updated"
 	if nothing {
 		still = "the update set nothing else, so nothing was written"
+	}
+
+	// GitLab has the field, so the warning names what lacks it
+	if epic != "" {
+		WarnDropped(warn, "glab's issue update", "--set", "epic="+epic, still)
 	}
 
 	h.WarnFieldDrops(warn, fields, still)
