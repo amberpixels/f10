@@ -114,15 +114,15 @@ describe("the servers' rules", () => {
       const t = stateTag(run("web", "FT-9", state, { exitCode }));
       return [t.word, t.tone, t.icon];
     };
-    expect(tag(ServiceState.NOT_STARTED)).toEqual(["Not started", undefined, undefined]);
+    expect(tag(ServiceState.NOT_STARTED)).toEqual(["Not started", undefined, "idle"]);
     expect(tag(ServiceState.STARTING)).toEqual(["Starting", "agent", "run"]);
     expect(tag(ServiceState.READY)).toEqual(["Ready", "ok", "check"]);
-    expect(tag(ServiceState.STOPPED)).toEqual(["Stopped", undefined, undefined]);
-    expect(tag(ServiceState.GONE)).toEqual(["Gone", undefined, undefined]);
+    expect(tag(ServiceState.STOPPED)).toEqual(["Stopped", undefined, "stop"]);
+    expect(tag(ServiceState.GONE)).toEqual(["Gone", undefined, "warn"]);
     expect(tag(ServiceState.EXITED, 1)).toEqual(["Exited with 1", "bad", "cross"]);
     expect(tag(ServiceState.EXITED, 127)).toEqual(["Exited with 127", "bad", "cross"]);
     // it ended without failing
-    expect(tag(ServiceState.EXITED, 0)).toEqual(["Exited with 0", undefined, undefined]);
+    expect(tag(ServiceState.EXITED, 0)).toEqual(["Exited with 0", undefined, "stop"]);
     expect(tag(ServiceState.UNSPECIFIED)[0]).toBe("Unknown");
   });
 
@@ -137,12 +137,12 @@ describe("the servers' rules", () => {
     expect(say(ServiceState.READY, { startedBy: "cron" })).toBe("By cron, 2 h ago");
     expect(say(ServiceState.READY, { startedBy: "" })).toBe("Started 2 h ago");
     expect(say(ServiceState.READY, { startedAt: undefined })).toBe("By an agent");
-    expect(say(ServiceState.EXITED)).toBe("Started by an agent, ended 4 min ago");
-    expect(say(ServiceState.STOPPED, { startedBy: "dashboard" })).toBe("Started from the dashboard, ended 4 min ago");
-    expect(say(ServiceState.STOPPED, { startedBy: "" })).toBe("Ended 4 min ago");
-    expect(say(ServiceState.EXITED, { stateAt: undefined })).toBe("Started by an agent, 2 h ago");
+    expect(say(ServiceState.EXITED)).toBe("Started by an agent 2 h ago, ended 4 min ago");
+    expect(say(ServiceState.STOPPED, { startedBy: "dashboard" })).toBe("Started from the dashboard 2 h ago, ended 4 min ago");
+    expect(say(ServiceState.STOPPED, { startedBy: "" })).toBe("Started 2 h ago, ended 4 min ago");
+    expect(say(ServiceState.EXITED, { stateAt: undefined })).toBe("Started by an agent 2 h ago");
     // its state's time is when it was last seen, not when it went
-    expect(say(ServiceState.GONE)).toBe("Started by an agent, 2 h ago");
+    expect(say(ServiceState.GONE)).toBe("Started by an agent 2 h ago");
     expect(whoWhen(run("web", "FT-9", ServiceState.NOT_STARTED), now)).toBe("");
   });
 
@@ -663,9 +663,15 @@ describe("a task's servers on its cards", () => {
     expect(up.textContent).toContain("web");
     expect(up.querySelector("a")?.getAttribute("href")).toBe("http://localhost:3009");
 
+    // one that starts answers nothing yet, so it is a word and no link
+    servers.value = { project: P, res: listed({ runs: [run("web", "FT-9", ServiceState.STARTING, { url: "http://localhost:3009" })] }), error: "" };
+    expect(serversUp("FT-9")).toEqual(["web is starting"]);
+
     // an exited one is not up, and a server started outside is
     expect(serversUp("FT-12")).toEqual([]);
-    expect(mount(<>{serversUp("FT-30")}</>).querySelector("a")).not.toBeNull();
+    const outside = mount(<>{serversUp("FT-30")}</>);
+    expect(outside.textContent).toContain("started outside f10");
+    expect(outside.querySelector("a")?.getAttribute("href")).toBe("http://localhost:5173");
   });
 
   it("reads the services again on a service_changed event", async () => {

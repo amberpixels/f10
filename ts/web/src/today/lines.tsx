@@ -1,9 +1,10 @@
 import type { ComponentChildren } from "preact";
 
 import type { DayTask } from "../../../gen/f10/v1/day_pb";
+import { ServiceState } from "../../../gen/f10/v1/services_pb";
 import { finished, planned, shortDate, taskId, windowLine } from "../day";
 import { ago } from "../format";
-import { addressOf, up } from "../servers";
+import { addressOf, hostOf, up } from "../servers";
 import { serversOf } from "../store";
 import { ExternalLink, PrLink, TaskLink } from "../task/links";
 import { cap } from "../task/progress";
@@ -20,17 +21,24 @@ export function ownGroup(t: DayTask): string {
 
 const join = (parts: ComponentChildren[], by = ", ") => parts.flatMap((p, i) => (i > 0 ? [by, p] : [p]));
 
-/** serversUp is the task's servers that are up, each a link to it. */
+/** serversUp is the task's servers that are up, each a link to it once it is ready. */
 export function serversUp(task: string): ComponentChildren[] {
   const res = serversOf();
   const mine = (id?: string) => !!id && id.toLowerCase() === task.toLowerCase();
   const runs = (res?.runs ?? []).filter((r) => mine(r.task?.id) && up(r));
   const outside = (res?.outside ?? []).filter((o) => mine(o.task?.id));
   return [
-    ...runs.map((r) =>
-      r.url ? <ExternalLink key={r.service} href={addressOf(r.url)} icon="server" name={r.service} label={`${r.service}, a server of ${task}`} /> : `${r.service} is starting`,
-    ),
-    ...outside.map((o) => <ExternalLink key={o.url} href={addressOf(o.url)} icon="server" name={addressOf(o.url).replace(/^https?:\/\//, "")} />),
+    ...runs.map((r) => {
+      // before it is ready its address answers nothing
+      if (r.state !== ServiceState.READY) return `${r.service} is starting`;
+      if (!r.url) return r.service;
+      return <ExternalLink key={r.service} href={addressOf(r.url)} icon="server" name={r.service} label={`${r.service}, a server of ${task}`} />;
+    }),
+    ...outside.map((o) => (
+      <span key={o.url}>
+        <ExternalLink href={addressOf(o.url)} icon="server" name={hostOf(o.url)} /> started outside f10
+      </span>
+    )),
   ];
 }
 
@@ -78,6 +86,6 @@ export function rowLines(t: DayTask, o: LineContext): Line[] {
   if (p && p.parts.length > 0) add(<>Merged before: {join(p.parts.map((x) => <PrLink key={x.number} pr={{ number: x.number, url: x.url }} />), " ")}</>);
   if (p?.left && p.move !== p.left) add(`Left: ${p.left}`);
   const servers = open ? serversUp(taskId(t)) : [];
-  if (servers.length > 0) add(<>Running: {join(servers, " ")}</>);
+  if (servers.length > 0) add(<>Running: {join(servers)}</>);
   return out;
 }

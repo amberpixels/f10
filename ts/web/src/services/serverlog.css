@@ -65,6 +65,11 @@
 
 /* no room beside the list: the log goes over it, where it is seen as it opens */
 @media (max-width: 1000px) {
+  /* or the browser keeps the rows in place as the text arrives, and pushes the log off the screen */
+  .f-serverpage > .cols {
+    overflow-anchor: none;
+  }
+
   .f-serverlog {
     position: static;
     flex-basis: 100%;

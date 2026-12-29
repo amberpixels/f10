@@ -133,7 +133,7 @@ export function OutsideRow({ server, project }: { server: OutsideServer; project
   return (
     <li class="f-server" data-outside={server.port}>
       <b>{server.command || "A process"}</b>
-      <Tag>Started outside f10</Tag>
+      <Tag icon="server">Started outside f10</Tag>
       <span class="facts">
         {server.task ? <TaskLink task={server.task} project={project} inline /> : "Main checkout"}, pid {server.pid} in {server.dir}. It has no log here
       </span>

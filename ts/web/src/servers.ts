@@ -24,14 +24,14 @@ export function groupRuns(runs: ServiceRun[]): Group[] {
 }
 
 /** What a state's tag shows. No tone is muted: it says nothing about how it went. */
-export type StateTag = { word: string; tone?: Tone; icon?: IconName };
+export type StateTag = { word: string; tone?: Tone; icon: IconName };
 
 const STATES: Record<number, StateTag> = {
-  [ServiceState.NOT_STARTED]: { word: "Not started" },
+  [ServiceState.NOT_STARTED]: { word: "Not started", icon: "idle" },
   [ServiceState.STARTING]: { word: "Starting", tone: "agent", icon: "run" },
   [ServiceState.READY]: { word: "Ready", tone: "ok", icon: "check" },
-  [ServiceState.STOPPED]: { word: "Stopped" },
-  [ServiceState.GONE]: { word: "Gone" },
+  [ServiceState.STOPPED]: { word: "Stopped", icon: "stop" },
+  [ServiceState.GONE]: { word: "Gone", icon: "warn" },
 };
 
 /** failed says the command ended by itself with an error. */
@@ -39,9 +39,9 @@ const failed = (r: ServiceRun) => r.state === ServiceState.EXITED && r.exitCode 
 
 /** stateTag is a run's state in a word, with its colour and icon. An exit says its code. */
 export function stateTag(r: ServiceRun): StateTag {
-  if (r.state !== ServiceState.EXITED) return STATES[r.state] ?? { word: "Unknown" };
+  if (r.state !== ServiceState.EXITED) return STATES[r.state] ?? { word: "Unknown", icon: "idle" };
   const word = `Exited with ${r.exitCode}`;
-  return failed(r) ? { word, tone: "bad", icon: "cross" } : { word };
+  return failed(r) ? { word, tone: "bad", icon: "cross" } : { word, icon: "stop" };
 }
 
 // the daemon says how the start was asked for, and names nobody
@@ -55,9 +55,8 @@ export function whoWhen(r: ServiceRun, now = Date.now()): string {
   if (up(r) && by) return cap([by, started].filter(Boolean).join(", "));
   const ended = r.state === ServiceState.EXITED || r.state === ServiceState.STOPPED ? ago(r.stateAt, now) : "";
   // a server that is gone keeps the time of its last known state, which is not when it went
-  const when = ended ? `ended ${ended}` : started;
-  if (!by && !ended) return when && `Started ${when}`;
-  return by ? [`Started ${by}`, when].filter(Boolean).join(", ") : cap(when);
+  const start = by || started ? ["Started", by, started].filter(Boolean).join(" ") : "";
+  return cap([start, ended && `ended ${ended}`].filter(Boolean).join(", "));
 }
 
 /** countLine is the page's line: what is up, what failed, and what f10 did not start. Its first number is the tab's. */
