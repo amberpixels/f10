@@ -51,8 +51,7 @@ func (in *DriveInput) takeBackNow(runs []*DriveRun) bool {
 
 // takeBack puts each halted task a resume asked for back in play, with the
 // tasks that ended only because of it, and reports whether any came back.
-// The start pass then opens them under the cap, from where their branches
-// stand. Every request is cleared, taken or not.
+// The start pass then opens them under the cap, as it opens any task.
 func (in *DriveInput) takeBack(runs []*DriveRun) bool {
 	back := map[*DriveRun]bool{}
 
@@ -107,10 +106,9 @@ func (r *DriveRun) endedOn() *DriveRun {
 	return nil
 }
 
-// reopen resets a halted run to a new one in place, since its dependents
-// point at it, and takes its lease again. base names the base it comes
-// back with. A lease held elsewhere by now leaves it ended. A hand-back
-// mark on the branch stays: the pane that resumed the task set it since.
+// reopen resets a halted run in place, since its dependents point at it,
+// and takes its lease again: held elsewhere by now, the run stays ended.
+// A hand-back mark stays, because the pane that resumed the task set it.
 func (in *DriveInput) reopen(r *DriveRun, base string) bool {
 	id := r.Task.Ref.ID
 	ended := r.End
@@ -123,9 +121,9 @@ func (in *DriveInput) reopen(r *DriveRun, base string) bool {
 		return false
 	}
 
-	// what a batch started now would read off the branch: the cap finds its
-	// checkout by it, and a base the branch records is not passed again,
-	// which would move its recorded tip
+	// what a batch started now would read off the branch. The cap finds the
+	// checkout by it. A base the branch records is not passed again, because
+	// a second record would move its tip
 	task := r.Task
 	if branch := r.O.Branch; branch != "" {
 		task.Branch = branch

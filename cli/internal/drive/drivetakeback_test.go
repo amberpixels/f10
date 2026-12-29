@@ -17,8 +17,8 @@ import (
 )
 
 // halting is the fixture for a batch whose base halts while another task
-// works: GH-2 waits on GH-1, which stops at its judge on tick 2, and GH-3
-// works on alone. It returns once GH-1 halted, with GH-3 still working.
+// works. GH-2 waits on GH-1, which stops at its judge on tick 2. GH-3 works
+// on alone, and is still working once GH-1 halted.
 func halting(t *testing.T) *driveFixture {
 	t.Helper()
 
@@ -74,8 +74,8 @@ func (fx *driveFixture) resumesGH1(t *testing.T) {
 }
 
 // A halted task resumed while its batch still runs goes on from where its
-// branch stands, and the dependent that waited on it follows, while the
-// task that never stopped is not prompted again.
+// branch stands, and the dependent that waited on it follows. The task
+// that never stopped is not prompted again.
 func TestDriveResumesAHaltedTaskWhileTheBatchRuns(t *testing.T) {
 	fx := halting(t)
 	fx.onTick[4] = func() {
@@ -188,7 +188,7 @@ func (w *onLine) Write(p []byte) (int, error) {
 }
 
 // A resume written in the batch's last tick, after it read its record, is
-// still taken: the base goes on, and the dependent that had opened and
+// still taken. The base goes on, and the dependent that had opened and
 // halted on it comes back with it.
 func TestDriveTakesAResumeWrittenInItsLastTick(t *testing.T) {
 	fx := chained(t, "GH-1", "GH-2", "judge", "ship")
@@ -279,8 +279,8 @@ func TestResumeAskedBackAtExit(t *testing.T) {
 	}
 }
 
-// A task its own pane resumed comes back under the hand-back mark: the
-// batch waits for that pane's turn to end, and sends the skill although
+// A task its own pane resumed comes back under the hand-back mark. The
+// batch waits for that pane's turn to end, then sends the skill although
 // the run still reports its stop.
 func TestDriveWaitsForThePaneThatResumedItsTask(t *testing.T) {
 	fx := halting(t)
@@ -315,9 +315,9 @@ func TestDriveWaitsForThePaneThatResumedItsTask(t *testing.T) {
 	}
 }
 
-// A run taken back keeps what its branch says until it opens again: the
-// cap finds its checkout, its recorded base is not passed a second time,
-// and a batch that leaves it unopened still clears the pane's mark.
+// A run taken back keeps what its branch says until it opens again. The
+// cap finds its checkout, and its recorded base is not passed a second
+// time. A batch that leaves it unopened still clears the pane's mark.
 func TestReopenKeepsTheBranchOfTheRunItResets(t *testing.T) {
 	fx := newDriveFixture(t, "GH-1", "GH-2", "judge")
 	fx.f.Meta.Seed("GH-2", branchmeta.Handing, "GH-2")

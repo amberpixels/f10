@@ -107,7 +107,7 @@ func runResume(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	// a batch still running takes a halted task back at its next tick; the
+	// a batch still running takes a halted task back at its next tick. The
 	// line below then follows it, or starts it if it stopped meanwhile
 	drive.TakeBack(ctx, cmd.Writer, t, edition.Process(), ra.Token)
 

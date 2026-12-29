@@ -205,9 +205,8 @@ func startedLogsHint(root string, n int, a drivectl.DriveArgs) string {
 }
 
 // TakeBack asks the running batch holding the task token names to take it
-// back, and says what came of it. A task that is not halted, and a batch
-// that is stopped, get nothing written: the caller follows or resumes as
-// before. Every way to resume a task goes through here.
+// back, and says what came of it. Nothing is written for a task that is not
+// halted or a batch that is stopped, which the caller follows or resumes.
 func TakeBack(ctx context.Context, w io.Writer, t *target.Target, e edition.Edition, token string) {
 	if token == "" {
 		return

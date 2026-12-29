@@ -9,10 +9,11 @@ import (
 )
 
 // A bare resume in a task's worktree leaves a task a running batch drives,
-// or whose ask waits, as it is; resumes the stopped batch holding it when
-// that batch runs the target flow and none was typed; rejoins the running
-// batch that halted it on the same condition; is sent to its base when it
-// halted on one; and otherwise starts a batch of its own.
+// or whose ask waits, as it is. It resumes the stopped batch holding the
+// task when that batch runs the target flow and none was typed. On the
+// same condition it rejoins the running batch that halted the task.
+// A task halted on its base is sent to that base. Any other task starts a
+// batch of its own.
 func TestHandBackOf(t *testing.T) {
 	root := t.TempDir()
 
