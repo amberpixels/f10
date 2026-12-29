@@ -99,6 +99,8 @@ The colour tokens are the ones the client draws everything from:
 | `merged` | a merged request |
 | `focus` | the ring around the control that has the keyboard |
 
+`frame`, `frame-text`, `stripe` and `merged` can be set and a template can use them, but no built-in page draws them yet.
+
 `colors` applies under the light scheme and `dark` under the dark one.
 A token a scheme does not set keeps the built-in colour, unless that would not read beside the ones it sets:
 

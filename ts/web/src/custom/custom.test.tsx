@@ -26,6 +26,7 @@ import { caller } from "../session";
 import { api, projects, runs, setProject } from "../store";
 import { DayBody, DayView } from "../views/Day";
 import { Home, HomeList } from "../views/Home";
+import { contrast } from "./contrast";
 import { blocksOf, dashboard, type ReadFile } from "./dashboard";
 import { dayCall, DAY_ACTIONS, type DayCall } from "./dayActions";
 import { dayData } from "./dayData";
@@ -859,10 +860,21 @@ describe("a project's theme", () => {
     });
 
     it("lifts every colour of words on a ground they do not", () => {
-      const night = fillIn({ bg: "#101418", surface: "#1e1e2e", text: "#cdd6f4" }, light, false);
-      for (const t of ["muted", "agent", "ok", "warn", "bad", "merged", "focus"]) {
-        expect(night[t]).toBe(`color-mix(in srgb, ${light(t)} 50%, var(--text))`);
+      for (const [bg, surface, text] of [
+        ["#101418", "#1e1e2e", "#cdd6f4"],
+        ["#002b36", "#073642", "#93a1a1"],
+      ]) {
+        const night = fillIn({ bg, surface, text }, light, false);
+        for (const t of ["muted", "agent", "ok", "warn", "bad", "merged", "focus"]) {
+          expect(contrast(night[t], surface), `${t} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(night[t], bg), `${t} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+        }
       }
+    });
+
+    it("ends at the text where the theme's own text is all that is left", () => {
+      const faint = fillIn({ bg: "#777777", surface: "#777777", text: "#999999" }, light, false);
+      expect(faint.ok).toBe("#999999");
     });
 
     it("changes only the new names on a ground it cannot measure", () => {

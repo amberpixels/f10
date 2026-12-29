@@ -5,7 +5,7 @@ import type { DashboardTheme } from "../../../gen/f10/v1/projects_pb";
 import { route } from "../router";
 import { scheme } from "../scheme";
 import { following, project as current } from "../store";
-import { contrast } from "./contrast";
+import { contrast, mix } from "./contrast";
 import { dashboardOf, fileReader, loadDashboard, type ReadFile } from "./dashboard";
 
 /** The colours of the stylesheet a project may set, in the design's order. */
@@ -83,13 +83,20 @@ export function fillIn(set: Record<string, string>, builtin: (token: string) => 
   out.raised = intoSurface(14);
   out.line = intoSurface(20);
   out["line-strong"] = intoSurface(60);
+  const text = set.text || builtin("text");
   const grounds = ["surface", "bg"].map((t) => set[t] || builtin(t));
   for (const t of WORDS) {
     const own = builtin(t);
     if (!own) continue;
-    const ratios = grounds.map((g) => contrast(own, g));
-    const reads = ratios.includes(undefined) ? !UNNAMED.includes(t) : ratios.every((r) => r! >= READABLE);
-    if (!reads) out[t] = `color-mix(in srgb, ${own} 50%, var(--text))`;
+    if ([own, text, ...grounds].some((c) => contrast(c, c) === undefined)) {
+      // nothing can be measured: only the names the theme never saw are changed
+      if (UNNAMED.includes(t)) out[t] = `color-mix(in srgb, ${own} 50%, var(--text))`;
+      continue;
+    }
+    // as much of the built-in hue as still reads on both grounds, down to the text itself
+    let share = 100;
+    while (share > 0 && grounds.some((g) => contrast(mix(own, text, share)!, g)! < READABLE)) share -= 10;
+    if (share < 100) out[t] = mix(own, text, share)!;
   }
   return out;
 }

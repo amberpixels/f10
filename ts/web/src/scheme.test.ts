@@ -38,6 +38,13 @@ describe("the stylesheet", () => {
     expect(css).not.toMatch(/[\s{;]color: var\(--accent\)/);
   });
 
+  it("lets a project's heading font reach every heading", () => {
+    // a font shorthand after it would set the body font again
+    const last = [...css.matchAll(/(?:^|\n)((?:h[1-3],?\s*)+)\{([^}]*)\}/g)].at(-1);
+    expect(last?.[1].match(/h[1-3]/g)).toEqual(["h1", "h2", "h3"]);
+    expect(last?.[2].trim()).toBe("font-family: var(--font-heading, var(--font-body));");
+  });
+
   it("leaves the choice of scheme to the root's attribute", () => {
     expect(css).not.toContain("prefers-color-scheme");
   });

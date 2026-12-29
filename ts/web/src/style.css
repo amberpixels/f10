@@ -31,8 +31,6 @@ a {
 h1,
 h2,
 h3 {
-  /* a project's theme may set --font-heading apart from --font-body */
-  font-family: var(--font-heading, var(--font-body));
   margin: 0;
   line-height: 1.2;
 }
@@ -45,6 +43,13 @@ h3 {
   font: var(--text-row-title);
   color: var(--muted);
   margin: 12px 0 6px;
+}
+
+/* after the shorthands above, which name the body font: a project's theme may set --font-heading apart from it */
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading, var(--font-body));
 }
 
 code,
@@ -589,9 +594,8 @@ pre.prose {
   height: 80vh;
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
-  /* a report is a document with styles of its own, written for a white page */
+  /* a report is a document with styles of its own, and one with no dark set is read on white */
   background: #fff;
-  color-scheme: light;
 }
 
 /* a project's template: as tall as its content, which the frame reports */
