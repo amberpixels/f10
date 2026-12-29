@@ -14,8 +14,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/drive"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
+	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/start"
@@ -92,9 +94,23 @@ func handBack(ctx context.Context, w io.Writer, t *target.Target, id, branch str
 			hb.Number, shown, edition.Process().Skill("inbox"))
 
 		return err
+	case drivectl.HandBackOnBase:
+		_, err := fmt.Fprintf(w, "%s is halted on its base %s in batch %d, and comes back with it: %s\n",
+			shown, hb.Base, hb.Number, nextaction.Resume.For(edition.Process(), hb.Base))
+
+		return err
+	case drivectl.HandBackRejoin:
+		return rejoin(ctx, w, t, branch, id, shown, hb.Number, ra)
 	case drivectl.HandBackResume:
 		return handBackBatch(ctx, w, t, branch, id, append([]string{"--resume", strconv.Itoa(hb.Number)}, ra.Flags...))
 	case drivectl.HandBackNew:
+		if hb.Leaves > 0 {
+			fmt.Fprintf(
+				w,
+				"%s runs on another flow in a batch of its own: the tasks waiting on it in batch %d stay halted\n",
+				shown, hb.Leaves,
+			)
+		}
 	}
 
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
@@ -114,6 +130,32 @@ func handBack(ctx context.Context, w io.Writer, t *target.Target, id, branch str
 	}
 
 	return nil
+}
+
+// rejoin asks running batch n to take the halted task back, then hands the
+// pane over as a resume does. The branch is marked first, so a batch that
+// reads the request at once still waits for this turn to end.
+func rejoin(
+	ctx context.Context, w io.Writer, t *target.Target, branch, id, shown string, n int, ra drivectl.ResumeArgs,
+) error {
+	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
+	if err := branchmeta.Set(ctx, main, branch, branchmeta.Handing, id); err != nil {
+		return fmt.Errorf("marking %s handed back: %w", branch, err)
+	}
+
+	res, _, err := drivestore.AskBack(t.Layout.StorageRoot.Path(), n, drivectl.NamesOf(ctx, t, id))
+	if err != nil || res != drivestore.TakenBack {
+		// the batch moved the task on since the records were read
+		if err == nil {
+			_, err = fmt.Fprintf(w, "batch %d no longer has %s halted; nothing changed\n", n, shown)
+		}
+
+		return errors.Join(err, branchmeta.UnsetIfSet(ctx, main, branch, branchmeta.Handing))
+	}
+
+	fmt.Fprintf(w, "batch %d takes %s back, with the tasks halted on it\n", n, shown)
+
+	return handBackBatch(ctx, w, t, branch, id, append([]string{"--resume", strconv.Itoa(n)}, ra.Flags...))
 }
 
 // handBackBatch marks the branch as handed back and gives the batch to the

@@ -62,10 +62,12 @@ func ResumeCommand() *cli.Command {
 			"Any task id of the batch names it, a bundle's rider included. " +
 			"With no task id, the one stopped batch in the project resumes, and several are listed. " +
 			"--answer answers the batch's open asks, --every and --parallel change how it runs, " +
-			"and --foreground runs it in this process. A batch still running is followed. " +
+			"and --foreground runs it in this process. A batch still running is followed, and a task halted in it, " +
+			"named by its id, goes back in play with the tasks halted on it. " +
 			"Bare inside a task's own worktree, the task goes back to the daemon on the project's default flow, " +
 			"or the one --flow names, from where its branch stands: the daemon prompts this worktree's agent " +
-			"once the current turn ends. A task a running batch holds, or whose ask waits, is left as it is.",
+			"once the current turn ends. A task a running batch runs now, or whose ask waits, is left as it is, " +
+			"and one that batch halted goes back into it.",
 		SkipFlagParsing: true,
 		Action:          runResume,
 	}
@@ -104,6 +106,10 @@ func runResume(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return err
 	}
+
+	// a batch still running takes a halted task back at its next tick. The
+	// line below then follows it, or starts it if it stopped meanwhile
+	drive.TakeBack(ctx, cmd.Writer, t, edition.Process(), ra.Token)
 
 	return Run(ctx, cmd, append([]string{"--resume", strconv.Itoa(n)}, ra.Flags...))
 }

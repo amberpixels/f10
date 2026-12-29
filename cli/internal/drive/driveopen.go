@@ -643,6 +643,7 @@ func baseHalted(r *DriveRun, skill string) driveResult {
 		Lines:  []string{fmt.Sprintf("%s halted before %s: %s", id, skill, reason)},
 		Skill:  skill,
 		Reason: reason,
+		Base:   base,
 	}
 }
 
@@ -740,8 +741,8 @@ func (in *DriveInput) discussionTurn(ctx context.Context, r *DriveRun) (bool, er
 // rested. A later start would read the mark as its own hand-back, so it
 // would skip the stall refusal and forget where the last batch left off.
 func (in *DriveInput) dropHanding(ctx context.Context, r *DriveRun) {
-	if r.O.Branch != "" {
-		_ = branchmeta.UnsetIfSet(ctx, in.Main, r.O.Branch, branchmeta.Handing) // best effort on the way out
+	if branch := cmp.Or(r.O.Branch, r.backOn); branch != "" {
+		_ = branchmeta.UnsetIfSet(ctx, in.Main, branch, branchmeta.Handing) // best effort on the way out
 	}
 }
 

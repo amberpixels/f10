@@ -611,6 +611,17 @@ A batch is the tasks one `f10 start` started, kept as a record.
   Each task's position is read from its own branch and run state, so a batch whose tasks all shipped has only its finishes left to run.
   That is why resume is a command of its own and no flag of `start`, which opens tasks.
 - **A batch still running is followed**, as rerunning its `f10 start` line follows it.
+- **A task halted in a batch still running goes back in play**, named by its id.
+  The command writes the request into the batch's record and prints `batch <n> takes <id> back, with the tasks halted on it`.
+  The batch reads it at its next tick, which the command wakes.
+  The batch then runs the task again from where its branch and run state stand, as a resume of a stopped batch does.
+  The tasks that halted or waited only because of it come back with it, each with a `resumed with its base <id>` line in the batch's log.
+  The other tasks are not touched, and the task opens under `--parallel` like any other.
+  A stop its run still reports halts it again, so settle the halt first.
+  A task halted on its base is not resumed by its own id: the command names the base to resume and writes nothing.
+  A task that is not halted is only followed.
+  A request written as the batch ends is not lost, because the batch reads its record once more before it leaves.
+  A daemon batch that already left starts again for it.
 - **The flags** are the ones that change how a batch runs, never what it runs.
   `--answer` answers the batch's open asks, `--every` sets how often the tasks are polled, `--parallel` rewrites the cap, and `--foreground` runs the batch in this process.
   Any other flag is refused, because a resume runs the batch's own tasks, flow and agent profiles.
@@ -650,7 +661,12 @@ A typed task id, the task's own included, resumes its batch as above, on that ba
   - A running batch holds the task with its row open: one line says so, and nothing changes.
   - The task's row waits on an ask: one line says to answer it in the pane or with `/f10:inbox`, and nothing changes.
   - A stopped batch holds the task, no `--flow` was typed, and that batch runs the default flow: that batch resumes.
-  - Anything else, a halted row in a running batch included, starts a batch of its own for the task.
+  - A running batch halted the task, no `--flow` was typed, and that batch runs the default flow: that batch takes the task back.
+    The tasks halted on it come back too, and the batch prompts this pane once the turn ends.
+  - A running batch halted the task because its base halted: one line names the base to resume, and nothing changes.
+  - Anything else starts a batch of its own for the task.
+    That includes a task a running batch halted when `--flow` was typed or that batch runs another flow, because a batch keeps one flow.
+    One line then says that the tasks waiting on it in that batch stay halted.
 - `--foreground` is refused, because the daemon must prompt the agent after this turn.
   `--flow` outside a task's own worktree is refused, because a stopped batch resumes on its own flow.
 
@@ -1532,6 +1548,7 @@ A cancelled record is never picked up again: the same command line starts a new 
    A halted task halts every task that waits on it.
    One not started yet never starts, and one already running halts before its next skill, its work left on its branch.
    Every other task runs on, and the batch exits **5** once nothing can move.
+   `f10 resume <id>` on the halted task brings it and those tasks back while the batch runs ([Resume](#resume)).
    The count lives in the running batch only, so a rerun or a resumed batch starts it over.
 
    **Every prompt checks first.**
@@ -1568,6 +1585,7 @@ The prompt carries `resume at <entry>`, so ship starts where it stopped.
 A branch still marked gets the catchup first.
 A task halted for another reason stays halted until its run changes.
 Settle it in that workspace, send steering through `--answer`, or hand it back with `/f10:resume` in its pane ([Resume](#resume)).
+None of these waits for the batch's other tasks to end.
 
 `/f10:start` runs the command in the foreground and returns at `batch <n>`, so its session holds no background shell. The batch's end and its halts show on the status line, and a halt and an ask notify ([Delivery](#delivery)). Only under `reports: pane` do they also come back into that pane as prompts. A delivered ask names `/f10:inbox`, because a reply typed in the starting pane never reaches the asking agent.
 
