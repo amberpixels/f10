@@ -166,7 +166,8 @@ Repeated work stays inside its step. A row in `implementing` or `pr-open` is `re
 **Commits after a review** return a `reviewed` or `ready` task to `built`.
 They are counted in this clone, on first parents, between the commit the latest findings file reviewed and the branch's head.
 A merge of the base, and a commit whose `Step:` trailer names `review`, `resolve`, `judge`, `cleanup` or `catchup`, is not new work.
-Where the clone cannot count, because it lacks the commit or the local collector did not run, the step stays and `guessed` is set.
+A round that read uncommitted work (`reviewed: <sha> dirty`) reviewed the tree its `snapshot:` commit keeps, so new work starts after the commit that carries that tree.
+Where the clone cannot count, the step stays and `guessed` is set: it lacks the commit, the branch was rebased since and no longer holds it, a dirty round kept no snapshot or its tree is in no commit yet, or the local collector did not run.
 
 **The mover and the move** are read by the cases the next action is read by:
 
@@ -195,6 +196,7 @@ So the API lays each task's live run over the row's progress before it answers t
 
 Each merged or open request of a task is a **part**. A request closed unmerged is replaced work and is no part.
 The parts are the row's requests in the window, and the requests the task's archived review series ended, which is how one merged before the window is still counted on the machine that holds the archive.
+A series' end records how its request ended (`outcome: merged` or `closed`), and one that closed unmerged is not counted. An end older than that line is read as merged, unless the host lists its request as closed.
 
 The **current part** is the open request, else work in flight after a merged one, else the newest merged request.
 Every rule above reads the current part alone, so a small follow-up to a large merged request is as far as the follow-up is.
@@ -202,7 +204,7 @@ Every rule above reads the current part alone, so a small follow-up to a large m
 
 **A merged request means the task is done.** There are two exceptions:
 
-- **A declared part.** A request says it delivers part of its task in its state block (`part`, with `left`, the line on what the task still owes), or, on a host that closes issues by keyword, by a `Part of #<n>` body with no closing keyword. `f10 pr part` and the task card's tick write both, before the merge. The task then stays open: finish does not close it, and writes the declaration into the review series' end, where the board reads it once the request has left the window.
+- **A declared part.** A request says it delivers part of its task in its state block (`part`, with `left`, the line on what the task still owes), or, on a host that closes issues by keyword, by a `Part of #<n>` body with no closing keyword. `f10 pr part` and the task card's tick write both, before the merge, and `f10 pr edit` turns the keyword again in a description drafted afresh for a declared request. The task then stays open: finish does not close it, and writes the declaration into the review series' end, where the board reads it once the request has left the window.
 - **A follow-up.** A request opened on a finished task makes a row by itself, as any open request does, with the merged parts before it. The task is done again when it merges. The tracker's task is not reopened.
 
 ## Next actions

@@ -14,6 +14,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
+	"github.com/amberpixels/f10/cli/internal/seriesend"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/trace"
@@ -264,7 +265,7 @@ func landMerge(ctx context.Context, w io.Writer, in FinishInput, d finishDecisio
 
 	l.end = &archive.SeriesEnd{Head: sha}
 	if !unpushed {
-		l.end.PR = p.Number
+		l.end.PR, l.end.Outcome = p.Number, seriesend.Merged
 	}
 
 	// the board reads a declared part here once the merged PR left its window

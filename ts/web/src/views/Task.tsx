@@ -232,16 +232,25 @@ function offersAnswer(card: TaskCard): boolean {
  * the task open, and its bar says what is left. Unticking takes it back.
  */
 export function PartTick(props: { card: TaskCard; project: string; task: string; done: () => void }) {
-  const declared = !!props.card.progress?.declared;
+  const onCard = !!props.card.progress?.declared;
+  // the card is read again from a board saved before the write, so the
+  // answer stands until the card's own word agrees with it
+  const [answered, setAnswered] = useState<boolean | null>(null);
+  const declared = answered ?? onCard;
   const [left, setLeft] = useState(props.card.progress?.left ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (answered === onCard) setAnswered(null);
+  }, [answered, onCard]);
 
   const send = async (undo: boolean) => {
     setBusy(true);
     setError("");
     try {
       await api.runs.declarePart({ project: props.project, task: props.task, undo, left: undo ? "" : left.trim() });
+      setAnswered(!undo);
       props.done();
     } catch (e) {
       setError(message(e));

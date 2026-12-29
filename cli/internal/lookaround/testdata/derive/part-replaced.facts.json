@@ -64,6 +64,14 @@
     "Findings": {},
     "Verdicts": {},
     "Finished": {},
-    "Workspaces": {}
+    "Workspaces": {},
+    "Series": {
+      "FT-1": [
+        {
+          "PR": 9,
+          "At": "2026-10-19T10:00:00Z"
+        }
+      ]
+    }
   }
 }

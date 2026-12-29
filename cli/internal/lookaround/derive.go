@@ -110,7 +110,18 @@ func gather(f Facts, since time.Time) []*row {
 	}
 
 	for _, p := range f.PRs {
-		if p.Status == forge.Merged && p.MergedAt.Before(since) || p.Status == forge.Closed {
+		// a request closed unmerged is no request, and its number is kept
+		// so an archived series of it is never counted as a merged part
+		if p.Status == forge.Closed {
+			for _, key := range membersOf(f.Prefix, p) {
+				r := find(key)
+				r.Replaced = append(r.Replaced, p.Number)
+			}
+
+			continue
+		}
+
+		if p.Status == forge.Merged && p.MergedAt.Before(since) {
 			continue
 		}
 
@@ -290,7 +301,9 @@ func local(f Facts, find func(string) *row, all func() []*row) {
 
 		for id, series := range l.Series {
 			if strings.EqualFold(r.Key, id) {
-				r.Series = series
+				r.Series = slices.DeleteFunc(slices.Clone(series), func(s SeriesPart) bool {
+					return slices.Contains(r.Replaced, s.PR)
+				})
 			}
 		}
 	}
@@ -619,11 +632,15 @@ func (r *row) placed(withLocal bool, since time.Time) (string, string) {
 	case r.landed(withLocal, since) && !r.heldOpen(withLocal):
 		// only a worktree left on disk still holds work; a branch left
 		// behind is a note on a done row
-		r.Where.BranchLeft = !r.Finished && r.Worktree == nil &&
+		// a finish older than the merge was an earlier part's, and says
+		// nothing of this request's worktree
+		finished := r.Finished && (r.FinishedAt.IsZero() || !r.FinishedAt.Before(r.PR.MergedAt))
+
+		r.Where.BranchLeft = !finished && r.Worktree == nil &&
 			((withLocal && r.Branch != nil) || (r.PR.HeadExists != nil && *r.PR.HeadExists))
 
 		switch {
-		case withLocal && r.Worktree != nil && !r.Finished:
+		case withLocal && r.Worktree != nil && !finished:
 			return StageMergedUnfinished, FromLocal
 		case withLocal:
 			return StageDone, FromLocal
