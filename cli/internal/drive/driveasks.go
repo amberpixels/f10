@@ -205,8 +205,9 @@ func (in *DriveInput) restoreAsks() {
 		return
 	}
 
-	for id, ask := range in.Rec.AnswerAsks {
-		if a, ok := in.Answers.Keyed(id); ok && a.From == fromFlag && a.Text == in.Rec.Answers[id] {
+	for _, id := range in.keptAnswers {
+		ask, inbox := in.Rec.AnswerAsks[id]
+		if a, ok := in.Answers.Keyed(id); ok && inbox && a.From == fromFlag {
 			a.From, a.Skill, a.AskedAt, a.Ask = fromInbox, ask.Skill, ask.AskedAt, ask.Text
 			in.Answers.Give(a)
 		}

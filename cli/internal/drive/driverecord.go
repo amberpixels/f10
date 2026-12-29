@@ -227,6 +227,7 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 			return keyed && strings.EqualFold(id, key)
 		}) {
 			kept = append(kept, key+"="+text)
+			in.keptAnswers = append(in.keptAnswers, key)
 		}
 	}
 

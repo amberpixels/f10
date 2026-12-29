@@ -156,8 +156,11 @@ type driveState struct {
 	links      *render.TaskLinks // prints this drive's task ids for people
 	project    string            // the name the links print task ids under, read once they load
 	inboxNotes []string
-	PullLine   string // the last line retryPull printed, or a finish's deferred note
-	RanFinish  bool   // a finish ran here, so this drive may pull main
+	// keptAnswers are the tasks whose answer openRecord carried over from
+	// the record, so a rerun's own --answer is never taken for a kept one
+	keptAnswers []string
+	PullLine    string // the last line retryPull printed, or a finish's deferred note
+	RanFinish   bool   // a finish ran here, so this drive may pull main
 
 	// Parallel caps the tasks running a skill at once, and twice it the
 	// agents open; 0 caps nothing

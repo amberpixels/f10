@@ -207,6 +207,11 @@ func TestOpenRecordKeepsAnswersNotTaken(t *testing.T) {
 	}
 	defer in.releaseAll()
 
+	// only the answer carried over is the record's, whatever the rerun's says
+	if want := []string{"GH-1"}; !slices.Equal(in.keptAnswers, want) {
+		t.Errorf("kept answers = %q, want %q", in.keptAnswers, want)
+	}
+
 	if want := []string{"GH-1=1. yes", "GH-2=2. maybe"}; !slices.Equal(in.Args.Answers, want) {
 		t.Errorf("answers = %q, want %q", in.Args.Answers, want)
 	}
@@ -235,7 +240,9 @@ func TestTakeAnswersRestoresAKeptInboxAnswer(t *testing.T) {
 	book.Give(answer{Task: "GH-3", Text: "merge", From: fromFlag})
 
 	in := &DriveInput{Rec: &drivestore.Record{Answers: book.Pending(), AnswerAsks: book.PendingAsks()}}
-	in.Args.Answers = []string{"GH-1=1. fix it", "GH-2=2. go on", "GH-3=merge"}
+	// the rerun gave GH-2 an answer of its own, with the kept one's text
+	in.Args.Answers = []string{"GH-1=1. fix it", "GH-2=1. stop", "GH-3=merge"}
+	in.keptAnswers = []string{"GH-1", "GH-3"}
 
 	if err := in.takeAnswers(answerTasks("GH-1", "GH-2", "GH-3")); err != nil {
 		t.Fatal(err)
@@ -246,7 +253,7 @@ func TestTakeAnswersRestoresAKeptInboxAnswer(t *testing.T) {
 		t.Errorf("the kept inbox answer = %+v, want its source and ask back", a)
 	}
 
-	if a, _ := in.Answers.Keyed("GH-2"); a.From != fromFlag || a.Skill != "" || a.Text != "2. go on" {
+	if a, _ := in.Answers.Keyed("GH-2"); a.From != fromFlag || a.Skill != "" || !a.AskedAt.IsZero() {
 		t.Errorf("the replaced answer = %+v, want the rerun's flag", a)
 	}
 
