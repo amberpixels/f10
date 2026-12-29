@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -198,7 +199,16 @@ func runStart(ctx context.Context, cmd *cli.Command) error {
 		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
 	}
 
-	printRuns(cmd.Writer, res.Msg.GetRuns())
+	// each line says whether this call started the service, so a caller
+	// that stops what it started leaves alone what was already up
+	fresh := res.Msg.GetStarted()
+	printRunsWith(cmd.Writer, res.Msg.GetRuns(), func(r *f10v1.ServiceRun) string {
+		if slices.Contains(fresh, r.GetRun()) {
+			return "started"
+		}
+
+		return "already up"
+	})
 
 	if cmd.Bool("no-pane") || e.t.Effective.PaneCommands != facts.PanePane {
 		return nil
@@ -207,10 +217,8 @@ func runStart(ctx context.Context, cmd *cli.Command) error {
 	// a log pane per service this call started; one already up keeps the
 	// pane, or the lack of one, it has
 	for _, r := range res.Msg.GetRuns() {
-		for _, id := range res.Msg.GetStarted() {
-			if id == r.GetRun() {
-				_ = e.openPane(ctx, r)
-			}
+		if slices.Contains(fresh, r.GetRun()) {
+			_ = e.openPane(ctx, r)
 		}
 	}
 
@@ -309,27 +317,67 @@ func runLogs(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	stream, err := e.c.Services.WatchServiceLogs(ctx, connect.NewRequest(&f10v1.WatchServiceLogsRequest{
+	req := &f10v1.WatchServiceLogsRequest{
 		Task: e.task, Service: cmd.Args().First(), Tail: int32(cmd.Int("lines")), //nolint:gosec // a line count
 		Follow: cmd.Bool("follow"), Caller: e.caller,
-	}))
+	}
+
+	for {
+		err := e.readLog(ctx, cmd.Writer, req)
+
+		switch {
+		case err == nil, errors.Is(ctx.Err(), context.Canceled):
+			// Ctrl+C ends a followed log, which is no failure
+			return nil
+		case !req.GetFollow() || refused(err):
+			return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
+		}
+
+		// the daemon went away, as in a restart, and the service did not:
+		// ask again from where the log stood
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(logRetry):
+		}
+
+		if e.c, err = apiclient.Dial(ctx); err != nil {
+			return err
+		}
+	}
+}
+
+// logRetry is how long a followed log waits before it asks again.
+const logRetry = 2 * time.Second
+
+// readLog prints one stream of the log, and moves req to where it ended,
+// so the next call goes on from there.
+func (e env) readLog(ctx context.Context, w io.Writer, req *f10v1.WatchServiceLogsRequest) error {
+	stream, err := e.c.Services.WatchServiceLogs(ctx, connect.NewRequest(req))
 	if err != nil {
-		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
+		return err
 	}
 	defer stream.Close()
 
 	for stream.Receive() {
-		if _, err := io.WriteString(cmd.Writer, stream.Msg().GetText()); err != nil {
+		m := stream.Msg()
+
+		if _, err := io.WriteString(w, m.GetText()); err != nil {
 			return err
 		}
+
+		req.Run, req.Offset = m.GetRun(), m.GetOffset()
 	}
 
-	// Ctrl+C ends a followed log, which is no failure
-	if err := stream.Err(); err != nil && !errors.Is(ctx.Err(), context.Canceled) {
-		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
-	}
+	return stream.Err()
+}
 
-	return nil
+// refused reports an answer that asking again would not change.
+func refused(err error) bool {
+	return slices.Contains([]connect.Code{
+		connect.CodeNotFound, connect.CodeInvalidArgument, connect.CodePermissionDenied,
+		connect.CodeUnauthenticated, connect.CodeFailedPrecondition, connect.CodeUnimplemented,
+	}, connect.CodeOf(err))
 }
 
 // inPlace is the fix for every way a pane cannot be had here.
@@ -519,11 +567,16 @@ func StateWord(r *f10v1.ServiceRun) string {
 // printRuns prints one line per run: the service, its task, its state and
 // its address.
 func printRuns(w io.Writer, runs []*f10v1.ServiceRun) {
+	printRunsWith(w, runs, func(*f10v1.ServiceRun) string { return "" })
+}
+
+// printRunsWith is printRuns with a last word per run, "" for none.
+func printRunsWith(w io.Writer, runs []*f10v1.ServiceRun, word func(*f10v1.ServiceRun) string) {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 
 	for _, r := range runs {
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", r.GetService(), cmp.Or(r.GetTask().GetId(), "shared"), StateWord(r),
-			strings.TrimSpace(r.GetUrl()+"  "+r.GetNote()))
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", r.GetService(), cmp.Or(r.GetTask().GetId(), "shared"), StateWord(r),
+			strings.TrimSpace(r.GetUrl()+"  "+r.GetNote()), word(r))
 	}
 
 	_ = tw.Flush()

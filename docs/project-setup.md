@@ -871,6 +871,7 @@ services:
 - **`dir`** and **`env`** are the folder to run in, inside the checkout, and extra variables.
 
 A worktree's own `project.md` replaces a service of the same name whole and keeps main's others, so a branch can try a changed command.
+A task's services are read from its own worktree, for a start and for the list alike. The shared ones are always read from the main checkout, where they run.
 A project that declares no service is as it was: no command, page or step changes for it.
 `f10 config` shows each as `services.<name>` with its origin.
 

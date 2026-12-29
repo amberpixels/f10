@@ -74,11 +74,6 @@ func (s *artifactService) GetTaskCard(
 		checkout:    main,
 		clickMerges: t.Effective.ClickMerges(),
 		services: func(id string) ([]*f10v1.ServiceRun, []*f10v1.OutsideServer) {
-			// a project that declares none pays for no read
-			if len(t.Effective.Services) == 0 {
-				return nil, nil
-			}
-
 			svc, err := servicesOf(ctx, t)
 			if err != nil {
 				return nil, nil

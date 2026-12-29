@@ -1,6 +1,7 @@
 package services
 
 import (
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -122,5 +123,23 @@ func TestWrapperLineUnderSystemd(t *testing.T) {
 
 	if got := strings.Join(scoped.wrapperLine("/s/spec.json"), " "); got != "f10 service exec /s/spec.json" {
 		t.Errorf("with no systemd-run = %q", got)
+	}
+}
+
+// A command reads the ports of the services started with it and of the
+// ones up now, never its own name, and the project's own env wins.
+func TestCommandVars(t *testing.T) {
+	t.Parallel()
+
+	spec := Spec{
+		Service: "web", Port: 3009, Peers: map[string]int{"renderer": 9100, "api-v2": 4009, "web": 1},
+		Env: map[string]string{"PORT_API_V2": "7"},
+	}
+
+	got := commandVars(spec, func() map[string]int { return map[string]int{"renderer": 9200, "worker": 0} })
+
+	want := map[string]string{"PORT": "3009", "PORT_RENDERER": "9200", "PORT_API_V2": "7"}
+	if !maps.Equal(got, want) {
+		t.Errorf("vars = %v; want %v", got, want)
 	}
 }

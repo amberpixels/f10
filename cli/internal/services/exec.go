@@ -121,11 +121,19 @@ func Exec(ctx context.Context, path string, o ExecOpts) (int, error) {
 func commandVars(spec Spec, peers func() map[string]int) map[string]string {
 	vars := map[string]string{}
 
+	// the ones started with this one, then the ones up now, which win
+	known := maps.Clone(spec.Peers)
+	if known == nil {
+		known = map[string]int{}
+	}
+
 	if peers != nil {
-		for name, port := range peers() {
-			if name != spec.Service && port > 0 {
-				vars["PORT_"+envName(name)] = strconv.Itoa(port)
-			}
+		maps.Copy(known, peers())
+	}
+
+	for name, port := range known {
+		if name != spec.Service && port > 0 {
+			vars["PORT_"+envName(name)] = strconv.Itoa(port)
 		}
 	}
 

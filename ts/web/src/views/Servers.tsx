@@ -1,3 +1,4 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import type { ListServicesResponse, OutsideServer, ServiceRun } from "../../../gen/f10/v1/services_pb";
@@ -113,6 +114,15 @@ export function OutsideRow({ server, project }: { server: OutsideServer; project
   );
 }
 
+/** LOG_RETRY_MS is how long a followed log waits before it asks again. */
+export const LOG_RETRY_MS = 2000;
+
+/** logRefused reports an answer that asking again would not change. */
+export function logRefused(e: unknown): boolean {
+  const code = ConnectError.from(e).code;
+  return [Code.NotFound, Code.InvalidArgument, Code.PermissionDenied, Code.Unauthenticated, Code.Unimplemented].includes(code);
+}
+
 /**
  * LogPane follows one service's log. It keeps to the newest line until the
  * person scrolls up, and starts again when another service is picked.
@@ -130,14 +140,28 @@ export function LogPane({ project, picked }: { project: string; picked: Picked }
     setError("");
     pinned.current = true;
     void (async () => {
-      try {
-        const stream = api.services.watchServiceLogs(
-          { project, task: picked.task, service: picked.service, tail: 500, follow: true },
-          { signal: ctl.signal },
-        );
-        for await (const piece of stream) setText((was) => appendLog(was, piece.text));
-      } catch (e) {
-        if (!ctl.signal.aborted) setError(message(e));
+      // where the log stood, so a stream that breaks goes on from there
+      let run = "";
+      let offset = 0n;
+      while (!ctl.signal.aborted) {
+        try {
+          const stream = api.services.watchServiceLogs(
+            { project, task: picked.task, service: picked.service, tail: run ? 0 : 500, follow: true, run, offset },
+            { signal: ctl.signal },
+          );
+          for await (const piece of stream) {
+            setError("");
+            setText((was) => appendLog(was, piece.text));
+            run = piece.run;
+            offset = piece.offset;
+          }
+        } catch (e) {
+          if (ctl.signal.aborted) return;
+          setError(message(e));
+          // a refusal stays refused; a daemon that went away comes back, and the server never stopped
+          if (logRefused(e)) return;
+        }
+        await new Promise((r) => setTimeout(r, LOG_RETRY_MS));
       }
     })();
     return () => ctl.abort();

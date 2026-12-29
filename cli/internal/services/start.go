@@ -52,6 +52,9 @@ type StartRequest struct {
 	// Port asks for one port whatever the declaration says, as a restart
 	// does. 0 settles it from the declaration.
 	Port int
+	// Peers are the ports of the other services of the same request, by
+	// name, which the command reads as PORT_<NAME> beside the ones up.
+	Peers map[string]int
 	// Project, ProjectLocal and Main are the ledger's place.
 	Project      string
 	ProjectLocal bool
@@ -121,7 +124,7 @@ func (s Supervisor) Start(ctx context.Context, req StartRequest) (Run, bool, err
 		Dir: filepath.Join(req.Checkout, req.Service.Dir), Checkout: req.Checkout,
 		Command: req.Service.Command, Port: port,
 		Ready: Ready{Kind: req.Service.ReadyKind, Arg: req.Service.ReadyArg},
-		Env:   req.Service.Env, By: req.By, Started: time.Now(),
+		Env:   req.Service.Env, By: req.By, Started: time.Now(), Peers: req.Peers,
 		Project: req.Project, ProjectLocal: req.ProjectLocal, Main: req.Main,
 	}
 
@@ -174,6 +177,21 @@ var systemdRun = func() (string, bool) {
 
 // firstWordWait is how long a start waits for the wrapper to say it runs.
 var firstWordWait = 10 * time.Second
+
+// Port is the port a start of req would take: the standing run's when the
+// service is up, else the one settled now, refused when it is taken.
+func (s Supervisor) Port(ctx context.Context, req StartRequest) (int, error) {
+	key := req.Task
+	if req.Service.Shared {
+		key = ""
+	}
+
+	if cur, ok := s.Reg.Current(specKey(key), req.Service.Name); ok && cur.Up() {
+		return cur.Port, nil
+	}
+
+	return s.settlePort(ctx, req)
+}
 
 // ErrNotReady is Await's answer for a run that ended or ran out of time
 // before it was ready.

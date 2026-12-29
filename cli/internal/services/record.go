@@ -43,6 +43,8 @@ type Spec struct {
 	Port     int               `json:"port,omitempty"`
 	Ready    Ready             `json:"ready,omitzero"`
 	Env      map[string]string `json:"env,omitempty"`
+	// Peers are the ports of the services started with this one, by name.
+	Peers map[string]int `json:"peers,omitempty"`
 	// By is who asked for the start, in a word.
 	By      string    `json:"by,omitempty"`
 	Started time.Time `json:"started"`

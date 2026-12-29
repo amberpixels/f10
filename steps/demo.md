@@ -71,11 +71,13 @@ A static report also carries the script and the live url.
    **A project that declares services** (`f10 service list` names them) launches the app through them, never by a command of its own.
    Run `f10 service start --wait`, which starts the task's services and the shared ones, and answers each one's address.
    A service that already runs is answered as it is, so the person, the dashboard and the demo share one server.
+   Each line ends in `started` or `already up`, which says whether this run started that service.
    A refusal names what is wrong: a port something else holds, with what holds it, or a service that ended before it was ready, with its log's last lines.
    Read more of a log with `f10 service logs <name>`.
    Build the script's urls on the addresses the start printed, because a task's port follows its number.
    Static: run the script, capture evidence as you go, and note anything that behaved unlike the script.
-   Then stop the services this run started with `f10 service stop`, and leave one that was already up.
+   Then stop the services this run started, by name, with `f10 service stop <name>...`, and leave each one that was `already up`.
+   A stop with no name would end those too.
    Hands-on: seed the state and leave the services running, and the report names each one's address.
 
    **A project that declares none** launches the overlay's app beside the agent.

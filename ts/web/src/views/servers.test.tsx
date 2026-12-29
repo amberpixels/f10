@@ -1,4 +1,5 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { timestampNow } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,7 +20,7 @@ import { BottomNav } from "../app";
 import { addressOf, appendLog, groupRuns, stateWord } from "../servers";
 import { caller } from "../session";
 import { api, hasServers, onEvent, refreshServers, servers } from "../store";
-import { CardServices, ServerChips, ServersBody, ServersView } from "./Servers";
+import { CardServices, LOG_RETRY_MS, ServerChips, ServersBody, ServersView } from "./Servers";
 
 const P = "github.com/acme/widgets";
 
@@ -220,7 +221,7 @@ describe("the Servers page", () => {
     button(root, "Log").click();
     await tick();
     await tick();
-    expect(asked[0]).toEqual({ project: P, task: "FT-9", service: "web", tail: 500, follow: true });
+    expect(asked[0]).toEqual({ project: P, task: "FT-9", service: "web", tail: 500, follow: true, run: "", offset: 0n });
     expect(root.querySelector('[data-log="web"] pre')?.textContent).toBe("web line 1\nweb line 2\n");
     expect(button(root, "Log shown").getAttribute("aria-pressed")).toBe("true");
 
@@ -228,9 +229,51 @@ describe("the Servers page", () => {
     button(root, "Log", 1).click();
     await tick();
     await tick();
-    expect(asked[1]).toEqual({ project: P, task: "", service: "worker", tail: 500, follow: true });
+    expect(asked[1]).toEqual({ project: P, task: "", service: "worker", tail: 500, follow: true, run: "", offset: 0n });
     expect(root.querySelector('[data-log="worker"] pre')?.textContent).toBe("worker line 1\nworker line 2\n");
     expect(root.querySelector('[data-log="web"]')).toBeNull();
+  });
+
+  it("asks for the log again from where it stood when the stream breaks, and not after a refusal", async () => {
+    caller.value = local();
+    vi.spyOn(api.services, "listServices").mockResolvedValue(listed());
+    const asked: { run?: string; offset?: bigint; tail?: number }[] = [];
+    const refuse = { now: false };
+    vi.spyOn(api.services, "watchServiceLogs").mockImplementation((req, opts) => {
+      asked.push(req as never);
+      const first = asked.length === 1;
+      return (async function* () {
+        if (refuse.now) throw new ConnectError("service web was never started here", Code.NotFound);
+        if (first) {
+          yield create(WatchServiceLogsResponseSchema, { text: "before\n", run: "r1", offset: 7n });
+          // the daemon goes away mid-stream
+          throw new ConnectError("the daemon is restarting", Code.Unavailable);
+        }
+        yield create(WatchServiceLogsResponseSchema, { text: "after\n", run: "r1", offset: 13n });
+        await new Promise((r) => opts?.signal?.addEventListener("abort", r));
+      })() as never;
+    });
+
+    const root = mount(<ServersView project={P} />);
+    await tick();
+    vi.useFakeTimers();
+    button(root, "Log").click();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(root.querySelector(".service-log .error")?.textContent).toContain("the daemon is restarting");
+
+    await vi.advanceTimersByTimeAsync(LOG_RETRY_MS + 50);
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toMatchObject({ run: "r1", offset: 7n, tail: 0 });
+    expect(root.querySelector('[data-log="web"] pre')?.textContent).toBe("before\nafter\n");
+    // the error goes once the log flows again
+    expect(root.querySelector(".service-log .error")).toBeNull();
+
+    // a refusal is shown and not asked about again
+    refuse.now = true;
+    button(root, "Log", 1).click();
+    await vi.advanceTimersByTimeAsync(LOG_RETRY_MS * 3);
+    expect(asked).toHaveLength(3);
+    expect(root.querySelector(".service-log .error")?.textContent).toContain("never started here");
   });
 
   it("reads again when a service changes, and keeps the list when a read fails", async () => {

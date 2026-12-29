@@ -275,3 +275,90 @@ func TestFinishStopsTheTasksServices(t *testing.T) {
 		t.Errorf("after the finish: runs %+v, shared %+v", runs, shared)
 	}
 }
+
+// One start gives a task's service the port of a shared one started with
+// it, and says which services it started.
+func TestServiceStartGivesPeersTheirPortsAndSaysWhatItStarted(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	serviceRepo(t, "DM-17/thing", fmt.Sprintf(
+		"panes: {commands: background}\nservices:\n"+
+			"  api:\n    command: 'echo renderer at $PORT_RENDERER; sleep 300'\n"+
+			"  renderer:\n    command: exec '%s' %s\n    port: free\n    scope: shared\n", self, testServer))
+
+	t.Cleanup(func() { _, _ = runApp(t, "service", "stop", "renderer").outErr() })
+
+	out := runApp(t, "service", "start", "--wait").must(t)
+	if strings.Count(out, "started") != 2 || strings.Contains(out, "already up") {
+		t.Fatalf("the first start printed %q", out)
+	}
+
+	_, shared := listServices(t)
+	if len(shared) != 1 || shared[0].Port == 0 {
+		t.Fatalf("shared = %+v", shared)
+	}
+
+	want := fmt.Sprintf("renderer at %d\n", shared[0].Port)
+	if log := runApp(t, "service", "logs", "api").must(t); log != want {
+		t.Errorf("api's log = %q; want %q", log, want)
+	}
+
+	runApp(t, "service", "stop").must(t)
+
+	// the shared one stayed up, so the next start names it as such
+	out = runApp(t, "service", "start", "--wait").must(t)
+	if strings.Count(out, "started") != 1 || strings.Count(out, "already up") != 1 {
+		t.Errorf("the second start printed %q", out)
+	}
+}
+
+// A service only a task's worktree declares is listed as declared for that
+// task, with what a start of it would read.
+func TestServiceListReadsATasksOwnDeclaration(t *testing.T) {
+	repo := serviceRepo(t, "main-side", "panes: {commands: background}\nservices:\n  web: {command: sleep 300}\n")
+
+	wt := filepath.Join(filepath.Dir(repo), "wt-dm-21")
+	testkit.Git(t, repo, "worktree", "add", "-q", "-b", "DM-21/admin", wt)
+
+	path := filepath.Join(wt, ".f10", "instructions", "project.md")
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	block := "---\nservices:\n  admin: {command: sleep 300}\n---\n# demo\n"
+	if err := os.WriteFile(path, []byte(block), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _, _ = runApp(t, "service", "stop", "--task", "DM-21").outErr() })
+
+	runApp(t, "service", "start", "admin", "--task", "DM-21", "--wait").must(t)
+
+	var got struct {
+		Runs []struct {
+			Service  string `json:"service"`
+			State    string `json:"state"`
+			Declared bool   `json:"declared"`
+		} `json:"runs"`
+	}
+
+	if err := json.Unmarshal([]byte(runApp(t, "service", "list", "--json").must(t)), &got); err != nil {
+		t.Fatal(err)
+	}
+
+	states := map[string]string{}
+	for _, r := range got.Runs {
+		if !r.Declared {
+			t.Errorf("%s reads as not declared", r.Service)
+		}
+
+		states[r.Service] = r.State
+	}
+
+	if states["admin"] != "SERVICE_STATE_READY" || states["web"] != "SERVICE_STATE_NOT_STARTED" || len(states) != 2 {
+		t.Errorf("the task's services = %v", states)
+	}
+}

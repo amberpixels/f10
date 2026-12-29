@@ -62,6 +62,8 @@ func servicesOf(ctx context.Context, t *target.Target) (*serviceSources, error) 
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
 	place := ledger.Where(ctx, main)
 
+	read := map[string][]facts.Service{}
+
 	src := &serviceSources{
 		t: t, main: main, place: place,
 		by: byDashboard,
@@ -70,10 +72,17 @@ func servicesOf(ctx context.Context, t *target.Target) (*serviceSources, error) 
 				return t.Effective.Services, nil
 			}
 
+			// a list asks once per task and once for main: read each config once
+			if got, ok := read[checkout]; ok {
+				return got, nil
+			}
+
 			at, err := target.At(ctx, checkout, true, "service")
 			if err != nil {
 				return nil, err
 			}
+
+			read[checkout] = at.Effective.Services
 
 			return at.Effective.Services, nil
 		},
@@ -240,11 +249,43 @@ func (s *serviceService) ListServices(
 // project that declares none and ran none answers empty and reads nothing.
 func (src *serviceSources) list(ctx context.Context, task string) (*f10v1.ListServicesResponse, error) {
 	out := &f10v1.ListServicesResponse{}
-	declared := src.t.Effective.Services
 
 	runs, err := src.sup.Reg.List()
 	if err != nil {
 		return nil, err
+	}
+
+	// the tasks listed: the one asked for, else every task with a run
+	var tasks []string
+
+	if task != "" {
+		tasks = []string{task}
+	} else {
+		for _, r := range runs {
+			if r.Task != "" && !slices.Contains(tasks, r.Task) {
+				tasks = append(tasks, r.Task)
+			}
+		}
+	}
+
+	// the shared services are main's, and a task's are its own checkout's,
+	// which is the config a start of them reads
+	shared := src.declaredAt(ctx, src.main)
+	declared := slices.Clone(shared)
+	own := map[string][]facts.Service{}
+
+	for _, id := range tasks {
+		own[id] = shared
+
+		if dir, ok := src.checkoutOfTask(id); ok {
+			own[id] = src.declaredAt(ctx, dir)
+		}
+
+		for _, d := range own[id] {
+			if !d.Shared && !slices.ContainsFunc(declared, func(x facts.Service) bool { return x.Name == d.Name }) {
+				declared = append(declared, d)
+			}
+		}
 	}
 
 	if len(declared) == 0 && len(runs) == 0 {
@@ -270,19 +311,6 @@ func (src *serviceSources) list(ctx context.Context, task string) (*f10v1.ListSe
 		outside = services.Outsiders(listeners, runs, src.checkouts)
 	}
 
-	// the tasks listed: the one asked for, else every task with a run
-	var tasks []string
-
-	if task != "" {
-		tasks = []string{task}
-	} else {
-		for _, r := range runs {
-			if r.Task != "" && !slices.Contains(tasks, r.Task) {
-				tasks = append(tasks, r.Task)
-			}
-		}
-	}
-
 	ids := slices.Clone(tasks)
 	for _, o := range outside {
 		ids = append(ids, o.Checkout.Task)
@@ -290,8 +318,8 @@ func (src *serviceSources) list(ctx context.Context, task string) (*f10v1.ListSe
 
 	refs := src.refs(ids)
 
-	isDeclared := func(name string, shared bool) bool {
-		return slices.ContainsFunc(declared, func(d facts.Service) bool { return d.Name == name && d.Shared == shared })
+	isDeclared := func(in []facts.Service, name string, shared bool) bool {
+		return slices.ContainsFunc(in, func(d facts.Service) bool { return d.Name == name && d.Shared == shared })
 	}
 
 	current := func(key, name string) (services.Run, bool) {
@@ -304,7 +332,7 @@ func (src *serviceSources) list(ctx context.Context, task string) (*f10v1.ListSe
 	}
 
 	for _, id := range tasks {
-		for _, d := range declared {
+		for _, d := range own[id] {
 			if d.Shared {
 				continue
 			}
@@ -317,13 +345,13 @@ func (src *serviceSources) list(ctx context.Context, task string) (*f10v1.ListSe
 		}
 
 		for _, r := range runs {
-			if r.Task == id && !isDeclared(r.Service, false) {
+			if r.Task == id && !isDeclared(own[id], r.Service, false) {
 				out.Runs = append(out.Runs, src.runOf(r, false, refs))
 			}
 		}
 	}
 
-	for _, d := range declared {
+	for _, d := range shared {
 		if !d.Shared {
 			continue
 		}
@@ -336,7 +364,7 @@ func (src *serviceSources) list(ctx context.Context, task string) (*f10v1.ListSe
 	}
 
 	for _, r := range runs {
-		if r.Task == "" && !isDeclared(r.Service, true) {
+		if r.Task == "" && !isDeclared(shared, r.Service, true) {
 			out.Shared = append(out.Shared, src.runOf(r, false, refs))
 		}
 	}
@@ -353,6 +381,17 @@ func (src *serviceSources) list(ctx context.Context, task string) (*f10v1.ListSe
 	}
 
 	return out, nil
+}
+
+// declaredAt is the services checkout's config declares, none when it
+// cannot be read: a list still shows what runs.
+func (src *serviceSources) declaredAt(ctx context.Context, checkout string) []facts.Service {
+	got, err := src.declaredIn(ctx, checkout)
+	if err != nil {
+		return nil
+	}
+
+	return got
 }
 
 // reap stops a run whose checkout is gone, since nothing can finish its
@@ -435,15 +474,16 @@ func (src *serviceSources) resolve(ctx context.Context, task string, names []str
 	var out []wanted
 
 	if len(names) == 0 {
-		for _, d := range own {
-			if !d.Shared {
-				out = append(out, wanted{svc: d, task: task, checkout: checkout})
-			}
-		}
-
+		// the shared ones first: a task's service leans on them, never the reverse
 		for _, d := range shared {
 			if d.Shared {
 				out = append(out, wanted{svc: d, checkout: src.main})
+			}
+		}
+
+		for _, d := range own {
+			if !d.Shared {
+				out = append(out, wanted{svc: d, task: task, checkout: checkout})
 			}
 		}
 
@@ -463,7 +503,19 @@ func (src *serviceSources) resolve(ctx context.Context, task string, names []str
 		out = append(out, w)
 	}
 
+	slices.SortStableFunc(out, func(a, b wanted) int {
+		return cmp.Compare(btoi(!a.svc.Shared), btoi(!b.svc.Shared))
+	})
+
 	return out, nil
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+
+	return 0
 }
 
 func serviceNames(all []facts.Service) string {
@@ -489,6 +541,41 @@ func (src *serviceSources) request(w wanted) services.StartRequest {
 		Service: w.svc, Task: w.task, Number: taskNumber(w.task), Checkout: w.checkout, By: src.by,
 		Project: src.place.Project, ProjectLocal: src.place.ProjectLocal, Main: src.main,
 	}
+}
+
+// requests is a start request per wanted service, each with its port
+// settled and the ports of the others, so a command reads PORT_<NAME> of
+// every service of the same start, whichever starts first. A shared
+// service is given only the shared ones: it serves every task.
+func (src *serviceSources) requests(ctx context.Context, want []wanted) ([]services.StartRequest, error) {
+	reqs := make([]services.StartRequest, len(want))
+
+	for i, w := range want {
+		reqs[i] = src.request(w)
+
+		port, err := src.sup.Port(ctx, reqs[i])
+		if err != nil {
+			return nil, err
+		}
+
+		reqs[i].Port = port
+	}
+
+	for i := range reqs {
+		for j, other := range reqs {
+			if i == j || other.Port == 0 || (want[i].svc.Shared && !want[j].svc.Shared) {
+				continue
+			}
+
+			if reqs[i].Peers == nil {
+				reqs[i].Peers = map[string]int{}
+			}
+
+			reqs[i].Peers[other.Service.Name] = other.Port
+		}
+	}
+
+	return reqs, nil
 }
 
 // maxWait bounds how long one call waits for services to be ready.
@@ -520,8 +607,13 @@ func (s *serviceService) StartService(
 		fresh   []string
 	)
 
-	for _, w := range want {
-		run, isNew, err := src.sup.Start(ctx, src.request(w))
+	reqs, err := src.requests(ctx, want)
+	if err != nil {
+		return nil, startError(err)
+	}
+
+	for _, req := range reqs {
+		run, isNew, err := src.sup.Start(ctx, req)
 		if err != nil {
 			return nil, startError(err)
 		}
@@ -807,8 +899,15 @@ func (s *serviceService) WatchServiceLogs(
 	}
 
 	offset := m.GetOffset()
-	if m.GetRun() != run.ID {
+
+	switch m.GetRun() {
+	case run.ID:
+	case "":
 		offset = tailOffset(reg.LogPath(run.ID), int(m.GetTail()))
+	default:
+		// the client followed an earlier run: the service was started again
+		// since, and its new log is read from its first line
+		offset = 0
 	}
 
 	for {
