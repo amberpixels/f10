@@ -1,0 +1,63 @@
+{
+  "Project": {
+    "ID": "github.com/acme/widgets",
+    "Name": "widgets",
+    "Host": "gh",
+    "Checkout": "/code/widgets"
+  },
+  "Prefix": "FT",
+  "Default": "main",
+  "Sources": [
+    {
+      "Name": "host",
+      "OK": true,
+      "TookMS": 5
+    },
+    {
+      "Name": "tracker",
+      "OK": true,
+      "TookMS": 3
+    },
+    {
+      "Name": "local",
+      "OK": true,
+      "Skipped": false,
+      "TookMS": 1
+    }
+  ],
+  "Tasks": [],
+  "PRs": [
+    {
+      "Number": 20,
+      "Title": "Release 2",
+      "URL": "https://github.com/acme/widgets/pull/20",
+      "Status": "open",
+      "Head": "release-2",
+      "Base": "main",
+      "Author": "ann",
+      "UpdatedAt": "2026-10-19T10:00:00Z"
+    },
+    {
+      "Number": 11,
+      "Title": "FT-4: part",
+      "URL": "https://github.com/acme/widgets/pull/11",
+      "Status": "merged",
+      "Head": "FT-4/part",
+      "Base": "release-2",
+      "Author": "bo",
+      "UpdatedAt": "2026-10-19T10:00:00Z",
+      "MergedAt": "2026-10-19T10:00:00Z"
+    }
+  ],
+  "Local": {
+    "Runs": [],
+    "Worktrees": [],
+    "Branches": {},
+    "Plans": {},
+    "Archived": {},
+    "Findings": {},
+    "Verdicts": {},
+    "Finished": {},
+    "Workspaces": {}
+  }
+}

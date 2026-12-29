@@ -401,7 +401,7 @@ func (j *Sweeper) closeRecorder(ctx context.Context, b staleBranch, p *forge.PR)
 		// the same landing decision finish takes: work merged into a branch
 		// that has not landed is not finished, and joins that branch's bundle
 		if p.Base != "" && p.Base != j.Def {
-			base, err := absorbedInto(ctx, *j.In.Host, j.In.Main, j.Def, *p)
+			base, err := absorbedInto(ctx, *j.In.Host, j.In.Main, j.In.Prefix, j.Def, *p)
 			if err != nil || base != "" {
 				if base != "" {
 					joinBase(ctx, j.In.Main, j.In.Prefix, base, b.Ids)

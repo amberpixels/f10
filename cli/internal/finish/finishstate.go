@@ -169,7 +169,7 @@ func gatherFacts(ctx context.Context, in FinishInput) (finishFacts, error) {
 	if !f.unpushed && f.pushErr == nil && in.Flags.WontDo == "" && !in.Flags.LeaveOpen {
 		switch {
 		case f.pull.Status == forge.Merged && f.pull.Base != "" && f.pull.Base != f.def:
-			f.absorbed, f.absorbedErr = absorbedInto(ctx, in.Host, in.Main, f.def, f.pull)
+			f.absorbed, f.absorbedErr = absorbedInto(ctx, in.Host, in.Main, prefixOf(in), f.def, f.pull)
 		case f.pull.Status == forge.Open || f.pull.Status == forge.Merged:
 			f.task, f.members, f.added, f.syncNote = syncBundle(ctx, in, f.def, name)
 		}

@@ -2,8 +2,10 @@ package bundle
 
 import (
 	"context"
+	"regexp"
 
 	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/trace"
 )
 
@@ -55,17 +57,37 @@ func Into(branch string, merged []forge.PR) []forge.PR {
 	return out
 }
 
-// TasksOf is the tasks the requests name, each once, in the requests' order.
+// Owns reports a branch name that spells a task's id, as a task's own
+// branch does and a release branch does not.
+func Owns(prefix, branch string) bool {
+	return ref.Members(prefix, branch) != nil || ref.Match(prefix, branch) != ""
+}
+
+// Delivers is the tasks a request delivers, lead first, read only from
+// where a task is declared: its head branch, its state block, or a title
+// that opens with the id as the title template writes it. An id a title
+// merely mentions names no task, since a bundle's members are never guessed
+// from a request's text.
+func Delivers(prefix string, p forge.PR) []string {
+	var block *trace.State
+	if s, ok := trace.ParseState(p.Body); ok {
+		block = &s
+	}
+
+	title := ""
+	if prefix != "" && regexp.MustCompile(`(?i)^\s*\[?`+regexp.QuoteMeta(prefix)+`-\d+\b`).MatchString(p.Title) {
+		title = p.Title
+	}
+
+	return Named(prefix, p.Head, title, block)
+}
+
+// TasksOf is the tasks the requests deliver, each once, in the requests' order.
 func TasksOf(prefix string, prs []forge.PR) []string {
 	var out []string
 
 	for _, p := range prs {
-		var block *trace.State
-		if s, ok := trace.ParseState(p.Body); ok {
-			block = &s
-		}
-
-		out = Join(out, Named(prefix, p.Head, p.Title, block)...)
+		out = Join(out, Delivers(prefix, p)...)
 	}
 
 	return out

@@ -712,8 +712,8 @@ export type Progress = Message<"f10.v1.Progress"> & {
    * holds are the facts that keep the current part from merging, in the
    * order a move names them: findings, changes-requested, conflict, behind,
    * checks-red and description, which an agent settles; checks-running,
-   * which passes by itself; review, base, sign-off, merge-rules and
-   * verdict, which wait for another person or a date.
+   * which passes by itself; review, base, member, sign-off, merge-rules
+   * and verdict, which wait for another person or a date.
    *
    * @generated from field: repeated string holds = 12;
    */

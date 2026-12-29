@@ -1,0 +1,99 @@
+{
+  "version": 6,
+  "generated_at": "2026-10-23T12:00:00Z",
+  "view": "state",
+  "project": {
+    "id": "github.com/acme/widgets",
+    "name": "widgets",
+    "host": "gh",
+    "checkout": "/code/widgets",
+    "remote": false
+  },
+  "window": {
+    "since": "2026-10-16T12:00:00Z"
+  },
+  "sources": [
+    {
+      "name": "host",
+      "ok": true,
+      "took_ms": 0
+    },
+    {
+      "name": "tracker",
+      "ok": true,
+      "took_ms": 0
+    },
+    {
+      "name": "local",
+      "ok": true,
+      "took_ms": 0
+    }
+  ],
+  "rows": [
+    {
+      "key": "FT-1",
+      "task": {
+        "id": "FT-1",
+        "title": "thing 1",
+        "url": "https://github.com/acme/widgets/issues/1",
+        "status": "open"
+      },
+      "stage": "ready",
+      "stage_from": "trace",
+      "who": {
+        "agent": "ft-1-916fca",
+        "author": "ann",
+        "person": "ann"
+      },
+      "where": {
+        "pr": {
+          "number": 10,
+          "title": "FT-1: all of it",
+          "url": "https://github.com/acme/widgets/pull/10",
+          "state": "open",
+          "head": "FT-1/slug",
+          "base": "main",
+          "mergeable": "clean",
+          "checks": "green"
+        },
+        "branch": "FT-1/slug",
+        "worktree": "/code/widgets.FT-1-slug"
+      },
+      "review": {
+        "step": "review",
+        "round": 1
+      },
+      "last_activity": "2026-10-20T10:00:00Z",
+      "next": {
+        "command": "f10 finish FT-1"
+      },
+      "progress": {
+        "step": "ready",
+        "mover": "person",
+        "who": "ann",
+        "move": "sanity check and merge"
+      }
+    },
+    {
+      "key": "FT-12",
+      "task": {
+        "id": "FT-12",
+        "title": "thing 12",
+        "url": "https://github.com/acme/widgets/issues/12",
+        "status": "open"
+      },
+      "stage": "next",
+      "stage_from": "tracker",
+      "who": {},
+      "where": {},
+      "next": {
+        "command": "f10 start FT-12"
+      },
+      "progress": {
+        "step": "idea",
+        "mover": "person",
+        "move": "start it"
+      }
+    }
+  ]
+}

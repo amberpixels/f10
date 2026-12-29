@@ -6,9 +6,12 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 )
 
@@ -240,5 +243,31 @@ func TestCandidatesLeaveMembersOut(t *testing.T) {
 		if id := c.GetTask().GetId(); id == "FT-2" || id == "FT-3" {
 			t.Errorf("%s is listed as a candidate beside its bundle", id)
 		}
+	}
+}
+
+// A member's own request can land before its lead has any request. The
+// poller may have recorded that landing while the board still read the
+// member as a task of its own: the bundle is not finished by it.
+func TestDayBundleIsNotFinishedByAMembersOwnLanding(t *testing.T) {
+	rows := bundleRows("")
+	rows[0].Where.PR = nil
+
+	src, _ := daySrc(t, monday, rows...)
+	s := &dayService{}
+
+	if _, err := propose(src, proposal("FT-3")); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := src.write(ledger.DayTaskLanded, ledger.Observed, "FT-3", &f10v1.DayTaskLanded{
+		Day: "2026-12-28", Task: "FT-3", Pr: 31, State: day.Merged, At: timestamppb.New(monday),
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	task := mustDay(t, s, src, "2026-12-28").GetTasks()[0]
+	if task.GetTask().GetId() != "FT-1" || task.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_PLANNED {
+		t.Errorf("task = %v, want the bundle still planned", task)
 	}
 }

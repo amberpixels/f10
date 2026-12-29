@@ -267,3 +267,29 @@ func TestSignOffs(t *testing.T) {
 		t.Error("no sign-off reads as owed")
 	}
 }
+
+// A member is named only where a task is declared: an id a title merely
+// mentions names none, and a branch that spells no id is no task's.
+func TestDelivers(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		pr   forge.PR
+		want string
+	}{
+		{"its head branch", forge.PR{Head: "AB-3/fix", Title: "A fix"}, "AB-3"},
+		{"a title that opens with the id", forge.PR{Head: "fix/typo", Title: "AB-3: fix the typo"}, "AB-3"},
+		{"a title that mentions an id", forge.PR{Head: "fix/typo", Title: "Revert the AB-12 change"}, ""},
+		{"its state block", forge.PR{
+			Head: "fix/typo", Title: "Revert the AB-12 change",
+			Body: `<!-- state {"v":1,"task":"AB-3","step":"pr"} -->`,
+		}, "AB-3"},
+	} {
+		if got := strings.Join(Delivers("AB", c.pr), " "); got != c.want {
+			t.Errorf("%s: Delivers = %q, want %q", c.name, got, c.want)
+		}
+	}
+
+	if Owns("AB", "release/1.2") || !Owns("AB", "AB-1/slug") || !Owns("AB", "feat/ab-22-thing") {
+		t.Error("Owns takes a release branch for a task's, or misses a task's branch")
+	}
+}

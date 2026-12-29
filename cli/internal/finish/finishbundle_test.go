@@ -126,13 +126,15 @@ func TestFinishRefusesASignOffOwed(t *testing.T) {
 // and records the task in that branch's bundle. Once that branch landed, the
 // same request closes its task as before.
 func TestFinishOfAnAbsorbedTask(t *testing.T) {
-	merged := `{"state":"MERGED","url":"https://gh/pr/9","number":9,"baseRefName":"GH-7/base",` +
-		`"mergeCommit":{"oid":"m3rge"},"body":"Closes #1"}`
-
-	for name, tc := range map[string]struct {
-		base     string // the requests on GH-7/base
+	type absorbedCase struct {
+		branch   string // the branch the request merged into
+		base     string // the requests on that branch
 		absorbed bool
-	}{
+	}
+
+	cases := map[string]absorbedCase{}
+
+	for name, tc := range map[string]absorbedCase{
 		"its base is still open": {
 			base: `[{"number":4,"state":"OPEN","headRefName":"GH-7/base","baseRefName":"main"}]`, absorbed: true,
 		},
@@ -140,14 +142,34 @@ func TestFinishOfAnAbsorbedTask(t *testing.T) {
 			base: `[{"number":4,"state":"MERGED","headRefName":"GH-7/base","baseRefName":"main"}]`,
 		},
 	} {
+		tc.branch = "GH-7/base"
+		cases[name] = tc
+	}
+
+	// a branch no task owns absorbs nothing, with a request of its own or not
+	cases["a release branch on origin"] = absorbedCase{branch: "release/1.2", base: `[]`}
+	cases["a release branch with an open request"] = absorbedCase{
+		branch: "release/1.2",
+		base:   `[{"number":4,"state":"OPEN","headRefName":"release/1.2","baseRefName":"main","title":"Release 1.2"}]`,
+	}
+
+	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			fx := newFinishFixture(t)
 			fx.in.HostCloses = true
-			fx.f.Script(testkit.GhView, merged)
+			fx.f.Script(
+				testkit.GhView,
+				`{"state":"MERGED","url":"https://gh/pr/9","number":9,"baseRefName":"`+tc.branch+
+					`","mergeCommit":{"oid":"m3rge"},"body":"Closes #1"}`,
+			)
 			fx.f.Script(testkit.LsRem, "")
-			fx.f.Script(testkit.GhHeadOf("GH-7/base"), tc.base)
-			fx.f.Script("git rev-parse --verify --quiet refs/heads/GH-7/base", "b4se")
-			fx.f.Meta.Seed("GH-7/base", branchmeta.Task, "GH-7")
+			fx.f.Script(testkit.GhHeadOf(tc.branch), tc.base)
+			fx.f.Script("git rev-parse --verify --quiet refs/heads/"+tc.branch, "b4se")
+			fx.f.Script("git ls-remote --heads origin "+tc.branch, "b4se refs/heads/"+tc.branch)
+
+			if tc.branch == "GH-7/base" {
+				fx.f.Meta.Seed("GH-7/base", branchmeta.Task, "GH-7")
+			}
 
 			out, err := fx.run(t)
 			if err != nil {

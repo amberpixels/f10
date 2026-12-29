@@ -97,6 +97,10 @@ type row struct {
 	signOff    *SignOff
 	owed       []owedSign
 	bundleOwed bool
+	// waitsOn are a lead's members whose own request is still open, and
+	// followUp marks such a member: its bar reads that request
+	waitsOn  []*row
+	followUp bool
 	// place is the stage the row's own work reached, under any ask or block
 	// laid over it: the step is read from it. viewer is the board's reader
 	// as the people map names them
@@ -155,12 +159,16 @@ func gather(f Facts, since time.Time) []*row {
 		}
 
 		members := membersOf(f.Prefix, p)
-		if len(members) == 0 {
-			members = []string{f.Project.Ref(p.Number)}
+
+		// a request merged into a task's branch names its task where one is
+		// declared, never by an id its title mentions
+		if p.Absorbed {
+			members = bundle.Delivers(f.Prefix, p.PR)
+			absorbed = append(absorbed, p)
 		}
 
-		if p.Absorbed {
-			absorbed = append(absorbed, p)
+		if len(members) == 0 {
+			members = []string{f.Project.Ref(p.Number)}
 		}
 
 		// a bundle's request is every member's
@@ -692,7 +700,7 @@ func (r *row) placed(withLocal bool, since time.Time) (string, string) {
 		}
 
 	// merged into a branch that has not landed: its bundle's merge lands it
-	case r.absorbed != nil:
+	case r.absorbed != nil && !r.followUp:
 		return StageInReview, FromGuessed
 
 	case r.readyTrace():

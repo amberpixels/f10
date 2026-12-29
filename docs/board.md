@@ -227,6 +227,7 @@ They are in the order a move names them, and a reviewed part's move is the first
 | `conflict`, `behind` | the request conflicts with its base, or is behind it | an agent settles it |
 | `checks-red` | the checks failed | an agent settles it |
 | `checks-running` | the checks are still running | it passes by itself |
+| `member` | a member of the bundle has a request of its own still open | another person |
 | `sign-off` | somebody still has to accept the task, or a task of its bundle | another person |
 | `merge-rules` | the host's merge rules are unmet with nothing above to explain it | another person |
 | `description` | the request's text is behind its head | an agent settles it |
@@ -271,8 +272,10 @@ The members come from three places and are never read from the request's text:
 Every member keeps a row of its own. A member's row carries `in`, its lead's id, and the lead's row carries `bundle`, the members in that order, the lead first, each once.
 
 **Absorbed.** A request is absorbed when it merged into a base that is not the default branch and that base has not landed.
-The base has not landed while it is the head of an open request, or a task's branch on this machine with no merged request of its own.
-A request merged into any other branch, such as a release branch, landed as before.
+The base has not landed while it is a task's branch with an open request, or a task's branch on this machine with no merged request of its own whose task is not finished.
+A task's branch is one whose name spells a task id or whose record links one.
+A request merged into any other branch, such as a release branch, landed as before, whether that branch has an open request of its own or not.
+The task of an absorbed request is read from its head branch, its state block or a title that opens with the id, and never from an id its title only mentions.
 The board, `f10 finish` and the janitor ask the same test, so they agree on when a merged request is done.
 With no default branch known, nothing is absorbed.
 
@@ -285,6 +288,7 @@ With no default branch known, nothing is absorbed.
 A member with nothing of its own to do has no mover, and its move is `ships with <lead>`.
 
 **The bundle's bar** is the lead row's `progress`: its least advanced member's step.
+A member whose own request is still open, into the bundle's branch or elsewhere, reads that request on its own bar and holds the bundle (`member`): the lead is no further than that member, and its move is `waiting for the open request of FT-4`.
 So a bundle is `ready` only when every sign-off is given, the request is green and clean, and what must land first has landed.
 
 **A sign-off** is one person's acceptance of a task: `who` has to give it, `given` says they did, and `viewer` says the person asked is the board's reader.

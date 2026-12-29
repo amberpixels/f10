@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -169,7 +170,7 @@ func recordMembers(ctx context.Context, in FinishInput, d finishDecision) string
 // absorbedInto is the branch that ships p's work: the one p merged into,
 // when it is not the default branch and has not landed, followed through a
 // branch that itself merged into another. It is "" for a request that landed.
-func absorbedInto(ctx context.Context, h hostops.Host, main, def string, p forge.PR) (string, error) {
+func absorbedInto(ctx context.Context, h hostops.Host, main, prefix, def string, p forge.PR) (string, error) {
 	base := p.Base
 
 	for range 5 {
@@ -182,13 +183,17 @@ func absorbedInto(ctx context.Context, h hostops.Host, main, def string, p forge
 			return "", err
 		}
 
+		// only a task's branch ships what merged into it: a release branch,
+		// with a request of its own or not, absorbs nothing
+		owned := bundle.Owns(prefix, base) || branchmeta.Out(ctx, main, base, branchmeta.Task) != ""
+
 		bases := bundle.Bases{Default: def, Open: map[string]bool{}, Live: map[string]bool{}, Landed: map[string]bool{}}
 		next := ""
 
 		for _, b := range prs {
 			switch {
 			case b.Status == forge.Open:
-				bases.Open[base] = true
+				bases.Open[base] = owned || len(bundle.Delivers(prefix, b)) > 0
 			case b.Status == forge.Merged && (b.Base == "" || b.Base == def):
 				bases.Landed[base] = true
 			case b.Status == forge.Merged && next == "":
@@ -196,7 +201,7 @@ func absorbedInto(ctx context.Context, h hostops.Host, main, def string, p forge
 			}
 		}
 
-		if len(prs) == 0 {
+		if len(prs) == 0 && owned {
 			onOrigin, _ := gitx.RemoteBranchExists(ctx, main, base)
 			bases.Live[base] = onOrigin || stack.RefSHA(ctx, main, "refs/heads/"+base) != ""
 		}

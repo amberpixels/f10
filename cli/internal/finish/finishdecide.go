@@ -239,7 +239,7 @@ func decideGone(ctx context.Context, in FinishInput, gone goneError) (finishDeci
 	d := finishDecision{kind: landingGone, place: noWorktree, name: gone.branch, def: def, pull: p}
 
 	if p.Base != "" && p.Base != def {
-		if d.absorbed, err = absorbedInto(ctx, in.Host, in.Main, def, p); err != nil {
+		if d.absorbed, err = absorbedInto(ctx, in.Host, in.Main, prefixOf(in), def, p); err != nil {
 			return finishDecision{}, fmt.Errorf(
 				"telling whether %s, which %s merged into, has landed: %w",
 				p.Base,

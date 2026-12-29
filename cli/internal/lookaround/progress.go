@@ -53,12 +53,23 @@ func (r *row) progress() *Progress {
 	// an absorbed task was built and reviewed on its own request. A sign-off
 	// owed keeps any ready part at Reviewed: a lead's bar is its least
 	// advanced member's
-	if r.absorbed != nil && p.Step != StepDone {
+	if r.absorbed != nil && !r.followUp && p.Step != StepDone {
 		p.Step = StepReady
 	}
 
-	if p.Step == StepReady && len(r.owed) > 0 {
+	if p.Step == StepReady && (len(r.owed) > 0 || len(r.waitsOn) > 0) {
 		p.Step = StepReviewed
+	}
+
+	// a member whose own request is still open is the least advanced one
+	for _, m := range r.waitsOn {
+		if at := slices.Index(
+			Steps,
+			cmp.Or(stepOfPlace[m.place], StepBuilt),
+		); p.Step != StepDone &&
+			at < slices.Index(Steps, p.Step) {
+			p.Step = Steps[at]
+		}
 	}
 
 	if p.Step == StepReviewed && round > 1 {
@@ -247,6 +258,7 @@ func (r *row) holds(step string) []string {
 	}
 
 	if !r.open() {
+		add(len(r.waitsOn) > 0, HoldMember)
 		add(len(r.owed) > 0, HoldSignOff)
 
 		return out
@@ -261,6 +273,7 @@ func (r *row) holds(step string) []string {
 	add(r.PR.Mergeable == forge.Behind, HoldBehind)
 	add(r.PR.Checks == forge.Red, HoldChecksRed)
 	add(r.PR.Checks == forge.Pending, HoldChecksRunning)
+	add(len(r.waitsOn) > 0, HoldMember)
 	add(len(r.owed) > 0, HoldSignOff)
 	// the host's rules are the reason only where nothing above explains the block
 	explained := review || r.PR.Checks == forge.Red || r.PR.Checks == forge.Pending

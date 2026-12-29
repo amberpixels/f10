@@ -1301,8 +1301,8 @@ type Progress struct {
 	// holds are the facts that keep the current part from merging, in the
 	// order a move names them: findings, changes-requested, conflict, behind,
 	// checks-red and description, which an agent settles; checks-running,
-	// which passes by itself; review, base, sign-off, merge-rules and
-	// verdict, which wait for another person or a date.
+	// which passes by itself; review, base, member, sign-off, merge-rules
+	// and verdict, which wait for another person or a date.
 	Holds         []string `protobuf:"bytes,12,rep,name=holds,proto3" json:"holds,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -1411,8 +1411,8 @@ func foldBundles(d *day.Day, rows map[string]lookaround.Row) {
 			t.ID, t.PR = lead, 0
 
 			// its own request merging into the branch landed nothing: the
-			// bundle's request does
-			if pr := rows[k].Where.PR; pr != nil && pr.State == forge.Open {
+			// bundle's request does, and a lead may have none yet
+			if pr := rows[k].Where.PR; pr == nil || pr.State != forge.Merged {
 				t.State, t.LandedAt = day.Planned, time.Time{}
 			}
 		}

@@ -52,11 +52,13 @@ func (r *row) next(ed edition.Edition) {
 
 	// its bundle's merge lands it, so it has no finish of its own, and a
 	// part somebody still has to accept waits for them
-	if waits := r.absorbed != nil || r.place == StageReady && (r.In != "" || r.bundleOwed); waits &&
+	if waits := r.absorbed != nil && !r.followUp || r.place == StageReady && (r.In != "" || r.bundleOwed); waits &&
 		(r.Stage == StageReady || r.Stage == StageInReview) {
 		var p Progress
 
 		switch {
+		case r.memberWait(&p):
+			r.Next = text(p.Move)
 		case r.signMove(&p):
 			r.Next = text(p.Move)
 		case r.In != "":
@@ -247,7 +249,12 @@ func (r *row) move(p *Progress, behind int) {
 	}
 
 	// a task its bundle's merge lands owes no merge of its own
-	if r.absorbed != nil || p.Step == StepReady && (r.In != "" || r.bundleOwed && len(r.owed) == 0) {
+	// a bundle whose own request is ready waits for the member that is not
+	if r.place == StageReady && r.memberWait(p) {
+		return
+	}
+
+	if r.absorbed != nil && !r.followUp || p.Step == StepReady && (r.In != "" || r.bundleOwed && len(r.owed) == 0) {
 		r.memberMove(p)
 
 		return
@@ -325,6 +332,7 @@ func (r *row) reviewedMove(p *Progress) {
 	case r.PR.Draft:
 		person("take it out of draft")
 	case r.holdMove(p):
+	case r.memberWait(p):
 	case r.signMove(p):
 	case r.round() == 0:
 		r.reviewMove(p, "read the review")

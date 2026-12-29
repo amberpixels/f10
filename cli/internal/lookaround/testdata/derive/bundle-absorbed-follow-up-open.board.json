@@ -1,0 +1,156 @@
+{
+  "version": 6,
+  "generated_at": "2026-10-23T12:00:00Z",
+  "view": "state",
+  "project": {
+    "id": "github.com/acme/widgets",
+    "name": "widgets",
+    "host": "gh",
+    "checkout": "/code/widgets",
+    "remote": false
+  },
+  "window": {
+    "since": "2026-10-16T12:00:00Z"
+  },
+  "sources": [
+    {
+      "name": "host",
+      "ok": true,
+      "took_ms": 0
+    },
+    {
+      "name": "tracker",
+      "ok": true,
+      "took_ms": 0
+    },
+    {
+      "name": "local",
+      "ok": true,
+      "took_ms": 0
+    }
+  ],
+  "rows": [
+    {
+      "key": "FT-1",
+      "task": {
+        "id": "FT-1",
+        "title": "thing 1",
+        "url": "https://github.com/acme/widgets/issues/1",
+        "status": "open"
+      },
+      "stage": "in-review",
+      "stage_from": "local",
+      "who": {
+        "agent": "ft-1-916fca",
+        "author": "ann",
+        "person": "ann"
+      },
+      "where": {
+        "pr": {
+          "number": 10,
+          "title": "FT-1: all of it",
+          "url": "https://github.com/acme/widgets/pull/10",
+          "state": "open",
+          "head": "FT-1/slug",
+          "base": "main",
+          "mergeable": "clean",
+          "checks": "green"
+        },
+        "branch": "FT-1/slug",
+        "worktree": "/code/widgets.FT-1-slug"
+      },
+      "review": {
+        "step": "review",
+        "round": 1
+      },
+      "last_activity": "2026-10-20T10:00:00Z",
+      "next": {
+        "text": "waiting for the open request of FT-4"
+      },
+      "progress": {
+        "step": "built",
+        "mover": "blocked",
+        "move": "waiting for the open request of FT-4",
+        "holds": [
+          "member"
+        ]
+      },
+      "bundle": {
+        "members": [
+          {
+            "key": "FT-1",
+            "task": {
+              "id": "FT-1",
+              "title": "thing 1",
+              "url": "https://github.com/acme/widgets/issues/1",
+              "status": "open"
+            },
+            "progress": {
+              "step": "ready"
+            }
+          },
+          {
+            "key": "FT-4",
+            "task": {
+              "id": "FT-4",
+              "title": "thing 4",
+              "url": "https://github.com/acme/widgets/issues/4",
+              "status": "open"
+            },
+            "pr": {
+              "number": 11,
+              "title": "FT-4: part",
+              "url": "https://github.com/acme/widgets/pull/11",
+              "state": "merged",
+              "head": "FT-4/part",
+              "base": "FT-1/slug"
+            },
+            "progress": {
+              "step": "built",
+              "mover": "person",
+              "who": "bo",
+              "move": "review it"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "FT-4",
+      "task": {
+        "id": "FT-4",
+        "title": "thing 4",
+        "url": "https://github.com/acme/widgets/issues/4",
+        "status": "open"
+      },
+      "stage": "pr-open",
+      "stage_from": "guessed",
+      "who": {
+        "author": "bo",
+        "person": "bo"
+      },
+      "where": {
+        "pr": {
+          "number": 15,
+          "title": "FT-4: more",
+          "url": "https://github.com/acme/widgets/pull/15",
+          "state": "open",
+          "head": "FT-4/more",
+          "base": "FT-1/slug"
+        },
+        "branch": "FT-4/more"
+      },
+      "last_activity": "2026-10-19T10:00:00Z",
+      "next": {
+        "command": "/f10:review FT-4"
+      },
+      "progress": {
+        "step": "built",
+        "mover": "person",
+        "who": "bo",
+        "move": "review it"
+      },
+      "in": "FT-1"
+    }
+  ]
+}

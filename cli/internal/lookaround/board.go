@@ -285,6 +285,7 @@ const (
 
 	HoldReview     = "review"
 	HoldBase       = "base"
+	HoldMember     = "member"
 	HoldSignOff    = "sign-off"
 	HoldMergeRules = "merge-rules"
 	HoldVerdict    = "verdict"
@@ -293,13 +294,13 @@ const (
 // Holds is every hold word, in the order a move names them.
 var Holds = []string{
 	HoldBase, HoldVerdict, HoldFindings, HoldChangesRequested, HoldReview, HoldConflict, HoldBehind,
-	HoldChecksRed, HoldChecksRunning, HoldSignOff, HoldMergeRules, HoldDescription,
+	HoldChecksRed, HoldChecksRunning, HoldMember, HoldSignOff, HoldMergeRules, HoldDescription,
 }
 
 // WaitingOn reports a hold that waits for another person or a date.
 func WaitingOn(hold string) bool {
 	switch hold {
-	case HoldReview, HoldBase, HoldSignOff, HoldMergeRules, HoldVerdict:
+	case HoldReview, HoldBase, HoldMember, HoldSignOff, HoldMergeRules, HoldVerdict:
 		return true
 	}
 

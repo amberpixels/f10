@@ -10,6 +10,12 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ref"
 )
 
+// ownOpen reports a member whose own request is still open: one other than
+// its bundle's, so work the bundle does not hold yet.
+func (r *row) ownOpen(lead *row) bool {
+	return r != lead && r.open() && (lead.PR == nil || r.PR.Number != lead.PR.Number)
+}
+
 // An owedSign is one sign-off somebody still has to give.
 type owedSign struct {
 	key, who string
@@ -35,16 +41,30 @@ func branchLead(prefix, name string, br Branch) string {
 func basesOf(f Facts) bundle.Bases {
 	b := bundle.Bases{Default: f.Default, Open: map[string]bool{}, Live: map[string]bool{}, Landed: map[string]bool{}}
 
+	// only a task's branch ships what merged into it, so a release branch
+	// with an open request of its own absorbs nothing
 	for _, p := range f.PRs {
-		if p.Status == forge.Open && p.Head != "" {
+		if p.Status == forge.Open && p.Head != "" && len(bundle.Delivers(f.Prefix, p.PR)) > 0 {
 			b.Open[p.Head] = true
 		}
 	}
 
 	if f.Local != nil {
 		for name, br := range f.Local.Branches {
-			if name != f.Default && branchLead(f.Prefix, name, br) != "" {
+			lead := branchLead(f.Prefix, name, br)
+
+			// a branch left behind by a finished task landed long ago, though
+			// the request that landed it is older than the window
+			if name != f.Default && lead != "" && !finishedNow(f.Local, lead) {
 				b.Live[name] = true
+			}
+		}
+
+		// an open request on a branch the record links to a task counts too
+		for _, p := range f.PRs {
+			if br, ok := f.Local.Branches[p.Head]; ok && p.Status == forge.Open &&
+				branchLead(f.Prefix, p.Head, br) != "" {
+				b.Open[p.Head] = true
 			}
 		}
 	}
@@ -113,7 +133,7 @@ func absorb(f Facts, absorbed []PR, find func(string) *row) {
 			}
 		}
 
-		for _, key := range membersOf(f.Prefix, *p) {
+		for _, key := range bundle.Delivers(f.Prefix, p.PR) {
 			r := find(key)
 			r.absorbed = p
 
@@ -232,10 +252,47 @@ func link(f Facts, rows []*row) {
 
 		lead.owed = all
 
+		// a member whose own request is still open holds the bundle too: the
+		// bundle is as far as its least advanced member
 		for _, m := range lead.members {
-			m.bundleOwed = len(all) > 0
+			if m.ownOpen(lead) {
+				m.followUp = true
+				lead.waitsOn = append(lead.waitsOn, m)
+			}
+		}
+
+		for _, m := range lead.members {
+			m.bundleOwed = len(all) > 0 || len(lead.waitsOn) > 0
 		}
 	}
+}
+
+// memberWait writes the move of a bundle that waits for a member's own
+// request, naming up to two members and then a count.
+func (r *row) memberWait(p *Progress) bool {
+	if len(r.waitsOn) == 0 {
+		return false
+	}
+
+	names := make([]string, 0, 2)
+	for _, m := range r.waitsOn[:min(2, len(r.waitsOn))] {
+		names = append(names, m.Key)
+	}
+
+	list := strings.Join(names, ", ")
+	if more := len(r.waitsOn) - len(names); more > 0 {
+		list += " and " + strconv.Itoa(more) + " more"
+	}
+
+	word := "request"
+	if len(r.waitsOn) > 1 {
+		word = "requests"
+	}
+
+	p.Mover, p.Who, p.Viewer = MoverBlocked, "", false
+	p.Move = "waiting for the open " + word + " of " + list
+
+	return true
 }
 
 // ownOwed is the row's own sign-off where somebody still has to give it.
@@ -262,10 +319,10 @@ func (r *row) setBundle() {
 		switch {
 		case m.dropped:
 		case m == r:
-			all := r.owed
-			r.owed = r.ownOwed()
+			all, waits := r.owed, r.waitsOn
+			r.owed, r.waitsOn = r.ownOwed(), nil
 			member.Progress = r.progress()
-			r.owed = all
+			r.owed, r.waitsOn = all, waits
 		default:
 			member.Progress = m.Progress
 		}
@@ -340,7 +397,7 @@ func (r *row) signMove(p *Progress) bool {
 func (r *row) memberMove(p *Progress) {
 	p.Mover, p.Who, p.Viewer, p.Move = "", "", false, ""
 
-	if r.signMove(p) {
+	if r.memberWait(p) || r.signMove(p) {
 		return
 	}
 
