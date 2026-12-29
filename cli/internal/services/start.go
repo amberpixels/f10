@@ -143,8 +143,25 @@ func (s Supervisor) Start(ctx context.Context, req StartRequest) (Run, bool, err
 
 	run, err := s.awaitFirstWord(ctx, spec)
 
+	// a scope that systemd refused leaves no wrapper at all. The service
+	// then starts plainly, since one that a daemon restart may end is
+	// better than one that never runs
+	if errors.Is(err, errNoWrapper) && s.Scope {
+		plain := s
+		plain.Scope = false
+
+		if err := plain.spawn(ctx, spec); err != nil {
+			return Run{}, false, fmt.Errorf("%s: starting it: %w", spec.Service, err)
+		}
+
+		run, err = plain.awaitFirstWord(ctx, spec)
+	}
+
 	return run, true, err
 }
+
+// errNoWrapper is a start whose wrapper never took the run's lock.
+var errNoWrapper = errors.New("its wrapper did not start")
 
 func specKey(task string) string { return Spec{Task: task}.Key() }
 
@@ -170,6 +187,24 @@ var systemdRun = func() (string, bool) {
 	path, err := exec.LookPath("systemd-run")
 
 	return path, err == nil
+}
+
+// userBus reports a user session bus, which `systemd-run --user` needs. A
+// process that only inherited systemd's marker from an ancestor, such as a
+// CI runner's job, has none, and a scope asked for there fails the start.
+var userBus = func() bool {
+	if os.Getenv("DBUS_SESSION_BUS_ADDRESS") != "" {
+		return true
+	}
+
+	dir := os.Getenv("XDG_RUNTIME_DIR")
+	if dir == "" {
+		return false
+	}
+
+	_, err := os.Stat(filepath.Join(dir, "bus"))
+
+	return err == nil
 }
 
 // firstWordWait is how long a start waits for the wrapper to say it runs.
@@ -350,7 +385,7 @@ func (s Supervisor) wrapperLine(path string) []string {
 	}
 
 	run, ok := systemdRun()
-	if !ok {
+	if !ok || !userBus() {
 		return argv
 	}
 
@@ -379,7 +414,7 @@ func (s Supervisor) awaitFirstWord(ctx context.Context, spec Spec) (Run, error) 
 
 		if time.Now().After(deadline) {
 			if !seen {
-				return run, fmt.Errorf("%s: its wrapper did not start: %s", spec.Service, s.wrapperSaid(spec.ID))
+				return run, fmt.Errorf("%s: %w: %s", spec.Service, errNoWrapper, s.wrapperSaid(spec.ID))
 			}
 
 			return run, nil

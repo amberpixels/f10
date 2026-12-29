@@ -457,3 +457,30 @@ func TestATaskScopedSpecAndASharedOneHaveTheirOwnKeys(t *testing.T) {
 		t.Errorf("shared worker = %+v, %v", cur, ok)
 	}
 }
+
+// A scope that systemd refuses leaves no wrapper, and the service then
+// starts plainly, where it would otherwise never run.
+func TestAStartFallsBackWhenTheScopeIsRefused(t *testing.T) {
+	sup, checkout := harness(t)
+
+	oldRun, oldBus, oldWait := systemdRun, userBus, firstWordWait
+
+	t.Cleanup(func() { systemdRun, userBus, firstWordWait = oldRun, oldBus, oldWait })
+
+	refuse := filepath.Join(t.TempDir(), "systemd-run")
+	script := "#!/bin/sh\necho 'Failed to connect to user scope bus' >&2\nexit 1\n"
+
+	if err := os.WriteFile(refuse, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	systemdRun = func() (string, bool) { return refuse, true }
+	userBus = func() bool { return true }
+	firstWordWait = time.Second
+	sup.Scope = true
+
+	run := ready(t, sup, start(t, sup, StartRequest{Service: webService(), Task: "FT-1", Checkout: checkout}))
+	if !run.Up() || !Answers(t.Context(), run.Port) {
+		t.Errorf("after a refused scope: %+v live %v", run.State, run.Live)
+	}
+}

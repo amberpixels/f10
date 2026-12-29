@@ -101,9 +101,11 @@ func TestWithVarsLetsTheProjectsOwnWin(t *testing.T) {
 }
 
 func TestWrapperLineUnderSystemd(t *testing.T) {
-	old := systemdRun
+	old, oldBus := systemdRun, userBus
 
-	t.Cleanup(func() { systemdRun = old })
+	t.Cleanup(func() { systemdRun, userBus = old, oldBus })
+
+	userBus = func() bool { return true }
 
 	plain := Supervisor{Wrapper: []string{"f10", "service", "exec"}}
 	scoped := Supervisor{Wrapper: plain.Wrapper, Scope: true}
@@ -119,6 +121,15 @@ func TestWrapperLineUnderSystemd(t *testing.T) {
 		t.Errorf("scoped = %q", got)
 	}
 
+	// a process that only inherited systemd's marker, such as a CI job, has
+	// no user bus to ask for a scope
+	userBus = func() bool { return false }
+
+	if got := strings.Join(scoped.wrapperLine("/s/spec.json"), " "); got != "f10 service exec /s/spec.json" {
+		t.Errorf("with no user bus = %q", got)
+	}
+
+	userBus = func() bool { return true }
 	systemdRun = func() (string, bool) { return "", false }
 
 	if got := strings.Join(scoped.wrapperLine("/s/spec.json"), " "); got != "f10 service exec /s/spec.json" {
