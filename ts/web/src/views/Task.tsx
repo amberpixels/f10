@@ -1,5 +1,4 @@
-import { Code, ConnectError } from "@connectrpc/connect";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 
 import {
   ArtifactKind,
@@ -9,8 +8,7 @@ import {
   type FindingsRound,
   type TaskCard,
 } from "../../../gen/f10/v1/artifacts_pb";
-import { PrintedSchema } from "../../../gen/f10/v1/caller_pb";
-import type { RunStatus, Subtask } from "../../../gen/f10/v1/runs_pb";
+import type { Subtask } from "../../../gen/f10/v1/runs_pb";
 import { message, P } from "../api";
 import { ago } from "../format";
 import { href } from "../router";
@@ -22,6 +20,7 @@ import { SignOff } from "../task/SignOff";
 import { TaskProgress } from "../task/TaskProgress";
 import { bundleActions } from "./bundle";
 import { NextLine } from "./Board";
+import { useRun } from "./runRead";
 import {
   Checks,
   Phases,
@@ -231,7 +230,6 @@ function offersAnswer(card: TaskCard): boolean {
   );
 }
 
-/** RunRead is one answer of the run status, and key names the task it answers for. */
 /**
  * PartTick declares the task's open request part one: the merge then leaves
  * the task open, and its progress says what is left. Unticking takes it back.
@@ -281,40 +279,6 @@ export function PartTick(props: { card: TaskCard; project: string; task: string;
   );
 }
 
-type RunRead = { key: string; status: RunStatus | null; subtasks: Subtask[]; error: string };
-
-/** ownRun is the reply's first run that is the task's own: one that names another task is not. */
-export function ownRun(list: RunStatus[], task: string): RunStatus | null {
-  const own = (s: RunStatus) => {
-    const named = s.shipment?.task || s.run?.task || "";
-    return !named || named.toUpperCase() === task.toUpperCase();
-  };
-  return list.find(own) ?? null;
-}
-
-/** warned is what the daemon printed before a call failed, which names the cause its error leaves out. */
-function warned(e: unknown): string {
-  return ConnectError.from(e)
-    .findDetails(PrintedSchema)
-    .map((p) => p.stderr.trim())
-    .filter(Boolean)
-    .join(" ");
-}
-
-async function readRun(key: string, project: string, task: string, was: RunRead | null): Promise<RunRead> {
-  try {
-    const res = await api.runs.getRunStatus({ project, task });
-    return { key, status: ownRun(res.runs, task), subtasks: res.subtasks, error: "" };
-  } catch (e) {
-    // a task with no run is a normal state, which the daemon answers as not found
-    if (ConnectError.from(e).code === Code.NotFound) return { key, status: null, subtasks: [], error: "" };
-    // a read that failed says nothing about the run, so the one on the page stays
-    const kept = was?.key === key ? was : null;
-    const error = [message(e), warned(e)].filter(Boolean).join(" · ");
-    return { key, status: kept?.status ?? null, subtasks: kept?.subtasks ?? [], error };
-  }
-}
-
 function Subtasks({ subtasks, project }: { subtasks: Subtask[]; project: string }) {
   return (
     <Section title="Subtasks">
@@ -340,7 +304,6 @@ function Subtasks({ subtasks, project }: { subtasks: Subtask[]; project: string 
 export function TaskView(props: { root: string; task: string }) {
   const { root, task } = props;
   const key = `${root}\n${task}`;
-  const [read, setRead] = useState<RunRead | null>(null);
   const [got, setGot] = useState<{ key: string; card: TaskCard | null; error: string } | null>(null);
   const c = caller.value;
 
@@ -376,43 +339,9 @@ export function TaskView(props: { root: string; task: string }) {
     };
   }, [root, task, tick, acted]);
 
-  // The run status can take longer than the gap between two live events, so
-  // an event never drops the read in flight: it asks for one more after it.
-  const flight = useRef({ key: "", busy: false, again: false });
-  const last = useRef<RunRead | null>(null);
-
-  useEffect(() => {
-    if (!can(c, P.status)) return;
-    if (flight.current.busy && flight.current.key === key) {
-      flight.current.again = true;
-      return;
-    }
-    const f = { key, busy: true, again: false };
-    flight.current = f;
-    (async () => {
-      do {
-        f.again = false;
-        const next = await readRun(key, root, task, last.current);
-        // another task's page, or none, took the flight over
-        if (flight.current !== f) return;
-        rememberTitles(root, next.subtasks);
-        last.current = next;
-        setRead(next);
-      } while (f.again);
-      f.busy = false;
-    })();
-  }, [root, task, tick, acted]);
-
-  useEffect(
-    () => () => {
-      flight.current = { key: "", busy: false, again: false };
-    },
-    [],
-  );
-
   const card = got?.key === key ? got.card : null;
   const error = got?.key === key ? got.error : "";
-  const run = read?.key === key ? read : null;
+  const run = useRun(root, task, acted);
   const status = run?.status ?? null;
   const subtasks = run?.subtasks ?? [];
   const reading = can(c, P.status) && !run;

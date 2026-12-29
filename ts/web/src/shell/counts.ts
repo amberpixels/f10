@@ -2,11 +2,11 @@ import { signal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
 import { DayTaskState } from "../../../gen/f10/v1/day_pb";
+import { ourAgents } from "../agents/rows";
 import { P } from "../api";
 import { up } from "../servers";
 import { caller, can } from "../session";
 import { api, boardChanged, dayChanged, keepProject, openAsks, ourAsks, project, serversOf } from "../store";
-import { ourAgents } from "../views/Agents";
 
 /** A number and the project it was read for, so none is shown for another. */
 type Read = { project: string; n: number } | null;

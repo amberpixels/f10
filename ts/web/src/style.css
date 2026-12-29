@@ -297,33 +297,6 @@ legend {
   margin-bottom: 6px;
 }
 
-.options {
-  display: grid;
-  gap: 6px;
-}
-
-.option {
-  font: var(--text-body);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  color: var(--text);
-}
-
-.option input {
-  width: auto;
-  min-height: 0;
-}
-
-.option.chosen {
-  border-color: var(--text);
-  background: var(--raised);
-}
-
 .gates {
   list-style: none;
   margin: 0;
@@ -435,29 +408,6 @@ pre.prose {
   align-items: center;
   color: var(--muted);
   font-weight: 600;
-}
-
-.send {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.send .error,
-.send .ok {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
-.agent-working {
-  color: var(--agent);
-  border-color: var(--agent);
-}
-
-.agent-blocked {
-  color: var(--warn);
-  border-color: var(--warn);
 }
 
 /* a task or a request: its name first, its id or number after, muted */

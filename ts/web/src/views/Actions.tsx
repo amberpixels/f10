@@ -5,11 +5,12 @@ import { CardActionKind, type CardAction, type TaskCard } from "../../../gen/f10
 import type { Caller } from "../../../gen/f10/v1/daemon_pb";
 import { StartMode, type FinishPreview } from "../../../gen/f10/v1/runs_pb";
 import { useAction } from "../action";
+import { AskCards } from "../agents/AskCards";
+import { drafts } from "../agents/drafts";
 import { P, type Refusal } from "../api";
 import { caller, can } from "../session";
 import { api, openAsks, refreshAsks } from "../store";
 import { PrLink, Section, TaskList } from "./common";
-import { AskForm, sendAnswer } from "./Inbox";
 import { startReply } from "./Start";
 import { fileHref } from "./Task";
 
@@ -186,16 +187,7 @@ function Answer({ task }: { task: string }) {
   useEffect(() => {
     if (openAsks.value === null) void refreshAsks();
   }, []);
-  const asks = taskAsks(openAsks.value, task);
-  if (asks.length === 0) return null;
-  const canAnswer = can(caller.value, P.answerAsk);
-  return (
-    <>
-      {asks.map((a) => (
-        <AskForm key={a.id} ask={a} canAnswer={canAnswer} send={sendAnswer} />
-      ))}
-    </>
-  );
+  return <AskCards of={(a) => taskAsks([a], task).length > 0} />;
 }
 
 /**
@@ -213,10 +205,15 @@ export function Actions({ card, project, done }: { card: TaskCard; project: stri
   const actions = offered(card, caller.value);
   // a result belongs to the task it was for, and outlives the action that gave it
   const said = result.task === task ? result.text : "";
-  if (!task || (actions.length === 0 && !said)) return null;
+  // an answer that failed after the ask closed: the card offers nothing by then, and the refusal still has to show
+  const answering =
+    actions.some((a) => a.kind === CardActionKind.ANSWER) ||
+    taskAsks([...drafts.value.values()].map((d) => d.ask), task).length > 0;
+  if (!task || (actions.length === 0 && !said && !answering)) return null;
   return (
     <Section title="Actions">
       {said && <p class="ok">{said}</p>}
+      {answering && <Answer task={task} />}
       {actions.map((a) => {
         switch (a.kind) {
           case CardActionKind.FINISH:
@@ -275,8 +272,6 @@ export function Actions({ card, project, done }: { card: TaskCard; project: stri
                 }}
               />
             );
-          case CardActionKind.ANSWER:
-            return <Answer key={a.kind} task={task} />;
           default:
             return null;
         }
