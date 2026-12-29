@@ -766,6 +766,22 @@ describe("the Day page with a template", () => {
     expect(tasks).toEqual(["FT-1", "FT-2"]);
   });
 
+  it("stands in for a template of another version with the field that adds a task", async () => {
+    signIn([procs.day, procs.editDay, procs.dashboard, procs.dashboardFile]);
+    dashboard.value = { project: P, value: dash({ template: "day.html" }) };
+    vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day() } as never);
+    const read = example({ "day.html": `<meta name="f10-data" content="2"><p>x</p>` });
+    vi.spyOn(api.projects, "getDashboardFile").mockImplementation((async (req: { name: string }) => {
+      const f = await read(req.name);
+      return { name: req.name, contentType: f.type, content: f.bytes };
+    }) as never);
+    const root = mount(<DayView project={P} date="" />);
+    await settle();
+    expect(root.textContent).toContain("reads version 2 of the data");
+    expect(root.querySelectorAll(".f-day-add").length).toBe(1);
+    expect(root.querySelector('[data-block="cards"]')).not.toBeNull();
+  });
+
   it("draws the built-in page when the address asks for it", async () => {
     signIn([procs.day, procs.dashboard, procs.dashboardFile]);
     dashboard.value = { project: P, value: dash({ template: "day.html" }) };

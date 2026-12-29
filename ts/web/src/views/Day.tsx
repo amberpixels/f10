@@ -806,7 +806,9 @@ function OneDay(props: { project: string; date: string; builtin?: boolean; link?
   const template = props.builtin ? "" : templateOf(project, "day");
   const blocks = blocksOf(project, "day", DAY_BLOCKS, DAY_KNOWN);
   // the field that adds a task is part of the cards, which a template or a layout may leave out
-  const adds = !!actions && !template && blocks.includes("cards");
+  const adds = !!actions && blocks.includes("cards");
+  const add = adds && <AddTask day={day!} found={found} onFind={setQuery} add={actions!.add} />;
+  // a project's page that is drawn has no such field, and the search is then the candidates'
   useFind(adds ? () => document.querySelector<HTMLInputElement>(".f-day-add input") : undefined);
 
   const today = day ? dateIn(day.zone, now) : "";
@@ -850,7 +852,7 @@ function OneDay(props: { project: string; date: string; builtin?: boolean; link?
           {day && <p>{day.editable ? countLine(day.tasks) : "A past day. Nothing here can be changed."}</p>}
           {nav && nav.some(Boolean) && <nav aria-label="Other days">{nav}</nav>}
         </div>
-        {adds && <AddTask day={day!} found={found} onFind={setQuery} add={actions!.add} />}
+        {!template && add}
       </header>
       <SourceNotice />
       {day?.checkError && !failing(sourceOf("host")) && <Notice tone="warn">The host was not read: {day.checkError}</Notice>}
@@ -865,7 +867,13 @@ function OneDay(props: { project: string; date: string; builtin?: boolean; link?
           theme={dashboardOf(project)?.theme}
           read={fileReader(project)}
           perform={perform}
-          builtin={builtin}
+          // the page that stands in for a template of another version is the whole one
+          builtin={
+            <div class="f-day">
+              {add}
+              {builtin}
+            </div>
+          }
           builtinHref={href("/day", { p: project, d: props.date, builtin: "1" })}
           link={props.link}
         />
