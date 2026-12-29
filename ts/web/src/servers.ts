@@ -24,7 +24,7 @@ export function groupRuns(runs: ServiceRun[]): Group[] {
 }
 
 /** What a state's tag shows. No tone is muted: it says nothing about how it went. */
-export type StateTag = { word: string; tone?: Tone; icon: IconName };
+type StateTag = { word: string; tone?: Tone; icon: IconName };
 
 const STATES: Record<number, StateTag> = {
   [ServiceState.NOT_STARTED]: { word: "Not started", icon: "idle" },
@@ -95,9 +95,9 @@ export function logHref(project: string, p: Picked | null): string {
 const at = (r: ServiceRun) => (r.stateAt ? timestampMs(r.stateAt) : 0);
 
 /**
- * newest is the run a row draws after an action: the action's own answer
- * until the list has caught up with it. before is the run the action was
- * asked on, so a list that still holds that one is an old list.
+ * newest is the run a row draws after an action. It is the action's own
+ * answer until the list has caught up. before is the run the action was
+ * asked on, and a list that still holds it is an old one.
  */
 export function newest(listed: ServiceRun, answer: ServiceRun | null, before: string): ServiceRun {
   if (!answer) return listed;

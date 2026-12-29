@@ -13,7 +13,7 @@ import { cap } from "../task/progress";
 import "./serverrow.css";
 
 /** Where a row's log opens: beside the list, or on the Servers page. */
-export type LogKey = { open: boolean; toggle: () => void } | { href: string };
+type LogKey = { open: boolean; toggle: () => void } | { href: string };
 
 const ACTS = {
   start: { word: "Start", busy: "Starting" },

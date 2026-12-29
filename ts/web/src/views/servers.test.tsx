@@ -386,7 +386,7 @@ describe("the Servers page", () => {
   });
 });
 
-/** wide sets whether the window is a phone's. */
+/** phone sets whether the window is a phone's. */
 const phone = (on: boolean) => vi.stubGlobal("matchMedia", (q: string) => ({ matches: on && q.includes("600px"), addEventListener() {}, removeEventListener() {} }));
 
 /** logs answers every log with one line and stays open. */

@@ -14,7 +14,7 @@ import "./serverlog.css";
 export const LOG_RETRY_MS = 2000;
 
 /** logRefused reports an answer that asking again would not change. */
-export function logRefused(e: unknown): boolean {
+function logRefused(e: unknown): boolean {
   const code = ConnectError.from(e).code;
   return [Code.NotFound, Code.InvalidArgument, Code.PermissionDenied, Code.Unauthenticated, Code.Unimplemented].includes(code);
 }
