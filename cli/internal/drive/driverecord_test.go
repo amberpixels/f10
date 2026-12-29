@@ -207,6 +207,11 @@ func TestOpenRecordKeepsAnswersNotTaken(t *testing.T) {
 	}
 	defer in.releaseAll()
 
+	// only the answer carried over is the record's, whatever the rerun's says
+	if want := []string{"GH-1"}; !slices.Equal(in.keptAnswers, want) {
+		t.Errorf("kept answers = %q, want %q", in.keptAnswers, want)
+	}
+
 	if want := []string{"GH-1=1. yes", "GH-2=2. maybe"}; !slices.Equal(in.Args.Answers, want) {
 		t.Errorf("answers = %q, want %q", in.Args.Answers, want)
 	}
@@ -219,6 +224,41 @@ func TestOpenRecordKeepsAnswersNotTaken(t *testing.T) {
 	}
 	if err := second.openRecord(nil); err == nil || !strings.Contains(err.Error(), "batch 1 is running") {
 		t.Errorf("second openRecord = %v", err)
+	}
+}
+
+// FT-927: an inbox answer a stopped batch kept comes back as the inbox
+// answer it was, with its ask, unless the rerun gives that task another.
+func TestTakeAnswersRestoresAKeptInboxAnswer(t *testing.T) {
+	asked := time.Date(2026, 12, 28, 22, 22, 14, 0, time.UTC)
+
+	book := NewAnswerBook()
+	book.Give(answer{Task: "GH-1", Text: "1. fix it", From: fromInbox, AskedAt: asked, Ask: "1. CI is red: [fix it]"})
+	book.Give(answer{
+		Task: "GH-2", Text: "1. stop", From: fromInbox, Skill: "judge", AskedAt: asked, Ask: "1. Rethink?",
+	})
+	book.Give(answer{Task: "GH-3", Text: "merge", From: fromFlag})
+
+	in := &DriveInput{Rec: &drivestore.Record{Answers: book.Pending(), AnswerAsks: book.PendingAsks()}}
+	// the rerun gave GH-2 an answer of its own, with the kept one's text
+	in.Args.Answers = []string{"GH-1=1. fix it", "GH-2=1. stop", "GH-3=merge"}
+	in.keptAnswers = []string{"GH-1", "GH-3"}
+
+	if err := in.takeAnswers(answerTasks("GH-1", "GH-2", "GH-3")); err != nil {
+		t.Fatal(err)
+	}
+
+	a, _ := in.Answers.Keyed("GH-1")
+	if a.From != fromInbox || !a.AskedAt.Equal(asked) || a.Ask != "1. CI is red: [fix it]" {
+		t.Errorf("the kept inbox answer = %+v, want its source and ask back", a)
+	}
+
+	if a, _ := in.Answers.Keyed("GH-2"); a.From != fromFlag || a.Skill != "" || !a.AskedAt.IsZero() {
+		t.Errorf("the replaced answer = %+v, want the rerun's flag", a)
+	}
+
+	if a, _ := in.Answers.Keyed("GH-3"); a.From != fromFlag {
+		t.Errorf("the kept flag = %+v, want a flag", a)
 	}
 }
 

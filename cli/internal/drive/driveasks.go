@@ -95,7 +95,9 @@ func (in *DriveInput) takeInbox(tasks []DriveTask) {
 			from = fromInbox
 		}
 
-		in.Answers.Give(answer{Task: id, Text: a.Answer, From: from, At: a.AnsweredAt, Skill: a.Skill})
+		in.Answers.Give(answer{
+			Task: id, Text: a.Answer, From: from, At: a.AnsweredAt, Skill: a.Skill, AskedAt: a.AskedAt, Ask: a.Text,
+		})
 
 		in.taken(a.Key())
 	}
@@ -191,7 +193,25 @@ func (in *DriveInput) takeAnswers(tasks []DriveTask) error {
 		in.Answers.Give(answer{Text: a, From: fromFlag})
 	}
 
+	in.restoreAsks()
+
 	return nil
+}
+
+// restoreAsks makes a kept answer the inbox answer it was before the drive
+// stopped, since the record's answers come back as --answer values.
+func (in *DriveInput) restoreAsks() {
+	if in.Rec == nil {
+		return
+	}
+
+	for _, id := range in.keptAnswers {
+		ask, inbox := in.Rec.AnswerAsks[id]
+		if a, ok := in.Answers.Keyed(id); ok && inbox && a.From == fromFlag {
+			a.From, a.Skill, a.AskedAt, a.Ask = fromInbox, ask.Skill, ask.AskedAt, ask.Text
+			in.Answers.Give(a)
+		}
+	}
 }
 
 // keyedAnswer splits an --answer that names one of the drive's tasks into
@@ -250,15 +270,14 @@ func (in *DriveInput) finishAnswer(r *DriveRun) (string, error) {
 	return "", nil
 }
 
-// agentsAnswer reports a keyed answer that is not finish's: one keyed to
-// another step's ask, or one with no step while the run carries an open
-// ask. finish's own question is asked by the drive and never written on the run.
+// agentsAnswer reports a keyed answer that is not finish's. The drive raises
+// finish's question under its own skill, so an inbox answer without it was
+// never finish's. An --answer names no step: it is the agent's while the run asks.
 func (in *DriveInput) agentsAnswer(r *DriveRun, a answer) bool {
 	switch {
 	case a.Skill == "finish":
 		return false
-	case a.Skill != "":
-		// an answer keyed to another step's ask is never finish's
+	case a.Skill != "" || a.From != fromFlag:
 		return true
 	case r.O.Path == "":
 		return false
@@ -267,6 +286,31 @@ func (in *DriveInput) agentsAnswer(r *DriveRun, a answer) bool {
 	run, _ := in.run(r.O.Path)
 
 	return run != nil && run.Ask != ""
+}
+
+// wanted reports an agent's answer its run still waits for. An inbox answer
+// must answer the run's own ask: the time or the text matches, since an ask
+// raised again keeps its first time in the inbox. An --answer names no ask.
+func wanted(a answer, run *state.Run) bool {
+	if run == nil || (run.Ask == "" && !drivectl.StoppedRun(run)) {
+		return false
+	}
+
+	if a.AskedAt.IsZero() && a.Ask == "" {
+		return true
+	}
+
+	return run.Ask != "" && (a.AskedAt.Equal(run.AskAt) || a.Ask == run.Ask)
+}
+
+// dropUsed takes an agent's answer whose question is settled out of the
+// book, and records where it went.
+func (in *DriveInput) dropUsed(r *DriveRun, a answer) {
+	id := r.Task.Ref.ID
+
+	in.Answers.takeKeyed(id)
+	in.took(id, a.Skill, a.Text)
+	fmt.Fprintf(in.Out, "%s: the answer to the agent's question was already used, dropping it\n", in.id(id))
 }
 
 func finishChoice(answer string) string {

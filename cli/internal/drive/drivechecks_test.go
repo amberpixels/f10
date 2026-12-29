@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/finish"
@@ -321,6 +322,173 @@ func TestFinishTakesNoAnswerKeyedToAnotherStep(t *testing.T) {
 
 	if choice, err := in.finishAnswer(r); err != nil || choice != finishMerge {
 		t.Errorf("finish's own answer = %q, %v; want %q", choice, err, finishMerge)
+	}
+}
+
+// FT-927: an inbox answer to a ci triage's ask, whose record names no step,
+// is not finish's once the agent has acted on it and the run holds no ask.
+func TestFinishIgnoresAnInboxAnswerToAnAgentsSettledAsk(t *testing.T) {
+	in := &DriveInput{Answers: NewAnswerBook()}
+	r := &DriveRun{Task: DriveTask{Ref: testkit.Gh1}}
+
+	in.Answers.Give(answer{Task: "GH-1", Text: "1. fix it in this PR - the fix rides in this PR", From: fromInbox})
+
+	if choice, err := in.finishAnswer(r); err != nil || choice != "" {
+		t.Errorf("finishAnswer = %q, %v; want no choice and no refusal", choice, err)
+	}
+}
+
+// FT-927: an --answer keyed to a task that asks nothing can only be meant
+// for finish, so one that is neither merge nor local still halts there.
+func TestFinishRefusesAKeyedFlagThatIsNoChoice(t *testing.T) {
+	in := &DriveInput{Answers: NewAnswerBook()}
+	r := &DriveRun{Task: DriveTask{Ref: testkit.Gh1}}
+
+	in.Answers.Give(answer{Task: "GH-1", Text: "nonsense", From: fromFlag})
+
+	if _, err := in.finishAnswer(r); err == nil || !strings.Contains(err.Error(), "the answer to finish is") {
+		t.Errorf("finishAnswer = %v, want the refusal", err)
+	}
+}
+
+// FT-927: a batch started again takes an inbox answer to a triage's ask the
+// agent already acted on. Finish drops it and runs with no answer.
+func TestDriveFinishesPastAUsedInboxAnswer(t *testing.T) {
+	f := testkit.NewFakes(t)
+	in, now := checksDrive("")
+	in.Main, in.StateDir, in.TTL = "/code/repo", t.TempDir(), state.DefaultTTL
+	in.Root, in.InboxDir = t.TempDir(), t.TempDir()
+
+	ran, pr := 0, "unset"
+	in.Finish = func(_ context.Context, _ io.Writer, req DriveFinish) error {
+		ran++
+		pr = req.Pr
+
+		return nil
+	}
+	in.Tick = &tickView{
+		Wss: []agentctl.Workspace{{ID: "ws:GH-1", Path: "/code/repo.GH-1", Status: agentctl.StatusIdle}},
+	}
+
+	// the triage reported, which cleared its ask
+	run := state.Fresh("s-GH-1")
+	run.Task, run.Root, run.Skill, run.Plan, run.Ship = "GH-1", "/code/repo.GH-1", "ci", "done", "done"
+	run.Done, run.DoneAt, run.Updated = "ci", *now, *now
+	in.Tick.live = []*state.Run{run}
+
+	// the pane hook's ask for a turn that owns no phase names no step
+	asked, _, _ := asks.Raise(in.InboxDir, asks.Ask{
+		Task: "GH-1", Root: in.Root, Worktree: "/code/repo.GH-1",
+		Text: "1. CI is red on main too: [leave it red | fix it in this PR]", AskedAt: now.Add(-time.Hour),
+	}, now.Add(-time.Hour))
+	if _, err := asks.Claim(in.InboxDir, asked.Key(), asks.BySkill, "1. fix it in this PR", false, *now); err != nil {
+		t.Fatal(err)
+	}
+
+	r := &DriveRun{
+		Task: DriveTask{Ref: testkit.Gh1}, O: start.OpenedTask{Path: "/code/repo.GH-1", Branch: "GH-1"}, Finishes: true,
+	}
+	r.O.Ws.ID = "ws:GH-1"
+
+	in.takeInbox([]DriveTask{r.Task})
+
+	if _, held := in.Answers.Keyed("GH-1"); !held {
+		t.Fatal("the inbox answer was not taken into the book")
+	}
+
+	res, ended := endOf(in.finishOrHold(t.Context(), r))
+	if !ended || res.Code == ui.ExitHalted || ran != 1 || pr != "" {
+		t.Fatalf("finishOrHold = %+v, ended %v, finish ran %d with %q; want one finish with no answer",
+			res, ended, ran, pr)
+	}
+
+	if in.Answers.Holds("GH-1") || countCalls(f.Calls, "herdr agent prompt") != 0 {
+		t.Errorf("the book holds the answer: %v, calls:\n%s\nwant it dropped and nothing typed",
+			in.Answers.Holds("GH-1"), strings.Join(f.Calls, "\n"))
+	}
+
+	if got, _, _ := asks.Get(in.InboxDir, asked.Key()); got == nil || got.TakenAt.IsZero() {
+		t.Error("the inbox answer was not marked taken")
+	}
+}
+
+// FT-927: an inbox answer goes to the agent only while its run waits on the
+// ask it answered. One for an older ask never reaches the newer question.
+func TestDriveSendsAnInboxAnswerOnlyToItsOwnAsk(t *testing.T) {
+	const question = "1. CI is red on main too: [leave it red | fix it in this PR]"
+
+	sent := "herdr agent prompt " + testkit.AgentOf("GH-1") + " 1. fix it in this PR"
+
+	cases := map[string]struct {
+		askedAgo time.Duration // how long before the run's ask the answer's ask was
+		ask      string
+		stopped  bool // the newer ask stopped ship at ci, as a triage inside a ship run does
+		typed    bool
+	}{
+		"the same ask":                   {ask: question, typed: true},
+		"the same question, asked again": {askedAgo: time.Hour, ask: question, typed: true},
+		"an older ask":                   {askedAgo: time.Hour, ask: "1. Rerun the job? [rerun | leave it]"},
+		"an older ask, ship stopped on the newer one": {
+			askedAgo: time.Hour, ask: "1. Rerun the job? [rerun | leave it]", stopped: true,
+		},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			f := testkit.NewFakes(t)
+			in, now := checksDrive()
+			in.Main, in.StateDir, in.TTL = "/code/repo", t.TempDir(), state.DefaultTTL
+			in.Finish = func(context.Context, io.Writer, DriveFinish) error {
+				t.Error("finish ran over the agent's question")
+
+				return nil
+			}
+			in.Tick = &tickView{
+				Wss: []agentctl.Workspace{{ID: "ws:GH-1", Path: "/code/repo.GH-1", Status: agentctl.StatusIdle}},
+			}
+
+			run := state.Fresh("s-GH-1")
+			run.Task, run.Root, run.Skill, run.Plan, run.Ship = "GH-1", "/code/repo.GH-1", "ci", "done", "done"
+			run.Ask, run.AskAt, run.Updated = question, *now, *now
+
+			if tc.stopped {
+				run.Skill, run.Ship, run.Leaf = "ship", "blocked", "ci"
+			}
+
+			in.Tick.live = []*state.Run{run}
+
+			r := &DriveRun{
+				Task: DriveTask{Ref: testkit.Gh1}, O: start.OpenedTask{Path: "/code/repo.GH-1", Branch: "GH-1"},
+				Finishes: true,
+			}
+			r.O.Ws.ID = "ws:GH-1"
+
+			f.Script(sent, "{}")
+
+			in.Answers.Give(answer{
+				Task: "GH-1", Text: "1. fix it in this PR", From: fromInbox,
+				AskedAt: now.Add(-tc.askedAgo), Ask: tc.ask,
+			})
+
+			err := in.finishOrHold(t.Context(), r)
+
+			if f.Called(sent) != tc.typed || in.Answers.Holds("GH-1") {
+				t.Fatalf("typed %v, want %v; held %v; calls:\n%s",
+					f.Called(sent), tc.typed, in.Answers.Holds("GH-1"), strings.Join(f.Calls, "\n"))
+			}
+
+			if tc.typed {
+				if err != nil || r.Skill != "ci" {
+					t.Errorf("finishOrHold = %v, skill %q; want the ci turn followed", err, r.Skill)
+				}
+
+				return
+			}
+
+			if res, ended := endOf(err); !ended || res.Code != ui.ExitAsk || res.Row != "asked at ci" {
+				t.Errorf("an answer to an older ask = %+v, want the task asking its newer question", res)
+			}
+		})
 	}
 }
 

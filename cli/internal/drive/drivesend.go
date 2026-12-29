@@ -86,6 +86,15 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 		// what a halt would wait for, so the skill goes out where it stands
 		return in.handBack(ctx, r, ws, run, skill)
 	case run != nil && (drivectl.StoppedRun(run) || asking):
+		// an inbox answer to an ask the run no longer holds is never typed
+		// into the question it holds now
+		held, keyed := in.Answers.Keyed(id)
+		if keyed && held.Skill != "finish" && !wanted(held, run) {
+			in.dropUsed(r, held)
+
+			keyed = false
+		}
+
 		// checked before the answer leaves the book, so a held one stays there
 		if in.Answers.Holds(id) {
 			if err := launch.CheckDraft(ctx, r.O.Path, id, r.Task.Suffix); errors.Is(err, launch.ErrDraftPending) {
@@ -123,7 +132,11 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 
 		if err := in.deliver(ctx, r, reply); errors.Is(err, launch.ErrDraftPending) {
 			// a draft typed since the check: the answer goes back for the next poll
-			in.Answers.Give(answer{Task: id, Text: reply, From: fromFlag})
+			if !keyed {
+				held = answer{Task: id, Text: reply, From: fromFlag}
+			}
+
+			in.Answers.Give(held)
 			in.hold(r, skill, err)
 
 			return nil
