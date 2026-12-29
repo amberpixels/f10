@@ -430,7 +430,7 @@ export function CandidatesView({ project }: { project: string }) {
   const send = async (tasks: string[], call: (task: string) => Promise<unknown>, end: (done: string[], left: string[]) => Said | null, o: { stays?: boolean; atFoot?: boolean }) => {
     if (working.current) return;
     working.current = true;
-    setByFoot(!!o.atFoot);(tasks.length > 1);
+    setByFoot(!!o.atFoot);
     const ids = tasks.map((t) => t.toUpperCase());
     const order = rows.map(idOf);
     const at = order.indexOf(ids[0]);
