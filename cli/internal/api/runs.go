@@ -487,6 +487,8 @@ func (s *runService) Resume(
 	o := output(c)
 	root := t.Layout.StorageRoot.Path()
 
+	drive.TakeBack(ctx, &o.Stdout, t, edition.From(ctx), strings.TrimSpace(m.GetTask()))
+
 	started, err := s.sup.RunDrive(daemon.DriveSpec{
 		Argv:      argv,
 		Dir:       cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot),

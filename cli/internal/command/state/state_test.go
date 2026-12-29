@@ -280,3 +280,42 @@ func TestTaskClaimKeepsTheRecordedURL(t *testing.T) {
 		t.Errorf("status:\n%s\nwant %s, never %s", out.String(), own, other)
 	}
 }
+
+// FT-932: the verbs skip flag parsing, so a lone --help printed nothing and
+// was stored as the question, the note or the step.
+func TestHelpOnAVerbPrintsItsUsageAndWritesNothing(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("F10_STATE_DIR", dir)
+	t.Setenv("F10_SESSION_ID", "s1")
+
+	start := state.Fresh("s1")
+	start.Root, start.Skill, start.Plan, start.Ship = "/work/acme", "ship", "done", "done"
+
+	if err := start.Save(t.Context(), dir, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, args := range [][]string{{"ask", "--help"}, {"note", "-h"}, {"done", "--help"}} {
+		var out bytes.Buffer
+
+		cmd := Command()
+		cmd.Writer = &out
+
+		if err := cmd.Run(t.Context(), append([]string{"state"}, args...)); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+
+		if !strings.Contains(out.String(), "USAGE") {
+			t.Errorf("%v printed no usage:\n%s", args, out.String())
+		}
+	}
+
+	r, err := state.Load(state.Path(dir, "s1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if r.Ask != "" || r.Note != "" || r.Done != "" {
+		t.Errorf("ask %q note %q done %q, want the run untouched", r.Ask, r.Note, r.Done)
+	}
+}

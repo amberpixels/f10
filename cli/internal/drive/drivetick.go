@@ -59,7 +59,7 @@ func Drive(ctx context.Context, w io.Writer, in *DriveInput) (err error) {
 	// runs after releaseAll: an answer claimed while this drive still held
 	// its lease is seen here, or by its claimer once the lease is free
 	defer func() {
-		if !in.resumeAnswered(tasks) {
+		if !in.resumeAnswered(tasks) && !in.resumeAskedBack() {
 			return
 		}
 
@@ -98,8 +98,7 @@ func Drive(ctx context.Context, w io.Writer, in *DriveInput) (err error) {
 	byID := map[string]*DriveRun{}
 
 	for _, i := range order {
-		r := &DriveRun{Task: tasks[i], LastCatchup: in.savedCatchup(tasks[i])}
-		r.Guarded = in.savedGuard(tasks[i])
+		r := in.newRun(tasks[i])
 		if r.Task.finished {
 			in.end(ctx, r, driveResult{Row: drivectl.RowAlreadyFinished})
 		}
@@ -144,7 +143,8 @@ func Drive(ctx context.Context, w io.Writer, in *DriveInput) (err error) {
 
 	defer in.leaveRuns(context.WithoutCancel(ctx), runs)
 
-	for !stopping(runs) {
+	// a resume written in the last tick is read before the batch leaves
+	for !stopping(runs) || in.takeBackNow(runs) {
 		if err := in.Sleep(ctx, in.Args.Every); err != nil {
 			return err
 		}
@@ -167,6 +167,7 @@ func Drive(ctx context.Context, w io.Writer, in *DriveInput) (err error) {
 			break
 		}
 
+		in.takeBack(runs)
 		in.retryPull(ctx)
 
 		view, err := in.lookAll(ctx)
@@ -413,6 +414,12 @@ func joinHalted(r, b *DriveRun, planOnly bool) *driveResult {
 
 	reason := fmt.Sprintf("base %s ended (%s) without merging", base, b.End.Row)
 
+	// only a base that halted can come back: one that ended at a PR stays ended
+	onBase := ""
+	if b.End.Code == ui.ExitHalted {
+		onBase = base
+	}
+
 	switch {
 	case planOnly:
 		reason = fmt.Sprintf("base %s ended (%s) without a saved plan", base, b.End.Row)
@@ -425,6 +432,7 @@ func joinHalted(r, b *DriveRun, planOnly bool) *driveResult {
 		Code:   ui.ExitHalted,
 		Lines:  []string{fmt.Sprintf("%s halted before it started: %s", id, reason)},
 		Reason: reason,
+		Base:   onBase,
 	}
 }
 
@@ -599,35 +607,24 @@ func (in *DriveInput) markBehind(ctx context.Context, r *DriveRun) error {
 	return nil
 }
 
-// savedCatchup is the catchup record an earlier run of this drive kept for
-// t, so a resumed drive leases its push as the first one would have.
+// savedGuard is the guard stop an earlier run of this drive kept for t.
 func (in *DriveInput) savedGuard(t DriveTask) *drivestore.Guard {
-	if in.Rec == nil {
-		return nil
-	}
+	if rt := in.row(rowNames(t)); rt != nil && rt.Guard != nil {
+		g := *rt.Guard
 
-	for _, id := range []string{t.Ref.Label() + worktree.SuffixOf(t.Suffix), t.Ref.ID + worktree.SuffixOf(t.Suffix)} {
-		if rt := in.Rec.Task(id); rt != nil && rt.Guard != nil {
-			g := *rt.Guard
-
-			return &g
-		}
+		return &g
 	}
 
 	return nil
 }
 
+// savedCatchup is the catchup record an earlier run of this drive kept for
+// t, so a resumed drive leases its push as the first one would have.
 func (in *DriveInput) savedCatchup(t DriveTask) *drivestore.Catchup {
-	if in.Rec == nil {
-		return nil
-	}
+	if rt := in.row(rowNames(t)); rt != nil && rt.Catchup != nil {
+		c := *rt.Catchup
 
-	for _, id := range []string{t.Ref.Label() + worktree.SuffixOf(t.Suffix), t.Ref.ID + worktree.SuffixOf(t.Suffix)} {
-		if rt := in.Rec.Task(id); rt != nil && rt.Catchup != nil {
-			c := *rt.Catchup
-
-			return &c
-		}
+		return &c
 	}
 
 	return nil

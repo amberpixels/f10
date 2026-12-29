@@ -195,3 +195,55 @@ func TestNudgeInsideTheWindowRunsOnTheNextTick(t *testing.T) {
 		t.Errorf("%d passes, want the held nudge to run once", n)
 	}
 }
+
+// A call that attaches to a running batch wakes it, so what the caller
+// wrote into its record is read now. A batch with no number yet is left be.
+func TestAttachWakesANumberedBatch(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	s := &Server{Dir: runDir(t), Version: "v1", Child: shellChild, NudgeEvery: time.Hour, Tick: time.Hour}
+	serve(t, s)
+
+	env := []string{"PATH=" + os.Getenv("PATH")}
+	early := DriveSpec{Argv: []string{"sleep 30"}, Dir: dir, Root: "/r", Env: env}
+
+	first, err := s.run(early, "early")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	woken := filepath.Join(dir, "woken")
+	spec := DriveSpec{
+		Argv: []string{`trap 'echo n >> ` + woken + `' USR2; echo 4 > "$F10_BATCH_FILE"; while :; do sleep 0.02; done`},
+		Dir:  dir, Root: "/r", Env: env,
+	}
+
+	if _, err := s.run(spec, "late"); err != nil {
+		t.Fatal(err)
+	}
+
+	waitFor(t, "the batch's number", func() bool { return s.driveNumbered("/r", 4) })
+
+	for key, again := range map[string]DriveSpec{"early": early, "late": spec} {
+		if st, err := s.run(again, key); err != nil || !st.Attach {
+			t.Fatalf("the second call = %+v, %v, want it attached", st, err)
+		}
+	}
+
+	waitFor(t, "the numbered batch's trap", func() bool {
+		_, err := os.Stat(woken)
+
+		return err == nil
+	})
+
+	time.Sleep(200 * time.Millisecond)
+
+	for _, r := range s.list() {
+		if r.Log == first.Log {
+			return
+		}
+	}
+
+	t.Error("the batch with no number yet died to the attach")
+}

@@ -552,6 +552,13 @@ func (s *Server) run(req DriveSpec, key string) (Started, error) {
 
 	for _, c := range s.runs {
 		if c.is(req.Root, key, req.Resume) {
+			// the caller may have written a resume or a cap into the batch's
+			// record: it reads them now, not a tick later. Only a numbered
+			// batch catches the signal (Nudge)
+			if c.numbered {
+				_ = c.cmd.Process.Signal(syscall.SIGUSR2)
+			}
+
 			return Started{Log: c.Log, Attach: true, Drive: c.Drive}, nil
 		}
 	}

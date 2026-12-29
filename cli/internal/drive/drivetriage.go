@@ -83,6 +83,20 @@ func (in *DriveInput) triage(ctx context.Context, r *DriveRun, ce finish.ChecksE
 	// pending head after it starts a fresh budget
 	r.checks = &checksHold{answer: answer}
 
+	// an earlier triage's question still waits: sending the step again
+	// would ask it twice, and the same head is no triage that tried nothing
+	run, _ := in.run(r.O.Path)
+
+	switch run = r.current(run); {
+	case run != nil && run.Ask != "" && in.Answers.heard(id):
+		// answered in the agent's pane: the turn working on it is followed
+		return in.send(ctx, r, "ci")
+	case in.asking(r, run) && in.Answers.Holds(id):
+		return in.send(ctx, r, "ci")
+	case in.asking(r, run):
+		return endWith(in.verdict(r.Task, "ci", run))
+	}
+
 	tr, err := branchmeta.ReadTriage(ctx, in.Main, r.O.Branch)
 	if err != nil {
 		return halt(id, "finish", err.Error())

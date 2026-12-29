@@ -9,15 +9,20 @@ import (
 )
 
 // A bare resume in a task's worktree leaves a task a running batch drives,
-// or whose ask waits, as it is; resumes the stopped batch holding it when
-// that batch runs the target flow and none was typed; and otherwise starts
-// a batch of its own, a halted row's included.
+// or whose ask waits, as it is. It resumes the stopped batch holding the
+// task when that batch runs the target flow and none was typed. On the
+// same condition it rejoins the running batch that halted the task.
+// A task halted on its base is sent to that base. Any other task starts a
+// batch of its own.
 func TestHandBackOf(t *testing.T) {
 	root := t.TempDir()
 
-	running := recordOf(t, root, "GH-1", "GH-2", "GH-3")
+	running := recordOf(t, root, "GH-1", "GH-2", "GH-3", "GH-7", "GH-8")
 	running.Tasks[1].Outcome = &drivestore.Outcome{Row: "halted at ship", Code: ui.ExitHalted}
 	running.Tasks[2].Outcome = &drivestore.Outcome{Row: "asked at ship", Code: ui.ExitAsk}
+	running.Tasks[3].After = "GH-2"
+	running.Tasks[3].Outcome = &drivestore.Outcome{Row: "halted: base GH-2 halted", Code: ui.ExitHalted, Base: "GH-2"}
+	running.Tasks[4].Outcome = &drivestore.Outcome{Row: "halted at judge", Code: ui.ExitHalted}
 
 	keep := func(r *drivestore.Record) { r.Tasks = running.Tasks }
 	if _, err := drivestore.Update(root, running.Number, keep); err != nil {
@@ -46,7 +51,12 @@ func TestHandBackOf(t *testing.T) {
 		want       HandBack
 	}{
 		{"GH-1", "default", false, HandBack{Kind: HandBackDriven, Number: running.Number}},
-		{"GH-2", "default", false, HandBack{}},
+		{"GH-2", "default", false, HandBack{Kind: HandBackRejoin, Number: running.Number}},
+		{"GH-2", "default", true, HandBack{Leaves: running.Number}},
+		{"GH-2", "prose", true, HandBack{Leaves: running.Number}},
+		{"GH-7", "default", false, HandBack{Kind: HandBackOnBase, Number: running.Number, Base: "GH-2"}},
+		{"GH-7", "prose", true, HandBack{Kind: HandBackOnBase, Number: running.Number, Base: "GH-2"}},
+		{"GH-8", "prose", true, HandBack{}},
 		{"GH-3", "default", false, HandBack{Kind: HandBackAsking, Number: running.Number}},
 		{"GH-4", "default", false, HandBack{Kind: HandBackResume, Number: stopped.Number}},
 		{"GH-4", "default", true, HandBack{}},

@@ -137,7 +137,7 @@ func catchupStep(f Facts, a Args) []Action {
 }
 
 func ciStep(f Facts, a Args) []Action {
-	return []Action{
+	out := []Action{
 		{
 			Text: "Read what the decision needs in one call.",
 			Run:  []Line{line(cli("pr", "checks").F("triage", ""))},
@@ -166,11 +166,37 @@ func ciStep(f Facts, a Args) []Action {
 			Text: "Leaving it red is recorded, so no later read of this head asks again.",
 			Run:  []Line{line(cli("pr", "checks").F("record", "left"))},
 		},
-		askAction(a, "ship", "ci", "when the triage table says to"),
+	}
+
+	out = append(out, ciAsk(a)...)
+
+	return append(out, Action{
+		Text: "Sent on its own, end with the signal.",
+		When: "ci runs outside a ship run",
+		Run:  []Line{line(state("done", "ci"))},
+	})
+}
+
+// ciAsk is the triage's question. Inside a ship run it stops the entry's
+// badge. Sent on its own it has no phase to stop, since ship is done, so
+// the ask alone ends the turn and the done signal settles it.
+func ciAsk(a Args) []Action {
+	const what = "when the triage table says to"
+
+	inShip := askAction(a, "ship", "ci", what)
+	if !a.Driven || a.Entry != "" {
+		return []Action{inShip}
+	}
+
+	return []Action{
+		withWhen(inShip, "ci runs inside a ship run"),
 		{
-			Text: "Sent on its own, end with the signal.",
+			Text: "Ask " + what + " as one driven ask: numbered questions, options in brackets with the default first; " +
+				"no badge, because ship is done and the ask alone ends the turn; print the banner it prints, " +
+				"verbatim, in a code fence, and end the turn. The answer needs no call: go on from the point it names, " +
+				"and the signal below settles the ask.",
 			When: "ci runs outside a ship run",
-			Run:  []Line{line(state("done", "ci"))},
+			Run:  []Line{line(state("ask", `"1. <question> [<default> | <other>]"`, `"<context>"`))},
 		},
 	}
 }
@@ -318,7 +344,7 @@ func prStep(f Facts, a Args) []Action {
 		commitAction(stealthNote(f), "implement", "the tree holds uncommitted work"),
 		Action{
 			Text: "Run the handoff procedure after the commit and before the push, and put its body under ## Handoff.",
-			Run:  []Line{line(cli("workbook").A("handoff"))},
+			Run:  []Line{line(stepCall(a, "handoff"))},
 		},
 		Action{
 			Text: "Open: push, then create; it prints the url, or an open PR's url instead of a second one.",

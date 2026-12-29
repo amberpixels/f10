@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 	"strconv"
 	"strings"
@@ -201,4 +202,36 @@ func startedLogsHint(root string, n int, a drivectl.DriveArgs) string {
 	}
 
 	return logsHint(root, n)
+}
+
+// TakeBack asks the running batch holding the task token names to take it
+// back, and says what came of it. Nothing is written for a task that is not
+// halted or a batch that is stopped, which the caller follows or resumes.
+func TakeBack(ctx context.Context, w io.Writer, t *target.Target, e edition.Edition, token string) {
+	if token == "" {
+		return
+	}
+
+	l, ok := BatchOf(ctx, t, token)
+	if !ok || !l.Running {
+		return
+	}
+
+	root := t.Layout.StorageRoot.Path()
+
+	res, base, err := drivestore.AskBack(root, l.Number, drivectl.NamesOf(ctx, t, token))
+	if err != nil {
+		fmt.Fprintf(w, "asking batch %d for %s: %v\n", l.Number, token, err)
+
+		return
+	}
+
+	switch res {
+	case drivestore.TakenBack:
+		fmt.Fprintf(w, "batch %d takes %s back, with the tasks halted on it\n", l.Number, token)
+	case drivestore.HaltedOnBase:
+		fmt.Fprintf(w, "%s is halted on its base %s, and comes back with it: %s\n",
+			token, base, nextaction.Resume.For(e, base))
+	case drivestore.NotHalted:
+	}
 }
