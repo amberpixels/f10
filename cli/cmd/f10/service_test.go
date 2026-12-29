@@ -41,7 +41,6 @@ func serviceRepo(t *testing.T, branch, block string) string {
 	repo := testkit.TracedRepo(t, branch, "")
 
 	t.Setenv("SHELL", "/bin/sh")
-	t.Setenv("F10_SERVICES_TEST_GRACE", "500ms")
 
 	path := filepath.Join(repo, ".f10", "instructions", "project.md")
 	if err := os.WriteFile(path, []byte("---\ntracker:\n  id: DM-###\n"+block+"---\n# demo\n"), 0o600); err != nil {

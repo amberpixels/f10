@@ -2642,12 +2642,13 @@ The PR's state block carries it to other machines.
 ## Services
 
 A **service** is a command a project runs while a task is worked on, such as its web app, a worker or a renderer.
-The project declares its services in `project.md` ([project-setup.md](project-setup.md#services)), and `f10 service` starts, stops, lists and reads them.
+The project declares its services in `project.md` ([project-setup.md](project-setup.md#services)).
+`f10 service` starts, stops, lists and reads them.
 Every start goes through the daemon, so a server started by a person, by an agent and from the dashboard is one entry with one address and one log.
 
 - **The task** is the branch's, or the one `--task` names. In the main checkout with no task, a start runs the shared services alone, and a service that runs once per task is refused until `--task` names one.
-- **The port** is the one the service declares: a fixed number, a free one, or `task`, which is the service's `port_base` plus the task's number. A second task's server therefore runs beside the first on a port that can be guessed. The command reads it as `$PORT`, and as `PORT_<NAME>` the port of each other service that is up or is started by the same command. The shared services start first.
-- **A taken port** refuses the start with what holds it: the command, its pid, its folder, and the task when that folder is a task's worktree.
+- **The port** is the one the service declares: a fixed number, a free one, or `task`. A `task` port is the service's `port_base` plus the task's number. A second task's server therefore runs beside the first on a port that can be guessed. The command reads its port as `$PORT`. It reads as `PORT_<NAME>` the port of each other service that is up or is started by the same command. The shared services start first.
+- **A taken port** refuses the start with what holds it: the command, its pid and its folder. The refusal names the task too when that folder is a task's worktree.
 - **The command's environment** is the one your interactive login shell gives, read once per start, so a tool your shell's rc file puts on `PATH` is found. It is not the environment of whoever asked for the start. A variable the service needs is declared under its `env`.
 - **Ready** is the service's `ready` check: its port answering, an http path answering below 500, or a log line matching a pattern. `--wait` returns once it passes.
 - **The log** is a file, at most 10 MB with one earlier file kept. A followed log, in a terminal or on the page, asks again from where it stood when the daemon goes away, so a daemon restart does not end it. The service has no terminal, so a tool colours its output only when a variable tells it to.
@@ -2657,7 +2658,9 @@ Every start goes through the daemon, so a server started by a person, by an agen
 - **Finishing a task** stops its services before the worktree goes, and names a server started outside that still listens from it. A shared service is never stopped by a finish.
 - **From another device**, listing is under the `read` scope. Starting, stopping and reading a log need the `servers` scope, which no token made before it carries: `f10 remote token add <name> --scope read,servers` makes one.
 
-The states are `not started`, `starting`, `ready`, `exited` with the command's code, `stopped`, and `gone` for a service whose process vanished with no last word.
+The states are `not started`, `starting`, `ready`, `exited`, `stopped` and `gone`.
+`exited` carries the command's code.
+`gone` is the state of a service whose process vanished with no last word.
 
 ## Atlas
 

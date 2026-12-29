@@ -158,7 +158,7 @@ export function LogPane({ project, picked }: { project: string; picked: Picked }
         } catch (e) {
           if (ctl.signal.aborted) return;
           setError(message(e));
-          // a refusal stays refused; a daemon that went away comes back, and the server never stopped
+          // a refusal stays refused. A daemon that went away comes back, and the server never stopped
           if (logRefused(e)) return;
         }
         await new Promise((r) => setTimeout(r, LOG_RETRY_MS));

@@ -16,9 +16,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/facts"
 )
 
-// The test binary stands in for three programs, by its first argument: the
-// wrapper (a spec's path), a server a service's command runs (serve*), and
-// a process that starts a service and is then killed (starter).
+// The test binary stands in for three programs, by its first argument. A
+// spec's path makes it the wrapper. serve* makes it a server a service's
+// command runs. starter makes it a process that starts a service and is
+// then killed.
 func TestMain(m *testing.M) {
 	if len(os.Args) >= 2 {
 		switch arg := os.Args[1]; {

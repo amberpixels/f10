@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"slices"
 	"strings"
@@ -30,7 +29,7 @@ var shellOnly = []string{"PWD", "OLDPWD", "SHLVL", "_"}
 const envMark = "__f10_service_env__"
 
 // BaseEnv is the fixed environment a service starts from: who the person
-// is and a plain PATH, and nothing else of the process's own, since the
+// is and a plain PATH. Nothing else of the process's own is kept, since the
 // daemon's environment is whatever started it.
 func BaseEnv(environ []string) []string {
 	out := []string{"PATH=" + plainPath}
@@ -132,6 +131,3 @@ func sortedKeys(m map[string]string) []string {
 
 	return keys
 }
-
-// processEnv is the wrapper's own environment, a var so a test sets it.
-var processEnv = os.Environ

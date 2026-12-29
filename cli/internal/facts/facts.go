@@ -128,7 +128,7 @@ type Effective struct {
 	// tracker's defaults where the pool is built.
 	Candidates Candidates `json:"candidates,omitzero"`
 
-	// Services are the declared services, by name; nil when the project
+	// Services are the declared services, by name, nil when the project
 	// declares none.
 	Services []Service `json:"services,omitempty"`
 

@@ -385,7 +385,8 @@ A card leaves out a part that does not exist, and still finds the files of a fin
 ### Service
 
 A **service** is a command a project declares to run while a task is worked on, such as its web app.
-One started through f10 is a **run**: it has a state, a port, an address and a log, and it belongs to a task, or to the project when it is shared.
+One started through f10 is a **run**, which has a state, a port, an address and a log.
+A run belongs to a task, or to the project when its service is shared.
 A **server started outside** is one f10 did not start, found by its listening port and its folder, and listed with an address and no log.
 `f10 service` and the dashboard's Servers page show both ([cli.md](cli.md#services)).
 

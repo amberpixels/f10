@@ -561,9 +561,9 @@ func (src *serviceSources) request(w wanted) services.StartRequest {
 }
 
 // requests is a start request per wanted service, each with its port
-// settled and the ports of the others, so a command reads PORT_<NAME> of
+// settled and the ports of the others. So a command reads PORT_<NAME> of
 // every service of the same start, whichever starts first. A shared
-// service is given only the shared ones: it serves every task.
+// service is given only the shared ones, since it serves every task.
 func (src *serviceSources) requests(ctx context.Context, want []wanted) ([]services.StartRequest, error) {
 	reqs := make([]services.StartRequest, len(want))
 
@@ -1050,7 +1050,7 @@ func trimPartialRune(b []byte) []byte {
 	return b
 }
 
-// tailOffset is where the last n lines of the log at path start; 0 for a
+// tailOffset is where the last n lines of the log at path start, 0 for a
 // log to read from its first line.
 func tailOffset(path string, n int) int64 {
 	if n <= 0 {

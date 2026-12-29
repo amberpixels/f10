@@ -322,7 +322,7 @@ func TestAKilledWrapperReadsAsGone(t *testing.T) {
 		t.Errorf("got %+v live %v", got.State, got.Live)
 	}
 
-	// its command is left behind by the kill; end it by its group
+	// the kill left its command behind, which is ended by its group
 	_ = syscall.Kill(-run.State.PGID, syscall.SIGKILL)
 }
 

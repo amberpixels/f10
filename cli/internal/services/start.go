@@ -34,9 +34,6 @@ type Supervisor struct {
 	// Scope reports a daemon run by systemd, whose unit's stop would kill
 	// the wrappers unless each starts in a scope of its own.
 	Scope bool
-	// Reaped is told a wrapper this process started has ended, nil for
-	// nobody. The process that starts a wrapper must wait on it.
-	Reaped func(Spec)
 }
 
 // A StartRequest is one service to start.
@@ -336,13 +333,8 @@ func (s Supervisor) spawn(ctx context.Context, spec Spec) error {
 		return err
 	}
 
-	go func() {
-		_ = cmd.Wait()
-
-		if s.Reaped != nil {
-			s.Reaped(spec)
-		}
-	}()
+	// the process that starts a wrapper must wait on it, or it stays a zombie
+	go func() { _ = cmd.Wait() }()
 
 	return nil
 }

@@ -84,7 +84,7 @@ var procedures = map[string]Scope{
 	// a bundle and its sign-offs are part of what the Day shows
 	f10v1connect.BundleServiceEditBundleProcedure: ScopeDay,
 	f10v1connect.BundleServiceSignOffProcedure:    ScopeDay,
-	// which servers are up is on the board's level; what they log is not
+	// which servers are up is read like the board, and what they log is not
 	f10v1connect.ServiceServiceListServicesProcedure:     ScopeRead,
 	f10v1connect.ServiceServiceStartServiceProcedure:     ScopeServers,
 	f10v1connect.ServiceServiceStopServiceProcedure:      ScopeServers,

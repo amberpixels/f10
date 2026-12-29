@@ -36,7 +36,7 @@ type Spec struct {
 	Service string `json:"service"`
 	// Task is the task the run belongs to, "" for a shared service.
 	Task string `json:"task,omitempty"`
-	// Dir is where the command runs; Checkout is the worktree it is in.
+	// Dir is where the command runs, inside Checkout, its worktree.
 	Dir      string            `json:"dir"`
 	Checkout string            `json:"checkout"`
 	Command  string            `json:"command"`
@@ -97,9 +97,9 @@ func (r Spec) Key() string {
 	return r.Task
 }
 
-// Registry keeps the runs under Dir: runs/<id>/ holds a run's spec, state,
-// lock and log, and current/<task>/<service> names the run that stands for
-// a service now.
+// Registry keeps the runs under Dir. Each run's spec, state, lock and log
+// are in runs/<id>/. The file current/<task>/<service> names the run that
+// stands for a service now.
 type Registry struct{ Dir string }
 
 // SpecPath is the file a wrapper reads its run from.
@@ -180,7 +180,7 @@ func ReadSpec(path string) (Spec, error) {
 // writeState records where the run in dir stands.
 func writeState(dir string, st State) error { return writeJSON(statePath(dir), st) }
 
-// Load is run id as it stands now; ok is false for one with no spec.
+// Load is run id as it stands now. It answers false for one with no spec.
 func (r Registry) Load(id string) (Run, bool) {
 	spec, err := ReadSpec(r.SpecPath(id))
 	if err != nil {
@@ -261,7 +261,7 @@ func (r Registry) List() ([]Run, error) {
 }
 
 // Forget drops a run that is not live: its files, and its pointer when it
-// is still the current one. Older runs of the same service go with it.
+// is still the current one.
 func (r Registry) Forget(run Run) error {
 	if cur, ok := r.Current(run.Key(), run.Service); ok && cur.ID == run.ID {
 		if err := os.Remove(r.pointer(run.Key(), run.Service)); err != nil && !errors.Is(err, os.ErrNotExist) {

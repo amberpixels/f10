@@ -59,11 +59,11 @@ const PortRange = 1000
 type Service struct {
 	Name    string `json:"name"`
 	Command string `json:"command"`
-	// PortKind is one of the Port* words; Port is the fixed number, or the
+	// PortKind is one of the Port* words. Port is the fixed number, or the
 	// base of a task port.
 	PortKind string `json:"portKind,omitempty"`
 	Port     int    `json:"port,omitempty"`
-	// ReadyKind is one of the Ready* words; ReadyArg is the path or pattern.
+	// ReadyKind is one of the Ready* words, and ReadyArg its path or pattern.
 	ReadyKind string            `json:"readyKind,omitempty"`
 	ReadyArg  string            `json:"readyArg,omitempty"`
 	Shared    bool              `json:"shared,omitempty"`
@@ -72,8 +72,8 @@ type Service struct {
 }
 
 // PortFor is the port the service takes for a task whose tracker number is
-// number; ok is false when the port is not known ahead of the start (a free
-// port, or a task port for a task with no number).
+// number. It answers false when the port is not known ahead of the start,
+// which is a free port, or a task port for a task with no number.
 func (s Service) PortFor(number int) (int, bool) {
 	switch s.PortKind {
 	case PortFixed:
@@ -106,7 +106,7 @@ var serviceNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 
 var envNameRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-// settle reads one declaration; the error names what is wrong with it.
+// settle reads one declaration. Its error names what is wrong with it.
 func (d ServiceDecl) settle(name string) (Service, error) {
 	s := Service{Name: name, Command: strings.TrimSpace(d.Command), Dir: d.Dir, Env: d.Env}
 
@@ -265,7 +265,7 @@ func abs(n int) int {
 	return n
 }
 
-// settleServices is every declaration that settles, by name; failed gets
+// settleServices is every declaration that settles, by name. failed gets
 // each one that does not.
 func settleServices(decls map[string]ServiceDecl, failed func(name string, err error)) []Service {
 	var out []Service

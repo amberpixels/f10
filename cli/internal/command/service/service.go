@@ -1,6 +1,7 @@
-// Package service is the f10 service noun: the project's declared
-// services, such as its web app, started, stopped, listed and read through
-// the daemon, so a person, an agent and the dashboard see the same entry.
+// Package service is the f10 service noun. It starts, stops, lists and
+// reads the project's declared services, such as its web app. Every verb
+// goes through the daemon, so a person, an agent and the dashboard see the
+// same entry.
 package service
 
 import (
@@ -138,8 +139,8 @@ type env struct {
 	task   string
 }
 
-// load dials the daemon and settles the task: the one named, else the
-// branch's, else none, which is the main checkout's answer.
+// load dials the daemon and settles the task. It is the one named, else
+// the branch's. With neither there is none, as in the main checkout.
 func load(ctx context.Context, cmd *cli.Command) (env, error) {
 	t, err := target.For(ctx, cmd)
 	if err != nil {
@@ -214,8 +215,8 @@ func runStart(ctx context.Context, cmd *cli.Command) error {
 		return nil
 	}
 
-	// a log pane per service this call started; one already up keeps the
-	// pane, or the lack of one, it has
+	// a log pane per service this call started. One already up keeps the
+	// pane it has, or none
 	for _, r := range res.Msg.GetRuns() {
 		if slices.Contains(fresh, r.GetRun()) {
 			_ = e.openPane(ctx, r)

@@ -61,7 +61,7 @@ func Exec(ctx context.Context, path string, o ExecOpts) (int, error) {
 
 	w := &wrapper{spec: spec, dir: dir, log: log, notify: o.Notify}
 
-	env, err := ShellEnv(ctx, BaseEnv(processEnv()))
+	env, err := ShellEnv(ctx, BaseEnv(os.Environ()))
 	if err != nil {
 		fmt.Fprintf(
 			log,
@@ -116,8 +116,8 @@ func Exec(ctx context.Context, path string, o ExecOpts) (int, error) {
 	return code, nil
 }
 
-// commandVars are the variables a service's command gets over the shell's:
-// its port, its peers' ports, then the project's own, which win.
+// commandVars are the variables a service's command gets over the shell's.
+// They are its port and its peers' ports, then the project's own, which win.
 func commandVars(spec Spec, peers func() map[string]int) map[string]string {
 	vars := map[string]string{}
 
@@ -263,7 +263,7 @@ func probe(ctx context.Context, r Ready, port int) bool {
 	if r.Kind == facts.ReadyHTTP {
 		client := http.Client{
 			Timeout: 2 * time.Second,
-			// a redirect is an answer; following it could leave the service
+			// a redirect is an answer, and following it could leave the service
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		}
 
