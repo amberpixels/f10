@@ -10,45 +10,6 @@ export const planned = (t: DayTask) => t.state === DayTaskState.PLANNED || t.sta
 /** anchor is where a task stands in the page, for a link to it. */
 export const anchor = (task: string) => `day-task-${task}`;
 
-/** The radius of a task's circle: the smallest and the largest it is drawn. */
-export const R_MIN = 8;
-export const R_MAX = 24;
-/** A change this large or larger draws at R_MAX. */
-const LINES_MAX = 2000;
-
-/**
- * radius is the circle of a change of that many lines. Its area follows the
- * size, between a floor that keeps a one-line change visible and a ceiling
- * that keeps a huge one on the page.
- */
-export function radius(lines: number): number {
-  const share = Math.min(1, Math.max(0, lines) / LINES_MAX);
-  return Math.sqrt(R_MIN * R_MIN + share * (R_MAX * R_MAX - R_MIN * R_MIN));
-}
-
-/** How many groups get a colour of their own. Past it they share the neutral one. */
-export const GROUP_COLOURS = 3;
-
-/** groupClass is the colour class of the group at index i of the Day's groups. */
-export function groupClass(i: number): string {
-  return i >= 0 && i < GROUP_COLOURS ? `g${i}` : "gx";
-}
-
-/** A run is neighbouring tasks of one group: where it starts and how many it holds. */
-export type GroupRun = { name: string; start: number; length: number };
-
-/** groupRuns is the runs of a Day's tasks, by each task's group in order. A task with no group is in none. */
-export function groupRuns(groups: string[]): GroupRun[] {
-  const out: GroupRun[] = [];
-  groups.forEach((name, i) => {
-    const last = out[out.length - 1];
-    if (!name) return;
-    if (last && last.name === name && last.start + last.length === i) last.length++;
-    else out.push({ name, start: i, length: 1 });
-  });
-  return out;
-}
-
 /** How long before its end a window starts to warn. */
 export const WARN_MS = 60 * 60 * 1000;
 

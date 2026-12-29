@@ -1,0 +1,18 @@
+.f-daytip {
+  display: grid;
+  gap: 2px;
+  padding: 4px;
+  font: var(--text-small);
+}
+
+.f-daytip b {
+  font-weight: 600;
+}
+
+.f-merged-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ok);
+  text-decoration: none;
+}

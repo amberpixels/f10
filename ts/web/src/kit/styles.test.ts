@@ -5,8 +5,7 @@ import { expect, it } from "vitest";
 const sheets = ["../kit", "../task", "../shell", "../agents", "../services", "../views", "../today"].flatMap((dir) => {
   const at = join(import.meta.dirname, dir);
   return readdirSync(at)
-    // the old timeline keeps its own colours until its successor replaces it
-    .filter((f) => f.endsWith(".css") && f !== "timeline.css")
+    .filter((f) => f.endsWith(".css"))
     .map((f) => join(at, f));
 });
 

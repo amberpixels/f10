@@ -481,8 +481,8 @@ func validWindow(w *f10v1.DayWindow, zone string) error {
 	return nil
 }
 
-// labelMax is the longest label a proposal may give a task: two short lines
-// under a circle.
+// labelMax is the longest label a proposal may give a task: what fits
+// a stop of the page's timeline.
 const labelMax = 40
 
 // validLabel checks a task's short name. Empty is none.

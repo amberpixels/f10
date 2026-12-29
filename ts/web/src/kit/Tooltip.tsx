@@ -7,10 +7,10 @@ import "./tooltip.css";
 
 /**
  * Tooltip shows a few words on hover and on keyboard focus. Touch never sees
- * it, so it holds nothing that is said nowhere else. children puts the props on the control.
+ * it, so it holds nothing that is said nowhere else, and no link. children puts the props on the control.
  */
 export function Tooltip(props: {
-  text: string;
+  text: ComponentChildren;
   /** The control's own id, when another machine set one: both look the control up by it. */
   triggerId?: string;
   off?: boolean;

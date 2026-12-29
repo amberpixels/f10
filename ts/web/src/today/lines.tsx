@@ -49,6 +49,8 @@ export type LineContext = {
   landed: Set<string>;
   /** today is "today", or "this day" on a page of another date. */
   today: string;
+  /** why is the reason a group gives, by its name. */
+  why?: (group: string) => string | undefined;
   /** noted leaves the group and the note out, where they stand apart. */
   noted?: boolean;
 };
@@ -81,7 +83,8 @@ export function rowLines(t: DayTask, o: LineContext): Line[] {
   }
   if (!o.noted) {
     const note = t.noteOutdated ? "" : t.note;
-    add([cap(ownGroup(t)), note].filter(Boolean).join(". "), "text");
+    const group = ownGroup(t);
+    add([cap([group, group && o.why?.(t.group)].filter(Boolean).join(": ")), note].filter(Boolean).join(". "), "text");
   }
   if (p && p.parts.length > 0) add(<>Merged before: {join(p.parts.map((x) => <PrLink key={x.number} pr={{ number: x.number, url: x.url }} />), " ")}</>);
   if (p?.left && p.move !== p.left) add(`Left: ${p.left}`);

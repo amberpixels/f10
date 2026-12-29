@@ -8,7 +8,11 @@ import { DayCandidateSchema, DayCarriedSchema, DayMovedSchema, DaySchema, DayTas
 import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
 import { CheckSchema, FinishPreviewSchema, HeadChecksSchema } from "../../../gen/f10/v1/runs_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
+import { DayBlocks } from "../today/DayBlocks";
 import { DayFinish, type Finishing } from "../today/DayFinish";
+import { MergeRail } from "../today/MergeRail";
+import { itemsOf, type Size } from "../today/order";
+import { ViewOptions } from "../today/ViewOptions";
 import { DayBody, type DayActions } from "../views/Day";
 
 const P = "github.com/acme/harbor";
@@ -82,6 +86,60 @@ const PANELS: [string, Finishing][] = [
   ["refused", finishing({ error: { reason: "Its head moved since it was shown.", fix: "look again" } })],
 ];
 
+const NAMES: [string, string][] = [
+  ["Short sign-in links in boarding texts, behind a switch", "Short links"],
+  ["Timetable tab that shows the delays of each sailing", "Delays tab"],
+  ["Refund email names the wrong port", "Refund typo"],
+  ["Replace fare sections with rules that are set per route type", "Fare rules"],
+  ["Seat map loads once per visit instead of on every step", "Seat map"],
+  ["Reopened tickets keep the date they were first finished", "Finish dates"],
+  ["Rename the crew flag in the sign-in settings", "Crew flag"],
+  ["Fare editor: one control kit, label row, comments and an AI field for every document", "Fare editor"],
+  ["Mask the personal data of customers in the dev database", "Mask customers"],
+  ["Mask crew records in the dev database", ""],
+];
+const MOVERS = [you("ready", "merge it"), you("built", "review it"), p({ step: "built", mover: "agent", move: "working on it" }), p({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }), undefined];
+
+/** A Case is a day for the timeline: a word per task, its size, "!" where it ships alone and "<n" where it lands after task n. */
+const CASES: [string, string, number][] = [
+  ["one task", "M", 0],
+  ["seven", "M M M<1 M M M M<3", 2],
+  ["eleven, all sizes", "L S S M S<1 M<1 S !XL M S<9 S", 3],
+  ["twenty, sizes not known", Array(20).fill("?").join(" "), 4],
+  ["twenty of all sizes", "S S S S S S S M M L XL M<1 S<1 S !L M M<9 S L<17 M", 4],
+  ["a chain of twenty", Array.from({ length: 20 }, (_, i) => (i ? `M<${i}` : "M")).join(" "), 0],
+  ["twenty large ones", Array(20).fill("L").join(" "), 0],
+];
+
+function Timelines() {
+  return (
+    <>
+      {CASES.map(([name, words, done]) => {
+        const specs = words.split(" ").map((w) => /^(!?)([A-Z?]+)(?:<(\d+))?$/.exec(w)!);
+        const id = (i: number) => `HB-${200 + i}`;
+        const d = create(DaySchema, {
+          next: id(1),
+          tasks: [
+            ...Array.from({ length: done }, (_, i) => task(`HB-${100 + i}`, "Landed", { state: DayTaskState.FINISHED })),
+            ...specs.map(([, alone, , after], i) =>
+              task(id(i + 1), NAMES[i % 10][0], { label: NAMES[i % 10][1], alone: !!alone, after: after ? [ref(id(Number(after)))] : [], progress: MOVERS[Math.floor((i * 5) / specs.length)] }),
+            ),
+          ],
+        });
+        const items = itemsOf(d).map((x, i) => (specs[i][2] === "?" ? x : { ...x, size: specs[i][2] as Size, known: true }));
+        return (
+          <div key={name} data-timeline={name}>
+            <h3>Timeline: {name}</h3>
+            <MergeRail day={d} project={P} items={items} />
+            <br />
+            <DayBlocks day={d} project={P} items={items} />
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 /** Today is the Day's parts with a day that has every kind of task. Its changes stay in the page. */
 export function Today() {
   const [day, setDay] = useState<Day>(today);
@@ -114,7 +172,10 @@ export function Today() {
   return (
     <section id="today">
       <h2>Today</h2>
+      <ViewOptions timeline list />
       <DayBody day={day} project={P} now={now} actions={actions} work={{ answer: true, finish: true, start: wait, forward: async () => { await wait(); return ""; }, bundle: () => ({ give: wait, needs: wait, add: wait }) }} />
+      <h2>Both timelines</h2>
+      <Timelines />
       <h2>Confirming a finish</h2>
       {PANELS.map(([name, f]) => (
         <div key={name} data-panel={name}>

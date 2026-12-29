@@ -128,11 +128,11 @@ It changes when the project switcher picks another project.
   `mine` and `others` are the board's open rows, yours and everyone else's, each grouped by whose move it is.
   Tasks that share a request are one row, which names the others under "Ships with".
   Finished rows follow the blocks in one fold, yours first, whatever the layout declares.
-- `timeline` is the Day's open tasks as circles, each with its place and its short name under it and its group named above it. The finished ones are one mark with their count.
-  The short name is the label the proposal gave the task, else its title cut to two lines.
+- `timeline` is the Day's planned tasks in merge order, as a line of keys or as blocks in steps. The reader chooses under View ([cli.md](cli.md#day)). The merged ones are one mark with their count.
+  A task shows its title, or its short name where a title does not fit. The short name is the label the proposal gave the task, else its title cut short.
   A phone draws no timeline.
   `cards` is the first task on your move in a panel of its own, then the other open tasks by whose move they are, with the field at the top that adds a task.
-  Each task's editing opens under it, one at a time. The merged tasks are folded under their count.
+  The other tasks can also be listed in merge order, under View. Each task's editing opens under it, one at a time. The merged tasks are folded under their count.
 - `moved` is the tasks put off, and `candidates` one line that counts the tasks that could join the Day and links to them.
   `left_out` is the candidates' older name: a layout that names it still loads and draws the candidates.
 - `runs` is gone with the Runs page: each row and card now draws the task's bar, which says what an agent is doing on it.

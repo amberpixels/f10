@@ -23,6 +23,7 @@ import { build, contentHeight, Refused, start, type Runner } from "../frame/page
 import { navigate, route } from "../router";
 import { scheme } from "../scheme";
 import { caller } from "../session";
+import { keysNow } from "../shell/keys";
 import { api, projects, runs, setProject } from "../store";
 import { DayBody, DayView } from "../views/Day";
 import { CandidatesView } from "../views/Candidates";
@@ -744,7 +745,9 @@ describe("the Day page with a template", () => {
     const root = mount(<DayView project={P} date="" link={frame.link} />);
     await settle();
     expect(root.querySelector("iframe.template")).not.toBeNull();
-    expect(root.querySelector(".day-timeline")).toBeNull();
+    expect(root.querySelector(".f-line")).toBeNull();
+    expect(root.querySelector(".f-viewkey")).toBeNull();
+    expect(keysNow().some((k) => k.key === "V")).toBe(false);
     const links = [...root.querySelectorAll(".f-day-head nav a")].map((a) => [a.textContent, a.getAttribute("href")]);
     expect(links).toContainEqual(["Built-in page", `/day?p=${encodeURIComponent(P)}&builtin=1`]);
 
@@ -779,6 +782,7 @@ describe("the Day page with a template", () => {
     await settle();
     expect(root.textContent).toContain("reads version 2 of the data");
     expect(root.querySelectorAll(".f-day-add").length).toBe(1);
+    expect(root.querySelectorAll(".f-viewkey").length).toBe(1);
     expect(root.querySelector('[data-block="cards"]')).not.toBeNull();
   });
 
@@ -790,7 +794,7 @@ describe("the Day page with a template", () => {
     const root = mount(<DayView project={P} date="" builtin />);
     await settle();
     expect(root.querySelector("iframe")).toBeNull();
-    expect(root.querySelector(".day-timeline")).not.toBeNull();
+    expect(root.querySelector(".f-line")).not.toBeNull();
     expect(file).not.toHaveBeenCalled();
     expect([...root.querySelectorAll(".f-day-head nav a")].map((a) => a.textContent)).toContain("Project's page");
   });
@@ -800,12 +804,12 @@ describe("a project's layout", () => {
   it("draws the Day's blocks in the declared order and leaves out the rest", () => {
     const d = day({ candidates: [create(DayCandidateSchema, { task: ref("FT-8", "Rename the flag") })] });
     const all = mount(<DayBody day={d} project={P} now={seven.getTime()} />);
-    expect(all.querySelector(".day-timeline")).not.toBeNull();
+    expect(all.querySelector(".f-line")).not.toBeNull();
     expect([...all.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["cards", "moved", "candidates"]);
 
     // left_out is the candidates' old name: a layout that still uses it draws them, once
     const some = mount(<DayBody day={d} project={P} now={seven.getTime()} blocks={["left_out", "cards", "candidates"]} />);
-    expect(some.querySelector(".day-timeline")).toBeNull();
+    expect(some.querySelector(".f-line")).toBeNull();
     expect([...some.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["candidates", "cards"]);
     expect(some.textContent).not.toContain("Split the store");
   });
@@ -979,7 +983,7 @@ describe("a project's theme", () => {
     expect(get).toHaveBeenCalledWith({ project: P });
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#0b5cad");
     // the project's layout is used too
-    expect(root.querySelector(".day-timeline")).toBeNull();
+    expect(root.querySelector(".f-line")).toBeNull();
     expect(root.querySelector('[data-block="cards"]')).not.toBeNull();
   });
 
