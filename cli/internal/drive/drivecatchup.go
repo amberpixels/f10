@@ -297,8 +297,8 @@ func (in *DriveInput) catchupBase(ctx context.Context, r *DriveRun) (stack.Catch
 }
 
 // refreshMoved replaces an f10-base-moved mark the base branch no longer
-// holds, for a base this batch runs: only its own catchup and ship turns
-// rewrite that branch, so the dependent takes the new head rather than halt.
+// holds, for a base this batch runs. Git cannot tell the batch's own replay
+// from a rebase by hand there, so either one gives the dependent the new head.
 func (in *DriveInput) refreshMoved(ctx context.Context, r *DriveRun) (bool, error) {
 	if r.Base == nil || !r.Base.opened() {
 		return false, nil

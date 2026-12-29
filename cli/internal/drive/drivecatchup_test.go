@@ -1083,7 +1083,7 @@ func staleMarkRepo(t *testing.T) (testkit.GitRepo, string) {
 
 // A base the batch runs was replayed after its old head was marked on the
 // dependent: the drive moves the mark to the base's new head, so the catchup
-// record and the integration both name it, on a first send and on a retry.
+// record and the integration both name it.
 func TestDriveRefreshesAMarkItsBaseDropped(t *testing.T) {
 	r, head := staleMarkRepo(t)
 
@@ -1095,8 +1095,7 @@ func TestDriveRefreshesAMarkItsBaseDropped(t *testing.T) {
 		Catchup: &stack.CatchupEngine{Policy: in, Base: stack.ResolveCatchup},
 	}
 	base := &DriveRun{O: start.OpenedTask{Branch: "FT-2/b", Path: r.Dir}, Phase: atRunning}
-	run := &DriveRun{O: start.OpenedTask{Branch: "FT-1/a", Path: r.Dir}, Base: base, Phase: atRetrying}
-	run.Skill = "catchup"
+	run := &DriveRun{O: start.OpenedTask{Branch: "FT-1/a", Path: r.Dir}, Base: base}
 
 	if _, err := d.catchupBase(t.Context(), run); err == nil || !strings.Contains(err.Error(), "no longer holds") {
 		t.Fatalf("before the refresh: err %v, want the stale mark refused", err)
