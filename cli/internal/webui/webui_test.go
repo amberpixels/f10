@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -118,6 +119,47 @@ func TestEmbeddedAppHasTheFrame(t *testing.T) {
 
 		if rec.Code != http.StatusOK || rec.Body.Len() == 0 {
 			t.Errorf("embedded %s = %d, %d bytes", path, rec.Code, rec.Body.Len())
+		}
+	}
+}
+
+// Every font the page names comes from the daemon as a file: the policy
+// refuses another origin and a data: address. Each family's licence is
+// served beside them.
+func TestEmbeddedFontsAreServedHere(t *testing.T) {
+	t.Parallel()
+
+	get := func(path string) (int, string) {
+		rec := httptest.NewRecorder()
+		Handler().ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
+
+		return rec.Code, rec.Body.String()
+	}
+
+	_, shell := get("/")
+
+	sheet := regexp.MustCompile(`href="(/assets/[^"]+\.css)"`).FindStringSubmatch(shell)
+	if sheet == nil {
+		t.Fatal("the shell names no stylesheet")
+	}
+
+	_, css := get(sheet[1])
+
+	urls := regexp.MustCompile(`url\(["']?([^"')]+)`).FindAllStringSubmatch(css, -1)
+	if len(urls) == 0 {
+		t.Fatal("the stylesheet names no font")
+	}
+
+	for _, u := range urls {
+		if code, _ := get(u[1]); !strings.HasPrefix(u[1], "/assets/") || code != http.StatusOK {
+			t.Errorf("%.80s = %d, want a file of the daemon's", u[1], code)
+		}
+	}
+
+	for _, family := range []string{"next", "mono"} {
+		code, text := get("/assets/atkinson-hyperlegible-" + family + "-LICENSE.txt")
+		if code != http.StatusOK || !strings.Contains(text, "SIL Open Font License") {
+			t.Errorf("the licence of %s = %d", family, code)
 		}
 	}
 }

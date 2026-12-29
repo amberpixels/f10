@@ -128,6 +128,8 @@ func TestResolveProblems(t *testing.T) {
 		"wrong kind":     {Decl{Theme: ThemeDecl{Logo: "logo.html"}}, "is not an image"},
 		"unserved kind":  {Decl{Theme: ThemeDecl{Fonts: map[string]string{"body": "notes.txt"}}}, "not a kind of file"},
 		"template":       {Decl{Pages: map[string]PageDecl{"day": {Template: "gone.html"}}}, "dashboard.pages.day.template"},
+		"on a stripe":    {Decl{Theme: ThemeDecl{Colors: map[string]string{"stripe": "#333333"}}}, "text on stripe has a contrast"},
+		"on the frame":   {Decl{Theme: ThemeDecl{Dark: map[string]string{"frame-text": "#222222"}}}, "frame-text on frame has a contrast"},
 		"contrast":       {Decl{Theme: ThemeDecl{Colors: map[string]string{"text": "#eeeeee"}}}, "text on bg has a contrast"},
 	} {
 		r := Resolve(c.decl, []string{dir})
@@ -151,18 +153,39 @@ func TestResolveProblems(t *testing.T) {
 	}
 }
 
-// The defaults a declared colour is measured against are the stylesheet's own.
-func TestDefaultsMatchTheStylesheet(t *testing.T) {
+// A theme of the names that came before the design is measured on what it
+// declares alone, since the client fits the rest to it.
+func TestAnOlderThemeHasNoFalseProblem(t *testing.T) {
 	t.Parallel()
 
-	css, err := os.ReadFile("../../../ts/web/src/style.css")
+	for name, colors := range map[string]map[string]string{
+		"a dark ground":   {"bg": "#101418", "surface": "#181d22", "text": "#eeeeee"},
+		"an accent alone": {"accent": "#0b5cad"},
+	} {
+		d := Decl{Theme: ThemeDecl{Colors: colors}}
+		if bad := d.Check(); len(bad) != 0 {
+			t.Errorf("%s is refused: %q", name, bad)
+		}
+
+		if r := Resolve(d, nil); len(r.Problems) != 0 {
+			t.Errorf("%s: problems = %q", name, r.Problems)
+		}
+	}
+}
+
+// The defaults a declared colour is measured against are the design's own.
+func TestDefaultsMatchTheDesign(t *testing.T) {
+	t.Parallel()
+
+	css, err := os.ReadFile("../../../docs/design-system/tokens.css")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	blocks := regexp.MustCompile(`(?s):root \{(.*?)\n\s*\}`).FindAllStringSubmatch(string(css), 2)
+	blocks := regexp.MustCompile(`(?s)\[data-theme="(?:light|dark)"\] \{(.*?)\n\}`).
+		FindAllStringSubmatch(string(css), 2)
 	if len(blocks) != 2 {
-		t.Fatalf("found %d :root blocks, want the light and the dark", len(blocks))
+		t.Fatalf("found %d sets of colours, want the light and the dark", len(blocks))
 	}
 
 	for i, defaults := range []map[string]string{lightDefaults, darkDefaults} {

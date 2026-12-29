@@ -45,7 +45,7 @@ body {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--text);
   font: inherit;
   font-weight: 600;
   text-align: left;

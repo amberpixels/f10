@@ -7,12 +7,16 @@ const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 export default defineConfig({
   root: here("."),
   publicDir: here("public"),
+  // the design's tokens are read from docs/, and the packages from ts/
+  server: { fs: { allow: [here("../..")] } },
   build: {
     outDir: here("../../cli/internal/webui/dist"),
     emptyOutDir: true,
     target: "es2022",
     sourcemap: false,
     reportCompressedSize: false,
+    // the daemon's policy refuses a data: font, so no asset is inlined
+    assetsInlineLimit: 0,
   },
   test: {
     environment: "happy-dom",

@@ -79,21 +79,35 @@ Reload the page to see it.
 
 ## Theme
 
-The colour tokens are the ten the client draws everything from:
+The colour tokens are the ones the client draws everything from:
 
 | token | where it is used |
 |---|---|
+| `frame`, `frame-text` | the band around the pages, and the text on it |
 | `bg` | the page |
-| `surface` | cards and forms |
-| `text` | text |
+| `surface` | cards, forms and inputs, and the text on a filled `ok`, `warn`, `bad` or `agent` |
+| `stripe` | every second row of a list |
+| `raised` | a list's head, and the tab or row that is picked |
+| `text` | text and links |
 | `muted` | secondary text |
-| `line` | borders |
-| `accent` | links, buttons and the next task's ring |
+| `line` | hairlines |
+| `line-strong` | the edges of inputs and quiet buttons |
+| `accent` | what is yours to do: the main button, the inbox count, your move. Always a fill, never the colour of words |
 | `accent-text` | text on `accent` |
-| `ok`, `bad`, `warn` | green checks, errors, warnings |
+| `agent` | what an agent is doing |
+| `ok`, `warn`, `bad` | green checks, warnings, errors |
+| `merged` | a merged request |
+| `focus` | the ring around the control that has the keyboard |
+
+`frame`, `frame-text`, `stripe` and `merged` can be set and a template can use them, but no built-in page draws them yet.
 
 `colors` applies under the light scheme and `dark` under the dark one.
-A token a scheme does not set keeps the built-in colour.
+A token a scheme does not set keeps the built-in colour, unless that would not read beside the ones it sets:
+
+- An `accent` with no `accent-text` gets white or the built-in dark text, whichever reads better.
+- A scheme that sets `bg`, `surface` or `text` gets a `stripe`, a `raised`, a `line` and a `line-strong` mixed from its own `text` and `surface`.
+- In such a scheme, `muted`, `agent`, `ok`, `warn`, `bad`, `merged` and `focus` keep the built-in colour where it reads on that ground.
+  Where it does not, they are mixed with the scheme's `text`.
 
 A font is one file per role.
 A variable font covers every weight, and a single-weight file gets a bold the browser draws.
@@ -150,6 +164,8 @@ The page's header, its date links and its project picker stay built in.
 
 Scripts run in the order the file lists them, after the body is in place.
 Every colour token is set on the template's root element, as the page around it draws them, so a stylesheet can use `var(--accent)`.
+They are set again when the system switches between light and dark.
+Use `accent` as a fill under `accent-text`: the built-in one is yellow, which does not read as words on a light page.
 The frame is as tall as the template's content and has no scrolling of its own.
 A height in `vh` inside it measures the frame, not the screen, so size the content by itself.
 
@@ -164,7 +180,8 @@ A template's scripts get one global, `f10`:
 | `f10.onData(fn)` | calls `fn(data)` with each new copy of the Day |
 | `f10.act(name, args)` | asks for one change; a promise that resolves when it is saved and rejects with the reason when it is refused |
 | `f10.open(task)` | opens the built-in card of a task in the Day, by its id |
-| `f10.theme.colors` | the colour tokens as the page draws them |
+| `f10.theme.colors` | the colour tokens as the page draws them now |
+| `f10.theme.scheme` | `light` or `dark`, the scheme the page is in |
 
 The Day's state lives in the dashboard, not in the template.
 After a change, and whenever the Day changes on another device or on the host, `onData` brings the new Day.

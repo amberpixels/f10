@@ -1,36 +1,3 @@
-:root {
-  --bg: #f7f5f1;
-  --surface: #ffffff;
-  --text: #1d1a16;
-  --muted: #6b645b;
-  --line: #e2ddd5;
-  --accent: #b86e0d;
-  --accent-text: #ffffff;
-  --ok: #2f7d3a;
-  --bad: #b3261e;
-  --warn: #9a6400;
-  --radius: 10px;
-  color-scheme: light dark;
-  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* a project's theme sets --font-body, --font-heading and --font-mono */
-  font-family: var(--font-body, system-ui, -apple-system, "Segoe UI", sans-serif);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #16130f;
-    --surface: #211d18;
-    --text: #efe9e1;
-    --muted: #a49b8f;
-    --line: #3a342c;
-    --accent: #f0a23a;
-    --accent-text: #16130f;
-    --ok: #6cc77a;
-    --bad: #ff8a80;
-    --warn: #f0c060;
-  }
-}
-
 * {
   box-sizing: border-box;
 }
@@ -38,44 +5,61 @@
 html,
 body {
   margin: 0;
-  background: var(--bg);
+}
+
+/* the root keeps the browser's 16px, which the rem lengths below are measured in */
+body {
   color: var(--text);
+  font: var(--text-body);
 }
 
 a {
-  color: var(--accent);
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--font-heading, inherit);
   margin: 0;
   line-height: 1.2;
 }
 
 h2 {
-  font-size: 1.15rem;
+  font: var(--text-title-section);
 }
 
 h3 {
-  font-size: 0.95rem;
+  font: var(--text-row-title);
   color: var(--muted);
   margin: 12px 0 6px;
 }
 
+/* after the shorthands above, which name the body font: a project's theme may set --font-heading apart from it */
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading, var(--font-body));
+}
+
 code,
 pre {
-  font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
-  font-size: 0.9em;
+  font-family: var(--font-mono);
+  font-size: max(0.9em, 13px);
 }
 
 .muted {
   color: var(--muted);
-}
-
-.small {
-  font-size: 0.85rem;
 }
 
 .center {
@@ -95,8 +79,8 @@ button {
   font: inherit;
   min-height: 44px;
   padding: 0 18px;
-  border: 0;
-  border-radius: var(--radius);
+  border: 1px solid var(--accent-text);
+  border-radius: var(--radius-m);
   background: var(--accent);
   color: var(--accent-text);
   font-weight: 600;
@@ -109,29 +93,34 @@ button:disabled {
 }
 
 button.link {
+  border-color: transparent;
   background: none;
-  color: var(--accent);
+  color: var(--text);
   padding: 0 8px;
-  font-weight: 500;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 input,
 textarea,
 select {
   font: inherit;
+  /* a phone zooms into a field under 16px */
+  font-size: 16px;
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
   color: var(--text);
 }
 
 label {
+  font: var(--text-small);
   display: grid;
   gap: 4px;
-  font-size: 0.9rem;
   color: var(--muted);
 }
 
@@ -145,7 +134,7 @@ label > select {
   display: block;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-l);
   padding: 12px 14px;
   margin: 0 0 10px;
   /* a url or a token in an ask would widen the page past a phone's screen */
@@ -189,8 +178,8 @@ label > select {
 }
 
 .brand {
+  font: var(--text-title-section);
   font-weight: 800;
-  font-size: 1.2rem;
   text-decoration: none;
   color: var(--text);
 }
@@ -249,6 +238,7 @@ label > select {
 }
 
 .tabs a {
+  font: var(--text-small);
   flex: 1;
   min-height: 52px;
   display: flex;
@@ -258,11 +248,12 @@ label > select {
   text-decoration: none;
   color: var(--muted);
   font-weight: 600;
-  font-size: 0.9rem;
 }
 
 .tabs a.on {
-  color: var(--accent);
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 700;
 }
 
 /* the phone's bar: entries take their own width, so a badge widens its tab
@@ -275,20 +266,23 @@ label > select {
 }
 
 .bottom .tabs button {
+  font: var(--text-small);
   min-height: 52px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  border: 0;
   border-radius: 0;
   background: none;
   color: var(--muted);
-  font-size: 0.9rem;
 }
 
 .bottom .tabs button.on,
 .bottom .tabs button[aria-expanded="true"] {
-  color: var(--accent);
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 700;
 }
 
 .more {
@@ -314,16 +308,19 @@ label > select {
 }
 
 .more a.on {
-  color: var(--accent);
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 700;
 }
 
 .badge {
-  background: var(--bad);
-  color: #fff;
-  border-radius: 999px;
+  font: var(--text-caption);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+  border-radius: var(--radius-s);
   min-width: 20px;
   padding: 0 6px;
-  font-size: 0.75rem;
   line-height: 20px;
   text-align: center;
 }
@@ -351,12 +348,8 @@ label > select {
   .side .tabs a {
     justify-content: flex-start;
     padding: 0 12px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-m);
     min-height: 44px;
-  }
-
-  .side .tabs a.on {
-    background: var(--bg);
   }
 
   .bottom {
@@ -401,7 +394,8 @@ label > select {
 }
 
 .run.has-ask {
-  border-color: var(--accent);
+  border-color: var(--text);
+  box-shadow: inset 4px 0 0 var(--accent);
 }
 
 .phases {
@@ -410,10 +404,10 @@ label > select {
 }
 
 .phase {
+  font: var(--text-caption);
   width: 20px;
   height: 20px;
-  border-radius: 5px;
-  font-size: 0.7rem;
+  border-radius: var(--radius-s);
   font-weight: 700;
   display: inline-grid;
   place-items: center;
@@ -423,44 +417,44 @@ label > select {
 }
 
 .phase.running {
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--agent);
+  color: var(--surface);
 }
 
 .phase.done,
 .phase.prior {
   background: var(--ok);
-  color: #fff;
+  color: var(--surface);
 }
 
 .phase.failed,
 .phase.partial {
   background: var(--bad);
-  color: #fff;
+  color: var(--surface);
 }
 
 .phase.blocked {
   background: var(--warn);
-  color: #000;
+  color: var(--surface);
 }
 
 .stopped p {
+  font: var(--text-small);
   margin: 4px 0;
-  font-size: 0.9rem;
 }
 
 .ask-line {
-  color: var(--accent);
+  color: var(--text);
   font-weight: 600;
 }
 
 .checks {
+  font: var(--text-small);
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
   margin-top: 6px;
-  font-size: 0.9rem;
 }
 
 .failed-check {
@@ -469,10 +463,10 @@ label > select {
 }
 
 .tag {
+  font: var(--text-caption);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   padding: 0 8px;
-  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -514,15 +508,15 @@ legend {
 }
 
 .option {
+  font: var(--text-body);
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-m);
   color: var(--text);
-  font-size: 1rem;
 }
 
 .option input {
@@ -531,7 +525,8 @@ legend {
 }
 
 .option.chosen {
-  border-color: var(--accent);
+  border-color: var(--text);
+  background: var(--raised);
 }
 
 .gates {
@@ -566,7 +561,7 @@ legend {
   overflow-wrap: anywhere;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-l);
   padding: 4px 16px;
 }
 
@@ -574,7 +569,7 @@ legend {
   overflow-x: auto;
   padding: 10px;
   background: var(--bg);
-  border-radius: 6px;
+  border-radius: var(--radius-m);
 }
 
 pre.prose {
@@ -598,7 +593,8 @@ pre.prose {
   width: 100%;
   height: 80vh;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-m);
+  /* a report is a document with styles of its own, and one with no dark set is read on white */
   background: #fff;
 }
 
@@ -612,7 +608,7 @@ pre.prose {
 
 .shot {
   max-width: 100%;
-  border-radius: var(--radius);
+  border-radius: var(--radius-m);
 }
 
 .toggle {
@@ -631,7 +627,7 @@ pre.prose {
 .toggle button.on {
   background: var(--accent);
   color: var(--accent-text);
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 
 .login {
@@ -650,17 +646,17 @@ pre.prose {
 }
 
 .login h1 {
-  font-size: 2rem;
+  font: var(--text-title-page);
 }
 
 .done-fold > summary {
+  font: var(--text-small);
   cursor: pointer;
   min-height: 44px;
   display: flex;
   align-items: center;
   color: var(--muted);
   font-weight: 600;
-  font-size: 0.9rem;
 }
 
 .send {
@@ -677,8 +673,8 @@ pre.prose {
 }
 
 .agent-working {
-  color: var(--accent);
-  border-color: var(--accent);
+  color: var(--agent);
+  border-color: var(--agent);
 }
 
 .agent-blocked {
@@ -700,10 +696,9 @@ pre.prose {
 }
 
 .ref-id {
+  font: var(--text-id);
   margin-left: 0.4em;
   color: var(--muted);
-  font-size: 0.85em;
-  font-weight: 400;
   white-space: nowrap;
 }
 
@@ -799,19 +794,17 @@ pre.prose {
   --gx: var(--muted);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-l);
   padding: 8px 12px;
   margin-bottom: 0.75rem;
   /* the track fits its box at any width, so nothing here scrolls sideways */
   overflow: hidden;
 }
 
-@media (prefers-color-scheme: dark) {
-  .day-timeline {
-    --g0: #338ced;
-    --g1: #e76624;
-    --g2: #00a888;
-  }
+[data-theme="dark"] .day-timeline {
+  --g0: #338ced;
+  --g1: #e76624;
+  --g2: #00a888;
 }
 
 .day-timeline svg {
@@ -901,8 +894,8 @@ ul.candidates {
 
 /* a bundle opened to its members: a row each, with its own bar and sign-off */
 .bundle {
+  font: var(--text-small);
   margin-top: 6px;
-  font-size: 0.9rem;
 }
 
 .bundle > summary {
@@ -945,7 +938,7 @@ ul.candidates {
 }
 
 .signoff-who {
-  font-size: 0.85rem;
+  font: var(--text-small);
 }
 
 .signoff-who > summary {
@@ -962,12 +955,12 @@ ul.candidates {
 }
 
 .day-band {
+  font: var(--text-caption);
   grid-row: 1;
   align-self: end;
   margin: 0 6px;
   padding-bottom: 2px;
   border-bottom: 3px solid var(--g);
-  font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.2;
   overflow: hidden;
@@ -1019,6 +1012,7 @@ ul.candidates {
 }
 
 .day-name {
+  font: var(--text-caption);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -1029,7 +1023,6 @@ ul.candidates {
   overflow-wrap: normal;
   text-overflow: ellipsis;
   text-align: center;
-  font-size: 0.8rem;
   line-height: 1.25;
 }
 
@@ -1044,7 +1037,7 @@ ul.candidates {
 }
 
 .day-next-word {
-  font-size: 11px;
+  font: var(--text-caption);
   font-weight: 600;
 }
 
@@ -1107,13 +1100,13 @@ ul.candidates {
 }
 
 .day-legend {
+  font: var(--text-small);
   list-style: none;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
   margin: 6px 0 0;
   padding: 0;
-  font-size: 0.85rem;
 }
 
 .day-swatch {
@@ -1137,18 +1130,16 @@ ul.candidates {
   background: var(--g2, #00b894);
 }
 
-@media (prefers-color-scheme: dark) {
-  .day-swatch.g0 {
-    background: var(--g0, #338ced);
-  }
+[data-theme="dark"] .day-swatch.g0 {
+  background: var(--g0, #338ced);
+}
 
-  .day-swatch.g1 {
-    background: var(--g1, #e76624);
-  }
+[data-theme="dark"] .day-swatch.g1 {
+  background: var(--g1, #e76624);
+}
 
-  .day-swatch.g2 {
-    background: var(--g2, #00a888);
-  }
+[data-theme="dark"] .day-swatch.g2 {
+  background: var(--g2, #00a888);
 }
 
 .day-cards {
@@ -1164,7 +1155,7 @@ ul.candidates {
 }
 
 .day-card:target {
-  border-color: var(--accent);
+  border-color: var(--text);
 }
 
 .day-ordinal {
@@ -1184,8 +1175,8 @@ ul.candidates {
 }
 
 .day-edit {
+  font: var(--text-small);
   margin-top: 6px;
-  font-size: 0.85rem;
 }
 
 .day-edit > summary {
@@ -1194,6 +1185,7 @@ ul.candidates {
 }
 
 .day-controls {
+  font: var(--text-small);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1201,7 +1193,6 @@ ul.candidates {
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--line);
-  font-size: 0.85rem;
 }
 
 .day-controls .inline {
@@ -1240,8 +1231,8 @@ ul.candidates {
 }
 
 .pick-section {
+  font: var(--text-small);
   margin: 0.75rem 0 0.25rem;
-  font-size: 0.85rem;
   color: var(--muted);
 }
 
@@ -1280,10 +1271,10 @@ ul.candidates {
 }
 
 .pick-warn {
+  font: var(--text-small);
   padding: 6px 10px;
   border: 1px solid var(--line);
-  border-radius: 6px;
-  font-size: 0.9rem;
+  border-radius: var(--radius-m);
 }
 
 .pick-text {
@@ -1321,8 +1312,9 @@ ul.candidates {
 }
 
 button.quiet {
+  border-color: var(--line-strong);
   background: transparent;
-  color: var(--muted);
+  color: var(--text);
 }
 
 .me-row .run-head {
@@ -1351,21 +1343,24 @@ button.quiet {
 /* The bar: how far a task is. Its colour is the mover's, said again in a
    word and a mark, and a blocked step is hatched. */
 .bar {
+  font: var(--text-small);
   --bar-color: var(--muted);
+  /* the words and the edge, apart from the fill: yellow is no colour for either */
+  --bar-ink: var(--bar-color);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
   margin: 4px 0;
-  font-size: 0.85rem;
 }
 
 .bar.mover-person {
   --bar-color: var(--accent);
+  --bar-ink: var(--text);
 }
 
 .bar.mover-agent {
-  --bar-color: var(--ok);
+  --bar-color: var(--agent);
 }
 
 .bar.mover-blocked {
@@ -1380,7 +1375,7 @@ button.quiet {
 .bar-step {
   width: 18px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-s);
   border: 1px solid var(--line);
   box-sizing: border-box;
 }
@@ -1392,7 +1387,7 @@ button.quiet {
 
 .bar-step.at {
   background: var(--bar-color);
-  border-color: var(--bar-color);
+  border-color: var(--bar-ink);
 }
 
 .bar.mover-blocked .bar-step.at {
@@ -1404,7 +1399,7 @@ button.quiet {
 }
 
 .bar-mover {
-  color: var(--bar-color);
+  color: var(--bar-ink);
   font-weight: 600;
 }
 
@@ -1427,8 +1422,8 @@ button.quiet {
   border-top: 0;
 }
 
-.service-row.on strong {
-  color: var(--accent);
+.service-row.on {
+  background: var(--raised);
 }
 
 .service-actions {
@@ -1443,10 +1438,10 @@ button.quiet {
 }
 
 .service-log pre {
+  font: var(--text-log);
   margin: 8px 0 0;
   max-height: 70vh;
   overflow: auto;
-  font-size: 12px;
   white-space: pre-wrap;
 }
 
