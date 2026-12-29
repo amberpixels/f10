@@ -42,6 +42,9 @@ type Shipment struct {
 	Plan    string `json:"plan,omitempty"`
 	Handoff string `json:"handoff,omitempty"`
 	Demo    string `json:"demo,omitempty"`
+	// Stuck is a running batch's note that the task's agent shows as working
+	// long after its run reported
+	Stuck string `json:"stuck,omitempty"`
 
 	Verdicts []verdictPath `json:"verdicts,omitempty"`
 	Reviews  []reviewPath  `json:"reviews,omitempty"`
@@ -166,11 +169,15 @@ func (s *Shipment) PRLine() string {
 
 // stateFacts is the pr state row, when the host was asked.
 func (s *Shipment) stateFacts() []render.Fact {
-	if line := s.PRLine(); line != "" {
-		return []render.Fact{RunFact("pr state", line, lipgloss.NewStyle())}
+	var rows []render.Fact
+
+	for _, kv := range [][2]string{{"pr state", s.PRLine()}, {"stuck", s.Stuck}} {
+		if kv[1] != "" {
+			rows = append(rows, RunFact(kv[0], kv[1], lipgloss.NewStyle()))
+		}
 	}
 
-	return nil
+	return rows
 }
 
 // verdictPath is a judge verdict file the facts block links, by its subject.

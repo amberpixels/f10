@@ -46,7 +46,7 @@ func TestBackgroundMarkFollowsTheTurns(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			env := testEnv(t)
 			if tc.run {
-				withRun(t, env, "s1")
+				withRun(t, env)
 			}
 
 			for _, raw := range tc.events {

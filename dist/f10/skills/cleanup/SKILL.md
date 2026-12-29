@@ -175,13 +175,14 @@ The last one's plan is still written, marked `Reproduction: unconfirmed`, so the
 
 ## A turn ends at its report
 
-The daemon reads an idle agent as a turn that has ended, so a turn that ends before its report reads as one that stopped without reporting.
-When the hooks saw that turn end, the daemon sends the step again as a failed attempt.
-So ending early costs a turn, and the third such turn with no progress halts.
+The daemon takes a turn that ends before its report as a failed attempt and sends the step again.
+The third such turn with no progress halts.
 A driven turn ends in only three ways: the step's report, an ask, or a failure.
 
-- Run verify and every other long command in the foreground, with a raised `timeout` where needed.
-- A command that must run in the background is waited on in the same turn, with a Monitor until-loop on its exit.
+- Run verify and other long commands in the foreground, with a raised `timeout`.
+- Wait for a background command in the same turn, with a Monitor until-loop on its exit.
+- Wait for a subagent by its own report, never by polling its output file, which may never end.
+- Stop every shell before the turn ends, a command moved to the background included, because the agent shows as working under it.
 - Stay inside the session's existing permissions, because a permission dialog cannot travel through run state.
 
 ## The answer

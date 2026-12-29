@@ -78,6 +78,10 @@ type Run struct {
 	// Stop is the kind of stop a ship left, StopGuard for its catchup guard,
 	// so a drive need not guess it from the stop's shape
 	Stop string `json:"stop,omitempty"`
+	// StoppedAt is when a phase last stopped, since any later write moves
+	// Updated alone; stopping has Save stamp it
+	StoppedAt time.Time `json:"stopped_at,omitzero"`
+	stopping  bool
 	// Done is the phaseless step (catchup) whose report is out, DoneAt when;
 	// a reader compares DoneAt, since any later write moves Updated alone
 	Done   string    `json:"done,omitempty"`
@@ -216,6 +220,22 @@ type Wait struct {
 	Reason string `json:"reason"`
 	Tool   string `json:"tool,omitempty"`
 	UseID  string `json:"tool_use_id,omitempty"`
+	// At is when it opened, zero from a release that kept no time
+	At time.Time `json:"at,omitzero"`
+	// PromptID is the prompt whose turn opened it, to compare with the
+	// session's last one: the async Stop can land after a newer prompt
+	PromptID string `json:"prompt_id,omitempty"`
+	// Left is what the ended turn left running. Nil is not known, and empty
+	// is nothing, so it is written either way
+	Left []LeftTask `json:"left"`
+}
+
+// A LeftTask is background work still running as a turn ended, as Claude
+// Code's Stop payload lists it; Command is set for a shell.
+type LeftTask struct {
+	Type        string `json:"type"`
+	Description string `json:"description,omitempty"`
+	Command     string `json:"command,omitempty"`
 }
 
 // TurnEnded reports a wait opened by the turn's end, normal or on an API
@@ -344,6 +364,10 @@ func Load(path string) (*Run, error) {
 			r.Wait = value
 		case "stop":
 			r.Stop = value
+		case "stopped_at":
+			if n, err := strconv.ParseInt(value, 10, 64); err == nil && n > 0 {
+				r.StoppedAt = time.Unix(n, 0)
+			}
 		case "done":
 			r.Done = value
 		case "turn":

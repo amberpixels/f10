@@ -1335,7 +1335,7 @@ On a platform without `flock` nothing is exclusive.
 Lock files are never deleted.
 
 **List and stop.**
-`f10 status --batches` prints the newest 20 batches (`--all` for every one, `--json` for the records), each with its number, its time, `running (pid …)`, `stopped`, `done` or `cancelled`, its command line, and a row per task: its outcome, else `queued` or `running <skill>` while its batch runs, else `stopped at <skill>` or `not reached`.
+`f10 status --batches` prints the newest 20 batches (`--all` for every one, `--json` for the records), each with its number, its time, `running (pid …)`, `stopped`, `done` or `cancelled`, its command line, and a row per task: its outcome, else `queued`, `running <skill>` or `<skill> stuck: <why>` while its batch runs, else `stopped at <skill>` or `not reached`.
 A join not opened yet reads `waiting for A and B to merge`, or under `--plan`, `waiting for A to save a plan`.
 A running batch that no client follows reads `running (pid …), not followed: f10 status --follow follows it`.
 A client is a start, a resume, `f10 status --follow` or `f10 daemon logs -f`.
@@ -1530,7 +1530,7 @@ A cancelled record is never picked up again: the same command line starts a new 
    Herdr's `done` lasts from the previous turn until someone looks, so it proves nothing.
    No sign within two minutes halts the task, because a prompt never taken may sit under a startup dialog that typing it again could answer.
    A workspace that still shows no agent status by then halts it too.
-   Once the agent is idle again, the run says how the turn ended:
+   Once the agent is idle again, or its reported turn has surely ended with only a shell or a monitor left running, the run says how the turn ended:
    - **blocked with an ask** - the question is printed with its options and kept in the inbox (**Inbox** below), naming this batch.
      The batch keeps prompting every other task: a guard stop still gets its catchup, a base still releases its dependents.
      Once nothing else can move (every other task ended, asking, or held on its base), it prints every task's ask and the command that answers them all, and exits **4**;

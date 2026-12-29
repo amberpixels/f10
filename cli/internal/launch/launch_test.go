@@ -116,7 +116,7 @@ func TestPromptCheckedTrustsThePromptMark(t *testing.T) {
 		dir := t.TempDir()
 		t.Setenv("F10_STATE_DIR", dir)
 
-		if err := state.MarkPrompt(dir, "s", testkit.FwdWT, time.Now().Add(time.Minute)); err != nil {
+		if err := state.MarkPrompt(dir, "s", testkit.FwdWT, "", time.Now().Add(time.Minute)); err != nil {
 			t.Fatal(err)
 		}
 

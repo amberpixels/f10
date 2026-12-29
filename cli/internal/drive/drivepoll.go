@@ -11,7 +11,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
-	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -102,7 +101,7 @@ func (in *DriveInput) poll(
 	// a prompt the input box held back goes again once the agent rests: a
 	// turn now is the user's own message, not the skill
 	if r.held != "" && r.Phase == atRunning {
-		if ws.Status == agentctl.StatusWorking {
+		if ws.Status == agentctl.StatusWorking && !in.resting(ctx, r) {
 			return nil
 		}
 
@@ -118,10 +117,16 @@ func (in *DriveInput) poll(
 
 	switch ws.Status {
 	case agentctl.StatusWorking:
-		r.begun, r.idleSince = true, time.Time{}
+		// a finished turn's leftover shell shows as working too
+		if over, err := in.lingers(ctx, r, ws, run, since); err != nil || !over {
+			return err
+		}
 
-		return nil
+		if in.staleAttach(ctx, r, run, since) {
+			return in.next(ctx, r)
+		}
 	case agentctl.StatusIdle, agentctl.StatusDone:
+		in.unstick(r)
 	default:
 		// Herdr shows no agent yet: the start window bounds this wait too
 		if !r.begun && now.Sub(r.SentAt) > startWindow {
@@ -145,15 +150,7 @@ func (in *DriveInput) poll(
 	}
 
 	if !r.begun && !recent {
-		in.retryEnter(ctx, r)
-
-		if now.Sub(r.SentAt) > startWindow {
-			// a prompt never taken may sit under a startup dialog, so it is not typed again
-			return in.settle(ctx, r, run, halted(id, skill, fmt.Sprintf(
-				"the agent in workspace %s did not take the prompt within %s", workspaceName(ws), startWindow)), false)
-		}
-
-		return nil
+		return in.untaken(ctx, r, ws, run)
 	}
 
 	r.begun = true
@@ -254,6 +251,20 @@ func (in *DriveInput) poll(
 	return in.next(ctx, r)
 }
 
+// untaken waits for the agent to take the prompt just sent, up to the start
+// window. A prompt never taken may sit under a startup dialog, so it is not
+// typed again.
+func (in *DriveInput) untaken(ctx context.Context, r *DriveRun, ws *agentctl.Workspace, run *state.Run) error {
+	in.retryEnter(ctx, r)
+
+	if in.Now().Sub(r.SentAt) <= startWindow {
+		return nil
+	}
+
+	return in.settle(ctx, r, run, halted(r.Task.Ref.ID, r.Skill, fmt.Sprintf(
+		"the agent in workspace %s did not take the prompt within %s", workspaceName(ws), startWindow)), false)
+}
+
 // guardAgain halts a ship whose guard conflicted the same way three times
 // after the drive's catchups, or nil to catch up again; a mark git cannot
 // read is left to next, which halts.
@@ -321,7 +332,7 @@ func (in *DriveInput) turnEnded(ctx context.Context, r *DriveRun, run *state.Run
 		return ""
 	}
 
-	if ready, err := launch.InputReady(ctx, r.O.Path, r.Task.Ref.ID, r.Task.Suffix); err != nil || !ready {
+	if !in.inputReady(ctx, r) {
 		return ""
 	}
 

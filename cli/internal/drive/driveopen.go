@@ -404,6 +404,7 @@ func (in *DriveInput) next(ctx context.Context, r *DriveRun) error {
 		}
 
 		r.handing = true
+		in.stuckBehind(r)
 		in.enter(r, atWaiting)
 
 		return nil

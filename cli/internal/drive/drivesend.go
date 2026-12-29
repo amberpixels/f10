@@ -42,7 +42,10 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 		resent = r.resent
 	}
 
-	in.saveTask(r, func(t *drivestore.Task) { t.Skill, t.Outcome, t.Held, t.Resent = skill, nil, "", resent })
+	in.saveTask(r, func(t *drivestore.Task) {
+		t.Skill, t.Outcome, t.Held, t.Resent, t.Stuck = skill, nil, "", resent, ""
+	})
+	r.stuck = ""
 
 	if in.Rec != nil {
 		asks.ClearTaskNotice(in.InboxDir, in.Root, in.Rec.Number, id)
@@ -58,7 +61,7 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 	}
 
 	switch {
-	case ws.Status == agentctl.StatusWorking:
+	case ws.Status == agentctl.StatusWorking && !in.resting(ctx, r):
 		r.begun, r.attached = true, true
 
 		// the turn began at its prompt: a catchup may have reported before now

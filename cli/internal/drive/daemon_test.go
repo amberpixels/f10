@@ -41,7 +41,7 @@ func TestDriveSeesATurnBetweenTwoLooks(t *testing.T) {
 	fx := fastTurn(t)
 	fx.onTick[1] = func() {
 		at := fx.clock.Add(-drivectl.DefaultEvery + time.Second)
-		if err := state.MarkPrompt(fx.in.StateDir, "s-1", "/code/repo.GH-1", at); err != nil {
+		if err := state.MarkPrompt(fx.in.StateDir, "s-1", "/code/repo.GH-1", "", at); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -60,7 +60,7 @@ func TestDriveSeesATurnBetweenTwoLooks(t *testing.T) {
 func TestDriveWithoutAPromptMarkHalts(t *testing.T) {
 	fx := fastTurn(t)
 	fx.onTick[1] = func() {
-		_ = state.MarkPrompt(fx.in.StateDir, "s-2", "/code/repo.GH-2", fx.clock)
+		_ = state.MarkPrompt(fx.in.StateDir, "s-2", "/code/repo.GH-2", "", fx.clock)
 	}
 
 	err := fx.drive(t)

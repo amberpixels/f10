@@ -146,6 +146,9 @@ func (r *Run) Save(ctx context.Context, dir string, now time.Time) error {
 	}
 
 	r.Updated = time.Unix(now.Unix(), 0)
+	if r.stopping {
+		r.StoppedAt, r.stopping = r.Updated, false
+	}
 
 	var b strings.Builder
 
@@ -179,6 +182,10 @@ func (r *Run) Save(ctx context.Context, dir string, now time.Time) error {
 	// stop kind, which only ship's catchup guard writes
 	if r.Stop != "" {
 		signal = append([][2]string{{"stop", r.Stop}}, signal...)
+	}
+
+	if !r.StoppedAt.IsZero() {
+		signal = append([][2]string{{"stopped_at", unixText(r.StoppedAt)}}, signal...)
 	}
 
 	if r.Wait != "" {
@@ -369,7 +376,9 @@ func (r *Run) Set(phase, status, leaf string) error {
 	case status == "running":
 		r.Leaf, r.Note, r.Next, r.Ask, r.AskContext, r.Wait, r.Stop = leaf, "", "", "", "", "", ""
 		r.Done, r.DoneAt, r.AskAt = "", time.Time{}, time.Time{}
+		r.StoppedAt, r.stopping = time.Time{}, false
 	case Stopped(status):
+		r.stopping = true
 		if leaf != "" {
 			r.Leaf = leaf
 		}
