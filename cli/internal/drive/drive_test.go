@@ -1243,7 +1243,7 @@ func TestDriveFollowsAnAttachedCatchup(t *testing.T) {
 
 			// the turn's prompt came before this drive
 			mark := fx.clock.Add(-time.Minute)
-			if err := state.MarkPrompt(fx.in.StateDir, "s-GH-1", "/code/repo.GH-1", mark); err != nil {
+			if err := state.MarkPrompt(fx.in.StateDir, "s-GH-1", "/code/repo.GH-1", "", mark); err != nil {
 				t.Fatal(err)
 			}
 

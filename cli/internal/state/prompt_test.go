@@ -19,7 +19,7 @@ func TestLastPromptIsTheNewestInTheRoot(t *testing.T) {
 		{"b", "/code/repo.GH-1", at.Add(time.Second)},
 		{"c", "/code/repo.GH-2", at.Add(time.Hour)},
 	} {
-		if err := MarkPrompt(dir, m.session, m.root, m.at); err != nil {
+		if err := MarkPrompt(dir, m.session, m.root, "", m.at); err != nil {
 			t.Fatal(err)
 		}
 	}

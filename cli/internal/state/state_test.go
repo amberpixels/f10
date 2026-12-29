@@ -1515,3 +1515,36 @@ func TestPlanWrittenKeepsTheShipPlace(t *testing.T) {
 			planning.Leaf, planning.At, planning.Plan)
 	}
 }
+
+// A stop is dated when it is written, a later write leaves the date, and
+// running again drops it.
+func TestStopIsDated(t *testing.T) {
+	dir := t.TempDir()
+	at := time.Unix(1_800_000_000, 0)
+
+	for i, tc := range []struct {
+		status string
+		want   time.Time
+	}{{"running", time.Time{}}, {"partial", at.Add(time.Minute)}, {"", at.Add(time.Minute)}, {"running", time.Time{}}} {
+		err := Update(t.Context(), dir, "s1", time.Second, at.Add(time.Duration(i)*time.Minute),
+			func(r *Run, _ bool) (bool, error) {
+				if tc.status == "" {
+					return true, r.SetNote("why", "")
+				}
+
+				return true, r.Set("ship", tc.status, "pr")
+			})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		r, err := Load(Path(dir, "s1"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !r.StoppedAt.Equal(tc.want) {
+			t.Errorf("write %d: stopped at %v, want %v", i, r.StoppedAt, tc.want)
+		}
+	}
+}
