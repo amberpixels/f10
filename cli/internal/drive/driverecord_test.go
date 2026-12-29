@@ -222,6 +222,39 @@ func TestOpenRecordKeepsAnswersNotTaken(t *testing.T) {
 	}
 }
 
+// FT-927: an inbox answer a stopped batch kept comes back as the inbox
+// answer it was, with its ask, unless the rerun gives that task another.
+func TestTakeAnswersRestoresAKeptInboxAnswer(t *testing.T) {
+	asked := time.Date(2026, 12, 28, 22, 22, 14, 0, time.UTC)
+
+	book := NewAnswerBook()
+	book.Give(answer{Task: "GH-1", Text: "1. fix it", From: fromInbox, AskedAt: asked, Ask: "1. CI is red: [fix it]"})
+	book.Give(answer{
+		Task: "GH-2", Text: "1. stop", From: fromInbox, Skill: "judge", AskedAt: asked, Ask: "1. Rethink?",
+	})
+	book.Give(answer{Task: "GH-3", Text: "merge", From: fromFlag})
+
+	in := &DriveInput{Rec: &drivestore.Record{Answers: book.Pending(), AnswerAsks: book.PendingAsks()}}
+	in.Args.Answers = []string{"GH-1=1. fix it", "GH-2=2. go on", "GH-3=merge"}
+
+	if err := in.takeAnswers(answerTasks("GH-1", "GH-2", "GH-3")); err != nil {
+		t.Fatal(err)
+	}
+
+	a, _ := in.Answers.Keyed("GH-1")
+	if a.From != fromInbox || !a.AskedAt.Equal(asked) || a.Ask != "1. CI is red: [fix it]" {
+		t.Errorf("the kept inbox answer = %+v, want its source and ask back", a)
+	}
+
+	if a, _ := in.Answers.Keyed("GH-2"); a.From != fromFlag || a.Skill != "" || a.Text != "2. go on" {
+		t.Errorf("the replaced answer = %+v, want the rerun's flag", a)
+	}
+
+	if a, _ := in.Answers.Keyed("GH-3"); a.From != fromFlag {
+		t.Errorf("the kept flag = %+v, want a flag", a)
+	}
+}
+
 // A bare answer whose text holds "=" stays bare: the rerun's replaces the
 // kept one, or takeAnswers sees two bare answers and refuses.
 func TestOpenRecordReplacesABareAnswerHoldingEquals(t *testing.T) {

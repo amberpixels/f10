@@ -50,8 +50,11 @@ type Record struct {
 	// on saved plans. A record written before the field has it in Args only.
 	PlanOnly bool `yaml:"plan_only,omitempty"`
 	// Answers are given and not yet taken, by task id, "" for the bare one
-	Answers  map[string]string `yaml:"answers,omitempty"`
-	Answered []Answer          `yaml:"answered,omitempty"`
+	Answers map[string]string `yaml:"answers,omitempty"`
+	// AnswerAsks names the ask each kept inbox answer answered, by task id.
+	// A kept answer with no entry here was an --answer.
+	AnswerAsks map[string]AnswerAsk `yaml:"answer_asks,omitempty"`
+	Answered   []Answer             `yaml:"answered,omitempty"`
 	// Restarts counts the daemon deaths in a row a new daemon resumed it
 	// after, so a batch that takes the daemon down cannot loop
 	Restarts    int        `yaml:"restarts,omitempty"`
@@ -120,6 +123,14 @@ type Outcome struct {
 	// Base is the base whose halt ended the task, "" for a halt of its own:
 	// both carry the halted code, and only the base's halt can be resumed
 	Base string `yaml:"base,omitempty"`
+}
+
+// An AnswerAsk is the ask a kept inbox answer answered: the step that asked,
+// "" for a turn that owns no phase, when it asked and the question.
+type AnswerAsk struct {
+	Skill   string    `yaml:"skill,omitempty"`
+	AskedAt time.Time `yaml:"asked_at,omitempty"`
+	Text    string    `yaml:"text,omitempty"`
 }
 
 // An Answer is one taken: by which task, at which skill, when.
