@@ -258,7 +258,8 @@ function Controls(props: { day: Day; task: DayTask; index: number; actions: DayA
         <input
           list="day-groups"
           value={task.group}
-          onChange={(e) => {
+          // not onChange: preact/compat, which the Zag controls load, turns that into one call per keystroke
+          onChangeCapture={(e) => {
             const v = (e.target as HTMLInputElement).value.trim();
             if (v && v !== task.group) actions.group(id(task), v);
           }}
@@ -269,7 +270,7 @@ function Controls(props: { day: Day; task: DayTask; index: number; actions: DayA
         <input
           value={task.note}
           placeholder="a risk, an order, a blocker"
-          onChange={(e) => {
+          onChangeCapture={(e) => {
             const v = (e.target as HTMLInputElement).value.trim();
             if (v !== task.note) actions.note(id(task), v);
           }}

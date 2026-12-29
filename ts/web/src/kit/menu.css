@@ -1,0 +1,53 @@
+.f-menu-at {
+  z-index: 5;
+}
+
+.f-menu {
+  max-height: var(--available-height);
+  overflow-y: auto;
+  min-width: 200px;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  border: 1px solid var(--text);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--text);
+  text-align: left;
+}
+
+/* the marked row says where the focus is */
+.f-menu:focus-visible {
+  outline: none;
+}
+
+.f-menu .item {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-s);
+  font: var(--text-small);
+  cursor: pointer;
+}
+
+.f-menu .item[data-highlighted] {
+  background: var(--raised);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.f-menu .item.danger {
+  color: var(--bad);
+}
+
+.f-menu .item[data-disabled] {
+  color: var(--muted);
+  cursor: default;
+}
+
+@media (max-width: 600px) {
+  .f-menu .item {
+    min-height: 44px;
+  }
+}

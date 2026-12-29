@@ -47,3 +47,12 @@ lint: tools
 # run the web client's tests
 test: tools
     npx vitest run --config web/vite.config.ts
+
+# draw every control of web/src/kit in every state, served under the daemon's content policy, until Ctrl-C
+kit port="4177": tools
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    npx vite build --config web/kit.vite.config.ts --logLevel warn --outDir "$tmp" --emptyOutDir
+    npx vite preview --config web/kit.vite.config.ts --outDir "$tmp" --port {{port}} --strictPort

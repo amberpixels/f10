@@ -1,0 +1,41 @@
+.f-check {
+  display: flex;
+  gap: var(--space-3);
+  padding: 4px 0;
+  color: var(--text);
+  font: var(--text-body);
+  cursor: pointer;
+}
+
+.f-check input,
+.f-opt input {
+  flex: none;
+  width: 18px;
+  min-height: 0;
+  height: 18px;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--agent);
+}
+
+.f-check input:disabled,
+.f-check input:disabled + span {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.f-check small,
+.f-opt small {
+  display: block;
+  color: var(--muted);
+  font: var(--text-small);
+}
+
+/* a finger's worth of ground, with the box where it was */
+@media (max-width: 600px) {
+  .f-check {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px 0;
+  }
+}

@@ -1,0 +1,187 @@
+/* the open list under a Select or a SearchField */
+.f-list-at {
+  z-index: 5;
+}
+
+.f-list {
+  /* a fixed list cannot be scrolled into view, so it never outgrows the room Zag found for it */
+  max-height: var(--available-height);
+  width: max(var(--reference-width, 200px), 200px);
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  border: 1px solid var(--text);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--text);
+  text-align: left;
+}
+
+.f-select .f-list {
+  width: max(var(--reference-width, 270px), min(270px, calc(100vw - 32px)));
+}
+
+.f-list:focus-visible {
+  outline: none;
+}
+
+.f-list:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+
+.f-list .opts {
+  min-height: 0;
+  max-height: 296px;
+  overflow-y: auto;
+}
+
+.f-list.opts {
+  max-height: min(296px, var(--available-height));
+  overflow-y: auto;
+}
+
+.f-list.opts > *,
+.f-list > .f-search {
+  flex: none;
+}
+
+.f-list .f-search {
+  margin-bottom: 4px;
+}
+
+.f-list .opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 10px 8px 8px;
+  border-radius: var(--radius-s);
+  font: var(--text-body);
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.f-list .opt[data-highlighted] {
+  background: var(--raised);
+}
+
+/* with an input above the list, that input has the ring */
+.f-list:focus-visible .opt[data-highlighted] {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.f-list .opt[data-state="checked"] {
+  font-weight: 600;
+}
+
+.f-list .opt[aria-disabled="true"] {
+  color: var(--muted);
+  cursor: default;
+}
+
+.f-list .opt small {
+  display: block;
+  color: var(--muted);
+  font: var(--text-small);
+}
+
+.f-list .tick {
+  flex: none;
+  width: 16px;
+  padding-top: 3px;
+}
+
+.f-list .what {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.f-list .id {
+  flex: none;
+  color: var(--muted);
+  font: var(--text-id);
+}
+
+.f-list .head {
+  padding: 8px 10px 4px;
+  color: var(--muted);
+  font: var(--text-caption);
+  font-weight: 600;
+}
+
+.f-list .none {
+  padding: 8px 10px;
+  color: var(--muted);
+  font: var(--text-body);
+}
+
+.f-select .box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 10px 2px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-key);
+  color: var(--text);
+  font: var(--text-body);
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.f-select .box:hover:not(:disabled) {
+  border-color: var(--text);
+}
+
+.f-select .box[aria-expanded="true"] {
+  border-color: var(--text);
+  box-shadow: none;
+}
+
+.f-select .box:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.f-select .v {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.f-search {
+  position: relative;
+}
+
+.f-search > .f-icon,
+.f-search .in > .f-icon {
+  position: absolute;
+  left: 12px;
+  top: 13px;
+  color: var(--muted);
+}
+
+.f-search input {
+  padding-left: 36px;
+}
+
+@media (max-width: 600px) {
+  .f-list .opt {
+    min-height: 44px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .f-select .box {
+    min-height: 44px;
+  }
+}

@@ -1,0 +1,28 @@
+.f-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  color: var(--muted);
+  font: var(--text-body);
+  list-style: none;
+  cursor: pointer;
+}
+
+.f-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.f-fold > summary .f-icon {
+  transform: rotate(-90deg);
+}
+
+.f-fold[open] > summary .f-icon {
+  transform: none;
+}
+
+@media (max-width: 600px) {
+  .f-fold > summary {
+    min-height: 44px;
+  }
+}

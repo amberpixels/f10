@@ -1,0 +1,102 @@
+.f-date .in {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.f-date .in input {
+  flex: 1;
+}
+
+.f-cal-at {
+  z-index: 5;
+}
+
+.f-cal {
+  max-height: var(--available-height);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--text);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--text);
+}
+
+.f-cal .month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font: var(--text-row-title);
+}
+
+.f-cal table {
+  border-collapse: collapse;
+}
+
+.f-cal th {
+  padding: 4px 0;
+  color: var(--muted);
+  font: var(--text-caption);
+  text-align: center;
+}
+
+.f-cal td {
+  padding: 0;
+}
+
+.f-cal .day {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  font: var(--text-small);
+  cursor: pointer;
+}
+
+.f-cal .day:hover {
+  background: var(--raised);
+}
+
+.f-cal .day:focus-visible {
+  outline-offset: -2px;
+}
+
+.f-cal .day[data-outside-range],
+.f-cal .day[data-disabled] {
+  color: var(--muted);
+}
+
+.f-cal .day[data-disabled] {
+  background: none;
+  text-decoration: line-through;
+  cursor: default;
+}
+
+.f-cal .day[data-today] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.f-cal .day[data-selected]:not([data-outside-range]) {
+  border-color: var(--text);
+  background: var(--raised);
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .f-cal .day {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 340px) {
+  .f-cal .day {
+    width: 40px;
+  }
+}

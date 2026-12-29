@@ -1,6 +1,8 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
+// what the kit's Zag controls load: it turns onChange on a text input into input
+import "preact/compat";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BundleMemberSchema, PrRefSchema, ProgressSchema, SignOffSchema } from "../../../gen/f10/v1/board_pb";
@@ -478,6 +480,25 @@ describe("changing the Day", () => {
       ["add", "FT-6"],
       ["add", "FT-6"],
     ]);
+  });
+
+  it("saves the group and the note on leaving the field, not on each keystroke", () => {
+    const group = vi.fn();
+    const note = vi.fn();
+    const root = mount(<DayBody day={day()} project={P} now={0} actions={{ group, note } as unknown as DayActions} />);
+    for (const [at, saved] of [
+      ['input[list="day-groups"]', group],
+      [".day-controls input[placeholder]", note],
+    ] as const) {
+      const el = root.querySelector(at) as HTMLInputElement;
+      for (const text of ["l", "la", "late"]) {
+        el.value = text;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      expect(saved).not.toHaveBeenCalled();
+      change(el, "late");
+      expect(saved.mock.calls).toEqual([["FT-2", "late"]]);
+    }
   });
 
   it("draws a reorder at once and puts it back when it is refused", async () => {
