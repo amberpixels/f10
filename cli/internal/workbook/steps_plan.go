@@ -14,31 +14,38 @@ func init() {
 }
 
 func captureStep(f Facts, a Args) []Action {
-	create := cli("task", "create").F("kind", "<bug|refactor|spike>").F("priority", "<priority>").
-		F("label", "<label>").F("set", "<key>=<value>")
+	props := func(c Part) Part {
+		return c.F("kind", "<bug|refactor|spike>").F("priority", "<priority>").F("label", "<label>").
+			F("assignee", "<assignee>").F("milestone", "<milestone>").F("set", "<key>=<value>")
+	}
+	create := props(cli("task", "create"))
 
 	out := []Action{
 		refsAction(),
 		{
-			Text: "A transient id (`<prefix>-T<n>`): read it, and the plan saved under that id, then draft from them as below. Pipe the draft to task promote in place of task create: it creates the tracker task, renames the plan, verdicts and lore to the new id, and prints that id. A split promotes the transient to the parent, then creates each subtask with --parent.",
+			Text: "A transient id (`<prefix>-T<n>`): read it, and the plan saved under that id, then draft from them as below. Pipe the draft to task promote in place of task create: it creates the tracker task, renames the plan, verdicts and lore to the new id, and prints that id. A split promotes the transient to the parent, then creates each subtask with --parent. Promote takes no property flags, so set the properties the draft settles on the new id in one update, each flag only when its value is settled, and skip the update when the draft settles none. An update the tracker refuses for the kind's label is run once more without --kind, and the report names the missing kind. A driver that refuses --milestone there has written the other properties: that is the milestone's drop, one line in the report. Neither is a failed step or a reason to promote or create again.",
 			When: "the argument is a transient task's id",
 			Run: []Line{
 				line(cli("task", "read").A("<transient-id>")),
 				line(cli("plan", "read").A("<transient-id>")),
 				line(cli("task", "promote").A("<transient-id>")),
+				line(props(cli("task", "update").A("<new-id>"))),
 			},
 		},
 		{
-			Text: "Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. The command adds tracker.create's status and labels, so pass only defaults project.md states in prose. It prints the new id.",
+			Text: "Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. The command adds tracker.create's status and labels, so pass only defaults project.md states in prose. Pass each property flag only when the draft settles its value, and leave the others out. It prints the new id.",
 			Run:  []Line{line(create), line(cli("task", "open").A("<id>").F("link", ""))},
 		},
 		{
-			Text: "A dropped --set is retried on the created task, never by creating again.",
-			When: "task create passed on a driver's warning that a --set was dropped",
-			Run:  []Line{line(cli("task", "update").A("<id>").F("set", "<key>=<value>"))},
+			Text: "A dropped --assignee and a --set a driver dropped are each retried on the created task, never by creating again. A dropped --milestone is not retried: the report names it in one line. A retry the tracker refuses is that property's drop, named in the report the same way, never a failed step.",
+			When: "task create passed on a warning that --assignee was dropped, or on a driver's warning that a --set was dropped",
+			Run: []Line{
+				line(cli("task", "update").A("<id>").F("assignee", "<assignee>")),
+				line(cli("task", "update").A("<id>").F("set", "<key>=<value>")),
+			},
 		},
 		{
-			Text: "A split: create the parent first, then each subtask with --parent, then check the links; exit 3 from children means the parent gets a checklist of its subtasks.",
+			Text: "A split: create the parent first, then each subtask with --parent and its own property flags, as on the create line above, then check the links; exit 3 from children means the parent gets a checklist of its subtasks.",
 			When: "the description splits into pieces that ship on their own",
 			Run: []Line{
 				line(cli("task", "create").F("parent", "<parent>")),
