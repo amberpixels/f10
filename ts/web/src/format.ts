@@ -14,6 +14,19 @@ export function ago(ts: Timestamp | undefined, now = Date.now()): string {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year }).format(at);
 }
 
+/** dayWord is a date such as "18 Dec", with its year when that is not this one. zone is for a date with no time of day, which UTC holds. */
+export function dayWord(ts: Timestamp, now = Date.now(), zone?: "UTC"): string {
+  const d = timestampDate(ts);
+  const year = d.getFullYear() === new Date(now).getFullYear() ? undefined : "numeric";
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year, timeZone: zone }).format(d);
+}
+
+/** when is how long ago within a day, and the date after that. */
+export function when(ts: Timestamp | undefined, now = Date.now()): string {
+  if (!ts) return "";
+  return now - timestampDate(ts).getTime() < 86_400_000 ? ago(ts, now) : dayWord(ts, now);
+}
+
 /** clockTime is a time of day as the device shows it, such as 14:05. */
 export function clockTime(ts: Timestamp | undefined): string {
   if (!ts) return "";

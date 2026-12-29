@@ -7,10 +7,14 @@ import { reportHTML } from "../demo";
 import { projectLabel } from "../format";
 import { href } from "../router";
 import { caller, can } from "../session";
-import { api, homeOrder, nextTask, rememberTitles } from "../store";
+import { api, homeOrder, nextTask, rememberTitles, taskTitle } from "../store";
+import { EmptyState } from "../kit/EmptyState";
+import { Notice } from "../kit/Notice";
+import "../task/document.css";
+import { ExternalLink, TaskLink } from "../task/links";
+import "../task/taskheader.css";
 import { ReportFrame } from "./Artifact";
 import { orderOf, remember } from "./Home";
-import { Section, TaskLink, TaskName } from "./common";
 
 const REPORT = "report.html";
 
@@ -19,9 +23,12 @@ export function nextHref(project: string, next: TaskCard | null, id: string): st
   return next?.demo ? href("/demo", { p: project, t: id }) : href("/task", { p: project, t: id });
 }
 
-/** DemoView is a task's demo report inside the client, between its task and the next one. */
+/** DemoView is a task's demo report inside the client, between its task and the next one. Another task's starts it afresh. */
 export function DemoView(props: { root: string; task: string }) {
-  const { root, task } = props;
+  return <DemoPage key={`${props.root}\n${props.task}`} {...props} />;
+}
+
+function DemoPage({ root, task }: { root: string; task: string }) {
   const [card, setCard] = useState<TaskCard | null>(null);
   const [html, setHtml] = useState("");
   const [error, setError] = useState("");
@@ -52,9 +59,6 @@ export function DemoView(props: { root: string; task: string }) {
 
   useEffect(() => {
     let gone = false;
-    setLoaded(false);
-    setHtml("");
-    setCard(null);
     (async () => {
       try {
         const got = (await api.artifacts.getTaskCard({ project: root, task })).card ?? null;
@@ -70,7 +74,6 @@ export function DemoView(props: { root: string; task: string }) {
           const out = await reportHTML(new TextDecoder().decode(page.content), REPORT, read);
           if (!gone) setHtml(out);
         }
-        setError("");
       } catch (e) {
         if (!gone) setError(message(e));
       } finally {
@@ -103,30 +106,32 @@ export function DemoView(props: { root: string; task: string }) {
 
   const ref = card?.task ?? { id: task };
   const published = card?.demo?.url;
+  const nextTitle = next?.task?.title || taskTitle(root, nextId);
   return (
-    <Section title="Demo report">
-      <nav class="between">
-        <span>
-          Back to <TaskLink task={ref} project={root} />
-        </span>
-        {nextId && (
-          <a class="ref-link" href={nextHref(root, next, nextId)}>
-            Next: <TaskName task={next?.task ?? { id: nextId }} project={root} />
-          </a>
-        )}
-      </nav>
-      {error && <p class="error">{error}</p>}
-      {!loaded && !error && <p class="muted">Loading…</p>}
-      {html && <ReportFrame html={html} title={`Demo report of ${ref.id}`} />}
-      {published && (
-        <p>
-          <a href={published} target="_blank" rel="noopener noreferrer">
-            {html ? "The published copy" : "Open the published demo report"}
-          </a>
-          {!html && <span class="muted small"> · it was published with no local copy, so it opens on its own site</span>}
-        </p>
+    <article class="f-doc-page">
+      <header class="f-doc-head">
+        <TaskLink task={ref} project={root} />
+        <h1>Demo report</h1>
+      </header>
+      {(published || nextId) && (
+        <nav class="ways" aria-label="From this report">
+          {published && <ExternalLink href={published} icon="file" name={html ? "Published copy" : "Open the published demo report"} />}
+          {nextId && (
+            <a class="f-ref" data-ref="task" href={nextHref(root, next, nextId)}>
+              Next: <span class="f-id">{nextId}</span> {nextTitle}
+            </a>
+          )}
+        </nav>
       )}
-      {loaded && !error && !html && !published && <p class="muted">This task has no demo report.</p>}
-    </Section>
+      {error && <Notice tone="bad">The report was not read: {error}</Notice>}
+      {!loaded && !error && <p class="f-muted">Loading</p>}
+      {html && <ReportFrame html={html} title={`Demo report of ${ref.id}`} />}
+      {loaded && !error && !html && !published && (
+        <EmptyState title="No demo report">Nobody has made one for this task yet.</EmptyState>
+      )}
+      {loaded && !error && !html && published && (
+        <p class="f-small f-muted">It was published with no copy kept here, so it opens on its own site.</p>
+      )}
+    </article>
   );
 }

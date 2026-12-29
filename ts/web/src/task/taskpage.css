@@ -1,0 +1,62 @@
+/* every column may shrink, or a wide table in the text would widen the page */
+.f-taskpage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  min-width: 0;
+}
+
+.f-taskpage > * {
+  min-width: 0;
+}
+
+.f-taskpage p {
+  margin: 0;
+}
+
+.f-taskpage .f-doc p {
+  margin: 0 0 14px;
+}
+
+.f-taskpage > .cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px 40px;
+}
+
+.f-taskpage > .cols > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 28px;
+  min-width: 0;
+}
+
+.f-taskpage .main {
+  flex: 2 1 440px;
+}
+
+.f-taskpage .aside {
+  flex: 1 1 290px;
+}
+
+.f-taskpage .main:empty {
+  display: none;
+}
+
+.f-taskpage .part,
+.f-taskpage .part-one {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.f-taskpage .part-one {
+  justify-items: start;
+}
+
+.f-taskpage .part-one > .f-field,
+.f-taskpage .part-one > .f-notice {
+  width: 100%;
+}

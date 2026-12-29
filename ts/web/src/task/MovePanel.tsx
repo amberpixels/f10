@@ -1,0 +1,218 @@
+import { useEffect, useRef, useState } from "preact/hooks";
+
+import type { TaskCard } from "../../../gen/f10/v1/artifacts_pb";
+import type { Run } from "../../../gen/f10/v1/runs_pb";
+import { useAction } from "../action";
+import { Button } from "../kit/Button";
+import { Icon } from "../kit/Icon";
+import { Notice } from "../kit/Notice";
+import { Panel } from "../kit/Panel";
+import { useKeys } from "../shell/keys";
+import type { TaskKey } from "./action";
+import { CopyKey } from "./CopyKey";
+import { type FinishCalls, FinishPanel } from "./FinishPanel";
+import { MoveText, type TaskLike } from "./links";
+import { Mark } from "./Mover";
+import { type Allowed, asksYou, keysOf, pageSide, splitMove } from "./move";
+import "./movepanel.css";
+import { cap, moverWord } from "./progress";
+
+/** The calls behind the panel's keys. Each answers what to say once it is through. */
+export type MoveCalls = FinishCalls & {
+  start: () => Promise<string>;
+  resume: () => Promise<string>;
+  send: (command: string) => Promise<string>;
+};
+
+/** stopped is why the task's run stands still and what unblocks it, without what the move already says. */
+function stopped(run: Run | undefined, move: string): string[] {
+  if (!run) return [];
+  const unsaid = (s: string) => !!s && !move.toLowerCase().includes(s.toLowerCase());
+  return [
+    unsaid(run.wait) ? `Waiting on ${run.wait}` : "",
+    unsaid(run.note) ? run.note : "",
+    unsaid(run.next) ? `Next: ${run.next}` : "",
+  ].filter(Boolean);
+}
+
+/**
+ * MovePanel says whose move a task is and what it is, with the one key to
+ * press when it is yours. An agent's question stands in its place. A move
+ * that is not yours has no yellow tab and no yellow key, and what you may
+ * still do stays.
+ */
+export function MovePanel(props: {
+  card: TaskCard;
+  project: string;
+  may: Allowed;
+  calls: MoveCalls;
+  run?: Run;
+  /** A branch of the task is on this machine, undefined while that is being read. */
+  here?: boolean;
+  /** The task has an open question, whose card the page draws in the panel's place. */
+  asking: boolean;
+  /** Where a question is answered when no form is here. */
+  inbox: string;
+  waits: TaskLike[];
+  handoff?: string;
+  /** Something moved, so the page reads itself again. */
+  changed: () => void;
+}) {
+  const { card, project, may, calls, run, here, asking, inbox, waits, handoff } = props;
+  const p = card.progress;
+  const move = p?.move || card.next?.text || "";
+  const question = !asking && (asksYou(p) || !!run?.ask);
+  const { keys, review, openPr, byHand } = keysOf(card, may, { asking: asking || question, here });
+
+  const [said, setSaid] = useState("");
+  const [finishing, setFinishing] = useState(false);
+  const [working, setWorking] = useState(false);
+  // a command already sent is not offered again until the move has changed
+  const [sent, setSent] = useState("");
+  const [pressed, setPressed] = useState("");
+  const row = useRef<HTMLDivElement>(null);
+  const back = useRef(false);
+
+  const report = (text: string) => {
+    setSaid(text);
+    props.changed();
+  };
+  const a = useAction(report);
+  useEffect(() => setSent(""), [move]);
+
+  const offered = keys.filter((k) => k.kind !== "forward" || k.command !== sent);
+  const finish = keys.find((k) => k.kind === "finish");
+  const open = finishing && (!!finish || working);
+
+  useEffect(() => {
+    if (open || !back.current) return;
+    back.current = false;
+    row.current?.querySelector("button")?.focus();
+  }, [open]);
+
+  const press = async (k: TaskKey) => {
+    if (a.busy) return;
+    if (k.kind === "finish") {
+      setSaid("");
+      return setFinishing(true);
+    }
+    setPressed(k.label);
+    const taken = await a.run(() => (k.kind === "start" ? calls.start() : k.kind === "resume" ? calls.resume() : calls.send(k.command)));
+    if (taken && k.kind === "forward") setSent(k.command);
+  };
+  const r = review && here && offered.includes(review) && !open ? review : undefined;
+  useKeys(r ? [{ key: "R", label: r.label, run: () => void press(r) }] : []);
+
+  const side = pageSide(p);
+  const yours = side === "you";
+  const theirs = p && !yours && !question ? moverWord(p, true) : "";
+  const { what, why } = splitMove(move);
+  const notes = stopped(run, move);
+  // while the branch is looked for, nobody knows whether there is an agent to send to
+  const unsure = !!review && here === undefined;
+  const lead = offered[0];
+  const command = lead?.kind === "forward" ? lead.command : sent ? "" : card.next?.command;
+
+  const refused = a.error && (
+    <Notice tone="bad" fix={a.error.fix}>
+      {a.error.reason}
+    </Notice>
+  );
+  const buttons = (primary: boolean) =>
+    offered.map((k, i) => (
+      <Button
+        key={k.label}
+        kind={primary && i === 0 && !unsure ? "primary" : undefined}
+        size={primary && i === 0 ? "large" : undefined}
+        busy={a.busy && pressed === k.label}
+        disabled={a.busy && pressed !== k.label}
+        onClick={() => void press(k)}
+      >
+        {k.label}
+      </Button>
+    ));
+  const link = (href: string, label: string, primary: boolean, out = false) => (
+    <a
+      class={primary ? "f-btn primary large" : "f-btn"}
+      href={href}
+      {...(out && { target: "_blank", rel: "noopener noreferrer", "aria-label": `${label}, opens in a new tab` })}
+    >
+      {label}
+      {out && <Icon name="out" size={12} />}
+    </a>
+  );
+
+  const nothing = !open && !asking && !question && !move && offered.length === 0 && !openPr && notes.length === 0 && !card.next?.command;
+  if (nothing && !said && !a.error) return null;
+  return (
+    <div class="f-move">
+      {said && <Notice tone="ok">{said}</Notice>}
+      {asking && (offered.length > 0 || a.error || notes.length > 0) && (
+        <div class="keys" ref={open ? undefined : row}>
+          {!open && buttons(false)}
+          {refused}
+        </div>
+      )}
+      {(asking ? open : !nothing) && (
+        <Panel label={yours || question ? "Your move" : "Whose move it is"} tab={yours || question ? "Your move" : undefined}>
+          {!asking && (
+            <div class="say">
+              <h2>
+                {theirs && <Mark side={side} />}
+                <span>
+                  {theirs && `${theirs}: `}
+                  {question ? "Answer the question" : what ? <MoveText text={theirs ? what : cap(what)} project={project} /> : "Next step"}
+                </span>
+              </h2>
+              {!question && why && (
+                <p>
+                  <MoveText text={cap(why)} project={project} />
+                </p>
+              )}
+              {question && run?.ask && <p>{run.ask}</p>}
+              {notes.map((n) => (
+                <p key={n} class="f-small f-muted">
+                  <MoveText text={n} project={project} />
+                </p>
+              ))}
+              {byHand && <p class="f-small f-muted">Only a person merges in this project. Merge it on its host, then finish the task here to clean up.</p>}
+              {command && !question && !open && (
+                <p class="f-small f-muted command">
+                  {lead ? "Runs" : "Next:"} <code>{command}</code>
+                  {lead?.kind === "forward" && " in the task's agent."}
+                  {!lead && <CopyKey text={command} label="Copy the command" />}
+                </p>
+              )}
+            </div>
+          )}
+          {open ? (
+            <FinishPanel
+              calls={calls}
+              project={project}
+              waits={waits}
+              handoff={handoff}
+              working={setWorking}
+              done={(text) => {
+                setFinishing(false);
+                report(text);
+              }}
+              close={() => {
+                back.current = true;
+                setFinishing(false);
+              }}
+            />
+          ) : (
+            !asking && (
+              <div class="keys" ref={row}>
+                {question && link(inbox, "Answer it in the Inbox", true)}
+                {openPr && link(card.pr?.url ?? "", openPr, yours && !question, true)}
+                {buttons(yours && !question && !openPr)}
+              </div>
+            )
+          )}
+          {!asking && refused}
+        </Panel>
+      )}
+    </div>
+  );
+}

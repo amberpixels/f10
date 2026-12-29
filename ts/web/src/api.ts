@@ -38,6 +38,7 @@ export const P = {
   finish: proc(RunService, "finish"),
   declarePart: proc(RunService, "declarePart"),
   createTask: proc(TaskService, "createTask"),
+  readTask: proc(TaskService, "getTask"),
   listAsks: proc(InboxService, "listAsks"),
   answerAsk: proc(InboxService, "answerAsk"),
   artifacts: proc(ArtifactService, "listArtifacts"),

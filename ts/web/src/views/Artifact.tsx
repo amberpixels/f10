@@ -1,14 +1,17 @@
 import { useEffect, useState } from "preact/hooks";
 
 import { ArtifactKind } from "../../../gen/f10/v1/artifacts_pb";
-import { message } from "../api";
+import { message, P } from "../api";
 import { reportHTML } from "../demo";
-import { renderMarkdown } from "../markdown";
-import { api } from "../store";
-import { Section, TaskLink } from "./common";
+import { Notice } from "../kit/Notice";
+import { caller, can } from "../session";
+import { api, rememberTitles, taskTitle } from "../store";
+import { Document } from "../task/Document";
+import { TaskLink } from "../task/links";
+import "../task/taskheader.css";
 
 type Shown =
-  | { kind: "markdown"; html: string }
+  | { kind: "markdown"; text: string }
   | { kind: "report"; html: string }
   | { kind: "image"; url: string }
   | { kind: "text"; text: string };
@@ -24,11 +27,28 @@ export function ReportFrame({ html, title }: { html: string; title: string }) {
   return <iframe class="report" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc={html} title={title} />;
 }
 
+/** useTaskTitle learns the name of a task whose page was not opened first, for the link back to it. */
+function useTaskTitle(root: string, task: string) {
+  useEffect(() => {
+    if (taskTitle(root, task) || !can(caller.value, P.card)) return;
+    api.artifacts
+      .getTaskCard({ project: root, task })
+      .then((res) => res.card?.task && rememberTitles(root, [res.card.task]))
+      // the link still goes there, by the id alone
+      .catch(() => {});
+  }, []);
+}
+
+/** ArtifactView is one of a task's files. Another file starts it afresh, so none is shown under the name of the next. */
 export function ArtifactView(props: { root: string; task: string; kind: string; name: string }) {
-  const { root, task, kind, name } = props;
+  return <FilePage key={[props.root, props.task, props.kind, props.name].join("\n")} {...props} />;
+}
+
+function FilePage({ root, task, kind, name }: { root: string; task: string; kind: string; name: string }) {
   const [shown, setShown] = useState<Shown | null>(null);
   const [title, setTitle] = useState(name);
   const [error, setError] = useState("");
+  useTaskTitle(root, task);
 
   useEffect(() => {
     const urls: string[] = [];
@@ -42,12 +62,13 @@ export function ArtifactView(props: { root: string; task: string; kind: string; 
     (async () => {
       try {
         const res = await api.artifacts.getArtifact({ project: root, task, kind: kindOf(kind), name });
+        if (gone) return;
         const type = res.artifact?.contentType ?? "";
         setTitle(res.artifact?.title || name);
         const text = () => new TextDecoder().decode(res.content);
         let out: Shown;
         if (type.startsWith("text/markdown")) {
-          out = { kind: "markdown", html: renderMarkdown(text()) };
+          out = { kind: "markdown", text: text() };
         } else if (type.startsWith("text/html")) {
           const html = await reportHTML(text(), name, async (n) => {
             const img = await api.artifacts.getArtifact({ project: root, task, kind: kindOf(kind), name: n });
@@ -69,18 +90,20 @@ export function ArtifactView(props: { root: string; task: string; kind: string; 
       gone = true;
       urls.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [root, task, kind, name]);
+  }, []);
 
   return (
-    <Section title={title} aside={<TaskLink task={{ id: task }} project={root} />}>
-      {error && <p class="error">{error}</p>}
-      {!shown && !error && <p class="muted">Loading…</p>}
-      {shown?.kind === "markdown" && <article class="prose" dangerouslySetInnerHTML={{ __html: shown.html }} />}
-      {shown?.kind === "report" && (
-        <ReportFrame html={shown.html} title={title} />
-      )}
-      {shown?.kind === "image" && <img class="shot" src={shown.url} alt={name} />}
-      {shown?.kind === "text" && <pre class="prose">{shown.text}</pre>}
-    </Section>
+    <article class="f-doc-page">
+      <header class="f-doc-head">
+        <TaskLink task={{ id: task }} project={root} />
+        <h1>{title}</h1>
+      </header>
+      {error && <Notice tone="bad">The file was not read: {error}</Notice>}
+      {!shown && !error && <p class="f-muted">Loading</p>}
+      {shown?.kind === "markdown" && <Document text={shown.text} />}
+      {shown?.kind === "report" && <ReportFrame html={shown.html} title={title} />}
+      {shown?.kind === "image" && <img src={shown.url} alt={name} />}
+      {shown?.kind === "text" && <Document text={shown.text} plain />}
+    </article>
   );
 }

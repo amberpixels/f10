@@ -21,6 +21,10 @@
   color: var(--muted);
 }
 
+.f-small {
+  font: var(--text-small);
+}
+
 .f-ok {
   color: var(--ok);
 }

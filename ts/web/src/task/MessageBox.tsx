@@ -12,9 +12,10 @@ export function MessageBox(props: {
   placeholder: string;
   value: string;
   onInput: (text: string) => void;
+  multiline?: boolean;
   send: (text: string) => Promise<string>;
 }) {
-  const { label, placeholder, value, onInput, send } = props;
+  const { label, placeholder, value, onInput, multiline, send } = props;
   const [done, setDone] = useState("");
   const { busy, error, run } = useAction(setDone);
   return (
@@ -27,7 +28,7 @@ export function MessageBox(props: {
         void run(() => send(value));
       }}
     >
-      <Field label={label} hideLabel placeholder={placeholder} value={value} onInput={onInput} />
+      <Field label={label} hideLabel placeholder={placeholder} value={value} onInput={onInput} multiline={multiline} />
       <Button size="large" type="submit" busy={busy} busyLabel="Sending" disabled={!busy && !value.trim()}>
         Send
       </Button>
