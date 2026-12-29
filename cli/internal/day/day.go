@@ -604,13 +604,19 @@ func ordered(tasks []Task, order []string) []Task {
 // are all finished. A task outside the Day never holds one back, and tasks
 // that wait on each other in a circle are never next.
 func next(tasks []Task) string {
+	return nextWhere(tasks, func(Task) bool { return true })
+}
+
+// nextWhere is next among the tasks ok takes. What holds a task back is
+// still read from every task, so one ok refuses holds the tasks behind it.
+func nextWhere(tasks []Task, ok func(Task) bool) string {
 	state := map[string]string{}
 	for _, t := range tasks {
 		state[key(t.ID)] = t.State
 	}
 
 	for _, t := range tasks {
-		if t.State != Planned {
+		if t.State != Planned || !ok(t) {
 			continue
 		}
 

@@ -11,7 +11,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 
@@ -188,12 +187,10 @@ type InputPR struct {
 
 // Rows is the board's task rows as a proposal reads them, each with its
 // handoff's path where root holds one. Only the reader's own rows and the
-// teammates' ones started on this machine are in it. A board that marks no
-// row as the reader's does not know them, and gives every row.
+// teammates' ones started on this machine are in it, with the rows nobody is
+// named on. A board that does not know its reader gives every row.
 func Rows(b *f10v1.Board, root storage.Root) []InputRow {
 	out := []InputRow{}
-
-	known := slices.ContainsFunc(b.GetRows(), func(r *f10v1.Row) bool { return r.GetMine() })
 
 	for _, r := range b.GetRows() {
 		ref := r.GetTask().GetRef()
@@ -202,8 +199,10 @@ func Rows(b *f10v1.Board, root storage.Root) []InputRow {
 			continue
 		}
 
-		taken := known && !r.GetMine() && r.GetWhere().GetWorktree() != ""
-		if known && !r.GetMine() && !taken {
+		theirs := b.GetReaderKnown() && !r.GetMine() && r.GetWho().GetPerson() != ""
+		taken := theirs && r.GetWhere().GetWorktree() != ""
+
+		if theirs && !taken {
 			continue
 		}
 

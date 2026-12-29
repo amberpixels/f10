@@ -2418,6 +2418,7 @@ It also holds what was put off, and lists the candidates to add.
 
 - **Whose work.** A Day holds the person's own tasks and the teammates' ones they took over by starting them on this machine.
   A proposal that places any other teammate's task is refused, naming the entry, unless the person added that task themselves, on the page or with `f10 day add`.
+  A task nobody is named on, with no assignee, no request and no commit, is nobody else's and counts as the reader's.
   A board that cannot tell who its reader is, with no host login and no git email, counts every row as theirs.
 - **The order comes from the facts.** For today and later dates the daemon orders the open tasks on every read, from the board as it stands:
   1. what must be done today, because the person said so or a window with no start closes on the date, the earlier end first;
@@ -2428,7 +2429,7 @@ It also holds what was put off, and lists the candidates to add.
 
   A conflict, a red check, an open finding and changes a reviewer asked for are things an agent settles, so they move a task behind the clean ones of its own step and never further. The card offers to send the task's agent the command that settles it.
   Waiting is a requested review, a base, the host's merge rules or a judge's verdict (`holds`, [board.md](board.md)).
-  Three things hold over that order. A task never comes before one it must land after, and a task that must land first is as urgent as what waits on it. A task with a window that has a start time, and one marked as deploying alone, keep the place the proposal gave them. A person's own order holds against every fact, until they give it back with "Order by what is closest to done".
+  Three things hold over that order. A task never comes before one it must land after, a pinned one included, and a task that must land first is as urgent as what waits on it. The task marked next is never one that another unfinished task of the Day must land before. A task with a window that has a start time, and one marked as deploying alone, keep the place the proposal gave them. A person's own order holds against every fact, until they give it back with "Order by what is closest to done".
   So a task whose branch was caught up and turned green moves up on an open page with no new proposal.
 - **The groups.** `merge now`, `settle first` and `waiting` are read from the same facts on every read, and a proposal that names one of them is read as having given no group.
   A task's group is the one the person chose, else `waiting` where the facts say so, else the proposal's own, else `merge now`, `settle first` or `in progress`.

@@ -195,6 +195,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    A task the person removed is left out of the proposal too.
    A task whose `yours` names `added` is in the Day by the person's choice, such as a tick in the morning's pick. It is never left out, with or without a request.
    A teammate's task gets in only by the person's word. When the steering names one, add it for them with `f10 day add <task>` before the proposal, which then places it.
+   Never run that command for a task the steering did not name: a refused proposal means leave the task out.
    Write no list of what was left out and no reason for it: the page lists the person's other tasks as candidates by itself.
 4. **Group them**, only where a judgment applies.
    A group is a short label for what the person does with its tasks, with one line of why.

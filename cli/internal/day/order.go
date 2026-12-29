@@ -269,18 +269,27 @@ func sorted(tasks []Task, facts map[string]Fact, date string, now time.Time) []T
 
 	slices.SortStableFunc(free, func(a, b Task) int { return ranks[key(a.ID)].compare(ranks[key(b.ID)]) })
 
-	free = afterPass(free)
+	free = afterPass(free, nil)
+
+	fixed := map[string]bool{}
 
 	for _, p := range pins {
 		free = slices.Insert(free, min(p.at, len(free)), p.task)
+		fixed[key(p.task.ID)] = true
 	}
+
+	// once more over the whole list: a free task still gives way to a
+	// pinned one it must follow, and comes before a pinned one that follows it
+	free = afterPass(free, fixed)
 
 	return slices.Concat(finished, free, closed)
 }
 
 // afterPass moves each task that comes before one it must follow to just
-// behind it. Tasks that wait on each other in a circle stay where they are.
-func afterPass(tasks []Task) []Task {
+// behind it. A task in fixed is never moved: what it must follow is brought
+// in front of it instead. Tasks that wait on each other in a circle, and two
+// fixed ones, stay where they are.
+func afterPass(tasks []Task, fixed map[string]bool) []Task {
 	for range len(tasks) * len(tasks) {
 		moved := false
 
@@ -288,7 +297,9 @@ func afterPass(tasks []Task) []Task {
 			last := -1
 
 			for j := i + 1; j < len(tasks); j++ {
-				if slices.ContainsFunc(t.After, func(a string) bool { return key(a) == key(tasks[j].ID) }) {
+				follows := slices.ContainsFunc(t.After, func(a string) bool { return key(a) == key(tasks[j].ID) })
+				// two fixed tasks keep their places, whatever one says of the other
+				if follows && (!fixed[key(t.ID)] || !fixed[key(tasks[j].ID)]) {
 					last = j
 				}
 			}
@@ -297,7 +308,13 @@ func afterPass(tasks []Task) []Task {
 				continue
 			}
 
-			tasks = slices.Insert(slices.Delete(tasks, i, i+1), last, t)
+			if fixed[key(t.ID)] {
+				before := tasks[last]
+				tasks = slices.Insert(slices.Delete(tasks, last, last+1), i, before)
+			} else {
+				tasks = slices.Insert(slices.Delete(tasks, i, i+1), last, t)
+			}
+
 			moved = true
 
 			break
@@ -314,15 +331,9 @@ func afterPass(tasks []Task) []Task {
 // nextBy is the first planned task nothing in the Day holds back that does
 // not wait, else the first one nothing holds back.
 func nextBy(tasks []Task, facts map[string]Fact, now time.Time) string {
-	var free []Task
+	free := nextWhere(tasks, func(t Task) bool { return !waits(t, facts[key(t.ID)], now) })
 
-	for _, t := range tasks {
-		if t.State != Planned || !waits(t, facts[key(t.ID)], now) {
-			free = append(free, t)
-		}
-	}
-
-	return cmp.Or(next(free), next(tasks))
+	return cmp.Or(free, next(tasks))
 }
 
 // ByFacts is ids in the order Arrange would give tasks with nothing but

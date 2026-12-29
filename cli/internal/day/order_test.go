@@ -114,6 +114,26 @@ func TestArrangeOrdersByTheFacts(t *testing.T) {
 			"FT-1 FT-5 FT-3 FT-4 FT-2",
 		},
 		{
+			"a task that must land after a pinned one stays behind it, however ready it is",
+			[]*f10v1.DayItem{
+				item("FT-1", ""),
+				with(item("FT-2", ""), func(it *f10v1.DayItem) { it.Alone = true }),
+				with(item("FT-3", "", "FT-2"), func(it *f10v1.DayItem) { it.Must = true }),
+			},
+			map[string]Fact{"FT-1": fact(built, 10), "FT-2": fact(built, 10), "FT-3": fact(ready, 10)},
+			"FT-2 FT-3 FT-1",
+		},
+		{
+			"what a pinned task must follow comes before it, and the pinned one is not moved",
+			[]*f10v1.DayItem{
+				with(item("FT-1", "", "FT-3"), func(it *f10v1.DayItem) { it.Alone = true }),
+				item("FT-2", ""),
+				item("FT-3", ""),
+			},
+			map[string]Fact{"FT-1": fact(ready, 10), "FT-2": fact(ready, 10), "FT-3": fact(built, 10)},
+			"FT-3 FT-1 FT-2",
+		},
+		{
 			"a dependent already behind its prerequisite does not move, and one before it does",
 			[]*f10v1.DayItem{item("FT-1", "", "FT-3"), item("FT-2", ""), item("FT-3", "")},
 			map[string]Fact{"FT-1": fact(ready, 10), "FT-2": fact(reviewed, 10), "FT-3": fact(built, 10)},
@@ -217,6 +237,28 @@ func TestArrangeKeepsWhatThePersonSet(t *testing.T) {
 
 	if d := arranged(tue, facts, base, must(true), must(false)); ids(d.Tasks) != "FT-2 FT-1 FT-3" {
 		t.Errorf("must cleared = %s", ids(d.Tasks))
+	}
+}
+
+// A task held by one that waits is not next, though it does not wait itself.
+func TestNextIsNeverATaskHeldByAWaitingOne(t *testing.T) {
+	t.Parallel()
+
+	facts := map[string]Fact{
+		"FT-1": fact(lookaround.StepReviewed, 10, lookaround.HoldReview),
+		"FT-2": fact(lookaround.StepReady, 10),
+		"FT-3": fact(lookaround.StepBuilt, 10),
+	}
+
+	d := arranged(mon, facts, proposed(mon, item("FT-1", ""), item("FT-2", "", "FT-1"), item("FT-3", "")))
+	if d.Next != "FT-3" {
+		t.Errorf("order = %s, next = %s, want FT-3", ids(d.Tasks), d.Next)
+	}
+
+	// with nothing else free, the waiting task itself is what comes next
+	d = arranged(mon, facts, proposed(mon, item("FT-1", ""), item("FT-2", "", "FT-1")))
+	if d.Next != "FT-1" {
+		t.Errorf("order = %s, next = %s, want FT-1", ids(d.Tasks), d.Next)
 	}
 }
 

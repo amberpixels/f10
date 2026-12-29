@@ -1,12 +1,16 @@
 import { create } from "@bufbuild/protobuf";
 import { render } from "preact";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AskSchema } from "../../../gen/agents/v1/asks_pb";
+import { EventSchema } from "../../../gen/f10/v1/events_pb";
 import { KnownProjectSchema } from "../../../gen/f10/v1/projects_pb";
-import { bind, bound, inBound } from "../store";
+import { notifyAsk } from "../notify";
+import { bind, bound, inBound, onEvent } from "../store";
 import { ProjectPicker } from "./common";
 import { boundAsks } from "./Inbox";
+
+vi.mock("../notify", async (orig) => ({ ...(await orig<typeof import("../notify")>()), notifyAsk: vi.fn(async () => {}) }));
 
 const P = "/code/widgets";
 
@@ -53,5 +57,17 @@ describe("a tab opened for one project", () => {
     bind(P);
     expect(boundAsks(asks)!.map((a) => a.id)).toEqual(["a", "b"]);
     expect(inBound("/code/gadgets")).toBe(false);
+  });
+
+  it("is not notified of another project's ask", () => {
+    const raised = (id: string, main: string) =>
+      create(EventSchema, { kind: "ask_raised", payload: { case: "askRaised", value: { ask: ask(id, { main, task: "FT-1" }) } } });
+
+    bind(P);
+    onEvent(raised("a", "/code/gadgets"));
+    expect(notifyAsk).not.toHaveBeenCalled();
+
+    onEvent(raised("b", P));
+    expect(vi.mocked(notifyAsk).mock.calls.map((c) => c[0].id)).toEqual(["b"]);
   });
 });

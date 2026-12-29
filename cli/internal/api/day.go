@@ -510,7 +510,8 @@ func (src daySources) whose() func(row lookaround.Row) (mine, taken bool) {
 	}
 
 	return func(row lookaround.Row) (bool, bool) {
-		if !known || own[strings.ToUpper(row.Key)] {
+		// a row nobody is named on is nobody else's: an unassigned task with no branch yet
+		if !known || own[strings.ToUpper(row.Key)] || row.Who.Person == "" {
 			return true, false
 		}
 
@@ -546,8 +547,8 @@ func (src daySources) theirs(rows map[string]lookaround.Row, date string, items 
 		if mine, taken := whose(row); !mine && !taken {
 			return invalid(fmt.Sprintf(
 				"tasks[%d]: %s is %s's, and a teammate's task gets into the Day only by the person's word\n"+
-					"fix: leave it out, or add it for them with `%s day add %s` when they asked for it",
-				i, it.GetTask(), cmp.Or(row.Who.Person, "someone else"), src.ed.CLI(), it.GetTask(),
+					"fix: leave it out of the proposal",
+				i, it.GetTask(), row.Who.Person,
 			))
 		}
 	}

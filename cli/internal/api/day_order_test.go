@@ -114,10 +114,19 @@ func TestDayHoldsTheReadersWorkAlone(t *testing.T) {
 		factRow("FT-2", 12, lookaround.StepReady),    // a teammate's
 		factRow("FT-3", 13, lookaround.StepReviewed), // a teammate's, started here
 		factRow("FT-4", 0, lookaround.StepIdea),
+		factRow("FT-7", 0, lookaround.StepPlanned), // nobody is named on it
 		factRow("FT-5", 15, lookaround.StepBuilt),
 		factRow("FT-6", 16, lookaround.StepReady),
 	}
 	rows[2].Where.Worktree = "/code/widgets.FT-3"
+
+	for _, i := range []int{1, 2} {
+		rows[i].Who.Person = "ana"
+	}
+
+	for _, i := range []int{0, 3, 5, 6} {
+		rows[i].Who.Person = "me"
+	}
 
 	src, _ := daySrc(t, monday, rows...)
 	src.ed = edition.Of("acme")
@@ -126,9 +135,15 @@ func TestDayHoldsTheReadersWorkAlone(t *testing.T) {
 	}
 
 	_, err := propose(src, proposal("FT-1", "FT-2"))
-	if err == nil || !strings.Contains(err.Error(), "tasks[1]: FT-2") ||
-		!strings.Contains(err.Error(), "acme day add FT-2") {
+	// the refusal names whose it is, and its fix is to leave it out, never the command that lets it in
+	if err == nil || !strings.Contains(err.Error(), "tasks[1]: FT-2 is ana's") ||
+		!strings.Contains(err.Error(), "fix: leave it out") || strings.Contains(err.Error(), "day add") {
 		t.Fatalf("a teammate's task: %v", err)
+	}
+
+	// a task nobody is named on is nobody else's
+	if _, err := propose(src, proposal("FT-1", "FT-7")); err != nil {
+		t.Fatalf("an unassigned task: %v", err)
 	}
 
 	if _, err := propose(src, proposal("FT-1", "FT-3")); err != nil {
@@ -144,7 +159,7 @@ func TestDayHoldsTheReadersWorkAlone(t *testing.T) {
 	}
 
 	// closest to done first, with no teammate's task and none still an idea
-	if candidateIDs(d) != "FT-6 FT-5" || d.GetCandidatesMore() != 0 {
+	if candidateIDs(d) != "FT-6 FT-5 FT-7" || d.GetCandidatesMore() != 0 {
 		t.Errorf("candidates = %s, %d more", candidateIDs(d), d.GetCandidatesMore())
 	}
 
@@ -165,7 +180,7 @@ func TestDayHoldsTheReadersWorkAlone(t *testing.T) {
 	d = mustDay(t, s, src, src.today())
 	last := d.GetCandidates()[len(d.GetCandidates())-1]
 
-	if dayIDs(d) != "FT-2 FT-3" || candidateIDs(d) != "FT-6 FT-5 FT-1" || !last.GetRemoved() ||
+	if dayIDs(d) != "FT-2 FT-3" || candidateIDs(d) != "FT-6 FT-5 FT-7 FT-1" || !last.GetRemoved() ||
 		last.GetReason() != "not today" {
 		t.Errorf("day = %s, candidates = %s, last %v", dayIDs(d), candidateIDs(d), last)
 	}

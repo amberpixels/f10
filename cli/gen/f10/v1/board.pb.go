@@ -327,14 +327,17 @@ func (x *GetBoardResponse) GetSaved() bool {
 
 // A Board is one project's board.
 type Board struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	GeneratedAt   *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=generated_at,json=generatedAt,proto3" json:"generated_at,omitempty"`
-	View          BoardView              `protobuf:"varint,2,opt,name=view,proto3,enum=f10.v1.BoardView" json:"view,omitempty"`
-	Project       *Project               `protobuf:"bytes,3,opt,name=project,proto3" json:"project,omitempty"`
-	Window        *Window                `protobuf:"bytes,4,opt,name=window,proto3" json:"window,omitempty"`
-	Sources       []*Source              `protobuf:"bytes,5,rep,name=sources,proto3" json:"sources,omitempty"`
-	Rows          []*Row                 `protobuf:"bytes,6,rep,name=rows,proto3" json:"rows,omitempty"`
-	Feed          *Feed                  `protobuf:"bytes,7,opt,name=feed,proto3" json:"feed,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	GeneratedAt *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=generated_at,json=generatedAt,proto3" json:"generated_at,omitempty"`
+	View        BoardView              `protobuf:"varint,2,opt,name=view,proto3,enum=f10.v1.BoardView" json:"view,omitempty"`
+	Project     *Project               `protobuf:"bytes,3,opt,name=project,proto3" json:"project,omitempty"`
+	Window      *Window                `protobuf:"bytes,4,opt,name=window,proto3" json:"window,omitempty"`
+	Sources     []*Source              `protobuf:"bytes,5,rep,name=sources,proto3" json:"sources,omitempty"`
+	Rows        []*Row                 `protobuf:"bytes,6,rep,name=rows,proto3" json:"rows,omitempty"`
+	Feed        *Feed                  `protobuf:"bytes,7,opt,name=feed,proto3" json:"feed,omitempty"`
+	// reader_known says the board could tell its reader, by a host login or a
+	// git email, so a row not marked mine is someone else's or nobody's.
+	ReaderKnown   bool `protobuf:"varint,8,opt,name=reader_known,json=readerKnown,proto3" json:"reader_known,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -416,6 +419,13 @@ func (x *Board) GetFeed() *Feed {
 		return x.Feed
 	}
 	return nil
+}
+
+func (x *Board) GetReaderKnown() bool {
+	if x != nil {
+		return x.ReaderKnown
+	}
+	return false
 }
 
 type Project struct {
@@ -1867,7 +1877,7 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x05board\x18\x01 \x01(\v2\r.f10.v1.BoardR\x05board\x12\x12\n" +
 	"\x04view\x18\x02 \x01(\fR\x04view\x12)\n" +
 	"\aprinted\x18\x03 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\x12\x14\n" +
-	"\x05saved\x18\x04 \x01(\bR\x05saved\"\xad\x02\n" +
+	"\x05saved\x18\x04 \x01(\bR\x05saved\"\xd0\x02\n" +
 	"\x05Board\x12=\n" +
 	"\fgenerated_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\vgeneratedAt\x12%\n" +
 	"\x04view\x18\x02 \x01(\x0e2\x11.f10.v1.BoardViewR\x04view\x12)\n" +
@@ -1875,7 +1885,8 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x06window\x18\x04 \x01(\v2\x0e.f10.v1.WindowR\x06window\x12(\n" +
 	"\asources\x18\x05 \x03(\v2\x0e.f10.v1.SourceR\asources\x12\x1f\n" +
 	"\x04rows\x18\x06 \x03(\v2\v.f10.v1.RowR\x04rows\x12 \n" +
-	"\x04feed\x18\a \x01(\v2\f.f10.v1.FeedR\x04feed\"\x94\x01\n" +
+	"\x04feed\x18\a \x01(\v2\f.f10.v1.FeedR\x04feed\x12!\n" +
+	"\freader_known\x18\b \x01(\bR\vreaderKnown\"\x94\x01\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +

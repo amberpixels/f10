@@ -244,7 +244,8 @@ export function onEvent(e: Event) {
     if (e.payload.case === "askRaised" && e.payload.value.ask) {
       const ask = e.payload.value.ask;
       const where = ask.labels.main || ask.labels.worktree || ask.labels.project || "";
-      void notifyAsk(ask, taskTitle(where, ask.labels.task ?? ""));
+      // a tab opened for one project says nothing of another's ask, which its inbox does not list
+      if (inBound(where)) void notifyAsk(ask, taskTitle(where, ask.labels.task ?? ""));
     }
   }
   if (e.kind.startsWith("day_")) later("day");

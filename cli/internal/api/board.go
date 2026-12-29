@@ -121,7 +121,10 @@ func boardMessage(ctx context.Context, b lookaround.Board) (*f10v1.Board, error)
 		return nil, err
 	}
 
-	for i, own := range board.Mine(ctx, b) {
+	mine, known := board.Owned(ctx, b)
+	pb.ReaderKnown = known
+
+	for i, own := range mine {
 		pb.Rows[i].Mine = own
 	}
 

@@ -182,7 +182,7 @@ func TestRows(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rows := Rows(&f10v1.Board{Rows: []*f10v1.Row{
+	rows := Rows(&f10v1.Board{ReaderKnown: true, Rows: []*f10v1.Row{
 		{
 			Task:  &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-1", Title: "First"}, After: "FT-0"},
 			Stage: "in review", Mine: true,
@@ -190,10 +190,11 @@ func TestRows(t *testing.T) {
 			Review: &f10v1.ReviewFacts{Approvals: 1},
 			Next:   &f10v1.Next{Command: "f10 finish FT-1"},
 		},
-		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-2"}}, Stage: "next", Mine: true},
-		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-7"}}, Stage: "in review"},
+		// nobody is named on it, so it is nobody else's
+		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-2"}}, Stage: "next"},
+		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-7"}}, Stage: "in review", Who: &f10v1.Who{Person: "ana"}},
 		{
-			Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-8"}}, Stage: "in review",
+			Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-8"}}, Stage: "in review", Who: &f10v1.Who{Person: "ana"},
 			Where:    &f10v1.Where{Worktree: "/code/widgets.FT-8"},
 			Progress: &f10v1.Progress{Step: "reviewed", Holds: []string{"conflict"}},
 		},
@@ -210,9 +211,9 @@ func TestRows(t *testing.T) {
 		t.Errorf("FT-8 = %+v", three)
 	}
 
-	// a board that marks no row as the reader's gives every row
+	// a board that does not know its reader gives every row
 	all := Rows(&f10v1.Board{Rows: []*f10v1.Row{
-		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-1"}}, Stage: "in review"},
+		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-1"}}, Stage: "in review", Who: &f10v1.Who{Person: "ana"}},
 	}}, root)
 	if len(all) != 1 || all[0].TakenOver {
 		t.Errorf("an unknown reader's rows = %+v", all)
