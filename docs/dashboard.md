@@ -270,7 +270,8 @@ holds      the facts that keep the task from merging, such as "conflict" or "rev
 
 `progress` was added to version 1, since a template that does not read it draws as before.
 So were `candidates`, `candidatesMore`, `handOrder`, a task's `must`, `alone`, `noteOutdated` and `takenOver`, and `progress.holds`.
-A candidate's `why`, `priority` and `status` were added the same way: `why` is the reason it is in the pool, such as "open PR", "backlog" or "follow-up of Three quick repairs".
+A candidate's `why`, `priority` and `status` were added the same way.
+`why` is the reason it is in the pool, such as "open PR", "backlog" or "follow-up of Three quick repairs".
 `tasks` is in the order the daemon gives it, from the board's facts, and `group` can be one the facts chose ([cli.md](cli.md#day)).
 A carried or moved task's `stage` is the step it stood in then, or the board's stage word in a record made before the steps.
 

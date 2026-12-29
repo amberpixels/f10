@@ -260,8 +260,10 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
 
    A project's tasks to start come from its pool of candidates, which is the list the person sees on the dashboard's Candidates page: `candidates` in `f10 -C <its first checkout> day inputs --json`.
    Take the ones whose `rule` is `backlog` or `related`, in the pool's order, and use each one's `why` as the reason it is offered.
-   A task the person marked as not a candidate is not in the pool, so it is never offered, and a row with `not_candidate` is left out of the carry-over's offer the same way.
-   The Assigned adapter that **Which instructions apply** picks for the project, the person's or else its overlay's, adds its tasks after the pool's, minus the ones already offered, because it is the person's own instruction.
+   A task the person marked as not a candidate is not in the pool, so it is never offered.
+   A row with `not_candidate` is left out of the carry-over's offer the same way.
+   **Which instructions apply** may pick an Assigned adapter for the project, the person's or else its overlay's.
+   Its tasks are added after the pool's, minus the ones already offered, because the adapter is the person's own instruction.
    A project whose pool holds no such task and that has no adapter gets one line saying only its carry-over is offered.
 
    Put at most four options in a question, and at most four questions in the ask.
@@ -286,7 +288,8 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
      - `task`: its `id`, its `title` and its tracker `url`, as point 3 resolved them.
      - `checkout`: the checkout of the repo whose Day the task goes to. That is the repo its request is in, and for a task with no request the project's first `repos[].checkout`.
      - `section`: `near` for a task close to done, which has an open request, a saved plan or a run in progress, or was put off to today. `start` for a candidate to start.
-     - `why`: one line on why it is offered, in the board's words, such as "its request is green and reviewed", or the candidate's own `why`, such as "backlog" or "follow-up of Three quick repairs".
+     - `why`: one line on why it is offered, in the board's words, such as "its request is green and reviewed".
+       A task to start takes the candidate's own `why`, such as "backlog" or "follow-up of Three quick repairs".
      - `line`: the task's line of the Next section, as point 4 would render it, link included.
      The tasks are the moved tasks, then the carry-over, then the tasks to start.
      A moved task is offered here, where the questionnaire leaves it out, because the page shows it as already next, with a tick the person cannot clear.
@@ -402,7 +405,8 @@ That is which tasks, what must land before what, a time, a change that deploys a
 
 **What the person changed stays.**
 The page lets the person reorder tasks, change a group or a note, mark a task as one that must be done today, and add and remove tasks.
-It also lets them put a task off to the next working day or a later date, with a reason and a time window, and send one back to the candidates.
+It also lets them put a task off to the next working day or a later date, with a reason and a time window.
+It lets them send a task back to the candidates.
 The binary keeps each of those over any proposal, so write the proposal whole every run, and never copy the person's changes into it or work around them.
 In the inputs, `yours` on a task names what the person set.
 Propose around it: a task the person moved first stays first in your reasoning, and a group they picked is the group you reason from.
@@ -419,7 +423,8 @@ Propose around it: a task the person moved first stays first in your reasoning, 
      Its tasks with `carried` were put off from an earlier day, and carry the reason, the time window and how ready they were.
      `left_out` entries are tasks the person removed.
    - `candidates`: the pool the person sees on the Candidates page, closest to done first, each with `why` it is there.
-     Beside the rows that could land, it holds the tracker's backlog (`rule: backlog`) and the deeper tasks tied to open work (`rule: related`, with the `related` task).
+     Beside the rows that could land, it holds the tracker's backlog (`rule: backlog`).
+     It also holds the deeper tasks tied to open work, each with `rule: related` and the `related` task.
      A task the person marked as not a candidate is not in it, and is never proposed.
      Such a task can still be among the `rows`, where it carries `not_candidate`: leave it out, because the binary refuses it in a proposal.
 2. **Read the handoffs** the rows name, all in one call, for the tasks that could land today.

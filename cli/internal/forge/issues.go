@@ -24,8 +24,8 @@ type Issue struct {
 	Assignees []string
 	Type      string // the GitHub issue type's name, "" for none or a gh that reads none
 	// Status is the GitHub issue status's name, StatusKey its category's key
-	// and StatusOpen whether that category is open; all empty where the read
-	// asks for no status. Parent is the number of the issue it is nested under
+	// and StatusOpen whether that category is open. All three are empty where
+	// the read asks for no status. Parent is the issue it is nested under
 	Status     string
 	StatusKey  string
 	StatusOpen bool

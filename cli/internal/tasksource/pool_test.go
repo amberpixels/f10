@@ -45,7 +45,7 @@ func TestInStatusAsksTheDriversVerb(t *testing.T) {
 }
 
 // A driver without the verb gives its list filtered by status, which is
-// its first page; with no status to ask for, the whole list.
+// its first page. With no status to ask for it gives the whole list.
 func TestInStatusFallsBackToTheDriversList(t *testing.T) {
 	f := testkit.NewFakes(t)
 	tg := testkit.DeclaredTracker(t, facts.TrackerNotion)

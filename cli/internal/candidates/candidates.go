@@ -1,10 +1,11 @@
-// Package candidates builds the pool of tasks that could be done today: the
-// reader's open requests and started work, the tracker's backlog, and the
-// deeper backlog's tasks tied to open work. Every rule lives here, and the
-// package reads nothing itself.
+// Package candidates builds the pool of tasks that could be done today.
+// They are the reader's open requests and started work, the tracker's
+// backlog, and the deeper backlog's tasks tied to open work. Every rule
+// lives here, and the package reads nothing itself.
 package candidates
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -87,7 +88,7 @@ type Input struct {
 	Marks []Mark
 	// Order puts ids closest to done first, and is stable. Nil keeps them
 	Order func(ids []string) []string
-	// Title names a task in a reason; nil, or "", names it by its id
+	// Title names a task in a reason. With nil, or "", its id names it
 	Title func(id string) string
 }
 
@@ -259,7 +260,7 @@ func related(b *build) []Candidate {
 func removed(b *build) []Candidate {
 	var out []Candidate
 
-	for _, id := range slices.Sorted(keysOf(b.in.Removed)) {
+	for _, id := range slices.Sorted(maps.Keys(b.in.Removed)) {
 		out = append(out, Candidate{ID: id, Why: "removed from Today"})
 	}
 
@@ -411,9 +412,9 @@ func ordered(all []Candidate, order func(ids []string) []string) []Candidate {
 	return out
 }
 
-// Find is every candidate of the pool, hidden ones included, that query
-// matches by its id, title, status, priority or reason, in the pool's
-// order. An empty query matches none.
+// Find is every candidate query matches, hidden ones included, in the
+// pool's order. A candidate matches by its id, title, status, priority or
+// reason. An empty query matches none.
 func (p Pool) Find(query string, title func(id string) string) []Candidate {
 	q := strings.ToLower(strings.TrimSpace(query))
 	if q == "" {

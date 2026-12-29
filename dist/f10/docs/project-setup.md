@@ -811,7 +811,9 @@ Plans always land in the worktree that ran.
 ## Candidates
 
 The **candidates** are the tasks that could be done today, which the dashboard's Candidates page lists and Today is picked from.
-They come from four places: your open requests, the work you started, the backlog, and the deeper backlog's tasks that are tied to open work.
+They come from four places.
+The first two are your open requests and the work you started.
+The other two are the backlog, and the deeper backlog's tasks that are tied to open work.
 `candidates` names the tracker statuses the last two are read from:
 
 ```yaml
@@ -828,12 +830,13 @@ candidates:
 A project that names no status gets a default for its tracker:
 
 - **GitHub issues with issue statuses**: `backlog` is every status in the `planned` category, and `deeper` every status in the `backlog` category. A renamed status keeps its place.
-- **A driver's tracker with statuses of its own** (Notion, Jira): `backlog` is `Todo`, `To do`, `Ready`, `Up next` or `Next`, and `deeper` is `Backlog`, `Later` or `Icebox`, case ignored.
+- **A driver's tracker with statuses of its own** (Notion, Jira): `backlog` is `Todo`, `To do`, `Ready`, `Up next` or `Next`. `deeper` is `Backlog`, `Later` or `Icebox`. Case is ignored.
 - **A tracker whose tasks are only open or closed** (GitHub or GitLab issues with no statuses, task files): `backlog` is the open tasks assigned to you, and `deeper` the open tasks assigned to nobody. That holds whether or not the board lists the task.
 
 A status no open task is in is named in one line on the page, and stops nothing, because the tracker may gain it later.
 The statuses are read on each full read of the board and kept with it, so the page opens from saved data.
-A driver reads them through its `in-status` verb ([driver-contract.md](driver-contract.md)); one without it gives the first page of its list.
+A driver reads them through its `in-status` verb ([driver-contract.md](driver-contract.md)).
+A driver without the verb gives the first page of its list.
 `f10 config` shows `candidates.backlog`, `candidates.deeper` and `candidates.limit` with their origin.
 
 ## Local file tracker

@@ -620,9 +620,9 @@ func markCmd(ctx context.Context, cmd *cli.Command, hidden bool) error {
 type InputCandidate struct {
 	Task  string `json:"task"`
 	Title string `json:"title,omitempty"`
-	// Why is the reason it is in the pool, Rule the rule that admitted it
-	// (open request, started, backlog, related or removed) and Related the
-	// open task a related one is tied to
+	// Why is the reason it is in the pool, and Related the open task a
+	// related one is tied to. Rule is the rule that admitted it: open
+	// request, started, backlog, related or removed
 	Why      string `json:"why"`
 	Rule     string `json:"rule"`
 	Related  string `json:"related,omitempty"`

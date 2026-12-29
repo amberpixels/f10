@@ -53,8 +53,8 @@ func mustPool(t *testing.T, s *dayService, src daySources) poolView {
 	return v
 }
 
-// A backlog task the board never listed is found in the pool, goes into
-// the Day with no id typed, and stays there after a proposal that does not
+// A backlog task the board never listed is found in the pool and goes into
+// the Day with no id typed. It stays there after a proposal that does not
 // name it.
 func TestABacklogTaskJoinsTheDayAndStays(t *testing.T) {
 	pool := []lookaround.PoolTask{
@@ -89,7 +89,7 @@ func TestABacklogTaskJoinsTheDayAndStays(t *testing.T) {
 		t.Errorf("day = %s, first %v", dayIDs(d), d.GetTasks()[0])
 	}
 
-	// both are in the Day now, so neither is a candidate; the deeper one
+	// both are in the Day now, so neither is a candidate. The deeper one
 	// stays, tied to a task that is planned
 	if got := candidateIDs(d); got != "FT-41" {
 		t.Errorf("candidates = %s", got)
@@ -258,7 +258,7 @@ func BenchmarkPool(b *testing.B) {
 }
 
 // On a tracker with no statuses the backlog is the tasks assigned to the
-// reader, whether or not the board lists them: a listed task nobody holds
+// reader, whether or not the board lists them. A listed task nobody holds
 // is no more a backlog task than one past the board's first page.
 func TestBacklogByAssigneeDoesNotDependOnTheBoardsPage(t *testing.T) {
 	pool := []lookaround.PoolTask{

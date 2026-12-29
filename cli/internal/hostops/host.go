@@ -275,9 +275,9 @@ func (h Host) OpenIssues(
 	return SettleLinks(issueRows(h, found, prefix, priorities), prefix, true), nil
 }
 
-// statusWord is the word a listed issue's status reads as: its issue
-// status's name while the issue is open, the status is in an open category
-// and the name cannot read as closed, else its state. So an open status a
+// statusWord is the word a listed issue's status reads as. It is the issue
+// status's name only for an open issue whose status is in an open category
+// and cannot read as closed, and the state otherwise. So an open status a
 // repository named "Resolved" never takes a task off the board.
 func statusWord(iss forge.Issue) string {
 	if iss.Status == "" || !iss.StatusOpen || forge.Status(iss.State) != forge.Open || forge.ClosedWord(iss.Status) {

@@ -103,8 +103,10 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
 
    A project's tasks to start come from its pool of candidates, which is the list the person sees on the dashboard's Candidates page: `candidates` in `f10 -C <its first checkout> day inputs --json`.
    Take the ones whose `rule` is `backlog` or `related`, in the pool's order, and use each one's `why` as the reason it is offered.
-   A task the person marked as not a candidate is not in the pool, so it is never offered, and a row with `not_candidate` is left out of the carry-over's offer the same way.
-   The Assigned adapter that **Which instructions apply** picks for the project, the person's or else its overlay's, adds its tasks after the pool's, minus the ones already offered, because it is the person's own instruction.
+   A task the person marked as not a candidate is not in the pool, so it is never offered.
+   A row with `not_candidate` is left out of the carry-over's offer the same way.
+   **Which instructions apply** may pick an Assigned adapter for the project, the person's or else its overlay's.
+   Its tasks are added after the pool's, minus the ones already offered, because the adapter is the person's own instruction.
    A project whose pool holds no such task and that has no adapter gets one line saying only its carry-over is offered.
 
    Put at most four options in a question, and at most four questions in the ask.
@@ -129,7 +131,8 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
      - `task`: its `id`, its `title` and its tracker `url`, as point 3 resolved them.
      - `checkout`: the checkout of the repo whose Day the task goes to. That is the repo its request is in, and for a task with no request the project's first `repos[].checkout`.
      - `section`: `near` for a task close to done, which has an open request, a saved plan or a run in progress, or was put off to today. `start` for a candidate to start.
-     - `why`: one line on why it is offered, in the board's words, such as "its request is green and reviewed", or the candidate's own `why`, such as "backlog" or "follow-up of Three quick repairs".
+     - `why`: one line on why it is offered, in the board's words, such as "its request is green and reviewed".
+       A task to start takes the candidate's own `why`, such as "backlog" or "follow-up of Three quick repairs".
      - `line`: the task's line of the Next section, as point 4 would render it, link included.
      The tasks are the moved tasks, then the carry-over, then the tasks to start.
      A moved task is offered here, where the questionnaire leaves it out, because the page shows it as already next, with a tick the person cannot clear.

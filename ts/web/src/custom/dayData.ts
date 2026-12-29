@@ -84,7 +84,7 @@ export type DayDataV1 = {
     progress: ProgressV1 | null;
     /** why is the reason the task is in the pool, such as "open PR" or "backlog". */
     why: string;
-    /** priority is urgent, high, medium or low, "" with none, and status the tracker's own word. */
+    /** priority is urgent, high, medium or low, and "" with none. status is the tracker's own word. */
     priority: string;
     status: string;
   })[];

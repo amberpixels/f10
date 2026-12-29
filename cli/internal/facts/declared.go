@@ -75,9 +75,9 @@ type Declared struct {
 	Candidates CandidatesDecl `yaml:"candidates,omitempty"`
 }
 
-// CandidatesDecl is the frontmatter's candidates key: the statuses whose
-// tasks are the backlog, the deeper ones whose tasks count only when tied
-// to open work, and how many candidates the pool lists.
+// CandidatesDecl is the frontmatter's candidates key. Backlog names the
+// statuses whose tasks are the backlog, and Deeper the ones whose tasks
+// count only when tied to open work. Limit is how many the pool lists.
 type CandidatesDecl struct {
 	Backlog Labels `yaml:"backlog,omitempty"`
 	Deeper  Labels `yaml:"deeper,omitempty"`

@@ -95,9 +95,9 @@ func (s statusedIssue) issue() Issue {
 }
 
 // StatusedIssues is the repository's issues with each one's issue status
-// and parent, newest change first, limit at most: the open ones, or with
-// since every one changed at or after it, closed included. GitLab, and a
-// GitHub whose issues have no status field, answer ErrUnsupported.
+// and parent, newest change first, limit at most. With no since they are
+// the open ones, and with one every issue changed at or after it. GitLab,
+// and a GitHub whose issues have no status field, answer ErrUnsupported.
 func (h Host) StatusedIssues(ctx context.Context, since time.Time, limit int) ([]Issue, error) {
 	if h.glab() {
 		return nil, ErrUnsupported
@@ -164,7 +164,7 @@ func ClosedWord(status string) bool {
 }
 
 // OpenIssues lists the open issues past one page, limit at most, with the
-// fields Issues gives. gh takes the limit whole; glab lists a page of
+// fields Issues gives. gh takes the limit whole. glab lists a page of
 // allIssuesPage at a time, so its pages are read until one comes short.
 func (h Host) OpenIssues(ctx context.Context, limit int) ([]Issue, error) {
 	if !h.glab() {

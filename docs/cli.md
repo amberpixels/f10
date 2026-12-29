@@ -1859,8 +1859,8 @@ Then it prints each watched project: the pass running now and since when, else i
   You sign in once with a device token, and the browser keeps it. A refused token signs the page out.
   Once the certificate is in place, the `http://` address redirects to the `https://` one. The browser keeps the token per address, so you sign in once more there.
   The app has these screens:
-  - **Candidates** (`/project`, also `/candidates`): the tasks that could be done today, read from saved data (`GetCandidates`). Each says why it is there, and has three buttons: add it to Today, add it as one that must be done today, and mark it as not a candidate. A search filters the pool as you type, and "Search the tracker too" asks the tracker for a task this machine has never seen (`FindTasks` with `tracker`). The tasks marked as not candidates sit in a fold, each with "Bring back". The page opens on the candidates of the project last picked.
-    "Everything on the board" at its end is what the home showed: your own tasks, then everyone else's, folded past the first dozen, and the finished ones. It reads the board only once opened.
+  - **Candidates** (`/project`, also `/candidates`): the tasks that could be done today, read from saved data (`GetCandidates`). Each says why it is there, and has three buttons. One adds it to Today, one adds it as a task that must be done today, and one marks it as not a candidate. A search filters the pool as you type. "Search the tracker too" asks the tracker for a task this machine has never seen (`FindTasks` with `tracker`). The tasks marked as not candidates sit in a fold, each with "Bring back". The page opens on the candidates of the project last picked.
+    "Everything on the board" at its end is what the home showed. That is your own tasks, then everyone else's folded past the first dozen, then the finished ones. It reads the board only once opened.
   - **A task** (`/task`): its card, read with `GetTaskCard`. It shows the tracker link, the PR with its checks and review state, the demo report and the plan. It also shows the verdicts, the findings of each review round with how each was settled, the handoff and the tasks it depends on. A part that does not exist is left out, and a finished task's archived files are found. While a run holds the task, the card also shows that run's own read of the PR's checks, with each failed check. While a run holds it, the card also shows the run's flow and a box that sends a command or a note to its agent, as `f10 forward` does (`Forward`). The files are read through `GetArtifact`, by kind and name, never by path.
     The card also offers what the task's stage calls for, under **Actions**. The daemon names the actions in the card (`TaskCard.actions`), from the same next move the board prints, and the page hides the ones the token's scopes do not reach.
     - **Finish**, on a task that is ready or whose PR merged. The page first asks the daemon what the finish would do now (`Finish` with `preview`), which changes nothing. It shows that outcome, the PR's head and its checks as just read, the tasks that must land first and a link to the handoff. **Confirm** then sends the finish with the head that was shown (`confirm_head`). A head pushed since is refused, and so is one whose checks failed or still run, with nothing changed. A finish that would ask something, such as which riders to close, is shown with its question and is finished from a terminal.
@@ -2446,7 +2446,7 @@ It also holds what was put off, and lists the candidates to add.
   They come closest to done first, and among equal steps the higher priority leads. The pool lists 50 by default, with the count of the rest, and the Day shows its first eight.
   `candidates` in `project.md` names the statuses, and a project that names none gets its tracker's default ([project-setup.md](project-setup.md#candidates)).
   The tracker's backlog is read with the board and kept with it, so the pool is built from saved data with no call to the host or the tracker.
-  The page draws that saved pool at once. When the tracker was last read more than ten minutes ago, or never, it then asks for one full read of the board and draws the pool again, and "Read the tracker again" asks for one by hand.
+  The page draws that saved pool at once. When the tracker was last read more than ten minutes ago, or never, it then asks for one full read of the board and draws the pool again. "Read the tracker again" asks for one by hand.
 - **Not a candidate.** A person can mark a task as not a candidate. It leaves the pool and is listed apart, where it can be brought back. It comes back by itself when its priority or its status changes, or when a request opens for it. The mark is a row in this machine's ledger: nothing is written to the tracker, and a teammate never sees it.
   A proposal that places a hidden task is refused, naming the entry, unless the person added the task to the Day themselves.
 
@@ -2462,7 +2462,7 @@ It also holds what was put off, and lists the candidates to add.
   Each task is named title first and id second.
   The finished tasks are one line with their count, and the open ones are numbered from 1.
 - **`f10 day add <task>`** puts a task in today's Day as the person's own choice, as the page's "Add to Today" does. No proposal takes it out. `--must` also marks it as one that must be done today.
-- **`f10 day candidates [<query>]`** prints the pool, each task with its bar and why it is there. A query narrows it by id, title, status, priority or reason, and reaches the tasks past the pool's limit and the hidden ones. `--hidden` lists the tasks marked as not candidates, and `--json` prints the API's answer.
+- **`f10 day candidates [<query>]`** prints the pool, each task with its bar and why it is there. A query narrows it by id, title, status, priority or reason. It also reaches the tasks past the pool's limit and the hidden ones. `--hidden` lists the tasks marked as not candidates, and `--json` prints the API's answer.
 - **`f10 day hide <task>`** marks a candidate as not a candidate, and **`f10 day unhide <task>`** brings it back.
 - **`f10 day inputs --json`** prints what a proposal is made from, in one call.
   `rows` are the person's own tasks on the state board and the ones they took over, marked `taken_over`.
@@ -2470,7 +2470,7 @@ It also holds what was put off, and lists the candidates to add.
   Each has its request, checks and review counts, and the `holds` that keep it from merging.
   A row also has the path of its handoff file where one exists.
   `day` is the standing Day, where `yours` on a task names what the person set.
-  `candidates` is the pool the page shows, each task with its `why`, its `rule`, its tracker `priority` and `status`, and for a related one the `related` task. No hidden task is in it, and `candidates_more` counts the ones past the pool's limit.
+  `candidates` is the pool the page shows. Each task has its `why`, its `rule` and its tracker `priority` and `status`. A related one also has the `related` task. No hidden task is in it, and `candidates_more` counts the ones past the pool's limit.
   It reads the board fresh.
 - **`f10 day propose <file | ->`** saves a proposal read as JSON, with two keys.
   Each entry of `groups` has a `name` and a `reason`.

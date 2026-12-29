@@ -1,6 +1,7 @@
 package candidates
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -81,7 +82,7 @@ func Settle(declared Declared, statuses []string, byCategory map[string]string) 
 
 	switch {
 	case len(byCategory) > 0:
-		for _, name := range slices.Sorted(keysOf(byCategory)) {
+		for _, name := range slices.Sorted(maps.Keys(byCategory)) {
 			switch byCategory[name] {
 			case CategoryPlanned:
 				c.Backlog = append(c.Backlog, name)
@@ -112,14 +113,4 @@ func hasKey(m map[string]string, word string) bool {
 	}
 
 	return false
-}
-
-func keysOf(m map[string]string) func(yield func(string) bool) {
-	return func(yield func(string) bool) {
-		for k := range m {
-			if !yield(k) {
-				return
-			}
-		}
-	}
 }

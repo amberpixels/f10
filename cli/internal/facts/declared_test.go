@@ -1007,7 +1007,7 @@ func TestDashboard(t *testing.T) {
 }
 
 // candidates names the backlog statuses as one status or a list, and the
-// pool's size; a subkey it does not know stops the commands.
+// pool's size. A subkey it does not know stops the commands.
 func TestCandidatesKey(t *testing.T) {
 	t.Parallel()
 

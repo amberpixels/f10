@@ -178,7 +178,8 @@ That is which tasks, what must land before what, a time, a change that deploys a
 
 **What the person changed stays.**
 The page lets the person reorder tasks, change a group or a note, mark a task as one that must be done today, and add and remove tasks.
-It also lets them put a task off to the next working day or a later date, with a reason and a time window, and send one back to the candidates.
+It also lets them put a task off to the next working day or a later date, with a reason and a time window.
+It lets them send a task back to the candidates.
 The binary keeps each of those over any proposal, so write the proposal whole every run, and never copy the person's changes into it or work around them.
 In the inputs, `yours` on a task names what the person set.
 Propose around it: a task the person moved first stays first in your reasoning, and a group they picked is the group you reason from.
@@ -195,7 +196,8 @@ Propose around it: a task the person moved first stays first in your reasoning, 
      Its tasks with `carried` were put off from an earlier day, and carry the reason, the time window and how ready they were.
      `left_out` entries are tasks the person removed.
    - `candidates`: the pool the person sees on the Candidates page, closest to done first, each with `why` it is there.
-     Beside the rows that could land, it holds the tracker's backlog (`rule: backlog`) and the deeper tasks tied to open work (`rule: related`, with the `related` task).
+     Beside the rows that could land, it holds the tracker's backlog (`rule: backlog`).
+     It also holds the deeper tasks tied to open work, each with `rule: related` and the `related` task.
      A task the person marked as not a candidate is not in it, and is never proposed.
      Such a task can still be among the `rows`, where it carries `not_candidate`: leave it out, because the binary refuses it in a proposal.
 2. **Read the handoffs** the rows name, all in one call, for the tasks that could land today.

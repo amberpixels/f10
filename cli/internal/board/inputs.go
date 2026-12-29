@@ -505,9 +505,9 @@ func repoInputs(r scope.RepoRef, warn io.Writer, since time.Time) lookaround.Inp
 // PoolPage is how many open tasks the pool's read lists.
 const PoolPage = 1000
 
-// poolStatuses is the statuses the pool's read asks for: the ones the
-// project names, else the default words for a tracker whose listed tasks
-// carry statuses of their own, else none, which is every open task.
+// poolStatuses is the statuses the pool's read asks for, the project's own
+// first. With none named, a tracker whose listed tasks carry statuses is
+// asked for the default words. Any other is asked for every open task.
 func poolStatuses(declared facts.Candidates, listed []lookaround.Task) []string {
 	if named := slices.Concat(declared.Backlog, declared.Deeper); len(named) > 0 {
 		return named
