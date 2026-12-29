@@ -83,7 +83,7 @@ export function spanLine(project: string, w: Window | undefined, now = new Date(
   return day(last) === day(since) ? `${what} on ${day(since)}.` : `${what} since ${day(since)}.`;
 }
 
-/** Change is one entry: the task, what happened, its request and when, and whose it is where the page shows everyone's. */
+/** Change is one entry. named adds whose it is, for a page that shows everyone's. */
 function Change({ row, project, named }: { row: FeedRow; project: string; named: boolean }) {
   const task = row.task?.ref;
   const name = task ? task.title || taskTitle(project, task.id) : "";
