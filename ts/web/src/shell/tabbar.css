@@ -56,13 +56,16 @@
   padding-bottom: var(--space-2);
 }
 
-.f-more nav > a {
+.f-more nav > a,
+.f-more nav > button {
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
   padding: 0 var(--space-2);
+  border: 0;
   border-radius: var(--radius-m);
+  background: none;
   color: var(--text);
   font: var(--text-row-title);
   text-decoration: none;

@@ -9,8 +9,10 @@ import { useCounts } from "./shell/counts";
 import { AllKeys, KeyBar } from "./shell/KeyBar";
 import { useShortcuts } from "./shell/keys";
 import { Leaving } from "./shell/Leaving";
-import { isOfOne, landing, pageHref, placeOf } from "./shell/pages";
+import { isOfOne, landing, pageHref, PANEL_AT, placeOf } from "./shell/pages";
 import { PageTabs } from "./shell/PageTabs";
+import { PanelHost } from "./shell/PanelHost";
+import { usePanelAddress } from "./shell/panels";
 import "./shell/shell.css";
 import { SignIn } from "./shell/SignIn";
 import { TabBar } from "./shell/TabBar";
@@ -19,14 +21,12 @@ import { api, bind, hasServers, project, projectsRead, serversOf, start } from "
 import { Agents } from "./views/Agents";
 import { ArtifactView } from "./views/Artifact";
 import { Board } from "./views/Board";
-import { Capture } from "./views/Capture";
 import { DayView } from "./views/Day";
 import { DemoView } from "./views/Demo";
 import { CandidatesView } from "./views/Candidates";
 import { Inbox } from "./views/Inbox";
 import { PickView } from "./views/Pick";
 import { ServersView } from "./views/Servers";
-import { Start } from "./views/Start";
 import { TaskView } from "./views/Task";
 
 function Page() {
@@ -51,10 +51,6 @@ function Page() {
       return <ServersView project={proj} />;
     case "/board":
       return <Board project={proj} />;
-    case "/start":
-      return <Start project={proj} />;
-    case "/capture":
-      return <Capture project={proj} />;
     case "/task":
       return <TaskView root={root} task={get("t")} />;
     case "/demo":
@@ -80,7 +76,7 @@ function useAddress() {
   const { path, q } = route.value;
   const proj = project.value;
   useEffect(() => {
-    if (!proj || projectIn(q) || isOfOne(path)) return;
+    if (!proj || projectIn(q) || isOfOne(path) || PANEL_AT[path]) return;
     const named = new URLSearchParams(q);
     named.set("p", proj);
     rename(`${path}?${named}`);
@@ -114,6 +110,7 @@ function useServersLeft() {
 export function Shell() {
   useEffect(() => start(), []);
   useAddress();
+  usePanelAddress();
   useServersLeft();
   useCounts();
   useShortcuts();
@@ -129,6 +126,7 @@ export function Shell() {
       <KeyBar />
       <TabBar />
       <AllKeys />
+      <PanelHost />
     </div>
   );
 }

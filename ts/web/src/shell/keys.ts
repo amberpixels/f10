@@ -5,6 +5,7 @@ import { P } from "../api";
 import { caller, can } from "../session";
 import { leave } from "../unsent";
 import { pageHref, placeOf } from "./pages";
+import { canOpen, openPanel } from "./panels";
 import { canSwitch, switcherOpen } from "./ProjectSwitcher";
 import { route } from "../router";
 
@@ -62,11 +63,10 @@ export const allKeysOpen = signal(false);
 /** keysNow is the shortcuts that do something here, for this token. */
 export function keysNow(): Key[] {
   const c = caller.value;
-  const go = (path: string) => () => leave(pageHref(path));
   return [
     ...own.value,
-    ...(can(c, P.createTask) ? [{ key: "N", label: "New task", run: go("/capture") }] : []),
-    ...(can(c, P.start) ? [{ key: "S", label: "Start tasks", run: go("/start") }] : []),
+    ...(canOpen("new") ? [{ key: "N", label: "New task", run: () => openPanel("new") }] : []),
+    ...(canOpen("start") ? [{ key: "S", label: "Start tasks", run: () => openPanel("start") }] : []),
     ...(canSwitch() ? [{ key: "P", label: "Project", run: () => (switcherOpen.value = true) }] : []),
     ...(finder.value || can(c, P.candidates) ? [{ key: "/", label: "Find", run: find }] : []),
     { key: "?", label: "All keys", run: () => (allKeysOpen.value = true) },
@@ -76,6 +76,12 @@ export function keysNow(): Key[] {
 /** Where a letter is text, or belongs to an open list or panel. */
 const TYPING =
   "input, textarea, select, [contenteditable], [role=combobox], [role=menu], [role=listbox], [role=dialog], [role=alertdialog]";
+
+/** typing says a press is text, or belongs to an open list or panel. A box that is ticked or picked takes no letters. */
+function typing(el: Element | null): boolean {
+  const at = el?.matches?.("input[type=checkbox], input[type=radio]") ? el.parentElement : el;
+  return !!at?.closest?.(TYPING);
+}
 
 /** keyOf is the shortcut a press names. On a layout with no Latin letters, the key's place decides. */
 export function keyOf(e: KeyboardEvent): string {
@@ -87,7 +93,7 @@ export function keyOf(e: KeyboardEvent): string {
 /** onKey runs the shortcut a press names, unless the press is meant for something else. */
 export function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
-  if ((e.target as Element | null)?.closest?.(TYPING) || document.querySelector(".f-drawer")) return;
+  if (typing(e.target as Element | null) || document.querySelector(".f-drawer")) return;
   const name = keyOf(e);
   const key = keysNow().find((k) => k.key === name);
   if (!key) return;

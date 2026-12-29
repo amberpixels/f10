@@ -53,7 +53,7 @@ export function AllKeys() {
           </li>
         ))}
       </ul>
-      <p class="f-muted">Keys work while no field has the focus.</p>
+      <p class="f-muted">Keys work while you are not typing.</p>
     </SidePanel>
   );
 }

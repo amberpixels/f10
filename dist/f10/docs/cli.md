@@ -1907,7 +1907,10 @@ Then it prints each watched project: the pass running now and since when, else i
   - **Changes** (`/board`): what changed in the project over the window, a line per change, the newest first. Each opens its task's card.
     It shows your own tasks and the requests you took over, by the rule Today uses. "Everyone" shows the rest, with each one's person, and the browser keeps the choice. With no host login and no git email to know you by, it shows everyone's and says so.
     A request's title is shown only where it says something the task's name does not. `f10 board` in a terminal always shows everyone's.
-  - **Start** (start one task or several, a range, a plan-only run or a discussion) and **Capture** (create a task).
+  - **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The addresses `/capture` and `/start` open them over Today.
+    New task creates a task (`CreateTask`), and on demand adds it to Today (`EditDay`) and starts it (`Start`). A step that is refused can be tried again alone, so the task is created once.
+    Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes. It fills in the tasks selected on the page.
+    Each panel shows what the daemon answered, its warnings included. Closing one with text not sent, or while a call runs, asks first.
 
   Every page draws a task or a PR name first and number second, through one pair of components, so none shows a bare number while its title is known. A page that holds an id alone, such as a run, takes the title from a board or a card already read.
   On this machine, `f10 dashboard` opens the same app on `127.0.0.1` with no device token (**Dashboard** below).
@@ -2425,7 +2428,7 @@ It needs no Tailscale and no device token.
 - **The pages.** The link opens at Candidates, and `/` opens Today.
   The band over every page has a tab each for Today, Inbox, Agents, Candidates, Changes and Servers, and every tab but Changes shows a number. It also has the project's name, which opens the switcher.
   A button at the end of the band says whether the page is live, and opens notifications and Sign out. On a phone these are under More.
-  The bar at the foot has the shortcuts, each a button too: `N` new task, `S` start tasks, `P` project, `/` find and `?` every key. They work while no field has the focus. A page or a key the token cannot use is not shown.
+  The bar at the foot has the shortcuts, each a button too: `N` new task, `S` start tasks, `P` project, `/` find and `?` every key. They work while you are not typing. A page or a key the token cannot use is not shown.
   The board, at the foot of Candidates, lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
   The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
   Each task opens its card (**Remote**, **The web client**).

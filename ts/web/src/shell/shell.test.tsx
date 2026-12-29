@@ -20,6 +20,7 @@ import { agents, api, openAsks, project, projects, projectsRead, servers, setPro
 import { leaving } from "../unsent";
 import { readLine } from "./KeyBar";
 import { allKeysOpen, keyOf, keysNow, useKeys } from "./keys";
+import { closePanel } from "./panels";
 import { switcherOpen } from "./ProjectSwitcher";
 
 const A = "github.com/acme/widgets";
@@ -113,6 +114,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   switcherOpen.value = false;
   allKeysOpen.value = false;
+  closePanel();
   leaving.value = "";
   projects.value = [];
   projectsRead.value = "loading";
@@ -390,17 +392,6 @@ describe("text not sent", () => {
     expect(project.value).toBe(B);
   });
 
-  it.each([
-    ["/capture", "input"],
-    ["/start", "input"],
-  ])("is asked about on %s", async (path, field) => {
-    await open(path);
-    await type(q<HTMLInputElement>(`.f-main ${field}`), "FT-1");
-    rows()[1].click();
-    await settled();
-    expect(project.value).toBe(A);
-    expect(leaving.value).toBe(to(path, B));
-  });
 });
 
 describe("the keys", () => {
@@ -422,7 +413,8 @@ describe("the keys", () => {
     ]);
     byText("SStart tasks").click();
     await settled();
-    expect(at()).toBe(to("/start", A));
+    expect(q(".f-drawer h2").textContent).toBe("Start tasks");
+    expect(at()).toBe(to("/inbox", A));
   });
 
   it("open their pages and panels", async () => {
@@ -441,14 +433,17 @@ describe("the keys", () => {
     await settled();
 
     await press_({ key: "n", code: "KeyN" });
-    expect(at()).toBe(to("/capture", A));
+    expect(q(".f-drawer h2").textContent).toBe("New task");
+    expect(at()).toBe(to("/inbox", A));
   });
 
   it("do nothing in a field, with a modifier or on a repeat", async () => {
-    await open("/start");
-    for (const el of [q(".f-main input"), q(".f-main select")]) expect(await press_({ key: "n", code: "KeyN" }, el)).toBe(false);
+    await open("/candidates");
+    const picker = document.createElement("select");
+    q(".f-main").append(picker);
+    for (const el of [q(".f-main input"), picker]) expect(await press_({ key: "n", code: "KeyN" }, el)).toBe(false);
     for (const held of ["ctrlKey", "metaKey", "altKey", "repeat"]) expect(await press_({ key: "n", code: "KeyN", [held]: true })).toBe(false);
-    expect(route.value.path).toBe("/start");
+    expect(q(".f-drawer")).toBeNull();
   });
 
   it("find puts the focus in the page's search, else opens the candidates' with it", async () => {
@@ -505,14 +500,14 @@ describe("the keys", () => {
 describe("the phone's bar", () => {
   it("has three pages and More, which holds the rest and the session", async () => {
     answers.services = { [A]: [ServiceState.READY] };
-    await open("/start");
+    await open("/candidates");
     expect([...document.querySelectorAll(".f-tabs > nav a")].map((a) => a.textContent)).toEqual(["Today", "Inbox1 waiting for your answer", "Agents"]);
     const more = q<HTMLButtonElement>(".f-tabs > button");
     expect(more.className).toBe("on");
     more.click();
     await settled();
     const panel = q<HTMLElement>(".f-more");
-    expect([...panel.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/candidates", "/board", "/servers", "/start"].map((p) => to(p, A)));
+    expect([...panel.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/candidates", "/board", "/servers"].map((p) => to(p, A)));
     expect(panel.textContent).toContain("Sign out");
 
     panel.querySelector("a")!.click();

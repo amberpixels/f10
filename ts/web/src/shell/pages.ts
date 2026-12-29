@@ -25,7 +25,10 @@ export function landing(): string {
 }
 
 /** The pages of a project, which a switch keeps. */
-const KEPT = ["/day", "/inbox", "/agents", "/candidates", "/board", "/servers", "/start", "/capture"];
+const KEPT = ["/day", "/inbox", "/agents", "/candidates", "/board", "/servers"];
+
+/** The addresses that open a panel over Today. */
+export const PANEL_AT: Record<string, "new" | "start" | undefined> = { "/capture": "new", "/start": "start" };
 
 /** The pages of one task or one pick. Their address is left as it came: a run is found by the project it names. */
 const OF_ONE = ["/task", "/demo", "/artifact", "/pick"];
@@ -55,6 +58,8 @@ export function pageHref(path: string): string {
 
 /** switchHref is where another project opens: on the page that is up, or on Today from a task, a file or a past day. */
 export function switchHref(to: string, from = route.value.path): string {
+  // still up only while no project is known, and the panel waits for one
+  if (PANEL_AT[from]) return href(from, { p: to });
   const place = placeOf(from);
   return href(KEPT.includes(place) ? place : landing(), { p: to });
 }

@@ -10,7 +10,7 @@ import { caller, can } from "../session";
 import { api, openAsks, refreshAsks } from "../store";
 import { PrLink, Section, TaskList } from "./common";
 import { AskForm, sendAnswer } from "./Inbox";
-import { startReply } from "./Start";
+import { startReply } from "../shell/start";
 import { fileHref } from "./Task";
 
 /** The call each action makes, which the caller's token must allow. An open-PR link calls nothing. */
