@@ -829,7 +829,7 @@ A project that names no status gets a default for its tracker:
 
 - **GitHub issues with issue statuses**: `backlog` is every status in the `planned` category, and `deeper` every status in the `backlog` category. A renamed status keeps its place.
 - **A driver's tracker with statuses of its own** (Notion, Jira): `backlog` is `Todo`, `To do`, `Ready`, `Up next` or `Next`, and `deeper` is `Backlog`, `Later` or `Icebox`, case ignored.
-- **A tracker whose tasks are only open or closed** (GitHub or GitLab issues with no statuses, task files): `backlog` is the open tasks assigned to you, and `deeper` the open tasks assigned to nobody.
+- **A tracker whose tasks are only open or closed** (GitHub or GitLab issues with no statuses, task files): `backlog` is the open tasks assigned to you, and `deeper` the open tasks assigned to nobody. That holds whether or not the board lists the task.
 
 A status no open task is in is named in one line on the page, and stops nothing, because the tracker may gain it later.
 The statuses are read on each full read of the board and kept with it, so the page opens from saved data.

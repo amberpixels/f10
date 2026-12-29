@@ -368,7 +368,7 @@ GitLab's notes give no ready-for-review or review-requested event, so there a re
 On GitHub a commit counts by its committer date, since GitHub records no push time for a plain push: commits made before the window and pushed inside it do not count, and their request is quiet unless something else happened to it.
 The tracker collector reads open tasks through the driver's `list`, else the host's issues.
 Beside the list it reads the pool: the tracker's open tasks past the first page, which the day's candidates are drawn from ([cli.md](cli.md#day)).
-On the host that is every open issue with its issue status and its parent, and through a driver the tasks in the backlog statuses, by its `in-status` verb.
+On the host that is every open issue with its issue status and its parent, read a hundred at a time up to a thousand, and through a driver the tasks in the backlog statuses, by its `in-status` verb.
 The pool is kept with the board's saved facts and makes no row, so the board's rows are the list's as before.
 Where the pool gives a listed task a fuller status word, the row's `status` takes it. So on a GitHub repository with issue statuses a row's `status` is the status's name, such as `Todo`, and not `OPEN`.
 The name is used only for an open issue whose status is in an open category and does not read as closed, so an open status named "Resolved" leaves the row's `status` as its state.

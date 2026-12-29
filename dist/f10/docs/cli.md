@@ -2446,7 +2446,9 @@ It also holds what was put off, and lists the candidates to add.
   They come closest to done first, and among equal steps the higher priority leads. The pool lists 50 by default, with the count of the rest, and the Day shows its first eight.
   `candidates` in `project.md` names the statuses, and a project that names none gets its tracker's default ([project-setup.md](project-setup.md#candidates)).
   The tracker's backlog is read with the board and kept with it, so the pool is built from saved data with no call to the host or the tracker.
+  The page draws that saved pool at once. When the tracker was last read more than ten minutes ago, or never, it then asks for one full read of the board and draws the pool again, and "Read the tracker again" asks for one by hand.
 - **Not a candidate.** A person can mark a task as not a candidate. It leaves the pool and is listed apart, where it can be brought back. It comes back by itself when its priority or its status changes, or when a request opens for it. The mark is a row in this machine's ledger: nothing is written to the tracker, and a teammate never sees it.
+  A proposal that places a hidden task is refused, naming the entry, unless the person added the task to the Day themselves.
 
 - **Where it is kept.** Nothing stores a Day whole. It is folded from the ledger's `day_*` rows ([ledger.md](ledger.md)), so every change stays on record.
   A past date then reads as it stood, and every browser reads the same Day.
@@ -2464,6 +2466,7 @@ It also holds what was put off, and lists the candidates to add.
 - **`f10 day hide <task>`** marks a candidate as not a candidate, and **`f10 day unhide <task>`** brings it back.
 - **`f10 day inputs --json`** prints what a proposal is made from, in one call.
   `rows` are the person's own tasks on the state board and the ones they took over, marked `taken_over`.
+  A row the person marked as not a candidate carries `not_candidate`.
   Each has its request, checks and review counts, and the `holds` that keep it from merging.
   A row also has the path of its handoff file where one exists.
   `day` is the standing Day, where `yours` on a task names what the person set.
@@ -2475,7 +2478,7 @@ It also holds what was put off, and lists the candidates to add.
   Where they apply, an entry also has a `group`, a `note` with its `note_while`, `after`, a `window` with `start`, `end` and `zone`, `must` and `alone`.
   A `left_out` key is still read and no longer shown.
   The daemon adds each task's request and the size of its change.
-  It refuses a key it does not know, a task the project does not know, a teammate's task the person did not add, a `note_while` word that is no hold, and a task named twice.
+  It refuses a key it does not know, a task the project does not know, a teammate's task the person did not add, a task marked as not a candidate, a `note_while` word that is no hold, and a task named twice.
   It also refuses a window that ends before it starts, a zone that is no IANA name and a date before today.
   A label is refused when it is longer than 40 characters, holds a line break or is the label of another task in the proposal.
   Each refusal names the entry.

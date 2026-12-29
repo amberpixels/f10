@@ -260,7 +260,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
 
    A project's tasks to start come from its pool of candidates, which is the list the person sees on the dashboard's Candidates page: `candidates` in `f10 -C <its first checkout> day inputs --json`.
    Take the ones whose `rule` is `backlog` or `related`, in the pool's order, and use each one's `why` as the reason it is offered.
-   A task the person marked as not a candidate is not in the pool, so it is never offered.
+   A task the person marked as not a candidate is not in the pool, so it is never offered, and a row with `not_candidate` is left out of the carry-over's offer the same way.
    The Assigned adapter that **Which instructions apply** picks for the project, the person's or else its overlay's, adds its tasks after the pool's, minus the ones already offered, because it is the person's own instruction.
    A project whose pool holds no such task and that has no adapter gets one line saying only its carry-over is offered.
 
@@ -421,6 +421,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    - `candidates`: the pool the person sees on the Candidates page, closest to done first, each with `why` it is there.
      Beside the rows that could land, it holds the tracker's backlog (`rule: backlog`) and the deeper tasks tied to open work (`rule: related`, with the `related` task).
      A task the person marked as not a candidate is not in it, and is never proposed.
+     Such a task can still be among the `rows`, where it carries `not_candidate`: leave it out, because the binary refuses it in a proposal.
 2. **Read the handoffs** the rows name, all in one call, for the tasks that could land today.
    A handoff names migrations, jobs to run by hand, settings, the deploy order and breaks for consumers.
    Those decide what must land first and the notes more than anything on the board.

@@ -1,4 +1,7 @@
+import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useEffect, useRef, useState } from "preact/hooks";
+
+import { BoardView } from "../../../gen/f10/v1/board_pb";
 
 import type { DayCandidate, GetCandidatesResponse } from "../../../gen/f10/v1/day_pb";
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
@@ -14,6 +17,14 @@ import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, useFo
 
 /** How long typing must pause before the pool is asked for a search. */
 const SEARCH_PAUSE_MS = 300;
+
+/** How old the tracker's read may be before the page asks for a new one on opening. */
+export const POOL_STALE_MS = 10 * 60_000;
+
+/** stale says the pool was never read from the tracker, or was read longer ago than POOL_STALE_MS. */
+export function stale(res: GetCandidatesResponse, now = Date.now()): boolean {
+  return !res.readAt || now - timestampDate(res.readAt).getTime() > POOL_STALE_MS;
+}
 
 /** What a person can do with a candidate. Each is one call. */
 export type CandidateActions = {
@@ -175,7 +186,10 @@ export function CandidatesView(props: { project: string }) {
   const [found, setFound] = useState<TaskRef[]>([]);
   const [asking, setAsking] = useState(false);
   const [board, setBoard] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const c = caller.value;
+  // the project whose tracker this page already asked for, so it asks once
+  const refreshed = useRef("");
   const asked = useRef("");
   asked.current = query;
 
@@ -190,6 +204,25 @@ export function CandidatesView(props: { project: string }) {
     );
     setRes(got);
     setError("");
+    return got;
+  };
+
+  /**
+   * refresh has the daemon read the board in full, which reads the tracker's
+   * backlog and saves it, then reads the pool again. The saved pool stays
+   * drawn meanwhile, and a read that fails leaves it as it was.
+   */
+  const refresh = async () => {
+    if (!can(c, P.board)) return;
+    setRefreshing(true);
+    try {
+      await api.board.getBoard({ project, view: BoardView.STATE });
+      await read(asked.current);
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   useFollow(project);
@@ -198,7 +231,14 @@ export function CandidatesView(props: { project: string }) {
     if (!project.trim()) return;
     let gone = false;
     const load = () => {
-      read(query).catch((e) => !gone && setError(message(e)));
+      read(query)
+        .then((got) => {
+          // a pool saved long ago, or by a version that kept none, is read anew once
+          if (gone || !got || refreshed.current === project || !stale(got)) return;
+          refreshed.current = project;
+          void refresh();
+        })
+        .catch((e) => !gone && setError(message(e)));
     };
     // a search waits for the typing to pause, and the pool itself is read at once
     let t: ReturnType<typeof setTimeout> | undefined;
@@ -208,7 +248,15 @@ export function CandidatesView(props: { project: string }) {
       setFound([]);
       load();
     }
-    const stops = [dayChanged.subscribe(() => dayChanged.peek() && load()), boardChanged.subscribe(() => boardChanged.peek() && load())];
+    // a signal calls its subscriber once on subscribing, which is no change
+    const onChange = () => {
+      let first = true;
+      return () => {
+        if (!first) load();
+        first = false;
+      };
+    };
+    const stops = [dayChanged.subscribe(onChange()), boardChanged.subscribe(onChange())];
     return () => {
       gone = true;
       clearTimeout(t);
@@ -302,6 +350,15 @@ export function CandidatesView(props: { project: string }) {
         <p class="muted small">
           Tasks that could be done today, closest to done first.
           {res.readAt && ` The tracker was read ${ago(res.readAt)}.`}
+          {refreshing && " Reading the tracker…"}
+          {!refreshing && can(c, P.board) && (
+            <>
+              {" "}
+              <button class="link" onClick={() => void refresh()}>
+                Read the tracker again
+              </button>
+            </>
+          )}
         </p>
       )}
       <SourceNotice />

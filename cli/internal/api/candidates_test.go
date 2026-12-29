@@ -134,6 +134,12 @@ func TestAHiddenTaskStaysHiddenUntilSomethingChanges(t *testing.T) {
 		}
 	}
 
+	// a proposal cannot bring it in, whatever it was made from
+	if _, err := propose(src, proposal("FT-1", "FT-40")); err == nil ||
+		!strings.Contains(err.Error(), "not a candidate") {
+		t.Errorf("a proposal naming a hidden task: %v", err)
+	}
+
 	if err := s.mark(src, "FT-40", false); err != nil {
 		t.Fatal(err)
 	}
@@ -248,5 +254,25 @@ func BenchmarkPool(b *testing.B) {
 		if _, _, err := s.todayPool(src, src.today()); err != nil {
 			b.Fatal(err)
 		}
+	}
+}
+
+// On a tracker with no statuses the backlog is the tasks assigned to the
+// reader, whether or not the board lists them: a listed task nobody holds
+// is no more a backlog task than one past the board's first page.
+func TestBacklogByAssigneeDoesNotDependOnTheBoardsPage(t *testing.T) {
+	pool := []lookaround.PoolTask{
+		poolTask("FT-7", "OPEN"), poolTask("FT-60", "OPEN"), poolTask("FT-61", "OPEN"), poolTask("FT-62", "OPEN"),
+	}
+	pool[2].Assignee, pool[3].Assignee = "me", "ana"
+
+	src, _ := daySrc(t, monday, factRow("FT-7", 0, lookaround.StepIdea))
+	src.own = func() (map[string]bool, bool) { return map[string]bool{}, true }
+	src.pool = func() (board.SavedPool, bool) {
+		return board.SavedPool{Tasks: pool, Known: true, Own: func(a string) bool { return a == "me" }}, true
+	}
+
+	if v := mustPool(t, &dayService{}, src); poolIDs(v) != "FT-61" {
+		t.Errorf("pool = %s", poolIDs(v))
 	}
 }

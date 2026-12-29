@@ -1,4 +1,5 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { timestampFromDate, timestampNow } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +11,7 @@ import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { landing, placeOf } from "../app";
 import { caller } from "../session";
 import { api, dayChanged, following, onEvent, setProject } from "../store";
-import { CandidatesList, CandidatesView, outside, relationOf, type CandidateActions } from "./Candidates";
+import { CandidatesList, CandidatesView, outside, POOL_STALE_MS, relationOf, stale, type CandidateActions } from "./Candidates";
 
 const P = "github.com/acme/widgets";
 
@@ -46,6 +47,7 @@ const pool = (o: MessageInitShape<typeof GetCandidatesResponseSchema> = {}) =>
       candidate("FT-7", "Old idea", "removed", "removed from Today", { removed: true, reason: "not this week" }),
     ],
     more: 12,
+    readAt: timestampNow(),
     hidden: [candidate("FT-50", "Someday", "backlog", "backlog", { hidden: true })],
     notes: ["no open task is in the status Selected"],
     ...o,
@@ -210,9 +212,34 @@ describe("the Candidates page", () => {
 
     const before = dayChanged.value;
     onEvent(create(EventSchema, { kind: "candidate_marked" }));
-    await new Promise((r) => setTimeout(r, 1100));
+    await new Promise((r) => setTimeout(r, 1500));
     expect(dayChanged.value).toBe(before + 1);
     expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it("has the tracker read once when the saved pool is old or was never read, and again when asked", async () => {
+    caller.value = create(CallerSchema, { local: true });
+    const old = pool({ readAt: timestampFromDate(new Date(Date.now() - POOL_STALE_MS - 1000)), candidates: [] });
+    const get = vi.spyOn(api.day, "getCandidates").mockResolvedValueOnce(old as never).mockResolvedValue(pool() as never);
+    const board = vi.spyOn(api.board, "getBoard").mockResolvedValue({} as never);
+    vi.spyOn(api.events, "follow").mockResolvedValue({ sources: [] } as never);
+
+    const root = mount(<CandidatesView project={P} />);
+    await new Promise((r) => setTimeout(r, 30));
+
+    // the full read saves the tracker's backlog, and the pool is read again after it
+    expect(board).toHaveBeenCalledTimes(1);
+    expect(board.mock.calls[0][0]).toMatchObject({ project: P });
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(root.querySelectorAll('[data-block="candidates"] > li').length).toBe(4);
+
+    button(root, "Read the tracker again").click();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(board).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenCalledTimes(3);
+
+    expect(stale(pool({ readAt: undefined }))).toBe(true);
+    expect(stale(pool())).toBe(false);
   });
 
   it("has the home's address and is where the dashboard lands", () => {

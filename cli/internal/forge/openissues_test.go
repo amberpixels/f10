@@ -6,21 +6,23 @@ import (
 	"time"
 )
 
-const ghOpenIssues = "gh api graphql --paginate -f query=" + StatusedIssuesQuery +
+const ghOpenIssues = "gh api graphql -f query=" + StatusedIssuesQuery +
 	" -F owner={owner} -F name={repo} -f states[]=OPEN"
 
 func TestStatusedIssuesReadsStatusAndParent(t *testing.T) {
-	// two pages, as --paginate prints them: one document each
-	script(t, map[string]string{ghOpenIssues: `{"data":{"repository":{"issues":{"nodes":[
+	// two pages: the second is asked for by the first one's cursor
+	script(t, map[string]string{
+		ghOpenIssues: `{"data":{"repository":{"issues":{"pageInfo":{"hasNextPage":true,"endCursor":"c1"},"nodes":[
 		{"number":7,"title":"Add the index","state":"OPEN","url":"https://h/7","body":"After: #5",
 		 "createdAt":"2026-12-01T10:00:00Z","labels":{"nodes":[{"name":"p1"}]},
 		 "assignees":{"nodes":[{"login":"ana"}]},
 		 "status":{"name":"Todo","category":{"key":"planned","state":"OPEN"}},"parent":{"number":3}}
-	]}}}}
-	{"data":{"repository":{"issues":{"nodes":[
+	]}}}}`,
+		ghOpenIssues + " -f endCursor=c1": `{"data":{"repository":{"issues":{"pageInfo":{"hasNextPage":false},"nodes":[
 		{"number":8,"title":"No status","state":"OPEN","url":"https://h/8","body":"",
 		 "labels":{"nodes":[]},"assignees":{"nodes":[]},"status":null,"parent":null}
-	]}}}}`})
+	]}}}}`,
+	})
 
 	got, err := Host{Name: "gh"}.StatusedIssues(t.Context(), time.Time{}, 10)
 	if err != nil || len(got) != 2 {
@@ -37,8 +39,14 @@ func TestStatusedIssuesReadsStatusAndParent(t *testing.T) {
 		t.Errorf("second = %+v", two)
 	}
 
-	if capped, _ := (Host{Name: "gh"}).StatusedIssues(t.Context(), time.Time{}, 1); len(capped) != 1 {
-		t.Errorf("limit 1 gave %d", len(capped))
+	// at its limit the read stops, and asks for no further page
+	script(t, map[string]string{
+		ghOpenIssues: `{"data":{"repository":{"issues":{"pageInfo":{"hasNextPage":true,"endCursor":"c1"},"nodes":[
+		{"number":7,"title":"Add the index","state":"OPEN"}]}}}}`,
+	})
+
+	if capped, err := (Host{Name: "gh"}).StatusedIssues(t.Context(), time.Time{}, 1); err != nil || len(capped) != 1 {
+		t.Errorf("limit 1 gave %d, %v", len(capped), err)
 	}
 }
 

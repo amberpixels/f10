@@ -197,6 +197,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    - `candidates`: the pool the person sees on the Candidates page, closest to done first, each with `why` it is there.
      Beside the rows that could land, it holds the tracker's backlog (`rule: backlog`) and the deeper tasks tied to open work (`rule: related`, with the `related` task).
      A task the person marked as not a candidate is not in it, and is never proposed.
+     Such a task can still be among the `rows`, where it carries `not_candidate`: leave it out, because the binary refuses it in a proposal.
 2. **Read the handoffs** the rows name, all in one call, for the tasks that could land today.
    A handoff names migrations, jobs to run by hand, settings, the deploy order and breaks for consumers.
    Those decide what must land first and the notes more than anything on the board.

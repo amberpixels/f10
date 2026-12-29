@@ -1,7 +1,6 @@
 package follow
 
 import (
-	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -136,19 +135,20 @@ func (l Log) Overlay(f *lookaround.Facts, hostAt, trackerAt time.Time) time.Time
 		applied(st.At)
 	}
 
-	// a task first seen since the read joins the pool with what its row
-	// carries, so a status change puts it among the candidates with no reload
+	// a listed task whose status changed since the read joins the pool as the
+	// list holds it, so a move into the backlog shows with no reload. A task
+	// the list does not hold waits for the next read, because a status row
+	// does not say whose it is
 	if f.PoolRead {
-		for _, k := range slices.Sorted(maps.Keys(l.Tasks)) {
-			st := l.Tasks[k]
-			if held[k] || !st.At.After(trackerAt) || st.Status == "" || lookaround.ClosedStatus(st.Status) {
+		for _, t := range tasks {
+			k := strings.ToUpper(t.ID)
+
+			st, ok := l.Tasks[k]
+			if !ok || held[k] || !st.At.After(trackerAt) || st.Status == "" || lookaround.ClosedStatus(st.Status) {
 				continue
 			}
 
-			pool = append(pool, lookaround.PoolTask{
-				ID: st.ID, Title: st.Title, URL: st.URL, Status: st.Status,
-			})
-			applied(st.At)
+			pool = append(pool, lookaround.PoolTask{Task: t})
 		}
 	}
 

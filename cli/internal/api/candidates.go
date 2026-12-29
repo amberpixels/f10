@@ -3,6 +3,7 @@ package api
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -103,10 +104,12 @@ func (src daySources) poolOf(d day.Day, rows map[string]lookaround.Row, facts ma
 			Unassigned: t.Assignee == "", Mine: t.Assignee != "" && (!known || own(t.Assignee)),
 		}
 
-		// the board's row says whose it is where it holds the task
-		if row, held := rows[k]; held {
-			mine, taken := whose(row)
-			task.Mine = mine || taken
+		// a row can only take a task away: a teammate's branch on it makes it
+		// theirs, and a row nobody is named on says nothing of the assignee
+		if row, held := rows[k]; held && row.Who.Person != "" {
+			if mine, taken := whose(row); !mine && !taken {
+				task.Mine, task.Unassigned = false, false
+			}
 		}
 
 		in.Pool = append(in.Pool, task)
@@ -330,4 +333,32 @@ func (s *dayService) mark(src daySources, task string, hidden bool) error {
 	return src.write(ledger.CandidateMarked, ledger.Observed, c.ID, &f10v1.CandidateMarked{
 		Task: c.ID, Hidden: hidden, Priority: c.Priority, Status: c.Status, Rule: c.Rule,
 	})
+}
+
+// hidden refuses a proposal that places a task the person marked as not a
+// candidate, unless they added it to the Day themselves since. So a hidden
+// task stays out of the Day whatever the proposal was made from.
+func (src daySources) hidden(rows map[string]lookaround.Row, date string, items []*f10v1.DayItem) error {
+	log, err := src.log()
+	if err != nil {
+		return err
+	}
+
+	d := log.Day(date)
+	v := src.poolOf(d, rows, src.factsOf(d, rows, nil, nil))
+
+	for i, it := range items {
+		c, held := v.pool.Holds(it.GetTask())
+		if !held || !c.Hidden {
+			continue
+		}
+
+		return invalid(fmt.Sprintf(
+			"tasks[%d]: %s is marked as not a candidate, and such a task gets into the Day only by the person's word\n"+
+				"fix: leave it out, or bring it back with `%s day unhide %s` when they asked for it",
+			i, it.GetTask(), src.ed.CLI(), it.GetTask(),
+		))
+	}
+
+	return nil
 }

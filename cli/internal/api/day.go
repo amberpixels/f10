@@ -662,6 +662,10 @@ func propose(src daySources, in *f10v1.DayProposed) (string, error) {
 		return "", err
 	}
 
+	if err := src.hidden(rows, date, p.GetTasks()); err != nil {
+		return "", err
+	}
+
 	for _, it := range p.GetTasks() {
 		fill(it, rows)
 	}

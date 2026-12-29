@@ -2,10 +2,7 @@ package forge
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
-	"fmt"
-	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +29,10 @@ type statusedPage struct {
 	Data struct {
 		Repository struct {
 			Issues struct {
+				PageInfo struct {
+					HasNextPage bool   `json:"hasNextPage"`
+					EndCursor   string `json:"endCursor"`
+				} `json:"pageInfo"`
 				Nodes []statusedIssue `json:"nodes"`
 			} `json:"issues"`
 		} `json:"repository"`
@@ -103,8 +104,7 @@ func (h Host) StatusedIssues(ctx context.Context, since time.Time, limit int) ([
 	}
 
 	args := []string{
-		"api", "graphql", "--paginate", "-f", "query=" + StatusedIssuesQuery,
-		"-F", "owner={owner}", "-F", "name={repo}",
+		"api", "graphql", "-f", "query=" + StatusedIssuesQuery, "-F", "owner={owner}", "-F", "name={repo}",
 	}
 
 	if since.IsZero() {
@@ -114,38 +114,41 @@ func (h Host) StatusedIssues(ctx context.Context, since time.Time, limit int) ([
 			"-f", "since="+since.UTC().Format(time.RFC3339))
 	}
 
-	out, err := h.run(ctx, args...)
-	if err != nil {
-		if strings.Contains(err.Error(), "doesn't exist on type") {
-			return nil, ErrUnsupported
-		}
-
-		return nil, err
-	}
-
 	var all []Issue
 
-	dec := json.NewDecoder(strings.NewReader(out))
+	// paged here and not by the CLI, which would read every page before the
+	// limit could stop it
+	for cursor := ""; ; {
+		call := args
+		if cursor != "" {
+			call = append(slices.Clone(args), "-f", "endCursor="+cursor)
+		}
 
-	for {
 		var page statusedPage
 
-		err := dec.Decode(&page)
-		if errors.Is(err, io.EOF) {
-			return all, nil
+		if err := h.decode(ctx, &page, call...); err != nil {
+			if strings.Contains(err.Error(), "doesn't exist on type") {
+				return nil, ErrUnsupported
+			}
+
+			return nil, err
 		}
 
-		if err != nil {
-			return nil, fmt.Errorf("parsing %s output: %w", h.Name, err)
-		}
+		issues := page.Data.Repository.Issues
 
-		for _, n := range page.Data.Repository.Issues.Nodes {
+		for _, n := range issues.Nodes {
 			if len(all) >= limit {
 				return all, nil
 			}
 
 			all = append(all, n.issue())
 		}
+
+		if !issues.PageInfo.HasNextPage || issues.PageInfo.EndCursor == "" || len(all) >= limit {
+			return all, nil
+		}
+
+		cursor = issues.PageInfo.EndCursor
 	}
 }
 

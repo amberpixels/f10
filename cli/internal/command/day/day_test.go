@@ -338,6 +338,11 @@ note  no open task is in the status Selected
 		t.Errorf("with the hidden ones:\n%s", got)
 	}
 
+	rows := MarkHidden([]InputRow{{Task: "ft-9"}, {Task: "FT-5"}}, res)
+	if !rows[0].NotCandidate || rows[1].NotCandidate {
+		t.Errorf("rows = %+v", rows)
+	}
+
 	if got := Candidates(
 		res,
 	); len(got) != 3 || got[1].Why != "follow-up of Three quick repairs" ||

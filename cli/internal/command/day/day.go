@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -193,6 +194,9 @@ type InputRow struct {
 	Holds []string `json:"holds,omitempty"`
 	// TakenOver marks a teammate's task started on this machine
 	TakenOver bool `json:"taken_over,omitempty"`
+	// NotCandidate marks a task the person said is not a candidate: it is
+	// never proposed, and the daemon refuses it in a proposal
+	NotCandidate bool `json:"not_candidate,omitempty"`
 }
 
 // An InputPR is a row's request.
@@ -326,7 +330,7 @@ func inputs(ctx context.Context, cmd *cli.Command) error {
 		CandidatesMore int32            `json:"candidates_more,omitempty"`
 	}{
 		Date: res.Msg.GetDay().GetDate(), Zone: res.Msg.GetDay().GetZone(), Day: standing,
-		Rows:       Rows(board.Msg.GetBoard(), t.Layout.StorageRoot),
+		Rows:       MarkHidden(Rows(board.Msg.GetBoard(), t.Layout.StorageRoot), pool.Msg),
 		Candidates: Candidates(pool.Msg), CandidatesMore: pool.Msg.GetMore(),
 	}, "", "  ")
 	if err != nil {
@@ -647,4 +651,16 @@ func Candidates(res *f10v1.GetCandidatesResponse) []InputCandidate {
 	}
 
 	return out
+}
+
+// MarkHidden marks the rows the person said are not candidates, so a
+// proposal made from the rows leaves them out as one made from the pool does.
+func MarkHidden(rows []InputRow, res *f10v1.GetCandidatesResponse) []InputRow {
+	for i, r := range rows {
+		rows[i].NotCandidate = slices.ContainsFunc(res.GetHidden(), func(c *f10v1.DayCandidate) bool {
+			return strings.EqualFold(c.GetTask().GetId(), r.Task)
+		})
+	}
+
+	return rows
 }
