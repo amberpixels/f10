@@ -1,0 +1,67 @@
+.f-move {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* with a question open and no key left */
+.f-move:empty {
+  display: none;
+}
+
+.f-move .f-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.f-move .f-panel > .f-finish,
+.f-move .f-panel > .f-notice {
+  grid-column: 1 / -1;
+}
+
+.f-move .say {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.f-move h2 {
+  font: var(--text-title-focus);
+  font-family: var(--font-heading, var(--font-body));
+  display: flex;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.f-move h2 > .f-mark {
+  margin-top: 8px;
+}
+
+.f-move .command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 5px;
+}
+
+.f-move .keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.f-move .keys:empty {
+  display: none;
+}
+
+.f-move .f-panel p {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .f-move .f-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

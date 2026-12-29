@@ -1,232 +1,77 @@
-import { useEffect, useState } from "preact/hooks";
+import { create } from "@bufbuild/protobuf";
+import type { ComponentChildren } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 
-import {
-  ArtifactKind,
-  CardActionKind,
-  type Artifact,
-  type CardFinding,
-  type FindingsRound,
-  type TaskCard,
-} from "../../../gen/f10/v1/artifacts_pb";
-import type { Subtask } from "../../../gen/f10/v1/runs_pb";
+import type { Ask } from "../../../gen/agents/v1/asks_pb";
+import { type Artifact, ArtifactKind, type TaskCard, TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
+import { type DayTask, DayTaskState } from "../../../gen/f10/v1/day_pb";
+import { type Run, type RunStatus, StartMode, type Subtask } from "../../../gen/f10/v1/runs_pb";
+import type { Task as TrackerTask } from "../../../gen/f10/v1/tasks_pb";
+import { useAction } from "../action";
+import { AskCards } from "../agents/AskCards";
+import { Flow } from "../agents/Flow";
+import { flowOf } from "../agents/words";
 import { message, P } from "../api";
-import { ago } from "../format";
+import { sizeText, windowText } from "../day";
+import { ago, phaseWord } from "../format";
+import { Button } from "../kit/Button";
+import { Checkbox } from "../kit/Checkbox";
+import { Facts } from "../kit/Facts";
+import { Field } from "../kit/Field";
+import { Fold } from "../kit/Fold";
+import { Notice } from "../kit/Notice";
 import { href } from "../router";
+import { addressOf, up } from "../servers";
 import { caller, can } from "../session";
-import { api, openAsks, rememberTitles, runs } from "../store";
-import { Actions, taskAsks } from "./Actions";
+import { landing, tabs } from "../shell/pages";
+import { api, askProject, dayChanged, openAsks, ours, refreshAsks, rememberTitles, runs } from "../store";
 import { Bundle } from "../task/Bundle";
+import { bodyOf, Document } from "../task/Document";
+import { FileList } from "../task/FileList";
+import { Findings } from "../task/Findings";
+import { CheckList } from "../task/FinishPanel";
+import { PrLink, type PrLike, TaskLink, trackerOf } from "../task/links";
+import { MessageBox } from "../task/MessageBox";
+import { asksYou } from "../task/move";
+import { type MoveCalls, MovePanel } from "../task/MovePanel";
+import { cap } from "../task/progress";
 import { SignOff } from "../task/SignOff";
-import { TaskProgress } from "../task/TaskProgress";
+import { TaskHeader } from "../task/TaskHeader";
+import { TaskRow } from "../task/TaskRow";
+import "../task/taskpage.css";
+import { Verdicts } from "../task/Verdict";
+import { useUnsent } from "../unsent";
 import { bundleActions } from "./bundle";
-import { NextLine } from "./Board";
+import { SourceNotice } from "./common";
 import { useRun } from "./runRead";
-import {
-  Checks,
-  Phases,
-  PrLink,
-  Section,
-  SourceNotice,
-  StaleTag,
-  Stopped,
-  TaskLink,
-  TaskList,
-  TaskName,
-} from "./common";
 import { CardServices } from "./Servers";
-import { Forward } from "./Start";
+import { startReply } from "./Start";
 
 export function kindWord(k: ArtifactKind): string {
   return ArtifactKind[k]?.toLowerCase() ?? "file";
 }
 
-/** fileHref opens one of a task's files in the client. */
+/** fileHref opens one of a task's files in the client: a demo report on its own page. */
 export function fileHref(project: string, task: string, a: Artifact): string {
+  if (a.kind === ArtifactKind.DEMO) return href("/demo", { p: project, t: task });
   return href("/artifact", { p: project, t: task, k: kindWord(a.kind), n: a.name });
 }
 
-/** settled is how a finding was settled, in a word. It is open while resolve has not reached it. */
-export function settled(f: CardFinding): string {
-  return f.verdict || "open";
+/** asksOf picks the asks about task among those this tab's inbox lists. Two projects may each have a task of that id. */
+const asksOf = (task: string) => (a: Ask) => a.labels.task?.toLowerCase() === task.toLowerCase() && ours(askProject(a));
+
+/** waitsOf is what must land before the task: the one it builds on first, and each once. */
+function waitsOf(card?: TaskCard | null) {
+  if (!card) return [];
+  return [...(card.after ? [card.after] : []), ...card.blockedBy.filter((b) => b.id !== card.after?.id)];
 }
 
-function FileLink(props: { project: string; task: string; file?: Artifact; children: preact.ComponentChildren }) {
-  if (!props.file) return <>{props.children}</>;
-  return <a href={fileHref(props.project, props.task, props.file)}>{props.children}</a>;
-}
-
-function Round({ round, project, task }: { round: FindingsRound; project: string; task: string }) {
+function Part({ title, children }: { title: string; children: ComponentChildren }) {
   return (
-    <div class="round">
-      <p>
-        <FileLink project={project} task={task} file={round.file}>
-          Round {round.round}
-        </FileLink>
-        <span class="muted small">
-          {" "}
-          {[round.reviewer, round.verdict, round.file && ago(round.file.modified)].filter(Boolean).join(" · ")}
-        </span>
-      </p>
-      {round.findings.length > 0 && (
-        <ul class="list findings">
-          {round.findings.map((f) => (
-            <li key={f.id}>
-              <span class={`tag settled-${settled(f).split(" ")[0]}`}>{settled(f)}</span> {f.title}
-              {f.severity && <span class="muted small"> · {f.severity}</span>}
-              {f.reason && <div class="muted small">{f.reason}</div>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-/** seriesOf groups the rounds by their series, the open one first, as the card lists them. */
-export function seriesOf(rounds: FindingsRound[]): { series: string; rounds: FindingsRound[] }[] {
-  const out: { series: string; rounds: FindingsRound[] }[] = [];
-  for (const r of rounds) {
-    const series = r.file?.series ?? "";
-    const last = out[out.length - 1];
-    if (last && last.series === series) last.rounds.push(r);
-    else out.push({ series, rounds: [r] });
-  }
-  return out;
-}
-
-/** CardBody is the card's sections, each drawn only when its part exists. */
-export function CardBody(props: { card: TaskCard; project: string; live?: boolean; changed?: () => void }) {
-  const { card, project, live } = props;
-  const task = card.task?.id ?? "";
-  const pr = card.pr;
-  const review = card.review;
-  const reviewLine = [
-    review?.approvals ? `${review.approvals} approved` : "",
-    review?.changesRequested ? `${review.changesRequested} asked for changes` : "",
-    review?.open ? `${review.open} findings open` : "",
-    review?.asks ? `${review.asks} asks` : "",
-    review?.remoteOpen ? "a remote review is unhandled" : "",
-  ].filter(Boolean);
-  const series = seriesOf(card.rounds);
-  const waits = [...(card.after ? [card.after] : []), ...card.blockedBy.filter((b) => b.id !== card.after?.id)];
-  return (
-    <>
-      {pr && (
-        <Section title="Pull request">
-          <p>
-            <PrLink pr={pr} project={project} />
-            {pr.state && <span class="tag">{pr.state}</span>}
-            {pr.draft && <span class="tag">draft</span>}
-            {/* a run's own read of the checks, drawn above, is newer than the saved board's */}
-            {!live && pr.checks && <span class={`tag checks-${pr.checks}`}>checks {pr.checks}</span>}
-            {pr.mergeable && pr.mergeable !== "clean" && <span class="tag">{pr.mergeable}</span>}
-          </p>
-          {card.boardAt && <p class="muted small">As the board read it {ago(card.boardAt)}.</p>}
-          {reviewLine.length > 0 && <p class="small">Review: {reviewLine.join(" · ")}</p>}
-          {pr.text && <p class="muted small">Its description is {pr.text}.</p>}
-          {card.earlierPrs.length > 0 && (
-            <p class="muted small">
-              Earlier:{" "}
-              {card.earlierPrs.map((p, i) => (
-                <span key={p.number}>
-                  {i > 0 && ", "}
-                  <PrLink pr={p} project={project} />
-                </span>
-              ))}
-            </p>
-          )}
-        </Section>
-      )}
-      <CardServices runs={card.services} outside={card.outside} project={project} changed={props.changed ?? (() => {})} />
-      {card.demo && (
-        <Section title="Demo">
-          {card.demo.report && (
-            <p>
-              <a href={href("/demo", { p: project, t: task })}>Open the demo report</a>
-              <span class="muted small"> {ago(card.demo.report.modified)}</span>
-            </p>
-          )}
-          {card.demo.url && (
-            <p>
-              <a href={card.demo.url} target="_blank" rel="noopener noreferrer">
-                {card.demo.report ? "The published copy" : "Open the published demo report"}
-              </a>
-            </p>
-          )}
-        </Section>
-      )}
-      {(card.plan || card.spike) && (
-        <Section title="Plan">
-          <ul class="list">
-            {[card.plan, card.spike, ...card.earlierPlans].map(
-              (a) =>
-                a && (
-                  <li key={`${a.kind}-${a.name}`}>
-                    <a href={fileHref(project, task, a)}>{a.title}</a>
-                    <span class="muted small"> {ago(a.modified)}</span>
-                  </li>
-                ),
-            )}
-          </ul>
-        </Section>
-      )}
-      {card.verdicts.length > 0 && (
-        <Section title="Verdicts">
-          <ul class="list">
-            {card.verdicts.map((v, i) => (
-              <li key={v.file?.name ?? i}>
-                <FileLink project={project} task={task} file={v.file}>
-                  {v.verdict || v.file?.title || "Verdict"}
-                </FileLink>
-                <span class="muted small"> {[v.judged && `on the ${v.judged}`, v.done].filter(Boolean).join(" · ")}</span>
-                {v.reason && <div class="muted small">{v.reason}</div>}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-      {series.length > 0 && (
-        <Section title="Review findings">
-          {series.map((s, i) =>
-            // the first series stays open, and the older ones fold
-            i === 0 ? (
-              s.rounds.map((r) => <Round key={r.file?.name} round={r} project={project} task={task} />)
-            ) : (
-              <details key={s.series} class="done-fold">
-                <summary>An earlier pull request's rounds ({s.rounds.length})</summary>
-                {s.rounds.map((r) => (
-                  <Round key={r.file?.name} round={r} project={project} task={task} />
-                ))}
-              </details>
-            ),
-          )}
-        </Section>
-      )}
-      {card.handoff && (
-        <Section title="Handoff">
-          <p>
-            <a href={fileHref(project, task, card.handoff)}>What this change leaves for whoever ships it</a>
-            <span class="muted small"> {ago(card.handoff.modified)}</span>
-          </p>
-        </Section>
-      )}
-      {waits.length > 0 && (
-        <Section title="Depends on">
-          <p>
-            <TaskList tasks={waits} project={project} />
-          </p>
-        </Section>
-      )}
-    </>
-  );
-}
-
-/** offersAnswer says the card draws the task's open ask itself. */
-function offersAnswer(card: TaskCard): boolean {
-  return (
-    card.actions.some((a) => a.kind === CardActionKind.ANSWER) &&
-    can(caller.value, P.listAsks) &&
-    taskAsks(openAsks.value, card.task?.id ?? "").length > 0
+    <section class="part">
+      <h2>{title}</h2>
+      {children}
+    </section>
   );
 }
 
@@ -241,74 +86,185 @@ export function PartTick(props: { card: TaskCard; project: string; task: string;
   const [answered, setAnswered] = useState<boolean | null>(null);
   const declared = answered ?? onCard;
   const [left, setLeft] = useState(props.card.progress?.left ?? "");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const a = useAction();
 
   useEffect(() => {
     if (answered === onCard) setAnswered(null);
   }, [answered, onCard]);
 
-  const send = async (undo: boolean) => {
-    setBusy(true);
-    setError("");
-    try {
+  const send = (undo: boolean) =>
+    a.run(async () => {
       await api.runs.declarePart({ project: props.project, task: props.task, undo, left: undo ? "" : left.trim() });
       setAnswered(!undo);
       props.done();
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+      return "";
+    });
 
   return (
-    <section class="section part-tick">
-      <label>
-        <input type="checkbox" checked={declared} disabled={busy} onChange={() => void send(declared)} /> This PR is part
-        one: the task stays open after it merges
-      </label>
-      {!declared && (
-        <label class="small">
-          What is left, in one line (optional)
-          <input name="left" value={left} disabled={busy} onInput={(e) => setLeft((e.target as HTMLInputElement).value)} />
-        </label>
+    <div class="part-one">
+      <Checkbox
+        label="This PR is part one"
+        hint="The task stays open after it merges."
+        checked={declared}
+        disabled={a.busy}
+        onChange={() => void send(declared)}
+      />
+      {!declared && <Field label="What is left, in one line (optional)" name="left" value={left} disabled={a.busy} onInput={setLeft} />}
+      {a.error && (
+        <Notice tone="bad" fix={a.error.fix}>
+          {a.error.reason}
+        </Notice>
       )}
-      {error && <p class="error">{error}</p>}
-    </section>
+    </div>
   );
 }
 
+/** Subtasks are a parent's own tasks, a row each. The reply gives where each stands in words alone. */
 function Subtasks({ subtasks, project }: { subtasks: Subtask[]; project: string }) {
   return (
-    <Section title="Subtasks">
-      <ul class="list subtasks">
-        {subtasks.map((s) => (
-          <li key={s.id}>
-            <TaskLink task={s} project={project} />
-            <span class="muted small"> {[s.stage, s.step].filter(Boolean).join(" · ")}</span>
-            {s.pr && (
-              <>
-                {" "}
-                <PrLink pr={{ url: s.pr }} project={project} />
-                {s.prState && <span class="tag">{s.prState}</span>}
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
-    </Section>
+    <ul class="f-tasks">
+      {subtasks.map((s) => {
+        const at = [s.stage, s.step].filter(Boolean).join(", ");
+        return (
+          <TaskRow
+            key={s.id}
+            item={{ task: s, pr: s.pr ? { url: s.pr, state: s.prState } : undefined }}
+            project={project}
+            lines={at ? [{ text: cap(at) }] : []}
+          />
+        );
+      })}
+    </ul>
   );
 }
 
-export function TaskView(props: { root: string; task: string }) {
-  const { root, task } = props;
-  const key = `${root}\n${task}`;
-  const [got, setGot] = useState<{ key: string; card: TaskCard | null; error: string } | null>(null);
-  const c = caller.value;
+/** RunFlow is the steps of the task's run, folded: the panel says already where it stands. */
+function RunFlow({ status, asking }: { status: RunStatus; asking: boolean }) {
+  const steps = flowOf(status, asking);
+  if (steps.length === 0) return null;
+  const at = steps.findIndex((s) => s.kind === "now");
+  return (
+    <Fold summary={at < 0 ? `The flow: ${steps.length} steps` : `The flow: step ${at + 1} of ${steps.length}, ${steps[at].name}`}>
+      <Flow steps={steps} />
+    </Fold>
+  );
+}
 
-  // an action on the card moves the stage, so both parts are read again after it
+/** requestOf is the task's request, with the run's own read of it where one is newer than the saved board. */
+function requestOf(card?: TaskCard | null, status?: RunStatus | null): PrLike | undefined {
+  const pr = card?.pr;
+  const s = status?.shipment;
+  if (!s?.pr) return pr;
+  const state = s.prState.toLowerCase() || pr?.state;
+  const own = !pr || !pr.url || pr.url === s.pr;
+  return { number: own ? pr?.number : undefined, url: s.pr, state, draft: own && pr?.draft, checks: s.checks?.state || (own ? pr?.checks : "") };
+}
+
+/** requestFacts is what the request still says beside its link: who looked at it, and what keeps it from merging. */
+function requestFacts(card: TaskCard): string {
+  const { pr, review } = card;
+  const facts = [
+    review?.approvals && `${review.approvals} approved`,
+    review?.changesRequested && `${review.changesRequested} asked for changes`,
+    review?.open && `${review.open} ${review.open === 1 ? "finding" : "findings"} open`,
+    review?.asks && `${review.asks} ask you`,
+    review?.remoteOpen && "a remote review waits for an answer",
+    pr?.mergeable && pr.mergeable !== "clean" && pr.mergeable,
+    pr?.text && `description ${pr.text}`,
+  ];
+  return cap(facts.filter(Boolean).join(", "));
+}
+
+/** runLine is what the run is at: "Ship running, at review, 3m ago". */
+function runLine(r: Run): string {
+  const phase = { capture: r.capture, plan: r.plan, ship: r.ship }[r.skill];
+  return [cap([r.skill, phase !== undefined && phaseWord(phase)].filter(Boolean).join(" ")), r.leaf && `at ${r.leaf}`, ago(r.updated)]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** A place is where the task stands in today's Day. */
+type Place = { task: DayTask; at: number; of: number };
+
+/** placeIn is the task's place among the Day's open tasks, 0 for one that is finished there. */
+function placeIn(tasks: DayTask[], id: string): Place | null {
+  const task = tasks.find((t) => t.task?.id.toLowerCase() === id.toLowerCase());
+  const open = tasks.filter((t) => t.state !== DayTaskState.FINISHED);
+  return task ? { task, at: open.indexOf(task) + 1, of: open.length } : null;
+}
+
+function Details(props: { card: TaskCard | null; status: RunStatus | null; tracked: TrackerTask | null; place: Place | null; project: string }) {
+  const { card, status, tracked, place, project } = props;
+  const p = card?.progress;
+  const url = card?.task?.url || tracked?.ref?.url || "";
+  const site = /^https?:/i.test(url) && URL.canParse(url) ? trackerOf(url).site : "";
+  const day = place?.task;
+  const failed = status?.shipment?.checks?.failed ?? [];
+  const links = (prs: PrLike[]) => prs.map((r) => <PrLink key={r.url || r.number} pr={r} />);
+  return (
+    <Facts
+      rows={[
+        ["Status", tracked && [cap(tracked.state.toLowerCase()), site && `in ${site}`].filter(Boolean).join(", ")],
+        ["Stage", !p && card?.stage && cap(card.stage)],
+        ["Request", card && requestFacts(card)],
+        ["Failed checks", failed.length > 0 && <CheckList checks={failed} failed />],
+        ["Merged before", !!p?.parts.length && links(p.parts)],
+        ["Left after", p?.left],
+        ["Earlier", !!card?.earlierPrs.length && links(card.earlierPrs)],
+        ["Ships with", card?.inBundle && <TaskLink task={card.inBundle} project={project} inline />],
+        ["Today", place && place.at > 0 && `${place.at} of ${place.of}${day?.must ? ", must be done today" : ""}`],
+        ["Land it", day && cap(windowText(day.window))],
+        ["Size", day && sizeText(day.additions, day.deletions) && `${sizeText(day.additions, day.deletions)} lines`],
+        ["Note", day && !day.noteOutdated && day.note],
+        ["Run", status?.run && runLine(status.run)],
+        ["Read", card?.boardAt && ago(card.boardAt)],
+      ]}
+    />
+  );
+}
+
+/** TaskText is the task as its tracker holds it. It starts open where nothing else is written yet. */
+function TaskText({ read, open, again }: { read: TrackerRead; open: boolean; again: () => void }) {
+  const [start] = useState(open);
+  if (read.error)
+    return (
+      <Notice tone="bad" action={<Button onClick={again}>Try again</Button>}>
+        The task's text was not read: {read.error}
+      </Notice>
+    );
+  const text = bodyOf(read.task?.markdown ?? "");
+  if (!text.trim()) return null;
+  return (
+    <Fold summary="The task's text" open={start}>
+      <Document text={text} />
+    </Fold>
+  );
+}
+
+type TrackerRead = { task: TrackerTask | null; error: string };
+
+/** stated keeps a task's state only where its text opened with the line that gives it, and not with a sentence. */
+function stated(t: TrackerTask | null): TrackerTask | null {
+  return t && t.state && (t.created || t.ref?.url) ? t : null;
+}
+
+/** TaskView is a task's page. Another task starts it afresh, so nothing read for one is shown for the next. */
+export function TaskView(props: { root: string; task: string }) {
+  return <TaskPage key={`${props.root}\n${props.task}`} {...props} />;
+}
+
+function TaskPage({ root, task }: { root: string; task: string }) {
+  const c = caller.value;
+  const [got, setGot] = useState<{ card: TaskCard | null; error: string } | null>(null);
+  const [tracker, setTracker] = useState<TrackerRead | null>(null);
+  // what is typed to the agent, until it is taken
+  const [note, setNote] = useState("");
+  useUnsent(!!note.trim());
+  const [place, setPlace] = useState<Place | null>(null);
+
+  // an action on the card moves the stage, so all of it is read again after one
   const [acted, setActed] = useState(0);
+  const changed = () => setActed((n) => n + 1);
 
   // the run list moves with live events; the task's own read follows it
   const tick = runs.value;
@@ -329,110 +285,211 @@ export function TaskView(props: { root: string; task: string }) {
             [card.pr, ...card.earlierPrs].flatMap((p) => (p ? [p] : [])),
           );
         }
-        setGot({ key, card, error: "" });
+        setGot({ card, error: "" });
       } catch (e) {
-        if (!gone) setGot((was) => ({ key, card: was?.key === key ? was.card : null, error: message(e) }));
+        if (!gone) setGot((was) => ({ card: was?.card ?? null, error: message(e) }));
       }
     })();
     return () => {
       gone = true;
     };
-  }, [root, task, tick, acted]);
+  }, [tick, acted]);
 
-  const card = got?.key === key ? got.card : null;
-  const error = got?.key === key ? got.error : "";
-  const run = useRun(root, task, acted);
-  const status = run?.status ?? null;
-  const subtasks = run?.subtasks ?? [];
-  const reading = can(c, P.status) && !run;
+  const read = useRun(root, task, acted);
+  const card = got?.card ?? null;
 
-  const r = status?.run;
-  const ref = card?.task ?? { id: task, title: status?.shipment?.title, url: status?.shipment?.url };
-  const url = ref.url || status?.shipment?.url;
+  // The tracker is asked once a visit, and again once the task has moved: a
+  // live event must not cost a call that leaves the machine.
+  const step = card?.progress?.step ?? "";
+  const seen = useRef("");
+  const [moved, setMoved] = useState(0);
+  useEffect(() => {
+    if (step && seen.current && step !== seen.current) setMoved((n) => n + 1);
+    if (step) seen.current = step;
+  }, [step]);
+
+  useEffect(() => {
+    if (!can(c, P.readTask)) return;
+    let gone = false;
+    api.tasks
+      .getTask({ project: root, id: task, skipImages: true })
+      .then((res) => {
+        if (gone) return;
+        if (res.task?.ref) rememberTitles(root, [res.task.ref]);
+        setTracker({ task: res.task ?? null, error: "" });
+      })
+      .catch((e) => {
+        // a text already on the page stays: the task did not lose it
+        if (!gone) setTracker((was) => (was?.task ? was : { task: null, error: message(e) }));
+      });
+    return () => {
+      gone = true;
+    };
+  }, [acted, moved]);
+
+  const day = dayChanged.value;
+  useEffect(() => {
+    if (!can(c, P.day)) return;
+    let gone = false;
+    api.day
+      .getDay({ project: root, date: "", check: false })
+      .then((res) => !gone && setPlace(placeIn(res.day?.tasks ?? [], task)))
+      // its place today is one fact among others, and the page stands without it
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [day]);
+
+  const listAsks = can(c, P.listAsks);
+  useEffect(() => {
+    if (listAsks && openAsks.value === null) void refreshAsks();
+  }, [listAsks]);
+
+  const status = read?.status ?? null;
+  const subtasks = read?.subtasks ?? [];
+  const run = status?.run;
+  const known = card?.task;
+  const tracked = tracker?.task;
+  const ref = {
+    id: known?.id || task,
+    title: known?.title || tracked?.ref?.title || status?.shipment?.title,
+    url: known?.url || tracked?.ref?.url || status?.shipment?.url,
+  };
+
+  const asking = listAsks && !!openAsks.value?.some(asksOf(task));
+  const question = asking || !!run?.ask || asksYou(card?.progress);
+  const file = (a: Artifact) => fileHref(root, task, a);
+  const send = async (text: string) => {
+    const r = await api.runs.forward({ project: root, task, text });
+    return r.note ? `Sent to the agent. ${r.note}` : "Sent to the agent.";
+  };
+  const calls: MoveCalls = {
+    preview: async () => (await api.runs.finish({ project: root, task, preview: true })).preview,
+    confirm: async (head) => {
+      const r = await api.runs.finish({ project: root, task, confirmHead: head });
+      return r.commit ? `Finished. Merged as ${r.commit.slice(0, 7)}.` : "Finished.";
+    },
+    start: async () => {
+      const r = await api.runs.start({ project: root, token: task, mode: StartMode.SHIP });
+      return startReply(r, task) || `Started on ${r.branch || "its branch"}.`;
+    },
+    resume: async () => {
+      const r = await api.runs.resume({ project: root, task });
+      return r.attached ? `Batch ${r.batch} is still running.` : `Batch ${r.batch} resumed.`;
+    },
+    send,
+  };
+  // with the card not read, what the run and the inbox say still stands
+  const panel = card ?? (run || asking ? create(TaskCardSchema, { task: { id: task } }) : null);
+  const actions = bundleActions(root, card?.bundle ? task : "", changed);
+  const waits = waitsOf(card);
+  const rounds = card?.rounds ?? [];
+  const home = landing();
+  const servers = [
+    ...(card?.services ?? []).filter((s) => s.task && up(s)).map((s) => s.url),
+    ...(card?.outside ?? []).map((s) => s.url),
+  ];
+  // no branch here is an answer of its own, and a read that failed or may not be made says nothing
+  const here = !can(c, P.status) ? true : read ? !!read.status || !!read.error : undefined;
+  const hasFiles = !!card && (card.plan || card.spike || card.handoff || card.demo || card.verdicts.length > 0 || rounds.length > 0);
+
   return (
-    <>
-      <section class="section">
-        <header class="section-head">
-          <h2>
-            <TaskName task={ref} project={root} />
-          </h2>
-          {status && <Phases status={status} />}
-        </header>
-        {error && <p class="error">{error}</p>}
-        <p class="small">
-          <a href={href("/candidates", { p: root })}>All tasks</a>
-          {card?.stage && !card.progress && <span class="tag">{card.stage}</span>}
-          {card && <StaleTag source="tracker" />}
-          {card?.pr && <StaleTag source="host" />}
-        </p>
-        <TaskProgress progress={card?.progress} project={root} parts wide />
-        {card?.inBundle && (
-          <p class="small">
-            Ships with <TaskLink task={card.inBundle} project={root} />, whose merge finishes it.
-          </p>
-        )}
-        {/* a lead's own sign-off is in its member list below */}
-        {card && !card.bundle && (
-          <p class="small">
-            <SignOff task={task} signOff={card.signOff} actions={bundleActions(root, "", () => setActed((n) => n + 1))} />
-          </p>
-        )}
-        {card?.bundle && (
-          <Bundle members={card.bundle.members} project={root} actions={bundleActions(root, task, () => setActed((n) => n + 1))} open />
-        )}
-        <SourceNotice />
-        {url && (
-          <p>
-            <a href={url} target="_blank" rel="noopener noreferrer">
-              Open it in the tracker
-            </a>
-          </p>
-        )}
-        {r && (
-          <p class="muted small">
-            {r.skill} {r.leaf && `at ${r.leaf}`} · {ago(r.updated)}
-          </p>
-        )}
-        {reading && <p class="muted small">Reading its run…</p>}
-        {run?.error && <p class="error">{run.error}</p>}
-        {status && <Stopped status={status} />}
-        {status && <Checks status={status} />}
-        {!r && (card?.progress ? card.next?.command && <NextLine next={{ ...card.next, text: "" }} /> : <NextLine next={card?.next} />)}
-        {/* the card answers the ask itself where it offers to, and the inbox does otherwise */}
-        {r?.ask && !(card && offersAnswer(card)) && (
-          <p>
-            <a href={href("/inbox", { p: root })}>Answer the ask</a>
-          </p>
-        )}
-      </section>
-      {card && <Actions card={card} project={root} done={() => setActed((n) => n + 1)} />}
-      {card?.partOpen && can(c, P.declarePart) && (
-        <PartTick card={card} project={root} task={task} done={() => setActed((n) => n + 1)} />
+    <article class="f-taskpage">
+      <TaskHeader
+        task={ref}
+        back={{ href: href(home, { p: root }), label: `Back to ${tabs().find((t) => t.path === home)?.label ?? "Inbox"}` }}
+        pr={requestOf(card, status)}
+        servers={[...new Set(servers.map((u) => addressOf(u)).filter(Boolean))]}
+        progress={card?.progress}
+        created={tracked?.created}
+      />
+      <SourceNotice />
+      {got?.error && <Notice tone="bad">The task was not read: {got.error}</Notice>}
+      {read?.error && <Notice tone="bad">Its run was not read: {read.error}</Notice>}
+      {can(c, P.card) && !got && <p class="f-muted">Loading</p>}
+      {/* it stays while no question is open, or an answer that was refused as its question closed would go unsaid */}
+      {listAsks && <AskCards of={asksOf(task)} />}
+      {panel && (
+        <MovePanel
+          card={panel}
+          project={root}
+          may={{ finish: can(c, P.finish), start: can(c, P.start), resume: can(c, P.resume), forward: can(c, P.forward) }}
+          calls={calls}
+          run={run}
+          here={here}
+          asking={asking}
+          inbox={href("/inbox", { p: root })}
+          waits={waits}
+          handoff={card?.handoff && file(card.handoff)}
+          changed={changed}
+        />
       )}
-      {subtasks.length > 0 && <Subtasks subtasks={subtasks} project={root} />}
-      {card && (
-        <CardBody card={card} project={root} live={!!status?.shipment?.pr} changed={() => setActed((n) => n + 1)} />
+      <div class="cols">
+        <div class="main">
+          {card?.bundle && <Bundle members={card.bundle.members} project={root} actions={actions} open />}
+          {rounds.length > 0 && (
+            <Part title="Last review">
+              <Findings rounds={rounds} href={(r) => (r.file ? file(r.file) : "")} />
+            </Part>
+          )}
+          {!!card?.verdicts.length && (
+            <Part title="Verdict">
+              <Verdicts verdicts={card.verdicts} href={(v) => (v.file ? file(v.file) : "")} />
+            </Part>
+          )}
+          {subtasks.length > 0 && (
+            <Part title="Subtasks">
+              <Subtasks subtasks={subtasks} project={root} />
+            </Part>
+          )}
+          {waits.length > 0 && (
+            <Part title="Depends on">
+              <ul class="f-rows">
+                {waits.map((t) => (
+                  <li key={t.id}>
+                    <TaskLink task={t} project={root} />
+                  </li>
+                ))}
+              </ul>
+            </Part>
+          )}
+          {tracker && got && <TaskText read={tracker} open={!card?.plan} again={changed} />}
+        </div>
+        <div class="aside">
+          <Part title="Details">
+            <Details card={card} status={status} tracked={stated(tracked ?? null)} place={place} project={root} />
+            {/* a lead's own sign-off is in its bundle's list */}
+            {card && !card.bundle && <SignOff task={task} signOff={card.signOff} actions={actions} />}
+            {card?.partOpen && can(c, P.declarePart) && <PartTick card={card} project={root} task={task} done={changed} />}
+            {can(c, P.status) && !read && <p class="f-small f-muted">Reading its run</p>}
+          </Part>
+          {hasFiles && (
+            <Part title="Files">
+              <FileList card={card} href={file} />
+            </Part>
+          )}
+        </div>
+      </div>
+      {card && <CardServices runs={card.services} outside={card.outside} project={root} changed={changed} />}
+      {status && <RunFlow status={status} asking={question} />}
+      {run && can(c, P.forward) && (
+        <Part title="Message its agent">
+          <MessageBox
+            label={`Message to the agent of ${task}`}
+            placeholder={`/f10:ship ${task}, or a note`}
+            multiline
+            held={question ? "Its agent waits for your answer, and would take a message as one." : undefined}
+            value={note}
+            onInput={setNote}
+            send={async (text) => {
+              const said = await send(text.trim());
+              setNote("");
+              return said;
+            }}
+          />
+        </Part>
       )}
-      {status && status.gates.length > 0 && (
-        <Section title="Flow">
-          <ol class="gates">
-            {status.gates.map((g, i) => (
-              <li key={i} class={`gate ${g.state}`}>
-                <span>{g.label || g.step}</span>
-                <span class="muted small">
-                  {g.state}
-                  {g.outcome?.verdict && ` · ${g.outcome.verdict}`}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </Section>
-      )}
-      {can(c, P.forward) && r && (
-        <Section title="Steer">
-          <Forward root={root} task={task} />
-        </Section>
-      )}
-    </>
+    </article>
   );
 }
