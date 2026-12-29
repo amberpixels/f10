@@ -266,7 +266,7 @@ describe("the project switcher", () => {
 
     // opened by hand, the page says what the project lacks
     navigate(to("/servers", B));
-    await vi.waitFor(() => expect(document.body.textContent).toContain("declares no service"), WAIT);
+    await vi.waitFor(() => expect(document.body.textContent).toContain("declares no server"), WAIT);
     expect(at()).toBe(to("/servers", B));
   });
 

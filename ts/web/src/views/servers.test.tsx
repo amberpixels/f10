@@ -1,6 +1,6 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { timestampNow } from "@bufbuild/protobuf/wkt";
+import { timestampFromMs, timestampNow } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -16,12 +16,16 @@ import {
 } from "../../../gen/f10/v1/services_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
+import { route, rename } from "../router";
+import { countOf } from "../shell/counts";
+import { full } from "../shell/full";
 import { tabs } from "../shell/pages";
 import { serversUp } from "../today/lines";
-import { addressOf, appendLog, groupRuns, stateWord } from "../servers";
+import { addressOf, appendLog, countLine, groupRuns, logHref, newest, pickedIn, stateTag, whoWhen } from "../servers";
+import { LOG_RETRY_MS } from "../services/ServerLog";
 import { caller } from "../session";
 import { api, hasServers, onEvent, refreshServers, servers, setProject } from "../store";
-import { CardServices, LOG_RETRY_MS, ServersBody, ServersView } from "./Servers";
+import { CardServices, ServersBody, ServersView } from "./Servers";
 
 const P = "github.com/acme/widgets";
 
@@ -93,6 +97,7 @@ afterEach(() => {
   vi.useRealTimers();
   caller.value = null;
   servers.value = null;
+  rename("/servers");
 });
 
 describe("the servers' rules", () => {
@@ -104,8 +109,86 @@ describe("the servers' rules", () => {
     ]);
   });
 
-  it("words an exit with its code", () => {
-    expect(listed().runs.map(stateWord)).toEqual(["ready", "not started", "exited (7)"]);
+  it("words each state, with a colour only where it says how it went", () => {
+    const tag = (state: ServiceState, exitCode = 0) => {
+      const t = stateTag(run("web", "FT-9", state, { exitCode }));
+      return [t.word, t.tone, t.icon];
+    };
+    expect(tag(ServiceState.NOT_STARTED)).toEqual(["Not started", undefined, undefined]);
+    expect(tag(ServiceState.STARTING)).toEqual(["Starting", "agent", "run"]);
+    expect(tag(ServiceState.READY)).toEqual(["Ready", "ok", "check"]);
+    expect(tag(ServiceState.STOPPED)).toEqual(["Stopped", undefined, undefined]);
+    expect(tag(ServiceState.GONE)).toEqual(["Gone", undefined, undefined]);
+    expect(tag(ServiceState.EXITED, 1)).toEqual(["Exited with 1", "bad", "cross"]);
+    expect(tag(ServiceState.EXITED, 127)).toEqual(["Exited with 127", "bad", "cross"]);
+    // it ended without failing
+    expect(tag(ServiceState.EXITED, 0)).toEqual(["Exited with 0", undefined, undefined]);
+    expect(tag(ServiceState.UNSPECIFIED)[0]).toBe("Unknown");
+  });
+
+  it("says who started a server and when, and never who ended it", () => {
+    const now = Date.now();
+    const at = (min: number) => timestampFromMs(now - min * 60_000);
+    const say = (state: ServiceState, o: MessageInitShape<typeof ServiceRunSchema> = {}) =>
+      whoWhen(run("web", "FT-9", state, { run: "r1", startedBy: "agent", startedAt: at(120), stateAt: at(4), ...o }), now);
+    expect(say(ServiceState.READY)).toBe("By an agent, 2 h ago");
+    expect(say(ServiceState.STARTING, { startedBy: "person" })).toBe("By you, 2 h ago");
+    expect(say(ServiceState.READY, { startedBy: "dashboard" })).toBe("From the dashboard, 2 h ago");
+    expect(say(ServiceState.READY, { startedBy: "cron" })).toBe("By cron, 2 h ago");
+    expect(say(ServiceState.READY, { startedBy: "" })).toBe("Started 2 h ago");
+    expect(say(ServiceState.READY, { startedAt: undefined })).toBe("By an agent");
+    expect(say(ServiceState.EXITED)).toBe("Started by an agent, ended 4 min ago");
+    expect(say(ServiceState.STOPPED, { startedBy: "dashboard" })).toBe("Started from the dashboard, ended 4 min ago");
+    expect(say(ServiceState.STOPPED, { startedBy: "" })).toBe("Ended 4 min ago");
+    expect(say(ServiceState.EXITED, { stateAt: undefined })).toBe("Started by an agent, 2 h ago");
+    // its state's time is when it was last seen, not when it went
+    expect(say(ServiceState.GONE)).toBe("Started by an agent, 2 h ago");
+    expect(whoWhen(run("web", "FT-9", ServiceState.NOT_STARTED), now)).toBe("");
+  });
+
+  it("counts what is up as the tab does, and what failed and what is outside apart", () => {
+    setProject(P);
+    const line = (o: MessageInitShape<typeof ListServicesResponseSchema>) => {
+      const res = listed(o);
+      servers.value = { project: P, res, error: "" };
+      const text = countLine(res);
+      if (text) expect(Number(/^\d+/.exec(text)?.[0] ?? 0)).toBe(countOf("/servers")?.n);
+      return text;
+    };
+    expect(line({})).toBe("2 are up, 1 stopped with an error. 1 was started outside f10.");
+    expect(line({ shared: [], outside: [] })).toBe("1 is up, 1 stopped with an error.");
+    expect(line({ runs: [run("web", "FT-9", ServiceState.GONE, { run: "r" })], shared: [], outside: [] })).toBe("None is up.");
+    expect(line({ runs: [], shared: [], outside: [...listed().outside, ...listed().outside] })).toBe("None is up. 2 were started outside f10.");
+    expect(line({ runs: [], shared: [], outside: [] })).toBe("");
+  });
+
+  it("names a log in the address, a shared server's with no task", () => {
+    const back = (to: string) => pickedIn(new URL(to, "http://x").searchParams);
+    expect(back(logHref(P, { task: "FT-9", service: "web" }))).toEqual({ task: "FT-9", service: "web" });
+    expect(back(logHref(P, { task: "", service: "worker" }))).toEqual({ task: "", service: "worker" });
+    expect(back(logHref(P, null))).toBeNull();
+  });
+
+  it("draws an action's answer until the list has caught up", () => {
+    const at = (s: number) => timestampFromMs(1_000_000 + s * 1000);
+    const r = (id: string, state: ServiceState, s: number) => run("web", "FT-9", state, { run: id, stateAt: at(s) });
+    const none = run("web", "FT-9", ServiceState.NOT_STARTED);
+    const started = r("r2", ServiceState.STARTING, 5);
+    expect(newest(none, null, "")).toBe(none);
+    // the old list still has no run, or the run before
+    expect(newest(none, started, "")).toEqual(started);
+    expect(newest(r("r1", ServiceState.READY, 1), started, "r1")).toEqual(started);
+    const ready = r("r2", ServiceState.READY, 7);
+    expect(newest(ready, started, "r1")).toBe(ready);
+    // stopped: the same run, first as it was and then as it is
+    const stopped = r("r1", ServiceState.STOPPED, 9);
+    expect(newest(r("r1", ServiceState.READY, 1), stopped, "r1")).toEqual(stopped);
+    expect(newest({ ...r("r1", ServiceState.READY, 1), declared: false }, stopped, "r1").declared).toBe(false);
+    const same = r("r1", ServiceState.STOPPED, 9);
+    expect(newest(same, stopped, "r1")).toBe(same);
+    // somebody started it again since
+    const third = r("r3", ServiceState.READY, 12);
+    expect(newest(third, stopped, "r1")).toBe(third);
   });
 
   it("gives another device the address by the host the page came from", () => {
@@ -134,23 +217,23 @@ describe("the Servers page", () => {
     ]);
 
     const web = root.querySelector('[data-group="FT-9"] [data-service="web"]')!;
-    expect(web.textContent).toContain("ready");
-    expect(web.textContent).toContain("by agent");
+    expect(web.textContent).toContain("Ready");
+    expect(web.textContent).toContain("By an agent, just now");
     expect(web.querySelector("a")?.getAttribute("href")).toBe("http://localhost:3009");
-    expect([...web.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Stop", "Restart", "Log"]);
+    expect([...web.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Restart", "Stop", "Log"]);
 
     // one not started offers a start and its port, and no link to an address nothing answers on
     const api9 = root.querySelector('[data-group="FT-9"] [data-service="api"]')!;
     expect([...api9.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Start"]);
-    expect(api9.textContent).toContain("port 4009");
+    expect(api9.textContent).toContain("Port 4009");
     expect(api9.querySelector("a")).toBeNull();
 
-    expect(root.querySelector('[data-group="FT-12"] [data-service="web"]')?.textContent).toContain("exited (7)");
+    expect(root.querySelector('[data-group="FT-12"] [data-service="web"]')?.textContent).toContain("Exited with 7");
 
     const outside = root.querySelector("[data-outside]")!;
-    expect(outside.textContent).toContain("started outside f10");
+    expect(outside.textContent).toContain("Started outside f10");
     expect(outside.textContent).toContain("pid 4242 in /code/widgets.FT-30");
-    expect(outside.textContent).toContain("No log");
+    expect(outside.textContent).toContain("It has no log here");
     expect(outside.querySelectorAll("button")).toHaveLength(0);
     expect(outside.querySelector('a[target="_blank"]')?.getAttribute("href")).toBe("http://localhost:5173");
   });
@@ -189,7 +272,7 @@ describe("the Servers page", () => {
 
     button(root, "Start").click();
     await tick();
-    expect(root.querySelector('[data-service="api"] .error')?.textContent).toContain("port 4009 is taken by node (pid 7)");
+    expect(root.querySelector('[data-service="api"] [role=alert]')?.textContent).toContain("port 4009 is taken by node (pid 7)");
   });
 
   it("hides what a token cannot call", () => {
@@ -197,7 +280,7 @@ describe("the Servers page", () => {
     const root = mount(<ServersBody res={listed()} project={P} changed={() => {}} picked={null} pick={() => {}} />);
     expect(root.querySelectorAll("button")).toHaveLength(0);
     // the state and the address are still there to read
-    expect(root.querySelector('[data-service="web"]')?.textContent).toContain("ready");
+    expect(root.querySelector('[data-service="web"]')?.textContent).toContain("Ready");
   });
 
   it("follows a picked service's log and starts again for another", async () => {
@@ -224,10 +307,11 @@ describe("the Servers page", () => {
     await tick();
     expect(asked[0]).toEqual({ project: P, task: "FT-9", service: "web", tail: 500, follow: true, run: "", offset: 0n });
     expect(root.querySelector('[data-log="web"] pre')?.textContent).toBe("web line 1\nweb line 2\n");
-    expect(button(root, "Log shown").getAttribute("aria-pressed")).toBe("true");
+    expect(button(root, "Log").getAttribute("aria-pressed")).toBe("true");
+    expect(root.querySelector(".f-serverlog h2")?.textContent).toBe("Log of web, FT-9");
 
     // the shared worker's log replaces it
-    button(root, "Log", 1).click();
+    button(root, "Log", 2).click();
     await tick();
     await tick();
     expect(asked[1]).toEqual({ project: P, task: "", service: "worker", tail: 500, follow: true, run: "", offset: 0n });
@@ -260,21 +344,21 @@ describe("the Servers page", () => {
     vi.useFakeTimers();
     button(root, "Log").click();
     await vi.advanceTimersByTimeAsync(50);
-    expect(root.querySelector(".service-log .error")?.textContent).toContain("the daemon is restarting");
+    expect(root.querySelector(".f-serverlog [role=alert]")?.textContent).toContain("The daemon is restarting");
 
     await vi.advanceTimersByTimeAsync(LOG_RETRY_MS + 50);
     expect(asked).toHaveLength(2);
     expect(asked[1]).toMatchObject({ run: "r1", offset: 7n, tail: 0 });
     expect(root.querySelector('[data-log="web"] pre')?.textContent).toBe("before\nafter\n");
     // the error goes once the log flows again
-    expect(root.querySelector(".service-log .error")).toBeNull();
+    expect(root.querySelector(".f-serverlog [role=alert]")).toBeNull();
 
     // a refusal is shown and not asked about again
     refuse.now = true;
-    button(root, "Log", 1).click();
+    button(root, "Log", 2).click();
     await vi.advanceTimersByTimeAsync(LOG_RETRY_MS * 3);
     expect(asked).toHaveLength(3);
-    expect(root.querySelector(".service-log .error")?.textContent).toContain("never started here");
+    expect(root.querySelector(".f-serverlog [role=alert]")?.textContent).toContain("never started here");
   });
 
   it("reads again when a service changes, and keeps the list when a read fails", async () => {
@@ -288,7 +372,7 @@ describe("the Servers page", () => {
     list.mockRejectedValue(new Error("the daemon is restarting"));
     await refreshServers(P);
     await tick();
-    expect(root.querySelector(".error")?.textContent).toContain("the daemon is restarting");
+    expect(root.querySelector("[role=alert]")?.textContent).toContain("The servers were not read: the daemon is restarting");
     expect(root.querySelectorAll("[data-service]").length).toBe(4);
   });
 
@@ -297,8 +381,217 @@ describe("the Servers page", () => {
     vi.spyOn(api.services, "listServices").mockResolvedValue(create(ListServicesResponseSchema, {}));
     const root = mount(<ServersView project={P} />);
     await tick();
-    expect(root.textContent).toContain("This project declares no service");
+    expect(root.textContent).toContain("This project declares no server");
     expect(root.querySelector("[data-group]")).toBeNull();
+  });
+});
+
+/** wide sets whether the window is a phone's. */
+const phone = (on: boolean) => vi.stubGlobal("matchMedia", (q: string) => ({ matches: on && q.includes("600px"), addEventListener() {}, removeEventListener() {} }));
+
+/** logs answers every log with one line and stays open. */
+const logs = () =>
+  vi.spyOn(api.services, "watchServiceLogs").mockImplementation((req, opts) =>
+    (async function* () {
+      yield create(WatchServiceLogsResponseSchema, { text: `${(req as { service: string }).service} runs\n`, run: "r1", offset: 1n });
+      await new Promise((r) => opts?.signal?.addEventListener("abort", r));
+    })() as never,
+  );
+
+describe("a row after its key is pressed", () => {
+  const at = (s: number) => timestampFromMs(1_000_000 + s * 1000);
+  const ready = () => run("web", "FT-9", ServiceState.READY, { run: "r1", url: "http://localhost:3009", port: 3009, stateAt: at(1) });
+  const row = (r: ReturnType<typeof run>) => mount(<CardServices runs={[r]} outside={[]} project={P} changed={() => undefined} />);
+  const words = (root: Element) => [...root.querySelectorAll("button")].map((b) => b.textContent);
+
+  it("says what it does, takes no second call, and draws the answer before the list is read", async () => {
+    caller.value = local();
+    let answer = (_: unknown) => {};
+    const stop = vi.spyOn(api.services, "stopService").mockReturnValue(new Promise((r) => (answer = r)) as never);
+    const restart = vi.spyOn(api.services, "restartService").mockResolvedValue({ runs: [] } as never);
+    const root = row(ready());
+    button(root, "Stop").click();
+    await tick();
+    expect(words(root)).toEqual(["Restart", "Stopping"]);
+    button(root, "Stopping").click();
+    button(root, "Restart").click();
+    await tick();
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(restart).not.toHaveBeenCalled();
+
+    // the card's changed says nothing of when it is read again
+    answer({ runs: [run("web", "FT-9", ServiceState.STOPPED, { run: "r1", stateAt: at(9) })] });
+    await tick();
+    expect(words(root)).toEqual(["Start"]);
+    expect(root.textContent).toContain("Stopped");
+    expect(root.querySelector('a[target="_blank"]')).toBeNull();
+  });
+
+  it("keeps the answer over a read that fails", async () => {
+    caller.value = local();
+    const list = vi.spyOn(api.services, "listServices").mockResolvedValue(listed({ runs: [ready()], shared: [], outside: [] }));
+    vi.spyOn(api.services, "stopService").mockImplementation((async () => {
+      list.mockRejectedValue(new Error("the daemon is restarting"));
+      return { runs: [run("web", "FT-9", ServiceState.STOPPED, { run: "r1", stateAt: at(9) })] };
+    }) as never);
+    const root = mount(<ServersView project={P} />);
+    await tick();
+    button(root, "Stop").click();
+    await tick(5);
+    expect(root.querySelector("[role=alert]")).not.toBeNull();
+    expect(words(root)).toEqual(["Start", "Log"]);
+  });
+
+  it("keeps the focus in the row", async () => {
+    caller.value = local();
+    vi.spyOn(api.services, "stopService").mockImplementation(
+      (async (q: { services: string[] }) => ({ runs: [run(q.services[0], "FT-9", ServiceState.STOPPED, { run: "r1", stateAt: at(9) })] })) as never,
+    );
+    vi.spyOn(api.services, "startService").mockImplementation(
+      (async () => ({ runs: [run("web", "FT-9", ServiceState.STARTING, { run: "r2", stateAt: at(12) })] })) as never,
+    );
+    const pressed = async (b: HTMLElement) => {
+      b.focus();
+      b.click();
+      await tick();
+      return document.activeElement as HTMLElement;
+    };
+    const root = row(ready());
+    const start = await pressed(button(root, "Stop"));
+    expect(start.textContent).toBe("Start");
+    expect((await pressed(start)).textContent).toBe("Restart");
+
+    // nothing to start again: the log's key takes it, else the name
+    const old = { ...ready(), declared: false } as ReturnType<typeof run>;
+    servers.value = null;
+    const page = mount(<ServersBody res={listed({ runs: [old] })} project={P} changed={() => {}} picked={null} pick={() => {}} />);
+    expect((await pressed(button(page, "Stop"))).textContent).toBe("Log");
+    caller.value = create(CallerSchema, { procedures: [procs.listServices, procs.stopService] });
+    const bare = row(ready());
+    expect((await pressed(button(bare, "Stop"))).getAttribute("data-key")).toBe("name");
+  });
+
+  it("offers a server no longer declared only what it can still do", () => {
+    caller.value = local();
+    const gone = (state: ServiceState) => run("web", "FT-9", state, { run: "r1", declared: false });
+    const root = (state: ServiceState) =>
+      mount(<ServersBody res={listed({ runs: [gone(state)], shared: [] })} project={P} changed={() => {}} picked={null} pick={() => {}} />);
+    expect(words(root(ServiceState.READY))).toEqual(["Stop", "Log"]);
+    const off = root(ServiceState.STOPPED);
+    expect(words(off)).toEqual(["Log"]);
+    expect(off.textContent).toContain("no longer declares this server");
+  });
+});
+
+describe("the log's address", () => {
+  const open = async () => {
+    caller.value = local();
+    vi.spyOn(api.services, "listServices").mockResolvedValue(listed());
+    const root = mount(<ServersView project={P} />);
+    await tick();
+    return root;
+  };
+  const shown = (root: Element) => root.querySelector("[data-log]")?.getAttribute("data-log");
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is replaced on a wide screen, where the focus stays on the key", async () => {
+    phone(false);
+    logs();
+    const root = await open();
+    const n = history.length;
+    const key = button(root, "Log");
+    key.focus();
+    key.click();
+    await tick();
+    expect(shown(root)).toBe("web");
+    expect(pickedIn(route.value.q)).toEqual({ task: "FT-9", service: "web" });
+    expect(document.activeElement).toBe(key);
+    key.click();
+    await tick();
+    expect(shown(root)).toBeUndefined();
+    expect(history.length).toBe(n);
+  });
+
+  it("is an entry of its own on a phone, where the log has the screen and the focus", async () => {
+    phone(true);
+    logs();
+    const root = await open();
+    const n = history.length;
+    button(root, "Log").click();
+    await tick();
+    expect(history.length).toBe(n + 1);
+    expect(full.value).toBe(true);
+    expect(document.activeElement?.textContent).toBe("Log of web, FT-9");
+
+    button(root, "All servers").click();
+    await new Promise((r) => setTimeout(r, 60));
+    expect(shown(root)).toBeUndefined();
+    expect(full.value).toBe(false);
+    expect(document.activeElement).toBe(button(root, "Log"));
+  });
+
+  it("opens a log by itself, also of a server the list lacks, and gives the bars back on leaving", async () => {
+    phone(true);
+    logs();
+    rename(logHref(P, { task: "ft-9", service: "web" }));
+    const root = await open();
+    expect(shown(root)).toBe("web");
+    expect(root.querySelector("[aria-pressed=true]")?.getAttribute("aria-label")).toBe("Log of web, FT-9");
+    const n = history.length;
+    button(root, "All servers").click();
+    await tick();
+    expect(shown(root)).toBeUndefined();
+    expect(history.length).toBe(n);
+    await new Promise((r) => setTimeout(r, 60));
+    expect(full.value).toBe(false);
+
+    rename(logHref(P, { task: "FT-77", service: "nope" }));
+    await tick();
+    expect(shown(root)).toBe("nope");
+    expect(full.value).toBe(true);
+    await new Promise((r) => setTimeout(r, 60));
+    render(null, root);
+    await tick();
+    expect(full.value).toBe(false);
+  });
+
+  it("shows no log to a token that may not read one", async () => {
+    const watch = logs();
+    rename(logHref(P, { task: "FT-9", service: "web" }));
+    vi.spyOn(api.services, "listServices").mockResolvedValue(listed());
+    caller.value = create(CallerSchema, { procedures: [procs.listServices] });
+    const root = mount(<ServersView project={P} />);
+    await tick();
+    expect(shown(root)).toBeUndefined();
+    expect(watch).not.toHaveBeenCalled();
+    expect(full.value).toBe(false);
+  });
+
+  it("asks a refused log again once the server has its first run", async () => {
+    const list = vi.spyOn(api.services, "listServices").mockResolvedValue(listed());
+    caller.value = local();
+    const watch = vi.spyOn(api.services, "watchServiceLogs").mockImplementation((() =>
+      (async function* () {
+        throw new ConnectError("service api was never started here", Code.NotFound);
+      })()) as never);
+    rename(logHref(P, { task: "FT-9", service: "api" }));
+    const root = mount(<ServersView project={P} />);
+    await tick(6);
+    expect(root.querySelector(".f-serverlog [role=alert]")?.textContent).toContain("never started here");
+    const before = watch.mock.calls.length;
+    await refreshServers(P);
+    await tick();
+    expect(watch).toHaveBeenCalledTimes(before);
+
+    watch.mockRestore();
+    const again = logs();
+    list.mockResolvedValue(listed({ runs: [run("api", "FT-9", ServiceState.STARTING, { run: "r9" })] }));
+    await refreshServers(P);
+    await tick(6);
+    expect(again).toHaveBeenCalledTimes(1);
+    expect(root.querySelector(".f-serverlog pre")?.textContent).toBe("api runs\n");
+    expect(root.querySelector(".f-serverlog [role=alert]")).toBeNull();
   });
 });
 
@@ -342,9 +635,20 @@ describe("a task's servers on its cards", () => {
     expect(root.querySelector("h2")?.textContent).toBe("Servers");
     expect([...root.querySelectorAll("[data-service]")].map((r) => r.getAttribute("data-service"))).toEqual(["web", "api"]);
     expect(root.querySelector("[data-outside]")).not.toBeNull();
-    // the logs are on the Servers page, which the section links to
-    expect(root.querySelector(".section-head a")?.getAttribute("href")).toContain("/servers");
-    expect(button(root, "Log")).toBeUndefined();
+    // each log is on the Servers page, and one that never ran has none
+    expect([...root.querySelectorAll("[data-key=log]")].map((a) => a.getAttribute("href"))).toEqual([
+      logHref(P, { task: "FT-9", service: "web" }),
+    ]);
+
+    // a shared one has no group over it here, so the row says so
+    const shared = mount(<CardServices runs={res.shared} outside={[]} project={P} changed={() => {}} />);
+    expect(shared.textContent).toContain("Shared by every task. From the dashboard");
+
+    // the link is only for a token that may read both the list and the log
+    for (const p of [[procs.listServices], [procs.serviceLogs]]) {
+      caller.value = create(CallerSchema, { procedures: p });
+      expect(mount(<CardServices runs={res.runs} outside={[]} project={P} changed={() => {}} />).querySelector("[data-key=log]")).toBeNull();
+    }
 
     const none = mount(<CardServices runs={[]} outside={[]} project={P} changed={() => {}} />);
     expect(none.innerHTML).toBe("");
@@ -377,5 +681,7 @@ describe("a task's servers on its cards", () => {
     onEvent(create(EventSchema, { kind: "service_changed" }));
     await vi.advanceTimersByTimeAsync(1100);
     expect(list).toHaveBeenCalledWith({ project: P });
+    // one read per change, the open page's included
+    expect(list).toHaveBeenCalledTimes(1);
   });
 });

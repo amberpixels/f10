@@ -130,8 +130,6 @@ export function ourAsks(asks: Ask[] | null): Ask[] | null {
  * Day's chips, and whether the Servers tab is shown at all.
  */
 export const servers = signal<{ project: string; res: ListServicesResponse | null; error: string } | null>(null);
-/** serversChanged moves when a service of some project reached a state. */
-export const serversChanged = signal(0);
 
 let serversAsked = 0;
 
@@ -339,10 +337,7 @@ const later = debounced(1000, (key) => {
   else if (key === "board") boardChanged.value++;
   else if (key === "asks") void refreshAsks();
   else if (key === "agents") void refreshAgents();
-  else if (key === "servers") {
-    serversChanged.value++;
-    void refreshServers();
-  }
+  else if (key === "servers") void refreshServers();
   else void refreshRuns();
 });
 
