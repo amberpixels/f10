@@ -1,0 +1,38 @@
+.f-viewkey {
+  flex: none;
+}
+
+.f-view {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.f-view .f-opts {
+  gap: 0;
+}
+
+.f-view .f-opts legend {
+  padding-bottom: 4px;
+  color: var(--muted);
+  font: var(--text-caption);
+  font-weight: 600;
+}
+
+.f-view .f-opt,
+.f-view .f-opt.on {
+  padding: 7px 6px;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.f-view .f-opt:hover {
+  background: var(--raised);
+}
+
+/* a phone draws no timeline, so there is nothing to choose */
+@media (max-width: 600px) {
+  .f-viewkey.wide-only,
+  .f-viewkey .wide-only {
+    display: none;
+  }
+}

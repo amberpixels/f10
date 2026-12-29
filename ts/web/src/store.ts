@@ -37,7 +37,7 @@ const TAB_KEY = "f10.tab.project";
 /** Set in a tab that `f10 dashboard` opened, which is notified of its own project alone. */
 const BOUND_KEY = "f10.bound";
 
-function stored(storage: () => Storage, key: string): string {
+export function stored(storage: () => Storage, key: string): string {
   try {
     return storage().getItem(key) ?? "";
   } catch {
@@ -45,7 +45,7 @@ function stored(storage: () => Storage, key: string): string {
   }
 }
 
-function store(storage: () => Storage, key: string, value: string) {
+export function store(storage: () => Storage, key: string, value: string) {
   try {
     storage().setItem(key, value);
   } catch {
@@ -54,7 +54,7 @@ function store(storage: () => Storage, key: string, value: string) {
 }
 
 const tab = () => sessionStorage;
-const browser = () => localStorage;
+export const browser = () => localStorage;
 
 /** The one project every page of this tab is about: the address's, else the tab's, else the one last opened. */
 export const project = signal(

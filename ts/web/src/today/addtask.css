@@ -1,12 +1,6 @@
 .f-day-add {
   display: grid;
-  flex: 0 1 330px;
+  flex: 1 1 0;
   gap: var(--space-2);
   min-width: 0;
-}
-
-@media (max-width: 600px) {
-  .f-day-add {
-    flex-basis: 100%;
-  }
 }

@@ -1,0 +1,176 @@
+.f-waves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --n is how many columns wide it is */
+.f-waves > li,
+.f-blocks > .col {
+  flex: var(--n) 1 calc(var(--n) * 116px - 4px);
+  min-width: 0;
+  max-width: min(100%, var(--n) * 300px);
+}
+
+.f-waves > .done {
+  flex: 0 0 62px;
+}
+
+.f-waves .done > .f-merged-mark {
+  padding: 7px 2px;
+}
+
+.f-waves .wn {
+  display: block;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--line-strong);
+  overflow: hidden;
+  color: var(--muted);
+  font: var(--text-caption);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.f-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.f-blocks > .col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+/* three small blocks, two medium ones and a large one are equally tall */
+.blk {
+  display: block;
+  height: 50px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--shadow-key);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.blk.m {
+  height: 77px;
+}
+
+.blk.l,
+.blk.xl {
+  height: 158px;
+}
+
+.blk.f-wait {
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+}
+
+.blk.nx {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+.blk:hover {
+  border-color: var(--text);
+}
+
+.blk .hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted);
+  font: var(--text-id);
+  font-size: 13px;
+}
+
+.blk .id {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blk .num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  color: var(--text);
+  font: var(--text-caption);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.blk.f-you .num {
+  border-color: var(--accent-text);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.blk.f-agent .num {
+  border-color: var(--agent);
+  color: var(--agent);
+}
+
+.blk.f-wait .num {
+  border-style: dashed;
+  border-color: var(--muted);
+  color: var(--muted);
+}
+
+.blk .tt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+  margin-top: 1px;
+  font: var(--text-small);
+  font-weight: 600;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.blk.s .tt {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blk.m .tt {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.blk.l .tt,
+.blk.xl .tt {
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+}
+
+/* a phone has the list alone */
+@media (max-width: 600px) {
+  .f-waves {
+    display: none;
+  }
+}

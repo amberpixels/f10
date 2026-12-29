@@ -27,12 +27,15 @@ import { TaskList } from "../task/TaskList";
 import { TaskRow } from "../task/TaskRow";
 import { actionOf, type May, moveKey, nextOf } from "../today/action";
 import { AddTask } from "../today/AddTask";
+import { DayBlocks } from "../today/DayBlocks";
 import { DayFinish, offers } from "../today/DayFinish";
 import { rowLines } from "../today/lines";
+import { MergeRail } from "../today/MergeRail";
 import { NextTask, OldNote } from "../today/NextTask";
 import { type Draft, TaskEdit } from "../today/TaskEdit";
-import { Timeline } from "../today/Timeline";
 import "../today/today.css";
+import { listView, timelineView } from "../today/view";
+import { ViewOptions } from "../today/ViewOptions";
 import { bundleActions } from "./bundle";
 import { SourceNotice } from "./common";
 import { useFinish } from "./finish";
@@ -461,7 +464,7 @@ export function DayBody(props: {
   const own = (t: { task?: { id: string } }) => rest.find((o) => id(o) === (t.task?.id ?? ""))!;
 
   const parts: Record<string, ComponentChildren> = {
-    timeline: <Timeline key="timeline" day={day} />,
+    timeline: timelineView.now.value === "blocks" ? <DayBlocks key="blocks" day={day} project={project} /> : <MergeRail key="line" day={day} project={project} />,
     cards: (
       <div key="cards" class="f-day-tasks" data-block="cards">
         {next && (
@@ -500,6 +503,7 @@ export function DayBody(props: {
             )}
             <TaskList
               tasks={rows}
+              flat={listView.now.value === "order"}
               project={project}
               id={(t) => anchor(t.task?.id ?? "")}
               lines={(t) => lines(own(t))}
@@ -805,7 +809,12 @@ function OneDay(props: { project: string; date: string; builtin?: boolean; link?
   const blocks = blocksOf(project, "day", DAY_BLOCKS, DAY_KNOWN);
   // the field that adds a task is part of the cards, which a template or a layout may leave out
   const adds = !!actions && blocks.includes("cards");
-  const add = adds && <AddTask day={day!} found={found} onFind={setQuery} add={actions!.add} />;
+  const tools = day && (
+    <div class="tools">
+      {adds && <AddTask day={day} found={found} onFind={setQuery} add={actions!.add} />}
+      <ViewOptions timeline={blocks.includes("timeline")} list={blocks.includes("cards")} />
+    </div>
+  );
   // a project's page that is drawn has no such field, and the search is then the candidates'
   useFind(adds ? () => document.querySelector<HTMLInputElement>(".f-day-add input") : undefined);
 
@@ -850,7 +859,7 @@ function OneDay(props: { project: string; date: string; builtin?: boolean; link?
           {day && <p>{day.editable ? countLine(day.tasks) : "A past day. Nothing here can be changed."}</p>}
           {nav && nav.some(Boolean) && <nav aria-label="Other days">{nav}</nav>}
         </div>
-        {!template && add}
+        {!template && tools}
       </header>
       <SourceNotice />
       {day?.checkError && !failing(sourceOf("host")) && <Notice tone="warn">The host was not read: {day.checkError}</Notice>}
@@ -868,7 +877,7 @@ function OneDay(props: { project: string; date: string; builtin?: boolean; link?
           // the page that stands in for a template of another version is the whole one
           builtin={
             <div class="f-day">
-              {add}
+              {tools}
               {builtin}
             </div>
           }

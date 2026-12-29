@@ -2509,7 +2509,7 @@ It also holds what was put off, and lists the candidates to add.
   A proposal that places a hidden task is refused, naming the entry, unless the person added the task to the Day themselves.
 
 - **A bundle is one task.** A PR that delivers several tasks is one task of the Day, named by its lead.
-  It is one circle on the timeline and one row, which opens to its members ([board.md](board.md#bundles)).
+  It is one key or block on the timeline and one row, which opens to its members ([board.md](board.md#bundles)).
   Each member has its own bar and its own sign-off, and the card's line counts them, such as `11 tasks ship together: 9 accepted, 2 waiting`.
   A bundle is as far as its least advanced member, so with a sign-off missing it is in `waiting` and its move names the task and the person.
   The card records a sign-off with a tick, names who has to accept a task, and adds a task to the bundle.
@@ -2544,7 +2544,7 @@ It also holds what was put off, and lists the candidates to add.
   It reads the board fresh.
 - **`f10 day propose <file | ->`** saves a proposal read as JSON, with two keys.
   Each entry of `groups` has a `name` and a `reason`.
-  Each entry of `tasks` has a `task` and a `label`, the short name the page prints under the task's circle.
+  Each entry of `tasks` has a `task` and a `label`, the short name the page's timeline prints where the title does not fit.
   Where they apply, an entry also has a `group`, a `note` with its `note_while`, `after`, a `window` with `start`, `end` and `zone`, `must` and `alone`.
   A `left_out` key is still read and no longer shown.
   The daemon adds each task's request and the size of its change.
@@ -2572,13 +2572,17 @@ It also holds what was put off, and lists the candidates to add.
   If nobody saves a Day on the date it moved to, it is carried into the first later date that is read.
 - **A past Day** takes no change, and still takes the host's word that a request landed.
 - **The page** (`/day`) has the date as its title, and one line that counts what needs you, what is with agents and what waits on others.
-  - **The timeline** has a circle per open task in order. The finished tasks are one filled mark at its start with their count, and a click on it opens them.
-    It never scrolls sideways. It holds up to twelve columns at any width, and when the open tasks do not fit, the last one says how many more there are.
-    Each group is named once above its first tasks, and listed with its reason under the timeline. Past eight columns the line above the tasks has only the group's colour.
-    A circle's area follows the lines changed, and its colour is its group. Three groups have a colour of their own and any further group shares a neutral one.
-    An arc joins a task to one it waits on, and the next task is ringed. A phone draws no timeline.
+  - **The timeline** is the planned tasks in merge order, numbered. Colour says whose move a task is: yellow for yours, blue for an agent's, dashed for one that waits on others, plain with no known move. The next task has a ring.
+    A click opens the task's page. Hover or focus shows the whole title, the size and the move. The merged tasks are one mark with their count, and a click on it opens them.
+    It wraps onto more rows, so it never scrolls sideways and leaves no task out. A task whose request closed without a merge is in the list alone. A phone draws no timeline.
+  - **Line** is a key per task, as big as the task. Up to three small neighbours share a stop. Small tasks show their short name, and so does every task past nine stops.
+  - **Blocks** is the same order in steps. Tasks in one step can merge in any order, and a new step starts where a task has to wait.
+    A step's name says for what: "After 6", or "Then" behind a task that ships alone. "Waits for 3" is a task that a hand order puts before the one it must follow.
+    A column holds three small blocks, two medium or one large, and a very large one takes two columns. Past eight columns a medium block is drawn as a small one.
+  - **A size** is how big a task is, not how long it takes. A bundle is very large. Any other task is drawn as medium, and says "Size not known".
+  - **View** (`V`) chooses Line or Blocks, and lists the tasks by whose move they are or in merge order. The browser remembers both choices, for every project. A project's own page has no View.
   - **The task on your move** is a panel: the first one in the Day's order whose move is yours, with its reason, its note and one key. Its tab says "Next: your move" when it is also the task marked next.
-  - **The rest** is listed by whose move it is: yours, agents', others'. The merged tasks are folded under their count. Then come the tasks put off and a line that links to the candidates.
+  - **The rest** is listed by whose move it is: yours, agents', others', or in merge order. The merged tasks are folded under their count. Then come the tasks put off and a line that links to the candidates.
   - **A task's key** is the one thing to do next. It merges and finishes, starts the task, sends its agent the next command, or has the agent fix what holds it. While its agent asks something the key is "Answer" and nothing is sent, because a command sent then would be taken as the answer.
   - **Finishing** shows what the finish would do, the request, its head and its checks first, and merges only on "Confirm and merge", as on the task's page. `M` opens it for the panel's task. Where only a person merges, the key opens the request.
   - **Editing** needs the `day` scope. It moves a task earlier or later, says it must be done today, changes its group or note, puts it off to another day with a reason and a window, or sends it back to the candidates. The field beside the title adds a task by id or title.

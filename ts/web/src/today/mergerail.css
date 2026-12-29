@@ -1,0 +1,196 @@
+.f-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --w is the stop's share. It wraps before it is too narrow for an id, and a lone one does not fill the page */
+.f-line > li {
+  flex: var(--w) 1 calc(var(--w) * 68px);
+  min-width: 0;
+  max-width: calc(var(--w) * 240px);
+}
+
+.f-line .rl {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 62px;
+  margin-bottom: 4px;
+}
+
+.f-line .rl::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: -14px;
+  top: 50%;
+  border-top: 2px dotted var(--line-strong);
+}
+
+.f-line > li:last-child .rl::before {
+  right: 0;
+}
+
+.f-line .f-merged-mark {
+  z-index: 1;
+  padding-right: 6px;
+  background: var(--bg);
+}
+
+.f-line .k {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-key);
+  color: var(--text);
+  font: var(--text-small);
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.f-line .k.s {
+  width: 24px;
+  height: 24px;
+}
+
+.f-line .k.m {
+  width: 34px;
+  height: 34px;
+}
+
+.f-line .k.l {
+  width: 46px;
+  height: 46px;
+}
+
+.f-line .k.xl {
+  width: 60px;
+  height: 60px;
+}
+
+.f-line .k.f-you {
+  border-color: var(--accent-text);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.f-line .k.f-agent {
+  border-color: var(--agent);
+  color: var(--agent);
+}
+
+.f-line .k.f-wait {
+  border-style: dashed;
+  border-color: var(--muted);
+  background: var(--bg);
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.f-line .k.nx {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+.f-line .k:hover {
+  border-color: var(--text);
+}
+
+.f-line .k:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+/* measured here and not on the stop: a container would hold the key's tooltip in */
+.f-line .lbs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  container-type: inline-size;
+}
+
+.f-line .lb {
+  display: block;
+  min-width: 0;
+  font: var(--text-small);
+  line-height: 18px;
+}
+
+.f-line .lb i {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font: var(--text-id);
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.f-line .lb b {
+  overflow: hidden;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.f-line .full,
+.f-line .short {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.f-line .short {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.f-line .full + .short {
+  display: none;
+}
+
+/* too narrow for a title */
+@container (max-width: 99px) {
+  .f-line .full {
+    display: none;
+  }
+
+  .f-line .full + .short {
+    display: -webkit-box;
+  }
+}
+
+/* neighbours that share a stop have a line each */
+.f-line .lb.one {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.f-line .lb.one i {
+  display: inline;
+  margin-right: 7px;
+}
+
+.f-line .lb.one b {
+  display: inline;
+  font-weight: 400;
+}
+
+/* a phone has the list alone */
+@media (max-width: 600px) {
+  .f-line {
+    display: none;
+  }
+}

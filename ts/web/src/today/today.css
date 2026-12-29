@@ -17,6 +17,14 @@
   min-width: 0;
 }
 
+.f-day .tools {
+  display: flex;
+  flex: 0 1 420px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 .f-day-head h1 {
   font: var(--text-title-page);
   font-family: var(--font-heading, var(--font-body));
@@ -76,4 +84,10 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-l);
   background: var(--surface);
+}
+
+@media (max-width: 600px) {
+  .f-day .tools {
+    flex-basis: 100%;
+  }
 }

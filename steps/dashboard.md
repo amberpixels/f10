@@ -92,7 +92,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    Name other tasks by title, and add the id in brackets.
    Most tasks need no note.
 7. **Write a label** for every task: two to four words that name the thing changed, such as "theme and layout".
-   The page prints it under the task's circle, where the title does not fit.
+   The page's timeline prints it where the title does not fit.
    It tells the task apart from the others in the Day, so no two tasks share one, and it never holds the id.
    The binary refuses a label over 40 characters and a label two tasks share.
 8. **A time window** goes on a task only when the handoff or the user's steering gives a time, such as "before users start at 07:00".
