@@ -1,7 +1,7 @@
 import { signal } from "@preact/signals";
 import { useEffect, useId } from "preact/hooks";
 
-import { navigate } from "./router";
+import { guardMoves, navigate, route } from "./router";
 
 const unsent = new Set<string>();
 
@@ -20,10 +20,22 @@ export function useUnsent(on: boolean) {
 /** Where the person is headed, while they are asked whether to lose what they typed. */
 export const leaving = signal("");
 
+function mayLeave(to: string): boolean {
+  if (unsent.size === 0) return true;
+  leaving.value = to;
+  return false;
+}
+
+// links and the browser's Back ask too
+guardMoves(mayLeave);
+// a question about a page that is gone asks nothing
+route.subscribe(() => {
+  leaving.value = "";
+});
+
 /** leave goes to another page of the app, and asks first when typed text would be lost. */
 export function leave(to: string) {
-  if (unsent.size > 0) leaving.value = to;
-  else navigate(to);
+  if (mayLeave(to)) navigate(to);
 }
 
 /** leaveAnyway goes where the person was headed, and what they typed is lost. */

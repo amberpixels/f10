@@ -5,7 +5,7 @@ import { Icon } from "../kit/Icon";
 import { leaveAnyway, leaving } from "../unsent";
 import "./leaving.css";
 
-/** Leaving asks before a switch, a key or a notification loses what was typed and not sent. */
+/** Leaving asks before a move loses what was typed and not sent. */
 export function Leaving() {
   const box = useRef<HTMLDivElement>(null);
   const from = useRef<Element | null>(null);

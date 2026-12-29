@@ -303,6 +303,13 @@ describe("the project switcher", () => {
     expect(rows()[0].getAttribute("aria-current")).toBe("true");
   });
 
+  it("has its key wherever it opens", async () => {
+    answers.projects = [A];
+    await open(to("/inbox", "/code/fresh"));
+    expect(q(".f-switch")).not.toBeNull();
+    expect(keysNow().map((k) => k.key)).toContain("P");
+  });
+
   it("takes a typed project where none can be listed, so a wrong one is no dead end", async () => {
     answers.projects = new Error("not allowed");
     await open(to("/board", "github.com/acme/mistyped"));
@@ -349,6 +356,30 @@ describe("text not sent", () => {
     await settled();
     expect(at()).toBe(to("/inbox", B));
     expect(q("[role=alertdialog]")).toBeNull();
+  });
+
+  it("is asked about by Back and by the band's links, and the page keeps its address", async () => {
+    answers.asks = [ask("a", "/code/widgets"), ask("b", "/code/gadgets")];
+    await open(to("/inbox", B));
+    navigate(to("/inbox", A));
+    await settled();
+    q<HTMLInputElement>("input[value=re-plan]").click();
+    await settled();
+    history.back();
+    await settled();
+    expect(project.value).toBe(A);
+    expect(at()).toBe(to("/inbox", A));
+    expect(leaving.value).toBe(to("/inbox", B));
+    expect(q<HTMLInputElement>("input[value=re-plan]").checked).toBe(true);
+    byText("Stay").click();
+
+    q(`.f-pages nav a[href="${to("/candidates", A)}"]`).click();
+    await settled();
+    expect(route.value.path).toBe("/inbox");
+    byText("Leave anyway").click();
+    await settled();
+    expect(route.value.path).toBe("/candidates");
+    expect(leaving.value).toBe("");
   });
 
   it("is nothing while an answer is at its defaults", async () => {

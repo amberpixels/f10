@@ -45,6 +45,11 @@ export function mainOf(root: string): string {
   return root.replace(/\/+$/, "").replace(WORKTREE, "");
 }
 
+/** projectOf is the name a tab holds a project by. A task's worktree goes when the task is finished, so its main checkout stands for it. */
+export function projectOf(named: string): string {
+  return isWorktree(named) ? mainOf(named) : named;
+}
+
 const isPath = (project: string) => project.startsWith("/");
 const isId = (project: string) => !isPath(project) && project.includes("/");
 

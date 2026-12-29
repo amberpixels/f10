@@ -56,17 +56,33 @@ describe("the project a tab holds", () => {
       vi.resetModules();
       return (await import("../store")).project.value;
     };
-    keepProject("last");
+    localStorage.setItem("f10.project", "last");
     sessionStorage.removeItem("f10.tab.project");
     history.replaceState(null, "", "/");
     expect(await first()).toBe("last");
 
     // another tab opening another project changes nothing here
-    keepProject("elsewhere");
+    localStorage.setItem("f10.project", "elsewhere");
     expect(await first()).toBe("last");
 
     history.replaceState(null, "", "/day?p=named");
     expect(await first()).toBe("named");
+  });
+
+  it("is a worktree's main checkout, on a first load too", async () => {
+    vi.resetModules();
+    history.replaceState(null, "", `/task?p=${encodeURIComponent("/code/widgets.FT-2-x")}&t=FT-2`);
+    expect((await import("../store")).project.value).toBe(HERE);
+    expect(sessionStorage.getItem("f10.tab.project")).toBe(HERE);
+  });
+
+  it("is remembered once by the tab that moved to it, not by a tab in the background", () => {
+    keepProject(ID);
+    expect(localStorage.getItem("f10.project")).toBe(ID);
+    // another tab opens another project, and this one reads on
+    localStorage.setItem("f10.project", OTHER);
+    keepProject(ID);
+    expect(localStorage.getItem("f10.project")).toBe(OTHER);
   });
 });
 

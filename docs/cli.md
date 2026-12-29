@@ -2431,7 +2431,7 @@ It needs no Tailscale and no device token.
   The Today tab is the project's plan for the date (**Day** below), and `f10 dashboard --today` opens the page there. `--day` is its older name and still works.
 - **One project.** Every page is about one project, which the browser tab holds, so two tabs can hold two. The address names it as `p`, and a new tab starts on the project last opened.
   The switcher lists the projects the daemon knows, each a link with the number of its agents waiting for an answer. It keeps the page, and goes to Today from a task, a file or a past day, and from Servers when the new project has none.
-  A switch, a shortcut or a notification that would lose text not yet sent asks first.
+  A move that would lose text not yet sent asks first, whether by the switcher, a link, a shortcut, a notification or the browser's Back.
   A session that cannot list projects types the project's id or its checkout's path there.
   An ask or an agent is matched to a project by its checkout's directory name. One that matches no listed project shows in every tab, so nobody waits unseen.
   A tab `f10 dashboard` opened notifies of its own project's asks, and any other session of every project's.

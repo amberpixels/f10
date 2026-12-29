@@ -8,7 +8,7 @@ import type { RunStatus } from "../../gen/f10/v1/runs_pb";
 import type { ListServicesResponse } from "../../gen/f10/v1/services_pb";
 import type { Event, FollowedSource } from "../../gen/f10/v1/events_pb";
 import { clients, message, P, type Clients } from "./api";
-import { isWorktree, mainOf, projectLabel, sameProject, startOfToday } from "./format";
+import { mainOf, projectLabel, projectOf, sameProject, startOfToday } from "./format";
 import { debounced, runLive, type LiveState } from "./live";
 import { notifyAsk } from "./notify";
 import { href, projectIn, route } from "./router";
@@ -57,16 +57,29 @@ const tab = () => sessionStorage;
 const browser = () => localStorage;
 
 /** The one project every page of this tab is about: the address's, else the tab's, else the one last opened. */
-export const project = signal(projectIn(route.peek().q) || stored(tab, TAB_KEY) || stored(browser, LAST_KEY));
+export const project = signal(
+  projectOf(projectIn(route.peek().q) || stored(tab, TAB_KEY) || stored(browser, LAST_KEY)),
+);
+
+/** The project this tab moved to and has not read yet. */
+let unread = project.peek();
 
 /** setProject moves the tab to a project. */
-export function setProject(id: string) {
+export function setProject(named: string) {
+  const id = projectOf(named);
+  unread = id;
   project.value = id;
   store(tab, TAB_KEY, id);
 }
 
-/** keepProject remembers a project for the next new tab. It waits for a first read, so a mistyped address is not kept. */
+/**
+ * keepProject remembers the project a tab moved to, for the next new tab. A
+ * read calls it, so a mistyped address is not kept, and only the first one
+ * counts, or a tab in the background would take the place of the one opened last.
+ */
 export function keepProject(id: string) {
+  if (id !== unread) return;
+  unread = "";
   store(browser, LAST_KEY, id);
 }
 
@@ -75,7 +88,7 @@ export function keepProject(id: string) {
 route.subscribe(({ q }) => {
   const named = projectIn(q);
   const now = project.peek();
-  if (named && !sameProject(named, now)) setProject(isWorktree(named) ? mainOf(named) : named);
+  if (named && !sameProject(named, now)) setProject(named);
   else if (now) store(tab, TAB_KEY, now);
 });
 

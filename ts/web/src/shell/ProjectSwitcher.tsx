@@ -48,16 +48,28 @@ function Row({ p, current, asks }: { p: Pick<KnownProject, "id" | "name">; curre
   );
 }
 
+/** rowsOf is the panel's projects. One opened by its path, which the daemon does not watch, has a row too. */
+function rowsOf(): Pick<KnownProject, "id" | "name">[] {
+  const open = project.value;
+  return open && !listedAs(open) ? [{ id: open, name: projectLabel(open) }, ...projects.value] : projects.value;
+}
+
+/** Whether a project is typed, because none could be listed. */
+const typing = () => projects.value.length === 0 && projectsRead.value !== "loading";
+
+/** canSwitch says there is another project to go to. */
+export function canSwitch(): boolean {
+  return typing() || rowsOf().length > 1;
+}
+
 /** ProjectSwitcher is the project the whole tab is about. With no other to go to it is only the name. */
 export function ProjectSwitcher() {
   const [query, setQuery] = useState("");
   const open = project.value;
   const listed = listedAs(open);
-  // one opened by its path, which the daemon does not watch, has a row too
-  const all = open && !listed ? [{ id: open, name: projectLabel(open) }, ...projects.value] : projects.value;
+  const all = rowsOf();
   const name = listed?.name ?? projectLabel(open);
-  const typed = projects.value.length === 0 && projectsRead.value !== "loading";
-  if (!typed && all.length < 2) return <b class="f-project">{name}</b>;
+  if (!canSwitch()) return <b class="f-project">{name}</b>;
 
   // by id, because two owners may each have a project of one name
   const waiting = new Map<string, number>();
@@ -100,7 +112,7 @@ export function ProjectSwitcher() {
         </ul>
       )}
       {q && shown.length === 0 && <p>No project matches.</p>}
-      {typed ? <TypedProject /> : <p>A yellow number is agents waiting for your answer.</p>}
+      {typing() ? <TypedProject /> : <p>A yellow number is agents waiting for your answer.</p>}
     </Popover>
   );
 }

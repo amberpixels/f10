@@ -8,8 +8,21 @@ function current(): Route {
 
 export const route = signal<Route>(current());
 
+type Guard = (to: string) => boolean;
+
+/** Says whether a move may go on. The part that knows of unsent text sets it, and asks the person when it may not. */
+let mayGo: Guard = () => true;
+
+export function guardMoves(guard: Guard) {
+  mayGo = guard;
+}
+
 addEventListener("popstate", () => {
-  route.value = current();
+  const to = location.pathname + location.search;
+  const { path, q } = route.peek();
+  if (mayGo(to)) route.value = current();
+  // the browser has moved already, so the page still up gets its address back
+  else history.pushState(null, "", q.size ? `${path}?${q}` : path);
 });
 
 /** href builds an app link with its query, skipping empty values. */
@@ -45,5 +58,6 @@ export function onLink(e: MouseEvent) {
   const url = new URL(a.href);
   if (url.origin !== location.origin) return;
   e.preventDefault();
-  navigate(url.pathname + url.search);
+  const to = url.pathname + url.search;
+  if (mayGo(to)) navigate(to);
 }

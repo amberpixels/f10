@@ -3,10 +3,9 @@ import { useEffect, useRef } from "preact/hooks";
 
 import { P } from "../api";
 import { caller, can } from "../session";
-import { projects } from "../store";
 import { leave } from "../unsent";
 import { pageHref, placeOf } from "./pages";
-import { switcherOpen } from "./ProjectSwitcher";
+import { canSwitch, switcherOpen } from "./ProjectSwitcher";
 import { route } from "../router";
 
 /** A Key is a shortcut and its button in the key bar. */
@@ -68,7 +67,7 @@ export function keysNow(): Key[] {
     ...own.value,
     ...(can(c, P.createTask) ? [{ key: "N", label: "New task", run: go("/capture") }] : []),
     ...(can(c, P.start) ? [{ key: "S", label: "Start tasks", run: go("/start") }] : []),
-    ...(projects.value.length > 1 ? [{ key: "P", label: "Project", run: () => (switcherOpen.value = true) }] : []),
+    ...(canSwitch() ? [{ key: "P", label: "Project", run: () => (switcherOpen.value = true) }] : []),
     ...(finder.value || can(c, P.candidates) ? [{ key: "/", label: "Find", run: find }] : []),
     { key: "?", label: "All keys", run: () => (allKeysOpen.value = true) },
   ];
