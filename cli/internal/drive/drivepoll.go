@@ -122,7 +122,7 @@ func (in *DriveInput) poll(
 			return err
 		}
 
-		if in.staleAttach(ctx, r, run, since) {
+		if staleAttach(r, run, since) {
 			return in.next(ctx, r)
 		}
 	case agentctl.StatusIdle, agentctl.StatusDone:

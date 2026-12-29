@@ -352,8 +352,9 @@ type turn struct {
 	begun  bool
 	// attached is set when the drive found the turn already running, so the
 	// skill it reports, not the one the drive meant to send, says how it ended
-	attached  bool
-	idleSince time.Time
+	attached   bool
+	attachedAt time.Time
+	idleSince  time.Time
 	// Typed is the send's text when it went through the agent's input box,
 	// "" when it went on the command line, and typedTo the agent that took
 	// it; enterRetried is set once the poll checked that box

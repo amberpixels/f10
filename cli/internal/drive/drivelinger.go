@@ -120,26 +120,37 @@ func (*DriveInput) inputReady(ctx context.Context, r *DriveRun) bool {
 	return err == nil && ready
 }
 
-// staleAttach reports an attached turn that ended before this drive came, or
-// was another skill's: a restarted drive's own next step decides again.
-func (in *DriveInput) staleAttach(ctx context.Context, r *DriveRun, run *state.Run, since time.Time) bool {
-	return r.attached && (unreported(run, r.Skill, since) || guardStop(run) && !in.marked(ctx, r))
+// staleAttach reports an attached turn, over now, that says nothing about the
+// skill in flight: it ended before the drive attached, or was another
+// skill's. The drive's next step then decides again, as for an agent at rest.
+func staleAttach(r *DriveRun, run *state.Run, since time.Time) bool {
+	if !r.attached {
+		return false
+	}
+
+	untouched := !phaseless(r.Skill) && !phaseDone(run, r.Skill) && !drivectl.StoppedRun(run)
+
+	return !r.rested.at.After(r.attachedAt) || unreported(run, r.Skill, since) || untouched
 }
 
 // noteStuck says once, in the log and on the task's record, that the agent
 // still shows as working long after its run reported.
 func (in *DriveInput) noteStuck(r *DriveRun, run *state.Run) {
-	if in.Now().Sub(run.Updated) < lingerLimit {
-		return
-	}
-
 	what := r.Skill + " reported"
 	if p, ok := run.StoppedPhase(); ok {
 		what = p + " " + run.PhaseText(p)
 	}
 
-	note := fmt.Sprintf("its agent still shows as working, though its run says %s since %s",
-		what, run.Updated.Format("15:04"))
+	in.noteStuckSince(r, run, r.Skill, "its run says "+what+" since", run.Updated)
+}
+
+// noteStuckSince is the note once why has held for the limit.
+func (in *DriveInput) noteStuckSince(r *DriveRun, run *state.Run, skill, why string, since time.Time) {
+	if in.Now().Sub(since) < lingerLimit {
+		return
+	}
+
+	note := fmt.Sprintf("its agent still shows as working, though %s %s", why, since.Format("15:04"))
 
 	if w, ok := state.OpenWait(in.StateDir, run.Session); ok && len(w.Left) > 0 {
 		note += ", left running: " + leftText(w.Left)
@@ -148,7 +159,7 @@ func (in *DriveInput) noteStuck(r *DriveRun, run *state.Run) {
 	if r.stuck != note {
 		r.stuck = note
 		in.saveTask(r, func(t *drivestore.Task) { t.Stuck = note })
-		fmt.Fprintf(in.Out, "%s %s: stuck: %s\n", in.id(r.Task.Ref.ID), r.Skill, note)
+		fmt.Fprintf(in.Out, "%s %s: stuck: %s\n", in.id(r.Task.Ref.ID), skill, note)
 	}
 }
 
@@ -161,12 +172,19 @@ func (in *DriveInput) unstick(r *DriveRun) {
 	in.saveTask(r, func(t *drivestore.Task) { t.Stuck = "" })
 }
 
-// stuckBehind is noteStuck for a task that waits for its pane's own turn to
-// end, whose run stopped in that turn.
-func (in *DriveInput) stuckBehind(r *DriveRun) {
+// stuckBehind is noteStuck for a task whose skill waits for its pane's own
+// turn to end, counted from that turn's end: its run may have stopped long
+// before the turn began.
+func (in *DriveInput) stuckBehind(r *DriveRun, skill string) {
 	run, _ := in.run(r.O.Path)
-	if run = r.current(run); run != nil && drivectl.StoppedRun(run) {
-		in.noteStuck(r, run)
+	if run = r.current(run); run == nil {
+		return
+	}
+
+	if w, ok := in.endedWait(run.Session); ok {
+		in.noteStuckSince(r, run, skill, "its turn ended at", w.At)
+	} else {
+		in.unstick(r)
 	}
 }
 

@@ -62,7 +62,7 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 
 	switch {
 	case ws.Status == agentctl.StatusWorking && !in.resting(ctx, r):
-		r.begun, r.attached = true, true
+		r.begun, r.attached, r.attachedAt = true, true, in.Now()
 
 		// the turn began at its prompt: a catchup may have reported before now
 		if p, ok := state.LastPrompt(in.StateDir, r.O.Path); ok && !p.At.After(r.SentAt) {

@@ -412,20 +412,86 @@ func TestDriveSaysATaskIsStuck(t *testing.T) {
 }
 
 // A handed-back task waits for its pane's turn however long its shell runs,
-// and says so once its run has stopped.
+// and says so once that turn has been over for the limit. The turn that hands
+// back a ship halted long ago is not stuck.
 func TestAHandedBackTaskSaysItIsStuck(t *testing.T) {
-	fx := newDriveFixture(t, "GH-1", "ship")
-	fx.clock = fx.clock.Add(-time.Hour)
-	fx.writeShipStop(t, "partial", "pr", 4, "")
-	fx.clock = fx.clock.Add(time.Hour)
+	for name, tc := range map[string]struct {
+		ended time.Duration // how long ago the turn ended, 0 for still running
+		stuck bool
+	}{
+		"the turn runs":                   {},
+		"the turn just ended":             {ended: time.Minute},
+		"the turn ended, a shell is left": {ended: lingerLimit, stuck: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fx := newDriveFixture(t, "GH-1", "ship")
+			now := fx.clock
+			fx.clock = now.Add(-time.Hour)
+			fx.writeShipStop(t, "partial", "pr", 4, "")
+			fx.clock = now.Add(-10 * time.Minute)
+			fx.prompted(t, "p1")
+			fx.clock = now
 
-	r := &DriveRun{Task: DriveTask{Ref: ref.Ref{ID: "GH-1"}}}
-	openRun(r)
-	r.Skill = "ship"
+			if tc.ended > 0 {
+				fx.writeTurnEnd(t, "turn", "p1", now.Add(-tc.ended), state.LeftTask{Type: "shell", Command: leftShell})
+			}
 
-	fx.in.stuckBehind(r)
+			r := &DriveRun{Task: DriveTask{Ref: ref.Ref{ID: "GH-1"}}}
+			openRun(r)
+			fx.in.stuckBehind(r, "ship")
 
-	if !strings.Contains(fx.out.String(), "stuck: its agent still shows as working") {
-		t.Errorf("out = %q", fx.out.String())
+			line := "GH-1 ship: stuck: its agent still shows as working, though its turn ended"
+			if got := strings.Contains(fx.out.String(), line); got != tc.stuck {
+				t.Errorf("stuck = %v, want %v\n%s", got, tc.stuck, fx.out.String())
+			}
+		})
+	}
+}
+
+// A drive that comes to a turn already over under a leftover shell goes on as
+// for an agent at rest: it sends an answer the ask waited for, and a ship
+// that has not started after its plan.
+func TestDriveTakesOverUnderALeftoverShell(t *testing.T) {
+	const reply = "1. proceed"
+
+	for name, tc := range map[string]struct {
+		args   []string
+		left   func(fx *driveFixture, t *testing.T)
+		prompt string
+	}{
+		"an answered ask": {
+			args: []string{"--answer", reply},
+			left: func(fx *driveFixture, t *testing.T) {
+				fx.writeRun(t, "blocked", "judge", "", "1. Go on? [proceed | stop]")
+			},
+			prompt: reply,
+		},
+		"a ship not started": {
+			left:   func(fx *driveFixture, t *testing.T) { fx.writeRun(t, "upcoming", "", "", "") },
+			prompt: "/f10:ship GH-1 --driven",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fx := newDriveFixture(t, append([]string{"GH-1", "ship"}, tc.args...)...)
+			fx.adoptsGH1()
+			fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-1")+" "+tc.prompt, "{}")
+			fx.lingers(t, func(_, id string) {
+				fx.writeRun(t, "done", "", "", "")
+				fx.writeTurnEnd(t, "turn", id, fx.clock)
+			})
+
+			now := fx.clock
+			fx.clock = now.Add(-time.Hour)
+			fx.prompted(t, "p0")
+			fx.clock = now.Add(-50 * time.Minute)
+			tc.left(fx, t)
+			fx.writeTurnEnd(t, "turn", "p0", fx.clock, state.LeftTask{Type: "shell", Command: leftShell})
+			fx.clock = now
+
+			err := fx.drive(t)
+			if got := fx.prompts(); err != nil || len(got) != 1 || got[0] != tc.prompt {
+				t.Errorf("err = %v, prompts %q\n%s", err, got, fx.out.String())
+			}
+		})
 	}
 }
