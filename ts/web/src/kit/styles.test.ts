@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { expect, it } from "vitest";
 
-const sheets = ["../kit", "../task", "../shell", "../agents", "../views", "../today"].flatMap((dir) => {
+const sheets = ["../kit", "../task", "../shell", "../agents", "../services", "../views", "../today"].flatMap((dir) => {
   const at = join(import.meta.dirname, dir);
   return readdirSync(at)
     // the old timeline keeps its own colours until its successor replaces it

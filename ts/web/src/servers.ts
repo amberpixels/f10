@@ -1,5 +1,12 @@
-import { ServiceState, type ServiceRun } from "../../gen/f10/v1/services_pb";
+import { timestampMs } from "@bufbuild/protobuf/wkt";
+
+import { type ListServicesResponse, ServiceState, type ServiceRun } from "../../gen/f10/v1/services_pb";
 import type { TaskRef } from "../../gen/f10/v1/tasks_pb";
+import { ago } from "./format";
+import type { IconName } from "./kit/Icon";
+import type { Tone } from "./kit/Tag";
+import { href } from "./router";
+import { cap } from "./task/progress";
 
 /** A Group is one task's services, in the order the daemon lists them. */
 export type Group = { task: TaskRef | undefined; rows: ServiceRun[] };
@@ -16,27 +23,87 @@ export function groupRuns(runs: ServiceRun[]): Group[] {
   return out;
 }
 
-const WORDS: Record<number, string> = {
-  [ServiceState.NOT_STARTED]: "not started",
-  [ServiceState.STARTING]: "starting",
-  [ServiceState.READY]: "ready",
-  [ServiceState.EXITED]: "exited",
-  [ServiceState.STOPPED]: "stopped",
-  [ServiceState.GONE]: "gone",
+/** What a state's tag shows. No tone is muted: it says nothing about how it went. */
+type StateTag = { word: string; tone?: Tone; icon: IconName };
+
+const STATES: Record<number, StateTag> = {
+  [ServiceState.NOT_STARTED]: { word: "Not started", icon: "idle" },
+  [ServiceState.STARTING]: { word: "Starting", tone: "agent", icon: "run" },
+  [ServiceState.READY]: { word: "Ready", tone: "ok", icon: "check" },
+  [ServiceState.STOPPED]: { word: "Stopped", icon: "stop" },
+  [ServiceState.GONE]: { word: "Gone", icon: "warn" },
 };
 
-/** stateWord is a run's state in words, an exit with its code. */
-export function stateWord(r: ServiceRun): string {
-  const word = WORDS[r.state] ?? "unknown";
-  return r.state === ServiceState.EXITED ? `${word} (${r.exitCode})` : word;
+/** failed says the command ended by itself with an error. */
+const failed = (r: ServiceRun) => r.state === ServiceState.EXITED && r.exitCode !== 0;
+
+/** stateTag is a run's state in a word, with its colour and icon. An exit says its code. */
+export function stateTag(r: ServiceRun): StateTag {
+  if (r.state !== ServiceState.EXITED) return STATES[r.state] ?? { word: "Unknown", icon: "idle" };
+  const word = `Exited with ${r.exitCode}`;
+  return failed(r) ? { word, tone: "bad", icon: "cross" } : { word, icon: "stop" };
 }
 
-/** stateClass is the class a state's tag takes: the colours the checks use. */
-export function stateClass(r: ServiceRun): string {
-  if (r.state === ServiceState.READY) return "checks-green";
-  if (r.state === ServiceState.STARTING) return "checks-pending";
-  if (r.state === ServiceState.EXITED || r.state === ServiceState.GONE) return "checks-red";
-  return "";
+// the daemon says how the start was asked for, and names nobody
+const BY: Record<string, string> = { agent: "by an agent", person: "by you", dashboard: "from the dashboard" };
+
+/** whoWhen is who started a run and when, and when it ended. It never says who ended it: the daemon does not know. */
+export function whoWhen(r: ServiceRun, now = Date.now()): string {
+  if (!r.run) return "";
+  const by = r.startedBy && (BY[r.startedBy] ?? `by ${r.startedBy}`);
+  const started = ago(r.startedAt, now);
+  if (up(r) && by) return cap([by, started].filter(Boolean).join(", "));
+  const ended = r.state === ServiceState.EXITED || r.state === ServiceState.STOPPED ? ago(r.stateAt, now) : "";
+  // a server that is gone keeps the time of its last known state, which is not when it went
+  const start = by || started ? ["Started", by, started].filter(Boolean).join(" ") : "";
+  return cap([start, ended && `ended ${ended}`].filter(Boolean).join(", "));
+}
+
+/** countLine is the page's line: what is up, what failed, and what f10 did not start. Its first number is the tab's. */
+export function countLine(res: ListServicesResponse): string {
+  const runs = [...res.runs, ...res.shared];
+  const n = runs.filter(up).length;
+  const bad = runs.filter(failed).length;
+  const out = res.outside.length;
+  if (runs.length + out === 0) return "";
+  const line = `${n === 0 ? "None is" : n === 1 ? "1 is" : `${n} are`} up${bad ? `, ${bad} stopped with an error` : ""}.`;
+  return out ? `${line} ${out} ${out === 1 ? "was" : "were"} started outside f10.` : line;
+}
+
+/** A Picked names one server: its task's id, empty for one every task shares, and its name. */
+export type Picked = { task: string; service: string };
+
+/** pickedOf is what a run is named by. */
+export const pickedOf = (r: ServiceRun): Picked => ({ task: r.task?.id ?? "", service: r.service });
+
+/** isPicked says r is the server p names. */
+export function isPicked(p: Picked | null, r: ServiceRun): boolean {
+  return !!p && p.service === r.service && p.task.toLowerCase() === (r.task?.id ?? "").toLowerCase();
+}
+
+/** pickedIn is the server whose log an address opens. */
+export function pickedIn(q: URLSearchParams): Picked | null {
+  const service = q.get("s");
+  return service ? { service, task: q.get("t") ?? "" } : null;
+}
+
+/** logHref is the Servers page with a server's log open, or with none. */
+export function logHref(project: string, p: Picked | null): string {
+  return href("/servers", { p: project, s: p?.service, t: p?.task });
+}
+
+const at = (r: ServiceRun) => (r.stateAt ? timestampMs(r.stateAt) : 0);
+
+/**
+ * newest is the run a row draws after an action. It is the action's own
+ * answer until the list has caught up. before is the run the action was
+ * asked on, and a list that still holds it is an old one.
+ */
+export function newest(listed: ServiceRun, answer: ServiceRun | null, before: string): ServiceRun {
+  if (!answer) return listed;
+  const old = listed.run === answer.run ? at(listed) < at(answer) : listed.run === before;
+  // the answer calls every server declared, and only the list knows
+  return old ? { ...answer, declared: listed.declared } : listed;
 }
 
 /** up says the service's command runs, ready or not. */
@@ -54,6 +121,9 @@ export function addressOf(url: string, host = location.hostname): string {
   const local = host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "";
   return local ? url : url.replace("//localhost:", `//${host}:`);
 }
+
+/** hostOf is an address as a person reads it: the host and the port. */
+export const hostOf = (url: string) => addressOf(url).replace(/^https?:\/\//, "").replace(/\/$/, "");
 
 /** LOG_MAX is the most log text the page keeps: the newest end of it. */
 export const LOG_MAX = 400_000;

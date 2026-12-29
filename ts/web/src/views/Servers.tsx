@@ -1,250 +1,66 @@
-import { Code, ConnectError } from "@connectrpc/connect";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 
 import type { ListServicesResponse, OutsideServer, ServiceRun } from "../../../gen/f10/v1/services_pb";
-import { message, P } from "../api";
-import { ago } from "../format";
-import { href } from "../router";
-import { addressOf, appendLog, groupRuns, stateClass, stateWord, up } from "../servers";
+import { P } from "../api";
+import { EmptyState } from "../kit/EmptyState";
+import { Notice } from "../kit/Notice";
+import { navigate, rename, route } from "../router";
+import { countLine, groupRuns, isPicked, logHref, type Picked, pickedIn, pickedOf } from "../servers";
+import { ServerLog } from "../services/ServerLog";
+import { OutsideRow, ServerRow } from "../services/ServerRow";
 import { caller, can } from "../session";
-import { api, refreshServers, servers, serversChanged } from "../store";
-import { Section, TaskLink } from "./common";
+import { onPhone, useFull } from "../shell/full";
+import { PageHead } from "../shell/PageHead";
+import { refreshServers, servers } from "../store";
+import { TaskLink } from "../task/links";
+import { cap } from "../task/progress";
+import "../task/tasklist.css";
+import { Section } from "./common";
 
-/** A Picked names the service whose log is open: its task's id, empty for a shared one, and its name. */
-export type Picked = { task: string; service: string };
+const keyOf = (p: Picked) => `${p.task}/${p.service}`;
 
-const same = (p: Picked | null, r: ServiceRun) => !!p && p.service === r.service && p.task === (r.task?.id ?? "");
-
-/** Address is a service's address as a link, in a tab of its own. */
-export function Address({ url }: { url: string }) {
-  const at = addressOf(url);
-  if (!at) return null;
-  return (
-    <a href={at} target="_blank" rel="noopener noreferrer">
-      {at.replace(/^https?:\/\//, "")}
-    </a>
-  );
-}
-
-/**
- * ServiceRow is one service: its state, its address and what can be done
- * with it. Each action is hidden from a token that cannot call it.
- */
-export function ServiceRow(props: {
-  run: ServiceRun;
-  project: string;
-  changed: () => void;
-  picked?: boolean;
-  pick?: () => void;
-}) {
-  const { run, project } = props;
-  const c = caller.value;
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const task = run.task?.id ?? "";
-
-  const act = (word: string, call: () => Promise<unknown>) => {
-    setBusy(word);
-    setError("");
-    call()
-      .catch((e) => setError(message(e)))
-      .finally(() => {
-        setBusy("");
-        props.changed();
-      });
-  };
-  const names = { project, task, services: [run.service] };
-
-  return (
-    <li class={`service-row ${props.picked ? "on" : ""}`} data-service={run.service}>
-      <div class="run-head">
-        <strong>{run.service}</strong>
-        <span class={`tag ${stateClass(run)}`}>{stateWord(run)}</span>
-        {up(run) && <Address url={run.url} />}
-        {!up(run) && run.port > 0 && <span class="muted small">port {run.port}</span>}
-        {run.run && run.startedBy && (
-          <span class="muted small">
-            by {run.startedBy} {ago(run.startedAt)}
-          </span>
-        )}
-      </div>
-      {run.note && <p class="muted small">{run.note}</p>}
-      {!run.declared && <p class="muted small">The project no longer declares this service.</p>}
-      <div class="service-actions">
-        {!up(run) && run.declared && can(c, P.startService) && (
-          <button disabled={!!busy} onClick={() => act("start", () => api.services.startService(names))}>
-            {busy === "start" ? "Starting…" : "Start"}
-          </button>
-        )}
-        {up(run) && can(c, P.stopService) && (
-          <button disabled={!!busy} onClick={() => act("stop", () => api.services.stopService(names))}>
-            {busy === "stop" ? "Stopping…" : "Stop"}
-          </button>
-        )}
-        {up(run) && run.declared && can(c, P.restartService) && (
-          <button disabled={!!busy} onClick={() => act("restart", () => api.services.restartService(names))}>
-            {busy === "restart" ? "Restarting…" : "Restart"}
-          </button>
-        )}
-        {run.run && props.pick && can(c, P.serviceLogs) && (
-          <button class="link" aria-pressed={!!props.picked} onClick={props.pick}>
-            {props.picked ? "Log shown" : "Log"}
-          </button>
-        )}
-      </div>
-      {error && <p class="error">{error}</p>}
-    </li>
-  );
-}
-
-/** OutsideRow is a server nobody started through f10: its address and what runs it, with no log and no action. */
-export function OutsideRow({ server, project }: { server: OutsideServer; project: string }) {
-  return (
-    <li class="service-row" data-outside={server.port}>
-      <div class="run-head">
-        <strong>{server.command || "a process"}</strong>
-        <span class="tag">started outside f10</span>
-        <Address url={server.url} />
-        {server.task ? <TaskLink task={server.task} project={project} /> : <span class="muted small">main checkout</span>}
-      </div>
-      <p class="muted small">
-        pid {server.pid} in {server.dir}. No log: it was not started through f10.
-      </p>
-    </li>
-  );
-}
-
-/** LOG_RETRY_MS is how long a followed log waits before it asks again. */
-export const LOG_RETRY_MS = 2000;
-
-/** logRefused reports an answer that asking again would not change. */
-export function logRefused(e: unknown): boolean {
-  const code = ConnectError.from(e).code;
-  return [Code.NotFound, Code.InvalidArgument, Code.PermissionDenied, Code.Unauthenticated, Code.Unimplemented].includes(code);
-}
-
-/**
- * LogPane follows one service's log. It keeps to the newest line until the
- * person scrolls up, and starts again when another service is picked.
- */
-export function LogPane({ project, picked }: { project: string; picked: Picked }) {
-  const [text, setText] = useState("");
-  const [error, setError] = useState("");
-  const box = useRef<HTMLPreElement>(null);
-  // false once the person scrolled up: new lines then leave the view alone
-  const pinned = useRef(true);
-
-  useEffect(() => {
-    const ctl = new AbortController();
-    setText("");
-    setError("");
-    pinned.current = true;
-    void (async () => {
-      // where the log stood, so a stream that breaks goes on from there
-      let run = "";
-      let offset = 0n;
-      while (!ctl.signal.aborted) {
-        try {
-          const stream = api.services.watchServiceLogs(
-            { project, task: picked.task, service: picked.service, tail: run ? 0 : 500, follow: true, run, offset },
-            { signal: ctl.signal },
-          );
-          for await (const piece of stream) {
-            setError("");
-            setText((was) => appendLog(was, piece.text));
-            run = piece.run;
-            offset = piece.offset;
-          }
-        } catch (e) {
-          if (ctl.signal.aborted) return;
-          setError(message(e));
-          // a refusal stays refused. A daemon that went away comes back, and the server never stopped
-          if (logRefused(e)) return;
-        }
-        await new Promise((r) => setTimeout(r, LOG_RETRY_MS));
-      }
-    })();
-    return () => ctl.abort();
-  }, [project, picked.task, picked.service]);
-
-  useEffect(() => {
-    const el = box.current;
-    if (el && pinned.current) el.scrollTop = el.scrollHeight;
-  }, [text]);
-
-  return (
-    <div class="card service-log" data-log={picked.service}>
-      <div class="run-head">
-        <strong>{picked.service}</strong>
-        <span class="muted small">{picked.task || "shared"}</span>
-      </div>
-      {error && <p class="error">{error}</p>}
-      <pre
-        ref={box}
-        onScroll={(e) => {
-          const el = e.target as HTMLPreElement;
-          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-        }}
-      >
-        {text || (error ? "" : "No output yet.")}
-      </pre>
-    </div>
-  );
-}
-
-/** ServersBody draws the three groups: each task's services, the shared ones, the servers started outside. */
+/** ServersBody draws the three groups: each task's servers, the shared ones, the ones started outside. */
 export function ServersBody(props: {
   res: ListServicesResponse;
   project: string;
   changed: () => void;
   picked: Picked | null;
-  pick: (p: Picked | null) => void;
+  pick: (p: Picked) => void;
 }) {
-  const { res, project, picked } = props;
-  const row = (r: ServiceRun) => (
-    <ServiceRow
-      key={`${r.task?.id ?? ""}/${r.service}`}
-      run={r}
-      project={project}
-      changed={props.changed}
-      picked={same(picked, r)}
-      pick={() => props.pick(same(picked, r) ? null : { task: r.task?.id ?? "", service: r.service })}
-    />
-  );
+  const { res, project, picked, pick } = props;
+  const row = (r: ServiceRun) => {
+    const p = pickedOf(r);
+    return <ServerRow key={keyOf(p)} run={r} project={project} changed={props.changed} log={{ open: isPicked(picked, r), toggle: () => pick(p) }} />;
+  };
   const groups = groupRuns(res.runs);
   return (
-    <>
+    <div class="f-groups">
       {groups.length === 0 && res.declared.some((d) => !d.shared) && (
-        <p class="muted">No task has a server up. A task's page starts its services.</p>
+        <p class="none">No task has started a server. A task's page starts its own.</p>
       )}
       {groups.map((g) => (
-        <div key={g.task?.id} class="group" data-group={g.task?.id}>
-          <h3>{g.task && <TaskLink task={g.task} project={project} />}</h3>
-          <ul class="card service-list">{g.rows.map(row)}</ul>
-        </div>
+        <section key={g.task?.id} class="f-group" data-group={g.task?.id}>
+          <h3>{g.task && <TaskLink task={g.task} project={project} inline />}</h3>
+          <ul class="f-servers">{g.rows.map(row)}</ul>
+        </section>
       ))}
       {res.shared.length > 0 && (
-        <div class="group" data-group="shared">
-          <h3>Shared</h3>
-          <ul class="card service-list">{res.shared.map(row)}</ul>
-        </div>
+        <section class="f-group" data-group="shared">
+          <h3>Shared by every task</h3>
+          <ul class="f-servers">{res.shared.map(row)}</ul>
+        </section>
       )}
       {res.outside.length > 0 && (
-        <div class="group" data-group="outside">
-          <h3>Started outside</h3>
-          <ul class="card service-list">
+        <section class="f-group" data-group="outside">
+          <h3>Started outside f10</h3>
+          <ul class="f-servers">
             {res.outside.map((o) => (
               <OutsideRow key={`${o.pid}:${o.port}`} server={o} project={project} />
             ))}
           </ul>
-        </div>
+        </section>
       )}
-      {res.notes.map((n) => (
-        <p key={n} class="muted small">
-          {n}
-        </p>
-      ))}
-    </>
+    </div>
   );
 }
 
@@ -252,10 +68,13 @@ export function ServersBody(props: {
 const POLL_MS = 5000;
 
 export function ServersView({ project }: { project: string }) {
-  const [picked, setPicked] = useState<Picked | null>(null);
-  const got = servers.value;
-  const res = got && got.project === project ? got.res : null;
-  const error = got && got.project === project ? got.error : "";
+  const got = servers.value?.project === project ? servers.value : null;
+  const res = got?.res ?? null;
+  // the open log is in the address, so Back closes it and a task's page can link to it
+  const named = pickedIn(route.value.q);
+  const picked = named && can(caller.value, P.serviceLogs) ? named : null;
+  const open = picked ? keyOf(picked) : "";
+  useFull(!!open);
 
   useEffect(() => {
     if (!project.trim()) return;
@@ -263,61 +82,74 @@ export function ServersView({ project }: { project: string }) {
     const t = setInterval(() => {
       if (document.visibilityState === "visible") void refreshServers(project);
     }, POLL_MS);
-    let first = true;
-    const stop = serversChanged.subscribe(() => {
-      if (!first) void refreshServers(project);
-      first = false;
-    });
-    return () => {
-      clearInterval(t);
-      stop();
-    };
+    return () => clearInterval(t);
   }, [project]);
 
+  const page = useRef<HTMLDivElement>(null);
+  /** The log opened from the list on a phone, over an entry of its own in the history. */
+  const pushed = useRef("");
+  const was = useRef("");
+  useEffect(() => {
+    const before = was.current;
+    was.current = open;
+    if (before === open) return;
+    const log = page.current?.querySelector<HTMLElement>(".f-serverlog");
+    // on a narrow window the log stands over a list that may be scrolled
+    if (!onPhone()) return log?.scrollIntoView?.({ block: "nearest" });
+    const back = page.current?.querySelector<HTMLElement>(`[data-server="${CSS.escape(before)}"] [data-key=log]`);
+    (open ? log?.querySelector<HTMLElement>("h2") : (back ?? page.current?.querySelector<HTMLElement>("h1")))?.focus();
+  }, [open]);
+
+  const pick = (p: Picked) => {
+    if (keyOf(p) === open) return rename(logHref(project, null));
+    if (!onPhone()) return rename(logHref(project, p));
+    pushed.current = keyOf(p);
+    navigate(logHref(project, p));
+  };
+  const back = () => {
+    if (pushed.current === open) history.back();
+    else rename(logHref(project, null));
+  };
+
+  const run = res && picked ? [...res.runs, ...res.shared].find((r) => isPicked(picked, r)) : undefined;
+  const none = !!res && res.declared.length + res.runs.length + res.shared.length + res.outside.length === 0;
   return (
-    <Section title="Servers" aside={<a href={href("/day", { p: project })}>Today →</a>}>
-      {error && <p class="error">{error}</p>}
-      {!res && !error && project.trim() && <p class="muted">Loading…</p>}
-      {res && res.declared.length === 0 && res.runs.length === 0 && res.shared.length === 0 && (
-        <p class="muted">This project declares no service. Its project.md takes a `services` key.</p>
-      )}
-      {res && (
-        <div class={`servers ${picked ? "with-log" : ""}`}>
-          <div class="servers-list">
-            <ServersBody
-              res={res}
-              project={project}
-              changed={() => void refreshServers(project)}
-              picked={picked}
-              pick={setPicked}
-            />
-          </div>
-          {picked && <LogPane project={project} picked={picked} />}
+    <div ref={page} class={open ? "f-serverpage one" : "f-serverpage"}>
+      <PageHead title="Servers" line={res && countLine(res)} />
+      {got?.error && <Notice tone="bad">The servers were not read: {got.error}</Notice>}
+      {res?.notes.map((n) => (
+        <Notice key={n} tone="warn">
+          {cap(n)}
+        </Notice>
+      ))}
+      <div class="cols">
+        <div class="servers">
+          {!res && !got?.error && project.trim() && <p class="none">Loading</p>}
+          {none && <EmptyState title="This project declares no server">Its project.md takes a `services` key.</EmptyState>}
+          {res && !none && (
+            <ServersBody res={res} project={project} changed={() => void refreshServers(project)} picked={picked} pick={pick} />
+          )}
         </div>
-      )}
-    </Section>
+        {picked && <ServerLog key={open} project={project} picked={picked} run={run?.run ?? ""} back={back} />}
+      </div>
+    </div>
   );
 }
 
-/**
- * CardServices is a task's services on its own page: the same rows and
- * actions as the Servers page, and a link there for the logs.
- */
-export function CardServices(props: {
-  runs: ServiceRun[];
-  outside: OutsideServer[];
-  project: string;
-  changed: () => void;
-}) {
-  if (props.runs.length === 0 && props.outside.length === 0) return null;
+/** CardServices is a task's servers on its own page: the same rows, with each log a link to the Servers page. */
+export function CardServices(props: { runs: ServiceRun[]; outside: OutsideServer[]; project: string; changed: () => void }) {
+  const { runs, outside, project, changed } = props;
+  if (runs.length === 0 && outside.length === 0) return null;
+  const lists = can(caller.value, P.listServices);
   return (
-    <Section title="Servers" aside={<a href={href("/servers", { p: props.project })}>Logs →</a>}>
-      <ul class="card service-list">
-        {props.runs.map((r) => (
-          <ServiceRow key={`${r.task?.id ?? ""}/${r.service}`} run={r} project={props.project} changed={props.changed} />
-        ))}
-        {props.outside.map((o) => (
-          <OutsideRow key={`${o.pid}:${o.port}`} server={o} project={props.project} />
+    <Section title="Servers">
+      <ul class="f-servers">
+        {runs.map((r) => {
+          const p = pickedOf(r);
+          return <ServerRow key={keyOf(p)} run={r} project={project} changed={changed} log={lists ? { href: logHref(project, p) } : undefined} alone />;
+        })}
+        {outside.map((o) => (
+          <OutsideRow key={`${o.pid}:${o.port}`} server={o} project={project} />
         ))}
       </ul>
     </Section>

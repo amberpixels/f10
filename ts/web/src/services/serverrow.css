@@ -1,0 +1,84 @@
+.f-servers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-server {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: var(--space-2) var(--space-3);
+  color: var(--text);
+  font: var(--text-body);
+  line-height: 20px;
+}
+
+.f-server:nth-child(even) {
+  background: var(--stripe);
+}
+
+.f-server > b {
+  min-width: 80px;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.f-server > .facts {
+  flex: 1 1 120px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font: var(--text-small);
+}
+
+.f-server > .keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  /* at the end also where they wrap, so that every row's stand in one place */
+  margin-left: auto;
+}
+
+.f-server > .keys:empty {
+  display: none;
+}
+
+.f-server .f-btn[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--raised);
+  color: var(--text);
+}
+
+.f-server > p,
+.f-server > .said {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.f-server > p {
+  color: var(--muted);
+  font: var(--text-small);
+}
+
+@media (max-width: 600px) {
+  .f-server {
+    gap: 6px 10px;
+    padding: 10px;
+  }
+
+  .f-server > .facts {
+    flex-basis: 100%;
+  }
+
+  .f-server > .facts:empty {
+    display: none;
+  }
+
+  .f-server > .f-ext {
+    min-height: 44px;
+  }
+}

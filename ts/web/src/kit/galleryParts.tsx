@@ -1,8 +1,11 @@
-import { create } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { useState } from "preact/hooks";
 
 import { BundleMemberSchema, PartSchema, ProgressSchema, SignOffSchema } from "../../../gen/f10/v1/board_pb";
+import { OutsideServerSchema, ServiceRunSchema, ServiceState } from "../../../gen/f10/v1/services_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
+import { OutsideRow, ServerRow } from "../services/ServerRow";
 import { Bundle, type BundleActions } from "../task/Bundle";
 import { ExternalLink, PrLink, TaskLink, TrackerLink } from "../task/links";
 import { Mover } from "../task/Mover";
@@ -22,6 +25,20 @@ const notion = "https://www.notion.so/acme/harbor";
 const p = (o: Init) => create(ProgressSchema, o);
 const you = (step: string, move: string) => p({ step, mover: "person", viewer: true, move });
 const ref = (id: string, title: string, url = notion) => create(TaskRefSchema, { id, title, url });
+
+const min = (n: number) => timestampFromMs(Date.now() - n * 60_000);
+const server = (service: string, state: ServiceState, o: MessageInitShape<typeof ServiceRunSchema> = {}) =>
+  create(ServiceRunSchema, { service, state, task: ref("HB-221", ""), declared: true, run: service, startedBy: "agent", startedAt: min(120), stateAt: min(4), ...o });
+const servers = [
+  server("web", ServiceState.READY, { port: 3221, url: "http://localhost:3221", startedBy: "person" }),
+  server("api", ServiceState.STARTING, { port: 4221, url: "http://localhost:4221", startedBy: "dashboard" }),
+  server("worker", ServiceState.EXITED, { exitCode: 1 }),
+  server("seed", ServiceState.EXITED, { exitCode: 0 }),
+  server("docs", ServiceState.STOPPED, { port: 5221, note: "node (pid 4242) still listens on port 5221" }),
+  server("mail", ServiceState.GONE, { declared: false }),
+  server("assets", ServiceState.NOT_STARTED, { run: "", port: 6221 }),
+  server("postgres", ServiceState.READY, { task: undefined, port: 5432, url: "http://localhost:5432" }),
+];
 
 const tasks: TaskItem[] = [
   { task: ref("HB-221", "Timetable tab that shows the delays of each sailing"), pr: { number: 386, url: hub(386), state: "open", checks: "green" }, progress: you("built", "review it again: 1 commit came after the review") },
@@ -121,6 +138,15 @@ export function Parts() {
         <Bundle members={members} project={P} />
         <SignOff task="HB-1" signOff={members[1].signOff} />
         <SignOff task="HB-2" actions={actions} />
+      </section>
+      <section>
+        <h2>Servers</h2>
+        <ul class="f-servers">
+          {servers.map((r) => (
+            <ServerRow key={r.service} run={r} project={P} changed={() => {}} log={{ open: r.service === "worker", toggle: () => say(`log of ${r.service}`) }} alone />
+          ))}
+          <OutsideRow server={create(OutsideServerSchema, { command: "node", pid: 4211, dir: "/code/harbor", port: 5173, url: "http://localhost:5173" })} project={P} />
+        </ul>
       </section>
       <section>
         <h2>Facts and feedback</h2>
