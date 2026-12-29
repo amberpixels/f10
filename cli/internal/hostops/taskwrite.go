@@ -10,9 +10,12 @@ import (
 type Props struct {
 	Status, Priority, Assignee, Milestone string
 	Labels, Set                           []string
-	// Kind rides beside the labels it became, for a tracker with a field for
-	// it. It is no write of its own, so Empty and Args leave it out.
-	Kind string
+	// Kind is the kind's word where tracker.kinds leaves its filing to the
+	// tracker, for one with a field for it. KindLabels are the built-in
+	// labels the kind added to Labels, which such a tracker takes back out.
+	// Neither is a write of its own, so Empty and Args leave them out.
+	Kind       string
+	KindLabels []string
 }
 
 func (p Props) Empty() bool {

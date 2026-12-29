@@ -212,7 +212,8 @@ func runTaskUpdate(ctx context.Context, cmd *cli.Command) error {
 		}
 	}
 
-	// a kind alone goes too: a local task file keeps it as a key
+	// a kind alone goes too: a local task file keeps it as a key, and a
+	// GitHub issue may file it as its type
 	if !p.Empty() || p.Kind != "" {
 		if err := tasksource.TasksFor(t).Update(ctx, cmd.ErrWriter, r, p); err != nil {
 			return err

@@ -685,9 +685,10 @@ func notReady(env Env, b *strings.Builder, sections []string, a ready.Answer) st
 	return b.String()
 }
 
-// labelKinds is how a tracker's labels name a kind, for a read the binary
-// could not make.
-const labelKinds = "`bug`, `defect` or `regression` is a bug, `refactor` or `tech-debt` a refactor, " +
+// labelKinds is how a tracker's issue type and labels name a kind, for a
+// read the binary could not make.
+const labelKinds = "an issue type of `Bug`, `Feature`, `Refactor` or `Spike` first, " +
+	"else a label: `bug`, `defect` or `regression` is a bug, `refactor` or `tech-debt` a refactor, " +
 	"`spike`, `research` or `investigation` a spike, and any other label names none"
 
 // unread tells the model to read the task through the project's adapter,
@@ -708,7 +709,7 @@ func unread(env Env, a Args, why string) string {
 	return "=== " + edition.CLI() + " task: not read ===\n" +
 		"`" + edition.CLI() + " task read` could not read it (" + strings.TrimSpace(why) + ").\n" +
 		"Read the task with " + adapter + record + ".\n" +
-		"Its labels give its kind: " + labelKinds + ".\n" +
+		"Its issue type or its labels give its kind: " + labelKinds + ".\n" +
 		"Then run `" + edition.CLI() + " preamble --adapter [--created <YYYY-MM-DD>] [--kind <bug|refactor|spike>] " + env.Skill + " -- " + args +
 		"` with the created date and the kind you read, each left out when the task shows none, and follow the task facts it prints.\n"
 }

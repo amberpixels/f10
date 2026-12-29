@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -145,10 +146,10 @@ func TestTaskUpdateKindWithNoLabels(t *testing.T) {
 	}
 }
 
-// The host's issues have no field for a --set key the repository does not
-// name, a milestone or an assignee at create. Each is dropped with a
-// warning, and the issue is still created.
-func TestTaskCreateDropsPropertiesOnHostIssues(t *testing.T) {
+// A GitHub issue takes the milestone and the assignee at create. A --set
+// key the repository does not name is dropped with a warning, and the issue
+// is still created.
+func TestTaskCreatePropertiesOnHostIssues(t *testing.T) {
 	for name, script := range map[string]string{"no driver": "", "declined": "exit 3\n"} {
 		repo, calls := hostRepo(t, script)
 
@@ -158,34 +159,130 @@ func TestTaskCreateDropsPropertiesOnHostIssues(t *testing.T) {
 			t.Fatalf("%s: create = %q, %v; want the id", name, out, err)
 		}
 
-		for _, want := range []string{"--set Sprint=7", "--milestone v2", "--assignee ann"} {
-			if !strings.Contains(warn,
-				"a GitHub issue has no field for "+want+", so it was dropped; FT-12 was still created") {
-				t.Errorf("%s: stderr = %q, want the drop of %s", name, warn, want)
-			}
+		if !strings.Contains(warn,
+			"a GitHub issue has no field for --set Sprint=7, so it was dropped; FT-12 was still created") ||
+			strings.Contains(warn, "--milestone") || strings.Contains(warn, "--assignee") {
+			t.Errorf("%s: stderr = %q, want the drop of --set alone", name, warn)
 		}
 
-		if got := readFile(t, calls); !strings.Contains(got, "issue create --title Add it --body body\n") {
-			t.Errorf("%s: gh calls = %q, want the issue created without the dropped properties", name, got)
+		if got := readFile(t, calls); !strings.Contains(got,
+			"issue create --title Add it --body body --assignee ann --milestone v2\n") {
+			t.Errorf("%s: gh calls = %q, want the issue created with its assignee and milestone", name, got)
 		}
 	}
 }
 
-// An update of the host's issues drops --set and the milestone with the
-// same warning. One that sets nothing else writes nothing and still exits 0.
+// typedGh makes hostRepo's gh one that knows issue types and blocked-by
+// links, in a repository with GitHub's default types.
+func typedGh(t *testing.T, calls string) {
+	t.Helper()
+
+	// the gh version is read once a process, and these tests share one
+	hostops.ForgetStatuses()
+	t.Cleanup(hostops.ForgetStatuses)
+
+	gh := "#!/bin/sh\necho \"$@\" >> " + calls + "\n" +
+		"case \"$*\" in\n" +
+		"  --version) echo 'gh version 2.94.0 (2026-06-10)' ;;\n" +
+		"  *issueTypes*) echo '{\"data\":{\"repository\":{\"issueTypes\":{\"nodes\":[" +
+		"{\"name\":\"Bug\",\"isEnabled\":true},{\"name\":\"Feature\",\"isEnabled\":true}]}}}}' ;;\n" +
+		"  *planningStatuses*) echo '{\"data\":{\"repository\":{\"planningStatuses\":{\"nodes\":[]}}}}' ;;\n" +
+		"  *blockedBy) echo '{\"blockedBy\":{\"nodes\":[]}}' ;;\n" +
+		"  'issue create'*) echo https://github.com/o/r/issues/12 ;;\n" +
+		"  'issue view'*) echo '{\"url\":\"https://github.com/o/r/issues/12\",\"title\":\"FT-12: Add it\"}' ;;\n" +
+		"esac\n"
+
+	if err := os.WriteFile(
+		filepath.Join(filepath.Dir(calls), "gh"),
+		[]byte(gh),
+		0o700,
+	); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Where the repository has an issue type named as the kind, create files
+// the kind as that type and leaves its label out. A kind with no such type
+// keeps its label. The After: line also becomes a blocked-by link, written
+// once the issue exists.
+func TestTaskCreateFilesTheKindAsTheIssueType(t *testing.T) {
+	repo, calls := hostRepo(t, "")
+	typedGh(t, calls)
+
+	out, warn, err := runAppStdin(t, strings.NewReader("# Add it\n\nbody\n\nAfter: FT-4\n"), "-C", repo,
+		"task", "create", "--kind", "bug").streams()
+	if err != nil || out != "FT-12\n" {
+		t.Fatalf("create = %q, %v, stderr %q; want the id", out, err, warn)
+	}
+
+	got := readFile(t, calls)
+	if !strings.Contains(got, " --type Bug\n") || strings.Contains(got, "--label bug") {
+		t.Errorf("gh calls = %q, want the type and no bug label", got)
+	}
+
+	if !strings.Contains(got, "issue edit 12 --add-blocked-by 4\n") {
+		t.Errorf("gh calls = %q, want the blocked-by link to the After: line's task", got)
+	}
+
+	if _, _, err := runAppStdin(t, strings.NewReader("# Tidy it\n\nbody\n"), "-C", repo,
+		"task", "create", "--kind", "refactor").streams(); err != nil {
+		t.Fatalf("refactor: %v", err)
+	}
+
+	if got := readFile(
+		t,
+		calls,
+	); !strings.Contains(
+		got,
+		"issue create --title Tidy it --body body --label refactor\n",
+	) {
+		t.Errorf("gh calls = %q, want the refactor label where no such type exists", got)
+	}
+}
+
+// A kind that adds no label still reaches a host that files it as a type,
+// past a driver that declines update too.
+func TestTaskUpdateKindReachesTheIssueType(t *testing.T) {
+	for name, script := range map[string]string{"no driver": "", "declined": "exit 3\n"} {
+		repo, calls := hostRepo(t, script)
+		typedGh(t, calls)
+
+		if _, warn, err := runAppStdin(t, strings.NewReader(""), "-C", repo, "task", "update", "FT-12", "--kind",
+			"feature").streams(); err != nil {
+			t.Fatalf("%s: update: %v, stderr %q", name, err, warn)
+		}
+
+		if got := readFile(t, calls); !strings.Contains(got, "issue edit 12 --type Feature\n") {
+			t.Errorf("%s: gh calls = %q, want the type set", name, got)
+		}
+	}
+
+	repo, calls := hostRepo(t, "")
+	typedGh(t, calls)
+
+	if _, _, err := runAppStdin(t, strings.NewReader(""), "-C", repo, "task", "update", "FT-12", "--milestone",
+		"v2").streams(); err != nil {
+		t.Fatalf("milestone: %v", err)
+	}
+
+	if got := readFile(t, calls); !strings.Contains(got, "issue edit 12 --milestone v2\n") {
+		t.Errorf("gh calls = %q, want the milestone set", got)
+	}
+}
+
+// An update of the host's issues drops --set with the same warning. One
+// that sets nothing else writes nothing and still exits 0.
 func TestTaskUpdateDropsPropertiesOnHostIssues(t *testing.T) {
 	repo, calls := hostRepo(t, "")
 
 	_, warn, err := runAppStdin(t, strings.NewReader(""), "-C", repo, "task", "update", "FT-12", "--set",
-		"Sprint=7", "--milestone", "v2").streams()
+		"Sprint=7").streams()
 	if err != nil {
 		t.Fatalf("only dropped: %v", err)
 	}
 
-	for _, want := range []string{"--set Sprint=7", "--milestone v2"} {
-		if !strings.Contains(warn, "no field for "+want+", so it was dropped; the update set nothing else") {
-			t.Errorf("stderr = %q, want the drop of %s", warn, want)
-		}
+	if !strings.Contains(warn, "no field for --set Sprint=7, so it was dropped; the update set nothing else") {
+		t.Errorf("stderr = %q, want the drop of --set", warn)
 	}
 
 	if got, _ := os.ReadFile(calls); strings.Contains(string(got), "issue view") ||
@@ -194,8 +291,8 @@ func TestTaskUpdateDropsPropertiesOnHostIssues(t *testing.T) {
 	}
 
 	_, warn, err = runAppStdin(t, strings.NewReader(""), "-C", repo, "task", "update", "FT-12", "--status",
-		"closed", "--milestone", "v2").streams()
-	if err != nil || !strings.Contains(warn, "--milestone v2, so it was dropped; the task was still updated") {
+		"closed", "--set", "Sprint=7").streams()
+	if err != nil || !strings.Contains(warn, "--set Sprint=7, so it was dropped; the task was still updated") {
 		t.Errorf("with a status: %v, stderr %q", err, warn)
 	}
 

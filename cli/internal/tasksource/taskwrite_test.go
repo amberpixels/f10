@@ -363,6 +363,46 @@ func TestHostCreateDropsSetOnGitLab(t *testing.T) {
 	}
 }
 
+// On GitHub the kind is filed as the issue type in place of its label, and
+// the assignee and the milestone go in the create. The After: line's base
+// is linked as blocked-by once the issue exists. A link the host refuses is
+// a warning, and the issue stays created.
+func TestHostCreateFilesTypeAssigneeMilestoneAndBlockedBy(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.ChildTarget(t, "gh")
+
+	f.Script(testkit.GhVersion, testkit.TypedGh)
+	f.Script(testkit.GhTypes, testkit.IssueTypes)
+	f.Script(
+		"gh issue create --title Fix it --body the body\n\nAfter: FT-4 --label ui --type Bug --assignee ann --milestone v2",
+		"https://github.com/o/r/issues/12\n",
+	)
+	f.Script("gh issue view 12 --json blockedBy", `{"blockedBy":{"nodes":[]}}`)
+	f.Script("gh issue edit 12 --add-blocked-by 4", "")
+
+	nt := tasksource.NewTask{
+		Doc: "# Fix it\n\nthe body\n\nAfter: FT-4\n",
+		Props: hostops.Props{
+			Labels: []string{"ui", "bug"}, Kind: "bug", KindLabels: []string{"bug"}, Assignee: "ann", Milestone: "v2",
+		},
+		After: ref.Ref{ID: "FT-4", Number: "4"},
+	}
+
+	var warn bytes.Buffer
+
+	r, _, err := tasksource.TasksFor(tg).Create(t.Context(), &warn, nt)
+	if err != nil || r.ID != "FT-12" || warn.Len() > 0 || !f.Called("gh issue edit 12 --add-blocked-by 4") {
+		t.Errorf("create = %+v, %v, warn %q, calls %q", r, err, warn.String(), f.Calls)
+	}
+
+	f.Fail("gh issue edit 12 --add-blocked-by 4", shell.Result{Code: 1, Stderr: "#4 is a pull request"})
+
+	r, _, err = tasksource.TasksFor(tg).Create(t.Context(), &warn, nt)
+	if err != nil || r.ID != "FT-12" || !strings.Contains(warn.String(), "After: line of FT-12 was written") {
+		t.Errorf("a refused link: %+v, %v, warn %q; want the issue and a warning", r, err, warn.String())
+	}
+}
+
 // A GitLab issue is created with the assignee, the milestone and its own
 // --set keys as glab's flags. A key it does not know is dropped with the
 // warning. A weight the tier did not store is found by reading the issue

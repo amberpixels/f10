@@ -63,7 +63,7 @@ Deploy has its own confirmation (the **deploy** step).
   With no saved plan for it, run `f10 preamble --facts ship -- <id>` as the next call and follow its text, because it prints that task and its facts alone.
   `f10 task current` exiting non-zero: ask for a task in one line and wait (driven: an ask, per `modes/driven.md`).
 - Extra text beside the subject is steering.
-  `as a bug`, `as a feature`, `as a refactor` or `as a spike` sets the kind, whatever the task's labels say.
+  `as a bug`, `as a feature`, `as a refactor` or `as a spike` sets the kind, whatever the task's issue type or labels say.
   `as a feature` on a task labelled a bug plans it with no debug pass.
   `no repro` and `with repro` go to debug with the task.
   `resume at <entry>` starts the flow at that entry and counts the ones before it done.

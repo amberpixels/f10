@@ -186,7 +186,7 @@ A single select takes an option's name, and a multi select takes several joined 
 A key that names no field is dropped with the warning and the issue is still created or updated.
 A value the field cannot take is refused before anything is created or written, a select's as `--set "Area=Pier" is not an option of "Area"`, followed by its options.
 An empty value clears the field on `update`.
-`--milestone` is dropped with the warning on GitHub, as is `--assignee` on `create`.
+A GitHub issue also takes the milestone, and the assignee at `create`, and the `After:` base becomes a blocked-by link.
 On GitLab the assignee and the milestone are written, and the `After:` base becomes a linked issue.
 `--set` takes GitLab's own keys there, which [`f10 task create`](cli.md#create) lists.
 `--parent` there is a GitHub sub-issue link.

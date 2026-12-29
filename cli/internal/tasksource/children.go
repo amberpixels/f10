@@ -11,8 +11,10 @@ type RawChild struct {
 	APIURL string   `json:"api_url"`
 	State  string   `json:"state"`
 	Labels []string `json:"labels"`
-	After  string   `json:"after"`
-	Body   string   `json:"body"`
+	// Type is the GitHub issue type's name, which only the host's issues set.
+	Type  string `json:"-"`
+	After string `json:"after"`
+	Body  string `json:"body"`
 	// Stated: State is the tracker's own, as Info reports it. Only the host's
 	// issues set it. A driver's rows never claim it, whatever their state.
 	Stated bool `json:"-"`

@@ -360,6 +360,28 @@ func TestPlanLeavesAClosedTaskOutOfABundle(t *testing.T) {
 	}
 }
 
+// A proposal takes a task's kind from its issue type before its built-in
+// labels. A Feature type names no kind, as no label does.
+func TestLabelKindReadsTheIssueTypeFirst(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		issueType string
+		labels    []string
+		want      string
+	}{
+		{"Bug", nil, "bug"},
+		{"Bug", []string{"spike"}, "bug"},
+		{"Task", []string{"spike"}, "spike"},
+		{"Feature", []string{"regression"}, ""},
+		{"", []string{"regression"}, "bug"},
+	} {
+		if got := (PlanInput{}).labelKind(tc.issueType, tc.labels); got != tc.want {
+			t.Errorf("labelKind(%q, %v) = %q, want %q", tc.issueType, tc.labels, got, tc.want)
+		}
+	}
+}
+
 // A kind the task itself states ends the lookup, feature included, so its
 // labels never overrule what task read shows.
 func TestPlanTakesAStatedKindBeforeTheLabels(t *testing.T) {

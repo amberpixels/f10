@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/shell"
@@ -114,17 +117,17 @@ func TestPropsMilestoneAndKind(t *testing.T) {
 	}
 }
 
-// A --set key that names no field and a milestone are each dropped with one
-// warning, and an update of nothing else only reads the repository's fields.
+// A --set key that names no field is dropped with one warning, and an
+// update of nothing else only reads the repository's fields.
 func TestHostUpdateDrops(t *testing.T) {
 	f := testkit.NewFakes(t)
 
 	var warn bytes.Buffer
 
 	err := hostops.NewHost("gh", "").Update(t.Context(), &warn, "7",
-		hostops.Props{Set: []string{"Sprint=7", "Team=web"}, Milestone: "v2"}, nil)
-	if err != nil || strings.Count(warn.String(), "\n") != 3 || len(f.Calls) != 1 || !f.Called(testkit.GhFields) {
-		t.Errorf("update = %v, warn %q, calls %q; want three warnings and the fields read alone",
+		hostops.Props{Set: []string{"Sprint=7", "Team=web"}}, nil)
+	if err != nil || strings.Count(warn.String(), "\n") != 2 || len(f.Calls) != 1 || !f.Called(testkit.GhFields) {
+		t.Errorf("update = %v, warn %q, calls %q; want two warnings and the fields read alone",
 			err, warn.String(), f.Calls)
 	}
 
@@ -132,10 +135,107 @@ func TestHostUpdateDrops(t *testing.T) {
 		t.Errorf("warn = %q, want it to say nothing was written", warn.String())
 	}
 
-	for _, want := range []string{"--set Sprint=7", "--set Team=web", "--milestone v2"} {
+	for _, want := range []string{"--set Sprint=7", "--set Team=web"} {
 		if !strings.Contains(warn.String(), "has no field for "+want+", so it was dropped") {
 			t.Errorf("warn = %q, want %s", warn.String(), want)
 		}
+	}
+}
+
+// A GitHub issue takes a milestone: alone, it is one edit and no warning.
+func TestHostUpdateMilestone(t *testing.T) {
+	f := testkit.NewFakes(t)
+	f.Script("gh issue view 7 --json "+testkit.ReadFields, `{"url":"https://github.com/o/r/issues/7"}`)
+	f.Script("gh issue edit 7 --milestone v2", "")
+
+	var warn bytes.Buffer
+
+	err := hostops.NewHost("gh", "").Update(t.Context(), &warn, "7", hostops.Props{Milestone: "v2"}, nil)
+	if err != nil || warn.Len() != 0 || !f.Called("gh issue edit 7 --milestone v2") {
+		t.Errorf("update = %v, warn %q, calls %q", err, warn.String(), f.Calls)
+	}
+}
+
+// A kind is filed as the issue type where the repository has an enabled one
+// of its name, and its built-in label is left out. A label the caller
+// passed stays. With no such type, a disabled one, an older gh or a failed
+// lookup, the label is filed as before.
+func TestHostUpdateFilesTheKindAsTheIssueType(t *testing.T) {
+	typed := "gh issue view 7 --json " + testkit.TypedReadFields
+	plain := "gh issue view 7 --json " + testkit.ReadFields
+	issue := `{"url":"https://github.com/o/r/issues/7"}`
+
+	for _, tc := range []struct {
+		name, version, types, view, issue string
+		failTypes                         bool
+		props                             hostops.Props
+		edit                              string
+	}{
+		{
+			"a type of that name", testkit.TypedGh, testkit.IssueTypes, typed, issue, false,
+			hostops.Props{Kind: "bug", Labels: []string{"bug"}, KindLabels: []string{"bug"}},
+			"gh issue edit 7 --type Bug",
+		},
+		{
+			"a kind with no label", testkit.TypedGh, testkit.IssueTypes, typed, issue, false,
+			hostops.Props{Kind: "feature"},
+			"gh issue edit 7 --type Feature",
+		},
+		{
+			"the caller's own label stays", testkit.TypedGh, testkit.IssueTypes, typed, issue, false,
+			hostops.Props{Kind: "bug", Labels: []string{"bug", "ui"}},
+			"gh issue edit 7 --add-label bug --add-label ui --type Bug",
+		},
+		{
+			"no type of that name", testkit.TypedGh, testkit.IssueTypes, typed, issue, false,
+			hostops.Props{Kind: "refactor", Labels: []string{"refactor"}, KindLabels: []string{"refactor"}},
+			"gh issue edit 7 --add-label refactor",
+		},
+		{
+			"a disabled type", testkit.TypedGh, testkit.IssueTypes, typed, issue, false,
+			hostops.Props{Kind: "spike", Labels: []string{"spike"}, KindLabels: []string{"spike"}},
+			"gh issue edit 7 --add-label spike",
+		},
+		{
+			"a type of another kind comes off", testkit.TypedGh, testkit.IssueTypes, typed,
+			`{"url":"https://github.com/o/r/issues/7","issueType":{"name":"Bug"}}`, false,
+			hostops.Props{Kind: "refactor", Labels: []string{"refactor"}, KindLabels: []string{"refactor"}},
+			"gh issue edit 7 --add-label refactor --remove-type",
+		},
+		{
+			"a type that names no kind stays", testkit.TypedGh, testkit.IssueTypes, typed,
+			`{"url":"https://github.com/o/r/issues/7","issueType":{"name":"Task"}}`, false,
+			hostops.Props{Kind: "refactor", Labels: []string{"refactor"}, KindLabels: []string{"refactor"}},
+			"gh issue edit 7 --add-label refactor",
+		},
+		{
+			"an older gh", testkit.OldGh, testkit.IssueTypes, plain, issue, false,
+			hostops.Props{Kind: "bug", Labels: []string{"bug"}, KindLabels: []string{"bug"}},
+			"gh issue edit 7 --add-label bug",
+		},
+		{
+			"a failed lookup", testkit.TypedGh, "", typed, issue, true,
+			hostops.Props{Kind: "bug", Labels: []string{"bug"}, KindLabels: []string{"bug"}},
+			"gh issue edit 7 --add-label bug",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := testkit.NewFakes(t)
+			f.Script(testkit.GhVersion, tc.version)
+			f.Script(testkit.GhTypes, tc.types)
+
+			if tc.failTypes {
+				f.Fail(testkit.GhTypes, shell.Result{Code: 1, Stderr: "HTTP 502"})
+			}
+
+			f.Script(tc.view, tc.issue)
+			f.Script(tc.edit, "")
+
+			err := hostops.NewHost("gh", "").Update(t.Context(), io.Discard, "7", tc.props, nil)
+			if err != nil || !f.Called(tc.edit) {
+				t.Errorf("update = %v, calls %q; want %q", err, f.Calls, tc.edit)
+			}
+		})
 	}
 }
 
@@ -189,6 +289,117 @@ func TestHostSetAfter(t *testing.T) {
 	if was, err := hostops.NewHost("glab", "").SetAfter(t.Context(), "7", "FT-4"); err != nil || was != "FT-4" ||
 		f.Called("glab issue update 7") {
 		t.Errorf("glab SetAfter rewrote a body that already says so: %q, %v", was, err)
+	}
+
+	// an older gh and GitLab have no blocked-by link, and say nothing of it
+	var warn bytes.Buffer
+
+	hostops.NewHost("gh", "").FollowAfter(t.Context(), &warn, "7", "4", "")
+	hostops.NewHost("glab", "").FollowAfter(t.Context(), &warn, "7", "4", "")
+
+	if f.Called("gh issue view 7 --json blockedBy") || warn.Len() != 0 {
+		t.Errorf("a host without blocked-by links was asked for one: %v, warn %q", f.Calls, warn.String())
+	}
+}
+
+// The blocked-by link follows the After: line. The new base is linked when
+// it is not yet, and the base the old line named comes off. A link to any
+// other issue stays. A rerun over an unchanged line adds a missing link.
+func TestHostSetAfterFollowsWithABlockedByLink(t *testing.T) {
+	view := "gh issue view 7 --json " + testkit.TypedReadFields
+	was := func(id string) string { return strings.TrimPrefix(id, "FT-") }
+
+	for _, tc := range []struct {
+		name, body, linked, id, base string
+		calls, never                 []string
+	}{
+		{
+			"a new line", "do it\n", "", "FT-4", "4",
+			[]string{"gh issue edit 7 --body", "gh issue edit 7 --add-blocked-by 4"},
+			[]string{"--remove-blocked-by"},
+		},
+		{
+			"a changed base", "do it\n\nAfter: FT-3\n", `{"number":3},{"number":9}`, "FT-4", "4",
+			[]string{"gh issue edit 7 --add-blocked-by 4", "gh issue edit 7 --remove-blocked-by 3"},
+			[]string{"--remove-blocked-by 9"},
+		},
+		{
+			"none", "do it\n\nAfter: FT-3\n", `{"number":3}`, "", "",
+			[]string{"gh issue edit 7 --body", "gh issue edit 7 --remove-blocked-by 3"},
+			[]string{"--add-blocked-by"},
+		},
+		{
+			"an unchanged line with the link missing", "do it\n\nAfter: FT-4\n", "", "FT-4", "4",
+			[]string{"gh issue edit 7 --add-blocked-by 4"},
+			[]string{"gh issue edit 7 --body"},
+		},
+		{
+			"a link already there", "do it\n\nAfter: FT-4\n", `{"number":4}`, "FT-4", "4",
+			nil,
+			[]string{"gh issue edit"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := testkit.NewFakes(t)
+			f.Script(testkit.GhVersion, testkit.TypedGh)
+			f.Script(view, `{"url":"https://github.com/o/r/issues/7","body":`+strconv.Quote(tc.body)+`}`)
+			f.Script("gh issue view 7 --json blockedBy", `{"blockedBy":{"nodes":[`+tc.linked+`]}}`)
+			f.Defaults["gh issue edit 7"] = ""
+
+			var warn bytes.Buffer
+
+			h := hostops.NewHost("gh", "")
+
+			named, err := h.SetAfter(t.Context(), "7", tc.id)
+			h.FollowAfter(t.Context(), &warn, "7", tc.base, was(named))
+
+			if err != nil || warn.Len() != 0 {
+				t.Fatalf("SetAfter = %v, warn %q", err, warn.String())
+			}
+
+			for _, c := range tc.calls {
+				if !f.Called(c) {
+					t.Errorf("no call %q in %q", c, f.Calls)
+				}
+			}
+
+			for _, c := range tc.never {
+				if slices.ContainsFunc(f.Calls, func(call string) bool { return strings.Contains(call, c) }) {
+					t.Errorf("call %q in %q", c, f.Calls)
+				}
+			}
+		})
+	}
+}
+
+// The After: line is the record, so a link the host refuses is a warning
+// that names both tasks, and the write still succeeds.
+func TestHostSetAfterWarnsWhenTheLinkFails(t *testing.T) {
+	f := testkit.NewFakes(t)
+	f.Script(testkit.GhVersion, testkit.TypedGh)
+	f.Script(
+		"gh issue view 7 --json "+testkit.TypedReadFields,
+		`{"url":"https://github.com/o/r/issues/7","body":"do it\n"}`,
+	)
+	f.Script("gh issue edit 7 --body do it\n\nAfter: FT-4\n", "")
+	f.Script("gh issue view 7 --json blockedBy", `{"blockedBy":{"nodes":[]}}`)
+	f.Fail("gh issue edit 7 --add-blocked-by 4", shell.Result{Code: 1, Stderr: "#4 is a pull request"})
+
+	h := hostops.NewHost("gh", "")
+	h.Prefix = "FT"
+
+	var warn bytes.Buffer
+
+	if _, err := h.SetAfter(t.Context(), "7", "FT-4"); err != nil {
+		t.Fatalf("SetAfter = %v, want the line to stand", err)
+	}
+
+	h.FollowAfter(t.Context(), &warn, "7", "4", "")
+
+	for _, want := range []string{"After: line of FT-7 was written", "blocked by FT-4", "#4 is a pull request"} {
+		if !strings.Contains(warn.String(), want) {
+			t.Errorf("warn = %q, want %q", warn.String(), want)
+		}
 	}
 }
 
@@ -301,6 +512,28 @@ func TestHostUpdateNotPlanned(t *testing.T) {
 	err = hostops.NewHost("glab", "").Update(t.Context(), io.Discard, "7", hostops.Props{Status: "not planned"}, nil)
 	if err != nil || !f.Called("glab issue close 7") {
 		t.Errorf("glab: %v, calls %v", err, f.Calls)
+	}
+}
+
+// task read names the kind from the issue type first, then from the labels,
+// so an issue typed Bug with no bug label still reads as a bug.
+func TestIssueDocTakesTheKindFromTheType(t *testing.T) {
+	f := testkit.NewFakes(t)
+	f.Script(testkit.GhVersion, testkit.TypedGh)
+	f.Script("gh issue view 7 --json "+testkit.ReadFields+",comments,issueType",
+		`{"url":"https://github.com/o/r/issues/7","title":"t","state":"OPEN","labels":[{"name":"tech-debt"}],`+
+			`"issueType":{"name":"Bug"}}`)
+	f.Script("gh issue view 8 --json "+testkit.ReadFields+",comments,issueType",
+		`{"url":"https://github.com/o/r/issues/8","title":"t","state":"OPEN","labels":[{"name":"tech-debt"}],`+
+			`"issueType":{"name":"Task"}}`)
+
+	h := hostops.NewHost("gh", "")
+
+	for number, want := range map[string]string{"7": "kind: bug", "8": "kind: refactor"} {
+		doc, _, err := h.IssueDoc(t.Context(), "FT-"+number, number, facts.StaleAfter{}, facts.BuiltinKindOf)
+		if err != nil || !strings.Contains(doc, " · "+want+" · ") {
+			t.Errorf("#%s: doc = %q, %v; want %s", number, doc, err, want)
+		}
 	}
 }
 

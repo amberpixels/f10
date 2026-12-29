@@ -34,3 +34,28 @@ func (f *Fakes) ScriptIssueStatus(number, statusID, state string) {
 func SetIssueStatusCall(number string) string {
 	return "gh api graphql -f query=" + forge.SetIssueStatusMutation + " -f issue=I_" + number
 }
+
+// GhVersion is the call that reads gh's version. OldGh answers it by
+// default, so issues carry no type and no blocked-by link until a test
+// scripts TypedGh.
+const (
+	GhVersion = "gh --version"
+	OldGh     = "gh version 2.93.0 (2026-05-20)\n"
+	TypedGh   = "gh version 2.94.0 (2026-06-10)\n"
+)
+
+// GhTypes is the gh call that reads a repository's issue types, and
+// IssueTypes answers it with GitHub's default set.
+const (
+	GhTypes    = "gh api graphql -f query=" + forge.IssueTypesQuery + " -F owner={owner} -F name={repo}"
+	IssueTypes = `{"data":{"repository":{"issueTypes":{"nodes":[
+{"name":"Task","isEnabled":true},{"name":"Bug","isEnabled":true},{"name":"Feature","isEnabled":true},
+{"name":"Spike","isEnabled":false}]}}}}`
+)
+
+// ReadFields is the field list of a single issue's read, and TypedReadFields
+// the one a gh that knows issue types is asked for.
+const (
+	ReadFields      = "number,title,state,labels,createdAt,url,body,assignees"
+	TypedReadFields = ReadFields + ",issueType"
+)

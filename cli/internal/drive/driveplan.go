@@ -31,9 +31,9 @@ type PlanInput struct {
 	DefaultParallel int
 	Joins           bool   // the run's flow finishes, so an entry may wait on several bases
 	Main            string // the main checkout, where a task's branch is looked up
-	// KindOf reads a task's kind from its labels, with tracker.kinds.
-	// Nil reads the built-in labels only.
-	KindOf func(labels []string) string
+	// KindOf reads a task's kind as facts.Effective.KindOf does.
+	// Nil reads the issue type and the built-in labels only.
+	KindOf func(issueType string, labels []string) string
 }
 
 // PlanResult is a proposal.
@@ -297,7 +297,7 @@ func (in PlanInput) candidates(ctx context.Context, a drivectl.DriveArgs) ([]dri
 
 			out = append(out, driveplan.Task{
 				ID: row.ID, Title: row.Title, Base: row.After, Profile: profile,
-				Kind: in.taskKind(row.Kind, row.Labels), Risky: labelRisky(row.Labels),
+				Kind: in.taskKind(row.Kind, row.Type, row.Labels), Risky: labelRisky(row.Labels),
 			})
 		}
 
@@ -336,7 +336,7 @@ func (in PlanInput) single(ctx context.Context, r ref.Ref, profile string) (driv
 
 	return driveplan.Task{
 		ID: r.ID, Base: hostops.AfterIn(info.Body), Profile: profile,
-		Kind: in.taskKind(info.Kind, info.Labels), Risky: labelRisky(info.Labels),
+		Kind: in.taskKind(info.Kind, info.Type, info.Labels), Risky: labelRisky(info.Labels),
 	}, info.Closed, nil
 }
 
@@ -438,13 +438,13 @@ func planHeader(root storage.Root, id string) (string, []string, bool) {
 	return h.Kind, h.Areas, h.Small
 }
 
-// taskKind is the kind the task states, else the one its labels name. A
-// stated kind ends the lookup, feature included, so the labels never
-// overrule what task read shows.
-func (in PlanInput) taskKind(stated string, labels []string) string {
+// taskKind is the kind the task states, else the one its issue type or
+// labels name. A stated kind ends the lookup, feature included, so neither
+// overrules what task read shows.
+func (in PlanInput) taskKind(stated, issueType string, labels []string) string {
 	switch stated {
 	case "":
-		return in.labelKind(labels)
+		return in.labelKind(issueType, labels)
 	case "feature":
 		return ""
 	}
@@ -452,15 +452,15 @@ func (in PlanInput) taskKind(stated string, labels []string) string {
 	return stated
 }
 
-// labelKind is the kind a task's labels name. A feature label names none,
-// since a task with no kind already plans as a feature.
-func (in PlanInput) labelKind(labels []string) string {
+// labelKind is the kind a task's issue type or labels name. A feature names
+// none, since a task with no kind already plans as a feature.
+func (in PlanInput) labelKind(issueType string, labels []string) string {
 	kindOf := in.KindOf
 	if kindOf == nil {
 		kindOf = facts.BuiltinKindOf
 	}
 
-	if kind := kindOf(labels); kind != "feature" {
+	if kind := kindOf(issueType, labels); kind != "feature" {
 		return kind
 	}
 

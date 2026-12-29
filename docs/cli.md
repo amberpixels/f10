@@ -115,7 +115,7 @@ f10 task open [id]       # in the browser, no id the task list (--link writes th
                          # on a files tracker every task verb answers from the markdown files, and open opens the file (project-setup.md, Local file tracker)
 f10 task search <query>  # rows, not a picker
 f10 task children [id] [--json | --plain] [--open]   # the task's open subtasks, in After: order
-f10 task create [--kind k] [--status s] [--priority p] [--label l]... [--assignee a] [--milestone m] [--parent id] [--after id] [--set k=v]... < task.md   # through the driver, else as a host issue, with the kind's labels and tracker.create's status and labels; prints the new id; the body's first bare mention of each task id is linked
+f10 task create [--kind k] [--status s] [--priority p] [--label l]... [--assignee a] [--milestone m] [--parent id] [--after id] [--set k=v]... < task.md   # through the driver, else as a host issue, with the kind's labels (on GitHub its issue type, where one has that name) and tracker.create's status and labels; prints the new id; the body's first bare mention of each task id is linked
 f10 task create --transient [--text t] < idea.md   # keep the text as typed as a task on this machine only, FT-T12; the tracker is not called
 f10 task promote <transient id> [--as id | --clear] [< task.md]   # create the tracker task from the draft on stdin, else from the transient's text; its plan, verdicts and lore move to the new id
 f10 task comment [id] [--closed] < comment.md   # a comment on the task; prints its url when the tracker gives one; a closed task needs --closed; the first bare mention of each task id is linked
@@ -3134,7 +3134,8 @@ Exit 3 means the tracker has no parent link: a driver that declines the verb on 
 It reads the task as markdown on stdin, `# <title>` on the first line, and prints the new id in the project's id format.
 The body's `After: <id>` line reaches the driver as a link to the base task, `After: [<id>: <title>](<url>)`, titled as `f10 task ref` would; a base it cannot title stays bare.
 The flags `--status`, `--priority`, `--label`, `--assignee`, `--milestone`, `--parent` and `--set key=value` go to the driver.
-`--kind` adds the kind's labels, and the project's `tracker.create` adds its status and labels ([Kinds and new tasks](project-setup.md#kinds-and-new-tasks)).
+`--kind` adds the kind's labels, or on GitHub issues sets the issue type of that name where the repository has one.
+The project's `tracker.create` adds its status and labels ([Kinds and new tasks](project-setup.md#kinds-and-new-tasks)).
 A default kind label the driver refuses as an option the tracker lacks is dropped with a warning, and the task is created with no kind.
 The body's `After:` line goes as `--after`.
 `--after <id>` writes that line into a body that has none.
@@ -3146,7 +3147,9 @@ On the host, `--status` takes only open, and `--priority` becomes the label `tra
 Its value is checked before the issue is created, so a value that is not an option of a select creates nothing.
 The value is written once the issue exists.
 A value may hold commas, which is how a multi select takes several options (`--set "Crew=Day,Night"`).
-A key that names no field, `--milestone` and `--assignee` at create are each dropped there with a warning on stderr, and the issue is still created.
+A GitHub issue takes `--assignee` and `--milestone` in the create.
+The task its `After:` line names is linked as blocked-by once the issue exists, which needs gh 2.94.0 or newer, and a link that fails is a warning too.
+A key that names no field is dropped there with a warning on stderr, and the issue is still created.
 On GitLab the issue takes `--assignee` and `--milestone` through `glab`.
 `--set` takes GitLab's own properties there:
 
@@ -3283,7 +3286,9 @@ With no standing finish, the comment goes through.
 `f10 task update` sets the task's `--status`, `--priority`, `--label` (repeatable, adds), `--assignee` (replaces), `--milestone` and `--set key=value` (a property the tracker knows), through the driver's `update` verb, else the host's issues, where a status is one the repository names (GitHub's issue statuses), else `open` or `closed`, and a priority is the label `tracker.priority` maps it to ([driver contract](driver-contract.md#commenting-on-and-updating-a-task)).
 On the host's issues, `--set` writes the GitHub issue Field its key names, and an empty value clears it.
 A value that is not an option of a select is refused before anything is written.
-A key that names no field and `--milestone` are dropped there with a warning on stderr, and the rest of the update is still written.
+A GitHub issue takes the milestone.
+A key that names no field is dropped there with a warning on stderr, and the rest of the update is still written.
+`--kind` adds the kind's labels, or on GitHub issues sets the issue type of that name ([Kinds and new tasks](project-setup.md#kinds-and-new-tasks)).
 On GitLab `--milestone` is written, and `--set` takes the keys `task create` takes there, in the same forms.
 `confidential=false` makes the issue public again.
 `glab` cannot set an epic on an issue that exists, so `--set epic` on update is dropped with a warning that says so.
@@ -3297,6 +3302,9 @@ An update that carries a status alone writes the status and nothing else, so it 
 `--after <id>` writes the body's `After:` line, replacing the first one or adding one at the end, and `--after none` drops it.
 It goes to the driver as an update of its own (`update <n> --after <m>`, an empty number to drop it).
 Else the host's issues rewrite the body, and a tracker that edits no body exits **3**.
+On GitHub issues, with gh 2.94.0 or newer, the blocked-by link follows the line.
+The new base is linked, and the base the old line named is unlinked.
+A blocked-by link to any other issue stays, and a link that fails is a warning, because the line is the record.
 `--parent <id>` links the task under that parent, moving it from a parent it already has, and `--parent ""` takes it out from under its parent.
 It goes to the driver as an update of its own, after the other properties, so a tracker without parent links declines only the link.
 On GitHub issues it is a sub-issue link.

@@ -9,7 +9,7 @@ Its commands are in the procedure (`f10 workbook step:investigate`), which the s
 It runs only when a plan will be written, so a run that reuses a saved plan skips it.
 
 1. **Settle the kind**: `feature`, `bug`, `refactor` or `spike`.
-   A kind the task facts state wins, because the steering, a debug brief or a label gave it.
+   A kind the task facts state wins, because the steering, a debug brief, an issue type or a label gave it.
    Otherwise the description decides: an error, a trace or "used to work" is a bug, and "no behavior change" is a refactor.
    The brief then names the description as the source, so the user can overrule it.
    The description never makes a spike, because a spike skips the PR.

@@ -191,7 +191,7 @@ func (s FilesSource) Read(_ context.Context, r ref.Ref) (string, ledger.TaskRef,
 		}
 	}
 
-	kind := hostops.KindShown(s.t.Effective.KindOf, f.labels())
+	kind := hostops.KindShown(s.t.Effective.KindOf, "", f.labels())
 	if k := f.kind(); k != "" {
 		kind = "kind: " + k
 	}

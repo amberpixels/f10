@@ -22,6 +22,7 @@ type Issue struct {
 	Body      string
 	Labels    []string
 	Assignees []string
+	Type      string // the GitHub issue type's name, "" for none or a gh that reads none
 	CreatedAt time.Time
 	Weight    int            // GitLab's, 0 where the tier keeps none
 	Epic      bool           // the issue sits in a GitLab epic
@@ -69,9 +70,12 @@ type issue struct {
 	CreatedAt   time.Time `json:"createdAt"`
 	CreatedAtGL time.Time `json:"created_at"`
 	Assignees   []user    `json:"assignees"`
-	Weight      int       `json:"weight"`
-	EpicIID     int       `json:"epic_iid"`
-	Epic        *struct{} `json:"epic"`
+	IssueType   *struct {
+		Name string `json:"name"`
+	} `json:"issueType"`
+	Weight  int       `json:"weight"`
+	EpicIID int       `json:"epic_iid"`
+	Epic    *struct{} `json:"epic"`
 
 	Comments []struct {
 		Body   string `json:"body"`
@@ -119,6 +123,10 @@ func (i issue) issue() Issue {
 		Pull:      pullPathRe.MatchString(i.URL) || pullPathRe.MatchString(i.WebURL),
 	}
 
+	if i.IssueType != nil {
+		out.Type = i.IssueType.Name
+	}
+
 	for _, a := range i.Assignees {
 		if name := a.name(); name != "" {
 			out.Assignees = append(out.Assignees, name)
@@ -134,17 +142,26 @@ func (i issue) issue() Issue {
 
 // Item reads number whether it names an issue or a request; Pull tells which.
 func (h Host) Item(ctx context.Context, number string) (Issue, error) {
-	return h.readIssue(ctx, number, issueFields)
+	return h.readIssue(ctx, number, h.fields(ctx, issueFields))
+}
+
+// fields adds the issue type to a read's field list, on a gh that knows it.
+func (h Host) fields(ctx context.Context, fields string) string {
+	if h.typed(ctx) {
+		return fields + ",issueType"
+	}
+
+	return fields
 }
 
 // Issue reads an issue, refusing a number that names a request.
 func (h Host) Issue(ctx context.Context, number string) (Issue, error) {
-	return h.mustIssue(h.readIssue(ctx, number, issueFields))
+	return h.mustIssue(h.readIssue(ctx, number, h.fields(ctx, issueFields)))
 }
 
 // IssueWithComments is Issue with the issue's comments read too.
 func (h Host) IssueWithComments(ctx context.Context, number string) (Issue, error) {
-	iss, err := h.mustIssue(h.readIssue(ctx, number, issueCommentsFields))
+	iss, err := h.mustIssue(h.readIssue(ctx, number, h.fields(ctx, issueCommentsFields)))
 	if err != nil || !h.glab() {
 		return iss, err
 	}
@@ -318,12 +335,17 @@ type IssueEdit struct {
 	Assignee string
 	Current  []string
 	Body     *string // the whole body, nil to leave it
-	Fields   GitLabFields
+	// Type sets the issue type by name, and RemoveType takes the issue's off.
+	// They and Milestone are gh's, and Fields are glab's.
+	Type       string
+	RemoveType bool
+	Milestone  string
+	Fields     GitLabFields
 }
 
 func (e IssueEdit) empty() bool {
-	return e.Title == "" && len(e.AddLabels) == 0 && len(e.RemoveLabels) == 0 && e.Assignee == "" &&
-		e.Body == nil && e.Fields.Empty()
+	return e.Title == "" && len(e.AddLabels) == 0 && len(e.RemoveLabels) == 0 && e.Assignee == "" && e.Body == nil &&
+		e.Type == "" && !e.RemoveType && e.Milestone == "" && e.Fields.Empty()
 }
 
 // GitLabFields are the properties only glab has a flag for, each in glab's
@@ -448,6 +470,17 @@ func (h Host) editIssueArgs(number string, e IssueEdit, unassign []string) []str
 		args = append(args, "--remove-assignee", a)
 	}
 
+	switch {
+	case e.Type != "":
+		args = append(args, "--type", e.Type)
+	case e.RemoveType:
+		args = append(args, "--remove-type")
+	}
+
+	if e.Milestone != "" {
+		args = append(args, "--milestone", e.Milestone)
+	}
+
 	if e.Body != nil {
 		args = append(args, "--body", *e.Body)
 	}
@@ -496,12 +529,13 @@ var pullPathRe = regexp.MustCompile(`/` + PullPath + `\d`)
 
 var issueNumberRe = regexp.MustCompile(`/` + IssuePath + `(\d+)\b`)
 
-// A NewIssue is an issue to create. Assignee and Fields reach glab alone.
+// A NewIssue is an issue to create. Type and Milestone reach gh alone, and
+// Fields reach glab alone.
 type NewIssue struct {
-	Title, Body string
-	Labels      []string
-	Assignee    string
-	Fields      GitLabFields
+	Title, Body               string
+	Labels                    []string
+	Type, Assignee, Milestone string
+	Fields                    GitLabFields
 }
 
 // CreateIssue returns the new issue's url and number, read from the url the
@@ -522,6 +556,12 @@ func (h Host) CreateIssue(ctx context.Context, n NewIssue) (string, string, erro
 		}
 
 		args = append(args, n.Fields.args(true)...)
+	} else {
+		for _, f := range [][2]string{{"--type", n.Type}, {"--assignee", n.Assignee}, {"--milestone", n.Milestone}} {
+			if f[1] != "" {
+				args = append(args, f[0], f[1])
+			}
+		}
 	}
 
 	out, err := h.run(ctx, args...)
@@ -615,6 +655,7 @@ type Child struct {
 	State  string
 	Body   string
 	Labels []string
+	Type   string // the GitHub issue type's name, "" for none
 }
 
 // Children reads an issue's linked children: GitHub sub-issues, or GitLab
@@ -641,6 +682,9 @@ func (h Host) subIssues(ctx context.Context, number string) ([]Child, error) {
 		HTMLURL string  `json:"html_url"`
 		Body    string  `json:"body"`
 		Labels  []label `json:"labels"`
+		Type    *struct {
+			Name string `json:"name"`
+		} `json:"type"`
 	}](ctx, h, "repos/{owner}/{repo}/issues/"+number+"/sub_issues")
 	if errors.Is(err, ErrNotFound) {
 		return nil, ErrUnsupported
@@ -663,6 +707,10 @@ func (h Host) subIssues(ctx context.Context, number string) ([]Child, error) {
 
 		for _, l := range iss.Labels {
 			c.Labels = append(c.Labels, l.Name)
+		}
+
+		if iss.Type != nil {
+			c.Type = iss.Type.Name
 		}
 
 		out = append(out, c)

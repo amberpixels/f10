@@ -123,6 +123,7 @@ func TestCreateIssueReadsEveryIssueURL(t *testing.T) {
 
 // glab gets every field as its flag, the estimate under each verb's own
 // name. gh gets none of them, since its issues have no such field here.
+// It takes the assignee at create as glab does.
 func TestIssueFieldsReachGlabAlone(t *testing.T) {
 	on, off := true, false
 	fields := GitLabFields{
@@ -136,8 +137,8 @@ func TestIssueFieldsReachGlabAlone(t *testing.T) {
 	script(t, map[string]string{
 		create: "https://gitlab.com/g/p/-/work_items/8\n",
 		update: "",
-		"gh issue create --title T --body B --label bug": "https://github.com/o/r/issues/7\n",
-		"gh issue edit 7 --add-assignee ann":             "",
+		"gh issue create --title T --body B --label bug --assignee ann": "https://github.com/o/r/issues/7\n",
+		"gh issue edit 7 --add-assignee ann":                            "",
 	})
 
 	n := NewIssue{Title: "T", Body: "B", Labels: []string{"bug"}, Assignee: "ann", Fields: fields}
