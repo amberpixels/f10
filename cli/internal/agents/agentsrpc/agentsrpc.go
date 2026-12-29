@@ -332,7 +332,15 @@ func (s inboxService) AnswerAsk(
 
 	switch {
 	case err != nil && claimed.Task != "":
-		// the answer is recorded and closes the ask; only moving it on failed
+		// a failed send puts an ask no drive takes back open; any other
+		// keeps its answer, and only moving it on failed
+		if _, open, _ := asks.Get(dir, claimed.Key()); open {
+			return nil, connect.NewError(
+				connect.CodeUnavailable,
+				fmt.Errorf("not delivered, the ask is open again: %w", err),
+			)
+		}
+
 		return nil, connect.NewError(connect.CodeUnavailable, fmt.Errorf("answer recorded, not delivered: %w", err))
 	case err != nil:
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)

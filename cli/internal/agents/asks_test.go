@@ -134,3 +134,18 @@ func TestAnAnswerNotSentLeavesTheAskOpen(t *testing.T) {
 		t.Errorf("the second Answer = sent %v, %v", sent, err)
 	}
 }
+
+// The prompt hook and a drive release a pane with no wait: the name comes
+// back with their next prompt, not inside the hook's few seconds.
+func TestReleasePaneAloneDoesNotWaitForTheName(t *testing.T) {
+	m, _, a, _ := hosted(t)
+	m.DropName, m.Gone = true, 1<<30
+
+	seam.Swap(t, &agents.NameWait, time.Hour)
+
+	agents.ReleasePane(t.Context(), io.Discard, a)
+
+	if !slices.Equal(m.Statuses, []string{askPane + " released"}) || m.Slots[askPane] != "" {
+		t.Errorf("statuses %q, name %q", m.Statuses, m.Slots[askPane])
+	}
+}

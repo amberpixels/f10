@@ -243,6 +243,7 @@ func Answer(
 	fmt.Fprintf(w, "%s answered: %s\n", AskName(claimed), text)
 
 	ReleasePane(ctx, w, claimed)
+	restoreName(ctx, w, claimed)
 
 	sent, err := d.Deliver(ctx, w, dir, claimed)
 
@@ -275,9 +276,8 @@ func ReportBlocked(ctx context.Context, w io.Writer, a asks.Ask) {
 }
 
 // ReleasePane hands an answered ask's slot back to the host's own
-// detection, so it stops showing blocked, then names its agent again: the
-// host may drop the name with the release, and the answer is sent by name.
-// A failure is a line on w, never the answer's.
+// detection, so it stops showing blocked. A failure is a line on w, never
+// the answer's.
 func ReleasePane(ctx context.Context, w io.Writer, a asks.Ask) {
 	if a.Pane == "" {
 		return
@@ -293,8 +293,18 @@ func ReleasePane(ctx context.Context, w io.Writer, a asks.Ask) {
 	if err := r.ReportStatus(ctx, a.Pane, agentctl.SlotReleased, ""); err != nil {
 		fmt.Fprintf(w, "  clearing %s's blocked pane: %v\n", AskName(a), err)
 	}
+}
 
-	if a.Worktree == "" {
+// restoreName names a released ask's agent again before an answer is sent
+// to it by name: the host may drop the name with the release. Only Answer
+// waits for it; the prompt hook and a drive leave it to their next prompt.
+func restoreName(ctx context.Context, w io.Writer, a asks.Ask) {
+	if a.Pane == "" || a.Worktree == "" {
+		return
+	}
+
+	b := Agents(a.Worktree)
+	if b.Available() != nil {
 		return
 	}
 

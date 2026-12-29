@@ -52,7 +52,7 @@ func InputReady(ctx context.Context, path, id, suffix string) (bool, error) {
 
 	var screen string
 
-	// no wait: the drive polls this, and a prompt's own wait covers a release
+	// a read: the drive polls this, so it neither waits nor renames
 	_, err := named(ctx, b, path, id, suffix, false, func(name string) error {
 		var err error
 

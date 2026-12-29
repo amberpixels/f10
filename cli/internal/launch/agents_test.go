@@ -117,3 +117,19 @@ func TestPromptAdoptsNothingItCannotTellApart(t *testing.T) {
 		t.Errorf("an agent elsewhere = %v", err)
 	}
 }
+
+// A read finds the unnamed agent by its slot and leaves it unnamed: the
+// drive polls the screen, and a poll must not rename anything.
+func TestAReadFindsTheUnnamedAgentAndRenamesNothing(t *testing.T) {
+	m := fwdHost(t, "")
+	m.Screens = []string{testkit.ScreenWith("❯ ")}
+
+	ready, err := launch.InputReady(t.Context(), testkit.FwdWT, "GH-1", "")
+	if err != nil || !ready {
+		t.Fatalf("InputReady = %v, %v; want the agent's input box", ready, err)
+	}
+
+	if m.Slots[fwdPane] != "" {
+		t.Errorf("a read named the agent %q", m.Slots[fwdPane])
+	}
+}

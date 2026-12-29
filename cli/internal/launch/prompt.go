@@ -30,10 +30,11 @@ func PromptAgentAs(ctx context.Context, path, id, suffix, text string) (string, 
 }
 
 // named runs try under each name the task's agent may answer to, and
-// returns the last one tried: the hashed name, the bare one, then the
-// hashed name again once adopt gave it to an agent the host left unnamed.
+// returns the last one tried: the hashed name, the bare one, then whatever
+// adopt found for an agent the host left unnamed. send says try sends to
+// the agent, which is when adopt may wait for it and rename it.
 func named(
-	ctx context.Context, b agentctl.Backend, path, id, suffix string, wait bool, try func(name string) error,
+	ctx context.Context, b agentctl.Backend, path, id, suffix string, send bool, try func(name string) error,
 ) (string, error) {
 	name := agentctl.AgentName(id, suffix, path)
 
@@ -47,34 +48,36 @@ func named(
 		return name, err
 	}
 
-	hashed := agentctl.AgentName(id, suffix, path)
-	if err := adopt(ctx, b, path, hashed, wait, err); err != nil {
+	target, err := adopt(ctx, b, path, agentctl.AgentName(id, suffix, path), send, err)
+	if err != nil {
 		return name, err
 	}
 
-	return hashed, try(hashed)
+	return target, try(target)
 }
 
-// adopt gives name to the one unnamed agent in the workspace on path: a
-// host can drop an agent's name when its blocked state is released. With
-// wait it sits out the moment after a release in which the workspace lists
-// no agent at all. Anything else returns notFound, saying what it saw.
-func adopt(ctx context.Context, b agentctl.Backend, path, name string, wait bool, notFound error) error {
+// adopt finds the one unnamed agent in the workspace on path, and returns
+// what it answers to: a host can drop an agent's name when its blocked
+// state is released. For a send it gives the agent name back, after sitting
+// out the moment a release leaves the workspace listing no agent at all. A
+// read gets the agent's slot and renames nothing. Anything else returns
+// notFound, saying what it saw.
+func adopt(ctx context.Context, b agentctl.Backend, path, name string, send bool, notFound error) (string, error) {
 	l, lists := b.(agentctl.Lister)
 	r, renames := b.(agentctl.Renamer)
 
 	if !lists || !renames {
-		return notFound
+		return "", notFound
 	}
 
 	wss, err := b.Workspaces(ctx)
 	if err != nil {
-		return notFound
+		return "", notFound
 	}
 
 	ws := worktree.WorkspaceAt(wss, path)
 	if ws == nil {
-		return notFound
+		return "", notFound
 	}
 
 	var here []agentctl.AgentInfo
@@ -91,7 +94,7 @@ func adopt(ctx context.Context, b agentctl.Backend, path, name string, wait bool
 		return len(here) > 0
 	}
 
-	if wait {
+	if send {
 		_, _, err = agents.Listed(ctx, l, inWorkspace)
 	} else {
 		var list []agentctl.AgentInfo
@@ -101,7 +104,7 @@ func adopt(ctx context.Context, b agentctl.Backend, path, name string, wait bool
 	}
 
 	if err != nil {
-		return notFound
+		return "", notFound
 	}
 
 	var unnamed, others []string
@@ -117,20 +120,22 @@ func adopt(ctx context.Context, b agentctl.Backend, path, name string, wait bool
 	label := cmp.Or(ws.Label, ws.ID)
 
 	switch {
+	case len(unnamed) == 1 && !send:
+		return unnamed[0], nil
 	case len(unnamed) == 1:
 		if err := r.RenameAgent(ctx, unnamed[0], name); err != nil {
-			return fmt.Errorf("%w; naming the agent in %s %s: %w", notFound, unnamed[0], name, err)
+			return "", fmt.Errorf("%w; naming the agent in %s %s: %w", notFound, unnamed[0], name, err)
 		}
 
-		return nil
+		return name, nil
 	case len(unnamed) > 1:
-		return fmt.Errorf("%w; workspace %s holds %d agents with no name (%s): name one %s",
+		return "", fmt.Errorf("%w; workspace %s holds %d agents with no name (%s): name one %s",
 			notFound, label, len(unnamed), strings.Join(unnamed, ", "), name)
 	case len(others) > 0:
-		return fmt.Errorf("%w; workspace %s holds only %s", notFound, label, strings.Join(others, ", "))
+		return "", fmt.Errorf("%w; workspace %s holds only %s", notFound, label, strings.Join(others, ", "))
 	}
 
-	return fmt.Errorf("%w; workspace %s holds no agent", notFound, label)
+	return "", fmt.Errorf("%w; workspace %s holds no agent", notFound, label)
 }
 
 func promptClear(ctx context.Context, agent agentctl.Backend, name, text string) error {

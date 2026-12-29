@@ -293,6 +293,15 @@ func (m *MemHost) RenameAgent(_ context.Context, name, to string) error {
 	return nil
 }
 
+// Screen answers only for a name or a slot the host lists.
+func (m *MemHost) Screen(ctx context.Context, name string) (string, error) {
+	if m.slotOf(name) == "" {
+		return "", agentctl.ErrAgentNotFound
+	}
+
+	return m.MemAgents.Screen(ctx, name)
+}
+
 func (m *MemHost) Prompt(_ context.Context, name, text string) error {
 	if m.slotOf(name) == "" {
 		return agentctl.ErrAgentNotFound
