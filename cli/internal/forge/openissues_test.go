@@ -2,6 +2,8 @@ package forge
 
 import (
 	"errors"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -59,5 +61,29 @@ func TestStatusedIssuesUnsupported(t *testing.T) {
 
 	if _, err := (Host{Name: "glab"}).StatusedIssues(t.Context(), time.Time{}, 10); !errors.Is(err, ErrUnsupported) {
 		t.Errorf("glab: err %v, want ErrUnsupported", err)
+	}
+}
+
+// GitLab lists a hundred issues a page, so a backlog past the first page is
+// read page by page, up to the limit.
+func TestOpenIssuesReadsEveryGitLabPage(t *testing.T) {
+	rows := make([]string, allIssuesPage)
+	for i := range rows {
+		rows[i] = `{"iid":` + strconv.Itoa(i+1) + `,"title":"t","state":"opened"}`
+	}
+
+	full := "[" + strings.Join(rows, ",") + "]"
+
+	const list = "glab issue list --output json --per-page 100 --page "
+
+	script(t, map[string]string{list + "1": full, list + "2": `[{"iid":101,"title":"last","state":"opened"}]`})
+
+	got, err := Host{Name: "glab"}.OpenIssues(t.Context(), 1000)
+	if err != nil || len(got) != 101 || got[100].Number != "101" {
+		t.Fatalf("issues = %d, %v", len(got), err)
+	}
+
+	if capped, err := (Host{Name: "glab"}).OpenIssues(t.Context(), 100); err != nil || len(capped) != 100 {
+		t.Errorf("limit 100 gave %d, %v", len(capped), err)
 	}
 }

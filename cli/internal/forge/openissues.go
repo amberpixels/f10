@@ -162,3 +162,34 @@ func ClosedWord(status string) bool {
 		return false
 	}
 }
+
+// OpenIssues lists the open issues past one page, limit at most, with the
+// fields Issues gives. gh takes the limit whole; glab lists a page of
+// allIssuesPage at a time, so its pages are read until one comes short.
+func (h Host) OpenIssues(ctx context.Context, limit int) ([]Issue, error) {
+	if !h.glab() {
+		return h.Issues(ctx, "", limit)
+	}
+
+	var all []issue
+
+	for page := 1; len(all) < limit; page++ {
+		var found []issue
+		if err := h.decode(ctx, &found, "issue", "list", "--output", "json",
+			"--per-page", strconv.Itoa(allIssuesPage), "--page", strconv.Itoa(page)); err != nil {
+			return nil, err
+		}
+
+		all = append(all, found...)
+
+		if len(found) < allIssuesPage {
+			break
+		}
+	}
+
+	if len(all) > limit {
+		all = all[:limit]
+	}
+
+	return issues(all), nil
+}

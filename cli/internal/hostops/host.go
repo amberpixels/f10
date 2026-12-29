@@ -265,7 +265,7 @@ func (h Host) OpenIssues(
 ) ([]Row, error) {
 	found, err := h.StatusedIssues(ctx, time.Time{}, limit)
 	if errors.Is(err, forge.ErrUnsupported) {
-		found, err = h.Issues(ctx, "", limit)
+		found, err = h.Host.OpenIssues(ctx, limit)
 	}
 
 	if err != nil {
