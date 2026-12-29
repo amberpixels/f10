@@ -1,0 +1,52 @@
+import type { ComponentChildren } from "preact";
+
+import { Mark } from "./Mover";
+import { type Side, sideOf } from "./progress";
+import "./tasklist.css";
+import { type Line, type TaskItem, TaskRow } from "./TaskRow";
+
+const GROUPS: [Side, string][] = [
+  ["you", "Your move"],
+  ["agent", "With agents"],
+  ["wait", "Waiting on others"],
+  ["none", "No move known"],
+];
+
+/**
+ * TaskList is tasks by whose move it is, the given order kept inside each
+ * group, and no empty group. It is for open tasks: a done one owes no move,
+ * so a page folds those itself. The functions give each row its parts.
+ */
+export function TaskList<T extends TaskItem>(props: {
+  tasks: T[];
+  project: string;
+  lines?: (t: T) => Line[];
+  action?: (t: T) => ComponentChildren;
+  onEdit?: (t: T) => (() => void) | undefined;
+  children?: (t: T) => ComponentChildren;
+}) {
+  const { tasks, project, lines, action, onEdit, children } = props;
+  return (
+    <div class="f-groups">
+      {GROUPS.map(([side, name]) => {
+        const rows = tasks.filter((t) => sideOf(t.progress, t.mine) === side);
+        if (rows.length === 0) return null;
+        return (
+          <section key={side} class="f-group" data-side={side} aria-label={name}>
+            <h3>
+              <Mark side={side} />
+              {name} <span class="n">{rows.length}</span>
+            </h3>
+            <ul class="f-tasks">
+              {rows.map((t) => (
+                <TaskRow key={t.task?.id} item={t} project={project} under={side} lines={lines?.(t)} action={action?.(t)} onEdit={onEdit?.(t)}>
+                  {children?.(t)}
+                </TaskRow>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

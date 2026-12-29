@@ -1,0 +1,7 @@
+.f-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: var(--text-caption);
+  font-weight: 600;
+}

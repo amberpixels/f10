@@ -1,15 +1,19 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { expect, it } from "vitest";
 
-const dir = join(import.meta.dirname, "/");
-const sheets = readdirSync(dir).filter((f) => f.endsWith(".css"));
+const sheets = ["../kit", "../task"].flatMap((dir) => {
+  const at = join(import.meta.dirname, dir);
+  return readdirSync(at)
+    .filter((f) => f.endsWith(".css"))
+    .map((f) => join(at, f));
+});
 
 // A later skin is a set of tokens, so nothing here may name a colour, a font or a radius of its own.
 it("takes every colour, font and radius from a token", () => {
-  expect(sheets.length).toBeGreaterThan(10);
+  expect(sheets.length).toBeGreaterThan(25);
   for (const f of sheets) {
-    const css = readFileSync(dir + f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const css = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const own: string[] = [];
     for (const [, prop, value] of css.matchAll(/([\w-]+):\s*([^;{}]+);/g)) {
       const literal =
@@ -20,6 +24,6 @@ it("takes every colour, font and radius from a token", () => {
       if (literal) own.push(`${prop}: ${value}`);
     }
     // the veil behind a side panel has no token in the design
-    expect(own, f).toEqual(f === "sidepanel.css" ? ["background: rgb(12 35 36 / 0.45)", "background: rgb(20 21 28 / 0.55)"] : []);
+    expect(own, f).toEqual(basename(f) === "sidepanel.css" ? ["background: rgb(12 35 36 / 0.45)", "background: rgb(20 21 28 / 0.55)"] : []);
   }
 });

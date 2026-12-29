@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { DayTaskState, type Day, type DayCandidate, type DayTask } from "../../../gen/f10/v1/day_pb";
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
+import { useAction } from "../action";
 import { message, P } from "../api";
 import { blocksOf, dashboardOf, fileReader, templateOf } from "../custom/dashboard";
 import type { DayCall, DayChange } from "../custom/dayActions";
@@ -14,11 +15,12 @@ import { caller, can } from "../session";
 import { api, bound, boardChanged, dayChanged, failing, project as current, projects, rememberTitles, setProject, sourceOf } from "../store";
 import { NextLine } from "./Board";
 import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, TaskList, useFollow } from "./common";
-import { Refused, useAction } from "./Actions";
+import { Refused } from "./Actions";
 import { PickLine } from "./Pick";
 import { ServerChips } from "./Servers";
-import { Bar } from "./Bar";
-import { bundleActions, Members, type BundleActions } from "./Bundle";
+import { Bundle, type BundleActions } from "../task/Bundle";
+import { TaskProgress } from "../task/TaskProgress";
+import { bundleActions } from "./bundle";
 
 type Change = DayChange;
 
@@ -393,12 +395,12 @@ function TaskCard(props: { day: Day; task: DayTask; index: number; project: stri
           after <TaskList tasks={task.after} project={project} />
         </p>
       )}
-      {/* a finished task keeps its bar while a declared part leaves work, or to list its earlier parts */}
+      {/* a finished task keeps its steps while a declared part leaves work, or to list its earlier parts */}
       {task.progress && (planned(task) || task.progress.step !== "done" || task.progress.parts.length > 0) && (
-        <Bar progress={task.progress} project={project} parts />
+        <TaskProgress progress={task.progress} project={project} parts />
       )}
-      {/* a bundle is one card that opens to its members, each with its own bar and sign-off */}
-      <Members members={task.members} project={project} actions={planned(task) ? actions?.bundle?.(id(task)) : undefined} />
+      {/* a bundle is one card that opens to its members, each with its own steps and sign-off */}
+      <Bundle members={task.members} project={project} actions={planned(task) ? actions?.bundle?.(id(task)) : undefined} />
       {planned(task) && !task.progress && task.stage && <p class="muted small">now {task.stage}</p>}
       {planned(task) &&
         (task.progress ? task.next?.command && <NextLine next={{ ...task.next, text: "" }} /> : <NextLine next={task.next} />)}
@@ -418,7 +420,7 @@ export function dayAfter(date: string): string {
 
 /**
  * Candidates lists the head of the pool: the tasks that could join the
- * Day, closest to done first, each with its bar and why it is there.
+ * Day, closest to done first, each with its steps and why it is there.
  */
 function Candidates({ day, project, actions }: { day: Day; project: string; actions?: DayActions }) {
   if (day.candidates.length === 0) return null;
@@ -438,7 +440,7 @@ function Candidates({ day, project, actions }: { day: Day; project: string; acti
           Add to today
         </button>
       )}
-      {!c.removed && c.progress && <Bar progress={c.progress} project={project} />}
+      {!c.removed && c.progress && <TaskProgress progress={c.progress} project={project} />}
     </li>
   );
   return (

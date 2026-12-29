@@ -1,0 +1,15 @@
+.f-signoff,
+.f-signoff > .naming {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.f-signoff > .naming {
+  align-items: end;
+}
+
+.f-signoff > .f-notice {
+  flex-basis: 100%;
+}

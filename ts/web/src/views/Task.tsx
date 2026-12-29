@@ -17,8 +17,10 @@ import { href } from "../router";
 import { caller, can } from "../session";
 import { api, openAsks, rememberTitles, runs } from "../store";
 import { Actions, taskAsks } from "./Actions";
-import { Bar } from "./Bar";
-import { bundleActions, Members, SignOffLine } from "./Bundle";
+import { Bundle } from "../task/Bundle";
+import { SignOff } from "../task/SignOff";
+import { TaskProgress } from "../task/TaskProgress";
+import { bundleActions } from "./bundle";
 import { NextLine } from "./Board";
 import {
   Checks,
@@ -233,7 +235,7 @@ function offersAnswer(card: TaskCard): boolean {
 /** RunRead is one answer of the run status, and key names the task it answers for. */
 /**
  * PartTick declares the task's open request part one: the merge then leaves
- * the task open, and its bar says what is left. Unticking takes it back.
+ * the task open, and its progress says what is left. Unticking takes it back.
  */
 export function PartTick(props: { card: TaskCard; project: string; task: string; done: () => void }) {
   const onCard = !!props.card.progress?.declared;
@@ -437,7 +439,7 @@ export function TaskView(props: { root: string; task: string }) {
           {card && <StaleTag source="tracker" />}
           {card?.pr && <StaleTag source="host" />}
         </p>
-        <Bar progress={card?.progress} project={root} parts />
+        <TaskProgress progress={card?.progress} project={root} parts wide />
         {card?.inBundle && (
           <p class="small">
             Ships with <TaskLink task={card.inBundle} project={root} />, whose merge finishes it.
@@ -446,11 +448,11 @@ export function TaskView(props: { root: string; task: string }) {
         {/* a lead's own sign-off is in its member list below */}
         {card && !card.bundle && (
           <p class="small">
-            <SignOffLine task={task} signOff={card.signOff} actions={bundleActions(root, "", () => setActed((n) => n + 1))} />
+            <SignOff task={task} signOff={card.signOff} actions={bundleActions(root, "", () => setActed((n) => n + 1))} />
           </p>
         )}
         {card?.bundle && (
-          <Members members={card.bundle.members} project={root} actions={bundleActions(root, task, () => setActed((n) => n + 1))} open />
+          <Bundle members={card.bundle.members} project={root} actions={bundleActions(root, task, () => setActed((n) => n + 1))} open />
         )}
         <SourceNotice />
         {url && (

@@ -14,7 +14,7 @@ import { P as procs } from "../api";
 import { groupRuns, moved, R_MAX, R_MIN, radius, sizeText, WARN_MS, windowText, windowWarning } from "../day";
 import { caller } from "../session";
 import { api, dayChanged } from "../store";
-import { membersSummary, type BundleActions } from "./Bundle";
+import { bundleSummary, type BundleActions } from "../task/Bundle";
 import { DayBody, DayView, Timeline, TIMELINE_MAX, type DayActions } from "./Day";
 
 const P = "github.com/acme/widgets";
@@ -567,11 +567,11 @@ describe("a bundle in the Day", () => {
   };
 
   it("counts the tasks and where their sign-offs stand", () => {
-    expect(membersSummary(members())).toBe("3 tasks: 1 accepted, 1 waiting");
-    expect(membersSummary(members().slice(0, 1))).toBe("1 task");
+    expect(bundleSummary(members())).toBe("3 tasks ship together: 1 accepted, 1 waiting");
+    expect(bundleSummary(members().map((m) => ({ ...m, signOff: undefined })))).toBe("3 tasks ship together");
   });
 
-  it("is one circle and one card that opens to its members, each with its own bar and sign-off", () => {
+  it("is one circle and one card that opens to its members, each with its own steps and sign-off", () => {
     const d = bundled();
     const plain = day();
     const circles = (x: Day) => mount(<Timeline day={x} />).querySelectorAll("circle").length;
@@ -579,19 +579,19 @@ describe("a bundle in the Day", () => {
 
     const root = mount(<DayBody day={d} project={P} now={0} actions={noop} />);
     const card = root.querySelector("#day-task-FT-2")!;
-    expect(card.querySelector(".bundle > summary")!.textContent).toBe("3 tasks: 1 accepted, 1 waiting");
+    expect(card.querySelector(".f-bundle summary")!.textContent).toBe("3 tasks ship together: 1 accepted, 1 waiting");
 
-    const rows = [...card.querySelectorAll(".bundle-member")];
+    const rows = [...card.querySelectorAll(".f-bundle .f-row")];
     expect(rows.map((r) => r.getAttribute("data-member"))).toEqual(["FT-2", "FT-21", "FT-22"]);
-    expect(rows.map((r) => r.querySelector(".bar")?.getAttribute("data-step"))).toEqual(["reviewed", "ready", "reviewed"]);
-    expect(rows.map((r) => r.querySelector(".signoff .tag")?.textContent ?? "")).toEqual(["", "accepted by Ann", "waits for Bo"]);
-    expect(rows[2].textContent).toContain("merged in as");
+    expect(rows.map((r) => r.querySelector(".f-stepbox .name")?.textContent)).toEqual(["Reviewed", "Ready", "Reviewed"]);
+    expect(rows.map((r) => r.querySelector(".f-signoff .f-tag")?.textContent ?? "")).toEqual(["", "Accepted by Ann", "Bo has to accept it"]);
+    expect(rows[2].querySelector('a[href="https://example.com/pull/61"]')).not.toBeNull();
 
     // the card's own move names the task and the person
-    expect(card.querySelector(":scope > .bar")!.textContent).toContain("waiting for Bo to sign off");
+    expect(card.querySelector(":scope > .f-progress")!.textContent).toContain("waiting for Bo to sign off");
 
     // a task shipped alone opens to nothing
-    expect(root.querySelector("#day-task-FT-3 .bundle")).toBeNull();
+    expect(root.querySelector("#day-task-FT-3 .f-bundle")).toBeNull();
   });
 
   it("records a sign-off with one call, and draws no tick for a caller who may not", async () => {
@@ -603,13 +603,13 @@ describe("a bundle in the Day", () => {
     });
 
     const readOnly = mount(<DayBody day={bundled()} project={P} now={0} actions={noop} />);
-    expect(readOnly.querySelector(".bundle button")).toBeNull();
-    expect(readOnly.querySelector(".signoff-who")).toBeNull();
+    expect(readOnly.querySelector(".f-bundle button")).toBeNull();
+    expect(readOnly.querySelector(".f-bundle form")).toBeNull();
 
     const root = mount(<DayBody day={bundled()} project={P} now={0} actions={{ ...noop, bundle }} />);
-    const rows = [...root.querySelectorAll("#day-task-FT-2 .bundle-member")];
+    const rows = [...root.querySelectorAll("#day-task-FT-2 .f-bundle .f-row")];
 
-    (rows[2].querySelector('button[aria-label="Mark FT-22 accepted by Bo"]') as HTMLButtonElement).click();
+    (rows[2].querySelector('button[aria-label="Mark accepted: FT-22, by Bo"]') as HTMLButtonElement).click();
     (rows[1].querySelector('button[aria-label="Take back the acceptance of FT-21"]') as HTMLButtonElement).click();
     await tick();
     await tick();
@@ -619,7 +619,9 @@ describe("a bundle in the Day", () => {
     ]);
 
     // nobody has to accept the first member yet: the form names the person
-    const who = rows[0].querySelector(".signoff-who form") as HTMLFormElement;
+    (rows[0].querySelector(".f-signoff button") as HTMLButtonElement).click();
+    await tick();
+    const who = rows[0].querySelector(".f-signoff form") as HTMLFormElement;
     (who.querySelector('input[name="who"]') as HTMLInputElement).value = "Cy";
     who.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await tick();
@@ -635,11 +637,11 @@ describe("a bundle in the Day", () => {
 
     const bundle = (): BundleActions => ({ give: async () => undefined, needs: async () => undefined });
     const root = mount(<DayBody day={d} project={P} now={0} actions={{ ...noop, bundle }} />);
-    const rows = [...root.querySelectorAll("#day-task-FT-2 .bundle-member")];
+    const rows = [...root.querySelectorAll("#day-task-FT-2 .f-bundle .f-row")];
 
     expect(rows.length).toBe(3);
-    expect(rows.every((r) => r.querySelector(".bar")?.getAttribute("data-step") === "done")).toBe(true);
-    expect(root.querySelector("#day-task-FT-2 .bundle button")).toBeNull();
+    expect(rows.every((r) => r.querySelector(".f-stepbox .name")?.textContent === "Done")).toBe(true);
+    expect(root.querySelector("#day-task-FT-2 .f-bundle button")).toBeNull();
   });
 
   it("asks the server to sign off and reads the Day again with no host check", async () => {
@@ -652,7 +654,7 @@ describe("a bundle in the Day", () => {
     await tick();
     await tick();
 
-    (root.querySelector('button[aria-label="Mark FT-22 accepted by Bo"]') as HTMLButtonElement).click();
+    (root.querySelector('button[aria-label="Mark accepted: FT-22, by Bo"]') as HTMLButtonElement).click();
     await tick();
     await tick();
 

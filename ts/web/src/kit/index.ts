@@ -1,11 +1,16 @@
-// The controls every page shares. Each brings its own styles.
+// The controls and plain parts every page shares. Each brings its own styles.
 export { Button, type ButtonProps, IconButton, type IconButtonProps } from "./Button";
 export { Checkbox } from "./Checkbox";
+export { Count } from "./Count";
 export { DateField } from "./DateField";
+export { EmptyState } from "./EmptyState";
+export { Facts } from "./Facts";
 export { Field, type FieldProps } from "./Field";
 export { Fold } from "./Fold";
 export { Icon, type IconName } from "./Icon";
+export { Log } from "./Log";
 export { Menu, type MenuItem } from "./Menu";
+export { Notice } from "./Notice";
 export { OptionGroup } from "./OptionGroup";
 export type { Choice, Option } from "./options";
 export { Popover } from "./Popover";
@@ -13,4 +18,6 @@ export { SearchField, type Suggestion } from "./SearchField";
 export { Segmented } from "./Segmented";
 export { Select } from "./Select";
 export { SidePanel } from "./SidePanel";
+export { type Column, Table } from "./Table";
+export { Tag, type Tone } from "./Tag";
 export { Tooltip } from "./Tooltip";

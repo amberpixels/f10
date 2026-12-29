@@ -6,6 +6,7 @@ import type { KnownProject } from "../../../gen/f10/v1/projects_pb";
 import { PhaseStatus, type RunStatus } from "../../../gen/f10/v1/runs_pb";
 import { ago, clockTime, phaseWord } from "../format";
 import { href } from "../router";
+import { prNumber } from "../task/links";
 import { bound, failing, following, prTitle, project as current, projects, sourceOf, sources, taskTitle } from "../store";
 
 /** What TaskLink needs of a task: the proto's TaskRef, or an id alone. */
@@ -39,12 +40,7 @@ export function TaskLink({ task, project }: { task: TaskLike; project: string })
   );
 }
 
-/** prNumber is a request's number, read off its address when it has no other. */
-export function prNumber(pr: PrLike): number {
-  if (pr.number) return pr.number;
-  const m = /\/(?:pull|merge_requests)\/(\d+)/.exec(pr.url ?? "");
-  return m ? Number(m[1]) : 0;
-}
+export { prNumber };
 
 /** With bare set the title is left out, where the line beside it already says it. */
 export function PrName({ pr, project, bare }: { pr: PrLike; project: string; bare?: boolean }) {

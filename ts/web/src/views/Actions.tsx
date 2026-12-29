@@ -4,9 +4,10 @@ import type { Ask } from "../../../gen/agents/v1/asks_pb";
 import { CardActionKind, type CardAction, type TaskCard } from "../../../gen/f10/v1/artifacts_pb";
 import type { Caller } from "../../../gen/f10/v1/daemon_pb";
 import { StartMode, type FinishPreview } from "../../../gen/f10/v1/runs_pb";
-import { P, refusal, type Refusal } from "../api";
+import { useAction } from "../action";
+import { P, type Refusal } from "../api";
 import { caller, can } from "../session";
-import { api, openAsks, refreshAsks, refreshRuns } from "../store";
+import { api, openAsks, refreshAsks } from "../store";
 import { PrLink, Section, TaskList } from "./common";
 import { AskForm, sendAnswer } from "./Inbox";
 import { startReply } from "./Start";
@@ -43,30 +44,6 @@ export function Refused({ error }: { error: Refusal | null }) {
       {error.fix && <p class="small">Fix: {error.fix}</p>}
     </div>
   );
-}
-
-/**
- * useAction runs one call, and keeps its progress and its refusal. Its result
- * goes to report, which the card keeps: a finished action often leaves the
- * card's next read, so a result kept here would go with its button.
- */
-export function useAction(report?: (done: string) => void) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<Refusal | null>(null);
-  async function run(f: () => Promise<string>) {
-    setBusy(true);
-    setError(null);
-    try {
-      const said = await f();
-      if (said) report?.(said);
-      void refreshRuns();
-    } catch (e) {
-      setError(refusal(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return { busy, error, run };
 }
 
 function Button(props: { label: string; busy: string; report: (done: string) => void; act: () => Promise<string> }) {
