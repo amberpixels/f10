@@ -5,11 +5,12 @@ import type { Day } from "../../../gen/f10/v1/day_pb";
 import type { DashboardTheme } from "../../../gen/f10/v1/projects_pb";
 import { message } from "../api";
 import { href, navigate } from "../router";
+import { scheme } from "../scheme";
 import { DAY_ACTIONS, dayCall, type DayCall } from "./dayActions";
 import { DAY_DATA_SUPPORTED, DAY_DATA_VERSION, dayData } from "./dayData";
 import type { ReadFile } from "./dashboard";
-import { TOKENS } from "./theme";
-import { cssRefs, dirOf, FRAME_PATH, HANDSHAKE, isRelative, normalize, type FrameFile, type FromFrame, type ToFrame } from "./protocol";
+import { drawn, TOKENS } from "./theme";
+import { cssRefs, dirOf, FRAME_PATH, HANDSHAKE, isRelative, normalize, type FrameFile, type FrameTheme, type FromFrame, type ToFrame } from "./protocol";
 
 /** What one template may bring in all, so a large one cannot exhaust a phone's tab. */
 export const MAX_TEMPLATE_BYTES = 24 << 20;
@@ -155,9 +156,18 @@ export function DayTemplate(props: {
   const [height, setHeight] = useState(0);
   const frame = useRef<HTMLIFrameElement>(null);
   const post = useRef<((m: ToFrame) => void) | null>(null);
+  const themed = useRef("");
   const live = useRef({ day, perform });
   live.current = { day, perform };
 
+  /** look is the theme to send, null when the frame has it already. */
+  const look = (): FrameTheme | null => {
+    const now: FrameTheme = { colors: coloursNow(theme), scheme: scheme.peek() };
+    const key = JSON.stringify(now);
+    if (key === themed.current) return null;
+    themed.current = key;
+    return now;
+  };
   const data = () => dayData(project, live.current.day, live.current.perform ? [...DAY_ACTIONS] : []);
 
   useEffect(() => {
@@ -228,13 +238,14 @@ export function DayTemplate(props: {
     const link = (props.link ?? channel)(frame.current, receive, () => fail("The template left its page."));
     close = link.close;
     post.current = link.post;
+    themed.current = "";
     link.post({
       kind: "init",
       version: bundle.version,
       html: bundle.html,
       base: bundle.base,
       files: bundle.files,
-      theme: { colors: coloursNow(theme) },
+      theme: look()!,
       data: data(),
     });
     return () => {
@@ -249,6 +260,14 @@ export function DayTemplate(props: {
   useEffect(() => {
     if (phase.is === "running") post.current?.({ kind: "data", data: data() });
   }, [day, !!perform, phase.is]);
+
+  // after the page's own colours changed, so the frame never gets the old set
+  const redrawn = drawn.value;
+  useEffect(() => {
+    if (phase.is !== "running" || !post.current) return;
+    const now = look();
+    if (now) post.current({ kind: "theme", theme: now });
+  }, [redrawn, phase.is]);
 
   if (phase.is === "mismatch") {
     return (

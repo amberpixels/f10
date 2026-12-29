@@ -23,6 +23,8 @@
     "@codemirror/view": "6.44.1",
     "@connectrpc/connect": "2.3.0",
     "@connectrpc/connect-web": "2.3.0",
+    "@fontsource-variable/atkinson-hyperlegible-mono": "6.0.0",
+    "@fontsource-variable/atkinson-hyperlegible-next": "6.0.0",
     "@leeoniya/ufuzzy": "1.0.19",
     "@lezer/highlight": "1.2.5",
     "@pierre/diffs": "1.7.2",

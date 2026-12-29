@@ -231,15 +231,21 @@ func (r *Resolved) declared(key, value string, exts []string, what string) (stri
 	return "", false
 }
 
-// The stylesheet's own colours, which a declared one is read against.
+// The design's own colours, which a declared one is read against.
 var (
 	lightDefaults = map[string]string{
-		"bg": "#f7f5f1", "surface": "#ffffff", "text": "#1d1a16", "muted": "#6b645b", "line": "#e2ddd5",
-		"accent": "#b86e0d", "accent-text": "#ffffff", "ok": "#2f7d3a", "bad": "#b3261e", "warn": "#9a6400",
+		"frame": "#2b6869", "frame-text": "#ffffff", "bg": "#f5f7f3", "surface": "#ffffff",
+		"stripe": "#eaeee8", "raised": "#dde3dc", "text": "#182424", "muted": "#4c5a57",
+		"line": "#cbd3cb", "line-strong": "#74827d", "accent": "#ffd54a", "accent-text": "#182424",
+		"agent": "#2f4fb8", "ok": "#1c6b3c", "warn": "#8a4500", "bad": "#a82a22",
+		"merged": "#6a3d9c", "focus": "#2f4fb8",
 	}
 	darkDefaults = map[string]string{
-		"bg": "#16130f", "surface": "#211d18", "text": "#efe9e1", "muted": "#a49b8f", "line": "#3a342c",
-		"accent": "#f0a23a", "accent-text": "#16130f", "ok": "#6cc77a", "bad": "#ff8a80", "warn": "#f0c060",
+		"frame": "#1e1f29", "frame-text": "#f8f8f2", "bg": "#282a36", "surface": "#323544",
+		"stripe": "#2e303e", "raised": "#44475a", "text": "#f8f8f2", "muted": "#bcc1d8",
+		"line": "#44475a", "line-strong": "#878eb0", "accent": "#e6db74", "accent-text": "#21222c",
+		"agent": "#8be9fd", "ok": "#50fa7b", "warn": "#ffb86c", "bad": "#ff8080",
+		"merged": "#caa9fa", "focus": "#8be9fd",
 	}
 )
 
@@ -253,11 +259,24 @@ func (r *Resolved) contrast(key string, defaults, declared map[string]string) {
 		return
 	}
 
-	for _, pair := range [][2]string{{"text", "bg"}, {"text", "surface"}, {"accent-text", "accent"}} {
+	for _, pair := range [][2]string{
+		{"text", "bg"},
+		{"text", "surface"},
+		{"text", "stripe"},
+		{"text", "raised"},
+		{"accent-text", "accent"},
+		{"frame-text", "frame"},
+	} {
 		_, a := declared[pair[0]]
 		_, b := declared[pair[1]]
 
 		if !a && !b {
+			continue
+		}
+
+		// the client fits these to the declared colours when they are left out,
+		// so the design's own value is not what is drawn
+		if (pair[0] == "accent-text" && !a) || ((pair[1] == "stripe" || pair[1] == "raised") && !b) {
 			continue
 		}
 

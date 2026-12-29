@@ -7,8 +7,8 @@
 /** A file of the template: its bytes and what it is. */
 export type FrameFile = { type: string; bytes: Uint8Array };
 
-/** The page's colours by token, as drawn now: the project's where it set one, else the built-in. */
-export type FrameTheme = { colors: Record<string, string> };
+/** The page's colours by token, as drawn now: the project's where it set one, else the built-in. scheme is the set in use. */
+export type FrameTheme = { colors: Record<string, string>; scheme: "light" | "dark" };
 
 export type ToFrame =
   | {
@@ -24,6 +24,7 @@ export type ToFrame =
       data: unknown;
     }
   | { kind: "data"; data: unknown }
+  | { kind: "theme"; theme: FrameTheme }
   | { kind: "result"; id: number; ok: boolean; error?: string };
 
 export type FromFrame =

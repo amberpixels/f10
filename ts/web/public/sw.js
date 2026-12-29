@@ -1,6 +1,6 @@
 // The service worker keeps the app shell for a fast reopen and shows ask
 // notifications. It never caches an API call: those carry live state.
-const CACHE = "f10-shell-v1";
+const CACHE = "f10-shell-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/icon-192.png"];
 
 self.addEventListener("install", (e) => {

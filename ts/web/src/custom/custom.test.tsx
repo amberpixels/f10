@@ -21,6 +21,7 @@ import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
 import { build, contentHeight, Refused, start, type Runner } from "../frame/page";
 import { navigate, route } from "../router";
+import { scheme } from "../scheme";
 import { caller } from "../session";
 import { api, projects, runs, setProject } from "../store";
 import { DayBody, DayView } from "../views/Day";
@@ -30,7 +31,7 @@ import { dayCall, DAY_ACTIONS, type DayCall } from "./dayActions";
 import { dayData } from "./dayData";
 import { DayTemplate, loadTemplate, Mismatch, READY_MS, type Link } from "./host";
 import { cssRefs, cssWith, FRAME_PATH, normalize, type FromFrame, type ToFrame } from "./protocol";
-import { applyColors, logo, Theme, themedProject } from "./theme";
+import { applyColors, drawn, fillIn, logo, Theme, themedProject } from "./theme";
 
 const P = "github.com/acme/widgets";
 
@@ -165,6 +166,7 @@ afterEach(() => {
   runs.value = null;
   projects.value = [];
   logo.value = "";
+  scheme.value = "light";
   navigate("/");
 });
 
@@ -441,7 +443,7 @@ describe("the frame", () => {
       html: b.html,
       base: b.base,
       files: b.files,
-      theme: { colors: { accent: "#0b5cad" } },
+      theme: { colors: { accent: "#0b5cad" }, scheme: "light" },
       data,
     });
     return {
@@ -534,7 +536,7 @@ describe("the frame", () => {
         base: "",
         html: `<body class="wide"><img id="a" src="a.svg"><img id="b" src="gone.svg"><img id="c" src="data:image/png;base64,AA"></body>`,
         files: { "a.svg": { type: "image/svg+xml", bytes: new TextEncoder().encode("<svg/>") } },
-        theme: { colors: {} },
+        theme: { colors: {}, scheme: "light" },
         data: null,
       },
       runHere,
@@ -566,6 +568,23 @@ describe("the built-in page around a template", () => {
     const root = mount(view(o.day ?? day()));
     return { root, frame, perform, redraw: (d: Day) => render(view(d), root) };
   }
+
+  it("tells the frame when the page is drawn in other colours, and only then", async () => {
+    const { frame } = host();
+    await settle();
+    frame.say({ kind: "ready" });
+    await settle();
+    expect(frame.of("init")[0].theme.scheme).toBe("light");
+    drawn.value++;
+    await settle();
+    expect(frame.of("theme")).toEqual([]);
+
+    scheme.value = "dark";
+    document.documentElement.style.setProperty("--bg", "#282a36");
+    drawn.value++;
+    await settle();
+    expect(frame.of("theme")).toEqual([{ kind: "theme", theme: { scheme: "dark", colors: expect.objectContaining({ bg: "#282a36" }) } }]);
+  });
 
   it("hands the frame the template's files, the colours and the Day", async () => {
     const { root, frame } = host();
@@ -816,6 +835,51 @@ describe("a project's layout", () => {
 
 describe("a project's theme", () => {
   const theme = create(DashboardThemeSchema, { colors: { accent: "#0b5cad", bg: "#ffffff" }, dark: { accent: "#7ab8ff" } });
+
+  describe("fills in what an older theme could not name", () => {
+    const TOKENS_CSS = readFileSync(resolve(__dirname, "../../../../docs/design-system/tokens.css"), "utf8");
+    const builtin = (set: "light" | "dark") => {
+      const block = TOKENS_CSS.split(`[data-theme="${set}"] {`)[1].split("\n}")[0];
+      return (t: string) => new RegExp(`--${t}: (#[0-9a-f]{6});`).exec(block)?.[1] ?? "";
+    };
+    const light = builtin("light");
+
+    it("gives an accent the text that reads better on it", () => {
+      expect(fillIn({ accent: "#0b5cad" }, light, false)).toEqual({ "accent-text": "#ffffff" });
+      expect(fillIn({ accent: "#ffe08a" }, light, false)).toEqual({});
+      expect(fillIn({ accent: "#0b5cad" }, builtin("dark"), true)).toEqual({ "accent-text": "#ffffff" });
+      expect(fillIn({ accent: "hsl(210 80% 30%)" }, light, false)).toEqual({ "accent-text": "#ffffff" });
+      expect(fillIn({ accent: "hsl(210 80% 70%)" }, builtin("dark"), true)).toEqual({});
+      expect(fillIn({ accent: "#0b5cad", "accent-text": "#000000" }, light, false)).toEqual({});
+    });
+
+    it("keeps the built-in hues on a ground they read on", () => {
+      const cream = fillIn({ bg: "#fbf3e4", surface: "#fffaf0", text: "#3a2a1a" }, light, false);
+      expect(Object.keys(cream).sort()).toEqual(["line", "line-strong", "raised", "stripe"]);
+    });
+
+    it("lifts every colour of words on a ground they do not", () => {
+      const night = fillIn({ bg: "#101418", surface: "#1e1e2e", text: "#cdd6f4" }, light, false);
+      for (const t of ["muted", "agent", "ok", "warn", "bad", "merged", "focus"]) {
+        expect(night[t]).toBe(`color-mix(in srgb, ${light(t)} 50%, var(--text))`);
+      }
+    });
+
+    it("changes only the new names on a ground it cannot measure", () => {
+      const some = fillIn({ surface: "rgb(20 20 30)", text: "#ffffff" }, light, false);
+      expect(some.agent).toContain("color-mix");
+      expect(some.ok).toBeUndefined();
+    });
+
+    it("gives way to a declared colour, and goes when the project does", () => {
+      const el = document.documentElement;
+      applyColors(el, create(DashboardThemeSchema, { colors: { bg: "#101418", text: "#ffffff", stripe: "#222222" } }), false);
+      expect(el.style.getPropertyValue("--stripe")).toBe("#222222");
+      expect(el.style.getPropertyValue("--raised")).toContain("color-mix");
+      applyColors(el, undefined, false);
+      expect(el.style.getPropertyValue("--stripe") + el.style.getPropertyValue("--raised")).toBe("");
+    });
+  });
 
   it("sets the scheme's colours and clears the ones it does not set", () => {
     const el = document.documentElement;

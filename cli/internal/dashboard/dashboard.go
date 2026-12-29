@@ -36,8 +36,12 @@ type PageDecl struct {
 	Template string   `json:"template,omitempty" yaml:"template,omitempty"`
 }
 
-// Tokens are the colours the client's stylesheet draws everything from.
-var Tokens = []string{"bg", "surface", "text", "muted", "line", "accent", "accent-text", "ok", "bad", "warn"}
+// Tokens are the colours the client's stylesheet draws everything from, in the
+// design's order.
+var Tokens = []string{
+	"frame", "frame-text", "bg", "surface", "stripe", "raised", "text", "muted", "line", "line-strong",
+	"accent", "accent-text", "agent", "ok", "warn", "bad", "merged", "focus",
+}
 
 // FontRoles are the places a font goes.
 var FontRoles = []string{"body", "heading", "mono"}

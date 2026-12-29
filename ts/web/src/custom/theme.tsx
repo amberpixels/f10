@@ -3,11 +3,44 @@ import { useEffect } from "preact/hooks";
 
 import type { DashboardTheme } from "../../../gen/f10/v1/projects_pb";
 import { route } from "../router";
+import { scheme } from "../scheme";
 import { following, project as current } from "../store";
+import { contrast } from "./contrast";
 import { dashboardOf, fileReader, loadDashboard, type ReadFile } from "./dashboard";
 
-/** The colours of the stylesheet a project may set. */
-export const TOKENS = ["bg", "surface", "text", "muted", "line", "accent", "accent-text", "ok", "bad", "warn"];
+/** The colours of the stylesheet a project may set, in the design's order. */
+export const TOKENS = [
+  "frame",
+  "frame-text",
+  "bg",
+  "surface",
+  "stripe",
+  "raised",
+  "text",
+  "muted",
+  "line",
+  "line-strong",
+  "accent",
+  "accent-text",
+  "agent",
+  "ok",
+  "warn",
+  "bad",
+  "merged",
+  "focus",
+];
+
+/** The colours words are drawn in, which have to read on a project's own ground. */
+const WORDS = ["muted", "agent", "ok", "warn", "bad", "merged", "focus"];
+
+/** Those of WORDS a theme written before the design could not name. */
+const UNNAMED = ["agent", "merged", "focus"];
+
+/** What text has to reach on its ground. */
+const READABLE = 4.5;
+
+/** Counts each time the theme's colours were put on the page, so a reader of the drawn colours knows to read again. */
+export const drawn = signal(0);
 
 /** The places a project's font goes, each a custom property the stylesheet reads. */
 export const FONT_ROLES = ["body", "heading", "mono"];
@@ -30,15 +63,49 @@ export function themedProject(path: string, q: URLSearchParams, picked: string, 
 }
 
 /**
- * applyColors sets the theme's colours on el for the scheme in use and
- * clears the ones it does not set, so leaving a project leaves no colour.
+ * fillIn is the colours a project's set leaves out and the built-in ones
+ * would not fit, so a theme that names few colours still reads. builtin
+ * gives the stylesheet's own value of a token.
+ */
+export function fillIn(set: Record<string, string>, builtin: (token: string) => string, dark: boolean): Record<string, string> {
+  const out: Record<string, string> = {};
+
+  if (set.accent && !set["accent-text"]) {
+    const own = contrast(builtin("accent-text"), set.accent);
+    const white = contrast("#ffffff", set.accent);
+    // an accent that cannot be measured keeps white in light, which such themes were written against
+    if (own === undefined || white === undefined ? !dark : white > own) out["accent-text"] = "#ffffff";
+  }
+
+  if (!set.bg && !set.surface && !set.text) return out;
+  const intoSurface = (share: number) => `color-mix(in srgb, var(--text) ${share}%, var(--surface))`;
+  out.stripe = intoSurface(6);
+  out.raised = intoSurface(14);
+  out.line = intoSurface(20);
+  out["line-strong"] = intoSurface(60);
+  const grounds = ["surface", "bg"].map((t) => set[t] || builtin(t));
+  for (const t of WORDS) {
+    const own = builtin(t);
+    if (!own) continue;
+    const ratios = grounds.map((g) => contrast(own, g));
+    const reads = ratios.includes(undefined) ? !UNNAMED.includes(t) : ratios.every((r) => r! >= READABLE);
+    if (!reads) out[t] = `color-mix(in srgb, ${own} 50%, var(--text))`;
+  }
+  return out;
+}
+
+/**
+ * applyColors sets the theme's colours on el for the scheme in use, with
+ * what fillIn adds, and clears the rest, so leaving a project leaves no colour.
  */
 export function applyColors(el: HTMLElement, theme: DashboardTheme | undefined, dark: boolean) {
+  for (const t of TOKENS) el.style.removeProperty(`--${t}`);
   const set = (dark ? theme?.dark : theme?.colors) ?? {};
-  for (const t of TOKENS) {
-    if (set[t]) el.style.setProperty(`--${t}`, set[t]);
-    else el.style.removeProperty(`--${t}`);
-  }
+  if (Object.keys(set).length === 0) return;
+  // read with this element's own colours off, so the values are the stylesheet's
+  const sheet = getComputedStyle(el);
+  const all = { ...fillIn(set, (t) => sheet.getPropertyValue(`--${t}`).trim(), dark), ...set };
+  for (const t of TOKENS) if (all[t]) el.style.setProperty(`--${t}`, all[t]);
 }
 
 const family = (role: string) => `f10-${role}`;
@@ -81,6 +148,7 @@ export function Theme({ landing }: { landing: string }) {
   // the page says which project it shows: the address may name none, and a pick is stored late
   const proj = themedProject(path, q, current.value, landing, following.value);
   const theme = proj ? dashboardOf(proj)?.theme : undefined;
+  const dark = scheme.value === "dark";
 
   // read when the project changes, and again when one of its pages is opened
   useEffect(() => {
@@ -89,15 +157,10 @@ export function Theme({ landing }: { landing: string }) {
 
   useEffect(() => {
     const el = document.documentElement;
-    const scheme = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
-    const apply = () => applyColors(el, theme, !!scheme?.matches);
-    apply();
-    scheme?.addEventListener?.("change", apply);
-    return () => {
-      scheme?.removeEventListener?.("change", apply);
-      applyColors(el, undefined, false);
-    };
-  }, [theme]);
+    applyColors(el, theme, dark);
+    drawn.value = drawn.peek() + 1;
+    return () => applyColors(el, undefined, false);
+  }, [theme, dark]);
 
   const fonts = JSON.stringify(theme?.fonts ?? {});
   const logoName = theme?.logo ?? "";

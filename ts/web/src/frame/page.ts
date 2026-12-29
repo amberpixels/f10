@@ -32,6 +32,8 @@ export const fromBlob: Runner = (doc, name, file) =>
 
 function setTheme(doc: Document, theme: FrameTheme) {
   const style = doc.documentElement.style;
+  // a frame of another scheme than the page around it is given an opaque backdrop
+  style.setProperty("color-scheme", theme.scheme);
   for (const [k, v] of Object.entries(theme.colors)) style.setProperty(`--${k}`, v);
 }
 
@@ -115,7 +117,7 @@ export function start(win: Window, send: (m: FromFrame) => void, run: Runner = f
   const api: TemplateApi = {
     version: 0,
     data: null,
-    theme: { colors: {} },
+    theme: { colors: {}, scheme: "light" },
     onData: (fn) => {
       listeners.push(fn);
     },
@@ -155,6 +157,10 @@ export function start(win: Window, send: (m: FromFrame) => void, run: Runner = f
             failed(e);
           }
         }
+        return;
+      case "theme":
+        api.theme = m.theme;
+        setTheme(doc, m.theme);
         return;
       case "init":
         api.version = m.version;

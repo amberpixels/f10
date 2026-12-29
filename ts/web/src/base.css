@@ -1,0 +1,22 @@
+/* What the design's tokens leave open. Loaded after docs/design-system/tokens.css. */
+:root {
+  /* the packages name their families with "Variable" at the end */
+  --font-body: "Atkinson Hyperlegible Next Variable", Verdana, system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, Menlo, monospace;
+  /* until the attribute is set, the browser paints the page for the system's setting */
+  color-scheme: light dark;
+}
+
+[data-theme] {
+  /* over --raised, so a project's own reaches a key's edge */
+  --shadow-key: inset 0 -3px 0 var(--raised);
+  background: var(--bg);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
