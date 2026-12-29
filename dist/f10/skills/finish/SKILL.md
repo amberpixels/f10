@@ -41,6 +41,7 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
 2. **Exit 10 is a sign-off somebody still owes**, and no question.
    The message names each task and the person who has to accept it, and nothing has changed.
    Print it and stop. The user records the acceptance with `f10 bundle signoff <task> --given`, or on the task's card, and runs finish again.
+   A sign-off is that person's word, so never record one yourself to get past the refusal: run `--given` only when the user says the person accepted the task.
    Pass `--ignore-signoffs` only when the user says to merge without it.
 3. **A task its own PR merged into another task's branch is not finished.**
    Finish cleans up and its report says which task it now ships with. The tracker's task stays open until that task's PR merges, so say that and offer nothing more.

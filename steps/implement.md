@@ -22,6 +22,7 @@ It says what changed, what proves it, the additions it wrote, and the decisions 
    When this run brings another task's work into the branch, by merging that task's branch or by building a fix for it, run `f10 bundle add <id>` once the work is in.
    The PR then names the task and its merge finishes it, because a bundle's members are never guessed from the PR's text.
    A PR merged into the branch on the host needs no command, because the bundle reads it from the host.
+   Who has to accept a task, and whether they did, is a person's word: never run `f10 bundle signoff` unless the user says so.
 
    **Lessons** (`docs/lore.md`) are recorded constraints on a file, things its code must keep true.
    If you edit a file the plan did not name, read its lessons beside the read that comes before its first edit.
