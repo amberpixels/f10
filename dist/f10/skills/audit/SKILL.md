@@ -356,8 +356,9 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
    - A closed task the description asks to change gets a new follow-up task.
    - **`After: <id>`** is the body's last line, only when the order is known and that task is open.
    - On GitHub and GitLab, each paragraph is one line, because a newline renders as `<br>`.
-3. **Properties** are set on create from the draft: the kind, the priority, labels, the assignee, the milestone, and the project's custom fields.
-   The custom fields are the **Properties** entries under `project.md → Tracker`, each passed as `--set <key>=<value>`.
+3. **Properties** are set on create from the draft.
+   The named ones are the kind, the priority, labels, the assignee and the milestone.
+   The project's custom fields are set too: they are the **Properties** entries under `project.md → Tracker`, each passed as `--set <key>=<value>`.
    The draft settles a property when the description states its value, or when a Properties entry or the capture overlay gives the rule that chooses it.
    One the draft does not settle stays unset, because a wrong value misfiles the task.
    - The assignee is the tracker's own name for the person, such as a login on GitHub or GitLab, because that is what the flag takes.
