@@ -61,7 +61,7 @@ export function fileHref(project: string, task: string, a: Artifact): string {
 const asksOf = (task: string) => (a: Ask) => a.labels.task?.toLowerCase() === task.toLowerCase() && ours(askProject(a));
 
 /** waitsOf is what must land before the task: the one it builds on first, and each once. */
-export function waitsOf(card?: TaskCard | null) {
+function waitsOf(card?: TaskCard | null) {
   if (!card) return [];
   return [...(card.after ? [card.after] : []), ...card.blockedBy.filter((b) => b.id !== card.after?.id)];
 }
@@ -151,7 +151,7 @@ function RunFlow({ status, asking }: { status: RunStatus; asking: boolean }) {
 }
 
 /** requestOf is the task's request, with the run's own read of it where one is newer than the saved board. */
-export function requestOf(card?: TaskCard | null, status?: RunStatus | null): PrLike | undefined {
+function requestOf(card?: TaskCard | null, status?: RunStatus | null): PrLike | undefined {
   const pr = card?.pr;
   const s = status?.shipment;
   if (!s?.pr) return pr;
@@ -187,7 +187,7 @@ function runLine(r: Run): string {
 type Place = { task: DayTask; at: number; of: number };
 
 /** placeIn is the task's place among the Day's open tasks, 0 for one that is finished there. */
-export function placeIn(tasks: DayTask[], id: string): Place | null {
+function placeIn(tasks: DayTask[], id: string): Place | null {
   const task = tasks.find((t) => t.task?.id.toLowerCase() === id.toLowerCase());
   const open = tasks.filter((t) => t.state !== DayTaskState.FINISHED);
   return task ? { task, at: open.indexOf(task) + 1, of: open.length } : null;

@@ -116,7 +116,7 @@ export function MovePanel(props: {
   // while the branch is looked for, nobody knows whether there is an agent to send to
   const unsure = !!review && here === undefined;
   const lead = keys.find((k) => !isSent(k));
-  const command = lead?.kind === "forward" ? lead.command : sent ? "" : card.next?.command;
+  const command = lead ? lead.command : sent ? "" : card.next?.command;
 
   const refused = a.error && (
     <Notice tone="bad" fix={a.error.fix}>
@@ -152,7 +152,7 @@ export function MovePanel(props: {
   return (
     <div class="f-move">
       {said && <Notice tone="ok">{said}</Notice>}
-      {asking && (keys.length > 0 || a.error || notes.length > 0) && (
+      {asking && (keys.length > 0 || a.error) && (
         <div class="keys" ref={open ? undefined : row}>
           {!open && buttons(false)}
           {refused}

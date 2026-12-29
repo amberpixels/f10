@@ -149,6 +149,8 @@ describe("whose move it is", () => {
       expect(root.querySelector("h2")!.textContent, name).toBe(heading);
       expect(keys(root), name).toEqual(all);
       expect(primary(root), name).toEqual(first);
+      // what it says it runs is what its first key runs
+      if (all[0] === "Resume") expect(root.querySelector("code")!.textContent).toBe("f10 resume FT-2");
     }
   });
 

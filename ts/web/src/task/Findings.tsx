@@ -26,7 +26,7 @@ export function settled(f: CardFinding): string {
 const waiting = (f: CardFinding) => ["Open", "Asks you"].includes(settled(f));
 
 /** The rounds of a task: the last one, the ones before it for the same request, and those of finished requests. */
-export type Rounds = { last?: FindingsRound; before: FindingsRound[]; old: FindingsRound[] };
+type Rounds = { last?: FindingsRound; before: FindingsRound[]; old: FindingsRound[] };
 
 /**
  * roundsOf sorts a card's rounds, each group newest first. The card lists the

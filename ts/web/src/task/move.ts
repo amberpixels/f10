@@ -62,7 +62,7 @@ export function keysOf(card: TaskCard, may: Allowed, o: { asking: boolean; here?
   const words = { step: card.progress?.step, open, again };
 
   const keys: TaskKey[] = [];
-  if (has(CardActionKind.RESUME) && may.resume) keys.push({ kind: "resume", label: "Resume", command: "" });
+  if (has(CardActionKind.RESUME) && may.resume) keys.push({ kind: "resume", label: "Resume", command: `f10 resume ${task}` });
 
   // an agent at work gets nothing sent over it: the message box is there for that
   const sends = may.forward && !o.asking && !asksYou(card.progress) && side !== "agent";

@@ -1,7 +1,7 @@
 import { STEPS } from "./progress";
 
 /** What a key does. forward sends a command to the task's agent. */
-export type KeyKind = "resume" | "finish" | "start" | "forward";
+type KeyKind = "resume" | "finish" | "start" | "forward";
 
 /** A TaskKey is one thing to do with a task: its words, and the command it runs. */
 export interface TaskKey {

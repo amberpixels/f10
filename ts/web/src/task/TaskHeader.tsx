@@ -8,15 +8,6 @@ import { STEPS } from "./progress";
 import { Steps } from "./Steps";
 import "./taskheader.css";
 
-/** BackLink is the way back above a page's title. */
-export function BackLink({ href, children }: { href: string; children: string }) {
-  return (
-    <a class="f-back" href={href}>
-      {children}
-    </a>
-  );
-}
-
 /** TaskHeader is the top of a task's page: its id and title, its places outside f10, and how far it is. */
 export function TaskHeader(props: {
   task: TaskLike;
@@ -34,7 +25,9 @@ export function TaskHeader(props: {
   if (at && at !== STEPS[STEPS.length - 1]) dates[at] = "Now";
   return (
     <header class="f-taskhead">
-      <BackLink href={back.href}>{back.label}</BackLink>
+      <a class="f-back" href={back.href}>
+        {back.label}
+      </a>
       <div>
         {task.title && (
           <span class="id" data-ref="task">

@@ -9,10 +9,10 @@ import { cap } from "./progress";
 import "./rows.css";
 
 /** A FileRow is one file by its kind, with what it says or when it was written. */
-export type FileRow = { file: Artifact; name: string; note: string };
+type FileRow = { file: Artifact; name: string; note: string };
 
 /** filesOf is a card's files: the newest of each kind, then the older ones. */
-export function filesOf(card: TaskCard): { now: FileRow[]; before: FileRow[] } {
+function filesOf(card: TaskCard): { now: FileRow[]; before: FileRow[] } {
   const now: FileRow[] = [];
   const before: FileRow[] = [];
   const add = (to: FileRow[], file: Artifact | undefined, name: string, note = "") => file && to.push({ file, name, note: note || when(file.modified) });
