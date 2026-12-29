@@ -73,9 +73,8 @@ export function DateField(props: {
     if (next !== value) props.onCommit(next);
   };
 
-  // The input is ours, not getInputProps: Zag takes the characters allowed from
-  // the locale, which drops the hyphens here, and reports an emptied field at once.
-  // Zag must not find it either: it would write a day of its own over the value and the typing.
+  // Not getInputProps: with it Zag drops the hyphens in this locale and reports an emptied field at once.
+  // Zag must not find the input either, or it writes a day of its own over the value and the typing.
   const input: JSX.IntrinsicElements["input"] = {
     id: `${id}-in`,
     name: props.name,

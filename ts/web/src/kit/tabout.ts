@@ -1,8 +1,8 @@
 type Props = { id?: unknown; onKeyDown?: unknown };
 
 /**
- * tabOut is an open list's key handler. Zag holds Tab inside the list; with
- * this, Tab closes it and goes on from its key, as in the browser's own select.
+ * tabOut is an open list's key handler. Tab closes the list and goes on from
+ * its key, as in the browser's own select. Zag alone holds Tab inside the list.
  */
 export function tabOut(content: Props, trigger: Props, setOpen: (open: boolean) => void) {
   return (e: KeyboardEvent) => {
