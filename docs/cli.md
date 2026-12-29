@@ -2368,10 +2368,10 @@ Checkouts of one repository are read once, from the first given; a repository na
   A row's `who.person` is the tracker assignee's person, else the request author's, else the first committer's; without a map, or with none matching, it is that identity as the source spelled it, so a tracker name and a host login stay two names until the map joins them.
   Where the tracker is the host's issues the assignee is a login, which `host` claims as well, so `tracker` is for a tracker of its own.
 
-  **Your tracker name** is learned where the map does not give it, so your own work is known with no map. It is the assignee of the tasks whose requests your host login authored, those open or merged in the last week.
+  **Your tracker name** is learned where the map does not give it, so your own work is known with no map. It is the assignee of the open tasks whose requests your host login authored. The saved board keeps it once those requests merge, until something on the board contradicts it.
   A name another login authored a request under too is left out, and so is one the map gives to somebody else. With two names left none is taken, because a wrong one would make a teammate's whole backlog yours.
   Where nothing gives the name, the Candidates page and `f10 day candidates` say so, with the entry to write.
-  When your only request is on a teammate's task and they have none of their own, their name can be taken for yours. An entry that gives the name to them (`{name: ben, tracker: Ben Kay}`) corrects it.
+  When your only request is on a teammate's task and they have none of their own, their name can be taken for yours, and stays so until they author a request under it. An entry that gives the name to them (`{name: ben, tracker: Ben Kay}`) corrects it.
 
   ```yaml
   ---

@@ -126,9 +126,10 @@ func authoredUnder(f Facts, rows []*row) []string {
 // learned is the one name of names that is the reader's beyond doubt. A name
 // the map claims, or one another login authored under too, is left out, and
 // with several left none is chosen: a wrong one would hand the reader a
-// teammate's whole backlog.
+// teammate's whole backlog. With none learned now, the one an earlier read
+// learned holds while nothing speaks against it.
 func learned(f Facts, rows []*row, names []string) string {
-	left := slices.DeleteFunc(slices.Clone(names), func(name string) bool {
+	doubtful := func(name string) bool {
 		return claimedBy(f.People, name) != nil || slices.ContainsFunc(rows, func(r *row) bool {
 			// a name that is some author's login is no tracker name
 			if r.Who.Author != "" && forge.SameLogin(r.Who.Author, name) {
@@ -138,11 +139,16 @@ func learned(f Facts, rows []*row, names []string) string {
 			return r.Lead == "" && r.Task != nil && strings.EqualFold(r.Task.Assignee, name) &&
 				r.Who.Author != "" && !forge.SameLogin(f.Viewer, r.Who.Author)
 		})
-	})
-
-	if len(left) != 1 {
-		return ""
 	}
 
-	return left[0]
+	left := slices.DeleteFunc(slices.Clone(names), doubtful)
+
+	switch {
+	case len(left) == 1:
+		return left[0]
+	case f.KnownAs != "" && !doubtful(f.KnownAs):
+		return f.KnownAs
+	default:
+		return ""
+	}
 }

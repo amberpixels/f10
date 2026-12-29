@@ -40,6 +40,10 @@ type Facts struct {
 	// Assignees says what the tracker names an assignee by, AssigneeLogins or
 	// AssigneeNames. It is "" on facts saved before it was kept
 	Assignees string `json:",omitempty"`
+	// KnownAs is the tracker name an earlier read learned for Viewer. A
+	// finished task leaves the list and its assignee with it, so the evidence
+	// goes when the reader's last open request merges
+	KnownAs string `json:",omitempty"`
 
 	// the feed's: what the host did in the window, each started task's
 	// other requests by id, and a local-only checkout's branch tips

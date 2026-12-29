@@ -123,5 +123,23 @@ func Merge(fresh lookaround.Facts, at time.Time, old Snapshot, kept bool) Snapsh
 		}
 	}
 
+	s.Facts.KnownAs = knownAs(s.Facts, at, old, kept)
+
 	return s
+}
+
+// knownAs is the tracker name to keep for the reader: the one these facts
+// teach, else the one old kept for the same login while nothing speaks
+// against it. The people map is the caller's, and wins when the board is read.
+func knownAs(f lookaround.Facts, at time.Time, old Snapshot, kept bool) string {
+	if f.Assignees == lookaround.AssigneeLogins {
+		return ""
+	}
+
+	f.People, f.KnownAs = nil, ""
+	if kept && old.Facts.Viewer == f.Viewer {
+		f.KnownAs = old.Facts.KnownAs
+	}
+
+	return lookaround.Derive(f, at, time.Time{}).Reader.Name
 }
