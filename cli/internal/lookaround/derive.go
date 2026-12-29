@@ -593,7 +593,7 @@ func planJudge(run *state.Run) bool {
 	return at >= 0 && implement > at
 }
 
-// stage applies the rules in order; withLocal says the local collector
+// stage applies the rules in order. withLocal says the local collector
 // ran, so an absence there is evidence. An ask and a block lie over the
 // place the row's own work reached, and only a landed part comes before them.
 func (r *row) stage(withLocal bool, since time.Time) {

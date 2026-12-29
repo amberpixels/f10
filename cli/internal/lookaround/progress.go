@@ -174,7 +174,7 @@ func AgentMove(run *state.Run) string {
 }
 
 // WithRun lays a live run over a progress read from a saved board, whose
-// run facts are as old as its last full read: a question the run asks is
+// run facts are as old as its last full read. A question the run asks is
 // the person's move, and a running one is the agent's.
 func (p Progress) WithRun(run *state.Run) Progress {
 	if run == nil || p.Step == StepDone {

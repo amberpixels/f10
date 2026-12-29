@@ -151,9 +151,9 @@ func alreadyMerged(ctx context.Context, dir, base string) bool {
 	return err == nil && own == tree
 }
 
-// seriesClosed reads the round's PR on the host, and says how it ended; a lookup that fails keeps
-// the series, since a wrongly closed one archives findings resolve still
-// needs. A round naming no PR ends when HEAD cannot reach its reviewed sha,
+// seriesClosed reads the round's PR on the host, and says how it ended. A
+// lookup that fails keeps the series, since a wrongly closed one archives
+// findings resolve still needs. A round naming no PR ends when HEAD cannot reach its reviewed sha,
 // and one recording neither stays.
 func seriesClosed(
 	ctx context.Context,

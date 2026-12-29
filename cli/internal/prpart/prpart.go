@@ -1,6 +1,6 @@
 // Package prpart is the rewrite that declares a request a part of its task,
-// so the merge leaves the task open. It reads and writes text alone; the
-// host call around it is reviews.DeclarePart.
+// so the merge leaves the task open. It reads and writes text alone, and
+// the host call around it is reviews.DeclarePart.
 package prpart
 
 import (

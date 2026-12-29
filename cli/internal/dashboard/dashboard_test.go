@@ -175,8 +175,8 @@ func TestDefaultsMatchTheStylesheet(t *testing.T) {
 	}
 }
 
-// A block that went away is still a name a project may write: the layout
-// loads, the block draws nothing and is named once, and a page left with
+// A block that went away is still a name a project may write. The layout
+// loads, and the block draws nothing and is named once. A page left with
 // no block shows its default ones.
 func TestAGoneBlockIsKnownAndNotDrawn(t *testing.T) {
 	t.Parallel()

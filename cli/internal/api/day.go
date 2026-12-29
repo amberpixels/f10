@@ -82,9 +82,9 @@ type daySources struct {
 	now   time.Time
 	zone  string
 	saved func() (lookaround.Board, bool)
-	// live is the machine's live runs, laid over each row's progress, and
-	// checkout the main checkout a run with no worktree is matched by; nil
-	// lays none
+	// live is the machine's live runs, laid over each row's progress. A nil
+	// one lays none. checkout is the main checkout, which matches a run
+	// with no worktree
 	live     func() []*state.Run
 	checkout string
 	// own is the saved board's rows that are the reader's, by key in upper
@@ -1169,8 +1169,8 @@ func (src daySources) liveRuns() []*state.Run {
 }
 
 // laterPart reports a task the Day recorded as merged whose board row has
-// gone on to a later part with a request of its own: a follow-up reopens
-// the task by itself.
+// a later part with a request of its own. A follow-up reopens the task by
+// itself.
 func laterPart(t day.Task, row lookaround.Row) bool {
 	p, pr := row.Progress, row.Where.PR
 	if t.State != day.Finished || p == nil || pr == nil || p.Step == lookaround.StepDone {

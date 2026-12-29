@@ -92,8 +92,8 @@ type cardSources struct {
 	refs    func(ids []string) map[string]ledger.TaskRef
 	tracker func(id string) *f10v1.Task // nil for a task the tracker does not give
 	ed      edition.Edition             // names the commands a row's next move is matched against
-	// live is the machine's live runs, laid over the row's progress, and
-	// checkout the main checkout a run with no worktree is matched by
+	// live is the machine's live runs, laid over the row's progress.
+	// checkout is the main checkout, which matches a run with no worktree
 	live     func() []*state.Run
 	checkout string
 	// clickMerges is the project letting a person's Finish in the dashboard merge

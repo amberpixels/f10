@@ -217,8 +217,8 @@ const (
 	markAhead   = "□"
 )
 
-// BarText is a task's bar as one line: six marks, the step with its round
-// and part, then whose move it is and what the move is, in words. A blocked
+// BarText is a task's bar as one line of words. It holds six marks and the
+// step with its round and part, then whose move it is. A blocked
 // bar says so and marks its step apart, so it reads with no colour. It is ""
 // for a task with no progress.
 func BarText(p *f10v1.Progress) string {
@@ -264,9 +264,9 @@ func BarText(p *f10v1.Progress) string {
 	return out
 }
 
-// MoverText is whose move it is and what it is: "you: sanity check and
-// merge", "agent: at review (5 of 9)", "blocked: waiting on FT-12". The
-// reader's own move says you. It is "" where nothing is owed.
+// MoverText is whose move it is and what it is, such as "agent: at review
+// (5 of 9)" or "blocked: waiting on FT-12". The reader's own move says you.
+// It is "" where nothing is owed.
 func MoverText(p *f10v1.Progress) string {
 	var who string
 
