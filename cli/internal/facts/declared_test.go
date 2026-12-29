@@ -1044,7 +1044,7 @@ func TestCandidatesKey(t *testing.T) {
 	}
 
 	// a list left out shows the default that still applies, and an empty one is off
-	one := buildWith(t, "---\ntracker:\n  kind: notion\ncandidates:\n  deeper: Later\n---\n# demo\n", "")
+	one := buildWith(t, "---\ntracker:\n  kind: notion\ncandidates:\n  deeper: [Later, ready]\n---\n# demo\n", "")
 	off := buildWith(t, "---\ncandidates:\n  deeper: []\n---\n# demo\n", "")
 
 	if one.Candidates.Backlog != nil || off.Candidates.Deeper == nil {
@@ -1061,7 +1061,7 @@ func TestCandidatesKey(t *testing.T) {
 		return ""
 	}
 
-	if got := shown(one, "candidates.backlog"); !strings.HasPrefix(got, "Todo, To do, Ready, Up next, Next") ||
+	if got := shown(one, "candidates.backlog"); !strings.HasPrefix(got, "Todo, To do, Up next, Next;") ||
 		!strings.HasSuffix(got, " | default") {
 		t.Errorf("the default beside the named status = %q", got)
 	}

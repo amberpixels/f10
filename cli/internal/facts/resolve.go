@@ -198,7 +198,7 @@ func (e *Effective) resolveCandidates(fm *layered) {
 		return
 	}
 
-	backlog, deeper := e.TrackerKind.candidateDefaults()
+	backlog, deeper := e.candidateDefaults()
 
 	for _, f := range []struct {
 		key      string
@@ -232,18 +232,20 @@ func (e *Effective) resolveCandidates(fm *layered) {
 // candidateDefaults says what the backlog and the deeper list read when the
 // project does not name them. The config reads no task, so a default that
 // turns on what the tasks carry names both cases.
-func (k TrackerKind) candidateDefaults() (string, string) {
+func (e *Effective) candidateDefaults() (string, string) {
 	const mine, nobodys = "the open tasks assigned to you", "the open tasks assigned to nobody"
 
-	switch k {
+	switch e.TrackerKind {
 	case TrackerGitHub:
-		return "the issue statuses in the planned category; with no issue statuses, " + mine,
-			"the issue statuses in the backlog category; with no issue statuses, " + nobodys
+		return "the issue statuses in the planned category, less any named for deeper; with no issue statuses, " + mine,
+			"the issue statuses in the backlog category, less any named for backlog; with no issue statuses, " + nobodys
 	case TrackerGitLab, TrackerFiles:
 		return mine, nobodys
 	default:
-		return strings.Join(DefaultBacklog, ", ") + "; where tasks are only open or closed, " + mine,
-			strings.Join(DefaultDeeper, ", ") + "; where tasks are only open or closed, " + nobodys
+		backlog, deeper := e.Candidates.Filled(DefaultBacklog, DefaultDeeper)
+
+		return strings.Join(backlog, ", ") + "; where tasks are only open or closed, " + mine,
+			strings.Join(deeper, ", ") + "; where tasks are only open or closed, " + nobodys
 	}
 }
 

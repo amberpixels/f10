@@ -91,7 +91,7 @@ func Settle(declared Declared, statuses []string, byCategory map[string]string) 
 			}
 		}
 
-		c.Backlog, c.Deeper = filled(declared, planned, later)
+		c.Backlog, c.Deeper = declared.Filled(planned, later)
 	case named:
 		c.Backlog, c.Deeper = Words(declared)
 	default:
@@ -105,29 +105,7 @@ func Settle(declared Declared, statuses []string, byCategory map[string]string) 
 // project's own, and the default words for a list it does not name. The
 // backlog's come first, then the deeper backlog's.
 func Words(declared Declared) ([]string, []string) {
-	return filled(declared, DefaultBacklog, DefaultDeeper)
-}
-
-// filled gives each list the project does not name its default, without the
-// statuses the project put in the other list.
-func filled(declared Declared, backlog, deeper []string) ([]string, []string) {
-	without := func(list, taken []string) []string {
-		return slices.DeleteFunc(slices.Clone(list), func(s string) bool { return has(taken, s) })
-	}
-
-	if declared.Backlog != nil {
-		backlog = declared.Backlog
-	} else {
-		backlog = without(backlog, declared.Deeper)
-	}
-
-	if declared.Deeper != nil {
-		deeper = declared.Deeper
-	} else {
-		deeper = without(deeper, declared.Backlog)
-	}
-
-	return backlog, deeper
+	return declared.Filled(DefaultBacklog, DefaultDeeper)
 }
 
 func has(list []string, word string) bool {

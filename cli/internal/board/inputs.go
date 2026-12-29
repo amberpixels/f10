@@ -576,7 +576,7 @@ func inputs(
 	}
 
 	in.Pool = func(ctx context.Context, listed []lookaround.Task) ([]lookaround.PoolTask, error) {
-		rows, err := stack.PoolRows(ctx, t, poolStatuses(t.Effective.Candidates, listed), PoolPage)
+		rows, err := stack.PoolRows(ctx, t, poolStatuses(t.Effective.Candidates, listed, t.Driver() != nil), PoolPage)
 		if err != nil {
 			return nil, err
 		}
@@ -686,8 +686,10 @@ const PoolPage = 1000
 // poolStatuses is the statuses the pool's read asks for: the project's own
 // when it names both lists. For a list it leaves out, a tracker whose listed
 // tasks carry statuses is asked for the default words. Any other is asked
-// for every open task, because that list's default is no status by name.
-func poolStatuses(declared facts.Candidates, listed []lookaround.Task) []string {
+// for every open task, because that list's default is no status by name. A
+// driver is asked by the words once the project names a status, whatever the
+// first page shows: it takes no call for every open task.
+func poolStatuses(declared facts.Candidates, listed []lookaround.Task, driver bool) []string {
 	if declared.Backlog != nil && declared.Deeper != nil {
 		return slices.Concat(declared.Backlog, declared.Deeper)
 	}
@@ -697,7 +699,7 @@ func poolStatuses(declared facts.Candidates, listed []lookaround.Task) []string 
 		statuses[i] = t.Status
 	}
 
-	if candidates.Named(statuses) {
+	if candidates.Named(statuses) || driver && len(declared.Backlog)+len(declared.Deeper) > 0 {
 		return slices.Concat(candidates.Words(declared))
 	}
 

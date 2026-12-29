@@ -205,3 +205,27 @@ func TestNamedFillsARowWithNoTask(t *testing.T) {
 		t.Errorf("FT-3 = %v, want the id alone", ref)
 	}
 }
+
+// A finished task is off the tracker's list, so its change is named from the
+// ledger, while a change keyed by its branch is no task.
+func TestNamedCoversTheChanges(t *testing.T) {
+	t.Parallel()
+
+	pr := &f10v1.PrRef{Number: 9}
+	pb := &f10v1.Board{Feed: &f10v1.Feed{Rows: []*f10v1.FeedRow{
+		{Key: "FT-2", Pr: pr}, {Key: "FT-3", Pr: pr}, {Key: "#7", Pr: pr}, {Key: "fix-typo"}, {Key: "FT-4"},
+	}}}
+
+	named(pb, func([]string) map[string]ledger.TaskRef {
+		return map[string]ledger.TaskRef{"FT-2": {ID: "FT-2", Title: "Second"}, "FT-4": {ID: "FT-4", Title: "Fourth"}}
+	})
+
+	var got []string
+	for _, r := range pb.GetFeed().GetRows() {
+		got = append(got, r.GetTask().GetRef().GetId()+"/"+r.GetTask().GetRef().GetTitle())
+	}
+
+	if want := "FT-2/Second FT-3/ / / FT-4/Fourth"; strings.Join(got, " ") != want {
+		t.Errorf("tasks = %q, want %q", strings.Join(got, " "), want)
+	}
+}

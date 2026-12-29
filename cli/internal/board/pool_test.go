@@ -36,9 +36,24 @@ func TestPoolStatuses(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if got := strings.Join(poolStatuses(c.declared, c.listed), "|"); got != c.want {
+		if got := strings.Join(poolStatuses(c.declared, c.listed, false), "|"); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
+	}
+}
+
+// A driver whose first page shows only open tasks is still asked for the
+// status the project named, and with none named it gives its list.
+func TestPoolStatusesOfADriver(t *testing.T) {
+	plain := []lookaround.Task{{Status: "Open"}}
+
+	got := strings.Join(poolStatuses(facts.Candidates{Backlog: []string{"Selected"}}, plain, true), "|")
+	if got != "Selected|Backlog|Later|Icebox" {
+		t.Errorf("one list named: %q", got)
+	}
+
+	if got := poolStatuses(facts.Candidates{}, plain, true); got != nil {
+		t.Errorf("none named: %q", got)
 	}
 }
 
