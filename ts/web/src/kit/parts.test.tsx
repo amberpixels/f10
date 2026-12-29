@@ -1,5 +1,5 @@
 import { render } from "preact";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Count, EmptyState, Facts, Log, Notice, Table, Tag } from ".";
 import { mount, q, settled, unmountAll } from "./testing";
@@ -54,17 +54,21 @@ describe("Log", () => {
       height += 100;
       render(<Log label="Log of web" text={text} />, root);
       await settled();
-      return el.scrollTop;
     };
+    // waits for the effect, however busy the machine is
+    const reaches = (top: number) => vi.waitFor(() => expect(el.scrollTop).toBe(top), { timeout: 4000 });
     const scroll = (top: number) => {
       el.scrollTop = top;
       el.dispatchEvent(new Event("scroll"));
     };
-    expect(await grow("two")).toBe(600);
+    await grow("two");
+    await reaches(600);
     scroll(200);
-    expect(await grow("three")).toBe(200);
+    await grow("three");
+    expect(el.scrollTop).toBe(200);
     scroll(590);
-    expect(await grow("four")).toBe(800);
+    await grow("four");
+    await reaches(800);
   });
 
   it("is a named place a keyboard can reach, with words for no output", () => {

@@ -23,6 +23,8 @@ import { allKeysOpen, keyOf, keysNow, useKeys } from "./keys";
 import { closePanel } from "./panels";
 import { switcherOpen } from "./ProjectSwitcher";
 
+/** Long enough for a busy machine, and it ends at once on a quiet one. */
+const WAIT = { timeout: 4000 };
 const A = "github.com/acme/widgets";
 const B = "github.com/acme/gadgets";
 
@@ -260,13 +262,11 @@ describe("the project switcher", () => {
     answers.services = { [A]: [ServiceState.READY] };
     await open(to("/servers", A));
     rows()[1].click();
-    // the move waits for a read and several renders, which a busy machine spreads past any fixed wait
-    await vi.waitFor(() => expect(at()).toBe(to("/day", B)), 3000);
+    await vi.waitFor(() => expect(at()).toBe(to("/day", B)), WAIT);
 
     // opened by hand, the page says what the project lacks
     navigate(to("/servers", B));
-    await vi.waitFor(() => expect(document.body.textContent).toContain("declares no service"), 3000);
-    await settled(150);
+    await vi.waitFor(() => expect(document.body.textContent).toContain("declares no service"), WAIT);
     expect(at()).toBe(to("/servers", B));
   });
 
@@ -274,12 +274,10 @@ describe("the project switcher", () => {
     answers.services = { [A]: [ServiceState.READY], [B]: new Error("offline") };
     await open(to("/servers", A));
     rows()[1].click();
-    await settled(150);
+    await vi.waitFor(() => expect(document.body.textContent).toContain("offline"), WAIT);
     expect(at()).toBe(to("/servers", B));
-    expect(document.body.textContent).toContain("offline");
     rows()[0].click();
-    await settled(150);
-    expect(at()).toBe(to("/servers", A));
+    await vi.waitFor(() => expect(at()).toBe(to("/servers", A)), WAIT);
   });
 
   it("searches past seven projects", async () => {

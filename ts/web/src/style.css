@@ -193,70 +193,6 @@ label > select {
   box-shadow: inset 4px 0 0 var(--accent);
 }
 
-.phases {
-  display: inline-flex;
-  gap: 3px;
-}
-
-.phase {
-  font: var(--text-caption);
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-s);
-  font-weight: 700;
-  display: inline-grid;
-  place-items: center;
-  background: var(--line);
-  color: var(--muted);
-  text-transform: uppercase;
-}
-
-.phase.running {
-  background: var(--agent);
-  color: var(--surface);
-}
-
-.phase.done,
-.phase.prior {
-  background: var(--ok);
-  color: var(--surface);
-}
-
-.phase.failed,
-.phase.partial {
-  background: var(--bad);
-  color: var(--surface);
-}
-
-.phase.blocked {
-  background: var(--warn);
-  color: var(--surface);
-}
-
-.stopped p {
-  font: var(--text-small);
-  margin: 4px 0;
-}
-
-.ask-line {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.checks {
-  font: var(--text-small);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  margin-top: 6px;
-}
-
-.failed-check {
-  width: 100%;
-  color: var(--bad);
-}
-
 .tag {
   font: var(--text-caption);
   border: 1px solid var(--line);
@@ -295,23 +231,6 @@ fieldset {
 legend {
   font-weight: 600;
   margin-bottom: 6px;
-}
-
-.gates {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.gate {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.gate.running {
-  font-weight: 700;
 }
 
 .list {
@@ -376,11 +295,6 @@ pre.prose {
   border: 0;
 }
 
-.shot {
-  max-width: 100%;
-  border-radius: var(--radius-m);
-}
-
 .done-fold > summary {
   font: var(--text-small);
   cursor: pointer;
@@ -417,19 +331,6 @@ pre.prose {
   gap: 0.5rem 1rem;
   justify-content: space-between;
   margin-bottom: 0.75rem;
-}
-
-.round {
-  margin-bottom: 0.75rem;
-}
-
-.findings li {
-  padding-left: 0;
-}
-
-.settled-open,
-.settled-ask {
-  font-weight: 600;
 }
 
 /* the Day: a timeline of the date's tasks, then a card per task in order.
@@ -806,10 +707,6 @@ pre.prose {
 
 .action {
   margin: 8px 0;
-}
-
-.confirm p {
-  margin: 6px 0;
 }
 
 .refused p {

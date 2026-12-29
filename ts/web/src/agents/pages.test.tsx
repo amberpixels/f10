@@ -13,9 +13,9 @@ import { caller } from "../session";
 import { full } from "../shell/full";
 import { agents, answeredAsks, api, asksError, openAsks, projectsRead, refreshAgents, refreshAsks, runs, setProject, workspaces } from "../store";
 import { leave, leaving } from "../unsent";
-import { Actions } from "../views/Actions";
 import { Agents } from "../views/Agents";
 import { Inbox } from "../views/Inbox";
+import { TaskView } from "../views/Task";
 import { TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
 import { drafts } from "./drafts";
 
@@ -276,7 +276,10 @@ describe("the inbox", () => {
     const mine = openAsks.value![0];
     drafts.value = new Map([["k", { ask: mine, values: {}, busy: false, error: "not delivered" }]]);
     openAsks.value = [];
-    mount(<Actions card={create(TaskCardSchema, { task: { id: "FT-7" } })} project={MAIN} />);
+    vi.spyOn(api.artifacts, "getTaskCard").mockResolvedValue({ card: create(TaskCardSchema, { task: { id: "FT-7" } }) } as never);
+    vi.spyOn(api.tasks, "getTask").mockResolvedValue({} as never);
+    vi.spyOn(api.day, "getDay").mockResolvedValue({} as never);
+    mount(<TaskView root={MAIN} task="FT-7" />);
     await settled();
     expect(notices()[0]).toContain("not delivered");
   });

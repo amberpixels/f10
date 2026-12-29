@@ -1,0 +1,49 @@
+.f-taskhead {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.f-taskhead h1,
+.f-doc-head h1 {
+  font: var(--text-title-page);
+  font-family: var(--font-heading, var(--font-body));
+  overflow-wrap: anywhere;
+}
+
+.f-taskhead .id {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+}
+
+.f-taskhead .places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
+.f-taskhead .places:empty {
+  display: none;
+}
+
+.f-taskhead p {
+  margin: 0;
+}
+
+.f-back {
+  justify-self: start;
+  color: var(--muted);
+  font: var(--text-small);
+}
+
+@media (max-width: 600px) {
+  .f-taskhead .places {
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .f-back {
+    padding: 12px 0;
+  }
+}

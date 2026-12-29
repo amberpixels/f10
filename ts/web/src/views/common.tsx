@@ -1,8 +1,7 @@
 import type { ComponentChildren } from "preact";
 
 import type { FollowedSource } from "../../../gen/f10/v1/events_pb";
-import { PhaseStatus, type RunStatus } from "../../../gen/f10/v1/runs_pb";
-import { ago, clockTime, phaseWord } from "../format";
+import { ago, clockTime } from "../format";
 import { Notice } from "../kit/Notice";
 import { href } from "../router";
 import "./common.css";
@@ -76,64 +75,6 @@ export function TaskList({ tasks, project }: { tasks: TaskLike[]; project: strin
         </span>
       ))}
     </>
-  );
-}
-
-export function Phases({ status }: { status: RunStatus }) {
-  const r = status.run;
-  if (!r) return null;
-  const phases: [string, PhaseStatus][] = [
-    ["capture", r.capture],
-    ["plan", r.plan],
-    ["ship", r.ship],
-  ];
-  return (
-    <span class="phases" aria-label="phases">
-      {phases.map(([name, p]) => (
-        <span key={name} class={`phase ${phaseWord(p)}`} title={`${name}: ${phaseWord(p)}`}>
-          {name[0]}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/** stopped says why a run stopped and what unblocks it, empty while it runs. */
-export function Stopped({ status }: { status: RunStatus }) {
-  const r = status.run;
-  if (!r || !(r.note || r.ask || r.wait)) return null;
-  return (
-    <div class="stopped">
-      {r.ask && <p class="ask-line">Asks: {r.ask}</p>}
-      {r.wait && <p>Waiting on {r.wait}</p>}
-      {r.note && <p>{r.note}</p>}
-      {r.next && <p class="muted">Next: {r.next}</p>}
-    </div>
-  );
-}
-
-export function Checks({ status }: { status: RunStatus }) {
-  const s = status.shipment;
-  if (!s?.pr) return null;
-  const c = s.checks;
-  return (
-    <div class="checks">
-      <PrLink pr={{ url: s.pr }} project={status.run?.root ?? ""} />
-      {s.prState && <span class="tag">{s.prState.toLowerCase()}</span>}
-      {c?.state && <span class={`tag checks-${c.state}`}>checks {c.state}</span>}
-      {c?.failed.map((f) => (
-        <div key={f.name} class="failed-check">
-          ✕{" "}
-          {f.url ? (
-            <a href={f.url} target="_blank" rel="noopener noreferrer">
-              {f.name}
-            </a>
-          ) : (
-            f.name
-          )}
-        </div>
-      ))}
-    </div>
   );
 }
 

@@ -139,7 +139,7 @@ export function ExternalLink(props: { href: string; icon: IconName; name: string
 }
 
 /** trackerOf names the site a task's address is on. One it does not know goes by its host name. */
-function trackerOf(url: string): { icon: IconName; site: string } {
+export function trackerOf(url: string): { icon: IconName; site: string } {
   const { hostname, pathname } = new URL(url);
   const on = (name: string) => new RegExp(`(^|\\.)${name}\\.`).test(hostname);
   if (on("notion")) return { icon: "notion", site: "Notion" };

@@ -17,6 +17,16 @@ describe("renderMarkdown", () => {
   });
 });
 
+describe("a picture in a text", () => {
+  it("is a link where the page may not load it, and never one inside another", () => {
+    expect(renderMarkdown("![the tab](https://x.io/a.png)")).toContain('<a href="https://x.io/a.png" target="_blank" rel="noopener noreferrer">Image: the tab</a>');
+    expect(renderMarkdown("[![logo](https://x.io/a.png)](https://x.io)").match(/<a /g)).toHaveLength(1);
+    expect(renderMarkdown("![](shots/a.png)")).toBe("<p>Image: a.png</p>\n");
+    expect(renderMarkdown('![<b>"](https://x.io/a.png)')).not.toContain("<b>");
+    expect(renderMarkdown("![dot](data:image/png;base64,AAAA)")).toContain("<img");
+  });
+});
+
 describe("inlineImages", () => {
   it("rewrites relative sources only, and drops scripts", async () => {
     const asked: string[] = [];
