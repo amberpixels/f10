@@ -1,0 +1,83 @@
+import type { ComponentChildren } from "preact";
+
+import type { DayTask } from "../../../gen/f10/v1/day_pb";
+import { finished, planned, shortDate, taskId, windowLine } from "../day";
+import { ago } from "../format";
+import { addressOf, up } from "../servers";
+import { serversOf } from "../store";
+import { ExternalLink, PrLink, TaskLink } from "../task/links";
+import { cap } from "../task/progress";
+import type { Line } from "../task/TaskRow";
+import { fixLine } from "./action";
+
+/** The groups the daemon reads from the facts. The list's own groups say the same. */
+const FACT_GROUPS = new Set(["merge now", "settle first", "waiting", "in progress"]);
+
+/** ownGroup is a task's group where somebody named it, "" for one read from the facts. */
+export function ownGroup(t: DayTask): string {
+  return FACT_GROUPS.has(t.group.trim().toLowerCase()) ? "" : t.group.trim();
+}
+
+const join = (parts: ComponentChildren[], by = ", ") => parts.flatMap((p, i) => (i > 0 ? [by, p] : [p]));
+
+/** serversUp is the task's servers that are up, each a link to it. */
+export function serversUp(task: string): ComponentChildren[] {
+  const res = serversOf();
+  const mine = (id?: string) => !!id && id.toLowerCase() === task.toLowerCase();
+  const runs = (res?.runs ?? []).filter((r) => mine(r.task?.id) && up(r));
+  const outside = (res?.outside ?? []).filter((o) => mine(o.task?.id));
+  return [
+    ...runs.map((r) =>
+      r.url ? <ExternalLink key={r.service} href={addressOf(r.url)} icon="server" name={r.service} label={`${r.service}, a server of ${task}`} /> : `${r.service} is starting`,
+    ),
+    ...outside.map((o) => <ExternalLink key={o.url} href={addressOf(o.url)} icon="server" name={addressOf(o.url).replace(/^https?:\/\//, "")} />),
+  ];
+}
+
+export type LineContext = {
+  project: string;
+  now: number;
+  /** landed are the ids of the Day's tasks that landed, in upper case. */
+  landed: Set<string>;
+  /** today is "today", or "this day" on a page of another date. */
+  today: string;
+  /** noted leaves the group and the note out, where they stand apart. */
+  noted?: boolean;
+};
+
+/** rowLines is what a task's row says under its move, in the design's order. */
+export function rowLines(t: DayTask, o: LineContext): Line[] {
+  const out: Line[] = [];
+  const add = (text: ComponentChildren, tone?: Line["tone"]) => text && out.push({ text, tone });
+  const p = t.progress;
+  const open = planned(t);
+  const link = (task: { id: string; title?: string }) => <TaskLink key={task.id} task={task} project={o.project} inline />;
+
+  if (finished(t)) add(t.landedAt && `Merged ${ago(t.landedAt, o.now)}`);
+  else if (!open) add("Its request was closed without a merge", "warn");
+  if (open) {
+    add(fixLine(t), "text");
+    // a task the move names, or one that landed, is said already
+    const move = p?.move.toUpperCase() ?? "";
+    const after = t.after.filter((a) => !o.landed.has(a.id.toUpperCase()) && !move.split(/[^A-Z0-9#-]+/).includes(a.id.toUpperCase()));
+    if (after.length > 0) add(<>After {join(after.map(link))}</>);
+    const w = windowLine(t.window, o.now);
+    add(w.text, w.warn ? "warn" : undefined);
+    add([t.must && `Must be done ${o.today}`, t.alone && "Deploys alone", t.takenOver && "Taken over from a teammate"].filter(Boolean).join(". "), "text");
+    if (!p && (t.stage || t.next?.text)) add(cap([t.stage, t.next?.text].filter(Boolean).join(", ")));
+  }
+  const c = t.carried;
+  if (c) {
+    const then = [c.stage, c.next].filter(Boolean).join(", ");
+    add(`Moved from ${shortDate(c.from)}${c.reason && `: ${c.reason}`}${then && ` (then ${then})`}`);
+  }
+  if (!o.noted) {
+    const note = t.noteOutdated ? "" : t.note;
+    add([cap(ownGroup(t)), note].filter(Boolean).join(". "), "text");
+  }
+  if (p && p.parts.length > 0) add(<>Merged before: {join(p.parts.map((x) => <PrLink key={x.number} pr={{ number: x.number, url: x.url }} />), " ")}</>);
+  if (p?.left && p.move !== p.left) add(`Left: ${p.left}`);
+  const servers = open ? serversUp(taskId(t)) : [];
+  if (servers.length > 0) add(<>Running: {join(servers, " ")}</>);
+  return out;
+}

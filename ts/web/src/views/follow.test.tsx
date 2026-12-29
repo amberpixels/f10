@@ -225,7 +225,7 @@ describe("how fresh a card is", () => {
     const limited = create(FollowedSourceSchema, { name: "host", answeredAt: anHourAgo(), error: "API rate limit exceeded", limitedUntil: until });
     sources.value = [limited, create(FollowedSourceSchema, { name: "tracker", answeredAt: timestampFromDate(new Date()) })];
 
-    expect(sourceLine(limited)).toBe(`host rate limited · reading resumes at ${clockTime(until)} · last read 1 h ago`);
+    expect(sourceLine(limited)).toBe(`The host is rate limited until ${clockTime(until)}. Showing what it said 1 h ago.`);
 
     const root = mount(<SourceNotice />);
     expect(root.querySelectorAll(".f-notice").length).toBe(1);

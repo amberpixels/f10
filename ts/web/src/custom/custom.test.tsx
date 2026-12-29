@@ -745,7 +745,7 @@ describe("the Day page with a template", () => {
     await settle();
     expect(root.querySelector("iframe.template")).not.toBeNull();
     expect(root.querySelector(".day-timeline")).toBeNull();
-    const links = [...root.querySelectorAll(".day-nav a")].map((a) => [a.textContent, a.getAttribute("href")]);
+    const links = [...root.querySelectorAll(".f-day-head nav a")].map((a) => [a.textContent, a.getAttribute("href")]);
     expect(links).toContainEqual(["Built-in page", `/day?p=${encodeURIComponent(P)}&builtin=1`]);
 
     frame.say({ kind: "ready" });
@@ -776,7 +776,7 @@ describe("the Day page with a template", () => {
     expect(root.querySelector("iframe")).toBeNull();
     expect(root.querySelector(".day-timeline")).not.toBeNull();
     expect(file).not.toHaveBeenCalled();
-    expect([...root.querySelectorAll(".day-nav a")].map((a) => a.textContent)).toContain("Project's page");
+    expect([...root.querySelectorAll(".f-day-head nav a")].map((a) => a.textContent)).toContain("Project's page");
   });
 });
 

@@ -1,5 +1,5 @@
 // The controls and plain parts every page shares. Each brings its own styles.
-export { Button, type ButtonProps, IconButton, type IconButtonProps } from "./Button";
+export { Button, type ButtonProps, IconButton, type IconButtonProps, KeyLink, type KeyLinkProps } from "./Button";
 export { Checkbox } from "./Checkbox";
 export { Count } from "./Count";
 export { DateField } from "./DateField";

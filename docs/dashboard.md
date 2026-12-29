@@ -130,9 +130,10 @@ It changes when the project switcher picks another project.
   Finished rows follow the blocks in one fold, yours first, whatever the layout declares.
 - `timeline` is the Day's open tasks as circles, each with its place and its short name under it and its group named above it. The finished ones are one mark with their count.
   The short name is the label the proposal gave the task, else its title cut to two lines.
-  `cards` is its tasks in order with the form that adds one, and each card's editing is folded until it is opened.
-  The finished tasks are folded under their count.
-- `moved` is the tasks put off, and `candidates` the first tasks of the pool that could join the Day, each with why it is there.
+  A phone draws no timeline.
+  `cards` is the first task on your move in a panel of its own, then the other open tasks by whose move they are, with the field at the top that adds a task.
+  Each task's editing opens under it, one at a time. The merged tasks are folded under their count.
+- `moved` is the tasks put off, and `candidates` one line that counts the tasks that could join the Day and links to them.
   `left_out` is the candidates' older name: a layout that names it still loads and draws the candidates.
 - `runs` is gone with the Runs page: each row and card now draws the task's bar, which says what an agent is doing on it.
   A layout that still names `runs` loads, draws its other blocks, and is told so in one line on the Candidates page.

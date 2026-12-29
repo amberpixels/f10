@@ -454,7 +454,7 @@ describe("the keys", () => {
     navigate(to("/day", A));
     await settled(120);
     await press_({ key: "/", code: "Slash" });
-    expect(document.activeElement).toBe(q(".day-add input"));
+    expect(document.activeElement).toBe(q(".f-day-add input"));
   });
 
   it("are read by place on a layout with no Latin letters", () => {

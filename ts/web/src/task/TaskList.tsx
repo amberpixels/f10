@@ -26,9 +26,11 @@ export function TaskList<T extends TaskItem>(props: {
   lines?: (t: T) => Line[];
   action?: (t: T) => ComponentChildren;
   onEdit?: (t: T) => (() => void) | undefined;
+  editing?: (t: T) => boolean;
+  id?: (t: T) => string;
   children?: (t: T) => ComponentChildren;
 }) {
-  const { tasks, project, lines, action, onEdit, children } = props;
+  const { tasks, project, lines, action, onEdit, editing, id, children } = props;
   return (
     <div class="f-groups">
       {GROUPS.map(([side, name]) => {
@@ -42,7 +44,17 @@ export function TaskList<T extends TaskItem>(props: {
             </h3>
             <ul class="f-tasks">
               {rows.map((t) => (
-                <TaskRow key={t.task?.id ?? t.pr?.number ?? t.title} item={t} project={project} under={side} lines={lines?.(t)} action={action?.(t)} onEdit={onEdit?.(t)}>
+                <TaskRow
+                  key={t.task?.id ?? t.pr?.number ?? t.title}
+                  id={id?.(t)}
+                  item={t}
+                  project={project}
+                  under={side}
+                  lines={lines?.(t)}
+                  action={action?.(t)}
+                  onEdit={onEdit?.(t)}
+                  editing={editing?.(t)}
+                >
                   {children?.(t)}
                 </TaskRow>
               ))}

@@ -17,10 +17,11 @@ import {
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
 import { tabs } from "../shell/pages";
+import { serversUp } from "../today/lines";
 import { addressOf, appendLog, groupRuns, stateWord } from "../servers";
 import { caller } from "../session";
 import { api, hasServers, onEvent, refreshServers, servers, setProject } from "../store";
-import { CardServices, LOG_RETRY_MS, ServerChips, ServersBody, ServersView } from "./Servers";
+import { CardServices, LOG_RETRY_MS, ServersBody, ServersView } from "./Servers";
 
 const P = "github.com/acme/widgets";
 
@@ -353,14 +354,14 @@ describe("a task's servers on its cards", () => {
     setProject(P);
     servers.value = { project: P, res: listed(), error: "" };
 
-    const up = mount(<ServerChips task="ft-9" />);
-    expect(up.querySelectorAll(".tag")).toHaveLength(1);
+    const up = mount(<>{serversUp("ft-9")}</>);
+    expect(up.querySelectorAll("a")).toHaveLength(1);
     expect(up.textContent).toContain("web");
     expect(up.querySelector("a")?.getAttribute("href")).toBe("http://localhost:3009");
 
-    // an exited one is no chip, and a server started outside is
-    expect(mount(<ServerChips task="FT-12" />).innerHTML).toBe("");
-    expect(mount(<ServerChips task="FT-30" />).textContent).toContain("outside f10");
+    // an exited one is not up, and a server started outside is
+    expect(serversUp("FT-12")).toEqual([]);
+    expect(mount(<>{serversUp("FT-30")}</>).querySelector("a")).not.toBeNull();
   });
 
   it("reads the services again on a service_changed event", async () => {

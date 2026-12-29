@@ -3,6 +3,7 @@ import type { ButtonHTMLAttributes, ComponentChildren } from "preact";
 
 import "./button.css";
 import { Icon, type IconName } from "./Icon";
+import "./tone.css";
 import { Tooltip } from "./Tooltip";
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
@@ -38,6 +39,29 @@ export function Button({ kind, size, icon, busy, busyLabel, children, ...rest }:
       {busy ? <Icon name="run" class="f-spin" /> : icon && <Icon name={icon} />}
       {(busy && busyLabel) || children}
     </button>
+  );
+}
+
+export interface KeyLinkProps extends Pick<ButtonProps, "kind" | "size" | "children"> {
+  href: string;
+  /** It leaves f10, for a tab of its own. */
+  out?: boolean;
+  "aria-label"?: string;
+  "data-key"?: string;
+}
+
+/** KeyLink is a link that looks like a key, for an action that is another page. */
+export function KeyLink({ kind, size, out, children, ...rest }: KeyLinkProps) {
+  return (
+    <a {...rest} {...(out && { target: "_blank", rel: "noopener noreferrer" })} class={cx("f-btn", kind, size)}>
+      {children}
+      {out && (
+        <>
+          <Icon name="out" size={12} />
+          <span class="f-sr">, opens in a new tab</span>
+        </>
+      )}
+    </a>
   );
 }
 

@@ -71,6 +71,8 @@ export function onLink(e: MouseEvent) {
   if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
   const url = new URL(a.href);
   if (url.origin !== location.origin) return;
+  // a place in the page that is up: the browser goes there itself
+  if (url.hash && url.pathname + url.search === location.pathname + location.search) return;
   e.preventDefault();
   const to = url.pathname + url.search;
   if (mayGo(to)) navigate(to);

@@ -7,7 +7,7 @@ import { ago } from "../format";
 import { href } from "../router";
 import { addressOf, appendLog, groupRuns, stateClass, stateWord, up } from "../servers";
 import { caller, can } from "../session";
-import { api, refreshServers, servers, serversChanged, serversOf } from "../store";
+import { api, refreshServers, servers, serversChanged } from "../store";
 import { Section, TaskLink } from "./common";
 
 /** A Picked names the service whose log is open: its task's id, empty for a shared one, and its name. */
@@ -321,28 +321,5 @@ export function CardServices(props: {
         ))}
       </ul>
     </Section>
-  );
-}
-
-/** ServerChips are a task's running servers in one line, for a card with little room. */
-export function ServerChips({ task }: { task: string }) {
-  const res = serversOf();
-  if (!res || !task) return null;
-  const mine = res.runs.filter((r) => (r.task?.id ?? "").toLowerCase() === task.toLowerCase() && up(r));
-  const outside = res.outside.filter((o) => (o.task?.id ?? "").toLowerCase() === task.toLowerCase());
-  if (mine.length === 0 && outside.length === 0) return null;
-  return (
-    <p class="small server-chips" data-servers={task}>
-      {mine.map((r) => (
-        <span key={r.service} class={`tag ${stateClass(r)}`}>
-          {r.service} {r.url ? <Address url={r.url} /> : stateWord(r)}
-        </span>
-      ))}
-      {outside.map((o) => (
-        <span key={`${o.pid}:${o.port}`} class="tag">
-          outside f10 <Address url={o.url} />
-        </span>
-      ))}
-    </p>
   );
 }

@@ -1,590 +1,603 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
-import { DayTaskState, type Day, type DayCandidate, type DayTask } from "../../../gen/f10/v1/day_pb";
+import { CardActionKind } from "../../../gen/f10/v1/artifacts_pb";
+import type { Day, DayTask } from "../../../gen/f10/v1/day_pb";
+import { StartMode } from "../../../gen/f10/v1/runs_pb";
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
-import { useAction } from "../action";
-import { message, P } from "../api";
+import { message, P, refusal, type Refusal } from "../api";
 import { blocksOf, dashboardOf, fileReader, templateOf } from "../custom/dashboard";
 import type { DayCall, DayChange } from "../custom/dayActions";
 import { DayTemplate, type Link } from "../custom/host";
-import { groupClass, groupRuns, moved, radius, sizeText, windowText, windowWarning } from "../day";
-import { ago } from "../format";
+import { anchor, dateIn, finished, longDate, moved, moveLabel, planned, shortDate, taskId as id, windowLine } from "../day";
+import { sameProject } from "../format";
+import { Button, KeyLink } from "../kit/Button";
+import { EmptyState } from "../kit/EmptyState";
+import { Fold } from "../kit/Fold";
+import { Notice } from "../kit/Notice";
 import { href } from "../router";
 import { caller, can } from "../session";
-import { useFind } from "../shell/keys";
-import { api, boardChanged, dayChanged, failing, rememberTitles, sourceOf } from "../store";
-import { NextLine } from "./Board";
-import { PrLink, Section, SourceNotice, StaleTag, TaskLink, TaskList } from "./common";
-import { Refused } from "./Actions";
-import { PickLine } from "./Pick";
-import { ServerChips } from "./Servers";
+import { useFind, useKeys } from "../shell/keys";
+import { api, askProject, boardChanged, dayChanged, failing, openAsks, rememberTitles, runs, sourceOf } from "../store";
 import { Bundle, type BundleActions } from "../task/Bundle";
-import { TaskProgress } from "../task/TaskProgress";
+import { TaskLink } from "../task/links";
+import { asksYou } from "../task/move";
+import { sideOf } from "../task/progress";
+import { TaskList } from "../task/TaskList";
+import { TaskRow } from "../task/TaskRow";
+import { actionOf, type May, moveKey, nextOf } from "../today/action";
+import { AddTask } from "../today/AddTask";
+import { DayFinish, offers } from "../today/DayFinish";
+import { rowLines } from "../today/lines";
+import { NextTask, OldNote } from "../today/NextTask";
+import { type Draft, TaskEdit } from "../today/TaskEdit";
+import { Timeline } from "../today/Timeline";
+import "../today/today.css";
 import { bundleActions } from "./bundle";
-
-type Change = DayChange;
+import { SourceNotice } from "./common";
+import { useFinish } from "./finish";
+import { PickLine } from "./Pick";
+import { fileHref, waitsOf } from "./Task";
 
 /** The Day's blocks as built in, and every block it can draw. */
 export const DAY_BLOCKS = ["timeline", "cards", "moved", "candidates"];
 /** left_out is the candidates' old name, which a project's layout may still use. */
 export const DAY_KNOWN = ["timeline", "cards", "moved", "candidates", "left_out"];
 
-/** How much smaller a circle is drawn once the track holds more than eight columns. */
-const DENSE_SCALE = 0.6;
-
-/** The most columns the timeline draws, which fit any width with no sideways scroll. */
-export const TIMELINE_MAX = 12;
-
 /** The shortest text the ledger is asked for a task to add, and how long typing must pause first. */
 const FIND_MIN = 2;
 const FIND_PAUSE_MS = 300;
 
-/** What a person can do to a Day. Each is one call. */
+/** How often the page's clock moves, for a window that is about to close and for midnight. */
+const TICK_MS = 60_000;
+
+/** How long a place the focus should go to is waited for. */
+const FOCUS_MS = 1000;
+
+/** What a person can change in a Day. Each is one call, and rejects with why it was refused. */
 export type DayActions = {
-  order: (ids: string[]) => void;
-  group: (task: string, name: string) => void;
-  note: (task: string, text: string) => void;
-  remove: (task: string, reason: string) => void;
-  add: (task: string) => void;
-  /** move puts the task off to the date to, the next working day when it is empty. */
-  move: (task: string, reason: string, from: string, before: string, to?: string) => void;
-  /** must sets or clears the person's word that the task is for this date. */
-  must: (task: string, on: boolean) => void;
+  order: (ids: string[]) => Promise<unknown>;
   /** resetOrder gives a hand order back to the facts. */
-  resetOrder: () => void;
-  /** settle sends the task's agent the command that settles what holds it. It is unset where the caller may not. */
-  settle?: (task: string, command: string) => Promise<string>;
-  /** bundle is what the person can do to the bundle a task leads and to its sign-offs, undefined where the caller may not. */
+  resetOrder: () => Promise<unknown>;
+  group: (task: string, name: string) => Promise<unknown>;
+  note: (task: string, text: string) => Promise<unknown>;
+  /** must sets or clears the person's word that the task is for this date. */
+  must: (task: string, on: boolean) => Promise<unknown>;
+  remove: (task: string, reason: string) => Promise<unknown>;
+  add: (task: string) => Promise<unknown>;
+  /** move puts the task off to the date to, the next working day when it is empty, and answers the day it went to. */
+  move?: (task: string, reason: string, from: string, before: string, to?: string) => Promise<string>;
+};
+
+/** What a person can do with the Day's tasks themselves, each unset where they may not. */
+export type TaskWork = {
+  answer?: boolean;
+  finish?: boolean;
+  /** forward sends the task's agent a command, and answers what the delivery said beyond that. */
+  forward?: (task: string, command: string) => Promise<string>;
+  start?: (task: string) => Promise<unknown>;
+  /** bundle is what the person can do to the bundle a task leads and to its sign-offs. */
   bundle?: (lead: string) => BundleActions | undefined;
 };
 
-const finished = (t: DayTask) => t.state === DayTaskState.FINISHED;
-const planned = (t: DayTask) => t.state === DayTaskState.PLANNED || t.state === DayTaskState.UNSPECIFIED;
-const id = (t: DayTask) => t.task?.id ?? "";
-const anchor = (task: string) => `day-task-${task}`;
+/** countLine is whose move the Day's open tasks are, in one sentence. */
+export function countLine(tasks: DayTask[]): string {
+  const open = tasks.filter((t) => !finished(t));
+  if (open.length === 0) return "";
+  const n = { you: 0, agent: 0, wait: 0, none: 0 };
+  for (const t of open) n[sideOf(t.progress, true)]++;
+  const one = (k: number, single: string, many: string) => (k > 0 ? `${k} ${k === 1 ? single : many}` : "");
+  const parts = [
+    one(n.you, "task needs you", "tasks need you") || "Nothing needs you",
+    one(n.agent, "is with an agent", "are with agents"),
+    one(n.wait, "waits on others", "wait on others"),
+    one(n.none, "has no known move", "have no known move"),
+  ];
+  return `${parts.filter(Boolean).join(", ")}.`;
+}
 
-/** The row of circles: its height, where the rail runs in it, and a circle's box. */
-const ROW = 88;
-const RAIL = 56;
-const MARK = 64;
-/** The highest an arc rises above the rail. */
-const RISE = 40;
+/** A Pin keeps a task where it stood when something was opened on it, so a live update moves nothing under the pointer. */
+type Pin = { task: DayTask; place: "next" | "list" };
 
-/** A column of the timeline: a task, the finished ones as one mark, or the count of tasks not drawn. */
-export type Col = { kind: "task"; task: DayTask; ordinal: number } | { kind: "done"; count: number } | { kind: "more"; count: number };
+const pinnedTo = (pin: Pin | null, t: DayTask) => !!pin && id(pin.task) === id(t);
 
 /**
- * timelineCols is the timeline's columns, never more than TIMELINE_MAX. The
- * finished tasks are one mark, so the open ones get the width. Then come as
- * many open ones as fit, and the count of the rest.
- */
-export function timelineCols(tasks: DayTask[]): Col[] {
-  const done = tasks.filter(finished).length;
-  const open: Col[] = tasks.filter((t) => !finished(t)).map((task, i) => ({ kind: "task", task, ordinal: i + 1 }));
-  const head: Col[] = done > 0 ? [{ kind: "done", count: done }] : [];
-  const room = TIMELINE_MAX - head.length;
-  if (open.length <= room) return [...head, ...open];
-  return [...head, ...open.slice(0, room - 1), { kind: "more", count: open.length - (room - 1) }];
-}
-
-/** openFinished unfolds the finished cards, since a link to a closed fold does not open it. */
-function openFinished() {
-  const fold = document.getElementById("day-finished");
-  if (fold instanceof HTMLDetailsElement) fold.open = true;
-}
-
-/**
- * Timeline draws the Day in order, a column per open task: its circle, then
- * its place and its short name. A circle is sized by the task's change and
- * coloured by its group, named once above the first tasks in it. An arc
- * joins a task to one it waits on. The finished tasks are one filled mark
- * that opens their cards, and the next task is ringed. The columns share the
- * box's width and never scroll sideways: past TIMELINE_MAX the last column
- * says how many more there are. The groups' reasons are listed under the
- * track, outside it.
- */
-export function Timeline({ day }: { day: Day }) {
-  if (day.tasks.length === 0) return null;
-  const groups = day.groups.map((g) => g.name);
-  const cols = timelineCols(day.tasks);
-  const n = cols.length;
-  // the lines are drawn in columns across and pixels down, stretched over the columns
-  const x = (i: number) => i + 0.5;
-  const at = new Map(cols.flatMap((c, i) => (c.kind === "task" ? [[id(c.task).toUpperCase(), i] as const] : [])));
-  const runs = groupRuns(cols.map((c) => (c.kind === "task" ? c.task.group : "")));
-  return (
-    <div class="day-timeline">
-      <div class={`day-track${n > 8 ? " dense" : ""}`} style={`--n:${n}`} aria-label="The Day in order">
-        {runs.map((run) => {
-          const g = groups.indexOf(run.name);
-          const reason = day.groups[g]?.reason;
-          return (
-            <div
-              key={run.start}
-              class={`day-band ${groupClass(g)}`}
-              data-band={`${run.start}-${run.start + run.length - 1}`}
-              style={`grid-column:${run.start + 1} / span ${run.length}`}
-              title={reason ? `${run.name}: ${reason}` : run.name}
-            >
-              {/* a hand order can split a group: only its first run carries the name */}
-              {runs.find((r) => r.name === run.name) === run && run.name}
-            </div>
-          );
-        })}
-        <svg class="day-lines" viewBox={`0 0 ${n} ${ROW}`} preserveAspectRatio="none" height={ROW} aria-hidden="true">
-          <line class="day-rail" x1={x(0)} y1={RAIL} x2={x(n - 1)} y2={RAIL} />
-          {cols.flatMap((c, i) =>
-            c.kind !== "task"
-              ? []
-              : c.task.after.flatMap((a) => {
-                  const j = at.get(a.id.toUpperCase());
-                  if (j === undefined || j === i) return [];
-                  const rise = Math.min(RISE, 14 + Math.abs(i - j) * 8);
-                  return [
-                    <path
-                      key={`${i}-${j}`}
-                      class="day-arc"
-                      data-arc={`${j}-${i}`}
-                      d={`M ${x(j)} ${RAIL} Q ${(x(i) + x(j)) / 2} ${RAIL - rise * 2} ${x(i)} ${RAIL}`}
-                    />,
-                  ];
-                }),
-          )}
-        </svg>
-        {cols.map((c, i) => {
-          if (c.kind !== "task") {
-            const done = c.kind === "done";
-            return (
-              <a
-                key={c.kind}
-                class={`day-col day-${c.kind}`}
-                data-col={c.kind}
-                style={`grid-column:${i + 1}`}
-                href={done ? "#day-finished" : "#day-cards"}
-                onClick={done ? openFinished : undefined}
-              >
-                <svg class="day-mark" viewBox={`0 0 ${MARK} ${ROW}`} width={MARK} height={ROW} aria-hidden="true">
-                  {done && <circle class="day-dot finished gx" cx={MARK / 2} cy={RAIL} r={10} />}
-                </svg>
-                <span class="day-name">{done ? `${c.count} finished` : `+${c.count} more`}</span>
-              </a>
-            );
-          }
-          const t = c.task;
-          // a crowded track draws its circles smaller, so neighbours do not touch
-          const r = radius(t.additions + t.deletions) * (n > 8 ? DENSE_SCALE : 1);
-          const title = t.task?.title ?? "";
-          const size = sizeText(t.additions, t.deletions);
-          const state = planned(t) ? "planned" : "closed";
-          const next = id(t) === day.next;
-          return (
-            <a
-              key={id(t)}
-              class="day-col"
-              data-task={id(t)}
-              style={`grid-column:${i + 1}`}
-              href={`#${anchor(id(t))}`}
-              aria-label={title || id(t)}
-              title={[title, size && `${size} lines`, state].filter(Boolean).join(" · ")}
-            >
-              <svg class="day-mark" viewBox={`0 0 ${MARK} ${ROW}`} width={MARK} height={ROW} aria-hidden="true">
-                {next && <circle class="day-next" cx={MARK / 2} cy={RAIL} r={r + 5} />}
-                <circle class={`day-dot ${state} ${groupClass(groups.indexOf(t.group))}`} data-state={state} cx={MARK / 2} cy={RAIL} r={r} />
-              </svg>
-              <span class="day-name">
-                <span class="day-ordinal">{c.ordinal}</span>
-                <span class="day-label">{t.label || title || id(t)}</span>
-              </span>
-              {next && <span class="day-next-word">next</span>}
-            </a>
-          );
-        })}
-      </div>
-      <ul class="day-legend">
-        {day.groups.map((g, i) => (
-          <li key={g.name}>
-            <span class={`day-swatch ${groupClass(i)}`} />
-            <strong>{g.name}</strong>
-            {g.reason && <span class="muted"> {g.reason}</span>}
-          </li>
-        ))}
-        <li class="muted small">filled: finished · ring: next · size: lines changed</li>
-      </ul>
-    </div>
-  );
-}
-
-function Window({ task, now }: { task: DayTask; now: number }) {
-  const text = windowText(task.window);
-  if (!text) return null;
-  const warn = planned(task) ? windowWarning(task.window, now) : "";
-  return (
-    <p class="small">
-      Window: {text}
-      {warn && (
-        <strong class="day-warn" role="status">
-          {" "}
-          ⚠ {warn}
-        </strong>
-      )}
-    </p>
-  );
-}
-
-function Controls(props: { day: Day; task: DayTask; index: number; actions: DayActions }) {
-  const { day, task, index, actions } = props;
-  // the order is among the open tasks: a finished one has no place to move to
-  const ids = day.tasks.filter((t) => !finished(t)).map(id);
-  const name = task.task?.title || id(task);
-  return (
-    <details class="day-edit">
-      <summary>Edit</summary>
-      <div class="day-controls">
-      <button class="link" aria-label={`Move ${name} up`} disabled={index === 0} onClick={() => actions.order(moved(ids, index, -1))}>
-        ↑ Up
-      </button>
-      <button
-        class="link"
-        aria-label={`Move ${name} down`}
-        disabled={index === ids.length - 1}
-        onClick={() => actions.order(moved(ids, index, 1))}
-      >
-        ↓ Down
-      </button>
-      <label class="inline">
-        <input type="checkbox" checked={task.yours.includes("must") && task.must} onChange={(e) => actions.must(id(task), (e.target as HTMLInputElement).checked)} />
-        Must be done today
-      </label>
-      <label class="inline">
-        Group
-        <input
-          list="day-groups"
-          value={task.group}
-          // not onChange: preact/compat, which the Zag controls load, turns that into one call per keystroke
-          onChangeCapture={(e) => {
-            const v = (e.target as HTMLInputElement).value.trim();
-            if (v && v !== task.group) actions.group(id(task), v);
-          }}
-        />
-      </label>
-      <label class="inline grow">
-        Note
-        <input
-          value={task.note}
-          placeholder="a risk, an order, a blocker"
-          onChangeCapture={(e) => {
-            const v = (e.target as HTMLInputElement).value.trim();
-            if (v !== task.note) actions.note(id(task), v);
-          }}
-        />
-      </label>
-      <details class="day-form">
-        <summary>Move</summary>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.target as HTMLFormElement);
-            const text = (k: string) => String(f.get(k) ?? "");
-            actions.move(id(task), text("reason"), text("from"), text("before"), text("to"));
-          }}
-        >
-          <label>
-            To a later date, or leave empty for the next working day
-            <input name="to" type="date" min={dayAfter(day.date)} />
-          </label>
-          <label>
-            Reason, if any
-            <input name="reason" />
-          </label>
-          <label>
-            Not before
-            <input name="from" type="time" />
-          </label>
-          <label>
-            Must land by
-            <input name="before" type="time" />
-          </label>
-          <p class="muted small">Times are in {day.zone}, on the day it moves to.</p>
-          <button type="submit">Move it</button>
-        </form>
-      </details>
-      <details class="day-form">
-        <summary>Back to candidates</summary>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            actions.remove(id(task), String(new FormData(e.target as HTMLFormElement).get("reason") ?? ""));
-          }}
-        >
-          <label>
-            Reason, if any
-            <input name="reason" />
-          </label>
-          <button type="submit">Send it back</button>
-        </form>
-      </details>
-      </div>
-    </details>
-  );
-}
-
-/** Settle offers to have the task's agent settle what holds it. */
-function Settle({ task, command, send }: { task: string; command: string; send: (task: string, command: string) => Promise<string> }) {
-  const [said, setSaid] = useState("");
-  const a = useAction(setSaid);
-  return (
-    <div class="action day-settle">
-      <button type="button" disabled={a.busy} onClick={() => void a.run(() => send(task, command))}>
-        {a.busy ? "Sending…" : "Let the agent settle it"}
-      </button>
-      {said && <span class="muted small"> {said}</span>}
-      <Refused error={a.error} />
-    </div>
-  );
-}
-
-function TaskCard(props: { day: Day; task: DayTask; index: number; project: string; now: number; actions?: DayActions }) {
-  const { day, task, index, project, now, actions } = props;
-  const groups = day.groups.map((g) => g.name);
-  const size = sizeText(task.additions, task.deletions);
-  const c = task.carried;
-  return (
-    <li class="card day-card" id={anchor(id(task))}>
-      <div class="run-head">
-        <span class="day-ordinal">{finished(task) ? "✓" : index + 1}</span>
-        {task.task && <TaskLink task={task.task} project={project} />}
-        {finished(task) && <span class="tag checks-green">finished {ago(task.landedAt, now)}</span>}
-        {task.state === DayTaskState.CLOSED && <span class="tag">closed unmerged</span>}
-        {id(task) === day.next && <span class="tag day-next-tag">next</span>}
-        {planned(task) && task.must && <span class="tag day-must">must today</span>}
-        {task.alone && <span class="tag">deploys alone</span>}
-        {task.takenOver && <span class="tag">taken over</span>}
-        {task.group && (
-          <span class="tag">
-            <span class={`day-swatch ${groupClass(groups.indexOf(task.group))}`} />
-            {task.group}
-          </span>
-        )}
-      </div>
-      {task.pr && (
-        <div class="small">
-          <PrLink pr={task.pr} project={project} />
-          {planned(task) && task.pr.checks && <span class={`tag checks-${task.pr.checks}`}>checks {task.pr.checks}</span>}
-          {planned(task) && <StaleTag source="host" />}
-          {size && <span class="muted"> {size} lines</span>}
-        </div>
-      )}
-      {planned(task) && <ServerChips task={id(task)} />}
-      {c && (
-        <p class="small day-carried">
-          Moved from {c.from}
-          {c.reason && `: ${c.reason}`}
-          {(c.stage || c.next) && <span class="muted"> · then {[c.stage, c.next].filter(Boolean).join(", ")}</span>}
-        </p>
-      )}
-      <Window task={task} now={now} />
-      {task.note && !task.noteOutdated && <p class="small">{task.note}</p>}
-      {task.note && task.noteOutdated && (
-        <details class="small muted day-outdated">
-          <summary>A note that is no longer true</summary>
-          <s>{task.note}</s>
-        </details>
-      )}
-      {task.after.length > 0 && (
-        <p class="muted small">
-          after <TaskList tasks={task.after} project={project} />
-        </p>
-      )}
-      {/* a finished task keeps its steps while a declared part leaves work, or to list its earlier parts */}
-      {task.progress && (planned(task) || task.progress.step !== "done" || task.progress.parts.length > 0) && (
-        <TaskProgress progress={task.progress} project={project} parts />
-      )}
-      {/* a bundle is one card that opens to its members, each with its own steps and sign-off */}
-      <Bundle members={task.members} project={project} actions={planned(task) ? actions?.bundle?.(id(task)) : undefined} />
-      {planned(task) && !task.progress && task.stage && <p class="muted small">now {task.stage}</p>}
-      {planned(task) &&
-        (task.progress ? task.next?.command && <NextLine next={{ ...task.next, text: "" }} /> : <NextLine next={task.next} />)}
-      {actions?.settle && planned(task) && task.settle && <Settle task={id(task)} command={task.settle} send={actions.settle} />}
-      {actions && planned(task) && <Controls day={day} task={task} index={index} actions={actions} />}
-    </li>
-  );
-}
-
-/** dayAfter is the date after date, as YYYY-MM-DD: the first day a task can move to. */
-export function dayAfter(date: string): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return "";
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
-
-/**
- * Candidates lists the head of the pool: the tasks that could join the
- * Day, closest to done first, each with its steps and why it is there.
- */
-function Candidates({ day, project, actions }: { day: Day; project: string; actions?: DayActions }) {
-  if (day.candidates.length === 0) return null;
-  const row = (c: DayCandidate) => (
-    <li key={c.task?.id} class="day-candidate">
-      {c.task && <TaskLink task={c.task} project={project} />}
-      {c.pr && (
-        <span class="small">
-          {" "}
-          <PrLink pr={c.pr} project={project} />
-        </span>
-      )}
-      {c.removed && <span class="muted small"> removed by you{c.reason && `: ${c.reason}`}</span>}
-      {!c.removed && c.why?.text && <span class="muted small"> {c.why.text}</span>}
-      {actions && c.task && (
-        <button class="link" onClick={() => actions.add(c.task!.id)}>
-          Add to today
-        </button>
-      )}
-      {!c.removed && c.progress && <TaskProgress progress={c.progress} project={project} />}
-    </li>
-  );
-  return (
-    <div class="group" data-block="candidates">
-      <h3>Candidates</h3>
-      <ul class="list">{day.candidates.map(row)}</ul>
-      {day.candidatesMore > 0 && (
-        <p class="muted small">
-          and <a href={href("/candidates", { p: project })}>{day.candidatesMore} more</a> among the candidates
-        </p>
-      )}
-    </div>
-  );
-}
-
-/**
- * DayBody is the Day below its controls. The timeline comes first, then
- * the cards in the same order with the finished ones folded away. What was
- * put off and the candidates to add follow. With no actions it is
- * read-only, as a past Day is.
+ * DayBody is the Day below its title: the timeline, the task on the reader's
+ * move, the rest by whose move it is, what was put off, and the way to the
+ * candidates. What is open, typed, sent or refused is held here by task and
+ * not in a row, because a live update draws rows anew. With no actions and
+ * no work it is read-only, as a past Day is.
  */
 export function DayBody(props: {
   day: Day;
   project: string;
   now: number;
   actions?: DayActions;
-  found?: TaskRef[];
-  onFind?: (query: string) => void;
+  work?: TaskWork;
+  /** onFinished runs once a finish went through, so the Day is read again. */
+  onFinished?: () => void;
   /** blocks are the blocks shown, in order, or the built-in ones when unset. */
   blocks?: string[];
 }) {
-  const { day, project, now, actions } = props;
-  const empty = day.tasks.length + day.moved.length + day.candidates.length + day.teammates.length === 0;
-  const open = day.tasks.filter((t) => !finished(t));
-  const done = day.tasks.filter(finished);
-  const candidates = <Candidates key="candidates" day={day} project={project} actions={actions} />;
+  const { day, project, now, actions, work } = props;
+  const date = dateIn(day.zone, now);
+  const today = day.date === date ? "today" : "this day";
+
+  const [edit, setEdit] = useState<Pin | null>(null);
+  const [draft, setDraft] = useState<Draft>({});
+  const [finishPin, setFinishPin] = useState<Pin | null>(null);
+  const [refused, setRefused] = useState<{ task: string; at: "act" | "edit"; error: Refusal } | null>(null);
+  const [said, setSaid] = useState<{ text: ComponentChildren } | null>(null);
+  // a command that was sent, until the task's move changes
+  const [sent, setSent] = useState<Record<string, { key: string; word: string }>>({});
+  // finished from this page, before the Day says so
+  const [landed, setLanded] = useState<string[]>([]);
+  const [running, setRunning] = useState<string[]>([]);
+  const calls = useRef(new Set<string>());
+  const editing = useRef("");
+  editing.current = edit ? id(edit.task) : "";
+
+  const nameOf = (task: string) => <TaskLink task={{ id: task }} project={project} inline />;
+  const tell = (task: string, text: string) =>
+    setSaid({
+      text: (
+        <>
+          {nameOf(task)}
+          {text}
+        </>
+      ),
+    });
+
+  const finish = useFinish(project, (task, text) => {
+    setLanded((l) => [...l, task]);
+    tell(task, `: ${text}`);
+    props.onFinished?.();
+  });
+  const finishing = finish.finishing;
+
+  /** call makes one change, a second one of its kind waiting for its answer. A refusal stands where the change was made. */
+  const call = async (task: string, what: string, at: "act" | "edit", f: () => Promise<unknown>): Promise<boolean> => {
+    const key = `${what} ${task}`;
+    if (calls.current.has(key)) return false;
+    calls.current.add(key);
+    setRunning([...calls.current]);
+    setRefused(null);
+    setSaid(null);
+    try {
+      await f();
+      return true;
+    } catch (e) {
+      setRefused({ task, at, error: refusal(e) });
+      return false;
+    } finally {
+      calls.current.delete(key);
+      setRunning([...calls.current]);
+    }
+  };
+  const busy = (what: string, task: string) => running.includes(`${what} ${task}`);
+
+  // A draw can take away or move what holds the focus. It goes where the last act says.
+  const focus = useRef<{ to: () => HTMLElement | null | undefined; until: number } | null>(null);
+  // a place that never comes is forgotten, or it would take the focus from something later
+  const focusOn = (to: () => HTMLElement | null | undefined) => (focus.current = { to, until: Date.now() + FOCUS_MS });
+  useLayoutEffect(() => {
+    if (!focus.current) return;
+    const to = Date.now() < focus.current.until ? focus.current.to() : null;
+    if (!to && Date.now() < focus.current.until) return;
+    focus.current = null;
+    to?.focus();
+  });
+  const keyOf = (task: string, name: string) => document.getElementById(anchor(task))?.querySelector<HTMLElement>(`[data-key="${name}"]`);
+  const note = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (said) note.current?.focus();
+  }, [said]);
+
+  // a move that changed is a new one, and what was sent for the old one says nothing of it
+  const moves = day.tasks.map(moveKey).join();
+  useEffect(() => {
+    setSent((s) => {
+      const left = Object.entries(s).filter(([task, { key }]) => day.tasks.some((t) => id(t) === task && moveKey(t) === key));
+      return left.length === Object.keys(s).length ? s : Object.fromEntries(left);
+    });
+  }, [moves]);
+
+  const looking = !!finishing && !!finishPin && id(finishPin.task) === finishing.task;
+  // while a finish runs its task stays, whatever the Day says of it meanwhile
+  const open = day.tasks.flatMap((t) => {
+    if (looking && pinnedTo(finishPin, t) && (finishing!.busy || !finished(t))) return [finishPin!.task];
+    if (finished(t)) return [];
+    return [pinnedTo(edit, t) && planned(t) ? { ...t, progress: edit!.task.progress } : t];
+  });
+  const done = day.tasks.filter((t) => finished(t) && !open.some((o) => id(o) === id(t)));
+  const order = day.tasks.filter((t) => !finished(t)).map(id);
+  const names = (list: DayTask[]) => new Set(list.map((t) => id(t).toUpperCase()));
+
+  const stands = (pin: Pin | null, place: Pin["place"]) => (pin?.place === place ? open.filter((t) => pinnedTo(pin, t)) : []);
+  const pins = [looking ? finishPin : null, edit];
+  const next = day.editable
+    ? (pins.flatMap((p) => stands(p, "next"))[0] ??
+      nextOf(open, [...pins.flatMap((p) => stands(p, "list")), ...open.filter((t) => landed.includes(id(t)))]))
+    : undefined;
+  const rest = open.filter((t) => t !== next);
+
+  const may: May = { answer: work?.answer, finish: work?.finish, forward: !!work?.forward, start: !!work?.start };
+  const asked = (task: string) =>
+    (openAsks.value ?? []).some((a) => a.labels.task?.toLowerCase() === task.toLowerCase() && sameProject(askProject(a), project));
+  // a task that is being edited is drawn with the move it had, and acted on with the one it has
+  const fresh = (t: DayTask) => day.tasks.find((d) => id(d) === id(t)) ?? t;
+  const actionFor = (t: DayTask) => (landed.includes(id(t)) ? undefined : actionOf(fresh(t), may, asked(id(t))));
+
+  const place = (t: DayTask): Pin["place"] => (t === next ? "next" : "list");
+  const openFinish = (t: DayTask) => {
+    if (finishing?.busy) return;
+    setSaid(null);
+    setRefused(null);
+    setFinishPin({ task: t, place: place(t) });
+    void finish.open(id(t));
+  };
+  const closeFinish = (task: string) => {
+    focusOn(() => keyOf(task, "act") ?? keyOf(task, "edit"));
+    finish.close();
+  };
+  const openEdit = (t: DayTask) => {
+    if (editing.current === id(t)) return closeEdit(id(t));
+    setSaid(null);
+    setRefused(null);
+    setDraft({});
+    setEdit({ task: t, place: place(t) });
+    focusOn(() => document.getElementById(anchor(id(t)))?.querySelector<HTMLElement>(".f-edit button:not(:disabled), .f-edit input"));
+  };
+  const closeEdit = (task: string) => {
+    // leaving a field saves it, so the focus goes first
+    keyOf(task, "edit")?.focus();
+    setEdit(null);
+    setDraft({});
+  };
+
+  // where only a person merges, the key says so before it is pressed
+  const [forge, setForge] = useState("");
+  const action = next && actionFor(next);
+  const merging = next && action?.kind === "finish" && action.merges ? id(next) : "";
+  useEffect(() => {
+    if (!merging) return;
+    let gone = false;
+    api.artifacts
+      .getTaskCard({ project, task: merging })
+      .then(({ card }) => !gone && setForge(card && offers(card, CardActionKind.OPEN_PR) ? merging : ""))
+      .catch(() => {}); // the confirmation reads it again, and says why it cannot
+    return () => {
+      gone = true;
+    };
+  }, [merging, project]);
+  const byHand = !!merging && forge === merging;
+
+  const shown = [...new Set((props.blocks ?? DAY_BLOCKS).map((b) => (b === "left_out" ? "candidates" : b)))];
+  const canMerge = !!merging && !byHand && !finishing && shown.includes("cards");
+  useKeys(canMerge ? [{ key: "M", label: "Merge the next one", run: () => next && openFinish(next) }] : []);
+
+  const keyFor = (t: DayTask) => {
+    const task = id(t);
+    const look = t === next ? ({ kind: "primary", size: "large" } as const) : {};
+    if (landed.includes(task)) return <span class="f-ok">Finished</span>;
+    if (looking && finishing!.task === task) return undefined;
+    if (sent[task]?.key === moveKey(fresh(t)))
+      return (
+        <span class="f-muted" role="status" tabIndex={-1} data-key="sent">
+          {sent[task].word}
+        </span>
+      );
+    const a = actionFor(t);
+    switch (a?.kind) {
+      case "answer":
+        return (
+          <KeyLink {...look} href={href("/task", { p: project, t: task })} data-key="act" aria-label={`Answer the question about ${task}`}>
+            {a.label}
+          </KeyLink>
+        );
+      case "finish":
+        if (t === next && byHand && t.pr?.url)
+          return (
+            <KeyLink {...look} href={t.pr.url} out data-key="act">
+              Open PR to merge it
+            </KeyLink>
+          );
+        return (
+          <Button {...look} disabled={!!finishing?.busy} data-key="act" aria-label={`${a.label}: ${task}`} onClick={() => openFinish(t)}>
+            {a.label}
+          </Button>
+        );
+      case "start":
+      case "send": {
+        const act = async () => {
+          const key = moveKey(fresh(t));
+          let more = "";
+          const taken = await call(task, "act", "act", async () => {
+            if (a.kind === "start") await work!.start!(task);
+            else more = await work!.forward!(task, a.command);
+          });
+          if (!taken) return;
+          setSent((s) => ({ ...s, [task]: { key, word: a.kind === "start" ? "Started" : "Sent to the agent" } }));
+          if (more) tell(task, `: ${more}`);
+          else focusOn(() => keyOf(task, "sent"));
+        };
+        return (
+          <Button {...look} busy={busy("act", task)} data-key="act" aria-label={`${a.label}: ${task}`} onClick={() => void act()}>
+            {a.label}
+          </Button>
+        );
+      }
+    }
+    // the panel has a way on, except for a device that may only read and where the agent waits for an answer this page cannot give
+    if (t === next && Object.values(may).some(Boolean) && t.pr?.url && !asked(task) && !asksYou(fresh(t).progress))
+      return (
+        <KeyLink {...look} href={t.pr.url} out data-key="act">
+          Open PR
+        </KeyLink>
+      );
+    return undefined;
+  };
+
+  const moveTo = (task: string, at: "act" | "edit", ...how: [string, string, string, string?]) => {
+    let to = "";
+    void call(task, "move", at, async () => {
+      to = await actions!.move!(task, ...how);
+    }).then((taken) => {
+      if (!taken) return;
+      if (editing.current === task) setEdit(null);
+      tell(task, ` is moved to ${to ? longDate(to, date) : "the next working day"}.`);
+    });
+  };
+
+  const refusal_ = (task: string, at: "act" | "edit") =>
+    refused?.task === task && refused.at === at ? (
+      <Notice tone="bad" fix={refused.error.fix && `Fix: ${refused.error.fix}`}>
+        {refused.error.reason}
+      </Notice>
+    ) : undefined;
+
+  const step = (task: string, by: number) => {
+    // the row moves in the page, which takes the focus off the key that was pressed
+    const key = document.activeElement as HTMLButtonElement | null;
+    const back = () => {
+      focusOn(() => (key?.isConnected && !key.disabled ? key : key?.parentElement?.querySelector<HTMLElement>("button:not(:disabled)")));
+    };
+    back();
+    void call("", "order", "edit", () => actions!.order(moved(order, order.indexOf(task), by))).then(back);
+  };
+
+  const editOf = (t: DayTask) => {
+    const task = id(t);
+    if (!actions || !pinnedTo(edit, t) || !planned(t)) return undefined;
+    return (
+      <TaskEdit
+        task={t}
+        must={t.yours.includes("must") && t.must}
+        place={order.indexOf(task) + 1}
+        of={order.length}
+        date={day.date}
+        zone={day.zone}
+        today={today}
+        groups={day.groups}
+        draft={draft}
+        patch={(o) => editing.current === task && setDraft((d) => ({ ...d, ...o }))}
+        busy={(what) => busy(what, what === "order" ? "" : task)}
+        refused={refusal_(task, "edit") ?? refusal_("", "edit")}
+        onClose={() => closeEdit(task)}
+        edits={{
+          earlier: () => step(task, -1),
+          later: () => step(task, 1),
+          must: (on) => void call(task, "must", "edit", () => actions.must(task, on)),
+          group: (name) => call(task, "group", "edit", () => actions.group(task, name)),
+          note: (text) => call(task, "note", "edit", () => actions.note(task, text)),
+          move: actions.move && ((reason, from, before, to) => moveTo(task, "edit", reason, from, before, to)),
+          remove: (reason) =>
+            void call(task, "remove", "edit", () => actions.remove(task, reason)).then((taken) => {
+              if (!taken) return;
+              setEdit(null);
+              tell(task, " is back among the candidates.");
+            }),
+        }}
+      />
+    );
+  };
+
+  const drawn = (task: string) => open.some((t) => id(t) === task);
+
+  /** under is what stands open below a task: its bundle, its edit, its finish, and why its key was refused. */
+  const under = (t: DayTask) => {
+    const task = id(t);
+    const card = finishing?.card;
+    const parts = [
+      t !== next && t.note && t.noteOutdated && <OldNote key="note" task={t} />,
+      t.members.length > 1 && <Bundle key="bundle" members={t.members} project={project} actions={planned(t) ? work?.bundle?.(task) : undefined} />,
+      editOf(t),
+      looking && finishing!.task === task && drawn(task) && (
+        <DayFinish
+          key="finish"
+          finishing={finishing!}
+          project={project}
+          handoff={card?.handoff && fileHref(project, task, card.handoff)}
+          waits={waitsOf(card)}
+          onConfirm={() => void finish.confirm()}
+          onLook={() => void finish.open(task)}
+          onClose={() => closeFinish(task)}
+        />
+      ),
+      refusal_(task, "act"),
+    ].filter(Boolean);
+    return parts.length > 0 ? <>{parts}</> : undefined;
+  };
+
+  const landedIds = names(done);
+  const lines = (t: DayTask, noted = false) => rowLines(t, { project, now, landed: landedIds, today, noted });
+  const canEdit = (t: DayTask) => (actions && planned(t) && !landed.includes(id(t)) ? () => openEdit(t) : undefined);
+
+  // what was refused or said of a task that is no longer there to say it under
+  const lost =
+    finishing?.error && !(looking && drawn(finishing.task))
+      ? { task: finishing.task, error: finishing.error, close: finish.close }
+      : refused && !(refused.at === "act" ? drawn(refused.task) : edit && (refused.task === "" || refused.task === id(edit.task)) && drawn(id(edit.task)))
+        ? { task: refused.task, error: refused.error, close: () => setRefused(null) }
+        : null;
+
+  // the list takes copies marked as the reader's, and everything here the Day's own
+  const rows = rest.map((t) => ({ ...t, mine: true }));
+  const own = (t: { task?: { id: string } }) => rest.find((o) => id(o) === (t.task?.id ?? ""))!;
+
   const parts: Record<string, ComponentChildren> = {
     timeline: <Timeline key="timeline" day={day} />,
     cards: (
-      <div key="cards" data-block="cards">
-        <datalist id="day-groups">
-          {day.groups.map((g) => (
-            <option key={g.name} value={g.name} />
-          ))}
-        </datalist>
-        {actions && day.handOrder && (
-          <p class="small day-hand">
-            The order is yours, so no fact moves a task.{" "}
-            <button class="link" onClick={() => actions.resetOrder()}>
-              Order by what is closest to done
-            </button>
-          </p>
+      <div key="cards" class="f-day-tasks" data-block="cards">
+        {next && (
+          <NextTask
+            task={next}
+            project={project}
+            first={id(next) === day.next}
+            why={day.groups.find((g) => g.name === next.group)?.reason}
+            lines={lines(next, true)}
+            action={keyFor(next)}
+            later={
+              actions?.move &&
+              !landed.includes(id(next)) &&
+              !(looking && finishing!.task === id(next)) && (
+                <Button kind="quiet" size="large" busy={busy("move", id(next))} onClick={() => moveTo(id(next), "act", "", "", "")}>
+                  {moveLabel(day.date, date)}
+                </Button>
+              )
+            }
+            onEdit={canEdit(next)}
+            editing={pinnedTo(edit, next)}
+          >
+            {under(next)}
+          </NextTask>
         )}
-        <ol class="day-cards" id="day-cards">
-          {open.map((t, i) => (
-            <TaskCard key={id(t)} day={day} task={t} index={i} project={project} now={now} actions={actions} />
-          ))}
-        </ol>
+        {(rest.length > 0 || (actions && day.handOrder)) && (
+          <section id="day-cards">
+            {rest.length > 0 && <h2 class="part">{next ? `The rest of ${today}` : today === "today" ? "Today's tasks" : "This day's tasks"}</h2>}
+            {actions && day.handOrder && (
+              <p class="line f-muted">
+                The order is yours, so no fact moves a task.
+                <Button kind="quiet" busy={busy("order", "")} onClick={() => void call("", "order", "act", actions.resetOrder)}>
+                  Order by what is closest to done
+                </Button>
+              </p>
+            )}
+            <TaskList
+              tasks={rows}
+              project={project}
+              id={(t) => anchor(t.task?.id ?? "")}
+              lines={(t) => lines(own(t))}
+              action={(t) => keyFor(own(t))}
+              onEdit={(t) => canEdit(own(t))}
+              editing={(t) => pinnedTo(edit, own(t))}
+            >
+              {(t) => under(own(t))}
+            </TaskList>
+          </section>
+        )}
         {done.length > 0 && (
-          <details class="day-finished" id="day-finished">
-            <summary>{done.length} finished</summary>
-            <ul class="day-cards">
-              {done.map((t, i) => (
-                <TaskCard key={id(t)} day={day} task={t} index={i} project={project} now={now} />
+          <Fold id="day-finished" summary={`${done.length} merged${today === "today" ? " today" : ""}`}>
+            <ul class="f-tasks">
+              {done.map((t) => (
+                <TaskRow key={id(t)} id={anchor(id(t))} item={{ task: t.task, pr: t.pr, progress: t.progress, mine: true }} project={project} lines={lines(t)}>
+                  {under(t)}
+                </TaskRow>
               ))}
             </ul>
-          </details>
-        )}
-        {actions && (
-          <form
-            class="card form day-add"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const input = (e.target as HTMLFormElement).elements.namedItem("task") as HTMLInputElement;
-              if (input.value.trim()) actions.add(input.value.trim());
-              input.value = "";
-            }}
-          >
-            <label>
-              Add a task
-              <input
-                name="task"
-                list="day-candidates"
-                placeholder="a task id, or part of a title"
-                onInput={(e) => props.onFind?.((e.target as HTMLInputElement).value)}
-              />
-            </label>
-            <datalist id="day-candidates">
-              {[...day.candidates.flatMap((c) => (c.task ? [c.task] : [])), ...(props.found ?? [])].map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title}
-                </option>
-              ))}
-            </datalist>
-            <button type="submit">Add</button>
-          </form>
+          </Fold>
         )}
       </div>
     ),
     moved: day.moved.length > 0 && (
-      <div class="group" key="moved" data-block="moved">
-        <h3>Moved</h3>
-        <ul class="list">
-          {day.moved.map((m) => (
-            <li key={m.task?.id}>
-              {m.task && <TaskLink task={m.task} project={project} />}
-              <span class="small">
-                {" "}
-                to <a href={href("/day", { p: project, d: m.to })}>{m.to}</a>
-                {m.reason && `: ${m.reason}`}
-                {windowText(m.window) && ` · ${windowText(m.window)}`}
-              </span>
-            </li>
-          ))}
+      <section key="moved" data-block="moved">
+        <h2 class="part">Moved off {today}</h2>
+        <ul class="f-tasks">
+          {day.moved.map((m) => {
+            const when = windowLine(m.window, 0).text;
+            return (
+              m.task && (
+                <li key={m.task.id} class="f-row">
+                  <TaskLink task={m.task} project={project}>
+                    <span class="f-muted">
+                      To{" "}
+                      <a class="f-ref" href={href("/day", { p: project, d: m.to })}>
+                        {shortDate(m.to)}
+                      </a>
+                      {m.reason && `: ${m.reason}`}
+                      {when && `. ${when}`}
+                    </span>
+                  </TaskLink>
+                </li>
+              )
+            );
+          })}
         </ul>
-      </div>
+      </section>
     ),
-    candidates,
+    candidates: <Pool key="candidates" day={day} project={project} today={today} />,
   };
-  // left_out is the candidates' old name: a layout that names both draws them once
-  const blocks = [...new Set((props.blocks ?? DAY_BLOCKS).map((b) => (b === "left_out" ? "candidates" : b)))];
+
   return (
-    <>
-      {!day.saved && (
-        <p class="muted">
-          No Day is saved for this date.{day.editable && " Run /f10:dashboard in the project to propose one."}
-          {day.tasks.length > 0 && " These tasks were put off to it."}
-        </p>
+    <div class="f-day">
+      {said && (
+        <div ref={note} class="said" tabIndex={-1}>
+          <Notice tone="ok">{said.text}</Notice>
+        </div>
       )}
+      {lost && (
+        <Notice
+          tone="bad"
+          fix={lost.error.fix && `Fix: ${lost.error.fix}`}
+          action={
+            <Button kind="quiet" onClick={lost.close}>
+              Close
+            </Button>
+          }
+        >
+          {lost.task && <>{nameOf(lost.task)}: </>}
+          {lost.error.reason}
+        </Notice>
+      )}
+      <Nothing day={day} today={today} />
       {day.teammates.length > 0 && (
-        <p class="muted small" data-teammates>
+        <p class="line f-muted" data-teammates>
           Left out, planned earlier but a teammate's:{" "}
           {day.teammates.map((t, i) => (
             <span key={t.task?.id}>
               {i > 0 && "; "}
-              {t.task && <TaskLink task={t.task} project={project} />}, {t.who}
+              {t.task && <TaskLink task={t.task} project={project} inline />}, {t.who}
             </span>
           ))}
         </p>
       )}
-      {blocks.map((b) => parts[b])}
-      {day.saved && empty && <p class="muted">Nothing is in this Day.</p>}
-    </>
+      {shown.map((b) => parts[b])}
+    </div>
+  );
+}
+
+/** Nothing says why a Day has no open task, or that nobody saved a plan for it. */
+function Nothing({ day, today }: { day: Day; today: string }) {
+  const how = day.editable && <p>Run /f10:dashboard in the project to propose one, or add a task by its id or title.</p>;
+  if (day.tasks.length === 0)
+    return day.saved ? (
+      <EmptyState title={`Nothing is planned for ${today}`}>{day.editable && <p>Add a task by its id or title.</p>}</EmptyState>
+    ) : (
+      <EmptyState title="No plan is saved for this day">{how}</EmptyState>
+    );
+  if (!day.saved) return <p class="line f-muted">No plan is saved for this day. These tasks were moved to it.</p>;
+  if (day.tasks.every(finished)) return <EmptyState title={`Everything planned for ${today} is merged`} />;
+  return null;
+}
+
+/** Pool is the way to the tasks that could join the Day, with their count. */
+function Pool({ day, project, today }: { day: Day; project: string; today: string }) {
+  const n = day.candidates.filter((c) => !c.removed).length + day.candidatesMore;
+  if (n === 0) return null;
+  return (
+    <p class="line" data-block="candidates">
+      <a href={href("/candidates", { p: project })}>{n === 1 ? "1 candidate" : `${n} candidates`}</a> could join {today}.
+    </p>
   );
 }
 
@@ -597,8 +610,24 @@ export function remember(proj: string, d: Day) {
   );
 }
 
+/** runsOf changes when a run of one of the Day's tasks starts, moves on, asks or stops. It is null before the runs are read. */
+function runsOf(day: Day | null, project: string): string | null {
+  if (!day || !runs.value) return null;
+  const tasks = new Set(day.tasks.flatMap((t) => [t, ...t.members]).map((t) => t.task?.id.toUpperCase()));
+  return JSON.stringify(
+    runs.value.flatMap(({ run: r }) =>
+      r && tasks.has(r.task.toUpperCase()) && sameProject(r.root, project) ? [[r.task, r.capture, r.plan, r.ship, r.leaf, r.ask !== ""]] : [],
+    ),
+  );
+}
+
 /** DayView is the Day page. link stands in for the frame's channel under test. */
 export function DayView(props: { project: string; date: string; builtin?: boolean; link?: Link }) {
+  // another day is another page, with nothing open or typed carried over
+  return <OneDay key={`${props.project} ${props.date}`} {...props} />;
+}
+
+function OneDay(props: { project: string; date: string; builtin?: boolean; link?: Link }) {
   const { project } = props;
   const [day, setDay] = useState<Day | null>(null);
   const [error, setError] = useState("");
@@ -614,36 +643,70 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
     setDay(d);
   };
 
+  // A read can take seconds. One runs at a time, with one more after it for
+  // whatever moved meanwhile, and one that a change overtook is read again:
+  // its Day is from before the change.
+  const changed = useRef(0);
+  const reading = useRef(false);
+  const wanted = useRef<{ check: boolean } | null>(null);
+  const gone = useRef(false);
+  const read = async (check = false) => {
+    wanted.current = { check: check || !!wanted.current?.check };
+    if (reading.current) return;
+    reading.current = true;
+    while (wanted.current && !gone.current) {
+      const ask = wanted.current;
+      wanted.current = null;
+      const at = changed.current;
+      try {
+        const res = await api.day.getDay({ project, date: props.date, check: ask.check });
+        if (gone.current) break;
+        if (at !== changed.current) {
+          wanted.current ??= { check: false };
+          continue;
+        }
+        keep(res.day);
+        setError("");
+      } catch (e) {
+        if (!gone.current) setError(message(e));
+      }
+      if (!gone.current) setNow(Date.now());
+    }
+    reading.current = false;
+  };
+
   // read with a host check on opening. After that the daemon reads the host
   // while the page is followed, and a Day row or a recorded change from the
   // stream reads the Day again with no check
   useEffect(() => {
     if (!project.trim()) return;
-    let gone = false;
-    setDay(null);
-    const read = async (check: boolean) => {
-      try {
-        const res = await api.day.getDay({ project, date: props.date, check });
-        if (gone) return;
-        keep(res.day);
-        setError("");
-      } catch (e) {
-        if (!gone) setError(message(e));
-      }
-      if (!gone) setNow(Date.now());
-    };
     void read(true);
     const again = () => {
       if (shown.current) void read(false);
     };
     const stops = [dayChanged.subscribe(again), boardChanged.subscribe(again)];
+    const clock = setInterval(() => {
+      const d = shown.current;
+      setNow(Date.now());
+      // past midnight the page is about another day
+      if (d && !props.date && d.date !== dateIn(d.zone, Date.now())) void read(false);
+    }, TICK_MS);
     return () => {
-      gone = true;
+      gone.current = true;
+      clearInterval(clock);
       for (const stop of stops) stop();
     };
-  }, [project, props.date]);
+  }, []);
 
-  // the tasks an id or a title typed into "Add a task" could mean
+  // whose move a task is follows its run, which moves with no Day row
+  const moving = runsOf(day, project);
+  const was = useRef<string | null>(null);
+  useEffect(() => {
+    if (was.current !== null && moving !== null && was.current !== moving) void read();
+    was.current = moving;
+  }, [moving]);
+
+  // the tasks an id or a title typed into the add field could mean
   const [query, setQuery] = useState("");
   useEffect(() => {
     const q = query.trim();
@@ -664,124 +727,119 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
     };
   }, [query, project]);
 
-  /** run makes one change: drawn at once when it can be, and put back with the error when refused. */
-  const run = (call: () => Promise<{ day?: Day }>, optimistic?: Day) => {
-    const before = shown.current;
-    if (optimistic) setDay(optimistic);
-    setError("");
-    call()
-      .then((res) => keep(res.day))
-      .catch((e) => {
-        setDay(before);
-        setError(message(e));
-      });
-  };
-
-  /** reread reads the Day again with no host check, after a change the Day's own calls do not answer with it. */
-  const reread = () => {
-    api.day
-      .getDay({ project, date: props.date, check: false })
-      .then((res) => keep(res.day))
-      .catch((e) => setError(message(e)));
-  };
-
   const date = day?.date ?? props.date;
-  const edit = (task: string, change: Change) => api.day.editDay({ project, edit: { day: date, task, change } });
+  const saved = (d: Day | undefined) => {
+    changed.current++;
+    keep(d);
+  };
+  const change = async (task: string, value: DayChange) => saved((await api.day.editDay({ project, edit: { day: date, task, change: value } })).day);
+  const move = async (task: string, reason: string, from: string, before: string, to = "") => {
+    const res = await api.day.moveTask({ project, date, task, reason, startClock: from, endClock: before, to });
+    saved(res.day);
+    return res.to;
+  };
 
   const mayChange = !!day?.editable && can(c, P.editDay);
 
   /** perform makes one change a project's template asked for, with this page's project and date. */
   const perform = mayChange
     ? async (call: DayCall) => {
-        const res =
-          call.kind === "move"
-            ? await api.day.moveTask({
-                project,
-                date,
-                task: call.task,
-                reason: call.reason,
-                startClock: call.from,
-                endClock: call.before,
-                to: call.to ?? "",
-              })
-            : await edit(call.task, call.change);
-        keep(res.day);
+        if (call.kind === "move") await move(call.task, call.reason, call.from, call.before, call.to);
+        else await change(call.task, call.change);
       }
     : undefined;
-
-  const template = props.builtin ? "" : templateOf(project, "day");
-  // a template or a layout may draw no form, and the search is then the candidates'
-  useFind(mayChange && !template ? () => document.querySelector<HTMLInputElement>(".day-add input") : undefined);
-  // the daemon's own word on its last read, once the page is followed
-  const host = sourceOf("host");
-  const asked = host?.answeredAt ?? day?.checkedAt;
 
   const actions: DayActions | undefined =
     day && mayChange
       ? {
-          order: (ids) => {
+          order: async (ids) => {
             const by = new Map(day.tasks.map((t) => [id(t), t]));
             // the finished tasks keep their place ahead of the ones reordered
             const tasks = [...day.tasks.filter(finished), ...ids.flatMap((i) => (by.get(i) ? [by.get(i)!] : []))];
-            run(() => edit("", { case: "order", value: { tasks: ids } }), { ...day, tasks, handOrder: true });
+            const drawn = { ...day, tasks, handOrder: true };
+            setDay(drawn);
+            try {
+              await change("", { case: "order", value: { tasks: ids } });
+            } catch (e) {
+              // unless a newer Day came meanwhile
+              if (shown.current === drawn) setDay(day);
+              throw e;
+            }
           },
-          resetOrder: () => run(() => edit("", { case: "order", value: { tasks: [] } })),
-          must: (task, on) => run(() => edit(task, { case: "must", value: on })),
-          settle: can(c, P.forward)
-            ? async (task, command) => {
-                const r = await api.runs.forward({ project, task, text: command });
-                return r.note ? `Sent to the agent. ${r.note}` : "Sent to the agent.";
-              }
-            : undefined,
-          bundle: (lead) => bundleActions(project, lead, reread),
-          group: (task, name) => run(() => edit(task, { case: "group", value: name })),
-          note: (task, text) => run(() => edit(task, { case: "note", value: text })),
-          remove: (task, reason) => run(() => edit(task, { case: "removed", value: reason })),
-          add: (task) => run(() => edit(task, { case: "added", value: { task } })),
-          move: (task, reason, from, before, to) =>
-            run(() => api.day.moveTask({ project, date, task, reason, startClock: from, endClock: before, to: to ?? "" })),
+          resetOrder: () => change("", { case: "order", value: { tasks: [] } }),
+          must: (task, on) => change(task, { case: "must", value: on }),
+          group: (task, name) => change(task, { case: "group", value: name }),
+          note: (task, text) => change(task, { case: "note", value: text }),
+          remove: (task, reason) => change(task, { case: "removed", value: reason }),
+          add: (task) => change(task, { case: "added", value: { task } }),
+          move: can(c, P.moveTask) ? move : undefined,
         }
       : undefined;
 
-  const builtinBody = day && (
-    <DayBody
-      day={day}
-      project={project}
-      now={now}
-      actions={actions}
-      found={found}
-      onFind={setQuery}
-      blocks={blocksOf(project, "day", DAY_BLOCKS, DAY_KNOWN)}
-    />
+  const work: TaskWork | undefined = day?.editable
+    ? {
+        answer: can(c, P.listAsks) && can(c, P.answerAsk),
+        finish: can(c, P.finish) && can(c, P.card),
+        forward: can(c, P.forward) ? async (task, command) => (await api.runs.forward({ project, task, text: command })).note : undefined,
+        start: can(c, P.start) ? (task) => api.runs.start({ project, token: task, mode: StartMode.SHIP }) : undefined,
+        bundle: (lead) => bundleActions(project, lead, () => void read()),
+      }
+    : undefined;
+
+  const template = props.builtin ? "" : templateOf(project, "day");
+  const blocks = blocksOf(project, "day", DAY_BLOCKS, DAY_KNOWN);
+  // the field that adds a task is part of the cards, which a template or a layout may leave out
+  const adds = !!actions && !template && blocks.includes("cards");
+  useFind(adds ? () => document.querySelector<HTMLInputElement>(".f-day-add input") : undefined);
+
+  const today = day ? dateIn(day.zone, now) : "";
+  const isToday = !props.date || day?.date === today;
+  const builtin = day && (
+    <DayBody day={day} project={project} now={now} actions={actions} work={work} onFinished={() => void read(true)} blocks={blocks} />
   );
+  const nav = day && [
+    !isToday && (
+      <a key="today" href={href("/day", { p: project })}>
+        Back to today
+      </a>
+    ),
+    day.earlier && (
+      <a key="earlier" href={href("/day", { p: project, d: day.earlier })}>
+        Earlier: {shortDate(day.earlier)}
+      </a>
+    ),
+    day.later && (
+      <a key="later" href={href("/day", { p: project, d: day.later })}>
+        Later: {shortDate(day.later)}
+      </a>
+    ),
+    template && (
+      <a key="page" href={href("/day", { p: project, d: props.date, builtin: "1" })}>
+        Built-in page
+      </a>
+    ),
+    props.builtin && templateOf(project, "day") && (
+      <a key="page" href={href("/day", { p: project, d: props.date })}>
+        Project's page
+      </a>
+    ),
+  ];
 
   return (
-    <Section
-      title={props.date ? `The Day of ${date}` : date ? `Today · ${date}` : "Today"}
-      aside={
-        day && (
-          <nav class="day-nav small">
-            {day.earlier && <a href={href("/day", { p: project, d: day.earlier })}>← {day.earlier}</a>}
-            {props.date && <a href={href("/day", { p: project })}>Today</a>}
-            {template && <a href={href("/day", { p: project, d: props.date, builtin: "1" })}>Built-in page</a>}
-            {props.builtin && templateOf(project, "day") && <a href={href("/day", { p: project, d: props.date })}>Project's page</a>}
-            {day.later && <a href={href("/day", { p: project, d: day.later })}>{day.later} →</a>}
-          </nav>
-        )
-      }
-    >
-      {!props.date && <PickLine />}
-      {error && <p class="error">{error}</p>}
-      {!day && !error && project.trim() && <p class="muted">Loading…</p>}
-      {day && (
-        <p class="muted small">
-          {day.zone}
-          {asked && ` · host asked ${ago(asked, now)}`}
-          {!day.editable && " · a past Day, read-only"}
-          {!failing(host) && day.checkError && <span class="error"> · host not read: {day.checkError}</span>}
-        </p>
-      )}
+    <div class="f-day">
+      <header class="f-day-head">
+        <div class="words">
+          <h1>{date ? longDate(date, today || date) : "Today"}</h1>
+          {day && <p>{day.editable ? countLine(day.tasks) : "A past day. Nothing here can be changed."}</p>}
+          {nav && nav.some(Boolean) && <nav aria-label="Other days">{nav}</nav>}
+        </div>
+        {adds && <AddTask day={day!} found={found} onFind={setQuery} add={actions!.add} />}
+      </header>
       <SourceNotice />
+      {day?.checkError && !failing(sourceOf("host")) && <Notice tone="warn">The host was not read: {day.checkError}</Notice>}
+      {error && <Notice tone="bad">{error}</Notice>}
+      {!props.date && <PickLine />}
+      {!day && !error && <p class="f-muted">Loading…</p>}
       {day && template ? (
         <DayTemplate
           project={project}
@@ -790,13 +848,13 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
           theme={dashboardOf(project)?.theme}
           read={fileReader(project)}
           perform={perform}
-          builtin={builtinBody}
+          builtin={builtin}
           builtinHref={href("/day", { p: project, d: props.date, builtin: "1" })}
           link={props.link}
         />
       ) : (
-        builtinBody
+        builtin
       )}
-    </Section>
+    </div>
   );
 }

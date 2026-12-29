@@ -61,7 +61,7 @@ export function fileHref(project: string, task: string, a: Artifact): string {
 const asksOf = (task: string) => (a: Ask) => a.labels.task?.toLowerCase() === task.toLowerCase() && ours(askProject(a));
 
 /** waitsOf is what must land before the task: the one it builds on first, and each once. */
-function waitsOf(card?: TaskCard | null) {
+export function waitsOf(card?: TaskCard | null) {
   if (!card) return [];
   return [...(card.after ? [card.after] : []), ...card.blockedBy.filter((b) => b.id !== card.after?.id)];
 }
