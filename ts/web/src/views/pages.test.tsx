@@ -16,6 +16,7 @@ import {
   TaskCardSchema,
 } from "../../../gen/f10/v1/artifacts_pb";
 import {
+  ProgressSchema,
   BoardFreshness,
   BoardSchema,
   BoardTaskSchema,
@@ -46,7 +47,7 @@ import { api, homeOrder, nextTask, rememberTitles, runs, setProject } from "../s
 import { askTitle } from "../notify";
 import { PrLink, prNumber, TaskLink } from "./common";
 import { DemoView, nextHref } from "./Demo";
-import { entries, HomeList, matches, orderOf, split } from "./Home";
+import { entries, HomeList, matches, orderOf, OTHERS_SHOWN, split } from "./Home";
 import { CardBody, seriesOf, settled, TaskView } from "./Task";
 
 const P = "github.com/acme/widgets";
@@ -83,6 +84,9 @@ const board = create(BoardSchema, {
     row("FT-4", "Tidy the picker", { person: "ben" }),
   ],
 });
+
+/** drawn is the tasks of a board's rows, in the order they stand. */
+const drawn = (root: Element) => [...root.querySelectorAll<HTMLElement>(".f-row")].map((r) => r.dataset.task);
 
 /** bare is the text a page shows outside the two reference components. */
 function bare(root: Element): string {
@@ -182,12 +186,12 @@ describe("Home", () => {
     expect(others.map((e) => e.lead.key)).toEqual(["FT-1", "FT-4"]);
 
     const root = mount(<HomeList board={board} project={P} query="" found={[]} />);
-    const heads = [...root.querySelectorAll("h3")].map((h) => h.textContent);
+    const heads = [...root.querySelectorAll("h2")].map((h) => h.textContent);
     expect(heads).toEqual(["Yours", "Everyone else's"]);
-    const ids = [...root.querySelectorAll(".row-card .run-head .ref-id")].map((e) => e.textContent);
+    const ids = drawn(root);
     expect(ids).toEqual(["FT-2", "FT-3", "FT-1", "FT-4"]);
     // every row opens its card
-    expect(root.querySelector(".row-card a")!.getAttribute("href")).toContain("/task?");
+    expect(root.querySelector(".f-row a")!.getAttribute("href")).toContain("/task?");
   });
 
   it("puts open work first and folds the finished at the end, the user's first in it", () => {
@@ -200,21 +204,21 @@ describe("Home", () => {
       ],
     });
     const root = mount(<HomeList board={shipped} project={P} query="" found={[]} />);
-    const ids = [...root.querySelectorAll(".row-card .run-head .ref-id")].map((e) => e.textContent);
+    const ids = drawn(root);
     expect(ids).toEqual(["FT-1", "FT-9", "FT-7", "FT-8"]);
     expect(root.textContent).toContain("Nothing of yours is open.");
 
-    const fold = root.querySelector("details.done-fold") as HTMLDetailsElement;
+    const fold = root.querySelector("details") as HTMLDetailsElement;
     expect(fold.open).toBe(false);
     expect(fold.querySelector("summary")!.textContent).toBe("3 finished");
-    expect(fold.querySelectorAll(".row-card").length).toBe(3);
+    expect(fold.querySelectorAll(".f-row").length).toBe(3);
     // the first row outside the fold is an open one
-    expect(root.querySelector(".row-card")!.closest("details")).toBeNull();
+    expect(root.querySelector(".f-row")!.closest("details")).toBeNull();
     expect(orderOf(shipped.rows)).toEqual(["FT-1", "FT-9", "FT-7", "FT-8"]);
 
     // a search shows its finished matches without a click
     const searched = mount(<HomeList board={shipped} project={P} query="ben" found={[]} />);
-    expect((searched.querySelector("details.done-fold") as HTMLDetailsElement).open).toBe(true);
+    expect((searched.querySelector("details") as HTMLDetailsElement).open).toBe(true);
   });
 
   it("draws a request once, naming every task it carries", () => {
@@ -232,10 +236,11 @@ describe("Home", () => {
     expect(list[0].mine).toBe(true);
 
     const root = mount(<HomeList board={b} project={P} query="" found={[]} />);
-    expect(root.querySelectorAll(".row-card").length).toBe(2);
-    const done = root.querySelector("details.done-fold .row-card")!;
-    expect([...done.querySelectorAll(".run-head .ref-id")].map((e) => e.textContent)).toEqual(["FT-11", "FT-10", "FT-12", "FT-13"]);
-    const numbers = [...root.querySelectorAll('[data-ref="pr"] .ref-id')].map((e) => e.textContent);
+    expect(root.querySelectorAll(".f-row").length).toBe(2);
+    const done = root.querySelector("details .f-row")!;
+    expect([...done.querySelectorAll(".f-id")].map((e) => e.textContent)).toEqual(["FT-11", "FT-10", "FT-12", "FT-13"]);
+    expect(done.querySelector(".m")!.textContent).toContain("Ships with FT-10 Ten, FT-12 Twelve");
+    const numbers = [...root.querySelectorAll('[data-ref="pr"] .w')].map((e) => e.textContent);
     expect(new Set(numbers).size).toBe(numbers.length);
 
     // a search for one member keeps the whole line
@@ -269,13 +274,14 @@ describe("Home", () => {
       where: create(WhereSchema, { pr: create(PrRefSchema, { number: 51, title: "No task", url: "https://example.com/pull/51" }) }),
     });
     const b = create(BoardSchema, { rows: [row("FT-6", "Named by the ledger", { stage: "done", pr: 52 }), bare, request] });
-    const cards = [...mount(<HomeList board={b} project={P} query="" found={[]} />).querySelectorAll(".row-card")];
+    const cards = [...mount(<HomeList board={b} project={P} query="" found={[]} />).querySelectorAll(".f-row")];
 
-    expect(cards[0].querySelector(".run-head a")!.getAttribute("href")).toContain("/task?");
-    expect(cards[0].querySelector(".run-head .ref-name")!.textContent).toBe("Named by the ledger");
-    expect(cards[1].querySelector(".run-head a")!.getAttribute("href")).toContain("t=FT-5");
+    expect(cards[0].querySelector("a")!.getAttribute("href")).toContain("/task?");
+    expect(cards[0].querySelector(".t")!.textContent).toBe("Named by the ledger");
+    expect(cards[1].querySelector("a")!.getAttribute("href")).toContain("t=FT-5");
     // a request no task names is still its request
-    expect(cards[2].querySelector(".run-head a")!.getAttribute("href")).toBe("https://example.com/pull/51");
+    expect(cards[2].querySelector(".t")!.textContent).toBe("No task");
+    expect(cards[2].querySelector("a")!.getAttribute("href")).toBe("https://example.com/pull/51");
   });
 
   it("filters by title, id, stage and person", () => {
@@ -285,30 +291,54 @@ describe("Home", () => {
     expect(board.rows.filter((r) => matches(r, "ben")).map((r) => r.key)).toEqual(["FT-1", "FT-4"]);
 
     const root = mount(<HomeList board={board} project={P} query="picker" found={[]} />);
-    expect(root.querySelectorAll(".row-card").length).toBe(1);
+    expect(root.querySelectorAll(".f-row").length).toBe(1);
     expect(root.textContent).toContain("None of yours match.");
+  });
+
+  it("draws each list by whose move it is, and follows that order to the next task", () => {
+    const by = (r: ReturnType<typeof row>, o: Parameters<typeof create<typeof ProgressSchema>>[1]) => {
+      r.progress = create(ProgressSchema, { step: "reviewed", ...o });
+      return r;
+    };
+    const many = Array.from({ length: OTHERS_SHOWN }, (_, i) => by(row(`FT-${100 + i}`, `Other ${i}`), { mover: "agent" }));
+    const b = create(BoardSchema, {
+      rows: [
+        by(row("FT-1", "With an agent", { mine: true }), { mover: "agent" }),
+        by(row("FT-2", "Waits for the checks", { mine: true }), { mover: "blocked" }),
+        by(row("FT-3", "Mine to merge", { mine: true }), { mover: "person", viewer: true }),
+        ...many,
+        // the board lists it past the twelfth, and it waits for the reader
+        by(row("FT-9", "Approve a teammate's"), { mover: "person", viewer: true }),
+        row("FT-8", "Shipped", { stage: "done" }),
+      ],
+    });
+    const root = mount(<HomeList board={b} project={P} query="" found={[]} />);
+    expect(orderOf(b.rows)).toEqual(drawn(root));
+    expect(drawn(root).slice(0, 4)).toEqual(["FT-3", "FT-1", "FT-2", "FT-9"]);
+    expect(root.querySelector('[data-task="FT-9"]')!.closest("details")).toBeNull();
+    expect(root.querySelector('[data-task="FT-111"]')!.closest("details")).not.toBeNull();
   });
 
   it("draws one list when no row is marked as the user's", () => {
     const plain = create(BoardSchema, { rows: [row("FT-1", "Load the board at once"), row("FT-4", "Tidy the picker")] });
     const root = mount(<HomeList board={plain} project={P} query="" found={[]} />);
-    expect(root.querySelector("h3")).toBeNull();
-    expect(root.querySelectorAll(".row-card").length).toBe(2);
+    expect(root.querySelector("h2")).toBeNull();
+    expect(root.querySelectorAll(".f-row").length).toBe(2);
   });
 
   it("lists a finished task the board does not hold, and not one it does", () => {
     const found = [ref("FT-90", "Shipped last month"), ref("FT-2", "Three quick repairs")];
     const root = mount(<HomeList board={board} project={P} query="f" found={found} />);
-    const heads = [...root.querySelectorAll("h3")].map((h) => h.textContent);
+    const heads = [...root.querySelectorAll("h2")].map((h) => h.textContent);
     expect(heads).toContain("Finished or not on the board");
-    const off = [...root.querySelectorAll("ul.list li")].map((li) => li.textContent);
-    expect(off).toEqual(["Shipped last monthFT-90"]);
-    expect(root.querySelector("ul.list a")!.getAttribute("href")).toContain("t=FT-90");
+    const off = [...root.querySelectorAll('[data-block="off"] li .f-task')].map((li) => li.textContent);
+    expect(off).toEqual(["FT-90 Shipped last month"]);
+    expect(root.querySelector('[data-block="off"] a')!.getAttribute("href")).toContain("t=FT-90");
   });
 
   it("says so when nothing matches", () => {
     const root = mount(<HomeList board={board} project={P} query="zzz" found={[]} />);
-    expect(root.textContent).toContain("Nothing matches.");
+    expect(root.textContent).toContain("Nothing matches");
   });
 });
 

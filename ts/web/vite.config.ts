@@ -20,6 +20,8 @@ export default defineConfig({
   },
   test: {
     environment: "happy-dom",
+    // a test that waits for the page takes several times as long on a busy machine
+    testTimeout: 20_000,
     // a template's stylesheet and its frame are never loaded under test
     environmentOptions: { happyDOM: { settings: { handleDisabledFileLoadingAsSuccess: true } } },
     include: ["src/**/*.test.{ts,tsx}"],

@@ -3,7 +3,9 @@ import type { ComponentChildren } from "preact";
 import type { FollowedSource } from "../../../gen/f10/v1/events_pb";
 import { PhaseStatus, type RunStatus } from "../../../gen/f10/v1/runs_pb";
 import { ago, clockTime, phaseWord } from "../format";
+import { Notice } from "../kit/Notice";
 import { href } from "../router";
+import "./common.css";
 import { prNumber } from "../task/links";
 import { failing, prTitle, sourceOf, sources, taskTitle } from "../store";
 
@@ -162,13 +164,13 @@ export function SourceNotice() {
   const bad = sources.value.filter(failing);
   if (bad.length === 0) return null;
   return (
-    <>
+    <div class="f-notices">
       {bad.map((s) => (
-        <p key={s.name} class="error small source-notice">
+        <Notice key={s.name} tone="warn">
           {sourceLine(s)}
-        </p>
+        </Notice>
       ))}
-    </>
+    </div>
   );
 }
 

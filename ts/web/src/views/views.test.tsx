@@ -114,7 +114,7 @@ describe("loadBoard", () => {
       stale: true,
       readAt: timestampFromDate(new Date(Date.now() - 5 * 60_000)),
     });
-    expect(staleLine(s)).toBe("host failed: HTTP 502 · showing what it read 5m ago");
+    expect(staleLine(s)).toBe("host failed: HTTP 502 · showing what it read 5 min ago");
     expect(staleLine(create(SourceSchema, { name: "host", error: "HTTP 502" }))).toBe("host failed: HTTP 502");
   });
 });

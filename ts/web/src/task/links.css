@@ -20,6 +20,11 @@
   white-space: nowrap;
 }
 
+.f-task > .t {
+  grid-column: 2;
+}
+
+.f-task > .t,
 .f-task > a > .t {
   min-width: 0;
   overflow-wrap: anywhere;

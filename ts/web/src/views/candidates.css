@@ -1,0 +1,76 @@
+.f-candidates-find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.f-candidates-find > form {
+  display: flex;
+  flex: 1 1 300px;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.f-candidates-find .f-search {
+  flex: 1 1 220px;
+}
+
+.f-candidate > .pick {
+  flex: none;
+  width: 18px;
+}
+
+.f-candidate > .priority {
+  flex: none;
+  width: 64px;
+  font: var(--text-small);
+}
+
+.f-candidate > .act {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+/* above the tab bar on a phone. The key bar of a wide screen does not stick, so there the foot is the window's */
+.f-candidates-foot {
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: 2;
+  display: grid;
+  gap: var(--space-2);
+}
+
+@media (max-width: 600px) {
+  .f-candidate > .pick {
+    width: 44px;
+    align-self: flex-start;
+  }
+
+  .f-candidate > .f-task {
+    flex: 1 1 calc(100% - 54px);
+  }
+
+  .f-candidate > .priority {
+    width: auto;
+    margin-left: 54px;
+  }
+
+  .f-candidate > .priority:empty {
+    display: none;
+  }
+
+  .f-candidate > .links {
+    margin-left: 54px;
+  }
+
+  .f-candidate > .priority:not(:empty) + .links {
+    margin-left: 0;
+  }
+
+  .f-candidates-foot {
+    bottom: calc(56px + env(safe-area-inset-bottom) + var(--space-2));
+  }
+}

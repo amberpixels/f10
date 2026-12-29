@@ -41,6 +41,16 @@ export function TaskLink(props: { task: TaskLike; project: string; inline?: bool
   );
 }
 
+/** PlainName stands where a TaskLink would, for a request that names no task: its link is beside it. */
+export function PlainName({ title, children }: { title: string; children?: ComponentChildren }) {
+  return (
+    <span class="f-task">
+      <span class="t">{title}</span>
+      {children && <span class="m">{children}</span>}
+    </span>
+  );
+}
+
 const TASK_ID = /\b[A-Z][A-Z0-9]*-T?\d+\b/g;
 
 /** MoveText is a line with each task it names as a link. */

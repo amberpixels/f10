@@ -1,3 +1,4 @@
+import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useEffect, useState } from "preact/hooks";
 
 import {
@@ -7,11 +8,20 @@ import {
   type FeedRow,
   type Next,
   type Source,
+  type Window,
 } from "../../../gen/f10/v1/board_pb";
 import { message } from "../api";
-import { addsToName, ago } from "../format";
+import { addsToName, ago, projectLabel, startOfToday } from "../format";
+import { EmptyState } from "../kit/EmptyState";
+import { Notice } from "../kit/Notice";
+import { Segmented } from "../kit/Segmented";
+import { PageFrame } from "../shell/PageFrame";
 import { api, everyone, rememberTitles, setEveryone, taskTitle } from "../store";
-import { PrLink, Section, TaskLink } from "./common";
+import { PlainName, PrLink, TaskLink } from "../task/links";
+import { cap } from "../task/progress";
+import "../task/row.css";
+import "./changes.css";
+import "./home.css";
 
 /** NextLine is a row's next move: its sentence, else the command a row
  * such as a task not started yet carries alone. */
@@ -55,18 +65,50 @@ export function staleLine(s: Source): string {
   return `${s.name} failed: ${s.error}` + (s.stale && s.readAt ? ` · showing what it read ${ago(s.readAt)}` : "");
 }
 
-/** Change is one entry: what happened, the task, its request and when, and whose it is where the page shows everyone's. */
+/** The kinds of change that are not their group's own word. */
+const KINDS: Record<string, string> = { "new-tasks": "New" };
+
+/** kindOf is a change's group in a word. */
+export const kindOf = (group: string) => KINDS[group] ?? cap(group);
+
+/** spanLine says what days the changes are of. The board falls back to the last working day while today has none. */
+export function spanLine(project: string, w: Window | undefined, now = new Date()): string {
+  const what = `What happened in ${projectLabel(project)}`;
+  if (!w?.since) return `${what}.`;
+  const since = timestampDate(w.since);
+  if (since >= startOfToday(now)) return `${what} today.`;
+  const day = (d: Date) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).format(d).replace(",", "");
+  // the end is exclusive: midnight closes the day before it
+  const last = w.end ? new Date(timestampDate(w.end).getTime() - 1) : now;
+  return day(last) === day(since) ? `${what} on ${day(since)}.` : `${what} since ${day(since)}.`;
+}
+
+/** Change is one entry. named adds whose it is, for a page that shows everyone's. */
 function Change({ row, project, named }: { row: FeedRow; project: string; named: boolean }) {
   const task = row.task?.ref;
   const name = task ? task.title || taskTitle(project, task.id) : "";
+  const request = row.pr?.title ?? "";
+  const lines = (
+    <>
+      <span class="f-muted">
+        {named && `${row.who?.person || "Nobody named"}: `}
+        {named ? row.summary : cap(row.summary)}
+      </span>
+      {task && request && (!name || addsToName(request, name)) && <span class="f-muted">{request}</span>}
+    </>
+  );
   return (
-    <li class="change-row" data-change={row.key}>
-      <span class="change-what">{row.summary || row.group}</span>
-      {task && <TaskLink task={task} project={project} />}
-      {row.pr && <PrLink pr={row.pr} project={project} bare={!!name && !addsToName(row.pr.title, name)} />}
-      {!task && !row.pr && <strong>{row.key}</strong>}
-      {named && <span class="muted small change-who">{row.who?.person || "nobody named"}</span>}
-      <span class="muted small change-when">{ago(row.at)}</span>
+    <li class="f-row f-change" data-change={row.key}>
+      {task ? (
+        <TaskLink task={task} project={project}>
+          {lines}
+        </TaskLink>
+      ) : (
+        <PlainName title={request || row.key}>{lines}</PlainName>
+      )}
+      <span class="kind">{kindOf(row.group)}</span>
+      <span class="links">{row.pr && <PrLink pr={row.pr} />}</span>
+      <span class="f-when">{ago(row.at)}</span>
     </li>
   );
 }
@@ -77,44 +119,49 @@ function Change({ row, project, named }: { row: FeedRow; project: string; named:
  * shows everyone's and says why.
  */
 export function Changes({ board, project }: { board: BoardMsg; project: string }) {
-  // the feed comes by group, which a line does not name, so newest first
+  // the feed comes by group, so newest first
   const at = (r: FeedRow) => Number(r.at?.seconds ?? 0n);
   const rows = [...(board.feed?.rows ?? [])].sort((a, b) => at(b) - at(a));
   const known = board.readerKnown;
   const all = !known || everyone.value;
   const shown = all ? rows : rows.filter((r) => r.mine);
   const quiet = board.feed?.quiet?.count ?? 0;
+  const more = rows.length - shown.length;
 
   return (
     <>
-      {known ? (
-        <div class="toggle" role="group" aria-label="Whose changes">
-          {[false, true].map((on) => (
-            <button type="button" key={String(on)} class={all === on ? "on" : ""} aria-pressed={all === on} onClick={() => setEveryone(on)}>
-              {on ? "Everyone" : "Mine"}
-            </button>
-          ))}
-        </div>
-      ) : (
-        rows.length > 0 && (
-          <p class="muted small">
-            Everyone's changes are shown, because f10 found neither a host login nor a git email that says which are yours.
-          </p>
-        )
+      {!known && rows.length > 0 && (
+        <Notice>Everyone's changes are shown, because f10 found neither a host login nor a git email that says which are yours.</Notice>
       )}
-      {rows.length === 0 && <p class="muted">Nothing changed in this window.</p>}
+      {rows.length === 0 && <EmptyState title="Nothing changed" />}
       {rows.length > 0 && shown.length === 0 && (
-        <p class="muted">Nothing of yours changed in this window. Everyone shows {rows.length}.</p>
+        <EmptyState title="Nothing of yours changed">
+          <p>Everyone shows {rows.length}.</p>
+        </EmptyState>
       )}
       {shown.length > 0 && (
-        <ul class="change-list">
+        <ul class="f-tasks">
           {shown.map((r) => (
             <Change key={r.key} row={r} project={project} named={all} />
           ))}
         </ul>
       )}
-      {all && quiet > 0 && <p class="muted small">{quiet} tasks had no change.</p>}
+      {shown.length > 0 && more > 0 && <p class="f-muted">Everyone shows {more} more.</p>}
+      {all && quiet > 0 && <p class="f-muted">{quiet === 1 ? "1 task" : `${quiet} tasks`} had no change.</p>}
     </>
+  );
+}
+
+/** Whose switches between the reader's changes and everyone's, where the board knows its reader. */
+export function Whose({ board }: { board: BoardMsg | null }) {
+  if (!board?.readerKnown) return null;
+  return (
+    <Segmented
+      label="Whose changes"
+      options={["Mine", "Everyone"]}
+      value={everyone.value ? "Everyone" : "Mine"}
+      onChange={(v) => setEveryone(v === "Everyone")}
+    />
   );
 }
 
@@ -161,15 +208,15 @@ export function Board({ project }: { project: string }) {
   const failed = board?.sources.filter((s) => !s.ok && !s.skipped) ?? [];
 
   return (
-    <Section title="Changes">
-      {error && <p class="error">{error}</p>}
-      {busy && !board && <p class="muted">Loading…</p>}
+    <PageFrame title="Changes" lead={board && spanLine(project, board.window)} end={<Whose board={board} />}>
+      {error && <Notice tone="bad">{error}</Notice>}
       {failed.map((s) => (
-        <p key={s.name} class="error small">
+        <Notice key={s.name} tone="warn">
           {staleLine(s)}
-        </p>
+        </Notice>
       ))}
+      {busy && !board && <p class="f-muted">Loading</p>}
       {board && <Changes board={board} project={project} />}
-    </Section>
+    </PageFrame>
   );
 }
