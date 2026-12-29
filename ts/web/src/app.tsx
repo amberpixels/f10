@@ -124,9 +124,9 @@ export function BottomNav() {
   const [openOn, setOpenOn] = useState("");
   const open = openOn === here;
   const setOpen = (to: boolean) => setOpenOn(to ? here : "");
+  // forget it on any other page, or coming back would find the panel open
+  if (openOn && !open) setOpenOn("");
   const { bar, more } = barOf(tabs());
-  // a badge "More" hides is shown on "More", so it is seen with nothing opened
-  const hidden = more.reduce((n, t) => n + (t.badge ?? 0), 0);
   return (
     <>
       {open && (
@@ -149,7 +149,6 @@ export function BottomNav() {
             onClick={() => setOpen(!open)}
           >
             More
-            {!!hidden && <span class="badge">{hidden}</span>}
           </button>
         )}
       </nav>

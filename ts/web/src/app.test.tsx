@@ -68,16 +68,21 @@ describe("the phone's bar", () => {
     route.value = { path: "/start", q: new URLSearchParams() };
     await tick();
     expect(root.querySelector(".more")).toBeNull();
+
+    // coming back to the page it was opened on does not open it again
+    route.value = { path: "/board", q: new URLSearchParams() };
+    await tick();
+    expect(root.querySelector(".more")).toBeNull();
   });
 
-  it("puts a badge More hides on More", () => {
+  it("keeps the inbox and its badge in the bar without My day", () => {
     caller.value = create(CallerSchema, {
       procedures: [P.board, P.day, P.status, P.listAgents, P.listWorkspaces, P.listAsks, P.start, P.createTask],
     });
     openAsks.value = Array.from({ length: 3 }) as never;
     const root = mount(<BottomNav />);
-    // eight pages without My day: Inbox still ranks in the bar
+    // eight pages: Inbox ranks in the first four whatever else is allowed
     expect(root.querySelector('a[href="/inbox"] .badge')?.textContent).toBe("3");
-    expect(root.querySelector("button .badge")).toBeNull();
+    expect(root.querySelector("button")?.textContent).toBe("More");
   });
 });
