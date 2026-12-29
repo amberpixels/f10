@@ -399,6 +399,32 @@ func TestACandidateTheLedgerNeverSaw(t *testing.T) {
 	}
 }
 
+// A candidate whose board row has a key and no task, and which the ledger
+// never saw, still lands in the Day by the title the offer gave.
+func TestACandidateTheBoardKeepsOnlyByKey(t *testing.T) {
+	row := dayRow("AB-7", "", 17)
+	row.Task = nil
+
+	srcOf, repos := pickRepos(t, map[string][]lookaround.Row{"/w/shop": {row}})
+	shop, dir := repos["/w/shop"], t.TempDir()
+
+	p := mustOffer(t, srcOf, dir, pickOffer(&f10v1.PickProject{Name: "shop", Tasks: []*f10v1.PickTask{
+		pickTask("AB-7", "Merged and closed", "/w/shop", daypick.Near),
+	}}))
+
+	got, won, err := answerPick(srcOf, dir, pageAnswer(p.GetId(),
+		&f10v1.PickChoice{Project: "shop", Tasks: []string{"AB-7"}}), monday)
+	if err != nil || !won || len(got.GetAnswer().GetFailed()) > 0 {
+		t.Fatalf("answer: won %v, failed %v, %v", won, got.GetAnswer().GetFailed(), err)
+	}
+
+	d := dayOf(t, shop)
+	if len(d.GetTasks()) != 1 || d.GetTasks()[0].GetTask().GetTitle() != "Merged and closed" ||
+		d.GetTasks()[0].GetPr().GetNumber() != 17 {
+		t.Errorf("the Day holds %v", d.GetTasks())
+	}
+}
+
 // A fixed tick counts whatever the answer names, and a Day that refuses a
 // task is named on the answer, which still stands.
 func TestFixedTicksAndARefusedAdd(t *testing.T) {

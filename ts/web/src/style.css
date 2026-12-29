@@ -265,6 +265,58 @@ label > select {
   color: var(--accent);
 }
 
+/* the phone's bar: entries take their own width, so a badge widens its tab
+   and no label reaches its neighbour */
+.bottom .tabs a,
+.bottom .tabs button {
+  flex: 1 1 auto;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.bottom .tabs button {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.bottom .tabs button.on,
+.bottom .tabs button[aria-expanded="true"] {
+  color: var(--accent);
+}
+
+.more {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.more a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.more a.on {
+  color: var(--accent);
+}
+
 .badge {
   background: var(--bad);
   color: #fff;

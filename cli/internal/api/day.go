@@ -151,15 +151,14 @@ func (src daySources) write(kind, source, task string, payload proto.Message) er
 	return nil
 }
 
-// rows is the saved board's rows by task id, upper case.
+// rows is the saved board's rows by key, upper case: the task id for every
+// row a task names, since a finished task is off the tracker's list.
 func (src daySources) rows() map[string]lookaround.Row {
 	saved, _ := src.saved()
 	out := map[string]lookaround.Row{}
 
 	for _, r := range saved.Rows {
-		if r.Task != nil {
-			out[strings.ToUpper(r.Task.ID)] = r
-		}
+		out[strings.ToUpper(r.Key)] = r
 	}
 
 	return out
@@ -370,13 +369,14 @@ func (s *dayService) sourcesOf(ctx context.Context, place ledger.Place, main str
 	return src
 }
 
-// unknown is the ids of tasks the project does not know: neither on the saved
-// board nor among the tasks the ledger has seen.
+// unknown is the ids of tasks the project does not know: neither a tracker
+// task on the saved board nor among the tasks the ledger has seen. A row with
+// only its key gives no title, so the ledger is asked.
 func (src daySources) unknown(rows map[string]lookaround.Row, ids []string) []string {
 	var ask []string
 
 	for _, id := range ids {
-		if _, ok := rows[strings.ToUpper(id)]; !ok {
+		if rows[strings.ToUpper(id)].Task == nil {
 			ask = append(ask, id)
 		}
 	}

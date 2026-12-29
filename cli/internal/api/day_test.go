@@ -534,6 +534,55 @@ func TestDayFinishesATaskMergedBeforeItWasAdded(t *testing.T) {
 	}
 }
 
+// A finished task is off the tracker's list, so its board row has a key and
+// no task: the Day still finds its request and finishes it.
+func TestDayFinishesAMergedTaskTheTrackerNoLongerLists(t *testing.T) {
+	merged := func(id string, pr int) lookaround.Row {
+		r := dayRow(id, id, pr)
+		r.Task, r.Stage, r.Where.PR.State = nil, "done", forge.Merged
+
+		return r
+	}
+
+	src, host := daySrc(t, monday, merged("FT-1", 31), merged("FT-2", 32))
+	host.states[31] = forge.PullState{Status: forge.Merged, MergedAt: monday.Add(-time.Hour)}
+	host.states[32] = forge.PullState{Status: forge.Merged, MergedAt: monday.Add(-time.Hour)}
+	s := &dayService{}
+
+	// the ledger saw both tasks while they were open
+	src.refs = func(ids []string) map[string]ledger.TaskRef {
+		out := map[string]ledger.TaskRef{}
+		for _, id := range ids {
+			out[id] = ledger.TaskRef{ID: id, Title: "Seen " + id}
+		}
+
+		return out
+	}
+
+	if _, err := propose(src, proposal("FT-1")); err != nil {
+		t.Fatal(err)
+	}
+
+	added := &f10v1.DayEdited{Task: "FT-2", Change: &f10v1.DayEdited_Added{Added: &f10v1.DayItem{Group: "merge now"}}}
+	if _, err := edit(src, added); err != nil {
+		t.Fatal(err)
+	}
+
+	s.check(t.Context(), src)
+
+	d := mustDay(t, s, src, "2026-12-28")
+	if len(d.GetTasks()) != 2 {
+		t.Fatalf("the Day = %v", d)
+	}
+
+	for _, task := range d.GetTasks() {
+		if task.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_FINISHED || task.GetPr().GetNumber() == 0 ||
+			task.GetTask().GetTitle() != "Seen "+task.GetTask().GetId() {
+			t.Errorf("%s = %v", task.GetTask().GetId(), task)
+		}
+	}
+}
+
 // A window given as times of day is read on the day the task moves to.
 func TestMoveReadsClockTimesOnTheTargetDay(t *testing.T) {
 	src, _ := daySrc(t, monday, dayRow("FT-1", "First", 11))

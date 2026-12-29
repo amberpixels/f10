@@ -22,7 +22,7 @@ import { Start } from "./views/Start";
 import { Status } from "./views/Status";
 import { TaskView } from "./views/Task";
 
-type Tab = { path: string; label: string; show: boolean; badge?: number };
+export type Tab = { path: string; label: string; show: boolean; badge?: number };
 
 function tabs(): Tab[] {
   const c = caller.value;
@@ -37,6 +37,23 @@ function tabs(): Tab[] {
     { path: "/start", label: "Start", show: can(c, P.start) },
     { path: "/capture", label: "Capture", show: can(c, P.createTask) },
   ].filter((t) => t.show);
+}
+
+/** barFirst is the pages a phone's bottom bar keeps, most used first. */
+const barFirst = ["/me", "/day", "/runs", "/inbox"];
+
+/**
+ * barOf splits the tabs for a phone's bottom bar, which fits five entries:
+ * the four that rank first, and the rest for "More". Five or fewer all fit.
+ */
+export function barOf(all: Tab[]): { bar: Tab[]; more: Tab[] } {
+  if (all.length <= 5) return { bar: all, more: [] };
+  const rank = (t: Tab) => {
+    const at = barFirst.indexOf(t.path);
+    return at < 0 ? barFirst.length : at;
+  };
+  const ranked = [...all].sort((a, b) => rank(a) - rank(b));
+  return { bar: ranked.slice(0, 4), more: ranked.slice(4) };
 }
 
 /** landing is the page `/` shows: the home of the project last opened, else
@@ -80,17 +97,63 @@ function Page() {
   }
 }
 
+function TabLink({ tab, here }: { tab: Tab; here: string }) {
+  return (
+    <a href={tab.path} class={here === tab.path ? "on" : ""}>
+      {tab.label}
+      {!!tab.badge && <span class="badge">{tab.badge}</span>}
+    </a>
+  );
+}
+
 function Nav() {
   const here = route.value.path === "/" ? landing() : route.value.path;
   return (
     <nav class="tabs">
       {tabs().map((t) => (
-        <a key={t.path} href={t.path} class={here === t.path ? "on" : ""}>
-          {t.label}
-          {!!t.badge && <span class="badge">{t.badge}</span>}
-        </a>
+        <TabLink key={t.path} tab={t} here={here} />
       ))}
     </nav>
+  );
+}
+
+/** BottomNav is the phone's bar: the pages that fit, and the rest in a panel "More" opens. */
+export function BottomNav() {
+  const here = route.value.path === "/" ? landing() : route.value.path;
+  // the panel is open on the page it was opened on, so moving on closes it
+  const [openOn, setOpenOn] = useState("");
+  const open = openOn === here;
+  const setOpen = (to: boolean) => setOpenOn(to ? here : "");
+  const { bar, more } = barOf(tabs());
+  // a badge "More" hides is shown on "More", so it is seen with nothing opened
+  const hidden = more.reduce((n, t) => n + (t.badge ?? 0), 0);
+  return (
+    <>
+      {open && (
+        <nav id="more-pages" class="more" aria-label="More pages" onClick={() => setOpen(false)}>
+          {more.map((t) => (
+            <TabLink key={t.path} tab={t} here={here} />
+          ))}
+        </nav>
+      )}
+      <nav class="tabs">
+        {bar.map((t) => (
+          <TabLink key={t.path} tab={t} here={here} />
+        ))}
+        {more.length > 0 && (
+          <button
+            type="button"
+            class={more.some((t) => t.path === here) ? "on" : ""}
+            aria-expanded={open}
+            aria-controls="more-pages"
+            onClick={() => setOpen(!open)}
+          >
+            More
+            {!!hidden && <span class="badge">{hidden}</span>}
+          </button>
+        )}
+      </nav>
+    </>
   );
 }
 
@@ -122,7 +185,7 @@ function Shell() {
         <Page />
       </main>
       <footer class="bottom">
-        <Nav />
+        <BottomNav />
       </footer>
     </div>
   );
