@@ -88,15 +88,31 @@ func stepsSkill(phase, name string) func(Facts, Args) []Action {
 	return func(f Facts, a Args) []Action {
 		act := Action{
 			Text: "Run the " + name + " procedure.",
-			Run:  []Line{line(cli("workbook").A(stepName(name)))},
+			Run:  []Line{line(stepCall(a, stepName(name)))},
 		}
 
 		if phase != "" {
-			act.Run[0] = then(badge(phase, "running"), cli("workbook").A(stepName(name)))
+			act.Run[0] = then(badge(phase, "running"), stepCall(a, stepName(name)))
 		}
 
 		return []Action{act, exitAction(f, a, name)}
 	}
+}
+
+// stepCall prints a step's procedure for the same run as the skill's own.
+// Without the task and --driven the step is built for an undriven run, and
+// its ask would open a dialog nobody sees.
+func stepCall(a Args, name string) Part {
+	c := cli("workbook").A(name)
+	if a.Task != "" {
+		c = c.F("task", a.Task)
+	}
+
+	if a.Driven {
+		c = c.F("driven", "")
+	}
+
+	return c
 }
 
 // stepName is the name the workbook command takes for a step.
@@ -226,9 +242,9 @@ func planSkill(f Facts, a Args) []Action {
 		},
 		{
 			Text: "Investigate it, from the task and the task facts the preamble printed.",
-			Run:  []Line{line(cli("workbook").A("investigate"))},
+			Run:  []Line{line(stepCall(a, "investigate"))},
 		},
-		{Text: "Write the plan.", Run: []Line{line(cli("workbook").A(stepName("plan")))}},
+		{Text: "Write the plan.", Run: []Line{line(stepCall(a, stepName("plan")))}},
 	}
 
 	if !a.Driven {
@@ -350,7 +366,7 @@ func closesOnMerge(f Facts) bool { return f.TrackerKind == "github" || f.Tracker
 
 func standupSkill(f Facts, a Args) []Action {
 	return []Action{
-		{Text: "Run the standup procedure.", Run: []Line{line(cli("workbook").A(stepName("standup")))}},
+		{Text: "Run the standup procedure.", Run: []Line{line(stepCall(a, stepName("standup")))}},
 		{
 			Text: "Once delivered, mark the period reported.",
 			Run:  []Line{line(cli("standup", "mark").F("since", "<since>"))},
@@ -369,7 +385,7 @@ func startSkill(f Facts, a Args) []Action {
 		{
 			Text: "--propose runs the propose procedure in this session and starts nothing.",
 			When: "the argument has --propose",
-			Run:  []Line{line(cli("workbook").A("propose"))},
+			Run:  []Line{line(stepCall(a, "propose"))},
 		},
 		{
 			Text: "Everything else goes to start verbatim; resuming a stopped batch is resume with any task of it.",

@@ -77,6 +77,7 @@ A `left` entry counts for its head, and marks a head the user chose to leave red
      **Leave it red** comes first because the default branch needs its own fix.
 
    An ask runs no `done ci`, because the run waits on the answer.
+   Sent on its own, the step asks with no badge, because ship is done, and the `done ci` that ends the answered turn clears the ask.
    Ship mid-flow takes the default branch's case differently: it records `left`, notes it with `f10 state note` and goes on, and the question is asked at the end of the run.
    **Leave it red** is recorded as `left` too, so no later read of this head asks again.
    **Fix again** and **rerun once more** are the user's override of the record: the step runs `git config --unset branch.<branch>.f10-ci`, then the point the answer names.

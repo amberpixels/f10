@@ -13,8 +13,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
+	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
+	"github.com/amberpixels/f10/cli/internal/state"
 )
 
 // raise puts a task's ask in the inbox, naming this drive, so an answer
@@ -37,6 +39,29 @@ func (in *DriveInput) raise(ctx context.Context, r *DriveRun, skill, text string
 		Text:     text,
 		AskedAt:  askedAt,
 	}, in.Now(), in.Notify)
+}
+
+// asking reports a question that stopped no phase and is still to be
+// settled, a ci triage's or a catchup's. The run keeps an ask until its turn
+// reports, so the inbox says whether it is open. The same ask answered there
+// is settled, unless its answer still waits in the book.
+func (in *DriveInput) asking(r *DriveRun, run *state.Run) bool {
+	if run == nil || run.Ask == "" || drivectl.StoppedRun(run) {
+		return false
+	}
+
+	if a, ok := in.Answers.Keyed(r.Task.Ref.ID); ok && a.Skill != "finish" {
+		return true
+	}
+
+	if in.InboxDir == "" {
+		return true
+	}
+
+	a, open, err := asks.Get(in.InboxDir, asks.Key(in.Root, r.Task.Ref.ID))
+
+	// no record yet is an ask nobody raised, and another ask's record is older
+	return err != nil || open || !a.AskedAt.Equal(run.AskAt)
 }
 
 // takeInbox: an answer the agent already heard makes the next send follow
