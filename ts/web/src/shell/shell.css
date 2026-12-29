@@ -1,0 +1,38 @@
+.f-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.f-frame {
+  background: var(--frame);
+  color: var(--frame-text);
+}
+
+.f-frame :focus-visible {
+  outline-color: var(--frame-text);
+}
+
+/* a panel that opens over the band is a surface of its own */
+.f-frame .f-popover :focus-visible {
+  outline-color: var(--focus);
+}
+
+.f-main {
+  flex: 1 0 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 3vw, 32px) 48px;
+  /* nothing may widen the page: a phone then grows its layout viewport and
+     the bar at the foot falls below the screen */
+  overflow-x: clip;
+}
+
+@media (max-width: 600px) {
+  .f-main {
+    padding: 18px 16px 24px;
+  }
+}

@@ -8,9 +8,9 @@ import { blocksOf } from "../custom/dashboard";
 import { problems } from "../custom/theme";
 import { ago } from "../format";
 import { caller, can } from "../session";
-import { api, boardChanged, homeOrder, projects, rememberTitles, setProject } from "../store";
+import { api, boardChanged, homeOrder, rememberTitles } from "../store";
 import { loadBoard, NextLine, staleLine } from "./Board";
-import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, TaskList, type TaskLike, useFollow, usePickedProject } from "./common";
+import { PrLink, Section, SourceNotice, StaleTag, TaskLink, TaskList, type TaskLike } from "./common";
 import { TaskProgress } from "../task/TaskProgress";
 
 /** How many of the other people's rows show before the rest fold away. */
@@ -235,11 +235,11 @@ export function HomeList(props: { board: BoardMsg; project: string; query: strin
 
 /**
  * Home is the board's rows: the user's, everyone else's and the finished
- * ones. Embedded, it is drawn inside the Candidates page, with no title and
- * no project picker of its own.
+ * ones. Embedded, it is drawn inside the Candidates page, with no title of
+ * its own.
  */
 export function Home(props: { project: string; embedded?: boolean }) {
-  const [project, pick] = usePickedProject(props.project);
+  const { project } = props;
   const [board, setBoard] = useState<BoardMsg | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -262,8 +262,6 @@ export function Home(props: { project: string; embedded?: boolean }) {
           (b, more) => {
             if (gone) return;
             remember(project, b);
-            // kept for the next visit only once it read as a project
-            if (b) setProject(project);
             setBoard(b);
             setRefreshing(more);
             setError("");
@@ -283,8 +281,6 @@ export function Home(props: { project: string; embedded?: boolean }) {
       clearTimeout(t);
     };
   }, [project]);
-
-  useFollow(project);
 
   // a change the daemon recorded is already laid over the saved board, so
   // reading that again shows it, with no call to the host
@@ -343,7 +339,6 @@ export function Home(props: { project: string; embedded?: boolean }) {
   const body = (
     <>
       <div class="card form">
-        {!props.embedded && <ProjectPicker projects={projects.value} value={project} onChange={pick} />}
         <label>
           Search
           <input
@@ -354,7 +349,6 @@ export function Home(props: { project: string; embedded?: boolean }) {
           />
         </label>
       </div>
-      {!project.trim() && <p class="muted">Pick a project to see its tasks.</p>}
       {error && <p class="error">{error}</p>}
       {busy && !board && <p class="muted">Loading…</p>}
       {board && (

@@ -16,10 +16,10 @@ import {
 } from "../../../gen/f10/v1/services_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
-import { BottomNav } from "../app";
+import { tabs } from "../shell/pages";
 import { addressOf, appendLog, groupRuns, stateWord } from "../servers";
 import { caller } from "../session";
-import { api, hasServers, onEvent, refreshServers, servers } from "../store";
+import { api, hasServers, onEvent, refreshServers, servers, setProject } from "../store";
 import { CardServices, LOG_RETRY_MS, ServerChips, ServersBody, ServersView } from "./Servers";
 
 const P = "github.com/acme/widgets";
@@ -302,35 +302,32 @@ describe("the Servers page", () => {
 });
 
 describe("the Servers tab", () => {
-  it("is shown only for a project with services", async () => {
-    caller.value = local();
-    const root = mount(<BottomNav />);
-    const hrefs = () => [...root.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+  const paths = () => tabs().map((t) => t.path);
 
+  it("is shown only for the open project's own services", () => {
+    caller.value = local();
+    setProject(P);
     expect(hasServers()).toBe(false);
-    expect(hrefs()).not.toContain("/servers");
-    const before = hrefs();
+    const before = paths();
+    expect(before).not.toContain("/servers");
 
     servers.value = { project: P, res: create(ListServicesResponseSchema, {}), error: "" };
-    await tick();
     // a project that declares none has the tabs it had
-    expect(hrefs()).toEqual(before);
+    expect(paths()).toEqual(before);
 
     servers.value = { project: P, res: listed(), error: "" };
-    await tick();
-    expect(hasServers()).toBe(true);
-    // the bar's five entries are taken, so it sits behind More
-    expect(hrefs()).not.toContain("/servers");
-    root.querySelector("button")!.click();
-    await tick();
-    expect(hrefs()).toContain("/servers");
+    expect(paths()).toEqual([...before, "/servers"]);
+
+    // the old project's list stands until the new one's is read
+    setProject("github.com/acme/gadgets");
+    expect(paths()).toEqual(before);
   });
 
   it("is hidden from a token that cannot list services", () => {
     caller.value = create(CallerSchema, { procedures: [procs.board, procs.day, procs.listAsks] });
+    setProject(P);
     servers.value = { project: P, res: listed(), error: "" };
-    const root = mount(<BottomNav />);
-    expect([...root.querySelectorAll("a")].map((a) => a.getAttribute("href"))).not.toContain("/servers");
+    expect(paths()).not.toContain("/servers");
   });
 });
 
@@ -353,6 +350,7 @@ describe("a task's servers on its cards", () => {
   });
 
   it("shows a chip for each server of the task that is up", () => {
+    setProject(P);
     servers.value = { project: P, res: listed(), error: "" };
 
     const up = mount(<ServerChips task="ft-9" />);
@@ -372,7 +370,6 @@ describe("a task's servers on its cards", () => {
     // every event also reads the runs again, which is not this test's subject
     vi.spyOn(api.runs, "getRunStatus").mockResolvedValue({ runs: [] } as never);
     // the store reads the project last opened, which a visit sets
-    const { setProject } = await import("../store");
     setProject(P);
     list.mockClear();
 

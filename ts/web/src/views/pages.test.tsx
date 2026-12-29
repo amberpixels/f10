@@ -39,11 +39,13 @@ import {
   SubtaskSchema,
 } from "../../../gen/f10/v1/runs_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
-import { landing, placeOf, signIn } from "../app";
+import { P as procs } from "../api";
+import { signIn } from "../app";
+import { landing, placeOf, switchHref, tabOf } from "../shell/pages";
 import { caller, forgetToken, loopback, takeCode, token } from "../session";
 import { api, homeOrder, nextTask, rememberTitles, runs, setProject } from "../store";
 import { askTitle } from "../notify";
-import { PrLink, prNumber, TaskLink, usePickedProject } from "./common";
+import { PrLink, prNumber, TaskLink } from "./common";
 import { Started, startReply } from "./Start";
 import { DemoView, nextHref } from "./Demo";
 import { entries, HomeList, matches, orderOf, split } from "./Home";
@@ -51,6 +53,7 @@ import { Login } from "./Login";
 import { CardBody, seriesOf, settled, TaskView } from "./Task";
 
 const P = "github.com/acme/widgets";
+const P_LIST_ASKS = procs.listAsks;
 
 function mount(node: preact.ComponentChild) {
   const root = document.createElement("div");
@@ -729,31 +732,6 @@ describe("signing in from f10 dashboard", () => {
   });
 });
 
-describe("the project picker", () => {
-  function Probe(props: { p: string }) {
-    const [project, pick] = usePickedProject(props.p);
-    return (
-      <button onClick={() => pick("/a/two")} data-project={project}>
-        pick
-      </button>
-    );
-  }
-
-  it("moves a page whose address names a project", async () => {
-    const root = mount(<Probe p="/a/one" />);
-    const b = root.querySelector("button")!;
-    expect(b.dataset.project).toBe("/a/one");
-    b.click();
-    await tick();
-    expect(root.querySelector("button")!.dataset.project).toBe("/a/two");
-  });
-
-  it("starts from the project last opened when the address names none", () => {
-    setProject("/a/last");
-    expect(mount(<Probe p="" />).querySelector("button")!.dataset.project).toBe("/a/last");
-  });
-});
-
 describe("pages that write a task themselves", () => {
   it("name a started task first, and leave a batch's ids as typed", () => {
     rememberTitles(P, [{ id: "FT-1", title: "Load the board at once" }]);
@@ -770,23 +748,27 @@ describe("pages that write a task themselves", () => {
   });
 });
 
-describe("landing", () => {
-  it("is the home of the project last opened, else the inbox", () => {
+describe("where an address leads", () => {
+  it("opens Today at the root, else the first page the token can use", () => {
     caller.value = create(CallerSchema, { local: true });
-    expect(landing()).toBe("/inbox");
-    setProject(P);
-    expect(landing()).toBe("/project");
-    caller.value = create(CallerSchema, { procedures: [] });
+    expect(landing()).toBe("/day");
+    caller.value = create(CallerSchema, { procedures: [P_LIST_ASKS] });
     expect(landing()).toBe("/inbox");
   });
 
-  it("stands in for the Runs page, which is gone, and any path no page has", () => {
+  it("keeps every old address", () => {
     caller.value = create(CallerSchema, { local: true });
-    setProject(P);
-    expect(placeOf("/runs")).toBe("/project");
-    // the page of every project's Day is gone too
-    expect(placeOf("/me")).toBe("/project");
-    expect(placeOf("/nowhere")).toBe("/project");
-    expect(placeOf("/day")).toBe("/day");
+    for (const path of ["/", "/runs", "/me", "/nowhere"]) expect(placeOf(path)).toBe("/day");
+    expect(placeOf("/project")).toBe("/candidates");
+    for (const path of ["/candidates", "/day", "/inbox", "/task", "/pick", "/start"]) expect(placeOf(path)).toBe(path);
+    // a task has no tab of its own
+    expect(["/task", "/demo", "/artifact", "/project"].map(tabOf)).toEqual(["/day", "/day", "/day", "/candidates"]);
+  });
+
+  it("keeps the page over a switch, and goes to Today from a task, a file or a past day", () => {
+    caller.value = create(CallerSchema, { local: true });
+    for (const path of ["/day", "/inbox", "/agents", "/candidates", "/board", "/servers", "/start", "/capture"])
+      expect(switchHref("b", path)).toBe(`${path}?p=b`);
+    for (const path of ["/task", "/demo", "/artifact", "/pick", "/"]) expect(switchHref("b", path)).toBe("/day?p=b");
   });
 });

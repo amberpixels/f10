@@ -26,8 +26,20 @@ export function navigate(to: string) {
   scrollTo(0, 0);
 }
 
+/** rename puts another address on the page that is up, with no entry in the history. */
+export function rename(to: string) {
+  history.replaceState(null, "", to);
+  route.value = current();
+}
+
+/** projectIn is the project an address names. A link made before the pages shared one name for it says root. */
+export function projectIn(q: URLSearchParams): string {
+  return q.get("p") || q.get("root") || "";
+}
+
 /** onLink lets a plain <a> navigate inside the app. */
 export function onLink(e: MouseEvent) {
+  if (e.defaultPrevented) return;
   const a = (e.target as Element).closest("a");
   if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
   const url = new URL(a.href);

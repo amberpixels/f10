@@ -2,18 +2,17 @@ import { useState } from "preact/hooks";
 
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message } from "../api";
-import { api, bound, projects } from "../store";
-import { ProjectPicker, Section, TaskLink } from "./common";
+import { api } from "../store";
+import { useUnsent } from "../unsent";
+import { Section, TaskLink } from "./common";
 
-export function Capture() {
-  const [project, setProject] = useState(bound.value || (projects.value[0]?.id ?? ""));
+export function Capture({ project }: { project: string }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [made, setMade] = useState<TaskRef | null>(null);
-  // the project the task was created in, which the picker may have left since
-  const [madeIn, setMadeIn] = useState("");
+  useUnsent(!!(title.trim() || body.trim()));
 
   async function submit(e: Event) {
     e.preventDefault();
@@ -22,7 +21,6 @@ export function Capture() {
     try {
       const res = await api.tasks.createTask({ project, title, body });
       setMade(res.task ?? null);
-      setMadeIn(project);
       setTitle("");
       setBody("");
     } catch (err) {
@@ -36,7 +34,7 @@ export function Capture() {
     <Section title="Capture a task">
       {made && (
         <p class="ok">
-          Created <TaskLink task={made} project={madeIn} />
+          Created <TaskLink task={made} project={project} />
           {made.url && (
             <>
               {" · "}
@@ -48,7 +46,6 @@ export function Capture() {
         </p>
       )}
       <form class="card form" onSubmit={submit}>
-        <ProjectPicker projects={projects.value} value={project} onChange={setProject} />
         <label>
           Title
           <input value={title} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} required />

@@ -47,18 +47,30 @@ self.addEventListener("fetch", (e) => {
   }
 });
 
+// labelOf is a project's directory name, which its id and its checkout's path share.
+function labelOf(project) {
+  return (project.split("/").filter(Boolean).pop() || "").split(".")[0];
+}
+
+function sameProject(a, b) {
+  if (!a || !b) return false;
+  return a.startsWith("/") === b.startsWith("/") ? a === b : labelOf(a) === labelOf(b);
+}
+
+// A window on the ask's project comes forward, and no other is taken over. It
+// is never reloaded: an answer half written there would be lost.
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const target = (e.notification.data && e.notification.data.url) || "/";
+  const project = new URL(target, self.location.origin).searchParams.get("p");
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
-      for (const w of wins) {
-        if ("focus" in w) {
-          w.navigate(target);
-          return w.focus();
-        }
-      }
-      return self.clients.openWindow(target);
+      const on = wins.filter((w) => "focus" in w && sameProject(new URL(w.url).searchParams.get("p"), project));
+      const inbox = on.find((w) => new URL(w.url).pathname === "/inbox");
+      if (inbox) return inbox.focus();
+      if (on.length === 0) return self.clients.openWindow(target);
+      on[0].postMessage({ open: target });
+      return on[0].focus();
     }),
   );
 });

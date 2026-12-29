@@ -1,13 +1,11 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
 
 import type { FollowedSource } from "../../../gen/f10/v1/events_pb";
-import type { KnownProject } from "../../../gen/f10/v1/projects_pb";
 import { PhaseStatus, type RunStatus } from "../../../gen/f10/v1/runs_pb";
 import { ago, clockTime, phaseWord } from "../format";
 import { href } from "../router";
 import { prNumber } from "../task/links";
-import { bound, failing, following, prTitle, project as current, projects, sourceOf, sources, taskTitle } from "../store";
+import { failing, prTitle, sourceOf, sources, taskTitle } from "../store";
 
 /** What TaskLink needs of a task: the proto's TaskRef, or an id alone. */
 export type TaskLike = { id: string; title?: string; url?: string };
@@ -137,34 +135,6 @@ export function Checks({ status }: { status: RunStatus }) {
   );
 }
 
-export function ProjectPicker(props: {
-  projects: KnownProject[];
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  // a tab opened for one project offers no other
-  if (bound.value) return null;
-  return (
-    <label>
-      Project
-      <input
-        list="known-projects"
-        value={props.value}
-        onInput={(e) => props.onChange((e.target as HTMLInputElement).value)}
-        placeholder="github.com/owner/repo"
-        required
-      />
-      <datalist id="known-projects">
-        {props.projects.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-          </option>
-        ))}
-      </datalist>
-    </label>
-  );
-}
-
 export function Section(props: { title: string; children: ComponentChildren; aside?: ComponentChildren }) {
   return (
     <section class="section">
@@ -177,44 +147,6 @@ export function Section(props: { title: string; children: ComponentChildren; asi
   );
 }
 
-/**
- * usePickedProject is the project a page shows: the one its address names,
- * else the one last opened, until the picker names another. The address
- * seeds it and a new address moves it, but it never pins it, so the picker
- * works on a page opened by a link that carries a project.
- */
-export function usePickedProject(fromAddress: string): [string, (v: string) => void] {
-  const [picked, setPicked] = useState(fromAddress || bound.value || current.value || projects.value[0]?.id || "");
-  // only a later address moves it: the first one seeded it, and running
-  // for it too would undo a pick made before the effect ran
-  const seen = useRef(fromAddress);
-  useEffect(() => {
-    if (fromAddress === seen.current) return;
-    seen.current = fromAddress;
-    if (fromAddress) setPicked(fromAddress);
-  }, [fromAddress]);
-  // the project list can arrive after the first draw
-  const first = projects.value[0]?.id ?? "";
-  useEffect(() => {
-    if (!picked && first) setPicked(first);
-  }, [first]);
-  return [picked, setPicked];
-}
-
-/**
- * useFollow marks project as the one the page now up shows, for as long as
- * the page is up, so the daemon keeps its requests and tasks current.
- */
-export function useFollow(project: string) {
-  useEffect(() => {
-    if (!project.trim()) return;
-    following.value = project;
-    return () => {
-      if (following.value === project) following.value = "";
-    };
-  }, [project]);
-}
-
 /** What each source's facts are called on a card. */
 const SOURCE_FACT = { host: "request", tracker: "status" } as const;
 
@@ -225,7 +157,7 @@ export function sourceLine(s: FollowedSource, now = Date.now()): string {
   return `${s.name} not read: ${s.error} · ${last}`;
 }
 
-/** SourceNotice is one line per failing source of the followed project, and nothing while every source answers. */
+/** SourceNotice is one line per failing source of the project, and nothing while every source answers. */
 export function SourceNotice() {
   const bad = sources.value.filter(failing);
   if (bad.length === 0) return null;

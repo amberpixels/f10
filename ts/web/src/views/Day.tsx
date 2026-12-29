@@ -12,9 +12,10 @@ import { groupClass, groupRuns, moved, radius, sizeText, windowText, windowWarni
 import { ago } from "../format";
 import { href } from "../router";
 import { caller, can } from "../session";
-import { api, bound, boardChanged, dayChanged, failing, project as current, projects, rememberTitles, setProject, sourceOf } from "../store";
+import { useFind } from "../shell/keys";
+import { api, boardChanged, dayChanged, failing, rememberTitles, sourceOf } from "../store";
 import { NextLine } from "./Board";
-import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, TaskList, useFollow } from "./common";
+import { PrLink, Section, SourceNotice, StaleTag, TaskLink, TaskList } from "./common";
 import { Refused } from "./Actions";
 import { PickLine } from "./Pick";
 import { ServerChips } from "./Servers";
@@ -598,7 +599,7 @@ export function remember(proj: string, d: Day) {
 
 /** DayView is the Day page. link stands in for the frame's channel under test. */
 export function DayView(props: { project: string; date: string; builtin?: boolean; link?: Link }) {
-  const project = props.project || bound.value || current.value || projects.value[0]?.id || "";
+  const { project } = props;
   const [day, setDay] = useState<Day | null>(null);
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
@@ -607,17 +608,11 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
   const shown = useRef<Day | null>(null);
   shown.current = day;
 
-  useEffect(() => {
-    if (props.project && props.project !== current.value) setProject(props.project);
-  }, [props.project]);
-
   const keep = (d: Day | undefined) => {
     if (!d) return;
     remember(project, d);
     setDay(d);
   };
-
-  useFollow(project);
 
   // read with a host check on opening. After that the daemon reads the host
   // while the page is followed, and a Day row or a recorded change from the
@@ -715,6 +710,8 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
     : undefined;
 
   const template = props.builtin ? "" : templateOf(project, "day");
+  // a template or a layout may draw no form, and the search is then the candidates'
+  useFind(mayChange && !template ? () => document.querySelector<HTMLInputElement>(".day-add input") : undefined);
   // the daemon's own word on its last read, once the page is followed
   const host = sourceOf("host");
   const asked = host?.answeredAt ?? day?.checkedAt;
@@ -773,13 +770,7 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
         )
       }
     >
-      {projects.value.length > 1 && !bound.value && (
-        <div class="card form">
-          <ProjectPicker projects={projects.value} value={project} onChange={setProject} />
-        </div>
-      )}
       {!props.date && <PickLine />}
-      {!project.trim() && <p class="muted">Pick a project to see its Day.</p>}
       {error && <p class="error">{error}</p>}
       {!day && !error && project.trim() && <p class="muted">Loading…</p>}
       {day && (

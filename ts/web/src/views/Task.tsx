@@ -33,7 +33,6 @@ import {
   TaskLink,
   TaskList,
   TaskName,
-  useFollow,
 } from "./common";
 import { CardServices } from "./Servers";
 import { Forward } from "./Start";
@@ -345,8 +344,6 @@ export function TaskView(props: { root: string; task: string }) {
   const [got, setGot] = useState<{ key: string; card: TaskCard | null; error: string } | null>(null);
   const c = caller.value;
 
-  useFollow(root);
-
   // an action on the card moves the stage, so both parts are read again after it
   const [acted, setActed] = useState(0);
 
@@ -434,7 +431,7 @@ export function TaskView(props: { root: string; task: string }) {
         </header>
         {error && <p class="error">{error}</p>}
         <p class="small">
-          <a href={href("/project", { p: root })}>All tasks</a>
+          <a href={href("/candidates", { p: root })}>All tasks</a>
           {card?.stage && !card.progress && <span class="tag">{card.stage}</span>}
           {card && <StaleTag source="tracker" />}
           {card?.pr && <StaleTag source="host" />}
@@ -475,7 +472,7 @@ export function TaskView(props: { root: string; task: string }) {
         {/* the card answers the ask itself where it offers to, and the inbox does otherwise */}
         {r?.ask && !(card && offersAnswer(card)) && (
           <p>
-            <a href="/inbox">Answer the ask</a>
+            <a href={href("/inbox", { p: root })}>Answer the ask</a>
           </p>
         )}
       </section>

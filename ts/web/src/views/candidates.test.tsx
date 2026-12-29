@@ -8,9 +8,8 @@ import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { CandidateWhySchema, DayCandidateSchema, GetCandidatesResponseSchema } from "../../../gen/f10/v1/day_pb";
 import { EventSchema } from "../../../gen/f10/v1/events_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
-import { landing, placeOf } from "../app";
 import { caller } from "../session";
-import { api, dayChanged, following, onEvent, setProject } from "../store";
+import { api, dayChanged, onEvent } from "../store";
 import { CandidatesList, CandidatesView, outside, POOL_STALE_MS, relationOf, stale, type CandidateActions } from "./Candidates";
 
 const P = "github.com/acme/widgets";
@@ -61,8 +60,6 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.restoreAllMocks();
   caller.value = null;
-  // no page is up between tests, so nothing is left for the daemon to follow
-  following.value = "";
 });
 
 describe("the candidates", () => {
@@ -240,13 +237,5 @@ describe("the Candidates page", () => {
 
     expect(stale(pool({ readAt: undefined }))).toBe(true);
     expect(stale(pool())).toBe(false);
-  });
-
-  it("has the home's address and is where the dashboard lands", () => {
-    caller.value = create(CallerSchema, { local: true });
-    setProject(P);
-    expect(landing()).toBe("/project");
-    expect(placeOf("/candidates")).toBe("/candidates");
-    expect(placeOf("/project")).toBe("/project");
   });
 });

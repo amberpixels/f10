@@ -1,0 +1,106 @@
+import { signal } from "@preact/signals";
+import { useEffect, useRef } from "preact/hooks";
+
+import { P } from "../api";
+import { caller, can } from "../session";
+import { projects } from "../store";
+import { leave } from "../unsent";
+import { pageHref, placeOf } from "./pages";
+import { switcherOpen } from "./ProjectSwitcher";
+import { route } from "../router";
+
+/** A Key is a shortcut and its button in the key bar. */
+export type Key = { key: string; label: string; run: () => void };
+
+const own = signal<Key[]>([]);
+
+/** useKeys adds a page's keys while the page is up. They come first in the bar. */
+export function useKeys(keys: Key[]) {
+  const now = useRef(keys);
+  now.current = keys;
+  useEffect(() => {
+    const mine = keys.map((k, i) => ({ ...k, run: () => now.current[i]?.run() }));
+    own.value = [...own.peek(), ...mine];
+    return () => {
+      own.value = own.peek().filter((k) => !mine.includes(k));
+    };
+  }, [JSON.stringify(keys.map((k) => [k.key, k.label]))]);
+}
+
+type Field = () => HTMLElement | null;
+
+const finder = signal<Field | null>(null);
+/** Set on the way to a page whose search takes the focus once it is up. */
+let wanted = false;
+
+/** useFind says which field of the page `/` puts the focus in, undefined for none now. */
+export function useFind(field: Field | undefined) {
+  const now = useRef(field);
+  now.current = field;
+  useEffect(() => {
+    if (!field) return;
+    const mine: Field = () => now.current?.() ?? null;
+    finder.value = mine;
+    if (wanted) mine()?.focus();
+    wanted = false;
+    return () => {
+      if (finder.peek() === mine) finder.value = null;
+    };
+  }, [!!field]);
+}
+
+function find() {
+  const field = finder.value?.();
+  if (field) return field.focus();
+  if (!can(caller.value, P.candidates) || placeOf(route.value.path) === "/candidates") return;
+  wanted = true;
+  leave(pageHref("/candidates"));
+}
+
+/** allKeysOpen is the panel that lists every key. */
+export const allKeysOpen = signal(false);
+
+/** keysNow is the shortcuts that do something here, for this token. */
+export function keysNow(): Key[] {
+  const c = caller.value;
+  const go = (path: string) => () => leave(pageHref(path));
+  return [
+    ...own.value,
+    ...(can(c, P.createTask) ? [{ key: "N", label: "New task", run: go("/capture") }] : []),
+    ...(can(c, P.start) ? [{ key: "S", label: "Start tasks", run: go("/start") }] : []),
+    ...(projects.value.length > 1 ? [{ key: "P", label: "Project", run: () => (switcherOpen.value = true) }] : []),
+    ...(finder.value || can(c, P.candidates) ? [{ key: "/", label: "Find", run: find }] : []),
+    { key: "?", label: "All keys", run: () => (allKeysOpen.value = true) },
+  ];
+}
+
+/** Where a letter is text, or belongs to an open list or panel. */
+const TYPING =
+  "input, textarea, select, [contenteditable], [role=combobox], [role=menu], [role=listbox], [role=dialog], [role=alertdialog]";
+
+/** keyOf is the shortcut a press names. On a layout with no Latin letters, the key's place decides. */
+export function keyOf(e: KeyboardEvent): string {
+  const place = /^Key([A-Z])$/.exec(e.code)?.[1];
+  const latin = /^[\x20-\x7e]$/.test(e.key);
+  return !latin && place && e.key.length === 1 ? place : e.key.toUpperCase();
+}
+
+/** onKey runs the shortcut a press names, unless the press is meant for something else. */
+export function onKey(e: KeyboardEvent) {
+  if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if ((e.target as Element | null)?.closest?.(TYPING) || document.querySelector(".f-drawer")) return;
+  const name = keyOf(e);
+  const key = keysNow().find((k) => k.key === name);
+  if (!key) return;
+  // or "/" would open the browser's own search, and the letter land in the field
+  e.preventDefault();
+  key.run();
+}
+
+/** useShortcuts listens for the shortcuts while the frame is up. */
+export function useShortcuts() {
+  useEffect(() => {
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+}

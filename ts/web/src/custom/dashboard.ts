@@ -2,7 +2,7 @@ import { signal } from "@preact/signals";
 
 import type { Dashboard } from "../../../gen/f10/v1/projects_pb";
 import { P } from "../api";
-import { projectLabel } from "../format";
+import { sameProject } from "../format";
 import { caller, can } from "../session";
 import { api } from "../store";
 
@@ -22,7 +22,7 @@ export async function loadDashboard(project: string): Promise<void> {
     return;
   }
   // another project's look is dropped at once, and the same project's stays until the new read
-  if (dashboard.value && projectLabel(dashboard.value.project) !== projectLabel(project)) dashboard.value = null;
+  if (dashboard.value && !sameProject(dashboard.value.project, project)) dashboard.value = null;
   try {
     const res = await api.projects.getDashboard({ project });
     if (mine === asked) dashboard.value = res.dashboard ? { project, value: res.dashboard } : null;
@@ -34,7 +34,7 @@ export async function loadDashboard(project: string): Promise<void> {
 /** dashboardOf is the dashboard read for project, undefined when none is. */
 export function dashboardOf(project: string): Dashboard | undefined {
   const d = dashboard.value;
-  return d && projectLabel(d.project) === projectLabel(project) ? d.value : undefined;
+  return d && sameProject(d.project, project) ? d.value : undefined;
 }
 
 /**

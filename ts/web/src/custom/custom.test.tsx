@@ -32,7 +32,7 @@ import { dayCall, DAY_ACTIONS, type DayCall } from "./dayActions";
 import { dayData } from "./dayData";
 import { DayTemplate, loadTemplate, Mismatch, READY_MS, type Link } from "./host";
 import { cssRefs, cssWith, FRAME_PATH, normalize, type FromFrame, type ToFrame } from "./protocol";
-import { applyColors, drawn, fillIn, logo, Theme, themedProject } from "./theme";
+import { applyColors, drawn, fillIn, logo, Theme } from "./theme";
 
 const P = "github.com/acme/widgets";
 
@@ -905,21 +905,15 @@ describe("a project's theme", () => {
     expect(el.style.getPropertyValue("--accent")).toBe("");
   });
 
-  it("belongs to a project's pages only", () => {
-    const q = (s: string) => new URLSearchParams(s);
-    expect(themedProject("/day", q("p=a"), "b", "/project")).toBe("a");
-    expect(themedProject("/project", q(""), "b", "/project")).toBe("b");
-    expect(themedProject("/", q(""), "b", "/project")).toBe("b");
-    expect(themedProject("/", q(""), "b", "/runs")).toBe("");
-    for (const path of ["/runs", "/inbox", "/agents", "/start", "/capture"])
-      expect(themedProject(path, q("p=a"), "b", "/project")).toBe("");
-    // the project the page settled on wins: the address may name none, and a pick is stored late
-    expect(themedProject("/day", q(""), "", "/runs", "first")).toBe("first");
-    expect(themedProject("/project", q("p=a"), "b", "/project", "picked-now")).toBe("picked-now");
-    expect(themedProject("/runs", q(""), "b", "/project", "first")).toBe("");
+  it("fills in text that reads on a band the theme colours alone", () => {
+    const builtin = (t: string) => ({ "frame-text": "#ffffff", "accent-text": "#182424" })[t] ?? "";
+    expect(fillIn({ frame: "#f4e9c1" }, builtin, false)["frame-text"]).toBe("#182424");
+    expect(fillIn({ frame: "#203040" }, builtin, false)["frame-text"]).toBeUndefined();
+    expect(fillIn({ frame: "#f4e9c1", "frame-text": "#333333" }, builtin, false)["frame-text"]).toBeUndefined();
+    expect(fillIn({ frame: "hsl(40 50% 80%)" }, builtin, false)["frame-text"]).toBeUndefined();
   });
 
-  it("is applied on a project's page, with its logo, and taken off on a page with no project", async () => {
+  it("is applied on every page, with its logo, and goes with the project", async () => {
     caller.value = create(CallerSchema, { token: "phone", procedures: [procs.dashboard, procs.dashboardFile] });
     const get = vi
       .spyOn(api.projects, "getDashboard")
@@ -931,23 +925,28 @@ describe("a project's theme", () => {
     }) as never);
 
     navigate(`/day?p=${encodeURIComponent(P)}`);
-    mount(<Theme landing="/runs" />);
+    mount(<Theme />);
     await settle();
     expect(get).toHaveBeenCalledWith({ project: P });
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#0b5cad");
     expect(logo.value).toMatch(/^blob:/);
     expect(read.asked).toEqual(["logo.svg"]);
 
-    navigate("/runs");
+    navigate(`/inbox?p=${encodeURIComponent(P)}`);
+    await settle();
+    expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#0b5cad");
+
+    get.mockResolvedValue({ dashboard: dash() } as never);
+    navigate("/inbox?p=github.com/acme/gadgets");
     await settle();
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("");
     expect(logo.value).toBe("");
   });
 
-  it("follows the project the Day shows when the address names none and none is stored", async () => {
+  it("follows the tab's project when the address names none", async () => {
     caller.value = create(CallerSchema, { token: "phone", procedures: [procs.day, procs.dashboard] });
     projects.value = [create(KnownProjectSchema, { id: P, name: "widgets" })];
-    setProject("");
+    setProject(P);
     const get = vi
       .spyOn(api.projects, "getDashboard")
       .mockResolvedValue({ dashboard: dash({ theme: { colors: { accent: "#0b5cad" } }, day: ["cards"] }) } as never);
@@ -955,8 +954,8 @@ describe("a project's theme", () => {
     navigate("/day");
     const root = mount(
       <>
-        <Theme landing="/runs" />
-        <DayView project="" date="" />
+        <Theme />
+        <DayView project={P} date="" />
       </>,
     );
     await settle();
@@ -971,7 +970,7 @@ describe("a project's theme", () => {
     caller.value = create(CallerSchema, { token: "phone", procedures: [] });
     const get = vi.spyOn(api.projects, "getDashboard").mockRejectedValue(new Error("offline"));
     navigate(`/day?p=${encodeURIComponent(P)}`);
-    mount(<Theme landing="/runs" />);
+    mount(<Theme />);
     await settle();
     expect(get).not.toHaveBeenCalled();
     caller.value = create(CallerSchema, { token: "phone", procedures: [procs.dashboard] });

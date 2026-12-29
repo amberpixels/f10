@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { expect, it } from "vitest";
 
-const sheets = ["../kit", "../task"].flatMap((dir) => {
+const sheets = ["../kit", "../task", "../shell"].flatMap((dir) => {
   const at = join(import.meta.dirname, dir);
   return readdirSync(at)
     .filter((f) => f.endsWith(".css"))
@@ -11,7 +11,7 @@ const sheets = ["../kit", "../task"].flatMap((dir) => {
 
 // A later skin is a set of tokens, so nothing here may name a colour, a font or a radius of its own.
 it("takes every colour, font and radius from a token", () => {
-  expect(sheets.length).toBeGreaterThan(25);
+  expect(sheets.length).toBeGreaterThan(33);
   for (const f of sheets) {
     const css = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const own: string[] = [];

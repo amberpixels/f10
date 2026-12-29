@@ -10,10 +10,11 @@ import { problems } from "../custom/theme";
 import { ago } from "../format";
 import { href } from "../router";
 import { caller, can } from "../session";
-import { api, boardChanged, dayChanged, projects, rememberTitles, setProject } from "../store";
+import { useFind } from "../shell/keys";
+import { api, boardChanged, dayChanged, rememberTitles } from "../store";
 import { TaskProgress } from "../task/TaskProgress";
 import { Home } from "./Home";
-import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, useFollow, usePickedProject } from "./common";
+import { PrLink, Section, SourceNotice, StaleTag, TaskLink } from "./common";
 
 /** How long typing must pause before the pool is asked for a search. */
 const SEARCH_PAUSE_MS = 300;
@@ -177,8 +178,7 @@ export function CandidatesList(props: {
  * mark changes. What the home showed sits in a fold at its end, which reads
  * the board only once opened.
  */
-export function CandidatesView(props: { project: string }) {
-  const [project, pick] = usePickedProject(props.project);
+export function CandidatesView({ project }: { project: string }) {
   const [res, setRes] = useState<GetCandidatesResponse | null>(null);
   const [error, setError] = useState("");
   const [said, setSaid] = useState("");
@@ -192,6 +192,8 @@ export function CandidatesView(props: { project: string }) {
   const refreshed = useRef("");
   const asked = useRef("");
   asked.current = query;
+  const search = useRef<HTMLInputElement>(null);
+  useFind(() => search.current);
 
   const read = async (q: string) => {
     const got = await api.day.getCandidates({ project, query: q });
@@ -224,8 +226,6 @@ export function CandidatesView(props: { project: string }) {
       setRefreshing(false);
     }
   };
-
-  useFollow(project);
 
   useEffect(() => {
     if (!project.trim()) return;
@@ -263,11 +263,6 @@ export function CandidatesView(props: { project: string }) {
       for (const stop of stops) stop();
     };
   }, [project, query]);
-
-  // kept for the next visit only once it read as a project
-  useEffect(() => {
-    if (res && project.trim()) setProject(project);
-  }, [res !== null, project]);
 
   const done = (text: string) => {
     setSaid(text);
@@ -322,10 +317,10 @@ export function CandidatesView(props: { project: string }) {
           void tracker();
         }}
       >
-        <ProjectPicker projects={projects.value} value={project} onChange={pick} />
         <label>
           Search
           <input
+            ref={search}
             type="search"
             value={query}
             onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
@@ -338,7 +333,6 @@ export function CandidatesView(props: { project: string }) {
           </button>
         )}
       </form>
-      {!project.trim() && <p class="muted">Pick a project to see its candidates.</p>}
       {error && <p class="error">{error}</p>}
       {said && (
         <p class="small" data-said>

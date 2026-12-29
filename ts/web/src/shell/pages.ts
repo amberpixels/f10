@@ -1,0 +1,60 @@
+import { P } from "../api";
+import { href, route } from "../router";
+import { caller, can } from "../session";
+import { hasServers, project } from "../store";
+
+export type Tab = { path: string; label: string };
+
+/** The band's pages, most used first. A page the token cannot use is left out. */
+export function tabs(): Tab[] {
+  const c = caller.value;
+  return [
+    { path: "/day", label: "Today", show: can(c, P.day) },
+    { path: "/inbox", label: "Inbox", show: can(c, P.listAsks) },
+    { path: "/agents", label: "Agents", show: can(c, P.listAgents) && can(c, P.listWorkspaces) },
+    { path: "/candidates", label: "Candidates", show: can(c, P.candidates) },
+    { path: "/board", label: "Changes", show: can(c, P.board) },
+    // only for a project with services, so every other project's tabs are as they were
+    { path: "/servers", label: "Servers", show: can(c, P.listServices) && hasServers() },
+  ].filter((t) => t.show);
+}
+
+/** landing is the page `/` shows: Today, or the first page the token can use. */
+export function landing(): string {
+  return tabs()[0]?.path ?? "/inbox";
+}
+
+/** The pages of a project, which a switch keeps. */
+const KEPT = ["/day", "/inbox", "/agents", "/candidates", "/board", "/servers", "/start", "/capture"];
+
+/** The pages of one task or one pick. Their address is left as it came: a run is found by the project it names. */
+const OF_ONE = ["/task", "/demo", "/artifact", "/pick"];
+
+/**
+ * placeOf is the page a path shows. The candidates took the home's place and
+ * its address, so a saved link still opens. `/` and a path no page has, such
+ * as the old Runs page's, show the landing page.
+ */
+export function placeOf(path: string): string {
+  if (path === "/project") return "/candidates";
+  return KEPT.includes(path) || OF_ONE.includes(path) ? path : landing();
+}
+
+/** isOfOne says the page is about one task or one pick. */
+export const isOfOne = (path: string) => OF_ONE.includes(placeOf(path));
+
+/** tabOf is the tab a page is under: a task's own pages are under Today. */
+export function tabOf(path: string): string {
+  return isOfOne(path) ? "/day" : placeOf(path);
+}
+
+/** pageHref is a page of the tab's project. */
+export function pageHref(path: string): string {
+  return href(path, { p: project.value });
+}
+
+/** switchHref is where another project opens: on the page that is up, or on Today from a task, a file or a past day. */
+export function switchHref(to: string, from = route.value.path): string {
+  const place = placeOf(from);
+  return href(KEPT.includes(place) ? place : landing(), { p: to });
+}

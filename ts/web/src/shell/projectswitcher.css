@@ -1,0 +1,111 @@
+.f-project,
+.f-switch {
+  align-self: center;
+  margin: 0 10px 6px 0;
+}
+
+.f-project,
+.f-switch > b {
+  max-width: 180px;
+  overflow: hidden;
+  font: var(--text-row-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.f-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--frame-text);
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--frame-text);
+}
+
+.f-switch:hover,
+.f-switch[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--frame-text) 14%, transparent);
+}
+
+.f-popover.f-projects {
+  width: min(360px, calc(100vw - 32px));
+  padding: 6px;
+}
+
+.f-projects ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-projects a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 10px 4px 8px;
+  border-radius: var(--radius-m);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.f-projects a:hover {
+  background: var(--stripe);
+}
+
+.f-projects a[aria-current] {
+  background: var(--raised);
+}
+
+.f-projects .tick {
+  flex: none;
+  width: 16px;
+}
+
+.f-projects .what {
+  flex: 1;
+  min-width: 0;
+}
+
+.f-projects .what b {
+  display: block;
+  font: var(--text-row-title);
+}
+
+.f-projects .what small {
+  display: block;
+  color: var(--muted);
+  font: var(--text-caption);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.f-projects p {
+  margin: 0;
+  padding: 8px 10px 4px 34px;
+  color: var(--muted);
+  font: var(--text-small);
+}
+
+.f-projects .f-search {
+  margin-bottom: 6px;
+}
+
+.f-projects .f-typed {
+  padding: 8px;
+}
+
+@media (max-width: 600px) {
+  .f-project,
+  .f-switch {
+    margin: 0;
+  }
+
+  .f-switch {
+    min-height: 36px;
+  }
+}
