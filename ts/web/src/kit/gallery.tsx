@@ -26,6 +26,7 @@ import {
   Tooltip,
 } from ".";
 import { iconNames } from "./Icon";
+import { Parts } from "./galleryParts";
 
 // Every control in every state, for a look in a browser. No build ships it.
 
@@ -186,6 +187,7 @@ function Gallery() {
         <SearchField label="Add a task by id or title" suggestions={tasks} onPick={(t) => say(`picked ${t.id}`)} />
         <Hold start="">{(v, set) => <SearchField label="Filter the list" value={v} onInput={set} />}</Hold>
       </section>
+      <Parts />
       <section>
         <h2>Icons</h2>
         <div class="g-flow">

@@ -11,7 +11,7 @@ import { ago } from "../format";
 import { href } from "../router";
 import { caller, can } from "../session";
 import { api, boardChanged, dayChanged, projects, rememberTitles, setProject } from "../store";
-import { Bar } from "./Bar";
+import { TaskProgress } from "../task/TaskProgress";
 import { Home } from "./Home";
 import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, useFollow, usePickedProject } from "./common";
 
@@ -85,7 +85,7 @@ export function CandidateRow({ c, project, actions }: { c: DayCandidate; project
           {c.pr.checks && <span class={`tag checks-${c.pr.checks}`}>checks {c.pr.checks}</span>}
         </div>
       )}
-      {c.progress && <Bar progress={c.progress} project={project} />}
+      {c.progress && <TaskProgress progress={c.progress} project={project} />}
       {actions && (
         <div class="day-controls">
           {c.hidden ? (

@@ -1,0 +1,16 @@
+.f-count {
+  position: relative;
+  display: inline-block;
+  min-width: 20px;
+  padding: 2px 6px;
+  border-radius: var(--radius-s);
+  color: inherit;
+  font: var(--text-caption);
+  text-align: center;
+}
+
+.f-count.you {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}

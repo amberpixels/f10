@@ -1,0 +1,24 @@
+.f-mark {
+  flex: none;
+  display: block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--e);
+  border-radius: var(--radius-s);
+  background: var(--m);
+}
+
+.f-mark.f-wait {
+  border-style: dashed;
+}
+
+.f-mover {
+  display: inline-flex;
+  gap: var(--space-2);
+  min-width: 0;
+  font: var(--text-small);
+}
+
+.f-mover > .f-mark {
+  margin-top: 4px;
+}

@@ -437,12 +437,12 @@ describe("a task's page", () => {
     const lead = mount(<TaskView root={P} task="FT-7" />);
     await tick();
     await tick();
-    expect(lead.querySelector(".bundle > summary")!.textContent).toBe("2 tasks: 1 waiting");
-    expect((lead.querySelector(".bundle") as HTMLDetailsElement).open).toBe(true);
-    expect([...lead.querySelectorAll(".bundle-member")].map((m) => m.getAttribute("data-member"))).toEqual(["FT-7", "FT-8"]);
+    expect(lead.querySelector(".f-bundle summary")!.textContent).toBe("2 tasks ship together: 1 waiting");
+    expect((lead.querySelector(".f-bundle details") as HTMLDetailsElement).open).toBe(true);
+    expect([...lead.querySelectorAll(".f-bundle .f-row")].map((m) => m.getAttribute("data-member"))).toEqual(["FT-7", "FT-8"]);
 
     const reads = cards.mock.calls.length;
-    (lead.querySelector('button[aria-label="Mark FT-8 accepted by Ann"]') as HTMLButtonElement).click();
+    (lead.querySelector('button[aria-label="Mark accepted: FT-8, by Ann"]') as HTMLButtonElement).click();
     await tick();
     await tick();
     expect(signOff.mock.calls.map((c) => c[0])).toEqual([{ project: P, task: "FT-8", change: { case: "given", value: true } }]);
@@ -452,10 +452,10 @@ describe("a task's page", () => {
     const member = mount(<TaskView root={P} task="FT-8" />);
     await tick();
     await tick();
-    expect(member.querySelector(".bundle")).toBeNull();
+    expect(member.querySelector(".f-bundle")).toBeNull();
     expect(member.textContent).toContain("Ships with");
     expect(member.querySelector(`a[href="/task?p=${encodeURIComponent(P)}&t=FT-7"]`)).not.toBeNull();
-    expect(member.querySelector(".signoff .tag")!.textContent).toBe("waits for Ann");
+    expect(member.querySelector(".f-signoff .f-tag")!.textContent).toBe("Ann has to accept it");
   });
 
   it("keeps the card when the run status fails, with the error where the run would be", async () => {
@@ -602,7 +602,7 @@ describe("no bare number", () => {
       expect(text).not.toMatch(/#\d+/);
       // and every reference that is drawn has its name
       for (const r of page.querySelectorAll("[data-ref]")) {
-        expect(r.querySelector(".ref-id"), r.textContent ?? "").not.toBeNull();
+        expect(r.querySelector(".ref-id, .f-id, .w"), r.textContent ?? "").not.toBeNull();
       }
     }
   });

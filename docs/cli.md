@@ -2490,7 +2490,7 @@ It also holds what was put off, and lists the candidates to add.
 
 - **A bundle is one task.** A PR that delivers several tasks is one task of the Day, named by its lead.
   It is one circle on the timeline and one card, which opens to its members ([board.md](board.md#bundles)).
-  Each member has its own bar and its own sign-off, and the card's line counts them, such as `11 tasks: 9 accepted, 2 waiting`.
+  Each member has its own bar and its own sign-off, and the card's line counts them, such as `11 tasks ship together: 9 accepted, 2 waiting`.
   A bundle is as far as its least advanced member, so with a sign-off missing it is in `waiting` and its move names the task and the person.
   The card records a sign-off with a tick, names who has to accept a task, and adds a task to the bundle.
   A proposal names a bundle by its lead. One that names a member, or several, reads the same.

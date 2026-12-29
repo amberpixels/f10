@@ -1,0 +1,48 @@
+/* What a colour means. --m fills a mark and --e is its edge: yellow is a fill, never the colour of words. */
+.f-you {
+  --m: var(--accent);
+  --e: var(--text);
+  color: var(--text);
+}
+
+.f-agent {
+  --m: var(--agent);
+  --e: var(--agent);
+  color: var(--agent);
+}
+
+.f-wait {
+  --m: transparent;
+  --e: var(--muted);
+  color: var(--muted);
+}
+
+.f-muted {
+  color: var(--muted);
+}
+
+.f-ok {
+  color: var(--ok);
+}
+
+.f-warn {
+  color: var(--warn);
+}
+
+.f-bad {
+  color: var(--bad);
+}
+
+.f-merged {
+  color: var(--merged);
+}
+
+/* said to a screen reader alone */
+.f-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,15 @@
+.f-empty {
+  padding: var(--space-6) 0;
+  color: var(--muted);
+  font: var(--text-body);
+}
+
+.f-empty > b {
+  display: block;
+  color: var(--text);
+  font: var(--text-title-section);
+}
+
+.f-empty > .act {
+  margin-top: var(--space-3);
+}

@@ -11,7 +11,7 @@ import { caller, can } from "../session";
 import { api, boardChanged, homeOrder, projects, rememberTitles, setProject } from "../store";
 import { loadBoard, NextLine, staleLine } from "./Board";
 import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, TaskList, type TaskLike, useFollow, usePickedProject } from "./common";
-import { Bar } from "./Bar";
+import { TaskProgress } from "../task/TaskProgress";
 
 /** How many of the other people's rows show before the rest fold away. */
 export const OTHERS_SHOWN = 12;
@@ -142,14 +142,14 @@ export function RowCard({ row, riders, project }: { row: Row; riders?: Row[]; pr
           <StaleTag source="host" />
         </div>
       )}
-      {/* a blocked bar names what it waits on itself */}
+      {/* a blocked move names what it waits on itself */}
       {row.blockedBy.length > 0 && row.progress?.mover !== "blocked" && (
         <p class="muted small">
           blocked by <TaskList tasks={row.blockedBy.map((id) => ({ id }))} project={project} />
         </p>
       )}
-      <Bar progress={row.progress} mine={row.mine} project={project} parts />
-      {/* the bar says the move, so only a command to run is left to show */}
+      <TaskProgress progress={row.progress} mine={row.mine} project={project} parts />
+      {/* the progress says the move, so only a command to run is left to show */}
       {row.progress ? row.next?.command && <NextLine next={{ ...row.next, text: "" }} /> : <NextLine next={row.next} />}
     </div>
   );

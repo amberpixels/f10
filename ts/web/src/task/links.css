@@ -1,0 +1,88 @@
+/* the id's column holds an ordinary id and grows for a long one, and the second lines stand under the title either way */
+.f-task {
+  display: grid;
+  grid-template-columns: minmax(62px, max-content) minmax(0, 1fr);
+  column-gap: 14px;
+  min-width: 0;
+}
+
+.f-task > a {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.f-id {
+  color: var(--muted);
+  font: var(--text-id);
+  white-space: nowrap;
+}
+
+.f-task > a > .t {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--text-row-title);
+}
+
+.f-task > a:hover > .t {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.f-task > .m {
+  display: grid;
+  grid-column: 2;
+  overflow-wrap: anywhere;
+  font: var(--text-small);
+}
+
+.f-ref {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.f-ref:hover {
+  text-decoration-color: currentColor;
+}
+
+.f-ref .f-id {
+  color: inherit;
+}
+
+.f-ext {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  color: var(--text);
+  font: var(--text-small);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.f-ext .w {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+span.f-ext .w {
+  text-decoration: none;
+}
+
+a.f-ext:hover .w {
+  text-decoration-color: var(--text);
+  text-decoration-thickness: 2px;
+}
+
+.f-ext .out {
+  margin-left: -2px;
+  color: var(--muted);
+}

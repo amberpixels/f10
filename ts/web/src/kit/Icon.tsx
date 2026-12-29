@@ -9,6 +9,7 @@ const STROKE = {
   down: "M4 6.5l4 4 4-4",
   left: "M9.5 4l-4 4 4 4",
   right: "M6.5 4l4 4-4 4",
+  warn: "M8 2.5l6 11H2zM8 6.5v3.2M8 11.6h.01",
   run: "M8 3a5 5 0 1 1-4.6 3",
   search: "M11 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M10 10l3.5 3.5",
   copy: "M6 6h7v7H6zM10 3H3v7",

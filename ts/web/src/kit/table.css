@@ -1,0 +1,35 @@
+.f-scroll {
+  position: relative;
+  overflow-x: auto;
+}
+
+.f-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text);
+  font: var(--text-body);
+  line-height: 20px;
+}
+
+.f-table th {
+  padding: 4px var(--space-3);
+  background: var(--raised);
+  font: var(--text-caption);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.f-table td {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: top;
+}
+
+.f-table tbody tr:nth-child(even) td {
+  background: var(--stripe);
+}
+
+.f-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,14 @@
+.f-log {
+  max-height: 260px;
+  margin: 0;
+  padding: var(--space-4);
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: inset 0 2px 0 var(--stripe);
+  color: var(--text);
+  font: var(--text-log);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
