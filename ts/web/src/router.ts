@@ -20,10 +20,17 @@ export function guardMoves(guard: Guard) {
   mayGo = guard;
 }
 
+/** Takes the browser's Back for itself when something over the page closes by it. */
+let backCloses: () => boolean = () => false;
+
+export function onBack(f: () => boolean) {
+  backCloses = f;
+}
+
 addEventListener("popstate", () => {
   const to = location.pathname + location.search;
   const { path, q } = route.peek();
-  if (mayGo(to)) {
+  if (!backCloses() && mayGo(to)) {
     route.value = current();
     moves.value++;
   }

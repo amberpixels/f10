@@ -13,7 +13,7 @@ import { mount, press, q, settled, type, unmountAll } from "../kit/testing";
 import { navigate, rename, route } from "../router";
 import { caller, token } from "../session";
 import { agents, api, dayChanged, openAsks, project, projects, projectsRead, servers, setProject, workspaces } from "../store";
-import { leaving } from "../unsent";
+import { leave, leaving } from "../unsent";
 import { closePanel, panel, selected, useSelected } from "./panels";
 
 const A = "github.com/acme/widgets";
@@ -211,10 +211,11 @@ describe("an old address", () => {
     await settled(120);
     expect(title()).toBe(name);
     expect(at()).toBe(to("/day"));
+    // the first Back closes the panel, the second leaves the page
     history.back();
     await settled();
     expect(drawer()).toBeNull();
-    expect(route.value.path).toBe("/inbox");
+    expect(at()).toBe(to("/day"));
   });
 
   it("opens Today alone for a token that may not", async () => {
@@ -283,6 +284,44 @@ describe("closing with text not sent", () => {
     expect(leaving.value).toBe("");
   });
 
+  it("closes by Back alone, which keeps the page and asks the same", async () => {
+    await open(to("/agents"));
+    navigate(to("/inbox"));
+    await settled();
+    await key("n");
+    history.back();
+    await settled();
+    expect(drawer()).toBeNull();
+    expect(at()).toBe(to("/inbox"));
+    await key("n");
+    await type(field("Title"), "Refund");
+    history.back();
+    await settled();
+    expect(question()).toBe("Your text is not sent. Closing loses it.");
+    expect(at()).toBe(to("/inbox"));
+    await click("Close anyway");
+    history.back();
+    await settled();
+    expect(at()).toBe(to("/agents"));
+  });
+
+  it("counts a typed flow, pace or cap too, until it is sent", async () => {
+    await open();
+    for (const label of ["Flow", "Pace", "At once"]) {
+      await key("s");
+      await type(field(label), label === "At once" ? "2" : "prose");
+      await press("Escape");
+      expect(question(), label).toContain("Closing loses it");
+      await click("Close anyway");
+    }
+    await key("s");
+    await type(field("Tasks"), "FT-1");
+    await type(field("Pace"), "fast");
+    await click("Start", drawer());
+    await press("Escape");
+    expect(drawer()).toBeNull();
+  });
+
   it("asks also when Escape follows the last letter at once", async () => {
     await open();
     await key("n");
@@ -323,19 +362,18 @@ describe("closing with text not sent", () => {
   });
 
   it("asks inside the panel when the page is left", async () => {
-    await open(to("/agents"));
-    navigate(to("/inbox"));
-    await settled();
+    await open();
     await key("s");
     await type(field("Tasks"), "FT-1");
-    history.back();
+    // as a tapped notification does
+    leave(to("/agents"));
     await settled();
     expect(drawer().querySelector("[role=alertdialog]")!.textContent).toContain("Leaving this page");
     expect(document.querySelectorAll("[role=alertdialog]").length).toBe(1);
     await press("Escape");
     expect(question()).toBeUndefined();
     expect(field("Tasks").value).toBe("FT-1");
-    history.back();
+    leave(to("/agents"));
     await settled();
     await click("Leave anyway");
     expect(drawer()).toBeNull();
@@ -442,7 +480,7 @@ describe("New task", () => {
     await settled();
     // made, and not started yet
     expect(said()).toEqual(["Created FT-9 Name the sailing"]);
-    history.back();
+    leave(to("/agents"));
     await settled();
     expect(question()).toBe("Still working. Leaving hides the answer.");
     begun.give(batch());
@@ -555,7 +593,7 @@ describe("Start tasks", () => {
     await press("Escape");
     expect(question()).toBe("Still working. Closing hides the answer.");
     await press("Escape");
-    history.back();
+    leave(to("/agents"));
     await settled();
     expect(question()).toBe("Still working. Leaving hides the answer.");
     begun.give(batch());

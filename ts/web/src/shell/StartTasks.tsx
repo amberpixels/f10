@@ -23,19 +23,20 @@ const MODES = [
  */
 export function StartTasks({ project }: { project: string }) {
   const [tasks, setTasks] = useState(() => selected.peek().join(" "));
-  // the ids filled in or sent last, which are not unsent
-  const [settled, setSettled] = useState(tasks);
   const [how, setHow] = useState("ship");
   const [flow, setFlow] = useState("");
   const [pace, setPace] = useState("");
   const [atOnce, setAtOnce] = useState("");
+  const typed = [tasks, flow, pace, atOnce].map((t) => t.trim()).join("\n");
+  // what was filled in or sent last, which is not unsent
+  const [settled, setSettled] = useState(typed);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Refusal | null>(null);
   const [answer, setAnswer] = useState<StartAnswer | null>(null);
   const working = useRef(false);
   const form = useRef<HTMLFormElement>(null);
-  usePanelHeld(busy ? "answer" : tasks.trim() && tasks !== settled ? "text" : "");
+  usePanelHeld(busy ? "answer" : typed.trim() && typed !== settled ? "text" : "");
 
   // the daemon refuses a flow with a mode that stops before it, and a cap on one agent
   const noFlow = how !== "ship";
@@ -65,7 +66,7 @@ export function StartTasks({ project }: { project: string }) {
         parallel: noCap ? 0 : Number(atOnce) || 0,
       });
       setAnswer({ reply, typed: ids.join(range ? " -- " : " ") });
-      setSettled(tasks);
+      setSettled(typed);
       void refreshRuns();
     } catch (e) {
       setError(refusal(e));

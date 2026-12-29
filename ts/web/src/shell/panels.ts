@@ -2,7 +2,7 @@ import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect } from "preact/hooks";
 
 import { P } from "../api";
-import { moves, rename, route } from "../router";
+import { moves, onBack, rename, route } from "../router";
 import { caller, can } from "../session";
 import { project } from "../store";
 import { type Held, leaving, useHeld } from "../unsent";
@@ -57,6 +57,13 @@ export function askClose() {
   else if (panelHeld.value) closing.value = true;
   else closePanel();
 }
+
+// on a phone a panel looks like a page, so Back closes it and leaves the page under it
+onBack(() => {
+  if (!panel.value) return false;
+  askClose();
+  return true;
+});
 
 // a panel belongs to the page it was opened over
 moves.subscribe(closePanel);

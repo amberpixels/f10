@@ -1909,8 +1909,8 @@ Then it prints each watched project: the pass running now and since when, else i
     A request's title is shown only where it says something the task's name does not. `f10 board` in a terminal always shows everyone's.
   - **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The addresses `/capture` and `/start` open them over Today.
     New task creates a task (`CreateTask`), and on demand adds it to Today (`EditDay`) and starts it (`Start`). A step that is refused can be tried again alone, so the task is created once.
-    Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes. It fills in the tasks selected on the page.
-    Each panel shows what the daemon answered, its warnings included. Closing one with text not sent, or while a call runs, asks first.
+    Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes.
+    Each panel shows what the daemon answered, its warnings included. Closing one with text not sent, or while a call runs, asks first. The browser's Back closes the panel and keeps the page.
 
   Every page draws a task or a PR name first and number second, through one pair of components, so none shows a bare number while its title is known. A page that holds an id alone, such as a run, takes the title from a board or a card already read.
   On this machine, `f10 dashboard` opens the same app on `127.0.0.1` with no device token (**Dashboard** below).
