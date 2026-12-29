@@ -150,6 +150,17 @@ describe("ViewOptions", () => {
     expect(panel().hidden).toBe(false);
   });
 
+  it("comes into view before V opens it, on a page scrolled past it", async () => {
+    const root = mount(<ViewOptions timeline list />);
+    await settled();
+    const calls: string[] = [];
+    root.querySelector<HTMLElement>(".f-viewkey")!.scrollIntoView = () => void calls.push(panel().hidden ? "closed" : "open");
+    key()!.run();
+    await settled();
+    expect(calls).toEqual(["closed"]);
+    expect(panel().hidden).toBe(false);
+  });
+
   it("leaves V to a field that has the focus", async () => {
     const root = mount(
       <>

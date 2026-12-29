@@ -318,6 +318,14 @@ describe("a task's row", () => {
     expect(said).toContain("Left: the docs");
   });
 
+  it("gives the reason of a group somebody named, on a past day too", () => {
+    const groups = [create(DayGroupSchema, { name: "read closely", reason: "it touches sign-in" }), create(DayGroupSchema, { name: "merge now", reason: "green" })];
+    const tasks = [task("FT-2", "One", { group: "read closely", note: "ask Ann" }), task("FT-3", "Two", { group: "merge now" })];
+    mount(<DayBody day={day({ editable: false, groups, tasks })} project={P} now={mid} />);
+    expect(linesOf("FT-2")).toContain("Read closely: it touches sign-in. ask Ann");
+    expect(rowOf("FT-3").textContent).not.toContain("green");
+  });
+
   it("folds a note that is no longer true", () => {
     const d = day();
     d.tasks[1].noteOutdated = true;

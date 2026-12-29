@@ -448,7 +448,8 @@ export function DayBody(props: {
   };
 
   const landedIds = names(done);
-  const lines = (t: DayTask, noted = false) => rowLines(t, { project, now, landed: landedIds, today, noted });
+  const why = (group: string) => day.groups.find((g) => g.name === group)?.reason;
+  const lines = (t: DayTask, noted = false) => rowLines(t, { project, now, landed: landedIds, today, why, noted });
   const canEdit = (t: DayTask) => (actions && planned(t) && !landed.includes(id(t)) ? () => openEdit(t) : undefined);
 
   // what was refused or said of a task that is no longer there to say it under
@@ -472,7 +473,7 @@ export function DayBody(props: {
             task={next}
             project={project}
             first={id(next) === day.next}
-            why={day.groups.find((g) => g.name === next.group)?.reason}
+            why={why(next.group)}
             lines={lines(next, true)}
             action={keyFor(next)}
             later={
