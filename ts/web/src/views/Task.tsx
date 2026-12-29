@@ -168,7 +168,7 @@ function requestFacts(card: TaskCard): string {
     review?.changesRequested && `${review.changesRequested} asked for changes`,
     review?.open && `${review.open} ${review.open === 1 ? "finding" : "findings"} open`,
     review?.asks && `${review.asks} ask you`,
-    review?.remoteOpen && "a remote review is not settled",
+    review?.remoteOpen && "a remote review waits for an answer",
     pr?.mergeable && pr.mergeable !== "clean" && pr.mergeable,
     pr?.text && `description ${pr.text}`,
   ];

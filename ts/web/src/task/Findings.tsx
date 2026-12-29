@@ -94,7 +94,7 @@ export function Findings({ rounds, href }: { rounds: FindingsRound[]; href: (r: 
     <>
       <Round round={last} href={href} />
       {before.length > 0 && (
-        <Fold summary={count(before.length, "earlier round") + (left > 0 ? `, ${count(left, "finding")} not settled` : "")} open={left > 0}>
+        <Fold summary={count(before.length, "earlier round") + (left > 0 ? `, ${count(left, "finding")} still waiting` : "")} open={left > 0}>
           {list(before)}
         </Fold>
       )}

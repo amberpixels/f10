@@ -16,6 +16,7 @@ import {
 import { PrRefSchema, ProgressSchema } from "../../../gen/f10/v1/board_pb";
 import { CheckSchema, FinishPreviewSchema, HeadChecksSchema, RunSchema } from "../../../gen/f10/v1/runs_pb";
 import { refusal } from "../api";
+import { settled } from "../kit/testing";
 import { keysNow } from "../shell/keys";
 import { keyOf, verbOf } from "../task/action";
 import { bodyOf } from "../task/Document";
@@ -36,7 +37,8 @@ function mount(node: preact.ComponentChild) {
   return root;
 }
 
-const tick = () => new Promise((r) => setTimeout(r, 5));
+// long enough for effects, which run on a frame, on a busy machine too
+const tick = () => settled();
 
 const ALL = { finish: true, start: true, resume: true, forward: true };
 const NONE = { finish: false, start: false, resume: false, forward: false };
@@ -399,7 +401,7 @@ describe("what was said about a task", () => {
     const words = [...root.querySelectorAll(".f-round")[0].querySelectorAll(".word")].map((w) => w.textContent);
     expect(words).toEqual(["Fixed", "Skipped", "Asks you", "Open", "Later"]);
     expect(root.querySelector(".f-round li p")!.textContent).toBe("Major. Why a.go:1");
-    expect(root.querySelector("summary")!.textContent).toBe("1 earlier round, 1 finding not settled");
+    expect(root.querySelector("summary")!.textContent).toBe("1 earlier round, 1 finding still waiting");
     expect(root.querySelector("details")!.open).toBe(true);
 
     const calm = mount(<Findings rounds={[round(1, "", "fix"), round(2, "")]} href={() => "/f"} />);
