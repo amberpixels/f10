@@ -172,7 +172,7 @@ export function FinishPanel(props: {
             {preview.does === "merge" ? "Confirm and merge" : "Confirm"}
           </Button>
         )}
-        {(blocked || look.error) && (
+        {(blocked || look.error || finish.error) && (
           <Button size="large" busy={look.busy} busyLabel="Reading…" onClick={() => void read()}>
             Look again
           </Button>

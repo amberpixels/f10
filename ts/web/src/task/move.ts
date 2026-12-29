@@ -63,18 +63,19 @@ export function keysOf(card: TaskCard, may: Allowed, o: { asking: boolean; here?
 
   const keys: TaskKey[] = [];
   if (has(CardActionKind.RESUME) && may.resume) keys.push({ kind: "resume", label: "Resume", command: "" });
-  if (has(CardActionKind.FINISH) && may.finish) keys.push(keyOf(`f10 finish ${task}`, words)!);
-  if (has(CardActionKind.START) && may.start) keys.push(keyOf(`f10 start ${task}`)!);
 
   // an agent at work gets nothing sent over it: the message box is there for that
   const sends = may.forward && !o.asking && !asksYou(card.progress) && side !== "agent";
   const settle = card.actions.find((a) => a.kind === CardActionKind.SETTLE)?.command;
   let review: TaskKey | undefined;
+  // before the finish, which the board still offers when commits came after a clean review
+  if (sends && isReview(card)) {
+    review = keyOf(verbOf(next) === "review" ? next : `/f10:review ${task}`, words);
+    keys.push(review!);
+  }
+  if (has(CardActionKind.FINISH) && may.finish) keys.push(keyOf(`f10 finish ${task}`, words)!);
+  if (has(CardActionKind.START) && may.start) keys.push(keyOf(`f10 start ${task}`)!);
   if (sends) {
-    if (isReview(card)) {
-      review = keyOf(verbOf(next) === "review" ? next : `/f10:review ${task}`, words);
-      keys.push(review!);
-    }
     for (const command of [settle ?? "", next]) {
       const k = keyOf(command, words);
       if (k?.kind === "forward" && !keys.some((x) => x.label === k.label)) keys.push(k);

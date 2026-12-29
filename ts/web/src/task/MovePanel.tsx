@@ -67,7 +67,7 @@ export function MovePanel(props: {
   const [said, setSaid] = useState("");
   const [finishing, setFinishing] = useState(false);
   const [working, setWorking] = useState(false);
-  // a command already sent is not offered again until the move has changed
+  // a command just sent is not what to press first, until the move has changed
   const [sent, setSent] = useState("");
   const [pressed, setPressed] = useState("");
   const row = useRef<HTMLDivElement>(null);
@@ -80,9 +80,14 @@ export function MovePanel(props: {
   const a = useAction(report);
   useEffect(() => setSent(""), [move]);
 
-  const offered = keys.filter((k) => k.kind !== "forward" || k.command !== sent);
+  // it stays as a plain key, or one the agent dropped could not be sent again
+  const isSent = (k: TaskKey) => k.kind === "forward" && k.command === sent;
   const finish = keys.find((k) => k.kind === "finish");
   const open = finishing && (!!finish || working);
+  // one that a live read closed stays closed when the key comes back
+  useEffect(() => {
+    if (finishing && !open) setFinishing(false);
+  }, [finishing, open]);
 
   useEffect(() => {
     if (open || !back.current) return;
@@ -100,7 +105,7 @@ export function MovePanel(props: {
     const taken = await a.run(() => (k.kind === "start" ? calls.start() : k.kind === "resume" ? calls.resume() : calls.send(k.command)));
     if (taken && k.kind === "forward") setSent(k.command);
   };
-  const r = review && here && offered.includes(review) && !open ? review : undefined;
+  const r = review && here && !isSent(review) && !open ? review : undefined;
   useKeys(r ? [{ key: "R", label: r.label, run: () => void press(r) }] : []);
 
   const side = pageSide(p);
@@ -110,7 +115,7 @@ export function MovePanel(props: {
   const notes = stopped(run, move);
   // while the branch is looked for, nobody knows whether there is an agent to send to
   const unsure = !!review && here === undefined;
-  const lead = offered[0];
+  const lead = keys.find((k) => !isSent(k));
   const command = lead?.kind === "forward" ? lead.command : sent ? "" : card.next?.command;
 
   const refused = a.error && (
@@ -119,16 +124,16 @@ export function MovePanel(props: {
     </Notice>
   );
   const buttons = (primary: boolean) =>
-    offered.map((k, i) => (
+    keys.map((k, i) => (
       <Button
         key={k.label}
-        kind={primary && i === 0 && !unsure ? "primary" : undefined}
+        kind={primary && i === 0 && !unsure && !isSent(k) ? "primary" : undefined}
         size={primary && i === 0 ? "large" : undefined}
         busy={a.busy && pressed === k.label}
         disabled={a.busy && pressed !== k.label}
         onClick={() => void press(k)}
       >
-        {k.label}
+        {isSent(k) ? "Send it again" : k.label}
       </Button>
     ));
   const link = (href: string, label: string, primary: boolean, out = false) => (
@@ -142,12 +147,12 @@ export function MovePanel(props: {
     </a>
   );
 
-  const nothing = !open && !asking && !question && !move && offered.length === 0 && !openPr && notes.length === 0 && !card.next?.command;
+  const nothing = !open && !asking && !question && !move && keys.length === 0 && !openPr && notes.length === 0 && !card.next?.command;
   if (nothing && !said && !a.error) return null;
   return (
     <div class="f-move">
       {said && <Notice tone="ok">{said}</Notice>}
-      {asking && (offered.length > 0 || a.error || notes.length > 0) && (
+      {asking && (keys.length > 0 || a.error || notes.length > 0) && (
         <div class="keys" ref={open ? undefined : row}>
           {!open && buttons(false)}
           {refused}

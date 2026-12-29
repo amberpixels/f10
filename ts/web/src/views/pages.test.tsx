@@ -495,7 +495,16 @@ describe("the task card", () => {
     expect(root.textContent).not.toContain("Not this");
     expect(root.querySelector(".tab")!.textContent).toBe("Your answer is needed");
     expect(root.textContent).not.toContain("Let agent fix it");
-    expect(root.querySelector(".f-send")).toBeNull();
+    // a note half typed when the question came stays, and cannot be sent as its answer
+    const forward = vi.spyOn(api.runs, "forward");
+    const note = root.querySelector<HTMLTextAreaElement>(".f-send textarea")!;
+    note.value = "half a note";
+    note.dispatchEvent(new Event("input", { bubbles: true }));
+    await tick();
+    root.querySelector<HTMLFormElement>(".f-send")!.requestSubmit();
+    expect(root.querySelector<HTMLButtonElement>(".f-send button")!.disabled).toBe(true);
+    expect(root.querySelector(".f-send")!.textContent).toContain("waits for your answer");
+    expect(forward).not.toHaveBeenCalled();
 
     const box = root.querySelector<HTMLTextAreaElement>("form.f-ask textarea")!;
     box.value = "the first";
@@ -510,7 +519,7 @@ describe("the task card", () => {
     await tick();
     expect(root.querySelector(".f-move a.primary")!.getAttribute("href")).toBe(`/inbox?p=${encodeURIComponent(P)}`);
     expect(root.textContent).toContain("1. Which one?");
-    expect(root.querySelector(".f-send")).toBeNull();
+    expect(root.querySelector<HTMLTextAreaElement>(".f-send textarea")!.value).toBe("half a note");
   });
 
   it("sends its agent a message, and keeps one that was refused", async () => {

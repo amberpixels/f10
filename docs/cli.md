@@ -1903,7 +1903,7 @@ Then it prints each watched project: the pass running now and since when, else i
     - **Review**, or **Review again** after new commits, where the move is a review. It sends the review command to the task's agent (`Forward`), and `R` presses it. With no branch of the task on this machine there is no agent, so the first key opens the PR.
     - **Let agent fix it**, **Go on with the build** and **Plan it again** send the board's next command the same way.
 
-    What a key did is shown above the panel and stays there after the page is read again. A refusal shows under the keys, with the fix the daemon names.
+    What a key did is shown above the panel and stays there after the page is read again. A command just sent leaves a plain **Send it again** until the move changes. A refusal shows under the keys, with the fix the daemon names.
     Below are the last review round with how each finding was settled, the last verdict, a parent's subtasks and what the task depends on. Earlier rounds and verdicts are folded, and a fold with a finding nobody settled starts open. Beside them are its details, its sign-off and its files, read through `GetArtifact`, by kind and name, never by path. A part that does not exist is left out, and a finished task's archived files are found.
     The task's own text, its status and the date it was created come from the tracker (`GetTask`). The page asks once when it opens and again after an action or a new step, never on a live event.
     While a run holds the task, the page also shows that run's own read of the PR's checks, its flow, and a box that sends its agent a command or a note, as `f10 forward` does (`Forward`).

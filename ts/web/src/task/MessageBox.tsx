@@ -13,9 +13,11 @@ export function MessageBox(props: {
   value: string;
   onInput: (text: string) => void;
   multiline?: boolean;
+  /** Why nothing can be sent now. What was typed stays. */
+  held?: string;
   send: (text: string) => Promise<string>;
 }) {
-  const { label, placeholder, value, onInput, multiline, send } = props;
+  const { label, placeholder, value, onInput, multiline, held, send } = props;
   const [done, setDone] = useState("");
   const { busy, error, run } = useAction(setDone);
   return (
@@ -23,13 +25,13 @@ export function MessageBox(props: {
       class="f-send"
       onSubmit={(e) => {
         e.preventDefault();
-        if (busy || !value.trim()) return;
+        if (busy || held || !value.trim()) return;
         setDone("");
         void run(() => send(value));
       }}
     >
-      <Field label={label} hideLabel placeholder={placeholder} value={value} onInput={onInput} multiline={multiline} />
-      <Button size="large" type="submit" busy={busy} busyLabel="Sending" disabled={!busy && !value.trim()}>
+      <Field label={label} hideLabel placeholder={placeholder} value={value} onInput={onInput} multiline={multiline} hint={held} />
+      <Button size="large" type="submit" busy={busy} busyLabel="Sending" disabled={!busy && (!value.trim() || !!held)}>
         Send
       </Button>
       {error && (

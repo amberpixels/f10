@@ -473,13 +473,13 @@ function TaskPage({ root, task }: { root: string; task: string }) {
       </div>
       {card && <CardServices runs={card.services} outside={card.outside} project={root} changed={changed} />}
       {status && <RunFlow status={status} asking={question} />}
-      {/* a message sent now would be taken as the answer to the question */}
-      {run && can(c, P.forward) && !question && (
+      {run && can(c, P.forward) && (
         <Part title="Message its agent">
           <MessageBox
             label={`Message to the agent of ${task}`}
             placeholder={`/f10:ship ${task}, or a note`}
             multiline
+            held={question ? "Its agent waits for your answer, and would take a message as one." : undefined}
             value={note}
             onInput={setNote}
             send={async (text) => {

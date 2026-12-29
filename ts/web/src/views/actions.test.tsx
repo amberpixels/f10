@@ -136,6 +136,7 @@ describe("whose move it is", () => {
       ["an agent's", { move: "at review:local (5 of 9)", mover: "agent", next: "/f10:review FT-2", actions: [SETTLE] }, "", "Agent: at review:local (5 of 9)", [], []],
       ["blocked", { move: "waiting on FT-9", mover: "blocked", pr: "" }, "", "Blocked: waiting on FT-9", [], []],
       ["findings after new commits", { move: "review it again: 1 commit after the review", viewer: true, who: "ana", next: "/f10:resolve FT-2", actions: [SETTLE] }, "Your move", "Review it again", ["Review again", "Let agent fix it"], ["Review again"]],
+      ["new commits after a clean review, still ready on the board", { move: "review it again: 2 commits after the review", viewer: true, who: "ana", next: "f10 finish FT-2", actions: [FINISH] }, "Your move", "Review it again", ["Review again", "Merge and finish"], ["Review again"]],
       ["a stopped batch first", { move: "ship halted", viewer: true, who: "ana", next: "/f10:ship FT-2", actions: [RESUME] }, "Your move", "Ship halted", ["Resume", "Go on with the build"], ["Resume"]],
       ["merged by hand", { move: "sanity check and merge", viewer: true, who: "ana", step: "ready", actions: [OPEN_PR] }, "Your move", "Sanity check and merge", ["Open PR to merge it"], ["Open PR to merge it"]],
       ["with no key of its own", { move: "take it out of draft", viewer: true, who: "ana", step: "reviewed" }, "Your move", "Take it out of draft", ["Open PR"], ["Open PR"]],
@@ -183,7 +184,7 @@ describe("whose move it is", () => {
     const kinds = (may: Partial<typeof ALL>) => keysOf(c, { ...NONE, ...may }, { asking: false, here: true }).keys.map((k) => k.kind);
     expect(kinds({})).toEqual([]);
     expect(kinds({ start: true, resume: true })).toEqual(["resume", "start"]);
-    expect(kinds({ finish: true, forward: true })).toEqual(["finish", "forward", "forward"]);
+    expect(kinds({ finish: true, forward: true })).toEqual(["forward", "finish", "forward"]);
   });
 
   it("says why a run stopped once, and names a command that has no key", () => {
@@ -215,8 +216,15 @@ describe("the panel's keys", () => {
     await tick();
     expect(root.textContent).toContain("Sent to the agent.");
     expect(button(root, "Review again")).toBeUndefined();
-    expect(press()).toBeUndefined();
+    press();
     expect(send).toHaveBeenCalledTimes(1);
+    // one the agent dropped can be sent again, by a plain key
+    expect(primary(root)).toEqual([]);
+    button(root, "Send it again")!.click();
+    await tick();
+    expect(send).toHaveBeenCalledTimes(2);
+    answer("Sent to the agent.");
+    await tick();
 
     render(panel(card({ move: "at review:local", mover: "agent" }), { calls: c }), root);
     await tick();
@@ -337,6 +345,26 @@ describe("a finish", () => {
     answer("Finished.");
     await tick();
     expect(root.textContent).toBe("Finished.");
+  });
+
+  it("stays closed once a live read closed it, and looks again after a refusal", async () => {
+    const c = calls({ preview: async () => merge(), confirm: () => Promise.reject(new Error("the head moved")) });
+    const root = mount(panel(ready, { calls: c }));
+    button(root, "Merge and finish")!.click();
+    await tick();
+    expect(button(root, "Look again")).toBeUndefined();
+    button(root, "Confirm and merge")!.click();
+    await tick();
+    expect(root.querySelector("[role=alert]")!.textContent).toBe("the head moved");
+    expect(button(root, "Look again")).toBeDefined();
+
+    render(panel(card({ move: "fix the red checks", viewer: true, who: "ana", step: "reviewed" }), { calls: c }), root);
+    await tick();
+    expect(root.querySelector(".f-finish")).toBeNull();
+    render(panel(ready, { calls: c }), root);
+    await tick();
+    expect(root.querySelector(".f-finish")).toBeNull();
+    expect(button(root, "Merge and finish")).toBeDefined();
   });
 
   it("says what each outcome does", () => {
