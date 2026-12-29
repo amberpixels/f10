@@ -72,6 +72,15 @@ func (in *DriveInput) catchupHere(
 		return in.failed(ctx, r, catchupHalt(r, "the catchup cannot start: "+reason))
 	}
 
+	// a retry comes here without passing next, so its stale mark is settled here
+	if moved, err := in.refreshMoved(ctx, r); err != nil {
+		return in.failed(ctx, r, catchupHalt(r, "catching up: "+err.Error()))
+	} else if moved {
+		if err := in.recordCatchup(ctx, r, branchmeta.Moved); err != nil {
+			return halt(id, "catchup", err.Error())
+		}
+	}
+
 	ci := in.Catchup.Input(in.Main, dir)
 	ci.Fetched = &in.view().fetch
 	ci.ShipStopped = run != nil && (run.Status("ship") == "failed" || run.Status("ship") == "partial")
@@ -285,6 +294,25 @@ func (in *DriveInput) catchupBase(ctx context.Context, r *DriveRun) (stack.Catch
 	}
 
 	return p, err
+}
+
+// refreshMoved replaces an f10-base-moved mark the base branch no longer
+// holds, for a base this batch runs: only its own catchup and ship turns
+// rewrite that branch, so the dependent takes the new head rather than halt.
+func (in *DriveInput) refreshMoved(ctx context.Context, r *DriveRun) (bool, error) {
+	if r.Base == nil || !r.Base.opened() {
+		return false, nil
+	}
+
+	was, now, err := stack.RefreshMovedMark(ctx, in.Main, r.O.Branch)
+	if err != nil || now == "" {
+		return false, err
+	}
+
+	fmt.Fprintf(in.Out, "%s: base %s was rewritten past %s, catching up with %s\n",
+		in.id(r.Task.Ref.ID), r.Base.O.Branch, gitx.ShortSHA(was), gitx.ShortSHA(now))
+
+	return true, nil
 }
 
 // verified acts on the verify the drive ran: green clears the marks, pushes

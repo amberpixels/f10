@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
@@ -1061,5 +1062,90 @@ func TestDriveKeepsTheCatchupRecordForAResume(t *testing.T) {
 	got.Spent = true
 	if fx.in.Rec.Task("GH-1").Catchup.Spent {
 		t.Error("the resumed record shares the drive record's copy")
+	}
+}
+
+// staleMarkRepo is FT-1/a built on FT-2/b and marked with the base's head,
+// which the base then dropped when it was replayed onto origin/main.
+func staleMarkRepo(t *testing.T) (testkit.GitRepo, string) {
+	t.Helper()
+
+	r, _ := testkit.NewStackedRepo(t)
+	r.At(testkit.During, "checkout", "-q", "FT-2/b")
+	r.Commit(testkit.During, "b2.go", "package main // b2\n", "b2")
+	r.At(testkit.During, "config", branchmeta.Moved.For("FT-1/a"), r.Sha("FT-2/b"))
+	r.At(testkit.Later, "checkout", "-q", "-B", "FT-2/b", "origin/main")
+	r.Commit(testkit.Later, "help.go", "package main // help, rebased\n", "help")
+	r.At(testkit.Later, "checkout", "-q", "FT-1/a")
+
+	return r, r.Sha("FT-2/b")
+}
+
+// A base the batch runs was replayed after its old head was marked on the
+// dependent: the drive moves the mark to the base's new head, so the catchup
+// record and the integration both name it, on a first send and on a retry.
+func TestDriveRefreshesAMarkItsBaseDropped(t *testing.T) {
+	r, head := staleMarkRepo(t)
+
+	var out strings.Builder
+
+	in := r.Input("")
+	d := &DriveInput{
+		Main: r.Dir, Out: &out,
+		Catchup: &stack.CatchupEngine{Policy: in, Base: stack.ResolveCatchup},
+	}
+	base := &DriveRun{O: start.OpenedTask{Branch: "FT-2/b", Path: r.Dir}, Phase: atRunning}
+	run := &DriveRun{O: start.OpenedTask{Branch: "FT-1/a", Path: r.Dir}, Base: base, Phase: atRetrying}
+	run.Skill = "catchup"
+
+	if _, err := d.catchupBase(t.Context(), run); err == nil || !strings.Contains(err.Error(), "no longer holds") {
+		t.Fatalf("before the refresh: err %v, want the stale mark refused", err)
+	}
+
+	moved, err := d.refreshMoved(t.Context(), run)
+	if err != nil || !moved || !strings.Contains(out.String(), "was rewritten past") {
+		t.Fatalf("refresh = %v, %v\n%s", moved, err, out.String())
+	}
+
+	rec, err := stack.CatchupRecord(t.Context(), r.Dir, r.Dir, "FT-1/a", branchmeta.Moved, time.Now(), nil)
+	if err != nil || rec.Target != head {
+		t.Errorf("record = %+v, %v, want the target %s", rec, err, head)
+	}
+
+	p, stopped, err := stack.IntegrateBranch(t.Context(), in, func(stack.CatchupPlan) []string { return nil })
+	if err != nil || stopped || p.Method != stack.MethodOnto || p.SHA != head {
+		t.Fatalf("integrate = %+v, %v, %v, want onto %s", p, stopped, err, head)
+	}
+
+	if held, err := gitx.IsAncestor(t.Context(), r.Dir, head, "refs/heads/FT-1/a"); err != nil || !held {
+		t.Errorf("FT-1/a does not hold the base's new head: %v", err)
+	}
+
+	if moved, err := d.refreshMoved(t.Context(), run); err != nil || moved {
+		t.Errorf("a second refresh = %v, %v, want nothing", moved, err)
+	}
+}
+
+// A base no task in the batch owns may have been rewritten by anyone, so its
+// stale mark stays and the catchup refuses it as before.
+func TestDriveKeepsAStaleMarkOnABaseItDoesNotRun(t *testing.T) {
+	r, _ := staleMarkRepo(t)
+
+	in := r.Input("")
+	d := &DriveInput{Main: r.Dir, Catchup: &stack.CatchupEngine{Policy: in, Base: stack.ResolveCatchup}}
+
+	for name, base := range map[string]*DriveRun{
+		"outside the list": nil,
+		"not opened yet":   {O: start.OpenedTask{Branch: "FT-2/b"}, Phase: atPending},
+	} {
+		run := &DriveRun{O: start.OpenedTask{Branch: "FT-1/a", Path: r.Dir}, Base: base}
+
+		if moved, err := d.refreshMoved(t.Context(), run); err != nil || moved {
+			t.Errorf("%s: refresh = %v, %v, want the mark kept", name, moved, err)
+		}
+
+		if _, err := d.catchupBase(t.Context(), run); err == nil || !strings.Contains(err.Error(), "no longer holds") {
+			t.Errorf("%s: err %v, want the stale mark refused", name, err)
+		}
 	}
 }

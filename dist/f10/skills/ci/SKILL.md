@@ -324,6 +324,8 @@ It reads it only once the merge or rebase has concluded, because HEAD is back on
    - the default branch.
 
    When the branch holds `f10-base-tip` and the base no longer does, because the base was squash-merged or rebased, the method is `onto`, which replays only the branch's own commits.
+   An `f10-base-moved` commit the base branch no longer holds fails and names the key to unset.
+   A batch moves such a mark to the base's new head first when the base is one of its own tasks.
    `found: f10-after-branch gone` means the base task was finished.
    In that case `git config --unset` both `f10-after` and `f10-after-branch`, because the base printed is already the default branch.
 
