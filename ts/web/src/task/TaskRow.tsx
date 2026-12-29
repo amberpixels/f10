@@ -43,9 +43,13 @@ export function TaskRow(props: {
   lines?: Line[];
   action?: ComponentChildren;
   onEdit?: () => void;
+  /** What onEdit opened is open now. */
+  editing?: boolean;
+  /** The row's place in the page, for a link to it. */
+  id?: string;
   children?: ComponentChildren;
 }) {
-  const { item, project, under, lines = [], action, onEdit, children } = props;
+  const { item, project, under, lines = [], action, onEdit, editing, id, children } = props;
   const { task, title, pr, progress, mine } = item;
   if (!task && !title) return null;
   const second = (
@@ -60,7 +64,7 @@ export function TaskRow(props: {
     </>
   );
   return (
-    <li class="f-row" data-task={task?.id}>
+    <li class="f-row" id={id} data-task={task?.id}>
       {task ? (
         <TaskLink task={task} project={project}>
           {second}
@@ -74,7 +78,7 @@ export function TaskRow(props: {
         {task && <TrackerLink task={task} compact />}
       </span>
       <span class="act">{action}</span>
-      {onEdit && <IconButton icon="more" label={`Edit ${task?.title || task?.id || title}`} onClick={onEdit} />}
+      {onEdit && <IconButton icon="more" label={`Edit ${task?.title || task?.id || title}`} aria-expanded={!!editing} data-key="edit" onClick={onEdit} />}
       {children && <div class="under">{children}</div>}
     </li>
   );

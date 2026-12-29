@@ -95,9 +95,9 @@ const SOURCE_FACT = { host: "request", tracker: "status" } as const;
 
 /** sourceLine says what is wrong with a failing source, and for a rate limit when reading resumes. */
 export function sourceLine(s: FollowedSource, now = Date.now()): string {
-  const last = s.answeredAt ? `last read ${ago(s.answeredAt, now)}` : "never read";
-  if (s.limitedUntil) return `${s.name} rate limited · reading resumes at ${clockTime(s.limitedUntil)} · ${last}`;
-  return `${s.name} not read: ${s.error} · ${last}`;
+  const last = s.answeredAt ? `Showing what it said ${ago(s.answeredAt, now)}.` : "It has not been read yet.";
+  if (s.limitedUntil) return `The ${s.name} is rate limited until ${clockTime(s.limitedUntil)}. ${last}`;
+  return `The ${s.name} was not read: ${s.error.replace(/\.$/, "")}. ${last}`;
 }
 
 /** SourceNotice is one line per failing source of the project, and nothing while every source answers. */

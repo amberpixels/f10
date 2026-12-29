@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { inlineImages, isRelative, normalize } from "./demo";
 import { renderMarkdown } from "./markdown";
+import { guardMoves, navigate, onBack, onLink, route } from "./router";
 import { mainOf, projectLabel, sameProject } from "./format";
 
 describe("renderMarkdown", () => {
@@ -101,5 +102,39 @@ describe("sameProject", () => {
   it("finds a worktree's main checkout, and leaves a dot in a name alone", () => {
     expect(mainOf("/code/socket.io.FT-2-slug")).toBe("/code/socket.io");
     expect(mainOf("/code/socket.io")).toBe("/code/socket.io");
+  });
+});
+
+describe("a link in the page", () => {
+  const click = (to: string) => {
+    const a = Object.assign(document.createElement("a"), { href: to });
+    document.body.append(a);
+    const e = new MouseEvent("click", { bubbles: true, cancelable: true });
+    a.addEventListener("click", onLink);
+    a.dispatchEvent(e);
+    a.remove();
+    return e.defaultPrevented;
+  };
+
+  it("is left to the browser within the page that is up, and opened by the app elsewhere", () => {
+    navigate("/day?p=a");
+    expect(click("/day?p=a#day-task-FT-2")).toBe(false);
+    // the browser says it moved, and no typed text is lost by that
+    const asked = vi.fn(() => false);
+    guardMoves(asked);
+    dispatchEvent(new PopStateEvent("popstate"));
+    expect(asked).not.toHaveBeenCalled();
+    guardMoves(() => true);
+    // what lies over the page is closed first, though Back stays within the page
+    const over = vi.fn(() => true);
+    onBack(over);
+    dispatchEvent(new PopStateEvent("popstate"));
+    expect(over).toHaveBeenCalledTimes(1);
+    expect(location.pathname + location.search).toBe("/day?p=a");
+    onBack(() => false);
+    expect(click("/task?p=a&t=FT-2")).toBe(true);
+    expect(route.value.path).toBe("/task");
+    expect(click("/day?p=a#day-task-FT-2")).toBe(true);
+    expect(route.value.path).toBe("/day");
   });
 });

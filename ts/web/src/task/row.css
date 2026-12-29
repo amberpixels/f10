@@ -39,6 +39,11 @@
   display: none;
 }
 
+/* a link to a row, such as the timeline's, lands under nothing and shows which row it meant */
+.f-row:target {
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
 .f-row > .under {
   flex: 1 0 100%;
   min-width: 0;
@@ -61,7 +66,7 @@
   .f-row > .act:empty {
     display: flex;
     justify-content: flex-end;
-    width: 136px;
+    min-width: 136px;
   }
 }
 

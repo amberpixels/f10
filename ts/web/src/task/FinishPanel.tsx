@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import type { Check, FinishPreview } from "../../../gen/f10/v1/runs_pb";
 import { useAction } from "../action";
+import type { Refusal } from "../api";
 import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
 import { Notice } from "../kit/Notice";
@@ -69,45 +70,28 @@ export type FinishCalls = {
   confirm: (head: string) => Promise<string>;
 };
 
-/**
- * FinishPanel confirms a finish, in place of the key that asked. It shows
- * what the daemon says the finish would do now, and confirms at the head it
- * showed. So a push made meanwhile is refused, not merged unseen.
- */
-export function FinishPanel(props: {
-  calls: FinishCalls;
+/** A Look is what is known of a finish: what it would do, and what runs or was refused. */
+export type Look = { preview: FinishPreview | null; looking: boolean; busy: boolean; errors: (Refusal | null)[] };
+
+/** FinishView draws a confirmation. Whoever holds the look keeps it, so a page can outlast the row this stands in. */
+export function FinishView(props: {
+  look: Look;
   project: string;
+  label?: string;
   /** What must land first, and the way to what is left to do after: both from the card. */
   waits: TaskLike[];
   handoff?: string;
-  /** What the finish did, once it is through. */
-  done: (said: string) => void;
-  close: () => void;
-  /** Moves while the finish itself runs. */
-  working?: (on: boolean) => void;
+  /** Said in the preview's place, with its own key, where nothing can be confirmed here. */
+  instead?: { title: string; text: string; key?: ComponentChildren };
+  onConfirm: () => void;
+  onLook: () => void;
+  onClose: () => void;
 }) {
-  const { calls, project, waits, handoff, close } = props;
-  const [preview, setPreview] = useState<FinishPreview | null>(null);
-  const look = useAction();
-  const finish = useAction(props.done);
+  const { look, project, waits, handoff, instead, onConfirm, onLook, onClose } = props;
+  const { preview, looking, busy, errors } = look;
   const box = useRef<HTMLDivElement>(null);
-
-  const read = () =>
-    look.run(async () => {
-      setPreview((await calls.preview()) ?? null);
-      return "";
-    });
-  useEffect(() => {
-    // the panel and not its key, so a second Enter merges nothing
-    box.current?.focus();
-    void read();
-  }, []);
-
-  const confirm = async () => {
-    props.working?.(true);
-    await finish.run(() => calls.confirm(preview?.head ?? ""));
-    props.working?.(false);
-  };
+  // the panel and not its key, so a second Enter merges nothing
+  useEffect(() => box.current?.focus(), []);
 
   const blocked = preview ? whyNot(preview) : "";
   const state = preview?.checks?.state;
@@ -120,16 +104,23 @@ export function FinishPanel(props: {
     <div
       class="f-finish"
       role="group"
-      aria-label="Finish this task"
+      aria-label={props.label ?? "Finish this task"}
       tabIndex={-1}
       ref={box}
       onKeyDown={(e) => {
-        if (e.key !== "Escape" || finish.busy) return;
+        if (e.key !== "Escape" || e.defaultPrevented || busy) return;
+        e.preventDefault();
         e.stopPropagation();
-        close();
+        onClose();
       }}
     >
-      {!preview && look.busy && <p class="f-muted">Reading what this would do…</p>}
+      {!preview && looking && <p class="f-muted">Reading what this would do…</p>}
+      {instead && (
+        <>
+          <h3>{instead.title}</h3>
+          <p>{instead.text}</p>
+        </>
+      )}
       {preview && (
         <>
           <h3>{heading(preview, blocked)}</h3>
@@ -167,21 +158,22 @@ export function FinishPanel(props: {
         </>
       )}
       <div class="keys">
+        {instead?.key}
         {preview && !blocked && (
-          <Button kind="primary" size="large" busy={finish.busy} busyLabel="Finishing…" onClick={() => void confirm()}>
+          <Button kind="primary" size="large" busy={busy} busyLabel="Finishing…" onClick={onConfirm}>
             {preview.does === "merge" ? "Confirm and merge" : "Confirm"}
           </Button>
         )}
-        {(blocked || look.error || finish.error) && (
-          <Button size="large" busy={look.busy} busyLabel="Reading…" onClick={() => void read()}>
+        {(blocked || errors.some(Boolean)) && (
+          <Button size="large" busy={looking} busyLabel="Reading…" onClick={onLook}>
             Look again
           </Button>
         )}
-        <Button kind="quiet" size="large" disabled={finish.busy} onClick={close}>
+        <Button kind="quiet" size="large" disabled={busy} onClick={onClose}>
           Cancel
         </Button>
       </div>
-      {[look.error, finish.error].map(
+      {errors.map(
         (e, i) =>
           e && (
             <Notice key={i} tone="bad" fix={e.fix}>
@@ -190,5 +182,52 @@ export function FinishPanel(props: {
           ),
       )}
     </div>
+  );
+}
+
+/**
+ * FinishPanel confirms a finish, in place of the key that asked. It shows
+ * what the daemon says the finish would do now, and confirms at the head it
+ * showed. So a push made meanwhile is refused, not merged unseen.
+ */
+export function FinishPanel(props: {
+  calls: FinishCalls;
+  project: string;
+  waits: TaskLike[];
+  handoff?: string;
+  /** What the finish did, once it is through. */
+  done: (said: string) => void;
+  close: () => void;
+  /** Moves while the finish itself runs. */
+  working?: (on: boolean) => void;
+}) {
+  const { calls, project, waits, handoff, close } = props;
+  const [preview, setPreview] = useState<FinishPreview | null>(null);
+  const look = useAction();
+  const finish = useAction(props.done);
+
+  const read = () =>
+    look.run(async () => {
+      setPreview((await calls.preview()) ?? null);
+      return "";
+    });
+  useEffect(() => void read(), []);
+
+  const confirm = async () => {
+    props.working?.(true);
+    await finish.run(() => calls.confirm(preview?.head ?? ""));
+    props.working?.(false);
+  };
+
+  return (
+    <FinishView
+      look={{ preview, looking: look.busy, busy: finish.busy, errors: [look.error, finish.error] }}
+      project={project}
+      waits={waits}
+      handoff={handoff}
+      onConfirm={() => void confirm()}
+      onLook={() => void read()}
+      onClose={close}
+    />
   );
 }

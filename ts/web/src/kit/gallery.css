@@ -6,7 +6,7 @@
   padding: var(--space-4);
 }
 
-.g section {
+.g > section {
   display: grid;
   gap: var(--space-4);
 }

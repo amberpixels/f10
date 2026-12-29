@@ -2486,7 +2486,7 @@ It also holds what was put off, and lists the candidates to add.
   4. Then the smaller change.
   5. Then the proposal's own order.
 
-  A conflict, a red check, an open finding and changes a reviewer asked for are things an agent settles. So each of them moves a task behind the clean ones of its own step and never further. The card offers to send the task's agent the command that settles it.
+  A conflict, a red check, an open finding and changes a reviewer asked for are things an agent settles. So each of them moves a task behind the clean ones of its own step and never further. The page offers to send the task's agent the command that settles it.
   Waiting is a requested review, a base, the host's merge rules or a judge's verdict. [board.md](board.md) lists them under `holds`.
   Three things hold over that order. A task never comes before one it must land after, a pinned one included, and a task that must land first is as urgent as what waits on it. The task marked next is never one that another unfinished task of the Day must land before. A task with a window that has a start time, and one marked as deploying alone, keep the place the proposal gave them. A person's own order holds against every fact, until they give it back with "Order by what is closest to done".
   So a task whose branch was caught up and turned green moves up on an open page with no new proposal.
@@ -2509,7 +2509,7 @@ It also holds what was put off, and lists the candidates to add.
   A proposal that places a hidden task is refused, naming the entry, unless the person added the task to the Day themselves.
 
 - **A bundle is one task.** A PR that delivers several tasks is one task of the Day, named by its lead.
-  It is one circle on the timeline and one card, which opens to its members ([board.md](board.md#bundles)).
+  It is one circle on the timeline and one row, which opens to its members ([board.md](board.md#bundles)).
   Each member has its own bar and its own sign-off, and the card's line counts them, such as `11 tasks ship together: 9 accepted, 2 waiting`.
   A bundle is as far as its least advanced member, so with a sign-off missing it is in `waiting` and its move names the task and the person.
   The card records a sign-off with a tick, names who has to accept a task, and adds a task to the bundle.
@@ -2571,21 +2571,20 @@ It also holds what was put off, and lists the candidates to add.
   It is there by the move alone. A proposal for that date can neither leave it out nor rewrite its reason and window, and only the person can.
   If nobody saves a Day on the date it moved to, it is carried into the first later date that is read.
 - **A past Day** takes no change, and still takes the host's word that a request landed.
-- **The page** (`/day`) opens with a timeline, a circle per open task in order.
-  The finished tasks are one filled mark at its start with their count, and a click on it opens their cards.
-  The timeline never scrolls sideways. It holds up to twelve columns at any width, and when the open tasks do not fit, the last one says how many more there are.
-  Each group is named once above its first tasks, and listed with its reason under the timeline. On a phone, and past eight columns, the line above the tasks has only the group's colour. A phone shows each task's place without its name, which the cards carry.
-  A circle's area follows the lines changed, and its colour is its group.
-  An arc joins a task to one it waits on.
-  The next task is ringed.
-  Three groups have a colour of their own and any further group shares a neutral one. Every group is named in the legend and on its cards.
-  Cards follow in the same order, the open ones in front and the finished ones folded under their count. Then come the tasks put off and the candidates.
-  A caller with the `day` scope can move a task up or down, change its group or note, and add or remove a task.
-  Such a caller can also mark a task as one that must be done today.
-  Such a caller can also move a task to tomorrow with a reason and a window.
-  A card warns from an hour before its window closes, and says so once it has.
+- **The page** (`/day`) has the date as its title, and one line that counts what needs you, what is with agents and what waits on others.
+  - **The timeline** has a circle per open task in order. The finished tasks are one filled mark at its start with their count, and a click on it opens them.
+    It never scrolls sideways. It holds up to twelve columns at any width, and when the open tasks do not fit, the last one says how many more there are.
+    Each group is named once above its first tasks, and listed with its reason under the timeline. Past eight columns the line above the tasks has only the group's colour.
+    A circle's area follows the lines changed, and its colour is its group. Three groups have a colour of their own and any further group shares a neutral one.
+    An arc joins a task to one it waits on, and the next task is ringed. A phone draws no timeline.
+  - **The task on your move** is a panel: the first one in the Day's order whose move is yours, with its reason, its note and one key. Its tab says "Next: your move" when it is also the task marked next.
+  - **The rest** is listed by whose move it is: yours, agents', others'. The merged tasks are folded under their count. Then come the tasks put off and a line that links to the candidates.
+  - **A task's key** is the one thing to do next. It merges and finishes, starts the task, sends its agent the next command, or has the agent fix what holds it. While its agent asks something the key is "Answer" and nothing is sent, because a command sent then would be taken as the answer.
+  - **Finishing** shows what the finish would do, the request, its head and its checks first, and merges only on "Confirm and merge", as on the task's page. `M` opens it for the panel's task. Where only a person merges, the key opens the request.
+  - **Editing** needs the `day` scope. It moves a task earlier or later, says it must be done today, changes its group or note, puts it off to another day with a reason and a window, or sends it back to the candidates. The field beside the title adds a task by id or title.
+  A row warns from an hour before its window closes, and says so once it has.
   The page asks the host on opening and every minute while it is visible.
-  It reads the Day again when the event stream brings a `day_*` row.
+  It reads the Day again when the event stream brings a `day_*` row, and when a run of one of its tasks starts, moves on, asks or stops.
   So a merge on the host and a change on another device both show with no click.
 - **A device token** made before the `day` scope existed reads the Day and cannot change it. `f10 remote token add <name> --scope read,day` makes one that can.
 

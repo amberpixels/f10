@@ -27,6 +27,7 @@ import {
 } from ".";
 import { iconNames } from "./Icon";
 import { Parts } from "./galleryParts";
+import { Today } from "./galleryToday";
 
 // Every control in every state, for a look in a browser. No build ships it.
 
@@ -188,6 +189,7 @@ function Gallery() {
         <Hold start="">{(v, set) => <SearchField label="Filter the list" value={v} onInput={set} />}</Hold>
       </section>
       <Parts />
+      <Today />
       <section>
         <h2>Icons</h2>
         <div class="g-flow">

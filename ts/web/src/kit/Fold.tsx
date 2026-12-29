@@ -7,11 +7,12 @@ import { Icon } from "./Icon";
 export function Fold(props: {
   summary: ComponentChildren;
   open?: boolean;
+  id?: string;
   onToggle?: (open: boolean) => void;
   children?: ComponentChildren;
 }) {
   return (
-    <details class="f-fold" open={props.open} onToggle={(e) => props.onToggle?.(e.currentTarget.open)}>
+    <details id={props.id} class="f-fold" open={props.open} onToggle={(e) => props.onToggle?.(e.currentTarget.open)}>
       <summary>
         <Icon name="down" size={14} />
         {props.summary}

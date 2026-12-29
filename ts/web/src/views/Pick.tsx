@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { PickState, PickWay, type Pick } from "../../../gen/f10/v1/day_pb";
 import { message, notFound, P } from "../api";
 import { longDate } from "../day";
+import { KeyLink } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
 import { href } from "../router";
@@ -142,8 +143,6 @@ export function PickLine() {
   }, []);
   if (!id) return null;
   return (
-    <p class="pick-warn">
-      A standup is asking what comes next. <a href={href("/pick", { id })}>Pick today's tasks</a>
-    </p>
+    <Notice action={<KeyLink href={href("/pick", { id })}>Pick tasks</KeyLink>}>A standup is asking what comes next.</Notice>
   );
 }
