@@ -535,8 +535,8 @@ func TestStatusTaskWithNoRun(t *testing.T) {
 		{name: "finished", kids: "[]", archived: true, printed: true, stage: StageDone},
 		{name: "finished, as text", kids: "[]", archived: true, printed: true, text: true},
 		{name: "parent", kids: `[{"number":2,"title":"kid","state":"open","html_url":"https://x/2","body":"","labels":[]}]`, printed: true},
-		{name: "host down", fail: true, err: errNoRunToRead, warned: true},
-		{name: "guessed", guessed: true, err: errNoRunToRead},
+		{name: "host down", fail: true, err: ErrNoRunToRead, warned: true},
+		{name: "guessed", guessed: true, err: ErrNoRunToRead},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := testkit.NewFakes(t)
@@ -600,6 +600,11 @@ func TestStatusTaskWithNoRun(t *testing.T) {
 			)
 			if !errors.Is(err, tc.err) || (tc.err == nil && err != nil) {
 				t.Fatalf("err = %v, want %v", err, tc.err)
+			}
+
+			// only a tracker that did not answer stands behind a no-run answer
+			if unread, none := NoRun(err); none != (tc.err != nil) || (unread != nil) != tc.fail {
+				t.Errorf("NoRun(%v) = %v, %v", err, unread, none)
 			}
 
 			if p.Printed != tc.printed {
