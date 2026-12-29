@@ -18,8 +18,20 @@ export function unmountAll() {
   }
 }
 
-/** settled waits for a Zag machine: its effects, its focus frames and the render after them. */
-export const settled = (ms = 60) => new Promise((r) => setTimeout(r, ms));
+/** How many short waits settled makes, more than the longest chain of effect, frame and render. */
+const HOPS = 8;
+
+/**
+ * settled waits for a Zag machine: its effects, its focus frames and the
+ * render after them. Each starts the next, so one long sleep is not enough:
+ * on a busy machine it ends late, with the chain only begun.
+ */
+export async function settled(ms = 60): Promise<void> {
+  for (let i = 0; i < HOPS; i++) {
+    await new Promise((r) => setTimeout(r, ms / HOPS));
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+}
 
 /** press sends a key to what holds the focus, as a keyboard does, and waits. It returns whether the browser's own answer was stopped. */
 export async function press(key: string): Promise<boolean> {

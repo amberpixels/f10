@@ -27,7 +27,8 @@ function mount(node: preact.ComponentChild) {
   return root;
 }
 
-const tick = () => new Promise((r) => setTimeout(r));
+/** How long a wait for the page's own pauses may take on a busy machine. */
+const LONG = { timeout: 4000 };
 const ref = (id: string, title = "") => create(TaskRefSchema, { id, title });
 
 const candidate = (id: string, title: string, rule: string, text: string, o: MessageInitShape<typeof DayCandidateSchema> = {}) =>
@@ -132,8 +133,7 @@ describe("the Candidates page", () => {
     const mark = vi.spyOn(api.day, "markCandidate").mockImplementation((async (r: { task: string }) => void gone.add(r.task)) as never);
     vi.spyOn(api.events, "follow").mockResolvedValue({ sources: [] } as never);
     const root = mount(<CandidatesView project={P} />);
-    await tick();
-    await tick();
+    await settled();
     return { root, get, editDay, mark, gone };
   };
 
@@ -228,7 +228,7 @@ describe("the Candidates page", () => {
     const { root, get, editDay } = await open();
     expect(q("[data-picked]", root)).toBeNull();
     for (const id of ["FT-7", "FT-40", "FT-2"]) box(root, id).click();
-    await tick();
+    await settled();
     expect(q("[data-picked] p", root).textContent).toBe("3 selected");
 
     // a row a filter hides is not counted, and is ticked when it comes back
@@ -244,11 +244,11 @@ describe("the Candidates page", () => {
     editDay.mockImplementationOnce((() => new Promise<void>((r) => (answer = r))) as never);
     editDay.mockRejectedValueOnce(new Error("no such task"));
     button(root, "Add to today").click();
-    await tick();
+    await settled();
     // one call at a time, and nothing else starts meanwhile
     button(root, "Working").click();
     labelled(root, "Add FT-41 to today").click();
-    await tick();
+    await settled();
     expect(editDay).toHaveBeenCalledTimes(1);
     answer();
     await settled();
@@ -265,7 +265,7 @@ describe("the Candidates page", () => {
   it("marks several as not candidates, and brings them back at once", async () => {
     const { root, mark } = await open();
     for (const id of ["FT-2", "FT-40"]) box(root, id).click();
-    await tick();
+    await settled();
     button(root, "Not candidates").click();
     await settled();
     expect(mark.mock.calls.map((c) => c[0].task)).toEqual(["FT-2", "FT-40"]);
@@ -300,7 +300,7 @@ describe("the Candidates page", () => {
     let late = (_: unknown) => {};
     get.mockImplementationOnce((() => new Promise((r) => (late = r))) as never);
     dayChanged.value++;
-    await tick();
+    await settled();
     dayChanged.value++;
     await settled();
     late(pool({ candidates: [] }));
@@ -325,14 +325,13 @@ describe("the Candidates page", () => {
     const input = root.querySelector('input[role="searchbox"]') as HTMLInputElement;
     input.value = "flag";
     input.dispatchEvent(new Event("input", { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 350));
-
-    expect(get).toHaveBeenLastCalledWith({ project: P, query: "flag" });
+    // the search waits for the typing to pause
+    await vi.waitFor(() => expect(get).toHaveBeenLastCalledWith({ project: P, query: "flag" }), LONG);
+    await settled();
     expect(find).not.toHaveBeenCalled();
 
     (root.querySelector("form") as HTMLFormElement).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    await tick();
-    await tick();
+    await settled();
 
     expect(find).toHaveBeenCalledWith({ project: P, query: "flag", tracker: true });
     expect(root.querySelector('[data-block="outside"]')!.textContent).toContain("Not in the pool");
@@ -357,13 +356,12 @@ describe("the Candidates page", () => {
 
     fold.open = true;
     fold.dispatchEvent(new Event("toggle"));
-    await new Promise((r) => setTimeout(r, 350));
-    expect(board).toHaveBeenCalled();
+    await vi.waitFor(() => expect(board).toHaveBeenCalled(), LONG);
 
     const before = dayChanged.value;
     onEvent(create(EventSchema, { kind: "candidate_marked" }));
-    await new Promise((r) => setTimeout(r, 1500));
-    expect(dayChanged.value).toBe(before + 1);
+    await vi.waitFor(() => expect(dayChanged.value).toBe(before + 1), LONG);
+    await settled();
     expect(get).toHaveBeenCalledTimes(2);
   });
 
@@ -375,7 +373,7 @@ describe("the Candidates page", () => {
     vi.spyOn(api.events, "follow").mockResolvedValue({ sources: [] } as never);
 
     const root = mount(<CandidatesView project={P} />);
-    await new Promise((r) => setTimeout(r, 30));
+    await settled();
 
     // the full read saves the tracker's backlog, and the pool is read again after it
     expect(board).toHaveBeenCalledTimes(1);
@@ -384,7 +382,7 @@ describe("the Candidates page", () => {
     expect(root.querySelectorAll('[data-block="candidates"] li').length).toBe(4);
 
     button(root, "Read the tracker again").click();
-    await new Promise((r) => setTimeout(r, 30));
+    await settled();
     expect(board).toHaveBeenCalledTimes(2);
     expect(get).toHaveBeenCalledTimes(3);
 
