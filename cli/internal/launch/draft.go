@@ -37,10 +37,9 @@ func DraftNote(err error) string {
 func CheckDraft(ctx context.Context, path, id, suffix string) error {
 	agent := agents.Agents(path)
 
-	err := checkDraft(ctx, agent, agentctl.AgentName(id, suffix, path))
-	if errors.Is(err, agentctl.ErrAgentNotFound) {
-		err = checkDraft(ctx, agent, agentctl.BareAgentName(id, suffix))
-	}
+	_, err := named(ctx, agent, path, id, suffix, false, func(name string) error {
+		return checkDraft(ctx, agent, name)
+	})
 
 	return err
 }

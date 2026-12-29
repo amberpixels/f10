@@ -234,20 +234,17 @@ const AskSource = "f10:inbox"
 
 // ReportBlocked marks pane's agent blocked on message, under AskSource.
 func ReportBlocked(ctx context.Context, dir, pane, message string) error {
-	_, err := call(ctx, dir, "pane", "report-agent", pane, "--source", AskSource, "--agent", "claude",
+	return quiet(ctx, dir, "pane", "report-agent", pane, "--source", AskSource, "--agent", "claude",
 		"--state", "blocked", "--seq", seq(), "--message="+message)
-
-	return err
 }
 
 // ReleaseAgent drops the state AskSource reported on pane, so herdr's own
 // detection reads the agent again. Reporting working instead would hold
-// the pane working after the agent's turn ends.
+// the pane working after the agent's turn ends. Herdr may drop the agent's
+// name with it, and lists no agent in the pane until it detects one again.
 func ReleaseAgent(ctx context.Context, dir, pane string) error {
-	_, err := call(ctx, dir, "pane", "release-agent", pane, "--source", AskSource, "--agent", "claude",
+	return quiet(ctx, dir, "pane", "release-agent", pane, "--source", AskSource, "--agent", "claude",
 		"--seq", seq())
-
-	return err
 }
 
 // seq orders reports from one source: herdr ignores one older than the last.
@@ -546,22 +543,7 @@ func RunInPane(ctx context.Context, dir, pane, line string) error {
 		}
 	}
 
-	// pane run answers success with no output at all, so call's JSON read
-	// would fail it
-	res, err := shell.Capture(ctx, dir, "herdr", "pane", "run", pane, line)
-	if err != nil {
-		return fmt.Errorf("running herdr pane run: %w", err)
-	}
-
-	if res.Code != 0 {
-		if he := failure("herdr pane run", res.Stderr); he != nil {
-			return he
-		}
-
-		return fmt.Errorf("herdr pane run: %s", cmp.Or(res.Stderr, fmt.Sprintf("exit %d", res.Code)))
-	}
-
-	return nil
+	return quiet(ctx, dir, "pane", "run", pane, line)
 }
 
 // ReadPane is pane's last lines of output as plain text, lines unwrapped.
@@ -619,6 +601,27 @@ func call(ctx context.Context, dir string, args ...string) (map[string]any, erro
 	}
 
 	return env.Result, nil
+}
+
+// quiet runs a herdr command that answers success with no output at all,
+// such as pane run or release-agent. call's JSON read would fail it.
+func quiet(ctx context.Context, dir string, args ...string) error {
+	res, err := shell.Capture(ctx, dir, "herdr", args...)
+	if err != nil {
+		return fmt.Errorf("running herdr %s: %w", args[0], err)
+	}
+
+	what := "herdr " + strings.Join(args[:min(2, len(args))], " ")
+
+	if res.Code != 0 {
+		if he := failure(what, res.Stderr); he != nil {
+			return he
+		}
+
+		return fmt.Errorf("%s: %s", what, cmp.Or(res.Stderr, fmt.Sprintf("exit %d", res.Code)))
+	}
+
+	return nil
 }
 
 // failure reads herdr's error envelope, or returns nil when stderr is not one.

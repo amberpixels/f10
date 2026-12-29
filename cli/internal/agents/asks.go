@@ -182,8 +182,7 @@ func (d Deliverer) Deliver(ctx context.Context, w io.Writer, dir string, a asks.
 	}
 
 	if err := d.Prompt(ctx, w, a); err != nil {
-		return false, fmt.Errorf(
-			"sending the answer to %s's agent: %w; type it in its pane: %s", a.Task, err, a.Answer)
+		return false, undelivered(ctx, w, dir, a, err)
 	}
 
 	// no drive takes an answer sent this way: it is done once sent
@@ -198,6 +197,26 @@ func (d Deliverer) Deliver(ctx context.Context, w io.Writer, dir string, a asks.
 	fmt.Fprintf(w, "sent to %s's agent\n", asknotify.AskLink(render.LinksFor(w, false), a))
 
 	return true, nil
+}
+
+// undelivered is the error for an answer its agent never got. The ask goes
+// back open and its slot shows blocked again, so it does not read as
+// settled and inbox answer can send it once more.
+func undelivered(ctx context.Context, w io.Writer, dir string, a asks.Ask, cause error) error {
+	again := "type it in its pane"
+
+	reopened, err := asks.Reopen(dir, a.Key())
+	if err != nil {
+		fmt.Fprintf(w, "  opening %s's ask again: %v\n", AskName(a), err)
+	} else {
+		ReportBlocked(ctx, w, reopened)
+
+		again = fmt.Sprintf(
+			"the ask is open again: answer it with %s inbox answer %s, or type it in its pane",
+			edition.From(ctx).CLI(), AskName(a))
+	}
+
+	return fmt.Errorf("sending the answer to %s's agent: %w; %s: %s", a.Task, cause, again, a.Answer)
 }
 
 // Answer claims a's answer from N=VALUE values and delivers it, writing
@@ -224,6 +243,7 @@ func Answer(
 	fmt.Fprintf(w, "%s answered: %s\n", AskName(claimed), text)
 
 	ReleasePane(ctx, w, claimed)
+	restoreName(ctx, w, claimed)
 
 	sent, err := d.Deliver(ctx, w, dir, claimed)
 
@@ -238,7 +258,7 @@ func ReportBlocked(ctx context.Context, w io.Writer, a asks.Ask) {
 		return
 	}
 
-	b := Agents("")
+	b := Agents(a.Worktree)
 
 	r, ok := b.(agentctl.StatusReporter)
 	if !ok || b.Available() != nil {
@@ -272,5 +292,23 @@ func ReleasePane(ctx context.Context, w io.Writer, a asks.Ask) {
 
 	if err := r.ReportStatus(ctx, a.Pane, agentctl.SlotReleased, ""); err != nil {
 		fmt.Fprintf(w, "  clearing %s's blocked pane: %v\n", AskName(a), err)
+	}
+}
+
+// restoreName names a released ask's agent again, because the answer is
+// sent by name. Only Answer waits for it: the prompt hook has seconds to
+// run, and a drive's next prompt finds the agent by its workspace.
+func restoreName(ctx context.Context, w io.Writer, a asks.Ask) {
+	if a.Pane == "" || a.Worktree == "" {
+		return
+	}
+
+	b := Agents(a.Worktree)
+	if b.Available() != nil {
+		return
+	}
+
+	if err := RestoreName(ctx, b, a.Pane, agentctl.AgentName(a.Task, a.Suffix, a.Worktree)); err != nil {
+		fmt.Fprintf(w, "  naming %s's agent again: %v\n", AskName(a), err)
 	}
 }
