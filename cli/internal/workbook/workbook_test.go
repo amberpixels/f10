@@ -82,6 +82,15 @@ func TestFactsSettleBranches(t *testing.T) {
 		t.Error("a driver tracker's capture lost the adapter path")
 	}
 
+	// capture names every property flag on create, and retries a dropped assignee on a host too
+	for name, f := range map[string]Facts{"github-stealth": gh, "driver-public": notion} {
+		out := render("step:capture", f)
+		if !strings.Contains(out, "--assignee <assignee> --milestone <milestone> --set <key>=<value>") ||
+			!strings.Contains(out, "task update <id> --assignee <assignee>") {
+			t.Errorf("%s: capture does not pass the assignee and the milestone", name)
+		}
+	}
+
 	if strings.Contains(render("pr", notion), "stealth:") {
 		t.Error("a public project's pr names the stealth rule")
 	}

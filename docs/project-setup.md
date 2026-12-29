@@ -850,3 +850,14 @@ An older one drops the property with a warning, and capture sets it with `f10 ta
 ```
 
 Issues on GitHub or GitLab have no field for a named property here, so `f10 task create --set` there drops it with a warning on stderr and still creates the issue.
+
+The assignee and the milestone are flags of their own (`--assignee`, `--milestone`), so they need no Properties entry.
+Capture sets one when the description states it, or when the capture overlay gives the rule that chooses it:
+
+```markdown
+- A task whose _Areas_ note names Docs is assigned to `rivka-docs`.
+- A task the description calls a release blocker gets the milestone `Next release`.
+```
+
+A tracker with no place for one drops it with a warning and still creates the task.
+Where the tracker's update takes a dropped assignee, as on GitHub and GitLab, capture sets it on the created task with `f10 task update`.
