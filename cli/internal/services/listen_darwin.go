@@ -7,7 +7,8 @@ import (
 )
 
 // Listeners is every TCP port this user's processes listen on, read with
-// lsof: the listening sockets first, then the folders of their processes.
+// lsof: the listening sockets first, then the folder and the program of each
+// process.
 func Listeners(ctx context.Context) ([]Listener, error) {
 	out, err := output(ctx, "lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpcn")
 	if err != nil {
@@ -24,8 +25,18 @@ func Listeners(ctx context.Context) ([]Listener, error) {
 		pids = append(pids, strconv.Itoa(l.PID))
 	}
 
-	if dirs, err := output(ctx, "lsof", "-a", "-d", "cwd", "-Fpn", "-p", strings.Join(pids, ",")); err == nil {
-		fillDirs(ls, parseLsofDirs(dirs))
+	list := strings.Join(pids, ",")
+
+	if files, err := output(ctx, "lsof", "-nP", "-a", "-d", "cwd,txt", "-Fpfn", "-p", list); err == nil {
+		dirs, exes := parseLsofFiles(files)
+		fillFiles(ls, dirs, exes)
+	}
+
+	if out, err := output(ctx, "ps", "-o", "pid=,args=", "-p", list); err == nil {
+		args := parseArgs(out)
+		for i := range ls {
+			ls[i].Args = args[ls[i].PID]
+		}
 	}
 
 	readProcs(ctx).fill(ls)

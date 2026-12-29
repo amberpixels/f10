@@ -128,6 +128,13 @@ func boardMessage(ctx context.Context, b lookaround.Board) (*f10v1.Board, error)
 		pb.Rows[i].Mine = own
 	}
 
+	if b.Feed != nil {
+		changes, _ := board.OwnChanges(ctx, b)
+		for i, own := range changes {
+			pb.Feed.Rows[i].Mine = own
+		}
+	}
+
 	// the one conversion the Day and the card make too, live run included
 	runs := liveRuns(ctx)
 	for i, r := range b.Rows {
@@ -141,12 +148,22 @@ func boardMessage(ctx context.Context, b lookaround.Board) (*f10v1.Board, error)
 
 // named gives each row keyed by a task and holding none a task ref: the id,
 // with the title and address lookup knows. The tracker lists open tasks
-// only, so a finished row has no task of its own.
+// only, so a finished row has no task of its own, in either view. A change
+// with no request may be keyed by its branch, so it is a task only where
+// lookup knows it.
 func named(pb *f10v1.Board, lookup func(ids []string) map[string]ledger.TaskRef) {
 	var ids []string
 
+	bare := func(task *f10v1.BoardTask, key string) bool { return task == nil && taskKey(key) }
+
 	for _, r := range pb.GetRows() {
-		if r.GetTask() == nil && taskKey(r.GetKey()) {
+		if bare(r.GetTask(), r.GetKey()) {
+			ids = append(ids, r.GetKey())
+		}
+	}
+
+	for _, r := range pb.GetFeed().GetRows() {
+		if bare(r.GetTask(), r.GetKey()) {
 			ids = append(ids, r.GetKey())
 		}
 	}
@@ -160,14 +177,27 @@ func named(pb *f10v1.Board, lookup func(ids []string) map[string]ledger.TaskRef)
 		refs[strings.ToUpper(id)] = ref
 	}
 
+	taskOf := func(key string) (*f10v1.BoardTask, bool) {
+		ref, ok := refs[strings.ToUpper(key)]
+
+		return &f10v1.BoardTask{
+			Ref: &f10v1.TaskRef{Id: key, Title: ref.Title, Url: ref.URL, ApiUrl: ref.APIURL},
+		}, ok
+	}
+
 	for _, r := range pb.GetRows() {
-		if r.GetTask() != nil || !taskKey(r.GetKey()) {
+		if bare(r.GetTask(), r.GetKey()) {
+			r.Task, _ = taskOf(r.GetKey())
+		}
+	}
+
+	for _, r := range pb.GetFeed().GetRows() {
+		if !bare(r.GetTask(), r.GetKey()) {
 			continue
 		}
 
-		ref := refs[strings.ToUpper(r.GetKey())]
-		r.Task = &f10v1.BoardTask{
-			Ref: &f10v1.TaskRef{Id: r.GetKey(), Title: ref.Title, Url: ref.URL, ApiUrl: ref.APIURL},
+		if task, ok := taskOf(r.GetKey()); ok || r.GetPr() != nil {
+			r.Task = task
 		}
 	}
 }

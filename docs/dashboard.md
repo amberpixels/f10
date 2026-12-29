@@ -310,6 +310,8 @@ A project that declares services gets a **Servers** tab ([project-setup.md](proj
 The page lists each task's services with their state, port and address, then the shared ones, then the servers started outside f10.
 Each service has Start, Stop and Restart, and choosing one opens its log beside the list, which follows the newest line until you scroll up.
 A server started outside has its address, its pid and its folder, and no log and no action.
+A coding agent listens on a port too, and is left out. It is told by the program it runs, and a server that an agent started is listed.
+A server and its workers on one port are one line.
 A task's own page shows its services with the same actions, and a card of Today shows a chip per server that is up.
 
 The page reads the list when a service changes state, and every five seconds while it is visible, which is how a server started outside appears.

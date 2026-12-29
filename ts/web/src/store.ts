@@ -103,6 +103,28 @@ export function hasServers(): boolean {
   return !!res && (res.declared.length > 0 || res.runs.length > 0 || res.shared.length > 0);
 }
 
+/** Whether the changes page shows everyone's entries or the reader's own, kept across visits. */
+const EVERYONE_KEY = "f10.changes.everyone";
+
+function storedEveryone(): boolean {
+  try {
+    return localStorage.getItem(EVERYONE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export const everyone = signal(storedEveryone());
+
+export function setEveryone(on: boolean) {
+  everyone.value = on;
+  try {
+    localStorage.setItem(EVERYONE_KEY, on ? "1" : "0");
+  } catch {
+    // kept for this visit only
+  }
+}
+
 export function setProject(id: string) {
   project.value = id;
   try {

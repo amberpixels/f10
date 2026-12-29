@@ -38,9 +38,8 @@ func reader(f Facts, rows []*row) Reader {
 
 		claimant := claimedBy(f.People, assignee)
 		author, claimed := r.Who.Author, claimant != nil && claimant != me
-		wrote := f.Viewer != "" && forge.SameLogin(f.Viewer, author)
 
-		r.Own = Own(f.People, r.Who.Person, f.Email, f.Viewer) || out.Is(assignee) || wrote && !claimed
+		r.Own = out.Owns(f.People, r.Who, r.Task, f.Email, f.Viewer)
 
 		if r.Own || r.Who.Person == "" {
 			continue
@@ -52,6 +51,23 @@ func reader(f Facts, rows []*row) Reader {
 	}
 
 	return out
+}
+
+// Owns reports a row that is the reader's, who commits as email and is
+// signed in as login: one grouped under them, one assigned to their tracker
+// name, or one whose request they authored, unless the map gives its
+// assignee to somebody else.
+func (r Reader) Owns(people []Person, who Who, task *Task, email, login string) bool {
+	assignee := ""
+	if task != nil {
+		assignee = task.Assignee
+	}
+
+	claimant := claimedBy(people, assignee)
+	claimed := claimant != nil && claimant != mapped(people, email, login)
+	wrote := login != "" && forge.SameLogin(login, who.Author)
+
+	return Own(people, who.Person, email, login) || r.Is(assignee) || wrote && !claimed
 }
 
 // Is reports the tracker name of the reader.

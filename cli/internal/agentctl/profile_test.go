@@ -173,3 +173,29 @@ func TestPromptArgs(t *testing.T) {
 		t.Errorf("a prompt with a newline = %q, %v, want none", args, ok)
 	}
 }
+
+// An agent is told by the file it runs, whatever name the process shows.
+func TestIsAgent(t *testing.T) {
+	const share = "/Users/ana/.local/share/claude/versions/"
+
+	for _, c := range []struct {
+		name string
+		exe  string
+		args []string
+		want bool
+	}{
+		{"a native install, named by its version", share + "2.1.358", []string{"claude", "/f10:ship"}, true},
+		{"a bundled app", share + "bundles/2.1.353@aa/claude.app/Contents/MacOS/claude", nil, true},
+		{"an npm install", "/opt/node/bin/node", []string{"node", "/opt/lib/node_modules/@anthropic-ai/claude-code/cli.js"}, true},
+		{"an npm install that titled itself", "/opt/node/bin/node", []string{"claude"}, true},
+		{"an unread file", "", []string{"/Users/ana/.local/bin/claude", "--resume"}, true},
+		{"a server in a folder named claude", "/opt/node/bin/node", []string{"node", "/code/claude/server.js"}, false},
+		{"a server that titled itself claude", "/opt/ruby/bin/ruby", []string{"claude"}, false},
+		{"a server named by a version", "/code/app/bin/2.1.358", []string{"2.1.358"}, false},
+		{"nothing read", "", nil, false},
+	} {
+		if got := IsAgent(c.exe, c.args); got != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+}

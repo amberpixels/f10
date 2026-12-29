@@ -46,24 +46,25 @@ export function prNumber(pr: PrLike): number {
   return m ? Number(m[1]) : 0;
 }
 
-export function PrName({ pr, project }: { pr: PrLike; project: string }) {
+/** With bare set the title is left out, where the line beside it already says it. */
+export function PrName({ pr, project, bare }: { pr: PrLike; project: string; bare?: boolean }) {
   const n = prNumber(pr);
-  const title = pr.title || prTitle(project, n);
+  const title = bare ? "" : pr.title || prTitle(project, n);
   const label = n ? `PR #${n}` : "PR";
   return (
     <span class="ref" data-ref="pr">
       {title && <span class="ref-name">{title}</span>}
-      <span class={title ? "ref-id" : "ref-name"}>{label}</span>
+      <span class={title || bare ? "ref-id" : "ref-name"}>{label}</span>
     </span>
   );
 }
 
 /** PrLink is a request by name, opening on its host. With no address it is plain text. */
-export function PrLink({ pr, project }: { pr: PrLike; project: string }) {
-  if (!pr.url) return <PrName pr={pr} project={project} />;
+export function PrLink({ pr, project, bare }: { pr: PrLike; project: string; bare?: boolean }) {
+  if (!pr.url) return <PrName pr={pr} project={project} bare={bare} />;
   return (
     <a class="ref-link" href={pr.url} target="_blank" rel="noopener noreferrer">
-      <PrName pr={pr} project={project} />
+      <PrName pr={pr} project={project} bare={bare} />
     </a>
   );
 }

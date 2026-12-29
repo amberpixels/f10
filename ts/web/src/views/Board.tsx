@@ -4,12 +4,13 @@ import {
   BoardFreshness,
   BoardView,
   type Board as BoardMsg,
+  type FeedRow,
   type Next,
   type Source,
 } from "../../../gen/f10/v1/board_pb";
 import { message } from "../api";
-import { ago } from "../format";
-import { api, bound, projects, rememberTitles, setProject } from "../store";
+import { addsToName, ago } from "../format";
+import { api, bound, everyone, projects, rememberTitles, setEveryone, setProject, taskTitle } from "../store";
 import { PrLink, ProjectPicker, Section, TaskLink, usePickedProject } from "./common";
 
 /** NextLine is a row's next move: its sentence, else the command a row
@@ -52,6 +53,69 @@ export async function loadBoard(
 /** staleLine says a failed source still shows what it read earlier. */
 export function staleLine(s: Source): string {
   return `${s.name} failed: ${s.error}` + (s.stale && s.readAt ? ` · showing what it read ${ago(s.readAt)}` : "");
+}
+
+/** Change is one entry: what happened, the task, its request and when, and whose it is where the page shows everyone's. */
+function Change({ row, project, named }: { row: FeedRow; project: string; named: boolean }) {
+  const task = row.task?.ref;
+  const name = task ? task.title || taskTitle(project, task.id) : "";
+  return (
+    <li class="change-row" data-change={row.key}>
+      <span class="change-what">{row.summary || row.group}</span>
+      {task && <TaskLink task={task} project={project} />}
+      {row.pr && <PrLink pr={row.pr} project={project} bare={!!name && !addsToName(row.pr.title, name)} />}
+      {!task && !row.pr && <strong>{row.key}</strong>}
+      {named && <span class="muted small change-who">{row.who?.person || "nobody named"}</span>}
+      <span class="muted small change-when">{ago(row.at)}</span>
+    </li>
+  );
+}
+
+/**
+ * Changes is the feed's entries: the reader's own, or everyone's with each
+ * one's person. With the reader unknown there is no own to pick, so it
+ * shows everyone's and says why.
+ */
+export function Changes({ board, project }: { board: BoardMsg; project: string }) {
+  // the feed comes by group, which a line does not name, so newest first
+  const at = (r: FeedRow) => Number(r.at?.seconds ?? 0n);
+  const rows = [...(board.feed?.rows ?? [])].sort((a, b) => at(b) - at(a));
+  const known = board.readerKnown;
+  const all = !known || everyone.value;
+  const shown = all ? rows : rows.filter((r) => r.mine);
+  const quiet = board.feed?.quiet?.count ?? 0;
+
+  return (
+    <>
+      {known ? (
+        <div class="toggle" role="group" aria-label="Whose changes">
+          {[false, true].map((on) => (
+            <button type="button" key={String(on)} class={all === on ? "on" : ""} aria-pressed={all === on} onClick={() => setEveryone(on)}>
+              {on ? "Everyone" : "Mine"}
+            </button>
+          ))}
+        </div>
+      ) : (
+        rows.length > 0 && (
+          <p class="muted small">
+            Everyone's changes are shown, because f10 found neither a host login nor a git email that says which are yours.
+          </p>
+        )
+      )}
+      {rows.length === 0 && <p class="muted">Nothing changed in this window.</p>}
+      {rows.length > 0 && shown.length === 0 && (
+        <p class="muted">Nothing of yours changed in this window. Everyone shows {rows.length}.</p>
+      )}
+      {shown.length > 0 && (
+        <ul class="change-list">
+          {shown.map((r) => (
+            <Change key={r.key} row={r} project={project} named={all} />
+          ))}
+        </ul>
+      )}
+      {all && quiet > 0 && <p class="muted small">{quiet} tasks had no change.</p>}
+    </>
+  );
 }
 
 /** Board is what changed in a project over the window. Where every task
@@ -112,35 +176,7 @@ export function Board(props: { project: string }) {
           {staleLine(s)}
         </p>
       ))}
-      {board && (
-        <div class="table">
-          {(board.feed?.rows.length ?? 0) === 0 && <p class="muted">Nothing changed in this window.</p>}
-          {board.feed?.rows.map((r) => (
-            <div key={r.key} class="card row-card">
-              <div class="run-head">
-                {r.task?.ref ? (
-                  <TaskLink task={r.task.ref} project={project} />
-                ) : r.pr ? (
-                  <PrLink pr={r.pr} project={project} />
-                ) : (
-                  <strong>{r.key}</strong>
-                )}
-                <span class="tag">{r.group}</span>
-                <span class="muted small">{ago(r.at)}</span>
-              </div>
-              {r.task?.ref && r.pr && (
-                <div class="small">
-                  <PrLink pr={r.pr} project={project} />
-                </div>
-              )}
-              {r.summary && <p class="small">{r.summary}</p>}
-            </div>
-          ))}
-          {board.feed?.quiet && board.feed.quiet.count > 0 && (
-            <p class="muted small">{board.feed.quiet.count} tasks had no change.</p>
-          )}
-        </div>
-      )}
+      {board && <Changes board={board} project={project} />}
     </Section>
   );
 }

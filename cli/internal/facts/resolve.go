@@ -188,21 +188,64 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 }
 
 // resolveCandidates records the candidates key, one fact per subkey a layer
-// declared.
+// declared. A status list left out beside them shows its tracker's default,
+// because it still applies.
 func (e *Effective) resolveCandidates(fm *layered) {
 	c := fm.Candidates
 	e.Candidates = Candidates{Backlog: c.Backlog, Deeper: c.Deeper, Limit: c.Limit}
 
-	for _, f := range []struct{ key, value string }{
-		{"candidates.backlog", strings.Join(c.Backlog, ", ")},
-		{"candidates.deeper", strings.Join(c.Deeper, ", ")},
-		{"candidates.limit", limitShown(c.Limit)},
+	if c.empty() {
+		return
+	}
+
+	backlog, deeper := e.candidateDefaults()
+
+	for _, f := range []struct {
+		key      string
+		declared Labels
+		def      string
+	}{
+		{"candidates.backlog", c.Backlog, backlog},
+		{"candidates.deeper", c.Deeper, deeper},
 	} {
-		if f.value != "" {
-			e.Facts = append(e.Facts, Fact{
-				Key: f.key, Value: f.value, Origin: DeclaredFrontmatter(fm.origin["candidates"]),
-			})
+		fact := Fact{
+			Key: f.key, Value: strings.Join(f.declared, ", "), Origin: DeclaredFrontmatter(fm.origin["candidates"]),
 		}
+
+		switch {
+		case f.declared == nil:
+			fact.Value, fact.Origin = f.def, OriginOf(OriginDefault)
+		case len(f.declared) == 0:
+			fact.Value = "off (an empty list)"
+		}
+
+		e.Facts = append(e.Facts, fact)
+	}
+
+	if limit := limitShown(c.Limit); limit != "" {
+		e.Facts = append(e.Facts, Fact{
+			Key: "candidates.limit", Value: limit, Origin: DeclaredFrontmatter(fm.origin["candidates"]),
+		})
+	}
+}
+
+// candidateDefaults says what the backlog and the deeper list read when the
+// project does not name them. The config reads no task, so a default that
+// turns on what the tasks carry names both cases.
+func (e *Effective) candidateDefaults() (string, string) {
+	const mine, nobodys = "the open tasks assigned to you", "the open tasks assigned to nobody"
+
+	switch e.TrackerKind {
+	case TrackerGitHub:
+		return "the issue statuses in the planned category, less any named for deeper; with no issue statuses, " + mine,
+			"the issue statuses in the backlog category, less any named for backlog; with no issue statuses, " + nobodys
+	case TrackerGitLab, TrackerFiles:
+		return mine, nobodys
+	default:
+		backlog, deeper := e.Candidates.Filled(DefaultBacklog, DefaultDeeper)
+
+		return strings.Join(backlog, ", ") + "; where tasks are only open or closed, " + mine,
+			strings.Join(deeper, ", ") + "; where tasks are only open or closed, " + nobodys
 	}
 }
 

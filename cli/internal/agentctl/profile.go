@@ -2,6 +2,7 @@ package agentctl
 
 import (
 	"fmt"
+	"path"
 	"slices"
 	"strings"
 	"unicode"
@@ -34,6 +35,9 @@ type Kind struct {
 	// prompt is a first prompt as command-line arguments, nil for a kind
 	// that takes none and so has it typed
 	prompt func(text string) []string
+	// runs reports a process of the kind, by the file it runs and its first
+	// words
+	runs func(exe string, args []string) bool
 }
 
 // Kinds is every backend kind a profile may name.
@@ -55,7 +59,38 @@ var Kinds = map[string]Kind{
 		},
 		toolModel: toolFamily,
 		prompt:    func(text string) []string { return []string{text} },
+		runs:      runsClaude,
 	},
+}
+
+// IsAgent reports a process that is a coding agent of a kind f10 knows, by
+// the file it runs and its first words, and not one the agent started.
+func IsAgent(exe string, args []string) bool {
+	for _, k := range Kinds {
+		if k.runs != nil && k.runs(exe, args) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// runsClaude knows both installs of Claude Code. The native one is a file
+// named claude, or one named by its version in claude/versions. The npm one
+// is a script a JavaScript runtime runs, which may title itself claude.
+func runsClaude(exe string, args []string) bool {
+	if path.Base(exe) == DefaultKind || strings.HasSuffix(path.Dir(exe), "/claude/versions") {
+		return true
+	}
+
+	// an unread exe leaves the words alone to say it
+	if exe != "" && !slices.Contains([]string{"node", "bun"}, path.Base(exe)) {
+		return false
+	}
+
+	return slices.ContainsFunc(args, func(a string) bool {
+		return path.Base(a) == DefaultKind || strings.Contains(a, "/@anthropic-ai/claude-code/")
+	})
 }
 
 // KindNames lists the registered kinds for messages.

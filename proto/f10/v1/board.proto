@@ -292,6 +292,10 @@ message FeedRow {
   repeated RelatedPr related = 9;
   string summary = 10;
   google.protobuf.Timestamp at = 11;
+  // mine marks a change of the machine's user, by the rule the Day uses:
+  // their own task or request, one nobody is named on, or one of a
+  // teammate's they took over here. reader_known says whether to trust it.
+  bool mine = 12;
 }
 
 // Quiet counts the tasks with no change in the window.

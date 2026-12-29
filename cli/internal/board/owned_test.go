@@ -118,3 +118,44 @@ func TestInputsSayWhatAnAssigneeIs(t *testing.T) {
 		}
 	}
 }
+
+// The changes page marks the reader's changes as Today does: their own, one
+// nobody is named on, and a teammate's they took over, finished or not. The
+// saved board gives the tracker name and the worktree a feed lacks.
+func TestChangesOfTheReader(t *testing.T) {
+	who := func(author, person string) lookaround.Who { return lookaround.Who{Author: author, Person: person} }
+	b := lookaround.Board{Viewer: "ana-l", Feed: &lookaround.Feed{Rows: []lookaround.FeedRow{
+		{Key: "FT-1", Who: who("ana-l", "ana-l")},
+		{Key: "FT-2", Who: who("", "Ana Lima"), Task: &lookaround.Task{ID: "FT-2", Assignee: "Ana Lima"}},
+		{Key: "FT-3", Who: who("benk", "benk")},
+		{Key: "FT-4", Who: who("benk", "benk")},
+		{Key: "FT-5", Who: who("benk", "benk")},
+		{Key: "FT-6"},
+		{Key: "FT-7"},
+		{Key: "FT-8", Who: who("benk", "benk")},
+		{Key: "FT-9", Who: who("benk", "benk")},
+		{Key: "#12", Who: who("benk", "benk")},
+	}}}
+	saved := lookaround.Board{Reader: lookaround.Reader{Name: "Ana Lima", Settled: true}, Rows: []lookaround.Row{
+		{Key: "FT-4", Where: lookaround.Where{Worktree: "/code/app.FT-4"}}, // taken over
+		{
+			Key: "FT-7",
+			Who: who("benk", "benk"),
+		}, // a teammate's, though the feed names nobody
+		{Key: "FT-8", In: "FT-4"}, // rides in what was taken over
+		{Key: "FT-9"},             // the saved board calls it the reader's
+	}}
+
+	mine := changesOf(b, saved, []bool{false, false, false, true}, map[string]bool{"FT-5": true}, "")
+
+	var got []string
+	for i, r := range b.Feed.Rows {
+		if mine[i] {
+			got = append(got, r.Key)
+		}
+	}
+
+	if want := []string{"FT-1", "FT-2", "FT-4", "FT-5", "FT-6", "FT-8", "FT-9"}; !slices.Equal(got, want) {
+		t.Errorf("mine = %v, want %v", got, want)
+	}
+}

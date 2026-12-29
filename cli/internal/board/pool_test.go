@@ -23,14 +23,37 @@ func TestPoolStatuses(t *testing.T) {
 	}{
 		{"declared", facts.Candidates{Backlog: []string{"Ready"}, Deeper: []string{"Icebox"}}, plain, "Ready|Icebox"},
 		{"a tracker with statuses", facts.Candidates{}, named, "Todo|To do|Ready|Up next|Next|Backlog|Later|Icebox"},
+		{
+			"one list declared, a tracker with statuses",
+			facts.Candidates{Deeper: []string{"Later"}},
+			named,
+			"Todo|To do|Ready|Up next|Next|Later",
+		},
+		{"one list declared, open or closed", facts.Candidates{Deeper: []string{"Later"}}, plain, ""},
+		{"one list off", facts.Candidates{Backlog: []string{"Ready"}, Deeper: []string{}}, named, "Ready"},
 		{"open or closed", facts.Candidates{}, plain, ""},
 		{"nothing listed", facts.Candidates{}, nil, ""},
 	}
 
 	for _, c := range cases {
-		if got := strings.Join(poolStatuses(c.declared, c.listed), "|"); got != c.want {
+		if got := strings.Join(poolStatuses(c.declared, c.listed, false), "|"); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
+	}
+}
+
+// A driver whose first page shows only open tasks is still asked for the
+// status the project named, and with none named it gives its list.
+func TestPoolStatusesOfADriver(t *testing.T) {
+	plain := []lookaround.Task{{Status: "Open"}}
+
+	got := strings.Join(poolStatuses(facts.Candidates{Backlog: []string{"Selected"}}, plain, true), "|")
+	if got != "Selected|Backlog|Later|Icebox" {
+		t.Errorf("one list named: %q", got)
+	}
+
+	if got := poolStatuses(facts.Candidates{}, plain, true); got != nil {
+		t.Errorf("none named: %q", got)
 	}
 }
 

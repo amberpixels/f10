@@ -17,6 +17,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -312,7 +313,7 @@ func (src *serviceSources) list(ctx context.Context, task string) (*f10v1.ListSe
 			"the listening ports could not be read, so no server started outside is listed: "+err.Error(),
 		)
 	} else {
-		outside = services.Outsiders(listeners, runs, src.checkouts())
+		outside = services.Outsiders(listeners, runs, src.checkouts(), agentctl.IsAgent)
 	}
 
 	ids := slices.Clone(tasks)
