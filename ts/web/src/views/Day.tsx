@@ -51,6 +51,9 @@ const FIND_PAUSE_MS = 300;
 /** How often the page's clock moves, for a window that is about to close and for midnight. */
 const TICK_MS = 60_000;
 
+/** How long a command that was sent stands in place of its key while nothing changes. */
+const SENT_MS = 2 * 60_000;
+
 /** How long a place the focus should go to is waited for. */
 const FOCUS_MS = 1000;
 
@@ -129,7 +132,7 @@ export function DayBody(props: {
   const [refused, setRefused] = useState<{ task: string; at: "act" | "edit"; error: Refusal } | null>(null);
   const [said, setSaid] = useState<{ text: ComponentChildren } | null>(null);
   // a command that was sent, until the task's move changes
-  const [sent, setSent] = useState<Record<string, { key: string; word: string }>>({});
+  const [sent, setSent] = useState<Record<string, { key: string; word: string; at: number }>>({});
   // finished from this page, before the Day says so
   const [landed, setLanded] = useState<string[]>([]);
   const [running, setRunning] = useState<string[]>([]);
@@ -193,19 +196,20 @@ export function DayBody(props: {
     if (said) note.current?.focus();
   }, [said]);
 
-  // a move that changed is a new one, and what was sent for the old one says nothing of it
+  // a move that changed is a new one, and what was sent for the old one says nothing of it.
+  // One that stays for minutes did nothing, and can be sent again
   const moves = day.tasks.map(moveKey).join();
   useEffect(() => {
     setSent((s) => {
-      const left = Object.entries(s).filter(([task, { key }]) => day.tasks.some((t) => id(t) === task && moveKey(t) === key));
+      const left = Object.entries(s).filter(([task, { key, at }]) => Date.now() - at < SENT_MS && day.tasks.some((t) => id(t) === task && moveKey(t) === key));
       return left.length === Object.keys(s).length ? s : Object.fromEntries(left);
     });
-  }, [moves]);
+  }, [moves, now]);
 
   const looking = !!finishing && !!finishPin && id(finishPin.task) === finishing.task;
   // while a finish runs its task stays, whatever the Day says of it meanwhile
   const open = day.tasks.flatMap((t) => {
-    if (looking && pinnedTo(finishPin, t) && (finishing!.busy || !finished(t))) return [finishPin!.task];
+    if (looking && pinnedTo(finishPin, t) && (finishing!.busy || !finished(t))) return [{ ...t, progress: finishPin!.task.progress, state: finishPin!.task.state }];
     if (finished(t)) return [];
     return [pinnedTo(edit, t) && planned(t) ? { ...t, progress: edit!.task.progress } : t];
   });
@@ -317,7 +321,7 @@ export function DayBody(props: {
             else more = await work!.forward!(task, a.command);
           });
           if (!taken) return;
-          setSent((s) => ({ ...s, [task]: { key, word: a.kind === "start" ? "Started" : "Sent to the agent" } }));
+          setSent((s) => ({ ...s, [task]: { key, word: a.kind === "start" ? "Started" : "Sent to the agent", at: Date.now() } }));
           if (more) tell(task, `: ${more}`);
           else focusOn(() => keyOf(task, "sent"));
         };
@@ -366,6 +370,19 @@ export function DayBody(props: {
     void call("", "order", "edit", () => actions!.order(moved(order, order.indexOf(task), by))).then(back);
   };
 
+  // text that was changed again while it was being saved, by what it is of
+  const later = useRef(new Map<string, string>());
+  /** saveText saves a group or a note, the newest text last. What is typed stays until that very text is saved. */
+  const saveText = async (task: string, what: "group" | "note", text: string): Promise<void> => {
+    const key = `${what} ${task}`;
+    if (calls.current.has(key)) return void later.current.set(key, text);
+    const taken = await call(task, what, "edit", () => actions![what](task, text));
+    if (taken && editing.current === task) setDraft((d) => (d[what]?.trim() === text ? { ...d, [what]: undefined } : d));
+    const newer = later.current.get(key);
+    later.current.delete(key);
+    if (newer !== undefined && newer !== text) await saveText(task, what, newer);
+  };
+
   const editOf = (t: DayTask) => {
     const task = id(t);
     if (!actions || !pinnedTo(edit, t) || !planned(t)) return undefined;
@@ -388,8 +405,8 @@ export function DayBody(props: {
           earlier: () => step(task, -1),
           later: () => step(task, 1),
           must: (on) => void call(task, "must", "edit", () => actions.must(task, on)),
-          group: (name) => call(task, "group", "edit", () => actions.group(task, name)),
-          note: (text) => call(task, "note", "edit", () => actions.note(task, text)),
+          group: (name) => void saveText(task, "group", name),
+          note: (text) => void saveText(task, "note", text),
           move: actions.move && ((reason, from, before, to) => moveTo(task, "edit", reason, from, before, to)),
           remove: (reason) =>
             void call(task, "remove", "edit", () => actions.remove(task, reason)).then((taken) => {

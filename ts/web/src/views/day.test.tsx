@@ -485,9 +485,11 @@ describe("the rest of the page", () => {
       ["FT-6", "Reviewed"],
       ["FT-7", "You sent it back: not this week"],
     ]);
-    expect(offered(d, [ref("FT-40", "Found"), ref("ft-6", "Again")], "ft-40").map((s) => s.id)).toEqual(["FT-6", "FT-7", "FT-40"]);
-    expect(offered(d, [], " FT-99 ").at(-1)).toMatchObject({ id: "FT-99", title: "Add it by its id" });
-    expect(offered(d, [], "#12").at(-1)!.id).toBe("#12");
+    // the id that was typed is first, which is what Enter takes
+    expect(offered(d, [ref("FT-40", "Found"), ref("ft-6", "Again")], "ft-40").map((s) => s.id)).toEqual(["FT-40", "FT-6", "FT-7"]);
+    expect(offered(d, [ref("FT-990", "Longer")], " FT-99 ")[0]).toMatchObject({ id: "FT-99", title: "Add it by its id" });
+    expect(offered(d, [], "ft-7")[0]).toMatchObject({ id: "FT-7", title: "Old idea" });
+    expect(offered(d, [], "#12")[0].id).toBe("#12");
     expect(offered(d, [], "sort the list").length).toBe(2);
   });
 });
@@ -622,6 +624,21 @@ describe("a task's key in the page", () => {
     button("Confirm and merge").click();
     await settled();
     expect(finish.mock.calls.at(-1)![0]).toMatchObject({ confirmHead: "n3wn3wn3w" });
+  });
+
+  it("edits the task as it is now beside its open confirmation", async () => {
+    mocks();
+    const d = day({ tasks: [ready("FT-2", { note: "old" })] });
+    const root = mount(<DayBody day={d} project={P} now={mid} actions={noop} work={can} />);
+    key("FT-2").click();
+    await settled();
+    key("FT-2", "edit").click();
+    await settled();
+    render(<DayBody day={{ ...d, tasks: [{ ...d.tasks[0], note: "new note", must: true, yours: ["must"] }] }} project={P} now={mid} actions={noop} work={can} />, root);
+    await settled();
+    expect(document.querySelectorAll<HTMLInputElement>(".f-edit > .cols input")[1].value).toBe("new note");
+    expect(document.querySelector<HTMLInputElement>('.f-edit input[type="checkbox"]')!.checked).toBe(true);
+    expect(document.querySelector(".f-finish")).not.toBeNull();
   });
 
   it("shows the refusal of a finish that merged and took its row away", async () => {
@@ -763,6 +780,34 @@ describe("changing the Day", () => {
     expect(note.mock.calls.at(-1)).toEqual(["FT-2", ""]);
   });
 
+  it("saves the newest text when a field is changed again while its save runs", async () => {
+    const answers: (() => void)[] = [];
+    const note = vi.fn(() => new Promise<void>((r) => answers.push(r)));
+    mount(<DayBody day={editable()} project={P} now={mid} actions={{ ...noop, note }} />);
+    key("FT-2", "edit").click();
+    await settled();
+    const field = () => document.querySelectorAll<HTMLInputElement>(".f-edit > .cols input")[1];
+    await typeIn(field(), "wait");
+    await leave(field());
+    await typeIn(field(), "wait for the deploy");
+    answers[0]();
+    await settled();
+    // the first answer leaves what is being typed alone
+    expect(field().value).toBe("wait for the deploy");
+    await leave(field());
+    // and back to the text from before, while that save runs
+    await typeIn(field(), "touches billing");
+    await leave(field());
+    expect(note).toHaveBeenCalledTimes(2);
+    answers[1]();
+    await settled();
+    expect(note.mock.calls).toEqual([
+      ["FT-2", "wait"],
+      ["FT-2", "wait for the deploy"],
+      ["FT-2", "touches billing"],
+    ]);
+  });
+
   it("opens one edit at a time, and Escape closes it, saves the field and gives the focus back", async () => {
     const note = vi.fn(async () => {});
     mount(<DayBody day={editable()} project={P} now={mid} actions={{ ...noop, note }} />);
@@ -865,7 +910,8 @@ describe("changing the Day", () => {
   });
 
   it("adds a task the field finds, and one only the tracker knows by its id", async () => {
-    const { root } = await open(day());
+    const pool = [...day().candidates, create(DayCandidateSchema, { task: ref("FT-990", "Rebuild it") })];
+    const { root } = await open(day({ candidates: pool }));
     vi.spyOn(api.tasks, "findTasks").mockResolvedValue({ tasks: [] } as never);
     const editDay = vi.spyOn(api.day, "editDay").mockResolvedValue({ day: day() } as never);
     const field = root.querySelector<HTMLInputElement>(".f-day-add input")!;

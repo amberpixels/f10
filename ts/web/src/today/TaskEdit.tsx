@@ -25,13 +25,13 @@ export type Draft = {
   back?: string;
 };
 
-/** The changes an edit makes. Each answers whether it was saved. */
+/** The changes an edit makes. */
 export type Edits = {
   earlier: () => void;
   later: () => void;
   must: (on: boolean) => void;
-  group: (name: string) => Promise<boolean>;
-  note: (text: string) => Promise<boolean>;
+  group: (name: string) => void;
+  note: (text: string) => void;
   /** move is unset where the person may not put a task off. */
   move?: (reason: string, from: string, before: string, to: string) => void;
   remove: (reason: string) => void;
@@ -68,11 +68,12 @@ export function TaskEdit(props: {
   useUnsent(!!(d.reason || d.back));
   const reason = cap(groups.find((g) => g.name === t.group)?.reason ?? "");
 
-  const save = async (what: "group" | "note", typed: string) => {
+  const save = (what: "group" | "note", typed: string) => {
     const text = typed.trim();
-    // no group is no choice, and brings the last one back
-    if (text === t[what] || (what === "group" && !text)) return set({ [what]: undefined });
-    if (await edits[what](text)) set({ [what]: undefined });
+    // no group is no choice, and brings the last one back. While a save runs
+    // the task still has the text from before it, which is then a change too.
+    if ((text === t[what] && !busy(what)) || (what === "group" && !text)) return set({ [what]: undefined });
+    edits[what](text);
   };
 
   return (
@@ -106,14 +107,14 @@ export function TaskEdit(props: {
           list={list}
           hint={reason || undefined}
           onInput={(v) => set({ group: v })}
-          onCommit={(v) => void save("group", v)}
+          onCommit={(v) => save("group", v)}
         />
         <Field
           label="Note"
           value={d.note ?? t.note}
           placeholder="a risk, an order, a blocker"
           onInput={(v) => set({ note: v })}
-          onCommit={(v) => void save("note", v)}
+          onCommit={(v) => save("note", v)}
         />
         <datalist id={list}>
           {groups.map((g) => (

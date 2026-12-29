@@ -12,8 +12,9 @@ const AN_ID = /^(#?\d+|[A-Za-z][A-Za-z0-9]*-T?\d+|https?:\/\/\S+)$/;
 
 /**
  * offered is what the field suggests: the Day's candidates, then the tasks
- * the ledger found. Text that is an id of none of them can be added as it
- * is, since the tracker may know a task this machine has never seen.
+ * the ledger found. Text that is an id stands first, as the task it names or
+ * as it is, since the tracker may know a task this machine has never seen.
+ * Enter takes the first, and FT-99 must never add FT-990.
  */
 export function offered(day: Day, found: TaskRef[], typed: string): Suggestion[] {
   const out = new Map<string, Suggestion>();
@@ -24,8 +25,8 @@ export function offered(day: Day, found: TaskRef[], typed: string): Suggestion[]
   }
   for (const t of found) add({ id: t.id, title: t.title });
   const text = typed.trim();
-  if (AN_ID.test(text)) add({ id: text, title: "Add it by its id" });
-  return [...out.values()];
+  const named = out.get(text.toUpperCase()) ?? (AN_ID.test(text) ? { id: text, title: "Add it by its id" } : undefined);
+  return named ? [named, ...[...out.values()].filter((s) => s !== named)] : [...out.values()];
 }
 
 /** AddTask puts a task in the Day, found by its id or by words of its title. */
