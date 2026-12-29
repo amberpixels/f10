@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { inlineImages, isRelative, normalize } from "./demo";
 import { renderMarkdown } from "./markdown";
-import { guardMoves, navigate, onLink, route } from "./router";
+import { guardMoves, navigate, onBack, onLink, route } from "./router";
 import { mainOf, projectLabel, sameProject } from "./format";
 
 describe("renderMarkdown", () => {
@@ -125,6 +125,13 @@ describe("a link in the page", () => {
     dispatchEvent(new PopStateEvent("popstate"));
     expect(asked).not.toHaveBeenCalled();
     guardMoves(() => true);
+    // what lies over the page is closed first, though Back stays within the page
+    const over = vi.fn(() => true);
+    onBack(over);
+    dispatchEvent(new PopStateEvent("popstate"));
+    expect(over).toHaveBeenCalledTimes(1);
+    expect(location.pathname + location.search).toBe("/day?p=a");
+    onBack(() => false);
     expect(click("/task?p=a&t=FT-2")).toBe(true);
     expect(route.value.path).toBe("/task");
     expect(click("/day?p=a#day-task-FT-2")).toBe(true);

@@ -77,10 +77,12 @@ function useAddress() {
   const { path, q } = route.value;
   const proj = project.value;
   useEffect(() => {
-    if (!proj || projectIn(q) || isOfOne(path) || PANEL_AT[path]) return;
-    const named = new URLSearchParams(q);
+    // the address as it is now: a page opened since this was drawn must not be taken back
+    const now = route.peek();
+    if (!proj || projectIn(now.q) || isOfOne(now.path) || PANEL_AT[now.path]) return;
+    const named = new URLSearchParams(now.q);
     named.set("p", proj);
-    rename(`${path}?${named}`);
+    rename(`${now.path}?${named}`);
   }, [path, q, proj]);
 }
 

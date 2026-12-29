@@ -392,6 +392,17 @@ describe("text not sent", () => {
 
 });
 
+describe("the address", () => {
+  it("keeps a page opened before the project was written into the last one", async () => {
+    navigate("/inbox");
+    mount(<Shell />);
+    // the frame's effects have not run yet, as on a slow device
+    navigate(to("/candidates", A));
+    await settled(120);
+    expect(at()).toBe(to("/candidates", A));
+  });
+});
+
 describe("the keys", () => {
   const press_ = async (init: KeyboardEventInit, on: Element = document.body) => {
     const e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
@@ -475,14 +486,12 @@ describe("the keys", () => {
     const pageUp = signal("Merge");
     mount(<Page />);
     pageUp.value = "Merge the next one";
-    await settled();
-    expect(byText("MMerge the next one")).toBe(document.querySelector(".f-keys button"));
+    await vi.waitFor(() => expect(document.querySelector(".f-keys button")?.textContent).toBe("MMerge the next one"));
     await press_({ key: "m", code: "KeyM" });
     expect(run.mock.calls).toEqual([["Merge the next one"]]);
 
     pageUp.value = "";
-    await settled();
-    expect(keysNow().map((k) => k.key)).not.toContain("M");
+    await vi.waitFor(() => expect(keysNow().map((k) => k.key)).not.toContain("M"));
   });
 
   it("say when each source last answered", () => {
