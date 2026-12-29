@@ -28,6 +28,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/shell"
+	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
@@ -82,7 +83,12 @@ type daySources struct {
 	now   time.Time
 	zone  string
 	saved func() (lookaround.Board, bool)
-	refs  func(ids []string) map[string]ledger.TaskRef
+	// live is the machine's live runs, laid over each row's progress, and
+	// checkout the main checkout a run with no worktree is matched by; nil
+	// lays none
+	live     func() []*state.Run
+	checkout string
+	refs     func(ids []string) map[string]ledger.TaskRef
 	// remember keeps a task's title for refs to find, nil where nothing is kept
 	remember func(refs ...ledger.TaskRef)
 	// states reads the host. What it gave before failing is still used
@@ -336,9 +342,11 @@ func (s *dayService) sourcesOf(ctx context.Context, place ledger.Place, main str
 				Project: place.Project, Kinds: follow.Kinds, Since: time.Now().Add(-follow.Known),
 			})
 		},
-		place: place,
-		now:   time.Now(),
-		zone:  day.LocalZone(),
+		place:    place,
+		now:      time.Now(),
+		zone:     day.LocalZone(),
+		live:     func() []*state.Run { return liveRuns(ctx) },
+		checkout: main,
 		saved: func() (lookaround.Board, bool) {
 			cfg, _, err := scope.ReadBoardConfig()
 			if err != nil {
@@ -710,9 +718,16 @@ func move(src daySources, m *f10v1.MoveTaskRequest) (string, string, error) {
 	task := d.Tasks[at].ID
 	row := src.rows()[strings.ToUpper(task)]
 
+	// the record keeps how far the task was, in the bar's words: its step
+	// and its move, else the board's own for a row with no progress
+	stage, next := row.Stage, cmp.Or(row.Next.Text, row.Next.Command)
+	if p := src.progress(row); p != nil {
+		stage, next = stepText(p), cmp.Or(p.GetMove(), next)
+	}
+
 	return date, to, src.write(ledger.DayTaskMoved, ledger.Observed, task, &f10v1.DayTaskMoved{
 		Day: date, Task: task, To: to, Reason: strings.TrimSpace(m.GetReason()), Window: w,
-		Stage: row.Stage, Next: cmp.Or(row.Next.Text, row.Next.Command),
+		Stage: stage, Next: next,
 	})
 }
 
@@ -926,8 +941,10 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 		out.Groups = append(out.Groups, &f10v1.DayGroup{Name: g.Name, Reason: g.Reason})
 	}
 
+	runs := src.liveRuns()
+
 	for _, t := range d.Tasks {
-		out.Tasks = append(out.Tasks, dayTask(src, t, rows[strings.ToUpper(t.ID)], check.States, ref))
+		out.Tasks = append(out.Tasks, dayTask(src, t, rows[strings.ToUpper(t.ID)], check.States, ref, runs))
 	}
 
 	for _, o := range d.LeftOut {
@@ -947,6 +964,7 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 //nolint:lostfield // the request is the board's own ref where the board holds it, converted by prRefOf
 func dayTask(
 	src daySources, t day.Task, row lookaround.Row, states map[int]forge.PullState, ref func(string) *f10v1.TaskRef,
+	runs []*state.Run,
 ) *f10v1.DayTask {
 	out := &f10v1.DayTask{
 		Task: ref(t.ID), Label: t.Label, Group: t.Group, Note: t.Note, Window: t.Window, Yours: t.Yours,
@@ -966,8 +984,14 @@ func dayTask(
 		out.Carried = &f10v1.DayCarried{From: c.From, Reason: c.Reason, Stage: c.Stage, Next: c.Next}
 	}
 
+	out.Progress = progressOf(row, runs, src.place.Project, src.checkout)
+
+	// a request opened after the one the Day recorded as merged is a later
+	// part: the task is planned again, on its new request
+	later := laterPart(t, row)
+
 	number := t.PR
-	if pr := row.Where.PR; number == 0 && pr != nil {
+	if pr := row.Where.PR; pr != nil && (number == 0 || later) {
 		number = pr.Number
 	}
 
@@ -988,10 +1012,12 @@ func dayTask(
 		out.Additions, out.Deletions = int32(st.Additions), int32(st.Deletions) //nolint:gosec // line counts
 	}
 
-	switch t.State {
-	case day.Finished:
+	switch {
+	case later:
+	case t.State == day.Finished:
 		out.State = f10v1.DayTaskState_DAY_TASK_STATE_FINISHED
-	case day.Closed:
+		out.Progress = landedProgress(out.GetProgress())
+	case t.State == day.Closed:
 		out.State = f10v1.DayTaskState_DAY_TASK_STATE_CLOSED
 	}
 
@@ -1013,4 +1039,54 @@ func dayTask(
 // prNumber is a request's number as the messages carry it.
 func prNumber(n int) int32 {
 	return int32(n) //nolint:gosec // a request number
+}
+
+// progress is the row's progress with the machine's live runs over it.
+func (src daySources) progress(row lookaround.Row) *f10v1.Progress {
+	return progressOf(row, src.liveRuns(), src.place.Project, src.checkout)
+}
+
+func (src daySources) liveRuns() []*state.Run {
+	if src.live == nil {
+		return nil
+	}
+
+	return src.live()
+}
+
+// laterPart reports a task the Day recorded as merged whose board row has
+// gone on to a later part with a request of its own: a follow-up reopens
+// the task by itself.
+func laterPart(t day.Task, row lookaround.Row) bool {
+	p, pr := row.Progress, row.Where.PR
+	if t.State != day.Finished || p == nil || pr == nil || p.Step == lookaround.StepDone {
+		return false
+	}
+
+	return pr.State == forge.Open && pr.Number != t.PR
+}
+
+// landedProgress is the bar of a task the Day knows merged. The saved board
+// can be older than that, so its step is done whatever the row said. A row
+// held open by a declared part keeps its own bar, which says what is left.
+func landedProgress(p *f10v1.Progress) *f10v1.Progress {
+	if p.GetStep() == lookaround.StepIdea && p.GetPart() > 1 {
+		return p
+	}
+
+	return &f10v1.Progress{Step: lookaround.StepDone, Part: p.GetPart(), Parts: p.GetParts()}
+}
+
+// stepText is a progress as one phrase, such as "reviewed, review 2, part 2".
+func stepText(p *f10v1.Progress) string {
+	out := p.GetStep()
+	if p.GetRound() > 1 {
+		out += ", review " + strconv.Itoa(int(p.GetRound()))
+	}
+
+	if p.GetPart() > 1 {
+		out += ", part " + strconv.Itoa(int(p.GetPart()))
+	}
+
+	return out
 }

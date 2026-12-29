@@ -7,6 +7,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/taskstatus"
+	"github.com/amberpixels/f10/cli/internal/trace"
 )
 
 // settleTracker closes what the outcome finished and nothing else closed:
@@ -27,6 +28,17 @@ func settleTracker(ctx context.Context, in FinishInput, d finishDecision) []stri
 	switch d.kind {
 	case landingPull, landingGone:
 		viaPR = true
+
+		// a PR declared to deliver part of its task leaves the lead open on
+		// every tracker, as a body with no keyword does on the host
+		if s, ok := trace.ParseState(d.pull.Body); ok && s.Part {
+			notes = append(notes, in.Task.ID+" stays open: its PR delivered part of it")
+			members = slices.DeleteFunc(members, func(m ref.Ref) bool { return m.ID == in.Task.ID })
+
+			if in.HostCloses || len(members) == 0 {
+				return notes
+			}
+		}
 
 		if in.HostCloses {
 			// settleRiders already settled the riders. The lead's keyword fires

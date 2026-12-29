@@ -100,6 +100,11 @@ type Local struct {
 	Findings  map[string]Findings  // task id to its latest round
 	Verdicts  map[string]string    // task id to its latest verdict
 	Finished  map[string]bool      // task ids the ledger holds task_finished for
+	// FinishedAt is when the ledger last recorded each one's finish
+	FinishedAt map[string]time.Time
+	// Series is each task's archived review series that ended a request,
+	// oldest first: the parts merged before the board's window
+	Series map[string][]SeriesPart
 	// Delivered is the parents a batch or the watcher left open once their last subtask
 	// finished (parent_delivered)
 	Delivered  map[string]bool
@@ -119,6 +124,8 @@ type Worktree struct {
 	Branch string
 	Ahead  int      // commits past its base
 	Emails []string // the distinct author emails on those commits
+	// Tip is when the newest of those commits was made, zero with none
+	Tip time.Time
 }
 
 // A Branch is what the local config records on a branch.
@@ -138,6 +145,21 @@ type Findings struct {
 	Round int
 	Open  int // findings with no verdict, or a verdict of ask
 	At    time.Time
+	// Reviewed is the commit the round reviewed. Compared says this clone
+	// counted the commits after it, and Behind is how many of them are new
+	// work: no merge of the base, and no commit a review step or a catchup made
+	Reviewed string
+	Compared bool
+	Behind   int
+}
+
+// A SeriesPart is one archived review series' end: the request it closed,
+// when, and the part declaration finish kept there.
+type SeriesPart struct {
+	PR   int
+	At   time.Time
+	Part bool
+	Left string
 }
 
 // A Workspace is a Herdr workspace open on a worktree.

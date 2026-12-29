@@ -13,9 +13,11 @@ import (
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/findings"
+	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/seriesend"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/verdict"
@@ -45,6 +47,8 @@ func collectLocal(ctx context.Context, in LocalInputs, prefix string, now time.T
 		Findings:   map[string]Findings{},
 		Verdicts:   map[string]string{},
 		Finished:   map[string]bool{},
+		FinishedAt: map[string]time.Time{},
+		Series:     map[string][]SeriesPart{},
 		Delivered:  map[string]bool{},
 		Workspaces: map[string]Workspace{},
 	}
@@ -64,12 +68,25 @@ func collectLocal(ctx context.Context, in LocalInputs, prefix string, now time.T
 	for _, wt := range wts {
 		w := Worktree{Path: wt.Path, Branch: wt.Branch}
 		if wt.Branch != "" && def != "" && wt.Branch != strings.TrimPrefix(def, "origin/") {
-			log, err := gitx.Exec(ctx, in.Main, "log", "--no-show-signature", "--format=%H %ae", def+".."+wt.Branch)
+			// the commit time comes last, so a line with no email still reads
+			log, err := gitx.Exec(ctx, in.Main, "log", "--no-show-signature", "--format=%H %ae %ct", def+".."+wt.Branch)
 			if err == nil && log != "" {
 				for line := range strings.SplitSeq(log, "\n") {
 					w.Ahead++
 
 					fields := strings.Fields(line)
+					if len(fields) < 2 {
+						continue
+					}
+
+					if sec, err := strconv.ParseInt(fields[len(fields)-1], 10, 64); err == nil {
+						if at := time.Unix(sec, 0).UTC(); at.After(w.Tip) {
+							w.Tip = at
+						}
+
+						fields = fields[:len(fields)-1]
+					}
+
 					if len(fields) < 2 {
 						continue
 					}
@@ -134,6 +151,7 @@ func collectLocal(ctx context.Context, in LocalInputs, prefix string, now time.T
 	}
 
 	notes = append(notes, readRoot(in.SharedRoot, l)...)
+	compareReviews(ctx, in.Main, prefix, l)
 
 	if in.LedgerPath != "" {
 		notes = append(notes, readLedger(ctx, in.LedgerPath, in.ProjectID, in.Resolve, l)...)
@@ -181,6 +199,27 @@ func readRoot(root storage.Root, l *Local) []string {
 		l.Archived[name] = true
 	}
 
+	// a finished task has no live rounds, so its series are found by name
+	for _, e := range dirEntries(storage.ArchiveOf(root.Reviews(""))) {
+		at := strings.LastIndex(e.Name(), ".")
+		if !e.IsDir() || at <= 0 {
+			continue
+		}
+
+		id := e.Name()[:at]
+		if _, seen := l.Series[id]; seen {
+			continue
+		}
+
+		l.Series[id] = []SeriesPart{}
+
+		for _, dir := range seriesend.ClosedPRs(root.Reviews(id)) {
+			if end := seriesend.Read(dir); end.PR > 0 {
+				l.Series[id] = append(l.Series[id], SeriesPart{PR: end.PR, At: end.At, Part: end.Part, Left: end.Left})
+			}
+		}
+	}
+
 	for _, e := range dirEntries(root.Reviews("")) {
 		// archive/ holds the series of finished PRs, no task's live rounds
 		if !e.IsDir() || e.Name() == storage.ArchiveDir {
@@ -212,6 +251,7 @@ func readRoot(root storage.Root, l *Local) []string {
 		}
 
 		fd.Open = f.Tally().Open
+		fd.Reviewed, _, _ = strings.Cut(strings.TrimSpace(f.Reviewed), " ")
 
 		if info, err := os.Stat(path); err == nil {
 			fd.At = info.ModTime()
@@ -303,7 +343,63 @@ func finishedFrom(events []ledger.Event, resolve func(string) string, l *Local) 
 
 		if id != "" {
 			l.Finished[id] = true
+
+			if e.At.After(l.FinishedAt[id]) {
+				l.FinishedAt[id] = e.At
+			}
 		}
+	}
+}
+
+// reviewKeeps are the steps whose commits after a review are the review's
+// own work, and catchup only brings the base in.
+var reviewKeeps = []string{"review", "resolve", "judge", "cleanup", "catchup"}
+
+// compareReviews counts, for each task with a branch here, the commits its
+// branch holds past the commit its latest round reviewed. A sha this clone
+// lacks leaves the round uncompared.
+func compareReviews(ctx context.Context, main, prefix string, l *Local) {
+	for name, b := range l.Branches {
+		id := b.Task
+		if id != "" {
+			id = ref.TypedLead(id)
+		} else if members := ref.Members(prefix, name); members != nil {
+			id = members[0]
+		} else {
+			id = ref.Match(prefix, name)
+		}
+
+		fd, ok := l.Findings[id]
+		if !ok || fd.Reviewed == "" || fd.Compared {
+			continue
+		}
+
+		// first parents only: a merge of the base brings the base's own commits
+		log, err := gitx.Exec(ctx, main, "log", "--no-show-signature", "--first-parent",
+			"--format=%H%x09%P%x09%(trailers:key=Step,valueonly,separator=%x2C)", fd.Reviewed+".."+name)
+		if err != nil {
+			continue
+		}
+
+		fd.Compared, fd.Behind = true, 0
+
+		for line := range strings.SplitSeq(log, "\n") {
+			fields := strings.Split(line, "\t")
+			if len(fields) < 3 || fields[0] == "" {
+				continue
+			}
+
+			if len(strings.Fields(fields[1])) > 1 {
+				continue
+			}
+
+			step := flow.Parse(strings.TrimSpace(strings.Split(fields[2], ",")[0])).Step
+			if !slices.Contains(reviewKeeps, step) {
+				fd.Behind++
+			}
+		}
+
+		l.Findings[id] = fd
 	}
 }
 

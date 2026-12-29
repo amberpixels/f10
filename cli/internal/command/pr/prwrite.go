@@ -18,6 +18,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
+	"github.com/amberpixels/f10/cli/internal/prpart"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/reviews"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -162,6 +163,49 @@ func runPREdit(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	return h.EditPull(ctx, strconv.Itoa(p.Number), title, body)
+}
+
+// runPRPart declares the open request a part of its task, or takes that
+// back. A merged one is refused, because the rule reads what was declared
+// before the merge.
+func runPRPart(ctx context.Context, cmd *cli.Command) error {
+	undo, left := cmd.Bool("undo"), cmd.String("left")
+	if undo && left != "" {
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass one of --undo and --left",
+			"--undo takes the declaration and its line back",
+		)
+	}
+
+	t, err := target.For(ctx, cmd)
+	if err != nil {
+		return err
+	}
+
+	if err := taskwrite.RefuseTransient(t, "the PR text", "", left); err != nil {
+		return err
+	}
+
+	p, err := reviews.DeclarePart(ctx, t, cmd.Args().First(), !undo, left)
+	if errors.Is(err, prpart.ErrNoPlace) {
+		return ui.Refuse(ui.ExitDeclined, "turn traces on, or write `Part of #<n>` in the description by hand",
+			"%s: %v", p.URL, err)
+	}
+
+	if err != nil {
+		return err
+	}
+
+	if undo {
+		fmt.Fprintf(cmd.Writer, "%s: the merge finishes its task again\n", p.URL)
+
+		return nil
+	}
+
+	fmt.Fprintf(cmd.Writer, "%s: declared a part, so its task stays open after the merge\n", p.URL)
+
+	return nil
 }
 
 // StampedBody takes the block's checksum from the final title and body, since

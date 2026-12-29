@@ -17,7 +17,6 @@ import {
   KnownProjectSchema,
   type Dashboard,
 } from "../../../gen/f10/v1/projects_pb";
-import { RunSchema, RunStatusSchema, ShipmentSchema, PhaseStatus } from "../../../gen/f10/v1/runs_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
 import { build, contentHeight, Refused, start, type Runner } from "../frame/page";
@@ -219,6 +218,7 @@ describe("the Day's data for a template", () => {
           yours: [],
           stage: "",
           next: "",
+          progress: null,
         },
         {
           id: "FT-2",
@@ -237,6 +237,7 @@ describe("the Day's data for a template", () => {
           yours: ["note"],
           stage: "in review",
           next: "",
+          progress: null,
         },
         {
           id: "FT-3",
@@ -255,6 +256,7 @@ describe("the Day's data for a template", () => {
           yours: [],
           stage: "",
           next: "",
+          progress: null,
         },
       ],
       leftOut: [{ id: "FT-6", title: "Rename the flag", reason: "checks red", yours: false }],
@@ -726,22 +728,10 @@ describe("a project's layout", () => {
     expect(some.textContent).not.toContain("Split the store");
   });
 
-  it("draws the project's runs as a block", () => {
-    runs.value = [
-      create(RunStatusSchema, {
-        run: create(RunSchema, { session: "s1", root: "/code/widgets", task: "FT-3", ship: PhaseStatus.RUNNING }),
-        shipment: create(ShipmentSchema, { task: "FT-3", title: "A home page per project" }),
-      }),
-      create(RunStatusSchema, {
-        run: create(RunSchema, { session: "s2", root: "/code/gadgets", task: "GA-1", ship: PhaseStatus.RUNNING }),
-        shipment: create(ShipmentSchema, { task: "GA-1", title: "Another project's run" }),
-      }),
-    ];
+  it("draws nothing for the runs block, which is gone", () => {
     const root = mount(<DayBody day={day()} project={P} now={seven.getTime()} blocks={["runs", "cards"]} />);
-    const block = root.querySelector('[data-block="runs"]');
-    expect(block?.textContent).toContain("A home page per project");
-    expect(block?.textContent).not.toContain("Another project's run");
-    expect([...root.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["runs", "cards"]);
+    expect(root.querySelector('[data-block="runs"]')).toBeNull();
+    expect([...root.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["cards"]);
   });
 
   it("draws the home's blocks in the declared order", () => {
@@ -751,7 +741,7 @@ describe("a project's layout", () => {
     const built = mount(<HomeList board={board} project={P} query="" found={[]} />);
     expect([...built.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["mine", "others"]);
     const declared = mount(<HomeList board={board} project={P} query="" found={[]} blocks={["runs", "others"]} />);
-    expect([...declared.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["runs", "others"]);
+    expect([...declared.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["others"]);
     expect(declared.textContent).not.toContain("Mine");
   });
 

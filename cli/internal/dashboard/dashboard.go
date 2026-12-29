@@ -49,17 +49,22 @@ type PageSpec struct {
 	Blocks   []string
 	Default  []string
 	Template bool
+	// Gone are blocks a project may still name and no page draws. A name
+	// f10 does not know stops its commands in the project, so a block that
+	// goes away stays known here
+	Gone []string
 }
 
 // Pages is every page a project can shape. Only the Day takes a template,
 // because a template's data is a published shape per page.
 var Pages = []PageSpec{
-	{Name: "home", Blocks: []string{"mine", "others", "runs"}, Default: []string{"mine", "others"}},
+	{Name: "home", Blocks: []string{"mine", "others"}, Default: []string{"mine", "others"}, Gone: []string{"runs"}},
 	{
 		Name:     "day",
-		Blocks:   []string{"timeline", "cards", "moved", "left_out", "runs"},
+		Blocks:   []string{"timeline", "cards", "moved", "left_out"},
 		Default:  []string{"timeline", "cards", "moved", "left_out"},
 		Template: true,
+		Gone:     []string{"runs"},
 	},
 }
 
@@ -135,7 +140,7 @@ func (d Decl) Check() []string {
 
 		for _, b := range page.Blocks {
 			switch {
-			case !slices.Contains(spec.Blocks, b):
+			case !slices.Contains(spec.Blocks, b) && !slices.Contains(spec.Gone, b):
 				bad = append(bad, fmt.Sprintf("dashboard.pages.%s.blocks: %q is not one of %s",
 					name, b, strings.Join(spec.Blocks, ", ")))
 			case seen[b]:

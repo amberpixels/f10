@@ -25,7 +25,7 @@
     "git symbolic-ref --short refs/remotes/origin/HEAD": {
       "stdout": "origin/main"
     },
-    "git log --no-show-signature --format=%H %ae origin/main..FT-2/widgets": {
+    "git log --no-show-signature --format=%H %ae %ct origin/main..FT-2/widgets": {
       "stdout": "00000000000000000000000000000000000000a1 ann@acme.example"
     },
     "gh api --paginate repos/{owner}/{repo}/branches?per_page=100": {

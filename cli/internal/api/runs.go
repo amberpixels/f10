@@ -30,8 +30,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/mcp"
+	"github.com/amberpixels/f10/cli/internal/prpart"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
+	"github.com/amberpixels/f10/cli/internal/reviews"
 	"github.com/amberpixels/f10/cli/internal/start"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/statusview"
@@ -775,6 +777,41 @@ func finishPreviewOf(p finish.Preview) *f10v1.FinishPreview {
 	}
 
 	return out
+}
+
+// DeclarePart declares the task's open request a part of the task, or
+// takes that back, through the core f10 pr part runs.
+func (s *runService) DeclarePart(
+	ctx context.Context,
+	req *connect.Request[f10v1.DeclarePartRequest],
+) (*connect.Response[f10v1.DeclarePartResponse], error) {
+	m := req.Msg
+	ctx, c := withCaller(ctx, req, m.GetCaller())
+
+	task := strings.TrimSpace(m.GetTask())
+	if task == "" {
+		return nil, invalid("a part is declared on a task's request: name the task")
+	}
+
+	if m.GetUndo() && strings.TrimSpace(m.GetLeft()) != "" {
+		return nil, invalid("undo takes the declaration and its line back: pass no line with it")
+	}
+
+	t, err := callerTarget(ctx, s.sup, m.GetProject(), c, "pr")
+	if err != nil {
+		return nil, err
+	}
+
+	p, err := reviews.DeclarePart(inSession(ctx, s.sup, c, t), t, task, !m.GetUndo(), m.GetLeft())
+
+	switch {
+	case errors.Is(err, reviews.ErrPartNotOpen), errors.Is(err, prpart.ErrNoPlace):
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+	case err != nil:
+		return nil, err
+	}
+
+	return connect.NewResponse(&f10v1.DeclarePartResponse{Url: p.URL, Declared: !m.GetUndo()}), nil
 }
 
 // Forward hands text to the agent working on a task, through the same core

@@ -10,7 +10,7 @@ import (
 
 // Version is the Board JSON's version; a change to a stage rule or a
 // field's meaning bumps it with the spec.
-const Version = 4
+const Version = 5
 
 // The two views a board is.
 const (
@@ -181,6 +181,63 @@ type Row struct {
 	BlockedBy    []string     `json:"blocked_by,omitempty"`
 	LastActivity time.Time    `json:"last_activity,omitzero"`
 	Next         Next         `json:"next"`
+	// Progress is how far the task is and whose move it is, which every
+	// page draws as its bar
+	Progress *Progress `json:"progress,omitempty"`
+}
+
+// The steps of a task's road, in order. A task is in one of them, and
+// every step before it counts as passed, skipped or not.
+const (
+	StepIdea     = "idea"
+	StepPlanned  = "planned"
+	StepBuilt    = "built"
+	StepReviewed = "reviewed"
+	StepReady    = "ready"
+	StepDone     = "done"
+)
+
+// Steps is every step in order.
+var Steps = []string{StepIdea, StepPlanned, StepBuilt, StepReviewed, StepReady, StepDone}
+
+// Whose move a task waits on: its person's, an agent's, or someone else's.
+const (
+	MoverPerson  = "person"
+	MoverAgent   = "agent"
+	MoverBlocked = "blocked"
+)
+
+// Progress is where a task stands on its road. It reads the current part
+// alone: a task whose earlier requests merged is as far as its newest one.
+type Progress struct {
+	Step string `json:"step"`
+	// Guessed marks a Reviewed step this clone could not compare with the
+	// request's head, so commits after the review may be unseen
+	Guessed bool `json:"guessed,omitempty"`
+	// Round is the review round, from the second on
+	Round int `json:"round,omitempty"`
+	// Mover is empty for a task with nothing owed. Who names a person's
+	// move, and Viewer says that person is the board's reader, whoever's
+	// row it is
+	Mover  string `json:"mover,omitempty"`
+	Who    string `json:"who,omitempty"`
+	Viewer bool   `json:"viewer,omitempty"`
+	Move   string `json:"move,omitempty"`
+	// Part is the current part's number where the task has earlier ones,
+	// and Parts are those, oldest first
+	Part  int    `json:"part,omitempty"`
+	Parts []Part `json:"parts,omitempty"`
+	// Left is what a declared part leaves of the task, where it said
+	Left string `json:"left,omitempty"`
+	// Declared says the open request is declared a part of its task
+	Declared bool `json:"declared,omitempty"`
+}
+
+// A Part is one merged request of a task with a later part.
+type Part struct {
+	Number   int       `json:"number"`
+	URL      string    `json:"url,omitempty"`
+	MergedAt time.Time `json:"merged_at,omitzero"`
 }
 
 // A Task is a tracker row.

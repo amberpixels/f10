@@ -1152,3 +1152,67 @@ button.quiet {
 .me-links {
   margin: 0.15rem 0;
 }
+
+/* The bar: how far a task is. Its colour is the mover's, said again in a
+   word and a mark, and a blocked step is hatched. */
+.bar {
+  --bar-color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 4px 0;
+  font-size: 0.85rem;
+}
+
+.bar.mover-person {
+  --bar-color: var(--accent);
+}
+
+.bar.mover-agent {
+  --bar-color: var(--ok);
+}
+
+.bar.mover-blocked {
+  --bar-color: var(--warn);
+}
+
+.bar-steps {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.bar-step {
+  width: 18px;
+  height: 8px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  box-sizing: border-box;
+}
+
+.bar-step.passed {
+  background: var(--muted);
+  border-color: var(--muted);
+}
+
+.bar-step.at {
+  background: var(--bar-color);
+  border-color: var(--bar-color);
+}
+
+.bar.mover-blocked .bar-step.at {
+  background: repeating-linear-gradient(135deg, var(--bar-color) 0 3px, transparent 3px 6px);
+}
+
+.bar-step-name {
+  font-weight: 600;
+}
+
+.bar-mover {
+  color: var(--bar-color);
+  font-weight: 600;
+}
+
+.bar-parts {
+  flex-basis: 100%;
+}

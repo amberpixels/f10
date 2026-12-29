@@ -2,10 +2,12 @@ package lookaround
 
 import (
 	"cmp"
+	"strconv"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 )
@@ -173,4 +175,149 @@ func AgentFor(id, branch, path string) string {
 	}
 
 	return agentctl.AgentName(id, suffix, path)
+}
+
+// The move lines more than one rule writes.
+const (
+	moveAnswer = "answer the question"
+	moveStart  = "start it"
+)
+
+// move says whose move the row waits on and what it is, by the same cases
+// next reads, so a command and its sentence never part. The text names no
+// command: that stays in Next. behind counts new commits after the review.
+func (r *row) move(p *Progress, behind int) {
+	person := func(text string) { p.Mover, p.Who, p.Move = MoverPerson, r.Who.Person, text }
+	agent := func(text string) { p.Mover, p.Move = MoverAgent, text }
+	blocked := func(text string) { p.Mover, p.Move = MoverBlocked, text }
+
+	if r.driveFinishes() {
+		agent(cmp.Or(r.Next.Text, "its batch finishes it"))
+
+		return
+	}
+
+	switch r.Stage {
+	case StageDone:
+		return
+	case StageMergedUnfinished:
+		person("clean up the worktree")
+
+		return
+	case StageAsksWaiting:
+		person(moveAnswer)
+
+		return
+	case StageBlocked:
+		switch {
+		case len(r.BlockedBy) > 0:
+			blocked("waiting on " + strings.Join(r.BlockedBy, ", "))
+		case r.stopped():
+			person(stoppedText(r))
+		case r.Verdict == "rethink":
+			person("plan it again: judged rethink")
+		default:
+			blocked("judged " + r.Verdict)
+		}
+
+		return
+	}
+
+	switch {
+	case r.running():
+		agent(AgentMove(r.Run))
+
+		return
+	case r.Queued:
+		agent("queued in its batch")
+
+		return
+	}
+
+	switch p.Step {
+	case StepIdea:
+		switch {
+		case p.Left != "":
+			person(p.Left)
+		case p.Part > 1:
+			person("part " + strconv.Itoa(p.Part) + " is not started")
+		default:
+			person(moveStart)
+		}
+	case StepPlanned:
+		if r.Worktree != nil {
+			person("start the build")
+		} else {
+			person(moveStart)
+		}
+	case StepBuilt:
+		switch {
+		case behind > 0:
+			person("review it again: " + Plural(behind, "commit") + " after the review")
+		case r.open() && !r.PR.Draft:
+			r.reviewMove(p, "review it")
+		case r.Worktree != nil:
+			person("go on with the build")
+		default:
+			person("in progress")
+		}
+	case StepReviewed:
+		r.reviewedMove(p)
+	case StepReady:
+		switch {
+		case r.PR != nil && r.PR.Behind > 0:
+			person("refresh the description, then merge")
+		case r.PR == nil:
+			person("finish it: every subtask is done")
+		default:
+			person("sanity check and merge")
+		}
+	}
+}
+
+// reviewMove is a request waiting on a review: the reader's own move where
+// they are asked, someone else's where others are, else the row's person's.
+func (r *row) reviewMove(p *Progress, own string) {
+	switch {
+	case r.viewerReviews():
+		p.Mover, p.Who, p.Viewer, p.Move = MoverPerson, r.viewer, true, "review it"
+	case r.open() && len(r.PR.Reviewers) > 0:
+		p.Mover, p.Move = MoverBlocked, "waiting on a review by "+strings.Join(r.PR.Reviewers, ", ")
+	default:
+		p.Mover, p.Who, p.Move = MoverPerson, r.Who.Person, own
+	}
+}
+
+// reviewedMove is what a reviewed part still owes before it is ready.
+func (r *row) reviewedMove(p *Progress) {
+	person := func(text string) { p.Mover, p.Who, p.Move = MoverPerson, r.Who.Person, text }
+
+	switch rv := r.Review; {
+	case rv != nil && rv.RemoteOpen:
+		person("settle the remote review")
+	case rv != nil && rv.Open > 0:
+		person("settle " + Plural(rv.Open, "open finding"))
+	case rv != nil && rv.ChangesRequested > 0:
+		person("changes requested")
+	case r.open() && r.round() == 0 && len(r.PR.Reviewers) > 0:
+		r.reviewMove(p, "read the review")
+	case !r.open():
+		person("open the request")
+	case r.PR.Draft:
+		person("take it out of draft")
+	case r.PR.Mergeable == forge.Conflicts:
+		person("settle the conflicts with the base")
+	case r.PR.Mergeable == forge.Behind:
+		person("bring the base in")
+	case r.PR.Checks == forge.Red:
+		person("fix the red checks")
+	case r.PR.Checks == forge.Pending:
+		p.Mover, p.Move = MoverBlocked, "waiting on the checks"
+	case r.PR.Mergeable == forge.Blocked:
+		p.Mover, p.Move = MoverBlocked, "waiting on the host's merge rules"
+	case r.round() == 0:
+		r.reviewMove(p, "read the review")
+	default:
+		person("check why it cannot merge")
+	}
 }

@@ -174,3 +174,37 @@ func TestDefaultsMatchTheStylesheet(t *testing.T) {
 		}
 	}
 }
+
+// A block that went away is still a name a project may write: the layout
+// loads, the block draws nothing and is named once, and a page left with
+// no block shows its default ones.
+func TestAGoneBlockIsKnownAndNotDrawn(t *testing.T) {
+	t.Parallel()
+
+	d := Decl{Pages: map[string]PageDecl{
+		"home": {Blocks: []string{"mine", "runs"}},
+		"day":  {Blocks: []string{"runs"}},
+	}}
+
+	if bad := d.Check(); len(bad) != 0 {
+		t.Fatalf("a layout naming the gone block is refused: %q", bad)
+	}
+
+	r := Resolve(d, nil)
+
+	if len(r.Problems) != 2 || !strings.Contains(r.Problems[0], `the "runs" block is gone`) {
+		t.Errorf("problems = %q, want one line per page", r.Problems)
+	}
+
+	if home := r.Pages[0]; !slices.Equal(home.Blocks, []string{"mine"}) || slices.Contains(home.Catalog, "runs") {
+		t.Errorf("home = %+v", home)
+	}
+
+	if day := r.Pages[1]; !slices.Equal(day.Blocks, []string{"timeline", "cards", "moved", "left_out"}) {
+		t.Errorf("a day naming only the gone block = %+v, want its default blocks", day)
+	}
+
+	if bad := (Decl{Pages: map[string]PageDecl{"home": {Blocks: []string{"nope"}}}}).Check(); len(bad) != 1 {
+		t.Errorf("an unknown block: %q", bad)
+	}
+}

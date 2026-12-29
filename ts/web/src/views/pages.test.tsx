@@ -36,7 +36,7 @@ import {
   SubtaskSchema,
 } from "../../../gen/f10/v1/runs_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
-import { landing, signIn } from "../app";
+import { landing, placeOf, signIn } from "../app";
 import { caller, forgetToken, loopback, takeCode, token } from "../session";
 import { api, homeOrder, nextTask, rememberTitles, runs, setProject } from "../store";
 import { askTitle } from "../notify";
@@ -45,7 +45,6 @@ import { Started, startReply } from "./Start";
 import { DemoView, nextHref } from "./Demo";
 import { entries, HomeList, matches, orderOf, split } from "./Home";
 import { Login } from "./Login";
-import { RunCard } from "./Status";
 import { CardBody, seriesOf, settled, TaskView } from "./Task";
 
 const P = "github.com/acme/widgets";
@@ -529,17 +528,12 @@ describe("a task's page", () => {
 
 describe("no bare number", () => {
   it("is shown by any page while the title is known", () => {
-    const status = create(RunStatusSchema, {
-      run: create(RunSchema, { task: "FT-2", root: "/c/widgets.FT-2-x" }),
-      shipment: create(ShipmentSchema, { task: "FT-2", title: "Three quick repairs", pr: "https://example.com/acme/widgets/pull/34" }),
-    });
     rememberTitles(P, [], [{ number: 34, title: "Repair three things" }]);
     caller.value = create(CallerSchema, { local: true });
 
     const pages = [
       mount(<HomeList board={board} project={P} query="" found={[ref("FT-90", "Shipped last month")]} />),
       mount(<CardBody card={fullCard} project={P} />),
-      mount(<RunCard status={status} />),
     ];
     for (const page of pages) {
       const text = bare(page);
@@ -716,12 +710,20 @@ describe("pages that write a task themselves", () => {
 });
 
 describe("landing", () => {
-  it("is the home of the project last opened, else the runs", () => {
+  it("is the home of the project last opened, else the reader's day, else the inbox", () => {
     caller.value = create(CallerSchema, { local: true });
-    expect(landing()).toBe("/runs");
+    expect(landing()).toBe("/me");
     setProject(P);
     expect(landing()).toBe("/project");
     caller.value = create(CallerSchema, { procedures: [] });
-    expect(landing()).toBe("/runs");
+    expect(landing()).toBe("/inbox");
+  });
+
+  it("stands in for the Runs page, which is gone, and any path no page has", () => {
+    caller.value = create(CallerSchema, { local: true });
+    setProject(P);
+    expect(placeOf("/runs")).toBe("/project");
+    expect(placeOf("/nowhere")).toBe("/project");
+    expect(placeOf("/day")).toBe("/day");
   });
 });

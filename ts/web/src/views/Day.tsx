@@ -15,13 +15,13 @@ import { api, boardChanged, dayChanged, failing, project as current, projects, r
 import { NextLine } from "./Board";
 import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, TaskList, useFollow } from "./common";
 import { PickLine } from "./Pick";
-import { ProjectRuns } from "./Status";
+import { Bar } from "./Bar";
 
 type Change = DayChange;
 
 /** The Day's blocks as built in, and every block it can draw. */
 export const DAY_BLOCKS = ["timeline", "cards", "moved", "left_out"];
-export const DAY_KNOWN = ["timeline", "cards", "moved", "left_out", "runs"];
+export const DAY_KNOWN = ["timeline", "cards", "moved", "left_out"];
 
 /** The shortest text the ledger is asked for a task to add, and how long typing must pause first. */
 const FIND_MIN = 2;
@@ -330,8 +330,13 @@ function TaskCard(props: { day: Day; task: DayTask; index: number; project: stri
           after <TaskList tasks={task.after} project={project} />
         </p>
       )}
-      {planned(task) && task.stage && <p class="muted small">now {task.stage}</p>}
-      {planned(task) && <NextLine next={task.next} />}
+      {/* a finished task keeps its bar while a declared part leaves work, or to list its earlier parts */}
+      {task.progress && (planned(task) || task.progress.step !== "done" || task.progress.parts.length > 0) && (
+        <Bar progress={task.progress} project={project} parts />
+      )}
+      {planned(task) && !task.progress && task.stage && <p class="muted small">now {task.stage}</p>}
+      {planned(task) &&
+        (task.progress ? task.next?.command && <NextLine next={{ ...task.next, text: "" }} /> : <NextLine next={task.next} />)}
       {actions && planned(task) && <Controls day={day} task={task} index={index} actions={actions} />}
     </li>
   );
@@ -439,7 +444,6 @@ export function DayBody(props: {
         </ul>
       </div>
     ),
-    runs: <ProjectRuns key="runs" project={project} />,
   };
   return (
     <>

@@ -267,6 +267,11 @@ func landMerge(ctx context.Context, w io.Writer, in FinishInput, d finishDecisio
 		l.end.PR = p.Number
 	}
 
+	// the board reads a declared part here once the merged PR left its window
+	if s, ok := trace.ParseState(d.pull.Body); ok && s.Part && !unpushed {
+		l.end.Part, l.end.Left = true, s.Left
+	}
+
 	notes = textx.AppendNote(notes, d.loreNote)
 
 	recordLanded()

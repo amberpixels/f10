@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "generated_at": "2026-10-23T12:00:00Z",
   "view": "state",
   "project": {
@@ -60,6 +60,11 @@
       "last_activity": "2026-10-23T11:59:00Z",
       "next": {
         "text": "at judge"
+      },
+      "progress": {
+        "step": "reviewed",
+        "mover": "agent",
+        "move": "at judge (6 of 7)"
       }
     },
     {
@@ -92,6 +97,11 @@
       "last_activity": "2026-10-23T11:59:00Z",
       "next": {
         "text": "at review:local"
+      },
+      "progress": {
+        "step": "reviewed",
+        "mover": "agent",
+        "move": "at review:local (5 of 7)"
       }
     },
     {
@@ -114,6 +124,11 @@
       "last_activity": "2026-10-23T11:59:00Z",
       "next": {
         "command": "/f10:status FT-3"
+      },
+      "progress": {
+        "step": "planned",
+        "mover": "agent",
+        "move": "at judge"
       }
     },
     {
@@ -136,6 +151,11 @@
       "last_activity": "2026-10-23T11:59:00Z",
       "next": {
         "command": "/f10:status FT-1"
+      },
+      "progress": {
+        "step": "planned",
+        "mover": "agent",
+        "move": "at judge (1 of 7)"
       }
     }
   ]

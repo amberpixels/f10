@@ -1,0 +1,76 @@
+{
+  "version": 5,
+  "generated_at": "2026-10-23T12:00:00Z",
+  "view": "state",
+  "project": {
+    "id": "github.com/acme/widgets",
+    "name": "widgets",
+    "host": "gh",
+    "checkout": "/code/widgets",
+    "remote": false
+  },
+  "window": {
+    "since": "2026-10-16T12:00:00Z"
+  },
+  "sources": [
+    {
+      "name": "host",
+      "ok": true,
+      "took_ms": 0
+    },
+    {
+      "name": "tracker",
+      "ok": true,
+      "took_ms": 0
+    },
+    {
+      "name": "local",
+      "ok": true,
+      "took_ms": 0
+    }
+  ],
+  "rows": [
+    {
+      "key": "FT-1",
+      "stage": "pr-open",
+      "stage_from": "guessed",
+      "who": {
+        "author": "ann",
+        "person": "ann"
+      },
+      "where": {
+        "pr": {
+          "number": 12,
+          "title": "FT-1: thing",
+          "url": "https://github.com/acme/widgets/pull/12",
+          "state": "open",
+          "head": "FT-1/fix",
+          "base": "main"
+        },
+        "branch": "FT-1/fix"
+      },
+      "last_activity": "2026-10-20T10:00:00Z",
+      "next": {
+        "command": "/f10:review FT-1"
+      },
+      "progress": {
+        "step": "built",
+        "mover": "person",
+        "who": "ann",
+        "move": "review it",
+        "part": 3,
+        "parts": [
+          {
+            "number": 8,
+            "merged_at": "2026-09-01T10:00:00Z"
+          },
+          {
+            "number": 10,
+            "url": "https://github.com/acme/widgets/pull/10",
+            "merged_at": "2026-10-20T10:00:00Z"
+          }
+        ]
+      }
+    }
+  ]
+}

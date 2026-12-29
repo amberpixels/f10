@@ -34,6 +34,53 @@ type State struct {
 	After  string   `json:"after,omitempty"`
 	Head   string   `json:"head,omitempty"`
 	Text   string   `json:"text,omitempty"`
+	// Part says the request delivers part of its task, which stays open
+	// after the merge, and Left is the line on what the task still owes
+	Part bool   `json:"part,omitempty"`
+	Left string `json:"left,omitempty"`
+}
+
+// leftMax caps the line on what is left: the block is one line of a body.
+const leftMax = 200
+
+// CleanLeft is a line the block can hold: one line, with none of the
+// characters that would end the block or its JSON object early.
+func CleanLeft(s string) string {
+	s = strings.Map(func(r rune) rune {
+		switch r {
+		case '{', '}', '<', '>':
+			return -1
+		case '\n', '\r', '\t':
+			return ' '
+		}
+
+		return r
+	}, s)
+
+	s = strings.Join(strings.Fields(s), " ")
+	if r := []rune(s); len(r) > leftMax {
+		s = strings.TrimSpace(string(r[:leftMax]))
+	}
+
+	return s
+}
+
+// Declare sets or clears the part declaration in body's block. A body
+// with no block comes back as it is, with false.
+func Declare(body string, part bool, left string) (string, bool, error) {
+	s, ok := ParseState(body)
+	if !ok {
+		return body, false, nil
+	}
+
+	s.Part, s.Left = part, ""
+	if part {
+		s.Left = CleanLeft(left)
+	}
+
+	out, err := PutState(body, s)
+
+	return out, err == nil, err
 }
 
 // Update is what one rewrite changes. Step, Task, Riders and After are
@@ -100,6 +147,8 @@ func ParseState(body string) (State, bool) {
 	if !textRe.MatchString(s.Text) {
 		s.Text = ""
 	}
+
+	s.Left = CleanLeft(s.Left)
 
 	return s, true
 }
@@ -202,6 +251,8 @@ func Merge(prev State, u Update) State {
 		After:  u.After,
 		Head:   cmp.Or(u.Head, prev.Head),
 		Text:   prev.Text,
+		Part:   prev.Part,
+		Left:   prev.Left,
 	}
 
 	if u.Round != nil {

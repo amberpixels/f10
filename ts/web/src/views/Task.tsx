@@ -17,6 +17,7 @@ import { href } from "../router";
 import { caller, can } from "../session";
 import { api, openAsks, rememberTitles, runs } from "../store";
 import { Actions, taskAsks } from "./Actions";
+import { Bar } from "./Bar";
 import { NextLine } from "./Board";
 import {
   Checks,
@@ -226,6 +227,46 @@ function offersAnswer(card: TaskCard): boolean {
 }
 
 /** RunRead is one answer of the run status, and key names the task it answers for. */
+/**
+ * PartTick declares the task's open request part one: the merge then leaves
+ * the task open, and its bar says what is left. Unticking takes it back.
+ */
+export function PartTick(props: { card: TaskCard; project: string; task: string; done: () => void }) {
+  const declared = !!props.card.progress?.declared;
+  const [left, setLeft] = useState(props.card.progress?.left ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const send = async (undo: boolean) => {
+    setBusy(true);
+    setError("");
+    try {
+      await api.runs.declarePart({ project: props.project, task: props.task, undo, left: undo ? "" : left.trim() });
+      props.done();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section class="section part-tick">
+      <label>
+        <input type="checkbox" checked={declared} disabled={busy} onChange={() => void send(declared)} /> This PR is part
+        one: the task stays open after it merges
+      </label>
+      {!declared && (
+        <label class="small">
+          What is left, in one line (optional)
+          <input name="left" value={left} disabled={busy} onInput={(e) => setLeft((e.target as HTMLInputElement).value)} />
+        </label>
+      )}
+      {error && <p class="error">{error}</p>}
+    </section>
+  );
+}
+
 type RunRead = { key: string; status: RunStatus | null; subtasks: Subtask[]; error: string };
 
 /** ownRun is the reply's first run that is the task's own: one that names another task is not. */
@@ -377,10 +418,11 @@ export function TaskView(props: { root: string; task: string }) {
         {error && <p class="error">{error}</p>}
         <p class="small">
           <a href={href("/project", { p: root })}>All tasks</a>
-          {card?.stage && <span class="tag">{card.stage}</span>}
+          {card?.stage && !card.progress && <span class="tag">{card.stage}</span>}
           {card && <StaleTag source="tracker" />}
           {card?.pr && <StaleTag source="host" />}
         </p>
+        <Bar progress={card?.progress} project={root} parts />
         <SourceNotice />
         {url && (
           <p>
@@ -398,7 +440,7 @@ export function TaskView(props: { root: string; task: string }) {
         {run?.error && <p class="error">{run.error}</p>}
         {status && <Stopped status={status} />}
         {status && <Checks status={status} />}
-        {!r && <NextLine next={card?.next} />}
+        {!r && (card?.progress ? card.next?.command && <NextLine next={{ ...card.next, text: "" }} /> : <NextLine next={card?.next} />)}
         {/* the card answers the ask itself where it offers to, and the inbox does otherwise */}
         {r?.ask && !(card && offersAnswer(card)) && (
           <p>
@@ -407,6 +449,9 @@ export function TaskView(props: { root: string; task: string }) {
         )}
       </section>
       {card && <Actions card={card} project={root} done={() => setActed((n) => n + 1)} />}
+      {card?.partOpen && can(c, P.declarePart) && (
+        <PartTick card={card} project={root} task={task} done={() => setActed((n) => n + 1)} />
+      )}
       {subtasks.length > 0 && <Subtasks subtasks={subtasks} project={root} />}
       {card && <CardBody card={card} project={root} live={!!status?.shipment?.pr} />}
       {status && status.gates.length > 0 && (

@@ -145,7 +145,7 @@ func runBoardFixture(
 
 	f.Absent = append(
 		f.Absent,
-		"git log --no-show-signature --format=%H %ae",
+		"git log --no-show-signature --format=%H %ae %ct",
 		"git config --get-regexp",
 		"git symbolic-ref",
 		"git for-each-ref",

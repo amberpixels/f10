@@ -88,6 +88,9 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      A rider the PR delivers only in part gets `Part of #12`, judged against that rider's criteria in the plan's `## Riders` section, or in the rider's own plan when it has one.
      A batch's or the watcher's finish follows these lines unasked: a rider under `Closes` closes on merge, and one under `Part of` stays open.
      An interactive `f10 finish` offers the same choice as its default and asks for it with `--close` (exit 7 without it).
+   - **A lead delivered in part.** When the user says this PR is part one, or the plan leaves a part of the lead for a later PR, declare it once the PR is open: `f10 pr part --left "<what the task still owes, in one line>"`.
+     The merge then leaves the task open on any tracker, and the task's bar shows that line as what is left.
+     `f10 pr part --undo` takes it back.
    - **A regression.** When the plan has a `Regression of:` line, the body carries one line saying the same for a reader.
      The line gives the origin task as a link carrying its title, how its review let the fault through, and how sure the attribution is.
      An example is "Regression of [FT-414: Retry failed uploads](url): missed in review, confirmed".

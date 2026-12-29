@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "generated_at": "2026-10-23T12:00:00Z",
   "view": "state",
   "project": {
@@ -52,6 +52,11 @@
       ],
       "next": {
         "text": "waiting on FT-1"
+      },
+      "progress": {
+        "step": "built",
+        "mover": "blocked",
+        "move": "waiting on FT-1"
       }
     },
     {
@@ -84,6 +89,12 @@
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {
         "command": "/f10:review FT-1"
+      },
+      "progress": {
+        "step": "built",
+        "mover": "person",
+        "who": "ann",
+        "move": "review it"
       }
     }
   ]

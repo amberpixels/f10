@@ -19,7 +19,6 @@ import { Login } from "./views/Login";
 import { Me } from "./views/Me";
 import { PickView } from "./views/Pick";
 import { Start } from "./views/Start";
-import { Status } from "./views/Status";
 import { TaskView } from "./views/Task";
 
 export type Tab = { path: string; label: string; show: boolean; badge?: number };
@@ -30,7 +29,6 @@ function tabs(): Tab[] {
     { path: "/me", label: "My day", show: can(c, P.days) },
     { path: "/project", label: "Home", show: can(c, P.board) },
     { path: "/day", label: "Day", show: can(c, P.day) },
-    { path: "/runs", label: "Runs", show: can(c, P.status) },
     { path: "/agents", label: "Agents", show: can(c, P.listAgents) && can(c, P.listWorkspaces) },
     { path: "/inbox", label: "Inbox", show: can(c, P.listAsks), badge: openAsks.value?.length },
     { path: "/board", label: "Changes", show: can(c, P.board) },
@@ -40,7 +38,7 @@ function tabs(): Tab[] {
 }
 
 /** barFirst is the pages a phone's bottom bar keeps, most used first. */
-const barFirst = ["/me", "/day", "/runs", "/inbox"];
+const barFirst = ["/me", "/day", "/project", "/inbox"];
 
 /**
  * barOf splits the tabs for a phone's bottom bar, which fits five entries:
@@ -57,17 +55,27 @@ export function barOf(all: Tab[]): { bar: Tab[]; more: Tab[] } {
 }
 
 /** landing is the page `/` shows: the home of the project last opened, else
- * the runs, which need no project picked. */
+ * the reader's own day or the inbox, which need no project picked. */
 export function landing(): string {
-  return project.value && can(caller.value, P.board) ? "/project" : "/runs";
+  const c = caller.value;
+  if (project.value && can(c, P.board)) return "/project";
+  return can(c, P.days) ? "/me" : "/inbox";
 }
+
+/** placeOf is the page a path shows. `/` and a path no page has, the old
+ * Runs page's among them, show the landing page. */
+export function placeOf(path: string): string {
+  return PAGES.includes(path) ? path : landing();
+}
+
+const PAGES = ["/project", "/me", "/day", "/pick", "/inbox", "/agents", "/board", "/start", "/capture", "/task", "/demo", "/artifact"];
 
 function Page() {
   const { path, q } = route.value;
   const get = (k: string) => q.get(k) ?? "";
   // a link made before the pages shared one name for the project says root
   const proj = get("p") || get("root");
-  switch (path === "/" ? landing() : path) {
+  switch (placeOf(path)) {
     case "/project":
       return <Home project={proj} />;
     case "/me":
@@ -93,7 +101,7 @@ function Page() {
     case "/artifact":
       return <ArtifactView root={proj} task={get("t")} kind={get("k")} name={get("n")} />;
     default:
-      return <Status />;
+      return <Inbox />;
   }
 }
 
@@ -107,7 +115,7 @@ function TabLink({ tab, here }: { tab: Tab; here: string }) {
 }
 
 function Nav() {
-  const here = route.value.path === "/" ? landing() : route.value.path;
+  const here = placeOf(route.value.path);
   return (
     <nav class="tabs">
       {tabs().map((t) => (
@@ -119,7 +127,7 @@ function Nav() {
 
 /** BottomNav is the phone's bar: the pages that fit, and the rest in a panel "More" opens. */
 export function BottomNav() {
-  const here = route.value.path === "/" ? landing() : route.value.path;
+  const here = placeOf(route.value.path);
   // the panel is open on the page it was opened on, so moving on closes it
   const [openOn, setOpenOn] = useState("");
   const open = openOn === here;

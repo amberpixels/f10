@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "generated_at": "2026-10-23T12:00:00Z",
   "view": "state",
   "project": {
@@ -55,6 +55,12 @@
       "last_activity": "2026-10-20T11:00:00Z",
       "next": {
         "text": "open, no review yet"
+      },
+      "progress": {
+        "step": "built",
+        "mover": "person",
+        "who": "someone",
+        "move": "review it"
       }
     },
     {
@@ -89,6 +95,12 @@
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {
         "command": "/f10:review FT-2"
+      },
+      "progress": {
+        "step": "built",
+        "mover": "person",
+        "who": "Bob Ray",
+        "move": "review it"
       }
     },
     {
@@ -111,6 +123,12 @@
       "where": {},
       "next": {
         "command": "f10 start FT-1"
+      },
+      "progress": {
+        "step": "idea",
+        "mover": "person",
+        "who": "Ann Lee",
+        "move": "start it"
       }
     },
     {
@@ -127,6 +145,11 @@
       "where": {},
       "next": {
         "command": "f10 start FT-3"
+      },
+      "progress": {
+        "step": "idea",
+        "mover": "person",
+        "move": "start it"
       }
     }
   ]

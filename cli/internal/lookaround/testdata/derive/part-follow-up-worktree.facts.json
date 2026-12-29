@@ -1,0 +1,64 @@
+{
+  "Project": {
+    "ID": "github.com/acme/widgets",
+    "Name": "widgets",
+    "Host": "gh",
+    "Checkout": "/code/widgets"
+  },
+  "Prefix": "FT",
+  "Tasks": [],
+  "PRs": [],
+  "Sources": [
+    {
+      "Name": "host",
+      "OK": true,
+      "TookMS": 5
+    },
+    {
+      "Name": "tracker",
+      "OK": true,
+      "TookMS": 3
+    },
+    {
+      "Name": "local",
+      "OK": true,
+      "Skipped": false,
+      "TookMS": 1
+    }
+  ],
+  "Local": {
+    "Runs": [],
+    "Worktrees": [
+      {
+        "Path": "/code/widgets.FT-1-fix",
+        "Branch": "FT-1/fix",
+        "Ahead": 1,
+        "Tip": "2026-10-22T09:00:00Z"
+      }
+    ],
+    "Branches": {
+      "FT-1/fix": {
+        "Task": "FT-1"
+      }
+    },
+    "Plans": {},
+    "Archived": {},
+    "Findings": {},
+    "Verdicts": {},
+    "Finished": {
+      "FT-1": true
+    },
+    "Workspaces": {},
+    "Series": {
+      "FT-1": [
+        {
+          "PR": 10,
+          "At": "2026-09-01T10:00:00Z"
+        }
+      ]
+    },
+    "FinishedAt": {
+      "FT-1": "2026-09-01T11:00:00Z"
+    }
+  }
+}

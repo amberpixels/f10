@@ -149,6 +149,17 @@ func Command() *cli.Command {
 				Action: runPREdit,
 			},
 			{
+				Name: "part",
+				Usage: "declare that an open PR/MR delivers part of its task, so the merge leaves the task open " +
+					"and its bar shows what is left",
+				ArgsUsage: "[PR | task-id]",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "left", Usage: "one `LINE` on what the task still owes after this part"},
+					&cli.BoolFlag{Name: "undo", Usage: "take the declaration back: the merge finishes the task again"},
+				},
+				Action: runPRPart,
+			},
+			{
 				Name: "comment",
 				Usage: "post the markdown on stdin as a comment on an open PR/MR and print its url; " +
 					"one already posted with that text is not posted again",

@@ -52,3 +52,29 @@ func TestLoreSeries(t *testing.T) {
 		t.Errorf("LoreSeries = %v, want %v", got, want)
 	}
 }
+
+// A declared part and its line survive the closed file, colons in the line
+// included, and a series that declared none reads as none.
+func TestSeriesEndKeepsThePartDeclaration(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+
+	want := SeriesEnd{PR: 12, Head: "abc", Part: true, Left: "the CLI half: flags and docs"}
+	if err := want.Write(dir); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := ReadSeriesEnd(dir); !got.Part || got.Left != want.Left || got.PR != 12 {
+		t.Errorf("read back %+v, want the part and its line", got)
+	}
+
+	plain := t.TempDir()
+	if err := (SeriesEnd{PR: 13, Head: "def", Left: "ignored"}).Write(plain); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := ReadSeriesEnd(plain); got.Part || got.Left != "" {
+		t.Errorf("a series with no declaration reads %+v", got)
+	}
+}

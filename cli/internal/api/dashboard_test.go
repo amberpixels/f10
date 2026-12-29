@@ -88,14 +88,19 @@ func TestGetDashboardDeclared(t *testing.T) {
 		t.Errorf("theme = %v", theme)
 	}
 
-	if _, kept := theme.GetColors()["ok"]; kept || len(d.GetProblems()) != 1 ||
-		!strings.Contains(d.GetProblems()[0], "dashboard.theme.colors.ok") {
-		t.Errorf("a wrong colour: colors %v, problems %q", theme.GetColors(), d.GetProblems())
+	// the runs block is gone: a layout that names it still loads, draws
+	// the rest, and is told so once per page
+	if _, kept := theme.GetColors()["ok"]; kept || len(d.GetProblems()) != 3 ||
+		!strings.Contains(d.GetProblems()[0], "dashboard.theme.colors.ok") ||
+		!strings.Contains(d.GetProblems()[1], `dashboard.pages.home.blocks: the "runs" block is gone`) ||
+		!strings.Contains(d.GetProblems()[2], `dashboard.pages.day.blocks: the "runs" block is gone`) {
+		t.Errorf("problems %q, colors %v", d.GetProblems(), theme.GetColors())
 	}
 
 	home, day := d.GetPages()[0], d.GetPages()[1]
-	if !slices.Equal(home.GetBlocks(), []string{"runs", "mine"}) ||
-		!slices.Equal(day.GetBlocks(), []string{"cards", "runs"}) ||
+	if !slices.Equal(home.GetBlocks(), []string{"mine"}) ||
+		!slices.Equal(day.GetBlocks(), []string{"cards"}) ||
+		slices.Contains(home.GetCatalog(), "runs") ||
 		day.GetTemplate() != "day.html" ||
 		!slices.Contains(day.GetCatalog(), "timeline") {
 		t.Errorf("pages = %v", d.GetPages())

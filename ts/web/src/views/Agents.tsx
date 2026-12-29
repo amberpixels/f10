@@ -10,7 +10,7 @@ import { caller, can } from "../session";
 import { agents, agentsError, agentsShown, api, openAsks, refreshAgents, runs, workspaces } from "../store";
 import { Section, TaskLink } from "./common";
 import { useForm } from "./Start";
-import { runState, taskOf } from "./Status";
+import { runState, taskOf } from "./runs";
 
 export type AgentRow = {
   name: string;

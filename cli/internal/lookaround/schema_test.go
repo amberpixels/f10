@@ -48,7 +48,8 @@ func TestSchemaMatchesTypes(t *testing.T) {
 		"Who": reflect.TypeFor[Who](), "Where": reflect.TypeFor[Where](), "PRRef": reflect.TypeFor[PRRef](),
 		"ReviewFacts": reflect.TypeFor[ReviewFacts](), "Next": reflect.TypeFor[Next](),
 		"Feed": reflect.TypeFor[Feed](), "FeedRow": reflect.TypeFor[FeedRow](), "Quiet": reflect.TypeFor[Quiet](),
-		"RelatedPR": reflect.TypeFor[RelatedPR](),
+		"RelatedPR": reflect.TypeFor[RelatedPR](), "Progress": reflect.TypeFor[Progress](),
+		"Part": reflect.TypeFor[Part](),
 	} {
 		def, ok := s.Defs[name]
 		if !ok {
