@@ -406,6 +406,7 @@ type Event struct {
 	//	*Event_TaskStatusChanged
 	//	*Event_CandidateMarked
 	//	*Event_TaskSignoff
+	//	*Event_ServiceChanged
 	Payload       isEvent_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -828,6 +829,15 @@ func (x *Event) GetTaskSignoff() *TaskSignoff {
 	return nil
 }
 
+func (x *Event) GetServiceChanged() *ServiceChanged {
+	if x != nil {
+		if x, ok := x.Payload.(*Event_ServiceChanged); ok {
+			return x.ServiceChanged
+		}
+	}
+	return nil
+}
+
 type isEvent_Payload interface {
 	isEvent_Payload()
 }
@@ -977,6 +987,10 @@ type Event_TaskSignoff struct {
 	TaskSignoff *TaskSignoff `protobuf:"bytes,45,opt,name=task_signoff,json=taskSignoff,proto3,oneof"`
 }
 
+type Event_ServiceChanged struct {
+	ServiceChanged *ServiceChanged `protobuf:"bytes,46,opt,name=service_changed,json=serviceChanged,proto3,oneof"`
+}
+
 func (*Event_RunStarted) isEvent_Payload() {}
 
 func (*Event_StepEntered) isEvent_Payload() {}
@@ -1048,6 +1062,8 @@ func (*Event_TaskStatusChanged) isEvent_Payload() {}
 func (*Event_CandidateMarked) isEvent_Payload() {}
 
 func (*Event_TaskSignoff) isEvent_Payload() {}
+
+func (*Event_ServiceChanged) isEvent_Payload() {}
 
 // AgentProfile is the profile f10 started the agent with; an empty segment
 // was left to the agent's default.
@@ -4664,6 +4680,105 @@ func (*TaskSignoff_Needs) isTaskSignoff_Change() {}
 
 func (*TaskSignoff_Given) isTaskSignoff_Change() {}
 
+// ServiceChanged is ledger kind service_changed: a service of the project
+// reached a state, as its wrapper wrote it.
+type ServiceChanged struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Service string                 `protobuf:"bytes,1,opt,name=service,proto3" json:"service,omitempty"`
+	// task is empty for a shared service.
+	Task string `protobuf:"bytes,2,opt,name=task,proto3" json:"task,omitempty"`
+	// state is starting, ready, exited or stopped.
+	State string `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
+	Port  int32  `protobuf:"varint,4,opt,name=port,proto3" json:"port,omitempty"`
+	// by is who asked for the start, in a word.
+	By string `protobuf:"bytes,5,opt,name=by,proto3" json:"by,omitempty"`
+	// code is the command's exit code, for exited.
+	Code int32 `protobuf:"varint,6,opt,name=code,proto3" json:"code,omitempty"`
+	// run names the run.
+	Run           string `protobuf:"bytes,7,opt,name=run,proto3" json:"run,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ServiceChanged) Reset() {
+	*x = ServiceChanged{}
+	mi := &file_f10_v1_events_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ServiceChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ServiceChanged) ProtoMessage() {}
+
+func (x *ServiceChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_events_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ServiceChanged.ProtoReflect.Descriptor instead.
+func (*ServiceChanged) Descriptor() ([]byte, []int) {
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *ServiceChanged) GetService() string {
+	if x != nil {
+		return x.Service
+	}
+	return ""
+}
+
+func (x *ServiceChanged) GetTask() string {
+	if x != nil {
+		return x.Task
+	}
+	return ""
+}
+
+func (x *ServiceChanged) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *ServiceChanged) GetPort() int32 {
+	if x != nil {
+		return x.Port
+	}
+	return 0
+}
+
+func (x *ServiceChanged) GetBy() string {
+	if x != nil {
+		return x.By
+	}
+	return ""
+}
+
+func (x *ServiceChanged) GetCode() int32 {
+	if x != nil {
+		return x.Code
+	}
+	return 0
+}
+
+func (x *ServiceChanged) GetRun() string {
+	if x != nil {
+		return x.Run
+	}
+	return ""
+}
+
 var File_f10_v1_events_proto protoreflect.FileDescriptor
 
 const file_f10_v1_events_proto_rawDesc = "" +
@@ -4689,7 +4804,7 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x05kinds\x18\x05 \x03(\tR\x05kinds\"R\n" +
 	"\x13WatchEventsResponse\x12#\n" +
 	"\x05event\x18\x01 \x01(\v2\r.f10.v1.EventR\x05event\x12\x16\n" +
-	"\x06cursor\x18\x02 \x01(\tR\x06cursor\"\xc9\x12\n" +
+	"\x06cursor\x18\x02 \x01(\tR\x06cursor\"\x8c\x13\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x18\n" +
@@ -4744,7 +4859,8 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x0frequest_changed\x18* \x01(\v2\x16.f10.v1.RequestChangedH\x00R\x0erequestChanged\x12K\n" +
 	"\x13task_status_changed\x18+ \x01(\v2\x19.f10.v1.TaskStatusChangedH\x00R\x11taskStatusChanged\x12D\n" +
 	"\x10candidate_marked\x18, \x01(\v2\x17.f10.v1.CandidateMarkedH\x00R\x0fcandidateMarked\x128\n" +
-	"\ftask_signoff\x18- \x01(\v2\x13.f10.v1.TaskSignoffH\x00R\vtaskSignoffB\t\n" +
+	"\ftask_signoff\x18- \x01(\v2\x13.f10.v1.TaskSignoffH\x00R\vtaskSignoff\x12A\n" +
+	"\x0fservice_changed\x18. \x01(\v2\x16.f10.v1.ServiceChangedH\x00R\x0eserviceChangedB\t\n" +
 	"\apayload\"P\n" +
 	"\fAgentProfile\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x14\n" +
@@ -5051,7 +5167,15 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x05needs\x18\x02 \x01(\tH\x00R\x05needs\x12\x16\n" +
 	"\x05given\x18\x03 \x01(\bH\x00R\x05given\x12\x0e\n" +
 	"\x02by\x18\x04 \x01(\tR\x02byB\b\n" +
-	"\x06change2\x91\x01\n" +
+	"\x06change\"\x9e\x01\n" +
+	"\x0eServiceChanged\x12\x18\n" +
+	"\aservice\x18\x01 \x01(\tR\aservice\x12\x12\n" +
+	"\x04task\x18\x02 \x01(\tR\x04task\x12\x14\n" +
+	"\x05state\x18\x03 \x01(\tR\x05state\x12\x12\n" +
+	"\x04port\x18\x04 \x01(\x05R\x04port\x12\x0e\n" +
+	"\x02by\x18\x05 \x01(\tR\x02by\x12\x12\n" +
+	"\x04code\x18\x06 \x01(\x05R\x04code\x12\x10\n" +
+	"\x03run\x18\a \x01(\tR\x03run2\x91\x01\n" +
 	"\fEventService\x12H\n" +
 	"\vWatchEvents\x12\x1a.f10.v1.WatchEventsRequest\x1a\x1b.f10.v1.WatchEventsResponse0\x01\x127\n" +
 	"\x06Follow\x12\x15.f10.v1.FollowRequest\x1a\x16.f10.v1.FollowResponseB\x83\x01\n" +
@@ -5070,7 +5194,7 @@ func file_f10_v1_events_proto_rawDescGZIP() []byte {
 	return file_f10_v1_events_proto_rawDescData
 }
 
-var file_f10_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 51)
+var file_f10_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
 var file_f10_v1_events_proto_goTypes = []any{
 	(*FollowRequest)(nil),         // 0: f10.v1.FollowRequest
 	(*FollowResponse)(nil),        // 1: f10.v1.FollowResponse
@@ -5121,20 +5245,21 @@ var file_f10_v1_events_proto_goTypes = []any{
 	(*TaskStatusChanged)(nil),     // 46: f10.v1.TaskStatusChanged
 	(*CandidateMarked)(nil),       // 47: f10.v1.CandidateMarked
 	(*TaskSignoff)(nil),           // 48: f10.v1.TaskSignoff
-	nil,                           // 49: f10.v1.Usage.ByModelEntry
-	nil,                           // 50: f10.v1.ReviewRoundOpened.CategoriesEntry
-	(*CallerContext)(nil),         // 51: f10.v1.CallerContext
-	(*timestamppb.Timestamp)(nil), // 52: google.protobuf.Timestamp
-	(*v1.AskRaised)(nil),          // 53: agents.v1.AskRaised
-	(*v1.AskAnswered)(nil),        // 54: agents.v1.AskAnswered
+	(*ServiceChanged)(nil),        // 49: f10.v1.ServiceChanged
+	nil,                           // 50: f10.v1.Usage.ByModelEntry
+	nil,                           // 51: f10.v1.ReviewRoundOpened.CategoriesEntry
+	(*CallerContext)(nil),         // 52: f10.v1.CallerContext
+	(*timestamppb.Timestamp)(nil), // 53: google.protobuf.Timestamp
+	(*v1.AskRaised)(nil),          // 54: agents.v1.AskRaised
+	(*v1.AskAnswered)(nil),        // 55: agents.v1.AskAnswered
 }
 var file_f10_v1_events_proto_depIdxs = []int32{
-	51, // 0: f10.v1.FollowRequest.caller:type_name -> f10.v1.CallerContext
+	52, // 0: f10.v1.FollowRequest.caller:type_name -> f10.v1.CallerContext
 	2,  // 1: f10.v1.FollowResponse.sources:type_name -> f10.v1.FollowedSource
-	52, // 2: f10.v1.FollowedSource.answered_at:type_name -> google.protobuf.Timestamp
-	52, // 3: f10.v1.FollowedSource.limited_until:type_name -> google.protobuf.Timestamp
+	53, // 2: f10.v1.FollowedSource.answered_at:type_name -> google.protobuf.Timestamp
+	53, // 3: f10.v1.FollowedSource.limited_until:type_name -> google.protobuf.Timestamp
 	5,  // 4: f10.v1.WatchEventsResponse.event:type_name -> f10.v1.Event
-	52, // 5: f10.v1.Event.at:type_name -> google.protobuf.Timestamp
+	53, // 5: f10.v1.Event.at:type_name -> google.protobuf.Timestamp
 	9,  // 6: f10.v1.Event.run_started:type_name -> f10.v1.RunStarted
 	10, // 7: f10.v1.Event.step_entered:type_name -> f10.v1.StepEntered
 	11, // 8: f10.v1.Event.task_finished:type_name -> f10.v1.TaskFinished
@@ -5157,8 +5282,8 @@ var file_f10_v1_events_proto_depIdxs = []int32{
 	29, // 25: f10.v1.Event.regression_found:type_name -> f10.v1.RegressionFound
 	30, // 26: f10.v1.Event.regression_claimed:type_name -> f10.v1.RegressionClaimed
 	34, // 27: f10.v1.Event.claim:type_name -> f10.v1.Claim
-	53, // 28: f10.v1.Event.ask_raised:type_name -> agents.v1.AskRaised
-	54, // 29: f10.v1.Event.ask_answered:type_name -> agents.v1.AskAnswered
+	54, // 28: f10.v1.Event.ask_raised:type_name -> agents.v1.AskRaised
+	55, // 29: f10.v1.Event.ask_answered:type_name -> agents.v1.AskAnswered
 	33, // 30: f10.v1.Event.watch_reported:type_name -> f10.v1.WatchReported
 	32, // 31: f10.v1.Event.parent_delivered:type_name -> f10.v1.ParentDelivered
 	27, // 32: f10.v1.Event.batch_ended:type_name -> f10.v1.BatchEnded
@@ -5171,37 +5296,38 @@ var file_f10_v1_events_proto_depIdxs = []int32{
 	46, // 39: f10.v1.Event.task_status_changed:type_name -> f10.v1.TaskStatusChanged
 	47, // 40: f10.v1.Event.candidate_marked:type_name -> f10.v1.CandidateMarked
 	48, // 41: f10.v1.Event.task_signoff:type_name -> f10.v1.TaskSignoff
-	49, // 42: f10.v1.Usage.by_model:type_name -> f10.v1.Usage.ByModelEntry
-	7,  // 43: f10.v1.Usage.subagents:type_name -> f10.v1.Tokens
-	6,  // 44: f10.v1.RunStarted.profile:type_name -> f10.v1.AgentProfile
-	6,  // 45: f10.v1.SessionStopped.profile:type_name -> f10.v1.AgentProfile
-	8,  // 46: f10.v1.TurnUsed.usage:type_name -> f10.v1.Usage
-	50, // 47: f10.v1.ReviewRoundOpened.categories:type_name -> f10.v1.ReviewRoundOpened.CategoriesEntry
-	52, // 48: f10.v1.DayWindow.start:type_name -> google.protobuf.Timestamp
-	52, // 49: f10.v1.DayWindow.end:type_name -> google.protobuf.Timestamp
-	35, // 50: f10.v1.DayItem.window:type_name -> f10.v1.DayWindow
-	36, // 51: f10.v1.DayProposed.groups:type_name -> f10.v1.DayGroup
-	37, // 52: f10.v1.DayProposed.tasks:type_name -> f10.v1.DayItem
-	38, // 53: f10.v1.DayProposed.left_out:type_name -> f10.v1.DayLeftOut
-	40, // 54: f10.v1.DayEdited.order:type_name -> f10.v1.DayOrder
-	41, // 55: f10.v1.DayEdited.after:type_name -> f10.v1.DayAfter
-	35, // 56: f10.v1.DayEdited.window:type_name -> f10.v1.DayWindow
-	37, // 57: f10.v1.DayEdited.added:type_name -> f10.v1.DayItem
-	35, // 58: f10.v1.DayTaskMoved.window:type_name -> f10.v1.DayWindow
-	52, // 59: f10.v1.DayTaskLanded.at:type_name -> google.protobuf.Timestamp
-	52, // 60: f10.v1.RequestChanged.review_at:type_name -> google.protobuf.Timestamp
-	52, // 61: f10.v1.RequestChanged.merged_at:type_name -> google.protobuf.Timestamp
-	52, // 62: f10.v1.RequestChanged.closed_at:type_name -> google.protobuf.Timestamp
-	7,  // 63: f10.v1.Usage.ByModelEntry.value:type_name -> f10.v1.Tokens
-	3,  // 64: f10.v1.EventService.WatchEvents:input_type -> f10.v1.WatchEventsRequest
-	0,  // 65: f10.v1.EventService.Follow:input_type -> f10.v1.FollowRequest
-	4,  // 66: f10.v1.EventService.WatchEvents:output_type -> f10.v1.WatchEventsResponse
-	1,  // 67: f10.v1.EventService.Follow:output_type -> f10.v1.FollowResponse
-	66, // [66:68] is the sub-list for method output_type
-	64, // [64:66] is the sub-list for method input_type
-	64, // [64:64] is the sub-list for extension type_name
-	64, // [64:64] is the sub-list for extension extendee
-	0,  // [0:64] is the sub-list for field type_name
+	49, // 42: f10.v1.Event.service_changed:type_name -> f10.v1.ServiceChanged
+	50, // 43: f10.v1.Usage.by_model:type_name -> f10.v1.Usage.ByModelEntry
+	7,  // 44: f10.v1.Usage.subagents:type_name -> f10.v1.Tokens
+	6,  // 45: f10.v1.RunStarted.profile:type_name -> f10.v1.AgentProfile
+	6,  // 46: f10.v1.SessionStopped.profile:type_name -> f10.v1.AgentProfile
+	8,  // 47: f10.v1.TurnUsed.usage:type_name -> f10.v1.Usage
+	51, // 48: f10.v1.ReviewRoundOpened.categories:type_name -> f10.v1.ReviewRoundOpened.CategoriesEntry
+	53, // 49: f10.v1.DayWindow.start:type_name -> google.protobuf.Timestamp
+	53, // 50: f10.v1.DayWindow.end:type_name -> google.protobuf.Timestamp
+	35, // 51: f10.v1.DayItem.window:type_name -> f10.v1.DayWindow
+	36, // 52: f10.v1.DayProposed.groups:type_name -> f10.v1.DayGroup
+	37, // 53: f10.v1.DayProposed.tasks:type_name -> f10.v1.DayItem
+	38, // 54: f10.v1.DayProposed.left_out:type_name -> f10.v1.DayLeftOut
+	40, // 55: f10.v1.DayEdited.order:type_name -> f10.v1.DayOrder
+	41, // 56: f10.v1.DayEdited.after:type_name -> f10.v1.DayAfter
+	35, // 57: f10.v1.DayEdited.window:type_name -> f10.v1.DayWindow
+	37, // 58: f10.v1.DayEdited.added:type_name -> f10.v1.DayItem
+	35, // 59: f10.v1.DayTaskMoved.window:type_name -> f10.v1.DayWindow
+	53, // 60: f10.v1.DayTaskLanded.at:type_name -> google.protobuf.Timestamp
+	53, // 61: f10.v1.RequestChanged.review_at:type_name -> google.protobuf.Timestamp
+	53, // 62: f10.v1.RequestChanged.merged_at:type_name -> google.protobuf.Timestamp
+	53, // 63: f10.v1.RequestChanged.closed_at:type_name -> google.protobuf.Timestamp
+	7,  // 64: f10.v1.Usage.ByModelEntry.value:type_name -> f10.v1.Tokens
+	3,  // 65: f10.v1.EventService.WatchEvents:input_type -> f10.v1.WatchEventsRequest
+	0,  // 66: f10.v1.EventService.Follow:input_type -> f10.v1.FollowRequest
+	4,  // 67: f10.v1.EventService.WatchEvents:output_type -> f10.v1.WatchEventsResponse
+	1,  // 68: f10.v1.EventService.Follow:output_type -> f10.v1.FollowResponse
+	67, // [67:69] is the sub-list for method output_type
+	65, // [65:67] is the sub-list for method input_type
+	65, // [65:65] is the sub-list for extension type_name
+	65, // [65:65] is the sub-list for extension extendee
+	0,  // [0:65] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_events_proto_init() }
@@ -5247,6 +5373,7 @@ func file_f10_v1_events_proto_init() {
 		(*Event_TaskStatusChanged)(nil),
 		(*Event_CandidateMarked)(nil),
 		(*Event_TaskSignoff)(nil),
+		(*Event_ServiceChanged)(nil),
 	}
 	file_f10_v1_events_proto_msgTypes[42].OneofWrappers = []any{
 		(*DayEdited_Order)(nil),
@@ -5268,7 +5395,7 @@ func file_f10_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_events_proto_rawDesc), len(file_f10_v1_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   51,
+			NumMessages:   52,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

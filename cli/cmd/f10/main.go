@@ -46,6 +46,7 @@ import (
 	refscmd "github.com/amberpixels/f10/cli/internal/command/refs"
 	remotecmd "github.com/amberpixels/f10/cli/internal/command/remote"
 	reviewcmd "github.com/amberpixels/f10/cli/internal/command/review"
+	servicecmd "github.com/amberpixels/f10/cli/internal/command/service"
 	standupcmd "github.com/amberpixels/f10/cli/internal/command/standup"
 	startcmd "github.com/amberpixels/f10/cli/internal/command/start"
 	statecmd "github.com/amberpixels/f10/cli/internal/command/state"
@@ -191,6 +192,7 @@ func buildApp() *cli.Command {
 			taskcmd.SpikeCommand(),
 			taskcmd.DemoCommand(),
 			panecmd.Command(),
+			servicecmd.Command(),
 			prcmd.Command(),
 			refscmd.Command(),
 			reviewcmd.Command(),

@@ -73,6 +73,34 @@ func (s *artifactService) GetTaskCard(
 		live:        func() []*state.Run { return liveRuns(ctx) },
 		checkout:    main,
 		clickMerges: t.Effective.ClickMerges(),
+		services: func(id string) ([]*f10v1.ServiceRun, []*f10v1.OutsideServer) {
+			svc, err := servicesOf(ctx, t)
+			// a project with no service pays for one folder read and no more,
+			// since a task's page is read again on every live event
+			if err != nil || svc.quiet(ctx) {
+				return nil, nil
+			}
+
+			list, err := svc.list(ctx, id)
+			if err != nil {
+				return nil, nil
+			}
+
+			runs := list.GetRuns()
+			// a task with no worktree has nowhere to start one: only what ran is shown
+			if _, ok := svc.checkoutOfTask(id); !ok {
+				runs = slices.DeleteFunc(runs, func(r *f10v1.ServiceRun) bool { return r.GetRun() == "" })
+			}
+
+			// a shared service is on the card once it is up: the task's work leans on it
+			for _, r := range list.GetShared() {
+				if r.GetRun() != "" {
+					runs = append(runs, r)
+				}
+			}
+
+			return runs, list.GetOutside()
+		},
 		stopped: func(id string) bool {
 			return slices.ContainsFunc(drivestore.Stopped(t.Layout.StorageRoot.Path()), func(l drivestore.Live) bool {
 				return l.Holds(id)
@@ -100,6 +128,9 @@ type cardSources struct {
 	clickMerges bool
 	// stopped reports a stopped batch that holds the task, nil for none
 	stopped func(id string) bool
+	// services is the task's declared services as they stand and the
+	// servers started outside in its worktree, nil for none read
+	services func(id string) ([]*f10v1.ServiceRun, []*f10v1.OutsideServer)
 }
 
 // taskCard is everything root and src hold about task. A part that does
@@ -230,6 +261,10 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 
 	cardRequests(card, root, task, saved, src.project)
 	cardFiles(card, root, task, files)
+
+	if src.services != nil {
+		card.Services, card.Outside = src.services(task)
+	}
 
 	return card
 }

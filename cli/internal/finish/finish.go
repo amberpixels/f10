@@ -122,6 +122,9 @@ type FinishInput struct {
 	Workspace string // the host workspace this process runs in, or ""
 	Flags     Flags
 	Storage   storage.Root // the same root as root, for task files: plans, findings, handoffs
+	// Services says the project declares services, so a finish looks for a
+	// server still listening from the worktree even when f10 started none
+	Services bool
 	// Title reads the task's title for a squash merged here, nil for none
 	Title func(context.Context) (string, error)
 	// Close is the riders the PR delivers, closed with the lead. Nil is no
@@ -283,6 +286,7 @@ func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) Finis
 		LoreStore:  &lore.Store{Root: t.LoreRoot()},
 		Gate:       t.Effective.LoreGate,
 		Storage:    t.Layout.StorageRoot,
+		Services:   len(t.Effective.Services) > 0,
 		Title:      worktree.TitleLookup(t, task.Number),
 		Parent:     tr.Parent,
 		Subtasks:   tr.AllChildren,

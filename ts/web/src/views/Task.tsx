@@ -33,6 +33,7 @@ import {
   TaskName,
   useFollow,
 } from "./common";
+import { CardServices } from "./Servers";
 import { Forward } from "./Start";
 
 export function kindWord(k: ArtifactKind): string {
@@ -94,7 +95,8 @@ export function seriesOf(rounds: FindingsRound[]): { series: string; rounds: Fin
 }
 
 /** CardBody is the card's sections, each drawn only when its part exists. */
-export function CardBody({ card, project, live }: { card: TaskCard; project: string; live?: boolean }) {
+export function CardBody(props: { card: TaskCard; project: string; live?: boolean; changed?: () => void }) {
+  const { card, project, live } = props;
   const task = card.task?.id ?? "";
   const pr = card.pr;
   const review = card.review;
@@ -135,6 +137,7 @@ export function CardBody({ card, project, live }: { card: TaskCard; project: str
           )}
         </Section>
       )}
+      <CardServices runs={card.services} outside={card.outside} project={project} changed={props.changed ?? (() => {})} />
       {card.demo && (
         <Section title="Demo">
           {card.demo.report && (
@@ -479,7 +482,9 @@ export function TaskView(props: { root: string; task: string }) {
         <PartTick card={card} project={root} task={task} done={() => setActed((n) => n + 1)} />
       )}
       {subtasks.length > 0 && <Subtasks subtasks={subtasks} project={root} />}
-      {card && <CardBody card={card} project={root} live={!!status?.shipment?.pr} />}
+      {card && (
+        <CardBody card={card} project={root} live={!!status?.shipment?.pr} changed={() => setActed((n) => n + 1)} />
+      )}
       {status && status.gates.length > 0 && (
         <Section title="Flow">
           <ol class="gates">

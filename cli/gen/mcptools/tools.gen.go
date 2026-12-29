@@ -198,6 +198,66 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "list_services",
+		Procedure:   "/f10.v1.ServiceService/ListServices",
+		Description: "ListServices reads the project's services: each task's, the shared ones, and the servers found listening from one of its checkouts.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"description\":\"project names the project as ListProjects gives it; empty reads the caller's checkout.\",\"type\":\"string\"},\"task\":{\"description\":\"task narrows the answer to one task's services and the shared ones, with every declared service of the task, started or not.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.ListServicesRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewServiceServiceClient(hc, baseURL, opts...).ListServices(ctx, connect.NewRequest(req.(*v11.ListServicesRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "start_service",
+		Procedure:   "/f10.v1.ServiceService/StartService",
+		Description: "StartService starts services, or answers the runs that already stand for them, so every caller gets the same entry.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"type\":\"string\"},\"services\":{\"description\":\"services are the names to start; empty is every service of the task and every shared one that is not up.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"task\":{\"description\":\"task is the task to start services for; empty starts shared ones only.\",\"type\":\"string\"},\"wait_seconds\":{\"description\":\"wait_seconds is how long to wait for each to be ready; 0 answers once each has started.\",\"type\":\"integer\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.StartServiceRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewServiceServiceClient(hc, baseURL, opts...).StartService(ctx, connect.NewRequest(req.(*v11.StartServiceRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "stop_service",
+		Procedure:   "/f10.v1.ServiceService/StopService",
+		Description: "StopService stops services and waits for them to end.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"type\":\"string\"},\"services\":{\"description\":\"services are the names to stop; empty is every service of the task, and never a shared one.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"task\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.StopServiceRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewServiceServiceClient(hc, baseURL, opts...).StopService(ctx, connect.NewRequest(req.(*v11.StopServiceRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "restart_service",
+		Procedure:   "/f10.v1.ServiceService/RestartService",
+		Description: "RestartService stops services, then starts each on the port it had.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"type\":\"string\"},\"services\":{\"description\":\"services are the names to restart; empty is every service of the task that is up.\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"task\":{\"type\":\"string\"},\"wait_seconds\":{\"type\":\"integer\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.RestartServiceRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewServiceServiceClient(hc, baseURL, opts...).RestartService(ctx, connect.NewRequest(req.(*v11.RestartServiceRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "list_artifacts",
 		Procedure:   "/f10.v1.ArtifactService/ListArtifacts",
 		Description: "ListArtifacts lists a task's files: its plan, spike report, handoff, verdicts, review findings and demo files, each by kind and name.",

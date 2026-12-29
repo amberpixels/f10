@@ -26,6 +26,17 @@ func TestMain(m *testing.M) {
 		main()
 	}
 
+	// a service's wrapper is this binary's `service exec`, and the server a
+	// test's service runs is this binary too
+	if len(os.Args) > 2 && os.Args[1] == "service" && os.Args[2] == "exec" {
+		main()
+		os.Exit(0)
+	}
+
+	if len(os.Args) > 1 && os.Args[1] == testServer {
+		serveForTest()
+	}
+
 	testkit.Main(m)
 }
 

@@ -97,6 +97,7 @@ The project chooses whether that page is kept locally, published as a private pa
 With `--hands-on`, it seeds the state and hands you the running app instead.
 
 The executor, which runs the app for the demo, is declared and never guessed.
+In a project that declares services, the app is started through them, so the demo, the person and the dashboard share one server.
 For a project with no `demo` overlay, demo proposes one from the project's e2e config, dev-server recipe, seed task and test user.
 It writes that proposal to `.f10/instructions/demo.md`.
 The overlay also says where reports go: a local file, a private published page, or both.
@@ -380,6 +381,14 @@ It also holds its verdicts, its findings with how each was settled, its handoff 
 The web client draws one page per card and reaches it from the project's **home**, the list of the project's tasks with the person's own first.
 A card leaves out a part that does not exist, and still finds the files of a finished task in the archive.
 `f10 dashboard` opens the home (`docs/cli.md`, **Dashboard**).
+
+### Service
+
+A **service** is a command a project declares to run while a task is worked on, such as its web app.
+One started through f10 is a **run**, which has a state, a port, an address and a log.
+A run belongs to a task, or to the project when its service is shared.
+A **server started outside** is one f10 did not start, found by its listening port and its folder, and listed with an address and no log.
+`f10 service` and the dashboard's Servers page show both ([cli.md](cli.md#services)).
 
 ### The Day
 

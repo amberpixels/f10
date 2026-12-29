@@ -5,6 +5,7 @@ import type { Agent, Workspace } from "../../gen/agents/v1/agents_pb";
 import type { Ask } from "../../gen/agents/v1/asks_pb";
 import type { KnownProject } from "../../gen/f10/v1/projects_pb";
 import type { RunStatus } from "../../gen/f10/v1/runs_pb";
+import type { ListServicesResponse } from "../../gen/f10/v1/services_pb";
 import type { Event, FollowedSource } from "../../gen/f10/v1/events_pb";
 import { clients, message, P, type Clients } from "./api";
 import { projectLabel, startOfToday } from "./format";
@@ -70,6 +71,36 @@ export function bind(id: string) {
 /** inBound reports a checkout, a worktree or a project id of the tab's project, and anything in a tab bound to none. */
 export function inBound(root: string): boolean {
   return !bound.value || projectLabel(root) === projectLabel(bound.value);
+}
+
+/**
+ * The services of the project last read: the Servers page's list, the
+ * Day's chips, and whether the Servers tab is shown at all.
+ */
+export const servers = signal<{ project: string; res: ListServicesResponse | null; error: string } | null>(null);
+/** serversChanged moves when a service of some project reached a state. */
+export const serversChanged = signal(0);
+
+let serversAsked = 0;
+
+/** refreshServers reads proj's services. A read that an older one overtakes is dropped. */
+export async function refreshServers(proj = project.value) {
+  if (!proj.trim() || !can(caller.value, P.listServices)) return;
+  const mine = ++serversAsked;
+  try {
+    const res = await api.services.listServices({ project: proj });
+    if (mine === serversAsked) servers.value = { project: proj, res, error: "" };
+  } catch (e) {
+    // a list already shown stays: one failed read must not blank the page
+    const was = servers.value?.project === proj ? (servers.value?.res ?? null) : null;
+    if (mine === serversAsked) servers.value = { project: proj, res: was, error: message(e) };
+  }
+}
+
+/** hasServers says the project last read declares a service or ran one, which is when the tab is worth showing. */
+export function hasServers(): boolean {
+  const res = servers.value?.res;
+  return !!res && (res.declared.length > 0 || res.runs.length > 0 || res.shared.length > 0);
 }
 
 export function setProject(id: string) {
@@ -234,6 +265,10 @@ const later = debounced(1000, (key) => {
   else if (key === "board") boardChanged.value++;
   else if (key === "asks") void refreshAsks();
   else if (key === "agents") void refreshAgents();
+  else if (key === "servers") {
+    serversChanged.value++;
+    void refreshServers();
+  }
   else void refreshRuns();
 });
 
@@ -251,6 +286,7 @@ export function onEvent(e: Event) {
   // a hidden or returned candidate changes the pool the Day's pages draw
   if (e.kind.startsWith("day_") || e.kind === "candidate_marked") later("day");
   if (BOARD_KINDS.has(e.kind)) later("board");
+  if (e.kind === "service_changed") later("servers");
   later("runs");
   // an agent's runs and asks move with these events, but its idle or
   // working status raises none, so the Agents screen also polls
@@ -295,10 +331,13 @@ export function start(): () => void {
     sources.value = [];
     if (proj) void follow();
   });
+  // the Servers tab and the Day's chips read the project's services once it is known
+  const unserve = project.subscribe(() => void refreshServers());
   const beat = setInterval(() => void follow(), FOLLOW_MS);
   return () => {
     ctl.abort();
     unfollow();
+    unserve();
     clearInterval(beat);
     document.removeEventListener("visibilitychange", onVisible);
   };

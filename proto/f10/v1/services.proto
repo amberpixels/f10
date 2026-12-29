@@ -1,0 +1,189 @@
+syntax = "proto3";
+
+package f10.v1;
+
+import "f10/v1/caller.proto";
+import "f10/v1/tasks.proto";
+import "google/protobuf/timestamp.proto";
+
+// ServiceService runs a project's declared services, such as its web app,
+// and lists them with the servers started outside f10. A request names a
+// declared service and never carries a command: the command is always the
+// one the project declares.
+service ServiceService {
+  // ListServices reads the project's services: each task's, the shared
+  // ones, and the servers found listening from one of its checkouts.
+  rpc ListServices(ListServicesRequest) returns (ListServicesResponse);
+  // StartService starts services, or answers the runs that already stand
+  // for them, so every caller gets the same entry.
+  rpc StartService(StartServiceRequest) returns (StartServiceResponse);
+  // StopService stops services and waits for them to end.
+  rpc StopService(StopServiceRequest) returns (StopServiceResponse);
+  // RestartService stops services, then starts each on the port it had.
+  rpc RestartService(RestartServiceRequest) returns (RestartServiceResponse);
+  // WatchServiceLogs sends a service's log from a place in it, then each
+  // new piece as it is written when follow is set.
+  rpc WatchServiceLogs(WatchServiceLogsRequest) returns (stream WatchServiceLogsResponse);
+}
+
+// ServiceState is where a service stands.
+enum ServiceState {
+  SERVICE_STATE_UNSPECIFIED = 0;
+  // NOT_STARTED is a declared service nobody started for the task.
+  SERVICE_STATE_NOT_STARTED = 1;
+  // STARTING runs and is not ready yet.
+  SERVICE_STATE_STARTING = 2;
+  SERVICE_STATE_READY = 3;
+  // EXITED ended by itself, with exit_code.
+  SERVICE_STATE_EXITED = 4;
+  // STOPPED was told to end.
+  SERVICE_STATE_STOPPED = 5;
+  // GONE vanished with no last word, as after a reboot.
+  SERVICE_STATE_GONE = 6;
+}
+
+// A ServiceDecl is one service the project declares.
+message ServiceDecl {
+  string name = 1;
+  string command = 2;
+  // shared is a service one run of which serves every task.
+  bool shared = 3;
+  // port says how the port is chosen: task, free, fixed, or empty for a
+  // service that listens on none.
+  string port = 4;
+}
+
+// A ServiceRun is one service for one task, or a shared one, as it stands.
+message ServiceRun {
+  string service = 1;
+  // task is unset for a shared service.
+  TaskRef task = 2;
+  ServiceState state = 3;
+  // port is 0 for a service that listens on none, and for one not started
+  // whose port is chosen at its start.
+  int32 port = 4;
+  // url is the service's address on this machine, empty with no port.
+  string url = 5;
+  // run names the run, empty for a service not started.
+  string run = 6;
+  // started_by is who asked for the start, in a word.
+  string started_by = 7;
+  google.protobuf.Timestamp started_at = 8;
+  // state_at is when the service reached state.
+  google.protobuf.Timestamp state_at = 9;
+  // exit_code is the command's, once it ended.
+  int32 exit_code = 10;
+  // note is what a person should know beside the state, such as a process
+  // a stop left listening on the port.
+  string note = 11;
+  // checkout is the folder the service runs in.
+  string checkout = 12;
+  // declared is false for a run whose service the project no longer declares.
+  bool declared = 13;
+}
+
+// An OutsideServer is a server nobody started through f10, found by its
+// listening port and the checkout its process runs in. It has no log.
+message OutsideServer {
+  // task is the task whose worktree it runs in, unset for the main checkout.
+  TaskRef task = 1;
+  int32 port = 2;
+  string url = 3;
+  int32 pid = 4;
+  string command = 5;
+  // dir is the process's folder.
+  string dir = 6;
+}
+
+message ListServicesRequest {
+  // project names the project as ListProjects gives it; empty reads the
+  // caller's checkout.
+  string project = 1;
+  // task narrows the answer to one task's services and the shared ones,
+  // with every declared service of the task, started or not.
+  string task = 2;
+  CallerContext caller = 3;
+}
+
+message ListServicesResponse {
+  repeated ServiceDecl declared = 1;
+  // runs are the tasks' services, by task then service.
+  repeated ServiceRun runs = 2;
+  repeated ServiceRun shared = 3;
+  repeated OutsideServer outside = 4;
+  // notes say what could not be read, such as the listening ports.
+  repeated string notes = 5;
+}
+
+message StartServiceRequest {
+  string project = 1;
+  // task is the task to start services for; empty starts shared ones only.
+  string task = 2;
+  // services are the names to start; empty is every service of the task
+  // and every shared one that is not up.
+  repeated string services = 3;
+  // wait_seconds is how long to wait for each to be ready; 0 answers once
+  // each has started.
+  int32 wait_seconds = 4;
+  CallerContext caller = 5;
+}
+
+message StartServiceResponse {
+  repeated ServiceRun runs = 1;
+  // started are the runs this call started, by run; the rest already stood.
+  repeated string started = 2;
+}
+
+message StopServiceRequest {
+  string project = 1;
+  string task = 2;
+  // services are the names to stop; empty is every service of the task,
+  // and never a shared one.
+  repeated string services = 3;
+  CallerContext caller = 4;
+}
+
+message StopServiceResponse {
+  repeated ServiceRun runs = 1;
+}
+
+message RestartServiceRequest {
+  string project = 1;
+  string task = 2;
+  // services are the names to restart; empty is every service of the task
+  // that is up.
+  repeated string services = 3;
+  int32 wait_seconds = 4;
+  CallerContext caller = 5;
+}
+
+message RestartServiceResponse {
+  repeated ServiceRun runs = 1;
+}
+
+message WatchServiceLogsRequest {
+  string project = 1;
+  // task is empty for a shared service.
+  string task = 2;
+  string service = 3;
+  // run and offset name a place in a run's log, as an earlier response
+  // gave them; a client that reconnects sends both. Without a run the
+  // stream starts tail lines before the end of the current run's log.
+  string run = 4;
+  int64 offset = 5;
+  // tail is how many lines before the end to start at; 0 starts at the
+  // log's first line.
+  int32 tail = 6;
+  // follow keeps the stream open for what is written later, and moves to
+  // the service's next run when it is started again.
+  bool follow = 7;
+  CallerContext caller = 8;
+}
+
+message WatchServiceLogsResponse {
+  // text is the next piece of the log.
+  string text = 1;
+  // run and offset are where the log stands after text.
+  string run = 2;
+  int64 offset = 3;
+}

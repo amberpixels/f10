@@ -19,6 +19,7 @@ import { DayService } from "../../gen/f10/v1/day_pb";
 import { EventService } from "../../gen/f10/v1/events_pb";
 import { ProjectService } from "../../gen/f10/v1/projects_pb";
 import { RunService } from "../../gen/f10/v1/runs_pb";
+import { ServiceService } from "../../gen/f10/v1/services_pb";
 import { TaskService } from "../../gen/f10/v1/tasks_pb";
 
 /** proc is a method's Connect procedure, the name the server's scopes use. */
@@ -60,6 +61,11 @@ export const P = {
   listAgents: proc(AgentService, "listAgents"),
   listWorkspaces: proc(AgentService, "listWorkspaces"),
   sendText: proc(AgentService, "sendText"),
+  listServices: proc(ServiceService, "listServices"),
+  startService: proc(ServiceService, "startService"),
+  stopService: proc(ServiceService, "stopService"),
+  restartService: proc(ServiceService, "restartService"),
+  serviceLogs: proc(ServiceService, "watchServiceLogs"),
 };
 
 /**
@@ -94,6 +100,7 @@ export type Clients = {
   projects: Client<typeof ProjectService>;
   asks: Client<typeof InboxService>;
   agents: Client<typeof AgentService>;
+  services: Client<typeof ServiceService>;
 };
 
 export function clientsOver(transport: Transport): Clients {
@@ -109,6 +116,7 @@ export function clientsOver(transport: Transport): Clients {
     projects: createClient(ProjectService, transport),
     asks: createClient(InboxService, transport),
     agents: createClient(AgentService, transport),
+    services: createClient(ServiceService, transport),
   };
 }
 

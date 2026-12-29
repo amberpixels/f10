@@ -179,6 +179,7 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 	e.resolvePaces(fm, pb.LocalOnly())
 	e.resolveDashboard(fm)
 	e.resolveCandidates(fm)
+	e.resolveServices(fm)
 
 	if e.DashboardFinish && !e.FinishCapped() {
 		e.problem(false, "dashboard_finish: on changes nothing here: it lets a person's Finish in the dashboard "+

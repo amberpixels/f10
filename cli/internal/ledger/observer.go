@@ -63,6 +63,10 @@ const (
 	// TaskSignoff is one change to who has to accept a task, or whether they did
 	TaskSignoff = "task_signoff"
 
+	// ServiceChanged is a declared service reaching a state, written by
+	// the wrapper that runs it
+	ServiceChanged = "service_changed"
+
 	PlanSaved         = "plan_saved"
 	PlanSuperseded    = "plan_superseded"
 	SpikeSaved        = "spike_saved"
