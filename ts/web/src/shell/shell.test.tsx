@@ -142,7 +142,7 @@ describe("the band", () => {
       "Changes",
       "Servers1 up",
     ]);
-    expect(document.querySelectorAll("form.ask").length).toBe(2);
+    expect(document.querySelectorAll("form.f-ask").length).toBe(2);
     expect(q(".f-pages nav a[aria-current=page]").textContent).toContain("Inbox");
   });
 
@@ -246,12 +246,12 @@ describe("the project switcher", () => {
   it("keeps the page and drops the old project's rows", async () => {
     answers.asks = [ask("a", "/code/widgets"), ask("b", "/code/gadgets")];
     await open();
-    const before = q("form.ask");
+    const before = q("form.f-ask");
     rows()[1].click();
     await settled();
     expect(at()).toBe(to("/inbox", B));
-    expect(document.querySelectorAll("form.ask").length).toBe(1);
-    expect(q("form.ask")).not.toBe(before);
+    expect(document.querySelectorAll("form.f-ask").length).toBe(1);
+    expect(q("form.f-ask")).not.toBe(before);
   });
 
   it("moves on from Servers only when the new project has none", async () => {

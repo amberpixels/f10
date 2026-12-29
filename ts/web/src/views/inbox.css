@@ -1,0 +1,7 @@
+.f-inbox {
+  max-width: 820px;
+}
+
+.f-inbox > .f-notice {
+  margin-bottom: var(--space-5);
+}

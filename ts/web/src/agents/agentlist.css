@@ -1,0 +1,41 @@
+.f-pick {
+  display: grid;
+  grid-template-columns: minmax(62px, max-content) minmax(0, 1fr);
+  column-gap: 14px;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: var(--text-small);
+  text-align: left;
+  cursor: pointer;
+}
+
+.f-pick:nth-of-type(even) {
+  background: var(--stripe);
+}
+
+.f-pick:hover {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.f-pick[aria-pressed="true"] {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+.f-pick b {
+  display: block;
+  overflow-wrap: anywhere;
+  font: var(--text-row-title);
+}
+
+.f-pick small {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font: var(--text-small);
+}

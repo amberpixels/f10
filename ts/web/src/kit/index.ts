@@ -13,6 +13,7 @@ export { Menu, type MenuItem } from "./Menu";
 export { Notice } from "./Notice";
 export { OptionGroup } from "./OptionGroup";
 export type { Choice, Option } from "./options";
+export { Panel } from "./Panel";
 export { Popover } from "./Popover";
 export { SearchField, type Suggestion } from "./SearchField";
 export { Segmented } from "./Segmented";

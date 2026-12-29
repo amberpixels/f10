@@ -36,3 +36,10 @@
     padding: 18px 16px 24px;
   }
 }
+
+/* a panel has the whole screen: the bars go, and a question about unsent text stays */
+@media (max-width: 600px) {
+  .f-shell.full > .f-frame {
+    display: none;
+  }
+}

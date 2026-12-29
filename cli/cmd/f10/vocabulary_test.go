@@ -150,7 +150,7 @@ var proseOldWords = map[string]string{
 	"steps/demo.md: seed and drive the app":                     "the verb, about an app under demo",
 	"steps/demo.md: launches and drives the app":                "the verb, about an app under demo",
 	"steps/demo.md: **What drives the app**":                    "the verb, about an app under demo",
-	"ts/web/src/views/Inbox.tsx: carries it as drive":           "a stored label's name",
+	"ts/web/src/agents/AskCard.tsx: carries it as drive":           "a stored label's name",
 	"proto/f10/v1/runs.proto: // drive is the batch's number":   "a deprecated message's field",
 	"proto/f10/v1/daemon.proto: // drive is the batch's number": "a deprecated message's field",
 }

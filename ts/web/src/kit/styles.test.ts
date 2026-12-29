@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { expect, it } from "vitest";
 
-const sheets = ["../kit", "../task", "../shell"].flatMap((dir) => {
+const sheets = ["../kit", "../task", "../shell", "../agents"].flatMap((dir) => {
   const at = join(import.meta.dirname, dir);
   return readdirSync(at)
     .filter((f) => f.endsWith(".css"))
