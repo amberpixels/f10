@@ -422,11 +422,15 @@ func TestDriveSendsAnInboxAnswerOnlyToItsOwnAsk(t *testing.T) {
 	cases := map[string]struct {
 		askedAgo time.Duration // how long before the run's ask the answer's ask was
 		ask      string
+		stopped  bool // the newer ask stopped ship at ci, as a triage inside a ship run does
 		typed    bool
 	}{
 		"the same ask":                   {ask: question, typed: true},
 		"the same question, asked again": {askedAgo: time.Hour, ask: question, typed: true},
 		"an older ask":                   {askedAgo: time.Hour, ask: "1. Rerun the job? [rerun | leave it]"},
+		"an older ask, ship stopped on the newer one": {
+			askedAgo: time.Hour, ask: "1. Rerun the job? [rerun | leave it]", stopped: true,
+		},
 	}
 
 	for name, tc := range cases {
@@ -446,6 +450,11 @@ func TestDriveSendsAnInboxAnswerOnlyToItsOwnAsk(t *testing.T) {
 			run := state.Fresh("s-GH-1")
 			run.Task, run.Root, run.Skill, run.Plan, run.Ship = "GH-1", "/code/repo.GH-1", "ci", "done", "done"
 			run.Ask, run.AskAt, run.Updated = question, *now, *now
+
+			if tc.stopped {
+				run.Skill, run.Ship, run.Leaf = "ship", "blocked", "ci"
+			}
+
 			in.Tick.live = []*state.Run{run}
 
 			r := &DriveRun{

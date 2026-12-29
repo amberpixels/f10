@@ -163,7 +163,7 @@ func (in *DriveInput) finishOrHold(ctx context.Context, r *DriveRun) error {
 		in.dropUsed(r, a)
 
 		// it answered an older ask, and the run waits on a newer one
-		if in.asking(r, run) {
+		if run != nil && (drivectl.StoppedRun(run) || in.asking(r, run)) {
 			return in.send(ctx, r, "ci")
 		}
 	}
