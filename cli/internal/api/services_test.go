@@ -2,6 +2,9 @@ package api
 
 import (
 	"context"
+	"errors"
+	"net"
+	"strconv"
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/facts"
@@ -54,5 +57,37 @@ func TestAProjectWithNoServiceReadsNoCheckout(t *testing.T) {
 
 	if src.quiet(t.Context()) {
 		t.Error("a project with a run is quiet")
+	}
+}
+
+// Two services of one start that settle on the same port are refused before
+// either runs, since neither listens yet when the ports are settled.
+func TestOneStartRefusesTwoServicesOnOnePort(t *testing.T) {
+	t.Parallel()
+
+	// a port nothing holds, as the task's number
+	l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	addr, _ := l.Addr().(*net.TCPAddr)
+	port := addr.Port
+	_ = l.Close()
+
+	task := "DM-" + strconv.Itoa(port)
+	src := &serviceSources{sup: services.Supervisor{Reg: services.Registry{Dir: t.TempDir()}}}
+	number := wanted{svc: facts.Service{Name: "web", PortKind: facts.PortTask}, task: task}
+	fixed := wanted{svc: facts.Service{Name: "api", PortKind: facts.PortFixed, Port: port}, task: task}
+
+	_, err = src.requests(t.Context(), []wanted{number, fixed})
+
+	taken, ok := errors.AsType[*services.TakenError](err)
+	if !ok || taken.Service != "api" || taken.Given != "web" || taken.Port != port {
+		t.Errorf("err = %v; want api refused on web's port", err)
+	}
+
+	if reqs, err := src.requests(t.Context(), []wanted{number, number}); err != nil || len(reqs) != 2 {
+		t.Errorf("a service named twice = %v, %v", reqs, err)
 	}
 }

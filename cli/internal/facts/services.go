@@ -17,8 +17,10 @@ type ServiceDecl struct {
 	Command string `yaml:"command,omitempty"`
 	// Port is `task`, `free`, a number, or empty for a service that listens
 	// on none.
-	Port     string `yaml:"port,omitempty"`
-	PortBase int    `yaml:"port_base,omitempty"`
+	Port string `yaml:"port,omitempty"`
+	// PortBase is nil when none is declared, since 0 is a base of its own:
+	// the task's number as it is.
+	PortBase *int `yaml:"port_base,omitempty"`
 	// Ready is `port`, `http <path>` or `log <pattern>`.
 	Ready string            `yaml:"ready,omitempty"`
 	Scope string            `yaml:"scope,omitempty"`
@@ -55,12 +57,19 @@ const DefaultPortBase = 3000
 // a task's number wraps at it.
 const PortRange = 1000
 
+// The ports a task's own number can be under `port_base: 0`. Those below
+// need root on most systems.
+const (
+	minNumberPort = 1024
+	maxPort       = 65535
+)
+
 // A Service is one declared service, settled.
 type Service struct {
 	Name    string `json:"name"`
 	Command string `json:"command"`
 	// PortKind is one of the Port* words. Port is the fixed number, or the
-	// base of a task port.
+	// base of a task port, where 0 is the task's number as it is.
 	PortKind string `json:"portKind,omitempty"`
 	Port     int    `json:"port,omitempty"`
 	// ReadyKind is one of the Ready* words, and ReadyArg its path or pattern.
@@ -73,7 +82,8 @@ type Service struct {
 
 // PortFor is the port the service takes for a task whose tracker number is
 // number. It answers false when the port is not known ahead of the start,
-// which is a free port, or a task port for a task with no number.
+// which is a free port, or a task port for a task with no number or, under
+// base 0, with a number that cannot be a port.
 func (s Service) PortFor(number int) (int, bool) {
 	switch s.PortKind {
 	case PortFixed:
@@ -81,6 +91,10 @@ func (s Service) PortFor(number int) (int, bool) {
 	case PortTask:
 		if number <= 0 {
 			return 0, false
+		}
+
+		if s.Port == 0 {
+			return number, number >= minNumberPort && number <= maxPort
 		}
 
 		return s.Port + number%PortRange, true
@@ -150,7 +164,7 @@ func (d ServiceDecl) settle(name string) (Service, error) {
 func (d ServiceDecl) settlePort(s *Service) error {
 	port := strings.TrimSpace(d.Port)
 
-	if d.PortBase != 0 && port != PortTask {
+	if d.PortBase != nil && port != PortTask {
 		return errors.New("port_base: only a `port: task` service has a base")
 	}
 
@@ -167,11 +181,11 @@ func (d ServiceDecl) settlePort(s *Service) error {
 		}
 
 		s.PortKind, s.Port = PortTask, DefaultPortBase
-		if d.PortBase != 0 {
-			s.Port = d.PortBase
+		if d.PortBase != nil {
+			s.Port = *d.PortBase
 		}
 
-		if s.Port < 1 || s.Port+PortRange-1 > 65535 {
+		if s.Port < 0 || s.Port+PortRange-1 > maxPort {
 			return fmt.Errorf("port_base: %d is not a base with %d ports above it", s.Port, PortRange)
 		}
 
@@ -179,7 +193,7 @@ func (d ServiceDecl) settlePort(s *Service) error {
 	}
 
 	n, err := strconv.Atoi(port)
-	if err != nil || n < 1 || n > 65535 {
+	if err != nil || n < 1 || n > maxPort {
 		return fmt.Errorf("port: %q is not %s, %s or a port number", d.Port, PortTask, PortFree)
 	}
 
@@ -246,7 +260,16 @@ func checkServices(decls map[string]ServiceDecl) []string {
 			switch {
 			case a.PortKind == PortFixed && b.PortKind == PortFixed && a.Port == b.Port:
 				bad = append(bad, fmt.Sprintf("services: %s and %s both take port %d", a.Name, b.Name, a.Port))
-			case a.PortKind == PortTask && b.PortKind == PortTask && abs(a.Port-b.Port) < PortRange:
+			case a.PortKind != PortTask || b.PortKind != PortTask:
+			case a.Port == 0 && b.Port == 0:
+				bad = append(bad, fmt.Sprintf(
+					"services: %s and %s would both take the task's number as their port: only one may have port_base 0",
+					a.Name,
+					b.Name,
+				))
+			case a.Port == 0 || b.Port == 0:
+				// they meet for some numbers alone, and the start refuses a taken port
+			case abs(a.Port-b.Port) < PortRange:
 				bad = append(bad, fmt.Sprintf(
 					"services: %s and %s would take the same port in every task: give each a port_base %d apart",
 					a.Name, b.Name, PortRange))
@@ -303,7 +326,11 @@ func (s Service) shown() string {
 
 	switch s.PortKind {
 	case PortTask:
-		parts = append(parts, fmt.Sprintf("port: task from %d", s.Port))
+		if s.Port == 0 {
+			parts = append(parts, "port: task number")
+		} else {
+			parts = append(parts, fmt.Sprintf("port: task from %d", s.Port))
+		}
 	case PortFree:
 		parts = append(parts, "port: free")
 	case PortFixed:

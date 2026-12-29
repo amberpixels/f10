@@ -563,7 +563,8 @@ func (src *serviceSources) request(w wanted) services.StartRequest {
 // requests is a start request per wanted service, each with its port
 // settled and the ports of the others. So a command reads PORT_<NAME> of
 // every service of the same start, whichever starts first. A shared
-// service is given only the shared ones, since it serves every task.
+// service is given only the shared ones, since it serves every task. Two
+// services that settle on one port are refused before either starts.
 func (src *serviceSources) requests(ctx context.Context, want []wanted) ([]services.StartRequest, error) {
 	reqs := make([]services.StartRequest, len(want))
 
@@ -576,6 +577,15 @@ func (src *serviceSources) requests(ctx context.Context, want []wanted) ([]servi
 		}
 
 		reqs[i].Port = port
+
+		for _, other := range reqs[:i] {
+			// a service named twice is one run
+			if port != 0 && other.Port == port && other.Service.Name != w.svc.Name {
+				return nil, &services.TakenError{
+					Service: w.svc.Name, Port: port, Given: other.Service.Name, Task: other.Task,
+				}
+			}
+		}
 	}
 
 	for i := range reqs {
