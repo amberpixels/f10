@@ -337,7 +337,7 @@ func marked(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("F10_STATE_DIR", dir)
 
-	if err := state.MarkPrompt(dir, "remote", testkit.FwdWT, time.Now().Add(time.Minute)); err != nil {
+	if err := state.MarkPrompt(dir, "remote", testkit.FwdWT, "", time.Now().Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 }

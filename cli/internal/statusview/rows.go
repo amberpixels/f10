@@ -64,6 +64,7 @@ type TaskRow struct {
 	Note  string `json:"note,omitempty"`
 	Next  string `json:"next,omitempty"`
 	Ask   string `json:"ask,omitempty"`
+	Stuck string `json:"stuck,omitempty"` // why its batch cannot go on with it, as the batch noted
 	Gates []gate `json:"gates,omitempty"`
 }
 
@@ -145,7 +146,7 @@ func (row *TaskRow) cells(v RowView, withGates bool, faint lipgloss.Style) ([]ta
 func (row *TaskRow) subLines() [][2]string {
 	var out [][2]string
 
-	for _, sub := range [][2]string{{"ask", row.Ask}, {"halt", row.Note}, {"next", row.Next}} {
+	for _, sub := range [][2]string{{"ask", row.Ask}, {"halt", row.Note}, {"next", row.Next}, {"stuck", row.Stuck}} {
 		if sub[1] != "" {
 			out = append(out, sub)
 		}
@@ -232,6 +233,9 @@ type rowSource struct {
 	host    *hostops.Host
 	// Driven holds every task id a running drive lists, bundle riders too
 	Driven map[string]bool
+	// Stuck is the note of each task whose agent shows as working long
+	// after its run reported (stuckTasks)
+	Stuck map[string]string
 	// gates reads a task's gates; nil reads none
 	gates func(ctx context.Context, id, branch, root string, run *state.Run) []gate
 	// Requests is every child's requests by upper-cased id, read once
@@ -286,7 +290,9 @@ func (src rowSource) RowsFrom(ctx context.Context, kids []stack.ChildRow) []Task
 // ledger's last claim, the requests naming it (its branch's where it has
 // one), and the base its branch records, else the tracker's.
 func (src rowSource) Gather(ctx context.Context, k stack.ChildRow) (TaskRow, lookaround.TaskFacts) {
-	row := TaskRow{ID: k.ID, Title: k.Title, URL: k.URL, Depth: k.Depth, After: k.After}
+	row := TaskRow{
+		ID: k.ID, Title: k.Title, URL: k.URL, Depth: k.Depth, After: k.After, Stuck: src.Stuck[strings.ToUpper(k.ID)],
+	}
 	f := lookaround.TaskFacts{
 		Queued:      k.Queued,
 		DrivePhase:  k.Phase,
@@ -567,6 +573,26 @@ func drivenTasks(active []drivestore.Live) map[string]bool {
 		for _, t := range d.Tasks {
 			for _, id := range ref.TypedMembers(t.ID) {
 				out[id] = true
+			}
+		}
+	}
+
+	return out
+}
+
+// stuckTasks is the note of every task a running batch says is stuck, by id,
+// each bundle member on its own.
+func stuckTasks(active []drivestore.Live) map[string]string {
+	out := map[string]string{}
+
+	for _, d := range active {
+		for _, t := range d.Tasks {
+			if !d.Running || t.Outcome != nil || t.Stuck == "" {
+				continue
+			}
+
+			for _, id := range ref.TypedMembers(t.ID) {
+				out[id] = t.Stuck
 			}
 		}
 	}

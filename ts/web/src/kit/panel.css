@@ -1,0 +1,35 @@
+.f-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px var(--space-5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-body);
+}
+
+.f-tabbed > .tab {
+  display: inline-block;
+  padding: 5px 14px;
+  border: 1px solid var(--accent-text);
+  border-bottom: 0;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: var(--text-caption);
+  font-weight: 700;
+}
+
+.f-tabbed > .f-panel {
+  border-color: var(--text);
+  border-top-left-radius: 0;
+}
+
+@media (max-width: 600px) {
+  .f-panel {
+    padding: var(--space-4);
+  }
+}

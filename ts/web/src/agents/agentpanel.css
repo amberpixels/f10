@@ -1,0 +1,81 @@
+.f-agentpanel {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.f-agentpanel h2 {
+  margin: 0;
+  font: var(--text-title-focus);
+}
+
+.f-agentpanel h2:focus {
+  outline: none;
+}
+
+/* the id over the title, as the panel is about this one task */
+.f-agentpanel h2 .f-task,
+.f-agentpanel h2 .f-task > a {
+  display: block;
+}
+
+.f-agentpanel h2 .f-id {
+  display: block;
+}
+
+.f-agentpanel h2 .f-task > a > .t {
+  font: inherit;
+}
+
+.f-agentpanel .state {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.f-agentpanel .state > .f-mark {
+  margin-top: 6px;
+}
+
+.f-agentpanel p {
+  max-width: 68ch;
+  margin: 0;
+}
+
+.f-agentpage > .f-asks {
+  margin-bottom: var(--space-5);
+}
+
+.f-agents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: var(--space-5) var(--space-6);
+  align-items: start;
+}
+
+.f-agents > .panel > .back {
+  display: none;
+}
+
+/* one or the other: the list, or the panel over the whole screen */
+@media (max-width: 600px) {
+  .f-agentpage:not(.one) .f-agents > .panel,
+  .f-agentpage.one > .f-head,
+  .f-agentpage.one .f-agents > .list {
+    display: none;
+  }
+
+  .f-agents {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .f-agents > .panel > .back {
+    display: inline-flex;
+    margin-bottom: var(--space-3);
+  }
+
+  .f-agentpage.one {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

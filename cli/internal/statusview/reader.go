@@ -215,6 +215,7 @@ func (rd *statusReader) rows(ctx context.Context) rowSource {
 		Resolve: rd.idOf(ctx),
 		host:    rd.host,
 		Driven:  drivenTasks(rd.drives()),
+		Stuck:   stuckTasks(rd.drives()),
 		gates:   rd.gatesOf,
 	}
 }
@@ -229,6 +230,7 @@ func (rd *statusReader) rows(ctx context.Context) rowSource {
 func (rd *statusReader) shipment(ctx context.Context, in taskStatusInput, runs []*state.Run) Shipment {
 	known := ledger.LookupRefs(ctx, rd.t.RefProject(ctx), []string{in.ID})[in.ID]
 	s := readShipment(ctx, in, rd.ledger(ctx, in.ID, bundleLead(in.ID, in.Branch)), known)
+	s.Stuck = stuckTasks(rd.drives())[strings.ToUpper(in.ID)]
 
 	if len(runs) == 0 {
 		s.AskPR(ctx, in)

@@ -21,15 +21,17 @@ func PromptedPath(dir, session string) string {
 }
 
 // A Prompt is one session's mark: the checkout root and the prompt's time.
+// ID is Claude Code's id for the prompt, "" from a version that sends none.
 type Prompt struct {
 	Session string
 	Root    string
 	At      time.Time
+	ID      string
 }
 
 // MarkPrompt writes session's mark. It never touches the run file, so a
 // session f10 does not run leaves no run behind.
-func MarkPrompt(dir, session, root string, at time.Time) error {
+func MarkPrompt(dir, session, root, id string, at time.Time) error {
 	if dir == "" || session == "" {
 		return nil
 	}
@@ -39,12 +41,20 @@ func MarkPrompt(dir, session, root string, at time.Time) error {
 	}
 
 	body := "root " + oneLine(root) + "\nat " + strconv.FormatInt(at.UnixMilli(), 10) + "\n"
+	if id != "" {
+		body += "id " + oneLine(id) + "\n"
+	}
 
 	if err := fsx.WriteFile(PromptedPath(dir, session), []byte(body), 0o600); err != nil {
 		return fmt.Errorf("state: %w", err)
 	}
 
 	return nil
+}
+
+// SessionPrompt is the mark session itself left last, false for none.
+func SessionPrompt(dir, session string) (Prompt, bool) {
+	return readPrompt(PromptedPath(dir, session))
 }
 
 // LastPrompt is the newest mark any session left in root, false for none.
@@ -86,6 +96,8 @@ func readPrompt(path string) (Prompt, bool) {
 		switch key {
 		case "root":
 			p.Root = value
+		case "id":
+			p.ID = value
 		case "at":
 			if ms, err := strconv.ParseInt(value, 10, 64); err == nil {
 				p.At = time.UnixMilli(ms)

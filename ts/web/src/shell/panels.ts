@@ -20,7 +20,7 @@ const panelHeld = signal<Held>("");
 
 /** usePanelHeld says what the panel's form would lose, for closing the panel and for leaving the page. */
 export function usePanelHeld(what: Held) {
-  useHeld(what);
+  useHeld(what, true);
   useLayoutEffect(() => {
     panelHeld.value = what;
     if (!what) closing.value = false;

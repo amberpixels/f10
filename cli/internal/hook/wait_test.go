@@ -65,11 +65,12 @@ func waitRows(t *testing.T, db string) []string {
 	return got
 }
 
-func withRun(t *testing.T, env *Env, session string) {
+// withRun gives the session s1 a run.
+func withRun(t *testing.T, env *Env) {
 	t.Helper()
 
 	run := "v 1\ntask FT-12\nroot /work/acme\nskill ship\nship running\nleaf implement\nupdated 1\n"
-	if err := os.WriteFile(filepath.Join(env.StateDir, session+".state"), []byte(run), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(env.StateDir, "s1.state"), []byte(run), 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -134,7 +135,7 @@ func TestWaitsOpenAndEnd(t *testing.T) {
 			t.Setenv(ledger.PathEnv, db)
 
 			env := testEnv(t)
-			withRun(t, env, "s1")
+			withRun(t, env)
 
 			for _, ev := range tc.events {
 				dispatchRecorded(t, env, event(t, ev[0], ev[1], ev[2]))
@@ -155,7 +156,7 @@ func TestStopFailureOpensAFailedTurn(t *testing.T) {
 	t.Setenv(ledger.PathEnv, db)
 
 	env := testEnv(t)
-	withRun(t, env, "s1")
+	withRun(t, env)
 
 	raw, err := json.Marshal(map[string]any{
 		"session_id": "s1", "cwd": "/work/acme", "hook_event_name": "StopFailure",
@@ -178,5 +179,77 @@ func TestStopFailureOpensAFailedTurn(t *testing.T) {
 	want := []string{"wait_started failed", "wait_ended failed by UserPromptSubmit"}
 	if got := waitRows(t, db); !slices.Equal(got, want) {
 		t.Errorf("waits\n got %q\nwant %q", got, want)
+	}
+}
+
+// The marker says which prompt's turn ended, when, and what it left running.
+// A list f10 cannot read counts as not known, never as empty, and the wait
+// still opens.
+func TestStopKeepsWhatWasLeftRunning(t *testing.T) {
+	stop, err := os.ReadFile("testdata/payloads/stop-background.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	with := func(tasks any) []byte {
+		var p map[string]any
+		if err := json.Unmarshal(stop, &p); err != nil {
+			t.Fatal(err)
+		}
+
+		p["background_tasks"] = tasks
+		if tasks == nil {
+			delete(p, "background_tasks")
+		}
+
+		raw, err := json.Marshal(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return raw
+	}
+
+	for name, tc := range map[string]struct {
+		raw  []byte
+		want []state.LeftTask
+	}{
+		"a shell": {stop, []state.LeftTask{
+			{Type: "shell", Description: "Sleep 6 seconds then echo hi", Command: "sleep 6; echo hi"},
+		}},
+		"a subagent": {
+			with([]any{map[string]any{"type": "subagent", "agent_type": "Explore"}}),
+			[]state.LeftTask{{Type: "subagent"}},
+		},
+		"nothing":             {with([]any{}), []state.LeftTask{}},
+		"no list":             {with(nil), nil},
+		"an unexpected shape": {with(map[string]any{"count": 1}), nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			env := testEnv(t)
+			withRun(t, env)
+			Dispatch(context.Background(), tc.raw, env)
+
+			w, ok := state.OpenWait(env.StateDir, "s1")
+			if !ok || !w.TurnEnded() || !w.At.Equal(fixedNow) || w.PromptID != "8379d046-6eb1-485a-846e-3280e0b4f8e0" {
+				t.Fatalf("wait = %+v, %v", w, ok)
+			}
+
+			if (w.Left == nil) != (tc.want == nil) || !slices.Equal(w.Left, tc.want) {
+				t.Errorf("left = %#v, want %#v", w.Left, tc.want)
+			}
+		})
+	}
+}
+
+// The session's mark holds the id of its last prompt.
+func TestPromptMarkKeepsItsID(t *testing.T) {
+	env := testEnv(t)
+	Dispatch(context.Background(), []byte(
+		`{"session_id":"s1","cwd":"/work/acme","hook_event_name":"UserPromptSubmit","prompt_id":"p1"}`,
+	), env)
+
+	if p, ok := state.SessionPrompt(env.StateDir, "s1"); !ok || p.ID != "p1" {
+		t.Errorf("mark = %+v, %v", p, ok)
 	}
 }

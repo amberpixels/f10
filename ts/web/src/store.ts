@@ -246,16 +246,19 @@ export async function refreshRuns() {
   }
 }
 
-export async function refreshAsks() {
-  if (!can(caller.value, P.listAsks)) return;
+/** refreshAsks reads the asks, and answers whether it could. */
+export async function refreshAsks(): Promise<boolean> {
+  if (!can(caller.value, P.listAsks)) return false;
   try {
     const since = timestampFromDate(startOfToday());
     const res = await api.asks.listAsks({ answeredSince: since });
     openAsks.value = res.open;
     answeredAsks.value = res.answered;
     asksError.value = "";
+    return true;
   } catch (e) {
     asksError.value = message(e);
+    return false;
   }
 }
 

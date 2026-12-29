@@ -6,6 +6,7 @@ import { EmptyState } from "./kit/EmptyState";
 import { onLink, projectIn, rename, route } from "./router";
 import { caller, keepToken, takeCode, token } from "./session";
 import { useCounts } from "./shell/counts";
+import { full } from "./shell/full";
 import { AllKeys, KeyBar } from "./shell/KeyBar";
 import { useShortcuts } from "./shell/keys";
 import { Leaving } from "./shell/Leaving";
@@ -115,7 +116,7 @@ export function Shell() {
   useCounts();
   useShortcuts();
   return (
-    <div class="f-shell" onClick={onLink}>
+    <div class={full.value ? "f-shell full" : "f-shell"} onClick={onLink}>
       <Theme />
       <PageTabs />
       <Leaving />

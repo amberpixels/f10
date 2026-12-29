@@ -1,0 +1,14 @@
+.f-send {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.f-send .f-field input {
+  min-height: 44px;
+}
+
+.f-send > .f-notice {
+  grid-column: 1 / -1;
+}

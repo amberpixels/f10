@@ -200,6 +200,9 @@ The daemon sends it again on a later poll once the box is empty, and `f10 status
 A turn that ended without its report is a failed attempt when the hooks saw it end and the pane shows Claude's input box.
 The hooks see a normal end through Stop, and an end on an API error through `StopFailure`.
 The daemon sends the step again from where the branch stands, and `f10 status` shows the resend.
+A turn that reported and left a shell running still shows as working in Herdr, and the daemon goes on with the task all the same.
+It does so only when the hooks saw the last prompted turn end, nothing but shells and monitors is left running, and the pane shows the input box.
+Otherwise it waits, and five minutes after the report the batch's log and `f10 status` say that the task is stuck and name what is left running.
 The task halts only in these cases:
 
 - **An ask.** The task waits for the answer (`modes/driven.md` → The answer).

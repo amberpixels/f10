@@ -92,6 +92,9 @@ type Task struct {
 	// Resent says the skill in flight went again after a turn that ended
 	// without its report, and how many such attempts the task has made
 	Resent string `yaml:"resent,omitempty"`
+	// Stuck says that the agent still shows as working long after its run
+	// reported, and what it left running. The next send clears it
+	Stuck string `yaml:"stuck,omitempty"`
 	// Resume asks the running batch to take this halted task back. A resume
 	// writes it and the batch clears it as it takes it
 	Resume bool `yaml:"resume,omitempty"`

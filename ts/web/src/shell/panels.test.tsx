@@ -284,6 +284,16 @@ describe("closing with text not sent", () => {
     expect(leaving.value).toBe("");
   });
 
+  it("asks also on a move within Agents, which keeps that page's own text", async () => {
+    await open(to("/agents"));
+    await key("n");
+    await type(field("Title"), "Refund");
+    leave(`${to("/agents")}&a=w1`);
+    await settled();
+    expect(question()).toContain("Leaving this page");
+    expect(field("Title").value).toBe("Refund");
+  });
+
   it("closes by Back alone, which keeps the page and asks the same", async () => {
     await open(to("/agents"));
     navigate(to("/inbox"));

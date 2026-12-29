@@ -1,0 +1,35 @@
+.f-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-5);
+  margin: 0 0 28px;
+}
+
+.f-head > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.f-head h1 {
+  margin: 0;
+  color: var(--text);
+  font: var(--text-title-page);
+  font-family: var(--font-heading, var(--font-body));
+}
+
+.f-head h1:focus {
+  outline: none;
+}
+
+.f-head p {
+  margin: 0;
+  color: var(--muted);
+  font: var(--text-body);
+}
+
+@media (max-width: 600px) {
+  .f-head {
+    margin-bottom: 18px;
+  }
+}

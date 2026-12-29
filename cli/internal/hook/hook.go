@@ -41,6 +41,10 @@ type Payload struct {
 	Model        string          `json:"model"`  // SessionStart, when the source carries one
 	Transcript   string          `json:"transcript_path"`
 	Error        string          `json:"error"` // StopFailure: the API error's kind, such as rate_limit
+	PromptID     string          `json:"prompt_id"`
+	// Background is Stop's list of work still running, decoded apart
+	// (leftRunning) so a shape f10 does not know never fails the payload
+	Background json.RawMessage `json:"background_tasks"`
 }
 
 // StatuslineLinkEnv set to "off" sets Env.KeepStatusline.
@@ -163,7 +167,7 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 		// the mark proves to a drive that the agent took a prompt, even when
 		// the turn ended between two of its looks
 		if sid != "" && p.Cwd != "" {
-			_ = state.MarkPrompt(env.StateDir, sid, state.RootOf(ctx, p.Cwd), env.now())
+			_ = state.MarkPrompt(env.StateDir, sid, state.RootOf(ctx, p.Cwd), p.PromptID, env.now())
 		}
 
 		answers := false

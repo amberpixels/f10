@@ -237,8 +237,8 @@ describe("the card's actions", () => {
     openAsks.value = [mine, other];
     caller.value = create(CallerSchema, { procedures: [procs.listAsks, procs.answerAsk] });
     const root = mount(<Actions card={card(CardActionKind.ANSWER)} project={P} />);
-    expect(root.querySelectorAll("form.ask").length).toBe(1);
+    expect(root.querySelectorAll("form.f-ask").length).toBe(1);
     expect(root.textContent).toContain("Reuse the plan?");
-    expect(button(root, "Answer")).toBeDefined();
+    expect(button(root, "Send answer")).toBeDefined();
   });
 });

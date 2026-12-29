@@ -4,26 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
-import { AgentSchema, AgentStatus, WorkspaceSchema } from "../../../gen/agents/v1/agents_pb";
-import { AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import { BoardFreshness, BoardSchema, BoardView, NextSchema, SourceSchema } from "../../../gen/f10/v1/board_pb";
 import { PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
 import { startOfToday } from "../format";
-import { api } from "../store";
-import { AgentCard, agentRows } from "./Agents";
 import { loadBoard, NextLine, staleLine } from "./Board";
-import { AskForm, initialAnswers } from "./Inbox";
 import { runState } from "./runs";
-
-const ask = create(AskSchema, {
-  id: "k1",
-  agent: "claude-ft-1",
-  labels: { task: "FT-1" },
-  questions: [
-    create(QuestionSchema, { n: 1, text: "Reuse the plan?", options: ["reuse", "re-plan"] }),
-    create(QuestionSchema, { n: 2, text: "What did you see?", options: [] }),
-  ],
-});
 
 function mount(node: preact.ComponentChild) {
   const root = document.createElement("div");
@@ -31,39 +16,6 @@ function mount(node: preact.ComponentChild) {
   render(node, root);
   return root;
 }
-
-describe("AskForm", () => {
-  it("preselects each default and sends answers by number", async () => {
-    expect(initialAnswers(ask)).toEqual({ 1: "reuse", 2: "" });
-
-    const send = vi.fn(async () => true);
-    const root = mount(<AskForm ask={ask} canAnswer send={send} />);
-
-    const checked = root.querySelector<HTMLInputElement>("input[type=radio]:checked");
-    expect(checked?.value).toBe("reuse");
-
-    const text = root.querySelector("textarea")!;
-    text.value = "a red build";
-    text.dispatchEvent(new Event("input", { bubbles: true }));
-
-    root.querySelector<HTMLInputElement>("input[value=re-plan]")!.click();
-    await new Promise((r) => setTimeout(r));
-
-    root.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    await new Promise((r) => setTimeout(r));
-
-    expect(send).toHaveBeenCalledWith("k1", [
-      { n: 1, value: "re-plan" },
-      { n: 2, value: "a red build" },
-    ]);
-  });
-
-  it("offers no Answer button to a token that cannot answer", () => {
-    const root = mount(<AskForm ask={ask} canAnswer={false} send={vi.fn()} />);
-    expect(root.querySelector("button")).toBeNull();
-    expect(root.textContent).toContain("cannot answer");
-  });
-});
 
 type RunInit = { task?: string; root: string; ask?: string; skill?: string; at?: number; ship?: PhaseStatus; note?: string };
 
@@ -171,71 +123,5 @@ describe("startOfToday", () => {
   it("is local midnight of the same day", () => {
     const d = startOfToday(new Date(2026, 11, 17, 8, 41, 5));
     expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2026, 11, 17, 0, 0]);
-  });
-});
-
-describe("agentRows", () => {
-  const spaces = [
-    create(WorkspaceSchema, { id: "w1", label: "f10", path: "/c/f10" }),
-    create(WorkspaceSchema, { id: "w2", label: "FT-7", path: "/c/f10.FT-7-x" }),
-    create(WorkspaceSchema, { id: "w3", label: "r3", path: "/c/r3" }),
-    create(WorkspaceSchema, { id: "w4", label: "socket.io", path: "/c/socket.io" }),
-  ];
-  const agent = (name: string, workspaceId: string, status = AgentStatus.IDLE) =>
-    create(AgentSchema, { name, workspaceId, status });
-
-  it("marks a main session, never with a task, and joins a worktree's live run", () => {
-    const out = agentRows(
-      [agent("claude-r3", "w3"), agent("claude-ft-7", "w2", AgentStatus.WORKING), agent("claude-f10", "w1")],
-      spaces,
-      [
-        run({ task: "FT-3", root: "/c/f10", ship: PhaseStatus.DONE, at: 5 }),
-        run({ task: "FT-6", root: "/c/f10.FT-7-x", ship: PhaseStatus.DONE, at: 9 }),
-        run({ task: "FT-7", root: "/c/f10.FT-7-x", at: 1 }),
-      ],
-      [],
-    );
-    expect(out.map((g) => [g.project, g.rows.map((r) => [r.name, r.main, r.task, r.status])])).toEqual([
-      [
-        "f10",
-        [
-          ["claude-f10", true, "", "idle"],
-          ["claude-ft-7", false, "FT-7", "working"],
-        ],
-      ],
-      ["r3", [["claude-r3", true, "", "idle"]]],
-    ]);
-  });
-
-  it("keeps a main checkout with a dot in its name a main session", () => {
-    const out = agentRows([agent("claude-io", "w4")], spaces, [run({ task: "S-1", root: "/c/socket.io", at: 1 })], []);
-    expect(out[0].rows[0]).toMatchObject({ main: true, task: "" });
-  });
-
-  it("calls an agent with an open ask blocked", () => {
-    const out = agentRows([agent("claude-ft-7", "w2", AgentStatus.IDLE)], spaces, [], [create(AskSchema, { agent: "claude-ft-7" })]);
-    expect(out[0].rows[0].status).toBe("blocked");
-  });
-});
-
-describe("AgentCard", () => {
-  const row = { name: "claude-f10", label: "f10", root: "/c/f10", status: "idle", task: "", main: true };
-
-  it("hides the send box from a token without steer", () => {
-    const root = mount(<AgentCard row={row} canSend={false} />);
-    expect(root.querySelector("form")).toBeNull();
-    expect(root.textContent).toContain("main session");
-  });
-
-  it("sends the text as a prompt", async () => {
-    const send = vi.spyOn(api.agents, "sendText").mockResolvedValue({} as never);
-    const root = mount(<AgentCard row={row} canSend />);
-    const input = root.querySelector("input")!;
-    input.value = "/f10:status";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    await new Promise((r) => setTimeout(r));
-    root.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    await new Promise((r) => setTimeout(r));
-    expect(send).toHaveBeenCalledWith({ name: "claude-f10", text: "/f10:status", submit: true });
   });
 });

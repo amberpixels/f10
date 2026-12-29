@@ -297,6 +297,13 @@ type DriveRun struct {
 	// resent says the skill went again after a turn that ended without its
 	// report, kept until that prompt goes out, so a send it held still shows it
 	resent string
+	// rested is the turn's end this drive acted on while its agent still
+	// showed as working. It outlives a send, since a catchup and its verify
+	// run here before the next prompt
+	rested *restMark
+	// stuck is the note that its agent shows as working long after its run
+	// reported, "" for none
+	stuck string
 }
 
 // checksHold is a head whose checks were still running, and when the drive
@@ -345,8 +352,9 @@ type turn struct {
 	begun  bool
 	// attached is set when the drive found the turn already running, so the
 	// skill it reports, not the one the drive meant to send, says how it ended
-	attached  bool
-	idleSince time.Time
+	attached   bool
+	attachedAt time.Time
+	idleSince  time.Time
 	// Typed is the send's text when it went through the agent's input box,
 	// "" when it went on the command line, and typedTo the agent that took
 	// it; enterRetried is set once the poll checked that box

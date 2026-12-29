@@ -7,15 +7,23 @@ import { guardMoves, navigate, route } from "./router";
 export type Held = "" | "text" | "answer";
 
 const held = signal<ReadonlyMap<string, Held>>(new Map());
+/** The parts that lie over the page, which any move closes, one within the page too. */
+const over = new Set<string>();
 
-/** useHeld says what the part would lose. */
-export function useHeld(what: Held) {
+/** useHeld says what the part would lose. isOver is set for a part over the page. */
+export function useHeld(what: Held, isOver = false) {
   const id = useId();
   // before the next key is read: Escape right after typing must find the text held
   useLayoutEffect(() => {
     set(id, what);
   }, [what]);
-  useLayoutEffect(() => () => set(id, ""), []);
+  useLayoutEffect(() => {
+    if (isOver) over.add(id);
+    return () => {
+      over.delete(id);
+      set(id, "");
+    };
+  }, []);
 }
 
 function set(id: string, what: Held) {
@@ -42,8 +50,19 @@ export function atStake(): Held {
   return all.includes("answer") ? "answer" : (all[0] ?? "");
 }
 
+/** overPage says a part over the page would lose something. */
+const overPage = () => [...over].some((id) => held.peek().has(id));
+
+/** staysOn says an address is of the page that is up, with another agent's panel or none. That page keeps its text. */
+function staysOn(to: string): boolean {
+  const { path, q } = route.peek();
+  const next = new URL(to, location.origin);
+  const rest = (from: URLSearchParams) => [...from].filter(([k]) => k !== "a").sort().join("&");
+  return next.pathname === path && rest(next.searchParams) === rest(q);
+}
+
 function mayLeave(to: string): boolean {
-  if (held.peek().size === 0) return true;
+  if (held.peek().size === 0 || (staysOn(to) && !overPage())) return true;
   leaving.value = to;
   return false;
 }

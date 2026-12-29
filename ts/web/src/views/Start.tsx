@@ -4,7 +4,7 @@ import { message } from "../api";
 import { api, refreshRuns } from "../store";
 import { useUnsent } from "../unsent";
 
-export function useForm() {
+function useForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");

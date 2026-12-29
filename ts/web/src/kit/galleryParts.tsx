@@ -11,7 +11,7 @@ import { TaskList } from "../task/TaskList";
 import { TaskProgress } from "../task/TaskProgress";
 import { type TaskItem, TaskRow } from "../task/TaskRow";
 import { Steps } from "../task/Steps";
-import { Button, Count, EmptyState, Facts, Log, Notice, Table, Tag } from ".";
+import { Button, Count, EmptyState, Facts, Log, Notice, Panel, Table, Tag } from ".";
 
 type Init = Parameters<typeof create<typeof ProgressSchema>>[1];
 
@@ -150,6 +150,8 @@ export function Parts() {
         <Notice tone="bad" fix="Run the finish in a terminal." action={<Button>Try again</Button>}>
           This finish has questions the page cannot answer.
         </Notice>
+        <Panel>A panel is one thing on a surface of its own.</Panel>
+        <Panel tab="Your answer is needed">The one that needs you has the yellow tab.</Panel>
         <EmptyState title="Nothing waits for you" action={<Button>Add a task</Button>}>
           An agent's question shows here.
         </EmptyState>

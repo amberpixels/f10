@@ -1335,7 +1335,7 @@ On a platform without `flock` nothing is exclusive.
 Lock files are never deleted.
 
 **List and stop.**
-`f10 status --batches` prints the newest 20 batches (`--all` for every one, `--json` for the records), each with its number, its time, `running (pid …)`, `stopped`, `done` or `cancelled`, its command line, and a row per task: its outcome, else `queued` or `running <skill>` while its batch runs, else `stopped at <skill>` or `not reached`.
+`f10 status --batches` prints the newest 20 batches (`--all` for every one, `--json` for the records), each with its number, its time, `running (pid …)`, `stopped`, `done` or `cancelled`, its command line, and a row per task: its outcome, else `queued`, `running <skill>` or `<skill> stuck: <why>` while its batch runs, else `stopped at <skill>` or `not reached`.
 A join not opened yet reads `waiting for A and B to merge`, or under `--plan`, `waiting for A to save a plan`.
 A running batch that no client follows reads `running (pid …), not followed: f10 status --follow follows it`.
 A client is a start, a resume, `f10 status --follow` or `f10 daemon logs -f`.
@@ -1530,7 +1530,7 @@ A cancelled record is never picked up again: the same command line starts a new 
    Herdr's `done` lasts from the previous turn until someone looks, so it proves nothing.
    No sign within two minutes halts the task, because a prompt never taken may sit under a startup dialog that typing it again could answer.
    A workspace that still shows no agent status by then halts it too.
-   Once the agent is idle again, the run says how the turn ended:
+   Once the agent is idle again, or its reported turn has surely ended with only a shell or a monitor left running, the run says how the turn ended:
    - **blocked with an ask** - the question is printed with its options and kept in the inbox (**Inbox** below), naming this batch.
      The batch keeps prompting every other task: a guard stop still gets its catchup, a base still releases its dependents.
      Once nothing else can move (every other task ended, asking, or held on its base), it prints every task's ask and the command that answers them all, and exits **4**;
@@ -1902,8 +1902,10 @@ Then it prints each watched project: the pass running now and since when, else i
     A running action shows its progress on its button. Its result is shown at the top of the actions, and it stays there after the card is read again. The page reads the card again at once, because a finished action usually leaves the card. A refusal shows its reason, and on the next line the fix the daemon names.
   - **A demo report** (`/demo`): the report inside the page, in a frame that runs no script and shares nothing with the page around it. Above it are a link back to the task and one on to the next task in the home's order, to its demo when it has one. A report that was only published opens on its own site.
   - **Runs** (`/runs`): the live runs that hold a task, or that ask you something, grouped by project. A run shows its PR's checks and, if it stopped, why. In a project, runs waiting on you come first, then running ones, then stopped ones. Finished runs fold into a "done" row, opened with a tap. Projects with live runs come first, the most recently updated first.
-  - **Agents** (`/agents`): every agent the agent host reports, grouped by project. Each shows its workspace, the task it holds, and its status: working, idle, or blocked on an ask. The agent in a project's main checkout is marked as the main session. With the `steer` scope, each agent has a box that sends it a prompt (`SendText`).
-  - **Inbox** (`/inbox`): the open asks, each answered in place by tapping an option. Below them come the asks answered since midnight.
+  - **Agents** (`/agents`): the project's agents, in the groups Needs you, Working, Done, Idle and No answer. An agent needs you while an open ask waits on it. The No answer group holds an agent whose state the agent host does not tell, such as one at a permission prompt. Agents of no listed project follow under their directory's name. Each shows its task and the step it is at, or why it stopped. The agent in a project's main checkout is the main session.
+    Choosing one shows its panel, and the address keeps the choice as `a`. The panel has the agent's task and the steps of its flow, with the current one marked. With the `steer` scope it also has a box that sends the agent a prompt (`SendText`). An agent that asks shows its question in place of the box. On a phone the panel takes the whole screen.
+  - **Inbox** (`/inbox`): a card per open ask, its defaults picked. An option written as `merge now - what happens then` shows its second half as a hint, and is sent whole. A live update never clears an answer being written.
+    An answer is sent only while the question it was written for is still the open one. If it was answered elsewhere meanwhile, the page says where, and that yours was not sent. Below the cards is each task's last answer since midnight, with where it was given.
   - **Changes** (`/board`): what changed in the project over the window, a line per change, the newest first. Each opens its task's card.
     It shows your own tasks and the requests you took over, by the rule Today uses. "Everyone" shows the rest, with each one's person, and the browser keeps the choice. With no host login and no git email to know you by, it shows everyone's and says so.
     A request's title is shown only where it says something the task's name does not. `f10 board` in a terminal always shows everyone's.

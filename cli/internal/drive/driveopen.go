@@ -404,12 +404,14 @@ func (in *DriveInput) next(ctx context.Context, r *DriveRun) error {
 		}
 
 		r.handing = true
+		in.stuckBehind(r, skill)
 		in.enter(r, atWaiting)
 
 		return nil
 	}
 
 	r.handing = false
+	in.unstick(r)
 
 	// a spike merges nothing, so it needs no catchup and no clean merge
 	if skill == "finish" && spike {

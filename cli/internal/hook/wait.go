@@ -34,12 +34,26 @@ func waits(env *Env, sid string, p Payload) []observe.Observation {
 		return obs
 	}
 
-	raw, err := json.Marshal(state.Wait{Reason: reason, Tool: tool, UseID: p.ToolUseID})
+	raw, err := json.Marshal(state.Wait{
+		Reason: reason, Tool: tool, UseID: p.ToolUseID,
+		At: env.now(), PromptID: p.PromptID, Left: leftRunning(p.Background),
+	})
 	if err != nil || os.MkdirAll(env.StateDir, 0o750) != nil || os.WriteFile(path, raw, 0o600) != nil {
 		return obs
 	}
 
 	return append(obs, &observe.WaitStarted{Reason: reason, Tool: tool})
+}
+
+// leftRunning is the work a Stop payload lists as still running, nil when it
+// lists none f10 can read, as an older Claude Code or another event.
+func leftRunning(raw json.RawMessage) []state.LeftTask {
+	var left []state.LeftTask
+	if len(raw) == 0 || json.Unmarshal(raw, &left) != nil {
+		return nil
+	}
+
+	return left
 }
 
 // opens is the wait an event starts. Stop and StopFailure end a turn, and a
