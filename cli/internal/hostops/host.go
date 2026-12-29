@@ -83,7 +83,7 @@ func (h Host) IssueDoc(
 	staleAfter facts.StaleAfter,
 	kindOf func(labels []string) string,
 ) (string, forge.Issue, error) {
-	// read beside the issue, so the fields add no time to a read; a failed
+	// read beside the issue, so the fields add no time to a read. A failed
 	// read leaves them out, since the task's text matters more
 	fields := make(chan string, 1)
 
@@ -331,10 +331,10 @@ func (h Host) Tracker() string {
 	return "a GitHub issue"
 }
 
-// Update: on GitHub a `--set` key names an issue field, resolved before
-// anything is written and written last; a key that names none is dropped
-// with a warning, as a milestone is, and an update of nothing else writes
-// nothing.
+// Update: on GitHub a `--set` key names an issue field, which is resolved
+// before anything is written and written last. A key that names none is
+// dropped with a warning, as a milestone is. An update of nothing else
+// writes nothing.
 // `--status` takes a GitHub repository's issue status name, looked up before
 // anything is written, else open or closed. The labels of every other
 // priority level come off, so the issue carries one. An assignee replaces

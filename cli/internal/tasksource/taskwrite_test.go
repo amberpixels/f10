@@ -252,7 +252,7 @@ func TestHostCreateWithAStatus(t *testing.T) {
 }
 
 // On GitHub a --set key that names an issue field is written once the
-// issue exists; a key that names none and a create's empty value are each
+// issue exists. A key that names none and a create's empty value are each
 // dropped with a warning, and the issue is still created.
 func TestHostCreateWritesFields(t *testing.T) {
 	f := testkit.NewFakes(t)

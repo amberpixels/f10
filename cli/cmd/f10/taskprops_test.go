@@ -121,8 +121,8 @@ func TestTaskUpdateKindWithNoLabelsCallsNoSource(t *testing.T) {
 }
 
 // The host's issues have no field for a --set key the repository does not
-// name, a milestone or an assignee at create: each is dropped with a
-// warning and the issue is still created.
+// name, a milestone or an assignee at create. Each is dropped with a
+// warning, and the issue is still created.
 func TestTaskCreateDropsPropertiesOnHostIssues(t *testing.T) {
 	for name, script := range map[string]string{"no driver": "", "declined": "exit 3\n"} {
 		repo, calls := hostRepo(t, script)

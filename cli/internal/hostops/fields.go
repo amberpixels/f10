@@ -172,7 +172,7 @@ func (h Host) Fields(ctx context.Context) ([]forge.IssueField, error) {
 	return fields, nil
 }
 
-// WarnFieldDrops warns about each pair no write was made for; still says
+// WarnFieldDrops warns about each pair no write was made for. still says
 // what became of the task.
 func (h Host) WarnFieldDrops(w io.Writer, f FieldWrites, still string) {
 	for _, kv := range f.Dropped {

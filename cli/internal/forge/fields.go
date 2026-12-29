@@ -87,8 +87,9 @@ func (h Host) IssueFields(ctx context.Context) ([]IssueField, error) {
 	return out, nil
 }
 
-// An IssueFieldValue is one field an issue carries, its value as text: a
-// select's option name, a multi select's names joined by ", ".
+// An IssueFieldValue is one field an issue carries, with its value as text.
+// A select's value is its option's name, and a multi select's is its
+// options' names joined by ", ".
 type IssueFieldValue struct {
 	Name  string
 	Value string

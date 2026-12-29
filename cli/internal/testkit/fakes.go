@@ -65,7 +65,7 @@ func NewFakes(t *testing.T) *Fakes {
 	// no branch is linked to a task, origin has no task branch, and finish
 	// measures an empty branch (so records no size), until a test says so
 	// a PR's head has no checks until a test says so
-	// an issue carries no fields, and a repository has none, until a test says so
+	// a repository has no issue fields until a test says so
 	f.Defaults = map[string]string{
 		GhChecks: NoChecks, GhStatuses: NoStatuses, GhFields: NoFields, GhFieldValues: NoFieldValues,
 	}
@@ -116,7 +116,7 @@ func NewFakes(t *testing.T) *Fakes {
 	})
 
 	// a host CLI's stdin call is answered by its argv and its input, so no
-	// test reaches the real host; a driver's stays real until AnswerWrites
+	// test reaches the real host. A driver's stays real until AnswerWrites
 	onStdin := shell.CaptureInput
 	seam.Swap(t, &shell.CaptureInput,
 		func(ctx context.Context, dir, input, name string, args ...string) (shell.Result, error) {

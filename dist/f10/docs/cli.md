@@ -3137,9 +3137,12 @@ A body whose line names another task is refused before anything is created.
 `--priority` is one of `urgent`, `high`, `medium` or `low`.
 `--label` is repeatable, and so is `--set`, which sets a property the driver knows.
 An unset property passes no flag.
-On the host, `--status` takes only open, and `--priority` becomes the label `tracker.priority` maps to it. `--parent` links the new issue as a GitHub sub-issue. A link that fails is a warning, and the id still prints. On GitHub a `--set` key names an issue Field of the repository: its value is checked before the issue is created, so a value that is not an option of a select creates nothing, and it is written once the issue exists.
+On the host, `--status` takes only open, and `--priority` becomes the label `tracker.priority` maps to it. `--parent` links the new issue as a GitHub sub-issue. A link that fails is a warning, and the id still prints. On GitHub a `--set` key names an issue Field of the repository.
+Its value is checked before the issue is created, so a value that is not an option of a select creates nothing.
+The value is written once the issue exists.
 A value may hold commas, which is how a multi select takes several options (`--set "Crew=Day,Night"`).
-A key that names no field, `--milestone` and `--assignee` at create are each dropped with a warning on stderr and the issue is still created, as is every `--set` on GitLab.
+A key that names no field, `--milestone` and `--assignee` at create are each dropped with a warning on stderr.
+So is every `--set` on GitLab, and the issue is still created.
 Local task files write `--assignee` and a `--set` key into the frontmatter, and drop `--milestone` with the same warning. GitLab nests tasks, not issues, under an issue, so there `--parent` always warns and the parent's body lists its subtasks.
 It exits **3** when neither creates tasks here (no driver, or one declining `create`, on a tracker that is not the host's): the capture step then uses the project's Create adapter.
 A failed create is never retried, and its error says the task may exist already, unless the driver exited 4 to say it failed before writing ([driver contract](driver-contract.md#exit-codes)).
@@ -3259,7 +3262,8 @@ Where the tracker gives no state, as a driver does, or fails to answer, a standi
 With no standing finish, the comment goes through.
 `--closed` skips the check.
 `f10 task update` sets the task's `--status`, `--priority`, `--label` (repeatable, adds), `--assignee` (replaces), `--milestone` and `--set key=value` (a property the tracker knows), through the driver's `update` verb, else the host's issues, where a status is one the repository names (GitHub's issue statuses), else `open` or `closed`, and a priority is the label `tracker.priority` maps it to ([driver contract](driver-contract.md#commenting-on-and-updating-a-task)).
-On the host's issues, `--set` writes the GitHub issue Field its key names: an empty value clears it, and a value that is not an option of a select is refused before anything is written.
+On the host's issues, `--set` writes the GitHub issue Field its key names, and an empty value clears it.
+A value that is not an option of a select is refused before anything is written.
 A key that names no field, every `--set` on GitLab and `--milestone` are dropped with a warning on stderr, and the rest of the update is still written.
 Both exit **3** on a tracker that is not the host's when no driver takes the verb, and a ship run then reports its shipment locally only.
 A failed comment is never retried, and its error says it may have posted.

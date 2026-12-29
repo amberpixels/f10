@@ -18,8 +18,8 @@ const IssueFields = `{"data":{"repository":{"issueFields":{"nodes":[
 {"id":"F_crew","name":"Crew","dataType":"MULTI_SELECT","options":[{"id":"O_day","name":"Day"},{"id":"O_night","name":"Night"}]}
 ]}}}}`
 
-// GhFieldValues is the prefix of the gh call that reads an issue's fields;
-// the issue's number follows it.
+// GhFieldValues is the prefix of the gh call that reads an issue's fields.
+// The issue's number follows it.
 const GhFieldValues = "gh api graphql -f query=" + forge.IssueFieldValuesQuery +
 	" -F owner={owner} -F name={repo} -F number="
 

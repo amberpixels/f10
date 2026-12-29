@@ -179,7 +179,10 @@ Every value is absolute: running the same update twice leaves the task as once.
 A property the tracker has no field for is dropped with a warning on stderr, as for `create`.
 
 Where the tracker is the host's issues, a driver that declines either verb (or no driver) leaves it to the host: `gh issue comment` / `glab issue note`, labels and assignee through `issue edit` / `issue update`, and `--status` as close or reopen, the only two states an issue has.
-On GitHub a `--set` key names an issue Field of the repository, matched ignoring case, and its value is converted by the field's type: text as given, a number, a date as `YYYY-MM-DD`, a single select's option by name, a multi select's options by name and joined by commas.
+On GitHub a `--set` key names an issue Field of the repository, matched ignoring case.
+Its value is converted by the field's type.
+Text is taken as given, a number must be one, and a date is written `YYYY-MM-DD`.
+A single select takes an option's name, and a multi select takes several joined by commas.
 A key that names no field is dropped with the warning and the issue is still created or updated.
 A value the field cannot take is refused before anything is created or written, a select's as `--set "Area=Pier" is not an option of "Area"`, followed by its options.
 An empty value clears the field on `update`.

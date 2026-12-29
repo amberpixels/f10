@@ -325,9 +325,9 @@ func TestTaskCurrent(t *testing.T) {
 }
 
 // hostRepo is createRepo on a GitHub tracker with a github.com origin, and a
-// fake gh first on PATH that logs its calls, prints an issue url for a
-// create and answers the issue fields with testkit.IssueFields; script, when
-// given, is the driver.
+// fake gh first on PATH that logs its calls and prints an issue url for a
+// create. It answers the issue fields with testkit.IssueFields. A script,
+// when given, is the driver.
 func hostRepo(t *testing.T, script string) (string, string) {
 	t.Helper()
 
