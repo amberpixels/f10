@@ -1028,6 +1028,9 @@ func TestRenderCountsNoticeTasks(t *testing.T) {
 		"one task done in two batches": {
 			map[string]string{"1.done": "FT-9 done +1", "2.done": "FT-9 done"}, "✓ 2 tasks done",
 		},
+		"the same tasks planned in two batches": {
+			map[string]string{"1.done": "FT-1+FT-2+FT-3 planned", "2.done": "FT-1+FT-2+FT-3 planned"}, "✓ 3 tasks planned",
+		},
 		"a batch with no record": {map[string]string{"7.done": "batch 7 done"}, "✓ batch 7 done"},
 		"an escape":              {map[string]string{"1.halt": "FT-20 halted\x1b[31m"}, "✗ FT-20 stopped"},
 		"a malformed count":      {map[string]string{"1.done": "FT-1 done +08x"}, "✓ FT-1 done"},

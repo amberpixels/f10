@@ -111,8 +111,9 @@ asks_segment() {
 
 # This project's batch notices as ` ✗ FT-12 stopped ✓ 3 tasks done, 2 tasks planned`, or nothing.
 # The daemon writes one file per halt and per batch end under the inbox's `notices`, named
-# `<project hash>.<batch>.<halt|done>[.<task>]`. Its one line is a name, a word and an optional
-# `+N` for the batch's other tasks. Halts show first, because they need the user.
+# `<project hash>.<batch>.<halt|done>[.<task>]`. Its one line is the task ids joined with +, then a
+# word. An older daemon named one task and counted the rest as a trailing `+N`. Halts show first,
+# because they need the user.
 notices_segment() {
   _notices=""
   local hash="" glob="*" f base line name word id key i more seen=""
@@ -152,7 +153,7 @@ notices_segment() {
       count[i]=$((count[i] + 1))
       continue
     fi
-    # a bundle's name joins its tasks with +; a task counts once however many batches name it
+    # a named task counts once however many batches name it
     name="$name+"
     while [ -n "$name" ]; do
       id="${name%%+*}"

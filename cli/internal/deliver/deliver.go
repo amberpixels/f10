@@ -344,7 +344,7 @@ func (r *Router) ended(st *state, ed edition.Edition, d Delivery, rec drivestore
 		halted = false
 	}
 
-	if err := asks.NoticeEnd(r.inbox(ed), d.Root, d.Batch, halted, end.text); err != nil {
+	if err := asks.NoticeEnd(r.inbox(ed), d.Root, d.Batch, halted, end.line); err != nil {
 		r.log("showing the end of batch %d: %v", d.Batch, err)
 	}
 
@@ -375,66 +375,64 @@ func recordOf(d Delivery) drivestore.Record {
 	return *rec
 }
 
-// An ending is a batch end as the user is told of it: the task it names
-// and the notice's text.
-type ending struct{ task, text string }
+// An ending is a batch end as the user is told of it: the task it names, the
+// notification's text and the notice's line.
+type ending struct{ task, text, line string }
 
-// endOf names the first halted task and how it ended, else the lead, with a
-// count of the batch's other tasks, or of its other halted ones. A stop by
-// the user ends every open task with the halt code, so those are its count.
+// endOf tells how the batch's tasks ended: the halted ones of a halted
+// batch, else all. A batch the user stopped tells of the tasks still open,
+// which the stop ended with the halt code or left waiting on an ask. The
+// text names the first task and counts the rest. The line names every task,
+// so the status line counts one that two batches name once.
 func endOf(d Delivery, rec drivestore.Record, halted bool) ending {
-	if len(rec.Tasks) == 0 {
-		task := "batch " + strconv.Itoa(d.Batch)
-		if halted {
-			return ending{task: task, text: task + " halted"}
-		}
-
-		return ending{task: task, text: task + " done"}
-	}
-
-	end := ending{task: rec.Tasks[0].ID}
-	rest := countTasks(rec.Tasks[1:])
+	word := "done"
 
 	switch {
-	case halted || rec.Cancelled != nil:
-		var stopped []drivestore.Task
+	case rec.Cancelled != nil:
+		word = "stopped"
+	case halted:
+		word = "halted"
+	case rec.PlanOnly:
+		word = "planned"
+	}
+
+	if len(rec.Tasks) == 0 {
+		task := "batch " + strconv.Itoa(d.Batch)
+
+		return ending{task: task, text: task + " " + word, line: task + " " + word}
+	}
+
+	told := rec.Tasks
+
+	if halted || rec.Cancelled != nil {
+		told = nil
 
 		for _, t := range rec.Tasks {
-			if t.Outcome != nil && t.Outcome.Code == ui.ExitHalted {
-				stopped = append(stopped, t)
+			if t.Outcome != nil && (t.Outcome.Code == ui.ExitHalted ||
+				rec.Cancelled != nil && t.Outcome.Code == ui.ExitAsk) {
+				told = append(told, t)
 			}
 		}
 
-		rest = 0
-		if len(stopped) > 0 {
-			end.task, rest = stopped[0].ID, countTasks(stopped[1:])
+		if len(told) == 0 {
+			told = rec.Tasks[:1]
 		}
-
-		end.text = end.task + " halted"
-		if rec.Cancelled != nil {
-			end.text = end.task + " stopped"
-		}
-	case rec.PlanOnly:
-		end.text = end.task + " planned"
-	default:
-		end.text = end.task + " done"
 	}
 
-	if rest > 0 {
+	ids := make([]string, len(told))
+	for i, t := range told {
+		ids[i] = t.ID
+	}
+
+	all := strings.Join(ids, ref.Separator)
+	end := ending{task: ids[0], text: ids[0] + " " + word, line: all + " " + word}
+
+	// a bundle's own id holds the separator too, so each of its tasks counts
+	if rest := strings.Count(all, ref.Separator) - strings.Count(ids[0], ref.Separator); rest > 0 {
 		end.text += " +" + strconv.Itoa(rest)
 	}
 
 	return end
-}
-
-// countTasks counts a bundle's entry as every task in it.
-func countTasks(entries []drivestore.Task) int {
-	n := 0
-	for _, t := range entries {
-		n += 1 + strings.Count(t.ID, ref.Separator)
-	}
-
-	return n
 }
 
 func (r *Router) inbox(ed edition.Edition) string {

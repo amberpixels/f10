@@ -383,39 +383,46 @@ func TestAStoppedBatchIsNoHalt(t *testing.T) {
 	f.wantNotices(t, "done: T-1 stopped")
 }
 
-// A notice counts tasks, so a bundle's entry counts as each task in it, and
-// a batch the user stopped counts the tasks the stop ended.
+// A notice names every task it tells of and a notification counts them, a
+// bundle's entry as each task in it. A batch the user stopped tells of the
+// tasks still open, one waiting on an ask included.
 func TestAnEndCountsTasks(t *testing.T) {
 	halted := &drivestore.Outcome{Row: "halted at ship", Code: ui.ExitHalted}
 	cancelled := &drivestore.Outcome{Row: "cancelled", Code: ui.ExitHalted}
+	asking := &drivestore.Outcome{Row: "asking", Code: ui.ExitAsk}
 	finished := &drivestore.Outcome{Row: "finished"}
 
 	for name, c := range map[string]struct {
 		tasks []drivestore.Task
 		stop  bool
 		want  string
+		told  string
 	}{
 		"a bundle among the others": {
-			tasks: []drivestore.Task{{ID: "T-1"}, {ID: "T-2+T-3"}, {ID: "T-4"}}, want: "done: T-1 done +3",
+			tasks: []drivestore.Task{{ID: "T-1"}, {ID: "T-2+T-3"}, {ID: "T-4"}}, want: "done: T-1+T-2+T-3+T-4 done", told: "T-1 ended: T-1 done +3",
 		},
 		"a bundle leading": {
-			tasks: []drivestore.Task{{ID: "T-1+T-2"}, {ID: "T-3"}}, want: "done: T-1+T-2 done +1",
+			tasks: []drivestore.Task{{ID: "T-1+T-2"}, {ID: "T-3"}}, want: "done: T-1+T-2+T-3 done", told: "T-1+T-2 ended: T-1+T-2 done +1",
 		},
 		"halted": {
 			tasks: []drivestore.Task{
 				{ID: "T-1", Outcome: finished}, {ID: "T-2", Outcome: halted}, {ID: "T-3+T-4", Outcome: halted},
 			},
-			want: "halt: T-2 halted +2",
+			want: "halt: T-2+T-3+T-4 halted",
 		},
 		"stopped by the user": {
 			tasks: []drivestore.Task{
 				{ID: "T-1", Outcome: finished}, {ID: "T-2", Outcome: cancelled}, {ID: "T-3+T-4", Outcome: cancelled},
 			},
-			stop: true, want: "done: T-2 stopped +2",
+			stop: true, want: "done: T-2+T-3+T-4 stopped",
+		},
+		"stopped while a task asks": {
+			tasks: []drivestore.Task{{ID: "T-1", Outcome: asking}, {ID: "T-2", Outcome: cancelled}},
+			stop:  true, want: "done: T-1+T-2 stopped",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			f := setupMode(t, "")
+			f := setupMode(t, facts.ReportsNotify)
 
 			if _, err := drivestore.Update(f.root, 1, func(r *drivestore.Record) {
 				r.Tasks = c.tasks
@@ -438,6 +445,12 @@ func TestAnEndCountsTasks(t *testing.T) {
 			})
 			f.pass(t)
 			f.wantNotices(t, c.want)
+
+			if c.told == "" {
+				f.wantTold(t)
+			} else {
+				f.wantTold(t, c.told)
+			}
 		})
 	}
 }
