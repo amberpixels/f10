@@ -30,12 +30,16 @@ export function onBack(f: () => boolean) {
 addEventListener("popstate", () => {
   const to = location.pathname + location.search;
   const { path, q } = route.peek();
-  if (!backCloses() && mayGo(to)) {
+  const here = q.size ? `${path}?${q}` : path;
+  const closed = backCloses();
+  // a link to a place in the page that is up leaves nothing
+  if (!closed && path === location.pathname && `${q}` === `${new URLSearchParams(location.search)}`) return;
+  if (!closed && mayGo(to)) {
     route.value = current();
     moves.value++;
   }
   // the browser has moved already, so the page still up gets its address back
-  else history.pushState(null, "", q.size ? `${path}?${q}` : path);
+  else history.pushState(null, "", here);
 });
 
 /** href builds an app link with its query, skipping empty values. */

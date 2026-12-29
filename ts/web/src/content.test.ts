@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { inlineImages, isRelative, normalize } from "./demo";
 import { renderMarkdown } from "./markdown";
-import { navigate, onLink, route } from "./router";
+import { guardMoves, navigate, onLink, route } from "./router";
 import { mainOf, projectLabel, sameProject } from "./format";
 
 describe("renderMarkdown", () => {
@@ -119,6 +119,12 @@ describe("a link in the page", () => {
   it("is left to the browser within the page that is up, and opened by the app elsewhere", () => {
     navigate("/day?p=a");
     expect(click("/day?p=a#day-task-FT-2")).toBe(false);
+    // the browser says it moved, and no typed text is lost by that
+    const asked = vi.fn(() => false);
+    guardMoves(asked);
+    dispatchEvent(new PopStateEvent("popstate"));
+    expect(asked).not.toHaveBeenCalled();
+    guardMoves(() => true);
     expect(click("/task?p=a&t=FT-2")).toBe(true);
     expect(route.value.path).toBe("/task");
     expect(click("/day?p=a#day-task-FT-2")).toBe(true);
