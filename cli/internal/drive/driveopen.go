@@ -441,6 +441,10 @@ func (in *DriveInput) next(ctx context.Context, r *DriveRun) error {
 	case key != "":
 		skill = "catchup"
 
+		if _, err := in.refreshMoved(ctx, r); err != nil {
+			return halt(r.Task.Ref.ID, skill, err.Error())
+		}
+
 		if err := in.recordCatchup(ctx, r, key); err != nil {
 			return halt(r.Task.Ref.ID, skill, err.Error())
 		}

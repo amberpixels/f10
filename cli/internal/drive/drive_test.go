@@ -4723,3 +4723,61 @@ func TestDriveHaltsBeforePromptingACutSkill(t *testing.T) {
 		t.Errorf("the drive did not halt before the prompt:\n%s", out)
 	}
 }
+
+// A dependent holds a mark its base dropped when the base was replayed. The
+// base agent works on, so the poll never marks the dependent again. The batch
+// moves the mark to the base's new head before the catchup goes out.
+func TestDriveMovesAMarkItsBaseDroppedBeforeTheCatchup(t *testing.T) {
+	fx := chained(t, "GH-1", "GH-2", "judge", "ship")
+
+	for _, id := range []string{"GH-1", "GH-2"} {
+		fx.expects(id, "judge")
+		fx.expects(id, "ship")
+	}
+
+	fx.f.Meta.Seed("GH-2", branchmeta.AfterBranch, "GH-1")
+	fx.f.Meta.Seed("GH-2", branchmeta.Moved, "old")
+	fx.f.Script("git rev-parse -q --verify old^{commit}", "old")
+	fx.f.Fail("git merge-base --is-ancestor old refs/heads/GH-1", shell.Result{Code: 1})
+	fx.f.Fail("git merge-base --is-ancestor old refs/remotes/origin/GH-1", shell.Result{Code: 1})
+	fx.f.Script("git rev-parse -q --verify refs/heads/GH-1", "b2")
+	fx.f.Script("git rev-parse -q --verify b2^{commit}", "b2")
+	fx.f.Script("git merge-base --is-ancestor b2 refs/heads/GH-1", "")
+	fx.f.Script("git merge-base --is-ancestor b2 refs/heads/GH-2", "")
+
+	fx.f.Script("git merge-tree --write-tree --no-messages b2 HEAD", "tree")
+	fx.f.Script(catchupTurn("GH-2"), "{}")
+	fx.f.Script("git rev-parse -q --verify MERGE_HEAD", "")
+	fx.f.Script("git status --porcelain", "")
+	fx.onTick[4] = func() { fx.f.Meta.Seed("GH-2", branchmeta.Moved, "") } // the catchup cleared it
+	fx.onTick[5] = func() { fx.reportsFor(t, "GH-2", fx.clock) }           // and reports as its turn ends
+
+	fx.f.Script(testkit.WsList,
+		unopened, all("idle", "GH-1"),
+		unopened, all("idle", "GH-1", "GH-2"),
+		all("working", "GH-1", "GH-2"),
+		all("working", "GH-1", "GH-2"),
+		listing("GH-1", "working", "GH-2", "idle"), // the catchup ends
+		all("working", "GH-1", "GH-2"),
+		listing("GH-1", "working", "GH-2", "idle"), // GH-2's judge is sent
+		listing("GH-1", "idle", "GH-2", "working"),
+		all("idle", "GH-1", "GH-2"), // both judges ended, both ships go out
+		all("working", "GH-1", "GH-2"),
+		all("idle", "GH-1", "GH-2"))
+
+	err := fx.drive(t)
+	out := fx.out.String()
+
+	if err != nil || strings.Contains(out, "no longer holds") || strings.Contains(out, "attempt") {
+		t.Fatalf("err = %v\n%s", err, out)
+	}
+
+	if !strings.Contains(out, "GH-2: base GH-1 was rewritten past old, catching up with b2") {
+		t.Errorf("the refresh was not reported:\n%s", out)
+	}
+
+	fx.assertOrder(t, []string{
+		"set branch.GH-2." + string(branchmeta.Moved) + " b2",
+		catchupTurn("GH-2"),
+	}, "herdr agent prompt "+testkit.AgentOf("GH-2")+" /f10:catchup", "set branch.GH-2."+string(branchmeta.Moved))
+}

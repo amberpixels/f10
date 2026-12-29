@@ -388,6 +388,7 @@ func baseRewritten(ctx context.Context, in CatchupInput, p CatchupPlan) (string,
 // movedMark is the commit f10-base-moved names on branch, "" when unset. A
 // mark naming no commit, or one the base no longer reaches (rewritten since),
 // fails rather than falling back to a branch tip or bringing in old commits.
+// A batch replaces such a mark first when it runs the base (RefreshMovedMark).
 func movedMark(ctx context.Context, main, branch, after string) (string, error) {
 	key := branchmeta.Moved.For(branch)
 
@@ -406,17 +407,63 @@ func movedMark(ctx context.Context, main, branch, after string) (string, error) 
 			branchmeta.Moved, moved, key)
 	}
 
-	for _, ref := range []string{"refs/heads/" + after, "refs/remotes/origin/" + after} {
-		held, err := gitx.IsAncestor(ctx, main, sha, ref)
-		if err != nil {
-			return "", fmt.Errorf("checking whether %s holds the %s mark: %w", after, branchmeta.Moved, err)
-		}
-
-		if held {
-			return sha, nil
-		}
+	held, err := baseHolds(ctx, main, after, sha)
+	if err != nil || held {
+		return sha, err
 	}
 
 	return "", fmt.Errorf("%s names %s, which %s no longer holds: unset %s to catch up with the base branch",
 		branchmeta.Moved, gitx.ShortSHA(sha), after, key)
+}
+
+// baseHolds reports whether after's local or origin branch reaches sha.
+func baseHolds(ctx context.Context, main, after, sha string) (bool, error) {
+	for _, ref := range []string{"refs/heads/" + after, "refs/remotes/origin/" + after} {
+		held, err := gitx.IsAncestor(ctx, main, sha, ref)
+		if err != nil {
+			return false, fmt.Errorf("checking whether %s holds the %s mark: %w", after, branchmeta.Moved, err)
+		}
+
+		if held {
+			return true, nil
+		}
+	}
+
+	return false, nil
+}
+
+// RefreshMovedMark replaces an f10-base-moved mark the base branch no longer
+// holds with the base's local head, and returns the old and new sha, "" when
+// it changed nothing. Only a batch calls it, for a base it runs itself: any
+// other stale mark stays for movedMark to refuse.
+func RefreshMovedMark(ctx context.Context, main, branch string) (string, string, error) {
+	after, err := branchmeta.Get(ctx, main, branch, branchmeta.AfterBranch)
+	if err != nil || after == "" {
+		return "", "", err
+	}
+
+	moved, err := branchmeta.Get(ctx, main, branch, branchmeta.Moved)
+	if err != nil || moved == "" {
+		return "", "", err
+	}
+
+	sha, err := gitx.Ref(ctx, main, moved+"^{commit}")
+	if err != nil || sha == "" {
+		return "", "", err
+	}
+
+	if held, err := baseHolds(ctx, main, after, sha); err != nil || held {
+		return "", "", err
+	}
+
+	head, err := gitx.Ref(ctx, main, "refs/heads/"+after)
+	if err != nil || head == "" {
+		return "", "", err
+	}
+
+	if err := branchmeta.Set(ctx, main, branch, branchmeta.Moved, head); err != nil {
+		return "", "", fmt.Errorf("moving the %s mark on %s: %w", branchmeta.Moved, branch, err)
+	}
+
+	return sha, head, nil
 }

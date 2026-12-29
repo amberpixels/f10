@@ -492,3 +492,54 @@ func TestRecordTipTakesTheNewerBase(t *testing.T) {
 		t.Errorf("tip %q, want origin's %s", got, newer)
 	}
 }
+
+// A base replayed after its old head was marked leaves the dependent a mark
+// the base no longer holds. The plain catchup refuses it. Once a batch
+// refreshes the mark, the catchup drops the base's old commits.
+func TestCatchupBaseMovedMarkOutlivesARewrite(t *testing.T) {
+	for _, own := range []bool{false, true} {
+		r, tip := testkit.NewStackedRepo(t)
+
+		if !own {
+			r.At(testkit.During, "checkout", "-q", "-B", "FT-1/a", "FT-2/b")
+		}
+
+		// the base moved on, and its head was marked on the dependent
+		r.At(testkit.During, "checkout", "-q", "FT-2/b")
+		r.Commit(testkit.During, "b2.go", "package main // b2\n", "b2")
+
+		stale := r.Sha("FT-2/b")
+		r.At(testkit.During, "config", branchmeta.Moved.For("FT-1/a"), stale)
+
+		// then the base was replayed onto origin/main
+		r.At(testkit.Later, "checkout", "-q", "-B", "FT-2/b", "origin/main")
+		r.Commit(testkit.Later, "help.go", "package main // help, rebased\n", "help")
+		r.At(testkit.Later, "checkout", "-q", "FT-1/a")
+
+		head := r.Sha("FT-2/b")
+
+		_, err := stack.ResolveCatchup(t.Context(), r.Input(""))
+		if err == nil || !strings.Contains(err.Error(), "no longer holds") {
+			t.Errorf("own commits %v: err %v, want the stale mark refused", own, err)
+		}
+
+		was, now, err := stack.RefreshMovedMark(t.Context(), r.Dir, "FT-1/a")
+		if err != nil || was != stale || now != head {
+			t.Fatalf("own commits %v: refresh = %q, %q, %v, want %s to %s", own, was, now, err, stale, head)
+		}
+
+		p := r.Resolve(r.Input(""))
+		if p.SHA != head || p.Mark != string(branchmeta.Moved)+" "+head {
+			t.Errorf("own commits %v: sha %q mark %q, want the base's new head %s", own, p.SHA, p.Mark, head)
+		}
+
+		if p.Method != stack.MethodOnto || p.Upstream != tip {
+			t.Errorf("own commits %v: method %q upstream %q, want onto from %s", own, p.Method, p.Upstream, tip)
+		}
+
+		// a mark the base holds is left alone
+		if was, now, err := stack.RefreshMovedMark(t.Context(), r.Dir, "FT-1/a"); err != nil || was != "" || now != "" {
+			t.Errorf("own commits %v: a second refresh = %q, %q, %v, want nothing", own, was, now, err)
+		}
+	}
+}
