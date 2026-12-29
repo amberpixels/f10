@@ -75,7 +75,9 @@ func (s *artifactService) GetTaskCard(
 		clickMerges: t.Effective.ClickMerges(),
 		services: func(id string) ([]*f10v1.ServiceRun, []*f10v1.OutsideServer) {
 			svc, err := servicesOf(ctx, t)
-			if err != nil {
+			// a project with no service pays for one folder read and no more,
+			// since a task's page is read again on every live event
+			if err != nil || svc.quiet(ctx) {
 				return nil, nil
 			}
 

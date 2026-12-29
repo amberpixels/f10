@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -44,8 +45,9 @@ type serviceSources struct {
 	place ledger.Place
 	sup   services.Supervisor
 	by    string
-	// checkouts are the project's checkouts with each one's task, read once
-	checkouts []services.Checkout
+	// checkouts are the project's checkouts with each one's task, read on
+	// the first ask and once: a project with no service never pays for it
+	checkouts func() []services.Checkout
 	// declaredIn is the services a checkout's own config declares
 	declaredIn func(ctx context.Context, checkout string) ([]facts.Service, error)
 	refs       func(ids []string) map[string]ledger.TaskRef
@@ -89,12 +91,14 @@ func servicesOf(ctx context.Context, t *target.Target) (*serviceSources, error) 
 		refs: func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, place.Project, ids) },
 	}
 
-	src.checkouts = checkoutsOf(ctx, main, t.Effective.IDPrefix)
+	src.checkouts = sync.OnceValue(func() []services.Checkout {
+		return checkoutsOf(ctx, main, t.Effective.IDPrefix)
+	})
 	src.sup = services.Supervisor{
 		Reg:       services.Registry{Dir: t.Layout.StorageRoot.Services()},
 		Wrapper:   []string{self, "service", "exec"},
 		Listeners: services.Listeners,
-		Checkouts: func(context.Context) []services.Checkout { return src.checkouts },
+		Checkouts: func(context.Context) []services.Checkout { return src.checkouts() },
 		Scope:     os.Getenv(systemdEnv) != "",
 	}
 
@@ -127,7 +131,7 @@ func checkoutsOf(ctx context.Context, main, prefix string) []services.Checkout {
 
 // checkoutOfTask is the worktree whose branch is task's.
 func (src *serviceSources) checkoutOfTask(task string) (string, bool) {
-	for _, c := range src.checkouts {
+	for _, c := range src.checkouts() {
 		if c.Task != "" && strings.EqualFold(c.Task, task) {
 			return c.Path, true
 		}
@@ -308,7 +312,7 @@ func (src *serviceSources) list(ctx context.Context, task string) (*f10v1.ListSe
 			"the listening ports could not be read, so no server started outside is listed: "+err.Error(),
 		)
 	} else {
-		outside = services.Outsiders(listeners, runs, src.checkouts)
+		outside = services.Outsiders(listeners, runs, src.checkouts())
 	}
 
 	ids := slices.Clone(tasks)
@@ -392,6 +396,19 @@ func (src *serviceSources) declaredAt(ctx context.Context, checkout string) []fa
 	}
 
 	return got
+}
+
+// quiet reports a project with nothing to show without reading a checkout:
+// its main checkout declares no service and no service ever ran in it. A
+// service only a worktree declares is then shown once it is started.
+func (src *serviceSources) quiet(ctx context.Context) bool {
+	if len(src.declaredAt(ctx, src.main)) > 0 {
+		return false
+	}
+
+	runs, err := src.sup.Reg.List()
+
+	return err == nil && len(runs) == 0
 }
 
 // reap stops a run whose checkout is gone, since nothing can finish its
