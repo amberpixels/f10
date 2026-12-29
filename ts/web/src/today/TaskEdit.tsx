@@ -38,9 +38,8 @@ export type Edits = {
 };
 
 /**
- * TaskEdit is a task's place in the Day: its order, whether it must be done
- * on the date, its group and note, and putting it off. Leaving the group or
- * the note saves it. Escape closes it.
+ * TaskEdit changes a task's place in the Day. Leaving the group or the note
+ * saves it. Escape closes it.
  */
 export function TaskEdit(props: {
   task: DayTask;

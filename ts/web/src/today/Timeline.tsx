@@ -43,7 +43,7 @@ function openFinished() {
  * its place and its short name. A circle is sized by the task's change and
  * coloured by its group, named once above the first tasks in it. An arc
  * joins a task to one it waits on. The finished tasks are one filled mark
- * that opens their cards, and the next task is ringed. The columns share the
+ * that opens them, and the next task is ringed. The columns share the
  * box's width and never scroll sideways: past TIMELINE_MAX the last column
  * says how many more there are. The groups' reasons are listed under the
  * track, outside it.

@@ -105,11 +105,9 @@ type Pin = { task: DayTask; place: "next" | "list" };
 const pinnedTo = (pin: Pin | null, t: DayTask) => !!pin && id(pin.task) === id(t);
 
 /**
- * DayBody is the Day below its title: the timeline, the task on the reader's
- * move, the rest by whose move it is, what was put off, and the way to the
- * candidates. What is open, typed, sent or refused is held here by task and
- * not in a row, because a live update draws rows anew. With no actions and
- * no work it is read-only, as a past Day is.
+ * DayBody is the Day below its title. What is open, typed, sent or refused
+ * is held here by task and not in a row, because a live update draws rows
+ * anew. With no actions and no work it is read-only, as a past Day is.
  */
 export function DayBody(props: {
   day: Day;
@@ -158,7 +156,7 @@ export function DayBody(props: {
   });
   const finishing = finish.finishing;
 
-  /** call makes one change, a second one of its kind waiting for its answer. A refusal stands where the change was made. */
+  /** call makes one change, and drops a second of its kind while it runs. A refusal stands where the change was made. */
   const call = async (task: string, what: string, at: "act" | "edit", f: () => Promise<unknown>): Promise<boolean> => {
     const key = `${what} ${task}`;
     if (calls.current.has(key)) return false;
@@ -353,7 +351,7 @@ export function DayBody(props: {
     });
   };
 
-  const refusal_ = (task: string, at: "act" | "edit") =>
+  const refusedOf = (task: string, at: "act" | "edit") =>
     refused?.task === task && refused.at === at ? (
       <Notice tone="bad" fix={refused.error.fix && `Fix: ${refused.error.fix}`}>
         {refused.error.reason}
@@ -399,7 +397,7 @@ export function DayBody(props: {
         draft={draft}
         patch={(o) => editing.current === task && setDraft((d) => ({ ...d, ...o }))}
         busy={(what) => busy(what, what === "order" ? "" : task)}
-        refused={refusal_(task, "edit") ?? refusal_("", "edit")}
+        refused={refusedOf(task, "edit") ?? refusedOf("", "edit")}
         onClose={() => closeEdit(task)}
         edits={{
           earlier: () => step(task, -1),
@@ -421,7 +419,7 @@ export function DayBody(props: {
 
   const drawn = (task: string) => open.some((t) => id(t) === task);
 
-  /** under is what stands open below a task: its bundle, its edit, its finish, and why its key was refused. */
+  /** under is what stands open below a task, with why its key was refused. */
   const under = (t: DayTask) => {
     const task = id(t);
     const card = finishing?.card;
@@ -441,7 +439,7 @@ export function DayBody(props: {
           onClose={() => closeFinish(task)}
         />
       ),
-      refusal_(task, "act"),
+      refusedOf(task, "act"),
     ].filter(Boolean);
     return parts.length > 0 ? <>{parts}</> : undefined;
   };

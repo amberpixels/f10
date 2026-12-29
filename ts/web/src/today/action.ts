@@ -61,7 +61,7 @@ export function moveKey(t: DayTask): string {
   return JSON.stringify([p?.step, p?.round, p?.mover, p?.who, p?.move, t.settle, t.next?.command]);
 }
 
-/** What an agent can fix, and the words of a move that already says it. The order is not the point: a task's holds come in theirs. */
+/** What an agent can fix, and the words of a move that already says it. */
 const FIXES: Record<string, [string, RegExp]> = {
   findings: ["Its review left open findings", /finding|remote review/],
   "changes-requested": ["A reviewer asked for changes", /changes requested/],
