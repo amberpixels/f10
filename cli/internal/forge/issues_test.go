@@ -114,9 +114,97 @@ func TestCreateIssueReadsEveryIssueURL(t *testing.T) {
 			"glab issue create --title T --description B --no-editor --yes": tc.out,
 		})
 
-		url, number, err := Host{Name: tc.host}.CreateIssue(t.Context(), "T", "B", nil)
+		url, number, err := Host{Name: tc.host}.CreateIssue(t.Context(), NewIssue{Title: "T", Body: "B"})
 		if err != nil || url != tc.url || number != tc.number {
 			t.Errorf("%s create of %q = %q, %q, %v; want %q, %q", tc.host, tc.out, url, number, err, tc.url, tc.number)
+		}
+	}
+}
+
+// glab gets every field as its flag, the estimate under each verb's own
+// name; gh gets none of them, since its issues have no such field here.
+func TestIssueFieldsReachGlabAlone(t *testing.T) {
+	on, off := true, false
+	fields := GitLabFields{
+		Milestone: "v2", Weight: "3", DueDate: "2027-01-15", Estimate: "3h30m", Epic: "42", Confidential: &on,
+	}
+
+	create := "glab issue create --title T --description B --no-editor --yes --label bug --assignee ann " +
+		"--milestone v2 --weight 3 --due-date 2027-01-15 --time-estimate 3h30m --epic 42 --confidential"
+	update := "glab issue update 8 --assignee ann --milestone v2 --weight 3 --due-date 2027-01-15 --estimate 3h30m --public"
+
+	script(t, map[string]string{
+		create: "https://gitlab.com/g/p/-/work_items/8\n",
+		update: "",
+		"gh issue create --title T --body B --label bug": "https://github.com/o/r/issues/7\n",
+		"gh issue edit 7 --add-assignee ann":             "",
+	})
+
+	n := NewIssue{Title: "T", Body: "B", Labels: []string{"bug"}, Assignee: "ann", Fields: fields}
+
+	for _, host := range []string{"glab", "gh"} {
+		if _, _, err := (Host{Name: host}).CreateIssue(t.Context(), n); err != nil {
+			t.Errorf("%s create: %v", host, err)
+		}
+	}
+
+	// update has no flag for the epic, and only it makes an issue public
+	fields.Confidential = &off
+
+	if err := (Host{Name: "glab"}).EditIssue(t.Context(), "8", IssueEdit{Assignee: "ann", Fields: fields}); err != nil {
+		t.Errorf("glab update: %v", err)
+	}
+
+	if err := (Host{Name: "gh"}).EditIssue(t.Context(), "7", IssueEdit{Assignee: "ann", Fields: fields}); err != nil {
+		t.Errorf("gh edit: %v", err)
+	}
+}
+
+// A link goes through the issues API by the project's path. A pair already
+// linked is a success, and an unlink removes a relates_to link alone.
+func TestLinkIssue(t *testing.T) {
+	post := "glab api -X POST projects/:fullpath/issues/8/links -f target_project_id=g/p " +
+		"-f target_issue_iid=%s -f link_type=relates_to"
+
+	script(t, map[string]string{
+		"glab repo view -F json": `{"path_with_namespace":"g/p"}`,
+		fmt.Sprintf(post, "4"):   `{}`,
+		fmt.Sprintf(post, "5"):   "FAIL glab: Issue(s) already assigned (HTTP 409)",
+		fmt.Sprintf(post, "6"):   "FAIL glab: 404 Not found (HTTP 404)",
+		"glab api projects/:fullpath/issues/8/links": `[{"iid":4,"issue_link_id":77,"link_type":"relates_to"},` +
+			`{"iid":5,"issue_link_id":78,"link_type":"blocks"}]`,
+		"glab api -X DELETE projects/:fullpath/issues/8/links/77": `{}`,
+	})
+
+	gl := Host{Name: "glab"}
+
+	for target, want := range map[string]error{"4": nil, "5": nil, "6": ErrNotFound} {
+		if err := gl.LinkIssue(t.Context(), "8", target); !errors.Is(err, want) {
+			t.Errorf("link to %s: %v, want %v", target, err, want)
+		}
+	}
+
+	// 5 is linked as blocks and 9 not at all: neither is this link to remove
+	for _, target := range []string{"4", "5", "9"} {
+		if err := gl.UnlinkIssue(t.Context(), "8", target); err != nil {
+			t.Errorf("unlink from %s: %v", target, err)
+		}
+	}
+
+	if err := (Host{Name: "gh"}).LinkIssue(t.Context(), "8", "4"); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("gh link: %v, want unsupported", err)
+	}
+}
+
+// glab looks a milestone and an assignee up before it writes, so its refusal
+// of either is told apart from a failure that may have left an issue.
+func TestClassifyMissingValue(t *testing.T) {
+	for _, stderr := range []string{
+		"failed to find milestone by title: v9.",
+		"failed to find user by name: nobody.",
+	} {
+		if got := classify(stderr); !errors.Is(got, ErrMissingValue) {
+			t.Errorf("classify(%q) = %v", stderr, got)
 		}
 	}
 }

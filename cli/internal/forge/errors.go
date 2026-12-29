@@ -20,6 +20,9 @@ var (
 	// ErrMissingLabel is the host refusing a label it does not have, which gh
 	// checks before it writes anything.
 	ErrMissingLabel = errors.New("the host has no such label")
+	// ErrMissingValue is glab refusing a milestone or a user it cannot find,
+	// which it checks before it writes anything.
+	ErrMissingValue = errors.New("the host has no such milestone or user")
 	// ErrRateLimited is the host refusing a call because too many were made:
 	// its primary limit, or a secondary one for calls made too fast.
 	ErrRateLimited = errors.New("rate limited by the host")
@@ -54,6 +57,10 @@ func classify(stderr string) error {
 		return ErrMissingLabel
 	}
 
+	if missingValue.MatchString(stderr) {
+		return ErrMissingValue
+	}
+
 	for _, phrase := range notFound {
 		if strings.Contains(stderr, phrase) {
 			return ErrNotFound
@@ -73,6 +80,10 @@ func classify(stderr string) error {
 
 // missingLabel is gh's own wording. glab creates a label it lacks instead.
 var missingLabel = regexp.MustCompile(`could not add label: '([^']+)' not found`)
+
+// missingValue is glab's wording for a milestone or an assignee it looked up
+// and did not find.
+var missingValue = regexp.MustCompile(`failed to find (milestone by title|user by name): `)
 
 // MissingLabel is the label an ErrMissingLabel names, "" for any other error.
 func MissingLabel(err error) string {

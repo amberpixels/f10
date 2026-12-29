@@ -23,9 +23,11 @@ const MayPosted = "the comment may have been posted: check the task before runni
 // link are second writes, since each needs the new number. The issue exists
 // by then, so a failed one is a warning and never a reason to create it
 // again. A --set key names a GitHub issue field: its value is checked before
-// the issue is created and written once it exists. A key that names no
-// field, a milestone and an assignee at create are each dropped with a
-// warning then.
+// the issue is created and written once it exists. On GitLab the keys
+// GitLabFields maps, the assignee and the milestone go into the create, and
+// the After: base becomes a linked issue once the issue exists. A key that
+// names no field is dropped with a warning then, and so are a milestone and
+// an assignee at create on GitHub.
 func hostCreate(
 	ctx context.Context,
 	warnTo io.Writer,
@@ -40,16 +42,22 @@ func hostCreate(
 		return ref.Ref{}, "", err
 	}
 
+	// GitLab's own keys become glab's flags, and the rest name issue fields
+	gl, set, err := h.GitLabFields(p)
+	if err != nil {
+		return ref.Ref{}, "", err
+	}
+
 	// a field list that cannot be read stops no create: each pair then warns
 	var fields hostops.FieldWrites
 
 	list, unread := []forge.IssueField(nil), error(nil)
-	if len(p.Set) > 0 {
+	if len(set) > 0 {
 		list, unread = h.Fields(ctx)
 	}
 
 	if unread == nil {
-		if fields, err = hostops.ResolveFields(p.Set, list, true); err != nil {
+		if fields, err = hostops.ResolveFields(set, list, true); err != nil {
 			return ref.Ref{}, "", fmt.Errorf("%w; nothing was created", err)
 		}
 	}
@@ -68,9 +76,17 @@ func hostCreate(
 
 	_, body, _ := strings.Cut(nt.Doc, "\n")
 
-	url, number, err := h.CreateIssue(ctx, hostops.TaskTitle(nt.Doc), strings.TrimSpace(body), labels)
-	// gh checks its labels before it writes, so running create again is safe
-	if errors.Is(err, forge.ErrMissingLabel) {
+	issue := forge.NewIssue{
+		Title: hostops.TaskTitle(nt.Doc), Body: strings.TrimSpace(body), Labels: labels, Fields: gl,
+	}
+	if h.GitLab() {
+		issue.Assignee = p.Assignee
+	}
+
+	url, number, err := h.CreateIssue(ctx, issue)
+	// gh checks its labels, and glab a milestone and an assignee, before
+	// either writes, so running create again is safe
+	if errors.Is(err, forge.ErrMissingLabel) || errors.Is(err, forge.ErrMissingValue) {
 		return ref.Ref{}, "", err
 	}
 
@@ -89,7 +105,7 @@ func hostCreate(
 
 	if unread != nil {
 		ui.Warnf(warnTo, "%s was created, but --set %s was not set: %v; set it by hand",
-			r.ID, strings.Join(p.Set, ", "), unread)
+			r.ID, strings.Join(set, ", "), unread)
 	}
 
 	if err := h.SetIssueFields(ctx, number, fields.Writes); err != nil {
@@ -98,8 +114,17 @@ func hostCreate(
 	}
 
 	for _, d := range [][2]string{{"--milestone", p.Milestone}, {"--assignee", p.Assignee}} {
-		if d[1] != "" {
+		if d[1] != "" && !h.GitLab() {
 			hostops.WarnDropped(warnTo, tracker, d[0], d[1], still)
+		}
+	}
+
+	h.WarnUntaken(ctx, warnTo, number, gl, still)
+
+	if after := nt.After; h.GitLab() && linkable(after) {
+		if err := h.LinkIssue(ctx, number, after.Number); err != nil {
+			ui.Warnf(warnTo, "%s was created, but not linked to %s: %v; its After: line still names %s",
+				r.ID, after.ID, err, after.ID)
 		}
 	}
 

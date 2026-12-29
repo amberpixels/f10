@@ -362,3 +362,145 @@ func TestHostCreateDropsSetOnGitLab(t *testing.T) {
 		t.Errorf("hostCreate = %+v, %v, %q", r, err, warn.String())
 	}
 }
+
+// A GitLab issue is created with the assignee, the milestone and its own
+// --set keys as glab's flags. A key it does not know is dropped with the
+// warning, a weight the tier did not store is found by reading the issue
+// back, and the After: base becomes a linked issue.
+func TestHostCreateOnGitLab(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.ChildTarget(t, "glab")
+
+	f.Script("glab issue create --title Add it --description the body --no-editor --yes --assignee ann "+
+		"--milestone v2 --weight 3 --due-date 2027-01-15 --time-estimate 3h30m --epic 42 --confidential",
+		"- Creating issue in g/p\nhttps://gitlab.com/g/p/-/work_items/12\n")
+	f.Script("glab issue view 12 -F json", `{"iid":12,"weight":0,"epic":{"id":42}}`)
+	f.Script("glab repo view -F json", `{"path_with_namespace":"g/p"}`)
+
+	link := "glab api -X POST projects/:fullpath/issues/12/links -f target_project_id=g/p " +
+		"-f target_issue_iid=4 -f link_type=relates_to"
+	f.Script(link, `{}`)
+
+	var warn bytes.Buffer
+
+	r, _, err := tasksource.TasksFor(tg).Create(t.Context(), &warn, tasksource.NewTask{
+		Doc: "# Add it\n\nthe body\n",
+		Props: hostops.Props{
+			Assignee: "ann", Milestone: "v2",
+			Set: []string{
+				"weight=3", "due_date=2027-01-15", "estimate=3h30m", "epic=42", "confidential=true", "Sprint=7",
+			},
+		},
+		After: ref.Ref{ID: "FT-4", Number: "4"},
+	})
+	if err != nil || r.ID != "FT-12" || !f.Called(link) {
+		t.Fatalf("create = %+v, %v, calls %q", r, err, f.Calls)
+	}
+
+	for _, want := range []string{
+		"a GitLab issue has no field for --set Sprint=7, so it was dropped; FT-12 was still created",
+		"this GitLab project's tier has no field for --set weight=3, so it was dropped; FT-12 was still created",
+	} {
+		if !strings.Contains(warn.String(), want) {
+			t.Errorf("warn = %q, want %q", warn.String(), want)
+		}
+	}
+
+	if strings.Count(warn.String(), "\n") != 2 {
+		t.Errorf("warn = %q, want two drops: the assignee, the milestone and the epic were written", warn.String())
+	}
+}
+
+// A base that is a task on this machine only is no issue to link, and a
+// link that fails leaves the issue created with a warning.
+func TestHostCreateOnGitLabLinksOnlyAnIssue(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.ChildTarget(t, "glab")
+
+	f.Script("glab issue create --title A --description  --no-editor --yes", "https://gitlab.com/g/p/-/issues/12\n")
+
+	var warn bytes.Buffer
+
+	_, _, err := tasksource.TasksFor(tg).Create(t.Context(), &warn,
+		tasksource.NewTask{Doc: "# A\n", After: ref.Ref{ID: "FT-T3", Number: "T3"}})
+	if err != nil || warn.Len() > 0 || f.Called("glab api") || f.Called("glab repo view") {
+		t.Errorf("transient base: %v, warn %q, calls %q; want no link call", err, warn.String(), f.Calls)
+	}
+
+	f.Fail("glab repo view -F json", shell.Result{Code: 1, Stderr: "502 Bad Gateway"})
+
+	r, _, err := tasksource.TasksFor(tg).Create(t.Context(), &warn,
+		tasksource.NewTask{Doc: "# A\n", After: ref.Ref{ID: "FT-4", Number: "4"}})
+	if err != nil || r.ID != "FT-12" || !strings.Contains(warn.String(), "FT-12 was created, but not linked to FT-4") {
+		t.Errorf("failed link: %+v, %v, warn %q; want the id and a warning", r, err, warn.String())
+	}
+}
+
+// glab looks the milestone up before it writes, so its refusal carries no
+// may-exist warning; a value Fields refuses never reaches glab.
+func TestHostCreateOnGitLabRefusals(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.ChildTarget(t, "glab")
+
+	f.Fail("glab issue create --title A --description  --no-editor --yes --milestone v9",
+		shell.Result{Code: 1, Stderr: "failed to find milestone by title: v9."})
+
+	_, _, err := tasksource.TasksFor(tg).Create(t.Context(), &bytes.Buffer{},
+		tasksource.NewTask{Doc: "# A\n", Props: hostops.Props{Milestone: "v9"}})
+	if !errors.Is(err, forge.ErrMissingValue) || strings.Contains(err.Error(), tasksource.MayExist) {
+		t.Errorf("err = %v, want the missing milestone alone", err)
+	}
+
+	_, _, err = tasksource.TasksFor(tg).Create(t.Context(), &bytes.Buffer{},
+		tasksource.NewTask{Doc: "# A\n", Props: hostops.Props{Set: []string{"estimate=banana"}}})
+	if err == nil || len(f.Calls) != 1 {
+		t.Errorf("bad estimate: err = %v, calls %q; want a refusal and no second call", err, f.Calls)
+	}
+}
+
+// On GitLab a moved After: line moves the link with it: the former base's
+// link comes off and the new base is linked. A dropped line only unlinks,
+// and a base that is no issue here is neither linked nor unlinked.
+func TestHostSetAfterMovesTheGitLabLink(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.ChildTarget(t, "glab")
+
+	const (
+		links = "glab api projects/:fullpath/issues/12/links"
+		drop  = "glab api -X DELETE projects/:fullpath/issues/12/links/77"
+		post  = "glab api -X POST projects/:fullpath/issues/12/links -f target_project_id=g/p " +
+			"-f target_issue_iid=5 -f link_type=relates_to"
+	)
+
+	f.Script("glab issue view 12 -F json", `{"iid":12,"description":"do it\n\nAfter: FT-4\n"}`)
+	f.Script("glab issue update 12 --description do it\n\nAfter: FT-5\n", "")
+	f.Script("glab issue update 12 --description do it\n\n", "")
+	f.Script("glab issue update 12 --description do it\n\nAfter: FT-T3\n", "")
+	f.Script(links, `[{"iid":4,"issue_link_id":77,"link_type":"relates_to"}]`)
+	f.Script(drop, `{}`)
+	f.Script("glab repo view -F json", `{"path_with_namespace":"g/p"}`)
+	f.Script(post, `{}`)
+
+	src := tasksource.TasksFor(tg)
+	r := ref.Ref{ID: "FT-12", Number: "12"}
+
+	var warn bytes.Buffer
+
+	if err := src.SetAfter(t.Context(), &warn, r, ref.Ref{ID: "FT-5", Number: "5"}); err != nil ||
+		!f.Called(drop) || !f.Called(post) || warn.Len() > 0 {
+		t.Fatalf("move: %v, warn %q, calls %q", err, warn.String(), f.Calls)
+	}
+
+	f.Calls = nil
+
+	if err := src.SetAfter(t.Context(), &warn, r, ref.Ref{}); err != nil || !f.Called(drop) || f.Called(post) {
+		t.Errorf("drop: %v, calls %q; want the unlink alone", err, f.Calls)
+	}
+
+	f.Calls = nil
+
+	if err := src.SetAfter(t.Context(), &warn, r, ref.Ref{ID: "FT-T3", Number: "T3"}); err != nil ||
+		!f.Called(drop) || f.Called("glab api -X POST") || warn.Len() > 0 {
+		t.Errorf("transient base: %v, warn %q, calls %q; want no link", err, warn.String(), f.Calls)
+	}
+}
