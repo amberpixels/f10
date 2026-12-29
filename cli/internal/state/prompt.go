@@ -20,8 +20,8 @@ func PromptedPath(dir, session string) string {
 	return filepath.Join(dir, unsafe.ReplaceAllString(session, "_")+promptExt)
 }
 
-// A Prompt is one session's mark: the checkout root, the prompt's time, and
-// the id Claude Code gives the prompt, "" from a version that sends none.
+// A Prompt is one session's mark: the checkout root and the prompt's time.
+// ID is Claude Code's id for the prompt, "" from a version that sends none.
 type Prompt struct {
 	Session string
 	Root    string

@@ -182,8 +182,9 @@ func TestStopFailureOpensAFailedTurn(t *testing.T) {
 	}
 }
 
-// The marker says which prompt's turn ended, when, and what it left running;
-// a list f10 cannot read is not known, never empty, and costs no wait.
+// The marker says which prompt's turn ended, when, and what it left running.
+// A list f10 cannot read counts as not known, never as empty, and the wait
+// still opens.
 func TestStopKeepsWhatWasLeftRunning(t *testing.T) {
 	stop, err := os.ReadFile("testdata/payloads/stop-background.json")
 	if err != nil {

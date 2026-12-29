@@ -120,9 +120,9 @@ func (*DriveInput) inputReady(ctx context.Context, r *DriveRun) bool {
 	return err == nil && ready
 }
 
-// staleAttach reports an attached turn, over now, that says nothing about the
-// skill in flight: it ended before the drive attached, or was another
-// skill's. The drive's next step then decides again, as for an agent at rest.
+// staleAttach reports an ended turn that says nothing about the skill in
+// flight. It ended before the drive attached, or was another skill's, so the
+// drive's next step decides again as for an agent at rest.
 func staleAttach(r *DriveRun, run *state.Run, since time.Time) bool {
 	if !r.attached {
 		return false
@@ -173,7 +173,7 @@ func (in *DriveInput) unstick(r *DriveRun) {
 }
 
 // stuckBehind is noteStuck for a task whose skill waits for its pane's own
-// turn to end, counted from that turn's end: its run may have stopped long
+// turn to end. It counts from that end, because the run may have stopped long
 // before the turn began.
 func (in *DriveInput) stuckBehind(r *DriveRun, skill string) {
 	run, _ := in.run(r.O.Path)

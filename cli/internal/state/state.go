@@ -79,7 +79,7 @@ type Run struct {
 	// so a drive need not guess it from the stop's shape
 	Stop string `json:"stop,omitempty"`
 	// StoppedAt is when a phase last stopped, since any later write moves
-	// Updated alone; stopping has Save stamp it
+	// Updated alone. Save stamps it while stopping is set
 	StoppedAt time.Time `json:"stopped_at,omitzero"`
 	stopping  bool
 	// Done is the phaseless step (catchup) whose report is out, DoneAt when;
@@ -231,7 +231,7 @@ type Wait struct {
 }
 
 // A LeftTask is background work still running as a turn ended, as Claude
-// Code's Stop payload lists it; Command is set for a shell.
+// Code's Stop payload lists it. Command is set for a shell.
 type LeftTask struct {
 	Type        string `json:"type"`
 	Description string `json:"description,omitempty"`

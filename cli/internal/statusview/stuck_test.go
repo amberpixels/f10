@@ -8,7 +8,7 @@ import (
 )
 
 // Only a batch that runs says a task is stuck, and only while the task has
-// not ended; the note shows under the task's row and in its facts.
+// not ended. The note shows under the task's row and in its facts.
 func TestStuckTasks(t *testing.T) {
 	const note = "its agent still shows as working"
 

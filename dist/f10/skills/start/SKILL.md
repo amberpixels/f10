@@ -327,7 +327,7 @@ A driven turn ends in only three ways: the step's report, an ask, or a failure.
 
 - Run verify and other long commands in the foreground, with a raised `timeout`.
 - Wait for a background command in the same turn, with a Monitor until-loop on its exit.
-- Wait for a subagent by its own report, never by polling its output file, which may never end.
+- Wait for a subagent by its own report. Never poll its output file, because that may never end.
 - Stop every shell before the turn ends, a command moved to the background included, because the agent shows as working under it.
 - Stay inside the session's existing permissions, because a permission dialog cannot travel through run state.
 

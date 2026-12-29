@@ -139,9 +139,9 @@ func TestDriveHandlesAStopUnderALeftoverShell(t *testing.T) {
 	}
 }
 
-// A daemon restarted while the shell still runs attaches the catchup the
-// mark asks for to the ship's own ended turn: that turn's stop counts as its
-// report, so the catchup and then ship go out.
+// A daemon restarted while the shell still runs attaches the marked catchup
+// to the ship's own ended turn. That turn's stop counts as its report, so the
+// catchup and then ship go out.
 func TestDriveRestartedUnderALeftoverShell(t *testing.T) {
 	fx, clean := guardStopped(t)
 	fx.lingers(t, func(_, id string) {
@@ -202,9 +202,9 @@ func (fx *driveFixture) lookAt(t *testing.T, change func(r *DriveRun)) (*DriveRu
 	return r, fx.in.poll(t.Context(), r)
 }
 
-// A turn that may still run is never typed into: anything short of a report,
-// an end the hooks saw for the last prompt, and the input box on screen
-// leaves a working agent alone.
+// A turn that may still run is never typed into. A working agent is left
+// alone without a report, an end the hooks saw for its last prompt and the
+// input box on screen.
 func TestDriveLeavesAWorkingAgentAlone(t *testing.T) {
 	shell := state.LeftTask{Type: "shell", Command: leftShell}
 
@@ -448,9 +448,9 @@ func TestAHandedBackTaskSaysItIsStuck(t *testing.T) {
 	}
 }
 
-// A drive that comes to a turn already over under a leftover shell goes on as
-// for an agent at rest: it sends an answer the ask waited for, and a ship
-// that has not started after its plan.
+// A drive that finds a turn already over under a leftover shell goes on as
+// for an agent at rest. It sends an answer the ask waited for, or a ship that
+// has not started after its plan.
 func TestDriveTakesOverUnderALeftoverShell(t *testing.T) {
 	const reply = "1. proceed"
 
