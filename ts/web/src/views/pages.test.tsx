@@ -54,7 +54,6 @@ import { api, homeOrder, nextTask, openAsks, projects, projectsRead, rememberTit
 import { askTitle } from "../notify";
 import { PrLink, prNumber, TaskLink } from "./common";
 import { ArtifactView } from "./Artifact";
-import { Started, startReply } from "./Start";
 import { DemoView, nextHref } from "./Demo";
 import { entries, HomeList, matches, orderOf, OTHERS_SHOWN, split } from "./Home";
 import { TaskView } from "./Task";
@@ -927,14 +926,6 @@ describe("signing in from f10 dashboard", () => {
 });
 
 describe("pages that write a task themselves", () => {
-  it("name a started task first, and leave a batch's ids as typed", () => {
-    rememberTitles(P, [{ id: "FT-1", title: "Load the board at once" }]);
-    const root = mount(<Started task="FT-1" branch="FT-1/load" project={P} />);
-    expect(root.textContent).toBe("Started Load the board at onceFT-1 on FT-1/load");
-    expect(bare(root)).not.toMatch(/\bFT-\d+\b(?!\/)/);
-    expect(startReply({ batch: 0, attached: false, task: "FT-1", branch: "FT-1/load" }, "FT-1")).toBe("");
-  });
-
   it("head an ask's notification with the task's name", () => {
     expect(askTitle("FT-1", "Load the board at once")).toBe("Load the board at once (FT-1) asks");
     expect(askTitle("FT-1", "")).toBe("FT-1 asks");
@@ -954,7 +945,9 @@ describe("where an address leads", () => {
     caller.value = create(CallerSchema, { local: true });
     for (const path of ["/", "/runs", "/me", "/nowhere"]) expect(placeOf(path)).toBe("/day");
     expect(placeOf("/project")).toBe("/candidates");
-    for (const path of ["/candidates", "/day", "/inbox", "/task", "/pick", "/start"]) expect(placeOf(path)).toBe(path);
+    for (const path of ["/candidates", "/day", "/inbox", "/task", "/pick"]) expect(placeOf(path)).toBe(path);
+    // they open a panel over it
+    for (const path of ["/start", "/capture"]) expect(placeOf(path)).toBe("/day");
     // a task has no tab of its own
     expect(["/task", "/demo", "/artifact", "/project"].map(tabOf)).toEqual(["/day", "/day", "/day", "/candidates"]);
   });

@@ -20,6 +20,7 @@ import { href } from "../router";
 import { caller, can } from "../session";
 import { useFind } from "../shell/keys";
 import { PageFrame } from "../shell/PageFrame";
+import { useSelected } from "../shell/panels";
 import { api, boardChanged, dayChanged, rememberTitles } from "../store";
 import { PrLink, TaskLink, TrackerLink } from "../task/links";
 import { GuessNote, MoveLine } from "../task/Mover";
@@ -421,6 +422,8 @@ export function CandidatesView({ project }: { project: string }) {
   const rows = withKept(pool, kept);
   const added = new Set(kept.map((k) => idOf(k.c)).filter((id) => !pool.some((r) => idOf(r) === id)));
   const picked = rows.filter((r) => ticked.has(idOf(r)) && !r.hidden && !added.has(idOf(r)));
+  const names = (tasks: DayCandidate[]) => tasks.flatMap((t) => (t.task ? [t.task.id] : []));
+  useSelected(names(picked));
 
   /**
    * send makes one call per task, one after another, so that they join the
@@ -538,7 +541,6 @@ export function CandidatesView({ project }: { project: string }) {
   };
 
   const inBulk = busy.length > 0 && picked.length > 0 && busy.every((id) => ticked.has(id));
-  const names = (tasks: DayCandidate[]) => tasks.flatMap((t) => (t.task ? [t.task.id] : []));
 
   return (
     <div ref={page}>

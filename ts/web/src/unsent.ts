@@ -1,24 +1,57 @@
 import { signal } from "@preact/signals";
-import { useEffect, useId } from "preact/hooks";
+import { useId, useLayoutEffect } from "preact/hooks";
 
 import { guardMoves, navigate, route } from "./router";
 
-const unsent = new Set<string>();
+/** What a part would lose if it went now: typed text, the answer to a running call, or nothing. */
+export type Held = "" | "text" | "answer";
+
+const held = signal<ReadonlyMap<string, Held>>(new Map());
+/** The parts that lie over the page. Any move closes them, even one that stays on the page. */
+const over = new Set<string>();
+
+/** useHeld says what the part would lose. isOver is set for a part over the page. */
+export function useHeld(what: Held, isOver = false) {
+  const id = useId();
+  // in a layout effect, because Escape right after typing must find the text held
+  useLayoutEffect(() => {
+    set(id, what);
+  }, [what]);
+  useLayoutEffect(() => {
+    if (isOver) over.add(id);
+    return () => {
+      over.delete(id);
+      set(id, "");
+    };
+  }, []);
+}
+
+function set(id: string, what: Held) {
+  if ((held.peek().get(id) ?? "") === what) return;
+  const next = new Map(held.peek());
+  if (what) next.set(id, what);
+  else next.delete(id);
+  held.value = next;
+  // with nothing left to lose there is nothing left to ask
+  if (next.size === 0) leaving.value = "";
+}
 
 /** useUnsent says the part holds text a person typed and has not sent. */
 export function useUnsent(on: boolean) {
-  const id = useId();
-  useEffect(() => {
-    if (!on) return;
-    unsent.add(id);
-    return () => {
-      unsent.delete(id);
-    };
-  }, [on]);
+  useHeld(on ? "text" : "");
 }
 
 /** Where the person is headed, while they are asked whether to lose what they typed. */
 export const leaving = signal("");
+
+/** atStake is what a move would lose. A running call comes first: its text is on its way. */
+export function atStake(): Held {
+  const all = [...held.value.values()];
+  return all.includes("answer") ? "answer" : (all[0] ?? "");
+}
+
+/** overPage says a part over the page would lose something. */
+const overPage = () => [...over].some((id) => held.peek().has(id));
 
 /** staysOn says an address is of the page that is up, with another agent's panel or none. That page keeps its text. */
 function staysOn(to: string): boolean {
@@ -29,7 +62,7 @@ function staysOn(to: string): boolean {
 }
 
 function mayLeave(to: string): boolean {
-  if (unsent.size === 0 || staysOn(to)) return true;
+  if (held.peek().size === 0 || (staysOn(to) && !overPage())) return true;
   leaving.value = to;
   return false;
 }

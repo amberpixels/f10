@@ -24,6 +24,7 @@ import { href } from "../router";
 import { addressOf, up } from "../servers";
 import { caller, can } from "../session";
 import { landing, tabs } from "../shell/pages";
+import { startReply } from "../shell/start";
 import { api, askProject, dayChanged, openAsks, ours, refreshAsks, rememberTitles, runs } from "../store";
 import { Bundle } from "../task/Bundle";
 import { bodyOf, Document } from "../task/Document";
@@ -45,7 +46,6 @@ import { bundleActions } from "./bundle";
 import { SourceNotice } from "./common";
 import { useRun } from "./runRead";
 import { CardServices } from "./Servers";
-import { startReply } from "./Start";
 
 export function kindWord(k: ArtifactKind): string {
   return ArtifactKind[k]?.toLowerCase() ?? "file";

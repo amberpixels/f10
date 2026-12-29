@@ -1,16 +1,15 @@
-import { P } from "../api";
 import { logo } from "../custom/theme";
 import { projectLabel } from "../format";
 import { Count } from "../kit/Count";
 import { Icon } from "../kit/Icon";
 import { route } from "../router";
-import { caller, can } from "../session";
 import { project } from "../store";
 import { Brand } from "./Brand";
 import { countOf } from "./counts";
 import { LiveState } from "./LiveState";
 import { landing, pageHref, type Tab, tabOf, tabs } from "./pages";
 import "./pagetabs.css";
+import { canOpen, openPanel } from "./panels";
 import { ProjectSwitcher } from "./ProjectSwitcher";
 import "../kit/button.css";
 
@@ -40,11 +39,11 @@ export function PageTabs() {
       </nav>
       <div class="end">
         <LiveState />
-        {can(caller.value, P.createTask) && (
-          <a href={pageHref("/capture")} class="f-btn new">
+        {canOpen("new") && (
+          <button type="button" class="f-btn new" onClick={() => openPanel("new")}>
             <Icon name="plus" />
             New task
-          </a>
+          </button>
         )}
       </div>
     </header>

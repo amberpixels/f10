@@ -43,6 +43,10 @@
   font-family: var(--font-heading, var(--font-body));
 }
 
+.f-drawer > header p {
+  margin: var(--space-1) 0 0;
+}
+
 .f-drawer h2:focus {
   outline: none;
 }

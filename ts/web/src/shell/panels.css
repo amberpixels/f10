@@ -1,0 +1,29 @@
+.f-panel-body,
+.f-form,
+.f-answer {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.f-answer {
+  gap: var(--space-2);
+}
+
+.f-form .cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.f-form .keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.f-answer .lines {
+  white-space: pre-wrap;
+}

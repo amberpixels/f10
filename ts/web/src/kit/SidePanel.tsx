@@ -9,9 +9,9 @@ import "./sidepanel.css";
 /**
  * SidePanel opens over the page, from the right, and takes the whole screen on
  * a phone. Escape, the cross and a press outside call onClose, which may
- * leave it open to ask about unsent text first.
+ * leave it open to ask about unsent text first. lead is one line under the title.
  */
-export function SidePanel(props: { title: string; open: boolean; onClose: () => void; children: ComponentChildren }) {
+export function SidePanel(props: { title: string; lead?: ComponentChildren; open: boolean; onClose: () => void; children: ComponentChildren }) {
   const body = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const service = useMachine(dialog.machine, {
@@ -32,9 +32,12 @@ export function SidePanel(props: { title: string; open: boolean; onClose: () => 
       <div {...api.getPositionerProps()} class="f-drawer-at">
         <div {...api.getContentProps()} class="f-drawer">
           <header>
-            <h2 {...api.getTitleProps()} ref={title} tabIndex={-1}>
-              {props.title}
-            </h2>
+            <div>
+              <h2 {...api.getTitleProps()} ref={title} tabIndex={-1}>
+                {props.title}
+              </h2>
+              {props.lead && <p class="f-muted">{props.lead}</p>}
+            </div>
             <IconButton icon="cross" label="Close" onClick={props.onClose} />
           </header>
           <div ref={body} class="body">

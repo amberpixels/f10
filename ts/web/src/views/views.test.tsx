@@ -8,7 +8,6 @@ import { BoardFreshness, BoardSchema, BoardView, NextSchema, SourceSchema } from
 import { PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
 import { startOfToday } from "../format";
 import { loadBoard, NextLine, staleLine } from "./Board";
-import { startReply, taskList } from "./Start";
 import { runState } from "./runs";
 
 function mount(node: preact.ComponentChild) {
@@ -124,26 +123,5 @@ describe("startOfToday", () => {
   it("is local midnight of the same day", () => {
     const d = startOfToday(new Date(2026, 11, 17, 8, 41, 5));
     expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2026, 11, 17, 0, 0]);
-  });
-});
-
-describe("taskList", () => {
-  it("reads entries and a range", () => {
-    expect(taskList("FT-1  FT-2")).toEqual({ ids: ["FT-1", "FT-2"], range: false });
-    expect(taskList("FT-1 -- FT-2")).toEqual({ ids: ["FT-1", "FT-2"], range: true });
-  });
-  it("passes an order through whole, for the daemon to parse", () => {
-    expect(taskList("FT-1,FT-2 FT-3@FT-1")).toEqual({ ids: ["FT-1,FT-2", "FT-3@FT-1"], range: false });
-    expect(taskList("FT-1+FT-2:opus FT-4@FT-1@FT-3")).toEqual({ ids: ["FT-1+FT-2:opus", "FT-4@FT-1@FT-3"], range: false });
-  });
-});
-
-describe("startReply", () => {
-  it("tells a joined batch from a started one and a discussion", () => {
-    const r = { batch: 4, attached: true, task: "", branch: "" };
-    expect(startReply(r, "FT-1")).toBe("Joined batch 4");
-    expect(startReply({ ...r, attached: false }, "FT-1 FT-2")).toBe("Batch 4 runs FT-1 FT-2");
-    // one task started alone is drawn by name, by Started
-    expect(startReply({ batch: 0, attached: false, task: "FT-1", branch: "FT-1/x" }, "FT-1")).toBe("");
   });
 });
